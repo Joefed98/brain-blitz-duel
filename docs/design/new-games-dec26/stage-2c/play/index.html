@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Joulz six new games to try</title>
+<meta name="claude:search" content="Six rough, playable mini games in plain shapes for trying out new Joulz game ideas on a phone: One Bolt, Bring It Down, Echo Squad, Fragile, No Chute and Stampede. Pick a game, pick Easy to Expert, play a round of up to 75 seconds and see the score out of 200.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+html,body{height:100%;margin:0;background:#06080f;color:#eef2ff;font:16px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}button:focus-visible{outline:3px solid #22e4ff;outline-offset:2px}
+#menu{max-width:760px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
+h1{font-size:30px;line-height:1.1;margin:8px 0 6px;font-weight:800}#menu p{color:#a9b4d6;margin:0 0 18px;max-width:60ch}
+#list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));padding:0;margin:0;list-style:none}
+#list button{display:grid;grid-template-columns:78px 1fr;gap:14px;align-items:center;width:100%;text-align:left;background:#0f1424;border:1px solid #273050;border-radius:16px;padding:10px}
+#list canvas{width:78px;height:104px;border-radius:10px;display:block;background:#0a0f1d}#list b{display:block;font-size:18px}#list small{color:#a9b4d6;font-size:14px;line-height:1.35;display:block}
+#game{position:fixed;inset:0;display:none;flex-direction:column;background:#06080f;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bar{display:flex;align-items:center;gap:8px;padding:max(4px,env(safe-area-inset-top)) 10px 4px;height:auto}#bar b{flex:1;font-size:16px}#time{font-variant-numeric:tabular-nums;color:#a9b4d6;min-width:34px;text-align:right}#score{color:#e2c07a;font-weight:800;font-size:20px;min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+#stage{flex:1;position:relative;display:flex;justify-content:center;align-items:center;overflow:hidden}#cv{display:block;touch-action:none}
+#over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,8,15,.72);padding:16px}
+#card{width:min(340px,100%);background:#0f1424;border:1px solid #2c3658;border-radius:20px;padding:20px;text-align:center}#card h2{margin:0 0 6px;font-size:24px;line-height:1.1}#card p{margin:0 0 14px;color:#c3ccea}
+#card .big{font-size:58px;font-weight:800;color:#e2c07a;line-height:1;margin:4px 0 8px}#card dl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;margin:0 0 14px;text-align:left}#card dt{color:#a9b4d6}#card dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#lv{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#080c18;border-radius:12px;padding:4px;margin-bottom:12px}#lv button{border-radius:9px;font-size:14px;padding:0}#lv button[aria-pressed=true]{background:#2b3763;font-weight:700}
+.go{width:100%;background:#e2c07a;color:#171106;font-weight:800;border-radius:12px;min-height:50px}.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1;border:1px solid #2c3658;border-radius:12px;font-size:15px}
+</style>
+</head>
+<body>
+<main id="menu"><h1>Six games to try</h1><p>Plain shapes, just the control and the rules. Best on a phone, held upright. Each round is up to 75 seconds. Same deal means the same round again.</p><ul id="list"></ul></main>
+<section id="game" aria-label="Game"><div id="bar"><button id="back" aria-label="Back to the list">‹ All</button><b id="nm"></b><span id="time"></span><span id="score"></span></div><div id="stage"><canvas id="cv"></canvas><div id="over"><div id="card"></div></div></div></section>
+<script>
+/* Shared by the playable page, the test players and the picture maker. Every game here is a small sim that runs in
+   fixed steps of a sixtieth of a second from one seed, so the same seed and the same thumb give the same round. */
+globalThis.G = globalThis.G || {};
+var K = {
+  W: 390, H: 792, LEVELS: ["easy", "normal", "hard", "expert"],
+  rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; },
+  ri: (r, a, b) => a + Math.floor(r() * (b - a + 1)),
+  pick: (r, a) => a[Math.floor(r() * a.length)],
+  shuffle(r, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; },
+  clamp: (v, a, b) => v < a ? a : v > b ? b : v,
+  lerp: (a, b, t) => a + (b - a) * t,
+  dist: (a, b) => Math.hypot(a.x - b.x, a.y - b.y),
+  angDiff(a, b) { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; },
+  line: (max, got, of) => Math.floor(max * K.clamp(got / of, 0, 1) + 1e-9),
+  speed: (max, sec, fullAt, zeroAt) => Math.floor(max * K.clamp((zeroAt - sec) / (zeroAt - fullAt), 0, 1) + 1e-9),
+  lv: (level) => K.LEVELS.indexOf(level),
+  idle: () => ({ down: false, x: 0, y: 0, dx: 0, dy: 0, tap: null, swipe: null, press: false, release: false, held: 0 }),
+  gauss(r) { return (r() + r() + r() + r() - 2) * 1.0; },
+  total: (parts) => K.clamp(parts.reduce((n, p) => n + p[1], 0), 0, 200),
+};
+globalThis.K = K;
+
+/* One Bolt. The bolt never stops. Thumb down: it turns towards the way you drag. Thumb up: it strikes, dead straight and much
+   faster, and only a strike cracks a dome. Every robot hit gives charge back and makes it faster, so it turns wider and wider.
+   Nothing drops until the last robot is wired in. */
+G.bolt = {
+  id: "bolt", n: 31, name: "One Bolt", cat: "Action", time: 75,
+  RR: 15, BR: 6, TOP: 34, BOT: 784,
+  LV: [
+    { rooms: [4, 5, 6, 7, 8], dome: 1, post: 0, move: 0, keep: 270, turn: .088, v0: 2.7, inc: .13, spare: 5, look: 60 },
+    { rooms: [5, 6, 8, 9, 10, 12], dome: 2, post: 2, move: .15, keep: 215, turn: .086, v0: 3, inc: .17, spare: 4, look: 34 },
+    { rooms: [6, 8, 9, 10, 11, 12], dome: 3, post: 3, move: .3, keep: 185, turn: .084, v0: 3.2, inc: .19, spare: 3, look: 0 },
+    { rooms: [7, 9, 10, 11, 12, 13], dome: 4, post: 4, move: .4, keep: 165, turn: .083, v0: 3.4, inc: .2, spare: 3, look: 0 },
+  ],
+  create(seed, level) {
+    const r = K.rng(seed), o = this.LV[K.lv(level)];
+    const rooms = o.rooms.map((n, k) => {
+      const bots = [], posts = [], far = (x, y, d) => Math.hypot(x - 195, y - 750) > 150 && bots.every(b => Math.hypot(b.x - x, b.y - y) > d) && posts.every(p => Math.hypot(p.x - x, p.y - y) > d);
+      const put = (list, make, d, mx) => { for (let q = 0; q < 900; q++) { const x = mx + r() * (390 - 2 * mx), y = 92 + r() * 590; if (far(x, y, d - q * .03)) { list.push(make(x, y)); return; } } };
+      for (let q = 0; q < (k ? o.post : 0); q++) put(posts, (x, y) => ({ x, y, r: 17 }), 100, 70);
+      const domes = k === 0 ? 0 : Math.min(o.dome, 1 + Math.floor(k * o.dome / 5));
+      for (let q = 0; q < n; q++) { const m = q >= domes && k > 0 && r() < o.move; put(bots, (x, y) => ({ x, y, bx: x, dome: q < domes, amp: m ? Math.min(34, x - 30, 360 - x) : 0, ph: r() * 6.28 }), 74, 40); }
+      return { bots, posts };
+    });
+    return { t: 0, level, o, rooms, ri: 0, total: rooms.reduce((a, q) => a + q.bots.length, 0), killed: 0, first: 0, part: 0, spare: o.spare, max: o.spare, tries: 0, wait: 0, boom: 0, live: [], hits: 0, ch: 1, b: { x: 195, y: 750, a: -1.571 }, v: 0, stick: null, want: -1.571, go: false, strike: false, bounce: 0, tr: [[195, 750]], ev: [], over: null, cd: 0, best: 0 };
+  },
+  room: s => s.rooms[Math.min(s.ri, s.rooms.length - 1)],
+  reset(s) { s.live = []; s.hits = 0; s.ch = 1; s.b = { x: 195, y: 750, a: -1.571 }; s.tr = [[195, 750]]; s.stick = null; s.want = -1.571; s.go = false; s.strike = false; s.bounce = 0; },
+  step(s, i) {
+    s.ev = []; if (s.over) return; s.t++; const o = s.o, R = this.room(s);
+    for (const q of R.bots) if (q.amp && !s.live.includes(q)) q.x = q.bx + Math.sin(s.t * .028 + q.ph) * q.amp;
+    if (s.boom) { const k = s.boom++; if (k % 4 === 0 && s.live[k / 4 - 1]) { const q = s.live[k / 4 - 1]; s.ev.push(["kill", q.x, q.y]); } if (k > s.live.length * 4 + 26) { s.boom = 0; s.ri++; s.tries = 0; s.part = 0; this.reset(s); if (s.ri >= s.rooms.length) { s.over = "win"; s.cause = "clear"; s.ev.push(["win", 195, 396]); return; } s.ev.push(["wave", 195, 300, s.ri]); } }
+    else if (s.wait) { if (--s.wait === 0) { this.reset(s); } }
+    else {
+      if (i.down) { if (!s.stick) { s.stick = { x: i.x, y: i.y }; if (!s.go) s.ev.push(["fire", 195, 750]); s.go = true; } const dx = i.x - s.stick.x, dy = i.y - s.stick.y, d = Math.hypot(dx, dy); if (d > 9) s.want = Math.atan2(dy, dx); if (d > 44) { s.stick.x = i.x - dx / d * 44; s.stick.y = i.y - dy / d * 44; } s.strike = false; }
+      else if (s.go) { if (s.stick) s.ev.push(["strike", s.b.x, s.b.y]); s.stick = null; s.strike = true; s.want = s.b.a; }
+      if (s.go) {
+        const b = s.b; if (!s.strike) b.a += K.clamp(K.angDiff(b.a, s.want), -o.turn, o.turn);
+        s.v = (o.v0 + o.inc * s.hits) * (s.strike ? 1.7 : 1); s.ch -= (s.strike ? 1.5 : 1) / o.keep; if (s.cd) s.cd--;
+        const flip = (nx, ny) => { const vx = Math.cos(b.a), vy = Math.sin(b.a), q = vx * nx + vy * ny; if (q < 0) { b.a = Math.atan2(vy - 2 * q * ny, vx - 2 * q * nx); s.want = b.a; if (s.stick) s.stick = { x: i.x, y: i.y }; if (!s.cd) { s.ch -= .14; s.bounce++; s.ev.push(["clang", b.x, b.y, 0]); } s.cd = 8; } };
+        for (let q = 0; q < 3; q++) {
+          b.x += Math.cos(b.a) * s.v / 3; b.y += Math.sin(b.a) * s.v / 3;
+          if (b.x < 10) { b.x = 10; flip(1, 0); } if (b.x > 380) { b.x = 380; flip(-1, 0); } if (b.y < this.TOP) { b.y = this.TOP; flip(0, 1); } if (b.y > this.BOT) { b.y = this.BOT; flip(0, -1); }
+          for (const p of R.posts) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < p.r + this.BR) { b.x = p.x + dx / d * (p.r + this.BR); b.y = p.y + dy / d * (p.r + this.BR); flip(dx / d, dy / d); } }
+          for (const e of R.bots) { if (s.live.includes(e)) continue; const dx = b.x - e.x, dy = b.y - e.y, d = Math.hypot(dx, dy) || 1, rr = this.RR + this.BR + (e.dome ? 5 : 0); if (d < rr) { if (e.dome && !s.strike) { b.x = e.x + dx / d * rr; b.y = e.y + dy / d * rr; flip(dx / d, dy / d); } else { s.live.push(e); s.hits++; s.ch = Math.min(1, s.ch + .5); s.ev.push([e.dome ? "dome" : "zap", e.x, e.y, null, s.hits]); } } }
+        }
+        s.tr.push([b.x, b.y]); s.part = Math.max(s.part, s.hits);
+        if (s.hits === R.bots.length) { s.killed += s.hits; s.part = 0; if (!s.tries) s.first++; s.boom = 1; s.stick = null; s.strike = false; s.ev.push(["big", b.x, b.y]); }
+        else if (s.ch <= 0) { s.ch = 0; s.ev.push(["snap", b.x, b.y]); s.tries++; if (s.spare-- <= 0) { s.spare = 0; s.over = "loss"; s.cause = "fizzle"; } else s.wait = 34; }
+      }
+    }
+    if (!s.over && s.t >= this.time * 60) { s.over = "loss"; s.cause = "time"; }
+  },
+  score(s) { return [["Robots", K.line(130, s.killed + s.part, s.total), 130], ["First go", K.line(40, s.first, s.rooms.length), 40], ["Speed", s.over === "win" ? K.speed(30, s.t / 60, [40, 50, 52, 54][K.lv(s.level)], 75) : 0, 30]]; },
+  /* the shortest way round, turns counted, from where the bolt is */
+  plan(s, sk) {
+    const left = this.room(s).bots.filter(q => !s.live.includes(q)), n = left.length, b = s.b; if (!n) return [];
+    if (sk < 2) { const o = []; let x = b.x, y = b.y, l = left.slice(); while (l.length) { l.sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y)); const e = l.shift(); o.push(e); x = e.x; y = e.y; } return o; }
+    let beams = [{ c: 0, x: b.x, y: b.y, a: b.a, l: [], m: 0, h: s.hits }];
+    for (let k = 0; k < n; k++) { const nx = []; for (const q of beams) left.forEach((e, j) => { if (q.m >> j & 1) return; const d = Math.hypot(e.x - q.x, e.y - q.y), a = Math.atan2(e.y - q.y, e.x - q.x), t = Math.abs(K.angDiff(q.a, a)), R = (s.o.v0 + s.o.inc * q.h) / s.o.turn, edge = (e.x < 60 || e.x > 330 || e.y < 110) ? 8 : 0; nx.push({ c: q.c + d + t * R * .9 + (t > 1.7 && d < R * 2 ? 120 : 0) + edge * t, x: e.x, y: e.y, a: a + K.angDiff(q.a, a) * .35, l: [...q.l, e], m: q.m | 1 << j, h: q.h + 1 }); }); nx.sort((p, q) => p.c - q.c); beams = nx.slice(0, 160); }
+    return beams[0].l;
+  },
+  bot(s, sk, r) {
+    const i = K.idle(), m = s.m || (s.m = { key: "", ord: [], n: 0, wob: 0, up: 0, w: 0 }), b = s.b; i.x = 195; i.y = 600; if (s.boom || s.wait) { m.key = ""; m.up = 0; m.w = sk === 0 ? 24 : sk === 1 ? 12 : 4; return i; } if (!s.go && m.w-- > 0) return i;
+    const key = s.ri + ":" + s.tries + ":" + s.hits; if (key !== m.key) { m.key = key; m.ord = this.plan(s, sk); m.up = 0; if (sk < 2) m.lag = sk ? 5 : 16; }
+    const e = m.ord[0]; if (!e) { i.down = true; return i; } if (m.lag > 0) { m.lag--; i.down = !!s.go; if (i.down) { const a = m.last ?? b.a; i.x += Math.cos(a) * 40; i.y += Math.sin(a) * 40; } return i; }
+    const dx = e.x - b.x, dy = e.y - b.y, d = Math.hypot(dx, dy), P = [{ w: .5 }, { w: .16 }, { w: .03 }][sk]; if (s.t % 14 === 0) m.wob = K.gauss(r) * P.w;
+    let a = Math.atan2(dy, dx); const R = s.v / s.o.turn, off = K.angDiff(b.a, a), side = Math.sign(off) || 1, cx = b.x + Math.cos(b.a + side * 1.571) * R, cy = b.y + Math.sin(b.a + side * 1.571) * R;
+    if (sk && Math.hypot(e.x - cx, e.y - cy) < R - 14 && s.go) a = b.a - side * (sk === 2 ? .5 : 0);
+    for (const p of this.room(s).posts.concat(this.room(s).bots.filter(q => q.dome && q !== e && !s.live.includes(q)).map(q => ({ x: q.x, y: q.y, r: 22 })))) { const px = p.x - b.x, py = p.y - b.y, pd = Math.hypot(px, py), pa = K.angDiff(b.a, Math.atan2(py, px)); if (sk && pd < 40 + s.v * 13 && pd < d + 10 && Math.abs(pa) < 1.2) { const lat = Math.abs(Math.sin(pa)) * pd; if (lat < p.r + 20 && Math.cos(pa) > 0) a = Math.atan2(py, px) - Math.sign(pa || 1) * Math.asin(Math.min(1, (p.r + 24) / Math.max(pd, p.r + 24))); } }
+    if (sk) { const ah = 14 + s.v * 9, fx = b.x + Math.cos(b.a) * ah, fy = b.y + Math.sin(b.a) * ah; if ((fx < 14 || fx > 376 || fy < 40 || fy > 780) && d > 40) { const inn = Math.atan2(396 - b.y, 195 - b.x); if (Math.abs(K.angDiff(b.a, a)) < .6 || sk === 2) a = Math.abs(K.angDiff(a, inn)) < 2 ? a : inn; } }
+    const lined = Math.abs(K.angDiff(b.a, Math.atan2(dy, dx))) < Math.asin(Math.min(1, 15 / Math.max(d, 16)));
+    if (m.up > 0) { m.up--; return i; } if (s.go && e.dome && lined && d < (sk === 2 ? 170 : sk ? 130 : 70) && d > 20) { m.up = Math.ceil(d / (s.v * 1.7)) + 2; return i; }
+    if (sk === 0 && e.dome && r() < .01) { m.up = 10; return i; }
+    a += m.wob; m.last = a; i.down = true; i.x += Math.cos(a) * 40; i.y += Math.sin(a) * 40; if (!s.stick) { i.x = 195; i.y = 600; } return i;
+  },
+};
+
+/* Bring It Down. You see the block from above. Swipe a tower and it falls the way you swiped. Whatever it hits does not fall: it
+   rocks, and you have a second or so to send it on in any direction you like before it settles. Swipe while it is leaning your
+   way and it reaches further. Keep the chain alive and one charge takes the whole block. Let it die and it costs another. */
+G.bringdown = {
+  id: "bringdown", n: 19, name: "Bring It Down", cat: "Strategy", time: 75,
+  HALF: 17, PICK: 62, FALL: 40, REACH: 1.28,
+  LV: [
+    { blocks: [4, 5, 6, 7, 8], win: 156, homes: 0, steel: 0, charges: 4, T: 78 },
+    { blocks: [6, 7, 9, 10, 11], win: 122, homes: 1, steel: 0, charges: 3, T: 70 },
+    { blocks: [7, 9, 10, 12, 12], win: 108, homes: 2, steel: 1, charges: 3, T: 64 },
+    { blocks: [8, 10, 11, 12, 13], win: 96, homes: 2, steel: 2, charges: 3, T: 58 },
+  ],
+  create(seed, level) {
+    const r = K.rng(seed), o = this.LV[K.lv(level)], blocks = o.blocks.map((n, bi) => {
+      for (let tries = 0; tries < 400; tries++) {
+        const T = [], H = [], ok = (x, y, d) => x > 42 && x < 348 && y > 112 && y < 690 && T.every(q => Math.hypot(q.x - x, q.y - y) > d); let x = 80 + r() * 230, y = r() < .5 ? 640 - r() * 60 : 140 + r() * 60, dead = false; T.push({ x, y, h: 104 + r() * 60 });
+        for (let k = 1; k < n && !dead; k++) { const p = T[k - 1]; let put = null; for (let q = 0; q < 60 && !put; q++) { const a = r() * 6.28, d = 62 + r() * (p.h * .93 - 62), nx = p.x + Math.cos(a) * d, ny = p.y + Math.sin(a) * d; if (ok(nx, ny, 58) && T.slice(0, k - 1).every(z => !this.strip(p, a, p.h, z))) put = { x: nx, y: ny, h: 92 + r() * 76 }; } if (put) T.push(put); else dead = true; }
+        if (dead) continue; const path = T.map((_, k) => k);
+        for (let q = 0; q < 200 && H.length < (bi ? o.homes : 0); q++) { const hx = 50 + r() * 290, hy = 130 + r() * 540; if (T.every(z => Math.hypot(z.x - hx, z.y - hy) > 56) && H.every(z => Math.hypot(z.x - hx, z.y - hy) > 80) && T.every((z, k) => !T[k + 1] || !this.strip(z, Math.atan2(T[k + 1].y - z.y, T[k + 1].x - z.x), z.h * 1.28, { x: hx, y: hy }))) H.push({ x: hx, y: hy, home: 1, h: 34 }); }
+        for (let q = 0; q < o.steel && bi; q++) { const k = 2 + Math.floor(r() * (n - 3)); T[k].steel = 1; }
+        return { T: T.map((q, id) => ({ ...q, id, st: "up", a: 0, k: 0, tm: 0 })), H, path };
+      }
+    });
+    return { t: 0, level, o, blocks, bi: 0, total: o.blocks.reduce((a, b) => a + b, 0), down: 0, charges: o.charges, used: 0, neat: 0, homes: 0, homeN: blocks.reduce((a, b) => a + b.H.length, 0), chain: 0, best: 0, wait: 0, grab: null, idle: 0, ev: [], over: null, dust: [], hint: null };
+  },
+  /* is q hit by a tower at p of length h falling along a? */
+  strip(p, a, h, q) { const dx = q.x - p.x, dy = q.y - p.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); return u > 20 && u < h + 13 && v < 27; },
+  /* how far a finger is from the tower as it is drawn, foot to roof */
+  off(q, g) { const f = q.h / (620 - q.h), ax = (q.x - 195) * f, ay = (q.y - 400) * f, L = Math.max(1, ax * ax + ay * ay), u = K.clamp(((g.x - q.x) * ax + (g.y - q.y) * ay) / L, 0, 1); return Math.hypot(q.x + ax * u - g.x, q.y + ay * u - g.y); },
+  B: s => s.blocks[Math.min(s.bi, s.blocks.length - 1)],
+  /* a rocking tower leans round in a circle, so every direction comes up once a turn */
+  lean: (s, q) => q.ra + q.tm / s.o.T * 6.283 * (q.id % 2 ? 1 : -1),
+  with(s, q, a) { return Math.cos(K.angDiff(this.lean(s, q), a)) > .72; },
+  topple(s, q, a, far) { q.st = "fall"; q.a = a; q.tm = 0; q.len = q.h * (far ? this.REACH : 1); q.far = far; q.hits = []; s.chain++; s.best = Math.max(s.best, s.chain); s.down++; s.ev.push([far ? "big" : "nudge", q.x, q.y, s.chain]); },
+  step(s, i) {
+    s.ev = []; if (s.over) return; s.t++; const o = s.o, B = this.B(s);
+    if (s.wait) { if (--s.wait === 0) { s.bi++; s.chain = 0; s.used = 0; s.charges = o.charges; if (s.bi >= s.blocks.length) { s.over = s.down === s.total ? "win" : "loss"; s.cause = s.over === "win" ? "clear" : "left"; } else s.ev.push(["wave", 195, 300, s.bi]); } return; }
+    if (i.down && !s.grab) { s.grab = { x: i.x, y: i.y, t: 0, done: false }; } if (!i.down) s.grab = null;
+    if (s.grab) { const g = s.grab; g.t++; const dx = i.x - g.x, dy = i.y - g.y, d = Math.hypot(dx, dy); if (!g.done && d > 22) {
+      const up = B.T.filter(q => q.st === "rock" || q.st === "up"), near = (l, R) => l.map(q => [this.off(q, g), q]).filter(q => q[0] < R).sort((a, b) => a[0] - b[0])[0]; const a = Math.atan2(dy, dx); let p = near(up.filter(q => q.st === "rock"), this.PICK), live = B.T.some(q => q.st === "rock" || q.st === "fall");
+      if (p) { const q = p[1], w = this.with(s, q, a); if (q.steel && !w) s.ev.push(["clang", q.x, q.y]); else this.topple(s, q, a, w); g.done = true; }
+      else { p = near(up, 40); if (p && s.charges > 0 && !live) { s.charges--; s.used++; s.chain = 0; s.ev.push(["bomb", p[1].x, p[1].y]); this.topple(s, p[1], a, false); g.done = true; } else if (p && live) { s.ev.push(["no", p[1].x, p[1].y]); g.done = true; } }
+    } else if (!g.done && g.t > 26) { g.x = K.lerp(g.x, i.x, .5); g.y = K.lerp(g.y, i.y, .5); } if (g.done && d > 20 && g.t > 8) { s.grab = { x: i.x, y: i.y, t: 0, done: false }; } }
+    for (const q of B.T) {
+      q.tm++;
+      if (q.st === "fall") { const f = Math.min(1, q.tm / this.FALL); q.phi = 1.571 * f * f; const reach = Math.sin(q.phi) * q.len; for (const e of B.T.concat(B.H)) { if (e === q || q.hits.includes(e) || !this.strip(q, q.a, q.len, e)) continue; const d = Math.hypot(e.x - q.x, e.y - q.y), at = d * d + e.h * e.h < q.len * q.len ? Math.atan2(d, e.h) : Math.asin(Math.min(1, d / (q.len + 13))); if (q.phi >= at - .02) { q.hits.push(e); if (e.home) { if (!e.hit) { e.hit = 1; s.homes++; s.ev.push(["dome", e.x, e.y]); } } else if (e.st === "up" || e.st === "rock") { { const was = e.st; e.st = "rock"; e.tm = 0; e.ra = was === "rock" ? e.ra : q.a; s.ev.push(["hit", e.x, e.y]); } } } } if (f >= 1) { q.st = "down"; q.tm = 0; s.ev.push(["land", q.x + Math.cos(q.a) * q.len * .7, q.y + Math.sin(q.a) * q.len * .7, q.a]); } }
+      else if (q.st === "rock") { const last = B.T.every(e => e === q || e.st === "down"); if (last && q.tm > 66) { this.topple(s, q, q.ra, true); } else if (!last && q.tm > o.win) { q.st = "up"; q.crack = 1; s.ev.push(["settle", q.x, q.y]); } }
+    }
+    const busy = B.T.some(q => q.st === "rock" || q.st === "fall"), clear = B.T.every(q => q.st === "down"); if (!busy) s.chain = 0;
+    if (clear || (!busy && s.charges <= 0)) { if (clear) { s.neat += s.used === 1 ? 1 : s.used === 2 ? .3 : 0; s.ev.push(["win", 195, 396]); } s.wait = 58; s.grab = null; }
+    if (!s.over && s.t >= this.time * 60) { s.over = "loss"; s.cause = "time"; }
+  },
+  score(s) { const n = s.blocks.length, seen = s.over || s.bi; return [["Towers", K.line(110, s.down, s.total), 110], ["One charge", K.line(50, s.neat, n), 50], ["Homes safe", s.homeN ? s.down > s.total * .6 ? Math.max(0, 20 - s.homes * 5) : 0 : s.over === "win" ? 20 : 0, 20], ["Speed", s.over === "win" ? K.speed(20, s.t / 60, [42, 52, 56, 60][K.lv(s.level)], 75) : 0, 20]]; },
+  bot(s, sk, r) {
+    const i = K.idle(), m = s.m || (s.m = { w: 0, sw: null }); if (s.wait) { m.plan = null; return i; } const B = this.B(s);
+    if (m.sw) { const q = m.sw; q.n++; i.down = true; i.x = q.x + Math.cos(q.a) * q.n * 9; i.y = q.y + Math.sin(q.a) * q.n * 9; i.dx = Math.cos(q.a) * 9; i.dy = Math.sin(q.a) * 9; if (q.n > 4) { m.sw = null; m.w = [16, 8, 2][sk]; } return i; }
+    if (m.w-- > 0) return i; const rock = B.T.filter(q => q.st === "rock"), fall = B.T.some(q => q.st === "fall"), left = B.T.filter(q => q.st === "up" || q.st === "rock"); if (!left.length) return i;
+    const go = (q, a) => { a += K.gauss(r) * [.34, .1, .015][sk]; m.sw = { x: q.x, y: q.y, a, n: 0 }; }, hits = (q, a, L, S) => [...S].filter(e => e !== q && this.strip(q, a, L, e)), bad = (q, a, L) => B.H.some(e => !e.hit && this.strip(q, a, L, e));
+    const opts = (q, S) => { const o = []; for (const e of S) if (e !== q) { const d = Math.hypot(e.x - q.x, e.y - q.y), a = Math.atan2(e.y - q.y, e.x - q.x); for (const da of [0, .12, -.12]) { if (this.strip(q, a + da, q.h, e) && !bad(q, a + da, q.h)) o.push([a + da, 0]); else if (q.st !== "up" || 1) if (this.strip(q, a + da, q.h * this.REACH, e) && !bad(q, a + da, q.h * this.REACH) && q.st === "rock") o.push([a + da, 1]); } } return o; };
+    /* great: search for a line through every tower left */
+    const search = (q, S, dep) => { let bud = 5000; const go2 = (q, S) => { if (bud-- < 0) return null; const rest = new Set(S); rest.delete(q); if (!rest.size) return []; let c = []; for (const e of rest) { const a = Math.atan2(e.y - q.y, e.x - q.x); if (this.strip(q, a, q.h, e) && !bad(q, a, q.h)) { const h = hits(q, a, q.h, rest); if (h.length === 1) c.push([a, e, [...rest].filter(z => z !== e && Math.hypot(z.x - e.x, z.y - e.y) < 130).length]); } } c.sort((x, y) => x[2] - y[2]); for (const [a, e] of c) { const p = go2(e, rest); if (p) return [[q, a], ...p]; } return null; }; return go2(q, S); };
+    if (rock.length) { const q = rock.sort((a, b) => b.tm - a.tm)[0]; if (q.tm < [26, 15, 7][sk]) return i; if (left.length === 1) { return i; }
+      const S = new Set(left.filter(e => !rock.includes(e) || e === q)); if (sk === 2) { const p = m.plan && m.plan.find(z => z[0] === q) || (m.plan = search(q, S))?.[0]; if (p) { const L = q.h * this.REACH, far = hits(q, p[1], L, S).length === 1 && !bad(q, p[1], L), w = this.with(s, q, p[1]); if (q.steel ? !w : w && !far) return i; go(q, p[1]); return i; } }
+      let O = opts(q, S); if (!O.length) { if (rock.length > 1) { go(q, Math.atan2(396 - q.y, 195 - q.x)); return i; } if (q.tm > s.o.win - 24) { const a = left.filter(e => e !== q).map(e => Math.atan2(e.y - q.y, e.x - q.x))[0]; go(q, a); } return i; }
+      const val = ([a, f]) => { const L = q.h * (f ? this.REACH : 1), h = hits(q, a, L, S); return sk === 0 ? r() : h.reduce((n, e) => n + 1 + (sk === 2 ? opts(e, new Set([...S].filter(z => z !== q && !h.includes(z)))).length * .06 : r() * .5), 0) - (f ? .2 : 0); }; O = O.map(z => [z, val(z)]).sort((a, b) => b[1] - a[1]); const [a, f] = O[0][0];
+      if (f || q.steel && sk) { if (!this.with(s, q, a) && q.tm < s.o.win - 6) return i; } go(q, a); return i; }
+    if (fall || !s.charges) return i; if (m.think == null) m.think = [30, 26, 22][sk]; if (m.think-- > 0) return i; m.think = null;
+    if (sk === 2) { const S = new Set(left); for (const q of [B.T[0], ...left].filter(q => left.includes(q))) { const p = search(q, S); if (p && p.length) { m.plan = p; go(q, p[0][1]); return i; } } }
+    let b = null, bv = -1; for (const q of left) for (const [a, f] of opts(q, new Set(left))) if (!f) { const v = sk ? hits(q, a, q.h, left).length + r() * .8 : r(); if (v > bv) { bv = v; b = [q, a]; } } if (b) go(...b); else go(left[0], r() * 6.28); return i;
+  },
+};
+
+/* Echo Squad. Six goes of eleven seconds at the same machine. Each go starts again from the first second, with every earlier go
+   flying beside you and doing exactly what it did. Its health comes back each time, so you win when one go, all of you together,
+   brings it down. Two shields cover the core: break them early and every later self gets a clean shot. */
+G.echo = {
+  id: "echo", n: 30, name: "Echo Squad", cat: "Action", time: 72,
+  GO: 660, GOES: 6, BACK: 48, SR: 11,
+  LV: [
+    { hp: 900, sh: 46, fan: .7, stun: 45, flare: 60, bs: 2.6 },
+    { hp: 1180, sh: 62, fan: 1, stun: 60, flare: 50, bs: 3 },
+    { hp: 1220, sh: 76, fan: 1.25, stun: 70, flare: 42, bs: 3.4 },
+    { hp: 1200, sh: 88, fan: 1.5, stun: 80, flare: 36, bs: 3.8 },
+  ],
+  create(seed, level) {
+    const r = K.rng(seed), o = this.LV[K.lv(level)], A = 70 + r() * 45, w = .0085 + r() * .004, ph = r() * 6.28, B = r() * 30 + 10, w2 = .017 + r() * .006;
+    const flares = [190 + K.ri(r, 0, 30), 385 + K.ri(r, 0, 30), 585 + K.ri(r, 0, 20)], shots = [], slams = [flares[0] + 90 + K.ri(r, 0, 20), flares[1] + 90 + K.ri(r, 0, 25)], beams = [];
+    for (let t = 40; t < this.GO - 20; t += Math.round(64 / o.fan)) { const side = r() < .5 ? "L" : "R", n = K.ri(r, 3, 5), mid = 1.571 + (r() - .5) * .9; for (let k = 0; k < n; k++) shots.push({ at: t, side, a: mid + (k - (n - 1) / 2) * .26 }); }
+    for (let k = 0; k < 3; k++) beams.push({ at: 110 + k * 190 + K.ri(r, 0, 50), x: 50 + r() * 290 });
+    return { t: 0, gt: 0, go: 0, level, o, sway: { A, w, ph, B, w2 }, flares, shots, slams, beams, hp: o.hp, L: o.sh, R: o.sh, full: o.hp + 2 * o.sh, me: { x: 195, y: 620 }, stun: 0, path: [], echoes: [], bul: [], es: [], rew: 0, bestShare: 0, goShare: [], band: [0, 0, 0], bandBest: 0, hitters: {}, ev: [], over: null, acted: false, inv: 0, hurt: 0 };
+  },
+  boss(s, t) { const q = s.sway; return { x: 195 + Math.sin(t * q.w + q.ph) * q.A + Math.sin(t * q.w2) * q.B, y: 150 + Math.sin(t * q.w2 + q.ph) * 12 }; },
+  open(s) { return s.flares.findIndex(f => s.gt >= f && s.gt < f + s.o.flare); },
+  share: s => K.clamp((s.full - Math.max(0, s.hp) - Math.max(0, s.L) - Math.max(0, s.R)) / s.full, 0, 1),
+  step(s, i) {
+    s.ev = []; if (s.over) return; s.t++;
+    if (s.rew) { if (--s.rew === 0) { s.go++; s.gt = 0; s.hp = s.o.hp; s.L = s.R = s.o.sh; s.me = { x: 195, y: 620 }; s.path = []; s.bul = []; s.es = []; s.stun = 0; s.inv = 0; s.band = [0, 0, 0]; s.hitters = {}; s.ev.push(["life", 195, 620, s.go]); } return; }
+    const b = this.boss(s, s.gt), me = s.me, fl = this.open(s);
+    if (s.stun > 0) s.stun--; else if (i.down) { s.acted = true; me.x = K.clamp(me.x + K.clamp(i.dx * 1.3, -13, 13), 14, 376); me.y = K.clamp(me.y + K.clamp(i.dy * 1.3, -13, 13), 218, 770); } if (s.inv > 0) s.inv--;
+    const firing = s.stun <= 0 && i.down; s.path.push([me.x, me.y, firing ? 1 : 0, s.stun > 0 ? 1 : 0]);
+    const all = [...s.echoes.map((e, k) => ({ q: e[s.gt], k })), { q: s.path[s.path.length - 1], k: s.go }];
+    if (s.gt % 6 === 0) for (const { q, k } of all) if (q && q[2]) { const near = K.clamp((560 - q[1]) / 320, 0, 1); s.bul.push({ x: q[0], y: q[1] - 14, p: 1 + near * 2, k }); }
+    for (const q of s.bul) {
+      q.y -= 13; const bx = q.x - b.x, by = q.y - b.y;
+      for (const [side, ox] of [["L", -84], ["R", 84]]) if (!q.dead && s[side] > 0 && Math.abs(bx - ox) < 25 && Math.abs(by - 22) < 20) { q.dead = 1; s[side] -= q.p; s.ev.push(["hit", q.x, q.y, q.k]); if (s[side] <= 0) { s[side] = 0; s.ev.push(["ship", b.x + ox, b.y + 22]); s.es = s.es.filter(e => e.side !== side); } }
+      if (!q.dead && Math.abs(bx) < 27 && by < 36 && by > -30) { q.dead = 1; const cov = (s.L > 0 ? 1 : 0) + (s.R > 0 ? 1 : 0), m = (cov === 2 ? .12 : cov ? .4 : 1) * (fl >= 0 ? 3 : 1); s.hp -= q.p * m; s.ev.push([cov ? "tink" : fl >= 0 ? "crit" : "hit", q.x, q.y, q.k]); if (fl >= 0 && !cov) { (s.hitters[fl] = s.hitters[fl] || new Set()).add(q.k); s.band[fl] = s.hitters[fl].size; if (s.go > 1) s.bandBest = Math.max(s.bandBest, s.band[fl] / (s.go + 1)); } }
+      if (!q.dead && Math.abs(bx) < 118 && by < 6 && by > -40) q.dead = 1;
+    }
+    s.bul = s.bul.filter(q => !q.dead && q.y > -20);
+    for (const q of s.shots) if (q.at === s.gt && s[q.side] > 0) s.es.push({ x: b.x + (q.side === "L" ? -84 : 84), y: b.y + 40, vx: Math.cos(q.a) * s.o.bs, vy: Math.sin(q.a) * s.o.bs, side: q.side });
+    const hurt = () => { if (s.stun > 0 || s.inv > 0) return; s.stun = s.o.stun; s.inv = s.o.stun + 50; s.hurt++; s.ev.push(["hurt", me.x, me.y]); };
+    for (const e of s.es) { e.x += e.vx; e.y += e.vy; if (Math.hypot(e.x - me.x, e.y - me.y) < 7 + this.SR - 2) { hurt(); e.dead = 1; } } s.es = s.es.filter(e => !e.dead && e.y < 800 && e.x > -10 && e.x < 400);
+    for (const q of s.beams) { const d = s.gt - q.at; if (d === 45) s.ev.push(["beamx", q.x, 0]); if (d >= 45 && d < 75 && Math.abs(me.x - q.x) < 24 + this.SR - 3) hurt(); }
+    for (const q of s.slams) { const d = s.gt - q; if (d === 50) s.ev.push(["slam", b.x, b.y]); if (d >= 50 && d < 74) { const R = 60 + (d - 50) * 9.5, md = Math.hypot(me.x - b.x, me.y - b.y); if (Math.abs(md - R) < 13 && md < 285) hurt(); } }
+    s.gt++; const sh = this.share(s); s.bestShare = Math.max(s.bestShare, sh);
+    if (s.hp <= 0) { s.over = "win"; s.cause = "boss"; s.bestShare = 1; s.goShare.push(1); s.ev.push(["win", b.x, b.y]); return; }
+    if (s.gt >= this.GO) { s.goShare.push(sh); s.echoes.push(s.path); if (s.go === this.GOES - 1) { s.over = "loss"; s.cause = "goes"; return; } s.rew = this.BACK; s.ev.push(["rewind", 195, 396]); }
+  },
+  left(s) { return (this.GOES - 1 - s.go) * 11 + (this.GO - s.gt) / 60; },
+  score(s) { return [["Damage", Math.floor(130 * s.bestShare + 1e-9), 130], ["Together", K.line(40, s.bandBest, 1), 40], ["Time to spare", s.over === "win" ? K.line(30, this.left(s), 6) : 0, 30]]; },
+  bot(s, sk, r) {
+    const i = K.idle(), m = s.m || (s.m = { jx: 0, jy: 0 }); if (s.rew) return i; i.down = true; const me = s.me, b = this.boss(s, s.gt + 12 + Math.max(0, (me.y - 170) / 13)); if (s.t % 20 === 0) { m.jx = K.gauss(r) * [46, 16, 4][sk]; m.jy = K.gauss(r) * [40, 24, 6][sk]; }
+    let tx = b.x, ty = [600, 430, 262][sk]; if (sk === 1) { if (s.go % 2 === 0 && s.L > 0) tx -= 84; else if (s.R > 0) tx += 84; else if (s.L > 0) tx -= 84; } if (sk === 2) { const first = s.go % 2 === 0 ? "L" : "R", other = first === "L" ? "R" : "L"; const f = s[first] > 0 ? first : s[other] > 0 ? other : null; if (f) tx += f === "L" ? -84 : 84; }
+    if (sk === 0 && s.go > 2 && s.R > 0 && s.gt < 200) tx += 84;
+    let best = null, bc = 1e9; const look = [10, 24, 34][sk], cand = sk === 0 ? 6 : 26;
+    for (let q = 0; q < cand; q++) { const a = q * .8, d = q ? 14 + q * (sk === 2 ? 6 : 8) : 0, cx = K.clamp(q ? me.x + Math.cos(a) * d : K.clamp(tx + m.jx, me.x - 60, me.x + 60), 16, 374), cy = K.clamp(q ? me.y + Math.sin(a) * d : K.clamp(ty + m.jy, me.y - 60, me.y + 60), 222, 764);
+      let c = Math.abs(cx - tx - m.jx) * 1.4 + Math.abs(cy - ty - m.jy) * .5; for (const e of s.es) for (let k = 2; k <= look; k += 4) { const px = K.lerp(me.x, cx, Math.min(1, k / Math.max(3, d / 9))), py = K.lerp(me.y, cy, Math.min(1, k / Math.max(3, d / 9))), z = Math.hypot(e.x + e.vx * k - px, e.y + e.vy * k - py); if (z < 26) c += 900 - z * 20; }
+      for (const p of s.beams) { const d2 = s.gt - p.at; if (d2 > (sk ? 5 : 30) && d2 < 76 && Math.abs(cx - p.x) < 42) c += 700; } if (sk) for (const p of s.slams) { const d2 = s.gt - p; if (d2 > (sk === 2 ? 22 : 8) && d2 < 76) { const B = this.boss(s, s.gt + 6), z = Math.hypot(cx - B.x, cy - B.y); if (z < 302) c += 600 + (302 - z); } }
+      if (c < bc) { bc = c; best = [cx, cy]; } }
+    const v = [6, 9, 12.5][sk], dx = best[0] - me.x, dy = best[1] - me.y, d = Math.hypot(dx, dy) || 1, z = Math.min(v, d); i.dx = dx / d * z / 1.3; i.dy = dy / d * z / 1.3; i.x = K.clamp(me.x, 40, 350); i.y = Math.min(770, me.y + 70); return i;
+  },
+};
+
+/* Fragile. Glass globes, one thumb. Flick a globe and it goes the way you flicked it. In the air it fills with light, and every
+   other globe that is up makes all of them fill faster. A full one glows gold: send it up through the ring to bank it. You choose
+   when to bring in the next globe, so you choose how much trouble you are in. */
+G.fragile = {
+  id: "fragile", n: 39, name: "Fragile", cat: "Speed", time: 60,
+  FLOOR: 742, RING: 82, RACK: { x: 195, y: 752 },
+  LV: [
+    { n: 14, g: .12, fill: 640, ring: 64, move: 30, crack: 0, hot: 3 },
+    { n: 18, g: .14, fill: 660, ring: 54, move: 75, crack: 16, hot: 4 },
+    { n: 22, g: .155, fill: 680, ring: 48, move: 105, crack: 15, hot: 5 },
+    { n: 25, g: .17, fill: 690, ring: 44, move: 125, crack: 14.5, hot: 5 },
+  ],
+  create(seed, level) {
+    const r = K.rng(seed), o = this.LV[K.lv(level)], q = Array.from({ length: o.n }, (_, k) => ({ r: k < 2 ? 25 : [21, 24, 24, 28][Math.floor(r() * 4)], hue: K.ri(r, 0, 3) }));
+    return { t: 0, level, o, q, qi: 0, gl: [], total: o.n, banked: 0, smash: 0, hot: 0, hotNow: 0, load: 0, ph: r() * 6.28, w: .008 + r() * .004, px: null, py: null, ev: [], over: null, id: 0, top: 0 };
+  },
+  ring(s, t) { return 195 + Math.sin(t * s.w + s.ph) * s.o.move; },
+  rate: n => .62 + .38 * n,
+  step(s, i) {
+    s.ev = []; if (s.over) return; s.t++; const o = s.o, rx = this.ring(s, s.t); if (s.load > 0) s.load--;
+    const fresh = i.down && s.px == null, ax = fresh ? i.x : s.px, ay = fresh ? i.y : s.py, vx = i.down && !fresh ? i.x - ax : 0, vy = i.down && !fresh ? i.y - ay : 0; if (fresh) s.pr = { x: i.x, y: i.y, t: s.t }; const tap = !i.down && s.px != null && s.pr && s.t - s.pr.t < 12 && Math.hypot(s.px - s.pr.x, s.py - s.pr.y) < 12;
+    if (i.down && s.qi < s.q.length && !s.load && !fresh && vy < -3 && Math.hypot(ax - this.RACK.x, ay - this.RACK.y) < 46) { const q = s.q[s.qi++]; s.gl.push({ id: s.id++, r: q.r, hue: q.hue, x: 195, y: this.FLOOR - 14, vx: K.clamp(vx * .35, -4.5, 4.5), vy: -Math.sqrt(2 * o.g * K.clamp(440 + -vy * 9, 440, 610)), f: 0, cd: 12, cr: 0, s: 0 }); s.load = 26; s.ev.push(["launch", 195, 720]); }
+    for (const e of s.gl) {
+      if (e.cd > 0) e.cd--;
+      if ((i.down && !fresh || tap) && e.cd <= 0) { const L = Math.max(1, vx * vx + vy * vy), u = K.clamp(((e.x - ax) * vx + (e.y - ay) * vy) / L, 0, 1), d = Math.hypot(ax + vx * u - e.x, ay + vy * u - e.y); if (d < e.r + 15 && (vy < -2.2 || tap)) { const up = tap ? 250 : K.clamp(230 + -vy * 17, 230, 640); e.vy = -Math.sqrt(2 * o.g * Math.max(60, Math.min(up, e.y - 40))); e.vx = K.clamp(vx * .3 + (e.x - (ax + vx * u)) * (tap ? .06 : .035), -6, 6); e.cd = 15; s.ev.push(["flick", e.x, e.y]); } }
+      e.vy += o.g; e.x += e.vx; e.y += e.vy; if (e.x < e.r) { e.x = e.r; e.vx = Math.abs(e.vx) * .8; } if (e.x > 390 - e.r) { e.x = 390 - e.r; e.vx = -Math.abs(e.vx) * .8; }
+      if (e.f < 1) { e.f = Math.min(1, e.f + this.rate(s.gl.length) / o.fill); if (e.f >= 1) s.ev.push(["full", e.x, e.y]); }
+      if (e.vy < 0 && e.y < this.RING + 6 && !e.out) { if (e.f >= 1 && Math.abs(e.x - rx) < o.ring) { e.out = 1; s.banked++; s.ev.push(["cell", e.x, this.RING, s.banked]); } else { e.y = this.RING + 6; e.vy = Math.abs(e.vy) * .5; s.ev.push(["tink", e.x, e.y]); } }
+      if (e.y > this.FLOOR && !e.out) { e.out = 2; s.smash++; s.ev.push(["crash", e.x, this.FLOOR]); }
+    }
+    for (let a = 0; a < s.gl.length; a++) for (let b = a + 1; b < s.gl.length; b++) { const p = s.gl[a], q = s.gl[b]; if (p.out || q.out || p.f >= 1 || q.f >= 1) continue; /* a full globe is all light: it passes through the rest */ const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < p.r + q.r && p.cd < 13 && q.cd < 13) { const nx = dx / d, ny = dy / d, v = (p.vx - q.vx) * nx + (p.vy - q.vy) * ny, o2 = (p.r + q.r - d) / 2; p.x -= nx * o2; p.y -= ny * o2; q.x += nx * o2; q.y += ny * o2; if (v > 0) { p.vx -= v * nx * .95; p.vy -= v * ny * .95; q.vx += v * nx * .95; q.vy += v * ny * .95; s.ev.push(["clink", (p.x + q.x) / 2, (p.y + q.y) / 2]); if (o.crack && v > o.crack) for (const e of [p, q]) { e.cr++; if (e.cr > 1) { e.out = 2; s.smash++; s.ev.push(["crash", e.x, e.y]); } else s.ev.push(["crackle", e.x, e.y]); } } } }
+    s.gl = s.gl.filter(e => !e.out); s.top = Math.max(s.top, s.gl.length); if (s.gl.length >= o.hot) { s.hotNow++; s.hot = Math.max(s.hot, s.hotNow); } else s.hotNow = 0;
+    s.px = i.down ? i.x : null; s.py = i.down ? i.y : null;
+    if (s.banked + s.smash >= s.total) { s.over = s.smash <= 3 ? "win" : "loss"; s.cause = s.smash <= 3 ? "clear" : "smash"; } else if (s.t >= this.time * 60) { s.over = "loss"; s.cause = "time"; }
+  },
+  score(s) { return [["Banked", K.line(140, s.banked, s.total), 140], ["All up at once", K.line(40, s.hot, 240), 40], ["Unbroken", s.over && s.banked >= s.total * .5 ? Math.max(0, 20 - 5 * s.smash) : 0, 20]]; },
+  bot(s, sk, r) {
+    const i = K.idle(), m = s.m || (s.m = { x: 195, y: 640, q: null, w: 0 }), o = s.o, g = this, max = [2, 3, o.hot][sk]; i.x = m.x; i.y = m.y; const go = (x, y, v) => { const d = Math.hypot(x - m.x, y - m.y), k = Math.min(1, v / Math.max(d, .01)); m.x += (x - m.x) * k; m.y += (y - m.y) * k; i.x = m.x; i.y = m.y; return d <= v; };
+    if (m.f) { const f = m.f; f.n++; i.down = true; if (f.n > 1) { m.x += f.vx; m.y += f.vy; } i.x = m.x; i.y = m.y; if (f.n >= f.len) { m.f = null; m.w = [7, 3, 1][sk]; } return i; } if (m.w-- > 0) return i;
+    const T = e => { const d = 600 - e.y; const q = e.vy * e.vy + 2 * o.g * d; return q < 0 ? 0 : (-e.vy + Math.sqrt(q)) / o.g; }, L = s.gl.filter(e => e.cd <= 0).map(e => [T(e), e]).sort((a, b) => a[0] - b[0]); const e = L[0] && L[0][1], tt = L[0] ? L[0][0] : 1e9, late = [10, 16, 20][sk];
+    if ((s.gl.length < max && s.qi < s.q.length && !s.load && tt > [60, 34, 22][sk]) && (sk < 2 || s.t < 3300)) { if (go(195, 760, [9, 14, 22][sk])) m.f = { vx: K.gauss(r) * 1.5 * (3 - sk) + (s.id % 2 ? 7 : -7), vy: -12, n: 0, len: 4 }; return i; }
+    if (!e) return i; const v = [13, 19, 27][sk], hit = Math.max(1, (Math.hypot(e.x - m.x, e.y + e.r - m.y)) / v), px = K.clamp(e.x + e.vx * hit, 24, 366), py = e.y + e.vy * hit + .5 * o.g * hit * hit;
+    const err = K.gauss(r) * [13, 6, 1.5][sk]; if (tt > late + hit && !(e.f >= 1 && sk && py > 300 && e.vy > -1)) { go(K.lerp(195, px, .7) + err, Math.min(700, Math.max(py + 60, 560)), v * .5); return i; }
+    if (go(px + err, py + e.r + 12, v)) { let up, vx; const H = e.y - g.RING; if (e.f >= .985 && (sk || r() < .6)) { up = Math.min(640, H + 34); const V = Math.sqrt(2 * o.g * Math.min(up, e.y - 40)), fly = (V - Math.sqrt(Math.max(0, V * V - 2 * o.g * H))) / o.g; vx = (g.ring(s, s.t + fly) - e.x) / Math.max(12, fly) + K.gauss(r) * [.5, .16, .02][sk]; } else { up = Math.min(e.y - 150, [330, 400, 430][sk] + K.gauss(r) * 40); const slot = sk === 2 ? [70, 320, 130, 260, 195, 100, 290][e.id % 7] : 195, V = Math.sqrt(2 * o.g * Math.max(60, up)); vx = (slot - e.x) / (V / o.g * 2) + K.gauss(r) * [.9, .3, .05][sk]; } const sp = K.clamp((up - 230) / 17, 3, 24); m.f = { vx: K.clamp((vx - (e.x - px) * .035) / .3, -18, 18), vy: -sp, n: 0, len: Math.max(2, Math.ceil(26 / sp)) + 1 }; }
+    return i;
+  },
+};
+
+/* No Chute. You fall head first, seen from above. Thumb down: tuck, fall fast, and steer by dragging. Thumb up: spread out and
+   brake. Your parachute falls ahead of you and always takes the tight way through the wreckage, so its line is the fast one:
+   a tight gap gives you a kick of speed. Catch it, and the thumb changes its meaning: now lifting opens it, and lower is better. */
+G.nochute = {
+  id: "nochute", n: 3, name: "No Chute", cat: "Action", time: 75,
+  LOW: 90, KICK: 34, CATCH: 40, HAND: 42,
+  LV: [
+    { H: 4200, gapZ: 140, lead: 420, vc: 58, vt: 74, vs: 44, spin: .5, tight: 58, mix: "RRBWRBRP" },
+    { H: 4700, gapZ: 126, lead: 620, vc: 63, vt: 81, vs: 47, spin: .8, tight: 48, mix: "RWPBRHPW" },
+    { H: 5100, gapZ: 118, lead: 690, vc: 68, vt: 87, vs: 50, spin: 1.1, tight: 42, mix: "RWPHRHPS" },
+    { H: 5500, gapZ: 112, lead: 760, vc: 73, vt: 93, vs: 53, spin: 1.35, tight: 38, mix: "RHPHSHPS" },
+  ],
+  create(seed, level) {
+    const r = K.rng(seed), o = this.LV[K.lv(level)], layers = []; let px = 195, py = 396, n = 0, last = "";
+    for (let z = 330; z < o.H - 420; z += o.gapZ * (.9 + r() * .2)) {
+      let k = o.mix[Math.floor(r() * o.mix.length)]; if (k === last) k = o.mix[Math.floor(r() * o.mix.length)]; last = k;
+      const reach = 150, tx = K.clamp(px + (r() - .5) * 2 * reach, 78, 312), ty = K.clamp(py + (r() - .5) * 2.4 * reach, 170, 640), L = { k, z, id: n++, x: tx, y: ty, a: r() * 6.28, w: (r() < .5 ? -1 : 1) * (.006 + r() * .008) * o.spin, g: o.tight, s: r() * 99 | 0 };
+      if (k === "R") { L.out = o.tight + 46; }                                           /* a ring of fuselage: through the middle, or round it */
+      if (k === "W") { L.len = 230; L.wd = 74; L.w *= .6; const q = r() * 6.28; L.x = K.clamp(tx + Math.cos(q) * 90, 60, 330); L.y = K.clamp(ty + Math.sin(q) * 90, 150, 660); L.tx = tx; L.ty = ty; L.a = q + 1.571; } /* a wing turning */
+      if (k === "P") { L.len = 178; L.wd = 34; L.w *= 2.1; L.n = o.spin > 1 ? 4 : 3; }     /* a propeller: between the blades */
+      if (k === "H") { L.side = r() < .5 ? 0 : 1; }                                      /* a hull plate with one window in it */
+      if (k === "S") { L.gapw = o.tight * 1.6; L.a = (r() - .5) * .9; L.w = 0; }          /* two halves of a deck and the crack between them */
+      if (k === "B") { L.ch = []; for (let q = 0; q < 9; q++) { const cx = 30 + r() * 330, cy = 100 + r() * 620, cr = 20 + r() * 22; if (Math.hypot(cx - tx, cy - ty) > cr + 48) L.ch.push([cx, cy, cr]); } }
+      layers.push(L); px = tx; py = ty;
+    }
+    return { t: 0, level, o, layers, li: 0, z: 0, v: 40, me: { x: 195, y: 396, vx: 0, vy: 0 }, c: { x: 195, y: 396, z: o.lead }, clean: 0, tight: 0, tights: layers.filter(L => "RHS".includes(L.k)).length, got: 0, grab: 0, kick: 0, tum: 0, hurt: 0, opened: 0, safe: 0, held: 0, ev: [], over: null, last: null, down: false, float: 0, trail: [] };
+  },
+  /* where the way through is right now */
+  hole(L, t) { if (L.k === "P") { const n = L.n, a = L.a + L.w * t + Math.PI / n; return { x: L.x, y: L.y, a }; } if (L.k === "W") return { x: L.tx, y: L.ty }; return { x: L.x, y: L.y }; },
+  /* does a body of size r at x,y touch this layer? 0 clear, 1 hit, 2 through the tight way */
+  test(L, x, y, r, t) {
+    const dx = x - L.x, dy = y - L.y, d = Math.hypot(dx, dy);
+    if (L.k === "R") return d < L.g - r + 3 ? 2 : d < L.out + r - 3 ? 1 : 0;
+    if (L.k === "W" || L.k === "P") { const n = L.k === "W" ? 2 : L.n; if (L.k === "P" && d < 24 + r - 3) return 1; for (let q = 0; q < n; q++) { const a = L.a + L.w * t + q * 6.283 / n, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); if (u > -4 && u < L.len + r - 3 && Math.abs(v) < L.wd / 2 + r - 3) return 1; } return 0; }
+    if (L.k === "H") { const inn = L.side ? x > L.x - 105 - r : x < L.x + 105 + r; if (!inn) return 0; return d < L.g - r + 3 ? 2 : 1; }
+    if (L.k === "S") { const v = -dx * Math.sin(L.a) + dy * Math.cos(L.a); return Math.abs(v) < L.gapw / 2 - r + 3 ? 2 : Math.abs(v) < 150 ? 1 : 0; }
+    for (const [a, b, c] of L.ch) if (Math.hypot(x - a, y - b) < c + r - 3) return 1; return 0;
+  },
+  step(s, i) {
+    s.ev = []; if (s.over) return; s.t++; const o = s.o, me = s.me, H = o.H;
+    if (s.opened) { s.opened++; s.v += (9 - s.v) * .05; s.z = Math.min(H, s.z + s.v / 60); if (s.opened > 80) { s.over = "win"; s.cause = "open"; s.safe = 1; } return; }
+    s.down = i.down; if (s.tum > 0) s.tum--; if (s.kick > 0) s.kick--;
+    if (i.down && s.t > 1) { s.held++; const m = s.tum ? 3 : 9.5; me.vx = K.clamp(i.dx * 1.25, -m, m); me.vy = K.clamp(i.dy * 1.25, -m, m); } else { me.vx *= .8; me.vy *= .8; if (!i.down) { if (s.got && s.held > 24) { const alt = H - s.z; s.opened = 1; s.alt = alt; s.ev.push(["open", me.x, me.y, alt]); return; } s.held = s.got ? s.held : 0; } }
+    me.x = K.clamp(me.x + me.vx, 24, 366); me.y = K.clamp(me.y + me.vy, 90, 730);
+    const want = s.tum ? 34 : i.down || s.got ? o.vt + (s.kick ? this.KICK * Math.min(1, s.kick / 40) : 0) : o.vs; s.v += (want - s.v) * (s.kick > 50 ? .2 : .055); s.z += s.v / 60;
+    const c = s.c; if (!s.got) { c.z += o.vc / 60; const nx = s.layers.find(L => L.z > c.z - 2) || { x: 195, y: 396, k: "", z: H }, h = this.hole(nx, s.t), hx = nx.k === "P" ? nx.x + Math.cos(h.a) * 92 : h.x, hy = nx.k === "P" ? nx.y + Math.sin(h.a) * 92 : h.y, k = K.clamp(4 / Math.max(6, (nx.z - c.z) / o.vc * 60), .02, .3); c.x += (hx - c.x) * k + Math.sin(s.t * .05) * .5; c.y += (hy - c.y) * k + Math.cos(s.t * .043) * .5; }
+    while (s.li < s.layers.length && s.layers[s.li].z <= s.z) {
+      const L = s.layers[s.li++], q = s.float ? 0 : this.test(L, me.x, me.y, i.down ? 13 : 19, s.t); s.last = { k: q, id: L.id, at: s.t };
+      if (q === 1) { s.tum = 46; s.kick = 0; s.v *= .45; s.hurt++; s.grab = 0; const d = Math.hypot(me.x - 195, me.y - 396) || 1; me.vx = (195 - me.x) / d * 6; me.vy = (396 - me.y) / d * 6; s.ev.push(["crash", me.x, me.y]); }
+      else { s.clean++; if (q === 2 && i.down) { s.tight++; s.kick = 70; s.ev.push(["pass", me.x, me.y, s.tight]); } else s.ev.push(["whoosh", me.x, me.y]); }
+    }
+    if (!s.got && s.z >= c.z - 6) { s.z = Math.min(s.z, c.z); s.v = Math.min(s.v, o.vc + 2); if (Math.hypot(me.x - c.x, me.y - c.y) < this.HAND && !s.tum) { s.grab++; if (s.grab % 8 === 0) s.ev.push(["grip", c.x, c.y]); if (s.grab >= this.CATCH) { s.got = 1; s.held = 0; s.gotAt = H - s.z; s.ev.push(["catch", me.x, me.y]); } } else s.grab = Math.max(0, s.grab - 1); }
+    if (s.z >= H - this.LOW * .15) { s.z = H; s.over = "loss"; s.cause = s.got ? "late" : "ground"; s.ev.push(["crash", me.x, me.y]); }
+  },
+  alt: s => Math.max(0, s.o.H - s.z),
+  score(s) { const n = s.layers.length, need = Math.max(1, Math.round(s.tights * .8)); return [["Wreckage", K.line(60, s.clean - s.hurt, n), 60], ["Tight gaps", K.line(60, s.tight, need), 60], ["The catch", s.got ? 40 : 0, 40], ["Nerve", s.opened && s.alt >= 60 ? K.speed(40, s.alt, 170, 1100) : 0, 40]]; },
+  bot(s, sk, r) {
+    const i = K.idle(), m = s.m || (s.m = { x: 195, y: 560, jx: 0, jy: 0, brk: 0 }); if (s.opened) return i; const me = s.me, o = s.o, L = s.layers[s.li];
+    if (s.t % 34 === 0) { m.jx = K.gauss(r) * [38, 23, 3][sk]; m.jy = K.gauss(r) * [38, 23, 3][sk]; }
+    if (m.li !== s.li) { m.li = s.li; m.lag = [40, 25, 6][sk] * (o.vt / 81); } if (m.lag > 0) m.lag--;
+    i.down = true; if (s.got) { const a = o.H - s.z; if (a < [900, 420, 150][sk] + (sk < 2 ? m.jx * 3 : 0) && s.held > 26) { i.down = false; return i; } }
+    let tx = s.c.x, ty = s.c.y; const dz = L ? L.z - s.z : 1e9, near = !s.got && s.c.z - s.z < 14, eta = Math.max(1, dz / Math.max(30, s.v) * 60);
+    if (L && (dz < [70, 105, 150][sk] || !near) && dz < 200) {
+      const good = (x, y, t) => this.test(L, x, y, sk === 2 ? 16 : 18, t); let h = this.hole(L, s.t + eta); tx = h.x; ty = h.y;
+      if (L.k === "P") { let bd = 1e9; for (let q = 0; q < L.n; q++) { const a = L.a + L.w * (s.t + eta) + Math.PI / L.n + q * 6.283 / L.n, x = L.x + Math.cos(a) * 95, y = L.y + Math.sin(a) * 95, d = Math.hypot(x - me.x, y - me.y) + (x < 40 || x > 350 ? 200 : 0); if (d < bd) { bd = d; tx = x; ty = y; } } }
+      if ("WB".includes(L.k)) { let bd = 1e9; for (let q = 0; q < 60; q++) { const a = q * 2.4, d = Math.sqrt(q) * 34, x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d; if (x < 30 || x > 360 || y < 95 || y > 725) continue; const ok = [0, 1, 2, 3].every(e => !this.test(L, x + Math.cos(e * 1.57) * 10, y + Math.sin(e * 1.57) * 10, 18, s.t + eta)); if (ok && d < bd) { bd = d; tx = x; ty = y; } } }
+      if (sk < 2 && "RHS".includes(L.k) && L.id % (sk ? 4 : 2) === 0 && L.k === "R") { const a = Math.atan2(396 - L.y, 195 - L.x); tx = L.x + Math.cos(a) * (L.out + 40); ty = L.y + Math.sin(a) * (L.out + 40); }
+      if (sk && good(me.x, me.y, s.t + eta) === 1 && Math.hypot(tx - me.x, ty - me.y) / 8 > eta && !s.got) { i.down = false; }
+    }
+    if (near && dz > [70, 80, 60][sk]) { tx = s.c.x; ty = s.c.y; }
+    tx += m.jx; ty += m.jy; const v = m.lag > 0 && !near ? 0.001 : [4.4, 6.5, 9][sk], dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy) || 1, q = Math.min(v, d * .35); i.dx = dx / d * q / 1.25; i.dy = dy / d * q / 1.25; i.x = K.clamp(me.x + 10, 40, 350); i.y = Math.min(760, me.y + 120); return i;
+  },
+};
+
+/* Stampede. A squad runs at gates. The trick that makes it a game: the squad splits, and each gate works only on the ones who go
+   through it. +20 gives you twenty however few go through; x3 is worth more the more go through. So send one man to the plus and
+   the rest to the times. Drag to steer. Thumb down: a tight pack. Thumb up: they fan out and sweep up everyone waiting on the
+   road. Three walls: each one costs you men, and whoever is left runs on. */
+G.stampede = {
+  id: "stampede", n: 14, name: "Stampede", cat: "Number", time: 75,
+  HALF: 150, EDGE: 142, STOP: 70,
+  LV: [
+    { rows: [5, 6, 6], sp: 3.0, k: [2, 2, 2], show: 1, trap: .45, move: 0, narrow: 0 },
+    { rows: [6, 6, 7], sp: 3.4, k: [2, 2, 3], show: 1, trap: .65, move: 0, narrow: .25 },
+    { rows: [6, 7, 8], sp: 3.75, k: [2, 3, 3], show: 0, trap: .8, move: .2, narrow: .4 },
+    { rows: [7, 7, 8], sp: 4.1, k: [2, 3, 3, 4], show: 0, trap: .95, move: .4, narrow: .5 },
+  ],
+  op(g, m) { if (!m) return 0; return g.k === "+" ? m + g.v : g.k === "x" ? m * g.v : g.k === "-" ? Math.max(0, m - g.v) : Math.ceil(m / g.v); },
+  pack: n => Math.min(56, 9 + 5.2 * Math.sqrt(n)),
+  wide(n, f) { const R = this.pack(n); return K.lerp(R, Math.min(136, R * 2.4 + 22), f); },
+  slot(k, n, f) { const R = this.pack(n), q = Math.sqrt((k + .5) / n), a = k * 2.39996; return [Math.cos(a) * q * this.wide(n, f), Math.sin(a) * q * K.lerp(R * .82, R * .36, f)]; },
+  mx(s, k, x, f) { return K.clamp(x + this.slot(k, s.n, f)[0], -this.HALF, this.HALF); },
+  left(s, x, f, cut) { let m = 0; for (let k = 0; k < s.n; k++) if (this.mx(s, k, x, f) < cut) m++; return m; },
+  best(s, row) { let b = 0, at = null; const cut = this.cut(row, s.t), xs = Array.from({ length: s.n }, (_, k) => this.slot(k, s.n, 0)[0]).sort((a, b) => a - b); for (let x = -this.EDGE; x <= this.EDGE; x += 2) { let lo = 0, hi = xs.length; const c = cut <= -this.HALF ? -1e9 : cut - x; while (lo < hi) { const m = (lo + hi) >> 1; if (xs[m] < c) lo = m + 1; else hi = m; } const v = this.op(row.a, lo) + this.op(row.b, s.n - lo); if (v > b) { b = v; at = { x, m: lo, n: 1, x0: x }; } else if (v === b && at && at.x0 + 2 * at.n === x) { at.n++; at.x = (at.x0 + x) / 2; } } return { v: Math.min(999, b), at }; },
+  cut: (row, t) => row.cut + (row.amp ? Math.sin(t * .03 + row.ph) * row.amp : 0),
+  create(seed, level) {
+    const r = K.rng(seed), o = this.LV[K.lv(level)], rows = [], round = v => v < 12 ? Math.max(2, Math.round(v)) : v < 60 ? Math.round(v / 2) * 2 : v < 200 ? Math.round(v / 5) * 5 : Math.round(v / 10) * 10; let n = 5, z = 460, pk = "";
+    const aim = [70, 260, 780];
+    o.rows.forEach((cnt, leg) => {
+      const n0 = n, grow = Math.pow(aim[leg] / n0, 1 / cnt);
+      for (let q = 0; q < cnt; q++) {
+        const want = n0 * Math.pow(grow, q); let kd = K.pick(r, ["px", "px", "pp", "xm", "px", "xd"]); if (q === 0) kd = leg ? "px" : "pp"; else if (n > want * 1.35) kd = K.pick(r, ["md", "md", "pp"]); if (kd === pk && kd !== "px") kd = kd === "md" ? "pp" : "px"; pk = kd;
+        const k = n > want * 1.1 ? 2 : K.pick(r, o.k); let a, b;
+        if (kd === "px") { a = { k: "+", v: round(n * (k - 1) * (.5 + r() * .8)) }; b = { k: "x", v: k }; } if (kd === "pp") { a = { k: "+", v: round(4 + n * (.15 + r() * .3)) }; b = { k: "+", v: round(4 + n * (.15 + r() * .3)) }; if (a.v === b.v) b.v += 3; }
+        if (kd === "xm") { a = { k: "x", v: k }; b = { k: "-", v: round(n * (.3 + r() * .5)) }; } if (kd === "md") { a = { k: "-", v: round(n * (.3 + r() * .5)) }; b = { k: "/", v: 2 }; } if (kd === "xd") { a = { k: "x", v: 2 }; b = { k: "/", v: 2 }; }
+        if (r() < .5) [a, b] = [b, a]; const thin = r() < o.narrow, side = r() < .5 ? -1 : 1, row = { t: "gate", z, a, b, cut: thin ? side * (50 + r() * 25) : (r() - .5) * 70, amp: r() < o.move ? 26 : 0, ph: r() * 6.28 }; rows.push(row);
+        n = this.best({ n, t: 0 }, { ...row, amp: 0 }).v; z += 150;
+        const c = 5 + K.ri(r, 0, 3), v = Math.max(1, Math.round(n * .025)), w = r() * 6.28; for (let e = 0; e < c; e++) rows.push({ t: "man", z: z + e * 17, x: K.clamp(Math.sin(w + e * .55) * 100 + (r() - .5) * 60, -138, 138), v }); n = Math.min(999, n + Math.round(c * v * .7)); z += c * 17 + 70;
+        if (leg + q > 0 && r() < o.trap) { const sd = r() < .5 ? -1 : 1; if (r() < .5) rows.push({ t: "mob", z, e: Math.max(2, Math.round(n * (.2 + r() * .2))), w: 64 + r() * 30, x: sd * (50 + r() * 50), amp: r() < .5 ? 40 : 0, ph: r() * 6.28 }); else rows.push({ t: "saw", z, w: 78 + r() * 26, x: sd * (30 + r() * 60), amp: 40 + r() * 36, ph: r() * 6.28 }); z += 170; } else z += 20;
+      }
+      const need = Math.round(n * .85 / 5) * 5, eat = leg === 2 ? 1 : .72; rows.push({ t: "wall", z: z + 60, need, eat, leg }); n = Math.max(6, Math.round(n - need * eat)); z += 330;
+    });
+    return { t: 0, level, o, rows, ri: 0, z: 0, n: 5, x: 0, f: 0, sp: o.sp, walls: [0, 0, 0], gsum: 0, gates: rows.filter(q => q.t === "gate").length, traps: rows.filter(q => q.t === "saw" || q.t === "mob").length, safe: 0, last: null, ev: [], over: null, top: 5, climb: 0, wi: 0 };
+  },
+  at: (q, t) => q.x + (q.amp ? Math.sin(t * .034 + q.ph) * q.amp : 0),
+  step(s, i) {
+    s.ev = []; if (s.over) return; s.t++;
+    if (i.down) s.x = K.clamp(s.x + K.clamp(i.dx * 1.15, -12, 12), -this.EDGE, this.EDGE); s.f = K.clamp(s.f + (i.down ? -.1 : .1), 0, 1);
+    if (s.climb) { if (++s.climb > this.STOP) { const w = s.at; s.climb = 0; s.wi++; if (w.leg === 2) { s.over = w.ok ? "win" : "loss"; s.cause = w.ok ? "wall" : "short"; return; } s.n = w.ok ? Math.max(5, Math.round(s.n - w.need * w.eat)) : 5; } else return; }
+    s.z += s.sp;
+    while (s.ri < s.rows.length && s.rows[s.ri].z <= s.z) {
+      const q = s.rows[s.ri++];
+      if (q.t === "gate") { const cut = this.cut(q, s.t), m = this.left(s, s.x, s.f, cut), b = this.best(s, q).v, was = s.n, v = Math.min(999, this.op(q.a, m) + this.op(q.b, s.n - m)), k = b ? v / b : 0; s.n = v; s.gsum += K.clamp(k * 2.6 - 1.6, 0, 1); s.last = { at: s.t, m, was, v, b, k }; s.ev.push([v >= was ? k > .96 ? "big" : "eat" : "shrink", 195 + s.x, 560, v - was]); }
+      else if (q.t === "man") { if (Math.abs(q.x - s.x) < this.wide(s.n, s.f) + 9) { s.n = Math.min(999, s.n + q.v); q.got = 1; s.ev.push(["cell", 195 + q.x, 575, q.v]); } }
+      else if (q.t === "wall") { q.ok = s.n >= q.need; s.walls[q.leg] = Math.min(1, s.n / q.need); s.at = q; s.climb = 1; q.sent = s.n; s.ev.push([q.ok ? "win" : "bust", 195, 330]); return; }
+      else { let lost = 0; const X = this.at(q, s.t); for (let k = 0; k < s.n; k++) if (Math.abs(this.mx(s, k, s.x, s.f) - X) < q.w / 2) { lost++; if (q.t === "mob") { lost = Math.min(q.e, s.n); break; } } s.n -= lost; if (!lost) { s.safe++; s.ev.push(["pass", 195 + s.x, 560]); } else s.ev.push(["hurt", 195 + s.x, 560, lost]); s.lost = { at: s.t, n: lost }; }
+      s.top = Math.max(s.top, s.n); if (s.n <= 0) { s.n = 5; s.wiped = s.t; }
+    }
+  },
+  score(s) { return [["Gates", K.line(100, s.gsum, s.gates), 100], ["Walls", K.line(70, s.walls[0] + s.walls[1] + s.walls[2], 3), 70], ["Traps dodged", K.line(30, s.safe, s.traps), 30]]; },
+  bot(s, sk, r) {
+    const i = K.idle(), m = s.m || (s.m = { id: -1 }); i.x = 195 + s.x; i.y = 690; i.down = true; if (s.climb) return i; let j = s.ri; while (s.rows[j] && s.rows[j].t === "man") j++; const q = s.rows[j], men = s.rows.slice(s.ri, j).filter(e => e.z - s.z < 190); let X = s.x, F = 0;
+    if (!q) return i; const eta = (q.z - s.z) / s.sp;
+    if (m.id !== j) { m.id = j; m.j = K.gauss(r) * [26, 13, 1.2][sk]; m.wait = [24, 12, 4][sk]; m.wrong = r() < [.27, .1, 0][sk]; m.b = null; }
+    if (men.length && (sk || r() < .3) && eta > [0, 46, 34][sk]) { const xs = men.slice(0, 5); X = xs.reduce((a, e) => a + e.x, 0) / xs.length; F = sk ? 1 : 0; if (sk && Math.abs(X - s.x) > this.wide(s.n, 1) * .5) F = 0; }
+    else if (m.wait-- > 0) return i;
+    else if (q.t === "gate") { const cut = this.cut(q, s.t + eta);
+      if (sk === 2) { if (!m.b || m.n !== s.n || q.amp && s.t % 5 === 0) { m.b = this.best({ n: s.n, t: s.t + eta }, q).at || { x: 0 }; m.n = s.n; } X = m.b.x; }
+      else { let L = this.op(q.a, s.n) >= this.op(q.b, s.n); if (m.wrong) L = !L; const R = this.pack(s.n) + 6, k = sk === 1 && !m.wrong ? .74 : 1; X = (L ? cut - R * (q.b.k === "+" ? k : 1) : cut + R * (q.a.k === "+" ? k : 1)) + m.j; } }
+    else if (q.t !== "wall") { const bx = this.at(q, s.t + eta * [0, .7, 1][sk]), R = this.pack(s.n) + q.w / 2 + 6, a = bx - R, b = bx + R; X = Math.abs(a - s.x) < Math.abs(b - s.x) ? a : b; if (Math.abs(X) > this.EDGE + 6) X = X === a ? b : a; X = K.clamp(X, -this.EDGE, this.EDGE) + m.j; }
+    const v = [4, 7, 10][sk], d = X - s.x; i.down = !F; if (Math.abs(d) >= .5) i.dx = K.clamp(d * .4, -v, v) / 1.15; return i;
+  },
+};
+
+/* Plain-shape drawing for the playable page and the storyboards. Reads the sim, never changes it. */
+const C = { bg: "#0a0f1d", you: "#ffd45e", bad: "#ff5a6e", good: "#35e0ff", dim: "#2a3553", mid: "#6b7aa5", text: "#eef2ff", violet: "#a98bff", green: "#54e39a", hot: "#ff9a3d" };
+const HUES = ["#35e0ff", "#ffb23d", "#ff6bd6", "#7dff8a", "#b18bff"];
+const D = {
+  c(x, a, b, r, f, s, w) { x.beginPath(); x.arc(a, b, Math.max(0, r), 0, 7); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = w || 2; x.stroke(); } },
+  p(x, pts, f, s, w) { x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = w || 2; x.stroke(); } },
+  l(x, a, b, c, d, s, w) { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.strokeStyle = s; x.lineWidth = w || 2; x.stroke(); },
+  t(x, s, a, b, z, f, al) { x.font = `800 ${z}px Archivo, system-ui, sans-serif`; x.textAlign = al || "center"; x.textBaseline = "middle"; x.fillStyle = f; x.fillText(s, a, b); },
+  rr(x, a, b, w, h, r, f, s, lw) { x.beginPath(); x.roundRect(a, b, w, h, r); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = lw || 2; x.stroke(); } },
+  pips(x, n, m, col, a, right) { for (let k = 0; k < m; k++) D.c(x, right ? a - k * 15 : a + k * 15, 16, 5, k < n ? col : C.dim); },
+};
+const ago = (s, L) => L ? s.t - L.at : 1e9;
+const stick = (x, s) => { if (s.stick) { D.c(x, s.stick.x, s.stick.y, 44, null, "rgba(238,242,255,.12)", 2); } };
+G.bolt.draw = (x, s) => {
+  const R = G.bolt.room(s); D.rr(x, 4, 28, 382, 762, 14, null, C.dim, 3);
+  for (const p of R.posts) { D.c(x, p.x, p.y, p.r, "#4a2a5e", C.violet, 4); D.c(x, p.x, p.y, 6, C.violet); }
+  for (let k = 1; k < s.live.length; k++) { const a = s.live[k - 1], b = s.live[k]; D.l(x, a.x, a.y, b.x, b.y, "rgba(53,224,255,.35)", 2); }
+  R.bots.forEach((e, k) => { const n = s.live.indexOf(e), on = n >= 0; if (s.boom > (n + 1) * 4) return; if (e.amp && !on) D.l(x, e.bx - e.amp, e.y, e.bx + e.amp, e.y, C.dim, 2); D.p(x, [0, 1, 2, 3, 4, 5].map(q => [e.x + Math.cos(q * 1.047) * 15, e.y + Math.sin(q * 1.047) * 15]), on ? C.good : "#26304d", on ? "#dff6ff" : "#8894bb", 3); D.c(x, e.x, e.y, 5, on ? "#fff" : C.bad); if (e.dome && !on) { D.c(x, e.x, e.y, 22, "rgba(169,139,255,.18)", C.violet, 3); } });
+  const n = s.tr.length; for (let k = Math.max(1, n - 90); k < n; k++) { const f = 1 - (n - k) / 90; D.l(x, s.tr[k - 1][0], s.tr[k - 1][1], s.tr[k][0], s.tr[k][1], s.strike ? `rgba(255,255,255,${f})` : `rgba(255,212,94,${f})`, 2 + 4 * f); }
+  if (!s.wait && !s.boom) { D.c(x, s.b.x, s.b.y, s.strike ? 11 : 8, "#fff", C.you, 3); if (s.ch < 1) { x.beginPath(); x.arc(s.b.x, s.b.y, 18, -1.571, -1.571 + 6.283 * Math.max(0, s.ch)); x.strokeStyle = s.ch < .3 ? C.bad : C.you; x.lineWidth = 3; x.stroke(); } }
+  stick(x, s); D.rr(x, 14, 12, 150, 7, 4, C.dim); D.rr(x, 14, 12, 150 * Math.max(0, s.ch), 7, 4, s.ch < .3 ? C.bad : C.you); D.t(x, `${s.live.length}/${R.bots.length}`, 195, 16, 15, C.text); D.pips(x, s.spare, s.max, C.you, 374, true);
+};
+G.echo.draw = (x, s) => {
+  const g = G.echo, b = g.boss(s, s.gt), fl = g.open(s), COL = ["#7dff8a", "#35e0ff", "#b18bff", "#ff6bd6", "#ffb23d", C.you];
+  for (const q of s.beams) { const d = s.gt - q.at; if (d >= 0 && d < 45) D.rr(x, q.x - 24, 0, 48, 800, 0, `rgba(255,90,110,${.08 + d / 300})`, "rgba(255,90,110,.4)", 1); else if (d >= 45 && d < 75) D.rr(x, q.x - 24, 0, 48, 800, 0, "#ff5a6e"); }
+  for (const q of s.slams) { const d = s.gt - q; if (d >= 0 && d < 50) D.c(x, b.x, b.y, 285, null, `rgba(255,154,61,${.15 + d / 90})`, 3); else if (d >= 50 && d < 74) D.c(x, b.x, b.y, 60 + (d - 50) * 9.5, null, C.hot, 16); }
+  D.p(x, [[-118, 0], [-60, -34], [60, -34], [118, 0], [60, 28], [-60, 28]].map(p => [b.x + p[0], b.y + p[1]]), "#26304d", "#6b7aa5", 4); D.c(x, b.x, b.y + 12, fl >= 0 ? 27 : 20, fl >= 0 ? C.you : "#7a2434", fl >= 0 ? "#fff" : C.bad, 4);
+  for (const [k, o] of [["L", -84], ["R", 84]]) if (s[k] > 0) { D.rr(x, b.x + o - 25, b.y + 2, 50, 38, 8, "#1f4a63", C.good, 3); D.rr(x, b.x + o - 20, b.y + 32, 40 * s[k] / s.o.sh, 5, 2, "#fff"); }
+  for (const q of s.bul) D.rr(x, q.x - 1.6 - q.p * .3, q.y - 8, 3.2 + q.p * .6, 15, 2, q.k === s.go ? C.you : COL[q.k % 5]);
+  for (const e of s.es) D.c(x, e.x, e.y, 7, C.bad, "#ffd0d6", 2);
+  const man = (px, py, col, live, stun) => { x.save(); x.translate(px, py); if (stun) x.rotate(s.gt * .3); D.p(x, [[0, -18], [5, -6], [12, 6], [6, 13], [-6, 13], [-12, 6], [-5, -6]], live ? col : col + "99", live ? "#fff" : null, 2); D.c(x, 0, 0, 5, live ? "#171106" : "rgba(10,15,29,.7)"); x.restore(); };
+  s.echoes.forEach((e, k) => { const q = e[Math.min(s.gt, e.length - 1)]; if (q) man(q[0], q[1], COL[k % 5], false, q[3]); }); man(s.me.x, s.me.y, C.you, true, s.stun > 0);
+  D.rr(x, 14, 10, 260, 11, 5, C.dim); D.rr(x, 14, 10, 260 * Math.max(0, s.hp) / s.o.hp, 11, 5, C.bad); for (let k = 0; k < 6; k++) D.c(x, 294 + k * 16, 16, 5.5, k < s.go ? COL[k % 5] : k === s.go ? C.you : C.dim); D.rr(x, 14, 28, 362 * (1 - s.gt / g.GO), 4, 2, C.good); if (s.rew) { D.rr(x, 0, 0, 390, 792, 0, "rgba(10,15,29,.55)"); D.t(x, "Again, beside yourself", 195, 396, 24, C.good); }
+};
+/* depth: things below shrink towards the middle of the screen */
+G.nochute.pj = (s, X, Y, z) => { const k = 150 / (150 + Math.max(-20, z - s.z)); return [195 + (X - 195) * k, 396 + (Y - 396) * k, k]; };
+G.nochute.draw = (x, s) => {
+  const g = G.nochute, me = s.me, H = s.o.H, P = (X, Y, z) => g.pj(s, X, Y, z);
+  const gk = P(0, 0, H)[2]; for (let k = -6; k <= 6; k++) { const a = 195 + k * 420 * gk; D.l(x, a, 0, a, 792, "#141c33", 1 + gk * 4); const b = 396 + k * 420 * gk; D.l(x, 0, b, 390, b, "#141c33", 1 + gk * 4); }
+  const ls = s.layers.slice(s.li, s.li + 4).reverse(); let chute = false; const drawC = () => { chute = true; if (s.got) return; const [a, b, k] = P(s.c.x, s.c.y, s.c.z); if (s.c.z - s.z > 900) return; D.rr(x, a - 15 * k - 2, b - 19 * k - 2, 30 * k + 4, 38 * k + 4, 6, C.good, "#fff", 2); if (k > .5) { D.l(x, a - 8 * k, b - 12 * k, a - 8 * k, b + 12 * k, "#0a4a5e", 3); D.l(x, a + 8 * k, b - 12 * k, a + 8 * k, b + 12 * k, "#0a4a5e", 3); } if (s.grab) { x.beginPath(); x.arc(a, b, 42, -1.571, -1.571 + 6.283 * s.grab / g.CATCH); x.strokeStyle = C.you; x.lineWidth = 6; x.stroke(); } };
+  for (const L of ls) {
+    if (!chute && s.c.z > L.z) drawC(); const [a, b, k] = P(L.x, L.y, L.z), al = K.clamp((k - .16) * 2.4, .12, 1), near = L === ls[ls.length - 1], fc = near ? "#46557f" : "#2a3553", ln = near ? "#b6c3ea" : "#5b6a96"; x.save(); x.globalAlpha = al; x.translate(a, b); x.scale(k, k); const lw = 3 / k ** .5;
+    if (L.k === "R") { x.beginPath(); x.arc(0, 0, L.out, 0, 7); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill(); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); D.c(x, 0, 0, L.out, null, ln, lw); }
+    if (L.k === "W" || L.k === "P") { const n = L.k === "W" ? 2 : L.n; for (let q = 0; q < n; q++) { x.save(); x.rotate(L.a + L.w * s.t + q * 6.283 / n); D.rr(x, 0, -L.wd / 2, L.len, L.wd, 12, fc, ln, lw); x.restore(); } if (L.k === "P") D.c(x, 0, 0, 24, ln); }
+    if (L.k === "H") { x.beginPath(); const xo = L.side ? -105 : 105; x.rect(L.side ? xo : -700, -900, 700 + 105, 1800); x.arc(0, 0, L.g, 0, 7, true); x.fillStyle = fc; x.fill("evenodd"); D.l(x, xo, -900, xo, 900, ln, lw); D.c(x, 0, 0, L.g, null, C.good, lw * 1.6); }
+    if (L.k === "S") { x.rotate(L.a); for (const q of [-1, 1]) { D.rr(x, -700, q > 0 ? L.gapw / 2 : -150, 1400, 150 - L.gapw / 2, 0, fc, ln, lw); D.l(x, -700, q * L.gapw / 2, 700, q * L.gapw / 2, C.good, lw * 1.6); } }
+    if (L.k === "B") for (const [cx, cy, cr] of L.ch) D.p(x, [0, 1, 2, 3, 4, 5].map(q => { const w = q * 1.047 + cx, rr = cr * (.8 + ((q * 7 + cx) % 3) * .13); return [cx - L.x + Math.cos(w) * rr, cy - L.y + Math.sin(w) * rr]; }), fc, ln, lw);
+    x.restore(); if (near) { const q = P(me.x, me.y, L.z), hit = g.test(L, me.x, me.y, 13, s.t) === 1; D.c(x, q[0], q[1], 5 + 8 * q[2], null, hit ? C.bad : C.you, 2.5); }
+  } if (!chute) drawC();
+  for (let q = 0; q < 14; q++) { const a = q * 2.4 + 1, d = ((q * 53 + s.t * s.v * .13) % 330) + 60; D.l(x, 195 + Math.cos(a) * d * 1.5, 396 + Math.sin(a) * d * 1.5, 195 + Math.cos(a) * d * 1.5 * 1.08, 396 + Math.sin(a) * d * 1.5 * 1.08, "rgba(200,220,255,.25)", 2); }
+  x.save(); x.translate(me.x, me.y); x.rotate(s.tum ? s.tum * .4 : me.vx * .05); const sp = !s.down && !s.got; if (s.opened) { D.c(x, 0, 0, 20 + Math.min(80, s.opened * 2.4), "rgba(53,224,255,.8)", "#fff", 4); for (let q = 0; q < 8; q++) D.l(x, 0, 0, Math.cos(q * .785) * Math.min(100, 20 + s.opened * 2.4), Math.sin(q * .785) * Math.min(100, 20 + s.opened * 2.4), "#fff", 2); } if (sp) for (const q of [[-19, -17], [19, -17], [-15, 21], [15, 21]]) D.l(x, 0, 0, q[0], q[1], C.you, 8); else { D.rr(x, -9, -20, 18, 40, 8, C.you); D.l(x, -5, 16, -6, 27, C.you, 6); D.l(x, 5, 16, 6, 27, C.you, 6); } D.c(x, 0, -12, 7, "#fff"); if (s.got) D.rr(x, -8, -5, 16, 18, 4, C.good, "#fff", 2); x.restore();
+  const alt = g.alt(s); D.rr(x, 372, 90, 8, 600, 4, C.dim); D.rr(x, 372, 90 + 600 * (s.z / H), 8, 600 * (1 - s.z / H), 4, alt < 500 ? C.bad : C.good); if (!s.got) D.rr(x, 364, 88 + 600 * Math.min(1, s.c.z / H), 24, 5, 2, C.good); D.rr(x, 364, 88 + 600 * s.z / H, 24, 5, 2, C.you); D.t(x, Math.round(alt / 10) * 10 + " m", 195, 26, 24, s.got && alt < 400 ? C.bad : C.text); if (s.got && !s.opened) D.t(x, "Lift to open", 195, 56, 18, C.you); else if (!s.got) D.t(x, "Chute " + Math.max(0, Math.round(s.c.z - s.z)) + " m", 195, 54, 15, C.good);
+};
+G.stampede.draw = (x, s) => {
+  const g = G.stampede, SY = 560, Y = z => SY - (z - s.z) * .92; D.rr(x, 38, -10, 314, 820, 0, "#111930"); for (let k = 0; k < 9; k++) { const y = ((s.z * .92 + k * 100) % 900) - 50; D.l(x, 195, y, 195, y + 40, "#1c2747", 3); } D.l(x, 38, 0, 38, 792, C.mid, 4); D.l(x, 352, 0, 352, 792, C.mid, 4);
+  for (let j = Math.max(0, s.ri - 8); j < s.rows.length; j++) { const q = s.rows[j], y = Y(q.z); if (y < -60) break; if (y > 820) continue; const done = j < s.ri;
+    if (q.t === "gate") { const c = 195 + g.cut(q, s.t), one = (g, a, b, w) => { const up = "+x".includes(g.k); D.rr(x, a, y - 26, b - a, 52, 6, done ? "rgba(60,70,100,.2)" : up ? "rgba(53,224,255,.28)" : "rgba(255,90,110,.28)", done ? C.dim : up ? C.good : C.bad, 3); const tx = (g.k === "x" ? "×" : g.k === "-" ? "−" : g.k === "/" ? "÷" : "+") + g.v; D.t(x, tx, (a + b) / 2, y, Math.min(28, (b - a) / tx.length * 1.5), done ? C.mid : "#fff"); }; one(q.a, 42, c - 2); one(q.b, c + 2, 348); }
+    if (q.t === "man" && !q.got) { D.c(x, 195 + q.x, y, 8, C.green); D.t(x, q.v > 1 ? q.v : "", 195 + q.x, y, 10, "#06210f"); }
+    if (q.t === "saw") { const X = 195 + g.at(q, s.t); x.save(); x.translate(X, y); x.rotate(s.t * .2); D.p(x, Array.from({ length: 20 }, (_, k) => [Math.cos(k * .314) * (k % 2 ? 1 : .8) * q.w / 2, Math.sin(k * .314) * (k % 2 ? 1 : .8) * q.w / 2]), "#6b2434", C.bad, 3); x.restore(); }
+    if (q.t === "mob") { const X = 195 + g.at(q, s.t), n = Math.min(40, q.e); if (!done) for (let k = 0; k < n; k++) { const R = Math.sqrt((k + .5) / n) * q.w / 2, a = k * 2.4; D.c(x, X + Math.cos(a) * R, y + Math.sin(a) * R * .5, 5, C.bad); } if (!done) D.t(x, q.e, X, y - 34, 18, C.bad); }
+    if (q.t === "wall") { D.rr(x, 38, y - 90, 314, 84, 6, q.ok === false ? "#4a2431" : "#2a3553", q.ok ? C.green : "#8894bb", 4); D.t(x, q.need, 195, y - 48, 34, "#fff"); } }
+  const n = Math.min(260, s.n); for (let k = 0; k < n; k++) { const kk = Math.floor(k * s.n / n), X = 195 + g.mx(s, kk, s.x, s.f), o = g.slot(kk, s.n, s.f), cl = s.climb && s.at ? Math.min(1, s.climb / 40) : 0; D.c(x, X, SY + o[1] - cl * (60 + (k % 9) * 10) + Math.sin(s.t * .5 + k) * 1.5, s.n > 160 ? 3.6 : 4.8, C.you, "#7a5a10", 1); }
+  const lab = String(s.n); D.rr(x, 195 + s.x - 30, SY - 34 - g.pack(s.n) * .8 - 14, 60, 28, 14, C.you); D.t(x, lab, 195 + s.x, SY - 34 - g.pack(s.n) * .8, 19, "#171106");
+  if (ago(s, s.last) < 60) { const d = s.last.v - s.last.was; D.t(x, (d >= 0 ? "+" : "−") + Math.abs(d), 195 + s.x, SY + 78, 26, s.last.k > .96 ? C.you : d < 0 ? C.bad : C.text); D.t(x, "best " + (s.last.b - s.last.was >= 0 ? "+" : "−") + Math.abs(s.last.b - s.last.was), 195 + s.x, SY + 102, 14, C.mid); }
+  const nw = s.rows.slice(s.ri).find(q => q.t === "wall"); if (nw) D.t(x, "Wall " + (nw.leg + 1) + " needs " + nw.need, 195, 18, 16, s.n >= nw.need ? C.green : C.text);
+};
+G.bringdown.draw = (x, s) => {
+  const g = G.bringdown, B = g.B(s), CX = 195, CY = 400, CAM = 620, P = (X, Y, z) => { const k = CAM / (CAM - z); return [CX + (X - CX) * k, CY + (Y - CY) * k, k]; };
+  D.rr(x, 14, 84, 362, 640, 10, "#0e1528", C.dim, 2); for (let k = 1; k < 4; k++) D.l(x, 14 + k * 90, 84, 14 + k * 90, 724, "#18223d", 8); for (let k = 1; k < 7; k++) D.l(x, 14, 84 + k * 91, 376, 84 + k * 91, "#18223d", 8);
+  for (const h of B.H) { const q = 13; D.rr(x, h.x - q, h.y - q, 2 * q, 2 * q, 3, h.hit ? "#4a2431" : "#1d4a34", h.hit ? C.bad : C.green, 3); D.p(x, [[h.x - q, h.y - 2], [h.x, h.y - q], [h.x + q, h.y - 2]], h.hit ? C.bad : C.green); }
+  const rk = B.T.some(q => q.st === "rock");
+  for (const q of B.T.slice().sort((a, b) => Math.hypot(b.x - CX, b.y - CY) - Math.hypot(a.x - CX, a.y - CY) || 0).sort((a, b) => (a.st === "down" ? 0 : 1) - (b.st === "down" ? 0 : 1))) {
+    let a = 0, ph = 0; const len = q.len || q.h; if (q.st === "fall") { a = q.a; ph = q.phi || 0; } if (q.st === "down") { a = q.a; ph = 1.571; } if (q.st === "rock") { a = g.lean(s, q); ph = .16 * Math.max(.45, 1 - q.tm / s.o.win * .5); }
+    const w = 15, dx = Math.cos(a) * Math.sin(ph), dy = Math.sin(a) * Math.sin(ph), dz = Math.cos(ph), base = [[-w, -w], [w, -w], [w, w], [-w, w]].map(c => P(q.x + c[0], q.y + c[1], 0)), top = [[-w, -w], [w, -w], [w, w], [-w, w]].map(c => { const u = c[0] * Math.cos(a) + c[1] * Math.sin(a), lift = -u * Math.sin(ph); return P(q.x + c[0] - u * Math.cos(a) * (1 - Math.cos(ph)) + dx * len, q.y + c[1] - u * Math.sin(a) * (1 - Math.cos(ph)) + dy * len, Math.max(0, dz * len + lift)); });
+    const dead = q.st === "down", col = dead ? "#1a2136" : q.steel ? "#4d5a7a" : "#33406a", ed = dead ? "#2c3654" : q.st === "rock" ? C.you : q.steel ? "#dfe8ff" : "#6f7fb0";
+    const cc = P(q.x, q.y, 0), tc = [(top[0][0] + top[2][0]) / 2, (top[0][1] + top[2][1]) / 2], vx = tc[0] - cc[0], vy = tc[1] - cc[1], face = k => { const j = (k + 1) % 4; return ((base[k][0] + base[j][0]) / 2 - cc[0]) * vx + ((base[k][1] + base[j][1]) / 2 - cc[1]) * vy; }; for (const k of [0, 1, 2, 3].sort((a, b) => face(b) - face(a))) { const j = (k + 1) % 4; D.p(x, [base[k], base[j], top[j], top[k]], k % 2 ? col : dead ? "#151b2d" : "#26304f", ed, 1.5); } D.p(x, top, dead ? "#222b45" : q.st === "rock" ? "#6b5520" : q.steel ? "#8a97ba" : "#4a5990", ed, q.st === "rock" ? 4 : 2);
+    if (q.st === "rock") { const f = 1 - q.tm / s.o.win; x.beginPath(); x.arc(q.x, q.y, 34, -1.571, -1.571 + 6.283 * f); x.strokeStyle = f < .3 ? C.bad : C.you; x.lineWidth = 4; x.stroke(); const r = g.lean(s, q); D.l(x, q.x + Math.cos(r) * 38, q.y + Math.sin(r) * 38, q.x + Math.cos(r) * 58, q.y + Math.sin(r) * 58, "#fff", 5); }
+  }
+  for (let k = 0; k < s.blocks.length; k++) D.rr(x, 14 + k * 26, 12, 22, 9, 4, k < s.bi ? C.good : k === s.bi ? C.you : C.dim); D.t(x, s.chain > 1 ? "Chain " + s.chain : "", 195, 48, 24, C.you); D.t(x, "Charges", 300, 17, 13, C.mid); D.pips(x, s.charges, s.o.charges, C.hot, 374, true); if (!rk && !B.T.some(q => q.st === "fall") && s.charges && !s.wait) D.t(x, "Swipe a tower to blow it", 195, 752, 16, C.mid);
+};
+G.fragile.draw = (x, s) => {
+  const g = G.fragile, rx = g.ring(s, s.t); D.l(x, 0, g.FLOOR + 12, 390, g.FLOOR + 12, C.bad, 3); D.rr(x, 0, g.FLOOR + 14, 390, 60, 0, "#1a1322");
+  D.l(x, 0, g.RING, rx - s.o.ring, g.RING, C.dim, 5); D.l(x, rx + s.o.ring, g.RING, 390, g.RING, C.dim, 5); x.beginPath(); x.ellipse(rx, g.RING, s.o.ring, 13, 0, 0, 7); x.strokeStyle = C.you; x.lineWidth = 5; x.stroke();
+  for (const e of s.gl) { const full = e.f >= 1, h = full ? C.you : HUES[[0, 4, 2, 3][e.hue]]; if (full) D.c(x, e.x, e.y, e.r + 9 + Math.sin(s.t * .2) * 2, "rgba(255,212,94,.22)"); D.c(x, e.x, e.y, e.r, "#111a30"); x.save(); x.beginPath(); x.arc(e.x, e.y, e.r, 0, 7); x.clip(); x.globalAlpha = full ? 1 : .6; x.fillStyle = h; x.fillRect(e.x - e.r, e.y + e.r - 2 * e.r * e.f, e.r * 2, 2 * e.r); x.restore(); D.c(x, e.x, e.y, e.r, null, full ? "#fff6d8" : h, 3); D.c(x, e.x - e.r * .35, e.y - e.r * .4, e.r * .18, "rgba(255,255,255,.8)"); if (e.cr) { D.l(x, e.x - 8, e.y - 12, e.x + 3, e.y, "#fff", 2); D.l(x, e.x + 3, e.y, e.x - 3, e.y + 11, "#fff", 2); } if (e.y < -e.r) D.p(x, [[e.x, 26], [e.x - 7, 38], [e.x + 7, 38]], h); }
+  if (s.qi < s.q.length) { const q = s.q[s.qi]; D.rr(x, 155, 736, 80, 52, 14, "#1b2540", s.load ? C.dim : C.text, 2); if (!s.load) D.c(x, 195, 752, q.r, "#22304f", "#fff", 3); D.t(x, s.q.length - s.qi, 252, 760, 16, C.mid); }
+  D.t(x, `${s.banked}/${s.total}`, 40, 18, 18, C.you); D.t(x, "up " + s.gl.length, 195, 18, 18, s.gl.length >= s.o.hot ? C.you : C.text); D.pips(x, Math.max(0, 4 - s.smash), 4, C.good, 374, true); if (s.hotNow) D.rr(x, 145, 32, 100 * Math.min(1, s.hotNow / 240), 5, 2, C.you);
+};
+globalThis.C = C; globalThis.D = D;
+
+</script>
+<script>
+{
+const ORDER = ["bolt", "bringdown", "fragile", "nochute", "echo", "stampede"], LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const DO = { bolt: "Drag to bend the bolt. Lift to strike straight: only a strike cracks a dome. Hit every robot before the charge runs out.", bringdown: "Swipe a tower to drop it. What it hits rocks: swipe that one on before it settles. Swipe the way it leans for extra reach. Steel only goes with the lean.", fragile: "Flick the next globe up from the rack. Keep them all in the air. Gold means full: flick it through the ring.", nochute: "Hold and drag to dive and steer. Lift to spread and brake. Green gaps give speed. Stay on the parachute to catch it, then lift to open it low.", echo: "Drag to fly; you fire while you hold. Every eleven seconds you start again, beside your earlier selves.", stampede: "Hold and drag to run in a tight pack. Lift to fan out. Each gate only counts the ones who go through it, so split them." };
+const SHOT = { bolt: 620, bringdown: 900, fragile: 700, nochute: 500, echo: 2300, stampede: 980 }; const $ = id => document.getElementById(id), cv = $("cv"), x = cv.getContext("2d"); let g, s, level = "normal", seed = 1, raf = 0, last = 0, acc = 0, scale = 1, inp = K.idle(), pt = null, run = false, fx = [], shake = 0, ac = null, thumb = null;
+try { level = localStorage.getItem("joulz-try:level") || "normal"; if (!LABEL[level]) level = "normal"; } catch (e) {}
+const best = (v) => { const k = "joulz-try:" + g.id + ":" + level; try { const b = +(localStorage.getItem(k) || 0); if (v > b) localStorage.setItem(k, v); return Math.max(b, v); } catch (e) { return v; } };
+const fit = () => { const b = $("stage").getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1); scale = Math.min(b.width / 390, b.height / 792); cv.style.width = 390 * scale + "px"; cv.style.height = 792 * scale + "px"; cv.width = Math.round(390 * scale * d); cv.height = Math.round(792 * scale * d); };
+const beep = (f, t, v, type) => { try { if (!ac) return; const o = ac.createOscillator(), a = ac.createGain(); o.type = type || "square"; o.frequency.setValueAtTime(f, ac.currentTime); o.frequency.exponentialRampToValueAtTime(Math.max(40, f * .5), ac.currentTime + t); a.gain.setValueAtTime(v, ac.currentTime); a.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + t); o.connect(a).connect(ac.destination); o.start(); o.stop(ac.currentTime + t); } catch (e) {} };
+const BIG = { win: 1, hurt: 1, crash: 1, bust: 1, snap: 1, bomb: 1, catch: 1, open: 1, ship: 1, big: 1 }, GOOD = { kill: 330, eat: 420, cell: 660, ship: 360, zap: 520, dome: 620, pass: 700, big: 880, life: 500, win: 990, catch: 780, open: 880, full: 700, flick: 300, launch: 240, strike: 200, bomb: 110, land: 90, hit: 160, crit: 500, grip: 460, rewind: 260 }, BAD = { hurt: 1, crash: 1, bust: 1, no: 1, snap: 1, settle: 1, shrink: 1, crackle: 1, clang: 1 };
+const puff = (e) => { let [k, a, b] = e; if (g.id === "bringdown" && k === "dome") k = "crash"; if (k === "beamx") { shake = 5; beep(200, .3, .08, "sawtooth"); return; } if (k === "slam") { shake = 8; beep(90, .4, .1, "sawtooth"); return; } if (k === "wave" || k === "well" || k === "fire" || k === "tink" || k === "clink" || k === "whoosh") return; const n = BIG[k] ? 22 : k === "nudge" || k === "hit" || k === "crit" || k === "flick" || k === "grip" || k === "launch" ? 4 : 10; for (let q = 0; q < n && fx.length < 260; q++) { const t = Math.random() * 6.28, v = (BIG[k] ? 6 : 3.4) * Math.random() + .6; fx.push({ x: a, y: b, vx: Math.cos(t) * v, vy: Math.sin(t) * v, t: 26, n: 26, c: BAD[k] ? C.bad : k === "cell" || k === "big" || k === "bomb" ? C.you : C.good }); } if (k === "kill") fx.push({ k: "arc", a, b, c: a + 10, d: -10, t: 14, n: 14 }); if (BIG[k]) shake = Math.max(shake, BAD[k] ? 8 : 6); if (BAD[k]) beep(130, .3, .1, "sawtooth"); else if (GOOD[k]) beep(GOOD[k] * (1 + Math.min(.6, (s.combo || e[4] || 0) * .06)), .1, .05, "triangle"); };
+const paint = () => { const d = cv.width / 390; x.setTransform(d, 0, 0, d, shake ? (Math.random() - .5) * shake * d : 0, shake ? (Math.random() - .5) * shake * d : 0); x.fillStyle = C.bg; x.fillRect(-20, -20, 430, 832); g.draw(x, s); for (const f of fx) { const a = f.t / f.n; x.globalAlpha = a; if (f.k === "arc") { x.beginPath(); x.moveTo(f.a, f.b); for (let q = 1; q < 5; q++) x.lineTo(K.lerp(f.a, f.c, q / 5) + (Math.random() - .5) * 14, K.lerp(f.b, f.d, q / 5) + (Math.random() - .5) * 14); x.lineTo(f.c, f.d); x.strokeStyle = "#dff6ff"; x.lineWidth = 3; x.stroke(); } else D.c(x, f.x, f.y, 3.4 * a + .6, f.c); } x.globalAlpha = 1; };
+const frame = (now) => { raf = requestAnimationFrame(frame); if (!last) last = now; acc += Math.min(100, now - last); last = now; let n = 0; while (acc >= 1000 / 60 && n++ < 6) { acc -= 1000 / 60; if (run) { if (pt) inp.held = pt.held = pt.moved ? 0 : pt.held + 1; g.step(s, inp); inp.dx = inp.dy = 0; inp.tap = inp.swipe = null; inp.press = inp.release = false; s.ev.forEach(puff); if (s.over) { run = false; setTimeout(() => end(), s.over === "win" ? 700 : 900); } } fx = fx.filter(f => { if (!f.k) { f.x += f.vx; f.y += f.vy; f.vx *= .94; f.vy *= .94; } return --f.t > 0; }); if (shake > .4) shake *= .86; else shake = 0; } paint(); $("time").textContent = Math.max(0, Math.ceil(g.time - s.t / 60)); $("score").textContent = K.total(g.score(s)); };
+const pos = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left) / scale, y: (e.clientY - b.top) / scale }; };
+$("stage").addEventListener("pointerdown", e => { if (!run || pt) return; e.preventDefault(); const p = pos(e); try { $("stage").setPointerCapture(e.pointerId); } catch (q) {} pt = { id: e.pointerId, x0: p.x, y0: p.y, x: p.x, y: p.y, at: performance.now(), held: 0, moved: false, used: false }; inp.down = true; inp.x = p.x; inp.y = p.y; inp.held = 0; });
+$("stage").addEventListener("pointermove", e => { if (!pt || e.pointerId !== pt.id) return; const p = pos(e); inp.dx += p.x - pt.x; inp.dy += p.y - pt.y; pt.x = p.x; pt.y = p.y; inp.x = p.x; inp.y = p.y; const dx = p.x - pt.x0, dy = p.y - pt.y0, d = Math.hypot(dx, dy); if (d > 12) pt.moved = true; });
+const up = e => { if (!pt || e.pointerId !== pt.id) return; const p = pos(e), dx = p.x - pt.x0, dy = p.y - pt.y0, d = Math.hypot(dx, dy); if (!pt.used) { if (d < 14 && performance.now() - pt.at < 260) inp.tap = { x: p.x, y: p.y }; } pt = null; inp.down = false; inp.held = 0; };
+$("stage").addEventListener("pointerup", up); $("stage").addEventListener("pointercancel", up); document.addEventListener("touchmove", e => { if (g) e.preventDefault(); }, { passive: false }); document.addEventListener("contextmenu", e => { if (g) e.preventDefault(); });
+const levels = () => `<div id="lv" role="group" aria-label="Level">${K.LEVELS.map(l => `<button data-l="${l}" aria-pressed="${l === level}">${LABEL[l]}</button>`).join("")}</div>`;
+const card = (h) => { $("card").innerHTML = h; $("over").style.display = "flex"; $("card").querySelectorAll("[data-l]").forEach(b => b.onclick = () => { level = b.dataset.l; try { localStorage.setItem("joulz-try:level", level); } catch (e) {} s = g.create(seed, level); $("card").querySelectorAll("[data-l]").forEach(q => q.setAttribute("aria-pressed", q === b)); }); const go = $("card").querySelector("#go"); go.onclick = () => start(false); const nd = $("card").querySelector("#new"); if (nd) nd.onclick = () => start(true); };
+const start = (fresh) => { if (fresh) seed = 1 + Math.floor(Math.random() * 1e6); s = g.create(seed, level); inp = K.idle(); pt = null; fx = []; $("over").style.display = "none"; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} run = true; };
+const WHY = { clear: "Cleared", time: "Out of time", fizzle: "The bolt fizzled out", boss: "Machine down", goes: "Out of goes", open: "Down safe", ground: "No chute", late: "Opened too late", wall: "Over the last wall", short: "Not enough to climb it", left: "Towers left standing", smash: "Too many smashed" };
+const end = () => { if (!s || !s.over) return; const p = g.score(s), n = K.total(p); card(`<h2>${WHY[s.cause] || ""}</h2><div class="big">${n}</div><dl>${p.map(q => `<dt>${q[0]}</dt><dd>${q[1]} of ${q[2]}</dd>`).join("")}<dt>Your best on ${LABEL[level]}</dt><dd>${best(n)}</dd></dl>${levels()}<button class="go" id="go">Same deal again</button><div class="row"><button id="new">New deal</button></div>`); };
+const open = id => { g = G[id]; seed = 1 + Math.floor(Math.random() * 1e6); s = g.create(seed, level); fx = []; run = false; $("menu").style.display = "none"; $("game").style.display = "flex"; $("nm").textContent = g.name; fit(); last = 0; acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); card(`<h2>${g.name}</h2><p>${DO[id]}</p>${levels()}<button class="go" id="go">Play</button>`); try { history.replaceState(null, "", "#" + id); } catch (e) {} };
+$("back").onclick = () => { cancelAnimationFrame(raf); run = false; g = null; $("game").style.display = "none"; $("menu").style.display = "block"; try { history.replaceState(null, "", "#"); } catch (e) {} };
+addEventListener("resize", () => { if (g) fit(); }); document.addEventListener("visibilitychange", () => { last = 0; });
+for (const id of ORDER) { const q = G[id], li = document.createElement("li"), b = document.createElement("button"), c = document.createElement("canvas"); c.width = 234; c.height = 312; const y = c.getContext("2d"), z = q.create(1077, "normal"), r = K.rng(3); for (let k = 0; k < SHOT[id] && !z.over; k++) q.step(z, q.bot(z, 2, r)); y.scale(.6, .6); y.translate(0, -120); y.fillStyle = C.bg; y.fillRect(0, 0, 400, 900); q.draw(y, z); b.append(c); const d = document.createElement("span"); d.innerHTML = `<b>${q.name}</b><small>${DO[id]}</small>`; b.append(d); b.onclick = () => open(id); li.append(b); $("list").append(li); }
+window.__try = { get s() { return s; }, get g() { return g; }, open, start };
+const h = location.hash.slice(1); if (G[h]) open(h);
+}
+</script>
+</body>
+</html>
