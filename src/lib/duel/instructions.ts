@@ -3243,7 +3243,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   roundtrip: { goal: "Draw one loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
   truecolours: { goal: "Grab the one right object for each card.", how: "True colour? Tap it. None? Tap the odd one out." },
   codebreaker: { goal: "Crack the hidden colour code in as few tries as you can.", how: "Fill a row with colours, then press Check." },
-  blueprint: { goal: "Stack cubes to match every shadow.", how: "Tap a square to add a cube, then Check." },
+  blueprint: { goal: "Stack cubes to match every shadow.", how: "Tap a square to add a cube. Match, then use fewer." },
   untangle: { goal: "Move the beads until no two threads cross.", how: "Drag a bead; its threads follow." },
   balance: { how: "Tap a weight, then a hole on any scale." },
   bintoss: { how: "Tap an object, then flick the ball at it." },

@@ -3722,7 +3722,9 @@ function gradeUnderRev(
       correctCount = r.finished ? puzzle.views : 0;
       errors = r.missed;
       score = r.finished ? 150 : Math.round(130 * r.bestShare);
-      storedMs = r.finished && r.finishMs !== null ? clamp(timeLimitMs - r.finishMs, 0, timeLimitMs) : 0;
+      // blueprintRev 3 keeps matches: the time stored is the scoring match's (`finishMs` is the first one's, for speed).
+      const doneMs = "kept" in r && r.kept ? (r.kept as { t: number }).t : r.finishMs;
+      storedMs = r.finished && doneMs !== null ? clamp(timeLimitMs - doneMs, 0, timeLimitMs) : 0;
       extraDetail = { matched: r.finished, cubes, par: puzzle.par, checks: r.checks.length, missed: r.missed, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }

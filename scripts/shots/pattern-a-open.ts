@@ -45,8 +45,8 @@ export async function openLook(browser: Browser, origin: string, game: string, l
       );
     },
   );
-  /** Sets the board through the stage's dev hook: "mid" for play, "near" one step short, "solved". */
-  const look = async (scene: "mid" | "near" | "solved") => {
+  /** Sets the board through the stage's dev hook: "mid" for play, "near" one step short, "solved", "kept" (Blueprint: a match with cubes to spare). */
+  const look = async (scene: "mid" | "near" | "solved" | "kept") => {
     const ok = await page.evaluate(
       ([s, f]) => {
         const hook = (window as unknown as { __joulzLook?: (scene: string, full: unknown) => void }).__joulzLook;

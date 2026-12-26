@@ -39,7 +39,7 @@ const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
 import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
-import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
+import { BLUEPRINT_KEPT_LEVELS } from "@/lib/duel/puzzlesB/blueprint";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
 import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 import { BOMB_PLAY_LEVELS } from "@/lib/duel/attentionPlay/bombDefusal";
@@ -466,9 +466,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // cubes) is exact and proved against a brute force (blueprint-check).
   blueprint: {
     levels: {
-      easy: { settings: { ...BLUEPRINT_LEVELS.easy }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
-      hard: { settings: { ...BLUEPRINT_LEVELS.hard }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
-      expert: { settings: { ...BLUEPRINT_LEVELS.expert }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+      easy: { settings: { ...BLUEPRINT_KEPT_LEVELS.easy }, oneSolution: { proof: "scripts/blueprint-kept-check.ts" } },
+      hard: { settings: { ...BLUEPRINT_KEPT_LEVELS.hard }, oneSolution: { proof: "scripts/blueprint-kept-check.ts" } },
+      expert: { settings: { ...BLUEPRINT_KEPT_LEVELS.expert }, oneSolution: { proof: "scripts/blueprint-kept-check.ts" } },
     },
   },
   // Untangle (Dec 2026, untangleRev 1; plain data in untangleLevels.ts). Levers: beads, beads moved, pins, the clock. Any
