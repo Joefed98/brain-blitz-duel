@@ -13,24 +13,24 @@ sys.path.insert(0, str(Path("../cast-codex-3").resolve()))
 import picks as p
 from picks import r, root, Mount, surface, rgb
 
-# Helmet, finish basis, energy, kit, body. The same pieces follow the action pose.
+# Helmet, finish basis, energy, body. The same pieces follow the action pose.
 looks = {
-    "captain": (0, 3, 1, 0, 0),
-    "switch": (1, 1, 4, 2, 1),
-    "bank": (8, 6, 1, 4, 4),
-    "luna": (3, 2, 2, 1, 2),
-    "relay": (7, 7, 2, 5, 2),
-    "surge": (12, 8, 1, 7, 3),
-    "veil": (6, 4, 4, 8, 2),
+    "captain": (0, 3, 1, 0),
+    "switch": (1, 1, 4, 1),
+    "bank": (8, 6, 1, 4),
+    "luna": (3, 2, 2, 2),
+    "relay": (7, 7, 2, 2),
+    "surge": (12, 8, 1, 3),
+    "veil": (6, 4, 4, 2),
 }
 # enamel, rim or interference colour, trim, luminous glass, metalness, satin roughness
 finishes = {
-    "switch": ("bd0014", "ff3322", "e5b383", "fff3ce", 0.45, 0.215),
-    "bank": ("ed9207", "ffcc26", "8e4514", "1bffff", 0.83, 0.27),
-    "luna": ("f5f7fb", "ccecff", "cf5421", "ff7014", 0.17, 0.23),
-    "relay": ("008450", "3ef9bc", "d6a353", "c7ff31", 0.49, 0.235),
-    "surge": ("0c36d0", "159eff", "afc9da", "32edff", 0.56, 0.18),
-    "veil": ("270646", "8717db", "834ecd", "ebadff", 0.54, 0.21),
+    "switch": ("bd0014", "ff3322", "e5b383", "ff3223", 0.45, 0.215),
+    "bank": ("ed9207", "ffcc26", "8e4514", "ffb10a", 0.83, 0.27),
+    "luna": ("f5f7fb", "ccecff", "cf5421", "dbfaff", 0.17, 0.23),
+    "relay": ("008450", "3ef9bc", "d6a353", "33ffab", 0.49, 0.235),
+    "surge": ("0c36d0", "159eff", "afc9da", "218dff", 0.56, 0.18),
+    "veil": ("270646", "8717db", "834ecd", "ae38ff", 0.54, 0.21),
 }
 original = p.materials
 
@@ -187,13 +187,141 @@ def phase(t):
 p.materials = finish
 
 
+old_head = p.head
+
+
+def compact(h):
+    # Helmets are built in head-local space, independent of world pose.
+    H = p.H
+    existing = set(r.scene.objects)
+    if h == 6:
+        # The hood and the backpack ring are gone. The field coil is now
+        # recessed in a pair of concentric channels over the glass.
+        p.shell(
+            H,
+            "P",
+            [
+                (-0.133, 0.084, 0.098, 0),
+                (-0.068, 0.133, 0.144, 0),
+                (0.041, 0.137, 0.145, -0.008),
+                (0.101, 0.117, 0.126, -0.01),
+                (0.137, 0.069, 0.082, -0.012),
+            ],
+            24,
+            0.87,
+        )
+        p.prev.i = 6
+        p.prev.visor(H)
+        for rad, k, w, depth in [
+            (0.126, "D", 0.013, 0.061),
+            (0.12, "G", 0.003, 0.078),
+            (0.107, "P", 0.011, 0.091),
+            (0.101, "G", 0.003, 0.104),
+        ]:
+            H.wire(
+                k,
+                [
+                    (rad * cos(u), rad * sin(u) - 0.008, depth + 0.028 * sin(u))
+                    for u in np.linspace(-0.45, pi + 0.45, 49)
+                ],
+                w,
+            )
+        H.panel(
+            "D",
+            [
+                (-0.092, -0.046),
+                (0, -0.085),
+                (0.092, -0.046),
+                (0.062, -0.114),
+                (0, -0.137),
+                (-0.062, -0.114),
+            ],
+            0.128,
+            0.027,
+        )
+        for j in range(-2, 3):
+            H.slab("S", j * 0.015, -0.099, 0.146, 0.006, 0.024, 0.008, 0.002)
+        for s in [-1, 1]:
+            H.wire(
+                "G",
+                [
+                    (s * 0.089, -0.057, 0.148),
+                    (s * 0.045, -0.085, 0.153),
+                    (s * 0.03, -0.085, 0.153),
+                ],
+                0.003,
+            )
+    else:
+        old_head(h)
+    p.b.context.view_layer.update()
+    anchor = p.mesh("K", [(0, 0, 1)], [], smooth=False)
+    for o in set(r.scene.objects) - existing - {anchor}:
+        o.parent = anchor
+    scale = {
+        1: (0.86, 0.72, 0.77),
+        3: (0.84, 0.76, 0.77),
+        6: (0.86, 0.95, 1),
+        7: (0.83, 0.72, 0.86),
+        8: (0.83, 0.68, 0.79),
+        12: (0.83, 0.69, 0.83),
+    }[h]
+    T = Matrix.Translation(H.p) @ H.R.to_4x4()
+    # A parent cannot store a sheared scale in Blender. Use the parent inverse
+    # to retain the exact transform for tilted and side-facing helmets.
+    anchor.matrix_world = Matrix.Identity(4)
+    for o in set(r.scene.objects) - existing - {anchor}:
+        o.matrix_parent_inverse = T @ Matrix.Diagonal((*scale, 1)) @ T.inverted()
+
+
+p.head = compact
+
+
+def mantle(data):
+    # Use the Captain's actual cloth, including his pose-specific drape.
+    base, rim, accent, emit, *_ = finishes[who]
+    surface("mantle", base, 0.32, 0.38, 0.16)
+    surface("lining", rim, 0.43, 0.34, 0.26)
+    for key in data.files:
+        if key.startswith(("v_drape", "v_lining", "v_print", "v_trim_clasp")):
+            k = "lining" if key.startswith("v_lining") else "mantle"
+            if key.startswith("v_print"):
+                k = "K"
+            if key.startswith("v_trim"):
+                k = "G"
+            p.mesh(k, data[key].tolist(), data["f_" + key[2:]].tolist(), smooth=True)
+    for k, strength in [("G", 6), ("V", 3.4)]:
+        bs = r.mats[k].node_tree.nodes.get("Principled BSDF")
+        bs.inputs["Emission Strength"].default_value = strength
+    for s in [-1, 1]:
+        plate = Mount(
+            p.C(0.112 * s, 0.053, 0.152), p.C.R @ Matrix.Rotation(s * 0.365, 3, "Z")
+        )
+        plate.wire(
+            "G",
+            [
+                (s * x, z, 0.038)
+                for x, z in [
+                    (-0.055, 0.063),
+                    (0.016, 0.116),
+                    (0.077, 0.096),
+                    (0.093, 0.024),
+                    (0.063, -0.035),
+                ]
+            ],
+            0.0034,
+        )
+
+
 def rig(action):
     data = np.load(root / (action + ".npz"))
     p.J = p.prev.J = data
     p.H = p.prev.H = Mount(data["hed"], data["Rh"])
     p.C = p.prev.C = Mount(data["chs"], data["Rc"])
     p.prev.action = action
-    p.setup(*looks[who])
+    h, f, l, weight = looks[who]
+    p.setup(h, f, l, 0, weight)
+    if h:
+        mantle(data)
     r.scene.render.use_persistent_data = True
     return data
 
@@ -204,17 +332,35 @@ def render(job):
     if mode in ("studio", "test", "loop"):
         rig("captain")
         if mode == "loop":
-            for j in range(40):
-                phase(j / 40)
-                p.shoot("flow%02d" % j, -0.48, 1.637, 1.105, 480, 480, 5, 0.62)
+            # Sweep a narrow physical softbox across the armour. The angular
+            # motion repeats in reverse. Veil's plasma makes a full revolution.
+            p.b.ops.object.light_add(type="AREA")
+            light = p.b.context.object
+            light.data.shape = "RECTANGLE"
+            light.data.size = 0.27
+            light.data.size_y = 2.7
+            light.data.energy = 360
+            light.data.color = rgb("ecf8ff")[:3]
+            for j in range(24 if who == "veil" else 13):
+                if who == "veil":
+                    phase(j / 24)
+                angle = 0.38 - 1.55 * cos(2 * pi * j / 24)
+                light.location = (2.3 * cos(angle), 2.3 * sin(angle), 2.05)
+                light.rotation_euler = (
+                    (V((0, 0, 1.65)) - light.location)
+                    .to_track_quat("-Z", "Y")
+                    .to_euler()
+                )
+                p.shoot(
+                    "flow-%s-%02d" % (who, j), -0.48, 1.675, 0.935, 264, 250, 4, 0.78
+                )
         elif mode == "test":
             p.shoot("test-" + who, -0.38, 1.065, 2.47, 258, 392, 5)
         else:
             p.shoot("full-" + who, -0.38, 1.065, 2.47, 594, 910, 13)
-            if who != "captain":
-                p.shoot("head-" + who, -0.48, 1.637, 1.105, 628, 594, 13)
+            p.shoot("head-" + who, -0.48, 1.675, 0.935, 628, 594, 11)
     else:
-        games()
+        games(mode)
 
 
 def skis(data):
@@ -244,30 +390,17 @@ def skis(data):
         stage.rod("G", tip(0.86), tip(0.904), 0.021)
 
 
-def games():
+def games(mode):
     for action, angle, z, span, tilt in [
         ("ski", -2.94, 0.836, 3.33, 3.34),
         ("climb", 1.64, 1.136, 2.95, 0.48),
-        ("swing", -1.27, 1.18, 3.57, 0.47),
+        ("swing", -0.59, 1.18, 3.57, 0.47),
     ]:
+        if mode != "play" and mode != action:
+            continue
         data = rig(action)
         if action == "ski":
             skis(data)
-        # K2's cloth hangs on the climb, streams behind the other two poses.
-        if who == "switch" and action != "climb":
-            for o in r.scene.objects:
-                if o.type == "MESH" and len(o.data.vertices) == 45 * 35:
-                    for v in o.data.vertices:
-                        t = v.index // 35 / 44
-                        v.co.x -= t * t * 0.5
-                        v.co.z += t * t * 0.45
-                if o.type == "CURVE":
-                    for sp in o.data.splines:
-                        if len(sp.points) == 45:
-                            for j, v in enumerate(sp.points):
-                                t = j / 44
-                                v.co.x -= t * t * 0.5
-                                v.co.z += t * t * 0.45
         tag = who + "-" + action
         # Let sunlight strike the skier's back. All suits use the same lighting.
         if action == "ski":

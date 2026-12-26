@@ -1,22 +1,30 @@
-# Joulz squad · 04
+# Joulz squad · Sign-off and build handoff
 
-[Standing together](01-squad.png) · [Finish close-ups](02-finishes.png) · [40 px in play](03-in-play.png) · [Dark-matter loop](04-dark-matter.webp)
+[Squad](01-squad.png) · [Finishes](02-finishes.png) · [In play](03-in-play.png) · [Captain overlays](04-envelope.png) · [Moving light](04-dark-matter.webp)
 
-Start with **03 at 50% zoom**. Look across a row to follow one player, or down the Downhill column to see which suits you recognise without the visor. The three PNGs are 2×. The studio line uses one scale. Each small test fits the entire pose, including kit, into 80 image pixels vertically.
+View the 2× sheets at 50%. Veil’s field ring is now a pair of light channels in the brow. All seven wear the Captain’s drape. Projecting packs, fins and aerials are retired for play.
 
-| Soldier | [Helmet, kit and build](../cast-codex-3/README.md) | What to look for |
-| --- | --- | --- |
-| Switch | H1 K2 B1 | Ruby lacquer over a dark carbon weave. The short black cape trails off one shoulder. |
-| Luna | H3 K1 B2 | Pearl ceramic and copper frame a round canopy. Twin cells widen the back. |
-| Bank | H8 K4 B4 | Gold tread plate catches light across a square collar and an oversized charging cuff. |
-| Veil | H6 K8 B2 | A field ring echoes the arch of the helmet. Two layers of violet light move in opposite directions under a glossy shell. |
-| Relay | H7 K5 B2 | Jade titanium flashes mint along the edges. Three staggered aerials rise above one shoulder. |
-| Surge | H12 K7 B3 | Sapphire steel and a wide delta brow lead into swept fins that form a V from behind. |
+| Model key | Character | Finish | Powered detail |
+| --- | --- | --- | --- |
+| captain | Captain Joulz | Black and gold | Signed cyan glass and gold bolt |
+| switch | Switch | Ruby carbon | Scarlet V under a swept brow |
+| bank | Bank | Struck gold | Amber slit between stacked heat sinks |
+| luna | Luna | Pearl ceramic | Ice-white horizon behind curved glass |
+| relay | Relay | Jade titanium | Mint light under a split brow |
+| surge | Surge | Sapphire steel | Electric blue delta |
+| veil | Veil | Dark matter | Twin violet arcs over two moving layers of light |
 
-My strongest reads are **Bank** for weight, **Veil** for the open circle and **Switch** for the trailing cape. Relay is the hardest to spot against Grappler’s green. A thin bright edge on the lit side helps all seven figures in the two darker games. On snow the dark outline does the work.
+### Files for a build session
 
-## How to rebuild
+- **Models** · [Captain source](../cast/source/captain/), [body builder](../cast/source/heroes.py), [armour](../cast-codex-3/picks.py) and [forge.py](forge.py) build the keyed models in Blender. Keep the sibling mockup directories for their imported geometry and font helpers.
+- **Textures and light** · The materials are procedural. Use `finishes`, `finish`, `mantle` and `phase` in [forge.py](forge.py), plus [display.py](display.py) for bloom, the Captain stencil and the game brightness pass. The animated WebP shows a moving strip light on all six. It is a studio preview.
+- **Poses** · [poses.py](poses.py) builds `captain.npz`, `swing.npz`, `climb.npz` and `ski.npz` from [pose definitions](../cast-codex-2/pose.py). [Transparent samples](poses-2x.png) use those rows and the table’s column order. Each cell is 112 × 120 image pixels including padding. The atlas covers four sample poses only.
+- **Rebuild** · Run `bash build.sh` here with Blender 4.3.2 and [the Python dependencies](../cast-codex-2/README.md). [run.sh](run.sh) runs Cycles. The temporary directory holds intermediate meshes and frames.
 
-Run `bash build.sh` here with Blender 4.3.2 and the [round two Python dependencies](../cast-codex-2/README.md). [poses.py](poses.py) poses the [signed Captain](../cast/source/captain/). [forge.py](forge.py) fits the [round three armour](../cast-codex-3/picks.py), builds the materials and ski kit, and renders in Cycles. The four-second loop uses 40 Blender frames with a fixed camera and lights.
+### Fair-play rule for every game
 
-[display.py](display.py) places the rendered figures over crops from [Grappler](../../../action-redesign/grappler.webp), [Moon Climb](../../../action-redesign/moon-climb.webp) and [Downhill](../../../../../screenshots/downhill-build-dec-2026/downhill-sheet-390x844.png). These are design composites. No app code changed or device tests ran.
+The game owns the Captain’s pose, anchor, draw size, collision shape, reach and timing. A skin may change only the appearance inside his mask. Apply the mask **after** lighting. Never derive collisions from a skin, its texture or the padded atlas cell. Use the same inner light and dark edges and per-pixel brightness target for all skins, including future animation frames.
+
+[Grappler](../../../../../src/lib/arcade/swing.renderer.ts) uses the [revision 18 radius](../../../../../src/lib/arcade/swing.ts) of 14 world pixels. Its 26 × 38.64 swing-band projection rounds to 52 × 77 pixels at 2×. [Moon Climb](../../../../../src/lib/arcade/ricochetNinja.renderer.ts) uses the [vine revision’s 26 × 52 box](../../../../../src/lib/arcade/ricochetNinja.ts). Other revisions keep their own Captain settings. Standing and Downhill are 40 px comparisons.
+
+Sheet 04 tests the composited sprites against the signed 3D Captain in the same poses. Each must match every alpha value and stay within one 8-bit luma level of the Captain. This controls contrast on any common backdrop under normal alpha blending. Live collisions, motion and human visibility across all courses still need build testing.

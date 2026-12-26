@@ -7,5 +7,5 @@ echo "Working directory $work"
 python poses.py "$work"
 bash run.sh "$work" studio-{veil,luna,relay,switch,surge,bank,captain}
 bash run.sh "$work" play-{captain,veil,switch,bank,surge,relay,luna}
-bash run.sh "$work" loop-veil
+bash run.sh "$work" loop-{veil,bank,switch,surge,relay,luna}
 python display.py "$work"
