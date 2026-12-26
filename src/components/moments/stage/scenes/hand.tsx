@@ -1,10 +1,11 @@
 /**
- * Game to result: the blackout (signed A, 24 Dec 2026). The light runs into the round's clock and goes out, "Round over",
- * then the game's own reveal opens from the middle. Drawn as the dark over the live screen with a round hole in it: the
+ * Game to result: the blackout (signed A, 24 Dec 2026; round 2, 25 Dec). The light runs into the round's clock and goes out, "Round over" is
+ * said on the hall at low light, then the game's own reveal opens from the middle. Drawn as the dark over the live screen with a round hole in it: the
  * finished board shows through the hole as it closes and the reveal as it opens, and neither is ever clipped or copied.
  */
 import { type Scene, HUE, dark, hit, inn, mix, out, seg } from "../engine";
 import { P, T } from "../pieces";
+import { onStage } from "./shared";
 
 export interface HandData {
   /** The round clock's middle on this screen, CSS px. */
@@ -20,7 +21,7 @@ export const HAND_SWAP_SHORT_MS = 238;
 export const handScene: Scene<HandData> = {
   id: "hand",
   ms: 1100,
-  plain: true,
+  dark: true,
   holds: [[0, 0], [260, 520], [700, 1090]],
   short: [[0, 0], [200, 330], [600, 1100]],
   shortHolds: [[0, 0], [158, 520], [392, 1090]],
@@ -43,6 +44,10 @@ export const handScene: Scene<HandData> = {
     fx.dot(d.x, d.y, 34, hit(t, 350, 220), HUE.red);
     fx.ring(W / 2, H * 0.42, wide, { i: 0.8 * seg(t, 660, 700) * (1 - open), c: d.c });
     put("word", { x: W / 2, y: H * 0.42, o: seg(t, 330, 390) * (1 - seg(t, 660, 760)), s: 1 + 0.12 * hit(t, 330, 200) });
-    return dark(H * 0.66);
+    const l = onStage(dark(H * 0.66), { tone: d.c, toneI: 0.7 });
+    l.dim = 0.62 * seg(t, 60, 330);
+    l.floor = 1;
+    l.line = { x: W / 2, hw: W, c: d.c, i: 0.5 * seg(t, 200, 360) };
+    return l;
   },
 };

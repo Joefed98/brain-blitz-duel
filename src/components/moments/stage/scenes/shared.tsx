@@ -32,8 +32,26 @@ export const Lamps = ({ W, count }: { W: number; count: number }) => (
 export const lamps = (put: Tick["put"], W: number, y: number, count: number, lit: (i: number) => number, o = 1) => {
   for (let i = 0; i < count; i++) put(`lamp${i}`, { x: lampX(W, i, count), y, sk: -18, o: o * (0.12 + 0.88 * clamp(lit(i))) });
 };
+/** Where the round's marks hang on every screen that has them: one place, so the room feels like one place. */
+export const MARKS = 0.055;
 /** Where the lamps hang: the signed height, or just under a phone's notch. */
 export const lampY = (e: Env, at: number) => Math.max(e.H * at, e.top + 12);
+
+/**
+ * The hall every moment stands on (signed round 2, 25 Dec 2026): `up` how much brighter than the scene's own light,
+ * `soft` how much of its beams is left, `tone` the colour pooled on the wall. The air is nearly clear.
+ */
+export function onStage(l: Light, { up = 1, soft = 1, tone, toneI, stage = 1 }: { up?: number; soft?: number; tone?: string; toneI?: number; stage?: number }): Light {
+  l.stage = stage;
+  l.haze = 0.25;
+  l.dim = Math.min(1, l.dim * up);
+  for (const b of l.beams) b.i *= soft;
+  if (tone) l.tone = tone;
+  if (toneI !== undefined) l.toneI = toneI;
+  return l;
+}
+/** How lit a card stands: never in the dark, never washed out. */
+export const cardLight = (br: number, most: number, least = 1): number => clamp(br, least, most);
 
 /** The intro opens on black with its category's colour at the top and bottom edges: every title ends there. */
 export const toIntro = (l: Light, e: Env, k: number, c: string) => {
