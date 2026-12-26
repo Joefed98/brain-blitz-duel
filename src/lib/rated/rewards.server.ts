@@ -147,7 +147,7 @@ export async function runStandingsAndBadges(client: Db, nowMs: number = Date.now
     await noteSeason(client, { kind: "season_tier", what: { userId: c.playerId, at, tier: c.to, tierLabel: c.label } }, `standings:${c.playerId}:${at}`).catch((err: unknown) => void (failed ??= err));
   for (const c of job.changed) if (tierRank(c.to) >= tierRank("storm")) await awardRatedBadges(client, c.playerId, nowMs);
   // Whatever an earlier failure left owed to anyone. The job's own work is done, so a failure is said last.
-  await payOwedRewards(client, { kinds: ["joules", ...SEASON_KINDS] }).catch((err: unknown) => void (failed ??= err));
+  await payOwedRewards(client, { kinds: ["joules", "badge", ...SEASON_KINDS] }).catch((err: unknown) => void (failed ??= err));
   if (failed) throw failed;
   return job;
 }

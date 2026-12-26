@@ -207,6 +207,7 @@ const GAME_MODES: Partial<Record<string, PlayedGame["mode"]>> = {
   daily_puzzle_round: "daily_puzzle",
   daily_arcade_round: "daily_arcade",
   challenge_round: "challenge",
+  score_attack_round: "score_attack",
   practice: "practice",
 };
 
@@ -682,7 +683,12 @@ export async function creditTournamentJoules(
   client: Db,
   input: { userId: string; eventId: string; kind: "arena_duel" | "finished"; atMs: number },
 ): Promise<number | null> {
-  return creditHook(client, { userId: input.userId, key: `tournament:${input.eventId}`, kind: "tournament", base: tournamentJoules(input), atMs: input.atMs });
+  return creditHook(client, tournamentCredit(input));
+}
+
+/** creditTournamentJoules' credit, for a caller that stores it as owed with the result it belongs to. */
+export function tournamentCredit(input: { userId: string; eventId: string; kind: "arena_duel" | "finished"; atMs: number }): JoulesCredit {
+  return { userId: input.userId, key: `tournament:${input.eventId}`, kind: "tournament", base: tournamentJoules(input), atMs: input.atMs };
 }
 
 /** One credit exactly as it was first asked for (an owed one is kept and made again in this shape). */

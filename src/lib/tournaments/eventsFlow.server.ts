@@ -28,7 +28,7 @@ import {
   enterRpc,
   finishRpc,
   flagRpc,
-  readEntries,
+  closeEntriesRpc,
   markEventPaid,
   readEvent,
   readResults,
@@ -138,7 +138,7 @@ export async function advanceBigEvent(client: Db, row: TournamentEventRow, nowMs
   const rounds = orThrow(await readRounds(client, row.id), "event rounds");
   if (!rounds) return;
   const fresh = orThrow(await readEvent(client, row.id), "event") ?? row;
-  if (fresh.status === "finished" && rounds.awarded_at) return;
+  if (fresh.status === "finished" && rounds.awarded_at && fresh.paid_at) return;
   const locked = orThrow(await lockRounds(client, row.id, TICK_LOCK_MS), "event lock");
   if (!locked) return;
   try {
@@ -167,16 +167,15 @@ async function startBigEvent(client: Db, row: TournamentEventRow, nowMs: number)
   const seeded = orThrow(await readSeeds(client, row.id), "event seeds");
   if (seeded.length) players = seeded.map((s) => s.user_id);
   else if (kind === "category_cup") {
-    // Read or refused, never empty: an event is only called off for too few when its entries say so.
-    const entries = orThrow(await readEntries(client, row.id), "event entries");
-    const entered = entries
-      .filter((e) => e.refunded_at === null)
-      .sort((a, b) => msOf(a.entered_at) - msOf(b.entered_at) || (a.user_id < b.user_id ? -1 : 1));
+    // Entry closes and the field is taken in one write (T2): an entry is in this list, or it was refused and not charged.
+    // Had or refused, never empty: an event is only called off for too few when its entries say so.
+    const entered = orThrow(await closeEntriesRpc(client, row.id), "event entries");
+    if (!entered) throw new Error("tournaments: event entries: no answer");
     if (entered.length < CUP_MIN_ENTRANTS) {
       orThrow(await cancelEventRpc(client, row.id, "too_few"), "event call off");
       return;
     }
-    players = entered.map((e) => e.user_id);
+    players = entered;
   } else {
     // The month's top 64 Score Attack players who hold an account and aren't banned, in their standings order.
     const month = row.id.split(":")[1] ?? "";
@@ -259,7 +258,7 @@ async function advanceRounds(client: Db, event: TournamentEventRow, nowMs: numbe
   const now = after.filter((m) => m.round === round);
   if (!now.length || now.some((m) => m.status !== "settled")) return moved;
   if (round >= rounds.rounds_total) {
-    await finishBigEvent(client, event, rounds, seeds, after, nowMs);
+    await finishBigEvent(client, event, rounds, seeds, after);
     return true;
   }
   await createRound(client, event, rounds, round + 1, seeds, after, nowMs);
@@ -495,14 +494,13 @@ export function placesOf(
   return out.sort((a, b) => a.place - b.place);
 }
 
-/** The finish: W4b's results (unflagged players only) and its payEvent (coins, trophies, the tournament badges). */
+/** The finish: W4b's results (unflagged players only). advanceBigEvent then pays them (awardExtras). */
 async function finishBigEvent(
   client: Db,
   event: TournamentEventRow,
   rounds: TournamentRoundsRow,
   seeds: readonly TournamentSeedRow[],
   matches: readonly TournamentMatchRow[],
-  nowMs: number,
 ): Promise<void> {
   const places = placesOf(event.kind as BigKind, rounds, seeds, matches);
   const finished = orThrow(
@@ -514,11 +512,13 @@ async function finishBigEvent(
     "event finish",
   );
   if (finished) for (const p of places) recordEvents({ event: "tournament_finished", playerId: p.userId, props: { kind: event.kind, place: p.place } });
-  const { payEvent } = await import("./tournaments.server");
-  await payEvent(client, event.id, nowMs);
 }
 
-/** The finish's own awards, once each and logged: the winner's badge, the frame and the hall of fame, and Joules. */
+/**
+ * Pays a finished event: W4b's payEvent (coins, trophies, the tournament badges), then the finish's own awards, once each
+ * and logged: the winner's badge, the frame and the hall of fame, and Joules (for the day it finished, however late they
+ * are paid). Only when all of it is in is the event marked awarded and paid; until then every tick comes back to it.
+ */
 async function awardExtras(client: Db, event: TournamentEventRow, nowMs: number): Promise<void> {
   const kind = event.kind as BigKind;
   const results = orThrow(await readResults(client, event.id), "event results");
@@ -531,7 +531,11 @@ async function awardExtras(client: Db, event: TournamentEventRow, nowMs: number)
     await pay();
     orThrow(await insertAward(client, { event_id: event.id, user_id: userId, kind: what, place, amount }), "event award");
   };
+  const finishedAt = msOf(event.finished_at) || nowMs;
+  let unpaid: unknown = null;
   try {
+    const { payEvent } = await import("./tournaments.server");
+    await payEvent(client, event.id, nowMs).catch((err: unknown) => void (unpaid = err));
     for (const r of results) {
       if (r.place === 1) {
         await once(r.user_id, "badge", 1, null, async () => {
@@ -551,9 +555,10 @@ async function awardExtras(client: Db, event: TournamentEventRow, nowMs: number)
         }
       }
       await once(r.user_id, "joules", r.place, 150, async () => {
-        await tournamentPlatform().awardJoules(client, { userId: r.user_id, eventId: event.id, atMs: nowMs });
+        await tournamentPlatform().awardJoules(client, { userId: r.user_id, eventId: event.id, atMs: finishedAt });
       });
     }
+    if (unpaid) throw unpaid;
     orThrow(await updateRounds(client, event.id, { awarded_at: iso(nowMs) }), "event awarded");
     orThrow(await markEventPaid(client, event.id), "tournament paid");
   } catch (err) {

@@ -7,6 +7,7 @@
 import type { AsyncAttemptRow, AsyncResultRow, AsyncRoomRow } from "@/lib/duel/asyncRoom.server";
 
 import { asJson, type Db, type Json, type TablesUpdate } from "./db.server";
+import { PAGE_ROWS, readAll } from "./paging";
 import type { Result } from "./rooms.server";
 
 /* ------------------------------------------------------------------ rooms */
@@ -93,8 +94,14 @@ export async function readAttempt(
 }
 
 export async function readAttempts(client: Db, roomId: string): Promise<Result<AsyncAttemptRow[] | null>> {
-  const { data, error } = await client.from("async_attempts").select("*").eq("room_id", roomId);
-  return { data: data as unknown as AsyncAttemptRow[] | null, error };
+  const { data, error } = await readAll(
+    (after) => {
+      const page = client.from("async_attempts").select("*").eq("room_id", roomId).order("id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("id", after);
+    },
+    (r) => r.id,
+  );
+  return { data: error ? null : (data as unknown as AsyncAttemptRow[]), error };
 }
 
 /** One device's attempt (a second for the room is 23505; a colour past the old range is 23514). */
