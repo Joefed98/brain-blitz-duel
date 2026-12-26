@@ -20,12 +20,16 @@ import shop_kit as K
 import studio
 
 before = next((Path(x.split("=", 1)[1]).resolve() for x in sys.argv if x.startswith("--before=")), None)
+first = next((Path(x.split("=", 1)[1]).resolve() for x in sys.argv if x.startswith("--first=")), None)
 final = "--final" in sys.argv
+portraits = "--portraits" in sys.argv
+review = portraits or "--joe" in sys.argv
+gold = review and not before and not first
 out = Path(sys.argv[1])
 out.mkdir(exist_ok=True, parents=True)
-source = (before or ROOT / "src/lib/three") / "captain3d.data.ts"
-take = json.loads(subprocess.check_output(["bun", HERE / "take.ts", source, "final" if final else "study"]))
-blob = ((before or ROOT / "public/3d/captain") / "captain.glb").read_bytes()
+source = (before or first or ROOT / "src/lib/three") / "captain3d.data.ts"
+take = json.loads(subprocess.check_output(["bun", HERE / "take.ts", source, "portraits" if portraits else "final" if final else "study"]))
+blob = ((before or first or ROOT / "public/3d/captain") / "captain.glb").read_bytes()
 end = 20 + int.from_bytes(blob[12:16], "little")
 doc = json.loads(blob[20:end])
 
@@ -45,8 +49,8 @@ def transforms(bones):
     return m
 
 
-size = 800 if final else 240
-scene = studio.reset(size, size, samples=8 if final else 3)
+size = 800 if final else 600 if review else 240
+scene = studio.reset(size, size, samples=10 if review else 8 if final else 3)
 scene.cycles.max_bounces = 3
 scene.render.use_persistent_data = True
 scene.view_settings.view_transform = "AgX"
@@ -59,6 +63,9 @@ K.area((3, -3, 5), aim, 440, 2.3, "#FFEFDC")
 K.area((-2, -1, 3), aim, 680, 0.42, "#A6DEFF", size_y=3)
 K.area((0, 3, 2), aim, 400, 1.2, "#FFCE70")
 K.area((4, 1, 1.5), aim, 95, 0.35, "#BBDFFF", size_y=3)
+if review and not final:
+    cam.data.ortho_scale = 3.6
+    K.area((3, 2, 2.6), aim, 145, 1.6, "#E7F6FF")
 mats = {}
 for name, colour, metal, rough in [
     ("cloth", "#1B1E24", 0, 0.86), ("armour", "#14171C" if before else "#1E2838", 0.46, 0.34 if before else 0.29),
@@ -73,6 +80,12 @@ mats["light"] = K.lamp("light", "#37EEFF", 2)
 glass, nt, p = K.bsdf("visor", "#00223A", 0.1, 0.06, coat=1, emit="#00CFFF", emit_k=1.6)
 lw = nt.nodes.new("ShaderNodeLayerWeight")
 nt.links.new(K.ramp(nt, [(0, "#0088C0" if before else "#005D85"), (0.44, "#00CAFF"), (1, "#BFFFFF")], lw.outputs["Facing"]), p.inputs["Emission Color"])
+if gold:
+    # Match the bolt's pigment. Cool fill on the cloth keeps the bounce out of orange.
+    for part in ("cape", "collar"):
+        mats[part] = K.bsdf(part, "#FFBC18", 0, 0.78, sheen=0.24, emit="#FFE05C", emit_k=0.22)[0]
+    nt.links.new(K.ramp(nt, [(0, "#00BFE5"), (0.46, "#00EDF9"), (1, "#A6FFFF")], lw.outputs["Facing"]), p.inputs["Emission Color"])
+    p.inputs["Emission Strength"].default_value = 3.4
 mats["visor"] = glass
 parts = []
 for node in doc["nodes"]:
@@ -116,7 +129,17 @@ with tempfile.TemporaryDirectory() as tmp:
         cape[2::3] += f["dz"]
         cloth.vertices.foreach_set("co", cape)
         cloth.update()
+        if portraits:
+            aim = (0, 0, 1.15)
+            cam.location = (6, [-2.4, -4.8, -2.55, -2.25][i], 1.45)
+            cam.rotation_euler = (K.Vector(aim) - cam.location).to_track_quat("-Z", "Y").to_euler()
         scene.render.filepath = tmp + "/frame.png"
         bpy.ops.render.render(write_still=True)
         stem = ("count" if i == 40 else f"land-{i:02}") if final else f"{i:02}"
-        Image.open(scene.render.filepath).save(out / (stem + ".webp"), quality=93, method=6)
+        image = Image.open(scene.render.filepath).convert("RGBA")
+        if review:
+            from joe_print import develop
+            image = develop(image, portraits, gold)
+            if portraits:
+                stem = ["ready-a", "ready-b", "win-a", "win-b"][i]
+        image.save(out / (stem + ".webp"), quality=93, method=6)

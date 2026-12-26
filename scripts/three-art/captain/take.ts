@@ -11,7 +11,26 @@ function add(pose: CaptainPose, phase: number, dz = 0) {
   frames.push({ bones: captainBones(j), cape: [...cloth], hands: [pose.handL.shape, pose.handR.shape], dz });
 }
 const ease = (x: number) => (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, x)))) / 2;
-if (process.argv[3] === "final") {
+if (process.argv[3] === "portraits") {
+  const v = p.victor!, r = p.ready!, leap = p.celebrate!;
+  // Four independent poses on the game rig. One glove at the hip, the other calling the player in.
+  add({ ...p.ease!, chest: [-17, 5, 5], head: [-12, -4, -5],
+    handL: { ...v.handR, at: [0.15, 0.34, 1.05], pole: [-0.6, 1, 0], up: [0, 1, 0] },
+    handR: { ...v.handR, at: [0.48, -0.35, 1.42], dir: [0.3, 0.2, 0.94], pole: [-0.1, -1, -1] },
+    cape: { ...v.cape, pts: [[-0.4, 0.06, 1.23], [-0.62, 0.17, 0.72], [-0.77, 0.23, 0.36]], across: [0.14, 1, 0.24] },
+  }, 0.7);
+  // Weight on the leading boot, driving up from a sprinter's set.
+  add({ ...r, chest: [-13, 25, 3], head: [-14, -3, 2],
+    handL: { ...r.handR, at: [0.64, 0.29, 1.23], pole: [-0.1, 1, -1], dir: [0.45, 0, 0.9] },
+    handR: { ...r.handR, at: [-0.27, -0.53, 0.87] },
+    cape: { ...r.cape, pts: [[-0.48, 0, 1.14], [-0.83, -0.16, 1.04], [-1.1, -0.31, 1.2]] },
+  }, 1.1);
+  add({ ...v, head: [-9, -8, -5], handR: { ...v.handR, at: [0.13, -0.36, 1.02] } }, 1.7);
+  add({ ...leap, head: [-14, -6, 4], handL: { ...leap.handL, at: [0.14, 0.67, 2.44] },
+    handR: { ...leap.handR, at: [0.27, -0.63, 2.23], dir: [0.1, -0.32, 1] },
+    cape: { ...leap.cape, pts: [[-0.43, 0, 1.46], [-0.72, 0.08, 0.96], [-0.84, 0.26, 0.55]] },
+  }, 0.2);
+} else if (process.argv[3] === "final") {
   // 30 fps. Touch down at the existing strike, let the knees take the load, lift the fist last.
   // Right fist up, left glove on his belt. Keep the bolt facing the player.
   const saluteKey = (arm: CaptainPose): CaptainPose => ({
