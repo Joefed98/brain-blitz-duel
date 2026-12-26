@@ -22,7 +22,7 @@ export const TICKER_ROOM: ReadonlyMap<PuzzleType, number> = new Map<PuzzleType, 
   // Word, Number
   ["swapword", FULL], ["checkout", SAFARI],
   // Pattern
-  ["flow", SAFARI], ["gravity", FULL], ["pipes", SAFARI], ["blueprint", SAFARI],
+  ["flow", SAFARI], ["pipes", SAFARI], ["blueprint", SAFARI],
   // Logic
   ["lightup", SAFARI], ["nonogram", SAFARI], ["shikaku", FULL], ["queens", SAFARI], ["tents", SAFARI], ["trail", SAFARI],
 ]);

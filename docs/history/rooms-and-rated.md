@@ -779,5 +779,5 @@
 - **The in-game event ticker** (25 Dec 2026, `docs/live/ticker.md`): a 30 px strip under the live header saying what the other
   players are doing (`src/lib/live/ticker/`, `src/components/live/EventTicker.tsx`), after the signed "standing still" mockup.
   It reads only what phones already send, plus one packet flag, `o`: the sender's own stored result says the run ended early
-  ("is out"). In 22 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
+  ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
   deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
