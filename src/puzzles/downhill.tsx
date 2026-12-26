@@ -21,6 +21,7 @@
  * is on for Downhill and the device allows; otherwise, and always with reduced motion, Battery saver or no WebGL, the 2D
  * renderer draws. The sim, the input log and the pointer mapping are the same either way.
  */
+import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { MAX_INPUT_EVENTS } from "@/lib/arcade/engine";
@@ -206,7 +207,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
     () => (): ReturnType<typeof downhillSounds> => {
       const inner = downhillSounds();
       if (!import.meta.env?.DEV) return inner;
-      return { ...inner, frame: (state, running) => (((window as unknown as { __DUELZ_DOWNHILL_STATE__?: DownhillState }).__DUELZ_DOWNHILL_STATE__ = state), inner.frame(state, running)) };
+      return { ...inner, frame: (state, running) => (showToChecks("__DUELZ_DOWNHILL_STATE__", state), inner.frame(state, running)) };
     },
     [],
   );

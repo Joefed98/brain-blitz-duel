@@ -1,7 +1,7 @@
 /**
  * pattern-overhaul-demos-check (15 Nov 2026, the Pattern overhaul stage 2): the intro demos bundled with the app
  * (src/lib/duel/bundledDemos/) for the five Pattern games whose live demos stopped on the overhaul's stamps (Tessellate
- * blockRev 4, Pipeline pipesRev 5, Chroma Lines flowRev 3, Skid slideRev 5, Topsy-Turvy gravityRev 8).
+ * blockRev 4, Pipeline pipesRev 5, Chroma Lines flowRev 4, Skid slideRev 5, Topsy-Turvy gravityRev 8).
  *
  * For each demo it proves:
  *   1. it parses as an intro_demos row (a puzzle demo log, the fixed intro example's id, at most 30 KB);
@@ -33,11 +33,12 @@ import { slideBoard, replaySlide, type SlideDir } from "../src/lib/duel/slide";
 import { replayTopsyPuzzle, isTopsy } from "../src/lib/duel/topsy";
 import { pipesAfterTurns, type PipesTurn } from "../src/lib/duel/depth4/pipesTaps";
 import { pipesState } from "../src/lib/duel/logic";
-import { flowDrawStep, verifyFlow } from "../src/lib/duel/flow";
+import { FLOW_GRID_NORMAL, flowDrawStep, flowSquares, verifyFlow } from "../src/lib/duel/flow";
 import { absoluteCells, blockGeometry, orientationOffsets, tapPose, verifyPlacements } from "../src/lib/duel/blockParty";
 import { PIPES_LONG_PRESS_MS } from "../src/puzzles/pipes";
 import { DOUBLE_TAP_MS } from "../src/components/puzzles/BlockPartyPuzzle";
 import type { BlockPlacement, GravityDir, PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import { PATTERN_DEC14_STAMPS } from "../src/lib/duel/patternDec14";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
 // // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
@@ -170,6 +171,8 @@ function replayFlowDemo(row: IntroDemoRow): void {
   const p = row.puzzle as { pairs: { colour: string; a: number; b: number }[]; walls: number[] };
   const grid = fitGrid(log, drags.flatMap((a) => [a.args.from, a.args.to]), 9);
   ok(grid.off < 0.12, `flow: every drag starts and ends on a square's centre (off by ${grid.off.toFixed(3)})`);
+  // Changed 24 Dec 2026 (Joe's standing rule): the demo was recorded again on flowRev 4, whose bridges and one-ways the rules read.
+  const squares = flowSquares(row.puzzle);
   // The stage's drawing rule (flow.tsx `touch`): a drag that starts on a dot draws that pair from it afresh.
   let paths: number[][] = p.pairs.map(() => []);
   let cuts = 0;
@@ -183,7 +186,7 @@ function replayFlowDemo(row: IntroDemoRow): void {
     let active: number | null = pair;
     for (const cell of cells) {
       if (active === null || cell < 0) continue;
-      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true);
+      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true, FLOW_GRID_NORMAL, squares);
       ok(!step.rejected, `flow: the drag at ${d.t} ms never steps where the rules refuse (square ${cell})`);
       if (!step.moved) continue;
       restart = null;
@@ -192,7 +195,7 @@ function replayFlowDemo(row: IntroDemoRow): void {
       if (step.completed) active = null;
     }
   }
-  const verdict = verifyFlow(p.pairs, paths, p.walls);
+  const verdict = verifyFlow(p.pairs, paths, p.walls, FLOW_GRID_NORMAL, squares);
   ok(verdict.solved, `flow: the drags join all ${p.pairs.length} pairs and fill the board (${verdict.pairsJoined} joined, ${verdict.filled} filled)`);
   ok(cuts >= 1, `flow: the demo cuts a crossed line (${cuts} cut)`);
   ok(drags.length > p.pairs.length, "flow: a line is drawn again after its cut");
@@ -316,7 +319,7 @@ for (const game of GAMES) {
   ok(JSON.stringify(row.puzzle) === JSON.stringify(pub), `${game}: the puzzle is exactly today's intro example (public half)`);
   const stamp = PATTERN_NOV15_STAMPS[game as PuzzleType]!;
   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4.
-  const dealtRev = game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
+  const dealtRev = game === "gravity" ? TOPSY_LINE_REV : (PATTERN_DEC14_STAMPS[game as PuzzleType]?.to ?? stamp.to); // Changed with Joe's approval, 22 Nov 2026
   ok((row.puzzle as unknown as Record<string, number>)[stamp.key] === dealtRev, `${game}: recorded on ${stamp.key} ${dealtRev}`); // Changed with Joe's approval, 22 Nov 2026
   ok(acceptIntroDemo(game, row) === row, `${game}: getIntroDemoFn's stamp rules accept it`);
   ok(REVISED_PUZZLE_DEMOS.has(game) && log.presentation === puzzlePresentation(game), `${game}: presentation ${log.presentation}`);

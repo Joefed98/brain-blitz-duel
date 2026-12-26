@@ -128,7 +128,7 @@ export function LookStage({
           {count}
         </span>
       </PlayCount>
-      <div {...arena} ref={board.arena} data-game-arena="logic" className="look-arena" style={board.vars}>
+      <div {...arena} ref={board.arena} data-game-arena="logic" className="lc-arena" style={board.vars}>
         {children}
       </div>
       {pad}
@@ -140,7 +140,7 @@ export function LookStage({
 /** The shared bottom buttons' row (components/frame/Placement.tsx), in its place under the board: a `LookStage`'s `actions`. */
 export function LookActions({ dock, children, className = "", ...row }: { dock: string; children: ReactNode; className?: string; "data-game-controls": "actions" }) {
   return (
-    <div data-logic-dock={dock} {...row} className={`look-actions ${className}`}>
+    <div data-logic-dock={dock} {...row} className={`lc-actions ${className}`}>
       <PlayActions>{children}</PlayActions>
     </div>
   );
@@ -171,14 +171,14 @@ export function LookButton({
     <PlayButton
       {...attrs}
       tone={on ? "gold" : tone}
-      className={`look-btn${className ? ` ${className}` : ""}`}
+      className={`lc-btn${className ? ` ${className}` : ""}`}
       disabled={disabled}
       onClick={onPress}
       aria-label={label}
       aria-pressed={on}
       data-on={on ? "" : undefined}
     >
-      <span className="look-btn-face">{children}</span>
+      <span className="lc-btn-face">{children}</span>
     </PlayButton>
   );
 }

@@ -531,7 +531,7 @@
 [data-puzzle-play]:has([data-look="tents"][data-look-end]) > .screen-background {
   filter: none;
 }
-.look-stage[data-look="tents"][data-look-end] .look-actions .look-btn {
+.look-stage[data-look="tents"][data-look-end] .lc-actions .lc-btn {
   filter: brightness(0.54) saturate(1.1) hue-rotate(16deg);
   transition: filter 500ms ease-out;
 }

@@ -150,7 +150,7 @@ ok(playRevOf("wavefront", generateWavefront().wavRev) === WAV_REV_PHONE && WAV_R
 // wavRev 14 (wavRev 13 plus the charged shot).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): wavRev 15 since stage 3.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16, the wider formation).
-ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_CHARGE + 2, "practice's definition deals wavRev 16 (wavRev 11's play on the standard, plus the charged shot, larger hit cells and the wider formation)");
+ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_CHARGE + 5, "practice's definition deals wavRev 19 (the fleet; wavefront19-check)"); // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19 (22 Dec 2026); before: + 2, wavRev 16
 ok(LIVE_BANDS.wavefront.strictRev === WAV_REV_STRICT && WAV_V10_BAND_CURVE.points.at(-1) === 140, "LIVE_BANDS: wavRev 8 is still the strictRev; wavRev 10's base curve still tops at 140");
 ok(roundMaxFor("wavefront") === 200, "Wavefront's round maximum is 200");
 ok(wavefrontWorldHFor(WAV_REV_EXPAND) === WAV_X_H && WAV_X_H === 800, "wavRev 10 plays in the 390 × 800 world");

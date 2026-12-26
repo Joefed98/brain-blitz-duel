@@ -46,6 +46,7 @@ pinRev1Shape(true);
 import { bandPoints, bandTop, BAND_FINISH_BONUS, BAND_PARTIAL_TOP, type BandCurve } from "../src/lib/arcade/scoreBands";
 import { ARCADE_FX_SPECS, BEAT_FX, BUBBLE_FX, SLICE_FX, beatFxFor, bubbleFxFor, sliceFxFor } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "../src/lib/arcade/revealRenderers";
+import { BEAT_REV_SONG } from "../src/lib/arcade/beatSong";
 import {
   beatCheckpoint,
   beatFallPxPerTick,
@@ -211,7 +212,8 @@ section("New rounds: stamps, start states, checksums, worlds by revision");
   // Expansion E2 (25 Oct 2026) then moved Tempo on to its five-lane song (beatRev 9, the same lanes); expansion-e2-check covers it.
   // Phone notes (27 Oct 2026): then beatRev 10, an easier chart and wider windows on the same lanes (tempo-ease-check).
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): rooms deal beatRev 13.
-  ok(playRevOf("beat", generateBeat().beatRev) === BEAT_REV_TALL + 7, "rooms deal beatRev 13 (D5's ladder, after beatRev 12, 11, 10, 9 and 6)");
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal beatRev 16 (the six-section song with its choices, 22 Dec 2026); before: === BEAT_REV_TALL + 7.
+  ok(playRevOf("beat", generateBeat().beatRev) === BEAT_REV_SONG, "rooms deal beatRev 16 (the song and its choices, after beatRev 13, 12, 11, 10, 9 and 6)");
   // World expansion E5 (25 Oct 2026) moved Slice on to its larger board (sliceRev 9); expansion-e5-check covers it.
   // sliceRev 10 (27 Oct 2026) keeps sliceRev 9 with bigger onions and golden fruit; expansion-e5-check covers it too.
   // sliceRev 12 (3 Nov 2026, the Action polish: bigger food; slice-food-check) after those.
@@ -287,9 +289,9 @@ ok(generateBubble().bubbleRev === BUB_REV_TALL + 11, "rooms deal bubbleRev 16 (c
   ok(rh("clayshoot", { clayRev: CLAY_REV_TALL }) === 680 && rh("clayshoot", { clayRev: CLAY_REV5 }) === 400 && rh("clayshoot", {}) === 400, "Pull! reveal height by revision");
 
   // Stages size their arena slot from the stored revision (uniform scale only).
-  ok(/const BEAT_WORLD_H = beatWorldHFor\(data\?\.beatRev\)/.test(read("src/puzzles/beat.tsx")) && /<ArcadeArenaSlot width=\{BEAT_WORLD_W\} height=\{BEAT_WORLD_H\}[\s>]/.test(read("src/puzzles/beat.tsx")), "Tempo stage sizes from beatWorldHFor");
+  ok(/const BEAT_WORLD_H = beatWorldHFor\(data\?\.beatRev\)/.test(read("src/puzzles/beat.tsx")) && /<ArcadeArenaSlot portraitFill=\{highway\} width=\{BEAT_WORLD_W\} height=\{BEAT_WORLD_H\}[\s>]/.test(read("src/puzzles/beat.tsx")), "Tempo stage sizes from beatWorldHFor"); // Changed 25 Dec 2026 (Joe's standing rule): beatRev 16's highway fills a portrait box; before: <ArcadeArenaSlot width={BEAT_WORLD_W} ….
   ok(/const SLICE_WORLD_H = sliceWorldHFor\(data\?\.sliceRev\)/.test(read("src/puzzles/slice.tsx")) && /<ArcadeArenaSlot width=\{SLICE_WORLD_W\} height=\{SLICE_WORLD_H\}[\s>]/.test(read("src/puzzles/slice.tsx")), "Slice stage sizes from sliceWorldHFor");
-  ok(/const BUB_WORLD_H = bubbleWorldHFor\(data\?\.bubbleRev\)/.test(read("src/puzzles/bubble.tsx")) && /<ArcadeArenaSlot width=\{BUB_WORLD_W\} height=\{BUB_WORLD_H\}[\s>]/.test(read("src/puzzles/bubble.tsx")), "Coral Pop stage sizes from bubbleWorldHFor");
+  ok(/const BUB_WORLD_H = bubbleWorldHFor\(data\?\.bubbleRev\)/.test(read("src/puzzles/bubble.tsx")) && /<ArcadeArenaSlot\s+width=\{lagoon \? LAGOON_VIEW\.width : BUB_WORLD_W\}\s+height=\{lagoon \? LAGOON_VIEW\.height : BUB_WORLD_H\}\s/.test(read("src/puzzles/bubble.tsx")), "Coral Pop stage sizes from bubbleWorldHFor"); // Changed 25 Dec 2026 (Joe's standing rule): bubbleRev 14's lagoon has its own view, every other stamp the world's own size; before: <ArcadeArenaSlot width={BUB_WORLD_W} height={BUB_WORLD_H}.
   ok(/worldH=\{clashWorldHFor\(clashVariantOf\(puzzle\)\)\}/.test(read("src/puzzles/stroop.tsx")), "Mixed Signals stage sizes from clashWorldHFor");
   ok(/<ArcadeArenaSlot width=\{CLAY_W\} height=\{clayWorldHFor\(data\?\.clayRev\)\}/.test(read("src/puzzles/clayShoot.tsx")) && /clayTapWorld\(box, event\.clientX, event\.clientY, clayWorldHFor\(data\?\.clayRev\)\)/.test(read("src/puzzles/clayShoot.tsx")), "Pull! stage sizes and maps taps from clayWorldHFor");
 }
@@ -547,17 +549,20 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
     /data\.type === "beat" && demo\?\.puzzle\.type === "beat" && !demoRevAccepted\("beat", demo\.puzzle\.beatRev\)\) return null/.test(src) &&
       // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): 13 plays 12 exactly at Normal, so the list is 12 and 13.
       // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): 14 plays 13 with Overcharge, so the list is 12, 13 and 14.
-      [...SAME_PLAY_DEMO_REVS.beat].sort((a, b) => a - b).join() === [BEAT_REV_STD + 1, BEAT_REV_STD + 2, BEAT_REV_STD + 3].join(),
-    "Tempo's demo plays only on beatRev 12, 13 and 14 (14 plays 13 with Overcharge; 13 plays 12 exactly at Normal since D5's ladder; beatRev 11, 10, 9 and 6 before them)",
+      // Changed 25 Dec 2026 (Joe's standing rule): beatRev 16 is another game (the song and its choices), so the list is 16 alone; before: [BEAT_REV_STD + 1, BEAT_REV_STD + 2, BEAT_REV_STD + 3].
+      [...SAME_PLAY_DEMO_REVS.beat].sort((a, b) => a - b).join() === [BEAT_REV_SONG].join(),
+    "Tempo's demo plays only on beatRev 16 (the song and its choices; beatRev 14 and below before it)",
   );
   ok(/data\.type === "slice" && demo\?\.puzzle\.type === "slice" && demo\.puzzle\.sliceRev !== SLICE_REV_TALL\) return null/.test(src), "Slice's demo plays only on sliceRev 6");
   // Expansion E6: Coral Pop's demo now plays only on bubbleRev 8 (e6-check).
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13 plays bubbleRev 12 with one Overcharge window, so the rule names both.
-  ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_FAST && demo\.puzzle\.bubbleRev !== BUB_REV_OC\) return null/.test(src), "Coral Pop's demo plays only on bubbleRev 8 (bubbleRev 10 since the phone notes, 11 since the arcade scoring standard, 12 since the Strategy overhaul, 12 and 13 since Overcharge)");
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal bubbleRev 16 (the reef's roots, 22 Dec 2026), another game, so the rule names it alone; before: bubbleRev !== BUB_REV_FAST && bubbleRev !== BUB_REV_OC.
+  ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_ROOTS\) return null/.test(src), "Coral Pop's demo plays only on bubbleRev 16 (bubbleRev 8 and 10 to 13 before it)");
   ok(/data\.type === "stroop" && demo\?\.puzzle\.type === "stroop" && demo\.puzzle\.clashRev !== CLASH_REV_DEPTH\) return null/.test(src), "Mixed Signals' demo plays only on clashRev 8 (depth to 200)");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): the demo rule follows the dealt clayRev 10.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): clayRev 12 plays clayRev 10 with one Overcharge window, so the rule names both.
-  ok(/data\.type === "clayshoot" && demo\?\.puzzle\.type === "clayshoot" && demo\.puzzle\.clayRev !== CLAY_REV_WIDE && demo\.puzzle\.clayRev !== CLAY_REV_OC\) return null/.test(src) && CLAY_REV === CLAY_REV_TALL, "Pull!'s demo plays only on clayRev 10 and 12 (the Speed overhaul, then Overcharge; clayRev 9 before them)");
+  // Changed 25 Dec 2026 (Joe's standing rule): the Speed games share one demo rule, and Pull!'s line in it names clayRev 15 (the bigger clays, 24 Dec 2026); before: clayRev !== CLAY_REV_WIDE && clayRev !== CLAY_REV_OC.
+  ok(/if \(demo && \[[^\]]*"clayshoot"[^\]]*\]\.includes\(type\)\)/.test(src) && /p\.type === "clayshoot" && p\.clayRev !== CLAY_REV_BODY\) return null/.test(src) && CLAY_REV === CLAY_REV_TALL, "Pull!'s demo plays only on clayRev 15 (the bigger clays; clayRev 9, 10 and 12 before it)");
 }
 
 if (failures.length) {

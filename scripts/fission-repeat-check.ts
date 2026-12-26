@@ -84,7 +84,12 @@ try {
     }
     // Run the round out (no input): the run ends, then the reveal with Play again.
     const again = page.getByRole("button", { name: "Play again" });
-    for (let s = 0; s < 150 && !(await again.count()); s++) await page.clock.runFor(1000);
+    // Changed 25 Dec 2026 (Joe's standing rule): the round end holds on its performance box (24 Dec 2026) until Continue is pressed; before: the reveal came by itself.
+    const on = page.getByRole("button", { name: "Continue", exact: true });
+    for (let s = 0; s < 150 && !(await again.count()); s++) {
+      await page.clock.runFor(1000);
+      if (await on.count()) await on.first().click({ timeout: 5_000 }).catch(() => {});
+    }
     if (!(await again.count())) {
       failures.push(`run ${run}: no Play again after the round`);
       break;

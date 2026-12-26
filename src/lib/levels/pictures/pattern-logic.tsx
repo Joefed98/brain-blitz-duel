@@ -19,7 +19,6 @@ import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
-import { logicDec22Live } from "@/lib/duel/logicDec22/live";
 import { TRAIL_LEVELS } from "@/lib/duel/logicDec22/trailRules";
 import { dealsAgreed } from "@/lib/duel/agreed/deals";
 import { FLOOD_AGREED } from "@/lib/duel/agreed/flood";
@@ -27,6 +26,8 @@ import { LOOPLINE_AGREED } from "@/lib/duel/agreed/loopline";
 import { POTIONS_AGREED } from "@/lib/duel/agreed/potions";
 import { REGIONS_AGREED, REGIONS_NUMBERS_FROM } from "@/lib/duel/agreed/regions";
 import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
+import { logicDec22Live } from "@/lib/duel/logicDec22/live";
+import { prePatternDec22Pinned } from "@/lib/duel/patternDec22";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
 
 export interface LeverPictureProps {
@@ -121,11 +122,25 @@ export type LeverNumbers =
  * of these is no longer what Normal deals (the size exactly, a count inside the range Normal deals), so they can't
  * drift from the game.
  */
+/**
+ * What the agreed December games deal where it is not what the level registry's row says (22 Dec 2026): the fewest of
+ * each count a level deals. Read only while those rules are dealt; proved at every level by
+ * pattern-logic-pictures-check.
+ */
+const DEC22_LOWS: Readonly<Record<"unblock" | "flow" | "iceslide" | "shikaku", Readonly<Record<Level, number>>>> = {
+  unblock: { easy: 6, normal: 9, hard: 13, expert: 14 },
+  flow: { easy: 5, normal: 9, hard: 10, expert: 12 },
+  iceslide: { easy: 0, normal: 2, hard: 3, expert: 4 },
+  shikaku: { easy: 10, normal: 16, hard: 18, expert: 21 },
+};
+const dec22Low = (type: keyof typeof DEC22_LOWS, level: Level): number | null =>
+  (type === "shikaku" ? logicDec22Live() : !prePatternDec22Pinned()) ? DEC22_LOWS[type][level] : null;
+
 export const NORMAL_NUMBERS = {
-  unblock: { cols: UNBLOCK_COLS, cars: 9 },
+  unblock: { cols: UNBLOCK_COLS, get cars() { return dec22Low("unblock", "normal") ?? 10; } },
   blockparty: { cols: 7, pieces: 9, pegs: 16 },
   pipes: { cols: 7, rows: 7, scrambled: 0.8 },
-  flow: { cols: 9, rows: 9, pairs: 9 },
+  flow: { cols: 9, rows: 9, get pairs() { return dec22Low("flow", "normal") ?? 10; } },
   iceslide: { cols: SLIDE_COLS, rows: SLIDE_COLS, holes: 2 },
   push: { crates: 5 },
   laser: { bombs: 3, maxBombs: 4, shots: 3 },
@@ -135,12 +150,13 @@ export const NORMAL_NUMBERS = {
   // towerRev 2 (the scattered start, towerScatter.ts) deals four posts every time; before it Normal dealt 3 or 4.
   tower: { get pegs() { return towerScatterDealt() ? TOWER_SCATTER_PEGS : 3; }, maxPegs: 4, discs: 9 },
   tubes: { flasks: 10, capacity: 5, colours: 8 },
-  safe: { dials: SAFE_DIALS, tries: SAFE_TRIES },
+  // Safe Cracker allows as many tries as you like since safeRev 1 (22 Dec 2026).
+  safe: { dials: SAFE_DIALS, get tries() { return logicDec22Live() ? Infinity : SAFE_TRIES; } },
   nonogram: { cols: 8, rows: 8 },
   flood: { get cols() { return dealsAgreed("flood") ? FLOOD_AGREED.cols : FLOOD_SIZE; }, get rows() { return dealsAgreed("flood") ? FLOOD_AGREED.levels.normal.rows : FLOOD_SIZE; }, colours: 5 },
   minesweeper: { cols: 10, rows: 16, mines: 16 },
   tents: { rows: 9, trees: 12 },
-  shikaku: { rows: 11, rects: 16 },
+  shikaku: { rows: 11, get rects() { return dec22Low("shikaku", "normal") ?? 17; } },
   lightup: { rows: 10, walls: 20 },
   // trailRev 1 (22 Dec 2026): fewer numbers, the rest found from the regions (logicDec22/trailRules.ts).
   trail: { size: TR_SIZE, get givens() { return logicDec22Live() ? TRAIL_LEVELS.normal.givens : 10; } },
@@ -159,7 +175,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   unblock: (level) => {
     const s = settingsOf("unblock", level);
     const n = s?.cols ?? N.unblock.cols;
-    const cars = low(s?.cars, N.unblock.cars);
+    const cars = dec22Low("unblock", level) ?? low(s?.cars, N.unblock.cars);
     return board(n, n, cars * 2, "ink", `a ${n} by ${n} lot, ${cars} or more cars`);
   },
   /** Tessellate: the board and its pegs. */
@@ -181,7 +197,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("flow", level);
     const cols = s?.cols ?? N.flow.cols;
     const rows = s?.rows ?? N.flow.rows;
-    const pairs = s?.minPairs ?? N.flow.pairs;
+    const pairs = dec22Low("flow", level) ?? s?.minPairs ?? N.flow.pairs;
     return board(cols, rows, pairs * 2, "gold", `a ${cols} by ${rows} board, ${pairs} or more pairs`);
   },
   /** Skid: the rink and its holes. */
@@ -189,7 +205,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
     const s = settingsOf("iceslide", level);
     const cols = s?.cols ?? N.iceslide.cols;
     const rows = s?.rows ?? N.iceslide.rows;
-    const holes = low(s?.holes, N.iceslide.holes);
+    const holes = dec22Low("iceslide", level) ?? low(s?.holes, N.iceslide.holes);
     return board(cols, rows, holes, "red", `a ${cols} by ${rows} rink, ${holes === 0 ? "no holes" : `${holes} or more holes`}`);
   },
   /** Heave: the warehouse and its crates. */
@@ -246,6 +262,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   safe: (level) => {
     const s = settingsOf("safe", level);
     const dials = s?.dials ?? N.safe.dials;
+    if (N.safe.tries === Infinity) return row(dials, SAFE_TRIES, `${dials} dials`);
     const tries = s?.tries ?? N.safe.tries;
     return row(dials, tries, `${dials} dials`);
   },
@@ -287,7 +304,7 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   shikaku: (level) => {
     const s = settingsOf("shikaku", level);
     const rows = s?.height ?? N.shikaku.rows;
-    const rects = low(s?.rects, N.shikaku.rects);
+    const rects = dec22Low("shikaku", level) ?? low(s?.rects, N.shikaku.rects);
     return board(SHIKAKU_SIZE, rows, rects, "ink", `a ${SHIKAKU_SIZE} by ${rows} board, ${rects} or more rectangles`);
   },
   /** Lamplighter: the board and its walls. */

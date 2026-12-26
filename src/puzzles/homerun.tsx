@@ -1,4 +1,5 @@
 import { devWarp } from "@/lib/arcade/devWarp";
+import { showToChecks } from "@/lib/checkOverride";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
   homerunCheckpoint,
@@ -117,8 +118,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       },
       (st) => {
         drawn.current = st;
-        // Dev builds only (the screenshot driver waits on the sim, not the wall clock); production drops it.
-        if (import.meta.env.DEV) (window as unknown as { __DUELZ_HR_STATE__?: HomerunState }).__DUELZ_HR_STATE__ = st;
+        // The screenshot driver waits on the sim, not the wall clock; a production build sets nothing.
+        showToChecks("__DUELZ_HR_STATE__", st);
       },
     ),
   );

@@ -108,8 +108,22 @@ for (const key of keys) {
         assert.equal(root.querySelectorAll("input").length, 0);
         assert.equal(root.querySelectorAll("[data-wordsmith-tile][data-puzzle-cell]").length, 0);
       }
-      if (["maze", "rings", "flood"].includes(key) && phase === "live") assert.equal(root.querySelectorAll('[data-puzzle-action="secondary"]').length, 0);
-      if (["target", "lightsout"].includes(key) && phase === "live") {
+      // Changed 24 Dec 2026 (Joe's standing rule): Turntable's agreed rules (docs/gameplay/games/rings.md, 22 Dec 2026) allow a free Undo and
+      // Reset; before: Turntable, like Labyrinth and Colour Flood, had no secondary control.
+      if (key === "rings" && phase === "live") {
+        assert.deepEqual([...root.querySelectorAll('[data-puzzle-action="secondary"]')].map((b) => b.getAttribute("aria-label")), ["Undo", "Reset"]);
+      }
+      if (["maze", "flood"].includes(key) && phase === "live") assert.equal(root.querySelectorAll('[data-puzzle-action="secondary"]').length, 0);
+      // Changed 24 Dec 2026 (Joe's standing rule): the signed Exact's Undo and Clear are word keys on its pad, at least 43 px high; before: the
+      // same two svg icon buttons as Blackout (Undo, Reset).
+      if (key === "target" && phase === "live") {
+        for (const word of ["Undo", "Clear"]) {
+          const button = [...root.querySelectorAll("button.nex-word")].find((b) => b.textContent === word);
+          assert.ok(button, `Exact: a ${word} key`);
+          assert.ok(Number(/height:\s*([\d.]+)px/.exec(button.getAttribute("style") ?? "")?.[1]) >= 43, `Exact: ${word} is tall enough to tap`);
+        }
+      }
+      if (key === "lightsout" && phase === "live") {
         for (const label of ["Undo", "Reset"]) {
           const button = root.querySelector(`[aria-label="${label}"]`);
           assert.ok(button?.querySelector("svg"));
@@ -120,13 +134,14 @@ for (const key of keys) {
       if (key === "sudoku") {
         // The reveal shows two boards, Solution and Yours (the Logic overhaul's reveal, 15 Nov 2026): every board
         // keeps the box edges. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul).
-        const grids = [...root.querySelectorAll(".sudoku-grid")];
+        // Changed 24 Dec 2026 (Joe's standing rule): Box Six is Killer Sudoku since 14 Dec 2026: 36 cells under one line drawing whose heavy
+        // lines are the box edges, column 3 and rows 2 and 4. Before: .sudoku-grid cells with .sudoku-box-* borders.
+        const grids = [...root.querySelectorAll(".killer-face")];
         assert.equal(grids.length, phase === "reveal" ? 2 : 1);
         for (const grid of grids) {
-          assert.equal(grid.querySelectorAll('.sudoku-box-top').length, 18);
-          assert.equal(grid.querySelectorAll('.sudoku-box-left').length, 12);
-          assert.equal(grid.querySelectorAll('.sudoku-box-bottom').length, 6);
-          assert.equal(grid.querySelectorAll('.sudoku-box-right').length, 6);
+          assert.equal(grid.querySelectorAll(".killer-board > .killer-cell").length, 36);
+          assert.equal(grid.querySelectorAll(".killer-box-line").length, 1);
+          assert.equal(grid.querySelector(".killer-box-line")?.getAttribute("d"), "M300 0V600M0 200H600M0 400H600");
         }
         assert.equal(root.querySelectorAll('.sudoku-box-outline').length, 0);
       }

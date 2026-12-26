@@ -32,7 +32,7 @@
  * server counts graded runs as it does live; the check proves only confirmed runs count and a queued, unsynced run
  * never shows as the best. Needs the PostgreSQL 16 binaries (preinstalled on GitHub's runners).
  *
- *   bun scripts/offline-check.ts [--no-build] [--shots=<dir>]
+ *   bun scripts/offline-check.ts [--no-build] [--shots=<dir>] [--part=k/2]
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
@@ -49,6 +49,7 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { ONLINE_ONLY_TYPES, PACK_MAX_DEALS } from "../src/lib/offline/offlineStatus";
 import { PACK_FIRST_DEALS, PACK_GROWTH_STEP, PACK_LEVEL_KEY } from "../src/lib/offline/packGrowth";
 import { showPracticeSide } from "./practice-side-lib";
+import { partOf } from "./theme-screens";
 
 /**
  * The Practice screen showing (the old switch, `[data-practice-switch]`, was its marker). Changed with Joe's approval,
@@ -879,9 +880,15 @@ try {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ executablePath: CHROMIUM });
   try {
-    await fullPass(browser);
-    await smallPass(browser);
-    await lazyPass(browser);
+    // `--part=k/2` (26 Dec 2026): the full pass, then the small phone and the new device; the parts together are the whole run.
+    const passesToRun = [
+      () => fullPass(browser),
+      async () => {
+        await smallPass(browser);
+        await lazyPass(browser);
+      },
+    ];
+    for (const pass of partOf(passesToRun, args)) await pass();
   } finally {
     await browser.close();
   }

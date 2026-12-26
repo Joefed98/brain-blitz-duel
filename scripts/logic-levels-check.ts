@@ -241,7 +241,9 @@ if (GAMES.includes("trail")) check("trail easy: the count and \"to go\" follow t
   assert.equal(trToFill(p.givens), 16); // Changed with Joe's approval, 22 Nov 2026
   assert.equal(trToFill((splitPuzzle(deal("trail", null, 0)).pub as Any).givens), 26, "Normal's ten numbers leave 26");
   const stage = readFileSync("src/puzzles/trail.tsx", "utf8");
-  assert.match(stage, /const toFill = data \? trToFill\(data\.givens\)/);
+  // Changed 24 Dec 2026 (Joe's standing rule): the signed Trail counts its path, "Path n/total", on the board's own squares; before: /const toFill = data \? trToFill\(data\.givens\)/.
+  assert.match(stage, /const total = data \? data\.givens\.length : 36;/);
+  assert.match(stage, /`Path \$\{dragLength\}\/\$\{total\}`/);
   assert.doesNotMatch(stage, /\b26 - placedTiles|placedTiles\} \/ 26|total: 26/, "no count tied to Normal's 26");
 });
 

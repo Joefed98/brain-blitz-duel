@@ -1034,19 +1034,21 @@
 /* `.game-frame-left` here (the rooms audit's F5, Dec 2026): header-line.css keeps the left column `position: relative` at the
    same specificity and loads later, so the strip was laid out in that ~120 px column (five wrapped lines over the timer
    bar and the goal) instead of across the header as this rule means. */
-[data-frame="puzzle"] > .game-frame-header > .game-frame-left[data-header-left]:has(> [data-finished-ping]) {
+[data-frame="puzzle"] > .game-frame-header > .game-frame-left[data-header-left]:has(> [data-finished-ping]:not([data-ping-in-header])) {
   position: static;
 }
-[data-frame="puzzle"] > .game-frame-header [data-header-left] > [data-finished-ping] {
+[data-frame="puzzle"] > .game-frame-header [data-header-left] > [data-finished-ping]:not([data-ping-in-header]) {
   inset: auto 12px auto 12px;
   top: calc(100% + 2px);
   height: 24px;
 }
-[data-frame="arcade"] > .game-frame-header [data-header-left] > [data-finished-ping] {
+[data-frame="arcade"] > .game-frame-header [data-header-left] > [data-finished-ping],
+[data-frame="puzzle"] > .game-frame-header [data-header-left] > [data-finished-ping][data-ping-in-header] {
   bottom: 10px;
 }
 /* The lines the arcade strip covers are hidden while it shows (the round line no longer peeks out below it). */
-[data-frame="arcade"] > .game-frame-header [data-header-left]:has(> [data-finished-ping]) > :not([data-finished-ping]) {
+[data-frame="arcade"] > .game-frame-header [data-header-left]:has(> [data-finished-ping]) > :not([data-finished-ping]),
+[data-frame="puzzle"] > .game-frame-header [data-header-left]:has(> [data-ping-in-header]) > :not([data-finished-ping]) {
   visibility: hidden;
 }
 

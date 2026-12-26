@@ -70,6 +70,10 @@ try {
               out.push({ text: (el.textContent ?? "").trim(), color: getComputedStyle(el).color, x: r.left, y: r.top, w: r.width, h: r.height, kind });
             };
             document.querySelectorAll(".jz-status-value").forEach((e) => push(e, "value"));
+            // Changed 24 Dec 2026 (Joe's standing rule): the signed looks draw one count on the background in place of the pills, so its words and figures are read too; before: .jz-status-value only.
+            document.querySelectorAll("[data-play-count], [data-play-count] *").forEach((e) => {
+              if ([...e.childNodes].some((n) => n.nodeType === 3 && (n.textContent ?? "").trim()) && !e.closest(".sr-only")) push(e, "count");
+            });
             document.querySelectorAll("button").forEach((b) => {
               if (/^(undo|reset)$/i.test((b.textContent ?? "").trim())) push(b, "button");
             });
@@ -85,17 +89,19 @@ try {
             if (!t.text) continue;
             // The background: pixels 2 px outside the text box left and right (the pill's padding), at mid height.
             const samples: [number, number, number][] = [];
-            for (const dx of [-3, t.w + 3]) {
+            // A count's own small picture may stand beside its words, so a count is read just above and below them instead.
+            const at = t.kind === "count" ? [[t.w / 2, -2], [t.w / 2, t.h + 2]] : [[-3, t.h / 2], [t.w + 3, t.h / 2]];
+            for (const [dx, dy] of at as [number, number][]) {
               const px = Math.round((t.x + dx) * scale);
-              const py = Math.round((t.y + t.h / 2) * scale);
-              if (px < 0 || px >= png.width) continue;
+              const py = Math.round((t.y + dy) * scale);
+              if (px < 0 || px >= png.width || py < 0 || py >= png.height) continue;
               const d = g.getImageData(px, py, 1, 1).data;
               samples.push([d[0]!, d[1]!, d[2]!]);
             }
             if (!samples.length) continue;
             const fg = rgb(t.color);
             const worst = Math.min(...samples.map((s) => ratio(fg, s)));
-            if (t.kind === "value") pills++;
+            if (t.kind !== "button") pills++;
             if (scan) console.log(`  ${key}: ${t.kind} "${t.text}" ${worst.toFixed(2)}:1`);
             judged++;
             if (worst < 4.5) {
@@ -115,10 +121,10 @@ try {
   await server.close();
 }
 if (scan) process.exit(0);
-if (pills === 0) failures.push("no label-and-value pill was drawn in any round");
+if (pills === 0) failures.push("no count or label-and-value pill was drawn in any round");
 if (failures.length) {
   console.log(`FAIL hud-contrast-check: ${failures.length} problem(s) in ${judged} texts`);
   for (const f of failures) console.log("  - " + f);
   process.exit(1);
 }
-console.log(`PASS hud-contrast-check: ${judged} texts (${pills} pill values) at 4.5:1 or more`);
+console.log(`PASS hud-contrast-check: ${judged} texts (${pills} counts and pill values) at 4.5:1 or more`);

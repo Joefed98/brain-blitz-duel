@@ -258,7 +258,8 @@ const crossIntro = INTRO_SCORE.cross;
 // The intro follows the revision rooms deal: crossRev 9 (x200) stated rows, crossings, coins and streaks, up to its maximum;
 // crossRev 11 (3 Nov 2026, no coins) states rows, crossings and the no-stop streak.
 // Text pass (4 Nov 2026): one plain sentence, the bonuses by name, no internal targets.
-ok(crossIntro.includes(`Up to ${roundMaxFor("cross")}`) && /cross/i.test(crossIntro) && /no-stop streak/.test(crossIntro), "Spacewalk intro states crossing, the no-stop streak, up to its maximum (crossRev 11)");
+// Changed 24 Dec 2026 (Joe's standing rule): crossRev 18 (22 Dec 2026, the cargo run) states the five cargoes, the decks, clean trips and speed.
+ok(crossIntro.includes(`Up to ${roundMaxFor("cross")}`) && /five cargoes/.test(crossIntro) && /decks/.test(crossIntro) && /clean trips/.test(crossIntro) && /speed/.test(crossIntro), "Spacewalk intro states the five cargoes, the decks, clean trips and speed, up to its maximum (crossRev 18)");
 }
 
 /* =============================== 2b. Roofbound =============================== */

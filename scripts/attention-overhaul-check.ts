@@ -67,6 +67,9 @@ const art = await import("../src/components/puzzles/attention/attentionArt");
 
 // 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
 (await import("../src/lib/duel/attentionPlay/pin")).pinPreAttentionPlay(true);
+// Changed 24 Dec 2026 (Joe's standing rule): the Attention redesign (14 Dec 2026, Double Take spotRev 5 and Matchmaker pairRev 5) is held off too, for the same reason; before: not held.
+const { setDealPin } = await import("../src/lib/duel/dealEra");
+setDealPin("preAttentionRedesign", true);
 
 const failures: string[] = [];
 const joinStagesFor = (p: import("../src/lib/duel/types").CountUpPuzzleData, first: number) =>
@@ -291,7 +294,9 @@ for (const type of ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch
     const dir = new URL(`../public/attention/${game}/`, import.meta.url);
     const bytes = readdirSync(dir).reduce((n, f) => n + statSync(new URL(f, dir)).size, 0);
     check(bytes <= 400 * 1024, `${game}: ${Math.round(bytes / 1024)} KB of art, over the 400 KB budget`);
-    check(readdirSync(dir).every((f) => f.endsWith(".webp")), `${game}: art that isn't WebP`);
+    // Changed 24 Dec 2026 (Joe's standing rule): the signed scenes and pictures sit in their own folders, so every file under the game's folder is read; before: readdirSync(dir).every((f) => f.endsWith(".webp")).
+    const files = (readdirSync(dir, { recursive: true, withFileTypes: true }) as import("node:fs").Dirent[]).filter((f) => f.isFile());
+    check(files.length > 0 && files.every((f) => f.name.endsWith(".webp")), `${game}: art that isn't WebP`);
   }
   const css = readFileSync(new URL("../src/polish-attention/attention-overhaul.css", import.meta.url), "utf8");
   for (const m of css.matchAll(/url\("([^"]+)"\)/g)) check(existsSync(new URL(`../public${m[1]}`, import.meta.url)), `the CSS names a missing file ${m[1]}`);
@@ -330,7 +335,8 @@ for (const type of ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch
 {
   // The challenges are written for the live deal, so this section reads it (22 Dec 2026).
   (await import("../src/lib/duel/attentionPlay/pin")).pinPreAttentionPlay(false);
-  const { challengesFor, evaluateChallenge } = await import("../src/lib/duel/practiceChallenges");
+  setDealPin("preAttentionRedesign", false);
+  const { challengesFor, challengeLive, evaluateChallenge, goalMet } = await import("../src/lib/duel/practiceChallenges");
   const { joinStages } = await import("../src/lib/duel/stagedRounds");
   const { joinPairGoldTime } = await import("../src/lib/duel/depth/matchmaker");
   const perfect: Record<string, (p: AnyPuzzle) => string> = {
@@ -360,8 +366,10 @@ for (const type of ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch
       const limit = (p.timeLimitMs as number | undefined) ?? 90_000;
       const graded = gradeAnswer(p as never, answer(p), limit - 15_000);
       for (const c of challengesFor(type).filter((c) => c.level === "classic")) {
-        const r = evaluateChallenge(c, { score: graded.score, isCorrect: graded.isCorrect, extra: graded.extra as Record<string, unknown> | null, level: "classic" });
-        check(r.met, `${type} seed ${seed}: a perfect run on the new stamp misses the challenge "${c.name}" (score ${graded.score})`);
+        const run = { score: graded.score, isCorrect: graded.isCorrect, extra: graded.extra as Record<string, unknown> | null, level: "classic" as const };
+        // Changed 24 Dec 2026 (Joe's standing rule): Tally is retired, so its challenges are closed: a perfect run still reaches each goal, and none is given; before: check(evaluateChallenge(c, run).met, …) for all three games.
+        const { met } = evaluateChallenge(c, run);
+        check(challengeLive(c) ? met : goalMet(c.goal, run) && !met, `${type} seed ${seed}: a perfect run on the new stamp misses the challenge "${c.name}" (score ${graded.score})`);
       }
     }
   }

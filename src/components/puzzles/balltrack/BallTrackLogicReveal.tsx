@@ -8,7 +8,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { btlBoard, btlSimulate, replayBtl, type BtlDeal } from "@/lib/duel/ballTrackLogic";
 import { btFirstMiss, btMissSteps } from "@/lib/duel/agreed/ballTrack";
-import { Button } from "@/design/components";
+import { Button } from "@/design/components/Button"; // the one button, not the whole library: the server loads this file through the registry
 import { btPose, btRunPath } from "@/lib/three/ballTrackBoard";
 
 import { BallTrackBoard } from "./BallTrackBoard";

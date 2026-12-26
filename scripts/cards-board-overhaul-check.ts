@@ -46,7 +46,8 @@ const CARDS = await import("../src/lib/duel/cards");
 /* 1. No gameplay moved */
 // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: freecellRev 6, tripeaksRev 4, fiveHandsRev 4).
 // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: Thirteen pyramidRev 4).
-check(FC.FC_REV === 6 && TP.TP_REV === 4 && PY.PY_REV === 4 && FH.FH_REV === 4 && MJ.MAHJONG_REV_DEALT === 2, "the dealt stamps (freecellRev 6, tripeaksRev 4, pyramidRev 4, fiveHandsRev 4, mahjongRev 2)");
+// Changed 24 Dec 2026 (Joe's standing rule): Free Cell's base stamp is freecellRev 7 since the full table (22 Dec 2026); before: 6. The stamps rooms deal now have their own checks.
+check(FC.FC_REV === 7 && TP.TP_REV === 4 && PY.PY_REV === 4 && FH.FH_REV === 4 && MJ.MAHJONG_REV_DEALT === 2, "the base stamps (freecellRev 7, tripeaksRev 4, pyramidRev 4, fiveHandsRev 4, mahjongRev 2)");
 {
   const fc = freecellFlawless(3, 20, 5);
   check(CARDS.replayFreecellRun(3, fc.raw, 5).home === 40, "Free Cell: a flawless run still takes every card home through the replay");

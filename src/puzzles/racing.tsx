@@ -1,3 +1,4 @@
+import { showToChecks } from "@/lib/checkOverride";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { RECORDED_GHOST_COLOUR } from "@/lib/arcade/courseGhosts.renderer";
 import { ghostsNow } from "@/lib/live/ghosts";
@@ -225,7 +226,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const inner = racingSounds();
       return {
         frame: (state: RacingState, running: boolean) => {
-          if (import.meta.env?.DEV && typeof window !== "undefined") (window as unknown as { __DUELZ_RACING_STATE__?: RacingState }).__DUELZ_RACING_STATE__ = state;
+          showToChecks("__DUELZ_RACING_STATE__", state);
           if (running) publishRaceGhost(state.s, state.x);
           if (state.rev >= RACING_REV_6) {
             const next: PushLook = state.pushAt ? "used" : running && racingPushReady(state) ? "pulse" : "ready";

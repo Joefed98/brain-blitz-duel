@@ -3,6 +3,7 @@
  * (looksStage.css), and what it draws is given its size in CSS px. Presentation only.
  */
 import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 
 import "./looksStage.css";
 
@@ -26,9 +27,15 @@ export function LooksStage({ children, ...rest }: Omit<HTMLAttributes<HTMLDivEle
       setBox((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h }));
     };
     read();
-    const ro = new ResizeObserver(read);
+    // Placed in the frame that resized it, as the Word and Number stages are: a queued update leaves one frame at the old size.
+    const now = () => flushSync(read);
+    const ro = new ResizeObserver(now);
     ro.observe(d);
-    return () => ro.disconnect();
+    window.addEventListener("resize", now);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", now);
+    };
   }, []);
   return (
     <div ref={el} data-looks-stage="" data-stage-column="2" {...rest}>

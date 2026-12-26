@@ -20,8 +20,9 @@ import { readFileSync } from "node:fs";
 import { Window } from "happy-dom";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
-// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
-pinPrePatternDec22(true);
+// The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+// Changed 24 Dec 2026 (Joe's standing rule): pinned round the Pipes section only, since any pin also deals Exact as it was
+// before 22 Dec 2026; before: pinned for the whole check.
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
 const g = globalThis as Record<string, unknown>;
@@ -309,7 +310,10 @@ async function mountStage(room: Room, puzzle: PuzzleData) {
     openPage(room);
     let root = await mountStage(room, puzzle);
     const tile = (id: number) => doc.querySelector(`[data-tile-id="${id}"]`);
-    const plus = () => [...doc.querySelectorAll(".exact-ops button")].find((el) => el.textContent === "+");
+    // Changed 24 Dec 2026 (Joe's standing rule): the signed Exact's keypad: its signs are .nex-sign keys, a made number is its own key above the
+    // pool, and a number used up is a spent, disabled key. Before: .exact-ops buttons and data-state="consumed" tiles.
+    const plus = () => [...doc.querySelectorAll(".nex-sign")].find((el) => el.textContent === "+");
+    const spent = (id: number) => tile(id) === null && doc.querySelector<HTMLButtonElement>(`[data-exact-key="${id}"]`)?.disabled === true;
     await click(tile(0), "tile 0");
     await click(plus(), "+");
     await click(tile(1), "tile 1");
@@ -320,7 +324,7 @@ async function mountStage(room: Room, puzzle: PuzzleData) {
     openPage(room);
     root = await mountStage(room, puzzle);
     check(stage.stageStateRestored(room.key), `Exact seed ${seed}: the board was not restored`);
-    check(tile(1)?.getAttribute("data-state") === "consumed" && tile(0)?.textContent === String(a + b), `Exact seed ${seed}: the restored board is not the played one`);
+    check(spent(1) && tile(0)?.textContent === String(a + b), `Exact seed ${seed}: the restored board is not the played one`);
     check(tile(0)?.getAttribute("data-state") === "selected", `Exact seed ${seed}: the selected tile was not restored`);
     check(room.drafts[0] === before, `Exact seed ${seed}: the first draft after the reload (${room.drafts[0]}) is not the restored one (${before})`);
     check(room.keeper.current(room.key) === before, `Exact seed ${seed}: the keeper lost the restored draft`);
@@ -334,7 +338,7 @@ async function mountStage(room: Room, puzzle: PuzzleData) {
     openPage(room);
     check(room.keeper.current(room.key) === after, `Exact seed ${seed}: the extended draft was not stored`);
     root = await mountStage(room, puzzle);
-    check(tile(2)?.getAttribute("data-state") === "consumed", `Exact seed ${seed}: the extended board was not stored`);
+    check(spent(2), `Exact seed ${seed}: the extended board was not stored`);
     await unmount(root);
     tested++;
   }
@@ -343,6 +347,7 @@ async function mountStage(room: Room, puzzle: PuzzleData) {
 
 // Pipes: two tiles turned, reload, one more (the draft is the whole board, one hex digit a tile; pipesRev 1, depth
 // batch 4, adds "~" and the tap log, which the reload must keep too).
+pinPrePatternDec22(true);
 {
   let tested = 0;
   for (const seed of [4, 8, 15]) {
@@ -390,6 +395,7 @@ async function mountStage(room: Room, puzzle: PuzzleData) {
   }
   check(tested >= 2, `only ${tested} Pipes boards tested`);
 }
+pinPrePatternDec22(false);
 
 // Practice: the same stage under a practice key writes nothing.
 {

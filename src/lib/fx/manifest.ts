@@ -1389,7 +1389,7 @@ const ENTRIES = {
   "slipstream.missDive": { channel: "effects", frequency: 0, ms: 183, url: "/sounds/pairmatch.miss.mp3", volume: 0.7 },
   "slipstream.cover": { channel: "effects", frequency: 0, ms: 476, url: "/sounds/hover.gate.mp3", volume: 0.7 },
   "slipstream.bell": { channel: "effects", frequency: 0, ms: 1045, url: "/sounds/arc_fair_bell.mp3" },
-  "slipstream.wind": { channel: "effects", frequency: 0, ms: 1411, url: "/sounds/racing.speedRush.mp3", loop: true },
+  "slipstream.wind": { channel: "effects", frequency: 0, ms: 1319, url: "/sounds/racing.speedRush.mp3", loop: true },
   "slipstream.finish": { channel: "effects", frequency: 0, ms: 1357, url: "/sounds/racing_flag.mp3" },
   "slipstream.win": { channel: "effects", frequency: 0, ms: 1995, url: "/sounds/curling_applause.mp3" },
   "slipstream.loss": { channel: "effects", frequency: 0, ms: 1995, url: "/sounds/sports_crowd_groan.mp3", volume: 0.45 },

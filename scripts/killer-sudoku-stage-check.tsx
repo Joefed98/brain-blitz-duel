@@ -9,7 +9,7 @@
  *  3. The selected cage: its squares tinted, its outline and tab teal, the running sum over the board.
  *  4. Mistakes: a repeat in a cage (or row, column, box) is marked and the cage turns red, live on Easy, Normal and Hard,
  *     only after Check on Expert; a cage that adds up right turns its tab gold.
- *  5. Solving submits the one grid once; the finish follows the frame's mark (win: every tab gold; loss: the wrong
+ *  5. Solving submits the one grid once; the finish follows the shared round end (win: every tab gold; loss: the wrong
  *     squares ringed and the broken cages outlined red).
  *  6. The reveal draws both boards with the cages; an older (classic) puzzle still draws today's board, no cages.
  *
@@ -45,6 +45,7 @@ const { splitPuzzle } = await import("../src/lib/duel/secrets");
 const { encodeSudoku } = await import("../src/lib/duel/logic");
 const { isKillerSudoku, killerCageOf, solveKiller } = await import("../src/lib/duel/killerSudoku");
 const { miniSudokuPuzzle } = await import("../src/puzzles/miniSudoku");
+const { setRoundEndMoment } = await import("../src/lib/roundEnd/moment");
 
 let failures = 0;
 let passes = 0;
@@ -183,14 +184,15 @@ for (const level of LEVELS) {
     // Every digit placed six times leaves the pad on Easy.
     ok(keys(root).every((key) => key.hasAttribute("data-used-up")), "easy: every digit placed six times is hidden");
   }
-  // The frame's win mark: every tab gold (held state).
-  const arena = root.querySelector("[data-game-arena]")!;
+  // The round end's win: every tab gold (held state).
+  // Changed 24 Dec 2026 (Joe's standing rule): the signed finish follows the shared round end; before: arena.setAttribute("data-board-finished", "win").
   await act(async () => {
-    arena.setAttribute("data-board-finished", "win");
+    setRoundEndMoment({ type: "sudoku", phase: "box", outcome: { result: "win" }, startedAt: 0, ms: Infinity, still: true });
     await new Promise((res) => setTimeout(res, 5));
   });
-  ok(root.querySelector("[data-killer-tray]")?.getAttribute("data-finish") === "win", `${level}: the frame's win mark plays the board's own finish`);
+  ok(root.querySelector("[data-killer-tray]")?.getAttribute("data-finish") === "win", `${level}: the round end's win plays the board's own finish`);
   unmount();
+  setRoundEndMoment(null);
 }
 
 // 5b. The loss: the wrong squares ringed, the broken cages outlined red.
@@ -204,15 +206,16 @@ for (const level of LEVELS) {
   const wrongDigit = (answer[blank]! % 6) + 1;
   await click(root.querySelector(`[data-killer-cell="${blank}"]`));
   await click(keys(root)[wrongDigit - 1]!);
-  const arena = root.querySelector("[data-game-arena]")!;
+  // Changed 24 Dec 2026 (Joe's standing rule): as above; before: arena.setAttribute("data-board-finished", "loss").
   await act(async () => {
-    arena.setAttribute("data-board-finished", "loss");
+    setRoundEndMoment({ type: "sudoku", phase: "box", outcome: { result: "loss", cause: "clock" }, startedAt: 0, ms: Infinity, still: true });
     await new Promise((res) => setTimeout(res, 5));
   });
-  ok(root.querySelector("[data-killer-tray]")?.getAttribute("data-finish") === "loss", "loss: the frame's loss mark plays the board's own finish");
+  ok(root.querySelector("[data-killer-tray]")?.getAttribute("data-finish") === "loss", "loss: the round end's loss plays the board's own finish");
   ok(root.querySelector(`[data-killer-cell="${blank}"]`)?.hasAttribute("data-end-wrong"), "loss: the wrong square is ringed red");
   ok(root.querySelectorAll("[data-end-wrong]").length === 1, "loss: only the wrong square is ringed");
   unmount();
+  setRoundEndMoment(null);
 }
 
 // 6. The reveal and an older (classic) puzzle.

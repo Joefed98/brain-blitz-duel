@@ -35,6 +35,9 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "divide:Deep capture chains": { short: "Deep" },
   "storm:Gold cells": { short: "Gold" },
   "storm:Close calls": { short: "Close" },
+  // The signed Swerve box's own short names (src/puzzles/boxes/swerveBox.tsx), so its four chips fit one line.
+  "swerve:Lance breaks": { short: "Lance" },
+  "swerve:Near misses": { short: "Near miss" },
 };
 
 export function buildRow(type: string): RowEntry {

@@ -33,7 +33,7 @@ import { FH_LEVEL_DECKS } from "../src/lib/duel/fiveHandsLevelDecks.server";
 import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): D6's level proofs are for mahjongRev 3, tripeaksRev 4 and pyramidRev 4, so their Overcharge eras are pinned (each new
 // stamp plays the one before it exactly at every level with one Overcharge window; overcharge-o4-check proves it).
-import { setDealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
 setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 setDealPin("mahjongPreOvercharge", true);
@@ -134,7 +134,8 @@ console.log("2. The deals: the new stamps, the clocks, the proved lists; d6PreLe
     for (let n = 0; n < 6; n++) {
       const fh = dealAt("fivehands", l, n);
       check(fh.fiveHandsRev === FH.FH_REV_128 && fh.level === l && FH_LEVEL_DECKS[l].includes(fh.seed) && puzzleRunMs(fh) === FH.FH_LEVEL_RULES_V4[l].seconds * 1000, `fivehands ${l} ${n}: fiveHandsRev 4, a proved deck, ${FH.FH_LEVEL_RULES_V4[l].seconds} s`);
-      const fc = dealAt("freecell", l, n);
+      // Changed 25 Dec 2026 (Joe's standing rule): this proves freecellRev 6's levels, so the deal is pinned to them (freecellRev 7, the full table, and 8 came after, 22 Dec 2026); before: freecellPreCosts alone.
+      const fc = withDealOptions({ pins: ["freecellPreTable", "freecellPreCosts"] }, () => dealAt("freecell", l, n));
       check(fc.freecellRev === FC.FC_REV_PAR98 && fc.level === l && fc.seed >= 0 && fc.seed < FC.fcLevelBank(l, FC.FC_REV_PAR98).length, `freecell ${l} ${n}: freecellRev 6, an index into the level's D6 bank`);
       const tp = dealAt("tripeaks", l, n);
       check(tp.tripeaksRev === TP.TP_REV_EASE && tp.level === l && tp.seed >= 0 && tp.seed < TP.tpV4Deals(l).length && puzzleRunMs(tp) === TP.TP_LEVEL_RULES_V4[l].seconds! * 1000, `tripeaks ${l} ${n}: tripeaksRev 4, a deal within par ${TP.TP_LEVEL_RULES_V4[l].maxPar}, ${TP.TP_LEVEL_RULES_V4[l].seconds} s`);

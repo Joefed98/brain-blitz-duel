@@ -1,7 +1,7 @@
 /**
  * small-text-check (look fix G18, Dec 2026; games audit G18): no visible text on the screens the audit named is under
  * 11 px: Lookout's and Lamplighter's intro pictures (the letters, "Before" and "After"), the "Demo" label, Polypotions'
- * reveal line and Matchmaker's "Best streak". Draws each screen at 375x667 and 390x844 and reads every drawn text
+ * reveal line and Matchmaker's "Memory mistakes" ("Best streak" before pairRev 6). Draws each screen at 375x667 and 390x844 and reads every drawn text
  * node's computed size (`sr-only` text, dev lines, a player's badge initial and Matchmaker's gold-card star, which is the board's art, left out). Pass `--scan` to
  * print every smaller text on the screen instead of judging. Canvas art (a demo's own picture) is not text nodes.
  *
@@ -71,7 +71,8 @@ const DRAWS: Draw[] = [
     expectedText: "13 for progress · 10 % of the way",
     shotName: "tubes-partial-reveal",
   },
-  { name: "Matchmaker reveal", type: "pairmatch", screen: (t) => revealOf(t, 92), expectedText: "Best streak" },
+  // Changed 24 Dec 2026 (Joe's standing rule): the agreed Matchmaker (pairRev 6) counts mismatches and memory mistakes, not a streak; before: expectedText "Best streak".
+  { name: "Matchmaker reveal", type: "pairmatch", screen: (t) => revealOf(t, 92), expectedText: "Memory mistakes" },
   { name: "Lookout reveal", type: "wordsearch", screen: (t) => revealOf(t, 92) },
 ];
 

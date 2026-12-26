@@ -47,6 +47,8 @@ pinPreAttentionPlay(true);
 // flood-agreed-check's; the worked examples here are the board before them.
 setDealPin("floodPreAgreed", true);
 setDealPin("floodPreWide", true);
+// Changed 25 Dec 2026 (Joe's standing rule): Box Six became Killer Sudoku on a 120 s clock (sudokuRev 2, 14 Dec 2026; killer-sudoku-check); the worked examples here are the board before it; before: unpinned.
+setDealPin("preKiller", true);
 
 const PRINT = process.argv.includes("--print");
 const started = performance.now();

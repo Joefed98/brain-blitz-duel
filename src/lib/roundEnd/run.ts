@@ -5,6 +5,7 @@
  *
  * Nothing armed (a game with no `roundEnd`, a demo, an intro example, a followed player's stage): the stage's own hold.
  */
+import { checkOverride } from "@/lib/checkOverride";
 import { soundCue } from "@/lib/fx/soundCues";
 
 import { setRoundEndMoment, setRoundEndRevealed } from "./moment";
@@ -98,7 +99,7 @@ export function roundEndFacts(key: string): { run: ArcadeRunEnd | null; ended: R
  */
 export function pictureOutcome(): RoundOutcome | null {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
-  const asked = (window as unknown as { __DUELZ_ROUND_END__?: string }).__DUELZ_ROUND_END__;
+  const asked = checkOverride<string>("__DUELZ_ROUND_END__");
   if (!asked) return null;
   return asked === "win" ? { result: "win" } : { result: "loss", cause: asked };
 }
