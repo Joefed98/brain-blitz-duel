@@ -816,7 +816,7 @@ function gradeUnderRev(
         isCorrect = run.filledAt !== null;
         correctCount = sealed;
         score = scorePipes(isCorrect, joined.size, ms, timeLimitMs, 0);
-        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.turns, par: puzzle.par ?? 0, openedAt: run.openedAt };
+        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.counted, par: puzzle.par ?? 0, openedAt: run.openedAt };
         break;
       }
       // Connectivity and leaks are worked out here, so any valid layout counts.

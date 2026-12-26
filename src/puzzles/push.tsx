@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArrowPad, useSwipe } from "@/components/puzzles/GridDrag";
 import { WarehouseBoard, pushRoomSettleEnd } from "@/components/puzzles/pattern/pushArt";
-import { HeaveBoard } from "@/components/puzzles/pattern/looks/HeaveBoard";
+import { HeaveBoard, heaveCellAt } from "@/components/puzzles/pattern/looks/HeaveBoard";
 import { HeaveBox } from "@/components/puzzles/pattern/looks/HeaveBox";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { PlayActions, PlayCount } from "@/components/frame/Placement";
@@ -19,7 +19,7 @@ import { gameFx } from "@/lib/fx/kit";
 import { prefersReducedMotion } from "@/lib/motion";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { prePatternDec14Pinned } from "@/lib/duel/patternDec14";
-import { pushUndoCosts, replayPushAnswer } from "@/lib/duel/pushAnswer";
+import { pushTapWalks, pushUndoCosts, replayPushAnswer } from "@/lib/duel/pushAnswer";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import {
   cratesOnTargets,
@@ -30,10 +30,12 @@ import {
   pushShutters,
   pushSolutionFrames,
   replayPush,
+  pushStep,
   replayPushLog,
   PUSH_RESET,
   PUSH_UNDO,
   walkPushSolution,
+  walkRoute,
   type PushGate,
   type PushLogStep,
 } from "@/lib/duel/push";
@@ -210,6 +212,8 @@ function IntroExample() {
 const PUSH_ROOM_HOP_MS = 360;
 /** How long the thing in a shutter's way stays ringed after a refused push. */
 const PUSH_HELD_MS = 900;
+/** The most a finger may move and still be a tap (a swipe starts at useSwipe's 24 px). */
+const TAP_SLOP_PX = 14;
 /** The room's loss: the lost crates turn red and pulse, the worker sags. */
 const PUSH_ROOM_LOSS_MS = 900;
 /** The signed finishes' lengths from pushRev 5 (Dec 2026 looks build). */
@@ -224,6 +228,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   const shutters = useMemo(() => (puzzle.type === "push" ? pushShutters(puzzle) : undefined), [puzzle]);
   // The Pattern redesign (pushRev 4): Undo is kept in the log as a `Z` and costs a move (older stamps: a move list).
   const undoCosts = pushUndoCosts(puzzle);
+  // pushRev 6 (26 Dec 2026): a tap walks there, and Undo takes back the last push with the walking after it.
+  const tapWalks = pushTapWalks(puzzle);
   const [moves, setMoves] = useStageState<SlideDir[]>(stateKey, "pushMoves", () => []);
   const full = puzzle.type === "push" && puzzle.patternTimingRev === 1 && moves.length >= PATTERN_ACTION_LIMIT;
   const submitted = useRef(false);
@@ -233,8 +239,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   const [moveFx, setMoveFx] = useState(false);
 
   const log = useMemo(
-    () => (undoCosts ? replayPushLog(walls, targets, startPusher, startCrates, moves as PushLogStep[], shutters) : null),
-    [undoCosts, walls, targets, startPusher, startCrates, moves, shutters],
+    () => (undoCosts ? replayPushLog(walls, targets, startPusher, startCrates, moves as PushLogStep[], shutters, tapWalks) : null),
+    [undoCosts, walls, targets, startPusher, startCrates, moves, shutters, tapWalks],
   );
   const replay = useMemo(
     () => log ?? replayPush(walls, targets, startPusher, startCrates, moves),
@@ -313,10 +319,45 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
 
   const swipe = useSwipe(step, { disabled: locked || full || replay.solved || ending !== null });
 
+  // pushRev 6: a tap on an empty square walks there the shortest way round, each step logged like a swiped one.
+  const [walked, setWalked] = useState<number[]>();
+  const walkTo = (goal: number) => {
+    if (locked || submitted.current || full || replay.solved || ending || goal === replay.state.pusher) return;
+    const route = walkRoute(replay.state, goal, walls, shutters);
+    if (!route) return puzzleReject();
+    setHeld(null);
+    soundCue("push.step");
+    setMoveFx(true);
+    setWalked(route.reduce<number[]>((cells, dir) => [...cells, pushStep(cells.at(-1)!, dir)!], [replay.state.pusher]));
+    setMoves((current) => [...current, ...route]);
+  };
+  const walkToNow = useRef(walkTo);
+  walkToNow.current = walkTo;
+  const onBoardDown = (event: React.PointerEvent) => {
+    swipe.onPointerDown(event);
+    if (!tapWalks || !shutters) return;
+    // A tap is a press that hardly moves; the swipe above takes anything longer.
+    const canvas = event.currentTarget.querySelector("canvas"), { clientX, clientY, pointerId } = event;
+    const goal = canvas ? heaveCellAt(canvas, { walls, cols: PUSH_COLS, square: puzzleLevel(puzzle) === "easy" }, clientX, clientY) : null;
+    const stop = () => {
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", stop);
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== pointerId) return;
+      stop();
+      if (goal !== null && Math.hypot(e.clientX - clientX, e.clientY - clientY) < TAP_SLOP_PX) walkToNow.current(goal);
+    };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", stop);
+  };
+
   const undo = () => setMoves((current) => current.slice(0, -1));
+  /** What Undo has to take back: a push from pushRev 6 (walking is free), any step before. */
+  const canUndo = tapWalks ? replay.pushes > 0 : Boolean(log?.kept.length);
   // pushRev 4: an Undo puts the last step back and is logged, costing a move (the "+1 move" chip pops).
   const undoCostly = () => {
-    if (!log || !log.kept.length) return;
+    if (!log || !canUndo) return;
     soundCue("push.undo");
     if (undoChip.current) gameFx("tap", undoChip.current, { silent: true });
     setMoves((current) => [...current, PUSH_UNDO as unknown as SlideDir]);
@@ -344,7 +385,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     const used = key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
     if (locked || full || replay.solved || ending || !moves.length) return true;
-    if (undoCosts && !log?.kept.length) return true;
+    if (undoCosts && (key === "r" ? !log?.kept.length : !canUndo)) return true;
     if (key === "r") resetMoves();
     else undoMove();
     return true;
@@ -450,13 +491,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
               <ArrowPad modeSwitch={false} onPress={step} disabled={idle} />
             </div>
             <PlayActions>
-              <CornerButton icon="undo" label="Undo" disabled={idle || !log?.kept.length} onClick={undoMove} data-push-dock="undo" />
+              <CornerButton icon="undo" label="Undo" disabled={idle || !canUndo} onClick={undoMove} data-push-dock="undo" />
               <CornerButton icon="reset" label="Reset" disabled={idle || !log?.kept.length} onClick={resetMoves} data-push-dock="reset" />
             </PlayActions>
           </>
         }
       >
-        <div className="hv-play" ref={arenaRef} style={{ touchAction: "none" }} {...swipe}>
+        <div className="hv-play" ref={arenaRef} style={{ touchAction: "none" }} onPointerDown={onBoardDown}>
           <HeaveBoard
             walls={walls}
             targets={targets}
@@ -470,6 +511,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
             stuck={stuck}
             held={held}
             finish={ending}
+            walked={walked}
           />
         </div>
       </LookStage>

@@ -73,12 +73,14 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
       const full = raw as PipesPuzzleData;
       if (state === "start" || state === "intro") return {};
       const layer = full.layerMs ?? 1000;
+      // pipesRev 7: before the water opens by itself at 35 s.
+      const late = full.autoOpenMs ? 28_000 : 60_000;
       const turns = pipesTurns(full, new Set());
       const events: PipesEvent[] = [];
       if (state === "mid") {
         // Six layers of water: the pipes it has met are right, the rest as dealt.
-        const all = pipesTurns(full, new Set()).map((e, i) => ({ ...e, t: 60_000 + i }));
-        const open = 60_000 + all.length;
+        const all = pipesTurns(full, new Set()).map((e, i) => ({ ...e, t: late + i }));
+        const open = late + all.length;
         const opened: PipesEvent[] = [...all, { t: open, k: "open" }];
         const depth = full.tiles.length > 40 ? 6 : 2;
         const run = runPipes(full, opened, open + depth * layer + 10);
@@ -99,8 +101,8 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
         left = turns.filter((e) => e.cell !== kept);
       }
       // Late in the round, so the page's own clock never moves the seeded water on.
-      events.push(...left.map((e, i) => ({ ...e, t: 60_000 + i })));
-      const open = 60_000 + left.length;
+      events.push(...left.map((e, i) => ({ ...e, t: late + i })));
+      const open = late + left.length;
       events.push({ t: open, k: "open" });
       const end = runPipes(full, events, 119_000);
       // The moment after the last layer, set by one more (ignored) event.

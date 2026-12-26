@@ -22,6 +22,8 @@ export interface PipelineFlow {
   front: number;
   /** How far a drain has run, 0 to 1; null while nothing drains. */
   drain: number | null;
+  /** pipesRev 7: 0 to 1 over the last seconds before the valve opens by itself. */
+  stir?: number;
 }
 export interface PipelineBoardProps {
   sides: readonly number[];
@@ -237,7 +239,12 @@ class Painter {
     const eased = (t: number) => 1 - (1 - t) ** 3;
     if (finish?.kind === "win") this.paintWin(ctx, end * 3700);
     if (finish?.kind === "loss") this.paintLoss(ctx, end * 3200);
-    this.local(ctx, source, () => drawValve(ctx, eased(spin) * 0.5 + eased(back), Math.max(this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
+    // About to open by itself: the hub's light builds in quicker and quicker beats, and the wheel trembles.
+    const stir = finish ? 0 : (state.stir ?? 0), calm = reducedMotion();
+    const beat = stir > 0 ? stir * (calm ? 1 : 0.62 + 0.38 * Math.sin(stir * stir * 42)) : 0;
+    if (beat > 0) this.local(ctx, source, () => this.glow(ctx, 0, 0, 0.8, "120,226,255", beat * 0.75));
+    const tremble = calm ? 0 : Math.sin(now / 21) * 0.012 * stir * stir;
+    this.local(ctx, source, () => drawValve(ctx, eased(spin) * 0.5 + eased(back) + tremble, Math.max(beat, this.opened > 0 ? swell(now - this.opened, 0, 120, 650) : 0, finish?.kind === "win" ? swell(end * 3700, 1850, 2100, 3200, 0.25) : 0)));
 
     if (drain !== null) this.paintSpill(ctx, spilled ?? [], now);
     leaks?.forEach((arms, cell) => {

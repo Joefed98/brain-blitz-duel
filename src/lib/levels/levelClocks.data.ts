@@ -14,6 +14,8 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   nonogram: { easy: 90000, expert: 100000 },
   numline: { expert: 75000 },
   pairmatch: { easy: 94000, hard: 98000, expert: 100000 },
+  pipes: { hard: 90000, expert: 110000 },
+  push: { easy: 75000, hard: 100000, expert: 110000 },
   queens: { easy: 60000, hard: 120000, expert: 120000 },
   roundtrip: { easy: 60000, hard: 90000, expert: 90000 },
   rummy: { easy: 123000, hard: 78000, expert: 63000 },
