@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 3 of 53 parts complete. So far 175 check entries: 28 pass, 143 fail, 4 timeout.**
+**Progress: 4 of 53 parts complete. So far 192 check entries: 35 pass, 153 fail, 4 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `13eddb49` (810 files changed since `580bb7ee`). This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `cf27a71e` (853 files changed since `580bb7ee`). This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 175 entries re-run so far (earlier failures and new checks first), 147 fail or time out and the other 28 pass. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+The earlier failures and new checks have all re-run: of 189 entries, 157 fail or time out and 32 pass. The other parts are running now, in order. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -169,39 +169,55 @@ Of 175 entries re-run so far (earlier failures and new checks first), 147 fail o
 | play22 | arena-world-check.ts@1/4 | fail | 242 s | FAIL: arena-world-check (part 1/4): 5 problem(s) | 2 problems; only the summary read. Not confirmed. | still failing there | same first line |
 | play23 | desktop-layout-check.ts@2/3 | fail | 246 s | FAIL Flightpath (bullseye, tall) 1440x900: canvas 296px wide for 424px CSS at pixel ratio 1 | Same desktop canvas size fault on other games. | still failing there | same first line |
 | play23 | desktop-layout-check.ts@3/3 | fail | 241 s | FAIL Bomb Defusal (bomb, wide) 1440x900: canvas 537px wide for 460px CSS at pixel ratio 1 | Same desktop canvas size fault; Cue Ball takes the tall layout, not rotate. | still failing there | same first line |
+| play23 | arena-world-check.ts@2/4 | fail | 224 s | FAIL: arena-world-check (part 2/4): 7 problem(s) | 2 problems; only the summary read. Not confirmed. | still failing there | same first line |
+| play24 | arcade-play-desktop-check.ts@1/2 | fail | 656 s | FAIL vertigo    runs  0 · ticks  850 · timer NaN→NaN s · frame 18.8 ms (baseline —) · max step 0.0 px/tick | The Vertigo run never started (0 runs, timer NaN) on the desktop layout. Differs from cc1efa80's failure; could be this container with no GPU or a real start fault. Not settled. | no | failed, differently |
+| play24 | arena-world-check.ts@3/4 | fail | 216 s | FAIL: arena-world-check (part 3/4): 3 problem(s) | 2 problems; only the summary read. Not confirmed. | still failing there | same first line |
+| play25 | arena-world-check.ts@4/4 | fail | 243 s | FAIL: arena-world-check (part 4/4): 1 problem(s) | 2 problems; only the summary read. Not confirmed. | still failing there | same first line |
 | play26 | pattern-overhaul-iceslide-levels-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no | same first line |
 | play26 | pattern-redesign-gravity-browser-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no | same first line |
 | play26 | three-tilt-browser-check.ts | fail | 317 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5192/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no | same first line |
+| play26 | account-flow-check.ts | fail | 192 s | FAIL 1. sign-up: threw waitForFunction: Timeout 60000ms exceeded. \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.ts:168:16) \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.t [more] | The dev server stopped answering (connection refused) partway; likely this machine. Not confirmed. | no | same first line |
+| play26 | chat-report-check.ts | fail | 233 s | FAIL 390x844 touch tap: the report is stored with its reason, the reporter, the sender, the message and the name (no row) | A touch tap on Report at 390x844 stores no row. Differs from cc1efa80's failure; reads as a possible real fault, worth a phone test. Not settled. | no | failed, differently |
+| play28 | small-text-check.ts | fail | 159 s | FAIL small-text-check: 2 problem(s) in 602 texts | Matchmaker reveal: 30 s page waits; likely slowness here. Not confirmed. | no | same first line |
+| play28 | puzzle-frame-check.ts | fail | 245 s | FAIL: puzzle-frame-check: 28 problem(s) | 29 problems; only the summary read. Not confirmed. | still failing there | same first line |
+| play29 | answer-board-size-check.ts | fail | 837 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there | same first line |
+| play-page-1 | hud-contrast-check.ts | fail | 197 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no | same first line |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
+| answer-board-size-check.ts | play29 | fail | 837 s |
 | offline-check.ts | play20 | pass | 741 s |
+| arcade-play-desktop-check.ts@2/2 | play25 | pass | 658 s |
+| arcade-play-desktop-check.ts@1/2 | play24 | fail | 656 s |
 | desktop-layout-check.ts@1/3 | play22 | fail | 558 s |
 | arcade-play-check.ts@2/5 | play2 | fail | 511 s |
 | arcade-play-check.ts@4/5 | play4 | fail | 502 s |
 | arcade-play-check.ts@1/5 | play1 | fail | 491 s |
 | arcade-play-check.ts@3/5 | play3 | fail | 465 s |
 | safe-area-screens-check.tsx | play4 | fail | 369 s |
-| bottom-clearance-check.ts@2/8 | play7 | fail | 343 s |
-| bottom-clearance-check.ts@7/8 | play12 | fail | 318 s |
-| bottom-clearance-check.ts@4/8 | play9 | fail | 317 s |
 
 ## Every check by name
 
-### a (8 of 46 run, 8 entries, 3.0 min)
+### a (14 of 46 run, 14 entries, 3.9 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | logic-levels-check.ts@1/4 | fail | 39.3 s |
 | arcade-room-schedule-check.ts@1/3 | fail | 0.3 s |
+| arcade-batch5-check.ts | pass | 23.9 s |
+| arcade-input-check.ts | pass | 1.2 s |
+| arcade-slice-bubble-beat-check.ts | pass | 7.9 s |
+| bomb-v3-check.ts | pass | 4.6 s |
+| bubble-rev4-check.ts | pass | 0.7 s |
 | puzzle-input-tuning-check.tsx | fail | 1.8 s |
 | reveal-marker-check.ts | fail | 0.3 s |
 | room-practice-parity-check.tsx | fail | 1.6 s |
 | depth-topup-check.ts@1/2 | fail | 47.4 s |
 | cards-levels-order-check.ts | fail | 18.3 s |
 | logic-1-steps-check.ts | fail | 70.8 s |
+| bastion-levels-check.ts | pass | 14.3 s |
 
 ### b (8 of 64 run, 8 entries, 1.9 min)
 
@@ -500,32 +516,58 @@ Of 175 entries re-run so far (earlier failures and new checks first), 147 fail o
 | desktop-fairness-check.ts | fail | 162.4 s |
 | arena-world-check.ts@1/4 | fail | 241.7 s |
 
-### play23 (2 of 5 run, 2 entries, 8.1 min)
+### play23 (3 of 5 run, 3 entries, 11.8 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | desktop-layout-check.ts@2/3 | fail | 245.7 s |
 | desktop-layout-check.ts@3/3 | fail | 241.1 s |
+| arena-world-check.ts@2/4 | fail | 223.9 s |
 
-### play24 (0 of 5 run)
+### play24 (2 of 5 run, 2 entries, 14.5 min)
 
-### play25 (0 of 4 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-play-desktop-check.ts@1/2 | fail | 656.3 s |
+| arena-world-check.ts@3/4 | fail | 216.5 s |
 
-### play26 (3 of 9 run, 3 entries, 15.3 min)
+### play25 (2 of 4 run, 2 entries, 15.0 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-play-desktop-check.ts@2/2 | pass | 657.7 s |
+| arena-world-check.ts@4/4 | fail | 243.2 s |
+
+### play26 (5 of 9 run, 5 entries, 22.4 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | pattern-overhaul-iceslide-levels-check.ts | timeout | 300.1 s |
 | pattern-redesign-gravity-browser-check.ts | timeout | 300.1 s |
 | three-tilt-browser-check.ts | fail | 316.8 s |
+| account-flow-check.ts | fail | 192.0 s |
+| chat-report-check.ts | fail | 232.6 s |
 
 ### play27 (0 of 4 run)
 
-### play28 (0 of 6 run)
+### play28 (2 of 6 run, 2 entries, 6.7 min)
 
-### play29 (0 of 1 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| small-text-check.ts | fail | 158.5 s |
+| puzzle-frame-check.ts | fail | 244.5 s |
 
-### play-page-1 (0 of 6 run)
+### play29 (complete, 1 entries, 13.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| answer-board-size-check.ts | fail | 836.7 s |
+
+### play-page-1 (1 of 6 run, 1 entries, 3.3 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| hud-contrast-check.ts | fail | 196.9 s |
 
 ### play-theme-1 (0 of 12 run)
 
