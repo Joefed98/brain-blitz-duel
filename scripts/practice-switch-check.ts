@@ -107,12 +107,14 @@ const BRIEF: Record<string, string[]> = {
   // Orbit moved from Retro to Action on 3 Nov 2026 (Joe's audit); Jaywalk is shown as Spacewalk.
   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
   // Night Shift (Dec 2026) and The Reactor (reactorRev 1, 19 Dec 2026) join Action.
-  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "The Storm", "Charge & Bank", "Vertigo", "Swerve", "The Divide", "The Reactor"],
+  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "Vertigo", "Swerve"],
   // Circuit Duel joined Strategy on 18 Dec 2026.
   // Outpost joined Strategy on 19 Dec 2026.
-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Circuit Duel", "Outpost"],
+  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Outpost"],
+  // The Joulz group (Joe, 25 Dec 2026): four from Action, Circuit Duel from Strategy.
+  joulz: ["The Storm", "Charge & Bank", "The Divide", "The Reactor", "Circuit Duel"],
 };
-check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy", "five groups: Retro, Sports, Cards & Board, Action, Strategy");
+check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy,joulz", "six groups: Retro, Sports, Cards & Board, Action, Strategy, Joulz");
 for (const g of ARCADE_GROUPS) {
   const names = arcadeGroupTypes(g.id).map((t) => gameDisplayName(t));
   check(JSON.stringify(names) === JSON.stringify(BRIEF[g.id]), `${g.label} lists ${names.join(", ") || "no registered games"}`);

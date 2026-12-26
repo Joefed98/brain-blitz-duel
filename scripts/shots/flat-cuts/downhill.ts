@@ -17,7 +17,7 @@ import { DOWNHILL_LEANS, DOWNHILL_YAWS } from "../../../src/lib/arcade/downhillC
 import { downhillGameFor } from "../../../src/lib/arcade/downhill";
 import { cutOut, pack, type Cut } from "./kit";
 
-const W = 390, H = 792, RATIO = 1.7;
+const W = 390, H = 792, RATIO = 1.35;
 const canvas = document.createElement("canvas"), host = createHost(canvas, () => {}, { alpha: true })!;
 const state = downhillGameFor("normal", 3).init(231797883) as DownhillState;
 const view = new DownhillMtnView(host, null, await loadProps(CAPTAIN_3D_URL), state);

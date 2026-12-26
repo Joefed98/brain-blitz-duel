@@ -8,6 +8,8 @@
  */
 import type { ReactNode } from "react";
 
+import { useAnswerAsked } from "@/lib/duel/noClockAnswer";
+
 export type RevealFact = { label: string; value: ReactNode; tone?: "good" | "bad" | "gold" | undefined };
 
 /** The letters in a fact's longest word, 0 for a figure: a name ("Leaning tower") is set smaller than a number, in a wider tile. */
@@ -40,8 +42,10 @@ export function RevealFacts({ items }: { items: readonly (RevealFact | null | fa
 
 /** A titled row of small move pictures; past `max` the rest are counted ("+6"). */
 export function MoveStrip({ title, moves, max = 12, testId }: { title: string; moves: readonly ReactNode[]; max?: number; testId?: string }) {
+  // The answer a no-clock round asked for is the whole route.
+  const whole = useAnswerAsked();
   if (!moves.length) return null;
-  const shown = moves.slice(0, max);
+  const shown = whole ? moves : moves.slice(0, max);
   return (
     <div data-move-strip={testId ?? ""} className="logic-move-strip">
       <span className="logic-move-strip-title">{title}</span>
@@ -51,7 +55,7 @@ export function MoveStrip({ title, moves, max = 12, testId }: { title: string; m
             {move}
           </span>
         ))}
-        {moves.length > max ? <span className="logic-move-chip logic-move-more">+{moves.length - max}</span> : null}
+        {moves.length > shown.length ? <span className="logic-move-chip logic-move-more">+{moves.length - shown.length}</span> : null}
       </div>
     </div>
   );

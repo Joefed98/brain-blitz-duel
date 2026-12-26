@@ -1,3 +1,4 @@
+import { lastMoment, roomFor } from "@/lib/duel/longRound";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { pipelineDepths } from "@/components/puzzles/pipelineFlow";
 import { PIPE_ARMS, PipeArt, PipeDefs, PipeSurge } from "@/components/puzzles/pattern/pipesArt";
@@ -765,7 +766,7 @@ export function pipesRevealView(
   const valve = usesPatternDec22(puzzle, "pipes");
   if (valve) {
     // pipesRev 6: the log run again to the end of the round, as the server ran it.
-    const run = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), PIPES_TIME_MS);
+    const run = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), lastMoment(PIPES_TIME_MS));
     mine = run.sides.map((sides) => ({ sides }));
     turns = typeof myExtra?.["turns"] === "number" ? (myExtra["turns"] as number) : run.turns;
     turned = new Set(mine.flatMap((tile, cell) => (tileOpenings(tile) !== tileOpenings(puzzle.tiles[cell]!) ? [cell] : [])));
@@ -783,7 +784,7 @@ export function pipesRevealView(
   const dims = pipesDims(puzzle);
   const state = pipesState(mine, puzzle.source, dims.cols);
   // pipesRev 6: finished means filled, not only joined.
-  if (valve) state.solved = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), PIPES_TIME_MS).filledAt !== null;
+  if (valve) state.solved = runPipes(puzzle, decodePipesLog(myAnswer ?? "", puzzle.tiles.length), lastMoment(PIPES_TIME_MS)).filledAt !== null;
   const wrong = new Set<number>();
   const untouched = new Set<number>();
   if (!state.solved && puzzle.solution?.length === puzzle.tiles.length) {
@@ -957,7 +958,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   const [, redraw] = useState(0);
   const moment = useRef(0);
   const clock = () => {
-    if (!locked) moment.current = Math.min(PIPES_TIME_MS, Math.max(moment.current, Math.round(roundNow() - phaseStartedAt)));
+    if (!locked) moment.current = Math.min(lastMoment(PIPES_TIME_MS), Math.max(moment.current, Math.round(roundNow() - phaseStartedAt)));
     return moment.current;
   };
   const at = Math.max(clock(), events.at(-1)?.t ?? 0);
@@ -1008,7 +1009,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   const busy = locked || filled || submitted.current || finish !== null;
   /** Logs one action at this moment; the water moves first, so a pipe that has just gone wet stays as it is. */
   const log = (e: { k: "open" | "reset" } | { k: "turn"; cell: number; dir: 1 | -1 }): boolean => {
-    if (busy || eventsRef.current.length >= PIPES_EVENT_CAP) return false;
+    if (busy || eventsRef.current.length >= roomFor(PIPES_EVENT_CAP)) return false;
     const t = Math.max(clock(), eventsRef.current.at(-1)?.t ?? 0);
     const before = runPipes(puzzle, eventsRef.current, t);
     if (before.filledAt !== null || (e.k === "turn" && before.wet.has(e.cell)) || (e.k === "open" && before.water !== "off")) return false;

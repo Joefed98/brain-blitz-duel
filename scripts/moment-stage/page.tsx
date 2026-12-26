@@ -18,7 +18,7 @@ import { demotionScene, divisionUpScene, forgeScene } from "@/components/moments
 import { sealScene } from "@/components/moments/stage/scenes/seal";
 import { startScene, type StartRow } from "@/components/moments/stage/scenes/start";
 import { titleScene } from "@/components/moments/stage/scenes/title";
-import { finalWords, leadWords } from "@/components/moments/stage/words";
+import { finalWords, leadWords, marginWords } from "@/components/moments/stage/words";
 import type { MomentSeat } from "@/components/moments/stage/pieces";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 
@@ -74,10 +74,12 @@ async function made(): Promise<{ scene: Scene<never>; data: unknown; overlay?: b
       return { scene: handScene as never, data: { x: 23, y: 28, c: cat.c }, overlay: true };
     case "lead": {
       const was = order(2)[0]!, now = order(3)[0]!;
-      return { scene: leadScene as never, data: { was: { seat: seats[was], from: total(was, 2), to: total(was, 3) }, now: { seat: seats[now], from: total(now, 2), to: total(now, 3) }, level: false, headline: leadWords(seats[now]!.name, seats[was]!.name, false) } };
+      return { scene: leadScene as never, data: { was: { seat: seats[was], from: total(was, 2), to: total(was, 3) }, now: { seat: seats[now], from: total(now, 2), to: total(now, 3) }, level: false, headline: leadWords(seats[now]!.name, seats[was]!.name, false), margin: marginWords(total(now, 3) - total(was, 3)), round: 3, rounds: 6 } };
     }
     case "seal":
       under = [still("winner-first")];
+      // The line-up's cards are the pictures painted in the lobby.
+      if (q.get("pics") !== "0") for (const job of preparePictures({ W, H, top: 0 }, seats, true)) await job();
       return { scene: sealScene(n) as never, data: { seats }, overlay: true };
     case "found":
       return { scene: foundScene as never, data: { me: seat(0), them: seat(1), line: "Volt II 1,278 v Volt II 1,291" } };

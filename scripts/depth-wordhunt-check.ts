@@ -23,9 +23,12 @@ import { KITS } from "./puzzle-fairness/kits";
 import { roomPuzzle } from "./puzzle-fairness/run";
 import { pinPreTopup } from "../src/lib/duel/depthTopup";
 import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
 pinPreWordPlay(true);
+// Changed 25 Dec 2026 (Joe's standing rule): and the Word redesign (14 Dec 2026), whose stamps came between; before: pinned to preWordPlay alone.
+setDealPin("preWordRedesign", true);
 
 // The puzzle top-up (26 Oct 2026, docs/depth/topup-oct-2026.md) deals newer stamps; this check proves the stamps it was
 // written for, so new deals are pinned to them (depth-topup-check proves the top-up's).

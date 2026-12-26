@@ -10,6 +10,6 @@ import { roomScoringMode, type ScoringMode } from "./scoringMode";
 export async function scoringModeFor(client: Db, room: { id: string }): Promise<ScoringMode> {
   const mode = roomScoringMode(room);
   if (mode === "total") return mode;
-  const { isRatedRoom } = await import("@/lib/rated/rated.server");
+  const { isRatedRoom } = await import("@/lib/rated/ratedRoom.server");
   return roomScoringMode(room, await isRatedRoom(client, room.id));
 }

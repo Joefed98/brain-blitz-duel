@@ -36,7 +36,7 @@ import {
   BUB_V16_LEVELS,
   BUB_PALETTE,
   BUB_REV_FAST,
-  BUB_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+  BUB_REV_ROOTS,
   BUB_REV_STD,
   BUB_RUN_TICKS,
   BUB_SIXTH,
@@ -89,7 +89,7 @@ section("The registry, the deal and where levels apply");
     ok(json(deal(seed, "normal")) === json(plain) && !("level" in (plain as object)), `seed ${seed}: a Normal deal is today's deal with no level field`);
     for (const level of LEVELS) {
       const p = deal(seed, level) as { bubbleRev?: number; level?: string };
-      ok(puzzleLevel(p) === level && p.bubbleRev === BUB_REV_OC, `seed ${seed}: a ${level} deal carries level ${level} on bubbleRev 13 (bubbleRev 12's play with Overcharge)`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+      ok(puzzleLevel(p) === level && p.bubbleRev === BUB_REV_ROOTS, `seed ${seed}: a ${level} deal carries level ${level} on bubbleRev 16 (the coral roots)`); // Changed 24 Dec 2026 (Joe's standing rule): bubbleRev 16 (22 Dec 2026) is dealt; before: BUB_REV_OC, bubbleRev 13
     }
   }
   for (const level of ["easy", "hard", "expert"] as const) ok(modeLevel("rated", level) === "normal" && modeLevel("daily", level) === "normal", `rated play and the Daily play ${level} as Normal`);

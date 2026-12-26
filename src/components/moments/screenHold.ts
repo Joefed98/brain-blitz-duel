@@ -29,7 +29,7 @@ export function screenOnShow(): HTMLElement | null {
 }
 
 /** Entrances and other one-off animations at their end; an endless one (the loading mark) at the point the player saw it. */
-function settle(copy: HTMLElement, source: HTMLElement): void {
+export function settle(copy: HTMLElement, source: HTMLElement): void {
   if (typeof copy.getAnimations !== "function") return;
   const running = source.getAnimations({ subtree: true });
   for (const a of copy.getAnimations({ subtree: true })) {
@@ -46,8 +46,8 @@ function settle(copy: HTMLElement, source: HTMLElement): void {
   }
 }
 
-export function holdScreen(source: HTMLElement, what: "loader" | "intro"): ScreenHold {
-  const box = source.getBoundingClientRect();
+/** A picture of a screen: cloned elements and copied canvases, inert. Put it on the page, then `settle` it. */
+export function copyScreen(source: HTMLElement): HTMLElement {
   const copy = source.cloneNode(true) as HTMLElement;
   const from = source.querySelectorAll("canvas");
   copy.querySelectorAll("canvas").forEach((to, i) => {
@@ -59,6 +59,24 @@ export function holdScreen(source: HTMLElement, what: "loader" | "intro"): Scree
     if (!n.closest("svg")) n.removeAttribute("id");
   });
   copy.setAttribute("inert", "");
+  return copy;
+}
+
+/** Every tap and key goes nowhere until the returned function is called. */
+export function swallowInput(): () => void {
+  const swallow = (e: Event) => {
+    e.stopImmediatePropagation();
+    if (e.type.startsWith("key") && !(e as KeyboardEvent).metaKey && !(e as KeyboardEvent).ctrlKey) e.preventDefault();
+  };
+  for (const type of SWALLOWED) window.addEventListener(type, swallow, { capture: true, passive: false });
+  return () => {
+    for (const type of SWALLOWED) window.removeEventListener(type, swallow, { capture: true });
+  };
+}
+
+export function holdScreen(source: HTMLElement, what: "loader" | "intro"): ScreenHold {
+  const box = source.getBoundingClientRect();
+  const copy = copyScreen(source);
   const el = document.createElement("div");
   el.className = "start-hold";
   el.setAttribute("data-start-hold", what);
@@ -70,18 +88,14 @@ export function holdScreen(source: HTMLElement, what: "loader" | "intro"): Scree
   el.appendChild(copy);
   document.body.appendChild(el);
   settle(copy, source);
-  const swallow = (e: Event) => {
-    e.stopImmediatePropagation();
-    if (e.type.startsWith("key") && !(e as KeyboardEvent).metaKey && !(e as KeyboardEvent).ctrlKey) e.preventDefault();
-  };
-  for (const type of SWALLOWED) window.addEventListener(type, swallow, { capture: true, passive: false });
+  const listen = swallowInput();
   let up = true;
   return {
     el,
     release: () => {
       if (!up) return;
       up = false;
-      for (const type of SWALLOWED) window.removeEventListener(type, swallow, { capture: true });
+      listen();
       el.remove();
     },
   };

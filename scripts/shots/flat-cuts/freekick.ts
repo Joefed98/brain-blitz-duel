@@ -9,7 +9,7 @@ import { loadProps } from "../../../src/lib/three/loader";
 import { FREEKICK_3D_URL } from "../../../src/lib/three/games/freekick3d.data";
 import { loadFaces } from "../../../src/lib/three/games/footballers";
 import { Freekick10View } from "../../../src/lib/three/games/freekick10View";
-import { FK10_ARMS, FK10_HEADS, FK10_KEEP_CLAIM, fk10HeroPlaced, fk10KeeperPose, fk10WallPose, runPose } from "../../../src/lib/three/games/freekick10Pose";
+import { FK10_ARMS, FK10_HEADS, fk10KeepLying, fk10HeroPlaced, fk10KeeperPose, fk10WallPose, runPose } from "../../../src/lib/three/games/freekick10Pose";
 import { fk10KeeperJoints } from "../../../src/lib/arcade/freekickV10.pose";
 import { FK10_KEEPER_Z } from "../../../src/lib/arcade/freekickV10";
 import { cutOut, pack, type Cut } from "./kit";
@@ -82,9 +82,9 @@ const dive = (tx: number, ty: number, t: number, over = false) => ({ ...s0, k: 0
 keeper("kready", { ...s0, fly: null, sides: [], tick: 0 });
 for (const [n, tx, ty] of [["Low", 2300, 250], ["Mid", 2300, 1200], ["Top", 2300, 2200], ["Up", 500, 2200], ["Down", 500, 250]] as const)
   for (const [m, t] of [["1", 28], ["2", 38], ["3", 60]] as const) keeper(`k${n}${m}`, dive(tx, ty, t));
-// Down along the grass once beaten, and up on a knee with the ball he has gathered.
+// Down along the grass once beaten, and with the ball he has gathered held in both hands.
 keeper("kland", dive(2300, 250, 60, true));
-man("kclaim", view.keeper, FK10_KEEP_CLAIM, 0, 0.55, 0, R3);
+man("kclaim", view.keeper, fk10KeepLying(1, 0, 0), 0, 0.45, 0, R3);
 extra["FREEKICK_KEEPER_AT"] = { note: "Where each keeper's middle and gloves are in his picture (m from the anchor): [x, y, x, y].", value: joints };
 /* The ball. */
 for (const o of root) o.visible = o === view.ball;

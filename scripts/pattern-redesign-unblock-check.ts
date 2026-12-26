@@ -19,8 +19,8 @@
  *  5. The look: unblockRev 5 draws the lit lot (data-look="lit", the drawn cars, the gold car's five-stop gold, its
  *     light pool, sheen, glint and hazards, the gate's lamps) on the lot's own shape (a 7×9 lot taller than wide);
  *     unblockRev 4 keeps today's sprites; the reveal takes the puzzle's look and lot.
- *  6. The finishes and sounds: the lit lot's win and loss play with the frame's own (data-board-finished) and the stage
- *     gives the frame its moves-vs-par figure (useFrameFigure); the CSS finishes end visible with reduced-motion rules;
+ *  6. The finishes and sounds: the lit lot's win and loss play with the frame's own (useBoardFinish) and the stage
+ *     gives the frame its moves-vs-par figure (usePatternCounter); the CSS finishes end visible with reduced-motion rules;
  *     `unblock.gateOpen` and `unblock.hazard` are manifest slots listed in docs/sound-cues/pattern.md.
  *
  *   bun scripts/pattern-redesign-unblock-check.ts
@@ -317,9 +317,10 @@ function bfsMinimum(start: UnblockVehicle[], C: number, R: number, E: number): n
 /* ---------------------------------------------------------------- 6. finishes, figure, sounds */
 {
   const code = src("src/components/puzzles/UnblockPuzzle.tsx");
-  check(/attributeFilter: \["data-board-finished"\]/.test(code) && /setFinish\(kind\)/.test(code), "the lit lot's finishes don't follow the frame's own (data-board-finished)");
-  check(!/useBoardFinish\(/.test(code), "the stage replaces the frame's finish (the board must still light for a win and dim for a loss)");
-  check(/useFrameFigure\(/.test(code) && /label: "Moves", of: par, unit: "par"/.test(code), "the stage doesn't give the frame its moves-vs-par figure");
+  // Changed 24 Dec 2026 (Joe's standing rule): since 15 Dec the frame calls the lot's finish (useBoardFinish), where the lot watched for data-board-finished.
+  check(/useBoardFinish\(!free && lit \? \{ win: finishLot, loss: finishLot \} : \{\}\)/.test(code) && /setFinish\(ctx\.kind\)/.test(code), "the lit lot's finishes don't follow the frame's own (useBoardFinish)");
+  check(/const finishLot = \(ctx: BoardFinishContext\) => \{[^}]*lightPatternBoard\(board, ctx\)/.test(code), "the lot's finish loses the frame's light (the board must still light for a win and dim for a loss)");
+  check(/usePatternCounter\(/.test(code) && /label: "Moves", of: par, unit: "par"/.test(code), "the stage doesn't give the frame its moves-vs-par figure");
   check(/gameFx\("win"/.test(code), "no win burst on the lot");
   const css = src("src/polish-pattern/unblock.css");
   const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));

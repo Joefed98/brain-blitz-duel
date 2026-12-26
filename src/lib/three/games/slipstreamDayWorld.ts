@@ -147,7 +147,7 @@ class BellStand {
       mesh(new SphereGeometry(0.1, 14, 10), mat("#4a3420", 0.4, 0.6), [0, -0.9, 0]), // design-lint-ignore: 3D game art (the clapper)
     );
     G.add(this.bell);
-    this.halo = glow("#ffd27a", 3.4, 0, [0.3, 1.7, 0.3]); // design-lint-ignore: 3D game art (the bell's glow)
+    this.halo = glow("#ffc24a", 4.6, 0, [0.3, 1.7, 0.3]); // design-lint-ignore: 3D game art (the bell's glow)
     G.add(this.halo);
     for (let i = 0; i < 3; i++) {
       const x = (i - 1) * 0.4, z = Math.sqrt(0.97 ** 2 - x * x) + 0.02, g = new SphereGeometry(0.105, 16, 12);
@@ -156,7 +156,7 @@ class BellStand {
       G.add(l.on, l.off, l.halo);
     }
     for (let i = 0; i < 3; i++) {
-      const r = new Mesh(new RingGeometry(0.93, 1, 48), new MeshBasicMaterial({ color: "#ffd772", transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, fog: false })); // design-lint-ignore: 3D game art (the ring's waves)
+      const r = new Mesh(new RingGeometry(0.93, 1, 48), new MeshBasicMaterial({ color: "#ffcf5a", transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, fog: false })); // design-lint-ignore: 3D game art (the ring's waves)
       r.position.set(0, 1.75, 0.35);
       r.renderOrder = 9;
       this.waves.push(r);
@@ -171,15 +171,18 @@ class BellStand {
     });
     const a = ring === null ? 0 : 0.28 + 0.72 * Math.exp(-ring * 0.12);
     this.bell.rotation.z = ring === null ? 0 : Math.sin(ring * 7.4) * 0.5 * a;
-    (this.halo.material as SpriteMaterial).opacity = ring === null ? 0 : 0.18 * a + 0.55 * gold;
+    (this.halo.material as SpriteMaterial).opacity = ring === null ? 0 : 0.18 * a + 0.62 * gold;
     this.waves.forEach((w, i) => {
       const t = ring === null ? 0 : gold > 0 ? (ring * 0.8 + i / 3) % 1 : ring < 6 ? (ring * 0.85 + i / 3) % 1 : 0;
       w.visible = t > 0;
-      w.scale.setScalar(0.5 + t * (gold > 0 ? 3.4 : 1.7));
+      w.scale.setScalar(0.5 + t * (gold > 0 ? 4 : 1.7));
       w.material.opacity = (1 - t) ** 1.5 * (gold > 0 ? 0.8 * gold : 0.3 * a);
     });
   }
 }
+
+/** How far ahead of the camera the win's light stands (m). */
+const GALA = 40;
 
 export class DayVelodrome {
   readonly sun: DirectionalLight;
@@ -188,6 +191,8 @@ export class DayVelodrome {
   private readonly atlas: Atlas | null = null;
   private readonly stands: { mesh: Crowd; at: P3 }[] = [];
   private readonly cheer: Sprite;
+  /** The win's light, hung over the stand ahead of him. */
+  private readonly gala = new Group();
   private readonly shafts: Mesh<CylinderGeometry, Material>[] = [];
   private readonly env: (() => void) | null = null;
 
@@ -207,13 +212,13 @@ export class DayVelodrome {
       const u = Math.min(x, 1024 - x) / 52, m = smooth(0.47, 0.58, fbm(N, u, y / 24, 5)) * smooth(0.02, 0.12, h);
       return m <= 0 ? base : mix(base, mix([255, 255, 255], [176, 198, 224], clamp((fbm(N, u + 0.12, y / 24 + 0.3, 3) - 0.42) * 3)), m * 0.95);
     }), 700));
-    if (renderer) this.env = envFrom(renderer, s, "#8fc0f0", "#e3eef6", "#8a6a4a", [{ dir: [0.62, 1, -0.5], size: 6, color: "#fff1d8", power: 26 }, { dir: [-0.6, 0.8, 0.5], size: 14, color: "#f2f8ff", power: 2.6 }], 0.62); // design-lint-ignore: 3D game art (daylight)
+    if (renderer) this.env = envFrom(renderer, s, "#8fc0f0", "#e3eef6", "#8a6a4a", [{ dir: [0.62, 1, -0.5], size: 6, color: "#fff1d8", power: 26 }, { dir: [-0.6, 0.8, 0.5], size: 14, color: "#f2f8ff", power: 2.6 }], 0.72); // design-lint-ignore: 3D game art (daylight)
     s.add(new HemisphereLight("#d9ebff", "#c79a6a", software ? 1.7 : 0.85)); // design-lint-ignore: 3D game art (daylight)
-    this.sun = sun(s, "#fff0d2", 3.5, [31, 50, -25], [0, 0, 0], full ? 30 : 0, 2048, 2.6); // design-lint-ignore: 3D game art (daylight)
+    this.sun = sun(s, "#fff0d2", 3.9, [31, 50, -25], [0, 0, 0], full ? 30 : 0, 2048, 2.6); // design-lint-ignore: 3D game art (daylight)
 
     // The boards, their lines and the finish across them.
     const at = [0, 0.14, 0.28, 0.42, 0.57, 0.71, 0.86, 1];
-    add(lap((q) => at.map((t) => dayOn(q, Math.max(0.001, t * DAY_W))), at, 15), both(new MeshStandardMaterial({ map: pineTex(), roughness: 0.46, envMapIntensity: 0.55 })));
+    add(lap((q) => at.map((t) => dayOn(q, Math.max(0.001, t * DAY_W))), at, 15), both(new MeshStandardMaterial({ map: pineTex(), roughness: 0.42, envMapIntensity: 0.62 })));
     const paintOn = (col: string, rough = 0.42) => {
       const m = both(mat(col, rough));
       m.polygonOffset = true;
@@ -332,14 +337,16 @@ export class DayVelodrome {
       s.add(this.judge.g);
     }
     // The win: the far stand lights gold, and shafts of light fall from the roof.
-    this.cheer = glow("#ffbe3a", 1, 0, [15, 9, -46]); // design-lint-ignore: 3D game art (the win)
-    this.cheer.scale.set(62, 17, 1);
+    this.cheer = glow("#ffbe3a", 1, 0, [0, 8.5, 0]); // design-lint-ignore: 3D game art (the win)
+    this.cheer.scale.set(74, 11, 1);
     this.cheer.material.depthTest = false;
-    s.add(this.cheer);
+    this.cheer.renderOrder = 9;
+    this.gala.add(this.cheer);
+    s.add(this.gala);
     for (let i = 0; i < 5; i++) {
-      const x = (i - 2) * 6, b = beam([x * 0.7 + 14, 27, -20 - Math.abs(i - 2) * 4], [x * 1.6 + 16, 1.5, -26], 0.35, 3.2, i === 2 ? "#ffcb52" : "#f4f9ff", 0); // design-lint-ignore: 3D game art (the win)
+      const x = (i - 2) * 6, b = beam([x * 0.7 - 3, 30, 8], [x * 1.5, 7, 2], 0.5, 3.4, i % 2 ? "#fff0c4" : "#ffc540", 0); // design-lint-ignore: 3D game art (the win)
       this.shafts.push(b);
-      s.add(b);
+      this.gala.add(b);
     }
     if (software) liteMaterials(s);
   }
@@ -359,7 +366,12 @@ export class DayVelodrome {
       m.uniforms["hush"]!.value = hush;
     }
     (this.cheer.material as SpriteMaterial).opacity = gold;
-    this.cheer.visible = gold > 0.004;
+    this.gala.visible = this.cheer.visible = gold > 0.004;
+    if (this.gala.visible) {
+      // Always over the stand he rides towards, wherever the line is on the lap.
+      this.gala.position.set(eye[0] + (fx / l) * GALA, 0, eye[2] + (fz / l) * GALA);
+      this.gala.rotation.y = Math.atan2(-fx, -fz);
+    }
     for (const b of this.shafts) {
       b.visible = gold > 0.004;
       const u = (b.material as unknown as { uniforms?: Record<string, { value: unknown }> }).uniforms;
@@ -381,18 +393,22 @@ export class Threads {
     Threads.tex ??= typeof document === "undefined" ? null : canvasTex(256, 512, (g) => {
       const R = rng(9);
       for (let i = 0; i < 40; i++) {
-        const x = 128 + (R() + R() - 1) * 104, y = R() * 480, L = 180 + R() * 260, w = 1.6 + R() * 5, a = 0.4 + R() * 0.5;
+        const x = 128 + (R() + R() - 1) * 72, y = R() * 480, L = 220 + R() * 280, w = 2 + R() * 6, a = 0.5 + R() * 0.5, curl = 14 + R() * 12, turn = 0.6 + R() * 0.5;
         for (const o of [0, -512]) {
           const q = g.createLinearGradient(0, y + o, 0, y + o + L);
           q.addColorStop(0, "rgba(190,246,255,0)"); // design-lint-ignore: 3D game art (light air)
           q.addColorStop(0.35, `rgba(190,246,255,${a.toFixed(2)})`); // design-lint-ignore: 3D game art (light air)
           q.addColorStop(1, "rgba(190,246,255,0)"); // design-lint-ignore: 3D game art (light air)
-          g.fillStyle = q;
-          g.fillRect(x, y + o, w, L);
+          // Each thread curls across the lane as it streams back.
+          g.strokeStyle = q;
+          g.lineWidth = w;
+          g.beginPath();
+          for (let k = 0; k <= 24; k++) g.lineTo(x + curl * Math.sin(((y + (k / 24) * L) / 512) * Math.PI * 2 + turn), y + o + (k / 24) * L);
+          g.stroke();
         }
       }
       const f = g.createLinearGradient(0, 0, 256, 0);
-      for (const [p, a] of [[0, 0], [0.28, 0.22], [0.5, 0.34], [0.72, 0.22], [1, 0]] as const) f.addColorStop(p, `rgba(60,205,240,${a})`); // design-lint-ignore: 3D game art (light air)
+      for (const [p, a] of [[0, 0], [0.28, 0.3], [0.5, 0.46], [0.72, 0.3], [1, 0]] as const) f.addColorStop(p, `rgba(60,205,240,${a})`); // design-lint-ignore: 3D game art (light air)
       g.globalCompositeOperation = "destination-over";
       g.fillStyle = f;
       g.fillRect(0, 0, 256, 512);

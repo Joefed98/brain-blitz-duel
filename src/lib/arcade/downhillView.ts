@@ -119,7 +119,7 @@ export interface HillCam extends ChaseCam {
  * down, so the snow line ahead sits in the top quarter of the world and the slope he is about to ski fills the middle.
  * The hill's steepness changes, so the height and the tip come from the snow ahead of him (dv3Tip), not from fixed angles.
  */
-export const DV3_CAM = { back: 8.6, up: 8, look: 19, follow: 0.86, yaw: 4, far: 150, focal: 686, cy: 360 } as const;
+export const DV3_CAM = { back: 5.6, up: 5.8, look: 19, follow: 0.86, yaw: 4, far: 150, focal: 686, cy: 360 } as const;
 /** Where dv3Tip aims (world px of DV_H): the snow line ahead, the skier's boots, and the boots' share of the aim. */
 export const DV3_AIM = { horizon: 116, boots: 555, share: 0.3, ahead: 70 } as const;
 /** The lowest the snow line ahead may sit: a quarter of the way down the world (proved by three-downhill-check). */

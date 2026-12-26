@@ -28,7 +28,7 @@ const PuzzleHelp = lazy(() => import("./PuzzleInstructions").then((m) => ({ defa
  * `onHelp` opens the caller's own help (a live round's PuzzleHelp over the game region); without it (the intro) the
  * menu shows the game's PuzzleHelp itself, over the whole screen.
  */
-export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: PuzzleType | undefined; onHelp?: (() => void) | undefined }) {
+export const GameMenu = memo(function GameMenu({ type, onHelp, onLeave }: { type?: PuzzleType | undefined; onHelp?: (() => void) | undefined; /** A no-clock round, which never ends by itself: a way out at the foot of the menu. */ onLeave?: (() => void) | undefined }) {
   const [open, setOpen] = useState(false);
   const [ownHelp, setOwnHelp] = useState(false);
   const sound = useSoundSwitches();
@@ -61,7 +61,7 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
           skin="room"
           onClose={() => setOpen(false)}
           data={{ "data-game-menu-sheet": "" }}
-          className="gap-3"
+          className={onLeave ? "gap-3 nc-menu" : "gap-3"}
           style={{ paddingBottom: "max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))" }}
         >
           <div className="px-4">
@@ -123,6 +123,19 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
                   <Icon name="help" size={20} tone="text-2" />
                   <span className="jz-row-title flex-1">How to play</span>
                   <Icon name="chevron-right" size={18} className="-m-px opacity-60" />
+                </Row>
+              ) : null}
+              {onLeave ? (
+                <Row
+                  as="button"
+                  data-game-menu-leave
+                  onClick={() => {
+                    setOpen(false);
+                    onLeave();
+                  }}
+                >
+                  <Icon name="back" size={20} tone="text-2" />
+                  <span className="jz-row-title flex-1">Leave this puzzle</span>
                 </Row>
               ) : null}
             </Panel>

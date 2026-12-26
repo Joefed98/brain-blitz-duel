@@ -20,7 +20,7 @@ export const GROUP3_MOMENTS = {
   "moment.account.codeSent": { channel: "effects", frequency: 0, ms: 465, url: "/sounds/moment.account.codeSent.mp3" },
   // N112: the Save your progress prompt appears (sheet or pop-up).
   "moment.account.savePrompt": { channel: "effects", frequency: 0, ms: 697, url: "/sounds/moment.account.savePrompt.mp3" },
-  // N113: a first-open onboarding screen moves (swipe, Next or key).
+  // N113: the first-time welcome moves on (a card of the choice, or Keep this name).
   "moment.onboarding.swipe": { channel: "effects", frequency: 0, ms: 545, url: "/sounds/moment.onboarding.swipe.mp3", gapMs: 200 },
   // N118: a title (or the card's badges) saved in Customise.
   "moment.customise.title": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/moment.customise.title.mp3" },

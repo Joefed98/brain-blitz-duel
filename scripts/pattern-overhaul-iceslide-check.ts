@@ -29,10 +29,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Window } from "happy-dom";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 
 // These are the stamps before slideRev 6 (22 Dec 2026), which has skid-save-check.ts.
 pinPrePatternDec22(true);
+// Changed 24 Dec 2026 (Joe's standing rule): nor the Pattern redesign's timing stamp on slideRev 5 (patternTimingRev, 14 Dec 2026). No assertion changed.
+pinPrePatternDec14(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 700 });
 const g = globalThis as Record<string, unknown>;

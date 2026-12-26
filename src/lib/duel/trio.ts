@@ -19,6 +19,8 @@
  * place in the queue); the deal proves it (trio.server.ts `proveTrioDeal`: every claim sequence, as deep as the goal).
  */
 
+import { roomFor } from "./longRound";
+
 export const TRIO_REV = 1;
 /**
  * trioRev 2 (22 Dec 2026, docs/gameplay/games/trio.md): a wrong claim costs only TRIO_LOCK_SHORT_MS of time, and taken
@@ -326,7 +328,7 @@ export function decodeTrioClaims(answer: string, latestMs: number): { claims: Tr
   const claims: TrioClaim[] = [];
   let previous = 0;
   items.forEach((item, index) => {
-    if (index >= TRIO_LOG_MAX) {
+    if (index >= roomFor(TRIO_LOG_MAX)) {
       diag.dropped += 1;
       issue("beyond the claim cap");
       return;

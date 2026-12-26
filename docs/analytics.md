@@ -74,6 +74,7 @@ events go alongside them.
 | `tier_changed` | server | a placed player's shown tier changed, after a match or in the standings job; props `from`, `to` (tier ids) |
 | `swiss_round_paired` | server | a Category Cup round's pairings were made (W4c, src/lib/tournaments/eventsFlow.server.ts); props `round`, `players` (the round's players, byes included) |
 | `knockout_match_played` | server | a Joulz Championship match was played and settled (W4c; never a walkover); `room_id`, props `round` |
+| `no_clock_played` | server | a Practice round with no clock was ended (`practiceNoClockEndFn`); `game`, mode `practice`, `completed` (solved without the answer being shown), duration, props `shown`, `level`. Never a score, and the round writes no `game_started` or `game_finished`; added by `20261226100000_analytics_no_clock.sql` |
 
 Mode is `room`, `daily`, `challenge` or `practice` (`rated` comes later with its own migration).
 

@@ -1,3 +1,4 @@
+import { roomFor } from "@/lib/duel/longRound";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -154,7 +155,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   /** False when the pour would be refused. */
   const wouldPour = (from: number, to: number) =>
     rules ? vialPourAmount(rules, replay as VialReplay, from, to, capacity) > 0 : canPour(replay.tubes, from, to);
-  const historyFull = moves.length >= (logged ? TUBE_LOG_MAX : TUBE_MOVE_MAX);
+  const historyFull = moves.length >= roomFor(logged ? TUBE_LOG_MAX : TUBE_MOVE_MAX);
   const terminal = locked || replay.solved || replay.outOfPours || (logged && historyFull);
   const canEdit = replay.depth > 0 && (rules ? !locked && !replay.solved && !historyFull : !terminal);
   const solving = useSolveFx("tubes", isTubes && replay.solved);

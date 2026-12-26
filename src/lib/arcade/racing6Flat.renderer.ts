@@ -26,6 +26,8 @@ export interface FlatRival {
   s: number;
   x: number;
   alpha: number;
+  /** The signed finishes' blue car is smaller than a player's; 1 in play. */
+  size?: number;
   /** Its owner's bought paint, or none. */
   paint?: CarPaint | null;
 }
@@ -1072,7 +1074,7 @@ export function drawRacing6Flat(g: Ctx, state: Readonly<RacingState>, v: Flat6Vi
     out.tags[n] = { x: -99, y: -99 };
     if (i < near + 0.4 || i > here + 200) return;
     list.push({ i: i + 0.05, draw: () => {
-      const r = rowAt(i), x = rv.x * LAT_M, p = at(r, x), k = ppm(r, x), ahead = (rv.s - state.s) * S_M, right = rv.x > state.x;
+      const r = rowAt(i), x = rv.x * LAT_M, p = at(r, x), k = ppm(r, x) * (rv.size ?? 1), ahead = (rv.s - state.s) * S_M, right = rv.x > state.x;
       if (p[2] < 1) return;
       const t = at(r, x, 1.75);
       out.tags[n] = { x: t[0], y: t[1] };

@@ -158,7 +158,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   unblock: { shot: "expert", cut: [58, 318, 325] },
   blockparty: {
     shot: "expert",
-    hide: ".play-count, .look-actions, .tess-actions, .bp-board button",
+    hide: ".play-count, .look-actions, .lc-actions, .tess-actions, .bp-board button",
     // The board and every loose piece beside it, as they lie under it on the phone.
     stage: `hide(all("button").filter((b) => b.dataset.tone === "indigo")); put(".bp-frame", 4, 60, 240); put(".tess-slot", 250, 64, 136);`,
     cut: [0, 54, 390],
@@ -190,7 +190,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   untangle: { shot: "expert", cut: [50, 130, 290] },
   // Logic
   sudoku: { cut: [9, 218, 318] },
-  tower: { shot: "expert", size: [1000, 470], hide: ".play-count, .look-actions", cut: [260, 74, 480] },
+  tower: { shot: "expert", size: [1000, 470], hide: ".play-count, .look-actions, .lc-actions", cut: [260, 74, 480] },
   tubes: { cut: [0, 95, 390] },
   safe: {
     size: WIDE,

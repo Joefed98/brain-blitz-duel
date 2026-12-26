@@ -19,6 +19,7 @@
  * only for the reveal.
  */
 
+import { roomFor, timeDigits } from "./longRound";
 import { blueprintLevelOf, type BlueprintLevel } from "./blueprintLevels";
 
 export const BLUEPRINT_REV = 1;
@@ -294,17 +295,17 @@ export function decodeBlueprintLog(answer: string, p: Pick<BlueprintPuzzleData, 
   const note = (why: string) => {
     diag.first ??= why;
   };
-  const re = /^(?:([+-])(\d{1,2})|(c)|l([0-2]))@(\d{1,7})$/;
+  const re = /^(?:([+-])(\d{1,2})|(c)|l([0-2]))@(\d{1,8})$/;
   let last = 0;
   for (const raw of body.split(",")) {
     diag.received++;
-    if (events.length >= BLUEPRINT_MAX_EVENTS) {
+    if (events.length >= roomFor(BLUEPRINT_MAX_EVENTS)) {
       diag.dropped++;
       note("too many moves");
       continue;
     }
     const m = re.exec(raw);
-    if (!m) {
+    if (!m || m[5]!.length > timeDigits()) {
       diag.dropped++;
       note(`unreadable move "${raw.slice(0, 12)}"`);
       continue;
