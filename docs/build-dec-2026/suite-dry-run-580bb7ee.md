@@ -16,7 +16,7 @@ The head has since moved again, to `cf27a71e` (853 files changed since `580bb7ee
 
 ## Early answer
 
-The earlier failures and new checks have all re-run: of 189 entries, 157 fail or time out and 32 pass. The other parts are running now, in order. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+The earlier failures and new checks have all re-run: of 192 entries, 157 fail or time out and 35 pass. The other parts are running now, in order. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
