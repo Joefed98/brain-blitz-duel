@@ -1,7 +1,7 @@
 /**
  * Round selection for a room.
  *
- * Categories are host-selected in the lobby. Retired types are never drawn.
+ * Categories are host-selected in the lobby. Retired and practice only types are never drawn.
  * Spread six rounds evenly, or play all seven categories once when selected.
  * A single category is capped at its live pool to avoid duplicate games. The
  * room seed fixes which categories get the extras, the order (no category
@@ -13,7 +13,7 @@
  */
 
 import { randomBelow, shuffled, weightedPick, withSeededRandom } from "./random";
-import { typesInCategory } from "./catalogue";
+import { dealtTypesInCategory } from "./catalogue";
 import type { PuzzleCategory, PuzzleType, StoredPuzzleType } from "./types";
 import { normaliseCategories } from "./categories";
 
@@ -75,12 +75,12 @@ export function roomRoundCount(categories: readonly PuzzleCategory[]): number {
 /** A legacy room cannot use more distinct games than its sole category holds. */
 function playableRoundCount(chosen: readonly PuzzleCategory[]): number {
   const rounds = roundCountFor(chosen.length);
-  return chosen.length === 1 ? Math.min(rounds, typesInCategory(chosen[0]!).length) : rounds;
+  return chosen.length === 1 ? Math.min(rounds, dealtTypesInCategory(chosen[0]!).length) : rounds;
 }
 
 /** Selected categories that have active games, in the standard order. */
 function playableCategories(categories: readonly PuzzleCategory[]): PuzzleCategory[] {
-  return normaliseCategories(categories).filter((category) => typesInCategory(category).length > 0);
+  return normaliseCategories(categories).filter((category) => dealtTypesInCategory(category).length > 0);
 }
 
 /** Keeps the game draw's random stream separate from the category-order stream. */
@@ -134,7 +134,7 @@ function pickType(
   taken: readonly PuzzleType[],
   recent: RecentRounds,
 ): PuzzleType | null {
-  const all = shuffled(typesInCategory(category)).filter((type) => !taken.includes(type));
+  const all = shuffled(dealtTypesInCategory(category)).filter((type) => !taken.includes(type));
   if (all.length === 0) return null;
   const lastRoom = recent[0] ?? [];
   // A type played in the previous room is out — provided enough remain.

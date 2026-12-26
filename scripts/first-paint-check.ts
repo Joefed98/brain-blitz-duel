@@ -65,7 +65,6 @@ const PRACTICE_GAMES: PuzzleType[] = [
   "wordsmith",
   "wordsearch",
   "strikeout",
-  "wordslide",
   "target",
   "numpyramid",
   "balance",
@@ -84,7 +83,7 @@ const PRACTICE_GAMES: PuzzleType[] = [
   "bomb",
 ];
 /** Rooms share GameLayout; a few of them through the room route's server-timed start. */
-const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
+const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
 // Retired practice links open Games. Keep the original renderers on the room path.
 for (const game of ["codeword", "symscan"] as const) if (isPlayable(game)) throw Error(game + " unexpectedly live");

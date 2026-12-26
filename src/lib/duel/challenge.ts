@@ -18,7 +18,7 @@
 import type { SolutionLock } from "./asyncRoom";
 import { finishedBeforeBuzzer } from "./buzzer";
 import { normaliseCategories } from "./categories";
-import { puzzlePrepMs, puzzleTimeLimitMs, typesInCategory } from "./catalogue";
+import { dealtTypesInCategory, puzzlePrepMs, puzzleTimeLimitMs } from "./catalogue";
 import { roomRoundCount } from "./selection";
 import { ordinal } from "./ordinal";
 import type { AwardRound } from "./podiumAwards";
@@ -316,7 +316,7 @@ export function challengeCategories(value: unknown): PuzzleCategory[] {
 /** Distinct active games the categories hold: a challenge never deals one game twice. */
 export function challengePoolSize(categories: readonly PuzzleCategory[]): number {
   return normaliseCategories(categories).reduce(
-    (sum, category) => sum + typesInCategory(category).length,
+    (sum, category) => sum + dealtTypesInCategory(category).length,
     0,
   );
 }

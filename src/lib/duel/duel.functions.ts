@@ -15,7 +15,7 @@ import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { placeSeatsOf, stampPlaceSeats } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
 import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
-import { typesInCategory } from "./catalogue";
+import { dealtTypesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
 import { generateRoomCode } from "./puzzles";
@@ -639,7 +639,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     // category rule exactly (roomRoundCount rounds shared between the selected categories).
     const stored = readRoomSettings(room.selected_categories);
     const categories = stored.legacy ? normaliseCategories(room.selected_categories) : stored.categories;
-    if (!categories.some((category) => typesInCategory(category).length > 0)) {
+    if (!categories.some((category) => dealtTypesInCategory(category).length > 0)) {
       await releaseRoomDeal(client, room.id, claim.claimed_at);
       return {
         ok: false as const,

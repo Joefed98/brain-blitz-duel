@@ -680,3 +680,11 @@ The look, the rules, what is proved and what is left out: `docs/build-dec-2026/n
 
 Checks: `no-clock-grade-check` (every one of the 47, solved slowly, long, unfinished and altered, and timed rounds exactly
 as before), `no-clock-server-check` (nothing in the database moves), `no-clock-ui-check` (the running app).
+
+## Slider retired; Hanoi, Ringer and True Colours practice only (26 Dec 2026)
+
+- **Slider** (`wordslide`) is out of all new play: it is in `RETIRED_TYPES`, with migration `20261226120000_slider_retired.sql`
+  for the database's list and star total (321, 107 playable games). Stored rounds, stars, bests and completed challenges are
+  kept and still replay and grade. No stamp changed.
+- **Hanoi, Ringer and True Colours** are the first practice only games (`PRACTICE_ONLY_TYPES`): in Practice as before, never
+  dealt. The shelves and the proof are in `docs/roster-moves-dec26.md`.

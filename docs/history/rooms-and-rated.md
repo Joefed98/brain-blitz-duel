@@ -781,3 +781,11 @@
   It reads only what phones already send, plus one packet flag, `o`: the sender's own stored result says the run ended early
   ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
   deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
+
+## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
+
+- Every deal reads its games from `dealtTypesInCategory` / `pickTypes`: no retired game, no practice only game, and in Ranked
+  none of `RANKED_OUT_TYPES` (Rummy Rush). A tournament's duels are not Ranked, so they still deal it. How a deal draws from
+  those lists is unchanged. Page: `docs/roster-moves-dec26.md`.
+- A rule that no two games of the same kind follow each other was built and taken out before it shipped (Joe, 26 Dec 2026:
+  the kinds were too broad, cut across categories and left a one-category room too little to deal).

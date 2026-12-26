@@ -24,7 +24,6 @@ export interface OutcomeRule {
 }
 
 export const OUTCOMES = {
-  wordslide: { win: "every row is a valid word", losses: ["clock"] },
   letterwheel: { win: "every crossword slot is filled", losses: ["clock"] },
   wordsearch: {
     win: "every listed word is found (the hidden message is a bonus, not the win)",
