@@ -1,5 +1,7 @@
 # Party games: the Joulz cast, round three
 
+**Not chosen: better, but still not what Joe wants. [Round four](../cast-4/README.md) replaces it.**
+
 Ten new designs, two for each of the five. Every one is a person in armour, built on the Captain’s own signed body. Their power is in kit they wear, never in the body. Mockups only: nothing here is built. Open `index.html`, or [the one sheet](sheets/the-cast-3.jpg).
 
 Light shows in three places only: the visor, the chest and the piece of kit. Their hands stay empty, so they can still shove.

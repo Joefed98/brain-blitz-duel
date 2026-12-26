@@ -25,14 +25,14 @@ const way = (w) => `<section class="game" id="${w.id}"><h2>${w.n}. ${w.name}</h2
 fs.writeFileSync(`${home}/index.html`, `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Joulz party games, the characters</title><link rel="stylesheet" href="source/page.css"></head><body>
 <nav aria-label="Sections"><div><a href="#sheet">All three</a>${WAYS.map((w) => `<a href="#${w.id}">${w.name}</a>`).join("")}<a href="#pick">My pick</a></div></nav><main>
-<header><h1>Not chosen: who you play as</h1><p><b>Joe turned all three down on 25 December 2026. <a href="../cast-3/index.html">The Joulz cast</a> replaces them.</b></p><p>Three ways to draw the players, for Joe to pick one. The eight games passed; their characters didn’t. December 2026. Mockups only: nothing here is built. <a href="../round-3/index.html">Round 3</a> has the eight games.</p></header>
+<header><h1>Not chosen: who you play as</h1><p><b>Joe turned all three down on 25 December 2026. <a href="../cast-4/index.html">The Joulz cast</a> replaces them.</b></p><p>Three ways to draw the players, for Joe to pick one. The eight games passed; their characters didn’t. December 2026. Mockups only: nothing here is built. <a href="../round-3/index.html">Round 3</a> has the eight games.</p></header>
 <section id="sheet" style="padding-top:0"><a href="sheets/three-directions.jpg"><img class="sheet" src="sheets/three-directions.jpg" width="3000" height="SHEETH" alt="The three directions side by side"></a></section>
 ${WAYS.map(way).join("\n")}
 <section class="game" id="pick"><h2>${PICK.head}</h2><p class="lead" style="font-weight:500;font-size:19px;line-height:1.5">${PICK.why}</p><h3 style="margin-top:34px">Worth knowing</h3><ul>${NOTES.map((x) => `<li>${x}</li>`).join("")}</ul></section></main></body></html>\n`);
 const md = (s) => s.replace(/<\/?b>/g, "**").replace(/<[^>]+>/g, "");
 fs.writeFileSync(`${home}/README.md`, `# Party games: who you play as (not chosen)
 
-**Joe turned all three down on 25 December 2026. [The Joulz cast](../cast-3/README.md) replaces them.**
+**Joe turned all three down on 25 December 2026. [The Joulz cast](../cast-4/README.md) replaces them.**
 
 Mockups only: no app code. Joe passed the eight games in [round 3](../round-3/README.md) but not their characters. These are three directions for him to pick from. Open \`index.html\`, or [the one sheet](sheets/three-directions.jpg).
 

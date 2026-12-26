@@ -25,7 +25,7 @@ const one = (c) => `<section class="game" id="${c.id}"><h2>${c.name}</h2><p clas
 fs.writeFileSync(`${home}/index.html`, `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Joulz party games, the cast, round two</title><link rel="stylesheet" href="source/page.css"></head><body>
 <nav aria-label="Sections"><div><a href="#sheet">The cast</a>${CAST.map((c) => `<a href="#${c.id}">${c.name}</a>`).join("")}<a href="#games">In the games</a><a href="#yours">In your colours</a><a href="#ghost">As a ghost</a><a href="#notes">What I think</a><a href="#earlier">Earlier rounds</a></div></nav><main>
-<header><h1>The Joulz cast, round two</h1><p><b>Not chosen. None of the five passed: they read as robots, cyborgs and aliens. <a href="../cast-3/index.html">Round three</a> replaces them.</b></p><p>Twelve new designs for five heroes, so you can choose one of each. ${KEPT} Mockups only: nothing here is built.</p></header>
+<header><h1>The Joulz cast, round two</h1><p><b>Not chosen. None of the five passed: they read as robots, cyborgs and aliens. <a href="../cast-4/index.html">Round four</a> replaces them.</b></p><p>Twelve new designs for five heroes, so you can choose one of each. ${KEPT} Mockups only: nothing here is built.</p></header>
 <section id="sheet" style="padding-top:0"><div class="wide">${fig("lineup", "My pick of each, beside the Captain and Ohm")}</div>${under}<div class="wide">${fig("shapes", "Shape alone")}</div><div class="wide">${fig("shapesall", "All twelve designs in black", "Static, Spark, Flux, Ember, Coil")}</div><p><a href="sheets/the-cast-2.jpg">Everything on one sheet</a></p></section>
 ${CAST.map(one).join("\n")}
 <section class="game" id="games"><h2>In the games</h2><p>${GAMES}</p><div class="g2">${fig("balance-tv-4", "Off Balance with 4")}${fig("balance-tv-16", "Off Balance with 16")}${fig("ring-tv-4", "Ring Out with 4")}${fig("ring-tv-16", "Ring Out with 16")}</div></section>
@@ -36,7 +36,7 @@ ${CAST.map(one).join("\n")}
 const md = (s) => s.replace(/<\/p><p>/g, "\n\n").replace(/<\/?p>/g, "").replace(/<\/?b>/g, "**").replace(/<[^>]+>/g, "");
 fs.writeFileSync(`${home}/README.md`, `# Party games: the Joulz cast, round two
 
-**Not chosen. None of the five passed: they read as robots, cyborgs and aliens. [Round three](../cast-3/README.md) replaces them.**
+**Not chosen. None of the five passed: they read as robots, cyborgs and aliens. [Round four](../cast-4/README.md) replaces them.**
 
 Mockups only: no app code. ${KEPT} Twelve designs for five heroes. Open \`index.html\`, or [the one sheet](sheets/the-cast-2.jpg).
 

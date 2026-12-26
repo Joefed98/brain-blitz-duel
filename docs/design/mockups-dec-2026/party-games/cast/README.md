@@ -1,6 +1,6 @@
 # Party games: the Joulz cast, round one
 
-**Only Captain Joulz and Ohm passed. [Round three](../cast-3/README.md) replaces the other five.**
+**Only Captain Joulz and Ohm passed. [Round four](../cast-4/README.md) replaces the other five.**
 
 Mockups only: no app code. Seven heroes from one world: Captain Joulz as signed, and six new ones. A player picks one, and it is them in the party games and their ghost in the others. Open `index.html`, or [the one sheet](sheets/the-cast.jpg). [Off Balance and Ring Out](../round-3/README.md) are exactly as Joe passed them.
 

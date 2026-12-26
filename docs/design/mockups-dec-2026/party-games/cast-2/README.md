@@ -1,6 +1,6 @@
 # Party games: the Joulz cast, round two
 
-**Not chosen. None of the five passed: they read as robots, cyborgs and aliens. [Round three](../cast-3/README.md) replaces them.**
+**Not chosen. None of the five passed: they read as robots, cyborgs and aliens. [Round four](../cast-4/README.md) replaces them.**
 
 Mockups only: no app code. Captain Joulz is exactly as signed, and Ohm is exactly as you liked him. Everyone else is new from the suit up. Twelve designs for five heroes. Open `index.html`, or [the one sheet](sheets/the-cast-2.jpg).
 
