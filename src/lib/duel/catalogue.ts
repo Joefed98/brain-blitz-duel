@@ -269,8 +269,6 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
   bullseye: 63_000,
   balltrack: 60_000,
-  // Blueprint's blueprintRev 3 (26 Dec 2026, puzzlesB.ts), Normal's clock.
-  blueprint: 90_000,
   // Pipeline's pipesRev 7 and Heave's pushRev 6 (26 Dec 2026, puzzlesB.ts), Normal's clocks.
   pipes: 75_000,
   push: 90_000,
