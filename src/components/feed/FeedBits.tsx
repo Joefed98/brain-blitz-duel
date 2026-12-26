@@ -30,12 +30,12 @@ export function FeedFace({ who, size }: { who: FeedWho | null; size: number }) {
   );
 }
 
+/** The name, then the thing on its own line. */
 export function FeedLine({ words }: { words: FeedWords }) {
   return (
     <>
-      {words.name ? <b className="fd-name">{words.name}</b> : null}
-      {words.name ? " " : null}
-      {words.text.map((p, i) => (p.b ? <b key={i}>{p.t}</b> : <span key={i}>{p.t}</span>))}
+      <b className="fd-name">{words.name}</b>
+      <span className="fd-thing">{words.line}</span>
     </>
   );
 }

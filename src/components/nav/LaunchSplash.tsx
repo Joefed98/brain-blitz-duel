@@ -11,6 +11,7 @@ import {
   DIAL_RING_W,
   DIAL_SPARKS,
 } from "@/components/brand/boltDial";
+import { WELCOME_PENDING_ATTR } from "@/lib/firstOpen";
 import { logoChargeSound, noteLogoCharged } from "@/lib/fx/celebrations";
 import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
 
@@ -125,7 +126,8 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
     const latest = since + wait + SPLASH_READY_WAIT_MS;
     const lift = () => {
       // Home behind it is still waiting for what to play: the cover holds a little longer, never past `latest`.
-      if (performance.now() < latest && document.querySelector(NOT_READY)) {
+      // A brand new player's choice waits its own time, and lets go by itself (firstOpen.ts holdOpeningForWelcome).
+      if (document.documentElement.hasAttribute(WELCOME_PENDING_ATTR) || (performance.now() < latest && document.querySelector(NOT_READY))) {
         timer = window.setTimeout(lift, 50);
         return;
       }

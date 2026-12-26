@@ -25,7 +25,7 @@
  *
  *   bun scripts/wavefront-phone-check.ts
  */
-import { WAV_REV_OVERCHARGE } from "../src/lib/arcade/wavefront"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+import { WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "../src/lib/arcade/wavefrontFleet"; // Changed 24 Dec 2026 (Joe's standing rule)
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import {
@@ -108,8 +108,8 @@ ok(WAV_REV_PHONE === 11 && WAV_REV_STD === 12 && generateWavefront().wavRev === 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): wavRev 15 since stage 3 (wavRev 14 with
 // larger hit cells).
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16): wavRev 16 since D5 (wavRev 15, the formation wider).
-ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_STD + 4, "practice's definition deals wavRev 16 (wavRev 15 with the wider formation)");
-ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE && LIVE_BANDS.wavefront.curve === WAV_V12_BAND_CURVE && LIVE_BANDS.wavefront.strictRev === WAV_REV_STRICT, "LIVE_BANDS: wavRev 17 on WAV_V12_BAND_CURVE, wavRev 8 its strictRev"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_FLEET, "practice's definition deals wavRev 19 (the fleet)"); // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19 (22 Dec 2026; wavefront19-check); before: WAV_REV_STD + 4, wavRev 16
+ok(LIVE_BANDS.wavefront.rev === WAV_REV_FLEET && LIVE_BANDS.wavefront.curve === WAV_V19_BAND_CURVE && LIVE_BANDS.wavefront.strictRev === WAV_REV_STRICT, "LIVE_BANDS: wavRev 19 on WAV_V19_BAND_CURVE, wavRev 8 its strictRev"); // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19; before: wavRev 17 on WAV_V12_BAND_CURVE
 ok(wavefrontWorldHFor(WAV_REV_STD) === WAV_X_H && wavefrontGameFor(WAV_REV_STD).runTicks === game.runTicks, "wavRev 12 plays in the same 390 × 800 world for the same 90 s");
 for (const rev of [...LEGACY_REVS, WAV_REV_EXPAND, WAV_REV_PHONE]) ok(!("std" in (wavefrontGameFor(rev).init(1) as object)) && !("coresHit" in (wavefrontGameFor(rev).init(1) as object)), `wavRev ${rev ?? "-"} starts with no wavRev 12 field`);
 ok(roundMaxFor("wavefront") === 200, "Wavefront's round maximum is 200");

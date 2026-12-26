@@ -15,7 +15,7 @@ import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { puzzleDef } from "@/lib/duel/catalogue";
 
 import { TILE, type SceneSet, type TileScene } from "./scene";
-import { ART_FADE, CAT_GLOW, cropOf, isV5, liftOf, ownWorld, spotOf, tileVariant } from "./v5";
+import { ART_FADE, CAT_GLOW, PHOTO_FIELD, cropOf, isV5, liftOf, ownWorld, spotOf, tileVariant } from "./v5";
 import { TILE_BACKGROUNDS, paintTileBackground } from "./backgrounds";
 import { ARCADE_SCENES } from "./arcade";
 import { ARCADE2_SCENES } from "./arcade2";
@@ -24,6 +24,8 @@ import { ATTENTION_SCENES } from "./attention";
 import { LOGIC_SCENES } from "./logic";
 import { NUMBER_SCENES } from "./number";
 import { PATTERN_SCENES } from "./pattern";
+import { PHOTO_GRADE, PHOTO_SPECS } from "./photoSpecs";
+import { REAL_SCENES } from "./real";
 import { SPEED_SCENES } from "./speed";
 import { WORD_SCENES } from "./word";
 
@@ -37,6 +39,7 @@ export const ALL_SCENES: SceneSet = {
   ...ARCADE_SCENES,
   ...ARCADE2_SCENES,
   ...SPORTS_SCENES,
+  ...REAL_SCENES,
 };
 
 function CanvasBox({ scene, k = 2 }: { scene: Extract<TileScene, { kind: "canvas" }>; k?: number }) {
@@ -113,6 +116,26 @@ function V5Box({ type, scene }: { type: string; scene: TileScene }) {
   );
 }
 
+/** A tile cut from the real game (real.tsx): the photograph edge to edge, in full colour to its foot, the tile and the poster alike (frame B's plate goes over it live). */
+function PhotoBox({ type, scene }: { type: string; scene: Extract<TileScene, { kind: "dom" }> }) {
+  const [x, y, r] = spotOf(type);
+  const spec = PHOTO_SPECS[type as keyof typeof PHOTO_SPECS];
+  return (
+    <>
+      <div style={{ position: "absolute", inset: 0, background: PHOTO_FIELD[puzzleDef(type as never).category] }} />
+      <div style={{ position: "absolute", inset: 0, filter: spec?.grade ?? PHOTO_GRADE }}>{scene.render()}</div>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          pointerEvents: "none",
+          background: `radial-gradient(circle at ${x}px ${y}px, rgba(255,246,228,.08) 0, transparent ${r}px)`,
+        }}
+      />
+    </>
+  );
+}
+
 /** Mounts the scenes for `types` (all when empty); resolves with the types mounted once art and fonts have loaded. */
 /**
  * Loads the rendered sprites every wanted scene names (the Sports overhaul, 15 Nov 2026) and waits until the game's
@@ -169,7 +192,9 @@ export async function mountScenes(types: string[]): Promise<string[]> {
               data-tile-scene={type}
               style={{ position: "relative", width: TILE, height: TILE, overflow: "hidden", background: "#000", contain: "strict" }}
             >
-              {isV5(type) ? (
+              {type in REAL_SCENES && scene.kind === "dom" ? (
+                <PhotoBox type={type} scene={scene} />
+              ) : isV5(type) ? (
                 <V5Box type={type} scene={scene} />
               ) : (
                 <>
@@ -183,6 +208,7 @@ export async function mountScenes(types: string[]): Promise<string[]> {
       </>,
     ),
   );
+  await Promise.all(Array.from(host.querySelectorAll("img"), (img) => img.decode()));
   for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(() => r(null)));
   // Freeze every CSS animation and transition at its end state so the picture never depends on timing.
   for (const a of document.getAnimations()) {

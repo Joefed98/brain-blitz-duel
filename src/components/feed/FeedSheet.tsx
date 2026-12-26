@@ -9,7 +9,7 @@ import { GameIcon } from "@/components/app/GameIcon";
 import { openFromHome } from "@/components/home/HomeSections";
 import { Button, Sheet } from "@/design/components";
 import type { PuzzleType } from "@/lib/duel/types";
-import { feedWho, feedWords, type FeedRow } from "@/lib/feed/feed";
+import { agoWords, feedWho, feedWords, type FeedRow } from "@/lib/feed/feed";
 import { gamePageLink } from "@/lib/nav/gamePage";
 import { unlockAudio } from "@/lib/sound";
 
@@ -23,7 +23,6 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
   const who = feedWho(row);
   if (!who) return null;
   const words = feedWords(row, now, gameName);
-  const said = words.text.map((p) => p.t).join("");
   const game = "game" in row && row.game ? (row.game as PuzzleType) : null;
   const score = row.kind === "challenge" || row.kind === "king" || row.kind === "best" ? row.score : null;
   const friend = who.friend;
@@ -51,7 +50,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
     row.kind === "challenge"
       ? row.one
         ? `Same board, same clock. ${who.name} scored`
-        : words.sub
+        : `${row.rounds} ${row.rounds === 1 ? "round" : "rounds"}, your turn`
       : row.kind === "king"
         ? "This week’s hill. To beat"
         : row.kind === "best"
@@ -64,7 +63,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
               ? "Joulz Rating"
               : null;
   return (
-    <Sheet onClose={onClose} title={`${who.name} ${said}`} className="fd-sheet" data={{ "data-feed-sheet": row.kind, "data-k": row.kind }} header={<></>}>
+    <Sheet onClose={onClose} title={`${who.name}. ${words.line}`} className="fd-sheet" data={{ "data-feed-sheet": row.kind, "data-k": row.kind }} header={<></>}>
       <div className="fd-sheet-body">
         <div className="fd-sheet-who">
           <FeedFace who={who} size={56} />
@@ -73,7 +72,7 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
               {who.name}
             </FitText>
             <p className="fd-sheet-when" data-wrap-ok>
-              {sheetLine(row, said, now, words.sub)}
+              {row.timed && row.kind !== "live" ? `${words.line}, ${lower(agoWords(row.at, now))}` : words.line}
             </p>
           </div>
         </div>
@@ -107,10 +106,4 @@ export function FeedSheet({ row, now, onClose }: { row: FeedRow; now: number; on
   );
 }
 
-/** "Challenged you 2 min ago", "Is King of the Hill at Meteor". */
-function sheetLine(row: FeedRow, said: string, now: number, sub: string): string {
-  const base = row.kind === "challenge" ? "Challenged you" : said.charAt(0).toUpperCase() + said.slice(1);
-  if (row.kind === "live" || !row.timed) return base;
-  const when = sub.split(". ")[0]!;
-  return `${base} ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
-}
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);

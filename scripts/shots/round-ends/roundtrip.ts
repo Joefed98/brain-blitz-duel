@@ -31,6 +31,8 @@ export async function drive(page: Page, legs: (towns: number) => number, finish 
 export default {
   easy: { level: "easy", play: ({ page }) => drive(page, () => 3) },
   expert: { level: "expert", play: ({ page }) => drive(page, () => 6) },
+  // The game tile (photoSpecs.ts): the round trip all but closed.
+  tile: { level: "easy", play: ({ page }) => drive(page, (n) => n - 1) },
   win: { level: "easy", play: ending((page) => drive(page, (n) => n, true)) },
   "loss-clock": { level: "easy", play: ending((page) => drive(page, (n) => n - 2)) },
 } satisfies Recipes;

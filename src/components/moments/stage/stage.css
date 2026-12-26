@@ -25,30 +25,48 @@
 .mstage-quiet { color: var(--jz-text-2); }
 .mstage-dk, .mstage-lt { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .mstage-dk { background: var(--jz-bg); }
-/* Dodging by 60 % grey is times 2.5: at opacity (b - 1) / 1.5 it is the brightness b. */
-.mstage-lt { background: color-mix(in srgb, white 60%, black); mix-blend-mode: color-dodge; }
+/* Dodging by a grey g is times 1 / (1 - g): a card's third is times 1.5, a plate's or an emblem's 60 % is times 2.5 (pieces.tsx MOST).
+   As see-through as the brightness asks; the nearer its most is to it, the truer a pale card's colours. */
+.mstage-lt, .mstage-row-lt { background: color-mix(in srgb, white 33.333%, black); mix-blend-mode: color-dodge; }
+.mstage-lt[data-lt="2.5"] { background: color-mix(in srgb, white 60%, black); }
 .mstage-row-dk { background: var(--jz-bg); }
-.mstage-row-lt { background: color-mix(in srgb, white 60%, black); mix-blend-mode: color-dodge; }
 .mstage-sweep { position: absolute; inset: 0; overflow: hidden; border-radius: 9px; pointer-events: none; }
 .mstage-sweep > i { position: absolute; top: -10%; bottom: -10%; left: 0; width: 55%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--jz-white) 55%, transparent), transparent); }
 .mstage-reflect { position: absolute; left: 0; transform: scaleY(-1); pointer-events: none; }
 .mstage-reflect-card { -webkit-mask-image: linear-gradient(0deg, #000, transparent 42%); mask-image: linear-gradient(0deg, #000, transparent 42%); } /* design-lint-ignore: a mask */
 .mstage-reflect-rank { -webkit-mask-image: linear-gradient(0deg, #000, transparent 55%); mask-image: linear-gradient(0deg, #000, transparent 55%); } /* design-lint-ignore: a mask */
 .mstage-pic { position: absolute; top: 0; left: 0; display: block; max-width: none; pointer-events: none; }
+/*
+ * A card under the stage's light (signed round 2, 25 Dec 2026), in the moments only: its art lifted by a curve, the dark
+ * parts most (#mstage-lift, MomentStage.tsx), lit from above, with a thinner shade behind its words. All of it is still,
+ * so it is drawn once; nothing here changes as a card moves. paintCard's `lit` paints the same onto the pictures.
+ */
+.mstage-lit .jzcard-art { filter: url(#mstage-lift); }
+.mstage-lit .jzcard-win::after, .mstage-lit .jzcard-step-window::before { content: ""; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% -8%, var(--jz-lit-lamp), transparent 70%); pointer-events: none; }
+.mstage-lit .jzcard-fade { top: 47%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--jz-lit-scrim) 66%, transparent) 20%, color-mix(in srgb, var(--jz-lit-scrim) 76%, transparent) 60%, color-mix(in srgb, var(--jz-lit-scrim) 72%, transparent)); }
+.mstage .mstage-lit .jzcard-mfade { background: linear-gradient(90deg, color-mix(in srgb, var(--jz-lit-scrim) 72%, transparent), color-mix(in srgb, var(--jz-lit-scrim) 62%, transparent) 45%, color-mix(in srgb, var(--jz-lit-scrim) 20%, transparent) 68%, transparent 84%); }
+.mstage .mstage-lit :is(.jzcard-full-title, .jzcard-full-sig, .jzcard-con-game, .jzcard-number, .jzcard-mini-title) { color: var(--jz-lit-ink); }
+.mstage-lit .jzcard-step-name { background: var(--jz-lit-strip); }
+.mstage .mstage-lit .jzcard-step-name > .jzcard-name:not([data-name-colour]) { color: var(--jz-lit-name); }
+/* No art to light: a guest's (or a hidden player's) plain card takes their room colour. */
+.mstage-lit .jzcard:not([data-card-kind="card"]) :is(.jzcard-base, .jzcard-step-window) { background: linear-gradient(180deg, color-mix(in srgb, var(--mstage-c) 62%, var(--jz-lit-base)), color-mix(in srgb, var(--mstage-c) 22%, var(--jz-lit-base-low)) 62%); }
 .mstage-mini { display: flex; width: 100%; justify-content: center; }
 .mstage-mini-in { position: relative; }
 .mstage-img { position: absolute; inset: 0; display: block; max-width: none; height: 100%; object-fit: contain; }
 .mstage-img-dk { filter: brightness(0); opacity: 0; }
 .mstage-img-lt { filter: brightness(0) invert(.6); mix-blend-mode: color-dodge; opacity: 0; }
-.mstage-cat { display: inline-flex; align-items: center; gap: 8px; color: var(--mstage-c); font-weight: 800; font-stretch: 115%; line-height: 1; }
+.mstage-cat { display: inline-flex; align-items: center; gap: 8px; color: color-mix(in srgb, var(--mstage-c) 72%, var(--jz-white)); font-weight: 800; font-stretch: 115%; line-height: 1; }
 .mstage-lamp { border-radius: 2px; background: var(--jz-text); }
+.mstage-defs { position: absolute; width: 0; height: 0; }
 .mstage-pips { display: flex; gap: 6px; }
 .mstage-pips > i { flex: 1; height: 5px; border-radius: 1px; background: var(--jz-cyan); opacity: 0; }
 .mstage-num { color: var(--jz-text); font-family: var(--jz-font); font-weight: 900; font-stretch: 125%; text-align: center; }
+/* The round's number is lit from the front: white, into its category's colour at the foot. */
+.mstage-num { background: linear-gradient(180deg, var(--jz-white) 30%, color-mix(in srgb, var(--mstage-c) 42%, var(--jz-white))); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: brightness(1.04); }
 .mstage-num-under { margin-top: 6px; opacity: .2; transform: scaleY(-1); -webkit-mask-image: linear-gradient(0deg, #000, transparent 34%); mask-image: linear-gradient(0deg, #000, transparent 34%); } /* design-lint-ignore: a mask */
 .mstage-fitline { display: inline-block; }
 .mstage-lift { -webkit-backdrop-filter: brightness(1.4); backdrop-filter: brightness(1.4); }
-.mstage-block { border-top: 4px solid var(--mstage-c); background: linear-gradient(180deg, color-mix(in srgb, var(--mstage-c) 26%, var(--jz-surface-2)), var(--jz-bg-raised) 60%); }
+.mstage-block { border-radius: 3px 3px 0 0; border-top: 4px solid var(--mstage-c); background: linear-gradient(180deg, color-mix(in srgb, var(--mstage-c) 26%, var(--jz-surface-2)), var(--jz-bg-raised) 60%); }
 .mstage-plate { width: 100%; height: 100%; padding: 1.5px; background: color-mix(in srgb, var(--jz-text) 14%, transparent); clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px); }
 .mstage-plate[data-lifted] { transform: translateY(-11px); }
 .mstage-plate-in { display: grid; width: 100%; height: 100%; place-items: center; background: linear-gradient(170deg, var(--jz-line), var(--jz-bg-raised) 55%, var(--jz-surface)); color: var(--jz-text); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }

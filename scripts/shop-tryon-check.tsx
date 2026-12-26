@@ -200,7 +200,8 @@ await closeSheets();
 // A themed set: every item, no set purchase.
 const themed = view.sets![0]!;
 await click($(`[data-shop-set='${themed.id}']`));
-check($$("[data-shop-bundle-item]").map((r) => r.getAttribute("data-shop-bundle-item")).join() === themed.items.map((i) => i.id).join(), `a themed set's sheet lists every item (${themed.name})`);
+// Changed 25 Dec 2026 (Joe's standing rule): the open sheet's rows; the sheet just closed leaves a copy that plays its exit (sheetExit.ts); before: every row on the page.
+check($$("[data-shop-bundle-item]").filter((r) => !r.closest("[data-jz-exit]")).map((r) => r.getAttribute("data-shop-bundle-item")).join() === themed.items.map((i) => i.id).join(), `a themed set's sheet lists every item (${themed.name})`);
 check(!$("[data-shop-buy-bundle]") && !!$("[data-shop-set-note]"), "…and has no set purchase (sold as a set in its own week)");
 const row = $(`[data-shop-set-row-buy='${themed.items[0]!.id}']`);
 await click(row);

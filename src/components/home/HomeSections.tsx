@@ -14,7 +14,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { GameIcon } from "@/components/app/GameIcon";
 import { JoulesBolt } from "@/components/pass/JoulesBolt";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
-import { Button, Icon, Progress, SectionHeader, type IconName } from "@/design/components";
+import { Button, GameTile, Icon, Progress, SectionHeader, type IconName } from "@/design/components";
 import { MiniCard, type CardLook } from "@/design/identity";
 import type { OverviewFriend } from "@/lib/data/friends.server";
 import { PUZZLE_REGISTRY, puzzleInfo, puzzleName } from "@/lib/duel/catalogue";
@@ -24,7 +24,7 @@ import { streakFlame, streakLabel, todayCards, type TodayCard } from "@/lib/home
 import type { PuzzleType } from "@/lib/duel/types";
 import { statusText } from "@/lib/friends/friends";
 import { gamePageHref } from "@/lib/nav/gamePage";
-import { bestOf, type PracticeProgressView } from "@/lib/practice/progress";
+import { bestOf, levelStarsOf, type PracticeProgressView } from "@/lib/practice/progress";
 import { usePass } from "@/lib/pass/passApi";
 import type { RatedPick } from "@/lib/rated/backend";
 import { pickLabel } from "@/lib/rated/rules";
@@ -222,12 +222,20 @@ export function RecentlyPlayed({ types, bests = null, explore = false }: { types
                 e.preventDefault();
                 openGame(router, type);
               }}
-              className="hp-recent-game jz-panel press"
+              aria-label={`${PUZZLE_REGISTRY[type].name}, ${lineOf(type)}`}
+              className="hp-recent-game press"
             >
-              <GameIcon type={type} size={112} />
-              <FitText className="hp-recent-name">
-                {PUZZLE_REGISTRY[type].name}
-              </FitText>
+              <GameTile
+                type={type}
+                size="card"
+                name={
+                  // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+                  <span aria-hidden="true" data-wrap-ok="">
+                    {PUZZLE_REGISTRY[type].name}
+                  </span>
+                }
+                stars={levelStarsOf(bests, type)}
+              />
               <FitText className="hp-recent-line">{lineOf(type)}</FitText>
             </a>
           </li>

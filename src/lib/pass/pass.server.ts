@@ -38,7 +38,7 @@ import {
 import { readProfile } from "@/lib/data/profiles.server";
 import { readRatedWeekMatches } from "@/lib/data/ratings.server";
 import { readIsTester } from "@/lib/data/shop.server";
-import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import { roomGroupOf } from "@/lib/duel/arcadeGroups";
 import { PUZZLE_CATALOGUE, RETIRED_TYPES, type GameInfo } from "@/lib/duel/catalogue";
 import { catalogue, recordItemGranted } from "@/lib/economy/economy.server";
 import { oweReward, payOwedRewards } from "@/lib/economy/owedRewards.server";
@@ -157,7 +157,7 @@ export async function activeSeason(
 
 export function categoryOf(game: string | null): GameCategory | null {
   if (!game) return null;
-  const group = arcadeGroupOf(game);
+  const group = roomGroupOf(game);
   if (group) return group;
   const info = (PUZZLE_CATALOGUE as Record<string, GameInfo | undefined>)[game];
   const cat = info?.category;

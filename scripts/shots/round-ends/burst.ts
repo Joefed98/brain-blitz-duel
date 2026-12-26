@@ -72,7 +72,17 @@ const end = (log: (seed: number) => { events: ArcadeInputEvent[]; state: BurstSt
   });
 };
 /** Mid-play in a level's own run: a beam just gone up, at the run's busiest moment. */
-const mid = (level: Level) => async (ctx: DriverCtx) => {
+type Worth = (s: BurstState) => number;
+const crowd: Worth = (s) => s.balls.length + new Set(s.balls.map((b) => b.size)).size;
+/** For the game's tile: a crowd low enough to stand in one picture with the cannon and its beam, none cut at its top. */
+export const low: Worth = (s) => {
+  const x = s.x / 256, balls = s.balls.map((b) => ({ x: b.x / 256, y: b.y / 256 - (s.worldH ?? 650), size: b.size }));
+  const near = balls.filter((b) => b.y > -225 && b.y < -25 && b.x > 30 && b.x < 360);
+  const cut = balls.filter((b) => b.y <= -225 && b.y > -270).length;
+  const beam = s.shots.some((q) => q.top / 256 < (s.worldH ?? 650) - 150);
+  return !beam || x < 80 || x > 310 ? 0 : near.reduce((n, b) => n + 1 + b.size * 0.6, 0) - cut * 2;
+};
+const mid = (level: Level, worthOf: Worth = crowd) => async (ctx: DriverCtx) => {
   const own = burstArtGameFor(BURST_REV_FUSION, level);
   // Its clock stays stopped there: the tool waits a second and a half before its picture.
   await ctx.page.clock.install();
@@ -80,7 +90,7 @@ const mid = (level: Level) => async (ctx: DriverCtx) => {
     const events = run(seed, level);
     let at = 0, most = 0;
     playedOut(own, seed, events, (s) => {
-      const worth = s.balls.length + new Set(s.balls.map((b) => b.size)).size;
+      const worth = worthOf(s);
       if (s.shots.length > 0 && worth > most) (most = worth), (at = s.tick);
       return false;
     });
@@ -91,6 +101,9 @@ const mid = (level: Level) => async (ctx: DriverCtx) => {
 export default {
   easy: { level: "easy", play: mid("easy") },
   expert: { level: "expert", play: mid("expert") },
+  tile: { play: mid("normal", low) },
+  "tile-expert": { level: "expert", play: mid("expert", low) },
+  "tile-easy": { level: "easy", play: mid("easy", low) },
   win: { play: end((seed) => playedOut(game, seed, run(seed))) },
   "loss-impact": { play: end((seed) => playedOut(game, seed, run(seed), 1600, idle)) },
   "loss-clock": { play: end((seed) => playedOut(game, seed, run(seed), 1600, dodge())) },

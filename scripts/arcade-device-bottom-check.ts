@@ -91,7 +91,7 @@ import type { PuzzleType } from "../src/lib/duel/types";
 import { freezeClock, gotoRetried, warmUp } from "./browser-load";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type Clip, type DeviceConfig } from "./device-emulation";
 import { columnFoot } from "./full-table-lib";
-import { practiceGameUrl, showPracticeSide } from "./practice-side-lib";
+import { practiceGameUrl, warmRound } from "./practice-side-lib";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -752,7 +752,8 @@ async function main() {
   try {
     const first = games[0] ?? (meteorModes.length ? "snake" : undefined);
     if (first)
-      await warmUp(browser, `${origin}/practice`, (page) => showPracticeSide(page, first, 180_000).then(() => page.getByRole("button", { name: gameDisplayName(first), exact: true }).first().waitFor({ timeout: 180_000 })), { verbose: VERBOSE });
+      // Changed 25 Dec 2026 (as arcade-play-check since 1 Dec): warm the first game's round, not just its tile.
+      await warmUp(browser, practiceGameUrl(origin, first), (page) => warmRound(page), { verbose: VERBOSE });
     for (const game of games) {
       phase = `${game}'s layout pass`;
       const context = await browser.newContext({ viewport: { width: 375, height: 667 } });

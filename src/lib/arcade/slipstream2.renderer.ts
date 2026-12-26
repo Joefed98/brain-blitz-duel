@@ -403,7 +403,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 /** The whole picture over the bounds; `see` is the part of it that shows, and what lies outside it is skipped. */
 export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds, see: DayBounds = b): void {
-  // A slow phone's picture (coarse): the far seats half as full, each supporter a touch wider, and fewer threads of air.
+  // The far seats are drawn thinner with each supporter a touch bigger. A slow phone's picture (coarse) has fewer threads of air.
   const coarse = arcadeReducedEffects(), still = reducedMotion(), now = still ? 0 : typeof performance === "undefined" ? 0 : performance.now(), fin = finishOf(state, now), over = fin !== null;
   const run = fin ? slipstreamEndRun(fin.win, fin.cause, fin.t) : { on: 0, ticks: 0 };
   const s = state.pos / SS_M + run.on, e = slipstreamRideE(state.lat, state.height), clock = still ? 0 : state.tick / 60 + (fin?.t ?? 0);
@@ -469,18 +469,18 @@ export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds
     const A = P[i]!, B = P[i + 1]!, d = A.seat, top = A.top, end = B.top;
     const rows = DAY_HALL.rows, seats = standOf(i);
     if (L.fill(seats, z > 60 ? "#5a6a94" : "#33426e") && sheet) { // design-lint-ignore: game art (the stands)
-      const skip = z > (coarse ? 18 : 45) ? 2 : 1, people = (supporters[i] ??= Array.from({ length: rows * 4 }, (_, n) => {
+      const skip = z > 18 ? 2 : 1, thin = z > 42 ? 2 : 1, big = thin > 1 ? 1.35 : skip > 1 ? 1.15 : 1, people = (supporters[i] ??= Array.from({ length: rows * 4 }, (_, n) => {
         const r = n >> 2, j = n & 3, id = i * 53 + r * 7 + j;
         return { at: dayFlat(A.s + ((j + f01(id, 1) * 0.5) * STEP) / 4, d.d + r * 0.92 + 0.45, d.y + r * 0.56), id, keen: f01(id, 2), pace: 5 + 3 * f01(id, 3), look: artHash(id, 4) };
       }));
-      for (let r = rows - 1; r >= 0; r--) for (let j = 0; j < 4; j += skip) {
+      for (let r = rows - 1; r >= 0; r -= thin) for (let j = (r >> 1) & (skip - 1); j < 4; j += skip) {
         const { at, id, keen, pace, look } = people[r * 4 + j]!, c = L.at(at);
         if (!c || c.x < see.x0 - c.k || c.x > see.x1 + c.k || c.y < see.y0 - 5 || c.y - c.k * 2.4 > see.y1) continue;
-        const arms = keen < cheer ? 1 : 0, bob = arms && !still ? Math.abs(Math.sin(clock * pace + id)) * 0.12 : 0, H = c.k * 1.75 * (skip > 1 ? 1.25 : 1), k = look % (SHIRTS.length * 3);
+        const arms = keen < cheer ? 1 : 0, bob = arms && !still ? Math.abs(Math.sin(clock * pace + id)) * 0.12 : 0, H = c.k * 1.75 * big, k = look % (SHIRTS.length * 3);
         if (cast) {
           // Arms up or one up as he cheers; clapping, or on a loss his hands on his head.
           const pose = arms ? (id % 5 < 3 ? 0 : 2) : over && !fin.win && id % 5 < 2 ? 3 : 1;
-          drawCut(ctx, cast, FANS[(look % 7) * 4 + pose]!, c.x, c.y - bob * c.k, c.k * (skip > 1 ? 1.25 : 1));
+          drawCut(ctx, cast, FANS[(look % 7) * 4 + pose]!, c.x, c.y - bob * c.k, c.k * big);
         } else ctx.drawImage(sheet, k * FAN, arms * FAN * 2, FAN, FAN * 2, c.x - H / 4, c.y - H - bob * c.k, H / 2, H);
       }
     }

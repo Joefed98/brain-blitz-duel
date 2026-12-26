@@ -1,3 +1,4 @@
+import { roomFor } from "./longRound";
 import { gameDisplayName } from "./gameNames";
 /**
  * Server-only Wordsmith logic: board generation, word checking and scoring.
@@ -190,7 +191,7 @@ export function gradeWordsmith(
   const charge = (puzzle.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
   let charges = nucleusStart(puzzle.letters);
 
-  for (const candidate of rawAnswer.slice(0, 3_000).split(",")) {
+  for (const candidate of rawAnswer.slice(0, roomFor(3_000)).split(",")) {
     const verdict = checkWordsmithWord(puzzle.letters, candidate, seen, undefined, wordsmithMinLength(puzzle));
     if (!verdict.valid) continue;
     if (charge) {

@@ -181,6 +181,16 @@ const CASES: Case[] = [
 ];
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+/**
+ * --part=k/n (24 Dec 2026): Spacewalk's 200 opening states are 800 full courses to generate (~4.5 min whole). Part 1 runs
+ * every check but those of the seeds it does not own; each other part starts only its own seeds' states, on every game.
+ * Together the n parts start exactly the 200 seeds a whole run does.
+ */
+const [PART, PARTS] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS)) {
+  console.log(`FAIL: bad --part=${PART}/${PARTS}`);
+  process.exit(1);
+}
 for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type))) {
   const t0 = Date.now();
   const n0 = checks;
@@ -209,11 +219,13 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     const runTicks = c.gameFor(c.rev).runTicks;
     let inside = 0;
     const starts = new Set<number>();
+    let begun = 0;
     for (let k = 1; k <= 200; k++) {
       const seed = k * 7919;
       const w = ocWindow(seed, runTicks);
       starts.add(w.from);
       if (w.to - w.from === OC_TICKS && w.from >= runTicks / 4 && w.to <= (runTicks * 65) / 100) inside++;
+      if (k % PARTS !== PART - 1) continue;
       for (const l of LEVELS) {
         const s = c.gameFor(c.rev, levelOf(l)).init(seed);
         if (JSON.stringify(s.oc) !== JSON.stringify(w) || s.ocExtra !== 0) {
@@ -221,9 +233,15 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
           break;
         }
       }
+      begun++;
     }
     ok(inside === 200, `${T}: 200 of 200 windows are 8 s, inside 25 %–65 % of the ${runTicks / 60} s run (${inside})`);
     ok(starts.size > 80, `${T}: the start moves with the seed (${starts.size} different starts over 200 seeds)`);
+    ok(begun === Math.floor((200 - (PART - 1)) / PARTS) + (PART > 1 ? 1 : 0), `${T}: ${begun} seeds' states started in part ${PART}/${PARTS}`);
+  }
+  if (PART > 1) {
+    console.log(`  ${T}: part ${PART}/${PARTS}'s opening states, ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
+    continue;
   }
 
   /* 3. The same play */

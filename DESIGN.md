@@ -22,12 +22,15 @@ colours kept on game screens, art drawn in-house (no paid commissions).
 3. **One font: Archivo.** In app screens and game chrome (intro, frame, reveal). Game art inside the play area
    is the exception (section 9): Press Start 2P for Retro art and JetBrains Mono where canvas art names it. No Space Grotesk, Inter, Saira, Manrope or JetBrains Mono in new work.
 4. **Gold means act, you, or first place.** Nothing else is gold. At most one gold button per screen.
+   The Joulz group's `--group-joulz` (#C08400, Joe, 25 Dec 2026) is a deep bolt, not this gold: it marks that group's
+   games like any other `--group-*` and is never used for act, you or first. Its chip text stays that deep.
 5. **Gradients only on metal.** Gold buttons, the podium, medals, trophies and rank emblems. No gradient text, no
    glow or sheen on app chrome. Game worlds may glow; the frame around them may not. **The current texture on metal
    only:** the faint drifting lines (`Current`, section 7) go on those same metal surfaces and nowhere else, never on
    a panel, a button face, text or a game world. **The one named exception: `LiveWord`** (section 5; stage 4, 30 Nov
    2026, Joe): its arrival runs a band of light clipped to the letters, then soft pulses, and rests in a flat colour.
-   No other text in app chrome may carry a gradient.
+   No other text in app chrome may carry a gradient but one more, signed by Joe on 25 Dec 2026: **the round title's giant
+   number** (`.mstage-num`, the room moments' round 2), white into its category's colour at the foot. Nothing else.
    **The tab pages are lit (Joe, 24 Dec 2026):** Home, Games, Compete, Shop, You and the lobby sit on the slate page and
    their cards, pills and switches carry a gradient, a light top edge and a drop shadow (section 8, "The slate page").
    Every other screen keeps the rule above.
@@ -47,6 +50,11 @@ colours kept on game screens, art drawn in-house (no paid commissions).
    loading mark is the app icon's own (`src/design/bolt-art.css`, drawn by `scripts/brand-icons.ts`), never grey or empty: in the
    opening it starts as the same bolt unlit, a dark gold, and the icon's full bright gold and glow rise through it. The icon's ground is `linear-gradient(160deg, --jz-icon-ground-1, --jz-icon-ground-2)`.
    The `--jz-icon-*` tokens are for the icon and the opening only.
+   **The no-clock round's named exception** (25 Dec 2026, Joe's signed sheets, `docs/build-dec-2026/no-clock/README.md`): practice
+   with no clock is the one pale play screen. The press of "No clock" lets pale light spread from the silver button over the
+   page, and the header, the frame round the board, the sheets and their buttons stay pale from there to the end (the
+   `--jz-lights-*` tokens, the same in both themes), with "No clock, no score" always in the header, so it can never be taken
+   for a scored round. The board keeps its own colours. Nothing else may use those tokens. Under Reduce Motion nothing spreads.
    **The slate on the room screens** (24 Dec 2026, Joe): Rooms, the lobby, Match found, finished early and the TV stand
    on the results screens' slate and soft sheen (`.jz-results-bg`; ask for it with `PhoneShell results`, never copy it).
    Match found also lights each half of the page in its player's colour, meeting in cyan. Nothing else there glows.
@@ -235,8 +243,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 | `--jz-cut-lg` | 14 px angled corners, top-left and bottom-right | Gold and other primary buttons, feature cards (daily, challenge, head-to-head), game cards, the podium blocks |
 | `--jz-cut-sm` | 8 px angled corners | Small primary buttons (Play on a daily card), the LIVE tag |
 | `--jz-radius-sm` | 8 px | Avatars and tags, a segment inside its control |
-| `--jz-radius-md` | 12 px | Rows, secondary and mode buttons, inputs, toasts, the segmented control |
-| `--jz-radius-lg` | 16 px | Panels, tiles, stat tiles, game tile art inside its 3 px category border |
+| `--jz-radius-md` | 12 px | Game tile cards (frame B), rows, secondary and mode buttons, inputs, toasts, the segmented control |
+| `--jz-radius-lg` | 16 px | Panels, stat tiles, game tile art inside its 3 px category border |
 | `--jz-radius-sheet` | 20 px top corners | Bottom sheets |
 | `--jz-round` | 999 px | Avatars, medals, pills, chips, status dots |
 
@@ -278,7 +286,7 @@ component gallery, `/dev-design` (development builds only).
 | `Toast` | info, live, error (a 3 px edge in the tone); `as="button"` when the toast opens something | the four toast and banner patterns |
 | `Skeleton` | text line, row, card, tile; `SkeletonPage` for a loading page of known shape | `Dots` where a layout is known (rooms, the daily, challenges loading); dots stay for short waits ("Scoring…") |
 | `LiveTag` | LIVE (red), NEXT (cyan) | the public game's live dot |
-| `GameTile` | S 56, M 100, L full width; with best score and charge bar; `card` the guide's tile (art, name bottom left, `stars` bottom right) | Practice rows' icon, Warm up tiles |
+| `GameTile` | S 56, M 100, L full width; with best score and charge bar; `card` the framed tile (the picture at full colour down to a name plate in the category colour at 30 %, `--jz-tile-plate`; stars on its tab, motif at the right) | Practice rows' icon, Warm up tiles |
 | `Nameplate` | strip (standings, lobby), full, mini; the avatar disc (PlayerBadge) inside | `PlayerBadge` layouts |
 | `Medal` | the approved medal art (docs/art) for 1st–3rd, no numbers; the plain number from 4th; a shared place adds an "=" tag; S 22, M 36, L 64 wide | `Medal.tsx`'s placeholder discs (F5) |
 | `TabBar` | phone bar and desktop rail from one list (`TABS`) | the two copies in `AppTabBar` and `AppRail` |
@@ -411,6 +419,12 @@ is there whole from the first frame, never part of an entrance**. New screens us
 Keep the existing signature solve burst and room moments (Prepare to Duel, round titles, winner reveal). They are
 the only places motion gets theatrical. No bounce easing on app chrome. Reduced motion: hard rule 8.
 
+**The room moments' stage (signed round 2, 25 Dec 2026):** one hall for every room and match moment, sharp slats and a slate floor,
+the light at the screen's own sharpness. Player cards on it are lit so their art reads (`.mstage-lit` in
+`src/components/moments/stage/stage.css`, `LIFT` in `src/design/identity/card/paintCard.ts`, the `--jz-lit-*` tokens). That
+look is for those moments only: the same card elsewhere keeps its own. A card there is never left standing in the dark, and
+Captain Joulz makes his full entrance in the final only.
+
 ### Bolt motifs (28 Nov 2026)
 
 Electricity is Joulz's motion language. Four motifs and one texture, in `src/design/motifs/` (import from
@@ -520,6 +534,11 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   round (12 px rivals, your 16 px gold-ringed dot, exact ties joined by "="; FINAL and your dot alone in the final
   round), the gold score (practice's quiet "Best" before it, a room puzzle's place in quiet text), a hairline and the
   44 x 44 menu. The header never changes for Overcharge: a small event pill at the game region's foot says it.
+- **The event ticker** (signed Dec 2026, "standing still"; `src/components/live/EventTicker.tsx`, `docs/live/ticker.md`): a
+  30 px strip of its own between the live header and the game, in rooms and ranked matches, saying what the other players are
+  doing in the fewest plain words. Lines stand side by side, the newest at the right; the row steps left only when one lands.
+  Each line is a wash of its player's colour (a named exception to hard rule 5), yours gold. It shows only in a game that keeps
+  its size under it (`src/lib/live/ticker/room.ts`), and never tells a held score. Reduce Motion: nothing moves.
 - **The answer reveal** (option B, signed Dec 2026; `docs/design/answer-reveal/round-3/`): the Hybrid A head, then the
   score strip (`src/components/results/ScoreStrip.tsx`: the stored number with "/200", the tier word from 150 or the
   outcome under it, one line of detail, Breakdown; a 3 px line filling by the share of 200; coral under 100, cyan from

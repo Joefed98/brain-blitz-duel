@@ -30,6 +30,7 @@ online only. No game's rules, scoring, grading or stamps changed.
 
 About 16 MB on a phone with every pack full (offline-check reports the browser's own figure): app files ~4.5 MB,
 sounds and music ~8 MB, tile images, fonts and icons ~1.5 MB, ~760 deals ~1 MB. The budget is 64 MB (60 MB until 21 Dec 2026, when the new-games batch took the offline pack to 61 MB).
+The 416 px tiles (`public/tiles-416`, 25 Dec 2026) are never downloaded ahead or kept: with no signal the worker gives the kept 208 px tile instead.
 
 The 135 sounds and music copied from Lovable's asset store into `public/sounds/` (7 Nov 2026, Route B prep; listed
 in `assets-archive/lovable-sounds/sources.json`, about 64 MB) are not part of the install download, as when they

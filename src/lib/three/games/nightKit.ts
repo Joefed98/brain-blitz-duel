@@ -433,7 +433,7 @@ export class Puffs {
   private readonly big = new Float32Array(PUFFS).fill(1);
   private next = 0;
   private due = 0;
-  constructor(colour: string, private readonly px: () => number, private readonly o: { hard?: boolean; op?: number; snow?: boolean } = {}) {
+  constructor(colour: string, private readonly px: () => number, private readonly o: { hard?: boolean; op?: number; snow?: boolean; round?: boolean } = {}) {
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(this.pos, 3));
     g.setAttribute("look", new BufferAttribute(this.look, 3));
@@ -442,6 +442,11 @@ export class Puffs {
       if (o.hard) {
         c.fillStyle = "#ffffff"; // design-lint-ignore: 3D game art (a grain of snow)
         c.beginPath();
+        if (o.round) {
+          c.arc(64, 64, 46, 0, 7);
+          c.fill();
+          return;
+        }
         c.moveTo(64, 14);
         c.lineTo(112, 50);
         c.lineTo(92, 108);
@@ -462,7 +467,7 @@ export class Puffs {
       transparent: true, depthWrite: false, blending: NormalBlending,
       uniforms: { map: { value: t }, c: { value: new Color(colour) }, k: { value: 800 } },
       vertexShader: "attribute vec3 look; varying vec2 v; uniform float k; void main(){ v=look.yz; vec4 p=modelViewMatrix*vec4(position,1.); gl_PointSize=min(look.x*k*.62/-p.z,k*.3); gl_Position=projectionMatrix*p; }",
-      fragmentShader: "uniform sampler2D map; uniform vec3 c; varying vec2 v; void main(){ vec2 q=gl_PointCoord-.5; float a=v.y; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q+.5; vec4 t=texture2D(map,q); " + (o.hard ? "gl_FragColor=vec4(c*mix(vec3(.66,.77,.95),vec3(1.),step(.38,fract(a*3.7))),t.a*v.x); }" : "gl_FragColor=vec4(c*t.rgb,t.a*v.x); }"),
+      fragmentShader: "uniform sampler2D map; uniform vec3 c; varying vec2 v; void main(){ vec2 q=gl_PointCoord-.5; float a=v.y; q=mat2(cos(a),-sin(a),sin(a),cos(a))*q+.5; vec4 t=texture2D(map,q); " + (o.round ? "gl_FragColor=vec4(c,t.a*v.x); }" : o.hard ? "gl_FragColor=vec4(c*mix(vec3(.66,.77,.95),vec3(1.),step(.38,fract(a*3.7))),t.a*v.x); }" : "gl_FragColor=vec4(c*t.rgb,t.a*v.x); }"),
     });
     this.points = new Points(g, m);
     this.points.frustumCulled = false;

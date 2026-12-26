@@ -73,6 +73,8 @@ import { FH_INPUT_PICK, FH_STD_SPEC_V3, fhColumn, fhPicking } from "../src/lib/a
 import { withDealOptions, setDealPin } from "../src/lib/duel/dealEra";
 // 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
 setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
+// Changed 24 Dec 2026 (Joe's standing rule): Summit's later tables (tripeaksRev 6 and 7, 22 Dec 2026) are pinned off too, so these lines read tripeaksRev 5's deals.
+setDealPin("tripeaksPreTable", true); setDealPin("tripeaksPreStock", true);
 import { stdSpeed as stdSpeedOf } from "../src/lib/arcade/arcadeStandard";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 
@@ -518,7 +520,8 @@ const x14 = (total: number) => Math.min(200, Math.floor((total * 7) / 5));
 
   // Free Cell rev 4: the 40-card deal, every rev-4 bank deal's par line at 200, the re-fitted parts.
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps: Free Cell freecellRev 6, Summit tripeaksRev 4; d6-normal-stamps-check proves them).
-  ok(FC_REV === 6 && (generatePuzzle("freecell") as { freecellRev: number }).freecellRev === 6, "freecell: rooms deal freecellRev 6");
+  // Changed 24 Dec 2026 (Joe's standing rule): freecellRev 6 is dealt under its era pin (freecellRev 7, the full table, and 8 after it, 22 Dec 2026).
+  ok(FC_REV === 7 && withDealOptions({ pins: ["freecellPreTable"] }, () => (generatePuzzle("freecell") as { freecellRev: number }).freecellRev) === 6, "freecell: freecellRev 6 is dealt under its era pin");
   let all4 = true;
   let deal40 = true;
   for (let i = 0; i < FC_DEALS_V4.length; i++) {

@@ -9,7 +9,7 @@
  */
 import { FK8_AIM, FK8_BALL_R, FK8_GOAL_H, FK8_GOAL_HALF_W, FK8_KICKS, FK8_OUT_GOAL, FK8_OUT_SAVED, FK8_OUT_WALL, FK8_OVER, FK8_SETTLE, FK8_SETUP, fk8Hoop, fk8KickOf, fk8StrikePoint, type Fk8State } from "./freekickV8";
 import { FK8_W, fk8Camera, fk8Px, fk8PxPerMetre, fk8RingShare, fk8View } from "./freekickV8.view";
-import { fk10HeroAt, fk10KeeperJoints, fk10Trace } from "./freekickV10.pose";
+import { FK10_HERO_SIZE, fk10HeroAt, fk10KeeperJoints, fk10Trace } from "./freekickV10.pose";
 import { FK10_KEEPER_Z } from "./freekickV10";
 import { fk10BallPlace, type Fk8End } from "./freekickV8.end";
 import { FREEKICK_FLAT as CUT, FREEKICK_FLAT_URL, FREEKICK_KEEPER_AT } from "./freekickFlat.data";
@@ -262,8 +262,9 @@ function drawKeeper(ctx: CanvasRenderingContext2D, img: HTMLCanvasElement, cam: 
   const j = fk10KeeperJoints(s), z = FK10_KEEPER_Z, m = fk8PxPerMetre(cam, 0, 900, z), x = j.pelvis[0];
   shadow(ctx, cam, x * 1000, z, 0.75, 0.55);
   if (hold > 0.5) {
-    const c = fk8Px(cam, x * 1000, 0, 550);
-    drawCut(ctx, img, CUT.kclaim, c.x, c.y, fk8PxPerMetre(cam, 0, 900, 550));
+    // Down on the grass with it in both hands, his head the way he went.
+    const c = fk8Px(cam, x * 1000, 0, 450);
+    drawCut(ctx, img, CUT.kclaim, c.x, c.y, fk8PxPerMetre(cam, 0, 900, 450), 0, (Math.abs(j.head[0] - x) > 0.3 ? j.head[0] - x : x) < 0);
     return;
   }
   const f = s.fly, done = (s.phase === FK8_SETTLE || s.phase === FK8_OVER) && f?.outT ? (s.phase === FK8_OVER ? 99 : f.t - f.outT) : -1;
@@ -311,21 +312,21 @@ export function drawFreekick10Flat(ctx: CanvasRenderingContext2D, s: Fk8State, f
   }
   floodlights(ctx, f.lampY - 22, (bank) => (dark ? 1 - 0.95 * ease((end!.p * 1.5 - 0.3 * bank) * 5) : 1 + 0.9 * win - 0.72 * dim));
   if (win > 0) {
-    // Four beams off the roof, sweeping slowly.
+    // A mast's beam each, crossed over the ground at the flash's height and swinging back out as it settles (the signed clip).
+    const t = end!.p * 3.3, flash = ease(t / 0.75) * (1 - 0.62 * ease((t - 1.05) / 1.1)), swing = ease((t - 0.7) / 1.6);
     ctx.globalCompositeOperation = "lighter";
-    for (const [i, [x, tx]] of ([[62, 250], [150, 40], [240, 350], [328, 140]] as const).entries()) {
-      const far = tx + 26 * Math.sin(sec * 1.3 + i * 1.7), y0 = f.lampY + 22, y1 = h * 0.78;
-      const g = ctx.createLinearGradient(0, y0, 0, y1);
-      g.addColorStop(0, `rgba(188,214,255,${(0.17 * win * (1 - 0.35 * end!.p)).toFixed(3)})`);
-      g.addColorStop(1, "rgba(188,214,255,0)");
+    for (const [x, far] of [[52, 300 - 130 * swing], [338, 90 + 130 * swing]] as const) {
+      const y1 = h * 0.72, g = ctx.createLinearGradient(0, 0, 0, y1);
+      g.addColorStop(0, `rgba(219,231,255,${(0.2 * flash).toFixed(3)})`);
+      g.addColorStop(1, "rgba(219,231,255,0)");
       ctx.fillStyle = g;
       // Three widths laid over each other: a soft edge.
       for (const w of [1, 0.72, 0.42]) {
         ctx.beginPath();
-        ctx.moveTo(x - 4 * w, y0);
-        ctx.lineTo(x + 4 * w, y0);
-        ctx.lineTo(far + 50 * w, y1);
-        ctx.lineTo(far - 50 * w, y1);
+        ctx.moveTo(x - 14 * w, 0);
+        ctx.lineTo(x + 14 * w, 0);
+        ctx.lineTo(far + 80 * w, y1);
+        ctx.lineTo(far - 80 * w, y1);
         ctx.fill();
       }
     }
@@ -349,7 +350,8 @@ export function drawFreekick10Flat(ctx: CanvasRenderingContext2D, s: Fk8State, f
   }
   /* The ball: the sim's, then what the net, the grass or the keeper does with it. */
   const hold = end && !end.win && end.cause === "save" && out === FK8_OUT_SAVED ? ease((end.p - 0.18) / 0.3) : 0;
-  const keep = fk10KeeperJoints(s), claim = hold > 0 ? { x: keep.pelvis[0] + 0.03, y: 1.02, z: 0.97, k: hold } : null;
+  const keep = fk10KeeperJoints(s), lies = (Math.abs(keep.head[0] - keep.pelvis[0]) > 0.3 ? keep.head[0] - keep.pelvis[0] : keep.pelvis[0]) < 0 ? -1 : 1;
+  const claim = hold > 0 ? { x: keep.pelvis[0] + lies * 0.78, y: 0.16, z: 0.81, k: hold } : null;
   const ball = fk10BallPlace(s, end, { x: pose.ball.x / 1000, y: pose.ball.y / 1000, z: pose.ball.z / 1000 }, FK8_BALL_R / 1000, claim);
   const drawBall = () => {
     const c = fk8Px(cam, ball.x * 1000, ball.y * 1000, ball.z * 1000), m = fk8PxPerMetre(cam, ball.x * 1000, ball.y * 1000, ball.z * 1000);
@@ -427,7 +429,7 @@ export function drawFreekick10Flat(ctx: CanvasRenderingContext2D, s: Fk8State, f
     }
   };
   if (!far && !(end && !end.win && ball.z > 2)) drawBall();
-  const at = fk10HeroAt(s), hx = at.x * 1000, hz = at.z * 1000, hc = fk8Px(cam, hx, 0, hz), hm = fk8PxPerMetre(cam, hx, 900, hz);
+  const at = fk10HeroAt(s), hx = at.x * 1000, hz = at.z * 1000, hc = fk8Px(cam, hx, 0, hz), hm = fk8PxPerMetre(cam, hx, 900, hz) * FK10_HERO_SIZE;
   shadow(ctx, cam, hx, hz, 0.62, 0.6);
   drawCut(ctx, img, heroCut(s, end), hc.x, hc.y - (end?.win && !end.still ? 0.1 * Math.abs(Math.sin(sec * 7)) * win * hm : 0), hm);
   shade();

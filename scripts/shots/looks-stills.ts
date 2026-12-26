@@ -5,6 +5,7 @@
  *
  *   bun scripts/shots/looks-stills.ts <type> --out=<dir> [--sizes=390x844,375x667] [--level=normal] [--only=a,b] [--2d] [--scale=1] [--reveal]
  *
+ * --only=win@0.3: that finish at 0.3 of its length (named win-0.3).
  * --reveal: the game's own reveal of a run (the stills file's `answer`) instead.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -34,7 +35,14 @@ const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.sl
 const { stills, puzzle, answer, states } = (await import(`./stills/${type}.ts`)) as { stills: (level: string) => Record<string, Still>; puzzle: (level: string) => object; answer?: (level: string) => string; states?: (level: string) => { tick: number }[] };
 const level = arg("level") ?? "normal";
 const only = arg("only")?.split(",");
-const all = Object.entries(stills(level)).filter(([k]) => !only || only.includes(k));
+// `--only=win@0.2,win@0.5`: a finish at the beats asked for (how far it has run).
+const moments = stills(level);
+const all: [string, Still][] = only
+  ? only.flatMap((k) => {
+      const [name, p] = k.split("@"), s = moments[name!];
+      return s ? [[k.replace("@", "-"), p ? { ...s, p: Number(p) } : s] as [string, Still]] : [];
+    })
+  : Object.entries(moments);
 const out = arg("out")!;
 mkdirSync(out, { recursive: true });
 for (const size of (arg("sizes") ?? "390x844,375x667").split(",")) {
