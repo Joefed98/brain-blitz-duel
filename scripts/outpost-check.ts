@@ -39,13 +39,27 @@ import { outpostOracleRun } from "./outpost-oracle";
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];
 let passes = 0;
+/**
+ * --part=k/n (25 Dec 2026: the whole check runs past 5 minutes on a busy machine): the slow jobs, each level's 200 runs
+ * and each level's builds without a special, are dealt round the parts; part 1 also runs everything quick. Together the
+ * parts check exactly what one whole run does.
+ */
+const partArg = process.argv.find((a) => a.startsWith("--part="))?.slice(7);
+const [PART, PARTS] = partArg ? (partArg.split("/").map(Number) as [number, number]) : [1, 1];
+if (!(Number.isInteger(PART) && Number.isInteger(PARTS) && PART >= 1 && PART <= PARTS)) {
+  console.log(`FAIL outpost-check: bad --part=${partArg}`);
+  process.exit(1);
+}
+const JOBS = ["taps:expert", "taps:hard", "runs:expert", "runs:hard", "runs:normal", "runs:easy", "taps:easy"];
+const mine = (job: string) => JOBS.indexOf(job) % PARTS === PART - 1;
+const quick = PART === 1;
 function ok(cond: boolean, label: string): void {
   if (cond) passes++;
   else failures.push(label);
 }
 
 /* 1. The levels. */
-for (const level of ["easy", "hard", "expert"] as const) {
+for (const level of quick ? (["easy", "hard", "expert"] as const) : []) {
   const plain = GAME_LEVELS.outpost?.levels[level]?.settings as Record<string, unknown> | undefined;
   const r = OP_LEVEL_RULES[level];
   const mp = opMap(level);
@@ -57,10 +71,10 @@ for (const level of ["easy", "hard", "expert"] as const) {
     `levels: GAME_LEVELS.outpost.${level} mirrors outpostRev 2's settings, and outpostRev 1 keeps its own`,
   );
 }
-for (let i = 1; i < OP_LEVELS.length; i++) {
+for (let i = 1; quick && i < OP_LEVELS.length; i++) {
   ok(OP_LEVEL_RULES[OP_LEVELS[i]!].waves > OP_LEVEL_RULES[OP_LEVELS[i - 1]!].waves, `levels: ${OP_LEVELS[i]} has more waves than ${OP_LEVELS[i - 1]}`);
 }
-{
+if (quick) {
   const ground = (l: OpLevel) => opMap(l).paths.filter((p) => !p.flown).length;
   const has = (l: OpLevel, ty: number) => OP_LEVEL_RULES[l].mix.some((w) => w.some(([t]) => t === ty));
   ok(opMap("easy").gates.length === 1 && opMap("normal").gates.length === 1 && opMap("hard").gates.length === 2 && opMap("expert").gates.length === 2, "levels: Easy and Normal one gate, Hard and Expert two");
@@ -73,6 +87,7 @@ for (let i = 1; i < OP_LEVELS.length; i++) {
 const seeds = [...Array.from({ length: FULL ? 100 : 24 }, (_, i) => i), ...Array.from({ length: FULL ? 100 : 24 }, (_, i) => 10000 + i)];
 const ALL_PATHS = OP_PATH_KEYS.flat() as string[];
 for (const level of OP_LEVELS) {
+  if (!mine(`runs:${level}`)) continue;
   let all = true;
   let worst = "";
   const used = new Map<string, number>();
@@ -104,15 +119,16 @@ for (const level of OP_LEVELS) {
     return false;
   };
   const sample = seeds.slice(0, FULL ? 24 : 6);
-  ok(sample.every((seed) => tapless("easy", seed)), `taps: on every Easy deal sampled (${sample.length}) a build that never fires a special still reaches 200`);
+  if (mine("taps:easy")) ok(sample.every((seed) => tapless("easy", seed)), `taps: on every Easy deal sampled (${sample.length}) a build that never fires a special still reaches 200`);
   for (const level of ["hard", "expert"] as const) {
+    if (!mine(`taps:${level}`)) continue;
     const wins = sample.filter((seed) => tapless(level, seed));
     ok(wins.length === 0, `taps: at ${level} no build that never fires a special reaches 200 on any deal sampled (${sample.length})${wins.length ? `; it did on ${wins.join(", ")}` : ""}`);
   }
 }
 
 /* 5. The run and the replay. */
-{
+if (quick) {
   const level: OpLevel = "normal";
   const { raw, result } = outpostOracleRun(77, level);
   const again = outpostOracleRun(77, level);
@@ -154,7 +170,7 @@ for (const level of OP_LEVELS) {
 }
 
 /* 6. The engine's rules in the sim's source. */
-{
+if (quick) {
   const src = readFileSync(new URL("../src/lib/arcade/outpost.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
   ok(!/Math\.random|Date\.|performance\.|Math\.(sin|cos|sqrt|atan|hypot|pow)\b/.test(src), "engine: no Math.random, clock or float trig in the sim");
   let s = opInit(4, "expert");
@@ -171,7 +187,7 @@ for (const level of OP_LEVELS) {
 }
 
 /* 7. Rooms, names and words. */
-{
+if (quick) {
   // Changed 22 Dec 2026 (routine consequence of outpostRev 2): outpostRev 1 deals under its pin.
   const old = { pins: ["outpostPreCrossing"] as const };
   const dealt = withDealOptions(old, () => generateOutpost());

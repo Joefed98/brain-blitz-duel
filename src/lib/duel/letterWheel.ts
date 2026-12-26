@@ -4,6 +4,7 @@
  * the server matches each against the stored crossword.
  */
 
+import { roomFor } from "./longRound";
 import { finishParts, partialParts, PUZZLE_EFFICIENCY_POINTS, PUZZLE_SPEED_POINTS, scoreRev1 } from "./puzzleScoreRev";
 import { speedBonusCurve } from "./speedPar";
 import type { LetterWheelSlot } from "./types";
@@ -65,14 +66,14 @@ export function lwUsesLog(puzzle: unknown): boolean {
 
 /** wheelRev 1 answer: every submitted trace (3+ letters), in order. */
 export function lwEncodeLog(traces: readonly string[]): string {
-  return traces.slice(0, LW_MAX_TRACES).join(",");
+  return traces.slice(0, roomFor(LW_MAX_TRACES)).join(",");
 }
 
 /** The traces in a wheelRev 1 answer (letters only, 3–8 long; anything else is dropped). */
 export function lwDecodeLog(answer: string): string[] {
   return String(answer ?? "")
     .split(",")
-    .slice(0, LW_MAX_TRACES)
+    .slice(0, roomFor(LW_MAX_TRACES))
     .map((w) => w.trim().toUpperCase())
     .filter((w) => /^[A-Z]{3,8}$/.test(w));
 }
@@ -228,7 +229,7 @@ export function lwSlotCells(slot: LetterWheelSlot, cols: number): number[] {
 export function lwDecode(answer: string): string[] {
   return String(answer ?? "")
     .split(",")
-    .slice(0, LW_MAX_WORDS)
+    .slice(0, roomFor(LW_MAX_WORDS))
     .map((w) => w.trim().toUpperCase())
     .filter((w) => /^[A-Z]{3,8}$/.test(w));
 }

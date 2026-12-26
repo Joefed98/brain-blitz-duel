@@ -67,6 +67,17 @@ A download that runs out of room is undone, not left half stored, and the last w
 fit but not all the art does, the pictures come first, then sounds, then music. It is not tried again for a day, or
 until the next build.
 
+## What the server holds to (26 Dec 2026)
+
+- **Kept or an error.** A run the server can't store, or whose player it can't read, is answered with an error, so the
+  phone keeps it and sends it again. A grade means it is stored.
+- **Whose it is.** A live deal carries its player inside the seal, and a queued run may name its own (`player`). Another
+  player's sign-in is refused; the answer says whom it was kept for.
+- **Only the phone timed it.** A run from the queue is stored with `timing = 'phone'`. Stars, best scores and challenges
+  count, but a coin challenge that depends on the time taken needs a run played online (Joe, 26 Dec 2026;
+  `withoutPhoneTime` in practiceChallenges.ts), and it is never a recorded ranked opponent.
+- **Once.** A deal's answer and play are remembered for 400 days.
+
 ## Sending the queue (24 Dec 2026)
 
 - One tab sends at a time (a Web Lock, `joulz-offline-queue`); the others wait, then read what is left.

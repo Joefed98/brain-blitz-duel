@@ -273,6 +273,15 @@ const BATCH_1: Spec[] = [
   { file: PR, name: "practiceGenerateFn", good: { type: "reaction", example: false }, fields: { type: "text", example: "bool", track: "text" } },
   { file: PR, name: "practiceSameDealFn", good: { puzzle: PUZZLE, sealed: "x" }, fields: { puzzle: "object", sealed: "text" } },
   { file: PR, name: "practiceStartFn", good: { sealed: "x" }, fields: { sealed: "text" } },
+  // Practice with no clock (25 Dec 2026, docs/build-dec-2026/no-clock/README.md).
+  { file: PR, name: "practiceNoClockDealFn", good: { type: "sudoku", level: "normal" }, fields: { type: "text", level: "text" } },
+  { file: PR, name: "practiceNoClockStartFn", good: { sealed: "x" }, fields: { sealed: "text" } },
+  {
+    file: PR,
+    name: "practiceNoClockEndFn",
+    good: { puzzle: PUZZLE, sealed: "x", answer: "a", shown: false, extra: { k: 1 }, start: "x" },
+    fields: { puzzle: "object", sealed: "text", answer: "text", shown: "bool", extra: "object", start: "text" },
+  },
   {
     file: PR,
     name: "practiceGradeFn",

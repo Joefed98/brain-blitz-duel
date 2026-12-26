@@ -99,7 +99,9 @@ The avatar's own accessory option (the builder's `accessory`) is separate from t
 database's status (`credited`, `spent`, `refunded`, `purchased`, `granted`, `used`, `duplicate`, `insufficient`,
 `no_account`, `bad_reason`, `not_for_sale`, `owned`, `not_a_spend`, `bad_kind`). Pick an idempotency key that names the
 reward once, e.g. `signup_reward:<user id>`, `pass:s1:<level>:<track>`, `plus:<yyyy-mm>`. A refund's key is fixed
-(`refund:<line id>`); refunding a purchase takes the item back too.
+(`refund:<line id>`); refunding a purchase takes the item back too. Only a purchase or a tournament entry can be refunded,
+never a clawback or an adjustment. Joe's clean-up functions take back what is left of each test line, coins being spent
+in the order they arrived, and close every line for good, so a second run takes nothing earned since (26 Dec 2026).
 
 ## The sign-up reward (how wave 1 left it)
 

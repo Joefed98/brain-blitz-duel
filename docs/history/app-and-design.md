@@ -729,6 +729,19 @@
   it no longer shifts by half a pixel on screens of odd width or height. The launch images keep 112 colours, under the 60 KB limit.
   Before and after, filmstrips: `docs/mockups/icon-e-build-dec-2026/index.html`.
 
+- **Icon E on Codex's blue, and its own bolt in the opening (25 Dec 2026, Joe, after Codex's second opinion).** View only.
+  *Icon*: the ground is now the gradient of Codex's option 01, `linear-gradient(160deg, #0C1123, #183467)`, measured from its
+  sheet (`codex/second-opinion-dec25`, `14.png`) and kept as `--jz-icon-ground-1` / `-2`. The bolt is the same, pixel for pixel.
+  *Opening, launch images, loading mark*: only the bolt changed. It is the icon's own render with its glow
+  (`src/design/bolt-art.css`: two small WebP layers in the stylesheet, so it is there at the first paint), gold from the first
+  frame; the grey bolt that filled is gone. In the opening the bright line still climbs it and the arc still marks the charge;
+  the loading mark keeps its turning arc. The launch images' metal is smoothed a little to stay under the 60 KB limit.
+  Before and after: `docs/mockups/icon-e-blue-dec-2026/index.html`.
+  *The fill is back (same day, Joe):* in the opening the bolt starts unlit, the same render in a low amber light (`UNLIT`,
+  `scripts/brand-icon-art.ts`), and the icon's bright gold rises through it as before, its glow coming up behind; it ends as the
+  icon's bolt. The launch images show it unlit, so they still match the first frame. Under Reduce motion it fills in four steps.
+  Timing, arc and loading mark unchanged. Clips and frames: `docs/mockups/icon-e-opening-fill-dec-2026/index.html`.
+
 - **Practice's flow and an honest GO (24 Dec 2026, Joe's brief on the audit's findings 1-5, 7, 10-13).** Display and flow only; no
   room phase, clock, deal, score, stamp or stored data changed.
   *GO* comes on the round's first drawn frame that takes taps, in rooms and Practice, never on a timer
@@ -789,3 +802,9 @@
   (`src/lib/feed/`, `src/components/feed/`, `src/polish-layout/feed.css`, `public.event_feed`), after the signed "wire"
   mockup. Asked for once after the first paint, never polled; off with one row of `public.app_switches`, no deploy.
   event-feed-check; screens `scripts/screens/event-feed.ts`. No stamps; no stored round or result changes.
+- **The first-time welcome** (25 Dec 2026, signed by Joe; `docs/welcome.md`, build sheets `docs/build-dec-2026/welcome/`): a
+  brand new player's app opens to Puzzle or Arcade (Ascend or Blockzone on Easy), one lit move with no clock, an ordinary
+  practice round, then the name ("Keep this name") and "What next?". `FIRST_GAME_ON_OPEN` is on. It replaced, and removed, the
+  three swipeable first-open screens (wave 1, `FIRST_OPEN_ONBOARDING`, never switched on) and the first game of 22 Nov (P2,
+  Ascend at once with a coach line and its own win screen, never switched on). The "How it works" panels
+  (`src/lib/onboarding.ts`) and the 18+ beta terms are unchanged. No stamps.

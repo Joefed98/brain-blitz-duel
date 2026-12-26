@@ -22,7 +22,7 @@
   --look-btn-ledge: #2b4873; /* design-lint-ignore: game art */
   --look-btn-rim: #8aa2c5; /* design-lint-ignore: game art */
 }
-[data-look="tubes"] > .look-actions .look-btn > .look-btn-face {
+[data-look="tubes"] > .lc-actions .lc-btn > .lc-btn-face {
   position: relative;
   top: 1px;
   font-size: 15.5px;
@@ -56,16 +56,16 @@
   width: 100%;
   height: 100%;
 }
-.look-arena .ptn {
+.lc-arena .ptn {
   width: min(100cqw - 10.5px, 100cqh * 0.5 * var(--across) / var(--rows));
 }
 @container (min-aspect-ratio: 3 / 2) {
-  .look-arena .ptn {
+  .lc-arena .ptn {
     grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     width: min(100cqw - 10.5px, 100cqh * 0.4 * var(--n));
   }
-  .look-arena .ptn > .ptn-slot:not(:first-child, :last-child) > .ptn-shelf { border-radius: 0; }
+  .lc-arena .ptn > .ptn-slot:not(:first-child, :last-child) > .ptn-shelf { border-radius: 0; }
 }
 .ptn[data-compact] {
   --s: 0.62;
@@ -619,11 +619,11 @@
   --look-btn-ledge: #15233f; /* design-lint-ignore: game art */
   --look-btn-rim: #3c4f72; /* design-lint-ignore: game art */
 }
-[data-puzzle-surface] .look-stage[data-look="tubes"][data-look-end] > .look-actions .look-btn {
+[data-puzzle-surface] .look-stage[data-look="tubes"][data-look-end] > .lc-actions .lc-btn {
   filter: none;
 }
-[data-look="tubes"][data-look-end="loss"] > .look-actions .look-btn > .look-btn-face { opacity: 0.42; }
-[data-look="tubes"][data-look-end="win"] > .look-actions .look-btn > .look-btn-face { opacity: 1; }
+[data-look="tubes"][data-look-end="loss"] > .lc-actions .lc-btn > .lc-btn-face { opacity: 0.42; }
+[data-look="tubes"][data-look-end="win"] > .lc-actions .lc-btn > .lc-btn-face { opacity: 1; }
 
 [data-look="tubes"][data-look-still] .ptn :is(.ptn-dusk, .ptn-shelf, .ptn-halo, .ptn-light, .ptn-bubbles, .ptn-cork, .ptn-star, .ptn-pool, .ptn-specks, .ptn-layer, .ptn-fizz, .ptn-bubbles > i),
 [data-look="tubes"][data-look-still] .ptn .ptn-flask .ptn-layer::after {

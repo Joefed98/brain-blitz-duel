@@ -1,16 +1,16 @@
 /**
- * Roofbound's room proof for the arcade rule (flipRev 8, docs/expansions/x200-flip.md; rooms deal flipRev 9 since
- * 27 Oct 2026, flipRev 8's play on lifted curves, docs/arcade-phone-notes-oct-2026.md, and flipRev 10 since 29 Oct 2026, the same play on
- * the arcade scoring standard, docs/arcade-standard/flip.md): the n-th room deal through
- * the server's own generator (generateFlip: its stamp; the seed is the skill-band runner's n-th room seed, since the
- * generator draws it at random), the five input styles from the skill-band bot, every seeded item a state shows (the
- * course: hazards and their slides, cave heights, speed zones, checkpoints, gold stars, star trails and sweet spots;
- * never whether one was taken) and the course's guaranteed counts (flipV8Opportunities).
+ * Roofbound's room proof for the arcade rule: the n-th room deal is the server's own generator (generateFlip) under a fixed
+ * seed, so its stamp and its proved course are the live ones; the five input styles are the skill-band bot's; `schedule`
+ * lists every seeded item of the course.
+ * Changed 24 Dec 2026 (Joe's standing rule): rooms deal flipRev 16, the cave of forty gates (docs/gameplay/games/flip.md;
+ * flipRev 13 before it), so the room proof follows the live deal: each gate (place, kind, hazards, open face, gold landing)
+ * and each surface patch, and the counts of gates and gold landings every player is offered.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { flipGameFor, flipV8Opportunities, FLIP_REV_GRACE, FLIP_V8_CHECKPOINTS, type FlipState } from "../../src/lib/arcade/flip";
+import { flipGameFor } from "../../src/lib/arcade/flip";
+import { CV, FLIP_REV_CAVE, type CaveState } from "../../src/lib/arcade/flipCave";
 import { generateFlip } from "../../src/lib/duel/arcade.server";
-import { flipDealSeedV13 } from "../../src/lib/duel/flipDealV13.server";
+import { withSeededRandom } from "../../src/lib/duel/random";
 import { bot, randomBot } from "../arcade-skill-bands/bots/flip";
 import { roomSeed } from "../arcade-skill-bands/games";
 import { Human } from "../arcade-skill-bands/human";
@@ -18,40 +18,30 @@ import type { X200Room } from "./room";
 
 export const x200Room: X200Room = {
   type: "flip",
-  // flipRev 11 since 3 Nov 2026 (no star pickups, the flow streak; docs/arcade-standard/flip.md); flipRev 12 since the
-  // Action polish (flipRev 11's game, dealt only on the proved courses of flipDeal.server.ts).
-  // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal flipRev 13 (grace)
-  // from flipDealV13.server.ts, so the room proof follows the live deal.
-  rev: FLIP_REV_GRACE,
+  rev: FLIP_REV_CAVE,
   deals: 6,
   deal(n) {
-    const puzzle = generateFlip();
-    if (puzzle.flipRev !== FLIP_REV_GRACE) throw new Error(`rooms deal flipRev ${puzzle.flipRev}, not ${FLIP_REV_GRACE}`);
-    // The generator draws its room seed at random; the n-th room seed through the same deal map (a proved course).
-    const seed = flipDealSeedV13(roomSeed(n));
-    return { seed, game: flipGameFor(puzzle.flipRev) };
+    const puzzle = withSeededRandom(roomSeed(n), () => generateFlip());
+    if (puzzle.flipRev !== FLIP_REV_CAVE) throw new Error(`rooms deal flipRev ${puzzle.flipRev}, not ${FLIP_REV_CAVE}`);
+    return { seed: puzzle.seed, game: flipGameFor(puzzle.flipRev) };
   },
   play(deal, style) {
     if (style === "idle") return { events: [] };
     const human = new Human("flip", deal.seed, style === "random" ? "weak" : style);
-    const out = (style === "random" ? randomBot : bot)({ game: deal.game, seed: deal.seed, rev: FLIP_REV_GRACE, human });
+    const out = (style === "random" ? randomBot : bot)({ game: deal.game, seed: deal.seed, rev: FLIP_REV_CAVE, human });
     return { events: out.events ?? [] };
   },
-  schedule(state: FlipState) {
+  schedule(state: CaveState) {
     const out: Record<string, unknown> = {};
-    state.segs.forEach((seg, i) => (out[`hazard:${i}`] = [seg.x0, seg.x1, seg.side, seg.kind, seg.group, seg.decision, seg.amp ?? 0, seg.per ?? 0, seg.ph ?? 0]));
-    (state.stars ?? []).forEach((star, i) => (out[`star:${i}`] = [star.x, star.side]));
-    const c = state.v8;
-    if (c) {
-      out.heights = c.hts;
-      out.zones = c.zones;
-      out.xs = [c.xs.length, c.xs[600], c.xs[1800], c.xs[3600]];
-      c.trails.forEach((trail, i) => (out[`trail:${i}`] = trail));
-      c.sweets.forEach((sweet, i) => (out[`sweet:${i}`] = [sweet.x0, sweet.x1, sweet.side]));
-    }
-    out.checkpoints = FLIP_V8_CHECKPOINTS;
-    out.warp = [state.warpPeriod, state.warpFloor, state.warpCeil];
+    state.cave.gates.forEach((gate, i) => (out[`gate:${i}`] = [gate.at, gate.until, gate.kind, gate.entry, gate.haz, gate.gold]));
+    state.cave.patches.forEach((patch, i) => (out[`patch:${i}`] = [patch.w, patch.a, patch.b, patch.k]));
     return out;
   },
-  opportunities: (state: FlipState) => flipV8Opportunities(state),
+  opportunities: (state: CaveState) => ({
+    gates: state.cave.gates.length,
+    gateTotal: CV.gates,
+    golds: state.cave.gates.filter((gate) => gate.gold).length,
+    goldTotal: CV.choices,
+    patches: state.cave.patches.length,
+  }),
 };

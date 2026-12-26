@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { tickerPlace } from "@/lib/live/ticker/store";
 import { HIDDEN_FINISH_SHARE } from "@/lib/rated/matchmaking";
 import { serverNow } from "./clock";
 import { MAX_PLAYERS } from "./types";
@@ -115,6 +116,7 @@ export function startRaceGhosts(roomId: string, round: number, player: Me): () =
         if (!p || !isGhostKey(p.key) || p.key === me?.key) return;
         if (!Number.isFinite(p.s) || !Number.isFinite(p.x)) return;
         if (!seen.has(p.key) && seen.size >= MAX_PLAYERS - 1) return;
+        tickerPlace(p.key, Number(p.s));
         seen.set(p.key, { name: String(p.name ?? "").slice(0, 24), colour: String(p.colour ?? "#C9CCD6").slice(0, 16), s: Number(p.s), x: Number(p.x), at: Date.now() });
         publish();
       });

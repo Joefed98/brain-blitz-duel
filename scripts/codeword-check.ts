@@ -52,6 +52,7 @@ import {
   countCodewordSolutions,
 } from "../src/lib/duel/codeword.server";
 import { dictionaryWords } from "../src/lib/duel/dictionary.server";
+import { RETIRED_TYPES } from "../src/lib/duel/catalogue";
 import { buildRoomPuzzles, generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { CODEWORD_TIME_MS, type CodewordPuzzleData, type PuzzleData } from "../src/lib/duel/types";
@@ -90,7 +91,9 @@ check("different seeds differ", JSON.stringify(gen(5)) !== JSON.stringify(gen(6)
     const b = buildRoomPuzzles({ categories: ["word"], seed });
     check(`room seed ${seed}: same Cryptogrid board`, JSON.stringify(a.puzzles[at]) === JSON.stringify(b.puzzles[at]));
   }
-  check("a word room deals Cryptogrid", dealt === 5);
+  // Changed 25 Dec 2026 (Joe's standing rule): Cryptogrid is retired from rooms (RETIRED_TYPES, practice only);
+  // section 1 above proves its board the same twice; before: dealt === 5, "a word room deals Cryptogrid".
+  check("Cryptogrid is retired, and none of 400 word rooms deals it", RETIRED_TYPES.has("codeword") && dealt === 0);
   const p = gen(31337);
   check("stamped speedPar 1 and codewordRev 3", (p as { speedPar?: number }).speedPar === 1 && p.codewordRev === 3);
   check(`new boards start with six givens (${p.givens.length})`, p.givens.length === 6);

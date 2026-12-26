@@ -50,6 +50,7 @@ export const MEDIA_DIRS = [
   "sports",
   "strategy",
   "tournaments-art",
+  "welcome",
   "word-art",
 ] as const;
 
@@ -59,8 +60,9 @@ export const MEDIA_DIRS = [
  * 24 Dec 2026, the same way: the 3D models (8.7 MB; a 3D game not opened yet plays offline on its own 2D drawing, as it
  * does on any phone without 3D), the pictures of the shop and tournaments, which need a connection, the Captain
  * of a room's last moment (1.1 MB), and Letterfall's words (the Games list fetches them when that game can be played; it is retired).
+ * 25 Dec 2026: the first-time welcome's pictures, which only a brand new phone ever shows.
  */
-export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain"] as const;
+export const LAZY_MEDIA_DIRS = ["identity", "wordfall", "3d", "shop", "tournaments-art", "captain", "welcome"] as const;
 
 /**
  * Folders inside a lazy one that are fetched on install all the same: Captain Joulz's two renders (public/identity/captain/,

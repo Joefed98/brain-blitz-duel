@@ -11,6 +11,7 @@
  * The answer: the drags as every Lookout answer writes them ("start.end,start.end"), then for each Check "|" and its
  * gaps ("4.7.10": a space after the 4th, 7th and 10th letter; "-" for none).
  */
+import { roomFor } from "../longRound";
 import type { Level } from "@/lib/levels/levels";
 import type { PuzzleInstructions } from "../instructions";
 import type { WordSearchPuzzleData } from "../types";
@@ -65,7 +66,7 @@ export function decodeLookout(answer: string, size: number, rows: number): { dra
   const [drags, ...checks] = String(answer ?? "").split("|");
   return {
     drags: wsDecode(drags ?? "", size, rows),
-    checks: checks.slice(0, MAX_CHECKS).map((c) => [...new Set(c.split(".").map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b)),
+    checks: checks.slice(0, roomFor(MAX_CHECKS)).map((c) => [...new Set(c.split(".").map(Number).filter((n) => Number.isInteger(n) && n > 0))].sort((a, b) => a - b)),
   };
 }
 

@@ -3,6 +3,7 @@
  * server (to replay the moves a phone sends). Pure logic, no rendering.
  */
 
+import { roomFor } from "./longRound";
 import { UNBLOCK_COLS, lotOf, type UnblockGate, type UnblockLotArg, type UnblockVehicle } from "./types";
 
 /*
@@ -116,7 +117,7 @@ export function decodeMoves(raw: string): UnblockMove[] {
     .map((part) => part.split(":"))
     .map(([id, to]) => ({ id: Number.parseInt(id ?? "", 10), to: Number.parseInt(to ?? "", 10) }))
     .filter((m) => Number.isInteger(m.id) && Number.isInteger(m.to))
-    .slice(0, 200);
+    .slice(0, roomFor(200));
 }
 
 /** The moves a stamp counts: unblockRev 4 (the Pattern overhaul) the slides on the board, older stamps every slide. */

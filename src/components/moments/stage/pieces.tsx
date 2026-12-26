@@ -23,21 +23,23 @@ export interface MomentSeat {
   left?: boolean;
 }
 
-/** A piece: absolutely placed by its centre, moved only by `put(k)`. `lit`: it can be lit and unlit (its corner radius). */
-export function P({ k, w, h, lit, line, children, style, className }: { k: string; line?: boolean; w?: number; h?: number; lit?: number | true; children?: ReactNode; style?: CSSProperties; className?: string }) {
+/** A piece: absolutely placed by its centre, moved only by `put(k)`. `lit`: it can be lit and unlit (its corner radius); `flare`: far brighter than a card. */
+export function P({ k, w, h, lit, flare, line, children, style, className }: { k: string; flare?: boolean; line?: boolean; w?: number; h?: number; lit?: number | true; children?: ReactNode; style?: CSSProperties; className?: string }) {
   return (
     <div data-k={k} data-one-line={line ? "" : undefined} className={className ? `mstage-p ${className}` : "mstage-p"} style={{ left: w ? -w / 2 : 0, top: h ? -h / 2 : 0, width: w, height: h, opacity: 0, ...style }}>
       {children}
-      {lit === undefined ? null : <Lit radius={lit === true ? 0 : lit} />}
+      {lit === undefined ? null : <Lit radius={lit === true ? 0 : lit} flare={!!flare} />}
     </div>
   );
 }
+/** How bright a card is ever lit, and a plate or an emblem as it lands (stage.css's greys). */
+export const MOST = { card: 1.5, flare: 2.5 } as const;
 /** The black and the white layer that light a card (`put`'s `br`). */
-export function Lit({ radius }: { radius: number }) {
+export function Lit({ radius, flare = false }: { radius: number; flare?: boolean }) {
   return (
     <>
       <i className="mstage-dk" data-dk="" style={{ borderRadius: radius }} />
-      <i className="mstage-lt" data-lt="" style={{ borderRadius: radius }} />
+      <i className="mstage-lt" data-lt={flare ? MOST.flare : MOST.card} style={{ borderRadius: radius }} />
     </>
   );
 }
@@ -55,6 +57,9 @@ const Pictured = ({ pic, w, h }: { pic: CardPicture; w: number; h: number }) => 
 const Under = ({ pic, w, top, o }: { pic: CardPicture; w: number; top: number; o: number }) => (
   <img src={pic.under} width={w} height={pic.underH} alt="" decoding="sync" draggable={false} className="mstage-pic" data-rf={o} style={{ top }} />
 );
+
+/** A card under the stage's light (stage.css `.mstage-lit`); `--mstage-c` is the colour a plain card takes. */
+const lit = (seat: MomentSeat, style: CSSProperties): CSSProperties => ({ ...style, ["--mstage-c" as string]: seat.c });
 
 /** A full card at any width (drawn at 240, scaled), with its own reflection under it and a band of light to cross it. */
 export function Stood({ seat, w, reflect = true, k }: { seat: MomentSeat; w: number; reflect?: boolean; k: string }) {
@@ -76,7 +81,7 @@ export function Stood({ seat, w, reflect = true, k }: { seat: MomentSeat; w: num
     </div>
   );
   return (
-    <div style={{ position: "relative", width: w, height: h }}>
+    <div className="mstage-lit" style={lit(seat, { position: "relative", width: w, height: h })}>
       {card}
       <div className="mstage-sweep">
         <i data-k={k} style={{ opacity: 0 }} />
@@ -107,7 +112,7 @@ export function Rank({ seat, w, h, reflect = false }: { seat: MomentSeat; w: num
     );
   const c = <StepCard player={seat.card} height={h} edge={seat.c} />;
   return (
-    <div style={{ width: w, height: h, position: "relative" }}>
+    <div className="mstage-lit" style={lit(seat, { width: w, height: h, position: "relative" })}>
       {c}
       <Lit radius={6} />
       {reflect ? (
@@ -120,10 +125,10 @@ export function Rank({ seat, w, h, reflect = false }: { seat: MomentSeat; w: num
 }
 
 /** A mini player card on its own row. */
-export const Mini = ({ card }: { card: CardPlayer }) => (
+export const Mini = ({ seat }: { seat: MomentSeat }) => (
   <div className="mstage-mini">
-    <div className="mstage-mini-in">
-      <MiniPlayerCard player={card} height={120} />
+    <div className="mstage-mini-in mstage-lit" style={lit(seat, {})}>
+      <MiniPlayerCard player={seat.card} height={120} />
       <Lit radius={9} />
     </div>
   </div>
@@ -135,7 +140,7 @@ export function LitPicture({ src, size }: { src: string; size: number }) {
     <>
       <img src={src} width={size} height={size} alt="" className="mstage-img" />
       <img src={src} width={size} height={size} alt="" className="mstage-img mstage-img-dk" data-dk="" />
-      <img src={src} width={size} height={size} alt="" className="mstage-img mstage-img-lt" data-lt="" />
+      <img src={src} width={size} height={size} alt="" className="mstage-img mstage-img-lt" data-lt={MOST.flare} />
     </>
   );
 }

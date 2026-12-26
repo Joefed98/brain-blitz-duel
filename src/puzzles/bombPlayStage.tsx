@@ -30,7 +30,8 @@ import { BOMB_TIME_MS, type BombPuzzleData } from "@/lib/duel/types";
 import { useGameKeys } from "@/lib/desktop";
 import type { RoundEndMoment } from "@/lib/roundEnd/moment";
 import { playLock } from "@/lib/sound";
-import { bombActionAllowed, displayButtons, ledText, StepPicture, BombLamp } from "./bombDefusal";
+import { inLongRound } from "@/lib/duel/longRound";
+import { bombActionAllowed, displayButtons, ledText, NO_CLOCK_LED, StepPicture, BombLamp } from "./bombDefusal";
 import { caseGeometry, drawBombCase, type CaseProps } from "./bombCase";
 import { CaseReveal } from "./bombCaseStage";
 import {
@@ -174,7 +175,7 @@ export function BombPlayStage({ puzzle, phaseStartedAt, now, locked, onSubmit, o
             failed={held && !end ? failure : null}
             tapped={end ? null : tapped}
             onCard={(i) => setTapped((t) => (t === i ? null : i))}
-            time={ledText(time)}
+            time={inLongRound() ? NO_CLOCK_LED : ledText(time)}
             free={free}
             end={end}
             onAction={act}
@@ -461,7 +462,7 @@ export function BombPlayReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsR
           switchPosition={puzzle.switchPosition}
           order={order}
           defused={won}
-          time={won && myMsRemaining !== undefined ? ledText(Math.ceil(myMsRemaining / 1000)) : "00:00"}
+          time={won && myMsRemaining !== undefined ? ledText(Math.ceil(myMsRemaining / 1000)) : inLongRound() ? NO_CLOCK_LED : "00:00"}
           panelAfter={(done) => bombPanelOf(puzzle, clues, done)}
         />
       ) : null}

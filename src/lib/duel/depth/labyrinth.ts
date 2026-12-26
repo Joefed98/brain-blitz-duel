@@ -18,6 +18,7 @@
  * Without stars the most is 150, as before. Older mazes (no `mazeRev`) keep their 19 × 19 board, path answer and
  * grading.
  */
+import { roomFor } from "../longRound";
 import { mazeOpen } from "../maze";
 import type { MazePuzzleData } from "../types";
 
@@ -65,7 +66,7 @@ export const LAB_TRAIL_MAX = 3_900;
 /** A trail of cells (each next to the one before) as the answer string. */
 export function encodeMazeTrail(trail: readonly number[], cols = LAB_COLS): string {
   let out = LAB_TRAIL_PREFIX;
-  for (let i = 1; i < trail.length && out.length <= LAB_TRAIL_MAX; i++) {
+  for (let i = 1; i < trail.length && out.length <= roomFor(LAB_TRAIL_MAX); i++) {
     const d = trail[i]! - trail[i - 1]!;
     out += d === -cols ? "U" : d === cols ? "D" : d === -1 ? "L" : d === 1 ? "R" : "";
   }
@@ -78,7 +79,7 @@ export function decodeMazeTrail(raw: string, start: number, cols = LAB_COLS, siz
   const trail = [start];
   if (!text.startsWith(LAB_TRAIL_PREFIX)) return trail;
   let cell = start;
-  for (const ch of text.slice(LAB_TRAIL_PREFIX.length, LAB_TRAIL_PREFIX.length + LAB_TRAIL_MAX)) {
+  for (const ch of text.slice(LAB_TRAIL_PREFIX.length, LAB_TRAIL_PREFIX.length + roomFor(LAB_TRAIL_MAX))) {
     const col = cell % cols;
     const next = ch === "U" ? cell - cols : ch === "D" ? cell + cols : ch === "L" && col > 0 ? cell - 1 : ch === "R" && col < cols - 1 ? cell + 1 : -1;
     if (next < 0 || next >= size) break;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { finishedThisRound, newFinishers, pingText, PING_SHOW_MS, type FinishedPing } from "@/lib/duel/finishedPings";
 import type { PlayerLooks } from "@/lib/duel/playerLook";
@@ -49,16 +49,32 @@ export function useFinishedPings(
   return active ? shown : [];
 }
 
+/** The strip's own height: a look that hides its goal line leaves it nothing, or 1 px for a screen reader. */
+const STRIP_PX = 24;
+
 /**
  * The slim "Sam finished ✓" strip, laid over a header area it is given (absolute, never moving
  * anything): the room's score strip on puzzle screens, the arcade header's score and round label on
  * arcade play screens; never the play area, the timer or any control. Badges are the players' own
  * colours and icons (PlayerBadge), always beside their names. The sound is the hook's (useFinishedPings); display only.
+ * A puzzle's strip lies over its goal line; where the game's look hides that line (Box Six, Double Take) the play area starts
+ * there instead, so the strip stays in the header, as an arcade game's does (`data-ping-in-header`, game-fx.css).
  */
 export function FinishedPingStrip({ pings, looks, lines = 1 }: { pings: readonly FinishedPing[]; looks: PlayerLooks; lines?: 1 | 2 }) {
-  if (!pings.length) return null;
+  const strip = useRef<HTMLDivElement>(null);
+  const [inHeader, setInHeader] = useState(false);
+  const showing = pings.length > 0;
+  useLayoutEffect(() => {
+    const frame = strip.current?.closest('[data-frame="puzzle"]');
+    if (!showing || !frame) return;
+    const goal = frame.querySelector(":scope > .game-goal-line");
+    setInHeader(!goal || goal.getBoundingClientRect().height < STRIP_PX);
+  }, [showing]);
+  if (!showing) return null;
   return (
     <div
+      ref={strip}
+      data-ping-in-header={inHeader ? "" : undefined}
       data-finished-ping={pings.map((p) => p.slot).join(",")}
       role="status"
       aria-live="polite"
@@ -71,7 +87,7 @@ export function FinishedPingStrip({ pings, looks, lines = 1 }: { pings: readonly
       </span>
       {/* Never cut (stage 6 PR 7, Joe 4 Dec 2026): the line shrinks, then (where the strip has room) takes two lines. */}
       <span className="flex min-w-0 flex-1 items-center gap-1 font-display text-xs font-semibold leading-tight text-foreground">
-        <FitName text={pingText(pings)} min={11} twoLines={lines === 2} twoLineMin={11} className="min-w-0" />
+        <FitName text={pingText(pings)} min={11} twoLines={lines === 2 || inHeader} twoLineMin={11} className="min-w-0" />
         <span className="shrink-0 text-primary">✓</span>
       </span>
     </div>

@@ -78,13 +78,16 @@
   /* Navy: the second control colour beside the champagne gold (the game overhauls, 15 Nov 2026). */
   --jz-navy: #142454;
   --jz-navy-edge: #2F4A94;
-  /* The app icon (E, picked by Joe, 25 Dec 2026): the bolt's gold from tip to foot, and the navy its black runs down to
-     (--jz-bg, -mid at 35 %, then -navy). The icon, the iPhone launch images and the opening's first moment only. */
+  /* The app icon (E, picked by Joe, 25 Dec 2026): the bolt's gold from tip to foot, and its ground, 160deg from -1 to -2
+     (the gradient of Codex's option 01, Joe, 25 Dec 2026). -navy-mid and -navy are the opening's own ground (--jz-bg, -mid at
+     35 %, then -navy): the iPhone launch images and the opening's first moment only. */
   --jz-icon-gold-1: #FFF9E6;
   --jz-icon-gold-2: #FBE3A6;
   --jz-icon-gold-3: #EFC66E;
   --jz-icon-gold-4: #DFA94A;
   --jz-icon-gold-5: #CF9438;
+  --jz-icon-ground-1: #0C1123;
+  --jz-icon-ground-2: #183467;
   --jz-icon-navy-mid: #060916;
   --jz-icon-navy: #0E1A42;
   --jz-silver: #C9D3EA;
@@ -372,6 +375,36 @@
   --jz-tile-ink: #F4F6FC;
   --jz-tile-star-off: rgb(238 242 255 / 0.32);
 
+  /* ------------------------------------------------ the lights up: practice with no clock (Joe, 25 Dec 2026) */
+  /* The pale look of a no-clock round and of the press that opens it (DESIGN.md section 2, the no-clock named exception;
+     docs/build-dec-2026/no-clock/README.md). Only there: a scored round never uses one of these. The same in both themes. */
+  --jz-lights-ink: #101A38;
+  --jz-lights-ink-2: #26355F;
+  --jz-lights-ink-3: #3A4A76;
+  --jz-lights-disc: #17224A;
+  --jz-lights-bar: linear-gradient(180deg, #EAF0FC, #C6D2EB);
+  --jz-lights-sheet: linear-gradient(180deg, #F1F5FE, #C6D2EB);
+  --jz-lights-page: linear-gradient(180deg, #EEF3FD, #D5DFF3);
+  --jz-lights-base: #DCE5F6;
+  --jz-lights-frame: #D3DDF1;
+  --jz-lights-panel: #CBD6EE;
+  --jz-lights-pip: #C9D5EE;
+  --jz-lights-line: #A3B3D6;
+  --jz-lights-line-2: #9FB0D4;
+  --jz-lights-white: #FFFFFF;
+  --jz-lights-up: #FFFFFF, rgb(243 247 255 / 0.96) 45%, rgb(226 234 250 / 0.88) 100%;
+  --jz-lights-glow: rgb(255 255 255 / 0.4);
+  --jz-lights-silver: linear-gradient(180deg, #DCE6FA, #A9B9DC);
+  --jz-lights-silver-down: linear-gradient(180deg, #FFFFFF, #E3EBFB);
+  --jz-lights-on-silver: #0D1428;
+  --jz-lights-act: linear-gradient(180deg, #2D3D6C, #1B2750);
+  --jz-lights-act-lo: #BFCCE8;
+  --jz-lights-on-act-lo: #142044;
+  --jz-lights-sheet-shadow: 0 -14px 40px rgb(5 7 14 / 0.45);
+  --jz-lights-word: #26345A;
+  --jz-lights-word-ink: #C7D3EE;
+  --jz-lights-words: #14203A;
+
   /* ------------------------------------------------ category accents (moved from styles.css, unchanged) */
   --category-word: #4D8CFF;
   --category-number: #3DDC84;
@@ -388,12 +421,15 @@
   --group-cards: #FF5C93;
   --group-action: var(--category-arcade);
   --group-strategy: #8E80FF;
+  /* Joulz (Joe, 25 Dec 2026): a deep bolt gold, clearly darker than --jz-gold, which stays for act, you and first. */
+  --group-joulz: #C08400;
   /* The arcade groups' rating boards read their colour by category id (24 Dec 2026: they had none, so drew uncoloured). */
   --category-retro: var(--group-retro);
   --category-sports: var(--group-sports);
   --category-cards: var(--group-cards);
   --category-action: var(--group-action);
   --category-strategy: var(--group-strategy);
+  --category-joulz: var(--group-joulz);
 
   /* Game motifs (stage 12): each family's motif colour. On dark it is the family colour itself (6.1 : 1 or better on
      --jz-bg); the light theme deepens it below (game-motifs-check holds 3 : 1 on the light page and white). */
@@ -408,6 +444,17 @@
   --jz-motif-sports: var(--group-sports);
   --jz-motif-cards: var(--group-cards);
   --jz-motif-strategy: var(--group-strategy);
+  --jz-motif-joulz: var(--group-joulz);
+
+  /* The in-game event ticker (signed Dec 2026; docs/live/ticker.md, components/live/event-ticker.css): its 30 px strip top to
+     foot, the quieter resting words, the thin divider, and your own line's gold with its ink. */
+  --jz-ticker-top: #22305E;
+  --jz-ticker: #1B2750;
+  --jz-ticker-quiet: #D5DCF5;
+  --jz-ticker-rule: rgb(255 255 255 / 0.55);
+  --jz-ticker-you-from: #FFE9A8;
+  --jz-ticker-you-to: #F2C14E;
+  --jz-ticker-you-ink: #14172E;
 
   /* ------------------------------------------------ player colours (PLAYER_COLOURS, playerLook.ts; never reorder) */
   --jz-player-0: #DFD855;
@@ -472,6 +519,52 @@
   --jz-card-acc-neutral: #B5C6DD;
   --jz-card-acc-neutral-soft: rgba(181, 198, 221, 0.35);
   --jz-card-star-off: #5A6688;
+  /* The same card under the room moments' stage light (25 Dec 2026, signed round 2; stage.css and paintCard's `lit`):
+     its quiet ink, its name and the strip it stands on, a plain card's base from the top down, the shade behind its words, the lamp above. */
+  --jz-lit-ink: #E3EBFA;
+  --jz-lit-name: #FFFFFF;
+  --jz-lit-strip: #101B3B;
+  --jz-lit-base: #1B2A55;
+  --jz-lit-base-low: #131E42;
+  --jz-lit-scrim: #090F26;
+  --jz-lit-lamp: rgba(255, 255, 255, 0.3);
+
+  /* The first-time welcome's cards, its "your go" and its name sheet (signed 25 Dec 2026; polish-layout/welcome.css). The
+     same in both themes: the cards are pictures, and the rest stands over a game. */
+  --jz-wl-ink: #FFFFFF;
+  --jz-wl-ink-2: #DCE4F8;
+  --jz-wl-shade: rgb(30 8 0 / 0.35);
+  --jz-wl-drop: #05070E;
+  --jz-wl-shine: rgb(255 255 255 / 0.4);
+  --jz-wl-puzzle: linear-gradient(160deg, #FF9A4A, #D9551B 48%, #93320B);
+  --jz-wl-puzzle-words: rgb(140 44 8 / 0.64);
+  --jz-wl-puzzle-ring: rgb(255 170 100 / 0.55);
+  --jz-wl-coin-drop: rgb(60 14 0 / 0.5);
+  --jz-wl-arcade: linear-gradient(200deg, #6C4DF0, #3A25A6 50%, #1D1562);
+  --jz-wl-arcade-ring: rgb(150 130 255 / 0.65);
+  --jz-wl-trail: rgb(255 90 200 / 0.45);
+  --jz-wl-ranked: linear-gradient(200deg, #4B7BF0, #2446B4 48%, #101F66);
+  --jz-wl-ranked-ring: rgb(130 170 255 / 0.6);
+  --jz-wl-friends: linear-gradient(200deg, #22B587, #0F7A5E 50%, #07392F);
+  --jz-wl-friends-words: rgb(5 70 52 / 0.5);
+  --jz-wl-friends-ring: rgb(110 240 195 / 0.5);
+  --jz-wl-daily: linear-gradient(112deg, #93320B, #D9551B 44%, #6C4DF0 82%, #3A25A6);
+  --jz-wl-bar: linear-gradient(180deg, #3F5388, #26355F);
+  --jz-wl-bar-line: rgb(255 255 255 / 0.25);
+  --jz-wl-pill: rgb(12 19 38 / 0.55);
+  --jz-wl-getting: rgb(12 19 38 / 0.82);
+  --jz-wl-scrim: #101A33;
+  --jz-wl-live: #22E4FF;
+  --jz-wl-live-glow: rgb(34 228 255 / 0.7);
+  --jz-wl-live-ink: #0B1020;
+  --jz-wl-tip-drop: rgb(5 7 14 / 0.5);
+  --jz-wl-panel: linear-gradient(168deg, #22305A, #121B38);
+  --jz-wl-panel-edge: rgb(214 226 255 / 0.2);
+  --jz-wl-panel-line: #344674;
+  --jz-wl-sheet: linear-gradient(180deg, #33436F, #1D2847);
+  --jz-wl-plate: linear-gradient(180deg, #FFE9A8, #E2B04A);
+  --jz-wl-plate-ink: #2A1A00;
+  --jz-wl-field: #0C1326;
 }
 
 /*
@@ -567,6 +660,7 @@
   --jz-motif-sports: #349532;
   --jz-motif-cards: #FF1A67;
   --jz-motif-strategy: #7E6EFF;
+  --jz-motif-joulz: #A06E00;
 }
 /*
  * Game screens stay dark in every theme until step 4 restyles them (Joe, 14 Nov 2026): a game screen (PhoneShell's
@@ -617,6 +711,7 @@
   --jz-motif-sports: var(--group-sports);
   --jz-motif-cards: var(--group-cards);
   --jz-motif-strategy: var(--group-strategy);
+  --jz-motif-joulz: var(--group-joulz);
 }
 :root[data-theme="light"] :is(.game-screen, [data-skin-off], .pcard, .feel-callout-host) {
   /* Game screens keep the bright motif colours (stage 12). */
@@ -631,6 +726,7 @@
   --jz-motif-sports: var(--group-sports);
   --jz-motif-cards: var(--group-cards);
   --jz-motif-strategy: var(--group-strategy);
+  --jz-motif-joulz: var(--group-joulz);
   --jz-bg: #04060C;
   --jz-bg-raised: #090D1A;
   --jz-raised: #090D1A;
@@ -691,4 +787,22 @@
   /* The heat alias rebuilt on the dark value (it is set once on :root, so a game screen kept the light orange: the
      combo callout's Overload in game, and the answer reveal's tier word, which wears the same look; 5 Dec 2026). */
   --jz-heat: var(--jz-level-hard);
+}
+/*
+ * The lights up (practice with no clock, 25 Dec 2026): a game's page under the light its No clock button lets out
+ * (components/games/no-clock-page.css) and the game menu over that round (components/practice/noClock/no-clock.css) are
+ * the same elements in these colours.
+ */
+.nc-spread-page :is(.gm-poster-body, .gm-poster-play, .hl-panel),
+.nc-menu {
+  --jz-text: var(--jz-lights-ink);
+  --jz-text-2: var(--jz-lights-ink-2);
+  --jz-text-3: var(--jz-lights-ink-3);
+  --jz-surface: var(--jz-lights-panel);
+  --jz-line: var(--jz-lights-line);
+}
+.nc-menu {
+  --jz-bg: var(--jz-lights-white);
+  --jz-surface-2: var(--jz-lights-line);
+  --jz-cyan: var(--jz-lights-disc);
 }

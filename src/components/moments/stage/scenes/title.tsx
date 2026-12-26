@@ -1,11 +1,11 @@
 /**
- * The round's title: the follow spot (signed A, 24 Dec 2026). One lamp for each round along the top; this round's
- * strikes, lights a giant number, and the category's colour floods in. The hall is a little brighter and the floor line a
+ * The round's title: the follow spot (signed A, 24 Dec 2026; round 2, 25 Dec: the number). One lamp for each round along the top; this round's
+ * strikes in the category's colour, the only strong beam in the hall, lights a giant number, and the colour floods in. The hall is a little brighter and the floor line a
  * share longer every round.
  */
 import { type Scene, HUE, dark, hit, inn, mix, out, out5, seg, strike } from "../engine";
 import { Cat, P, T } from "../pieces";
-import { Lamps, lampX, lampY, lamps, toIntro } from "./shared";
+import { Lamps, MARKS, lampX, lampY, lamps, onStage, toIntro } from "./shared";
 
 export interface TitleData {
   round: number;
@@ -31,7 +31,7 @@ export const titleScene: Scene<TitleData> = {
     return (
       <>
         <Lamps W={e.W} count={d.rounds} />
-        <P k="num" w={380} h={numeral(e.H) * 0.7}>
+        <P k="num" w={380} h={numeral(e.H) * 0.7} style={{ ["--mstage-c" as string]: d.c }}>
           <div className="mstage-num" style={{ fontSize: size, lineHeight: `${numeral(e.H) * 0.7}px`, height: numeral(e.H) * 0.7 }}>
             {d.round}
           </div>
@@ -57,13 +57,13 @@ export const titleScene: Scene<TitleData> = {
     // Round 1 to the one before the final, spread evenly.
     const heat = d.rounds > 2 ? (r - 1) / (d.rounds - 2) : 0;
     const ly = lampY(e, 0.07);
-    lamps(put, W, ly, d.rounds, (i) => (i < r - 1 ? 0.75 * seg(t, 30, 160) : i === r - 1 ? on : 0) * live, live);
+    lamps(put, W, lampY(e, MARKS), d.rounds, (i) => (i < r - 1 ? 0.75 * seg(t, 30, 160) : i === r - 1 ? on : 0) * live, live);
     l.dim = 0.1 + (0.34 + 0.12 * heat) * on * live;
     l.floor = 1;
     l.wall = seg(t, 0, 500) * live;
     for (let i = Math.max(0, r - 10); i < r; i++) {
       const me = i === r - 1, x = lampX(W, i, d.rounds);
-      l.beams.push({ x, y: ly - H * 0.02, tx: me ? W / 2 : x + (W / 2 - x) * 0.45, ty: fy + 20, w0: 12, w1: me ? 128 : 52, c: me ? HUE.lampWarm : HUE.lampOld, i: (me ? 0.86 * on : 0.32 * seg(t, 30, 200)) * live });
+      l.beams.push({ x, y: ly - H * 0.02, tx: me ? W / 2 : x + (W / 2 - x) * 0.45, ty: fy + 20, w0: 12, w1: me ? 112 : 52, c: me ? c : HUE.lampOld, i: (me ? 0.903 * on : 0.096 * seg(t, 30, 200)) * live });
     }
     l.line = { x: W / 2, hw: ((W / 2 + 10) * (r - 1 + out(seg(t, 260, 900)))) / d.rounds, i: (0.7 + 0.6 * hit(t, 300, 500)) * live, c };
     l.glows.push(
@@ -73,13 +73,13 @@ export const titleScene: Scene<TitleData> = {
     toIntro(l, e, seg(t, 2350, 3000), c);
     const k = out5(seg(t, 230, 760));
     // The number is type, so its light is how much of it shows.
-    const lit = Math.min(1, 0.06 + 0.98 * on + 0.35 * hit(t, 390, 300));
+    const lit = Math.min(1, (0.06 + 0.98 * on + 0.35 * hit(t, 390, 300)) / 1.04);
     put("num", { x: W / 2, y: fy - size * 0.35 + 8, s: mix(1.16, 1, k) + 0.02 * seg(t, 800, 2500) + 0.5 * inn(gone), o: (t < 230 ? 0 : lit) * (1 - seg(t, 2500, 2850)) });
     put("lab", { x: W / 2, y: fy + (H < 700 ? 62 : 84), o: seg(t, 420, 620) * (1 - seg(t, 2400, 2650)) });
     const co = seg(t, 760, 960) * (1 - seg(t, 2550, 2850)), cy = fy + (H < 700 ? 98 : 126);
     put("cat", { x: W / 2, y: cy, o: co });
     if (d.note) put("note", { x: W / 2, y: cy + 32, o: co });
     fx.ring(W / 2, fy + 10, 60 + 240 * out(seg(t, 390, 900)), { i: 0.7 * hit(t, 390, 520), squash: 0.14, c });
-    return l;
+    return onStage(l, { up: 1.9, tone: c, toneI: 0.35 + 1.05 * seg(t, 740, 1150) });
   },
 };

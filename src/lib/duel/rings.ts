@@ -5,6 +5,7 @@
  * plus UNDO and RESET codes; the server replays them through exactly this code.
  */
 
+import { roomFor } from "./longRound";
 import { RINGS_COUNT, RINGS_SEGMENTS } from "./types";
 
 export interface RingLink {
@@ -144,7 +145,7 @@ export function decodeRingTaps(raw: string): number[] {
     .split(",")
     .map((part) => Number.parseInt(part, 10))
     .filter((value) => Number.isInteger(value) && value >= 0 && value <= RING_RESET)
-    .slice(0, 300);
+    .slice(0, roomFor(300));
 }
 
 export interface RingsReplay {
