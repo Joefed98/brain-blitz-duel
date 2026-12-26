@@ -212,7 +212,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "ricochet", field: "ricoRev", rev: 10, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
   // stormRev 2 (22 Dec 2026, the agreed gameplay changes: survival 140, no close-call points).
-  { type: "storm", field: "stormRev", rev: 2, batch: "Joulz" },
+  // stormRev 3 (26 Dec 2026, the next gameplay batch: three storms, survived 90, gold cells 90): was rev: 2.
+  { type: "storm", field: "stormRev", rev: 3, batch: "Joulz" },
   // Charge & Bank (Joulz, 18 Dec 2026): born on the standard at bankRev 1 (pre-approved: follows from adding the game).
   { type: "chargebank", field: "bankRev", rev: 2, batch: "Joulz" },
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).

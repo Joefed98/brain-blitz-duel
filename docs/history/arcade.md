@@ -1735,3 +1735,5 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **Swerve swerveRev 5** (26 Dec 2026, Arcade A; deal pin `swervePreAuto`, swerve-auto-check): the gun fires by itself, so the Fire button is
   gone and the second thumb has only the Lance. A beam pays 1, 3, 6 or 10 by what it cuts at once, a touch empties the charge, the gun
   eats a column while you wait, and the parts are Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
+- **The Storm stormRev 3** (three storms; deal pin `stormPreThree`, storm-three-check): 30 s each with its own lead and hits, a shared
+  return at 0:30 and 1:00, gold in the strikes' way; survived 90, gold 90, untouched 20, and places on the score, then survival.

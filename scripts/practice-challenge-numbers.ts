@@ -74,6 +74,7 @@ import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
 import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
+import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -339,6 +340,9 @@ function expectations(): Record<string, Expect> {
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
+    // stormRev 3 (26 Dec 2026): the three storms.
+    "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
+    "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },
     "slipstream.off-the-front": { say: [[5, SS_RIVALS]] },
     "outpost.bring-it-on": { say: [[4, OP_X_EARLY_MAX]] },
     "goldrush.one-and-done": { say: [[1, 1]], th: [[1, 1]] }, // one trip

@@ -35,7 +35,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   stormChecksum, stormClear, stormGameFor, stormInit, stormMove, stormPlan, stormStdParts, stormStep, stormThreatAt, STORM_BOLT, STORM_CELL_R, STORM_COVER_TICKS,
-  STORM_LEVELS, STORM_REV, STORM_REV_SURVIVAL, STORM_GHOST_OUT, STORM_STD_SPEC_V2, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
+  STORM_LEVELS, STORM_REV, STORM_REV_SURVIVAL, STORM_GHOST_OUT, STORM_STD_SPEC_V2, STORM_STD_SPEC_V3, STORM_ORB, STORM_ORB_R, STORM_RING, STORM_RING_TH, STORM_RUN_TICKS, STORM_SPARK_R, STORM_STD_SPEC, STORM_STRIKE_TICKS, STORM_TOP, STORM_W, STORM_H,
   STORM_WALL, STORM_WALL_TH, STORM_INPUT_TARGET, STORM_DODGE_TICKS, STORM_LANES, STORM_LANE_COUNT, STORM_LANE_STRIKE, STORM_CLOSE, STORM_CLOSE_HOLD, STORM_SWEEP, stormLaneBand, type StormState, type StormThreat,
 } from "../src/lib/arcade/storm";
 import { decodeStormRun, encodeStormRun, replayStormRun, stormDealOf, stormRunSummary } from "../src/lib/duel/storm";
@@ -52,8 +52,12 @@ import { COURSE_GHOSTS } from "../src/lib/live/courseGhosts";
 import { drawStormRunPicture } from "../src/lib/arcade/storm.renderer";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { STORM_DEAL_LEVELS, STORM_DEAL_SIZE } from "./storm-deal";
-import { entry as dealtEntry, entryV1, STORM_ENTRY_SEEDS } from "./arcade-standard/storm";
+import { earlier as rev2Entry, entry as dealtEntry, entryV1, STORM_ENTRY_SEEDS } from "./arcade-standard/storm";
 import type { Level } from "../src/lib/levels/levels";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// This check describes stormRev 1 and 2: rooms deal stormRev 3 since 26 Dec 2026 (storm-three-check), so its deals are pinned.
+setDealPin("stormPreThree", true);
 
 console.error = () => {};
 console.warn = () => {};
@@ -370,7 +374,7 @@ function popcount(n: number): number {
   const h = generateStorm(12345, "hard");
   ok(n.stormRev === 2 && !("level" in n) && STORM_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.level === "hard" && STORM_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
-  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, type: "blockfall" }) === null && stormDealOf({ ...n, stormRev: 1 }) !== null && stormDealOf({ ...n, stormRev: 3 }) === null && stormDealOf({ ...n, level: "silly" }) === null && stormDealOf(null) === null, "deal: stormDealOf reads only a Storm puzzle");
+  ok(stormDealOf(n) === n && stormDealOf(h) === h && stormDealOf({ ...n, type: "blockfall" }) === null && stormDealOf({ ...n, stormRev: 1 }) !== null && stormDealOf({ ...n, stormRev: 4 }) === null && stormDealOf({ ...n, level: "silly" }) === null && stormDealOf(null) === null, "deal: stormDealOf reads only a Storm puzzle");
   if (FULL) {
     let same = true;
     try {
@@ -396,7 +400,7 @@ function popcount(n: number): number {
 }
 
 /* 8. The arcade-standard entry (arcade-standard-check's parts 1, 3, 4, 5 and 6), the dealt revision's and stormRev 1's. */
-for (const [entry, spec] of [[entryV1, STORM_STD_SPEC], [dealtEntry, STORM_STD_SPEC_V2]] as const) {
+for (const [entry, spec] of [[entryV1, STORM_STD_SPEC], [rev2Entry, STORM_STD_SPEC_V2], [dealtEntry, STORM_STD_SPEC_V3]] as const) {
   const t = `${entry.type} rev ${entry.rev}`;
   ok(stdSpecMax(entry.parts) === STD_MAX && entry.parts[0]?.key === "core" && entry.parts.every((p) => Number.isInteger(p.max) && p.max > 0) && new Set(entry.parts.map((p) => p.key)).size === entry.parts.length, `${t}: parts sum to 200, the core first, whole and unique`);
   ok(entry.parts.every((p) => p.of !== undefined && p.of > 0), `${t}: every part has a positive item count`);

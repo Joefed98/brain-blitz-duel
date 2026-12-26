@@ -34,7 +34,7 @@ import { planOf, readWitness } from "./slipstream-witness-v2";
 import { snapKitLog, trioKitLog } from "./snap-trio-kits";
 import { phoneAnswer, type GameplayProof } from "./sports-gameplay/proof";
 import { sprintKitLog } from "./sprint-kits";
-import { ORACLE_OPTS, stormEncodeAndReplay, stormOracleEvents } from "./storm-oracle";
+import { stormThreeRun } from "./storm-oracle";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { vertigoDragProof } from "./vertigo-drag-deal";
 import { thiefKitLog } from "./wordthief-kits";
@@ -78,7 +78,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   goldrush: (p) => run(goldrush2OracleRun(p.seed, "normal", p.goldrushRev).raw),
   rummy: (p) => run(playRummyKit("witness", p.seed, null, p.seed, p.rummyRev).answer),
   nightshift: (p) => run(nightshiftOracleRun(p.seed, "normal", p.shiftRev).raw),
-  storm: (p) => run(stormEncodeAndReplay(p.seed, stormOracleEvents(p.seed, "normal", ORACLE_OPTS).events, "normal").raw),
+  storm: (p) => run(stormThreeRun(p.seed, "normal").raw),
   chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),

@@ -920,7 +920,7 @@ async function mount(type: string, stub: typeof puzzleStub | null) {
       `divide: never a sixth (${named([...stored, "Time"])})`,
     );
   }
-  shows("storm", "Survived 140,Gold cells 40,Untouched 20");
+  shows("storm", "Survived 90,Gold cells 90,Untouched 20");
   shows("tendrop", "Targets 150,Speed 30,Efficiency 14");
 
   // A game's own line, on both kinds of reveal: stored figures show; one the server never stored does not.
