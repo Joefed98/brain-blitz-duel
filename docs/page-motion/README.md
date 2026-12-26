@@ -1,5 +1,74 @@
 # Page motion, December 2026
 
+# 26 December: the move that matches what a page change means
+
+**For Joe's view, not merged.** Clips in phone frames with the whole route table: `screenshots/page-motion-dec26/index.html`
+(open it from a checkout; `build.ts` beside it writes it). The rule for every route is one table,
+`src/design/motion/routeMoves.ts`; how to use the kit is `src/design/motion/README.md`. This replaces the page moves of 24
+December below; the rest of that report still holds.
+
+| Change | 24 December | Now |
+|---|---|---|
+| Tab to tab | `fade` 140 ms | slides across the way the tab bar goes, 220 ms; the page left goes out the other way |
+| One step deeper, and Back | 16 px nudge, 200 / 160 ms | pushes in from the right 240 ms, taken out by Back in 200 ms |
+| Settings, Your card | the same nudge | rise and sink, the sheets' 280 / 200 ms |
+| Confirm dialogs | `fade` 140 ms | rise and sink, 280 / 200 ms |
+| In-game help, safety notes, the chat's message menu | hard cut | rise and sink, 280 / 200 ms |
+| A filter, a sub-tab, a refreshed list | plain | plain |
+| Match found, round intro, countdown, results | their own | their own, untouched |
+| A tile on Games into its game's page | the tile flies, 280 ms | **the same, for Joe to choose** (below) |
+
+## How it stays fast
+
+- The page left is its own nodes, put back for the length of the move in a layer that takes no taps. A view transition would be
+  less code, but it takes no taps while it runs.
+- A finger that comes down during a move ends it at once, so the tap lands on the page where it is drawn. Tried in the
+  production build with real touches: a tab during a tab's slide, Back during a push, five tabs 40 ms apart.
+- Off with Reduce Motion and Battery saver. When the phone draws its own swipe back and says so
+  (`hasUAVisualTransition`), the kit makes no second move. iPhones before iOS 18 do not say so: an edge swipe there may show two.
+- Where a whole page should not cross, the small moves of 24 December stand in: beside the rail, out of a game screen, and on a
+  phone already found too slow for the full effects (`html[data-reduced-effects]`).
+
+## A slow phone
+
+`bun scripts/shots/page-motion-frames.ts` on production builds of this branch and of its base, eight page changes, four times each,
+the processor slowed. Chromium here draws in software, so compare the columns.
+
+| Processor | Frames missed before | now | Longest gap before | now | New page's first frame after the tap, before | now |
+|---|---|---|---|---|---|---|
+| Full speed | 0 of 276 | 5 of 401 | 19 ms | 35 ms | 28 ms | 30 ms |
+| 4x slower | 11 of 319 | 26 of 460 | 41 ms | 45 ms | 82 ms | 109 ms |
+| 6x slower | 26 of 366 | 46 of 506 | 66 ms | 44 ms | 131 ms | 157 ms |
+
+The later first frame is the page left being styled, laid out and painted once more (10 to 40 ms at 4x).
+
+## For Joe
+
+1. **Tile flight or push** for a tile on Games. The flight (signed 24 December) takes no taps for its 280 ms; the push does. The push
+   would mean changing `transitions-check`, which proves the flight: those lines come to Joe first.
+2. **The timing**: brisk 180 / 200 / 160 ms (tab, in, Back), proposed 220 / 240 / 200, longer 250 / 250 / 230.
+3. **Any route on the wrong move**: one word in the table.
+
+A shop item has no page of its own: it opens as a sheet, so it rises. The category and mood lists on Games are a view inside
+Games, so they switch plainly.
+
+## Check lines changed
+
+`scripts/page-motion-check.ts`. No limit changed and no assertion removed; the small moves are still checked, on a page with the rail.
+
+| Old | New |
+|---|---|
+| `["/", 0, "/practice", 1, "fade"],` | `["/", 0, "/practice", 1, "right"],` |
+| `["/practice", 1, "/", 0, "fade"],` | `["/practice", 1, "/", 0, "left"],` |
+| `["/shop", 1, "/profile", 1, "fade"],` | `["/shop", 1, "/profile", 1, "right"],` |
+| `["/profile", 1, "/settings", 2, "forward"],` | `["/profile", 1, "/settings", 2, "up"],` |
+| `["/settings/", 2, "/profile", 1, "back"],` | `["/settings/", 2, "/profile", 1, "down"],` |
+| ``check(frames.length === 5, `the kit's five keyframes (${frames.length})`);`` | ``check(frames.length === 6, `the kit's six keyframes (${frames.length})`);`` |
+| `for (const name of ["--motion-fade", "--motion-forward", "--motion-back"])` | the same list with `"--motion-tab", "--motion-push", "--motion-pop"` added |
+| `const page = await open();` | `const page = await open({ rail: true });` |
+
+# 24 December: the kit
+
 How moving around Joulz works now. Joe, 24 December 2026: build the kit; it replaces his 29 November decision ("no animation on every page swap"); sheets and the tile's flight stay at 280 ms. How to use the kit: `src/design/motion/README.md`.
 
 ## In short

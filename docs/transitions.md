@@ -4,7 +4,8 @@
 (`src/design/motion/`, its README has the moves and times; report and clips `docs/page-motion/README.md`). **This replaces
 his decision of 29 November 2026, "no animation on every page swap".** What still holds from it: the game tile's flight below is
 the only view transition in the app, and `src/router.tsx` has none, because a view transition takes no taps while it runs.
-The kit moves only the arriving page, so nothing waits for it. Sheets and the tile's flight stay at 280 ms, the agreed figure
+Nothing waits for the kit: since 26 December 2026 it moves the page left as well, as a picture that takes no taps, and a finger
+ends the move. Sheets and the tile's flight stay at 280 ms, the agreed figure
 for those two (Joe, 24 December 2026).
 
 # The game tile's flight
