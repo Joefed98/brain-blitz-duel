@@ -89,3 +89,26 @@ bun scripts/shots/shop-stills.ts $cards $frames
 bun scripts/shop-previews.ts card-art.lava card-art.frost frame.gold
 bash scripts/shots/captain-shop/review.sh
 ```
+
+## Checks
+
+These are the checks run on the affected art and screens. The Blender geometry exporters have no check mode. The comparisons use the builders that provide one.
+
+| Check | Result | Coverage |
+| --- | --- | --- |
+| `publish_trophies.py --captain-only --check` | Pass | Ready and win, with the existing trophy, award and podium files |
+| `palette.py --check` | Pass | Seven colours from the held Cycles render |
+| `captain-final-sheet.ts --check` | Pass | Full and reduced-motion sheets and atlas data |
+| `card_arts.py --check` | Pass | Charge, Lava, Maple Dusk and Frost, all 18 layers |
+| `shop_frames.py --check` | Pass | Gold, Surge, Championship and Firebird. The first run found a differing block on the wing light. I rebuilt Firebird and all four passes matched on the rerun. |
+| `cosmetic-redraws.ts --check` | Pass | Live data and assets |
+| `card-frame-windows.ts --check` | Pass | Art and content insets |
+| `shop-previews.ts --check` | Pass | All 78 preview hashes, with three previews rebuilt |
+| `icons-check` | Pass | 61 icons |
+| `art-check` | Pass | 1,132 assertions twice after the leap change. The earlier run failed 13 legacy ninja bounds assertions. The same figure also failed on the untouched base. |
+| `battery-check` | Pass | Profile, room lobby, round result, standings and podium. The first navigation timed out under render load. The retry used the original timeout. |
+| `design-lint-check` | Pass | Changed lines and player colours |
+| `theme-check` | Pass | 170 draws across 52 screens, 2,422 text contrast measurements |
+| `no-wrap-check` | Pass | 205 draws across 29 screens |
+
+The theme and wrapping runs used the repo’s shared harness with filters for Shop S10, settings intro and sign-up, and room and identity podium and final results. Battery coverage was limited to the five relevant screens available in its harness. No sim, rules, scoring, stamps, thresholds, fixtures, check lines or lockfile changed.
