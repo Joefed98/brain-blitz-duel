@@ -431,7 +431,10 @@ async function playPokerSquares(page: Page): Promise<void> {
 async function playOffline(page: Page, game: PuzzleType, timeoutMs: number): Promise<string> {
   await startGame(page, game);
   if (game === "pokersquares") await playPokerSquares(page);
-  await page.locator("[data-offline-result]").waitFor({ timeout: timeoutMs });
+  // Changed with Joe's approval, 25 Dec 2026: a finished round shows a Continue button first (here and below).
+  await page.getByRole("button", { name: "Continue", exact: true }).or(page.locator("[data-offline-result]")).first().waitFor({ timeout: timeoutMs });
+  if (!(await page.locator("[data-offline-result]").count())) await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.locator("[data-offline-result]").waitFor({ timeout: 10_000 });
   return (await page.locator("[data-offline-result]").getAttribute("data-offline-result")) ?? "";
 }
 
@@ -480,7 +483,8 @@ async function lazyPass(browser: Browser): Promise<void> {
     check(packCalls() === 0 && (await idbAll<IdbPack>(page, "packs")).length === 0, `${tag}: no packs downloaded on app open`, `${packCalls()} pack calls`);
     // The first finished practice round (Meteor, online, no input) starts the first top-up: PACK_FIRST_DEALS a game.
     await startGame(page, "snake");
-    await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 120_000 });
+    await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 120_000 });
+    await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 30_000 });
     // A round on screen holds a top-up (the app updater's gate): it starts back on the list.
     await page.waitForTimeout(3_000);
     check(packCalls() === 0, `${tag}: no top-up while the finished round is on screen`, `${packCalls()} pack calls`);
@@ -613,12 +617,14 @@ async function fullPass(browser: Browser): Promise<void> {
   // 3. Play an arcade, a card and a puzzle game offline.
   const meteor = await playOffline(page, "snake", 90_000);
   check(meteor === "queued", "Meteor offline: queued");
+  await page.locator("[data-offline-score]:not([data-pending])").waitFor({ timeout: 10_000 }).catch(() => undefined);
   check(/^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Meteor offline: provisional score shown");
   check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Meteor offline: pending clock");
   await shot(page, `pending-arcade-${tag}`);
   await backToList(page);
   // Changed with Joe's approval, 13 Nov 2026: Full House is retired (no pack, not listed), so Summit, a live card game, plays to its buzzer.
   const summit = await playOffline(page, "tripeaks", 90_000);
+  await page.locator("[data-offline-score]:not([data-pending])").waitFor({ timeout: 10_000 }).catch(() => undefined);
   check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Summit offline: provisional score");
   await backToList(page);
   const maze = await playOffline(page, "maze", 90_000);
@@ -765,7 +771,8 @@ async function fullPass(browser: Browser): Promise<void> {
   check((await page.locator("[data-arcade-play]").count()) === 1, "the run is still on screen");
   // Changed with Joe's approval, 13 Nov 2026: Summit plays to its buzzer; the Full House taps ended a Full House run (was `await playPokerSquares(page);`).
   // Changed with Joe's approval, 13 Nov 2026: Summit plays to its buzzer; the Full House taps ended a Full House run (was a 30 s timeout).
-  await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 10_000 });
   const loadsBeforeBack = loads;
   await page.getByRole("button", { name: "Back", exact: true }).first().click();
   const tookOver = await until("the new worker takes over on the list", async () => (await controllerVersion(page)) === `${before}${NEXT_SUFFIX}`, 30_000);

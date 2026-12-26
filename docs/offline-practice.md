@@ -71,6 +71,9 @@ until the next build.
 - One tab sends at a time (a Web Lock, `joulz-offline-queue`); the others wait, then read what is left.
 - A round the server fails on is left for next time and sent after the others. A lost connection, a busy server or three
   failures in a row stops the send.
+- A round is sent only while the player who played it is signed in, and only they see it waiting (Joe, 25 Dec 2026). It
+  stays on the phone until they are back. A guest who signs in to an account they already had leaves the guest's unsent
+  rounds behind; one who turns the guest into an account keeps them. A round with no known player goes with anyone.
 - With no room, answered rounds are cleared first; failing that, the round is held until the app closes, and still sent.
 - After the first kept round the app asks the browser not to clear its storage (not in Firefox, which would ask the player).
 
@@ -83,6 +86,9 @@ While off, nothing below runs and the marking code is not in the build.
   Server-only files in its `RULES` list are included; every other one (word lists, answer banks, board banks, database) is
   replaced by functions that throw. Add a file to `RULES` only if it holds no answer, word list or bank. If one of the
   app's own modules newly imports a server-only file, it joins the bundle by itself.
+- **No solvers.** The phone never works a puzzle out (Joe, 25 Dec 2026). The marking's own searches for how far a board is
+  from solved, for puzzles not marked on the phone (Gridlock, Heave, Skid, Topsy-Turvy, Labyrinth), are listed in `SOLVERS` and
+  replaced by functions that throw. Add a new one there; `offline-phone-grade-check` proves none is in the bundle.
 - **Hidden parts.** `phoneGrade.ts` puts a stand-in in each sealed field. If the marking looks inside one, or reaches a
   left-out file, there is no phone result and the round says "Score pending", as before.
 - **Games.** 61 with nothing sealed get the whole normal ending, answer screen included. 12 sealed puzzles whose marking
@@ -91,7 +97,8 @@ While off, nothing below runs and the marking code is not in the build.
 - **The rules.** The phone's result is kept in the run (`phone`, with `provisional: true`) and is never sent
   (`queuedPayload` is the whole message). Bests, stars and challenge bars lay it over the server's figures on screen
   (`practice/provisionalRuns.ts`), for the player who played it, and never save it. The server's answer replaces it. A
-  challenge is done, a gem unlocks and coins are paid only by the server.
+  challenge is done, a gem unlocks and coins are paid only by the server. `room-practice-grade-check` holds the condition the
+  phone's marking is allowed on: the server marks every such round again from its moves, and its score is the one kept.
 - **Adding a game.** Add its type to `OPEN_DEAL_TYPES` or `SEALED_DEAL_TYPES`, then run `offline-phone-grade-check` and
   `offline-practice-check --games=<type>`.
 
@@ -118,7 +125,7 @@ real WebGL failure turns 3D off for the visit.
 `offline-phone-grade-check` marks the same rounds as the phone and as the server, for every covered game. `offline-practice-check`
 (shards `play30` and `play31`, in eighths) plays every covered game with the network cut on a build with the switch on
 (`JOULZ_OFFLINE_SCORES=1`), reconnects and compares the server's stored score with the one shown, then does the same with each game's best recorded or kit-played round (`offline-good-rounds.ts`), marked by the built app's own code; its last two parts cover a full
-phone, two tabs, a round the server fails on, a wrong phone result and a change of player.
+phone, two tabs, a round the server fails on, a wrong phone result (score, best and star) and two players on one phone.
 
 `offline-art-check` runs the real worker against an in-memory cache for everything in the three sections above, and fails if
 a new folder in `public/` isn't placed in `MEDIA_DIRS`.
