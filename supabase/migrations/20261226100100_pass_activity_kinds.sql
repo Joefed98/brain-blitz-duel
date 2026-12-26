@@ -60,6 +60,7 @@ AS $$
      WHERE t.user_id = p_user_id
        -- The kinds this reads, by name (26 Dec 2026, T1): a kind added later is nothing here until it is listed.
        AND ar.kind IN ('daily_puzzle', 'daily_arcade', 'challenge', 'score_attack')
+       AND ar.kind <> 'daily_archive'
   ),
   async_rounds AS (
     SELECT CASE t.kind WHEN 'daily_puzzle' THEN 'daily_puzzle_round' WHEN 'daily_arcade' THEN 'daily_arcade_round'

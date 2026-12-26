@@ -43,7 +43,7 @@ import { PUZZLE_CATALOGUE, RETIRED_TYPES, type GameInfo } from "@/lib/duel/catal
 import { catalogue, recordItemGranted } from "@/lib/economy/economy.server";
 import { oweReward, payOwedRewards } from "@/lib/economy/owedRewards.server";
 
-import { shiftDay, ukDay, ukMidnight } from "./ukDays";
+import { shiftDay, ukDay, ukDaysLater, ukMidnight } from "./ukDays";
 import { JOULES, ratedMatchJoules, starJoules, tournamentJoules, WEEKLY_JOULES, type JoulesKind } from "./joules";
 import {
   levelProgress,
@@ -56,7 +56,7 @@ import {
   type PassReward,
   type PassTrack,
 } from "./rewards";
-import { PASS_MESSAGES, type PassActionResult, type PassCell, type PassClosed, type PassRefusal, type PassView, type PassWeekly } from "./types";
+import { PASS_MESSAGES, type PassActionResult, type PassCell, type PassClosed, type PassOtherSeason, type PassRefusal, type PassSeasonRef, type PassView, type PassWeekly } from "./types";
 import {
   nextWeek,
   progressOf,
@@ -110,19 +110,54 @@ export interface ActiveSeason {
   live: boolean;
 }
 
+/** The last moment a season that ends then can be claimed in: CLAIM_GRACE_DAYS on, by the clock and on a UK clock. */
+export const claimDeadline = (endMs: number): number => ukDaysLater(endMs, CLAIM_GRACE_DAYS);
+
 const ms = (iso: string | null): number | null => (iso ? Date.parse(iso) : null);
 
 function visible(row: PassSeasonRow, nowMs: number): boolean {
   const start = ms(row.starts_at);
   if (start === null || start > nowMs) return false;
   const end = ms(row.ends_at);
-  return end === null || nowMs < end + CLAIM_GRACE_DAYS * DAY_MS;
+  return end === null || nowMs < claimDeadline(end);
 }
 
 /**
- * The season this account sees now: a tester sees the test season while it runs, else the live real season; anyone
- * else sees a real season only with PASS_FOR_EVERYONE on. `enabled` is for checks.
+ * Every season this account can still claim in, the one it sees now first: a tester's test season while it runs, then
+ * the real seasons, newest first; anyone else sees real seasons only with PASS_FOR_EVERYONE on. A season stays until its
+ * claim deadline even when the next has begun (26 Dec 2026). `enabled` is for checks.
  */
+export async function openSeasons(
+  client: Db,
+  userId: string,
+  access: PassAccess,
+  nowMs: number,
+  enabled: boolean = PASS_FOR_EVERYONE,
+): Promise<ActiveSeason[]> {
+  if (!access.account || !(access.tester || enabled)) return [];
+  const seasons = await readSeasons(client);
+  if (seasons.error) throw new Error(`pass: ${seasons.error.message}`);
+  const shown = seasons.data
+    .filter((s) => visible(s, nowMs) && (s.kind === "season" || (s.kind === "test" && access.tester)))
+    .sort((a, b) => Number(b.kind === "test") - Number(a.kind === "test") || (ms(b.starts_at) ?? 0) - (ms(a.starts_at) ?? 0));
+  const open: ActiveSeason[] = [];
+  for (const row of shown) {
+    let epoch = ms(row.starts_at)!;
+    if (row.kind === "test") {
+      const reset = ms(row.reset_at);
+      if (reset !== null) epoch = Math.max(epoch, reset);
+      const own = await readMemberReset(client, userId, row.id);
+      if (own.error) throw new Error(`pass: ${own.error.message}`);
+      const ownMs = ms(own.data);
+      if (ownMs !== null) epoch = Math.max(epoch, ownMs);
+    }
+    const endMs = ms(row.ends_at);
+    open.push({ row, test: row.kind === "test", epoch, endMs, live: endMs === null || nowMs < endMs });
+  }
+  return open;
+}
+
+/** The season this account sees now (null: none). */
 export async function activeSeason(
   client: Db,
   userId: string,
@@ -130,27 +165,7 @@ export async function activeSeason(
   nowMs: number,
   enabled: boolean = PASS_FOR_EVERYONE,
 ): Promise<ActiveSeason | null> {
-  if (!access.account || !(access.tester || enabled)) return null;
-  const seasons = await readSeasons(client);
-  if (seasons.error) throw new Error(`pass: ${seasons.error.message}`);
-  const shown = seasons.data.filter((s) => visible(s, nowMs));
-  const test = access.tester ? shown.find((s) => s.kind === "test") : undefined;
-  const real = shown
-    .filter((s) => s.kind === "season")
-    .sort((a, b) => (ms(b.starts_at) ?? 0) - (ms(a.starts_at) ?? 0))[0];
-  const row = test ?? real;
-  if (!row) return null;
-  let epoch = ms(row.starts_at)!;
-  if (row.kind === "test") {
-    const reset = ms(row.reset_at);
-    if (reset !== null) epoch = Math.max(epoch, reset);
-    const own = await readMemberReset(client, userId, row.id);
-    if (own.error) throw new Error(`pass: ${own.error.message}`);
-    const ownMs = ms(own.data);
-    if (ownMs !== null) epoch = Math.max(epoch, ownMs);
-  }
-  const endMs = ms(row.ends_at);
-  return { row, test: row.kind === "test", epoch, endMs, live: endMs === null || nowMs < endMs };
+  return (await openSeasons(client, userId, access, nowMs, enabled))[0] ?? null;
 }
 
 /* ------------------------------------------------------------------ stored results → source events */
@@ -370,8 +385,8 @@ export async function syncPass(client: Db, userId: string, season: ActiveSeason,
 const claimKey = (season: ActiveSeason, track: PassTrack, level: number) => `pass:${season.row.id}:${season.epoch}:${track}:${level}`;
 
 /**
- * Pays one reward through A1's helpers (idempotent under the claim's key) and records the claim once, together
- * (public.pass_claim_reward, 24 Dec 2026): never a reward the pass still offers, nor a claim with nothing paid.
+ * Records the claim and pays its reward through A1's helpers, together (public.pass_claim_reward, 24 and 26 Dec 2026):
+ * never a reward the pass still offers, a claim with nothing paid, or a claimed reward given again.
  */
 async function payAndRecord(
   client: Db,
@@ -380,7 +395,7 @@ async function payAndRecord(
   track: PassTrack,
   level: number,
   reward: PassReward,
-): Promise<"claimed" | "duplicate"> {
+): Promise<"claimed" | "duplicate" | "needs_premium"> {
   // The testers' season pays test rewards (removable in one call by Joe's pass.remove_test_season_rewards).
   const reason = season.test ? "test_pass_reward" : "pass_reward";
   const { data, error } = await claimRewardRpc(client, {
@@ -411,6 +426,7 @@ async function buildView(
   access: PassAccess,
   synced: SyncOutcome,
   nowMs: number,
+  others: PassOtherSeason[] = [],
 ): Promise<PassView> {
   let state = synced.state;
   const premium = state.premium;
@@ -487,12 +503,15 @@ async function buildView(
     open: true,
     season: {
       id: season.row.id,
+      epoch: season.epoch,
       name: season.row.name,
       test: season.test,
       endsAt,
       daysLeft: endMs === null ? null : Math.max(0, Math.ceil((endMs - nowMs) / DAY_MS)),
       ended: !season.live,
+      claimBy: claimByOf(season),
     },
+    others,
     joules: state.joules,
     level,
     into,
@@ -505,6 +524,8 @@ async function buildView(
     levelNotice: state.levelReached > state.levelSeen && level > state.levelSeen ? level : null,
   };
 }
+
+const claimByOf = (season: ActiveSeason): string | null => (season.endMs === null ? null : new Date(claimDeadline(season.endMs)).toISOString());
 
 /** A withdrawn level's words (the pass shows a gap there until the item is redrawn). */
 export const WITHDRAWN_TITLE = "Being redrawn";
@@ -525,33 +546,51 @@ const KIND_WORDS: Record<string, string> = {
   "tile-style": "Tile style",
 };
 
-async function openPass(
-  client: Db,
-  userId: string,
-  nowMs: number,
-  enabled?: boolean,
-): Promise<{ access: PassAccess; season: ActiveSeason } | PassClosed> {
+interface OpenedPass {
+  access: PassAccess;
+  /** The season asked for, or the one shown now. */
+  season: ActiveSeason;
+  /** Every season still open for claiming, the one shown now first. */
+  all: ActiveSeason[];
+}
+
+async function openPass(client: Db, userId: string, nowMs: number, enabled?: boolean, wanted?: PassSeasonRef): Promise<OpenedPass | PassClosed> {
   const access = await passAccess(client, userId);
   if (!access.account) return { open: false, reason: "guest" };
   if (!access.tester && !(enabled ?? PASS_FOR_EVERYONE)) return { open: false, reason: "not_tester" };
-  const season = await activeSeason(client, userId, access, nowMs, enabled);
+  const all = await openSeasons(client, userId, access, nowMs, enabled);
+  const season = wanted ? all.find((s) => s.row.id === wanted.id && s.epoch === wanted.epoch) : all[0];
   if (!season) return { open: false, reason: "no_season" };
-  return { access, season };
+  return { access, season, all };
 }
 
-/** The pass for this account (syncing its Joules first). */
-export async function passViewFor(client: Db, userId: string, nowMs: number, enabled?: boolean): Promise<PassView | PassClosed> {
-  const opened = await openPass(client, userId, nowMs, enabled);
+/** One opened season's view, its Joules synced first; the season shown now also says what waits in the others. */
+async function viewOf(client: Db, userId: string, opened: OpenedPass, nowMs: number): Promise<PassView> {
+  const view = await buildView(client, userId, opened.season, opened.access, await syncPass(client, userId, opened.season, nowMs), nowMs);
+  if (opened.season !== opened.all[0]) return { ...view, levelNotice: null };
+  for (const other of opened.all.slice(1)) {
+    // Synced too: a round played offline in its last days can arrive after the next season began.
+    const { claimable } = await buildView(client, userId, other, opened.access, await syncPass(client, userId, other, nowMs), nowMs);
+    if (claimable > 0) view.others.push({ id: other.row.id, epoch: other.epoch, name: other.row.name, claimable, claimBy: claimByOf(other) });
+  }
+  return view;
+}
+
+/** The pass for this account (syncing its Joules first): the season shown now, or `wanted`, while it can be claimed in. */
+export async function passViewFor(client: Db, userId: string, nowMs: number, enabled?: boolean, wanted?: PassSeasonRef): Promise<PassView | PassClosed> {
+  const opened = await openPass(client, userId, nowMs, enabled, wanted);
   if ("open" in opened) return opened;
-  const synced = await syncPass(client, userId, opened.season, nowMs);
-  return buildView(client, userId, opened.season, opened.access, synced, nowMs);
+  return viewOf(client, userId, opened, nowMs);
 }
 
-/** Claims one reward (a tap on the pass screen). Claiming twice pays once. */
+/**
+ * Claims one reward (a tap on the pass screen), in the season the screen showed. Claiming twice pays once; a season past
+ * its deadline is refused, never answered with the next one's reward.
+ */
 export async function claimReward(
   client: Db,
   userId: string,
-  input: { track?: unknown; level?: unknown },
+  input: { track?: unknown; level?: unknown; season?: PassSeasonRef | undefined },
   nowMs: number,
   enabled?: boolean,
 ): Promise<PassActionResult> {
@@ -560,15 +599,15 @@ export async function claimReward(
   if (!track || level === null) return refuse("no_reward");
   const reward = rewardAt(track, level);
   if (!reward) return refuse("no_reward");
-  const opened = await openPass(client, userId, nowMs, enabled);
-  if ("open" in opened) return refuse("not_open");
+  const opened = await openPass(client, userId, nowMs, enabled, input.season);
+  if ("open" in opened) return refuse(input.season && opened.reason === "no_season" ? "season_closed" : "not_open");
   const synced = await syncPass(client, userId, opened.season, nowMs);
   const premium = !!synced.state.premium;
   if (track === "premium" && !premium) return refuse("needs_premium");
   if (!reached(track, level, levelProgress(synced.state.joules).level, premium)) return refuse("not_reached");
   if (reward.kind === "item" && (await catalogue(client)).find((i) => i.id === reward.item)?.withdrawn) return refuse("withdrawn");
-  await payAndRecord(client, userId, opened.season, track, level, reward);
-  return { ok: true, view: await buildView(client, userId, opened.season, opened.access, await syncPass(client, userId, opened.season, nowMs), nowMs) };
+  if ((await payAndRecord(client, userId, opened.season, track, level, reward)) === "needs_premium") return refuse("needs_premium");
+  return { ok: true, view: await viewOf(client, userId, opened, nowMs) };
 }
 
 /**

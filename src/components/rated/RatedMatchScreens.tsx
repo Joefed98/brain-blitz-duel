@@ -45,7 +45,7 @@ import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { stakesText } from "./RatedMatchHeader";
-import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
+import { DivisionBarView, GameRow, JoulesLine, matchesText, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
 import { RankStep, TierMoment } from "./TierMoment";
 
 /** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
@@ -399,12 +399,12 @@ export function MatchResult({
       </Panel>
 
       {placing ? (
-        result.joules ? <JoulesLine amount={result.joules.amount} passLevel={null} /> : null
+        result.joules ? <JoulesLine amount={result.joules.amount} owed={result.joules.owed} passLevel={null} /> : null
       ) : result.joules || result.star ? (
         <div className="rt-earned">
           {result.joules ? (
             <Panel pad className="rt-earned-tile" data-earned="joules">
-              <JoulesLine amount={result.joules.amount} passLevel={result.joules.passLevel ?? passLevel} tile />
+              <JoulesLine amount={result.joules.amount} owed={result.joules.owed} passLevel={result.joules.passLevel ?? passLevel} tile />
             </Panel>
           ) : null}
           {result.star ? (
@@ -574,8 +574,8 @@ export function PlacementReveal({
           {ratingText(reveal.rank.rating)}
         </span>
         <div className="rt-sides">
-          <SideTile side="puzzles" rating={reveal.puzzles} sub={`${reveal.puzzles.matches} ${reveal.puzzles.matches === 1 ? "match" : "matches"}`} />
-          <SideTile side="arcade" rating={reveal.arcade} sub={`${reveal.arcade.matches} ${reveal.arcade.matches === 1 ? "match" : "matches"}`} />
+          {reveal.puzzles ? <SideTile side="puzzles" rating={reveal.puzzles} sub={reveal.puzzles.matches === null ? null : matchesText(reveal.puzzles.matches)} /> : null}
+          {reveal.arcade ? <SideTile side="arcade" rating={reveal.arcade} sub={reveal.arcade.matches === null ? null : matchesText(reveal.arcade.matches)} /> : null}
         </div>
       </Panel>
       <div className="rt-actions">

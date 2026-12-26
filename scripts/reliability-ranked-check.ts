@@ -14,7 +14,11 @@
  * - R4: a rematch that couldn't be made is made on the next ask, or let go, never "waiting" for ever;
  * - R7: a settler whose claim was taken over stores nothing, and a report shows the scores the match was rated on;
  * - R8: a long career hides neither the match a player is in nor their record against an opponent;
- * - R9: a match level on games is a draw in the report too, with the tiebreak kept beside it.
+ * - R9: a match level on games is a draw in the report too, with the tiebreak kept beside it;
+ * - R10: another player's page has the record against them however many others were met more;
+ * - R11: the placement reveal shows the match's own moment, and leaves out what it can't know of it;
+ * - E6: the result's Joules are the ones the pass credited, or said to be on their way;
+ * - E11: after an account is deleted, every answer about its matches names the same stranger.
  *
  *   bun scripts/reliability-ranked-check.ts
  */
@@ -380,5 +384,94 @@ await runReliability("reliability-ranked-check", "ranked matches finish, pair an
     const won = await finishedMatch([[150, 60], [70, 140], [101, 100]]);
     const outright = await settled(won.id);
     check(outright.winner === "a" && !("tiebreak" in outright), "a match won outright has a winner and no tiebreak");
+  });
+
+  /* ---------------------------------------------------------------- R10 */
+
+  await section("R10: a rival outside the twenty met most", async () => {
+    const { theirCareer } = await import("../src/lib/rated/career.server");
+    const { publicIdOf } = await import("../src/lib/identity/publicIds.server");
+    const [me, them] = [fresh(), fresh()];
+    const others = Array.from({ length: 21 }, (_, i) => uid(600 + i));
+    const match = (n: number, rival: string, result: string) => {
+      const id = `00000000-0000-4000-b000-${String(n).padStart(12, "0")}`;
+      return `INSERT INTO public.rated_matches (match_id, finished_at, uk_day, format, choice, result, outcome) VALUES ('${id}', now() - interval '${n} hours', current_date, '{"kind":"duel","bestOf":3}', 'mixed', '{}', '[]');
+        INSERT INTO public.rated_match_players (match_id, player_id, side, result, counted, moved, finished_at) VALUES ('${id}', '${me}', 'live', '${result}', true, true, now() - interval '${n} hours'), ('${id}', '${rival}', 'live', 'loss', true, true, now() - interval '${n} hours');`;
+    };
+    q(`SET session_replication_role = replica; ${others.flatMap((o, i) => [match(i * 2 + 1, o, "win"), match(i * 2 + 2, o, "win")]).join("")}${match(500, them, "win")}`);
+    const page = await theirCareer(client, me, (await publicIdOf(client, them))!, Date.now());
+    const met = page.ok && page.career.kind === "theirs" ? page.career.met : null;
+    check(met?.played === 1 && met.wins === 1, `one match against them is on their page (${met ? `${met.wins} of ${met.played}` : "none"})`);
+  });
+
+  /* ---------------------------------------------------------------- R11 */
+
+  await section("R11: the placement reveal", async () => {
+    const { revealOf } = await import("../src/lib/rated/w3Binding");
+    const tier = { tier: "gold", label: "Gold II", division: 2 };
+    const change = { tier: { before: null, after: tier }, joulz: { before: null, after: 1612.4 }, changes: [{ key: "puzzles", before: 1580, after: 1601, delta: 21 }], placement: { of: 3 } } as never;
+    const pools = { puzzles: { status: "rated", rating: 1700, matches: 9 }, arcade: { status: "rated", rating: 1300, matches: 4 } };
+    const rungs = [{ tier: "bronze", share: 0.5 }, { tier: "gold", share: 0.5 }] as never;
+    const score = { won: 2, lost: 1 };
+    const then = revealOf(change, { joulz: 1612, pools } as never, rungs, score);
+    check(then?.puzzles?.rating === 1700 && then.arcade?.matches === 4 && then.betterThan !== null, "while the rating is still the one the match left, today's sides and share are its own");
+    const later = revealOf(change, { joulz: 1650, pools } as never, rungs, score);
+    check(later?.puzzles?.rating === 1601 && later.puzzles.matches === null && later.arcade === null && later.betterThan === null && later.won === 2, `after another match: the stored side, and nothing from today (${JSON.stringify(later?.puzzles)}, ${JSON.stringify(later?.arcade)})`);
+    check(/known\.length === change\.placement\.of/.test(readFileSync("src/lib/rated/w3Binding.ts", "utf8")), "and the wins and losses show for a season's three placement matches as for the first five");
+  });
+
+  /* ---------------------------------------------------------------- E6 */
+
+  await section("E6: the Joules really credited", async () => {
+    q(`SELECT pass.start_test_season('reliability-ranked-check'); UPDATE public.pass_seasons SET starts_at = now() - interval '2 days' WHERE id = 'test'`);
+    const joules = async (id: string, u: string) => {
+      const out = await rated.publicSettleOutcome(client, await settle(id), u);
+      if (out.state !== "settled" || !out.result.ratings?.ok) throw new Error("not settled and rated");
+      const { publicIdOf } = await import("../src/lib/identity/publicIds.server");
+      const [mine, theirs] = [await publicIdOf(client, u), out.result.ratings.players];
+      const p = theirs.find((x) => x.playerId === mine)!;
+      return { amount: p.joules, owed: p.joulesOwed === true };
+    };
+    const ledger = (m: { id: string }, u: string) => q(`SELECT coalesce((SELECT amount::text FROM public.pass_joules WHERE user_id = '${u}' AND source_key = 'rated_match:${m.id}:${u}'), 'none')`);
+    const m = await finishedMatch();
+    const paid = await joules(m.id, m.a);
+    check(paid.amount === 150 && ledger(m, m.a) === "150" && !paid.owed, `under the day's cap: the match's own amount (${paid.amount}, ${ledger(m, m.a)})`);
+    const capped = await finishedMatch();
+    const epoch = q(`SELECT floor(extract(epoch FROM starts_at) * 1000)::bigint FROM public.pass_seasons WHERE id = 'test'`);
+    q(`INSERT INTO public.pass_joules (season_id, epoch, user_id, source_key, kind, uk_day, at, base, amount) VALUES ('test', ${epoch}, '${capped.a}', 'check:cap', 'rated', (now() AT TIME ZONE 'Europe/London')::date, now(), 50000, 50000)`);
+    const half = await joules(capped.id, capped.a);
+    check(half.amount === 75 && ledger(capped, capped.a) === "75", `past the day's cap: the 75 credited, not the match's 150 (${half.amount}, ${ledger(capped, capped.a)})`);
+    const late = await finishedMatch();
+    fault({ on: "rpc/pass_credit_joules" });
+    const owed = await joules(late.id, late.a);
+    clearFaults();
+    check(owed.amount === 0 && owed.owed, `a credit that failed: nothing yet, and on its way (${JSON.stringify(owed)})`);
+    const { payOwedRewards } = await import("../src/lib/economy/owedRewards.server");
+    await payOwedRewards(client, { userId: late.a, kinds: ["joules"] });
+    const then = await joules(late.id, late.a);
+    check(then.amount === 150 && !then.owed, `and once it is paid, the result says so (${JSON.stringify(then)})`);
+    const shut = await finishedMatch();
+    q(`DELETE FROM shop.testers WHERE user_id = '${shut.a}'`);
+    const none = await joules(shut.id, shut.a);
+    check(none.amount === 0 && !none.owed, `no pass open to them: no Joules said (${JSON.stringify(none)})`);
+  });
+
+  /* ---------------------------------------------------------------- E11 */
+
+  await section("E11: a deleted opponent", async () => {
+    const m = await finishedMatch();
+    await settle(m.id);
+    q(`UPDATE public.mm_matches SET result = jsonb_set(result, '{ending}', jsonb_build_object('kind', 'forfeit', 'leavers', jsonb_build_array('${m.b}'))) WHERE id = '${m.id}'`);
+    const stored = q(`SELECT md5(result::text) FROM public.mm_matches WHERE id = '${m.id}'`);
+    q(`DELETE FROM auth.users WHERE id = '${m.b}'`);
+    const look = async () => {
+      const [view, out] = [await rated.matchView(client, m.id, m.a, Date.now()), await rated.publicSettleOutcome(client, await settle(m.id), m.a)];
+      if (!view || out.state !== "settled") throw new Error("no report");
+      const r = out.result;
+      return [view.players[1]!.playerId, r.players[1]!.playerId, r.ending?.leavers[0], r.ratings?.ok ? r.ratings.players.find((p) => p.result === "loss")?.playerId : "unrated"];
+    };
+    const ids = [...(await look()), ...(await look())];
+    check(ids.every((id) => !!id && id === ids[0]) && ids[0] !== m.b, `the match, its result, its leaver and its rating name one stranger, every time (${new Set(ids).size} name${new Set(ids).size === 1 ? "" : "s"})`);
+    check(q(`SELECT md5(result::text) FROM public.mm_matches WHERE id = '${m.id}'`) === stored, "and the stored result isn't touched");
   });
 });

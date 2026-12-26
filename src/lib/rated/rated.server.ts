@@ -1026,7 +1026,9 @@ export async function matchView(client: Db, matchId: string, userId: string, now
   const stored = storedRecorded(match);
   const accounts = new Set<string>();
   for (const p of players) if (!(await ratedNameOf(client, p.user_id)).guest) accounts.add(p.user_id);
-  const leavers = storedLeavers(match);
+  const settled = match.status === "settled" ? (match.result as unknown as RatedSettlement | null) : null;
+  const now = settled?.players ? await nowNamed(client, matchId, settled) : (id: string) => id;
+  const leavers = storedLeavers(match).map((l) => ({ ...l, userId: now(l.userId) }));
   // Every player named by public id, never their account id (Security C3).
   const ids = await toPublic(client, [...players.map((p) => p.user_id), match.recorded_owner, ...leavers.map((l) => l.userId)]);
   return {
@@ -1286,21 +1288,45 @@ export type PublicSettleOutcome =
   | { state: "missing" }
   | { state: "aborted"; leavers: PhoneLeaver[] };
 
-export async function publicSettleOutcome(client: Db, outcome: SettleOutcome): Promise<PublicSettleOutcome> {
+/**
+ * The account ids stored inside a settlement, as the match's own rows name them now (E11, 26 Dec 2026). A deleted
+ * account's rows are moved to a stand-in id, but the stored result keeps the id it was written with and is never
+ * rewritten: the seat says which stand-in that player is, so every answer about the match names them the same.
+ */
+async function nowNamed(client: Db, matchId: string, result: Pick<RatedSettlement, "players" | "recorded">): Promise<(id: string) => string> {
+  const [rows, match] = await Promise.all([readMatchPlayers(client, matchId), readRatedMatch(client, matchId)]);
+  // Rows that can't be read never cost a player their report: it names everyone as it was stored.
+  if (rows.error || match.error) return (id) => id;
+  const seats = new Map((rows.data ?? []).map((p) => [p.slot, p.user_id]));
+  const owner = match.data?.recorded_owner;
+  const moved = new Map<string, string>(result.recorded && owner ? [[result.recorded.ownerId, owner]] : []);
+  for (const p of result.players) moved.set(p.userId, seats.get(p.slot) ?? p.userId);
+  return (id) => moved.get(id) ?? id;
+}
+
+/** `viewerId`: who asked. Their own Joules are what the pass credited them, not what the match pays (rewards.server.ts). */
+export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, viewerId?: string): Promise<PublicSettleOutcome> {
   if (outcome.state === "aborted") {
     const ids = await toPublic(client, outcome.leavers.map((l) => l.userId));
     return { state: "aborted", leavers: phoneLeavers(outcome.leavers, ids) };
   }
   if (outcome.state !== "settled") return outcome;
   const { players, recorded, placings, ending, ratings, ...rest } = outcome.result;
-  const ids = await toPublic(client, [
-    ...players.map((p) => p.userId),
-    recorded?.ownerId,
-    ...Object.keys(placings ?? {}),
-    ...(ending?.leavers ?? []),
-    ...(ratings?.ok ? ratings.players.map((p) => p.playerId) : []),
-  ]);
-  const pub = (id: string) => ids.get(id) ?? "";
+  const now = await nowNamed(client, rest.matchId, outcome.result);
+  const ids = await toPublic(
+    client,
+    [
+      ...players.map((p) => p.userId),
+      ...(recorded ? [recorded.ownerId] : []),
+      ...Object.keys(placings ?? {}),
+      ...(ending?.leavers ?? []),
+      ...(ratings?.ok ? ratings.players.map((p) => p.playerId) : []),
+    ].map(now),
+  );
+  const pub = (id: string) => ids.get(now(id)) ?? "";
+  const mine = ratings?.ok ? ratings.players.find((p) => p.playerId === viewerId) : undefined;
+  const credited =
+    ratings?.ok && mine && mine.joules > 0 ? ((await (await import("./rewards.server")).creditedJoules(client, mine.playerId, ratings.matchId)) ?? { amount: 0, owed: false }) : null;
   return {
     state: "settled",
     result: {
@@ -1309,7 +1335,7 @@ export async function publicSettleOutcome(client: Db, outcome: SettleOutcome): P
       recorded: recorded ? (({ extras: _extras, key: _key, ownerId, ...r }) => ({ ...r, ownerId: pub(ownerId) }))(recorded) : null,
       ...(placings !== undefined ? { placings: placings ? Object.fromEntries(Object.entries(placings).map(([id, place]) => [pub(id), place])) : null } : {}),
       ...(ending !== undefined ? { ending: ending ? { ...ending, leavers: ending.leavers.map(pub) } : null } : {}),
-      ratings: ratings?.ok ? { ...ratings, players: ratings.players.map((p) => ({ ...p, playerId: pub(p.playerId) })) } : ratings,
+      ratings: ratings?.ok ? { ...ratings, players: ratings.players.map((p) => ({ ...p, ...(credited && p === mine ? { joules: credited.amount, joulesOwed: credited.owed } : {}), playerId: pub(p.playerId) })) } : ratings,
     },
   };
 }

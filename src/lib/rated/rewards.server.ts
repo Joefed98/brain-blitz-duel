@@ -102,6 +102,20 @@ export async function finishRatedMatch(client: Db, result: unknown, nowMs: numbe
   return outcome;
 }
 
+/**
+ * What the pass really credited one player for one match (E6, 26 Dec 2026), read when the result is asked for: less than
+ * the match's own amount past the day's soft cap, 0 with no pass open to them, and `owed` while a credit that failed
+ * waits to be made again. Null when it can't be read: the result then says nothing about Joules.
+ */
+export async function creditedJoules(client: Db, userId: string, matchId: string): Promise<{ amount: number; owed: boolean } | null> {
+  const key = ratedJoulesKey(matchId, userId);
+  const { readJoulesOf } = await import("@/lib/data/pass.server");
+  const { readOwes } = await import("@/lib/data/owedRewards.server");
+  const [credited, owed] = await Promise.all([readJoulesOf(client, { userId, key }), readOwes(client, { userId, kind: "joules", key })]);
+  if (credited.error || owed.error) return null;
+  return { amount: credited.data ?? 0, owed: credited.data === null && owed.data };
+}
+
 /** Whether a promotion is back to a tier this season has seen (RatedPlayerChange.heldBefore). Never fails the match. */
 async function noteHeldBefore(client: Db, p: RatedPlayerChange, at: string): Promise<void> {
   const { before, after } = p.tier;

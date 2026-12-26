@@ -37,7 +37,7 @@ async function pay(client: Db, row: OwedRewardRow): Promise<void> {
     return;
   }
   if (row.kind === "badge") {
-    const { awardBadge } = await import("@/lib/badges/badges.server");
+    const { awardBadge } = await import("@/lib/badges/award.server");
     const what = row.what as unknown as { slug: string; detail: Record<string, string | number | boolean> };
     await awardBadge(client, row.user_id, what.slug, what.detail);
     return;

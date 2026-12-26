@@ -165,6 +165,13 @@ root = await mount(() => React.createElement(PassScreen));
 check($("[data-pass-closed='no_season']") !== null && document.body.textContent!.includes("The pass is coming"), "no season: the calm coming state");
 await act(async () => root.unmount());
 
+/* ------------------------------------------------------------------ last season's rewards (26 Dec 2026, E13) */
+api.standInPass(USER, { state: "open", view: { ...viewAt(3, false, false), others: [{ id: "s1", epoch: 1, name: "Neon Circuit", claimable: 4, claimBy: "2027-02-08T00:00:00.000Z" }] } });
+root = await mount(() => React.createElement(PassScreen));
+const earlier = $("[data-pass-earlier='s1']")?.textContent ?? "";
+check(earlier.includes("Neon Circuit: 4 to claim") && /Claim by Mon,? 8 Feb/.test(earlier) && $("[data-pass-open-earlier='s1']") !== null, `an earlier season says what waits and until when, and opens (${earlier})`);
+await act(async () => root.unmount());
+
 /* ------------------------------------------------------------------ the Home card */
 api.standInPass(USER, { state: "open", view: viewAt(12, false, true) });
 root = await mount(() => React.createElement(PassHomeCard, { eligible: true }));

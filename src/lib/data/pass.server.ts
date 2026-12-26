@@ -45,7 +45,7 @@ export interface PassStateRow {
   weekly: string[];
 }
 
-export type GrantPremiumStatus = "granted" | "already" | "no_account" | "unknown_season" | "not_tester" | "bad_source";
+export type GrantPremiumStatus = "granted" | "already" | "no_account" | "unknown_season" | "not_tester" | "bad_source" | "removed";
 
 export async function readSeasons(client: Db): Promise<Result<PassSeasonRow[]>> {
   const { data, error } = await client.from("pass_seasons").select("*").order("id");
@@ -73,6 +73,12 @@ export async function creditJoulesRpc(
     p_rows: asJson(input.rows),
   });
   return { data: (data as unknown as JoulesOutcome[] | null) ?? null, error };
+}
+
+/** What was credited for one source, in whichever season it fell (null: nothing has been). */
+export async function readJoulesOf(client: Db, input: { userId: string; key: string }): Promise<Result<number | null>> {
+  const { data, error } = await client.from("pass_joules").select("amount").eq("user_id", input.userId).eq("source_key", input.key).limit(1);
+  return { data: data?.[0]?.amount ?? null, error };
 }
 
 export async function readJoulesSince(
@@ -106,7 +112,7 @@ export async function noteLevelRpc(
 export async function claimRewardRpc(
   client: Db,
   input: { userId: string; seasonId: string; epoch: number; track: string; level: number; reward: unknown; reason: string; key: string },
-): Promise<Result<{ status: "claimed" | "duplicate" | "no_account"; paid: string | null } | null>> {
+): Promise<Result<{ status: "claimed" | "duplicate" | "no_account" | "needs_premium"; paid: string | null } | null>> {
   const { data, error } = await client.rpc("pass_claim_reward", {
     p_user_id: input.userId,
     p_season: input.seasonId,
@@ -117,7 +123,13 @@ export async function claimRewardRpc(
     p_reason: input.reason,
     p_key: input.key,
   });
-  return { data: (data as { status: "claimed" | "duplicate" | "no_account"; paid: string | null } | null) ?? null, error };
+  return { data: (data as { status: "claimed" | "duplicate" | "no_account" | "needs_premium"; paid: string | null } | null) ?? null, error };
+}
+
+/** Whether an account has had a season's premium track since `sinceMs`, taken away in that time or not. */
+export async function readHadPremium(client: Db, input: { userId: string; seasonId: string; sinceMs: number }): Promise<Result<boolean>> {
+  const { data, error } = await client.from("pass_premium").select("removed_at").eq("season_id", input.seasonId).eq("user_id", input.userId).maybeSingle();
+  return { data: data !== null && (data.removed_at === null || Date.parse(data.removed_at) >= input.sinceMs), error };
 }
 
 export async function grantPremiumRpc(
