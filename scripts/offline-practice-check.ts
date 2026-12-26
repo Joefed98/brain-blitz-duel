@@ -14,7 +14,9 @@
  *   The last two parts prove, on a phone each:
  *    - the best and star show offline on the game's page, and are not laid over another player's;
  *    - both hold once the sign-in has run out with no signal to renew it;
- *    - a phone result that is wrong is replaced by the server's, and so are the best and star;
+ *    - a phone result that is wrong is replaced by the server's, which marks the round's moves again, and so are the best
+ *      and star;
+ *    - a round is sent only while the player who played it is signed in, and is stored as theirs;
  *    - a phone with no room keeps the round until it is sent;
  *    - a phone with no room to note that a round was answered does not send it again;
  *    - a round the server fails on is left, and the ones after it still go; it goes too once the server is well;
@@ -358,6 +360,9 @@ async function pageBest(ph: Phone, game: PuzzleType): Promise<string | null> {
   return page.locator("[data-game-page] [data-game-best]").first().getAttribute("data-game-best").catch(() => null);
 }
 
+/** How many of the game's stars its page shows, as last opened. */
+const pageStars = (page: Page) => page.locator("[data-game-page-stars]").first().getAttribute("data-game-page-stars").catch(() => null);
+
 /** The phone's storage is full for rounds while the "check-full" flag is up. */
 const canFillUp = (ctx: BrowserContext) =>
   ctx.addInitScript(() => {
@@ -382,8 +387,10 @@ async function resultsGoWrong(site: Site, browser: Browser): Promise<void> {
   ok((await pageBest(ph, "skyline")) === String(first.phone?.score), `the offline best shows on the game's page (${first.phone?.score})`);
   await changeRun(page, first.id, { phone: { ...first.phone!, score: STAR_SCORE + 13 } });
   ok((await pageBest(ph, "skyline")) === String(STAR_SCORE + 13), "a waiting round's score is what the page shows");
+  ok((await pageStars(page)) === "1", "and its star");
   await changeRun(page, first.id, { player: userId(99) });
   ok((await pageBest(ph, "skyline")) === null, "another player's waiting round is not laid over this one's bests");
+  ok((await pageStars(page)) === "0", "nor its star");
   await changeRun(page, first.id, { player: user });
 
   // Over an hour with no signal: the sign-in has run out and can't be renewed.
@@ -409,9 +416,45 @@ async function resultsGoWrong(site: Site, browser: Browser): Promise<void> {
   ok(await allSent(page), "the stored round is sent");
   const real = plays(site, user).find((p) => p.g === "skyline")!.s;
   ok(real === first.phone?.score, "the server's score is its own replay's, whatever the phone's record said");
+  const settled = (await runsOf(page)).find((r) => r.id === first.id);
+  ok(settled?.status === "confirmed" && settled.score === real, `the round's kept score is the server's (${settled?.score})`);
   ok((await pageBest(ph, "skyline")) === String(real), `the best is the server's again (${real})`);
+  ok(real < STAR_SCORE && (await pageStars(page)) === "0", `and the star the phone had shown is gone (${real} is under ${STAR_SCORE})`);
   const each = plays(site, user).map((p) => p.g).sort().join(",");
   ok(each === "cups,fivehands,skyline", `each round is stored once (${each})`);
+  ok(ph.errors.length === 0, `no page error (${ph.errors[0] ?? ""})`);
+  await ctx.close();
+}
+
+/** Two players on one phone: each one's rounds are seen by them, and sent for them, alone. */
+async function sharedPhone(site: Site, browser: Browser): Promise<void> {
+  const [one, two] = [userId(80), userId(81)];
+  const ph = await phone(browser, site, one);
+  const { page, ctx } = ph;
+  ok(await fill(ph, ["cups", "snap"]), "the phone is ready");
+  await ph.offline(true);
+  await play(ph, "cups", 4);
+  const listed = async () => {
+    await page.goto(`${ph.origin}/practice`, { waitUntil: "commit" });
+    await page.locator("[data-offline-run]").first().waitFor({ timeout: 10_000 }).catch(() => {});
+    return (await page.locator("[data-offline-run]").evaluateAll((all) => all.map((e) => e.getAttribute("data-offline-run")))).sort().join(",");
+  };
+  ok((await listed()) === "cups", "a player sees their round waiting");
+
+  await ph.signInAs(two);
+  await play(ph, "snap", 6);
+  ok((await listed()) === "snap", "another player sees only theirs");
+  await ph.offline(false);
+  ok(await until(async () => plays(site, two).length > 0, 40_000), "the signed-in player's round is sent");
+  await page.waitForTimeout(3000);
+  const waiting = (await runsOf(page)).find((r) => r.type === "cups");
+  ok(waiting?.status === "queued" && waiting.attempts === 0, `the other player's round is kept and not tried (${waiting?.status}, ${waiting?.attempts})`);
+  ok(plays(site, two).map((p) => p.g).join() === "snap" && plays(site, one).length === 0, "nothing of theirs is stored for anyone");
+
+  await ph.signInAs(one);
+  ok(await until(async () => plays(site, one).length > 0, 40_000), "it is sent once they are back");
+  ok(await allSent(page), "and the phone knows it");
+  ok(plays(site, one).map((p) => p.g).join() === "cups" && plays(site, two).map((p) => p.g).join() === "snap", "each round is stored once, for the player who played it");
   ok(ph.errors.length === 0, `no page error (${ph.errors[0] ?? ""})`);
   await ctx.close();
 }
@@ -513,7 +556,7 @@ let browser: Browser | null = null;
 try {
   site = await startSite(built.out);
   browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
-  await Promise.all([games.length ? everyGame(site, browser) : null, wrongResults ? resultsGoWrong(site, browser) : null, wrongSends ? sendsGoWrong(site, browser).then(() => codeCutOff(site!, browser!)) : null]);
+  await Promise.all([games.length ? everyGame(site, browser) : null, ...(wrongResults ? [resultsGoWrong(site, browser), sharedPhone(site, browser)] : []), wrongSends ? sendsGoWrong(site, browser).then(() => codeCutOff(site!, browser!)) : null]);
 } catch (error) {
   ok(false, `the check ran to the end: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

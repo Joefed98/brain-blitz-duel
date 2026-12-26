@@ -132,6 +132,8 @@ export interface Phone {
   origin: string;
   /** Takes this phone's network away, or gives it back (the browser's own switch and the line both). */
   offline: (off: boolean) => Promise<void>;
+  /** Signs another player in on this phone and opens the page afresh. */
+  signInAs: (id: string) => Promise<void>;
 }
 
 /** A phone at 390×844, signed in as its own guest, already practising (packs allowed), with fast clocks. */
@@ -144,17 +146,17 @@ export async function phone(browser: Browser, site: Site, userId: string, init: 
     for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v);
   }, init);
   site.db.psql(`INSERT INTO auth.users (id, is_anonymous) VALUES ('${userId}', true) ON CONFLICT DO NOTHING`);
+  let player = userId;
+  const session = () => {
+    const now = Math.floor(Date.now() / 1000);
+    return { access_token: userToken(player), token_type: "bearer", expires_in: 360000, expires_at: now + 360000, refresh_token: `r-${now}`, user: { id: player, aud: "authenticated", role: "authenticated", is_anonymous: true, app_metadata: {}, user_metadata: {} } };
+  };
   await ctx.setExtraHTTPHeaders({ "cf-connecting-ip": `203.0.113.${(nextAddress += 1)}` });
   let down = false;
   await ctx.route("**/auth/v1/**", (route) => {
     // Sign-in needs the network too.
     if (down) return route.abort("internetdisconnected");
-    const now = Math.floor(Date.now() / 1000);
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ access_token: userToken(userId), token_type: "bearer", expires_in: 360000, expires_at: now + 360000, refresh_token: `r-${now}`, user: { id: userId, aud: "authenticated", role: "authenticated", is_anonymous: true, app_metadata: {}, user_metadata: {} } }),
-    });
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(session()) });
   });
   await ctx.route(/supabase\.co\/(rest|realtime|storage)/, (route) => route.abort());
   const page = await ctx.newPage();
@@ -166,7 +168,15 @@ export async function phone(browser: Browser, site: Site, userId: string, init: 
     line.cut(off);
     await ctx.setOffline(off);
   };
-  return { ctx, page, errors, origin: line.origin, offline };
+  const signInAs = async (id: string) => {
+    site.db.psql(`INSERT INTO auth.users (id, is_anonymous) VALUES ('${id}', true) ON CONFLICT DO NOTHING`);
+    player = id;
+    await page.evaluate((next) => {
+      for (const key of Object.keys(localStorage)) if (/^sb-.*-auth-token$/.test(key)) localStorage.setItem(key, next);
+    }, JSON.stringify(session()));
+    await page.reload({ waitUntil: "commit" });
+  };
+  return { ctx, page, errors, origin: line.origin, offline, signInAs };
 }
 
 /** Every record of a store in the phone's offline database. */
