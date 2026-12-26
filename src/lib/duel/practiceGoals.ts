@@ -12,6 +12,7 @@
  *
  * Presentation and device storage only: never imported by grading, rooms or the server.
  */
+import { onPlayerChange } from "@/lib/account/devicePerson";
 import { provisionalRuns } from "../practice/provisionalRuns";
 import { PRACTICE_CHALLENGES, challengeLive, challengeTarget, challengeValueOf, evaluateChallenge, type ClassicClock, type PracticeChallenge } from "./practiceChallenges";
 
@@ -32,6 +33,7 @@ export interface GoalsRecord {
 const empty = (): GoalsRecord => ({ v: 1, challenges: {} });
 /** Session-only copy when storage is blocked, and the last read (so a blocked write still shows this visit). */
 let volatile: GoalsRecord | null = null;
+onPlayerChange(() => (volatile = null));
 
 function clean(raw: unknown): GoalsRecord {
   const out = empty();

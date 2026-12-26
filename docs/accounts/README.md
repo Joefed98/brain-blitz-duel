@@ -129,6 +129,27 @@ The order of the calls:
   three suggestions as chips.
 - Google and Apple buttons show only while `GOOGLE_SIGN_IN_ENABLED` / `APPLE_SIGN_IN_ENABLED` are on.
 
+## Signing out
+
+Changed 26 Dec 2026 (security fixes). `signOutAccount` (`src/lib/account/accountApi.ts`) shows a guest only once the session
+is gone from the phone, offline and with an expired session too. If it can't be removed the phone stays signed in and says so.
+
+- **The player's records** (rooms, bests, Daily days, muted players) are put away under their id and come back when they sign
+  in on that phone again; at most three players' are kept (`src/lib/account/devicePerson.ts`).
+- **Dropped**: their name, coins, pass, waiting analytics events, invitations and any half-finished sign-up.
+- **Kept**: the phone's own settings and the age refusal.
+- **Notifications**: a subscription that can't be stopped is tried again at each open, and never given to the next account.
+- **Other tabs** start again. The player's other phones stay signed in: this signs out one phone only.
+- **Settings, "Clear this phone"** also drops the put-away records, offline packs and rounds not sent yet.
+- A lost connection never turns a signed-in phone into a guest, nor makes a new guest over the account.
+
+A new key in the phone's storage that belongs to a player goes in `devicePerson.ts`. Proof: `scripts/security-logout-check.ts`.
+
+## The day's emails
+
+At most 1,000 sign-in and sign-up emails a day for the whole app and 100 for one network (`MAIL_DAY_LIMIT`,
+`IP_MAIL_DAY_LIMIT` in `src/lib/duel/rateLimit.server.ts`). The numbers are Joe's to set.
+
 ## Delete account and the daily clean-up
 
 - `requestAccountDeletionFn`: sets `deletion_requested_at` (the profile is hidden at once) and signs the player out

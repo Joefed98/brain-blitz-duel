@@ -106,6 +106,7 @@ import { playedMs, recordEvents } from "@/lib/data/events.server";
 import {
   claimRoomDeal,
   disbandRoom,
+  setJoinLock,
   disbandStaleRoom,
   finishAfterWinnerReveal,
   handOverFinishedRoom,
@@ -132,6 +133,7 @@ import {
   insertRoomRemoval,
   markIntroReady,
   readPlayer,
+  reopenPlayerSeat,
   readPlayers,
   readRoomRemoval,
   readUserAtSlot,
@@ -262,6 +264,22 @@ export const LEFT_PLAYER_MESSAGE = "You left this game.";
 export const ROOM_CHECK_BUSY_MESSAGE = "Slow down a moment.";
 export function playerHasLeft(player: Pick<DuelPlayerRow, "status">): boolean {
   return player.status === "left";
+}
+
+/** Ends a room for everyone, its TV code with it. */
+async function closeRoom(client: Db, roomId: string): Promise<void> {
+  orThrow(await disbandRoom(client, roomId, nowIso()), "disband room");
+  const { deleteTvCodeForRoom } = await import("@/lib/data/tv.server");
+  // The closed room itself refuses the code, so a failed tidy-up is not a failed disband.
+  await deleteTvCodeForRoom(client, roomId);
+}
+
+/** A rated match's or a tournament's room: nobody hosts it. */
+async function isMatchRoom(client: Db, roomId: string): Promise<boolean> {
+  const { isRatedRoom } = await import("@/lib/rated/rated.server");
+  if (await isRatedRoom(client, roomId)) return true;
+  const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
+  return isTournamentRoom(client, roomId);
 }
 
 async function privatePuzzles(client: Db, roomId: string): Promise<Record<string, unknown>[]> {
@@ -472,12 +490,17 @@ export const roomPreviewFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const client = await db();
-    const { ROOM_LOOKUP_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    const { ROOM_LOOKUP_LIMIT, roomCodeTries, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, ROOM_LOOKUP_LIMIT)))
       throw new Error("That’s a lot of codes. Give it a few minutes.");
+    const tries = await roomCodeTries(client);
+    if (tries.spent) throw new Error("That’s a lot of codes. Give it a few minutes.");
     const code = String(data.roomCode ?? "").trim().toUpperCase().slice(0, 8);
     const found = orThrow(await readRoomPreview(client, code), "room preview");
-    if (!found) return { found: false as const };
+    if (!found) {
+      await tries.wrong();
+      return { found: false as const };
+    }
     const room = found;
     const players = present(await getPlayers(client, room.id));
     return {
@@ -486,11 +509,16 @@ export const roomPreviewFn = createServerFn({ method: "POST" })
       state: linkRoomState(room),
       playerCount: players.length,
       maxPlayers: roomCapacity(room),
+      /** Locked by the host, or since a removal: no new player joins (join_lock). */
+      ...(room.join_lock ? { locked: true as const } : {}),
     };
   });
 
 /** The join's answer to a player the host removed from this game's lobby. */
 export const ROOM_REMOVED_MESSAGE = "The host removed you from this game. You can join again when they play again.";
+
+/** The join's answer to a new player while the room is locked. */
+export const ROOM_LOCKED_MESSAGE = "This room is locked. Ask the host to open it.";
 
 export const joinRoomFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -515,9 +543,11 @@ export const joinRoomFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const client = await db();
-    const { ROOM_LOOKUP_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    const { ROOM_LOOKUP_LIMIT, roomCodeTries, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(client, context.userId, ROOM_LOOKUP_LIMIT)))
       return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
+    const tries = await roomCodeTries(client);
+    if (tries.spent) return { ok: false as const, message: "That’s a lot of tries. Give it a few minutes." };
     // Safety (10 Nov 2026, docs/moderation.md): a banned player can't join (or rejoin) a room.
     const { roomRefusal } = await import("@/lib/safety/moderation.server");
     const banned = await roomRefusal(client, context.userId, { caller: true });
@@ -531,7 +561,10 @@ export const joinRoomFn = createServerFn({ method: "POST" })
     const via = joinViaFrom(data.via);
     const code = String(data.roomCode ?? "").trim().toUpperCase().slice(0, 8);
     const found = orThrow(await readRoomByCode(client, code), "room by code");
-    if (!found) return { ok: false as const, message: "No room with that code. Check it with the host." };
+    if (!found) {
+      await tries.wrong();
+      return { ok: false as const, message: "No room with that code. Check it with the host." };
+    }
 
     const room = found;
     if (room.disbanded_at) return { ok: false as const, message: "This room has been disbanded." };
@@ -545,6 +578,8 @@ export const joinRoomFn = createServerFn({ method: "POST" })
       if (mine.status === "left") {
         if (room.status !== "waiting")
           return { ok: false as const, message: "This game’s already started." };
+        // Their own seat, left while the room still waits: opened again first (setPlayerStatus never moves a left seat).
+        if (playerHasLeft(mine)) orThrow(await reopenPlayerSeat(client, mine.id), "rejoin");
         await setPlayerStatus(client, mine.id, "active");
         await recordJoin(client, {
           duel_id: room.id,
@@ -562,6 +597,8 @@ export const joinRoomFn = createServerFn({ method: "POST" })
     if (room.status !== "waiting") {
       return { ok: false as const, message: "This game’s already started." };
     }
+    // A locked room takes nobody new; everyone with a seat came in above (finding 3, 26 Dec 2026).
+    if (room.join_lock) return { ok: false as const, message: ROOM_LOCKED_MESSAGE };
     const seat = seatFor(players, room);
     if (!seat.ok) return { ok: false as const, message: seat.message };
     const slot = seat.slot;
@@ -909,9 +946,31 @@ export const removePlayerFn = createServerFn({ method: "POST" })
     // The removal is recorded for this game (13 Nov 2026), so the join refuses the player until Play again.
     // The record is written before the seat goes: were the seat gone first, a retry would find nobody to record.
     const target = orThrow(await readUserAtSlot(client, room.id, data.slot), "removed seat");
-    if (target && target.user_id !== context.userId)
+    if (target && target.user_id !== context.userId) {
       orThrow(await insertRoomRemoval(client, room.id, target.user_id, gameIndexOf(room)), "room removal record");
+      // Everything they could come back with ends before the seat does (finding 3, 26 Dec 2026): the four letters, as a
+      // new guest (the room locks until the host opens it or plays again), and the TV code.
+      if (!room.join_lock) orThrow(await setJoinLock(client, room.id, "removed"), "room lock");
+      const { deleteTvCodeForRoom } = await import("@/lib/data/tv.server");
+      orThrow(await deleteTvCodeForRoom(client, room.id), "tv code");
+    }
     orThrow(await deletePlayerAtSlot(client, room.id, data.slot, context.userId), "remove player");
+    return { ok: true as const };
+  });
+
+/** Host only: locks the room to new players, or opens it again. Everyone with a seat comes and goes as before. */
+export const lockRoomFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string; locked: boolean }) => {
+    const b = record(input);
+    return { roomId: uuid(b["roomId"], "roomId"), locked: bool(b["locked"], "locked") };
+  })
+  .handler(async ({ data, context }) => {
+    const client = await db();
+    await requireParticipant(client, data.roomId, context.userId);
+    const room = await getRoom(client, data.roomId);
+    if (room.host_user_id !== context.userId) return { ok: false as const, message: "Only the host can lock the room." };
+    orThrow(await setJoinLock(client, room.id, data.locked ? "host" : null), "room lock");
     return { ok: true as const };
   });
 
@@ -924,8 +983,14 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const client = await db();
+    // Only someone seated here has anything to leave: anyone else's call touches no match (finding 7, 26 Dec 2026).
+    const { data: me, error: meError } = isUuid(data.roomId) ? await readPlayer(client, data.roomId, context.userId) : { data: null, error: null };
+    if (meError) throw dbError(meError, "leave room");
+    if (!me) return { ok: true as const };
     const room = await getRoom(client, data.roomId);
     orThrow(await setPlayerStatusInRoom(client, room.id, context.userId, "left"), "leave room");
+    const { tvCodeAfterLeave } = await import("@/lib/tv/tv.server");
+    await tvCodeAfterLeave(client, room.id, context.userId, Date.now());
     // A rated match (wave 3, W3b; Joe 12 Nov 2026): a Leave is noted (an abort during set-up, else the 20 s grace and
     // then a forfeit), and never disbands the room under the player who stayed. Every ordinary room goes on as before.
     if (room.status === "in_progress") {
@@ -936,9 +1001,9 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
     if (room.host_user_id === context.userId) {
       // Nor a tournament's room (24 Dec 2026): closed early it would settle on the games so far, so a host could lead,
       // leave and be given the match. The player who stayed plays on; the one who left scores 0.
-      const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
-      if (await isTournamentRoom(client, room.id)) return { ok: true as const };
-      orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");
+      // Nor a rated match's, whatever its status: closing a finished one moved its finish time and rematch window.
+      if (await isMatchRoom(client, room.id)) return { ok: true as const };
+      await closeRoom(client, room.id);
       if (room.status === "in_progress")
         await recordRoomEvent(client, {
           duel_id: room.id,
@@ -973,7 +1038,7 @@ export const disbandRoomFn = createServerFn({ method: "POST" })
       return { ok: false as const, message: "Only the host can disband this room." };
     const { isRatedRoom } = await import("@/lib/rated/rated.server");
     if (await isRatedRoom(client, room.id)) return { ok: false as const, message: FINISH_NOW_MATCH_MESSAGE };
-    orThrow(await disbandRoom(client, room.id, nowIso()), "disband room");
+    await closeRoom(client, room.id);
     if (room.status === "in_progress")
       await recordRoomEvent(client, {
         duel_id: room.id,
@@ -1040,7 +1105,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), hostNext: optional(b["hostNext"], (x) => bool(x, "hostNext")) });  })
   .handler(async ({ data, context }) => {
     const client = await db();
-    await requireParticipant(client, data.roomId, context.userId);
+    const caller = await requireParticipant(client, data.roomId, context.userId);
     let room = await getRoom(client, data.roomId);
 
     if (room.status !== "in_progress") return { ok: true };
@@ -1239,7 +1304,9 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       return { ok: true };
     }
 
-    const hostNext = data.hostNext === true && context.userId === room.host_user_id;
+    // The host's Next: never from a host who has left, nor in a rated or tournament room, whose host is only the player
+    // dealt slot 1 (finding 7, 26 Dec 2026).
+    const hostNext = data.hostNext === true && context.userId === room.host_user_id && !playerHasLeft(caller) && !(await isMatchRoom(client, room.id));
 
     if (!isContinuePhase(room.phase)) return { ok: true };
     // The timer is the most a between-round screen waits; it ends early once
@@ -1300,10 +1367,13 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     // The same grade practice gives, timed by the server's receipt (roomGrade.server.ts).
     const { gradeRoomAnswer } = await import("./roomGrade.server");
     const receivedAt = Date.now();
+    // What the live check was really asked counts, whatever list is sent (askedMoves.server.ts).
+    const { askedKey, gradedAnswerFor } = await import("./askedMoves.server");
+    const answer = await gradedAnswerFor(client, askedKey.room(room.id, gameIndexOf(room), data.roundNumber, player.player_slot), puzzle, data.answer);
     const { graded, clamped, serverMs, msLeft } = gradeRoomAnswer(
       puzzle,
       { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt },
-      data.answer,
+      answer,
       data.msRemaining,
       data.extra,
     );
@@ -1354,6 +1424,7 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     // Answering again brings a player who had gone quiet back into the room.
     if (player.status !== "active") {
       // The answer is stored: a failure here must not say it wasn't (getting ready for the next round brings them back).
+      // Never one who left while it was being graded (setPlayerStatus leaves a left seat alone).
       await setPlayerStatus(client, player.id, "active").catch(() => undefined);
     }
 
@@ -1548,6 +1619,8 @@ export const continueFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const player = await requireParticipant(client, data.roomId, context.userId);
+    // A player who left has nothing to continue (finding 7, 26 Dec 2026): Continue brings back only one who went quiet.
+    if (playerHasLeft(player)) return { ok: true as const };
     const room = await getRoom(client, data.roomId);
     const round = clamp(data.roundNumber, 1, MAX_ROUNDS);
     if (
@@ -1605,16 +1678,19 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     if (!isUuid(data.roomId)) return { ok: true as const };
     const client = await db();
     const seen = await recordHeartbeat(client, data.roomId, context.userId, nowIso());
+    // Someone with no seat in the room moves nothing on in it (finding 7, 26 Dec 2026).
+    if (!seen) return { ok: true as const };
     // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing.
     const { reviewRatedRoom } = await import("@/lib/rated/rated.server");
     await reviewRatedRoom(client, data.roomId, Date.now());
-    if (!seen) return { ok: true as const };
     // Keyed by each player's public id for the phone (Security C1b): never an account id.
     const { seenForPhone } = await import("./presence.server");
     // The TV as the show (5 Dec 2026): a TV attached with its sound on takes the room's own sounds (tvShow.ts).
     const { tvAttachedFor } = await import("@/lib/tv/tv.server");
     const tv = await tvAttachedFor(client, data.roomId, Date.now()).catch(() => false);
-    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv };
+    // A player who left hears nothing of who is still there.
+    const shown = await seenForPhone(client, data.roomId, seen, context.userId);
+    return shown ? { ok: true as const, seen: shown, tv } : { ok: true as const };
   });
 
 /**
@@ -1631,6 +1707,9 @@ export const revealAnswerFn = createServerFn({ method: "POST" })
     const client = await db();
     const me = await requireParticipant(client, data.roomId, context.userId);
     const room = await getRoom(client, data.roomId);
+    // The game goes on without a player who left: its answers are theirs only once it is over (as the room's rows are,
+    // public.is_duel_participant).
+    if (playerHasLeft(me) && room.status !== "finished") return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
     return loadRoundReveal(client, room, data.roundNumber, me.player_slot);
   });
 
@@ -1861,6 +1940,8 @@ async function playAgainFor(client: Db, roomId: string, userId: string, fromSeri
   if (error) throw dbError(error, "play again");
   if (!restarted) return { ok: false as const, message: "Can’t play again just yet." };
   await clearSubmitted(client, room.id);
+  // A removal holds for its own game (13 Nov 2026), and so does its lock; the host's own lock stays.
+  if (room.join_lock === "removed") orThrow(await setJoinLock(client, room.id, null, "removed"), "room lock");
   if (atOnce) return { ok: true as const, roomId: room.id, roomCode: room.room_code };
   if (forfeit && !(await recordForfeitInHistory(client, room.id, forfeit)))
     console.warn(`[rematch] room=${room.room_code}: forfeit winner not recorded in history`);
@@ -1967,12 +2048,18 @@ export const checkMovesFn = createServerFn({ method: "POST" })
     if (!allowed) return null;
     // Word Thief once this round's puzzle phase is over for everyone (its reveal, result or standings): only the best
     // words the letters held, for the loss on the board (thiefAfterView). Never before: the letters stay on the server.
+    // The reveal still takes a late answer, so there only a player whose own answer is stored gets them.
     if (
       room.status === "in_progress" &&
       room.current_round === data.roundNumber &&
       (room.phase === "reveal" || room.phase === "result" || room.phase === "standings") &&
       room.puzzles_public[data.roundNumber - 1]?.type === "wordthief"
     ) {
+      if (room.phase === "reveal") {
+        const mine = await readStoredResultId(client, room.id, me.player_slot, data.roundNumber);
+        orThrow(mine, "stored result");
+        if (!mine.data) return null;
+      }
       const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
       const { thiefAfterView } = await import("./wordThief.server");
       const { isWordThiefPuzzle } = await import("./wordThief");
@@ -1988,10 +2075,12 @@ export const checkMovesFn = createServerFn({ method: "POST" })
     const pub = room.puzzles_public[data.roundNumber - 1];
     if (!pub || (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && pub.type !== "wordthief" && pub.type !== "codebreaker" && !(pub.type === "bomb" && pub.bombInstant) && !(pub.type === "safe" && pub.safeRev))) return null;
     const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
-    const { checkPuzzleMoves } = await import("./moves.server");
+    const { askedKey, checkAskedMoves } = await import("./askedMoves.server");
+    const { withoutBestWords } = await import("./wordThief");
     // The round's clock on the server (Word Thief's dripped letters): the puzzle phase's own start, as the phone's clock.
     const stamp = room.phase_started_at ?? room.round_started_at;
     const startMs = stamp ? Date.parse(stamp) : NaN;
-    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
+    const key = askedKey.room(room.id, gameIndexOf(room), data.roundNumber, me.player_slot);
+    return withoutBestWords(await checkAskedMoves(client, key, mergePuzzle(pub, priv), data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null));
   });
 

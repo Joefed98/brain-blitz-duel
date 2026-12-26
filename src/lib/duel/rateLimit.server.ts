@@ -15,7 +15,7 @@
  */
 
 import type { Db } from "@/lib/data/db.server";
-import { takeRateLimit } from "@/lib/data/limits.server";
+import { rateLimitFull, takeRateLimit } from "@/lib/data/limits.server";
 
 export interface RateLimit {
   bucket: string;
@@ -33,6 +33,13 @@ export const ROOM_LOOKUP_LIMIT: RateLimit = { bucket: "room-lookup", max: 60, wi
 export const DAILY_START_LIMIT: RateLimit = { bucket: "daily-start", max: 30, windowSeconds: 600 };
 /** Making friend challenges (22 Oct 2026): 10 an hour, on top of the database count (challenge.server.ts). */
 export const CHALLENGE_CREATE_LIMIT: RateLimit = { bucket: "challenge-create", max: 10, windowSeconds: 3600, failClosed: true };
+/** Asking whether a room types or picks quick phrases (as the players change and the sheet opens): 300 per 10 minutes. */
+export const CHAT_MODE_LIMIT: RateLimit = { bucket: "chat-mode", max: 300, windowSeconds: 600 };
+/**
+ * Wrong room codes from one network (security fixes, 26 Dec 2026): 60 per 10 minutes, whoever asks, so a new guest is not
+ * a new start. Right codes never count (roomCodeTries).
+ */
+export const IP_WRONG_CODE_LIMIT: RateLimit = { bucket: "ip-wrong-code", max: 60, windowSeconds: 600 };
 /** Chat reports: 20 per 10 minutes. */
 export const REPORT_LIMIT: RateLimit = { bucket: "report", max: 20, windowSeconds: 600 };
 
@@ -80,9 +87,9 @@ export const TICKER_SWITCH_LIMIT: RateLimit = { bucket: "event-ticker", max: 60,
 export const RATINGS_READ_LIMIT: RateLimit = { bucket: "ratings-read", max: 600, windowSeconds: 600 };
 
 /** Starting a room (dealing every round): 30 an hour per user. */
-export const START_ROOM_LIMIT: RateLimit = { bucket: "start-room", max: 30, windowSeconds: 3600 };
+export const START_ROOM_LIMIT: RateLimit = { bucket: "start-room", max: 30, windowSeconds: 3600, failClosed: true };
 /** Starting a challenge attempt: 30 per 10 minutes per user. */
-export const CHALLENGE_START_LIMIT: RateLimit = { bucket: "challenge-start", max: 30, windowSeconds: 600 };
+export const CHALLENGE_START_LIMIT: RateLimit = { bucket: "challenge-start", max: 30, windowSeconds: 600, failClosed: true };
 /** Profile's challenge list: 60 per 10 minutes per user. */
 export const CHALLENGE_LIST_LIMIT: RateLimit = { bucket: "challenge-list", max: 60, windowSeconds: 600 };
 /** A room round's live word and move checks: 1,500 per 10 minutes per user (as practice's per address). */
@@ -107,6 +114,18 @@ export const BETA_EVENT_LIMIT: RateLimit = { bucket: "beta-event", max: 60, wind
  */
 export const IP_ACCOUNT_EMAIL_LIMIT: RateLimit = { bucket: "ip-account-email", max: 10, windowSeconds: 600, failClosed: true };
 export const EMAIL_CODE_LIMIT: RateLimit = { bucket: "email-code", max: 5, windowSeconds: 3600, failClosed: true };
+/**
+ * The day's ceilings on those emails (security fixes, 26 Dec 2026; the numbers are Joe's): 1,000 for the whole app, so an
+ * attack from many networks has a known cost, and 100 a network, so one network can't spend everyone's.
+ */
+export const MAIL_DAY_LIMIT: RateLimit = { bucket: "mail-day", max: 1000, windowSeconds: 86_400, failClosed: true };
+export const IP_MAIL_DAY_LIMIT: RateLimit = { bucket: "ip-mail-day", max: 100, windowSeconds: 86_400, failClosed: true };
+/** The one key every email of the app counts under. */
+const APP_KEY = "00000000-0000-4000-8000-0000000000a1";
+/** One more email today, for its network and for the whole app; false when either has had its day's. */
+export async function withinMailDay(client: Db): Promise<boolean> {
+  return (await withinIpRateLimit(IP_MAIL_DAY_LIMIT, client)) && (await withinRateLimit(client, APP_KEY, MAIL_DAY_LIMIT));
+}
 /** The save-your-progress prompt's three events (saveProgress.functions.ts): a handful a game at most. */
 export const SAVE_PROGRESS_LIMIT: RateLimit = { bucket: "save-progress", max: 20, windowSeconds: 600, failClosed: true };
 /** The identity screens' three events (identityEvents.functions.ts): a profile view, Customise, a refused equip. */
@@ -253,6 +272,21 @@ export async function withinIpRateLimit(limit: RateLimit, client?: Db): Promise<
     db = await adminDb();
   }
   return withinRateLimit(db, await addressKey(address), limit);
+}
+
+/**
+ * The caller's network's wrong room codes: whether it has had too many (asked before a code is looked up, so a right
+ * guess opens nothing after that either), and one more to count. Without an address: as before.
+ */
+export async function roomCodeTries(client: Db): Promise<{ spent: boolean; wrong: () => Promise<void> }> {
+  const address = await callerAddress();
+  if (!address) return { spent: false, wrong: async () => undefined };
+  const key = await addressKey(address);
+  const { data, error } = await rateLimitFull(client, key, IP_WRONG_CODE_LIMIT.bucket, IP_WRONG_CODE_LIMIT.max, IP_WRONG_CODE_LIMIT.windowSeconds);
+  // Unread, no code is tried: only a counter that isn't there yet (its migration not applied) lets it through.
+  const unread = !!error && !missingCounter(error);
+  if (error) console.warn(`[rate-limit] ${IP_WRONG_CODE_LIMIT.bucket}: ${error.message} (${unread ? "refused" : "allowed"})`);
+  return { spent: unread || data === true, wrong: async () => void (await withinRateLimit(client, key, IP_WRONG_CODE_LIMIT)) };
 }
 
 /** One new guest from `address` counted against NEW_GUEST_LIMIT (the hook's count, from server code and the checks). */

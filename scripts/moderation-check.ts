@@ -29,6 +29,7 @@
  * locally. No browser.
  */
 
+import { befriend } from "./befriend-fixture";
 import { readFileSync } from "node:fs";
 
 import {
@@ -165,7 +166,8 @@ async function pureChecks(): Promise<void> {
     const teen = { isGuest: false, isUnder18: true };
     const adult = { isGuest: false, isUnder18: false };
     const unknown = { isGuest: false, isUnder18: null };
-    check([guest, teen, adult, unknown].every((p) => chatPolicy("room", p) === "type"), "chat policy: rooms always type (guests and under-18s included)");
+    check([guest, teen, adult, unknown].every((p) => chatPolicy("room", p) === "quick_phrases"), "chat policy: a room alone gives everyone quick phrases (guests and under-18s included)");
+    check([teen, adult, unknown].every((p) => chatPolicy("room", p, { friends: true }) === "type"), "chat policy: a room of friends types (under-18s included)");
     for (const context of ["rated", "tournament"] as const) {
       check(chatPolicy(context, guest) === "quick_phrases", `chat policy: ${context}: a guest gets quick phrases`);
       check(chatPolicy(context, teen) === "quick_phrases", `chat policy: ${context}: an under-18 gets quick phrases`);
@@ -195,7 +197,7 @@ async function pureChecks(): Promise<void> {
     check(QUICK_REACTIONS === ROOM_EMOJI && ROOM_EMOJI.length === 6, "quick phrases: the six existing reactions");
     check(quickPhraseText("gg") === "Good game!" && quickPhraseText("hello there") === null, "quick phrases: looked up by id only");
     const room = readFileSync("src/components/duel/RoomChat.tsx", "utf8");
-    check(!/quickPhrases/.test(room), "quick phrases: not shown in rooms");
+    check(/quickPhrases/.test(room) && /const phrasesOnly = chat\.mode === "quick_phrases";/.test(room), "quick phrases: shown in rooms where the server says to pick one");
   });
 
   await section("new-guest limit numbers", async () => {
@@ -474,7 +476,9 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
   const slotOf = (id: string) => Number(q(`SELECT player_slot FROM public.duel_players WHERE duel_id = '${roomId}' AND user_id = '${id}'`));
 
   await section("chat filter", async () => {
+    const typist = befriend(q, BEN, [ANA, CAT, DAN, EVE, FIN, GUS, HAZ, MIA]);
     const sent = await call(chat.sendRoomMessageFn, { roomId, text: "you bastard" }, tok["ben"]!);
+    typist.undo();
     const stored = q(`SELECT text FROM public.room_messages WHERE duel_id = '${roomId}' AND sender_user_id = '${BEN}' ORDER BY created_at DESC LIMIT 1`);
     check(sent.ok === true && !/bastard/i.test(stored) && stored.startsWith("you "), `chat: the server's word filter runs on the message (${stored})`);
     check(/censorChat\(text\)/.test(readFileSync("src/lib/duel/chat.functions.ts", "utf8")) && (q(`SELECT count(*) FROM pg_policies WHERE tablename = 'room_messages' AND cmd IN ('INSERT', 'ALL') AND permissive = 'PERMISSIVE'`) === "0"), "chat: messages are written only by the server function, which filters every one");
@@ -522,17 +526,17 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(q(`SELECT concat_ws('|', action, by_role) FROM moderation.actions WHERE user_id = '${BEN}' AND action = 'auto_mute'`) === "auto_mute|system", "mute: logged as the system's");
     check((await events("chat_muted")).endsWith(`|${BEN}`), "analytics: chat_muted recorded");
     pastGap();
-    const blocked = await call(chat.sendRoomMessageFn, { roomId, text: "hello again" }, tok["ben"]!);
+    const blocked = await call(chat.sendRoomMessageFn, { roomId, text: "Hello!" }, tok["ben"]!);
     check(blocked.ok === false && blocked.message === CHAT_MUTED_MESSAGE, "mute: the muted player's message refused with the plain notice");
     const { ROOM_EMOJI } = await import("../src/lib/duel/chatConstants");
     const reaction = await call(chat.allowReactionFn, { roomId, emoji: ROOM_EMOJI[0] }, tok["ben"]!);
     check(reaction.ok === false && reaction.message === CHAT_MUTED_MESSAGE, "mute: reactions refused too");
-    const others = await call(chat.sendRoomMessageFn, { roomId, text: "hi all" }, tok["cat"]!);
+    const others = await call(chat.sendRoomMessageFn, { roomId, text: "Hello!" }, tok["cat"]!);
     check(others.ok === true, "mute: other players chat as before");
     // 24 hours later.
     q(`UPDATE moderation.player_state SET muted_until = now() - interval '1 second', muted_at = now() - interval '24 hours 1 second' WHERE user_id = '${BEN}'`);
     pastGap();
-    const after = await call(chat.sendRoomMessageFn, { roomId, text: "back" }, tok["ben"]!);
+    const after = await call(chat.sendRoomMessageFn, { roomId, text: "One more?" }, tok["ben"]!);
     check(after.ok === true, "mute: lifts after 24 hours");
 
     // One player three times: no mute.
@@ -551,7 +555,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(q(`SELECT muted_until > now() FROM moderation.player_state WHERE user_id = '${FIN}'`) === "t", "mute: offensive-name reports from three players mute too");
     q(`SELECT moderation.unmute('${FIN}')`);
     pastGap();
-    const unmuted = await call(chat.sendRoomMessageFn, { roomId, text: "sorry" }, tok["fin"]!);
+    const unmuted = await call(chat.sendRoomMessageFn, { roomId, text: "Oops!" }, tok["fin"]!);
     check(unmuted.ok === true && q(`SELECT count(*) FROM moderation.actions WHERE user_id = '${FIN}' AND action = 'unmute'`) === "1", "unmute: lifts the mute early, logged");
     await call(chat.reportPlayerFn, { roomId, slot: slotOf(FIN), reason: "offensive_name" }, tok["eve"]!);
     check(q(`SELECT muted_until IS NULL FROM moderation.player_state WHERE user_id = '${FIN}'`) === "t", "unmute: reports from before the lift don't re-mute with one more");

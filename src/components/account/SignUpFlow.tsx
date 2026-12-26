@@ -675,8 +675,8 @@ export function SignUpFlow({
             block
             onClick={async () => {
               const { signOutAccount } = await import("@/lib/account/accountApi");
-              await signOutAccount();
-              onDone();
+              if (await signOutAccount()) onDone();
+              else setError("Couldn’t sign out. Try again.");
             }}
           >
             Sign out

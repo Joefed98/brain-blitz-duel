@@ -820,11 +820,14 @@ export async function submitAsyncAnswer(
     return { ok: false, message: "That round is over." };
   }
   const puzzle = mergePuzzle(pub, await gradingHalf(client, room.id, input.round));
+  // What the live check was really asked counts, whatever list is sent (askedMoves.server.ts).
+  const { askedKey, gradedAnswerFor } = await import("./askedMoves.server");
+  const answer = await gradedAnswerFor(client, askedKey.async(attempt.id, input.round), puzzle, String(input.answer ?? ""));
   const { receipt, graded, clamped, serverMs, msLeft } = await gradeAsyncAnswer(
     puzzle,
     startedAt,
     nowMs,
-    String(input.answer ?? ""),
+    answer,
     input.msRemaining,
     input.extra,
   );
@@ -915,7 +918,8 @@ export function lockedExtra(
   priv: Record<string, unknown> | null | undefined,
 ): Record<string, unknown> | null {
   if (!extra || !priv) return extra;
-  const hidden = new Set(Object.keys(priv).filter((key) => key !== "type"));
+  // couldHave: Word Thief's best words, worked out from its private letters (wordThief.server.ts).
+  const hidden = new Set([...Object.keys(priv).filter((key) => key !== "type"), "couldHave"]);
   const cut = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(cut);
     if (!value || typeof value !== "object") return value;
@@ -984,16 +988,20 @@ export async function asyncRoundReveal(
 }
 
 /**
- * Word Thief once the caller's own round is over (answered or missed, or past its receipt): the merged deal, for the best
- * words the letters held (thiefAfterView). Null for any other game, a round not yet started, or one still running.
+ * Word Thief once the caller's own round is over (answered or missed, or no answer taken any more): the merged deal, for
+ * the best words the letters held (thiefAfterView). Null for any other game, a round not yet started or one still taking
+ * its answer, and while the room's answers are locked (a Daily's or challenge's, until its window closes): the same rule
+ * as the reveal's.
  */
 export async function thiefRoundOver(client: Db, room: AsyncRoomRow, attempt: AsyncAttemptRow, round: number, nowMs: number): Promise<PuzzleData | null> {
   const row = (await resultsOf(client, attempt.id)).find((r) => r.round_number === round);
   const pub = room.puzzles_public[round - 1];
   if (!row || !pub || pub.type !== "wordthief") return null;
-  if (!done(row) && asyncReceipt(pub, msOf(row.started_at), nowMs) === "puzzle") return null;
+  if (!done(row) && asyncReceipt(pub, msOf(row.started_at), nowMs) !== "closed") return null;
+  const priv = (await privateHalf(client, room.id, round)) ?? undefined;
+  if (solutionLockFor(room, priv, nowMs)) return null;
   const { mergePuzzle } = await import("./secrets");
-  return mergePuzzle(pub, (await privateHalf(client, room.id, round)) ?? undefined);
+  return mergePuzzle(pub, priv);
 }
 
 /** The live round's public and private halves, only while the caller's own round takes answers. */

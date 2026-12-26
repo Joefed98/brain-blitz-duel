@@ -22,6 +22,8 @@ import { useCueWhen } from "@/lib/sound/momentCue";
 import { AccountHead, FOUNDING_BADGE_URL, NameSuggestions, playerNumberText, UsernameState, useUsernameCheck } from "./AccountParts";
 import { dayText } from "./SignUpFlow";
 
+const NOT_SIGNED_OUT = "Couldn’t sign out on this phone. Try again.";
+
 function renameLine(rename: RenameAllowance): string {
   if ("nextAt" in rename) return renameWaitMessage(rename.nextAt);
   if (rename.kind === "free") return "You can change it once for free in your first week.";
@@ -109,6 +111,8 @@ export function AccountSection({
     }
   };
 
+  const [leaving, setLeaving] = useState(false);
+
   const deleteAccount = async () => {
     setBusy(true);
     setError(null);
@@ -119,7 +123,7 @@ export function AccountSection({
         setError(res.message);
         return;
       }
-      await signOutAccount();
+      if (!(await signOutAccount())) return setError(NOT_SIGNED_OUT);
       onDeleted(res.purgeAt);
     } catch {
       setError("Something went wrong. Try again.");
@@ -218,10 +222,15 @@ export function AccountSection({
         <Row
           as="button"
           data-account-signout
-          title="Sign out"
+          title={leaving ? "Signing out" : "Sign out"}
+          disabled={leaving}
           onClick={async () => {
-            await signOutAccount();
-            onSignedOut();
+            setLeaving(true);
+            setError(null);
+            const gone = await signOutAccount().catch(() => false);
+            setLeaving(false);
+            if (gone) onSignedOut();
+            else setError(NOT_SIGNED_OUT);
           }}
         />
         {confirm === 0 ? (
@@ -282,12 +291,12 @@ export function AccountDeleted({ purgeAt, onBack }: { purgeAt: string; onBack: (
 /** /account for a signed-in player: the Account section on its own page (Settings draws the same section). */
 export function AccountSettings({ account, onBack }: { account: AccountView & { email: string | null }; onBack: () => void }) {
   const [deleted, setDeleted] = useState<string | null>(null);
-  if (deleted) return <AccountDeleted purgeAt={deleted} onBack={onBack} />;
+  if (deleted) return <AccountDeleted purgeAt={deleted} onBack={() => window.location.replace("/")} />;
   return (
     <PhoneShell bare skin="profile">
       <div className="acct-page" data-account-screen="settings">
         <AccountHead title="Account" onBack={onBack} />
-        <AccountSection account={account} onSignedOut={onBack} onDeleted={setDeleted} />
+        <AccountSection account={account} onSignedOut={() => window.location.replace("/settings")} onDeleted={setDeleted} />
       </div>
     </PhoneShell>
   );

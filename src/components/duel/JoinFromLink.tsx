@@ -174,6 +174,17 @@ export function JoinFromLink({
     );
   }
 
+  // The host locked the room, or removed someone (26 Dec 2026): only players with a seat come in.
+  if (preview.locked)
+    return shell(
+      <>
+        <p className="rs-code">{roomCode}</p>
+        <h1 className="jz-text-title font-extrabold">This room is locked</h1>
+        <p className="text-sm text-muted-foreground">Ask the host to open it, then reopen the link.</p>
+        {home}
+      </>,
+    );
+
   const full = preview.playerCount >= preview.maxPlayers;
   return shell(
     <form

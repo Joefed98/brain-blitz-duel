@@ -127,6 +127,7 @@ import {
   leaveRoom,
   disbandRoom,
   readyUp,
+  lockRoom,
   removePlayer,
   setPlayerLook,
   setRoomSettings,
@@ -1655,6 +1656,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // "Show on a TV" (stage 3): the room's TV code for a TV or second screen in the same place, for every player.
     const lobbyMenu: RoomMenuItem[] = [
       { label: "Show on a TV", onSelect: () => setTvOpen(true) },
+      ...(isHost && !duel.join_lock ? [{ label: "Lock room", onSelect: () => void lockRoom(duel.id, true).catch(() => undefined) }] : []),
       ...(isHost
         ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
         : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }]),
@@ -1710,6 +1712,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             onDisband={() => setConfirmDisband(true)}
             onLeave={() => setConfirmLeave(true)}
             onRemove={(slot) => void removePlayer(duel.id, slot)}
+            locked={!!duel.join_lock}
+            onUnlock={() => void lockRoom(duel.id, false).catch(() => undefined)}
             onMuteForEveryone={(slot, muted) => void setPlayerMuted(duel.id, slot, muted)}
             looks={looks}
             allPlayers={players}

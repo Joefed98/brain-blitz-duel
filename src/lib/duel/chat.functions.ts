@@ -8,6 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Db } from "@/lib/data/db.server";
+import type { ChatMode } from "@/lib/safety/chatPolicy";
 import { bool, compact, optional, record, text, uuid, whole } from "@/lib/validate";
 
 import {
@@ -76,17 +77,11 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
     const { cleanChatText, censorChat } = await import("./displayName.server");
     let text = cleanChatText(data.text, MESSAGE_MAX_LENGTH);
     if (!text) return { ok: false as const, message: "Type a message first." };
-    // Rated rooms (wave 3, W3b): strangers meet, so wave 1's stranger rules apply (ratedChat.server.ts); null for
-    // every ordinary room, which sends exactly as before.
-    const { ratedChatText } = await import("@/lib/rated/ratedChat.server");
-    const rated = await ratedChatText(await admin(), data.roomId, context.userId, text, Date.now());
-    if (rated && !rated.ok) return { ok: false as const, message: rated.message };
-    if (rated) text = rated.text;
-    // Tournament rooms (wave 4, W4b: an Arena duel): the same stranger rules (tournamentChat.server.ts); null elsewhere.
-    const { tournamentChatText } = await import("@/lib/tournaments/tournamentChat.server");
-    const tournament = await tournamentChatText(await admin(), data.roomId, context.userId, text, Date.now());
-    if (tournament && !tournament.ok) return { ok: false as const, message: tournament.message };
-    if (tournament) text = tournament.text;
+    // Who is here decides what may be sent (chatAudience.server.ts): friends type, everyone else picks quick phrases.
+    const { roomChatText } = await import("./chatAudience.server");
+    const allowed = await roomChatText(await admin(), data.roomId, context.userId, text, Date.now());
+    if (!allowed.ok) return { ok: false as const, message: allowed.message, phrases: true as const };
+    text = allowed.text;
 
     const { insertRoomMessage, readOwnRecentMessages } = await import("@/lib/data/chat.server");
     // The caller's own messages (the service role, as senderRow; a player still in the room reads their room's chat).
@@ -116,9 +111,24 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
       sender_user_id: context.userId,
       sender_name: sender.display_name,
       text: censorChat(text),
+      audience: allowed.audience,
     });
     if (error) return { ok: false as const, message: "Message didn’t send. Try again." };
     return { ok: true as const };
+  });
+
+/** Whether the caller types or picks quick phrases in this room now (the composer's view; every send asks again). */
+export const roomChatModeFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => ({ roomId: text(record(input)["roomId"], ID_MAX, "roomId") }))
+  .handler(async ({ data, context }): Promise<{ mode: ChatMode } | null> => {
+    const sender = await senderRow(context.supabase, data.roomId, context.userId);
+    if (!sender || sender.status === "left") return null;
+    const { CHAT_MODE_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    if (!(await withinRateLimit(await admin(), context.userId, CHAT_MODE_LIMIT))) return null;
+    const { roomChatAudience } = await import("./chatAudience.server");
+    const { mode } = await roomChatAudience(await admin(), data.roomId, context.userId, Date.now());
+    return { mode };
   });
 
 type ReactionSender = Sender & { player_slot: number };

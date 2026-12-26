@@ -95,14 +95,34 @@ or a user id). Only a network over 200 in the hour is refused. To look:
 
 ## 2. Chat rules
 
-- **Rooms count as friends**: everyone in a room types, guests and under-18s included. Every message goes through the
-  word filter on the server (`sendRoomMessageFn`: `cleanChatText`, then `censorChat` on what is stored). Messages can
-  only be written by that server function (RLS: no client writes on `room_messages`).
-- **The policy**: `chatPolicy(context, player)` in `src/lib/safety/chatPolicy.ts`. `"room"` → `"type"` for everyone.
-  `"rated"` (wave 3) and `"tournament"` (wave 4), where strangers meet → `"quick_phrases"` for guests and under-18s
-  (and an unknown age), `"type"` for adult accounts. The later waves call it and enforce it on the server.
-- **Quick phrases**: `src/lib/safety/quickPhrases.ts`, 20 phrases with stable ids plus the room's six reactions. **Joe:
-  please review the list.** Not shown in rooms.
+Changed 26 Dec 2026 (security fixes): a room no longer counts as friends. A code, a link or a public room can bring anyone.
+
+- **Who may type**, worked out on the server for every message from who is in the room then
+  (`src/lib/duel/chatAudience.server.ts`):
+  - every other player there is this account's friend, with no block between them: they type, under-18s included;
+  - a rated or tournament match whose players are all adults with accounts: they type;
+  - anything else (a guest in the room, an account nobody added, a recorded opponent): quick phrases.
+  One person who isn't a friend turns the whole room to phrases until they leave. Who counts as a friend is Joe's to decide.
+- **The policy**: `chatPolicy(context, player, company)` in `src/lib/safety/chatPolicy.ts`, the one place that decides.
+- **Who reads a message**: each is stored with its audience (`room_messages.audience`), and the database's read rule
+  (`can_read_room_message`) keeps typed messages from anyone they weren't for, even someone who joins later.
+- **The words** go through the filter on the server (`sendRoomMessageFn`: `cleanChatText`, then `censorChat` on what is
+  stored). Only that server function writes messages.
+- **Quick phrases**: `src/lib/safety/quickPhrases.ts`, 20 phrases with stable ids plus the room's six reactions. The chat
+  sheet shows them in place of the text box when the server says so (`roomChatModeFn`).
+- Proof: `scripts/security-room-audience-check.ts`.
+
+### Removal and the room lock
+
+Removing a player locks the room: a removed player can come back as a new guest with the same code. Nobody new joins until
+the host unlocks it (the lobby's row) or plays again; everyone with a seat comes and goes as before. The host can also lock
+the room themselves from the menu. A removal ends the TV code. Proof: `scripts/security-door-check.ts`.
+
+### When a guard can't be read
+
+If the ban and mute record can't be read, nobody makes or joins a room, chats, reacts, starts a challenge or joins rated or
+a tournament; the answer says to try again. Making a room, trying a code, starting a game and sending an email are also
+refused when their counters can't be read. Games being played and Practice carry on. Proof: `scripts/security-outage-check.ts`.
 
 ## 3. Reports
 

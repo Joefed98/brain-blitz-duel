@@ -92,6 +92,31 @@ async function dealOnce(sealed: string, answer: string): Promise<boolean> {
   }
 }
 
+/**
+ * What a practice deal's live check was asked (askedMoves.server.ts), keyed by its sealed token. Null with no database
+ * (dev servers in checks).
+ */
+async function practiceAsked(sealed: string) {
+  if (!process.env["SUPABASE_SERVICE_ROLE_KEY"] || !sealed) return null;
+  const asked = await import("./askedMoves.server");
+  return { ...asked, admin: await (await import("@/lib/data/db.server")).adminDb(), dealKey: await hex(sealed) };
+}
+
+/** The answer to grade: the tries, keys or blast the live check was asked, put back in when a list leaves them out. */
+async function practiceAskedAnswer(sealed: string, puzzle: PuzzleData, answer: string): Promise<string> {
+  const asked = await practiceAsked(sealed);
+  return asked ? asked.gradedAnswerFor(asked.admin, asked.askedKey.practice(asked.dealKey), puzzle, answer) : answer;
+}
+
+/** Whether a deal's answer is in (Word Thief's best words show only after that); true with no database. */
+async function practiceGraded(sealed: string): Promise<boolean> {
+  const asked = await practiceAsked(sealed);
+  if (!asked) return true;
+  const { readPracticeDealGraded } = await import("@/lib/data/askedMoves.server");
+  const { data, error } = await readPracticeDealGraded(asked.admin, asked.dealKey);
+  return !error && data === true;
+}
+
 /** A game Practice may deal and grade: a live id that isn't retired (validType stays for the dev demo saves). */
 function playableType(type: string): PuzzleType {
   const valid = validType(type);
@@ -322,7 +347,7 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     const { practiceReceiptMsRemaining } = await import("./practiceReceipt");
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
-    const result = await gradePracticeRun(data, puzzle, example !== undefined, received, hill, classicClockRev);
+    const result = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, example !== undefined, received, hill, classicClockRev);
     // Sent again: its first time was logged and recorded.
     if (result.repeat) return result;
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
@@ -625,7 +650,13 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     if (opened.noClock) return { status: "rejected" as const, reason: "noclock" };
     // One answer per deal (L9): the same run sent again is graded as before; a different answer is rejected.
     if (!(await dealOnce(data.sealed, data.answer))) return { status: "rejected" as const, reason: "graded" };
-    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, opened.hill, opened.classicClockRev);
+    const puzzle = mergePuzzle(opened.pub, opened.priv);
+    // Only the phone timed a queued run, so it never counts on King of the Hill, a board shared with everyone (finding 7,
+    // 26 Dec 2026), unless it arrived while the server's own time for the deal still allows its claim.
+    const { practiceReceiptMsRemaining, practiceTrustedMs } = await import("./practiceReceipt");
+    const received = opened.dealtAt === undefined ? undefined : practiceReceiptMsRemaining(puzzle, { dealtAt: opened.dealtAt, nowMs: Date.now() });
+    const timed = received !== undefined && !practiceTrustedMs(puzzle, data.msRemaining, received).clamped;
+    const graded = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev);
     return { status: "graded" as const, ...graded };
   });
 
@@ -709,7 +740,13 @@ export const practiceCheckMovesFn = createServerFn({ method: "POST" })
       // Word Thief's dripped letters run on the round's sealed start token (practiceStartFn), the server's own time;
       // without a valid token for this deal there is no clock, so no letter.
       const startAt = type === "wordthief" ? await (await sealing()).startAtFor(data.start, String(data.sealed ?? "")) : undefined;
-      return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, startAt === undefined ? null : Date.now() - startAt, { practice: true, noClock: noClock === true });
+      const puzzle = mergePuzzle(pub, priv);
+      const elapsedMs = startAt === undefined ? null : Date.now() - startAt;
+      const asked = noClock === true ? null : await practiceAsked(data.sealed);
+      if (asked?.asksCount(puzzle)) return asked.checkAskedMoves(asked.admin, asked.askedKey.practice(asked.dealKey), puzzle, data.moves, elapsedMs, { practice: true });
+      const view = await checkPuzzleMoves(puzzle, data.moves, elapsedMs, { practice: true, noClock: noClock === true });
+      if (view?.type !== "wordthief" || !view.couldHave || noClock === true || (await practiceGraded(data.sealed))) return view;
+      return (await import("./wordThief")).withoutBestWords(view);
     })();
     if (!(await allowed)) return null;
     return answer;

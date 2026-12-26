@@ -222,6 +222,8 @@ function useRoomChat() {
     reactions: [],
     unread: 0,
     sheetOpen: !!(window as unknown as { __harnessChatOpen?: boolean }).__harnessChatOpen,
+    // Whether this player types or picks quick phrases (scripts/screens/security-rooms.ts); typing if unset.
+    mode: (window as unknown as { __harnessChatMode?: "type" | "quick_phrases" }).__harnessChatMode ?? "type",
     setSheetOpen: () => undefined,
     sending: false,
     error: null,

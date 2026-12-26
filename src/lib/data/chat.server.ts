@@ -44,10 +44,16 @@ export async function readRoomMessageId(
 /** Stores a chat message (the text already cleaned and censored). */
 export async function insertRoomMessage(
   client: Db,
-  row: { duel_id: string; sender_user_id: string; sender_name: string; text: string },
+  row: { duel_id: string; sender_user_id: string; sender_name: string; text: string; audience: "phrase" | "friends" | "adults" },
 ): Promise<Result<null>> {
   const { error } = await client.from("room_messages").insert(row);
   return { data: null, error };
+}
+
+/** Everyone else seated in the room, and whether each is this player's friend with no block between them. */
+export async function readRoomCompany(client: Db, roomId: string, userId: string): Promise<Result<{ userId: string; friend: boolean }[] | null>> {
+  const { data, error } = await client.rpc("room_company", { p_duel_id: roomId, p_user_id: userId });
+  return { data: error ? null : (data ?? []).map((r) => ({ userId: r.user_id, friend: r.friend === true })), error };
 }
 
 /** A message by id, only if it is this room's, with what a report keeps of it (its sender and text). */

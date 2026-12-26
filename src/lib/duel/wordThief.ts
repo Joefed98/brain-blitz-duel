@@ -306,3 +306,10 @@ export const THIEF_VERDICT_TEXT: Record<ThiefVerdict, string> = {
   bad: "Not a word",
   wait: "Too soon after a wrong word",
 };
+
+/** A live view without the best words the letters held: they wait until the caller's answer is in. Any other view as it is. */
+export function withoutBestWords<T extends { type: string } | null>(view: T): T {
+  if (!view || view.type !== "wordthief" || !("couldHave" in view)) return view;
+  const { couldHave: _held, ...rest } = view as T & { couldHave?: unknown };
+  return rest as T;
+}

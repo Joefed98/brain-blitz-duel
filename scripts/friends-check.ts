@@ -153,7 +153,8 @@ async function pureChecks(): Promise<void> {
       check(chatPolicy(context, unknown) === "quick_phrases", `chat policy: ${context}: an unknown age with strangers still gets quick phrases`);
       check(chatPolicy(context, adult) === "type", `chat policy: ${context}: an adult with strangers still types`);
     }
-    check([guest, teen, adult, unknown].every((p) => chatPolicy("room", p) === "type"), "chat policy: rooms still type for everyone");
+    check([guest, teen, adult, unknown].every((p) => chatPolicy("room", p) === "quick_phrases"), "chat policy: a room alone gives everyone quick phrases");
+    check([teen, adult, unknown].every((p) => chatPolicy("room", p, { friends: true }) === "type"), "chat policy: a room of friends types");
     check(JSON.stringify(chatPolicies("rated", [adult, guest])) === '["type","quick_phrases"]', "chat policy: chatPolicies unchanged");
   });
 

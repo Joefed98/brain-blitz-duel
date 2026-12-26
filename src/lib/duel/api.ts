@@ -33,6 +33,7 @@ import {
   roomPreviewFn,
   readyUpFn,
   rematchFn,
+  lockRoomFn,
   removePlayerFn,
   revealAnswerFn,
   setPlayerLookFn,
@@ -203,6 +204,12 @@ export async function removePlayer(roomId: string, slot: number): Promise<void> 
   if (!result.ok) throw new DuelError(result.message);
 }
 
+/** Host only: locks the room to new players, or opens it. */
+export async function lockRoom(roomId: string, locked: boolean): Promise<void> {
+  const result = await lockRoomFn({ data: { roomId, locked } });
+  if (!result.ok) throw new DuelError(result.message);
+}
+
 export async function leaveRoom(roomId: string): Promise<void> {
   await leaveRoomFn({ data: { roomId } });
 }
@@ -339,6 +346,8 @@ export type RoomPreview =
       found: true;
       roomCode: string;
       state: LinkRoomState;
+      /** No new player joins until the host opens it. */
+      locked?: true;
       playerCount: number;
       maxPlayers: number;
     };
