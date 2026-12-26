@@ -70,7 +70,7 @@ with any retirement: a Daily or Score Attack room whose saving was cut off half-
 
 (A rule that two games of the same kind never follow each other was built here first and taken out: Joe, 26 Dec 2026.)
 
-Compared with the batch at 13eddb49c, on 76,446 deals: every set of room picks at 3, 6, 9 and 12 rounds, one pick and the
+Compared with the batch at cf27a71e9, on 76,446 deals: every set of room picks at 3, 6, 9 and 12 rounds, one pick and the
 presets at every count, each with the Joulz final round on, off and unset, rooms saved before room settings, two years of each
 Daily, friend challenges, every ranked format and tournament duels, with recent rooms counted.
 
