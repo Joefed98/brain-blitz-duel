@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 0 of 53 parts complete. So far 2 check entries: 0 pass, 2 fail, 0 timeout.**
+**Progress: 0 of 53 parts complete. So far 100 check entries: 15 pass, 84 fail, 1 timeout.**
 
 ## This pass
 
@@ -12,6 +12,10 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
+## Early answer
+
+Of the first 100 entries re-run here (earlier failures and new checks), 15 pass and 85 still fail or time out.
+
 
 ## Failures and timeouts
 
@@ -19,36 +23,243 @@ The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
 | Part | Check | Result | Time | First failing line | Reading | In batch health | On cc1efa80 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| b | arcade-batch1-check.ts | fail | 5 s | AssertionError: Spacewalk intro states crossing, the no-stop streak, up to its maximum (crossRev 11) | not read yet | no | same first line |
-| b | arcade-batch3-check.ts | fail | 3 s | AssertionError: new rounds are stamped with the score-band revisions (the batch-3 rules plus the Oct 2026 bands; Tuning A then Tuning C for Wavefront and Grappler, Wavefront's wavRev 11, Fission's burstRev 9 and Breaker' [more] | not read yet | no | same first line |
+| a | logic-levels-check.ts@1/4 | fail | 39 s | FAIL trail easy: the count and "to go" follow the board's own blanks: The input did not match the regular expression /const toFill = data \? trToFill\(data\.givens\)/. Input: | Source-text check: expects a line of Trail's count code that has changed. Likely stale after Logic's looks; not confirmed. | no | same first line |
+| a | arcade-room-schedule-check.ts@1/3 | fail | 0 s | error: rooms deal flipRev 16, not 13 | Likely stale stamp: rooms deal flipRev 16; scripts/x200/flip.ts expects 13. | no | same first line |
+| a | puzzle-input-tuning-check.tsx | fail | 2 s | AssertionError: undefined == true | Line 115: a live Undo/Reset button (Exact or Lights Out) no longer matches what the check wants (its icon or class). Likely stale after a looks redesign; not confirmed. | no | same first line |
+| a | reveal-marker-check.ts | fail | 0 s | AssertionError: Hover live crash artwork preserved: rgba(255,59,92,0.2) | Hover's live picture no longer draws the crash colour the check wants; likely stale after a newer Hover picture. Not confirmed. | no | same first line |
+| a | room-practice-parity-check.tsx | fail | 2 s | AssertionError: The input did not match the regular expression /<GameLayout/. Input: | Source-text check: expects '<GameLayout' in a screen that no longer contains it. Likely stale after a looks or app-screens rebuild. | no | same first line |
+| a | depth-topup-check.ts@1/2 | fail | 47 s | ✗ sudoku (fresh seeds): near-perfect median 150–165 (148) | Balance line: near-perfect Sudoku median 148, wanted 150 to 165. Real shortfall against the bar or a stale bar; needs Joe. | no | same first line |
+| a | cards-levels-order-check.ts | fail | 18 s | TypeError: undefined is not an object (evaluating 'c of lay.coverers[slot]') | Check tool fault: its Mahjong bot (scripts/cards-human-limits.ts:60) calls mahjongLayoutOf without the deal's rev, so a turtle-layout deal gets the wrong layout and crashes. Game code not shown to be at fault. | no | same first line |
+| a | logic-1-steps-check.ts | fail | 71 s | FAIL sudoku: Hard (180.5) is at least 5 below Normal (177.6) for the great bot | Level balance: bot averages for Sudoku and Colour Flood are not 5 points apart between levels. Stale after the Logic build, or the levels need tuning; needs Joe. | no | same first line |
+| b | arcade-tuning-g3-check.ts | fail | 14 s | FAIL arcade-tuning-g3: 13 of 1463 checks failed | Stale stamp name: wants Grappler swingRev 19; rooms deal a newer one. | no | same first line |
+| b | arcade-batch1-check.ts | fail | 5 s | AssertionError: Spacewalk intro states crossing, the no-stop streak, up to its maximum (crossRev 11) | Spacewalk's intro lines differ from what the check expects for crossRev 11: stale stamp or wording. | no | same first line |
+| b | arcade-batch3-check.ts | fail | 3 s | AssertionError: new rounds are stamped with the score-band revisions (the batch-3 rules plus the Oct 2026 bands; Tuning A then Tuning C for Wavefront and Grappler, Wavefront's wavRev 11, Fission's burstRev 9 and Breaker' [more] | Expects older score-band stamps than rooms now deal: stale stamp list. | no | same first line |
+| b | arcade-tuning-e-check.ts | fail | 31 s | FAIL: 2 of 864 Tuning E checks | High Rise: intro and help lines name an older skylineRev (13; 15 is dealt): stale stamp. | no | same first line |
+| b | pattern-overhaul-unblock-levels-check.ts | fail | 13 s | FAIL easy: unblockRev 5, par 9, minimum 9 | Unblock deals are no longer unblockRev 5's level banks (18 assertions): newer stamp dealt, or the lot drawing changed. Not confirmed. | no | same first line |
+| b | pattern-overhaul-gravity-levels-check.ts | fail | 24 s | FAIL Normal seed 3 (room): the deal differs from the one before the levels | Normal deals differ from the ones before the levels: likely a missing deal pin after a newer stamp. Not confirmed. | no | same first line |
+| b | pattern-overhaul-flow-levels-check.ts | fail | 15 s | FAIL easy #1: flowRev 3 | Flow deals no longer match flowRev 3's levels (27 assertions): a newer stamp is dealt and the check does not pin it. Likely stale pin; not confirmed. | no | same first line |
+| b | wavefront-phone-check.ts | fail | 9 s | ✗ practice's definition deals wavRev 16 (wavRev 15 with the wider formation) | Stale stamp name (wavRev 16 and 17; newer ones are dealt). | no | same first line |
+| c | scoring-bands-check.ts | fail | 13 s | FAIL scoring-bands-check: 1 of 5724 checks failed | Push "?" help differs from the stored score text (Push is now pushRev 4). Likely wording not moved with the stamp; not confirmed. | still failing there | same first line |
+| c | scoring-rev3-check.ts | fail | 16 s | FAIL push: the "?" help is not the standard's text | Push help/intro text, and the Sudoku help says a 90 s clock while the deal is 120 s. The Sudoku one looks like a real wrong help text; worth a look. | still failing there | same first line |
+| c | ink-v11-check.ts | fail | 14 s | ✗ rooms dealt inkRev 11's play before inkRev 13 (inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 16 (inkRev 15's world on each level's own figures), measured against inkRev 8 | Likely stale stamp: the check names an older current Ink stamp; rooms deal inkRev 16. (1 of 270.) | no | same first line |
+| c | arcade-room-schedule-check.ts@2/3 | fail | 0 s | error: rooms deal flipRev 16, not 13 | Likely stale stamp: rooms deal flipRev 16; scripts/x200/flip.ts expects 13. | no | same first line |
+| c | cards-check.ts@1/8 | fail | 36 s | FAIL cards-check: 22 of 226 checks failed | Cards rooms now deal newer stamps and bank indexes (e.g. tripeaksRev 5, freecellRev 6); likely the check predates them. 22 of 226; not all read. | no | same first line |
+| c | logic-1-levels-check.tsx | fail | 39 s | TypeError: undefined is not an object (evaluating 'keys[rowGiven - 1].click') | The check clicks a keypad button that is not there; likely the Number/Logic looks changed the keys. Could be a real fault; not confirmed. | no | same first line |
+| c | wavefront-expand-check.ts | fail | 9 s | ✗ practice's definition deals wavRev 16 (wavRev 11's play on the standard, plus the charged shot, larger hit cells and the wider formation) | Likely stale stamp: practice deals wavRev 16; the check expects the earlier one. (1 of 2024.) | no | same first line |
+| d | cross-rev11-check.ts | fail | 52 s | ✗ rooms deal crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules (crossRev 10 before 3 Nov 2026) | Likely stale stamp: the check words crossRev 15 rules and intro that no longer match what is dealt (4 of 493); not confirmed which stamp is live. | no | same first line |
+| d | arcade-tuning-f2-check.ts | fail | 2 s | FAIL arcade-tuning-f2-check: 2 of 209 failed | Likely stale stamp: Swing rooms deal swingRev 22, check expects 19, and its help line moved with it. | no | same first line |
+| d | speed-tuning-check.ts | fail | 0 s | error: Decoy spacing | A dealt Attention flash has decoys spaced outside 1.5 to 4 s (scripts/speed-tuning-check.ts:29). Cause not traced: a generator change the check predates, or a real fault. | no | same first line |
+| e | deal-identity-check.ts@4/4 | fail | 68 s | FAIL rooms: 16 whole rooms identical to main (16 differ) | Whole rooms differ from origin/main; likely this batch's new stamps. Not confirmed. | listed there as fixed | same first line |
+| e | round-engine-parity-check.ts | fail | 32 s | FAIL deals: room\|3\|3 deals differently | Deals differ from the frozen copy at git da93f5d; expected if this batch re-stamps games, but not confirmed. | still failing there | same first line |
+| e | plus-check.ts | fail | 6 s | FAIL none of them reaches Plus's perks, the archive or the cosmetics: src/design/identity/cosmetics.ts, src/design/identity/cosmeticsArt.data.ts, src/lib/cosmetics/cosmetics.server.ts | Import boundary: a scoring, grading or timing file now reaches the cosmetics files (design/identity/cosmetics*, cosmetics.server.ts). Possibly a real fault; the import chain was not traced. | no | same first line |
+| e | hills-ui-check.tsx | fail | 1 s | FAIL nothing hill-related on the reveal but Play again | The reveal shows something hill-related besides Play again; possibly the new looks or a real fault. Not confirmed. | no | same first line |
+| e | practice-challenges-check.ts | fail | 6 s | FAIL sudoku.speed: 2 s later it isn't (40) | Sudoku and Target speed parts do not match the check (clock change likely); 2 of 2753. Not confirmed. | still failing there | same first line |
+| e | identity-everywhere-check.tsx | fail | 5 s | FAIL a tap opens the full card (FullCard) in the shared sheet | Tapping a player no longer opens the full card as the check expects (3 of 98). Possibly a real fault from the looks merges; worth a look. | no | same first line |
+| e | arcade-room-schedule-check.ts@3/3 | fail | 0 s | error: rooms deal flipRev 16, not 13 | Likely stale stamp: rooms deal flipRev 16; scripts/x200/flip.ts expects 13. | no | same first line |
+| e | pattern-logic-oct14-check.ts | fail | 2 s | FAIL new bombs are not version 3 | Likely stale stamp: new bombs are no longer version 3. | still failing there | same first line |
+| e | presentation-geometry-check.tsx | fail | 0 s | AssertionError: Expected values to be strictly equal: | A strictEqual on layout geometry at line 143; likely a looks change. Not confirmed. | no | same first line |
+| e | attention-levels-check.ts | fail | 63 s | FAIL maze hard: a 100000 ms clock, want 90000 | Maze clocks and Spot the Difference picture shape differ from the levels the check expects: newer stamps or a changed deal. Many lines; not confirmed. | no | same first line |
+| e | bubble-levels-check.ts | fail | 12 s | FAIL seed 3: a easy deal carries level easy on bubbleRev 13 (bubbleRev 12's play with Overcharge) | Likely stale stamp: deals carry bubbleRev 13 (Overcharge); check expects 12. | no | same first line |
+| e | standard-pattern-check.ts | fail | 10 s | FAIL push: new deals carry pushRev 3 (got 4) | Likely stale stamp: Push deals carry pushRev 4, check expects 3. | no | same first line |
+| e | pattern-overhaul-iceslide-check.ts | fail | 8 s | FAIL seed 11: slideRev 5 deals a different board from slideRev 4 | slideRev 5 deals a different board from slideRev 4 for 3 seeds; a later generator change or a real identity break. Not confirmed; worth a look. | no | same first line |
+| f | attention-redesign-ladder-check.ts@1/3 | fail | 235 s | FAIL maze: the elite reaches 200 on expert (0) no less often than on hard (0) | The elite bot never reaches 200 on Maze at hard or expert (0 and 0), and the check wants fewer on each harder level. Could mean those levels can't be finished for 200 in practice; needs a look. | no | same first line |
+| f | arcade-tuning-a-check.ts | fail | 7 s | FAIL: 3 of 1407 Tuning A checks | 3 of 1402; only the summary read. Probably newer arcade stamps. Not confirmed. | no | same first line |
+| f | arcade-tuning-c-check.ts | fail | 35 s | FAIL: 3 of 1865 checks failed: | 3 of 1865; only the summary read. Probably newer arcade stamps. Not confirmed. | no | same first line |
+| f | codeword-check.ts | fail | 27 s | FAIL: 1 of 6686 Cryptogrid checks | 1 of 6686; only the summary read. Not confirmed. | no | same first line |
+| f | pattern-overhaul-push-levels-check.ts | fail | 189 s | FAIL normal: pushRev 4 | Likely stale stamp: Push deals pushRev 4, so the live and Normal deals differ from the ones pinned. | no | same first line |
+| f | sound-on-demand-check.ts | fail | 56 s | FAIL the intro's Ready waits for the game's sounds | The intro Ready button should wait for the game sounds (1 of 1414). Could be a real fault from the looks merges. Not confirmed. | no | same first line |
+| f | skyline-overhaul-check.ts | fail | 20 s | FAIL: 1 of 1895 High Rise overhaul checks | 1 of 1895; only the summary read. Not confirmed. | listed there as fixed | same first line |
+| f | wordhunt-levels-check.ts | fail | 2 s | AssertionError: hard 6101: a 6 × 6 board | Hard seed 6101 does not deal the 6 x 6 board the check expects. Not confirmed. | no | same first line |
+| g | attention-rework-check.ts | fail | 2 s | FAIL spotdiff: an overhaul demo is rejected | A Spot the Difference overhaul demo is rejected; likely spotRev 5. Not confirmed. | no | same first line |
+| g | arcade-review-fixes-check.ts | fail | 5 s | FAIL arcade-review-fixes-check: 1 failed, 97 passed | Hover HUD should name the gold stars it counts; likely the looks changed the HUD. Not confirmed. | still failing there | same first line |
+| g | arcade-tuning-g1-check.ts | fail | 2 s | FAIL arcade-tuning-g1: 1 of 2098 checks failed | Likely stale stamp: Breaker demo stamps the check names are older than the dealt one. Not confirmed. | no | same first line |
+| g | arcade-tuning-g2-check.ts | fail | 3 s | FAIL arcade-tuning-g2: 6 of 187892 checks failed | Likely stale stamp: rooms deal a newer beatRev (and stage sizes follow it). | no | same first line |
+| g | attention-overhaul-check.ts | fail | 2 s | FAIL Double Take deals spotRev 5, not 4 | Likely stale stamp: Double Take deals spotRev 5 and Matchmaker pairRev 5, not 4. The "art that is not WebP" lines may be a separate looks change. | still failing there | same first line |
+| g | burst-small-check.ts | fail | 7 s | FAIL burst-small-check: 25 of 418 checks failed | Likely stale stamp: rooms deal burstRev 15 (Overcharge); check expects 14 or earlier. | no | same first line |
+| g | cards-board-check.ts | fail | 4 s | FAIL cards-board-check: 40 of 17898 checks failed | Cards stamps have moved (40 of 17898); only the summary read. Not confirmed. | no | same first line |
+| g | cards-board-overhaul-check.ts | fail | 1 s | FAIL the dealt stamps (freecellRev 6, tripeaksRev 4, pyramidRev 4, fiveHandsRev 4, mahjongRev 2) | Likely stale stamp: dealt Cards stamps differ from the list in the check. | no | same first line |
+| g | cards-nov7-check.ts | fail | 4 s | FAIL cards-nov7-check: 3 of 39 checks failed | 3 of 39; likely the same Cards stamps. Not confirmed. | no | same first line |
+| g | cross-ladder-check.ts | fail | 32 s | FAIL LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge | Likely stale stamp: LIVE_BANDS line for crossRev. | no | same first line |
+| g | d3-attention-ladder-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 0 other process(es) that carried its token) | Killed at the 300 s limit; likely slowness here. Not confirmed. | no | same first line |
+| g | d6-cards-levels-check.ts | fail | 16 s | FAIL freecell easy 0: freecellRev 6, an index into the level's D6 bank | Likely stale stamp: Free Cell deals freecellRev 6 with a bank index. | no | same first line |
+| g | d6-strategy-levels-check.ts | fail | 80 s | FAIL inkbridge easy 0: inkRev 16, level easy | Likely stale stamp: Ink Bridge deals inkRev 16. | no | same first line |
+| g | depth-wordhunt-check.ts | fail | 4 s | FAIL the help states the long words, the gold tile and the 200 maximum | Wordhunt help and intro score lines no longer name the gold tile and 200 as expected; wording changed or a real omission. Not confirmed. | no | same first line |
+| g | desktop-buttons-check.tsx | fail | 2 s | FAIL desktop-buttons-check: 1 failed, 278 passed | 1 of 259; only the summary read. Not confirmed. | still failing there | same first line |
+| g | economy-neutral-check.ts | fail | 0 s | FAIL no scoring, grading, replay, matchmaking or timing code imports an economy module: src/lib/duel/roomScoring.server.ts → src/lib/rated/rated.server.ts → src/lib/rated/ratingsAdapter.server.ts → src/lib/rated/rewards. [more] | Scoring code now imports economy and pass modules: roomScoring.server.ts -> rated.server.ts -> ratingsAdapter.server.ts -> rewards. Looks like a real rule break, not a stale check; worth reading first. | no | same first line |
+| g | expansion-e2-check.ts | fail | 2 s | ✗ rooms deal beatRev 14 (beatRev 13's play with Overcharge; beatRev 12 and 11 before the ladder and the Retro overhaul, beatRev 10 before the scoring standard, beatRev 9 before the phone notes) | Likely stale stamp: rooms deal beatRev 14 and burstRev 14/15. | no | same first line |
+| g | hover-ladder-check.ts | fail | 23 s | FAIL LIVE_BANDS names hoverRev 13 (hoverRev 12's play with Overcharge) and its core line | Likely stale stamp: Hover is dealt on a newer hoverRev than 13. | no | same first line |
+| g | hud-channel-check.ts | fail | 2 s | AssertionError: breaker: its HUD notes a main count ([]) | Breaker HUD notes no main count; likely the signed look removed its drawn text. Not confirmed. | still failing there | same first line |
+| g | identity-screens-check.tsx | fail | 7 s | FAIL the 10 gems show locked, each with the stars it needs (Unlocks at 10 stars \| Unlocks at 20 stars \| Unlocks at 30 stars \| Unlocks at 50 stars \| Unlocks at 75 stars \| Unlocks at 100 stars \| Unlocks at 125 stars  [more] | The check expects a star total of 249 and set gem thresholds; likely the total moved with new games. Not confirmed. | no | same first line |
+| g | killer-sudoku-stage-check.tsx | fail | 2 s | FAIL easy: the frame's win mark plays the board's own finish | The win mark does not play the board's own finish on any level; likely the looks changed the finish. Could be real. Not confirmed. | no | same first line |
+| g | logic-overhaul-1-check.tsx | fail | 3 s | FAIL Mosaic: a drag from an empty square fills the run (0 of 4) | requestAnimationFrame is not defined in the test harness: newer component code uses it. Likely the check needs a stub; the Mosaic and Box Six failures follow. | no | same first line |
+| g | minefield-logic-check.ts | fail | 2 s | FAIL practice stamps name minesRev 3 (minesHoldRev=1 minesRev=9 puzzleScoreRev=3 speedPar=1) | Likely stale stamp: practice stamps name a newer minesRev and tenRev. | no | same first line |
+| g | moments-decisions-check.ts | fail | 2 s | FAIL N176: src/components/async/AsyncRun.tsx has runOver={runMs !== null && arcadeEndedEarly(runMs)} | AsyncRun.tsx no longer has the exact source line the check looks for. | no | same first line |
+| g | mp3-gapless-check.ts | fail | 1 s | mp3-gapless-check: FAIL (1 failures, 3800 passed) | 1 of 3801; only the summary read. Not confirmed. | no | same first line |
+| g | number-depth-check.ts | fail | 4 s | FAIL number-depth-check: 1 of 15003 checks failed | 1 of 15003; only the summary read. Not confirmed. | still failing there | same first line |
+| g | offline-art-check.ts | fail | 0 s | FAIL public/tiles-416: add it to MEDIA_DIRS (src/lib/offline/assets.ts), or its art is kept once per build | A new check on this head: the art folder public/tiles-416 is not listed in MEDIA_DIRS (src/lib/offline/assets.ts), so offline use would keep that art once per build. Reads as a real gap in the batch. | no | not seen |
+| g | overcharge-o3-check.ts | fail | 44 s | FAIL Moon Climb: LIVE_BANDS lists ricoRev 9 | Likely stale stamp: Moon Climb and Orbit moved to newer ricoRev and orbitRev. | no | same first line |
+| g | overcharge-o4-check.ts | fail | 6 s | FAIL Pull!: the practice stamps follow (clayRev=15 puzzleScoreRev=3 speedPar=1) | Likely stale stamp: Pull! is dealt on clayRev 15. | no | same first line |
+| g | pattern-logic-pictures-check.tsx | fail | 5 s | FAIL safe: Normal's tries drawn 3, dealt Infinity–Infinity | The check draws Safe's Normal row with 3 tries but finds no dealt try count at all (Infinity to Infinity), so its own deal lookup came back empty. Likely the check lagging a Safe stamp or field change; not traced. | no | same first line |
+| g | pattern-overhaul-demos-check.ts | fail | 2 s | FAIL: flow: recorded on flowRev 3 | Likely stale stamp: the stored Link demo is on flowRev 3 and no longer fills the board. | no | same first line |
+| g | pattern-overhaul-flow-check.ts | fail | 2 s | FAIL a new deal carries flowRev 3 (got 4) | Likely stale stamp: Link deals flowRev 4. | no | same first line |
+| g | pattern-overhaul-unblock-check.ts | fail | 4 s | FAIL seed 11: the live deal is unblockRev 5, not 4 | Likely stale stamp: Gridlock deals unblockRev 5, check expects 4. | no | same first line |
+| g | pattern-redesign-unblock-check.ts | fail | 108 s | pattern-redesign-unblock-check: FAIL (3 failures, 6485 passes) | 3 of 6488; likely unblockRev 5. Not confirmed. | no | same first line |
+| g | room-settings-check.tsx | fail | 8 s | FAIL Sports alone at its cap deals Pull! (it is in the pool) | Rooms repeat Five Hands or Tri Peaks from the previous room though others are available, and Pull! is missing from a Sports room. Could be a real pool fault; worth reading. | no | same first line |
+| g | score-row-other-check.tsx | fail | 1 s | FAIL the games with more than four parts all go through "Other" (3) | 1 of 506: the list of games with an "Other" chip differs. Not confirmed. | still failing there | same first line |
+| g | scoring-audit-arcade-check.ts | fail | 8 s | ✗ cross: LIVE_BANDS reads crossRev 15 (got 18) | Likely stale stamp: crossRev 18, wavRev 19, burstRev 18, skylineRev 15 are dealt. | no | same first line |
+| g | scoring-targets-check.ts | fail | 6 s | FAIL scoring-targets-check: 2 of 2769 checks failed | Minesweeper stamp read differs, and a goalpost button layout line; 2 of 2769. Not confirmed. | no | same first line |
 
 ## Ten slowest checks
 
 | Check | Part | Result | Time |
 | --- | --- | --- | --- |
-| arcade-batch1-check.ts | b | fail | 5 s |
-| arcade-batch3-check.ts | b | fail | 3 s |
+| d3-attention-ladder-check.ts | g | timeout | 300 s |
+| outpost-check.ts | g | pass | 298 s |
+| attention-redesign-ladder-check.ts@1/3 | f | fail | 235 s |
+| pattern-overhaul-push-levels-check.ts | f | fail | 189 s |
+| pattern-redesign-unblock-check.ts | g | fail | 108 s |
+| d6-strategy-levels-check.ts | g | fail | 80 s |
+| logic-1-steps-check.ts | a | fail | 71 s |
+| deal-identity-check.ts@4/4 | e | fail | 68 s |
+| attention-levels-check.ts | e | fail | 63 s |
+| sound-on-demand-check.ts | f | fail | 56 s |
 
 ## Every check by name
 
-### a (0 of 46 run)
-
-### b (2 of 64 run, 2 entries, 0.1 min)
+### a (8 of 46 run, 8 entries, 3.0 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| logic-levels-check.ts@1/4 | fail | 39.3 s |
+| arcade-room-schedule-check.ts@1/3 | fail | 0.3 s |
+| puzzle-input-tuning-check.tsx | fail | 1.8 s |
+| reveal-marker-check.ts | fail | 0.3 s |
+| room-practice-parity-check.tsx | fail | 1.6 s |
+| depth-topup-check.ts@1/2 | fail | 47.4 s |
+| cards-levels-order-check.ts | fail | 18.3 s |
+| logic-1-steps-check.ts | fail | 70.8 s |
+
+### b (8 of 64 run, 8 entries, 1.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| arcade-tuning-g3-check.ts | fail | 13.5 s |
 | arcade-batch1-check.ts | fail | 5.5 s |
 | arcade-batch3-check.ts | fail | 3.0 s |
+| arcade-tuning-e-check.ts | fail | 30.9 s |
+| pattern-overhaul-unblock-levels-check.ts | fail | 13.4 s |
+| pattern-overhaul-gravity-levels-check.ts | fail | 23.8 s |
+| pattern-overhaul-flow-levels-check.ts | fail | 14.9 s |
+| wavefront-phone-check.ts | fail | 9.1 s |
 
-### c (0 of 58 run)
+### c (7 of 58 run, 7 entries, 2.1 min)
 
-### d (0 of 49 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| scoring-bands-check.ts | fail | 13.0 s |
+| scoring-rev3-check.ts | fail | 16.3 s |
+| ink-v11-check.ts | fail | 14.4 s |
+| arcade-room-schedule-check.ts@2/3 | fail | 0.3 s |
+| cards-check.ts@1/8 | fail | 36.0 s |
+| logic-1-levels-check.tsx | fail | 39.3 s |
+| wavefront-expand-check.ts | fail | 8.9 s |
 
-### e (0 of 116 run)
+### d (3 of 49 run, 3 entries, 0.9 min)
 
-### f (0 of 46 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| cross-rev11-check.ts | fail | 51.7 s |
+| arcade-tuning-f2-check.ts | fail | 2.2 s |
+| speed-tuning-check.ts | fail | 0.1 s |
 
-### g (0 of 575 run)
+### e (15 of 116 run, 15 entries, 3.7 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| deal-identity-check.ts@4/4 | fail | 68.3 s |
+| round-engine-parity-check.ts | fail | 32.3 s |
+| security-trials-check.ts | pass | 3.6 s |
+| final-hold-check.ts | pass | 5.0 s |
+| plus-check.ts | fail | 6.3 s |
+| hills-ui-check.tsx | fail | 1.5 s |
+| practice-challenges-check.ts | fail | 5.9 s |
+| identity-everywhere-check.tsx | fail | 4.8 s |
+| arcade-room-schedule-check.ts@3/3 | fail | 0.3 s |
+| pattern-logic-oct14-check.ts | fail | 2.0 s |
+| presentation-geometry-check.tsx | fail | 0.5 s |
+| attention-levels-check.ts | fail | 63.3 s |
+| bubble-levels-check.ts | fail | 12.5 s |
+| standard-pattern-check.ts | fail | 10.4 s |
+| pattern-overhaul-iceslide-check.ts | fail | 8.0 s |
+
+### f (8 of 46 run, 8 entries, 9.5 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| attention-redesign-ladder-check.ts@1/3 | fail | 235.2 s |
+| arcade-tuning-a-check.ts | fail | 7.1 s |
+| arcade-tuning-c-check.ts | fail | 34.7 s |
+| codeword-check.ts | fail | 27.3 s |
+| pattern-overhaul-push-levels-check.ts | fail | 189.4 s |
+| sound-on-demand-check.ts | fail | 55.6 s |
+| skyline-overhaul-check.ts | fail | 20.1 s |
+| wordhunt-levels-check.ts | fail | 2.1 s |
+
+### g (51 of 575 run, 51 entries, 17.2 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| attention-rework-check.ts | fail | 1.7 s |
+| arcade-review-fixes-check.ts | fail | 4.6 s |
+| arcade-tuning-g1-check.ts | fail | 2.1 s |
+| arcade-tuning-g2-check.ts | fail | 3.5 s |
+| attention-box-lines-check.ts | pass | 2.0 s |
+| attention-overhaul-check.ts | fail | 2.3 s |
+| burst-small-check.ts | fail | 6.9 s |
+| cards-board-check.ts | fail | 3.5 s |
+| cards-board-overhaul-check.ts | fail | 0.8 s |
+| cards-nov7-check.ts | fail | 3.8 s |
+| career-check.ts | pass | 4.0 s |
+| career-ui-check.tsx | pass | 1.5 s |
+| ci-shards-check.ts | pass | 2.6 s |
+| cross-ladder-check.ts | fail | 32.3 s |
+| d3-attention-ladder-check.ts | timeout | 300.0 s |
+| d6-cards-levels-check.ts | fail | 16.2 s |
+| d6-strategy-levels-check.ts | fail | 79.6 s |
+| depth-wordhunt-check.ts | fail | 3.6 s |
+| desktop-buttons-check.tsx | fail | 2.0 s |
+| economy-neutral-check.ts | fail | 0.4 s |
+| event-feed-check.tsx | pass | 4.0 s |
+| expansion-e2-check.ts | fail | 2.3 s |
+| game-page-poster-check.tsx | pass | 3.6 s |
+| home-music-check.ts | pass | 4.8 s |
+| hover-ladder-check.ts | fail | 23.2 s |
+| hud-channel-check.ts | fail | 1.8 s |
+| identity-screens-check.tsx | fail | 7.2 s |
+| journeys-fixes-check.tsx | pass | 1.8 s |
+| killer-sudoku-stage-check.tsx | fail | 2.1 s |
+| logic-overhaul-1-check.tsx | fail | 2.8 s |
+| minefield-logic-check.ts | fail | 1.5 s |
+| moments-decisions-check.ts | fail | 1.7 s |
+| mp3-gapless-check.ts | fail | 0.6 s |
+| number-depth-check.ts | fail | 3.8 s |
+| offline-art-check.ts | fail | 0.2 s |
+| offline-phone-grade-check.ts | pass | 5.9 s |
+| outpost-check.ts | pass | 297.7 s |
+| overcharge-o3-check.ts | fail | 43.7 s |
+| overcharge-o4-check.ts | fail | 6.3 s |
+| pattern-logic-pictures-check.tsx | fail | 5.2 s |
+| pattern-overhaul-demos-check.ts | fail | 1.7 s |
+| pattern-overhaul-flow-check.ts | fail | 1.9 s |
+| pattern-overhaul-unblock-check.ts | fail | 3.5 s |
+| pattern-redesign-unblock-check.ts | fail | 108.5 s |
+| reduced-motion-end-check.ts | pass | 0.1 s |
+| results-rows-check.tsx | pass | 0.1 s |
+| room-read-order-check.ts | pass | 0.0 s |
+| room-settings-check.tsx | fail | 7.6 s |
+| score-row-other-check.tsx | fail | 1.0 s |
+| scoring-audit-arcade-check.ts | fail | 7.6 s |
+| scoring-targets-check.ts | fail | 5.7 s |
 
 ### play1 (0 of 2 run)
 
