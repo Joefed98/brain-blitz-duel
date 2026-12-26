@@ -2,6 +2,9 @@
 
 Cards & Board · 120 s clock (110 s on Expert) · Easy, Normal, Hard, Expert · written for `mahjongRev` 6 and the signed December look
 
+> **Since 26 Dec 2026 rooms deal `mahjongRev` 7** (two bridges, 48 tiles, 75 s) and the demo was recorded again on it: match,
+> tap under a bridge, lift the one whose tiles match, hold to look, undo. What follows is mahjongRev 6's plan.
+
 ## 1. How to play
 
 **Goal:** Release the bridges and clear every matching pair.

@@ -7,6 +7,11 @@
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 
+> **Changed 26 Dec 2026** ("Game changes, Arcade B", `mahjongRev` 7): 48 tiles (24 pairs), two bridges and a 75 second clock
+> at every level; Pairs 144 and Speed 56. Either bridge can always go first, and one is quicker. The levels differ in how deep
+> the gold-capped tiles lie and how forgiving the order is. Where it differs from the record below, this is what rooms deal;
+> all else stands. Every number is **Trial**. Details: [the standard's page](../../arcade-standard/mahjong.md).
+
 **Arcade · Cards & Board**  
 **Agreed** · 20–21 December 2026 · Arcade record
 

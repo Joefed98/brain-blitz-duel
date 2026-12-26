@@ -1734,3 +1734,7 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 
 - **Curl Champ `curlRev` 8**: four stones on the player's own 70 s, about 80 s in all, with one red throw after your 2nd. Every
   stone counts up to 30 and the final house pays its same 80 (`docs/arcade-standard/curling.md`). Deal pin `arcadePreB`.
+- **Mahjong Solitaire mahjongRev 7** (26 Dec 2026, "Game changes, Arcade B"; `docs/arcade-standard/mahjong.md`): 24 pairs round
+  two bridges in 75 s at every level (mahjongRev 6: 56 to 88 tiles, 120 s), Pairs 144 + Speed 56. Three 48-tile stacks; either
+  bridge can go first and one is quicker; a tap under a bridge shows its gold-capped pair and what is on it. Own proved deals
+  (`mahjongTwoDeals.server.ts`); mahjong-two-check; the pin `arcadePreB` deals mahjongRev 6.

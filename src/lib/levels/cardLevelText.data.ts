@@ -42,34 +42,34 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
   },
   "mahjong": {
     "easy": {
-      "goal": "Clear all 56 tiles in pairs.",
+      "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
       "how": [
-        "One short bridge, with its gold-capped tiles free from the start.",
+        "All four gold-capped tiles are free from the start: lift the bridge whose tiles you can match.",
         "2 faces appear four times, so pick which pair to take carefully.",
         "Hints are free: the Hint button lights one good pair, and it lights by itself after 8 s without a pair."
       ],
-      "intro": "Release the bridges and clear all 56 tiles, with a bonus for speed. Up to 200.",
-      "score": "Pairs: clear the 28 pairs, each worth the same, up to 160. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
+      "intro": "Lift both bridges and clear all 48 tiles, with a big bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 45 s for all of it, falling to 0 at the buzzer, up to 56. Total 200."
     },
     "hard": {
-      "goal": "Clear all 80 tiles in pairs.",
+      "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
       "how": [
-        "Three bridges: the last one’s gold-capped tiles lie under the other two.",
-        "12 faces appear four times, so pick which pair to take carefully.",
+        "All four gold-capped tiles have something in their way, so choose which bridge to dig for first.",
+        "7 faces appear four times, so pick which pair to take carefully.",
         "No hints. Undo and Reset are free."
       ],
-      "intro": "Release the bridges and clear all 80 tiles, with a bonus for speed. Up to 200.",
-      "score": "Pairs: clear the 40 pairs, each worth the same, up to 160. Speed: clear the board within 75 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
+      "intro": "Lift both bridges and clear all 48 tiles, with a big bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 50 s for all of it, falling to 0 at the buzzer, up to 56. Total 200."
     },
     "expert": {
-      "goal": "Clear all 88 tiles in pairs in 110 seconds.",
+      "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
       "how": [
-        "Four bridges, each hiding a gold-capped tile of the next.",
-        "18 faces appear four times, so pick which pair to take carefully.",
+        "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck.",
+        "9 faces appear four times, so pick which pair to take carefully.",
         "No hints. Undo and Reset are free."
       ],
-      "intro": "Release the bridges and clear all 88 tiles, with a bonus for speed. Up to 200.",
-      "score": "Pairs: clear the 44 pairs, each worth the same, up to 160. Speed: clear the board within 80 s for all of it, falling to 0 at the buzzer, up to 40. Total 200."
+      "intro": "Lift both bridges and clear all 48 tiles, with a big bonus for speed. Up to 200.",
+      "score": "Pairs: clear the 24 pairs, 6 each, up to 144. Speed: clear the board within 50 s for all of it, falling to 0 at the buzzer, up to 56. Total 200."
     }
   },
   "tripeaks": {

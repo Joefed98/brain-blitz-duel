@@ -121,7 +121,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live stamp is minesRev 3.
   // 22 Dec 2026 (docs/gameplay/games/minesweeper.md): the accuracy score, minesRev 9 at Normal.
   { type: "minesweeper", field: "minesRev", rev: 9, batch: "Cards & Board" },
-  { type: "mahjong", field: "mahjongRev", rev: 6, batch: "Cards & Board" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
+  { type: "mahjong", field: "mahjongRev", rev: 7, batch: "Cards & Board" }, // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): 6 → 7. Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
   // The Sports group (30 Oct 2026): new games born on the standard (rev 1).
   // Home Run deals homerunRev 4 since 3 Nov 2026 (pick your spot: a spot, a tap, fielders; four parts).
   // Since 15 Nov 2026 (routine consequence of the Home Run and Top Bins overhaul): homerunRev 5 (the innings) and

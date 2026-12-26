@@ -224,6 +224,7 @@ import { encodeMinesweeperRun, replayMinesweeperRun } from "@/lib/duel/minesweep
 import { mahjongBridgeGame, mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
 import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
+import { MAHJONG_TWO_DEALS } from "../src/lib/duel/mahjongTwoDeals.server";
 import { fcCheckpoint, freecellGame, freecellGameFor, freecellV8Game } from "@/lib/arcade/cards/freecell";
 import { summitParkGame, tpCheckpoint, tripeaksGame, tripeaksGameFor } from "@/lib/arcade/cards/tripeaks";
 import { psCheckpoint, pokerSquaresGame, pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
@@ -1829,6 +1830,8 @@ const GAMES: Game[] = [
   })),
   // Curl Champ curlRev 8 (26 Dec 2026, four stones on 70 s) at Normal and Expert, appended last.
   ...(["normal", "expert"] as const).map((level) => ({ key: `curling/four-${level}`, game: curlingGameFor(8, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 8, level) })),
+  // Mahjong Solitaire mahjongRev 7 (26 Dec 2026: 24 pairs round two bridges in 75 s), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/two-${level}`, game: mahjongBridgeGame(level, 7), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 7, level), seedFor: (n: number) => MAHJONG_TWO_DEALS[level][n % MAHJONG_TWO_DEALS[level].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

@@ -26,7 +26,7 @@ import { psCoreFullFor } from "./cards/pokerSquares";
 import { fhCoreFullFor } from "./cards/fiveHands";
 import { curlStonesFor } from "./curling";
 import { SUMMIT_SECONDS, summitLevelOf, TP_REV_PARK } from "./cards/tripeaks";
-import { MAHJONG_REV_BRIDGES } from "./mahjong";
+import { mahjongBridged } from "./mahjong";
 import { fcCardsFor, fcCoreUnitsFor, FC_REV_COSTS, FC_V8_HOME_MAX, FC_V8_TABLE, fcPlayLevelOf } from "./cards/freecell";
 import { MOON_SCROLLS, MOON_SKY, NINJA_COINS, NINJA_CORE_FULL_M, NINJA_LANTERNS, NINJA_SCROLLS } from "./ricochetNinja";
 import { MG_CORE_FULL } from "./cards/muggins";
@@ -153,7 +153,7 @@ function sportsBuilder(axisLabel: string, finished: (r: Run) => boolean): Builde
   };
 }
 
-/** Mahjong mahjongRev 6 (22 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
+/** Mahjong mahjongRev 6 and 7 (22 and 26 Dec 2026): the deal's own pairs, the bridges lifted; no shuffles. */
 function mahjongBridges6(r: Run, s: number): ArcadeRevealData {
   return {
     axis: { value: n(r, "pairs"), max: n(r, "of"), label: "Pairs" },
@@ -667,7 +667,7 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
-  mahjong: (r, s) => (n(r, "mahjongRev") === MAHJONG_REV_BRIDGES ? mahjongBridges6(r, s) : {
+  mahjong: (r, s) => (mahjongBridged(n(r, "mahjongRev")) ? mahjongBridges6(r, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],
     tiles: [

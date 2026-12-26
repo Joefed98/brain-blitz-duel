@@ -72,6 +72,7 @@ import {
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { replayMinesweeperRun } from "../src/lib/duel/minesweeper";
 import { replayMahjongRun } from "../src/lib/duel/mahjong";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { puzzleTimeLimitMs, typesInCategory } from "../src/lib/duel/registry";
 import { arcadeGroupOf } from "../src/lib/duel/arcadeGroups";
@@ -382,7 +383,8 @@ const extra = Array.from({ length: FULL ? 3000 : 1500 }, (_, n) => roomSeed(2000
   // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic (no arcade group); Mahjong stays in Cards & Board.
   ok(typesInCategory("arcade").includes("mahjong") && arcadeGroupOf("mahjong") === "cards", "rooms deal Mahjong, in the Cards & Board group");
   ok(typesInCategory("logic").includes("minesweeper") && arcadeGroupOf("minesweeper") === null, "rooms deal Minefield in Logic, in no arcade group");
-  ok(puzzleTimeLimitMs(generatePuzzle("minesweeper")) === 93_000 && puzzleTimeLimitMs(generatePuzzle("mahjong")) === 123_000, "Minesweeper's 90 s and Mahjong's 120 s runs on 93 s and 123 s clocks");
+  ok(puzzleTimeLimitMs(generatePuzzle("minesweeper")) === 93_000 && puzzleTimeLimitMs(withDealOptions({ pins: ["arcadePreB"] }, () => generatePuzzle("mahjong"))) === 123_000, "Minesweeper's 90 s and Mahjong's 120 s runs on 93 s and 123 s clocks");
+  ok(puzzleTimeLimitMs(generatePuzzle("mahjong")) === 78_000, "Mahjong's mahjongRev 7 runs 75 s on a 78 s clock");
   void MINES_REV_STD;
 }
 

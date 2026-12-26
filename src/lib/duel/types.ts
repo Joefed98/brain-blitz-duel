@@ -2594,13 +2594,17 @@ export interface MinesweeperPuzzleData {
 
 /** Mahjong Solitaire: a 120 s run on a 123 s clock. */
 export const MAHJONG_TIME_MS = 123_000;
+/** mahjongRev 7's 75 s run on every level's deal (26 Dec 2026), plus three of slack; older rounds keep their own. */
+export const MAHJONG_TWO_TIME_MS = 78_000;
 
 export interface MahjongPuzzleData {
   type: "mahjong";
   /** Deals the faces (built backwards, so the board clears) in the sim, identical for everyone. */
   seed: number;
-  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset). */
+  /** Rules revision (1 = the first stack, on the arcade scoring standard; 2 = the same with Undo and Reset; 7 = 24 pairs round two bridges). */
   mahjongRev?: number;
+  /** The deal's own clock (mahjongRev 6 and 7, and older Expert deals); every other revision runs on the definition's. */
+  timeLimitMs?: number;
 }
 
 /* =========================== Sports (Oct 2026) =========================== */

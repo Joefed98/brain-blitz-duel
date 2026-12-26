@@ -256,8 +256,8 @@ console.log("5. Mahjong mahjongRev 3: tiles in the stack, the layouts on the sam
     // The world fills a 375 px phone's width (the play screen, edge to edge): a tile's width there.
     check((minW * 375) / MJ.MAHJONG_WORLD_W >= 36, `mahjong ${l}: tiles at least 36 px wide on a 375 px phone (${((minW * 375) / MJ.MAHJONG_WORLD_W).toFixed(1)} px)`);
     const reg2 = reg.mahjong!.levels[l]!.settings;
-    const now = MJ.MAHJONG_BRIDGE_RULES[l];
-    check(reg2.tiles === now.layout.tiles && reg2.quads === now.quads && reg2.bridges === now.bridges.length && reg2.speedFullS === now.speedFullS && reg2.seconds === now.seconds, `mahjong ${l}: the registry mirrors the sim`);
+    const now = MJ.MAHJONG_TWO_RULES[l]; // Changed 26 Dec 2026 (routine consequence of mahjongRev 7): MAHJONG_BRIDGE_RULES before
+    check(reg2.tiles === MJ.MAHJONG_TWO_TILES && reg2.quads === now.quads && reg2.bridges === MJ.MAHJONG_TWO_STACKS[0]!.rows.length && reg2.speedFullS === now.speedFullS && reg2.seconds === MJ.MAHJONG_TWO_SECONDS, `mahjong ${l}: the registry mirrors the sim`);
     check((r.hintLimit === 0) === (l !== "easy") && MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS).init(5).face.length === lay.tiles, `mahjong ${l}: ${l === "easy" ? "free hints" : "no hints"}, the board dealt on its layout`);
     if (l !== "easy") check(run(MJ.mahjongLevelGame(l, MJ.MAHJONG_REV_LEVELS), 5, [mv(MJ.MAHJONG_INPUT_BUTTON, MJ.MAHJONG_BUTTON_HINT)]).hints === 0, `mahjong ${l}: a hint input counts nothing`);
     for (let n = 0; n < 6; n++) {

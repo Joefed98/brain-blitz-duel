@@ -23,7 +23,7 @@ import { FLEET_STD, WAV_REV_FLEET, WAV_V19_BAND_CURVE } from "./wavefrontFleet";
 import { CROSS_REV_STRICT } from "./cross";
 import { CROSS_CARGO_STD, CROSS_REV_CARGO, CROSS_V18_BAND_CURVE } from "./crossCargo";
 import { MINES_REV_NORMAL_ACC, MINES_STD_SPEC_ACC, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
-import { MAHJONG_BRIDGE_CURVE, MAHJONG_BRIDGE_SPEC, MAHJONG_REV_BRIDGES, MAHJONG_TURTLE_SPEC } from "./mahjong";
+import { MAHJONG_BRIDGE_SPEC, MAHJONG_REV_TWO, MAHJONG_TURTLE_SPEC, MAHJONG_TWO_CURVE, MAHJONG_TWO_SPEC } from "./mahjong";
 import { RALLY_REV_STRICT } from "./rally";
 import { RALLY_V17_BAND_CURVE, RALLY_ATTACK_STD, RALLY_REV_ATTACK } from "./rallyAttack";
 import { SNAKE_REV_STRICT } from "./snake";
@@ -253,7 +253,8 @@ export const LIVE_BANDS = {
   minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL_ACC, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_ACC, born: true },
   // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): mahjongRev 2's play and lines, one seeded 8 s window of double pairs.
   // mahjongRev 6 (22 Dec 2026, docs/gameplay/games/mahjong.md): pairs 160, speed 40; no Shuffle, no Overcharge.
-  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_BRIDGES, curve: MAHJONG_BRIDGE_CURVE, std: MAHJONG_BRIDGE_SPEC, born: true },
+  // mahjongRev 7 (26 Dec 2026): 24 pairs round two bridges in 75 s; pairs 144, speed 56.
+  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_TWO, curve: MAHJONG_TWO_CURVE, std: MAHJONG_TWO_SPEC, born: true },
   // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1; landingRev 2 on 22 Dec 2026): Landings 120 on
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
@@ -389,6 +390,7 @@ export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   if (game === "minesweeper" && !logicDec22Live()) return stdHelp(MINES_STD_SPEC_V3, lead);
   if (game === "tripeaks" && dealPinned("tripeaksPrePark")) return stdHelp(TP_STOCK_SPEC, lead);
   if (game === "mahjong" && dealPinned("mahjongPreBridges")) return stdHelp(MAHJONG_TURTLE_SPEC, lead);
+  if (game === "mahjong" && dealPinned("arcadePreB")) return stdHelp(MAHJONG_BRIDGE_SPEC, lead);
   if (game === "fivehands" && (dealPinned("fivehandsPreDraft") || dealPinned("fivehandsPre128"))) return stdHelp(FH_STD_SPEC, lead);
   if (game === "rummy" && dealPinned("rummyPrePar")) return stdHelp(RUMMY_STD_SPEC, lead);
   return stdHelp(live.std, lead);

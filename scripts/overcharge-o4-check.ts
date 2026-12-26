@@ -62,7 +62,7 @@ setDealPin("mahjongPreTurtle", true); // mahjongRev 4
 setDealPin("tripeaksPreTable", true); // tripeaksRev 5
 setDealPin("speedPreRedesign", true); // clayRev 12 and whackRev 6
 /** The stamps dealt today (each has its own check); Thirteen is retired on pyramidRev 5. */
-const LIVE_REV: Partial<Record<string, number>> = { mahjong: 6, tripeaks: 8, clayshoot: 14, whack: 8 };
+const LIVE_REV: Partial<Record<string, number>> = { mahjong: 7, tripeaks: 8, clayshoot: 14, whack: 8 };
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {

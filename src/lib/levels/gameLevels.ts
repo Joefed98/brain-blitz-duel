@@ -842,10 +842,11 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   mahjong: {
     levels: {
-      // mahjongRev 6 (22 Dec 2026, MAHJONG_BRIDGE_RULES): stacks of 56 / 72 (Normal) / 80 / 88 tiles with 1 / 1 / 3 / 4 bridges; no Shuffle.
-      easy: { settings: { tiles: 56, layers: 4, bridges: 1, quads: 2, hints: "free", speedFullS: 70, seconds: 120 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
-      hard: { settings: { tiles: 80, layers: 5, bridges: 3, quads: 12, hints: "none", speedFullS: 75, seconds: 120 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
-      expert: { settings: { tiles: 88, layers: 6, bridges: 4, quads: 18, hints: "none", speedFullS: 80, seconds: 110 }, oneSolution: { proof: "scripts/mahjong-bridges-check.ts" } },
+      // mahjongRev 7 (26 Dec 2026, MAHJONG_TWO_RULES): 48 tiles, two bridges and 75 s at every level. The levers are how many tiles
+      // lie in the way of each gold-capped pair's two tiles, at least (Normal 0 and 1), and the faces dealt four times (Normal 4).
+      easy: { settings: { tiles: 48, bridges: 2, dig: [0, 0], quads: 2, hints: "free", speedFullS: 45, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
+      hard: { settings: { tiles: 48, bridges: 2, dig: [1, 1], quads: 7, hints: "none", speedFullS: 50, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
+      expert: { settings: { tiles: 48, bridges: 2, dig: [1, 2], quads: 9, hints: "none", speedFullS: 50, seconds: 75 }, oneSolution: { proof: "scripts/mahjong-two-check.ts" } },
     },
   },
   tripeaks: {

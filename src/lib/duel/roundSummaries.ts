@@ -13,7 +13,7 @@ import { bastionSpecFor, BASTION_REV_VALLEY, VALLEY } from "@/lib/arcade/bastion
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { ARCADE_STANDARD } from "@/lib/arcade/standard";
 import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
-import { MAHJONG_REV_BRIDGES } from "@/lib/arcade/mahjong";
+import { mahjongBridged } from "@/lib/arcade/mahjong";
 import { FC_REV_COSTS, FC_V8_TABLE, fcPlayLevelOf } from "@/lib/arcade/cards/freecell";
 import { CV } from "@/lib/arcade/flipCave";
 import { homerunStdSpecFor } from "@/lib/arcade/homerun";
@@ -1756,7 +1756,7 @@ const minesweeperSummary: SummaryBuilder = (result) => {
 
 const mahjongSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
-  if (n("mahjongRev") === MAHJONG_REV_BRIDGES)
+  if (mahjongBridged(n("mahjongRev")))
     return {
       summary: `${n("pairs")} of ${n("of")} pairs${result.extra?.["cleared"] === true ? ", cleared" : ""}`,
       detail: [

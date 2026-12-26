@@ -48,7 +48,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   breaker: { name: "Breaker", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the wall before time runs out." },
   pinball: { name: "Pinball", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Light every goal on the table." },
   minesweeper: { name: "Minefield", category: "logic", timeLimitMs: 93000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Reveal every safe square before time runs out." },
-  mahjong: { name: "Mahjong Solitaire", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Release the bridges and clear every matching pair." },
+  mahjong: { name: "Mahjong Solitaire", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Lift both bridges and clear all 24 pairs." },
   homerun: { name: "Home Run", category: "arcade", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your run", goal: "Score runs before three outs." },
   freekick: { name: "Top Bins", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Score ten free kicks past the wall and the keeper." },
   racing: { name: "Apex", category: "arcade", timeLimitMs: 99000, revealMs: 6000, revealHeading: "Your run", goal: "Finish two laps before everyone else." },

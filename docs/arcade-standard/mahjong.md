@@ -1,6 +1,41 @@
-# Mahjong Solitaire on the arcade scoring standard (mahjongRev 6, 22 Dec 2026; mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
+# Mahjong Solitaire on the arcade scoring standard (mahjongRev 7, 26 Dec 2026; mahjongRev 6, 22 Dec 2026; mahjongRev 1, 30 Oct 2026; mahjongRev 2, 31 Oct 2026)
 
-## mahjongRev 6 (keystones and bridges, 22 Dec 2026, `docs/gameplay/games/mahjong.md`: what rooms deal)
+## mahjongRev 7 (two bridges, 26 Dec 2026, "Game changes, Arcade B": what rooms deal)
+
+The outside review: the best decision, which bridge to lift first, was buried under a two-minute tidy-up. So: 24 pairs, two
+bridges, 75 seconds, at every level. Matching, bridges, Undo, Reset, hold to preview and no Shuffle are as on mahjongRev 6.
+
+| Part | Max | How |
+| --- | --- | --- |
+| Pairs (core) | 144 | 6 for each of the 24 pairs |
+| Speed | 56 | a clear only: full by 45 / 48 / 50 / 50 s, 0 at the 75 s buzzer |
+
+- **The stacks** (`MAHJONG_TWO_STACKS`): three layouts of 48 tiles built round the two bridges (one above the other, side by
+  side, on a stair), the seed's pick. 24 or 30 of the 48 tiles can only be reached by lifting a bridge. The state keeps
+  `stack`, so a layout is never looked up by the board's length (an older stamp has a 48-tile board).
+- **The choice:** both gold-capped pairs always lie outside both bridges, so either bridge can go first. A deal is kept only
+  if both orders can clear it, one is clearly quicker, and the quicker one shows: more of the tiles seen under it have a
+  match in the open. That is what the help teaches: lift the bridge whose tiles you can match.
+- **On screen:** five columns, so a tile is 69.6 wide in place of 57.5. A tap on a tile under a bridge lights its bar, rings
+  its two gold-capped tiles and outlines what lies on them (`mahjongPath`, 1.8 s). The gold cap shows on a covered tile too.
+  Holding a partner still shows what the pair frees.
+- **Levels** (**Trial**, all in `MAHJONG_TWO_RULES`, `src/lib/arcade/mahjong.ts`): what differs is how deep the gold-capped
+  tiles lie and how many faces are dealt four times (2 / 4 / 7 / 9). Easy: all four free from the start, and free hints.
+  Normal: one of each pair has a tile in its way. Hard: all four do. Expert: one of each pair two tiles down or more.
+- **The deals** (`src/lib/duel/mahjongTwoDeals.server.ts`, 200 seeds a level, `scripts/mahjong-two-deals.ts`, whose `TWO_AIM`
+  holds each level's window): built backwards, so the build order clears each; cut by person-like lines
+  (`scripts/cards/mahjongTwoLines.ts`).
+- **200 on every deal:** all 800 replay their clearing order at a tap every 0.9 s (43.3 s) to exactly 200 through
+  `gradeSubmission` (`scripts/mahjong-two-check.ts`).
+- **The ladder, measured** (person-like lines on all 800 deals): lines that never run out of pairs 100 / 98 / 68 / 43 %; the
+  better bridge first saves 1.3 / 5.0 / 6.4 / 7.8 s; tiles lying on the four gold-capped tiles 0 / 2 / 4.3 / 7.3.
+- **Bots** (60 runs a level; weak / average / good / great / near-perfect): Easy 60 / 90 / 126 / 162 / 194, Normal
+  60 / 84 / 120 / 157 / 191, Hard 60 / 84 / 114 / 151 / 195, Expert 60 / 78 / 102 / 151 / 185. The good bot takes 17 to 21 of
+  the 24 pairs and seldom clears in 75 s; the great one clears 95 / 80 / 55 / 52 %. Bots, not people.
+- **Pin:** `arcadePreB` deals mahjongRev 6 with its own help. Challenge "Tile rush" (a Hard clear within 75 s) is met by any
+  Hard clear on this stamp.
+
+## mahjongRev 6 (keystones and bridges, 22 Dec 2026, `docs/gameplay/games/mahjong.md`)
 
 Clear a stack in matching pairs of free tiles. Some tiles lie under a bridge, which only its own marked pair lifts. No
 Shuffle, no Overcharge, no points for a keystone; Undo and Reset are free and unlimited while the clock runs.
