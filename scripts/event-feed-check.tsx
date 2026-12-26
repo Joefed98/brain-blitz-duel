@@ -63,12 +63,13 @@ await section("words", () => {
   check(agoWords(ago(0), NOW) === "Just now" && agoWords(ago(2), NOW) === "2 min ago" && agoWords(ago(130), NOW) === "2 h ago" && agoWords(ago(60 * 24), NOW) === "Yesterday" && agoWords(ago(60 * 24 * 3), NOW) === "3 days ago", "the times");
   check(agoWords(ago(-5), NOW) === "Just now", "a time a little ahead of the phone's clock reads \"Just now\"");
   const w = feedWords(challenge(ago(2)), NOW, gameName);
-  check(feedSentence(w) === `Sam challenged you at ${gameName("apex")}. 2 min ago. Beat 171`, `a challenge's words (got ${feedSentence(w)})`);
+  check(feedSentence(w) === `Sam. ${gameName("apex")} challenge, 171. 2 min`, `a challenge's words (got ${feedSentence(w)})`);
   const near: FeedRow = { id: "n", kind: "near", at: ago(0), timed: false, who: sam, ahead: 30, next: true, country: "GB", tier: "surge" };
-  check(feedSentence(feedWords(near, NOW, gameName)) === "Sam is 30 ahead of you. Next above you on the UK board", "the next above you");
-  check(feedWords({ ...near, next: false } as FeedRow, NOW, gameName).sub === "Above you on the UK board", "…never \"next\" when somebody unnamed is between");
+  check(feedSentence(feedWords(near, NOW, gameName)) === "Sam. UK board, 30 ahead", "the next above you");
+  check(feedWords({ ...near, next: false } as FeedRow, NOW, gameName).line === "UK board, 30 ahead", "…never \"next\" when somebody unnamed is between");
   const king: FeedRow = { id: "k", kind: "king", at: ago(400), timed: false, who: { ...sam, friend: undefined as never }, game: "apex", score: 194, mine: null };
   check(!/ago|now|day/i.test(feedWords(king, NOW, gameName).sub), "an untimed row never says when");
+  check(feedWords(king, NOW, gameName).when === null && !/ago|now|day|min/i.test(feedSentence(feedWords(king, NOW, gameName))), "…in its words or under its figure");
   check(feedEnd([challenge(ago(2))], NOW).includes("today") && feedEnd([challenge(ago(60 * 48))], NOW).includes("week"), "the last line says how far back it goes");
 });
 

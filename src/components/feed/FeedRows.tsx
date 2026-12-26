@@ -5,46 +5,39 @@
 import { useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 
-import { GameIcon } from "@/components/app/GameIcon";
 import { MoreLink } from "@/components/app/MoreLink";
 import { openFromHome } from "@/components/home/HomeSections";
 import { Icon, LiveTag, SectionHeader } from "@/design/components";
 import { badgeRender } from "@/design/art/rewardArt";
-import type { PuzzleType } from "@/lib/duel/types";
-import { FEED_PANEL, feedSentence, feedWho, feedWords, type Feed, type FeedRow } from "@/lib/feed/feed";
+import { FEED_PANEL, feedSentence, feedWho, feedWords, type Feed, type FeedRow, type FeedWords } from "@/lib/feed/feed";
 import { gamePageLink } from "@/lib/nav/gamePage";
 
 import { FeedFace, FeedLine, gameName, openFeed, TierEmblem } from "./FeedBits";
 import { FeedSheet } from "./FeedSheet";
 
-/** What stands at the row's right: a game, a figure, an emblem, a badge, or the way in. */
-function Right({ row }: { row: FeedRow }): ReactNode {
-  switch (row.kind) {
-    case "challenge":
-      return row.game ? <GameIcon type={row.game as PuzzleType} size={40} /> : <Icon name="chevron-right" size={20} />;
-    case "king":
-    case "mine":
-      return <GameIcon type={row.game as PuzzleType} size={40} />;
-    case "live":
-      return <LiveTag />;
-    case "tier":
-    case "passed":
-      return <TierEmblem tier={row.tier} size={40} />;
-    case "near":
-      return row.tier ? <TierEmblem tier={row.tier} size={40} /> : <Icon name="chevron-right" size={20} />;
-    case "best":
-      return <b className="fd-fig">{row.score}</b>;
-    case "daily":
-      return <b className="fd-fig">{row.total.toLocaleString("en-GB")}</b>;
-    case "result":
-      return row.score ? <b className="fd-fig">{row.score}</b> : <Icon name="chevron-right" size={20} />;
-    case "event":
-      return <span className="fd-go">{row.entered || row.live ? "Open" : "Enter"}</span>;
-    case "badge": {
-      const src = badgeRender(row.badge);
-      return src ? <img className="fd-badge" src={src} alt="" draggable={false} /> : null;
-    }
-  }
+/** What stands at the row's right: the figure, an emblem, a badge or the way in, with when under it. */
+function Right({ row, words }: { row: FeedRow; words: FeedWords }): ReactNode {
+  const src = row.kind === "badge" ? badgeRender(row.badge) : null;
+  const top =
+    row.kind === "live" ? (
+      <LiveTag />
+    ) : row.kind === "event" ? (
+      <span className="fd-go">{row.entered || row.live ? "Open" : "Enter"}</span>
+    ) : (row.kind === "tier" || row.kind === "passed" || row.kind === "near") && row.tier ? (
+      <TierEmblem tier={row.tier} size={32} />
+    ) : src ? (
+      <img className="fd-badge" src={src} alt="" draggable={false} />
+    ) : words.figure ? (
+      <b className="fd-fig">{words.figure}</b>
+    ) : words.when ? null : (
+      <Icon name="chevron-right" size={20} />
+    );
+  return (
+    <>
+      {top}
+      {words.when ? <span className="fd-when">{words.when}</span> : null}
+    </>
+  );
 }
 
 /** Where a row goes at once; null opens its sheet. */
@@ -92,12 +85,9 @@ export function FeedList({ rows, now, before }: { rows: readonly FeedRow[]; now:
                   <span className="fd-line" data-wrap-ok>
                     <FeedLine words={words} />
                   </span>
-                  <span className="fd-sub" data-wrap-ok>
-                    {words.sub}
-                  </span>
                 </span>
                 <span className="fd-right">
-                  <Right row={row} />
+                  <Right row={row} words={words} />
                 </span>
               </button>
             </li>

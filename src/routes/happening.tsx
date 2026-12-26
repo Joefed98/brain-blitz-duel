@@ -94,10 +94,8 @@ function AddFriendRow({ onClick }: { onClick: () => void }) {
       </span>
       <span className="fd-text">
         <span className="fd-line">
-          <b>Add a friend</b>
-        </span>
-        <span className="fd-sub" data-wrap-ok>
-          Their results, bests and challenges land here
+          <b className="fd-name">Add a friend</b>
+          <span className="fd-thing">Results and challenges land here</span>
         </span>
       </span>
       <span className="fd-right">
