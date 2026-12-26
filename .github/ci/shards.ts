@@ -191,7 +191,9 @@ export const SHARDS: Record<string, string[]> = {
   // can share one first), play27 (strip-fit), play28, play29 and play-page-1 (every check there draws the bundled test page in the
   // local suite, so that shard runs beside others: scripts/harness-bundle.ts). What is left here is short, with room for
   // the new checks every build session adds.
-  play21: ["help-scroll-check.tsx", "moments-intro-check.ts"],
+  // event-ticker-room-check (25 Dec 2026: every live game in a room of 16, the event ticker covering nothing and no board smaller) in
+  // sixths (~80 s each) and event-ticker-frames-check (its frame times, a game a part, ~60 s each), each with a dev server.
+  play21: ["help-scroll-check.tsx", "moments-intro-check.ts", "event-ticker-room-check.ts@1/6", "event-ticker-room-check.ts@2/6", "event-ticker-room-check.ts@3/6", "event-ticker-room-check.ts@4/6", "event-ticker-room-check.ts@5/6", "event-ticker-room-check.ts@6/6", "event-ticker-frames-check.ts@1/3", "event-ticker-frames-check.ts@2/3", "event-ticker-frames-check.ts@3/3"],
   play26: [
     "games-back-check.ts",
     "home-join-double-tap-check.ts",

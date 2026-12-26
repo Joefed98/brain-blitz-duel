@@ -518,6 +518,11 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   round (12 px rivals, your 16 px gold-ringed dot, exact ties joined by "="; FINAL and your dot alone in the final
   round), the gold score (practice's quiet "Best" before it, a room puzzle's place in quiet text), a hairline and the
   44 x 44 menu. The header never changes for Overcharge: a small event pill at the game region's foot says it.
+- **The event ticker** (signed Dec 2026, "standing still"; `src/components/live/EventTicker.tsx`, `docs/live/ticker.md`): a
+  30 px strip of its own between the live header and the game, in rooms and ranked matches, saying what the other players are
+  doing in the fewest plain words. Lines stand side by side, the newest at the right; the row steps left only when one lands.
+  Each line is a wash of its player's colour (a named exception to hard rule 5), yours gold. It shows only in a game that keeps
+  its size under it (`src/lib/live/ticker/room.ts`), and never tells a held score. Reduce Motion: nothing moves.
 - **The answer reveal** (option B, signed Dec 2026; `docs/design/answer-reveal/round-3/`): the Hybrid A head, then the
   score strip (`src/components/results/ScoreStrip.tsx`: the stored number with "/200", the tier word from 150 or the
   outcome under it, one line of detail, Breakdown; a 3 px line filling by the share of 200; coral under 100, cyan from

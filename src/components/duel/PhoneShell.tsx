@@ -170,7 +170,7 @@ const CONTROL = "button, a, input, textarea, select, [role='button']";
  * the score block, an empty slot (kept for live scores) and the game menu (GameMenu: sound, music, how to play) on the right. Puzzles add the goal line under it (GoalLine) and sit
  * on the tray; arcade worlds start directly under it.
  */
-export function GameLayout({ label, level, title, onHelp, progress, score, ping, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false }: {
+export function GameLayout({ label, level, title, onHelp, progress, score, ping, ticker, timer, opponent, beforeGame, children, overlay, stageRef, locked = false, held = false, finishing = false }: {
   /** The context after the category: "Practice", "Round 2 of 6", "Daily". */
   label: ReactNode;
   /**
@@ -192,6 +192,8 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
    * while it shows; never over the timer, the score, the game menu or the board.
    */
   ping?: ReactNode;
+  /** A room's event ticker (EventTicker): a strip of its own between the header and the game, on phones and tablets only. */
+  ticker?: ReactNode;
   /** @deprecated The frame's name and context line say the round and game; kept so callers compile. */
   roundLabel?: ReactNode;
   timer?: ReactNode;
@@ -377,6 +379,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
     <ScoreFrameContext.Provider value={scoreFrame}>
       <div data-round-layout data-frame={arcade ? "arcade" : "puzzle"} className="flex min-h-0 flex-1 flex-col animate-round-in">
         {header}
+        {inArena ? null : ticker}
         {panel}
         {!arcade && type ? (
           <GoalLine type={type}>

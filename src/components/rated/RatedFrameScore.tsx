@@ -17,6 +17,7 @@ import type { CardLook } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
 import { backendNow } from "@/lib/rated/ratedApi";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
+import { tickerRival } from "@/lib/live/ticker/store";
 import type { RatedMatch } from "@/lib/rated/backend";
 import { opponentScoreHidden } from "@/lib/rated/rules";
 
@@ -130,6 +131,8 @@ export function RatedRoomScore({
       if (!b || !on) return;
       const o = await b.opponentScore(matchId).catch(() => null);
       if (on && o) setTheirs({ round: o.round, score: o.score, hidden: o.hidden });
+      // A recorded run sends no live packets: the event ticker hears it from this answer, already hidden when the rules hide it.
+      if (on && o && match?.source.kind === "recorded") tickerRival(o);
       const mine = readLiveScore();
       if (active && match?.source.kind === "live" && mine !== null && mine !== sent.current) {
         sent.current = mine;
