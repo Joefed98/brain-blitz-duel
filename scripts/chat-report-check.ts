@@ -175,8 +175,8 @@ async function flow(browser: Browser, origin: string, db: LocalDb, w: number, h:
   // Another player's two messages (as the chat server function would have stored them).
   const ben = crypto.randomUUID();
   q(`INSERT INTO auth.users (id, is_anonymous, last_sign_in_at) VALUES ('${ben}', true, now())`);
-  const tapped = q(`INSERT INTO public.room_messages (duel_id, sender_user_id, sender_name, text, created_at) VALUES ('${room}', '${ben}', 'Benny', 'first words ${w}', now() - interval '20 seconds') RETURNING id`);
-  const clicked = q(`INSERT INTO public.room_messages (duel_id, sender_user_id, sender_name, text, created_at) VALUES ('${room}', '${ben}', 'Benny', 'second words ${w}', now() - interval '10 seconds') RETURNING id`);
+  const tapped = q(`INSERT INTO public.room_messages (duel_id, sender_user_id, sender_name, text, audience, created_at) VALUES ('${room}', '${ben}', 'Benny', 'first words ${w}', 'phrase', now() - interval '20 seconds') RETURNING id`);
+  const clicked = q(`INSERT INTO public.room_messages (duel_id, sender_user_id, sender_name, text, audience, created_at) VALUES ('${room}', '${ben}', 'Benny', 'second words ${w}', 'phrase', now() - interval '10 seconds') RETURNING id`);
   await page.reload({ waitUntil: "load" });
   await ready("[data-room-chat-button]");
   await page.locator("[data-room-chat-button]").first().tap();
