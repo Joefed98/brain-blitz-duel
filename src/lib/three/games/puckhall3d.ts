@@ -373,8 +373,11 @@ class PuckHall implements ThreeView<PrState> {
     this.keeper.rotation.set(0.12 * Math.abs(k.rock) * -1, (f.mem?.turn ?? 0) * 0.315, -k.tip - Math.sign(tu(s.kx) - tu(s.x)) * 0.1 * k.rock);
     this.puck.visible = plPuckShown(s);
     this.puck.position.copy(b(f.puck.x, f.puck.y, prPuckLift(s)));
-    this.puck.rotation.y = f.fin ? 0 : (s.tick * 0.05 * Math.sign(s.spin)) % (Math.PI * 2);
-    for (const { m, pale } of this.puckMats) m.emissiveIntensity = f.hot * (pale ? 1.3 : 0.75);
+    const age = s.tick - (s.hitTick ?? -999);
+    const strike = !f.fin && age >= 0 && age < 12 ? (1 - age / 12) ** 2 * Math.min(1, (s.hitV ?? 0) / PR3_TRIAL.puckMax) : 0;
+    this.puck.rotation.y = ((s.tick - s.shotTick) * 0.05 * Math.sign(s.spin)) % (Math.PI * 2);
+    // The white inlay catches the strike first, the red shell stays legible.
+    for (const { m, pale } of this.puckMats) m.emissiveIntensity = pale ? f.hot * 1.3 + strike * 1.6 : f.hot * 0.75 + strike * 0.24;
     this.stick.position.copy(b(tu(s.mx ?? 0), tu(s.my ?? 0), 0));
     const flex = plKnobFlex(s);
     this.knob.rotation.set(-flex.y * 0.34, 0, -flex.x * 0.34);

@@ -15,6 +15,7 @@ import { RINGER_BULBS, RINGER_LAMPS } from "@/lib/arcade/ringerLookPlan.data";
 import {
   RL_BURST, RL_GATE_SCALE, RL_MODEL, drawRingerLookOver, rlBallsNow, drawRingerLookGlow, rlBoard, rlBulb, rlCamera, rlChevrons, rlCupsNow, rlFacts, rlFrame, rlGateUp, rlLane, rlPocketLit, type RlFacts,
 } from "@/lib/arcade/ringerLook.renderer";
+import { RESIN } from "./ringerResin.data";
 import { r3NewView } from "@/lib/arcade/ringer3.renderer";
 import { AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_PIN_Y, AR3_RING_CY, AR3_RING_CUPS, AR3_RING_H, ar3LaneLit, type Ar3State } from "@/lib/arcade/ringer3";
 import { r3Live } from "@/lib/arcade/ringer3.renderer";
@@ -226,9 +227,16 @@ class RingHall implements ThreeView<ArState> {
     }
 
     // balls: two at most show at once; each over its own soft shade
-    this.ballMat = kit.std(BLUE!, 0.07, 0, { clearcoat: 1, clearcoatRoughness: 0.02, emissive: "#0a3cff", emissiveIntensity: 0.22, transparent: true });
+    this.ballMat = kit.std(0xffffff, 0.07, 0, { vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.02, emissive: "#0a3cff", emissiveIntensity: 0.22, transparent: true });
     kit.dim(this.ballMat, 1.5);
     const ballGeo = kit.own(new SphereGeometry(BALL, 36, 24));
+    const grain = atob(RESIN);
+    const colours = new Float32Array(grain.length * 3);
+    const base = new Color(BLUE!), pearl = new Color(CYAN!), tint = new Color();
+    for (let i = 0; i < grain.length; i++) {
+      tint.copy(base).lerp(pearl, 0.38 * grain.charCodeAt(i) / 255).toArray(colours, i * 3);
+    }
+    ballGeo.setAttribute("color", new BufferAttribute(colours, 3));
     for (let i = 0; i < 3; i++) {
       const m = new Mesh(ballGeo, i ? kit.dim(kit.own(this.ballMat.clone()), 1.5) : this.ballMat);
       m.renderOrder = 10;
@@ -576,6 +584,9 @@ class RingHall implements ThreeView<ArState> {
       sh.visible = !!q?.shade;
       if (!q) return;
       m.position.copy(v3(q.p));
+      // Rotate the grain with the roll, keeping the polished shell and
+      // reflected cabinet lights independent of the pigment underneath.
+      m.rotation.set(q.p[2] / BALL, 0, -q.p[0] / BALL);
       m.scale.setScalar(q.k);
       m.userData["over"] = q.over ?? false;
       (m.material as MeshPhysicalMaterial).opacity = q.alpha;

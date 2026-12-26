@@ -199,7 +199,10 @@ export class Racing6View implements ThreeView<RacingState> {
       while (h - was > Math.PI) h -= Math.PI * 2;
       while (h - was < -Math.PI) h += Math.PI * 2;
     }
-    return ease(this.mem, "h", h, dt, 120);
+    // Bound the chase lag through hairpins so the near wing stays in
+    // frame even after a slow frame. Keep the unwrapped heading in memory.
+    const lag = ease(this.mem, "h", h, dt, 95) - h;
+    return (this.mem.v["h"] = h + 0.18 * Math.tanh(lag / 0.18));
   }
 
   draw(state: Readonly<RacingState>, size: CanvasSize, ratio: number, nowMs: number): void {
@@ -250,7 +253,8 @@ export class Racing6View implements ThreeView<RacingState> {
     const i = Math.floor(s / RACING_SEG), z = this.lane?.zone(i) ?? 0;
     const inTunnel = this.world.place === 2 && !!this.lane && Math.sign(x) === this.lane.side && Math.abs(x) > this.lanes.kerb && (z === 2 || this.lane.zone(i + 7) === 2);
     const dip = ease(this.mem, "dip", inTunnel ? 1 : 0, dt, 170);
-    const camX = over ? x : ease(this.mem, "x", x, dt, 70);
+    const trail = over ? 0 : ease(this.mem, "x", x, dt, 65) - x;
+    const camX = x + 0.42 * Math.tanh(trail * LAT_M / 0.42) / LAT_M;
     const pose = chase6Pose(this.path, s, x, box.width, box.height, { heading: this.heading(s, dt), dip, dipX: this.lane?.mid ?? x, kick, x: camX, turn: this.world.place === 2 ? RIDGE_TURN * (1 - dip) : 0 });
     const cam = racingCamera(pose, box.width, box.height);
     this.host.setCamera(cam);
@@ -287,7 +291,8 @@ export class Racing6View implements ThreeView<RacingState> {
     const wheel = (q: number): V3 => [c.at[0] - fx * REAR - fz * q * TRACK, c.at[1] + 0.06, c.at[2] - fz * REAR + fx * q * TRACK];
     const W = [wheel(-1), wheel(1)] as const, back: V3 = [-fx * c.speed * 0.05, 0, -fz * c.speed * 0.05];
     const bite = c.slide > 0.04 && c.speed > 4 ? Math.min(1, c.slide * 1.5) : 0;
-    const puff = bite;
+    // Fade the contact haze in as the rear tyres start to slide.
+    const puff = bite * smooth(0.04, 0.16, c.slide);
     if (puff > 0) for (const w of W) this.smoke.emit(w, back, 42 * puff, dt, now, { big: 1.0 + puff * 0.6 });
     if (!c.over && state.off && c.speed > 4) for (const w of W) this.dust.emit(w, back, 30, dt, now, { big: 1.3, life: 0.9 });
     this.smoke.update(now, dt);

@@ -945,7 +945,11 @@ void main(){vec2 p=vec2(v.x*box.x-(box.x-390.)*.5,(1.-v.y)*box.y);float h=view.x
     /** A size on the screen (view px) at a place in the park, in metres. */
     const metres = (p: V3, px: number) => px / homerunParkPt(cam, p).k;
 
-    this.crowd.u.uUp.value = win ? smooth(0, 700, v.ms) : 0;
+    // The supporters rise behind a drive as it carries out of the infield.
+    // Use the visible flight, never the eventual result of a pitch.
+    const drive = v.balls.find((ball) => ball.at[1] > 2.5 && ball.at[2] < -4);
+    const rise = !v.end && drive ? smooth(4, 24, -drive.at[2]) * smooth(2.5, 5, drive.at[1]) : 0;
+    this.crowd.u.uUp.value = win ? smooth(0, 700, v.ms) : 0.62 * rise;
     this.crowd.u.uDown.value = lost;
     this.crowd.u.uT.value = v.still ? 0.3 : nowMs / 1000;
     this.glows.begin();
@@ -985,7 +989,8 @@ void main(){vec2 p=vec2(v.x*box.x-(box.x-390.)*.5,(1.-v.y)*box.y);float h=view.x
       const p = v.people[i];
       if (!p) return void (m.visible = false);
       this.pose(m, p.name, p.p, p.flip);
-      if (p.name !== "fld-leap") shade(p.p, 1.6);
+      if (p.name === "fld-leap") shade([p.p[0], 0, p.p[2]], 1.75);
+      else shade(p.p, 1.6);
     });
     this.shades.count = n;
     this.shades.instanceMatrix.needsUpdate = true;
