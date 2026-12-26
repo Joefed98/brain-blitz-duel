@@ -389,14 +389,44 @@ Also fixed: after an update, the oldest saved version's page could open with no 
 
 A player on today's live version gets the update fixes from the release after this one: the page they have open is still the old code.
 
+## Joe's answers, 25 Dec 2026
+
+1. **Music.** What is fetched ahead today stays fetched ahead. The room comes from re-saving the tracks that are at 192 kbps at 128, at the same loudness. There are four: Home and Practice, the round intro, the results music and Tempo. It frees 1.8 MB. **Joe listened on 25 Dec: 128 kbps is fine.** The files go in with the follow-up PR.
+   How they were made, so they can be made again: `fix.load`, then `fix.write(..., 128, loop=...)` from `scripts/sound-audit-nov-2026/fix.py`, with the level nudged until it is within 0.05 LUFS of the old file. `loop=True` for `music_menu`, `intro_loop` and `music_reveal`; `loop=False` for `music_beat`, whose start must stay on the beat. Sizes: 929,958 bytes for the first three and 962,559 for `music_beat`.
+   **The other 18 tracks fetched ahead go to 112 kbps** (Joe heard no difference in the Apex sample, 25 Dec), so the four flat pictures fit. Table under "The 18 tracks at 112 kbps".
+2. **The phone's scores go on** once storage is under 64 MB with them on. Measured on this build with the new music: **62.3 MB**; with the 62 small effects as well, **63.0 MB**; with the four games' flat pictures as well, **64.5 MB**, which is over.
+3. **Check lines:** all four yes, and made. The marking line came with a condition, now asserted in `room-practice-grade-check` and played out in `offline-practice-check`: the server marks every offline round again from its moves, its score is the one stored and shown, and a best or star that was wrong is put right.
+4. **Flat pictures of Apex, Top Bins, Slipstream and Downhill:** fetched ahead once there is room. 0.5 MB short today.
+5. **Unsent rounds go only while the player who played them is signed in.** Built, and in `offline-practice-check` (two players on one phone).
+6. **The phone never works a puzzle out.** The 23 keep "Score pending". The marking code did hold searches for how far a board is from solved for five of them (Gridlock, Heave, Skid, Topsy-Turvy, Labyrinth), used only for part credit; they are now taken out of the phone's copy, and `offline-phone-grade-check` proves it. The app itself already works out Skid's and Labyrinth's best route for their answer screens (`iceSlide.tsx`, `mazeDash.tsx`), as it did before this work.
+
+"Needs your decision": 3, 5 and 6 wait until after the deploy; 4 stays as it is.
+
+**Order of work (Joe, later the same day).** This branch (#966) goes in with the phone's scores still off. The new music, the 62 small effects, the four flat pictures and turning the scores on follow as one small draft PR after the deploy, once Joe has tried the scores on his phone.
+
 ## For Joe to decide
+
+(As asked on 25 Dec; the answers are above.)
+
 
 1. **3D games offline.** A 3D game that has never been opened with a signal now plays offline in its flat view. (It did before too, because of finding 1.) Once opened with a signal it is in 3D offline as well. Fetching all the models ahead would add 8.7 MB and break the 64 MB limit.
 2. **Room to grow is 0.4 MB, and turning the phone's scores on goes over it.** The 25 Dec batch already went over once, and the next one will too. About 9 MB of what is fetched ahead is music for single games. Keeping it only once played, as most games' music already is, would free that, at the cost of silence offline in those games until they have been played once with a signal.
 3. **Four games' new flat view, offline.** The 25 Dec batch gave Apex, Top Bins, Slipstream and Downhill flat views cut from their signed 3D figures. Those pictures (1.5 MB) sit with the 3D models, so they too are kept only once the game has been opened with a signal. Until then the game plays offline in its earlier, simpler flat drawing: complete and playable, but not the new look. Fetching them ahead is a small change and would take the download to about 65.1 MB, so it needs the music in 2 to wait first.
 4. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
 
-## Checks, by name
+## Checks, by name (the second round, #966, 26 Dec)
+
+All run on the server, with the phone's scores off in the app and on in the build `offline-practice-check` plays.
+
+**Pass, ten times each:** `offline-practice-check` (all 73 games: 80 of 80 parts), `offline-check` (75 of 75 each time; storage 63.7 MB of 64), `offline-phone-grade-check`, `offline-art-check`, `offline-start-check`, `offline-media-refresh-check`, `room-practice-grade-check`, `journeys-fixes-check`, `synced-star-check`. The batch then took in six small commits (looks, and when a demo's timing is sent); on the merged version each ran once more and passed (`offline-practice-check` 8 of 8 parts, `offline-check` 75 of 75, storage 63.7 MB).
+
+**Pass, once each, on the merged version:** `app-update-check`, `offline-delta-check`, `practice-bests-check`, `practice-progress-check`, `practice-goals-check`, `practice-challenge-fit-check`, `practice-seal-check`, `practice-receipt-check`, `practice-resend-check`, `practice-switch-check`, `practice-flow-check`, `progress-cache-check`, `net-request-check`, `no-side-effect-imports-check`, `design-lint-check`, `game-catalogue-check`, `server-task-check`, `sound-manifest-check`, `brand-icons-check`, `beat-hold-check`, `round-end-check`, `haptics-check`, `security-trials-check`, `ci-shards-check`; the typecheck and both builds.
+
+**Fail, on the lines that already failed on the batch before any of this work:** `practice-challenges-check` (`sudoku.speed`, `target.countdown`), `room-practice-parity-check` (looks for `<GameLayout`), `cards-offline-stamps-check` (expects stamp 7, finds 8), `security-hardening-check` (six files read a window stand-in directly).
+
+**Not run this round:** the checks in the first-round list below that are not named here, `app-shell-check` (needs the live database) and the full suite.
+
+## Checks, by name (the first round, #932)
 
 All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch for the checks marked †. One file-name pattern was reworded after that (`design-lint-check` had taken it for a style); the rebuilt app's 5,226 files differ only in the build's own version stamp.
 
@@ -440,7 +470,131 @@ All run on the server, on this branch with the batch branch merged in: at b04046
 
 **Not run:** `app-shell-check` (it needs the live database) and the full suite.
 
-## Check lines that need changing (left as they are)
+## New check lines for the follow-up PR (not made, waiting for Joe's yes)
+
+These follow from answer 2. Tried in a scratch copy on a build with the scores on: 74 of 75 pass, and the 75th is the storage limit, which the new music brings under.
+
+1. `scripts/offline-check.ts`. With the scores on, a round played with no signal ends on its normal answer screen, not on "Provisional score", and its best shows at once.
+   - Lines 435 to 438 (the end of a round played offline), before:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).or(page.locator("[data-offline-result]")).first().waitFor({ timeout: timeoutMs });
+     if (!(await page.locator("[data-offline-result]").count())) await page.getByRole("button", { name: "Continue", exact: true }).click();
+     await page.locator("[data-offline-result]").waitFor({ timeout: 10_000 });
+     return (await page.locator("[data-offline-result]").getAttribute("data-offline-result")) ?? "";
+     ```
+     After:
+     ```
+     await page.getByRole("button", { name: "Continue", exact: true }).or(page.locator("[data-offline-result], [data-practice-reveal-actions]")).first().waitFor({ timeout: timeoutMs });
+     if (!(await page.locator("[data-offline-result], [data-practice-reveal-actions]").count())) await page.getByRole("button", { name: "Continue", exact: true }).click();
+     await page.locator("[data-offline-result], [data-practice-reveal-actions]").first().waitFor({ timeout: 10_000 });
+     return (await idbAll<IdbRun>(page, "runs")).sort((x, y) => y.playedAt - x.playedAt)[0]?.status ?? "";
+     ```
+   - Lines 620 and 627, the same change to both, before:
+     ```
+     await page.locator("[data-offline-score]:not([data-pending])").waitFor({ timeout: 10_000 }).catch(() => undefined);
+     ```
+     After:
+     ```
+     await page.locator("[data-offline-score]:not([data-pending]), [data-reveal-score]").waitFor({ timeout: 10_000 }).catch(() => undefined);
+     ```
+   - Line 621, before:
+     ```
+     check(/^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Meteor offline: provisional score shown");
+     ```
+     After:
+     ```
+     check(/^\d+$/.test((await page.locator("[data-offline-score], [data-reveal-score]").first().innerText()).trim()), "Meteor offline: provisional score shown");
+     ```
+   - Line 622 (the answer screen has no clock on it; the kept round is what says it is provisional), before:
+     ```
+     check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Meteor offline: pending clock");
+     ```
+     After:
+     ```
+     check((await idbAll<IdbRun>(page, "runs")).every((r) => r.phone?.provisional === true), "Meteor offline: the kept result is marked provisional");
+     ```
+     (with `phone?: { provisional: true };` added to `IdbRun` after line 294)
+   - Line 628, before:
+     ```
+     check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Summit offline: provisional score");
+     ```
+     After:
+     ```
+     check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score], [data-reveal-score]").first().innerText()).trim()), "Summit offline: provisional score");
+     ```
+   - Line 662 and the comment above it (this one is the rule itself changing), before:
+     ```
+     // Practice progress (wave 2 C1a): a queued, unsynced run never shows as the best, and nothing is counted yet.
+     check((await page.locator('[data-practice-game="snake"] [data-card-best]').count()) === 0, "a queued, unsynced run never shows as the best");
+     ```
+     After:
+     ```
+     // Changed with Joe's approval: a queued run's own score shows as the best straight away, marked pending, and nothing is counted yet.
+     check((await page.locator('[data-practice-game="snake"] [data-card-best][data-pending]').count()) === 1, "a queued run's own score shows as the best, marked pending");
+     ```
+2. `scripts/offline-media-refresh-check.ts`, line 165, for the 62 small effects. They are among the 101 sounds the check says must wait until played. Before:
+   ```
+   check(lazyReal.length === 101, `101 copied Lovable sounds are lazy (got ${lazyReal.length})`);
+   ```
+   After:
+   ```
+   check(lazyReal.length === 39, `39 copied Lovable sounds are lazy (got ${lazyReal.length})`);
+   ```
+3. `scripts/offline-phone-grade-check.ts`, the line on the switch (a check added by this work). Before:
+   ```
+   ok(!OFFLINE_SCORES_ON && !phoneScores("hover"), "the switch is off by default");
+   ```
+   After:
+   ```
+   ok(OFFLINE_SCORES_ON && phoneScores("hover"), "the switch is on");
+   ```
+
+## More room, if the four tracks are not enough
+
+Measured with the scores on. The limit is 64 MB.
+
+| What is on the phone | Storage |
+|---|---|
+| Today's files | 64.1 MB |
+| The four re-saved tracks | 62.3 MB |
+| and the 62 small effects | 63.0 MB |
+| and the four games' flat pictures | 64.5 MB |
+
+| Option | Frees | Cost |
+|---|---|---|
+| The other 18 music tracks, from 128 to 112 kbps | about 1.9 MB | A second re-save; Apex is on the listening page as a sample |
+| Voice lines (13, at 192, one channel) to 96 | about 0.2 MB | None expected; would need listening to |
+| Effects saved at 192 (48) to 128 | about 0.3 MB | Same |
+| The code of screens that need a signal (rooms, rated, TV, shop, the Daily, friends, tournaments) kept only once opened | about 0.6 MB | Those screens' code is fetched the first time after each update |
+
+## The 18 tracks at 112 kbps (for the follow-up PR, not in this one)
+
+Made the same way as the four at 128, from the files in `public/sounds/`: `fix.write(..., 112, loop=True)`, except `music_beat_neonhighway` and `music_beat_pixelrush`, which are locked to Tempo's chart and take `loop=False`. Each was measured with `scripts/sound-audit-nov-2026/measure.py` before and after. Every one has exactly the same length, starts on the same sample, and is within 0.1 LUFS of the old file. Together they free **1.9 MB**, which should bring the phone to about 62.6 MB of 64 with the scores, the small effects and the flat pictures all on (64.5 before; to be measured on the follow-up's own build).
+
+| Track | LUFS before, after | True peak before, after (dB) | Bytes before, after |
+|---|---|---|---|
+| `music_alleyroll` | -18.5, -18.4 | -6.6, -5.5 | 858,905, 752,273 |
+| `music_bastion` | -18.4, -18.4 | -4.7, -4.0 | 961,305, 841,873 |
+| `music_beat_neonhighway` | -17.9, -17.9 | -3.9, -3.0 | 1,201,258, 1,051,062 |
+| `music_beat_pixelrush` | -17.9, -17.9 | -3.7, -3.4 | 1,201,258, 1,051,062 |
+| `music_blockfall` | -18.5, -18.4 | -6.2, -5.8 | 872,697, 763,610 |
+| `music_cross` | -18.5, -18.5 | -5.9, -5.5 | 931,630, 815,176 |
+| `music_curling` | -18.5, -18.5 | -5.4, -5.1 | 630,281, 552,228 |
+| `music_freecell` | -18.4, -18.4 | -4.6, -4.6 | 759,430, 665,233 |
+| `music_mahjong` | -18.4, -18.4 | -3.6, -3.5 | 769,461, 674,010 |
+| `music_matchup` | -18.5, -18.6 | -7.1, -7.3 | 817,945, 715,702 |
+| `music_minesweeper` | -18.4, -18.4 | -3.1, -2.9 | 895,685, 784,456 |
+| `music_minigolf` | -18.5, -18.5 | -4.7, -4.6 | 835,917, 732,159 |
+| `music_pinball` | -20.4, -20.4 | -7.5, -7.4 | 738,114, 646,582 |
+| `music_pokersquares` | -18.5, -18.5 | -5.9, -5.9 | 884,400, 774,582 |
+| `music_pool` | -18.4, -18.4 | -6.3, -6.3 | 743,966, 650,970 |
+| `music_racing` | -18.4, -18.4 | -6.4, -6.5 | 896,939, 785,553 |
+| `music_ricochet` | -18.5, -18.5 | -4.2, -4.2 | 924,106, 808,593 |
+| `music_tripeaks` | -18.5, -18.5 | -6.1, -5.6 | 892,759, 781,896 |
+
+`music_mahjong` is the one to listen to at the point where it loops: its join measures a little rougher (1.8 against 0.6 times a normal step). The track has steps up to 9 times all through, and the difference sits about 21 dB under the music, so it should not be heard.
+
+## Check lines that needed changing (made, with Joe's yes of 25 Dec)
 
 1. `scripts/offline-check.ts`, five places. A finished round now shows a Continue button that the check never presses. It failed the same way before this work.
    - Line 434, before:

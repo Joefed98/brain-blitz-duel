@@ -12,6 +12,8 @@
  * still go; only one tab sends at a time; a full phone never loses the round on screen (`held` below); and with
  * src/config/offlineScoresConfig.ts on, a run also keeps the phone's own result (`phone`), shown until the server's
  * comes. That result is never sent: `queuedPayload` is the whole message.
+ *
+ * 25 Dec 2026 (Joe): a run is sent only while the player who played it is signed in, and only they see it waiting.
  */
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { splitClientCounters } from "@/lib/arcade/diagnosticsWire";
@@ -60,7 +62,7 @@ export interface QueuedRun {
   reason?: string;
   /** How often the server failed on this run (not a lost connection): such a run is sent after the others. */
   failures?: number;
-  /** Who played it (the session's auth id), so only their screens lay it over their bests. On this phone only. */
+  /** Who played it (the session's auth id): only they see it, and it is sent only for them. On this phone only. */
   player?: string | null;
   /** The phone's own result (phoneGrade.ts), shown until the server's comes. On this phone only: never sent. */
   phone?: PhoneResult;
@@ -125,14 +127,24 @@ async function changeRun(run: QueuedRun, patch: Partial<QueuedRun>): Promise<voi
   }
 }
 
+/** Whether a run is this player's. One with no known player (an older version's, or played before any sign-in) is anyone's. */
+export function playedBy(run: Pick<QueuedRun, "player">, player: string | null): boolean {
+  return !run.player || run.player === player;
+}
+
+/** The signed-in player's own runs, for the Practice tab. */
+export async function readMyRuns(): Promise<QueuedRun[]> {
+  const runs = await readRuns();
+  if (!runs.some((r) => r.player)) return runs;
+  const player = await sessionUserId();
+  return runs.filter((r) => playedBy(r, player));
+}
+
 /** Lays this player's waiting runs over their bests, stars and challenge bars (practice/provisionalRuns.ts). */
 export async function showWaitingRuns(): Promise<void> {
-  const waiting = (await readRuns()).filter((r) => r.status === "queued" && r.phone);
-  const player = waiting.length > 0 ? await sessionUserId() : null;
+  const waiting = (await readMyRuns()).filter((r) => r.status === "queued" && r.phone);
   setProvisionalRuns(
-    waiting
-      .filter((r) => (r.player ?? null) === player)
-      .map((r) => ({ type: r.type, level: levelOf((r.puzzle as { level?: unknown }).level), score: r.phone!.score, extra: r.phone!.extra })),
+    waiting.map((r) => ({ type: r.type, level: levelOf((r.puzzle as { level?: unknown }).level), score: r.phone!.score, extra: r.phone!.extra })),
   );
 }
 
@@ -248,7 +260,7 @@ async function onlyThisTab(send: () => Promise<void>): Promise<void> {
   }
 }
 
-/** Sends every queued run, oldest first (ones the server has failed on last); a lost connection leaves the rest queued. */
+/** Sends this player's queued runs, oldest first (ones the server has failed on last); a lost connection leaves the rest queued. */
 export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, grade: defaultGrade }): Promise<void> {
   if (flushing) return flushing;
   if (!isOnline()) return Promise.resolve();
@@ -272,6 +284,8 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
         return;
       }
       for (const run of queued) {
+        // Another player's round waits for them (asked again each time: the player can change while the queue is going).
+        if (!playedBy(run, await sessionUserId())) continue;
         let result: GradeResponse;
         try {
           result = await deps.grade(run);
@@ -319,4 +333,10 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
     flushing = null;
   });
   return flushing;
+}
+
+/** Someone else is signed in now: the Practice tab shows their runs, and theirs are sent. */
+export function playerChanged(): Promise<void> {
+  emitOfflineChange();
+  return flushQueue();
 }
