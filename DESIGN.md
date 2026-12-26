@@ -238,8 +238,8 @@ A panel has one bright thing; everything else steps down, so the eye lands on wh
 | `--jz-cut-lg` | 14 px angled corners, top-left and bottom-right | Gold and other primary buttons, feature cards (daily, challenge, head-to-head), game cards, the podium blocks |
 | `--jz-cut-sm` | 8 px angled corners | Small primary buttons (Play on a daily card), the LIVE tag |
 | `--jz-radius-sm` | 8 px | Avatars and tags, a segment inside its control |
-| `--jz-radius-md` | 12 px | Rows, secondary and mode buttons, inputs, toasts, the segmented control |
-| `--jz-radius-lg` | 16 px | Panels, tiles, stat tiles, game tile art inside its 3 px category border |
+| `--jz-radius-md` | 12 px | Game tile cards (frame B), rows, secondary and mode buttons, inputs, toasts, the segmented control |
+| `--jz-radius-lg` | 16 px | Panels, stat tiles, game tile art inside its 3 px category border |
 | `--jz-radius-sheet` | 20 px top corners | Bottom sheets |
 | `--jz-round` | 999 px | Avatars, medals, pills, chips, status dots |
 
@@ -281,7 +281,7 @@ component gallery, `/dev-design` (development builds only).
 | `Toast` | info, live, error (a 3 px edge in the tone); `as="button"` when the toast opens something | the four toast and banner patterns |
 | `Skeleton` | text line, row, card, tile; `SkeletonPage` for a loading page of known shape | `Dots` where a layout is known (rooms, the daily, challenges loading); dots stay for short waits ("Scoring…") |
 | `LiveTag` | LIVE (red), NEXT (cyan) | the public game's live dot |
-| `GameTile` | S 56, M 100, L full width; with best score and charge bar; `card` the guide's tile (art, name bottom left, `stars` bottom right) | Practice rows' icon, Warm up tiles |
+| `GameTile` | S 56, M 100, L full width; with best score and charge bar; `card` the framed tile (the picture at full colour down to a name plate in the category colour at 30 %, `--jz-tile-plate`; stars on its tab, motif at the right) | Practice rows' icon, Warm up tiles |
 | `Nameplate` | strip (standings, lobby), full, mini; the avatar disc (PlayerBadge) inside | `PlayerBadge` layouts |
 | `Medal` | the approved medal art (docs/art) for 1st–3rd, no numbers; the plain number from 4th; a shared place adds an "=" tag; S 22, M 36, L 64 wide | `Medal.tsx`'s placeholder discs (F5) |
 | `TabBar` | phone bar and desktop rail from one list (`TABS`) | the two copies in `AppTabBar` and `AppRail` |

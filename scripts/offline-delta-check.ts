@@ -75,8 +75,10 @@ const cacheStorage = {
 /** The server: every path's bytes. */
 const server = new Map<string, string>();
 const fetched: string[] = [];
+let noSignal = false;
 const fakeFetch = async (r: string | Request) => {
   const path = keyOf(r).split("?")[0]!;
+  if (noSignal) throw new TypeError("Failed to fetch");
   fetched.push(path);
   const body = server.get(path);
   return body === undefined ? new Response("", { status: 404 }) : new Response(body, { status: 200 });
@@ -194,6 +196,23 @@ serverFiles();
   fetched.length = 0;
   const again = await b.fill();
   check(again.complete === true && fetched.length === 0, `a second FILL fetches nothing (fetched ${fetched.join(", ")})`);
+}
+
+// 1c. The larger tiles (25 Dec 2026): never downloaded or kept; with no signal the kept 208 px tile stands in.
+reset();
+serverFiles();
+server.set("/tiles-416/a.webp", "large a v1");
+{
+  const b = boot("v1");
+  await b.run("install");
+  check(!fetchedSet().has("/tiles-416/a.webp"), "larger tiles: not in the download");
+  const large = { request: { method: "GET", url: `${ORIGIN}/tiles-416/a.webp?v=1`, mode: "no-cors" } };
+  check((await ((await b.run("fetch", large)) as Response).text()) === "large a v1", "larger tiles: with a signal the larger one is shown");
+  await new Promise((r) => setTimeout(r, 5));
+  check(!(await cacheStorage.match("/tiles-416/a.webp", { ignoreSearch: true })), "larger tiles: not kept once shown");
+  noSignal = true;
+  check((await ((await b.run("fetch", large)) as Response).text()) === "tile a v1", "larger tiles: with no signal the kept 208 px tile is shown");
+  noSignal = false;
 }
 
 // 1a. Deferred builds activating before any FILL keep the last downloaded build's cache (it opens offline).

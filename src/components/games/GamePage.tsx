@@ -149,20 +149,25 @@ export function GamePage({
       {/* The game's own art: a dark photograph in either theme (data-skin-off takes the dark tokens in the light theme). */}
       <header className="gm-poster" data-game-page-poster="" data-skin-off="">
         <PosterArt type={type} />
-        <span className="gm-poster-fade" aria-hidden="true" />
-        <div className="gm-poster-copy">
-          {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 11 px, then takes two lines. */}
-          <FitText min={11} className="gm-poster-fam">
-            {/* Stage 12: the game's motif before its family, in the family's colour. */}
-            <GameMotif type={type} size={18} data-game-page-motif="" style={{ display: "inline-block", verticalAlign: "-0.2em", marginRight: 6 }} />
-            <span data-game-tag={tag.id}>{tag.label}</span>
-            {", "}
-            <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)}{"\u00a0"}seconds</span>
-            {mark ? <span className="gm-tag-mark">{mark}</span> : null}
-          </FitText>
-          <FitText as="h1" id={headingId} min={22} className="gm-poster-name" data-wrap-ok="">
-            {name}
-          </FitText>
+        <span className="gm-poster-shade" aria-hidden="true" />
+        {/* Frame B (25 Dec 2026), as on the game's tile: the plate in its category's colour, the stars in its tab, the motif at its right. */}
+        <div className="gm-poster-plate" style={{ "--tile-cat": motifColour(type) } as CSSProperties}>
+          <span className="gm-poster-tab" aria-hidden="true">
+            <Stars levels={stars} label={false} />
+          </span>
+          <div className="gm-poster-copy">
+            {/* Never cut (Joe's no-"…" rule, 4 Dec 2026): shrinks to 11 px, then takes two lines. */}
+            <FitText min={11} className="gm-poster-fam">
+              <span data-game-tag={tag.id}>{tag.label}</span>
+              {", "}
+              <span data-game-seconds={gameSeconds(type, level)}>{gameSeconds(type, level)}{"\u00a0"}seconds</span>
+              {mark ? <span className="gm-tag-mark">{mark}</span> : null}
+            </FitText>
+            <FitText as="h1" id={headingId} min={22} className="gm-poster-name" data-wrap-ok="">
+              {name}
+            </FitText>
+          </div>
+          <GameMotif type={type} size={40} data-game-page-motif="" className="gm-poster-motif" />
         </div>
       </header>
       <div className="gm-poster-body">
