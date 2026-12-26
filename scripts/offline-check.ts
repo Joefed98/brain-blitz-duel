@@ -32,7 +32,7 @@
  * server counts graded runs as it does live; the check proves only confirmed runs count and a queued, unsynced run
  * never shows as the best. Needs the PostgreSQL 16 binaries (preinstalled on GitHub's runners).
  *
- *   bun scripts/offline-check.ts [--no-build] [--shots=<dir>]
+ *   bun scripts/offline-check.ts [--no-build] [--shots=<dir>] [--part=k/2]
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
@@ -49,6 +49,8 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { ONLINE_ONLY_TYPES, PACK_MAX_DEALS } from "../src/lib/offline/offlineStatus";
 import { PACK_FIRST_DEALS, PACK_GROWTH_STEP, PACK_LEVEL_KEY } from "../src/lib/offline/packGrowth";
 import { showPracticeSide } from "./practice-side-lib";
+import { waitThroughBox } from "./round-end-lib";
+import { partOf } from "./theme-screens";
 
 /**
  * The Practice screen showing (the old switch, `[data-practice-switch]`, was its marker). Changed with Joe's approval,
@@ -431,7 +433,9 @@ async function playPokerSquares(page: Page): Promise<void> {
 async function playOffline(page: Page, game: PuzzleType, timeoutMs: number): Promise<string> {
   await startGame(page, game);
   if (game === "pokersquares") await playPokerSquares(page);
-  await page.locator("[data-offline-result]").waitFor({ timeout: timeoutMs });
+  // Changed 26 Dec 2026 (Joe's standing rule): a game's signed finish ends on its performance box, whose Continue leads to the result; before:
+  // page.locator("[data-offline-result]").waitFor({ timeout: timeoutMs }) alone. The same time in all.
+  await waitThroughBox(page, "[data-offline-result]", timeoutMs);
   return (await page.locator("[data-offline-result]").getAttribute("data-offline-result")) ?? "";
 }
 
@@ -480,7 +484,8 @@ async function lazyPass(browser: Browser): Promise<void> {
     check(packCalls() === 0 && (await idbAll<IdbPack>(page, "packs")).length === 0, `${tag}: no packs downloaded on app open`, `${packCalls()} pack calls`);
     // The first finished practice round (Meteor, online, no input) starts the first top-up: PACK_FIRST_DEALS a game.
     await startGame(page, "snake");
-    await page.locator("[data-practice-reveal-actions]").waitFor({ timeout: 120_000 });
+    // Through its own finish and performance box (26 Dec 2026, as playOffline; before: waited for the actions alone).
+    await waitThroughBox(page, "[data-practice-reveal-actions]", 120_000);
     // A round on screen holds a top-up (the app updater's gate): it starts back on the list.
     await page.waitForTimeout(3_000);
     check(packCalls() === 0, `${tag}: no top-up while the finished round is on screen`, `${packCalls()} pack calls`);
@@ -765,7 +770,8 @@ async function fullPass(browser: Browser): Promise<void> {
   check((await page.locator("[data-arcade-play]").count()) === 1, "the run is still on screen");
   // Changed with Joe's approval, 13 Nov 2026: Summit plays to its buzzer; the Full House taps ended a Full House run (was `await playPokerSquares(page);`).
   // Changed with Joe's approval, 13 Nov 2026: Summit plays to its buzzer; the Full House taps ended a Full House run (was a 30 s timeout).
-  await page.getByRole("button", { name: "Back", exact: true }).first().waitFor({ timeout: 90_000 });
+  // Changed 26 Dec 2026 (Joe's standing rule): through Summit's own finish and its performance box, as playOffline does (before: waited for Back alone).
+  await waitThroughBox(page, 'role=button[name="Back"s]', 90_000);
   const loadsBeforeBack = loads;
   await page.getByRole("button", { name: "Back", exact: true }).first().click();
   const tookOver = await until("the new worker takes over on the list", async () => (await controllerVersion(page)) === `${before}${NEXT_SUFFIX}`, 30_000);
@@ -872,9 +878,15 @@ try {
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ executablePath: CHROMIUM });
   try {
-    await fullPass(browser);
-    await smallPass(browser);
-    await lazyPass(browser);
+    // `--part=k/2` (26 Dec 2026): the full pass, then the small phone and the new device; the parts together are the whole run.
+    const passesToRun = [
+      () => fullPass(browser),
+      async () => {
+        await smallPass(browser);
+        await lazyPass(browser);
+      },
+    ];
+    for (const pass of partOf(passesToRun, args)) await pass();
   } finally {
     await browser.close();
   }

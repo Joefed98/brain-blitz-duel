@@ -183,9 +183,10 @@ export const SHARDS: Record<string, string[]> = {
   play18: ["demo-intro-check.ts@1/6", "demo-intro-check.ts@2/6", "demo-intro-check.ts@3/6", "demo-intro-check.ts@4/6", "room-e2e-check.ts", "countdown-frames-check.ts@10/12"],
   play19: ["demo-intro-check.ts@5/6", "replay-board-check.ts", "arcade-device-bottom-check.ts@4/8", "countdown-frames-check.ts@11/12", "signed-finish-check.ts@2/2"],
   // Offline practice (31 Oct 2026): offline-check builds the app for production, installs the service worker, fills
-  // every practice pack, plays three games offline, uploads the queue and swaps in a new build's worker (~5 min).
+  // every practice pack, plays three games offline, uploads the queue and swaps in a new build's worker; in halves since 26 Dec 2026
+  // (every game's own finish now plays first, so the whole check came close to its 900 s limit).
   // arcade-device-bottom-check's fifth layout part (@5/8, 2 Nov 2026) rides here, the lightest play job (~3.5 min).
-  play20: ["offline-check.ts", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2", "practice-flow-check.ts@2/5", "practice-flow-check.ts@5/5", "room-go-check.ts@2/3"],
+  play20: ["offline-check.ts@1/2", "offline-check.ts@2/2", "arcade-device-bottom-check.ts@5/8", "number-demos-check.ts@2/2", "practice-flow-check.ts@2/5", "practice-flow-check.ts@5/5", "room-go-check.ts@2/3"],
   // Browser checks that used to ride in the fast shards (1 Nov 2026): help-scroll-check (Chromium on a static page,
   // ~110 s, from g), battery-check (~190 s) and practice-switch-check (~60 s), both unlisted in the catch-all
   // before. BROWSER_CATCH_ALL: any browser check no shard lists runs here too.
