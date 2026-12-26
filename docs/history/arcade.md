@@ -1732,3 +1732,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
   way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
   landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+- **Swerve swerveRev 5** (26 Dec 2026, Arcade A; deal pin `swervePreAuto`, swerve-auto-check): the gun fires by itself, so the Fire button is
+  gone and the second thumb has only the Lance. A beam pays 1, 3, 6 or 10 by what it cuts at once, a touch empties the charge, the gun
+  eats a column while you wait, and the parts are Shards 80, Near misses 50, Lance breaks 50, Untouched 20.

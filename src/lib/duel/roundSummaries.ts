@@ -1156,7 +1156,7 @@ const swerveSummary: SummaryBuilder = (result) => {
     const ended = Number(result.extra?.["endedSeconds"] ?? 0);
     return {
       summary: survived ? `${shards} shards, ${hits === 0 ? "untouched" : `${hits} hit${hits === 1 ? "" : "s"}`}` : `${shards} shards, hull breached at ${ended.toFixed(1)}s`,
-      detail: [`${Number(result.extra?.["near"] ?? 0)} near misses, ${Number(result.extra?.["lanceBreaks"] ?? 0)} Lance breaks`],
+      detail: [`${Number(result.extra?.["near"] ?? 0)} near misses, ${Number(result.extra?.["lanceBreaks"] ?? 0)} Lance breaks${result.extra?.["fullCuts"] === undefined ? "" : `, ${Number(result.extra["fullCuts"])} full beam${Number(result.extra["fullCuts"]) === 1 ? "" : "s"}`}`],
     };
   }
   const coins = Number(result.extra?.["coins"] ?? 0);

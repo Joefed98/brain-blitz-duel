@@ -1450,6 +1450,7 @@ function gradeUnderRev(
           shards: run.shards,
           near: run.near,
           lanceBreaks: run.lanceBreaks,
+          ...(run.fullCuts !== undefined ? { fullCuts: run.fullCuts } : {}),
           hits: run.hits,
           shieldsKept: run.shieldsKept,
           survived: run.survived,

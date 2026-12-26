@@ -105,7 +105,7 @@ import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arca
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
-import type { SvState } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
@@ -3232,7 +3232,9 @@ export function swerve2Sounds(): GameSounds<SvState> {
     frame(state) {
       beginFrame("swerve", state);
       if (prev && state.tick > prev.tick) {
-        if (state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", 0.5, 1, true);
+        // swerveRev 5's gun never stops: its shots sit under everything else, so the Lance and the near misses are heard.
+        const auto = state.rev >= SWERVE_REV_AUTO;
+        if (auto ? state.cool > prev.cool : state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", auto ? 0.2 : 0.5, 1, true);
         if (state.lances > prev.lances) sfx("swerve.lanceFire", "arc_laser_beam");
         else if ((state.blasts ?? 0) > (prev.blasts ?? 0)) sfx("swerve.split", "arc_retro_explode");
         else if (state.lastSplit && state.lastSplit.tick !== prev.lastSplit?.tick) sfx("swerve.split", "arc_retro_explode", 0.8);

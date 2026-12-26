@@ -975,7 +975,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
   // Easy's lock-on sight, splitting rocks, iron near misses, the decoys a wave, Hard's turning clusters and iron canyons,
   // Expert's drifting rocks and debris storm. A copy of SV_LEVELS in src/lib/arcade/swerve2.ts (the sim reads its own;
-  // swerve2-check proves the two match). Each level deals from its own proved deal (swerveDealV2.server.ts).
+  // swerve2-check proves the two match). Each level deals from its own proved deal (swerveDealV5.server.ts); swerveRev 5's near-miss rocks are iron on Easy too.
   swerve: {
     levels: {
       easy: { settings: { band: 14, lock: true, split: false, ironNear: false, decoys: 1, ironDecoys: 0, clusters: false, canyons: false, drift: false, storm: false } },

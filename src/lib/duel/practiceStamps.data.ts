@@ -104,7 +104,7 @@ export const PRACTICE_STAMPS = {
   "stroop": "clashRev=10 puzzleScoreRev=3 speedPar=1",
   "sudoku": "depthRev=3 puzzleScoreRev=3 speedPar=1 sudokuRev=3",
   "swapword": "puzzleScoreRev=3 speedPar=1 swapwordRev=9",
-  "swerve": "puzzleScoreRev=3 speedPar=1 swerveRev=4",
+  "swerve": "puzzleScoreRev=3 speedPar=1 swerveRev=5",
   "swing": "puzzleScoreRev=3 speedPar=1 swingRev=22",
   "symscan": "puzzleScoreRev=3 scanRev=5 speedPar=1",
   "target": "depthRev=4 exactParRev=2 numberClockRev=1 puzzleScoreRev=3 speedPar=1",

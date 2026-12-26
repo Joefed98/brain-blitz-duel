@@ -3759,7 +3759,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `swerve.fire` | Swerve: A bolt fired (overlapping; the comeback, Dec 2026) [arcade.md] |  | 0–120 | recorded sound | `arc_blaster` (shared) | 150 | game event | `swerve.fire` |
+| `swerve.fire` | Swerve: A bolt fired (overlapping; four a second all round and quieter, 0.2, since swerveRev 5) [arcade.md] |  | 0–240 | recorded sound | `arc_blaster` (shared) | 150 | game event | `swerve.fire` |
 | `swerve.lanceFire` | Swerve: The Lance fired [arcade.md] |  | 0–6 | recorded sound | `arc_laser_beam` (shared) | 600 | game event | `swerve.lanceFire` |
 | `swerve.split` | Swerve: A rock split in two [arcade.md] |  | 0–60 | recorded sound | `arc_retro_explode` (shared) | 300 | game event | `swerve.split` |
 | `swerve.break` | Swerve: A rock cloud broken (overlapping) [arcade.md] |  | 0–120 | recorded sound | `arc_shape_pop` (shared) | 220 | game event | `swerve.break` |

@@ -13,11 +13,13 @@
  * within 300 u (its pieces would not drift clear) and swerved round on an anticipated moment; a Lance wave without the
  * charge is planned beside the column. On swerveRev 4 an orange rock is shot from 20 ticks out (the drifting pair is in
  * reach by then) and swerved round if it is still whole at 9; the Lance is pressed 26 ticks out, once the iron is clear. Swerves go to the side nearer the box's middle. The perfect level is the oracle.
+ * swerveRev 5 (the gun fires by itself) is played by the reader (swerveReader.ts), who knows nothing of the field's line.
  */
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { SV_BLAST, SV_CHARGE, SV_HOLD_TO, SV_BIG_R, SV_INPUT_LANCE, SV_INPUT_STEER, SV_V, SV_W_BLAST, SWERVE_REV_LANCE, SV_LEVELS, SV_SHIP_R, SV_ROLE_COLUMN, SV_ROLE_NEAR, SV_ROLE_TARGET, SV_W_BIG, SV_W_LANCE, svLevelName, svShipZ, type SvState } from "../../../src/lib/arcade/swerve2";
+import { SV_BLAST, SV_CHARGE, SV_HOLD_TO, SV_BIG_R, SV_INPUT_LANCE, SV_INPUT_STEER, SV_V, SV_W_BLAST, SWERVE_REV_AUTO, SWERVE_REV_LANCE, SV_LEVELS, SV_SHIP_R, SV_ROLE_COLUMN, SV_ROLE_NEAR, SV_ROLE_TARGET, SV_W_BIG, SV_W_LANCE, svLevelName, svShipZ, type SvState } from "../../../src/lib/arcade/swerve2";
 import { swerve2OracleRun } from "../../swerve2-oracle";
 import { driveEvents, type SkillBot } from "../bot";
+import { swerveReader } from "./swerveReader";
 
 const P = 256;
 const WORLD_PER_PX = 220 / 390;
@@ -29,6 +31,7 @@ const FIRE_CLEAR = 300;
 export const bot: SkillBot = ({ game, seed, human }) => {
   const init = game.init(seed) as SvState;
   if (human.tier === "perfect") return { events: swerve2OracleRun(seed, svLevelName(init), init.rev).events };
+  if (init.rev >= SWERVE_REV_AUTO) return swerveReader({ game, seed, human });
   const waves = init.setup.waves;
   const band = SV_LEVELS[svLevelName(init)].band;
   const safe = human.tier === "weak" || human.tier === "average";

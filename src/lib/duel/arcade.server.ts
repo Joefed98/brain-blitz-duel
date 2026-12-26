@@ -158,7 +158,8 @@ import { flightDealSeedV10 } from "./flightDealV10.server";
 import { flightDealSeed } from "./flightDealV11.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
-import { SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
+import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -379,7 +380,15 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   if (dealPinned("swervePreLance")) return { type: "swerve", seed: swerveDealSeedV3(at, arcadeSeed()), swerveRev: SWERVE_REV_FIELD, ...(at === "normal" ? {} : { level: at }) };
   // swerveRev 4 (22 Dec 2026, docs/gameplay/games/swerve.md): the Lance's own input, orange rocks and the final storm, from
   // its own proved deal (swerveDealV4.server.ts).
-  return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
+  if (dealPinned("swervePreAuto")) return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 5 (26 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 5"): the gun fires by itself and the Lance pays by the
+  // cut, from its own proved deal (swerveDealV5.server.ts).
+  return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 4: deal Swerve with its Fire button as before swerveRev 5 (returns the previous setting). */
+export function pinSwervePreAuto(on: boolean): boolean {
+  return setDealPin("swervePreAuto", on);
 }
 
 /** Checks written for swerveRev 3: deal Swerve on the busy field as before swerveRev 4 (returns the previous setting). */

@@ -716,9 +716,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 30 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
-| Lance through | Break 24 teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
-| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 30 of 30 | ● | `swerve.clean-through` |
+| Close shave | Make 50 near misses. | Classic | Max-out | line “Near misses” = 50 of 50 |  | `swerve.close-shave` |
+| Lance through | Break 20 teal rocks with the Lance. | Classic | Full set | `lanceBreaks` ≥ 20 |  | `swerve.lance-through` |
+| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 20 of 20 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)
 

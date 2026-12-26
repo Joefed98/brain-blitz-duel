@@ -49,7 +49,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   tiles: {"goal":"Swap tiles to rebuild the colour gradient.","how":["Tap a tile, then another, to swap them (or drag one onto the other).","Read the colours: they get lighter or darker, and shift hue, across the board.","A tile in its right place locks (dotted), as the four corners are."]},
   rings: {"goal":"Turn the rings until every jewel meets its mark.","how":["Tap a ring, then turn it with the two arrows beside it.","Only the rings it touches (lit blue) turn, the other way.","A small ring marked ×2 turns twice as far."]},
   hover: {"goal":"Build speed, reach the finish.","how":["Tap to rise; let go to fall.","Follow the arrows: rise, fall or fly level.","Bar full? Swipe right along it to boost."]},
-  swerve: {"goal":"Break teal rocks, collect shards.","how":["Drag to steer, hold the red button to shoot.","Fly close past rocks to charge the Lance, then tap the blue button.","Touch a rock and lose a shield (3)."]},
+  swerve: {"goal":"Break teal rocks, collect shards.","how":["Drag to steer: the gun fires by itself.","Fly close past rocks to charge the Lance.","Tap the blue button to cut teal rocks in line: four pay most."]},
   skyline: {"goal":"Stack 40 floors in 60 seconds.","how":["Tap to drop each floor on the tower.","Narrow floors: land away from the steel.","The steel then holds up the next wide floor."]},
   bintoss: {"goal":"Bounce paper balls into a bucket.","how":["Tap an object to call it, or two in order.","Flick the ball at it to bounce it in.","Sink it that way for 20, or 25 off two."]},
   bullseye: {"goal":"Shoot arrows into the bullseye.","how":["Pull down to draw; lift to shoot.","Hold still at full draw to steady.","Aim off for the wind on the flags."]},
