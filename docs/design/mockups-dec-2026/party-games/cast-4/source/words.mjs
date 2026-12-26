@@ -9,7 +9,7 @@ export const CAST = [
     kit: "Four porcelain resistors on his back. One charge cell in the middle of his chest.",
     home: "Ring Out" },
   { id: "farad", n: "00", name: "Farad", e: "#ff3a4c", unit: "The farad: charge held back", line: "The Captain gives his charge away. Farad keeps it.", first: true,
-    look: "The rival, in place of Static. Crimson over black, with a long split coat. Every plate on him is two sheets with light trapped between them. His visor is two bars, one over the other, which is the sign for a capacitor.",
+    look: "The rival, in place of Static. Crimson over black, with a long split coat. His main plates are two sheets with light trapped between them. His visor is two bars, one over the other, which is the sign for a capacitor.",
     kit: "Six tall charge cells across his back, always full.",
     home: "Night Shift, and wherever the Captain is" },
   { id: "amp", n: "01", name: "Amp", e: "#ff8a2a", unit: "The ampere: current", line: "She has never stood still.", first: false,
@@ -22,9 +22,9 @@ export const CAST = [
     home: "Spacewalk" },
 ];
 export const CAP = { id: "captain", name: "Captain Joulz", e: "#17cff5", unit: "The joule: energy", line: "As signed." };
-export const IDEA = "I dropped the old six names and went back to the Captain’s. A joule is a unit of energy, so his squad are the other units of electricity: the volt, the ohm, the amp, the farad and the gauss. Each one’s power is what their unit really does, and each visor takes its shape from that unit.";
-export const UNIT = "<b>One unit.</b> They share the same boots, gloves, belt and hexagon bolt badge, a stencilled number, and the charge cell: brass caps, caged glass and stored light. Each of them carries it somewhere different, so you can see where their power is kept.";
-export const RANGE = "<b>Built for every game.</b> Nobody carries anything in their hands, so they can grip a vine or shove a rival. Each backpack is different, because in half our games you only see their back. Only Farad wears cloth, and it streams behind him.";
+export const IDEA = "I dropped every old name but Ohm, and went back to the Captain’s. A joule is a unit of energy, so his squad are units of electricity and magnetism: the volt, the ohm, the amp, the farad and the gauss. Each one’s power is what their unit really does, and each visor takes its shape from that unit.";
+export const UNIT = "<b>One unit.</b> They share the same boots, gloves, belt and hexagon bolt badge, and a stencilled number. Each one’s power sits somewhere you can see: four carry charge cells of caged glass, brass and stored light, and Amp has a dynamo that spins as she runs.";
+export const RANGE = "<b>Built for every game.</b> Nobody carries anything in their hands, so they can grip a vine or shove a rival. Each backpack is different, because in games like Roofbound you only see their back. Only Farad wears cloth, and it streams behind him.";
 export const THREE = [
   ["Farad", "Every hero needs someone to beat. He’s the Captain’s opposite, and the one people will pick to wind up their friends."],
   ["Volta", "She looks best where our games are busiest: in the air. The V, the plait and the springs read even at thumbnail size."],
