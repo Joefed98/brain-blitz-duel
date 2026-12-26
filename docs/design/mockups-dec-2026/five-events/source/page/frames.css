@@ -38,3 +38,5 @@ body{background:#000;font-family:Archivo,sans-serif;color:var(--text);-webkit-fo
 .play::before{content:"";position:absolute;left:0;right:0;top:0;height:190px;background:linear-gradient(rgba(4,7,18,.72),rgba(4,7,18,0))}.ev,.fig{z-index:2}.fig b small{letter-spacing:0}
 .map{height:1200px}.pin{position:absolute;transform:translate(-50%,-100%);display:flex;align-items:center;gap:12px;height:62px;padding:0 24px 0 18px;border-radius:12px;background:rgba(6,10,26,.90);border:2px solid var(--gold);font-weight:800;font-size:30px;white-space:nowrap}.pin svg{width:36px;height:36px;color:var(--gold)}.pin b{color:var(--gold);font-size:32px;font-weight:900}
 .dim .ev{opacity:.35}
+.play::before{height:240px;background:linear-gradient(rgba(4,7,18,.84),rgba(4,7,18,.70) 58%,rgba(4,7,18,0))}
+.big::before{content:"";position:absolute;left:0;right:0;top:-70px;bottom:-90px;z-index:-1;background:linear-gradient(rgba(4,7,18,0),rgba(4,7,18,.62) 55%)}

@@ -27,7 +27,7 @@ HX, HY = -14.0, 14.0; HC = lambda t: (HX + 5.4 * math.cos(t) ** 1 - .1, HY - 1.0
 def jcurve(n=60):  # the run-up: a straight, then a bend in to the bar
     a = [(HX + 5.2, y) for y in np.linspace(HY - 11.5, HY - 6.2, 20)]; b = [(HX + .2 + 5.0 * math.cos(t), HY - 6.2 + 5.2 * math.sin(t)) for t in np.linspace(0, 1.32, 40)]; return np.array(a + b[1:])
 def highset(z=2.10, tilt=0, c=CYAN, bar=True):
-    apron(HX, HY - 3, 13, "JOULZ", (1.0, -5.2), 2.3); [upright(HX + s * 2.05, HY, 2.75, z - .10) for s in (-1, 1)]; mattress(HX, HY + .45, HY + 4.0, 5.4, .62)
+    apron(HX, HY - 3, 13, "JOULZ", (3.7, -5.2), .66); [upright(HX + s * 2.05, HY, 2.75, z - .10) for s in (-1, 1)]; mattress(HX, HY + .45, HY + 4.0, 5.4, .62)
     if bar: crossbar(HX - 2.0, HX + 2.0, HY, z, c)
 def high():
     begin([("captain", "curve")], at=(HX, HY - 4)); highset(); P = jcurve(); n = len(P); i = 27; strip(P, .46, ghost(CYAN, 1.2, .30), .024); strip(P[i:], .10, glow("#ffffff", 3.2), .028); strip(P[:i + 1], .16, glow(CYAN, 6), .028)
