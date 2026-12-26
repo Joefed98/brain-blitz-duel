@@ -11,7 +11,7 @@ import { AnswerReveal, PlayOfTheGame, Podium, RoundHighlight, useWarmRoomReveal 
 import { ConfirmDialog } from "@/components/duel/ConfirmDialog";
 import type { ContinueState } from "@/components/duel/ContinueFooter";
 import { Dots, WaitingLine } from "@/components/duel/Dots";
-import { DropoutBanner, LeaveGameButton, everyoneBack } from "@/components/duel/DropoutBanner";
+import { DropoutBanner, LeaveGameButton, OwnConnectionBanner, everyoneBack } from "@/components/duel/DropoutBanner";
 import { JoinFromLink } from "@/components/duel/JoinFromLink";
 import { CategoryPill } from "@/components/app/CategoryPill";
 import { FinalResult } from "@/components/duel/FinalResult";
@@ -51,6 +51,7 @@ import { useTournamentRoom } from "@/lib/tournaments/tournamentRoom";
 import { ratedSceneRows as sceneRowsByGames } from "@/lib/rated/roomGames";
 import { betweenFor, RatedBetween } from "@/components/rated/RatedBetween";
 import { isBetweenPhase } from "@/lib/rated/between";
+import { DEPARTURE_GRACE_MS } from "@/lib/rated/matchmaking";
 import { graceLine, graceSecondsLeft, latestSeenMs, RATED_AWAY_MS } from "@/lib/rated/rules";
 import { RatedRoomScore } from "@/components/rated/RatedFrameScore";
 import { RatedRoomMatchHeader } from "@/components/rated/RatedMatchHeader";
@@ -144,8 +145,7 @@ import { createDraftKeeper } from "@/lib/duel/roomDraft";
 import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
 import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/duel/resultPresentation";
 import {
-  absentRivals,
-  everyoneElseAway,
+  awayNotice,
   standingsSeats,
   finishNowInSeconds,
   allContinued,
@@ -160,6 +160,7 @@ import {
   roomLeadKey,
   waitedOn,
   FINAL_SCORES_IN_MS,
+  type AwayNotice,
 } from "@/lib/duel/roomFlow";
 import {
   duelOutcome,
@@ -403,7 +404,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const navigate = useNavigate();
   const roomCode = code.toUpperCase();
   const state = useDuel(roomCode);
-  const { duel, players, results, me, myKey, opponent, roomPlayers, isMulti, isHost, now } = state;
+  const { duel, players, results, me, myKey, opponent, roomPlayers, isMulti, isHost, now, seenAt = now, unanswered = false } = state;
   lost.current = duel && me && duel.status !== "finished" ? { inRound: duel.status === "in_progress", refresh: state.refresh } : null;
   // A rated match (wave 3, W3b's room; W3c's screens): null for every ordinary room, which is then exactly as before.
   const ratedMatchId = useRatedRoom(roomCode, duel?.id ?? null);
@@ -810,10 +811,12 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
    */
   const leads = !!myKey && roomLeadKey(duel, players, now) === myKey;
   // The dropout's one sound (audit finding 14): once anyone is here again, or the game ends, the next dropout is a new one.
-  const alone = duel?.status === "in_progress" && everyoneElseAway(players, myKey, now, ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS);
+  const away: AwayNotice =
+    duel?.status === "in_progress" ? awayNotice(players, myKey, { seenAt, unanswered, awayMs: ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS }) : { who: "nobody" };
+  const allHere = away.who === "nobody";
   useEffect(() => {
-    if (!alone) everyoneBack();
-  }, [alone]);
+    if (allHere) everyoneBack();
+  }, [allHere]);
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
@@ -1467,15 +1470,17 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
 
   // Everyone else has left or dropped out: no dead end. The rounds carry on
   // on their timers (absent players score 0) and the player can finish now.
-  const awayMs = ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS;
-  const absent = absentRivals(players, myKey, now, awayMs);
+  const absent = away.who === "rivals" ? away.absent : [];
   // A rated match (W3b's leaving rules, Joe 12 Nov 2026): no Finish now; the banner counts down the 20 s grace from
   // the absent player's last sign of life, after which the server ends the match (an abort before the first intro, else
   // a forfeit).
   const ratedGrace = ratedMatchId ? graceLine(graceSecondsLeft(latestSeenMs(absent), now)) : undefined;
   const dropout =
-    duel.status === "in_progress" && everyoneElseAway(players, myKey, now, awayMs) ? (
+    away.who === "me" ? (
+      <OwnConnectionBanner graceSeconds={ratedMatchId ? DEPARTURE_GRACE_MS / 1000 : undefined} />
+    ) : away.who === "rivals" ? (
       <DropoutBanner
+        dropped={away.dropped}
         absentNames={absent.map((p) => p.display_name)}
         myTotal={myTotal}
         absentTotal={absent.length === 1 ? totalScoreThrough(results, absent[0]!.player_slot, scoredThrough) : null}

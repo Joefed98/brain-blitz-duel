@@ -27,6 +27,23 @@ export function noteSeen(seen: SeenMap, record: Record<string, string> | null | 
   return changed;
 }
 
+/**
+ * The moment a heartbeat's reply was made: the latest time in it, the asker's own, stored as it was answered. Null for a
+ * reply without times.
+ *
+ * It dates this phone's whole picture of the room (the whole-app audit's finding 2, 26 Dec 2026). A rival's age is known
+ * only up to it, so a rival is judged away as of then (useDuel.ts `seenAt`), never by the clock now: judged by the clock, a
+ * phone whose own replies had stalled counted everyone else out, and two such phones each said the other had left. Phones
+ * only: the server reads every time itself and judges by its own clock.
+ */
+export function replyMoment(record: Record<string, string> | null | undefined): number | null {
+  const times = Object.values(record ?? {}).map((iso) => Date.parse(iso)).filter(Number.isFinite);
+  return times.length ? Math.max(...times) : null;
+}
+
+/** This phone unanswered for this long says so of itself (two and a half beats, as AWAY_MS in roomFlow.ts). */
+export const UNANSWERED_MS = 10_000;
+
 /** The rows with `last_seen_at` the later of the row's own and the map's; rows (and the list) kept when unchanged. */
 export function withSeen(players: DuelPlayerRow[], seen: SeenMap): DuelPlayerRow[] {
   let changed = false;
