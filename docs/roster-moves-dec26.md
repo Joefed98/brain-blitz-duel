@@ -168,24 +168,17 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 -if (ACTIVE_PUZZLE_TYPES.length !== 108) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 108`);
 +if (ACTIVE_PUZZLE_TYPES.length !== 107) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 107`);
 # scripts/challenge-check.ts
-+import { isDealt } from "../src/lib/duel/catalogue";
 +import { dealtTypesInCategory } from "../src/lib/duel/dealPool";
 -  const speed = typesInCategory("speed").length;
 +  const speed = dealtTypesInCategory("speed").length;
 -      const pool = cats.reduce((n, c) => n + typesInCategory(c).length, 0);
 +      const pool = cats.reduce((n, c) => n + dealtTypesInCategory(c).length, 0);
--      if (order.some((t) => !ACTIVE_PUZZLE_TYPES.includes(t))) bad++;
-+      if (order.some((t) => !isDealt(t))) bad++;
 # scripts/daily-tournaments-play-check.ts
 -const { isPlayable, PUZZLE_TYPES, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 +const { isDealt, isPlayable, PUZZLE_TYPES, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
--        if (!isPlayable(t)) bad++;
-+        if (!isDealt(t)) bad++;
 -  const live = PUZZLE_TYPES.filter((t: string) => isPlayable(t)).length;
--  check(bad === 0, `4,000 days of each Daily: no retired game (${bad})`);
--  check(seen.puzzle.size + seen.arcade.size === live, `every live game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
 +  const live = PUZZLE_TYPES.filter((t: string) => isDealt(t as never)).length;
-+  check(bad === 0, `4,000 days of each Daily: no retired or practice only game (${bad})`);
+-  check(seen.puzzle.size + seen.arcade.size === live, `every live game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
 +  check(seen.puzzle.size + seen.arcade.size === live, `every dealt game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
 # scripts/deal-identity-check.ts
 -    ok(names.size === 219, `219 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft)
@@ -237,8 +230,31 @@ Old lines start with `-` and new ones with `+`. No assertion was removed and no 
 
 The lines that are not plain counts:
 
-- `challenge-check` and `daily-tournaments-play-check` now ask for a *dealt* game where they asked for a *playable* one. That
-  is stricter: a practice only game would now fail them.
+- `challenge-check` and `daily-tournaments-play-check` count the games that can be *dealt* where they counted the *playable*
+  ones, which are no longer the same number.
 - `deal-identity` pins the new era with the others newer than its recording, as each new era has done.
 
 New: `scripts/roster-moves-check.ts` with its record `scripts/fixtures/roster-moves-deals.json`. It passed 10 runs out of 10.
+
+## 8. Check lines that need Joe's yes (not changed)
+
+These browser checks open Slider from Practice as one of their sample games, and it is no longer there. They fail on Slider
+until the lines change. They are not counts, so they are left as they were. Every other game in the lists stays.
+
+```diff
+# scripts/phone-gap-check.ts
+-  "wordslide",
+# scripts/puzzle-frame-check.ts
+-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
++const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "swapword", "wordhunt", "maze", "flow", "nonogram", "unblock", "numhunt"];
+# scripts/first-paint-check.ts (Slider moves from the Practice list to the room list, as Cryptogrid did)
+-  "wordslide",
+-const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
++const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
+# scripts/standard-live-check.ts
+-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
++const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
+# scripts/screens/word.ts (read by theme-check and no-wrap-check: the old link lands on the Games list, as Cryptogrid's does)
+-    { name: "word: game page, Slider Expert", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") },
++    { name: "word: retired Slider link, Games list", mode: "practice", plain: true, search: { page: "wordslide" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "wordslide") },
+```

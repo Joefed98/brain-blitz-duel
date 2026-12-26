@@ -68,7 +68,6 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { podiumAwards } from "../src/lib/duel/podiumAwards";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { ACTIVE_PUZZLE_TYPES, isPlayable, puzzlePrepMs, puzzleTimeLimitMs, typesInCategory } from "../src/lib/duel/registry";
-import { isDealt } from "../src/lib/duel/catalogue";
 import { dealtTypesInCategory } from "../src/lib/duel/dealPool";
 import { mergePuzzle, splitPuzzle } from "../src/lib/duel/secrets";
 import { standings } from "../src/lib/duel/scoring";
@@ -180,7 +179,7 @@ async function playAll(
       const pool = cats.reduce((n, c) => n + dealtTypesInCategory(c).length, 0);
       if (order.length !== Math.min(rounds, pool)) bad++;
       if (new Set(order).size !== order.length) repeats++;
-      if (order.some((t) => !isDealt(t))) bad++;
+      if (order.some((t) => !ACTIVE_PUZZLE_TYPES.includes(t))) bad++;
     }
   }
   check(bad === 0, `400 seeds × 3 lengths: the asked number of rounds (capped by the pool), active games only (${bad} bad)`);

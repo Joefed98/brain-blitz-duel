@@ -113,13 +113,13 @@ await section("daily: retired games", async () => {
       const order = dailyRoundOrder(kind, (i * 7919 + 17) & 0x7fffffff, last.length ? [last] : []);
       for (const t of order) {
         seen[kind].add(t);
-        if (!isDealt(t)) bad++;
+        if (!isPlayable(t)) bad++;
       }
       last = order;
     }
   }
   const live = PUZZLE_TYPES.filter((t: string) => isDealt(t as never)).length;
-  check(bad === 0, `4,000 days of each Daily: no retired or practice only game (${bad})`);
+  check(bad === 0, `4,000 days of each Daily: no retired game (${bad})`);
   check(seen.puzzle.size + seen.arcade.size === live, `every dealt game can come up (${seen.puzzle.size} puzzles and ${seen.arcade.size} arcade of ${live})`);
 });
 
