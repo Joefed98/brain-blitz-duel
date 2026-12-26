@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 36 of 53 parts finished. So far 1106 check entries: 926 pass, 175 fail, 5 timeout.**
+**Progress: 38 of 53 parts finished. So far 1126 check entries: 942 pass, 179 fail, 5 timeout.**
 
 ## This pass
 
@@ -208,6 +208,10 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | play28 | small-text-check.ts | fail | 152 s | FAIL small-text-check: 2 problem(s) in 602 texts | Matchmaker reveal: 30 s page waits; likely slowness here. Not confirmed. | no |
 | play29 | answer-board-size-check.ts | fail | 889 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there |
 | play-page-1 | hud-contrast-check.ts | fail | 204 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no |
+| play-theme-1 | theme-check.tsx@25/80 | fail | 294 s | FAIL journeys: game page, the deal failed (414x896 home-screen app): 1 problem(s), first: click: Timeout 30000ms exceeded. | The 'deal failed' screen: the Play button could not be clicked within 30 s. Cause not traced; re-run alone. | no |
+| play-theme-1 | theme-check.tsx@57/80 | fail | 265 s | FAIL light: speed: game page at Expert, reaction (414x896 home-screen app): 1 problem(s), first: waitFor: Timeout 20000ms exceeded. | Reaction's game page at Expert: a wait ran out after 20 s. The same screen also failed in the first attempt at another size, so likely not just slowness; cause not traced. | no |
+| play-theme-1 | theme-check.tsx@65/80 | fail | 240 s | FAIL identity: lobby, 10 players with cards (desktop 1920x1080): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
+| play-theme-2 | theme-check.tsx@26/80 | fail | 251 s | FAIL identity: lobby, 10 players with cards (414x896 home-screen app): 1 problem(s), first: contrast 1.00:1 under 4.5 for "Me with a long name" <span.jzcard-fit.jzcard-chip-name.jz-name> (rgba(0, 0, 0, 0.000)) | The lobby name wears a painted (gradient) style, so its text colour is see-through. The check only measures painted names inside '.pcard', and this chip is '.jzcard-chip', so it reads 1.00:1. Likely an out-of-date selector in the check, not an unreadable name; confirm on screen. | no |
 
 ## Ten slowest checks
 
@@ -1512,11 +1516,37 @@ The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibi
 | reveal-reduced-fit-check.ts | pass | 179.5 s |
 | winner-name-fit-check.ts | pass | 83.7 s |
 
-### play-theme-1 (running)
+### play-theme-1 (finished, 10 entries, 45.2 min)
 
-### play-theme-2 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@1/80 | pass | 347.8 s |
+| theme-check.tsx@9/80 | pass | 277.1 s |
+| theme-check.tsx@17/80 | pass | 268.1 s |
+| theme-check.tsx@25/80 | fail | 293.8 s |
+| theme-check.tsx@33/80 | pass | 270.9 s |
+| theme-check.tsx@41/80 | pass | 260.9 s |
+| theme-check.tsx@49/80 | pass | 251.0 s |
+| theme-check.tsx@57/80 | fail | 265.1 s |
+| theme-check.tsx@65/80 | fail | 239.8 s |
+| theme-check.tsx@73/80 | pass | 235.9 s |
 
-### play-theme-3 (not started)
+### play-theme-2 (finished, 10 entries, 42.6 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@2/80 | pass | 247.8 s |
+| theme-check.tsx@10/80 | pass | 246.1 s |
+| theme-check.tsx@18/80 | pass | 253.6 s |
+| theme-check.tsx@26/80 | fail | 250.8 s |
+| theme-check.tsx@34/80 | pass | 277.3 s |
+| theme-check.tsx@42/80 | pass | 262.7 s |
+| theme-check.tsx@50/80 | pass | 246.6 s |
+| theme-check.tsx@58/80 | pass | 265.1 s |
+| theme-check.tsx@66/80 | pass | 252.6 s |
+| theme-check.tsx@74/80 | pass | 251.1 s |
+
+### play-theme-3 (running)
 
 ### play-theme-4 (not started)
 
