@@ -64,7 +64,11 @@
   min-width: 0;
   flex: 1;
 }
-.nc-head-name {
+/*
+ * The pale parts carry data-skin="room", so theme-check measures their contrast and tap sizes; a heading there would take
+ * the room pages' own face (room-screens.css), so each title names itself past it.
+ */
+.nc-head .nc-head-name.nc-head-name.nc-head-name {
   color: var(--jz-lights-ink);
   font: 700 19px/21px var(--jz-font);
 }
@@ -163,7 +167,7 @@
   color: var(--jz-lights-ink);
   font-family: var(--jz-font);
 }
-.nc-foot-title {
+.nc-foot .nc-foot-title.nc-foot-title.nc-foot-title {
   font: 700 17px/20px var(--jz-font);
   text-align: center;
 }
@@ -229,7 +233,7 @@
     animation: none;
   }
 }
-.nc-end-title {
+.nc-end .nc-end-title.nc-end-title.nc-end-title {
   font-size: 27px;
   font-stretch: 115%;
   font-weight: 900;
@@ -238,6 +242,7 @@
   text-wrap: balance;
 }
 .nc-facts {
+  font-variant-numeric: normal;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;

@@ -12,7 +12,7 @@
  *   nothing  the phone calls no server function that records, and keeps nothing but "recently played", the sound settings any press
  *            writes and the round's own draft: no best, star, streak, goal or day count.
  *
- *   bun scripts/no-clock-ui-check.ts [--url=http://127.0.0.1:5301] [--only=round]
+ *   bun scripts/no-clock-ui-check.ts [--url=http://127.0.0.1:5301] [--only=round]   (NO_CLOCK_URL does what --url does, for repeat-check)
  */
 import type { Page } from "playwright";
 
@@ -30,7 +30,7 @@ const ok = (cond: boolean, msg: string) => {
   if (!cond) failures.push(msg);
 };
 
-const { origin, proc } = await startServer(arg("url"), 5392, 9000);
+const { origin, proc } = await startServer(arg("url") ?? process.env["NO_CLOCK_URL"], 5392, 9000);
 const browser = await launch();
 const [small, tall] = PHONES;
 const phone = (type: string, o: PhoneOptions = tall) => noClockPage(browser, origin, type, o);
@@ -202,12 +202,19 @@ const parts: Record<string, () => Promise<void>> = {
 };
 
 const run = Object.entries(parts).filter(([name]) => !only || only.includes(name));
+// Three pages at a time, the longest parts first: all at once slow each other past their own timings.
+const LONGEST = ["ends", "round", "page", "leave"];
+const rank = (name: string) => (LONGEST.indexOf(name) + 1 || LONGEST.length + 1);
+const queue = [...run].sort(([a], [b]) => rank(a) - rank(b));
 await Promise.all(
-  run.map(([name, part]) =>
-    part().catch((e: unknown) => {
-      failures.push(`${name}: ${String(e).split("\n")[0]}`);
-    }),
-  ),
+  [0, 1, 2].map(async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [name, part] = next;
+      await part().catch((e: unknown) => {
+        failures.push(`${name}: ${String(e).split("\n")[0]}`);
+      });
+    }
+  }),
 );
 await browser.close();
 if (proc?.pid) process.kill(-proc.pid);

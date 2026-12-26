@@ -9,7 +9,7 @@ import { hasMotif } from "@/lib/gameFrame/motif";
 /** The pale header of a no-clock round: the motif, the name, "No clock, no score" always, then the round's one action and the menu. */
 export function NoClockHeader({ type, name, action, onHelp, onLeave }: { type: PuzzleType; name: string; action: ReactNode; onHelp: () => void; onLeave: () => void }) {
   return (
-    <div data-game-topbar="" data-round-heading="" data-no-clock-header="" className="nc-head">
+    <div data-game-topbar="" data-round-heading="" data-no-clock-header="" data-skin="room" className="nc-head">
       <span aria-hidden="true" className="nc-head-motif">
         {hasMotif(type) ? <GameMotif type={type} size={28} /> : null}
       </span>

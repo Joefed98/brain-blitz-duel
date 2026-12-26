@@ -322,7 +322,7 @@ function LightsUp({ phase, busy }: { phase: Phase; busy: boolean }) {
   }, [on]);
   if (!on && !there) return null;
   return (
-    <div role="status" data-no-clock-lights={on ? phase : "out"} aria-busy={phase === "lights" && busy} className="nc-lights">
+    <div role="status" data-no-clock-lights={on ? phase : "out"} aria-busy={phase === "lights" && busy} data-skin="room" className="nc-lights">
       <p className="nc-lights-title">
         No clock, <br />
         no score
@@ -344,8 +344,8 @@ function InkButton({ quiet = false, children, onClick, ...data }: { quiet?: bool
 function Foot({ title, children, onEscape, ...data }: { title: string; children: ReactNode; onEscape?: () => void } & Record<`data-${string}`, string>) {
   const sheet = useSheetFocus(onEscape);
   return (
-    <section ref={sheet} tabIndex={-1} role="dialog" aria-label={title} data-no-clock-foot="" className="nc-foot" {...data}>
-      <h2 className="nc-foot-title">{title}</h2>
+    <section ref={sheet} tabIndex={-1} role="dialog" aria-label={title} data-no-clock-foot="" data-skin="room" className="nc-foot" {...data}>
+      <h2 data-wrap-ok="" className="nc-foot-title">{title}</h2>
       <div className="nc-two">{children}</div>
     </section>
   );
@@ -355,8 +355,8 @@ function EndSheet({ solved, placed, facts, onAgain, onTimed, onAnswer }: { solve
   const sheet = useSheetFocus();
   const title = placed ? "Placed, in your own time" : solved ? "Solved, in your own time" : "Not solved this time";
   return (
-    <section ref={sheet} tabIndex={-1} role="dialog" aria-label={title} data-no-clock-end={solved ? "solved" : "unsolved"} className="nc-end">
-      <h2 className="nc-end-title">{title}</h2>
+    <section ref={sheet} tabIndex={-1} role="dialog" aria-label={title} data-no-clock-end={solved ? "solved" : "unsolved"} data-skin="room" className="nc-end">
+      <h2 data-wrap-ok="" className="nc-end-title">{title}</h2>
       <dl className="nc-facts" data-n={facts.length}>
         {facts.map((fact) => (
           <div key={fact.label}>
