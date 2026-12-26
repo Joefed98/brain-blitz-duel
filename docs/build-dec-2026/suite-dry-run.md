@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `cc1efa80`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 22 of 53 parts finished. So far 1008 check entries: 864 pass, 141 fail, 3 timeout.**
+**Progress: 27 of 53 parts finished. So far 1061 check entries: 900 pass, 158 fail, 3 timeout.**
 
 ## This pass
 
@@ -10,7 +10,7 @@ One clean pass of every part on `cc1efa80`. The batch head moved several times d
 
 If the head moves again, this pass stays on `cc1efa80` and only the parts whose files changed are re-run afterwards.
 
-The head has since moved on to `91ad96d4` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
+The head has since moved on to `87c831bf` (first `9b81fe99`: placings, accessibility, intro demos; 199 files). This pass stays on `cc1efa80`; the affected parts are re-run after it.
 
 ## How it was run
 
@@ -170,8 +170,25 @@ The head has since moved on to `91ad96d4` (first `9b81fe99`: placings, accessibi
 | play15 | app-shell-check.ts | fail | 116 s | 59155 \|   if (error.error.name === "TimeoutError") | Playwright threw a timeout while reading a value; likely slowness here. Not confirmed. | still failing there |
 | play15 | fission-repeat-check.ts | fail | 37 s | FAIL: 3 problems | 3 problems; only the summary read. Not confirmed. | no |
 | play15 | arcade-room-practice-check.ts@1/3 | fail | 166 s | FAIL: 24 problems | 24 problems; only the summary read. Not confirmed. | no |
-| play15 | practice-flow-check.ts@1/5 | fail | 218 s | FAIL loader 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s at both phone sizes. Either the Practice list changed (the words sweep or tabs rebuild) and the check lags, or the list did not load; not traced. | no |
-| play15 | practice-flow-check.ts@4/5 | fail | 262 s | FAIL memory 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s at both phone sizes. Either the Practice list changed (the words sweep or tabs rebuild) and the check lags, or the list did not load; not traced. | no |
+| play15 | practice-flow-check.ts@1/5 | fail | 218 s | FAIL loader 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s. The same wait fails in five parts of practice-flow-check, so it is consistent, not a one-off slow load: either Practice's list changed and the check lags, or the list does not load. Worth a look on a phone. | no |
+| play15 | practice-flow-check.ts@4/5 | fail | 262 s | FAIL memory 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s. The same wait fails in five parts of practice-flow-check, so it is consistent, not a one-off slow load: either Practice's list changed and the check lags, or the list does not load. Worth a look on a phone. | no |
+| play17 | goal-line-check.ts@1/3 | fail | 112 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed |
+| play17 | goal-line-check.ts@2/3 | fail | 112 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed |
+| play17 | goal-line-check.ts@3/3 | fail | 113 s | FAIL lightup 320x568: no goal line drawn | Same Lamplighter missing goal line. | listed there as fixed |
+| play17 | practice-flow-check.ts@3/5 | fail | 198 s | FAIL back 375x667: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s. The same wait fails in five parts of practice-flow-check, so it is consistent, not a one-off slow load: either Practice's list changed and the check lags, or the list does not load. Worth a look on a phone. | no |
+| play18 | demo-intro-check.ts@1/6 | fail | 186 s | FAIL Lookout (wordsearch): waitForSelector: Timeout 60000ms exceeded. | Lookout's intro did not reach the awaited element within 60 s (1 of 18 intros). Possibly this machine, or Lookout's demo; not traced. | no |
+| play19 | arcade-device-bottom-check.ts@4/8 | fail | 240 s | FAIL bintoss (Swish): 1 problem(s) | Swish, Tempo, Wavefront layout problems listed, with a 90 s page wait. Not confirmed. | still failing there |
+| play20 | offline-check.ts | fail | 178 s | FAIL offline storage under 64 MB: 90.5 MB | Offline storage is 83.4 MB, over the 64 MB limit; this one is a measured size, so likely real (new looks art). Also a 90 s page wait. Worth reading. | still failing there |
+| play20 | arcade-device-bottom-check.ts@5/8 | fail | 255 s | FAIL bullseye (Flightpath): 1 problem(s) | Flightpath: a 90 s page wait; likely slowness here. Not confirmed. | still failing there |
+| play20 | number-demos-check.ts@2/2 | fail | 92 s | FAIL kakuro: the intro's demo never submitted | The Kakuro intro demo never submits. Not confirmed. | no |
+| play20 | practice-flow-check.ts@2/5 | fail | 208 s | FAIL grade 390x844: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s. The same wait fails in five parts of practice-flow-check, so it is consistent, not a one-off slow load: either Practice's list changed and the check lags, or the list does not load. Worth a look on a phone. | no |
+| play20 | practice-flow-check.ts@5/5 | fail | 172 s | FAIL stale 390x844: waitForSelector: Timeout 30000ms exceeded. Call log:   - waiting for locator('[data-practice-game="maze"] button, [data-personal-game="maze"] button') | Practice's Maze button never appeared within 30 s. The same wait fails in five parts of practice-flow-check, so it is consistent, not a one-off slow load: either Practice's list changed and the check lags, or the list does not load. Worth a look on a phone. | no |
+| play21 | cards-offline-stamps-check.ts | fail | 2 s | AssertionError: Expected values to be strictly equal: | A strictEqual on Cards offline stamps; likely newer Cards stamps. Not confirmed. | no |
+| play21 | landscape-check.ts | fail | 1 s | AssertionError: Meteor's turned frames drew text to check | Meteor turned sideways draws no text to check; likely the signed look removed it. Not confirmed. | listed there as fixed |
+| play21 | moments-intro-check.ts | fail | 159 s | FAIL swerve at 375×667: squeezed to 230 px the chips stay on one line (1), none of the 4 drops its word (the text shrinks to fit) | Intro layout: Swerve's chips drop no word, Vertigo's demo box is too short, and Box Six's framed demo leaves a 28 px empty band. Real layout differences from the check's limits. | still failing there |
+| play21 | reveal-beat-check.ts | fail | 50 s | FAIL Box Six 390x844: the settled board is main's size ({"w":324,"h":324,"rMin":7.5600000000000005}, main {"sw":358,"sh":576,"w":328,"h":328,"boards":1,"rMin":7.14,"rMax":7.42}) | Box Six settled board is 324 px against main's 328 (1 of 3781). Not confirmed. | no |
+| play21 | staged-demos-check.ts | fail | 3 s | FAIL wordhunt: recorded on puzzleScoreRev=3 speedPar=1 wordHuntRev=7, rooms deal puzzleScoreRev=3 speedPar=1 wordHuntRev=8 | Stale demo: Word Hunt's intro demo was recorded on wordHuntRev 7 and rooms now deal 8, so the intro refuses it. Looks like a real fault for players (Word Hunt's intro has no demo) until it is re-recorded. | no |
+| play21 | three-switch-check.ts | fail | 315 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5196/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no |
 
 ## Ten slowest checks
 
@@ -185,8 +202,8 @@ The head has since moved on to `91ad96d4` (first `9b81fe99`: placings, accessibi
 | arcade-play-check.ts@3/5 | play3 | fail | 453 s |
 | safe-area-screens-check.tsx | play4 | fail | 344 s |
 | bottom-clearance-check.ts@1/8 | play6 | pass | 316 s |
+| three-switch-check.ts | play21 | fail | 315 s |
 | bottom-clearance-check.ts@3/8 | play8 | fail | 314 s |
-| bottom-clearance-check.ts@4/8 | play9 | fail | 314 s |
 
 ## Every check by name
 
@@ -1308,17 +1325,85 @@ The head has since moved on to `91ad96d4` (first `9b81fe99`: placings, accessibi
 | practice-flow-check.ts@4/5 | fail | 261.6 s |
 | room-go-check.ts@1/3 | pass | 119.5 s |
 
-### play17 (running)
+### play17 (finished, 8 entries, 14.8 min)
 
-### play18 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| share-check.ts | pass | 94.2 s |
+| number-demos-check.ts@1/2 | pass | 69.6 s |
+| goal-line-check.ts@1/3 | fail | 111.7 s |
+| goal-line-check.ts@2/3 | fail | 112.2 s |
+| goal-line-check.ts@3/3 | fail | 113.0 s |
+| countdown-frames-check.ts@9/12 | pass | 76.1 s |
+| practice-flow-check.ts@3/5 | fail | 197.7 s |
+| room-go-check.ts@3/3 | pass | 115.7 s |
 
-### play19 (not started)
+### play18 (finished, 6 entries, 12.6 min)
 
-### play20 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| room-e2e-check.ts | pass | 96.1 s |
+| demo-intro-check.ts@1/6 | fail | 186.4 s |
+| demo-intro-check.ts@2/6 | pass | 135.6 s |
+| demo-intro-check.ts@3/6 | pass | 128.6 s |
+| demo-intro-check.ts@4/6 | pass | 135.7 s |
+| countdown-frames-check.ts@10/12 | pass | 74.6 s |
 
-### play21 (not started)
+### play19 (finished, 4 entries, 11.1 min)
 
-### play22 (not started)
+| Check | Result | Time |
+| --- | --- | --- |
+| replay-board-check.ts | pass | 207.5 s |
+| demo-intro-check.ts@5/6 | pass | 134.0 s |
+| arcade-device-bottom-check.ts@4/8 | fail | 240.5 s |
+| countdown-frames-check.ts@11/12 | pass | 85.3 s |
+
+### play20 (finished, 6 entries, 17.1 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| offline-check.ts | fail | 177.8 s |
+| arcade-device-bottom-check.ts@5/8 | fail | 254.6 s |
+| number-demos-check.ts@2/2 | fail | 92.4 s |
+| practice-flow-check.ts@2/5 | fail | 208.0 s |
+| practice-flow-check.ts@5/5 | fail | 171.7 s |
+| room-go-check.ts@2/3 | pass | 120.7 s |
+
+### play21 (finished, 29 entries, 22.0 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| appearance-check.tsx | pass | 34.2 s |
+| ascend-discs-check.ts | pass | 26.5 s |
+| balance-nudge-check.ts | pass | 28.4 s |
+| brand-icons-check.ts | pass | 6.1 s |
+| cards-offline-stamps-check.ts | fail | 2.2 s |
+| cosmetics-motion-check.tsx | pass | 52.7 s |
+| crash-reporting-live-check.ts | pass | 63.9 s |
+| help-scroll-check.tsx | pass | 105.4 s |
+| identity-motion-check.tsx | pass | 95.8 s |
+| landscape-check.ts | fail | 1.2 s |
+| logic-room-deadline-check.ts | pass | 50.7 s |
+| minigolf-sync-check.ts | pass | 36.8 s |
+| moments-intro-check.ts | fail | 158.8 s |
+| moon-browser-check.ts | pass | 14.8 s |
+| number-input-check.ts | pass | 42.7 s |
+| page-motion-check.ts | pass | 7.4 s |
+| practice-challenge-fit-check.ts | pass | 1.1 s |
+| retro-demos-check.ts | pass | 1.9 s |
+| reveal-beat-check.ts | fail | 50.3 s |
+| score-chips-fit-check.ts | pass | 147.8 s |
+| seasons-check.ts | pass | 8.2 s |
+| shop-check.ts | pass | 5.5 s |
+| showpiece-motion-check.tsx | pass | 16.5 s |
+| staged-demos-check.ts | fail | 3.1 s |
+| strategy-bounds-check.ts | pass | 1.0 s |
+| three-switch-check.ts | fail | 314.9 s |
+| trophy-shelf-fit-check.ts | pass | 1.2 s |
+| tv-connect-check.ts | pass | 35.3 s |
+| word-demos-check.ts | pass | 3.6 s |
+
+### play22 (running)
 
 ### play23 (not started)
 
