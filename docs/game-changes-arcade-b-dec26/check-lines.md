@@ -193,6 +193,15 @@ what rooms deal today, it now asks for that older stamp by its deal pin and prov
 +  for (const d of DIFFS) ok(JSON.stringify(GAME_LEVELS.inkbridge?.levels[d]?.settings) === JSON.stringify(INK_ANCHOR_LEVELS[d]), `${d}: gameLevels.ts settings mirror INK_ANCHOR_LEVELS.${d}`); // Changed 26 Dec 2026 (routine consequence of inkRev 20); Changed 22 Dec 2026 (routine consequence of inkRev 19): the registry mirrors the dealt stamp's levels
 ```
 
+### `scripts/ink-v11-check.ts`
+
+```diff
+-  INK_REV_FLEX,
++  INK_REV_ANCHORS,
+-  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_SPREAD === INK_REV_EXPAND + 1 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ /* Changed 24 Dec 2026 (Joe's standing rule): LIVE_BANDS lists inkRev 19 (the flexible ink); before: INK_REV_D6, inkRev 16. */ live.rev === INK_REV_FLEX && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 19, measured against inkRev 8");
++  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_SPREAD === INK_REV_EXPAND + 1 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ /* Changed 24 Dec 2026 (Joe's standing rule): LIVE_BANDS lists inkRev 19 (the flexible ink); before: INK_REV_D6, inkRev 16. */ /* Changed 26 Dec 2026 (routine consequence of inkRev 20): INK_REV_FLEX, inkRev 19 before. */ live.rev === INK_REV_ANCHORS && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 20, measured against inkRev 8");
+```
+
 ### `scripts/ink-v13-check.ts`
 
 ```diff
@@ -256,6 +265,13 @@ what rooms deal today, it now asks for that older stamp by its deal pin and prov
 +  ok(p.laterPin ? (ARCADE_STANDARD as any)[type]?.spec.rev > p.rev : (ARCADE_STANDARD as any)[type]?.spec === p.spec, "the arcade standard's registry holds the new spec");
 -  if (p.levels) {
 +  if (p.levels && !p.laterPin) {
+```
+
+### `scripts/sports-demos-check.ts`
+
+```diff
+-setDealPin("sportsPreControls", true); // Changed under Joe's rule of 24 Dec 2026 (the example deal the demos were recorded on; rooms deal curlRev 7)
++// Changed 26 Dec 2026 (routine consequence of curlRev 8): Curl Champ's demo is recorded on the stamp rooms deal, so the example deal is read unpinned; before: setDealPin("sportsPreControls", true).
 ```
 
 ### `scripts/strategy-demos-check.ts`
@@ -550,6 +566,22 @@ what rooms deal today, it now asks for that older stamp by its deal pin and prov
 +  return Array.from({ length: g.length - 4 }, (_, i) => i + 3).sort((a, b) => off(b) - off(a)).slice(0, count);
 ```
 
+### `scripts/gameplay-demos-lib.ts`
+
+```diff
+-  curling: { field: "curlRev", rev: 6, run: (seed, puzzle) => sportsProof("curling", seed, puzzle) },
++  // curlRev 8 (four stones, 26 Dec 2026): its own proof player's run.
++  curling: {
++    field: "curlRev",
++    rev: 8,
++    run: async (seed, puzzle) => {
++      const [{ proof }, { phoneAnswer }] = await Promise.all([import("./arcade-b/curling"), import("./sports-gameplay/proof")]);
++      const events = proof.oracle("normal", seed);
++      return events ? phoneAnswer(proof, "normal", puzzle, events).raw : null;
++    },
++  },
+```
+
 ### `scripts/ink-flex-courses.ts`
 
 ```diff
@@ -808,6 +840,13 @@ what rooms deal today, it now asks for that older stamp by its deal pin and prov
 +    const start = downhillInit(seed, "normal", DOWNHILL_REV_V3);
 -    const run = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[0]!, DOWNHILL_REV);
 +    const run = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[0]!, DOWNHILL_REV_V3);
+```
+
+### `scripts/sports-demos-record.ts`
+
+```diff
+-writeFileSync("scripts/fixtures/sports-demos.json", JSON.stringify({ recorded: "15 Nov 2026, the Sports overhaul (stage 3's start); all three re-recorded 22 Dec 2026 on the December gameplay stamps (poolRev 8, curlRev 6, racingRev 6)", demos: rows }, null, 1) + "\n");
++writeFileSync("scripts/fixtures/sports-demos.json", JSON.stringify({ recorded: "15 Nov 2026, the Sports overhaul (stage 3's start); all three re-recorded 22 Dec 2026 on the December gameplay stamps (poolRev 8, curlRev 6, racingRev 6); Curl Champ again 26 Dec 2026 on curlRev 8", demos: rows }, null, 1) + "\n");
 ```
 
 ### `scripts/sports-gameplay-curling-plans.ts`

@@ -28,7 +28,7 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // Changed with Joe's approval, 23 Nov 2026 (D6): Cue Ball's and Apex's demos were re-recorded on today's stamps (poolRev 5, racingRev 5), so the check deals today's game, no pin.
 
 setDealPin("poolPreCue", true);
-setDealPin("sportsPreControls", true); // Changed under Joe's rule of 24 Dec 2026 (the example deal the demos were recorded on; rooms deal curlRev 7)
+// Changed 26 Dec 2026 (routine consequence of curlRev 8): Curl Champ's demo is recorded on the stamp rooms deal, so the example deal is read unpinned; before: setDealPin("sportsPreControls", true).
 const failures: string[] = [];
 let passes = 0;
 const ok = (cond: boolean, line: string) => {
