@@ -16,6 +16,7 @@ import { orThrow } from "@/lib/duel/dbError";
 import { FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
 import type { RatedSettlement } from "@/lib/rated/ratingsAdapter.server";
 import { placeFactOf } from "@/lib/duel/placeRule";
+import { liveVerdict } from "@/lib/duel/roundRank";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 
 import { groupFor } from "./queue";
@@ -75,7 +76,7 @@ export function multiSettlement(input: {
   if (!isMultiSize(size) || !isRatedChoice(input.match.choice)) throw new Error("Not a 4- or 8-player match.");
   const rowOf = (slot: number, i: number) => input.results.find((r) => r.player_slot === slot && r.round_number === i + 1);
   const seatOf = (slot: number) => `slot:${slot}`;
-  const games: GameScore[][] = input.puzzles.map((_, i) => input.players.map((p) => ({ seatId: seatOf(p.slot), score: rowOf(p.slot, i)?.score ?? 0, place: placeFactOf(rowOf(p.slot, i)?.extra) })));
+  const games: GameScore[][] = input.puzzles.map((_, i) => input.players.map((p) => ({ seatId: seatOf(p.slot), score: rowOf(p.slot, i)?.score ?? 0, place: placeFactOf(rowOf(p.slot, i)?.extra), match: liveVerdict(rowOf(p.slot, i)?.extra) })));
   const rows = finalPlacings(size, input.players.map((p) => seatOf(p.slot)), games);
   const userOfSeat = new Map(input.players.map((p) => [seatOf(p.slot), p.user_id]));
   const leavers = (input.leavers ?? []).filter((l) => input.players.some((p) => p.user_id === l.userId));
@@ -101,7 +102,8 @@ export function multiSettlement(input: {
       });
       // The placing facts, for the phones' own points a game (the grades themselves never reach them).
       const places = extras.map((e) => placeFactOf(e) ?? null);
-      return { userId: p.user_id, slot: p.slot, ratingBefore: p.rating_before, placement: p.placement, scores, ...(places.some((f) => f) ? { places } : {}), timesMs: scores.map(() => 0), extras, gamesWon: 0, total: scores.reduce((a, b) => a + b, 0) };
+      const matches = extras.map(liveVerdict);
+      return { userId: p.user_id, slot: p.slot, ratingBefore: p.rating_before, placement: p.placement, scores, ...(places.some((f) => f) ? { places } : {}), ...(matches.some(Boolean) ? { matches } : {}), timesMs: scores.map(() => 0), extras, gamesWon: 0, total: scores.reduce((a, b) => a + b, 0) };
     }),
     games: input.puzzles.map((p) => ({ type: p.type, signature: gameVersionOf(p), winner: "draw" as const })),
     winner: "draw",

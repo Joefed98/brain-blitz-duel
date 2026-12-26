@@ -21,6 +21,7 @@ import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/kno
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
+import { liveFieldOf } from "@/lib/live/field/round";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
@@ -1294,6 +1295,9 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     if (!pub) return { ok: false as const, message: "That round is over." };
     const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
     const puzzle: PuzzleData = mergePuzzle(pub, priv);
+
+    // A round played live is stored by the live server's call alone (src/lib/live/field/settle.server.ts).
+    if (liveFieldOf(puzzle)) return { ok: false as const, message: "This round is scored by the match itself." };
 
     // The same grade practice gives, timed by the server's receipt (roomGrade.server.ts).
     const { gradeRoomAnswer } = await import("./roomGrade.server");

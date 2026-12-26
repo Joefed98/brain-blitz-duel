@@ -8,6 +8,7 @@ import { withSecurityHeaders } from "./lib/securityHeaders";
 import { CSP_REPORT_PATH, cspReportOnlyHeaders } from "./lib/security/csp";
 import { installServerCrashReporting, reportServerError } from "./lib/serverCrash.server";
 import { HEALTH_PATH, handleHealth } from "./lib/health.server";
+import { LIVE_FIELD_ENABLED } from "./config/liveFieldConfig";
 import { serverTaskOf } from "./lib/serverTask";
 import { answerServerTask } from "./lib/serverTaskAnswer";
 
@@ -106,6 +107,11 @@ export default {
       if (task) return await answerServerTask(task);
       if (new URL(request.url).pathname === CSP_REPORT_PATH) return secured(await cspReport(request), request);
       if (new URL(request.url).pathname === HEALTH_PATH) return secured(await handleHealth(request), request);
+      // The live server's signed "this match is over" (docs/live/server-plan.md 2.7). Not there while live games are off.
+      if (LIVE_FIELD_ENABLED && new URL(request.url).pathname === "/api/live/settle") {
+        const { handleLiveSettle } = await import("./lib/live/field/settle.server");
+        return secured(await handleLiveSettle(request), request);
+      }
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
       return secured(await normalizeCatastrophicSsrResponse(response, request, ctx), request);

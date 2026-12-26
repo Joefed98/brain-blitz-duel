@@ -32,6 +32,7 @@ import { scoredZeroForLog } from "@/lib/duel/brokenLog";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
 import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
+import { liveSide } from "@/lib/duel/roundRank";
 
 import {
   GAME_WEIGHT,
@@ -375,10 +376,13 @@ interface Side {
 }
 
 /**
- * A game's result for a against b: 1, ½ or 0 from the stored scores, or by the placing rule where the stored grades
- * carry its fact (duel/placeRule.ts), exactly as matchmaking.ts gameWinner decides it.
+ * A game's result for a against b: 1, ½ or 0 from the match itself when it was played live, by the placing rule where the
+ * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
+ * decides it.
  */
 function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
+  const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
+  if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
   const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });
   const [ra, rb] = [row(a), row(b)];
   const lead = placeRound([ra, rb]) ? placeAhead(ra, rb) : ra.score - rb.score;

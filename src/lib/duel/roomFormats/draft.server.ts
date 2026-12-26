@@ -12,7 +12,7 @@ import { orThrow } from "../dbError";
 import { placeFactOf, placeSeatsOf } from "../placeRule";
 import { roundPlacingsOf } from "../scoring";
 import { roomTieRounds } from "../tieBreak";
-import { roundAhead } from "../roundRank";
+import { liveSide, roundAhead } from "../roundRank";
 import type { DuelRow } from "../types";
 import { draftStateOf, draftSteps, type DraftRoomState } from "./draft";
 import { DRAFT_STEPS, draftApply, draftGames, draftOpen } from "./rules";
@@ -94,6 +94,13 @@ export async function draftMatchClinched(
   const rows = orThrow(await readRoomResults(client, room.id), "draft match results") ?? [];
   const wins = new Map<number, number>();
   for (let r = 1; r <= round; r++) {
+    const [rowA, rowB] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r));
+    // A live round goes to its match's winner (roundRank.ts liveSide), whatever either player scored.
+    const live = liveSide(rowA?.extra, rowB?.extra);
+    if (live) {
+      if (live !== "draw") wins.set(state.seats[live === "a" ? 0 : 1]!, (wins.get(state.seats[live === "a" ? 0 : 1]!) ?? 0) + 1);
+      continue;
+    }
     // placeRev 2 (placeRule.ts): a game is won by whoever its points went to; a game both score 0 in goes to nobody.
     if (placeSeatsOf(room.puzzles_public?.[0]) !== undefined) {
       const placed = roundPlacingsOf(rows, state.seats.map((slot) => ({ slot })), r, tie);
@@ -101,10 +108,7 @@ export async function draftMatchClinched(
       if (one !== two) wins.set(state.seats[one! > two! ? 0 : 1]!, (wins.get(state.seats[one! > two! ? 0 : 1]!) ?? 0) + 1);
       continue;
     }
-    const [a, b] = state.seats.map((slot) => {
-      const row = rows.find((x) => x.player_slot === slot && x.round_number === r);
-      return { score: row?.score ?? 0, place: placeFactOf(row?.extra) };
-    });
+    const [a, b] = [rowA, rowB].map((row) => ({ score: row?.score ?? 0, place: placeFactOf(row?.extra) }));
     // The rounds are placed as the match's own points place them (roundRank.ts roundAhead).
     const lead = roundAhead([a!, b!])(a!, b!);
     if (lead === 0) continue;
