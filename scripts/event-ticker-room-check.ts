@@ -190,7 +190,8 @@ async function one(browser: Browser, origin: string, type: PuzzleType): Promise<
       await page.waitForTimeout(500);
       await freezeClock(page);
       await frames(page);
-      await page.waitForTimeout(400); // a line still sliding in has landed
+      // Every slide and fade has run to its end: on a busy machine that takes longer than its 280 ms.
+      await page.waitForFunction(() => (document.querySelector("[data-event-ticker]")?.getAnimations({ subtree: true }) ?? []).every((a) => a.playState === "finished"), undefined, { polling: 50, timeout: 20_000 });
       const on = (await page.evaluate(look)) as Seen;
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${type}-${w}x${h}.png` });
       // The header is left out of the pictures: its clock ring moves by itself (as in the signed proof).
