@@ -512,6 +512,8 @@ export const DEAL_PINS = {
   goldrushPreDeep: { texts: false },
   /** storm.server.ts: The Storm stormRev 2 (one storm of 90 s), before stormRev 3's three storms (26 Dec 2026). */
   stormPreThree: { texts: false },
+  /** arcade.server.ts: The Reactor reactorRev 2 (Peak Demand alone paid the gold stripe), before reactorRev 3's bet and calm start (26 Dec 2026). */
+  reactorPreBet: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

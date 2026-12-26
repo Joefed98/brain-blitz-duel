@@ -97,8 +97,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const level = puzzleLevel(data);
   const game = useMemo(() => reactorGameFor(level, data?.reactorRev), [level, data?.reactorRev]);
 
-  /** The December 2026 look (reactorRev 2): its own layout, touches and finish. */
-  const signed = data?.reactorRev === RC_REV_PEAK;
+  /** The December 2026 look (from reactorRev 2): its own layout, touches and finish. */
+  const signed = (data?.reactorRev ?? 1) >= RC_REV_PEAK;
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);

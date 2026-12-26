@@ -1737,3 +1737,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   eats a column while you wait, and the parts are Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
 - **The Storm stormRev 3** (three storms; deal pin `stormPreThree`, storm-three-check): 30 s each with its own lead and hits, a shared
   return at 0:30 and 1:00, gold in the strikes' way; survived 90, gold 90, untouched 20, and places on the score, then survival.
+- **The Reactor reactorRev 3** (the gold stripe as a bet; deal pin `reactorPreBet`, reactor3-check): the stripe at the top of power's
+  range pays double all round and four times in Peak Demand, the line above it cuts the output for three seconds, each Peak strains
+  one gauge, and Normal's turbine holds steady for the first eight seconds (`docs/arcade-standard/reactor.md`).

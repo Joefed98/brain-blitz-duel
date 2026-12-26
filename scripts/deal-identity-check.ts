@@ -181,8 +181,8 @@ tasks.push({
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoPreOvercharge, bastionPreOvercharge, orbitPreOvercharge, bubblePreOvercharge, balltrackPreOvercharge, 101.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongPreOvercharge, tripeaksPreOvercharge, pyramidPreOvercharge, clayPreOvercharge, whackPreOvercharge, 106.
-    // 26 Dec 2026 (the next gameplay batch, Arcade A): flipPrePairs (Roofbound flipRev 17) and swervePreAuto (Swerve swerveRev 5), 221.
-    ok(names.size === 221, `221 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft)
+    // 26 Dec 2026 (the next gameplay batch, Arcade A): flipPrePairs, swervePreAuto, stormPreThree and reactorPreBet, 223.
+    ok(names.size === 223, `223 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106; 215 before swingPreHero, ricoPreHero and clayPreBody; 218 before orbitPreCraft; 219 before the next gameplay batch, 26 Dec 2026)
   },
 });
 

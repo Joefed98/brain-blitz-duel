@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { drawReactorReveal } from "@/lib/arcade/reactor.renderer";
-import { RC_SYSTEM_NAMES } from "@/lib/arcade/reactor";
+import { RC_REV_BET, RC_SYSTEM_NAMES } from "@/lib/arcade/reactor";
 import { replayReactorRun } from "@/lib/duel/reactor";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 
@@ -45,7 +45,7 @@ export default function ReactorSummary({ puzzle, myAnswer }: RunSummaryProps) {
     <div data-reactor-summary="" className="flex w-full flex-col items-center gap-2">
       <div className="flex w-full max-w-sm items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5">
         <span data-summary-stat="In band" className="text-base font-bold tabular-nums text-foreground">
-          In band {inBand}%{odS > 0 ? ` · ×2 for ${odS} s` : ""}
+          In band {inBand}%{odS > 0 ? (run.state.rev === RC_REV_BET ? ` · in the gold ${odS} s` : ` · ×2 for ${odS} s`) : ""}
         </span>
         <span data-summary-stat="Alarms" className="text-base font-bold tabular-nums text-primary">
           Alarms {run.cleanAlarms}/{run.alarms}

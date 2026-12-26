@@ -2474,6 +2474,7 @@ function gradeUnderRev(
         cleanAlarms: run.cleanAlarms,
         meltdown: run.meltdown,
         finished: run.finished,
+        ...((puzzle.reactorRev ?? 1) >= 3 ? { cuts: run.cuts } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,

@@ -63,7 +63,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   puckrush: (p) => run(puckRushOracleRun(p.seed, "normal", p.puckRev).raw),
   vertigo: (p) => run(vertigoDragProof(p.seed, "normal", "drag").raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
-  reactor: (p) => run(provedRun(p.seed, "normal").raw),
+  reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
     const deal = opCrossingDeal(p.seed, "normal");
     const played = OP_PROOF_STYLES.map((style) => playCrossing(deal, p.seed, "normal", style));
