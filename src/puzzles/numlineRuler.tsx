@@ -36,7 +36,7 @@ import {
 } from "@/lib/duel/numline";
 import { numlineTenthsCrossed } from "@/lib/duel/numlineFx";
 import { ballparkLinesDealt } from "@/lib/duel/ballparkLines";
-import { nameAt, nameSpot, nameText, nameValueText } from "@/lib/duel/ballparkNames";
+import { ballparkNamesDealt, nameAt, nameSpot, nameText, nameValueText } from "@/lib/duel/ballparkNames";
 import { ballparkBands, ballparkItemValue } from "@/lib/duel/numberRedesign";
 import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO } from "@/lib/duel/standard/number";
 import type { NumlinePuzzleData, NumlineStageData } from "@/lib/duel/types";
@@ -153,8 +153,8 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const submitted = useRef(false);
   const box = useRef<HTMLDivElement | null>(null);
   const ruler = useRef<HTMLDivElement | null>(null);
-  /** The signed look (December 2026: ballparkLook.tsx); the intro's saved demo keeps the ruler it was recorded on. */
-  const signed = !inIntroDemo(stateKey);
+  /** The signed look (December 2026: ballparkLook.tsx); the intro's saved demo of an older stamp keeps the ruler it was recorded on. */
+  const signed = !inIntroDemo(stateKey) || ballparkNamesDealt(data);
   const clock = useFinishClock("numline");
   const [size, setSize] = useState({ width: 360, height: 520 });
   const reduced = useReducedMotion();

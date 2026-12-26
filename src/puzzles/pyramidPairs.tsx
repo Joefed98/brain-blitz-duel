@@ -158,8 +158,8 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   const data = puzzle as PyramidPairsPuzzle;
   const [log, setLog] = useStageState<string>(stateKey, "pyramidPairsLog", () => "");
   const run = useMemo(() => replayPyramidPairs(data, log), [data, log]);
-  /** The signed look (December 2026: pyramidLook.tsx); the intro's saved demo keeps the pyramids it was recorded on. */
-  const signed = !inIntroDemo(stateKey);
+  /** The signed look (December 2026: pyramidLook.tsx); the intro's saved demo of an older stamp keeps the pyramids it was recorded on. */
+  const signed = !inIntroDemo(stateKey) || data.pairs.length === 1;
   const clock = useFinishClock("numpyramid");
   /** The round's answers, once it is over: null in every room and offline (src/lib/roundEnd/moment.ts). */
   const answers = useRoundEndRevealed("numpyramid");
