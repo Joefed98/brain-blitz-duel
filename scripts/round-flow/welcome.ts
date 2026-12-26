@@ -43,6 +43,9 @@ export async function newPhone(browser: Browser, o: NewPhone): Promise<Page> {
 export const at = (step: string) => `[data-welcome="${step}"]`;
 export const guide = (step: "try" | "done" | "ready") => `${at("try")}[data-step="${step}"]`;
 
+/** A cold dev server compiles every game's generator before its first deal. */
+export const FIRST_DEAL_MS = 150_000;
+
 /** The choice, drawn and answering taps. */
 export async function toChoice(page: Page, origin: string, path = "/"): Promise<void> {
   await page.goto(`${origin}${path}`, { waitUntil: "load", timeout: 120_000 });
@@ -51,8 +54,7 @@ export async function toChoice(page: Page, origin: string, path = "/"): Promise<
 }
 export async function pick(page: Page, kind: FirstKind): Promise<void> {
   await page.locator(`${at("choice")} [data-card="${kind}"]`).click();
-  // A cold dev server compiles every game's generator before its first deal.
-  await page.waitForSelector(guide("try"), { timeout: 150_000 });
+  await page.waitForSelector(guide("try"), { timeout: FIRST_DEAL_MS });
   await page.waitForSelector(".wl-hand", { timeout: 20_000 });
 }
 

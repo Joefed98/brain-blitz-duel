@@ -18,7 +18,7 @@ import type { Browser, Page, Route } from "playwright";
 
 import { startServer } from "./arcade-perf";
 import { launch } from "./round-flow/session";
-import { at, bars, climb, go, guide, makeMove, newPhone, pick, toChoice, type NewPhone } from "./round-flow/welcome";
+import { at, bars, climb, FIRST_DEAL_MS, go, guide, makeMove, newPhone, pick, toChoice, type NewPhone } from "./round-flow/welcome";
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const only = arg("only")?.split(",");
@@ -233,7 +233,7 @@ const scenarios: Record<string, (o: NewPhone, tag: string) => Promise<void>> = {
     ok(await card("arcade").locator("[data-welcome-getting]").isVisible(), `${tag}: the other card can still be picked`);
     deal.let("pass");
     await deal.release();
-    await page.waitForSelector(guide("try"), { timeout: 30_000 });
+    await page.waitForSelector(guide("try"), { timeout: FIRST_DEAL_MS });
     ok((await page.locator(`${at("try")}[data-kind="arcade"]`).count()) === 1, `${tag}: the last card picked is the game that opens`);
     const seen = await watched(page);
     ok(seen.blank.length === 0, `${tag}: no blank frame (${seen.blank.slice(0, 3).join("; ")})`);
@@ -269,7 +269,7 @@ const scenarios: Record<string, (o: NewPhone, tag: string) => Promise<void>> = {
     ok(lost === 1 && (await page.locator(at("choice")).count()) === 1, `${tag}: with the connection lost the choice stays up and says so`);
     await page.context().setOffline(false);
     await page.locator("[data-welcome-note] button").click();
-    await page.waitForSelector(guide("try"), { timeout: 30_000 });
+    await page.waitForSelector(guide("try"), { timeout: FIRST_DEAL_MS });
     // Lost again in the lesson: it is all on the phone by now.
     await page.context().setOffline(true);
     await makeMove(page, "puzzle");
