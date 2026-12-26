@@ -145,6 +145,7 @@ import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";
 import { minigolfDemoPlays } from "./minigolfDemoRule";
 import { PATTERN_DEC14_STAMPS } from "./patternDec14";
 import { PATTERN_DEC22_STAMPS, prePatternDec22Pinned, usesPatternDec22 } from "./patternDec22";
+import { puzzlesBDemoPlays } from "./puzzlesB";
 import { clashPlays3, CLASH_REV_DEPTH } from "@/lib/arcade/colourClash";
 
 /**
@@ -292,6 +293,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): gravityRev 8 gives undone tilts back and limits each board to par + 8 (and
   // older demos may show stars), so only a demo recorded on gravityRev 8 plays; until then the intro shows its still.
   if (data.type === "gravity" && demo?.puzzle.type === "gravity" && (demo.puzzle.gravityRev ?? 0) < 8) return null;
+  // Puzzles B (26 Dec 2026): a demo of one of the six games on its rules before doesn't play.
+  if (demo && !puzzlesBDemoPlays(data.type, demo.puzzle)) return null;
   // Trio, Blueprint, Untangle and Turntable on their 22 Dec 2026 stamps: a demo of the rules before doesn't play.
   if (!prePatternDec22Pinned() && demo && (data.type === "trio" || data.type === "blueprint" || data.type === "untangle" || data.type === "rings") && demo.puzzle.type === data.type && !usesPatternDec22(demo.puzzle, data.type)) return null;
   // pushRev 5 (22 Dec 2026): plates and shutters; an older demo has the gold crate's own mark.

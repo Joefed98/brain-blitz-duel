@@ -5,12 +5,15 @@
  */
 import { activeDealPins } from "../dealEra";
 
-/** Ball Tracker's own switch: the arcade checks pin it for its old marble run, which none of these games read. */
-const UNRELATED = "balltrackPreLogic";
+/**
+ * Ball Tracker's own switch (the arcade checks pin it for its old marble run, which none of these games read) and the
+ * build after this one (puzzlesB.ts), whose pin deals exactly these stamps.
+ */
+const UNRELATED: readonly string[] = ["balltrackPreLogic", "prePuzzlesB"];
 
 /** True while new deals carry the agreed changes: no older era pinned. */
 export function logicDec22Live(): boolean {
-  return activeDealPins().every((pin) => pin === UNRELATED);
+  return activeDealPins().every((pin) => UNRELATED.includes(pin));
 }
 
 export type LogicDec22Level = "easy" | "normal" | "hard" | "expert";
