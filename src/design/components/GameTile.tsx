@@ -1,8 +1,9 @@
-import { Fragment, cloneElement, isValidElement, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Fragment, cloneElement, isValidElement, startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import type { PuzzleType } from "@/lib/duel/types";
+import { motifColour } from "@/lib/gameFrame/motif";
 
 import { GameMotif } from "./GameMotif";
 import { Stars } from "./Stars";
@@ -10,28 +11,22 @@ import { Stars } from "./Stars";
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
- * How a card's name fits its row (stage 12 T1, Joe: a long name shrinks to fit and is never cut with an ellipsis): one
- * line at the full size, then one line stepping down to 80 % (a one-word name then narrower on one line), then two lines (balanced) from 92 % down, then two lines
- * a little narrower on Archivo's width axis; never below 10 px (the CSS floor), a long word breaking where TILE_NAME_BREAKS says. The first step that fits wins;
- * the CSS estimate from the name's length is the first frame.
+ * How a card's name fits its row beside the motif (frame B, 25 Dec 2026; Joe: never cut with an ellipsis): one line at
+ * the full size, one line a touch smaller (a one-word name then a touch narrower), then two lines at the full size, which
+ * the plate has room for, and only then smaller; last, a little narrower on Archivo's width axis. Never below 10 px (the
+ * CSS floor); a long word breaks where TILE_NAME_BREAKS says. The first step that fits wins; the CSS estimate from the
+ * name's length is the first frame.
  */
 export const TILE_NAME_STEPS: readonly (readonly [lines: 1 | 2, scale: number, stretch?: number, oneWord?: true])[] = [
   [1, 1],
-  [1, 0.92],
-  [1, 0.86],
-  [1, 0.8],
-  // A one-word name narrows on Archivo's width axis on its one line before it breaks mid-word (Joe's polish list,
-  // 4 Dec 2026: "TESSEL-LATE" on the 104 px tiles, already at the 10 px floor). Names with spaces skip these.
-  [1, 0.8, 112, true],
-  [1, 0.8, 100, true],
-  [2, 0.92],
-  [2, 0.84],
-  [2, 0.76],
-  [2, 0.68],
-  [2, 0.6],
-  // Last: two lines a little narrower on Archivo's width axis (Don't Break the Chain on a 104 px tile).
-  [2, 0.6, 112],
-  [2, 0.6, 100],
+  [1, 0.95],
+  [1, 0.95, 101, true],
+  [2, 1],
+  [2, 0.95],
+  [2, 0.9],
+  [2, 0.86],
+  [2, 0.86, 100],
+  [2, 0.86, 94],
 ];
 
 /**
@@ -147,7 +142,7 @@ const fitKey = (el: HTMLElement): string | null => {
   const parent = el.parentElement;
   const row = parent?.getBoundingClientRect().width ?? 0;
   if (!parent || row <= 0) return null;
-  // The name is sized in container units of its tile (9.2cqw), so the tile's width too.
+  // The name is sized in container units of its tile (11.2cqw), so the tile's width too.
   const tile = el.closest(".jz-tile")?.getBoundingClientRect().width ?? 0;
   return `${el.textContent ?? ""}|${row}|${tile}`;
 };
@@ -359,8 +354,8 @@ function onRows(entries: ResizeObserverEntry[]): void {
   }
 }
 
-/** The card's name in the tile's bottom row: Archivo at its widest and heaviest, in capitals, fitted (TILE_NAME_STEPS). */
-function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
+/** The card's name on the plate: Archivo at its heaviest, fitted to the room left of the motif (TILE_NAME_STEPS). */
+function TileName({ text }: { text: ReactNode }) {
   const plain = nameText(text);
   const ref = useRef<HTMLSpanElement | null>(null);
   useIsoLayoutEffect(() => {
@@ -385,13 +380,8 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
     };
   }, [plain]);
   return (
-    <span ref={ref} className="jz-tile-name" data-lines={plain.length > 12 ? "2" : "1"}>
+    <span ref={ref} className="jz-tile-name" data-lines={plain.length > 10 ? "2" : "1"}>
       {withBreaks(text)}
-      {/* A word joiner: the motif stays on the name's last line, just after its last word. */}
-      <span className="jz-tile-motif-slot">
-        {"\u2060"}
-        <GameMotif type={type} size={12} className="jz-tile-motif" />
-      </span>
     </span>
   );
 }
@@ -488,11 +478,10 @@ function nameText(node: ReactNode): string {
  * M 100 or L (full width: the icon at 56 beside the name). Optional `name`, `best` (a score line) and
  * `charge` (0–1, a thin gold bar under it). With `onClick` it is a button named exactly the game's name.
  *
- * `size="card"` (stage 12 T1, the approved v5 frame): the art filling a rounded square with the fine light edge, a
- * soft dark fade at the bottom, the mastery stars (`stars`) just above the name, and the name bottom left in Archivo
- * at its widest and heaviest, in capitals, fitted to its row (TileName: it shrinks, then takes two lines, and is never
- * cut), with the game's motif small just to its right in the family's bright colour. The frame is live markup, never
- * baked into the art.
+ * `size="card"` is frame B (Joe's choice, 25 Dec 2026, drawn by Codex in PR 962): the art filling a rounded square at its
+ * full colour down to a flat plate, navy tinted 30 % with the game's category colour (motifColour). The plate carries the
+ * name on the left, one line or two (TileName, never cut), and the game's motif on the right; a tab on its top right holds
+ * the mastery stars (`stars`), so they stay level whatever the name. The frame is live markup, never baked into the art.
  */
 const PX = { s: 56, m: 100, l: 56, card: 160 } as const;
 
@@ -528,25 +517,27 @@ export function GameTile({
     const card = (
       <>
         <GameIcon type={type} size={iconSize ?? 160} tileStyle={tileStyle ?? null} />
-        <span aria-hidden="true" className="jz-tile-fade" />
+        <span aria-hidden="true" className="jz-tile-plate" data-tab={stars ? "" : undefined} />
         <CardFoot type={type}>
           {stars ? <Stars levels={stars} current={starLevel} /> : null}
           {name !== undefined ? (
             <span className="jz-tile-name-row">
-              <TileName text={name} type={type} />
+              <TileName text={name} />
+              <GameMotif type={type} size={12} className="jz-tile-motif" />
             </span>
           ) : null}
         </CardFoot>
       </>
     );
+    const tint = { "--tile-cat": motifColour(type), ...rest.style } as CSSProperties;
     if (rest.onClick)
       return (
-        <button type="button" data-jz="game-tile" data-size="card" data-interactive="" className={`jz-tile${className ? ` ${className}` : ""}`} {...rest}>
+        <button type="button" data-jz="game-tile" data-size="card" data-interactive="" className={`jz-tile${className ? ` ${className}` : ""}`} {...rest} style={tint}>
           {card}
         </button>
       );
     return (
-      <span data-jz="game-tile" data-size="card" className={`jz-tile${className ? ` ${className}` : ""}`}>
+      <span data-jz="game-tile" data-size="card" className={`jz-tile${className ? ` ${className}` : ""}`} style={tint}>
         {card}
       </span>
     );
