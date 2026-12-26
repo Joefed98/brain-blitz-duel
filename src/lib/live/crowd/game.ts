@@ -17,6 +17,7 @@ import { checkInputEvents, decodeInputEvents, type ArcadeInputEvent, type InputR
 import type { Level } from "@/lib/levels/levels";
 import { decodeLiveLog, encodeLiveLog, liveLogCap, liveLogFault } from "../field/codec";
 import { fieldChecksum } from "../field/game";
+import { liveNoResult, type LiveRules } from "../match/rules";
 
 /** The room's own limit (MAX_PLAYERS). A seat is the player's slot less one, so it never moves. */
 export const CROWD_SEATS = 16;
@@ -26,6 +27,8 @@ export interface CrowdSetup {
   level: Level;
   /** The dealt round's own numbers, copied from the stored puzzle (Hundred Metres: its hurdles). The game says what they mean. */
   deal: number[];
+  /** The rules for how it ends (../match/rules.ts); left out for a match dealt before them. */
+  rules?: LiveRules;
 }
 
 export interface CrowdStanding {
@@ -70,6 +73,8 @@ export interface CrowdGame<S extends { tick: number }> {
   standing: (state: S) => CrowdStanding;
   /** What players notice and must never see undone (who has finished, who is out): each change is stored before anybody hears of it. */
   marks: (state: S) => number[];
+  /** Whether somebody has already won (the first is home), so that it stands even if everybody then goes. Left out: only the end decides. */
+  won?: (state: S) => boolean;
   /** Every number that decides play, for the checksum two copies compare. */
   sums: (state: S) => number[];
 }
@@ -90,6 +95,15 @@ export interface CrowdResult extends CrowdStanding {
 export function crowdResult<S extends { tick: number }>(game: CrowdGame<S>, state: S, moves: readonly CrowdMove[]): CrowdResult {
   const seats = [...new Set(moves.filter(([t]) => t <= state.tick).map(([, seat]) => seat))].sort((a, b) => a - b);
   return { ...game.standing(state), endTick: state.tick, seats };
+}
+
+/** Why a finished match has no result, or null (../match/rules.ts). `stopped`: it ended because the last of them went. */
+export function crowdNoResult<S extends { tick: number }>(game: CrowdGame<S>, { rules }: CrowdSetup, ranked: boolean, state: S, stopped: boolean, { seats, places }: CrowdResult, moves: readonly CrowdMove[], logs: readonly (readonly unknown[])[]): string | null {
+  const field = new Set<number>();
+  for (const [t, seat, here] of moves) if (t <= state.tick) here ? field.add(seat) : field.delete(seat);
+  // Without `won`, a match played to its end is won there, whoever has gone since.
+  const won = game.won ? game.won(state) : game.isOver(state);
+  return liveNoResult({ rules, ranked, allGone: stopped || !field.size, won, winnersPlayed: seats.filter((seat) => places[seat] === 1).map((seat) => logs[seat]!.length > 0), rivalsCame: seats.length > 1 });
 }
 
 /** One tick of a match from its logs, each `cursor` moved on. The server, the phone and the replay all step through here. */

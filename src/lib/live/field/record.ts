@@ -64,6 +64,8 @@ export function decodeFieldRecord(raw: string, seats: number, runTicks = Number.
 export interface FieldReplay<S> {
   result: FieldResult;
   state: S;
+  /** Each seat's inputs. */
+  logs: ArcadeInputEvent[][];
   checkpoints: FieldCheckpoint[];
   /** True when the record isn't exactly what the replay gives. The replay's result stands either way. */
   flagged: boolean;
@@ -99,5 +101,5 @@ export function replayFieldRecord<S extends { tick: number }>(game: FieldGame<S>
     : final && final.checksum !== fieldChecksum(game.sums(state)) ? "it ended in another state"
     : final && final.winner !== result.winner ? "another winner"
     : null;
-  return { result, state, checkpoints, flagged: why !== null, ...(why ? { reason: why } : {}) };
+  return { result, state, logs, checkpoints, flagged: why !== null, ...(why ? { reason: why } : {}) };
 }

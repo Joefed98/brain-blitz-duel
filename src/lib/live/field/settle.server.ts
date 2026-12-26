@@ -19,10 +19,11 @@ import { gameIndexOf } from "@/lib/duel/betaRecord.server";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { resultColumns } from "@/lib/round/result";
-import { decide, settledAnswer, sameTerms, stands, termsFor, type Settled } from "../attempt/attempt.server";
+import { decide, noShowsLeft, settledAnswer, sameTerms, stands, termsFor, type Settled } from "../attempt/attempt.server";
 import { attemptDeadlines } from "../attempt/round";
 import { recordSum } from "../match/receipt";
 import { bodySigned, LIVE_SIGNATURE_HEADER } from "../match/sign";
+import { fieldNoResult } from "./game";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import { replayFieldRecord } from "./record";
 import { liveFieldOf, liveGraded, liveScores } from "./round";
@@ -41,7 +42,12 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
   if (!room) return held("no such room");
   const attempt = must(await readLiveAttempt(client, { duel_id: body.room, game_index: body.gi, round_number: body.round }));
   // Told before: a second call for the match that stands, a rematch since or not, is answered as the first was.
-  if (attempt && attempt.state !== "open") return attempt.record_sum === (body.record === null ? null : await recordSum(body.record)) ? stands(attempt) : held("another result stands");
+  if (attempt && attempt.state !== "open") {
+    if (attempt.record_sum !== (body.record === null ? null : await recordSum(body.record))) return held("another result stands");
+    // The first call may have stopped between the two.
+    if (attempt.state === "stored") await noShowsLeft(client, body.room, (body.noShow ?? []).map((seat) => body.slots[seat]!), now);
+    return stands(attempt);
+  }
   if (gameIndexOf(room) !== body.gi || !acceptsAnswers(room, body.round)) return held("the round is over");
   const pub = room.puzzles_public[body.round - 1];
   if (!pub) return held("no such round");
@@ -51,7 +57,7 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
   const game = games(stamp.id, stamp.rev);
   if (!game || game.seats !== body.slots.length) return held("not a live game here");
   const { seed } = puzzle as { seed?: number };
-  if (seed !== body.seed || body.setup.level !== puzzleLevel(puzzle)) return held("another deal");
+  if (seed !== body.seed || body.setup.level !== puzzleLevel(puzzle) || body.setup.rules !== stamp.rules) return held("another deal");
   const players = must(await readPlayers(client, room.id)) ?? [];
   const { record, setup, slots } = body;
   // The seats, their order and the terms are the ones fixed when the round opened.
@@ -61,8 +67,13 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
   const terms = termsFor(attempt, { ...body, manifest: { ...said, dark: false, t0: start }, start, deadlines: attemptDeadlines(puzzle, start) });
   if (record === null) return decide(client, terms, null, [], body.why ?? "somebody never came", now);
 
-  const { result, flagged, reason } = replayFieldRecord(game, seed, setup, record);
+  const { result, state, logs, flagged, reason } = replayFieldRecord(game, seed, setup, record);
   if (flagged) return held(`the record does not replay: ${reason ?? "changed"}`, true);
+  // A no-show lost before the first tick, and nobody else went.
+  const noShow = body.noShow ?? [];
+  if (noShow.length && (!body.ranked || !setup.rules || result.endTick !== 0 || result.left.join() !== noShow.join())) return held("a no-show who came", true);
+  const none = fieldNoResult(game, setup, body.ranked, state, result, logs, noShow);
+  if (none) return held(`a result for a match without one: ${none}`, true);
   const scores = liveScores(game, result);
   const graded = slots.map((_, seat) => liveGraded(stamp, setup, slots, record, result, seat, scores[seat]!));
   const out = await decide(client, terms, record, graded.map((g, seat) => ({ player_slot: slots[seat]!, ...resultColumns(g) })), null, now);
@@ -80,6 +91,7 @@ export async function storeLiveMatch(client: Db, body: FieldSettleBody, games: F
         props: { round: body.round, level: puzzleLevel(puzzle), live: `${stamp.id}@${stamp.rev}`, ...(body.late ? { late: body.late[seat] ?? 0 } : {}) },
       })),
     );
+  if (out.stored) await noShowsLeft(client, room.id, noShow.map((seat) => slots[seat]!), now);
   return out;
 }
 

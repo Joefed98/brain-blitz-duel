@@ -10,6 +10,7 @@
  */
 import { LEVELS, type Level } from "@/lib/levels/levels";
 import { LIVE_MAX_TICKET_CHARS, LIVE_ROLES, LIVE_ROLES_ON, type LiveRole } from "./protocol";
+import { LIVE_RULES, type LiveRules } from "./rules";
 
 export interface LiveFieldPart {
   decider: boolean;
@@ -17,6 +18,8 @@ export interface LiveFieldPart {
   slots: number[];
   /** Only in a ranked or knockout match (FieldSetup in ../field/game.ts). */
   mustWin?: true;
+  /** The rules for how it ends (rules.ts); left out for a round dealt before them. */
+  rules?: LiveRules;
   /** The round's own deadlines, server ms (../attempt/): the first player is in by the first, and no match is still on after the second. Both or neither. */
   joinBy?: number;
   playBy?: number;
@@ -60,10 +63,10 @@ function isInt(value: unknown, low: number, high: number): value is number {
 }
 
 function isFieldPart(value: unknown): boolean {
-  if (typeof value !== "object" || value === null || Object.keys(value).length !== 3 + ("mustWin" in value ? 1 : 0) + ("joinBy" in value ? 2 : 0)) return false;
-  const { decider, ranked, slots, mustWin = true, joinBy = 0, playBy = 0 } = value as { [K in keyof LiveFieldPart]?: unknown };
+  if (typeof value !== "object" || value === null || Object.keys(value).length !== 3 + ("mustWin" in value ? 1 : 0) + ("rules" in value ? 1 : 0) + ("joinBy" in value ? 2 : 0)) return false;
+  const { decider, ranked, slots, mustWin = true, rules = LIVE_RULES, joinBy = 0, playBy = 0 } = value as { [K in keyof LiveFieldPart]?: unknown };
   const seated = Array.isArray(slots) && slots.length > 0 && slots.length <= 16 && new Set(slots).size === slots.length && slots.every((s) => isInt(s, 1, 16));
-  return typeof decider === "boolean" && typeof ranked === "boolean" && mustWin === true && isInt(joinBy, 0, TIME_MAX) && isInt(playBy, joinBy, TIME_MAX) && ("playBy" in value) === ("joinBy" in value) && seated;
+  return typeof decider === "boolean" && typeof ranked === "boolean" && mustWin === true && rules === LIVE_RULES && isInt(joinBy, 0, TIME_MAX) && isInt(playBy, joinBy, TIME_MAX) && ("playBy" in value) === ("joinBy" in value) && seated;
 }
 
 /** Every field present, of the right kind and inside its range, and nothing else. */
@@ -163,5 +166,5 @@ export async function verifyLiveTicket(token: unknown, secret: string, nowMs: nu
 
 /** The parts of a ticket every ticket for the same round must share (its setup). */
 export function ticketSetupKey(ticket: LiveTicket): string {
-  return [ticket.room, ticket.gi, ticket.round, ticket.type, ticket.seed, ticket.rev, ticket.level, ticket.t0, ticket.dark, ticket.quiet, ...(ticket.field ? [ticket.field.decider, ticket.field.ranked, ...ticket.field.slots, ...(ticket.field.mustWin ? ["must win"] : []), ...(ticket.field.joinBy === undefined ? [] : [ticket.field.joinBy, ticket.field.playBy])] : [])].join("|");
+  return [ticket.room, ticket.gi, ticket.round, ticket.type, ticket.seed, ticket.rev, ticket.level, ticket.t0, ticket.dark, ticket.quiet, ...(ticket.field ? [ticket.field.decider, ticket.field.ranked, ...ticket.field.slots, ...(ticket.field.mustWin ? ["must win"] : []), ...(ticket.field.rules ? [`rules ${ticket.field.rules}`] : []), ...(ticket.field.joinBy === undefined ? [] : [ticket.field.joinBy, ticket.field.playBy])] : [])].join("|");
 }

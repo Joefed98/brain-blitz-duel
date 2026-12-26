@@ -3,6 +3,7 @@
  * (../match/sign.ts), and the strict reading of it. The main app's side is settle.server.ts. Pure.
  */
 import { LEVELS } from "@/lib/levels/levels";
+import { LIVE_RULES } from "../match/rules";
 import type { FieldResult, FieldSetup } from "./game";
 import type { FieldPlace } from "./host";
 
@@ -24,6 +25,8 @@ export interface FieldSettlement extends FieldPlace {
   why?: string;
   /** How many of each seat's inputs came later than the settling delay allows; left out when none did. */
   late?: number[];
+  /** A ranked match won because this seat never came: they count as leaving. */
+  noShow?: number[];
 }
 
 export type FieldSettleBody = FieldSettlement & { v: 1; kind: "field"; at: number };
@@ -47,8 +50,9 @@ export function readSettleBody(raw: string): FieldSettleBody | null {
     typeof b.room === "string" && UUID.test(b.room) && whole(b.gi, 0, 1_000_000) && whole(b.round, 1, 99) && whole(b.at, 0, 8.64e15) &&
     Array.isArray(b.slots) && b.slots.length > 0 && new Set(b.slots).size === b.slots.length && b.slots.every((s) => whole(s, 1, 16)) &&
     typeof b.game === "string" && whole(b.rev, 0, 1000) && whole(b.seed, -0x80000000, 0xffffffff) && typeof b.ranked === "boolean" &&
-    !!setup && typeof setup === "object" && typeof setup.decider === "boolean" && (!("mustWin" in setup) || setup.mustWin === true) && (LEVELS as readonly unknown[]).includes(setup.level) &&
+    !!setup && typeof setup === "object" && typeof setup.decider === "boolean" && (!("mustWin" in setup) || setup.mustWin === true) && (!("rules" in setup) || setup.rules === LIVE_RULES) && (LEVELS as readonly unknown[]).includes(setup.level) &&
     (b.why === undefined || (typeof b.why === "string" && b.why.length <= 80)) && (b.late === undefined || (Array.isArray(b.late) && b.late.every((n) => whole(n, 0, 1_000_000)))) &&
+    (b.noShow === undefined || (Array.isArray(b.noShow) && b.noShow.length === 1 && whole(b.noShow[0], 0, b.slots.length - 1))) &&
     (b.record === null ? b.result === null : typeof b.record === "string" && !!b.result && typeof b.result === "object");
   return ok ? (b as FieldSettleBody) : null;
 }

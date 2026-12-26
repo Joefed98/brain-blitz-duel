@@ -15,6 +15,7 @@ import type { DuelPlayerRow, DuelRow, PuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import type { CrowdManifest } from "../attempt/round";
 import { lookingOnDark } from "../lastRound";
+import { liveRulesOf } from "../match/rules";
 import { CROWD_SEATS } from "./game";
 import { crowdAppGameFor, type CrowdAppLookup } from "./games.server";
 import { signCrowdTicket } from "./protocol";
@@ -22,14 +23,14 @@ import { crowdFieldOf } from "./round";
 
 export type CrowdTicketAnswer = { ok: true; ticket: string } | { ok: false; message: string };
 
-/** The terms of the room's match in `round`, or why there can't be one: everybody in the room when it opens. `match`: a rated or tournament room. */
-export function crowdManifest(room: DuelRow, players: readonly DuelPlayerRow[], puzzle: PuzzleData, round: number, start: number, match: boolean, games: CrowdAppLookup = crowdAppGameFor): CrowdManifest | string {
+/** The terms of the room's match in `round`, or why there can't be one: everybody in the room when it opens. `match`: a rated or tournament room; `rated`: a rated one. */
+export function crowdManifest(room: DuelRow, players: readonly DuelPlayerRow[], puzzle: PuzzleData, round: number, start: number, match: boolean, games: CrowdAppLookup = crowdAppGameFor, rated = false): CrowdManifest | string {
   const stamp = crowdFieldOf(puzzle);
   const dealt = stamp && games(stamp.id, stamp.rev)?.deal(puzzle);
   const out = roomKnockout(room);
   const slots = players.filter((p) => p.status !== "left" && !out?.has(p.player_slot)).map((p) => p.player_slot).filter((slot) => slot >= 1 && slot <= CROWD_SEATS).sort((a, b) => a - b);
   if (!stamp || !dealt || !slots.length) return "This round isn’t played together.";
-  return { kind: "crowd", game: stamp.id, rev: stamp.rev, seed: dealt.seed, slots, ranked: match, dark: lookingOnDark(room, round, room.round_count ?? 0, match), t0: start, setup: { level: puzzleLevel(puzzle), deal: dealt.deal } };
+  return { kind: "crowd", game: stamp.id, rev: stamp.rev, seed: dealt.seed, slots, ranked: match, ...(rated ? { rated } : {}), dark: lookingOnDark(room, round, room.round_count ?? 0, match), t0: start, setup: { level: puzzleLevel(puzzle), deal: dealt.deal, ...liveRulesOf(stamp) } };
 }
 
 /** `who`: a signed-in player's account, or a TV whose code the caller has checked. `match`: a rated or tournament room. */
@@ -56,7 +57,7 @@ export async function crowdTicketFor(client: Db, who: { userId: string } | "tv",
   const ticket = await signCrowdTicket(
     {
       kind: "crowd", room: room.id, gi, round, game: terms.game, rev: terms.rev, seed: terms.seed, ...terms.setup, t0: terms.t0,
-      role: me ? "player" : "tv", slot: me?.player_slot ?? 0, slots: terms.slots, dark: terms.dark, exp: until ? until.playBy : Math.max(now, start) + puzzleDurationMs(puzzle), ...(until ?? {}),
+      role: me ? "player" : "tv", slot: me?.player_slot ?? 0, slots: terms.slots, dark: terms.dark, exp: until ? until.playBy : Math.max(now, start) + puzzleDurationMs(puzzle), ...(until ?? {}), ...(terms.rated && terms.setup.rules ? { ranked: true } : {}),
     },
     secret,
   );

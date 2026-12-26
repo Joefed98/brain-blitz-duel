@@ -18,7 +18,7 @@ import { fieldChecksum } from "../field/game";
 import type { FieldTake } from "../field/host";
 import { decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_HERE_MS, FIELD_AGAIN_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, type FieldSeatEvent, type FieldWireEvent, type LiveKept } from "../field/protocol";
 import { LiveMatchRows, type LiveRows } from "../field/rows";
-import { CROWD_CHECKPOINT_TICKS, CROWD_SEATS, crowdField, crowdLogCap, crowdResult, crowdTick, decodeCrowdRecord, encodeCrowdRecord, replayCrowdRecord, type AnyCrowdGame, type CrowdGameLookup, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
+import { CROWD_CHECKPOINT_TICKS, CROWD_SEATS, crowdField, crowdLogCap, crowdNoResult, crowdResult, crowdTick, decodeCrowdRecord, encodeCrowdRecord, replayCrowdRecord, type AnyCrowdGame, type CrowdGameLookup, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
 import {
   CROWD_AWAY_MS, CROWD_CLOCK_MS, CROWD_COUNTDOWN_MS, CROWD_FEWEST, CROWD_FRAME_MS, CROWD_GATHER_MS, CROWD_MSG_RATE, CROWD_RESUME_MS, CROWD_WAIT_MS, crowdKey, verifyCrowdTicket,
   type CrowdServerMessage,
@@ -46,6 +46,10 @@ export interface CrowdRow {
   /** The round's own deadlines, server ms: when the waiting ends, and no match still on after the second. */
   joinBy?: number;
   playBy?: number;
+  /** A rated match under rules 1: whoever is there when the waiting ends runs, even alone. */
+  ranked?: true;
+  /** In one, the seats that had not come when it began, and haven't since. */
+  never?: number[];
   /** The seats worth waiting for before the start: everybody who was in the room as a ticket was made. */
   expect: number[];
   /** Settled to this tick, on these inputs, and every coming and going, those still to happen included. */
@@ -61,8 +65,8 @@ export interface CrowdRow {
   heard?: number[];
   /** How many of each seat's inputs came too late for the tick they were made on. */
   late?: number[];
-  /** Once over: the stored record, or null for a void match. `bad`: the record did not replay, and nothing is to be believed of it. */
-  done?: { record: string | null; result: CrowdResult | null; bad?: string; why?: string };
+  /** Once over: the stored record, or null for a void match. `bad`: the record did not replay, and nothing is to be believed of it. `noShow`: the seats that never came to a ranked one. */
+  done?: { record: string | null; result: CrowdResult | null; bad?: string; why?: string; noShow?: number[] };
 }
 
 export interface CrowdStore {
@@ -231,9 +235,9 @@ export class CrowdHost {
     const expect = t.slots.map((s) => s - 1);
     if (!this.row) {
       if (t.joinBy !== undefined && now >= t.joinBy) return no("the round has gone on without you");
-      const setup: CrowdSetup = { level: t.level, deal: t.deal };
+      const setup: CrowdSetup = { level: t.level, deal: t.deal, ...(t.rules ? { rules: t.rules } : {}) };
       this.row = {
-        key, room: t.room, gi: t.gi, round: t.round, game: t.game, rev: t.rev, seed: t.seed, setup, t0: t.t0, ...(t.joinBy === undefined ? {} : { joinBy: t.joinBy }), ...(t.playBy === undefined ? {} : { playBy: t.playBy }),
+        key, room: t.room, gi: t.gi, round: t.round, game: t.game, rev: t.rev, seed: t.seed, setup, ...(t.ranked ? { ranked: true as const } : {}), t0: t.t0, ...(t.joinBy === undefined ? {} : { joinBy: t.joinBy }), ...(t.playBy === undefined ? {} : { playBy: t.playBy }),
         expect, through: 0, logs: Array.from({ length: CROWD_SEATS }, () => []), taken: [], moves: [], clock: null,
       };
       this.open(this.row);
@@ -252,6 +256,12 @@ export class CrowdHost {
       this.gather(now);
       const begun = this.gathered(now);
       return begun.length ? begun : [{ to: seat, msg: { v: 1, m: "you", seat } }, this.waitAll(now)];
+    }
+    const row = this.row!;
+    if (row.never?.includes(seat)) {
+      // Late, but here: they lose this race and haven't left.
+      row.never = row.never.filter((n) => n !== seat);
+      this.save();
     }
     this.come(seat, now);
     return [...out, { to: seat, msg: this.startMessage(seat, now) }];
@@ -427,13 +437,16 @@ export class CrowdHost {
     const row = this.row!;
     const endTick = this.state.tick;
     row.moves = row.moves.filter(([t]) => t <= endTick);
-    const final = { checksum: fieldChecksum(game.sums(this.state)), places: crowdResult(game, this.state, row.moves).places };
+    const result = crowdResult(game, this.state, row.moves);
+    const why = crowdNoResult(game, row.setup, !!row.ranked, this.state, stopped, result, row.moves, row.logs);
+    if (why) return this.void(why);
+    const final = { checksum: fieldChecksum(game.sums(this.state)), places: result.places };
     const record = encodeCrowdRecord({ seed: row.seed, endTick, stopped, moves: row.moves, logs: row.logs, checkpoints: this.checkpoints, final });
     const replay = replayCrowdRecord(game, row.seed, row.setup, record);
     // The replay is the arbiter. A difference would be a bug in this file: nobody is told a result, and the main app keeps
     // the record to be looked at.
     if (replay.flagged) console.error("[crowd] the record does not replay", { reason: replay.reason, key: row.key });
-    row.done = { record, result: replay.result, ...(replay.flagged ? { bad: replay.reason ?? "changed" } : {}) };
+    row.done = { record, result: replay.result, ...(replay.flagged ? { bad: replay.reason ?? "changed" } : {}), ...(row.never?.length ? { noShow: row.never } : {}) };
     this.save();
   }
 
@@ -459,6 +472,7 @@ export class CrowdHost {
     const first = row.clock === null;
     this.clock = row.clock = { at: first ? Math.max(row.t0, now + CROWD_COUNTDOWN_MS) : now + CROWD_RESUME_MS, tick: this.state.tick };
     delete row.since;
+    if (first && row.ranked) row.never = row.expect.filter((seat) => !this.seats[seat]!.heardAt);
     // Everybody's silence counts from here. A seat still away leaves the field ten seconds on.
     for (const s of this.seats) s.heardAt = now;
     this.seats.forEach((s, seat) => s.in && this.come(seat, now));
@@ -479,6 +493,11 @@ export class CrowdHost {
   /** When the waiting ends, whoever has come. */
   private giveUpAt(since: number): number {
     return since + CROWD_WAIT_MS;
+  }
+
+  /** The fewest it can go ahead with once the waiting ends: in a ranked match the one who came, so that a no-show loses to them. */
+  private fewest(): number {
+    return this.row!.clock || this.row!.ranked ? 1 : CROWD_FEWEST;
   }
 
   /** The waiting match begun, if everybody it waits for is there, or enough of them and long enough waited. */
@@ -512,7 +531,7 @@ export class CrowdHost {
     // Who was there at that moment, whenever this looks.
     const here = this.here(until).length;
     if (until === playBy) this.void("it ran out of time");
-    else if (here >= (this.row.clock ? 1 : CROWD_FEWEST)) return this.begin(now);
+    else if (here >= this.fewest()) return this.begin(now);
     else if (this.row.clock) this.finish(true);
     // One player and nobody else: no match was played, and nothing is scored.
     else this.void("nobody came to play against");
@@ -587,8 +606,8 @@ export class CrowdHost {
   private waitMessage(now: number): Extract<CrowdServerMessage, { m: "wait" }> {
     const since = this.gather(now);
     const here = this.here(now);
-    const enough = here.length >= CROWD_FEWEST;
-    return { v: 1, m: "wait", in: here, enough, by: enough ? Math.min(since + CROWD_GATHER_MS, this.giveUpAt(since)) : this.giveUpAt(since), now };
+    const soon = here.length >= CROWD_FEWEST;
+    return { v: 1, m: "wait", in: here, enough: soon || (!this.row!.clock && here.length >= this.fewest()), by: soon ? Math.min(since + CROWD_GATHER_MS, this.giveUpAt(since)) : this.giveUpAt(since), now };
   }
 
   private waitAll(now: number): CrowdOut {

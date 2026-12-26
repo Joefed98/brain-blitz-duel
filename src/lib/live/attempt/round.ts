@@ -22,7 +22,7 @@ interface Terms {
   /** The round's own start, server ms. */
   t0: number;
 }
-export type LiveManifest = (Terms & { kind: "field"; setup: FieldSetup }) | (Terms & { kind: "crowd"; setup: CrowdSetup }) | { kind: "none"; why: string };
+export type LiveManifest = (Terms & { kind: "field"; setup: FieldSetup }) | (Terms & { kind: "crowd"; setup: CrowdSetup; /** A rated match; `ranked` here is a tournament's too. */ rated?: boolean }) | { kind: "none"; why: string };
 export type FieldManifest = Extract<LiveManifest, { kind: "field" }>;
 export type CrowdManifest = Extract<LiveManifest, { kind: "crowd" }>;
 

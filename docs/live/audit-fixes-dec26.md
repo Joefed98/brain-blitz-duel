@@ -17,6 +17,7 @@ passed ten times out of ten (`scripts/repeat-check.ts`).
 | `live-verdict-check` | 10 | 21 of 57 | passes |
 | `live-show-line-check` | 12, 13 | 25 of 28 | passes |
 | `live-gate-check` | 11, 14, 15, 17 | 18 of 48 | passes |
+| `live-rules-check` | Joe's seven rules | see that section | passes |
 
 ## What is not finished
 
@@ -50,7 +51,7 @@ app's word comes, so nobody is told they won something that wasn't stored.
 
 Each player's ten seconds are their own, counted from when they were last heard. They run out at that moment, whoever speaks next and
 however late the alarm is, and nothing is played past it. An open socket that says nothing no longer counts as a player.
-**Joe's rules are unchanged**: ten seconds away forfeits, both gone ends as it stood.
+Ten seconds away forfeits, as before. What happens when both have gone is Joe's rule 1, below.
 One side effect: when one player's time has run out and the other has been quiet for 3 to 10 seconds, the match stands still until they
 speak or reach their own ten seconds.
 
@@ -136,7 +137,7 @@ room's last round, on purpose. The app never joins them then, so no player sees 
 
 Run in the cloud session on 26 December, one by one, not as the full suite. No check timed out.
 
-**Pass:** `beta-recording-check`, `ci-shards-check`, `cups-server-check`, `daily-tournaments-play-check`, `design-lint-check`, `event-feed-check`, `final-hold-check`, `final-round-check`, `follow-check`, `game-catalogue-check`, `ghosts-check`, `live-art-motion-check`, `live-attempt-check`, `live-blockzone-check`, `live-bundle-check`, `live-channel-check`, `live-crowd-check`, `live-crowd-settle-check`, `live-crowd-worker-check`, `live-cueball-check`, `live-curlchamp-check`, `live-feed-check`, `live-field-check`, `live-field-worker-check`, `live-gate-check`, `live-host-check`, `live-judge-check`, `live-legal-check`, `live-log-check`, `live-protocol-check`, `live-puck-rush-check`, `live-rally-check`, `live-reactions-check`, `live-score-publisher-check`, `live-secret-check`, `live-settle-check`, `live-show-app-check`, `live-show-check`, `live-show-line-check`, `live-show-tv-check`, `live-show-worker-check`, `live-silence-check`, `live-sprint-check`, `live-standings-check`, `live-verdict-check`, `live-wake-check`, `live-worker-check`, `migrations-check`, `no-side-effect-imports-check`, `place-rule-check`, `place-seats-check`, `public-ids-check`, `puzzle-score-rev-check`, `rated-broken-log-check`, `rated-honest-log-check`, `rated-matchmaking-check`, `rated-multi-check`, `rated-multi-server-check`, `rated-play-check`, `rated-server-check`, `rated-win-count-check`, `replay-access-check`, `reveal-score-check`, `room-16-check`, `room-draft-check`, `room-formats-check`, `room-late-run-check`, `room-moments-check`, `room-rounds-check`, `room-scoring-check`, `room-scoring-default-check`, `room-start-check`, `room-veto-check`, `rooms-tv-fixes-check`, `score-row-check`, `security-fixes-check`, `security-rooms-check`, `server-input-check`, `server-task-check`, `sound-moments-check`, `storm-check`, `tie-break-check`, `tie-display-check`, `tournament-events-check`, `tournament-events-server-check`, `tournaments-check`, `tournaments-screens-check`, `tv-check`, `tv-connect-check`, `winner-name-fit-check`, and the type checks of the app and of `workers/live`.
+**Pass:** `beta-recording-check`, `ci-shards-check`, `cups-server-check`, `daily-tournaments-play-check`, `design-lint-check`, `event-feed-check`, `final-hold-check`, `final-round-check`, `follow-check`, `game-catalogue-check`, `ghosts-check`, `live-art-motion-check`, `live-attempt-check`, `live-blockzone-check`, `live-bundle-check`, `live-channel-check`, `live-crowd-check`, `live-crowd-settle-check`, `live-crowd-worker-check`, `live-cueball-check`, `live-curlchamp-check`, `live-feed-check`, `live-field-check`, `live-field-worker-check`, `live-gate-check`, `live-host-check`, `live-judge-check`, `live-legal-check`, `live-log-check`, `live-protocol-check`, `live-puck-rush-check`, `live-rally-check`, `live-reactions-check`, `live-rules-check`, `live-score-publisher-check`, `live-secret-check`, `live-settle-check`, `live-show-app-check`, `live-show-check`, `live-show-line-check`, `live-show-tv-check`, `live-show-worker-check`, `live-silence-check`, `live-sprint-check`, `live-standings-check`, `live-verdict-check`, `live-wake-check`, `live-worker-check`, `migrations-check`, `no-side-effect-imports-check`, `place-rule-check`, `place-seats-check`, `public-ids-check`, `puzzle-score-rev-check`, `rated-broken-log-check`, `rated-honest-log-check`, `rated-matchmaking-check`, `rated-multi-check`, `rated-multi-server-check`, `rated-play-check`, `rated-server-check`, `rated-win-count-check`, `replay-access-check`, `reveal-score-check`, `room-16-check`, `room-draft-check`, `room-formats-check`, `room-late-run-check`, `room-moments-check`, `room-rounds-check`, `room-scoring-check`, `room-scoring-default-check`, `room-start-check`, `room-veto-check`, `rooms-tv-fixes-check`, `score-row-check`, `security-fixes-check`, `security-rooms-check`, `server-input-check`, `server-task-check`, `sound-moments-check`, `storm-check`, `tie-break-check`, `tie-display-check`, `tournament-events-check`, `tournament-events-server-check`, `tournaments-check`, `tournaments-screens-check`, `tv-check`, `tv-connect-check`, `winner-name-fit-check`, and the type checks of the app and of `workers/live`.
 
 **Fail:**
 
@@ -159,19 +160,33 @@ Run in the cloud session on 26 December, one by one, not as the full suite. No c
      in five kinds of room, a player still playing, one who has finished, somebody not in the room and the TV can neither read nor send
      on `race-ghosts-…:3`, where both players could before. It fails without the new migration.
 
-## Waiting for Joe
+## Joe's seven rules
 
-### Rules, kept as they are meanwhile
+Joe answered the audit's seven questions on 26 December 2026. They hold for new rounds only: a live round dealt from now on carries
+`rules: 1` in its stamp, and so in its terms, its tickets and its record (`src/lib/live/match/rules.ts`). A round without it ends and replays
+as it did. The live server applies them, and the app checks them again before it stores anything. `live-rules-check` proves all seven, on the
+real match code and in rooms on a local database.
 
-1. **Both players go silent with the score uneven.** Today the match ends as it stood, so the one ahead wins, even by an automatic serve. Should it
-   be no result?
-2. **Connected but not playing.** Two idle players can still produce a ranked winner. Should a ranked win need the winner to have played?
-3. **A ranked no-show.** The player who came wins. If neither comes, or the live server is down, the game counts for nobody. Is that right, and
-   should it count as leaving?
-4. **A win on 0 points.** Under the placing rule 0 earns nothing, so a live winner on 0 gets no position points and doesn't win a draft game.
-5. **Must have a winner, still level at the end.** The match is stored as a draw and the ranked or tournament tie-breaks decide.
-6. **A drawn live round in a knockout** with uneven scores: the lower score goes out.
-7. **Two runners in a 16-seat race** start after 6 seconds. Is that enough for a ranked race?
+| | Joe's answer | How it is built |
+|---|---|---|
+| 1 | Both players silent: no result, unless one had already won enough to decide the match | The round ends with nothing scored. A match won before their time ran out was over, and stands. So does a lead nobody could still catch: Curl Champ says when that is (its last end, more points ahead than the other side has stones left). In the other games either side can still win until the match is over. A room's race stands once somebody is home. |
+| 2 | A connected player who never plays can't win a ranked match on play, only when the rival never came | "Never plays" is no input at all taken by the server. If such a player comes out ahead, or the rival plays and then leaves, the round has no result. Before this, two players who never touched ranked Rally still produced a winner, 5–4. |
+| 3 | A ranked no-show loses to whoever came, and counts as leaving. Neither came, or the server is down: nobody scores, nobody is marked | The live server names who never came, and the app marks them as if they had pressed Leave at that moment, once. The usual twenty seconds follow, so a two-player match is then lost. In a ranked race the one who came used to get nothing: now they run after the full 15 second wait, and win. |
+| 4 | A live winner on 0 points earns no placing points | Already so. Now checked. |
+| 5 | Must have a winner, ends level: store a draw, then the usual tie-breaks | Already so. Now checked on a ranked Curl Champ match level to the end. |
+| 6 | A knockout's drawn live round sends the lower score out, then the usual tie-breaks | Already so. Now checked: the lower score, then more time used, then the room's own draw. |
+| 7 | Two runners are enough for a ranked race | Already so. Now checked with two of sixteen, through to their stored results. |
+
+With rules 1 and 2 taken out, 10 of the check's 62 lines fail; without the leaving mark, 5; without the lone runner, 3.
+
+**Worth knowing:**
+
+- A pair's no-show is whoever isn't there when the 15 second wait ends. Coming in after that is too late: the match is over, and they still
+  count as having left. In a race, somebody who comes after the start just loses the race and isn't marked.
+- A tournament's match is not a ranked one here, as before: a no-show there still leaves the round without a result.
+- **The ranked rule for both players vanishing isn't on this branch.** Rule 1 covers the live round. After it, the ranked match itself still
+  goes by the batch's rule: with everybody gone, whoever was seen last wins. That fix belongs to the ranked economy work
+  (`claude/ranked-economy-fixes-dec26`, not pushed yet), so the two must be joined before live ranked play is switched on.
 
 ## Only real Cloudflare and two phones can prove
 

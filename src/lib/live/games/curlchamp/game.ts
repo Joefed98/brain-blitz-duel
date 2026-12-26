@@ -102,6 +102,17 @@ export function curlChampLiveWith(t: CurlChampLiveTuning): FieldGame<CurlChampLi
       };
     },
     isOver: (table) => table.over,
+    // Ahead on the ends counted by more than the other's stones could still score: those they have left, and those of theirs lying on the ice.
+    won: ({ sheet, owner, left, extras, ends, banked, clearAt }) => {
+      if (extras || clearAt) return null;
+      const most = (seat: number): number => {
+        const theirs = owner.flatMap((who, i) => (who === seat ? [sheet.live[i]!] : []));
+        // One still on its way is among those they have left.
+        const lying = theirs.length > t.stones - left[seat]! ? theirs.slice(0, -1) : theirs;
+        return left[seat]! + lying.filter(Boolean).length + (t.ends - 1 - ends) * t.stones;
+      };
+      return [0, 1].find((seat) => banked[seat]! - banked[1 - seat]! > most(1 - seat)) ?? null;
+    },
     standing: ({ points }) => ({ points: [...points], winner: points[0] === points[1] ? null : points[0] > points[1] ? 0 : 1 }),
     score: (result, seat) => Math.min(200, result.points[seat]! * t.stoneScore),
     sums: (table) => [table.tick, ...table.left, table.began, table.ends, table.extras, table.clearAt, table.over ? 1 : 0, table.mark?.seat ?? -1, table.mark?.x ?? 0, table.mark?.y ?? 0, ...table.banked, ...table.points, ...table.owner, ...sheetSums(table.sheet)],

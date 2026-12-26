@@ -6,6 +6,7 @@
  */
 import type { Graded } from "@/lib/duel/resultShape";
 import type { PuzzleData } from "@/lib/duel/types";
+import { liveRulesOf, type LiveRules } from "../match/rules";
 import type { AnyFieldGame, FieldResult, FieldSetup } from "./game";
 import { FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_RESUME_MS, FIELD_WAIT_MS } from "./protocol";
 
@@ -13,6 +14,8 @@ import { FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_RESUME_MS, FIELD_WAIT_MS } fro
 export interface LiveFieldStamp {
   id: string;
   rev: number;
+  /** The rules for how a match ends (../match/rules.ts); left out before 26 Dec 2026. */
+  rules?: LiveRules;
 }
 
 /** Whether a room would need this round to settle who won it: the last one, with nothing between the two so far. */
@@ -22,7 +25,7 @@ export function liveDecider(round: number, roundCount: number, lead: number): bo
 
 export function liveFieldOf(puzzle: PuzzleData | null | undefined): LiveFieldStamp | null {
   const s = (puzzle as { liveField?: Partial<LiveFieldStamp> } | null | undefined)?.liveField;
-  return s && typeof s.id === "string" && typeof s.rev === "number" ? { id: s.id, rev: s.rev } : null;
+  return s && typeof s.id === "string" && typeof s.rev === "number" ? { id: s.id, rev: s.rev, ...liveRulesOf(s) } : null;
 }
 
 /** The longest a live round's phase can need: the wait, the count, the match, and two restarts. The settle ends it sooner. */
@@ -30,9 +33,9 @@ export const liveRoundMs = (game: AnyFieldGame): number =>
   FIELD_WAIT_MS + FIELD_COUNTDOWN_MS + Math.ceil(((game.runTicks + game.delayTicks) * 1000) / 60) + 2 * (FIELD_AWAY_MS + FIELD_RESUME_MS);
 
 /** An ordinary dealt puzzle as a live round: its own type, seed and level (Normal for a game with only the one), played as this live game. */
-export function dealtLive<T extends PuzzleData>(puzzle: T, game: AnyFieldGame): T {
+export function dealtLive<T extends PuzzleData>(puzzle: T, game: AnyFieldGame, rules?: LiveRules): T {
   const { level, ...rest } = puzzle as T & { level?: unknown };
-  return { ...(rest as T), ...(level === undefined || game.oneLevel ? {} : { level }), liveField: { id: game.id, rev: game.rev }, timeLimitMs: liveRoundMs(game) };
+  return { ...(rest as T), ...(level === undefined || game.oneLevel ? {} : { level }), liveField: { id: game.id, rev: game.rev, ...(rules ? { rules } : {}) }, timeLimitMs: liveRoundMs(game) };
 }
 
 /** `extra.live` on each stored result: with the round's seed, all a replay needs. */

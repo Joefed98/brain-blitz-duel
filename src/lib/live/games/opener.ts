@@ -40,7 +40,7 @@ export interface OpenedSpec<T> extends TurnsSpec<T> {
 }
 
 export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: OpenedSpec<T>): FieldGame<OpenedState<O, T>> {
-  const game = turnsGame(spec);
+  const { won, ...game } = turnsGame(spec);
   return {
     ...game,
     runTicks: opener.maxTicks + opener.showTicks + game.runTicks,
@@ -56,6 +56,7 @@ export function openedTurnsGame<O, T>(opener: OpenerSpec<O>, spec: OpenedSpec<T>
     },
     isOver: (s) => s.openedAt > 0 && s.tick > s.openedAt && game.isOver(s.play),
     standing: (s) => game.standing(s.play),
+    ...(won ? { won: (s: OpenedState<O, T>) => won(s.play) } : {}),
     sums: (s) => [s.tick, s.openedAt, ...opener.sums(s.opener), ...game.sums(s.play)],
     counts: (s, seat, input, made) =>
       !s.openedAt ? s.tick >= opener.since(s.opener) && made > opener.since(s.opener)

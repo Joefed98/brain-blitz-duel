@@ -21,7 +21,7 @@
 import { clampInt, TICKS_PER_SECOND, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import { ticketSetupKey, verifyLiveTicket } from "../match/ticket";
 import { liveLogCap } from "./codec";
-import { fieldChecksum, fieldResult, type AnyFieldGame, type FieldResult, type FieldSetup } from "./game";
+import { fieldChecksum, fieldNoResult, fieldResult, type AnyFieldGame, type FieldResult, type FieldSetup } from "./game";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import {
   decodeFieldMessage, FIELD_AHEAD_TICKS, FIELD_AWAY_MS, FIELD_COUNTDOWN_MS, FIELD_FRAME_MS, FIELD_HERE_MS, FIELD_MSG_RATE, FIELD_RESUME_MS, FIELD_AGAIN_MS, FIELD_SHOW_MS, FIELD_STORE_TICKS, FIELD_WAIT_MS,
@@ -73,8 +73,8 @@ export interface FieldRow extends FieldPlace {
   heard?: number[];
   /** How many of each seat's inputs came too late for the tick they were made on. */
   late?: number[];
-  /** Once over: the stored record, or null for a void match. `bad`: the record did not replay, and nothing is to be believed of it. */
-  done?: { record: string | null; result: FieldResult | null; bad?: string; why?: string };
+  /** Once over: the stored record, or null for a void match. `bad`: the record did not replay, and nothing is to be believed of it. `noShow`: the seat that never came to a ranked one. */
+  done?: { record: string | null; result: FieldResult | null; bad?: string; why?: string; noShow?: number[] };
 }
 
 export interface FieldStore {
@@ -198,8 +198,8 @@ export class FieldHost {
   settlement(): FieldSettlement | null {
     if (!this.row?.done) return null;
     const { room, gi, round, slots, game, rev, seed, setup, ranked, late, done } = this.row;
-    const { record, result, why } = done;
-    return { room, gi, round, slots, game, rev, seed, setup, ranked, record, result, ...(late?.some(Boolean) ? { late } : {}), ...(why ? { why } : {}) };
+    const { record, result, why, noShow } = done;
+    return { room, gi, round, slots, game, rev, seed, setup, ranked, record, result, ...(late?.some(Boolean) ? { late } : {}), ...(why ? { why } : {}), ...(noShow ? { noShow } : {}) };
   }
 
   /** What the main app said of the finished match: everybody still here is told. */
@@ -235,7 +235,7 @@ export class FieldHost {
     if (!this.row) {
       const { joinBy, playBy } = t.field ?? {};
       if (joinBy !== undefined && now >= joinBy) return no("the round has gone on without you");
-      const setup: FieldSetup = { level: t.level, decider: t.field?.decider ?? false, ...(t.field?.mustWin ? { mustWin: true } : {}) };
+      const setup: FieldSetup = { level: t.level, decider: t.field?.decider ?? false, ...(t.field?.mustWin ? { mustWin: true } : {}), ...(t.field?.rules ? { rules: t.field.rules } : {}) };
       this.row = {
         room: t.room, gi: t.gi, round: t.round, slots, key, game: t.type, rev: t.rev, seed: t.seed, setup, ranked: t.field?.ranked ?? false, t0: t.t0,
         ...(joinBy === undefined ? {} : { joinBy }), ...(playBy === undefined ? {} : { playBy }),
@@ -405,18 +405,20 @@ export class FieldHost {
     this.unsaved = [];
   }
 
-  /** The match is over here: played out, or ended because the seats in `left` have gone. */
-  private finish(left: number[]): void {
+  /** The match is over here: played out, or ended because the seats in `left` have gone (`noShow`: or never came). */
+  private finish(left: number[], noShow: number[] = []): void {
     const game = this.game!;
     const row = this.row!;
     const result = fieldResult(game, this.state, left);
+    const why = fieldNoResult(game, row.setup, row.ranked, this.state, result, row.logs, noShow);
+    if (why) return this.void(why);
     const final = { checksum: fieldChecksum(game.sums(this.state)), winner: result.winner };
     const record = encodeFieldRecord({ seed: row.seed, points: result.points, logs: row.logs, endTick: result.endTick, checkpoints: this.checkpoints, left, final });
     const replay = replayFieldRecord(game, row.seed, row.setup, record);
     // The replay is the arbiter, here as everywhere. A difference would be a bug in this file: nobody is told a result, and
     // the main app keeps the record to be looked at.
     if (replay.flagged) console.error("[field] the record does not replay", { reason: replay.reason, key: row.key });
-    row.done = { record, result: replay.result, ...(replay.flagged ? { bad: replay.reason ?? "changed" } : {}) };
+    row.done = { record, result: replay.result, ...(replay.flagged ? { bad: replay.reason ?? "changed" } : {}), ...(row.setup.rules && noShow.length ? { noShow } : {}) };
     this.save();
   }
 
@@ -467,7 +469,7 @@ export class FieldHost {
       const left = this.seats.flatMap((s, seat) => (this.here(s, waitUntil) ? [] : [seat]));
       if (playBy <= waitUntil) this.void("it ran out of time");
       else if (!left.length) return this.begin(now);
-      else if (clock || (this.row.ranked && left.length < this.seats.length)) this.finish(left);
+      else if (clock || (this.row.ranked && left.length < this.seats.length)) this.finish(left, clock ? [] : left);
       else this.void("somebody never came");
     }
     return this.done ? this.all(() => this.doneMessage()) : [];

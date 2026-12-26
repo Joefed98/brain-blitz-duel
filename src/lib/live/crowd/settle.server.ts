@@ -20,11 +20,12 @@ import type { Graded } from "@/lib/duel/resultShape";
 import { mergePuzzle } from "@/lib/duel/secrets";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { resultColumns } from "@/lib/round/result";
-import { decide, sameTerms, settledAnswer, stands, termsFor, type Settled } from "../attempt/attempt.server";
+import { decide, noShowsLeft, sameTerms, settledAnswer, stands, termsFor, type Settled } from "../attempt/attempt.server";
 import { attemptDeadlines, type CrowdManifest } from "../attempt/round";
 import { recordSum } from "../match/receipt";
 import { bodySigned, LIVE_SIGNATURE_HEADER } from "../match/sign";
-import { replayCrowdRecord } from "./game";
+import { liveRulesOf } from "../match/rules";
+import { crowdNoResult, replayCrowdRecord } from "./game";
 import { crowdAppGameFor, type CrowdAppLookup } from "./games.server";
 import { crowdFieldOf, ownPuzzle } from "./round";
 import { scoresInOrder } from "./scores";
@@ -53,7 +54,12 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
   const room = must(await readRoom(client, body.room));
   if (!room) return held("no such room");
   const attempt = must(await readLiveAttempt(client, { duel_id: body.room, game_index: body.gi, round_number: body.round }));
-  if (attempt && attempt.state !== "open") return attempt.record_sum === (body.record === null ? null : await recordSum(body.record)) ? stands(attempt) : held("another result stands");
+  if (attempt && attempt.state !== "open") {
+    if (attempt.record_sum !== (body.record === null ? null : await recordSum(body.record))) return held("another result stands");
+    // The first call may have stopped between the two.
+    if (attempt.state === "stored") await noShowsLeft(client, body.room, (body.noShow ?? []).map((seat) => seat + 1), now);
+    return stands(attempt);
+  }
   if (gameIndexOf(room) !== body.gi || !acceptsAnswers(room, body.round)) return held("the round is over");
   const pub = room.puzzles_public[body.round - 1];
   if (!pub) return held("no such round");
@@ -63,8 +69,8 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
   const app = games(stamp.id, stamp.rev);
   const dealt = app?.deal(puzzle);
   if (!app || !dealt) return held("not a live game here");
-  const setup = { level: puzzleLevel(puzzle), deal: dealt.deal };
-  if (dealt.seed !== body.seed || body.setup.level !== setup.level || body.setup.deal.join() !== setup.deal.join()) return held("another deal");
+  const setup = { level: puzzleLevel(puzzle), deal: dealt.deal, ...liveRulesOf(stamp) };
+  if (dealt.seed !== body.seed || body.setup.level !== setup.level || body.setup.deal.join() !== setup.deal.join() || body.setup.rules !== setup.rules) return held("another deal");
   const players = must(await readPlayers(client, room.id)) ?? [];
   const start = Date.parse(room.phase_started_at ?? "") || now;
   const said = { kind: "crowd", game: stamp.id, rev: stamp.rev, seed: dealt.seed, setup } as const;
@@ -77,6 +83,11 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
   // Only those the round was opened for: anybody else in it is a fault to look at, never dropped in silence.
   const { slots } = terms.manifest as CrowdManifest;
   if (replay.result.seats.some((seat) => !slots.includes(seat + 1))) return held("a runner who isn't in the round", true);
+  const noShow = body.noShow ?? [];
+  const { rated = false } = terms.manifest as CrowdManifest;
+  if (noShow.length && (!rated || !setup.rules || noShow.some((seat) => !slots.includes(seat + 1) || replay.result.seats.includes(seat)))) return held("a no-show who came", true);
+  const none = crowdNoResult(app.game, setup, rated, replay.state, replay.record.stopped, replay.result, replay.record.moves, replay.record.logs);
+  if (none) return held(`a result for a match without one: ${none}`, true);
   // Everybody who ran is graded and has their place, so the scores handed out in finishing order are the race's own whoever
   // has left the room since. A player who has gone from it altogether has no row to add; the others keep theirs.
   const ran = replay.result.seats.map((seat) => ({ player: players.find((p) => p.player_slot === seat + 1), seat, g: app.grade(puzzle, replay, seat) }));
@@ -95,6 +106,7 @@ export async function storeCrowdMatch(client: Db, body: CrowdSettleBody, games: 
         durationMs: Math.round((replay.result.endTick * 1000) / 60), roomId: room.id, props: { round: body.round, level: setup.level, live: `${stamp.id}@${stamp.rev}`, ...(body.late ? { late: body.late[seat] ?? 0 } : {}) },
       })),
     );
+  if (out.stored) await noShowsLeft(client, room.id, noShow.map((seat) => seat + 1), now);
   return out;
 }
 

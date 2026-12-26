@@ -65,7 +65,7 @@ async function termsOf(client: Db, room: DuelRow, start: number): Promise<Omit<L
   ]);
   const puzzle = mergePuzzle(room.puzzles_public[round - 1]!, secrets[round - 1]);
   const made: LiveManifest | string = crowdFieldOf(puzzle)
-    ? crowdManifest(room, players, puzzle, round, start, match.ranked || match.tournament)
+    ? crowdManifest(room, players, puzzle, round, start, match.ranked || match.tournament, undefined, match.ranked)
     : await fieldManifest(client, room, players, results, puzzle, round, start, match);
   const { joinBy, playBy } = attemptDeadlines(puzzle, start);
   return { manifest: typeof made === "string" ? { kind: "none", why: made } : made, opened_at: iso(start), join_by: iso(joinBy), play_by: iso(playBy) };
@@ -117,6 +117,20 @@ export async function decide(client: Db, attempt: LiveAttemptTerms, record: stri
   if (said === "over") return { stored: false, state: "held", why: "the round is over" };
   if (said === "conflict") return { stored: false, state: "held", why: "another result stands" };
   throw new Error("live settle: the database gave no answer");
+}
+
+/**
+ * The players who never came to a ranked round that somebody else won count as leaving the match (Joe, 26 Dec 2026): as if
+ * they had pressed Leave now, once. Its own rules do the rest. Throws when the database doesn't answer: the settlement is
+ * then called again, and this with it.
+ */
+export async function noShowsLeft(client: Db, roomId: string, slots: readonly number[], now: number): Promise<void> {
+  if (!slots.length) return;
+  const { markMatchPlayerLeft, readMatchByRoom } = await import("@/lib/data/rated.server");
+  const [match, players] = [orThrow(await readMatchByRoom(client, roomId), "live no-show"), orThrow(await readPlayers(client, roomId), "live no-show") ?? []];
+  if (!match || match.kind !== "live" || match.status !== "playing") return;
+  for (const { user_id } of players.filter((p) => slots.includes(p.player_slot)))
+    if (user_id) orThrow(await markMatchPlayerLeft(client, match.id, user_id, iso(now)), "live no-show");
 }
 
 /** The answer that stands for a match already decided. */

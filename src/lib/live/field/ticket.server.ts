@@ -20,6 +20,7 @@ import type { DuelPlayerRow, DuelRow, PuzzleData, RoundResultRow } from "@/lib/d
 import { puzzleLevel } from "@/lib/levels/levels";
 import type { FieldManifest } from "../attempt/round";
 import { lookingOnDark } from "../lastRound";
+import { liveRulesOf } from "../match/rules";
 import { signLiveTicket } from "../match/ticket";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import { liveDecider, liveFieldOf } from "./round";
@@ -79,7 +80,7 @@ export async function fieldManifest(
   const mustWin = ranked || !!roomKnockout(room) || (!!match && match.stage !== "swiss");
   return {
     kind: "field", game: stamp.id, rev: stamp.rev, seed: (puzzle as unknown as { seed: number }).seed, slots, ranked, dark: lookingOnDark(room, round, roundCount, ranked || tournament), t0: start,
-    setup: { level: puzzleLevel(puzzle), decider: liveDecider(round, roundCount, lead), ...(mustWin ? { mustWin } : {}) },
+    setup: { level: puzzleLevel(puzzle), decider: liveDecider(round, roundCount, lead), ...(mustWin ? { mustWin } : {}), ...liveRulesOf(stamp) },
   };
 }
 
@@ -106,13 +107,13 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
     if (terms.kind !== "field") return no("This round isn’t played live.");
     const seat = terms.slots.indexOf(me.player_slot) + 1;
     if (!seat) return no("You are not in this match.");
-    const { decider, mustWin, level } = terms.setup;
+    const { decider, mustWin, level, rules } = terms.setup;
     const until = attempt && { joinBy: Date.parse(attempt.join_by), playBy: Date.parse(attempt.play_by) };
     const ticket = await signLiveTicket(
       {
         room: room.id, gi, round, seat, role: "player", type: terms.game, rev: terms.rev, seed: terms.seed, level,
         t0: terms.t0, dark: terms.dark, quiet: 1000, exp: until ? until.playBy : Math.max(now, start) + puzzleDurationMs(puzzle),
-        field: { decider, ranked: terms.ranked, slots: terms.slots, ...(mustWin ? { mustWin } : {}), ...(until ?? {}) },
+        field: { decider, ranked: terms.ranked, slots: terms.slots, ...(mustWin ? { mustWin } : {}), ...(rules ? { rules } : {}), ...(until ?? {}) },
       },
       secret,
     );

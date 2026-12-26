@@ -8,6 +8,7 @@
  * it: the seat, the role, who else was in the room when it was made, and whether a TV may look.
  */
 import { LEVELS } from "@/lib/levels/levels";
+import { LIVE_RULES } from "../match/rules";
 import { bodySigned, signBody } from "../match/sign";
 import { FIELD_PROTOCOL_VERSION, type FieldEcho, type FieldSeatEvent, type LiveKept } from "../field/protocol";
 import { CROWD_SEATS, type CrowdMove, type CrowdResult, type CrowdSetup } from "./game";
@@ -22,7 +23,7 @@ export const CROWD_CLOCK_MS = 1_000;
 /** From the first player's arrival: how long the others have before the match starts without them, and how long one alone waits. */
 export const CROWD_GATHER_MS = 6_000;
 export const CROWD_WAIT_MS = 15_000;
-/** The fewest who can start. The room has 3 or more; this is for the night two of them don't turn up. */
+/** The fewest who can start, a ranked race too (Joe, 26 Dec 2026). The room has 3 or more; this is for the night two of them don't turn up. */
 export const CROWD_FEWEST = 2;
 /** From the gathering to tick 0, and the pause before a match goes on after the server restarted. */
 export const CROWD_COUNTDOWN_MS = 3_000;
@@ -95,6 +96,8 @@ export interface CrowdTicket extends CrowdSetup {
   /** The round's own deadlines, server ms (../attempt/): the first player is in by the first, and no match is still on after the second. Both or neither. */
   joinBy?: number;
   playBy?: number;
+  /** A rated match: whoever comes runs, even alone, and a no-show loses to them (rules 1). */
+  ranked?: true;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -107,7 +110,7 @@ export function isCrowdTicket(value: unknown): value is CrowdTicket {
   const t = value as Record<string, unknown>;
   const { deal, slots } = t;
   return (
-    Object.keys(t).length === KEYS.length + ("joinBy" in t ? 2 : 0) && (!("joinBy" in t) || (whole(t["joinBy"], 0, TIME_MAX) && whole(t["playBy"], t["joinBy"], TIME_MAX))) && KEYS.every((k) => k in t) &&
+    Object.keys(t).length === KEYS.length + ("joinBy" in t ? 2 : 0) + ("rules" in t ? 1 : 0) + ("ranked" in t ? 1 : 0) && (!("rules" in t) || t["rules"] === LIVE_RULES) && (!("ranked" in t) || (t["ranked"] === true && "rules" in t)) && (!("joinBy" in t) || (whole(t["joinBy"], 0, TIME_MAX) && whole(t["playBy"], t["joinBy"], TIME_MAX))) && KEYS.every((k) => k in t) &&
     t["kind"] === "crowd" && typeof t["room"] === "string" && UUID.test(t["room"]) && whole(t["gi"], 0, 1_000_000) && whole(t["round"], 1, 99) &&
     typeof t["game"] === "string" && /^[a-z][a-z0-9]{1,31}$/.test(t["game"]) && whole(t["rev"], 0, 1000) && whole(t["seed"], -0x80000000, 0xffffffff) &&
     (LEVELS as readonly unknown[]).includes(t["level"]) && Array.isArray(deal) && deal.length <= 64 && deal.every((n) => whole(n, -1_000_000_000, 1_000_000_000)) &&
@@ -118,7 +121,7 @@ export function isCrowdTicket(value: unknown): value is CrowdTicket {
 }
 
 /** What every ticket for one match must agree on. */
-export const crowdKey = (t: CrowdTicket): string => [t.room, t.gi, t.round, t.game, t.rev, t.seed, t.level, t.deal.join(","), t.t0, ...(t.joinBy === undefined ? [] : [t.joinBy, t.playBy])].join("|");
+export const crowdKey = (t: CrowdTicket): string => [t.room, t.gi, t.round, t.game, t.rev, t.seed, t.level, t.deal.join(","), t.t0, ...(t.joinBy === undefined ? [] : [t.joinBy, t.playBy]), ...(t.rules ? [`rules ${t.rules}`] : []), ...(t.ranked ? ["ranked"] : [])].join("|");
 
 /** A signed token: the payload in base64url, a dot, and its signature. Shared by the field's tickets and the show's. */
 export async function signToken(payload: unknown, secret: string): Promise<string> {

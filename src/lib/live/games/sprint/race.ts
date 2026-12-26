@@ -214,5 +214,6 @@ export const sprintLiveGame: CrowdGame<RaceState> = {
   isOver: (s) => s.tick >= SPRINT_LIVE.seconds * 60 || (s.tick > 0 && s.t > s.goMs && s.lanes.some(Boolean) && s.lanes.every((r) => !r || r.time > 0 || (r.here === 0 && r.v === 0))),
   standing,
   marks: (s) => s.lanes.map((r) => (!r ? -1 : r.time ? r.time : 0)),
+  won: (s) => s.lanes.some((r) => !!r?.time),
   sums: (s) => [s.tick, s.t, ...s.lanes.flatMap((r) => (r ? [r.here, r.pos100, r.v, r.side, r.stepT, r.gap, r.ground, r.air, r.fell, ...r.hurdles, r.dipped, r.saved, r.stumbles, r.mistimed, r.knocks, r.badDips, r.time, ...r.queue] : [-1]))],
 };

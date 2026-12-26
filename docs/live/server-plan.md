@@ -142,9 +142,9 @@ shows points later (decision 5). The score on screen always comes from the settl
 |---|---|
 | A phone drops and returns | The match goes on, with that paddle where it was. On return it gets the whole match and carries on. |
 | A phone is away or silent for 10 s | That player forfeits: the other wins, whatever the points. |
-| Both have gone | The match ends as it stood. The alarm does it, even if the object was asleep. |
+| Both have gone | No result, unless one of them had already won (section 17). The alarm does it, even if the object was asleep. |
 | The server restarts | The match is stored every 2 s and at every point, before anyone hears of the point, and an input is stored before its phone is told it was taken. Both phones reconnect, and the match resumes from the stored tick after a 2 s count. At most 2 s of play is replayed, for both alike. |
-| A player never arrives | After 15 s from the first arrival: void in a friendly room, a win for the other in ranked. The first arrival has 15 s from the round's start; after that the round ends with no result. |
+| A player never arrives | After 15 s from the first arrival: void in a friendly room, a win for the other in ranked, where it also counts as leaving (section 17). The first arrival has 15 s from the round's start; after that the round ends with no result. |
 | A player doesn't return after a restart | They have the same 10 s, then forfeit. |
 
 Cloudflare holds a deploy back for up to 5 minutes by default while objects are busy, so most matches finish first.
@@ -176,8 +176,8 @@ answer with a list of two in the middle fields, about 55,000 characters for a bu
 
 ### 2.7 The match as a round
 
-**The deal.** A live round is an ordinary dealt puzzle, with its own type and seed, and a stamp: `liveField: { id, rev }`
-(`dealtLive` in `field/round.ts`). A puzzle without the stamp is an ordinary round, and none of this touches it. Nothing deals
+**The deal.** A live round is an ordinary dealt puzzle, with its own type and seed, and a stamp: `liveField: { id, rev, rules }`
+(`dealtLive` in `field/round.ts`, always given `LIVE_RULES`: `live-rules-check` looks). A puzzle without the stamp is an ordinary round, and none of this touches it. Nothing deals
 the stamp yet.
 
 **The attempt** (26 December; `docs/live/audit-fixes-dec26.md`, findings 1, 2, 3 and 9). When a live round's play opens, the app
@@ -314,7 +314,7 @@ Joe said yes to all 14 recommendations on 24 December 2026. 1, 4 to 8, 10, 12 an
 | 3 | Is live Rally its own game, or a way to play Rally? | A way to play Rally, with its own stamp. No new name or separate queue. |
 | 4 | How does a live result become a score out of 200? | 40 a point, so first to five is 200. The match itself decides the winner, position points and ranked rounds won. |
 | 5 | The settling delay | Keep 150 ms. Try `?lag=80` and `?lag=150` first. |
-| 6 | A player who never arrives | Void in friendly rooms after 15 s; a win for the player who came in ranked. |
+| 6 | A player who never arrives | Void in friendly rooms after 15 s; a win for the player who came in ranked, and the other has left. |
 | 7 | A player who drops and stays away | Play on for 10 s, then they forfeit. |
 | 8 | A server restart mid-match | Resume from the last stored moment (at most 2 s back), as built. |
 | 9 | Give the paddle a top speed? | Not yet. Look at real logs first. It would limit bots a little, and fast honest swipes too. |
@@ -519,10 +519,10 @@ All the times are trials.
 
 | When | What happens |
 |---|---|
-| Before the start | It starts 3 s after everybody is in, or 6 s after the first came if at least two are there. One alone waits 15 s, then the round is void |
+| Before the start | It starts 3 s after everybody is in, or 6 s after the first came if at least two are there. One alone waits 15 s, then the round is void. In a ranked race they run it alone, and win |
 | Somebody comes late or joins the room mid-round | They come in until the game's own cut-off (Hundred Metres: 5 s after GO). Their clock is everybody's. After that they watch |
 | A phone drops | Nothing for 10 s: it comes back to its place. After 10 s silent its seat leaves the field and the match goes on. It can still come back in |
-| Everybody goes | The match ends as it stood and is stored |
+| Everybody goes | No result, unless somebody was already home (section 17) |
 | The server restarts | It goes on from the last stored moment, at most 2 s back, once those who were in are back (or after 6 s) |
 | A TV | It gets what the phones get, draws 0.4 s behind so that it never has to guess, and may say nothing after its ticket: a word closes it. It never delays a start |
 | The last round | A TV gets no ticket (section 15 has the one exception) |
@@ -785,3 +785,15 @@ view and its line there. Whoever builds the first one also has to have each phon
 `scripts/fixtures/live-golden.json` holds a fixed match of every game at every level. A change to a solo game that would change a live one fails
 `live-gate-check`: give the live game a new revision and keep the old one, and add the new one's runs with `--record`, which never changes a
 recorded one. A game that plays one level only says so (`oneLevel`), and its rounds are dealt as Normal.
+
+## 17. How a match ends: Joe's rules
+
+26 December 2026 (`src/lib/live/match/rules.ts`; what Joe decided and how each is proved: `docs/live/audit-fixes-dec26.md`, "Joe's seven
+rules"). They hold for a round whose stamp says `rules: 1`. One without it ends as it did before. The live server asks `liveNoResult` before it
+says how a match ended, and the app asks again before it stores it.
+
+- Everybody quiet: no result, unless somebody had already won. A game whose lead can become safe before the end says so with `won`.
+- Ranked: a player who never played doesn't win on play. They win only when no rival came.
+- Ranked: whoever never came loses, and counts as having pressed Leave (`noShowsLeft` in `attempt/attempt.server.ts`).
+
+**A new rule is a new number.** Never change what `rules: 1` means once a room has been dealt it.

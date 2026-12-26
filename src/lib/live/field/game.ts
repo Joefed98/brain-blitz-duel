@@ -13,6 +13,7 @@
  */
 import type { ArcadeInputEvent, InputRange } from "@/lib/arcade/engine";
 import type { Level } from "@/lib/levels/levels";
+import { liveNoResult, type LiveRules } from "../match/rules";
 
 /** How this match is set up, fixed by the server when the round is dealt and the same for both players. */
 export interface FieldSetup {
@@ -24,6 +25,8 @@ export interface FieldSetup {
    * a friendly room. A game reads it only if its rules treat those matches differently (Blockzone does: Joe, 24 Dec 2026).
    */
   mustWin?: true;
+  /** The rules for how it ends (../match/rules.ts); left out for a match dealt before them. */
+  rules?: LiveRules;
 }
 export const FIELD_SETUP: FieldSetup = { level: "normal", decider: false };
 
@@ -83,6 +86,8 @@ export interface FieldGame<S extends { tick: number }> {
    * it. Left out: every input counts.
    */
   counts?: (state: S, seat: number, input: ArcadeInputEvent, made: number) => boolean;
+  /** The seat nobody can catch any more in a match still going on, or null (../match/rules.ts). Left out: it is won only when it is over. */
+  won?: (state: S) => number | null;
   /** While true, neither player may learn what the other has done (an opener both play at once): the server keeps it. */
   sealed?: (state: S) => boolean;
 }
@@ -92,12 +97,18 @@ export type AnyFieldGame = FieldGame<{ tick: number }>;
 
 /**
  * The match's result. The game decides it, except when somebody left: one player gone forfeits to the other whatever the
- * points, and both gone leaves it as it stood.
+ * points, and both gone leaves it as it stood. Whether that is then the round's result: `fieldNoResult`.
  */
 export function fieldResult<S extends { tick: number }>(game: FieldGame<S>, state: S, left: readonly number[]): FieldResult {
   const { points, winner } = game.standing(state);
   const stayed = left.length === 1 && game.seats === 2 ? 1 - left[0]! : winner;
   return { points, winner: stayed, endTick: state.tick, left: [...left] };
+}
+
+/** Why a finished match has no result, or null (../match/rules.ts). `noShow`: the seats that never came. */
+export function fieldNoResult<S extends { tick: number }>(game: FieldGame<S>, { rules }: FieldSetup, ranked: boolean, state: S, { winner, left }: FieldResult, logs: readonly (readonly unknown[])[], noShow: readonly number[]): string | null {
+  const won = game.isOver(state) || (game.won?.(state) ?? null) !== null;
+  return liveNoResult({ rules, ranked, allGone: left.length === game.seats, won, winnersPlayed: winner === null ? [] : [logs[winner]!.length > 0], rivalsCame: !noShow.length });
 }
 
 /** FNV-1a over 32-bit integers: the same on every device. */
