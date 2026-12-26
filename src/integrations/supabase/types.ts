@@ -1589,6 +1589,7 @@ export type Database = {
           recorded_owner: string | null
           recorded_owner_rating: number | null
           recorded_source: string | null
+          rematch_claimed_at: string | null
           rematch_match_id: string | null
           rematch_of: string | null
           result: Json | null
@@ -1618,6 +1619,7 @@ export type Database = {
           recorded_owner?: string | null
           recorded_owner_rating?: number | null
           recorded_source?: string | null
+          rematch_claimed_at?: string | null
           rematch_match_id?: string | null
           rematch_of?: string | null
           result?: Json | null
@@ -1647,6 +1649,7 @@ export type Database = {
           recorded_owner?: string | null
           recorded_owner_rating?: number | null
           recorded_source?: string | null
+          rematch_claimed_at?: string | null
           rematch_match_id?: string | null
           rematch_of?: string | null
           result?: Json | null
@@ -1731,6 +1734,7 @@ export type Database = {
           match_id: string | null
           placement: boolean
           rating: number
+          seen_at: string
           user_id: string
         }
         Insert: {
@@ -1741,6 +1745,7 @@ export type Database = {
           match_id?: string | null
           placement?: boolean
           rating: number
+          seen_at?: string
           user_id: string
         }
         Update: {
@@ -1751,6 +1756,7 @@ export type Database = {
           match_id?: string | null
           placement?: boolean
           rating?: number
+          seen_at?: string
           user_id?: string
         }
         Relationships: []
@@ -2938,6 +2944,7 @@ export type Database = {
     }
     Functions: {
       // Ratings (wave 3, W3a; supabase/migrations/20261114100000_ratings.sql): service role only.
+      rated_match_record: { Args: { p_match: string }; Returns: Json }
       rated_state: {
         Args: {
           p_match_id: string | null
@@ -3119,6 +3126,17 @@ export type Database = {
       mm_purge_practice_deals: { Args: Record<PropertyKey, never>; Returns: number }
       mm_is_tester: { Args: { p_user_id: string }; Returns: boolean }
       mm_claim_settle: { Args: { p_finished_at: string; p_lease_seconds: number; p_match: string }; Returns: string | null }
+      mm_last_recorded_owner: { Args: { p_user: string }; Returns: string | null }
+      mm_matches_between: { Args: { p_other: string; p_user: string }; Returns: Json }
+      mm_matches_to_settle: { Args: { p_lease_seconds: number; p_limit: number; p_quiet_seconds: number }; Returns: string[] }
+      mm_open_matches: { Args: { p_user: string }; Returns: string[] }
+      mm_queue_near: {
+        Args: { p_band: number; p_choice: string; p_format: string; p_limit: number; p_placement: boolean; p_rating: number }
+        Returns: Database["public"]["Tables"]["mm_queue"]["Row"][]
+      }
+      mm_queue_seen: { Args: { p_user: string }; Returns: undefined }
+      mm_rematch_release: { Args: { p_match: string; p_rematch: string; p_stale_seconds?: number }; Returns: boolean }
+      mm_rematch_reserve: { Args: { p_match: string; p_rematch: string }; Returns: string }
       mm_queue_claim: {
         Args: { p_choice: string; p_format: string; p_match: string; p_users: string[] }
         Returns: boolean
