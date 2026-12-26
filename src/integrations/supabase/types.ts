@@ -2095,6 +2095,79 @@ export type Database = {
           },
         ]
       }
+      round_commits: {
+        Row: {
+          answer: string
+          at_ms: number
+          created_at: string
+          duel_id: string
+          game_index: number
+          kind: string
+          player_slot: number
+          round_number: number
+          seq: number
+        }
+        Insert: {
+          answer: string
+          at_ms: number
+          created_at?: string
+          duel_id: string
+          game_index: number
+          kind?: string
+          player_slot: number
+          round_number: number
+          seq: number
+        }
+        Update: {
+          answer?: string
+          at_ms?: number
+          created_at?: string
+          duel_id?: string
+          game_index?: number
+          kind?: string
+          player_slot?: number
+          round_number?: number
+          seq?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_commits_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: false
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_play: {
+        Row: {
+          duel_id: string
+          game_index: number
+          round_number: number
+          started_at: string
+        }
+        Insert: {
+          duel_id: string
+          game_index: number
+          round_number: number
+          started_at: string
+        }
+        Update: {
+          duel_id?: string
+          game_index?: number
+          round_number?: number
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_play_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: false
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       round_results: {
         Row: {
           answer: string | null
@@ -3355,6 +3428,7 @@ export type Database = {
         Args: { p_host_id: string; p_room_id: string }
         Returns: boolean
       }
+      commit_play: { Args: { p_duel: string; p_user: string; p_round: number; p_seq: number; p_at: string; p_answer: string; p_kind: string; p_latest: boolean }; Returns: boolean }
       record_analytics_events: { Args: { p_events: Json }; Returns: number }
       take_rate_limit: {
         Args: {

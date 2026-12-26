@@ -44,7 +44,10 @@ import {
   submitAnswerFn,
   type SubmitExtra,
 } from "./duel.functions";
+import { commitPlayFn } from "./fairPlay.functions";
 import type { MovesView } from "./moves";
+import type { CommitPayload } from "./playCommits";
+import { RunNotOverError } from "./roomSend";
 import type { SeriesStart } from "./series";
 import type { PuzzleType } from "./types";
 import { OwnAnswers, ROOM_RESULT_COLUMNS, type RoomResultRow } from "./roomResults";
@@ -220,7 +223,7 @@ export async function submitAnswer(params: {
 }): Promise<void> {
   // The build id lets the server log answers from stale copies; no reload starts
   // while the answer is on its way.
-  await trackSubmission(
+  const reply = await trackSubmission(
     submitAnswerFn({
       data: {
         roomId: params.duelId,
@@ -235,6 +238,14 @@ export async function submitAnswer(params: {
       fetch: fetchFor(POLICIES.submit),
     }),
   );
+  // Early for its own run (fairRule.ts): the sender sends the same answer again when the time has passed.
+  if (reply && "waitMs" in reply && typeof reply.waitMs === "number") throw new RunNotOverError(reply.waitMs);
+}
+
+/** The play so far, kept by the server while the round runs (playCommits.ts). */
+export async function commitPlay(payload: CommitPayload): Promise<void> {
+  const { duelId, ...rest } = payload;
+  await commitPlayFn({ data: { roomId: duelId, ...rest }, fetch: fetchFor(POLICIES.heartbeat) });
 }
 
 /** A veto (stage 9 PR 2): a tap marks it, Lock in fixes it. The server's refusal, or null when it counted. */

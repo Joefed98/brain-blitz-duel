@@ -126,6 +126,7 @@ import {
   gamePlaces,
 } from "./matchmaking";
 import { stampLogRev } from "@/lib/duel/brokenLog";
+import { stampFairRev } from "@/lib/duel/fairRule";
 import { stampPlaceRev } from "@/lib/duel/placeRule";
 import { RATED_ABORT_COOLDOWN } from "@/config/ratedConfig";
 import { cooldownLine } from "./rules";
@@ -289,15 +290,15 @@ async function isOpenTo(client: Db, userId: string, account: boolean, switches: 
   return ratedAccessFor({ account, tester }, switches);
 }
 
-function recordedTiming(puzzle: PuzzleData, msRemaining: number, reactionAvgMs: number | null): { timeMs: number; finishMs: number | null; limitMs: number } {
+function recordedTiming({ puzzle, msRemaining, reactionAvgMs, score, extra }: SourceRound): { timeMs: number; finishMs: number | null; limitMs: number } {
   const limitMs = puzzleTimeLimitMs(puzzle);
-  const row = { ms_remaining: msRemaining, reaction_avg_ms: reactionAvgMs } as RoundResultRow;
+  const row = { ms_remaining: msRemaining, reaction_avg_ms: reactionAvgMs, score, extra } as RoundResultRow;
   const timeMs = roundTimeUsedMs(row, tieRoundFor(puzzle));
   return { timeMs, finishMs: msRemaining > 0 ? Math.max(0, limitMs - msRemaining) : null, limitMs };
 }
 
 function toRecordedGame(round: SourceRound, withTimeline: boolean): StoredRecordedGame {
-  const { timeMs, finishMs, limitMs } = recordedTiming(round.puzzle, round.msRemaining, round.reactionAvgMs);
+  const { timeMs, finishMs, limitMs } = recordedTiming(round);
   let timeline = withTimeline && round.answer ? scoreTimeline(round.puzzle, round.answer, round.score) : null;
   if (timeline && !timelineValid(timeline, round.score, Math.max(limitMs, (timeline.at(-1)?.[0] ?? 0)))) timeline = null;
   return {
@@ -315,6 +316,23 @@ function toRecordedGame(round: SourceRound, withTimeline: boolean): StoredRecord
     // Only a course game's run carries a track, so every other game's stored game is exactly as before.
     ...withGhost(round, withTimeline),
   };
+}
+
+/**
+ * The run's games as a recorded match under the fair-play rule is decided on them (fairRule.ts): the same facts a live
+ * opponent's would carry. A run stored without the fact that places a game (made before it, or in a room with no such rule)
+ * gets it now, from its own stored answer and grade, on this match's copy; the run and the round it came from stay as stored,
+ * and no score changes.
+ */
+async function fairRecordedGames(games: readonly StoredRecordedGame[], rounds: readonly SourceRound[]): Promise<StoredRecordedGame[]> {
+  const { placeFactFor } = await import("@/lib/duel/placeFact.server");
+  return games.map((g, i) => {
+    const round = rounds[i];
+    if (!round) return g;
+    const placeFact = placeFactOf(g.extra) ?? placeFactFor(round.puzzle, round.answer ?? "", { score: round.score, storedMs: round.msRemaining, extra: g.extra ?? {} });
+    const extra = { ...(g.extra ?? {}), placeFact };
+    return { ...g, extra, timeMs: recordedTiming({ ...round, puzzle: stampFairRev(round.puzzle), extra }).timeMs };
+  });
 }
 
 function withGhost(round: SourceRound, withTimeline: boolean): { ghost?: StoredGhostTrack } {
@@ -630,7 +648,8 @@ export async function createDealtMatchRoom(
   const players = input.userIds.map((userId, i) => ({ userId, slot: i + 1, displayName: input.displayNames?.[i] ?? null }));
   // Dealt with the agreed tie rules, as every new room is (placeRule.ts); a rated match also with the broken-log rule
   // (brokenLog.ts), never a tournament's duel, which has its own.
-  const dealt = puzzles.map(stampPlaceRev);
+  // Both with the fair-play rule (fairRule.ts): the server's clock closes play and times it.
+  const dealt = puzzles.map((p) => stampFairRev(stampPlaceRev(p)));
   return createStartedRoom(client, { players, puzzles: input.rated ? dealt.map(stampLogRev) : dealt, picks: settings.picks }, nowMs, input.waitMs);
 }
 
@@ -947,12 +966,12 @@ async function makeClaimedRecordedMatch(
     run.candidate.source === "rated"
       ? (run.candidate.games as StoredRecordedGame[])
       : rounds.map((r) => toRecordedGame(r, true));
-  const stored: StoredRecorded = { ownerName: owner.name, ownerGuest: owner.guest, games, looks: rounds.map((r) => r.look) };
+  const stored: StoredRecorded = { ownerName: owner.name, ownerGuest: owner.guest, games: await fairRecordedGames(games, rounds), looks: rounds.map((r) => r.look) };
   // The copy plays its source room's deal: it carries that room's origin, so nobody who played the deal meets it again.
   const origin = run.dealRoom ? (orThrow(await readDealOrigins(client, [run.dealRoom]), "rated deal origin").get(run.dealRoom) ?? run.dealRoom) : null;
   const room = await createStartedRoom(
     client,
-    { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => stampLogRev(r.puzzle)), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
+    { players: [{ userId: me.userId, slot: 1 }], puzzles: rounds.map((r) => stampFairRev(stampLogRev(stampPlaceRev(r.puzzle)))), picks: matchSettings(me.format, me.choice).picks, dealOrigin: origin },
     nowMs,
     foundWaitMs(false),
   );

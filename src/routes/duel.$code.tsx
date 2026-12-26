@@ -119,6 +119,7 @@ import {
   underdogOptions,
   advancePhase,
   checkMoves,
+  commitPlay,
   checkWord,
   continueOn,
   ensureRematch,
@@ -141,6 +142,8 @@ import { noteRoundEnded } from "@/lib/roundEnd/run";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
 import { createRoomSender } from "@/lib/duel/roomSend";
 import { createDraftKeeper } from "@/lib/duel/roomDraft";
+import { createPlayCommits } from "@/lib/duel/playCommits";
+import { keepsLatestOnly, puzzleUsesFairRev } from "@/lib/duel/fairRule";
 import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
 import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/duel/resultPresentation";
 import {
@@ -440,6 +443,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const sender = useRef(createRoomSender((payload) => submitAnswer(payload))).current;
   /** The live round's draft, by its round (stateKey), kept on the device so a reload mid-round keeps it. */
   const drafts = useRef(createDraftKeeper()).current;
+  /** A match dealt with the fair-play rule: the server is told the play as it goes (playCommits.ts). */
+  const commits = useRef(createPlayCommits(commitPlay, serverNow)).current;
   const lastAdvance = useRef(0);
   const shownPhase = useRef("");
   const dueSince = useRef(0);
@@ -1199,8 +1204,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
    * — the latest room state is read through a ref instead — so nothing inside
    * the puzzle re-runs because the room changed.
    */
-  const latest = useRef({ duel, me, puzzle, myResult, round, clockDeadline, stateKey });
-  latest.current = { duel, me, puzzle, myResult, round, clockDeadline, stateKey };
+  const latest = useRef({ duel, me, puzzle, myResult, round, clockDeadline, stateKey, puzzleStart, deadline });
+  latest.current = { duel, me, puzzle, myResult, round, clockDeadline, stateKey, puzzleStart, deadline };
 
   const handleSubmit = useCallback((answer: string, meta?: SubmitMeta) => {
     // The elapsed time is measured here, at the moment of the player's action.
@@ -1223,6 +1228,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     playLock();
     // Kept as the round's draft too, so a reload before it lands still has it.
     drafts.push(latest.current.stateKey, answer, true);
+    commits.close(latest.current.stateKey);
     // Not stored on the way: sent again, the same answer and time claim, after a short wait (roomSend.ts).
     sender.send(
       sent,
@@ -1243,7 +1249,10 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleDraftAnswer = useCallback((answer: string) => {
+    const { stateKey: key, duel: room, puzzle: current, round: roundNumber, puzzleStart: startedAt, deadline: endsAt, myResult: mine } = latest.current;
     drafts.push(latest.current.stateKey, answer);
+    if (room && current && !mine && startedAt !== null && endsAt !== null && puzzleUsesFairRev(current) && !sender.claimed(`${room.id}-${roundNumber}`))
+      commits.push({ key, duelId: room.id, roundNumber, run: keepsLatestOnly(current), startedAt, endsAt }, drafts.current(key));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCheckWord = useCallback(
