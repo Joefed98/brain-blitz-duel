@@ -209,20 +209,20 @@ import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER16_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
-import { CROSS_CARGO_STD } from "@/lib/arcade/crossCargo";
-import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
+import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
 import { FLEET_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
 import {
   BRK_V10_GOLD_HITS,
   BRK_RUN_SECONDS,
   BRK16_AUTO_TICKS,
-  BRK16_HARD_HIT,
   BRK16_LASER_BRICKS,
   BRK16_MAX_BALLS,
-  BRK16_PIERCE,
+  BRK17_PIERCE,
+  BRK17_WAIT_TICKS,
 } from "@/lib/arcade/breaker";
 import {
   FLIP_V8_COMBO_CAP,
@@ -1172,18 +1172,20 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.
       goal: "Break teal rocks, collect shards.",
       how: [
-        { action: "Drag to steer,", detail: "hold the red button to shoot." },
-        { action: "Fly close", detail: "past rocks to charge the Lance, then tap the blue button." },
-        { action: "Touch a rock", detail: "and lose a shield (3)." },
+        { action: "Drag to steer:", detail: "the gun fires by itself." },
+        { action: "Fly close", detail: "past rocks to charge the Lance." },
+        { action: "Tap the blue button", detail: "to cut teal rocks in line: four pay most." },
+        { action: "Touch a rock", detail: "and you lose a shield (you have three) and whatever the Lance has charged.", helpOnly: true },
         { action: "Teal rocks break:", detail: "a small one shatters, and a big one splits in two (on Easy it shatters too). Fly through the shards to collect them.", helpOnly: true },
         { action: "Iron rocks", detail: "never break: dark, with no veins. Dodge them; they stop a bolt and the Lance.", helpOnly: true },
         { action: "Near misses:", detail: "pass very close to a rock without touching it to fill one of the five parts of the Lance’s ring.", helpOnly: true },
-        { action: "The Lance:", detail: "five near misses fill the ring round the blue button. One tap sends a beam straight ahead that breaks every teal rock on its line until iron stops it, and empties the ring. Fire never spends the charge, so keep shooting and save the beam for a column of rocks. An iron rock crosses in front of some columns: wait for it to clear.", helpOnly: true },
+        { action: "The Lance:", detail: "five near misses fill the ring round the blue button. Then tap the blue button to send a beam straight ahead that breaks every teal rock on its line until iron stops it, and empties the ring. While the ring is full, the rocks the beam would cut light up. One rock pays 1, two pay 3, three pay 6, and four or more pay 10.", helpOnly: true },
+        { action: "Spend it or save it:", detail: "your gun never spends the charge, but it breaks a line of rocks one by one. Fire the Lance before the gun has eaten the line. An iron rock crosses in front of some lines: wait for it to clear.", helpOnly: true },
         { action: "Orange rocks", detail: "with glowing cracks explode when shot. The blast shatters every teal rock near it, sets off other orange rocks, and leaves iron and your ship alone. Rocks a blast breaks spill shards but don’t count as Lance breaks.", helpOnly: true },
-        { action: "The final storm:", detail: "from 45 seconds to the end the field is thicker, more rocks drift, and longer columns line up for the Lance.", helpOnly: true },
-        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer, Space fires and Shift fires the Lance.", helpOnly: true },
+        { action: "The final storm:", detail: "from 45 seconds to the end the field is thicker, more rocks drift, and more columns line up for the Lance.", helpOnly: true },
+        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer, and Space or Shift fires the Lance.", helpOnly: true },
         { action: "60 seconds", detail: "through the same seeded field for everyone in the room. The run ends early when the last shield goes.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has fewer rocks, shots that lock on (the rock’s veins flare) and more room for a near miss; Normal adds splitting rocks and iron; Hard adds turning clusters and iron canyons; Expert has turning clusters, drifting rocks and a debris storm, with the least room for a near miss.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has fewer rocks, shots that lock on (the rock’s veins flare), longer lines for the Lance and more room for a near miss; Normal adds splitting rocks and more iron; Hard adds turning clusters and iron canyons; Expert has turning clusters, drifting rocks and a debris storm, with the least room for a near miss.", helpOnly: true },
       ],
       score: liveStdHelp("swerve"),
     },
@@ -1304,14 +1306,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Swipe to hop.", detail: "Dodge the rockets and rest on the two decks with green lights." },
         { action: "Board a ship", detail: "to take its cargo. Its symbol shows which bay to dock in." },
-        { action: "Pick your order.", detail: "Dock once at each of the five bays." },
+        { action: "Pick your order.", detail: "Each bay’s bars slide left. When one arrives, the bay opens and a safe bridge runs all the way to it." },
+        { action: "While a bay is open,", detail: "nothing on its bridge hits you, and its own ship below hands you its cargo. Set off for the bay before the bar runs out to dock at an open bay.", helpOnly: true },
+        { action: "Each bay opens twice,", detail: "and the openings get shorter as the round goes on. Each open bay you dock at is worth more than the last.", helpOnly: true },
+        { action: "You can dock at a shut bay too,", detail: "through the traffic, for the delivery points only. Dock once at each of the five bays.", helpOnly: true },
         { action: "Your cargo stays with you", detail: "through hops between ships, hits and steps back, until you dock at its bay.", helpOnly: true },
         { action: "Finished bays stay lit.", detail: "Their ships still carry you but give no cargo.", helpOnly: true },
         { action: "Swipe down to go back", detail: "or sideways to walk along a deck or a ship. The last hop works only into your cargo’s bay.", helpOnly: true },
         { action: "A hit, or open space with no ship under you,", detail: "costs a life and sends you back to the last safe deck. You keep your cargo, and the clock keeps running.", helpOnly: true },
-        { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
+        { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. The openings last ${CROSS_TIMETABLE_LEVELS.easy.openTicks[0] / 60} s at first and ${CROSS_TIMETABLE_LEVELS.easy.openTicks[1] / 60} s at the end on Easy, ${CROSS_TIMETABLE_LEVELS.expert.openTicks[0] / 60} s and ${CROSS_TIMETABLE_LEVELS.expert.openTicks[1] / 60} s on Expert. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      score: stdHelp(CROSS_CARGO_STD),
+      score: stdHelp(CROSS_TIMETABLE_STD),
     },
     dual: {
       goal: "Keep both runners alive.",
@@ -1325,21 +1330,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: "The longer both survive, the more you score: all 60 seconds = 150, 45 s ≈ 84, 30 s ≈ 37.",
     },
-// Breaker (brkRev 16, 22 Dec 2026; docs/arcade-standard/breaker.md "brkRev 16"): charged returns and stored powers.
+// Breaker (brkRev 17, 26 Dec 2026; docs/arcade-standard/breaker.md "brkRev 17"): charged returns, stored powers and the last launch.
     breaker: {
       goal: "Clear the wall before time runs out.",
       how: [
-        { action: "Drag the paddle;", detail: "tap to launch the ball." },
-        { action: "Hold still", detail: "as the ball lands: it leaves charged." },
-        { action: "Catch powers;", detail: "a tap uses the oldest." },
-        { action: "A charged ball:", detail: `keep the paddle still for about a third of a second before the ball lands. It then passes through up to ${BRK16_PIERCE} glass bricks, or takes ${BRK16_HARD_HIT} hits off the first tougher one. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
+        { action: "Drag the paddle;", detail: "tap to launch or use a power." },
+        { action: "Stand still early:", detail: "the ball leaves charged." },
+        { action: "Last three:", detail: "catch still, drag to aim, let go." },
+        { action: "A charged ball:", detail: `keep the paddle still for about half a second before the ball lands. It then passes through up to ${BRK17_PIERCE} glass bricks, or breaks the first tougher one outright. Moving the paddle starts the charge again, and each ball carries its own.`, helpOnly: true },
         { action: "Aim:", detail: "where the ball lands on the paddle sets its angle: the middle sends it straight up, the ends out to the sides.", helpOnly: true },
         { action: "Bricks:", detail: `glass takes 1 hit, steel 2, chrome 3 and gold ${BRK_V10_GOLD_HITS}. A brick cracks more with each hit.`, helpOnly: true },
         { action: "Powers:", detail: `two Double Balls (one more ball each), a Triple Ball (up to ${BRK16_MAX_BALLS} balls) and a Laser (one hit on up to ${BRK16_LASER_BRICKS} bricks straight above the paddle). A caught power is stored until you tap; with ${BRK16_MAX_BALLS} balls in play the multi-balls wait in store and the tap uses the Laser.`, helpOnly: true },
+        { action: "The last three bricks:", detail: `when none has broken for ${BRK17_WAIT_TICKS / TICKS_PER_SECOND} seconds, two lights stand on the paddle and the next ball you catch standing still stays there. Drag to aim along the beads and let go to fire it charged; it goes by itself after two and a half seconds. Hit a brick and the next still catch gives you another shot; miss and the wait starts again.`, helpOnly: true },
         { action: "Your powers", detail: "sit on the paddle as small orbs. The gold one is used next.", helpOnly: true },
         { action: "Losing your last ball", detail: `costs a life and every stored power, and the clock keeps running. Tap to launch the next one; it goes by itself after ${BRK16_AUTO_TICKS / TICKS_PER_SECOND} seconds.`, helpOnly: true },
         { action: "The run", detail: `lasts ${BRK_RUN_SECONDS} seconds. The ball speeds up with every hit and with time.`, helpOnly: true },
-        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER16_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises.", helpOnly: true },
+        { action: "Levels:", detail: LEVELS.map((level) => { const lv = BREAKER17_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${lv.rows} rows, ${lv.lives} lives, ${lv.slideRows === 0 ? "nothing" : lv.slideRows === 1 ? "one row" : `${lv.slideRows} rows`} sliding`; }).join("; ") + ". The paddle narrows, the ball speeds up and more bricks are tough as the level rises, and the quicker ball charges sooner.", helpOnly: true },
       ],
       score: liveStdHelp("breaker"),
     },
@@ -1870,18 +1876,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // The Storm (stormRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/storm.md).
     storm: {
-      goal: "Outlast the storm for 90 seconds.",
+      goal: "Outlast three storms and grab the gold.",
       how: [
         { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
         { action: "Every threat warns first:", detail: "red stripes show where it will strike, and blue corners mark the safe lane, pocket or gap." },
-        { action: "Three hits", detail: "and you are struck down (four on Easy, two on Expert). The gold bolts at the top left are your lives. Grab the gold cells as they appear." },
-        { action: "In a room", detail: "you see the other sparks (they can’t touch you). Whoever lasts longest places highest; last the same time and the score decides.", helpOnly: true },
+        { action: "Two hits", detail: "in one storm and you are out of it (three on Easy, one on Expert). The gold bolts at the top left are your lives." },
+        { action: "At 30 and 60 seconds", detail: "the next storm starts. Everyone who is out comes back together, and all lives are full again." },
+        { action: "Gold", detail: "pays as much as lasting. Most of it lies where a strike is about to land: grab it and get out before it burns." },
+        { action: "In a room", detail: "you see the other sparks (they can’t touch you). The higher score places higher; on the same score, whoever lasted longer.", helpOnly: true },
         { action: "A last-moment dodge", detail: "is shown and heard, but earns no points.", helpOnly: true },
-        { action: "The storm rises", detail: "every 18 seconds, five stages in all.", helpOnly: true },
+        { action: "Three storms", detail: "of 30 seconds, each fiercer than the last and each with its own kind of danger first: lightning, rings or walls. The order changes from round to round.", helpOnly: true },
+        { action: "Gold cells:", detail: "ten in each storm, two in the calm start and eight in a strike’s way, some in pairs and some in two places at once.", helpOnly: true },
         { action: "On a computer:", detail: "hold the arrow keys to move.", helpOnly: true },
         { action: "The same storm", detail: "for everyone.", helpOnly: true },
         { action: "On a computer:", detail: "hold the arrow keys to move.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 4 hits and longer warnings; Hard brings the lanes, rings and sweeps in sooner with shorter warnings; Expert gives 2 hits and starts them almost at once.", helpOnly: true },
+        { action: "Levels:", detail: "Easy gives 3 hits a storm and longer warnings; Normal and Hard give 2, and Hard’s warnings are shorter and its strikes closer together; Expert gives 1 hit a storm and the shortest warnings.", helpOnly: true },
       ],
       score: liveStdHelp("storm"),
     },
@@ -2110,10 +2119,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Hold a key", detail: "to move a system: Rods raise power, Coolant cools the heat, Vent lets pressure out." },
         { action: "Each key nudges another:", detail: "Rods heat the core, Coolant and Vent take a little power (from Normal)." },
-        { action: "Power in its range", detail: "makes electricity; out of it, nothing." },
-        { action: "Peak Demand:", detail: "three 10-second bursts, one for each of the three lamps. Each counts down from 5 seconds; the last runs to the buzzer. Output doubles while power is in the gold stripe and every system is in range." },
+        { action: "Power in its range", detail: "makes electricity, and in the gold stripe double. Go over the red line above it and output cuts out for 3 seconds." },
+        { action: "Peak Demand:", detail: "three 10-second bursts, one for each of the three lamps. Each counts down from 5 seconds; the last runs to the buzzer. The gold stripe makes four times as much while every system is in range. From Normal, each burst pushes up the gauge with the climbing arrows." },
         { action: "An alarm", detail: "pushes one gauge out: tap its steps in order before its time runs out. The gold step is next. On Expert you see one step at a time. A wrong tap starts it again." },
-        { action: "The turbine (Normal up):", detail: "hold Steam to follow the grid’s demand; it takes pressure with it." },
+        { action: "The turbine (Normal up):", detail: "hold Steam to follow the grid’s demand; it takes pressure with it. On Normal it holds steady for the first 8 seconds." },
         { action: "The reserve (Hard up):", detail: "Coolant drains it; hold Refill to top it up, which costs power." },
         { action: "The backup (Expert):", detail: "it trips twice, which halves Coolant and Refill; hold Start and let go in the green to restart it.", helpOnly: true },
         { action: "Heat at the top", detail: "melts the core and ends the run.", helpOnly: true },
@@ -2523,13 +2532,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Tap", detail: "to cross to the opposite wall." },
         { action: "Swipe", detail: "left or right to cross to that wall." },
-        { action: "Land on gold", detail: "in a gate for extra points." },
+        { action: "Land on gold", detail: "in a gate for extra points. The next gate turns: harder, with more gold." },
         { action: "Gates:", detail: "each one leaves a way through. In the air, everything passes under you: only what you land on or run into can hurt.", helpOnly: true },
         { action: "What you jump from", detail: "decides the jump. Stone is the normal one.", helpOnly: true },
         { action: "Crystal (blue)", detail: "makes the crossing about twice as quick.", helpOnly: true },
         { action: "Rough rock (grey)", detail: "keeps you in the air twice as long, enough to pass over a bed of spikes on every wall.", helpOnly: true },
         { action: "Crumbling rock (tan, with cracks)", detail: "breaks under you after three quarters of a second.", helpOnly: true },
         { action: "Gold landings:", detail: "twelve gates have a second, harder way through: a short gold stretch between two rows of spikes. Land on it, then leave before it ends. The other way is always safe.", helpOnly: true },
+        { action: "A turned gate:", detail: "touch a gold landing and the next gate turns. Its open wall shuts and another opens, and its last row ends on a second gold landing. Leave the gold alone and that gate stays one long open wall. Crash before you are clear of the first gate and the next one turns back.", helpOnly: true },
         { action: "A crash", detail: "loses that gate and your streak, then carries you to a wall that is clear at the next gate. You are never out.", helpOnly: true },
         { action: "On a computer:", detail: "Space, Up or W flips, and the left and right arrows cross to that wall.", helpOnly: true },
         { action: "Levels:", detail: "Easy leaves two walls clear at every gate, with no rough or crumbling rock. Higher levels leave one, change it more often inside a gate and make the gold shorter.", helpOnly: true },
@@ -3242,7 +3252,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the floor." },
   pinball: { goal: "Light every goal on the table.", how: "Pull down to launch, hold to flip." },
-  reactor: { goal: "Keep every gauge in its range and clear the alarms.", how: "Hold a key to move its gauge." },
+  reactor: { goal: "Keep every gauge in its range and clear the alarms.", how: "Hold a key to move its gauge. Gold pays double." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe as the ball arrives to swing." },
   freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Flick through the ball to shoot." },

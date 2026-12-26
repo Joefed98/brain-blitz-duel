@@ -20,7 +20,8 @@ import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
-import { CAVE_STD_SPEC, CV } from "../src/lib/arcade/flipCave";
+import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
+import { SV5 } from "../src/lib/arcade/swerve2";
 import { BT_STD } from "../src/lib/arcade/ballTrack";
 import { ORBIT_RACE_LEVELS, ORBIT_RACE_STD_SPEC } from "../src/lib/arcade/orbitRace";
 import { inkStdSpecFor } from "../src/lib/arcade/inkBridge";
@@ -73,6 +74,7 @@ import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
 import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
+import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -109,8 +111,8 @@ function helpCount(type: string, noun: string): number {
 /** A live arcade spec's part (ARCADE_STANDARD, LIVE_BANDS std, or the reveal's own specs). */
 function specPart(type: string, label: string): { max: number; of?: number; how?: string } | null {
   const specs: any[] = type === "mahjong" ? [MAHJONG_STD_SPEC] : [ARCADE_STANDARD[type]?.spec, (LIVE_BANDS as any)[type]?.std];
-  // The live spec is flipRev 16's (22 Dec 2026).
-  if (type === "flip") specs.push(CAVE_STD_SPEC);
+  // The live spec is flipRev 17's (26 Dec 2026).
+  if (type === "flip") specs.push(PAIRS_STD_SPEC);
   if (type === "balltrack") specs.push(BT_STD);
   if (type === "orbit") specs.push(ORBIT_RACE_STD_SPEC);
   if (type === "inkbridge") specs.push(inkStdSpecFor(19));
@@ -217,8 +219,8 @@ function expectations(): Record<string, Expect> {
     // Arcade: counts from the spec parts' `of`.
     // bastionRev 8 (22 Dec 2026): Iron Wall's goals read the counts themselves (silenced, fast, cut).
     // Changed with Joe's approval, 26 Nov 2026: "bastion.weak-at-the-knees" removed (the goal counts weak >= 30 itself on bastionRev 5).
-    // flipRev 16 (22 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
-    "flip.sweet-spot": { say: [[10, CV.hardCap]] },
+    // flipRev 17 (26 Dec 2026): the gold landings that pay in full; the crashes are counted themselves.
+    "flip.sweet-spot": { say: [[20, CVP.hardCap]] },
     "swing.gatecrasher": { th: [[1000, SWING_RACE_OF]] },
     "swing.king-of-the-swingers": { th: [[1000, SWING_RACE_OF]] },
     "swing.vine-time": { say: [[24, 3 * SWING_V17_STREAK_BLOCK]], th: [[3, 24 / SWING_V17_STREAK_BLOCK]] },
@@ -241,6 +243,8 @@ function expectations(): Record<string, Expect> {
     "burst.sharpshooter": { say: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]], th: [[20, FUSION_ACCURACY_POINTS * FUSION_WAVES]] },
     "burst.meltdown": { say: [[5, FUSION_WAVES]], th: [[1, 1]] },
     "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
+    // crossRev 19 (26 Dec 2026): the open bays docked at are counted themselves; 20 is the rule crossRev 18's rounds were played under.
+    "cross.express-delivery": { say: [[4, 4]], th: [[4, 4], [20, 20]] },
     "cross.keep-moving": { say: [[5, helpCount("cross", "deliveries")]] },
     "hover.tight-squeeze": { say: [[4, HR_FORKS]], th: [[5, 5]] },
     "hover.chain-gang": { say: [[10, 10]], th: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
@@ -261,9 +265,9 @@ function expectations(): Record<string, Expect> {
     // alleyRollRev 4 (22 Dec 2026) has one part, so the three read the stored counts (4 banks, 5 in a row, 5 gold cups).
     // Six balls in a row are 5 after the first; the tower's 6 is the streak's ball (rev 3's 30).
     "alleyroll.hot-hand": { say: [[6, arBoardPoints(ALLEYROLL_REV_SUM, AR3_STREAK_AT)]], th: [[5, 5]] },
-    // Swerve's comeback (swerveRev 2): its three challenges against the live spec.
-    "swerve.close-shave": { say: [[30, of("swerve", "Near misses")]] },
-    "swerve.lance-through": { say: [[24, of("swerve", "Lance breaks")]] },
+    // Swerve (swerveRev 5, 26 Dec 2026): near misses against the live spec; 20 broken is five beams that pay in full.
+    "swerve.close-shave": { say: [[50, of("swerve", "Near misses")]] },
+    "swerve.lance-through": { say: [[20, (SV5.cutPays.length - 1) * (SV5.lanceMax / SV5.cutPays[4]!)]] },
     "minigolf.birdie": { say: [[1, 1]], th: [[1, 1], [4, 4]] }, // golfRev 6: a stored birdie, no longer its points
     "minigolf.par-for-the-course": { say: [[5, of("minigolf", "Par")]] },
     "minigolf.quick-round": { say: [[5, of("minigolf", "Holes")], [53, 53]] }, // golfRev 6: the stored finish time (no Speed part)
@@ -338,6 +342,9 @@ function expectations(): Record<string, Expect> {
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
+    // stormRev 3 (26 Dec 2026): the three storms.
+    "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
+    "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },
     "slipstream.off-the-front": { say: [[5, SS_RIVALS]] },
     "outpost.bring-it-on": { say: [[4, OP_X_EARLY_MAX]] },
     "goldrush.one-and-done": { say: [[1, 1]], th: [[1, 1]] }, // one trip

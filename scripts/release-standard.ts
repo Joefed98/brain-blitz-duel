@@ -28,6 +28,7 @@ import { entry as beat15 } from "./arcade-standard/archive/beat";
 import { entry as pinball10 } from "./arcade-standard/archive/pinball";
 import { entry as rally16 } from "./arcade-standard/archive/rally";
 import { entry as burst15 } from "./arcade-standard/archive/burst";
+import { entry as breaker14 } from "./arcade-standard/archive/breaker";
 import { entry as wavefront17 } from "./arcade-standard/archive/wavefront";
 import { bot as crossingPlayer } from "./arcade-skill-bands/bots/cross";
 import { Human, HUMAN_LIMITS } from "./arcade-skill-bands/human";
@@ -230,25 +231,34 @@ const expected = {
  * Games whose rooms have moved past this table's stamp (the gameplay build, 22 Dec 2026): the entry they had stays in
  * arcade-standard/archive/, and both it and this table's own entry are still proved, as archived ones.
  */
-const moved: Partial<Record<string, StdEntry>> = { beat: beat15, burst: burst15, cross: cross15, pinball: pinball10, rally: rally16, wavefront: wavefront17 };
+const moved: Partial<Record<string, StdEntry>> = { beat: beat15, breaker: breaker14, burst: burst15, cross: cross15, pinball: pinball10, rally: rally16, wavefront: wavefront17 };
 /** A game whose rooms now deal a stamp past the archive here: the archive's own entry, and the pin that deals its stamp. */
 const newer: Partial<Record<Id, { entry: StdEntry; pin: string }>> = {
   flip: { entry: flipArchive, pin: "flipPreCave" },
   ricochet: { entry: ricochetArchive, pin: "ricoPreRace" },
   swing: { entry: swingArchive, pin: "swingPreRace" },
 };
+const archivedOnce = new Set<StdEntry>();
 export function currentEntry(old: StdEntry): StdEntry {
   const archived = moved[old.type];
   if (archived && archived !== old) {
-    historicalEntries.push(currentEntry(archived));
+    // Once: a game's `earlier` entry (Breaker's brkRev 16, crossRev 18's) comes through here too.
+    if (!archivedOnce.has(archived)) {
+      archivedOnce.add(archived);
+      historicalEntries.push(currentEntry(archived));
+    }
     return old;
   }
   // Orbit's entry for the stamp before the race (orbitRev 19) proves itself on its own courses: asserted beside the live one.
   if (old.type === "orbit" && old !== orbitArchive) historicalEntries.push(orbitArchive);
   const past = newer[old.type as Id];
   if (past && past.entry !== old) {
-    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had.
-    historicalEntries.push(currentEntry(past.entry));
+    // The dealt stamp's own entry proves the live game; the archived one keeps every assertion it had (once: a game's
+    // `earlier` entry, flipRev 16's, comes through here too).
+    if (!archivedOnce.has(past.entry)) {
+      archivedOnce.add(past.entry);
+      historicalEntries.push(currentEntry(past.entry));
+    }
     return old;
   }
   if (

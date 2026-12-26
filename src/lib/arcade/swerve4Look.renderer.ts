@@ -8,15 +8,17 @@
  * what meets on screen is what the sim says met (CLAUDE.md rule 3).
  *
  * No words are drawn over the field. The shields stand top left, Fire and the Lance (its charge is the ring round it) bottom
- * right; a near miss is the charge that jumps from the rock to the hull.
+ * right; a near miss is the charge that jumps from the rock to the hull. On swerveRev 5 the gun fires by itself, so the Lance
+ * has the corner alone, larger, and while it is charged the rocks its beam would cut are lit in its own light, with
+ * a thin line out to the last of them.
  */
 import type { CanvasSize } from "./engine";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash as h01, actionImage, actionSprite, clamp01, mix, ramp, type ActionArtName } from "./actionArt";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import {
-  SV4, SV_BIG, SV_BLAST, SV_BOX_X, SV_BOX_Y, SV_CHARGE, SV_IRON, SV_LEVELS, SV_LOCK_R, SV_RANGE, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V,
-  svLevelName, svRockAt, svShipZ, svWaveAt, type SvRock, type SvState,
+  SV4, SV5, SV_BIG, SV_BLAST, SV_BOX_X, SV_BOX_Y, SV_CHARGE, SV_IRON, SV_LEVELS, SV_LOCK_R, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V,
+  svGunReach, svLanceLine, svLevelName, svRockAt, SWERVE_REV_AUTO, svShipZ, svWaveAt, type SvRock, type SvState,
 } from "./swerve2";
 
 const P = 256;
@@ -42,6 +44,9 @@ export const SV4_SHIP_W = 207;
 export const SV4_FIRE_AT = { right: 44, bottom: 70 } as const;
 export const SV4_LANCE_AT = { right: 102, bottom: 40 } as const;
 export const SV4_DISC = 44;
+/** swerveRev 5: the Lance alone, where Fire was and larger; its disc ends 24 px above the play area's foot. */
+export const SV5_LANCE_AT = { right: 50, bottom: 54 } as const;
+export const SV5_DISC = 60;
 
 export interface Sv4Frame {
   /** Screen px for each px of the signed frame. */
@@ -289,6 +294,8 @@ interface RockLook {
   k: number;
   /** Easy's lock: the veins flare. */
   flare?: number;
+  /** In the charged Lance's line (swerveRev 5): lit in the beam's light. */
+  aim?: number;
   /** A rock the sim does not hold (a finish's own): cut as ragged as the signed pictures'. */
   ragged?: boolean;
 }
@@ -315,6 +322,10 @@ export function sv4Rock(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
   if (fog > 0.02) actionSprite(ctx, art.haze, x, y, w, o.rot, alpha * fog);
   if (o.light && r > 5) litFace(ctx, x, y, r, { ...o.light, a: o.light.a * alpha }, o.ragged ? 0.84 : 0.975);
   if (o.flare) actionGlow(ctx, x, y, r * 1.02, "#7dffe6", 0.5 * o.flare * alpha, 1.5);
+  if (o.aim) {
+    actionGlow(ctx, x, y, r * 2.1, "#35e0ff", 0.75 * o.aim * alpha, 2);
+    actionGlow(ctx, x, y, r * 1.05, "#d9fbff", 0.7 * o.aim * alpha, 1.5);
+  }
 }
 
 /* ================================ The deep field ================================ */
@@ -803,7 +814,7 @@ function locked(s: SvState, seen: readonly Seen[]): Seen | null {
   let best: Seen | null = null;
   let bestD = Infinity;
   for (const q of seen) {
-    if (q.rock.kind === SV_IRON || q.rock.role < 0 || q.ahead <= 0 || q.ahead > SV_RANGE) continue;
+    if (q.rock.kind === SV_IRON || q.rock.role < 0 || q.ahead <= 0 || q.ahead > svGunReach(s.rev)) continue;
     const d = Math.hypot(q.x - s.x / P, q.y - s.y / P);
     if (d <= SV_LOCK_R && d < bestD) {
       best = q;
@@ -850,6 +861,8 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
   // The field drifts on while a finish plays.
   if (o.finish) for (const q of seen) q.ahead -= o.finish.t * 16;
   const lock = o.finish ? null : locked(s, seen);
+  // What the charged Lance would cut from here (swerveRev 5): the sim's own line, lit rock by rock.
+  const aimed = !o.finish && s.rev >= SWERVE_REV_AUTO && s.charge >= SV_CHARGE ? svLanceLine(s) : [];
   const grit = sv4SkyOf(s).grit;
   // Everything along the track, far to near: rocks, what they broke into, shard clouds, bolts.
   const things: { ahead: number; draw: () => void }[] = [];
@@ -868,6 +881,7 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
         // The storm's grit hides the far field, never the next second and a half.
         const near = o.finish?.near ? 1 - o.finish.near * ramp(860, 640, q.ahead) : 1;
         const dust = grit && q.ahead > 90 * SV_V ? Math.max(0.12, 1 - (q.ahead - 90 * SV_V) / 240) : 1;
+        const aim = aimed.includes(q.rock) ? (still ? 0.9 : 0.8 + 0.2 * Math.sin(s.tick * 0.2)) : 0;
         const spin = (h01(id, 81) - 0.5) * 0.03;
         let light: RockLook["light"] = null;
         if (beamA > 0 && lance) {
@@ -898,7 +912,7 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
           ctx.restore();
         }
         sv4Rock(ctx, p.x, p.y, r, {
-          kind: q.rock.kind, seed: id, rot: h01(id, 84) * TAU + (still ? 0 : s.tick * spin), fog: Math.pow(far, 1.2) * 0.62, alpha: pass * come * dust * fade * near, light, k: frame.k,
+          kind: q.rock.kind, seed: id, rot: h01(id, 84) * TAU + (still ? 0 : s.tick * spin), fog: Math.pow(far, 1.2) * (aim ? 0.2 : 0.62), alpha: pass * come * dust * fade * near, light, k: frame.k, aim,
           flare: lock && lock.rock === q.rock ? 0.75 + 0.25 * Math.sin(s.tick * 0.25) : 0,
         });
       },
@@ -993,6 +1007,30 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
     const shot = s.bolts.find((b) => z - b.z0 < 40);
     if (shot) actionGlow(ctx, nose.x, nose.y, 26, "#ffb84a", 0.8, 2);
     sv4Ship(ctx, ship.x, ship.y, { bank: m.bank, thrust: 1.45 + (still ? 0 : 0.12 * Math.sin(s.tick * 0.9)), ...(beamA > 0 ? { lit: { colour: "#5fdcff", a: 0.8 * beamA } } : {}) });
+    // The Lance is ready with rocks in line: its light runs out to the last one it would cut, over what flies in between, and
+    // brightens with the cut (four or more is a full one).
+    if (aimed.length && beamA <= 0) {
+      const lit = aimed.map((r) => {
+        const q = svRockAt(r, s.tick);
+        const p = at(q.x / P, q.y / P, r.z - z);
+        return { ...p, r: r.r * p.u };
+      });
+      const end = lit[lit.length - 1]!;
+      const full = Math.min(1, aimed.length / (SV5.cutPays.length - 1));
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (const [w0, w1, c] of [[7, 2.4, `rgba(53,224,255,${0.34 * full})`], [1.8, 0.9, `rgba(217,251,255,${0.8 * full})`]] as const) {
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        ctx.moveTo(nose.x - w0 / 2, nose.y);
+        ctx.lineTo(end.x - w1 / 2, end.y);
+        ctx.lineTo(end.x + w1 / 2, end.y);
+        ctx.lineTo(nose.x + w0 / 2, nose.y);
+        ctx.fill();
+      }
+      ctx.restore();
+      for (const p of lit) actionGlow(ctx, p.x, p.y, Math.max(9, p.r * 1.2), "#7df3ff", 0.35 + 0.3 * full, 1.5);
+    }
     // The Lance is ready: its light gathers at the nose.
     if (s.charge >= SV_CHARGE && beamA <= 0) actionGlow(ctx, nose.x, nose.y, 20 + (still ? 0 : 5 * Math.sin(s.tick * 0.2)), "#7df3ff", 0.95, 2);
     drawContact(ctx, s, ship, at, z);
@@ -1120,14 +1158,15 @@ export function drawSwerve4Shields(ctx: CanvasRenderingContext2D, left: number, 
   }
 }
 
-/** Fire and the Lance: glass discs with their own pictures; the Lance's ring is its charge, one part a near miss. */
-export function drawSwerve4Controls(ctx: CanvasRenderingContext2D, size: CanvasSize, charge: number, fireHeld: boolean, tick: number): void {
+/** Fire and the Lance: glass discs with their own pictures; the Lance's ring is its charge, one part a near miss. swerveRev 5 has the Lance alone. */
+export function drawSwerve4Controls(ctx: CanvasRenderingContext2D, size: CanvasSize, charge: number, fireHeld: boolean, tick: number, alone = false): void {
   const full = charge >= SV_CHARGE;
-  const disc = (at: { right: number; bottom: number }, lance: boolean, pressed: boolean) => {
+  const disc = (at: { right: number; bottom: number }, lance: boolean, pressed: boolean, scale = 1) => {
     const x = size.width - at.right;
     const y = size.height - at.bottom;
     ctx.save();
     ctx.translate(x, y);
+    if (scale !== 1) ctx.scale(scale, scale);
     if (pressed) ctx.scale(0.94, 0.94);
     const colour = lance ? "#35e0ff" : "#ff5a6e";
     actionGlow(ctx, 0, 0, 34, colour, lance ? (full ? 0.75 : 0.2) : pressed ? 0.7 : 0.35, 2);
@@ -1195,6 +1234,10 @@ export function drawSwerve4Controls(ctx: CanvasRenderingContext2D, size: CanvasS
     }
     ctx.restore();
   };
+  if (alone) {
+    disc(SV5_LANCE_AT, true, false, SV5_DISC / SV4_DISC);
+    return;
+  }
   disc(SV4_FIRE_AT, false, fireHeld);
   disc(SV4_LANCE_AT, true, false);
 }

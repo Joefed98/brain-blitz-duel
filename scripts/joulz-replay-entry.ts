@@ -8,8 +8,8 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
-import { STORM_DEAL } from "../src/lib/duel/stormDeal.server";
-import REACTOR_PROOFS from "./fixtures/reactor2-proofs.json";
+import { STORM_THREE_DEAL } from "../src/lib/duel/stormThreeDeal.server";
+import REACTOR_PROOFS from "./fixtures/reactor3-proofs.json";
 import { proofOf } from "./reactor2-lib";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { dealLanding } from "../src/lib/arcade/landingDeal";
@@ -30,16 +30,16 @@ import { steadyRun } from "./chargebank2-lib";
 import { pacedRun } from "./circuit2-lib";
 import { deepRun } from "./divide2-lib";
 import { landingPhoneRun } from "./landing-run";
-import { ORACLE_OPTS, stormEncodeAndReplay, stormOracleEvents } from "./storm-oracle";
+import { stormThreeRun } from "./storm-oracle";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
   storm: () => {
-    const seed = STORM_DEAL[7]!;
-    return { seed, raw: stormEncodeAndReplay(seed, stormOracleEvents(seed, "normal", ORACLE_OPTS, 2, 2).events, "normal", 2).raw, label: "oracle run with dodges" };
+    const seed = STORM_THREE_DEAL[7]!;
+    return { seed, raw: stormThreeRun(seed, "normal").raw, label: "oracle run" };
   },
   reactor: () => {
     const [seed, pc] = REACTOR_PROOFS.normal[7] as [number, number[]];
-    return { seed, raw: proofOf(seed, "normal", pc).raw, label: "two-thumb run" };
+    return { seed, raw: proofOf(seed, "normal", pc, 3).raw, label: "two-thumb run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;
@@ -86,7 +86,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2026-12-24)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2026-12-26)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");

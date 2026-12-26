@@ -297,8 +297,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   pairmatch: 96_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
   sudoku: 120_000,
-  // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
-  cross: 93_000,
+  // Spacewalk's crossRev 19 (the timetable, 26 Dec 2026) deals every level on a 75 s run (crossRev 18: 90 s, stored with it).
+  cross: 78_000,
   // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
   bullseye: 63_000,
   balltrack: 60_000,

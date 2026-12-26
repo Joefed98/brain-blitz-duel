@@ -205,7 +205,7 @@ const PLANS: Record<string, Plan> = {
     legend: { good: "crossing", gold: "close call", miss: "hit" },
     stats: (s, run) => s.cargo ? [
       { label: "Deliveries", value: `${num(s.crossings)}` },
-      { label: "Damage-free", value: `${num(s.clean)}` },
+      s.cargo.open !== undefined ? { label: "Open bays", value: `${num(s.cargo.open)}` } : { label: "Damage-free", value: `${num(s.clean)}` },
       { label: "Hits", value: `${Math.max(0, num(run.start.lives) - num(s.lives))}` },
     ] : [
       { label: "Crossings", value: `${num(s.crossings)}` },

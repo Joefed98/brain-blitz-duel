@@ -65,7 +65,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Game | Type | Stamp | Batch | Page |
 | --- | --- | --- | --- | --- |
 | Slice | `slice` | `sliceRev` 12 (11 before 3 Nov 2026) | A | [slice.md](slice.md) |
-| Breaker | `breaker` | `brkRev` 11, live 16 | A | [breaker.md](breaker.md) |
+| Breaker | `breaker` | `brkRev` 11, live 17 | A | [breaker.md](breaker.md) |
 | Tilt | `tilt` | `tiltRev` 15 (pressure plates, 22 Dec 2026; 10 to 14 before) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 16 (planned refills, 22 Dec 2026; 12 to 15 before) | A | [matchup.md](matchup.md) |
@@ -78,9 +78,9 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
 | Coral Pop | `bubble` | `bubbleRev` 16 (coral roots, 22 Dec 2026; 11 to 15 before) | B | [bubble.md](bubble.md) |
 | Tempo | `beat` | `beatRev` 11 | B | [beat.md](beat.md) |
-| Spacewalk (was Jaywalk) | `cross` | `crossRev` 11 (10 before, Nov 2026: no coins, the no-stop streak) | C | [cross.md](cross.md) |
+| Spacewalk (was Jaywalk) | `cross` | `crossRev` 19 (26 Dec 2026, the timetable; 18, the cargo run, and before, back to 10) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
-| Roofbound | `flip` | `flipRev` 16 (22 Dec 2026, the cave of forty gates; 15 and before, back to 10) | C | [flip.md](flip.md) |
+| Roofbound | `flip` | `flipRev` 17 (26 Dec 2026, the paired gates; 16, the cave of forty gates, and before, back to 10) | C | [flip.md](flip.md) |
 | Rainbow Bridge | `inkbridge` | `inkRev` 19 (flexible ink, 22 Dec 2026; 12 to 18 before) | C | [inkbridge.md](inkbridge.md) |
 | Orbit | `orbit` | `orbitRev` 20 | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
@@ -100,7 +100,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |
 | Rummy Rush | `rummy` | `rummyRev` 2 (turn par, 22 Dec 2026; born on the standard at 1) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 2 | Action | [nightshift.md](nightshift.md) |
-| The Reactor | `reactor` | `reactorRev` 2 (22 Dec 2026; 1 for stored rounds) | Action | [reactor.md](reactor.md) |
+| The Reactor | `reactor` | `reactorRev` 3 (the gold stripe as a bet, 26 Dec 2026; 1 and 2 for stored rounds) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 7 (23 Dec 2026; 1 to 6 replay) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 9 (23 Dec 2026; 1 to 8 replay) | Sports | [pool.md](pool.md) |
 | Curl Champ (was Curling) | `curling` | `curlRev` 6 (the agreed gameplay, 22 Dec 2026; 1 to 5 for stored rounds) | Sports | [curling.md](curling.md) |
@@ -113,11 +113,11 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Swerve | `swerve` | `swerveRev` 4 (22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
+| Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
-| The Storm (Joulz) | `storm` | `stormRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
+| The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 

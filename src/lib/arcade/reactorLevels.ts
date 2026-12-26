@@ -28,6 +28,13 @@ export interface RcLevelRules {
   queue: boolean;
   /** Expert: the steps after the current one are hidden. */
   hidden: boolean;
+  /** reactorRev 3: the opening ticks the turbine holds its own speed (Normal; none elsewhere). */
+  calm?: number;
+  /** reactorRev 3: the gold stripe's own depth (the tune's `od` when there is none), and the push each Peak Demand gives the gauge it strains. */
+  gold?: number;
+  strain?: number;
+  /** reactorRev 3: the output the level asks for in full (the tune's `outFull` when there is none). */
+  outFull?: number;
 }
 
 /** The figures every level shares (units of 10,000 a gauge; rates a tick; times in ticks of 1/60 s). */
@@ -58,6 +65,13 @@ export interface RcTune {
   peaks: readonly number[];
   peakTicks: number;
   peakWarn: number;
+  /**
+   * reactorRev 3's bet (0 or absent before): what a tick in the gold stripe makes outside Peak Demand and in one with every
+   * system in range, and how long going over the top of power's range cuts the output.
+   */
+  gold?: number;
+  peakGold?: number;
+  cut?: number;
 }
 
 export const RC_LEVELS_V2: Readonly<Record<Level, RcLevelRules>> = {
@@ -73,3 +87,17 @@ export const RC_TUNE_V2: RcTune = {
   // Peak Demand at 15 s, 32 s and 50 s, ten seconds each, announced five seconds before. The last always runs to the buzzer.
   peaks: [900, 1920, 3000], peakTicks: 600, peakWarn: 300,
 };
+
+/**
+ * reactorRev 3 (26 Dec 2026; docs/arcade-standard/reactor.md): the levels' machines are reactorRev 2's. On Normal the turbine
+ * holds its own speed for the first eight seconds. From Normal each Peak Demand strains a gauge. The narrower ranges have a
+ * narrower stripe, so their middle still lies under it, and Expert asks for less output.
+ */
+export const RC_LEVELS_V3: Readonly<Record<Level, RcLevelRules>> = {
+  easy: RC_LEVELS_V2.easy,
+  normal: { ...RC_LEVELS_V2.normal, calm: 480, strain: 2 },
+  hard: { ...RC_LEVELS_V2.hard, gold: 700, strain: 2 },
+  expert: { ...RC_LEVELS_V2.expert, gold: 550, strain: 2, outFull: 7800 },
+};
+/** The gold stripe pays all round, most in Peak Demand, right under the line that cuts the output. */
+export const RC_TUNE_V3: RcTune = { ...RC_TUNE_V2, outFull: 9600, gold: 2, peakGold: 4, cut: 180 };

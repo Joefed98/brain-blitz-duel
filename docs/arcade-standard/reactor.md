@@ -1,6 +1,80 @@
-# The Reactor (`reactor`) on the arcade scoring standard (reactorRev 2, 22 Dec 2026)
+# The Reactor (`reactor`) on the arcade scoring standard
+
+## reactorRev 3 (26 Dec 2026): the gold stripe as a bet
+
+Rooms, practice, rated play and the Daily deal **`reactorRev 3`** (`RC_REV_BET`, `src/lib/arcade/reactor.ts`): reactorRev 2's
+machines, keys, alarms, drift, ranges, Peak Demand times and minute, with a reason to run hot. The outside review
+(`docs/design/roster-review-dec26/`, Joe's call: "start Normal with stable steam for eight seconds and light its link to pressure
+on first use") found four gauges at once in the first seconds, and that the comfortable middle was worth about 165 to 185, so the
+safe way of playing was nearly the best one. reactorRev 1 and 2 deal (`reactorPreBet` and the earlier pins), replay and score
+exactly as they did. The figures are in `RC_LEVELS_V3` and `RC_TUNE_V3` (`src/lib/arcade/reactorLevels.ts`).
+
+| Part | Max | How it pays |
+| --- | ---: | --- |
+| Electricity generated (core) | 100 | a straight line on output, full at 9,600 (7,800 on Expert) |
+| Systems maintained | 60 | as reactorRev 2 |
+| Emergencies | 25 | as reactorRev 2 |
+| No meltdown | 15 | as reactorRev 2 |
+
+- **What a tick makes:** 1 with power in its range; **2 in the gold stripe** at the top of the range, all round; **4 there in Peak
+  Demand** with every active system in its range. Nothing out of the range.
+- **The line above the stripe:** power going over the top of its range **cuts the output for three seconds** from the crossing,
+  wherever power goes meanwhile. The rest of the plant carries on.
+- **The middle is capped:** a whole minute in the ordinary part of the range, with everything else perfect, scores 137 (146 on
+  Expert).
+- **Peak Demand strains one gauge** from Normal: 2 units a tick upward for its ten seconds. Heat, power and pressure are strained
+  once each, in an order the seed deals, so each round's three surges ask for something different. Easy has none (its keys can't
+  lower power).
+- **Normal opens calm:** the turbine holds the grid's speed by itself for the first eight seconds, so there are three gauges to
+  learn first. Steam still spins it, and still costs pressure. Hard and Expert keep the full start.
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Gold stripe (of the range) | 800 (3,600) | 800 (2,800) | 700 (2,000) | 550 (1,400) |
+| Output for all 100 | 9,600 | 9,600 | 9,600 | 7,800 |
+| Strain in Peak Demand | none | 2 a tick | 2 a tick | 2 a tick |
+| Turbine steady at the start | – | 8 s | none | none |
+
+- **On screen**, in the signed look: the gold stripe is always lit on the power gauge with a red line over it, the core's plate says
+  ×1, ×2, ×4 or ×0, and a cut output darkens the core and counts back. The turbine shows "Steady" with a draining ring until
+  0:08, when it and the Steam key wake with a flash. The first time Steam is held, light runs from the key to the Pressure gauge
+  for a second and a half; it runs again while Steam is held with pressure near the foot of its range. Chevrons climb under the
+  strained gauge. All of it reads the state; none of it writes to it.
+- **The deal** (`scripts/reactor3-deal.ts`, `src/lib/duel/reactor3Deal.server.ts`, 120 seeds a level): proved at exactly 200 through
+  the server's replay by reactorRev 2's player with two thumbs, with the same human limits. Every Easy and Normal candidate
+  could be taken there, 120 of 138 on Hard and 120 of 406 on Expert; the others are never dealt.
+- **Checks:** reactor3-check (reactor2-check and reactor-check keep the older stamps; sixteen reactorRev 2 runs recorded from the code
+  before this change are frozen in `scripts/fixtures/reactor-rev2-runs.json`), arcade-standard-check, and four self-replay entries
+  `reactor/v3-<level>`.
+
+Simulated players, medians over 24 dealt seeds a level (`bun scripts/reactor-bots.ts 24 --style=…`; `--rev=2` for the stamp before,
+in brackets). They answer alarms and balance the plant alike; only where they hold power differs.
+
+| Holds power | Skill | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- | --- |
+| In the middle, all minute | Average | 128 (166) | 128 (166.5) | 140 (169) | 131.5 (144.5) |
+| In the middle, all minute | Good | 137 (175) | 132 (173.5) | 137.5 (173) | 148.5 (172) |
+| In the middle, all minute | Great | 137 (175) | 137 (175) | 139 (176.5) | 162.5 (182.5) |
+| In the middle, all minute | Near-perfect | 137 (175) | 137 (175) | 140 (177) | 164 (186) |
+| In the gold in Peak Demand only | Average | 174 (191) | 170.5 (192.5) | 147 (180.5) | 116 (137) |
+| In the gold in Peak Demand only | Good | 191.5 (191.5) | 184 (190) | 169.5 (192.5) | 138 (171) |
+| In the gold in Peak Demand only | Great | 200 (200) | 193.5 (200) | 182.5 (196) | 162 (179.5) |
+| In the gold in Peak Demand only | Near-perfect | 200 (200) | 194 (200) | 190 (200) | 182 (193) |
+| In the gold all round | Average | 187.5 (189) | 167 (190) | 151 (177.5) | 111.5 (143) |
+| In the gold all round | Good | 193.5 (200) | 194.5 (197.5) | 174 (195) | 141.5 (167.5) |
+| In the gold all round | Great | 200 (200) | 196.5 (200) | 193.5 (197.5) | 166 (184.5) |
+| In the gold all round | Near-perfect | 200 (200) | 200 (200) | 200 (200) | 192.5 (191.5) |
+| Hard against the line | Average | 85.5 (91.5) | 85 (128) | 87.5 (129) | 89 (124) |
+| Hard against the line | Good | 85.5 (102) | 91.5 (137) | 93.5 (141) | 97.5 (136.5) |
+| Hard against the line | Great | 89.5 (108) | 94 (142) | 98.5 (145.5) | 104 (144.5) |
+| Hard against the line | Near-perfect | 90 (113.5) | 100 (151) | 103.5 (151.5) | 109.5 (152) |
+
+On Expert the middle is still the better plan up to a good player (148.5 against 141.5) and is worth up to 164 to a near-perfect one,
+because its range is so narrow that some of the time in the middle drifts into the stripe; the gold pays there from great upwards.
 
 ## reactorRev 2 (22 Dec 2026): Peak Demand
+
+Dealt until 26 Dec 2026.
 
 The agreed gameplay change (`docs/gameplay/games/reactor.md`). The minute, the linked controls, the systems, the alarms, the
 backup and the meltdown are reactorRev 1's; what changes is when output doubles, and how the deal is proved.

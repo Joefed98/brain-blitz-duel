@@ -10,7 +10,7 @@ import { speedBonusCurve } from "../duel/speedPar";
  * the seeded generator carried in the state.
  */
 
-import { BREAKER16_LEVELS, BREAKER_LEVELS_V12, retroLevelSettings, withRetroLevel, type Breaker16Lv, type BreakerLv } from "./retroLevels";
+import { BREAKER16_LEVELS, BREAKER17_LEVELS, BREAKER_LEVELS_V12, retroLevelSettings, withRetroLevel, type Breaker16Lv, type BreakerLv } from "./retroLevels";
 import type { Level } from "@/lib/levels/levels";
 import {
   clampInt,
@@ -204,6 +204,8 @@ export interface BrkBall {
   spam: number;
   /** brkRev 9 only: 1 while the ball has touched no brick since it left the paddle (a direct hit can break gold). */
   d?: number;
+  /** brkRev 17 only: 1 from a launch to the ball's next paddle contact. */
+  l?: number;
   /** brkRev 16 only: what is left of the ball's charge (BRK16_PIERCE from a settled return, 0 none). */
   c?: number;
 }
@@ -271,6 +273,14 @@ export interface BrkState extends BandFields {
   settle?: number;
   settleX?: number;
   charged?: number;
+  /** brkRev 17 only (26 Dec 2026, the last launch): the marker; the wall's hits taken by charged balls; the ticks since a
+   * brick last broke with BRK17_LAST or fewer left (0 with more); the ticks left of a ball held on the paddle (0 none; the
+   * held ball is the one standing still); and the launches fired. Absent on every earlier round. */
+  fin?: 1;
+  rode?: number;
+  dry?: number;
+  hold?: number;
+  shots?: number;
   tick: number;
   rng: number;
   /** Hits left in each brick: 0 gone, otherwise 1–3. */
@@ -793,6 +803,9 @@ export function brkCheckpoint(state: BrkState): BrkCheckpoint {
     for (const hp of state.bricks) wall = (Math.imul(wall, 5) + hp) | 0;
     values.push(state.arc, state.lives ?? 0, state.out ?? 0, state.settle ?? 0, state.charged ?? 0, ...(state.queue ?? []), ...state.balls.map((b) => b.c ?? 0), wall);
   }
+  // brkRev 17: its marker, the charged hits, the wait, the hold and the launches, last (the aim too, which the paddle no
+  // longer shows while a ball is held).
+  if (state.fin) values.push(state.fin, state.rode ?? 0, state.dry ?? 0, state.hold ?? 0, state.shots ?? 0, state.aimX, ...state.balls.map((b) => b.l ?? 0));
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -973,6 +986,7 @@ const breakerGameV2: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breake
 /** The game for a stored brkRev (absent = the original board and power-ups). */
 export function breakerGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
   // Overcharge (29 Nov 2026): brkRev 14, brkRev 13's play at every level with one seeded 8 s window of double bricks.
+  if (rev === BRK_REV_LAUNCH) return breakerLaunchGameFor(level);
   if (rev === BRK_REV_CHARGE) return breakerChargeGameFor(level);
   if (rev === BRK_REV_SMOOTH) {
     const base = breakerOverchargeGameFor(level);
@@ -1078,13 +1092,13 @@ export const breakerTallGame: ArcadeGame<BrkState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's brkRev plays in. */
 export function breakerWorldHFor(rev?: number | null): number {
-  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE) return BRK_V9_H;
+  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE || rev === BRK_REV_LAUNCH) return BRK_V9_H;
   return rev === BRK_REV_TALL || rev === BRK_REV_TARGET || rev === BRK_REV_STRICT ? BRK_TALL_H : BRK_WORLD_H;
 }
 
 /** The court width (px) a stored round's brkRev plays in. */
 export function breakerWorldWFor(rev?: number | null): number {
-  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE ? BRK_V9_W : BRK_WORLD_W;
+  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH || rev === BRK_REV_CHARGE || rev === BRK_REV_LAUNCH ? BRK_V9_W : BRK_WORLD_W;
 }
 
 /* ================= Scoring targets (brkRev 7, 18 Oct 2026) ================= */
@@ -2254,6 +2268,10 @@ export const BRK16_SPEC: StdSpec = {
 /** The core's straight line, on the points it pays (the help's listed curve). */
 export const BRK_V16_BAND_CURVE = bandCurve([0, 180], [0, 180]);
 
+/** The ticks the paddle must stand to charge a return: brkRev 17's are its level's own. */
+export function brkSettleOf(state: { lv16?: Breaker16Lv }): number {
+  return state.lv16?.settle ?? BRK16_SETTLE_TICKS;
+}
 /** The hits taken out of the wall, and the hits it was dealt. */
 export function brk16Removed(state: { bricks: number[]; maxHp: number[] }): { got: number; of: number } {
   let got = 0;
@@ -2426,13 +2444,23 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
     if (input.k === ARCADE_INPUT_DRAG) aimX = clampInt(input.a, 0, W);
     else if (input.k === ARCADE_INPUT_BUTTON) press = clampInt(input.a, 0, 3);
   }
-  const paddleX = clampInt(aimX, BRK_WALL + half, W - BRK_WALL - half);
+  // brkRev 17: with a ball held on it the paddle stands, and the drag turns the aim instead.
+  const fin = state.fin === 1;
+  let hold = state.hold ?? 0;
+  const paddleX = hold > 0 ? state.paddleX : clampInt(aimX, BRK_WALL + half, W - BRK_WALL - half);
   const next: BrkState = { ...state, tick, aimX, paddleX, beam: Math.max(0, state.beam - 1) };
+  let rode = state.rode ?? 0;
+  let fired = false;
+  let broke = false;
+  let found = false;
+  const still = brkSettleOf(state);
+  const pierce = fin ? BRK17_PIERCE : BRK16_PIERCE;
+  const hard = fin ? BRK17_HARD_HIT : BRK16_HARD_HIT;
   // The settle: moving the paddle more than a resting finger's drift starts it again.
   if (Math.abs(paddleX - state.settleX!) > BRK16_SETTLE_PX) {
     next.settle = 0;
     next.settleX = paddleX;
-  } else next.settle = Math.min(BRK16_SETTLE_TICKS, state.settle! + 1);
+  } else next.settle = Math.min(still, state.settle! + 1);
 
   const bricks = state.bricks.slice();
   const capsules: BrkCapsule[] = [];
@@ -2446,17 +2474,19 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
   const paddleYFp = brkPaddleY(state) * 256;
   const worldHFp = brkWorldH(state) * 256;
 
-  /** `n` hits on a brick. */
-  const strike = (index: number, n: number): void => {
+  /** `n` hits on a brick, by a charged ball or not. */
+  const strike = (index: number, n: number, charge = false): void => {
     const was = bricks[index]!;
     const left = Math.max(0, was - n);
     bricks[index] = left;
     hits += was - left;
+    if (charge) rode += was - left;
     speed = brk16SpeedFp(hits, tick, lv.speedPct);
     if (left > 0) {
       if (brkIsGold(state, index)) clinks += 1;
       return;
     }
+    broke = true;
     chain += 1;
     if (brkIsGold(state, index)) goldBroken += 1;
     const kind = state.gold[index]! - 1;
@@ -2476,6 +2506,19 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
     next.pause = press === 0 ? 0 : state.pause - 1;
     const rest = brk16Resting(next);
     balls = [next.pause === 0 ? { ...rest, vy: -speed } : rest];
+  } else if (hold > 0) {
+    // A tap (the finger let go) fires the held ball along the aim, charged; so does the last tick of the hold.
+    hold = press === 0 ? 0 : hold - 1;
+    if (hold === 0) {
+      const dir = brk17Aim(aimX, paddleX);
+      const v = setLength(dir[0], dir[1], speed);
+      balls = balls.map((ball) => (brk17Held(ball) ? { ...ball, vx: v.vx, vy: v.vy, d: 1, c: pierce, l: 1 } : ball));
+      next.charged = next.charged! + 1;
+      next.shots = state.shots! + 1;
+      // The paddle stays where it stands until the next drag.
+      next.aimX = paddleX;
+      fired = true;
+    }
   } else if (press >= 0) {
     const at = brk16Next(state, press === 0 ? -1 : press - 1);
     if (at >= 0) {
@@ -2506,19 +2549,25 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
     const rightWall = (W - BRK_WALL) * 256;
     const survivors: BrkBall[] = [];
     for (const ball of balls) {
+      if (fin && brk17Held(ball)) {
+        survivors.push(ball);
+        continue;
+      }
       let { x, y, vx, vy } = ball;
       let d = ball.d ?? 0;
       let c = ball.c ?? 0;
+      let l = ball.l ?? 0;
       let gone = false;
       /** The ball meets brick `i`: true when it bounces. */
       const meet = (i: number): boolean => {
         d = 0;
+        if (l > 0) found = true;
         if (c > 0 && state.maxHp[i] === 1) {
-          strike(i, 1);
+          strike(i, 1, true);
           c -= 1;
           return false;
         }
-        strike(i, c > 0 ? BRK16_HARD_HIT : 1);
+        strike(i, c > 0 ? hard : 1, c > 0);
         c = 0;
         return true;
       };
@@ -2555,13 +2604,23 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
           ({ vx, vy } = setLength(dir[0], dir[1], speed));
           y = paddleYFp - BRK_BALL_R_FP;
           d = 1;
+          l = 0;
           chain = 0;
-          c = next.settle! >= BRK16_SETTLE_TICKS ? BRK16_PIERCE : 0;
+          c = next.settle! >= still ? pierce : 0;
+          // brkRev 17: the last few bricks have stood long enough, so this still catch keeps the ball for a launch.
+          if (c > 0 && fin && hold === 0 && !fired && state.dry! >= BRK17_WAIT_TICKS) {
+            hold = BRK17_HOLD_TICKS;
+            x = clampInt(x, (paddleX - half) * 256 + BRK_BALL_R_FP, (paddleX + half) * 256 - BRK_BALL_R_FP);
+            vx = 0;
+            vy = 0;
+            c = 0;
+            break;
+          }
           if (c > 0) next.charged = next.charged! + 1;
         }
         if (y - BRK_BALL_R_FP > worldHFp) gone = true;
       }
-      if (!gone) survivors.push({ x, y, vx, vy, spam: 0, d, c });
+      if (!gone) survivors.push(fin ? { x, y, vx, vy, spam: 0, d, c, l } : { x, y, vx, vy, spam: 0, d, c });
     }
     balls = survivors;
   }
@@ -2595,6 +2654,14 @@ function stepCharge(state: BrkState, input: ArcadeInputEvent | null): BrkState {
   next.clinks = clinks;
   next.chain = chain;
   next.bestChain = Math.max(state.bestChain ?? 0, chain);
+  if (fin) {
+    let left = 0;
+    for (const hp of bricks) if (hp > 0) left += 1;
+    next.rode = rode;
+    next.hold = hold;
+    // The wait: from the last brick broken, or the last launch. A launch that hits a brick earns the next one at once.
+    next.dry = left > BRK17_LAST ? 0 : found ? BRK17_WAIT_TICKS : broke || fired ? 0 : Math.min(BRK17_WAIT_TICKS, state.dry! + 1);
+  }
   if (next.cleared || tick >= BRK_RUN_TICKS || next.out) next.endedTick = tick;
   return next;
 }
@@ -2615,6 +2682,121 @@ export function breakerChargeGameFor(level?: Level | null): ArcadeGame<BrkState,
       inputRanges: BRK16_INPUT_RANGES,
     };
     breakerChargeByLevel.set(key, game);
+  }
+  return game;
+}
+
+/* ================= The last launch (brkRev 17, 26 Dec 2026) ================= */
+
+/**
+ * brkRev 17 (docs/arcade-standard/breaker.md "brkRev 17"): brkRev 16's walls, ball, charge, powers and lives at every
+ * level, with two changes.
+ *
+ *  - The charge asks for more and pays more. The stand is longer (the level's `settle`), a charged ball passes through
+ *    BRK17_PIERCE standard bricks or smashes the first tougher one, and the hits it takes are a part of their own, so a
+ *    player who only returns the ball stops at 140.
+ *  - The last launch. With BRK17_LAST or fewer bricks standing and BRK17_WAIT_TICKS gone since one last broke, the next
+ *    ball caught by a settled paddle stays on it. The drag turns the aim, letting go fires the ball charged along it, and
+ *    it fires itself after BRK17_HOLD_TICKS. A launch that hits a brick earns the next still catch another; a miss starts the
+ *    wait again.
+ */
+export const BRK_REV_LAUNCH = 17;
+/* Trial values. */
+/** What a charge is worth: the standard bricks it passes through, and the hits it takes off the first tougher one. */
+export const BRK17_PIERCE = 5;
+export const BRK17_HARD_HIT = BRK_V10_GOLD_HITS;
+export const BRK17_LAST = 3;
+export const BRK17_WAIT_TICKS = 5 * TICKS_PER_SECOND;
+export const BRK17_HOLD_TICKS = 150;
+/** The drag, px either side of the paddle's middle, that turns the aim all the way to 60 degrees. */
+export const BRK17_AIM_PX = 120;
+
+export const BRK17_SPEC: StdSpec = {
+  field: "brkRev",
+  rev: BRK_REV_LAUNCH,
+  parts: [
+    { key: "core", label: "Bricks", max: 100, how: "the share of the wall\u2019s hits you take out" },
+    { key: "charge", label: "Charged hits", max: 60, how: "hits made by a charged ball, all of it for about half the wall" },
+    { key: "clear", label: "Wall cleared", max: 20, how: "every brick gone" },
+    { key: "speed", label: "Speed", max: 20, how: `a clear by ${BRK16_SPEED_FULL_S} s pays it all, falling to 0 at the buzzer` },
+  ],
+};
+
+/** The ball standing on the paddle in a hold: the only one of a ball in play that does not move. */
+export function brk17Held(ball: BrkBall): boolean {
+  return ball.vx === 0 && ball.vy === 0;
+}
+/** The way a held ball fires with the drag at `aimX`: brkAim's fan, over BRK17_AIM_PX either side of the paddle's middle. */
+export function brk17Aim(aimX: number, paddleX: number): [number, number] {
+  return brkAim((aimX - paddleX) * 256, BRK17_AIM_PX * 2);
+}
+/** True once the next ball caught still will be held for a launch. */
+export function brk17Ready(state: BrkState): boolean {
+  return state.fin === 1 && !(state.hold! > 0) && state.dry! >= BRK17_WAIT_TICKS;
+}
+/**
+ * Display only: where a held ball would go if it were fired this tick, in px, a point a tick: the sim itself played on, up to
+ * the ball's second bounce off a wall or a brick (or `most` ticks). Empty with no ball held.
+ */
+export function brk17Flight(state: BrkState, most = 160): { x: number; y: number }[] {
+  const held = state.hold! > 0 ? state.balls.find(brk17Held) : undefined;
+  if (!held) return [];
+  const out = [{ x: held.x / 256, y: held.y / 256 }];
+  let s = stepCharge({ ...state, balls: [held], capsules: [], queue: [] }, { t: state.tick + 1, k: ARCADE_INPUT_BUTTON, a: 0, b: 0, c: 0, d: 0 });
+  let was: BrkBall | undefined;
+  for (let i = 0, turns = 0; i < most && !isOverDeep(s); i++) {
+    const ball = s.balls.find((b) => b.l === 1);
+    if (!ball) break;
+    out.push({ x: ball.x / 256, y: ball.y / 256 });
+    if (was && (Math.sign(ball.vx) !== Math.sign(was.vx) || Math.sign(ball.vy) !== Math.sign(was.vy)) && ++turns === 2) break;
+    was = ball;
+    s = stepCharge(s, null);
+  }
+  return out;
+}
+/** The charged hits that fill their part on this wall. */
+export function brk17RodeFull(state: { maxHp: number[]; lv16?: Breaker16Lv }): number {
+  let of = 0;
+  for (const hp of state.maxHp) of += hp;
+  return Math.max(1, Math.trunc((of * (state.lv16?.ridePct ?? 50)) / 100));
+}
+export function brk17Parts(state: BrkState): StdPart[] {
+  const { got, of } = brk16Removed(state);
+  const { broken, dealt } = brk16Bricks(state);
+  const full = brk17RodeFull(state);
+  const rode = state.rode ?? 0;
+  const max = (key: string) => stdSpecPart(BRK17_SPEC, key).max;
+  const left = BRK_RUN_TICKS - clampInt(state.endedTick, 0, BRK_RUN_TICKS);
+  const speed = state.cleared ? stdSpeedInt(max("speed"), left, BRK_RUN_TICKS - BRK16_SPEED_FULL_S * TICKS_PER_SECOND, 0) : 0;
+  return [
+    stdPart(BRK17_SPEC, "core", stdLine(max("core"), got, of), `${broken} of ${dealt} bricks, ${got} of ${of} hits`),
+    stdPart(BRK17_SPEC, "charge", stdLine(max("charge"), rode, full), `${Math.min(rode, full)} of ${full} charged hits`),
+    stdPart(BRK17_SPEC, "clear", state.cleared ? max("clear") : 0, state.cleared ? "every brick" : "not cleared"),
+    stdPart(BRK17_SPEC, "speed", speed, state.cleared ? `cleared at ${Math.trunc(state.endedTick / TICKS_PER_SECOND)} s` : "not cleared"),
+  ];
+}
+
+/** The parts of a brkRev 16 or 17 run, by its own stamp. */
+export function brkArcParts(state: BrkState): StdPart[] {
+  return state.fin ? brk17Parts(state) : brk16Parts(state);
+}
+
+/** The core's straight line, on the points it pays (the help's listed curve). */
+export const BRK_V17_BAND_CURVE = bandCurve([0, 100], [0, 100]);
+
+const breakerLaunchByLevel = new Map<string, ArcadeGame<BrkState, ArcadeInputEvent | null>>();
+/** brkRev 17 at a level (Normal when none), one cached object a level. */
+export function breakerLaunchGameFor(level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
+  const key = level ?? "normal";
+  let game = breakerLaunchByLevel.get(key);
+  if (!game) {
+    const lv = BREAKER17_LEVELS[key];
+    game = {
+      ...breakerChargeGameFor(level),
+      init: (seed) => ({ ...initCharge(seed, lv), fin: 1, rode: 0, dry: 0, hold: 0, shots: 0 }),
+      score: (state) => stdScore(brk17Parts(state), Boolean(state.acted)),
+    };
+    breakerLaunchByLevel.set(key, game);
   }
   return game;
 }

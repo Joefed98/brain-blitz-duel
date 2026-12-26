@@ -1729,3 +1729,20 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+- **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
+  way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
+  landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+- **Swerve swerveRev 5** (26 Dec 2026, Arcade A; deal pin `swervePreAuto`, swerve-auto-check): the gun fires by itself, so the Fire button is
+  gone and the second thumb has only the Lance. A beam pays 1, 3, 6 or 10 by what it cuts at once, a touch empties the charge, the gun
+  eats a column while you wait, and the parts are Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
+- **The Storm stormRev 3** (three storms; deal pin `stormPreThree`, storm-three-check): 30 s each with its own lead and hits, a shared
+  return at 0:30 and 1:00, gold in the strikes' way; survived 90, gold 90, untouched 20, and places on the score, then survival.
+- **The Reactor reactorRev 3** (the gold stripe as a bet; deal pin `reactorPreBet`, reactor3-check): the stripe at the top of power's
+  range pays double all round and four times in Peak Demand, the line above it cuts the output for three seconds, each Peak strains
+  one gauge, and Normal's turbine holds steady for the first eight seconds (`docs/arcade-standard/reactor.md`).
+- **Spacewalk crossRev 19** (the timetable; deal pin `crossPreTimetable`, cross19-check): each bay opens twice, on a strip shown
+  from the first second, and a safe bridge lies to it while it is open; 50 for deliveries, 85 for open bays (13 to 21, each worth more than the last),
+  30 for decks, 15 damage-free, 20 speed; the round is 75 s (crossRev 18: 90 s, stored with it).
+- **Breaker brkRev 17** (the last launch; deal pin `breakerPreLaunch`, breaker-launch-check): hits by a charged ball are a part of
+  their own (Bricks 100, Charged hits 60, Wall cleared 20, Speed 20), so plain returns stop at 140, the charge takes a longer stand
+  and does more, and with the last three bricks standing for five seconds a still catch holds the ball for an aimed shot.

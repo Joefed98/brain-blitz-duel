@@ -22,6 +22,15 @@ import type { FlipState } from "./flip";
 import { bandCurve } from "./scoreBands";
 
 export const FLIP_REV_CAVE = 16;
+/**
+ * flipRev 17 (26 Dec 2026; docs/arcade-standard/flip.md "flipRev 17"): the gates come in pairs. The gate after each of the
+ * twelve gold landings is tied to it. Left alone it is one long open face. Touch the gold and it turns: that face shuts,
+ * another opens, and the way through it ends on a second gold landing. A crash before the first gate is over turns it back.
+ * 3 a clean gate (120) and 4 a gold landing, for twenty of the twenty-four (80).
+ */
+export const FLIP_REV_PAIRS = 17;
+/** Points on flipRev 17: a clean gate, a gold landing, and the most gold landings that pay. */
+export const CVP = { clean: 3, hard: 4, hardCap: 20, golds: 24 } as const;
 export type CaveLevel = "easy" | "normal" | "hard" | "expert";
 export const CAVE_LEVELS_LIST = ["easy", "normal", "hard", "expert"] as const;
 
@@ -71,16 +80,19 @@ export interface CaveCfg {
   mix: readonly [number, number, number, number, number, number];
   /** How many of the 12 choice gates have the crystal landing. */
   fast: number;
+  /** flipRev 17: the same for its 16 plain gates, and the rows of a turned gate. */
+  pairMix: readonly [number, number, number, number, number, number];
+  turnRows: number;
   /** Per cent of the gates with two or three rows whose first face is crystal or rough. */
   mixed: number;
   code: number;
 }
 /** Trial numbers by level. */
 export const CAVE_LEVELS: Readonly<Record<CaveLevel, CaveCfg>> = {
-  easy: { row: 10, wide: 100, step: 34, lava: 28, bed: 0, pads: 0, gold: 44, goldFast: 32, mix: [16, 6, 6, 0, 0, 0], fast: 4, mixed: 0, code: 1 },
-  normal: { row: 12, wide: 20, step: 20, lava: 32, bed: 17, pads: 2, gold: 34, goldFast: 24, mix: [8, 4, 8, 0, 4, 4], fast: 5, mixed: 30, code: 2 },
-  hard: { row: 13, wide: 0, step: 16, lava: 34, bed: 20, pads: 1, gold: 30, goldFast: 21, mix: [3, 3, 7, 7, 4, 4], fast: 6, mixed: 50, code: 3 },
-  expert: { row: 14, wide: 0, step: 13, lava: 36, bed: 22, pads: 1, gold: 27, goldFast: 19, mix: [0, 2, 6, 12, 4, 4], fast: 7, mixed: 60, code: 4 },
+  easy: { row: 10, wide: 100, step: 34, lava: 28, bed: 0, pads: 0, gold: 44, goldFast: 32, mix: [16, 6, 6, 0, 0, 0], pairMix: [9, 5, 2, 0, 0, 0], turnRows: 2, fast: 4, mixed: 0, code: 1 },
+  normal: { row: 12, wide: 20, step: 20, lava: 32, bed: 17, pads: 2, gold: 34, goldFast: 24, mix: [8, 4, 8, 0, 4, 4], pairMix: [3, 2, 5, 0, 3, 3], turnRows: 2, fast: 5, mixed: 30, code: 2 },
+  hard: { row: 13, wide: 0, step: 16, lava: 34, bed: 20, pads: 1, gold: 30, goldFast: 21, mix: [3, 3, 7, 7, 4, 4], pairMix: [1, 2, 4, 4, 3, 2], turnRows: 2, fast: 6, mixed: 50, code: 3 },
+  expert: { row: 14, wide: 0, step: 13, lava: 36, bed: 22, pads: 1, gold: 27, goldFast: 19, mix: [0, 2, 6, 12, 4, 4], pairMix: [0, 1, 3, 6, 3, 3], turnRows: 3, fast: 7, mixed: 60, code: 4 },
 };
 export function caveLevelOf(level: unknown): CaveLevel {
   return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
@@ -94,10 +106,13 @@ export const GATE_BED = 4;
 export const GATE_CRUMBLE = 5;
 export const GATE_CHOICE = 6;
 export const GATE_CHOICE_FAST = 7;
+/** flipRev 17: the gate tied to the gold landing before it, as it stands and turned. */
+export const GATE_PAIR = 8;
+export const GATE_TURNED = 9;
 /** Spikes before and after a gold landing. */
 const SHOULDER = 8;
 /** The least ticks before a gate of each kind, and after a crumbling one. */
-const LEAD = [26, 26, 26, 26, 48, 34, 30, 30] as const;
+const LEAD = [26, 26, 26, 26, 48, 34, 30, 30, 30] as const;
 const AFTER_CRUMBLE = 48;
 /** Rough pads before a bed; the crumbling stretch before and after its gate. */
 const PAD = 44;
@@ -121,6 +136,8 @@ export interface CaveGate {
   entry: number;
   /** The harder passage: the gold landing. */
   gold: CaveSpan | null;
+  /** flipRev 17: what this gate becomes once the gold landing before it is touched. */
+  turned?: CaveGate;
 }
 export interface CaveFields {
   gates: CaveGate[];
@@ -145,6 +162,11 @@ export interface CaveFields {
   landAt: number;
   goldAt: number;
   code: number;
+  /** flipRev 17: 1; the next gate as it stood before it turned (null: it stands as dealt); the turned gates cleared; and the tick a gate last turned (0: none; for the sounds). */
+  pairs?: 1;
+  stood?: CaveGate | null;
+  runs?: number;
+  turnAt?: number;
 }
 export type CaveState = FlipState & { cave: CaveFields };
 export const isCave = (s: unknown): s is CaveState => !!(s as Partial<CaveState> | null)?.cave;
@@ -152,8 +174,9 @@ export const isCave = (s: unknown): s is CaveState => !!(s as Partial<CaveState>
 /* =============================== The course =============================== */
 
 /** The whole cave: gates and surfaces, from the seed and the level. */
-export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[]; patches: CaveSpan[]; rng: number } {
+export function caveCourse(seed: number, level: CaveLevel, rev = FLIP_REV_CAVE): { gates: CaveGate[]; patches: CaveSpan[]; rng: number } {
   const cfg = CAVE_LEVELS[level];
+  const pairs = rev >= FLIP_REV_PAIRS;
   let rng = (seed ^ (0x6b17 * cfg.code)) | 0;
   const roll = (n: number): number => {
     const r = rngBelow(rng, n);
@@ -168,10 +191,16 @@ export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[];
     return list;
   };
   // The order: three choices in every ten gates (never the first gate), the plain kinds dealt between them.
-  const plain = shuffle(cfg.mix.flatMap((n, k) => Array.from({ length: n }, () => k)));
+  const plain = shuffle((pairs ? cfg.pairMix : cfg.mix).flatMap((n, k) => Array.from({ length: n }, () => k)));
   const choice = shuffle(Array.from({ length: CV.choices }, (_, i) => (i < cfg.fast ? GATE_CHOICE_FAST : GATE_CHOICE)));
   const kinds: number[] = [];
   for (let ten = 0; ten < CV.gates / 10; ten++) {
+    if (pairs) {
+      // A plain gate, then three pairs and three more plain gates in any order.
+      kinds.push(plain.pop()!);
+      for (const two of shuffle([0, 0, 0, 1, 1, 1])) kinds.push(...(two ? [choice.pop()!, GATE_PAIR] : [plain.pop()!]));
+      continue;
+    }
     const spots = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
     for (let i = 0; i < 10; i++) kinds.push(spots.includes(i) ? choice.pop()! : plain.pop()!);
   }
@@ -182,7 +211,8 @@ export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[];
           : k === GATE_BED ? cfg.bed
             : k === GATE_CHOICE ? cfg.gold + SHOULDER * 2
               : k === GATE_CHOICE_FAST ? cfg.goldFast + SHOULDER * 2
-                : cfg.row;
+                : k === GATE_PAIR ? cfg.row * cfg.turnRows + cfg.step * (cfg.turnRows - 1)
+                  : cfg.row;
   const least = kinds.map((k, i) => (i === 0 ? 0 : Math.max(LEAD[k]!, kinds[i - 1] === GATE_CRUMBLE ? AFTER_CRUMBLE : 0)));
   // What the gates and their least gaps leave of the minute is shared out evenly, with a seeded wobble.
   const used = kinds.reduce((n, k, i) => n + length(k) + least[i]!, 0);
@@ -204,6 +234,7 @@ export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[];
     const haz: CaveSpan[] = [];
     let gold: CaveSpan | null = null;
     let entry = 0;
+    let turned: CaveGate | undefined;
     const shut = (a: number, b: number, open: readonly number[], lava = false) => {
       for (let w = 0; w < 4; w++) if (!open.includes(w)) haz.push({ w, a, b, k: lava && w === 0 ? 1 : 0 });
     };
@@ -243,6 +274,21 @@ export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[];
       patches.push({ w: a, a: at - CRUMB_IN, b: until + CRUMB_OUT, k: CAVE_CRUMBLE });
       entry = a;
       here = a;
+    } else if (kind === GATE_PAIR) {
+      const a = other(here);
+      shut(at, until, [a]);
+      // Turned: the open face is shut, and rows with one opening each lead to the second gold landing.
+      const rows: CaveSpan[] = [];
+      let b = other(a, here);
+      for (let r = 0; r < cfg.turnRows; r++) {
+        const from = at + r * (cfg.row + cfg.step);
+        for (let w = 0; w < 4; w++) if (w !== b) rows.push({ w, a: from, b: from + cfg.row, k: 0 });
+        if (r < cfg.turnRows - 1) b = other(b);
+      }
+      const open = [0, 1, 2, 3].find((w) => !rows.some((h) => h.w === w && h.a === at))!;
+      turned = { at, until, kind: GATE_TURNED, haz: rows, entry: open, gold: { w: b, a: until - cfg.row, b: until, k: 0 } };
+      entry = a;
+      here = a;
     } else {
       // The safe passage is one face, open all the way; the harder one is the gold landing on another.
       const safe = other(here);
@@ -258,7 +304,7 @@ export function caveCourse(seed: number, level: CaveLevel): { gates: CaveGate[];
       entry = safe;
       here = safe;
     }
-    gates.push({ at, until, kind, haz, entry, gold });
+    gates.push({ at, until, kind, haz, entry, gold, ...(turned ? { turned } : {}) });
     t = until;
   });
   return { gates, patches, rng };
@@ -286,14 +332,15 @@ export function caveAir(s: CaveState): number {
   return Math.max(0, Math.min(1, (dur - s.flipT - touch) / (dur - 2 * touch)));
 }
 
-export function caveInit(seed: number, level: CaveLevel): CaveState {
-  const { gates, patches, rng } = caveCourse(seed, level);
+export function caveInit(seed: number, level: CaveLevel, rev = FLIP_REV_CAVE): CaveState {
+  const { gates, patches, rng } = caveCourse(seed, level, rev);
   return {
     tick: 0, rng, x: 0, side: 0, flipT: 0, cursor: 0, ended: 0, endedTick: 0, segs: [], warpPeriod: 1, warpFloor: 0, warpCeil: 0, warpY: 0,
     acted: 0, saves: 0, streak: 0, bestStreak: 0,
     cave: {
       gates, patches, target: 0, dur: 0, touch: 0, kept: null, rec: 0, crumb: 0, lost: 0, gold: 0, clean: 0, golds: 0, crashAt: 0, landAt: 0, goldAt: 0,
       code: CAVE_LEVELS[level].code,
+      ...(rev >= FLIP_REV_PAIRS ? { pairs: 1, stood: null, runs: 0, turnAt: 0 } : {}),
     },
   } as unknown as CaveState;
 }
@@ -355,9 +402,22 @@ export function caveStep(state: CaveState, input: ArcadeInputEvent | null): Cave
     else if (gate.gold && !c.gold && touching === gate.gold.w && t >= gate.gold.a && t < gate.gold.b) {
       c.gold = 1;
       c.goldAt = t;
+      const next = c.pairs ? c.gates[s.cursor + 1] : undefined;
+      if (next?.turned) {
+        // The gold turns the gate tied to it.
+        c.stood = next;
+        c.gates = c.gates.map((g) => (g === next ? next.turned! : g));
+        c.turnAt = t;
+      }
     }
   }
   if (crash) {
+    if (c.stood) {
+      // Crashed before the first gate of the pair was over: the next one turns back.
+      const back = c.stood;
+      c.gates = c.gates.map((g) => (g === back.turned ? back : g));
+      c.stood = null;
+    }
     c.lost = 1;
     c.crumb = 0;
     c.kept = null;
@@ -373,11 +433,13 @@ export function caveStep(state: CaveState, input: ArcadeInputEvent | null): Cave
     if (!c.lost) {
       c.clean += 1;
       c.golds += c.gold;
+      if (c.pairs && gate.kind === GATE_TURNED) c.runs = c.runs! + 1;
       s.streak = (s.streak ?? 0) + 1;
       s.bestStreak = Math.max(s.bestStreak ?? 0, s.streak);
     }
     c.lost = 0;
     c.gold = 0;
+    if (c.pairs) c.stood = null;
     s.cursor += 1;
     if (s.cursor === c.gates.length) s.ended = 1;
   }
@@ -396,10 +458,24 @@ export const CAVE_STD_SPEC: StdSpec = {
     { key: "gold", label: "Gold landings", max: CV.hardCap * CV.hard, of: CV.hardCap, how: `${CV.hard} more for landing on the gold in a clean gate, ${CV.hardCap} of the ${CV.choices} for all of it` },
   ],
 };
+export const PAIRS_STD_SPEC: StdSpec = {
+  field: "flipRev",
+  rev: FLIP_REV_PAIRS,
+  parts: [
+    { key: "core", label: "Clean gates", max: CV.gates * CVP.clean, of: CV.gates, how: `${CVP.clean} for every gate you get through without a crash` },
+    { key: "gold", label: "Gold landings", max: CVP.hardCap * CVP.hard, of: CVP.hardCap, how: `${CVP.hard} more for landing on the gold in a clean gate, ${CVP.hardCap} of the ${CVP.golds} for all of it` },
+  ],
+};
+export const FLIP_V17_BAND_CURVE = bandCurve([0, CV.gates], [0, CV.gates * CVP.clean]);
 /** The core's line on clean gates. */
 export const FLIP_V16_BAND_CURVE = bandCurve([0, CV.gates], [0, CV.gates * CV.clean]);
 export function caveStdParts(s: CaveState): StdPart[] {
-  const { clean, golds } = s.cave;
+  const { clean, golds, pairs } = s.cave;
+  if (pairs)
+    return [
+      stdPart(PAIRS_STD_SPEC, "core", stdLine(CV.gates * CVP.clean, clean, CV.gates), `${clean} of ${CV.gates}`),
+      stdPart(PAIRS_STD_SPEC, "gold", stdEach(golds, CVP.hard, CVP.hardCap * CVP.hard), `${golds} of ${CVP.golds}, ${CVP.hardCap} pay`),
+    ];
   return [
     stdPart(CAVE_STD_SPEC, "core", stdLine(CV.gates * CV.clean, clean, CV.gates), `${clean} of ${CV.gates}`),
     stdPart(CAVE_STD_SPEC, "gold", stdEach(golds, CV.hard, CV.hardCap * CV.hard), `${golds} of ${CV.choices}, ${CV.hardCap} pay`),
@@ -412,10 +488,10 @@ export const caveCourseShare = (s: CaveState): number => {
 };
 export const caveScore = (s: CaveState): number => stdScore(caveStdParts(s), !!s.acted);
 
-const make = (level: CaveLevel): ArcadeGame<FlipState, ArcadeInputEvent | null> => ({
+const make = (level: CaveLevel, rev = FLIP_REV_CAVE): ArcadeGame<FlipState, ArcadeInputEvent | null> => ({
   key: "flip",
   runTicks: CV.runTicks,
-  init: (seed) => caveInit(seed, level),
+  init: (seed) => caveInit(seed, level, rev),
   step: (s, input) => caveStep(s as CaveState, input),
   isOver: (s) => s.ended !== 0,
   score: (s) => caveScore(s as CaveState),
@@ -424,4 +500,8 @@ const make = (level: CaveLevel): ArcadeGame<FlipState, ArcadeInputEvent | null> 
 });
 /** flipRev 16 at each level (one object each: a game's identity must not change between renders). */
 export const caveGames: Readonly<Record<CaveLevel, ArcadeGame<FlipState, ArcadeInputEvent | null>>> = { easy: make("easy"), normal: make("normal"), hard: make("hard"), expert: make("expert") };
-export const caveGameFor = (level: unknown) => caveGames[caveLevelOf(level)];
+/** flipRev 17 at each level. */
+export const pairGames: Readonly<Record<CaveLevel, ArcadeGame<FlipState, ArcadeInputEvent | null>>> = {
+  easy: make("easy", FLIP_REV_PAIRS), normal: make("normal", FLIP_REV_PAIRS), hard: make("hard", FLIP_REV_PAIRS), expert: make("expert", FLIP_REV_PAIRS),
+};
+export const caveGameFor = (level: unknown, rev = FLIP_REV_CAVE) => (rev >= FLIP_REV_PAIRS ? pairGames : caveGames)[caveLevelOf(level)];

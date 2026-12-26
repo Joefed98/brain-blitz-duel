@@ -1,5 +1,74 @@
 # Breaker under the arcade scoring standard (brkRev 11)
 
+## brkRev 17 (the last launch, 26 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`brkRev 17`** (`BRK_REV_LAUNCH`, `breakerLaunchGameFor`): brkRev 16's walls,
+bricks, ball, paddles, powers, lives and 90 seconds. The outside review (`docs/design/roster-review-dec26/`) found that waiting
+under the ball was enough, since plain hits owned 180 of the 200, and that chasing the last brick wears thin. brkRev 16 and
+before deal (`breakerPreLaunch` and the earlier pins), replay and score exactly as they did. The new values are the `BRK17_…`
+constants in `src/lib/arcade/breaker.ts` and `settle` / `ridePct` in `BREAKER17_LEVELS`.
+
+| Part | Max | How |
+|---|---|---|
+| Bricks | 100 | the share of the wall's hits taken out |
+| Charged hits | 60 | the hits made by a charged ball, on a straight line, full at the level's share of the wall's hits |
+| Wall cleared | 20 | every brick gone |
+| Speed | 20 | a clear by 75 s pays it all, falling evenly to 0 at the buzzer |
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| The stand that charges a return (`settle`) | 0.6 s (36 ticks) | 0.6 s (36) | 0.47 s (28) | 0.37 s (22) |
+| Charged hits full at (`ridePct`) | 50 % of the wall's hits | 50 % | 45 % | 40 % |
+
+- **The charge** asks for more: brkRev 16's 0.35 s came with almost any catch. It is shorter where the ball comes down quicker. It
+  also does more: through up to 5 standard bricks (`BRK17_PIERCE`), or the first tougher one broken outright (`BRK17_HARD_HIT`), then
+  it is spent. The hits it takes are a part of their own, so the whole wall by plain returns is worth 140 and no more.
+- **The last launch:** with `BRK17_LAST` 3 or fewer bricks standing and `BRK17_WAIT_TICKS` 300 (5 s) gone since one last broke, the next
+  ball caught by a settled paddle stays on it. The paddle stands; the drag turns the aim (120 px either side of the paddle's middle
+  is the full 60 degrees) and letting go (or Space) fires the ball charged. It fires itself after `BRK17_HOLD_TICKS` 150 (2.5 s). The
+  clock runs on, other balls play on, and a tap spends no power while a ball is held.
+- **One launch a wait.** A miss starts the five seconds again. A launch that hits a brick earns the next still catch another at once:
+  waiting out five more seconds after a good shot was most of the dead air left.
+- **Nothing to wait for:** the last bricks pay the same however they go, and the clear and its speed are 40 points.
+- **Inputs:** the drag and the button brkRev 16 has, in their own ranges. A drag that turns the aim is a drag in the log.
+- **On screen:** the signed court. Two lights stand at the paddle's ends while the next still catch will hold the ball, gold once it is
+  still enough. A held ball is gold, its ring runs out, and gold beads show the flight the sim would play, to its first bounce and,
+  smaller, on to the next (`brk17Flight`, display only).
+- **State:** `fin`, `rode`, `dry`, `hold`, `shots` and a ball's `l` exist only here and fold into the checkpoint last, with the aim.
+- **The deal:** 120 proved seeds a level (`breakerDealV17.server.ts`, `bun scripts/breaker17-deal.ts`; 1, 12, 18 and 6 tried seeds
+  dropped from Easy to Expert), each cleared by `scripts/breaker17-oracle.ts` inside brkRev 16's limits for exactly 200 through the
+  server replay, the slowest clear at 71.4 s. 200 hardly ever needs a last launch: one of the 480 runs uses one.
+- **Intro demo:** recorded on brkRev 17 (`scripts/staged-demos/games/breaker.ts`): launch, charge, a power, the last launch and its aim.
+- **Checks:** breaker-launch-check (breaker16-check keeps brkRev 16). Figures: `bun scripts/breaker-launch-bands.ts --rev=17` and
+  `bun scripts/breaker-last-bricks.ts`.
+
+Median scores of the simulated players (24 walls a level), brkRev 16 → 17. "Never still" is the same player with a paddle that keeps
+moving:
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless | Good, never still | Flawless, never still | Launch and leave it | Mashing |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Easy | 150 → 129 | 170 → 154 | 170 → 158 | 175 → 190 | 177 → 196 | 177 → 200 | 200 → 200 | 132 → 110 | 140 → 94 | 20 → 22 | 25 → 12 |
+| Normal | 119 → 95 | 149 → 137 | 158 → 149 | 169 → 158 | 171 → 159 | 171 → 183 | 200 → 200 | 95 → 79 | 107 → 89 | 20 → 23 | 8 → 4 |
+| Hard | 64 → 39 | 134 → 134 | 145 → 148 | 155 → 154 | 155 → 154 | 159 → 152 | 200 → 200 | 91 → 65 | 98 → 70 | 20 → 24 | 5 → 2 |
+| Expert | 18 → 20 | 54 → 68 | 119 → 128 | 141 → 148 | 147 → 153 | 148 → 150 | 193 → 196 | 63 → 45 | 78 → 60 | 20 → 27 | 2 → 1 |
+
+The elite player clears Easy 12 → 24; Normal 6 → 14; Hard 1 → 2; Expert 0 → 2 of 24. On Hard and Expert the top three players are within a few points of each other,
+as they were on brkRev 16.
+
+How long the last three bricks take, played from the same three on both stamps each on a fresh 90 s clock (30 starts; median and 90th
+percentile, seconds), and the longest wait for a break on the way:
+
+| Level | Player | brkRev 16 | brkRev 17 | Longest wait, 16 → 17: median | 90th percentile |
+|---|---|---|---|---|---|
+| Normal | Average | 34.2, 52.9 | 25.9, 48.9 | 20.4 → 12.6 | 35.4 → 32.1 |
+| Normal | Good | 28.2, 52.9 | 17.9, 28.3 | 15.0 → 9.5 | 35.7 → 14.5 |
+| Normal | Great | 29.6, 54.0 | 17.3, 26.0 | 16.9 → 9.3 | 34.4 → 15.8 |
+| Normal | Elite | 20.6, 33.5 | 16.7, 26.2 | 11.4 → 8.4 | 20.2 → 17.5 |
+| Hard | Average | 37.6, 59.5 | 24.8, 42.1 | 20.0 → 14.8 | 39.8 → 21.0 |
+| Hard | Good | 37.9, 82.8 | 15.9, 37.8 | 24.6 → 9.5 | 57.6 → 23.4 |
+| Hard | Great | 28.8, 49.6 | 15.2, 26.6 | 16.7 → 8.8 | 31.4 → 15.4 |
+| Hard | Elite | 19.3, 35.0 | 13.2, 17.5 | 8.9 → 8.0 | 19.5 → 11.3 |
+
 ## brkRev 16 (22 Dec 2026): charged returns and stored powers
 
 The rules agreed in `docs/gameplay/games/breaker.md`, Stage 1, at every level. Rooms deal **`brkRev 16`** (`BRK_REV_CHARGE`,

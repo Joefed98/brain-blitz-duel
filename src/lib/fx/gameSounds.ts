@@ -96,7 +96,7 @@ import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
-import { stormStage, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
+import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
@@ -105,7 +105,7 @@ import { PR3_TRIAL, PR_LIVE, PUCKRUSH_REV_STICK, type PrState } from "@/lib/arca
 import { VG_FALL, VG_RUN, type VgState } from "@/lib/arcade/vertigo";
 import { BINTOSS_REV_ROUTE, SW11_FULL, SW_FLY, SW_READY, SW_THROWS, sw11Points, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
-import type { SvState } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
@@ -545,6 +545,8 @@ export function flipSounds(): GameSounds<FlipState> {
           else if (streak > was) effectCue("flip.flowTick", 0, 1 + (streak % 10) * 0.06);
           else if (streak === 0 && was >= 3) effectCue("flip.flowBreak");
           if (cave.now.goldAt > cave.was.goldAt) effectCue("flip.sweetGold");
+          // flipRev 17: the next gate grinds round.
+          if ((cave.now.turnAt ?? 0) > (cave.was.turnAt ?? 0)) effectCue("flip.crackStart");
           if (cave.now.crumb > 0 && cave.was.crumb === 0) effectCue("flip.crackStart");
         }
         if (state.flow && state.ended === 0) {
@@ -822,6 +824,9 @@ export function breakerSounds(): GameSounds<BrkState> {
         if (!state.arc && state.slide && BRK_SLIDE_STARTS.some((at) => prev!.tick < at && state.tick >= at)) effectCue("breaker.rowsSlide");
         // brkRev 16: a charged return rings over the paddle's thock.
         if ((state.charged ?? 0) > (prev.charged ?? 0)) sfx("breaker.goldTang", "arc_retro_coin", 0.5, 1.3, true);
+        // brkRev 17: a ball caught and held lands with the paddle's thock, lower; let go, it launches.
+        if ((state.hold ?? 0) > 0 && !(prev.hold ?? 0)) sfx("breaker.paddle", "arc_retro_blip", 0.8, 0.7, true, true);
+        if ((state.shots ?? 0) > (prev.shots ?? 0)) effectCue("breaker.relaunch");
         // Laser fired: the beam timer jumps to full; one instance per fired ball.
         if (state.beam > prev.beam) sfx("breaker.laser", "arc_laser_beam", 0.8);
         for (let b = 0; b < state.balls.length - prev.balls.length; b++) sfx("breaker.multiball", "arc_multiball", 0.7);
@@ -1311,6 +1316,8 @@ export function reactorSounds(): GameSounds<RcState> {
           else if (state.flash === 4) sfx("reactor.restart", "arc_fair_bell", 0.5);
           else if (state.flash === 5) sfx("reactor.trip", "arc_clank", 0.7);
         }
+        // reactorRev 3: power over the top cuts the output (the breaker's own clank).
+        if ((state.cuts ?? 0) > (prev.cuts ?? 0)) sfx("reactor.trip", "arc_clank", 0.7);
         if (state.ended === 2 && prev.ended === 0) { sfx("reactor.meltdown", "arc_crash"); feel("impact"); }
         else if (state.ended === 1 && prev.ended === 0) sfx("reactor.held", "stage_complete");
       }
@@ -2682,7 +2689,7 @@ export function blockfallSounds(): GameSounds<BfState> {
  * The Storm (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/storm.md): a threat's warning
  * starting, a bolt, a lane pattern and a sweep striking, a closing ring closing, a close call, a gold cell, a hit (with a
  * haptic), the storm rising, and the run's end (struck down or outlasted). Every slot is silent until it has a file; the
- * library sound stands in.
+ * library sound stands in. stormRev 3: struck out of a storm sounds as struck down, and the rise is the shared return.
  */
 export function stormSounds(): GameSounds<StormState> {
   let prev: StormState | null = null;
@@ -2702,10 +2709,11 @@ export function stormSounds(): GameSounds<StormState> {
         if (state.closes > prev.closes) sfx("storm.close", "arc_pickup", 0.7, 1.2);
         if (state.cells > prev.cells) sfx("storm.cell", "arc_retro_coin", 0.75);
         if (state.hits > prev.hits && state.ended !== 2) {
-          sfx("storm.hit", "arc_lose_life", 0.85);
+          if (stormIsOut(state)) sfx("storm.struck", "arc_retro_explode", 0.9);
+          else sfx("storm.hit", "arc_lose_life", 0.85);
           feel("impact");
         }
-        if (stormStage(state.tick) > stormStage(prev.tick)) sfx("storm.rise", "arc_retro_note", 0.6, 1.25);
+        if (state.lived ? stormThreeOf(state.tick + 1) > stormThreeOf(prev.tick + 1) : stormStage(state.tick) > stormStage(prev.tick)) sfx("storm.rise", "arc_retro_note", 0.6, 1.25);
       }
       if (prev && state.ended !== 0 && prev.ended === 0) {
         if (state.ended === 2) {
@@ -3230,7 +3238,9 @@ export function swerve2Sounds(): GameSounds<SvState> {
     frame(state) {
       beginFrame("swerve", state);
       if (prev && state.tick > prev.tick) {
-        if (state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", 0.5, 1, true);
+        // swerveRev 5's gun never stops: its shots sit under everything else, so the Lance and the near misses are heard.
+        const auto = state.rev >= SWERVE_REV_AUTO;
+        if (auto ? state.cool > prev.cool : state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", auto ? 0.2 : 0.5, 1, true);
         if (state.lances > prev.lances) sfx("swerve.lanceFire", "arc_laser_beam");
         else if ((state.blasts ?? 0) > (prev.blasts ?? 0)) sfx("swerve.split", "arc_retro_explode");
         else if (state.lastSplit && state.lastSplit.tick !== prev.lastSplit?.tick) sfx("swerve.split", "arc_retro_explode", 0.8);

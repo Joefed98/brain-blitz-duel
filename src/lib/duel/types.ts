@@ -2457,7 +2457,7 @@ export interface SwervePuzzleData {
   type: "swerve";
   /** Drives every row of the course — identical for everyone in the room. */
   seed: number;
-  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); absent = the five-lane runner. */
+  /** 2 = the comeback (18 Dec 2026): the deep-space rock field (src/lib/arcade/swerve2.ts); 3 = its busy field (19 Dec 2026); 4 = the Lance's own input, orange rocks and the final storm (22 Dec 2026); 5 = the gun fires by itself, the Lance pays by the cut (26 Dec 2026); absent = the five-lane runner. */
   swerveRev?: number;
   /** The level the comeback's field was dealt at (absent = Normal). */
   level?: "easy" | "hard" | "expert";
@@ -2541,7 +2541,7 @@ export interface CrossPuzzleData {
   seed: number;
   /** Course revision (2 = fair early gaps, cyclists, roadworks); absent = original traffic. */
   crossRev?: number;
-  /** crossRev 18: the cargo run's own 90 s clock (3 s of grace added); absent = the type's 63 s. */
+  /** crossRev 18: the cargo run's own 90 s clock, crossRev 19: its 75 s (3 s of grace added); absent = the type's 63 s. */
   timeLimitMs?: number;
 }
 
@@ -2570,7 +2570,7 @@ export interface BreakerPuzzleData {
   type: "breaker";
   /** Draws the wall and which bricks are solid — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = sliding rows, one ×2, weaker laser and ×3, Fireball; 3 = rev 2 on the score bands; 4 = 3.5 s Fireball, Tuning B; 5 = 2.5 s Fireball, Tuning F; 6 = the taller 390 × 730 court); absent = original rules. */
+  /** Rules revision (2 = sliding rows, one ×2, weaker laser and ×3, Fireball; 3 = rev 2 on the score bands; 4 = 3.5 s Fireball, Tuning B; 5 = 2.5 s Fireball, Tuning F; 6 = the taller 390 × 730 court; 16 = charged returns, 22 Dec 2026; 17 = the charge paid and the last launch, 26 Dec 2026); absent = original rules. */
   brkRev?: number;
 }
 
@@ -2745,8 +2745,9 @@ export interface AlleyRollPuzzleData {
 export interface StormPuzzleData {
   type: "storm";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points). */
-  stormRev: 1 | 2;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 22 Dec 2026 = survival 140, no close-call points;
+   * 3, 26 Dec 2026 = three storms of 30 s with a shared return, gold in the strikes' way). */
+  stormRev: 1 | 2 | 3;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -3162,7 +3163,7 @@ export interface FlipPuzzleData {
   type: "flip";
   /** Draws the whole corridor — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; flipCave.ts); absent = original. */
+  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; flipCave.ts); absent = original. */
   flipRev?: number;
 }
 

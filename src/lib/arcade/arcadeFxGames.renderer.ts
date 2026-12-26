@@ -124,6 +124,7 @@ import {
   CROSS_WORLD_W,
   type CrossState,
 } from "./cross";
+import { dockedOpen } from "./crossCargo";
 import { JUNC_BUILD_EVERY, JUNC_BUILDS, JUNC_LIGHT_AT_V2, JUNC_WORLD_H, JUNC_WORLD_W, type JuncState } from "./junction";
 import { inkBucketX, inkWorldH, INK_LEVELS, inkClover, INK_TALL_H, INK_WORLD_H, INK_WORLD_W, type InkState } from "./inkBridge";
 import { wavShipY, wavWorldH, WAV_X_H, WAV_TALL_H, WAV_WORLD_H, WAV_WORLD_W, type WavState } from "./wavefront";
@@ -989,7 +990,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "clear",
       count: (s) => s.crossings,
       at: () => ({ x: CROSS_WORLD_W / 2, y: CROSS_HUD_H + 30 }),
-      label: (s) => (s.cargo ? "DELIVERED!" : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
+      label: (s) => (s.cargo ? (dockedOpen(s) ? "OPEN BAY!" : "DELIVERED!") : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
     },
     // crossRev 2: past a cyclist lane or through the roadworks (original courses have neither).
     {

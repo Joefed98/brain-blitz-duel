@@ -69,7 +69,7 @@ import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopsParts } from "@/lib/arcade/snakeLoops";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
-import { breakerStdParts, brk16Bricks, brk16Parts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
+import { breakerStdParts, brk16Bricks, brkArcParts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
@@ -1452,6 +1452,7 @@ function gradeUnderRev(
           shards: run.shards,
           near: run.near,
           lanceBreaks: run.lanceBreaks,
+          ...(run.fullCuts !== undefined ? { fullCuts: run.fullCuts } : {}),
           hits: run.hits,
           shieldsKept: run.shieldsKept,
           survived: run.survived,
@@ -1595,8 +1596,8 @@ function gradeUnderRev(
         claimedScore: decodeCrossRun(answer).claimedScore,
         // crossRev 9 (x200): coins and streak points (older rounds keep exactly their old fields).
         // crossRev 11: no coins; the no-stop streak's points (noStop: the streak's no-stop crossings in a row at the end).
-        // crossRev 18: the cargo run's parts (order: each delivered bay + 1, base 6).
-        ...(run.state.cargo ? { firstDecks: run.state.cargo.first, cargoDecks: run.state.cargo.second, order: run.state.cargo.order, speed: cargoScore(run.state).features["speed"] ?? 0 } : run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
+        // crossRev 18: the cargo run's parts (order: each delivered bay + 1, base 6). crossRev 19: cargoes docked at open bays.
+        ...(run.state.cargo ? { firstDecks: run.state.cargo.first, cargoDecks: run.state.cargo.second, order: run.state.cargo.order, speed: cargoScore(run.state).features["speed"] ?? 0, ...(run.state.cargo.open !== undefined ? { openBays: run.state.cargo.open } : {}) } : run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -1739,7 +1740,7 @@ function gradeUnderRev(
         ...(run.state.deep && !run.state.std ? { wall: brkWallSize(run.state), goldBroken: run.state.goldBroken ?? 0, comboPts: run.state.comboPts ?? 0, bestChain: run.state.bestChain ?? 0, skill: brkSkillPaid(run.state) } : {}),
         // brkRev 11 (the arcade scoring standard): the four parts instead of the skill points (combos pay nothing).
         ...(run.state.arc
-          ? { arc: 1, wall: brk16Bricks(run.state).dealt, destroyed: brk16Bricks(run.state).broken, bricks: brk16Bricks(run.state).broken, bricksAll: brk16Bricks(run.state).dealt, bricksLeft: brk16Bricks(run.state).dealt - brk16Bricks(run.state).broken, goldBroken: run.state.goldBroken ?? 0, goldDealt: brkGoldDealt(run.state), charged: run.state.charged ?? 0, bestChain: run.state.bestChain ?? 0, ...Object.fromEntries(brk16Parts(run.state).map((p) => [`part_${p.key}`, p.points])) }
+          ? { arc: 1, wall: brk16Bricks(run.state).dealt, destroyed: brk16Bricks(run.state).broken, bricks: brk16Bricks(run.state).broken, bricksAll: brk16Bricks(run.state).dealt, bricksLeft: brk16Bricks(run.state).dealt - brk16Bricks(run.state).broken, goldBroken: run.state.goldBroken ?? 0, goldDealt: brkGoldDealt(run.state), charged: run.state.charged ?? 0, bestChain: run.state.bestChain ?? 0, ...(run.state.fin ? { rode: run.state.rode ?? 0, shots: run.state.shots ?? 0 } : {}), ...Object.fromEntries(brkArcParts(run.state).map((p) => [`part_${p.key}`, p.points])) }
           : run.state.std
           ? (({ bricks, ocBricks, all, core, clear, speed, goldBroken, goldDealt, gold }) => ({ std: 1, wall: brkWallSize(run.state), bricks, bricksAll: all, core, clearPts: clear, speedPts: speed, goldBroken, goldDealt, goldPts: gold, bestChain: run.state.bestChain ?? 0, ...(run.state.oc ? { ocBricks } : {}) }))(breakerStdParts(run.state))
           : {}),
@@ -2064,7 +2065,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // The Storm (stormRev 1 and 2, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
+    // The Storm (stormRev 1 to 3, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
     case "storm": {
       const replayStart = performance.now();
       const run = replayStormRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.stormRev);
@@ -2077,6 +2078,7 @@ function gradeUnderRev(
         stormRev: puzzle.stormRev,
         survived: run.survived,
         outlasted: run.outlasted,
+        ...(run.storms !== undefined ? { storms: run.storms } : {}),
         hits: run.hits,
         cells: run.cells,
         closes: run.closes,
@@ -2474,6 +2476,7 @@ function gradeUnderRev(
         cleanAlarms: run.cleanAlarms,
         meltdown: run.meltdown,
         finished: run.finished,
+        ...((puzzle.reactorRev ?? 1) >= 3 ? { cuts: run.cuts } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -3276,7 +3279,7 @@ function gradeUnderRev(
         // flipRev 8 (the expansion): the features' counts and the skill points paid.
         ...(run.sweetsTotal > 0 ? { trailStars: run.trailStars, trailTotal: run.trailTotal, combos: run.combos, saves: run.saves, sweets: run.sweets, sweetsTotal: run.sweetsTotal, skill: run.skill } : {}),
         // flipRev 16 (the cave of gates): the clean gates, the gold landings and the longest run of clean gates.
-        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak } : {}),
+        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak, ...(run.runs !== undefined ? { runs: run.runs } : {}) } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

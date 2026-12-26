@@ -1156,7 +1156,7 @@ const swerveSummary: SummaryBuilder = (result) => {
     const ended = Number(result.extra?.["endedSeconds"] ?? 0);
     return {
       summary: survived ? `${shards} shards, ${hits === 0 ? "untouched" : `${hits} hit${hits === 1 ? "" : "s"}`}` : `${shards} shards, hull breached at ${ended.toFixed(1)}s`,
-      detail: [`${Number(result.extra?.["near"] ?? 0)} near misses, ${Number(result.extra?.["lanceBreaks"] ?? 0)} Lance breaks`],
+      detail: [`${Number(result.extra?.["near"] ?? 0)} near misses, ${Number(result.extra?.["lanceBreaks"] ?? 0)} Lance breaks${result.extra?.["fullCuts"] === undefined ? "" : `, ${Number(result.extra["fullCuts"])} full beam${Number(result.extra["fullCuts"]) === 1 ? "" : "s"}`}`],
     };
   }
   const coins = Number(result.extra?.["coins"] ?? 0);
@@ -1278,13 +1278,13 @@ const crossSummary: SummaryBuilder = (result) => {
   const crossings = Number(result.extra?.["crossings"] ?? 0);
   const lost = Number(result.extra?.["livesLost"] ?? 0);
   const lanes = Number(result.extra?.["lanes"] ?? 0);
-  // crossRev 18: the cargo run.
+  // crossRev 18: the cargo run. crossRev 19: with its bays that open.
   if (result.extra?.["cargoDecks"] !== undefined) {
     const clean = Number(result.extra["clean"] ?? 0);
     return {
       summary: crossLine({ crossings, livesLost: lost, cargo: true }),
       detail: [
-        `Cargo carried to the second deck ${Number(result.extra["cargoDecks"])} of 5`,
+        result.extra["openBays"] !== undefined ? `Docked at an open bay ${Number(result.extra["openBays"])} of 5` : `Cargo carried to the second deck ${Number(result.extra["cargoDecks"])} of 5`,
         `${clean} damage-free ${clean === 1 ? "delivery" : "deliveries"}, speed ${Number(result.extra["speed"] ?? 0)}`,
       ],
     };
@@ -1368,7 +1368,8 @@ const breakerSummary: SummaryBuilder = (result) => {
     const n = (key: string) => Number(result.extra?.[key] ?? 0);
     return {
       summary: result.extra["cleared"] === true ? `Cleared at ${n("endedSeconds").toFixed(1)}s` : `${n("bricks")} of ${n("bricksAll")} bricks`,
-      detail: [`${n("charged")} charged ${n("charged") === 1 ? "return" : "returns"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost`],
+      // brkRev 17: the hits a charged ball made.
+      detail: [`${result.extra["rode"] !== undefined ? `${n("rode")} charged ${n("rode") === 1 ? "hit" : "hits"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost` : `${n("charged")} charged ${n("charged") === 1 ? "return" : "returns"}, ${n("losses")} ${n("losses") === 1 ? "ball" : "balls"} lost`}`],
     };
   }
   const hits = Number(result.extra?.["hits"] ?? 0);
@@ -1507,7 +1508,8 @@ const stormSummary: SummaryBuilder = (result) => {
   const tenths = Math.floor(n("survived") / 6);
   const hits = n("hits");
   return {
-    summary: `${result.extra?.["outlasted"] ? "Outlasted the storm" : `Struck down at ${Math.floor(tenths / 10)}.${tenths % 10} s`}, ${n("cells")} of 20 gold`,
+    // stormRev 3 (26 Dec 2026): three storms, so how many were lasted.
+    summary: n("stormRev") >= 3 ? `Outlasted ${n("storms")} of 3 storms, ${n("cells")} of 30 gold` : `${result.extra?.["outlasted"] ? "Outlasted the storm" : `Struck down at ${Math.floor(tenths / 10)}.${tenths % 10} s`}, ${n("cells")} of 20 gold`,
     // stormRev 2 (22 Dec 2026): close calls earn nothing, so the line is the hits alone.
     detail: n("stormRev") >= 2 ? [hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "No hits"] : [`${n("closes")} close call${n("closes") === 1 ? "" : "s"}, ${hits ? `${hits} hit${hits === 1 ? "" : "s"}` : "no hits"}`],
   };
@@ -2049,7 +2051,7 @@ const flipSummary: SummaryBuilder = (result) => {
     const crashes = Number(result.extra["saves"] ?? 0);
     return {
       summary: `${Number(result.extra["clean"])} of ${CV.gates} gates clean`,
-      detail: [`${golds === 1 ? "1 gold landing" : `${golds} gold landings`}, ${crashes === 1 ? "1 crash" : `${crashes} crashes`}, best streak ${Number(result.extra["streak"] ?? 0)}`],
+      detail: [`${golds === 1 ? "1 gold landing" : `${golds} gold landings`}, ${crashes === 1 ? "1 crash" : `${crashes} crashes`}, ${result.extra["runs"] === undefined ? `best streak ${Number(result.extra["streak"] ?? 0)}` : `${Number(result.extra["runs"])} of ${CV.choices} turned gates`}`],
     };
   }
   const survived = result.extra?.["survived"] !== false;

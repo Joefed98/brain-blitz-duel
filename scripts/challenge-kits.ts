@@ -34,7 +34,7 @@ import { planOf, readWitness } from "./slipstream-witness-v2";
 import { snapKitLog, trioKitLog } from "./snap-trio-kits";
 import { phoneAnswer, type GameplayProof } from "./sports-gameplay/proof";
 import { sprintKitLog } from "./sprint-kits";
-import { ORACLE_OPTS, stormEncodeAndReplay, stormOracleEvents } from "./storm-oracle";
+import { stormThreeRun } from "./storm-oracle";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { vertigoDragProof } from "./vertigo-drag-deal";
 import { thiefKitLog } from "./wordthief-kits";
@@ -63,7 +63,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   puckrush: (p) => run(puckRushOracleRun(p.seed, "normal", p.puckRev).raw),
   vertigo: (p) => run(vertigoDragProof(p.seed, "normal", "drag").raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
-  reactor: (p) => run(provedRun(p.seed, "normal").raw),
+  reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
     const deal = opCrossingDeal(p.seed, "normal");
     const played = OP_PROOF_STYLES.map((style) => playCrossing(deal, p.seed, "normal", style));
@@ -78,7 +78,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   goldrush: (p) => run(goldrush2OracleRun(p.seed, "normal", p.goldrushRev).raw),
   rummy: (p) => run(playRummyKit("witness", p.seed, null, p.seed, p.rummyRev).answer),
   nightshift: (p) => run(nightshiftOracleRun(p.seed, "normal", p.shiftRev).raw),
-  storm: (p) => run(stormEncodeAndReplay(p.seed, stormOracleEvents(p.seed, "normal", ORACLE_OPTS).events, "normal").raw),
+  storm: (p) => run(stormThreeRun(p.seed, "normal").raw),
   chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),

@@ -572,7 +572,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Through the needle | Get through the cave without a crash. | Classic | Clean | `saves` = 0 |  | `flip.double-or-nothing` |
-| Solid gold | Make ten gold landings. | Classic | Full set | `sweets` ≥ 10 |  | `flip.sweet-spot` |
+| Solid gold | Make twenty gold landings. | Classic | Full set | `sweets` ≥ 20 |  | `flip.sweet-spot` |
 | Cave runner | Crash no more than twice on Hard. | Hard | Clean | `saves` ≤ 2 | ● | `flip.flow-rider` |
 
 #### Grappler (`swing`)
@@ -620,9 +620,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Weathered | Reach the end of the storm. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
-| Silver lining | Collect all 20 gold cells. | Classic | Full set | `cells` ≥ 20 |  | `storm.silver-lining` |
-| Dry as a bone | Outlast the storm without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
+| Weathered | Outlast all three storms. | Classic | Finish | `outlasted` = 1 |  | `storm.weathered` |
+| Silver lining | Collect all 30 gold cells. | Classic | Full set | `cells` ≥ 30 |  | `storm.silver-lining` |
+| Dry as a bone | Outlast all three storms without a single hit. | Classic | Clean | `outlasted` = 1, `hits` = 0 | ● | `storm.dry-as-a-bone` |
 
 #### Charge & Bank (`chargebank`)
 
@@ -701,7 +701,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four deliveries without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Express delivery | Earn 20 points for completion speed. | Classic | Target | `speed` ≥ 20 |  | `cross.express-delivery` |
+| Express delivery | Dock at four open bays. | Classic | Target | from `crossRev` 19: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
 | Keep moving | Make all five deliveries within 55 s. | Classic | Speed | `crossings` ≥ 5, `endedSeconds` ≤ 55 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)
@@ -716,9 +716,9 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Close shave | Make 30 near misses. | Classic | Max-out | line “Near misses” = 40 of 40 |  | `swerve.close-shave` |
-| Lance through | Break 24 teal rocks with the Lance. | Classic | Full set | line “Lance breaks” = 30 of 30 |  | `swerve.lance-through` |
-| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 30 of 30 | ● | `swerve.clean-through` |
+| Close shave | Make 50 near misses. | Classic | Max-out | line “Near misses” = 50 of 50 |  | `swerve.close-shave` |
+| Lance through | Break 20 teal rocks with the Lance. | Classic | Full set | `lanceBreaks` ≥ 20 |  | `swerve.lance-through` |
+| Clean through | Fly through the field on Hard without losing a shield. | Hard | Clean | line “Untouched” = 20 of 20 | ● | `swerve.clean-through` |
 
 #### Pinball (`pinball`)
 

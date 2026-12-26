@@ -47,7 +47,7 @@ export function noRunGrade(graded: Graded): Graded {
     extra: {
       flagged: false,
       noRun: NO_RUN_ZERO,
-      // The Storm places on survival (roundRank.ts survivalRank): this one survived nothing.
+      // The Storm's places read the survival (roundRank.ts): this one survived nothing.
       ...(typeof graded.extra?.["stormRev"] === "number" ? { stormRev: graded.extra["stormRev"], survived: 0 } : {}),
       ...(reveal ? { reveal: { axis: { ...reveal.axis, value: 0 }, lines: ["no input → 0"], tiles: [], outcome: "time" } satisfies ArcadeRevealData } : {}),
     },

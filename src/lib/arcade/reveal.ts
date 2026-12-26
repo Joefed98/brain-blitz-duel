@@ -6,7 +6,7 @@
  */
 
 import { tdTargetsOf, TD_STREAM_POINTS, type TenDropState } from "./tenDrop";
-import { SV4, SV_MARK, SV_SHARDS_FULL, SV_SHIELDS, SWERVE_REV_LANCE } from "./swerve2";
+import { svShardsFull, SV_MARK, SV_SHIELDS } from "./swerve2";
 import { CROSS_LANE_POINTS, CROSS_CROSSING_POINTS } from "./cross";
 import { btStateBalls } from "./ballTrack";
 import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type WhackState } from "./whack";
@@ -200,7 +200,7 @@ const BUILDERS: Record<string, Builder> = {
   // swerveRev 2 (Swerve's comeback, 18 Dec 2026): shards on the axis, the features as tiles; the lines are the standard's
   // parts (svStdParts).
   swerve: (r) => ({
-    axis: { value: n(r, "shards"), max: ((r["state"] as { rev?: number } | undefined)?.rev ?? 0) >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL, label: "Shards" },
+    axis: { value: n(r, "shards"), max: svShardsFull((r["state"] as { rev?: number } | undefined)?.rev ?? 0), label: "Shards" },
     lines: [],
     tiles: [
       { label: "Near misses", value: String(n(r, "near")) },
@@ -607,7 +607,7 @@ const BUILDERS: Record<string, Builder> = {
         lines: [head(`${broken} / ${dealt} bricks`, s, done)],
         tiles: [
           { label: "Gold bricks", value: `${stdState.goldBroken ?? 0} / ${brkGoldDealt(stdState)}` },
-          { label: "Charged returns", value: String(stdState.charged ?? 0) },
+          stdState.fin ? { label: "Charged hits", value: String(stdState.rode ?? 0) } : { label: "Charged returns", value: String(stdState.charged ?? 0) },
           { label: "Powers caught", value: String(stdState.powerUps) },
           { label: "Balls lost", value: String(stdState.losses) },
         ],
@@ -884,6 +884,8 @@ const BUILDERS: Record<string, Builder> = {
     lines: [`${n(r, "crossings")} of 5 deliveries → ${s}`],
     tiles: [
       { label: "Deliveries", value: `${n(r, "crossings")} / 5` },
+      // crossRev 19: the cargoes docked while their bay was open.
+      ...((r["state"] as { cargo: { open?: number } }).cargo.open !== undefined ? [{ label: "Open bays", value: `${(r["state"] as { cargo: { open?: number } }).cargo.open} / 5` }] : []),
       { label: "Damage-free", value: String(n(r, "clean")) },
       { label: "Lives lost", value: String(n(r, "livesLost")) },
     ],
@@ -955,7 +957,8 @@ const BUILDERS: Record<string, Builder> = {
     tiles: [
       { label: "Crashes", value: String(n(r, "saves")) },
       { label: "Gold landings", value: `${n(r, "golds")} / ${n(r, "sweetsTotal")}` },
-      { label: "Best streak", value: String(n(r, "streak")) },
+      // flipRev 17: the turned gates got through, in the streak's place.
+      r["runs"] === undefined ? { label: "Best streak", value: String(n(r, "streak")) } : { label: "Turned gates", value: `${n(r, "runs")} / 12` },
     ],
     outcome: "finish",
   } : b(r, "flow") ? {

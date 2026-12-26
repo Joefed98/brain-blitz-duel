@@ -180,8 +180,9 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
     // crossRev 18 (22 Dec 2026): the cargo run.
-    cross: "Deliver five cargoes; decks, clean trips and speed add more. Up to {max}.",
-    breaker: "Every hit on the wall pays; clearing it, and fast, adds more. Up to {max}.",
+    // crossRev 19 (26 Dec 2026): the bays that open.
+    cross: "Deliver five cargoes, each to a bay while it’s open for more. Up to {max}.",
+    breaker: "Every hit pays, a charged ball’s double; clearing the wall fast adds more. Up to {max}.",
     rally: "Finishes 80, gold returns 50, setups 40, blue returns 30. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
@@ -199,7 +200,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
-    storm: "Last as long as you can; bonuses for gold cells and no hits. Up to {max}.",
+    storm: "Lasting three storms pays half, the gold in them the other half. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
     downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",
@@ -210,7 +211,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
-    reactor: "Make electricity; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
+    reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.
     outpost: "Destroy every enemy, keep your hearts and win waves you called early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
@@ -222,7 +223,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; five choices pay up to 6 on Standard, 10 on Advanced. Up to {max}.",
     wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
-    flip: "Score 4 for each clean gate, and 4 more for a gold landing. Up to {max}.",
+    flip: "Score 3 for each clean gate, and 4 more for a gold landing. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every coin; points for using little ink and for finishing fast. Up to {max}.",
     burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
@@ -234,7 +235,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : dealsAgreed("balltrack") ? BALLTRACK_AGREED_INTRO : ballTrackLogicIntro(),
-    swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
+    swerve: "Shards, near misses and Lance beams: the more one beam cuts, the more it pays. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb to score: 150 at the summit, plus up to 50 for a quick finish. Up to {max}.",

@@ -945,7 +945,8 @@ export function caveCourseShown(s: CaveState): Course {
     for (const h of g.haz) if (!g.gold || h.w !== g.gold.w) rows.set(h.a, Math.max(rows.get(h.a) ?? 0, h.b));
     for (const [a, b] of rows)
       for (let w = 0; w < 4; w++)
-        if (!g.haz.some((h) => h.w === w && h.a < b && h.b > a) && b > s.tick) ways.push({ w, a, b, gold: false });
+        // A turned gate's last row (flipRev 17) opens on its gold: the gold's own way is laid above.
+        if (!(g.gold && w === g.gold.w) && !g.haz.some((h) => h.w === w && h.a < b && h.b > a) && b > s.tick) ways.push({ w, a, b, gold: false });
   }
   patches.sort((p, q) => q.a - p.a);
   return { haz, patches, ways, sink, sinkTo: lostTo, worn: c.crumb / CV.crumble, won: c.gold && !c.lost ? (c.gates[s.cursor]?.gold?.a ?? -1) : -1, on: s.flipT ? c.target : s.side };

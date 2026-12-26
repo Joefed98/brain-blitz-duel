@@ -37,7 +37,8 @@ import { pinballPlungerDealSeed } from "./pinballPlungerDeals.server";
 import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
 import { flipDealSeedV16 } from "./flipDealV16.server";
-import { caveLevelOf, FLIP_REV_CAVE } from "@/lib/arcade/flipCave";
+import { flipDealSeedV17 } from "./flipDealV17.server";
+import { caveLevelOf, FLIP_REV_CAVE, FLIP_REV_PAIRS } from "@/lib/arcade/flipCave";
 import { skylineDealSeedV15 } from "./skylineDealV15.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
@@ -74,7 +75,7 @@ import { swishDealRow } from "./swishDealV11.server";
 import { swish12DealRow } from "./swishDealV12.server";
 import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
-import { BRK_REV_CHARGE, BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
+import { BRK_REV_CHARGE, BRK_REV_LAUNCH, BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
 import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE } from "@/lib/arcade/pinball";
@@ -134,12 +135,14 @@ import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
-import { rcDeal, RC_REV, RC_REV_DEALT } from "@/lib/arcade/reactor";
+import { rcDeal, RC_REV, RC_REV_DEALT, RC_REV_PEAK } from "@/lib/arcade/reactor";
 import { REACTOR_DEALS_V2 } from "./reactor2Deal.server";
+import { REACTOR_DEALS_V3 } from "./reactor3Deal.server";
 import { BLOCKFALL_REV_CASCADE, BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfall6DealSeed } from "./blockfallDealV6.server";
 import { breaker16DealSeed } from "./breakerDealV16.server";
+import { breaker17DealSeed } from "./breakerDealV17.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, ReactorPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
 import { bullseyeWinds, BULLSEYE_REV_TARGET, BULLSEYE_REV_STRICT, BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
@@ -147,8 +150,9 @@ import { BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_RUN_TICKS } from "@/lib/ar
 
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
-import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO, CROSS_REV_TIMETABLE, CROSS_TIMETABLE_RUN_TICKS } from "@/lib/arcade/crossCargo";
 import { crossCargoDealSeed } from "./crossCargoDeals.server";
+import { crossTimetableDealSeed } from "./crossTimetableDeals.server";
 import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
 import { rallyAttackDealSeed } from "./rallyAttackDeals.server";
 import { WAV_REV_FLEET } from "@/lib/arcade/wavefrontFleet";
@@ -157,7 +161,8 @@ import { flightDealSeedV10 } from "./flightDealV10.server";
 import { flightDealSeed } from "./flightDealV11.server";
 import { swerveDealSeedV3 } from "./swerveDealV3.server";
 import { swerveDealSeedV4 } from "./swerveDealV4.server";
-import { SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
+import { swerveDealSeedV5 } from "./swerveDealV5.server";
+import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -316,8 +321,8 @@ export function generateGolfSol(): GolfSolPuzzleData {
 }
 
 /**
- * The Reactor (reactorRev 2, 22 Dec 2026): a seed from the level's proved list, on each of which a player with two thumbs
- * reaches 200 through the server's replay (scripts/reactor2-deal.ts). The drift, alarms, demand and trips come from the
+ * The Reactor (reactorRev 3, 26 Dec 2026): a seed from the level's proved list, on each of which a player with two thumbs
+ * reaches 200 through the server's replay (scripts/reactor3-deal.ts). The drift, alarms, demand and trips come from the
  * seed; Peak Demand is at the same times in every round. The deal stamps the level itself.
  */
 export function generateReactor(level?: Level): ReactorPuzzleData {
@@ -328,7 +333,11 @@ export function generateReactor(level?: Level): ReactorPuzzleData {
     }
     return { type: "reactor", seed: RC_FALLBACK_SEED, reactorRev: RC_REV };
   }
-  const seeds = REACTOR_DEALS_V2[level ?? "normal"];
+  if (dealPinned("reactorPreBet")) {
+    const old = REACTOR_DEALS_V2[level ?? "normal"];
+    return { type: "reactor", seed: old[randomBelow(old.length)]!, reactorRev: RC_REV_PEAK };
+  }
+  const seeds = REACTOR_DEALS_V3[level ?? "normal"];
   return { type: "reactor", seed: seeds[randomBelow(seeds.length)]!, reactorRev: RC_REV_DEALT };
 }
 /** reactorRev 1's fallback: a seed proved at every level (reactor-check). Dealt only under joulzPreDec22. */
@@ -378,7 +387,15 @@ export function generateSwerve(level?: unknown): SwervePuzzleData {
   if (dealPinned("swervePreLance")) return { type: "swerve", seed: swerveDealSeedV3(at, arcadeSeed()), swerveRev: SWERVE_REV_FIELD, ...(at === "normal" ? {} : { level: at }) };
   // swerveRev 4 (22 Dec 2026, docs/gameplay/games/swerve.md): the Lance's own input, orange rocks and the final storm, from
   // its own proved deal (swerveDealV4.server.ts).
-  return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
+  if (dealPinned("swervePreAuto")) return { type: "swerve", seed: swerveDealSeedV4(at, arcadeSeed()), swerveRev: SWERVE_REV_LANCE, ...(at === "normal" ? {} : { level: at }) };
+  // swerveRev 5 (26 Dec 2026, docs/arcade-standard/swerve.md "swerveRev 5"): the gun fires by itself and the Lance pays by the
+  // cut, from its own proved deal (swerveDealV5.server.ts).
+  return { type: "swerve", seed: swerveDealSeedV5(at, arcadeSeed()), swerveRev: SWERVE_REV_AUTO, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for swerveRev 4: deal Swerve with its Fire button as before swerveRev 5 (returns the previous setting). */
+export function pinSwervePreAuto(on: boolean): boolean {
+  return setDealPin("swervePreAuto", on);
 }
 
 /** Checks written for swerveRev 3: deal Swerve on the busy field as before swerveRev 4 (returns the previous setting). */
@@ -517,8 +534,11 @@ export function generateCross(level?: Level): CrossPuzzleData {
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and crossRev 14's levels on the same deals, with
   // one seeded 8 s window of double rows and crossings (crossPreOvercharge: crossRev 13 and 14 as rooms dealt them before).
   // crossRev 18 (the gameplay build, 22 Dec 2026): the cargo run on its own 90 s clock, from its proved deal.
+  // crossRev 19 (26 Dec 2026): the timetable, on a 75 s clock, from its own proved deal (crossPreTimetable: crossRev 18).
   if (!(["preRetro", "crossPreOvercharge", "crossPreRedesign", "crossPreFast", "crossPreCargo"] as const).some((pin) => dealPinned(pin)))
-    return { type: "cross", seed: crossCargoDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_CARGO, timeLimitMs: (CROSS_CARGO_RUN_TICKS / 60) * 1000 + 3000 };
+    return dealPinned("crossPreTimetable")
+      ? { type: "cross", seed: crossCargoDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_CARGO, timeLimitMs: (CROSS_CARGO_RUN_TICKS / 60) * 1000 + 3000 }
+      : { type: "cross", seed: crossTimetableDealSeed(level, arcadeSeed()), crossRev: CROSS_REV_TIMETABLE, timeLimitMs: (CROSS_TIMETABLE_RUN_TICKS / 60) * 1000 + 3000 };
   if (!dealPinned("preRetro") && !dealPinned("crossPreOvercharge") && !dealPinned("crossPreRedesign"))
     return { type: "cross", seed: retroDeal("cross", level, arcadeSeed()), crossRev: dealPinned("crossPreFast") ? CROSS_REV_RETRO : CROSS_REV_FAST };
   const oc = !dealPinned("crossPreOvercharge");
@@ -580,7 +600,11 @@ export function generateBreaker(level?: Level): BreakerPuzzleData {
   // plus one seeded 8 s window of double bricks (breakerPreOvercharge: brkRev 13 as before).
   // brkRev 16 (22 Dec 2026, the gameplay record; docs/arcade-standard/breaker.md "brkRev 16"): charged returns and stored
   // powers, each level its own wall from its own proved seeds (breakerPreCharge: brkRev 15 as before).
-  if (!dealPinned("breakerPreCharge") && !dealPinned("breakerPreOvercharge") && !dealPinned("breakerPreSmooth")) return { type: "breaker", seed: breaker16DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_CHARGE };
+  // brkRev 17 (26 Dec 2026, "brkRev 17"): a longer stand for a stronger charge, which is paid, and a held ball to aim at the
+  // last three bricks, from its own proved seeds (breakerPreLaunch: brkRev 16 as before).
+  const older = dealPinned("breakerPreCharge") || dealPinned("breakerPreOvercharge") || dealPinned("breakerPreSmooth");
+  if (!older && !dealPinned("breakerPreLaunch")) return { type: "breaker", seed: breaker17DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_LAUNCH };
+  if (!older) return { type: "breaker", seed: breaker16DealSeed(arcadeSeed(), level ?? "normal"), brkRev: BRK_REV_CHARGE };
   if (!dealPinned("breakerPreOvercharge") && !dealPinned("breakerPreSmooth")) return { type: "breaker", seed: retroDeal("breaker", level, arcadeSeed()), brkRev: BRK_REV_SMOOTH };
   const seed = breakerLevelDealSeed(level, arcadeSeed());
   return { type: "breaker", seed, brkRev: dealPinned("breakerPreOvercharge") ? BRK_REV_LADDER : BRK_REV_OVERCHARGE };
@@ -937,8 +961,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace, dealt from its own proved courses (flipDealV13.server.ts).
   // Checks written for flipRev 12 pin it (pinFlipPreGrace).
   // flipRev 16 (22 Dec 2026, docs/gameplay/games/flip.md): the cave of forty gates, from its own proved deal (flipDealV16.server.ts).
+  // flipRev 17 (26 Dec 2026): the paired gates (a gold landing turns the next gate), from its own proved deal (flipDealV17.server.ts).
   if (!(["flipPreCave", "flipPreCorridor", "flipPreLadder", "flipPreGrace"] as const).some((p) => dealPinned(p)))
-    return { type: "flip", seed: flipDealSeedV16(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_CAVE };
+    return !dealPinned("flipPrePairs")
+      ? { type: "flip", seed: flipDealSeedV17(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_PAIRS }
+      : { type: "flip", seed: flipDealSeedV16(caveLevelOf(level), arcadeSeed()), flipRev: FLIP_REV_CAVE };
   if (dealPinned("flipPreGrace")) return { type: "flip", seed: flipDealSeed(arcadeSeed()), flipRev: FLIP_REV_DEAL };
   // Levels (15 Nov 2026, docs/arcade-standard/flip.md "Levels"): Easy, Hard and Expert dealt flipRev 13 from their own
   // proved deals (flipLevelDeals.server.ts; the deal stamps `level`); Normal exactly as before.
@@ -949,6 +976,11 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   if (!dealPinned("flipPreCorridor") && !dealPinned("flipPreLadder")) return { type: "flip", seed: arcadeSeed(), flipRev: 15 };
   if (isFlipLevel(level)) return { type: "flip", seed: flipLadderDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_LADDER };
   return { type: "flip", seed: flipDealSeedV13(arcadeSeed()), flipRev: FLIP_REV_GRACE };
+}
+
+/** Checks written for flipRev 16: deal the cave of forty gates as before the paired gates (returns the previous setting). */
+export function pinFlipPrePairs(on: boolean): boolean {
+  return setDealPin("flipPrePairs", on);
 }
 
 /** Checks written for flipRev 15 and before: deal Roofbound as before the cave of forty gates (returns the previous setting). */
