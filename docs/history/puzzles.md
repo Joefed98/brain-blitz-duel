@@ -668,3 +668,22 @@ second. From `wordHuntRev 8` the phone sends them (`forageTimesTarget`, `Feedbac
 
 Check: `scripts/forage-clock-check.tsx` (700 grades recorded on 7 before the change, `scripts/forage-rev7-record.ts`; the
 same boards; the phone's own wrapper; every banked board at 200, ended early and at the buzzer).
+
+## Puzzles B: six games whose rules held a good idea back (26 Dec 2026, `src/lib/duel/puzzlesB.ts`)
+
+Joe, an adviser and an outside critic reviewed every game. Six Pattern and Logic puzzles were called "Change": the idea is
+good, the rules or the length held it back. Each moved one number up on its own stamp; `pinPrePuzzlesB(true)` deals the stamps
+before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,072 grades recorded before the first change
+(`scripts/fixtures/puzzles-b-legacy.json.gz`, never re-recorded). Every number is a trial until Joe has played them.
+
+- **Blueprint** `blueprintRev` 3 (`puzzlesB/blueprint.ts`). A match stood only if you pressed Check, and the shadows' fullest
+  stack was already about par (Normal 9.0 cubes against 8.5), so "use few cubes" was never a decision. Now a match is kept the
+  moment it stands and nothing can take it away; speed stops at the first match; the 20 is for the fewest cubes in any match,
+  all at par and none for the fullest stack. The shadows are dealt so the fullest stack stands well above par (Normal about 19
+  against 14) and few orders of thinning it reach par. Check becomes Done, the shadows turn gold and stay live, a flick down
+  takes a cube off, and a match on par ends the round. Clocks 75 / 90 / 105 / 110 s (before 90 / 120 / 120 / 120).
+  Check: `blueprint-kept-check`.
+- **Turntable** `ringsRev` 7 (`ringsGear.ts` `GEAR_TRAINS_ALL`). You had to picture a turn's effect on up to four rings, and a
+  level always had the same train. Holding a turn arrow now shows where every jewel it moves would land, gold on its mark;
+  letting go turns, sliding off takes nothing. Easy has three trains and the other levels four, at the same par. 60 s and the
+  scoring are unchanged. Check: `turntable-trains-check` (every start of all 15 trains at 200).
