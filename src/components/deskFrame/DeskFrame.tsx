@@ -251,24 +251,20 @@ function useSteps(most: number, size: string): [(node: HTMLElement | null) => vo
   return [setNode, steps];
 }
 
-/** The game's name: 48u on one line, else 37u, else two lines at 44, 40 or 37u; one very long word is set narrower. Never cut. */
+/** The game's name: 48u on one line, else 37u, else two lines (never three) at 44, 40 or 37u; one very long word is set narrower, and a name
+ *  still too long for two lines is set narrower and smaller. Never cut. */
 function DeskName({ children }: { children: ReactNode }) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   useIsoLayoutEffect(() => {
     if (!node || typeof ResizeObserver === "undefined") return;
     const fit = () => {
-      let lines = 0;
       const fits = (size: number, wrap: boolean, narrow = false) => {
         node.style.setProperty("--name", String(size));
         node.toggleAttribute("data-wrap", wrap);
         node.toggleAttribute("data-narrow", narrow);
-        lines = 0;
-        if (node.scrollWidth > node.clientWidth) return false;
-        // Two lines at most (docs/desktop-layout.md): a name that would take three goes a size down.
-        lines = Math.round(node.offsetHeight / (parseFloat(getComputedStyle(node).lineHeight) || size));
-        return lines <= 2;
+        return node.scrollWidth <= node.clientWidth && Math.round(node.offsetHeight / parseFloat(getComputedStyle(node).lineHeight)) <= 2;
       };
-      void (fits(48, false) || fits(37, false) || fits(44, true) || fits(40, true) || fits(37, true) || (lines > 2 && (fits(34, true) || fits(31, true))) || fits(37, false, true) || fits(34, false, true) || fits(28, false, true));
+      void (fits(48, false) || fits(37, false) || fits(44, true) || fits(40, true) || fits(37, true) || fits(37, false, true) || fits(34, false, true) || fits(28, false, true) || fits(34, true, true) || fits(28, true, true));
     };
     fit();
     const observer = new ResizeObserver(fit);
