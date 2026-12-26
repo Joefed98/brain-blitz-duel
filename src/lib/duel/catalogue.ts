@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { DOWNHILL4_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -269,8 +269,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
   bullseye: 63_000,
   balltrack: 60_000,
-  // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
-  downhill: DOWNHILL3_TIME_MS,
+  // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
+  downhill: DOWNHILL4_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

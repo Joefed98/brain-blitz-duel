@@ -106,6 +106,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Curl Champ (was Curling) | `curling` | `curlRev` 6 (the agreed gameplay, 22 Dec 2026; 1 to 5 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 6 (22 Dec 2026, cascades and Hold: Rows 200; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
+| Downhill | `downhill` | `downhillRev` 4 (26 Dec 2026; 1 to 3 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
 | Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |

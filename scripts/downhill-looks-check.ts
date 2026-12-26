@@ -1,5 +1,5 @@
 /**
- * downhill-looks-check (looks build, 24 Dec 2026; no browser): Downhill's signed look on downhillRev 3
+ * downhill-looks-check (looks build, 24 Dec 2026; no browser): Downhill's signed look on downhillRev 3 and 4
  * (src/lib/three/games/downhillMtn*.ts, src/lib/arcade/downhill3End.ts, downhill3.renderer.ts) against its rules.
  *
  *  1. The bounds rule (CLAUDE.md rule 3), on a dealt course of every level: each gate side's drawn poles and panel reach
@@ -21,6 +21,7 @@ import { downhillEnd, downhillOutcome, DOWNHILL3_FINISH_MS, mtnEndPlace } from "
 import { downhillSplitShown } from "../src/lib/arcade/downhillBest";
 import { DV3_CAM, dvHill, dvX } from "../src/lib/arcade/downhillView";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
+import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { ROUND_END_FINISH_MAX_MS, ROUND_END_FINISH_MIN_MS } from "../src/lib/roundEnd/timing";
 import { finishLength } from "../src/lib/roundEnd/types";
 import { DH3D, dh3dPlayPose, dh3dS, dh3dWidths } from "../src/lib/three/games/downhill3dLayout";
@@ -43,10 +44,10 @@ const ok = (good: boolean, msg: string) => {
 const PX = DV3_CAM.focal / Math.hypot(DV3_CAM.back - 1, DV3_CAM.up - 2);
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 let sides = 0, worst = 0, inside = 0, things = 0, netOff = 0, low = Infinity;
-for (const level of LEVELS) {
-  const seed = DOWNHILL3_DEAL[level]?.[0];
+for (const [rev, deal] of [[3, DOWNHILL3_DEAL], [4, DOWNHILL4_DEAL]] as const) for (const level of LEVELS) {
+  const seed = deal[level]?.[0];
   if (seed === undefined) continue;
-  const s = downhillGameFor(level, 3).init(seed) as DownhillState, scene = new Scene(), F = dh3dS(s.plan.finish), hill = mtnHill(dvHill(s.plan), F), wide = dh3dWidths(3);
+  const s = downhillGameFor(level, rev).init(seed) as DownhillState, scene = new Scene(), F = dh3dS(s.plan.finish), hill = mtnHill(dvHill(s.plan), F), wide = dh3dWidths(rev);
   const world = new MountainWorld({ scene, software: true, renderer: null } as unknown as ThreeHost, { gates: s.plan.gates, finish: s.plan.finish, lv: s.lv as DownhillLevel }, hill, wide);
   scene.updateMatrixWorld(true);
   s.plan.gates.forEach((gate, i) => {
@@ -144,6 +145,6 @@ ok(lineOf(mid) === "Time ran out on the slope", "out of time says so");
 
 const read = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 ok(["lib/arcade/downhill3.renderer.ts", "lib/arcade/downhill3End.ts", "lib/three/games/downhillMtnLayout.ts", "puzzles/downhillBox.tsx"].every((f) => !/^(import|export) .*from ".*(\/three|^three|downhillMtnWorld|downhillMtnView|downhill3d)"/m.test(read(f)) && !/from "three"/.test(read(f))), "the flat view, the end, the layout and the box load no three.js");
-ok(/s\.rev >= DOWNHILL_REV\) return drawDownhillDay/.test(read("lib/arcade/downhill.renderer.ts")) && /state\.rev >= DOWNHILL_REV \? new DownhillMtnView/.test(read("lib/three/games/downhill3d.ts")), "only downhillRev 3 takes the new look; the first two stamps keep theirs");
+ok(/s\.rev >= DOWNHILL_REV_V3\) return drawDownhillDay/.test(read("lib/arcade/downhill.renderer.ts")) && /state\.rev >= DOWNHILL_REV_V3 \? new DownhillMtnView/.test(read("lib/three/games/downhill3d.ts")), "only downhillRev 3 on takes the new look; the first two stamps keep theirs");
 console.log(failures ? `downhill-looks-check: FAIL (${failures})` : "downhill-looks-check: all PASS");
 process.exit(failures ? 1 : 0);

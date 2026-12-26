@@ -1729,3 +1729,11 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+
+## Downhill's clean run (26 Dec 2026)
+
+- **Downhill `downhillRev` 4** ("Game changes, Arcade B", `docs/arcade-standard/downhill.md`): 1,050 m and 75 s (1,700 m and 120 s),
+  25 / 30 / 33 / 36 gates, course 100, clean gates 60, time 40. A gate missed or clipped loses its points under par too; a missed
+  one still adds 2 s, because rooms place finishers by the adjusted time. Open stretches and linked runs come in a dealt order,
+  and the hill opens on a pitch or a glide. One flag a gate along the top of the play shows each loss as it happens. Pin
+  `arcadePreB`; `arcade-b-check` and `arcade-b-legacy-check`.

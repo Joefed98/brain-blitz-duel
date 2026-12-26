@@ -14,7 +14,7 @@
  */
 import { MeshBasicMaterial, SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { DH_GATES, DH_LEAN_MAX, DOWNHILL_REV, downhillClock, downhillGatePassed, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
+import { DH_GATES, DH_LEAN_MAX, DOWNHILL_REV_V3, downhillClock, downhillGateLit, downhillTime, type DownhillState } from "@/lib/arcade/downhill";
 import { DV_FLAT, dvHill, type DvHill } from "@/lib/arcade/downhillView";
 import { repaintBeyondFrom } from "@/lib/arcade/downhill.renderer";
 import { drawDownhillHud, DH_HUD_H, DH_HUD_W, type HudFinish } from "@/lib/arcade/downhillHud.renderer";
@@ -344,17 +344,17 @@ export const threeView: ThreeViewModule<DownhillState> = {
     ),
   async create(canvas, state, onLost) {
     // The signed look's skier is the shared Captain; the older view has its own models.
-    const props = await loadProps(state.rev >= DOWNHILL_REV ? CAPTAIN_3D_URL : DOWNHILL_3D_URL).catch(() => null);
+    const props = await loadProps(state.rev >= DOWNHILL_REV_V3 ? CAPTAIN_3D_URL : DOWNHILL_3D_URL).catch(() => null);
     const host = createHost(canvas, onLost);
     if (!host) return null;
     // downhillRev 3 has its signed look; the first two stamps keep the view they were played in.
-    return state.rev >= DOWNHILL_REV ? new DownhillMtnView(host, canvas, props, state) : new DownhillView(host, props, state);
+    return state.rev >= DOWNHILL_REV_V3 ? new DownhillMtnView(host, canvas, props, state) : new DownhillView(host, props, state);
   },
 };
 
 /** For the checks: the view over a host they make (no WebGL needed to step it). */
 export function downhillViewFor(host: ThreeHost, props: PropSet | null, state: Readonly<DownhillState>): ThreeView<DownhillState> {
-  return state.rev >= DOWNHILL_REV ? new DownhillMtnView(host, null, props, state) : new DownhillView(host, props, state);
+  return state.rev >= DOWNHILL_REV_V3 ? new DownhillMtnView(host, null, props, state) : new DownhillView(host, props, state);
 }
 
 /**
@@ -380,7 +380,7 @@ export async function paintDownhillReveal(
   buildRevealLine(
     host.scene,
     line.map(([x, y]) => [dh3dX(x), dh3dS(y)] as const),
-    state.plan.gates.map((g, i) => ({ x: dh3dX(g.x), s: dh3dS(g.y), ok: downhillGatePassed(state, i) })),
+    state.plan.gates.map((g, i) => ({ x: dh3dX(g.x), s: dh3dS(g.y), ok: downhillGateLit(state, i) })),
     world.hill,
   );
   host.setCamera(cameraMatrices(dh3dRevealPose(world.finishS, world.hill), size.width, size.height));

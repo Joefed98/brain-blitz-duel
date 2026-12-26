@@ -16,7 +16,7 @@ import { dealLanding } from "../src/lib/arcade/landingDeal";
 import { LANDING_REV } from "../src/lib/arcade/landing";
 import type { LandingPuzzleData } from "../src/lib/duel/landing";
 import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
-import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
+import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
 import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
@@ -46,9 +46,9 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     return { seed, raw: touchdown2OracleRun(seed, "normal").raw, label: "proved run" };
   },
   downhill: () => {
-    const seed = DOWNHILL3_DEAL.normal[7]!;
+    const seed = DOWNHILL4_DEAL.normal[7]!;
     for (const moves of ORACLE_MOVES) {
-      const r = downhillEncodeAndReplay(seed, downhillOracleEvents(seed, "normal", 4, moves, 3).events, "normal", 3);
+      const r = downhillEncodeAndReplay(seed, downhillOracleEvents(seed, "normal", 4, moves, 4).events, "normal", 4);
       if (r.result.score === 200) return { seed, raw: r.raw, label: "proved run" };
     }
     throw new Error("downhill: no proved run");

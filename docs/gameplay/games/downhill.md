@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
-| `downhill` | Arcade · Sports | `downhillRev=3` `puzzleScoreRev=3` `speedPar=1` |
+| `downhill` | Arcade · Sports | `downhillRev=4` `puzzleScoreRev=3` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
@@ -30,9 +30,21 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Runs of four linked gates | 0 | 2 | 4 | 6 |
 | Target time, about | 85 s | 75 s | 70 s | 66 s |
 
+**Agreed** · 26 December 2026 · A shorter hill where every clean gate counts (`downhillRev` 4), after the outside review: a fast run used to lose nothing for a gate missed under the target time.
+
+**Trial** · 1,050 m long and a 433 m drop, three pitches and three glides, a 75 second run clock. Course 100, clean gates 60, time 40. A missed gate still adds two seconds.
+
+| Trial, `downhillRev` 4 | Easy | Normal | Hard | Expert |
+|---|--:|--:|--:|--:|
+| Gates | 25 | 30 | 33 | 36 |
+| Splits after gates | 8, 16 | 10, 20 | 11, 22 | 12, 24 |
+| Runs of four linked gates | 0 | 2 | 3 | 4 |
+| Open stretches of three | 2 | 2 | 2 | 2 |
+| Target time, about | 56 s | 50 s | 47 s | 44 s |
+
 ## Cut
 
-**Agreed** · Drop gold flags, collection and gate points.
+**Agreed** · Drop gold flags, collection and gate points. (26 December 2026: points for clean gates are back, see Keep.)
 
 ## Change
 
@@ -56,13 +68,15 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Result.** Fastest adjusted time. **Trial** Add two seconds per missed gate (one second until `downhillRev` 3), clipping costs momentum. Shortcuts never pay. No gold flags, collection or gate points. **Agreed** Progress 0–149, finish 150 plus 50 on adjusted time: all 50 at the target time, then **Trial** 2 fewer a second, none 25 seconds after. Practice targets, splits, personal best, optional ghost and retry. Non-contact rivals when supported. Tighten linked turns and spacing.
 
+**Agreed** · 26 December 2026 (`downhillRev` 4) · Three parts: **Trial** course 0–99, 100 at the finish; clean gates 60, an equal share for each gate taken without touching a pole; adjusted time 40, 2 fewer a second after the target time, none 20 seconds after. The two seconds a missed gate adds stay, because a room places finishers by the adjusted time.
+
 ## At time or failure
 
 **Agreed** · Use adjusted time for finishers and verified course progress for unfinished skiers.
 
 ## Open details
 
-**Agreed** · Check that deliberate misses never make a shortcut worthwhile. Tested 23 December 2026 on `downhillRev` 3 with the best line the planner finds: leaving out one of the sharpest gates saved up to 1.2 seconds, so at one second a miss it paid now and then. A missed gate now adds two seconds, and none of the gates tested pays.
+**Agreed** · Check that deliberate misses never make a shortcut worthwhile. Tested 23 December 2026 on `downhillRev` 3 with the best line the planner finds: leaving out one of the sharpest gates saved up to 1.2 seconds, so at one second a miss it paid now and then. A missed gate now adds two seconds, and none of the gates tested pays. Tested again 26 December 2026 on `downhillRev` 4: 0.8 seconds at the most.
 
 ## Mode fit
 

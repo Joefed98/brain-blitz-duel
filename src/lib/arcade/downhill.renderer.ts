@@ -25,7 +25,7 @@ import { onlyBelowShows, type ArenaAmbient, type ArenaSceneView } from "./arenaS
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import {
-  downhillGameFor, downhillGatePassed, downhillTime, downhillWorld, DOWNHILL_REV, DOWNHILL_REV_V1, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
+  downhillGameFor, downhillGateLit, downhillGatePassed, downhillTime, downhillWorld, DOWNHILL_REV_V3, DOWNHILL_REV_V1, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
   type DownhillState,
 } from "./downhill";
 import { drawDownhillDay } from "./downhill3.renderer";
@@ -732,7 +732,7 @@ function stateCam(s: DownhillState): HillCam {
 /** The view over the bounds (the world, or the screen round it). */
 function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds): void {
   // downhillRev 3 is a bright day (its signed look); the first two stamps keep their night.
-  if (s.rev >= DOWNHILL_REV) return drawDownhillDay(ctx, s, b, drawSkier);
+  if (s.rev >= DOWNHILL_REV_V3) return drawDownhillDay(ctx, s, b, drawSkier);
   const still = reducedMotion();
   const cam = stateCam(s);
   const z0 = dvZ(s.py / 256);
@@ -796,14 +796,14 @@ export function paintDownhillTile(ctx: CanvasRenderingContext2D, side: number): 
 
 /**
  * The reveal's flat picture (puzzles/downhillRunPicture.tsx, when the 3D engine does not draw it): the piste from above,
- * the start at the foot, gates' marks (green made, red missed), gold flags (filled taken) and the run's line in gold.
+ * the start at the foot, gates' marks (green made, red missed; on downhillRev 4 green clean, red lost), gold flags (filled taken) and the run's line in gold.
  */
 export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: DownhillState, line: readonly (readonly [number, number])[], w: number, h: number): void {
   const { fenceL, fenceR } = downhillWorld(s.rev);
   const pad = 14;
   const x = (px: number) => pad + ((px - fenceL) / (fenceR - fenceL)) * (w - 2 * pad);
   const y = (py: number) => h - pad - (py / s.plan.finish) * (h - 2 * pad);
-  const day = s.rev >= DOWNHILL_REV, wide = x(fenceR) - x(fenceL);
+  const day = s.rev >= DOWNHILL_REV_V3, wide = x(fenceR) - x(fenceL);
   const g = c.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, day ? "#c3d3ec" : "#2A2F55"); // design-lint-ignore: game art (the banks)
   g.addColorStop(1, day ? "#dfe8f8" : "#4A4F7A"); // design-lint-ignore: game art (the banks)
@@ -830,7 +830,7 @@ export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: Downhill
     c.fillStyle = i % 2 ? "#2B5BD7" : "#D7263D";
     c.fillRect(x(gate.x - half) - 2, y(gate.y) - 2, 4, 4);
     c.fillRect(x(gate.x + half) - 2, y(gate.y) - 2, 4, 4);
-    c.fillStyle = downhillGatePassed(s, i) ? (day ? "#159a55" : "#57E08A") : "#E8374A"; // design-lint-ignore: game art (gate marks)
+    c.fillStyle = downhillGateLit(s, i) ? (day ? "#159a55" : "#57E08A") : "#E8374A"; // design-lint-ignore: game art (gate marks)
     c.beginPath();
     c.arc(x(gate.x + (gate.x > (fenceL + fenceR) / 2 ? half + 14 : -half - 14)), y(gate.y), 4, 0, Math.PI * 2);
     c.fill();
@@ -869,7 +869,7 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
   ctx.rect(0, 0, W, H);
   ctx.clip();
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
-  if (s.rev >= DOWNHILL_REV) {
+  if (s.rev >= DOWNHILL_REV_V3) {
     ctx.restore();
     return;
   }
@@ -893,7 +893,7 @@ export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, si
 
 /** The play screen's frame: the world, then the view carried on past its edges (downhillAmbient). */
 export function drawDownhillPlay(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize): void {
-  if (s.rev >= DOWNHILL_REV && holdsWorld(beyond, ctx, W, H, size)) {
+  if (s.rev >= DOWNHILL_REV_V3 && holdsWorld(beyond, ctx, W, H, size)) {
     // The signed look is drawn once, behind, and the box copied out of it.
     onePicture = true;
     repaintBeyond(s);
@@ -998,7 +998,7 @@ function repaintBeyond(s: DownhillState): void {
     beyondState = null;
     return;
   }
-  if (s === lastBeyond && !(s.ended && s.rev >= DOWNHILL_REV)) return;
+  if (s === lastBeyond && !(s.ended && s.rev >= DOWNHILL_REV_V3)) return;
   lastBeyond = s;
   const ctx = b.ctx;
   ctx.save();

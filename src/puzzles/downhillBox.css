@@ -165,6 +165,21 @@
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
+/* Three pennants between the posts (downhillRev 4: the clean gates have their own). */
+.dh-box-parts:has(> :nth-child(3)) {
+  gap: 7px;
+}
+.dh-box-parts:has(> :nth-child(3)) > .dh-box-part {
+  width: 80px;
+  padding-inline: 2px;
+}
+.dh-box-parts:has(> :nth-child(3)) > .dh-box-part > span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dh-box-part:nth-child(3) {
+  animation-delay: 400ms;
+}
 /* A stored fact in words ("61.4 s"), where a figure would stand. */
 .dh-box-part > b[data-words] {
   display: grid;
