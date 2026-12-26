@@ -2,7 +2,7 @@
  * The server's moderation rules (safety, 10 Nov 2026; docs/moderation.md): whether a player may use rooms and chat.
  * Banned players can't make or join rooms or chat; muted players can't chat. Solo play (Practice, offline) never asks.
  *
- * A record that can't be read refuses (security fixes, 26 Dec 2026): roomRefusal and chatRefusal throw the retryable
+ * A record that can't be read refuses (26 Dec 2026): roomRefusal and chatRefusal throw the retryable
  * database error, so nobody makes or joins a room or chats on the strength of an unread ban. A game already being
  * played, and Practice, never ask. A database without the moderation migration has no bans to read and answers as before.
  * What only shows a player their own state (playerSafety) still reads as "nothing on record".

@@ -1,5 +1,5 @@
 /**
- * What a live check gives away, held to what the round allows (security fixes, 26 Dec 2026; audit finding 7).
+ * What a live check gives away, held to what the round allows (26 Dec 2026).
  *
  * The check (moves.server.ts) replays whatever list it is sent, so many different lists could learn the answer and a
  * clean list be sent for the grade. The server now keeps what it has answered for each seat's round:

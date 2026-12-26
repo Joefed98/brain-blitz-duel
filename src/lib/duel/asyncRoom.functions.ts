@@ -136,7 +136,7 @@ export const asyncCheckWordFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const over = { valid: false as const, points: 0, word: "", reason: "That round is over." };
-    // The room checks' own limit (finding 7, 26 Dec 2026): far above any real round.
+    // The room checks' own limit (26 Dec 2026): far above any real round.
     const { ROOM_CHECK_LIMIT, withinRateLimit } = await import("./rateLimit.server");
     const [allowed, found] = await Promise.all([withinRateLimit(client, context.userId, ROOM_CHECK_LIMIT), mine(client, data.roomId, context.userId)]);
     if ("error" in found) return over;

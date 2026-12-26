@@ -651,8 +651,8 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     // One answer per deal (L9): the same run sent again is graded as before; a different answer is rejected.
     if (!(await dealOnce(data.sealed, data.answer))) return { status: "rejected" as const, reason: "graded" };
     const puzzle = mergePuzzle(opened.pub, opened.priv);
-    // Only the phone timed a queued run, so it never counts on King of the Hill, a board shared with everyone (finding 7,
-    // 26 Dec 2026), unless it arrived while the server's own time for the deal still allows its claim.
+    // Only the phone timed a queued run, so it never counts on King of the Hill, a board shared with everyone
+    // (26 Dec 2026), unless it arrived while the server's own time for the deal still allows its claim.
     const { practiceReceiptMsRemaining, practiceTrustedMs } = await import("./practiceReceipt");
     const received = opened.dealtAt === undefined ? undefined : practiceReceiptMsRemaining(puzzle, { dealtAt: opened.dealtAt, nowMs: Date.now() });
     const timed = received !== undefined && !practiceTrustedMs(puzzle, data.msRemaining, received).clamped;

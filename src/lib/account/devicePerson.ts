@@ -1,5 +1,5 @@
 /**
- * What one player leaves on a phone (security fixes, 26 Dec 2026; docs/accounts/README.md "Signing out"). Signing out
+ * What one player leaves on a phone (26 Dec 2026; docs/accounts/README.md "Signing out"). Signing out
  * takes it all out of reach before a guest is shown: the player's own records (rooms, bests, Daily days) are put away
  * under their id and come back when they sign in here again; what names them or waits to be sent is dropped. The phone's
  * own settings (sound, look, controls) and the age refusal (ageGate.ts) stay: they belong to the phone, not the player.

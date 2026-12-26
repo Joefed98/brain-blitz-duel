@@ -597,7 +597,7 @@ export const joinRoomFn = createServerFn({ method: "POST" })
     if (room.status !== "waiting") {
       return { ok: false as const, message: "This game’s already started." };
     }
-    // A locked room takes nobody new; everyone with a seat came in above (finding 3, 26 Dec 2026).
+    // A locked room takes nobody new; everyone with a seat came in above (26 Dec 2026).
     if (room.join_lock) return { ok: false as const, message: ROOM_LOCKED_MESSAGE };
     const seat = seatFor(players, room);
     if (!seat.ok) return { ok: false as const, message: seat.message };
@@ -948,7 +948,7 @@ export const removePlayerFn = createServerFn({ method: "POST" })
     const target = orThrow(await readUserAtSlot(client, room.id, data.slot), "removed seat");
     if (target && target.user_id !== context.userId) {
       orThrow(await insertRoomRemoval(client, room.id, target.user_id, gameIndexOf(room)), "room removal record");
-      // Everything they could come back with ends before the seat does (finding 3, 26 Dec 2026): the four letters, as a
+      // Everything they could come back with ends before the seat does (26 Dec 2026): the four letters, as a
       // new guest (the room locks until the host opens it or plays again), and the TV code.
       if (!room.join_lock) orThrow(await setJoinLock(client, room.id, "removed"), "room lock");
       const { deleteTvCodeForRoom } = await import("@/lib/data/tv.server");
@@ -983,7 +983,7 @@ export const leaveRoomFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const client = await db();
-    // Only someone seated here has anything to leave: anyone else's call touches no match (finding 7, 26 Dec 2026).
+    // Only someone seated here has anything to leave: anyone else's call touches no match (26 Dec 2026).
     const { data: me, error: meError } = isUuid(data.roomId) ? await readPlayer(client, data.roomId, context.userId) : { data: null, error: null };
     if (meError) throw dbError(meError, "leave room");
     if (!me) return { ok: true as const };
@@ -1305,7 +1305,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     // The host's Next: never from a host who has left, nor in a rated or tournament room, whose host is only the player
-    // dealt slot 1 (finding 7, 26 Dec 2026).
+    // dealt slot 1 (26 Dec 2026).
     const hostNext = data.hostNext === true && context.userId === room.host_user_id && !playerHasLeft(caller) && !(await isMatchRoom(client, room.id));
 
     if (!isContinuePhase(room.phase)) return { ok: true };
@@ -1619,7 +1619,7 @@ export const continueFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const player = await requireParticipant(client, data.roomId, context.userId);
-    // A player who left has nothing to continue (finding 7, 26 Dec 2026): Continue brings back only one who went quiet.
+    // A player who left has nothing to continue (26 Dec 2026): Continue brings back only one who went quiet.
     if (playerHasLeft(player)) return { ok: true as const };
     const room = await getRoom(client, data.roomId);
     const round = clamp(data.roundNumber, 1, MAX_ROUNDS);
@@ -1678,7 +1678,7 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     if (!isUuid(data.roomId)) return { ok: true as const };
     const client = await db();
     const seen = await recordHeartbeat(client, data.roomId, context.userId, nowIso());
-    // Someone with no seat in the room moves nothing on in it (finding 7, 26 Dec 2026).
+    // Someone with no seat in the room moves nothing on in it (26 Dec 2026).
     if (!seen) return { ok: true as const };
     // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing.
     const { reviewRatedRoom } = await import("@/lib/rated/rated.server");

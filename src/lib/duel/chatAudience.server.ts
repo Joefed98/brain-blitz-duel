@@ -1,5 +1,5 @@
 /**
- * Who a room's chat reaches, and so what a player may send (security fixes, 26 Dec 2026; audit finding 1,
+ * Who a room's chat reaches, and so what a player may send (26 Dec 2026;
  * docs/moderation.md "Chat rules"). Worked out from the room as it stands, on every message:
  *  - every other seated player is this account's friend, with no block between them: they type ("friends");
  *  - a rated or tournament match whose players are all adults with accounts: they type ("adults");

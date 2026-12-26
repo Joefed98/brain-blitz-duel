@@ -36,7 +36,7 @@ export const CHALLENGE_CREATE_LIMIT: RateLimit = { bucket: "challenge-create", m
 /** Asking whether a room types or picks quick phrases (as the players change and the sheet opens): 300 per 10 minutes. */
 export const CHAT_MODE_LIMIT: RateLimit = { bucket: "chat-mode", max: 300, windowSeconds: 600 };
 /**
- * Wrong room codes from one network (security fixes, 26 Dec 2026): 60 per 10 minutes, whoever asks, so a new guest is not
+ * Wrong room codes from one network (26 Dec 2026): 60 per 10 minutes, whoever asks, so a new guest is not
  * a new start. Right codes never count (roomCodeTries).
  */
 export const IP_WRONG_CODE_LIMIT: RateLimit = { bucket: "ip-wrong-code", max: 60, windowSeconds: 600 };
@@ -115,7 +115,7 @@ export const BETA_EVENT_LIMIT: RateLimit = { bucket: "beta-event", max: 60, wind
 export const IP_ACCOUNT_EMAIL_LIMIT: RateLimit = { bucket: "ip-account-email", max: 10, windowSeconds: 600, failClosed: true };
 export const EMAIL_CODE_LIMIT: RateLimit = { bucket: "email-code", max: 5, windowSeconds: 3600, failClosed: true };
 /**
- * The day's ceilings on those emails (security fixes, 26 Dec 2026; the numbers are Joe's): 1,000 for the whole app, so an
+ * The day's ceilings on those emails (26 Dec 2026; the numbers are Joe's): 1,000 for the whole app, so an
  * attack from many networks has a known cost, and 100 a network, so one network can't spend everyone's.
  */
 export const MAIL_DAY_LIMIT: RateLimit = { bucket: "mail-day", max: 1000, windowSeconds: 86_400, failClosed: true };

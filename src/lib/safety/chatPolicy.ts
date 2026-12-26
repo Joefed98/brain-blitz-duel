@@ -2,7 +2,7 @@
  * Who may type in chat (safety, 10 Nov 2026; docs/moderation.md "Chat rules"): the one place that decides, from the
  * context and the player, whether a player types freely or picks from the quick phrases (quickPhrases.ts).
  *
- * - A room proves nothing (security fixes, 26 Dec 2026): a code, a link or a public room can bring anyone, so everyone
+ * - A room proves nothing (26 Dec 2026): a code, a link or a public room can bring anyone, so everyone
  *   picks quick phrases unless every other player there is their friend.
  * - Where strangers meet (rated matches, wave 3; tournaments, wave 4): under-18s and guests get quick phrases only;
  *   adults with an account type, when every other player there is an adult with an account too.
