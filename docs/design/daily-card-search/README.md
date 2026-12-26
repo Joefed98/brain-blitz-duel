@@ -77,12 +77,12 @@ Nothing is drawn on the radar for a player who isn't matched: the blip is made f
 ## Left as it was
 
 - The Daily Arcade: its results grid, picture and words.
-- The page before you've played. The sheet `dA-9-empty` draws a "Not played yet" page, but `/daily` already opens on its own page with both Dailies.
+- The page before you've played. The sheet `dA-9-empty` draws a "Not played yet" page, but Joe kept today's `/daily` page (26 Dec 2026), since it holds both Dailies.
 - The rematch moment, and searches for 4 and 8 players (switched off).
 
 ## Check lines changed
 
-All follow the signed designs.
+All four follow the signed designs. Approved by Joe, 26 Dec 2026.
 
 `scripts/brag-check.ts`, the Daily's shared words:
 
