@@ -41,6 +41,6 @@ export default (async (d) => {
     await d.wait(700);
     const rest: Pt[] = [];
     for (const c of solution.slice(cut)) rest.push(await at(c));
-    await d.drag(rest, 2000, { hold: 200, end: 150, after: 2600 });
+    await d.drag(rest, 2000, { hold: 200, end: 150, after: 1900 });
   });
 }) satisfies Play;

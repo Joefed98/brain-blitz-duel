@@ -69,7 +69,7 @@ Logic · 75 s clock (Easy 60 s, Hard 90 s, Expert 110 s) · Easy, Normal, Hard, 
 
 ## 2. Intro demo
 
-Normal deal (the fixed example), about 21 s, then loops.
+Normal deal (the fixed example), about 20 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|

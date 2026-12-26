@@ -46,7 +46,7 @@ Logic · 75 s clock (Easy 60 s, Hard 90 s, Expert 110 s) · Easy, Normal, Hard, 
 
 ## 2. Intro demo
 
-Normal deal, about 21 s, then loops.
+Normal deal, about 19 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Normal deal, about 21 s, then loops.
 | 2. Cross | The finger holds just over a dashed line: both counts show what they would be. It goes on, and a white dot marks the crossing | A crossing counts for both regions | 4 |
 | 3. Too many | The path steps back into the region it left, which allows one crossing, and its count turns red | Red: one crossing too many | 3 |
 | 4. Go back | Undo is tapped twice: the red goes, and the two squares are one charge | Going back costs once, however far | 3 |
-| 5. Finish | Cut to the last squares. The path fills them and ends on 25, every count green, and light runs back along it | Fill it all, every count green | 5 |
+| 5. Finish | Cut to the last squares. The path fills them and ends on 25, every count green | Fill it all, every count green | 5 |
 
 Hard and Expert add: a bigger grid, more regions, and a count shown as ? on Expert. None needs a stage of its own.
 
