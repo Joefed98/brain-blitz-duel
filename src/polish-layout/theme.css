@@ -257,6 +257,16 @@
   transform-origin: var(--gi-spot, 50% 45%);
 }
 
+/* In a tile's card (GameTile, frame B) the picture runs square to the card's own corners, under the card's own rim. */
+.jz-tile[data-size="card"] > .game-icon.game-icon {
+  /* Not inline: a line's descent under the picture would make the card taller than it is wide. */
+  display: flex;
+  border-radius: 0;
+}
+.jz-tile[data-size="card"] > .game-icon.game-icon::after {
+  content: none;
+}
+
 /* ------------------------------------------------------------------ dialogs and sheets */
 .jz-dialog {
   background-color: var(--jz-raised);
