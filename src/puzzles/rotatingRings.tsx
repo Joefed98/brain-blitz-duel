@@ -27,7 +27,8 @@ import { playLock } from "@/lib/sound";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 
 import { dealPinned } from "@/lib/duel/dealEra";
-import { GEAR_TIME_MS, RINGS_REV_GEARS, gearDealOf, gearTrain, replayGear } from "@/lib/duel/ringsGear";
+import { prePuzzlesBPinned, usesPuzzlesB } from "@/lib/duel/puzzlesB";
+import { GEAR_TIME_MS, RINGS_REV_GEARS, gearDealOf, gearTrain, gearTrainOf, gearTurn, replayGear } from "@/lib/duel/ringsGear";
 import { gearPlateLayout, gearPose } from "@/lib/three/ringsGearBoard";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -100,6 +101,8 @@ const EXAMPLE_SEGMENTS = [0, 1, 0, 7, 0].map((offset) =>
 const GEAR_EXAMPLE_TRAIN = gearTrain("easy");
 const GEAR_EXAMPLE_LAYOUT = gearPlateLayout(GEAR_EXAMPLE_TRAIN, 300, 260, 0);
 const GEAR_EXAMPLE_POS = [1, 7, 0];
+/** ringsRev 7: the middle ring held to the right. */
+const GEAR_EXAMPLE_GHOST = gearTurn(GEAR_EXAMPLE_TRAIN, GEAR_EXAMPLE_POS, 1, 1);
 const GEAR_EXAMPLE_POSE = gearPose(GEAR_EXAMPLE_TRAIN, GEAR_EXAMPLE_POS, { picked: 1 });
 
 function IntroExample() {
@@ -109,9 +112,9 @@ function IntroExample() {
     return (
       <div className="rg-example" data-rg-example="">
         <div className="tt-example">
-          <TurntableBoard train={GEAR_EXAMPLE_TRAIN} level="easy" pos={GEAR_EXAMPLE_POS} picked={1} />
+          <TurntableBoard train={GEAR_EXAMPLE_TRAIN} level="easy" pos={GEAR_EXAMPLE_POS} picked={1} ghost={prePuzzlesBPinned() ? null : GEAR_EXAMPLE_GHOST} />
         </div>
-        <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (lit blue) turn, the other way.</p>
+        <p className="rg-example-caption">{prePuzzlesBPinned() ? "Tap a ring, then turn it." : "Tap a ring, then hold an arrow to see where the jewels land. Let go to turn."} Only the rings it touches (lit blue) turn, the other way.</p>
       </div>
     );
   return (
@@ -147,7 +150,7 @@ function Stage(props: PuzzleStageProps) {
   const deal = useMemo(() => gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null), [props.puzzle]);
   const looks = !!deal && usesPatternDec22(props.puzzle, "rings");
   useLookFinish("rings", !looks);
-  if (looks) return <TurntableStage {...props} deal={deal} />;
+  if (looks) return <TurntableStage {...props} deal={deal} holds={usesPuzzlesB(props.puzzle, "rings")} />;
   if (deal) return <RingsGearStage {...props} deal={deal} />;
   return <LegacyStage {...props} />;
 }
@@ -319,7 +322,7 @@ function LegacyReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining,
 function gearIntroLine(puzzle: PuzzleData): string | null {
   const deal = gearDealOf(puzzle.type === "rings" ? puzzle : null);
   if (!deal || deal.level === "normal") return null;
-  const t = gearTrain(deal.level);
+  const t = gearTrainOf(deal);
   const pins = t.rings.filter(([k]) => k === "P").length;
   return `${t.rings.length} rings${pins ? `, ${pins} pinion${pins === 1 ? "" : "s"}` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
 }

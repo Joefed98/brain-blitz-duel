@@ -2409,6 +2409,8 @@ export interface RingsPuzzleData {
    * on its mark). The train is the deal's `level`'s; `pattern` and `segments` are unused (0 and []).
    */
   start?: number[];
+  /** ringsRev 7 (26 Dec 2026): which of the level's trains the round has (ringsGear.ts GEAR_TRAINS_ALL). */
+  train?: number;
 }
 
 /* ================================= Hover ================================ */

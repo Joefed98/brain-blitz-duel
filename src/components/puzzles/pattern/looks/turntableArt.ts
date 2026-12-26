@@ -4,7 +4,7 @@
  * The light stays put while a wheel turns under it. Presentation only.
  */
 import type { GearLevel, GearTrain } from "@/lib/duel/ringsGear";
-import { GEAR_KIND } from "@/lib/duel/ringsGear";
+import { GEAR_KIND, GEAR_TRAINS_ALL } from "@/lib/duel/ringsGear";
 
 export type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -44,6 +44,28 @@ const SPOTS: Record<GearLevel, readonly [(readonly [number, number])[], (readonl
   hard: [[[0, 180], [100, 135], [8, -52], [-84, -50], [158, 215]], [[0, 178], [118, 200], [14, -58], [-116, 215], [-12, -48]]],
   expert: [[[0, -55], [90, -133], [28, -52], [89, 39], [115, 106], [120, 122]], [[0, -54], [90, -134], [36, -50], [86, 39], [120, 106], [130, 122]]],
 };
+/** ringsRev 7's other trains (GEAR_TRAINS_ALL from its second), the same way. */
+const SPOTS_MORE: Record<GearLevel, readonly (readonly [TurntableSpots, TurntableSpots])[]> = {
+  easy: [
+    [[[0, 346], [77, 57], [125, 29]], [[0, 11], [96, 227], [335, 295]]],
+    [[[0, 137], [234, 115], [304, 225]], [[0, 16], [111, 123], [26, 295]]],
+  ],
+  normal: [
+    [[[0, 301], [238, 106], [271, 349], [33, 23]], [[0, 203], [143, 274], [50, 14], [151, 31]]],
+    [[[0, 132], [298, 163], [80, 193], [9, 118]], [[0, 250], [41, 104], [319, 197], [107, 26]]],
+    [[[0, 28], [89, 59], [282, 315], [186, 268]], [[0, 30], [90, 58], [283, 196], [187, 267]]],
+  ],
+  hard: [
+    [[[0, 120], [79, 136], [281, 200], [222, 231], [155, 119]], [[0, 259], [56, 123], [310, 316], [224, 309], [137, 243]]],
+    [[[0, 186], [117, 222], [36, 286], [128, 131], [69, 125]], [[0, 134], [282, 224], [324, 317], [212, 131], [61, 301]]],
+    [[[0, 105], [46, 355], [285, 62], [274, 219], [154, 170]], [[0, 109], [27, 157], [81, 98], [145, 204], [241, 298]]],
+  ],
+  expert: [
+    [[[0, 44], [169, 179], [87, 73], [33, 51], [98, 10], [172, 43]], [[0, 228], [5, 125], [300, 307], [267, 310], [146, 135], [231, 286]]],
+    [[[0, 305], [87, 74], [159, 281], [236, 324], [236, 216], [126, 247]], [[0, 324], [273, 30], [205, 298], [103, 66], [183, 40], [213, 333]]],
+    [[[0, 355], [82, 222], [338, 252], [43, 291], [279, 182], [357, 73]], [[0, 5], [76, 163], [330, 342], [29, 43], [306, 66], [2, 46]]],
+  ],
+};
 /** The largest a big wheel is drawn, px (Easy's in the 390 px picture is 110). */
 const LARGEST = 150;
 export const MARK_OUT = 0.235;
@@ -51,8 +73,14 @@ export const TAG = { w: 40, h: 26 } as const;
 /** A tag's middle from its wheel's, in big wheels' pitch radii. */
 const TAG_OUT = { x: 0.83, y: 0.76 } as const;
 
+/** Each wheel's direction from its driver and its mark's own (SPOTS). */
+export type TurntableSpots = readonly (readonly [number, number])[];
 export function turntableLayout(train: GearTrain, level: GearLevel, w: number, h: number): TurntableLayout {
-  const spots = SPOTS[level][h / w > 1.56 ? 0 : 1], rad = Math.PI / 180;
+  const more = SPOTS_MORE[level][GEAR_TRAINS_ALL[level].indexOf(train) - 1];
+  return layoutAt(train, (more ?? SPOTS[level])[h / w > 1.56 ? 0 : 1], w, h);
+}
+export function layoutAt(train: GearTrain, spots: TurntableSpots, w: number, h: number): TurntableLayout {
+  const rad = Math.PI / 180;
   const wheels: Wheel[] = [];
   train.rings.forEach(([kind, parent], i) => {
     const g = GEAR_KIND[kind], p = wheels[parent], a = spots[i]![0] * rad, d = p ? p.R + g.R : 0;
@@ -533,6 +561,38 @@ export function drawTag(ctx: Ctx, L: TurntableLayout, t: TurntableLayout["tags"]
   ctx.restore();
 }
 /** Which way a touched wheel turns: a white arrow round its hub, on the side away from the jewel. */
+/** Where a held turn would bring a wheel's jewel: its path, and an empty setting at the end, gold when that is its mark. */
+export function drawGhost(ctx: Ctx, g: Wheel, s: number, from: number, by: number, home: boolean): void {
+  const colour = JEWELS[g.i % JEWELS.length]!, out = Math.hypot(...((q) => [q[0] - g.x, q[1] - g.y] as const)(jewelAt(g, s, from)));
+  const [x, y] = jewelAt(g, s, from + by), r = s * (g.kind === "B" ? 0.187 : 0.118), a0 = from - g.mark, room = (r * 1.25) / out, dir = Math.sign(by);
+  ctx.save();
+  ctx.lineCap = "round";
+  if (Math.abs(by) > room * 2)
+    for (const [colourOf, wide] of [["rgb(20 8 4 / 0.8)", 5], [colour, 2.6]] as const) {
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, out, a0 + dir * room, a0 + by - dir * room, dir < 0);
+      ctx.setLineDash([0.1, 6]);
+      ctx.strokeStyle = colourOf;
+      ctx.lineWidth = wide;
+      ctx.stroke();
+    }
+  ctx.setLineDash([]);
+  ctx.translate(x, y);
+  disc(ctx, r);
+  ctx.fillStyle = rgba(colour, 0.5);
+  ctx.fill();
+  ctx.lineWidth = Math.max(4, r * 0.34);
+  ctx.strokeStyle = "rgb(20 8 4 / 0.85)";
+  ctx.stroke();
+  ctx.lineWidth = Math.max(2.2, r * 0.18);
+  ctx.strokeStyle = home ? "#ffd93b" : "#fff";
+  if (home) {
+    ctx.shadowColor = "#ffd93b";
+    ctx.shadowBlur = 10;
+  }
+  ctx.stroke();
+  ctx.restore();
+}
 export function drawArrow(ctx: Ctx, g: Wheel, s: number, dir: 1 | -1, jewel: number): void {
   const r = g.R * s * 0.535, mid = jewel + Math.PI, half = 0.66, a0 = mid - dir * half, a1 = mid + dir * half, w = Math.max(1.8, g.R * s * 0.032);
   ctx.save();

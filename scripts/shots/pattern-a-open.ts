@@ -8,7 +8,7 @@ import { fixThemeClock, openThemeScreen } from "../theme-screens";
 
 fixThemeClock();
 
-export async function openLook(browser: Browser, origin: string, game: string, level: string, w: number, h: number, opts: { seed?: number; dpr?: number; reduced?: boolean } = {}) {
+export async function openLook(browser: Browser, origin: string, game: string, level: string, w: number, h: number, opts: { seed?: number; dpr?: number; reduced?: boolean; desktop?: boolean } = {}) {
   const full = withSeededRandom(opts.seed ?? 41, () => generatePuzzle(game as never, { level, bankSeed: opts.seed ?? 41 } as never));
   const { pub } = splitPuzzle(full) as { pub: unknown };
   const errors: string[] = [];
@@ -27,7 +27,7 @@ export async function openLook(browser: Browser, origin: string, game: string, l
         await p.waitForTimeout(700);
       },
     },
-    { name: `${w}x${h}`, w, h, scale: opts.dpr ?? 1, ...(opts.reduced ? { reducedMotion: true } : {}) } as never,
+    { name: `${w}x${h}`, w, h, scale: opts.dpr ?? 1, ...(opts.reduced ? { reducedMotion: true } : {}), ...(opts.desktop ? { desktop: true } : {}) } as never,
     async (ctx) => {
       await ctx.addInitScript(
         ([g, p]) => {

@@ -156,7 +156,7 @@ import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeig
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
 import { btlDealOf, replayBtl } from "./ballTrackLogic";
-import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrainOf, gearTurnsRules, replayGear } from "./ringsGear";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -1335,7 +1335,7 @@ function gradeUnderRev(
       const gear = gearDealOf(puzzle);
       if (gear) {
         const r = replayGear(gear, answer, latestTapMs(timeLimitMs, receivedMsRemaining));
-        const rings = gearTrain(gear.level).rings.length;
+        const rings = gearTrainOf(gear).rings.length;
         isCorrect = r.solved;
         correctCount = r.onMarks;
         // Speed counts from the solving turn's own time (the finish never costs time), held to the receipt.
@@ -1350,7 +1350,7 @@ function gradeUnderRev(
           dealOnMarks: r.dealOnMarks,
           rings,
           landedAt: r.landedAt,
-          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrain(gear.level), r.pos) } : {}),
+          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrainOf(gear), r.pos) } : {}),
         };
         break;
       }

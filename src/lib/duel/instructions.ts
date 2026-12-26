@@ -12,7 +12,7 @@ import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
 import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
 import { BALLTRACK_LOGIC_GOAL, BALLTRACK_LOGIC_HOW, ballTrackLogicHelp } from "./standard/ballTrackText";
-import { RINGS_GEAR_GOAL, RINGS_GEAR_HOW, ringsGearHelp } from "./standard/ringsGearText";
+import { RINGS_GEAR_GOAL, ringsGearHelp, ringsGearHow } from "./standard/ringsGearText";
 import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { codebreakerInstructions } from "./codebreakerText";
@@ -1122,7 +1122,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // ringsRev 5 (comebacks build 2, 18 Dec 2026): the gear train (standard/ringsGearText.ts); the concentric rings'
     // words below stay for a check that pins `ringsPreGears`.
-    rings: !dealPinned("ringsPreGears") ? { goal: RINGS_GEAR_GOAL, how: RINGS_GEAR_HOW, score: ringsGearHelp() } : {
+    rings: !dealPinned("ringsPreGears") ? { goal: RINGS_GEAR_GOAL, how: ringsGearHow(), score: ringsGearHelp() } : {
       goal: "Turn the rings until every spoke is one colour.",
       how: [
         { action: "Tap a ring,", detail: "then turn it with the arrows." },
@@ -3257,7 +3257,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   matchup: { how: "Swap two gems to line up three of a colour." },
   puckrush: { how: "Slide the stick and strike the puck." },
   push: { how: "Swipe to walk. Walk into a crate to push it." },
-  rings: { how: "Tap a ring, then turn it left or right." },
+  rings: { how: "Tap a ring. Hold an arrow to look, let go to turn." },
   rummy: { how: "Draw a card, then throw one away." },
   safe: { how: "Tap a clue with a key on it to open it." },
   storm: { how: "Drag anywhere to move your spark." },
