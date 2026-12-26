@@ -241,7 +241,11 @@ const archivedOnce = new Set<StdEntry>();
 export function currentEntry(old: StdEntry): StdEntry {
   const archived = moved[old.type];
   if (archived && archived !== old) {
-    historicalEntries.push(currentEntry(archived));
+    // Once: a game's `earlier` entry (crossRev 18's) comes through here too.
+    if (!archivedOnce.has(archived)) {
+      archivedOnce.add(archived);
+      historicalEntries.push(currentEntry(archived));
+    }
     return old;
   }
   // Orbit's entry for the stamp before the race (orbitRev 19) proves itself on its own courses: asserted beside the live one.

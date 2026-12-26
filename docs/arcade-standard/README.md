@@ -78,7 +78,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
 | Coral Pop | `bubble` | `bubbleRev` 16 (coral roots, 22 Dec 2026; 11 to 15 before) | B | [bubble.md](bubble.md) |
 | Tempo | `beat` | `beatRev` 11 | B | [beat.md](beat.md) |
-| Spacewalk (was Jaywalk) | `cross` | `crossRev` 11 (10 before, Nov 2026: no coins, the no-stop streak) | C | [cross.md](cross.md) |
+| Spacewalk (was Jaywalk) | `cross` | `crossRev` 19 (26 Dec 2026, the timetable; 18, the cargo run, and before, back to 10) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
 | Roofbound | `flip` | `flipRev` 17 (26 Dec 2026, the paired gates; 16, the cave of forty gates, and before, back to 10) | C | [flip.md](flip.md) |
 | Rainbow Bridge | `inkbridge` | `inkRev` 19 (flexible ink, 22 Dec 2026; 12 to 18 before) | C | [inkbridge.md](inkbridge.md) |

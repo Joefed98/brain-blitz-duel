@@ -303,6 +303,7 @@ import { blockfallGameFor, BLOCKFALL_REV_LEVELS } from "@/lib/arcade/blockfall";
 import { BLOCKFALL_LEVEL_DEALS } from "@/lib/duel/blockfallLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
 import { hoverLevelDealSeed } from "@/lib/duel/hoverLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
 import { crossLevelDealSeed } from "@/lib/duel/crossLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
+import { crossTimetableDealSeed } from "@/lib/duel/crossTimetableDeals.server";
 // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17 ladder banks, brkRev 13, pinRev 9, skylineRev 12's and flipRev 14's level deals: the entries appended at the end of the list).
 import { ORBIT_LADDER_BANKS } from "@/lib/duel/orbitRev3Course.server"; // Changed with Joe's approval, 27 Nov 2026
 import { BRK_REV_LADDER } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 27 Nov 2026
@@ -1830,6 +1831,8 @@ const GAMES: Game[] = [
   })),
   // flipRev 17 (26 Dec 2026, the next gameplay batch): the paired gates, at every level on its proved deal.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/pairs-${level}`, game: flipGameFor(17, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 17, level), seedFor: (n: number) => FLIP_V17_DEAL[level][n % FLIP_V17_DEAL[level].length]! })),
+  // crossRev 19 (26 Dec 2026, the next gameplay batch): the timetable, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `cross/timetable-${level}`, game: crossGameFor(19, level), checkpoint: crossCheckpoint, mode: "events" as const, rate: 40, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 19, level), seedFor: (n: number) => crossTimetableDealSeed(level, n) })),
 ];
 
 /** The same for orbitRev 21's course. */

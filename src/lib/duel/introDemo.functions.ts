@@ -20,7 +20,7 @@ import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CHARGE } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_PLATES } from "@/lib/arcade/tilt";
-import { CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
+import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { RALLY_REV_ATTACK } from "@/lib/arcade/rallyAttack";
@@ -87,7 +87,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // 15 plays.
   // Identical inputs, traffic and docking rules. Only the Fast award differs.
   // crossRev 18 (the cargo run) has its own rules, so only a demo recorded on it plays.
-  cross: [CROSS_REV_CARGO],
+  // crossRev 19 (the timetable) has bays that open and a shorter clock: only a demo recorded on it plays.
+  cross: [CROSS_REV_TIMETABLE],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).

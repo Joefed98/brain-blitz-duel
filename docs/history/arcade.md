@@ -1732,3 +1732,6 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
 - **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
   way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
   landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+  **Spacewalk crossRev 19** (the timetable; deal pin `crossPreTimetable`, cross19-check): each bay opens twice, on a strip shown
+  from the first second, and a safe bridge lies to it while it is open; 50 for deliveries, 85 for open bays (13 to 21, each worth more than the last),
+  30 for decks, 15 damage-free, 20 speed; the round is 75 s (crossRev 18: 90 s, stored with it).

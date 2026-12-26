@@ -207,8 +207,8 @@ import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { BREAKER16_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
-import { CROSS_CARGO_STD } from "@/lib/arcade/crossCargo";
-import { CROSS_CARGO_LEVELS } from "@/lib/arcade/crossCargoTuning";
+import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
+import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
 import { FLEET_STD } from "@/lib/arcade/wavefrontFleet";
 import { FLEET_LEVELS, FLEET_TUNING } from "@/lib/arcade/wavefrontFleetTuning";
 import {
@@ -1289,14 +1289,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Swipe to hop.", detail: "Dodge the rockets and rest on the two decks with green lights." },
         { action: "Board a ship", detail: "to take its cargo. Its symbol shows which bay to dock in." },
-        { action: "Pick your order.", detail: "Dock once at each of the five bays." },
+        { action: "Pick your order.", detail: "Each bay’s bars slide left. When one arrives, the bay opens and a safe bridge runs all the way to it." },
+        { action: "While a bay is open,", detail: "nothing on its bridge hits you, and its own ship below hands you its cargo. Set off for the bay before the bar runs out to dock at an open bay.", helpOnly: true },
+        { action: "Each bay opens twice,", detail: "and the openings get shorter as the round goes on. Each open bay you dock at is worth more than the last.", helpOnly: true },
+        { action: "You can dock at a shut bay too,", detail: "through the traffic, for the delivery points only. Dock once at each of the five bays.", helpOnly: true },
         { action: "Your cargo stays with you", detail: "through hops between ships, hits and steps back, until you dock at its bay.", helpOnly: true },
         { action: "Finished bays stay lit.", detail: "Their ships still carry you but give no cargo.", helpOnly: true },
         { action: "Swipe down to go back", detail: "or sideways to walk along a deck or a ship. The last hop works only into your cargo’s bay.", helpOnly: true },
         { action: "A hit, or open space with no ship under you,", detail: "costs a life and sends you back to the last safe deck. You keep your cargo, and the clock keeps running.", helpOnly: true },
-        { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
+        { action: "Levels", detail: `On Easy the four cargo rows fly as one deep ship. From Normal each row has its own ships, and Hard and Expert are faster with shorter ships. The openings last ${CROSS_TIMETABLE_LEVELS.easy.openTicks[0] / 60} s at first and ${CROSS_TIMETABLE_LEVELS.easy.openTicks[1] / 60} s at the end on Easy, ${CROSS_TIMETABLE_LEVELS.expert.openTicks[0] / 60} s and ${CROSS_TIMETABLE_LEVELS.expert.openTicks[1] / 60} s on Expert. Easy gives ${CROSS_CARGO_LEVELS.easy.lives} lives, Normal and Hard ${CROSS_CARGO_LEVELS.normal.lives}, Expert ${CROSS_CARGO_LEVELS.expert.lives}.`, helpOnly: true },
       ],
-      score: stdHelp(CROSS_CARGO_STD),
+      score: stdHelp(CROSS_TIMETABLE_STD),
     },
     dual: {
       goal: "Keep both runners alive.",

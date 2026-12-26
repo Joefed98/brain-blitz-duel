@@ -26,7 +26,7 @@ export const LEVELS = ["easy", "normal", "hard", "expert"] as const satisfies re
 export type Wins = Record<Level, { seed: number; raw: string }[]>;
 
 /** The longest total of any delivery order, ticks (waits and looks included). */
-function slowest(table: ReturnType<typeof routeTable>): number {
+export function slowest(table: ReturnType<typeof routeTable>): number {
   const best = new Array<number>(32).fill(-1);
   best[0] = 0;
   for (let set = 0; set < 32; set++) {
