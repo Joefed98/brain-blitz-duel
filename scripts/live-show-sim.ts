@@ -209,7 +209,7 @@ export class SimShow {
         this.counts.busiest = Math.max(this.counts.busiest, n + 1);
         this.counts.busiestChars = Math.max(this.counts.busiestChars, chars + text.length);
       }
-      if (msg.m === "end") for (const p of this.open()) if (p.screen?.role === "tv") this.close(p, SHOW_ENDED);
+      if (msg.m === "end") for (const p of this.open()) if (p.screen?.role === "tv" && (to === "tvs" || p.screen.id === to)) this.close(p, SHOW_ENDED);
     }
     if (this.host.wants(this.clock.at)) this.ask();
     this.wake();

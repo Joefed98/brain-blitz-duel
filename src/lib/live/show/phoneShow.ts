@@ -37,6 +37,9 @@ export async function showWantedFor(roomId: string): Promise<void> {
   }
 }
 
+/** The player has come back to this screen (usePhoneShow.ts). */
+export const showAgain = (): void => show?.again();
+
 export function leaveShow(): void {
   show?.stop();
   show = null;

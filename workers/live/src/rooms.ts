@@ -10,7 +10,7 @@ import { CrowdHost, CrowdRows, type CrowdOut } from "@/lib/live/crowd/host";
 import { CROWD_MAX_TVS, type CrowdServerMessage } from "@/lib/live/crowd/protocol";
 import { CROWD_SETTLE_PATH, crowdSettleBody } from "@/lib/live/crowd/settle";
 import { decodeFieldMessage } from "@/lib/live/field/protocol";
-import { ENDED, PING, PONG, readShowClient, REFUSED, ShowHost, SILENT_MS, verifyShowTicket, type ShowOut, type ShowScreen } from "@/lib/live/show/host";
+import { ENDED, PING, PONG, readShowClient, REFUSED, REPLACED, ShowHost, SILENT_MS, verifyShowTicket, type ShowOut, type ShowScreen } from "@/lib/live/show/host";
 import type { ShowAnswer, ShowRace, ShowServerMessage } from "@/lib/live/show/protocol";
 import { newErrand, settleUrl, tellApp, type Errand } from "@/lib/live/match/tell";
 import type { Env } from "./object";
@@ -142,10 +142,10 @@ export class LiveCrowdMatch extends DurableObject<Env> {
     if (now < this.showAt && marks === this.showMarks) return;
     this.showAt = now + SHOW_EVERY_MS;
     this.showMarks = marks;
-    const { round, seats, points, places } = at;
+    const { gi, tick, round, seats, points, places } = at;
     const stub = this.env.LIVE_SHOW_ROOM.get(this.env.LIVE_SHOW_ROOM.idFromName(row)) as unknown as { race(race: ShowRace): Promise<boolean> };
     this.ctx.waitUntil(
-      stub.race({ round, seats, points, places, marks: at.marks, over: !!this.host.done }).then(
+      stub.race({ gi, tick, round, seats, points, places, marks: at.marks, over: !!this.host.done }).then(
         (watched) => {
           if (!watched) this.showAt = Math.max(this.showAt, now + SHOW_UNWATCHED_MS);
         },
@@ -206,6 +206,7 @@ export class LiveShow extends DurableObject<Env> {
     const [client, server] = Object.values(new WebSocketPair()) as [WebSocket, WebSocket];
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ room, at: Date.now(), screen: null } satisfies ShowAttachment);
+    await this.wake(Date.now());
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -224,11 +225,13 @@ export class LiveShow extends DurableObject<Env> {
     const msg = readShowClient(data);
     const ticket = msg?.m === "hello" ? await verifyShowTicket(msg.ticket, room, this.env.LIVE_HMAC_KEY ?? "", Date.now()) : null;
     if (!ticket || msg?.m !== "hello") return ws.close(REFUSED, "no ticket");
-    const { role, slot, code } = ticket;
+    const { role, slot, code, who } = ticket;
+    // Somebody else holds that seat now.
+    if (!this.host!.seated(ticket)) return ws.close(REFUSED, "not your seat");
     if (role === "tv" && this.sockets((s) => s.role === "tv").length >= SHOW_MAX_TVS) return ws.close(REFUSED, "too many screens");
     // A phone that came back before its old line was known to be dead.
-    if (role === "phone") for (const old of this.sockets((s) => s.role === "phone" && s.slot === slot)) await this.gone(old, 4000, "replaced");
-    const screen: ShowScreen = { id: crypto.randomUUID(), role, slot, code, sound: role === "tv" && msg.sound === true };
+    if (role === "phone") for (const old of this.sockets((s) => s.role === "phone" && s.slot === slot)) await this.gone(old, REPLACED, "replaced");
+    const screen: ShowScreen = { id: crypto.randomUUID(), role, slot, code, ...(who === undefined ? {} : { who }), sound: role === "tv" && msg.sound === true };
     ws.serializeAttachment({ ...showing(ws), screen } satisfies ShowAttachment);
     await this.deliver(this.host!.join(screen));
   }
@@ -236,7 +239,7 @@ export class LiveShow extends DurableObject<Env> {
   /** From the room's match object: how it stands. Says whether a TV is watching. */
   async race(race: ShowRace): Promise<boolean> {
     if (!this.host?.asking()) return false;
-    await this.deliver(this.host.race(race));
+    await this.deliver(this.host.race(race, Date.now()));
     return true;
   }
 
@@ -265,6 +268,8 @@ export class LiveShow extends DurableObject<Env> {
     const now = Date.now();
     // A TV pings every ten seconds. One that has gone quiet is gone, whatever its socket says.
     for (const ws of this.sockets((s) => s.role === "tv")) if (now - this.heardAt(ws) >= SILENT_MS) await this.gone(ws, 4408, "gone quiet");
+    // And one that never showed a ticket has had its time.
+    for (const ws of this.ctx.getWebSockets()) if (!showing(ws).screen && now - showing(ws).at >= HELLO_MS) ws.close(REFUSED, "no ticket");
     await this.deliver(this.host?.held(now) ?? []);
   }
 
@@ -290,7 +295,7 @@ export class LiveShow extends DurableObject<Env> {
           // It closed meanwhile: the screen comes back.
         }
       }
-      if (msg.m === "end") for (const ws of this.sockets((s) => s.role === "tv")) await this.gone(ws, ENDED, "the code opens no room");
+      if (msg.m === "end") for (const ws of this.sockets((s) => s.id === to)) await this.gone(ws, ENDED, "the code opens no room");
     }
     const now = Date.now();
     if (this.host?.wants(now)) this.ctx.waitUntil(this.ask(now));
@@ -327,8 +332,12 @@ export class LiveShow extends DurableObject<Env> {
   private async wake(now: number): Promise<void> {
     if (this.asking) return;
     const next = this.host?.nextWake() ?? null;
-    if (next === null) return;
-    const at = Math.max(now + 10, Math.min(next, ...this.sockets((s) => s.role === "tv").map((ws) => this.heardAt(ws) + SILENT_MS)));
+    const quiet = this.ctx.getWebSockets().flatMap((ws) => {
+      const { screen, at } = showing(ws);
+      return screen ? (screen.role === "tv" ? [this.heardAt(ws) + SILENT_MS] : []) : at + HELLO_MS > now ? [at + HELLO_MS] : [];
+    });
+    if (next === null && !quiet.length) return;
+    const at = Math.max(now + 10, Math.min(next ?? Infinity, ...quiet));
     if (this.alarmAt !== null && this.alarmAt <= at && this.alarmAt > now) return;
     this.alarmAt = at;
     await this.ctx.storage.setAlarm(at);

@@ -37,6 +37,10 @@ const TOLD_KEPT = 64;
 
 let feed: ShowFeed = EMPTY_FEED;
 let told: readonly string[] = [];
+/** When the round's match last said how it stands: once a second while it is on. */
+let racedAt = -Infinity;
+/** Whether the round on the screen has live scores. */
+let scored = false;
 let seen: { round: number; playing: boolean } = { round: 0, playing: false };
 const heard = new Map<number, number>();
 const listeners = new Set<() => void>();
@@ -52,8 +56,28 @@ export const onShowFeed = (fn: () => void): (() => void) => {
 };
 
 export function showFeedHealth(on: boolean): void {
-  if (!on) heard.clear();
+  if (!on) {
+    heard.clear();
+    if (sweeping) clearTimeout(sweeping);
+    sweeping = null;
+  }
   set(on ? { ...feed, on } : EMPTY_FEED);
+}
+
+/** The last word on a score may be the last there is, so what is old goes by itself, not when somebody else next speaks. */
+let sweeping: ReturnType<typeof setTimeout> | null = null;
+export function sweepShowFeed(now: number): void {
+  const fresh = (slot: number) => now - (heard.get(slot) ?? -Infinity) < STALE_MS;
+  const scores = only(feed.scores, fresh);
+  const race = feed.race && !feed.race.over && now - racedAt >= STALE_MS ? null : feed.race;
+  if (race !== feed.race || Object.keys(scores).length < Object.keys(feed.scores).length) set({ ...feed, race, scores, risks: only(feed.risks, fresh) });
+}
+function sweepIn(now: number): void {
+  if (sweeping) clearTimeout(sweeping);
+  sweeping = setTimeout(() => {
+    sweeping = null;
+    sweepShowFeed(now + STALE_MS);
+  }, STALE_MS);
 }
 
 const only = (all: Record<number, number>, keep: (slot: number) => boolean): Record<number, number> => Object.fromEntries(Object.entries(all).filter(([slot]) => keep(Number(slot))));
@@ -72,6 +96,7 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
       const playing = new Set(view.live ? view.players.filter((p) => !p.finished).map((p) => p.slot) : []);
       const keep = (slot: number) => playing.has(slot);
       const puzzling = view.phase === "puzzle" && view.round === seen.round ? new Set(view.players.filter((p) => !p.finished).map((p) => p.slot)) : new Set<number>();
+      scored = !!view.live;
       seen = { round: view.round, playing: view.phase === "puzzle" };
       set({ ...feed, crowd, far: only(feed.far, (slot) => puzzling.has(slot)), scores: only(feed.scores, keep), risks: only(feed.risks, keep), race: feed.race?.round === view.round ? feed.race : null });
       return view;
@@ -79,6 +104,8 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
     case "end":
       return { ok: false, reason: msg.reason };
     case "live": {
+      // Not after the round it was about: only a round being played has live scores.
+      if (!scored) return null;
       for (const [slot] of msg.s) heard.set(slot, now);
       const fresh = (slot: number) => now - (heard.get(slot) ?? -Infinity) < STALE_MS;
       const risks = { ...feed.risks };
@@ -87,6 +114,7 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
         else risks[slot] = rk;
       }
       set({ ...feed, scores: only({ ...feed.scores, ...Object.fromEntries(msg.s.map(([slot, sc]) => [slot, sc])) }, fresh), risks: only(risks, fresh) });
+      sweepIn(now);
       return null;
     }
     case "far":
@@ -94,7 +122,13 @@ export function takeShowMessage(msg: ShowServerMessage, now: number): TvAnswer |
       return null;
     case "race": {
       const { v: _v, m: _m, ...race } = msg;
+      // Late, or from a round that is over: what is on the screen stands.
+      if (!seen.playing || race.round !== seen.round) return null;
+      const was = feed.race;
+      if (was && was.gi === race.gi && was.round === race.round && (race.tick ?? 0) < (was.tick ?? 0)) return null;
+      racedAt = now;
       set({ ...feed, race });
+      sweepIn(now);
       return null;
     }
     case "moment":

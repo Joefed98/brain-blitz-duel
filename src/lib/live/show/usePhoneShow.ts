@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import type { DuelPlayerRow, DuelRow } from "@/lib/duel/types";
 import { onComboMoment } from "@/lib/feel/combo";
-import { leaveShow, showMoment, showMoved } from "./phoneShow";
+import { leaveShow, showAgain, showMoment, showMoved } from "./phoneShow";
 
 /** Keeps the room's TV told while this phone is in the room (phoneShow.ts): when the room moves, and this player's combos. */
 export function usePhoneShow(duel: DuelRow | null | undefined, players: readonly DuelPlayerRow[], mySlot: number): void {
@@ -19,8 +19,14 @@ export function usePhoneShow(duel: DuelRow | null | undefined, players: readonly
     const off = onComboMoment((m) => {
       if (m.kind === "milestone" && m.level >= 3) showMoment(m.level >= 4 ? "m4" : "m3");
     });
+    // Two screens of one player: the one they come back to takes the room's line; the other waits its turn.
+    const back = () => document.visibilityState === "visible" && showAgain();
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
     return () => {
       off();
+      document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
       leaveShow();
     };
   }, [id]);

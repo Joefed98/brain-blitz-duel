@@ -19,6 +19,7 @@ import {
   type RoomSettings,
 } from "@/lib/duel/roomSettings";
 import { placeAhead, placeFactOf, type PlaceFact } from "@/lib/duel/placeRule";
+import { liveSide } from "@/lib/duel/roundRank";
 import type { PuzzleType } from "@/lib/duel/types";
 
 /* ------------------------------------------------------------------ formats and choices */
@@ -405,10 +406,14 @@ export interface GameScores {
   bPlace?: PlaceFact;
 }
 
-/** The two sides' placing facts from their stored grades, for a GameScores (nothing for a game without them). */
-export function gamePlaces(aExtra: unknown, bExtra: unknown): Pick<GameScores, "aPlace" | "bPlace"> {
+/**
+ * What the two sides' stored grades say of a game beyond its scores, for a GameScores: their placing facts, and a live
+ * match's own winner. Nothing for a game without them.
+ */
+export function gamePlaces(aExtra: unknown, bExtra: unknown): Pick<GameScores, "aPlace" | "bPlace" | "decided"> {
   const [aPlace, bPlace] = [placeFactOf(aExtra), placeFactOf(bExtra)];
-  return { ...(aPlace ? { aPlace } : {}), ...(bPlace ? { bPlace } : {}) };
+  const decided = liveSide(aExtra, bExtra);
+  return { ...(aPlace ? { aPlace } : {}), ...(bPlace ? { bPlace } : {}), ...(decided ? { decided } : {}) };
 }
 
 export type Side = "a" | "b" | "draw";

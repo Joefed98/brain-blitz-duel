@@ -34,7 +34,18 @@ export function liveSide(a: unknown, b: unknown): "a" | "b" | "draw" | undefined
   if (mine === "win" || theirs === "loss") return "a";
   return mine === "loss" || theirs === "win" ? "b" : "draw";
 }
-const LIVE_RANK = { win: 2, draw: 1, loss: 0 } as const;
+/** As a rank beside The Storm's survival, whose ticks are whole numbers: a draw's is not one, so it can't be taken for them. */
+const LIVE_RANK = { win: 2, draw: 0.5, loss: 0 } as const;
+
+/**
+ * Who took a round between two players as their own screens count it: a live match's own result, a draw being a draw
+ * whatever each of them scored, else the scores.
+ */
+export function roundOutcome(mine: RankedRow | null | undefined, theirs: RankedRow | null | undefined): "win" | "loss" | "draw" {
+  const live = liveSide(mine?.extra, theirs?.extra);
+  const lead = live ? { a: 1, b: -1, draw: 0 }[live] : (mine?.score ?? 0) - (theirs?.score ?? 0);
+  return lead > 0 ? "win" : lead < 0 ? "loss" : "draw";
+}
 
 /** Two players level on a round's score: above 0 when `a`'s own live match puts them ahead of `b`. No match counts as a draw. */
 export function matchAhead(a: LiveVerdict | null | undefined, b: LiveVerdict | null | undefined): number {
@@ -56,8 +67,9 @@ export function survivalRound(rows: readonly { survived?: number | undefined }[]
   return rows.some((row) => row.survived !== undefined);
 }
 
-/** Above 0 when `a` places ahead of `b` on survival, then score; 0 is a draw. */
+/** Above 0 when `a` places ahead of `b` on survival, then score; 0 is a draw. Two who drew a live match are level, whatever they scored. */
 export function survivalAhead(a: { survived?: number | undefined; score: number }, b: { survived?: number | undefined; score: number }): number {
+  if (a.survived === LIVE_RANK.draw && b.survived === LIVE_RANK.draw) return 0;
   return (a.survived ?? 0) - (b.survived ?? 0) || a.score - b.score;
 }
 

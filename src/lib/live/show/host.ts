@@ -8,7 +8,7 @@
  */
 import { openToken } from "../crowd/protocol";
 import type { TV_DUE_FOLLOW_MS, TV_DUE_POLL_MS } from "@/lib/tv/tv";
-import type { SHOW_ENDED, SHOW_FAR_MAX, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_SILENT_MS, ShowAnswer, ShowClientMessage, ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
+import type { SHOW_ENDED, SHOW_FAR_MAX, SHOW_PING, SHOW_PONG, SHOW_REFUSED, SHOW_REPLACED, SHOW_SILENT_MS, ShowAnswer, ShowClientMessage, ShowMoment, ShowRace, ShowServerMessage } from "./protocol";
 
 /**
  * The screens' own values (protocol.ts), said again so that the Worker takes nothing from the app's side. Their types are the
@@ -20,6 +20,7 @@ export const SILENT_MS: typeof SHOW_SILENT_MS = 25_000;
 const FAR_MAX: typeof SHOW_FAR_MAX = 1_000;
 export const REFUSED: typeof SHOW_REFUSED = 4401;
 export const ENDED: typeof SHOW_ENDED = 4410;
+export const REPLACED: typeof SHOW_REPLACED = 4000;
 
 /** Two asks are never closer than this. */
 export const SHOW_ASK_GAP_MS = 200;
@@ -38,6 +39,9 @@ const FOLLOW_MS: typeof TV_DUE_FOLLOW_MS = 700;
 export const SHOW_LIVE_MS = 500;
 const MOMENT_GAP_MS = 10_000;
 const REACT_GAP_MS = 900;
+/** The view allows nothing live once it is this old, or this long after its phase was due to end. */
+const VIEW_GOOD_MS = SHOW_ASK_IDLE_MS + 5_000;
+const PHASE_OVER_MS = 1_500;
 /** How old a reaction's receipt may be. */
 const RECEIPT_MS = 10_000;
 /** A phone sends about two a second at most. */
@@ -51,6 +55,8 @@ export interface ShowTicket {
   slot: number;
   /** The TV's code, which the app checks again at every ask. */
   code: string;
+  /** A phone's player, as the app's answers name who holds each seat. */
+  who?: string;
   exp: number;
 }
 
@@ -70,6 +76,7 @@ export interface ShowScreen {
   role: "tv" | "phone";
   slot: number;
   code: string;
+  who?: string;
   sound: boolean;
 }
 
@@ -80,6 +87,8 @@ export async function verifyShowTicket(token: string, room: string, secret: stri
   const ok = t?.kind === "show" && t.room === room && typeof t.code === "string" && whole(t.exp, now + 1, 8.64e15) && (t.role === "tv" ? t.slot === 0 : t.role === "phone" && whole(t.slot, 1, 16));
   return ok ? (t as ShowTicket) : null;
 }
+
+const round = (r: unknown): { r?: number } => (whole(r, 0, 1_000) ? { r } : {});
 
 /** A client's message, strictly. Null: not one. */
 export function readShowClient(raw: unknown): ShowClientMessage | null {
@@ -100,9 +109,9 @@ export function readShowClient(raw: unknown): ShowClientMessage | null {
       return typeof b["at"] === "string" && whole(b["r"], 0, 1_000) ? { v: 1, m: "moved", at: b["at"].slice(0, 60), r: b["r"], f: b["f"] === true, ...(b["who"] === true ? { who: true } : {}) } : null;
     case "live":
       if (!whole(b["sc"], 0, 1_000_000) || (b["rk"] !== undefined && !whole(b["rk"], 0, 1_000_000)) || (b["mo"] !== undefined && b["mo"] !== "m3" && b["mo"] !== "m4")) return null;
-      return { v: 1, m: "live", sc: b["sc"], ...(b["rk"] !== undefined ? { rk: b["rk"] as number } : {}), ...(b["mo"] ? { mo: b["mo"] as ShowMoment } : {}) };
+      return { v: 1, m: "live", sc: b["sc"], ...(b["rk"] !== undefined ? { rk: b["rk"] as number } : {}), ...(b["mo"] ? { mo: b["mo"] as ShowMoment } : {}), ...round(b["r"]) };
     case "far":
-      return whole(b["pr"], 0, FAR_MAX) ? { v: 1, m: "far", pr: b["pr"] } : null;
+      return whole(b["pr"], 0, FAR_MAX) ? { v: 1, m: "far", pr: b["pr"], ...round(b["r"]) } : null;
     case "react":
       return typeof b["ok"] === "string" ? { v: 1, m: "react", ok: b["ok"] } : null;
     default:
@@ -126,6 +135,13 @@ export class ShowHost {
   /** How far through the puzzle, by player: apart from the scores, since a round has one or the other. */
   private readonly far = new Map<number, number>();
   private liveAt = -Infinity;
+  private raced: { gi: number | undefined; round: number; tick: number } | null = null;
+  /** When the app last answered, and the code it is being asked about. */
+  private toldAt = -Infinity;
+  private about: string | null = null;
+  /** The TVs whose own code the app has vouched for since they came, and codes to ask about again now that another works. */
+  private readonly shown = new Set<string>();
+  private readonly doubted = new Set<string>();
   private readonly momentAt = new Map<number, number>();
   private readonly reactAt = new Map<number, number>();
 
@@ -153,24 +169,45 @@ export class ShowHost {
     return answer?.ok ? answer : null;
   }
 
+  /** The TVs that may be shown anything, or be counted as here. */
+  private trusted(): ShowScreen[] {
+    return this.tvs().filter((s) => this.shown.has(s.id));
+  }
+
+  private toTvs(msg: ShowServerMessage): ShowOut[] {
+    const some = this.trusted();
+    return some.length === this.tvs().length ? [{ to: "tvs", msg }] : some.map((s) => ({ to: s.id, msg }));
+  }
+
+  /** Whether live things may go to the TV now: the last view says so, it isn't old, and its phase isn't over. */
+  private lit(now: number): boolean {
+    return !!this.last?.lit && now - this.toldAt < VIEW_GOOD_MS && (this.due === null || now < this.due + PHASE_OVER_MS);
+  }
+
   private tvMessage(): ShowServerMessage {
-    const tvs = this.tvs();
+    const tvs = this.trusted();
     return { v: 1, m: "tv", on: tvs.length > 0, sound: tvs.some((t) => t.sound) };
   }
 
-  /** What the app is asked with: the newest TV's code. Null without a TV. */
+  /** What the app is asked with: the code of a TV it hasn't vouched for, else one in doubt, else the newest's. Null without a TV. */
   asking(): { code: string; sound: boolean } | null {
     const tvs = this.tvs();
-    return tvs.length ? { code: tvs[tvs.length - 1]!.code, sound: tvs.some((t) => t.sound) } : null;
+    const next = tvs.find((t) => !this.shown.has(t.id)) ?? tvs.find((t) => this.doubted.has(t.code)) ?? tvs.at(-1);
+    return next ? { code: next.code, sound: tvs.some((t) => t.code === next.code && t.sound) } : null;
+  }
+
+  /** Whether a phone's ticket is for the player who holds that seat now. Unknown until the app has said who does. */
+  seated(s: Pick<ShowScreen, "role" | "slot" | "who">): boolean {
+    const seats = this.last?.seats;
+    return s.role === "tv" || !seats || seats[s.slot] === s.who;
   }
 
   join(screen: ShowScreen): ShowOut[] {
     this.put(screen);
     if (screen.role === "phone") return [{ to: screen.id, msg: this.tvMessage() }];
-    // The view it holds may be old, so the app is asked too; meanwhile the TV has something to show.
+    // Nothing until the app has said what this TV's code opens now, however lately another was told.
     this.moved = "now";
-    const view = this.view();
-    return [...(view ? [{ to: screen.id, msg: { v: 1, m: "view", view, crowd: this.last!.crowd } as const }] : []), { to: "phones", msg: this.tvMessage() }];
+    return [];
   }
 
   /** Whether a TV's sound is on, for its connection to remember; null for a connection that isn't one. */
@@ -181,6 +218,7 @@ export class ShowHost {
   leave(id: string): ShowOut[] {
     const gone = this.screens.get(id);
     this.screens.delete(id);
+    this.shown.delete(id);
     return gone?.role === "tv" ? [{ to: "phones", msg: this.tvMessage() }] : [];
   }
 
@@ -210,38 +248,42 @@ export class ShowHost {
       else this.moved ??= "soon";
       return [];
     }
-    if (!view || !player || !this.tvs().length) return [];
+    if (!view || !player || !this.trusted().length || !this.seated(s)) return [];
+    if ((msg.m === "far" || msg.m === "live") && msg.r !== undefined && msg.r !== view.round) return [];
     if (msg.m === "react") return this.react(msg.ok, s.slot, now);
     if (msg.m === "far") return this.progress(msg.pr, s.slot, now);
-    if (msg.m !== "live" || !this.last!.lit || !view.live || player.finished || msg.sc > view.live.scoreMax) return [];
+    // On one field the match itself says how it stands (`race`), so what a phone says of its own score isn't needed.
+    if (msg.m !== "live" || !this.lit(now) || this.last!.crowd !== null || !view.live || player.finished || msg.sc > view.live.scoreMax) return [];
     this.scores.set(s.slot, msg.rk === undefined ? [msg.sc] : [msg.sc, Math.min(msg.rk, view.live.scoreMax)]);
     const out: ShowOut[] = [];
     if (msg.mo && now - (this.momentAt.get(s.slot) ?? -Infinity) >= MOMENT_GAP_MS) {
       this.momentAt.set(s.slot, now);
-      out.push({ to: "tvs", msg: { v: 1, m: "moment", id: `m${s.slot}:${now}`, slot: s.slot, mo: msg.mo } });
+      out.push(...this.toTvs({ v: 1, m: "moment", id: `m${s.slot}:${now}`, slot: s.slot, mo: msg.mo }));
     }
-    if (now - this.liveAt < SHOW_LIVE_MS) return out;
-    this.liveAt = now;
-    const scores = [...this.scores].map(([slot, [sc, rk]]): [number, number, number?] => (rk === undefined ? [slot, sc] : [slot, sc, rk]));
-    this.scores.clear();
-    return [...out, { to: "tvs", msg: { v: 1, m: "live", s: scores } }];
+    return [...out, ...this.held(now)];
   }
 
   /** A round with no live scores, that may be looked on at: a puzzle. The TV is told how far each is, never what they have. */
   private progress(pr: number, slot: number, now: number): ShowOut[] {
     const view = this.view()!;
-    if (!this.last!.lit || view.phase !== "puzzle" || view.live || view.players.find((p) => p.slot === slot)?.finished) return [];
+    if (!this.lit(now) || view.phase !== "puzzle" || view.live || view.players.find((p) => p.slot === slot)?.finished) return [];
     this.far.set(slot, pr);
     return this.held(now);
   }
 
-  /** What was held back so as not to say too much at once. Nobody says how far they are twice, so it can't wait for the next. */
+  /**
+   * What was held back so as not to say too much at once. A player's last score, or how far they are, may never be followed by
+   * another, so it can't wait for the next; and none of it is said once the round may no longer be watched.
+   */
   held(now: number): ShowOut[] {
-    if (!this.far.size || now - this.liveAt < SHOW_LIVE_MS) return [];
-    this.liveAt = now;
-    const s = [...this.far];
+    if ((!this.far.size && !this.scores.size) || now - this.liveAt < SHOW_LIVE_MS) return [];
+    const scores = [...this.scores].map(([slot, [sc, rk]]): [number, number, number?] => (rk === undefined ? [slot, sc] : [slot, sc, rk]));
+    const far = [...this.far];
+    this.scores.clear();
     this.far.clear();
-    return [{ to: "tvs", msg: { v: 1, m: "far", s } }];
+    if (!this.lit(now)) return [];
+    this.liveAt = now;
+    return [...(scores.length ? this.toTvs({ v: 1, m: "live", s: scores }) : []), ...(far.length ? this.toTvs({ v: 1, m: "far", s: far }) : [])];
   }
 
   /** The app has already checked the reaction: its code, the player's mute, whether they may react now. This checks the receipt. */
@@ -251,13 +293,19 @@ export class ShowHost {
     // Each receipt is good once: a later one must be newer.
     if (!good || r.at! - (this.reactAt.get(slot) ?? -Infinity) < REACT_GAP_MS) return [];
     this.reactAt.set(slot, r.at!);
-    return [{ to: "tvs", msg: { v: 1, m: "react", id: `r${slot}:${r.at}`, slot, code: r.code! } }];
+    return this.toTvs({ v: 1, m: "react", id: `r${slot}:${r.at}`, slot, code: r.code! });
   }
 
   /** How the room's match stands, from the match object. Kept off the TV unless the view says this very round may be watched. */
-  race(race: ShowRace): ShowOut[] {
+  race(race: ShowRace, now = this.toldAt): ShowOut[] {
     const view = this.view();
-    return view && this.last!.lit && view.phase === "puzzle" && view.round === race.round && this.tvs().length ? [{ to: "tvs", msg: { v: 1, m: "race", ...race } }] : [];
+    if (!view || !this.lit(now) || view.phase !== "puzzle" || view.round !== race.round || !this.trusted().length) return [];
+    if (race.gi !== undefined && this.last!.gi !== undefined && race.gi !== this.last!.gi) return [];
+    // The match's calls may land in another order than it made them.
+    const { gi, round: of, tick = 0 } = race;
+    if (this.raced && this.raced.gi === gi && this.raced.round === of && tick < this.raced.tick) return [];
+    this.raced = { gi, round: of, tick };
+    return this.toTvs({ v: 1, m: "race", ...race });
   }
 
   /** When the app should next be asked; null without a TV. */
@@ -283,6 +331,7 @@ export class ShowHost {
     if (this.due !== null && this.askedAt >= this.due + DUE_MS && !this.moved) this.followed = true;
     this.askedAt = now;
     this.moved = null;
+    this.about = this.asking()?.code ?? null;
   }
 
   /** The app's answer, or null when it gave none. */
@@ -293,10 +342,23 @@ export class ShowHost {
       if (this.stuck) this.forget();
       return [];
     }
+    const { about } = this;
+    const theirs = this.tvs().filter((s) => about === null || s.code === about);
+    if (about !== null) this.doubted.delete(about);
     if (!answer.answer.ok) {
-      this.forget();
-      return [{ to: "tvs", msg: { v: 1, m: "end", reason: answer.answer.reason } }];
+      // This code's own TVs go. Another code's stay, and the view with them when it is theirs.
+      const others = this.tvs().length > theirs.length;
+      for (const s of theirs) this.shown.delete(s.id);
+      if (!this.trusted().length) this.forget();
+      if (others) this.moved = "now";
+      const { reason } = answer.answer;
+      return theirs.map((s) => ({ to: s.id, msg: { v: 1, m: "end", reason } }));
     }
+    const known = this.trusted();
+    // A room has one code at a time, so once a new one works, whatever worked before is asked about again.
+    if (about !== null && known.length && !known.some((s) => s.code === about)) for (const s of known) this.doubted.add(s.code);
+    const came = theirs.filter((s) => !this.shown.has(s.id));
+    this.toldAt = now;
     const view = answer.answer;
     const before = this.view();
     if (!before || before.phaseStartedAtMs !== view.phaseStartedAtMs || before.phase !== view.phase || before.round !== view.round) {
@@ -308,18 +370,24 @@ export class ShowHost {
     this.last = answer;
     // A match's ticket is signed anew at each ask; the first one does.
     const body = JSON.stringify([{ ...view, serverNowMs: 0 }, answer.crowd !== null]);
-    if (body === this.sent) return [];
+    const msg = { v: 1, m: "view", view, crowd: answer.crowd } as const;
+    for (const s of came) this.shown.add(s.id);
+    if (this.doubted.size || this.trusted().length < this.tvs().length) this.moved = "now";
+    const out: ShowOut[] = body !== this.sent ? this.toTvs(msg) : came.map((s) => ({ to: s.id, msg }));
     this.sent = body;
-    return [{ to: "tvs", msg: { v: 1, m: "view", view, crowd: answer.crowd } }];
+    if (came.length) out.push({ to: "phones", msg: this.tvMessage() });
+    return out;
   }
 
   private forget(): void {
     this.last = null;
     this.sent = "";
+    this.doubted.clear();
+    this.shown.clear();
   }
 
   nextWake(): number | null {
     const ask = this.askAt();
-    return this.far.size ? Math.min(ask ?? Infinity, this.liveAt + SHOW_LIVE_MS) : ask;
+    return this.far.size || this.scores.size ? Math.min(ask ?? Infinity, this.liveAt + SHOW_LIVE_MS) : ask;
   }
 }

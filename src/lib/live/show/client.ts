@@ -3,7 +3,7 @@
  * dead line and tries again after 1, 2, 4 and then every 8 seconds, for as long as it is wanted. The socket, the clock and the
  * ticket are the caller's, so a check runs it with no network. The TV and the phones use the same one.
  */
-import { readShowMessage, SHOW_ENDED, SHOW_PING, SHOW_PING_MS, SHOW_PONG, SHOW_REFUSED, SHOW_RETRY_MS, SHOW_SILENT_MS, type ShowClientMessage, type ShowServerMessage } from "./protocol";
+import { readShowMessage, SHOW_ENDED, SHOW_PING, SHOW_PING_MS, SHOW_PONG, SHOW_REFUSED, SHOW_REPLACED, SHOW_RETRY_MS, SHOW_SILENT_MS, type ShowClientMessage, type ShowServerMessage } from "./protocol";
 
 export interface ShowSocket {
   send(text: string): void;
@@ -23,13 +23,21 @@ export interface ShowLineDeps {
   onHealth(healthy: boolean): void;
 }
 
-/** Keeps a line up until the returned `stop`. `send` drops what it can't send: every message is only news. */
-export function openShowLine(deps: ShowLineDeps): { send(msg: ShowClientMessage): void; stop(): void } {
+/** A ticket is only good for connecting for a few minutes (app.server.ts), so an older one isn't tried again. */
+const TICKET_KEPT_MS = 3 * 60_000;
+
+/**
+ * Keeps a line up until the returned `stop`. `send` drops what it can't send: every message is only news. Replaced by the same
+ * player's newer screen, it stays down until `again`, which only the player's own return to this screen calls: two screens
+ * that each came back by themselves would take the seat from one another for ever.
+ */
+export function openShowLine(deps: ShowLineDeps): { send(msg: ShowClientMessage): void; stop(): void; again(): void } {
   const { clock } = deps;
   let stopped = false;
   let healthy = false;
   let socket: ShowSocket | null = null;
-  let held: { room: string; ticket: string } | null = null;
+  let held: { room: string; ticket: string; at: number } | null = null;
+  let replaced = false;
   let tries = 0;
   let heardAt = 0;
   let timer: unknown = null;
@@ -55,6 +63,12 @@ export function openShowLine(deps: ShowLineDeps): { send(msg: ShowClientMessage)
     socket = null;
     health(false);
     if (stopped || code === SHOW_ENDED) return;
+    if (code === SHOW_REPLACED) {
+      replaced = true;
+      if (timer !== null) clock.clearTimeout(timer);
+      timer = null;
+      return;
+    }
     if (code === SHOW_REFUSED) held = null;
     retry();
   };
@@ -78,11 +92,11 @@ export function openShowLine(deps: ShowLineDeps): { send(msg: ShowClientMessage)
 
   async function connect(): Promise<void> {
     const mine = ++turn;
-    if (!held) {
+    if (!held || clock.now() - held.at >= TICKET_KEPT_MS) {
       const got = await deps.ticket().catch(() => null);
       if (stopped || turn !== mine || got === "off") return;
       if (!got) return retry();
-      held = got;
+      held = { ...got, at: clock.now() };
     }
     const { room, ticket } = held;
     heardAt = clock.now();
@@ -117,6 +131,12 @@ export function openShowLine(deps: ShowLineDeps): { send(msg: ShowClientMessage)
   return {
     send(msg) {
       if (healthy) put(JSON.stringify(msg));
+    },
+    again() {
+      if (stopped || !replaced) return;
+      replaced = false;
+      tries = 0;
+      void connect();
     },
     stop() {
       if (stopped) return;

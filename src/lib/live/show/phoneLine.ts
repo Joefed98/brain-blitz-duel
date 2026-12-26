@@ -16,6 +16,8 @@ export interface PhoneShow {
   /** How far through a puzzle, 0 to 1. */
   far(share: number): void;
   react(receipt: string): void;
+  /** The player is back on this screen: take the line back if another screen of theirs had it. */
+  again(): void;
   stop(): void;
 }
 
@@ -42,7 +44,7 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
   let last: { sc: number; rk: number | null; at: number } | null = null;
   let far: number | null = null;
   const say = (): void => {
-    if (tv && far !== null) line.send({ v: 1, m: "far", pr: far });
+    if (tv && far !== null) line.send({ v: 1, m: "far", pr: far, ...(seen ? { r: seen.r } : {}) });
   };
   const line = open({
     ticket,
@@ -64,7 +66,7 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
   });
   const score = (mo?: ShowMoment): void => {
     if (!tv || !last) return;
-    line.send({ v: 1, m: "live", sc: last.sc, ...(last.rk === null ? {} : { rk: last.rk }), ...(mo ? { mo } : {}) });
+    line.send({ v: 1, m: "live", sc: last.sc, ...(last.rk === null ? {} : { rk: last.rk }), ...(mo ? { mo } : {}), ...(seen ? { r: seen.r } : {}) });
   };
   return {
     moved(next) {
@@ -89,6 +91,7 @@ export function startPhoneShow(open: (deps: Pick<ShowLineDeps, "ticket" | "onMes
       say();
     },
     react: (ok) => tv && line.send({ v: 1, m: "react", ok }),
+    again: () => line.again(),
     stop() {
       line.stop();
     },

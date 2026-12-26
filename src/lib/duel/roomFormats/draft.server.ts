@@ -95,17 +95,17 @@ export async function draftMatchClinched(
   const wins = new Map<number, number>();
   for (let r = 1; r <= round; r++) {
     const [rowA, rowB] = state.seats.map((slot) => rows.find((x) => x.player_slot === slot && x.round_number === r));
-    // A live round goes to its match's winner (roundRank.ts liveSide), whatever either player scored.
-    const live = liveSide(rowA?.extra, rowB?.extra);
-    if (live) {
-      if (live !== "draw") wins.set(state.seats[live === "a" ? 0 : 1]!, (wins.get(state.seats[live === "a" ? 0 : 1]!) ?? 0) + 1);
-      continue;
-    }
     // placeRev 2 (placeRule.ts): a game is won by whoever its points went to; a game both score 0 in goes to nobody.
     if (placeSeatsOf(room.puzzles_public?.[0]) !== undefined) {
       const placed = roundPlacingsOf(rows, state.seats.map((slot) => ({ slot })), r, tie);
       const [one, two] = state.seats.map((slot) => placed.get(slot)!.points);
       if (one !== two) wins.set(state.seats[one! > two! ? 0 : 1]!, (wins.get(state.seats[one! > two! ? 0 : 1]!) ?? 0) + 1);
+      continue;
+    }
+    // A live round goes to its match's winner (roundRank.ts liveSide), whatever either player scored.
+    const live = liveSide(rowA?.extra, rowB?.extra);
+    if (live) {
+      if (live !== "draw") wins.set(state.seats[live === "a" ? 0 : 1]!, (wins.get(state.seats[live === "a" ? 0 : 1]!) ?? 0) + 1);
       continue;
     }
     const [a, b] = [rowA, rowB].map((row) => ({ score: row?.score ?? 0, place: placeFactOf(row?.extra) }));

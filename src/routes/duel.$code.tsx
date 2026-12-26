@@ -22,7 +22,7 @@ import { RoomPanel } from "@/components/duel/RoomPanel";
 import { SteadyOrPlain } from "@/components/duel/SteadyStage";
 import { GameStage } from "@/components/duel/GameParts";
 import { preloadGame } from "@/lib/duel/gameLoader";
-import { liveVerdict, matchAhead, roundTopSlots } from "@/lib/duel/roundRank";
+import { liveVerdict, roundOutcome, roundTopSlots } from "@/lib/duel/roundRank";
 import { soundCue } from "@/lib/fx/soundCues";
 import { hostKey, isSeat, seatKey } from "@/lib/duel/seatKey";
 import { useDemoKey } from "@/components/duel/demoKey";
@@ -601,9 +601,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // One pip per finished round: who took it.
   const outcomes = Array.from({ length: scoredThrough }, (_, i) => {
     const [mine, theirs] = [resultFor(results, mySlot, i + 1), resultFor(shownResults, opponentSlot, i + 1)];
-    // Level on the score, a live round goes to its match's winner.
-    const lead = (mine?.score ?? 0) - (theirs?.score ?? 0) || matchAhead(liveVerdict(mine?.extra), liveVerdict(theirs?.extra));
-    return lead > 0 ? ("win" as const) : lead < 0 ? ("loss" as const) : ("draw" as const);
+    return roundOutcome(mine, theirs);
   });
   // A rated 1v1's games won, by the match's own rule (a race's order, the earlier 200): what its header counts.
   const ratedWon = gamesWonInRoom(shownResults, mySlot, opponentSlot, scoredThrough);

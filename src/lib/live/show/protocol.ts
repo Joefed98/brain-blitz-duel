@@ -16,6 +16,8 @@ export const SHOW_RETRY_MS: readonly number[] = [1_000, 2_000, 4_000, 8_000];
 /** Closed because the ticket is no good (ask for a new one), or because the code no longer opens a room (don't). */
 export const SHOW_REFUSED = 4401;
 export const SHOW_ENDED = 4410;
+/** Closed because the same player opened the room somewhere else: this line stays down until its screen takes it back. */
+export const SHOW_REPLACED = 4000;
 
 /** The whole way through a puzzle. */
 export const SHOW_FAR_MAX = 1_000;
@@ -31,14 +33,18 @@ export type ShowClientMessage =
   /* A phone. */
   /** The room moved, as this phone sees it: `<status>:<phase>`, the round, and whether its own answer is in; `who`: only the players changed. */
   | { v: 1; m: "moved"; at: string; r: number; f: boolean; who?: true }
-  | { v: 1; m: "live"; sc: number; rk?: number; mo?: ShowMoment }
+  /** `r`, here and below: the round it is about, so a late word isn't taken for the next one's. */
+  | { v: 1; m: "live"; sc: number; rk?: number; mo?: ShowMoment; r?: number }
   /** How far through a puzzle, 0 to SHOW_FAR_MAX: a puzzle has no live score. */
-  | { v: 1; m: "far"; pr: number }
+  | { v: 1; m: "far"; pr: number; r?: number }
   /** The app's own receipt for a reaction it has let through (`sendReactionFn`). */
   | { v: 1; m: "react"; ok: string };
 
 /** How a room's match on one field stands (section 12), by seat. */
 export interface ShowRace {
+  /** The room's game the round is of, and the match's own tick: an older word than the last is dropped. */
+  gi?: number;
+  tick?: number;
   round: number;
   seats: number[];
   points: number[];
@@ -71,6 +77,9 @@ export interface ShowAnswer {
   lit: boolean;
   /** The TV's ticket to the round's match, when the room is playing on one field. */
   crowd: string | null;
+  /** Which of the room's games this is, and who holds each seat (app.server.ts seatMark): a phone's ticket must be theirs. */
+  gi?: number;
+  seats?: Record<number, string>;
 }
 
 export function readShowMessage(raw: unknown): ShowServerMessage | null {
