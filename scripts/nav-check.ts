@@ -235,7 +235,7 @@ try {
   /* The launch screen: in the server's page, gone once the app has started. */
   {
     const html = await (await fetch(`${origin}/`)).text();
-    check(/data-launch/.test(html) && /data-launch-bolt/.test(html), "the launch screen (the vector bolt) is in the server's page"); // Changed with Joe's approval, 21 Nov 2026
+    check(/data-launch/.test(html) && /data-launch-bolt/.test(html), "the launch screen (the icon's bolt) is in the server's page"); // Changed with Joe's approval, 21 Nov 2026
     const { page, context } = await openApp("/");
     await hydrated(page, "[data-app-tabbar] a");
     const shown = await page.locator("[data-launch]").evaluate((el) => getComputedStyle(el).display);

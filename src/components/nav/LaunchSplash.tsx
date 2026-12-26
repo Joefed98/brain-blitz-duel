@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  BOLT_FACE_SHIFT,
   DIAL,
   DIAL_INNER_R,
   DIAL_MAJOR,
@@ -12,14 +11,13 @@ import {
   DIAL_RING_W,
   DIAL_SPARKS,
 } from "@/components/brand/boltDial";
-import { LOGO_BOX, LOGO_PATHS } from "@/components/brand/logoGeometry";
 import { logoChargeSound, noteLogoCharged } from "@/lib/fx/celebrations";
 import { LOGO_SOUND_AT_MS, playBrandLogo } from "@/lib/sound/brand";
 
 /**
  * The opening (phase 2 step 1, 14 Nov 2026; P1, 21 Nov 2026; the front door signed by Joe, Dec 2026; the icon's navy, 25 Dec 2026):
- * on the launch image's own navy, which settles into the app's black as the bolt charges, the slim bolt fills from its foot inside a dial while a cyan arc runs round it, shakes harder as it
- * charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
+ * on the launch image's own navy, which settles into the app's black as the bolt charges, the icon's own gold bolt (src/design/bolt-art.css), there but unlit from the first frame, fills with its full
+ * bright gold from the foot inside a dial while a cyan arc runs round it, shakes harder as it charges, sparks off its tips, then shrinks into the player's avatar as Home fades up in place. Under Reduce motion it
  * stands still, fills in four steps and cross-fades. The signed clip is the picture; its 1.3 s is not: the opening plays
  * over the load the app already has and gives way at exactly the moment the earlier launch screen did (SPLASH_MIN_MS from
  * the page's start or when the app has started, whichever is later, then SPLASH_FADE_MS), so it never makes Home later.
@@ -57,7 +55,7 @@ function automated(): boolean {
 /** The charge's own animations still running (none in a browser without the API, nor under Reduce motion's steps once done). */
 function chargeAnimations(root: HTMLElement | null): Animation[] {
   try {
-    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|sink|step|settle)/.test((a as CSSAnimation).animationName ?? ""));
+    return (root?.getAnimations?.({ subtree: true }) ?? []).filter((a) => /^jz-launch-(sweep|unsweep|rise|sink|lift|drop|glow|unglow|settle)/.test((a as CSSAnimation).animationName ?? ""));
   } catch {
     return [];
   }
@@ -97,26 +95,6 @@ function DialFace({ lit = false }: { lit?: boolean }) {
       {lit ? null : <circle className="jz-launch-ring" cx={DIAL / 2} cy={DIAL / 2} r={DIAL_INNER_R} strokeWidth={1} />}
       <path className="jz-launch-minor" d={DIAL_MINOR} strokeWidth={DIAL_MINOR_W} />
       <path className="jz-launch-major" d={DIAL_MAJOR} strokeWidth={DIAL_MAJOR_W} />
-    </svg>
-  );
-}
-
-/** One bolt, face over edge: `gold`, or the empty slate one under it (always drawn, so it carries the gold's gradient). */
-function Bolt({ gold = false }: { gold?: boolean }) {
-  return (
-    <svg className="jz-launch-bolt-art" data-gold={gold ? "" : undefined} viewBox={`0 0 ${LOGO_BOX.w} ${LOGO_BOX.h}`} focusable="false" data-launch-bolt={gold ? "gold" : "empty"}>
-      {gold ? null : (
-        <defs>
-          <linearGradient id="jz-launch-metal" x1="0.7" y1="0" x2="0.3" y2="1">
-            <stop offset="0" className="jz-launch-metal-1" />
-            <stop offset="0.5" className="jz-launch-metal-2" />
-            <stop offset="1" className="jz-launch-metal-3" />
-          </linearGradient>
-        </defs>
-      )}
-      <path d={LOGO_PATHS.bolt} className="jz-launch-bolt-edge" />
-      <path d={LOGO_PATHS.bolt} transform={`translate(${BOLT_FACE_SHIFT.join(" ")})`} className="jz-launch-bolt-face" />
-      {gold ? <path d="M20 14.9 8 32.8" className="jz-launch-bolt-shine" /> : null}
     </svg>
   );
 }
@@ -198,20 +176,25 @@ export function LaunchSplash({ hold = false }: { hold?: boolean }) {
             </span>
           </div>
           <div className="jz-launch-bolt" data-logo-charge="">
-            <Bolt />
-            {/* The gold, rising from the foot: a window that lifts while its bolt stays put, a bright line at its top. */}
-            <span className="jz-launch-bolt-fill">
-              <span className="jz-launch-bolt-held">
-                <Bolt gold />
-              </span>
-              <i className="jz-launch-level" />
+            {/* Over the level, the bolt still unlit; under it, the icon's own bright gold, its glow behind (nav.css). */}
+            <span className="jz-launch-bolt-glow">
+              <span className="jz-launch-bolt-art" data-glow="" />
             </span>
-            {/* Reduce motion: the same gold bolt in four still steps. */}
-            {[1, 2, 3, 4].map((step) => (
-              <span key={step} className="jz-launch-step" data-step={step}>
-                <Bolt gold />
+            <span className="jz-launch-bolt-unlit">
+              <span className="jz-launch-bolt-art" data-unlit="" data-launch-bolt="unlit" />
+            </span>
+            <span className="jz-launch-bolt-fill">
+              <span className="jz-launch-bolt-art" data-launch-bolt="gold" />
+            </span>
+            {/* Reduce motion: the same gold, in four still steps. */}
+            <span className="jz-launch-bolt-step">
+              <span className="jz-launch-bolt-art" />
+            </span>
+            <span className="jz-launch-bolt-cut">
+              <span className="jz-launch-bolt-line">
+                <i className="jz-launch-level" />
               </span>
-            ))}
+            </span>
           </div>
           {([0, 1] as const).map((when) => (
             <svg key={when} className="jz-launch-sparks" data-when={when} viewBox={`0 0 ${DIAL} ${DIAL}`} focusable="false">

@@ -42,7 +42,7 @@ export const LINK_PREVIEW = {
 export const APP_LOGO_URL = "/icon-512.png";
 /**
  * The app's own icons (Prompt R, 23 Oct 2026; E, picked by Joe, 25 Dec 2026): the glowing slim bolt in pale-to-deep gold
- * on black running down to navy, drawn into docs/design/app-icon/E (`art`) from the signed C3 render by scripts/brand-icons.ts. The home-screen icon, the
+ * on a deep blue gradient, drawn into docs/design/app-icon/E (`art`) from the signed C3 render by scripts/brand-icons.ts. The home-screen icon, the
  * manifest's icons and the browser tab's favicon; the burst keeps APP_LOGO_URL. All are full squares: the
  * phone rounds or crops them. A new picture takes new file names: since Chrome 144 an installed app notices an icon
  * change only when its address changes.

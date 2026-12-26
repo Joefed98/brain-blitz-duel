@@ -30,9 +30,6 @@ export const DIAL_MAJOR_W = 3.5;
 export const DIAL_MINOR_W = 1.75;
 export const DIAL_RING_W = 1.75;
 
-/** The lit bolt's face sits this far up and left inside its outline (box units), leaving a lit edge along its right and foot. */
-export const BOLT_FACE_SHIFT = [-0.6, -0.45] as const;
-
 /**
  * The sparks as the bolt fills (the signed release frame): jagged lines off its tips and edges in the dial's own px,
  * each with a few short dashes at its end. `when`: 0 = as the fill nears the tip, 1 = at the release. `tone`: cyan or white.
