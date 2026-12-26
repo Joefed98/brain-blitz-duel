@@ -6,13 +6,15 @@
  */
 export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   balance: { hard: 120000, expert: 120000 },
+  cups: { easy: 74000, hard: 74000, expert: 74000 },
   fivehands: { easy: 123000, hard: 78000, expert: 63000 },
   flood: { expert: 75000 },
   mahjong: { expert: 113000 },
   minesweeper: { expert: 108000 },
   nightshift: { easy: 123000, hard: 103000, expert: 93000 },
   nonogram: { easy: 90000, expert: 100000 },
-  numline: { expert: 75000 },
+  numhunt: { easy: 40000 },
+  numline: { expert: 65000 },
   pairmatch: { easy: 94000, hard: 98000, expert: 100000 },
   queens: { easy: 60000, hard: 120000, expert: 120000 },
   roundtrip: { easy: 60000, hard: 90000, expert: 90000 },
@@ -23,5 +25,6 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   tripeaks: { easy: 93000, hard: 48000, expert: 35000 },
   tubes: { expert: 120000 },
   wordhunt: { hard: 80000, expert: 75000 },
+  wordsearch: { easy: 90000, hard: 90000 },
   wordsmith: { hard: 80000, expert: 75000 },
 };

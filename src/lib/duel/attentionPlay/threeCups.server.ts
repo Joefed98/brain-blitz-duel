@@ -74,12 +74,11 @@ export function dealCupsHeats(p: CupsPuzzleData): CupsPuzzleData {
     dealHeat(cups, Math.round(l.moves[0] + ((l.moves[1] - l.moves[0]) * i) / (CUPS_HEATS - 1)), fakes[i]!, l.doublesFrom !== null && i >= l.doublesFrom ? l.doubles : 0),
   );
   const out: CupsPuzzleData = {
-    type: "cups",
+    ...p,
     cupsRev: CUPS_REV_HEATS,
     timeLimitMs: CUPS_HEAT_CLOCK_MS,
     rounds,
     allowedErrors: CUPS_HEATS - CUPS_HEAT_NEED,
-    ...(p.level ? { level: p.level } : {}),
     play: { fullPickMs: CUPS_PLAY_STD.fullPickMs, closeRev: CUPS_CLOSE_REV, heat: { ...CUPS_HEAT } },
   };
   const problems = cupsDealProblems(out);
