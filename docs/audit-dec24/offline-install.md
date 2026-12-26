@@ -414,7 +414,19 @@ A player on today's live version gets the update fixes from the release after th
 3. **Four games' new flat view, offline.** The 25 Dec batch gave Apex, Top Bins, Slipstream and Downhill flat views cut from their signed 3D figures. Those pictures (1.5 MB) sit with the 3D models, so they too are kept only once the game has been opened with a signal. Until then the game plays offline in its earlier, simpler flat drawing: complete and playable, but not the new look. Fetching them ahead is a small change and would take the download to about 65.1 MB, so it needs the music in 2 to wait first.
 4. **The menu and intro music** are 2.7 MB of the 8.8 MB a new player downloads.
 
-## Checks, by name
+## Checks, by name (the second round, #966, 26 Dec)
+
+All run on the server, with the phone's scores off in the app and on in the build `offline-practice-check` plays.
+
+**Pass, ten times each:** `offline-practice-check` (all 73 games: 80 of 80 parts), `offline-check` (75 of 75 each time; storage 63.7 MB of 64), `offline-phone-grade-check`, `offline-art-check`, `offline-start-check`, `offline-media-refresh-check`, `room-practice-grade-check`, `journeys-fixes-check`, `synced-star-check`. The batch then took in six small commits (looks, and when a demo's timing is sent); each is being run once more on the merged version (result to be added here).
+
+**Pass, once each, on the merged version:** `app-update-check`, `offline-delta-check`, `practice-bests-check`, `practice-progress-check`, `practice-goals-check`, `practice-challenge-fit-check`, `practice-seal-check`, `practice-receipt-check`, `practice-resend-check`, `practice-switch-check`, `practice-flow-check`, `progress-cache-check`, `net-request-check`, `no-side-effect-imports-check`, `design-lint-check`, `game-catalogue-check`, `server-task-check`, `sound-manifest-check`, `brand-icons-check`, `beat-hold-check`, `round-end-check`, `haptics-check`, `security-trials-check`, `ci-shards-check`; the typecheck and both builds.
+
+**Fail, on the lines that already failed on the batch before any of this work:** `practice-challenges-check` (`sudoku.speed`, `target.countdown`), `room-practice-parity-check` (looks for `<GameLayout`), `cards-offline-stamps-check` (expects stamp 7, finds 8), `security-hardening-check` (six files read a window stand-in directly).
+
+**Not run this round:** the checks in the first-round list below that are not named here, `app-shell-check` (needs the live database) and the full suite.
+
+## Checks, by name (the first round, #932)
 
 All run on the server, on this branch with the batch branch merged in: at b04046f21 for the full list, then again after the 25 Dec batch for the checks marked †. One file-name pattern was reworded after that (`design-lint-check` had taken it for a style); the rebuilt app's 5,226 files differ only in the build's own version stamp.
 
