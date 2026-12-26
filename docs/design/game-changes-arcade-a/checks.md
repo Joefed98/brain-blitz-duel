@@ -10,8 +10,12 @@ suite is Joe's to run.
 `practice-goals-check` failed once on the merged branch (Spacewalk's "Express delivery" reads an older rule for older rounds, and its number was not
 listed). The number was added and it passes.
 
-In a browser: `arcade-play-check` passes for Roofbound, Swerve, The Reactor, The Storm and Breaker. **It fails for Spacewalk**, on twelve layout lines
-(the old arena shape and the 16 px bottom margin). The same twelve lines fail on the base.
+In a browser, `arcade-play-check`, `arcade-device-bottom-check` and `bottom-clearance-check` pass for Roofbound, Swerve, The Reactor, The Storm and Breaker. **All three fail
+for Spacewalk**, on layout only: its old arena shape and the 16 px bottom margin. The same lines fail on the base.
+
+In the two bottom checks, the first game of each run timed out while the dev server started. Each of those games was run again and passed.
+
+`tsc --noEmit` is clean.
 
 
 ## Fail, and also failing on the base before this work (20)
@@ -41,7 +45,7 @@ Each was run on the untouched base (`580bb7eef`) as well. The failing lines are 
 
 ## Timeouts
 
-None on the merged branch.
+None, apart from the cold starts above.
 
 ## New checks
 
