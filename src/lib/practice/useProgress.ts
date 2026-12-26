@@ -145,6 +145,7 @@ export function usePracticeProgress(): PracticeProgressView | null {
         // Another player: neither the last one's progress nor their waiting offline rounds.
         setProvisionalRuns([]);
         publish(null);
+        void import("@/lib/offline/queue").then((queue) => queue.playerChanged()).catch(() => {});
       }
       void readWaitingRuns();
       void refreshPracticeProgress(player);

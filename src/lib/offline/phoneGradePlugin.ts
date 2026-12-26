@@ -7,7 +7,8 @@
  *  - a file that is not server-only stays the app's own module (a game's simulation is not on the phone twice);
  *  - a server-only file in RULES (marking rules, no answers) is included;
  *  - every other server-only file (word lists, answer banks, board banks, generators, the database) is replaced by
- *    functions that throw, so its contents never reach the phone. A round whose marking needs one stays "Score pending".
+ *    functions that throw, so its contents never reach the phone. A round whose marking needs one stays "Score pending";
+ *  - the functions in SOLVERS (they search for a way out, for puzzles the phone does not mark) are replaced the same way.
  * With the switch off (src/config/offlineScoresConfig.ts), and always on the server, that file stays as written: empty.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -38,6 +39,36 @@ export const RULES: readonly string[] = [
   "agreed/grade", "agreed/shell", "agreed/ballTrack", "agreed/flood", "agreed/loopline", "agreed/potions", "agreed/queens", "agreed/regions",
   "agreed/roundTrip", "agreed/tower",
 ].map((name) => `lib/duel/${name}.server.ts`);
+
+/**
+ * Solving code the phone must not have (Joe, 25 Dec 2026): how far a board is from solved, for the puzzles that stay "Score
+ * pending". By the file the marking calls them in; the phone's copy throws in their place.
+ */
+export const SOLVERS: Readonly<Record<string, readonly string[]>> = {
+  // Gridlock, Heave; and the retired sliding tiles and Brimful, which the phone does not mark either.
+  "lib/duel/puzzleProgress.ts": ["unblockDistances", "pushDistanceFn", "tilesProgress", "measureDistances"],
+  // Gridlock's cars in the way, Skid's slides left; the retired Jumbled.
+  "lib/duel/standard/pattern.server.ts": ["gridlockChain", "slideDistance", "gradientMinimum"],
+  "lib/duel/grade.ts": ["slideDistance"],
+  "lib/duel/depth4/gems.server.ts": ["gemRouteLength"],
+  // Topsy-Turvy, Labyrinth.
+  "lib/duel/solverProgress.server.ts": ["gravityDistance"],
+  "lib/duel/standard/attention.server.ts": ["mazeTourSteps"],
+};
+
+/** A file with its solvers taken out: declared here or imported, each name becomes a function that throws. */
+export function withoutSolvers(file: string, text: string): string {
+  let out = text;
+  for (const name of SOLVERS[file] ?? []) {
+    const declared = new RegExp(`^(export )?function ${name}\\b`, "m");
+    const found = declared.exec(out);
+    if (!new RegExp(`\\b${name}\\b`).test(out)) throw new Error(`phoneGradePlugin SOLVERS: ${name} is no longer in ${file}`);
+    if (found) out = out.replace(declared, `function ${name}LeftOut`);
+    else out = out.replace(/^import \{[^}]*\}/gm, (list) => list.replace(new RegExp(`\\b${name}\\b,?`), ""));
+    out += `\n${found?.[1] ?? ""}function ${name}(..._: unknown[]): never { throw new Error("not on the phone: ${name}"); }\n`;
+  }
+  return out;
+}
 
 const IMPORTS = /^\s*(?:import|export)\s+(?!type\b)(?:[^;"']*?from\s*)?["']([^"']+)["']/gm;
 const serverOnly = (file: string) => /\.server\.tsx?$/.test(file);
@@ -122,6 +153,7 @@ export async function phoneGradeBundle(): Promise<PhoneGradeBundle> {
         },
         load(id: string) {
           if (id === ENTRY) return `export { gradeAnswer } from ${JSON.stringify(GRADE)};\nexport { practiceTrustedMs } from ${JSON.stringify(CLOCK)};`;
+          if (SOLVERS[inSrc(id)]) return { code: withoutSolvers(inSrc(id), readFileSync(id, "utf8")), moduleType: "ts" };
           if (!id.startsWith(STUB)) return null;
           const file = id.slice(STUB.length);
           return exportedNames(file)
