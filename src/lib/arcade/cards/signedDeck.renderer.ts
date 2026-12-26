@@ -338,9 +338,17 @@ function stock(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.fillStyle = face;
   ctx.fill();
   roundRect(ctx, 0.5, 0.5, w - 1, h - LIP - 1, r - 0.5);
-  ctx.strokeStyle = "#FFFFFF";
+  ctx.save();
+  // Paper catches the light on the top and left. A warm hairline separates overlapping hands.
+  const rim = ctx.createLinearGradient(0, 0, w * 0.72, h);
+  rim.addColorStop(0, "white");
+  rim.addColorStop(0.48, "white");
+  rim.addColorStop(1, "peru");
+  ctx.strokeStyle = rim;
+  ctx.globalAlpha *= 0.68;
   ctx.lineWidth = 1;
   ctx.stroke();
+  ctx.restore();
 }
 
 /** One card face at (0, 0). `index`: the corner rank's height as a share of the width (each game's own, off its picture). */
@@ -1025,7 +1033,7 @@ export function drawSignedCard(
     });
   const key = down
     ? (skin ? `skin-${skin}` : "back") + (look.flat ? "-flat" : "")
-    : `f${card}-${index}${fontReady ? "" : "s"}`;
+    : `f${card}-${index}${fontReady ? "" : "s"}${look.flat ? "-flat" : ""}`;
   signedCached(ctx, key, x, y, w, h, PAD, (c) => {
     c.save();
     // Lit from the top left: the shadow falls right and down, dark where the card meets the cloth.
@@ -1041,6 +1049,20 @@ export function drawSignedCard(
     else if (down) paintSignedBack(c, w, h);
     else paintSignedFace(c, card, w, h, index);
   });
+  // Light travels across a turning face with the existing flip. No extra clock or cached frames.
+  if (fw < 1 && fw > 0) {
+    ctx.save();
+    const centre = x + w * fw;
+    const light = ctx.createLinearGradient(centre - w * 0.42, y, centre + w * 0.42, y + h * 0.15);
+    light.addColorStop(0, "transparent");
+    light.addColorStop(0.5, "white");
+    light.addColorStop(1, "transparent");
+    ctx.globalAlpha *= (1 - fw) * 0.46;
+    ctx.fillStyle = light;
+    roundRect(ctx, x, y, w, h - LIP, w * CARD_R);
+    ctx.fill();
+    ctx.restore();
+  }
   if (look.shade) {
     // Multiplied, so the ink and the courts' colours stay readable under the khaki.
     ctx.save();

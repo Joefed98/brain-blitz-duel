@@ -636,7 +636,11 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
   ctx.fill();
   const hl = ctx.createLinearGradient(0, -14, 0, 14);
   hl.addColorStop(0, "rgba(255,255,255,0.24)");
-  hl.addColorStop(0.5, "rgba(255,255,255,0.05)");
+  // Shape the fuselage with a tight reflection along the spine, leaving both wings in runway colour.
+  hl.addColorStop(0.32, "transparent");
+  hl.addColorStop(0.44, "rgba(255,255,255,0.38)");
+  hl.addColorStop(0.53, "transparent");
+  hl.addColorStop(0.64, "rgba(0,0,0,0.26)");
   hl.addColorStop(1, "rgba(0,0,0,0.14)");
   ctx.fillStyle = hl;
   ctx.fill();

@@ -94,7 +94,7 @@
 .lk-arena .lk-board { max-height: 100cqh; }
 .lk-routes stop { stop-color: var(--c); }
 .lk-routes, .lk-lights { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lk-route { opacity: 0.96; animation: lk-route-in 260ms ease-out; }
+.lk-route { stroke: color-mix(in srgb, white 24%, transparent); stroke-width: 0.018; opacity: 0.96; animation: lk-route-in 260ms ease-out; }
 .lk-live { fill: color-mix(in srgb, #8f7bff 46%, transparent); stroke: #c9beff; stroke-width: 0.035; }
 .lk-bad { fill: color-mix(in srgb, #e4574f 72%, transparent); }
 .lk-missed { fill: color-mix(in srgb, #0d0f38 60%, transparent); stroke: #ff8f86; stroke-width: 0.045; stroke-dasharray: 0.16 0.11; }
@@ -121,6 +121,7 @@
   font-stretch: 106%;
   line-height: 1;
 }
+.lk-letters > [data-ws-found] { text-shadow: 0 1px 2px color-mix(in srgb, black 65%, transparent); }
 .lk-letters > [data-ws-line-cell="line"] { color: #ffda79; }
 
 /* ---------------------------------------------------------------- the length chips */
