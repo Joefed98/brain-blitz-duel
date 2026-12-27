@@ -179,9 +179,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("lightup", "No dark corners", "Light every square.", "C", "finish", false, all(FIN)),
   ch("lightup", "Bright spark", "Score 190 or more.", "C", "bigscore", false, score(190)),
   ch("lightup", "Lighthouse keeper", "Light an Expert board with no wrong lamps.", "E", "clean", false, all(FIN, f("mistakes", "eq", 0))),
-  // Trail (trail): 150 + speed 40 (60 s) + clean path 10.
+  // Trail (trail): 150 + speed 40 (40 s on trailRev 2, 26 Dec 2026) + clean path 10.
   ch("trail", "No backtracking", "Draw the whole path without undoing a step.", "C", "clean", false, all(FIN, f("cleanPath", "eq", 1))),
-  ch("trail", "Trailblazer", "Finish the path within 60 s.", "C", "speed", false, speed(40, 60)),
+  ch("trail", "Trailblazer", "Finish the path within 40 s.", "C", "speed", false, speed(40, 40)),
   // Loopline (fences): 150 + speed 30 (45 s) + clean loop 20 (fencesRev 2).
   ch("fences", "Closed loop", "Close the loop.", "C", "finish", false, all(FIN)),
   ch("fences", "Clean loop", "Close the loop with no wrong edges.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),

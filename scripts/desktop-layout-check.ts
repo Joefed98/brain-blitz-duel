@@ -258,7 +258,7 @@ function probe() {
       }
       // The stage's own scale (Bomb Defusal draws its whole look at scale(k)): the canvas is that much sharper, to stay crisp on screen.
       const scale = Number(/scale\(([\d.]+)\)/.exec(c.closest<HTMLElement>(".bomb-look-in")?.style.transform ?? "")?.[1] ?? 1);
-      return { w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight, softwareVault, scale, idleFx: c.matches(".bomb-fx") };
+      return { w: c.width, h: c.height, cssW: Math.round(c.getBoundingClientRect().width / scale), cssH: c.offsetHeight, softwareVault, scale, idleFx: c.matches(".bomb-fx") };
     }) : [],
     controls,
   };
