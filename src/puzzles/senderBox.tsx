@@ -6,7 +6,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { ACTION_ART } from "@/lib/arcade/actionArt.data";
 import { BOX_TOP, FitText, settle, useAssembly } from "./retroBoxKit";
 
-const SKY = "#BFEAFF";
+const SKY = "#E9FFC2";
 
 export function SenderBox() {
   const { score, parts, line, button, still } = usePerformanceBox();

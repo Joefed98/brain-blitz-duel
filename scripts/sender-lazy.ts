@@ -1,5 +1,6 @@
 /**
  * Return to Sender's lazy plays (senderRev 1; Codex's review of the idea, 27 Dec 2026): dragging instead of aiming, which must not pay.
+ * The deal builder leaves out any seed one of them takes to SENDER_LAZY_MOST, and sender-check plays them.
  *
  *  - drag: catches a missile, waits until it is yours and pushes the well at its ship, never letting go.
  *  - nudge: carries it as near its ship as the well goes, then lets go with an average hand's lag and timing.
@@ -11,6 +12,8 @@ import { Human } from "./arcade-skill-bands/human";
 
 export const SENDER_LAZY = ["drag", "nudge"] as const;
 export type SenderLazy = (typeof SENDER_LAZY)[number];
+/** No dealt seed lets a lazy play score this much. */
+export const SENDER_LAZY_MOST = 190;
 
 const U = 256;
 const clamp = (v: number, lo: number, hi: number) => Math.round(Math.max(lo, Math.min(hi, v)));
@@ -56,3 +59,5 @@ export function senderLazyRun(seed: number, level: Level, play: SenderLazy): Sen
   }
   return s;
 }
+/** The best any lazy play does on a seed. */
+export const senderLazyBest = (seed: number, level: Level): number => Math.max(...SENDER_LAZY.map((p) => senderGameFor(level).score(senderLazyRun(seed, level, p))));

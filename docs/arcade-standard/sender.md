@@ -58,7 +58,8 @@ A phone nobody touches scores 0; any played run scores at least 1.
 
 ## The deal
 
-120 seeds a level (`senderDeal.server.ts`), each proved at exactly 200 through the server's own grade by the oracle's run.
+120 seeds a level (`senderDeal.server.ts`), each proved at exactly 200 through the server's own grade by the oracle's run, less any a
+lazy play takes to 190 (one, on Normal).
 `scripts/past-sender-deal.ts` builds the lists. It gives a seed one short go and drops it if that falls short, so a dropped seed is
 one the oracle did not solve quickly, not one that cannot be solved. `sender-check --full --level=<level>` proves every one again.
 
@@ -81,5 +82,5 @@ ships. `scripts/sender-lazy.ts` plays both shortcuts and `sender-check` holds th
 
 | Play | Easy | Normal | Hard | Expert |
 | --- | ---: | ---: | ---: | ---: |
-| Drag it at its ship, never let go | D0 | D1 | D2 | D3 |
-| Carry it as near as the well goes, then let go | N0 | N1 | N2 | N3 |
+| Drag it at its ship, never let go | 18, 55 | 25, 65 | 22, 86 | 11, 47 |
+| Carry it as near as the well goes, then let go | 76, 166 | 80, 152 | 84, 162 | 57, 108 |

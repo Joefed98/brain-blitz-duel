@@ -27,7 +27,7 @@ import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { Human } from "./arcade-skill-bands/human";
 import { senderBotEvents } from "./sender-bots";
-import { SENDER_LAZY, senderLazyRun } from "./sender-lazy";
+import { SENDER_LAZY, SENDER_LAZY_MOST, senderLazyRun } from "./sender-lazy";
 import { senderOracleRun, senderProve } from "./sender-oracle";
 
 console.error = () => {};
@@ -230,7 +230,7 @@ for (const level of LEVELS) {
     const mean = got.reduce((a, b) => a + b, 0) / got.length;
     const most = play === "drag" ? 40 : 100;
     ok(mean < most, `lazy: ${level}, ${play} pays under ${most} on average (${mean.toFixed(0)})`);
-    ok(Math.max(...got) < 190, `lazy: ${level}, ${play} never reaches 190 (best ${Math.max(...got)})`);
+    ok(Math.max(...got) < SENDER_LAZY_MOST, `lazy: ${level}, ${play} never reaches ${SENDER_LAZY_MOST} on a dealt seed (best ${Math.max(...got)})`);
     if (process.argv.includes("--show")) console.log(`${level} ${play}: mean ${mean.toFixed(0)}, best ${Math.max(...got)}`);
   }
 }

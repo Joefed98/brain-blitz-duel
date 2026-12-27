@@ -69,20 +69,27 @@ export function senderScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView,
   }
   // The ground runs on down, as dark as the picture's own foot.
   if (view.bottom > H) vignette(c, 0, H, W, view.bottom, W, H, 0.34);
-  if (dusk && view.bottom > H) {
-    // The fire's light on it (the finish's own glow), so the burning ground has no edge where the world ends.
+  if (dusk) {
+    // The fire's light on what lies outside (the finish's own glow), so the burning sky and ground have no edge where the world ends.
     c.save();
     c.beginPath();
-    c.rect(view.left, H, view.right - view.left, view.bottom - H);
+    c.rect(view.left, y0, -view.left, view.bottom - y0);
+    c.rect(W, y0, view.right - W, view.bottom - y0);
+    if (view.bottom > H) c.rect(0, H, W, view.bottom - H);
     c.clip();
     additive(c, true);
     glow(c, W / 2, 740, 300, [255, 106, 42], 0.5);
     additive(c, false);
     c.restore();
   }
-  c.fillStyle = "rgba(1,10,7,0.34)";
-  c.fillRect(view.left, y0, -view.left, view.bottom - y0);
-  c.fillRect(W, y0, view.right - W, view.bottom - y0);
+  // Out of play, darker by degrees: nothing at the world's edge, all of it 70 px out.
+  for (const [edge, out] of [[0, view.left], [W, view.right]] as const) {
+    const g = c.createLinearGradient(edge, 0, edge + Math.sign(out - edge) * 70, 0);
+    g.addColorStop(0, "rgba(1,10,7,0.12)");
+    g.addColorStop(1, "rgba(1,10,7,0.6)");
+    c.fillStyle = g;
+    c.fillRect(Math.min(edge, out), y0, Math.abs(out - edge), view.bottom - y0);
+  }
   c.restore();
 }
 export const senderSceneKey = (s: SenderState): string => `${actionArtVersion()}:${s.ended === 2 ? 1 : 0}`;

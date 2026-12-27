@@ -107,9 +107,16 @@ export function pastScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): 
       paintDeck(c);
       c.restore();
     }
-  // Out of play: darker, with no line round the deck (arcade-fill-check).
-  c.fillStyle = "rgba(3,4,20,0.62)";
+  // Out of play: darker by degrees, with no line round the deck (arcade-fill-check).
+  c.fillStyle = "rgba(2,8,24,0.4)";
   c.fillRect(view.left, y0, view.right - view.left, view.bottom - y0);
+  for (const [edge, out] of [[0, view.left], [W, view.right]] as const) {
+    const g = c.createLinearGradient(edge, 0, edge + Math.sign(out - edge) * 70, 0);
+    g.addColorStop(0, "rgba(2,8,24,0)");
+    g.addColorStop(1, "rgba(2,8,24,0.6)");
+    c.fillStyle = g;
+    c.fillRect(Math.min(edge, out), y0, Math.abs(out - edge), view.bottom - y0);
+  }
   c.restore();
 }
 /** The scene is painted again when a picture arrives. */
