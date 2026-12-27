@@ -1,6 +1,6 @@
 # Versus games: designs and mockups (26 December 2026)
 
-Three games that need a live rival, in Joe's order. This is the third pass, after his view of the second. **Mockups only. Never merge. No app code.**
+Three games that need a live rival, in Joe's order. This is the third pass, with his answers written in. **Mockups only. Never merge. No app code.**
 
 Open `index.html` for the gallery: a TV frame, a phone mid-play, a win, a loss, the controls beside the first version, six storyboard
 frames and a page of design for each, and Bluff and Spitfire with a room. Spitfire has its tilt steering, Bluff the traditional rules.
@@ -13,8 +13,15 @@ tournaments later, kept at the end of this file and out of the gallery.
 **Later on 27 December:** Spitfire is steered by tilting the phone and fired by tapping, with thumb steering kept for anybody who refuses motion
 and for computers. Bluff is played by the traditional rules, which replace "everyone backs a side".
 
-**Waiting for Joe:** two dice each from eleven players up (he said four or three), Exact when only two are playing, and tilt and thumb
-rated apart until real people have flown it.
+**Joe's answers to the third pass, 27 December:**
+
+- **Tilt and thumb** players mix in friendly rooms, and are rated separately until real phones have flown it.
+- **Two dice each** to start with eleven or more players.
+- **Exact with only two playing:** the player whose turn it is may call it.
+- **Exact stays allowed in a last-die round.**
+
+**To test before any rated Spitfire:** the tilt figures below are from scripted pilots with a guessed hand shake. They need a real-phone test first
+(`rough-spitfire-brief.md`).
 
 | File | What it is |
 |---|---|
@@ -61,13 +68,13 @@ Joe's rules, 27 December 2026, with what a builder has to settle marked *mine*.
 | To ones | Half the number, rounded up. Six 4s to three ones, five 4s to three ones |
 | From ones | Double and add one, on any other face. Or more ones |
 | Challenge | Only the next player in turn. Fewer than the bid: the bidder loses a die. Met or beaten: the challenger does. The button says Lie! |
-| Exact | Anybody but the bidder and the next player. Right: a die back, never above the starting number. Wrong: a die lost |
+| Exact | Anybody but the bidder and the next player. With only two playing, the player whose turn it is. Right: a die back, never above the starting number. Wrong: a die lost |
 | Next round | Starts with whoever lost or gained a die. If they're out, the player on their left |
-| Last-die round | The first time a player drops to one die, once each. They start and set the face, ones aren't wild, and only the number can go up |
+| Last-die round | The first time a player drops to one die, once each. They start and set the face, ones aren't wild, and only the number can go up. Exact is still allowed |
 
 | Players | 2 to 4 | 5 or 6 | 7 to 10 | 11 to 16 |
 |---|---|---|---|---|
-| Dice each (*mine, waiting for Joe*) | 5 | 4 | 3 | 2 |
+| Dice each (settled by Joe) | 5 | 4 | 3 | 2 |
 
 **How Exact is offered** (*mine*)
 
@@ -75,10 +82,10 @@ Joe's rules, 27 December 2026, with what a builder has to settle marked *mine*.
 - An answer lands no sooner than 1.5 s after the bid, however fast it was picked, so nobody can shut the others out.
 - Hold it for half a second. The first to finish has it. On one tick: whoever is next in turn order after the player due to answer.
 - A player with all their dice may still call it. They win nothing and risk a die, but they do start the next round.
-- It works in a last-die round too. The usual rules don't allow that, and Joe's don't say, so it's worth asking him.
+- It works in a last-die round too. Settled by Joe. The usual rules don't allow that.
 
-**With two left**, in a game for two or at the end of a bigger one, nobody is free to call Exact. *Suggested:* the player in turn may call it on
-the bid in front of them, for the same prize and price. The usual rules drop both Exact and last-die rounds with two left. Last-die rounds are kept here, because Joe's
+**With two left**, in a game for two or at the end of a bigger one, nobody out of turn is free to call Exact, so the player in turn may call it on
+the bid in front of them, for the same prize and price. Settled by Joe for the two-player game; that it also holds when a bigger table gets down to two is *mine*. The usual rules drop both Exact and last-die rounds with two left. Last-die rounds are kept here, because Joe's
 rule is once for each player.
 
 **Clock** (*mine*): eight seconds a turn. Out of time is a challenge, or a bid of one 2 for a starter. Ten seconds away and the player is out when the round ends.
@@ -104,7 +111,7 @@ server and in the replay. A thumb slide becomes one of the same 64 directions, a
 play by one set of rules, and a replay doesn't need to know which it was. Store which one each player used beside the match, never in the
 game, so that fairness can be checked on real players.
 
-**Are tilt and thumb fair in one sky?** Not by themselves. Scripted pilots of equal skill, half on each (`source/measure/skytilt.mjs`):
+**Are tilt and thumb fair in one sky?** Not by themselves. **These figures need a real-phone test before any rated play.** Scripted pilots of equal skill, half on each (`source/measure/skytilt.mjs`):
 
 | | Tilt wins (even is 50) |
 |---|---|
@@ -117,7 +124,7 @@ game, so that fairness can be checked on real players.
 
 - **The steadying rule** belongs to the game, for everybody: a nose within 20° of a plane it's behind and in range of settles on it. It hardly touches skill: a
   great pilot beat a good one 53 in 100 with it and 55 without, give or take 6.
-- **The shake is my guess.** Nobody has measured a hand. Friendly rooms can mix the two. Don't rate them against each other until the rough two-phone version gives real figures.
+- **The shake is my guess.** Nobody has measured a hand. Settled by Joe: friendly rooms mix the two, and they are rated separately until real phones have flown it.
 - A thumb player flies straight on for about 0.3 s after firing. A tilt player doesn't. That is worth little: 46 to 54.
 
 **Also needed for tilt**

@@ -16,7 +16,8 @@ are on the gallery page, and rough numbers are in `source/measure/spitfire.mjs`.
 **What it has to answer:**
 
 1. Can people keep a rival in the beam by tilting, without being told how?
-2. How much do real hands shake, and does the better control win? The scripted figure rests on a guess.
+2. How much do real hands shake, and does the better control win? The scripted figure rests on a guess, and
+   this test has to come before any rated play. Until then tilt and thumb are rated separately (Joe, 27 December 2026).
 3. Does the better player win? Scripted ones only managed 61 in 100 against a beginner.
 4. Do rounds end before the clock? Half the scripted ones didn't.
 5. Is it still fair and fun with 80 ms added, and with 160?

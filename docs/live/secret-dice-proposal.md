@@ -68,13 +68,14 @@ So the state is the same on the server, on every phone, on a TV and in the repla
 
 #### Turns in a room
 
-`CrowdGame` hears every seat all the time. Bluff at three or more needs four things there:
+`CrowdGame` hears every seat all the time. Bluff at three or more needs five things there:
 
 - **One seat on the spot**, with a clock (eight seconds, a trial). Other seats' bids and challenges are dropped before the game and the record see
   them, as `counts` does for two players.
 - **One call open to the others.** Exact may come from any seat but the bidder and the seat on the spot, from the moment the bid lands until the
   answer does. An answer lands no sooner than 1.5 s after the bid. The first Exact on a settled tick has it, and on one tick the seat that comes first after the one on the
   spot.
+- **With only two left**, the seat on the spot may call Exact itself (Joe, 27 December 2026).
 - **A clock that decides.** Out of time is a challenge.
 - **A seat that has gone is passed over at once.** Its dice for this hand still count, because they were dealt. After ten seconds the
   seat leaves, and the next hand is dealt for those still there.
