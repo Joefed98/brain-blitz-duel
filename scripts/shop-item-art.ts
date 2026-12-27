@@ -18,6 +18,7 @@ import { avatarMarkup, type AvatarLook } from "../src/design/identity/avatars";
 import { celebrationScene, reactionEmotes } from "../src/design/identity/cosmetics";
 import { CARD_ARTS, CARD_CHROME_CSS, CARD_MOTION_CSS, COSMETICS_MOTION_CSS, FRAMES, NAME_COLOURS, TILE_STYLES } from "../src/design/identity/liveArt";
 import { STILLS_DIR } from "./shop-art-stills";
+import { CHROMIUM } from "./player-card-lib";
 
 export const ART_W = 560;
 export const ART_H = 350;
@@ -298,7 +299,7 @@ async function renderIdentity(items: readonly { id: string; kind: string }[]): P
   const drawn = items.map((i, k) => ({ id: i.id, html: identityHtml(i.id, i.kind, k) }));
   const none = drawn.filter((d) => !d.html);
   if (none.length) throw new Error(`no live art for ${none.map((d) => d.id).join(", ")}`);
-  const browser = await chromium.launch(existsSync("/opt/pw-browsers/chromium") ? { executablePath: "/opt/pw-browsers/chromium" } : {});
+  const browser = await chromium.launch({ executablePath: CHROMIUM });
   try {
     const page = await browser.newPage({ viewport: { width: ART_W, height: ART_H }, reducedMotion: "reduce" });
     await page.route("**/*", (route) => {

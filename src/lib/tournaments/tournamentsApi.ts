@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { accountNow } from "@/lib/account/accountApi";
 import { checkOverride } from "@/lib/checkOverride";
+import { coinsMoved } from "@/lib/identity/identityApi";
 
 import type { ArenaBoard, ArenaPoll, EnterOutcome, ScoreAttackBoard, TournamentEventView, TournamentHub, TrophyView } from "./types";
 
@@ -132,6 +133,18 @@ export async function tournamentsBackend(): Promise<TournamentsBackend | null> {
   }
 }
 
+/**
+ * Enters an event. The entry may have cost coins, so the shared balance (the header, the rail, the Shop) is read again
+ * whatever came back: a refusal for too few coins means it was out of date, and a lost answer may still have paid.
+ */
+export async function enterTournament(backend: TournamentsBackend, eventId: string, entry: string): Promise<EnterOutcome> {
+  try {
+    return await backend.enter(eventId, entry);
+  } finally {
+    if (entry === "coins") void coinsMoved();
+  }
+}
+
 /** The hub for the Tournaments tab: the last answer held, else null until (and unless) the server answers with tournaments open. */
 export function useTournamentHub(): { hub: TournamentHub | null; refresh: () => void } {
   const [hub, setHub] = useState<TournamentHub | null>(() => hubLastKnown() ?? null);
@@ -162,6 +175,12 @@ export function useTournamentEvent(eventId: string): { event: TournamentEventVie
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
+  // An event called off gives its entries back, and one that finishes pays its prizes: seen here, the coins are read again.
+  const closed = event?.status === "cancelled" || event?.status === "finished";
+  const mine = event?.mine != null;
+  useEffect(() => {
+    if (closed && mine) void coinsMoved();
+  }, [closed, mine]);
   useEffect(() => {
     let live = true;
     void (async () => {

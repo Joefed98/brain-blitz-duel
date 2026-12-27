@@ -4,7 +4,7 @@
  * still in docs/art/wave-2), 560 x 350, opaque and edge to edge, as WebP into public/shop/<id>.webp, plus
  * src/lib/shop/shopPreviews.data.ts (each id's content hash, put on its URL).
  *
- *   bun scripts/shop-previews.ts            write them (needs the pre-installed Chromium)
+ *   bun scripts/shop-previews.ts [ids…]     write all or just the named items (needs the pre-installed Chromium)
  *   bun scripts/shop-previews.ts --check    fail unless the data file matches the images on disk and every listed item has one
  *
  * An item rebuilt in the shop art build (24 Dec 2026) has its new art in the app, so it is drawn from it; its game skins are the
@@ -65,10 +65,12 @@ if (process.argv.includes("--check")) {
 mkdirSync(OUT_DIR, { recursive: true });
 const { renderItems } = await import("./shop-item-art");
 let total = 0;
-for (const [id, canvas] of await renderItems(items)) {
+const selected = process.argv.slice(2).filter((arg) => !arg.startsWith("--"));
+const target = selected.length ? items.filter((i) => selected.includes(i.id)) : items;
+for (const [id, canvas] of await renderItems(target)) {
   const webp = await canvas.encode("webp", QUALITY);
   writeFileSync(join(OUT_DIR, `${id}.webp`), webp);
   total += webp.length;
 }
 writeFileSync(DATA, dataFile());
-console.log(`shop-previews: ${items.length} pictures, ${Math.round(total / 1024)} KB`);
+console.log(`shop-previews: ${target.length} pictures, ${Math.round(total / 1024)} KB`);

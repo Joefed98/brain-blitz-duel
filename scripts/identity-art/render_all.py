@@ -27,6 +27,7 @@ worst block 24 levels, so the worst-block limit is what catches a real change.
 import hashlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -48,6 +49,17 @@ def args():
 
 
 def render_piece(group, piece, samples):
+    # The approved stills use the 3D game rig. Keep the run and dance sheets on their own rig.
+    if group["builder"] == "captain" and piece["pose"] in ("ready", "win"):
+        from PIL import Image
+
+        frame, stem = {"ready": (1, "ready-b"), "win": (2, "win-a")}[piece["pose"]]
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([sys.executable, HERE.parent / "three-art/captain/studio_take.py",
+                            tmp, "--portraits", "--png", f"--frames={frame}"], check=True)
+            with Image.open(Path(tmp) / f"{stem}.png") as portrait:
+                return portrait.convert("RGBA")
+
     import studio  # noqa: E402 (bpy only once rendering)
 
     if piece.get("scene", "").startswith("cel5."):  # the shop art build's celebrations (24 Dec 2026)

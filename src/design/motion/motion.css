@@ -1,10 +1,11 @@
 /*
- * The page motion kit (24 Dec 2026; src/design/motion/README.md). How a screen, a dialog and a list arrive. Transform and
- * opacity only, so nothing moves in layout, and nothing here ever takes a tap.
+ * The page motion kit (24 Dec 2026; whole-page moves 26 Dec 2026; src/design/motion/README.md). How a screen, a dialog and a
+ * list arrive. Transform and opacity only, so nothing moves in layout, and nothing here ever takes a tap.
  *
- * `data-motion` names the move: `fade`, `forward`, `back`, `rise` (and the exits `sink`, `out`). A page's move is set by
- * PageMotion.ts as its column arrives; a dialog's by useDialogMotion; a screen may write `data-motion="fade"` itself.
- * An arriving page starts part visible, so the screen never goes black between two pages.
+ * `data-motion` names the move. A page's is set by pageMotion.ts as its column arrives, by the table in routeMoves.ts:
+ * `right`, `left`, `forward`, `back`, `up`, `down` with `data-motion-page` on its shell for a whole-page move, and the small
+ * `fade`, `forward` and `back` without it. A dialog's (`rise`, and `sink` on the way out) is set by useDialogMotion; a
+ * screen may write `data-motion="fade"` itself. The screen never goes black between two pages.
  *
  * The times. Nothing a player repeats runs past 250 ms, except the bottom sheets' own 280 ms (Joe, 24 Dec 2026: the
  * agreed figure for sheets and the game tile's flight), which `rise` shares.
@@ -13,12 +14,21 @@
   --motion-fade: 140ms;
   --motion-forward: 200ms;
   --motion-back: 160ms;
+  --motion-tab: 220ms;
+  --motion-push: 240ms;
+  --motion-pop: 200ms;
   --motion-rise: var(--jz-dur-sheet-in);
   --motion-sink: var(--jz-dur-sheet-out);
   --motion-settle: 160ms;
   --motion-settle-step: 20ms;
   --motion-shift: 16px;
   --motion-ease: var(--jz-ease-out);
+  /* A whole page's way across: away at once, and a soft stop. `-off` is the same curve for the page leaving, whose move is
+     the way in played backwards, so the two pages keep edge to edge. */
+  --motion-glide: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --motion-glide-off: cubic-bezier(0.8, 0, 0.7, 0.3);
+  /* How far the page underneath gives way as another slides over it. */
+  --motion-give: -28vw;
 }
 
 @keyframes motion-fade {
@@ -37,25 +47,33 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes motion-travel {
+  from { transform: translate3d(var(--motion-x, 0), var(--motion-y, 0), 0); }
+  to { transform: none; }
+}
 @keyframes motion-rise {
-  from { transform: translateY(calc(100% + var(--motion-shift))); }
+  from { transform: translateY(var(--motion-below, calc(100% + var(--motion-shift)))); }
   to { transform: none; }
 }
 
 /* `backwards`, never `both`: once a move is over the element carries no transform, so a fixed or sticky child is placed
    by the screen again. */
 [data-motion="fade"] {
-  animation: motion-fade var(--motion-fade) var(--motion-ease) backwards;
+  animation: motion-fade var(--motion-fade) var(--motion-ease) var(--motion-lag, 0ms) backwards;
 }
 [data-motion="forward"] {
-  animation: motion-forward var(--motion-forward) var(--motion-ease) backwards;
+  animation: motion-forward var(--motion-forward) var(--motion-ease) var(--motion-lag, 0ms) backwards;
 }
 [data-motion="back"] {
-  animation: motion-back var(--motion-back) var(--motion-ease) backwards;
+  animation: motion-back var(--motion-back) var(--motion-ease) var(--motion-lag, 0ms) backwards;
 }
 
-/* A page's move, over (pageMotion.ts). */
-[data-motion="done"] {
+/* A page's move, over (pageMotion.ts), and a page that only shows as the one on top of it sinks. */
+[data-motion]:is([data-motion="done"], [data-motion="down"]) {
+  animation: none;
+}
+/* The page is the entrance: a list that came with it (marked by pageMotion.ts) does not make a second one. */
+[data-moment-enter][data-motion-with] > :nth-child(n) {
   animation: none;
 }
 
@@ -65,9 +83,136 @@
   overflow-x: clip;
 }
 
-/* A dialog drawn as a scrim holding its panel: the scrim fades, the panel comes up from the bottom, as the sheets do. */
+/*
+ * A whole-page move. `[data-motion-page]` is the arriving page's shell and `[data-motion-ghost]` the layer holding the page
+ * just left (pageMotion.ts), both named by the move. The tab bar and the background stay still unless the page is the one
+ * sliding over: then its background comes with it.
+ *
+ *   right, left   the two pages go across edge to edge
+ *   forward       the new page slides over from the right; the one before gives way to the left, under a light shade
+ *   back          the same, the other way round
+ *   up, down      the page on top rises over the one before, and sinks off it
+ */
+[data-motion-page] {
+  /* Lets the ghost show through, and holds the page in its own box so the document never grows. */
+  overflow: clip;
+}
+[data-motion-page]:is([data-motion-page="forward"], [data-motion-page="up"]) {
+  z-index: 1;
+  background: none;
+}
+[data-motion-page="right"] { --motion-x: 100vw; }
+[data-motion-page="left"] { --motion-x: -100vw; }
+[data-motion-page="forward"] { --motion-x: 100vw; }
+[data-motion-page="back"] { --motion-x: var(--motion-give); }
+[data-motion-page="up"] { --motion-y: 100dvh; }
+[data-motion-page]:is([data-motion-page="right"], [data-motion-page="left"]) > [data-shell-column] {
+  animation: motion-travel var(--motion-tab) var(--motion-glide) var(--motion-lag, 0ms) backwards;
+}
+[data-motion-page="forward"] > :is([data-shell-column], .screen-background) {
+  animation: motion-travel var(--motion-push) var(--motion-glide) var(--motion-lag, 0ms) backwards;
+}
+[data-motion-page="back"] > [data-shell-column] {
+  animation: motion-travel var(--motion-pop) var(--motion-glide) var(--motion-lag, 0ms) backwards;
+}
+[data-motion-page="up"] > :is([data-shell-column], .screen-background) {
+  animation: motion-travel var(--motion-rise) var(--motion-ease) var(--motion-lag, 0ms) backwards;
+}
+
+[data-motion-ghost] {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+}
+[data-motion-ghost] > div,
+[data-motion-ghost] > div > div {
+  position: absolute;
+  inset: 0;
+}
+/* The mover is what the page's own fixed parts (its background, the tab bar) are placed by; the scroller holds its scroll. */
+[data-motion-ghost] > div {
+  transform: translate3d(0, 0, 0);
+}
+[data-motion-ghost] > div > div {
+  overflow: hidden;
+}
+/* Its own entrances and loops do not start again: each is held at its end, as under Reduce Motion. */
+[data-motion-ghost] > div > div *,
+[data-motion-ghost] > div > div *::before,
+[data-motion-ghost] > div > div *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: -1s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}
+/* Only the page itself: none of the notices beside it. */
+[data-motion-left] > :not([data-shell-column], .screen-background, .app-tabbar) {
+  display: none;
+}
+/* Tab to tab the arriving page's background and tab bar are already there. */
+[data-motion-ghost]:is([data-motion-ghost="right"], [data-motion-ghost="left"]) {
+  z-index: 1;
+}
+[data-motion-left]:is([data-motion-left="right"], [data-motion-left="left"]) {
+  background: none;
+}
+[data-motion-left]:is([data-motion-left="right"], [data-motion-left="left"]) > :is(.screen-background, .app-tabbar) {
+  display: none;
+}
+[data-motion-ghost="right"] { --motion-x: -100vw; }
+[data-motion-ghost="left"] { --motion-x: 100vw; }
+[data-motion-ghost="forward"] { --motion-x: var(--motion-give); }
+[data-motion-ghost="back"] { --motion-x: 100vw; }
+[data-motion-ghost="down"] { --motion-y: 100dvh; }
+[data-motion-ghost]:is([data-motion-ghost="right"], [data-motion-ghost="left"]) > div {
+  animation: motion-travel var(--motion-tab) var(--motion-glide-off) reverse both;
+}
+[data-motion-ghost="forward"] > div {
+  animation: motion-travel var(--motion-push) var(--motion-glide-off) reverse both;
+}
+/* The page going out is on top, over the tab bar too. */
+[data-motion-ghost]:is([data-motion-ghost="back"], [data-motion-ghost="down"]) {
+  z-index: 40;
+}
+[data-motion-ghost="back"] > div {
+  animation: motion-travel var(--motion-pop) var(--motion-glide-off) reverse both;
+}
+[data-motion-ghost="down"] > div {
+  animation: motion-travel var(--motion-sink) ease-out reverse both;
+}
+/* The shade on the page underneath: it comes with the page sliding over, and goes with it. */
+[data-motion-ghost]:is([data-motion-ghost="forward"], [data-motion-ghost="up"])::after,
+[data-motion-ghost]:is([data-motion-ghost="back"], [data-motion-ghost="down"])::before {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--jz-scrim) 45%, transparent);
+  content: "";
+}
+[data-motion-ghost="forward"]::after {
+  animation: motion-scrim var(--motion-push) linear both;
+}
+[data-motion-ghost="up"]::after {
+  background: var(--jz-scrim);
+  animation: motion-scrim var(--motion-rise) linear both;
+}
+[data-motion-ghost="back"]::before {
+  animation: motion-scrim var(--motion-pop) linear reverse both;
+}
+[data-motion-ghost="down"]::before {
+  background: var(--jz-scrim);
+  animation: motion-scrim var(--motion-sink) linear reverse both;
+}
+
+/* A dialog drawn as a scrim holding its panel: the scrim fades, the panel comes up from the bottom, as the sheets do. One
+   that stops higher up (`middle`) comes from the same place, below the screen. */
 [data-motion="rise"] {
   animation: motion-scrim var(--motion-rise) var(--motion-ease) backwards;
+}
+[data-motion-from="middle"] > * {
+  --motion-below: 100dvh;
 }
 [data-motion="rise"] > * {
   animation: motion-rise var(--motion-rise) var(--motion-ease) backwards;
@@ -79,9 +224,6 @@
 }
 [data-motion="sink"] > * {
   animation: motion-rise var(--motion-sink) ease-out reverse both;
-}
-[data-motion="out"] {
-  animation: motion-scrim var(--motion-fade) ease-out reverse both;
 }
 
 /*

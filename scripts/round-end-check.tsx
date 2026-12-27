@@ -222,6 +222,26 @@ const ended = (by: "submit" | "clock" = "submit") => ({ answer: "x", by });
     waiting.seen.done === 4300 + T.ROOM_BOX_WAIT_MS,
     "in a room still playing, the box leaves by itself after its wait",
   );
+  // The whole-app audit's finding 4 (26 Dec 2026): a room whose grading is slow. The box is the only thing saying so, so
+  // neither its own wait nor a tap uncovers the finished board; the tap is kept, and goes straight to the reveal.
+  for (const still of [false, true]) {
+    const slow = (tapAt: number, by: "submit" | "clock", gradedAt = 14_000, revealAt = Infinity) =>
+      walk((now) => ({
+        still,
+        closesAt: now >= revealAt ? revealAt + 12_000 : null,
+        ended: now >= 1000 ? ended(by) : null,
+        picture: { result: "loss" },
+        landed: now >= gradedAt,
+        tapped: now >= tapAt,
+      })).seen;
+    const said = still ? " (Reduce Motion)" : "";
+    ok(slow(Infinity, "submit").done === 14_000 + T.ROOM_BOX_MS, `a slow grade: the box stays until its score has been read${said}`);
+    ok(slow(5000, "submit").done === 14_000, `Continue while it scores: kept, and followed as the score lands${said}`);
+    ok(slow(5000, "clock", 14_000, 14_500).done === 14_500, `Continue on a round the clock ended: straight to the reveal, no board between${said}`);
+    ok(slow(5000, "clock").done === 14_000 + T.ROOM_BOX_MS, `and if the reveal is slow too, the box still leaves by itself${said}`);
+    ok(slow(5000, "submit", Infinity, 20_000).done! <= 32_000 - T.ROOM_REVEAL_MIN_MS, `a score that never lands holds nothing up once the reveal begins${said}`);
+    ok(slow(7500, "submit", 6000).done === 7500, `a tap once the score is in moves on at once, as before${said}`);
+  }
   // Last home (the reveal phase begins as the answer lands), for every live game's own reveal length and longest finish.
   let least = Infinity;
   for (const type of ACTIVE_PUZZLE_TYPES) {

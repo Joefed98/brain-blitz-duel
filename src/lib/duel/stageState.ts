@@ -18,7 +18,7 @@
  * stage-state-reload-check proves it.
  */
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DRAFT_TTL_MS, type DraftStorage } from "./roomDraft";
 
@@ -246,6 +246,19 @@ export function fillStageState(stateKey: string, text: string, each: (value: unk
     bucket.set(name.replace(/\d{13}/g, (ms) => String(each(Number(ms)))), each(decodeValue(value)));
   }
   buckets.set(stateKey, bucket);
+}
+
+/**
+ * Forgets a round's inputs once its board has gone from the screen, never before: a board still up (the round's finish and
+ * its box) reads them, and cleared under it Lightbender showed three fresh shots at the buzzer (the whole-app audit's
+ * finding 8, 26 Dec 2026). `onScreen` is the key of the board that is up, "" when none is. Leaving the page keeps them.
+ */
+export function useClearStageStateAfter(onScreen: string): void {
+  const last = useRef("");
+  useEffect(() => {
+    if (last.current && last.current !== onScreen) clearStageState(last.current);
+    last.current = onScreen;
+  }, [onScreen]);
 }
 
 /** Forgets every round's inputs held in memory (checks: a stand-in for a reload). */

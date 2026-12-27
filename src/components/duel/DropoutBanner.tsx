@@ -39,6 +39,7 @@ export function DropoutBanner({
   onFinish,
   graceText,
   finishInSeconds,
+  dropped = false,
 }: {
   absentNames: string[];
   myTotal: number;
@@ -58,6 +59,11 @@ export function DropoutBanner({
    * line counts down and the button waits.
    */
   finishInSeconds?: number | undefined;
+  /**
+   * Nobody tapped Leave: they have only gone quiet, which may be their connection, so the banner says that and accuses
+   * nobody of leaving (the whole-app audit's finding 2, 26 Dec 2026). Whether they left is the server's to decide.
+   */
+  dropped?: boolean | undefined;
 }) {
   // Lane D, N052 (5 Dec 2026): the banner appearing has its one sound (the slot's gap keeps a flapping connection to one).
   const who = absentNames.join("|");
@@ -93,7 +99,7 @@ export function DropoutBanner({
     >
       <div className="min-w-0 flex-1">
         <p className="break-words font-display text-sm font-semibold text-foreground">
-          {named} left the game
+          {named} {dropped ? "lost connection" : "left the game"}
         </p>
         <p className="text-xs text-foreground/80" data-dropout-line={graceText !== undefined ? "grace" : "rounds"}>
           You {placing ? ptsLabel(placing.mine) : myTotal}
@@ -125,6 +131,27 @@ export function DropoutBanner({
           onConfirm={() => void finish()}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * This phone's own heartbeats have had no answer for a while, though the browser still says it is online (offline itself
+ * is ConnectionLost.tsx's panel): in the dropout banner's place, as nothing can be said about anyone else meanwhile.
+ */
+export function OwnConnectionBanner({ graceSeconds }: { /** A rated match: how long away ends it. */ graceSeconds?: number | undefined }) {
+  return (
+    <div
+      role="status"
+      data-own-connection
+      className="mb-2 flex shrink-0 items-center gap-3 rounded-md border border-timer-orange/60 bg-timer-orange/10 px-3 py-2 text-left"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="break-words font-display text-sm font-semibold text-foreground">Connection trouble</p>
+        <p className="text-xs text-foreground/80" data-dropout-line="own">
+          Reconnecting. {graceSeconds !== undefined ? `The match ends if you’re away for ${graceSeconds} s.` : "The round clock keeps running."}
+        </p>
+      </div>
     </div>
   );
 }

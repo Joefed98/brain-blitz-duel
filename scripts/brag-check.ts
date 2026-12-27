@@ -25,8 +25,9 @@ import { WORDMARK_TEXT } from "../src/components/brand/wordmark";
 import { bragLine, bragRule } from "../src/lib/share/brag";
 import { CARD_H, CARD_W, drawShareCard, SHARE_CARD_KINDS, type ShareCard } from "../src/lib/share/cards";
 import { dailyGridText, dailySquares } from "../src/lib/share/cards/daily";
+import { DAILY_DEFAULT_KIND, DAILY_KINDS } from "../src/lib/duel/daily";
 import { shortLink } from "../src/lib/share/cards/frame";
-import { dailyShareCard, dailyShareGrid } from "../src/lib/share/dailyShare";
+import { dailyShareCard, dailyShareGrid, dailyShareLink } from "../src/lib/share/dailyShare";
 import { dailyCategoryRows, squareFills } from "../src/lib/share/dailySquares";
 import { shareText } from "../src/lib/share/shareResult";
 
@@ -172,6 +173,19 @@ check(mixedDay.filter((r) => r.score === null).length === 2 && mixedDay.some((r)
 /* ------------------------------------------------------------ 4. links on the card */
 check(shortLink("https://joulz.uk/duel/KQ7D?ref=share") === "joulz.uk/duel/KQ7D", "the card's link drops the query");
 check(shortLink("https://joulz.uk/") === "joulz.uk", "the home link is the host");
+// Typed in with no Daily open before (the whole-app audit's finding 7, 26 Dec 2026): the printed address opens the card's own Daily.
+{
+  const { Route } = await import("../src/routes/daily");
+  const search = (Route.options as unknown as { validateSearch: (s: Record<string, unknown>) => { kind?: string } }).validateSearch;
+  for (const kind of DAILY_KINDS) {
+    const card = dailyShareCard({ kind, total: 21, rounds, streak: 0, day: "2026-12-26", link: dailyShareLink("https://joulz.uk", kind) });
+    const printed = /joulz\.uk\S*$/.exec(card.foot ?? "")?.[0] ?? "";
+    const typed = new URL(`https://${printed}`);
+    const opens = search(Object.fromEntries(typed.searchParams)).kind ?? DAILY_DEFAULT_KIND;
+    check(typed.pathname === "/daily" && opens === kind, `the Daily ${kind} card's address opens the Daily ${kind} ("${printed}" opens ${opens})`);
+    check(!/ref=/.test(printed), `and carries nothing else ("${printed}")`);
+  }
+}
 
 if (failures.length) {
   for (const f of failures) console.log(`  FAIL ${f}`);

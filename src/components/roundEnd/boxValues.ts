@@ -18,8 +18,8 @@ import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import {
   breakdownRows,
   engineLines,
-  foldedLine,
   ORDER_ROW,
+  stripLine,
   puzzlePartRows,
   type BreakdownRow,
 } from "@/lib/duel/revealBreakdown";
@@ -235,7 +235,7 @@ function revealLine(
   if (arcadeRevealOf(puzzle)) {
     // The reveal strip's own line: the first stored part in plain words.
     const first = rows.find((r) => r.kind === "part");
-    const line = first?.detail ?? foldedLine(rows).split(/ \+ |, /)[0] ?? "";
+    const line = first?.detail ?? stripLine(rows);
     return line.replace(/\s*\([^)]*\)/g, "").trim();
   }
   return verdictLine(

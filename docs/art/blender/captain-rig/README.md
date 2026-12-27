@@ -1,7 +1,6 @@
 # The studio and Captain Joulz on one rig (stage 12 A1)
 
-Every piece rendered from stage 12 on is lit in one studio and every Captain picture comes from one rig
-(`docs/stage12-game-identity/art-pass.md`, plan row A1).
+The Ready and Win masters use the 3D Captain’s Cycles studio through `render_all.py` and `scripts/three-art/captain/studio_take.py`. Joe selected the sprint start and victory punch on 26 Dec. The run and dance sheets retain the stage 12 rig described below.
 
 | File | What it is |
 |---|---|

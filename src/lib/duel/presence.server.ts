@@ -27,6 +27,8 @@ import type { DuelPlayerRow } from "./types";
 /** How long a server isolate trusts "no duel_presence table" before asking again (the migration may arrive). */
 const MISSING_RECHECK_MS = 5 * 60_000;
 let missingUntil = 0;
+/** This isolate has used duel_presence: it is there, so "no such table" now is a failure, never the answer. */
+let presenceFound = false;
 
 /** True for the error PostgREST gives for a table that isn't there (or not yet in its schema cache). */
 function isMissingTable(error: { code?: string; message?: string } | null | undefined): boolean {
@@ -40,12 +42,14 @@ function presenceKnownMissing(now: number): boolean {
 }
 
 function notePresenceMissing(now: number): void {
+  if (presenceFound) return;
   missingUntil = now + MISSING_RECHECK_MS;
 }
 
 /** Checks only: forget the cached "no table" answer. */
 export function resetPresenceCache(): void {
   missingUntil = 0;
+  presenceFound = false;
 }
 
 /** Each player's last seen in this room (ISO times), by user id (server side) or public id (the reply to a phone). */
@@ -78,17 +82,21 @@ function laterIso(a: string | null | undefined, b: string | null | undefined): s
 /**
  * The room's rows in duel_presence, or null when there is no such table (the migration not applied). A read that
  * failed any other way answers null to a heartbeat's reply only; `strict` throws it, because the player rows alone are
- * long out of date and would make everyone look gone (Finish now, a rated forfeit).
+ * long out of date and would make everyone look gone (Finish now, a rated forfeit). For the same reason `strict` never
+ * takes the remembered "no table" for an answer: it asks again, and throws it once this isolate has used the table (the
+ * whole-app audit's finding 2, 26 Dec 2026: one odd answer had this isolate judging by the player rows for 5 minutes).
  */
 async function presenceRows(client: Db, roomId: string, strict = false): Promise<SeenRow[] | null> {
   const now = Date.now();
-  if (presenceKnownMissing(now)) return null;
+  if (!strict && presenceKnownMissing(now)) return null;
   const { data, error } = await readPresence(client, roomId);
   if (error) {
-    if (isMissingTable(error)) notePresenceMissing(now);
+    if (isMissingTable(error) && !presenceFound) notePresenceMissing(now);
     else if (strict) throw dbError(error, "presence");
     return null;
   }
+  presenceFound = true;
+  missingUntil = 0;
   return data ?? [];
 }
 
@@ -123,8 +131,12 @@ export async function recordHeartbeat(
   if (!presenceKnownMissing(now)) {
     const { error } = await upsertPresence(client, roomId, userId, nowIso);
     // The heartbeat rows alone: the phone takes the later of these and its own copy of the player rows. Only the
-    // room's players can have one (the composite key to duel_players).
-    if (!error) return toSeen((await presenceRows(client, roomId)) ?? [{ user_id: userId, last_seen_at: nowIso }]);
+    // room's players can have one (the composite key to duel_players). When they can't be read the reply carries no
+    // times at all: the caller's own alone would date its picture of the room to now while the others' stayed old.
+    if (!error) {
+      presenceFound = true;
+      return toSeen((await presenceRows(client, roomId)) ?? []);
+    }
     // 23503: the composite key to duel_players refused it, so the caller isn't in this room.
     if (error.code === "23503") return null;
     if (isMissingTable(error)) notePresenceMissing(now);
