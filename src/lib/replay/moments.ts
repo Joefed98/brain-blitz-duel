@@ -19,6 +19,7 @@ import { ARCADE_FX_SPECS, ENGINE_FX_SPECS, ORBIT3_FX } from "@/lib/arcade/arcade
 import type { PuzzleData } from "@/lib/duel/types";
 import { ORBIT_REV3 } from "@/lib/arcade/orbit";
 import { tdTargetsOf } from "@/lib/arcade/tenDrop";
+import { FR_JUGGLE_OF } from "@/lib/arcade/fragile";
 import { LL_RUN_TICKS } from "@/lib/arcade/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -186,6 +187,13 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("landing", "low-fuel-down", 40, "A low-fuel plane landed"),
   own("landing", "five-down", 15, "Five more planes landed"),
   own("landing", "shift-over", 90, "Every plane kept apart to the end", "finish"),
+  // Fragile and Bring It Down (27 Dec 2026).
+  own("fragile", "five-home", 20, "Five more globes home"),
+  own("fragile", "all-up", 45, "Five globes kept up together and banked"),
+  own("fragile", "last-home", 90, "Every globe home, none broken", "finish"),
+  own("bringdown", "long-chain", 25, "Eight towers in one chain"),
+  own("bringdown", "one-charge", 50, "A block down with one charge"),
+  own("bringdown", "city-down", 90, "Every tower down", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),
@@ -257,6 +265,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("downhill", 1, "streak", "all-gold", 60, "Every gold flag"),
   fx("downhill", 2, "clear", "under-par", 80, "Down under par", "finish"),
   // Slipstream (Dec 2026): SLIPSTREAM_FX in sportsFx.renderer.ts.
+  // Stampede (27 Dec 2026): STAMPEDE_FX in stampede.renderer.ts.
+  fx("stampede", 0, "pop", "perfect-split", 30, "A perfect split"),
+  fx("stampede", 1, "streak", "wall-down", 50, "Over a wall"),
+  fx("stampede", 2, "final", "last-wall", 90, "Over the last wall", "finish"),
   fx("slipstream", 0, "perfect", "slingshot", 40, "A slingshot pass"),
   fx("slipstream", 1, "streak", "swoop", 35, "A swoop off the banking"),
   fx("slipstream", 2, "combo", "cover", 30, "An attack covered"),
@@ -523,6 +535,18 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("beacon-claimed"), count: (s) => s.beacons, label: () => "BEACON!" },
         { row: row("line-near"), count: (s) => s.nears, label: () => "CLOSE!" },
         { row: row("land-target"), count: (s) => (s.targetTick > 0 ? 1 : 0), label: () => "LAND CLAIMED!" },
+      ];
+    case "fragile":
+      return [
+        { row: row("five-home"), count: (s) => s.banked, every: 5, label: (_s, n) => `${n} HOME` },
+        { row: row("all-up"), count: (s) => (s.juggled >= FR_JUGGLE_OF ? 1 : 0), label: () => "FIVE JUGGLED!" },
+        { row: row("last-home"), count: (s) => (s.ended === 1 && s.smashed === 0 ? 1 : 0), label: () => "NOT A CRACK!" },
+      ];
+    case "bringdown":
+      return [
+        { row: row("long-chain"), count: (s) => (s.best >= 8 ? 1 : 0), label: () => "EIGHT IN A CHAIN!" },
+        { row: row("one-charge"), count: (s) => s.ones, label: () => "ONE CHARGE!" },
+        { row: row("city-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "ALL DOWN!" },
       ];
     case "landing":
       return [

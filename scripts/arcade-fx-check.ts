@@ -141,12 +141,15 @@ const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
 const { downhillArtGame } = await import("../src/lib/arcade/downhill.renderer");
 const { DOWNHILL_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { slipstreamArtGame } = await import("../src/lib/arcade/slipstream.renderer");
+const { stampedeArtGame, STAMPEDE_FX } = await import("../src/lib/arcade/stampede.renderer");
 const { SLIPSTREAM_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { stormArtGame } = await import("../src/lib/arcade/storm.renderer");
 const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.renderer");
 const { circuitArtGame } = await import("../src/lib/arcade/circuit.renderer");
 const { goldrushArtGame, GOLDRUSH_FX } = await import("../src/lib/arcade/goldrush.renderer");
 const { touchdownArtGame, TOUCHDOWN_FX } = await import("../src/lib/arcade/touchdown.renderer");
+const { bringdownArtGame } = await import("../src/lib/arcade/bringdown.renderer");
+const { bringdownGameFor } = await import("../src/lib/arcade/bringdown");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -238,6 +241,7 @@ const GAMES: Record<string, AnyGame> = {
   downhill: { ...downhillArtGame(), draw: withArcadeFx(DOWNHILL_FX, downhillArtGame().draw) } as AnyGame,
   // Slipstream (Sports, Dec 2026): its art (the 2D fallback) on seed 5's Normal race, through its replay-moment spec.
   slipstream: { ...slipstreamArtGame(), draw: withArcadeFx(SLIPSTREAM_FX, slipstreamArtGame().draw) } as AnyGame,
+  stampede: { ...stampedeArtGame(null, undefined, {}), draw: withArcadeFx(STAMPEDE_FX, stampedeArtGame(null, undefined, {}).draw) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   storm: stormArtGame("normal") as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
@@ -256,6 +260,7 @@ const GAMES: Record<string, AnyGame> = {
   // Gold Rush (Retro, Dec 2026): its pixel art on seed 1's Normal caves, through its success layer.
   goldrush: { ...goldrushArtGame(), draw: withArcadeFx(GOLDRUSH_FX, goldrushArtGame().draw) } as AnyGame,
   // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
+  bringdown: bringdownArtGame(bringdownGameFor("normal")) as AnyGame,
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   divide: divideArtGame("normal") as AnyGame,
@@ -733,6 +738,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, gold: s.plan.gold.length }),
       (s) => ({ ...s, ended: 1, endTick: s.plan.par }),
     ],
+    // Stampede: a perfect split, a wall beaten, then over the last one.
+    stampede: [
+      (s) => ({ ...s, passed: s.passed + 1, gate: { row: 0, tick: s.tick, was: 5, out: 15, best: 15, pay: 100, split: [4, 1] } }),
+      (s) => ({ ...s, walls: s.walls + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick }),
+    ],
     // Slipstream: a slingshot pass, a swoop, an attack covered, then first over the line.
     slipstream: [
       (s) => ({ ...s, slings: s.slings + 1 }),
@@ -771,6 +782,8 @@ if (FIRST_PART) {
     ],
     // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     divide: [],
+    // Bring It Down (Strategy, 27 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    bringdown: [],
     // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
     outpost: [
       (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),
