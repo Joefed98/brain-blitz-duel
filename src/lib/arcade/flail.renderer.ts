@@ -515,7 +515,10 @@ function drawMoments(c: Ctx, s: FlailState, low: boolean, still: boolean, over: 
       sparks(c, x, y, 14, 60, (age + 1) / 31, e.t, ["#FFE08A", "#FF8A3A"], 1.6);
       additive(c, false);
     } else if (e.k === "big" && age < 66) {
-      spaceLabel(c, "Big swing", clamp(x, 52, FLAIL_W - 52), clamp(y - 30 - (still ? 0 : easeOut(age / 66) * 18), 64, FLAIL_H - 30), 18, "#FFC890", Math.min(1, (66 - age) / 16));
+      const up = clamp(y - 30 - (still ? 0 : easeOut(age / 66) * 18), 64, FLAIL_H - 30);
+      // Clear of the wave's own words while they are up.
+      const wave = Math.abs(up - 92) < 28 && Math.abs(x - FLAIL_W / 2) < 110 && s.events.some((q) => q.k === "wave" && s.tick - q.t < 80);
+      spaceLabel(c, "Big swing", clamp(x, 52, FLAIL_W - 52), wave ? 122 : up, 18, "#FFC890", Math.min(1, (66 - age) / 16));
     } else if (e.k === "wave" && age < 80) {
       const last = e.n === FLAIL_WAVES;
       spaceLabel(c, last ? "The boss" : `Wave ${e.n}`, FLAIL_W / 2, 92, 22, last ? "#FFB08A" : "#FFE2CC", Math.min(1, age / 8, (80 - age) / 18));

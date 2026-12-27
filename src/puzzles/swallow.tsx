@@ -30,26 +30,31 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
   a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
 };
 
-/** The still: toward the nearest world small enough to eat. */
+/** The still: eating the small worlds, then round the first bigger one it can reach, caught peeling it. */
 function introInput(s: SwallowState): ArcadeInputEvent {
   let best = Infinity;
   let to = { x: 0, y: 0 };
   s.plan.bodies.forEach((b, i) => {
     const m = s.size[i]!;
-    if (!m || b.kind === SUN || Math.sqrt(m) > s.r * (b.kind === DUST ? 1 : 0.9)) return;
+    if (!m || b.kind === SUN) return;
     const at = swallowAt(s, i);
-    const d = Math.hypot(at.x - s.x, at.y - s.y);
-    if (d < best) {
-      best = d;
-      to = { x: at.x - s.x, y: at.y - s.y };
-    }
+    const [dx, dy] = [at.x - s.x, at.y - s.y];
+    const d = Math.max(1, Math.hypot(dx, dy));
+    const r = Math.sqrt(m);
+    const small = r <= s.r * (b.kind === DUST ? 1 : 0.9);
+    const skim = s.tick > 420 && b.kind !== DUST && r > s.r && r < s.r * 1.8;
+    if ((!small && !skim) || d * (skim ? 0.4 : 1) >= best) return;
+    best = d * (skim ? 0.4 : 1);
+    const off = skim ? d - r - s.r - s.r * 0.22 : d;
+    const round = skim ? s.r * Math.max(0, 1.2 - Math.abs(off) / s.r) : 0;
+    to = { x: (dx * off - dy * round) / d, y: (dy * off + dx * round) / d };
   });
   const lean = swallowClampStick(Math.trunc(to.x / 256) * 9, Math.trunc(to.y / 256) * 9);
   return { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: lean.x, b: lean.y, c: 0, d: 0 };
 }
 function SwallowIntroExample() {
   const game = useMemo(() => swallowArtGame(), []);
-  return <SpaceStill name="swallow-intro" game={game} seed={7} ticks={760} input={introInput} width={SWALLOW_W} height={SWALLOW_H} caption="Drag to steer. Eat what is smaller, fly round what is bigger, then swallow the sun." />;
+  return <SpaceStill name="swallow-intro" game={game} seed={37} ticks={1424} input={introInput} width={SWALLOW_W} height={SWALLOW_H} caption="Drag to steer. Eat what is smaller, fly round what is bigger, then swallow the sun." />;
 }
 
 function SwallowStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {

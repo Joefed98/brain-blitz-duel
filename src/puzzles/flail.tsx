@@ -34,14 +34,15 @@ const KEYS: Readonly<Record<string, readonly [number, number]>> = {
   a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
 };
 
-/** The still: round and round in the middle, which is how the ball gets going. */
+/** The still: round one way, then back the other before the ball goes cold, caught with it burning through a wave. */
 function introInput(s: FlailState): ArcadeInputEvent {
-  const a = (s.tick / 60) * 5.6;
-  return { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: Math.round(195 + Math.cos(a) * 62), b: Math.round(360 + Math.sin(a) * 62), c: 0, d: 0 };
+  const k = s.tick % 200;
+  const a = (Math.floor(s.tick / 200) % 2 ? 200 - k : k) * 0.14;
+  return { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: Math.round(195 + Math.cos(a) * 45), b: Math.round(400 + Math.sin(a) * 45), c: 0, d: 0 };
 }
 function FlailIntroExample() {
   const game = useMemo(() => flailArtGame(), []);
-  return <SpaceStill name="flail-intro" game={game} seed={7} ticks={286} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Drag to fly. Swing the spiked ball into them, and swing it back before it goes cold." />;
+  return <SpaceStill name="flail-intro" game={game} seed={27} ticks={320} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Drag to fly. Swing the spiked ball into them, and swing it back before it goes cold." />;
 }
 
 function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
