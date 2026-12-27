@@ -73,11 +73,14 @@ import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
 import { downhillCheckpoint } from "./downhill";
 import { slipstreamCheckpoint } from "./slipstream";
+import { stCheckpoint } from "./stampede";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
 import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
+import { bringdownCheckpoint } from "./bringdown";
+import { fragileCheckpoint } from "./fragile";
 import { flailCheckpoint } from "./flail";
 import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
@@ -153,12 +156,15 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   balltrack: btCheckpoint,
   downhill: downhillCheckpoint,
   slipstream: slipstreamCheckpoint,
+  stampede: stCheckpoint,
   storm: stormCheckpoint, // Joulz, 18 Dec 2026
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
   goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
+  fragile: fragileCheckpoint,
+  bringdown: bringdownCheckpoint,
   swallow: swallowCheckpoint,
   flail: flailCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026

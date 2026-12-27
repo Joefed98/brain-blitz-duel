@@ -73,12 +73,15 @@ import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
+import { ST_STD_SPEC, STAMPEDE_REV } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V5 } from "./swerve2";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
+import { BRINGDOWN_REV, BRINGDOWN_STD_SPEC } from "./bringdown";
+import { FRAGILE_REV, FRAGILE_STD_SPEC } from "./fragile";
 import { FLAIL_REV, FLAIL_STD_SPEC } from "./flail";
 import { SWALLOW_REV, SWALLOW_STD_SPEC } from "./swallow";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
@@ -330,6 +333,8 @@ export const LIVE_BANDS = {
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
+  // Stampede (Action, 27 Dec 2026): born on the arcade scoring standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men 20).
+  stampede: { field: "stampedeRev", rev: STAMPEDE_REV, curve: stdCoreCurve(ST_STD_SPEC), std: ST_STD_SPEC, born: true },
   // Puck Rush (puckRev 3, 23 Dec 2026; born on the standard at puckRev 1): goals, accuracy and speed at every level.
   puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V3, born: true },
   // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50; vertigoRev 3 (23 Dec 2026) its drag from anywhere, scored the same.
@@ -347,6 +352,9 @@ export const LIVE_BANDS = {
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
+  // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1.
+  fragile: { field: "fragileRev", rev: FRAGILE_REV, curve: stdCoreCurve(FRAGILE_STD_SPEC), std: FRAGILE_STD_SPEC, born: true },
+  bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV, curve: stdCoreCurve(BRINGDOWN_STD_SPEC), std: BRINGDOWN_STD_SPEC, born: true },
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the arcade scoring standard at rev 1 (worlds 80, skims 40, the
   // sun 50, speed 30; wrecked 130, big swings 30, shields 20, speed 20).
   swallow: { field: "swallowRev", rev: SWALLOW_REV, curve: stdCoreCurve(SWALLOW_STD_SPEC), std: SWALLOW_STD_SPEC, born: true },

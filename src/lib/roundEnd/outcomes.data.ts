@@ -42,6 +42,7 @@ export const OUTCOMES = {
     losses: ["clock"],
   },
   checkout: { win: "every target is checked out", losses: ["clock"] },
+  blowfirst: { win: "every bomb is made safe or has blown with a lamp still lit", losses: ["answer"] },
   kakuro: { win: "every square is filled with every sum met", losses: ["clock"] },
   numline: {
     win: "the run scores 150 or more",
@@ -193,6 +194,8 @@ export const OUTCOMES = {
     readFrom: "phone score",
   },
   touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
+  fragile: { win: "every globe is through the ring or gone, with fewer than four broken", losses: ["clock", "broken"] },
+  bringdown: { win: "every tower of all five blocks is down", losses: ["clock", "charges"] },
   swallow: { win: "the sun is eaten", losses: ["clock", "burned", "torn", "faded"] },
   flail: { win: "all six waves are wrecked, the boss with them", losses: ["clock", "shields"] },
   blockfall: {
@@ -240,6 +243,7 @@ export const OUTCOMES = {
     setback:
       "penalty: the last gate missed. slower: the last split behind par. Whichever is further down the hill, the penalty on a tie",
   },
+  stampede: { win: "the squad gets over all three walls", losses: ["clock", "crash"] },
   slipstream: {
     win: "the run scores 150 or more",
     losses: ["clock", "outsprinted"],

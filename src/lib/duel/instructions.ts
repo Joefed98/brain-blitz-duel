@@ -242,6 +242,7 @@ import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, 
 import { fillMax, liveRecord } from "./roundMax";
 import { withLogicDec22Help } from "./logicDec22/text";
 import { snapScoreHelp } from "./standard/snapRules";
+import { blowScoreHelp } from "./standard/blowFirstRules";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
@@ -2097,6 +2098,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("vertigo"),
     },
+    // Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): steer, fan out, pack tight, three walls.
+    stampede: {
+      goal: "Build a crowd big enough to get over three walls.",
+      how: [
+        { action: "Drag to steer.", detail: "Lift your thumb and the squad fans out across the road." },
+        { action: "Split them at the gates:", detail: "fill a gate up to its limit, then send the rest through the other." },
+        { action: "Hold to pack tight", detail: "past the saws and red mobs. Each wall needs its number of men." },
+        { action: "Each man takes the gate he runs through:", detail: "+10 gives ten men however few go through, and ×2 doubles only the ones who do.", helpOnly: true },
+        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count under each gate is how many are heading for it.", helpOnly: true },
+        { action: "A gate scores", detail: "on the men you have left after the saw or mob past it, and only if you steered to it.", helpOnly: true },
+        { action: "Saws and red mobs", detail: "take the men who touch them. Pass one without losing anyone for points.", helpOnly: true },
+        { action: "Green men", detail: "wait at the side of the road. A fanned squad reaches them from further off.", helpOnly: true },
+        { action: "At a wall", detail: "you need at least the number on it. One in five of the squad runs on; the rest hold the wall.", helpOnly: true },
+        { action: "Fall short at a wall", detail: "or lose everyone, and the run ends there with the points you have.", helpOnly: true },
+      ],
+      score: liveStdHelp("stampede"),
+    },
     // Gold Rush (Retro, Dec 2026, goldrushRev 3; docs/arcade-standard/goldrush.md): dig deep, bank at the depot, TNT, rocks, recovery.
     goldrush: {
       goal: "Bring the most valuable haul back to the depot before time runs out.",
@@ -2119,6 +2137,45 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("goldrush"),
     },
     // Touchdown (Retro, touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md): turn, thrust, land; one tank; the levels.
+    // Fragile (fragileRev 1, 27 Dec 2026) and Bring It Down (bringdownRev 1): the arcade standard's parts, from LIVE_BANDS.
+    fragile: {
+      goal: "Keep the globes up until they’re full, then send each one through the ring.",
+      how: [
+        { action: "Touch a globe", detail: "to flick it up. A quick swipe up sends it higher, and the way you swipe is the way it goes." },
+        { action: "In the air they charge.", detail: "The more you have up, the faster they all fill. Flick the next one off the stand whenever you dare." },
+        { action: "A gold globe is full:", detail: "flick it up through the moving gold ring." },
+        { action: "Juggle for more:", detail: "a globe that fills while enough others are kept up earns a snowflake. Bank five of those." },
+        { action: "The spikes break glass.", detail: "Four breaks and the run can’t be won." },
+        { action: "The glow on the floor", detail: "shows where a falling globe will land, brighter as it nears.", helpOnly: true },
+        { action: "Full globes pass through the others.", detail: "Globes still filling knock together, and a hard knock cracks one; a second breaks it.", helpOnly: true },
+        { action: "A tap", detail: "pops a globe up a little. Only a swipe reaches the ring.", helpOnly: true },
+        { action: "To earn the snowflake", detail: "a globe fills for a second while enough globes are up, each flicked again since the stand. Full ones don’t count.", helpOnly: true },
+        { action: "The number at the top", detail: "is how many of those are up. It turns gold when there are enough.", helpOnly: true },
+        { action: "Under your thumb", detail: "a globe can’t break: it hops back up, but loses half its light.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 14 globes, a wide slow ring and three kept up for a snowflake; Normal 18 and four; Hard 22 and five, and a gold globe fades after 5 seconds; Expert 25, a narrow quick ring, and five heavy globes that fall faster.", helpOnly: true },
+        { action: "The same globes and ring", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("fragile"),
+    },
+    bringdown: {
+      goal: "Bring down every tower in five blocks, with one charge a block if you can.",
+      how: [
+        { action: "Swipe a tower", detail: "to plant a charge and topple it that way. It falls as far as it is tall." },
+        { action: "What it hits starts to rock.", detail: "Swipe a rocking tower before its gold ring runs out: that costs no charge." },
+        { action: "The white arrow", detail: "is the way it leans. Swipe with the lean and it falls farther, as far as the dashes run." },
+        { action: "The wide gap", detail: "in the middle of a block takes a fall with the lean. There’s no other way over on one charge." },
+        { action: "Leave the green homes standing.", detail: "" },
+        { action: "The last tower standing", detail: "in a block comes down by itself once it is hit.", helpOnly: true },
+        { action: "If a ring runs out,", detail: "that tower settles and needs a new charge.", helpOnly: true },
+        { action: "Steel towers", detail: "are braced: no charge will start them. Only another tower can.", helpOnly: true },
+        { action: "Two rocking at once?", detail: "Keep both going. Send one that has nothing left to hit into open ground.", helpOnly: true },
+        { action: "Each block", detail: "starts with your charges full.", helpOnly: true },
+        { action: "Plan the whole chain first.", detail: "There’s always a line that takes every tower in the block with one charge.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has small blocks, slow towers and a wide gap in the last two; Normal has the gap from the second block, and one charge fewer; Hard adds steel, and falls that rock two towers at once; Expert has up to 13 towers a block, more steel, and a home just past a near tower.", helpOnly: true },
+        { action: "The same city", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("bringdown"),
+    },
     touchdown: {
       goal: "Land on every lunar pad in order with fuel to spare.",
       how: [
@@ -3230,6 +3287,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
+    // Who Blows First (Number, blowRev 1, 27 Dec 2026): Easy, Normal, Hard and Expert (levels/number.ts names what each changes).
+    blowfirst: {
+      goal: "Always cut the bomb that blows next.",
+      how: [
+        { action: "Every number moves on each beat.", detail: "The plate under it says by how much." },
+        { action: "Cut the one with the fewest beats left:", detail: "a big number falling fast can blow before a small one." },
+        { action: "Cut late to score:", detail: "a cut on the last beat pays 3, two beats left pays 2, three pays 1." },
+        { action: "Two bombs ringed?", detail: "Tap the one that blows first. Your first tap is locked." },
+        { action: "Name it before the bar runs out.", detail: "Naming the wrong one, or neither, puts out a lamp and costs 5 nerve points. Neither can be cut until then.", helpOnly: true },
+        { action: "Yellow bombs lose the same each beat", detail: "and blow at 0. Orange bombs climb and blow at 100.", helpOnly: true },
+        { action: "Green bombs halve", detail: "each beat and blow when they drop under 1 (Hard and Expert).", helpOnly: true },
+        { action: "A wrong cut", detail: "puts out one of your five lamps, jams that bomb for a second and costs 5 nerve points.", helpOnly: true },
+        { action: "A bomb that blows", detail: "puts out a lamp and costs 5 nerve points too. Lose all five and the run ends.", helpOnly: true },
+      ],
+      score: blowScoreHelp("{max}" as unknown as number),
+    },
     // Snap (Speed, snapRev 2, 22 Dec 2026): Easy, Normal, Hard and Expert (speedLevels.ts rewrites the lines a level changes).
     snap: {
       goal: "Tap when the new card matches the one before.",
@@ -3322,6 +3395,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
   slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
+  stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Fill the grid with poker hands, then pick a column.", how: "Take one of the two cards. Put it in any square." },
@@ -3330,6 +3404,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pool: { goal: "Pot your spots or stripes, then the black.", how: "Drag to aim, pull the cue back, push it through." },
   curling: { goal: "Stop your stones nearer the centre than the reds.", how: "Push up to throw, then swipe ahead to brush." },
   blockfall: { goal: "Clear rows, and make the rest fall into more.", how: "Drag to move, tap to turn." },
+  fragile: { goal: "Fill every globe, then send it through the ring.", how: "Flick globes up. Send the gold ones through the ring." },
+  bringdown: { goal: "Bring down every tower in five blocks.", how: "Swipe a tower to topple it into the next." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Left thumb turns. Hold the flame to burn." },
   swallow: { goal: "Eat your way up until you can swallow the sun.", how: "Drag to steer. Eat smaller worlds, fly round bigger ones." },
   flail: { goal: "Swing the spiked ball and wreck all six waves.", how: "Drag to fly. Swing the ball back before it goes cold." },

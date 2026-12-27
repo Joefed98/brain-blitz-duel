@@ -274,6 +274,8 @@ import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/cur
 import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
 import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
+import { stampedeGameFor, stCheckpoint } from "@/lib/arcade/stampede";
+import { encodeStampedeRun, replayStampedeRun } from "@/lib/duel/stampede";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "@/lib/duel/slipstream";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { goldrush2Checkpoint, goldrush2GameFor } from "@/lib/arcade/goldrush2";
@@ -281,7 +283,11 @@ import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/li
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
+import { bringdownCheckpoint, bringdownGameFor } from "@/lib/arcade/bringdown";
+import { fragileCheckpoint, fragileGameFor } from "@/lib/arcade/fragile";
 import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
+import { encodeBringdownRun, replayBringdownRun } from "@/lib/duel/bringdown";
+import { encodeFragileRun, replayFragileRun } from "@/lib/duel/fragile";
 import { swallowCheckpoint, swallowGameFor } from "@/lib/arcade/swallow";
 import { encodeSwallowRun, replaySwallowRun } from "@/lib/duel/swallow";
 import { SWALLOW_DEALS } from "@/lib/duel/swallowDeal.server";
@@ -1865,6 +1871,11 @@ const GAMES: Game[] = [
   { key: "homerun/v10-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(10, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 10, "expert"), seedFor: (n: number) => homerun10DealSeed("expert", n) },
   // Rainbow Bridge inkRev 20 (six anchor puzzles, 26 Dec 2026) at every level on its dealt seeds, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `inkbridge/anchors-${lv}`, game: inkBridgeGameFor(INK_REV_ANCHORS, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_ANCHORS, lv), seedFor: (n: number) => (n % INK_ANCHOR_DEALS) + 1 })),
+  // Stampede stampedeRev 1 (27 Dec 2026): steering logs at each level, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `stampede/${lv}`, game: stampedeGameFor(lv), checkpoint: stCheckpoint, mode: "events" as const, rate: 40, encode: encodeStampedeRun, replay: (seed: number, raw: string) => replayStampedeRun(seed, raw, lv) })),
+  // Fragile fragileRev 1 and Bring It Down bringdownRev 1 (27 Dec 2026) at every level: random touches and swipes, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `fragile/${lv}`, game: fragileGameFor(lv), checkpoint: fragileCheckpoint, mode: "events" as const, rate: 300, encode: encodeFragileRun, replay: (seed: number, raw: string) => replayFragileRun(seed, raw, lv) })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `bringdown/${lv}`, game: bringdownGameFor(lv), checkpoint: bringdownCheckpoint, mode: "events" as const, rate: 300, encode: encodeBringdownRun, replay: (seed: number, raw: string) => replayBringdownRun(seed, raw, lv) })),
   // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),

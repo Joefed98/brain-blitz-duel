@@ -1,5 +1,5 @@
 /**
- * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 341
+ * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 347
  * challenges, every number in its goal's text and every threshold its check reads, against the live game.
  *
  *  - Each number in the text ("Tap all 24", "within 40 s", "five times", "seventh") must be either a threshold its
@@ -37,6 +37,7 @@ import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
 import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
+import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
 import { LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../src/lib/arcade/snakeLoopsTuning";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
@@ -74,6 +75,7 @@ import { TRIO_NORMAL } from "../src/lib/duel/standard/trioRules";
 import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
 import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
+import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
 import { FLAIL_LEVELS, FLAIL_SPARE, FLAIL_WAVES } from "../src/lib/arcade/flail";
@@ -339,6 +341,9 @@ function expectations(): Record<string, Expect> {
     // The December games' challenges (24 Dec 2026): each number from the game's own live rule.
     "cups.shell-game": { say: [[3, 3]] }, // the game's name
     "sprint.photo-finish": { say: [[11, liveFullS("sprint")]], th: [[11000, liveFullS("sprint") * 1000]] },
+    // Who Blows First and Stampede (27 Dec 2026).
+    "blowfirst.hold-your-nerve": { say: [[20, 20]], th: [[20, 20]] }, // cuts on the last beat, of Normal's 32
+    "stampede.over-the-top": { say: [[3, STAMPEDE_LEVELS.normal.gates.length]] },
     "snap.hair-trigger": { say: [[450, SNAP_AGREED_SPEED_FULL_MS]] },
     "commonground.spitting-image": { say: [[22, COMMON_GROUND_PLAY_LEVELS.normal.goal]] },
     "commonground.snap-judgement": { say: [[22, COMMON_GROUND_PLAY_LEVELS.normal.goal], [36, COMMON_GROUND_PLAY_LEVELS.normal.fullByS]], th: [[30, COMMON_GROUND_PLAY_STD.speed]] },
@@ -348,6 +353,9 @@ function expectations(): Record<string, Expect> {
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
+    "fragile.handle-with-care": { say: [[1, 1]] },
+    "fragile.juggling-act": { say: [[5, FR_JUGGLE_OF]] },
+    "bringdown.demolition-expert": { say: [[1, 1]] }, // one charge a block
     "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
     "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
     "flail.bowled-over": { say: [[1, 1]] }, // one swing

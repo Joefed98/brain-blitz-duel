@@ -37,6 +37,7 @@ const COUNTS: Partial<Record<PuzzleType, Count>> = {
   bomb: { at: "[data-bomb-play] > .sr-only[role=status]" },
   cups: { at: "[data-cups-stage] > .sr-only[role=status], [data-cups-misses]" },
   snap: { at: ".snl-words" },
+  blowfirst: { at: ".blw-togo" },
   blueprint: { at: "[data-blu-dock] > .sr-only[role=status]" },
   flood: { as: ["Pours"] },
   roundtrip: { as: ["Loop", "Return"] },

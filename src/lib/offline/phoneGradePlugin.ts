@@ -34,7 +34,7 @@ export const RULES: readonly string[] = [
   "gradeAnswer", "commonGround", "roundTrip", "trueColours", "depth200", "numberDepth", "logicDepth", "logic", "pipesSolve", "solverProgress",
   "depth/ascend", "depth/chain", "depth/doubleTake", "depth/labyrinth", "depth/matchmaker", "depth/attentionStretch",
   "depth4/gems", "depth4/grade", "logicDec22/grade",
-  "standard/grade", "standard/games", "standard/attention", "standard/ballTrack", "standard/blueprint", "standard/cups", "standard/grid",
+  "standard/grade", "standard/games", "standard/attention", "standard/ballTrack", "standard/blowFirst", "standard/blueprint", "standard/cups", "standard/grid",
   "standard/logic", "standard/number", "standard/pattern", "standard/snap", "standard/sprint", "standard/trio", "standard/untangle",
   "agreed/grade", "agreed/shell", "agreed/ballTrack", "agreed/flood", "agreed/loopline", "agreed/potions", "agreed/queens", "agreed/regions",
   "agreed/roundTrip", "agreed/tower",

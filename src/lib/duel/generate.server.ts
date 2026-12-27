@@ -11,7 +11,10 @@ import { generateChargebank2 } from "./chargebank2Deal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
+import { generateStampede } from "./stampedeDeal.server";
 import { generateTouchdown } from "./touchdown.server";
+import { generateBringdown } from "./bringdownDeal.server";
+import { generateFragile } from "./fragileDeal.server";
 import { generateFlail } from "./flail.server";
 import { generateSwallow } from "./swallow.server";
 import { generateDivide } from "./divide.server";
@@ -199,6 +202,7 @@ import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap, generateSnapAgreed } from "./snap.server";
+import { generateBlowFirst } from "./blowFirst.server";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { generateTrio } from "./trio.server";
 import { generateSprintLive } from "./sprint.server";
@@ -548,8 +552,13 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "alleyroll") return generateAlleyRoll(context.level);
   // Gold Rush (Retro, Dec 2026): a seed from the level's proved deal (goldrushDeal.server.ts), each proved at 200.
   if (type === "goldrush") return generateGoldrush(gameSeed(type, context), context.level);
+  // Stampede (Action, 27 Dec 2026): a seed from the level's proved deal (stampedeDeal.server.ts), each proved at 200.
+  if (type === "stampede") return generateStampede(gameSeed(type, context), context.level) as PuzzleData;
   // Touchdown (Retro, Dec 2026): a seed from the level's proved deal (touchdownDeal.server.ts), each proved at 200.
   if (type === "touchdown") return generateTouchdown(gameSeed(type, context), context.level);
+  // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "fragile") return generateFragile(gameSeed(type, context), context.level);
+  if (type === "bringdown") return generateBringdown(gameSeed(type, context), context.level);
   // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "swallow") return generateSwallow(gameSeed(type, context), context.level);
   if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
@@ -628,6 +637,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);
   // Snap (snapRev 2, 22 Dec 2026): the run at the room's level; the pinned era deals snapRev 1's one run for everyone.
   if (type === "snap") return speedPreAgreedPinned() ? generateSnap(gameSeed(type, context)) : generateSnapAgreed(gameSeed(type, context), context.level ?? "normal");
+  // Who Blows First (Number, blowRev 1, 27 Dec 2026): the whole run of bombs, dealt from the room seed.
+  if (type === "blowfirst") return generateBlowFirst(gameSeed(type, context), context.level ?? "normal");
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
   // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.

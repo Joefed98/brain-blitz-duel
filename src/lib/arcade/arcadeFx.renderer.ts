@@ -290,6 +290,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   downhill: { fill: "#FFD45C", outline: "#0A1220" },
   // Slipstream (Dec 2026): the HUD's gold on the dark velodrome.
   slipstream: { fill: "#FFE08A", outline: "#0A0F1C" },
+  // Stampede (27 Dec 2026): Joulz gold on the canyon's burnt umber.
+  stampede: { fill: "#F2C75C", outline: "#2C1208" },
   // The Storm (Joulz, 18 Dec 2026): Joulz gold on black.
   storm: { fill: "#F2C75C", outline: "#07070A" },
   // Charge & Bank (Joulz, 18 Dec 2026): Joulz gold on black.
@@ -304,6 +306,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   goldrush: { fill: "#FFD84A", outline: "#0A0610" },
   // Touchdown (Retro, Dec 2026): pad-lamp gold on the pixel night.
   touchdown: { fill: "#FFD84A", outline: "#03021A" },
+  // Bring It Down (Strategy, 27 Dec 2026): the chain's gold on the teal of dusk.
+  bringdown: { fill: "#FFD45E", outline: "#06282E" },
   // Swallow the Sun and Flail (Retro, Dec 2026): star gold on violet space, ember on blue.
   swallow: { fill: "#FFE3A0", outline: "#1A0703" },
   flail: { fill: "#FFC890", outline: "#120507" },

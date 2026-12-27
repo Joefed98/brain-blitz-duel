@@ -65,6 +65,8 @@ import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
+import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { FLAIL_LEVELS_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
@@ -531,6 +533,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { towns: 14, gapKm: 15, timeMs: 90_000, river: true }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
     },
   },
+  // Who Blows First (blowFirstLevels.ts, blowRev 1): the rack, the bombs, the rates and the help. The beat is one second at
+  // every level. The next bomb to blow is fixed by the numbers, and blowfirst-check proves every deal has one patient run.
+  blowfirst: {
+    levels: {
+      easy: { settings: { ...BLOW_LEVELS.easy }, oneSolution: { proof: "scripts/blowfirst-check.ts" } },
+      hard: { settings: { ...BLOW_LEVELS.hard }, oneSolution: { proof: "scripts/blowfirst-check.ts" } },
+      expert: { settings: { ...BLOW_LEVELS.expert }, oneSolution: { proof: "scripts/blowfirst-check.ts" } },
+    },
+  },
   // Ballpark (numlineLevels.server.ts): Normal is today's game; three lines of five numbers at every level.
   numline: {
     levels: {
@@ -615,6 +626,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...LANDING_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
       hard: { settings: { ...LANDING_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
       expert: { settings: { ...LANDING_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+    },
+  },
+  // Fragile (fragileRev 1, 27 Dec 2026; docs/arcade-standard/fragile.md "Levels"): plain data mirroring the sim's
+  // FRAGILE_LEVELS (fragile-check proves they agree): globes, how many up at once, gravity, the ring's half width and travel,
+  // the ticks a gold globe stays gold (0 for good) and the heavy globes. Every dealt seed is proved at 200.
+  fragile: {
+    levels: {
+      easy: { settings: { globes: 14, up: 3, gravity: 26, ring: 64, travel: 30, gold: 0, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      hard: { settings: { globes: 22, up: 5, gravity: 34, ring: 48, travel: 105, gold: 300, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      expert: { settings: { globes: 25, up: 5, gravity: 36, ring: 44, travel: 125, gold: 270, heavy: 5 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
     },
   },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
@@ -981,6 +1002,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 } },
     },
   },
+  // Stampede (stampedeLevels.ts, stampedeRev 1; docs/arcade-standard/stampede.md "Levels"): the help on the gates, the lines
+  // that sit off centre or slide, three gates side by side and how much of the best split each wall asks for. Each level deals
+  // from its own proved list (stampedeDeal.server.ts).
+  stampede: {
+    levels: {
+      easy: { settings: { ...STAMPEDE_LEVELS.easy } },
+      hard: { settings: { ...STAMPEDE_LEVELS.hard } },
+      expert: { settings: { ...STAMPEDE_LEVELS.expert } },
+    },
+  },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
   // Easy's lock-on sight, splitting rocks, iron near misses, the decoys a wave, Hard's turning clusters and iron canyons,
   // Expert's drifting rocks and debris storm. A copy of SV_LEVELS in src/lib/arcade/swerve2.ts (the sim reads its own;
@@ -1087,6 +1118,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { waves: 6, gates: 2, pads: 7, hp: 100, ramp: 60, pace: 130, gap: 840, spacing: 40, coins: 150, pay: 5 } },
       hard: { settings: { waves: 10, gates: 2, pads: 8, hp: 70, ramp: 45, pace: 160, gap: 510, spacing: 30, coins: 210, pay: 4 } },
       expert: { settings: { waves: 12, gates: 2, pads: 8, hp: 62, ramp: 34, pace: 168, gap: 400, spacing: 26, coins: 220, pay: 4 } },
+    },
+  },
+  // Bring It Down (bringdownRev 1, 27 Dec 2026; docs/arcade-standard/bringdown.md "Levels"): plain data mirroring the sim's
+  // BRINGDOWN_LEVELS (bringdown-check proves they agree): towers in the city, homes, steel towers, gaps only a lean
+  // crosses, falls that rock two (forks), charges a block, a rocking tower's ticks and its lean's ticks to go round. Every dealt seed is proved at 200.
+  bringdown: {
+    levels: {
+      easy: { settings: { towers: 30, homes: 2, steel: 0, gaps: 2, forks: 0, charges: 3, rock: 156, turn: 78 } },
+      hard: { settings: { towers: 50, homes: 8, steel: 4, gaps: 5, forks: 4, charges: 2, rock: 108, turn: 64 } },
+      expert: { settings: { towers: 54, homes: 8, steel: 8, gaps: 5, forks: 4, charges: 2, rock: 96, turn: 58 } },
     },
   },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): where the reds stop and the aids (curlRev 6: two in the

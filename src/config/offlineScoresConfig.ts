@@ -22,10 +22,10 @@ export const OPEN_DEAL_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "homerun", "freekick", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall",
   "alleyroll", "puckrush", "vertigo", "touchdown", "reactor", "outpost", "rally", "bubble", "beat", "snake", "cross",
   "ricochet", "whack", "wavefront", "bastion", "flip", "inkbridge", "burst", "orbit", "swing", "tilt", "tendrop",
-  "clayshoot", "downhill", "slipstream", "goldrush", "rummy", "nightshift", "storm", "chargebank", "circuit", "landing",
-  "divide", "swallow", "flail",
+  "clayshoot", "downhill", "slipstream", "goldrush", "stampede", "rummy", "nightshift", "storm", "chargebank", "circuit", "landing",
+  "divide", "fragile", "bringdown", "swallow", "flail",
   // Puzzles with nothing hidden.
-  "numhunt", "chain", "pairmatch", "commonground", "cups", "snap", "trio", "sprint",
+  "numhunt", "chain", "pairmatch", "commonground", "cups", "snap", "trio", "sprint", "blowfirst",
 ]);
 
 /**

@@ -114,6 +114,15 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [158, 0, 640],
   },
   kakuro: { cut: [8, 205, 374] },
+  blowfirst: {
+    shot: "easy",
+    size: [390, 500],
+    // Four live bombs and an open call: two of them ringed in hazard stripes.
+    until: `(() => { const k = [...document.querySelectorAll("[data-blow-socket]")].slice(0, 4); return k.length === 4 && k.every((el) => el.dataset.kind && el.dataset.fresh === undefined && !el.querySelector(".blw-note")) && k.filter((el) => el.dataset.call === "open").length === 2; })()`,
+    settleMs: 380,
+    hide: ".blw-foot, .blw-ring b",
+    cut: [0, 96, 390],
+  },
   // Speed
   numhunt: { size: WIDE, cut: [98, 62, 600] },
   chain: { cut: [5, 170, 266] },
@@ -232,6 +241,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   blockfall: { shot: "win", at: 2000, cut: [5, 520, 300] },
   touchdown: { shot: "win", at: 1600, cut: [40, 512, 220] },
+  fragile: { shot: "tile", cut: [25, 112, 340] },
+  bringdown: { shot: "expert", cut: [138, 404, 252] },
   swallow: { shot: "win", at: 2640, cut: [98, 316, 278] },
   flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: { "src/lib/arcade/flail.renderer.ts": [['spaceLabel(c, "Big swing",', 'spaceLabel(c, "",']] } },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
@@ -245,6 +256,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   swerve: { cut: [90, 420, 300] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
+  // The squad astride the line between two gates, a step from them.
+  stampede: { shot: "win", at: 1130, size: SHORT, wide: true, cut: [140, 92, 356] },
   reactor: {
     shot: "win",
     at: 2000,

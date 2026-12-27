@@ -103,8 +103,17 @@ game the round was.
 | `vertigo.gem-taken` | A gem: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `vertigo.boost-fired` | A boost fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `stampede.perfect-split` | A perfect split: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `stampede.wall-down` | Over a wall: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `stampede.last-wall` | Over the last wall: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `fragile.five-home` | Five more globes home: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `fragile.all-up` | Enough globes up for all four seconds: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `fragile.last-home` | Every globe home, none broken: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `bringdown.long-chain` | Eight towers in one chain: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `bringdown.one-charge` | A block down with one charge: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `bringdown.city-down` | Every tower down: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swallow.world-eaten` | A world eaten: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swallow.world-skimmed` | A bigger world skimmed and eaten: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swallow.sun-eaten` | The sun swallowed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

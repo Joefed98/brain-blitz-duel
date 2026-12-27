@@ -30,6 +30,8 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   // before: missing here, so the check stopped at the first of them. Asserted the same way as the rest.
   landing: "landing", puckrush: "puckrush", vertigo: "vertigo", goldrush: "goldrush", touchdown: "touchdown", divide: "divide",
   storm: "storm", chargebank: "chargebank", circuit: "circuit",
+  // 27 Dec 2026 (follows from adding the games).
+  fragile: "fragile", bringdown: "bringdown",
   swallow: "swallow", flail: "flail",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
@@ -38,6 +40,8 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   vertigo: "the dusk sky and the sea of cloud run on past the course",
   goldrush: "the bedrock and the night run on past the cave",
   touchdown: "the world fills its slot; the ground's strata run on under the controls",
+  fragile: "the world fills its slot; the ice hall and the crates run on past it",
+  bringdown: "the world fills its slot; the dusk city runs on past it",
   divide: "the board's night and ghost circuitry run on past its frame",
   storm: "its own scene, painted past the world (stormScene)",
   chargebank: "its own scene, painted past the world (chargeBankScene)",

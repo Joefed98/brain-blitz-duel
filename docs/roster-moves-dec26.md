@@ -28,7 +28,7 @@ never touches one.
 | Shelf | Where it is now |
 |---|---|
 | Full | Playable and on neither list below: 104 games, of which Ranked deals 103. |
-| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games. |
+| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games, and since 27 Dec 2026 also the new Who Blows First and Stampede. |
 | Dealt, but not in Ranked | New: `RANKED_OUT_TYPES`, next to it. 1 game. |
 | Retired | `RETIRED_TYPES`, as before. 24 games. |
 
@@ -217,12 +217,19 @@ lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is reco
 +  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
 ```
 
+## 4. Fragile and Bring It Down (27 Dec 2026)
+
+Two new games join the practice only shelf (Joe, 27 Dec 2026): their ids are in `PRACTICE_ONLY_TYPES`, so that list holds five games.
+They are in Practice with their stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them. The
+playable games go up by two (111 to 113 on the batch) and the star total by six (333 to 339). Nothing a room offers changes: its lists and its most rounds
+are as in part 3. To deal one of them everywhere later, take its id out of the list.
+
 ## 7. Added to the practice only shelf (27 Dec 2026)
 
 Swallow the Sun and Flail (Retro) are new games that go live as practice only: both ids are in `PRACTICE_ONLY_TYPES` from their first
 day. They are in Practice with stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them, so
 every deal draws from the same games as before they were added. The shelf holds 5 games. Two playable games more take the star total from
-321 to 327 (`supabase/migrations/20261227130000_space_games_star_total.sql`). To deal one later, take its id off the list.
+333 to 339 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
 
 ```diff
 # scripts/roster-moves-check.ts

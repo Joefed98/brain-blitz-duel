@@ -228,6 +228,8 @@ const BUILDERS: Record<string, Builder> = {
   // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
   // on the axis, slipstream, slingshots and speed as tiles.
   slipstream: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 1 ? "Rival points" : "Distance points", (q) => b(q, "finished"))(r, s),
+  // Stampede (27 Dec 2026): the gates core on the axis; three walls beaten finish it, anything else ends it early.
+  stampede: (r, s) => ({ ...sportsBuilder("Gate points", (q) => (q["state"] as { ended?: number } | undefined)?.ended === 1)(r, s), outcome: ((e) => (e === 1 ? "finish" : e === 2 || e === 3 ? "crash" : "time"))((r["state"] as { ended?: number } | undefined)?.ended) }),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
   puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
@@ -248,6 +250,9 @@ const BUILDERS: Record<string, Builder> = {
     : sportsBuilder("Gem points", (x) => b(x, "escaped"))(r, score)),
   // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
   touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
+  // Fragile and Bring It Down (27 Dec 2026): the core on the axis, the other parts as tiles; four broken globes is a crash.
+  fragile: (r, s) => ({ ...sportsBuilder("Banked points", (q) => b(q, "won"))(r, s), ...(n(r, "broken") >= 4 ? { outcome: "crash" as const } : {}) }),
+  bringdown: sportsBuilder("Tower points", (r) => b(r, "won")),
   // Swallow the Sun and Flail (Dec 2026): the core on the axis, the other parts as tiles.
   swallow: sportsBuilder("World points", (r) => b(r, "sun")),
   flail: sportsBuilder("Wreck points", (r) => b(r, "cleared")),
