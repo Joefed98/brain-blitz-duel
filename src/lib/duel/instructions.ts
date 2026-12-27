@@ -1337,7 +1337,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Swipe to hop.", detail: "Dodge the rockets and rest on the two decks with green lights." },
         { action: "Board a ship", detail: "to take its cargo. Its symbol shows which bay to dock in." },
-        { action: "Pick your order.", detail: "Each bay’s bars slide left. When one arrives, the bay opens and a safe bridge runs all the way to it." },
+        { action: "Pick your order.", detail: "Each bay’s bars slide left. When one arrives, the bay opens and a safe bridge runs to it." },
         { action: "While a bay is open,", detail: "nothing on its bridge hits you, and its own ship below hands you its cargo. Set off for the bay before the bar runs out to dock at an open bay.", helpOnly: true },
         { action: "Each bay opens twice,", detail: "and the openings get shorter as the round goes on. Each open bay you dock at is worth more than the last.", helpOnly: true },
         { action: "You can dock at a shut bay too,", detail: "through the traffic, for the delivery points only. Dock once at each of the five bays.", helpOnly: true },
