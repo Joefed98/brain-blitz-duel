@@ -2,8 +2,8 @@
 
 > **31 Oct 2026:** the layout described here is superseded by the computer layout (`docs/desktop-layout.md`): the
 > desktop layout now starts at 1024 px wide (a mouse or trackpad still required), with a left rail, page columns,
-> a room panel and each game's desktop mode. The control map below still holds (only Cue Ball is drawn rotated, and
-> it has no direction keys).
+> a room panel and each game's desktop mode. The control map below still holds (no game is drawn rotated by itself since
+> 27 Dec 2026, when Cue Ball's flat table was stood upright).
 
 Joulz now works in PC and laptop browsers with a mouse, trackpad and keyboard. **Phones and tablets
 are unchanged.** All of this is presentation and input only: no version stamps, no sim, scoring or
@@ -234,7 +234,7 @@ big score (this run's own running score, the sim's, read through `src/lib/rated/
 timer, the best and stars, and "This run" (the board's DOM status pills, where it has them). Right (`[data-arena-panel]`,
 320 px): the goal, the next challenges (practice) and the controls as key chips with the Keyboard / Mouse choice. Navy
 cards (`.cab-card`) with one edge in the game's arcade group colour (`--cab-edge`; cyan for the engine games). Sideways
-tablets, rooms (the room panel is the right panel there) and Cue Ball's turned table keep the one panel, and so does
+tablets, rooms (the room panel is the right panel there) and a turned board keep the one panel, and so does
 any window where the left panel would draw the world smaller than the single panel does (`cabinetFits`, Joe 22 Nov
 2026: the Cabinet never draws a game smaller than before; read before paint and on every resize). Nothing here
 reaches a sim, an input or a score.
