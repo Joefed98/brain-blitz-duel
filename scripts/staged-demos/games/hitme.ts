@@ -1,5 +1,5 @@
 import type { HmState } from "../../../src/lib/arcade/hitme";
-import { hmCard, hmTotal } from "../../../src/lib/arcade/hitme";
+import { hitmeGameFor, hmCard, hmTotal } from "../../../src/lib/arcade/hitme";
 import { proveEvents } from "../../hitme-lib";
 import type { Play, Pt } from "../lib";
 
@@ -48,12 +48,26 @@ export default (async (d) => {
   const moves = plan.filter((e) => e.t > 40);
   await to(moves[0]!.t - FLICK - 24);
   await d.clip("Flick each card to a gun", () => to(moves[2]!.t + 30));
-  const fire = plan.find((e) => e.b)!.t;
-  await d.clip("Tap a gun to fire it early", () => to(fire + 75));
-  await to(595 - 30);
-  await d.clip("Make 21 to clear the whole lane", () => to(649 + 80));
-  await to(811 - 30);
-  await d.clip("An ace and a ten fire all four", () => to(865 + 85));
+  // The moments to show, found in the plan itself: a 21 of three cards or more, then one of two, then a gun fired early.
+  const game = hitmeGameFor("normal");
+  const at = { made: 0, natural: 0, fire: 0 };
+  let sim = game.init(d.puzzle.seed as number);
+  while (!at.fire && !game.isOver(sim)) {
+    const e = plan.find((q) => q.t === sim.tick + 1) ?? null;
+    const held = e ? sim.hands[e.a]!.length : 0;
+    const was = sim.by21;
+    sim = game.step(sim, e);
+    if (e && !e.b && sim.by21 > was && held > 1 && !at.made) at.made = e.t;
+    else if (e && !e.b && sim.by21 > was && held === 1 && at.made && !at.natural) at.natural = e.t;
+    else if (e?.b && at.natural) at.fire = e.t;
+  }
+  if (!at.fire) throw new Error(`hitme: the example shows no such round ${JSON.stringify(at)}`);
+  await to(at.made - 54 - 30);
+  await d.clip("Make 21 to clear the whole lane", () => to(at.made + 80));
+  await to(at.natural - 30);
+  await d.clip("An ace and a ten fire all four", () => to(at.natural + 85));
+  await to(at.fire - 30);
+  await d.clip("Tap a gun to fire it early", () => to(at.fire + 75));
   // On purpose: card after card to one gun until the next would take it over 21.
   const lane = 1;
   const next = async () => {

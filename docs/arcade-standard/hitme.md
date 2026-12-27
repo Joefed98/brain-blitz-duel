@@ -36,7 +36,7 @@ the ships are.
 | New | build 21 or fire early | ships that take more hits, no warning | shields: only a 21 breaks one | ships that swing into the next lane |
 | Ships | 24 | 34 | 36 | 38 |
 | Cards seen ahead | 2, and a tray turns red when the card would jam it | 1 | 1 | 1 |
-| Ships by a 21 for 90 | 18 | 26 | 28 | 29 |
+| Ships by a 21 for 90 | 19 | 26 | 28 | 29 |
 
 ## The deal and the proof
 
@@ -44,13 +44,18 @@ the ships are.
 encode and the server replay by a player that looks ahead and never moves more often than every 18 ticks (`scripts/hitme-lib.ts`).
 No two ships ever overlap in a lane, swinging ones included.
 
-**Scripted players** (medians, 16 deals; not people): they see only what a player sees, the great one counts the pack.
+**Scripted players** (medians, 16 deals; not people): they see only what a player sees, the great one counts the pack. The
+first four rows are the lazy ways to play that Codex's review found (PR 1015); hitme-check plays them every time.
 
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
-| Masher | 85 | 59 | 39 | 39 |
-| Beginner | 157 | 101 | 69 | 52 |
-| Good | 190 | 178 | 159 | 131 |
-| Great | 200 | 196 | 193 | 186 |
+| Fires everything at 12 (a move every 9 ticks) | 110 | 93 | 66 | 54 |
+| Fires everything at 12 (a move every 20 ticks) | 114 | 120 | 103 | 63 |
+| Fires everything at 12 (a move every 32 ticks) | 119 | 130 | 69 | 57 |
+| Dumps cards into quiet lanes | 67 | 79 | 50 | 37 |
+| Masher | 78 | 57 | 28 | 18 |
+| Beginner | 150 | 106 | 60 | 64 |
+| Good | 190 | 190 | 183 | 145 |
+| Great | 195 | 200 | 190 | 190 |
 
 Checks: hitme-check (this page), arcade-standard-check, arcade-self-replay-check (four entries at the end of its list).

@@ -39,4 +39,4 @@ the ships are.
 | New | build 21 or fire early | ships that take more hits, no warning | shields: only a 21 breaks one | ships that swing into the next lane |
 | Ships | 24 | 34 | 36 | 38 |
 | Cards seen ahead | 2, and a tray turns red when the card would jam it | 1 | 1 | 1 |
-| Ships by a 21 for 90 | 18 | 26 | 28 | 29 |
+| Ships by a 21 for 90 | 19 | 26 | 28 | 29 |
