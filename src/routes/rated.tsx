@@ -368,7 +368,7 @@ function RatedScreen() {
         tone="alert"
         pose="ready"
         heading={1}
-        title={phase.nobody ? "Nobody’s free right now" : "No match this time"}
+        title={phase.nobody ? "Nobody’s free now" : "No match this time"}
         body={phase.message}
         action={{ label: "Back home", onClick: () => void navigate({ to: "/" }) }}
         data-rated-screen="error"

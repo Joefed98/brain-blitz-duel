@@ -330,7 +330,7 @@ button.tm-link {
 .tm-section-long .tm-link::after {
   content: "";
   position: absolute;
-  inset: -13px -6px;
+  inset: -15px -6px;
 }
 .tm-draft {
   margin: 0;

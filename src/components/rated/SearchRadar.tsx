@@ -341,7 +341,7 @@ export function SearchFailed({
         waiting={{
           title: (
             <div className="rt-radar-title">
-              <h1>{nobody ? "Nobody’s free right now" : "No match this time"}</h1>
+              <h1>{nobody ? "Nobody’s free now" : "No match this time"}</h1>
             </div>
           ),
           hub: (

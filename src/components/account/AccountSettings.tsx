@@ -216,7 +216,7 @@ export function AccountSection({
         <label htmlFor="account-country" className="jz-row st-select-row" data-account-row="country">
           <span className="jz-row-text">
             <span className="jz-row-title">Country</span>
-            <FitText className="jz-row-sub">{countrySaved ? "Saved" : "For your country’s leaderboard"}</FitText>
+            <FitText className="jz-row-sub">{countrySaved ? "Saved" : "For country boards"}</FitText>
           </span>
           <select id="account-country" className="st-select" value={country} onChange={(e) => void saveCountry(e.target.value)}>
             <option value="">Not set</option>
