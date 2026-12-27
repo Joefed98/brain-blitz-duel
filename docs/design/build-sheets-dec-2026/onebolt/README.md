@@ -7,7 +7,7 @@ On every sheet:
 
 | | 375x667 | 390x844 |
 | --- | --- | --- |
-| Hall | The whole hall is shown, so it is narrower than the screen: ribbed outer wall each side. The mockup has no side walls. | The hall ends about 65 px above the foot of the screen, with the outer deck under it. The mockup's hall runs to the foot. |
+| Hall | The whole hall is shown, so it is narrower than the screen: ribbed outer wall each side. The mockup has no side walls. | The hall ends about 75 px above the foot of the screen, with the outer deck under it. The mockup's hall runs to the foot. |
 | Launch coil | Its top half shows at the foot. Not in the mockup. | A copper launch coil and two small posts in the outer deck. Not in the mockup. |
 | Header icon | The game's own motif (a red bolt between two robots). The mockup has a gold bolt. | The same. |
 | Title and clock ring | The app's own header: a slightly heavier title, a green ring that turns gold then red. | The same. |
