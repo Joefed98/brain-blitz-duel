@@ -73,7 +73,7 @@ const DEEP = 105;
 /** The crystal's middle under the vanishing point, and the floor, in px at the crystal. */
 const DROP = 325;
 const FLOOR = DROP + 142;
-const BAY = 13;
+const BAY = 22;
 const LEAN = 0.42;
 
 export interface TightFitView {
@@ -137,44 +137,147 @@ function paintCave(c: CanvasRenderingContext2D, v: TightFitView, mood: Mood): vo
   softGlow(c, v.x, v.y + (DROP - 40) * far, 70, "225,255,244", 0.6);
 }
 
-/** Where an arch's picture has rock, as shares of it: its two sides with their crystals, the roof between them and the sill. */
-const ARCH_PARTS = [[0, 0, 0.27, 1], [0.73, 0, 0.27, 1], [0.27, 0, 0.46, 0.27], [0.27, 0.92, 0.46, 0.08]] as const;
+/** A picture painted here and finished with: a fixed bitmap where the browser can make one, since drawing from a live canvas copies it each time. */
+type Painted = ArtCanvas | ImageBitmap;
+const finished = (canvas: ArtCanvas): Painted => ("transferToImageBitmap" in canvas ? canvas.transferToImageBitmap() : canvas);
+
+let backdrop: { key: string; picture: Painted; e: number; f: number } | null = null;
+/** The cave behind the run, painted once for a level and a canvas size; a shake moves the finished picture. */
+function drawCave(ctx: CanvasRenderingContext2D, v: TightFitView, mood: Mood): void {
+  const at = (ctx as { canvas?: { width: number; height: number } }).canvas;
+  const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  if (!at || !m || m.b || m.c || at.width < 1 || at.height < 1) return paintCave(ctx, v, mood);
+  const key = `${mood}:${sheetsReady(["tightfit/cave"])}:${at.width}x${at.height}:${m.a},${m.d}:${v.left},${v.top},${v.right},${v.bottom}`;
+  if (backdrop?.key !== key) {
+    const canvas = artCanvas(at.width, at.height);
+    const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
+    if (!canvas || !c) return paintCave(ctx, v, mood);
+    c.setTransform(m.a, 0, 0, m.d, m.e, m.f);
+    paintCave(c, v, mood);
+    if (backdrop && "close" in backdrop.picture) backdrop.picture.close();
+    backdrop = { key, picture: finished(canvas), e: m.e, f: m.f };
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(backdrop.picture, m.e - backdrop.e, m.f - backdrop.f);
+  ctx.restore();
+}
+
+/** Where each arch's picture has rock, in bands down it: each band's foot, and how far in its left and right sides reach (as shares). */
+const ARCH_BANDS = [0.08, 0.15, 0.22, 0.36, 0.71, 0.93, 1] as const;
+const ARCH_ROCK = [
+  [[0.5, 0.5], [0.45, 0.63], [0.42, 0.73], [0.2, 0.79], [0.14, 0.84], [0.17, 0.81], [0.5, 0.5]],
+  [[0.5, 0.5], [0.38, 0.51], [0.25, 0.76], [0.24, 0.79], [0.13, 0.86], [0.2, 0.74], [0.5, 0.5]],
+  [[0.5, 0.5], [0.48, 0.59], [0.48, 0.75], [0.29, 0.78], [0.14, 0.84], [0.17, 0.6], [0.5, 0.5]],
+] as const;
+
+const arches = new Map<string, Painted>();
+/**
+ * An arch with the level's light on its rock, thrown by the big crystals at its feet: painted once a colour and kept, at the
+ * picture's size, half and a quarter. The far arches draw from the small ones: shrinking the big one each frame is slow.
+ */
+function litArch(n: number, rgb: string, wide: number): Painted | HTMLImageElement | null {
+  const arch = gameSheet(`tightfit/arch-${n}`);
+  if (!arch) return null;
+  const size = wide > arch.naturalWidth * 0.55 ? 1 : wide > arch.naturalWidth * 0.28 ? 2 : 4;
+  const known = arches.get(`${n}:${rgb}:${size}`);
+  if (known) return known;
+  const canvas = artCanvas(Math.round(arch.naturalWidth / size), Math.round(arch.naturalHeight / size));
+  const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
+  if (!canvas || !c) return arch;
+  const { width: w, height: h } = canvas;
+  c.imageSmoothingQuality = "high";
+  c.drawImage(arch, 0, 0, w, h);
+  // Added light, then cut back to the rock's own shape.
+  c.globalCompositeOperation = "lighter";
+  for (const x of [0.08, 0.92]) {
+    const g = c.createRadialGradient(w * x, h * 0.86, 0, w * x, h * 0.86, w * 0.34);
+    g.addColorStop(0, `rgba(${rgb},0.62)`);
+    g.addColorStop(0.5, `rgba(${rgb},0.26)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g;
+    c.fillRect(0, h * 0.4, w, h * 0.6);
+  }
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(arch, 0, 0, w, h);
+  // Its outer edges melt into the arch behind, where a wide screen shows them.
+  const edge = c.createLinearGradient(0, 0, w, 0);
+  for (const [at, alpha] of [
+    [0, 0],
+    [0.07, 1],
+    [0.93, 1],
+    [1, 0],
+  ] as const)
+    edge.addColorStop(at, `rgba(0,0,0,${alpha})`);
+  c.fillStyle = edge;
+  c.fillRect(0, 0, w, h);
+  const lit = finished(canvas);
+  arches.set(`${n}:${rgb}:${size}`, lit);
+  return lit;
+}
 
 /** The arches, the light in their crystals and the studs of the path, `run` units further along than at the start; only those nearer than `from`. */
 function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
   const bay = Math.floor(run / BAY);
   const off = run - bay * BAY;
-  for (let i = 11; i >= -2; i--) {
+  // Canvas pixels to a world px, for the size of picture to draw from.
+  const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  const dense = m?.a || 2;
+  const lift = m?.f ?? 0;
+  for (let i = 6; i >= -2; i--) {
     const z = i * BAY - off;
     if (z > from || z <= to || z < -44) continue;
     const k = scaleAt(z);
-    const fog = clamp01(1.15 - z / 150);
+    const fog = clamp01(1.15 - z / 135);
     const nth = bay + i;
     ctx.save();
     ctx.globalAlpha = fog;
-    // The path: a cut stone set in the floor each bay, either side.
-    const k1 = scaleAt(z + 7);
-    const k2 = scaleAt(z + 3.5);
-    for (const a of [-1, 1]) {
+    // The path: two cut stones to a bay set in the floor, either side; the near ones throw a little light.
+    for (const far of [z + BAY / 2, z]) {
+      const k0 = scaleAt(far);
+      const k1 = scaleAt(far + 7);
+      const k2 = scaleAt(far + 3.5);
       const y = FLOOR - 9;
-      if (z < 60) softGlow(ctx, v.x + a * 90 * k, v.y + y * k - 14 * k, 34 * k, rgb, 0.55);
-      ctx.beginPath();
-      ctx.moveTo(v.x + a * 90 * k, v.y + y * k);
-      ctx.lineTo(v.x + a * 98 * k2, v.y + y * k2);
-      ctx.lineTo(v.x + a * 90 * k1, v.y + y * k1);
-      ctx.lineTo(v.x + a * 82 * k2, v.y + y * k2);
-      ctx.closePath();
-      ctx.fillStyle = "#dcfff4";
-      ctx.fill();
+      for (const a of [-1, 1]) {
+        if (far < 34) softGlow(ctx, v.x + a * 90 * k0, v.y + y * k0 - 14 * k0, 34 * k0, rgb, 0.55);
+        ctx.beginPath();
+        ctx.moveTo(v.x + a * 90 * k0, v.y + y * k0);
+        ctx.lineTo(v.x + a * 98 * k2, v.y + y * k2);
+        ctx.lineTo(v.x + a * 90 * k1, v.y + y * k1);
+        ctx.lineTo(v.x + a * 82 * k2, v.y + y * k2);
+        ctx.closePath();
+        ctx.fillStyle = "#dcfff4";
+        ctx.fill();
+      }
     }
     // 64 by 84 units, its foot 18 under the crystal. Only its rock is drawn: the picture is clear inside the arch, and a near one
     // would lay that over the whole screen. Three arches, either way round, so the cave does not repeat.
-    const arch = gameSheet(`tightfit/arch-${((nth % 3) + 3) % 3}`);
+    const which = ((nth % 3) + 3) % 3;
+    const arch = litArch(which, rgb, 640 * k * dense);
     ctx.translate(v.x, v.y + (DROP - 660) * k);
     if (nth & 1) ctx.scale(-1, 1);
     if (arch) {
-      const { naturalWidth: rw, naturalHeight: rh } = arch;
-      for (const [px, py, pw, ph] of ARCH_PARTS) ctx.drawImage(arch, px * rw, py * rh, pw * rw, ph * rh, (px - 0.5) * 640 * k, py * 840 * k, pw * 640 * k, ph * 840 * k);
+      const [rw, rh] = "naturalWidth" in arch ? [arch.naturalWidth, arch.naturalHeight] : [arch.width, arch.height];
+      // The bands meet on whole canvas pixels, so no seam shows between them.
+      const foot0 = v.y + (DROP - 660) * k;
+      const snap = (share: number) => (Math.round((foot0 + share * 840 * k) * dense + lift) - lift) / dense - foot0;
+      const piece = (from: number, to: number, y0: number, y1: number, top: number, high: number) =>
+        ctx.drawImage(arch, from * rw, y0 * rh, (to - from) * rw, (y1 - y0) * rh, (from - 0.5) * 640 * k, top, (to - from) * 640 * k, high);
+      let y0 = 0;
+      let top = snap(0);
+      ARCH_BANDS.forEach((y1, b) => {
+        const next = snap(y1);
+        const [l, r] = ARCH_ROCK[which]![b]!;
+        if (next > top) {
+          if (r - l < 0.01) piece(0, 1, y0, y1, top, next - top);
+          else {
+            piece(0, l, y0, y1, top, next - top);
+            piece(r, 1, y0, y1, top, next - top);
+          }
+        }
+        y0 = y1;
+        top = next;
+      });
     } else {
       ctx.strokeStyle = "#1a5a50";
       ctx.lineWidth = 34 * k;
@@ -186,8 +289,6 @@ function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number,
       ctx.lineTo(270 * k, 830 * k);
       ctx.stroke();
     }
-    // The big crystals at its feet throw the level's light.
-    for (const a of [-1, 1]) softGlow(ctx, a * 270 * k, 720 * k, 150 * k, rgb, 0.42 * fog);
     ctx.restore();
   }
 }
@@ -287,6 +388,51 @@ function litSteel(rgb: string): ArtCanvas | null {
   return canvas;
 }
 
+const cutWalls = new Map<string, Painted>();
+/**
+ * The jade with its hole left out and the seams of the squares left in (so a hole's size can be counted), painted once a wall:
+ * cutting it afresh each frame is slow. The hole's bright edge is drawn live over it. The last few are kept.
+ */
+function cutWall(rgb: string, hole: number): Painted | null {
+  const key = `${rgb}:${hole}`;
+  const known = cutWalls.get(key);
+  if (known) return known;
+  const lit = litSteel(rgb);
+  const canvas = lit && artCanvas(lit.width, lit.height);
+  const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
+  if (!lit || !canvas || !c) return null;
+  const { w, h } = holeSize(hole);
+  const side = CUBE * 10;
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = "copy";
+  c.drawImage(lit, 0, 0);
+  // The wall is 460 by 470, the hole's middle 230 across and 330 down it.
+  c.setTransform(canvas.width / 460, 0, 0, canvas.height / 470, 0, 0);
+  const at = (x: number, y: number): [number, number] => [230 + (x - w / 2) * side, 330 + (y - h / 2) * side];
+  c.globalCompositeOperation = "source-over";
+  c.strokeStyle = "rgba(1,20,18,0.8)";
+  c.lineWidth = 1.6;
+  c.beginPath();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(hole & (1 << (y * TF_SIDE + x)))) c.rect(...at(x, y), side, side);
+  c.stroke();
+  c.globalCompositeOperation = "destination-out";
+  c.fillStyle = "#000";
+  c.beginPath();
+  for (const loop of tightFitHoleLoops(hole)) {
+    loop.forEach(([x, y], i) => (i ? c.lineTo(...at(x, y)) : c.moveTo(...at(x, y))));
+    c.closePath();
+  }
+  c.fill("evenodd");
+  if (cutWalls.size > 3) {
+    const [old, picture] = cutWalls.entries().next().value!;
+    if ("close" in picture) picture.close();
+    cutWalls.delete(old);
+  }
+  const cut = finished(canvas);
+  cutWalls.set(key, cut);
+  return cut;
+}
+
 function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFitWall, o: WallLook): void {
   if (o.alpha <= 0) return;
   const { w, h } = holeSize(wall.hole);
@@ -334,25 +480,24 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
     });
   ctx.restore();
   // The jade, with the hole left out.
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x0, y0, wide, high);
-  outline(front);
-  ctx.clip("evenodd");
-  const lit = litSteel(o.rgb);
-  if (lit) ctx.drawImage(lit, x0, y0, wide, high);
+  const cut = cutWall(o.rgb, wall.hole);
+  if (cut) ctx.drawImage(cut, x0, y0, wide, high);
   else {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x0, y0, wide, high);
+    outline(front);
+    ctx.clip("evenodd");
     ctx.translate(x0, y0);
     paintSteel(ctx, wide, high, o.rgb);
     ctx.translate(-x0, -y0);
+    ctx.strokeStyle = "rgba(1,20,18,0.8)";
+    ctx.lineWidth = Math.max(0.8, 1.6 * k);
+    ctx.beginPath();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(wall.hole & (1 << (y * TF_SIDE + x)))) ctx.rect(front.x(x), front.y(y), side * k, side * k);
+    ctx.stroke();
+    ctx.restore();
   }
-  // The seams of the squares left in, so a hole's size can be counted.
-  ctx.strokeStyle = "rgba(1,20,18,0.8)";
-  ctx.lineWidth = Math.max(0.8, 1.6 * k);
-  ctx.beginPath();
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(wall.hole & (1 << (y * TF_SIDE + x)))) ctx.rect(front.x(x), front.y(y), side * k, side * k);
-  ctx.stroke();
-  ctx.restore();
   // The lit edge: its middle line stands on the hole's own edge.
   softGlow(ctx, v.x, v.y + DROP * k, side * 1.9 * k, o.hotRgb, 0.5);
   ctx.beginPath();
@@ -414,6 +559,8 @@ export interface CrystalLook {
   /** Flying apart, 0 to 1. */
   split?: number;
   alpha?: number;
+  /** Without the light round it. */
+  bare?: boolean;
 }
 
 const FACE_LIGHT: readonly (readonly [string, string])[] = [
@@ -464,7 +611,7 @@ export function drawCrystal(ctx: CanvasRenderingContext2D, cubes: readonly Tight
   ctx.save();
   ctx.globalAlpha *= o.alpha ?? 1;
   ctx.lineJoin = "round";
-  softGlow(ctx, o.x, o.y, size * 2.6, AMBER, 0.42);
+  if (!o.bare) softGlow(ctx, o.x, o.y, size * 2.6, AMBER, 0.42);
   for (const cell of cells)
     for (const { pts } of cell.faces) {
       const [a, b, , d] = pts as [P3, P3, P3, P3];
@@ -496,21 +643,24 @@ export function drawCrystal(ctx: CanvasRenderingContext2D, cubes: readonly Tight
       face();
       ctx.fillStyle = g;
       ctx.fill();
-      // The core's light through the glass, and one hard glint.
-      ctx.save();
-      ctx.clip();
+      // The core's light through the glass, and one hard glint along the top of a front (filled straight: a clip a face is slow).
       const cx = (x0 + x1) / 2;
       const cy = (y0 + y1) / 2;
       const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.72);
       core.addColorStop(0, light === 1 ? "rgba(255,240,150,0.6)" : "rgba(255,206,90,0.4)");
       core.addColorStop(1, "rgba(255,190,60,0)");
       ctx.fillStyle = core;
-      ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fill();
       if (light === 3) {
-        ctx.fillStyle = "rgba(255,255,240,0.4)";
-        ctx.fillRect(x0 + (x1 - x0) * 0.12, y0 + (y1 - y0) * 0.1, (x1 - x0) * 0.5, Math.max(1, size * 0.05));
+        const [p, q, , r] = s as [[number, number], [number, number], [number, number], [number, number]];
+        const on = (m: number, n: number): [number, number] => [p[0] + (q[0] - p[0]) * m + (r[0] - p[0]) * n, p[1] + (q[1] - p[1]) * m + (r[1] - p[1]) * n];
+        ctx.beginPath();
+        ctx.moveTo(...on(0.12, 0.13));
+        ctx.lineTo(...on(0.62, 0.13));
+        ctx.strokeStyle = "rgba(255,255,240,0.4)";
+        ctx.lineWidth = Math.max(1, size * 0.05);
+        ctx.stroke();
       }
-      ctx.restore();
       face();
       ctx.strokeStyle = "rgba(255,214,110,0.45)";
       ctx.lineWidth = size * 0.1;
@@ -519,6 +669,33 @@ export function drawCrystal(ctx: CanvasRenderingContext2D, cubes: readonly Tight
       ctx.lineWidth = Math.max(1, size * 0.042);
       ctx.stroke();
     }
+  ctx.restore();
+}
+
+let still: { key: string; picture: Painted } | null = null;
+/** The crystal while nothing about it moves: painted once and kept, for as long as it stands as it is. */
+function drawStillCrystal(ctx: CanvasRenderingContext2D, cubes: readonly TightFitCube[], o: CrystalLook): void {
+  const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
+  const half = o.side * 3.2;
+  const wide = m ? Math.ceil(half * 2 * m.a) : 0;
+  if (!m || m.b || m.c || m.a !== m.d || wide < 8) return drawCrystal(ctx, cubes, o);
+  // The picture's corner on a whole canvas pixel, so the blit is a straight copy.
+  const left = Math.round((o.x - half) * m.a + m.e);
+  const top = Math.round((o.y - half) * m.a + m.f);
+  const key = `${cubes.join("|")};${o.x},${o.y},${o.vx},${o.vy},${o.side},${o.lean ?? 0};${m.a},${m.e - left},${m.f - top}`;
+  if (still?.key !== key) {
+    const canvas = artCanvas(wide, wide);
+    const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
+    if (!canvas || !c) return drawCrystal(ctx, cubes, o);
+    c.setTransform(m.a, 0, 0, m.a, m.e - left, m.f - top);
+    drawCrystal(c, cubes, { ...o, bare: true });
+    if (still && "close" in still.picture) still.picture.close();
+    still = { key, picture: finished(canvas) };
+  }
+  softGlow(ctx, o.x, o.y, o.side * 2.6, AMBER, 0.42);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(still.picture, left, top);
   ctx.restore();
 }
 
@@ -722,7 +899,7 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
     const k = Math.max(0, 1 - past / 16) * 5;
     ctx.translate((scatter(past, 1) - 0.5) * 2 * k, (scatter(past, 2) - 0.5) * 2 * k);
   }
-  deviceLayer(ctx, `tightfit:${s.level}:${sheetsReady(["tightfit/cave"])}`, (c) => paintCave(c, v, s.level));
+  drawCave(ctx, v, s.level);
   // The wall slows into view, keeps an even pace, and once met rushes by.
   const wz = met ? -past * (met.ok ? 2.3 : 0) : deep * (s.z / total);
   const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 14);
@@ -744,8 +921,8 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   const lean = met ? 0 : LEAN * (1 - easeStep(near, 0.78, 0.2)) * (on && !opts.still ? easeStep(age, 0, 14) : 1);
   const base = { x: v.x, y: cy, vx: v.x, vy: v.y, side: CUBE * 10 };
   const cubes = tfCubes(wall.cubes, s.way);
-  const crystal = () =>
-    drawCrystal(ctx, cubes, {
+  const crystal = () => {
+    const how: CrystalLook = {
       ...base,
       lean,
       // The turn has been made in the sim: what is left of it is drawn back.
@@ -753,7 +930,11 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
       grow: stays ? 1 : met ? (met.ok ? 1 - 0.75 * easeStep(past, 10, 10) : 1) : opts.still || on ? 1 : 0.35 + 0.65 * easeStep(age, 0, 12),
       split: met && !met.ok ? easeStep(past, 0, 30) : 0,
       alpha: stays ? 1 : met ? (met.ok ? 1 - easeStep(past, 12, 8) : 1 - easeStep(past, 28, 16)) : opts.still || on ? 1 : easeStep(age, 0, 8),
-    });
+    };
+    // It rights itself as it comes on and as the wall nears.
+    const moves = how.turn || how.split || how.grow !== 1 || how.alpha !== 1 || (lean !== 0 && (near > 0.78 || (on && age < 14)));
+    (moves ? drawCrystal : drawStillCrystal)(ctx, cubes, how);
+  };
   if (met && !met.ok) {
     drawWall(ctx, v, wall, look);
     crystal();
@@ -786,7 +967,7 @@ const lastWall = (s: TightFitState): { wall: TightFitWall; way: number } => {
 };
 
 function drawLoss(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitView, e: number): void {
-  deviceLayer(ctx, `tightfit:loss:${sheetsReady(["tightfit/cave"])}`, (c) => paintCave(c, v, "loss"));
+  drawCave(ctx, v, "loss");
   const { wall, way } = lastWall(s);
   const cy = v.y + DROP;
   const z = 5 + 5.5 * easeStep(e, 0, 0.8);

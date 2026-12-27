@@ -161,6 +161,23 @@ await cut(fitRaw, "box", "tightfit/box", 780, 84, (ctx) => {
   ctx.globalAlpha = 1;
 });
 for (const arch of ["arch-0", "arch-1", "arch-2"]) await cut(fitRaw, arch, `tightfit/${arch}`, 800, 80);
-await cut(fitRaw, "cave", "tightfit/cave", 780, 78);
+// The two round reflections of the lamps on the cave's floor are covered with the floor beside them, soft at the edge.
+await cut(fitRaw, "cave", "tightfit/cave", 780, 78, (ctx) => {
+  for (const [x, y, r, from] of [
+    [535, 1345, 92, 420],
+    [203, 1545, 104, 345],
+  ] as const) {
+    const patch = createCanvas(r * 2, r * 2);
+    const c = patch.getContext("2d");
+    c.drawImage(ctx.canvas, from - r, y - r, r * 2, r * 2, 0, 0, r * 2, r * 2);
+    const soft = c.createRadialGradient(r, r, r * 0.68, r, r, r);
+    soft.addColorStop(0, "#000");
+    soft.addColorStop(1, "rgba(0,0,0,0)");
+    c.globalCompositeOperation = "destination-in";
+    c.fillStyle = soft;
+    c.fillRect(0, 0, r * 2, r * 2);
+    ctx.drawImage(patch, x - r, y - r);
+  }
+});
 await cut(fitRaw, "wall", "tightfit/wall", 828, 84);
 sky("sky-win", 585, 1188);
