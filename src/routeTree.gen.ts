@@ -36,6 +36,7 @@ import { Route as ReplayLabRouteImport } from './routes/replay-lab'
 import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as SquadRouteImport } from './routes/squad'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TiersRouteImport } from './routes/tiers'
 import { Route as TournamentRouteImport } from './routes/tournament'
@@ -180,6 +181,11 @@ const ShopRoute = ShopRouteImport.update({
   path: '/shop',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SquadRoute = SquadRouteImport.update({
+  id: '/squad',
+  path: '/squad',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -249,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/rooms': typeof RoomsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/squad': typeof SquadRoute
   '/terms': typeof TermsRoute
   '/tiers': typeof TiersRoute
   '/tournament': typeof TournamentRoute
@@ -286,6 +293,7 @@ export interface FileRoutesByTo {
   '/rooms': typeof RoomsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/squad': typeof SquadRoute
   '/terms': typeof TermsRoute
   '/tiers': typeof TiersRoute
   '/tournament': typeof TournamentRoute
@@ -324,6 +332,7 @@ export interface FileRoutesById {
   '/rooms': typeof RoomsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/squad': typeof SquadRoute
   '/terms': typeof TermsRoute
   '/tiers': typeof TiersRoute
   '/tournament': typeof TournamentRoute
@@ -363,6 +372,7 @@ export interface FileRouteTypes {
     | '/rooms'
     | '/settings'
     | '/shop'
+    | '/squad'
     | '/terms'
     | '/tiers'
     | '/tournament'
@@ -400,6 +410,7 @@ export interface FileRouteTypes {
     | '/rooms'
     | '/settings'
     | '/shop'
+    | '/squad'
     | '/terms'
     | '/tiers'
     | '/tournament'
@@ -437,6 +448,7 @@ export interface FileRouteTypes {
     | '/rooms'
     | '/settings'
     | '/shop'
+    | '/squad'
     | '/terms'
     | '/tiers'
     | '/tournament'
@@ -475,6 +487,7 @@ export interface RootRouteChildren {
   RoomsRoute: typeof RoomsRoute
   SettingsRoute: typeof SettingsRoute
   ShopRoute: typeof ShopRoute
+  SquadRoute: typeof SquadRoute
   TermsRoute: typeof TermsRoute
   TiersRoute: typeof TiersRoute
   TournamentRoute: typeof TournamentRoute
@@ -676,6 +689,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ShopRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/squad': {
+      id: '/squad'
+      path: '/squad'
+      fullPath: '/squad'
+      preLoaderRoute: typeof SquadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -763,6 +783,7 @@ const rootRouteChildren: RootRouteChildren = {
   RoomsRoute: RoomsRoute,
   SettingsRoute: SettingsRoute,
   ShopRoute: ShopRoute,
+  SquadRoute: SquadRoute,
   TermsRoute: TermsRoute,
   TiersRoute: TiersRoute,
   TournamentRoute: TournamentRoute,

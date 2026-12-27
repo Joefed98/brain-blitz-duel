@@ -93,6 +93,8 @@ interface JsonItem {
 const ITEMS = [
   ...(JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: JsonItem[] }).items,
   ...(JSON.parse(readFileSync("docs/art/wave-4/catalogue.json", "utf8")) as { items: JsonItem[] }).items,
+  // Joe's approval, 27 Dec 2026: the Joulz cast's six characters (docs/cast/README.md), 118 → 124.
+  ...(JSON.parse(readFileSync("docs/art/wave-6/catalogue.json", "utf8")) as { items: JsonItem[] }).items,
 ];
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -154,7 +156,7 @@ async function pureChecks(): Promise<void> {
     const slots = await import("../src/lib/economy/slots");
     // 111 → 118: the seven Season 1 frames (W4d) in docs/art/wave-4/catalogue.json after the Championship frame, the counts
     // following both files (approved by Joe, 11 Nov 2026).
-    check(ITEMS.length === 118, `the catalogue files hold 118 items (110 → 111: the Championship frame, Joe's approval, 11 Nov 2026; → 118: the seven Season 1 frames, W4d) (${ITEMS.length})`);
+    check(ITEMS.length === 124, `the catalogue files hold 124 items (110 → 111: the Championship frame, Joe's approval, 11 Nov 2026; → 118: the seven Season 1 frames, W4d; → 124: the Joulz cast, Joe's approval, 27 Dec 2026) (${ITEMS.length})`);
     check(new Set(ITEMS.map((i) => i.id)).size === ITEMS.length, "catalogue.json: every id is unique");
     check(ITEMS.every((i) => (slots.ITEM_KINDS as readonly string[]).includes(i.kind)), "every kind is in ITEM_KINDS");
     check(ITEMS.every((i) => (slots.ITEM_SOURCES as readonly string[]).includes(i.source)), "every source is in ITEM_SOURCES");
@@ -262,11 +264,12 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     });
     check(mismatches.length === 0, `every item matches catalogue.json field for field${mismatches.length ? ` (${mismatches.slice(0, 4).join("; ")})` : ""}`);
     const count = (where: string) => Number(q(`SELECT count(*) FROM catalogue_items WHERE ${where}`));
-    check(count("source = 'shop'") === 52, "52 shop items");
+    // Joe's approval, 27 Dec 2026 (the Joulz cast): Luna, Surge and Bank in the Shop (52 → 55, 15 → 17 Elite, 7 → 8 Legendary), Relay and Veil on the free track (10 → 12).
+    check(count("source = 'shop'") === 55, "55 shop items");
     check(count("source = 'shop' AND rarity = 'epic' AND price_coins = 1000") === 30, "30 Epic at 1,000");
-    check(count("source = 'shop' AND rarity = 'elite' AND price_coins = 1600") === 15, "15 Elite at 1,600");
-    check(count("source = 'shop' AND rarity = 'legendary' AND price_coins = 2800") === 7, "7 Legendary at 2,800");
-    check(count("source = 'pass-free'") === 10, "10 free-track items");
+    check(count("source = 'shop' AND rarity = 'elite' AND price_coins = 1600") === 17, "17 Elite at 1,600");
+    check(count("source = 'shop' AND rarity = 'legendary' AND price_coins = 2800") === 8, "8 Legendary at 2,800");
+    check(count("source = 'pass-free'") === 12, "12 free-track items");
     check(count("source = 'pass-premium'") === 30, "30 premium-track items");
     // 18 → 25: the seven Season 1 frames, earned at a season's end, added to docs/art/wave-4/catalogue.json (approved by Joe, 11 Nov 2026; wave 4 W4d).
     check(count("source IN ('free-starter', 'earned-season-peak-tier', 'earned-founding-player', 'earned-top-500')") === 25, "25 free or earned");
@@ -277,10 +280,10 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
 
     const shopIds = ITEMS.filter((i) => i.source === "shop").map((i) => i.id).sort().join();
     const shop = await data.readShopItems(admin);
-    check(!shop.error && shop.data.map((r) => r.id).sort().join() === shopIds, "the shop query (server) returns exactly the 52 shop items");
+    check(!shop.error && shop.data.map((r) => r.id).sort().join() === shopIds, "the shop query (server) returns exactly the 55 shop items");
     const anonShop = await deviceDb(null).from("catalogue_shop").select("id, exclusive, source");
     const anonRows = (anonShop.data ?? []) as { id: string; exclusive: boolean; source: string }[];
-    check(!anonShop.error && anonRows.map((r) => r.id).sort().join() === shopIds && anonRows.every((r) => !r.exclusive && r.source === "shop"), "the shop query (a phone) returns the same 52, none exclusive");
+    check(!anonShop.error && anonRows.map((r) => r.id).sort().join() === shopIds && anonRows.every((r) => !r.exclusive && r.source === "shop"), "the shop query (a phone) returns the same 55, none exclusive");
     check(Number(q(`SELECT count(*) FROM catalogue_shop WHERE exclusive OR source <> 'shop'`)) === 0, "no shop query row is exclusive");
 
     const base = `INSERT INTO catalogue_items (id, name, kind, slot, rarity, source, pass_level, price_coins, animated, exclusive) VALUES`;

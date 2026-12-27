@@ -42,7 +42,7 @@ function SettingsRoute() {
   const [intro, setIntro] = useState(false);
   const [deleted, setDeleted] = useState<string | null>(null);
   const back = () => backFromSettings(router as never);
-  const section = Route.useSearch().section;
+  const { section } = Route.useSearch() as { section?: keyof typeof SECTIONS };
   useEffect(() => {
     if (!section) return;
     const frame = requestAnimationFrame(() => document.querySelector(SECTIONS[section])?.scrollIntoView({ block: "start" }));

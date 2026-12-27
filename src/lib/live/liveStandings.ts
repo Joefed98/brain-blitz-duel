@@ -18,6 +18,8 @@ export interface LiveStandingPlayer {
   display_name: string | null;
   status: string;
   submitted_round?: number | null;
+  /** The character they play as (a catalogue item id; Follow draws it). */
+  character_id?: string | null;
 }
 
 export type LiveRowState = "you" | "finished" | "playing";

@@ -2,6 +2,7 @@
  * Captain Joulz from above in Night Shift: the shared drawing (`captain2d.renderer.ts`) as one of the heist's sprites,
  * with a thin cyan line round him so he shows on the dark floor. Display only.
  */
+import { suitFor } from "./cast/castSuit.renderer";
 import { drawCaptainAbove, type CaptainDrawing } from "./captain2d.renderer";
 import { aboveSack1 } from "./captain2d/aboveSack1.data";
 import { aboveSack2 } from "./captain2d/aboveSack2.data";
@@ -28,5 +29,5 @@ export function ns2Captain(rot: number, pose: Ns2Pose, loot: number, foot: numbe
     g.scale(-1, 1);
     drawCaptainAbove(g, drawing, 0, 0, { across: ACROSS });
   };
-  return ns2Sprite(`captain:${drawing.name}:${turn.toFixed(2)}:${other}`, scale, paint, "#35E6FF");
+  return ns2Sprite(`captain:${suitFor(drawing.name)?.who ?? ""}:${drawing.name}:${turn.toFixed(2)}:${other}`, scale, paint, "#35E6FF");
 }

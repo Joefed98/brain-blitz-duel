@@ -77,6 +77,8 @@ import { ConnectionLost, type LostRoom } from "@/components/duel/ConnectionLost"
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 import { EventTicker } from "@/components/live/EventTicker";
+import { characterIn, characterOf } from "@/lib/arcade/cast/cast";
+import { useSeatCharacters } from "@/lib/squad/useCharacter";
 import { endedOut } from "@/lib/live/ticker/rules";
 import { hasTickerRoom } from "@/lib/live/ticker/room";
 import { useTickerOn } from "@/lib/live/ticker/useTickerOn";
@@ -725,7 +727,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           round,
           roundCount: duel.round_count ?? TOTAL_ROUNDS,
           me: { key: String(mySlot), colour: racerColour(looks.get(mySlot)?.colour) },
-          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour), name: p.display_name })),
+          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour), name: p.display_name, ...(characterIn(puzzle.type, characterOf(p.character_id)) ? { character: p.character_id } : {}) })),
           scoreMax: liveScoreMax(puzzle.type),
           roundStartMs: phaseStart,
           roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle),
@@ -739,6 +741,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         }
       : null;
   useRaceFeed(raceInput);
+  // Who each seat plays as (docs/cast/README.md; display only), the seat's stored character on every phone, this one included.
+  useSeatCharacters(duel?.status === "in_progress" && me && puzzle ? puzzle.type : null, me?.character_id ?? null, roomPlayers.map((p) => p.character_id ?? null));
   // The ghosts' layer (stage 3 PR 4, useGhostLayer.ts): drawn only in a room's course round; a rated match against a recorded
   // run adds the run's ghost, never in the dark final round.
   useGhostLayer({
