@@ -3,8 +3,8 @@
 **For the live server session, to take into `docs/live/server-plan.md` after the deploy.** Written 27 December 2026 beside the Bluff mockups.
 Nothing here is built, and this file changes nothing by itself.
 
-**What Joe agreed (26 December 2026):** secret dice go into the server plan. **What he hasn't seen yet:** the way of doing it below. The
-Bluff room rules it serves are on the second pass of the mockups, and are waiting for his view.
+**What Joe agreed (26 December 2026):** secret dice go into the server plan. **What he hasn't seen yet:** the way of doing it below. He gave
+Bluff the traditional rules on 27 December, and this file follows them.
 
 It was written against the plan as it stood on 26 December (sections 1 to 17) and the live code at `832248738`. File names below are from
 there. Check them again before building.
@@ -17,7 +17,7 @@ there. Check them again before building.
 | Section 10, the options | Option C: "Agreed for hidden dice, section 18. Blockzone's pieces are a separate decision" |
 | Section 10, "Knowing what is coming" | Add Bluff: without section 18, every die on the table |
 | Section 9, step 2 | "Anything one player may know and another may not never comes from the seed: section 18" |
-| Section 12, the rules | A room's game may have secrets, and a moment when everybody answers at once: section 18 |
+| Section 12, the rules | A room's game may have secrets, one seat in turn, and a call open to the others: section 18 |
 
 Then delete this file, so that there is one place to read.
 
@@ -66,26 +66,16 @@ So the state is the same on the server, on every phone, on a TV and in the repla
 9. **The same pause every time.** The reveal comes a fixed time after the call, whatever the dice are, so the wait says nothing.
 10. **Older matches are untouched.** A game that declares no secrets sends, stores and replays exactly what it does now.
 
-#### Answering in secret
-
-Bluff has two moments when players answer at once and nobody may see the others' answers.
-
-| Moment | Who | What exists |
-|---|---|---|
-| The opening bid, every hand | Two players | `sealed(state)` in the two-player contract does this. `openedTurnsGame` covers only the start of a match, so Bluff is a `FieldGame` of its own |
-| Backing True or Lie! | Everybody but the bidder and the caller, in a room | Nothing. `CrowdGame` has no sealed moment |
-
-For a room, the simplest way is to **hold the answers at the server and play them all on the tick the moment closes**. Nobody's copy has
-to stand still, and the frame stays the same for everybody. It may say who has answered, never what. A later answer than the
-close doesn't count.
-
 #### Turns in a room
 
-`CrowdGame` hears every seat all the time. Bluff at three or more needs three things there:
+`CrowdGame` hears every seat all the time. Bluff at three or more needs four things there:
 
-- **One seat on the spot**, with a clock (four seconds, a trial). Other seats' bids are dropped before the game and the record see them, as
-  `counts` does for two players.
-- **A clock that decides.** Out of time is a call.
+- **One seat on the spot**, with a clock (eight seconds, a trial). Other seats' bids and challenges are dropped before the game and the record see
+  them, as `counts` does for two players.
+- **One call open to the others.** Exact may come from any seat but the bidder and the seat on the spot, from the moment the bid lands until the
+  answer does. An answer lands no sooner than 1.5 s after the bid. The first Exact on a settled tick has it, and on one tick the seat that comes first after the one on the
+  spot.
+- **A clock that decides.** Out of time is a challenge.
 - **A seat that has gone is passed over at once.** Its dice for this hand still count, because they were dealt. After ten seconds the
   seat leaves, and the next hand is dealt for those still there.
 
@@ -124,10 +114,10 @@ Two people in one room can tell each other their dice. A program can still work 
 1. Secrets for two players: the match key, the draw, the private message, the reveal event, the check when a match is stored. With a toy
    game in `scripts/live-field-toys.ts` and the proofs above.
 2. Bluff for two on it, in friendly rooms.
-3. Secrets, the sealed moment and turns in the room-sized match, with a toy game in `scripts/live-crowd-toy.ts`.
+3. Secrets, turns and the open call in the room-sized match, with a toy game in `scripts/live-crowd-toy.ts`.
 4. Bluff for a room.
 
-Steps 3 and 4 wait for Joe's view of Bluff's room rules.
+Bluff's rules in full are in `docs/design/mockups-dec-2026/versus-games/README.md`.
 
 ## For Joe, when it is taken in
 

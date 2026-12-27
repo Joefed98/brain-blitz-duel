@@ -7,17 +7,19 @@ needs its own session and branch.
 (`scripts/live-play-server.ts` on `claude/live-consolidation-dec26`, used by `scripts/live-rally-play.ts`), with `?lag=80` to add delay and
 the numbers as options.
 
-**Build:** plain triangles on a flat sky, the ring, the storm, five cells each. One thumb: slide to steer, lift to fire. The rules
+**Build:** plain triangles on a flat sky, the ring, the storm, five cells each. Tilt to steer and tap to fire, with
+slide to steer and lift to fire for anyone without tilt. How a tilt becomes an input is in the README. The rules
 are on the gallery page, and rough numbers are in `source/measure/spitfire.mjs`.
 
-**Try both controls**, switched by an option: one thumb (lift to fire), and slide plus a guns button.
+**Try both controls against each other**, tilt against thumb, with the steadying rule on and off, and store which one each player used.
 
 **What it has to answer:**
 
-1. Can people keep a rival in the beam with a thumb, without being told how?
-2. Does lifting to fire feel like nerve, or do people fire by accident?
+1. Can people keep a rival in the beam by tilting, without being told how?
+2. How much do real hands shake, and does the better control win? The scripted figure rests on a guess.
 3. Does the better player win? Scripted ones only managed 61 in 100 against a beginner.
 4. Do rounds end before the clock? Half the scripted ones didn't.
 5. Is it still fair and fun with 80 ms added, and with 160?
+6. Does tilting hold up sitting, standing and lying down, and does an iPhone ask for motion again another day?
 
 **Then stop.** If 1, 2 or 3 is a no, change the aim or drop the game before drawing anything else.
