@@ -116,7 +116,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | No backtracking | Draw the whole path without undoing a step. | Classic | Clean | finish, `cleanPath` = 1 |  | `trail.no-backtracking` |
-| Trailblazer | Finish the path within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `trail.trailblazer` |
+| Trailblazer | Finish the path within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 40 s) |  | `trail.trailblazer` |
 
 #### Loopline (`fences`)
 
