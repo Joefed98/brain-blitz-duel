@@ -349,7 +349,7 @@ export const ARCADE_GAME_WORLDS = {
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
   swerve: "space",
   // Stampede (Action, 27 Dec 2026): a city road at night over the water.
-  stampede: "space",
+  stampede: "realworld",
   // Gold Rush (Retro, Dec 2026): a pixel dig under a dusk sky.
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.

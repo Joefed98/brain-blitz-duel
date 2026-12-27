@@ -8,8 +8,10 @@ Its music bed is the silent slot `music_number_blowfirst`; until then it plays u
 |---|---|---|---|
 | `blowfirst.beat` | Who Blows First | Each beat of the rack: a dry, soft tick, the same every second | 90 ms |
 | `blowfirst.cut` | Who Blows First | A bomb cut in time: a clean snip and a falling hiss, pitched up the later the cut | 180 ms |
-| `blowfirst.wrong` | Who Blows First | The wrong bomb cut: a dull clunk, a lamp going out | 240 ms |
-| `blowfirst.blast` | Who Blows First | A bomb blows: a short, chesty bang inside the steel rack | 620 ms |
+| `blowfirst.call` | Who Blows First | Two bombs are ringed: a short two-note alarm, a question | 260 ms |
+| `blowfirst.named` | Who Blows First | The right one is named: a latch snapping shut | 240 ms |
+| `blowfirst.wrong` | Who Blows First | The wrong bomb cut or named, or a call missed: a dull clunk, a lamp going out | 240 ms |
+| `blowfirst.blast` | Who Blows First | A bomb blows: a short, chesty bang inside the wooden crate | 620 ms |
 | `blowfirst.finish` | Who Blows First | The rack is clear with a lamp lit: the lamps ring up one after another | 900 ms |
 | `blowfirst.fail` | Who Blows First | The last lamp goes out: the rack powers down | 900 ms |
 | `blowfirst.signature` | Who Blows First | The game’s own short signature (identity slot) | 800 ms |

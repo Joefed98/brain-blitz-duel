@@ -334,8 +334,8 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     cloud(c, T / 2, T / 2, 56, "#3A8BFF", 0.16);
   }, { fade: 0.25, spot: 0.35 }),
   // Vertigo (Action, Dec 2026): the dusk sky over the clouds, violet above, the sun's warm band low.
-  // Stampede: the evening sky over the water its road crosses.
-  stampede: bg((c) => vgrad(c, [[0, "#24477E"], [0.5, "#5A8FBF"], [1, "#1B3350"]]), { fade: 0.2 }),
+  // Stampede: the canyon's sky, its haze and its terracotta road.
+  stampede: bg((c) => vgrad(c, [[0, "#5AA9DA"], [0.4, "#F3CFA0"], [0.55, "#C4693A"], [1, "#6A3521"]]), { fade: 0.2 }),
   vertigo: bg((c) => {
     vgrad(c, [[0, "#121226"], [0.55, "#3A1F52"], [0.85, "#A43B6E"], [1, "#ED6B5A"]]);
     cloud(c, T / 2, T * 0.8, 60, "#FFA050", 0.18);
@@ -865,7 +865,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     grid(c, 14, "rgba(255,255,255,0.04)", 1, 7, 7);
   }),
   blowfirst: pz("number", (c) => {
-    board(c, "#1B2736", "#080D16", "rgba(120,160,200,0.3)");
+    board(c, "#4B5A26", "#14170A", "rgba(255,196,0,0.45)");
   }),
   snap: pz("speed", (c) => {
     board(c, "#3A2214", "#120B08", "rgba(255,138,61,0.45)", { inset: 6, radius: 14 });

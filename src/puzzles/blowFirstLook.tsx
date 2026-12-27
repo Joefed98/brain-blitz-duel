@@ -1,6 +1,6 @@
 /**
- * Who Blows First's look (blowRev 1): the mockup Joe picked (draft PR 1003), a steel charging rack of glass bombs, each with
- * a live charge in its glass and a bright number on it. The pictures are the mockup's own models, each part rendered alone
+ * Who Blows First's look (blowRev 1): the mockup Joe picked (draft PR 1003), glass bombs with a live charge in each and a
+ * bright number on it, set in its own place (Joe, 27 Dec 2026): an olive ammunition crate in hazard yellow, with caged lamps. The pictures are the mockup's own models, each part rendered alone
  * (public/number/blowfirst/, docs/design/looks-dec-2026/new-games-e/); the numbers and words are live text. Presentation
  * only: everything is drawn from the deal and the same replay the stage and the server run.
  */
@@ -42,6 +42,16 @@ export function BlowOrb({ bomb, age = 0, beat = 0, plate, hot, jam, state }: { b
   );
 }
 
+/** Round a bomb in a call: hazard stripes going round it while it can be named, a gold lock once it has been. */
+export function BlowRing({ open }: { open: boolean }) {
+  return (
+    <span className="blw-ring" data-ring={open ? "open" : "named"} aria-hidden="true">
+      <i />
+      <b>{open ? "1st?" : "1st"}</b>
+    </span>
+  );
+}
+
 /** The five shields: lamps along the top of the rack. A blast puts one out for good. */
 export function BlowLamps({ shields }: { shields: number }) {
   return (
@@ -54,15 +64,16 @@ export function BlowLamps({ shields }: { shields: number }) {
 }
 
 /** A still rack for the intro and the pictures: the same parts, no clock. */
-export function BlowStill({ bombs, ages, plates, tell, children }: { bombs: readonly Bomb[]; ages: readonly number[]; plates: boolean; tell?: boolean; children?: ReactNode }) {
+export function BlowStill({ bombs, ages, plates, tell, call, children }: { bombs: readonly Bomb[]; ages: readonly number[]; plates: boolean; tell?: boolean; call?: readonly number[]; children?: ReactNode }) {
   return (
     <div className="blw-still" aria-hidden="true">
       <div className="blw-rack" data-rows={Math.ceil(bombs.length / 2)}>
         {bombs.map((b, i) => (
-          <span key={i} className="blw-cell">
+          <span key={i} className="blw-cell" data-kind={bombLook(b)}>
             <span className="blw-orb">
               <BlowOrb bomb={b} age={ages[i] ?? 0} beat={i} plate={plates} hot={Boolean(tell && i === 0)} />
             </span>
+            {call?.includes(i) ? <BlowRing open /> : null}
           </span>
         ))}
       </div>
@@ -96,18 +107,17 @@ export function BlowFinish({ win, at, rows, still }: { win: boolean; at: number;
   );
 }
 
-/** The parts in the box's three windows: the finish and nerve, or the credit, then the slips the server stored. */
+/** The parts in the box's three windows: the finish and nerve, or the credit; then the calls named right, or the lamps out. */
 const PARTS: PartWords = [["Finish", "Rack cleared"], ["Nerve", "Nerve"], ["Progress", "Made safe"]];
 
 /** The performance box: the last bomb, opened and made safe, the score in its glass and the parts in its windows. */
 export function BlowBox() {
   const box = usePerformanceBox();
-  const rows = boxRows(box, PARTS, ["wrong", "Wrong taps"]).slice(0, 3);
-  // A win has room for one more: how many went on their last beat.
-  const last = box.stored["last"];
-  const total = box.stored["total"];
   const settled = box.stage === "ready" || box.still;
-  const more = rows.length < 3 && typeof last === "number" && typeof total === "number" ? [{ key: "last", name: settled ? "On the last beat" : "", text: settled ? `${last} of ${total}` : "", fact: false }] : [];
+  const rows = boxRows(box, PARTS).filter((row) => !row.fact);
+  const { called, calls, last, total } = box.stored;
+  const count = (key: string, name: string, n: unknown, of: unknown) => (typeof n === "number" && typeof of === "number" ? [{ key, name: settled ? name : "", text: settled ? `${n} of ${of}` : "", fact: false }] : []);
+  const windows = [...rows, ...count("called", "Named first", called, calls), ...count("last", "On the last beat", last, total)].slice(0, 3);
   return (
     <section className="blw-box" data-box="blowfirst" data-still={box.still || undefined} data-ready={box.stage === "ready" || undefined} data-result={box.outcome.result} aria-label="Your round">
       <img src={blowArt("box")} alt="" aria-hidden="true" draggable={false} />
@@ -116,7 +126,7 @@ export function BlowBox() {
         {/^\d+$/.test(box.score.text) ? <small>out of 200</small> : null}
       </strong>
       <ul>
-        {[...rows, ...more].map((row, i) => (
+        {windows.map((row, i) => (
           <li key={row.key} style={{ "--i": i } as CSSProperties}>
             <span>{row.name}</span>
             <b>{row.text}</b>

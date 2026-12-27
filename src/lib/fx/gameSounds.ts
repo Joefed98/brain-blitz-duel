@@ -3277,9 +3277,13 @@ export function stampedeSounds(): GameSounds<StState> {
       if (prev && state.tick > prev.tick) {
         if (state.acted && prev.acted && state.held !== prev.held) effectCue(state.held ? "stampede.pack" : "stampede.fan", 120);
         if (state.passed > prev.passed) {
-          const best = (state.gate?.pay ?? 0) >= 100;
-          effectCue(best ? "stampede.perfect" : "stampede.gate");
-          feel(best ? "success" : "impact");
+          effectCue("stampede.gate");
+          feel("impact");
+        }
+        // The best split is known once the squad is past the saw or mob after the gate.
+        if (state.gate && state.gate.pay >= 100 && !(prev.gate?.row === state.gate.row && prev.gate.pay >= 0)) {
+          effectCue("stampede.perfect");
+          feel("success");
         }
         if (state.men > prev.men) effectCue("stampede.men", 80);
         if (state.traps > prev.traps && state.clean === prev.clean) {

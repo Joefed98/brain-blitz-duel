@@ -908,6 +908,8 @@ const ENTRIES = {
   // Who Blows First (Number, 27 Dec 2026): silent until recorded (docs/sound-cues/blowfirst.md).
   "blowfirst.beat": { channel: "effects", frequency: 0, ms: 90, url: null },
   "blowfirst.cut": { channel: "effects", frequency: 0, ms: 180, url: null },
+  "blowfirst.call": { channel: "effects", frequency: 0, ms: 260, url: null },
+  "blowfirst.named": { channel: "effects", frequency: 0, ms: 240, url: null },
   "blowfirst.wrong": { channel: "effects", frequency: 0, ms: 240, url: null },
   "blowfirst.blast": { channel: "effects", frequency: 0, ms: 620, url: null },
   "blowfirst.finish": { channel: "effects", frequency: 0, ms: 900, url: null },

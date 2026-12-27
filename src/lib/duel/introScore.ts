@@ -104,7 +104,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     kakuro: gridStandardIntro("kakuro"),
     trio: `Find the goal’s trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
     snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
-    blowfirst: `Clear the rack for 150, up to 50 more for late cuts. Up to ${roundMaxFor("blowfirst")}.`,
+    blowfirst: `Clear the rack for 150, up to 50 more for late cuts and right calls. Up to ${roundMaxFor("blowfirst")}.`,
     roundtrip: "Close the loop for 150, more for a short loop and a quick close. Up to {max}.",
     // Codebreaker (Dec 2026): standard/codebreakerRules.ts.
     codebreaker: CODEBREAKER_INTRO_SCORE,

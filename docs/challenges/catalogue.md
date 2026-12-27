@@ -502,7 +502,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Not one lamp | Clear the rack without a wrong cut or a blast. | Classic | Clean | finish, `wrong` = 0, `blasts` = 0 |  | `blowfirst.not-one-lamp` |
+| Not one lamp | Clear the rack without losing a lamp. | Classic | Clean | finish, `wrong` = 0, `blasts` = 0, `miscalled` = 0 |  | `blowfirst.not-one-lamp` |
 | Hold your nerve | Clear the rack with 20 cuts on the last beat. | Classic | Target | finish, `last` ≥ 20 |  | `blowfirst.hold-your-nerve` |
 | Ice cold | Score 190 on a Hard rack. | Hard | Max-out | `score` ≥ 190 |  | `blowfirst.ice-cold` |
 

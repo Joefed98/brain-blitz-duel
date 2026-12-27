@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 163 | 0 | 1283 | 1446 |
+| game event | 165 | 0 | 1283 | 1448 |
 | music | 11 | 0 | 132 | 143 |
 | success sting | 440 | 0 | 111 | 551 |
 | fail sting | 3 | 0 | 104 | 107 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 204 | 204 |
-| **all** | 620 | 1 | 2019 | 2640 |
+| **all** | 622 | 1 | 2019 | 2642 |
 
 ## Silent and placeholder cues
 
@@ -215,8 +215,10 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `blowfirst.beat` | Who Blows First: Each beat of the rack: a dry, soft tick, the same every second [blowfirst.md] |  | 5–40 (per move) | silent | none | 90 | game event | `blowfirst.beat` |
 | `blowfirst.cut` | Who Blows First: A bomb cut in time: a clean snip and a falling hiss, pitched up the later the cut [blowfirst.md] |  | 5–40 (per move) | silent | none | 180 | game event | `blowfirst.cut` |
-| `blowfirst.wrong` | Who Blows First: The wrong bomb cut: a dull clunk, a lamp going out [blowfirst.md] |  | 5–40 (per move) | silent | none | 240 | fail sting | `blowfirst.wrong` |
-| `blowfirst.blast` | Who Blows First: A bomb blows: a short, chesty bang inside the steel rack [blowfirst.md] |  | 5–40 (per move) | silent | none | 620 | game event | `blowfirst.blast` |
+| `blowfirst.call` | Who Blows First: Two bombs are ringed: a short two-note alarm, a question [blowfirst.md] |  | 5–40 (per move) | silent | none | 260 | game event | `blowfirst.call` |
+| `blowfirst.named` | Who Blows First: The right one is named: a latch snapping shut [blowfirst.md] |  | 5–40 (per move) | silent | none | 240 | game event | `blowfirst.named` |
+| `blowfirst.wrong` | Who Blows First: The wrong bomb cut or named, or a call missed: a dull clunk, a lamp going out [blowfirst.md] |  | 5–40 (per move) | silent | none | 240 | fail sting | `blowfirst.wrong` |
+| `blowfirst.blast` | Who Blows First: A bomb blows: a short, chesty bang inside the wooden crate [blowfirst.md] |  | 5–40 (per move) | silent | none | 620 | game event | `blowfirst.blast` |
 | `blowfirst.finish` | Who Blows First: The rack is clear with a lamp lit: the lamps ring up one after another [blowfirst.md] |  | 0–1 | silent | none | 900 | success sting | `blowfirst.finish` |
 | `blowfirst.fail` | Who Blows First: The last lamp goes out: the rack powers down [blowfirst.md] |  | 5–40 (per move) | silent | none | 900 | game event | `blowfirst.fail` |
 | `blowfirst.signature` | Who Blows First: The game’s own short signature (identity slot) [blowfirst.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `blowfirst.signature` |

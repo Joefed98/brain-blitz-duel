@@ -1,9 +1,13 @@
 /**
  * Stampede (Arcade, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md). Five men run up the road at pairs of
- * gates. A gate works only on the men who go through IT, so where the squad straddles the line is the game: +20 pays twenty
- * for a single man, ×3 needs the crowd. Drag to steer. Hold for a tight pack; lift and they fan out, which sweeps up the men
- * waiting on the road and reaches both outside gates of a three. Saws and red mobs take whoever touches them. Three walls,
- * each with its number: bring fewer and the run ends there; bring enough and they pile over it, and one in five runs on.
+ * gates. A gate works only on the men who go through IT, and most multiply gates have a limit on them: the men over it are
+ * lost, so how many you send each way is the game. Drag to steer. Hold for a tight pack; lift and they fan out, which sweeps
+ * up the men waiting on the road and reaches both outside gates of a three. Saws and red mobs take whoever touches them, and
+ * a gate is scored on who is left past the one after it. Three walls, each with its number: bring fewer and the run ends
+ * there; bring enough and they pile over it, and one in five runs on.
+ *
+ * Nothing pays that was not steered to: a gate, and the men and traps on the road up to it, count only when the thumb moved
+ * the squad's target ST_TURN px since the last one, and a wall only when most of the gates before it were steered.
  *
  * The phone sends what the thumb holds (k1: where the squad is steered to, thumb down or up) on the tick it changes.
  * Integer only (CLAUDE.md rule 1): positions in 1/256 px, angles in 65536ths (trig.ts). The road is dealt from the seed at
@@ -40,7 +44,9 @@ export const ST_RUN_ON = 5;
 /** A gate split this close to the best pays in full (hundredths). */
 export const ST_FULL_AT = 95;
 /** Of a gate's hundred: what sending everyone through the better gate pays; the split earns the rest. */
-export const ST_SIDE_PAYS = 35;
+export const ST_SIDE_PAYS = 20;
+/** How far the thumb must have moved the squad's target since the last gate for the next one to pay (px, all moves added). */
+export const ST_TURN = 12;
 /** The waiting men that pay in full (hundredths of those on the road). */
 export const ST_MEN_FULL = 80;
 /** Sliding lines and movers: turn a tick (65536ths). */
@@ -78,6 +84,8 @@ export type GateKind = "+" | "x" | "-" | "/";
 export interface StGate {
   k: GateKind;
   v: number;
+  /** The most men it takes: the rest of those who run at it are lost. */
+  cap?: number;
 }
 export const ST_GATE = 1;
 export const ST_MAN = 2;
@@ -114,6 +122,7 @@ export interface StRoad {
 
 export function stGateOut(g: StGate, m: number): number {
   if (m <= 0) return 0;
+  if (g.cap && m > g.cap) m = g.cap;
   if (g.k === "+") return m + g.v;
   if (g.k === "x") return m * g.v;
   return g.k === "-" ? Math.max(0, m - g.v) : Math.floor((m + g.v - 1) / g.v);
@@ -221,6 +230,8 @@ function grown(from: number, to: number, done: number, of: number): number {
   return from + Math.floor(((to - from) * g) / 1000);
 }
 const AIM = [65, 200, 520];
+/** A trap right behind its gate stands this far up the road from it (px): far enough to be seen over the gate. */
+export const ST_NEAR_GAP = 84;
 /** Gate numbers people can work with. */
 function round(v: number): number {
   if (v < 12) return Math.max(2, v);
@@ -261,9 +272,9 @@ function deal(seed: number, L: StampedeLevel): StRoad {
   const pair = (kind: string, n: number): { gates: StGate[]; cuts: number[] } => {
     const k = pick(L.times);
     const some = (lo: number, hi: number): number => round(Math.floor((n * (lo + below(hi - lo))) / 100));
-    const plus = (): StGate => ({ k: "+", v: round(4 + Math.floor((n * (15 + below(30))) / 100)) });
-    const times: StGate = { k: "x", v: k };
-    if (kind === "px" && n >= 12 && pct(L.triple)) {
+    // A limit well inside the squad, so the men over it have somewhere better to be.
+    const times: StGate = kind === "px" || kind === "xm" || kind === "xd" ? { k: "x", v: k } : { k: "x", v: k, cap: Math.max(2, some(25, 56)) };
+    if ((kind === "px" || kind === "cx") && n >= 12 && pct(L.triple)) {
       // Three side by side: the crowd's gate in the middle, just narrower than the squad fanned right out.
       const half = Math.floor((stWide(n, ST_FAN) * (86 + below(8))) / 100);
       const mid = below(41) - 20;
@@ -271,14 +282,14 @@ function deal(seed: number, L: StampedeLevel): StRoad {
     }
     let gates: StGate[];
     if (kind === "px") gates = [{ k: "+", v: some((k - 1) * 50, (k - 1) * 130) }, times];
-    else if (kind === "pp") {
-      gates = [plus(), plus()];
-      if (gates[0]!.v === gates[1]!.v) gates[1]!.v += 3;
-    } else if (kind === "xm") gates = [times, { k: "-", v: some(30, 80) }];
+    else if (kind === "cx") gates = [times, { k: "+", v: some(20, 65) }];
+    else if (kind === "cm") gates = [times, { k: "-", v: some(8, 24) }];
+    else if (kind === "xm") gates = [times, { k: "-", v: some(30, 80) }];
     else if (kind === "md") gates = [{ k: "-", v: some(35, 80) }, { k: "/", v: 2 + below(2) }];
     else gates = [times, { k: "/", v: 2 }];
     if (below(2)) gates.reverse();
-    return { gates, cuts: [pct(L.aside) ? (below(2) ? 1 : -1) * (48 + below(24)) : below(61) - 30] };
+    // Never down the middle: a squad that stays put splits nothing well.
+    return { gates, cuts: [(below(2) ? 1 : -1) * (pct(L.aside) ? 48 + below(24) : 18 + below(20))] };
   };
   L.gates.forEach((count, leg) => {
     const from = n;
@@ -287,11 +298,11 @@ function deal(seed: number, L: StampedeLevel): StRoad {
       const want = grown(from, AIM[leg]!, q + 1, count);
       let got: { gates: StGate[]; cuts: number[]; v: number; kind: string; miss: number } | null = null;
       for (let tries = 0; tries < 14 && (!got || got.miss > 0); tries++) {
-        let kind = pick(["px", "px", "px", "px", "px", "pp", "xm", "xd", "md"]);
-        if (q === 0 && leg === 0) kind = "pp";
-        else if (kind === last && kind !== "px") kind = "px";
+        let kind = pick(["cx", "cx", "cx", "cx", "cx", "cx", "cm", "px", "xm", "xd", "md"]);
+        if (q === 0) kind = "cx";
+        else if (kind === last && kind !== "cx") kind = "cx";
         // Gates that can only cost come at most once in three.
-        if (kind === "md" && since < 2) kind = "pp";
+        if (kind === "md" && since < 2) kind = "cx";
         const g = pair(kind, n);
         const v = Math.max(1, stBest(n, g.gates, g.cuts.map((c) => c * P)).v);
         const low = q === count - 1 ? 85 : 60;
@@ -306,6 +317,14 @@ function deal(seed: number, L: StampedeLevel): StRoad {
       row(ST_GATE, z, { gates, cuts, amp, ph: below(65_536) });
       n = got!.v;
       low = Math.max(1, Math.min(ST_MAX, Math.max(...gates.map((g) => stGateOut(g, low)))));
+      // Some gates have the saw or mob right behind them, on the side the crowd wants: split, then swerve at once.
+      const near = kind !== "md" && cuts.length === 1 && leg + q > 0 && pct(L.near);
+      if (near) {
+        const mult = gates[0]!.k === "x" ? -1 : 1;
+        const w = 70 + below(20);
+        row(below(2) ? ST_MOB : ST_SAW, z + ST_NEAR_GAP, { v: Math.max(2, Math.floor((n * (20 + below(20))) / 100)), w, x: clampInt(cuts[0]! + mult * (w / 2 + 6 + below(26)), -104, 104), ph: below(65_536) });
+        z += ST_NEAR_GAP;
+      }
       z += 165;
       const men = 5 + below(4);
       const each = Math.max(1, Math.floor((n * 15 + 500) / 1000));
@@ -314,7 +333,7 @@ function deal(seed: number, L: StampedeLevel): StRoad {
       n = Math.min(ST_MAX, n + Math.floor((men * each * 4) / 5));
       low = Math.min(ST_MAX, low + Math.floor((men * each) / 2));
       z += men * 17 + 80;
-      if (leg + q > 0 && pct(L.traps)) {
+      if (!near && leg + q > 0 && pct(L.traps)) {
         const side = below(2) ? 1 : -1;
         const ph = below(65_536);
         if (below(2)) row(ST_MOB, z, { v: Math.max(2, Math.floor((n * (20 + below(20))) / 100)), w: 60 + below(26), x: side * (56 + below(44)), amp: below(2) ? 30 : 0, ph });
@@ -341,8 +360,14 @@ export interface StLastGate {
   was: number;
   out: number;
   best: number;
-  pay: number;
   split: number[];
+  /** 1: the player steered on the road up to it. */
+  led: number;
+  /** Men lost to the saw or mob after it, and its pay (hundredths) once that is behind the squad; -1 until then. */
+  lost: number;
+  pay: number;
+  /** The tick it was paid. */
+  paidAt: number;
 }
 
 export interface StState {
@@ -362,8 +387,16 @@ export interface StState {
   ri: number;
   /** Ticks into a wall's climb, 0 on the road. */
   climb: number;
-  /** Walls beaten. */
+  /** Walls beaten, and those that pay: most of the gates before it were steered. */
   walls: number;
+  own: number;
+  /** How far the thumb has moved the target since the last gate or wall (px); this leg's gates, and those steered. */
+  turn: number;
+  legGates: number;
+  legLed: number;
+  /** Waiting men and clean traps since the last gate or wall: paid there, if the road was steered. */
+  heldMen: number;
+  heldClean: number;
   /** Gate pay so far (hundredths), gates passed, waiting men picked up, traps passed with nobody lost. */
   pay: number;
   passed: number;
@@ -384,12 +417,32 @@ export interface StState {
 
 export function stInit(seed: number, level: Level = "normal", rev: number = STAMPEDE_REV): StState {
   return {
-    tick: 0, seed, level, rev, x: 0, tx: 0, z: 0, held: 0, f: 0, n: ST_START, ri: 0, climb: 0, walls: 0, pay: 0, passed: 0, men: 0, clean: 0, traps: 0,
+    tick: 0, seed, level, rev, x: 0, tx: 0, z: 0, held: 0, f: 0, n: ST_START, ri: 0, climb: 0, walls: 0, own: 0, turn: 0, legGates: 0, legLed: 0, heldMen: 0, heldClean: 0, pay: 0, passed: 0, men: 0, clean: 0, traps: 0,
     top: ST_START, got: [], gate: null, lostAt: -1, lost: 0, ended: 0, endTick: 0, acted: 0,
   };
 }
 
+/** Pays the last gate, now that whatever stood after it is behind the squad. */
+function settle(s: StState): void {
+  const g = s.gate;
+  if (!g || g.pay >= 0) return;
+  const pay = g.led ? stGatePay(g.was, stRoad(s.seed, s.level).rows[g.row]!.gates!, Math.max(0, g.out - g.lost), g.best) : 0;
+  s.gate = { ...g, pay, paidAt: s.tick };
+  s.pay += pay;
+}
+/** The end of a stretch of road (a gate or a wall): its men and clean traps count if it was steered. */
+function stretch(s: StState): number {
+  const led = s.turn >= ST_TURN ? 1 : 0;
+  if (led) {
+    s.men += s.heldMen;
+    s.clean += s.heldClean;
+  }
+  s.heldMen = s.heldClean = s.turn = 0;
+  return led;
+}
+
 const end = (s: StState, how: number): StState => {
+  settle(s);
   s.ended = how;
   s.endTick = s.tick;
   return s;
@@ -401,7 +454,9 @@ export function stStep(prev: StState, input: ArcadeInputEvent | null): StState {
   const L = STAMPEDE_LEVELS[s.level];
   const road = stRoad(s.seed, s.level);
   if (input && input.k === ST_INPUT) {
-    s.tx = clampInt(input.a, -ST_EDGE, ST_EDGE) * P;
+    const to = clampInt(input.a, -ST_EDGE, ST_EDGE) * P;
+    s.turn = Math.min(ST_HALF, s.turn + Math.abs(to - s.tx) / P);
+    s.tx = to;
     s.held = input.b ? 1 : 0;
     s.acted = 1;
   }
@@ -418,24 +473,29 @@ export function stStep(prev: StState, input: ArcadeInputEvent | null): StState {
     const index = s.ri++;
     const row = road.rows[index]!;
     if (row.t === ST_GATE) {
+      settle(s);
+      const led = stretch(s);
       const cuts = stCuts(row, s.tick);
       const split = stSplit(s.n, s.x, s.f, cuts);
       const out = stOut(row.gates!, split);
-      const best = stBest(s.n, row.gates!, cuts).v;
-      const pay = stGatePay(s.n, row.gates!, out, best);
-      s.gate = { row: index, tick: s.tick, was: s.n, out, best, pay, split };
-      s.pay += pay;
+      s.gate = { row: index, tick: s.tick, was: s.n, out, best: stBest(s.n, row.gates!, cuts).v, split, led, lost: 0, pay: -1, paidAt: -1 };
+      s.legGates += 1;
+      s.legLed += led;
       s.passed += 1;
       s.n = out;
     } else if (row.t === ST_MAN) {
       if (Math.abs(row.x * P - s.x) <= (stWide(s.n, s.f) + ST_REACH) * P) {
         s.n = Math.min(ST_MAX, s.n + row.v);
-        s.men += 1;
+        s.heldMen += 1;
         s.got = [...s.got, index];
       }
     } else if (row.t === ST_WALL) {
+      stretch(s);
       if (s.n < row.v) return end(s, 2);
       s.walls += 1;
+      if (s.legLed * 2 > s.legGates) s.own += 1;
+      s.legGates = s.legLed = 0;
+      settle(s);
       if (s.ri >= road.rows.length) return end(s, 1);
       s.climb = 1;
       return s;
@@ -449,7 +509,9 @@ export function stStep(prev: StState, input: ArcadeInputEvent | null): StState {
         s.n -= hit;
         s.lost = hit;
         s.lostAt = s.tick;
-      } else s.clean += 1;
+        if (s.gate && s.gate.pay < 0) s.gate = { ...s.gate, lost: hit };
+      } else s.heldClean += 1;
+      settle(s);
     }
     s.top = Math.max(s.top, s.n);
     if (s.n <= 0) return end(s, 3);
@@ -469,8 +531,8 @@ export const ST_STD_SPEC: StdSpec = {
   field: "stampedeRev",
   rev: STAMPEDE_REV,
   parts: [
-    { key: "core", label: "Gates", max: ST_GATES_MAX, how: "an even share for each gate, by how close you got to its best split" },
-    { key: "walls", label: "Walls", max: ST_WALLS_MAX, how: "16 or 17 for each wall you get over" },
+    { key: "core", label: "Gates", max: ST_GATES_MAX, how: "an even share for each gate, by how many the best split would have left past the saw or mob after it" },
+    { key: "walls", label: "Walls", max: ST_WALLS_MAX, how: "16 or 17 for each wall you get over, if you steered to most of the gates before it" },
     { key: "traps", label: "Clean passes", max: ST_TRAPS_MAX, how: "an even share for each saw and mob you pass without losing anyone" },
     { key: "men", label: "Men picked up", max: ST_MEN_MAX, how: `a share for each waiting man you pick up, all of it for ${ST_MEN_FULL} in every 100 of them` },
   ],
@@ -481,7 +543,7 @@ export function stStdParts(s: StState): StdPart[] | null {
   const road = stRoad(s.seed, s.level);
   return [
     stdPart(ST_STD_SPEC, "core", stdLine(ST_GATES_MAX, s.pay, road.gates * 100), `${s.passed} of ${road.gates} gates`),
-    stdPart(ST_STD_SPEC, "walls", stdLine(ST_WALLS_MAX, s.walls, 3), `${s.walls} of 3`),
+    stdPart(ST_STD_SPEC, "walls", stdLine(ST_WALLS_MAX, s.own, 3), `${s.own} of 3`),
     stdPart(ST_STD_SPEC, "traps", stdLine(ST_TRAPS_MAX, s.clean, road.traps), `${s.clean} of ${road.traps}`),
     stdPart(ST_STD_SPEC, "men", stdLine(ST_MEN_MAX, s.men, stMenFull(road.men)), `${s.men} of ${road.men}`),
   ];
@@ -502,7 +564,7 @@ export interface StCheckpoint {
   checksum: number;
 }
 export function stCheckpoint(s: StState): StCheckpoint {
-  return { tick: s.tick, n: s.n, walls: s.walls, checksum: hashInts([s.tick, s.x, s.tx, s.z, s.held, s.f, s.n, s.ri, s.climb, s.walls, s.pay, s.passed, s.men, s.clean, s.traps, s.lostAt, s.ended, s.acted]) };
+  return { tick: s.tick, n: s.n, walls: s.walls, checksum: hashInts([s.tick, s.x, s.tx, s.z, s.held, s.f, s.n, s.ri, s.climb, s.walls, s.own, s.turn, s.legGates, s.legLed, s.heldMen, s.heldClean, s.pay, s.passed, s.men, s.clean, s.traps, s.lostAt, s.ended, s.acted]) };
 }
 
 /* ================================ Game ================================ */

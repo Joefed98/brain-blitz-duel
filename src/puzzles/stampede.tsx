@@ -13,7 +13,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
 import {
-  ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_INPUT, ST_RUN_TICKS, ST_STD_SPEC, ST_STEER, STAMPEDE_REV, stCheckpoint, stInit, stLevelOf, stRoad,
+  ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_INPUT, ST_RUN_TICKS, ST_STD_SPEC, ST_STEER, STAMPEDE_REV, stBest, stCheckpoint, stCuts, stInit, stLevelOf, stRoad,
   type StCheckpoint, type StLastGate, type StState,
 } from "@/lib/arcade/stampede";
 import { drawStampede, STAMPEDE_BG, STAMPEDE_LOSS_MS, STAMPEDE_WIN_MS, stampedeArtGame, stampedeOutcome, type StLookView } from "@/lib/arcade/stampede.renderer";
@@ -39,12 +39,13 @@ export const stampedeDealOf = (puzzle: unknown): StampedePuzzleData | null => {
   return p?.type === "stampede" && typeof p.seed === "number" ? (p as StampedePuzzleData) : null;
 };
 
-/** The intro's still: the first gates of a fixed road, the squad fanned across both. */
+/** The intro's still: a gate with a limit on a fixed road, the squad spread across both. */
 function StampedeIntroExample() {
   const state = useMemo(() => {
-    // A squad of 24 with its first gate a second away, fanned to take some of each.
+    // A squad of 24 with its first gate a second away, fanned to send each side what it takes.
     const gate = stRoad(11, "normal").rows.find((r) => r.t === 1)!;
-    return { ...stInit(11, "normal"), n: 24, z: gate.z - 256 * 95, f: 12, acted: 1, tick: 90 } satisfies StState;
+    const best = stBest(24, gate.gates!, stCuts(gate, 90));
+    return { ...stInit(11, "normal"), n: 24, z: gate.z - 256 * 95, x: best.x * 256, tx: best.x * 256, f: best.f, acted: 1, tick: 90 } satisfies StState;
   }, []);
   return (
     <ActionStill
@@ -53,7 +54,7 @@ function StampedeIntroExample() {
       height={620}
       shownW={190}
       draw={(ctx, size) => drawStampede(ctx, state, size)}
-      caption="Drag to steer. Thumb down, the squad runs tight; lift it and they fan out, so some take each gate."
+      caption="Drag to steer, lift your thumb to fan out. Fill the gate with a limit; the rest take the other."
     />
   );
 }
@@ -150,7 +151,10 @@ function StampedeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
 export function stampedeGates(puzzle: StampedePuzzleData, raw: string): { gates: StLastGate[]; state: StState } {
   const gates: StLastGate[] = [];
   const { state } = replayStampedeRun(puzzle.seed, raw, puzzleLevel(puzzle), puzzle.stampedeRev, (s) => {
-    if (s.gate && s.gate !== gates.at(-1)) gates.push(s.gate);
+    if (!s.gate) return;
+    // A gate is written once as they run through it and again once it is paid (past the trap after it).
+    if (s.gate.row === gates.at(-1)?.row) gates[gates.length - 1] = s.gate;
+    else gates.push(s.gate);
   });
   return { gates, state };
 }
@@ -178,13 +182,13 @@ function StampedeRunPicture({ puzzle, myAnswer }: RunPictureProps) {
             testId="stampede"
             label="How close each gate came to its best split"
             bars={gates.map((g, i) => ({
-              share: g.pay / 100,
-              text: String(g.out),
+              share: Math.max(0, g.pay) / 100,
+              text: String(Math.max(0, g.out - g.lost)),
               tone: g.pay >= 100 ? "gold" : g.pay >= 60 ? "good" : g.pay > 0 ? "slow" : "miss",
-              label: `Gate ${i + 1}: ${g.was} in, ${g.out} out, best ${g.best}`,
+              label: `Gate ${i + 1}: ${g.was} in, ${Math.max(0, g.out - g.lost)} left, best ${g.best}${g.led ? "" : ", not steered"}`,
             }))}
           />
-          <RevealCaption>How many came out of each gate · gold is the best split</RevealCaption>
+          <RevealCaption>How many each gate left you, after the saw or mob past it · gold is the best split</RevealCaption>
         </RevealPanel>
       ) : null}
     </>

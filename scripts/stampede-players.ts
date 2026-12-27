@@ -1,22 +1,24 @@
 /**
  * Stampede's test players (stampede-check, the deal builder, the staged demos): what a thumb would send, tick by tick.
  * `oracle` splits every gate best; the others misjudge, react late and pick the wrong side now and then. `random` drags
- * about and lifts for no reason.
+ * about and lifts for no reason. Two lazy ones: `sendone` ignores every limit and always leaves a man or two in the gate
+ * that adds, the crowd in the other; `wiggle` stays in the middle and only twitches the thumb.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_FAN, ST_GATE, ST_HALF, ST_INPUT, ST_MAN, ST_RUN_TICKS, ST_STEER, ST_WALL, stampedeGameFor, stAt, stBest, stCheckpoint, stCuts, stGateOut, stInit, stPack, stRoad, stStep, stWide, type StRow, type StState } from "../src/lib/arcade/stampede";
+import { ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_FAN, ST_GATE, ST_HALF, ST_INPUT, ST_MAN, ST_RUN_TICKS, ST_STEER, ST_TURN, ST_WALL, stampedeGameFor, stAt, stBest, stCheckpoint, stCuts, stGateOut, stInit, stPack, stRoad, stStep, stWide, type StRow, type StState } from "../src/lib/arcade/stampede";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { encodeStampedeRun } from "../src/lib/duel/stampede";
 import type { Level } from "../src/lib/levels/levels";
 import { seededRng } from "../src/lib/duel/seededRng";
 
-export type StPlayer = "oracle" | "great" | "good" | "beginner" | "random";
+export type StPlayer = "oracle" | "great" | "good" | "beginner" | "random" | "sendone" | "wiggle";
 /** off: how far out it steers (px); wait: ticks to read a row; wrong: wrong side in a hundred; split: tries for the split in a hundred; fan: lifts for the waiting men in a hundred. */
 const SKILL = {
   oracle: { off: 0, wait: 0, wrong: 0, split: 100, fan: 100 },
   great: { off: 2, wait: 6, wrong: 1, split: 97, fan: 95 },
   good: { off: 8, wait: 14, wrong: 8, split: 60, fan: 75 },
   beginner: { off: 20, wait: 24, wrong: 25, split: 15, fan: 30 },
+  sendone: { off: 0, wait: 0, wrong: 0, split: 100, fan: 100 },
 } as const;
 const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
@@ -41,6 +43,9 @@ export function stampedePlay(seed: number, level: Level, who: StPlayer, luck = 1
         x = rng.int(-ST_EDGE, ST_EDGE);
         held = rng.below(100) < 65 ? 1 : 0;
       } else held = b;
+    } else if (who === "wiggle") {
+      if (s.tick % 30 === 1) x = a > 0 ? -8 : 8;
+      held = 0;
     } else {
       const K = SKILL[who];
       let j = s.ri;
@@ -53,7 +58,7 @@ export function stampedePlay(seed: number, level: Level, who: StPlayer, luck = 1
       const men = road.rows.slice(s.ri, j);
       if (next && s.tick >= mind.ready && !s.climb) {
         const eta = Math.max(0, Math.ceil((next.z - s.z) / speed));
-        const spot = placeFor(s, next, s.tick + eta, mind.split, mind.wrong);
+        const spot = placeFor(s, next, s.tick + eta, mind.split, mind.wrong, who === "sendone");
         x = spot.x + (next.t === ST_WALL ? 0 : mind.off);
         held = spot.f > 0 && eta <= ST_FAN + 2 ? 0 : 1;
         // Waiting men first, while there is still time to be in place for what comes next.
@@ -75,6 +80,11 @@ export function stampedePlay(seed: number, level: Level, who: StPlayer, luck = 1
         }
       }
     }
+    // Any thumb moves on a stretch of road; one already in the right place gives a twitch, so its gate counts.
+    if (who !== "random" && who !== "wiggle" && !s.climb && s.turn < ST_TURN) {
+      const gate = road.rows.slice(s.ri).find((r) => r.t === ST_GATE || r.t === ST_WALL);
+      if (gate && gate.z - s.z < speed * 26 && gate.z - s.z > speed * 8) x += x > 0 ? -ST_TURN : ST_TURN;
+    }
     x = Math.round(clamp(x, ST_EDGE));
     let e: ArcadeInputEvent | null = null;
     if (x !== a || held !== b) {
@@ -90,24 +100,24 @@ export function stampedePlay(seed: number, level: Level, who: StPlayer, luck = 1
 
 /** The best place at a row for a squad of `n` (the same question every tick until the squad or the row changes). */
 const spots = new Map<string, { x: number; f: number }>();
-function bestSpot(s: StState, row: StRow, at: number): { x: number; f: number } {
-  const key = `${s.seed}|${s.level}|${row.z}|${s.n}|${row.amp ? at : 0}`;
+function bestSpot(s: StState, row: StRow, at: number, blind: boolean): { x: number; f: number } {
+  const key = `${s.seed}|${s.level}|${row.z}|${s.n}|${row.amp ? at : 0}|${blind}`;
   let b = spots.get(key);
   if (!b) {
     if (spots.size > 2_000) spots.clear();
-    b = stBest(s.n, row.gates!, stCuts(row, at));
+    b = stBest(s.n, blind ? row.gates!.map((g) => ({ k: g.k, v: g.v })) : row.gates!, stCuts(row, at));
     spots.set(key, b);
   }
   return b;
 }
 
 /** Where to be when the row arrives: the best split, or one whole gate; clear of a trap. */
-function placeFor(s: StState, row: StRow, at: number, split: boolean, wrong: boolean): { x: number; f: number } {
+function placeFor(s: StState, row: StRow, at: number, split: boolean, wrong: boolean, blind: boolean): { x: number; f: number } {
   if (row.t === ST_WALL) return { x: s.x / 256, f: 0 };
   if (row.t === ST_GATE) {
     const cuts = stCuts(row, at);
     const gates = row.gates!;
-    if (split && !wrong) return bestSpot(s, row, at);
+    if (split && !wrong) return bestSpot(s, row, at, blind);
     const order = gates.map((g, i) => ({ i, v: stGateOut(g, s.n) })).sort((p, q) => q.v - p.v);
     const g = order[wrong ? order.length - 1 : 0]!.i;
     const r = stPack(s.n);

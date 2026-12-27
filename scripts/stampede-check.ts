@@ -4,15 +4,19 @@
  *
  *  1. Every proved seed of every level is 200 through the server replay, played by the perfect player inside a thumb's reach.
  *  2. The sim: integers only, the same run twice, its log replayed to the same state, and drawing it changes nothing.
- *  3. The rules the game stands on: what a man takes depends on which gate he runs through; the best split beats either gate
- *     alone on about half the rows; a wall takes four men in five; a squad short of a wall ends the run.
- *  4. Nothing done is 0, any touch at least 1; a better player scores more at every level; the parts sum to 200.
+ *  3. The rules the game stands on: a gate with a limit loses the men over it, so how many go each way matters on most rows
+ *     (sending a man or two to the gate that adds and the rest to the other is well short of the best); a gate pays on who is
+ *     left past the saw or mob after it; a stretch nobody steered pays nothing; a wall takes four men in five; a squad
+ *     short of a wall ends the run.
+ *  4. Nothing done is 0, any touch at least 1; a better player scores more at every level; the parts sum to 200. The lazy
+ *     plays Codex found (PR 1015: no input 125 of 200, any split as good as another) are gone: no input is 0, one tap or one
+ *     drag and then nothing is 5 at most, and always leaving a man or two behind stays under a good split.
  *  5. The levels ask for better splits, never quicker thumbs: the squad steers across a gap in time at all of them.
  *
  *   bun scripts/stampede-check.ts
  */
 import { TICKS_PER_SECOND } from "../src/lib/arcade/engine";
-import { ST_EDGE, ST_FAN, ST_GATE, ST_MAN, ST_MOB, ST_RUN_TICKS, ST_SAW, ST_START, ST_STD_SPEC, ST_STEER, ST_WALL, STAMPEDE_REV, stBest, stCuts, stGateOut, stInit, stPast, stRoad, stSplit, stStdParts, stStep, stampedeGameFor, type StState } from "../src/lib/arcade/stampede";
+import { ST_EDGE, ST_FAN, ST_GATE, ST_MAN, ST_MOB, ST_RUN_TICKS, ST_SAW, ST_START, ST_STD_SPEC, ST_STEER, ST_TURN, ST_WALL, STAMPEDE_REV, stBest, stCuts, stGateOut, stGatePay, stInit, stOut, stPast, stRoad, stSplit, stStdParts, stStep, stampedeGameFor, type StState } from "../src/lib/arcade/stampede";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -87,10 +91,18 @@ for (const level of LEVELS) {
   ok(stGateOut({ k: "+", v: 10 } as never, 1) === 11 && stGateOut({ k: "+", v: 10 } as never, 0) === 0, "+10 gives ten to however few go through, and nothing to nobody");
   ok(stGateOut({ k: "x", v: 3 } as never, 7) === 21 && stGateOut({ k: "/", v: 2 } as never, 9) === 5 && stGateOut({ k: "-", v: 5 } as never, 3) === 0, "×, ÷ and − count only the men who go through");
   ok(stPast(4) === ST_START && stPast(100) === 20, "one in five runs on over a wall, never fewer than the start");
+  ok(stGateOut({ k: "x", v: 3, cap: 4 }, 4) === 12 && stGateOut({ k: "x", v: 3, cap: 4 }, 9) === 12 && stGateOut({ k: "x", v: 3, cap: 4 }, 3) === 9, "a limit loses the men over it");
+  {
+    // Codex's own sum: twelve men, ×3 for four of them, +6 opposite.
+    const gates = [{ k: "x", v: 3, cap: 4 }, { k: "+", v: 6 }] as const;
+    ok([3, 4, 5, 11].map((m) => stOut(gates, [m, 12 - m])).join() === "24,26,25,19", "×3 for four and +6: 3/9 is 24, 4/8 is 26, 5/7 is 25, 11/1 is 19");
+  }
   for (const level of LEVELS) {
     let rows = 0;
     let better = 0;
     let shares = 0;
+    let limits = 0;
+    let lazy = 0;
     for (const seed of STAMPEDE_DEAL[level].slice(0, 40)) {
       let n = ST_START;
       let t = 0;
@@ -102,6 +114,12 @@ for (const level of LEVELS) {
         const best = stBest(n, row.gates!, cuts);
         const all = Math.max(...row.gates!.map((g) => stGateOut(g, n)));
         rows++;
+        if (row.gates!.some((g) => g.cap)) {
+          limits++;
+          // The habit: a man or two to every other gate, the crowd to the one that multiplies.
+          const blind = stBest(n, row.gates!.map((g) => ({ k: g.k, v: g.v })), cuts);
+          if (stGatePay(n, row.gates!, stOut(row.gates!, stSplit(n, blind.x * 256, blind.f, cuts)), best.v) < 80) lazy++;
+        }
         if (best.v > all) better++;
         shares += Math.min(3, best.v / Math.max(1, all));
         const split = stSplit(n, 0, ST_FAN, cuts);
@@ -110,8 +128,31 @@ for (const level of LEVELS) {
       }
     }
     console.log(`${level}: the best split beats taking one gate on ${Math.round((100 * better) / rows)}% of ${rows} rows, by ×${(shares / rows).toFixed(2)} on average`);
-    // The rest have a gate to keep everyone out of (− or ÷), so whether to split is a choice at every row, not a habit.
-    ok(better * 100 >= rows * 45 && better * 100 <= rows * 65, `${level}: about half the rows want a split, the rest one gate (${better} of ${rows})`);
+    ok(better * 100 >= rows * 60 && better * 100 <= rows * 90, `${level}: most rows want a split, the rest one gate (${better} of ${rows})`);
+    ok(limits * 100 >= rows * 50, `${level}: at least half the rows have a gate with a limit (${limits} of ${rows})`);
+    ok(lazy * 100 >= limits * 60, `${level}: leaving a man or two and sending the crowd is short at most of them (${lazy} of ${limits})`);
+  }
+  // A gate pays on who is left past the trap after it, and nothing pays on a stretch nobody steered.
+  {
+    const seed = STAMPEDE_DEAL.normal.find((x) => stRoad(x, "normal").rows.some((r, i, all) => i > 12 && r.t === ST_GATE && (all[i + 1]?.t === ST_SAW || all[i + 1]?.t === ST_MOB)))!;
+    const road = stRoad(seed, "normal").rows;
+    const at = road.findIndex((r, i) => i > 12 && r.t === ST_GATE && (road[i + 1]?.t === ST_SAW || road[i + 1]?.t === ST_MOB));
+    const gate = road[at]!;
+    const trap = road[at + 1]!;
+    const start = (turn: number): StState => ({ ...stInit(seed, "normal"), acted: 1, n: 60, turn, ri: at, z: gate.z - 256, tick: 600 });
+    const run = (s: StState, x: number): StState => {
+      // Through the gate as they are, then away to `x`.
+      while (s.ri < at + 1 && !s.ended) s = stStep(s, null);
+      while (s.ri < at + 2 && !s.ended) s = stStep(s, { t: 0, k: 1, a: x, b: 1, c: 0, d: 0 });
+      return s;
+    };
+    const best = stBest(60, gate.gates!, stCuts(gate, 601));
+    const from = { ...start(ST_TURN), x: best.x * 256, tx: best.x * 256, f: best.f };
+    const hit = run(from, Math.round(trap.x));
+    const miss = run(from, trap.x > 0 ? -100 : 100);
+    ok(hit.gate!.lost > 0 && miss.gate!.lost === 0 && miss.gate!.pay === 100 && hit.gate!.pay < miss.gate!.pay, `a gate pays on who is left past the trap after it (${hit.gate!.pay} with ${hit.gate!.lost} lost, ${miss.gate!.pay} with none)`);
+    const idle = run({ ...start(0), x: best.x * 256, tx: best.x * 256, f: best.f }, best.x);
+    ok(idle.gate!.led === 0 && idle.gate!.pay === 0 && idle.pay === 0, "the best split of a gate nobody steered to pays nothing");
   }
   // Short at the first wall.
   for (const level of ["hard", "expert"] as const) {
@@ -128,8 +169,11 @@ for (const level of LEVELS) {
   ok(idle.every((x) => x === 0), `${level}: nothing done is 0 (${Math.max(...idle)})`);
   const touch = seeds.map((seed) => serverScore(seed, level, stampedeLog(seed, level, [{ t: 30, k: 1, a: 0, b: 1, c: 0, d: 0 }]).raw).score);
   ok(touch.every((x) => x >= 1), `${level}: one touch is at least 1`);
+  // The lazy plays: one tap or one drag at any point early on, then nothing.
+  const lazy = seeds.flatMap((seed) => [-120, 0, 60, 140].map((a, i) => serverScore(seed, level, stampedeLog(seed, level, [{ t: 1 + i * 40, k: 1, a, b: i & 1, c: 0, d: 0 }]).raw).score));
+  ok(lazy.every((x) => x <= 12), `${level}: one tap or drag, then nothing, is near zero (${Math.max(...lazy)} at best)`);
   const med: Record<string, number> = {};
-  for (const who of ["random", "beginner", "good", "great"] as const satisfies readonly StPlayer[]) {
+  for (const who of ["random", "beginner", "good", "great", "sendone", "wiggle"] as const satisfies readonly StPlayer[]) {
     const scores = seeds.map((seed, i) => {
       const { state } = stampedePlay(seed, level, who, i + 1);
       const parts = stStdParts(state)!;
@@ -142,6 +186,8 @@ for (const level of LEVELS) {
   }
   console.log(`${level}: median of ${seeds.length}: ${Object.entries(med).map(([k, v]) => `${k} ${v}`).join(", ")}`);
   ok(med["random"]! < 40 && med["random"]! < med["beginner"]! && med["beginner"]! < med["good"]! && med["good"]! < med["great"]!, `${level}: a better player scores more`);
+  ok(med["sendone"]! <= 160 && med["sendone"]! < med["great"]! - 35, `${level}: a perfect thumb that ignores the limits is well short (${med["sendone"]} against ${med["great"]})`);
+  ok(med["wiggle"]! < 60, `${level}: twitching in the middle of the road earns little (${med["wiggle"]})`);
   ok(med["great"]! >= 185, `${level}: a top player reaches the high scores (${med["great"]})`);
 }
 
@@ -149,7 +195,7 @@ for (const level of LEVELS) {
 for (let i = 1; i < LEVELS.length; i++) {
   const a = STAMPEDE_LEVELS[LEVELS[i - 1]!];
   const b = STAMPEDE_LEVELS[LEVELS[i]!];
-  ok(b.help <= a.help && b.traps > a.traps && b.aside + b.slide + b.triple > a.aside + a.slide + a.triple && b.wall.every((w, k) => w >= a.wall[k]!), `${LEVELS[i]} asks for more than ${LEVELS[i - 1]}`);
+  ok(b.help <= a.help && b.traps > a.traps && b.near > a.near && b.aside + b.slide + b.triple > a.aside + a.slide + a.triple && b.wall.every((w, k) => w >= a.wall[k]!), `${LEVELS[i]} asks for more than ${LEVELS[i - 1]}`);
 }
 for (const level of LEVELS) {
   const speed = STAMPEDE_LEVELS[level].speed;

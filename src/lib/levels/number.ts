@@ -42,9 +42,9 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 65 seconds.",
   },
   blowfirst: {
-    easy: "Four bombs at a time, whole steps, and a bomb on its last beat burns hot.",
-    hard: "Six bombs at a time, some climb and some halve, and the last step can fall short.",
-    expert: "Six bombs at a time with no plates: watch each number move to see how fast it goes.",
+    easy: "Four bombs at a time, whole steps, and a bomb on its last beat burns red.",
+    hard: "Six bombs at a time, some climb and some halve, and nine closer calls to name.",
+    expert: "Six bombs with no plates: watch how fast each number moves. Nine calls, some a beat apart.",
   },
   kakuro: {
     easy: "A small 5 × 5 grid with about ten squares to fill and one digit you can’t use.",

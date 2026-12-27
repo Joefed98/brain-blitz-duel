@@ -491,8 +491,9 @@ function blowFirstSummary(result: RoundResultRow): BuiltDetail {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const wrong = n("wrong");
   const blasts = n("blasts");
-  const slips = [wrong ? `${wrong} wrong` : "", blasts ? `${blasts} blew` : ""].filter(Boolean).join(", ");
-  return { summary: `${n("safe")} of ${n("total")} made safe${slips ? ` · ${slips}` : ""}`, detail: [`${n("last")} on the last beat`] };
+  const missed = n("miscalled");
+  const slips = [wrong ? `${wrong} wrong` : "", missed ? `${missed} calls lost` : "", blasts ? `${blasts} blew` : ""].filter(Boolean).join(", ");
+  return { summary: `${n("safe")} of ${n("total")} made safe${slips ? ` · ${slips}` : ""}`, detail: [`${n("last")} on the last beat`, `${n("called")} of ${n("calls")} named first`] };
 }
 /** Snap: matches caught of the run's matches, and the average reaction (grade: standard/snap.server.ts). */
 function snapSummary(result: RoundResultRow): BuiltDetail {

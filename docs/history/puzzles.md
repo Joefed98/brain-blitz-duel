@@ -750,16 +750,25 @@ before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,
 second. Each number drops to 0, climbs to 100 or halves, and its bomb blows when it gets there. Tap the one that will blow next.
 The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60 losing 20.
 
-- **Score**: a finish (the rack cleared with a lamp still lit) is 150 + Nerve 50. A cut pays nerve by how late it is, 3 on the
-  last beat, 2 and 1 on the two before, less 5 points for each wrong cut or blast. There is no speed part: waiting is the
-  skill. Unfinished runs stop at 130. The five lamps go out one at a time, for a bomb that blows **and for a wrong cut**: with
-  wrong cuts free, tapping every socket in turn cleared the rack for 150 at every level (now 49 at best).
+- **Calls**: seven to nine times a run two bombs are ringed and the player names the one that blows first, four or five beats ahead.
+  The first tap on either is the call and is locked; it closes when the earlier has two beats left. The pairs are mixed so that no
+  habit names them all: always the left, the right, the nearer number, the further or the quicker one is wrong at least once or
+  twice a run. The bomb to go first is as often on the left as on the right.
+- **Score**: a finish (the rack cleared with a lamp still lit) is 150 + Nerve 50: 30 for late cuts (3 on the
+  last beat, 2 and 1 on the two before) and 20 for calls named right, less 5 points for each lamp out. There is no speed part: waiting is the
+  skill. Unfinished runs stop at 130. The five lamps go out one at a time, for a bomb that blows, a call named wrong or missed, **and a wrong cut**: with
+  wrong cuts free, tapping every socket in turn cleared the rack for 150 at every level (now 55 at best).
+- **Why the calls**: Codex's review of the sketch (PR 1015) scored 200 every time by cutting only what was about to reach its end,
+  never working out an order. That was true of this build too. It now scores 20 / 12 / 10 / 13 and never finishes; the same trick
+  with a coin tossed at each call stays under a good player.
 - **Levels** (`blowFirstLevels.ts`): the beat is one second at every level. Easy has 4 sockets, 26 bombs, only falling numbers
-  and a bomb on its last beat burns hot; Normal 5 sockets, 32 bombs and climbing ones; Hard 6 sockets, 38 bombs, halving ones and
+  and a bomb on its last beat burns red; Normal 5 sockets, 32 bombs and climbing ones; Hard 6 sockets, 38 bombs, halving ones and
   steps that overshoot; Expert 40 bombs and no plates, so the step has to be read off the number as it moves.
 - **The deal** is built from the room seed so that its patient run (every bomb cut on its last beat, one thumb) is clean and is
   200; at least a quarter or so of the cuts are traps where the nearest number is not the next to go.
 - **Test players** (median of 24 deals, Easy / Normal / Hard / Expert): random 0 / 0 / 0 / 0, nearest number 0 / 0 / 0 / 0,
-  beginner 166 / 93 / 79 / 49, good 183 / 178 / 175 / 173, great 200 / 200 / 200 / 199.
+  beginner 168 / 57 / 48 / 16, good 190 / 186 / 179 / 175, great 200 / 200 / 200 / 200.
 - Check: `blowfirst-check` (300 deals a level at 200 through the server, the players, mashing, the finish rule, the log).
-- Its look is a cold steel rack of glass-faced orbs with lamps over it, away from Bomb Defusal's one wired case.
+- Its look is an olive ammunition crate in hazard yellow, glass bombs in its sockets and caged lamps over them (Joe, 27 Dec 2026:
+  a setting of its own), away from Bomb Defusal's one wired case.
+- **Practice only** for now (`PRACTICE_ONLY_TYPES`): no room, Ranked match, Daily or tournament deals it.

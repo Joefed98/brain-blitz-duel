@@ -37,6 +37,6 @@ export function StampedePicture({ level, size }: { level: Level; size: "l" | "s"
 
 export function stampedeWords(level: Level): string {
   const L = STAMPEDE_LEVELS[level];
-  const help = L.help === 2 ? "gates show the result" : L.help === 1 ? "gates show how many go through" : "no counts on the gates";
+  const help = L.help === 2 ? "you see what each split makes" : L.near ? `${L.near} in 100 have a trap right behind` : "you see how many go each way";
   return `${L.gates.reduce((a, g) => a + g, 0)} gates, ${help}`;
 }

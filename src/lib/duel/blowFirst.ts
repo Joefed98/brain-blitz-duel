@@ -6,6 +6,11 @@
  * 2 with one more to go, 1 with two more). Tap any other and it jams for a second and a lamp goes out; a bomb that blows
  * puts one out too, and the fifth ends the run. Every bomb out of the rack with a lamp still lit is a finish.
  *
+ * Now and then two of the bombs are ringed: a call. The first tap on either names it as the one of the two that blows first,
+ * and is locked. It has to be made beats ahead, before either is near its end, so it takes both numbers and what they do
+ * each beat, not a number about to run out. Named right it is part of Nerve; named wrong, or not at all before the ring
+ * closes, a lamp goes out. A ringed bomb cannot be cut until it is called.
+ *
  * Everyone gets the same bombs in the same order (blowFirst.server.ts, built from the room seed and stored whole). The
  * answer is a tap log, "log1:socket@t,…" (round-clock ms); the server walks it against the stored deal (`replayBlow`), the
  * same walk the phone draws from. The phone never sends a score.
@@ -31,6 +36,8 @@ export const BLOW_JAM_MS = 1_000;
 /** What a cut pays by the beats left (1 is the last beat). */
 export const BLOW_NERVE_TOP = 3;
 export const blowPay = (left: number): number => Math.max(0, BLOW_NERVE_TOP + 1 - left);
+/** A call closes when the earlier of its two bombs is down to this many beats. */
+export const BLOW_CALL_SHUT = 2;
 /** A climbing bomb blows here. */
 export const BLOW_CEILING = 100;
 
@@ -58,6 +65,19 @@ export interface BlowFirstPuzzleData {
   /** The plate shows what a number does each beat; the last beat burns hot (Easy). */
   plates: boolean;
   tell: boolean;
+  /**
+   * The calls, in order: each is led by the bomb `id` (its place in the deal), and rings it with another live bomb that blows
+   * `gap` beats after it or more (`near`: one whose number is nearer its end than it looks, else the furthest from it).
+   */
+  calls: BlowCallDeal[];
+  /** A call opens with this many beats left on its leader. */
+  callAt: number;
+  callGap: readonly [number, number];
+}
+
+export interface BlowCallDeal {
+  id: number;
+  near: boolean;
 }
 
 export function blowDealOf(puzzle: unknown): BlowFirstPuzzleData | null {
@@ -93,6 +113,8 @@ export interface BlowSocket {
   readyAt: number;
   jamTill: number;
   outTill: number;
+  /** Named, and named right: it waits for its last beat. */
+  named: boolean;
   /** The beat it opens on, while shut. */
   shut: number;
 }
@@ -100,7 +122,16 @@ export interface BlowSocket {
 export type BlowEvent =
   | { kind: "safe"; t: number; socket: number; id: number; left: number; pay: number; shown: number }
   | { kind: "wrong"; t: number; socket: number; id: number; left: number; soonest: number }
-  | { kind: "blast"; t: number; socket: number; id: number };
+  | { kind: "blast"; t: number; socket: number; id: number }
+  /** A call: named right, named wrong, or left until the ring closed (`socket` is the bomb that blows first). */
+  | { kind: "call"; t: number; socket: number; other: number; id: number; how: "right" | "wrong" | "missed" };
+
+/** The call that is open: the sockets of the bomb that blows first and the other one, and the beat it opened on. */
+export interface BlowCall {
+  first: number;
+  other: number;
+  beat: number;
+}
 
 export interface BlowState {
   t: number;
@@ -114,19 +145,23 @@ export interface BlowState {
   nerve: number;
   wrong: number;
   blasts: number;
+  /** Calls named right, and those named wrong or missed. */
+  called: number;
+  miscalled: number;
+  call: BlowCall | null;
   over: boolean;
   events: BlowEvent[];
 }
 
 const NEVER = -1_000_000;
-const socket = (id: number, readyAt: number): BlowSocket => ({ id, age: 0, readyAt, jamTill: NEVER, outTill: NEVER, shut: 0 });
+const socket = (id: number, readyAt: number): BlowSocket => ({ id, age: 0, readyAt, jamTill: NEVER, outTill: NEVER, named: false, shut: 0 });
 
 function load(deal: BlowFirstPuzzleData, s: BlowState, i: number, at: number): void {
   s.sockets[i] = s.next < deal.bombs.length ? socket(s.next++, at) : socket(-1, at);
 }
 
 export function blowStart(deal: BlowFirstPuzzleData): BlowState {
-  const s: BlowState = { t: 0, beat: 0, next: 0, sockets: [], safe: 0, last: 0, nerve: 0, wrong: 0, blasts: 0, over: false, events: [] };
+  const s: BlowState = { t: 0, beat: 0, next: 0, sockets: [], safe: 0, last: 0, nerve: 0, wrong: 0, blasts: 0, called: 0, miscalled: 0, call: null, over: false, events: [] };
   for (let i = 0; i < deal.live; i++) {
     s.sockets.push({ ...socket(-1, 0), shut: BLOW_OPEN[i] ?? 0 });
     if (!s.sockets[i]!.shut) load(deal, s, i, 0);
@@ -137,8 +172,9 @@ export function blowStart(deal: BlowFirstPuzzleData): BlowState {
 /** Is there a live bomb in the socket (dropped in, not blown)? A jammed one is still live. */
 export const blowLive = (q: BlowSocket, t: number): boolean => q.id >= 0 && !q.shut && q.outTill === NEVER && q.readyAt <= t;
 export const blowLeft = (deal: BlowFirstPuzzleData, q: BlowSocket): number => bombFuse(deal.bombs[q.id]!) - q.age;
-/** Lamps still lit: a wrong tap and a blast each put one out. */
-export const blowShields = (s: BlowState): number => Math.max(0, BLOW_SHIELDS - s.blasts - s.wrong);
+/** Lamps out: a wrong tap, a blast, and a call named wrong or missed each put one out. */
+export const blowSlips = (s: BlowState): number => s.blasts + s.wrong + s.miscalled;
+export const blowShields = (s: BlowState): number => Math.max(0, BLOW_SHIELDS - blowSlips(s));
 
 /** The fewest beats left on any bomb in the rack, one still dropping in included (else a fast thumb could empty it unread). */
 export function blowSoonest(deal: BlowFirstPuzzleData, s: BlowState): number {
@@ -149,6 +185,49 @@ export function blowSoonest(deal: BlowFirstPuzzleData, s: BlowState): number {
 
 function settle(deal: BlowFirstPuzzleData, s: BlowState): void {
   if (blowShields(s) === 0 || s.safe + s.blasts >= deal.bombs.length || s.beat >= BLOW_BEATS) s.over = true;
+}
+
+/** How far a bomb's number is from its end, as a player who ignores what it does each beat reads it. */
+export const bombGap = (b: Bomb, age: number): number => (b.k === BLOW_CLIMB ? BLOW_CEILING - bombNumber(b, age) : bombNumber(b, age));
+
+/** The socket a call led by socket `i` rings with it, or -1: never one that blows on the same beat. */
+export function blowPartner(deal: BlowFirstPuzzleData, s: BlowState, i: number, near: boolean, t: number): number {
+  const left = blowLeft(deal, s.sockets[i]!);
+  const [lo, hi] = deal.callGap;
+  let best = -1;
+  let score = 0;
+  s.sockets.forEach((q, j) => {
+    if (j === i || !blowLive(q, t) || q.jamTill > t) return;
+    const more = blowLeft(deal, q) - left;
+    if (more < 1) return;
+    const gap = bombGap(deal.bombs[q.id]!, q.age);
+    const v = 1_000 + (near ? -gap : gap) + (more >= lo && more <= hi ? 1_000 : 0);
+    if (v > score) [best, score] = [j, v];
+  });
+  return best;
+}
+
+/** Closes the call whose time is up, then opens the next if its leader has come down to `callAt`. */
+function calls(deal: BlowFirstPuzzleData, s: BlowState, t: number): void {
+  const c = s.call;
+  if (c) {
+    const q = s.sockets[c.first]!;
+    if (blowLeft(deal, q) > BLOW_CALL_SHUT) return;
+    s.call = null;
+    s.miscalled += 1;
+    s.events.push({ kind: "call", t, socket: c.first, other: c.other, id: q.id, how: "missed" });
+    settle(deal, s);
+    if (s.over) return;
+  }
+  for (let i = 0; i < s.sockets.length; i++) {
+    const q = s.sockets[i]!;
+    if (!blowLive(q, t) || q.jamTill > t || blowLeft(deal, q) !== deal.callAt) continue;
+    const lead = deal.calls.find((x) => x.id === q.id);
+    const other = lead ? blowPartner(deal, s, i, lead.near, t) : -1;
+    if (other < 0) continue;
+    s.call = { first: i, other, beat: s.beat };
+    return;
+  }
 }
 
 /** Every live bomb takes one step at `t`. */
@@ -185,6 +264,7 @@ export function blowAdvance(deal: BlowFirstPuzzleData, s: BlowState, t: number):
     s.t = at;
     tick(deal, s, at);
     if (!s.over) s.sockets.forEach((q, i) => (q.shut && s.beat >= q.shut ? load(deal, s, i, at) : undefined));
+    if (!s.over) calls(deal, s, at);
   }
   if (!s.over && t > s.t) {
     refill(deal, s, t);
@@ -192,11 +272,24 @@ export function blowAdvance(deal: BlowFirstPuzzleData, s: BlowState, t: number):
   }
 }
 
-/** A tap on a socket at `t`; a tap on nothing live, or on a jammed bomb, does nothing. */
+/** A tap on a socket at `t`; a tap on nothing live, or on a jammed bomb, does nothing. On a ringed one it is the call. */
 export function blowTap(deal: BlowFirstPuzzleData, s: BlowState, i: number, t: number): BlowEvent | null {
   blowAdvance(deal, s, t);
   const q = s.sockets[i];
   if (s.over || !q || !blowLive(q, t) || q.jamTill > t || t < BLOW_LEAD_IN_MS) return null;
+  const c = s.call;
+  if (c && (i === c.first || i === c.other)) {
+    const right = i === c.first;
+    const e: BlowEvent = { kind: "call", t, socket: c.first, other: c.other, id: s.sockets[c.first]!.id, how: right ? "right" : "wrong" };
+    s.call = null;
+    if (right) {
+      s.called += 1;
+      q.named = true;
+    } else s.miscalled += 1;
+    s.events.push(e);
+    settle(deal, s);
+    return e;
+  }
   const left = blowLeft(deal, q);
   const soonest = blowSoonest(deal, s);
   if (left <= soonest) {

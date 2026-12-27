@@ -391,8 +391,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
   ch("checkout", "Big fish", "Finish the round with a target checked out on the inner bull.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
   // Ballpark (numline, ballparkRev 3): accuracy 150 + speed 30 (45 s) + 20 for the share inside the full-credit band.
-  // Who Blows First (blowfirst, blowRev 1, 27 Dec 2026): 150 + nerve 50 (three for a cut on the last beat, 5 off a slip).
-  ch("blowfirst", "Not one lamp", "Clear the rack without a wrong cut or a blast.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("blasts", "eq", 0))),
+  // Who Blows First (blowfirst, blowRev 1, 27 Dec 2026): 150 + nerve 50 (30 for late cuts, 20 for calls named right, 5 off a slip).
+  ch("blowfirst", "Not one lamp", "Clear the rack without losing a lamp.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("blasts", "eq", 0), f("miscalled", "eq", 0))),
   ch("blowfirst", "Hold your nerve", "Clear the rack with 20 cuts on the last beat.", "C", "target", false, all(FIN, f("last", "gte", 20))),
   ch("blowfirst", "Ice cold", "Score 190 on a Hard rack.", "H", "maxout", false, score(190)),
   ch("numline", "In the ballpark", "Mark all 15 with no number wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),

@@ -1,8 +1,9 @@
 /**
  * Stampede's look (stampedeRev 1; display only, the sim is stampede.ts): the mockup Joe picked (draft PR 1005), run through
- * the camera in stampedeLayout.ts. The slab road over a neon city, gold-caped runners from behind, green men waiting on
- * their rings, lit glass gates with their numbers, saws on their slots, red walkers and the three battlemented walls. The
- * models are the mockup's own, baked into public/action/stampede/ (docs/design/looks-dec-2026/new-games-e/).
+ * the camera in stampedeLayout.ts and set in its own place (Joe, 27 Dec 2026): a sunlit canyon in sand and terracotta. A worn
+ * road between banded buttes, gold-caped runners from behind, green men waiting on their rings, lit glass gates with their
+ * numbers and limits, saws on their slots, red-eyed walkers and three terracotta forts. Baked into public/action/stampede/
+ * (docs/design/looks-dec-2026/new-games-e/).
  *
  * Every man is drawn at the sim's own place for him (`stSlot`, held on the road as `stManX` holds it), every line between gates at `stCuts`, and every
  * saw and mob at `stAt` and as wide as the sim has it (CLAUDE.md rule 3). A big squad draws one man in a few.
@@ -15,7 +16,7 @@ import type { ArcadeFxSpec } from "./arcadeFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  ST_CLIMB, ST_GATE, ST_HALF, ST_MAN, ST_MOB, ST_SAW, ST_WALL, stampedeGameFor, stAt, stCuts, stGateOut, stOut, stPast, stRoad, stSlot, stSplit, stWide,
+  ST_CLIMB, ST_FAN, ST_GATE, ST_HALF, ST_MAN, ST_MOB, ST_SAW, ST_WALL, stampedeGameFor, stAt, stCuts, stGateOut, stOut, stPack, stPast, stRoad, stSlot, stSplit, stWide,
   type StGate, type StRow, type StState,
 } from "./stampede";
 import { ST_FAR, ST_FOOT, ST_NEAR, ST_ROAD_H, ST_ROAD_W, stHorizon, stPoint, stView, type StView } from "./stampedeLayout";
@@ -27,7 +28,10 @@ const CYAN = "#25d8ff";
 const RED = "#ff2f4a";
 const GREEN = "#3dff8f";
 const GOLD = "#ffd45e";
-export const STAMPEDE_BG = "#070a1c";
+export const STAMPEDE_BG = "#7a4a2e";
+/** The dark a word or a plate stands on here: burnt umber, never black. */
+const UMBER = "rgba(44,18,8,0.9)";
+const SUN = "#ffd9a0";
 export const STAMPEDE_WIN_MS = 3600;
 export const STAMPEDE_LOSS_MS = 3200;
 /** The most runners drawn (a bigger squad stands for itself: its number is over it). */
@@ -54,7 +58,7 @@ function say(ctx: Ctx, words: string, x: number, y: number, size: number, colour
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(4,6,20,0.72)";
+  ctx.fillStyle = "rgba(36,14,6,0.78)";
   ctx.fillText(words, x + size * 0.03, y + size * 0.07);
   ctx.fillStyle = colour;
   ctx.fillText(words, x, y + size * 0.03);
@@ -82,21 +86,112 @@ function person(ctx: Ctx, sheet: CanvasImageSource | null, cell: number, x: numb
   ctx.drawImage(sheet, cell * CELL_W, 0, CELL_W, CELL_H, x - w / 2, y - h * (1 - MAN_FEET), w, h);
 }
 
+/** The sun's shadows of people standing at `at`, one path: short, and away to the right. */
+function shade(ctx: Ctx, at: readonly { x: number; y: number; u: number }[]): void {
+  ctx.fillStyle = "rgba(38,12,2,0.34)";
+  ctx.beginPath();
+  for (const p of at) {
+    ctx.moveTo(p.x + 1.55 * p.u, p.y);
+    ctx.ellipse(p.x + 0.55 * p.u, p.y - 0.1 * p.u, p.u, 0.34 * p.u, -0.18, 0, Math.PI * 2);
+  }
+  ctx.fill();
+}
+
 /* ================================ The road ================================= */
 
+/** The canyon's end: its picture's ground line (0.635 down it) sits where the drawn ground stops. */
+const SKY_LINE = 0.635;
+const groundEnd = (v: StView): number => stPoint(v, 0, 165).y;
+
 function backdrop(ctx: Ctx, v: StView, loss: number): void {
-  ctx.fillStyle = STAMPEDE_BG;
-  ctx.fillRect(0, 0, v.W, v.H + 200);
   const w = Math.max(v.W, 390 * v.k) * 1.12;
   const x = (v.W - w) / 2 - v.pan * 1.6 * v.k;
   const h = (w * 720) / 780;
-  const y = Math.min(0, v.cy - 424 * v.k) * 0.5;
+  const line = groundEnd(v);
+  ctx.fillStyle = loss >= 1 ? "#7a1e12" : "#5aa9da";
+  ctx.fillRect(0, 0, v.W, Math.max(0, line));
+  ctx.fillStyle = "#d79a5f";
+  ctx.fillRect(0, line, v.W, v.H + 200 - line);
   for (const [name, a] of [["stampede/sky", 1], ["stampede/sky-loss", loss]] as const) {
     const sky = a > 0 ? actionImage(name) : null;
     if (!sky) continue;
     ctx.globalAlpha = a;
-    ctx.drawImage(sky, x, y, w, h);
+    ctx.drawImage(sky, x, line - h * SKY_LINE, w, h);
   }
+  ctx.globalAlpha = 1;
+}
+
+/** Dust lying over the far ground, so the road runs out into it. */
+function haze(ctx: Ctx, v: StView, loss: number): void {
+  const line = groundEnd(v);
+  const deep = 74 * v.k;
+  const g = ctx.createLinearGradient(0, line - deep * 0.35, 0, line + deep);
+  const c = loss > 0.5 ? "214,104,62" : "255,224,176";
+  g.addColorStop(0, `rgba(${c},0)`);
+  g.addColorStop(0.28, `rgba(${c},0.72)`);
+  g.addColorStop(1, `rgba(${c},0)`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, line - deep * 0.35, v.W, deep * 1.35);
+}
+
+/** What lies on the road, going by under them: the buttes' long soft shadows from the left, and loose stones. */
+function litter(ctx: Ctx, v: StView, z: number): void {
+  for (let j = Math.floor((z + 110) / 30); j * 30 - z > -34; j--) {
+    const y = j * 30 - z + (h01(j, 81) - 0.5) * 10;
+    const deep = 7 + 7 * h01(j, 82);
+    const reach = -6 + 17 * h01(j, 83);
+    const fog = clamp01(1.2 - y / 110);
+    for (const [grow, a] of [[1, 0.12], [0.72, 0.12]] as const) {
+      const p = [[-15.7, y - deep * grow], [reach * grow - 15.7 * (1 - grow), y + 2.5 - deep * 0.3 * grow], [reach * grow - 15.7 * (1 - grow) - 2, y + 2.5 + deep * 0.45 * grow], [-15.7, y + deep * grow]].map(([x, d]) => stPoint(v, x!, Math.max(-30, d!)));
+      ctx.fillStyle = `rgba(48,10,16,${a * fog})`;
+      ctx.beginPath();
+      p.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+      ctx.fill();
+    }
+  }
+  for (let j = Math.floor((z + 60) / 3); j * 3 - z > -26; j--) {
+    if (h01(j, 91) > 0.62) continue;
+    // Off to the sides, where nobody has to read them as anything.
+    const side = h01(j, 92) < 0.5 ? -1 : 1;
+    const p = stPoint(v, side * (8.5 + 6.6 * h01(j, 93)), j * 3 - z);
+    const r = (0.14 + 0.24 * h01(j, 94)) * p.u;
+    ctx.fillStyle = "rgba(38,12,2,0.45)";
+    ctx.beginPath();
+    ctx.ellipse(p.x + r * 0.7, p.y + r * 0.2, r * 1.3, r * 0.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = h01(j, 95) < 0.5 ? "#c47a4a" : "#a45a34";
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, r, r * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,226,180,0.6)";
+    ctx.beginPath();
+    ctx.ellipse(p.x - r * 0.25, p.y - r * 0.3, r * 0.5, r * 0.26, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+const ROCKS = ["stampede/rock0", "stampede/rock1", "stampede/rock2", "stampede/rock3"] as const;
+/** The canyon's sides: a butte every 15 units up each side, coming at us with the road, and mirrored on the right. */
+function rocks(ctx: Ctx, v: StView, z: number): void {
+  const step = 15;
+  for (let j = Math.floor((z + ST_FAR + 12) / step); j * step - z > -6; j--)
+    for (const side of [-1, 1]) {
+      const n = j * 2 + (side > 0 ? 1 : 0);
+      const img = actionImage(ROCKS[Math.floor(h01(n, 71) * 4) & 3]!);
+      if (!img) continue;
+      const y = j * step + (h01(n, 72) - 0.5) * 6 - z;
+      const p = stPoint(v, side * (34 + h01(n, 73) * 7), y);
+      const h = 38 * p.u * mix(0.85, 1.1, h01(n, 74));
+      const w = (h * 520) / 620;
+      if (p.x + w / 2 < 0 || p.x - w / 2 > v.W) continue;
+      ctx.globalAlpha = clamp01((ST_FAR + 12 - y) / 34);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if (side > 0) ctx.scale(-1, 1);
+      // Its foot is on row 508 of the picture's 620.
+      ctx.drawImage(img, -w / 2, -h * 0.82, w, h);
+      ctx.restore();
+    }
   ctx.globalAlpha = 1;
 }
 
@@ -115,7 +210,7 @@ function road(ctx: Ctx, v: StView, z: number): void {
     const b = stPoint(v, 15.7, ST_FAR);
     const c = stPoint(v, 15.7, ST_NEAR - 8);
     const d = stPoint(v, -15.7, ST_NEAR - 8);
-    ctx.fillStyle = "#1c2450";
+    ctx.fillStyle = "#7d3f26";
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
@@ -137,7 +232,7 @@ function road(ctx: Ctx, v: StView, z: number): void {
       const x0 = -15.7 + i * 7.85;
       const a = stPoint(v, x0, Math.max(-30, y0));
       const b = stPoint(v, x0, y0 + slab);
-      ctx.fillStyle = `rgba(6,9,30,${0.2 * fog})`;
+      ctx.fillStyle = `rgba(38,12,2,${0.17 * fog})`;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(a.x + 7.85 * a.u, a.y);
@@ -146,14 +241,14 @@ function road(ctx: Ctx, v: StView, z: number): void {
       ctx.fill();
     }
     const seam = Math.max(0.6, near.u * 0.09);
-    ctx.fillStyle = `rgba(3,5,18,${0.85 * fog})`;
+    ctx.fillStyle = `rgba(44,16,6,${0.62 * fog})`;
     ctx.fillRect(near.x, near.y - seam / 2, 31.2 * near.u, seam);
-    ctx.fillStyle = `rgba(120,150,235,${0.22 * fog})`;
+    ctx.fillStyle = `rgba(255,190,120,${0.24 * fog})`;
     ctx.fillRect(near.x, near.y + seam / 2, 31.2 * near.u, Math.max(0.5, seam * 0.35));
     // The dash down the middle.
     const d0 = stPoint(v, 0, y0 + 2.4);
     const d1 = stPoint(v, 0, y0 + 5.6);
-    ctx.fillStyle = `rgba(178,190,255,${0.95 * fog})`;
+    ctx.fillStyle = `rgba(255,226,170,${0.9 * fog})`;
     ctx.beginPath();
     ctx.moveTo(d0.x - 0.12 * d0.u, d0.y);
     ctx.lineTo(d0.x + 0.12 * d0.u, d0.y);
@@ -162,7 +257,7 @@ function road(ctx: Ctx, v: StView, z: number): void {
     ctx.fill();
   }
   // The seams that run away from us.
-  ctx.strokeStyle = "rgba(3,5,18,0.7)";
+  ctx.strokeStyle = "rgba(44,16,6,0.4)";
   ctx.lineWidth = Math.max(1, 1.4 * v.k);
   ctx.beginPath();
   for (const x of [-7.85, 7.85]) {
@@ -172,7 +267,10 @@ function road(ctx: Ctx, v: StView, z: number): void {
     ctx.lineTo(b.x, b.y);
   }
   ctx.stroke();
-  // The posts outside the rails.
+}
+
+/** The flags outside the kerbs. */
+function flags(ctx: Ctx, v: StView, z: number): void {
   const post = actionImage("stampede/post");
   if (post)
     for (let j = Math.floor((z + ST_FAR) / 16); j * 16 - z > ST_NEAR; j--)
@@ -180,7 +278,6 @@ function road(ctx: Ctx, v: StView, z: number): void {
         const at = stPoint(v, side * 17.6, j * 16 - z);
         const h = 7 * at.u;
         ctx.drawImage(post, at.x - h / 8, at.y - h * 0.62, h / 4, h);
-        actionGlow(ctx, at.x, at.y - h * 0.5, at.u * 1.6, "#35c8ff", 0.5);
       }
 }
 
@@ -189,7 +286,8 @@ function road(ctx: Ctx, v: StView, z: number): void {
 const goodGate = (g: StGate): boolean => g.k === "+" || g.k === "x";
 export const stGateWords = (g: StGate): string => (g.k === "x" ? "×" : g.k === "/" ? "÷" : g.k === "-" ? "−" : "+") + g.v;
 
-/** A row of gates across the road: lit glass between posts, its number on it; `split` says how many would run through each. */
+/** A row of gates across the road: lit glass between posts, its number on it; `split` says how many would run through each.
+ * A gate with a limit always says it, and turns amber when more are heading for it than it takes. */
 function gates(ctx: Ctx, v: StView, row: StRow, cuts: readonly number[], y: number, split: readonly number[] | null, passed: number): void {
   const edges = [-ST_HALF, ...cuts.map((c) => c / P), ST_HALF].map((x) => x / 10);
   const base = stPoint(v, 0, y);
@@ -212,14 +310,15 @@ function gates(ctx: Ctx, v: StView, row: StRow, cuts: readonly number[], y: numb
     glass.addColorStop(0, `rgba(${rgb},0.78)`);
     glass.addColorStop(0.55, `rgba(${rgb},0.42)`);
     glass.addColorStop(1, `rgba(${rgb},0.62)`);
-    ctx.fillStyle = good ? "rgba(6,52,92,0.55)" : "rgba(96,8,26,0.55)";
+    ctx.fillStyle = good ? "rgba(6,58,104,0.72)" : "rgba(96,4,30,0.72)";
     ctx.fillRect(x0, top.y, w, h);
     ctx.fillStyle = glass;
     ctx.fillRect(x0, top.y, w, h);
     // The bar along its top, and its light on the road.
     ctx.fillStyle = good ? "#dffaff" : "#ffdfe2";
     ctx.fillRect(x0, top.y - 0.28 * u, w, 0.5 * u);
-    ctx.fillStyle = `rgba(${rgb},0.28)`;
+    ctx.fillStyle = `rgba(${rgb},0.3)`;
+    ctx.globalCompositeOperation = "lighter";
     const near = stPoint(v, 0, Math.max(ST_NEAR, y - 3));
     ctx.beginPath();
     ctx.moveTo(x0, base.y);
@@ -227,15 +326,16 @@ function gates(ctx: Ctx, v: StView, row: StRow, cuts: readonly number[], y: numb
     ctx.lineTo(near.x + edges[i + 1]! * near.u, near.y);
     ctx.lineTo(near.x + edges[i]! * near.u, near.y);
     ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
     actionGlow(ctx, (x0 + x1) / 2, top.y, Math.min(w * 0.6, h * 2.2), c, 0.28 * fade);
   });
   // The posts, the lines between the gates among them.
   edges.forEach((e, i) => {
     const x = base.x + e * u;
     const w = 0.5 * u;
-    ctx.fillStyle = "#57659a";
+    ctx.fillStyle = "#c98f5a";
     ctx.fillRect(x - w / 2, top.y - 0.35 * u, w, h + 0.35 * u);
-    ctx.fillStyle = "#cfe3ff";
+    ctx.fillStyle = "#fff0d0";
     const inner = i === 0 || i === edges.length - 1 ? 0 : 0.09 * u;
     ctx.fillRect(x - Math.max(0.5, inner) / 2, top.y, Math.max(1, inner), h);
   });
@@ -244,11 +344,25 @@ function gates(ctx: Ctx, v: StView, row: StRow, cuts: readonly number[], y: numb
     const x1 = Math.min(v.W - 4, base.x + edges[i + 1]! * u);
     const words = stGateWords(g);
     const count = split && y < 75 ? split[i]! : null;
-    const size = Math.min(h * (count === null ? 0.86 : 0.66), ((x1 - x0) / words.length) * 1.35);
-    if (size > 6) say(ctx, words, (x0 + x1) / 2, top.y + h * (count === null ? 0.52 : 0.36), size);
-    if (count !== null && x1 - x0 > 26) {
-      const small = Math.max(11, h * 0.24);
-      say(ctx, `${count}`, (x0 + x1) / 2, top.y + h * 0.82, small, "#e9fbff", "center", 800);
+    const under = count === null ? (g.cap ? `max ${g.cap}` : null) : g.cap ? `${count} of ${g.cap}` : String(count);
+    const over = Boolean(g.cap && count !== null && count > g.cap);
+    const size = Math.min(h * (under === null ? 0.86 : 0.6), ((x1 - x0) / words.length) * 1.35);
+    const mid = (x0 + x1) / 2;
+    if (size > 6) say(ctx, words, mid, top.y + h * (under === null ? 0.52 : 0.33), size);
+    if (under !== null && x1 - x0 > 16) {
+      // The count on its own plate: gold with the limit just met, amber with too many heading for it.
+      const small = Math.min(Math.max(11, h * 0.25), (x1 - x0 - 6) / (under.length * 0.56));
+      if (small < 7) return;
+      const plate = under.length * small * 0.56 + small * 0.8;
+      ctx.fillStyle = over ? "#ff8a1a" : g.cap && count === g.cap ? GOLD : "rgba(20,10,8,0.78)";
+      ctx.beginPath();
+      ctx.roundRect(mid - Math.min(plate, x1 - x0 - 2) / 2, top.y + h * 0.8 - small * 0.68, Math.min(plate, x1 - x0 - 2), small * 1.36, small * 0.4);
+      ctx.fill();
+      ctx.font = `850 ${small}px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = over || (g.cap && count === g.cap) ? "#241006" : "#ffffff";
+      ctx.fillText(under, mid, top.y + h * 0.8 + small * 0.05);
     }
   });
   ctx.restore();
@@ -259,12 +373,12 @@ function saw(ctx: Ctx, v: StView, row: StRow, x: number, y: number, tick: number
   const r = (row.w / 20) * base.u;
   const l = stPoint(v, -ST_HALF / 10, y);
   const w = 30 * base.u;
-  ctx.fillStyle = "#05070d";
+  ctx.fillStyle = "#1c0a04";
   ctx.fillRect(l.x, l.y - 0.3 * base.u, w, 0.5 * base.u);
   ctx.fillStyle = "#ff4a34";
   ctx.fillRect(l.x, l.y - 0.34 * base.u, w, Math.max(1, 0.12 * base.u));
   ctx.fillRect(l.x, l.y + 0.14 * base.u, w, Math.max(1, 0.12 * base.u));
-  actionGlow(ctx, base.x, base.y, r * 1.5, "#ff5a2a", 0.4);
+  actionGlow(ctx, base.x, base.y, r * 1.5, "#ff5a2a", 0.3);
   const blade = actionImage("stampede/saw");
   const cy = base.y - r * 0.52;
   ctx.save();
@@ -274,7 +388,7 @@ function saw(ctx: Ctx, v: StView, row: StRow, x: number, y: number, tick: number
   // The baked blade fills 200 of its 216 parts, so it is as wide as the sim's saw.
   if (blade) actionSprite(ctx, blade, base.x, cy, r * 2.16, reducedMotion() ? 0 : tick * 0.21);
   else {
-    ctx.fillStyle = "#c7cfe6";
+    ctx.fillStyle = "#cfc9bc";
     ctx.beginPath();
     ctx.arc(base.x, cy, r, 0, Math.PI * 2);
     ctx.fill();
@@ -292,13 +406,14 @@ function mob(ctx: Ctx, v: StView, row: StRow, x: number, y: number, tick: number
     return { x: x + Math.cos(a) * r * wide, y: y + Math.sin(a) * r * wide * 0.8, k };
   }).sort((a, b) => b.y - a.y);
   const at = stPoint(v, x, y);
-  actionGlow(ctx, at.x, at.y, (row.w / 20) * at.u * 1.5, RED, 0.35);
+  shade(ctx, men.map((m) => stPoint(v, m.x, m.y)));
+  actionGlow(ctx, at.x, at.y, (row.w / 20) * at.u * 1.5, RED, 0.3);
   for (const m of men) {
     const p = stPoint(v, m.x, m.y);
     person(ctx, sheet, BOT, p.x, p.y - Math.abs(Math.sin(tick * 0.2 + m.k)) * 0.12 * p.u, p.u * 0.92);
   }
   const words = stPoint(v, x, y, 4);
-  say(ctx, String(row.v), words.x, words.y, Math.max(11, 1.7 * words.u), "#ffb3bb");
+  say(ctx, String(row.v), words.x, words.y, Math.max(11, 1.7 * words.u), "#ffd0d4");
 }
 
 function wall(ctx: Ctx, v: StView, row: StRow, y: number, sink: number, o: { number: string; colour: string; alpha: number } | null): void {
@@ -318,11 +433,9 @@ function wall(ctx: Ctx, v: StView, row: StRow, y: number, sink: number, o: { num
   const ky = h / 347;
   if (img) ctx.drawImage(img, base.x - 17 * u, base.y - 443 * ky + down, 1020 * kx, 480 * ky);
   else {
-    ctx.fillStyle = "#4a5688";
+    ctx.fillStyle = "#a34d2a";
     ctx.fillRect(base.x - 17 * u, base.y - h + down, 34 * u, h);
   }
-  const lip = base.y - h + down;
-  actionGlow(ctx, base.x, lip + 0.4 * u, 9 * u, "#35c8ff", 0.16);
   if (o && o.alpha > 0) {
     ctx.globalAlpha = o.alpha;
     say(ctx, o.number, base.x, base.y - h * 0.5 + down, Math.min(64 * v.k, h * 0.42), o.colour);
@@ -398,7 +511,7 @@ function litSheet(sheet: HTMLImageElement): CanvasImageSource {
   if (!made) return sheet;
   made.ctx.drawImage(sheet, 0, 0);
   made.ctx.globalCompositeOperation = "lighter";
-  made.ctx.globalAlpha = 0.32;
+  made.ctx.globalAlpha = 0.16;
   made.ctx.drawImage(sheet, 0, 0);
   made.ctx.globalCompositeOperation = "source-atop";
   made.ctx.globalAlpha = 0.3;
@@ -411,6 +524,7 @@ function litSheet(sheet: HTMLImageElement): CanvasImageSource {
 function drawMen(ctx: Ctx, v: StView, men: readonly Man[], tick: number, baked: HTMLImageElement | null): void {
   const sheet = baked && litSheet(baked);
   const still = reducedMotion();
+  shade(ctx, men.filter((m) => m.z < 0.2).map((m) => stPoint(v, m.x, m.y)));
   for (const m of [...men].sort((a, b) => b.y - a.y || a.z - b.z)) {
     const p = stPoint(v, m.x, m.y, m.z + (still ? 0 : 0.1 * Math.abs(Math.sin(tick * 0.26 + m.k * 1.7))));
     person(ctx, sheet, m.cell, p.x, p.y, p.u, (h01(m.k, 2) - 0.5) * 0.22);
@@ -429,7 +543,7 @@ function pill(ctx: Ctx, x: number, y: number, words: string, k: number, arrow: s
   ctx.roundRect(left, y - h / 2 + 3 * k, w + more, h, h / 2);
   ctx.fill();
   if (arrow) {
-    ctx.fillStyle = "rgba(7,10,28,0.92)";
+    ctx.fillStyle = UMBER;
     ctx.beginPath();
     ctx.roundRect(left, y - h / 2, w + more, h, h / 2);
     ctx.fill();
@@ -451,31 +565,29 @@ function pill(ctx: Ctx, x: number, y: number, words: string, k: number, arrow: s
 
 /* ================================ The picture ================================= */
 
-/** The air going past at the road's edges as they run. */
-function rush(ctx: Ctx, v: StView, tick: number): void {
-  ctx.save();
-  ctx.globalCompositeOperation = "lighter";
-  ctx.strokeStyle = "#cfe0ff";
-  ctx.lineWidth = 1.3 * v.k;
-  ctx.lineCap = "round";
-  for (let i = 0; i < 10; i++) {
-    const p = (tick / (26 + 10 * h01(i, 61)) + h01(i, 62)) % 1;
-    const side = i & 1 ? 1 : -1;
-    const y = mix(0.56, 1.02, p) * v.H;
-    const x = v.W / 2 + side * v.W * mix(0.4, 0.5, h01(i, 63)) * mix(0.9, 1.05, p);
-    ctx.globalAlpha = 0.5 * Math.sin(p * Math.PI);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + side * 7 * v.k, y + mix(14, 34, p) * v.k);
-    ctx.stroke();
+/** Dust kicked up behind them and blown off the kerbs as they run. */
+function dust(ctx: Ctx, v: StView, squad: { x: number; y: number; u: number }, wide: number, n: number, tick: number): void {
+  const kick = Math.min(9, 3 + (n >> 4));
+  for (let i = 0; i < kick; i++) {
+    const p = (tick / 34 + h01(i, 51)) % 1;
+    const x = squad.x + (h01(i, 52) - 0.5) * wide * 2 * squad.u;
+    actionGlow(ctx, x, squad.y + (1 + 6 * p) * squad.u, mix(1.2, 3.4, p) * squad.u, SUN, 0.2 * Math.sin(p * Math.PI), 1.5);
   }
-  ctx.restore();
+  for (let i = 0; i < 8; i++) {
+    const p = (tick / (40 + 16 * h01(i, 61)) + h01(i, 62)) % 1;
+    const side = i & 1 ? 1 : -1;
+    actionGlow(ctx, v.W / 2 + side * v.W * mix(0.3, 0.54, p), mix(0.4, 1.02, p) * v.H, mix(8, 34, p) * v.k, SUN, 0.16 * Math.sin(p * Math.PI), 1.5);
+  }
 }
 
 function dots(ctx: Ctx, v: StView, walls: number): void {
+  ctx.fillStyle = UMBER;
+  ctx.beginPath();
+  ctx.roundRect(v.W - 53 * v.k, 11 * v.k, 46 * v.k, 20 * v.k, 10 * v.k);
+  ctx.fill();
   for (let i = 0; i < 3; i++) {
     const x = v.W - (18 + (2 - i) * 12) * v.k;
-    ctx.fillStyle = i < walls ? GOLD : "rgba(150,160,210,0.45)";
+    ctx.fillStyle = i < walls ? GOLD : "rgba(255,220,180,0.34)";
     ctx.beginPath();
     ctx.arc(x, 21 * v.k, 3.6 * v.k, 0, Math.PI * 2);
     ctx.fill();
@@ -494,6 +606,10 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
   const z = s.z / P / 10;
   backdrop(ctx, v, red);
   road(ctx, v, z);
+  litter(ctx, v, z);
+  haze(ctx, v, red);
+  rocks(ctx, v, z);
+  flags(ctx, v, z);
   // The wall being climbed, or that ended the run, stands at the squad's feet.
   const at = s.climb > 0 || s.ended === 1 || s.ended === 2 ? s.ri - 1 : -1;
   const climb = at >= 0 ? (s.ended ? (end ? clamp01(t / 1.5) : 1) : s.climb / ST_CLIMB) : 0;
@@ -510,7 +626,7 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
       const c = stCuts(row, s.tick);
       cuts.set(i, c);
       // What would go through, for the row the squad meets next.
-      const split = L.help && i === nextGate && !s.ended && !s.climb ? stSplit(s.n, s.x, s.f, c) : null;
+      const split = i === nextGate && !s.ended && !s.climb ? stSplit(s.n, s.x, s.f, c) : null;
       if (split && L.help === 2) out = y < 60 ? stOut(row.gates!, split) : null;
       if (y > 0) gates(ctx, v, row, c, y, split, 0);
     } else if (y < 0) continue;
@@ -522,8 +638,9 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
       ctx.ellipse(p.x, p.y, 0.95 * p.u, 0.52 * p.u, 0, 0, Math.PI * 2);
       ctx.stroke();
       actionGlow(ctx, p.x, p.y, 1.9 * p.u, GREEN, 0.35);
+      shade(ctx, [p]);
       person(ctx, sheet, WAIT, p.x, p.y, p.u);
-      if (row.v > 1 && y < 40) say(ctx, `+${row.v}`, p.x, p.y - 2.9 * p.u, Math.max(10, 0.95 * p.u), "#c8ffdf", "center", 800);
+      if (row.v > 1 && y < 40) say(ctx, `+${row.v}`, p.x, p.y - 2.9 * p.u, Math.max(10, 0.95 * p.u), "#d6ffe6", "center", 800);
     } else if (row.t === ST_SAW) saw(ctx, v, row, stAt(row, s.tick) / P / 10, y, s.tick);
     else if (row.t === ST_MOB) mob(ctx, v, row, stAt(row, s.tick) / P / 10, y, s.tick, sheet);
     else if (row.t === ST_WALL) wall(ctx, v, row, y, 0, { number: String(row.v), colour: "#ffffff", alpha: 1 });
@@ -535,6 +652,7 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
     // A wall that was beaten goes down under them as they run on.
     const sink = s.ended ? 0 : ramp(0.78, 1, climb);
     wall(ctx, v, row, 0.4, sink, { number: String(row.v), colour: lost ? "#ff8a96" : "#ffffff", alpha: lost ? 1 : 1 - ramp(0.2, 0.5, climb) });
+    if (win) evening(ctx, v, end ? t : 3.4);
     const over = !lost;
     if (climb < 0.82 || s.ended) {
       drawMen(ctx, v, piled(s, s.ended ? climb : climb / 0.75, over), s.tick + t * 60, sheet);
@@ -548,10 +666,9 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
         }
     } else drawMen(ctx, v, runners({ ...s, n: stPast(s.n) }), s.tick, sheet);
   } else if (s.n > 0) {
-    actionGlow(ctx, squad.x, squad.y, 9 * squad.u, "#ffb52e", 0.34);
+    if (!reducedMotion()) dust(ctx, v, squad, stWide(s.n, s.f) / 10, s.n, s.tick);
     drawMen(ctx, v, runners(s), s.tick, sheet);
-    actionGlow(ctx, squad.x, squad.y - 0.8 * squad.u, 5.5 * squad.u, "#ffb52e", 0.3);
-    if (!reducedMotion()) rush(ctx, v, s.tick);
+    actionGlow(ctx, squad.x, squad.y - 0.8 * squad.u, 5.5 * squad.u, "#ffb52e", 0.22);
   }
   // A gate's glass bursts over them as they go through it.
   const g = s.gate;
@@ -562,21 +679,25 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
   if (foot) return;
   // The words: how many you are, and what the last gate made of you.
   if (!s.ended && s.climb === 0) {
-    const top = stPoint(v, cx, stWide(s.n, s.f) * 0.05, 3.6);
+    // All of them under the squad: the gates ahead carry numbers of their own to be read.
+    const under = stPoint(v, cx, -stPack(s.n) * mix(0.082, 0.04, s.f / ST_FAN)).y + 25 * v.k;
     const half = 30 * v.k;
-    pill(ctx, Math.max(half + 6, Math.min(v.W - half - 6, top.x)), top.y - 12 * v.k, String(s.n), v.k, out === null ? null : `→ ${out}`);
-    if (g && s.tick - g.tick < 46) {
-      const p = (s.tick - g.tick) / 46;
+    pill(ctx, Math.max(half + 6, Math.min(v.W - half - 6, squad.x)), under, String(s.n), v.k, out === null ? null : `→ ${out}`);
+    // At the gate, what it made of the squad (or that nobody steered, so it pays nothing); past the trap after it, that the
+    // split was the best there was.
+    const best = g !== null && g.pay >= 100 && s.tick - g.paidAt < 46;
+    if (g && (best || s.tick - g.tick < 46)) {
+      const p = (s.tick - (best ? g.paidAt : g.tick)) / 46;
       const diff = g.out - g.was;
-      const words = g.pay >= 100 ? "Perfect split" : `${diff < 0 ? "−" : "+"}${Math.abs(diff)}`;
+      const words = best ? "Perfect split" : g.led ? `${diff < 0 ? "−" : "+"}${Math.abs(diff)}` : "Steer to score";
       ctx.globalAlpha = 1 - ramp(0.65, 1, p);
-      say(ctx, words, v.W / 2, v.oy - (156 + 26 * p) * v.k, (g.pay >= 100 ? 24 : 26) * v.k, g.pay >= 100 ? GOLD : diff < 0 ? "#ff9aa5" : "#ffffff");
+      say(ctx, words, v.W / 2, v.oy + (124 - 14 * p) * v.k, (best || !g.led ? 24 : 26) * v.k, best ? GOLD : diff < 0 ? "#ffc2c8" : "#ffffff");
       ctx.globalAlpha = 1;
     }
     if (s.lostAt >= 0 && s.tick - s.lostAt < 40) {
       const p = (s.tick - s.lostAt) / 40;
       ctx.globalAlpha = 1 - p;
-      say(ctx, `−${s.lost}`, squad.x, squad.y - (70 + 30 * p) * v.k, 26 * v.k, "#ff9aa5");
+      say(ctx, `−${s.lost}`, Math.max(half + 6, Math.min(v.W - half - 6, squad.x)) + 58 * v.k, under + (2 - 12 * p) * v.k, 26 * v.k, "#ffb0b8");
       ctx.globalAlpha = 0.35 * (1 - p);
       ctx.fillStyle = "#ff1a30";
       ctx.fillRect(0, 0, v.W, v.H);
@@ -592,7 +713,7 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
       // On its own dark plate: on a short phone the far gates come up behind it.
       ctx.font = `800 ${15 * v.k}px ${FONT}`;
       const w = ctx.measureText(words).width + 26 * v.k;
-      ctx.fillStyle = "rgba(7,10,28,0.72)";
+      ctx.fillStyle = UMBER;
       ctx.beginPath();
       ctx.roundRect(v.W / 2 - w / 2, 8 * v.k, w, 26 * v.k, 13 * v.k);
       ctx.fill();
@@ -622,12 +743,52 @@ function streaks(ctx: Ctx, x: number, y: number, n: number, from: number, to: nu
   ctx.restore();
 }
 
+/**
+ * A won run's evening: the sun goes down at the end of the road and the canyon falls into its shadow. Painted before the squad,
+ * so they stand in full gold against it.
+ */
+function evening(ctx: Ctx, v: StView, t: number): void {
+  const a = ramp(0.3, 1.4, t);
+  if (a <= 0) return;
+  const line = groundEnd(v);
+  ctx.save();
+  ctx.globalCompositeOperation = "multiply";
+  ctx.globalAlpha = a;
+  const dusk = ctx.createLinearGradient(0, 0, 0, v.H);
+  dusk.addColorStop(0, "#a8503a");
+  dusk.addColorStop(clamp01(line / v.H), "#f0a058");
+  dusk.addColorStop(clamp01(line / v.H + 0.22), "#9c5a48");
+  dusk.addColorStop(1, "#5c3a38");
+  ctx.fillStyle = dusk;
+  ctx.fillRect(0, 0, v.W, v.H + 200);
+  // Its light, fanned over the road.
+  ctx.globalCompositeOperation = "lighter";
+  const y = line - 6 * v.k;
+  for (let i = 0; i < 9; i++) {
+    const at = Math.PI * (0.1 + i * 0.1);
+    const wide = 0.022 + 0.02 * h01(i, 61);
+    const far = 460 * v.k;
+    const beam = ctx.createRadialGradient(v.W / 2, y, 0, v.W / 2, y, far);
+    beam.addColorStop(0, "rgba(255,196,110,0.34)");
+    beam.addColorStop(1, "rgba(255,150,60,0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(v.W / 2, y);
+    ctx.lineTo(v.W / 2 + Math.cos(at - wide) * far, y + Math.sin(at - wide) * far);
+    ctx.lineTo(v.W / 2 + Math.cos(at + wide) * far, y + Math.sin(at + wide) * far);
+    ctx.fill();
+  }
+  ctx.restore();
+  actionGlow(ctx, v.W / 2, y, 210 * v.k, "#ff9a3a", 0.6 * a);
+  actionGlow(ctx, v.W / 2, y, 84 * v.k, "#ffe9b0", 0.95 * a);
+}
+
 function finishWin(ctx: Ctx, v: StView, t: number): void {
   const x = v.W / 2;
   const y = v.oy - 250 * v.k;
   const on = ramp(1.1, 1.5, t);
   if (on <= 0) return;
-  actionGlow(ctx, x, y, 330 * v.k, "#ffb52e", 0.42 * on);
+  actionGlow(ctx, x, y, 330 * v.k, "#ffb52e", 0.2 * on);
   const ring = clamp01((t - 1.1) / 1.1);
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
@@ -638,7 +799,7 @@ function finishWin(ctx: Ctx, v: StView, t: number): void {
   ctx.arc(x, y, mix(40, 158, 1 - (1 - ring) * (1 - ring)) * v.k, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
-  for (const [i, dx, dy, c, r] of [[0, 0, 0, "#fff2cf", 300], [1, -118, -100, "#ff4fc4", 110], [2, 122, -122, CYAN, 120], [3, 6, -146, GOLD, 96], [4, -60, 30, "#ffe6a0", 200]] as const) {
+  for (const [i, dx, dy, c, r] of [[0, 0, 0, "#fff2cf", 300], [1, -118, -100, "#ff6a2a", 110], [2, 122, -122, "#4fe0d0", 120], [3, 6, -146, GOLD, 96], [4, -60, 30, "#ffe6a0", 200]] as const) {
     const start = 1.1 + i * 0.32;
     // A second burst of each, so the sky is alight to the end.
     for (const again of [0, 1.35]) {
@@ -655,13 +816,13 @@ function finishLoss(ctx: Ctx, v: StView, s: StState, t: number): void {
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
   ctx.globalAlpha = 0.4 * a;
-  ctx.fillStyle = "#ff8f96";
+  ctx.fillStyle = "#e87a5a";
   ctx.fillRect(0, 0, v.W, v.H + 200);
   ctx.restore();
   for (let k = 0; k < 7; k++) {
     const p = clamp01((t - 0.5 - k * 0.12) / 2.4);
     if (p <= 0) continue;
-    actionGlow(ctx, v.W / 2 + (h01(k, 1) - 0.5) * 240 * v.k, v.oy + (30 - p * 90 + h01(k, 2) * 50) * v.k, (30 + 46 * p) * v.k, "#8a7888", 0.2 * (1 - p * 0.6), 1.5);
+    actionGlow(ctx, v.W / 2 + (h01(k, 1) - 0.5) * 240 * v.k, v.oy + (30 - p * 90 + h01(k, 2) * 50) * v.k, (30 + 46 * p) * v.k, "#d98a55", 0.26 * (1 - p * 0.6), 1.5);
   }
   if (a > 0) {
     ctx.globalAlpha = a;
@@ -689,7 +850,7 @@ export const stGateAlone = (g: StGate, n: number): number => stGateOut(g, n);
 /** The shared success layer's events (the replay's moments read them); the art draws its own words. */
 export const STAMPEDE_FX: ArcadeFxSpec<StState> = {
   game: "stampede",
-  world: "space",
+  world: "realworld",
   width: 390,
   height: 792,
   fit: "world",

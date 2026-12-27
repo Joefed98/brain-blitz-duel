@@ -1,7 +1,7 @@
 /**
  * Who Blows First's four levels (blowRev 1, 27 Dec 2026, docs/history/puzzles.md "Who Blows First"): plain data, one row
  * a level, listed in GAME_LEVELS. The beat is one second at every level: a harder level asks for harder sums and more to
- * hold in the head, never quicker fingers. Every figure is a trial value for Joe's tuning. The deal copies what the replay
+ * hold in the head, and for closer calls, never quicker fingers. Every figure is a trial value for Joe's tuning. The deal copies what the replay
  * needs into the stored puzzle, so a later change here never changes a stored run.
  */
 export interface BlowLevel {
@@ -25,13 +25,17 @@ export interface BlowLevel {
   stack: number;
   /** The least cuts in a hundred where the bomb nearest its end is not the next to blow. */
   traps: number;
+  /** Calls in the run; the beats left on the earlier bomb as one opens; and how many beats later the other one blows. */
+  calls: number;
+  callAt: number;
+  callGap: readonly [number, number];
 }
 
 export const BLOW_LEVELS = {
-  easy: { live: 4, bombs: 26, fuse: [6, 11], rates: [1, 1, 2, 5, 10], climb: 0, half: 0, exact: true, plates: true, tell: true, stack: 2, traps: 25 },
-  normal: { live: 5, bombs: 32, fuse: [6, 11], rates: [1, 1, 2, 3, 6, 8, 9, 10], climb: 18, half: 0, exact: true, plates: true, tell: false, stack: 2, traps: 32 },
-  hard: { live: 6, bombs: 38, fuse: [6, 12], rates: [1, 1, 1, 2, 3, 7, 9, 11, 12, 13], climb: 22, half: 14, exact: false, plates: true, tell: false, stack: 3, traps: 22 },
-  expert: { live: 6, bombs: 40, fuse: [5, 12], rates: [1, 1, 1, 2, 3, 7, 9, 11, 12, 13, 14], climb: 25, half: 20, exact: false, plates: false, tell: false, stack: 3, traps: 22 },
+  easy: { live: 4, bombs: 26, fuse: [6, 11], rates: [1, 1, 2, 5, 10], climb: 0, half: 0, exact: true, plates: true, tell: true, stack: 2, traps: 25, calls: 7, callAt: 5, callGap: [3, 9] },
+  normal: { live: 5, bombs: 32, fuse: [6, 11], rates: [1, 1, 2, 3, 6, 8, 9, 10], climb: 18, half: 0, exact: true, plates: true, tell: false, stack: 2, traps: 32, calls: 8, callAt: 4, callGap: [2, 5] },
+  hard: { live: 6, bombs: 38, fuse: [6, 12], rates: [1, 1, 1, 2, 3, 7, 9, 11, 12, 13], climb: 22, half: 14, exact: false, plates: true, tell: false, stack: 3, traps: 22, calls: 9, callAt: 4, callGap: [1, 4] },
+  expert: { live: 6, bombs: 40, fuse: [5, 12], rates: [1, 1, 1, 2, 3, 7, 9, 11, 12, 13, 14], climb: 25, half: 20, exact: false, plates: false, tell: false, stack: 3, traps: 22, calls: 9, callAt: 4, callGap: [1, 2] },
 } as const satisfies Record<string, BlowLevel>;
 
 export type BlowLevelName = keyof typeof BLOW_LEVELS;

@@ -38,12 +38,13 @@ export const entry: StdEntry = {
     { label: "an untouched init", score: game.score(stInit(SEED)) },
     { label: "no input, run on into the gates", score: game.score({ ...gatesOnly(40), acted: 0 }) },
   ],
-  help: { terms: ["best split", "wall", "saw and mob"] },
+  help: { terms: ["best split", "wall", "saw and mob", "steered"] },
   core: { fullAt: 100, at: gatesOnly, parts: stStdParts },
   older: () => stStdParts({ ...stInit(SEED), rev: 0, acted: 1 }) === null,
   extra(ok) {
     const at = (over: Partial<StState>) => rec({ ...gatesOnly(0), ...over });
-    ok([0, 1, 2, 3].map((walls) => at({ walls }).walls).join() === "0,16,33,50", "stampede: 16 or 17 for each wall, 50 for all three");
+    ok([0, 1, 2, 3].map((walls) => at({ own: walls, walls }).walls).join() === "0,16,33,50", "stampede: 16 or 17 for each wall, 50 for all three");
+    ok(at({ walls: 3 }).walls === 0, "stampede: a wall nobody steered to pays nothing");
     ok(at({ clean: road.traps }).traps === 30 && at({ clean: road.traps - 1 }).traps! < 30, "stampede: clean passes are full only with every trap passed clean");
     const need = Math.floor((road.men * 80) / 100);
     ok(at({ men: need }).men === 20 && at({ men: need - 1 }).men! < 20 && at({ men: road.men }).men === 20, "stampede: the men are full at 80 in 100 of those waiting");
