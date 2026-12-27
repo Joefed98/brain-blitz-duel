@@ -211,7 +211,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     onebolt: "Every robot in a blown hall pays; first bolts and time left add more. Up to {max}.",
-    hitme: "Shoot down every ship; every 21 that hits and every life left adds more. Up to {max}.",
+    hitme: "Shoot down every ship; each one a 21 takes and each life left adds more. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.

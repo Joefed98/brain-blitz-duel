@@ -138,7 +138,7 @@ export const ARENA_SCENE_GAMES = [
   "touchdown",
   // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
   "divide",
-  // One Bolt and Hit Me (27 Dec 2026): the hall's deck, and the sky and the table, run on past the world.
+  // One Bolt and Hit Me (27 Dec 2026): the hall's deck and the card table run on past the world.
   "onebolt",
   "hitme",
   // Wave C (Dec 2026): each paints its own scene past the world (stormScene, chargeBankScene, circuitScene), so each is listed

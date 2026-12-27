@@ -1,7 +1,7 @@
 /**
  * arcade-standard-check's entry for `hitme` (Hit Me, hitRev 1, Cards & Board, Dec 2026; docs/arcade-standard/hitme.md):
  * born on the standard. Perfect runs are the prover's logs on Normal's own deal seeds through the server replay. The core
- * is the ships shot down on a straight line; Twenty-ones 50 is a share for each 21 that shoots down a ship, up to the
+ * is the ships shot down on a straight line; Twenty-ones 90 is a share for each ship a 21 shoots down, up to the
  * level's goal; Unhurt 20 is the lives left once every ship is dealt with.
  */
 import { HITME_STD_SPEC, HM_RUN_TICKS, hitmeGameFor, hitmeInit, hitmeStdParts, type HmState } from "../../src/lib/arcade/hitme";
@@ -42,7 +42,7 @@ export const entry: StdEntry = {
     const s = over(5);
     const part = (st: HmState, key: string) => hitmeStdParts(st)!.find((p) => p.key === key)!.points;
     const goal = s.lv.goal;
-    ok(part({ ...s, goals: 1 }, "goals") === Math.trunc(50 / goal) && part({ ...s, goals: goal }, "goals") === 50 && part({ ...s, goals: goal + 9 }, "goals") === 50, "hitme: Twenty-ones a share of 50, full at the level's goal and never over");
+    ok(part({ ...s, by21: 1 }, "goals") === Math.trunc(90 / goal) && part({ ...s, by21: goal }, "goals") === 90 && part({ ...s, by21: goal + 9 }, "goals") === 90, "hitme: Twenty-ones a share of 90, full at the level's goal and never over");
     ok(part({ ...s, made: 9 }, "goals") === 0, "hitme: a 21 that shoots nothing down earns nothing");
     ok(part({ ...s, ended: 1, lives: 3 }, "unhurt") === 20 && part({ ...s, ended: 1, lives: 2 }, "unhurt") === 13 && part({ ...s, ended: 1, lives: 1 }, "unhurt") === 6, "hitme: Unhurt a share of 20 for each life left");
     ok(part({ ...s, lives: 3 }, "unhurt") === 0, "hitme: no Unhurt with ships left");

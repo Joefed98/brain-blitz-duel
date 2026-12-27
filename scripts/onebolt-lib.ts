@@ -7,7 +7,7 @@
  * thumb moves at most once every STEER_EVERY ticks and rests READ ticks before each launch.
  */
 import {
-  BOLT_REV, OB_BOLT_R, OB_BOTTOM, OB_DOME_R, OB_INPUT, OB_LEFT, OB_POST_R, OB_RIGHT, OB_TOP, obBotX, obHall, obSpeed, obSteelAt, oneboltAdvance, oneboltCheckpoint, oneboltCopy, oneboltInit,
+  BOLT_REV, OB_BOLT_R, OB_BOTTOM, OB_DOME_R, OB_INPUT, OB_LEFT, OB_POST_R, OB_RIGHT, OB_TOP, OB_UP, obBotX, obHall, obSpeed, obSteelAt, oneboltAdvance, oneboltCheckpoint, oneboltCopy, oneboltInit,
   oneboltScore, oneboltStdParts, oneboltStep, OB_CHECKPOINT_INTERVAL, type ObState,
 } from "../src/lib/arcade/onebolt";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -16,6 +16,8 @@ import type { Level } from "../src/lib/levels/levels";
 
 export const STEER_EVERY = 4;
 export const READ = 14;
+/** The least time its thumb is up, or down, before it moves the other way (ticks). */
+export const REGRIP = 8;
 const TAU = Math.PI * 2;
 const wrap = (d: number) => d - TAU * Math.round(d / TAU);
 const rad = (a: number) => (a * TAU) / 65536;
@@ -94,8 +96,11 @@ function handFor(s: ObState, go: Go, care = true): Hand {
   return held(aim(s, t.x, t.y, go.bot, care));
 }
 
-const input = (s: ObState, h: Hand, last: { a: number; b: number }): ArcadeInputEvent | null => {
+/** What the thumb last did; `t`: when it last went up or down. */
+interface Last { a: number; b: number; t?: number }
+const input = (s: ObState, h: Hand, last: Last): ArcadeInputEvent | null => {
   if (h.b === last.b && (h.b === 0 || h.a === last.a)) return null;
+  if (h.b !== last.b) last.t = s.tick;
   last.a = h.a;
   last.b = h.b;
   return { t: s.tick + 1, k: OB_INPUT, a: h.a, b: h.b, c: 0, d: 0 };
@@ -103,7 +108,7 @@ const input = (s: ObState, h: Hand, last: { a: number; b: number }): ArcadeInput
 
 /* ================================ The prover ================================ */
 
-export interface Line { s: ObState; ev: ArcadeInputEvent[]; last: { a: number; b: number }; cost: number }
+export interface Line { s: ObState; ev: ArcadeInputEvent[]; last: Last; cost: number }
 
 /** Goes for one robot until it is wired; null when it takes too long, bounces, or the bolt is lost. */
 function reach(from: Line, go: Go): Line | null {
@@ -116,7 +121,8 @@ function reach(from: Line, go: Go): Line | null {
   for (let t = 0; t < 150; t++) {
     if (t % STEER_EVERY === 0 || h.b === 0) {
       const next = handFor(s, go);
-      h = next;
+      const fresh = s.go === 1 && last.t !== undefined && s.tick - last.t < REGRIP;
+      h = !fresh || next.b === last.b ? next : last.b ? { a: last.a, b: 1 } : UP;
     }
     const e = input(s, h, last);
     if (e) ev.push(e);
@@ -357,6 +363,19 @@ export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?:
     const e = input(s, h, last);
     if (e && log) log.push(e);
     oneboltAdvance(s, e);
+  }
+  return s;
+}
+
+/* ================================ Lazy play ================================ */
+
+/** Codex's review (docs/design/new-games-dec26/codex-review.md): launch every bolt straight up, let go, and watch it bounce. */
+export function launchOnly(seed: number, level: Level): ObState {
+  const s = oneboltInit(seed, level);
+  while (!s.ended) {
+    const ready = !s.go && !s.blast && !s.wait;
+    const t = s.tick + 1;
+    oneboltAdvance(s, ready ? { t, k: OB_INPUT, a: OB_UP / 64, b: 1, c: 0, d: 0 } : s.go && s.held ? { t, k: OB_INPUT, a: 0, b: 0, c: 0, d: 0 } : null);
   }
   return s;
 }

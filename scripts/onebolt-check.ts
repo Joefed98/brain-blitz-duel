@@ -6,16 +6,18 @@
  *  2. The same log replays to the same state; an unknown stamp, a broken log and an empty one never score.
  *  3. The sim holds whole numbers only, and the bolt never leaves the hall.
  *  4. The halls: the level's robots, nothing touching, every dome with a glass side the bolt can reach.
+ *     The first hall: a straight launch always wires the plain robot, a close turn and a long diagonal follow, and the
+ *     diagonal carries the level's lesson. No hall clears itself, and launching straight all round scores next to nothing.
  *  5. The levels raise the skill: what each adds, and the scripted players' order on every level.
  *  6. The rules: a steered bolt bounces off glass, a strike cracks it, steel never gives; hitting a robot recharges.
  */
 import { icos, isin } from "../src/lib/arcade/trig";
 import {
-  OB_BOLT_R, OB_BOTTOM, OB_CHARGE, OB_DOME_R, OB_EV, OB_LEFT, OB_POST_R, OB_RIGHT, OB_START_X, OB_START_Y, OB_TOP, OB_BOT_R, OB_UP, ONEBOLT_LEVELS, obBotX, oneboltAdvance, oneboltGameFor, oneboltHalls, oneboltInit, oneboltStep, type ObBot, type ObState,
+  OB_BOLT_R, OB_BOTTOM, OB_CHARGE, OB_DOME_R, OB_EV, OB_LEFT, OB_POST_R, OB_RIGHT, OB_START_X, OB_START_Y, OB_TOP, OB_BOT_R, OB_UP, ONEBOLT_LEVELS, obBotX, oneboltAdvance, oneboltGameFor, oneboltHalls, oneboltInit, oneboltSelfClears, oneboltStep, type ObBot, type ObState,
 } from "../src/lib/arcade/onebolt";
 import { ONEBOLT_DEALS, oneboltDealSeed } from "../src/lib/duel/oneboltDeal.server";
 import { replayOneboltRun } from "../src/lib/duel/onebolt";
-import { playAs, proveRun } from "./onebolt-lib";
+import { launchOnly, playAs, proveRun } from "./onebolt-lib";
 
 /** The sim's units in a pixel. */
 const P = 256;
@@ -93,6 +95,46 @@ for (const level of LEVELS) {
     ok(apart, `${level} ${seed}: nothing in a hall ever overlaps`);
     ok(fits, `${level} ${seed}: everything stays inside the walls`);
   }
+}
+
+/* 4b. The first hall, and lazy play. */
+for (const level of LEVELS) {
+  const seeds = ONEBOLT_DEALS[level];
+  const lv = ONEBOLT_LEVELS[level];
+  const want = { easy: [0, 0], normal: [1, 0], hard: [1, 1], expert: [2, 0] }[level];
+  let hits = 0;
+  let forks = 0;
+  let lessons = 0;
+  let selfClear = 0;
+  let halls = 0;
+  for (const seed of seeds) {
+    const all = oneboltHalls(seed, level);
+    const [a, b, c, d] = all[0]!.bots as [ObBot, ObBot, ObBot, ObBot];
+    const s = oneboltInit(seed, level);
+    oneboltAdvance(s, { t: 1, k: 1, a: OB_UP / 64, b: 1 });
+    oneboltAdvance(s, { t: 2, k: 1, a: 0, b: 0 });
+    for (let i = 0; i < 90 && !s.wired.length && !s.bounces; i++) oneboltAdvance(s, null);
+    if (s.wired[0] === 0 && !a.dome) hits++;
+    // The close turn on one side; the diagonal, more than twice as long, on the other.
+    const end = level === "hard" || level === "normal" ? d : level === "expert" ? d : c;
+    const near = Math.hypot(b.x - a.x, b.y - a.y);
+    const far = Math.hypot(end.x - a.x, end.y - a.y);
+    if (!b.dome && (b.x - a.x) * (end.x - a.x) < 0 && far > near * 1.7) forks++;
+    // The lesson lies on the diagonal: no dome or post strays more than 2 px off it.
+    const off = (p: { x: number; y: number }) => Math.abs((end.x - a.x) * (p.y - a.y) - (end.y - a.y) * (p.x - a.x)) / far;
+    const domes = all[0]!.bots.filter((q) => q.dome);
+    const post = all[0]!.posts[0];
+    if (domes.length === want[0] && all[0]!.posts.length === want[1] && domes.every((q) => off(q) < 2) && (!post || (off(post) < 2 && post.y < domes[0]!.y)) && (level !== "expert" || Math.min(d.x - OB_LEFT, OB_RIGHT - d.x) < 110)) lessons++;
+    halls += all.length;
+    selfClear += all.filter((h) => oneboltSelfClears(h, level)).length;
+  }
+  ok(hits === seeds.length, `${level}: a straight launch wires the plain robot on the launch line (${hits} of ${seeds.length})`);
+  ok(forks === seeds.length, `${level}: then a close turn one way and a long diagonal the other (${forks} of ${seeds.length})`);
+  ok(lessons === seeds.length, `${level}: the diagonal holds ${want[0]} domes and ${want[1]} posts (${lessons} of ${seeds.length})`);
+  ok(selfClear === 0, `${level}: no hall is cleared by launching straight and leaving it (${selfClear} of ${halls})`);
+  const lazy = seeds.map((seed) => oneboltGameFor(level).score(launchOnly(seed, level)));
+  ok(Math.max(...lazy) <= 15, `${level}: launching straight all round scores ${Math.max(...lazy)} at best, 15 or less`);
+  console.log(`  ${level}: straight launches only: median ${median(lazy)}, best ${Math.max(...lazy)}; ${lv.spare + 1} bolts`);
 }
 
 /* 5. The levels. */

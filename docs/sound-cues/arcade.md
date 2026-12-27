@@ -203,7 +203,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `onebolt.zap` | One Bolt | A robot is wired (each one higher) | `arc_marble_clink` (0.7, rate 0.96 to 1.7) | 20–70 | 240 ms |
 | `onebolt.crack` | One Bolt | A strike breaks a dome and wires the robot in it | `arc_crash` (0.6, rate 1.4) | 2–15 | 450 ms |
 | `onebolt.wall` | One Bolt | The bolt bounces off a wall | `arc_bounce` (0.4, rate 0.8) | 5–40 | 200 ms |
-| `onebolt.post` | One Bolt | Off a purple post, or a glass dome | `arc_bounce` (0.5, rate 1.25) | 0–20 | 240 ms |
+| `onebolt.post` | One Bolt | Off a rubber post, or a glass dome | `arc_bounce` (0.5, rate 1.25) | 0–20 | 240 ms |
 | `onebolt.steel` | One Bolt | Off a dome's steel half | `arc_clank` (0.6) | 0–10 | 300 ms |
 | `onebolt.strike` | One Bolt | The thumb lets go: the strike | `arc_blaster` (0.3, rate 1.3) | 5–30 | 260 ms |
 | `onebolt.fizzle` | One Bolt | The charge runs out and the bolt dies (with the impact haptic) | `arc_lose_life` (0.8) | 0–5 | 700 ms |

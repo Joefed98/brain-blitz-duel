@@ -660,14 +660,15 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#0B1020"], [0.55, "#080B16"], [1, "#06080F"]]);
     cloud(c, T / 2, T * 0.7, 44, "#F2C75C", 0.12);
   }, { fade: 0.15, spot: 0.3 }),
-  // One Bolt (Action, 27 Dec 2026): the hall's night-blue floor with the bolt's gold on it.
+  // One Bolt (Action, 27 Dec 2026): the hall's steel-grey plates with the bolt's electric yellow on them.
   onebolt: bg((c) => {
-    vgrad(c, [[0, "#142450"], [0.6, "#0B1432"], [1, "#060A18"]]);
-    cloud(c, T / 2, T * 0.4, 42, "#FFD45E", 0.12);
+    vgrad(c, [[0, "#6A6F75"], [0.6, "#4A4E53"], [1, "#26282B"]]);
+    cloud(c, T / 2, T * 0.4, 42, "#FFDF1A", 0.14);
   }, { fade: 0.15, spot: 0.3 }),
-  // Hit Me (Cards & Board, 27 Dec 2026): the sky over the card table.
+  // Hit Me (Cards & Board, 27 Dec 2026): the green felt under its lamp, a gold rule across it.
   hitme: bg((c) => {
-    vgrad(c, [[0, "#0A1A34"], [0.52, "#123A4A"], [0.56, "#0F5A41"], [1, "#0A4030"]]);
+    vgrad(c, [[0, "#0B5B3C"], [0.52, "#084C33"], [0.535, "#C9943A"], [0.55, "#4A1C0F"], [0.6, "#084630"], [1, "#04291C"]]);
+    cloud(c, T / 2, T * 0.3, 40, "#FFD98A", 0.14);
   }, { fade: 0.15, spot: 0.3 }),
   rooftop: bg((c) => {
     vgrad(c, [[0, "#05050A"], [1, "#1B1530"]]);

@@ -27,13 +27,13 @@ export interface HitmeLevel {
   ahead: number;
   /** A gun this card would jam turns red. Drawn only. */
   warn: boolean;
-  /** Twenty-ones that pay in full. */
+  /** Ships to shoot down with 21s for that part in full. */
   goal: number;
 }
 
 export const HITME_LEVELS: Readonly<Record<Level, HitmeLevel>> = {
-  easy: { ships: 24, speed: 70, gap: 112, two: 20, three: 8, shield: 0, swing: 0, lives: 3, ahead: 2, warn: true, goal: 10 },
-  normal: { ships: 34, speed: 84, gap: 82, two: 32, three: 16, shield: 0, swing: 0, lives: 3, ahead: 1, warn: false, goal: 14 },
-  hard: { ships: 36, speed: 88, gap: 80, two: 32, three: 18, shield: 24, swing: 0, lives: 3, ahead: 1, warn: false, goal: 16 },
-  expert: { ships: 38, speed: 97, gap: 74, two: 34, three: 24, shield: 28, swing: 34, lives: 3, ahead: 1, warn: false, goal: 17 },
+  easy: { ships: 24, speed: 70, gap: 112, two: 20, three: 8, shield: 0, swing: 0, lives: 3, ahead: 2, warn: true, goal: 18 },
+  normal: { ships: 34, speed: 84, gap: 82, two: 32, three: 16, shield: 0, swing: 0, lives: 3, ahead: 1, warn: false, goal: 26 },
+  hard: { ships: 36, speed: 88, gap: 80, two: 32, three: 18, shield: 24, swing: 0, lives: 3, ahead: 1, warn: false, goal: 28 },
+  expert: { ships: 38, speed: 97, gap: 74, two: 34, three: 24, shield: 28, swing: 34, lives: 3, ahead: 1, warn: false, goal: 29 },
 };

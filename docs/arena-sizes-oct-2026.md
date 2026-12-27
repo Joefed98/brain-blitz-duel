@@ -155,7 +155,7 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Touchdown | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the world fills its slot; the ground's strata run on under the controls |
 | The Divide | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | the board's night and ghost circuitry run on past its frame |
 | One Bolt | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | the hall's deck and its cables run on past the hall |
-| Hit Me | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the sky and the card table run on to the screen's edges |
+| Hit Me | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the card table runs on to the screen's edges |
 | The Storm | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | its own scene, painted past the world (stormScene) |
 | Charge & Bank | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | its own scene, painted past the world (chargeBankScene) |
 | Circuit Duel | 375x591 → 355x591 | 390x624 → 374x624 | 390x768 → 390x650 | 414x772 → 414x690 | 430x856 → 430x717 | 1280x724 → 434x724 | its own scene, painted past the world (circuitScene) |

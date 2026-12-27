@@ -62,6 +62,16 @@ What follows from the moves:
 - A practice only game can still be the game of the day or week, a King of the Hill game, or a one-game challenge sent from
   a Practice result. Those come from Practice, not from a deal.
 
+### 27 Dec 2026: One Bolt and Hit Me
+
+| Game | Shelf | What a player notices |
+|---|---|---|
+| One Bolt | Practice only | New in Practice, with its stars, bests, challenges and levels. No room, Ranked match, Daily or tournament deals it. |
+| Hit Me | Practice only | The same. |
+
+Joe's decision for the 27 December batch: both ids are in `PRACTICE_ONLY_TYPES`. Neither has ever been dealt. Room deals are what they were
+without them; the star total goes from 321 to 327 because practice only games count.
+
 ## 4. Dealing is otherwise what the batch does
 
 How a room is dealt has not changed: only the lists of games it draws from. No era, stamp, rule, generator or grader changed,

@@ -16,14 +16,14 @@ import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { CARD_FACE_ASPECT, paintCardFace } from "./cards/cardFace.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { HIT_REV, HM_DEAL_REST, HM_EV, HM_H, HM_JAM, HM_LANE, HM_LANES, HM_LINE, HM_SWING_FROM, HM_SWING_OVER, HM_TOP, HM_W, hitmeGameFor, hmCard, hmPower, hmTotal, type HmEvent, type HmState } from "./hitme";
+import { HIT_REV, HM_DEAL_REST, HM_EV, HM_H, HM_JAM, HM_LANE, HM_LANES, HM_LINE, HM_PACKS, HM_SWING_FROM, HM_SWING_OVER, HM_TOP, HM_W, hitmeGameFor, hmCard, hmPower, hmTotal, type HmEvent, type HmState } from "./hitme";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { blast, boltPts, haloRing, lit, litGlow, litInk, litRand, neon, smokePuff, sparkle } from "./litKit.renderer";
 
 type Ctx = CanvasRenderingContext2D;
-export const HITME_BG = "#04070f";
+export const HITME_BG = "#1a0a06";
 /** The table's foot, for what is under the world on a tall screen. */
-export const HITME_FELT = "#07573a";
+export const HITME_FELT = "#074a30";
 const FONT = "Archivo, system-ui, sans-serif";
 const AMBER = "#ffb52e";
 /** The hand's place, px. */
@@ -32,7 +32,8 @@ const TRAY_Y = 518;
 const TOTAL_Y = 582;
 const CARD_W = 50;
 const MUZZLE = 398;
-const SKY = [-100, -20, 590, 500] as const;
+/** The felt the ships come down. */
+const FELT = [-100, -20, 590, 500] as const;
 const TABLE = [-100, 420, 590, 420] as const;
 
 export const HITME_WIN_MS = 3400;
@@ -88,24 +89,24 @@ function place(lane: number, e: number, k: number, jam: boolean): [x: number, y:
   return [hmLaneX(lane) + o * step, TRAY_Y - 4 + e * 4 + (jam ? (e % 2 ? 6 : -4) : 0), jam ? (e - 1) * 0.22 : o * 0.05];
 }
 
-function sky(c: Ctx, red = 0): void {
-  const img = actionImage("hitme/sky");
-  if (img) c.drawImage(img, ...SKY);
+function felt(c: Ctx, red = 0): void {
+  const img = actionImage("hitme/felt");
+  if (img) c.drawImage(img, ...FELT);
   else {
-    c.fillStyle = "#0a1c34";
+    c.fillStyle = "#084c33";
     c.fillRect(0, 0, HM_W, 470);
   }
   if (red > 0.01) {
-    const alt = actionImage("hitme/skyred");
+    const alt = actionImage("hitme/feltred");
     const was = c.globalAlpha;
     c.globalAlpha = was * red;
-    if (alt) c.drawImage(alt, ...SKY);
+    if (alt) c.drawImage(alt, ...FELT);
     c.globalAlpha = was;
   }
-  // The four lanes, faintly lit.
+  // The four lanes, faintly lit towards the guns.
   const g = c.createLinearGradient(0, 0, 0, HM_LINE);
-  g.addColorStop(0, "rgba(120,190,255,.02)");
-  g.addColorStop(1, "rgba(120,190,255,.13)");
+  g.addColorStop(0, "rgba(255,220,130,0)");
+  g.addColorStop(1, "rgba(255,214,110,.13)");
   c.fillStyle = g;
   for (let q = 0; q < HM_LANES; q++) c.fillRect(q * HM_LANE + 5, 0, HM_LANE - 10, 450);
 }
@@ -123,31 +124,31 @@ function table(c: Ctx): void {
   for (let q = 0; q < HM_LANES; q++) c.strokeRect(q * HM_LANE + 4, 454, HM_LANE - 8, 146);
 }
 
-/** The table is lost: the sky past the world's edges turns red with the one inside it (once it is part of the way there). */
+/** The table is lost: the felt past the world's edges turns red with the one inside it (once it is part of the way there). */
 function hitmeRed(): boolean {
   const end = roundEndNow("hitme");
   return Boolean(end && end.outcome.result !== "win" && (end.phase !== "finish" || roundEndProgress(end, performance.now()) >= 0.12));
 }
 
-/** The sky and the table past the world's edges, out to the screen's (ArcadeArenaSlot's scene). */
+/** The table past the world's edges, out to the screen's (ArcadeArenaSlot's scene). */
 export function hitmeScene(c: Ctx, view: ArenaSceneView): void {
   c.fillStyle = HITME_BG;
   c.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
-  sky(c, hitmeRed() ? 1 : 0);
+  felt(c, hitmeRed() ? 1 : 0);
   c.fillStyle = HITME_FELT;
   c.fillRect(view.left, 460, view.right - view.left, Math.max(0, view.bottom - 460));
   table(c);
-  const [x, , w] = SKY;
+  const [x, , w] = FELT;
   for (const [edge, dir] of [[x, 1], [x + w, -1]] as const) {
     if (dir > 0 ? view.left > edge : view.right < edge) continue;
     const g = c.createLinearGradient(edge, 0, edge + dir * 70, 0);
     g.addColorStop(0, HITME_BG);
-    g.addColorStop(1, "rgba(4,7,15,0)");
+    g.addColorStop(1, "rgba(26,10,6,0)");
     c.fillStyle = g;
     c.fillRect(Math.min(edge, edge + dir * 70), view.top, 70, 446 - view.top);
   }
 }
-export const hitmeSceneKey = (): string => `${actionImage("hitme/sky") ? 1 : 0}${actionImage("hitme/table") ? 1 : 0}${hitmeRed() ? 1 : 0}`;
+export const hitmeSceneKey = (): string => `${actionImage("hitme/felt") ? 1 : 0}${actionImage("hitme/table") ? 1 : 0}${hitmeRed() ? 1 : 0}`;
 
 /** A ship: hits it takes, its place, its lean (radians). */
 function ship(c: Ctx, hp: number, x: number, y: number, lean: number): void {
@@ -209,6 +210,11 @@ function ships(c: Ctx, s: HmState, at: Look): void {
     const [x, lean] = across(s, i);
     const danger = ramp(HM_LINE - 110, HM_LINE - 20, y);
     if (danger > 0) litGlow(c, x, y, 58, "#ff2f4a", danger * (at.still ? 0.6 : 0.4 + 0.3 * Math.sin(at.t / 4)));
+    // Its shadow on the felt: the lamp hangs over the middle of the table.
+    c.fillStyle = "rgba(0,14,8,.42)";
+    c.beginPath();
+    c.ellipse(x + (x - 195) * 0.05, y + 13, [27, 32, 39][e.hp - 1]!, 13, lean, 0, 6.2832);
+    c.fill();
     ship(c, e.hp, x, y, lean);
     // A hit it has already taken: it burns.
     for (let q = 0; q < e.hp - s.hp[i]!; q++) {
@@ -263,11 +269,11 @@ function gun(c: Ctx, lane: number, q: number, kick: number): void {
   const img = actionImage("hitme/kit");
   if (img) c.drawImage(img, q * 168, 0, 168, 264, x - 28, y - 44, 56, 88);
   else {
-    c.fillStyle = q === 4 ? "#7a2a35" : "#39426a";
+    c.fillStyle = q === 4 ? "#7a2a35" : "#23211d";
     c.beginPath();
     c.arc(x, 442, 20, 0, 6.2832);
     c.fill();
-    c.fillStyle = q && q < 4 ? "#ffd45e" : "#8a96bd";
+    c.fillStyle = q && q < 4 ? "#ffd45e" : "#d9c08a";
     c.fillRect(x - 9, 398 + kick, 18, 36);
   }
 }
@@ -280,7 +286,7 @@ function trays(c: Ctx, s: HmState, at: Look, view: HitmeView | null, lost: boole
     const jam = s.jam[l]! > 0 || (lost && (l === 0 || l === 2));
     const hand = s.hands[l]!;
     const total = hmTotal(hand);
-    const over = !jam && s.lv.warn && hand.length > 0 && hmTotal([...hand, next]) > 21;
+    const over = !jam && s.lv.warn && hand.length > 0 && next >= 0 && hmTotal([...hand, next]) > 21;
     const aimed = view?.drag?.lane === l;
     if (jam || over) {
       const img = actionImage("hitme/kit");
@@ -441,7 +447,8 @@ function moments(c: Ctx, s: HmState, at: Look): void {
 
 /** The card in hand and the ones after it. */
 function deck(c: Ctx, s: HmState, at: Look, view: HitmeView | null): void {
-  for (let q = s.lv.ahead; q >= 1; q--) card(c, hmCard(s, s.at + q), 206 + q * 44, HM_DECK.y + 6, 42, 0.1);
+  for (let q = s.lv.ahead; q >= 1; q--) if (hmCard(s, s.at + q) >= 0) card(c, hmCard(s, s.at + q), 206 + q * 44, HM_DECK.y + 6, 42, 0.1);
+  if (hmCard(s, s.at) < 0) return;
   const d = view?.drag;
   const dealt = latest(s, (e) => e.k === HM_EV.deal);
   const up = dealt && !at.still ? clamp01((s.tick - dealt.t) / HM_DEAL_REST) : 1;
@@ -450,18 +457,21 @@ function deck(c: Ctx, s: HmState, at: Look, view: HitmeView | null): void {
   card(c, hmCard(s, s.at), d ? d.x : mix(250, HM_DECK.x, up), d ? d.y : HM_DECK.y, d ? HM_DECK.w : w, d ? clamp01(Math.abs(d.x - HM_DECK.x) / 260) * Math.sign(d.x - HM_DECK.x) * 0.24 : 0.1 * (1 - up));
 }
 
+/** Cards left in the pack being dealt. */
+const packLeft = (s: HmState): number => (s.at >= s.cards.length ? 0 : 52 - (s.at % 52));
+
 function readout(c: Ctx, s: HmState, all: boolean): void {
   const n = all ? s.ships.length : s.killed;
   noteHud({ label: "Ships", value: `${n} of ${s.ships.length}`, main: true });
-  noteHud({ label: "Twenty-ones", value: `${Math.min(s.goals, s.lv.goal)} of ${s.lv.goal}` });
+  noteHud({ label: "Ships by a 21", value: `${Math.min(s.by21, s.lv.goal)} of ${s.lv.goal}` });
   noteHud({ label: "Lives", value: `${s.lives} of ${s.lv.lives}` });
-  noteHud({ label: "Cards left in the pack", value: String(52 - (s.at % 52)) });
+  noteHud({ label: "Cards left in the pack", value: String(packLeft(s)) });
   if (!hudInWorld()) return;
-  // The top of the sky, darker, so a ship coming in never hides the lives or the count.
+  // The top of the felt, darker, so a ship coming in never hides the lives or the count.
   const dark = c.createLinearGradient(0, -40, 0, 46);
-  dark.addColorStop(0, "rgba(3,8,20,.86)");
-  dark.addColorStop(0.72, "rgba(3,8,20,.62)");
-  dark.addColorStop(1, "rgba(3,8,20,0)");
+  dark.addColorStop(0, "rgba(2,18,11,.9)");
+  dark.addColorStop(0.72, "rgba(2,18,11,.66)");
+  dark.addColorStop(1, "rgba(2,18,11,0)");
   c.fillStyle = dark;
   c.fillRect(-60, -40, HM_W + 120, 86);
   const y = 18;
@@ -476,9 +486,9 @@ function readout(c: Ctx, s: HmState, all: boolean): void {
     c.lineTo(x - 7.4, y - 6.4);
     c.quadraticCurveTo(x - 4, y - 6.4, x, y - 9);
     c.closePath();
-    c.fillStyle = k < s.lives ? "#ffc94a" : "rgba(10,14,28,.6)";
+    c.fillStyle = k < s.lives ? "#ffc94a" : "rgba(2,18,11,.6)";
     c.fill();
-    c.strokeStyle = k < s.lives ? "rgba(70,40,0,.65)" : "rgba(160,175,215,.6)";
+    c.strokeStyle = k < s.lives ? "rgba(70,40,0,.65)" : "rgba(220,200,150,.6)";
     c.lineWidth = 1.2;
     c.stroke();
   }
@@ -487,14 +497,15 @@ function readout(c: Ctx, s: HmState, all: boolean): void {
   for (let k = 0; k < m; k++) {
     c.beginPath();
     c.arc(378 - (m - 1 - k) * step, y, Math.min(2.7, step * 0.42), 0, 6.2832);
-    c.fillStyle = k < n ? "#ff5a78" : "rgba(150,165,205,.45)";
+    c.fillStyle = k < n ? "#ff5a78" : "rgba(226,214,170,.42)";
     c.fill();
   }
-  // What is left of the pack's 52, for whoever counts.
-  words(c, `${52 - (s.at % 52)} left`, 354, HM_DECK.y + 6, 15, "#cfeadb");
+  // What is left of the pack's 52, for whoever counts, and whether another one follows.
+  words(c, `${packLeft(s)} left`, 348, HM_DECK.y - 2, 15, "#cfeadb");
+  words(c, s.at >= (HM_PACKS - 1) * 52 ? "last pack" : `${HM_PACKS - 1 - Math.trunc(s.at / 52)} more pack`, 348, HM_DECK.y + 16, 12, s.at >= (HM_PACKS - 1) * 52 ? "#ffd27a" : "#cfeadb");
 }
 
-/** The four guns fire together and what is left of the sky goes up. */
+/** The four guns fire together and what is left on the table goes up. */
 function winFinish(c: Ctx, at: Look, p: number): void {
   const t = p * (HITME_WIN_MS / 1000);
   const spots = [[0, 150, 46], [2, 130, 58], [3, 210, 46], [1, 250, 64], [2, 60, 40], [0, 60, 38], [3, 90, 40], [1, 110, 44]] as const;
@@ -525,7 +536,7 @@ export function drawHitme(c: Ctx, s: HmState, size: CanvasSize, view: HitmeView 
   c.clip();
   const hit = s.ev.find((e) => e.k === HM_EV.land && s.tick - e.t < 9);
   if (hit && !still && !at.low) c.translate(((s.tick * 7) % 7) - 3, ((s.tick * 11) % 5) - 2);
-  sky(c, loss ? ramp(0, 0.25, end!.p) : 0);
+  felt(c, loss ? ramp(0, 0.25, end!.p) : 0);
   if (end?.win) winFinish(c, at, end.p);
   else {
     ships(c, s, at);
@@ -543,7 +554,7 @@ export function drawHitme(c: Ctx, s: HmState, size: CanvasSize, view: HitmeView 
     litGlow(c, hmLaneX(over), 420, 260, "#ff5a2a", 0.5 * (1 - ramp(1.4, 2.6, t)));
   }
   if (!s.ended) deck(c, s, at, view);
-  else card(c, hmCard(s, s.at), HM_DECK.x, HM_DECK.y, HM_DECK.w);
+  else if (hmCard(s, s.at) >= 0) card(c, hmCard(s, s.at), HM_DECK.x, HM_DECK.y, HM_DECK.w);
   readout(c, s, Boolean(end?.win) && s.landed === 0);
   c.restore();
 }

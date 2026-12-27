@@ -228,7 +228,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "swerve", field: "swerveRev", rev: 5, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   { type: "divide", field: "divideRev", rev: 2, batch: "Joulz" },
-  // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 130, Twenty-ones 50, Unhurt 20).
+  // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
   { type: "onebolt", field: "boltRev", rev: 1, batch: "Action" },
   { type: "hitme", field: "hitRev", rev: 1, batch: "Cards & Board" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).

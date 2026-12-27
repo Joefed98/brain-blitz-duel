@@ -22,7 +22,7 @@ import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { HitmeBox } from "./boxes/hitmeBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
 
-/** Below this (world px) the thumb is on the deck's side of the table; above it, on the trays and the sky. */
+/** Below this (world px) the thumb is on the deck's side of the table; above it, on the trays and the lanes. */
 const DECK_FROM = 604;
 /** How far a flick must go, and how far a tap may slip. */
 const FLICK_PX = 14;
@@ -156,8 +156,8 @@ function HitmeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
 
 /* ============================== The reveal ============================== */
 
-export function hitmeLine(r: Pick<HitmeResult, "killed" | "total" | "goals" | "lives">): string {
-  return `${r.killed} of ${r.total} ships · ${r.goals} twenty-one${r.goals === 1 ? "" : "s"} · ${r.lives} ${r.lives === 1 ? "life" : "lives"} left`;
+export function hitmeLine(r: Pick<HitmeResult, "killed" | "total" | "by21" | "lives">): string {
+  return `${r.killed} of ${r.total} ships · ${r.by21} by a 21 · ${r.lives} ${r.lives === 1 ? "life" : "lives"} left`;
 }
 
 function useRun(puzzle: PuzzleRevealProps["puzzle"], answer: string | null | undefined): HitmeResult | null {
@@ -165,7 +165,7 @@ function useRun(puzzle: PuzzleRevealProps["puzzle"], answer: string | null | und
   return useMemo(() => (data ? replayHitmeRun(data.seed, answer ?? "", data.level ?? null) : null), [data?.seed, data?.level, answer]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-/** The table and the sky as the run left them. */
+/** The table as the run left them. */
 export function HitmeRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const run = useRun(puzzle, myAnswer);
   const draw = useMemo(() => {

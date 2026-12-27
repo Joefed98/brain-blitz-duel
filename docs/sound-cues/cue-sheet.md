@@ -3507,7 +3507,7 @@ Grouped by game or screen.
 | `onebolt.zap` | One Bolt: A robot is wired (each one higher) [arcade.md] |  | 20–70 | recorded sound | `arc_marble_clink` (shared) | 240 | game event | `onebolt.zap` |
 | `onebolt.crack` | One Bolt: A strike breaks a dome and wires the robot in it [arcade.md] |  | 2–15 | recorded sound | `arc_crash` (shared) | 450 | game event | `onebolt.crack` |
 | `onebolt.wall` | One Bolt: The bolt bounces off a wall [arcade.md] |  | 5–40 | recorded sound | `arc_bounce` (shared) | 200 | game event | `onebolt.wall` |
-| `onebolt.post` | One Bolt: Off a purple post, or a glass dome [arcade.md] |  | 0–20 | recorded sound | `arc_bounce` (shared) | 240 | game event | `onebolt.post` |
+| `onebolt.post` | One Bolt: Off a rubber post, or a glass dome [arcade.md] |  | 0–20 | recorded sound | `arc_bounce` (shared) | 240 | game event | `onebolt.post` |
 | `onebolt.steel` | One Bolt: Off a dome's steel half [arcade.md] |  | 0–10 | recorded sound | `arc_clank` (shared) | 300 | game event | `onebolt.steel` |
 | `onebolt.strike` | One Bolt: The thumb lets go: the strike [arcade.md] |  | 5–30 | recorded sound | `arc_blaster` (shared) | 260 | game event | `onebolt.strike` |
 | `onebolt.fizzle` | One Bolt: The charge runs out and the bolt dies (with the impact haptic) [arcade.md] |  | 0–5 | recorded sound | `arc_lose_life` (shared) | 700 | game event | `onebolt.fizzle` |

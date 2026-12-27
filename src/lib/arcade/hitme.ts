@@ -8,7 +8,9 @@
  *  - A two-card 21 fires all four guns: its own lane is cleared, and the other three each get one hit and lose a shield.
  *  - Hard and Expert: only a 21 breaks a shield, and a shielded ship stops every other shot. Expert: some ships swing into
  *    the next lane halfway down.
- *  - The pack is a true 52, shuffled, dealt to the end, then the next one: a player who counts knows what is left.
+ *  - The shoe is two true packs of 52, one after the other: a player who counts knows what is left, and a card thrown away
+ *    is one less. With the last card gone the loaded guns can still fire; when none can, the ships left come down at once.
+ *  - The ships a 21 shoots down pay as much as all the ships together, so one 21 through five beats five through one.
  *
  * The seed deals the packs and the ships; everyone gets the same cards in the same order. Integer only (CLAUDE.md rule 1).
  */
@@ -44,7 +46,8 @@ export const HM_DEAL_REST = 7;
 export const HM_JAM = 300;
 /** With the sky empty the next ship is brought up to this many ticks away. */
 export const HM_NEXT = 24;
-export const HM_PACKS = 4;
+/** The shoe, packs of 52. */
+export const HM_PACKS = 2;
 /** The least total a gun can be fired on. */
 export const HM_FIRE_FROM = 12;
 
@@ -104,6 +107,8 @@ export interface HmState {
   held: number;
   killed: number;
   landed: number;
+  /** Ships shot down by 21s, a two-card one's other guns included. */
+  by21: number;
   /** Twenty-ones that shot down a ship; every one made; two-card ones; hands lost over 21; shots fired early. */
   goals: number;
   made: number;
@@ -230,7 +235,7 @@ export function hitmeInit(seed: number, level?: Level | null, rev: number = HIT_
   return {
     tick: 0, seed, rev, level: at, lv, cards: d.cards, ships: d.ships, at: 0, skip: 0,
     y: d.ships.map(() => HM_TOP * P), hp: d.ships.map((s) => s.hp), sh: d.ships.map((s) => (s.shield ? 1 : 0)),
-    hands: [[], [], [], []], jam: [0, 0, 0, 0], last: [null, null, null, null], rest: 0, held: 0, killed: 0, landed: 0, goals: 0, made: 0, naturals: 0, busts: 0, early: 0, lives: lv.lives,
+    hands: [[], [], [], []], jam: [0, 0, 0, 0], last: [null, null, null, null], rest: 0, held: 0, killed: 0, landed: 0, by21: 0, goals: 0, made: 0, naturals: 0, busts: 0, early: 0, lives: lv.lives,
     ended: 0, endTick: 0, acted: 0, hash: 7, ev: [],
   };
 }
@@ -245,7 +250,8 @@ export function hmTargets(s: HmState, lane: number): number[] {
   }
   return out.sort((a, b) => s.y[b]! - s.y[a]! || a - b);
 }
-export const hmCard = (s: Pick<HmState, "cards">, at: number): number => s.cards[at % s.cards.length]!;
+/** A card of the shoe by its place; -1 past the last one. */
+export const hmCard = (s: Pick<HmState, "cards">, at: number): number => s.cards[at] ?? -1;
 
 function event(s: HmState, k: number, lane: number, y: number, n: number, id = -1): void {
   s.ev.push({ t: s.tick, k, lane, y: Math.trunc(y / P), n, id });
@@ -306,6 +312,7 @@ function fire(s: HmState, lane: number, total: number): void {
       event(s, HM_EV.natural, lane, HM_LINE * P, 21);
       for (let l = 0; l < HM_LANES; l++) if (l !== lane) got += shoot(s, l, 1, false, true);
     }
+    s.by21 += got;
     if (got) s.goals++;
   } else {
     s.early++;
@@ -321,6 +328,10 @@ function deal(s: HmState, lane: number): void {
     return;
   }
   const card = hmCard(s, s.at);
+  if (card < 0) {
+    event(s, HM_EV.refuse, lane, HM_LINE * P, 2);
+    return;
+  }
   s.at++;
   if (s.at % 52 === 0) event(s, HM_EV.pack, lane, HM_LINE * P, 0);
   const hand = [...s.hands[lane]!, card];
@@ -338,6 +349,33 @@ function deal(s: HmState, lane: number): void {
   } else if (total === 21) {
     fire(s, lane, 21);
   }
+}
+
+/** One ship lands: a life gone, and the round with the last of them. */
+function land(s: HmState, i: number): void {
+  const ship = s.ships[i]!;
+  s.hp[i] = 0;
+  s.landed++;
+  s.lives--;
+  event(s, HM_EV.land, hmLaneAt(ship, HM_LINE), HM_LINE * P, ship.hp, i);
+  s.hash = hashInts([s.hash, s.tick, i, 99]);
+  if (s.lives <= 0) {
+    s.ended = 2;
+    s.endTick = s.tick;
+  }
+}
+
+/** No card left and no gun that can fire: every ship still to come lands now, the next one down first, as it would have. */
+function allDown(s: HmState): void {
+  const left = s.ships.map((_, i) => i).filter((i) => s.hp[i]! > 0);
+  left.sort((a, b) => s.y[b]! - s.y[a]! || s.ships[a]!.at - s.ships[b]!.at || a - b);
+  for (const i of left) {
+    land(s, i);
+    if (s.ended) return;
+  }
+  s.ended = 1;
+  s.endTick = s.tick;
+  event(s, HM_EV.clear, 0, HM_LINE * P, 0);
 }
 
 /** One tick, on `s` itself (the proof players roll this forward by the thousand; the game steps through `hitmeStep`). */
@@ -363,6 +401,10 @@ export function hitmeAdvance(s: HmState, input: ArcadeInputEvent | null): void {
       else fire(s, lane, total);
     }
   }
+  if (s.at >= s.cards.length && s.hands.every((h) => !hmPower(hmTotal(h)))) {
+    allDown(s);
+    return;
+  }
   let up = 0;
   let next = -1;
   let left = 0;
@@ -377,17 +419,8 @@ export function hitmeAdvance(s: HmState, input: ArcadeInputEvent | null): void {
     }
     s.y[i] = s.y[i]! + ship.v;
     if (s.y[i]! >= HM_LINE * P) {
-      const lane = hmLaneAt(ship, HM_LINE);
-      s.hp[i] = 0;
-      s.landed++;
-      s.lives--;
-      event(s, HM_EV.land, lane, HM_LINE * P, ship.hp, i);
-      s.hash = hashInts([s.hash, s.tick, i, 99]);
-      if (s.lives <= 0) {
-        s.ended = 2;
-        s.endTick = s.tick;
-        return;
-      }
+      land(s, i);
+      if (s.ended) return;
       continue;
     }
     up++;
@@ -422,18 +455,18 @@ export const HITME_STD_SPEC: StdSpec = {
   field: "hitRev",
   rev: HIT_REV,
   parts: [
-    { key: "core", label: "Ships", max: 130, how: "an even share for each ship you shoot down" },
-    { key: "goals", label: "Twenty-ones", max: 50, how: "an even share for each 21 that shoots down a ship, up to the level's goal" },
+    { key: "core", label: "Ships", max: 90, how: "an even share for each ship you shoot down" },
+    { key: "goals", label: "Twenty-ones", max: 90, how: "an even share for each ship shot down by a 21, up to the level's goal" },
     { key: "unhurt", label: "Unhurt", max: 20, how: "the lives you have left once every ship is dealt with" },
   ],
 };
 
 export function hitmeStdParts(s: HmState): StdPart[] | null {
   if (s?.rev !== HIT_REV) return null;
-  const goals = Math.min(s.goals, s.lv.goal);
+  const goals = Math.min(s.by21, s.lv.goal);
   return [
-    stdPart(HITME_STD_SPEC, "core", stdLine(130, s.killed, s.ships.length), `${s.killed} of ${s.ships.length}`),
-    stdPart(HITME_STD_SPEC, "goals", stdLine(50, goals, s.lv.goal), `${goals} of ${s.lv.goal}`),
+    stdPart(HITME_STD_SPEC, "core", stdLine(90, s.killed, s.ships.length), `${s.killed} of ${s.ships.length}`),
+    stdPart(HITME_STD_SPEC, "goals", stdLine(90, goals, s.lv.goal), `${goals} of ${s.lv.goal}`),
     stdPart(HITME_STD_SPEC, "unhurt", s.ended === 1 ? stdLine(20, s.lives, s.lv.lives) : 0, s.ended === 1 ? `${s.lives} of ${s.lv.lives} lives` : "ships left"),
   ];
 }
@@ -459,7 +492,7 @@ export interface HmCheckpoint {
   checksum: number;
 }
 export function hitmeCheckpoint(s: HmState): HmCheckpoint {
-  return { tick: s.tick, killed: s.killed, lives: s.lives, checksum: hashInts([s.tick, s.at, s.skip, s.killed, s.goals, s.made, s.busts, s.early, s.lives, ...s.hands.map(hmTotal), ...s.jam, s.hash]) };
+  return { tick: s.tick, killed: s.killed, lives: s.lives, checksum: hashInts([s.tick, s.at, s.skip, s.killed, s.by21, s.goals, s.made, s.busts, s.early, s.lives, ...s.hands.map(hmTotal), ...s.jam, s.hash]) };
 }
 
 const games = new Map<string, ArcadeGame<HmState, ArcadeInputEvent | null>>();

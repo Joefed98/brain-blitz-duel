@@ -148,6 +148,18 @@ export function oneboltLevelOf(level?: unknown): Level {
 const OB_CLEAR = 4;
 const near = (ax: number, ay: number, bx: number, by: number, d: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by) < d * d;
 
+/** Launched straight and left alone, or held straight: does the hall clear itself? Such a hall is never dealt. */
+export function oneboltSelfClears(hall: ObHall, level: Level): boolean {
+  for (const lift of [true, false]) {
+    const s = blank(0, level, [hall], 1);
+    oneboltAdvance(s, { t: 1, k: OB_INPUT, a: OB_UP / 64, b: 1, c: 0, d: 0 });
+    if (lift) oneboltAdvance(s, { t: 2, k: OB_INPUT, a: 0, b: 0, c: 0, d: 0 });
+    while (s.go && !s.wait && !s.ended && !s.blast) oneboltAdvance(s, null);
+    if (s.blast) return true;
+  }
+  return false;
+}
+
 /** Every hall of a round, from the seed and the level alone. */
 export function oneboltHalls(seed: number, level: Level): ObHall[] {
   const lv = ONEBOLT_LEVELS[level];
@@ -156,9 +168,34 @@ export function oneboltHalls(seed: number, level: Level): ObHall[] {
     rng = rngStep(rng);
     return n <= 1 ? 0 : rngValue(rng) % n;
   };
-  return lv.halls.map((count, k) => {
+  const build = (count: number, k: number): ObHall => {
     const bots: ObBot[] = [];
     const posts: { x: number; y: number }[] = [];
+    // The first hall teaches: a plain robot on the launch line, then a choice between a close turn and a long diagonal.
+    // Easy leaves the diagonal open; Normal puts a dome on it; Hard a post beyond the dome, so the thumb has to come back
+    // down; Expert two domes in a line that ends in a corner.
+    if (!k) {
+      const side = draw(2) ? 1 : -1;
+      const ax = OB_START_X + draw(9) - 4;
+      const ay = 440 + draw(41);
+      const tx = OB_START_X - side * (118 + draw(15));
+      const ty = 88 + draw(33);
+      const on = (part: number) => ({ x: ax + Math.trunc(((tx - ax) * part) / 100), y: ay + Math.trunc(((ty - ay) * part) / 100) });
+      const plain = (x: number, y: number): ObBot => ({ x, y, amp: 0, ph: 0, w: 290, dome: false, steel: -1, turn: 0 });
+      // The glass faces the robot on the launch line, so the strike along the diagonal is the way in.
+      // Turning steel faces that way 110 ticks in, about when a bolt gets there.
+      const domed = (at: { x: number; y: number }): ObBot => {
+        const turn = lv.steel ? (draw(2) ? 1 : -1) * lv.steelTurn : 0;
+        return { ...plain(at.x, at.y), dome: true, steel: lv.steel ? (iatan2(ty - ay, tx - ax) - turn * 110) & 65535 : -1, turn };
+      };
+      bots.push(plain(ax, ay), plain(OB_START_X + side * (86 + draw(35)), ay - 50 - draw(51)));
+      if (level === "expert") bots.push(domed(on(42)), domed(on(84)));
+      else {
+        if (level !== "easy") bots.push(domed(on(level === "hard" ? 38 : 50)));
+        if (level === "hard") posts.push(on(71));
+        bots.push(plain(tx, ty));
+      }
+    }
     // A place clear of the start, of every other thing (`gap` px apart, less as the tries run on) and of the walls.
     const place = (gap: number, edge: number): { x: number; y: number } | null => {
       for (let q = 0; q < 900; q++) {
@@ -171,12 +208,12 @@ export function oneboltHalls(seed: number, level: Level): ObHall[] {
       }
       return null;
     };
-    for (let q = 0; q < (k ? Math.min(lv.posts, k) : 0); q++) {
+    for (let q = 0; q < Math.min(lv.posts, k); q++) {
       const at = place(104, 70);
       if (at) posts.push(at);
     }
     const domes = k === 0 ? 0 : Math.min(lv.domes, 1 + Math.trunc((k * lv.domes) / lv.halls.length));
-    for (let q = 0; q < count; q++) {
+    for (let q = bots.length; q < count; q++) {
       const dome = q < domes;
       const at = place(86, dome ? 62 : 44) ?? place(60, 44);
       if (!at) continue;
@@ -198,6 +235,11 @@ export function oneboltHalls(seed: number, level: Level): ObHall[] {
         b.amp--;
     }
     return { bots, posts };
+  };
+  return lv.halls.map((count, k) => {
+    let hall = build(count, k);
+    for (let q = 0; q < 20 && oneboltSelfClears(hall, level); q++) hall = build(count, k);
+    return hall;
   });
 }
 
@@ -223,8 +265,12 @@ function hallsOf(seed: number, level: Level): ObHall[] {
 
 export function oneboltInit(seed: number, level?: Level | null, rev: number = BOLT_REV): ObState {
   const at = oneboltLevelOf(level);
+  return blank(seed, at, hallsOf(seed, at), rev);
+}
+
+/** The state before the first launch. */
+function blank(seed: number, at: Level, halls: ObHall[], rev: number): ObState {
   const lv = ONEBOLT_LEVELS[at];
-  const halls = hallsOf(seed, at);
   return {
     tick: 0, seed, rev, level: at, lv, halls, total: halls.reduce((n, h) => n + h.bots.length, 0), hall: 0, ht: 0,
     x: OB_START_X * P, y: OB_START_Y * P, a: OB_UP, want: OB_UP, go: 0, held: 0, v: 0, charge: OB_CHARGE, wired: [], wiredAt: [], tries: 0, spare: lv.spare,

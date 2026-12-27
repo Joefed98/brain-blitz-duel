@@ -18,6 +18,10 @@ Joe's play. **Agreed** and **Trial** are explained in the [README](../README.md)
 - **Charge** drains all the time. Each robot wired gives half of it back and makes the bolt faster; each bounce costs 14 %. At nothing the
   bolt dies and the hall starts again, laid out the same, with a spare bolt. No spares left ends the run.
 - Wire every robot in one stroke and the hall blows, in the order it was wired.
+- **The first hall teaches the level.** A plain robot always stands on the launch line, so a straight launch wires it. Then a choice: a close
+  turn one way or a long diagonal the other. The diagonal is open on Easy, has a dome on Normal, a dome with a post behind it on Hard (the
+  thumb has to come back down) and two domes ending in a corner on Expert.
+- No hall that clears itself after a straight launch is ever dealt.
 
 ## Score
 
@@ -32,7 +36,7 @@ Joe's play. **Agreed** and **Trial** are explained in the [README](../README.md)
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | New | steer, strike one dome | posts, patrols, two domes | half-steel domes: angle the strike | the steel turns: time it too |
-| Robots a hall | 3 to 7 (25) | 4 to 10 (40) | 5 to 11 (46) | 6 to 13 (54) |
+| Robots a hall | 3 to 7 (25) | 4 to 10 (40) | 5 to 11 (46) | 5 to 13 (54) |
 | Domes, posts at most | 1, 0 | 2, 2 | 3, 3 | 4, 4 |
 | Aim line | 190 px | 110 px | none | none |
 | Spare bolts | 5 | 4 | 5 | 5 |

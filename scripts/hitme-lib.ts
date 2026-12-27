@@ -24,12 +24,15 @@ interface Link { e: ArcadeInputEvent; up: Link | null }
 
 /** How good a line looks: ships and twenty-ones made, lives, how near the ships are, and what the hands hold. */
 function worth(s: HmState): number {
-  let v = s.lives * 900 + Math.min(s.goals, s.lv.goal + 2) * 62 + s.killed * 30 - s.busts * 25;
+  // Ships a 21 did not take are only free while enough are left for the quota.
+  const wasted = s.killed - s.by21 + s.landed;
+  const spare = s.ships.length - s.lv.goal;
+  let v = s.lives * 900 + s.killed * 42 - (wasted > spare ? (wasted - spare) * 260 : wasted * 16) - s.busts * 25 - s.at * 1.5;
   const load = [0, 0, 0, 0];
   for (let i = 0; i < s.ships.length; i++) {
     if (s.hp[i]! <= 0 || s.ships[i]!.at > s.tick + s.skip) continue;
     const p = Math.max(0, s.y[i]! / 256 / HM_LINE);
-    v -= 60 * p * p * p * (s.hp[i]! + (s.sh[i] ? 1 : 0));
+    v -= 60 * p * p * p * (s.sh[i] ? 2 : 1);
     load[s.ships[i]!.to]!++;
   }
   for (let l = 0; l < HM_LANES; l++) {
@@ -69,7 +72,7 @@ export function proveEvents(seed: number, level: Level, width: number, every = M
         if (q.s.jam[l]) continue;
         const hand = q.s.hands[l]!;
         const targets = hmTargets(q.s, l);
-        const t = hmTotal([...hand, card]);
+        const t = card < 0 ? 99 : hmTotal([...hand, card]);
         // Two empty, idle guns are the same gun; a bust and a 21 at nothing are never worth looking at.
         const twin = `${hmTotal(hand)}:${hand.length === 1 ? 1 : 2}:${targets.join(".")}`;
         if (t < 21 || (t === 21 && (targets.length || hand.length === 1))) if (targets.length || !seen.has(twin)) acts.push([l, 0]);
@@ -104,7 +107,7 @@ function unwind(l: Line): ArcadeInputEvent[] {
 }
 
 /** The proving run on a seed: the quick search, then wider ones if it falls short. */
-export function proveRun(seed: number, level: Level, widths: readonly number[] = [12, 50]): HitmeRun {
+export function proveRun(seed: number, level: Level, widths: readonly number[] = [14, 60, 160]): HitmeRun {
   let best: HitmeRun | null = null;
   for (const w of widths) {
     const r = hitmeRunOf(seed, level, proveEvents(seed, level, w));
@@ -194,7 +197,7 @@ export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?:
       return d;
     });
     const seen = Math.min(K.ahead, s.lv.ahead);
-    const cards = Array.from({ length: seen + 1 }, (_, k) => hmCard(s, s.at + k));
+    const cards = Array.from({ length: seen + 1 }, (_, k) => hmCard(s, s.at + k)).filter((c) => c >= 0);
     // The best place for the cards you can see, one after the other.
     const plan = (hs: number[][], jam: readonly number[], k: number): { v: number; lane: number } => {
       if (k >= cards.length) return { v: 0, lane: -1 };
@@ -221,7 +224,7 @@ export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?:
       const power = hmPower(hmTotal(s.hands[l]!));
       if (!t.length || !power || s.sh[t[0]!] || s.jam[l]) continue;
       const near = s.y[t[0]!]! / 256 / HM_LINE;
-      if (near > K.panic && hmTotal([...s.hands[l]!, cards[0]!]) !== 21 && (need < 0 || near > s.y[hmTargets(s, need)[0]!]! / 256 / HM_LINE)) need = l;
+      if (near > K.panic && (!cards.length || hmTotal([...s.hands[l]!, cards[0]!]) !== 21) && (need < 0 || near > s.y[hmTargets(s, need)[0]!]! / 256 / HM_LINE)) need = l;
     }
     const p = plan(s.hands, s.jam, 0);
     if (need >= 0) act = [need, 1];
@@ -242,6 +245,49 @@ export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?:
     }
     if (act && r() < K.slip) act = [Math.floor(r() * 4), 0];
     hitmeAdvance(s, act ? go(move(s, act[0], act[1])) : null);
+  }
+  return s;
+}
+
+/* ================================ Lazy play ================================ */
+
+/** Codex's review (docs/design/new-games-dec26/codex-review.md): play that asks no skill and must not score well. */
+export const LAZY = {
+  "fires everything at 12, a move every 9 ticks": (seed: number, level: Level) => fireAt12(seed, level, 9),
+  "fires everything at 12, a move every 20 ticks": (seed: number, level: Level) => fireAt12(seed, level, 20),
+  "fires everything at 12, a move every 32 ticks": (seed: number, level: Level) => fireAt12(seed, level, 32),
+  "dumps cards into quiet lanes every 9 ticks": dumpCards,
+} as const;
+
+/** Builds the lane whose ship is lowest and fires any hand the moment it can. */
+function fireAt12(seed: number, level: Level, every: number): HmState {
+  const s = hitmeInit(seed, level);
+  for (let wait = 30; !s.ended; wait--) {
+    if (wait > 0) {
+      hitmeAdvance(s, null);
+      continue;
+    }
+    wait = every;
+    const low = (l: number) => { const t = hmTargets(s, l)[0]; return t === undefined ? -1e9 : s.y[t]!; };
+    const lanes = [0, 1, 2, 3].filter((l) => !s.jam[l]).sort((a, b) => low(b) - low(a));
+    const ready = lanes.find((l) => hmTargets(s, l).length && hmPower(hmTotal(s.hands[l]!)));
+    const build = lanes.find((l) => !hmPower(hmTotal(s.hands[l]!)));
+    hitmeAdvance(s, ready !== undefined ? move(s, ready, 1) : build !== undefined ? move(s, build, 0) : null);
+  }
+  return s;
+}
+
+/** Throws every card at the lane with the fewest ships and never fires. */
+function dumpCards(seed: number, level: Level): HmState {
+  const s = hitmeInit(seed, level);
+  for (let wait = 30; !s.ended; wait--) {
+    if (wait > 0) {
+      hitmeAdvance(s, null);
+      continue;
+    }
+    wait = 9;
+    const l = [0, 1, 2, 3].filter((q) => !s.jam[q]).sort((a, b) => hmTargets(s, a).length - hmTargets(s, b).length || hmTotal(s.hands[a]!) - hmTotal(s.hands[b]!))[0];
+    hitmeAdvance(s, l === undefined ? null : move(s, l, 0));
   }
   return s;
 }

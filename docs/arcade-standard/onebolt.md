@@ -1,6 +1,7 @@
 # One Bolt (`onebolt`, `boltRev` 1), Action
 
-Born on the standard, 27 Dec 2026. One bolt of lightning, a hall of robots, one stroke to wire them all. Pitch and mockup: PR 1005.
+Born on the standard, 27 Dec 2026. One bolt of lightning, a hall of robots, one stroke to wire them all. Pitch and mockup: PR 1005; its colours are
+steel grey and electric yellow (Joe, 27 Dec 2026). **Practice only** (`docs/roster-moves-dec26.md`).
 Sim `src/lib/arcade/onebolt.ts`, levels `oneboltLevels.ts`, art `onebolt.renderer.ts`, stage `src/puzzles/onebolt.tsx`.
 
 ## The run
@@ -13,6 +14,10 @@ Sim `src/lib/arcade/onebolt.ts`, levels `oneboltLevels.ts`, art `onebolt.rendere
 - **Charge** drains all the time. Each robot wired gives half of it back and makes the bolt faster; each bounce costs 14 %. At nothing the
   bolt dies and the hall starts again, laid out the same, with a spare bolt. No spares left ends the run.
 - Wire every robot in one stroke and the hall blows, in the order it was wired.
+- **The first hall teaches the level.** A plain robot always stands on the launch line, so a straight launch wires it. Then a choice: a close
+  turn one way or a long diagonal the other. The diagonal is open on Easy, has a dome on Normal, a dome with a post behind it on Hard (the
+  thumb has to come back down) and two domes ending in a corner on Expert.
+- No hall that clears itself after a straight launch is ever dealt.
 
 ## Score
 
@@ -27,7 +32,7 @@ Sim `src/lib/arcade/onebolt.ts`, levels `oneboltLevels.ts`, art `onebolt.rendere
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | New | steer, strike one dome | posts, patrols, two domes | half-steel domes: angle the strike | the steel turns: time it too |
-| Robots a hall | 3 to 7 (25) | 4 to 10 (40) | 5 to 11 (46) | 6 to 13 (54) |
+| Robots a hall | 3 to 7 (25) | 4 to 10 (40) | 5 to 11 (46) | 5 to 13 (54) |
 | Domes, posts at most | 1, 0 | 2, 2 | 3, 3 | 4, 4 |
 | Aim line | 190 px | 110 px | none | none |
 | Spare bolts | 5 | 4 | 5 | 5 |
@@ -39,15 +44,16 @@ Normal, Hard and Expert fly the bolt at the same speed and turn: the levels add 
 
 120 seeds a level (`oneboltDeal.server.ts`, built by `bun scripts/dec27-deal.ts onebolt`), all 480 taken to exactly 200 through the
 phone's encode and the server replay by a player that plans each hall ahead and never moves its thumb more often than every four
-ticks (`scripts/onebolt-lib.ts`). A patrol always stops at least 4 px short of anything it could reach.
+ticks, and keeps it up or down for at least eight ticks each time (`scripts/onebolt-lib.ts`). A patrol always stops at least 4 px short of anything it could reach.
 
 **Scripted players** (medians, 16 deals; not people): each sees late, aims a little wide and steers in steps, the great one least.
 
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
-| Masher | 5 | 3 | 2 | 2 |
-| Beginner | 185 | 81 | 39 | 28 |
-| Good | 200 | 192 | 147 | 89 |
-| Great | 200 | 199 | 195 | 169 |
+| Straight launches only | 5 | 3 | 2 | 2 |
+| Masher | 5 | 3 | 5 | 2 |
+| Beginner | 188 | 88 | 31 | 7 |
+| Good | 199 | 193 | 124 | 111 |
+| Great | 200 | 199 | 180 | 145 |
 
 Checks: onebolt-check (this page), arcade-standard-check, arcade-self-replay-check (four entries at the end of its list).

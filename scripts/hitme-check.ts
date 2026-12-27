@@ -8,15 +8,16 @@
  *  4. The deals: whole 52-card packs, no two ships ever overlapping in a lane, every ship landed before the buzzer.
  *  5. The levels raise the skill: what each adds, and the scripted players' order on every level.
  *  6. The rules: hand totals, what each total fires, 21 through everything, shields, busts and jams.
- *  7. The controls: a flick's lane from the way it points, a tap is not a flick.
+ *  7. The lazy play Codex's review found (fire everything at 12; dump cards into quiet lanes) never scores well.
+ *  8. The controls: a flick's lane from the way it points, a tap is not a flick.
  */
 import {
-  HITME_LEVELS, HM_EV, HM_JAM, HM_LANES, HM_LINE, HM_PACKS, HM_RUN_TICKS, HM_SWING_FROM, HM_TOP, hitmeAdvance, hitmeDeal, hitmeGameFor, hitmeInit, hitmeStep, hmLaneAt, hmPower, hmTotal, type HmShip, type HmState,
+  HITME_LEVELS, HM_EV, HM_JAM, HM_LANES, HM_LINE, HM_PACKS, HM_RUN_TICKS, HM_SWING_FROM, HM_TOP, hitmeAdvance, hitmeDeal, hitmeGameFor, hitmeInit, hitmeStdParts, hitmeStep, hmLaneAt, hmPower, hmTotal, type HmShip, type HmState,
 } from "../src/lib/arcade/hitme";
 import { HITME_DEALS, hitmeDealSeed } from "../src/lib/duel/hitmeDeal.server";
 import { replayHitmeRun } from "../src/lib/duel/hitme";
 import { hitmeFlickLane } from "../src/puzzles/hitme";
-import { playAs, proveRun } from "./hitme-lib";
+import { LAZY, playAs, proveRun } from "./hitme-lib";
 
 /** The sim's units in a pixel. */
 const P = 256;
@@ -91,7 +92,7 @@ for (const level of LEVELS) {
 
 /* 5. The levels. */
 const L = LEVELS.map((l) => HITME_LEVELS[l]);
-ok(L.every((l, i) => !i || (l.ships > L[i - 1]!.ships && l.goal > L[i - 1]!.goal)), "more ships and more twenty-ones each level");
+ok(L.every((l, i) => !i || (l.ships > L[i - 1]!.ships && l.goal > L[i - 1]!.goal)), "more ships, and more of them for the 21s, each level");
 ok(L[0]!.ahead > L[1]!.ahead && L[0]!.warn && !L[1]!.warn, "Easy sees two cards on and warns of a bust; the others see one and don't");
 ok(!L[1]!.shield && L[2]!.shield > 0 && !L[2]!.swing && L[3]!.swing > 0, "shields on Hard, swinging ships on Expert");
 for (const level of LEVELS) {
@@ -124,7 +125,27 @@ const play = (s: HmState, moves: [lane: number, fire?: 1][]) => {
 const ten = worth(10);
 {
   const s = play(sky([ship(0, 3, true), ship(0, 3), ship(0, 2)], [ten, worth(5), worth(6), ten]), [[0], [0], [0]]);
-  ok(s.killed === 3 && s.goals === 1 && s.naturals === 0, "a 21 goes through every ship in its lane, shields and all, and counts once");
+  ok(s.killed === 3 && s.by21 === 3 && s.goals === 1 && s.naturals === 0, "a 21 goes through every ship in its lane, shields and all, and each of them counts");
+}
+{
+  // Five through one 21 against one through one: five times the credit.
+  const points = (n: number) => {
+    const s = play(sky(Array.from({ length: n + 1 }, (_, i) => ship(i < n ? 0 : 1, 1)), [ten, worth(5), worth(6), ten]), [[0], [0], [0]]);
+    return { by21: s.by21, points: hitmeStdParts(s)!.find((p) => p.key === "goals")!.points };
+  };
+  const [one, five] = [points(1), points(5)];
+  ok(one.by21 === 1 && five.by21 === 5 && five.points >= one.points * 5, `a 21 through five ships pays five times one through one (${five.points} and ${one.points})`);
+}
+{
+  // The shoe runs out: no card is dealt, a loaded gun can still fire, then the ships left come down at once.
+  const s = play(sky([ship(0, 1), ship(1, 1), ship(2, 1)], [ten, worth(5)]), [[0], [0]]);
+  const at = s.at;
+  play(s, [[1]]);
+  ok(s.at === at && at === 2 && s.hands[1]!.length === 0 && s.ended === 0, "past the last card nothing is dealt, and the round goes on while a loaded gun can fire");
+  play(s, [[0, 1]]);
+  ok(s.killed === 1 && s.landed === 2 && s.lives === 1 && s.ended === 1, "with the last gun fired the ships left land at once, and a life left still clears the sky");
+  const lost = play(sky([ship(0, 1), ship(1, 1), ship(2, 1), ship(3, 1)], [worth(5)]), [[0]]);
+  ok(lost.ended === 2 && lost.landed === 3 && lost.tick < 20, "with no card and no gun left, three ships more end the round there and then");
 }
 {
   const s = play(sky([ship(0, 3, true)], [ten, ten, ten]), [[0], [0], [0, 1]]);
@@ -136,7 +157,7 @@ const ten = worth(10);
 }
 {
   const s = play(sky([ship(1, 1), ship(2, 1), ship(3, 1, true), ship(0, 1)], [ace, ten, ten]), [[0], [0]]);
-  ok(s.naturals === 1 && s.killed === 3 && s.sh[2] === 0, "a two-card 21 fires every gun: one hit in each other lane, and it takes a shield off");
+  ok(s.naturals === 1 && s.killed === 3 && s.by21 === 3 && s.sh[2] === 0, "a two-card 21 fires every gun: one hit in each other lane, and it takes a shield off");
 }
 {
   const s = play(sky([ship(0, 1)], [ten, ten, ten, ten]), [[0], [0], [0]]);
@@ -154,7 +175,20 @@ const ten = worth(10);
   ok(hmLaneAt(swing, HM_TOP) === 1 && hmLaneAt(swing, HM_SWING_FROM - 1) === 1 && hmLaneAt(swing, HM_LINE) === 2, "a swinging ship starts in one lane and lands in the next");
 }
 
-/* 7. The controls. */
+/* 7. Lazy play: under the good hand by a clear way on every level, and never near a win's 150. */
+for (const level of LEVELS) {
+  const seeds = HITME_DEALS[level].slice(0, FULL ? 120 : 30);
+  const good = median(seeds.map((seed, i) => hitmeGameFor(level).score(playAs("good", seed, level, i + 1))));
+  for (const [name, lazy] of Object.entries(LAZY)) {
+    const runs = seeds.map((seed) => lazy(seed, level));
+    const m = median(runs.map((s) => hitmeGameFor(level).score(s)));
+    ok(m <= 135 && m <= good - 40, `${level}: a player who ${name} scores a median of ${m}, at most 135 and 40 under a good hand's ${good}`);
+    ok(runs.every((s) => s.at <= s.cards.length), `${level}: nobody is dealt a card past the last one (${name})`);
+    console.log(`  ${level}: ${name}: median ${m}, best ${Math.max(...runs.map((s) => hitmeGameFor(level).score(s)))}`);
+  }
+}
+
+/* 8. The controls. */
 const from = { x: 195, y: 640 };
 const lanes = [40, 145, 245, 350].map((x) => hitmeFlickLane(from, { x, y: 500 }));
 ok(lanes.join() === "0,1,2,3", `a flick at each gun goes to that gun (${lanes.join()})`);

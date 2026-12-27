@@ -1546,7 +1546,7 @@ const oneboltSummary: SummaryBuilder = (result) => {
 const hitmeSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
-    summary: `${n("killed")} of ${n("total")} ships, ${n("goals")} twenty-one${n("goals") === 1 ? "" : "s"}`,
+    summary: `${n("killed")} of ${n("total")} ships, ${n("by21")} by a 21`,
     detail: [`${n("lives")} ${n("lives") === 1 ? "life" : "lives"} left, ${n("busts")} jam${n("busts") === 1 ? "" : "s"}`],
   };
 };

@@ -8,7 +8,7 @@ import { ACTION_ART } from "@/lib/arcade/actionArt.data";
 
 import { BoxVeil, digitsOf, FitText, useArrival } from "./boxKit";
 
-const GOLD = "#ffe08a";
+const GOLD = "#ffe94a";
 const SHORT: Readonly<Record<string, string>> = { "First bolt": "First go" };
 
 export function OneboltBox() {
@@ -28,13 +28,13 @@ export function OneboltBox() {
       <BoxVeil still={box.still} shade={0.42} />
       <div ref={ref} data-box="onebolt" style={{ position: "relative", width: "min(384px, 98vw)", aspectRatio: "400 / 460" }}>
         <svg viewBox="0 0 400 460" width="100%" height="100%" style={{ display: "block", overflow: "visible" }}>
-          <path d="M200 46L340 128V332L200 414L60 332V128z" fill="#070b1c" stroke="#ffd45e" strokeWidth="4" />
+          <path d="M200 46L340 128V332L200 414L60 332V128z" fill="#1b1d1f" stroke="#ffdf1a" strokeWidth="4" />
           <image href={`/action/onebolt/box.webp?v=${ACTION_ART["onebolt/box"]}`} width="400" height="460" />
           <FitText x={200} y={digits ? 164 : 152} size={digits ? 82 : 24} max={196} style={{ fill: GOLD, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>{box.score.text}</FitText>
           {box.parts.slice(0, 3).map((part, i) => (
             <g key={part.name}>
               <FitText x={84} y={202 + i * 25} size={15} max={124} anchor="start" style={{ fill: "#ffffff", fontWeight: 600 }}>{SHORT[part.name] ?? part.name}</FitText>
-              <text x={316} y={202 + i * 25} textAnchor="end" style={{ fontFamily: "Archivo, system-ui, sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 13, fontWeight: 600, fill: "#c3cbe6" }}>
+              <text x={316} y={202 + i * 25} textAnchor="end" style={{ fontFamily: "Archivo, system-ui, sans-serif", fontVariantNumeric: "tabular-nums", fontSize: 13, fontWeight: 600, fill: "#d3d6d9" }}>
                 <tspan style={{ fontSize: 19, fontWeight: 850, fill: GOLD }}>{part.shown === null ? part.text : part.shown}</tspan>
                 {part.shown !== null && part.max !== null ? ` of ${part.max}` : ""}
               </text>

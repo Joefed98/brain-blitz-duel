@@ -534,7 +534,7 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("lane-cleared"), count: (s) => s.goals, label: () => "TWENTY-ONE!" },
         { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
-        { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "SKY CLEAR!" },
+        { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
       ];
     case "divide":
       return [

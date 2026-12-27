@@ -41,5 +41,5 @@ export const ONEBOLT_LEVELS: Readonly<Record<Level, OneboltLevel>> = {
   easy: { halls: [3, 4, 5, 6, 7], domes: 1, posts: 0, patrol: 0, steel: false, steelTurn: 0, keep: 300, speed: 680, gain: 30, turn: 940, spare: 5, aim: 190, par: 28 * 60 },
   normal: { halls: [4, 5, 6, 7, 8, 10], domes: 2, posts: 2, patrol: 15, steel: false, steelTurn: 0, keep: 210, speed: 740, gain: 36, turn: 920, spare: 4, aim: 110, par: 34 * 60 },
   hard: { halls: [5, 6, 7, 8, 9, 11], domes: 3, posts: 3, patrol: 25, steel: true, steelTurn: 0, keep: 215, speed: 740, gain: 36, turn: 920, spare: 5, aim: 0, par: 40 * 60 },
-  expert: { halls: [6, 7, 8, 9, 11, 13], domes: 4, posts: 4, patrol: 30, steel: true, steelTurn: 110, keep: 205, speed: 740, gain: 36, turn: 920, spare: 5, aim: 0, par: 47 * 60 },
+  expert: { halls: [5, 7, 8, 10, 11, 13], domes: 4, posts: 4, patrol: 30, steel: true, steelTurn: 110, keep: 205, speed: 740, gain: 36, turn: 920, spare: 5, aim: 0, par: 47 * 60 },
 };

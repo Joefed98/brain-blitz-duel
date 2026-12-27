@@ -43,6 +43,8 @@ export interface HitmeResult extends FlatReplay<HmState, HmCheckpoint> {
   total: number;
   /** Twenty-ones that shot down a ship; hands lost over 21. */
   goals: number;
+  /** Ships shot down by them. */
+  by21: number;
   busts: number;
   lives: number;
   parts: StdPart[];
@@ -52,5 +54,5 @@ export interface HitmeResult extends FlatReplay<HmState, HmCheckpoint> {
 export function replayHitmeRun(seed: number, raw: string, level?: Level | null, observe?: (state: HmState) => void, rev: number = HIT_REV): HitmeResult {
   const r = runFor(level, rev).replay(seed, raw, observe);
   const s = r.state;
-  return { ...r, cleared: s.ended === 1, killed: s.killed, total: s.ships.length, goals: s.goals, busts: s.busts, lives: Math.max(0, s.lives), parts: hitmeStdParts(s) ?? [] };
+  return { ...r, cleared: s.ended === 1, killed: s.killed, total: s.ships.length, goals: s.goals, by21: s.by21, busts: s.busts, lives: Math.max(0, s.lives), parts: hitmeStdParts(s) ?? [] };
 }

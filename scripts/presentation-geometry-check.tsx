@@ -40,7 +40,7 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   touchdown: "the world fills its slot; the ground's strata run on under the controls",
   divide: "the board's night and ghost circuitry run on past its frame",
   onebolt: "the hall's deck and its cables run on past the hall",
-  hitme: "the sky and the card table run on to the screen's edges",
+  hitme: "the card table runs on to the screen's edges",
   storm: "its own scene, painted past the world (stormScene)",
   chargebank: "its own scene, painted past the world (chargeBankScene)",
   circuit: "its own scene, painted past the world (circuitScene)",
