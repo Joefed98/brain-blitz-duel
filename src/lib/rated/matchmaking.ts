@@ -623,6 +623,22 @@ export function departureVerdict(input: {
   return { kind: "gone", leavers: departures(newlyGone.filter((p) => all.includes(p))) };
 }
 
+/** A settlement's `ending`: who left, and which of them never pressed Leave before the match went on or ended without them. */
+export function forfeitEnding(
+  match: { ended_at: string | null },
+  players: readonly { user_id: string; left_at: string | null; gone_at: string | null }[],
+  leavers: readonly { userId: string }[],
+): { kind: "forfeit"; leavers: string[]; dropped: string[] } | null {
+  if (leavers.length === 0) return null;
+  const pressedLeave = (id: string) => {
+    const p = players.find((x) => x.user_id === id);
+    const over = p?.gone_at ?? match.ended_at;
+    return !!p?.left_at && (!over || Date.parse(p.left_at) <= Date.parse(over));
+  };
+  const ids = leavers.map((l) => l.userId);
+  return { kind: "forfeit", leavers: ids, dropped: ids.filter((id) => !pressedLeave(id)) };
+}
+
 /**
  * Final places with leavers (4 and 8 players): the players who stayed keep their places among themselves (1, 2, 2, 4
  * style), then the leavers below them, the latest leaver highest, level departures sharing a place.

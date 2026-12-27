@@ -91,6 +91,7 @@ export function MultiResult({ result, onNext, onHome }: ResultScreenProps) {
         data.leavers.length > 0
           ? {
               youLeft: data.seats.some((s) => s.you && data.leavers.includes(s.userId ?? "")),
+              youDropped: result.ending?.youDropped === true,
               leaverNames: data.seats.filter((s) => !s.you && data.leavers.includes(s.userId ?? "")).map((s) => s.name),
             }
           : null

@@ -81,7 +81,12 @@ export interface RatedSettlement {
    * How it ended when not by its games (Joe, 12 Nov 2026): a forfeit, and who left (in the order they went). The
    * screens say so; W3a gets it as the result's `forfeit`. Null (or missing) for an ordinary finish.
    */
-  ending?: { kind: "forfeit"; leavers: string[] } | null;
+  ending?: {
+    kind: "forfeit";
+    leavers: string[];
+    /** The leavers who never pressed Leave: their connection was gone past the grace (Joe, 27 Dec 2026). Missing in older results. */
+    dropped?: string[];
+  } | null;
   /** W3a's answer (null when nothing was bound to record it). */
   ratings: RatedMatchOutcome | null;
 }

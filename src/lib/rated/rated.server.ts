@@ -98,6 +98,7 @@ import {
   awaySinceMs,
   DEPARTURE_GRACE_MS,
   departureVerdict,
+  forfeitEnding,
   type Departure,
   type DeparturePlayer,
   FORMAT_PLAYERS,
@@ -1298,7 +1299,7 @@ export function buildMatchResult(input: {
     ...(!many && leavers.length === 0 && level ? { tiebreak: outcome.winner } : {}),
     // 4 and 8 players settle through W3d's multiSettlement (its placings and W3b's leaver rule), never here.
     placings: null,
-    ending: leavers.length > 0 ? { kind: "forfeit", leavers: leavers.map((l) => l.userId) } : null,
+    ending: forfeitEnding(match, players, leavers),
     recorded:
       recorded && match.recorded_owner && match.recorded_key && match.recorded_source
         ? {
@@ -1328,7 +1329,9 @@ export type SettleOutcome =
  * the recorded run's owner and W3a's per-player changes. The recorded run's `key` stays on the server (it can hold the
  * owner's account id).
  */
-export type PublicSettlement = Omit<RatedSettlement, "players" | "recorded" | "ratings"> & {
+export type PublicSettlement = Omit<RatedSettlement, "players" | "recorded" | "ratings" | "ending"> & {
+  /** `youDropped`: the caller lost it to their connection, never having pressed Leave. Said to nobody else. */
+  ending?: { kind: "forfeit"; leavers: string[]; youDropped: boolean } | null;
   players: (Omit<SettledPlayer, "extras" | "userId"> & { playerId: string })[];
   recorded: Omit<NonNullable<RatedSettlement["recorded"]>, "extras" | "key"> | null;
   ratings: RatedMatchOutcome | null;
@@ -1385,7 +1388,7 @@ export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, vi
       players: players.map(({ extras: _extras, userId, ...p }) => ({ ...p, playerId: pub(userId) })),
       recorded: recorded ? (({ extras: _extras, key: _key, ownerId, ...r }) => ({ ...r, ownerId: pub(ownerId) }))(recorded) : null,
       ...(placings !== undefined ? { placings: placings ? Object.fromEntries(Object.entries(placings).map(([id, place]) => [pub(id), place])) : null } : {}),
-      ...(ending !== undefined ? { ending: ending ? { ...ending, leavers: ending.leavers.map(pub) } : null } : {}),
+      ...(ending !== undefined ? { ending: ending ? { kind: ending.kind, leavers: ending.leavers.map(pub), youDropped: !!viewerId && (ending.dropped ?? []).some((id) => now(id) === viewerId) } : null } : {}),
       ratings: ratings?.ok ? { ...ratings, players: ratings.players.map((p) => ({ ...p, ...(credited && p === mine ? { joules: credited.amount, joulesOwed: credited.owed } : {}), playerId: pub(p.playerId) })) } : ratings,
     },
   };
