@@ -65,7 +65,7 @@ assert.match(preview, /readRoomPreview\(client, code\)/);
 {
   const rooms = readFileSync("src/lib/data/rooms.server.ts", "utf8");
   const read = rooms.slice(rooms.indexOf("export async function readRoomPreview"), rooms.indexOf("export async function readRoomForSettings"));
-  assert.match(read, /\.select\("id, status, disbanded_at, max_players"\)/);
+  assert.match(read, /\.select\("id, status, disbanded_at, max_players, join_lock"\)/);
   assert.doesNotMatch(read, /display_name|puzzles|secrets|round_results/);
 }
 assert.match(preview, /state: linkRoomState\(room\)/);
