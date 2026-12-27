@@ -265,8 +265,8 @@ export const LIVE_BANDS = {
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
   // One Match (Logic) and Tight Fit (Pattern), Dec 2026, on the arcade engine and born on the standard. One Match: Blown 120,
-  // a straight line over every bomb dealt, Clean sweeps 40, Match left 40. Tight Fit: Walls 140, a straight line over the
-  // level's walls, No wasted turns 40, Speed 20. Both curves are in hundredths of the whole (the count differs by level).
+  // a straight line over every bomb dealt, Clean sweeps 40, Match left 40. Tight Fit: Walls 120, a straight line over the
+  // level's walls, No wasted turns 60, Speed 20. Both curves are in hundredths of the whole (the count differs by level).
   onematch: { field: "oneMatchRev", rev: ONE_MATCH_REV, curve: OM_BAND_CURVE, std: OM_STD_SPEC, born: true },
   tightfit: { field: "tightFitRev", rev: TIGHT_FIT_REV, curve: TF_BAND_CURVE, std: TF_STD_SPEC, born: true },
   // The Sports group (30 Oct 2026), born on the arcade scoring standard (rev 1; no earlier band revision).
