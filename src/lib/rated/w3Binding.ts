@@ -368,7 +368,8 @@ export async function bindW3(): Promise<RatedBackend> {
       const me = await myId();
       const match = await toMatch(view);
       // W3b's forfeit (a player away past the 20 s grace once the games began): the leavers by name, and whether it was you.
-      const ending = endingOf(s.ending?.kind === "forfeit" ? s.ending.leavers : [], match, me);
+      const left = endingOf(s.ending?.kind === "forfeit" ? s.ending.leavers : [], match, me);
+      const ending = left && { ...left, youDropped: s.ending?.youDropped === true };
       const mine = s.players.find((p) => p.playerId === me) ?? s.players[0]!;
       const other = s.players.find((p) => p.playerId !== mine.playerId) ?? null;
       const mySide = mine.slot === 1 ? "a" : "b";
