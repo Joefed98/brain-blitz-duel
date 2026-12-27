@@ -1,7 +1,7 @@
 /*
  * The Squad page (27 Dec 2026; docs/cast/README.md): who you play as, on the slate sheen. Tokens only; `--lit` is the
  * shown character's own light. His visor and his bolt glow; as he steps up two bands of light cross the armour, twice, the
- * glow swells with them and (Dark matter) light drifts inside the suit, then all is still. None of the motion under Reduce
+ * glow swells with them and light drifts inside Dark matter and a slow gleam crosses Struck gold, then all is still. None of the motion under Reduce
  * Motion or Battery saver. Everything lies inside his outline (the mask is his own picture).
  */
 [data-shell-column="page"]:has(> .sq-page) {
@@ -117,6 +117,13 @@
     radial-gradient(20% 8% at 46% 68%, color-mix(in srgb, var(--lit) 58%, transparent), transparent);
   content: "";
 }
+/* Struck gold: one broad gleam that crosses the armour slowly. */
+.sq-flow[data-flow="gleam"]::before {
+  inset: -10% auto -10% 0;
+  width: 90%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--jz-art-sheen) 62%, transparent) 50%, transparent);
+  opacity: 0;
+}
 .sq-shine::before,
 .sq-shine::after {
   position: absolute;
@@ -144,6 +151,10 @@
   33% { transform: translate3d(12%, -10%, 0) rotate(14deg); }
   66% { transform: translate3d(-10%, 9%, 0) rotate(-10deg); }
 }
+@keyframes sq-gleam {
+  from { opacity: 1; transform: translateX(-130%) skewX(-18deg); }
+  70%, to { opacity: 1; transform: translateX(150%) skewX(-18deg); }
+}
 @keyframes sq-shine {
   from { transform: translateX(-160%) skewX(-18deg); }
   50%, to { transform: translateX(240%) skewX(-18deg); }
@@ -160,6 +171,9 @@
   }
   :root:not([data-battery-saver]) .sq-flow::before {
     animation: sq-flow 7s ease-in-out 3;
+  }
+  :root:not([data-battery-saver]) .sq-flow[data-flow="gleam"]::before {
+    animation: sq-gleam 5s ease-in-out 2400ms 4;
   }
 }
 

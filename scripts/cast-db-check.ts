@@ -2,8 +2,11 @@
  * cast-db-check (27 Dec 2026; docs/cast/README.md): who may play as a character is the server's word alone. On a local
  * PostgreSQL 16 with every migration applied in order, through the app's own server functions:
  *
- *   1. The migration: one character, earned and never sold, in its own slot; a second run changes nothing.
+ *   1. The migrations: six characters in their own slot, each from one source; a second run changes nothing.
  *   2. Earning him: finishing placement (the Placed badge) gives Switch once, and nothing else does; no coin moves.
+ *      The other five, each by its own way and no other: Luna, Surge and Bank for their price in coins (refused with too few,
+ *      and never twice), Relay and Veil claimed on the pass's free track; a phone can do neither for itself. A claim made
+ *      before those two levels took the characters keeps its reward and leaves the character's level to claim.
  *   3. Equipping: an account that owns him can, one that doesn't is refused, a guest is refused, and a phone can write
  *      neither its items, its loadout nor a seat.
  *   4. Seats: every seat's character is the database's own read of its owner's loadout, as the seat is taken and again as
@@ -29,6 +32,7 @@ const ANA = "00000000-0000-4000-8000-0000000000a1"; // finishes placement
 const BEN = "00000000-0000-4000-8000-0000000000b2"; // an account that hasn't
 const CAT = "00000000-0000-4000-8000-0000000000c3"; // a guest
 const FILE = "supabase/migrations/20261227130000_cast_characters.sql";
+const FILE2 = "supabase/migrations/20261227140000_cast_shop_and_pass.sql";
 const SWITCH = "character.switch";
 
 if (!postgresBin()) {
@@ -53,7 +57,9 @@ try {
   const row = `SELECT concat_ws('|', name, kind, slot, coalesce(rarity, '-'), source, coalesce(price_coins::text, '-'), coalesce(pass_level::text, '-'), note) FROM public.catalogue_items WHERE id = '${SWITCH}'`;
   ok(q(row) === "Switch|character|character|-|earned-placement|-|-|Ruby carbon", `the catalogue's Switch: ${q(row)}`);
   const count = q("SELECT count(*) FROM public.catalogue_items");
-  const again = db.psql(readFileSync(FILE, "utf8"));
+  ok(q(`SELECT string_agg(concat_ws(' ', name, coalesce(rarity, '-'), source, coalesce(price_coins, pass_level, 0), CASE WHEN animated THEN 'moves' ELSE 'still' END), ', ' ORDER BY sort_order) FROM public.catalogue_items WHERE kind = 'character' AND slot = 'character' AND withdrawn_at IS NULL`) ===
+    "Switch - earned-placement 0 still, Relay elite pass-free 30 still, Luna elite shop 1600 still, Surge elite shop 1600 still, Bank legendary shop 2800 moves, Veil legendary pass-free 60 moves", "the six and their ways");
+  const again = [FILE, FILE2].map((f) => db!.psql(readFileSync(f, "utf8"))).find((r) => !r.ok) ?? { ok: true, err: "" };
   ok(again.ok && q("SELECT count(*) FROM public.catalogue_items") === count, `a second run changes nothing ${again.err}`);
   for (const [col, good, bad] of [["kind", "character", "robot"], ["source", "earned-placement", "earned-nothing"]] as const) {
     ok(!db.psql(`BEGIN; UPDATE public.catalogue_items SET ${col} = '${bad}' WHERE id = '${SWITCH}'; ROLLBACK;`).ok, `${col} takes any word`);
@@ -84,6 +90,37 @@ try {
   ok(q(`SELECT count(*) FROM public.coin_ledger WHERE user_id = '${ANA}'`) === "0", "no coin moves");
   ok(!/"ok"/.test(db.psql(`SELECT public.economy_purchase_item('${BEN}', '${SWITCH}', 'cast-db-check')::text`).out) && owns(BEN) === "0 -", "he can't be bought");
 
+  // the Shop's three and the pass's two, on an account of their own
+  const DOT = "00000000-0000-4000-8000-0000000000d4";
+  q(`INSERT INTO auth.users (id, is_anonymous, email) VALUES ('${DOT}', false, 'dot@example.com');
+     INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth) VALUES ('${DOT}', 'Dot_4', 'dot_4', 5, DATE '1990-01-01');`);
+  const has = (u: string) => q(`SELECT coalesce(string_agg(replace(item_id, 'character.', '') || ' ' || how, ', ' ORDER BY item_id), '-') FROM public.inventory_items WHERE user_id = '${u}' AND item_id LIKE 'character.%'`);
+  const buy = (item: string, key: string) => q(`SELECT public.economy_purchase_item('${DOT}', '${item}', '${key}') ->> 'status'`);
+  const coins = () => q(`SELECT coalesce((SELECT balance FROM public.coin_wallets WHERE user_id = '${DOT}'), 0)`);
+  ok(buy("character.luna", "poor") !== "ok" && has(DOT) === "-", "no coins, no Luna");
+  q(`SELECT public.economy_credit('${DOT}', 6000, 'admin_adjustment', 'admin', 'check', 'cast-db-check-credit')`);
+  for (const [item, left] of [["luna", 4400], ["surge", 2800], ["bank", 0]] as const) {
+    const said = buy(`character.${item}`, `buy-${item}`);
+    ok(coins() === String(left) && has(DOT).includes(`${item} shop`), `${item} for his price: ${said}, ${coins()} left`);
+  }
+  buy("character.luna", "buy-luna");
+  ok(coins() === "0" && q(`SELECT count(*) FROM public.coin_ledger WHERE user_id = '${DOT}' AND amount < 0`) === "3", "bought once each");
+  q(`SELECT public.economy_credit('${DOT}', 9000, 'admin_adjustment', 'admin', 'check', 'cast-db-check-credit-2')`);
+  for (const item of ["character.relay", "character.veil", SWITCH]) buy(item, `no-${item}`);
+  ok(coins() === "9000" && has(DOT) === "bank shop, luna shop, surge shop", `the pass's and the earned one can't be bought (${has(DOT)})`);
+  const { rewardAt } = await import("../src/lib/pass/rewards");
+  const season = q("SELECT id FROM public.pass_seasons ORDER BY id LIMIT 1");
+  const claim = (u: string, level: number, reward: unknown = rewardAt("free", level)) => q(`SELECT public.pass_claim_reward('${u}', '${season}', 1, 'free', ${level}, '${JSON.stringify(reward)}', 'pass_reward', 'cast:${u}:${level}') ->> 'status'`);
+  ok(claim(DOT, 30) === "claimed" && claim(DOT, 60) === "claimed" && has(DOT) === "bank shop, luna shop, relay pass, surge shop, veil pass", `levels 30 and 60: ${has(DOT)}`);
+  ok(claim(DOT, 30) === "duplicate" && claim(DOT, 29) === "claimed" && claim(DOT, 59) === "claimed" && coins() === "9100", `the two rewards that moved down are still there (${coins()})`);
+  // claimed on the old table, before the two levels took the characters
+  claim(BEN, 30, { kind: "coins", coins: 100 });
+  claim(BEN, 60, { kind: "item", item: "card-art.neon-skyline" });
+  ok(db.psql(readFileSync(FILE2, "utf8")).ok && q(`SELECT string_agg(level::text, ' ' ORDER BY level) FROM public.pass_claims WHERE user_id = '${BEN}'`) === "29 59", "an old claim stands where its reward now is");
+  ok(q(`SELECT string_agg(level::text, ' ' ORDER BY level) FROM public.pass_claims WHERE user_id = '${DOT}'`) === "29 30 59 60", "a character's own claim stays put");
+  ok(claim(BEN, 30) === "claimed" && has(BEN) === "relay pass", "and Relay is still his to claim");
+  for (const [what, sql] of [["buy for itself", `SELECT public.economy_purchase_item('${BEN}', 'character.luna', 'x')`], ["claim for itself", `SELECT public.pass_claim_reward('${BEN}', '${season}', 1, 'free', 60, '{"kind":"item","item":"character.veil"}', 'pass_reward', 'x')`]] as const) ok(!phone(BEN, sql).ok, `a phone can ${what}`);
+
   // 3. equipping
   const put = async (token: string, itemId: string | null) => {
     try {
@@ -102,6 +139,12 @@ try {
   ok(mine.includes(SWITCH), `her loadout says so (${mine})`);
   await put(accountToken(ANA), null);
   ok(wears(ANA) === "the Captain", "and as the Captain again");
+  for (const id of ["relay", "luna", "surge", "bank", "veil"]) {
+    await put(accountToken(ANA), `character.${id}`);
+    ok(wears(ANA) === "the Captain", `Ana, who doesn't own ${id}, is refused`);
+    await put(accountToken(DOT), `character.${id}`);
+    ok(wears(DOT) === `character.${id}`, `Dot plays as ${id}`);
+  }
   await put(accountToken(ANA), "game-skin.apex.molten-gold");
   ok(wears(ANA) === "the Captain", "no other item goes in the slot");
   await put(accountToken(ANA), SWITCH);

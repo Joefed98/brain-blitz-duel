@@ -145,10 +145,11 @@ try {
   const total = q(`SELECT count(*) FROM public.catalogue_items`);
   // Changed with Joe's approval, 13 Nov 2026: 110 → 118, the wave-4 catalogue's 8 items (W4c's Championship frame and
   // W4d's seven Season 1 frames) added by later migrations, which this check applies; the card-back move still adds nothing.
-  check(total === "118", `the catalogue still holds 118 items (${total})`);
+  // Changed with Joe's approval, 27 Dec 2026: 118 → 124, the Joulz cast's six characters, added by later migrations.
+  check(total === "124", `the catalogue still holds 124 items (${total})`);
   const again = apply("20261110160100_economy_catalogue.sql");
   // Changed with Joe's approval, 13 Nov 2026: 110 → 118, the same wave-4 items as above.
-  check(again.ok && q(`SELECT count(*) FROM public.catalogue_items`) === "118" && q(`SELECT count(*) FROM public.catalogue_items WHERE id LIKE 'game-skin.free-cell.%'`) === "0", "the old seed applied again adds nothing (no old id comes back)");
+  check(again.ok && q(`SELECT count(*) FROM public.catalogue_items`) === "124" && q(`SELECT count(*) FROM public.catalogue_items WHERE id LIKE 'game-skin.free-cell.%'`) === "0", "the old seed applied again adds nothing (no old id comes back)");
   const rerun = apply(CARD_BACK_MIGRATION);
   check(rerun.ok && q(`SELECT count(*) FROM public.inventory_items WHERE item_id LIKE 'card-back.%'`) === "3" && q(`SELECT count(*) FROM public.loadout_slots WHERE slot = 'card-back'`) === "2", "a second run of the card-back migration changes nothing");
   // Old ids in name order (holo-foil, neon-card-back, royal-damask) map to the new ids in the same order.

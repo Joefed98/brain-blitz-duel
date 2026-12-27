@@ -14,6 +14,8 @@
  *
  *   bun scripts/cast-check.ts [@k/n through run-checks, or --part=k/n]
  */
+import { PASS_REWARDS } from "../src/lib/pass/rewards";
+import { CHARACTER_ROUTES } from "../src/lib/squad/squad";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { chromium } from "playwright";
@@ -73,10 +75,8 @@ if (PART === 1) {
   for (const g of Object.keys(HERO_GAMES)) for (const who of CHARACTER_IDS) ok(characterIn(g, who) === (g in CAST_GAMES ? who : null), `${g}: ${who} drawn where he should not be`);
 
   /* the cast's own data: every file named is there, and the catalogue knows everyone by the same name and finish */
-  const items = (JSON.parse(readFileSync("docs/art/wave-6/catalogue.json", "utf8")) as { items: { id: string; name: string; kind: string; finish_or_note: string }[] }).items;
-  // Built and shown, and given by nothing until Joe has settled where each goes: no catalogue row, so nobody can own or equip one.
-  const WAITING: readonly string[] = ["relay", "luna", "surge", "bank", "veil"];
-  ok(items.map((i) => i.id).join() === CHARACTER_IDS.filter((id) => !WAITING.includes(id)).map((id) => CAST[id].item).join(), "the catalogue and the cast name the same characters");
+  const items = (JSON.parse(readFileSync("docs/art/wave-6/catalogue.json", "utf8")) as { items: { id: string; name: string; kind: string; finish_or_note: string; source: string; pass_level: number | null; shop_price_coins: number | null; animated: boolean; rarity: string | null }[] }).items;
+  ok(items.map((i) => i.id).join() === CHARACTER_IDS.map((id) => CAST[id].item).join(), "the catalogue and the cast name the same characters");
   const flat = readdirSync("src/lib/arcade/captain2d").filter((f) => f.endsWith(".data.ts") && !f.endsWith("Large.data.ts")).map((f) => f.slice(0, -8)).sort();
   // Counted from the Captain's own model, so a change to it can't leave the cast's colours on the wrong plates.
   const glb = readFileSync("public/3d/captain/captain.glb");
@@ -85,7 +85,13 @@ if (PART === 1) {
   for (const who of CHARACTER_IDS) {
     const c = CAST[who];
     const row = items.find((i) => i.id === c.item);
-    ok(WAITING.includes(who) ? !row : row?.name === c.name && row.finish_or_note === c.finish && row.kind === "character", `${who}: the catalogue says otherwise`);
+    ok(row?.name === c.name && row.finish_or_note === c.finish && row.kind === "character", `${who}: the catalogue says otherwise`);
+    // The one way to own each, as the Squad page says it: the catalogue's own source, price and level, and the pass's own reward there.
+    const way = CHARACTER_ROUTES[who];
+    ok(row?.source === { ranked: "earned-placement", shop: "shop", pass: "pass-free" }[way.from] && row.shop_price_coins === (way.from === "shop" ? way.coins : null) && row.pass_level === (way.from === "pass" ? way.level : null), `${who}: the Squad page says another way to get him`);
+    const onPass = PASS_REWARDS.filter((r) => r.reward.kind === "item" && r.reward.item === c.item).map((r) => `${r.track} ${r.level}`).join();
+    ok(onPass === (way.from === "pass" ? `free ${way.level}` : ""), `${who}: on the pass at "${onPass}"`);
+    ok((row?.rarity === "Legendary") === !!c.flows && row?.animated === !!c.flows, `${who}: a Legendary's armour moves, and only a Legendary's`);
     ok(Object.keys(CAST_SUITS[who]).sort().join() === flat.join(), `${who}: a suit for every drawing of the Captain`);
     for (const view of flat) ok(existsSync(`public/captain/cast/${who}/${view}.webp`), `${who}: no ${view} picture`);
     ok(readFileSync(`public${CAST_MODEL_URL[who].split("?")[0]}`).length === corners * 3, `${who}: a colour for every corner of today's model (rebuild with scripts/three-art/cast/suit3d.py)`);

@@ -208,10 +208,11 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn
           vec3 suit_ = vSuit;
           ${
             polish
-              ? // His own light on the plates' turning edges, and (Dark matter) moving under them: colour alone, no brighter.
+              ? // His own light on the plates' turning edges, and moving in them (Dark matter's drift, Struck gold's slow gleam): colour alone, no brighter.
                 `{ vec3 nv = normalize(normal), ev = normalize(vViewPosition); float rim = 1.0 - clamp(dot(nv, ev), 0.0, 1.0);
             suit_ = mix(suit_, ${vec(CAST[worn.who].light.map((v) => v / 255))}, 0.7 * rim * rim);
-            ${CAST[worn.who].flows ? `suit_ = mix(suit_ * 0.55, ${vec(CAST[worn.who].light.map((v) => v / 255))}, smoothstep(0.42, 0.7, n3(vAt * 7.0 + vec3(0.0, uFlow * 0.35, uFlow * 0.2)) * 0.7 + n3(vAt * 19.0 - vec3(uFlow * 0.3)) * 0.3));` : ""}
+            ${CAST[worn.who].flows === "drift" ? `suit_ = mix(suit_ * 0.55, ${vec(CAST[worn.who].light.map((v) => v / 255))}, smoothstep(0.42, 0.7, n3(vAt * 7.0 + vec3(0.0, uFlow * 0.35, uFlow * 0.2)) * 0.7 + n3(vAt * 19.0 - vec3(uFlow * 0.3)) * 0.3));` : ""}
+            ${CAST[worn.who].flows === "gleam" ? `{ float g = abs(fract(dot(vAt, vec3(0.3, 0.55, 0.2)) - uFlow * 0.045) - 0.5); suit_ = mix(suit_, vec3(1.0, 0.95, 0.74), 0.85 * (1.0 - smoothstep(0.03, 0.14, g))); }` : ""}
             l = clamp(l + ${f(polish)} * shine_(nv, ev, l), 0.0, 1.0); }`
               : ""
           }

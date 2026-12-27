@@ -16,16 +16,16 @@ export interface Character {
   light: readonly [number, number, number];
   /** The tint his suit is lit by in play, where it is not his light: pearl alone would read as grey (the signed sheets' own). */
   tone?: readonly [number, number, number];
-  /** Light moves inside his armour (Dark matter). */
-  flows?: boolean;
+  /** Light moves in his armour, colour alone: drifting inside it (Dark matter), or a slow gleam across it (Struck gold). */
+  flows?: "drift" | "gleam";
 }
 export const CAST: Readonly<Record<CharacterId, Character>> = {
   switch: { item: "character.switch", name: "Switch", finish: "Ruby carbon", light: [255, 100, 87] },
   relay: { item: "character.relay", name: "Relay", finish: "Jade titanium", light: [83, 239, 187] },
   luna: { item: "character.luna", name: "Luna", finish: "Pearl ceramic", light: [224, 241, 255], tone: [0, 192, 271] },
   surge: { item: "character.surge", name: "Surge", finish: "Sapphire steel", light: [92, 168, 255] },
-  bank: { item: "character.bank", name: "Bank", finish: "Struck gold", light: [255, 189, 48] },
-  veil: { item: "character.veil", name: "Veil", finish: "Dark matter", light: [192, 138, 255], flows: true },
+  bank: { item: "character.bank", name: "Bank", finish: "Struck gold", light: [255, 189, 48], flows: "gleam" },
+  veil: { item: "character.veil", name: "Veil", finish: "Dark matter", light: [192, 138, 255], flows: "drift" },
 };
 /** In the Squad page's order: earned, then the Shop's and the pass's by how rare they are. */
 export const CHARACTER_IDS = ["switch", "relay", "luna", "surge", "bank", "veil"] as const;

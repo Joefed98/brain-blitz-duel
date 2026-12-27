@@ -932,6 +932,9 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // The Squad page (27 Dec 2026, scripts/screens/squad.ts): the /squad route itself, from window.__harnessCustomise.
   squad: () => {
     const Squad = SquadRoute.options.component as () => JSX.Element;
+    // The season pass, for the pass's characters (no server call): window.__harnessPass = { userId, view }.
+    const pass = (window as unknown as { __harnessPass?: { userId: string; view: HarnessPass["view"] } }).__harnessPass;
+    if (pass) standInPass(pass.userId, { state: "open", view: pass.view });
     return <Squad />;
   },
   // The Pass part as the /shop route draws it (src/routes/shop.tsx), from window.__harnessPass.

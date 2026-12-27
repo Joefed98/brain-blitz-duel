@@ -20,10 +20,13 @@ export interface SquadScreenProps {
   onPlayAs: (member: SquadMember) => Promise<string | null>;
   /** To a ranked match; left out while ranked play isn't open to this player. */
   onRanked?: (() => void) | undefined;
+  /** To this character's place in the Shop, and to the season pass. */
+  onShop: (member: SquadMember) => void;
+  onPass: () => void;
   onAccount: () => void;
 }
 
-export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked, onAccount }: SquadScreenProps) {
+export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked, onShop, onPass, onAccount }: SquadScreenProps) {
   const [picked, setPicked] = useState<SquadMember["id"] | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -59,7 +62,7 @@ export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked,
         </div>
         <span className="sq-figure">
           <img src={squadArt(shown.id, "full")} alt="" width={387} height={720} draggable={false} />
-          {shown.flows ? <i className="sq-flow" aria-hidden="true" /> : null}
+          {shown.flows ? <i className="sq-flow" data-flow={shown.flows} aria-hidden="true" /> : null}
           <i className="sq-glow" aria-hidden="true" />
           <i className="sq-shine" aria-hidden="true" />
         </span>
@@ -78,12 +81,12 @@ export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked,
       </ul>
 
       {shown.earn ? (
-        <div className="sq-earn jz-lit" data-squad-earn={`${shown.earn.done}/${shown.earn.of}`}>
+        <div className="sq-earn jz-lit" data-squad-earn={shown.earn.of ? `${shown.earn.done}/${shown.earn.of}` : shown.earn.from}>
           <p>
             <span>{shown.earn.line}</span>
-            {guest ? null : <strong>{`${shown.earn.done} of ${shown.earn.of}`}</strong>}
+            {guest || !shown.earn.of ? null : <strong>{`${shown.earn.done} of ${shown.earn.of}`}</strong>}
           </p>
-          {guest ? null : <Progress value={shown.earn.done / shown.earn.of} label={`${shown.earn.done} of ${shown.earn.of} placement matches`} />}
+          {guest || !shown.earn.of ? null : <Progress value={(shown.earn.done ?? 0) / shown.earn.of} label={`${shown.earn.done} of ${shown.earn.of} ${shown.earn.unit}`} />}
         </div>
       ) : null}
       <p className="sq-note">{`Every character plays exactly the same. Seen in ${games}.`}</p>
@@ -102,7 +105,15 @@ export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked,
           <Button variant="gold" size={52} block loading={saving} onClick={() => void playAs()} data-squad-play={shown.id}>
             {`Play as ${shown.name}`}
           </Button>
-        ) : shown.soon ? null : onRanked ? (
+        ) : !shown.earn ? null : shown.earn.from === "shop" ? (
+          <Button variant="gold" size={52} block onClick={() => onShop(shown)} data-squad-shop={shown.id}>
+            See it in the Shop
+          </Button>
+        ) : shown.earn.from === "pass" ? (
+          <Button variant="gold" size={52} block onClick={onPass} data-squad-pass>
+            Open the season pass
+          </Button>
+        ) : onRanked ? (
           <Button variant="gold" size={52} block onClick={onRanked} data-squad-ranked>
             Play ranked
           </Button>

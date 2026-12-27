@@ -13,7 +13,9 @@ import { useMyBadges } from "@/lib/badges/badgesApi";
 import { APP_NAME } from "@/lib/brand";
 import { refreshIdentity, saveSlot, useMyIdentity } from "@/lib/identity/identityApi";
 import { recordIdentityEvent } from "@/lib/identity/identityEvents";
+import { useShopOn } from "@/lib/identity/shopSwitch";
 import { backOrHome } from "@/lib/nav/appBack";
+import { cachedPass, usePass } from "@/lib/pass/passApi";
 import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { squadGames, squadMembers } from "@/lib/squad/squad";
 
@@ -40,6 +42,8 @@ function SquadRoute() {
   const identity = useMyIdentity();
   const { badges } = useMyBadges();
   const open = useRatedPlayOpen();
+  const shopOpen = useShopOn();
+  const pass = usePass(shopOpen || cachedPass(account.kind === "account" ? account.playerNumber : null));
   const [offer, setOffer] = useState(false);
   const isAccount = account.kind === "account";
   const [failed, setFailed] = useState(false);
@@ -52,7 +56,13 @@ function SquadRoute() {
     if (isAccount) read();
   }, [isAccount]);
   const back = () => backOrHome(router as never, "/profile");
-  const placed = badges?.account ? (badges.progress["placed"] ?? 0) : 0;
+  const progress = {
+    placed: badges?.account ? (badges.progress["placed"] ?? 0) : 0,
+    shopOpen,
+    // The pass sits in the Shop tab: open where that is, unless the server has said it is closed.
+    passOpen: shopOpen && pass.state !== "closed",
+    passLevel: pass.state === "open" ? pass.view.level : null,
+  };
   return (
     <PhoneShell skin="profile" bare results slate>
       {isAccount && !identity.live && failed ? (
@@ -64,7 +74,7 @@ function SquadRoute() {
         <SkeletonPage label="Loading your squad" rows={5} />
       ) : (
         <SquadScreen
-          members={squadMembers(identity, placed)}
+          members={squadMembers(identity, progress)}
           games={squadGames()}
           guest={!isAccount}
           onBack={back}
@@ -75,6 +85,8 @@ function SquadRoute() {
             return answer.message;
           }}
           onRanked={open ? () => goToTab(router, "profile", "tournaments") : undefined}
+          onShop={(member) => void router.navigate({ to: "/shop", search: { item: member.item! } })}
+          onPass={() => void router.navigate({ to: "/shop", search: { part: "pass" } })}
           onAccount={() => setOffer(true)}
         />
       )}
