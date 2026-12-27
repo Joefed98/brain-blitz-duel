@@ -173,6 +173,7 @@ const PUZZLE = { type: "reaction" };
 const BATCH_1: Spec[] = [
   /* batch 1: rooms */
   { file: DU, name: "createRoomFn", good: { displayName: "Gia", look: { colour: 3 } }, fields: { displayName: "text", look: "object" } },
+  { file: DU, name: "lockRoomFn", good: { roomId: ROOM, locked: true }, fields: { roomId: "text", locked: "bool" } },
   { file: DU, name: "roomPreviewFn", good: { roomCode: "ABCD" }, fields: { roomCode: "text" } },
   {
     file: DU,
@@ -222,6 +223,7 @@ const BATCH_1: Spec[] = [
   { file: DU, name: "checkMovesFn", good: { ...RR, moves: "a" }, fields: { ...RRF, moves: "text" } },
   /* batch 1: chat */
   { file: CH, name: "sendRoomMessageFn", good: { roomId: ROOM, text: "hi" }, fields: { roomId: "text", text: "text" } },
+  { file: CH, name: "roomChatModeFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: CH, name: "allowReactionFn", good: { roomId: ROOM, emoji: "👍" }, fields: { roomId: "text", emoji: "text" } },
   { file: CH, name: "sendReactionFn", good: { roomId: ROOM, emoji: "👍" }, fields: { roomId: "text", emoji: "text" } },
   {

@@ -19,6 +19,8 @@ export interface PushDeviceRecord {
   declinedAt?: number | null;
   /** This device subscribed (so a lost subscription is renewed while permission stays granted). */
   subscribed?: boolean;
+  /** The last player signed out and this device's subscription couldn't be stopped: tried again at each open. */
+  stopping?: boolean;
 }
 
 export function readRecord(): PushDeviceRecord {
@@ -68,28 +70,44 @@ export async function registration(): Promise<ServiceWorkerRegistration | null> 
   }
 }
 
-/** Stops notifications on this device: the server's row, then the browser's subscription. */
-export async function unsubscribeDevice(): Promise<void> {
-  if (!pushSupported()) return;
+/** Stops notifications on this device: the server's row, then the browser's subscription. Answers whether none is left. */
+export async function unsubscribeDevice(): Promise<boolean> {
+  if (!pushSupported()) return true;
   const reg = await registration();
-  const sub = await reg?.pushManager.getSubscription().catch(() => null);
-  if (!sub) return;
+  if (!reg) return false;
+  let sub: PushSubscription | null;
+  try {
+    sub = await reg.pushManager.getSubscription();
+  } catch {
+    return false;
+  }
+  if (!sub) return true;
   try {
     const { removePushSubscriptionFn } = await import("./push.functions");
     await removePushSubscriptionFn({ data: { endpoint: sub.endpoint } });
   } catch {
     /* the server forgets it when the push service next says it has gone */
   }
-  await sub.unsubscribe().catch(() => false);
+  const gone = await sub.unsubscribe().catch(() => false);
   writeRecord({ ...readRecord(), subscribed: false });
+  return gone;
+}
+
+/**
+ * The last player's subscription, when their sign-out couldn't stop it (26 Dec 2026): stopped now, before anything is
+ * done for the next one. Nothing but a mark is kept: no address, no token. Answers whether this device is clear of it.
+ */
+export async function finishStopping(): Promise<boolean> {
+  if (!readRecord().stopping) return true;
+  if (!(await unsubscribeDevice().catch(() => false))) return false;
+  const { stopping: _done, ...record } = readRecord();
+  writeRecord(record);
+  return true;
 }
 
 /** Sign-out: this device's subscription goes (called while the session is still signed in). */
 export async function forgetPushOnSignOut(): Promise<void> {
-  if (!pushOn()) return;
-  try {
-    await unsubscribeDevice();
-  } catch {
-    /* best effort */
-  }
+  if (!pushOn() || !pushSupported()) return;
+  writeRecord({ stopping: true });
+  await finishStopping();
 }

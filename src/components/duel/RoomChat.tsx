@@ -20,7 +20,8 @@ import { RoomMiniCard } from "./RoomPlayer";
 import { RoomChatButton, RoomChatSlot, RoomFooter } from "./RoomFooter";
 import { ReportReasons } from "./ReportSheet";
 import { REPORT_THANKS } from "@/lib/safety/reports";
-import { Button as JzButton, Icon, Input, Sheet, Toast } from "@/design/components";
+import { QUICK_PHRASES } from "@/lib/safety/quickPhrases";
+import { Button as JzButton, Chip, Icon, Input, Sheet, Toast } from "@/design/components";
 import { DialogScrim } from "@/design/motion";
 import { emoteCode, emoteOf, reactionEmotes } from "@/design/identity/cosmetics";
 import { Emote } from "@/components/cosmetics/Emote";
@@ -295,6 +296,7 @@ export function RoomChat({
     setText("");
     void chat.send(value);
   };
+  const phrasesOnly = chat.mode === "quick_phrases";
   // The composer lives in the sheet (Polish batch R): the input, Send and, under them, the reactions.
   const composer = (
     <div className="flex min-w-0 shrink-0 flex-col gap-1.5">
@@ -303,45 +305,56 @@ export function RoomChat({
           {heldNote}
         </p>
       ) : null}
-      <div className="flex h-11 min-w-0 items-center gap-2">
-        <Input size={44}
-          data-room-chat-input
-          value={text}
-          onChange={(event) => setText(event.target.value.slice(0, MESSAGE_MAX_LENGTH))}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && !event.nativeEvent.isComposing) submit();
-          }}
-          maxLength={MESSAGE_MAX_LENGTH}
-          placeholder="Chat…"
-          aria-label="Message"
-          onFocus={() => {
-            focusScroll.current = { x: window.scrollX, y: window.scrollY };
-            syncViewport.current();
-          }}
-          onBlur={() => {
-            setViewport(null);
-            const saved = focusScroll.current;
-            focusScroll.current = null;
-            if (!saved) return;
-            window.setTimeout(() => {
-              if (window.scrollX !== saved.x || window.scrollY !== saved.y)
-                window.scrollTo(saved.x, saved.y);
-            }, 50);
-          }}
-          className="min-w-0 flex-1 px-3"
-        />
-        {/* Neutral: sending a message is not a play action (the gold rule). */}
-        <JzButton
-          variant="secondary"
-          onClick={submit}
-          disabled={chat.sending || !text.trim()}
-          aria-label="Send message"
-          title="Send message"
-          className="w-11 shrink-0 px-0"
-        >
-          <Icon name="send" size={20} />
-        </JzButton>
-      </div>
+      {phrasesOnly ? (
+        // Matched with strangers (chatPolicy.ts): tap a phrase to send it.
+        <div className="chat-phrases chat-scroll" data-chat-phrases data-scrollable role="group" aria-label="Quick phrases">
+          {QUICK_PHRASES.map((phrase) => (
+            <Chip key={phrase.id} disabled={chat.sending} onClick={() => void chat.send(phrase.id)}>
+              {phrase.text}
+            </Chip>
+          ))}
+        </div>
+      ) : (
+        <div className="flex h-11 min-w-0 items-center gap-2">
+          <Input size={44}
+            data-room-chat-input
+            value={text}
+            onChange={(event) => setText(event.target.value.slice(0, MESSAGE_MAX_LENGTH))}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) submit();
+            }}
+            maxLength={MESSAGE_MAX_LENGTH}
+            placeholder="Chat…"
+            aria-label="Message"
+            onFocus={() => {
+              focusScroll.current = { x: window.scrollX, y: window.scrollY };
+              syncViewport.current();
+            }}
+            onBlur={() => {
+              setViewport(null);
+              const saved = focusScroll.current;
+              focusScroll.current = null;
+              if (!saved) return;
+              window.setTimeout(() => {
+                if (window.scrollX !== saved.x || window.scrollY !== saved.y)
+                  window.scrollTo(saved.x, saved.y);
+              }, 50);
+            }}
+            className="min-w-0 flex-1 px-3"
+          />
+          {/* Neutral: sending a message is not a play action (the gold rule). */}
+          <JzButton
+            variant="secondary"
+            onClick={submit}
+            disabled={chat.sending || !text.trim()}
+            aria-label="Send message"
+            title="Send message"
+            className="w-11 shrink-0 px-0"
+          >
+            <Icon name="send" size={20} />
+          </JzButton>
+        </div>
+      )}
       <div className="flex shrink-0 items-center justify-between" data-chat-reactions>
         {ROOM_EMOJI.map((emoji) => (
           <button
