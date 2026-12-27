@@ -181,6 +181,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .blw-stage *, .blw-stage *::before, .blw-fit[data-shake], .blw-box { animation: none !important; }
+  .blw-cut, .blw-cell .blw-blast, .blw-word { animation: none; } /* named too: held still and shown, for the reduce-motion check */
   .blw-cell .blw-blast, .blw-cut { opacity: 0.8; }
 }
 .blw-finish[data-still] * { animation: none !important; }
