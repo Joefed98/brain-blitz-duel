@@ -5,6 +5,8 @@
  * Each moment plays its own slot (`<gameId>.<event>`, docs/sound-cues/arcade.md)
  * once that slot has a file, else the shared sound it always played, unchanged.
  */
+import { BD_POP, type BringdownState } from "@/lib/arcade/bringdown";
+import { FR_POP, type FragileState } from "@/lib/arcade/fragile";
 import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
@@ -3339,6 +3341,73 @@ export function goldrushSounds(): GameSounds<GoldrushState | Goldrush2State> {
     },
     stop() {
       loopCue("goldrush.rumble", false);
+      prev = null;
+    },
+  };
+}
+
+/** Fragile (27 Dec 2026): the flick, a globe turning gold, the ring, the glass; an observer of the sim's pops. */
+export function fragileSounds(): GameSounds<FragileState> {
+  let prev: FragileState | null = null;
+  return {
+    frame(state) {
+      beginFrame("fragile", state);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          if (p.k === FR_POP.launch) effectCue("fragile.launch");
+          else if (p.k === FR_POP.flick) effectCue("fragile.flick", 60);
+          else if (p.k === FR_POP.full) effectCue("fragile.gold");
+          else if (p.k === FR_POP.bank) {
+            effectCue("fragile.bank");
+            feel("success");
+          } else if (p.k === FR_POP.rim) effectCue("fragile.rim", 120);
+          else if (p.k === FR_POP.clink) effectCue("fragile.clink", 120);
+          else if (p.k === FR_POP.crack) effectCue("fragile.crack");
+          else if (p.k === FR_POP.smash) {
+            effectCue("fragile.smash");
+            feel("impact");
+          } else if (p.k === FR_POP.fade) effectCue("fragile.fade");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/** Bring It Down (27 Dec 2026): the charge, the topple, the landing, a home; an observer of the sim's pops. */
+export function bringdownSounds(): GameSounds<BringdownState> {
+  let prev: BringdownState | null = null;
+  return {
+    frame(state) {
+      beginFrame("bringdown", state);
+      if (prev && state.tick > prev.tick) {
+        for (const p of state.pops) {
+          if (p.t <= prev.tick) continue;
+          if (p.k === BD_POP.charge) effectCue("bringdown.charge");
+          else if (p.k === BD_POP.topple) effectCue("bringdown.topple");
+          else if (p.k === BD_POP.far) effectCue("bringdown.far");
+          else if (p.k === BD_POP.hit) effectCue("bringdown.hit", 80);
+          else if (p.k === BD_POP.land) {
+            effectCue("bringdown.land");
+            feel("impact");
+          } else if (p.k === BD_POP.settle) effectCue("bringdown.settle");
+          else if (p.k === BD_POP.home) {
+            effectCue("bringdown.home");
+            feel("error");
+          } else if (p.k === BD_POP.clang) effectCue("bringdown.clang");
+          else if (p.k === BD_POP.clear) {
+            effectCue("bringdown.clear");
+            if (p.z === 1) feel("success");
+          } else if (p.k === BD_POP.no) effectCue("bringdown.no", 200);
+        }
+      }
+      prev = state;
+    },
+    stop() {
       prev = null;
     },
   };

@@ -126,6 +126,8 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   tilegrid: "Interlock",
   tilt: "Tilt",
   touchdown: "Touchdown",
+  fragile: "Fragile",
+  bringdown: "Bring It Down",
   tower: "Hanoi",
   trail: "Trail",
   unblock: "Gridlock",

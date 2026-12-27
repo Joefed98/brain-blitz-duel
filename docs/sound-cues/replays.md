@@ -108,6 +108,12 @@ game the round was.
 | `stampede.last-wall` | Over the last wall: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `fragile.five-home` | Five more globes home: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `fragile.all-up` | Enough globes up for all four seconds: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `fragile.last-home` | Every globe home, none broken: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `bringdown.long-chain` | Eight towers in one chain: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `bringdown.one-charge` | A block down with one charge: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `bringdown.city-down` | Every tower down: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.near-miss` | A near miss: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.lance` | The Lance fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

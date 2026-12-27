@@ -80,6 +80,8 @@ import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V5 } from "./swerve2";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
+import { BRINGDOWN_REV, BRINGDOWN_STD_SPEC } from "./bringdown";
+import { FRAGILE_REV, FRAGILE_STD_SPEC } from "./fragile";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
 import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE, MOON_REV_HERO } from "./moonRace";
@@ -348,6 +350,9 @@ export const LIVE_BANDS = {
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
+  // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1.
+  fragile: { field: "fragileRev", rev: FRAGILE_REV, curve: stdCoreCurve(FRAGILE_STD_SPEC), std: FRAGILE_STD_SPEC, born: true },
+  bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV, curve: stdCoreCurve(BRINGDOWN_STD_SPEC), std: BRINGDOWN_STD_SPEC, born: true },
   // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence

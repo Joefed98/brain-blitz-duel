@@ -104,6 +104,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   stampede: [],
   // Touchdown: the seed deals the pads, wind and gusts; every run is replayed on the server.
   touchdown: [],
+  // Fragile and Bring It Down: the seed deals the globes and the city; every run is replayed on the server.
+  fragile: [],
+  bringdown: [],
   reactor: [],
   outpost: [],
   rally: [],

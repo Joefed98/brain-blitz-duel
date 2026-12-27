@@ -596,7 +596,7 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // Touchdown (Dec 2026): a landing (success), a crash (error), the last pad (celebrate).
 // Stampede (27 Dec 2026; pre-approved: follows from adding a game): falling short at a wall or losing everyone (error), a gate (impact) and a perfect
 // split (success): error 9 → 10, impact 40 → 41, success 27 → 28.
-const FEEL = { success: 28, error: 10, impact: 41, tick: 8, go: 1, celebrate: 6 };
+const FEEL = { success: 30, error: 11, impact: 43, tick: 8, go: 1, celebrate: 6 };
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
@@ -612,6 +612,7 @@ const FEEL = { success: 28, error: 10, impact: 41, tick: 8, go: 1, celebrate: 6 
 /**
  * The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): a cut trail and the last life lost (impact),
  * impact 24 → 26 (counted with the rest in FEEL above, in the new-games batch).
+ * Fragile and Bring It Down (27 Dec 2026): success 27 → 29, error 9 → 10, impact 40 → 42.
  */
 
 /**

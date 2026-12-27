@@ -78,6 +78,7 @@ import {
   type RoundResultRow,
 } from "./types";
 import { BOMB_TIME_MS, SAFE_DIALS, SAFE_TIME_MS, TUBES_COLOURS, TUBES_TIME_MS, isBallTrackArcade } from "./types";
+import { BRINGDOWN_TIME_MS, FRAGILE_TIME_MS } from "./types";
 import {
   CHAIN_TIME_MS,
   GRAV_TIME_MS,
@@ -224,6 +225,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   goldrush: GOLDRUSH_TIME_MS,
   stampede: STAMPEDE_TIME_MS,
   touchdown: TOUCHDOWN_TIME_MS,
+  fragile: FRAGILE_TIME_MS,
+  bringdown: BRINGDOWN_TIME_MS,
   divide: DIVIDE_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
@@ -1663,6 +1666,24 @@ const touchdownSummary: SummaryBuilder = (result) => {
     detail: [how],
   };
 };
+/** Fragile (27 Dec 2026): the globes sent home, how many were ever up and what broke. */
+const fragileSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const broken = n("broken");
+  return {
+    summary: `${n("banked")} of ${n("globes")} globes home`,
+    detail: [`Most up at once: ${n("most")}`, broken ? `${broken} broken` : "None broken"],
+  };
+};
+/** Bring It Down (27 Dec 2026): the towers down, the blocks one charge took and the homes hit. */
+const bringdownSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const homes = n("homesHit");
+  return {
+    summary: `${n("down")} of ${n("towers")} towers down`,
+    detail: [`${n("oneCharge")} of 5 blocks with one charge`, `Longest chain: ${n("best")}`, ...(homes ? [`${homes} home${homes === 1 ? "" : "s"} hit`] : [])],
+  };
+};
 const reactorSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2614,6 +2635,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   goldrush: goldrushSummary,
   stampede: stampedeSummary,
   touchdown: touchdownSummary,
+  fragile: fragileSummary,
+  bringdown: bringdownSummary,
   divide: divideSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
@@ -2758,6 +2781,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   goldrush: () => null,
   stampede: () => null,
   touchdown: () => null,
+  fragile: () => null,
+  bringdown: () => null,
   divide: () => null,
   reactor: () => null,
   outpost: () => null,

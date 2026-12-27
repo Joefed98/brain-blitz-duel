@@ -163,6 +163,8 @@ export type PuzzleType =
   | "goldrush"
   | "stampede"
   | "touchdown"
+  | "fragile"
+  | "bringdown"
   | "divide";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
@@ -643,6 +645,8 @@ export type PuzzleData =
   | GoldrushPuzzleData
   | StampedePuzzleData
   | TouchdownPuzzleData
+  | FragilePuzzleData
+  | BringdownPuzzleData
   | DividePuzzleData
   | ReactorPuzzleData
   | OutpostPuzzleData;
@@ -4056,6 +4060,36 @@ export interface StampedePuzzleData {
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
+/** Fragile's round clock: the 60 s run + 3 s. */
+export const FRAGILE_TIME_MS = 63_000;
+
+/**
+ * Fragile (Speed, 27 Dec 2026; docs/arcade-standard/fragile.md): glass globes kept up with one thumb, on the arcade
+ * standard. The seed is one of the level's proved deal seeds (fragileDeal.server.ts); the server replays the drag log on it.
+ */
+export interface FragilePuzzleData {
+  type: "fragile";
+  seed: number;
+  fragileRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** Bring It Down's round clock: the 75 s run + 3 s. */
+export const BRINGDOWN_TIME_MS = 78_000;
+
+/**
+ * Bring It Down (Strategy, 27 Dec 2026; docs/arcade-standard/bringdown.md): five city blocks felled tower by tower, on the
+ * arcade standard. The seed is one of the level's proved deal seeds (bringdownDeal.server.ts); the server replays the drag log.
+ */
+export interface BringdownPuzzleData {
+  type: "bringdown";
+  seed: number;
+  bringdownRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
 /** Touchdown's round clock: the 75 s run + 3 s. */
 export const TOUCHDOWN_TIME_MS = 78_000;
 
