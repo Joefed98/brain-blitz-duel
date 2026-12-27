@@ -2405,9 +2405,11 @@ const numlineSummary: SummaryBuilder = (result) => {
   return { summary: `${placed} / 15 placed, ${close} within ${within}`, detail: [] };
 };
 
-const trailSummary: SummaryBuilder = (result) => {
-  const correctTiles = Number(result.extra?.["correctTiles"] ?? (result.is_correct ? 26 : 0));
-  return { summary: `${correctTiles} / 26 tiles correct`, detail: [] };
+const trailSummary: SummaryBuilder = (result, puzzle) => {
+  // The squares left to fill: 26 on the 6 × 6 with ten numbers given, fewer or more on trailRev 2's own grids.
+  const free = puzzle.type === "trail" ? puzzle.givens.filter((g) => g === null).length : 26;
+  const correctTiles = Number(result.extra?.["correctTiles"] ?? (result.is_correct ? free : 0));
+  return { summary: `${correctTiles} / ${free} tiles correct`, detail: [] };
 };
 
 const digSummary: SummaryBuilder = (result) => {
