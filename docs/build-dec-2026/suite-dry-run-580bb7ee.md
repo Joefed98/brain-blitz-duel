@@ -27,6 +27,8 @@ Worth looking at first, as read from the output (none confirmed on a phone):
 - The new folder `public/tiles-416` is not listed for offline use (`offline-art-check`).
 - The list at the top of the first page was read on `cc1efa80`; most of those checks still fail the same way here.
 
+The failures and new checks are being re-run on `c079d999` in [suite-dry-run-c079d999.md](suite-dry-run-c079d999.md).
+
 
 ## Failures and timeouts
 
