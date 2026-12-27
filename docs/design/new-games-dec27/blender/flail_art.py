@@ -65,7 +65,7 @@ def mine(g):
     m = dress("#ff2f5a"); ball(1.0, m["dk"], par=g); torus(1.02, .12, m["em"], par=g)
     for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (.7, .7, .1), (-.7, .7, .1), (.7, -.7, .1), (-.7, -.7, .1)): cyl(Vector(d) * .9, Vector(d) * 1.5, .13, m["em"], g, 10)
 def boxring(g):
-    ir = mat("iron", "#57504f", 1, .38, bump=.35, scale=.6, wear=.12); sp = mat("spk", "#c9d0e6", 1, .2); hm = mat("hotm", "#ff5a12", .3, .5, "#ff4a08", 2.2); fc = mat("face", "#10131f", .8, .3, coat=.7, bump=.06, scale=1)
+    ir = mat("iron", "#57504f", 1, .38, bump=.35, scale=.6, wear=.12); sp = mat("spk", "#c9d0e6", 1, .2); hm = mat("hotm", "#ff3a08", .3, .5, "#ff2602", 1.0); fc = mat("face", "#10131f", .8, .3, coat=.7, bump=.06, scale=1)
     ball(17.0, ir, (0, 0, -16), g, 6)
     for q in range(12): t = 2 * math.pi * q / 12 + math.pi / 12; d = Vector((math.cos(t), math.sin(t), 0)); p = Vector((0, 0, -6)); cyl(p + d * 15.6, p + d * 21.2, 2.5, hm if q % 2 else sp, g, 28, .12); cyl(p + d * 15.4, p + d * 17.3, 3.1, ir, g, 28)
     torus(16.2, .9, sp, (0, 0, -3), par=g); lathe([(15.7, 0), (15.7, .3)], fc, 96, g, (0, 0, -2.6))

@@ -3151,7 +3151,7 @@ Grouped by game or screen.
 | `flail.blast` | Flail: A mine goes off (a library stand-in until Joe's recording) [flail.md] |  | 0–4 | recorded sound | `arc_retro_explode` (shared) | 260 | game event | `flail.blast` |
 | `flail.bossHit` | Flail: The boss takes a hit (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_crash` (shared) | 200 | game event | `flail.bossHit` |
 | `flail.big` | Flail: Four wrecked in one swing (a library stand-in until Joe's recording) [flail.md] |  | 0–9 | recorded sound | `flail.big` | 382 | game event | `flail.big` |
-| `flail.wave` | Flail: A new wave comes in (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_retro_note` (shared) | 90 | game event | `flail.wave` |
+| `flail.wave` | Flail: A new wave comes in, or a cold ball is lit again (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_retro_note` (shared) | 90 | game event | `flail.wave` |
 | `flail.win` | Flail: The last wave cleared: the win finish begins (a library stand-in until Joe's recording) [flail.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `flail.win` |
 | `flail.lost` | Flail: The last shield gone, or out of time (a library stand-in until Joe's recording) [flail.md] |  | 0–1 | recorded sound | `flail.lost` | 800 | fail sting | `flail.lost` |
 
@@ -3785,7 +3785,7 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `swallow.eat` | Swallow the Sun: A world or a pinch of dust eaten (a library stand-in until Joe's recording) [swallow.md] |  | 0–60 | recorded sound | `arc_pickup` (shared) | 100 | game event | `swallow.eat` |
-| `swallow.peel` | Swallow the Sun: A skim peeling a bigger world (loop while it does) (a library stand-in until Joe's recording) [swallow.md] |  | loop | recorded sound | `swallow.peel` | loop | ambience | `swallow.peel` |
+| `swallow.peel` | Swallow the Sun: A skim peeling a bigger world (loop while it does, quieter while you hang still) (a library stand-in until Joe's recording) [swallow.md] |  | loop | recorded sound | `swallow.peel` | loop | ambience | `swallow.peel` |
 | `swallow.skim` | Swallow the Sun: A world peeled down and eaten: a skim counts (a library stand-in until Joe's recording) [swallow.md] |  | 0–11 | recorded sound | `swallow.skim` | 382 | game event | `swallow.skim` |
 | `swallow.tear` | Swallow the Sun: Torn by a bigger world or a flare (a library stand-in until Joe's recording) [swallow.md] |  | 0–8 | recorded sound | `arc_lose_life` (shared) | 220 | game event | `swallow.tear` |
 | `swallow.sun` | Swallow the Sun: The sun eaten: the win finish begins (a library stand-in until Joe's recording) [swallow.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `swallow.sun` |
