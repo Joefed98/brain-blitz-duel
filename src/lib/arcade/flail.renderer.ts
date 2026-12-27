@@ -197,8 +197,16 @@ function heat(v: number): Rgb {
   const i = Math.min(FIRES.length - 2, Math.floor(at));
   return mix(FIRES[i]!, FIRES[i + 1]!, at - i);
 }
-/** The ball's last places with two more laid between each pair on a curve, so a quick swing is an arc and not corners. */
-function smooth(pts: FlailState["trail"]): [number, number, number][] {
+/**
+ * The ball's last places, each corner eased toward its neighbours (both ends stay put, so the ribbon still starts on the
+ * ball), with two more laid between each pair on a curve: a quick swing is an arc and not corners.
+ */
+function smooth(trail: FlailState["trail"]): [number, number, number][] {
+  let pts = trail;
+  for (let n = 0; n < 4; n++) {
+    const was = pts;
+    pts = was.map((q, i) => (i === 0 || i === was.length - 1 ? q : [(was[i - 1]![0] + 2 * q[0] + was[i + 1]![0]) / 4, (was[i - 1]![1] + 2 * q[1] + was[i + 1]![1]) / 4, q[2]]));
+  }
   const out: [number, number, number][] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const [a, b, d, e] = [pts[Math.max(0, i - 1)]!, pts[i]!, pts[i + 1]!, pts[Math.min(pts.length - 1, i + 2)]!];
