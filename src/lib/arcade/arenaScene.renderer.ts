@@ -128,6 +128,9 @@ export const ARENA_SCENE_GAMES = [
   "slipstream",
   // Landing Lights (Attention, 18 Dec 2026): the night field runs on past the airfield (landing.renderer.ts).
   "landing",
+  // One Match and Tight Fit (Dec 2026): the deck and the tunnel run on past the world (onematch.renderer.ts, tightfit.renderer.ts).
+  "onematch",
+  "tightfit",
   // Puck Rush (18 Dec 2026): the arena floor runs on below the table (puckrush.renderer.ts prArenaScene).
   "puckrush",
   // Vertigo (18 Dec 2026): the dusk sky and the sea of cloud run on past the course (vertigoScene.renderer.ts).

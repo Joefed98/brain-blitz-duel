@@ -667,6 +667,23 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
+  // One Match and Tight Fit (Dec 2026; the lines come from the standard's parts).
+  onematch: (r, s) => ({
+    axis: { value: n(r, "blown"), max: n(r, "of"), label: "Bombs" },
+    lines: [`${n(r, "blown")} of ${n(r, "of")} bombs → ${s}`],
+    tiles: [{ label: "Boards cleared", value: `${n(r, "sweeps")} / ${n(r, "boardCount")}` }],
+    outcome: n(r, "blown") >= n(r, "of") ? "finish" : "time",
+  }),
+  tightfit: (r, s) => ({
+    axis: { value: n(r, "passed"), max: n(r, "wallCount"), label: "Walls" },
+    lines: [`${n(r, "passed")} of ${n(r, "wallCount")} walls → ${s}`],
+    tiles: [
+      { label: "Fewest turns", value: String(n(r, "neat")) },
+      { label: "Shields left", value: String(n(r, "shields")) },
+      { label: "Time", value: sec(n(r, "endedSeconds")) },
+    ],
+    outcome: b(r, "won") ? "finish" : "crash",
+  }),
   mahjong: (r, s) => (mahjongBridged(n(r, "mahjongRev")) ? mahjongBridges6(r, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
     lines: [`${n(r, "pairs")} / 36 pairs → ${s}`],

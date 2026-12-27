@@ -125,6 +125,9 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   pairmatch: WIDE_PUZZLE,
   commonground: WIDE_PUZZLE,
   landing: { mode: "tall", why: "the airfield from above: kept upright, full height" },
+  // Logic and Pattern games on the arcade engine (Dec 2026)
+  onematch: { mode: "tall", why: "the board over its match: kept upright, full height" },
+  tightfit: { mode: "tall", why: "down the tunnel: kept upright, full height" },
   // Pattern
   unblock: WIDE_PUZZLE,
   blockparty: WIDE_PUZZLE,

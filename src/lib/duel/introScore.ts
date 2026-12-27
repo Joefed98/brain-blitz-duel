@@ -132,6 +132,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Three Cups (Dec 2026): standard/cupsRules.ts.
     cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
+    onematch: "Blow bombs for 120, clear whole boards for 40, light early for 40. Up to {max}.",
+    tightfit: "Fit walls for 140, waste no turns for 40, go fast for 20. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,

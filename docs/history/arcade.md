@@ -1192,6 +1192,13 @@ landing-200-check, its arcade-standard-check entry and the `landing/v1` self-rep
 - **Group and theme.** Action, effects world `"space"` and the borrowed `music_bastion` until Joe sets the Joulz group.
 - Rules, bots and the Hard chain-farming findings are in `docs/arcade-standard/divide.md`.
 
+## One Match and Tight Fit (new, 27 Dec 2026)
+
+Two games Joe chose from the idea rounds (PR 1003, PR 986), both on the arcade engine and born on the arcade standard.
+One Match (`onematch`, Logic, `oneMatchRev` 1): five boards, one match each, one bomb that clears each board. Tight Fit (`tightfit`,
+Pattern, `tightFitRev` 1): turn a crystal to the hole in each wall. Rules, parts and levels: `docs/arcade-standard/onematch.md` and
+`tightfit.md`. Both draw canvas 2D over Blender pictures (`scripts/new-games-art.ts`). Names not searched yet.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**

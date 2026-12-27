@@ -108,6 +108,7 @@ export const OUT_WORDS: Readonly<Partial<Record<PuzzleType, string>>> = {
   storm: "was struck down",
   reactor: "had a meltdown",
   landing: "crashed two planes",
+  tightfit: "hit one wall too many",
 };
 
 /** A run cut short by the clock can read as a crash in a few games' reveals, so one this close to the end only finishes. */

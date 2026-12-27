@@ -506,6 +506,36 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
     },
+    // One Match (oneMatchRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    onematch: {
+      goal: "Light one bomb on each board. Find the one that sets off all the rest.",
+      how: [
+        { action: "Drag the match to a bomb", detail: "and let go to light it. You get one match a board." },
+        { action: "A bomb blasts the way its arms point,", detail: "and each blast sets off the first bomb it reaches." },
+        { action: "A bomb that has gone leaves a gap,", detail: "so a later blast flies through it to the next one." },
+        { action: "The match burns down", detail: "while you think. Let go away from every bomb and you keep it." },
+        { action: "A loose bomb", detail: "sits on a gold turntable: tap it to turn it before you light. Hard and Expert have one a board.", helpOnly: true },
+        { action: "A slow fuse", detail: "has a violet coil and goes two beats late, so other blasts pass first. Expert has two a board.", helpOnly: true },
+        { action: "Every board has one answer,", detail: "and it is the same five boards for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 4 by 4; Normal 5 by 5, where you need the gaps; Hard 5 by 6 with a loose bomb; Expert 5 by 7 with a loose bomb and two slow fuses. A match burns for 17 seconds at every level.", helpOnly: true },
+      ],
+      score: liveStdHelp("onematch", "Light nothing and you score 0."),
+    },
+    // Tight Fit (tightFitRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    tightfit: {
+      goal: "Turn the crystal to match the hole in the wall, then go through.",
+      how: [
+        { action: "Swipe", detail: "to turn the crystal a quarter turn that way." },
+        { action: "Tap left or right", detail: "to spin it on the spot, that way round." },
+        { action: "Hold", detail: "to charge the wall. You can keep holding and still swipe." },
+        { action: "Hit the wall", detail: "in the wrong shape and you lose a shield. Lose them all and the run ends." },
+        { action: "The hole is the crystal’s outline", detail: "from the front. A cube right behind another one does not show.", helpOnly: true },
+        { action: "Fewest turns:", detail: "every wall can be fitted in one, two or three turns. A spin counts as a turn.", helpOnly: true },
+        { action: "On a keyboard,", detail: "arrows turn it, Q and E spin it, and holding Space charges.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 12 walls and 4 shields, with 3 or 4 cubes; Normal 15 walls and 3 shields, with 4 or 5; Hard 17 walls, with 5 or 6; Expert 19 walls, with 6 or 7, one of them hidden, and a crystal that arrives nearly right.", helpOnly: true },
+      ],
+      score: liveStdHelp("tightfit"),
+    },
     symscan: {
       goal: "Find every eagle that matches the target.",
       how: [
@@ -3275,6 +3305,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   chain: { how: "Match shape and colour before the ring empties." },
   clayshoot: { how: "Tap clays to shoot. Swipe down to reload." },
   landing: { goal: "Land each plane on its colour. Never let two touch.", how: "Drag each plane to the runway of its colour." },
+  onematch: { goal: "Light the one bomb that sets off all the rest.", how: "Drag the match to a bomb and let go. Its blasts follow its arms." },
+  tightfit: { goal: "Turn the crystal to fit the hole in the wall.", how: "Swipe to turn, tap to spin, hold to charge." },
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the floor." },
   pinball: { goal: "Light every goal on the table.", how: "Pull down to launch, hold to flip." },

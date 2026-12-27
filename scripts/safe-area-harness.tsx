@@ -77,6 +77,8 @@ import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend"
 interface Verdict {
   isCorrect: boolean;
   score: number;
+  /** The grade's stored detail, for a box or a reveal that reads it (onematch-tightfit-sheets). Absent: none. */
+  extra?: Record<string, unknown> | null;
 }
 interface Submission {
   at: number;
@@ -300,7 +302,7 @@ async function practiceGradeFn({
     msRemaining: data.msRemaining,
     reactionAvgMs: null,
     answer: data.answer,
-    extraJson: null,
+    extraJson: verdict.extra ? JSON.stringify(verdict.extra) : null,
   };
 }
 

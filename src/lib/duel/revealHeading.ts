@@ -42,6 +42,9 @@ const YOURS = new Set([
   "stroop",
   // Landing Lights (Dec 2026): the run's own traffic map.
   "landing",
+  // One Match and Tight Fit (Dec 2026): the run's own boards, and its own walls.
+  "onematch",
+  "tightfit",
   "swerve",
   "dual",
   "steady",

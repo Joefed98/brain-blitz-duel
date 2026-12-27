@@ -63,6 +63,8 @@ export const OUTCOMES = {
     win: "all 12 shuffles are played with at least 10 right (11 on Expert)",
     losses: ["clock", "answer"],
   },
+  onematch: { win: "the run scores 150 or more", losses: ["short"], readFrom: "phone score" },
+  tightfit: { win: "the end of the tunnel is reached with a shield left", losses: ["crash"] },
   landing: { win: "the full period is survived with no collision", losses: ["collision"] },
   push: { win: "every crate is on a mark", losses: ["clock"] },
   gravity: { win: "every board is cleared", losses: ["clock"] },

@@ -52,6 +52,10 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   commonground: [],
   // Landing Lights: the arrival schedule is the run itself (the phone flies it); the planner's proof is never stored.
   landing: [],
+  // One Match: the bombs are all on the board; which one takes the lot is never stored.
+  onematch: [],
+  // Tight Fit: the crystals, holes and pars are what the player sees; the turns that fit are never stored.
+  tightfit: [],
   // Par is shown to the player; the route that reaches it is not.
   flood: ["solution"],
   // The frame is public; the minimum and a shortest route are not.

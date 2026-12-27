@@ -6,6 +6,8 @@
  * `half` leaves the board part way (the timed-out run); `win` finishes it from the start (the quick run, and the slow one
  * once the clock has been moved on). `live` marks a round that runs by itself, so it is never jumped.
  */
+import { oneMatchLog } from "../../onematch-run";
+import { tightFitLog } from "../../tightfit-run";
 import type { Page } from "playwright";
 
 import { dealLanding } from "../../../src/lib/arcade/landingDeal";
@@ -307,6 +309,25 @@ const landing: Play = {
   live: {},
 };
 
+const onematch: Play = {
+  audit: ({ puzzle, way }) => {
+    const events = oneMatchLog(puzzle, way === "slow" ? 700 : 40);
+    return { events: way === "timeout" ? events.slice(0, 7) : events };
+  },
+  half: runOut,
+  win: runOut,
+  live: {},
+};
+const tightfit: Play = {
+  audit: ({ puzzle, way }) => {
+    const events = tightFitLog(puzzle, way === "slow" ? 60 : 12);
+    return { events: way === "timeout" ? events.slice(0, 12) : events };
+  },
+  half: runOut,
+  win: runOut,
+  live: {},
+};
+
 /* ------------------------------------------------------------ runs that play themselves, by their recipes */
 
 /** A recipe that steps a held clock: let go of it after, so the finish plays in its own time. */
@@ -340,6 +361,8 @@ export const PLAYS: Record<string, Play> = {
   whack: engine("whack"),
   clayshoot: engine("clayshoot"),
   landing,
+  onematch,
+  tightfit,
   // Expert's target is two long words, so its half is one.
   wordsmith: { half: async (c) => (await import("../round-ends/wordsmith")).play(ctxOf(c), (a, b) => b.length - a.length || (a < b ? -1 : 1), c.level === "expert" ? 1 : 2), win: recipe("wordsmith", "win"), winMs: 22_000 },
   wordthief: { half: async (c) => (await import("../round-ends/wordthief")).play(ctxOf(c), 2), win: thief, live: {} },

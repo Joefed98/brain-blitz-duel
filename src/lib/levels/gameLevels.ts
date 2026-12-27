@@ -57,6 +57,8 @@ const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
+import { ONE_MATCH_LEVEL_SPECS } from "@/lib/arcade/onematch";
+import { TIGHT_FIT_LEVEL_SPECS } from "@/lib/arcade/tightfit";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_THREE } from "@/lib/arcade/stormLevels";
@@ -614,6 +616,28 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...LANDING_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
       hard: { settings: { ...LANDING_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
       expert: { settings: { ...LANDING_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+    },
+  },
+  // One Match (oneMatchRev 1, Dec 2026; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS): the board, its bombs and arms, the gaps
+  // the winning chain must cross, the loose bomb, the slow fuses, what a blind match may blow and how long the match burns.
+  // Every dealt board has exactly one bomb (and one way round for the loose one) that takes it all: scripts/onematch-check.ts,
+  // and scripts/onematch-200-check.ts sends that run through the server's replay to 200 at every level.
+  onematch: {
+    levels: {
+      easy: { settings: { ...ONE_MATCH_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      hard: { settings: { ...ONE_MATCH_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      expert: { settings: { ...ONE_MATCH_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+    },
+  },
+  // Tight Fit (tightFitRev 1, Dec 2026; lib/arcade/tightfit.ts TIGHT_FIT_LEVEL_SPECS): walls, how long one takes to arrive,
+  // shields, cubes and turns, flat crystals or none, the hidden cube, how near right the crystal arrives, how many of its 24
+  // ways round may fit, and Speed's two figures. One outline fits each hole; scripts/tightfit-200-check.ts sends the par
+  // run through the server's replay to 200 at every level.
+  tightfit: {
+    levels: {
+      easy: { settings: { ...TIGHT_FIT_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      hard: { settings: { ...TIGHT_FIT_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      expert: { settings: { ...TIGHT_FIT_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
     },
   },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and

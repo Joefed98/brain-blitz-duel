@@ -30,9 +30,12 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   // before: missing here, so the check stopped at the first of them. Asserted the same way as the rest.
   landing: "landing", puckrush: "puckrush", vertigo: "vertigo", goldrush: "goldrush", touchdown: "touchdown", divide: "divide",
   storm: "storm", chargebank: "chargebank", circuit: "circuit",
+  onematch: "onematch", tightfit: "tightfit",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   landing: "the night field runs on past the airfield",
+  onematch: "the steel deck runs on past the board",
+  tightfit: "the tunnel and its sky run on past the walls",
   puckrush: "the arena floor runs on below the table",
   vertigo: "the dusk sky and the sea of cloud run on past the course",
   goldrush: "the bedrock and the night run on past the cave",

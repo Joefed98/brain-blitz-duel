@@ -154,7 +154,9 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   cups: { size: WIDE, settleMs: 200, cut: [130, 130, 600] },
   landing: { cut: [0, 436, 390] },
+  onematch: { cut: [0, 150, 390] },
   // Pattern
+  tightfit: { cut: [0, 170, 390] },
   unblock: { shot: "expert", cut: [58, 318, 325] },
   blockparty: {
     shot: "expert",

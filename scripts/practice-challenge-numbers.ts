@@ -73,6 +73,7 @@ import { SNAP_AGREED_SPEED_FULL_MS } from "../src/lib/duel/standard/snapRules";
 import { TRIO_NORMAL } from "../src/lib/duel/standard/trioRules";
 import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
 import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
+import { OM_BOARDS } from "../src/lib/arcade/onematch";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
@@ -346,6 +347,11 @@ function expectations(): Record<string, Expect> {
     "trio.extra-extra": { say: [[16, TRIO_NORMAL.goal + TRIO_NORMAL.extrasFullAt]] },
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
+    // One Match and Tight Fit (27 Dec 2026).
+    "onematch.not-one-left-standing": { say: [[5, OM_BOARDS]], th: [[5, OM_BOARDS]] },
+    "onematch.matches-to-spare": { say: [[5, OM_BOARDS]] },
+    "onematch.playing-with-fire": { say: [[5, OM_BOARDS]], th: [[5, OM_BOARDS]] },
+    "tightfit.light-at-the-end": { th: [[1, 1]] }, // a yes / no
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
     // stormRev 3 (26 Dec 2026): the three storms.
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },

@@ -82,6 +82,10 @@ import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.ren
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
 import { LL_H, LL_W } from "@/lib/arcade/landing";
+import { OM_H, OM_W } from "@/lib/arcade/onematch";
+import { drawOneMatch } from "@/lib/arcade/onematch.renderer";
+import { TF_H, TF_W } from "@/lib/arcade/tightfit";
+import { drawTightFit } from "@/lib/arcade/tightfit.renderer";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
 import { whackArtGame } from "@/lib/arcade/whack.renderer";
@@ -200,6 +204,8 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);
   }
   if (puzzle.type === "landing") return at(LL_W, LL_H, gold, (ctx, state) => drawLanding(ctx, state));
+  if (puzzle.type === "onematch") return at(OM_W, OM_H, gold, (ctx, state) => drawOneMatch(ctx, state));
+  if (puzzle.type === "tightfit") return at(TF_W, TF_H, gold, (ctx, state) => drawTightFit(ctx, state));
   return null;
 }
 

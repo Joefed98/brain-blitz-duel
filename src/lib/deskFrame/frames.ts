@@ -117,6 +117,7 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 682, "freekick"],
   [360 / 680, "clayshoot"],
   [360 / 640, "landing"],
+  [390 / 700, "onematch tightfit"],
   [344 / 646, "bubble"],
   [420 / 784, "breaker rally"],
   [480 / 844, "swing"],

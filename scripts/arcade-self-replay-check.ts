@@ -345,8 +345,14 @@ import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { fiveHandsDraftGame } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { FH_DRAFT_DECKS } from "../src/lib/duel/fiveHandsDraftDecks.server";
 import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
+import { ONE_MATCH_LEVELS, OM_CHECKPOINT_INTERVAL, oneMatchCheckpoint, oneMatchGameFor, type OneMatchBoard } from "@/lib/arcade/onematch";
+import { dealOneMatch } from "@/lib/arcade/onematchDeal";
+import { TF_CHECKPOINT_INTERVAL, TIGHT_FIT_LEVELS, tightFitCheckpoint, tightFitGameFor, type TightFitWall } from "@/lib/arcade/tightfit";
+import { dealTightFit } from "@/lib/arcade/tightfitDeal";
 import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
 import { dealLanding } from "@/lib/arcade/landingDeal";
+import { encodeOneMatchRun, replayOneMatchRun } from "@/lib/duel/onematch";
+import { encodeTightFitRun, replayTightFitRun } from "@/lib/duel/tightfit";
 import { encodeLandingRun, replayLandingRun } from "@/lib/duel/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -1859,6 +1865,9 @@ const GAMES: Game[] = [
   { key: "homerun/v10-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(10, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 10, "expert"), seedFor: (n: number) => homerun10DealSeed("expert", n) },
   // Rainbow Bridge inkRev 20 (six anchor puzzles, 26 Dec 2026) at every level on its dealt seeds, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `inkbridge/anchors-${lv}`, game: inkBridgeGameFor(INK_REV_ANCHORS, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_ANCHORS, lv), seedFor: (n: number) => (n % INK_ANCHOR_DEALS) + 1 })),
+  // One Match oneMatchRev 1 and Tight Fit tightFitRev 1 (27 Dec 2026): their own dealt boards and walls, every level (appended last).
+  ...ONE_MATCH_LEVELS.map((lv) => ({ key: `onematch/${lv}`, game: oneMatchGameFor(lv, []), gameFor: (seed: number) => oneMatchGameFor(lv, omSelf(seed, lv)), checkpoint: oneMatchCheckpoint, mode: "events" as const, rate: 30, interval: OM_CHECKPOINT_INTERVAL, encode: encodeOneMatchRun, replay: (seed: number, raw: string) => replayOneMatchRun({ level: lv, boards: omSelf(seed, lv), seed }, raw) })),
+  ...TIGHT_FIT_LEVELS.map((lv) => ({ key: `tightfit/${lv}`, game: tightFitGameFor(lv, []), gameFor: (seed: number) => tightFitGameFor(lv, tfSelf(seed, lv)), checkpoint: tightFitCheckpoint, mode: "events" as const, rate: 60, interval: TF_CHECKPOINT_INTERVAL, encode: encodeTightFitRun, replay: (seed: number, raw: string) => replayTightFitRun({ level: lv, walls: tfSelf(seed, lv), seed }, raw) })),
 ];
 
 /** The same for orbitRev 21's course. */
@@ -1871,6 +1880,20 @@ function orbitCraftPuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed:
 function orbitRacePuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {
   const row = orbitRaceCourseForSeed(seed, level);
   return { orbitRev: 20 as const, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
+}
+
+/** One Match's boards and Tight Fit's walls for a self-replay seed (dealt once a seed and level). */
+const omSelfDeals = new Map<string, OneMatchBoard[]>();
+function omSelf(seed: number, level: (typeof ONE_MATCH_LEVELS)[number]): OneMatchBoard[] {
+  const key = `${level}:${seed}`;
+  if (!omSelfDeals.has(key)) omSelfDeals.set(key, dealOneMatch(seed, level));
+  return omSelfDeals.get(key)!;
+}
+const tfSelfDeals = new Map<string, TightFitWall[]>();
+function tfSelf(seed: number, level: (typeof TIGHT_FIT_LEVELS)[number]): TightFitWall[] {
+  const key = `${level}:${seed}`;
+  if (!tfSelfDeals.has(key)) tfSelfDeals.set(key, dealTightFit(seed, level));
+  return tfSelfDeals.get(key)!;
 }
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

@@ -127,6 +127,8 @@ import { sprintPuzzle } from "@/puzzles/sprint";
 import { roundTripPuzzle } from "@/puzzles/roundTrip";
 import { trueColoursPuzzle } from "@/puzzles/trueColours";
 import { landingPuzzle } from "@/puzzles/landing";
+import { oneMatchPuzzle } from "@/puzzles/onematch";
+import { tightFitPuzzle } from "@/puzzles/tightfit";
 import { codebreakerPuzzle } from "@/puzzles/codebreaker";
 import { blueprintPuzzle } from "@/puzzles/blueprint";
 import { untanglePuzzle } from "@/puzzles/untangle";
@@ -312,6 +314,10 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   untangle: untanglePuzzle,
   // The Divide (Joulz, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/divide.md).
   divide: dividePuzzle,
+  // One Match (Logic) and Tight Fit (Pattern), Dec 2026: puzzle-category games on the arcade engine (arcadeRun), born on the
+  // arcade standard (docs/arcade-standard/onematch.md, tightfit.md).
+  onematch: oneMatchPuzzle,
+  tightfit: tightFitPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(
