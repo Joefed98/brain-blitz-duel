@@ -1,14 +1,18 @@
 """Jump Start: the reactor. A live arm sweeps the floor at shin height. Get off the floor."""
 from kit import *
 RED, AMB = "ff2408", "ffa21a"
+def pool(s, R):
+    """Water round the core, lit from below: the blue every real reactor pool has."""
+    w = s.stuff("poolw", "002a58", "0078c0", .22, .06, .8, fine=.14, dist=.3, coat=1, lit=.28, sharp=.30); s.box((0, 0, -3.2), (150, 150, .1), w, bevel=0); s.ringseg(R + 1.9, R + 7.5, 0, 2 * pi - .001, .01, s.veil("10a0ff", .09, .9), (0, 0, -3.0), bevel=0, n=120)
+    for i in range(12): t = 2 * pi * (i + .5) / 12; r = R + 5.2; s.cyl((r * cos(t), r * sin(t), -2.7), .55, 1.4, s.mat("rodcap", "12283c", .8, .35, noise=.05), n=32); s.cyl((r * cos(t), r * sin(t), -1.97), .38, .06, s.glow("8ae8ff", 5), n=32, bevel=0)
 def reactor(s, R, arm, high=None):
-    s.world("101724", .6); a, b = s.stuff("plateA", "2b323d", "39424f", .8, .46, .10, metal=.7), s.stuff("plateB", "333b47", "434d5b", .8, .42, .10, metal=.7); dark = s.mat("dk", "0c0f15", .7, .4, noise=.05)
-    s.cyl((0, 0, -.42), R + 1.7, .6, dark, n=160, bevel=.08); s.ring((0, 0, -.10), R + 1.72, .045, s.glow("9fc4e8", 3), 160)
+    s.sat = 1.06; s.world("0a2038", .7); a, b = s.stuff("plateA", "12283c", "1c3a54", .8, .40, .10, metal=.7), s.stuff("plateB", "1a344c", "264a68", .8, .36, .10, metal=.7); dark = s.mat("dk", "0c0f15", .7, .4, noise=.05)
+    s.cyl((0, 0, -.42), R + 1.7, .6, dark, n=160, bevel=.08); s.ring((0, 0, -.10), R + 1.72, .045, s.glow("30c8ff", 5), 160); pool(s, R)
     for k, (r0, r1, n) in enumerate(((2.55, (R + 2) * .52, 16), ((R + 2) * .52 + .05, R - 1.25, 24), (R - 1.2, R + 1.6, 32))):
         for i in range(n): q = 2 * pi / n; s.ringseg(r0, r1, i * q + .008, (i + 1) * q - .008, .12, a if (i + k) % 2 else b, bevel=.025, n=3)
     # the core sits low, so nobody is ever behind it
     s.cyl((0, 0, .15), 2.45, .4, dark, bevel=.08); s.cyl((0, 0, .42), 2.05, .22, s.steel, bevel=.05); [s.ring((0, 0, .62 + .17 * i), 1.62 - .07 * i, .085, s.copper, 72) for i in range(4)]; s.cyl((0, 0, 1.0), 1.30, .8, dark); s.cyl((0, 0, 1.44), 1.42, .14, s.steel, bevel=.05)
-    d = s.ball((0, 0, 1.46), 1.12, s.glass, 4); d.scale = (1, 1, .55); [s.bolt((0, 0, 1.5), (.95 * cos(t), .95 * sin(t), 1.62), "8fd0ff", .022, 9, .14, 1, seed=t) for t in np.arange(6) * 1.05]; s.point((0, 0, 1.8), 90, "a8d8ff", .3)
+    d = s.ball((0, 0, 1.46), 1.12, s.glass, 4); d.scale = (1, 1, .55); [s.bolt((0, 0, 1.5), (.95 * cos(t), .95 * sin(t), 1.62), "60c8ff", .022, 9, .14, 1, seed=t) for t in np.arange(6) * 1.05]; s.point((0, 0, 1.8), 150, "58c4ff", .3)
     def sweep(a, z, col, both):
         for k in ((0, pi) if both else (0,)):
             t = a + k; d = V((cos(t), sin(t), 0)); p, q = d * 1.9 + V((0, 0, z)), d * (R + 1.35) + V((0, 0, z)); L = (q - p).length; m = (p + q) / 2
@@ -21,10 +25,10 @@ def reactor(s, R, arm, high=None):
     if high is not None: sweep(high, 2.6, AMB, False)
     # the hall: ribs in the mist
     for i in range(16):
-        t = pi * i / 15 * 1.3 - .15 * pi; f = R + 15; x, y = f * cos(t), f * sin(t); s.box((x, y, 2), (2.6, 1.6, 26), s.mat("rib", "2b3644", .4, .55, noise=.05), (0, 0, t + pi / 2), .1)
-    s.area((0, R + 9, 12), (0, R + 16, 0), 5200, "8fb4dc", 34, 3); s.area((-R - 9, 4, 10), (-R - 15, 6, 0), 1800, "8fb4dc", 3, 16); s.area((R + 9, 4, 10), (R + 15, 6, 0), 1800, "8fb4dc", 3, 16)
-    s.cyl((0, 0, -8), 70, .1, s.mat("deep", "10151e", .4, .3, .4), bevel=0); s.fog = ("16202e", R + 16, R + 48, .9)
-    s.area((-10, -12, 15), (0, 0, 0), 2300, "eef4ff", 5, 5); s.area((13, 10, 11), (0, 0, 0), 1900, "9cc4f0", 4, 8); s.area((0, 0, 17), (0, 0, 0), 1500, "e6f0ff", 7, 7)
+        t = pi * i / 15 * 1.3 - .15 * pi; f = R + 15; x, y = f * cos(t), f * sin(t); s.box((x, y, 2), (2.6, 1.6, 26), s.mat("rib", "123650", .4, .5, noise=.05), (0, 0, t + pi / 2), .1)
+    s.area((0, R + 9, 12), (0, R + 16, 0), 3600, "3aa8f0", 34, 3); s.area((-R - 9, 4, 10), (-R - 15, 6, 0), 2400, "3aa0f0", 3, 16); s.area((R + 9, 4, 10), (R + 15, 6, 0), 2400, "3aa0f0", 3, 16)
+    s.fog = ("062a48", R + 18, R + 52, .8)
+    s.spot((-10, -12, 15), (0, 0, 0), 5200, "eef4ff", 2 * math.degrees(math.atan((R + 1.5) / 22)), .35, 2); s.spot((13, 10, 11), (0, 0, 0), 4200, "9cc4f0", 2 * math.degrees(math.atan((R + 1.5) / 20)), .35, 2); s.spot((0, 0, 17), (0, 0, 0), 3600, "e6f0ff", 2 * math.degrees(math.atan((R + 1.6) / 17)), .3, 3)
 def put(s, n, t, R, pose, sc, z=0, face=None, lives=3, **k): x, y = R * cos(t), R * sin(t); s.player(n, pose, (x, y, z), -90 - 34 * cos(t) if face is None else face, sc, lives=(lives, 3), **k)
 def tv4():
     s = Stage(); R = 4.9; s.eye = (0, -15, 10); arm = rad(-33); reactor(s, R, arm, rad(205))

@@ -2,11 +2,11 @@
 from kit import *
 def tower(s, W, gap, heights, folk, best=None, D=3.2, deck=8, F=1.55):
     """heights: how high each lift is. folk: for each strip of wall, (name, floors reached). A column of windows in your colour is how high you have got."""
-    s.world("d8c6a4", .30); n = len(heights); X = [(i - (n - 1) / 2) * (W + gap) for i in range(n)]; ivory = s.stuff("ivory", "b3a98f", "cfc4a9", .7, .55, .10, fine=.6, coat=.2); br = s.mat("brass", "d9a24a", 1, .36, 0, noise=.05); blk = s.stuff("marble", "0a0b0d", "1d1f22", .9, .5, .02, sharp=.35); z0, z1 = -5, 19
+    s.sat = 1.08; s.world("e8c890", .30); n = len(heights); X = [(i - (n - 1) / 2) * (W + gap) for i in range(n)]; ivory = s.stuff("ivory", "c4a878", "e2cc9c", .7, .55, .10, fine=.6, coat=.2); br = s.mat("brass", "f0a83c", 1, .32, 0, noise=.05); blk = s.stuff("marble", "023038", "085c66", .9, .35, .02, sharp=.35, coat=.4); z0, z1 = -5, 19
     s.box((0, D / 2 + 1.0, 7), (n * (W + gap) + gap + 30, 1.0, 26), ivory, bevel=0)
     for i, x in enumerate(X):
         h = heights[i]; on = best == i
-        s.box((x, D / 2 + .42, 7), (W + .25, .30, 26), blk, bevel=0); s.box((x, D / 2 + .25, 7), (W * .30, .04, 26), s.stuff("shaft", "16181b", "24272b", .6, .3, .05), bevel=0)
+        s.box((x, D / 2 + .42, 7), (W + .25, .30, 26), blk, bevel=0); s.box((x, D / 2 + .25, 7), (W * .30, .04, 26), s.stuff("shaft", "04505c", "0c848c", .6, .3, .05), bevel=0)
         for sx in (-1, 1): s.box((x + sx * (W / 2 + .10), D / 2 + .10, 7), (.20, .9, 26), br, bevel=.03); s.tube([(x + sx * W * .30, D / 2 - .1, h + 3), (x + sx * W * .30, D / 2 - .1, z1)], .035, s.steel)
         for k in range(-3, 13): s.box((x, D / 2 + .22, k * F), (W, .06, .035), br, bevel=0)
         # the lift: an open brass cage, its lamp in the roof
@@ -17,7 +17,7 @@ def tower(s, W, gap, heights, folk, best=None, D=3.2, deck=8, F=1.55):
         for u in np.linspace(-W / 2 + .3, W / 2 - .3, int(W * 2.4)): s.tube([(x + u, D / 2 - .15, h), (x + u, D / 2 - .15, T)], .014, br)
         if on: s.box((x, -D / 2 - .07, h - .22), (W - .3, .03, .30), s.glow("ffdf9a", 5), bevel=0); s.point((x, -D, h - 1.2), 240, "ffcf80", .5)
     # the walls between: one column of windows each, lit as far up as you have climbed
-    P = [X[0] - (W + gap) / 2] + [x + (W + gap) / 2 for x in X]; off = s.mat("dark window", "1b1d20", .2, .15, .6, noise=0)
+    P = [X[0] - (W + gap) / 2] + [x + (W + gap) / 2 for x in X]; off = s.mat("dark window", "06262c", .2, .15, .6, noise=0)
     for x, L in zip(P, folk):
         for j, (nme, up) in enumerate(L):
             u = x + (j - (len(L) - 1) / 2) * .60

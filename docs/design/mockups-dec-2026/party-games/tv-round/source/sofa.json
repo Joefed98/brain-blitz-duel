@@ -5,8 +5,8 @@
   "hWho": "Freya",
   "seen": 0.89,
   "seenWho": "Marcus",
-  "de": 32,
-  "deWho": "Lu"
+  "de": 36,
+  "deWho": "Oskar"
  },
  "decoys": {
   "n": 3,
@@ -23,8 +23,8 @@
   "hWho": "Dev",
   "seen": 0.7,
   "seenWho": "Dev",
-  "de": 24,
-  "deWho": "Oskar"
+  "de": 31,
+  "deWho": "Freya"
  },
  "up": {
   "n": 16,
@@ -32,17 +32,17 @@
   "hWho": "Bilal",
   "seen": 0.54,
   "seenWho": "Bilal",
-  "de": 34,
-  "deWho": "Dev"
+  "de": 32,
+  "deWho": "Nkechi"
  },
  "brink": {
   "n": 16,
   "h": 130,
   "hWho": "Dev",
-  "seen": 0.73,
+  "seen": 0.66,
   "seenWho": "Jo",
-  "de": 25,
-  "deWho": "Sam"
+  "de": 39,
+  "deWho": "Nkechi"
  },
  "gold": {
   "n": 16,
@@ -50,8 +50,8 @@
   "hWho": "Bilal",
   "seen": 0.67,
   "seenWho": "Oskar",
-  "de": 19,
-  "deWho": "Tamsin"
+  "de": 31,
+  "deWho": "Nkechi"
  },
  "bluff": {
   "n": 16,
@@ -59,7 +59,7 @@
   "hWho": "Nkechi",
   "seen": 0.56,
   "seenWho": "Tamsin",
-  "de": 19,
+  "de": 21,
   "deWho": "Sam"
  },
  "potato": {
@@ -68,7 +68,7 @@
   "hWho": "Hana",
   "seen": 0.82,
   "seenWho": "Hana",
-  "de": 27,
+  "de": 29,
   "deWho": "Freya"
  },
  "still": {
@@ -77,8 +77,8 @@
   "hWho": "Priya",
   "seen": 0.66,
   "seenWho": "Kit",
-  "de": 18,
-  "deWho": "Priya"
+  "de": 34,
+  "deWho": "Freya"
  },
  "sky": {
   "n": 8,
@@ -86,8 +86,8 @@
   "hWho": "Dev",
   "seen": 0.75,
   "seenWho": "Jo",
-  "de": 28,
-  "deWho": "Marcus"
+  "de": 23,
+  "deWho": "Ali"
  },
  "floor": {
   "n": 16,
@@ -95,7 +95,7 @@
   "hWho": "Dev",
   "seen": 0.91,
   "seenWho": "Jo",
-  "de": 18,
+  "de": 22,
   "deWho": "Nkechi"
  },
  "maze": {
@@ -113,8 +113,8 @@
   "hWho": "Lu",
   "seen": 0.81,
   "seenWho": "Dev",
-  "de": 28,
-  "deWho": "Hana"
+  "de": 34,
+  "deWho": "Dev"
  },
  "deflect": {
   "n": 16,
@@ -122,7 +122,7 @@
   "hWho": "Nkechi",
   "seen": 0.95,
   "seenWho": "Freya",
-  "de": 19,
-  "deWho": "Oskar"
+  "de": 25,
+  "deWho": "Sam"
  }
 }

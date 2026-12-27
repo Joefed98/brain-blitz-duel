@@ -1,7 +1,7 @@
 """Decoys: a pale marble hall full of the same Captain. A few of them are people."""
 from kit import *
 def hall(s, w, d, pillars, lit=()):
-    s.world("dfe4ea", .42); T = 2.6; a = s.stuff("mA", "8d9298", "aab0b5", .45, .16, .02, coat=.6, sharp=.3, fine=.1); b = s.stuff("mB", "747a81", "8f959b", .45, .16, .02, coat=.6, sharp=.3, fine=.1); wall = s.stuff("mW", "8f9499", "a9aeb3", .3, .6, .06, fine=.4); dk = s.stuff("mD", "14171b", "272b31", .8, .2, .04, coat=.5)
+    s.sat = 1.06; s.world("bcdcf4", .40); T = 2.6; a = s.stuff("mA", "b0a890", "cfc6ac", .45, .16, .02, coat=.6, sharp=.3, fine=.1); b = s.stuff("mB", "4c8c8c", "7cb4ac", .45, .16, .02, coat=.6, sharp=.3, fine=.1); wall = s.stuff("mW", "a8c4c4", "c4d8d4", .3, .6, .06, fine=.4); col = s.stuff("mC", "0a4a58", "1c7c84", .5, .16, .04, coat=.7, sharp=.2, fine=.2); dk = s.stuff("mD", "14171b", "272b31", .8, .2, .04, coat=.5)
     nx, ny = int(w / T) + 4, int(d / T) + 3
     for i in range(nx):
         for j in range(ny): s.box(((i - (nx - 1) / 2) * T, (j - (ny - 1) / 2) * T, -.1), (T - .02, T - .02, .2), a if (i + j) % 2 else b, bevel=.008)
@@ -9,8 +9,8 @@ def hall(s, w, d, pillars, lit=()):
         on = k in lit; s.cyl((x, y, .14), 1.0, .28, dk, n=8, bevel=.04); s.cyl((x, y, 1.5), .48, 2.6, dk, n=8, bevel=.04); s.cyl((x, y, 2.88), .66, .18, s.gold, n=8, bevel=.03); s.ball((x, y, 3.36), .40, s.glow("fff3d8", 7) if on else s.mat("cold", "41464d", .1, .1, 1, noise=0), 3)
         if on: s.point((x, y, 3.4), 160, "ffe9c0", .4)
     Y = d / 2 + 4.5
-    for i in range(12): x = (i - 5.5) * w * 1.5 / 11; s.cyl((x, Y, 5), .85, 14, wall, n=48); s.cyl((x, Y, .3), 1.15, .6, wall, n=48); s.box((x + w * .068, Y + 3.2, 6), (w * .075, .1, 9), s.glow("eef4fb", 1.5), bevel=0); s.box((x + w * .068, Y + 3.1, 6), (.10, .1, 9), dk, bevel=0)
-    s.box((0, Y + 3.4, 5), (w * 3, .3, 26), wall, bevel=0); s.area((-w * .5, d * .9, 14), (0, 0, 0), 5200, "ffffff", 5, 9); s.area((w * .4, -d * 1.3, 15), (0, 0, 0), 2600, "f2f6ff", 9, 6)
+    for i in range(12): x = (i - 5.5) * w * 1.5 / 11; s.cyl((x, Y, 5), .85, 14, col, n=48); s.cyl((x, Y, .3), 1.15, .6, s.gold, n=48); s.box((x + w * .068, Y + 3.2, 6), (w * .075, .1, 9), s.glow("5cb8f4", 1.5), bevel=0); s.box((x + w * .068, Y + 3.1, 6), (.10, .1, 9), dk, bevel=0)
+    s.box((0, Y + 3.4, 5), (w * 3, .3, 26), wall, bevel=0); s.area((-w * .5, d * .9, 14), (0, 0, 0), 6400, "ffdca0", 5, 9); s.area((w * .4, -d * 1.3, 15), (0, 0, 0), 2600, "e4f2ff", 9, 6)
 def crowd(s, w, d, n, keep, sc, seed=4):
     """The marchers: one suit, one step, all the same. keep: places to leave clear."""
     R = random.Random(seed); P = []; t = 0

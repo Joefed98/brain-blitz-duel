@@ -1,8 +1,8 @@
 """Deflect: an old observatory. A star chart in the floor, a brass rim, a shield each."""
 from kit import *
-def rink(s, R, folk):
+def rink(s, R, folk, lean=24):
     """folk: (name, shields left, where along their own stretch the shield is, -1..1). They stand round the rim, first one nearest the left."""
-    s.world("1a2a48", .55); n = len(folk); navy = s.stuff("chart", "0e1a33", "16284a", .5, .22, .04, coat=.6, fine=.2); br = s.mat("brass", "c8954a", 1, .28, 0, noise=.06); wood = s.stuff("deck", "2b1a10", "472c1a", .9, .45, .15, squash=(1, 1, 5), coat=.3); inl = s.mat("inlay", "e0b468", 1, .25, noise=0)
+    s.sat = 1.06; s.heavens([(-1, "0c1c54"), (0, "2c64b8"), (.15, "143480"), (.5, "0c1c5c"), (1, "080e38")], 1.5, lean, None, (.62, "7888f0", "142c80"), (.13, "6c70d8", "14246c"), 1.6); n = len(folk); navy = s.stuff("chart", "04165c", "0a3090", .5, .20, .04, coat=.6, fine=.2); br = s.mat("brass", "f0a840", 1, .28, 0, noise=.06); wood = s.stuff("deck", "3a180c", "642c16", .9, .45, .15, squash=(1, 1, 5), coat=.3); inl = s.mat("inlay", "ffc458", 1, .25, noise=0)
     s.cyl((0, 0, -.2), R, .4, navy, n=160, bevel=0); s.cyl((0, 0, -1.2), R + 2.7, 1.6, wood, n=160, bevel=.06)
     for r, t in ((R * .33, .025), (R * .66, .02), (R * .90, .03)): s.ringseg(r - t, r + t, 0, 2 * pi - .001, .012, inl, bevel=0, n=160)
     for i in range(24): a = 2 * pi * i / 24; s.tube([(R * .33 * cos(a), R * .33 * sin(a), .006), (R * .90 * cos(a), R * .90 * sin(a), .006)], .011, inl)
@@ -20,9 +20,9 @@ def rink(s, R, folk):
         w = min(half * .46, .42) if n < 9 else half * .62; m = a + off * (half - w); z0, z1 = .04, 1.15; A = np.linspace(m - w, m + w, 25); q = R - .28; k = len(A)
         for q2, mt in ((q, s.mat("sh" + c, c, 0, .3, lit=.9, alpha=.55, noise=0)),): vs = [(q2 * cos(t), q2 * sin(t), z) for z in (z0, z1) for t in A]; me = bpy.data.meshes.new("sh"); me.from_pydata(vs, [], [(j, j + 1, k + j + 1, k + j) for j in range(k - 1)]); s.obj(me, mt, smooth=True)
         s.ring((0, 0, z1), q, .075, s.glow(c, 4), 25, m - w, m + w); [s.tube([(q * cos(t), q * sin(t), z0), (q * cos(t), q * sin(t), z1)], .07, br) for t in (m - w, m + w)]; out[name] = (m, a)
-    s.cyl((0, 0, -3), 80, .1, s.stuff("hallfloor", "151210", "241d18", .4, .4, .1), bevel=0); Y = R + 11
-    for i in range(22): a = pi * (i - 2) / 17; s.box(((R + 11) * cos(a), (R + 9) * sin(a), 5), (3.6, .8, 18), s.stuff("panel", "2a1c12", "3e2a1b", .7, .6, .2, squash=(1, 1, 4)), (0, 0, a + pi / 2), .08); s.box(((R + 10.5) * cos(a), (R + 8.5) * sin(a), 5), (.12, .12, 18), br, (0, 0, a), .02)
-    s.area((-R, -R * 1.5, 15), (0, 0, 0), 3400, "fff0da", 6, 6).visible_glossy = False; s.area((0, R * 1.2, 15), (0, 0, 0), 3400, "a9c2ee", 9, 5); s.area((0, 0, 17), (0, 0, 0), 2000, "f4f0ea", R, R).visible_glossy = False; s.area((0, R + 4, 9), (0, R + 12, 5), 3600, "ffcf98", 26, 3); s.area((-R - 5, 2, 9), (-R - 12, 4, 5), 1500, "ffcf98", 3, 16); s.area((R + 5, 2, 9), (R + 12, 4, 5), 1500, "ffcf98", 3, 16)
+    s.cyl((0, 0, -3), R + 11, .1, s.stuff("hallfloor", "151210", "241d18", .4, .4, .1), bevel=0); Y = R + 11
+    for i in range(22): a = pi * (i - 2) / 17; s.box(((R + 11) * cos(a), (R + 9) * sin(a), -3.4), (3.6, .8, 7), s.stuff("panel", "34160c", "542614", .7, .6, .2, squash=(1, 1, 4)), (0, 0, a + pi / 2), .08); s.box(((R + 10.5) * cos(a), (R + 8.5) * sin(a), 4), (.16, .16, 22), br, (0, 0, a), .02)
+    s.area((-R, -R * 1.5, 15), (0, 0, 0), 3400, "fff0da", 6, 6).visible_glossy = False; s.area((0, R * 1.2, 15), (0, 0, 0), 3400, "a9c2ee", 9, 5); s.area((0, 0, 17), (0, 0, 0), 2000, "f4f0ea", R, R).visible_glossy = False; s.area((0, R + 4, 9), (0, R + 12, 5), 2600, "ffb868", 26, 3); s.area((-R - 5, 2, 9), (-R - 12, 4, 5), 1500, "ffcf98", 3, 16); s.area((R + 5, 2, 9), (R + 12, 4, 5), 1500, "ffcf98", 3, 16)
     return out
 def stand(s, R, out, name, pose, sc, h=.54, r=.70): m, a = out[name]; x, y = (R + 1.30) * cos(m), (R + 1.30) * sin(m); s.player(name, pose, (x, y, h), math.degrees(m) + 180, sc, floor=h, r=r)
 def shot(s, p, frm, r=.34):
@@ -38,7 +38,7 @@ def tv16():
     for p, f in [((-5, 2), (-1.2, -1)), ((4.2, -3.8), (-.4, -1)), ((1.2, 5.0), (2.2, 1.0)), ((-2.6, -4.8), (.6, -2.2)), ((5.6, 2.4), (2.0, 2.9))]: shot(s, p, f, .40)
     s.cam((0, -24.0, 15.8), (0, -.5, .6), 44); s.shoot("deflect-16")
 def win():
-    s = Stage(); R = 5.3; s.eye = (0, -14, 3); o = rink(s, R, [("Kit", 0, 0), ("Dev", 0, 0), ("Hana", 2, -.45), ("Lu", 0, 0)]); m, a = o["Hana"]; x, y = (R + 1.30) * cos(m), (R + 1.30) * sin(m); s.player("Hana", "champ", (x, y, .54), -112, 1.6, floor=.54, r=.8)
+    s = Stage(); R = 5.3; s.eye = (0, -14, 3); o = rink(s, R, [("Kit", 0, 0), ("Dev", 0, 0), ("Hana", 2, -.45), ("Lu", 0, 0)], 8); m, a = o["Hana"]; x, y = (R + 1.30) * cos(m), (R + 1.30) * sin(m); s.player("Hana", "champ", (x, y, .54), -112, 1.6, floor=.54, r=.8)
     a = 2 * pi * 3.5 / 4 + pi; px, py = (R + .2) * cos(a), (R + .2) * sin(a); s.sparks((px, py, .8), 100, 3.0, "eef6ff", r=.016); shot(s, (px * .97, py * .97), (0, 0), r=.42); s.player("Lu", "fly", (px * 1.12, py * 1.12 + .3, 1.4), 160, 1.35, ring=False)
     s.cam((x + .4, y - 9.4, 3.3), (x - 2.4, y + 1, 2.15), 27, (x, y, 2.0), 2.4); s.shoot("deflect-win", check=False)
 if __name__ == "__main__":

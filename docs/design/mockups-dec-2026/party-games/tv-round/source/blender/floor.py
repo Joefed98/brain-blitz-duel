@@ -3,20 +3,20 @@ from kit import *
 H = [0, -1.0, -2.0]
 def coast(s, rx, ry, size, low, mid, hot, seed=1):
     """low, mid: patches already worn down, as (x, y, radius). hot: stones about to drop, by the point they are nearest to."""
-    s.sky([(-1, "3c4a50"), (-.02, "8d9a9c"), (.12, "b9bfbc"), (.5, "7f8d94"), (1, "5c6b74")], 1.0); C = [(x, y) for x, y in s.hexes(max(rx, ry) + 1, size) if (x / rx) ** 2 + (y / ry) ** 2 < 1]; R = random.Random(seed)
-    top = [s.stuff("st0", "8f908b", "aaa99f", .9, .75, .35, fine=.7), s.stuff("st1", "4f5557", "646b6b", .9, .6, .35, fine=.7), s.stuff("st2", "2f3a3d", "3f4c4e", .9, .35, .3, fine=.7, coat=.5)]; pts = s.hexpts(size * .965); near = lambda L, x, y: any(math.hypot(x - a, y - b) < r for a, b, r in L); lev = {}
+    s.sat = 1.05; s.heavens([(-1, "06506a"), (-.02, "e8b080"), (.03, "ffcf8a"), (.10, "f0b89a"), (.2, "8ab8d8"), (.4, "3a8cd0"), (1, "1a5cb0")], .95, 0, (-24, 9, "ffc070", 9), (.36, "fff0dc", "7a9cc8"), (.10, "ffe4c0", "8a8cb0")); C = [(x, y) for x, y in s.hexes(max(rx, ry) + 1, size) if (x / rx) ** 2 + (y / ry) ** 2 < 1]; R = random.Random(seed)
+    top = [s.stuff("st0", "9c7c50", "c09c6c", .9, .75, .35, fine=.7), s.stuff("st1", "4c5254", "686860", .9, .6, .35, fine=.7), s.stuff("st2", "123c48", "24565e", .9, .35, .3, fine=.7, coat=.5)]; pts = s.hexpts(size * .965); near = lambda L, x, y: any(math.hypot(x - a, y - b) < r for a, b, r in L); lev = {}
     HT = {min(C, key=lambda c: math.hypot(c[0] - a, c[1] - b)) for a, b in hot}
     for x, y in C:
         k = 2 if near(low, x, y) else 1 if near(mid, x, y) else 0
         if near([(a, b, r * .52) for a, b, r in low], x, y): lev[(x, y)] = 3; s.poly(pts, 1.2, top[2], (x, y, -3.35), bevel=.04); continue
         z = H[k] + R.uniform(-.05, .05); lev[(x, y)] = k; s.poly(pts, 5 + z, top[k], (x, y, z), bevel=.05)
         if (x, y) in HT: s.ngon((x, y, z + .01), size * .70, size * .93, 6, s.glow("ff3a10", 7), .05, pi / 6); s.poly([(a * .70, b * .70) for a, b in pts], .01, s.mat("hotst", "5a1408", 0, .6, lit=.5, litcol="ff3a10", noise=0), (x, y, z + .02), bevel=0)
-    sea = s.stuff("sea", "2b4c52", "4a6b70", .22, .10, .8, fine=.10, dist=.35, coat=1, squash=(1, 1.6, 1)); s.box((0, 0, -3.35), (160, 160, .1), sea, bevel=0); foam = s.stuff("foam", "b8c8c8", "e8f0f0", 2, .9, .5, fine=.9)
+    sea = s.stuff("sea", "005a7a", "10a8b0", .16, .08, .8, fine=.14, dist=.35, coat=1, sharp=.24, lit=.10, squash=(1, 1.6, 1)); s.box((0, 0, -3.35), (160, 160, .1), sea, bevel=0); foam = s.stuff("foam", "d0f0f0", "ffffff", 2, .9, .5, fine=.9)
     for x, y in C:  # surf round every column that meets the sea
         if any((x + a, y + b) and not any(math.hypot(x + a - p, y + b - q) < .2 and lev[(p, q)] < 3 for p, q in C if abs(p - x) < 3 and abs(q - y) < 3) for a, b in [(size * 1.732 * cos(t), size * 1.732 * sin(t)) for t in np.arange(6) * pi / 3]):
             for _ in range(5): t = R.uniform(0, 2 * pi); s.ball((x + size * 1.05 * cos(t), y + size * 1.05 * sin(t), -3.30), R.uniform(.12, .34), foam, 2).scale = (1.5, 1.2, .22)
     for i in range(16): t = R.uniform(.12, .88) * pi; f = R.uniform(24, 46); s.poly([(p * R.uniform(1.5, 3), q * R.uniform(1.5, 3)) for p, q in s.hexpts(1)], 9, top[2], (f * cos(t), f * sin(t), R.uniform(-2.4, 2.5)), bevel=.1)
-    s.fog = ("a9b3b2", ry * 3 + 18, 95, .92); s.area((-14, 10, 18), (0, 0, 0), 15000, "ffeed8", 6, 6); s.area((6, -18, 16), (0, 0, 0), 9000, "d8e6ee", 10, 6); s.lev = lev; s.C = C; s.size = size
+    s.fog = ("e0b898", ry * 3 + 24, 150, .6); s.area((-14, 10, 18), (0, 0, 0), 16000, "ffc888", 6, 6); s.area((6, -18, 16), (0, 0, 0), 8000, "bcdcff", 10, 6); s.lev = lev; s.C = C; s.size = size
 def on(s, name, pose, x, y, yaw, sc, up=0., **k):
     c = min(s.C, key=lambda c: math.hypot(c[0] - x, c[1] - y)); l = s.lev[c]; z = H[l] if l < 3 else -3.3; s.player(name, pose, (*c, z + up), yaw, sc, floor=z + .03, **k); return c, z
 def tv4():

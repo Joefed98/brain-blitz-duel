@@ -9,12 +9,12 @@ def flame(s, at, half, ball=False):
         m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new("ShaderNode" + t); L = nt.links.new; tc, g, mp, ln, n, r, em, o = N("TexCoord"), N("NewGeometry"), N("Mapping"), N("VectorMath"), N("TexNoise"), N("ValToRGB"), N("Emission"), N("OutputMaterial"); ln.operation = "LENGTH"
         mp.inputs["Scale"].default_value = (1, 1, 1) if ball else ((.55, 1, 1) if half[0] > half[1] else (1, .55, 1)); L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], ln.inputs[0]); n.inputs["Scale"].default_value = 1.9; n.inputs["Detail"].default_value = 6; n.inputs["Roughness"].default_value = .62; n.inputs["Distortion"].default_value = .8; L(g.outputs["Position"], n.inputs["Vector"])
         def M(op, a, b): q = N("Math"); q.operation = op; [L(v, q.inputs[k]) if hasattr(v, "node") else setattr(q.inputs[k], "default_value", v) for k, v in enumerate((a, b))]; return q.outputs[0]
-        d = M("SUBTRACT", M("MULTIPLY", n.outputs[0], 1.9), M("MULTIPLY", ln.outputs["Value"], 1.05)); d = M("MAXIMUM", M("MULTIPLY", d, 1.5), 0); L(d, r.inputs[0]); E = r.color_ramp.elements; E[0].position, E[0].color = 0, (0, 0, 0, 1); E[1].position, E[1].color = 1, (*lin("ffe08a"), 1)
-        for p, c in ((.18, "b81c00"), (.45, "ff5a08"), (.72, "ffa828")): q = E.new(p); q.color = (*lin(c), 1)
-        L(r.outputs[0], em.inputs[0]); L(M("MULTIPLY", d, 5.0), em.inputs[1]); L(em.outputs[0], o.inputs["Volume"])
+        d = M("SUBTRACT", M("MULTIPLY", n.outputs[0], 1.9), M("MULTIPLY", ln.outputs["Value"], 1.05)); d = M("MAXIMUM", M("MULTIPLY", d, 1.5), 0); L(d, r.inputs[0]); E = r.color_ramp.elements; E[0].position, E[0].color = 0, (0, 0, 0, 1); E[1].position, E[1].color = 1, (*lin("ffd060"), 1)
+        for p, c in ((.18, "b81c00"), (.45, "ff5a08"), (.72, "ff9a18")): q = E.new(p); q.color = (*lin(c), 1)
+        L(r.outputs[0], em.inputs[0]); L(M("MULTIPLY", d, 2.8), em.inputs[1]); L(em.outputs[0], o.inputs["Volume"])
     b = s.box((0, 0, 0), (2, 2, 2), bpy.data.materials[key], bevel=0); b.location = at; b.scale = half
 def maze(s, nx, ny, crates, blast=(), cases=(), shut=0):
-    s.world("f0dcc0", .30); w, h = nx * T, ny * T; P = lambda i, j: ((i - (nx - 1) / 2) * T, (j - (ny - 1) / 2) * T); A = s.stuff("sandA", "8f8370", "a89a84", .8, .85, .25, fine=.7); B = s.stuff("sandB", "817560", "998b74", .8, .85, .25, fine=.7); blk = s.stuff("basalt", "23262b", "363b42", .9, .7, .35, fine=.7); wall = s.stuff("wallst", "5d5344", "7a6d5a", .5, .85, .35, fine=.7); wd = s.stuff("wood", "5e3a1c", "8a5a2e", 1.1, .6, .3, squash=(1, 1, 9)); iron = s.mat("bands", "2a2c30", .9, .45, noise=.05)
+    s.sat = 1.06; s.world("ffd8a0", .30); w, h = nx * T, ny * T; P = lambda i, j: ((i - (nx - 1) / 2) * T, (j - (ny - 1) / 2) * T); A = s.stuff("sandA", "a87e50", "c69e6c", .8, .85, .25, fine=.7); B = s.stuff("sandB", "966c42", "b48a58", .8, .85, .25, fine=.7); blk = s.stuff("basalt", "04404c", "0c6c78", .9, .24, .12, fine=.4, coat=.8); wall = s.stuff("wallst", "7a4c34", "a06c4c", .5, .85, .35, fine=.7); wd = s.stuff("wood", "6c3010", "9c5020", 1.1, .6, .3, squash=(1, 1, 9)); iron = s.mat("bands", "2a2c30", .9, .45, noise=.05)
     s.box((0, 0, -.7), (w + 9, h + 9, .8), wall, bevel=0)
     for i in range(nx):
         for j in range(ny):
@@ -30,7 +30,7 @@ def maze(s, nx, ny, crates, blast=(), cases=(), shut=0):
         if kind == "reach": [s.box((x, y, .5), k, g, (0, 0, .4)) for k in ((.9, .16, .16), (.16, .9, .16))]
         elif kind == "bomb": s.ball((x, y, .46), .28, g)
         else: s.box((x, y, .40), (.5, .22, .3), g); s.box((x - .12, y, .62), (.22, .22, .3), g)
-    hot = s.mat("scorch", "ff5a14", 0, .6, lit=.7, noise=0); R = random.Random(7)
+    hot = s.mat("scorch", "ff3c00", 0, .6, lit=.6, noise=0); R = random.Random(7)
     for (i, j), arms in blast:
         x, y = P(i, j); s.point((x, y, 1.6), 560, FIRE, .5); s.box((x, y, .012), (T, T, .014), hot, bevel=0); flame(s, (x, y, .75), (T * .62, T * .62, 1.0), True)
         for dx, dy, n in arms:
@@ -38,7 +38,7 @@ def maze(s, nx, ny, crates, blast=(), cases=(), shut=0):
             L_ = T * (n + .45); c = (x + dx * L_ / 2, y + dy * L_ / 2, .62); flame(s, c, (L_ / 2 + .3, T * .50, .80) if dx else (T * .50, L_ / 2 + .3, .80))
             e = (x + dx * T * n, y + dy * T * n, .6); s.point(e, 150, FIRE, .4); s.sparks(e, 16, 1.3, "ffc27a", r=.018)
     for a, b, l, r in ((0, h / 2 + .7, w + 2.8, 0), (0, -h / 2 - .7, w + 2.8, 0), (w / 2 + .7, 0, h, 1), (-w / 2 - .7, 0, h, 1)): s.box((a, b, .35), (1.3, l, 1.3) if r else (l, 1.3, 1.3), wall, bevel=.08)
-    s.box((0, 0, -1.1), (w + 80, h + 80, .3), s.stuff("dust", "4a4034", "5f5444", .3, .95, .3), bevel=0)
+    s.box((0, 0, -1.1), (w + 80, h + 80, .3), s.stuff("dust", "5c3a28", "7c5238", .3, .95, .3), bevel=0)
     s.area((-w * .55, h * 1.0, 15), (0, 0, 0), 7400, "ffe2b4", 3, 3); s.area((0, -h * 1.2, 16), (0, 0, 0), 4200, "e6ecf6", 9, 6); return P
 def bomb(s, p, name, r=.46, left=1.): x, y = p; c = COL[name]; s.ball((x, y, r + .04), r, s.mat("shell", "0c0d10", .7, .22, 1, noise=.02), 4); s.ring((x, y, r + .04), r * 1.0, .075, s.glow(c, 4)); s.cyl((x, y, 2 * r + .06), .15, .14, s.gold, n=20); s.ball((x, y, 2 * r + .28), .12, s.glow("fff0c0", 16), 2); s.sparks((x, y, 2 * r + .3), 14, .55, "ffd890", r=.012); s.badge(name, (x, y - r * .98, r + .02), .17, 4); s.ngon((x, y, .02), T * .36, T * .42, 4, s.glow("ff3a10", 3.5), .02, pi / 4)
 def tv4():
@@ -55,6 +55,6 @@ def tv16():
     for n, i, j in [("Jo", 2.7, 8), ("Lu", 6.9, 2), ("Dev", 4.9, 8), ("Marcus", 2.8, 0)]: bomb(s, P(i, j), n, .54)
     s.cam((0, -20.4, 20.4), (0, -.6, 0), 39); s.shoot("maze-16")
 def win():
-    s = Stage(); s.eye = (0, -10, 3); dusk = [(-1, "3a3128"), (0, "d8a070"), (.10, "a98a80"), (.35, "56607a"), (1, "2c3650")]; C = [(3, 6), (8, 6), (10, 6), (0, 3), (2, 4), (9, 4), (2, 6), (10, 3), (6, 6), (5, 4)]; P = maze(s, 13, 7, C, [((7, 2), ((1, 0, 2), (-1, 0, 1), (0, 1, 3)))]); x, y = P(4, 2); s.sky(dusk, .7); s.player("Kit", "champ", (x, y - .4), -60, 1.6, r=.8); s.cam((x - 1.9, -10.6, 2.8), (x + 2.2, 0, 1.75), 28, (x, y, 1.6), 2.4); a, b = P(8.7, 2); s.player("Rowan", "fly", (a + .4, b, 1.4), 200, 1.4, ring=False); s.shoot("maze-win", check=False)
+    s = Stage(); s.eye = (0, -10, 3); C = [(3, 6), (8, 6), (10, 6), (0, 3), (2, 4), (9, 4), (2, 6), (10, 3), (6, 6), (5, 4)]; P = maze(s, 13, 7, C, [((7, 2), ((1, 0, 2), (-1, 0, 1), (0, 1, 3)))]); x, y = P(4, 2); s.heavens([(-1, "5c3420"), (0, "ffc05c"), (.05, "ff9448"), (.12, "d87060"), (.2, "6c78b0"), (.34, "2c6cb8"), (1, "0c3888")], .75, 0, (-20, 3, "ffa850", 8), (.42, "ffc898", "4c64a4"), (.09, "ffc070", "7c4c60")); s.player("Kit", "champ", (x, y - .4), -60, 1.6, r=.8); s.cam((x - 1.9, -10.6, 2.8), (x + 2.2, 0, 1.75), 28, (x, y, 1.6), 2.4); a, b = P(8.7, 2); s.player("Rowan", "fly", (a + .4, b, 1.4), 200, 1.4, ring=False); s.shoot("maze-win", check=False)
 if __name__ == "__main__":
     for f in sys.argv[1:]: globals()[f]()

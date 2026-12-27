@@ -3,7 +3,7 @@ from kit import *
 
 def crowd(s, r0, rows, z0, rise=1.0, a0=0., a1=pi, step=1.25, seed=3, seats=None):
     """People in the dark: heads and shoulders, and the odd phone."""
-    R = random.Random(seed); m = s.mat("crowd", "171b24", .1, .7, noise=0); hd, sh = s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=2, radius=.30)), s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=2, radius=.55))
+    R = random.Random(seed); m = s.mat("crowd", "141e44", .1, .7, noise=0); hd, sh = s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=2, radius=.30)), s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=2, radius=.55))
     for q in (hd, sh): q.materials.append(m)
     for i in range(rows):
         r = r0 + i * 1.7; n = int((a1 - a0) * r / step)
@@ -14,17 +14,18 @@ def crowd(s, r0, rows, z0, rise=1.0, a0=0., a1=pi, step=1.25, seed=3, seats=None
 
 def house(s, R, gone=(), going=(), n=24, seed=1):
     """The floor and the hall. gone and going: outer plates, by number."""
-    s.world("0b0e15", .5); canvas = s.stuff("canvas", "57534c", "78736a", .45, .8, .25, fine=1.2); dark = s.mat("rim", "20242c", .8, .4, noise=.05)
+    s.sat = 1.08; s.world("0a1030", .6); canvas = s.stuff("canvas", "7a6040", "a48660", .45, .8, .25, fine=1.2); dark = s.mat("rim", "142048", .8, .4, noise=.05)
     s.cyl((0, 0, -.25), R - 1.5, .5, canvas, n=160, bevel=.03); s.ring((0, 0, .006), R - 2.0, .035, s.mat("line", "2a2c31", 0, .7, noise=0), 160); s.ring((0, 0, .006), 1.5, .035, s.mat("line", "2a2c31", 0, .7, noise=0), 90)
-    s.cyl((0, 0, -1.5), R - 1.9, 2.4, dark, r2=R - 1.7, n=96); s.cyl((0, 0, -4), 2.2, 6, dark); s.cyl((0, 0, -6.6), 60, .1, s.mat("pitfloor", "0d1016", .4, .35, .3), bevel=0)
+    s.cyl((0, 0, -1.5), R - 1.9, 2.4, dark, r2=R - 1.7, n=96); s.cyl((0, 0, -4), 2.2, 6, dark); s.cyl((0, 0, -6.6), 60, .1, s.mat("pitfloor", "0a1230", .4, .35, .3), bevel=0)
     for i in range(n):
         a0, a1 = 2 * pi * i / n, 2 * pi * (i + 1) / n; m = (a0 + a1) / 2; g = .012
         if i in gone: s.ringseg(R - 1.45, R + .2, a0 + g, a1 - g, .4, s.mat("dropped", "8b2018", .1, .6, noise=0), (.5 * cos(m), .5 * sin(m), -2.6 - (i % 3)), (.4 * sin(m), -.4 * cos(m), 0), .04); continue
-        hot = i in going; t = .10 if hot else 0; s.ringseg(R - 1.45, R + .2, a0 + g, a1 - g, .4, s.mat("goplate", "e01a08", .1, .5, lit=1.0, noise=0) if hot else s.stuff("edge", "3a3f4a", "464c58", .8, .5, .08, metal=.6), (0, 0, -t), bevel=.04)
-        if not hot: s.ringseg(R - .02, R + .12, a0 + g, a1 - g, .02, s.glow("e8ecf4", 1.5), (0, 0, .015), bevel=0)
+        hot = i in going; t = .10 if hot else 0; s.ringseg(R - 1.45, R + .2, a0 + g, a1 - g, .4, s.mat("goplate", "e01a08", .1, .5, lit=1.0, noise=0) if hot else s.stuff("edge", "0c1c44", "16306a", .8, .5, .08, metal=.6), (0, 0, -t), bevel=.04)
+        if not hot: s.ringseg(R - .02, R + .12, a0 + g, a1 - g, .02, s.glow("9cd0ff", 2.2), (0, 0, .015), bevel=0)
     for i in range(8):  # the lighting rig, seen in the glare
-        a = 2 * pi * i / 8 + .2; s.spot((6.5 * cos(a), 6.5 * sin(a), 15), (2.5 * cos(a), 2.5 * sin(a), 0), 4600, "fff0dc", 46, 1, .3)
-    crowd(s, R + 5.5, 6, -5.0, 1.15, -.35, pi + .35); s.area((0, R + 8, 9), (0, R + 12, 0), 4200, "8fa9d6", 26, 3); s.area((-R - 8, 2, 8), (-R - 11, 4, 0), 1800, "8fa9d6", 3, 18); s.area((R + 8, 2, 8), (R + 11, 4, 0), 1800, "8fa9d6", 3, 18)
+        a = 2 * pi * i / 8 + .2; s.spot((6.5 * cos(a), 6.5 * sin(a), 15), (2.5 * cos(a), 2.5 * sin(a), 0), 4600, "ffe2b4", 46, 1, .3)
+    for i in range(7): a = pi * (i + .5) / 7; c = ("4a68ff", "9a4cff", "38a0ff")[i % 3]; p = ((R + 15) * cos(a), (R + 13) * sin(a), 13); s.cone(p, ((R + 5) * cos(a + .22 * (i % 2 * 2 - 1)), (R + 5) * sin(a + .22 * (i % 2 * 2 - 1)), -4), .25, 2.0, s.beam(c, .5, 1.2)); s.ball(p, .35, s.glow(c, 14), 2)
+    crowd(s, R + 5.5, 6, -5.0, 1.15, -.35, pi + .35); s.area((0, R + 8, 9), (0, R + 12, 0), 3600, "4668e8", 26, 3); s.area((-R - 8, 2, 8), (-R - 11, 4, 0), 2400, "8a50e8", 3, 18); s.area((R + 8, 2, 8), (R + 11, 4, 0), 2400, "3888e0", 3, 18)
 
 def thump(s, p, k=1.): s.sparks(p, 26, 1.5 * k, "fff1d6", 40, r=.018); s.ball(p, .16 * k, s.glow("fffaf0", 14)); s.ring(p, .55 * k, .035, s.glow("fff4e0", 7), 40, tilt=(pi / 2, 0, .3)); s.point(p, 90 * k, "ffe9c4", .2)
 

@@ -8,7 +8,7 @@ for j, k in enumerate([*G, "score"]):
     for i, v in enumerate(("4", "16", "win") if k != "score" else ("4", "16", "podium")):
         p = out / (f"{k}-{v}.webp" if v != "podium" else "night-podium.webp")
         if p.exists(): s.paste(Image.open(p).resize((w, h), Image.LANCZOS), (g + i * (w + g), g + j * (h + g)))
-s.save(out.parent / "sheet.webp", quality=82)
+s.save(out.parent / "sheet.webp", quality=82); Image.open(raw / "brink-win.png").convert("RGB").save(out / "hero.webp", quality=84, method=5)
 J = {}
 for k in G:
     d = json.loads((raw / f"{k}-16-sofa.json").read_text()); a, b, c = (min(d, key=lambda n: d[n][q]) for q in ("h", "seen", "de")); J[k] = dict(n=len(d), h=d[a]["h"], hWho=a, seen=d[b]["seen"], seenWho=b, de=d[c]["de"], deWho=c); print(k, J[k])

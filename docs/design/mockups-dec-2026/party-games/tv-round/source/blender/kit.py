@@ -24,7 +24,7 @@ def lin(h): return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4))
 class Stage:
     def __init__(s, seed=7):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        s.sc = bpy.context.scene; s.mats = {}; s.figs = {}; s.tags = []; s.pts = {}; s.cast = []; s.lit = 1.; s.who = {}; s.keep = []; s.fog = None; RND.seed(seed)
+        s.sc = bpy.context.scene; s.mats = {}; s.figs = {}; s.tags = []; s.pts = {}; s.cast = []; s.lit = 1.; s.who = {}; s.keep = []; s.fog = None; s.sat = .90; RND.seed(seed)
         w = bpy.data.worlds.new("w"); s.sc.world = w; w.use_nodes = True; s.bg = w.node_tree.nodes["Background"]; s.world("05070d", 1)
     def world(s, col, k=1): s.bg.inputs[0].default_value = (*lin(col), 1); s.bg.inputs[1].default_value = k
     # ------------------------------------------------------------------ surfaces
@@ -33,6 +33,47 @@ class Stage:
         nt = s.sc.world.node_tree; tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = -1; r = nt.nodes.new("ShaderNodeValToRGB"); L = nt.links.new; L(tc.outputs["Generated"], sp.inputs[0]); L(sp.outputs[2], mr.inputs[0]); L(mr.outputs[0], r.inputs[0]); L(r.outputs[0], s.bg.inputs[0]); s.bg.inputs[1].default_value = k; e = r.color_ramp.elements
         while len(e) < len(stops): e.new(.5)
         for q, (h, c) in zip(e, sorted(stops)): q.position = (h + 1) / 2; q.color = (*lin(c), 1)
+    def heavens(s, stops, k=1., tilt=0., sun=None, high=None, low=None, stars=0., aurora=None):
+        """A sky worth looking at. stops: (sine of the height, colour). tilt: lean the whole world back, in degrees, so a camera that looks down still sees the horizon.
+        sun: (bearing from straight ahead, height, colour, strength). high: broken cloud overhead (cover, lit, shade). low: banks along the horizon (top, lit, shade). aurora: (height, strength)."""
+        nt = s.sc.world.node_tree; N = lambda t: nt.nodes.new("ShaderNode" + t); L = nt.links.new
+        class Q:  # sums on sockets
+            def __init__(q, o): q.o = o
+            def op(q, n, *a, clamp=False):
+                m = N("Math"); m.operation = n; m.use_clamp = clamp
+                for i, v in enumerate((q, *a)): L(v.o, m.inputs[i]) if isinstance(v, Q) else setattr(m.inputs[i], "default_value", v)
+                return Q(m.outputs[0])
+            def __add__(q, b): return q.op("ADD", b)
+            def __sub__(q, b): return q.op("SUBTRACT", b)
+            def __mul__(q, b): return q.op("MULTIPLY", b)
+            def __truediv__(q, b): return q.op("DIVIDE", b)
+            def __pow__(q, b): return q.op("MAXIMUM", 0).op("POWER", b)
+            def step(q, a, b): m = N("MapRange"); m.interpolation_type = "SMOOTHSTEP"; L(q.o, m.inputs[0]); m.inputs[1].default_value, m.inputs[2].default_value = a, b; return Q(m.outputs[0])
+        def vec(*a): c = N("CombineXYZ"); [L(v.o, c.inputs[i]) if isinstance(v, Q) else setattr(c.inputs[i], "default_value", v) for i, v in enumerate(a)]; return c.outputs[0]
+        def noise(v, sc, d=10, r=.58, dist=0.): n = N("TexNoise"); L(v, n.inputs["Vector"]); n.inputs["Scale"].default_value = sc; n.inputs["Detail"].default_value = d; n.inputs["Roughness"].default_value = r; n.inputs["Distortion"].default_value = dist; return Q(n.outputs[0])
+        def rgb(c, m=1.): n = N("RGB"); n.outputs[0].default_value = (*(v * m for v in lin(c)), 1); return n.outputs[0]
+        def mix(f, a, b, how="MIX"): m = N("MixRGB"); m.blend_type = how; L(f.o, m.inputs[0]) if isinstance(f, Q) else setattr(m.inputs[0], "default_value", f); L(a, m.inputs[1]); L(b, m.inputs[2]); return m.outputs[0]
+        tc = N("TexCoord"); a = rad(tilt); dot = lambda v: (lambda m: (setattr(m, "operation", "DOT_PRODUCT"), L(tc.outputs["Generated"], m.inputs[0]), setattr(m.inputs[1], "default_value", v), Q(m.outputs["Value"]))[-1])(N("VectorMath"))
+        X, F, U = dot((1, 0, 0)), dot((0, cos(a), -sin(a))), dot((0, sin(a), cos(a))); s.up = V((0, sin(a), cos(a))); r = N("ValToRGB"); L((U * .5 + .5).o, r.inputs[0]); e = r.color_ramp.elements
+        while len(e) < len(stops): e.new(.5)
+        for q, (h, c) in zip(e, sorted(stops)): q.position = (h + 1) / 2; q.color = (*lin(c), 1)
+        C = r.outputs[0]; sx = sy = 0.; near = None
+        if sun:
+            b, h, c, g = sun; sx, sy = sin(rad(b)), sin(rad(h)); d = V((sx * cos(rad(h)), 0, 0)) + V((0, cos(a), -sin(a))) * cos(rad(b)) * cos(rad(h)) + s.up * sy; s.sunat = d; D = dot(tuple(d)); near = D ** 7
+            C = mix(1., C, mix((D ** 70) * .55 + (D ** 90) * .8, rgb("000000"), rgb(c)), "ADD"); disc = D.step(cos(rad(1.5)), cos(rad(1.25))); C = mix(disc, C, rgb("fff0c0", g))
+        if stars:
+            v = N("TexVoronoi"); v.inputs["Scale"].default_value = 190; L(tc.outputs["Generated"], v.inputs["Vector"]); w = N("SeparateXYZ"); L(v.outputs["Color"], w.inputs[0]); C = mix(1., C, mix(Q(v.outputs["Distance"]).step(.16, .02) * (Q(w.outputs[0]) ** 9) * U.step(0, .12) * stars, rgb("000000"), rgb("dfe8ff", 4)), "ADD")
+        if aurora:
+            z0, g, tall = aurora
+            for i, (c0, c1, f, h) in enumerate((("1effa0", "2a62ff", 1.4, 0.), ("28e8d0", "a040ff", 2.1, .07))):
+                w = (noise(vec(X / F.op("MAXIMUM", .05), i * 7.3, 0), f, 3, .5) - .5) * 1.3 * tall + z0 + h * tall * 4; q = U - w; up = q / tall; ray = noise(vec(X / F.op("MAXIMUM", .05) * 16 + w * 40, U * .7, i * 3.), 1.6, 4, .6).step(.28, .74); m = q.step(-.012, .02) * (up * -1.9).op("EXPONENT") * (ray * .75 + .25) * g; C = mix(1., C, mix(m.op("MINIMUM", 1), rgb("000000"), mix(up.step(.1, 1.1), rgb(c0), rgb(c1))), "ADD")
+        if high:
+            cover, lit, shade = high; q = U.op("MAXIMUM", 0) + .07; P = lambda ox, oy: vec((X / q + ox) * .85, F / q * .5 + oy, 3.1); d0 = noise(P(0, 0), 1.05, 13, .60, .55); d1 = noise(P(.16 * (1 if sx >= 0 else -1), .05), 1.05, 13, .60, .55); m = d0.step(.62 - cover * .3, .80 - cover * .3) * U.step(.005, .06); li = ((d0 - d1) * 4.2 + .42).op("ADD", 0, clamp=True); li = (li + near * .5).op("MINIMUM", 1) if near else li; C = mix(m * .92, C, mix(li, rgb(shade), rgb(lit)))
+        if low:
+            top, lit, shade = low; A = X / F.op("MAXIMUM", .05)
+            for i, (f, h, g) in enumerate(((3.2, top, .75), (5.2, top * .55, 1.))):  # far bank, then a nearer one
+                P = lambda ox, oy: vec(A * f + ox + i * 11, (U + oy) * f * 2.3, i * 5.); n0 = noise(P(0, 0), 1., 13, .56, .25); n1 = noise(P(.10 * (1 if sx >= 0 else -1), .035), 1., 13, .56, .25); hill = noise(vec(A * f * .5 + i * 4, 0, 0), 1., 2, .5); d = n0 * .62 + hill * .62 - U.op("ABSOLUTE") / h * .42 - .44; m = d.step(0, .035) * U.step(-.03, .03); li = ((n0 - n1) * 4.6 + .34 + U / h * .22).op("ADD", 0, clamp=True); li = (li + near * .30).op("MINIMUM", 1) if near else li; C = mix(m * g, C, mix(li, rgb(shade), rgb(lit)))
+        s.skycol = C; L(C, s.bg.inputs[0]); s.bg.inputs[1].default_value = k
     def stuff(s, key, a, b, scale=1., rough=.7, bump=.3, metal=0., coat=0., squash=(1, 1, 1), sharp=.18, dist=.05, kind="NOISE", fine=.5, lit=0.):
         """Stone, sand, wood, cloth, ice: two colours run together, with a surface you could feel."""
         if key in s.mats: return s.mats[key]
@@ -164,6 +205,7 @@ class Stage:
     def area(s, at, look, power, col="ffffff", w=2., h=None):
         d = bpy.data.lights.new("a", "AREA"); d.energy = power; d.color = lin(col); d.shape = "RECTANGLE"; d.size = w; d.size_y = h or w; o = bpy.data.objects.new("a", d); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = (V(look) - V(at)).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False; return o
     def point(s, at, power, col="ffffff", r=.2): d = bpy.data.lights.new("p", "POINT"); d.energy = power; d.color = lin(col); d.shadow_soft_size = r; o = bpy.data.objects.new("p", d); s.sc.collection.objects.link(o); o.location = at; o.visible_camera = False; return o
+    def sun(s, d, k, col="ffffff", soft=1.5): l = bpy.data.lights.new("sun", "SUN"); l.color = lin(col); l.energy = k; l.angle = rad(soft); o = bpy.data.objects.new("sun", l); s.sc.collection.objects.link(o); o.rotation_euler = V(d).to_track_quat("-Z", "Y").to_euler(); return o
     def spot(s, at, look, power, col="ffffff", ang=40, blend=.5, r=.2):
         d = bpy.data.lights.new("s", "SPOT"); d.energy = power; d.color = lin(col); d.spot_size = rad(ang); d.spot_blend = blend; d.shadow_soft_size = r; o = bpy.data.objects.new("s", d); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = (V(look) - V(at)).to_track_quat("-Z", "Y").to_euler(); return o
     # ------------------------------------------------------------------ people
@@ -221,16 +263,16 @@ class Stage:
     def hexpts(s, size): return [(size * sin(pi / 3 * i), size * cos(pi / 3 * i)) for i in range(6)]
     # ------------------------------------------------------------------ the picture
     def cam(s, at, look, lens=35, dof=None, fstop=2.8, roll=0):
-        c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); s.sc.collection.objects.link(o); o.location = at; q = (V(look) - V(at)).to_track_quat("-Z", "Y"); o.rotation_euler = (q.to_matrix() @ Matrix.Rotation(rad(roll), 3, "Z")).to_euler(); c.lens = lens; c.clip_end = 500; s.sc.camera = o
+        c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); s.sc.collection.objects.link(o); o.location = at; q = (V(look) - V(at)).to_track_quat("-Z", "Y"); o.rotation_euler = (q.to_matrix() @ Matrix.Rotation(rad(roll), 3, "Z")).to_euler(); c.lens = lens; c.clip_end = 9000; s.sc.camera = o
         if dof is not None: c.dof.use_dof = True; c.dof.focus_distance = (V(dof) - V(at)).length; c.dof.aperture_fstop = fstop
         return o
     def mark(s, key, p): s.pts[key] = p
-    def shoot(s, name, size=(1920, 1080), samples=22, exposure=1., bloom=.26, thresh=1.7, sat=.90, vig=.22, film=False, check=True):
+    def shoot(s, name, size=(1920, 1080), samples=22, exposure=1., bloom=.26, thresh=1.7, sat=None, vig=.22, film=False, check=True):
         if check and s.who and not film: s.frame(size)
         sc = s.sc; r = sc.render; f = .5 if DRAFT else 1; r.engine = "CYCLES"; r.resolution_x, r.resolution_y = int(size[0] * f), int(size[1] * f); r.resolution_percentage = 100; c = sc.cycles; c.samples = 20 if DRAFT else samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .06 if DRAFT else .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
         c.max_bounces = 7; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.transmission_bounces = 6; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; r.film_transparent = film; r.threads_mode = "FIXED"; r.threads = int(os.environ.get("THREADS", 4)); r.use_persistent_data = False
         r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_mode = "RGBA" if film else "RGB"; r.image_settings.color_depth = "16"; sc.view_settings.view_transform = "Raw"; p = str(OUT / (name + ".exr")); r.filepath = p; bpy.context.view_layer.update(); s.footlights()
-        J = {k: [round(q.x * size[0], 1), round((1 - q.y) * size[1], 1), round(q.z, 2)] for k, q in [(k, world_to_camera_view(sc, sc.camera, V(v))) for k, v in [*s.tags, *s.pts.items()]]}; (OUT / (name + ".json")).write_text(json.dumps(J)); bpy.ops.render.render(write_still=True); D = s.flat(name, size, check and not film) if (s.fog or check) and not film else None; im = grade(p, str(OUT / (name + ".png")), exposure, bloom, thresh, sat, vig, film, s.fog, D); os.remove(p)
+        J = {k: [round(q.x * size[0], 1), round((1 - q.y) * size[1], 1), round(q.z, 2)] for k, q in [(k, world_to_camera_view(sc, sc.camera, V(v))) for k, v in [*s.tags, *s.pts.items()]]}; (OUT / (name + ".json")).write_text(json.dumps(J)); bpy.ops.render.render(write_still=True); D = s.flat(name, size, check and not film) if (s.fog or check) and not film else None; im = grade(p, str(OUT / (name + ".png")), exposure, bloom, thresh, sat or s.sat, vig, film, s.fog, D, 4.5 if s.sat > .95 else 2.2); os.remove(p)
         if D is not None and check and s.who: judge(name, im, D, s.alone)
     def frame(s, size, edge=.028):
         """Nobody off the screen: open the lens and move the picture until every player is inside a safe edge."""
@@ -259,7 +301,7 @@ class Stage:
                 s.alone[v] = float((go(480)[..., 0] > 99.5).sum()) * 16
         return out
 
-def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.0, vig=.22, film=False, fog=None, D=None):
+def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.0, vig=.22, film=False, fog=None, D=None, hold=2.2):
     """Bloom in linear light, a filmic curve that keeps colour in the bright parts, then a vignette."""
     import cv2
     g = bpy.data.images.load(src); w, h = g.size; g.colorspace_settings.name = "Non-Color"; im = np.empty(w * h * g.channels, np.float32); g.pixels.foreach_get(im); im = im.reshape(h, w, -1)[::-1]; bpy.data.images.remove(g); im = np.concatenate([im[..., 2::-1], im[..., 3:]], -1); a = im[..., 3:] if film else None; im = np.clip(np.nan_to_num(im[..., :3]), 0, 60) * exposure; h, w = im.shape[:2]
@@ -269,7 +311,7 @@ def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.0, vig=.22, film=Fa
     for i, (k, g) in enumerate([(.0025, .50), (.007, .30), (.020, .16), (.055, .07)]):
         q = 2 ** min(i + 1, 3); sm = cv2.resize(hot, (w // q, h // q), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), k * w / q); acc += g * cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC)
     x = im + acc * bloom * 1.6
-    m = x.max(-1, keepdims=True); f = lambda v: v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14); t = f(np.maximum(m, 1e-5) * .72); ratio = x / np.maximum(m, 1e-5); white = np.clip((m - 2.2) / 14, 0, 1) ** .8; y = t * (ratio * (1 - white) + white); y = .65 * y + .35 * f(x * .72); g = y.mean(-1, keepdims=True); y = g + (y - g) * sat
+    m = x.max(-1, keepdims=True); f = lambda v: v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14); t = f(np.maximum(m, 1e-5) * .72); ratio = x / np.maximum(m, 1e-5); white = np.clip((m - hold) / 16, 0, 1) ** .8; y = t * (ratio * (1 - white) + white); y = .65 * y + .35 * f(x * .72); g = y.mean(-1, keepdims=True); y = g + (y - g) * sat
     if vig and not film: yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)); y *= (1 - vig * np.clip(d - .55, 0, 1) ** 1.6)[..., None]
     y = np.clip(y, 0, 1) ** (1 / 2.2)
     if a is not None: y = np.concatenate([y, np.clip(np.maximum(a, (acc.max(-1, keepdims=True) * bloom)), 0, 1)], -1)

@@ -1,33 +1,55 @@
-# TV round, second pass: fourteen party games, December 2026
+# TV round, third pass: fourteen party games, December 2026
 
-Mockups only. No app code, nothing registered, no check changed. Open `index.html` for everything. `sheet.webp` is every television picture on one page. The first pass is at commit `6f4b16974`.
+Mockups only. No app code, nothing registered, no check changed. Open `index.html` for everything. `sheet.webp` is every television picture on one page. The first pass is at commit `6f4b16974`, the second at `7a322dc58`; `sheet-round-1.webp` and `sheet-round-2.webp` show them.
 
-Joe passed the first pass (all twelve looked good) and asked for five changes:
+Joe passed the second pass and asked for one last pass on colour: where a setting naturally has rich colour, use it. **All fourteen games changed.** Each has a new four-player, sixteen-player and win picture. The games, the cast, the clean screen, the scoreboards and the podium are as they were. The phones only took the new room colours behind them.
 
-1. **A clean screen in play.** No scoreboard, room code, game name or labels. `source/hud/shoot.cjs` fails if a play picture has any word laid over it. A player's standing lives in the game, and only where it is needed. The scores have a screen of their own between rounds.
-2. **Clearer to read.** Judged for a 55-inch television at 3 metres, and measured (below).
-3. **A place for each game.** The Joulz colours are a guide, not a rule. One idea runs through the set: the room is nearly one colour, the players are the colour, and red is only for danger.
-4. **Gold Grab and Power Grab are one game** called Gold Grab. The free place goes to Brink: aim, power and a drop.
-5. **The versus games** from pull request 1000 are in: Bluff and Spitfire are new here. The third one is Blast Maze, which was already in this set, so it moved to that round's rules.
+## What changed in each game
+
+| Game | Before | Now |
+|---|---|---|
+| Join the Storm | Grey cloud, grey roof | Indigo storm over a blue city with its windows lit, and a strip of brass light on the horizon |
+| Decoys | White and grey marble | Honey and sea-green marble, deep teal columns on gold feet, blue sky in the windows |
+| Jump Start | Black metal in a dark hall | A glowing blue pool under the floor, and the hall lit by it |
+| Going Up | Ivory and black | Warm stone and brass, with peacock enamel in the lift shafts |
+| Brink | Slate ice, pale sky | Turquoise ice, a blue cliff, blue snow, and an orange and violet sunrise |
+| Gold Grab | Grey steel | Blue enamel and brass, with the pile of gold lighting the floor |
+| Bluff | Brown and dim | Emerald cloth, red-brown wood, amber lamps and the city at night |
+| Hot Potato | Grey sand, black wall | Silver-blue sand, green moss, a teal pond and bamboo. The core looks molten |
+| Dead Still | Dark yard, black sky | Green and violet northern lights, blue snow, painted wagons |
+| Spitfire | Dark sea seen from above | Deep blue sky into an orange and yellow sunset, lit cloud, the sun on the sea |
+| Last Floor | Grey stone, grey-green sea | Honey stone, turquoise water, evening sky |
+| Blast Maze | Pale stone, black blocks | Gold and clay stone, glazed teal blocks, a deeper orange fire |
+| Ring Out | Black hall | Blue and violet beams, a crowd you can see, a warm canvas and navy plates |
+| Deflect | Dark wood, dull blue floor | Lapis floor with brass lines, red-brown wood, and a violet and blue night sky overhead |
+
+Other changes, all small: Spitfire's camera now looks along the sky, not down at the sea, so the planes are all banked towards us. Brink's camera is a little lower so the sunrise shows. In Gold Grab two players swapped places, because an orange one was standing in front of the gold. In Join the Storm's win picture one rider moved out from behind the bolt.
+
+## The rules that stayed
+
+1. **A clean screen in play.** No scoreboard, room code, game name or labels. `source/hud/shoot.cjs` fails if a play picture has any word laid over it. A player's standing lives in the game, and the scores have a screen of their own between rounds.
+2. **Clear from the sofa.** Judged for a 55-inch television at 3 metres, and measured again (below).
+3. **Two or three colours to a place.** The players stay the brightest thing in it. A solid red glow is only for danger.
+4. **Cool, not cartoony.** The colour belongs to something real: sky, water, ice, enamel, molten rock. Three drafts went too far (Bluff, Ring Out, Hot Potato) and were pulled back.
 
 ## The games, in the order I would keep them
 
 | Game | Place | What you do | Where your standing shows |
 |---|---|---|---|
-| Join the Storm | A wet rooftop | Dodge, then get even | Roof or cloud |
-| Decoys | A pale marble hall | Blend in | Only on your phone |
-| Jump Start | The Joulz reactor | Timing | Lamps at your feet |
-| Going Up | A brass and ivory tower | A secret choice | Your column of lit windows |
-| Brink (new) | A frozen lake above a drop | Aim and power | Your flag in the ice |
-| Gold Grab (two made one) | A steel bank vault | Hold your nerve | The stack over your head |
-| Bluff (versus) | A card room | A straight face | Your chips |
-| Hot Potato | A raked garden by moonlight | Pass it on | Lamps at your feet |
-| Dead Still | A goods yard in snow | Stop and go, one against all | How far along you are |
-| Spitfire (versus) | Above the clouds | Get behind somebody | The leader trails gold smoke |
-| Last Floor | Sea cliffs | Keep moving | How high you stand |
-| Blast Maze (versus) | A sunk stone court | Set a trap | Lamps at your feet |
-| Ring Out | Fight night | Shove | Between rounds only |
-| Deflect | An old observatory | Defend your stretch | Lamps on the rim |
+| Join the Storm | A wet rooftop over a lit city, in a storm | Dodge, then get even | Roof or cloud |
+| Decoys | A sunlit hall of sea-green and honey marble | Blend in | Only on your phone |
+| Jump Start | The Joulz reactor, over its glowing blue pool | Timing | Lamps at your feet |
+| Going Up | A brass tower with peacock enamel shafts | A secret choice | Your column of lit windows |
+| Brink (new) | Turquoise ice above a drop, at sunrise | Aim and power | Your flag in the ice |
+| Gold Grab (two made one) | A blue vault, lit by the gold | Hold your nerve | The stack over your head |
+| Bluff (versus) | A card room, late, with the city outside | A straight face | Your chips |
+| Hot Potato | A moonlit garden, with a pond and bamboo | Pass it on | Lamps at your feet |
+| Dead Still | A snowy goods yard under the northern lights | Stop and go, one against all | How far along you are |
+| Spitfire (versus) | Over the sea at sunset | Get behind somebody | The leader trails gold smoke |
+| Last Floor | Honey-coloured stones in a turquoise sea | Keep moving | How high you stand |
+| Blast Maze (versus) | A desert court with glazed teal blocks | Set a trap | Lamps at your feet |
+| Ring Out | Fight night, under blue and violet lights | Shove | Between rounds only |
+| Deflect | An open observatory, in lapis and brass | Defend your stretch | Lamps on the rim |
 
 Bluff's dice each: five with 2 players, four with 3 or 4, three with 5 or 6, two with 7 to 9, one with 10 to 16. Spitfire puts two people in each plane at sixteen, a pilot and a gunner, so there are eight planes.
 
@@ -37,7 +59,7 @@ Seven characters fill sixteen seats, so the first player in a suit has a circle,
 
 ## The sofa test
 
-A 55-inch screen is 122 cm wide, so one of our 1920 pixels is 0.63 mm. The aim with sixteen players: nobody under 6 cm tall, nobody more than half hidden, and a clear colour step (a Lab difference of 20) between every player and what is behind them. `source/blender/kit.py` measures it from the renders (`judge`), and `source/sofa.json` holds the results shown on the page. Every game passes on size (smallest 6.2 cm, Going Up) and on hiding (most hidden 46%, Going Up). Five fall a point or two short of 20 on contrast: Gold Grab, Bluff, Dead Still, Last Floor and Deflect. In Decoys only the three players who had been found out could be measured, and in Spitfire the planes were measured, not the gunners. It is a measurement of pictures. Nobody has sat on a sofa with it.
+A 55-inch screen is 122 cm wide, so one of our 1920 pixels is 0.63 mm. The aim with sixteen players: nobody under 6 cm tall, nobody more than half hidden, and a clear colour step (a Lab difference of 20) between every player and what is behind them. `source/blender/kit.py` measures it from the renders (`judge`), and `source/sofa.json` holds the results shown on the page. Every game passes on size, on hiding and on contrast. The closest on contrast are Bluff (21), Last Floor (22) and Spitfire (23); in the second pass five games fell a point or two short of 20. Going Up is the tightest for hiding, with seven people in one lift. Decoys measures only the three players who had been found out, and Spitfire measures the planes, not the gunners. It is a measurement of pictures. Nobody has sat on a sofa with it.
 
 ## The night
 
@@ -46,7 +68,8 @@ Join 1:00, six games at 1:50 each, podium 0:45: 12:45 in all. Points by place: 1
 ## Not proved
 
 - Nobody has played any of these. Every number is a first guess.
-- The places are slow Blender renders, two to five minutes a picture. What a browser on a television can draw at full speed has not been tested.
+- The places are slow Blender renders, two to five minutes a picture. What a browser on a television can draw at full speed has not been tested. The skies are cheap to draw. The water, the fire and the clouds people stand on are not.
+- Televisions differ a lot in how strong they make colour. None has been tried.
 - Red means danger, and three of the sixteen seats wear red. A floor plate is dark and a warning is a solid glow, but it is worth watching.
 - Jump Start and Deflect need a short, steady delay between phone and television. That is not measured.
 - The cast's chest bolt leans the opposite way to the Joulz logo. It is drawn here as signed.
