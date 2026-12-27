@@ -158,7 +158,7 @@ reason given. "Practice" marks games retired to practice.
 
 | Game (id) | Mouse | Keys |
 | --- | --- | --- |
-| Ballpark (`numline`) | Drag or click the line; Place | ← → / A D move the marker 1 % of the line (Shift: 0.1 %); the first press centres it; Enter = Place |
+| Ballpark (`numline`) | Drag or click the line; Place | ← → / A D move the marker 1 % of the line (Shift: 0.1 %); the first press centres it; Enter = Place; 1–4 pick a mark’s name (ballparkRev 3) |
 | Brimful (`measure`) | Click jugs; Fill/Empty; Reset | 1–9 pick jug n; F = Fill, E = Empty; R = Reset |
 | Checkout (`checkout`) | Click wedges and ring buttons; Undo; Throw | Z or Backspace = Undo; Enter = Throw (wedges and rings by mouse) |
 | Counterweight (`balance`) | Click a weight, then a notch | ← → ↑ ↓ / WASD move between the weights and the notches; Space picks, Space places |
@@ -202,7 +202,7 @@ reason given. "Practice" marks games retired to practice.
 | Skid (`iceslide`) | Drag-flick, or the arrow pad | ← → ↑ ↓ / WASD the pad's arrows; Z or Backspace = Undo; R = Reset |
 | Tessellate (`blockparty`) | Drag pieces; click rotates; double-click flips | ← → ↑ ↓ / WASD move between the tray's pieces and the board's squares; Space turns (twice quickly: flips); hold Space and move to carry a piece, let go to drop it; Z undo, R reset |
 | Topsy-Turvy (`gravity`) | The arrow pad | ← → ↑ ↓ / WASD the pad's arrows; Z or Backspace = Undo; R = Reset |
-| Turntable (`rings`) | Click a ring; ↺ ↻ | ↑ ↓ / W S select a ring; ← → / A D turn it |
+| Turntable (`rings`) | Click a ring; ↺ ↻ (hold to look, let go to turn) | 1–6 or ↑ ↓ / W S select a ring; hold ← → / A D to look, let go to turn it |
 
 ### Logic
 

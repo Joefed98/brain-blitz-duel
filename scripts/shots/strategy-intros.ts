@@ -3,6 +3,7 @@
 import { strict as assert } from "node:assert";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import stagedInk from "../fixtures/staged-demos/inkbridge.json";
 import { startSafeAreaServer } from "../safe-area-server";
 import { openThemeScreen } from "../theme-screens";
 import { bundledIntroDemo } from "../../src/lib/duel/bundledDemos";
@@ -110,7 +111,7 @@ try {
           assert.equal(await page.locator(".intro-demo canvas").count(), 0);
           const still = page.locator("img[data-frame-still]").first();
           await still.evaluate((el: HTMLImageElement) => el.decode());
-          assert((await still.getAttribute("src"))?.includes(type === "bubble" ? "v15" : "v18"));
+          assert((await still.getAttribute("src"))?.includes(type === "bubble" ? "v15" : "v20"));
           await page
             .getByRole("button", { name: /^Ready/i })
             .first()
@@ -133,7 +134,7 @@ try {
               r.drawFinal(
                 ctx,
                 demo.puzzle,
-                runAtTick(demo.input_log.run, type === "bubble" ? 163 : 191),
+                runAtTick(demo.input_log.run, type === "bubble" ? 163 : 302),
                 "demo",
               );
               for (let q = 90; q >= 40; q -= 4) {
@@ -142,10 +143,11 @@ try {
               }
               throw Error("still too large");
             },
-            { demo, type },
+            // Rainbow Bridge's still is a frame of today's staged recording (inkRev 20): the coin on the line as it bends.
+            { demo: type === "bubble" ? { puzzle: demo.puzzle, input_log: demo.input_log } : { puzzle: stagedInk.puzzle, input_log: { run: stagedInk.log.runs[0] } }, type },
           );
           writeFileSync(
-            "public/intro/" + (type === "bubble" ? "bubble-v15" : "inkbridge-v18") + ".webp",
+            "public/intro/" + (type === "bubble" ? "bubble-v15" : "inkbridge-v20") + ".webp",
             Buffer.from(image, "base64"),
           );
         } else {
