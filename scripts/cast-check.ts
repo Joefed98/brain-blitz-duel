@@ -156,7 +156,6 @@ if (PART === 1) {
 /* 2, 3 and 5: drawn */
 // Its own ports, clear of the few a browser won't open (6666 and its neighbours).
 const { server, origin } = await startHarnessServer({ name: "cast-check", entry: "scripts/cast/page.ts", port: 7100 + (process.pid % 800) });
-const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const worst: Record<string, { alpha: number; luma: number; mean: number; n: number; off: number }> = {};
 /** `dressed`: he must wear it, at his outline and brightness; else not a pixel may differ. */
 function judge(group: string, list: Seen[], dressed: boolean, glow: { off: number; level: number; ofWorn?: boolean } = { off: 0, level: LEVEL }): void {
@@ -266,7 +265,9 @@ const jobs: Job[] = CHARACTER_IDS.filter((id) => !WHO || WHO.includes(id)).flatM
   .filter((_, i) => i % PARTS === PART - 1)
   .filter((j) => !ONLY || j.name.includes(ONLY));
 ok(jobs.length > 0, `no part of the check is called "${ONLY}"`);
+// A browser each: one alone draws everything on a single thread.
 const work = async (): Promise<void> => {
+  const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     const page = await browser.newPage();
     const broken: string[] = [];
@@ -288,9 +289,9 @@ const work = async (): Promise<void> => {
     }
     await page.close();
   }
+  await browser.close();
 };
 await Promise.all([work(), work(), work()]);
-await browser.close();
 await server.close();
 for (const [group, w] of Object.entries(worst)) console.log(`  ${group}: ${w.n} pictures, outline ${w.alpha}, brightness ${w.luma.toFixed(2)} of 255 at worst, ${w.mean.toFixed(2)} on average, ${(w.off * 100).toFixed(1)}% of him over ${LEVEL}`);
 for (const [who, w] of Object.entries(shone)) console.log(`  ${who}, polished: outline 0, ${w.whole.toFixed(2)} brighter as a whole at worst, ${w.rim.toFixed(2)} along his edge, a strip up to ${w.lift.toFixed(0)}`);
