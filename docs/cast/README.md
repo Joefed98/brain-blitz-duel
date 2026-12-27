@@ -43,9 +43,21 @@ Those are all the games that draw the Captain today. Top Bins, Home Run, Curl Ch
 
 `cast-db-check` proves this on a real PostgreSQL.
 
-The migration must be applied before the app is deployed (`scripts/deploy-local.sh` already does it in that order), because phones now read `character_id`.
+Both migrations must be applied before the app is deployed (`scripts/deploy-local.sh` already does it in that order), because phones now read `character_id`.
 
-The other five (Relay, Luna, Surge, Bank, Veil) are drawn and shown on the Squad page as coming soon. They have no catalogue row yet, so nobody can own or equip one.
+Joe settled the other five on 27 December 2026 (`20261227140000_cast_shop_and_pass.sql`):
+
+| Character | Where he comes from |
+| --- | --- |
+| Luna, Surge | the Shop, Elite, 1,600 coins each |
+| Bank | the Shop, Legendary, 2,800 coins; a slow gleam crosses his armour |
+| Relay | the season pass, free track, level 30, Elite |
+| Veil | the season pass, free track, level 60, Legendary; light drifts in his armour |
+
+- The two rewards that stood on those levels moved down one: 100 coins to level 29, the Neon Skyline card art to 59. The migration moves a claim already made with its reward, so nothing is offered twice and the character is still there to claim.
+- The Shop's three are on the Characters shelf every day. They are not in the daily four: an eighth Legendary there would take each one up to 31 days to return, past the four weeks `shop-check` holds.
+- Buying, claiming and equipping go through the economy's own functions, so there is no new economy reason.
+- The Squad page says each one's way (`CHARACTER_ROUTES` in `src/lib/squad/squad.ts`; `cast-check` holds it to the catalogue and the pass) and opens it. A player the Shop and pass are not open to yet reads "coming soon".
 
 ## Building the art
 
@@ -58,10 +70,10 @@ The scripts are in `scripts/three-art/cast/`; each says how to run it at its top
 5. `studio.py`: the Squad page's pictures, finished as the signed sheet was.
 6. `bun scripts/shots/flat-cuts.ts downhill --cast`: flat Downhill's sheet. Each cut is laid by its anchor where the Captain's lies; it stops if his scale or place there is not the Captain's.
 
-The build beside the signed pictures: `docs/cast/sheets/` (27 December 2026). `6-places-and-prices.webp` there is a proposal; nothing in it is fixed until Joe says yes.
+The build beside the signed pictures: `docs/cast/sheets/` (27 December 2026). `6-places-and-prices.webp` is the proposal Joe said yes to; `7-shop-and-pass.webp` is how it was built.
 
 Review pictures: `bun scripts/shots/squad-shots.ts`, `bun scripts/shots/cast-shots.ts` and `bun scripts/shots/cast-stills.ts`.
 
 ## Adding a character
 
-Add the line in `cast.ts` (`CAST`), build the art, add the catalogue row in a new migration and in the catalogue file, then run `cast-check` and `cast-db-check`. Nothing else names a character.
+Add the line in `cast.ts` (`CAST`), build the art, add the catalogue row in a new migration and in the catalogue file, give its way in `CHARACTER_ROUTES`, then run `cast-check` and `cast-db-check`. Nothing else names a character.

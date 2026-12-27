@@ -90,6 +90,13 @@ try {
   ok(q(`SELECT count(*) FROM public.coin_ledger WHERE user_id = '${ANA}'`) === "0", "no coin moves");
   ok(!/"ok"/.test(db.psql(`SELECT public.economy_purchase_item('${BEN}', '${SWITCH}', 'cast-db-check')::text`).out) && owns(BEN) === "0 -", "he can't be bought");
 
+  // on sale every day on the shelf, and never among the day's four (an eighth Legendary would stretch the shop's own rule)
+  const { poolOf, shelfItems } = await import("../src/lib/shop/shop.server");
+  const shelf = await shelfItems(supabaseAdmin as never);
+  const cast = (ids: string[]) => ids.filter((id) => id.startsWith("character.")).sort().join();
+  ok(cast(shelf.map((i) => i.id)) === "character.bank,character.luna,character.surge", `the shelf has the Shop's three (${cast(shelf.map((i) => i.id))})`);
+  ok(cast(poolOf(shelf).map((i) => i.id)) === "" && poolOf(shelf).length === shelf.length - 3, "and the daily four are picked from everything else");
+
   // the Shop's three and the pass's two, on an account of their own
   const DOT = "00000000-0000-4000-8000-0000000000d4";
   q(`INSERT INTO auth.users (id, is_anonymous, email) VALUES ('${DOT}', false, 'dot@example.com');

@@ -91,8 +91,12 @@ export async function shelfItems(client: Db): Promise<CatalogueItem[]> {
   return (await shopItems(client)).filter((i) => !forRetiredGame(i));
 }
 
+/**
+ * What the daily four are picked from. The Joulz cast's characters (27 Dec 2026) are on sale every day on their own shelf and
+ * not among the four: an eighth Legendary there would stretch each one's return past the four weeks shop-check holds it to.
+ */
 export function poolOf(items: readonly CatalogueItem[]): ShopPoolItem[] {
-  return items.map((i) => ({ id: i.id, rarity: i.rarity as ShopRarity }));
+  return items.filter((i) => i.kind !== "character").map((i) => ({ id: i.id, rarity: i.rarity as ShopRarity }));
 }
 
 function toShopDay(row: ShopDayRow): ShopDay {

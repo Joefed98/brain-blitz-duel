@@ -54,8 +54,10 @@ approval.
   UK (`ensureShopDay`) and recorded in `public.shop_days` (never changed). If nobody opened it for a few days, those
   days are filled in too (up to 14 back), so the rules always see every day.
 - Slots 1 and 2 Epic, slot 3 Elite, slot 4 Epic, Elite or Legendary. A Legendary on exactly two days of every week
-  (one of Monday–Wednesday, the second three or four days later), so each of the eight Legendaries returns every 25–31
-  days (22–27 while there were seven, before Bank joined on 27 December 2026).
+  (one of Monday–Wednesday, the second three or four days later), so each of the seven Legendaries returns every 22–27
+  days.
+- The Joulz cast's characters (Luna, Surge and Bank, 27 December 2026) are on sale every day on the Characters shelf and
+  never among the four: an eighth Legendary in the rotation would take each one up to 31 days to return.
 - Nothing shown in the 7 days before is shown again. Within a rarity the items not shown for longest come first.
 - Only the shop query's items (`public.catalogue_shop`): pass, free and earned items can never appear; the database
   refuses to record one.

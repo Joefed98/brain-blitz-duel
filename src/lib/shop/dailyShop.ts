@@ -7,7 +7,7 @@
  *   Monday–Wednesday, then one three or four days later), otherwise Epic or Elite by the day's seed.
  * - Nothing shown in the 7 days before is shown again. Within a rarity the items not shown for longest come first
  *   (a seeded pick among the three oldest Epics or Elites; the oldest Legendary exactly), so every item comes round
- *   and each Legendary returns every 25–31 days (eight Legendaries, two Legendary days a week).
+ *   and each Legendary returns every 22–27 days (seven Legendaries, two Legendary days a week).
  * - Only the shop query's items (source shop, not exclusive, priced): pass, free and earned items never appear.
  * - A player who owns one of the four sees the day's next eligible item of that rarity in its place (the recorded
  *   backups, in order), or, when they own all of those too, the item marked Owned (`viewForPlayer`).
