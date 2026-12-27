@@ -744,14 +744,14 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
  * Signals and Pull! join them now they take the puzzle reveal; Nucleus and Forage, open games with nothing to finish,
  * since 4 Nov 2026 (they said "Solved in 99.5 s" over "171 for progress"); Landing Lights, a 75 s run to survive (18 Dec 2026).
  */
-export const FINISH_ONLY_TYPES: ReadonlySet<string> = new Set(["reaction", "stopwatch", "tendrop", "whack", "stroop", "clayshoot", "wordsmith", "wordhunt", "landing"]);
+export const FINISH_ONLY_TYPES: ReadonlySet<string> = new Set(["reaction", "stopwatch", "tendrop", "whack", "stroop", "clayshoot", "wordsmith", "wordhunt", "landing", "onematch", "tightfit"]);
 
 /**
  * Engine games in puzzle categories (Speed, Number) that used the arcade reveal: they take the puzzle reveal (verdict,
  * score, their stored breakdown) from 3 Nov 2026. Minefield joins them as a Logic game (13 Nov 2026, Joe's decision),
  * every revision, its stored rounds included. Landing Lights (Attention, 18 Dec 2026) too. Display only.
  */
-export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop", "whack", "stroop", "clayshoot", "minesweeper", "landing"]);
+export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop", "whack", "stroop", "clayshoot", "minesweeper", "landing", "onematch", "tightfit"]);
 
 /**
  * Whether a round's reveal is the arcade reveal (ArcadeReveal). Ball Tracker's Logic rounds (btRev 11, comebacks build 2,
@@ -767,7 +767,7 @@ export function arcadeRevealOf(puzzle: PuzzleData): boolean {
  * board as the run left it and its key numbers (Landing Lights: its traffic board, 18 Dec 2026). Its breakdown keeps only the score lines (the stats it would repeat are
  * the Reveal's). Display only.
  */
-export const ENGINE_OWN_REVEAL_TYPES: ReadonlySet<string> = new Set(["minesweeper", "landing"]);
+export const ENGINE_OWN_REVEAL_TYPES: ReadonlySet<string> = new Set(["minesweeper", "landing", "onematch", "tightfit"]);
 /**
  * The Speed overhaul (Joe, 15 Nov 2026): Tenfall, Bonk and Pull!'s own reveal is a picture of the run (the targets,
  * the burrows, every clay) with its key figures, so it shows beside the stored breakdown, not only while it is folded.

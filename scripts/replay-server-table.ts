@@ -68,6 +68,8 @@ import { replayGoldrush2Run, replayGoldrush3Run } from "../src/lib/duel/goldrush
 import { replayChargebankRun } from "../src/lib/duel/chargebank";
 import { replayCircuitRun } from "../src/lib/duel/circuit";
 import { replayDivideRun } from "../src/lib/duel/divide";
+import { replayOneMatchRun } from "../src/lib/duel/onematch";
+import { replayTightFitRun } from "../src/lib/duel/tightfit";
 import { replayLandingRun } from "../src/lib/duel/landing";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
@@ -122,6 +124,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   circuit: (p, a) => replayCircuitRun(p.seed, a, p.level, undefined, p.circuitRev),
   divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),
   landing: (p, a) => replayLandingRun(p, a),
+  onematch: (p, a) => replayOneMatchRun(p, a),
+  tightfit: (p, a) => replayTightFitRun(p, a),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),
   rummy: (p, a) => replayRummyRun(p.seed, a, p.rummyRev, (p as { level?: string | null }).level),
   rally: (p, a) => replayRallyRun(p.seed, a, p.rallyRev),

@@ -327,6 +327,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
   ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),
   ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(f("survived", "eq", 1), f("diverted", "eq", 0), f("fuelLanded", "gte", 1))),
+  // One Match (27 Dec 2026): blown 120, clean sweeps 40, match left 40 (full with half of every match left).
+  ch("onematch", "Not one left standing", "Clear all five boards.", "C", "fullset", false, all(f("sweeps", "gte", 5))),
+  ch("onematch", "Matches to spare", "Clear all five boards with half of every match left.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),
+  ch("onematch", "Playing with fire", "Clear all five boards on Expert.", "E", "maxout", false, all(f("sweeps", "gte", 5))),
+  // Tight Fit (27 Dec 2026): walls 120, no wasted turns 60, speed 20.
+  ch("tightfit", "Straight through the wall", "Fit through every wall.", "C", "clean", false, all(f("passed", "gte", "@wallCount"), f("wallCount", "gte", 1))),
+  ch("tightfit", "Neat fit", "Fit ten walls in the fewest turns.", "C", "par", false, all(f("neat", "gte", 10))),
+  ch("tightfit", "Light at the end", "Reach the end of the tunnel on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
 
   /* ================================================================ Word */
   // Nucleus (wordsmith), wordsmithRev 8: 150 at the target + speed 30 (50 s) + letters used 20 (par).

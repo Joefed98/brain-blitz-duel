@@ -22,8 +22,10 @@ import type { TrueColoursPuzzleData } from "./trueColours";
 
 export type { TrueColoursPuzzleData };
 import type { LandingPuzzleData } from "./landing";
+import type { OneMatchPuzzleData } from "./onematch";
+import type { TightFitPuzzleData } from "./tightfit";
 
-export type { LandingPuzzleData };
+export type { LandingPuzzleData, OneMatchPuzzleData, TightFitPuzzleData };
 import type { CodebreakerPuzzleData } from "./codebreaker";
 import type { BlueprintPuzzleData } from "./blueprint";
 import type { UntanglePuzzleData } from "./untangle";
@@ -156,6 +158,8 @@ export type PuzzleType =
   | "roundtrip"
   | "truecolours"
   | "landing"
+  | "onematch"
+  | "tightfit"
   | "codebreaker"
   | "codebreaker"
   | "blueprint"
@@ -593,6 +597,8 @@ export type PuzzleData =
   | RoundTripPuzzleData
   | TrueColoursPuzzleData
   | LandingPuzzleData
+  | OneMatchPuzzleData
+  | TightFitPuzzleData
   | CodebreakerPuzzleData
   | BlueprintPuzzleData
   | UntanglePuzzleData

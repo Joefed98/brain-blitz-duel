@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 167 | 0 | 1302 | 1469 |
-| music | 8 | 0 | 138 | 146 |
-| success sting | 448 | 0 | 111 | 559 |
-| fail sting | 3 | 0 | 104 | 107 |
+| game event | 179 | 0 | 1302 | 1481 |
+| music | 8 | 0 | 140 | 148 |
+| success sting | 456 | 0 | 111 | 567 |
+| fail sting | 4 | 0 | 104 | 108 |
 | UI tap | 3 | 0 | 73 | 76 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 210 | 210 |
-| **all** | 629 | 1 | 2050 | 2680 |
+| **all** | 650 | 1 | 2052 | 2703 |
 
 ## Silent and placeholder cues
 
@@ -511,6 +511,21 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `blockparty.signature` | Tessellate: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blockparty.signature` |
 | `blockparty.finish` | Tessellate: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blockparty.finish` |
 
+### Tight Fit
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `tightfit.turn` | The crystal turns or spins a quarter turn [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 130 | game event | `tightfit.turn` |
+| `tightfit.charge` | The finger holds and the wall comes faster [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tightfit.charge` |
+| `tightfit.pass` | A wall is fitted [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 400 | game event | `tightfit.pass` |
+| `tightfit.neat` | A wall is fitted in its fewest turns [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 500 | game event | `tightfit.neat` |
+| `tightfit.crash` | The crystal hits the wall and a shield goes [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 800 | fail sting | `tightfit.crash` |
+| `tightfit.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tightfit.finish.win` |
+| `tightfit.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tightfit.finish.loss` |
+| `tightfit.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tightfit.box` |
+| `tightfit.signature` | Tight Fit: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tightfit.signature` |
+| `tightfit.finish` | Tight Fit: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tightfit.finish` |
+
 ### Topsy-Turvy
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -672,6 +687,22 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `nonogram.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `nonogram.box` |
 | `nonogram.signature` | Mosaic: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `nonogram.signature` |
 | `nonogram.finish` | Mosaic: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `nonogram.finish` |
+
+### One Match
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `onematch.turn` | The loose bomb turns a quarter turn [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 150 | game event | `onematch.turn` |
+| `onematch.light` | The match lights a bomb [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 250 | game event | `onematch.light` |
+| `onematch.blast` | Bombs go off (each beat of the chain, higher as it grows) [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 250 | game event | `onematch.blast` |
+| `onematch.lot` | The chain took the whole board [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 750 | game event | `onematch.lot` |
+| `onematch.short` | The chain stopped with bombs left [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 750 | game event | `onematch.short` |
+| `onematch.out` | The match burnt out unused [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 750 | game event | `onematch.out` |
+| `onematch.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `onematch.finish.win` |
+| `onematch.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `onematch.finish.loss` |
+| `onematch.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `onematch.box` |
+| `onematch.signature` | One Match: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `onematch.signature` |
+| `onematch.finish` | One Match: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `onematch.finish` |
 
 ### Polypotions
 
@@ -1382,6 +1413,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Pipeline | pattern | yes | music_logic_2 (shared) | `music_pattern_pipes` |
 | Skid | pattern | yes | music_pattern_2 (shared) | `music_pattern_iceslide` |
 | Tessellate | pattern | yes | music_pattern_1 (shared) | `music_pattern_blockparty` |
+| Tight Fit | pattern | yes | music_pattern_1 (shared) | `music_pattern_tightfit` |
 | Topsy-Turvy | pattern | yes | music_pattern_3 (shared) | `music_pattern_gravity` |
 | Trio | pattern | yes | music_pattern_1 (shared) | `music_pattern_trio` |
 | Turntable | pattern | yes | music_pattern_1 (shared) | `music_pattern_rings` |
@@ -1399,6 +1431,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Loopline | logic | yes | music_logic_2 (shared) | `music_logic_fences` |
 | Minefield | logic | yes | music_minesweeper (shared) | `music_logic_minesweeper` |
 | Mosaic | logic | yes | music_logic_1 (shared) | `music_logic_nonogram` |
+| One Match | logic | yes | music_logic_1 (shared) | `music_logic_onematch` |
 | Polypotions | logic | yes | music_logic_3 (shared) | `music_logic_tubes` |
 | Regions | logic | yes | music_logic_1 (shared) | `music_logic_fillomino` |
 | Round Trip | logic | yes | music_logic_1 (shared) | `music_logic_roundtrip` |
@@ -2603,6 +2636,12 @@ Grouped by game or screen.
 | `blockparty.gapsLeft` | The loss finish (the buzzer with squares uncovered): the empty squares glow red, the shelf's pieces grey out (blockparty.illegal.mp3 until its own file) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.gapsLeft` | 800 | game event | `blockparty.gapsLeft` |
 | `music.blockparty` | Tessellate round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blockparty` |
 
+### Tight Fit
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.tightfit` | Tight Fit round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_tightfit` |
+
 ### Topsy-Turvy
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -2848,6 +2887,12 @@ Grouped by game or screen.
 | `nonogram.autoCross` | Mosaic Easy: a line matching its numbers crosses its empty squares [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.autoCross` | 200 | game event | `nonogram.autoCross` |
 | `nonogram.combo` | Mosaic: Two or more lines matched at once (in place of nonogram.line) [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.combo` | 600 | game event | `nonogram.combo` |
 | `music.nonogram` | Mosaic round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_nonogram` |
+
+### One Match
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.onematch` | One Match round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_onematch` |
 
 ### Polypotions
 
@@ -4439,10 +4484,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_attention_1` | music | `music.commonground`, `music.spotdiff`, `music.landing`, `music.countup`, `music.cups` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
-| `music_pattern_1` | music | `music.blueprint`, `music.tiles`, `music.blockparty`, `music.trio`, `music.rings`, `music.untangle` | loop |
+| `music_pattern_1` | music | `music.blueprint`, `music.tiles`, `music.blockparty`, `music.tightfit`, `music.trio`, `music.rings`, `music.untangle` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
-| `music_logic_1` | music | `music.balltrack`, `music.sudoku`, `music.codebreaker`, `music.queens`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.roundtrip`, `music.shikaku`, `music.tents` | loop |
+| `music_logic_1` | music | `music.balltrack`, `music.sudoku`, `music.codebreaker`, `music.queens`, `music.dig`, `music.lightup`, `music.nonogram`, `music.onematch`, `music.fillomino`, `music.roundtrip`, `music.shikaku`, `music.tents` | loop |
 | `music_logic_2` | music | `music.flow`, `music.pipes`, `music.lightsout`, `music.flood`, `music.fences`, `music.safe` | loop |
 | `music_logic_3` | music | `music.bomb`, `music.push`, `music.tower`, `music.bridges`, `music.tubes`, `music.trail` | loop |
 | `standings_loop` | music | `music.standings` | loop |

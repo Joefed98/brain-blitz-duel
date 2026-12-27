@@ -45,6 +45,9 @@ const YOURS = new Set([
   "landing",
   // Fragile (27 Dec 2026): the run's own count.
   "fragile",
+  // One Match and Tight Fit (Dec 2026): the run's own boards, and its own walls.
+  "onematch",
+  "tightfit",
   "swerve",
   "dual",
   "steady",
