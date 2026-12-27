@@ -105,6 +105,8 @@ interface RoundIntroProps {
   onBack?: () => void;
   /** This round's public puzzle, for puzzle-specific intro lines. */
   puzzle?: PuzzleData | null;
+  /** False while `puzzle` is only a match's brief (its board lands at the 3-2-1): nothing is drawn from it yet. */
+  dealt?: boolean;
   /** The room's round count; its last round announces "final round". */
   totalRounds?: number;
   /**
@@ -136,6 +138,7 @@ export function RoundIntro({
   deviceBest = null,
   onBack,
   puzzle = null,
+  dealt = true,
   autoStart = true,
   topAction,
   held = false,
@@ -293,7 +296,7 @@ export function RoundIntro({
     return () => window.clearTimeout(timer);
   }, [puzzle]);
 
-  // Rainbow Bridge builds and proves its ten levels from the seed (cached; inkRev 13's take longest): built while the
+  // Rainbow Bridge's rounds up to inkRev 18 build and prove their ten levels from the seed (cached; inkRev 13's take longest): built while the
   // intro is up, the same way.
   useEffect(() => {
     if (puzzle?.type !== "inkbridge") return;
@@ -381,7 +384,7 @@ export function RoundIntro({
       {/* The game frame's 60 px header (Polish batch R): back (practice), the name over the category dot and
           "{Category}, Practice / Round n of N", the best (practice), the room's "⋯" menu and the game menu (⋮). */}
       {/* The round's opening board at a tenth of its strength behind the 3-2-1 (a still picture; CountdownPreview.tsx). */}
-      {rich && puzzle ? <CountdownPreview key={`${round}-${type}`} puzzle={puzzle} round={round} shown={atCount} /> : null}
+      {rich && puzzle && dealt ? <CountdownPreview key={`${round}-${type}`} puzzle={puzzle} round={round} shown={atCount} /> : null}
       <div data-intro-header className="intro-header" style={NO_SELECT}>
         {practice && onBack ? (
           <button type="button" onClick={onBack} aria-label="Back" className="intro-back press">

@@ -808,3 +808,11 @@
   three swipeable first-open screens (wave 1, `FIRST_OPEN_ONBOARDING`, never switched on) and the first game of 22 Nov (P2,
   Ascend at once with a coach line and its own win screen, never switched on). The "How it works" panels
   (`src/lib/onboarding.ts`) and the 18+ beta terms are unchanged. No stamps.
+- **Page motion 2: the move that matches what a page change means** (26 Dec 2026, `claude/page-motion-2-dec26`; for Joe's view;
+  presentation only: no rule, deal, score or stamp). `src/design/motion/routeMoves.ts` is the table, a row for every route
+  (typed by the router's own list): tabs slide across the way the bar goes (220 ms), one step deeper pushes in from the right
+  (240 ms) and Back takes it out (200 ms), `/settings` and `/card` rise and sink on the sheets' 280 / 200 ms, a change inside a
+  page has no travel. The page left is its own nodes in an inert layer (`[data-motion-ghost]`), not a view transition, so taps
+  land; a finger during a move ends it. The confirm dialogs, the in-game help, the safety notes and the chat's message menu
+  rise and sink too (`DialogScrim`). Games to a game's page still flies the tile. page-motion-check; clips and numbers
+  `docs/page-motion/README.md`.

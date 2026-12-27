@@ -1,17 +1,22 @@
-import { caveGameFor, type CaveState } from "../../../src/lib/arcade/flipCave";
+import { caveGameFor, FLIP_REV_PAIRS, GATE_TURNED, type CaveState } from "../../../src/lib/arcade/flipCave";
 import { FLIP_INPUT_TAP } from "../../../src/lib/arcade/flip";
 import type { Play } from "../lib";
 
-/** The tick each input lands on and its way (0 a tap, 1 a swipe right, -1 left), planned in the sim on the example's cave. */
+/**
+ * The tick each input lands on and its way (0 a tap, 1 a swipe right, -1 left), planned in the sim on the example's cave
+ * (flipRev 17): gate 18's gold and the turned gate's behind it, and no swipe at gate 33, which costs that gate.
+ */
 const RUN: [tick: number, way: -1 | 0 | 1][] = [
-  [381, 0], [476, -1], [540, -1], [640, 1], [734, -1], [757, 0], [783, 0], [844, -1], [876, -1],
-  [934, 0], [1000, 0], [1074, -1], [1311, -1], [1468, -1], [1509, -1],
+  [344, 1], [385, 1], [431, 0], [525, 1], [611, -1], [656, -1], [695, 1], [781, -1], [874, -1], [911, -1], [949, 0], [987, 0],
+  [1026, -1], [1108, -1], [1232, 0], [1286, 1], [1360, 0], [1455, 0], [1497, -1], [1537, 1], [1576, 1], [1613, 0], [1642, 1],
+  [1670, -1], [1711, 0], [1749, 0], [1804, -1], [1842, 1], [1878, 0], [1961, 0], [2046, 0], [2141, -1], [2230, 0], [2325, 1],
+  [2411, 1], [2448, -1], [2480, 1], [2507, -1], [2558, 1], [2601, 1], [2654, 0], [2743, 0], [2951, 0],
 ];
 
 type Way = -1 | 0 | 1;
 /** The fewest inputs that take the runner from `from` to stand on face `side` by tick `by` (gates lost on the way don't matter). */
 function wayTo(from: CaveState, side: number, by: number): [tick: number, way: Way][] | null {
-  const game = caveGameFor("normal");
+  const game = caveGameFor("normal", FLIP_REV_PAIRS);
   let front = [{ s: from, log: [] as [number, Way][], last: from.tick }];
   while (front.length && front[0]!.s.tick < by) {
     const best = new Map<string, (typeof front)[number]>();
@@ -86,23 +91,26 @@ export default (async (d) => {
     was = now;
   }
   const from = await d.state<CaveState>();
-  const first = wayTo(from, 2, 316);
+  const first = wayTo(from, 3, 330);
   d.log(`from tick ${from.tick} side ${from.side}: ${JSON.stringify(first)}`);
   if (!first) throw new Error("no way to the first gate shown");
   run.unshift(...first);
-  await to(302);
-  const { clean } = (await d.state<CaveState>()).cave;
-  await d.clip("Tap to cross over", () => to(474), { place: 1 });
-  await check("across", (s) => s.side === 0 && s.cave.clean === clean + 1);
-  await to(590);
-  await d.clip("Swipe to a side wall", () => to(731), { place: 2 });
-  await check("on the side wall", (s) => s.side === 3 && s.cave.clean === clean + 5);
-  await to(1020);
-  await d.clip("Grey rock: a long crossing", () => to(1166), { place: 4 });
-  await check("over the bed", (s) => s.side === 3 && s.cave.clean === clean + 10);
-  await d.clip("A crash costs that gate only", () => to(1386), { place: 5 });
-  await check("one gate lost", (s) => s.cave.clean === clean + 12 && s.cave.crashAt === 1212);
-  await to(1390);
-  await d.clip("Land on gold for extra points", () => to(1569), { place: 3 });
-  await check("one gold", (s) => s.cave.golds === 1 && s.cave.clean === clean + 14 && s.cave.crashAt === 1212);
+  await to(996);
+  const { clean, golds } = (await d.state<CaveState>()).cave;
+  await d.clip("Swipe to a side wall", () => to(1158), { place: 2 });
+  await check("on the left wall, then the roof", (s) => s.side === 2 && s.cave.clean === clean + 1);
+  await to(1162);
+  await d.clip("Grey rock: a long crossing", () => to(1277), { place: 5 });
+  await check("over the bed", (s) => s.side === 0 && s.cave.clean === clean + 3);
+  await to(1590);
+  await d.clip("Land on gold for extra points", () => to(1700), { place: 3 });
+  await check("one gold, and the next gate has turned", (s) => s.cave.golds === golds + 1 && s.cave.gates[s.cursor]?.kind === GATE_TURNED);
+  await d.clip("It turns the next gate: gold again", () => to(1796), { place: 4 });
+  await check("two golds", (s) => s.cave.golds === golds + 2 && s.cave.clean === clean + 9);
+  await to(2612);
+  await d.clip("Tap to cross over", () => to(2818), { place: 1 });
+  await check("across and back", (s) => s.side === 2 && s.cave.clean === clean + 22);
+  await to(2822);
+  await d.clip("A crash costs that gate only", () => to(3008), { place: 6 });
+  await check("one gate lost", (s) => s.cave.clean === clean + 23 && s.cave.crashAt === 2856);
 }) satisfies Play;

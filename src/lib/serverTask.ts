@@ -18,7 +18,7 @@ function requests(): WeakSet<Request> {
 }
 
 /** The tasks the app bundle runs this way. */
-export const SERVER_TASKS = ["tournaments:tick"] as const;
+export const SERVER_TASKS = ["tournaments:tick", "rated:settle"] as const;
 export type ServerTaskName = (typeof SERVER_TASKS)[number];
 
 /** A request naming `name`, recognised by the app bundle as this isolate's own task call. */

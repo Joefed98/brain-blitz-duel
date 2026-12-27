@@ -69,7 +69,7 @@ import { decodeSnakeRun, replaySnakeRun } from "./snake";
 import { snakeStdParts } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopsParts } from "@/lib/arcade/snakeLoops";
 import { decodeBreakerRun, replayBreakerRun } from "./breaker";
-import { breakerStdParts, brk16Bricks, brk16Parts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
+import { breakerStdParts, brk16Bricks, brkArcParts, brkGoldDealt, brkSkillPaid, brkWallSize } from "@/lib/arcade/breaker";
 import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
@@ -157,7 +157,7 @@ import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeig
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
 import { btlDealOf, replayBtl } from "./ballTrackLogic";
-import { gearDealOf, gearPar, gearTrain, gearTurnsRules, replayGear } from "./ringsGear";
+import { gearDealOf, gearPar, gearTrainOf, gearTurnsRules, replayGear } from "./ringsGear";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -818,7 +818,7 @@ function gradeUnderRev(
         isCorrect = run.filledAt !== null;
         correctCount = sealed;
         score = scorePipes(isCorrect, joined.size, ms, timeLimitMs, 0);
-        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.turns, par: puzzle.par ?? 0, openedAt: run.openedAt };
+        extraDetail = { solved: isCorrect, connected: joined.size, sealed, wet: run.wet.size, spills: run.spills, turns: run.counted, par: puzzle.par ?? 0, openedAt: run.openedAt };
         break;
       }
       // Connectivity and leaks are worked out here, so any valid layout counts.
@@ -1337,7 +1337,7 @@ function gradeUnderRev(
       const gear = gearDealOf(puzzle);
       if (gear) {
         const r = replayGear(gear, answer, latestTapMs(timeLimitMs, receivedMsRemaining));
-        const rings = gearTrain(gear.level).rings.length;
+        const rings = gearTrainOf(gear).rings.length;
         isCorrect = r.solved;
         correctCount = r.onMarks;
         // Speed counts from the solving turn's own time (the finish never costs time), held to the receipt.
@@ -1352,7 +1352,7 @@ function gradeUnderRev(
           dealOnMarks: r.dealOnMarks,
           rings,
           landedAt: r.landedAt,
-          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrain(gear.level), r.pos) } : {}),
+          ...(gearTurnsRules(puzzle) ? { turnsLeft: gearPar(gearTrainOf(gear), r.pos) } : {}),
         };
         break;
       }
@@ -1452,6 +1452,7 @@ function gradeUnderRev(
           shards: run.shards,
           near: run.near,
           lanceBreaks: run.lanceBreaks,
+          ...(run.fullCuts !== undefined ? { fullCuts: run.fullCuts } : {}),
           hits: run.hits,
           shieldsKept: run.shieldsKept,
           survived: run.survived,
@@ -1595,8 +1596,8 @@ function gradeUnderRev(
         claimedScore: decodeCrossRun(answer).claimedScore,
         // crossRev 9 (x200): coins and streak points (older rounds keep exactly their old fields).
         // crossRev 11: no coins; the no-stop streak's points (noStop: the streak's no-stop crossings in a row at the end).
-        // crossRev 18: the cargo run's parts (order: each delivered bay + 1, base 6).
-        ...(run.state.cargo ? { firstDecks: run.state.cargo.first, cargoDecks: run.state.cargo.second, order: run.state.cargo.order, speed: cargoScore(run.state).features["speed"] ?? 0 } : run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
+        // crossRev 18: the cargo run's parts (order: each delivered bay + 1, base 6). crossRev 19: cargoes docked at open bays.
+        ...(run.state.cargo ? { firstDecks: run.state.cargo.first, cargoDecks: run.state.cargo.second, order: run.state.cargo.order, speed: cargoScore(run.state).features["speed"] ?? 0, ...(run.state.cargo.open !== undefined ? { openBays: run.state.cargo.open } : {}) } : run.state.retro ? { noStop: run.state.streak ?? 0, streakPts: Math.min(30,run.state.streakPts ?? 0), fast: run.state.fast ?? 0 } : run.state.flow ? { noStop: run.state.streak ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : run.state.wide ? { coins: run.state.coinTotal ?? 0, streakPts: run.state.streakPts ?? 0, closeCalls: run.state.closeCalls ?? 0 } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -1739,7 +1740,7 @@ function gradeUnderRev(
         ...(run.state.deep && !run.state.std ? { wall: brkWallSize(run.state), goldBroken: run.state.goldBroken ?? 0, comboPts: run.state.comboPts ?? 0, bestChain: run.state.bestChain ?? 0, skill: brkSkillPaid(run.state) } : {}),
         // brkRev 11 (the arcade scoring standard): the four parts instead of the skill points (combos pay nothing).
         ...(run.state.arc
-          ? { arc: 1, wall: brk16Bricks(run.state).dealt, destroyed: brk16Bricks(run.state).broken, bricks: brk16Bricks(run.state).broken, bricksAll: brk16Bricks(run.state).dealt, bricksLeft: brk16Bricks(run.state).dealt - brk16Bricks(run.state).broken, goldBroken: run.state.goldBroken ?? 0, goldDealt: brkGoldDealt(run.state), charged: run.state.charged ?? 0, bestChain: run.state.bestChain ?? 0, ...Object.fromEntries(brk16Parts(run.state).map((p) => [`part_${p.key}`, p.points])) }
+          ? { arc: 1, wall: brk16Bricks(run.state).dealt, destroyed: brk16Bricks(run.state).broken, bricks: brk16Bricks(run.state).broken, bricksAll: brk16Bricks(run.state).dealt, bricksLeft: brk16Bricks(run.state).dealt - brk16Bricks(run.state).broken, goldBroken: run.state.goldBroken ?? 0, goldDealt: brkGoldDealt(run.state), charged: run.state.charged ?? 0, bestChain: run.state.bestChain ?? 0, ...(run.state.fin ? { rode: run.state.rode ?? 0, shots: run.state.shots ?? 0 } : {}), ...Object.fromEntries(brkArcParts(run.state).map((p) => [`part_${p.key}`, p.points])) }
           : run.state.std
           ? (({ bricks, ocBricks, all, core, clear, speed, goldBroken, goldDealt, gold }) => ({ std: 1, wall: brkWallSize(run.state), bricks, bricksAll: all, core, clearPts: clear, speedPts: speed, goldBroken, goldDealt, goldPts: gold, bestChain: run.state.bestChain ?? 0, ...(run.state.oc ? { ocBricks } : {}) }))(breakerStdParts(run.state))
           : {}),
@@ -2064,7 +2065,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // The Storm (stormRev 1 and 2, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
+    // The Storm (stormRev 1 to 3, Joulz, Dec 2026): the target log replayed on the stored seed at the stored level.
     case "storm": {
       const replayStart = performance.now();
       const run = replayStormRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.stormRev);
@@ -2077,6 +2078,7 @@ function gradeUnderRev(
         stormRev: puzzle.stormRev,
         survived: run.survived,
         outlasted: run.outlasted,
+        ...(run.storms !== undefined ? { storms: run.storms } : {}),
         hits: run.hits,
         cells: run.cells,
         closes: run.closes,
@@ -2286,7 +2288,7 @@ function gradeUnderRev(
     case "downhill": {
       const replayStart = performance.now();
       const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.downhillRev);
-      // downhillRev 2 (22 Dec 2026, the agreed gameplay) on: a race on the adjusted time (a second for each gate missed, two on downhillRev 3), which
+      // downhillRev 2 (22 Dec 2026, the agreed gameplay) on: a race on the adjusted time (a second for each gate missed, two on downhillRev 3 on), which
       // orders the players who finished; short of the finish the score is the way down.
       const race = puzzle.downhillRev >= 2;
       revealRun = run;
@@ -2309,6 +2311,7 @@ function gradeUnderRev(
         finished: run.finished,
         time: run.time,
         par: run.par,
+        ...(puzzle.downhillRev >= 4 ? { clean: run.clean } : {}),
         ...(race ? { missed: run.missed, raceTime: run.raceTime, splits: [...run.splits] } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
@@ -2474,6 +2477,7 @@ function gradeUnderRev(
         cleanAlarms: run.cleanAlarms,
         meltdown: run.meltdown,
         finished: run.finished,
+        ...((puzzle.reactorRev ?? 1) >= 3 ? { cuts: run.cuts } : {}),
         ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
@@ -2719,7 +2723,7 @@ function gradeUnderRev(
         mahjongRev: puzzle.mahjongRev ?? 1,
         pairs: run.pairs,
         ...(mjLevel ? { level: mjLevel, hints: run.state.hints ?? 0, of: run.state.face.length / 2 } : {}),
-        // mahjongRev 6: no Shuffle; the bridges lifted of the deal's, and the undos.
+        // mahjongRev 6 and 7: no Shuffle; the bridges lifted of the deal's, and the undos.
         ...(run.state.bridges ? { of: run.state.face.length / 2, bridges: run.state.bridges.length, bridgesLifted: run.state.bridges.length - mahjongBridgesLeft(run.state), undos: run.state.undos ?? 0 } : { shuffles: run.shuffles }),
         misses: run.misses,
         cleared: run.cleared,
@@ -3276,7 +3280,7 @@ function gradeUnderRev(
         // flipRev 8 (the expansion): the features' counts and the skill points paid.
         ...(run.sweetsTotal > 0 ? { trailStars: run.trailStars, trailTotal: run.trailTotal, combos: run.combos, saves: run.saves, sweets: run.sweets, sweetsTotal: run.sweetsTotal, skill: run.skill } : {}),
         // flipRev 16 (the cave of gates): the clean gates, the gold landings and the longest run of clean gates.
-        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak } : {}),
+        ...(run.cave ? { clean: run.clean, golds: run.golds, streak: run.streak, ...(run.runs !== undefined ? { runs: run.runs } : {}) } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,
@@ -3338,8 +3342,8 @@ function gradeUnderRev(
         ...(run.cloudLevels ? { tricks: run.tricks, cloudLevels: run.cloudLevels, silver: run.silver, silverTotal: run.silverTotal, shamrock: run.shamrock } : {}),
         // inkRev 13: the clovers on offer (the potted ones are `shamrock`) and the levels potted within their ink par.
         ...(run.cloverTotal ? { cloverTotal: run.cloverTotal, parLevels: run.parLevels } : {}),
-        // inkRev 19 (flexible ink): no clovers; the levels potted within their ink par.
-        ...(run.state.flex ? { inkRev: 19, parLevels: run.parLevels } : {}),
+        // inkRev 19 and 20 (flexible ink): no clovers; the levels potted within their ink par.
+        ...(run.state.flex ? { inkRev: run.rev, parLevels: run.parLevels } : {}),
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,
@@ -3724,7 +3728,9 @@ function gradeUnderRev(
       correctCount = r.finished ? puzzle.views : 0;
       errors = r.missed;
       score = r.finished ? 150 : Math.round(130 * r.bestShare);
-      storedMs = r.finished && r.finishMs !== null ? clamp(timeLimitMs - r.finishMs, 0, timeLimitMs) : 0;
+      // blueprintRev 3 keeps matches: the time stored is the scoring match's (`finishMs` is the first one's, for speed).
+      const doneMs = "kept" in r && r.kept ? (r.kept as { t: number }).t : r.finishMs;
+      storedMs = r.finished && doneMs !== null ? clamp(timeLimitMs - doneMs, 0, timeLimitMs) : 0;
       extraDetail = { matched: r.finished, cubes, par: puzzle.par, checks: r.checks.length, missed: r.missed, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }
@@ -3768,7 +3774,7 @@ function gradeUnderRev(
         correctCount = right;
         errors = run.failed.reduce((a, b) => a + b, 0);
         score = 0;
-        extraDetail = { completed: run.passed * 2, pairs: run.passed, failedChecks: errors, right, stones: total };
+        extraDetail = { completed: run.passed * 2, pairs: run.passed, failedChecks: errors, right, stones: total, ...(puzzle.pairs.length === 1 ? { pairsOf: 1 } : {}) };
         break;
       }
       // Each placement map is checked against its stored tray and private solution.

@@ -429,12 +429,12 @@ def championship(layer=None):
     # Wings: the shoulder on the top rail, three rows of broad feathers swept out over the corner and down the side.
     quill = shine.metal("gold.quill", "#FFDA9A", "#7A3A10", "#FFF6E0", 0.16, edge=1.2, grain=0.05)
     for sx in (1, -1):
-        for n, a0, a1, L0, L1, wd, z, x0, mat in ((6, 172, 246, 54, 36, 14.0, 2.2, 47, g), (5, 170, 242, 37, 25, 12.0, 4.8, 48, pale), (4, 168, 238, 22, 15, 10.0, 7.4, 49, g)):
+        for n, a0, a1, L0, L1, wd, z, x0, mat in ((6, 172, 246, 60, 35, 16.0, 2.2, 55, g), (5, 170, 242, 43, 25, 13.0, 4.8, 54, pale), (4, 168, 238, 26, 15, 10.0, 7.4, 53, g)):
             for i in range(n):
                 t = i / (n - 1)
                 a, L = a0 + (a1 - a0) * t, L0 + (L1 - L0) * t**0.9
                 x, y = x0 - 15 * t, 6.4 + 4.2 * t
-                f = plume(*at(sx, 1, x, y), turn(sx, 1, a), L, wd, mat, z + 0.24 * (n - i), 0.20 * sx, 1.4)
+                f = plume(*at(sx, 1, x, y), turn(sx, 1, a), L, wd, mat, z + 0.24 * (n - i), 0.15 * sx, 2.2)
                 co = np.empty(len(f.data.vertices) * 3, np.float32)
                 f.data.vertices.foreach_get("co", co)
                 mid = co.reshape(-1, 11, 3)[2:-3, 5]
@@ -458,38 +458,40 @@ def championship(layer=None):
     for e in (-1, 1):
         for rear in (True, False):
             t = np.linspace(0, 1, 72)
-            x = 150 + e * (38 + 34*t if rear else 6 + 45*t)
+            x = 150 + e * (32 + 19*t if rear else 6 + 39*t)
             y = 5 + 4*np.sin(t*4) if rear else 7 + 5*np.sin(t*5 + 0.4)
             lift = 4 + 1.6*np.cos(t*5) if rear else 7 + 3*np.sin(t*5)
-            w = 9 - t if rear else 12 - 2*t
+            # Creases fan out from the two knots, under the raised piping.
+            lift += (1.4 if rear else 2.3) * np.sin(16*t + 0.6) * np.sin(np.pi*t)
+            w = 11 - t if rear else 15 - 2*t
             path = np.stack((x, y), -1)
             swept(path, w, 0.16, silk, z=1, lift=lift)
             for side in (-1, 1):
                 swept(np.stack((x, y + side*w*0.41), -1), 0.58, 0.35, pale, z=2.25, lift=lift)
             if rear:
                 for side in (-1, 1):
-                    plume(x[-1]-e*4, y[-1]+side*2, (16 if e>0 else 164)*side,
-                          14, 5, silk, 3, -side*e*0.12)
+                    plume(x[-1]-e*5, y[-1]+side*2, (16 if e>0 else 164)*side,
+                          12, 5, silk, 5, -side*e*0.12)
     # The cup: turned on a lathe and laid on its back, so it stands proud of the card.
     prof = [(0, -14.0), (6.4, -14.0), (6.6, -13.0), (5.6, -12.2), (3.2, -11.2), (1.7, -9.4), (1.5, -7.8), (2.6, -6.8), (1.6, -5.8), (3.6, -4.6), (6.8, -2.2), (8.6, 1.4), (9.2, 5.6), (9.0, 8.0), (10.0, 9.0), (10.0, 9.9), (8.8, 9.9), (8.0, 8.4), (0, 6.6)]
     bright = S.bsdf("cup", "#FFC568", 1.0, 0.27, coat=0.8, coat_rough=0.06, emit="#E89430", emit_k=0.16)[0]
-    cup = K.lathe([(r * 1.68, h * 1.17) for r, h in prof], bright, seg=96, sharp=28, name="cup")
+    cup = K.lathe([(r * 2.13, h * 1.22) for r, h in prof], bright, seg=96, sharp=28, name="cup")
     cup.rotation_euler = (math.radians(-75), 0, 0)
     cup.location = P(150, 5.6, 13.0)
     for e in (-1, 1):
-        h = [(150 + e * (14.2 + 12.5 * math.sin(q * math.pi) ** 0.8 - 4.2 * q), 5.6 - (8.8 - 12.8 * q) * 1.0, 19.6) for q in np.linspace(0, 1, 26)]
+        h = [(150 + e * (17.5 + 15.5 * math.sin(q * math.pi) ** 0.8 - 4.2 * q), 5.6 - (8.8 - 12.8 * q) * 1.0, 19.6) for q in np.linspace(0, 1, 26)]
         wire([P(*p) for p in h], 1.8, pale)
-    for height, radius in ((8, 15.5), (0.5, 14), (-10, 4)):
+    for height, radius in ((9, 19.8), (0.5, 17.9), (-11, 4.9)):
         ring = K.lathe([(radius-1, height-0.7), (radius+1, height), (radius, height+0.7)], pale, seg=80)
         ring.rotation_euler = cup.rotation_euler
         ring.location = cup.location
     for a in np.linspace(-1.2, 1.2, 13):
-        ribs = [(r*1.7*math.sin(a), -r*1.7*math.cos(a), h*1.17) for r,h in prof[9:13]]
+        ribs = [(r*2.16*math.sin(a), -r*2.16*math.cos(a), h*1.22) for r,h in prof[9:13]]
         rib = wire(ribs, 0.32, pale)
         rib.rotation_euler = cup.rotation_euler
         rib.location = cup.location
-    gem_cut(150, 4, 10, 11, ruby, pale, z=29, corner=0.5)
-    prism(bolt_outline(0.093), 0, 1.4, pale, 0.3, loc=P(150, 4, 34), rot=(math.radians(26), 0, 0), name="bolt")
+    gem_cut(150, 4, 11, 12, ruby, pale, z=36, corner=0.5)
+    prism(bolt_outline(0.093), 0, 1.4, pale, 0.3, loc=P(150, 4, 41), rot=(math.radians(26), 0, 0), name="bolt")
     for e in (-1, 1):  # a laurel branch each side of it, rising out of the foot
         stem = _curve([(13, 21.5), (23, 19.5), (32, 13), (37, 3.5)], 40)
         wire([P(150 + e * x, y, 13.4) for x, y in stem], 0.5, pale, radii=np.linspace(1, 0.4, 40))
@@ -536,8 +538,8 @@ def surge(layer=None):
     q = mth(nt, "ADD", mth(nt, "ADD", mth(nt, "MULTIPLY", lines, 0.24), mth(nt, "ADD", lip, mth(nt, "MULTIPLY", mth(nt, "MULTIPLY", T, T), 0.16))), mth(nt, "ADD", mth(nt, "MULTIPLY", T, 0.29), mth(nt, "MULTIPLY", mth(nt, "SUBTRACT", n, 0.47), 2.1)))
     col = K.ramp(nt, [(0.0, "#010A34"), (0.30, "#02208C"), (0.52, "#0068D8"), (0.70, "#00C0DC"), (0.86, "#60FFF0"), (1.0, "#F4FFFF")], q)
     # Deep blue at the foot of the wave, sea green where it stands thin enough for the light to come through.
-    thin = mth(nt, "MULTIPLY", shine._step(nt, T, 0.42, 0.86), 0.85)
-    sea = K.ramp(nt, [(0.0, "#00283C"), (0.26, "#006878"), (0.50, "#00B0B4"), (0.70, "#1CE8DC"), (0.88, "#B0FFF4"), (1.0, "#FFFFFF")], q)
+    thin = mth(nt, "MULTIPLY", shine._step(nt, T, 0.52, 0.93), 0.62)
+    sea = K.ramp(nt, [(0.0, "#00283C"), (0.26, "#003978"), (0.50, "#007CB9"), (0.70, "#1CE8DC"), (0.88, "#B0FFF4"), (1.0, "#FFFFFF")], q)
     both = nt.nodes.new("ShaderNodeMix")
     both.data_type = "RGBA"
     nt.links.new(thin, both.inputs["Factor"])
@@ -565,12 +567,12 @@ def surge(layer=None):
     # One breaking wave each side: it draws up from the foot of the card, stands along the side and throws its crest
     # over the top corner. `outer` is its back, `inner` its hollow face; the two meet at the lip.
     outer = _curve([(66, 109.6), (46, 110.6), (24, 110), (9, 105), (2, 88), (1, 62), (1.4, 36), (4.4, 16), (13, 3), (27, -3.6), (41, -2.6), (52, 4.6), (56.5, 15.5)], 150)
-    inner = _curve([(66, 107.4), (46, 105), (31, 101), (19, 92), (12, 77), (10, 60), (10.4, 44), (13.4, 32), (21, 22), (31, 16.4), (41, 14.6), (49, 15.4), (56, 17.5)], 150)
+    inner = _curve([(66, 107.4), (46, 105), (31, 101), (19, 92), (12, 77), (10, 60), (10.4, 44), (16, 34), (22, 25), (32, 20), (42, 18), (49, 19), (54, 23)], 150)
     N, M_ = len(outer), 40
     t = np.linspace(0, 1, N)[:, None]
     s_ = np.linspace(-1, 1, M_)[None]
     u = (s_ + 1) / 2
-    grow = 1.6 + 4.6 * t**0.9 * (1 - np.clip((t - 0.93) / 0.07, 0, 1) ** 2 * 0.8)
+    grow = 2.2 + 6.8 * t**0.9 * (1 - np.clip((t - 0.93) / 0.07, 0, 1) ** 2 * 0.8)
     groove = np.sin(u * 26 + 5 * np.sin(t * 7) + 3 * np.sin(t * 17 + u * 3)) * 0.34 * np.sin(u * math.pi) ** 0.5
     Z = 1.2 + grow * (np.sin(np.clip(u, 0, 1) ** 0.62 * math.pi) ** 0.7 * 0.75 + 0.35 * (1 - u)) + groove
     for sx in (1, -1):
@@ -585,8 +587,8 @@ def surge(layer=None):
         nr = np.stack([tan[:, 1], -tan[:, 0]], -1) / np.linalg.norm(tan, axis=1)[:, None]
         # Torn sheets of spindrift along the moving crest. Stagger their ends and
         # run thin, branching streaks into the hollow, leaving dark troughs between.
-        for j in range(52):
-            start = rng.uniform(0.40, 0.94)
+        for j in range(72):
+            start = rng.uniform(0.52, 0.97)
             u0 = rng.uniform(0.01, 0.24 if j < 38 else 0.89)
             t0 = np.linspace(0, 1, 24)
             idx = (N-1) * np.minimum(1, start + t0 * rng.uniform(0.05, 0.20))
@@ -596,8 +598,8 @@ def surge(layer=None):
                              for a,b in zip(outer.T, inner.T)], -1)
             if sx < 0:
                 path[:,0] = 300-path[:,0]
-            width = (0.08 + np.sin(t0*math.pi)**0.65) * rng.uniform(0.32, 1.65)
-            swept(path, width, 0.22, foam, z=7.3, m=3, name="trace.spray")
+            width = (0.08 + np.sin(t0*math.pi)**0.65) * rng.uniform(0.30, 2.15)
+            swept(path, width, 0.22, foam, z=9.4, m=3, name="trace.spray")
         # Fine airborne mist above the continuous white lip.
         for _ in range(350):
             i = int(rng.uniform(0.60, 0.999)*N)
@@ -734,15 +736,19 @@ def firebird(layer=None):
             (12, 14, 38, 30, 5.0, "a", 6.6, -0.34), (7.5, 34, 84, 25, 4.6, "a", 6.4, -0.44), (22, 9.5, -4, 36, 4.6, "a", 2.6, 0.34)):
             X = 6 + (x - 6) * k
             Y = 4 + (y - 4) * k
-            plume(*c(X, Y), turn(sx, sy, a), L * k, wd * k, mats[mat], z, curl * flip, 2.2)
+            vane = plume(*c(X, Y), turn(sx, sy, a), L * k, wd * k * 1.18, mats[mat], z, curl * flip * 1.22, 3.1)
+            # A gold barb traces the convex edge right up to the tip.
+            xyz = np.array([v.co[:] for v in vane.data.vertices]).reshape(-1, 11, 3)
+            edge = xyz[2:, 1 if flip > 0 else -2]
+            wire(edge + (0, 0, 0.26), 0.37, gold_, radii=np.linspace(1, 0.18, len(edge)))
 
         # Broad flame fans over the rail, with fine curled golden shafts.
         for j, (ang, length, bend) in enumerate(((42, 37, -0.76), (28, 48, -0.55),
                                                  (13, 58, -0.28), (4, 52, 0.26), (-8, 42, 0.58))):
             origin = c(11, 17-j*1.7)
             for width, key, rise in ((8, "b", 0), (4.2, "a", 1.55), (0.9, "covert", 2.55)):
-                plume(*origin, turn(sx, sy, ang), length*k, width*k, mats[key],
-                      7+j*0.76+rise, bend*flip, 2.8)
+                plume(*origin, turn(sx, sy, ang), length*k*1.14, width*k*1.12, mats[key],
+                      7+j*0.76+rise, bend*flip*1.26, 3.6)
     for sx, sy in FOUR:
         corner(sx, sy, 1.0 if sy > 0 else 0.91)
     # The bird, rising over the rail with its wings thrown up: an arm of bone each side, the long fingers opening from

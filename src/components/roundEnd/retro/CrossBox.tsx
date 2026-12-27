@@ -1,8 +1,8 @@
 /**
  * Spacewalk's performance box (signed December 2026: docs/design/signed-dec-2026/cross/box): a docking rack. The five
  * bays' signs stand along its top, the score turns over on three hatches, five cargo plates swing out with the parts (the
- * two decks side by side where the picture has one plate for both: they are stored apart, and the box adds nothing up), and
- * its ramp lowers with the result and the button. Every figure comes from `usePerformanceBox()`.
+ * decks and the open bays side by side where the picture has one plate), and its ramp lowers with the result and the button.
+ * Every figure comes from `usePerformanceBox()`.
  */
 import { usePerformanceBox } from "../performanceBox";
 import { CROSS_BOX_INK } from "./boxInk.data";

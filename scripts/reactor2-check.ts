@@ -1,6 +1,6 @@
 /**
  * The Reactor, reactorRev 2 (22 Dec 2026; docs/gameplay/games/reactor.md, docs/arcade-standard/reactor.md): Peak Demand.
- * reactor-check still proves reactorRev 1's deals and the layout both stamps share.
+ * reactor-check still proves reactorRev 1's deals and the layout both stamps share; reactor3-check proves the live stamp.
  *
  *  1. reactorRev 1 rounds replay and score exactly as before (runs frozen from the code before this change), and its
  *     arcade-standard entry still holds;
@@ -21,12 +21,13 @@
 import { readFileSync } from "node:fs";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  RC_CENTRE, RC_GEN, RC_HEAT, RC_INPUT_HOLD, RC_INPUT_TAP, RC_KEY_START, RC_LEVELS_V2, RC_POWER, RC_PRESS, RC_REV_DEALT, RC_REV_PEAK, RC_RUN_TICKS, RC_STD_SPEC_V2, RC_TANK, RC_TUNE_V2, RC_TURB,
+  RC_CENTRE, RC_GEN, RC_HEAT, RC_INPUT_HOLD, RC_INPUT_TAP, RC_KEY_START, RC_LEVELS_V2, RC_POWER, RC_PRESS, RC_REV_PEAK, RC_RUN_TICKS, RC_STD_SPEC_V2, RC_TANK, RC_TUNE_V2, RC_TURB,
   rcAllSafe, rcBit, rcDeal, rcInit, rcPeak, rcStep, reactorScore, reactorStdParts, type RcState,
 } from "../src/lib/arcade/reactor";
 import { rcPeakWords, reactorArtGame } from "../src/lib/arcade/reactor.renderer";
 import { generateReactor } from "../src/lib/duel/arcade.server";
 import { replayReactorRun } from "../src/lib/duel/reactor";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { REACTOR_DEALS_V2 } from "../src/lib/duel/reactor2Deal.server";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
@@ -65,7 +66,8 @@ const ev = (t: number, k: number, a: number): ArcadeInputEvent => ({ t, k, a, b:
 
 /* 2. The schedule. */
 {
-  ok(RC_REV_DEALT === RC_REV_PEAK, "deal: new rounds are dealt on reactorRev 2");
+  // The bet (26 Dec 2026) deals reactorRev 3 now: this check proves the deal before it, with its era pinned.
+  ok(setDealPin("reactorPreBet", true) === false && RC_REV_PEAK === 2, "deal: with reactorPreBet pinned, new rounds are dealt on reactorRev 2");
   ok(K.peaks.length === 3 && K.peakTicks === 600 && K.peakWarn === 300, "schedule: three periods of ten seconds, each announced five seconds before");
   ok(K.peaks[2] === 3000 && K.peaks[2]! + K.peakTicks === RC_RUN_TICKS, "schedule: the last runs from 50 s to the buzzer, announced at 45 s");
   ok(K.peaks.every((p, i) => p - K.peakWarn >= (i ? K.peaks[i - 1]! + K.peakTicks : 0)), "schedule: no warning starts before the last period is over");

@@ -1,11 +1,11 @@
 /** Turntable's reveal from ringsRev 6: the deck as the player left it, lit as the round ended, with its stored figures under it. */
 import { useMemo } from "react";
 
-import { GEAR_COLOUR_NAMES, gearTrain, replayGear, type GearDeal } from "@/lib/duel/ringsGear";
+import { GEAR_COLOUR_NAMES, gearTrainOf, replayGear, type GearDeal } from "@/lib/duel/ringsGear";
 import { TurntableBoard } from "./TurntableBoard";
 
 export function TurntableReveal({ deal, answer, turns: asked }: { deal: GearDeal; answer: string; turns?: unknown }) {
-  const train = gearTrain(deal.level), n = train.rings.length;
+  const train = gearTrainOf(deal), n = train.rings.length;
   const replay = useMemo(() => replayGear(deal, answer), [deal, answer]);
   const turns = `${replay.turns} turn${replay.turns === 1 ? "" : "s"}`;
   const pills = replay.solved

@@ -28,5 +28,5 @@ export const CAST_SUITS = {
 } as const;
 /** The colours a suit lays on the Captain's 3D model: three bytes a corner, its surfaces in name order (suit3d.py). */
 export const CAST_MODEL_URL = {
-  switch: "/captain/cast/switch/model.bin?v=5693f8ba",
+  switch: "/captain/cast/switch/model.bin?v=5637c3de",
 } as const;

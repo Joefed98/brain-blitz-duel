@@ -18,7 +18,7 @@ import {
   CURL7_RUNUP,
   CURL7_SWING_TICKS,
   CURLING_H_V5,
-  CURLING_STONES,
+  curlStonesFor,
   CURLING_W,
   EIGHT_FOOT_R,
   FOUR_FOOT_R,
@@ -1088,7 +1088,7 @@ export function drawCurlScreen(ctx: CanvasRenderingContext2D, s: CurlingState, a
   const plan = s.redPlan ?? [];
   const row: { mine: boolean; done: boolean }[] = [];
   let r = 0;
-  for (let k = 1; k <= CURLING_STONES; k++) {
+  for (let k = 1; k <= curlStonesFor(s.rev); k++) {
     row.push({ mine: true, done: s.thrown >= k });
     while (r < plan.length && plan[r]![1] === k) {
       row.push({ mine: false, done: (s.redNext ?? 0) > r });

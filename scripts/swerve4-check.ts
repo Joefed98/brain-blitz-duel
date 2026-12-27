@@ -1,6 +1,6 @@
 /**
  * swerve4-check: Swerve on swerveRev 4 (22 Dec 2026; docs/gameplay/games/swerve.md, docs/arcade-standard/swerve.md
- * "swerveRev 4"). swerve2-check keeps rev 2 and 3.
+ * "swerveRev 4"). swerve2-check keeps rev 2 and 3; swerve-auto-check proves rev 5, which rooms deal since 26 Dec 2026.
  *
  *  1. Rooms deal rev 4 from its proved deal; the deal pin deals rev 3 as before.
  *  2. The proved deal: dealt seeds at every level reach exactly 200 through the server's grade, unflagged, and keep an
@@ -17,7 +17,7 @@ import {
   SV4, SV4_STORM_WAVE, SV_BLAST, SV_CHARGE, SV_INPUT_LANCE, SV_INPUT_STEER, SV_IRON, SV_LEVEL_NAMES, SV_LEVELS, SV_ROLE_COLUMN, SV_ROLE_GATE, SV_ROLE_MOVER, SV_SMALL,
   SV_STD_SPEC_V4, SV_V, SV_W_LANCE, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svInit, svSetup, svShipZ, svStdParts, svStep, type SvLevel, type SvRock, type SvState,
 } from "../src/lib/arcade/swerve2";
-import { generateSwerve, pinSwervePreLance } from "../src/lib/duel/arcade.server";
+import { generateSwerve, pinSwervePreAuto, pinSwervePreLance } from "../src/lib/duel/arcade.server";
 import { SWERVE_V3_DEAL } from "../src/lib/duel/swerveDealV3.server";
 import { SWERVE_V4_DEAL, swerveDealSeedV4 } from "../src/lib/duel/swerveDealV4.server";
 import { DESKTOP_KEYS } from "../src/lib/desktopKeys";
@@ -34,7 +34,8 @@ function ok(cond: boolean, label: string): void {
   if (!cond) failures.push(label);
 }
 
-/* 1. Rooms. */
+/* 1. Rooms (as before swerveRev 5: scripts/swerve-auto-check.ts proves what rooms deal now). */
+pinSwervePreAuto(true);
 for (const level of SV_LEVEL_NAMES) {
   const ask = level === "normal" ? undefined : level;
   const p = generateSwerve(ask) as { swerveRev?: number; level?: string; seed: number };
@@ -46,6 +47,7 @@ for (const level of SV_LEVEL_NAMES) {
   ok(SWERVE_V4_DEAL[level].length >= 200, `deal: ${level} keeps at least 200 of the 260 candidates (${SWERVE_V4_DEAL[level].length})`);
   ok(swerveDealSeedV4(level, 77) === swerveDealSeedV4(level, 77), `deal: ${level}'s seed is the room seed's`);
 }
+pinSwervePreAuto(false);
 
 /* 2. The proved deal. */
 for (const level of SV_LEVEL_NAMES) {

@@ -12,6 +12,7 @@
  * scene draws a player who chose one of the cast (cast/cast.ts `withCharacter`), the kept picture is him in that suit.
  */
 import { dress, suitFor } from "./cast/castSuit.renderer";
+import { CAPTAIN_FINISH } from "./captainFinish.data";
 
 export type CaptainPlace = "handL" | "handR" | "soleL" | "soleR" | "head" | "chest" | "hip";
 /** A colour and its outlines (half pixels); with a glow, the glow's colour and reach. */
@@ -35,7 +36,7 @@ function fill(g: CanvasRenderingContext2D, d: CaptainDrawing, scale: number): vo
     const p = new Path2D(path);
     g.save();
     g.scale(0.5, 0.5);
-    g.fillStyle = colour;
+    g.fillStyle = CAPTAIN_FINISH[colour] ?? colour;
     if (glow && reach) {
       g.shadowColor = glow;
       g.shadowBlur = reach * scale;

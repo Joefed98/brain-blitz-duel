@@ -18,7 +18,8 @@ import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import {
   breakdownRows,
   engineLines,
-  foldedLine,
+  ORDER_ROW,
+  stripLine,
   puzzlePartRows,
   type BreakdownRow,
 } from "@/lib/duel/revealBreakdown";
@@ -66,9 +67,9 @@ const PLAIN_FIGURE =
  * notes: they are parts too, but only when every figure together is the stored score, so a line that repeats the total never is.
  */
 function partsOf(rows: readonly BreakdownRow[], score: number): StoredPart[] {
-  const scored = rows.filter((r) => r.kind === "part").map(partOf);
+  const scored = rows.filter((r) => r.kind === "part" || r.name === ORDER_ROW).map(partOf);
   const all = rows.flatMap((row) => {
-    if (row.kind === "part") return [partOf(row)];
+    if (row.kind === "part" || row.name === ORDER_ROW) return [partOf(row)];
     const plain = row.kind === "note" ? PLAIN_FIGURE.exec(row.line) : null;
     if (!plain) return [];
     const name = plain[1]!.charAt(0).toUpperCase() + plain[1]!.slice(1);
@@ -234,7 +235,7 @@ function revealLine(
   if (arcadeRevealOf(puzzle)) {
     // The reveal strip's own line: the first stored part in plain words.
     const first = rows.find((r) => r.kind === "part");
-    const line = first?.detail ?? foldedLine(rows).split(/ \+ |, /)[0] ?? "";
+    const line = first?.detail ?? stripLine(rows);
     return line.replace(/\s*\([^)]*\)/g, "").trim();
   }
   return verdictLine(

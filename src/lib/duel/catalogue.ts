@@ -12,7 +12,7 @@
 import { CATALOGUE_DATA } from "./catalogue.data";
 import { DESKTOP_MODES, type DesktopModeInfo } from "./desktopModes";
 import { REMOVED_GAMES, removedGameName, type RemovedPuzzleType } from "./removedGames";
-import { DOWNHILL3_TIME_MS, FIVEHANDS_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
+import { CURLING8_TIME_MS, DOWNHILL4_TIME_MS, FIVEHANDS_TIME_MS, HOMERUN10_TIME_MS, INKBRIDGE_ANCHORS_TIME_MS, MAHJONG_TWO_TIME_MS, REVEAL_MS, ROUND_MS, type PuzzleCategory, type PuzzleData, type PuzzleType } from "./types";
 // A plain path: the build reads this file too (offline/swPlugin.ts), where "@/" means nothing.
 import { gameTheme, type GameTheme } from "../fx/theme";
 
@@ -114,7 +114,20 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   // Joe's decision (22 Dec 2026, docs/gameplay/games/reaction.md; made 24 Dec): Flash is out of all new play now Hundred Metres
   // and True Colours are in. Its stored rounds replay and grade as before.
   "reaction",
+  // Joe's decision (26 Dec 2026, docs/roster-moves-dec26.md): Slider. Its stored rounds replay and grade as before.
+  "wordslide",
 ]);
+
+/**
+ * Practice only (Joe, 26 Dec 2026; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
+ * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
+ * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
+ * comments in RETIRED_TYPES that say "practice only" mean retired.)
+ */
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours"]);
+
+/** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
+export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;
@@ -195,7 +208,7 @@ export function isLiveType(type: unknown): type is PuzzleType {
   return typeof type === "string" && Object.prototype.hasOwnProperty.call(PUZZLE_CATALOGUE, type);
 }
 
-/** True for types kept only for practice. */
+/** True for a retired game: out of the app, Practice included (practice only games are PRACTICE_ONLY_TYPES). */
 export function isRetired(type: PuzzleType): boolean {
   // Read from the set itself (the one switch), so nothing can disagree with it.
   return RETIRED_TYPES.has(type);
@@ -207,6 +220,16 @@ export function isRetired(type: PuzzleType): boolean {
  */
 export function isPlayable(type: unknown): type is PuzzleType {
   return isLiveType(type) && !isRetired(type);
+}
+
+/** True for a playable game that new rounds are dealt from: not retired and not practice only. */
+export function isDealt(type: PuzzleType): boolean {
+  return isPlayable(type) && !PRACTICE_ONLY_TYPES.has(type);
+}
+
+/** True for a game Ranked deals. */
+export function isRanked(type: PuzzleType): boolean {
+  return isDealt(type) && !RANKED_OUT_TYPES.has(type);
 }
 
 /** Every type still in rotation. */
@@ -225,9 +248,14 @@ export function puzzleCategories(): PuzzleCategory[] {
   return Array.from(new Set(ACTIVE_PUZZLE_TYPES.map((t) => PUZZLE_CATALOGUE[t].category)));
 }
 
-/** Non-retired types in a category — what every draw and list reads. */
+/** Non-retired types in a category, practice only games included: what every list reads (a deal: dealtTypesInCategory). */
 export function typesInCategory(category: PuzzleCategory): PuzzleType[] {
   return ACTIVE_PUZZLE_TYPES.filter((t) => PUZZLE_CATALOGUE[t].category === category);
+}
+
+/** The games of a category new rounds are dealt from: what every draw reads, in the same order. */
+export function dealtTypesInCategory(category: PuzzleCategory): PuzzleType[] {
+  return typesInCategory(category).filter(isDealt);
 }
 
 /** Includes retired types; for practice listings only. */
@@ -257,20 +285,39 @@ export function typeTimeLimitMs(type: PuzzleType): number {
  * (review docs/design/game-reviews/); clock-display-check deals each game and fails if this map drifts.
  */
 export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
-  numline: 90_000,
+  // "Game changes, Puzzles A" (26 Dec 2026, puzzlesA.ts): each game's shorter Normal clock.
+  numhunt: 45_000,
+  cups: 74_000,
+  numpyramid: 70_000,
+  numline: 70_000,
+  wordsearch: 90_000,
   gravity: 120_000,
   spotdiff: 60_000,
   // Matchmaker's play (pairPlay, 22 Dec 2026) deals Normal on a 96 s clock.
   pairmatch: 96_000,
   // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
   sudoku: 120_000,
-  // Spacewalk's crossRev 18 (the cargo run, 22 Dec 2026) deals every level on a 90 s run.
-  cross: 93_000,
+  // Spacewalk's crossRev 19 (the timetable, 26 Dec 2026) deals every level on a 75 s run (crossRev 18: 90 s, stored with it).
+  cross: 78_000,
   // Flightpath's live deal is a 60 s run and Ball Tracker's a 60 s round (24 Dec 2026, clock-display-check).
   bullseye: 63_000,
   balltrack: 60_000,
-  // Downhill's downhillRev 3 (the long mountain, 23 Dec 2026) deals every level on a 120 s run.
-  downhill: DOWNHILL3_TIME_MS,
+  // Pipeline's pipesRev 7 and Heave's pushRev 6 (26 Dec 2026, puzzlesB.ts), Normal's clocks.
+  pipes: 75_000,
+  push: 90_000,
+  // Codebreaker with two free rows (codebreakerRev 3) and Trail on its smaller grid (trailRev 2), both 26 Dec 2026.
+  codebreaker: 75_000,
+  trail: 75_000,
+  // Curl Champ's curlRev 8 (four stones, 26 Dec 2026) deals every level on the player's own 70 s.
+  curling: CURLING8_TIME_MS,
+  // Mahjong's mahjongRev 7 (two bridges, 26 Dec 2026) deals every level on a 75 s run.
+  mahjong: MAHJONG_TWO_TIME_MS,
+  // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
+  downhill: DOWNHILL4_TIME_MS,
+  // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
+  homerun: HOMERUN10_TIME_MS,
+  // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) deals every level on a 75 s run.
+  inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

@@ -11,7 +11,7 @@
  *  4. the phone's reading of a finger (homerunSwipe.ts): a rest or a slow drift is no swing, the speed and the direction
  *     come out right at 60 and 120 touches a second, whatever the wait before the flick;
  *  5. strikes, walks and an untouched run as before; the replay and tampering; the grader stores 200;
- *  6. rooms deal homerunRev 9 with its words; the pin `homerunPreSwipe` deals homerunRev 8 with its own; no intro demo
+ *  6. with the pin `arcadePreB` (rooms deal homerunRev 10 since 26 Dec 2026), homerunRev 9 is dealt with its words; the pin `homerunPreSwipe` deals homerunRev 8 with its own; no intro demo
  *     plays until one is recorded on homerunRev 9; the stage has no stroke buttons on homerunRev 9.
  *
  *   bun scripts/homerun-v9-check.ts
@@ -182,6 +182,8 @@ for (const level of HR_LEVELS) for (const style of HR_STYLES) {
 // 6. Rooms, words, the demo and the stage.
 {
   const words = () => JSON.stringify(PUZZLE_INSTRUCTIONS.homerun);
+  // Rooms deal homerunRev 10 since 26 Dec 2026 (arcade-b-check); this check keeps proving homerunRev 9 under its era pin.
+  const preB = setDealPin("arcadePreB", true);
   for (const level of HR_LEVELS) {
     const p = generateHomerun(level);
     check(p.homerunRev === HOMERUN_REV_9 && HOMERUN_DEAL_V8[level].includes(p.seed), `rooms deal homerunRev 9 at ${level} from the proved deal`);
@@ -191,6 +193,7 @@ for (const level of HR_LEVELS) for (const style of HR_STYLES) {
   const was = setDealPin("homerunPreSwipe", true);
   check(generateHomerun("hard").homerunRev === HOMERUN_REV_8 && /Contact or Power/.test(words()), "pin homerunPreSwipe: homerunRev 8 with its own words");
   setDealPin("homerunPreSwipe", was);
+  setDealPin("arcadePreB", preB);
   const stage = readFileSync("src/puzzles/homerun.tsx", "utf8");
   check(/footer=\{[^{}]*v9 \? undefined : v7 \? swingRow7/.test(stage) && /discreteTick=\{v9 \? readSwipe : noSwipe\}/.test(stage), "stage: no stroke buttons on homerunRev 9, and every swipe is read");
 }

@@ -33,6 +33,12 @@ export async function readOwedRewards(
   return { data: data ?? [], error };
 }
 
+/** Whether one reward is still owed. */
+export async function readOwes(client: Db, input: { userId: string; kind: string; key: string }): Promise<Result<boolean>> {
+  const { data, error } = await client.from("owed_rewards").select("key").eq("user_id", input.userId).eq("kind", input.kind).eq("key", input.key).limit(1);
+  return { data: (data ?? []).length > 0, error };
+}
+
 export async function deleteOwedReward(client: Db, row: Pick<OwedRewardRow, "user_id" | "kind" | "key">): Promise<Result<boolean | null>> {
   const { data, error } = await client.rpc("owed_reward_paid", { p_user_id: row.user_id, p_kind: row.kind, p_key: row.key });
   return { data: typeof data === "boolean" ? data : null, error };

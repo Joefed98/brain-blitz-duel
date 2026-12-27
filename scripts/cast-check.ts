@@ -37,9 +37,9 @@ const ok = (v: boolean, what: string): void => {
 /** Rounding alone: one level in each of three channels, twice (the picture, then the frame). */
 const LEVEL = 3;
 const MEAN = 0.5;
-/** The 3D Captain's visor and bolt carry a soft glow, added to what is under it, so where it runs into white the two can't
+/** The 3D Captain's visor and bolt carry a soft glow, added to what is under it, and the edge where it passes behind him is worked out, so the two can't always
  *  match to the level: at most this share of him, and this far (of 255). */
-const GLOW = { off: 0.04, level: 12 };
+const GLOW = { off: 0.01, level: 12 };
 
 /** The games whose player is Captain Joulz, and the files that draw him in each. A new one must be added here to pass. */
 const HERO_GAMES: Record<string, string[]> = {
@@ -73,13 +73,17 @@ if (PART === 1) {
   const items = (JSON.parse(readFileSync("docs/art/wave-6/catalogue.json", "utf8")) as { items: { id: string; name: string; kind: string; finish_or_note: string }[] }).items;
   ok(items.map((i) => i.id).join() === CHARACTER_IDS.map((id) => CAST[id].item).join(), "the catalogue and the cast name the same characters");
   const flat = readdirSync("src/lib/arcade/captain2d").filter((f) => f.endsWith(".data.ts") && !f.endsWith("Large.data.ts")).map((f) => f.slice(0, -8)).sort();
+  // Counted from the Captain's own model, so a change to it can't leave the cast's colours on the wrong plates.
+  const glb = readFileSync("public/3d/captain/captain.glb");
+  const model = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString()) as { meshes: { primitives: { attributes: { POSITION: number } }[] }[]; accessors: { count: number }[] };
+  const corners = model.meshes.flatMap((m) => m.primitives).reduce((n, p) => n + model.accessors[p.attributes.POSITION]!.count, 0);
   for (const who of CHARACTER_IDS) {
     const c = CAST[who];
     const row = items.find((i) => i.id === c.item);
     ok(row?.name === c.name && row.finish_or_note === c.finish && row.kind === "character", `${who}: the catalogue says otherwise`);
     ok(Object.keys(CAST_SUITS[who]).sort().join() === flat.join(), `${who}: a suit for every drawing of the Captain`);
     for (const view of flat) ok(existsSync(`public/captain/cast/${who}/${view}.webp`), `${who}: no ${view} picture`);
-    ok(readFileSync(`public${CAST_MODEL_URL[who].split("?")[0]}`).length === 26_034, `${who}: a colour for every corner of the model`);
+    ok(readFileSync(`public${CAST_MODEL_URL[who].split("?")[0]}`).length === corners * 3, `${who}: a colour for every corner of today's model (rebuild with scripts/three-art/cast/suit3d.py)`);
     ok(existsSync(`public${CAST_SHEETS.downhill[who].split("?")[0]}`), `${who}: no Downhill sheet`);
     for (const v of ["full", "head"]) ok(existsSync(`public/captain/cast/${who}/${v}.webp`), `${who}: no ${v} picture for the Squad page`);
   }
@@ -212,6 +216,7 @@ const jobs: Job[] = CHARACTER_IDS.flatMap((who): Job[] => [
 ])
   .filter((_, i) => i % PARTS === PART - 1)
   .filter((j) => !ONLY || j.name.includes(ONLY));
+ok(jobs.length > 0, `no part of the check is called "${ONLY}"`);
 const work = async (): Promise<void> => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     const page = await browser.newPage();

@@ -288,7 +288,7 @@ Already sounded: gravity flip (`flip.flip`), crash into the pool (`flip.crash`).
 | Cue | Trigger | Looks like | Plays today | Per round | Length |
 |---|---|---|---|---|---|
 | `inkbridge.goldStar` | The coin passes through the gold star (inkRev 4 only: rooms deal inkRev 7, so stored and practice rev-4 rounds) | A gold ring round the coin and a PERFECT pop | `pop.perfect.mp3` | 0 (rev 4: 2–10) | 400 ms |
-| `inkbridge.allLevels` | All 10 levels cleared | FULL CLEAR banner, confetti | `banner.fullClear.mp3` | 0–1 | 1200 ms |
+| `inkbridge.allLevels` | Every level cleared (six on inkRev 20, ten before) | FULL CLEAR banner, confetti | `banner.fullClear.mp3` | 0–1 | 1200 ms |
 | `inkbridge.release` | The coin is released | The coin drops and its gold trail starts | `marble.release.mp3` | 10–20 | 200 ms |
 | `inkbridge.fail` | A level fails off the bottom, stalled or by dropping again | The coin's ghost fades | `move.softFall.mp3` | 0–5 | 300 ms |
 | `inkbridge.inkOut` | The pre-release ink cap is reached | The ink meter and pen tip pulse red | `ui.nope.mp3` | 0–5 | 250 ms |

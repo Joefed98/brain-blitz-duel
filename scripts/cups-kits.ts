@@ -13,7 +13,7 @@
  *  - spam: the leftmost cup the moment the cups stop, every round.
  */
 import { seededRng } from "../src/lib/duel/seededRng";
-import { CUPS_INTRO_MS, CUPS_PICK_MS, CUPS_RESULT_MS, cupsAnswerOf, cupsOpenMs, encodeCupsLog, type CupsPick, type CupsPuzzleData } from "../src/lib/duel/cups";
+import { CUPS_INTRO_MS, CUPS_PICK_MS, CUPS_RESULT_MS, cupsAnswerOf, cupsHeatOf, cupsOpenMs, encodeCupsLog, type CupsPick, type CupsPuzzleData } from "../src/lib/duel/cups";
 
 export const CUPS_KIT_LEVELS = ["nothing", "random", "spam", "weak", "average", "good", "great", "near", "perfect"] as const;
 export type CupsKit = (typeof CUPS_KIT_LEVELS)[number];
@@ -42,41 +42,51 @@ export const CUPS_PEOPLE: Readonly<Record<"weak" | "average" | "good" | "great" 
   perfect: { lose: 0, losePer100: 0, comfortMs: 0, losePerCup: 0, fooled: 0, latMs: 400, latSd: 0 },
 };
 
+/** When round `r` opens, and where the next one starts after a pick (or the window's end) at `at`: cupsRev 3's heats keep their own beat. */
+function openAt(p: CupsPuzzleData, r: number, start: number): number {
+  const h = cupsHeatOf(p);
+  return h ? h.introMs + h.heatMs * (r + 1) - h.resultMs - h.pickMs : cupsOpenMs(start, p.rounds[r]!);
+}
+
 /** The kit's picks on a stored run (each a slot and a round-clock ms; the run's pacing follows them). */
 export function cupsKitPicks(p: CupsPuzzleData, kit: CupsKit, seed: number): CupsPick[] {
   const rng = seededRng((seed * 2654435761) ^ CUPS_KIT_LEVELS.indexOf(kit) * 97);
   const picks: CupsPick[] = [];
   if (kit === "nothing") return picks;
   let start = CUPS_INTRO_MS;
-  for (const round of p.rounds) {
-    const open = cupsOpenMs(start, round);
+  const window = cupsHeatOf(p)?.pickMs ?? CUPS_PICK_MS;
+  for (const [r, round] of p.rounds.entries()) {
+    const open = openAt(p, r, start);
     let slot: number;
     let at: number;
     if (kit === "random") {
       slot = rng.below(round.cups);
-      at = open + rng.below(CUPS_PICK_MS);
+      at = open + rng.below(window);
     } else if (kit === "spam") {
       slot = 0;
       at = open;
     } else {
       const person = CUPS_PEOPLE[kit];
       let tracked = round.start;
-      for (const [a, b, fake] of round.moves) {
+      for (const move of round.moves) {
+        const fake = move[2];
+        // Two pairs at once (cupsRev 3): the eye has the pair the charge's cup is in, or neither.
+        const [a, b] = move.length === 5 && (tracked === move[3] || tracked === move[4]) ? [move[3], move[4]] : move;
         if (tracked !== a && tracked !== b) continue;
         const other = tracked === a ? b : a;
         if (fake) {
           if (rng.next() < person.fooled) tracked = other;
           continue;
         }
-        const pLose = person.lose + person.losePer100 * Math.max(0, (person.comfortMs - round.swapMs) / 100) + person.losePerCup * (round.cups - 3);
+        const pLose = person.lose * (move.length === 5 ? 1.5 : 1) + person.losePer100 * Math.max(0, (person.comfortMs - round.swapMs) / 100) + person.losePerCup * (round.cups - 3);
         tracked = rng.next() < pLose ? (rng.next() < 0.5 ? tracked : other) : other;
       }
       slot = tracked;
       const z = (rng.next() + rng.next() + rng.next() - 1.5) * 2;
       at = open + Math.max(150, Math.round(person.latMs + z * person.latSd));
     }
-    if (at > open + CUPS_PICK_MS) {
-      start = open + CUPS_PICK_MS + CUPS_RESULT_MS;
+    if (at > open + window) {
+      start = open + window + CUPS_RESULT_MS;
       continue;
     }
     picks.push({ slot, t: at });
@@ -93,8 +103,8 @@ export function cupsKitLog(p: CupsPuzzleData, kit: CupsKit, seed: number): strin
 export function cupsPerfectPicks(p: CupsPuzzleData, latMs = 300): CupsPick[] {
   const picks: CupsPick[] = [];
   let start = CUPS_INTRO_MS;
-  for (const round of p.rounds) {
-    const at = cupsOpenMs(start, round) + latMs;
+  for (const [r, round] of p.rounds.entries()) {
+    const at = openAt(p, r, start) + latMs;
     picks.push({ slot: cupsAnswerOf(round), t: at });
     start = at + CUPS_RESULT_MS;
   }

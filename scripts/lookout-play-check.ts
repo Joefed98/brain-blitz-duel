@@ -12,6 +12,7 @@
  *  5. The deal: the stamp, the same for everyone, the guide the level shows, the message and places on the server only.
  */
 import { isEverydayWord } from "../src/lib/duel/dictionary.server";
+import { pinPrePuzzlesA } from "../src/lib/duel/puzzlesA";
 import { mergePuzzle, splitPuzzle } from "../src/lib/duel/secrets";
 import type { WordSearchPuzzleData } from "../src/lib/duel/types";
 import { checkLookoutSpacing, decodeLookout, encodeLookout, gapsOf, LOOKOUT_PLAY, LOOKOUT_PLAY_INSTRUCTIONS, spaced } from "../src/lib/duel/wordPlay/lookout";
@@ -23,6 +24,8 @@ import { boardFault } from "./lookout-play-bank";
 import { checker, gradeAt, playDeal, PLAY_LEVELS, withDrafts } from "./word-play-lib";
 
 const { ok, done } = checker("lookout-play-check");
+// wordSearchRev 9 (26 Dec 2026) is puzzles-a-check's: this check stays on wordSearchRev 8.
+pinPrePuzzlesA(true);
 
 /* 1 and 3. Every board. */
 const PACE = { readMs: 3_000, wordMs: { easy: 6_500, normal: 6_000, hard: 5_000, expert: 5_500 }, gapMs: 900, readMessageMs: 5_000 };

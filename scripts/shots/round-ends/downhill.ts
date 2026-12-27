@@ -1,11 +1,11 @@
 /**
- * Downhill's round ends by real play on downhillRev 3, as the input log. The win is the oracle's own run; the losses are
+ * Downhill's round ends by real play on the live stamp, as the input log. The win is the oracle's own run; the losses are
  * straight down the hill past the gates (penalty), a run that makes every gate but slows until its first split is behind
  * par (slower), and one so slow from the start that it never reaches a split (the clock). Mid-play is the hardest
  * turn past a gate on the oracle's line, held still for the picture.
  */
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { DH_INPUT_LEAN, DH_LEAN_MAX, downhillGameFor, downhillStep, type DownhillState } from "../../../src/lib/arcade/downhill";
+import { DH_INPUT_LEAN, DH_LEAN_MAX, downhillGameFor, downhillStep, DOWNHILL_REV, type DownhillState } from "../../../src/lib/arcade/downhill";
 import { DV_PX_PER_M } from "../../../src/lib/arcade/downhillView";
 import { downhillSetback } from "../../../src/lib/roundEnd/downhillSetback";
 import { downhillLineLean, downhillObjectives, downhillOracleEvents, ORACLE_LINE } from "../../downhill-oracle";
@@ -19,8 +19,8 @@ const lean = (s: DownhillState, a: number): ArcadeInputEvent | null => (a === s.
 
 /** The oracle's run to `from` gates, then every gate still made but as slowly as the hill allows: wide to a side, then back. */
 export function downhillSlow(seed: number, level: Level, from: number): { events: ArcadeInputEvent[]; state: DownhillState } {
-  const g = downhillGameFor(level, 3), start = g.init(seed) as DownhillState, objs = downhillObjectives(start).filter((o) => o.kind === "gate"), line = { ...ORACLE_LINE, gold: false };
-  const quick = new Map((from ? downhillOracleEvents(seed, level, 2, undefined, 3).events : []).map((e) => [e.t, e])), events: ArcadeInputEvent[] = [];
+  const g = downhillGameFor(level, DOWNHILL_REV), start = g.init(seed) as DownhillState, objs = downhillObjectives(start).filter((o) => o.kind === "gate"), line = { ...ORACLE_LINE, gold: false };
+  const quick = new Map((from ? downhillOracleEvents(seed, level, 2, undefined, DOWNHILL_REV).events : []).map((e) => [e.t, e])), events: ArcadeInputEvent[] = [];
   const plan = (s0: DownhillState): number => {
     let best = 0, top = -Infinity;
     for (const side of [-DH_LEAN_MAX, DH_LEAN_MAX]) for (const hold of [0, 10, 20, 40, 60, 90, 130, 170]) {
@@ -61,7 +61,7 @@ export function downhillSlow(seed: number, level: Level, from: number): { events
 }
 /** He leans once and goes where the hill takes him. */
 export function downhillAstray(seed: number, level: Level): { events: ArcadeInputEvent[]; state: DownhillState } {
-  const g = downhillGameFor(level, 3), events: ArcadeInputEvent[] = [{ t: 2, k: DH_INPUT_LEAN, a: DH_LEAN_MAX, b: 0, c: 0, d: 0 }];
+  const g = downhillGameFor(level, DOWNHILL_REV), events: ArcadeInputEvent[] = [{ t: 2, k: DH_INPUT_LEAN, a: DH_LEAN_MAX, b: 0, c: 0, d: 0 }];
   let s = g.init(seed) as DownhillState;
   while (!g.isOver(s)) s = g.step(s, s.tick === 1 ? events[0]! : null) as DownhillState;
   return { events, state: s };
@@ -106,7 +106,7 @@ const loss = (id: keyof typeof DOWNHILL_LOSSES) => (p: FullPuzzle): AuditInput =
 export default {
   easy: { level: "easy", play: atGate },
   expert: { level: "expert", play: toTurn },
-  win: { audit: (p) => ({ events: downhillOracleEvents(deal(p).seed, deal(p).level, 2, undefined, 3).events }) },
+  win: { audit: (p) => ({ events: downhillOracleEvents(deal(p).seed, deal(p).level, 2, undefined, DOWNHILL_REV).events }) },
   "loss-clock": { audit: loss("loss-clock") },
   "loss-penalty": { audit: loss("loss-penalty") },
   "loss-slower": { audit: loss("loss-slower") },

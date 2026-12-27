@@ -9,13 +9,14 @@
  * which needs W3b's recorded matches to hold more than one recorded seat (docs/rated/multiplayer.md, open question).
  * Until then a short group keeps searching, labelled with its wait.
  */
-import { claimQueue, readWaiting, type RatedMatchPlayerRow, type RatedMatchRow } from "@/lib/data/rated.server";
+import { claimQueue, readWaitingNear, type RatedMatchPlayerRow, type RatedMatchRow } from "@/lib/data/rated.server";
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { orThrow } from "@/lib/duel/dbError";
-import { FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
+import { BAND_MAX, FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
 import type { RatedSettlement } from "@/lib/rated/ratingsAdapter.server";
 import { placeFactOf } from "@/lib/duel/placeRule";
+import { liveVerdict } from "@/lib/duel/roundRank";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 
 import { groupFor } from "./queue";
@@ -32,7 +33,7 @@ export async function pollMultiQueue(
 ): Promise<Poll> {
   const size = FORMAT_PLAYERS[me.format];
   const waitedMs = nowMs - me.joinedAtMs;
-  const waiting = orThrow(await readWaiting(client, me.format, me.choice), "rated queue")
+  const waiting = orThrow(await readWaitingNear(client, me, BAND_MAX), "rated queue")
     .map((r): QueueEntry | null =>
       isRatedFormat(r.format) && isRatedChoice(r.choice)
         ? { userId: r.user_id, format: r.format, choice: r.choice, rating: r.rating, joinedAtMs: Date.parse(r.joined_at), placement: r.placement }
@@ -75,7 +76,7 @@ export function multiSettlement(input: {
   if (!isMultiSize(size) || !isRatedChoice(input.match.choice)) throw new Error("Not a 4- or 8-player match.");
   const rowOf = (slot: number, i: number) => input.results.find((r) => r.player_slot === slot && r.round_number === i + 1);
   const seatOf = (slot: number) => `slot:${slot}`;
-  const games: GameScore[][] = input.puzzles.map((_, i) => input.players.map((p) => ({ seatId: seatOf(p.slot), score: rowOf(p.slot, i)?.score ?? 0, place: placeFactOf(rowOf(p.slot, i)?.extra) })));
+  const games: GameScore[][] = input.puzzles.map((_, i) => input.players.map((p) => ({ seatId: seatOf(p.slot), score: rowOf(p.slot, i)?.score ?? 0, place: placeFactOf(rowOf(p.slot, i)?.extra), match: liveVerdict(rowOf(p.slot, i)?.extra) })));
   const rows = finalPlacings(size, input.players.map((p) => seatOf(p.slot)), games);
   const userOfSeat = new Map(input.players.map((p) => [seatOf(p.slot), p.user_id]));
   const leavers = (input.leavers ?? []).filter((l) => input.players.some((p) => p.user_id === l.userId));
@@ -101,7 +102,8 @@ export function multiSettlement(input: {
       });
       // The placing facts, for the phones' own points a game (the grades themselves never reach them).
       const places = extras.map((e) => placeFactOf(e) ?? null);
-      return { userId: p.user_id, slot: p.slot, ratingBefore: p.rating_before, placement: p.placement, scores, ...(places.some((f) => f) ? { places } : {}), timesMs: scores.map(() => 0), extras, gamesWon: 0, total: scores.reduce((a, b) => a + b, 0) };
+      const matches = extras.map(liveVerdict);
+      return { userId: p.user_id, slot: p.slot, ratingBefore: p.rating_before, placement: p.placement, scores, ...(places.some((f) => f) ? { places } : {}), ...(matches.some(Boolean) ? { matches } : {}), timesMs: scores.map(() => 0), extras, gamesWon: 0, total: scores.reduce((a, b) => a + b, 0) };
     }),
     games: input.puzzles.map((p) => ({ type: p.type, signature: gameVersionOf(p), winner: "draw" as const })),
     winner: "draw",

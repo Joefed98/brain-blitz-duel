@@ -15,12 +15,16 @@ import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { placeSeatsOf, stampPlaceSeats } from "./placeRule";
 import { scoringModeFor } from "./roomScoring.server";
 import { DEFAULT_SCORING_MODE, roomScoringMode } from "./scoringMode";
-import { typesInCategory } from "./catalogue";
+import { dealtTypesInCategory } from "./catalogue";
 import { puzzleCloseReason } from "./roomClose";
 import { isKnockedOut, knockoutStateOf, stillInPlayers } from "./roomFormats/knockout";
 import { generateRoomCode } from "./puzzles";
 import { linkRoomState } from "./roomLink";
 import { mergePuzzle, splitPuzzle } from "./secrets";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
+import { crowdFieldOf } from "@/lib/live/crowd/round";
+import { liveFieldOf } from "@/lib/live/field/round";
+import { isLiveRound } from "@/lib/live/attempt/round";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
@@ -639,7 +643,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     // category rule exactly (roomRoundCount rounds shared between the selected categories).
     const stored = readRoomSettings(room.selected_categories);
     const categories = stored.legacy ? normaliseCategories(room.selected_categories) : stored.categories;
-    if (!categories.some((category) => typesInCategory(category).length > 0)) {
+    if (!categories.some((category) => dealtTypesInCategory(category).length > 0)) {
       await releaseRoomDeal(client, room.id, claim.claimed_at);
       return {
         ok: false as const,
@@ -846,9 +850,9 @@ export const setRoomModesFn = createServerFn({ method: "POST" })
  */
 export const setRoomSettingsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string; picks: string[]; rounds: number; scoring?: string; level?: string; mode?: string; extras?: string[]; joulz?: boolean }) => {
+  .inputValidator((input: { roomId: string; picks: string[]; rounds: number; scoring?: string; level?: string; mode?: string; extras?: string[]; joulz?: boolean; party?: boolean; showLastRound?: boolean }) => {
     const b = record(input);
-    return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), picks: listOf(b["picks"], LIST_MAX, (x, f) => text(x, SHORT_MAX, f), "picks"), rounds: numIn(b["rounds"], -NUMBER_MAX, NUMBER_MAX, "rounds"), scoring: optional(b["scoring"], (x) => text(x, SHORT_MAX, "scoring")), level: optional(b["level"], (x) => text(x, SHORT_MAX, "level")), mode: optional(b["mode"], (x) => text(x, SHORT_MAX, "mode")), extras: optional(b["extras"], (x) => listOf(x, LIST_MAX, (y, f) => text(y, SHORT_MAX, f), "extras")), joulz: optional(b["joulz"], (x) => bool(x, "joulz")) });  })
+    return compact({ party: optional(b["party"], (x) => bool(x, "party")), showLastRound: optional(b["showLastRound"], (x) => bool(x, "showLastRound")), roomId: text(b["roomId"], ID_MAX, "roomId"), picks: listOf(b["picks"], LIST_MAX, (x, f) => text(x, SHORT_MAX, f), "picks"), rounds: numIn(b["rounds"], -NUMBER_MAX, NUMBER_MAX, "rounds"), scoring: optional(b["scoring"], (x) => text(x, SHORT_MAX, "scoring")), level: optional(b["level"], (x) => text(x, SHORT_MAX, "level")), mode: optional(b["mode"], (x) => text(x, SHORT_MAX, "mode")), extras: optional(b["extras"], (x) => listOf(x, LIST_MAX, (y, f) => text(y, SHORT_MAX, f), "extras")), joulz: optional(b["joulz"], (x) => bool(x, "joulz")) });  })
   .handler(async ({ data, context }) => {
     const client = await db();
     await requireParticipant(client, data.roomId, context.userId);
@@ -860,6 +864,8 @@ export const setRoomSettingsFn = createServerFn({ method: "POST" })
       ...(data.level !== undefined ? { level: data.level } : {}),
       // The room's format (stage 9; roomFormats/format.ts): refused while formats are off.
       ...(data.mode !== undefined ? { format: { mode: data.mode, extras: data.extras ?? [] } } : {}),
+      // A party room (live/lastRound.ts): refused while party rooms are off.
+      ...(data.party ? { party: { showLastRound: data.showLastRound !== false } } : {}),
       ...(data.scoring !== undefined ? { scoring: data.scoring } : {}),
       // The Joulz final round's switch (roomSettings.ts `joulz`).
       ...(data.joulz !== undefined ? { joulz: data.joulz } : {}),
@@ -1185,7 +1191,16 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
               props: { round, level: puzzleLevel(puzzle) },
             })),
           );
+        // A round played live: who plays it, on what terms and by when is fixed now (live/attempt/).
+        if (at && isLiveRound(puzzle))
+          await (await import("@/lib/live/attempt/attempt.server")).attemptOf(client, { ...room, phase: "puzzle", phase_started_at: at });
       }
+      return { ok: true };
+    }
+
+    // A round played live ends with its match, or once no result can come any more; never on this clock (live/attempt/).
+    if (room.phase === "puzzle" && isLiveRound(puzzle)) {
+      await (await import("@/lib/live/attempt/attempt.server")).liveRoundPending(client, room, Date.now());
       return { ok: true };
     }
 
@@ -1266,6 +1281,8 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     const b = record(input);
     return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), roundNumber: whole(b["roundNumber"], 0, COUNT_MAX, "roundNumber"), answer: text(b["answer"], ANSWER_MAX, "answer"), msRemaining: numIn(b["msRemaining"], -NUMBER_MAX, NUMBER_MAX, "msRemaining"), extra: maybe(b["extra"], (x) => sizedRecord(x, EXTRA_MAX, "extra")) as SubmitExtra | undefined, clientVersion: optional(b["clientVersion"], (x) => text(x, SHORT_MAX, "clientVersion")), inputType: optional(b["inputType"], (x) => text(x, SHORT_MAX, "inputType")) });  })
   .handler(async ({ data, context }) => {
+    // Before any read of the database: a slow one never makes an answer late.
+    const arrivedAt = Date.now();
     const client = await db();
     const player = await requireParticipant(client, data.roomId, context.userId);
     if (playerHasLeft(player)) return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
@@ -1297,24 +1314,34 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
     const puzzle: PuzzleData = mergePuzzle(pub, priv);
 
+    // A round played live is stored by the live server's call alone (src/lib/live/field/settle.server.ts, crowd/settle.server.ts).
+    if (liveFieldOf(puzzle) || crowdFieldOf(puzzle)) return { ok: false as const, message: "This round is scored by the match itself." };
+
     // The same grade practice gives, timed by the server's receipt (roomGrade.server.ts).
     const { gradeRoomAnswer } = await import("./roomGrade.server");
+    const { gradeSeen } = await import("./roomGrade.server");
+    // A match dealt with the fair-play rule (fairRule.ts): what was played in time, timed from the round's own start.
+    const { fairAnswer, runStillOwesMs } = await import("./fairPlay.server");
+    const fair = await fairAnswer(client, room, player.player_slot, data.roundNumber, puzzle, data, arrivedAt);
     const receivedAt = Date.now();
-    const { graded, clamped, serverMs, msLeft } = gradeRoomAnswer(
-      puzzle,
-      { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt },
-      data.answer,
-      data.msRemaining,
-      data.extra,
-    );
+    let grade = fair
+      ? gradeSeen(puzzle, { ...fair, arrivedMs: fair.arrivedMs - fair.startMs }, fair.seen, fair.asked)
+      : gradeRoomAnswer(puzzle, { phase: room.phase, phaseStartedAt: room.phase_started_at ?? room.round_started_at, nowMs: receivedAt }, data.answer, data.msRemaining, data.extra);
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): an answer in the puzzle phase, timed from it.
     if (room.phase === "puzzle") {
       const { noteSlowArcadeRun } = await import("@/lib/round/wallClock.server");
       noteSlowArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, roomId: room.id, playerId: context.userId });
       // The early-arrival trial (L8, log only): a run that arrived before its own play could have finished.
       const { noteEarlyArcadeRun } = await import("@/lib/round/wallClock.server");
-      noteEarlyArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, extra: graded.extra as Record<string, unknown> | null | undefined, roomId: room.id, playerId: context.userId });
+      noteEarlyArcadeRun({ mode: "room", puzzle, startMs: room.phase_started_at ? Date.parse(room.phase_started_at) : null, nowMs: receivedAt, extra: grade.graded.extra as Record<string, unknown> | null | undefined, roomId: room.id, playerId: context.userId });
     }
+    // Under the rule a run counts once its own length has passed: the phone is told how long is left and sends it again.
+    const owesMs = fair ? runStillOwesMs(puzzle, fair, grade.graded.extra as Record<string, unknown> | null | undefined) : 0;
+    if (fair && owesMs > 0) {
+      if (!fair.late) return { ok: false as const, message: "That run isn’t over yet.", waitMs: Math.ceil(owesMs) };
+      grade = gradeRoomAnswer(puzzle, fair.receipt, "", 0);
+    }
+    const { graded, clamped, serverMs, msLeft } = grade;
     if (clamped) {
       console.warn(
         `submit_answer: time claim ${data.msRemaining}ms beyond server ${Math.round(serverMs)}ms (room ${room.id}, round ${data.roundNumber})`,
@@ -1604,17 +1631,20 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     // last-seen times instead (presence.server.ts), and only to a player of the room.
     if (!isUuid(data.roomId)) return { ok: true as const };
     const client = await db();
-    const seen = await recordHeartbeat(client, data.roomId, context.userId, nowIso());
-    // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing.
+    // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing. Looked at
+    // before this beat is stored (26 Dec 2026): if both phones had gone, the first one back doesn't win by being first.
     const { reviewRatedRoom } = await import("@/lib/rated/rated.server");
     await reviewRatedRoom(client, data.roomId, Date.now());
+    const seen = await recordHeartbeat(client, data.roomId, context.userId, nowIso());
     if (!seen) return { ok: true as const };
     // Keyed by each player's public id for the phone (Security C1b): never an account id.
     const { seenForPhone } = await import("./presence.server");
     // The TV as the show (5 Dec 2026): a TV attached with its sound on takes the room's own sounds (tvShow.ts).
     const { tvAttachedFor } = await import("@/lib/tv/tv.server");
     const tv = await tvAttachedFor(client, data.roomId, Date.now()).catch(() => false);
-    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv };
+    // The show channel (docs/live/server-plan.md section 13): a TV is showing the room, so the phone opens its line. Off: nothing said.
+    const show = SHOW_CHANNEL_ENABLED && (await (await import("@/lib/live/show/app.server")).showWanted(client, data.roomId, Date.now()).catch(() => false));
+    return { ok: true as const, seen: await seenForPhone(client, data.roomId, seen), tv, ...(show ? { show: true as const } : {}) };
   });
 
 /**
@@ -1916,11 +1946,13 @@ export const checkWordFn = createServerFn({ method: "POST" })
       const puzzle = mergePuzzle(pub, priv);
       if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
       const { checkLookoutSpacing, LOOKOUT_SPACE } = await import("./wordPlay/lookout");
+      const { checkLookoutClues, LOOKOUT_CLUE, usesLookoutClues, withLookoutClue } = await import("./wordPlay/lookoutClues");
+      if (usesLookoutClues(puzzle) && (data.word === LOOKOUT_SPACE || data.word === LOOKOUT_CLUE)) return checkLookoutClues(puzzle, data.word, found, Array.isArray(data.path) ? data.path.map(Number) : []);
       if (data.word === LOOKOUT_SPACE) return checkLookoutSpacing(puzzle, found, Array.isArray(data.path) ? data.path.map(Number) : []);
       const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
       if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
       const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
-      return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
+      return withLookoutClue(puzzle, found, checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle)));
     }
     if (pub?.type === "wordhunt") {
       const { checkWordHuntPath } = await import("./wordHunt.server");
@@ -1977,6 +2009,9 @@ export const checkMovesFn = createServerFn({ method: "POST" })
       const { thiefAfterView } = await import("./wordThief.server");
       const { isWordThiefPuzzle } = await import("./wordThief");
       const merged = mergePuzzle(room.puzzles_public[data.roundNumber - 1]!, priv);
+      // Under the fair-play rule, not before this player's own answer is in or play has closed (fairPlay.server.ts).
+      const { maySeeSolution } = await import("./fairPlay.server");
+      if (!(await maySeeSolution(client, room, me.player_slot, data.roundNumber, merged, Date.now()))) return null;
       return isWordThiefPuzzle(merged) && merged.letters ? thiefAfterView(merged) : null;
     }
     if (
@@ -1992,6 +2027,10 @@ export const checkMovesFn = createServerFn({ method: "POST" })
     // The round's clock on the server (Word Thief's dripped letters): the puzzle phase's own start, as the phone's clock.
     const stamp = room.phase_started_at ?? room.round_started_at;
     const startMs = stamp ? Date.parse(stamp) : NaN;
-    return checkPuzzleMoves(mergePuzzle(pub, priv), data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
+    const puzzle = mergePuzzle(pub, priv);
+    // Under the fair-play rule the attempts are kept before the answer goes back (attempts.server.ts).
+    const { keepAttempts } = await import("./fairPlay.server");
+    if (!(await keepAttempts(client, { duelId: room.id, userId: context.userId, round: data.roundNumber, puzzle, moves: data.moves, arrivedMs: Date.now() }))) return null;
+    return checkPuzzleMoves(puzzle, data.moves, Number.isFinite(startMs) ? Date.now() - startMs : null);
   });
 

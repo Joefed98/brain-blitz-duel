@@ -43,7 +43,7 @@ import {
 import { CAPTAIN_3D_URL, CAPTAIN_BIND, CAPTAIN_BONES } from "./captain3d.data";
 import { CAPE_BOLT, capeSheet, captainBones, captainJoints, type CaptainJoints, type CaptainPose, type HandShape, type P3 } from "./captainPose";
 import { loadProps, type PropSet } from "./loader";
-import { CAST, characterNow, lumaOf, SUIT_MIX, suited, type CharacterId } from "@/lib/arcade/cast/cast";
+import { CAST, characterNow, SUIT_MIX, type CharacterId } from "@/lib/arcade/cast/cast";
 import { modelColours } from "@/lib/arcade/cast/castModel";
 
 interface Look extends MeshPhysicalMaterialParameters {
@@ -67,22 +67,22 @@ interface Look extends MeshPhysicalMaterialParameters {
 
 const LOOK = {
   cloth: { color: "#1B1E24", roughness: 0.86, metalness: 0, sheen: 1, sheenRoughness: 0.42, sheenColor: "#39424F", weave: 330, deep: 0.42, ao: 1 }, // design-lint-ignore: 3D game art
-  armour: { color: "#14171C", roughness: 0.34, metalness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.22, edge: "#79858F", wear: 0.62, scuff: 0.16 }, // design-lint-ignore: 3D game art
-  heavy: { color: "#20252C", roughness: 0.42, metalness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, edge: "#8D99A6", wear: 0.4, scuff: 0.16 }, // design-lint-ignore: 3D game art
+  armour: { color: "#1E2838", roughness: 0.29, metalness: 0.46, clearcoat: 0.68, clearcoatRoughness: 0.16, edge: "#79858F", wear: 0.62, scuff: 0.16 }, // design-lint-ignore: 3D game art
+  heavy: { color: "#2A3547", roughness: 0.35, metalness: 0.5, clearcoat: 0.35, clearcoatRoughness: 0.3, edge: "#8D99A6", wear: 0.4, scuff: 0.16 }, // design-lint-ignore: 3D game art
   dark: { color: "#0A0C0F", roughness: 0.6, metalness: 0.2, scuff: 0.1 }, // design-lint-ignore: 3D game art
   seal: { color: "#23282F", roughness: 0.58, metalness: 0, sheen: 0.4, sheenColor: "#4A5664" }, // design-lint-ignore: 3D game art
   glove: { color: "#15181D", roughness: 0.6, metalness: 0.02, sheen: 0.6, sheenRoughness: 0.5, sheenColor: "#39424F", weave: 420, deep: 0.2, edge: "#3C444E", wear: 0.08 }, // design-lint-ignore: 3D game art
   boot: { color: "#15181D", roughness: 0.44, metalness: 0.05, clearcoat: 0.25, clearcoatRoughness: 0.4, edge: "#59636E", wear: 0.5, scuff: 0.2 }, // design-lint-ignore: 3D game art
-  gold: { color: "#E39A18", roughness: 0.27, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2, edge: "#FFE6A0", wear: 0.5 }, // design-lint-ignore: 3D game art
-  cape: { color: "#E09B02", roughness: 0.78, metalness: 0, specularIntensity: 0.35, sheen: 0.25, sheenRoughness: 0.4, sheenColor: "#FFC21E", weave: 420, deep: 0.22, thin: 0.08 }, // design-lint-ignore: 3D game art
-  collar: { color: "#E09B02", roughness: 0.78, metalness: 0, specularIntensity: 0.35, sheen: 0.25, sheenRoughness: 0.4, sheenColor: "#FFC21E", weave: 420, deep: 0.22, thin: 0.08 }, // design-lint-ignore: 3D game art
-  capein: { color: "#C98A05", roughness: 0.78, metalness: 0, specularIntensity: 0.3, sheen: 0.2, sheenRoughness: 0.4, sheenColor: "#FFB81E", weave: 420, deep: 0.22, thin: 0.08, side: BackSide }, // design-lint-ignore: 3D game art
-  visor: { color: "#011A22", roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, own: "#10C8EE", ownK: 0.92, glass: true }, // design-lint-ignore: 3D game art
+  gold: { color: "#F1A82B", roughness: 0.22, metalness: 0.85, clearcoat: 0.4, clearcoatRoughness: 0.2, edge: "#FFE6A0", wear: 0.5 }, // design-lint-ignore: 3D game art
+  cape: { color: "#FFBC18", roughness: 0.78, metalness: 0, specularIntensity: 0.35, sheen: 0.25, sheenRoughness: 0.4, sheenColor: "#FFD652", weave: 420, deep: 0.22, thin: 0.08 }, // design-lint-ignore: 3D game art
+  collar: { color: "#FFBC18", roughness: 0.78, metalness: 0, specularIntensity: 0.35, sheen: 0.25, sheenRoughness: 0.4, sheenColor: "#FFD652", weave: 420, deep: 0.22, thin: 0.08 }, // design-lint-ignore: 3D game art
+  capein: { color: "#E4AB1D", roughness: 0.78, metalness: 0, specularIntensity: 0.3, sheen: 0.2, sheenRoughness: 0.4, sheenColor: "#FFCA32", weave: 420, deep: 0.22, thin: 0.08, side: BackSide }, // design-lint-ignore: 3D game art
+  visor: { color: "#011A22", roughness: 0.05, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, own: "#02DFFF", ownK: 1.4, glass: true }, // design-lint-ignore: 3D game art
   light: { color: "#06303A", roughness: 0.3, own: "#35E4FF", ownK: 1.5 }, // design-lint-ignore: 3D game art
   bolt: { color: "#000000", roughness: 1, specularIntensity: 0, own: "#FFBC18", ownK: 0.98 }, // design-lint-ignore: 3D game art
 } satisfies Record<string, Look>;
 type Surface = keyof typeof LOOK;
-const HALO = { visor: "#16C4EE", bolt: "#FF9E12" } as const; // design-lint-ignore: 3D game art
+const HALO = { visor: "#00E3FF", bolt: "#FF9E12" } as const; // design-lint-ignore: 3D game art
 
 const f = (n: number) => n.toFixed(5);
 /** The bolt cut in the shader, so its edge is crisp however coarse the cape's sheet is. */
@@ -93,11 +93,21 @@ const NOISE = `float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7
   float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 
+/** Who he is drawn as, and the soft glows in the air before him: where each is, how wide, how strong and its colour. */
+interface Worn {
+  who: CharacterId | null;
+  glows: { at: Vector3; size: number; k: number; his: Color }[];
+}
+const vec = (v: readonly number[]) => `vec3(${v.map(f).join(", ")})`;
+/** A glow's colour as a suit wears it, at the brightness it has on the screen: half as strong as the suit's own, so it stays a light. */
+const tint = (who: CharacterId) => `vec3 worn_(vec3 c) { const vec3 Y = vec3(0.299, 0.587, 0.114); float l = dot(c, Y); vec3 q = ${vec(CAST[who].light.map((v) => (v / 255) * (SUIT_MIX.suit / 2 + SUIT_MIX.light)))}; q -= dot(q, Y);
+  float lo = min(q.r, min(q.g, q.b)), hi = max(q.r, max(q.g, q.b)); return l + q * min(1.0, min(lo < 0.0 ? l / -lo : 1.0, hi > 0.0 ? (1.0 - l) / hi : 1.0)); }`;
+
 /**
  * One surface. The model's colours are its bake: red is how open the spot is, green how sharp an edge it stands on. `glow`
  * scales his own lights to the scene; `lite` is the software tier's, without the weave, the gloss and the reflections.
  */
-function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn: { who: CharacterId | null }): Material {
+function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn: Worn): Material {
   const { edge = "#000000", wear = 0, weave = 0, deep = 0, scuff = 0, ao = 0.9, own, ownK = 0, glass, thin = 0, sheenColor, side = FrontSide, ...p }: Look = LOOK[kind]; // design-lint-ignore: 3D game art
   const m = lite ? new MeshLambertMaterial({ color: p.color ?? 0, side }) : new MeshPhysicalMaterial({ side, ...p, ...(sheenColor ? { sheenColor: new Color(sheenColor) } : {}) });
   const print = kind === "cape";
@@ -119,9 +129,12 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn
           : glass
             ? // The light sits round the rim of the glass and falls away into the helmet, with the room's gleam on its curve.
               `{ vec3 nv = normalize(normal), ev = normalize(vViewPosition); float f = 1.0 - clamp(dot(ev, nv), 0.0, 1.0), up_ = clamp((vAt.y - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0), sl = vAt.z - 0.42 * (vAt.y - uSpan.x);
-              float k = mix(0.62, 1.0, smoothstep(0.0, 0.7, f)) * mix(1.12, 0.34, smoothstep(0.25, 0.95, up_));
-              float gleam = smoothstep(0.012, 0.018, sl) * smoothstep(0.034, 0.028, sl) + 0.7 * smoothstep(0.040, 0.044, sl) * smoothstep(0.050, 0.046, sl);
-              totalEmissiveRadiance += uOwn * ${f(ownK * glow)} * k + vec3(0.30, 0.95, 1.0) * ${f(0.4 * glow)} * smoothstep(0.55, 0.92, f) + vec3(0.45, 0.95, 1.0) * gleam * ${f(0.3 * glow)}; }`
+              float k = mix(0.87, 1.0, smoothstep(0.0, 0.7, f)) * mix(1.25, 0.52, smoothstep(0.16, 0.94, up_));
+              sl += 0.026 * nv.x;
+              float aa = clamp(fwidth(sl), 0.003, 0.024);
+              float gleam = 1.0 - smoothstep(0.007, 0.007 + aa, abs(sl - 0.023));
+              gleam += 0.52 * (1.0 - smoothstep(0.002, 0.002 + aa, abs(sl - 0.045)));
+              totalEmissiveRadiance += uOwn * ${f(ownK * glow)} * k + vec3(0.30, 0.95, 1.0) * ${f(0.4 * glow)} * smoothstep(0.55, 0.92, f) + vec3(0.45, 0.95, 1.0) * gleam * ${f(0.52 * glow)}; }`
             : `totalEmissiveRadiance += uOwn * ${f(ownK * glow)};`,
       );
     if (!lite)
@@ -149,22 +162,39 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn
       #define TW(q) (sin((q.x + q.y) * 3.14159) * 0.6 + sin((q.x - q.y) * 6.28318) * 0.25)
       return TW(p.yz) * w.x + TW(p.xz) * w.y + TW(p.xy) * w.z; }`;
     if (worn.who) {
-      // Last of all, on the finished colour: the suit's own at the same brightness (cast.ts `suited`, the same sum).
-      const light = CAST[worn.who].light.map((v) => f((v / 255) * SUIT_MIX.light)).join(", ");
-      // Room left at the top where his glow is added over it, or the glow would run into the colour's own limit and be lost.
-      const top = kind === "visor" || kind === "bolt" ? "max(l, 0.7)" : "1.0";
-      g.vertexShader = g.vertexShader.replace("attribute vec4 color;", "attribute vec4 color; attribute vec3 suit; varying vec3 vSuit;").replace("vBake = color;", "vBake = color; vSuit = suit;");
-      frag = `varying vec3 vSuit;\n${frag.replace(
+      // Last of all, on the finished colour: the suit's own at the same brightness (cast.ts `suited`, the same sum). The glows are
+      // added over it later, and the screen cuts off what is too bright, which falls differently on his cyan and on another
+      // colour. So the brightness kept is the Captain's with his glows on, as the screen shows it, less the glows still to come.
+      const n = worn.glows.length;
+      const each = (line: (i: number, k: number) => string) => worn.glows.map((v, i) => line(i, v.k)).join("\n");
+      if (n) Object.assign(g.uniforms, { uGlowAt: { value: worn.glows.map((v) => v.at) }, uGlowHis: { value: worn.glows.map((v) => v.his) }, uGlowMap: { value: halo() } });
+      g.vertexShader = g.vertexShader
+        .replace("attribute vec4 color;", `attribute vec4 color; attribute vec3 suit; varying vec3 vSuit;${n ? ` uniform vec3 uGlowAt[${n}]; varying vec4 vGlow[${n}]; centroid varying vec3 vOn;` : ""}`)
+        .replace("vBake = color;", `vBake = color; vSuit = suit; ${worn.glows.map((v, i) => `vGlow[${i}] = vec4((modelViewMatrix * vec4(uGlowAt[${i}], 1.0)).xyz, length(modelViewMatrix[0].xyz) * ${f(v.size)});`).join(" ")}`)
+        // Read inside the shape even on its very edge, where a pixel's middle can lie off it.
+        .replace("#include <project_vertex>", `#include <project_vertex>\n${n ? "vOn = mvPosition.xyz;" : ""}`);
+      const glowing = `uniform vec3 uGlowHis[${n}]; uniform sampler2D uGlowMap; varying vec4 vGlow[${n}]; centroid varying vec3 vOn;
+        ${tint(worn.who)}
+        vec3 shown(vec3 c) {
+          #ifdef TONE_MAPPING
+          c = toneMapping(c);
+          #endif
+          return linearToOutputTexel(vec4(c, 1.0)).rgb; }
+        float glowAt(vec4 g, vec3 at, float k) { vec2 on = isOrthographic ? at.xy : at.xy * (g.z / at.z); return texture2D(uGlowMap, clamp((on - g.xy) / g.w + 0.5, 0.0, 1.0)).a * k * clamp((g.z - at.z) / max(fwidth(at.z) * 0.5, 1e-5) + 0.5, 0.0, 1.0); }`;
+      frag = `varying vec3 vSuit;\n${n ? glowing : ""}\n${frag.replace(
         "#include <colorspace_fragment>",
         `#include <colorspace_fragment>
-        { const vec3 Y = vec3(0.299, 0.587, 0.114); vec3 c = clamp(gl_FragColor.rgb, 0.0, 1.0); float l = dot(c, Y);
-          vec3 q = vSuit * ${f(SUIT_MIX.suit)} + vec3(${light}); q -= dot(q, Y); float lo = min(q.r, min(q.g, q.b)), hi = max(q.r, max(q.g, q.b));
-          gl_FragColor.rgb = l + q * min(1.0, min(lo < 0.0 ? l / -lo : 1.0, hi > 0.0 ? (${top} - l) / hi : 1.0)); }`,
+        { const vec3 Y = vec3(0.299, 0.587, 0.114); vec3 c = clamp(gl_FragColor.rgb, 0.0, 1.0), still = vec3(0.0);
+          ${each((i, k) => `{ vec3 h = shown(uGlowHis[${i}]); float a = glowAt(vGlow[${i}], vOn, ${f(k)}); c = min(c + h * a, 1.0); still += worn_(h) * a; }`)}
+          float l = max(dot(c, Y) - dot(still, Y), 0.0);
+          vec3 q = vSuit * ${f(SUIT_MIX.suit)} + ${vec(CAST[worn.who].light.map((v) => (v / 255) * SUIT_MIX.light))}; q -= dot(q, Y);
+          vec3 up = (1.0 - still - l) / max(q, 1e-4), down = l / max(-q, 1e-4), k = vec3(q.r > 0.0 ? up.r : down.r, q.g > 0.0 ? up.g : down.g, q.b > 0.0 ? up.b : down.b);
+          gl_FragColor.rgb = max(l + q * min(1.0, min(k.r, min(k.g, k.b))), 0.0); }`,
       )}`;
     }
     g.fragmentShader = `uniform vec3 uEdge, uOwn; uniform vec2 uSpan; varying vec4 vBake; varying vec3 vAt, vN0;${print ? ` varying vec2 vPrint;\n${PRINT}` : ""}\n${lite ? "" : `${NOISE}\n${weave ? threads : ""}`}\n${frag}`;
   };
-  m.customProgramCacheKey = () => `captain-${kind}-${glow}-${lite ? 1 : 0}${worn.who ? `-${worn.who}` : ""}`;
+  m.customProgramCacheKey = () => `captain-${kind}-${glow}-${lite ? 1 : 0}${worn.who ? `-${worn.who}${worn.glows.map((v) => `-${v.k}`).join("")}` : ""}`;
   return m;
 }
 
@@ -253,7 +283,7 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
   const skeleton = new Skeleton(bones, inverses);
   const span = new Vector2(0, 1);
   const mats = new Map<Surface, Material>();
-  const worn: { who: CharacterId | null } = { who: null };
+  const worn: Worn = { who: null, glows: [] };
   const look = (k: Surface): Material => {
     let m = mats.get(k);
     if (!m) mats.set(k, (m = surface(k, glow, lite, span, worn)));
@@ -314,9 +344,9 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
     dress(me);
   }
 
-  const glows: { name: keyof typeof HALO; sprite: Sprite; bone: number; from: Vector3 }[] = [];
+  const glows: { sprite: Sprite; bone: number; from: Vector3 }[] = [];
   if (air > 0 && !lite)
-    for (const [name, bone, ahead, size, k] of [["visor", BONE("head"), 0.09, 0.62, 0.55], ["bolt", BONE("chest"), 0.03, 0.55, 0.75]] as const) {
+    for (const [name, bone, ahead, size, k] of [["visor", BONE("head"), 0.09, 0.69, 0.92], ["bolt", BONE("chest"), 0.03, 0.55, 0.75]] as const) {
       const g = props.get(name)?.geometry;
       if (!g) continue;
       g.computeBoundingBox();
@@ -325,7 +355,13 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
       sprite.renderOrder = 5;
       root.add(sprite);
       const from = g.boundingBox!.getCenter(new Vector3()).add(new Vector3(ahead, 0, 0)).applyMatrix4(inverses[bone]!);
-      glows.push({ name, sprite, bone, from });
+      glows.push({ sprite, bone, from });
+      worn.glows.push({ at: sprite.position, size, k: air * k, his: sprite.material.color });
+      // In a suit the glow is the suit's, at the brightness his is shown at.
+      sprite.material.onBeforeCompile = (s) => {
+        if (worn.who) s.fragmentShader = `${tint(worn.who)}\n${s.fragmentShader.replace("#include <colorspace_fragment>", "#include <colorspace_fragment>\ngl_FragColor.rgb = worn_(gl_FragColor.rgb);")}`;
+      };
+      sprite.material.customProgramCacheKey = () => `captain-glow-${worn.who ?? ""}`;
     }
 
   /** Puts on `who`'s suit: the same shapes with their colours beside them, and the surfaces made again to read them. */
@@ -362,12 +398,7 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
     }
     worn.who = who;
     for (const m of mats.values()) m.needsUpdate = true;
-    for (const { sprite, name } of glows) {
-      const his = new Color(HALO[name]).convertLinearToSRGB().toArray().map((v) => v * 255) as [number, number, number];
-      // Half as strong as the suit's own colour: a glow is added to what is under it, and a full one would wash out its brightest spot.
-      const [r, g, b] = who ? suited(lumaOf(...his), CAST[who].light.map((v) => v / 2) as [number, number, number], CAST[who].light) : his;
-      sprite.material.color.setRGB(r / 255, g / 255, b / 255).convertSRGBToLinear();
-    }
+    for (const { sprite } of glows) sprite.material.needsUpdate = true;
   };
 
   const pose = (p: CaptainPose, sway = 0): void => {

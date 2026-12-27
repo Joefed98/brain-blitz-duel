@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
+import { useStageState } from "@/lib/duel/stageState";
 import {
   THIEF_MAX_LEN,
   THIEF_MOVES_MAX,
@@ -117,7 +118,7 @@ function bankTile(words: readonly string[], width: number, height: number, extra
 const THIEF_LOSS_MS = 2400;
 const THIEF_DROP_STEP_MS = 70;
 
-function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, checkMoves }: PuzzleStageProps) {
+function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }: PuzzleStageProps) {
   const deal = thiefDealOf(puzzle);
   const total = deal ? thiefFeedLength(deal) : 0;
   const key = deal ? `${phaseStartedAt}:${total}:${deal.goal}:${deal.level ?? ""}` : "";
@@ -125,6 +126,8 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   // check, once the server's own round clock has passed it. Only an intro demo or a check's page holds it locally.
   const local = deal?.letters ?? "";
   const moves = useRef<ThiefMove[]>([]);
+  // The words entered are kept for the round, so a reload carries on from them (stageState.ts; the server has them all).
+  const [kept, keep] = useStageState<{ key: string; moves: ThiefMove[]; from: (string | null)[] } | null>(stateKey ?? `wordthief:${phaseStartedAt}`, "entered", () => null);
   const grownFrom = useRef<(string | null)[]>([]);
   const submitted = useRef("");
   const asking = useRef(false);
@@ -143,8 +146,9 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   const frameOn = usePuzzleFrameOn();
 
   useEffect(() => {
-    moves.current = [];
-    grownFrom.current = [];
+    const before = kept?.key === key ? kept : null;
+    moves.current = before?.moves ?? [];
+    grownFrom.current = before?.from ?? [];
     asking.current = false;
     couldTries.current = 0;
     setMovesVersion((v) => v + 1);
@@ -154,7 +158,8 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     setPicked([]);
     setGrowSlot(null);
     setFinish(null);
-  }, [key]);
+    if (before) void ask(moves.current.length);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // thiefRev 2: with every extra point banked nothing more can be earned, so the run ends.
   const full = usesWordPlay(deal, "wordthief") && !!deal && (view?.view.points ?? 0) >= deal.goal + deal.bonusSpan;
@@ -256,6 +261,7 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     const mv: ThiefMove = { slot: growSlot, word, ms: Math.max(last, Math.round(serverNow() - phaseStartedAt)) };
     grownFrom.current = [...grownFrom.current, growing];
     moves.current = [...moves.current, mv];
+    keep({ key, moves: moves.current, from: grownFrom.current });
     setMovesVersion((v) => v + 1);
     setPicked([]);
     setGrowSlot(null);

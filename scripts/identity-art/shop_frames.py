@@ -23,6 +23,7 @@ import numpy as np  # noqa: E402
 
 import frame_build as FB  # noqa: E402
 import shop_kit as K  # noqa: E402
+import shop_print  # noqa: E402
 import shop_shine as Z  # noqa: E402
 import studio  # noqa: E402
 from frame_build import F  # noqa: E402
@@ -221,9 +222,9 @@ def gold(layer=None):
     g = Z.metal("gold", "#E0982C", "#1A0C00", "#FFF8D8", 0.11, edge=1.8, grain=0.05)
     leafg = Z.metal("gold.leaf", "#F8AE3C", "#2C1400", "#FFF9DC", 0.13, edge=2.0, grain=0.05)
     black = studio.enamel("#050507", 0.03, "gold.black")
-    rail([(-4.6, 0.2, 0), (-4.4, 1.8, 0), (-3.8, 2.9, 0), (-3.0, 2.9, 0), (-2.4, 1.9, 1), (-2.2, 1.6, 1), (2.2, 1.6, 0), (2.4, 1.9, 0), (3.0, 3.1, 0), (3.8, 3.1, 0), (4.4, 1.8, 0), (4.6, 0.2, 0)], [g, black], 5.4)
+    rail([(-4.6, 0.2, 0), (-4.4, 1.8, 0), (-3.8, 2.9, 0), (-3.0, 2.9, 0), (-2.4, 1.9, 1), (-1.4, 1.6, 1), (1.4, 1.6, 0), (2.4, 1.9, 0), (3.0, 3.1, 0), (3.8, 3.1, 0), (4.4, 1.8, 0), (4.6, 0.2, 0)], [g, black], 5.4)
     for sx, sy in FOUR:
-        for horizontal, length, n, sz in ((True, 54, 7, 24.5), (False, 32, 4, 22.0)):
+        for horizontal, length, n, sz in ((True, 49, 5, 27.5), (False, 32, 3, 24.0)):
             stem = []
             for k in range(n):
                 t = k / max(n - 1, 1)
@@ -235,7 +236,7 @@ def gold(layer=None):
                 L = sz * (1 - 0.40 * t)
                 outer = 1 if horizontal else -1
                 for s, a, kL in ((outer, 34 - 8 * t, 1.0), (-outer, 40 - 10 * t, 0.86)):
-                    leaf(x, y, turn(sx, sy, base + s * a), L * kL, L * kL * 0.49, leafg, z=2.6 + 0.35 * (n - k) + (0.4 if s == outer else 0), lift=2.4, bend=-0.16 * s * sx * sy, cup=1.2, name="laurel")
+                    leaf(x, y, turn(sx, sy, base + s * a), L * kL, L * kL * 0.57, leafg, z=2.6 + 0.35 * (n - k) + (0.4 if s == outer else 0), lift=2.4, bend=-0.16 * s * sx * sy, cup=1.2, name="laurel")
                 if k == n - 1:
                     leaf(x, y, turn(sx, sy, base), L * 1.05, L * 0.42, leafg, z=3.0, lift=1.0, cup=1.2)
             wire(stem, 0.75, g)
@@ -524,7 +525,7 @@ def master_path(key):
 
 
 def published_name(item, layer=None):
-    version = 7 if item in SHINE else 6 if item in POLISH_SAMPLES else 5
+    version = 8 if item in shop_print.FRAMES else 7 if item in SHINE else 6 if item in POLISH_SAMPLES else 5
     return f"frame{version}.{item.removeprefix('frame.')}{'.' + layer if layer else ''}.webp"
 
 
@@ -563,6 +564,7 @@ def publish(item, layer, img):
     """What the app loads. Nearly all of a frame's weight is its edge (alpha), which needs no more care than its
     colour; light alone is soft and needs less of both."""
     key = f"{item}.{layer}" if layer else item
+    img = shop_print.finish(item, img)
     q, aq = PUBLIC_Q.get(key, (88, 80) if layer is None else (70, 70))
     # Soft light with a few glints in it: half the linear resolution keeps the glints fine.
     mist = key == "frame.s1-surge.water"

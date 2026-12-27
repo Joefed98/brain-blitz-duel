@@ -831,7 +831,6 @@ function PracticeScreen() {
           arcade: isArcadeScreenType(puzzle.type),
           ...(marked ? { phone: marked.result } : {}),
         });
-        clearStageState(stateKey);
         void flushQueue();
         if (!here()) return;
         setChecking(null);

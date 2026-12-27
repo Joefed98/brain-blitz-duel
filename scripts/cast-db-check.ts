@@ -28,7 +28,7 @@ const say = console.log;
 const ANA = "00000000-0000-4000-8000-0000000000a1"; // finishes placement
 const BEN = "00000000-0000-4000-8000-0000000000b2"; // an account that hasn't
 const CAT = "00000000-0000-4000-8000-0000000000c3"; // a guest
-const FILE = "supabase/migrations/20261227100000_cast_characters.sql";
+const FILE = "supabase/migrations/20261227130000_cast_characters.sql";
 const SWITCH = "character.switch";
 
 if (!postgresBin()) {

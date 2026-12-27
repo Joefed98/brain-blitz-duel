@@ -1,16 +1,20 @@
 /**
- * Spacewalk's signed December 2026 look for crossRev 18 (docs/design/signed-dec-2026/cross): five lit cargo bays, rocket
+ * Spacewalk's signed December 2026 look for crossRev 18 and 19 (docs/design/signed-dec-2026/cross): five lit cargo bays, rocket
  * traffic, container ships over open space and two steel decks on a 2 px pixel grid; the finishes' neon over it.
  *
  * Display only: everything is read from the state. A ship is drawn from its nose to its tail over exactly the span the sim
  * collides with, and the astronaut is 44 px wide against the sim's 40.
+ *
+ * crossRev 19 adds the timetable: a strip in each bay still waiting, its openings running left to the bright post that is
+ * now, and while a bay is open its bridge, the two decks' own steel and lamps between the bay's rails, exactly as wide as
+ * the sim's.
  */
 import { cutSince } from "./demoFeed";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import type { FinishLengths, RoundOutcome } from "@/lib/roundEnd/types";
 import { crossColumnCentreFp, crossCourse, crossLivesOf, crossSurvived, CROSS_HOP_TICKS, CROSS_KIND_BUS, type CrossLane, type CrossState } from "./cross";
-import { CROSS_CARGO_JOURNEYS } from "./crossCargo";
+import { bayWindowAt, CROSS_CARGO_JOURNEYS, type BayWindow } from "./crossCargo";
 import { CROSS_CARGO_TUNING } from "./crossCargoTuning";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
@@ -465,14 +469,107 @@ function ditherSteel(c: Ctx, y0: number, y1: number): void {
   for (let y = y0 + 2; y < y1; y += 4) c.fillRect(0, y, W, 2);
 }
 
+/** How far ahead a bay's strip shows, ticks: two or three journeys. */
+const STRIP_TICKS = 1_800;
+/** A bay's openings to come, from the post at the left, which is now, to 30 s on at the right. */
+function strip(c: Ctx, p: Plan, i: number, table: readonly BayWindow[], tick: number): void {
+  const { ink, light } = BAYS[i]!;
+  const even = (n: number) => Math.round(n / 2) * 2;
+  const x = even(bayX(i) + 5);
+  const w = 56;
+  const h = p.short ? 6 : 8;
+  const y = even(p.bays + p.bayH - 4 - h);
+  c.fillStyle = "#05070F";
+  c.fillRect(x - 2, y - 2, w + 4, h + 4);
+  c.fillStyle = "#1C2444";
+  c.fillRect(x, y, w, h);
+  // Every ten seconds.
+  c.fillStyle = "#3A4674";
+  for (let s = 1; s < 3; s++) c.fillRect(x + even((w * s) / 3), y, 2, h);
+  for (const o of table) {
+    if (o.bay !== i || o.to <= tick || o.from >= tick + STRIP_TICKS) continue;
+    const a = x + even((Math.max(0, o.from - tick) * w) / STRIP_TICKS);
+    const b = Math.min(x + w, Math.max(a + 2, x + even((w * (o.to - tick)) / STRIP_TICKS)));
+    const open = o.from <= tick;
+    c.fillStyle = open ? "#FFFFFF" : ink;
+    c.fillRect(a, y, b - a, h);
+    c.fillStyle = light;
+    c.fillRect(a, y, b - a, 2);
+  }
+  c.fillStyle = "#F4FAFF";
+  c.fillRect(x - 2, y - 2, 2, h + 4);
+}
+
+/** Where a bay's bridge lies in the sim: 26 px each side of the bay's middle (crossBay). */
+export const bridgeX = (i: number) => 48 + i * 73.5 - 26;
+export const BRIDGE_W = 52;
+/** The last this many ticks of an opening warn, and the last this many before one show its outline. */
+const CLOSING = 120;
+const COMING = 60;
+/** An open bay's bridge over the rows between the pad, the two decks and the bay: grating, so the ships pass in sight below. */
+function bridge(c: Ctx, p: Plan, i: number, o: BayWindow, tick: number): void {
+  const { ink, light } = BAYS[i]!;
+  const at = (n: number) => Math.round(n / 2) * 2;
+  const x = at(bridgeX(i));
+  const coming = tick < o.from;
+  const closing = !coming && o.to - tick <= CLOSING;
+  // Two blinks a second at most, and none under reduced motion.
+  const dim = closing && !reducedMotion() && Math.floor((o.to - tick) / 15) % 2 === 1;
+  const lamp = closing ? (dim ? "#6E1630" : "#FF4C74") : "#58F0A8";
+  for (const [a, b, rows] of [[p.bays + p.bayH + 2, p.deckTop[1], 3], [p.deckTop[1] + p.deck, p.deckTop[0], 4], [p.deckTop[0] + p.deck, p.pad, 3]] as const) {
+    const y0 = at(a);
+    const y1 = at(b);
+    if (coming) {
+      c.fillStyle = inkAt(ink, 0.55);
+      for (let y = y0 + 2; y < y1; y += 12) for (const rx of [x, x + BRIDGE_W - 4]) c.fillRect(rx, y, 4, 4);
+      continue;
+    }
+    c.fillStyle = "rgba(8,16,30,0.5)";
+    c.fillRect(x, y0, BRIDGE_W, y1 - y0);
+    for (let y = y0; y < y1; y += 6) {
+      c.fillStyle = "#6E8498";
+      c.fillRect(x + 6, y, BRIDGE_W - 12, 2);
+      c.fillStyle = "#445A70";
+      c.fillRect(x + 6, y + 2, BRIDGE_W - 12, 2);
+    }
+    // Rails in the bay's colour, a lamp on each at every row, and a joint between rows.
+    for (const rx of [x, x + BRIDGE_W - 6]) {
+      c.fillStyle = "#0C1A24";
+      c.fillRect(rx, y0, 6, y1 - y0);
+      c.fillStyle = ink;
+      c.fillRect(rx + 2, y0, 2, y1 - y0);
+    }
+    const step = (y1 - y0) / rows;
+    for (let r = 0; r < rows; r++) {
+      const y = at(y0 + step * r);
+      if (r) {
+        c.fillStyle = "#16202E";
+        c.fillRect(x + 6, y, BRIDGE_W - 12, 2);
+      }
+      for (const rx of [x, x + BRIDGE_W - 6]) {
+        const ly = at(y + step / 2) - 6;
+        c.fillStyle = lamp;
+        c.fillRect(rx, ly, 6, 12);
+        c.fillStyle = closing ? "#FFC0D0" : "#F4FFF0";
+        if (!dim) c.fillRect(rx + 2, ly + 2, 2, 8);
+      }
+    }
+    c.fillStyle = light;
+    c.fillRect(x, y0, BRIDGE_W, 2);
+  }
+}
+
 /** One bay: 0 waiting, 1 this journey's cargo is for it, 2 delivered. `flash` is a delivery's, 1 to 0. */
-function bay(c: Ctx, p: Plan, i: number, state: 0 | 1 | 2, flash: number, tick: number): void {
+function bay(c: Ctx, p: Plan, i: number, state: 0 | 1 | 2, flash: number, tick: number, table?: readonly BayWindow[]): void {
   const { ink, light, deep } = BAYS[i]!;
   const x = bayX(i);
   const y = p.bays;
   const h = p.bayH;
   const cx = x + BAY_W / 2;
-  const cy = y + h / 2;
+  // crossRev 19: a waiting bay's sign stands over its strip.
+  const timed = table && state !== 2;
+  const open = timed && bayWindowAt(table, i, tick);
+  const cy = y + h / 2 - (timed ? (p.short ? 5 : 6) : 0);
   const box = (grow: number, width: number, stroke: string) => {
     c.strokeStyle = stroke;
     c.lineWidth = width;
@@ -483,10 +580,10 @@ function bay(c: Ctx, p: Plan, i: number, state: 0 | 1 | 2, flash: number, tick: 
     c.stroke();
   };
   if (state === 2 || flash > 0) halo(c, cx, cy, 58, ink, 0.34 + flash * 0.5);
-  if (state === 1) halo(c, cx, cy + 8, 54, ink, 0.5);
+  if (state === 1 || open) halo(c, cx, cy + 8, 54, ink, 0.5);
   c.fillStyle = "#0A0E22";
   c.fillRect(x, y, BAY_W, h);
-  c.fillStyle = state === 2 ? wash(c, 0, y, 0, y + h, [[0, inkMix(ink, "#FFFFFF", 0.12)], [0.5, inkMix(ink, "#102060", 0.06)], [1, inkMix(ink, "#102060", 0.16)]]) : state === 1 ? wash(c, 0, y, 0, y + h, [[0, inkMix(ink, "#101030", 0.38)], [1, inkMix(ink, "#101030", 0.62)]]) : inkMix(deep, "#161A34", 0.35);
+  c.fillStyle = state === 2 ? wash(c, 0, y, 0, y + h, [[0, inkMix(ink, "#FFFFFF", 0.12)], [0.5, inkMix(ink, "#102060", 0.06)], [1, inkMix(ink, "#102060", 0.16)]]) : open ? wash(c, 0, y, 0, y + h, [[0, inkMix(ink, "#101030", 0.2)], [1, inkMix(ink, "#101030", 0.5)]]) : state === 1 ? wash(c, 0, y, 0, y + h, [[0, inkMix(ink, "#101030", 0.38)], [1, inkMix(ink, "#101030", 0.62)]]) : inkMix(deep, "#161A34", 0.35);
   c.fillRect(x + 2, y + 2, BAY_W - 4, h - 4);
   if (flash > 0) {
     c.fillStyle = `rgba(255,255,255,${(flash * 0.7).toFixed(2)})`;
@@ -495,9 +592,10 @@ function bay(c: Ctx, p: Plan, i: number, state: 0 | 1 | 2, flash: number, tick: 
   box(-1, 3, state === 2 ? light : ink);
   if (state === 1) box(4, 2, reducedMotion() || Math.floor(tick / 20) % 2 ? light : ink);
   c.fillStyle = state === 2 ? "#E8FFFF" : inkMix(ink, "#1C2A4C", 0.7);
-  for (const dx of [6, BAY_W - 10]) for (const dy of [6, h - 10]) c.fillRect(x + dx, y + dy, 4, 4);
-  const r = Math.min(11.5, h * 0.27);
-  symbol(c, i, cx, cy, r, state === 2 ? "#FFFFFF" : wash(c, 0, cy - r, 0, cy + r, [[0, light], [0.5, ink], [1, inkMix(ink, "#401880", 0.15)]]), state === 2 ? ink : state === 1 ? "#3A1440" : inkMix(deep, "#161A34", 0.35));
+  for (const dx of [6, BAY_W - 10]) for (const dy of timed ? [6] : [6, h - 10]) c.fillRect(x + dx, y + dy, 4, 4);
+  const r = timed ? (p.short ? 8 : 10) : Math.min(11.5, h * 0.27);
+  symbol(c, i, cx, cy, r, state === 2 ? "#FFFFFF" : wash(c, 0, cy - r, 0, cy + r, [[0, light], [0.5, ink], [1, inkMix(ink, "#401880", 0.15)]]), state === 2 ? ink : state === 1 || open ? "#3A1440" : inkMix(deep, "#161A34", 0.35));
+  if (timed) strip(c, p, i, table, tick);
 }
 
 const HEART = [".XX.XX.", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
@@ -1011,11 +1109,15 @@ export function drawCrossDocks(ctx: Ctx, s: CrossState, size: { width: number; h
     else for (let r = 5; r <= 8; r++) beltRow(b, p, r, lanes[r - 1]!, rel, cargo.bays);
     for (const r of [1, 2, 3, 10, 11, 12]) trafficRow(b, p, r, lanes[r - 1]!, rel, s.tick);
 
+    // An open bay's bridge, over everything that flies and under the astronaut.
+    if (!end || end.cause === "clock")
+      for (const o of s.timetable ?? []) if (!(cargo.bays & (1 << o.bay)) && s.tick >= o.from - COMING && s.tick < o.to) bridge(c, p, o.bay, o, s.tick);
+
     const flashing = docked ? 1 - from(s.pauseUntil - s.tick, 60, 34) : 0;
     for (let i = 0; i < CROSS_CARGO_JOURNEYS; i++) {
       const done = !!(cargo.bays & (1 << i));
       const last = end?.won && i === s.dock;
-      bay(c, p, i, done ? 2 : cargo.carrying === i ? 1 : 0, last ? 1 - from(end!.ms, 400, 1100) : docked && s.dock === i ? 1 - flashing : 0, s.tick);
+      bay(c, p, i, done ? 2 : cargo.carrying === i ? 1 : 0, last ? 1 - from(end!.ms, 400, 1100) : docked && s.dock === i ? 1 - flashing : 0, s.tick, end ? undefined : s.timetable);
     }
     hearts(b, s.lives, crossLivesOf(s), 1 / scale);
 

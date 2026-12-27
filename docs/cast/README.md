@@ -7,7 +7,7 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 ## The fair play rule
 
 1. **The Captain's outline, to the pixel.** Nothing draws a character: the game draws the Captain, and each pixel then takes the suit's colour. Every pixel keeps its opacity, so size, pose, edge and collision box can't differ. The rule allows 2 px; the build has none.
-2. **The Captain's brightness.** Each pixel keeps its brightness and takes only the hue and strength of the suit (`suited()` in `src/lib/arcade/cast/cast.ts`, the one sum; the 3D model's shader writes the same sum). No character is easier or harder to see than another, by the player or by an opponent. The one exception is the soft glow at the 3D Captain's visor and bolt, which is added light: there a few pixels differ by up to 10 of 255.
+2. **The Captain's brightness.** Each pixel keeps its brightness and takes only the hue and strength of the suit (`suited()` in `src/lib/arcade/cast/cast.ts`, the one sum; the 3D model's shader writes the same sum). No character is easier or harder to see than another, by the player or by an opponent. The one exception is the soft glow at the 3D Captain's visor and bolt, which is added light: his suit allows for it, and at its edge a few pixels (under 1% of him) can differ by up to 12 of 255.
 3. **Nothing reads it.** No sim, deal, grade or server replay imports the cast. A stored round scores the same whoever played it.
 
 `cast-check` proves all three in every game that draws the hero, flat and 3D, at 40 px and up. A new game with the Captain in it fails the check until it is listed there.
@@ -28,7 +28,7 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 
 - The slot is `character`; empty is Captain Joulz, free and the default. Items are `character.<id>` in the catalogue (`docs/art/wave-6/catalogue.json`).
 - The server decides. Equipping goes through the economy's own `economy_equip`, and a loadout slot can only hold an item its account owns.
-- A phone never sends its character. The database fills each seat from its owner's loadout as the seat is taken and again as the game starts, so every phone in a room reads the same value and a change made mid-game waits for the next game (`20261227100000_cast_characters.sql`).
+- A phone never sends its character. The database fills each seat from its owner's loadout as the seat is taken and again as the game starts, so every phone in a room reads the same value and a change made mid-game waits for the next game (`20261227130000_cast_characters.sql`).
 - **Switch** is earned by finishing the 5 placement matches: he comes with the Placed badge (`grantPlacementCharacter`), once, and is kept for good. Anyone placed before he existed gets him when they next open You. No coins move, so there is no new economy reason.
 
 `cast-db-check` proves this on a real PostgreSQL.
@@ -41,7 +41,7 @@ The scripts are in `scripts/three-art/cast/`; each says how to run it at its top
 
 1. `pose.py`: the Captain in every view the games draw, from his own source.
 2. `suit2d.py`: the signed armour fitted on that pose, as a flat colour picture for each view.
-3. `suit3d.py`: the colour of the armour over each corner of the Captain's 3D model.
+3. `suit3d.py`: the colour of the armour over each corner of the Captain's 3D model. Run it again whenever `captain.glb` changes; `cast-check` fails until it is.
 4. `pack.py`: writes `public/captain/cast/<who>/` and `src/lib/arcade/cast/castSuits.data.ts`.
 5. `studio.py`: the Squad page's pictures, finished as the signed sheet was.
 6. `bun scripts/shots/flat-cuts.ts downhill --cast`: flat Downhill's sheet. It stops if any cut is not exactly where the Captain's is.

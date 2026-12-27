@@ -23,7 +23,7 @@ def lava(layer=None):
     Layers: "crater" (the fountain and its light on the cloud), "a", "b", "c": the channels' upper, middle and lower
     runs, so the heat travels down to the front."""
     lobes("#030102", [((0.2, 1.0, 0.25), 5.0, "#3A0C04", 0.7), ((-0.6, -0.5, 0.7), 8.0, "#4A2A1C", 0.5)])
-    cam((-1.4, -15.0, 5.4), (0.2, 0, 1.75), lens=31, at=(232, 56))
+    cam((-1.4, -15.0, 5.4), (0.2, 0, 1.75), lens=24, at=(232, 49))
     crater = layer == "crater"
     rng = np.random.default_rng(9)
     n = 640
@@ -35,7 +35,7 @@ def lava(layer=None):
     H = 4.0
     # Spurs run downhill from the lip; between them, gullies; all of it broken rock.
     warp = fbm(X, Y, 3, 4, 0.5) * 0.9
-    cone = H * np.clip(1 - R / 6.8, 0, 1) ** 1.75
+    cone = H * np.clip(1 - R / 7.8, 0, 1) ** 1.36
     spur = ridged((A + warp * 0.35) * 2.1, R * 0.22, 21, 4, 1.0)
     crag = ridged(X + warp, Y, 33, 7, 0.42)
     body = np.clip(R / 1.1, 0, 1) * np.clip(1.15 - R / 7.5, 0, 1)
@@ -54,7 +54,13 @@ def lava(layer=None):
     hot, down, carve = np.zeros_like(X), np.zeros_like(X), np.zeros_like(X)
     wob = fbm(X, Y, 5, 5, 1.5) * 0.30
     meander = fbm(X, Y, 15, 3, 0.7) * 0.22
-    for pts, w0, w1 in runs:
+    # One incandescent channel cuts across the spurs. Narrow tributaries fade into the crust.
+    runs[0] = ([(-0.10, -0.45), (-0.6, -1.5), (0.85, -2.8), (0.55, -3.5),
+                (-1.35, -4.65), (-1.5, -5.1), (0.55, -6.2), (0.85, -6.8),
+                (-1.4, -8.1), (-2.9, -9.0), (-3.5, -12)], 0.16, 0.73)
+    for i, (pts, w0, w1) in enumerate(runs):
+        if i:
+            w0, w1 = 0.60 * w0, 0.47 * w1
         d, s = near(X + meander, Y, pts)
         w = w0 + (w1 - w0) * np.clip(s / 9, 0, 1) ** 1.3
         q = np.clip(1.3 - (d + wob * (0.4 + w)) / w, 0, 1)
@@ -62,9 +68,10 @@ def lava(layer=None):
         hot = np.maximum(hot, q)
         carve = np.maximum(carve, np.exp(-((d / (w * 2.0)) ** 2)))
     rough_ = (spur - 0.40) * 2.1 * body + (crag - 0.30) * (1.0 + 0.9 * front) + (ridged(X * 1.3 + warp, Y, 51, 6, 1.1) - 0.3) * 0.42
-    Z = cone + rough_ * (1 - 0.92 * carve) - 0.20 * carve - pit
+    foothills = front * np.clip((np.abs(X) - 1.7) / 3, 0, 1) * (1.1 + crag)
+    Z = cone + foothills + rough_ * (1 - 0.92 * carve) - 0.20 * carve - pit
     hot = np.maximum(hot, np.exp(-((R / 0.5) ** 4)))
-    m, nt, p = bsdf("mountain", "#1E1618", rough=0.5, spec=0.6)
+    m, nt, p = bsdf("mountain", "#382437", rough=0.5, spec=0.6)
     ob = grid_mesh("mountain", X, Y, Z, m)
     paint(ob, "hot", hot)
     paint(ob, "down", down)
@@ -125,7 +132,7 @@ def lava(layer=None):
         tx.noise_depth = 5
         d = b.modifiers.new("puff", "DISPLACE")
         d.texture, d.strength, d.texture_coords = tx, 0.6 * s, "GLOBAL"
-    area((-7, 2.0, 6.0), (0, -2.5, 0.8), 420, 1.0, "#8A4A30")
+    area((-7, 2.0, 6.0), (0, -2.5, 0.8), 980, 1.0, "#8977AC")
     area((8, 3.5, 5.5), (0.5, -1.5, 1.0), 2600, 1.2, "#FF4A18")
 
 
@@ -273,7 +280,7 @@ def maple(layer=None):
     through the leaves), "lamps" (the pagoda's windows and lanterns), "leaves" (the leaves in the air catching it)."""
     sun = layer == "sun"
     lobes("#05040E", [((0.4, 1.0, 0.05), 12.0, "#6A1018", 0.9), ((-0.7, 0.7, 0.2), 6.0, "#1A1440", 1.0), ((-0.4, -0.6, 0.8), 6, "#6A6CA8", 0.4)])
-    cam((-2.2, -13.5, 1.5), (0.4, 0, 2.15), lens=41, at=(236, 58))
+    cam((-2.2, -13.5, 1.5), (0.4, 0, 2.15), lens=32, at=(236, 40))
     rng = np.random.default_rng(31)
     disc, dnt, dp = bsdf("sun", "#3A0A0A", rough=1.0, spec=0.0, emit="#FF3414", emit_k=1.0)
     _, sep = pos_sep(dnt)
@@ -285,29 +292,29 @@ def maple(layer=None):
     dnt.links.new(mth(dnt, "MULTIPLY", sep.outputs[2], 1.0), band.inputs[2])
     streak = noise(dnt, band.outputs[0], 1.5, 6.0, 0.6, 0.4)
     clouds = mth(dnt, "MINIMUM", mth(dnt, "MAXIMUM", mth(dnt, "MULTIPLY", mth(dnt, "SUBTRACT", mth(dnt, "SUBTRACT", streak, mth(dnt, "MULTIPLY", h, 0.10)), 0.47), 9.0), 0.0), 0.82)
-    dnt.links.new(mth(dnt, "MULTIPLY", mth(dnt, "SUBTRACT", 1.0, clouds), 0.95 if sun else 0.12), dp.inputs["Emission Strength"])
+    dnt.links.new(mth(dnt, "MULTIPLY", mth(dnt, "SUBTRACT", 1.0, clouds), 0.68 if sun else 0.14), dp.inputs["Emission Strength"])
     if sun:
         studio._glow(disc, "#FF2010", 0.12)
     halo_wall(27, (3.0, 5.0), 9.0, "#8A1420", 0.55 if sun else 0.08, 0.0, core="#D82A18")
-    cyl((3.1, 24, 5.0), 5.3, 0.05, disc, (math.pi / 2, 0, 0), 160)
+    cyl((2.5, 24, 3.8), 6.6, 0.05, disc, (math.pi / 2, 0, 0), 160)
     # The hills, one behind another, each paler with the mist in front of it.
     for i, (y, z, a, c) in enumerate(((20, 0.3, 2.6, "#3A1430"), (15, -0.2, 2.0, "#240F2C"), (10, -0.6, 1.6, "#150B22"), (6, -1.0, 1.1, "#0B0818"))):
         xs = np.linspace(-26, 22, 260)
         zz = z + a * (0.5 + fbm(xs, np.full_like(xs, i * 7.0), 40 + i, 6, 0.16) * 1.5)
-        hm, _, hp = bsdf(f"hill{i}", c, rough=1.0, spec=0.0, emit=c, emit_k=0.55 if sun else 0.2)
+        hm, _, hp = bsdf(f"hill{i}", c, rough=1.0, spec=0.0, emit=c, emit_k=0.90 if sun else 0.35)
         prism([(xs[0], -8), (xs[-1], -8)] + list(zip(xs, zz))[::-1], 0, 0.2, hm, loc=(0, y, 0), rot=(math.pi / 2, 0, 0))
     # The rock it stands on.
     n = 150
     a = np.linspace(0, math.tau, n, endpoint=False)
     zl = np.linspace(-5.0, 0.55, 60)
     AA, ZZ = np.meshgrid(a, zl)
-    rr = 1.95 + (0.55 - ZZ) * 0.26 + fbm(AA * 3.0, ZZ * 0.9, 8, 6, 0.9) * 0.75 * np.clip((0.75 - ZZ), 0, 1)
+    rr = 1.18 + (0.55 - ZZ) * 0.13 + fbm(AA * 3.0, ZZ * 0.9, 8, 6, 0.9) * 0.75 * np.clip((0.75 - ZZ), 0, 1)
     rr = np.concatenate([rr, rr[-1:] * 0.6, rr[-1:] * 0.01])
     ZZ = np.concatenate([ZZ, ZZ[-1:] + 0.05, ZZ[-1:] + 0.06])
     AA = np.concatenate([AA, AA[-1:], AA[-1:]])
     rk, rnt, rp = bsdf("rock", "#3C3448", rough=0.7)
     bump(rnt, rp, noise(rnt, pos_sep(rnt)[0], 3.5, 9.0, 0.65), 0.9, 0.12)
-    grid_mesh("rock", 0.95 + rr * 1.25 * np.cos(AA), 0.6 + rr * np.sin(AA), ZZ, rk, wrap_u=True)
+    grid_mesh("rock", 0.92 + rr * 1.05 * np.cos(AA), 0.6 + rr * np.sin(AA), ZZ, rk, wrap_u=True)
     # The pagoda.
     tile, _, _ = bsdf("tile", "#3A3A5C", 0.2, 0.36)
     rib, _, _ = bsdf("rib", "#6A2430", 0.3, 0.4)
@@ -339,7 +346,7 @@ def maple(layer=None):
     for i in range(5):
         cyl((0, 0, z + 0.36 + i * 0.13), 0.12 - i * 0.016, 0.03, gold, seg=32)
     ball((0, 0, z + 1.08), 0.06, gold, seg=24)
-    M = Matrix.Translation((0.55, 0.2, 0.62)) @ Matrix.Rotation(math.radians(24), 4, "Z") @ Matrix.Scale(0.90, 4)
+    M = Matrix.Translation((0.55, 0.2, 0.62)) @ Matrix.Rotation(math.radians(24), 4, "Z") @ Matrix.Scale(0.48, 4)
     for ob in set(bpy.context.scene.collection.all_objects) - before:
         ob.matrix_world = M @ ob.matrix_world
     if layer == "lamps":
@@ -361,10 +368,10 @@ def maple(layer=None):
     v[:, 2] += -0.16 * (v[:, 0] ** 2) + 0.10 * np.sin(v[:, 1] * 2.0)
     me.vertices.foreach_set("co", v.ravel())
     for li, pts in enumerate(limbs):
-        q = [Vector(p) + Vector((-1.45, 0, -0.42 if li != 2 else -0.10)) for p in (pts[:-1] if li == 0 else pts)]
+        q = [Vector(p) + Vector((-1.78, 0, -0.19 if li != 2 else -0.10)) for p in (pts[:-1] if li == 0 else pts)]
         fine = [q[i].lerp(q[i + 1], t) for i in range(len(q) - 1) for t in np.linspace(0, 1, 8, endpoint=False)] + [q[-1]]
         fine = [p + Vector((rng.normal(), 0, rng.normal())) * 0.035 for p in fine]
-        wire(fine, 0.24 if li == 0 else 0.08, bark, radii=np.linspace(1, 0.14, len(fine)), res=3)
+        wire(fine, 0.34 if li == 0 else 0.08, bark, radii=np.linspace(1, 0.14, len(fine)), res=3)
         for i, p in enumerate(fine):
             if li == 0 and i < 18:
                 continue

@@ -218,6 +218,26 @@
   will-change: transform, opacity;
 }
 
+/* A round's title that has played out while its game is still on the way (RoundTitle.tsx RoundOnItsWay). */
+.round-waiting {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  display: grid;
+  place-content: center;
+  gap: var(--jz-space-8);
+  padding: 0 var(--jz-space-24);
+  text-align: center;
+  pointer-events: none;
+}
+.round-waiting-title {
+  font: var(--jz-type-heading);
+  color: var(--jz-text);
+}
+.round-waiting-line {
+  font: var(--jz-type-body);
+  color: var(--jz-text-2);
+}
 .round-title-category {
   margin: 10px 0 0;
   font-size: 19.2px;

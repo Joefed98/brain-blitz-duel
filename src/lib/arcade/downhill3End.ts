@@ -6,13 +6,13 @@
 import { downhillSetback } from "@/lib/roundEnd/downhillSetback";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
-import { DOWNHILL_REV, type DownhillState } from "./downhill";
+import { DOWNHILL_REV_V3, type DownhillState } from "./downhill";
 
 export type DownhillLossCause = "clock" | "penalty" | "slower";
 
 /** Null for a deal older than downhillRev 3: the finish was not made for it, so it keeps its own end. */
 export function downhillOutcome(s: Readonly<DownhillState>): RoundOutcome | null {
-  if (s.rev < DOWNHILL_REV) return null;
+  if (s.rev < DOWNHILL_REV_V3) return null;
   return s.ended === 1 ? { result: "win" } : { result: "loss", cause: downhillSetback(s) };
 }
 

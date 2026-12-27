@@ -41,8 +41,8 @@
 }
 
 /* The dropout and Finish now banner: a surface panel with a loss-coloured edge (its words and timings unchanged). */
-[data-skin] [data-dropout-banner],
-[data-dropout-banner] {
+[data-skin] :is([data-dropout-banner], [data-own-connection]),
+:is([data-dropout-banner], [data-own-connection]) {
   gap: var(--jz-space-12);
   margin-bottom: var(--jz-space-12);
   padding: var(--jz-space-12) var(--jz-space-12) var(--jz-space-12) var(--jz-space-16);
@@ -51,10 +51,10 @@
   background: var(--jz-surface);
   box-shadow: inset 4px 0 0 var(--jz-loss);
 }
-[data-dropout-banner] > div > p:first-child {
+:is([data-dropout-banner], [data-own-connection]) > div > p:first-child {
   color: var(--jz-text);
 }
-[data-dropout-banner] [data-dropout-line] {
+:is([data-dropout-banner], [data-own-connection]) [data-dropout-line] {
   font: var(--jz-type-caption);
   color: var(--jz-text-2);
 }

@@ -410,7 +410,7 @@ await section("recorded runs and the same opponent", async () => {
   const fourth = mt.applyMatch(duel(mid(), A, B, [[150, 100], [150, 100]]), T0, pres(), { ...ctx0(), pairCounts: { [k]: 3 } });
   check(third.players.every((p) => p.change.moved), "the 3rd rated match against the same player in a day moves ratings");
   check(fourth.players.every((p) => !p.change.moved && p.change.frozen === "same_opponent_today" && !p.counted), "from the 4th, the match plays but neither rating moves");
-  check(fourth.players.every((p) => p.change.joules > 0) && fourth.pairs.length === 1, "a frozen match still pays Joules and is counted for the day");
+  check(fourth.players.every((p) => p.change.joules === 0) && fourth.pairs.length === 1, "a frozen match pays no Joules (Joe, 26 Dec 2026) and is counted for the day");
   const recFourth = withRun("rated");
   check(recFourth.pairs.length === 0, "a recorded run isn't a live opponent (the 4th-match rule counts live pairs only)");
 });

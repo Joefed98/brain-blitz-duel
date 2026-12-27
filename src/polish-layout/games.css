@@ -296,6 +296,13 @@
   }
 }
 
+/* The game of the week belongs to both sides of the switch: ruled off from the side's own shelves and pills under it. */
+.gm-hero + .jz-page-section {
+  margin-top: var(--jz-space-4);
+  border-top: 1px solid var(--jz-line);
+  padding-top: var(--jz-space-16);
+}
+
 /* ------------------------------------------------------------------ a game's page (P2, 22 Nov 2026) */
 /* gamepage-mixed-phone.webp: the header, the goal, the current level large, the row of four, Play, two small buttons. */
 .gm-page {

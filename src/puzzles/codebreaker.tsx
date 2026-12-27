@@ -11,6 +11,7 @@
  *
  * codebreakerRev 2 (22 Dec 2026, agreed/codebreaker.ts) starts from a free opening row, already marked: it is drawn as
  * row 0 above the player's own, and a row already on the board cannot be checked again (the button says "Tried").
+ * codebreakerRev 3 (26 Dec 2026, puzzlesB/codebreaker.ts) starts from two of them.
  *
  * Tray notes: the key under a colour (or a long-press on it) strikes it out, again ticks it in, again clears it (the
  * player's own notes, display only, never sent).
@@ -41,6 +42,7 @@ import {
   type CodebreakerTry,
 } from "@/lib/duel/codebreaker";
 import { codebreakerInstructions } from "@/lib/duel/codebreakerText";
+import { codebreakerFreeRows } from "@/lib/duel/puzzlesB/codebreaker";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useStageState } from "@/lib/duel/stageState";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -145,6 +147,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   const deal = codebreakerDealOf(puzzle);
   const key = stateKey ?? `codebreaker:${phaseStartedAt}`;
   const pegs = deal?.pegs ?? 4;
+  const free = codebreakerFreeRows(deal);
   const [tries, setTries] = useStageState<CodebreakerTry[]>(key, "cbTries", () => []);
   const [result, setResult] = useStageState<CbResult>(key, "cbResult", () => ({ marks: [], cracked: false, out: false, code: null }));
   const [cur, setCur] = useStageState<(number | null)[]>(key, "cbCur", () => new Array<number | null>(pegs).fill(null));
@@ -202,8 +205,8 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
 
   const playing = !!deal && !locked && !over && !end && rowsLeft > 0;
 
-  /** The filled row is already on the board (codebreakerRev 2 refuses it). */
-  const tried = !!deal?.probe && [deal.probe, ...tries].some((x) => x.pegs.join("") === cur.join(""));
+  /** The filled row is already on the board (refused since codebreakerRev 2). */
+  const tried = free.length > 0 && [...free, ...tries].some((x) => x.pegs.join("") === cur.join(""));
 
   const place = (c: number) => {
     if (!playing || !deal || c >= deal.colours) return;
@@ -289,8 +292,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   }, []);
 
   const used = result.marks.length;
-  const probe = deal?.probe;
-  const boardRows = (deal?.tries ?? 0) + (probe ? 1 : 0);
+  const boardRows = (deal?.tries ?? 0) + free.length;
   const g = useMemo(() => (box && boardRows ? codeGeometry(pegs, boardRows, box.w, box.h) : null), [box, pegs, boardRows]);
 
   // The last checked row's marks, for the peg reader's pins.
@@ -304,7 +306,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   // A try waiting for its marks shows as checked with an empty window; the draft row waits below it.
   const at = tries.length;
   const rows: CodeRow[] = [
-    ...(probe ? [{ kind: "free" as const, label: "Free", pegs: probe.pegs, marks: [probe.beads, probe.rings] as const }] : []),
+    ...free.map((r) => ({ kind: "free" as const, label: "Free", pegs: r.pegs, marks: [r.beads, r.rings] as const })),
     ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
       const label = String(t + 1);
       const tryRow = tries[t];
@@ -349,7 +351,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
                       className="cb-lift"
                       data-cb-slot={i}
                       aria-label={`Lift peg ${i + 1}`}
-                      style={{ left: pegX(g, i) - g.col / 2, top: rowMid(g, at + (probe ? 1 : 0)) - g.pitch / 2, width: g.col, height: g.pitch }}
+                      style={{ left: pegX(g, i) - g.col / 2, top: rowMid(g, at + free.length) - g.pitch / 2, width: g.col, height: g.pitch }}
                       onClick={() => lift(i)}
                     />
                   ),
@@ -411,16 +413,17 @@ function useWidth() {
 const TRUTH = { bead: "right", ring: "place", none: "out" } as const;
 
 const EXAMPLE_ROWS: CodeRow[] = [
-  { kind: "free", label: "Free", pegs: [0, 0, 1, 2], marks: [0, 1] },
-  { kind: "try", label: "1", pegs: [1, 1, 3, 5], marks: [1, 1] },
-  { kind: "try", label: "2", pegs: [5, 5, 3, 4], marks: [1, 0] },
-  { kind: "now", label: "3", pegs: [5, 1, null, null], marks: null },
+  { kind: "free", label: "Free", pegs: [1, 0, 1, 0], marks: [0, 0] },
+  { kind: "free", label: "Free", pegs: [3, 4, 3, 5], marks: [1, 1] },
+  { kind: "try", label: "1", pegs: [5, 4, 5, 2], marks: [1, 0] },
+  { kind: "try", label: "2", pegs: [3, 3, 2, 2], marks: [2, 2] },
+  { kind: "now", label: "3", pegs: [2, 3, null, null], marks: null },
 ];
 
 /** A fixed picture for the round intro: Normal's board two tries in. */
 function CodebreakerIntroExample() {
   const [el, w] = useWidth();
-  const g = useMemo(() => (w > 0 ? codeGeometry(4, 4, w, Math.round(Math.min(300, Math.max(200, w * 0.7)))) : null), [w]);
+  const g = useMemo(() => (w > 0 ? codeGeometry(4, EXAMPLE_ROWS.length, w, Math.round(Math.min(330, Math.max(230, w * 0.8)))) : null), [w]);
   return (
     <div ref={el} className="cb-example" data-cb-example="">
       {g ? <CodeBoard g={g} rows={EXAMPLE_ROWS} /> : null}
@@ -448,10 +451,10 @@ function CodebreakerReveal({ puzzle: stored, myAnswer }: PuzzleRevealProps) {
     marks: [r.beads, r.rings],
     ...(code ? { truth: codebreakerPegMarks(code, [...r.pegs]).map((m) => TRUTH[m]) } : {}),
   });
-  // The code on the gold shelf, the free row if the deal has one, then the player's tries.
+  // The code on the gold shelf, the free rows the deal has, then the player's tries.
   const rows: CodeRow[] = [
     ...(code ? [{ kind: "code" as const, label: "Code", pegs: code, marks: null }] : []),
-    ...(deal.probe ? [row("free", "Free", deal.probe)] : []),
+    ...codebreakerFreeRows(deal).map((r) => row("free", "Free", r)),
     ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
       const r = replay?.rows[t];
       return r ? row("try", String(t + 1), r) : { kind: "blank", label: String(t + 1), pegs: blank, marks: null };

@@ -9,7 +9,7 @@
  *     before the stage reads it; a value that can't round-trip falls back to the stage's initial;
  *     marking a round prunes other rounds; stale (over the TTL) and corrupt entries are never
  *     restored; blocked storage throws nothing; unmarked keys (practice, demos, "") never persist.
- *  3. Real stages in happy-dom (Exact, Pipes): played, reloaded (unmount, memory cleared, a new
+ *  3. Real stages in happy-dom (Exact, Pipes, Word Thief): played, reloaded (unmount, memory cleared, a new
  *     keeper over the same storage, remount), the board is the same, the first draft is the restored
  *     one, and the next action's draft extends it and replaces it in the keeper.
  *  4. The room page marks its live puzzle round (never an arcade run) before the stage renders.
@@ -396,6 +396,39 @@ pinPrePatternDec22(true);
   check(tested >= 2, `only ${tested} Pipes boards tested`);
 }
 pinPrePatternDec22(false);
+
+// Word Thief (27 Dec 2026, the fairness audit's finding 8): the words entered are still there after a reload, so the next one
+// adds to them (before, the list began again and the round's answer left out everything entered before it).
+{
+  const dealt = withSeededRandom(4, () => generatePuzzle("wordthief")) as PuzzleData & { firstMs: number; everyMs: number };
+  const puzzle = { ...dealt, letters: ("CATDOGPEN" + "E".repeat(40)).slice(0, (dealt as unknown as { letters: string }).letters.length) } as PuzzleData;
+  const start = Date.now() - dealt.firstMs - 9 * dealt.everyMs;
+  const { checkPuzzleMoves } = await import("../src/lib/duel/moves.server");
+  const Stage = puzzleDef("wordthief").Stage;
+  const room: Room = { store: memoryStorage(), key: "room-thief-0-1", drafts: [], keeper: createDraftKeeper(() => null) };
+  const page = () =>
+    mount(
+      <Stage puzzle={puzzle} stateKey={room.key} phaseStartedAt={start} now={Date.now()} locked={false} onSubmit={() => {}} onDraftAnswer={(answer: string) => void room.drafts.push(answer)}
+        checkMoves={async (moves: string) => checkPuzzleMoves(puzzle, moves, Date.now() - start) as never} />,
+    );
+  const enter = async (word: string) => {
+    for (const letter of word)
+      await click([...doc.querySelectorAll<HTMLButtonElement>('[data-thief-pool] button[data-thief-tile^="pool-"]')].find((el) => !el.disabled && el.textContent?.trim().startsWith(letter)), `${letter} for ${word}`);
+    await click(doc.querySelector("[data-thief-enter]"), `Enter for ${word}`);
+  };
+  openPage(room);
+  let root = await page();
+  await enter("CAT");
+  const before = stripTimeline(room.drafts.at(-1) ?? "");
+  check(before.includes("CAT"), `Word Thief: the first word was not drafted (${before})`);
+  await unmount(root);
+  openPage(room);
+  root = await page();
+  await enter("DOG");
+  const after = stripTimeline(room.drafts.at(-1) ?? "");
+  check(after.startsWith(`${before},`) && after.includes("DOG"), `Word Thief: the word after a reload did not add to those before it (${before} → ${after})`);
+  await unmount(root);
+}
 
 // Practice: the same stage under a practice key writes nothing.
 {

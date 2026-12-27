@@ -1159,7 +1159,11 @@ class MinigolfView implements ThreeView<MinigolfState> {
     this.skin.follow(0.011, nowMs);
     this.ballShade.visible = !holedNow;
     this.ballShade.position.set(bp[0], 0.009, bp[2]);
-    this.ballShade.scale.setScalar(0.3 * (1 + lift * 0.8));
+    // Sharp at contact, broader and softer through a chip. Keep a little
+    // of the key light's offset on the green so height reads in motion.
+    const gap = Math.min(1, lift);
+    this.ballShade.position.x += gap * 0.13;
+    this.ballShade.scale.setScalar(0.3 * (1 + gap * 0.8));
     (this.ballShade.material as MeshBasicMaterial).opacity = 0.75 / (1 + lift * 3);
 
     // The club, the power round the ball and the short line of the shot.
@@ -1193,11 +1197,15 @@ class MinigolfView implements ThreeView<MinigolfState> {
       const d = MG3D_BALL_R + CLUB_FACE + CLUB_PIVOT * Math.sin(th);
       const up = 0.012 + CLUB_PIVOT * (1 - Math.cos(th)) * (pose.chip ? 0.2 : 0.16) + pose.lift * (pose.chip ? 0.07 : 0.04) + (1 - pose.alpha) * 1.2;
       swing.position.set(from[0] - pose.dx * d, up, from[2] - pose.dy * d);
-      swing.rotation.y = Math.atan2(pose.dx, pose.dy);
+      // The wrists turn over after impact. At contact the head stays
+      // square to the shot, including on a full-power wedge.
+      const release = smooth(0, 0.5, -back);
+      swing.rotation.y = Math.atan2(pose.dx, pose.dy) + release * (pose.chip ? 0.34 : 0.14);
+      swing.rotation.z = -release * (pose.chip ? 0.22 : 0.08);
       swing.rotation.x = th * (pose.chip ? 0.22 : 0.1);
       this.clubShade.position.set(swing.position.x, 0.011, swing.position.z);
       this.clubShade.rotation.y = swing.rotation.y;
-      this.clubShade.scale.set(0.42, 0.22, 1);
+      this.clubShade.scale.set(0.42 + up * 0.2, 0.22 + up * 0.16, 1);
       (this.clubShade.material as MeshBasicMaterial).opacity = (0.5 * pose.alpha) / (1 + up * 6);
     }
     this.ring.mesh.visible = aiming && !looking;

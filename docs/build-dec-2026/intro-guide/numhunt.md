@@ -62,6 +62,17 @@ Expert adds: highest first. The Expert demo needs its own first stage, with the 
 
 **Needs:** a new recording on `ascendRev` 2 from the intro example, in clips (the first shuffle comes at 15 s), and one short Expert clip. The arrow's pulse is drawn over the demo only.
 
+### On `ascendRev 3` (26 Dec 2026)
+
+This replaces the table above; recorded in `scripts/staged-demos/games/numhunt.ts`.
+
+| What the demo does | Caption |
+|---|---|
+| The three lowest numbers are tapped in turn | Lowest first, then the next |
+| Two lit rows slide one place; the next two numbers are tapped, one in its new place | Lit rows slide along the arrows |
+| The next rows slide round a gold number | Gold numbers stand still |
+| A higher number is tapped and refused, then the right one | Too high costs 5 points |
+
 ## 3. Rules page lines (`docs/gameplay/games/numhunt.md`)
 
 1. Keep: the ring is a dial with an arrow in the signed look.

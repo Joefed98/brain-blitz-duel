@@ -65,7 +65,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Game | Type | Stamp | Batch | Page |
 | --- | --- | --- | --- | --- |
 | Slice | `slice` | `sliceRev` 12 (11 before 3 Nov 2026) | A | [slice.md](slice.md) |
-| Breaker | `breaker` | `brkRev` 11, live 16 | A | [breaker.md](breaker.md) |
+| Breaker | `breaker` | `brkRev` 11, live 17 | A | [breaker.md](breaker.md) |
 | Tilt | `tilt` | `tiltRev` 15 (pressure plates, 22 Dec 2026; 10 to 14 before) | A | [tilt.md](tilt.md) |
 | Fission | `burst` | `burstRev` 10 | A | [burst.md](burst.md) |
 | Gemstone | `matchup` | `matchupRev` 16 (planned refills, 22 Dec 2026; 12 to 15 before) | A | [matchup.md](matchup.md) |
@@ -78,16 +78,19 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Rally | `rally` | `rallyRev` 12 | B | [rally.md](rally.md) |
 | Coral Pop | `bubble` | `bubbleRev` 16 (coral roots, 22 Dec 2026; 11 to 15 before) | B | [bubble.md](bubble.md) |
 | Tempo | `beat` | `beatRev` 11 | B | [beat.md](beat.md) |
-| Spacewalk (was Jaywalk) | `cross` | `crossRev` 11 (10 before, Nov 2026: no coins, the no-stop streak) | C | [cross.md](cross.md) |
+| Spacewalk (was Jaywalk) | `cross` | `crossRev` 19 (26 Dec 2026, the timetable; 18, the cargo run, and before, back to 10) | C | [cross.md](cross.md) |
 | Wavefront | `wavefront` | `wavRev` 12 | C | [wavefront.md](wavefront.md) |
-| Roofbound | `flip` | `flipRev` 16 (22 Dec 2026, the cave of forty gates; 15 and before, back to 10) | C | [flip.md](flip.md) |
+| Roofbound | `flip` | `flipRev` 17 (26 Dec 2026, the paired gates; 16, the cave of forty gates, and before, back to 10) | C | [flip.md](flip.md) |
 | Rainbow Bridge | `inkbridge` | `inkRev` 19 (flexible ink, 22 Dec 2026; 12 to 18 before) | C | [inkbridge.md](inkbridge.md) |
+
+| Roofbound | `flip` | `flipRev` 16 (22 Dec 2026, the cave of forty gates; 15 and before, back to 10) | C | [flip.md](flip.md) |
+| Rainbow Bridge | `inkbridge` | `inkRev` 20 (six anchor puzzles, 26 Dec 2026; 12 to 19 before) | C | [inkbridge.md](inkbridge.md) |
 | Orbit | `orbit` | `orbitRev` 20 | C | [orbit.md](orbit.md) |
 | Ball Tracker | `balltrack` | `btRev` 8 | C | [balltrack.md](balltrack.md) |
 | Grappler | `swing` | `swingRev` 21 | D | [swing.md](swing.md) |
 | Minefield (was Minesweeper) | `minesweeper` | `minesRev` 1 | Cards & Board | [minesweeper.md](minesweeper.md) |
-| Mahjong Solitaire | `mahjong` | `mahjongRev` 6 (1–5 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
-| Home Run (was Home Run Derby) | `homerun` | `homerunRev` 9 (23 Dec 2026; 1 to 8 replay) | Sports | [homerun.md](homerun.md) |
+| Mahjong Solitaire | `mahjong` | `mahjongRev` 7 (1–6 for stored rounds) | Cards & Board | [mahjong.md](mahjong.md) |
+| Home Run (was Home Run Derby) | `homerun` | `homerunRev` 10 (26 Dec 2026; 1 to 9 replay) | Sports | [homerun.md](homerun.md) |
 | Top Bins | `freekick` | `freekickRev` 9 (the agreed gameplay, 22 Dec 2026; 1 to 8 replay) | Sports | [freekick.md](freekick.md) |
 | Apex (was Racing) | `racing` | `racingRev` 6 (22 Dec 2026; 1 to 5 replay) | Sports | [racing.md](racing.md) |
 | Free Cell | `freecell` | `freecellRev` 8 (22 Dec 2026, one set of costs; 7 to 1 for stored rounds) | Cards & Board | [freecell.md](freecell.md) |
@@ -100,12 +103,13 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Muggins (practice only) | `muggins` | `mugginsRev` 1 | Cards & Board | [muggins.md](muggins.md) |
 | Rummy Rush | `rummy` | `rummyRev` 2 (turn par, 22 Dec 2026; born on the standard at 1) | Cards & Board | [rummy.md](rummy.md) |
 | Night Shift | `nightshift` | `shiftRev` 2 | Action | [nightshift.md](nightshift.md) |
-| The Reactor | `reactor` | `reactorRev` 2 (22 Dec 2026; 1 for stored rounds) | Action | [reactor.md](reactor.md) |
+| The Reactor | `reactor` | `reactorRev` 3 (the gold stripe as a bet, 26 Dec 2026; 1 and 2 for stored rounds) | Action | [reactor.md](reactor.md) |
 | Crazy Golf (was Minigolf) | `minigolf` | `golfRev` 7 (23 Dec 2026; 1 to 6 replay) | Sports | [minigolf.md](minigolf.md) |
 | Cue Ball (was Speed Pool) | `pool` | `poolRev` 9 (23 Dec 2026; 1 to 8 replay) | Sports | [pool.md](pool.md) |
-| Curl Champ (was Curling) | `curling` | `curlRev` 6 (the agreed gameplay, 22 Dec 2026; 1 to 5 for stored rounds) | Sports | [curling.md](curling.md) |
+| Curl Champ (was Curling) | `curling` | `curlRev` 8 (four stones, 26 Dec 2026; 1 to 7 for stored rounds) | Sports | [curling.md](curling.md) |
 | Blockzone (was Blockfall) | `blockfall` | `blockfallRev` 6 (22 Dec 2026, cascades and Hold: Rows 200; 1 to 5 for stored rounds) | Retro | [blockfall.md](blockfall.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 2 (rev 1 before 3 Nov 2026) | Sports | [alleyroll.md](alleyroll.md) |
+| Downhill | `downhill` | `downhillRev` 4 (26 Dec 2026; 1 to 3 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
 | Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
@@ -113,11 +117,11 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Swerve | `swerve` | `swerveRev` 4 (22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
+| Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
-| The Storm (Joulz) | `storm` | `stormRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
+| The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
@@ -211,6 +215,7 @@ replays runs recorded on the live stamp before the change). Per-game notes, assu
 | Pinball | `pinRev` 6 | table points 130, full at 61,000 (near median 60,780) | J-O-U-L-Z 20 (10 a set, up to 2), multiball 20, jackpots 15 (5 each, 3), ramp combos 15 (5 each, 3) | the table's ×2–×5 multiplier and rising combo chain are gone (×1, a flat 1,000 a combo) |
 | Rally | `rallyRev` 12 | gold-ball hits 140, full at 23 (near median 22.5) | pink pads 30 (3 each, up to 10), gold targets 30 (5 each of 6); lasting the minute 0 | the spin reversed: a left swipe leaves left and curves back right (mirror for right); losing the blue ball already ended the run |
 | Coral Pop | `bubbleRev` 11 | bubbles cleared 120, full at the reef (95) | reef cleared 10, speed 10 (cleared only; full with half the clock left), chests 30 (5 each of 6), bank shots 15 (1 per 2), combos 15 (1 each) | the mine pops only the 4 bubbles nearest where it lands |
+| Rainbow Bridge (26 Dec 2026) | `inkRev` 20 | coins potted 120 (20 a level) | ink efficiency 48 (8 a potted level against its target), completion speed 32 (all six only) | six anchor puzzles in 75 s, each asking the flexible ink for something else |
 | Rainbow Bridge (22 Dec 2026) | `inkRev` 19 | coins potted 120 (12 a level) | ink efficiency 50 (5 a potted level against its par), completion speed 30 (all ten only) | flexible ink and anchors; clovers, trick shots and Overcharge gone, clouds only scenery |
 | Coral Pop (22 Dec 2026) | `bubbleRev` 16 | the reef's own bubbles 120, full at the whole reef | treasure 60 (10 each of 6), shots 20 (a clear reef only) | coral roots hold the reef; the loaded and next bubbles swap |
 | Tempo | `beatRev` 11 | accuracy 130, full at 1,000 per mille (see below) | fever 25 (6/12/18/25 for 1–4 fevers), golden notes 15 (share), double taps 15 (share), Perfect streak 15 (share of the song) | none (fever no longer doubles) |

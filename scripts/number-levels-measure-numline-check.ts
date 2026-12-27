@@ -26,6 +26,7 @@ import { readFileSync } from "node:fs";
 
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { pinPrePuzzlesA } from "../src/lib/duel/puzzlesA";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { measureShortest, decodeMeasureActions, replayMeasure } from "../src/lib/duel/measure";
 import { measureMoveLimits } from "../src/lib/duel/moveLimits";
@@ -36,6 +37,9 @@ import { MAX_ROUND_CLOCK_MS, type Level } from "../src/lib/levels/levels";
 import { modeLevel } from "../src/lib/levels/modes";
 import type { MeasurePuzzleData, NumlinePuzzleData, PuzzleData } from "../src/lib/duel/types";
 import { tune } from "./level-tune";
+
+// ballparkRev 3 (26 Dec 2026) is puzzles-a-check's: this check stays on ballparkRev 2.
+pinPrePuzzlesA(true);
 
 const failures: string[] = [];
 let passes = 0;

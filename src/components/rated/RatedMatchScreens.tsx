@@ -39,11 +39,11 @@ import {
   wonLostText,
 } from "@/lib/rated/rules";
 import { changeText, demotionLines, divisionBar, lastGraceLine, PLACEMENT_MATCHES, ratingText, upFromLine } from "@/lib/rated/tierDisplay";
-import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
+import { FROZEN_LINES, forfeitLine, REPEAT_NO_JOULES } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
-import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
+import { DivisionBarView, GameRow, JoulesLine, matchesText, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
 import { RankStep, TierMoment } from "./TierMoment";
 import { VsFace } from "./VsFace";
 
@@ -229,6 +229,11 @@ export function MatchResult({
           {FROZEN_LINES[result.frozen]}
         </p>
       ) : null}
+      {result.frozen === "same_opponent_today" && !result.joules ? (
+        <p className="rt-frozen" data-repeat-no-joules>
+          {REPEAT_NO_JOULES}
+        </p>
+      ) : null}
 
       <Panel className="rt-games">
         {!placing ? (
@@ -245,12 +250,12 @@ export function MatchResult({
       </Panel>
 
       {placing ? (
-        result.joules ? <JoulesLine amount={result.joules.amount} passLevel={null} /> : null
+        result.joules ? <JoulesLine amount={result.joules.amount} owed={result.joules.owed} passLevel={null} /> : null
       ) : result.joules || result.star ? (
         <div className="rt-earned">
           {result.joules ? (
             <Panel pad className="rt-earned-tile" data-earned="joules">
-              <JoulesLine amount={result.joules.amount} passLevel={result.joules.passLevel ?? passLevel} tile />
+              <JoulesLine amount={result.joules.amount} owed={result.joules.owed} passLevel={result.joules.passLevel ?? passLevel} tile />
             </Panel>
           ) : null}
           {result.star ? (
@@ -420,8 +425,8 @@ export function PlacementReveal({
           {ratingText(reveal.rank.rating)}
         </span>
         <div className="rt-sides">
-          <SideTile side="puzzles" rating={reveal.puzzles} sub={`${reveal.puzzles.matches} ${reveal.puzzles.matches === 1 ? "match" : "matches"}`} />
-          <SideTile side="arcade" rating={reveal.arcade} sub={`${reveal.arcade.matches} ${reveal.arcade.matches === 1 ? "match" : "matches"}`} />
+          {reveal.puzzles ? <SideTile side="puzzles" rating={reveal.puzzles} sub={reveal.puzzles.matches === null ? null : matchesText(reveal.puzzles.matches)} /> : null}
+          {reveal.arcade ? <SideTile side="arcade" rating={reveal.arcade} sub={reveal.arcade.matches === null ? null : matchesText(reveal.arcade.matches)} /> : null}
         </div>
       </Panel>
       <div className="rt-actions">

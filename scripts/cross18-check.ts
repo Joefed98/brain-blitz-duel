@@ -2,7 +2,8 @@
  * cross18-check (no browser, about 20 s): Spacewalk crossRev 18, the cargo run (docs/gameplay/games/cross.md,
  * docs/arcade-standard/cross.md "crossRev 18").
  *
- *  1. The deal: rooms deal crossRev 18 on its proved list with its own 90 s clock; the pins deal the older stamps.
+ *  1. The deal: rooms dealt crossRev 18 on its proved list with its own 90 s clock (the crossPreTimetable pin since
+ *     crossRev 19, 26 Dec 2026); the pins deal the older stamps.
  *  2. Every dealt seed at every level: the witness scores 200 through the server's grade, inside human input limits.
  *  3. Every delivery order: on every crossing a person can dock at every bay, boarding its own ship first.
  *  4. The rules: cargo, finished bays, both decks, damage, respawn, protection, the running clock and the three endings.
@@ -29,7 +30,7 @@ assert.equal(CROSS_CARGO_STD.parts.reduce((a, p) => a + p.max, 0), 200);
 /* 1. The deal. */
 assert.equal(readFileSync(CROSS18_DEAL, "utf8"), dealSource(wins), "the deal is what its witnesses build");
 for (const level of LEVELS) {
-  const puzzle = dealAt("cross", level, 11) as CrossPuzzleData;
+  const puzzle = withDealOptions({ pins: ["crossPreTimetable"] }, () => dealAt("cross", level, 11)) as CrossPuzzleData; // crossRev 19 since 26 Dec 2026 (was: no pin)
   assert.equal(puzzle.crossRev, CROSS_REV_CARGO);
   assert(CROSS_CARGO_DEALS[level].includes(puzzle.seed));
   assert.equal(puzzleTimeLimitMs(puzzle), 93_000);
@@ -41,7 +42,7 @@ console.log("PASS deal: crossRev 18 on its proved list, 93 s, older stamps under
 /* 2 and 3. Every seed's witness, and every bay on every crossing. */
 assert(LOOK_TICKS * 1000 >= 250 * 60 && SWIPE_TICKS * 1000 >= 150 * 60, "the routes keep the human limits");
 for (const level of LEVELS) {
-  const base = dealAt("cross", level, 0) as CrossPuzzleData;
+  const base = withDealOptions({ pins: ["crossPreTimetable"] }, () => dealAt("cross", level, 0)) as CrossPuzzleData; // crossRev 19 since 26 Dec 2026 (was: no pin)
   let slowest = 0;
   for (const { seed, raw } of wins[level]) {
     const g = gradeAnswer({ ...base, seed }, raw, 0);

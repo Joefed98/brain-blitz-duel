@@ -23,11 +23,12 @@ import {
   MAHJONG_INPUT_SHUFFLE,
   MAHJONG_INPUT_TAP,
   MAHJONG_PAIRS,
-  MAHJONG_BRIDGE_RULES,
+  mahjongBridged,
   mahjongBridgeLevel,
+  mahjongBridgeTimes,
   mahjongCleared,
   mahjongLayoutFor,
-  MAHJONG_REV_BRIDGES,
+  MAHJONG_REV_TWO,
   MAHJONG_REV_UNDO,
   MAHJONG_RUN_TICKS,
   MAHJONG_SHUFFLE_COST,
@@ -112,10 +113,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const view = useMemo(() => mahjongNewView(), []);
   const level = data ? levelOfPuzzle(data) : null;
   // D6 (23 Nov 2026): a mahjongRev 3 level deal plays D6's levels (MAHJONG_LEVEL_RULES_V3); earlier ones the levels before.
-  const bridges = data?.mahjongRev === MAHJONG_REV_BRIDGES;
+  const bridges = mahjongBridged(data?.mahjongRev);
   const rules = level && !bridges ? mahjongLevelRulesFor(data?.mahjongRev, level) : null;
-  /** The Hint button: a level's with hints; on mahjongRev 6 Easy's alone, free. */
-  const hintLabel = bridges ? (MAHJONG_BRIDGE_RULES[mahjongBridgeLevel(level)].hints ? "Hint" : null) : rules && rules.hintLimit !== 0 ? (rules.hintLimit === 1 ? "Hint (one this round)" : rules.hintCost ? `Hint (−${rules.hintCost})` : "Hint") : null;
+  /** The Hint button: a level's with hints; on the stamps with bridges Easy's alone, free. */
+  const hintLabel = bridges ? (mahjongBridgeTimes(data!.mahjongRev!, mahjongBridgeLevel(level)).hints ? "Hint" : null) : rules && rules.hintLimit !== 0 ? (rules.hintLimit === 1 ? "Hint (one this round)" : rules.hintCost ? `Hint (−${rules.hintCost})` : "Hint") : null;
   const shuffleCost = rules ? rules.shuffleCost : MAHJONG_SHUFFLE_COST;
   const game = useMemo(() => mahjongArtGameFor(data?.mahjongRev, view, level), [data?.mahjongRev, view, level]);
   /** mahjongRev 2: Undo and Reset beside Shuffle. */
@@ -129,7 +130,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pointer = (kind: "down" | "move" | "up", x: number, worldY: number): PointerPayload | null => {
     const state = shown.current;
     if (!state) return null;
-    // mahjongRev 6 is the signed table: its buttons and Reset's question are drawn on the baize (mahjongSignedInput.ts).
+    // The stamps with bridges are the signed table: its buttons and Reset's question are drawn on the baize (mahjongSignedInput.ts).
     const table = bridges ? view.table : undefined;
     const y = table ? (worldY * table.h) / SIGNED_H : worldY;
     const own = table && mahjongSignedPress(state, view, table, kind, x, y);
@@ -138,7 +139,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const hold = view.hold;
     if (kind !== "down") {
       if (!hold) return null;
-      // mahjongRev 6: a press on a matching partner takes the pair when it lifts in time; held longer, or off the tile, it only previews.
+      // A press on a matching partner takes the pair when it lifts in time; held longer, or off the tile, it only previews.
       const on = tileAt() === hold.b;
       if (kind === "move") {
         if (!on) view.hold = null;
@@ -314,7 +315,7 @@ export function mahjongReleaseInside(event: { type: string; clientX: number; cli
 
 export function mahjongLine(r: { pairs: number; shuffles: number; cleared: boolean; clearedSeconds: number; state?: { face: readonly number[]; rev?: number } }): string {
   const head = `${r.pairs} of ${r.state ? r.state.face.length / 2 : MAHJONG_PAIRS} pairs`;
-  if (r.state?.rev === MAHJONG_REV_BRIDGES) return r.cleared ? `${head} · cleared in ${r.clearedSeconds.toFixed(1)}s` : head;
+  if (mahjongBridged(r.state?.rev)) return r.cleared ? `${head} · cleared in ${r.clearedSeconds.toFixed(1)}s` : head;
   const shuffles = r.shuffles === 0 ? "no shuffle" : `${r.shuffles} ${r.shuffles === 1 ? "shuffle" : "shuffles"}`;
   return r.cleared ? `${head} · cleared in ${r.clearedSeconds.toFixed(1)}s · ${shuffles}` : `${head} · ${shuffles}`;
 }
@@ -337,7 +338,7 @@ export const mahjongPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (MAHJONG_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_BRIDGES }) satisfies MahjongPuzzleData,
+  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_TWO }) satisfies MahjongPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

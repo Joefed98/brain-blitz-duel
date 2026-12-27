@@ -22,9 +22,9 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     expert: "Every sign is missing on every line, numbers go up to 30, two tries each, in 78 seconds.",
   },
   numpyramid: {
-    easy: "Pairs of four-row pyramids with one linked brick, and no spare stones in the trays.",
-    hard: "Two linked bricks a pair: each pyramid settles one that the other needs.",
-    expert: "Two linked bricks, bigger numbers and one tray for both pyramids, with three spare stones.",
+    easy: "Two four-row pyramids with one linked brick, and no spare stones in the trays.",
+    hard: "More empty bricks and bigger numbers, with one spare stone in each tray.",
+    expert: "The biggest numbers and one tray for both pyramids, with three spare stones.",
   },
   measure: {
     easy: "Three short puzzles with two jugs and the tap.",
@@ -39,7 +39,7 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
   numline: {
     easy: "A dash at every tenth of each line, each with its number.",
     hard: "Only three dashes a line, harder fractions and a line from −100 to 100.",
-    expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 75 seconds.",
+    expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 65 seconds.",
   },
   kakuro: {
     easy: "A small 5 × 5 grid with about ten squares to fill and one digit you can’t use.",

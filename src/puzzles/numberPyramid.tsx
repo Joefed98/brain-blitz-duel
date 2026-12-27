@@ -19,7 +19,7 @@ import {
   type NpPlacements,
   type NpSeam,
 } from "@/lib/duel/numberPyramid";
-import { pyramidPairsDealt, replayPyramidPairs } from "@/lib/duel/pyramidPairs";
+import { npPairBoard, pyramidPairsDealt, replayPyramidPairs } from "@/lib/duel/pyramidPairs";
 import { PyramidBox } from "@/components/puzzles/number/pyramidLook";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { PyramidPairsReveal, PyramidPairsStage } from "./pyramidPairs";
@@ -744,6 +744,11 @@ function npRevealNote(b: NpRevealBoard, side: RevealSide): string {
 /** Stage 12's shared finish: pyramids complete ("3 of 4 pyramids"), the reveal's own marks; the sums need no solution. */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "numpyramid") return null;
+  if (pyramidPairsDealt(puzzle) && puzzle.pairs.length === 1) {
+    const run = replayPyramidPairs(puzzle, answer);
+    const stones = npPairBoard(puzzle, 0).empty.length;
+    return count(Object.keys(run.stones[0]!).length, stones, "stones", { verb: "Placed" });
+  }
   if (pyramidPairsDealt(puzzle)) return count(replayPyramidPairs(puzzle, answer).passed, puzzle.pairs.length, "pairs");
   const boards = npRevealBoards(puzzle, answer);
   return count(boards.filter((b) => b.mark === "right").length, boards.length, "pyramids");

@@ -16,7 +16,7 @@ puzzle", and Back leaves too.
 ## Which puzzles
 
 47 qualify, and all 47 were proved first at every level (`no-clock-grade-check`). **None had to be left out.** The list is
-`NO_CLOCK_TYPES` in `src/lib/duel/noClock.ts`.
+`NO_CLOCK_TYPES` in `src/lib/duel/noClock.ts`. (46 since 26 Dec 2026, when Slider was retired.)
 
 | Not offered | Why |
 |---|---|

@@ -68,6 +68,12 @@
  * so far; it changes no result); lifting the finger logs curlRev 6's own throw entry, and the hero slides on to the near hog
  * line (CURL_SLIDE, off the player's clock) and lets go. From there the stone runs exactly as the same throw does on
  * curlRev 6, and each brush stroke is one of curlRev 6's sweep taps.
+ *
+ * curlRev 8 (26 Dec 2026, Arcade B, docs/arcade-standard/curling.md "Four stones"): curlRev 7's sheet, delivery, brushing and
+ * final house, played with four stones on the player's own 70 s (about 80 s with the red team's turns and the slides out). Two
+ * reds start in the house and one is thrown after your first pair, as curlRev 7's are after each pair but the last. Two parts:
+ * Stones 120 (every one of the four, up to 30 each on curlRev 6's line) and Final house 80, unchanged. Rooms deal
+ * src/lib/duel/curlingDealV8.server.ts.
  */
 import { clampInt, inputRange, isqrt, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { stdFinal, stdLine, stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -80,7 +86,9 @@ import { collideEqual, idiv, ilen, sumInts, type SportsCheckpoint } from "./spor
  * brush stroke has a side (left or right of the stone) that bends the stone that way and carries it a little further.
  * curlRev 1 (every stone from the centre line; a sweep runs further and curls less) replays and scores as before.
  */
-export const CURLING_REV = 7;
+export const CURLING_REV = 8;
+/** curlRev 7 (23 Dec 2026, natural controls): curlRev 6 thrown in one delivery. */
+export const CURLING_REV_V7 = 7;
 /** curlRev 6 (22 Dec 2026, the agreed gameplay): the best six deliveries and the final house, on the player's own clock. */
 export const CURLING_REV_V6 = 6;
 /** curlRev 5 (18 Dec 2026, the signed Sports redesign): sweep taps and the red team's throws between yours. */
@@ -95,6 +103,7 @@ export const CURLING_REV_V1 = 1;
 export const CURLING_REV_V2 = 2;
 export const CURLING_RUN_S = 120;
 export const CURLING_RUN_TICKS = CURLING_RUN_S * 60;
+/** Your stones on curlRev 1 to 7 (curlRev 8: CURL8_STONES; curlStonesFor reads the right one). */
 export const CURLING_STONES = 8;
 
 /** The world the canvas draws (the broadcast view), world px. */
@@ -234,6 +243,25 @@ export const CURL6_HOUSE_BEST = 4;
 /** The red throws come after these stones of yours. */
 export const CURL6_RED_AFTER = [2, 4, 6] as const;
 
+/* ---------------- curlRev 8's figures (Arcade B, 26 Dec 2026), all here for tuning ---------------- */
+/** Your stones, and each one's points at rest on the button (the same line: 0 from CURL6_EDGE). Every one counts. */
+export const CURL8_STONES = 4;
+export const CURL8_STONE_PTS = 30;
+/** The red throw comes after your first pair (curlRev 6's rhythm: after each pair but the last). */
+export const CURL8_RED_AFTER = [2] as const;
+/** The player's own clock. */
+export const CURL8_CLOCK_S = 70;
+export const CURL8_CLOCK_TICKS = CURL8_CLOCK_S * 60;
+
+/** Your stones in a round on a revision. */
+export function curlStonesFor(rev: number | null | undefined): number {
+  return (rev ?? 1) >= 8 ? CURL8_STONES : CURLING_STONES;
+}
+/** The player's own clock on a revision (ticks). */
+export function curlClockTicksFor(rev: number | null | undefined): number {
+  return (rev ?? 1) >= 8 ? CURL8_CLOCK_TICKS : CURLING_RUN_TICKS;
+}
+
 export const CURL_AIM = 0;
 export const CURL_TRAVEL = 1;
 export const CURL_DONE = 2;
@@ -259,6 +287,10 @@ export const CURL6_PAUSE_MS = (CURL6_PAUSE_TICKS / 60) * 1000;
 export const CURL7_PAUSE_TICKS = CURL6_PAUSE_TICKS + CURLING_STONES * CURL7_SLIDE_TICKS;
 export const CURL7_RUN_TICKS = CURLING_RUN_TICKS + CURL7_PAUSE_TICKS;
 export const CURL7_PAUSE_MS = (CURL7_PAUSE_TICKS / 60) * 1000;
+/** curlRev 8: the same for its one red, a last stone running out and four slides. */
+export const CURL8_PAUSE_TICKS = CURL8_RED_AFTER.length * (CURL_OPP_SHOW_TICKS + CURL_TRAVEL_CAP / CURL_OPP_SPEED) + CURL_TRAVEL_CAP / CURL_OPP_SPEED + CURL8_STONES * CURL7_SLIDE_TICKS;
+export const CURL8_RUN_TICKS = CURL8_CLOCK_TICKS + CURL8_PAUSE_TICKS;
+export const CURL8_PAUSE_MS = (CURL8_PAUSE_TICKS / 60) * 1000;
 
 /**
  * curlRev 5's sweep taps: each tap adds TAP_ADD to the carry meter (the state's `sweep`, capped at TAP_MAX), which loses
@@ -372,8 +404,18 @@ export const CURLING_STD_SPEC_V6: StdSpec = {
 /** curlRev 7's spec: curlRev 6's parts. */
 export const CURLING_STD_SPEC_V7: StdSpec = { ...CURLING_STD_SPEC_V6, rev: 7 };
 
-/** The dealt stamp's spec (curlRev 7). */
-export const CURLING_STD_SPEC: StdSpec = CURLING_STD_SPEC_V7;
+/** curlRev 8's parts (Arcade B, 26 Dec 2026): each of your four stones, then the house as it stands at the end. */
+export const CURLING_STD_SPEC_V8: StdSpec = {
+  field: "curlRev",
+  rev: 8,
+  parts: [
+    { key: "core", label: "Stones", max: CURL8_STONE_PTS * CURL8_STONES, of: CURL8_STONES, item: "stone", how: "up to 30 for each of your four, by how close to the button it comes to rest (nothing outside the white ring)" },
+    CURLING_STD_SPEC_V6.parts[1]!,
+  ],
+};
+
+/** The dealt stamp's spec (curlRev 8). */
+export const CURLING_STD_SPEC: StdSpec = CURLING_STD_SPEC_V8;
 
 /* ================================= State ================================= */
 
@@ -591,6 +633,13 @@ export const CURL_REDS_V6: Readonly<Record<CurlLevel | "normal", CurlRedsSpec>> 
   hard: { placed: 2, after: CURL6_RED_AFTER, minCm: 30, maxCm: 90 },
   expert: { placed: 2, after: CURL6_RED_AFTER, minCm: 20, maxCm: 70 },
 };
+/** curlRev 8's red team: curlRev 6's two in the house and its bands, with its one throw after your 2nd stone. */
+export const CURL_REDS_V8: Readonly<Record<CurlLevel | "normal", CurlRedsSpec>> = {
+  easy: { ...CURL_REDS_V6.easy, after: CURL8_RED_AFTER },
+  normal: { ...CURL_REDS_V6.normal, after: CURL8_RED_AFTER },
+  hard: { ...CURL_REDS_V6.hard, after: CURL8_RED_AFTER },
+  expert: { ...CURL_REDS_V6.expert, after: CURL8_RED_AFTER },
+};
 
 /** Where an unswept stone thrown on an empty sheet comes to rest (units), and whether it is still in play. */
 export function curlRestAt(startX: number, broomX: number, broomY: number, weight: number, turn: number, rev = CURLING_REV): { x: number; y: number; live: boolean } {
@@ -703,7 +752,7 @@ function initState(seed: number, rev: number, level?: CurlLevel | null): Curling
 
 /** curlRev 5's start: the placed reds in play, the red team's stones waiting (out of play) behind them, then yours. */
 function initStateV5(seed: number, lvl: CurlLevel | null, rev: number): CurlingState {
-  const reds = curlingRedsV5(seed, lvl, rev >= 6 ? CURL_REDS_V6 : CURL_REDS_V5);
+  const reds = curlingRedsV5(seed, lvl, rev >= 8 ? CURL_REDS_V8 : rev >= 6 ? CURL_REDS_V6 : CURL_REDS_V5);
   const n = reds.placed.length + reds.thrown.length;
   const at = [...reds.placed, ...reds.thrown.map(() => ({ x: 0, y: HOG_NEAR }))];
   return {
@@ -787,7 +836,7 @@ export const CORE_EDGE_V3 = 320;
 /** Closeness points on a revision's line (curlRev 1 and 2: curlStonePoints; curlRev 3: the re-fitted line). */
 export function curlStonePointsFor(rev: number, x: number, y: number): number {
   if (rev < 3) return curlStonePoints(x, y);
-  if (rev >= 6) return stdLine(CURL6_STONE_PTS, Math.max(0, cm(CURL6_EDGE) - curlDist(x, y)), cm(CURL6_EDGE - CORE_FULL_V3));
+  if (rev >= 6) return stdLine(curlStoneMax(rev), Math.max(0, cm(CURL6_EDGE) - curlDist(x, y)), cm(CURL6_EDGE - CORE_FULL_V3));
   const edge = rev >= 4 ? CORE_EDGE_V4 : CORE_EDGE_V3;
   const d = curlDist(x, y);
   return stdLine(CURL_STONE_PTS, Math.max(0, cm(edge) - d), cm(edge - CORE_FULL_V3));
@@ -795,7 +844,7 @@ export function curlStonePointsFor(rev: number, x: number, y: number): number {
 
 /** A delivery's most points on a revision (a stone on the button). */
 export function curlStoneMax(rev: number): number {
-  return rev >= 6 ? CURL6_STONE_PTS : CURL_STONE_PTS;
+  return rev >= 8 ? CURL8_STONE_PTS : rev >= 6 ? CURL6_STONE_PTS : CURL_STONE_PTS;
 }
 
 /** curlRev 4's core line: full on the button, 0 at CORE_EDGE_V4 cm from it (1.2 m, about the 8-foot's edge: fitted on the skill bands). */
@@ -934,7 +983,7 @@ function settle(s: CurlingState): void {
   s.sweep = 0;
   s.bend = 0;
   s.restTick = s.tick;
-  if (s.thrown >= CURLING_STONES) {
+  if (s.thrown >= curlStonesFor(s.rev)) {
     s.over = 1;
     s.phase = CURL_DONE;
   } else if (s.rev >= 5 && s.redPlan && (s.redNext ?? 0) < s.redPlan.length && s.redPlan[s.redNext ?? 0]![1] === s.thrown) {
@@ -1154,9 +1203,9 @@ function stepState(prev: CurlingState, input: ArcadeInputEvent | null): CurlingS
     }
   }
   if (s.rev >= 6) {
-    // curlRev 6's time: nothing more is thrown once the player's 120 s are used; a stone on its way (and the red due after
+    // curlRev 6's time: nothing more is thrown once the player's own time is used (curlClockTicksFor); a stone on its way (and the red due after
     // it) still comes to rest, and the house is judged settled.
-    if (!s.over && (s.clock ?? 0) >= CURLING_RUN_TICKS) {
+    if (!s.over && (s.clock ?? 0) >= curlClockTicksFor(s.rev)) {
       s.late = 1;
       if (s.phase === CURL_AIM) {
         s.over = 1;
@@ -1229,7 +1278,7 @@ export function curlShotTeam(s: CurlingState): number {
 
 /** The standard's parts on curlRev 1, 2 and 3 (the same parts and maximums); null for any other revision. */
 export function curlingStdParts(s: CurlingState): StdPart[] | null {
-  if (s.rev !== CURLING_REV_V1 && s.rev !== CURLING_REV_V2 && s.rev !== CURLING_REV_V3 && s.rev !== CURLING_REV_V4 && s.rev !== CURLING_REV_V5 && s.rev !== CURLING_REV_V6 && s.rev !== CURLING_REV) return null;
+  if (s.rev !== CURLING_REV_V1 && s.rev !== CURLING_REV_V2 && s.rev !== CURLING_REV_V3 && s.rev !== CURLING_REV_V4 && s.rev !== CURLING_REV_V5 && s.rev !== CURLING_REV_V6 && s.rev !== CURLING_REV_V7 && s.rev !== CURLING_REV) return null;
   if (s.rev >= 6) return curlingPartsV6(s);
   const core = s.pts.reduce((a, p) => a + p, 0);
   const onButton = s.pts.filter((p) => p === CURL_STONE_PTS).length;
@@ -1259,9 +1308,10 @@ export function curlingStdParts(s: CurlingState): StdPart[] | null {
 }
 
 function curlingPartsV6(s: CurlingState): StdPart[] {
-  const spec = s.rev >= 7 ? CURLING_STD_SPEC_V7 : CURLING_STD_SPEC_V6;
+  const spec = s.rev >= 8 ? CURLING_STD_SPEC_V8 : s.rev >= 7 ? CURLING_STD_SPEC_V7 : CURLING_STD_SPEC_V6;
+  // curlRev 8 throws four, and all of them count.
   const best = s.pts.slice().sort((a, b) => b - a).slice(0, CURL6_BEST);
-  const onButton = s.pts.filter((p) => p === CURL6_STONE_PTS).length;
+  const onButton = s.pts.filter((p) => p === curlStoneMax(s.rev)).length;
   // A stone still moving is not in the house yet.
   const house = curlHouseStones(s).filter((i) => i !== s.active).length;
   return [
@@ -1288,16 +1338,16 @@ export function curlingCheckpoint(s: CurlingState): SportsCheckpoint & { thrown:
 const noDraw = (_ctx: CanvasRenderingContext2D, _s: CurlingState, _size: CanvasSize) => {};
 
 /**
- * The game for a stored curlRev (1–7; anything else plays curlRev 1; the default is the dealt stamp) and level (the
+ * The game for a stored curlRev (1–8; anything else plays curlRev 1; the default is the dealt stamp) and level (the
  * dealt puzzle's `level`, read with puzzleLevel; anything but Easy, Hard or Expert, and every stamp before curlRev 4,
  * plays Normal).
  */
 export function curlingGameFor(rev: number | null | undefined = CURLING_REV, level?: unknown): ArcadeGame<CurlingState, ArcadeInputEvent | null> {
-  const r = rev === CURLING_REV || rev === CURLING_REV_V6 || rev === CURLING_REV_V5 || rev === CURLING_REV_V4 || rev === CURLING_REV_V3 || rev === CURLING_REV_V2 ? rev : CURLING_REV_V1;
+  const r = rev === CURLING_REV || rev === CURLING_REV_V7 || rev === CURLING_REV_V6 || rev === CURLING_REV_V5 || rev === CURLING_REV_V4 || rev === CURLING_REV_V3 || rev === CURLING_REV_V2 ? rev : CURLING_REV_V1;
   const lvl = isCurlLevel(level) ? level : null;
   return {
     key: "curling",
-    runTicks: r >= 7 ? CURL7_RUN_TICKS : r >= 6 ? CURL6_RUN_TICKS : CURLING_RUN_TICKS,
+    runTicks: r >= 8 ? CURL8_RUN_TICKS : r >= 7 ? CURL7_RUN_TICKS : r >= 6 ? CURL6_RUN_TICKS : CURLING_RUN_TICKS,
     init: (seed: number) => initState(seed, r, lvl),
     step: stepState,
     isOver: (s) => s.over === 1,

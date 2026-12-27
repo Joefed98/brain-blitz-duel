@@ -4,12 +4,15 @@
  *  - purges rate-limit counters older than two days (L19; pg_cron's `rate-limit-purge` does the same where installed);
  *  - tells Joe when reports are waiting (L23): one Sentry notice a UK day while any report is open, so Sentry's "new
  *    issue" alert emails him;
+ *  - tells Joe when a reward or a finished tournament has waited hours to be paid (the ticks retry them; ranked and
+ *    economy fixes T6, 26 Dec 2026), one notice a UK day;
  *  - tells Joe when a pg_cron job is missing, paused or failing (L21), one notice a job a day.
  * Counts and job names only, never a player, name or message. Without the Sentry DSN it only logs. If the watch itself
  * can't run it throws, so Cloudflare's Cron Events list shows the run as failed.
  */
 import { adminDb } from "@/lib/data/db.server";
-import { purgeRateLimitHits, readOpsWatch } from "@/lib/data/ops.server";
+import { purgeRateLimitHits, readOpsWatch, readRewardsWaiting } from "@/lib/data/ops.server";
+import { isMissingRelation } from "@/lib/duel/dbError";
 import { reportServerError, sendServerNotice } from "@/lib/serverCrash.server";
 
 /** Daily at 04:37 UTC (shared with rated:practice-deals-purge). */
@@ -33,6 +36,9 @@ type Watch = {
   reports?: { players?: number; reports?: number; oldest?: string | null };
   cron?: { available?: boolean; jobs?: { name: string; state: string; failed?: number; last_message?: string | null }[] };
 };
+
+/** The ticks pay what is owed every hour or sooner: past this, something is wrong. */
+export const REWARDS_WAITING_AFTER = "6 hours";
 
 /** The UK day, for one Sentry issue a day. */
 function ukDay(nowMs: number): string {
@@ -67,6 +73,18 @@ export async function runOpsWatchTask(nowMs = Date.now(), given: { fetcher?: typ
     const line = `${open} player${open === 1 ? "" : "s"} with open reports, ${reports} report${reports === 1 ? "" : "s"}${oldest}. See moderation.report_queue.`;
     console.warn(`[ops] ${line}`);
     if (await sendServerNotice(line, "ops:reports", `open-reports-${day}`, { now: nowMs, fetcher: given.fetcher })) notices++;
+  }
+
+  const waiting = await readRewardsWaiting(client, REWARDS_WAITING_AFTER);
+  if (waiting.error && !isMissingRelation(waiting.error)) {
+    reportServerError(new Error(`rewards waiting: ${waiting.error.message}`), "ops:watch", { now: nowMs, fetcher: given.fetcher });
+  }
+  const owed = (waiting.data ?? {}) as { rewards?: number; rewards_oldest?: string | null; events?: number; events_oldest?: string | null };
+  if (Number(owed.rewards ?? 0) + Number(owed.events ?? 0) > 0) {
+    const since = [owed.rewards_oldest, owed.events_oldest].filter((s): s is string => !!s).sort()[0]?.slice(0, 10) ?? "?";
+    const line = `Unpaid for over ${REWARDS_WAITING_AFTER}: ${Number(owed.rewards ?? 0)} rewards, ${Number(owed.events ?? 0)} finished tournaments (oldest ${since}). See public.owed_rewards and public.tournament_events.`;
+    console.warn(`[ops] ${line}`);
+    if (await sendServerNotice(line, "ops:rewards", `rewards-waiting-${day}`, { now: nowMs, fetcher: given.fetcher, level: "error" })) notices++;
   }
 
   const jobProblems: string[] = [];

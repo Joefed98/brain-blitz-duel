@@ -10,6 +10,29 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Puzzles · Pattern**  
 **Agreed** · 22 December 2026 · delegated review adopted
 
+## Later decision · 26 December 2026 (`pipesRev` 7)
+
+**Agreed** · Joe, from the roster review. Players must work outwards from the valve, so nobody can join everything first and only then let the water run. This replaces "Cut: automatic start" and the 120-second clock below; the rest stands.
+
+**Agreed** · The water opens by itself at 35 seconds, at every level, if the player has not opened it. Opening it sooner by hand still works and still costs no turn.
+
+**Trial** · After 35 seconds a drained board gets its water back by itself 2 seconds after the drain ends, so neither a spill nor Reset buys a dry board. Before 35 seconds a spill leaves the board dry until the valve is tapped or the 35 seconds are up.
+
+**Trial** · Each spill counts as 4 turns against par, so leaving the first joint broken to work on a dry board costs points.
+
+**Trial** · Full speed lies between a quick player's own opening and waiting for the water, on every board: opening early is worth points, and never touching the valve scores 170 or more but not 200.
+
+| Status | Difficulty | Board | Water | Clock | Full speed by |
+|---|---|---|---|---:|---:|
+| **Trial** | Easy | 5 × 5 | 2 s a layer, 1 s drain | 75 s | 26 s |
+| **Trial** | Normal | 6 × 6 | 1.5 s a layer, 3 s drain | 75 s | 42 s |
+| **Trial** | Hard | 7 × 7, branches at different depths | 1.5 s a layer, 3 s drain | 90 s | 56 s |
+| **Trial** | Expert | 7 × 9, short branches beside a long trunk | 1.5 s a layer, 3 s drain | 110 s | 74 s |
+
+**Agreed** · The valve itself is the warning: its glow beats faster and the wheel trembles for the last 5 seconds. No countdown and no words are drawn. The last line of the rules below, "Draw no countdown", stands.
+
+**Agreed** · Every board is proved (`scripts/pipeline-auto-check.ts`): one layout by reasoning alone, 200 by opening before 35 seconds with no spill, a finish for the same player who waits, and a finish inside the clock for a slower person who waits.
+
 ## Objective
 
 **Agreed** · Connect every pipe without leaks. Decide when to send water through the section already prepared.

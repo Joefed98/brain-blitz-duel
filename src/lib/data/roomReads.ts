@@ -67,6 +67,12 @@ export async function readOwnAnswers(
   return { data, error };
 }
 
+/** What a match's intro may say about its round before the deal is out (20261227110000_round_deal_at_countdown.sql). */
+export async function readRoundBrief(client: Db, duelId: string, round: number, signal: AbortSignal): Promise<Read<{ brief: unknown } | null>> {
+  const { data, error } = await abortable(client.from("duel_round_briefs").select("brief").eq("duel_id", duelId).eq("round_number", round), signal);
+  return { data: (data as { brief: unknown }[] | null)?.[0] ?? null, error };
+}
+
 /**
  * The room's released rounds (Security C1a; supabase/migrations/20261117500100_round_puzzle_release.sql): a round's public
  * half lands here when its intro begins. Row level security gives this device only its own room's current game.

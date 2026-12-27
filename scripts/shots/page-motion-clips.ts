@@ -6,8 +6,10 @@
  *   bun scripts/shots/page-motion-clips.ts --group=app --origin=http://127.0.0.1:5611 --out=<dir> [only…]
  *   bun scripts/shots/page-motion-clips.ts --group=room|play|sheets --out=<dir> [only…] [--reduced] [--saver]
  *
- *  - app: the real app on a running dev server (real routes, tabs, the browser's Back).
+ *  - app: the real app on a running dev server (real routes, tabs, the browser's Back). With --production, on a production
+ *    build's own server, which moves only for a browser that does not say it is automated.
  *  - room, play, sheets: the real screens through scripts/safe-area-harness.tsx (no backend: the harness steps the room's phase).
+ * --set=tab:180,push:200,pop:160 records with other times (the kit's --motion-* names), to compare them.
  * A flow named in the arguments runs alone. Each step writes <flow>-<step>.mp4, .jpg (the filmstrip) and .json (its figures).
  */
 import { execFileSync } from "node:child_process";
@@ -19,6 +21,7 @@ import type { Browser, BrowserContext, Page } from "playwright";
 import { ONBOARDING_KEY } from "../../src/lib/onboarding";
 import { boardsFixture } from "../leaderboards-fixture";
 import { startSafeAreaServer } from "../safe-area-server";
+import { shopFixture } from "../shop-fixture";
 import { CHROMIUM_PATHS, openThemeScreen, room, type ThemeScreen } from "../theme-screens";
 
 const args = process.argv.slice(2);
@@ -28,6 +31,13 @@ const OUT = arg("out") ?? ".shots/page-motion";
 const ORIGIN = arg("origin") ?? "http://127.0.0.1:5611";
 const REDUCED = args.includes("--reduced");
 const SAVER = args.includes("--saver");
+const PRODUCTION = args.includes("--production");
+const SET = (arg("set") ?? "")
+  .split(",")
+  .filter(Boolean)
+  .map((pair) => pair.split(":"))
+  .map(([name, ms]) => `--motion-${name}: ${ms}ms;`)
+  .join(" ");
 const ONLY = args.filter((a) => !a.startsWith("--"));
 const VIEW = { width: 390, height: 844 };
 /** The filmstrip's frames, ms after the tap (or the phase change). */
@@ -356,6 +366,14 @@ const app =
     });
     await context.addInitScript(PROBE);
     await context.addInitScript(setSaver);
+    if (SET)
+      await context.addInitScript((css) => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const style = document.createElement("style");
+          style.textContent = `:root:root { ${css} }`;
+          document.head.append(style);
+        });
+      }, SET);
     await context.addInitScript((key) => {
       const w = window as unknown as Record<string, unknown>;
       w["__DUELZ_ALLOW_TRANSITIONS__"] = true;
@@ -370,14 +388,14 @@ const app =
     }, ONBOARDING_KEY);
     const page = await context.newPage();
     await page.goto(ORIGIN + path, { waitUntil: "load", timeout: 120_000 });
-    await page.locator("[data-shell-column]").first().waitFor({ timeout: 60_000 });
+    await page.locator("[data-shell-column]").first().waitFor({ timeout: 20_000 });
     await page.waitForFunction(
       () => {
         const el = document.querySelector("[data-shell-column] button, [data-shell-column] a");
         return !!el && Object.keys(el).some((k) => k.startsWith("__react"));
       },
       undefined,
-      { timeout: 60_000 },
+      { timeout: 20_000 },
     );
     // Every route's code first: this dev server compiles a route on its first visit, which would be all a clip showed.
     await page.evaluate(async () => {
@@ -395,6 +413,9 @@ const app =
         { to: "/profile" },
         { to: "/rooms" },
         { to: "/settings" },
+        { to: "/card" },
+        { to: "/leaderboards" },
+        { to: "/friends" },
         { to: "/daily" },
         { to: "/duel/$code", params: { code: "SAFE" } },
       ];
@@ -408,7 +429,97 @@ const app =
   };
 const tab = (id: string) => click(`[data-app-tabbar] [data-tab='${id}']`);
 
+const back = (page: Page) => page.evaluate(() => history.back());
+
 const APP: Flow[] = [
+  {
+    name: "tabs-left",
+    open: app("/profile"),
+    steps: [
+      { id: "you-shop", label: "You to Shop", act: tab("shop") },
+      { id: "shop-compete", label: "Shop to Compete", act: tab("tournaments"), before: rest(1200) },
+      { id: "compete-games", label: "Compete to Games", act: tab("practice"), before: rest(1200) },
+      { id: "games-home", label: "Games to Home", act: tab("play"), before: rest(1500) },
+    ],
+  },
+  {
+    name: "twice",
+    open: app("/"),
+    steps: [
+      {
+        id: "two-taps",
+        label: "Home to Games, and a second tap on Compete during the move",
+        // The second tap from inside the page, or it would arrive after the move has ended.
+        act: async (p) => {
+          await p.evaluate(() => {
+            const press = (id: string) => {
+              const el = document.querySelector(`[data-app-tabbar] [data-tab='${id}']`)!;
+              el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+              (el as HTMLElement).click();
+            };
+            const wait = () =>
+              document.querySelector("[data-motion-ghost]")
+                ? setTimeout(() => press("tournaments"), 90)
+                : requestAnimationFrame(wait);
+            requestAnimationFrame(wait);
+            press("practice");
+          });
+        },
+        before: rest(800),
+      },
+    ],
+  },
+  {
+    name: "game-push",
+    open: app("/practice"),
+    steps: [
+      {
+        id: "open",
+        label: "Games to a game's page as a push (for comparison: a tile flies today)",
+        // The tile the flight's clip taps, so the two can be compared.
+        act: async (p) => {
+          const page = await p
+            .locator("[data-practice-game]")
+            .first()
+            .getAttribute("data-practice-game");
+          await go({ to: "/practice", search: { page } })(p);
+        },
+      },
+      {
+        id: "back",
+        label: "That page back to Games (the phone's own Back)",
+        act: back,
+        before: rest(1200),
+      },
+    ],
+  },
+  {
+    name: "profile",
+    open: app("/friends"),
+    steps: [
+      {
+        id: "open",
+        label: "Friends to a player's profile",
+        act: go({ to: "/career", search: { player: "00000000-0000-4000-8000-000000000001" } }),
+      },
+      { id: "back", label: "The profile back to Friends", act: back, before: rest(1200) },
+    ],
+  },
+  {
+    name: "inside",
+    open: app("/practice"),
+    steps: [
+      {
+        id: "sub-tab",
+        label: "Games: Puzzles to Arcade",
+        act: (p) =>
+          p
+            .getByText(/^Arcade · /)
+            .first()
+            .click(),
+      },
+    ],
+  },
   {
     name: "tabs",
     open: app("/"),
@@ -470,7 +581,11 @@ const APP: Flow[] = [
       {
         id: "home-rooms",
         label: "Home to Rooms (Create)",
-        act: button("Create"),
+        act: (p) =>
+          p
+            .getByRole("button", { name: /^Create/ })
+            .first()
+            .click(),
         before: rest(1200),
       },
       {
@@ -752,7 +867,12 @@ const PLAY: Flow[] = [
         label: "A game's page to its round intro (Play)",
         act: click("[data-game-page-play]"),
         before: async (p) => {
-          await p.getByRole("button", { name: "Box Six", exact: true }).first().click();
+          // The harness deals Box Six only: in the list of every puzzle.
+          await p
+            .getByRole("button", { name: /^All \d+/ })
+            .first()
+            .click();
+          await p.locator("[data-practice-game] button", { hasText: "Box Six" }).first().click();
           await p.locator("[data-game-page-play]").first().waitFor({ timeout: 30_000 });
           await p.waitForTimeout(1200);
         },
@@ -822,6 +942,31 @@ const PLAY: Flow[] = [
 ];
 
 const SHEETS: Flow[] = [
+  {
+    name: "shop-item",
+    open: screen({
+      name: "shop",
+      mode: "shop",
+      plain: true,
+      globals: { __DUELZ_SHOP_TAB__: true, __harnessShop: shopFixture() },
+      search: { part: "shop" },
+      waitMs: 800,
+    }),
+    steps: [
+      {
+        id: "open",
+        label: "Shop: an item opens",
+        act: click("[data-shop-item-buy='name-colour.sapphire']"),
+        before: rest(800),
+      },
+      {
+        id: "close",
+        label: "The item closes (✕)",
+        act: click("[data-jz='sheet'] [aria-label^='Close']"),
+        before: rest(800),
+      },
+    ],
+  },
   {
     name: "card-sheet",
     open: screen({
@@ -949,6 +1094,7 @@ harness.origin = server?.origin ?? "";
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({
   executablePath: CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)))!,
+  args: PRODUCTION ? ["--disable-blink-features=AutomationControlled"] : [],
 });
 let failed = 0;
 try {

@@ -2,7 +2,7 @@
 import { MAX_INPUT_EVENTS } from "../../src/lib/arcade/engine";
 import {
   DH3_GLIDES, DH3_LENGTH, DH3_MISS_TICKS, DH3_PITCHES, DH3_RUN_TICKS, DH3_TIME_GAP, DH3_TUCK_LEAN, DH3_W, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_INPUT_ACT, DH_INPUT_LEAN, DH_TUCK, DOWNHILL_LEVELS_V3,
-  DOWNHILL_REV, DOWNHILL_STD_SPEC, downhillCheckpoint, downhillGameFor, downhillGatePassed, downhillInit, downhillPlanV3, downhillPoles, downhillScore, downhillSlopeAt, downhillSplitGates, downhillStdParts, downhillStep,
+  DOWNHILL_REV_V3, DOWNHILL_STD_SPEC_V3, downhillCheckpoint, downhillGameFor, downhillGatePassed, downhillInit, downhillPlanV3, downhillPoles, downhillScore, downhillSlopeAt, downhillSplitGates, downhillStdParts, downhillStep,
   downhillTime, downhillWorld, type DownhillState,
 } from "../../src/lib/arcade/downhill";
 import { dvHill } from "../../src/lib/arcade/downhillView";
@@ -17,17 +17,18 @@ const ev = (t: number, k: number, a: number) => ({ t, k, a, b: 0, c: 0, d: 0 });
 export const proof: GameplayProof = {
   type: "downhill",
   field: "downhillRev",
-  rev: DOWNHILL_REV,
-  spec: DOWNHILL_STD_SPEC,
-  game: (level) => downhillGameFor(level, DOWNHILL_REV),
+  rev: DOWNHILL_REV_V3,
+  laterPin: "arcadePreB",
+  spec: DOWNHILL_STD_SPEC_V3,
+  game: (level) => downhillGameFor(level, DOWNHILL_REV_V3),
   checkpoint: downhillCheckpoint,
   keys: DH_CHECKPOINT_KEYS,
   interval: DH_CHECKPOINT_INTERVAL,
   parts: downhillStdParts,
-  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV, ...(level === "normal" ? {} : { level }), timeLimitMs: DOWNHILL3_TIME_MS }) as PuzzleData,
+  puzzle: (level, seed) => ({ type: "downhill", seed, downhillRev: DOWNHILL_REV_V3, ...(level === "normal" ? {} : { level }), timeLimitMs: DOWNHILL3_TIME_MS }) as PuzzleData,
   oracle: (level, seed) => {
     for (const moves of ORACLE_MOVES) {
-      const run = downhillOracleEvents(seed, level, 4, moves, DOWNHILL_REV);
+      const run = downhillOracleEvents(seed, level, 4, moves, DOWNHILL_REV_V3);
       if (downhillScore(run.state) === 200) return run.events;
     }
     return null;
@@ -38,7 +39,7 @@ export const proof: GameplayProof = {
   candidates: 60,
   levels: DOWNHILL_LEVELS_V3,
   rules(ok) {
-    const w = downhillWorld(DOWNHILL_REV);
+    const w = downhillWorld(DOWNHILL_REV_V3);
     ok(w.runTicks === DH3_RUN_TICKS && DH3_RUN_TICKS === 7200 && DOWNHILL3_TIME_MS === 123_000 && DH3_LENGTH === 34000 && DH3_W === 600, "1,700 m long, 30 m wide, on a 120 s clock");
     for (const level of LEVELS) {
       const lv = DOWNHILL_LEVELS_V3[level];
@@ -62,7 +63,7 @@ export const proof: GameplayProof = {
 
     // Built finishes: the time is the run's plus two seconds a missed gate, and fades over 25 s.
     const seed = dealt.DOWNHILL3_DEAL.normal[0]!;
-    const start = downhillInit(seed, "normal", DOWNHILL_REV);
+    const start = downhillInit(seed, "normal", DOWNHILL_REV_V3);
     const total = start.plan.gates.length;
     const done = (tick: number, missed: number): DownhillState => ({ ...start, tick, endTick: tick, ended: 1, acted: 1, missed, passed: total - missed, py: start.plan.finish * 256 });
     const par = start.plan.par;
@@ -92,7 +93,7 @@ export const proof: GameplayProof = {
     ok(downhillStep(t, ev(4, DH_INPUT_ACT, DH_TUCK)).tuck === 0, "and he cannot fold while he leans that hard");
 
     // A real run: every gate's mark (past the first 30 too), two splits in order, and a log a phone can send.
-    const run = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[0]!, DOWNHILL_REV);
+    const run = downhillOracleEvents(seed, "normal", 4, ORACLE_MOVES[0]!, DOWNHILL_REV_V3);
     ok(run.state.plan.gates.every((_, i) => downhillGatePassed(run.state, i)) && run.state.passed === total, `all ${total} gates are marked passed on the flawless run`);
     ok(run.state.splits!.length === 2 && run.state.splits![0]! < run.state.splits![1]! && run.state.splits![1]! < downhillTime(run.state), "two splits, in order, before the finish");
     ok(run.events.length < MAX_INPUT_EVENTS, `the flawless run's log is ${run.events.length} of ${MAX_INPUT_EVENTS} entries`);

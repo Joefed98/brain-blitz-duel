@@ -73,15 +73,15 @@ import { bullseyeCheckpoint, bullseyeGameFor, bullseyeInitFor, bullseyeWinds, BU
 import { encodeBullseyeRun, replayBullseyeRun } from "../../src/lib/duel/bullseye";
 import { BULLSEYE_REV_COMEBACK, FP_MARK, flightGame, fpCheckpoint, fpLevelOf } from "../../src/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "../../src/lib/duel/flight10";
-import { SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
+import { SWERVE_REV_AUTO, SWERVE_REV_COMEBACK, svCheckpoint, svLevelOf, swerveGame2 } from "../../src/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "../../src/lib/duel/swerve2";
 import { PIN_REV } from "../../src/lib/arcade/pinball";
 import { pinballGameForAny, pinCheckpointAny } from "../../src/lib/arcade/pinball4";
 import { encodePinballRun, replayPinballRun } from "../../src/lib/duel/pinball";
 import { minesCheckpoint, minesweeperGameFor, MINES_REV_LOGIC } from "../../src/lib/arcade/minesweeper";
 import { encodeMinesweeperRun, replayMinesweeperRun } from "../../src/lib/duel/minesweeper";
-import { mahjongCheckpoint, mahjongGameAt, mahjongGameFor, MAHJONG_REV_BRIDGES } from "../../src/lib/arcade/mahjong";
-import { MAHJONG_BRIDGE_DEALS } from "../../src/lib/duel/mahjongBridgeDeals.server";
+import { mahjongCheckpoint, mahjongGameAt, mahjongGameFor, MAHJONG_REV_TWO } from "../../src/lib/arcade/mahjong";
+import { MAHJONG_TWO_DEALS } from "../../src/lib/duel/mahjongTwoDeals.server";
 import { encodeMahjongRun, replayMahjongRun } from "../../src/lib/duel/mahjong";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_REV_DEALT } from "../../src/lib/arcade/homerun";
 import { encodeHomerunRun, replayHomerunRun } from "../../src/lib/duel/homerun";
@@ -362,7 +362,7 @@ export const GAMES: GameSpec[] = [
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard (one revision each, measured with --rev=now).
   // minesRev 2 (13 Nov 2026): Minefield in Logic with 20 mines.
   simple("minesweeper", MINES_REV_LOGIC, MINES_REV_LOGIC, minesweeperGameFor, minesCheckpoint, encodeMinesweeperRun, replayMinesweeperRun),
-  { ...simple("mahjong", MAHJONG_REV_BRIDGES, MAHJONG_REV_BRIDGES, mahjongGameFor, mahjongCheckpoint, encodeMahjongRun, replayMahjongRun), seedFor: (n) => MAHJONG_BRIDGE_DEALS.normal[roomSeed(n) % MAHJONG_BRIDGE_DEALS.normal.length]!, gameForPuzzle: (p) => mahjongGameAt(p.mahjongRev, levelOfPuzzle(p)) },
+  { ...simple("mahjong", MAHJONG_REV_TWO, MAHJONG_REV_TWO, mahjongGameFor, mahjongCheckpoint, encodeMahjongRun, replayMahjongRun), seedFor: (n) => MAHJONG_TWO_DEALS.normal[roomSeed(n) % MAHJONG_TWO_DEALS.normal.length]!, gameForPuzzle: (p) => mahjongGameAt(p.mahjongRev, levelOfPuzzle(p)) },
   // The Sports group (30 Oct 2026): born on the arcade scoring standard (rev 1 is live and next); rooms deal a seed from
   // each game's proved deal (the oracle took it to 200 through the server replay), picked by the room seed.
   // homerunRev 3 (1 Nov 2026): the swing choice and the pitcher's tell, on rev 3's own proved deal.
@@ -462,18 +462,18 @@ export const GAMES: GameSpec[] = [
     encode: (run) => encodeCurlingRun(run),
     replay: (seed, raw, rev) => replayCurlingRun(seed, raw, rev),
   },
-  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, 19 Dec 2026; swerveRev 4, the Lance's own input and the final storm, live since 22 Dec 2026): the rock field at the puzzle's level (Normal without one); the
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; swerveRev 3, the busy field, 19 Dec 2026; swerveRev 4, the Lance's own input and the final storm, 22 Dec 2026; swerveRev 5, the gun that fires by itself, live since 26 Dec 2026): the rock field at the puzzle's level (Normal without one); the
   // unstamped lane runner has no engine replay and no bot.
   {
     type: "swerve",
-    live: SWERVE_REV_LANCE,
-    next: SWERVE_REV_LANCE,
+    live: SWERVE_REV_AUTO,
+    next: SWERVE_REV_AUTO,
     seedFor: plain,
-    gameFor: () => swerveGame2("normal", SWERVE_REV_LANCE),
+    gameFor: () => swerveGame2("normal", SWERVE_REV_AUTO),
     gameForPuzzle: (p) => swerveGame2(svLevelOf(p.level), p.swerveRev ?? SWERVE_REV_COMEBACK),
     checkpoint: svCheckpoint,
     encode: (run) => encodeSwerve2Run(run),
-    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_LANCE),
+    replay: (seed, raw, rev) => replaySwerve2Run(seed, raw, null, rev ?? SWERVE_REV_AUTO),
   },
 ];
 

@@ -1,16 +1,19 @@
-import { CUPS_INTRO_MS, CUPS_LOWER_MS, CUPS_RESULT_MS, CUPS_SHOW_MS, cupsAnswerOf, cupsPoses, cupsShuffleMs, type CupsRound } from "../../../src/lib/duel/cups";
+import { cupsAnswerOf, cupsHeatOf, cupsPoses, cupsShuffleMs, heatOpenMs, type CupsRound } from "../../../src/lib/duel/cups";
 import type { StagedClip, StagedLight } from "../../../src/lib/demo/staged";
 import { cupsTable, cupsTableX } from "../../../src/puzzles/cupsTable";
 import type { Play } from "../lib";
 
-const DOWN = CUPS_SHOW_MS + CUPS_LOWER_MS;
-
 /**
- * Shuffles 1 and 2, straight through: the stage runs on time and keeps no picks. The recorder comes in part way through the
+ * Heats 1 and 2, straight through: the stage runs on time and keeps no picks. The recorder comes in part way through the
  * first charge's showing; nothing has been touched by then, so the first clip is set back to the round's very start.
+ * The heats keep their own nine-second beat, whenever the pick comes.
  */
 export default (async (d) => {
   const [one, two] = d.puzzle.rounds as [CupsRound, CupsRound];
+  const heat = cupsHeatOf(d.puzzle)!;
+  /** When a heat starts, and when its cups are down and start to swap. */
+  const starts = (r: number) => heat.introMs + heat.heatMs * r;
+  const swaps = (r: number) => heatOpenMs(heat, r) - cupsShuffleMs([one, two][r]!);
   const box = (await d.page.locator("[data-cups-table]").boundingBox())!;
   const region = (await d.page.locator("[data-game-region]").first().boundingBox())!;
   const clock = () =>
@@ -45,13 +48,12 @@ export default (async (d) => {
   const cup = (slot: number) => `[data-cups-cup="${slot}"]`;
   const settled = (): Promise<unknown> => d.page.waitForFunction(() => document.querySelector("[data-cups-dial]"), null, { polling: 16, timeout: 9_000 });
 
-  let next = CUPS_INTRO_MS;
-  if ((await clock()) > next + DOWN - 60) throw new Error("cups: the first charge was already hidden, record again");
+  if ((await clock()) > swaps(0) - 60) throw new Error("cups: the first charge was already hidden, record again");
   await d.clip("See which cup hides the charge", async () => {
     const g = cupsTable(box.width, box.height, one.cups);
     const w = g.cupW * g.k * 1.08;
-    await ring([{ at: next + 80, ms: 1300, box: [box.x + cupsTableX(g, one.start) * g.k - w / 2, box.y + g.base * g.k - 40, w, 62] }]);
-    await until(next + DOWN);
+    await ring([{ at: starts(0) + 80, ms: 1700, box: [box.x + cupsTableX(g, one.start) * g.k - w / 2, box.y + g.base * g.k - 40, w, 62] }]);
+    await until(swaps(0));
   });
   const opening = inner.clips[0]!;
   const missed = opening.at ?? 0;
@@ -59,24 +61,22 @@ export default (async (d) => {
   opening.ms += missed;
   for (const light of opening.lights ?? []) light.t += missed;
   await d.clip("Keep your eyes on that cup", async () => {
-    await follow(one, next + DOWN, 60, cupsShuffleMs(one) + 350);
+    await follow(one, swaps(0), 60, cupsShuffleMs(one) + 350);
     await settled();
     await d.wait(400);
   });
   await d.clip("Tap it when they stop", async () => {
-    await d.wait(1100);
-    await d.tap(cup(cupsAnswerOf(one)), { fy: 0.6, after: 0 });
-    next = (await clock()) + CUPS_RESULT_MS;
-    await until(next);
-  });
-  await d.clip("Next one: a little faster", async () => {
-    await settled();
     await d.wait(500);
+    await d.tap(cup(cupsAnswerOf(one)), { fy: 0.6, after: 0 });
+    await until(starts(1));
   });
-  await d.clip("A miss costs that shuffle only", async () => {
-    await d.wait(900);
+  await d.clip("Eight heats: get seven right", async () => {
+    await settled();
+    await d.wait(200);
+  });
+  await d.clip("A miss costs that heat only", async () => {
+    await d.wait(400);
     await d.tap(cup((cupsAnswerOf(two) + 1) % 3), { fy: 0.6, after: 0 });
-    next = (await clock()) + CUPS_RESULT_MS;
-    await until(next + 1400);
+    await until(starts(2) + 500);
   });
 }) satisfies Play;

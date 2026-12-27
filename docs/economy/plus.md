@@ -70,7 +70,8 @@ from the current text while the Plus migration is unmerged.
 Through D2's own function: `src/lib/plus/passBinding.server.ts` calls `grantPremiumTrack` (src/lib/pass/pass.server.ts)
 for the season the member sees now, source `plus`, key `plus_pass:<membership>:<season>`; D2's `pass_grant_premium`
 answers `already` once it is given and records `pass_bought` (source plus) once. With no season shown to the member
-(between seasons) nothing is given and it is asked again next time. The database also offers D2
+(between seasons) nothing is given and it is asked again next time. It is asked for each season, not each month, so a
+season that begins mid-month has its premium track at once (26 Dec 2026). The database also offers D2
 `public.plus_is_member(user)`.
 
 ### Joe's functions (Supabase SQL editor; logged in `plus.admin_log`, a note required)

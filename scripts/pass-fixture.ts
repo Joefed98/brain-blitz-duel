@@ -20,7 +20,7 @@ export interface HarnessPass {
  * `withdrawn` (13 Nov 2026, docs/cosmetics-review): items drawn as the server draws a withdrawn level, a gap ("Being
  * redrawn", no item named), unless already claimed.
  */
-export function passFixture(opts: { level?: number; premium?: boolean; withdrawn?: ReadonlySet<string> } = {}): HarnessPass {
+export function passFixture(opts: { level?: number; premium?: boolean; withdrawn?: ReadonlySet<string>; others?: PassView["others"] } = {}): HarnessPass {
   // Changed with Joe's approval, 14 Nov 2026 (the Shop pages session): withdrawn items are gaps by default, as the live
   // server sends them (pass.server.ts); was no withdrawn items unless asked, so the stand-in showed e.g. the Full House
   // Neon felt (a retired game, withdrawn) as an ordinary reward.
@@ -74,6 +74,7 @@ export function passFixture(opts: { level?: number; premium?: boolean; withdrawn
     },
     view: {
       open: true,
+      ...(opts.others ? { others: opts.others } : {}),
       season: { id: "s1", name: "Neon Circuit", test: false, endsAt: null, daysLeft: 34, ended: false },
       joules: level * 1000 + 430,
       level,

@@ -22,12 +22,15 @@ import {
   FLASH_FASTEST_MS,
   TAP_LOG_MAX,
   ascendLayoutAt,
+  ascendMoveMs,
   encodeNumberTaps,
   encodeTapTimes,
   replayBangOn,
   replayFlash,
   type NumberTap,
+  replayAscend,
 } from "../../src/lib/duel/tapLog";
+import { ascendJustMoved, ascendRowsOf } from "../../src/lib/duel/ascendRows";
 import {
   CHAIN_BLOCK,
   CHAIN_LENGTH,
@@ -241,6 +244,8 @@ const ascend: PuzzleKit = {
     const total = h.spots.length;
     for (let reached = 0; reached < total; ) {
       t += thinkMs(rng, 1.4, skill);
+      // ascendRev 3 (26 Dec 2026): a number that has only just slid takes no tap for 0.35 s, so the player waits that out.
+      if (ascendRowsOf(h)) while (ascendJustMoved(replayAscend(h, taps, t).rows!, ascendMoveMs(h), reached, t)) t += 10;
       const layout = ascendLayoutAt(h, t);
       if (rng.chance(skill.err) && reached + 1 < total) {
         // Mis-read: taps a later number, then looks again.

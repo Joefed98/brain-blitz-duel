@@ -36,7 +36,7 @@ KIND = [("cloth", "cloth"), ("armour", "armour"), ("shellhelm", "armour"), ("hea
         ("trim", "gold"), ("clasp", "gold"), ("buckle", "gold"), ("bolt", "bolt"), ("glove", "glove"), ("shoe", "boot"), ("sole", "dark"), ("collar", "collar"), ("seam", "dark"), ("slot", "dark")]
 # triangles a part keeps
 KEEP = {"cloth": 3000, "armourchest": 700, "trimchest": 260, "armourbelt": 180, "buckle": 60, "bolt": 90, "inset": 60, "armourshoulder": 260, "trimshoulder": 120, "armourfore": 220, "trimfore": 60, "glovecuff": 60,
-        "glove": 460, "armourshin": 280, "trimshin": 110, "shoe": 340, "sole": 90, "shellhelm": 900, "visor": 260, "neckseal": 220, "collar": 260, "clasp": 40, "seam": 70, "slot": 60, "vent": 40, "earlight": 50, "armourside": 640, "armourear": 280, "heavybrow": 260, "heavyjaw": 300}
+        "glove": 460, "armourshin": 280, "trimshin": 110, "shoe": 340, "sole": 90, "shellhelm": 900, "visor": 410, "rimvisor": 270, "neckseal": 220, "collar": 260, "clasp": 40, "seam": 70, "slot": 60, "vent": 40, "earlight": 50, "armourside": 640, "armourear": 280, "heavybrow": 260, "heavyjaw": 360}
 
 kind = lambda n: next((k for p, k in KIND if n.startswith(p)), "heavy")
 keep = lambda n: KEEP.get(max((k for k in KEEP if n.startswith(k)), key=len, default=""), 180)
@@ -245,7 +245,8 @@ def write(parts, J, path):
 
 # ------------------------------------------------------------------------------------------------ the poses
 
-NAMES = dict(ease="EASE", tilt="TILT", run="RUN", sprint="SPRINT", dip="DIP", crouch="CROUCH", spring="SPRING", wall="WALL", climb="CLIMB", swing="SWING", fly="FLY", tumble="TUMBLE", sneak="SNEAK", celebrate="CELEBRATE", coil="COIL",
+NAMES = dict(inhale="INHALE", set="SET", brace="BRACE", flail="FLAIL", absorb="ABSORB", exhale="EXHALE", pump="PUMP",
+             ease="EASE", tilt="TILT", run="RUN", sprint="SPRINT", dip="DIP", crouch="CROUCH", spring="SPRING", wall="WALL", climb="CLIMB", swing="SWING", fly="FLY", tumble="TUMBLE", sneak="SNEAK", celebrate="CELEBRATE", coil="COIL",
              ready="READY", push="PUSH", tuck="TUCK", landed="LANDED", skid="SKID", spent="SPENT", victor="VICTOR", ride="RIDE", hang="HANG", soar="SOAR", dangle="DANGLE", roofkey="ROOFKEY",
              **{f"cycle{i}": f"CYCLE{i}" for i in range(8)}, **{f"roof{i}": f"ROOF{i}" for i in range(8)})
 

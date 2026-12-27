@@ -85,10 +85,11 @@ button.pairs-place {
   width: min(calc(var(--pairs-w) * 0.84), calc(var(--pairs-h) * 0.8));
   aspect-ratio: 1;
   place-items: center;
-  filter: drop-shadow(1px 1.8px 0 rgba(134, 98, 58, 0.52));
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, white 60%, transparent))
+    drop-shadow(1px 2px 1.4px color-mix(in srgb, maroon 32%, transparent));
 }
 .pairs-art[data-pair-art="drawn"] {
-  width: min(calc(var(--pairs-w) * 0.66), calc(var(--pairs-h) * 0.66));
+  width: min(calc(var(--pairs-w) * 0.76), calc(var(--pairs-h) * 0.74));
 }
 .pairs-art > :is(img, svg) {
   width: 100% !important;

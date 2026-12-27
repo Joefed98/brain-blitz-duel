@@ -11,7 +11,7 @@ import { makeStepper, replayToEnd } from "@/lib/replay/steppers";
 
 import { puzzleRunMs, puzzleTimeLimitMs } from "./catalogue";
 import type { PlaceFact } from "./placeRule";
-import { survivalRank } from "./roundRank";
+import { stormTieAt, survivalRank } from "./roundRank";
 import type { Graded } from "./resultShape";
 import { SCORE_CEILING } from "./roundMax";
 import type { PuzzleData } from "./types";
@@ -101,6 +101,9 @@ export function placeFactFor(puzzle: PuzzleData, sent: string, graded: Pick<Grad
   if (isRaceRound(puzzle)) return { by: "race", at: raceFinishMs(puzzle.type, extra) };
   const survived = survivalRank({ score: graded.score, extra });
   if (survived !== undefined) return { by: "survival", at: survived };
+  // The Storm's three storms (stormRev 3): the score, then the longer survival, then a draw.
+  const tie = stormTieAt({ score: graded.score, extra });
+  if (tie !== undefined) return { by: "score", at: tickMs(tie) };
   const none: PlaceFact = { by: "score", at: null };
   const full = graded.score >= SCORE_CEILING;
   const runMs = puzzleRunMs(puzzle);

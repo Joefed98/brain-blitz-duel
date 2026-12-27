@@ -10,7 +10,7 @@
  */
 import { levelOrNormal } from "@/lib/levels/levels";
 import { publicIdOf, toPublic } from "@/lib/identity/publicIds.server";
-import { ARENA_MIN_ENTRANTS } from "@/config/tournamentConfig";
+import { ARENA_MIN_ENTRANTS, ARENA_PAIR_DUELS } from "@/config/tournamentConfig";
 import { asJson, type Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { dbError, isMissingRelation, orThrow } from "@/lib/duel/dbError";
@@ -22,8 +22,9 @@ import {
   arenaSettleRpc,
   arenaVoidRpc,
   cancelEventRpc,
+  cancelShortRpc,
   ensureEventRow,
-  enterRpc,
+  enterBeforeRpc,
   finishRpc,
   markEventPaid,
   markReminded,
@@ -47,19 +48,24 @@ import {
   readReminder,
   readResults,
   readTrophies,
+  readUncountedDuels,
   readUnpaidEvents,
+  refundSmallRpc,
   remindRpc,
   flagRpc,
   readFlaggedPlayers,
   setEventRoom,
   setEventStatus,
   type ArenaDuelRow,
+  type ArenaOwed,
   type ArenaPlayerRow,
   type TournamentEntryRow,
   type TournamentEventRow,
 } from "@/lib/data/tournaments.server";
 import type { PuzzleData, RoundResultRow } from "@/lib/duel/types";
 import { pickLabel, isRoomPick } from "@/lib/duel/roomSettings";
+import { liveSide } from "@/lib/duel/roundRank";
+import type { GameScores } from "@/lib/rated/matchmaking";
 
 import {
   ARENA_ACE_STREAK,
@@ -73,8 +79,10 @@ import {
   isTournamentKind,
   KIND_LABEL,
   placeLabel,
+  prizeField,
   prizeFor,
   prizeLines,
+  smallestPaidField,
   scheduleBetween,
   scheduledEvent,
   scoreAttackRounds,
@@ -196,9 +204,9 @@ export async function advanceEvent(client: Db, row: TournamentEventRow, nowMs: n
   const startsAt = msOf(current.starts_at);
   const endsAt = msOf(current.ends_at);
   if (current.status === "scheduled" && nowMs >= startsAt) {
-    if (current.kind === "arena" && current.entrants < ARENA_MIN_ENTRANTS) {
-      await cancelEvent(client, current.id, "too_few");
-    } else {
+    // Called off only if it is still short once the database holds it: the fourth entry may be going in right now.
+    const short = current.kind === "arena" && current.entrants < ARENA_MIN_ENTRANTS;
+    if (!short || orThrow(await cancelShortRpc(client, current.id, ARENA_MIN_ENTRANTS, "too_few"), "tournament call off")?.status === "enough") {
       orThrow(await setEventStatus(client, current.id, ["scheduled"], "live"), "tournament start");
     }
     current = (await eventRow(client, current.id)) ?? current;
@@ -292,7 +300,9 @@ function entryViewOf(
     entry: isEntryType(entry.entry) ? entry.entry : "free",
     coins: entry.coins,
     enteredAt: msOf(entry.entered_at),
-    refunded: entry.refunded_at !== null,
+    // "Called off" on the screens; a finished event's entry given back (T10) keeps its place and its board.
+    refunded: entry.refunded_at !== null && row?.status !== "finished",
+    entryBack: entry.refunded_at !== null && row?.status === "finished",
     status: row ? statusOf(row.status) : "scheduled",
     place,
     prizeCoins,
@@ -423,6 +433,8 @@ export async function enterEvent(
   nowMs: number,
   switches: TournamentSwitches = TOURNAMENT_SWITCHES,
 ): Promise<EnterOutcome> {
+  // When `nowMs` was read, on the clock the closing time is checked by.
+  const began = Date.now();
   if ((await accountName(client, userId)) === null) return refusal("account");
   if (!(await openTo(client, userId, switches))) return refusal("not_open");
   const eventId = String(input.eventId ?? "");
@@ -439,7 +451,9 @@ export async function enterEvent(
   row = await advanceEvent(client, row, nowMs);
   if (row.status === "finished" || row.status === "cancelled" || !entryOpen(ev, nowMs)) return refusal("closed");
   const coins = entry === "coins" ? entryCoins(ev.kind) : 0;
-  const { data, error } = await enterRpc(client, { eventId, userId, entry, coins });
+  // The database looks at the closing time again once it is this entry's turn (T2): never charged for a field already set.
+  const closesIso = iso(began + (ev.entryClosesAt - nowMs));
+  const { data, error } = await enterBeforeRpc(client, { eventId, userId, entry, coins, closesIso });
   if (error || !data) throw new Error(`tournaments: ${error?.message ?? "no answer"}`);
   if (data.status === "insufficient") return refusal("insufficient");
   if (data.status === "no_ticket") return refusal("no_ticket");
@@ -553,7 +567,26 @@ async function duelView(client: Db, duel: ArenaDuelRow, userId: string): Promise
   };
 }
 
-/** Settles a finished duel once (2 points a win, doubled on a streak of 2+), credits its Joules, checks Arena Ace. */
+/**
+ * What a duel earns, stored as owed by the write that settles it (T6): its Joules for each player not flagged in it, and
+ * Arena Ace (Joe, 11 Nov 2026: 8 games won in a row in this Arena, across duels; the database keeps the run) for one
+ * never flagged in the Arena.
+ */
+async function duelRewards(duel: ArenaDuelRow, flagged: ReadonlySet<string>, everFlagged: ReadonlySet<string>, nowMs: number): Promise<ArenaOwed[]> {
+  const { tournamentCredit } = await import("@/lib/pass/pass.server");
+  const out: ArenaOwed[] = [];
+  for (const [side, user] of [["a", duel.a_user], ["b", duel.b_user]] as const) {
+    if (!flagged.has(user)) {
+      const credit = tournamentCredit({ userId: user, eventId: `arena:${duel.event_id}:${duel.id}`, kind: "arena_duel", atMs: nowMs });
+      out.push({ side, kind: "joules", key: credit.key, what: credit });
+    }
+    if (!everFlagged.has(user))
+      out.push({ side, kind: "badge", key: `arena-ace:${duel.event_id}`, what: { slug: "arena-ace", detail: { event: duel.event_id } }, minGameStreak: ARENA_ACE_STREAK });
+  }
+  return out;
+}
+
+/** Settles a finished duel once (2 points a win, doubled on a streak of 2+) with what it earns, then pays that. */
 export async function settleArenaDuel(client: Db, duel: ArenaDuelRow, nowMs: number, opts: { voidUnfinished?: boolean } = {}): Promise<"settled" | "playing" | "void"> {
   if (duel.status !== "playing") return duel.status === "void" ? "void" : "settled";
   if (!duel.duel_id) {
@@ -586,36 +619,30 @@ export async function settleArenaDuel(client: Db, duel: ArenaDuelRow, nowMs: num
   const pubs = Array.isArray(room.puzzles_public) ? (room.puzzles_public as unknown as PuzzleData[]) : [];
   const puzzles = pubs.map((p, i) => mergePuzzle(p, priv?.[i]));
   const games = arenaGames(puzzles, results ?? []);
-  const { matchOutcome } = await import("@/lib/rated/matchmaking");
-  const outcome = matchOutcome(await placedGames(games, results ?? []));
+  const { gameWinner, matchOutcome } = await import("@/lib/rated/matchmaking");
+  const placed = await placedGames(games, results ?? []);
+  const outcome = matchOutcome(placed);
   // Flagged runs (Joe, 11 Nov 2026): only the server's own flag on the stored grades, logged for Joe's review.
   const flagged = await logDuelFlags(client, duel, puzzles, results ?? []);
+  const everFlagged = new Set([...(await flaggedIn(client, duel.event_id)), ...flagged]);
   const { data, error } = await arenaSettleRpc(client, {
     duelId: duel.id,
     winner: flaggedDuelWinner(outcome.winner, flagged.has(duel.a_user), flagged.has(duel.b_user)),
     aScore: outcome.totalA,
     bScore: outcome.totalB,
-    games: asJson(games),
+    // Each game with the winner the duel itself counts, so the run of games behind Arena Ace never disagrees (T5).
+    games: asJson(games.map((g, i) => ({ ...g, winner: gameWinner(placed[i]!) }))),
+    owed: await duelRewards(duel, flagged, everFlagged, nowMs),
+    pairLimit: ARENA_PAIR_DUELS,
   });
   if (error || !data) throw new Error(`tournaments: ${error?.message ?? "no answer"}`);
   if (data.status === "settled") {
-    const { creditTournamentJoules } = await import("@/lib/pass/pass.server");
-    for (const user of [duel.a_user, duel.b_user].filter((u) => !flagged.has(u))) {
-      try {
-        await creditTournamentJoules(client, { userId: user, eventId: `arena:${duel.event_id}:${duel.id}`, kind: "arena_duel", atMs: nowMs });
-      } catch (err) {
-        console.error("[tournaments] arena Joules", err instanceof Error ? err.message : err);
-      }
-    }
-    // Arena Ace (Joe, 11 Nov 2026): 8 games won in a row in this Arena, across duels (the database keeps the run).
-    const streaks: [string, number | undefined][] = [
-      [duel.a_user, data.a_best_game_streak],
-      [duel.b_user, data.b_best_game_streak],
-    ];
-    const aces = streaks.filter(([, streak]) => (streak ?? 0) >= ARENA_ACE_STREAK).map(([user]) => user);
-    const everFlagged = aces.length ? await flaggedIn(client, duel.event_id) : new Set<string>();
-    for (const user of aces)
-      if (!everFlagged.has(user)) await award(client, user, "arena-ace", { event: duel.event_id });
+    const { payOwedRewards } = await import("@/lib/economy/owedRewards.server");
+    // Whatever isn't paid here stays owed: the hourly job pays it, or the player's next look at their pass.
+    for (const userId of [duel.a_user, duel.b_user])
+      await payOwedRewards(client, { userId, kinds: ["joules", "badge"] }).catch((err: unknown) =>
+        console.error("[tournaments] arena rewards owed", err instanceof Error ? err.message : err),
+      );
   }
   return "settled";
 }
@@ -644,13 +671,14 @@ async function logDuelFlags(client: Db, duel: ArenaDuelRow, puzzles: readonly Pu
 }
 
 /** Each game's scores and times on slot 1 (a) and slot 2 (b), as W3b's buildMatchResult reads them. */
-export function arenaGames(puzzles: readonly PuzzleData[], results: readonly RoundResultRow[]): { a: number; b: number; aTimeMs: number; bTimeMs: number }[] {
+export function arenaGames(puzzles: readonly PuzzleData[], results: readonly RoundResultRow[]): GameScores[] {
   // Only the games played: a duel stops once won (2–0), so a game no one answered past the last result isn't a game.
   const played = results.reduce((n, r) => Math.max(n, r.round_number), 0);
   return puzzles.slice(0, played).map((puzzle, i) => {
     const ra = results.find((r) => r.player_slot === 1 && r.round_number === i + 1);
     const rb = results.find((r) => r.player_slot === 2 && r.round_number === i + 1);
-    return { a: ra?.score ?? 0, b: rb?.score ?? 0, aTimeMs: timeUsed(ra, puzzle), bTimeMs: timeUsed(rb, puzzle) };
+    const decided = liveSide(ra?.extra, rb?.extra);
+    return { a: ra?.score ?? 0, b: rb?.score ?? 0, aTimeMs: timeUsed(ra, puzzle), bTimeMs: timeUsed(rb, puzzle), ...(decided ? { decided } : {}) };
   });
 }
 
@@ -728,6 +756,15 @@ export async function arenaPoll(client: Db, userId: string, eventId: unknown, no
   const me = searchers.find((s) => s.userId === userId)!;
   const partner = await arenaPartner(me, searchers, nowMs);
   if (!partner) return { state: "searching", waitedMs: Math.max(0, nowMs - me.joinedAtMs) };
+  // A ban given since they pressed Ready (T3): nobody banned is put into a duel, and they leave the search.
+  const { roomRefusal } = await import("@/lib/safety/moderation.server");
+  const [iAmBanned, theyAreBanned] = await Promise.all([roomRefusal(client, me.userId), roomRefusal(client, partner.userId)]);
+  if (theyAreBanned) orThrow(await arenaLeaveRpc(client, id, partner.userId), "arena leave");
+  if (iAmBanned) {
+    orThrow(await arenaLeaveRpc(client, id, me.userId), "arena leave");
+    return { state: "closed", message: iAmBanned };
+  }
+  if (theyAreBanned) return { state: "searching", waitedMs: Math.max(0, nowMs - me.joinedAtMs) };
   const duelId = crypto.randomUUID();
   // The longer waiter is slot 1 (a).
   const [a, b] = partner.joinedAtMs <= me.joinedAtMs ? [partner.userId, me.userId] : [me.userId, partner.userId];
@@ -750,6 +787,22 @@ export async function arenaLeave(client: Db, userId: string, eventId: unknown): 
   orThrow(await arenaLeaveRpc(client, String(eventId ?? ""), userId), "arena leave");
 }
 
+/** Of these players, the ones a ban is in force for: no place, so no prize (Joe, 26 Dec 2026), as for a flagged run. */
+export async function bannedOf(client: Db, userIds: readonly string[]): Promise<Set<string>> {
+  const { readBannedAmong } = await import("@/lib/data/moderation.server");
+  return orThrow(await readBannedAmong(client, userIds), "tournament bans");
+}
+
+/** A finished Arena's table as it was stored and paid (T12), each row with that player's wins and streak. */
+async function finalArenaPlaces(client: Db, eventId: string, players: readonly ArenaPlayerRow[]): Promise<(ArenaPlayer & { place: number })[]> {
+  const results = orThrow(await readResults(client, eventId), "arena final results");
+  const byId = new Map(players.map((p) => [p.user_id, p]));
+  return results.flatMap((r) => {
+    const p = byId.get(r.user_id);
+    return p ? [{ ...arenaPlayerOf(p), points: r.points ?? p.points, place: r.place }] : [];
+  });
+}
+
 /** The live leaderboard (every entrant who has played), the caller's row pinned. */
 export async function arenaBoard(client: Db, userId: string, eventId: unknown, nowMs: number): Promise<ArenaBoard | null> {
   const id = String(eventId ?? "");
@@ -761,7 +814,10 @@ export async function arenaBoard(client: Db, userId: string, eventId: unknown, n
   const players = orThrow(await readArenaPlayers(client, id), "arena players");
   // A player with a flagged run earns no points in this Arena: off the board, their own result under review.
   const flagged = await flaggedIn(client, id);
-  const ranked = arenaStandings(players.filter((p) => !flagged.has(p.user_id)).map(arenaPlayerOf));
+  const ranked =
+    current.status === "finished"
+      ? await finalArenaPlaces(client, id, players)
+      : arenaStandings(players.filter((p) => !flagged.has(p.user_id)).map(arenaPlayerOf));
   const mine = ranked.find((p) => p.userId === userId);
   const shown = ranked.slice(0, 50);
   // Every row's plate in one batch (the caller's own pinned row included): Joe's rule of 11 Nov 2026.
@@ -795,6 +851,7 @@ export async function arenaBoard(client: Db, userId: string, eventId: unknown, n
     players: ranked.length,
     rows,
     me: mine ? rows.find((r) => r.isMe) ?? rowOf(mine) : null,
+    uncounted: orThrow(await readUncountedDuels(client, id, userId), "arena duels"),
     underReview: flagged.has(userId),
   };
 }
@@ -838,7 +895,8 @@ async function finishArena(client: Db, row: TournamentEventRow, nowMs: number): 
   const players = orThrow(await readArenaPlayers(client, row.id), "arena players");
   // Flagged runs: no place, so no prize, trophy or badge (Joe, 11 Nov 2026).
   const flagged = await flaggedIn(client, row.id);
-  const ranked = arenaStandings(players.filter((p) => !flagged.has(p.user_id)).map(arenaPlayerOf));
+  const banned = await bannedOf(client, players.map((p) => p.user_id));
+  const ranked = arenaStandings(players.filter((p) => !flagged.has(p.user_id) && !banned.has(p.user_id)).map(arenaPlayerOf));
   const finished = orThrow(
     await finishRpc(
     client,
@@ -926,6 +984,9 @@ export async function scoreAttackStart(
   const existing = await attemptFor(client, room.id, userId);
   if (existing) return { ok: true, roomId: room.id };
   if (row.status !== "live" || nowMs >= msOf(row.ends_at)) return { ok: false, message: "This Score Attack has closed." };
+  const { roomRefusal } = await import("@/lib/safety/moderation.server");
+  const refusal = await roomRefusal(client, userId);
+  if (refusal) return { ok: false, message: refusal };
   const name = (await accountName(client, userId)) ?? "Player";
   const started = await startAttempt(client, room, userId, { name, colour: null, icon: null }, nowMs);
   if (!started.ok) return { ok: false, message: started.message };
@@ -975,10 +1036,12 @@ async function scoreAttackRanking(client: Db, row: TournamentEventRow, nowMs: nu
       if (error) throw new Error(`tournaments: ${error.message}`);
     }
   }
-  const counted = inPlay.filter((a) => !flagged.has(a.user_id));
+  const banned = await bannedOf(client, inPlay.map((a) => a.user_id));
+  const counted = inPlay.filter((a) => !flagged.has(a.user_id) && !banned.has(a.user_id));
   return {
     room,
     flagged,
+    banned,
     inPlayAtEnd,
     attempts: current,
     standings: scoreAttackStandings(
@@ -1015,6 +1078,7 @@ export async function scoreAttackBoard(client: Db, userId: string, eventId: unkn
   const stored = await eventRow(client, id);
   if (!stored || stored.kind !== "score_attack") return null;
   const row = await advanceEvent(client, stored, nowMs);
+  if (row.status === "finished") return finalScoreAttackBoard(client, userId, row, nowMs);
   const { room, attempts, standings, flagged } = await scoreAttackRanking(client, row, nowMs);
   const mine = attempts.find((a) => a.user_id === userId) ?? null;
   const closed = nowMs >= msOf(row.ends_at);
@@ -1034,15 +1098,46 @@ export async function scoreAttackBoard(client: Db, userId: string, eventId: unkn
   };
 }
 
+/** A finished Score Attack's board: the places stored when it finished and paid (T12), never worked out again. */
+async function finalScoreAttackBoard(client: Db, userId: string, row: TournamentEventRow, nowMs: number): Promise<ScoreAttackBoard> {
+  const { attemptsIn } = await import("@/lib/duel/asyncRoom.server");
+  const room = await scoreAttackRoom(client, row);
+  const [results, attempts, flagged] = await Promise.all([
+    readResults(client, row.id).then((r) => orThrow(r, "score attack final results")),
+    attemptsIn(client, room.id),
+    flaggedIn(client, row.id),
+  ]);
+  const names = new Map(attempts.map((a) => [a.user_id, a.display_name]));
+  const shown = results.slice(0, 50).map((r) => ({ place: r.place, userId: r.user_id, name: names.get(r.user_id) ?? "Player", total: r.total ?? 0 }));
+  const placed = results.find((r) => r.user_id === userId);
+  const mine = attempts.find((a) => a.user_id === userId);
+  return {
+    eventId: row.id,
+    rounds: room.round_count,
+    open: true,
+    count: results.length,
+    rows: await scoreAttackRows(client, userId, shown, nowMs),
+    me: mine
+      ? {
+          place: placed?.place ?? null,
+          total: placed ? (placed.total ?? 0) : flagged.has(userId) ? 0 : mine.total_score,
+          finished: !!mine.finished_at,
+          roundsDone: mine.rounds_done,
+        }
+      : null,
+    underReview: flagged.has(userId),
+  };
+}
+
 async function finishScoreAttack(client: Db, row: TournamentEventRow, nowMs: number): Promise<void> {
-  const { attempts, standings, flagged, inPlayAtEnd } = await scoreAttackRanking(client, row, nowMs);
+  const { attempts, standings, flagged, banned, inPlayAtEnd } = await scoreAttackRanking(client, row, nowMs);
   // The last rounds begun in the day play to their end, as an Arena's last duels do (24 Dec 2026); each round's own
   // clock closes it, so this waits minutes at most and the next tick asks again.
   if (inPlayAtEnd > 0) return;
   // Joules for finishing a Score Attack (150), once per account and event (D2's key): before the event is marked
   // finished, so one that can be neither paid nor kept as owed leaves it live and the next tick asks again.
   const { creditTournamentJoules } = await import("@/lib/pass/pass.server");
-  for (const a of attempts.filter((x) => x.finished_at && !flagged.has(x.user_id)))
+  for (const a of attempts.filter((x) => x.finished_at && !flagged.has(x.user_id) && !banned.has(x.user_id)))
     await creditTournamentJoules(client, { userId: a.user_id, eventId: row.id, kind: "finished", atMs: msOf(a.finished_at) });
   const finished = orThrow(
     await finishRpc(
@@ -1060,19 +1155,18 @@ async function finishScoreAttack(client: Db, row: TournamentEventRow, nowMs: num
 
 /* ------------------------------------------------------------------ prizes, trophies, badges */
 
+/** One badge (its coins with it), once per account. Throws when it couldn't be given: the event is then still unpaid. */
 async function award(client: Db, userId: string, slug: string, detail: Record<string, string | number | boolean>): Promise<void> {
-  try {
-    const { awardBadge } = await import("@/lib/badges/badges.server");
-    await awardBadge(client, userId, slug, detail);
-  } catch (err) {
-    console.error("[tournaments] badge", slug, err instanceof Error ? err.message : err);
-  }
+  const { awardBadge } = await import("@/lib/badges/badges.server");
+  const status = await awardBadge(client, userId, slug, detail);
+  if (status === "unknown_badge") console.error("[tournaments] badge", slug, status);
 }
 
 /**
  * Pays a finished event: each place its fixed prize where the field is big enough (the safeguard), the trophy with
  * it, then the badges. Every step is idempotent (the prize row and ledger key, the trophy row, badge_award), so a
- * second call pays nothing more.
+ * second call pays nothing more. One player's failure never holds up the others; the first is thrown once everyone has
+ * been tried, and the event then stays unpaid for the next tick (T6).
  */
 export async function payEvent(client: Db, eventId: string, _nowMs: number): Promise<{ paid: number; coins: number }> {
   const row = await eventRow(client, eventId);
@@ -1081,8 +1175,9 @@ export async function payEvent(client: Db, eventId: string, _nowMs: number): Pro
   const results = orThrow(await readResults(client, eventId), "tournament results");
   let paid = 0;
   let coins = 0;
-  for (const r of results) {
-    const prize = prizeFor(kind, r.place, row.entrants);
+  let failed: unknown = null;
+  const payOne = async (r: (typeof results)[number]) => {
+    const prize = prizeFor(kind, r.place, prizeField(row));
     const medal = prize?.trophy ?? null;
     if (prize) {
       const { data, error } = await payPrizeRpc(client, {
@@ -1110,14 +1205,24 @@ export async function payEvent(client: Db, eventId: string, _nowMs: number): Pro
       const golds = orThrow(await readGoldCount(client, r.user_id), "tournament golds");
       if (golds >= SERIAL_WINNER_WINS) await award(client, r.user_id, "serial-winner", { event: eventId });
     }
+  };
+  for (const r of results) await payOne(r).catch((err: unknown) => void (failed ??= err));
+  // Too few entered for anything to be won (T10): everyone's entry goes back, once, before the event counts as paid.
+  if (kind === "score_attack" && row.entrants < smallestPaidField(kind)) {
+    const back = await refundSmallRpc(client, eventId, smallestPaidField(kind));
+    if (back.error) failed ??= dbError(back.error, "tournament entries back");
   }
+  if (failed) throw failed;
   // Paid in full: until this is stored the tick pays the event again (every step above pays once). The Category Cup and
   // the Championship are marked once their own awards are done too (eventsFlow.server.ts awardExtras).
   if (kind === "arena" || kind === "score_attack") orThrow(await markEventPaid(client, eventId), "tournament paid");
   return { paid, coins };
 }
 
-/** How long after an event finished the tick still looks for one whose paying was cut short. */
+/**
+ * How long after an event finished the tick still looks for one whose paying was cut short, for those finished before
+ * migration 20261226120000. Every later one is looked for until it is paid.
+ */
 export const UNPAID_LOOKBACK_MS = 3 * 86_400_000;
 
 /** Finishes paying the events a failed read or write cut short (payEvent and awardExtras each pay once). */
@@ -1125,8 +1230,8 @@ async function payUnpaid(client: Db, nowMs: number, attempt: (what: string, run:
   const unpaid = orThrow(await readUnpaidEvents(client, iso(nowMs - UNPAID_LOOKBACK_MS)), "unpaid tournaments");
   for (const row of unpaid)
     await attempt(`pay ${row.id}`, async () => {
-      await payEvent(client, row.id, nowMs);
       if (row.kind === "category_cup" || row.kind === "championship") await advanceEvent(client, row, nowMs);
+      else await payEvent(client, row.id, nowMs);
     });
 }
 

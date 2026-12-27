@@ -6,7 +6,7 @@
  */
 import { BufferAttribute, BufferGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, NormalBlending, PlaneGeometry, RingGeometry, type Sprite, type SpriteMaterial } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { downhillBeat, downhillGatePassed, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillBeat, downhillGateLit, DH_BEAT, DH_LEAN_MAX, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillEnd, DOWNHILL3_FINISH_MS, mtnEndPlace, shadeRound } from "@/lib/arcade/downhill3End";
 import { downhillSplitShown } from "@/lib/arcade/downhillBest";
 import { dvHill, type DvHill } from "@/lib/arcade/downhillView";
@@ -45,13 +45,16 @@ class Tracks {
   }
   /** `way`: his places, newest first, [x, s, how hard he was carving (0…1)]. */
   set(way: readonly (readonly [number, number, number])[], hill: DvHill): void {
-    for (let i = 0; i < TRACK; i++) {
+    const count = Math.min(TRACK, way.length);
+    this.mesh.geometry.setDrawRange(0, Math.max(0, count - 1) * 24);
+    for (let i = 0; i < count; i++) {
       const a = way[Math.min(i, way.length - 1)] ?? [0, 0, 0], b = way[Math.min(i + 1, way.length - 1)] ?? a, f = i < way.length ? smooth(1, 0.75, i / TRACK) * smooth(0, 3, i) : 0;
+      const height = hill.y(a[1]) + 0.02;
       [-1, 1].forEach((e, k) => {
         const gap = lerp(0.16, 0.3, a[2]), slip = Math.abs(a[0] - b[0]) / Math.max(0.05, Math.abs(a[1] - b[1])), w = 0.06 + Math.min(0.08, slip * 0.1), x = a[0] + e * gap, s = a[1];
         [[-w * 0.6, 1], [w * 0.6, 1], [w * 0.6, 0], [w * 1.2, 0]].forEach(([q, dark], j) => {
           const o = (i * 8 + k * 4 + j) * 3, u = (i * 8 + k * 4 + j) * 4;
-          this.p.set([x + q!, hill.y(s) + 0.02, -s], o);
+          this.p.set([x + q!, height, -s], o);
           this.c.set(dark ? [0.27, 0.41, 0.68, 0.55 * f] : [1.2, 1.2, 1.2, 0.95 * f], u);
         });
       });
@@ -215,7 +218,7 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
     const pose = mtnFill(chase, size.height, H), cam = cameraMatrices(pose, W, H);
     this.host.setCamera(cam);
     const cheer = over ? (win ? smooth(0, 0.5, t) : 0) : smooth(this.finishS - 160, this.finishS - 40, s) * 0.5, hush = over && !win ? smooth(0.2, 1.4, t) : 0;
-    this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGatePassed(state, i), now, cheer, hush);
+    this.world.update(pose.eye as V3, s, home ? 1e6 : state.next, (i) => downhillGateLit(state, i), now, cheer, hush);
     // Two splits at most, each on its own arch once its gate is behind him.
     this.world.splits.forEach((_, i) => this.world.say(i, downhillSplitShown(state, i)));
     aimSun(this.world.sun, [x, hill.y(s + 7), -(s + 7)]);
@@ -299,13 +302,20 @@ export class DownhillMtnView implements ThreeView<DownhillState> {
   /** Snow off the outside edges in a carve, a dust behind a tuck and a push, a wall of it as he stops. */
   private snow(c: { x: number; s: number; h: number; v: number; lean: number; over: boolean; win: boolean; t: number; pushAge: number }, now: number, dt: number): void {
     const hard = Math.abs(c.lean), quick = Math.min(1, c.v / 14), side = c.lean > 0 ? -1 : 1, y = this.hill.y(c.s) + 0.05, z = -c.s, slope = this.hill.slope(c.s);
+    // Follow the actual ski tails through a carve. Sample the snow at
+    // the emission point so the uphill edge never sprays below the piste.
+    const sin = Math.sin(c.h), cos = Math.cos(c.h);
+    const tail = (edge: number): V3 => {
+      const s = c.s - cos * 0.7 + sin * edge;
+      return [c.x - sin * 0.7 + cos * edge, this.hill.y(s) + 0.05, -s];
+    };
     const back = c.v * 0.22;
     if (!c.over && hard > 0.12 && quick > 0.1) {
-      const at: V3 = [c.x + side * 0.35, y, z + 0.35], k = hard * quick;
+      const at = tail(side * lerp(0.16, 0.3, hard)), k = hard * quick;
       this.billow.emit(at, [side * 2.6 * k, 0.5, back - c.v * 0.55], 70 * k, dt, now, { big: 0.5 + 0.5 * k, life: 0.6, spread: 0.5 });
       this.grains.emit(at, [side * 3.4 * k, 1.5 * k, back - c.v * 0.5], 260 * k, dt, now, { big: 0.085, life: 0.65, spread: 0.8 });
     }
-    if (!c.over && (this.ease.tuck > 0.5 || c.pushAge < 0.3) && quick > 0.3) for (const e of [-1, 1]) this.grains.emit([c.x + e * 0.18, y, z + 0.8], [e * 0.6, 0.7, -c.v * 0.7], 34, dt, now, { big: 0.045, life: 0.5, spread: 0.25 });
+    if (!c.over && (this.ease.tuck > 0.5 || c.pushAge < 0.3) && quick > 0.3) for (const e of [-1, 1]) this.grains.emit(tail(e * 0.18), [e * 0.6, 0.7, -c.v * 0.7], 34, dt, now, { big: 0.045, life: 0.5, spread: 0.25 });
     // The win's fountains: two walls of snow off the line, one each side of him, up for a second and a half.
     if (c.over && c.win && c.t < 1.7) {
       const k = smooth(0, 0.25, c.t) * (1 - smooth(1.1, 1.7, c.t)), f = this.finishS + 0.8;

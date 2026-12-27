@@ -579,6 +579,9 @@ function beam(g: Ctx, tiles: readonly number[], src: readonly [number, number], 
     box(g, x, y, 1.4, Q, "rgba(255,232,180,0.16)");
   }
   const far = at(300, 0);
+  // Cast a pool at the lens inside the live tiles only. Never light a
+  // neighbouring safe square or the hatched forecast.
+  actionGlow(g, src[0] + dx * 12, src[1] + dy * 12, Q, "#FFE3A0", 0.55);
   for (const k of [0.62, 0.34]) {
     const q = g.createLinearGradient(src[0], src[1], far[0], far[1]);
     q.addColorStop(0, "rgba(255,249,212,0.86)");
@@ -971,6 +974,8 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
     c.fill();
     if (s.target !== f.battery || taken) {
       const [x, y] = ns2Mid(s.target);
+      // A dark keyline keeps the tap visible across a patrol beam.
+      disc(c, x, y, 9, null, "rgba(12,20,45,0.76)", 4);
       disc(c, x, y, 9, null, "rgba(230,242,255,0.95)", 2);
     }
   }

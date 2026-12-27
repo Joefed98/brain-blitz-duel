@@ -945,6 +945,12 @@ function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk1
         ctx.globalAlpha = a;
         ctx.fillStyle = "#ffe39a";
         ctx.fillRect(l, y - 1.2, r - l, 2.4);
+        // The weld runs out from the centre to the two real cut edges.
+        const half = (r - l) / 2, reach = half * (1 - a * a);
+        const width = Math.min(half - reach, 7);
+        ctx.fillStyle = "#fffbe4";
+        ctx.fillRect(l + half - reach - width, y - 2.4, width, 4.8);
+        ctx.fillRect(l + half + reach, y - 2.4, width, 4.8);
         ctx.restore();
         actionGlow(ctx, l, y, 26, "#ffd070", 0.6 * a);
         actionGlow(ctx, r, y, 26, "#ffd070", 0.6 * a);

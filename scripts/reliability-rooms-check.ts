@@ -219,6 +219,8 @@ await runReliability("reliability-rooms-check", "rooms, Play again, a best of 3 
       check(was && f.hits > 0 && eventStatus(id) === "live", `Arena finish: with ${on} unreadable the event stays live, never finished with nobody placed (${eventStatus(id)})`);
       q(`UPDATE tournament_events SET status = 'live', finished_at = NULL WHERE id = '${id}'`);
     }
+    // Prizes need four who each played a duel (Joe, 26 Dec 2026): the other two entrants played one, and lost it.
+    q(`INSERT INTO tournament_arena_players (event_id, user_id, losses, played) VALUES ('${id}', '${field[2]}', 1, 1), ('${id}', '${field[3]}', 1, 1)`);
     // The event finishes and its paying fails.
     const f = fault({ on: "tournament_results", method: "GET" });
     await during(() => throws(() => advance(id, over)));
@@ -249,7 +251,7 @@ await runReliability("reliability-rooms-check", "rooms, Play again, a best of 3 
     const field = Array.from({ length: 16 }, fresh);
     await put(id, field, false);
     const matches = (round: number) => q(`SELECT string_agg(status, ',' ORDER BY slot) FROM tournament_matches WHERE event_id = '${id}' AND round = ${round}`);
-    const f1 = fault({ on: "tournament_entries", method: "GET" });
+    const f1 = fault({ on: "rpc/tournament_close_entries" });
     check((await during(() => throws(() => advance(id, start)))) && f1.hits > 0 && eventStatus(id) === "scheduled", `Cup start: unreadable entries never call it off as too few (${eventStatus(id)})`);
     q(`UPDATE tournament_events SET status = 'scheduled', cancelled_at = NULL, cancel_reason = NULL WHERE id = '${id}'; UPDATE tournament_entries SET refunded_at = NULL WHERE event_id = '${id}'`);
     // The rounds are stored and the event's own status isn't.

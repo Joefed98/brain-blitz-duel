@@ -157,6 +157,7 @@ export function glickoUpdate(state: GlickoState, results: readonly GlickoResult[
     rd: state.rd + f * (full.rd - state.rd),
     volatility: state.volatility + f * (full.volatility - state.volatility),
     matches: state.matches + 1,
-    lastAt: nowMs,
+    // A match settled late never takes the rating back to before a later one (the days since would count twice).
+    lastAt: Math.max(state.lastAt ?? nowMs, nowMs),
   };
 }

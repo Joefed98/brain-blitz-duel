@@ -1,12 +1,12 @@
 # The Reactor (`reactor`)
 
-Joulz · 60 s clock · Easy, Normal, Hard, Expert · written for `reactorRev` 2 and the signed December look
+Joulz · 60 s clock · Easy, Normal, Hard, Expert · written for `reactorRev` 3 (26 Dec 2026) and the signed December look
 
 ## 1. How to play
 
 **Goal:** Keep every gauge in its range and clear the alarms.
 
-**Intro line:** Hold a key to move its gauge.
+**Intro line:** Hold a key to move its gauge. Gold pays double.
 
 **Controls**
 - Hold Rods to raise power, Coolant to lower heat, Vent to let pressure out.
@@ -15,7 +15,8 @@ Joulz · 60 s clock · Easy, Normal, Hard, Expert · written for `reactorRev` 2 
 
 **Score well**
 - Power only makes electricity while it is in its range.
-- In Peak Demand, keep power in the gold stripe and everything in range for double output.
+- The gold stripe at the top of power’s range makes double. Go over the red line above it and output cuts out for 3 seconds.
+- In Peak Demand, the gold stripe makes four times as much while everything is in range. From Normal, each burst pushes one gauge up: watch for the climbing arrows.
 - From Normal, Rods also heat the core, and Coolant and Vent cost a little power.
 - If heat reaches the top, the core melts and the run ends.
 
@@ -23,7 +24,7 @@ Joulz · 60 s clock · Easy, Normal, Hard, Expert · written for `reactorRev` 2 
 
 **Levels**
 - Easy: 3 gauges, wide ranges, 3 alarms of 3 steps. Each key moves its own gauge only.
-- Normal: adds the turbine and Steam, 5 alarms of 4 steps.
+- Normal: adds the turbine and Steam, 5 alarms of 4 steps. The turbine holds steady for the first 8 seconds.
 - Hard: adds the coolant reserve and Refill, 7 alarms of 5 steps.
 - Expert: adds the backup and Start, 9 alarms of 6 steps, shown one at a time.
 
@@ -54,19 +55,21 @@ Joulz · 60 s clock · Easy, Normal, Hard, Expert · written for `reactorRev` 2 
 
 ## 2. Intro demo
 
-Normal deal, about 22 s, then loops. Every key is on screen with its name. Show a held thumb mark on each key and a tap mark on each step.
+Normal deal, about 20 s, then loops. Every key is on screen with its name. Show a held thumb mark on each key and a tap mark on each step. Changed on 26 December 2026 for `reactorRev` 3: the gold stripe, the cut and Steam’s cost are new.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Hold | Power sits under its range, a thumb holds Rods, the bar rises into the range and Output starts to climb | Hold Rods to raise power | 4 |
-| 2. Balance | Heat climbs too, so a second thumb holds Coolant, then Vent as pressure rises | Keep all three in range | 5 |
-| 3. Turbine | The demand moves on the dial, a thumb holds Steam and the speed follows it | Hold Steam to meet demand | 4 |
-| 4. Alarm | The red alarm panel lights and a thumb taps its four steps, the gold one each time | Alarm: tap the gold step | 4 |
-| 5. Peak | “Peak in” counts down, a lamp lights, power goes into the gold stripe and Output shows ×2 | Peak: gold stripe doubles it | 5 |
+| 1. Hold | A thumb holds Rods and the power bar rises | Hold Rods to raise power | 3 |
+| 2. Gold | Power goes into the gold stripe and Output shows ×2 | The gold stripe pays double | 3 |
+| 3. Cut | A second pull takes power over the red line; the core goes dark and counts back from three seconds | Over the red line: output cuts out | 3 |
+| 4. Balance | The turbine is live now; a thumb holds Coolant, then Vent | Keep all three in range | 3 |
+| 5. Steam | The first pull on Steam lights the way to Pressure as the turbine speeds up and pressure falls | Steam spins it, but costs pressure | 2 |
+| 6. Alarm | The red alarm panel lights and a thumb taps its four steps, the gold one each time | Alarm: tap the gold step | 2 |
+| 7. Peak | A lamp lights, power goes into the gold stripe and Output shows ×4 | Peak Demand: gold pays four times | 3 |
 
 Hard and Expert add: Refill for the reserve (Hard), and Start for the backup, held and let go in the green (Expert).
 
-**Needs:** one new recording on `reactorRev` 2, played in clips. Easy has no turbine, so on Easy the demo skips stage 3. The demo draws the thumb marks; play does not.
+**Needs:** one recording on `reactorRev` 3, played in clips (stages 2 and 3 from a second go at the same round). Easy has no turbine, so on Easy the demo skips stage 3. The demo draws the thumb marks; play does not.
 
 ## 3. Rules page lines (`docs/gameplay/games/reactor.md`)
 

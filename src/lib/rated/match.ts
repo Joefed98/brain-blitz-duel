@@ -32,6 +32,7 @@ import { scoredZeroForLog } from "@/lib/duel/brokenLog";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
 import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
+import { liveSide } from "@/lib/duel/roundRank";
 
 import {
   GAME_WEIGHT,
@@ -70,12 +71,18 @@ export function gameCategory(type: string): RatedCategory | null {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
 
-export type Checked = { ok: true; match: RatedMatchResult; finishedMs: number } | { ok: false; reason: RatedRefusal };
+export type Checked =
+  | { ok: true; match: RatedMatchResult; finishedMs: number }
+  /** `oldFinishMs`: refused only for a finish time more than a day old, which the server's own record can vouch for. */
+  | { ok: false; reason: RatedRefusal; oldFinishMs?: number };
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
-/** Checks a match result's shape and that every game's pool and category are the server's own. */
-export function checkMatch(input: unknown, nowMs: number): Checked {
+/**
+ * Checks a match result's shape and that every game's pool and category are the server's own. `storedFinishMs`: when the
+ * match engine's own row says the match finished; a finish time more than a day old is taken only if it is that one.
+ */
+export function checkMatch(input: unknown, nowMs: number, storedFinishMs: number | null = null): Checked {
   if (!input || typeof input !== "object") return { ok: false, reason: "bad_match" };
   const m = input as Partial<RatedMatchResult>;
   if (!isUuid(m.matchId)) return { ok: false, reason: "bad_match" };
@@ -168,8 +175,9 @@ export function checkMatch(input: unknown, nowMs: number): Checked {
   let finishedMs = nowMs;
   if (m.finishedAt !== undefined) {
     const t = Date.parse(String(m.finishedAt));
-    // The match engine's own time, held near the server's (never in the future, never more than a day old).
-    if (!Number.isFinite(t) || t > nowMs + 60_000 || t < nowMs - 86_400_000) return { ok: false, reason: "bad_match" };
+    // The match engine's own time, held near the server's (never in the future; more than a day old only as stored).
+    if (!Number.isFinite(t) || t > nowMs + 60_000) return { ok: false, reason: "bad_match" };
+    if (t < nowMs - 86_400_000 && t !== storedFinishMs) return { ok: false, reason: "bad_match", oldFinishMs: t };
     finishedMs = Math.min(t, nowMs);
   }
   return { ok: true, match: m as RatedMatchResult, finishedMs };
@@ -375,10 +383,13 @@ interface Side {
 }
 
 /**
- * A game's result for a against b: 1, ½ or 0 from the stored scores, or by the placing rule where the stored grades
- * carry its fact (duel/placeRule.ts), exactly as matchmaking.ts gameWinner decides it.
+ * A game's result for a against b: 1, ½ or 0 from the match itself when it was played live, by the placing rule where the
+ * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
+ * decides it.
  */
 function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
+  const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
+  if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
   const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });
   const [ra, rb] = [row(a), row(b)];
   const lead = placeRound([ra, rb]) ? placeAhead(ra, rb) : ra.score - rb.score;
@@ -574,7 +585,8 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
       tier: { before: tierBefore, after: tierAfter },
       result,
       place,
-      joules: side.live && !flaggedIds.has(id) && !leavers.has(id) ? ratedMatchJoules(match.format, result) : 0,
+      // The 4th match or later of a pair in a UK day pays nothing, as it moves nothing (Joe, 26 Dec 2026).
+      joules: side.live && !frozenAll && !flaggedIds.has(id) && !leavers.has(id) ? ratedMatchJoules(match.format, result) : 0,
       flagged: flaggedIds.has(id),
       badges: [],
     };

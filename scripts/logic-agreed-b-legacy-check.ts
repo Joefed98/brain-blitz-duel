@@ -38,7 +38,7 @@ for (const type of LEGACY_TYPES) {
     }
     if (JSON.stringify(legacyDeal(type, d.level, d.seed, pin ? [pin] : [])) !== JSON.stringify(d.puzzle)) fail(`${at}: the old deal differs`);
     const was = (d.puzzle as Record<string, number>)[STAMP[type]]!;
-    const now = (legacyDeal(type, d.level, d.seed, []) as unknown as Record<string, number>)[STAMP[type]];
+    const now = (legacyDeal(type, d.level, d.seed, type === "codebreaker" ? ["prePuzzlesB"] : []) as unknown as Record<string, number>)[STAMP[type]];
     if (now !== was + (pin ? 1 : 0)) fail(`${at}: deals ${STAMP[type]} ${String(now)}, recorded ${was}`);
   }
   console.log(`  ${type}: ${mine.length} deals and ${answers} grades as recorded; deals ${STAMP[type]} ${pin ? "one up" : "unchanged"}`);

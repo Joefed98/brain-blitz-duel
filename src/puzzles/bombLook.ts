@@ -27,7 +27,7 @@ export interface BombPlan {
 }
 
 /** The controls end this far above the screen's bottom (the app's rule for every control). */
-const FOOT = 12;
+const FOOT = 16;
 const BAR = 44;
 
 /** `n` cards in `rows` rows, the fuller rows first. */

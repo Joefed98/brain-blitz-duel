@@ -49,6 +49,19 @@ import {
   HOMERUN_REV_7,
   HOMERUN_REV_8,
   HOMERUN_REV_9,
+  HOMERUN_REV_10,
+  HR10_ON_BASE_EACH,
+  HR10_ON_BASE_FULL,
+  HR10_ON_BASE_MAX,
+  HR10_OUT_EACH,
+  HR10_OUTS,
+  HR10_OUTS_MAX,
+  HR10_INNINGS,
+  HR10_RUN_EACH,
+  HR10_RUN_TICKS,
+  HR10_RUNS_FULL,
+  HR10_RUNS_MAX,
+  hr10Kept,
   HR9_INPUT_START,
   HR9_INPUT_SWING,
   HR9_SPEED_MAX,
@@ -73,7 +86,7 @@ import {
   type HrLevel,
 } from "./homerunInnings";
 
-export { HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9 } from "./homerunInnings";
+export { HOMERUN_REV_5, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HOMERUN_REV_10 } from "./homerunInnings";
 
 /* ------------------------------------------------------------------ world */
 
@@ -566,6 +579,7 @@ export function homerunStep(prev: HomerunState, input: ArcadeInputEvent | null):
 }
 
 export function homerunIsOver(state: HomerunState): boolean {
+  if (state.rev >= HOMERUN_REV_10) return state.tick >= HR10_RUN_TICKS;
   if (state.rev >= HOMERUN_REV_5) return state.tick >= HR5_RUN_TICKS || (state.doneAt > 0 && state.tick >= state.doneAt + HR5_END_HOLD);
   return state.tick >= HOMERUN_RUN_TICKS || (state.pitch >= HOMERUN_PITCHES && state.tick >= state.doneAt + HOMERUN_END_HOLD);
 }
@@ -613,6 +627,7 @@ export const HOMERUN_STD_SPEC_V3: StdSpec = {
 
 /** The spec a revision scores on. */
 export function homerunStdSpecFor(rev?: number | null): StdSpec {
+  if ((rev ?? 1) >= HOMERUN_REV_10) return HOMERUN_STD_SPEC_V10;
   if ((rev ?? 1) >= HOMERUN_REV_9) return HOMERUN_STD_SPEC_V9;
   if ((rev ?? 1) >= HOMERUN_REV_8) return HOMERUN_STD_SPEC_V8;
   if ((rev ?? 1) >= HOMERUN_REV_7) return HOMERUN_STD_SPEC_V7;
@@ -635,6 +650,7 @@ export function homerunSignCount(state: Pick<HomerunState, "signs">): number {
 
 /** homerunRev 1's, 2's and 3's scored parts (null on any other revision). */
 export function homerunStdParts(state: HomerunState): StdPart[] | null {
+  if (state.rev === HOMERUN_REV_10) return homerunStdPartsV10(state);
   if (state.rev === HOMERUN_REV_8 || state.rev === HOMERUN_REV_9) return homerunStdPartsV8(state);
   if (state.rev === HOMERUN_REV_7) return homerunStdPartsV7(state);
   if (state.rev === HOMERUN_REV_5 || state.rev === HOMERUN_REV_6) return homerunStdPartsV5(state);
@@ -660,6 +676,10 @@ export function homerunScore(state: HomerunState): number {
 export function homerunBandParts(state: HomerunState): BandParts {
   const parts = homerunStdParts(state) ?? [];
   const get = (k: string) => parts.find((p) => p.key === k)?.points ?? 0;
+  if (state.rev === HOMERUN_REV_10 && state.inn) {
+    const inn = state.inn;
+    return stdBandParts(HOMERUN_STD_SPEC_V10, { core: get("core"), features: { onbase: get("onbase"), outs: get("outs") }, penalty: 0 }, inn.runs, `${inn.runs} runs · ${inn.onBase ?? 0} on base · ${hr10Kept(inn)} outs left`, inn.endAt > 0);
+  }
   if ((state.rev === HOMERUN_REV_8 || state.rev === HOMERUN_REV_9) && state.inn) {
     const inn = state.inn;
     return stdBandParts(HOMERUN_STD_SPEC_V8, { core: get("core"), features: { onbase: get("onbase") }, penalty: 0 }, inn.runs, `${inn.runs} runs · ${inn.onBase ?? 0} on base`, inn.endAt > 0);
@@ -1079,6 +1099,31 @@ function homerunStdPartsV8(state: HomerunState): StdPart[] {
   ];
 }
 
+/** homerunRev 10's parts (26 Dec 2026, three innings): runs, hits and walks, and the outs left at the bells, summing to exactly 200. */
+export const HOMERUN_STD_SPEC_V10: StdSpec = {
+  field: "homerunRev",
+  rev: HOMERUN_REV_10,
+  parts: [
+    { key: "core", label: "Runs", max: HR10_RUNS_MAX, of: HR10_RUNS_FULL, item: "run", how: `${HR10_RUN_EACH} for each run, up to ${HR10_RUNS_FULL}` },
+    { key: "onbase", label: "Hits and walks", max: HR10_ON_BASE_MAX, of: HR10_ON_BASE_FULL, item: "hit or walk", how: `${HR10_ON_BASE_EACH} for each hit or walk, up to ${HR10_ON_BASE_FULL}` },
+    { key: "outs", label: "Outs left", max: HR10_OUTS_MAX, of: HR10_OUTS * HR10_INNINGS, item: "out left", how: `${HR10_OUT_EACH} for each of the ${HR10_OUTS} outs you still have at each bell` },
+  ],
+};
+/** homerunRev 10's core: a straight line, full at HR10_RUNS_FULL runs. */
+export const HOMERUN_V10_BAND_CURVE = bandCurve([0, HR10_RUNS_FULL], [0, HR10_RUNS_MAX]);
+
+function homerunStdPartsV10(state: HomerunState): StdPart[] {
+  const spec = HOMERUN_STD_SPEC_V10;
+  const inn = state.inn!;
+  const on = inn.onBase ?? 0;
+  const kept = hr10Kept(inn);
+  return [
+    stdPart(spec, "core", stdLine(HR10_RUNS_MAX, inn.runs, HR10_RUNS_FULL), `${inn.runs} run${inn.runs === 1 ? "" : "s"}`),
+    stdPart(spec, "onbase", stdEach(on, HR10_ON_BASE_EACH, HR10_ON_BASE_MAX), `${on} hit${on === 1 ? " or walk" : "s and walks"}`),
+    stdPart(spec, "outs", stdEach(kept, HR10_OUT_EACH, HR10_OUTS_MAX), `${kept} out${kept === 1 ? "" : "s"} left`),
+  ];
+}
+
 function homerunStdPartsV4(state: HomerunState): StdPart[] {
   const spec = HOMERUN_STD_SPEC_V4;
   const caught = state.hits.filter((h) => h.out === OUT_CAUGHT).length;
@@ -1129,6 +1174,8 @@ export function homerunCheckpoint(state: HomerunState): HomerunCheckpoint {
   if (i5 && i5.onBase !== undefined) v5.push(i5.onBase);
   // homerunRev 9 adds each swing's strength (earlier checksums are unchanged).
   if (i5 && i5.sp !== undefined) v5.push(i5.sp, i5.rd ?? 0, ...i5.hits.map((h) => h.sp ?? 0));
+  // homerunRev 10 adds the outs paid at the bells (earlier checksums are unchanged).
+  if (i5?.kept) v5.push(i5.kept.length, ...i5.kept);
   for (const value of [...Object.values(snap), state.swingA, state.swingB, ...extra, ...v3, ...v4, ...v5]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1188,15 +1235,18 @@ export const HOMERUN_INPUT_RANGES_V5: readonly InputRange[] = [inputRange(HR5_IN
 /** homerunRev 9's: the swipe's start and its reading, nothing else. */
 export const HOMERUN_INPUT_RANGES_V9: readonly InputRange[] = [inputRange(HR9_INPUT_START, [-HR5_AIM_MAX, HR5_AIM_MAX]), inputRange(HR9_INPUT_SWING, [-HR5_AIM_MAX, HR5_AIM_MAX], [0, HR9_SPEED_MAX])];
 
+/** The innings' run length: homerunRev 5 to 9 117 s, homerunRev 10 80 s. */
+export const homerunRunTicks = (rev: number): number => (rev >= HOMERUN_REV_10 ? HR10_RUN_TICKS : HR5_RUN_TICKS);
+
 const gamesV5 = new Map<string, ArcadeGame<HomerunState, ArcadeInputEvent | null>>();
 /** homerunRev 5's game at a level (the innings, its own inputs, a 117 s run); `rev` 6 is D6's levels. */
 export function homerunGameV5(level?: string | null, rev: number = HOMERUN_REV_5): ArcadeGame<HomerunState, ArcadeInputEvent | null> {
   const l = hrLevelOf(level);
-  const r = rev >= HOMERUN_REV_9 ? HOMERUN_REV_9 : rev >= HOMERUN_REV_8 ? HOMERUN_REV_8 : rev >= HOMERUN_REV_7 ? HOMERUN_REV_7 : rev >= HOMERUN_REV_6 && l !== "normal" ? HOMERUN_REV_6 : HOMERUN_REV_5;
+  const r = rev >= HOMERUN_REV_10 ? HOMERUN_REV_10 : rev >= HOMERUN_REV_9 ? HOMERUN_REV_9 : rev >= HOMERUN_REV_8 ? HOMERUN_REV_8 : rev >= HOMERUN_REV_7 ? HOMERUN_REV_7 : rev >= HOMERUN_REV_6 && l !== "normal" ? HOMERUN_REV_6 : HOMERUN_REV_5;
   const key = `${l}:${r}`;
   let g = gamesV5.get(key);
   if (!g) {
-    g = { ...homerunGame, runTicks: HR5_RUN_TICKS, init: (seed: number) => homerunInit(seed, r, l), inputRanges: r === HOMERUN_REV_9 ? HOMERUN_INPUT_RANGES_V9 : HOMERUN_INPUT_RANGES_V5 };
+    g = { ...homerunGame, runTicks: homerunRunTicks(r), init: (seed: number) => homerunInit(seed, r, l), inputRanges: r >= HOMERUN_REV_9 ? HOMERUN_INPUT_RANGES_V9 : HOMERUN_INPUT_RANGES_V5 };
     gamesV5.set(key, g);
     levelOfGame.set(g, l);
   }

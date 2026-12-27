@@ -7,6 +7,8 @@ changed: the engine reads finished matches' stored scores.
 
 **The career page and the match report** (what each part reads, and what is not stored): `career.md`.
 
+**Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
+
 ## Files
 
 | Piece | File |
@@ -74,8 +76,20 @@ Glicko-1's c²), because Glicko-2's volatility alone doesn't reach "about 25 aft
   past 5 uses of that run in a UK day (every use is in `rated_run_uses`). Room, Daily and Practice runs never move
   their owner. A run's owner plays no placement match and earns no Joules. Two recorded runs aren't compared.
 - **The 4th-match rule:** live pairs only, counted per UK day (`rated_pair_days`, from the match's finish time, so
-  British Summer Time is followed); from the 4th, the pair's results are dropped (the match plays, pays Joules and
-  counts for the day, but moves nothing and counts for no placement, streak or badge).
+  British Summer Time is followed); from the 4th, the pair's results are dropped (the match plays and
+  counts for the day, but moves nothing, counts for no placement, streak or badge, and pays no Joules: Joe, 26 Dec 2026).
+
+## Settling with nobody there (26 Dec 2026)
+
+A Cron Trigger task (`rated:settle`, `src/lib/rated/tasks/ratedSettle.server.ts`, every 5 minutes on the shared
+`*/5 * * * *` trigger, run in the app bundle) settles up to 25 finished matches nobody's phone came back to, and ends
+live matches both phones have left (quiet for 60 s). A match is always rated as of its own finish: its UK day, and the
+pair's count that day. A match rated before is answered from its receipt, however old. When both 1v1 players are gone
+and the match isn't decided, there is **no result** (Joe, 26 Dec 2026): no rating or Joules, nobody named, nobody queued.
+If one of them pressed Leave, they lose. A match already won, or with every game played, ends on its games.
+
+A search holds only while its phone keeps asking (`mm_queue.seen_at`), and a rematch seats both players or neither
+(`mm_rematch_reserve`): only once the last match has settled, and only if both may still meet.
 
 ## Guests (Joe, 11 Nov 2026)
 

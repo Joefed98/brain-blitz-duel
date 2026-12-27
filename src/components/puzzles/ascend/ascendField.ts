@@ -24,6 +24,13 @@ function pictureSize(count: number, w: number, h: number): number {
   return Math.min(byHeight, (tall * w) / 390);
 }
 
+/** The places of a board in rows (ascendRev 3), by their own number, from where each number started. */
+export function ascendPlaces(spots: readonly { x: number; y: number }[], cells: readonly number[]): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  cells.forEach((cell, i) => (out[cell] = { x: spots[i]!.x, y: spots[i]!.y }));
+  return out;
+}
+
 /** One pass: discs closer than `apart` push each other half the way, inside the field. */
 export function easeApart(places: { x: number; y: number }[], apart: number, box: { l: number; r: number; t: number; b: number }): number {
   let closest = Infinity;

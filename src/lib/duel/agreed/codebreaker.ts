@@ -32,8 +32,8 @@ export function usesCodebreakerAgreed(p: { type?: string; codebreakerRev?: numbe
   return p?.type === "codebreaker" && (p.codebreakerRev ?? 1) >= CODEBREAKER_REV_AGREED;
 }
 
-/** Codes that fit every marked row, `rows` in order: the count after the first row, and after them all. */
-export function codebreakerCodesLeft(p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "repeats">, rows: readonly CodebreakerProbe[]): { afterFirst: number; left: number } {
+/** Codes that fit every marked row, `rows` in order: the count after the first `free` rows, and after them all. */
+export function codebreakerCodesLeft(p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "repeats">, rows: readonly CodebreakerProbe[], free = 1): { afterFirst: number; left: number } {
   let afterFirst = 0;
   let left = 0;
   eachCodebreakerCode(p.pegs, p.colours, p.repeats, (code) => {
@@ -43,7 +43,7 @@ export function codebreakerCodesLeft(p: Pick<CodebreakerPuzzleData, "pegs" | "co
       const m = codebreakerMarks(code, row.pegs);
       if (m.beads !== row.beads || m.rings !== row.rings) break;
     }
-    if (i >= 1) afterFirst++;
+    if (i >= free) afterFirst++;
     if (i === rows.length) left++;
   });
   return { afterFirst, left };

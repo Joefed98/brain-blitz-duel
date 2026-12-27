@@ -2,12 +2,15 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { pinPrePuzzlesA } from "../src/lib/duel/puzzlesA";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { chromium } from "playwright";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, openThemeScreen } from "./theme-screens";
 
+// Ballpark here is the ruler with fifteen numbers to place, ballparkRev 2 (ballparkRev 3: puzzles-a-check).
+pinPrePuzzlesA(true);
 const executablePath = CHROMIUM_PATHS.find((p): p is string => !!p && existsSync(p));
 assert(executablePath);
 const url = process.argv.find((arg) => arg.startsWith("--url="))?.slice(6);

@@ -3,12 +3,14 @@ import { inputTypeField } from "@/lib/inputType";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { trackSubmission } from "@/lib/appUpdate";
 import { POLICIES, fetchFor, supabaseRead } from "@/lib/net/request";
+import { showKnowsTv, showWantedFor } from "@/lib/live/show/phoneShow";
 import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import {
   readOwnAnswers,
   readRoomById,
   readRoomByCode,
   readReleasedRounds,
+  readRoundBrief,
   readRoomPlayers,
   readRoomResultRows,
 } from "@/lib/data/roomReads";
@@ -44,7 +46,10 @@ import {
   submitAnswerFn,
   type SubmitExtra,
 } from "./duel.functions";
+import { commitPlayFn } from "./fairPlay.functions";
 import type { MovesView } from "./moves";
+import type { CommitPayload } from "./playCommits";
+import { RunNotOverError } from "./roomSend";
 import type { SeriesStart } from "./series";
 import type { PuzzleType } from "./types";
 import { OwnAnswers, ROOM_RESULT_COLUMNS, type RoomResultRow } from "./roomResults";
@@ -92,6 +97,16 @@ export async function fetchReleasedRounds(duelId: string): Promise<PuzzleData[]>
     return out;
   } catch {
     return [];
+  }
+}
+
+/** What a match's intro may say about its round before the deal is out (fairRule.ts); null for every other room. */
+export async function fetchRoundBrief(duelId: string, round: number): Promise<PuzzleData | null> {
+  try {
+    const { data } = await supabaseRead((signal) => readRoundBrief(supabase, duelId, round, signal));
+    return data?.brief && typeof data.brief === "object" ? (data.brief as PuzzleData) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -220,7 +235,7 @@ export async function submitAnswer(params: {
 }): Promise<void> {
   // The build id lets the server log answers from stale copies; no reload starts
   // while the answer is on its way.
-  await trackSubmission(
+  const reply = await trackSubmission(
     submitAnswerFn({
       data: {
         roomId: params.duelId,
@@ -235,6 +250,14 @@ export async function submitAnswer(params: {
       fetch: fetchFor(POLICIES.submit),
     }),
   );
+  // Early for its own run (fairRule.ts): the sender sends the same answer again when the time has passed.
+  if (reply && "waitMs" in reply && typeof reply.waitMs === "number") throw new RunNotOverError(reply.waitMs);
+}
+
+/** The play so far, kept by the server while the round runs (playCommits.ts). */
+export async function commitPlay(payload: CommitPayload): Promise<void> {
+  const { duelId, ...rest } = payload;
+  await commitPlayFn({ data: { roomId: duelId, ...rest }, fetch: fetchFor(POLICIES.heartbeat) });
 }
 
 /** A veto (stage 9 PR 2): a tap marks it, Lock in fixes it. The server's refusal, or null when it counted. */
@@ -280,9 +303,11 @@ export async function readyUp(roomId: string, roundNumber: number): Promise<void
  * or none for a device that isn't one of the room's players.
  */
 export async function heartbeat(roomId: string): Promise<Record<string, string> | null> {
-  const reply = (await heartbeatFn({ data: { roomId }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean };
+  const reply = (await heartbeatFn({ data: { roomId }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean; show?: true };
   // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
-  setRoomSoundsOnTv(reply?.tv === true);
+  // The show channel says so itself, and sooner, while this phone has a line to it (live/show/phoneShow.ts).
+  if (!showKnowsTv()) setRoomSoundsOnTv(reply?.tv === true);
+  if (reply?.show) void showWantedFor(roomId);
   return reply?.seen ?? null;
 }
 

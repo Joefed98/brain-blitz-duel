@@ -106,7 +106,11 @@ export function refreshBadges(): Promise<BadgesState> {
         loading = null;
         return publish(current.live ? current : EMPTY);
       }
+      const had = current.badges?.account ? current.badges.earned.length : 0;
       syncedAt = Date.now();
+      // The sync pays what the account is owed (the sign-up coins, a Legendary's): with a badge more than this phone knew
+      // of, or on the first sync, the shared balance is read again (never before its own first read, which waits for this).
+      if (answer.account && (!current.live || answer.earned.length > had)) void import("@/lib/identity/identityApi").then((m) => m.rewardsMoved()).catch(() => undefined);
       return publish({ live: true, badges: answer });
     } catch {
       loading = null;
