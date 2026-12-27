@@ -204,7 +204,8 @@ async function pureChecks(): Promise<void> {
   check(sum("premium", is("ticket", "ticket_score_attack")) === 5 && sum("premium", is("ticket", "ticket_category_cup")) === 3, "premium: five Score Attack and three Category Cup tickets");
   check(sum("free", is("freeze")) === 3 && sum("premium", is("freeze")) === 6, "three and six streak freezes");
   check(rw.rewardAt("free", 40)?.kind === "title" && rw.rewardAt("premium", 55)?.kind === "title", "Neon Rider (free 40) and Circuit Breaker (premium 55)");
-  check(rw.PASS_REWARDS.filter((r) => r.track === "free").every((r) => r.level % 2 === 0), "free rewards every second level");
+  // Changed with Joe's approval, 27 Dec 2026 (the Joulz cast): levels 29 and 59 hold the two rewards that Relay (30) and Veil (60) moved down one.
+  check(rw.PASS_REWARDS.filter((r) => r.track === "free").every((r) => r.level % 2 === 0 || r.level === 29 || r.level === 59), "free rewards every second level, and at 29 and 59 before the two characters");
   const helmet = rw.rewardAt("premium", 1);
   check(helmet?.kind === "item" && helmet.item === "avatar-special-edition.neon-captain-joulz" && rw.PREMIUM_ON_PURCHASE_LEVEL === 1, "the Neon Captain Joulz helmet is premium level 1, on purchase");
   check(rw.reached("premium", 1, 0, true) && !rw.reached("premium", 1, 0, false) && !rw.reached("premium", 2, 1, true) && rw.reached("premium", 2, 2, true), "reached: premium needs the track; the helmet at level 0 with it");
