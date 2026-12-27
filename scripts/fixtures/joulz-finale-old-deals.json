@@ -1,9 +1,9 @@
 {
-  "note": "Recorded on 9aeb52df0, the commit before the Joulz final round (25 Dec 2026)",
-  "rooms": "53bd818ff7125c77030ac269add3e8b5777fc1e37a85279aebe8a3d69e8a88d5",
-  "legacy": "73a9efe4d3b5fe7ba4c9d631af49439ec9ed3e3880c07f2361af13d87ea27b2f",
-  "daily": "15ee09879a877ac6c18a4d03f7c1368a454b62364852e0d74f43e723a817a95b",
-  "ranked": "e62b0f2ba2fb6b76c5f138cfbb58fd9def02464eda110235bfe27f2ac3d61bda",
-  "tournaments": "ec4d543212ec6f0c218c503086b8844c0dcc5bdffe84d3833f9086ff8befaf47",
-  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
+  "note": "Recorded on 9aeb52df0, the commit before the Joulz final round (25 Dec 2026); recorded again 27 Dec 2026 only to add Who Blows First and Stampede to the pools (with the two left out, every digest reads as before)",
+  "rooms": "5bdaee950adc43159562b2d32de2417f3a522307964a3512ca76ed7efef121b4",
+  "legacy": "29da3413ff980caf21f498a56ff511ebd744010e8f1ef31608f3687cb7d90d74",
+  "daily": "e350fbda662c5f71bb504c68e509e7489d32dee44c1d8242a2b93d64ba9f1277",
+  "ranked": "b5b7cc712477ff3a0b99628d4c4d4364c9aa185d6294ec68bf3d7cff1aa39d3d",
+  "tournaments": "f8e03fa04c4fb41b0987b987050331e180809cfb7ecdcb9e0dd64dd6e2c8c16c",
+  "ratingCategories": "3113ad02add435cd18160d3fa06025cbfcd493efdf96c0d364aeb331cfcafb29"
 }

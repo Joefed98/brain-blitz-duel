@@ -82,6 +82,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   },
   homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v10-oracle")).oracleRunV10(s, l).events) }),
   racing: async (p, _l, s) => ({ events: full((await import("../../racing-oracle")).oracleRun(s, 6, p.racingLevel ?? null)) }),
+  stampede: async (_p, l, s) => ({ events: full((await import("../../stampede-players")).stampedePlay(s, l, "oracle").events) }),
   slipstream: async (_p, l, s) => {
     const { planOf, readWitness } = await import("../../slipstream-witness-v2");
     const row = (readWitness() as any)[l].find((r: number[]) => r[0] === s);

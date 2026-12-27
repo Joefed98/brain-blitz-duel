@@ -743,3 +743,23 @@ before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,
   (before 120); a new bank of 60 / 100 / 60 / 40 proved boards in eight turns each, with places in the first half where only the
   crossing counts choose the way; the clean path loses 4 for each turn back, however far, instead of 2 a square.
   Check: `trail-excursion-check`.
+
+## Who Blows First (27 Dec 2026)
+
+**Who Blows First `blowRev` 1** (`blowfirst`, Number, new; pitch and mockup on PRs 986 and 1003). A rack of live bombs, one beat a
+second. Each number drops to 0, climbs to 100 or halves, and its bomb blows when it gets there. Tap the one that will blow next.
+The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60 losing 20.
+
+- **Score**: a finish (the rack cleared with a lamp still lit) is 150 + Nerve 50. A cut pays nerve by how late it is, 3 on the
+  last beat, 2 and 1 on the two before, less 5 points for each wrong cut or blast. There is no speed part: waiting is the
+  skill. Unfinished runs stop at 130. The five lamps go out one at a time, for a bomb that blows **and for a wrong cut**: with
+  wrong cuts free, tapping every socket in turn cleared the rack for 150 at every level (now 49 at best).
+- **Levels** (`blowFirstLevels.ts`): the beat is one second at every level. Easy has 4 sockets, 26 bombs, only falling numbers
+  and a bomb on its last beat burns hot; Normal 5 sockets, 32 bombs and climbing ones; Hard 6 sockets, 38 bombs, halving ones and
+  steps that overshoot; Expert 40 bombs and no plates, so the step has to be read off the number as it moves.
+- **The deal** is built from the room seed so that its patient run (every bomb cut on its last beat, one thumb) is clean and is
+  200; at least a quarter or so of the cuts are traps where the nearest number is not the next to go.
+- **Test players** (median of 24 deals, Easy / Normal / Hard / Expert): random 0 / 0 / 0 / 0, nearest number 0 / 0 / 0 / 0,
+  beginner 166 / 93 / 79 / 49, good 183 / 178 / 175 / 173, great 200 / 200 / 200 / 199.
+- Check: `blowfirst-check` (300 deals a level at 200 through the server, the players, mashing, the finish rule, the log).
+- Its look is a cold steel rack of glass-faced orbs with lamps over it, away from Bomb Defusal's one wired case.

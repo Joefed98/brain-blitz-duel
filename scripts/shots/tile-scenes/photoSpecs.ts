@@ -114,6 +114,14 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [158, 0, 640],
   },
   kakuro: { cut: [8, 205, 374] },
+  blowfirst: {
+    shot: "easy",
+    size: [390, 620],
+    until: `(() => { const k = [...document.querySelectorAll("[data-blow-socket]")].slice(0, 4); return k.length === 4 && k.every((el) => el.dataset.kind && !el.querySelector(".blw-note")) && (k[0].dataset.hot !== undefined || k[1].dataset.hot !== undefined); })()`,
+    settleMs: 0,
+    hide: ".blw-togo",
+    cut: [0, 120, 390],
+  },
   // Speed
   numhunt: { size: WIDE, cut: [368, 172, 440] },
   chain: { cut: [5, 170, 266] },
@@ -243,6 +251,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   swerve: { cut: [65, 530, 265] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
+  stampede: { shot: "win", at: 1900, size: SHORT, wide: true, cut: [130, 125, 380] },
   reactor: {
     shot: "win",
     at: 2000,

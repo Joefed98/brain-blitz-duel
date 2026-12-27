@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-341 challenges over 120 games. 34 of them, on the 12 retired games, are
+347 challenges over 122 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-256 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+258 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -498,6 +498,14 @@ challenges never count. How the checks read a run:
 | Fewest darts | Check out all five in the fewest darts. | Classic | Par | finish, `darts` ≤ `fewestDarts` |  | `checkout.fewest-darts` |
 | Big fish | Finish the round with a target checked out on the inner bull. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
 
+#### Who Blows First (`blowfirst`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Not one lamp | Clear the rack without a wrong cut or a blast. | Classic | Clean | finish, `wrong` = 0, `blasts` = 0 |  | `blowfirst.not-one-lamp` |
+| Hold your nerve | Clear the rack with 20 cuts on the last beat. | Classic | Target | finish, `last` ≥ 20 |  | `blowfirst.hold-your-nerve` |
+| Ice cold | Score 190 on a Hard rack. | Hard | Max-out | `score` ≥ 190 |  | `blowfirst.ice-cold` |
+
 #### Ballpark (`numline`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -711,6 +719,14 @@ challenges never count. How the checks read a run:
 | Tight squeeze | Fly the narrow lane of all four forks. | Classic | Full set | from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
 | Chain gang | Cross ten barriers in a row with the right motion. | Classic | Streak | from `hoverRev` 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
 | All the way | Cross the finish line. | Classic | Finish | from `hoverRev` 16: `finished` = 1; before: `gates` ≥ `totalGates`, from `hoverRev` 16: `finished` = 1; before: `totalGates` ≥ 1 | ● | `hover.all-the-way` |
+
+#### Stampede (`stampede`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Over the top | Get over all three walls. | Classic | Finish | line “Walls” = 50 of 50 |  | `stampede.over-the-top` |
+| All present | Pass every saw and mob without losing a man. | Classic | Clean | line “Clean passes” = 30 of 30 |  | `stampede.all-present` |
+| Strength in numbers | Score 175 on Hard. | Hard | Max-out | `score` ≥ 175 |  | `stampede.strength-in-numbers` |
 
 #### Swerve (`swerve`)
 

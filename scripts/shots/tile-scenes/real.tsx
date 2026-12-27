@@ -124,6 +124,8 @@ export const REAL_SCENES: SceneSet = {
   unblock: domScene(photo("unblock")),
   untangle: domScene(photo("untangle")),
   vertigo: domScene(photo("vertigo")),
+  stampede: domScene(photo("stampede")),
+  blowfirst: domScene(photo("blowfirst")),
   wavefront: domScene(photo("wavefront")),
   whack: domScene(photo("whack")),
   wordhunt: domScene(photo("wordhunt")),

@@ -257,6 +257,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("downhill", 1, "streak", "all-gold", 60, "Every gold flag"),
   fx("downhill", 2, "clear", "under-par", 80, "Down under par", "finish"),
   // Slipstream (Dec 2026): SLIPSTREAM_FX in sportsFx.renderer.ts.
+  // Stampede (27 Dec 2026): STAMPEDE_FX in stampede.renderer.ts.
+  fx("stampede", 0, "pop", "perfect-split", 30, "A perfect split"),
+  fx("stampede", 1, "streak", "wall-down", 50, "Over a wall"),
+  fx("stampede", 2, "final", "last-wall", 90, "Over the last wall", "finish"),
   fx("slipstream", 0, "perfect", "slingshot", 40, "A slingshot pass"),
   fx("slipstream", 1, "streak", "swoop", 35, "A swoop off the banking"),
   fx("slipstream", 2, "combo", "cover", 30, "An attack covered"),

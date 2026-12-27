@@ -1773,3 +1773,10 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
+
+## Stampede (27 Dec 2026)
+
+- **Stampede `stampedeRev` 1** (Action, new): a squad runs at pairs of gates, each gate works only on the men who go through it,
+  and three walls ask for their numbers. Gates 100, Walls 50, Clean passes 30, Men picked up 20. Changed from the pitch: falling
+  short of a wall ends the run, one in five runs on over a wall, Hard and Expert put three gates side by side, the help on the
+  gates goes a level at a time, and the men waiting on the road score. `docs/arcade-standard/stampede.md`; check `stampede-check`.

@@ -103,6 +103,9 @@ game the round was.
 | `vertigo.gem-taken` | A gem: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `vertigo.boost-fired` | A boost fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `stampede.perfect-split` | A perfect split: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `stampede.wall-down` | Over a wall: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `stampede.last-wall` | Over the last wall: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.near-miss` | A near miss: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

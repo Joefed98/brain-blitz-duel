@@ -141,6 +141,7 @@ const { alleyRollArt } = await import("../src/lib/arcade/alleyroll.renderer");
 const { downhillArtGame } = await import("../src/lib/arcade/downhill.renderer");
 const { DOWNHILL_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { slipstreamArtGame } = await import("../src/lib/arcade/slipstream.renderer");
+const { stampedeArtGame, STAMPEDE_FX } = await import("../src/lib/arcade/stampede.renderer");
 const { SLIPSTREAM_FX } = await import("../src/lib/arcade/sportsFx.renderer");
 const { stormArtGame } = await import("../src/lib/arcade/storm.renderer");
 const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.renderer");
@@ -238,6 +239,7 @@ const GAMES: Record<string, AnyGame> = {
   downhill: { ...downhillArtGame(), draw: withArcadeFx(DOWNHILL_FX, downhillArtGame().draw) } as AnyGame,
   // Slipstream (Sports, Dec 2026): its art (the 2D fallback) on seed 5's Normal race, through its replay-moment spec.
   slipstream: { ...slipstreamArtGame(), draw: withArcadeFx(SLIPSTREAM_FX, slipstreamArtGame().draw) } as AnyGame,
+  stampede: { ...stampedeArtGame(null, undefined, {}), draw: withArcadeFx(STAMPEDE_FX, stampedeArtGame(null, undefined, {}).draw) } as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   storm: stormArtGame("normal") as AnyGame,
   curling: { ...curlingGameFor(), init: () => curlingGameFor().init(CURLING_BANK[0]!), draw: withArcadeFx(CURLING_FX, (c, st) => drawCurling(c, st, null)) } as AnyGame,  // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
@@ -732,6 +734,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, pushes: s.pushes + 1 }),
       (s) => ({ ...s, gold: s.plan.gold.length }),
       (s) => ({ ...s, ended: 1, endTick: s.plan.par }),
+    ],
+    // Stampede: a perfect split, a wall beaten, then over the last one.
+    stampede: [
+      (s) => ({ ...s, passed: s.passed + 1, gate: { row: 0, tick: s.tick, was: 5, out: 15, best: 15, pay: 100, split: [4, 1] } }),
+      (s) => ({ ...s, walls: s.walls + 1 }),
+      (s) => ({ ...s, ended: 1, endTick: s.tick }),
     ],
     // Slipstream: a slingshot pass, a swoop, an attack covered, then first over the line.
     slipstream: [

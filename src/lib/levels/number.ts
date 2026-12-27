@@ -41,6 +41,11 @@ export const NUMBER_LEVEL_ABOUT: Readonly<Record<string, Partial<Record<Exclude<
     hard: "Only three dashes a line, harder fractions and a line from −100 to 100.",
     expert: "One dash halfway, a line to 10,000, harder fractions and negatives, in 65 seconds.",
   },
+  blowfirst: {
+    easy: "Four bombs at a time, whole steps, and a bomb on its last beat burns hot.",
+    hard: "Six bombs at a time, some climb and some halve, and the last step can fall short.",
+    expert: "Six bombs at a time with no plates: watch each number move to see how fast it goes.",
+  },
   kakuro: {
     easy: "A small 5 × 5 grid with about ten squares to fill and one digit you can’t use.",
     hard: "Seven squares across by six down, with two digits in short supply.",

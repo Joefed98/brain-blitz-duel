@@ -46,6 +46,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   bridges: "Bridge every island to its number",
   kakuro: "Fill runs to add to their clues",
   snap: "Tap when the new card matches",
+  blowfirst: "Cut the bomb that blows next",
   trio: "Find three tiles that make a trio",
   codebreaker: "Crack the code before tries run out",
   blueprint: "Stack cubes to match every shadow",
