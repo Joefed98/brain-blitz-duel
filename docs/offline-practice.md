@@ -67,6 +67,13 @@ A download that runs out of room is undone, not left half stored, and the last w
 fit but not all the art does, the pictures come first, then sounds, then music. It is not tried again for a day, or
 until the next build.
 
+## Sending when the signal returns (27 Dec 2026)
+
+Waiting rounds go when the browser says the signal is back. A sign-in that ran out with no signal has a failed renewal behind
+it, which auth-js answers from memory for 60 s, so `install.ts` first has it forgotten (`forgetFailedRenewal`, `session.ts`).
+A round still waiting after a send is tried again after 5, 15, 30 and 60 s, then every five minutes and on coming back to
+the app as before. Rounds the server itself failed on wait for those ordinary tries.
+
 ## What the server holds to (26 Dec 2026)
 
 - **Kept or an error.** A run the server can't store, or whose player it can't read, is answered with an error, so the
