@@ -2,7 +2,7 @@
 
 Mockups only, for Joe's view (27 Dec 2026). No app code; never merge. Open `index.html`: two directions for each feature at 390 by 844, where each shows on Home, the career page and the match report, what the server and database need, what is earned or could be bought, and the build order.
 
-Round two, one design for each feature from Joe's picks, is in `round-2/`.
+Round two, one design for each feature from Joe's picks, is in `round-2/`. Joe passed it on 27 Dec 2026; the list of games under Career is the part to build first.
 
 | Feature | A | B | Suggested |
 |---|---|---|---|

@@ -16,10 +16,13 @@ export const Back = ({ t, at, bg, title, right, foot, children }: { t: T; at: st
     {title ? <header className="cr-head"><span className="cf-back"><Icon name="back" size={24} /></span><h1 className="cr-title">{title}</h1><span className="cr-head-right">{right}</span></header> : null}
     {children}</div><div className="cf-foot">{foot}</div></div>
 ); };
-/** A game's progress at a glance: the three Practice stars the app already has, then two charge cells earned in Ranked. */
+/** A game's progress at a glance: five stars, all one kind. Three from Practice, two from Ranked. Big, each star sits in a ring on one
+ * line: a full ring is earned, a part ring is how far the next one is, a plain ring is still to come. */
 const STEP = ["Easy", "Normal", "Hard", "Proven", "Master"];
-export const Prog = ({ on, c, big, fresh, part }: { on: number; c: string; big?: boolean; fresh?: boolean; part?: string }) => (
-  <span className="r2-prog" data-big={big ? "" : undefined} data-full={on === 5 ? "" : undefined} style={v({ "--c": c })} role="img" aria-label={`${Math.min(on, 3)} of 3 stars, ${Math.max(0, on - 3)} of 2 cells`}>
-    {STEP.map((s, i) => { const lit = i < on, it = <i data-k={i < 3 ? "star" : "cell"} data-on={lit ? "" : undefined} data-new={fresh && i === on - 1 ? "" : undefined}>{big && i > 2 ? lit ? <Icon name="check" size={20} /> : i === on ? part : null : null}</i>; return big ? <span key={s} data-on={lit ? "" : undefined}><em>{it}</em>{s}</span> : <span key={s}>{it}</span>; })}
-  </span>
-);
+export const Prog = ({ on, big, fresh, part = 0 }: { on: number; big?: boolean; fresh?: boolean; part?: number }) => {
+  const stars = STEP.map((s, i) => { const lit = i < on; return big
+    ? <span key={s} data-on={lit ? "" : undefined} data-next={i === on ? "" : undefined} data-joined={i && lit ? "" : undefined} style={v({ "--p": lit ? 1 : i === on ? part : 0 })}><em><i data-on={lit ? "" : undefined} /></em>{s}</span>
+    : <span key={s} data-new={fresh && i === on - 1 ? "" : undefined}><i data-on={lit ? "" : undefined} /></span>; });
+  return big ? <div className="r2-ladder" role="img" aria-label={`${on} of 5 stars`}><div className="r2-ladder-h"><b>Practice</b><b>Ranked</b></div><div className="r2-ladder-s">{stars}</div></div>
+    : <span className="r2-prog" role="img" aria-label={`${on} of 5 stars`}>{stars}</span>;
+};
