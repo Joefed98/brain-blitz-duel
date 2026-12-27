@@ -123,11 +123,17 @@ function table(c: Ctx): void {
   for (let q = 0; q < HM_LANES; q++) c.strokeRect(q * HM_LANE + 4, 454, HM_LANE - 8, 146);
 }
 
+/** The table is lost: the sky past the world's edges turns red with the one inside it (once it is part of the way there). */
+function hitmeRed(): boolean {
+  const end = roundEndNow("hitme");
+  return Boolean(end && end.outcome.result !== "win" && (end.phase !== "finish" || roundEndProgress(end, performance.now()) >= 0.12));
+}
+
 /** The sky and the table past the world's edges, out to the screen's (ArcadeArenaSlot's scene). */
 export function hitmeScene(c: Ctx, view: ArenaSceneView): void {
   c.fillStyle = HITME_BG;
   c.fillRect(view.left, view.top, view.right - view.left, view.bottom - view.top);
-  sky(c);
+  sky(c, hitmeRed() ? 1 : 0);
   c.fillStyle = HITME_FELT;
   c.fillRect(view.left, 460, view.right - view.left, Math.max(0, view.bottom - 460));
   table(c);
@@ -141,7 +147,7 @@ export function hitmeScene(c: Ctx, view: ArenaSceneView): void {
     c.fillRect(Math.min(edge, edge + dir * 70), view.top, 70, 446 - view.top);
   }
 }
-export const hitmeSceneKey = (): string => `${actionImage("hitme/sky") ? 1 : 0}${actionImage("hitme/table") ? 1 : 0}`;
+export const hitmeSceneKey = (): string => `${actionImage("hitme/sky") ? 1 : 0}${actionImage("hitme/table") ? 1 : 0}${hitmeRed() ? 1 : 0}`;
 
 /** A ship: hits it takes, its place, its lean (radians). */
 function ship(c: Ctx, hp: number, x: number, y: number, lean: number): void {
@@ -485,7 +491,7 @@ function readout(c: Ctx, s: HmState, all: boolean): void {
     c.fill();
   }
   // What is left of the pack's 52, for whoever counts.
-  words(c, `${52 - (s.at % 52)} left`, 338, HM_DECK.y + 6, 15, "#cfeadb");
+  words(c, `${52 - (s.at % 52)} left`, 354, HM_DECK.y + 6, 15, "#cfeadb");
 }
 
 /** The four guns fire together and what is left of the sky goes up. */
@@ -543,7 +549,8 @@ export function drawHitme(c: Ctx, s: HmState, size: CanvasSize, view: HitmeView 
 }
 
 /** Its place among the arcade effects: the picture draws its own, so none are added. */
-export const HITME_FX: ArcadeFxSpec<HmState> = { game: "hitme", world: "cards", width: HM_W, height: HM_H, shake: false, edgeGlow: false, events: [] };
+// A ship that lands is the miss, at the foot of its lane.
+export const HITME_FX: ArcadeFxSpec<HmState> = { game: "hitme", world: "cards", width: HM_W, height: HM_H, shake: false, edgeGlow: false, events: [], misses: [{ count: (s) => -s.lives, at: (s) => { const e = s.ev.filter((v) => v.k === HM_EV.land).pop(); return e ? { x: hmLaneX(e.lane), y: HM_LINE } : null; } }] };
 
 const games = new Map<string, ArcadeGame<HmState, ArcadeInputEvent | null>>();
 /** The game with its picture; `view` is what the thumb holds (one a stage). */

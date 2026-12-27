@@ -200,14 +200,14 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
 | `onebolt.launch` | One Bolt | The bolt sets off | `arc_laser_beam` (0.5, rate 1.2) | 5–12 | 350 ms |
-| `onebolt.zap` | One Bolt | A robot is wired (each one higher) | `arc_gem_zap` (0.7, rate 0.96 to 1.7) | 20–70 | 240 ms |
+| `onebolt.zap` | One Bolt | A robot is wired (each one higher) | `arc_marble_clink` (0.7, rate 0.96 to 1.7) | 20–70 | 240 ms |
 | `onebolt.crack` | One Bolt | A strike breaks a dome and wires the robot in it | `arc_crash` (0.6, rate 1.4) | 2–15 | 450 ms |
 | `onebolt.wall` | One Bolt | The bolt bounces off a wall | `arc_bounce` (0.4, rate 0.8) | 5–40 | 200 ms |
 | `onebolt.post` | One Bolt | Off a purple post, or a glass dome | `arc_bounce` (0.5, rate 1.25) | 0–20 | 240 ms |
 | `onebolt.steel` | One Bolt | Off a dome's steel half | `arc_clank` (0.6) | 0–10 | 300 ms |
 | `onebolt.strike` | One Bolt | The thumb lets go: the strike | `arc_blaster` (0.3, rate 1.3) | 5–30 | 260 ms |
 | `onebolt.fizzle` | One Bolt | The charge runs out and the bolt dies (with the impact haptic) | `arc_lose_life` (0.8) | 0–5 | 700 ms |
-| `onebolt.wired` | One Bolt | Every robot is wired (with the success haptic) | `arc_gem_star` (0.8) | 1–6 | 600 ms |
+| `onebolt.wired` | One Bolt | Every robot is wired (with the success haptic) | `arc_fair_sting` (0.8) | 1–6 | 600 ms |
 | `onebolt.blow` | One Bolt | Each robot blows, in the order it was wired (each one higher) | `arc_big_explode` (0.5, rate 0.94 to 1.5) | 20–54 | 380 ms |
 | `onebolt.hall` | One Bolt | The next hall opens | `arc_fair_bell` (0.4) | 0–5 | 500 ms |
 | `onebolt.won` | One Bolt | The last hall is gone (the win finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |

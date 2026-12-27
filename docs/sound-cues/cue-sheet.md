@@ -3504,14 +3504,14 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `onebolt.launch` | One Bolt: The bolt sets off [arcade.md] |  | 5–12 | recorded sound | `arc_laser_beam` (shared) | 350 | game event | `onebolt.launch` |
-| `onebolt.zap` | One Bolt: A robot is wired (each one higher) [arcade.md] |  | 20–70 | recorded sound | `arc_gem_zap` (shared) | 240 | game event | `onebolt.zap` |
+| `onebolt.zap` | One Bolt: A robot is wired (each one higher) [arcade.md] |  | 20–70 | recorded sound | `arc_marble_clink` (shared) | 240 | game event | `onebolt.zap` |
 | `onebolt.crack` | One Bolt: A strike breaks a dome and wires the robot in it [arcade.md] |  | 2–15 | recorded sound | `arc_crash` (shared) | 450 | game event | `onebolt.crack` |
 | `onebolt.wall` | One Bolt: The bolt bounces off a wall [arcade.md] |  | 5–40 | recorded sound | `arc_bounce` (shared) | 200 | game event | `onebolt.wall` |
 | `onebolt.post` | One Bolt: Off a purple post, or a glass dome [arcade.md] |  | 0–20 | recorded sound | `arc_bounce` (shared) | 240 | game event | `onebolt.post` |
 | `onebolt.steel` | One Bolt: Off a dome's steel half [arcade.md] |  | 0–10 | recorded sound | `arc_clank` (shared) | 300 | game event | `onebolt.steel` |
 | `onebolt.strike` | One Bolt: The thumb lets go: the strike [arcade.md] |  | 5–30 | recorded sound | `arc_blaster` (shared) | 260 | game event | `onebolt.strike` |
 | `onebolt.fizzle` | One Bolt: The charge runs out and the bolt dies (with the impact haptic) [arcade.md] |  | 0–5 | recorded sound | `arc_lose_life` (shared) | 700 | game event | `onebolt.fizzle` |
-| `onebolt.wired` | One Bolt: Every robot is wired (with the success haptic) [arcade.md] |  | 1–6 | recorded sound | `arc_gem_star` (shared) | 600 | game event | `onebolt.wired` |
+| `onebolt.wired` | One Bolt: Every robot is wired (with the success haptic) [arcade.md] |  | 1–6 | recorded sound | `arc_fair_sting` (shared) | 600 | game event | `onebolt.wired` |
 | `onebolt.blow` | One Bolt: Each robot blows, in the order it was wired (each one higher) [arcade.md] |  | 20–54 | recorded sound | `arc_big_explode` (shared) | 380 | game event | `onebolt.blow` |
 | `onebolt.hall` | One Bolt: The next hall opens [arcade.md] |  | 0–5 | recorded sound | `arc_fair_bell` (shared) | 500 | game event | `onebolt.hall` |
 | `onebolt.won` | One Bolt: The last hall is gone (the win finish) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `onebolt.won` |
@@ -4311,14 +4311,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `puckrush.buzzer`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `onebolt.hall`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `arc_fair_bucket` | 200 |
-| `arc_fair_sting` | effects | `bullseye.perfect`, `swerve.cleanRun`, `bintoss.perfect` | 300 |
+| `arc_fair_sting` | effects | `bullseye.perfect`, `onebolt.wired`, `swerve.cleanRun`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `hitme.pack`, `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
 | `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `hitme.deal`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `hitme.jam`, `hitme.block`, `junction.newRoad`, `onebolt.steel` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
-| `arc_marble_clink` | effects | `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `inkbridge.coinLand`, `tilt.cup` | 120 |
+| `arc_marble_clink` | effects | `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `onebolt.zap`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
 | `arc_sea_bubble` | effects | `flow.draw`, `bubble.load`, `arc_sea_bubble` | 120 |
@@ -4337,9 +4337,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_slice_combo` | effects | `slice.comboUp` | 721 |
 | `arc_big_explode` | effects | `hitme.lost`, `onebolt.blow`, `arc_big_explode` | 810 |
 | `arc_blaster` | effects | `arc_blaster`, `onebolt.strike` | 140 |
-| `arc_gem_zap` | effects | `arc_gem_zap`, `onebolt.zap` | 450 |
+| `arc_gem_zap` | effects | `arc_gem_zap` | 450 |
 | `arc_gem_bomb` | effects | `arc_gem_bomb`, `hitme.twentyOne` | 722 |
-| `arc_gem_star` | effects | `arc_gem_star`, `onebolt.wired` | 800 |
+| `arc_gem_star` | effects | `arc_gem_star` | 800 |
 | `arc_chilli_bell` | effects | `slice.bombBell` | 1832 |
 | `arc_honk` | effects | `junction.busCleared` | 380 |
 | `pz_laser_gem` | effects | `pz_laser_gem` | 1012 |

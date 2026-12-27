@@ -2,7 +2,7 @@
  * Small helpers shared by the Action games' performance boxes (December 2026): the object's arrival, a text that shrinks to
  * its room instead of being cut, and the seven-segment figures. Never a look of its own: every game draws its own object.
  */
-import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react";
 
 /** Plays an object's arrival once as it mounts (nothing under reduced motion: it is simply there). */
 export function useArrival<T extends Element>(still: boolean, frames: Keyframe[], options: KeyframeAnimationOptions): RefObject<T | null> {
@@ -14,6 +14,31 @@ export function useArrival<T extends Element>(still: boolean, frames: Keyframe[]
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return ref;
+}
+
+/**
+ * The held round behind the box, out of focus and darker (One Bolt's and Hit Me's mockups), so nothing left on the board shows
+ * through beside the button. The board is still by now, so the blur is worked out once. The play area clips what is in it and
+ * stops just short of a phone's foot, where the scenery runs on: the veil is laid over the area by its own measure, and down to
+ * the foot when that is all there is below it.
+ */
+export function BoxVeil({ still, shade }: { still: boolean; shade: number }) {
+  const ref = useArrival<HTMLDivElement>(still, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+  useLayoutEffect(() => {
+    const veil = ref.current;
+    const area = veil?.parentElement;
+    if (!veil || !area) return;
+    const lay = () => {
+      const r = area.getBoundingClientRect();
+      const below = window.innerHeight - r.bottom;
+      Object.assign(veil.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height + (below > 0 && below <= 60 ? below : 0)}px` });
+    };
+    lay();
+    window.addEventListener("resize", lay);
+    return () => window.removeEventListener("resize", lay);
+  }, [ref]);
+  const blur = "blur(7px)";
+  return <div ref={ref} aria-hidden="true" data-box-veil="" style={{ position: "fixed", background: `rgba(3,6,16,${shade})`, backdropFilter: blur, WebkitBackdropFilter: blur }} />;
 }
 
 /** An SVG text at `size` px, squeezed to `max` px wide when its words need more (12 px is the smallest a box uses). */

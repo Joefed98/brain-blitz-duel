@@ -523,7 +523,8 @@ function vignette(): HTMLCanvasElement | null {
 }
 
 /** Its place among the arcade effects: the picture draws its own, so none are added. */
-export const ONEBOLT_FX: ArcadeFxSpec<ObState> = { game: "onebolt", world: "space", width: OB_W, height: OB_H, shake: false, edgeGlow: false, events: [] };
+// A bolt that dies is the miss: the last one ends the run with none left to spend.
+export const ONEBOLT_FX: ArcadeFxSpec<ObState> = { game: "onebolt", world: "space", width: OB_W, height: OB_H, shake: false, edgeGlow: false, events: [], misses: [{ count: (s) => (s.ended === 2 ? 1 : 0) - s.spare, at: (s, before) => ({ x: (before ?? s).x / 256, y: (before ?? s).y / 256 }) }] };
 
 const games = new Map<string, ArcadeGame<ObState, ArcadeInputEvent | null>>();
 /** The game with its picture (one object a level, so a stage's memo holds). */

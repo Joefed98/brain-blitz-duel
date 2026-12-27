@@ -3355,7 +3355,7 @@ export function oneboltSounds(): GameSounds<ObState> {
         for (const e of state.ev) {
           if (e.t <= prev.tick) continue;
           if (e.k === OB_EV.launch) sfx("onebolt.launch", "arc_laser_beam", 0.5, 1.2);
-          else if (e.k === OB_EV.zap) sfx("onebolt.zap", "arc_gem_zap", 0.7, Math.min(1.7, 0.9 + e.n * 0.06), false, true);
+          else if (e.k === OB_EV.zap) sfx("onebolt.zap", "arc_marble_clink", 0.7, Math.min(1.7, 0.9 + e.n * 0.06), false, true);
           else if (e.k === OB_EV.crack) sfx("onebolt.crack", "arc_crash", 0.6, 1.4);
           else if (e.k === OB_EV.wall) sfx("onebolt.wall", "arc_bounce", 0.4, 0.8);
           else if (e.k === OB_EV.post || e.k === OB_EV.glass) sfx("onebolt.post", "arc_bounce", 0.5, 1.25);
@@ -3365,7 +3365,7 @@ export function oneboltSounds(): GameSounds<ObState> {
             sfx("onebolt.fizzle", "arc_lose_life", 0.8);
             feel("impact");
           } else if (e.k === OB_EV.wired) {
-            sfx("onebolt.wired", "arc_gem_star", 0.8);
+            sfx("onebolt.wired", "arc_fair_sting", 0.8);
             feel("success");
           } else if (e.k === OB_EV.blow) sfx("onebolt.blow", "arc_big_explode", 0.5, Math.min(1.5, 0.9 + e.n * 0.04), false, true);
           else if (e.k === OB_EV.hall) sfx("onebolt.hall", "arc_fair_bell", 0.4);
