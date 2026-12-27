@@ -553,8 +553,8 @@ export const SWALLOW_STD_SPEC: StdSpec = {
   field: "swallowRev",
   rev: SWALLOW_REV,
   parts: [
-    { key: "core", label: "Worlds", max: 80, of: SWALLOW_WORLDS, item: "world", how: `full at ${SWALLOW_WORLDS} of the 37 worlds, so three can be left behind` },
-    { key: "skims", label: "Skims", max: 40, of: SWALLOW_SKIMS, item: "skim", how: `full at ${SWALLOW_SKIMS} worlds that were bigger than you, peeled down and eaten` },
+    { key: "core", label: "Worlds", max: 80, of: SWALLOW_WORLDS, item: "world", how: `all of it for ${SWALLOW_WORLDS} of the 37 worlds, so three can be left behind` },
+    { key: "skims", label: "Skims", max: 40, of: SWALLOW_SKIMS, item: "skim", how: `all of it for ${SWALLOW_SKIMS} worlds that were bigger than you, peeled down and eaten` },
     { key: "sun", label: "The sun", max: 50, of: 1, item: "sun", how: "all of it when you eat the sun" },
     { key: "speed", label: "Speed", max: 30, of: 1, item: "finish", how: `full when the sun is eaten in ${SWALLOW_SPEED.fullAt / 60} seconds` },
   ],
