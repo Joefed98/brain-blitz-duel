@@ -69,29 +69,37 @@ const ORDER: [string, string, string][] = [
   ["4. Mastery, the cells and the trial", "Large", "Needs new tables and a new way to play. Worth doing properly, after the other three."],
 ];
 const ASK = ["Seasons: A, B, or A with B’s recap behind Share?", "Rivals: the bolt, the plain record, or both as I suggest?", "Mastery: happy with a trial that isn’t Ranked, once a day per game?", "Best moment: is it right to hide the opponent’s name unless you are friends?", "Is Seasons first the right order?"];
+const TOP: Record<string, [string, string, string, string]> = {
+  seasons: ["1a2", "Your emblem carries its season, and a stud for every ten wins.", "1b1", "The season as a climb, then a recap to share."],
+  rivals: ["2a2", "The whole history between you, and who owns which game.", "2b2", "Sets, first to five wins. The winner holds the bolt."],
+  mastery: ["3a1", "Five cells for each game, each filled by one thing you did.", "3b1", "The average of your last ten scores, and your place."],
+  moment: ["4a1", "A six-second clip made from the stored round.", "4b1", "One picture with the whole flight drawn in."],
+};
 const img = (id: string, alt: string) => `<img src="shots/${id}.webp" width="390" height="844" alt="${alt}" loading="lazy">`;
 const fig = ([id, cap]: Shot) => `<figure>${img(id, cap)}<figcaption>${cap}</figcaption></figure>`;
 const list = (a: string[]) => `<ul>${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
 const feature = (f: Feature, i: number) => `<section id="${f.id}"><h2>${i + 1}. ${f.title}</h2><p class="lead">${f.lead}</p>
 <div class="think"><div><h3>What the best do</h3><p>${f.best}</p></div><div><h3>What suits Joulz</h3><p>${f.joulz}</p></div></div>
 ${f.film ? `<div class="film"><video src="frames/moment.mp4" poster="frames/moment-poster.webp" width="360" height="640" controls loop muted playsinline></video><div><h3>The clip, playing</h3><p>Six seconds, 720 by 1280, under 1 MB. Real time up to the strike, slow while the ball is in the air, then real time again.</p><p>It was made here with the same replay code the app uses, from a round stored for our tests. The names and the match around it are made up.</p></div></div>` : ""}
-<div class="dirs">${f.dirs.map((d) => `<article><h3>${d.name}${d.tag ? `<span class="tag">${d.tag}</span>` : ""}</h3><div class="pair">${d.shots.map(fig).join("")}</div>${d.text.map((t) => `<p>${t}</p>`).join("")}</article>`).join("")}</div>
+<div class="dirs">${f.dirs.map((d, k) => `<article id="${f.id}-${"ab"[k]}"><h3>${d.name}${d.tag ? `<span class="tag">${d.tag}</span>` : ""}</h3><div class="pair">${d.shots.map(fig).join("")}</div>${d.text.map((t) => `<p>${t}</p>`).join("")}</article>`).join("")}</div>
 <p class="pick"><b>What I’d do.</b> ${f.pick}</p>
 <h3 class="gap">Where it shows</h3><div class="places">${Object.entries(W).map(([n, k], j) => `<figure>${img(`${i + 1}${k}`, `${f.title} on the ${n}`)}<figcaption><b>${n}</b>${f.places[j]}</figcaption></figure>`).join("")}</div>
 <div class="needs"><div><h3>Server and database</h3>${list(f.server)}</div><div><h3>Earned</h3>${list(f.earned)}<h3>Could be bought</h3>${list(f.bought)}<h3>Never sold</h3><p>${f.never}</p></div></div></section>`;
+const top = (f: Feature) => { const t = TOP[f.id]!; return `<div class="vs"><h2>${f.title}</h2><div>${f.dirs.map((d, i) => `<a href="#${f.id}-${"ab"[i]}">${img(t[i * 2]!, `${f.title}, direction ${d.name}`)}<b>${d.name}</b>${d.tag ? `<span class="tag">${d.tag}</span>` : ""}<span>${t[i * 2 + 1]}</span></a>`).join("")}</div></div>`; };
 const html = `<!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8"><title>Joulz: making Ranked a sport</title>
 <meta name="claude:search" content="Mockups for four Ranked features in the Joulz game app: seasons, rivals, single-game mastery and a shareable best moment. Two directions each at phone size, with where they appear, what the server needs, what is earned or bought, and a build order.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><style>
 @font-face{font-family:Archivo;src:url(fonts/archivo-var-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:root{color-scheme:dark}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:76px}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 body{margin:0;background:#121825;color:#EEF2FF;font:400 17px/1.55 Archivo,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 main,header{max-width:1240px;margin:0 auto;padding:0 20px}header{padding-top:52px}h1,h2,h3,p,ul,figure{margin:0}
 h1{max-width:15ch;font-size:clamp(38px,7vw,68px);font-weight:900;font-stretch:120%;line-height:1.04;text-wrap:balance}h2{font-size:clamp(30px,4.6vw,44px);font-weight:900;font-stretch:118%;line-height:1.1}h3{font-size:20px;font-weight:800;font-stretch:108%;line-height:1.3}
 p{max-width:68ch;text-wrap:pretty}.lead{margin-top:12px;font-size:20px;line-height:1.5;color:#D6E0F4}header .lead{margin-top:18px}
 nav{position:sticky;top:0;z-index:5;margin-top:26px;background:#121825f2;border-block:1px solid #2A375F}nav div{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px 12px;overflow-x:auto;scrollbar-width:none}nav a{flex:none;padding:11px 12px;border-radius:10px;color:#D6E0F4;font-size:15px;font-weight:700;text-decoration:none}nav a:hover{background:#22305A}a:focus-visible{outline:3px solid #22E4FF;outline-offset:2px}
-section{padding:56px 0 20px}section+section{border-top:1px solid #2A375F;margin-top:36px}
-.short{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px}.short div,.think div,.needs>div,.card{padding:18px;border-radius:16px;background:linear-gradient(168deg,#22305A,#121B38);box-shadow:inset 0 0 0 1px #344674}.short b{display:block;margin-bottom:4px;font-size:18px;font-weight:800}.short span{color:#C6D3EA;font-size:16px;line-height:1.45;display:block}
+section{padding:56px 0 20px}#pairs{padding-top:30px}section+section{border-top:1px solid #2A375F;margin-top:36px}
+.tops{display:grid;grid-template-columns:1fr 1fr;gap:48px 40px;margin-top:26px}.vs h2{font-size:30px;margin-bottom:12px}.vs>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.vs a{color:inherit;text-decoration:none}.vs img{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 0 0 1px #344674}.vs b{display:block;margin-top:10px;font-size:18px;font-weight:800;line-height:1.25}.vs .tag{display:inline-block;margin-top:6px}.vs span:last-child{display:block;margin-top:6px;color:#C6D3EA;font-size:15px;line-height:1.4}
+.think div,.needs>div,.card{padding:18px;border-radius:16px;background:linear-gradient(168deg,#22305A,#121B38);box-shadow:inset 0 0 0 1px #344674}
 .think{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}.think h3{margin-bottom:6px}.think p{color:#C6D3EA}
 .dirs{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:34px}.dirs article>h3{display:flex;align-items:center;gap:12px;margin-bottom:14px;font-size:25px;font-weight:900}.dirs p{margin-top:12px;color:#C6D3EA}.tag{padding:3px 10px;border-radius:8px;background:#EEF2FF;color:#121825;font-size:14px;font-weight:800;font-stretch:100%}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}figure img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 0 0 1px #344674,0 16px 36px #0207147a}figcaption{margin-top:10px;font-size:15px;line-height:1.4;color:#C6D3EA}figcaption b{display:block;color:#EEF2FF;font-size:17px}
@@ -101,13 +109,13 @@ section{padding:56px 0 20px}section+section{border-top:1px solid #2A375F;margin-
 .all{display:grid;grid-template-columns:320px 1fr;gap:40px;margin-top:26px;align-items:start}dl{margin:0}dt{font-size:18px;font-weight:800}dd{margin:2px 0 16px;color:#C6D3EA}
 .order{display:grid;gap:12px;margin:24px 0 0;padding:0;list-style:none}.order li{display:grid;grid-template-columns:minmax(0,1.1fr) 130px minmax(0,1.5fr);gap:20px;align-items:baseline}.order span{color:#C6D3EA}.order i{font-style:normal;font-weight:700;color:#8FE9FF}
 .ask{margin:18px 0 0;padding-left:22px;font-size:19px}.ask li+li{margin-top:10px}footer{max-width:1240px;margin:30px auto 0;padding:24px 20px 60px;color:#B0BCDA;font-size:15px;border-top:1px solid #2A375F}
-@media (max-width:900px){.short{grid-template-columns:1fr 1fr}.dirs{grid-template-columns:1fr;gap:44px}.needs{grid-template-columns:1fr}.all{grid-template-columns:1fr}.all figure{max-width:340px}.order li{grid-template-columns:1fr;gap:4px}}
-@media (max-width:620px){section{padding-top:40px}.short,.think,.film{grid-template-columns:1fr}.film video{max-width:320px;margin:0 auto}.pair,.places{display:flex;gap:12px;margin-inline:-20px;padding:2px 20px 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:20px;scrollbar-width:none}.pair figure,.places figure{flex:0 0 78%;max-width:320px;scroll-snap-align:start}}
+@media (max-width:900px){.tops{grid-template-columns:1fr}.dirs{grid-template-columns:1fr;gap:44px}.needs{grid-template-columns:1fr}.all{grid-template-columns:1fr}.all figure{max-width:340px}.order li{grid-template-columns:1fr;gap:4px}}
+@media (max-width:620px){section{padding-top:40px}.think,.film{grid-template-columns:1fr}.film video{max-width:320px;margin:0 auto}.pair,.places{display:flex;gap:12px;margin-inline:-20px;padding:2px 20px 6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:20px;scrollbar-width:none}.pair figure,.places figure{flex:0 0 78%;max-width:320px;scroll-snap-align:start}}
 </style></head><body>
-<header><h1>Making Ranked a sport</h1><p class="lead">Four features, two directions each, drawn inside the real Home, career, Match found and match report pages. Nothing is built. Every picture tells one story: you beat Finn 2–1 on the last kick.</p>
-<div class="short"><div><b>Seasons</b><span>Your emblem carries the season it was won in, and a stud for every ten wins.</span></div><div><b>Rivals</b><span>Play sets, first to five. The winner holds the bolt.</span></div><div><b>Mastery</b><span>Five cells for each game, each filled by one thing you did.</span></div><div><b>Best moment</b><span>A six-second clip made from the stored round. A real one plays below.</span></div></div></header>
-<nav aria-label="Sections"><div>${F.map((f) => `<a href="#${f.id}">${f.title}</a>`).join("")}<a href="#together">Together</a><a href="#order">What first</a><a href="#ask">Your view</a></div></nav>
-<main>${F.map(feature).join("\n")}
+<header><h1>Making Ranked a sport</h1><p class="lead">Four features, two directions each, drawn inside the real Home, career, Match found and match report pages. Nothing is built. Every picture tells one story: you beat Finn 2–1 on the last kick.</p></header>
+<nav aria-label="Sections"><div><a href="#pairs">A or B</a>${F.map((f) => `<a href="#${f.id}">${f.title}</a>`).join("")}<a href="#together">Together</a><a href="#order">What first</a><a href="#ask">Your view</a></div></nav>
+<main><section id="pairs" aria-label="The two directions for each feature"><p class="lead">A on the left, B on the right. Tap a picture for more about it.</p><div class="tops">${F.map(top).join("")}</div></section>
+${F.map(feature).join("\n")}
 <section id="together"><h2>All four, and what I added</h2><p class="lead">The risk is a report with four features shouting. This is all of them at once, in the order I’d want to read it: did I win, what it means between us, what I gained, the moment, then the games.</p><div class="all"><figure><img src="shots/all.webp" width="390" height="975" alt="One match report with the bolt, the season emblem, the replay and mastery cells" loading="lazy"><figcaption>The whole report, slightly taller than one screen</figcaption></figure><div><h3 style="margin-bottom:14px">Beyond the four you asked for</h3><dl>${ADDED.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></div></div></section>
 <section id="order"><h2>What I’d build first</h2><ol class="order">${ORDER.map(([a, b, c]) => `<li class="card"><b>${a}</b><i>${b}</i><span>${c}</span></li>`).join("")}</ol></section>
 <section id="ask"><h2>Your view</h2><ol class="ask">${ASK.map((a) => `<li>${a}</li>`).join("")}</ol></section></main>
