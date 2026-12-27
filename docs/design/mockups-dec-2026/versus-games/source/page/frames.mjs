@@ -75,7 +75,7 @@ export const FRAMES = (M) => {
   F["bluff-s4"] = bl("s4", .34, 5, 5, call(BY, "r", "Rowan bids", 6, 5) + `<div class="call" style="top:${BY + 54}px;height:34px;font-size:15px">Rowan sees you look</div>` + line([7, 5], [6, 5], { exact: 1, th: look }));
   F["bluff-s5"] = bl("s5", 1, 5, 5, `<div class="mid" style="top:632px;color:#ff6b80">Lie!<small style="color:#EEF2FF">You challenge Rowan’s six 5s</small></div>`);
   F["bluff-s6"] = bl("s6", 1, 5, 4, chips(m("bluff", "s6"), 5, [2, 3]) + `<div class="mid" style="top:628px;color:#E2C07A;font-size:56px;line-height:60px">Five<small style="color:#EEF2FF">One short of six. Rowan loses a die</small></div>`);
-  F["bluff-win"] = bl("win", 1, 2, 0, big("Last one in", "Rowan is out of dice. You have two left", "Rematch", "", GO));
+  F["bluff-win"] = bl("win", 1, 2, 0, big("You win", "Rowan is out of dice. You have two left", "Rematch", "", GO));
   F["bluff-loss"] = bl("loss", 1, 0, 2, big("Out of dice", "Rowan had two left", "Rematch"));
   // Bluff at a full table
   const lead = (you, n, who_, c) => `<div class="vs"><div class="n"><b>You</b><i>${you}</i></div><div class="n"><b>${who_}<small>First</small></b><i style="color:${c}">${n}</i></div></div>`;
