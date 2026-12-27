@@ -1,15 +1,15 @@
 // A Spitfire room of nine to sixteen: two skies at once, the top half of each meet in the final, the rest fly for the lower places.
 // Scripted players, design figures only. bun skyheats.mjs [heat seconds] [final seconds]
 import { round } from "./skyroom.mjs";
-const [H = 50, E = 55] = process.argv.slice(2).map(Number), N = +(process.env.N ?? 150), rnd = Math.random, mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const [H = 50, E = 55] = import.meta.main ? process.argv.slice(2).map(Number) : [], N = +(process.env.N ?? 150), rnd = Math.random, mix = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const split = (n) => { const a = Math.ceil(n / 2), b = n - a, up = [Math.ceil(a / 2), Math.ceil(b / 2)]; return { skies: [a, b], up, final: up[0] + up[1], low: n - up[0] - up[1] }; };
 /** Best first; level pilots in chance order (the real rule: whoever got to that number first). `tie`: the last place up was level. */
 const order = (ids, got, up) => { const L = mix(ids.map((id, i) => [id, got[i]])).sort((x, y) => y[1] - x[1]); return { L: L.map(([id]) => id), tie: up < L.length && L[up - 1][1] === L[up][1] }; };
-export function night(K) {
-  const s = split(K.length), ids = mix(K.map((_, i) => i)), skies = [ids.slice(0, s.skies[0]), ids.slice(s.skies[0])], heat = skies.map((I) => round(I.map((i) => K[i]), undefined, H, 999)), o = heat.map((h, k) => order(skies[k], h.got, s.up[k]));
-  const top = o.flatMap(({ L }, k) => L.slice(0, s.up[k])), low = o.flatMap(({ L }, k) => L.slice(s.up[k])), fin = round(top.map((i) => K[i]), undefined, E, Math.max(0, E - 30)), sec = round(low.map((i) => K[i]), undefined, E, Math.max(0, E - 30));
-  const best = Math.max(...fin.got), won = top.filter((_, i) => fin.got[i] === best);
-  return { top, won, best, tie: o.map((x) => x.tie), hits: [heat[0].hits, heat[1].hits, fin.hits, sec.hits], first: o.map(({ L }) => L[0]), cut: heat.map((h, k) => [...h.got].sort((x, y) => y - x)[s.up[k] - 1]) };
+export function night(K, h = H, e = E) {
+  const s = split(K.length), ids = mix(K.map((_, i) => i)), skies = [ids.slice(0, s.skies[0]), ids.slice(s.skies[0])], heat = skies.map((I) => round(I.map((i) => K[i]), undefined, h, 999)), o = heat.map((h, k) => order(skies[k], h.got, s.up[k]));
+  const top = o.flatMap(({ L }, k) => L.slice(0, s.up[k])), low = o.flatMap(({ L }, k) => L.slice(s.up[k])), fin = round(top.map((i) => K[i]), undefined, e, Math.max(0, e - 30)), sec = round(low.map((i) => K[i]), undefined, e, Math.max(0, e - 30));
+  const best = Math.max(...fin.got), won = top.filter((_, i) => fin.got[i] === best), place = new Array(K.length); top.forEach((id, i) => place[id] = -100 - fin.got[i]); low.forEach((id, i) => place[id] = -sec.got[i]);
+  return { top, won, place, best, tie: o.map((x) => x.tie), hits: [heat[0].hits, heat[1].hits, fin.hits, sec.hits], first: o.map(({ L }) => L[0]), cut: heat.map((h, k) => [...h.got].sort((x, y) => y - x)[s.up[k] - 1]) };
 }
 if (import.meta.main) {
   for (let n = 9; n <= 16; n++) { const s = split(n); console.log(`${n}: skies ${s.skies.join(" and ")}, go up ${s.up.join(" and ")}, final ${s.final}, the rest ${s.low}`); }

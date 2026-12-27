@@ -7,7 +7,8 @@ frames and a page of design for each, and Bluff and Spitfire with a room.
 
 **Settled by Joe, 26 December 2026:** the games look good; the order is Blast Maze, Bluff, Spitfire; secret dice go into the server plan;
 a rough Spitfire on two phones comes before more art; Spitfire stays as a working name and goes to his adviser.
-**27 December 2026:** eight is the most in one Spitfire sky. Bigger rooms split, below.
+**27 December 2026:** Joe first settled eight as the most in one Spitfire sky, then asked why nine to sixteen can't share one and said he would
+prefer it if it works. Both ways are in the gallery until he chooses.
 
 | File | What it is |
 |---|---|
@@ -20,7 +21,7 @@ a rough Spitfire on two phones comes before more art; Spitfire stays as a workin
 |---|---|---|---|
 | 1 | Blast Maze | One field, real time | Nothing of its own |
 | 2 | Bluff, two to sixteen | Turns on one table | Secret dice, and turns in the room-sized match (`docs/live/secret-dice-proposal.md`) |
-| 3 | Spitfire, two to eight in a sky, sixteen in two | One field, real time | For a room: the whole match stored, not each seat's own inputs |
+| 3 | Spitfire, two to sixteen | One field, real time | For a room: the whole match stored, not each seat's own inputs |
 
 All three also wait on what every live game waits on: player screens, a TV ticket for a match of two, a way to deal the round,
 and who meets whom in a bigger room.
@@ -37,7 +38,10 @@ and who meets whom in a bigger room.
   kicked two ways at once stays put, and two bombs sliding after one square both stop. Worked out one seat at a time, each of
   these gave the first seat an edge.
 - **Spitfire**: the ring only fills from behind.
-- **Spitfire, nine to sixteen**: two skies for 50 seconds, 13 seconds to change over, then 55 seconds with the top half of each sky (rounded
+- **Spitfire, nine to sixteen in one sky** (recommended): width 225 a pilot, so 3,600 for sixteen, the same as 1,800 for eight. Height stays
+  1,000. A phone shows 490 of the width and all of the height. An arrow at the edge marks somebody off the screen who has you (red), or the nearest
+  pilot when the screen is empty (white). The TV's camera shows about 1,220 of the width and follows the fullest ring.
+- **Spitfire, nine to sixteen in two skies** (the other way): two skies for 50 seconds, 13 seconds to change over, then 55 seconds with the top half of each sky (rounded
   up) in the final and the rest flying for the lower places. Make it one match of up to sixteen whose own state holds both
   skies, not two matches and then two more: one seed, one record, one TV ticket, and nobody waits to be dealt in again. The last place up, when
   level, goes to whoever reached that number first. If both did on one tick, the seed picks.
@@ -57,8 +61,25 @@ and who meets whom in a bigger room.
 | Bluff at 6 | 91 / 100 / 110 s, 4.1 hands, 4.2 raises a hand, 43% of calls catch a lie. A great player among beginners wins 20 in 100 (even luck: 17) |
 | Bluff at 16 | 91 / 101 / 111 s, 4.0 hands, 4.7 raises a hand. A great player among beginners wins 8 in 100 (even luck: 6). First is shared 42% of the time |
 | Spitfire at 8 | A hit every 1.8 s, best pilot 11 cells. A great pilot among beginners wins 41 in 100 (even luck: 13) |
-| Spitfire, 16 in one sky (turned down) | A hit every 0.7 s. A great pilot among beginners wins 34 in 100 (even luck: 6) |
-| Spitfire, 16 in two skies and a final | A hit every 1.6 s in each flight. In a mixed room (4 great, 6 good, 6 beginners) 70% of the great, 54% of the good and 33% of the beginners reach the final, and it is won 61 / 31 / 7. The last place up is level 48% of the time (150 rooms) |
+| Spitfire, 16 in two skies, reaching the final | 70% of the great, 54% of the good, 33% of the beginners. The last place up is level 48% of the time (150 rooms) |
+
+**Sixteen in one sky against two skies and a final**, same scripted pilots (`source/measure/skyone.mjs`). Mixed is 4 great, 6 good, 6 beginners.
+
+| | One sky, 3,600 wide, 90 s | Same, 118 s | Two skies, 50 s then 55 s |
+|---|---|---|---|
+| Mixed: won by great / good / beginner | 57 / 35 / 8 (830 rounds) | 57 / 35 / 8 (630) | 57 / 36 / 8 (1,100) |
+| Mixed: better of any two finishes ahead | 66% | 66% | 68% |
+| One great among fifteen good wins (even luck: 6) | 11% (430) | 13% (600) | 19% (1,100) |
+| Shared first, mixed | 23% | 20% | 27% |
+| On a phone 490 wide: other planes, and a hit every | 2.7, 2.9 s | 2.7, 2.9 s | 2.7, 3.0 s (as eight in 1,800) |
+| Hits from a pilot off that phone's screen | 15% | 15% | 15% |
+| On a TV camera 1,220 wide, a hit every | 1.3 s | 1.3 s | 1.7 s |
+
+- The first test of sixteen used a sky only 2,500 wide and counted every hit in it (one every 0.7 s), which no phone ever shows. That is why it
+  looked too fast. At 2,500 a phone has 3.6 others on it and more than four 30% of the time. At 3,600 that is 14%, against 12% for eight.
+- Scripted pilots who knew only what a 490 screen shows won 55 / 34 / 11 (130 rounds, give or take 9), so the arrows are there for people, not for balance.
+- A phone zoomed out to 640 cuts hits from off the screen to 2%, but every plane is a quarter smaller. Not drawn.
+- Only one ring allowed on a plane at a time made no difference (two at once is 1% of the time), so it isn't a rule.
 
 - Blast Maze: 20,000 deals all the same turned round. 3,000 of 3,000 matches with players pressing at random came out the same with
   the two sides swapped, and 199 of 200 when the scripted players also chose their moves. The odd one out is a choice made by the
@@ -74,6 +95,8 @@ bun source/measure/maze.mjs gogo
 bun source/measure/bluffroom.mjs
 bun source/measure/skyroom.mjs 4 8 16
 bun source/measure/skyheats.mjs 50 55
+N=400 bun source/measure/skyone.mjs one 3600 90    # LONE=1 for one great among fifteen good
+N=400 bun source/measure/skyone.mjs split
 ```
 
 ## How the pictures were made
@@ -86,7 +109,7 @@ the finish come from two other mockup branches, which must be unpacked first wit
 - `claude/five-events-mockups-dec26`, `docs/design/mockups-dec-2026/five-events` (point `FIVE` at its `source/blender`)
 
 Also set `FONT` (an Archivo Black TTF), `OUT` and `SCULPT_CACHE`. Then `python source/blender/maze.py play win loss tv s1 s2 s3 s4 s5 s6`,
-and the same for `bluff.py` (also `p6 p6b p16 tv6 tv16`) and `sky.py` (also `p8 tv8`, and `tvdawn tvdusk tvheat tvfinal h1 h2 h3 h4` for the split). `DRAFT=1` gives a quick look. Copy each `.webp` and `.json` to `frames/render/<game>/`, run
+and the same for `bluff.py` (also `p6 p6b p16 tv6 tv16`) and `sky.py` (also `p8 tv8`, and `tvone tvall o1 o2 o3` for sixteen in one sky, `tvdawn tvdusk tvheat tvfinal h1 h2 h3 h4` for the split). `DRAFT=1` gives a quick look. Copy each `.webp` and `.json` to `frames/render/<game>/`, run
 `node source/page/shoot.mjs` to draw the words and controls, and `node source/page/build.mjs` for the page.
 
 Captain Joulz is signed off. Every other figure is from the squad that hasn't been passed, some recoloured, and is only a stand-in. The planes are our own
