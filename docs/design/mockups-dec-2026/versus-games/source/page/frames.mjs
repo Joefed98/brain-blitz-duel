@@ -44,7 +44,7 @@ const tv = (g, img, clock, body, say, a, b, of, ea, eb, red = "") => `<div class
 const who = (p, n, c, dy = 0) => `<div class="who" style="left:${p[0]}px;top:${p[1] + dy}px;--c:${c}">${n}</div>`;
 
 export const FRAMES = (M) => {
-  const m = (g, s) => { const o = M[g + "/" + s] ?? {}; const k = /^(play|win|loss|p\d+b?)$/.test(s) ? 2 : 520 / 390; return Object.fromEntries(Object.entries(o).map(([n, p]) => [n, [p[0] / k, p[1] / k]])); };
+  const m = (g, s) => { const o = M[g + "/" + s] ?? {}; const k = /^(play|win|loss|p\d+b?|h\d)$/.test(s) ? 2 : 520 / 390; return Object.fromEntries(Object.entries(o).map(([n, p]) => [n, [p[0] / k, p[1] / k]])); };
   const sp = (s) => ({ you: [100, 300], rival: [290, 300], ...m("sky", s) }), Y = "#FFC04A", R = "#ff4d6a", GO = "#E2C07A"; const F = {}, B = "Blast Maze", U = "Bluff", K = "Spitfire";
   // Blast Maze
   const mk = (n) => m("maze", n);
@@ -97,6 +97,15 @@ export const FRAMES = (M) => {
   { const o = M["bluff/tv6"]; F["bluff-tv6"] = room(U, "bluff/tv6", "0:51", names(o, {}, -92) + `<div class="tvbid" style="top:690px">Five${die(4)}</div>`, "Nkechi calls Sam a liar. Pick a side", [["hana", 6], ["sam", 5], ["jo", 4], ["rowan", 3]]); }
   { const o = M["bluff/tv16"]; F["bluff-tv16"] = room(U, "bluff/tv16", "0:22", names(o, {}, -52) + `<div class="cnt"><b>Six${die(4)}</b><span>It was true. <i class="t">Seven</i> backed it, <i class="l">seven</i> called it a lie</span></div>`, "Lu’s bid stands. Three cells", [["lu", 6], ["kit", 6], ["hana", 5], ["sam", 4]], "red"); }
   { const o = M["sky/tv8"]; F["sky-tv8"] = room(K, "sky/tv8", "0:41", `<svg class="tov" viewBox="0 0 1920 1080" fill="none" stroke-linecap="round">${cone(o.sam[0] + 150, o.sam[1] - 30, -14, 560, 7, Y)}${bead(o.nkechi[0], o.nkechi[1], 172, 1.6, Y, 12)}${cone(o.ali[0] + 100, o.ali[1] - 70, -32, 430, 7, "#A385FF")}${bead(o.sam[0], o.sam[1], 176, .7, "#A385FF", 9)}</svg>` + names(o, { sam: 236, ali: 170, bilal: 150, nkechi: -186 }, -106), "Ali has Sam. Sam has Nkechi", [["hana", 7], ["sam", 6], ["nkechi", 6], ["ali", 4]]); }
-  { const o = M["sky/tv16"]; F["sky-tv16"] = room(K, "sky/tv16", "0:41", names(o, {}, -78), "Sixteen in one sky", [["hana", 9], ["sam", 8], ["lu", 8], ["kit", 7]]); }
+  // Nine to sixteen in Spitfire: two skies at once, then the top half of each meet
+  const UP = [["hana", "sam", "nkechi", "kit"], ["lu", "oskar", "freya", "marcus"]], shift = (o, dx) => Object.fromEntries(Object.entries(o).map(([k, [x, y]]) => [k, [x + dx, y]]));
+  { const a = M["sky/tvdawn"], b = shift(M["sky/tvdusk"], 960); F["sky-tvsplit"] = tv(K, "sky/tvdawn", "0:50", `<div class="half" style="background-image:url(../../frames/render/sky/tvdusk.webp)"></div><div class="cut"></div>` + names({ ...a, ...b }, {}, -44), "", 0, 0, 0, "", "").replace('class="tv"', 'class="tv sp"').replace(/<div class="bar">.*$/s, `<div class="bar eq"><div class="say">Dawn sky</div><div class="say">Dusk sky</div></div></div>`); }
+  { const o = M["sky/tvheat"], L = [["hana", 6], ["sam", 5], ["nkechi", 4], ["kit", 4], ["ali", 3]]; F["sky-tvheat"] = room(K, "sky/tvheat", "0:04", names(o, { ali: 190, kit: 170, sam: 150, hana: 165 }, -96), "Kit takes the last place up", L, "red").replace("<span>Spitfire</span>", "<span>Spitfire, Dawn sky</span>").replace('<div style="--c:#A385FF"><em>5', '<u></u><div class="out" style="--c:#A385FF"><em>5'); }
+  { const o = M["sky/tvfinal"], side = (L) => `<div>${L.map((k) => `<b style="color:${C16[k][1]}">${C16[k][0]}</b>`).join("")}</div>`; F["sky-tvfinal"] = tv(K, "sky/tvfinal", "0:55", names(o, {}, -56), "", 0, 0, 0, "", "").replace(/<div class="bar">.*$/s, `<div class="bar meet">${side(UP[0])}<div class="say">The final</div>${side(UP[1])}</div></div>`); }
+  const two = (n, pos, id, sub, v) => `<div class="vs"><div class="n"><b>You<small style="text-align:left">${pos}</small></b><i>${n}</i></div><div class="n"><b>${C16[id][0]}<small>${sub}</small></b><i style="color:${C16[id][1]}">${v}</i></div></div>`;
+  { const p = m("sky", "h1"); F["sky-h1"] = phone(K, "sky/h1", .44, [0, 0, 0], over(cone(p.sam[0] + 40, p.sam[1] - 14, -24, 250, 9, Y) + bead(...p.kit, 60, 1.3, Y)) + `<div class="tag" style="left:${p.kit[0]}px;top:${p.kit[1] - 66}px">Kit</div>` + sky(38, -30), "", two(2, "5th", "kit", "Last place up", 3)); }
+  F["sky-h2"] = phone(K, "sky/h2", 1, [0, 0, 0], `<div class="mid up" style="top:500px">You’re up<small>Second in the Dawn sky. The final is next</small></div>`, "", two(5, "2nd", "hana", "First", 6));
+  { const p = m("sky", "h3"); F["sky-h3"] = phone(K, "sky/h3", .36, [0, 0, 0], `<div class="edge half"></div>` + over(cone(p.sam[0] + 40, p.sam[1] - 10, -20, 250, 9, Y) + bead(...p.oskar, 60, 1.35, Y) + cone(p.lu[0] + 28, p.lu[1] - 30, -45, 150, 9, R) + bead(...p.sam, 58, .7, R, 5)) + `<div class="tag" style="left:${p.oskar[0]}px;top:${p.oskar[1] - 66}px">Oskar</div>` + sky(38, -30), "", two(3, "2nd", "lu", "First", 4)); }
+  F["sky-h4"] = phone(K, "sky/h4", .97, [0, 0, 0], `<div class="mid up" style="top:478px">Fly for ninth<small>So close. One cell short of the final</small></div>` + sky(0, 0), "", two(0, "Start again", "tamsin", "Dusk sky", 0));
   return F;
 };

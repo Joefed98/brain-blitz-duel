@@ -66,12 +66,15 @@ def puff(at, w, h, seed, tint="#fff1ea", rim="#ff8f6a", ek=.10, dep=1.0):
         C.view_layer.update(); me = bpy.data.meshes.new_from_object(o.evaluated_get(C.evaluated_depsgraph_get())); bpy.data.objects.remove(o); me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); MESH[key] = me
     o = obj(MESH[key], m, at, (0, 0, 0), 1); o.scale = (w, w * .6 * dep, h); return o
 SKY = [(-1, "#20325e"), (-.28, "#5a6f9c"), (-.13, "#ffcf8a"), (-.05, "#ffb978"), (.03, "#8fa6c8"), (.12, "#2f6fae"), (.30, "#123f86"), (1, "#0a1c4c")]
-def air(size, x=0, z=0, storm=None, k=.9, sun=(-14, 60, -5), night=False):
+DAWN = [(-1, "#3b6f8f"), (-.28, "#8fb9c9"), (-.13, "#fff0c2"), (-.05, "#ffd0c0"), (.03, "#a9dbe4"), (.12, "#4fb3cf"), (.30, "#1f86b4"), (1, "#0d5f96")]
+DUSK = [(-1, "#1a1440"), (-.28, "#4b2f78"), (-.13, "#ffa58a"), (-.05, "#d8709c"), (.03, "#85529c"), (.12, "#4a3a86"), (.30, "#28225e"), (1, "#12103a")]
+TINT = dict(dawn=(DAWN, "#fff6e4", "#ffd2a8", ("#ffffff", "#8fc6dc", .16)), dusk=(DUSK, "#fff2ee", "#ffb4cc", ("#cdb4f0", "#6a3fa8", .20)))
+def air(size, x=0, z=0, storm=None, k=.9, sun=(-14, 60, -5), night=False, pal=None):
     """The far sky: a low sun, banks of cloud below, the sea under them; the storm ceiling when it has started down."""
-    light("SUN", (-16, -20, 13), (0, 0, 0), 4.4 if not night else 1.2, "#ffe9d2" if not night else "#9db4ff", angle=.06); light("SUN", (20, 30, 4), (0, 0, 0), 2.6 if not night else 1.4, "#ffb070" if not night else "#7f9cff", angle=.1)
+    light("SUN", (-16, -20, 13), (0, 0, 0), 4.4 if not night else 1.2, TINT[pal][1] if pal else "#ffe9d2" if not night else "#9db4ff", angle=.06); light("SUN", (20, 30, 4), (0, 0, 0), 2.6 if not night else 1.4, TINT[pal][2] if pal else "#ffb070" if not night else "#7f9cff", angle=.1)
     if not night: obj(blob(1, 1, 40, 30), glow("#fff0c8", 9), sun, s=3.6); light("POINT", (sun[0] * .6, 20, sun[2]), (0, 0, 0), 9000, "#ffb070", 5)
     r = np.random.default_rng(12)
-    day = ("#ffffff", "#8094d8", .14) if not night else ("#6d7ab8", "#33407a", .16)
+    day = TINT[pal][3] if pal else ("#ffffff", "#8094d8", .14) if not night else ("#6d7ab8", "#33407a", .16)
     for i in range(64):
         t = i / 64; y = 52 - 30 * t; w = r.uniform(3.2, 5.6) * (.8 + .5 * t); puff((r.uniform(-26, 26), y, -8.6 - 11 * t + r.uniform(-.8, .8)), w, w * r.uniform(.55, .85), 40 + i % 9, *day)
     for i in range(12): w = r.uniform(2, 4.5); puff((r.uniform(-30, 30), r.uniform(34, 50), r.uniform(-6.5, -2)), w, w * .5, 40 + i % 9, *day)
@@ -133,10 +136,10 @@ def paint(id):
     """A plane in its pilot's own colour. Yours is black and gold on every screen."""
     if id == "sam": return LOOK["captain"]
     c = RIV if id == "rowan" else MA.CAST[id]["c"]; return (mix(c, "#0a0d16", .12), "#171b28", "#ffffff", c)
-def many(L, size, cam, clouds, trails=1, sc=.92, storm=None, fx=lambda: 0, w=.09):
+def many(L, size, cam, clouds, trails=1, sc=.92, storm=None, fx=lambda: 0, w=.09, pal=None):
     """L: id, (x, z), pitch, roll, back, and where it has been. Everybody has a pilot; only the near ones show it."""
-    start([(PICK[q[0]], "pilot") for q in L], SKY, 1.0); air(size, storm=storm)
-    for i, (x, z, k) in enumerate(clouds): puff((x, 1.2, z), k, k * .62, 50 + i % 4, "#ffffff", "#8fa4e0", .16)
+    start([(PICK[q[0]], "pilot") for q in L], TINT[pal][0] if pal else SKY, 1.0); air(size, storm=storm, pal=pal); fl = TINT[pal][3] if pal else ("#ffffff", "#8fa4e0", .16)
+    for i, (x, z, k) in enumerate(clouds): puff((x, 1.2, z), k, k * .62, 50 + i % 4, *fl)
     for id, (x, z), pi_, ro, bk_, P in L:
         LOOK["_"] = paint(id); plane("_", (x, 0, z), pi_, ro, sc, back=bk_, who_=PICK[id]); d = -1 if bk_ else 1
         trail([(a, .15, b) for a, b in P] + [(x - d * 2.0 * sc * math.cos(pi_), .15, z - 2.0 * sc * math.sin(pi_))], mix(LOOK["_"][3], "#ffffff", .25), w * trails, .5)
@@ -147,8 +150,29 @@ def p8(size=PH):  # your phone in a sky of eight: you, the one you have, the one
 T8 = [("sam", (-4.6, .9), .18, .4, False, [(-10.6, 4.4), (-10.2, 2.2), (-8.4, .5)]), ("nkechi", (1.0, 2.2), .34, .7, False, [(-4.0, 4.6), (-3.4, 2.4), (-1.6, 1.3)]), ("ali", (-9.4, -1.9), .52, .5, False, [(-9.0, -5.4), (-11.4, -5.0), (-12.0, -3.8)]),
       ("rowan", (8.6, 4.2), -.30, -.5, True, [(13.6, 3.4), (12.4, 4.6), (11.0, 5.0)]), ("jo", (4.4, -2.7), .10, .5, True, [(9.8, -4.2), (8.2, -3.4), (7.0, -3.0)]), ("hana", (10.6, -1.5), .75, -.5, False, [(6.6, .4), (6.8, -1.0), (8.0, -2.8)]), ("kit", (-1.6, -4.0), -.10, .4, True, [(3.4, -4.6), (2.0, -4.3), (.8, -4.2)]), ("bilal", (-10.4, 5.3), .05, .3, False, [(-14.8, 4.4), (-13.6, 4.8)])]
 def tv8(): return many(T8, TV, lambda: wide(14.0, .4, TV), [(-6.4, -4.6, 1.8), (6.8, .9, 1.7), (-5.6, 5.4, 1.8), (12.4, -5.0, 1.9)], sc=1.0, w=.11)
-def tv16():
-    r = np.random.default_rng(21); ids = [k for k in PICK]; L = []; spots = [(-15.5, 5.6), (-10.6, 2.8), (-5.4, 6.2), (-.2, 3.2), (5.2, 6.0), (10.2, 3.6), (15.4, 6.0), (16.2, 1.2), (11.4, -1.4), (6.2, .6), (1.6, -1.8), (-3.8, -.8), (-9.0, -2.2), (-15.0, -.8), (-11.6, -6.0), (5.6, -5.2)]
-    for i, (id, (x, z)) in enumerate(zip([ids[k] for k in (6, 2, 7, 0, 3, 8, 12, 5, 9, 1, 10, 4, 11, 13, 14, 15)], spots)): bk_ = bool(r.random() < .45) and id not in ("sam", "nkechi"); pi_ = float(r.uniform(-.55, .6)); d = -1 if bk_ else 1; L.append((id, (x, z), pi_, float(r.uniform(-.7, .7)), bk_, [(x - d * (6.4 * math.cos(pi_) + r.uniform(0, .6)), z - 5.0 * math.sin(pi_) + r.uniform(1.2, 2.4)), (x - d * 4.4 * math.cos(pi_), z - 4.2 * math.sin(pi_) + .5)]))
-    return many(L, TV, lambda: wide(19.4, 0, TV), [(-7.0, -4.8, 1.8), (12.8, -5.4, 2.0), (-12.6, 6.6, 1.6), (8.0, 8.0, 1.8)], sc=1.0, w=.12)
+# ---- a room of nine to sixteen: two skies at once, then the top half of each meet
+UP1, UP2 = ("hana", "sam", "nkechi", "kit"), ("lu", "oskar", "freya", "marcus"); LOW1, LOW2 = ("ali", "jo", "rowan", "bilal"), ("tamsin", "bart", "dev", "priya")
+HALF = (960, 1080)
+def flight(ids, back, pal):  # one sky's eight in formation, for its half of the TV
+    d = -1 if back else 1; L = []
+    for i, id in enumerate(ids): r_, c_ = divmod(i, 2); x, z = d * (-3.1 + 6.1 * c_ - .5 * (r_ % 2)), 5.2 - 3.05 * r_ - .95 * c_; L.append((id, (x, z), .10, .35, back, [(x - d * 5.0, z - .7), (x - d * 3.4, z - .42)]))
+    return many(L, HALF, lambda: camera((0, -60, .1), (0, 0, .1), 2 * math.degrees(math.atan(8.7 / 60)), *HALF), [(-6.4 * d, 1.0, 1.4), (6.6 * d, -4.4, 1.5)], sc=1.0, w=.10, pal=pal)
+def tvdawn(): return flight(UP1 + LOW1, False, "dawn")
+def tvdusk(): return flight(UP2 + LOW2, True, "dusk")
+def tvheat():  # the last seconds of a heat: Kit gets the hit that takes the last place up
+    return many([("kit", (-3.7, -.7), .20, .4, False, [(-10.4, 2.8), (-9.6, .6), (-7.6, -1.2)]), ("ali", (3.2, .9), .36, .8, False, [(-2.0, 3.6), (-1.2, 1.4), (.6, .1)]), ("sam", (-7.4, 4.6), -.18, .4, False, [(-13, 3.4), (-11.6, 4.9), (-10.4, 5.2)]), ("hana", (8.7, 4.5), .25, -.5, True, [(14, 3.0), (12.4, 3.2), (11.4, 3.6)]), ("rowan", (9.4, -2.4), -.25, -.4, True, [(14, .2), (13.2, -.9), (12, -1.5)]), ("jo", (-10.2, -3.9), .30, .4, False, [(-14, -5.6), (-13, -5.2)])],
+        TV, lambda: wide(12.6, .3, TV), [(-1.6, -4.4, 1.9), (3.4, 6.0, 1.6), (12.4, .8, 1.5)], sc=1.12, w=.12, pal="dawn", fx=lambda: (tracer((-1.4, 0, -.15), (1.4, 0, .5), 8), hit((2.5, -.3, .65), 1.2)))
+def tvfinal():  # the winners meet: four from each sky, same height, nose to nose, the storm already over them
+    L = []
+    for k, (ids, d) in enumerate(((UP1, 1), (UP2, -1))):
+        for i, id in enumerate(ids): x, z = d * (-4.3 - 4.6 * (i % 2) - .5 * (i // 2)), 2.4 - 2.05 * i; L.append((id, (x, z), 0, .25 * d, d < 0, [(x - d * 6.4, z), (x - d * 4.2, z)]))
+    return many(L, TV, lambda: wide(13.4, .3, TV), [(0, -5.4, 2.2)], sc=1.05, w=.13, storm=5.2)
+def h1(size=PH):  # your phone in a heat: level with the pilot in the last place up, and on their tail
+    return many([("sam", (-2.5, -.2), .34, .5, False, [(-4.6, 3.6), (-5.3, 1.6), (-4.8, -.4), (-4.1, -.8)]), ("kit", (2.7, 2.1), .50, .7, False, [(-1.8, 4.4), (-1.0, 1.9), (.6, 1.0)]), ("rowan", (2.2, -4.0), -.12, -.4, True, [(8, -5.4), (6.2, -4.4), (4.8, -3.9)])], size, lambda: eyes(size), [(-2.6, 5.6, 1.7), (3.2, -1.7, 1.7), (-2.6, -4.6, 1.9)], pal="dawn")
+def h2(size=PH):  # up through the cloud to the final, the other three behind you
+    return many([("sam", (.5, 2.0), 1.0, .5, False, [(-4.4, -6.0), (-2.8, -3.0), (-1.4, -.6)]), ("hana", (-3.1, -.3), .95, .5, False, [(-6.0, -7), (-5.0, -4.4), (-4.2, -2.4)]), ("nkechi", (3.6, -1.4), 1.0, .4, False, [(1.0, -7), (1.8, -5.0), (2.4, -3.6)])], size, lambda: eyes(size), [(-3.0, 5.4, 1.6), (3.4, 5.0, 1.5)], storm=6.6)
+def h3(size=PH):  # the final: Lu has you, you have Oskar, the storm is over you all
+    return many([("sam", (-1.3, .1), .16, .5, False, [(-6.2, 2.6), (-5.2, .8), (-3.9, -.2)]), ("oskar", (3.5, 1.7), .26, .7, False, [(-.8, 3.2), (.2, 1.8), (1.4, 1.2)]), ("lu", (-4.5, -3.2), .75, .5, False, [(-3.2, -7.6), (-5.0, -6.6), (-5.9, -5.2)]), ("freya", (2.6, -4.4), .10, -.4, True, [(8, -5.2), (6.4, -4.8), (5.0, -4.6)])], size, lambda: eyes(size), [(3.4, -2.3, 1.6), (-2.6, -5.6, 1.8)], storm=4.9)
+def h4(size=PH):  # just missed: the other half meet too, for ninth place down
+    return many([("sam", (-2.6, 1.2), .10, .5, False, [(-6, 2.6), (-5.4, 1.6), (-4.6, 1.0)]), ("tamsin", (2.9, 2.4), -.15, -.5, True, [(7, 1.2), (6, 1.7), (5.0, 2.0)]), ("bart", (2.4, -1.6), .15, .4, True, [(7, -2.6), (6, -2.4), (4.6, -2.0)]), ("ali", (-2.9, -2.4), .05, .4, False, [(-7, -2.2), (-6, -2.5), (-5, -2.5)])], size, lambda: eyes(size), [(-2.8, 5.4, 1.7), (3.4, 5.8, 1.5), (0, -4.8, 2.0)], pal="dusk")
 if __name__ == "__main__": wants(sys.argv[1:], globals())
