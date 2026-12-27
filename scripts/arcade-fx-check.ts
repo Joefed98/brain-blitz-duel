@@ -101,6 +101,9 @@ const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
 const { skylineArtGame } = await import("../src/lib/arcade/skyline.renderer");
 // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game).
 const { divideArtGame } = await import("../src/lib/arcade/divide.renderer");
+// One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games).
+const { oneboltArtGame } = await import("../src/lib/arcade/onebolt.renderer");
+const { hitmeArtGame } = await import("../src/lib/arcade/hitme.renderer");
 const { skylineRev2Game } = await import("../src/lib/arcade/skyline");
 const { crossArtGameFor } = await import("../src/lib/arcade/cross.renderer");
 const { junctionRev2ArtGame: junctionArtGame } = await import("../src/lib/arcade/junction.renderer");
@@ -150,6 +153,10 @@ const { goldrushArtGame, GOLDRUSH_FX } = await import("../src/lib/arcade/goldrus
 const { touchdownArtGame, TOUCHDOWN_FX } = await import("../src/lib/arcade/touchdown.renderer");
 const { bringdownArtGame } = await import("../src/lib/arcade/bringdown.renderer");
 const { bringdownGameFor } = await import("../src/lib/arcade/bringdown");
+const { pastArtGame } = await import("../src/lib/arcade/pastlives.renderer");
+const { senderArtGame } = await import("../src/lib/arcade/sender.renderer");
+const { swallowArtGame, SWALLOW_FX } = await import("../src/lib/arcade/swallow.renderer");
+const { flailArtGame, FLAIL_FX } = await import("../src/lib/arcade/flail.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -262,8 +269,17 @@ const GAMES: Record<string, AnyGame> = {
   // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
   bringdown: bringdownArtGame(bringdownGameFor("normal")) as AnyGame,
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
+  // Past Lives and Return to Sender (Action, 27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own juice.
+  pastlives: pastArtGame() as AnyGame,
+  sender: senderArtGame() as AnyGame,
+  // Swallow the Sun and Flail (Retro, 27 Dec 2026): Normal on seed 5, each through its success layer.
+  swallow: { ...swallowArtGame(), draw: withArcadeFx(SWALLOW_FX, swallowArtGame().draw) } as AnyGame,
+  flail: { ...flailArtGame(), draw: withArcadeFx(FLAIL_FX, flailArtGame().draw) } as AnyGame,
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   divide: divideArtGame("normal") as AnyGame,
+  // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own effects.
+  onebolt: oneboltArtGame("normal") as AnyGame,
+  hitme: hitmeArtGame("normal") as AnyGame,
   // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
   reactor: { ...reactorGameFor("normal"), ...reactorArtGame } as AnyGame,
   // Outpost (Dec 2026): the defence's 2D renderer through its success layer, at Normal.
@@ -753,6 +769,9 @@ if (FIRST_PART) {
     ],
     // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     storm: [],
+    // Past Lives and Return to Sender (27 Dec 2026; pre-approved: follows from adding the games): their own art draws the juice, no shared events.
+    pastlives: [],
+    sender: [],
     // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     chargebank: [],
     // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
@@ -780,10 +799,16 @@ if (FIRST_PART) {
       (s) => ({ ...s, landings: [...s.landings, { vy: 0, off: 0, soft: 1000, centre: 1000, fuel: 200, tilt: 0 }] }),
       (s) => ({ ...s, ended: 1, endTick: s.tick }),
     ],
+    // Swallow the Sun and Flail (Retro, 27 Dec 2026): each draws its own moments, no shared events.
+    swallow: [],
+    flail: [],
     // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     divide: [],
     // Bring It Down (Strategy, 27 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     bringdown: [],
+    // One Bolt and Hit Me (27 Dec 2026): their own art draws its effects, no shared events.
+    onebolt: [],
+    hitme: [],
     // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
     outpost: [
       (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),

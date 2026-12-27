@@ -1,3 +1,5 @@
+import { CAST, characterOf } from "@/lib/arcade/cast/cast";
+import { useMyIdentity } from "@/lib/identity/identityApi";
 import { FitText } from "@/components/app/FitText";
 import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -125,6 +127,9 @@ function ProfileScreen() {
   // Your record's Badges row, only while no badge is earned (the Badges section above opens the collection otherwise).
   const myBadges = useMyBadges();
   const noBadges = myBadges.live && !!myBadges.badges?.account && myBadges.badges.earned.length === 0;
+  // Who the account plays as (the Squad page).
+  const squadPick = characterOf(useMyIdentity().loadout?.gameLooks?.["character"]);
+  const playingAs = squadPick ? CAST[squadPick].name : "Captain Joulz";
   const medalCount = trophies.length + podiums.length;
   // Get started (an account's only): three steps that tick off from this device's own records, until all are done.
   const steps = [
@@ -161,6 +166,7 @@ function ProfileScreen() {
       : []),
     { key: "matches", icon: "history", label: "Recent matches", open: () => show("matches") },
     ...(noBadges ? [{ key: "badges", icon: "star" as const, label: "Badges", open: () => push("/badges") }] : []),
+    { key: "squad", icon: "friends", label: "Squad", sub: `Playing as ${playingAs}`, open: () => push("/squad") },
     { key: "collection", icon: "shirt", label: "Your collection", open: openCustomise },
     { key: "help", icon: "help", label: "Help and support", open: () => setHelp(true) },
   ];

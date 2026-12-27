@@ -57,9 +57,13 @@ const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
 import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
+import { ONE_MATCH_LEVEL_SPECS } from "@/lib/arcade/onematch";
+import { TIGHT_FIT_LEVEL_SPECS } from "@/lib/arcade/tightfit";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_THREE } from "@/lib/arcade/stormLevels";
+import { PAST_LEVELS } from "@/lib/arcade/pastlivesLevels";
+import { SENDER_LEVELS } from "@/lib/arcade/senderLevels";
 import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
@@ -67,7 +71,10 @@ import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
+import { FLAIL_LEVELS_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
+import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
+import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
@@ -637,6 +644,30 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { globes: 25, up: 5, gravity: 36, ring: 44, travel: 125, gold: 270, heavy: 5 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
     },
   },
+  // One Match (oneMatchRev 1, Dec 2026; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS): the board, its bombs and arms, the gaps
+  // the winning chain must cross, the loose bomb, the slow fuses, what a blind match may blow and how long the match burns. Expert's boards
+  // come from a bank (onematchBank.server.ts): on each, missing the slow fuses points at a wrong bomb.
+  // Every dealt board has exactly one bomb (and one way round for the loose one) that takes it all: scripts/onematch-check.ts,
+  // and scripts/onematch-200-check.ts sends that run through the server's replay to 200 at every level.
+  onematch: {
+    levels: {
+      easy: { settings: { ...ONE_MATCH_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      hard: { settings: { ...ONE_MATCH_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+      expert: { settings: { ...ONE_MATCH_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/onematch-check.ts" } },
+    },
+  },
+  // Tight Fit (tightFitRev 1, Dec 2026; lib/arcade/tightfit.ts TIGHT_FIT_LEVEL_SPECS): walls, how long one takes to arrive,
+  // shields, cubes and turns, flat crystals or none, the hidden cube, how near right the crystal arrives, how many of its 24
+  // ways round may fit, the crystals that go through two walls in a row (pairs: how long each wall takes, the turns both ask for
+  // and how many the wrong first fit costs), and Speed's two figures. One outline fits each hole; scripts/tightfit-200-check.ts sends the par
+  // run through the server's replay to 200 at every level.
+  tightfit: {
+    levels: {
+      easy: { settings: { ...TIGHT_FIT_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      hard: { settings: { ...TIGHT_FIT_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+      expert: { settings: { ...TIGHT_FIT_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/tightfit-200-check.ts" } },
+    },
+  },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
   // the long ones), turns and junctions on the route, the carving's branch share, Expert's hidden exit, the clock and
   // speed's full-by; mazeRev 8 (duel/attentionPlay/labyrinth.ts) adds the gates, their bypasses and their timing.
@@ -779,8 +810,20 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
   touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
+  // Past Lives (pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): the lives and their cells, the walls, how far ahead a ghost shows its steps, and (Expert) ghosts that run back; the sim's own table, each level dealt from its own proved list.
+  pastlives: retroGameLevels(PAST_LEVELS),
+  // Return to Sender (senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): the waves, the armour, the hold and the aim line; the sim's own table, each level dealt from its own proved list.
+  sender: retroGameLevels(SENDER_LEVELS),
+  // Swallow the Sun and Flail (swallowRev 1, flailRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md and flail.md "Levels"):
+  // each level adds a thing to master (pairs, flares; armour, chargers, guards, twins). Plain data mirroring the sims' tables
+  // (swallow-check and flail-check prove they agree); each level deals its own proved list.
+  swallow: retroGameLevels(SWALLOW_LEVELS_PLAIN),
+  flail: retroGameLevels(FLAIL_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS_V2),
+  // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.
+  onebolt: retroGameLevels(ONEBOLT_LEVELS),
+  hitme: retroGameLevels(HITME_LEVELS),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG_LEVELS),

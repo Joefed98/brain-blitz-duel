@@ -59,6 +59,8 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.ricochet` | Moon Climb (Ricochet's id) | `music_ricochet` (`music_ricochet.mp3`, Joe's recording, 3 Nov 2026) | `music_ricochet` | 60.0 s loop |
 | `music.bastion` | Iron Wall (arcade, Action) | `music_bastion` (`music_bastion.mp3`, Joe's recording, 3 Nov 2026) | `music_bastion` | 60.0 s loop |
 | `music.divide` | The Divide (arcade, Joulz) | `music_divide` (shared with Charge & Bank, `music_chargebank.mp3`, Joe's pick, 27 Dec 2026) | `music_divide` | 60.0 s loop |
+| `music.onebolt` | One Bolt (arcade, Action) | `music_bastion` (borrowed from Iron Wall) | `music_onebolt` | 75 s loop |
+| `music.hitme` | Hit Me (arcade, Cards & Board) | `music_wavefront` (borrowed from Wavefront) | `music_hitme` | 75 s loop |
 | `music.rooftop` | Rooftop Run (retired, practice) | none | `music_rooftop` | 60 s loop |
 | `music.hotfloor` | Hot Floor (retired, practice) | none | `music_hotfloor` | 60 s loop |
 | `music.balltrack-arcade` | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack) | `music_balltrack` | `music_balltrack` | loop |
@@ -90,6 +92,10 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.puckrush` | Puck Rush | `music_puckrush` (`music_puckrush.mp3`, Joe's pick, 27 Dec 2026) | `music_puckrush` | 54.0 s loop |
 | `music.touchdown` | Touchdown | `music_touchdown` (`music_touchdown.mp3`, Joe's pick, 27 Dec 2026) | `music_touchdown` | 54.2 s loop |
 | `music.outpost` | Outpost (arcade, Strategy) | `music_outpost` (`music_outpost.mp3`, Joe's pick, 27 Dec 2026) | `music_outpost` | 54.2 s loop |
+| `music.pastlives` | Past Lives (Orbit's bed until its own file) | `music_orbit` | `music_pastlives` | 60 s loop |
+| `music.sender` | Return to Sender (Iron Wall's bed until its own file) | `music_bastion` | `music_sender` | 60 s loop |
+| `music.swallow` | Swallow the Sun (silent until Joe records it) | none | `music_swallow` | 60 s loop |
+| `music.flail` | Flail (silent until Joe records it) | none | `music_flail` | 60 s loop |
 | `music.homerun` | Home Run | `music_homerun` | `music_homerun` | 52.0 s loop |
 | `music.freekick` | Top Bins | `music_freekick` | `music_freekick` | 53.7 s loop |
 | `music.racing` | Apex | `music_racing` | `music_racing` | 56.0 s loop |

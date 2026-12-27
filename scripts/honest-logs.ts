@@ -24,6 +24,8 @@ import { CLAY_CHECKPOINT_INTERVAL, clayCheckpoint } from "@/lib/arcade/clayShoot
 import { CROSS_CHECKPOINT_INTERVAL, crossCheckpoint } from "@/lib/arcade/cross";
 import { curlingCheckpoint } from "@/lib/arcade/curling";
 import { DIVIDE_CHECKPOINT_INTERVAL, divideCheckpoint } from "@/lib/arcade/divide";
+import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint } from "@/lib/arcade/hitme";
+import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint } from "@/lib/arcade/onebolt";
 import { DH_CHECKPOINT_INTERVAL, downhillCheckpoint } from "@/lib/arcade/downhill";
 import { FP_CHECKPOINT_INTERVAL, fpCheckpoint } from "@/lib/arcade/flight10";
 import { FLIP_CHECKPOINT_INTERVAL, flipCheckpoint } from "@/lib/arcade/flip";
@@ -32,6 +34,8 @@ import { GR2_CHECKPOINT_INTERVAL, goldrush2Checkpoint } from "@/lib/arcade/goldr
 import { HOMERUN_CHECKPOINT_INTERVAL, homerunCheckpoint } from "@/lib/arcade/homerun";
 import { HR_CHECKPOINT_INTERVAL, hoverRaceCheckpoint } from "@/lib/arcade/hoverRace";
 import { INK_CHECKPOINT_INTERVAL, inkCheckpoint } from "@/lib/arcade/inkBridge";
+import { OM_CHECKPOINT_INTERVAL, oneMatchCheckpoint } from "@/lib/arcade/onematch";
+import { TF_CHECKPOINT_INTERVAL, tightFitCheckpoint } from "@/lib/arcade/tightfit";
 import { LL_CHECKPOINT_INTERVAL, landingCheckpoint } from "@/lib/arcade/landing";
 import { MAHJONG_CHECKPOINT_INTERVAL, mahjongCheckpoint } from "@/lib/arcade/mahjong";
 import { MATCHUP_CHECKPOINT_INTERVAL, matchupCheckpoint } from "@/lib/arcade/matchup";
@@ -61,6 +65,8 @@ import { TILT_CHECKPOINT_INTERVAL, tiltCheckpoint } from "@/lib/arcade/tilt";
 import { TD_CHECKPOINT_INTERVAL as TD_TOUCH, touchdownCheckpoint } from "@/lib/arcade/touchdown";
 import { BD_CHECKPOINT_INTERVAL, bringdownCheckpoint } from "@/lib/arcade/bringdown";
 import { FR_CHECKPOINT_INTERVAL, fragileCheckpoint } from "@/lib/arcade/fragile";
+import { SWALLOW_CHECKPOINT_INTERVAL, swallowCheckpoint } from "@/lib/arcade/swallow";
+import { FLAIL_CHECKPOINT_INTERVAL, flailCheckpoint } from "@/lib/arcade/flail";
 import { VG_CHECKPOINT_INTERVAL, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { WAV_CHECKPOINT_INTERVAL, wavCheckpoint } from "@/lib/arcade/wavefront";
 import { WHACK_CHECKPOINT_INTERVAL, whackCheckpoint } from "@/lib/arcade/whack";
@@ -79,6 +85,8 @@ import { encodeClayRun } from "@/lib/duel/clayShoot";
 import { encodeCrossRun } from "@/lib/duel/cross";
 import { encodeCurlingRun } from "@/lib/duel/curling";
 import { encodeDivideRun } from "@/lib/duel/divide";
+import { encodeHitmeRun } from "@/lib/duel/hitme";
+import { encodeOneboltRun } from "@/lib/duel/onebolt";
 import { encodeDownhillRun } from "@/lib/duel/downhill";
 import { encodeFlight10Run } from "@/lib/duel/flight10";
 import { encodeFlipRun } from "@/lib/duel/flip";
@@ -87,6 +95,8 @@ import { encodeGoldrush2Run } from "@/lib/duel/goldrush2";
 import { encodeHomerunRun } from "@/lib/duel/homerun";
 import { encodeHoverRaceRun } from "@/lib/duel/hoverRace";
 import { encodeInkBridgeRun } from "@/lib/duel/inkBridge";
+import { encodeOneMatchRun } from "@/lib/duel/onematch";
+import { encodeTightFitRun } from "@/lib/duel/tightfit";
 import { encodeLandingRun } from "@/lib/duel/landing";
 import { encodeMahjongRun } from "@/lib/duel/mahjong";
 import { encodeMatchupRun } from "@/lib/duel/matchup";
@@ -115,6 +125,12 @@ import { encodeTiltRun } from "@/lib/duel/tilt";
 import { encodeTouchdownRun } from "@/lib/duel/touchdown";
 import { encodeBringdownRun } from "@/lib/duel/bringdown";
 import { encodeFragileRun } from "@/lib/duel/fragile";
+import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint } from "@/lib/arcade/pastlives";
+import { encodePastRun } from "@/lib/duel/pastlives";
+import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint } from "@/lib/arcade/sender";
+import { encodeSenderRun } from "@/lib/duel/sender";
+import { encodeSwallowRun } from "@/lib/duel/swallow";
+import { encodeFlailRun } from "@/lib/duel/flail";
 import { encodeVertigoRun } from "@/lib/duel/vertigo";
 import { encodeWavefrontRun } from "@/lib/duel/wavefront";
 import { encodeWhackRun } from "@/lib/duel/whack";
@@ -161,6 +177,10 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   fragile: { stage: "fragile", names: ["fragileCheckpoint", "FR_CHECKPOINT_INTERVAL", "encodeFragileRun"], checkpoint: fragileCheckpoint, interval: FR_CHECKPOINT_INTERVAL, encode: (run) => encodeFragileRun(run) },
   bringdown: { stage: "bringdown", names: ["bringdownCheckpoint", "BD_CHECKPOINT_INTERVAL", "encodeBringdownRun"], checkpoint: bringdownCheckpoint, interval: BD_CHECKPOINT_INTERVAL, encode: (run) => encodeBringdownRun(run) },
   touchdown: { stage: "touchdown", names: ["touchdownCheckpoint", "TD_CHECKPOINT_INTERVAL", "encodeTouchdownRun"], checkpoint: touchdownCheckpoint, interval: TD_TOUCH, encode: (run) => encodeTouchdownRun(run) },
+  pastlives: { stage: "pastlives", names: ["pastCheckpoint", "PAST_CHECKPOINT_INTERVAL", "encodePastRun"], checkpoint: pastCheckpoint, interval: PAST_CHECKPOINT_INTERVAL, encode: (run) => encodePastRun(run) },
+  sender: { stage: "sender", names: ["senderCheckpoint", "SENDER_CHECKPOINT_INTERVAL", "encodeSenderRun"], checkpoint: senderCheckpoint, interval: SENDER_CHECKPOINT_INTERVAL, encode: (run) => encodeSenderRun(run) },
+  swallow: { stage: "swallow", names: ["swallowCheckpoint", "SWALLOW_CHECKPOINT_INTERVAL", "encodeSwallowRun"], checkpoint: swallowCheckpoint, interval: SWALLOW_CHECKPOINT_INTERVAL, encode: (run) => encodeSwallowRun(run) },
+  flail: { stage: "flail", names: ["flailCheckpoint", "FLAIL_CHECKPOINT_INTERVAL", "encodeFlailRun"], checkpoint: flailCheckpoint, interval: FLAIL_CHECKPOINT_INTERVAL, encode: (run) => encodeFlailRun(run) },
   reactor: { stage: "reactor", names: ["rcCheckpoint", "RC_CHECKPOINT_INTERVAL", "encodeReactorRun"], checkpoint: rcCheckpoint, interval: RC_CHECKPOINT_INTERVAL, encode: (run) => encodeReactorRun(run) },
   outpost: { stage: "outpost", names: ["opCheckpoint", "OP_CHECKPOINT_INTERVAL", "encodeOutpostRun"], checkpoint: opCheckpoint, interval: OP_CHECKPOINT_INTERVAL, encode: (run) => encodeOutpostRun(run) },
   rally: { stage: "rally", names: ["rallyCheckpoint", "RALLY_CHECKPOINT_INTERVAL", "encodeRallyRun"], checkpoint: rallyCheckpoint, interval: RALLY_CHECKPOINT_INTERVAL, encode: (run) => encodeRallyRun(run) },
@@ -190,7 +210,11 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   chargebank: { stage: "chargebank", names: ["chargebankCheckpointOf", "CB_CHECKPOINT_INTERVAL", "encodeChargebankRun"], checkpoint: chargebankCheckpointOf, interval: CB_CHECKPOINT_INTERVAL, encode: (run) => encodeChargebankRun(run) },
   circuit: { stage: "circuit", names: ["ctCheckpoint", "CT_CHECKPOINT_INTERVAL", "encodeCircuitRun"], checkpoint: ctCheckpoint, interval: CT_CHECKPOINT_INTERVAL, encode: (run) => encodeCircuitRun(run) },
   landing: { stage: "landing", names: ["landingCheckpoint", "LL_CHECKPOINT_INTERVAL", "encodeLandingRun"], checkpoint: landingCheckpoint, interval: LL_CHECKPOINT_INTERVAL, encode: (run) => encodeLandingRun(run) },
+  onematch: { stage: "onematch", names: ["oneMatchCheckpoint", "OM_CHECKPOINT_INTERVAL", "encodeOneMatchRun"], checkpoint: oneMatchCheckpoint, interval: OM_CHECKPOINT_INTERVAL, encode: (run) => encodeOneMatchRun(run) },
+  tightfit: { stage: "tightfit", names: ["tightFitCheckpoint", "TF_CHECKPOINT_INTERVAL", "encodeTightFitRun"], checkpoint: tightFitCheckpoint, interval: TF_CHECKPOINT_INTERVAL, encode: (run) => encodeTightFitRun(run) },
   divide: { stage: "divide", names: ["divideCheckpoint", "DIVIDE_CHECKPOINT_INTERVAL", "encodeDivideRun"], checkpoint: divideCheckpoint, interval: DIVIDE_CHECKPOINT_INTERVAL, encode: (run) => encodeDivideRun(run) },
+  onebolt: { stage: "onebolt", names: ["oneboltCheckpoint", "OB_CHECKPOINT_INTERVAL", "encodeOneboltRun"], checkpoint: oneboltCheckpoint, interval: OB_CHECKPOINT_INTERVAL, encode: (run) => encodeOneboltRun(run) },
+  hitme: { stage: "hitme", names: ["hitmeCheckpoint", "HM_CHECKPOINT_INTERVAL", "encodeHitmeRun"], checkpoint: hitmeCheckpoint, interval: HM_CHECKPOINT_INTERVAL, encode: (run) => encodeHitmeRun(run) },
 };
 
 /** A finger's next input: any the game takes, its values a little past the edge now and then. */

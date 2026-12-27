@@ -1,3 +1,4 @@
+import { prizeUrl, type CupFamily, type MedalFamily } from "./prizes";
 /**
  * The trophy, medal, podium, award and Captain Joulz renders (S5 lane E, PR C): Blender renders of the approved art in
  * public/identity/, each URL carrying its file's content hash. A piece without a render answers null, and its caller
@@ -17,10 +18,12 @@ const url = (dir: string, table: Readonly<Record<string, string>>, name: string)
 };
 
 /** A trophy's render ("bronze" | "silver" | "gold" | "championship"), drawn in the approved TROPHY_BOX, or null. */
-export const trophyRender = (kind: string) => url(TROPHY_ART_DIR, TROPHY_ART, kind);
+export const trophyRender = (kind: string, family: CupFamily = "flight") =>
+  family === "flight" ? url(TROPHY_ART_DIR, TROPHY_ART, kind) : prizeUrl(`cup-${family}-${kind}`);
 
 /** A medal's render ("gold" | "silver" | "bronze"), drawn in the approved MEDAL_BOX, or null. */
-export const medalRender = (metal: string) => url(MEDAL_ART_DIR, MEDAL_ART, metal);
+export const medalRender = (metal: string, family: MedalFamily = "velocity") =>
+  family === "velocity" ? url(MEDAL_ART_DIR, MEDAL_ART, metal) : prizeUrl(`medal-${family}-${metal}`);
 
 /** A podium award's medallion ("fastest" | "perfect" | "comeback" | "close"), or null. */
 export const awardRender = (id: string) => url(AWARD_ART_DIR, AWARD_ART, id);

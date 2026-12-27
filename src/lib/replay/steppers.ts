@@ -69,6 +69,10 @@ import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
 import { touchdownGameFor, touchdownRevOf } from "@/lib/arcade/touchdown";
 import { bringdownGameFor } from "@/lib/arcade/bringdown";
 import { fragileGameFor } from "@/lib/arcade/fragile";
+import { pastGameFor } from "@/lib/arcade/pastlives";
+import { senderGameFor } from "@/lib/arcade/sender";
+import { flailGameFor } from "@/lib/arcade/flail";
+import { swallowGameFor } from "@/lib/arcade/swallow";
 import { downhillGameFor } from "@/lib/arcade/downhill";
 import { slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { stampedeGameFor } from "@/lib/arcade/stampede";
@@ -77,7 +81,11 @@ import { goldrush2GameFor, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/a
 import { chargebankGameOf } from "@/lib/arcade/chargebank2";
 import { circuitGameFor } from "@/lib/arcade/circuit";
 import { divideGameFor } from "@/lib/arcade/divide";
+import { hitmeGameFor } from "@/lib/arcade/hitme";
+import { oneboltGameFor } from "@/lib/arcade/onebolt";
 import { landingGameFor } from "@/lib/arcade/landing";
+import { oneMatchGameFor } from "@/lib/arcade/onematch";
+import { tightFitGameFor } from "@/lib/arcade/tightfit";
 import { bubbleGameFor } from "@/lib/arcade/bubble";
 import { beatGameFor } from "@/lib/arcade/beat";
 import { snakeGameFor } from "@/lib/arcade/snake";
@@ -270,6 +278,10 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   fragile: (p) => ({ game: fragileGameFor(levelOfPuzzle(p)) as AnyGame }),
   bringdown: (p) => ({ game: bringdownGameFor(levelOfPuzzle(p)) as AnyGame }),
   touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
+  pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p)) as AnyGame }),
+  sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p)) as AnyGame }),
+  swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p)) as AnyGame }),
+  flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p)) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),
@@ -280,6 +292,10 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   chargebank: (p) => ({ game: chargebankGameOf(levelOfPuzzle(p), rev(p, "bankRev") ?? 1) as AnyGame }),
   circuit: (p) => ({ game: circuitGameFor(levelOfPuzzle(p), rev(p, "circuitRev")) as AnyGame }),
   divide: (p) => ({ game: divideGameFor(levelOfPuzzle(p), rev(p, "divideRev")) as AnyGame }),
+  onematch: (p) => (p.type === "onematch" ? { game: oneMatchGameFor(p.level ?? "normal", p.boards) as AnyGame, rejectInvalidInputs: true } : null),
+  tightfit: (p) => (p.type === "tightfit" ? { game: tightFitGameFor(p.level ?? "normal", p.walls) as AnyGame, rejectInvalidInputs: true } : null),
+  onebolt: (p) => ({ game: oneboltGameFor(levelOfPuzzle(p), rev(p, "boltRev")) as AnyGame }),
+  hitme: (p) => ({ game: hitmeGameFor(levelOfPuzzle(p), rev(p, "hitRev")) as AnyGame }),
   landing: (p) => (p.type === "landing" ? { game: landingGameFor(p.level ?? "normal", p.arrivals, p.landingRev) as AnyGame, rejectInvalidInputs: true } : null),
   reactor: (p) => ({ game: reactorGameFor(levelOfPuzzle(p), rev(p, "reactorRev")) as AnyGame }),
   bubble: (p) => ({ game: bubbleGameFor(rev(p, "bubbleRev"), (p as { level?: unknown }).level) as AnyGame }),

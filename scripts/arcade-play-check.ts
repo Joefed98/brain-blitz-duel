@@ -80,6 +80,8 @@ import { availableParallelism } from "node:os";
 
 import { LL_H, LL_W } from "../src/lib/arcade/landing";
 import { FR_H, FR_W } from "../src/lib/arcade/fragile";
+import { OM_H, OM_W } from "../src/lib/arcade/onematchView";
+import { TF_H, TF_W } from "../src/lib/arcade/tightfit.renderer";
 import { ACTIVE_ARCADE_GAMES, ARCADE_FX_SPECS, ARCADE_PLAY_VIEWS, ENGINE_FX_SPECS, ENGINE_GAME_WORLDS } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
 import { ARENA_FILL_CENTRED } from "../src/lib/arcade/arenaFills.renderer";
@@ -121,8 +123,9 @@ const PART_ARG = args.find((a) => a.startsWith("--part="))?.slice(7);
  */
 // Changed with Joe's approval, 13 Nov 2026: Mixed Signals retired (out of the app), so it is no longer played here.
 // Landing Lights (Attention, 18 Dec 2026): a new engine game on the arena, played here like the others.
+// One Match (Logic) and Tight Fit (Pattern), 27 Dec 2026: new engine games on the arena.
 // Fragile (Speed, 27 Dec 2026): the same.
-const ENGINE_PLAY_GAMES = ["tendrop", "whack", "clayshoot", "landing", "fragile"] as const;
+const ENGINE_PLAY_GAMES = ["tendrop", "whack", "clayshoot", "landing", "fragile", "onematch", "tightfit"] as const;
 /** Their world (view) sizes; Bonk's world is its square board. */
 const ENGINE_PLAY_WORLDS: Record<(typeof ENGINE_PLAY_GAMES)[number], { width: number; height: number }> = {
   tendrop: { width: TD_W, height: TD_H },
@@ -131,6 +134,8 @@ const ENGINE_PLAY_WORLDS: Record<(typeof ENGINE_PLAY_GAMES)[number], { width: nu
   clayshoot: { width: CLAY_W, height: CLAY_TALL_H },
   landing: { width: LL_W, height: LL_H },
   fragile: { width: FR_W, height: FR_H },
+  onematch: { width: OM_W, height: OM_H },
+  tightfit: { width: TF_W, height: TF_H },
 };
 /**
  * New arcade games still practice only (not yet dealt in rooms), played with every rule,

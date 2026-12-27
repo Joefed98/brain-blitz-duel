@@ -327,6 +327,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
   ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),
   ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(f("survived", "eq", 1), f("diverted", "eq", 0), f("fuelLanded", "gte", 1))),
+  // One Match (27 Dec 2026): blown 120, clean sweeps 40, match left 40 (full with half of every match left).
+  ch("onematch", "Not one left standing", "Clear all five boards.", "C", "fullset", false, all(f("sweeps", "gte", 5))),
+  ch("onematch", "Matches to spare", "Clear all five boards with half of every match left.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),
+  ch("onematch", "Playing with fire", "Clear all five boards on Expert.", "E", "maxout", false, all(f("sweeps", "gte", 5))),
+  // Tight Fit (27 Dec 2026): walls 120, no wasted turns 60, speed 20.
+  ch("tightfit", "Straight through the wall", "Fit through every wall.", "C", "clean", false, all(f("passed", "gte", "@wallCount"), f("wallCount", "gte", 1))),
+  ch("tightfit", "Neat fit", "Fit ten walls in the fewest turns.", "C", "par", false, all(f("neat", "gte", 10))),
+  ch("tightfit", "Light at the end", "Reach the end of the tunnel on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
 
   /* ================================================================ Word */
   // Nucleus (wordsmith), wordsmithRev 8: 150 at the target + speed 30 (50 s) + letters used 20 (par).
@@ -482,6 +490,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("divide", "Land grab", "Reach the land target without a cut trail.", "C", "clean", false, all(f("won", "eq", 1), f("cuts", "eq", 0))),
   ch("divide", "Beacon hill", "Enclose all three gold beacons.", "C", "fullset", false, all(f("beacons", "gte", 3))),
   ch("divide", "Divide and conquer", "Reach the land target on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
+  // One Bolt (27 Dec 2026): robots 130, first bolt 40, speed 30.
+  ch("onebolt", "Short circuit", "Blow up every hall.", "C", "finish", false, all(f("cleared", "eq", 1))),
+  ch("onebolt", "First strike", "Clear 4 halls with their first bolt.", "C", "clean", false, all(f("first", "gte", 4))),
+  ch("onebolt", "Live wire", "Blow up every hall on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
   // The Reactor (24 Dec 2026): electricity 100, systems 60, emergencies 25, no meltdown 15.
   ch("reactor", "Cool running", "Reach the buzzer without a meltdown.", "C", "finish", false, all(f("finished", "eq", 1), f("meltdown", "lt", 1))),
   ch("reactor", "All quiet", "Clear every alarm first try.", "C", "clean", false, all(f("cleanAlarms", "gte", "@alarms"), f("alarms", "gte", 1))),
@@ -553,6 +565,22 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("touchdown", "Small steps", "Land on all five pads.", "C", "finish", false, all(f("landedAll", "eq", 1))),
   ch("touchdown", "Feather touch", "Make three perfect landings.", "C", "target", false, all(f("perfects", "gte", 3))),
   ch("touchdown", "The right stuff", "Make five perfect landings on Hard.", "H", "maxout", true, all(f("perfects", "gte", 5))),
+  // Past Lives (27 Dec 2026): cells 150, shields 20, speed 30.
+  ch("pastlives", "Nine lives", "Live nine lives.", "C", "target", false, all(f("livesDone", "gte", 9))),
+  ch("pastlives", "Keep your distance", "Live every life without touching a ghost.", "C", "clean", false, all(f("finished", "eq", 1), f("shields", "gte", "@shieldsDealt"))),
+  ch("pastlives", "Standing room only", "Live all 12 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
+  // Return to Sender (27 Dec 2026): ships 130, to sender 50, city 20.
+  ch("sender", "Wrong address", "Sink six ships with their own missiles.", "C", "target", false, all(f("returned", "gte", 6))),
+  ch("sender", "City limits", "Clear every wave with all three domes up.", "C", "clean", false, all(f("cleared", "eq", 1), f("domes", "gte", 3))),
+  ch("sender", "Sunk by sender", "Clear every wave on Hard.", "H", "finish", true, all(f("cleared", "eq", 1))),
+  // Swallow the Sun (27 Dec 2026): worlds 80, skims 40, the sun 50, speed 30.
+  ch("swallow", "Star supper", "Eat the sun.", "C", "finish", false, all(f("sun", "eq", 1))),
+  ch("swallow", "Thin slices", "Skim and eat six worlds bigger than you.", "C", "target", false, all(f("skims", "gte", 6))),
+  ch("swallow", "Whole in one piece", "Eat the sun on Hard and never be torn.", "H", "clean", false, all(f("sun", "eq", 1), f("bumps", "eq", 0))),
+  // Flail (27 Dec 2026): wrecked 130, big swings 30, shields 20, speed 20.
+  ch("flail", "Wrecking ball", "Clear all six waves.", "C", "finish", false, all(f("cleared", "eq", 1))),
+  ch("flail", "Bowled over", "Wreck six ships in one swing.", "C", "target", false, all(f("bestSwing", "gte", 6))),
+  ch("flail", "Shields up", "Clear Hard with three shields left.", "H", "clean", false, all(f("cleared", "eq", 1), f("shields", "gte", 3))),
 
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +
@@ -659,6 +687,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rummy", "Down and out", "Go out with all seven cards combined.", "C", "finish", false, all(f("out", "eq", 1), f("melded", "gte", 7))),
   ch("rummy", "Beat the deal", "Go out within the deal’s par in turns.", "C", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
   ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
+  // Hit Me (27 Dec 2026): ships 90, twenty-ones 90, unhurt 20.
+  ch("hitme", "Hold the table", "Deal with every ship and keep all 3 lives.", "C", "clean", false, all(f("cleared", "eq", 1), f("lives", "gte", 3))),
+  ch("hitme", "Card counter", "Shoot down 26 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 90))),
+  ch("hitme", "Last card standing", "Deal with every ship on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Strategy */
   // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade

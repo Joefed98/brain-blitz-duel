@@ -1,5 +1,5 @@
 /**
- * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 347
+ * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 371
  * challenges, every number in its goal's text and every threshold its check reads, against the live game.
  *
  *  - Each number in the text ("Tap all 24", "within 40 s", "five times", "seventh") must be either a threshold its
@@ -13,6 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { PAST_LEVELS } from "../src/lib/arcade/pastlivesLevels";
 import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
 import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
@@ -20,6 +21,7 @@ import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
 import { SV5 } from "../src/lib/arcade/swerve2";
@@ -74,10 +76,12 @@ import { SNAP_AGREED_SPEED_FULL_MS } from "../src/lib/duel/standard/snapRules";
 import { TRIO_NORMAL } from "../src/lib/duel/standard/trioRules";
 import { THIEF_PLAY } from "../src/lib/duel/wordPlay/thief";
 import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
+import { OM_BOARDS } from "../src/lib/arcade/onematch";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
+import { FLAIL_LEVELS, FLAIL_SPARE, FLAIL_WAVES } from "../src/lib/arcade/flail";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -351,10 +355,22 @@ function expectations(): Record<string, Expect> {
     "trio.extra-extra": { say: [[16, TRIO_NORMAL.goal + TRIO_NORMAL.extrasFullAt]] },
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
+    // One Match and Tight Fit (27 Dec 2026).
+    "onematch.not-one-left-standing": { say: [[5, OM_BOARDS]], th: [[5, OM_BOARDS]] },
+    "onematch.matches-to-spare": { say: [[5, OM_BOARDS]] },
+    "onematch.playing-with-fire": { say: [[5, OM_BOARDS]], th: [[5, OM_BOARDS]] },
+    "tightfit.light-at-the-end": { th: [[1, 1]] }, // a yes / no
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
     "fragile.handle-with-care": { say: [[1, 1]] },
     "fragile.juggling-act": { say: [[5, FR_JUGGLE_OF]] },
     "bringdown.demolition-expert": { say: [[1, 1]] }, // one charge a block
+    "hitme.card-counter": { say: [[26, HITME_LEVELS.normal.goal], [21, 21]], th: [[90, HITME_STD_SPEC.parts.find((p) => p.key === "goals")!.max]] },
+    // Past Lives and Return to Sender (27 Dec 2026).
+    "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
+    "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
+    "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
+    "flail.bowled-over": { say: [[1, 1]] }, // one swing
+    "flail.shields-up": { say: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]], th: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]] }, // every one the score asks for
     // stormRev 3 (26 Dec 2026): the three storms.
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },

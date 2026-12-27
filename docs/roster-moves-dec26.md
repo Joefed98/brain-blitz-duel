@@ -46,6 +46,10 @@ To move a game later, add or remove its id in one of those lists. Every deal rea
 | Rummy Rush | Rooms, not Ranked | Still in rooms, the Daily, tournaments and Practice. Ranked never deals it. |
 | Hundred Metres | Unchanged | Nothing. |
 
+**27 Dec 2026:** Past Lives and Return to Sender, two new Action games, start on the practice only shelf (Joe), beside Who Blows
+First, Stampede, Fragile, Bring It Down, One Match, Tight Fit, One Bolt and Hit Me, so it holds 13 games: playable in Practice, where their stars, bests and challenges count, and dealt nowhere else.
+These two take the star total from 345 to 351 (`20261228110000_new_games_star_total.sql`, shared by all the new games).
+
 What follows from the moves:
 
 - **The room screen's counts.** A room of one category offers fewer games, so its most rounds change for Word (9 to 8),
@@ -61,6 +65,16 @@ What follows from the moves:
   `WEEK_ROTATION_FROM` is 28 Dec 2026; if this ships after that date, that week's game can change on the day it ships.
 - A practice only game can still be the game of the day or week, a King of the Hill game, or a one-game challenge sent from
   a Practice result. Those come from Practice, not from a deal.
+
+### 27 Dec 2026: One Bolt and Hit Me
+
+| Game | Shelf | What a player notices |
+|---|---|---|
+| One Bolt | Practice only | New in Practice, with its stars, bests, challenges and levels. No room, Ranked match, Daily or tournament deals it. |
+| Hit Me | Practice only | The same. |
+
+Joe's decision for the 27 December batch: both ids are in `PRACTICE_ONLY_TYPES`. Neither has ever been dealt. Room deals are what they were
+without them; the star total goes up by 6 (345 with the six games merged before them) because practice only games count.
 
 ## 4. Dealing is otherwise what the batch does
 
@@ -223,3 +237,22 @@ Two new games join the practice only shelf (Joe, 27 Dec 2026): their ids are in 
 They are in Practice with their stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them. The
 playable games go from 107 to 109 and the star total from 321 to 327. Nothing a room offers changes: its lists and its most rounds
 are as in part 3. To deal one of them everywhere later, take its id out of the list.
+
+## 7. New games that start on the practice only shelf (27 Dec 2026)
+
+**One Match** and **Tight Fit** (`docs/arcade-standard/onematch.md`, `tightfit.md`) join `PRACTICE_ONLY_TYPES` as they arrive (Joe,
+27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
+match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 333 to 339.
+To deal one later, take its id out of the list.
+
+## 7. Swallow the Sun and Flail on the practice only shelf (27 Dec 2026)
+
+Swallow the Sun and Flail (Retro) are new games that go live as practice only: both ids are in `PRACTICE_ONLY_TYPES` from their first
+day. They are in Practice with stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them, so
+every deal draws from the same games as before they were added. With them the shelf holds 13 games. Two playable games more take the star total from
+345 to 351 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
+
+```diff
+# scripts/roster-moves-check.ts
++ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
+```

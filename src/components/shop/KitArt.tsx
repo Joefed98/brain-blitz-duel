@@ -1,7 +1,7 @@
 import { SHOP_KIT_ART, type ShopKitArtName } from "./shopKitArt.data";
 
 /**
- * One of the Shop pages' 3D art-kit images (scripts/shop-art.ts: the coin, Plus and Joules renders at 1x, 2x and 3x).
+ * One of the shared renders from scripts/shop-art.ts, at 1x, 2x and 3x.
  * Decorative: the tile or row it sits in carries the words.
  */
 export function KitArt({ name, size, className }: { name: ShopKitArtName; size?: number; className?: string }) {

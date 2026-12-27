@@ -44,11 +44,19 @@ import * as goldrush from "./goldrush";
 import * as touchdown from "./touchdown";
 import * as bringdown from "./bringdown";
 import * as fragile from "./fragile";
+import * as pastlives from "./pastlives";
+import * as sender from "./sender";
+import * as flail from "./flail";
+import * as swallow from "./swallow";
 import * as outpost from "./outpost";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
+import * as onematch from "./onematch";
+import * as tightfit from "./tightfit";
 import * as swerve from "./swerve";
 import * as divide from "./divide";
+import * as hitme from "./hitme";
+import * as onebolt from "./onebolt";
 import * as reactor from "./reactor";
 import * as breaker from "./breaker";
 import * as hover from "./hover";
@@ -101,6 +109,8 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   chargebank,
   circuit,
   landing,
+  onematch,
+  tightfit,
   puckrush,
   vertigo,
   swerve,
@@ -108,7 +118,13 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   touchdown,
   fragile,
   bringdown,
+  pastlives,
+  sender,
+  swallow,
+  flail,
   divide,
+  onebolt,
+  hitme,
   reactor,
   breaker,
   hover,

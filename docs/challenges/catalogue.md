@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-353 challenges over 124 games. 36 of them, on the 13 retired games, are
+377 challenges over 132 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-262 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+278 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
+Coins (● in the table): 18 Classic pay 100 (live), 20 Hard pay 100 and 9 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -383,6 +383,22 @@ challenges never count. How the checks read a run:
 | Eyes on the radar | Keep every plane apart to the end, with no close calls. | Classic | Clean | `survived` = 1, `close` = 0, `landed` ≥ 1 |  | `landing.eyes-on-the-radar` |
 | Running on fumes | Land every low-fuel plane. | Classic | Full set | `survived` = 1, `diverted` = 0, `fuelLanded` ≥ 1 |  | `landing.running-on-fumes` |
 
+#### One Match (`onematch`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Not one left standing | Clear all five boards. | Classic | Full set | `sweeps` ≥ 5 |  | `onematch.not-one-left-standing` |
+| Matches to spare | Clear all five boards with half of every match left. | Classic | Speed | line “Match left” = 40 of 40 |  | `onematch.matches-to-spare` |
+| Playing with fire | Clear all five boards on Expert. | Expert | Max-out | `sweeps` ≥ 5 |  | `onematch.playing-with-fire` |
+
+#### Tight Fit (`tightfit`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Straight through the wall | Fit through every wall. | Classic | Clean | `passed` ≥ `wallCount`, `wallCount` ≥ 1 |  | `tightfit.straight-through-the-wall` |
+| Neat fit | Fit ten walls in the fewest turns. | Classic | Par | `neat` ≥ 10 |  | `tightfit.neat-fit` |
+| Light at the end | Reach the end of the tunnel on Expert. | Expert | Finish | `won` = 1 |  | `tightfit.light-at-the-end` |
+
 #### Nucleus (`wordsmith`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -672,6 +688,14 @@ challenges never count. How the checks read a run:
 | Beacon hill | Enclose all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
 | Divide and conquer | Reach the land target on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
 
+#### One Bolt (`onebolt`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Short circuit | Blow up every hall. | Classic | Finish | `cleared` = 1 |  | `onebolt.short-circuit` |
+| First strike | Clear 4 halls with their first bolt. | Classic | Clean | `first` ≥ 4 |  | `onebolt.first-strike` |
+| Live wire | Blow up every hall on Expert. | Expert | Finish | `cleared` = 1 |  | `onebolt.live-wire` |
+
 #### The Reactor (`reactor`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -799,6 +823,38 @@ challenges never count. How the checks read a run:
 | Small steps | Land on all five pads. | Classic | Finish | `landedAll` = 1 |  | `touchdown.small-steps` |
 | Feather touch | Make three perfect landings. | Classic | Target | `perfects` ≥ 3 |  | `touchdown.feather-touch` |
 | The right stuff | Make five perfect landings on Hard. | Hard | Max-out | `perfects` ≥ 5 | ● | `touchdown.the-right-stuff` |
+
+#### Past Lives (`pastlives`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Nine lives | Live nine lives. | Classic | Target | `livesDone` ≥ 9 |  | `pastlives.nine-lives` |
+| Keep your distance | Live every life without touching a ghost. | Classic | Clean | `finished` = 1, `shields` ≥ `shieldsDealt` |  | `pastlives.keep-your-distance` |
+| Standing room only | Live all 12 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
+
+#### Return to Sender (`sender`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Wrong address | Sink six ships with their own missiles. | Classic | Target | `returned` ≥ 6 |  | `sender.wrong-address` |
+| City limits | Clear every wave with all three domes up. | Classic | Clean | `cleared` = 1, `domes` ≥ 3 |  | `sender.city-limits` |
+| Sunk by sender | Clear every wave on Hard. | Hard | Finish | `cleared` = 1 | ● | `sender.sunk-by-sender` |
+
+#### Swallow the Sun (`swallow`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Star supper | Eat the sun. | Classic | Finish | `sun` = 1 |  | `swallow.star-supper` |
+| Thin slices | Skim and eat six worlds bigger than you. | Classic | Target | `skims` ≥ 6 |  | `swallow.thin-slices` |
+| Whole in one piece | Eat the sun on Hard and never be torn. | Hard | Clean | `sun` = 1, `bumps` = 0 |  | `swallow.whole-in-one-piece` |
+
+#### Flail (`flail`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Wrecking ball | Clear all six waves. | Classic | Finish | `cleared` = 1 |  | `flail.wrecking-ball` |
+| Bowled over | Wreck six ships in one swing. | Classic | Target | `bestSwing` ≥ 6 |  | `flail.bowled-over` |
+| Shields up | Clear Hard with three shields left. | Hard | Clean | `cleared` = 1, `shields` ≥ 3 |  | `flail.shields-up` |
 
 #### Ringer (`alleyroll`)
 
@@ -952,6 +1008,14 @@ challenges never count. How the checks read a run:
 | Down and out | Go out with all seven cards combined. | Classic | Finish | `out` = 1, `melded` ≥ 7 |  | `rummy.down-and-out` |
 | Beat the deal | Go out within the deal’s par in turns. | Classic | Par | `out` = 1, `turns` ≤ `par` |  | `rummy.beat-the-deal` |
 | Melding mind | Go out within par on Hard. | Hard | Par | `out` = 1, `turns` ≤ `par` |  | `rummy.melding-mind` |
+
+#### Hit Me (`hitme`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Hold the table | Deal with every ship and keep all 3 lives. | Classic | Clean | `cleared` = 1, `lives` ≥ 3 |  | `hitme.hold-the-table` |
+| Card counter | Shoot down 26 ships with hands of 21. | Classic | Max-out | `part_goals` ≥ 90 |  | `hitme.card-counter` |
+| Last card standing | Deal with every ship on Expert. | Expert | Finish | `cleared` = 1 |  | `hitme.last-card-standing` |
 
 #### Coral Pop (`bubble`)
 

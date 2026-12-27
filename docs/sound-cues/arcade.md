@@ -199,6 +199,32 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `divide.patrol` | The Divide | Expert: the edge patrol comes out for the last 15 s | `arc_siren` (0.5) | 0–1 | 700 ms |
 | `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
+| `onebolt.launch` | One Bolt | The bolt sets off | `arc_laser_beam` (0.5, rate 1.2) | 5–12 | 350 ms |
+| `onebolt.zap` | One Bolt | A robot is wired (each one higher) | `arc_marble_clink` (0.7, rate 0.96 to 1.7) | 20–70 | 240 ms |
+| `onebolt.crack` | One Bolt | A strike breaks a dome and wires the robot in it | `arc_crash` (0.6, rate 1.4) | 2–15 | 450 ms |
+| `onebolt.wall` | One Bolt | The bolt bounces off a wall | `arc_bounce` (0.4, rate 0.8) | 5–40 | 200 ms |
+| `onebolt.post` | One Bolt | Off a rubber post, or a glass dome | `arc_bounce` (0.5, rate 1.25) | 0–20 | 240 ms |
+| `onebolt.steel` | One Bolt | Off a dome's steel half | `arc_clank` (0.6) | 0–10 | 300 ms |
+| `onebolt.strike` | One Bolt | The thumb lets go: the strike | `arc_blaster` (0.3, rate 1.3) | 5–30 | 260 ms |
+| `onebolt.fizzle` | One Bolt | The charge runs out and the bolt dies (with the impact haptic) | `arc_lose_life` (0.8) | 0–5 | 700 ms |
+| `onebolt.wired` | One Bolt | Every robot is wired (with the success haptic) | `arc_fair_sting` (0.8) | 1–6 | 600 ms |
+| `onebolt.blow` | One Bolt | Each robot blows, in the order it was wired (each one higher) | `arc_big_explode` (0.5, rate 0.94 to 1.5) | 20–54 | 380 ms |
+| `onebolt.hall` | One Bolt | The next hall opens | `arc_fair_bell` (0.4) | 0–5 | 500 ms |
+| `onebolt.won` | One Bolt | The last hall is gone (the win finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
+| `onebolt.lost` | One Bolt | The last bolt dies or the buzzer goes (with the impact haptic) | `arc_lose_life` (0.9) | 0–1 | 1200 ms |
+| `hitme.deal` | Hit Me | A card lands in a tray | `arc_wood_knock` (0.45, rate 1.3) | 50–110 | 180 ms |
+| `hitme.jam` | Hit Me | Over 21: the gun jams (with the error haptic) | `arc_clank` (0.8, rate 0.8) | 0–6 | 600 ms |
+| `hitme.fire` | Hit Me | A gun fired early (more hits, higher) | `arc_laser_beam` (0.6, rate 1 to 1.2) | 0–25 | 420 ms |
+| `hitme.twentyOne` | Hit Me | 21: the lane is cleared | `arc_gem_bomb` (0.8) | 5–25 | 700 ms |
+| `hitme.allGuns` | Hit Me | 21 with two cards: all four guns (with the success haptic) | `arc_multiball` (0.9) | 0–5 | 1100 ms |
+| `hitme.kill` | Hit Me | A ship is shot down (a bigger ship, lower) | `arc_retro_explode` (0.55, rate 0.84 to 1.08) | 15–38 | 420 ms |
+| `hitme.dent` | Hit Me | A ship takes a hit and stays up | `arc_retro_hit` (0.5) | 0–20 | 240 ms |
+| `hitme.shield` | Hit Me | A two-card 21 takes a shield off | `arc_shape_pop` (0.7) | 0–4 | 450 ms |
+| `hitme.block` | Hit Me | A shot stops on a shield | `arc_clank` (0.5, rate 1.3) | 0–6 | 260 ms |
+| `hitme.land` | Hit Me | A ship lands: a life lost (with the impact haptic) | `arc_lose_life` (0.9) | 0–2 | 700 ms |
+| `hitme.pack` | Hit Me | The next pack of 52 is opened | `arc_marble_roll` (0.4) | 0–2 | 500 ms |
+| `hitme.won` | Hit Me | Every ship is dealt with (the win finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
+| `hitme.lost` | Hit Me | The last life goes (with the impact haptic) | `arc_big_explode` (0.9) | 0–1 | 1200 ms |
 | `reactor.alarm` | The Reactor | An alarm sounds (its sequence and timer appear) | `arc_siren` (0.5) | 0–9 | 600 ms |
 | `reactor.step` | The Reactor | A step of the alarm sequence tapped in order | `arc_retro_pickup` (0.6) | 0–54 | 120 ms |
 | `reactor.slip` | The Reactor | A wrong step: the sequence restarts | `arc_clank` (0.6) | 0–20 | 200 ms |
@@ -368,6 +394,29 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `circuit.launch` | Circuit Duel | A source releases the pulse | `arc_retro_note` (only until its file loads) | per event | 0.4 s |
 | `circuit.dead` | Circuit Duel | The last spark burns out (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 1.2 s |
 | `circuit.stillLive` | Circuit Duel | The buzzer with the pulse still live | `arc_retro_pickup` (slot silent until recorded) | per event | 1.5 s |
+| `pastlives.cell` | Past Lives | A power cell taken, a step higher for each one of the life | `arc_pickup` (0.7) | 0–68 | 260 ms |
+| `pastlives.life` | Past Lives | A life lived: the deck starts again | `combo` (0.75) | 0–11 | 700 ms |
+| `pastlives.ghost` | Past Lives | The ghosts set off with it | `arc_retro_blip` (0.4, rate 0.7) | 0–11 | 400 ms |
+| `pastlives.touch` | Past Lives | A ghost's touch costs a shield | `arc_lose_life` (0.85) | 0–2 | 500 ms |
+| `pastlives.lastShield` | Past Lives | The touch that leaves one shield | `arc_lose_life` (0.95, rate 0.85) | 0–1 | 500 ms |
+| `pastlives.lived` | Past Lives | Every life lived | `arc_retro_pickup` (0.9) | 0–1 | 900 ms |
+| `pastlives.over` | Past Lives | The shields gone (with an `impact` haptic), or the clock | `arc_retro_explode` (0.85) | 0–1 | 900 ms |
+| `sender.fire` | Return to Sender | A ship fires | `arc_retro_blip` (0.3, rate 0.7) | 20–60 | 300 ms |
+| `sender.open` | Return to Sender | The well opens | `arc_retro_note` (0.45, rate 0.8) | 10–40 | 260 ms |
+| `sender.catch` | Return to Sender | A missile is caught | `arc_pickup` (0.6, rate 0.9) | 10–40 | 220 ms |
+| `sender.yours` | Return to Sender | It has swung far enough to be yours | `arc_retro_coin` (0.45) | 10–40 | 260 ms |
+| `sender.lift` | Return to Sender | The lift lets go | `arc_thruster` (0.6, rate 1.2) | 10–40 | 300 ms |
+| `sender.snap` | Return to Sender | The hold runs out | `arc_lose_life` (0.6, rate 1.1) | 0–8 | 500 ms |
+| `sender.burst` | Return to Sender | A missile bursts the well, or lands between the domes | `arc_retro_explode` (0.7, rate 1.1) | 0–20 | 600 ms |
+| `sender.hit` | Return to Sender | A hit that wears a ship down | `arc_retro_hit` (0.7) | 0–12 | 400 ms |
+| `sender.armour` | Return to Sender | Another ship's missile stops at the armour | `arc_wood_knock` (0.6, rate 1.3) | 0–10 | 300 ms |
+| `sender.sunk` | Return to Sender | A ship goes down | `arc_retro_explode` (0.75, rate 1.15) | 0–15 | 700 ms |
+| `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.95) | 0–15 | 900 ms |
+| `sender.dome` | Return to Sender | A dome cracks | `arc_retro_hit` (0.85, rate 0.8) | 0–3 | 700 ms |
+| `sender.domeDown` | Return to Sender | A dome falls | `arc_retro_explode` (1, rate 0.8) | 0–3 | 1 s |
+| `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.55, rate 1.2) | 1–6 | 800 ms |
+| `sender.saved` | Return to Sender | The flagship down, the city saved | `arc_retro_pickup` (0.95) | 0–1 | 900 ms |
+| `sender.lost` | Return to Sender | The city lost, or the clock | `arc_retro_explode` (0.9, rate 0.85) | 0–1 | 1 s |
 
 Gemstone (`matchup`) plays `arc_gem_match` (pitched by cascade depth), `arc_gem_zap`, `arc_gem_bomb`,
 `arc_gem_star` and `matchup.jackpotBlast` straight from its stage (`src/puzzles/matchup.tsx`); those files are

@@ -15,7 +15,13 @@ import { generateStampede } from "./stampedeDeal.server";
 import { generateTouchdown } from "./touchdown.server";
 import { generateBringdown } from "./bringdownDeal.server";
 import { generateFragile } from "./fragileDeal.server";
+import { generatePastLives } from "./pastlives.server";
+import { generateSender } from "./sender.server";
+import { generateFlail } from "./flail.server";
+import { generateSwallow } from "./swallow.server";
 import { generateDivide } from "./divide.server";
+import { generateHitme } from "./hitme.server";
+import { generateOnebolt } from "./onebolt.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -207,6 +213,8 @@ import { generateSprintLive } from "./sprint.server";
 import { generateRoundTrip } from "./roundTrip.server";
 import { generateTrueColours } from "./trueColours.server";
 import { generateLanding } from "./landing.server";
+import { generateOneMatch } from "./onematch.server";
+import { generateTightFit } from "./tightfit.server";
 import { generateCodebreaker } from "./codebreaker.server";
 import { generateBlueprint } from "./blueprint.server";
 import { dealUntangle } from "./untangleDeal.server";
@@ -557,9 +565,18 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "fragile") return generateFragile(gameSeed(type, context), context.level);
   if (type === "bringdown") return generateBringdown(gameSeed(type, context), context.level);
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
+  if (type === "sender") return generateSender(gameSeed(type, context), context.level);
+  // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "swallow") return generateSwallow(gameSeed(type, context), context.level);
+  if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);
+  // One Bolt and Hit Me (27 Dec 2026): a seed from the level's proved deal (oneboltDeal.server.ts, hitmeDeal.server.ts), each proved at 200.
+  if (type === "onebolt") return generateOnebolt(gameSeed("onebolt", context), context.level);
+  if (type === "hitme") return generateHitme(gameSeed("hitme", context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
@@ -645,6 +662,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Landing Lights (Dec 2026): the arrival schedule from the room seed (salted by type), at the room's level, proved by
   // the deal's own planner (lib/arcade/landingDeal.ts).
   if (type === "landing") return generateLanding(gameSeed(type, context), context.level ?? "normal");
+  // One Match and Tight Fit (Dec 2026): the boards and the walls from the room seed (salted by type), at the room's level.
+  if (type === "onematch") return generateOneMatch(gameSeed(type, context), context.level ?? "normal");
+  if (type === "tightfit") return generateTightFit(gameSeed(type, context), context.level ?? "normal");
   // Codebreaker (Dec 2026, codebreakerRev 1, born on the standard): the code from the room seed (salted by type) at the level.
   if (type === "codebreaker") return (dealsAgreed("codebreaker") ? dealCodebreakerAgreed : generateCodebreaker)(gameSeed(type, context), context.level ?? null);
   // Blueprint (Dec 2026, blueprintRev 1, born on the standard): the target stack from the room seed (salted by type) at the level.

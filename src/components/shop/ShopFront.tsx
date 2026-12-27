@@ -44,9 +44,9 @@ type Pending = { item: ShopCard; requestId: string };
  * everything (what is on sale, prices, ownership, withdrawn items never offered); this draws its answer.
  *
  * `section` (the route's ?section=) is where the page was opened: "coins" (the coin counter, Get coins) opens
- * the packs. shop_viewed is recorded once for it.
+ * the packs. shop_viewed is recorded once for it. `item` (?item=) is one item on sale to open at: its try-on.
  */
-export function ShopFront({ section }: { section: Section }) {
+export function ShopFront({ section, item }: { section: Section; item?: string | undefined }) {
   const [view, setView] = useState<ShopView | ShopClosed | null | "loading">("loading");
   const [pending, setPending] = useState<Pending | null>(null);
   const [bundleOpen, setBundleOpen] = useState(false);
@@ -89,6 +89,18 @@ export function ShopFront({ section }: { section: Section }) {
   useEffect(() => {
     if (section === "coins") setShown("coins");
   }, [section]);
+  // Opened at one item (?item=): its shelf, with its try-on open, once, when it is on sale.
+  const openedAt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open || !item || openedAt.current === item) return;
+    openedAt.current = item;
+    for (const shelf of open.shelves ?? []) {
+      const found = shelf.items.find((i) => i.id === item);
+      if (!found) continue;
+      setShown((Object.keys(COLLECTION_SHELVES) as ShopCollection[]).find((c) => COLLECTION_SHELVES[c]?.includes(shelf.id)) ?? "all");
+      setTrying(found);
+    }
+  }, [open, item]);
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if ((e.target as Element | null)?.closest?.("[data-coin-counter]")) toCoins();

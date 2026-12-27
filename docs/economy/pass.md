@@ -132,7 +132,7 @@ game brought back pays again (nothing was written for it).
 
 ## The two tracks (`economy-design.md`, level by level; `rewards.ts`)
 
-- Free: 30 rewards, every second level. Premium: 60 rewards, every level. Items are catalogue.json's pass items at
+- Free: 32 rewards, every second level and levels 29 and 59 (Relay at 30 and Veil at 60 moved those two rewards down one, 27 December 2026). Premium: 60 rewards, every level. Items are catalogue.json's pass items at
   their levels (pass-check proves both tracks against the doc's tables and the catalogue).
 - Rewards are paid through A1's functions under the claim's own key (`pass:<season>:<epoch>:<track>:<level>`): items
   by `grantItem` (how `pass`), coins by `creditCoins` (reason `pass_reward`), streak freezes and tournament tickets by

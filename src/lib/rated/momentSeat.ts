@@ -1,7 +1,7 @@
 /** A rated player as the match moments draw them (components/moments/stage): their own card, their tier on it, and their colour. */
 import type { MomentSeat } from "@/components/moments/stage/pieces";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
-import { top500EmblemUrl, emblemRender } from "@/design/art/rewardArt";
+import { emblemRender } from "@/design/art/rewardArt";
 import type { TierId } from "@/lib/data/ratings";
 
 import type { RatedMatch, RatedPlayer } from "./backend";
@@ -26,4 +26,4 @@ export function foundLine(m: RatedMatch): string | null {
   return me && them ? `${me} v ${them}` : (me ?? them);
 }
 
-export const tierEmblem = (tier: TierId): string => (tier === "top500" ? top500EmblemUrl() : emblemRender(tier)!);
+export const tierEmblem = (tier: TierId): string => emblemRender(tier === "top500" ? "top500-large" : tier)!;

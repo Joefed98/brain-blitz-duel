@@ -1,0 +1,126 @@
+/* Tight Fit's performance box: the cut-out (tightfitBox.tsx). Its picture is public/tightfit/box.webp, 780 by 1140. */
+.cutout-box {
+  /* The whole box in view at any height; its words are sized from its own width. */
+  width: min(100%, 390px, calc((100dvh - 72px) * 0.684));
+  aspect-ratio: 780 / 1140;
+  container-type: inline-size;
+  font-family: var(--jz-font);
+  filter: drop-shadow(0 0 16px rgba(150, 255, 224, 0.4)) drop-shadow(0 16px 20px rgba(0, 12, 10, 0.6)); /* design-lint-ignore: game art (the lit edge) */
+}
+.cutout-jade {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: url("/tightfit/box.webp") 50% 50% / 100% 100% no-repeat;
+}
+.cutout-glass {
+  position: absolute;
+  top: 26.4%;
+  right: 10.4%;
+  bottom: 16.2%;
+  left: 10.4%;
+  display: flex;
+  flex-direction: column;
+  padding: 0 7cqw;
+}
+.cutout-box strong {
+  display: grid;
+  height: 26cqw;
+  flex: none;
+  place-items: center;
+  font-size: 22.6cqw;
+  font-stretch: 118%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: #ffd98a; /* design-lint-ignore: game art (the lit figure) */
+  text-shadow: 0 0 6cqw rgba(255, 217, 138, 0.75);
+}
+.cutout-box strong[data-words] {
+  font-size: max(18px, 6.8cqw);
+  letter-spacing: 0;
+  text-align: center;
+}
+.cutout-box ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cutout-box li {
+  display: flex;
+  height: 6.5cqw;
+  min-height: 22px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: max(12.5px, 3.9cqw);
+  font-weight: 650;
+  color: var(--jz-text);
+}
+.cutout-box li b {
+  font-size: max(15px, 4.7cqw);
+  font-stretch: 108%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #ffd98a; /* design-lint-ignore: game art (the lit figure) */
+}
+.cutout-box li b em {
+  font-size: max(11px, 3.2cqw);
+  font-style: normal;
+  font-stretch: 100%;
+  font-weight: 650;
+  color: var(--jz-text-2);
+}
+.cutout-box li[data-fact] b {
+  font-size: max(12px, 3.5cqw);
+  font-stretch: 100%;
+}
+.cutout-box p {
+  display: grid;
+  min-height: 12cqw;
+  margin: 0;
+  flex: none;
+  place-items: center;
+  font-size: max(12px, 3.6cqw);
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--jz-text);
+}
+.cutout-box button {
+  width: 44cqw;
+  height: 44px;
+  flex: none;
+  align-self: center;
+  margin-top: 0.6cqw;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-button-gold-face);
+  font: inherit;
+  font-size: 16px;
+  font-weight: var(--jz-weight-bold);
+  color: #14100a; /* design-lint-ignore: ink on gold */
+  cursor: pointer;
+}
+.cutout-box button:active {
+  transform: translateY(2px);
+}
+/* It arrives as a wall does: small and far off, then here. */
+.cutout-box:not([data-still]) {
+  animation: cutout-in 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes cutout-in {
+  from {
+    transform: translateY(-12%) scale(0.3);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cutout-box:not([data-still]) {
+    animation: none;
+  }
+}

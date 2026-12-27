@@ -59,6 +59,9 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   pairmatch: 200,
   // Landing Lights (Dec 2026), born on the arcade standard (landingRev 1).
   landing: 200,
+  // One Match and Tight Fit (Dec 2026), born on the arcade standard (oneMatchRev 1, tightFitRev 1).
+  onematch: 200,
+  tightfit: 200,
   tendrop: 200,
   trail: 200,
   // Pattern
@@ -141,6 +144,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   chargebank: 200,
   circuit: 200,
   divide: 200,
+  onebolt: 200,
+  hitme: 200,
   alleyroll: 200,
   // Downhill (Sports, Dec 2026): born on the standard.
   downhill: 200,
@@ -158,6 +163,12 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   // Fragile and Bring It Down (27 Dec 2026): born on the standard.
   fragile: 200,
   bringdown: 200,
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard.
+  pastlives: 200,
+  sender: 200,
+  // Swallow the Sun and Flail (Retro, Dec 2026): born on the standard.
+  swallow: 200,
+  flail: 200,
   // The Reactor (19 Dec 2026): born on the arcade scoring standard.
   reactor: 200,
   outpost: 200, // Dec 2026, outpostRev 1: born on the standard; outpostRev 2 keeps it

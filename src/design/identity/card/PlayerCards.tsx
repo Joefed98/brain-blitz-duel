@@ -22,7 +22,8 @@ import { useArtRest } from "../artRest";
 import { PlayerIconSvg } from "@/components/duel/playerIcons";
 import { playerInitial, type PlayerIconId } from "@/lib/duel/playerLook";
 
-import { badgeRender, emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
+import { badgeRender, cardPinTint, compactEmblemUrl } from "@/design/art/rewardArt";
 
 import { avatarKey, avatarMarkup, DEFAULT_AVATAR } from "../avatars";
 import { FitName } from "./FitName";
@@ -153,7 +154,7 @@ function Name({ name, colour, twoLines = true, min, twoLineMin, maxHeight, onLin
 }
 
 function Emblem({ tier }: { tier: string }) {
-  const src = tier === "top500" ? top500EmblemUrl() : emblemRender(tier);
+  const src = compactEmblemUrl(tier);
   return src ? <img className="jzcard-emblem" src={src} alt="" draggable={false} data-card-tier={tier} /> : null;
 }
 
@@ -174,12 +175,12 @@ function Pill({ rank, playerNumber }: { rank: CardPlayer["rank"]; playerNumber: 
 }
 
 function Pin({ slug }: { slug: string }) {
-  return <img className="jzcard-pin" src={badgeRender(slug) ?? `/art/badges/${slug}.svg`} alt="" draggable={false} data-card-pin={slug} />;
+  return <img className="jzcard-pin" style={{ filter: cardPinTint(slug, "var(--jzcard-pin-tint)") }} src={badgeRender(slug) ?? `/art/badges/${slug}.svg`} alt="" draggable={false} data-card-pin={slug} />;
 }
 
 const Star = ({ on }: { on: boolean }) => (
   <svg className="jzcard-mark" viewBox="0 0 24 24" aria-hidden="true" data-lit={on ? "" : undefined}>
-    <path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z" />
+    {on ? <image href={SHOP_KIT_ART.star.urls[1]} width="24" height="24" /> : <path d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.8l-5.8 3.3 1.4-6.4-4.9-4.4 6.5-.7z" />}
   </svg>
 );
 const Crown = ({ on }: { on: boolean }) => (

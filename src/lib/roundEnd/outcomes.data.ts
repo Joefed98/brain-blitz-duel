@@ -64,6 +64,8 @@ export const OUTCOMES = {
     win: "all 8 heats are played with at least 7 right",
     losses: ["clock", "answer"],
   },
+  onematch: { win: "the run scores 150 or more", losses: ["short"], readFrom: "phone score" },
+  tightfit: { win: "the end of the tunnel is reached with a shield left", losses: ["crash"] },
   landing: { win: "the full period is survived with no collision", losses: ["collision"] },
   push: { win: "every crate is on a mark", losses: ["clock"] },
   gravity: { win: "every board is cleared", losses: ["clock"] },
@@ -143,6 +145,9 @@ export const OUTCOMES = {
     losses: ["burnout"],
     unreachable: "time: a round that reaches the buzzer still has a spark, so it is the win",
   },
+  onebolt: { win: "every hall is blown", losses: ["clock", "bolts"] },
+  // The last ship is down or landed well before the buzzer, so a round never ends on the clock.
+  hitme: { win: "every ship is dealt with and a life is left", losses: ["lives"] },
   divide: {
     win: "the run scores 150 or more",
     losses: ["clock", "lives"],
@@ -196,6 +201,10 @@ export const OUTCOMES = {
   touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
   fragile: { win: "every globe is through the ring or gone, with fewer than four broken", losses: ["clock", "broken"] },
   bringdown: { win: "every tower of all five blocks is down", losses: ["clock", "charges"] },
+  pastlives: { win: "every life's cells are picked up", losses: ["clock", "touched"] },
+  sender: { win: "all six waves are cleared", losses: ["clock", "city"] },
+  swallow: { win: "the sun is eaten", losses: ["clock", "burned", "torn", "faded"] },
+  flail: { win: "all six waves are wrecked, the boss with them", losses: ["clock", "shields"] },
   blockfall: {
     win: "the run scores 150 or more",
     losses: ["clock", "entry"],

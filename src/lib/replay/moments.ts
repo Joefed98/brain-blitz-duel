@@ -161,6 +161,13 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
+  // Swallow the Sun and Flail (27 Dec 2026): each draws its own successes, so its moments are its own counters (ownCounters).
+  own("swallow", "world-eaten", 10, "A world eaten"),
+  own("swallow", "world-skimmed", 50, "A bigger world skimmed and eaten"),
+  own("swallow", "sun-eaten", 90, "The sun swallowed", "finish"),
+  own("flail", "ship-wrecked", 10, "A ship wrecked"),
+  own("flail", "big-swing", 55, "Four wrecked in one swing"),
+  own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
   fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
@@ -176,14 +183,30 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // The Storm (22 Dec 2026): STORM_FX declares no success events; two own counters.
   own("storm", "dodge", 20, "A last-moment dodge", "near-miss"),
   own("storm", "outlasted", 90, "Outlasted the storm", "finish"),
+  // Past Lives and Return to Sender (27 Dec 2026): their effects declare no success events; two own counters each.
+  own("pastlives", "life-lived", 15, "A life lived with four or more ghosts about", "near-miss"),
+  own("pastlives", "every-life", 90, "Every life lived", "finish"),
+  own("sender", "returned", 40, "A ship sunk by its own missile"),
+  own("sender", "city-saved", 90, "Every wave cleared", "finish"),
   // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
   own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
   own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
   own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
+  own("onebolt", "hall-blown", 45, "A whole hall blown on one bolt"),
+  own("onebolt", "dome-broken", 20, "A glass dome broken by a strike"),
+  own("onebolt", "every-hall", 90, "Every hall blown", "finish"),
+  own("hitme", "lane-cleared", 25, "A 21 that shot down a ship"),
+  own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
+  own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
   own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
   own("divide", "land-target", 85, "The land target reached", "finish"),
+  own("onematch", "clean-board", 45, "Every bomb on a board gone"),
+  own("onematch", "all-five", 90, "Five boards, nothing left standing", "finish"),
+  own("tightfit", "wall-passed", 12, "Five more walls fitted"),
+  own("tightfit", "late-turn", 30, "Turned at the very last moment", "near-miss"),
+  own("tightfit", "tunnel-end", 90, "The end of the tunnel", "finish"),
   own("landing", "low-fuel-down", 40, "A low-fuel plane landed"),
   own("landing", "five-down", 15, "Five more planes landed"),
   own("landing", "shift-over", 90, "Every plane kept apart to the end", "finish"),
@@ -456,6 +479,18 @@ export interface Counter {
 function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
   const row = (id: string) => rows.find((r) => r.id === id)!;
   switch (game) {
+    case "swallow":
+      return [
+        { row: row("world-eaten"), count: (s) => s.eaten, label: () => "WORLD EATEN" },
+        { row: row("world-skimmed"), count: (s) => s.skims, label: () => "SKIMMED!" },
+        { row: row("sun-eaten"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "SUN SWALLOWED!" },
+      ];
+    case "flail":
+      return [
+        { row: row("ship-wrecked"), count: (s) => s.killed, label: () => "WRECKED" },
+        { row: row("big-swing"), count: (s) => s.bigs, label: () => "BIG SWING!" },
+        { row: row("boss-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "BOSS DOWN!" },
+      ];
     case "whack":
       return [
         { row: row("bonks"), count: (s) => s.hits, every: 10, label: (_s, n) => `${n} BONKS` },
@@ -520,6 +555,16 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("dodge"), count: (s) => s.closes, label: () => "DODGED!" },
         { row: row("outlasted"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "OUTLASTED!" },
       ];
+    case "pastlives":
+      return [
+        { row: row("life-lived"), count: (s) => Math.max(0, s.ghosts.length - 4), label: () => "ANOTHER LIFE!" },
+        { row: row("every-life"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "EVERY LIFE LIVED!" },
+      ];
+    case "sender":
+      return [
+        { row: row("returned"), count: (s) => s.returned, label: () => "RETURNED TO SENDER!" },
+        { row: row("city-saved"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "CITY SAVED!" },
+      ];
     case "chargebank":
       return [
         { row: row("last-light-bank"), count: (s) => s.clutches, label: () => "CLUTCH!" },
@@ -529,6 +574,18 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("wire-streak"), count: (s) => s.best, every: 10, label: (_s, n) => `${n} IN A ROW` },
         { row: row("no-burn-out"), count: (s) => (s.ended === 1 && s.acted === 1 && s.burns === 0 ? 1 : 0), label: () => "STILL LIVE!" },
+      ];
+    case "onebolt":
+      return [
+        { row: row("hall-blown"), count: (s) => Math.min(s.hall, s.halls.length), label: (_s, n) => `HALL ${n} BLOWN` },
+        { row: row("dome-broken"), count: (s) => s.domes, label: () => "DOME BROKEN!" },
+        { row: row("every-hall"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "EVERY HALL!" },
+      ];
+    case "hitme":
+      return [
+        { row: row("lane-cleared"), count: (s) => s.goals, label: () => "TWENTY-ONE!" },
+        { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
+        { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
       ];
     case "divide":
       return [
@@ -547,6 +604,17 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("long-chain"), count: (s) => (s.best >= 8 ? 1 : 0), label: () => "EIGHT IN A CHAIN!" },
         { row: row("one-charge"), count: (s) => s.ones, label: () => "ONE CHARGE!" },
         { row: row("city-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "ALL DOWN!" },
+      ];
+    case "onematch":
+      return [
+        { row: row("clean-board"), count: (s) => s.done.filter((d: { blown: number; of: number }) => d.blown === d.of).length, label: () => "THE LOT!" },
+        { row: row("all-five"), count: (s) => (s.done.length === s.boards.length && s.done.every((d: { blown: number; of: number }) => d.blown === d.of) ? 1 : 0), label: () => "ALL FIVE!" },
+      ];
+    case "tightfit":
+      return [
+        { row: row("wall-passed"), count: (s) => s.passed, every: 5, label: (_s, n) => `${n} WALLS` },
+        { row: row("late-turn"), count: (s) => s.late, label: () => "JUST IN TIME!" },
+        { row: row("tunnel-end"), count: (s) => (s.shields > 0 && s.done.length === s.walls.length ? 1 : 0), label: () => "THROUGH!" },
       ];
     case "landing":
       return [

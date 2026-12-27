@@ -164,6 +164,18 @@ const NEW_PUZZLE_CUES = [
   "storm.outlasted", "storm.struck",
 ];
 const NEW_PUZZLE_CUES_PENDING = "a new puzzle game's cue waits for its recording (url null: silent until its file is set)";
+// One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): every cue url null, a library sound in its place.
+const DEC27_CUES = [
+  ...["launch", "zap", "crack", "wall", "post", "steel", "strike", "fizzle", "wired", "blow", "hall", "won", "lost"].map((c) => `onebolt.${c}`),
+  ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
+];
+const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
+/** Past Lives and Return to Sender (27 Dec 2026): every slot waits for its recording and plays the library sound its cue table names
+ *  (docs/sound-cues/pastlives.md, sender.md); each entry fails here once its url is set, so it is removed with the file. */
+const PAST_SENDER_CUES = [
+  ...["cell", "life", "ghost", "touch", "lastShield", "lived", "over"].map((k) => `pastlives.${k}`),
+  ...["fire", "open", "hold", "catch", "yours", "lift", "snap", "burst", "hit", "armour", "sunk", "returnedSunk", "dome", "domeDown", "wave", "saved", "lost"].map((k) => `sender.${k}`),
+];
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
@@ -220,7 +232,9 @@ const EXEMPT: Record<string, string> = {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the stage-2 effects' slots,
   // now fired, wait for Joe's files the same way.
   "ricochet.scrollTally": ACTION_ELEVENLABS,
+  ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
+  ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
 };
 const needed: string[] = [];
 for (const [id, e] of Object.entries(manifest)) {
