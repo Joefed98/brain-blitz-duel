@@ -17,7 +17,7 @@
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  PAST_BODY, PAST_BOTTOM, PAST_CELL, PAST_COVER_HIT, PAST_INPUT_TARGET, PAST_LEFT, PAST_LEVELS, PAST_RIGHT, PAST_RUN_TICKS, PAST_START_X, PAST_START_Y, PAST_TOP, pastCrossing, pastGameFor, pastGhostAt, pastPlan, pastRingCell, pastStdParts, pastStep, type PastState,
+  PAST_BODY, PAST_BOTTOM, PAST_CELL, PAST_COVER_HIT, PAST_CROSS_NEAR, PAST_INPUT_TARGET, PAST_LEFT, PAST_LEVELS, PAST_RIGHT, PAST_RUN_TICKS, PAST_START_X, PAST_START_Y, PAST_TOP, pastCrossing, pastGameFor, pastGhostAt, pastPlan, pastRingCell, pastStdParts, pastStep, type PastState,
 } from "../src/lib/arcade/pastlives";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -218,7 +218,8 @@ for (const level of LEVELS) {
       if (!k) continue;
       calls++;
       const p = pastGhostAt(g, r.lt + k, false);
-      if (!p || Math.hypot(p.x - r.x, p.y - r.y) > 160 * U) wrong++;
+      // No further off than he can run by then, and the crossing's own width.
+      if (!p || Math.hypot(p.x - r.x, p.y - r.y) > k * PAST_LEVELS.hard.speed + PAST_CROSS_NEAR * U) wrong++;
     }
   }
   ok(calls > 0 && wrong === 0, `plan: a ghost is called only when its steps reach him (${calls} calls, ${wrong} wrong)`);

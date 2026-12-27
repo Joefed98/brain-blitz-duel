@@ -8,14 +8,14 @@ Past Lives has no signed clock loss: its two sheets sit beside the touched loss.
 
 | Sheet | Differences at 375x667 | Differences at 390x844 |
 | --- | --- | --- |
-| [look-easy.jpg](look-easy.jpg) | 1, 3, 5 to 7, 10, 12 | 1, 3, 5 to 7, 11, 12 |
-| [look-expert.jpg](look-expert.jpg) | 1, 3 to 8, 10 | 1, 3 to 8, 11, 12 |
-| [finish-win.jpg](finish-win.jpg) | 1, 3, 4, 10, 13, 14 | 1, 3, 4, 11, 13, 14 |
-| [box-win.jpg](box-win.jpg) | 1, 3, 4, 10, 15, 16 | 1, 3, 4, 11, 15, 16 |
-| [finish-loss-touched.jpg](finish-loss-touched.jpg) | 2 to 4, 10, 13 | 2 to 4, 11, 13 |
-| [box-loss-touched.jpg](box-loss-touched.jpg) | 2 to 4, 10, 15, 16 | 2 to 4, 11, 15, 16 |
-| [finish-loss-clock.jpg](finish-loss-clock.jpg) | 2 to 4, 10, 17 | 2 to 4, 11, 17 |
-| [box-loss-clock.jpg](box-loss-clock.jpg) | 2 to 4, 10, 15 to 17 | 2 to 4, 11, 15 to 17 |
+| [look-easy.jpg](look-easy.jpg) | 1, 3, 5 to 7, 10, 12, 18, 19 | 1, 3, 5 to 7, 11, 12, 18, 19 |
+| [look-expert.jpg](look-expert.jpg) | 1, 3 to 8, 10, 18 | 1, 3 to 8, 11, 12, 18 |
+| [finish-win.jpg](finish-win.jpg) | 1, 3, 4, 10, 13, 14, 18 | 1, 3, 4, 11, 13, 14, 18 |
+| [box-win.jpg](box-win.jpg) | 1, 3, 4, 10, 15, 16, 18 | 1, 3, 4, 11, 15, 16, 18 |
+| [finish-loss-touched.jpg](finish-loss-touched.jpg) | 2 to 4, 10, 13, 18 | 2 to 4, 11, 13, 18 |
+| [box-loss-touched.jpg](box-loss-touched.jpg) | 2 to 4, 10, 15, 16, 18 | 2 to 4, 11, 15, 16, 18 |
+| [finish-loss-clock.jpg](finish-loss-clock.jpg) | 2 to 4, 10, 17, 18 | 2 to 4, 11, 17, 18 |
+| [box-loss-clock.jpg](box-loss-clock.jpg) | 2 to 4, 10, 15 to 17, 18 | 2 to 4, 11, 15 to 17, 18 |
 
 ## The differences
 
@@ -27,7 +27,7 @@ Past Lives has no signed clock loss: its two sheets sit beside the touched loss.
 6. **Cover ring.** A pale ring round the hero for the moment he can't be touched, at the start of a life and after a hit. New.
 7. **Life-end rings.** A thin ring where a finished life's cells and its ghost left off. New.
 8. **Ghosts on Expert.** They run back along their path at its end instead of starting again, so they come from both ways. The look is the same.
-9. **Dotted paths.** Easy and Normal show where each ghost goes next; Hard and Expert don't. The mockup's Easy frame had them, its Expert frame didn't.
+9. **Dotted paths.** Easy and Normal show where each ghost goes next; Hard and Expert only as a ghost is about to cross him. The mockup's Easy frame had them, its Expert frame didn't.
 10. **Side strips.** At 375x667 the arena is as tall as the screen allows and the deck carries on, dimmed, at both sides. The mockup was not drawn at this size.
 11. **Foot strip.** The arena is 390 by 780, so about 14 px more deck shows below it, dimmed.
 12. **Trails.** The sheet's machine is slow, so some frames show the lighter effects tier: flatter trails with fewer beads. A phone that keeps up gets the full trail.
@@ -36,3 +36,5 @@ Past Lives has no signed clock loss: its two sheets sit beside the touched loss.
 15. **Box, behind it.** The arena stays sharp and bright behind the box, as in every other game; the mockup blurred and darkened it.
 16. **Box, spacing.** The same pod, a little narrower and higher, with the text larger in it and Continue lower down.
 17. **Clock loss.** Not in the mockup: the hero stands where he was, his last path lit in gold and the ghosts' paths dim.
+18. **Colours (Joe, 27 December).** The deck is navy with no purple in it, the ghosts are five cyans instead of red, blue, pink, violet and green, the walls' strips are pale blue instead of pink, and the cells are warm instead of cyan so none is taken for a ghost.
+19. **The hollow ring.** A bold pale ring on the cell where the next life will start, once two cells are left. New (Joe, 27 December).

@@ -52,12 +52,14 @@ export const REVEAL_ARCADE_HUES: Readonly<Record<string, number>> = {
   minesweeper: 150, // Minefield's grass
   minigolf: 112, // course green
   orbit: 244, // black space, blue
+  pastlives: 212, // the navy deck
   pinball: 285, // purple table
   pool: 148, // table felt
   pyramid: 44, // Thirteen's gold sand
   racing: 22, // Apex's sunset
   rally: 218, // blue court
   ricochet: 250, // Moon Climb's night
+  sender: 152, // the emerald nebula
   skyline: 32, // High Rise's dusk
   slice: 24, // fruit orange
   snake: 168, // Meteor's retro teal

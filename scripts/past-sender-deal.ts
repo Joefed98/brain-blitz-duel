@@ -28,9 +28,12 @@ export function dealHashSeed(game: DealGame, n: number, level: Level): number {
   return ((x >>> 0) % 0x7ffffffe) + 1;
 }
 
-/** The oracle's stored score on `seed` through the server replay (−1 when the replay flags it). */
+/**
+ * The oracle's stored score on `seed` through the server replay (−1 when the replay flags it). Return to Sender's gets one short go
+ * here (a seed it cannot take to 200 quickly is dropped, not retried), so every proof of a dealt seed is a quick one too.
+ */
 export function dealProvedScore(game: DealGame, seed: number, level: Level): number {
-  const r = game === "pastlives" ? pastOracleRun(seed, level).result : senderOracleRun(seed, level).result;
+  const r = game === "pastlives" ? pastOracleRun(seed, level).result : senderOracleRun(seed, level, 1, 90).result;
   return r.flagged ? -1 : r.score;
 }
 

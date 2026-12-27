@@ -140,11 +140,18 @@ export function paintRunner(c: Ctx, x: number, y: number, turn: number, stride: 
       man();
     };
     tint();
-    // Lit from inside: himself again on top as light, then back to his one colour, so the cape is near white and nothing turns gold.
+    // Lit from inside: himself again on top as light, then back to his one colour, so nothing turns gold.
     g.globalCompositeOperation = "lighter";
     g.globalAlpha = 0.75;
     man();
     tint();
+    // Then his cape takes the light's own colour, pale, so an old life reads as cyan and not as white.
+    const pale = (v: number) => Math.round(v * 0.6 + 255 * 0.4);
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = `rgb(${pale(r)},${pale(gr)},${pale(b)})`;
+    g.fillRect(0, 0, BOX, BOX);
+    g.globalCompositeOperation = "destination-in";
+    man();
     g.globalCompositeOperation = "source-over";
   }, 3);
   c.restore();

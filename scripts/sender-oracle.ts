@@ -173,10 +173,10 @@ export function senderProve(seed: number, level: Level | null | undefined, event
 }
 
 /** The oracle's run through the server's replay: the proof. It has another go or two, looking harder, when a run falls short. */
-export function senderOracleRun(seed: number, level?: Level | null, goes = 3): { answer: string; result: SenderResult; state: SenderState } {
+export function senderOracleRun(seed: number, level?: Level | null, goes = 3, budget = 260): { answer: string; result: SenderResult; state: SenderState } {
   let best: { events: ArcadeInputEvent[]; state: SenderState } | null = null;
   for (let g = 0; g < goes; g++) {
-    const run = senderOracleEvents(seed, level, 60 + g * 30, g + 1);
+    const run = senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget);
     if (!best || senderGameFor(level).score(run.state) > senderGameFor(level).score(best.state)) best = run;
     if (run.state.ended === 1 && senderCity(run.state.domes) === SENDER_CITY_HITS && run.state.returned === run.state.plan.ships) break;
   }

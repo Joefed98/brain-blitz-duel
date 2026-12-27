@@ -60,6 +60,19 @@ A run that does not live every life stays under 150. A phone nobody touches scor
 120 seeds a level (`pastlivesDeal.server.ts`), each proved at exactly 200 through the server's own grade by the oracle's run
 (`scripts/past-sender-deal.ts` builds the lists; `pastlives-check --full` proves every one again).
 
+## The lazy plays
+
+From Codex's review of the idea. `scripts/pastlives-lazy.ts` plays them, and a seed any of them takes to 190 is not dealt (15 on
+Easy, 4 on Normal). One shield burnt caps a run at 195 however fast it is. Over all 120 dealt seeds:
+
+| Play | Easy | Normal | Hard | Expert |
+| --- | ---: | ---: | ---: | ---: |
+| Straight at the nearest cell, minding no ghost | 91, 143 | 85, 129 | 72, 103 | 72, 119 |
+| Standing still each life until the ghosts have gone | 52, 57 | 48, 51 | 43, 46 | 43, 46 |
+| Pausing for every ghost, seen perfectly 24 ticks ahead | 130, 188 | 116, 189 | 99, 185 | 87, 132 |
+
+(mean, best)
+
 ## Simulated players (30 fresh seeds, medians)
 
 | Level | Weak | Average | Good | Great | Near-perfect | Elite |

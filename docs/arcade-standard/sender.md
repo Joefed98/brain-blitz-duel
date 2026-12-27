@@ -58,17 +58,28 @@ A phone nobody touches scores 0; any played run scores at least 1.
 
 ## The deal
 
-120 seeds a level (`senderDeal.server.ts`), each proved at exactly 200 through the server's own grade by the oracle's run
-(`scripts/past-sender-deal.ts` builds the lists, leaving out a seed it cannot take to 200: one on Normal and two on Hard;
-`sender-check --full --level=<level>` proves every one again).
+120 seeds a level (`senderDeal.server.ts`), each proved at exactly 200 through the server's own grade by the oracle's run.
+`scripts/past-sender-deal.ts` builds the lists. It gives a seed one short go and drops it if that falls short, so a dropped seed is
+one the oracle did not solve quickly, not one that cannot be solved. `sender-check --full --level=<level>` proves every one again.
 
-## Simulated players (30 fresh seeds, medians)
+## Simulated players (20 fresh seeds, medians)
 
 | Level | Weak | Average | Good | Great | Near-perfect | Elite |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Easy | 65 | 103 | 126 | 166 | 162 | 162 |
-| Normal | 41 | 79 | 116 | 152 | 152 | 148 |
-| Hard | 37 | 72 | 124 | 115 | 127 | 127 |
-| Expert | 23 | 47 | 59 | 95 | 108 | 108 |
+| Easy | 65 | 103 | 116 | 134 | 124 | 138 |
+| Normal | 51 | 75 | 120 | 144 | 124 | 134 |
+| Hard | 44 | 79 | 102 | 120 | 115 | 115 |
+| Expert | 23 | 36 | 59 | 59 | 72 | 83 |
 
 The simulated players only ever take one missile at a time, so the three best sit together; every dealt seed has a 200 run.
+
+## The lazy plays
+
+From Codex's review of the idea: a missile dragged into its ship while still held paid the same as one aimed. As first built that was
+worth 192 on Easy, 192 on Normal, 191 on Hard and 156 on Expert. Now only a missile let go is returned, and the well stays below the
+ships. `scripts/sender-lazy.ts` plays both shortcuts and `sender-check` holds them down (mean, best over the dealt seeds):
+
+| Play | Easy | Normal | Hard | Expert |
+| --- | ---: | ---: | ---: | ---: |
+| Drag it at its ship, never let go | D0 | D1 | D2 | D3 |
+| Carry it as near as the well goes, then let go | N0 | N1 | N2 | N3 |
