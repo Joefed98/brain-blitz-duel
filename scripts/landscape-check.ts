@@ -202,7 +202,13 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   void retroArtFor;
   const parse = (path: string) => JSON.parse(readFileSync(path, "utf8"));
   // A recorded run with warps, gold stars and combos (their pops are text).
-  const r = parse("scripts/fixtures/replay-runs.json").runs.filter((x: { type: string }) => x.type === "snake").at(-1);
+  // Changed 27 Dec 2026 (Joe's standing rule): two runs, the newest (snakeRev 18, whose signed picture has no words) and the last on the older art, whose pops
+  // are text; before: the newest run alone, `.at(-1)`.
+  const stored = parse("scripts/fixtures/replay-runs.json").runs.filter((x: { type: string }) => x.type === "snake");
+  const turnedTexts = new Set<string>();
+  let frames = 0;
+  let identical = 0;
+  for (const r of [stored.filter((x: { puzzle: { snakeRev: number } }) => x.puzzle.snakeRev < 18).at(-1), stored.at(-1)]) {
   const run = decodeSnakeRun(r.answer);
   const game = snakeGameFor(r.puzzle.snakeRev);
   const byTick = new Map(run.events.map((e) => [e.t, e]));
@@ -221,11 +227,8 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   const H = 868;
   const size = { width: W, height: H };
   let state = game.init(run.seed);
-  let frames = 0;
   // One canvas for the run, as on screen: the renderer's pops fire when a counter rises between two draws on it.
   const turnedCanvas = createCanvas(W, H);
-  let identical = 0;
-  const turnedTexts = new Set<string>();
   const undo = [spy("fillText"), spy("strokeText")];
   try {
     for (let t = 1; t <= Math.min(SNAKE_RUN_TICKS, run.endTick || SNAKE_RUN_TICKS) && !game.isOver(state); t++) {
@@ -258,10 +261,19 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   } finally {
     for (const u of undo) u();
   }
+  }
   assert.ok(turnedTexts.size >= 1, "Meteor's turned frames drew text to check");
   assert.ok(![...turnedTexts].some((t) => /^(STARS|ROCKS|BONUS)\b/.test(t)), `no HUD text drawn in a turned world (${[...turnedTexts].join(", ")})`);
   ok(`${frames} turned frames of a recorded run: every text upright on screen (${[...turnedTexts].slice(0, 8).join(", ")}), no HUD text in the world; ${identical} unturned frames pixel-identical through the wrapper`);
 }
+
+/** Turns the board as a player does. Changed 27 Dec 2026 (Joe's standing rule): the framed desktop screen (#951) has the choice in the game's menu; before: the Controls card's Landscape button. */
+const landscapeOn = async (page: import("playwright").Page) => {
+  await page.click("[data-game-menu-button]");
+  await page.getByRole("switch", { name: "Landscape board" }).first().click();
+  await page.keyboard.press("Escape");
+  await page.locator("[data-game-menu-sheet]").first().waitFor({ state: "detached", timeout: 10_000 });
+};
 
 // ---------------------------------------------------------------- 5: the real stage
 if (!process.argv.includes("--no-browser")) {
@@ -329,7 +341,7 @@ if (!process.argv.includes("--no-browser")) {
     });
   const swipesFor = async (page: import("playwright").Page, dirs: readonly Dir[]) =>
     queued(page, async () => {
-      const box = (await page.locator("[data-game-stage] canvas").first().boundingBox())!;
+      const box = (await page.locator("[data-game-arena] canvas[role=img]").first().boundingBox())!;
       const cx = box.x + box.width / 2;
       const cy = box.y + box.height / 2;
       for (const d of dirs) {
@@ -351,7 +363,7 @@ if (!process.argv.includes("--no-browser")) {
       assert.deepEqual(await keysFor(page, intended.map((d) => ARROW[d])), want, "upright: the arrows queue the world turns");
       assert.deepEqual(await swipesFor(page, intended), want, "upright: swipes queue the world turns");
       // The Controls card's Board choice turns it, and back.
-      await page.getByRole("button", { name: "Landscape", exact: true }).first().click();
+      await landscapeOn(page);
       await page.waitForTimeout(400);
       assert.equal(await turned(page), true, "the Board choice turns the board");
       // One tap back: the Board choice is in the turned board's Controls card, on screen (no tab to open first).
@@ -875,7 +887,7 @@ if (!process.argv.includes("--no-browser")) {
         await page.keyboard.press(key);
         await page.waitForTimeout(90);
       }
-      const box = (await page.locator("[data-game-stage] canvas").first().boundingBox())!;
+      const box = (await page.locator("[data-game-arena] canvas[role=img]").first().boundingBox())!;
       // The arena box maps to the whole world (arcadeWorldPoint), so a world point sits at its share of the box's sides.
       const place = (p: Pt) =>
         isTurned
@@ -908,7 +920,7 @@ if (!process.argv.includes("--no-browser")) {
       await reference.context.close();
       {
         const { context, page, errors } = await open({ w: 1440, h: 900, land: false });
-        await page.getByRole("button", { name: "Landscape", exact: true }).first().click();
+        await landscapeOn(page);
         await page.waitForTimeout(400);
         assert.equal(await turned(page), true, "the Board choice turns the board");
         await page.getByRole("button", { name: "Upright", exact: true }).first().click();
@@ -946,7 +958,7 @@ if (!process.argv.includes("--no-browser")) {
           };
         });
         for (const c of ["score", "goal", "controls"]) assert.ok(panel.captions.includes(c), `${w}x${h}: the panel has its ${c} card (${panel.captions.join(", ")})`);
-        assert.ok(/Hole/.test(panel.text) && /Stroke/.test(panel.text), `${w}x${h}: the HUD's hole and stroke are in the panel`);
+        assert.ok(/Hole/.test(panel.text) && /Stroke/.test(panel.text), `${w}x${h}: the HUD’s hole and stroke are in the panel (${panel.text.slice(0, 160)})`);
         assert.ok(panel.board && panel.board.top >= 0 && panel.board.bottom <= panel.vh && panel.board.right <= panel.vw && panel.board.h >= 36, `${w}x${h}: the Upright choice is on screen and at least 36 px tall`);
         assert.ok(panel.shot && !panel.shot.inRotor && panel.shot.wide && panel.shot.bottom <= panel.vh && panel.shot.right <= panel.vw, `${w}x${h}: the Putt / Chip switch is upright, outside the rotor and on screen (${JSON.stringify(panel.shot)})`);
         assert.equal(await page.evaluate(() => document.querySelector("[data-arena-slot]")?.hasAttribute("data-arena-crop") ?? false), false, `${w}x${h}: no HUD band on a turned board`);
@@ -1254,7 +1266,7 @@ if (!process.argv.includes("--no-browser")) {
     /** One page's inputs: presses at four spots on the board, Space, then the held SET CHECKPOINT button (held past its 450 ms). */
     const pressesAndButton = async (page: Page): Promise<Fields[]> => {
       await reset(page);
-      const box = (await page.locator("[data-game-stage] canvas").first().boundingBox())!;
+      const box = (await page.locator("[data-game-arena] canvas[role=img]").first().boundingBox())!;
       for (const [fx, fy] of [[0.1, 0.1], [0.9, 0.12], [0.5, 0.5], [0.12, 0.9]] as const) {
         await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
         await page.waitForTimeout(90);
@@ -1283,7 +1295,7 @@ if (!process.argv.includes("--no-browser")) {
         await page.keyboard.press("c");
         await page.waitForTimeout(150);
         assert.deepEqual(await queued(page), [{ k: ORBIT_INPUT_CHECKPOINT, a: 0, b: 0, c: 0 }], "upright: C sets a checkpoint");
-        await page.getByRole("button", { name: "Landscape", exact: true }).first().click();
+        await landscapeOn(page);
         await page.waitForTimeout(400);
         assert.equal(await turned(page), true, "the Board choice turns the board");
         await page.getByRole("button", { name: "Upright", exact: true }).first().click();

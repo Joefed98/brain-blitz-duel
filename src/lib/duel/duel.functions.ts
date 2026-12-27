@@ -258,6 +258,12 @@ async function requireParticipant(
   return data;
 }
 
+/** The server has taken this call: in a rated match it counts as its player being there (rated.server.ts). */
+async function signOfLife(client: Db, roomId: string, userId: string): Promise<void> {
+  const { noteSignOfLife } = await import("@/lib/rated/rated.server");
+  await noteSignOfLife(client, { roomId }, userId);
+}
+
 /**
  * The paths that play or change a room (answers, READY, word and move checks, the lobby look) are for players still
  * in it: a player who left or was removed is answered with LEFT_PLAYER_MESSAGE. Rejoining a room still waiting stays joinRoomFn's job; a
@@ -1121,6 +1127,7 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
       await reviewRatedRoom(client, room.id, Date.now());
       room = await getRoom(client, data.roomId);
       if (room.status !== "in_progress") return { ok: true };
+      await signOfLife(client, room.id, context.userId);
     }
 
     const round = room.current_round;
@@ -1371,6 +1378,8 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     if (!acceptsAnswers(room, data.roundNumber)) {
       return { ok: false as const, message: "That round is over." };
     }
+    // The round still takes this player's answer. Before the grading, which can be slow.
+    await signOfLife(client, room.id, context.userId);
 
     const existing = await readStoredResultId(client, room.id, player.player_slot, data.roundNumber);
     orThrow(existing, "stored result");
@@ -1505,6 +1514,7 @@ export const readyUpFn = createServerFn({ method: "POST" })
       return { ok: true as const };
     }
 
+    await signOfLife(client, room.id, context.userId);
     orThrow(await markIntroReady(client, player.id, round), "intro ready");
 
     const players = await getPlayersSeen(client, room.id);
@@ -1663,6 +1673,8 @@ export const continueFn = createServerFn({ method: "POST" })
     ) {
       return { ok: true as const };
     }
+    // Before the mark, which is dated now: a player back after the grace is looked at as they were.
+    await signOfLife(client, room.id, context.userId);
     await recordContinue(client, player.id, round, room.phase);
 
     const players = await getPlayersSeen(client, room.id);
@@ -1747,6 +1759,7 @@ export const revealAnswerFn = createServerFn({ method: "POST" })
     // The game goes on without a player who left: its answers are theirs only once it is over (as the room's rows are,
     // public.is_duel_participant).
     if (playerHasLeft(me) && room.status !== "finished") return { ok: false as const, message: LEFT_PLAYER_MESSAGE };
+    await signOfLife(client, room.id, context.userId);
     return loadRoundReveal(client, room, data.roundNumber, me.player_slot);
   });
 
@@ -2016,6 +2029,7 @@ export const checkWordFn = createServerFn({ method: "POST" })
     ) {
       return { valid: false as const, points: 0, word: "", reason: "That round is over." };
     }
+    await signOfLife(client, room.id, context.userId);
     const pub = room.puzzles_public[data.roundNumber - 1];
     const found = Array.isArray(data.found) ? data.found.slice(0, 200).map(String) : [];
 
@@ -2085,6 +2099,7 @@ export const checkMovesFn = createServerFn({ method: "POST" })
       getRoom(client, data.roomId),
     ]);
     if (!allowed) return null;
+    if (room.status === "in_progress" && room.current_round === data.roundNumber) await signOfLife(client, room.id, context.userId);
     // Word Thief once this round's puzzle phase is over for everyone (its reveal, result or standings): only the best
     // words the letters held, for the loss on the board (thiefAfterView). Never before: the letters stay on the server.
     // The reveal still takes a late answer, so there only a player whose own answer is stored gets them.

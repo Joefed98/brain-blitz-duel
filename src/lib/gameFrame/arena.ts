@@ -45,7 +45,7 @@ export const ARENA_PANEL_LEFT_W = 280;
 /**
  * The Cabinet's switch: on since 22 Nov 2026 (P4, Joe's approval of desktop-geometry-check's K18 lines, after every
  * arcade world was measured no smaller with it at 1366 × 768 and 1920 × 1080). Where it would draw a world smaller (a
- * narrow window; Cue Ball's turned table) the single panel stays (cabinetFits, PhoneShell).
+ * narrow window; a turned board) the single panel stays (cabinetFits, PhoneShell).
  */
 export const ARENA_CABINET_LEFT = true;
 /**

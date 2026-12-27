@@ -19,6 +19,7 @@ import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, pulse, radial, rgba, ringPath, rrect, screenScale, screenScaleY, shards, softLight, span, sprite,
   strokeLight, TAU, trace, type Ctx, type Rgb,
+  discharge,
 } from "./joulzArt.renderer";
 import { boltsIn, keepIn, lay, newBolts, stamp } from "./joulzKept.renderer";
 
@@ -1659,6 +1660,7 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   paintBank(c, L, { lit: ended ? 1 - into : Math.max(1 - off, goldNow), gold: Math.max(goldAll, clamp01(goldNow * 1.6)), press: !ended && bankAge >= 0 && bankAge < 9 ? 1 - bankAge / 9 : 0, out: into }, px);
 
   // What the last press added, or what the surge just took.
+  if (!still && !low && fed > 0) discharge(c, L.charge.x, L.charge.y, L.charge.r * 0.72, tapAge, goldNow ? GOLD : CYAN);
   if (!ended && wipe > 0) words(c, `−${cbNum(s.lastWipeValue)}`, L.gain.x, L.gain.y, 16, rgba([255, 62, 92], wipe), 700);
   else if (!ended && s.lastPress === CB2_PRESS_MISS && tapAge >= 0 && tapAge < 24) words(c, "MISS", L.gain.x, L.gain.y, 14, rgba([255, 110, 132], 1 - span(tapAge, 12, 24)), 700);
   else if (fed > 0) words(c, `+${cbNum(s.lastGain)}`, L.gain.x, L.gain.y, 16, rgba([46, 220, 244], fed), 700);

@@ -167,7 +167,7 @@ function cupsHeatsHelp(level: Level, total: number, levelsLine: boolean) {
       { action: "Keep your eyes on the cup", detail: "the charge went under as the cups swap.", helpOnly: true },
       { action: "Tap the cup", detail: `when they stop. You have ${CUPS_HEAT.pickMs / 1000} seconds.` },
       { action: `Every heat lasts ${CUPS_HEAT.heatMs / 1000} seconds,`, detail: "however soon you pick. A miss costs that heat only." },
-      { action: "Each heat is faster,", detail: "with more swaps, and more cups join.", helpOnly: true },
+      { action: "The heats build:", detail: "more swaps, more cups and, from Normal up, faster swaps.", helpOnly: true },
       ...(level === "easy" ? [] : [{ action: "Two pairs at once:", detail: "later on, four cups can swap together. Stay with yours.", helpOnly: true }]),
       { action: "Fake swaps:", detail: "two cups start to swap, then both go back. Don’t be fooled.", helpOnly: true },
       { action: "Taps before the cups stop", detail: "do nothing. No tap in time is a miss.", helpOnly: true },

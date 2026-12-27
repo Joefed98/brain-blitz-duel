@@ -8,7 +8,7 @@
  * the hill mark (practice.functions.ts), as for any Practice deal; the mark can't be made or changed outside the seal.
  */
 import type { Db } from "@/lib/data/db.server";
-import { readHillBoard, readHillDeal, readHillKings, recordHillRun, storeHillDeal } from "@/lib/data/hills.server";
+import { openHillTry, readHillBoard, readHillDeal, readHillKings, readHillTryUsed, recordHillRun, startHillTry, storeHillDeal } from "@/lib/data/hills.server";
 import { withinRateLimit } from "@/lib/duel/rateLimit.server";
 import { sealedKeysOf } from "@/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
@@ -33,6 +33,31 @@ import {
 
 /** What the phone is told when a game has no hill (no Expert level, retired, or not a game). */
 export const NO_HILL = "That game has no hill.";
+/** The week's deal, or the opening of it, couldn't be read or written: nothing was used. */
+export const HILL_NOT_LOADED = "This week’s hill didn’t load. Try again in a moment.";
+
+/**
+ * Hands out a hill deal that counts one try (Joe, 27 Dec 2026): the opening is written down first, so a deal nobody could
+ * be charged for never leaves. Asked again before its puzzle has shown, it is the same try. `shown`: the phone's own word
+ * that it has. A caller with no sign-in has no try to use, and a run on their deal counts for no account.
+ */
+export async function openHillTryDeal(client: Db, input: { mark: string; user: string | null; dealKey: string; shown: boolean; nowMs?: number }): Promise<void> {
+  const mark = parseHillMark(input.mark);
+  if (!mark) throw new Error(HILL_NOT_LOADED);
+  if (!input.user) return;
+  const { error } = await openHillTry(client, { ...mark, user: input.user, dealKey: input.dealKey, shown: input.shown, now: new Date(input.nowMs ?? Date.now()).toISOString() });
+  if (!error) return;
+  console.warn(`[hills] try not opened: ${error.message}`);
+  throw new Error(HILL_NOT_LOADED);
+}
+
+/** The puzzle of a try has shown (practiceStartFn). Best effort: its run, or ten minutes, uses the try all the same. */
+export async function startHillTryDeal(client: Db, input: { mark: unknown; user: unknown; dealKey: string }): Promise<void> {
+  const mark = parseHillMark(input.mark);
+  if (!mark || typeof input.user !== "string") return;
+  const { error } = await startHillTry(client, { ...mark, user: input.user, dealKey: input.dealKey, now: new Date().toISOString() });
+  if (error) console.warn(`[hills] try not started: ${error.message}`);
+}
 
 /**
  * This week's hill deal for a game: the stored one, or a fresh deal at Expert from the hill's seed, stored once (a
@@ -46,7 +71,7 @@ export async function weekHillDeal(
   if (!hasHill(type)) throw new Error(NO_HILL);
   const week = ukWeekKey(nowMs);
   const stored = await readHillDeal(client, type, week);
-  if (stored.error) throw new Error("This week’s hill didn’t load. Try again in a moment.");
+  if (stored.error) throw new Error(HILL_NOT_LOADED);
   let deal = stored.data;
   if (!deal) {
     const { dealOne } = await import("@/lib/duel/generate.server");
@@ -56,7 +81,7 @@ export async function weekHillDeal(
     const made = withSeededRandom(seed, () => dealOne(type, { bankSeed: seed, level: HILL_LEVEL }));
     const { pub, priv } = splitPuzzle(made);
     const saved = await storeHillDeal(client, type, week, { pub: pub as unknown as Record<string, unknown>, priv: priv as Record<string, unknown> });
-    if (saved.error || !saved.data) throw new Error("This week’s hill didn’t load. Try again in a moment.");
+    if (saved.error || !saved.data) throw new Error(HILL_NOT_LOADED);
     deal = saved.data;
   }
   return { pub: deal.pub as unknown as PuzzleData, priv: deal.priv, mark: hillMark(type, week) };
@@ -82,7 +107,7 @@ export function lockedHillAnswer(mark: unknown, puzzle: PuzzleData, nowMs: numbe
  */
 export async function recordHillOutcome(
   client: Db,
-  input: { playId: number; mark: unknown; game: string; nowMs?: number },
+  input: { playId: number; mark: unknown; game: string; tryKey?: string; nowMs?: number },
 ): Promise<HillRunOutcome | null> {
   const mark = parseHillMark(input.mark);
   if (!mark) return null;
@@ -93,6 +118,7 @@ export async function recordHillOutcome(
       game: mark.game,
       week: mark.week,
       rule: hillRule(mark.game),
+      ...(input.tryKey !== undefined ? { tryKey: input.tryKey } : {}),
       ...(input.nowMs !== undefined ? { now: new Date(input.nowMs).toISOString() } : {}),
     });
     if (error || !data) {
@@ -127,6 +153,9 @@ export async function hillBoard(client: Db, userId: string, input: unknown, nowM
   if (!hasHill(game)) return refusal("bad_board");
   if (!(await withinRateLimit(client, userId, LEADERBOARD_READ_LIMIT))) return refusal("busy");
   const week = ukWeekKey(nowMs);
+  const rule = hillRule(game as string);
+  // First, because it can put the viewer's own run on the board. Unread, the page just doesn't say.
+  const used = rule === "first" ? await readHillTryUsed(client, { game: game as string, week, user: userId, now: new Date(nowMs).toISOString() }) : null;
   const { data, error } = await readHillBoard(client, { viewer: userId, game: game as string, week, top: HILL_TOP });
   if (error || !data) return refusal("error");
   const rows = await withCards(client, [...data.top, ...(data.me ? [data.me] : [])]);
@@ -136,7 +165,8 @@ export async function hillBoard(client: Db, userId: string, input: unknown, nowM
       game: game as string,
       week,
       closesAt: hillWeekWindow(week).closesAt,
-      rule: hillRule(game as string),
+      rule,
+      ...(typeof used?.data === "boolean" ? { tried: used.data } : {}),
       top: rows.slice(0, data.top.length),
       me: data.me ? rows[data.top.length]! : null,
       total: data.total,

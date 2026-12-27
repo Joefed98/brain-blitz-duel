@@ -28,6 +28,7 @@ import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeIn, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, polygon, pulse, radial, rgba, ringPath, screenScale, screenScaleY, shards, softLight, span, strokeLight, TAU, trace,
   type Ctx, type Rgb, type Stops,
+  discharge,
 } from "./joulzArt.renderer";
 import {
   stormClear, stormHitsLeft, stormIsOut, stormLaneBand, stormLive, stormThreatAt, stormThreeOf, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CLOSE, STORM_DODGE_TICKS, STORM_F_SPENT, STORM_GHOST_OUT, STORM_H, STORM_LANES, STORM_LANE_COUNT, STORM_ORB, STORM_ORB_R,
@@ -1268,6 +1269,7 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   } else {
     const covered = s.cover > 0 && !still && Math.floor(s.cover / 4) % 2 === 0;
     if (!covered) drawFlow(c, sx, sy, trailOf(s), beat);
+    if (!still && !low) discharge(c, sx, sy, 27, hurt, RED);
     drawSpark(c, sx, sy, beat, still, covered ? 0.3 : 1);
     paintMoments(c, s, still);
   }

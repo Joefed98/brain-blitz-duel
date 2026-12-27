@@ -601,6 +601,7 @@ check(countsForPodiumRegular(liveSeat, 3) && !countsForPodiumRegular(liveSeat, 4
     for (let i = 0; i < 5 && !$("[data-rated-multi='final']"); i++) await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
     check($("[data-rated-ending='you-left']")?.textContent === "You left the match. It counts as a loss." && $("[data-joules]") === null, "final: for the leaver, W3c's words and no Joules line");
     await u2();
+    check((await import("../src/components/rated/multi/MultiScreens")).multiEndingLine({ leaverNames: [], youLeft: true, youDropped: true }) === "Your connection was gone too long. It counts as a loss.", "final: for the player whose connection went, that it did (Joe, 27 Dec 2026)");
     const { abortLine } = await import("../src/lib/rated/rules");
     const route = readFileSync("src/routes/rated.tsx", "utf8");
     check(/isAborted\(r\)/.test(route) && abortLine(["Sam"], false) === "Match cancelled: Sam left before it started. No rating change.", "an abort comes before any game: W3c's route shows its notice for every format (no standings or final screen)");

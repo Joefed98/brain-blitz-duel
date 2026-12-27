@@ -305,7 +305,7 @@ def _(r):
 # The Logic overhaul, session 1 (15 Nov 2026): placeholders for its new slots until Joe's ElevenLabs files
 # (docs/sound-cues/logic-elevenlabs.md).
 
-@sound("sudoku.clash", ["sudoku.clash"], "placeholder: a low, muted wooden knock, slightly off-key")
+@sound("sudoku.clash", ["sudoku.clash", "queens.clash"], "placeholder: a low, muted wooden knock, slightly off-key")
 def _(r):
     n = n_of(0.2)
     x = struck(WOOD, 210, 0, 0.12, n, r, 0.03) + struck(WOOD, 226, 0, 0.1, n, r, 0.03) * 0.6 + thump(140, 90, 0.05, n) * 0.5
@@ -411,7 +411,7 @@ def _(r):
     return room(x, r, 0.06, 0.08)
 
 
-@sound("nonogram.mark", ["nonogram.mark"], "a pencil tick: a light, dry scratch")
+@sound("nonogram.mark", ["nonogram.mark", "queens.cross"], "a pencil tick: a light, dry scratch")
 def _(r):
     n = n_of(0.07)
     s = svf(noise(n, r), 4200, 1.5) * env(n, 0.003, 0.06)
@@ -1208,7 +1208,7 @@ def _flips(r):
 W = "a placeholder for Joe's recording (docs/sound-cues/word-elevenlabs.md): "
 
 # Nucleus
-@sound("wordsmith.letter", ["wordsmith.letter"], W + "a soft key click as a letter rises out of the ring")
+@sound("wordsmith.letter", ["wordsmith.letter", "wordthief.letter"], W + "a soft key click as a letter rises out of the ring")
 def _(r):
     return _clack(1400, 0.05, 300)(r)
 
@@ -1264,12 +1264,12 @@ def _(r):
 
 
 # Interlock
-@sound("tilegrid.pick", ["tilegrid.pick"], W + "a tile lifted from the tray")
+@sound("tilegrid.pick", ["tilegrid.pick", "codebreaker.lift"], W + "a tile lifted from the tray")
 def _(r):
     return _clack(1100, 0.05, 320)(r)
 
 
-@sound("tilegrid.place", ["tilegrid.place"], W + "a wooden tile clacked onto its square")
+@sound("tilegrid.place", ["tilegrid.place", "codebreaker.place"], W + "a wooden tile clacked onto its square")
 def _(r):
     return _clack(820, 0.09, 240)(r)
 

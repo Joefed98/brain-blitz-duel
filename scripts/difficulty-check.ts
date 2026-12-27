@@ -268,7 +268,7 @@ check(Boolean(mine) && needs.every((f) => f !== undefined && f < mine!), `the le
 const sql = mine ? readFileSync(`supabase/migrations/${mine}`, "utf8").replace(/--.*$/gm, "") : "";
 check(!/\b(UPDATE|DELETE|DROP TABLE|DROP COLUMN|TRUNCATE)\b/i.test(sql) && /ADD COLUMN IF NOT EXISTS level/.test(sql), "the migration only adds (no row rewritten): the tournament level column and the name mapping");
 const practiceFns = readFileSync("src/lib/duel/practice.functions.ts", "utf8");
-check(/if \(level !== "classic"\) return \[\];/.test(practiceFns), "challenges stay on Normal: a run at any other level completes none");
+check(/if \(levelOf\(row\.level\) !== "classic"\) return \[\];/.test(practiceFns), "challenges stay on Normal: a run at any other level completes none"); // Changed 27 Dec 2026 (Joe's standing rule): #999 reads the level from the stored play on the same line; `level !==` before
 check(/modeLevel\("practice", data\.level \?\? null\)/.test(practiceFns) && /oneOf\(x, LEVELS, "level"\)/.test(practiceFns), "practice deals the level asked, validated as one of the four");
 
 /* ------------------------------------------------------------------ 6. the player's choice */

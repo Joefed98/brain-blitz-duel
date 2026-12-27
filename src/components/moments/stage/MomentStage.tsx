@@ -5,7 +5,8 @@
  *
  * - Reduce Motion: only the scene's held states, each a still picture, with a 120 ms cross-fade into each.
  * - Battery saver (and a phone the arcade has marked slow): the lights rest at each held state and cross-fade over
- *   200 ms. Battery saver also draws no sparks, arcs, rings or flashes; the pieces still move.
+ *   200 ms. Battery saver also draws no sparks, arcs, rings or flashes; the pieces still move
+ *   (not in a scene marked `stillOnSaver`, which shows only its held states, as for Reduce Motion).
  * - No WebGL, or its context lost: the still backdrop the results screens use, with the same pieces, words and times.
  */
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -172,8 +173,10 @@ export function MomentStage<D>({
   onTap?: (() => void) | undefined;
   children?: ReactNode;
 }) {
-  const reduced = useReducedMotion();
+  const still = useReducedMotion();
   const saver = useBatterySaver();
+  /** Only the held pictures. */
+  const reduced = still || (saver && scene.stillOnSaver === true);
   const [size, setSize] = useState(() => (typeof window === "undefined" ? { w: 390, h: 844 } : { w: window.innerWidth, h: window.innerHeight }));
   const [flat, setFlat] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -219,7 +222,7 @@ export function MomentStage<D>({
     const rests = saver || slow;
     const length = lengthOf(s, short);
     const holds = holdsOf(s, short);
-    const layers = [...box.querySelectorAll<HTMLElement>(".mstage-layer")].map((el) => makeLayer(el, env, ox, reduced ? "still" : saver, slow));
+    const layers = [...box.querySelectorAll<HTMLElement>(".mstage-layer")].map((el) => makeLayer(el, env, ox, still ? "still" : saver, slow));
     const first = layers[0]!;
     let rig = flat ? null : takeRig();
     if (rig && !reduced) host.append(rig.canvas);
@@ -326,7 +329,7 @@ export function MomentStage<D>({
       cancelArenaFrame(loop, frame);
       if (rig && rig.canvas.parentNode === host) rig.canvas.remove();
     };
-  }, [scene, data, short, env, ox, reduced, saver, flat]);
+  }, [scene, data, short, env, ox, reduced, still, saver, flat]);
 
   const layer = (key: number) => (
     <div key={key} className="mstage-layer">
@@ -344,7 +347,7 @@ export function MomentStage<D>({
       className="mstage"
       data-moment={scene.id}
       data-form={short ? "short" : "full"}
-      data-motion={reduced ? "reduced" : saver ? "battery" : "full"}
+      data-motion={still ? "reduced" : saver ? "battery" : "full"}
       data-overlay={overlay ? "" : undefined}
       data-inline={inline ? "" : undefined}
       data-skin-off=""

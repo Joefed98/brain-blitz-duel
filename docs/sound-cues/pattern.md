@@ -96,7 +96,7 @@ A swipe on the board (the Pattern redesign, 14 Dec 2026) is the same tilt as its
 | `laser.place` | A mirror or splitter is placed or moved | 180 ms |
 | `laser.turn` | A placed mirror is flipped | 180 ms |
 | `laser.fire` | The beam starts | As long as the shot travels (about 2 s on the intro example) |
-| `laser.gem` | One or more gems light during a shot | 260 ms |
+| `laser.gem` | Each gem the beam lights, a note higher each time | 260 ms |
 | `laser.bomb` | The beam hits a bomb (the miss's one sound) | 420 ms |
 | `laser.nearMiss` | A shot ends with every gem but one lit and no bomb ("1 gem dark", in place of `wrong`) | 600 ms |
 | `laser.outOfShots` | laserRev 4: the third shot fades without a solve; the board locks and says "Out of shots" | 528 ms |
@@ -131,7 +131,7 @@ A swipe on the board (the Pattern redesign, 14 Dec 2026) is the same tilt as its
 | `pipes.bubble` | The source bubbles as the solve fills the network (pipesRev 5) | 486 ms |
 | `pipes.undo` | Undo turns the last tile you turned back (the redesign, 14 Dec 2026; stand-in `blockparty.undo.mp3`) | 168 ms |
 | `pipes.reset` | Reset turns every tile back to the deal, after asking (stand-in `moment.undo.swipe.mp3`) | 323 ms |
-| `pipes.valve` | The win: the source's valve wheel turns as the water runs out through the network (silent until recorded) | 260 ms |
+| `pipes.valve` | The valve opens and the water runs: a tap, or by itself from pipesRev 7 (older rounds: the win) | 260 ms |
 | `pipes.leak` | The loss at the buzzer: the water stops at the breaks, the caps light and drip (stand-in `pipes.drain.mp3`) | 468 ms |
 
 ## Heave (`push`)

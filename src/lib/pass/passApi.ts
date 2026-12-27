@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
 import { checkOverride } from "@/lib/checkOverride";
-import { refreshIdentity } from "@/lib/identity/identityApi";
+import { notePaidOut } from "@/lib/identity/paidOut";
 
 import type { RoundResultRow } from "@/lib/duel/types";
 
@@ -140,7 +140,7 @@ export function usePass(ask: boolean = true): PhonePass {
 function paidOut(out: PassActionResult, earlier = false): PassActionResult {
   if (out.ok) {
     if (!earlier) showView(out.view);
-    void refreshIdentity();
+    notePaidOut();
   }
   return out;
 }

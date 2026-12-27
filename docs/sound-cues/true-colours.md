@@ -1,4 +1,6 @@
-# True Colours: sound slots (silent until recorded)
+# True Colours: sound slots
+
+> Joe's picks of 26 Dec 2026 are in (scripts/sound-wiring-dec27/); a slot in the table with `url: null` in the manifest is still silent.
 
 True Colours (Speed) joined the app on 18 Dec 2026. Each moment has its own slot in `src/lib/fx/manifest.ts` with
 `url: null`, so it plays nothing until Joe's file arrives; then save it as `public/sounds/<slot>.mp3`, point the slot's

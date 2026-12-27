@@ -27,6 +27,7 @@ import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   additive, boltMark, boltPath, clamp, clamp01, cutRect, dash, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, polygon, pulse as hump, radial, rgba, rrect, shards, span,
   screenScale, softLight, strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
+  discharge,
 } from "./joulzArt.renderer";
 import { boltsIn, keepIn, newBolts, stamp } from "./joulzKept.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
@@ -750,6 +751,7 @@ function turnSparks(c: Ctx, L: CtLayout, s: CtState): void {
     const cy = L.by + ((i - x) / CT_COLS + 0.5) * L.ch;
     const r = L.c * (0.32 + 0.08 * (age / 16));
     glow(c, cx, cy, L.c * 0.34, CYAN, 0.32 * a);
+    if (!reducedMotion() && !arcadeReducedEffects()) discharge(c, cx, cy, L.c * 0.32, age, CYAN);
     for (const side of [0, Math.PI]) {
       const from = side - 0.66 + age * 0.05;
       c.beginPath();

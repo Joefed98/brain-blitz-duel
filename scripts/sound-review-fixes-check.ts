@@ -142,53 +142,43 @@ const ATTENTION_ELEVENLABS = "waits for Joe's recording (docs/sound-cues/attenti
  * file lands, and the loop below fails if one stays after it has a file.
  */
 const NEW_PUZZLE_CUES = [
-  "blueprint.check", "blueprint.drop", "blueprint.lamp", "blueprint.lift", "blueprint.match", "blueprint.miss",
-  "codebreaker.check", "codebreaker.lift", "codebreaker.locked", "codebreaker.mark", "codebreaker.note", "codebreaker.place", "codebreaker.unlock",
-  "cups.lift", "cups.loss", "cups.pick", "cups.right", "cups.swap", "cups.win", "cups.wrong",
-  "landing.contact", "landing.divert", "landing.land", "landing.priority", "landing.warn",
-  "queens.clash", "queens.clear", "queens.cross", "queens.crown", "queens.reset", "queens.undo", "queens.loss", "queens.win",
-  "snap.deal", "snap.fail", "snap.finish", "snap.hit", "snap.miss", "snap.rule", "snap.wrong",
-  "trio.fail", "trio.finish", "trio.found", "trio.goal", "trio.pick", "trio.wrong",
-  "truecolours.loss", "truecolours.right", "truecolours.streak", "truecolours.timeout", "truecolours.win", "truecolours.wrong",
-  "untangle.clear", "untangle.drop", "untangle.lift", "untangle.pinned", "untangle.untangled",
-  "wordthief.bank", "wordthief.finish", "wordthief.goal", "wordthief.grow", "wordthief.letter", "wordthief.refused",
-  "bintoss.allBaskets", "bintoss.basket", "bintoss.hoopGlow", "bintoss.missBounce", "bintoss.perfect", "bintoss.wobble", "bintoss.finish",
-  "bullseye.bull", "bullseye.perfect", "bullseye.thud",
-  "commonground.loss", "commonground.pair", "commonground.win", "commonground.wrong",
-  "outpost.barrage", "outpost.bolt", "outpost.build", "outpost.chain", "outpost.freeze", "outpost.mortar", "outpost.pop", "outpost.upgrade", "outpost.fall", "outpost.heart", "outpost.ready", "outpost.send", "outpost.wave",
-  "puckrush.beat", "puckrush.buzzer", "puckrush.glide", "puckrush.goal", "puckrush.rail", "puckrush.save", "puckrush.shot",
-  "reactor.alarm", "reactor.cleared", "reactor.held", "reactor.meltdown", "reactor.missed", "reactor.restart", "reactor.slip", "reactor.step", "reactor.trip",
-  "roundtrip.clear", "roundtrip.close", "roundtrip.join", "roundtrip.loss", "roundtrip.undo", "roundtrip.win",
-  "swerve.break", "swerve.cleanRun", "swerve.fire", "swerve.hullBreached", "swerve.lanceFire", "swerve.nearMiss", "swerve.shards", "swerve.shieldHit", "swerve.split",
-  "vertigo.boost", "vertigo.cell", "vertigo.fall", "vertigo.gem", "vertigo.hop", "vertigo.hum", "vertigo.land",
-  "chargebank.bank", "chargebank.buzzer", "chargebank.charge", "chargebank.clutch", "chargebank.fizzle", "chargebank.light", "chargebank.surge", "chargebank.wipe",
-  "circuit.burn", "circuit.dead", "circuit.fresh", "circuit.launch", "circuit.overdrive", "circuit.refused", "circuit.stillLive", "circuit.turn",
-  "divide.beacon", "divide.chain", "divide.claim", "divide.close", "divide.cut", "divide.leave", "divide.lost", "divide.patrol", "divide.target", "divide.turn", "divide.won",
-  "storm.bolt", "storm.cell", "storm.close", "storm.closingRing", "storm.hit", "storm.lanes", "storm.outlasted", "storm.rise", "storm.struck", "storm.sweep", "storm.warn",
+  "codebreaker.locked", "codebreaker.unlock",
+  "cups.loss", "cups.win",
+  "queens.loss", "queens.win",
+  "snap.fail", "snap.finish",
+  "trio.fail", "trio.finish",
+  "truecolours.loss", "truecolours.win",
+  "untangle.untangled",
+  "wordthief.finish",
+  "bintoss.allBaskets", "bintoss.hoopGlow", "bintoss.perfect", "bintoss.finish",
+  "bullseye.perfect",
+  "commonground.loss", "commonground.win",
+  "outpost.fall",
+  "puckrush.buzzer",
+  "reactor.held", "reactor.meltdown",
+  "roundtrip.loss", "roundtrip.win",
+  "swerve.cleanRun", "swerve.hullBreached",
+  "chargebank.buzzer",
+  "circuit.dead", "circuit.stillLive",
+  "divide.lost", "divide.won",
+  "storm.outlasted", "storm.struck",
 ];
 const NEW_PUZZLE_CUES_PENDING = "a new puzzle game's cue waits for its recording (url null: silent until its file is set)";
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
-  "pairmatch.turnOver": "waits for its recording; plays pairmatch.flip until then",
-  "maze.gateShut": "waits for its recording; plays maze.bump until then",
-  "maze.gatePass": "waits for its recording; plays the shared tick until then",
-  "bomb.clueDone": "waits for its recording; plays the shared tick until then",
   "bomb.caseSafe": "waits for its recording; plays bomb.solve until then",
   "bomb.blast": "waits for its recording; plays pz_bomb_explode until then",
-  "pipes.valve": "waits for its recording (silent until its file is set)",
   "blockparty.finish": "waits for its recording (silent until its file is set)",
   // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
   // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
   // breaker.laser, breaker.multiball, rally.hit, rally.edgeSave, burst.shot, burst.hit, burst.powerUp and pyramid.undo.
-  "laser.gem": "Lightbender's gem plays its own pz_laser_gem recording on the same beam step",
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Pattern overhaul): gravity.tilt now has a
   // file of its own (the library's marble roll, looped while the balls move), so it no longer needs an exemption.
   "clayshoot.shatter": "Pull!'s clay plays its own pz_clay_hit recording",
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): clayshoot.goldShatter has its
   // own file now (docs/sound-cues/speed-overhaul.md), so it is no longer a played slot without one.
   "clayshoot.goldSparkle": "the tail of clayshoot.finalBurst is still sounding (silent by design)",
-  "tendrop.refused": "a wrong-move shake: the quiet wrong (job 2's rule; it played the tap tick)",
   "equation.advance": "a stage moment: keeps the shared stage_complete (one sound for every stage game, a decision for Joe)",
   // Changed with Joe's approval, 16 Nov 2026 (follows approved overhaul): numline.line is no longer
   // played; Ballpark's stage moment plays its own numline.stageClear (NumberStage), so its exemption is retired.
@@ -226,14 +216,10 @@ const EXEMPT: Record<string, string> = {
   "bastion.weakTing": ACTION_ELEVENLABS,
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the other five Action games'
   // new slots wait for Joe's ElevenLabs files the same way (docs/sound-cues/action-elevenlabs.md).
-  "ricochet.fallWhistle": ACTION_ELEVENLABS,
   "ricochet.flowBreak": ACTION_ELEVENLABS,
-  "ricochet.scuff": ACTION_ELEVENLABS,
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the stage-2 effects' slots,
   // now fired, wait for Joe's files the same way.
-  "flip.sweetGold": ACTION_ELEVENLABS,
   "ricochet.scrollTally": ACTION_ELEVENLABS,
-  "ricochet.lanternSway": ACTION_ELEVENLABS,
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
 };
 const needed: string[] = [];

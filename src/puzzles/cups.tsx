@@ -46,7 +46,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { SoundId } from "@/lib/fx/manifest";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
-import { playSound } from "@/lib/sound";
+import { playGameCue } from "@/lib/sound";
 import { CupsBox, showCupsRun } from "./cupsBox";
 import { cupsTable, cupsTableArt, cupsTableX, drawCupsTable, type TableCup, type TablePicture } from "./cupsTable";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -57,9 +57,9 @@ const FINISH_MS = { win: 3_900, loss: 3_500 } as const;
 /** A result's cups lift over this long (ms). */
 const RESULT_LIFT_MS = 400;
 
-/** A moment's own sound (silent slots until Joe's recordings: src/lib/fx/manifest.ts, docs/sound-cues/three-cups.md). */
+/** A moment's own sound (src/lib/fx/manifest.ts, docs/sound-cues/three-cups.md). */
 function cupsSound(cue: SoundId, volume = 0.7): void {
-  playSound(cue, volume);
+  playGameCue(cue, volume);
 }
 
 /* ================================ The board ================================ */
@@ -272,7 +272,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     return () => window.removeEventListener("keydown", onKey);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The moments' sounds (silent slots for now): a cup lifting on the charge, each move, a round's result.
+  // The moments' sounds (docs/sound-cues/three-cups.md): a cup lifting on the charge, each move, a round's result.
   const heard = useRef("");
   useEffect(() => {
     if (!deal || !replay || end) return;
@@ -498,7 +498,7 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
       />
       <RevealPanel title={cupsHeatOf(puzzle) ? "Each heat" : "Each shuffle"} testId="cups">
         <RevealPips testId="cups" label={cupsHeatOf(puzzle) ? "Your picks, heat by heat" : "Your picks, shuffle by shuffle"} pips={pips} groups={4} />
-        <RevealCaption>{`${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
+        <RevealCaption>{cupsHeatOf(puzzle) ? "More cups and more swaps as it goes on · same heats for everyone" : `${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
       </RevealPanel>
       {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}
     </>
@@ -511,7 +511,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (!deal) return null;
   const limit = cupsTimeLimitMs(deal);
   const r = replayCups(deal, decodeCupsLog(answer ?? "", limit).picks, limit);
-  return count(r.correct, deal.rounds.length, "rounds right", { one: "round right" });
+  return cupsHeatOf(deal) ? count(r.correct, deal.rounds.length, "heats right", { one: "heat right" }) : count(r.correct, deal.rounds.length, "rounds right", { one: "round right" });
 }
 
 export const cupsPuzzle: PuzzleDefinition = {

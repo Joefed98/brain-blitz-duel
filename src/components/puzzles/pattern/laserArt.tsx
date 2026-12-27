@@ -308,7 +308,7 @@ export function useLaserCues({
       else if (placed.some((piece) => was.has(piece.cell) && was.get(piece.cell) !== piece.kind)) soundCue("laser.turn");
     }
     if (firing && !before.firing) soundCue("laser.fire");
-    if (firing && litCount > before.litCount) soundCue("laser.gem");
+    // Each gem lit is laser.gem, a note higher each time, from the stage (puzzles/laser.tsx).
     if (bombHit && !before.bombHit) soundCue("laser.bomb");
   }, [live, placed, firing, litCount, bombHit]);
 }

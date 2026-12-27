@@ -20,5 +20,7 @@ export const crowdTicketFn = createServerFn({ method: "POST" })
     const { askForSeat } = await import("../attempt/attempt.server");
     const client = await adminDb();
     if (!(await askForSeat(client, data.roomId, data.round, context.userId))) return { ok: false, message: "That round is over." };
-    return crowdTicketFor(client, { userId: context.userId }, data.roomId, data.round, { secret, match: await isMatchRoom(client, data.roomId), now: Date.now() });
+    const ticket = await crowdTicketFor(client, { userId: context.userId }, data.roomId, data.round, { secret, match: await isMatchRoom(client, data.roomId), now: Date.now() });
+    if (ticket.ok) await (await import("@/lib/rated/rated.server")).noteSignOfLife(client, { roomId: data.roomId }, context.userId);
+    return ticket;
   });

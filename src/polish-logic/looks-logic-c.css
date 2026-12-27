@@ -108,7 +108,8 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: var(--look-actions-bottom, 4px);
+  /* Keep the ledge in the decorative strip, with the whole key above it. */
+  bottom: calc(var(--look-actions-bottom, 4px) + 4px);
   height: var(--look-btn-h, 49px);
   margin: 0;
   padding: 0;
@@ -191,8 +192,12 @@
 [data-puzzle-surface] .lc-btn[data-puzzle-action][data-puzzle-icon]::before {
   display: none;
 }
-.lc-actions .lc-btn:active:not(:disabled) {
-  transform: translateY(2px);
+[data-logic-stage] .lc-actions .lc-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: inset 0 3px 4px var(--look-btn-ledge), 0 1px var(--look-btn-ledge) !important;
+}
+.lc-actions .lc-btn:active:not(:disabled) > .lc-btn-face {
+  translate: 0 2px;
 }
 /* Nothing to undo yet: the same button in full white, as the signed start pictures draw it; it is quieter only under a loss. */
 .lc-actions .lc-btn:disabled {

@@ -166,8 +166,9 @@
     0 5px 4px 0 rgb(0 0 0 / 0.32) !important; /* design-lint-ignore: the button's own shadow */
 }
 .lb-dock > .lb-btn.lb-btn.lb-btn:active:not(:disabled) {
-  translate: 0 2px;
-  box-shadow: 0 0 0 0.8px var(--lb-btn-edge), 0 1px 0 0.4px var(--lb-btn-ledge) !important;
+  /* The shadow recedes, the full tap area stays above the home strip. */
+  padding-top: 3px;
+  box-shadow: inset 0 3px 4px var(--lb-btn-dark), 0 0 0 0.8px var(--lb-btn-edge), 0 1px 0 0.4px var(--lb-btn-ledge) !important;
 }
 .lb-dock > .lb-btn.lb-btn.lb-btn:disabled {
   cursor: default;

@@ -41,7 +41,8 @@ let arcadeHeaders = 0;
 // Phones from the smallest supported to the tallest, plus a laptop window.
 /** Games whose signed picture draws its controls in the world: the touch areas over them, by name (24 Dec 2026). */
 const PICTURE_CONTROLS: Record<string, string[]> = {
-  swerve: ["Lance", "Fire"],
+  // Changed 27 Dec 2026 (Joe's standing rule): on swerveRev 5 the gun fires itself, so the picture draws the Lance alone; before: ["Lance", "Fire"].
+  swerve: ["Lance"],
   minigolf: ["Putt", "Chip", "Map"],
   touchdown: ["Thrust"],
   outpost: ["Bolt", "Frost", "Mortar", "Send early"],
