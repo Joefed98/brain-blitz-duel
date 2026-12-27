@@ -32,7 +32,7 @@ DATA = ROOT / "src/design/art/trophyArt.data.ts"
 PODIUM_W = 640
 # award id (podiumAwards.ts) -> the approved option's render
 AWARD_FILES = {"fastest": "award-fastest-a", "perfect": "award-perfectionist-a", "comeback": "award-comeback-b"}
-QUALITY = 88
+QUALITY = 75 if "--competition" in sys.argv else 88
 PORTRAITS = ROOT / "docs/design/captain-shop-dec26/joe"
 CAPTAIN_FILES = {"ready": "ready-b.webp", "win": "win-a.webp"}
 

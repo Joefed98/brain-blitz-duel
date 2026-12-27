@@ -41,6 +41,28 @@ export function cutOut(name: string, gl: HTMLCanvasElement, ax: number, ay: numb
 /** Packs the cuts in rows, tallest first, and leaves the sheet for the tool. */
 export function pack(cuts: Cut[], width: number, quality: number, extra: Record<string, { note: string; value: Record<string, number[]> }> = {}): void {
   const at: Record<string, number[]> = {};
+  // One of the cast: the Captain's own sheet stands, so each cut is laid by its anchor where his lies. The figure and its
+  // scale must be his to a pixel; only how far the faint glow round him reaches may differ, and what lies outside is cut off.
+  const his = (window as unknown as { __HIS?: Record<string, readonly number[]> | null }).__HIS;
+  if (his) {
+    const sheet = document.createElement("canvas");
+    sheet.width = Math.max(...Object.values(his).map((c) => c[0]! + c[2]!));
+    sheet.height = Math.max(...Object.values(his).map((c) => c[1]! + c[3]!));
+    const g = sheet.getContext("2d")!;
+    for (const c of cuts) {
+      const [px, py, w, h, ax, ay, ppm] = his[c.name] as [number, number, number, number, number, number, number];
+      const dx = ax - c.ax, dy = ay - c.ay, over = [dx, dy, c.image.width + dx - w, c.image.height + dy - h];
+      if (Math.abs(ppm - c.ppm) > 0.1 || Math.abs(dx - Math.round(dx)) > 0.11 || Math.abs(dy - Math.round(dy)) > 0.11 || over.some((v) => Math.abs(v) > 6)) throw new Error(`${c.name}: not where the Captain's is (${over.map((v) => v.toFixed(1)).join(", ")} px)`);
+      g.save();
+      g.beginPath();
+      g.rect(px, py, w, h);
+      g.clip();
+      g.drawImage(c.image, px + Math.round(dx), py + Math.round(dy));
+      g.restore();
+    }
+    (window as unknown as { __sheet: unknown }).__sheet = { webp: sheet.toDataURL("image/webp", quality), cuts: Object.fromEntries(cuts.map((c) => [c.name, his[c.name]!])), w: sheet.width, h: sheet.height, extra };
+    return;
+  }
   let x = 0, y = 0, row = 0;
   const order = [...cuts].sort((a, b) => b.image.height - a.image.height);
   const put = order.map((c) => {

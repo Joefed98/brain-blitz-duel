@@ -8,8 +8,10 @@
  *   drawCaptain2D(g, run, x, groundY, { height: 62 });
  *   drawCaptain2D(g, climb, vineX, handY, { height: 62, hold: "handL" });
  *
- * A pose is drawn once at the size it is seen and kept as a picture, so a frame costs one drawImage. Display only.
+ * A pose is drawn once at the size it is seen and kept as a picture, so a frame costs one drawImage. Display only. Where the
+ * scene draws a player who chose one of the cast (cast/cast.ts `withCharacter`), the kept picture is him in that suit.
  */
+import { dress, suitFor } from "./cast/castSuit.renderer";
 import { CAPTAIN_FINISH } from "./captainFinish.data";
 
 export type CaptainPlace = "handL" | "handR" | "soleL" | "soleR" | "head" | "chest" | "hip";
@@ -45,14 +47,16 @@ function fill(g: CanvasRenderingContext2D, d: CaptainDrawing, scale: number): vo
   }
 }
 
-const kept = new WeakMap<CaptainDrawing, Map<number, HTMLCanvasElement>>();
+const kept = new WeakMap<CaptainDrawing, Map<number | string, HTMLCanvasElement>>();
 /** His picture at `scale` device pixels to one of the drawing's, in steps, so a gently moving camera reuses it. */
 function picture(d: CaptainDrawing, scale: number): { image: HTMLCanvasElement; scale: number } | null {
   if (typeof document === "undefined") return null;
   const step = 2 ** (Math.ceil(Math.log2(Math.max(0.02, Math.min(4, scale))) * 4) / 4);
   let sizes = kept.get(d);
   if (!sizes) kept.set(d, (sizes = new Map()));
-  let image = sizes.get(step);
+  const suit = suitFor(d.name);
+  const key = suit ? `${suit.who}:${step}` : step;
+  let image = sizes.get(key);
   if (!image) {
     const [x0, y0, x1, y1] = d.box as readonly [number, number, number, number];
     image = document.createElement("canvas");
@@ -63,8 +67,9 @@ function picture(d: CaptainDrawing, scale: number): { image: HTMLCanvasElement; 
     g.scale(step, step);
     g.translate(MARGIN - x0, MARGIN - y0);
     fill(g, d, step);
+    if (suit) dress(g, suit, step, MARGIN - x0, MARGIN - y0);
     if (sizes.size >= 3) sizes.delete(sizes.keys().next().value!);
-    sizes.set(step, image);
+    sizes.set(key, image);
   }
   return { image, scale: step };
 }

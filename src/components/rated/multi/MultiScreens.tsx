@@ -1,3 +1,5 @@
+import { PodiumBlock } from "@/design/art";
+import { PlaceDisc } from "@/components/app/TabIcons";
 /**
  * Rated 4- and 8-player matches: the three screens (wave 3, session W3d; docs/mockups/wave-3/08, 09, 10, read with
  * wave 2's identity: avatars, the five-tab bar and the Joules line win where the mockups differ). Presentational only:
@@ -275,7 +277,7 @@ export function MultiStandings({
               data-left={seat.left ? "" : undefined}
             >
               <span className="jz-score-s rm-place" data-medal-place={row.place <= 3 && !seat.left ? row.place : undefined}>
-                {seat.left ? "–" : row.place}
+                {seat.left ? "–" : row.place <= 3 ? <PlaceDisc place={row.place} label={ordinal(row.place)} /> : row.place}
               </span>
               <Move row={row} />
               <SeatDisc seat={seat} size={32} />
@@ -401,12 +403,13 @@ export function MultiFinal({
                     <Change change={changes.get(row.seatId)!} />
                   </span>
                 ) : null}
-                <Medal place={row.place} shared={shared(row.place)} size="m" />
-                <span className="rm-block-step jz-cut-sm" data-step={row.place}>
-                  <span className="jz-score-m" data-points>
-                    {row.points}
-                  </span>
-                </span>
+                <Medal family="orbit" place={row.place} shared={shared(row.place)} size="m" />
+                <div className="rm-block-step" data-step={row.place}>
+                  <PodiumBlock
+                    place={row.place as 1 | 2 | 3}
+                    panel={<span className="pod-total" data-points>{row.points}</span>}
+                  />
+                </div>
               </li>
             );
           })}

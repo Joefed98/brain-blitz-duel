@@ -103,6 +103,7 @@ const check = (ok: boolean, what: string) => {
     "shop.tsx": "tab: Shop (with its switch); More: Joulz Plus",
     "more.tsx": "redirects to /profile (You)", // Changed with Joe's approval, 21 Nov 2026
     "profile.tsx": "avatar (an account); More: Profile",
+    "squad.tsx": "You: Squad",
     "friends.tsx": "More: Friends; Profile's Friends",
     "leaderboards.tsx": "More: Leaderboards",
     "daily.tsx": "More: Daily; Home's Daily cards",

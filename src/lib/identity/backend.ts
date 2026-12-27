@@ -26,6 +26,7 @@ export type ItemSource =
   | "earned-season-peak-tier"
   | "earned-founding-player"
   | "earned-top-500"
+  | "earned-placement"
   | string;
 
 export interface CatalogueItem {
@@ -79,11 +80,12 @@ export const LOADOUT_SLOTS: readonly LoadoutSlot[] = [
  * `game-skin:<game>` and `world-theme:<game>` (src/lib/economy/slots.ts LOADOUT_SLOTS). A1's equip() takes them as it
  * takes the card slots; the server checks the item is owned and belongs in that slot.
  */
-export type LookSlot = "card-back" | `game-skin:${string}` | `world-theme:${string}`;
-export const isLookSlot = (slot: string): slot is LookSlot => /^(game-skin|world-theme):[a-z]+$|^card-back$/.test(slot);
-/** Every game-look slot: the card back, then each skinnable game's skin and world theme. */
+export type LookSlot = "card-back" | "character" | `game-skin:${string}` | `world-theme:${string}`;
+export const isLookSlot = (slot: string): slot is LookSlot => /^(game-skin|world-theme):[a-z]+$|^(card-back|character)$/.test(slot);
+/** Every game-look slot: the card back, the character (the Squad page's), then each skinnable game's skin and world theme. */
 export const LOOK_SLOTS: readonly LookSlot[] = [
   "card-back",
+  "character",
   ...(Object.keys(SKIN_GAME_NAMES) as SkinnableGame[]).flatMap((g): LookSlot[] => [`game-skin:${g}`, `world-theme:${g}`]),
 ];
 /** Any slot Customise saves through equip(). */

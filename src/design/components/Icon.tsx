@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
 import { ICON_BODIES, ICON_LABELS, type IconName } from "../icons/icons.data";
 
 export type { IconName };
@@ -19,7 +20,7 @@ export { ICON_LABELS };
 /**
  * One Joulz icon (docs/icons/README.md; icon swap, 7 Nov 2026): the approved 24 × 24 drawing, 2 px stroke in
  * currentColor, inlined from src/design/icons/icons.data.ts (built from docs/icons/svg/ by
- * `bun scripts/icons-build.ts`), so nothing is fetched.
+ * `bun scripts/icons-build.ts`), except for the rendered Cut Gold star.
  *
  * - `size`: 18, 20, 22 or 24 px only (the stroke is never scaled differently); set inline, so it wins over any
  *   older `svg` size rule round it.
@@ -59,7 +60,9 @@ export function Icon({
       style={{ width: size, height: size, ...style }}
       focusable="false"
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-      dangerouslySetInnerHTML={ICON_HTML[name]}
-    />
+      dangerouslySetInnerHTML={name === "star" ? undefined : ICON_HTML[name]}
+    >
+      {name === "star" ? <image href={SHOP_KIT_ART.star.urls[1]} width="24" height="24" /> : null}
+    </svg>
   );
 }

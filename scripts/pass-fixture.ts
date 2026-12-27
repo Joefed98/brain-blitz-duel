@@ -29,7 +29,7 @@ export function passFixture(opts: { level?: number; premium?: boolean; withdrawn
   const premium = opts.premium ?? false;
   // The catalogue's names, games, kinds and rarities, as the server's pass view carries them (pass.server.ts).
   const items = new Map(
-    (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: { id: string; kind: string; name: string; game: string | null; rarity: string | null }[] }).items.map((i) => [i.id, i]),
+    ["docs/art/wave-2/catalogue.json", "docs/art/wave-6/catalogue.json"].flatMap((f) => (JSON.parse(readFileSync(f, "utf8")) as { items: { id: string; kind: string; name: string; game: string | null; rarity: string | null }[] }).items).map((i) => [i.id, i]),
   );
   const cell = (track: "free" | "premium", l: number): PassCell | null => {
     const r = rw.rewardAt(track, l);

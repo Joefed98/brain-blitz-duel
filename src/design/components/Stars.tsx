@@ -1,3 +1,7 @@
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
+
+export const earnedStar = { backgroundImage: `url("${SHOP_KIT_ART.star.urls[1]}")` };
+
 /**
  * Stars. Since wave 2 C1a (11 Nov 2026) a game's stars are one per level, Easy, Classic and Hard, each earned by a
  * score of 175 or more on that level (src/lib/practice/progressRules.ts) and drawn in gold when earned (`levels`).
@@ -44,6 +48,7 @@ export function Stars({
             <span
               key={level}
               data-level={level}
+              style={levels[level] ? earnedStar : undefined}
               data-on={levels[level] ? "" : undefined}
               data-current={current === level ? "" : undefined}
             />
