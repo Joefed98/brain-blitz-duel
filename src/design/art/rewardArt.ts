@@ -1,4 +1,4 @@
-import { prizeUrl } from "./prizes";
+import { prizeUrl } from "./prizeUrl";
 /**
  * The badge and emblem renders (S5 step 2, PR B): Blender renders of the approved art in public/identity/, each URL
  * carrying its file's content hash. A piece without a render answers null, and its caller draws the approved SVG.
@@ -28,4 +28,9 @@ export function emblemRender(tier: string): string | null {
 /** The Top 500 emblem: its render, else the approved 28 px SVG. */
 export function top500EmblemUrl(): string {
   return emblemRender("top500") ?? "/art/emblems/top-500.svg";
+}
+
+/** Keep the cyan corona visible even in a bronze frame, on screen and in shares. */
+export function cardPinTint(slug: string, frameTint: string): string {
+  return slug === "lightning-strikes" ? "none" : frameTint;
 }

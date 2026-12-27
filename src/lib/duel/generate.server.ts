@@ -209,6 +209,8 @@ import { generateSprintLive } from "./sprint.server";
 import { generateRoundTrip } from "./roundTrip.server";
 import { generateTrueColours } from "./trueColours.server";
 import { generateLanding } from "./landing.server";
+import { generateOneMatch } from "./onematch.server";
+import { generateTightFit } from "./tightfit.server";
 import { generateCodebreaker } from "./codebreaker.server";
 import { generateBlueprint } from "./blueprint.server";
 import { dealUntangle } from "./untangleDeal.server";
@@ -650,6 +652,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Landing Lights (Dec 2026): the arrival schedule from the room seed (salted by type), at the room's level, proved by
   // the deal's own planner (lib/arcade/landingDeal.ts).
   if (type === "landing") return generateLanding(gameSeed(type, context), context.level ?? "normal");
+  // One Match and Tight Fit (Dec 2026): the boards and the walls from the room seed (salted by type), at the room's level.
+  if (type === "onematch") return generateOneMatch(gameSeed(type, context), context.level ?? "normal");
+  if (type === "tightfit") return generateTightFit(gameSeed(type, context), context.level ?? "normal");
   // Codebreaker (Dec 2026, codebreakerRev 1, born on the standard): the code from the room seed (salted by type) at the level.
   if (type === "codebreaker") return (dealsAgreed("codebreaker") ? dealCodebreakerAgreed : generateCodebreaker)(gameSeed(type, context), context.level ?? null);
   // Blueprint (Dec 2026, blueprintRev 1, born on the standard): the target stack from the room seed (salted by type) at the level.

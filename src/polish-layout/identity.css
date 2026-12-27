@@ -33,17 +33,6 @@
 .jz-coin {
   flex: none;
 }
-.jz-coin-face {
-  fill: var(--jz-gold);
-}
-.jz-coin-ring {
-  fill: none;
-  stroke: var(--jz-gold-ledge);
-  stroke-width: 1.2;
-}
-.jz-coin-bolt {
-  fill: var(--jz-on-gold);
-}
 
 /* ------------------------------------------------------------------ the Shop shell */
 .shop-head {

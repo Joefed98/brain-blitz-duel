@@ -32,6 +32,8 @@ import { GR2_CHECKPOINT_INTERVAL, goldrush2Checkpoint } from "@/lib/arcade/goldr
 import { HOMERUN_CHECKPOINT_INTERVAL, homerunCheckpoint } from "@/lib/arcade/homerun";
 import { HR_CHECKPOINT_INTERVAL, hoverRaceCheckpoint } from "@/lib/arcade/hoverRace";
 import { INK_CHECKPOINT_INTERVAL, inkCheckpoint } from "@/lib/arcade/inkBridge";
+import { OM_CHECKPOINT_INTERVAL, oneMatchCheckpoint } from "@/lib/arcade/onematch";
+import { TF_CHECKPOINT_INTERVAL, tightFitCheckpoint } from "@/lib/arcade/tightfit";
 import { LL_CHECKPOINT_INTERVAL, landingCheckpoint } from "@/lib/arcade/landing";
 import { MAHJONG_CHECKPOINT_INTERVAL, mahjongCheckpoint } from "@/lib/arcade/mahjong";
 import { MATCHUP_CHECKPOINT_INTERVAL, matchupCheckpoint } from "@/lib/arcade/matchup";
@@ -87,6 +89,8 @@ import { encodeGoldrush2Run } from "@/lib/duel/goldrush2";
 import { encodeHomerunRun } from "@/lib/duel/homerun";
 import { encodeHoverRaceRun } from "@/lib/duel/hoverRace";
 import { encodeInkBridgeRun } from "@/lib/duel/inkBridge";
+import { encodeOneMatchRun } from "@/lib/duel/onematch";
+import { encodeTightFitRun } from "@/lib/duel/tightfit";
 import { encodeLandingRun } from "@/lib/duel/landing";
 import { encodeMahjongRun } from "@/lib/duel/mahjong";
 import { encodeMatchupRun } from "@/lib/duel/matchup";
@@ -196,6 +200,8 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   chargebank: { stage: "chargebank", names: ["chargebankCheckpointOf", "CB_CHECKPOINT_INTERVAL", "encodeChargebankRun"], checkpoint: chargebankCheckpointOf, interval: CB_CHECKPOINT_INTERVAL, encode: (run) => encodeChargebankRun(run) },
   circuit: { stage: "circuit", names: ["ctCheckpoint", "CT_CHECKPOINT_INTERVAL", "encodeCircuitRun"], checkpoint: ctCheckpoint, interval: CT_CHECKPOINT_INTERVAL, encode: (run) => encodeCircuitRun(run) },
   landing: { stage: "landing", names: ["landingCheckpoint", "LL_CHECKPOINT_INTERVAL", "encodeLandingRun"], checkpoint: landingCheckpoint, interval: LL_CHECKPOINT_INTERVAL, encode: (run) => encodeLandingRun(run) },
+  onematch: { stage: "onematch", names: ["oneMatchCheckpoint", "OM_CHECKPOINT_INTERVAL", "encodeOneMatchRun"], checkpoint: oneMatchCheckpoint, interval: OM_CHECKPOINT_INTERVAL, encode: (run) => encodeOneMatchRun(run) },
+  tightfit: { stage: "tightfit", names: ["tightFitCheckpoint", "TF_CHECKPOINT_INTERVAL", "encodeTightFitRun"], checkpoint: tightFitCheckpoint, interval: TF_CHECKPOINT_INTERVAL, encode: (run) => encodeTightFitRun(run) },
   divide: { stage: "divide", names: ["divideCheckpoint", "DIVIDE_CHECKPOINT_INTERVAL", "encodeDivideRun"], checkpoint: divideCheckpoint, interval: DIVIDE_CHECKPOINT_INTERVAL, encode: (run) => encodeDivideRun(run) },
 };
 

@@ -8,6 +8,8 @@
 
 import { beatCheckpoint } from "./beat";
 import { landingCheckpoint } from "./landing";
+import { oneMatchCheckpoint } from "./onematch";
+import { tightFitCheckpoint } from "./tightfit";
 import { binTossCheckpoint } from "./binToss";
 import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
@@ -161,6 +163,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
+  onematch: oneMatchCheckpoint,
+  tightfit: tightFitCheckpoint,
   goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
   fragile: fragileCheckpoint,

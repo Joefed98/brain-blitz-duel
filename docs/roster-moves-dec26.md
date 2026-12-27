@@ -47,8 +47,8 @@ To move a game later, add or remove its id in one of those lists. Every deal rea
 | Hundred Metres | Unchanged | Nothing. |
 
 **27 Dec 2026:** Past Lives and Return to Sender, two new Action games, start on the practice only shelf (Joe), beside Who Blows
-First, Stampede, Fragile and Bring It Down, so it holds 9 games: playable in Practice, where their stars, bests and challenges count, and dealt nowhere else.
-These two take the star total from 333 to 339 (`20261228110000_new_games_star_total.sql`, shared by all the new games).
+First, Stampede, Fragile, Bring It Down, One Match and Tight Fit, so it holds 11 games: playable in Practice, where their stars, bests and challenges count, and dealt nowhere else.
+These two take the star total from 339 to 345 (`20261228110000_new_games_star_total.sql`, shared by all the new games).
 
 What follows from the moves:
 
@@ -227,3 +227,10 @@ Two new games join the practice only shelf (Joe, 27 Dec 2026): their ids are in 
 They are in Practice with their stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them. The
 playable games go from 107 to 109 and the star total from 321 to 327. Nothing a room offers changes: its lists and its most rounds
 are as in part 3. To deal one of them everywhere later, take its id out of the list.
+
+## 7. New games that start on the practice only shelf (27 Dec 2026)
+
+**One Match** and **Tight Fit** (`docs/arcade-standard/onematch.md`, `tightfit.md`) join `PRACTICE_ONLY_TYPES` as they arrive (Joe,
+27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
+match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 333 to 339.
+To deal one later, take its id out of the list.

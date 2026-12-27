@@ -78,6 +78,8 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   orbit: "Orbit",
   pairmatch: "Matchmaker",
   landing: "Landing Lights",
+  onematch: "One Match",
+  tightfit: "Tight Fit",
   pipes: "Pipeline",
   push: "Heave",
   rally: "Rally",

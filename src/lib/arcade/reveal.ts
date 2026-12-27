@@ -683,6 +683,23 @@ const BUILDERS: Record<string, Builder> = {
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
   }),
+  // One Match and Tight Fit (Dec 2026; the lines come from the standard's parts).
+  onematch: (r, s) => ({
+    axis: { value: n(r, "blown"), max: n(r, "of"), label: "Bombs" },
+    lines: [`${n(r, "blown")} of ${n(r, "of")} bombs → ${s}`],
+    tiles: [{ label: "Boards cleared", value: `${n(r, "sweeps")} / ${n(r, "boardCount")}` }],
+    outcome: n(r, "blown") >= n(r, "of") ? "finish" : "time",
+  }),
+  tightfit: (r, s) => ({
+    axis: { value: n(r, "passed"), max: n(r, "wallCount"), label: "Walls" },
+    lines: [`${n(r, "passed")} of ${n(r, "wallCount")} walls → ${s}`],
+    tiles: [
+      { label: "Fewest turns", value: String(n(r, "neat")) },
+      { label: "Shields left", value: String(n(r, "shields")) },
+      { label: "Time", value: sec(n(r, "endedSeconds")) },
+    ],
+    outcome: b(r, "won") ? "finish" : "crash",
+  }),
   // The run carries no stamp of its own: its state does.
   mahjong: (r, s) => (mahjongBridged((r["state"] as MahjongState | undefined)?.rev) ? mahjongBridges6(r, r["state"] as MahjongState, s) : {
     axis: { value: n(r, "pairs"), max: 36, label: "Pairs" },
