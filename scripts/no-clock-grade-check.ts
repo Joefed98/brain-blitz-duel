@@ -43,7 +43,7 @@ const deal = (type: PuzzleType, level: Level, seed: number): PuzzleData => withS
 /* 1. The list. */
 ok(NO_CLOCK_TYPES.length === 46 && new Set(NO_CLOCK_TYPES).size === 46, `46 puzzles offer no clock (${NO_CLOCK_TYPES.length})`);
 for (const type of NO_CLOCK_TYPES) ok(isPlayable(type) && puzzleInfo(type).category !== "arcade" && !puzzleInfo(type).arcadeRun, `${type} is a live puzzle, not an arcade game`);
-for (const type of ["numhunt", "chain", "tendrop", "snap", "sprint", "truecolours", "commonground", "cups", "wordthief", "minesweeper", "swing", "orbit"]) ok(!offersNoClock(type), `${type} offers no no-clock round`);
+for (const type of ["numhunt", "chain", "tendrop", "snap", "blowfirst", "sprint", "truecolours", "commonground", "cups", "wordthief", "minesweeper", "swing", "orbit"]) ok(!offersNoClock(type), `${type} offers no no-clock round`);
 
 /* 2. Every puzzle, every level. */
 const late: string[] = [];

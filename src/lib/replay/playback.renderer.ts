@@ -74,6 +74,7 @@ import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame } from "@/lib/ar
 import { touchdownRevOf } from "@/lib/arcade/touchdown";
 import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
 import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
+import { stampedeArtGame } from "@/lib/arcade/stampede.renderer";
 import { goldrushArtGame } from "@/lib/arcade/goldrush.renderer";
 import { isGoldrush2 } from "@/lib/arcade/goldrush2";
 import { drawGoldrush2 } from "@/lib/arcade/goldrush2.renderer";
@@ -81,6 +82,9 @@ import { CB_WORLD_H, CB_WORLD_W, chargebankArtGame } from "@/lib/arcade/chargeba
 import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.renderer";
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
+import { bringdownRevealArt } from "@/lib/arcade/bringdown.renderer";
+import { FR_H, FR_W } from "@/lib/arcade/fragile";
+import { drawFragile } from "@/lib/arcade/fragile.renderer";
 import { LL_H, LL_W } from "@/lib/arcade/landing";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
@@ -145,6 +149,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   alleyroll: () => alleyRollArt.draw as Draw,
   puckrush: () => puckRushRevealArt.draw as Draw,
   vertigo: () => vertigoRevealArt.draw as Draw,
+  bringdown: () => bringdownRevealArt.draw as Draw,
   outpost: () => outpostRevealArt.draw as Draw,
   pool: (_p, look) => ((ctx, s) => drawPool(ctx, s, null, false, look)) as Draw,
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
@@ -154,6 +159,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   touchdown: (p) => touchdownArtGame(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))).draw as Draw,
   downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
+  stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
   goldrush: (p) => {
     const first = goldrushArtGame(levelOfPuzzle(p)).draw as Draw;
     return (ctx, state, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size) : first(ctx, state, size));
@@ -199,6 +205,7 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);
   }
+  if (puzzle.type === "fragile") return at(FR_W, FR_H, gold, (ctx, state, size) => drawFragile(ctx, state, size));
   if (puzzle.type === "landing") return at(LL_W, LL_H, gold, (ctx, state) => drawLanding(ctx, state));
   return null;
 }
