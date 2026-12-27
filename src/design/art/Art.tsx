@@ -1,3 +1,4 @@
+import { prizeUrl, type CupFamily, type MedalFamily } from "./prizes";
 /**
  * The approved reward art as components (Joulz art v1, docs/art/README.md; design foundation F5, 6 Nov 2026):
  * Emblem, Trophy and Badge, inline SVG drawn from markup.ts (gen.py's geometry, token colours). The medal is the
@@ -21,7 +22,6 @@ import {
   founderNumber,
   idPrefix,
   medal,
-  pips,
   styled,
   trophy,
   type BadgeKind,
@@ -29,7 +29,7 @@ import {
   type Tier,
   type TrophyKind,
 } from "./markup";
-import { EMBLEM_ART_BOX, emblemRender } from "./rewardArt";
+import { compactEmblemUrl, emblemRender } from "./rewardArt";
 import { medalRender, trophyRender } from "./trophyArt";
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -60,7 +60,7 @@ function RenderSvg({ box, width, href, mark }: { box: Box; width: number; href: 
   const height = Math.round(((width * box.h) / box.w) * 10) / 10;
   return (
     <svg width={width} height={height} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} aria-hidden="true" focusable="false" {...{ [mark]: "" }}>
-      <image href={href} x={box.x} y={box.y} width={box.w} height={box.h} preserveAspectRatio="none" />
+      <image href={href} x={box.x} y={box.y} width={box.w} height={box.h} preserveAspectRatio="xMidYMid meet" />
     </svg>
   );
 }
@@ -70,21 +70,6 @@ function usePrefix(): string {
 }
 
 /* ------------------------------------------------------------------ Emblem */
-
-/**
- * A tier emblem's Blender render (S5 PR B) in the shield's own box: the same width and height as the drawing, the
- * render's wider box (glow, rays, wings) drawn past it with overflow visible, so nothing in the layout moves.
- */
-function EmblemRender({ href, width }: { href: string; width: number }) {
-  const b = EMBLEM_BOX;
-  const a = EMBLEM_ART_BOX;
-  const height = Math.round(((width * b.h) / b.w) * 10) / 10;
-  return (
-    <svg width={width} height={height} viewBox={`${b.x} ${b.y} ${b.w} ${b.h}`} aria-hidden="true" focusable="false" data-emblem-render="">
-      <image href={href} x={a.x} y={a.y} width={a.w} height={a.h} preserveAspectRatio="none" />
-    </svg>
-  );
-}
 
 export const TIER_NAMES: Record<Tier, string> = {
   spark: "Spark",
@@ -128,25 +113,21 @@ export function Emblem({
   top500?: boolean;
 }) {
   const pfx = usePrefix();
-  const render = (top500 && emblemRender("top500-large")) || emblemRender(tier);
+  const render = size <= 32 ? compactEmblemUrl(top500 ? "top500" : tier) : emblemRender(top500 ? "top500-large" : tier);
   const shield = useMemo(() => (render ? "" : defs(pfx) + emblem(pfx, tier)), [pfx, tier, render]);
   const showPips = marker && tier !== "lightning" && division !== undefined;
   const showRank = marker && tier === "lightning" && rank !== undefined;
-  const pipsMarkup = useMemo(
-    () => (showPips ? defs(`${pfx}p`) + pips(`${pfx}p`, 3, 4 - (division ?? 3), 60, 0) : ""),
-    [pfx, showPips, division],
-  );
   return (
     <span
       data-jz="emblem"
       data-tier={tier}
-      data-top500-emblem={top500 && render === emblemRender("top500-large") ? "" : undefined}
+      data-top500-emblem={top500 && render ? "" : undefined}
       role="img"
       aria-label={label ?? emblemLabel(tier, division, rank)}
       className={`jz-art${className ? ` ${className}` : ""}`}
     >
-      {render ? <EmblemRender href={render} width={size} /> : <ArtSvg box={EMBLEM_BOX} width={size} markup={shield} />}
-      {showPips && <ArtSvg box={PIPS_BOX} width={Math.max(36, Math.round(size * 0.4))} markup={pipsMarkup} />}
+      {render ? <RenderSvg box={EMBLEM_BOX} href={render} width={size} mark="data-emblem-render" /> : <ArtSvg box={EMBLEM_BOX} width={size} markup={shield} />}
+      {showPips && <RenderSvg box={{ ...PIPS_BOX, h: 28 }} width={Math.max(36, Math.round(size * 0.4))} href={prizeUrl(`division-${division}`)!} mark="data-division-render" />}
       {showRank && (
         <span className="jz-emblem-rank" style={{ fontSize: Math.max(11, Math.round(size * 0.093)) }} aria-hidden="true">
           #{rank}
@@ -159,9 +140,9 @@ export function Emblem({
 /* ------------------------------------------------------------------ Medal art (the Medal component draws it) */
 
 /** The medal art alone (no number, DESIGN.md section 5): `size` px wide, 7/6 as tall. */
-export function MedalArt({ metal, size }: { metal: MedalMetal; size: number }) {
+export function MedalArt({ metal, size, family }: { family?: MedalFamily | undefined; metal: MedalMetal; size: number }) {
   const pfx = usePrefix();
-  const render = medalRender(metal);
+  const render = medalRender(metal, family);
   const markup = useMemo(() => (render ? "" : defs(pfx) + medal(pfx, metal)), [pfx, metal, render]);
   if (render) return <RenderSvg box={MEDAL_BOX} width={size} href={render} mark="data-medal-render" />;
   return <ArtSvg box={MEDAL_BOX} width={size} markup={markup} />;
@@ -178,11 +159,13 @@ export const TROPHY_NAMES: Record<TrophyKind, string> = {
 
 /** A trophy, progressively grander: bronze, silver, gold, championship. `size` is its width (the boards: 80, 94, 112, 176). */
 export function Trophy({
+  family,
   kind,
   size = TROPHY_SIZES[kind],
   label,
   className,
 }: {
+  family?: CupFamily;
   kind: TrophyKind;
   size?: number;
   label?: string;
@@ -190,7 +173,7 @@ export function Trophy({
 }) {
   const pfx = usePrefix();
   const { metal, level } = TROPHY_LEVEL[kind];
-  const render = trophyRender(kind);
+  const render = trophyRender(kind, family);
   const markup = useMemo(() => (render ? "" : defs(pfx) + trophy(pfx, metal, level)), [pfx, metal, level, render]);
   return (
     <span data-jz="trophy" data-kind={kind} role="img" aria-label={label ?? TROPHY_NAMES[kind]} className={`jz-art${className ? ` ${className}` : ""}`}>

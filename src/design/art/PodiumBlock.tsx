@@ -1,3 +1,4 @@
+import type { PodiumFamily } from "./prizes";
 import type { HTMLAttributes, ReactNode } from "react";
 
 import { podiumRender } from "./podiumArt";
@@ -10,22 +11,25 @@ import { podiumRender } from "./podiumArt";
  */
 export function PodiumBlock({
   place,
+  family,
   panel,
   className,
   children,
   ...rest
 }: {
+  family?: PodiumFamily;
   place: 1 | 2 | 3;
   /** What the recessed panel holds. */
   panel?: ReactNode;
   className?: string;
   children?: ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, "className" | "children">) {
-  const render = podiumRender(place);
+  const render = podiumRender(place, family);
   return (
     <div
       {...rest}
       data-pod-block={place}
+      data-pod-family={family ?? "regalia"}
       data-pod-render={render ? "" : undefined}
       className={`pod-block${className ? ` ${className}` : ""}`}
       style={render ? { aspectRatio: `${render.width} / ${render.height}` } : undefined}

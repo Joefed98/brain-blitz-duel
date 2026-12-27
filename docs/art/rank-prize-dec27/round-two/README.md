@@ -34,4 +34,4 @@ Use 100% zoom for the actual-size rows. All new prize objects are original Blend
 - Chromium captured the batch’s promotion comparison page at f5cc514be. Each frame uses the same Volt I to Surge III transition at 1,220, 1,450 and 2,140 ms. The new images were substituted only in the capture browser. A 450 px picture inside a 512 px square leaves clearance during the landing. The mini card in these frames shares the stage image request. The separate compact models are on the compact sheet.
 - Local review checks passed for transparent edges on 140 source renders and their glow composites, and for 1,668 fit cases covering the reviewed boxes and representative responsive sizes. These measure the pictures and sample labels. Actual page layout, long live values, theme checks and physical devices remain for implementation.
 
-Round two is for visual review only. The app still uses the current art.
+These are the round two studies. [Stage 2](../stage-2/README.md) shows the selections in the app.

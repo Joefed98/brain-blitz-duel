@@ -1,8 +1,10 @@
 # Joulz competition art · 27 December
 
-[Open round two · Four revised families](round-two/README.md)
+[Stage 2 · Implemented mapping, comparisons and checks](stage-2/README.md) · [Round two · Four revised families](round-two/README.md)
 
-Stage 1 for Joe. Choose one ladder and one trophy set independently. These are Blender Cycles studies and component proofs for after the gameplay batch deploys. No app assets have been replaced.
+## Stage 1 archive
+
+These are the original Blender Cycles studies and component proofs. The inventory below describes the app before Stage 2.
 
 |Decision|A|B|
 |---|---|---|
