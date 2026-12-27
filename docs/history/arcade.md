@@ -1199,6 +1199,13 @@ One Match (`onematch`, Logic, `oneMatchRev` 1): five boards, one match each, one
 Pattern, `tightFitRev` 1): turn a crystal to the hole in each wall. Rules, parts and levels: `docs/arcade-standard/onematch.md` and
 `tightfit.md`. Both draw canvas 2D over Blender pictures (`scripts/new-games-art.ts`). Names not searched yet.
 
+Before either was ever dealt live, on Joe's word and still on revision 1: both are Practice only (`docs/roster-moves-dec26.md`,
+section 7). One Match's Expert deals only boards where a slow fuse decides the answer, from a proved bank
+(`src/lib/duel/onematchBank.server.ts`). Tight Fit gained pairs of walls with one par, one waiting swipe while a turn plays, and the
+parts Walls 120, No wasted turns 60, Speed 20. Each game has a setting of its own: One Match dark wood and ember, Tight Fit a jade
+crystal cave. The cave's arches, walls and standing crystal are painted once into fixed bitmaps: drawn from live canvases they
+cost 28.7 ms a frame on the desktop layout, and 16.9 ms now.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**
