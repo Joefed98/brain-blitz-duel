@@ -209,6 +209,42 @@ async function edges(page: Page, type: PuzzleType, puzzle: PuzzleData) {
   ok((await page.locator("[data-start-hold], [data-go-release]").count()) === 0, `${type}: with no round to play, nothing is held and there is no GO`);
 }
 
+/** A match dealt with the fair-play rule (docs/rated/fair-play.md): the intro runs on the brief, the board lands at the 3-2-1. */
+async function landing(page: Page, type: PuzzleType, puzzle: PuzzleData) {
+  const { seed: _seed, ...rest } = puzzle as unknown as Record<string, unknown>;
+  const brief = Object.fromEntries(Object.entries(rest).filter(([, v]) => typeof v !== "object"));
+  await page.evaluate(
+    ([b, t]) =>
+      (window as unknown as W).__harness.update((r) => {
+        Object.assign(r, { brief: b });
+        r.duel.round_order = Array(6).fill(t) as never;
+        r.duel.puzzles_public = [];
+        r.duel.current_round = r.duel.current_round === 1 ? 2 : 1;
+        r.duel.phase = "intro";
+        r.duel.phase_started_at = r.duel.round_started_at = new Date(Date.now()).toISOString();
+      }),
+    [brief, type] as const,
+  );
+  await page.waitForTimeout(1_800);
+  const ready = page.getByRole("button", { name: /ready/i }).first();
+  ok((await page.locator(".round-intro").count()) === 1 && (await ready.isVisible().catch(() => false)), `${type}: a match's intro is up, with Ready, before its board is out`);
+  await page.waitForTimeout(3_500);
+  ok((await page.locator("[data-countdown-preview], [data-preview-still]").count()) === 0, `${type}: nothing is drawn from a brief`);
+  // Everyone is ready: the count begins, and the board lands 400 ms into it.
+  const clear = () => page.evaluate(() => void ((window as unknown as W).__flow.frames.length = 0));
+  await clear();
+  await introAt(page, 30_000);
+  await page.waitForTimeout(400);
+  await page.evaluate((p) => (window as unknown as W).__harness.update((r) => void (r.duel.puzzles_public = Array(6).fill(p))), puzzle);
+  await page.waitForTimeout(2_800);
+  await go(page);
+  await page.waitForFunction(() => (window as unknown as W).__flow.frames.some((f) => f.go), undefined, { timeout: 15_000 }).catch(() => undefined);
+  const frames = await flowFrames(page);
+  const at = frames.findIndex((f) => f.go);
+  ok([...new Set(frames.slice(0, at).filter((f) => f.digit).map((f) => f.digit))].join() === "3,2,1", `${type}: the count is whole while the board lands in it`, printFlow(frames));
+  ok(at > 0 && frames[at]!.play && frames[at]!.drawn && frames[at]!.takesInput, `${type}: GO's first frame has the landed board drawn and taking taps`, printFlow(frames));
+}
+
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-room-go-${part}-${width}`, buildId: "room-go" });
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -238,6 +274,11 @@ try {
     const page = await open(browser, server.origin, type, deal(type));
     await edges(page, type, deal(type));
     await page.context().close();
+    for (const late of ["maze", "nonogram", "snake"] as PuzzleType[]) {
+      const match = await open(browser, server.origin, late, deal(late));
+      await landing(match, late, deal(late));
+      await match.context().close();
+    }
   }
 } finally {
   await browser.close();

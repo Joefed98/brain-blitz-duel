@@ -1028,6 +1028,12 @@ export type Database = {
           },
         ]
       }
+      duel_round_briefs: {
+        Row: { brief: Json; duel_id: string; game_index: number; round_number: number }
+        Insert: { brief: Json; duel_id: string; game_index: number; round_number: number }
+        Update: { brief?: Json; duel_id?: string; game_index?: number; round_number?: number }
+        Relationships: []
+      }
       duel_round_puzzles: {
         Row: {
           duel_id: string
@@ -2150,6 +2156,79 @@ export type Database = {
             foreignKeyName: "room_tv_codes_duel_id_fkey"
             columns: ["duel_id"]
             isOneToOne: true
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_commits: {
+        Row: {
+          answer: string
+          at_ms: number
+          created_at: string
+          duel_id: string
+          game_index: number
+          kind: string
+          player_slot: number
+          round_number: number
+          seq: number
+        }
+        Insert: {
+          answer: string
+          at_ms: number
+          created_at?: string
+          duel_id: string
+          game_index: number
+          kind?: string
+          player_slot: number
+          round_number: number
+          seq: number
+        }
+        Update: {
+          answer?: string
+          at_ms?: number
+          created_at?: string
+          duel_id?: string
+          game_index?: number
+          kind?: string
+          player_slot?: number
+          round_number?: number
+          seq?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_commits_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: false
+            referencedRelation: "duels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      round_play: {
+        Row: {
+          duel_id: string
+          game_index: number
+          round_number: number
+          started_at: string
+        }
+        Insert: {
+          duel_id: string
+          game_index: number
+          round_number: number
+          started_at: string
+        }
+        Update: {
+          duel_id?: string
+          game_index?: number
+          round_number?: number
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "round_play_duel_id_fkey"
+            columns: ["duel_id"]
+            isOneToOne: false
             referencedRelation: "duels"
             referencedColumns: ["id"]
           },
@@ -3283,6 +3362,7 @@ export type Database = {
         Returns: boolean
       }
       room_game_index: { Args: { _duel_id: string }; Returns: number }
+      mm_seen_puzzles: { Args: { p_users: string[]; p_types: string[]; p_limit?: number }; Returns: Json[] }
       mm_seen_deal_origins: { Args: { p_user_id: string }; Returns: string[] }
       my_public_id: { Args: Record<PropertyKey, never>; Returns: string }
       public_id_of: { Args: { p_user_id: string }; Returns: string }
@@ -3450,6 +3530,8 @@ export type Database = {
         Args: { p_host_id: string; p_room_id: string }
         Returns: boolean
       }
+      commit_play: { Args: { p_duel: string; p_user: string; p_round: number; p_seq: number; p_at: string; p_answer: string; p_kind: string; p_latest: boolean }; Returns: boolean }
+      commit_moves: { Args: { p_duel: string; p_user: string; p_round: number; p_at: string; p_moves: string; p_any: boolean }; Returns: boolean }
       record_analytics_events: { Args: { p_events: Json }; Returns: number }
       take_rate_limit: {
         Args: {

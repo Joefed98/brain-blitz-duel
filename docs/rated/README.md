@@ -7,6 +7,8 @@ changed: the engine reads finished matches' stored scores.
 
 **The career page and the match report** (what each part reads, and what is not stored): `career.md`.
 
+**Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
+
 ## Files
 
 | Piece | File |
