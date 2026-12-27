@@ -20,7 +20,7 @@ Return to Sender has no signed clock loss: its two sheets sit beside the lost ci
 ## The differences
 
 1. **Header icon.** The game's own motif (a missile swung round and sent back) in the Action red. The mockup had a cyan and gold hook.
-2. **Domes.** Larger, each on a steel base, and a dome takes two hits: it cracks, then falls. The mockup's were smaller, with no base, and fell at once.
+2. **Domes.** Larger, each on a brass base, and a dome takes two hits: it cracks, then falls. The mockup's were smaller, with no base, and fell at once.
 3. **Aim line.** A short line on a missile that is yours shows the way it would fly if you let go now, shorter on each level and never as far as a ship. New (Joe, 27 December).
 4. **Armour.** On Hard the twins, heavies and flagship, and on Expert every ship, can be hurt only by their own missiles, and a ship that needs more than one hit shows small bars above it. New.
 5. **Yours ring.** A ring closes round a missile once it has swung far enough to be yours, when it will hit ships. The mockup only changed its glow.
