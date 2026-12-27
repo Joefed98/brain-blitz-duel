@@ -46,6 +46,9 @@ To move a game later, add or remove its id in one of those lists. Every deal rea
 | Rummy Rush | Rooms, not Ranked | Still in rooms, the Daily, tournaments and Practice. Ranked never deals it. |
 | Hundred Metres | Unchanged | Nothing. |
 
+**27 Dec 2026:** Past Lives and Return to Sender, two new Action games, start on the practice only shelf (Joe), so it holds 5 games:
+playable in Practice, where their stars, bests and challenges count, and dealt nowhere else. The star total goes from 321 to 327.
+
 What follows from the moves:
 
 - **The room screen's counts.** A room of one category offers fewer games, so its most rounds change for Word (9 to 8),

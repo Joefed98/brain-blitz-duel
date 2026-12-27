@@ -36,6 +36,7 @@ ok([...RETIRED_TYPES].every((t) => !isPlayable(t) && !isDealt(t)), `${RETIRED_TY
 ok([...RANKED_OUT_TYPES].every((t) => isDealt(t) && !isRanked(t)), `dealt, but not in Ranked: ${names(RANKED_OUT_TYPES)}`);
 ok(!isPlayable("wordslide"), "Slider is retired");
 ok(["tower", "alleyroll", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi, Ringer and True Colours are practice only");
+ok(["pastlives", "sender"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Past Lives and Return to Sender are practice only"); // Joe, 27 Dec 2026
 ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
 
 const seen = new Set<PuzzleType>();

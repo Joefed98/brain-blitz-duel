@@ -20,30 +20,30 @@ export interface SenderLevel {
   own: Readonly<Record<SenderShipKind, number>>;
   /** Hits they take from another ship's missile; 0: armoured, only its own missile can hurt it. */
   other: Readonly<Record<SenderShipKind, number>>;
-  /** True: a caught missile shows the line it would leave on. */
-  line: boolean;
+  /** How long a line a missile shows once it is yours, the way it would leave now, px. It always stops well short of a ship. */
+  line: number;
   /** The most missiles in the air at once. */
   most: number;
 }
 
 export const SENDER_LEVELS: Readonly<Record<Level, SenderLevel>> = {
   easy: {
-    speed: 435, pace: 125, hold: 220, line: true, most: 5,
+    speed: 435, pace: 125, hold: 220, line: 92, most: 5,
     waves: [["gun"], ["gun", "gun"], ["gun", "twin"], ["twin", "heavy", "gun"], ["gun", "twin", "heavy", "gun"], ["flag"]],
     own: { gun: 1, twin: 1, heavy: 1, flag: 2 }, other: { gun: 1, twin: 2, heavy: 2, flag: 4 },
   },
   normal: {
-    speed: 499, pace: 115, hold: 170, line: false, most: 7,
+    speed: 499, pace: 115, hold: 170, line: 66, most: 7,
     waves: [["gun"], ["gun", "gun"], ["gun", "twin"], ["twin", "heavy", "gun"], ["gun", "twin", "heavy", "gun"], ["flag"]],
     own: { gun: 1, twin: 1, heavy: 1, flag: 3 }, other: { gun: 1, twin: 2, heavy: 2, flag: 6 },
   },
   hard: {
-    speed: 589, pace: 105, hold: 150, line: false, most: 8,
+    speed: 589, pace: 105, hold: 150, line: 50, most: 8,
     waves: [["gun"], ["gun", "twin"], ["gun", "heavy", "gun"], ["twin", "heavy", "gun"], ["gun", "twin", "heavy", "twin"], ["flag"]],
     own: { gun: 1, twin: 1, heavy: 1, flag: 4 }, other: { gun: 1, twin: 0, heavy: 0, flag: 0 },
   },
   expert: {
-    speed: 678, pace: 95, hold: 125, line: false, most: 9,
+    speed: 678, pace: 95, hold: 125, line: 38, most: 9,
     waves: [["gun", "gun"], ["gun", "twin"], ["twin", "heavy", "gun"], ["twin", "heavy", "twin"], ["heavy", "twin", "heavy", "twin"], ["flag"]],
     own: { gun: 1, twin: 2, heavy: 1, flag: 5 }, other: { gun: 0, twin: 0, heavy: 0, flag: 0 },
   },

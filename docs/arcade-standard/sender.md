@@ -19,9 +19,14 @@ simulated players `scripts/sender-bots.ts`.
 - **The well** reaches 100 px. A missile inside it is caught and swings round, faster and faster, at the distance it came in at.
   A lift lets it go in a straight line, the way it points. The well holds for the level's time and then snaps; a snapped or
   burst well takes a second to come back, a lifted one almost none. A missile that reaches the middle (13 px) bursts it.
-- **Yours**: a missile that has swung about 69° round the well is yours (a gold ring): it now hits ships.
+- **The well stays below the ships**: its middle never goes above y 340, so nothing it swings can reach one. A ship is hit by a
+  shot you let go.
+- **Yours**: a missile that has swung about 69° round the well is yours (a gold ring): once let go it hits ships. A short line on it
+  shows the way it would leave now. The line stops well short of any ship, so the lead is yours to judge.
 - **Ships** fire in their own colour: a gunship one missile, a twin two, a heavy one big slow one, the flagship three. A ship hit
-  by a missile it fired goes down, **returned to sender**. Another ship's missile wears it down, or stops at its armour.
+  by a missile it fired, once you have let that missile go, goes down **returned to sender**. One still in the well would only wear it
+  down like another ship's. The flagship and Expert's twins take more than one, and whoever fired the last one decides whether it counts
+  as returned. Another ship's missile wears it down, or stops at its armour.
 - **The city** is three domes. A hit cracks one, a second brings it down, and three down end the run.
 - Six waves, the flagship last. Two missiles that meet, one of them yours, take each other out.
 
@@ -32,12 +37,12 @@ down and the next one falls. Better players open the well where two missiles wil
 
 ## Levels (`SENDER_LEVELS`)
 
-| Level | Ships | Missile speed (px a tick) | Hold | The line it would leave on | Own hits: gun, twin, heavy, flagship | Another ship's hits: gun, twin, heavy, flagship |
+| Level | Ships | Missile speed (px a tick) | Hold | The line it shows | Own hits: gun, twin, heavy, flagship | Another ship's hits: gun, twin, heavy, flagship |
 | --- | ---: | ---: | ---: | --- | --- | --- |
-| Easy | 13 | 1.7 | 3.7 s | shown | 1, 1, 1, 2 | 1, 2, 2, 4 |
-| Normal | 13 | 1.9 | 2.8 s | — | 1, 1, 1, 3 | 1, 2, 2, 6 |
-| Hard | 14 | 2.3 | 2.5 s | — | 1, 1, 1, 4 | 1, then armoured |
-| Expert | 15 | 2.6 | 2.1 s | — | 1, 2, 1, 5 | every ship armoured |
+| Easy | 13 | 1.7 | 3.7 s | 92 px | 1, 1, 1, 2 | 1, 2, 2, 4 |
+| Normal | 13 | 1.9 | 2.8 s | 66 px | 1, 1, 1, 3 | 1, 2, 2, 6 |
+| Hard | 14 | 2.3 | 2.5 s | 50 px | 1, 1, 1, 4 | 1, then armoured |
+| Expert | 15 | 2.6 | 2.1 s | 38 px | 1, 2, 1, 5 | every ship armoured |
 
 The levels climb in what they ask: aim by eye, then only the right missile will do, then the right missile twice.
 

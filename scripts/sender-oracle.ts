@@ -9,7 +9,7 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  SENDER_CHECKPOINT_INTERVAL, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_SHIP_R, SENDER_YOURS, SENDER_CITY_HITS, angleTo, senderCheckpoint, senderCity, senderGameFor, senderLevelOf, senderShipX, senderStep, type SenderCheckpoint, type SenderMissile, type SenderState,
+  SENDER_CHECKPOINT_INTERVAL, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_SHIP_R, SENDER_YOURS, SENDER_CITY_HITS, SENDER_WELL_TOP, angleTo, senderCheckpoint, senderCity, senderGameFor, senderLevelOf, senderShipX, senderStep, type SenderCheckpoint, type SenderMissile, type SenderState,
 } from "../src/lib/arcade/sender";
 import { iatan2 } from "../src/lib/arcade/trig";
 import { encodeSenderRun, replaySenderRun, type SenderResult } from "../src/lib/duel/sender";
@@ -70,7 +70,7 @@ function think(s: SenderState, rnd: () => number, tries: number): Plan | null {
     const a = (m.angle / 65536) * Math.PI * 2;
     const x = Math.round(m.x / U + Math.cos(a) * (ahead + (wait * m.speed) / U) - Math.sin(a) * side);
     const y = Math.round(m.y / U + Math.sin(a) * (ahead + (wait * m.speed) / U) + Math.cos(a) * side);
-    if (x < 12 || x > 378 || y < 150 || y > 680) continue;
+    if (x < 12 || x > 378 || y < SENDER_WELL_TOP || y > 680) continue;
     let h = coast(s, wait);
     if (h.ended || h.cool) continue;
     h = senderStep(h, hold(h.tick + 1, x, y));

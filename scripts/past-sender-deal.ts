@@ -2,7 +2,7 @@
  * Builds the deals for Past Lives (pastRev 1) and Return to Sender (senderRev 1): src/lib/duel/pastlivesDeal.server.ts and
  * senderDeal.server.ts, DEAL_SIZE seeds a level, each proved by the game's oracle to score exactly 200 through the server's own
  * replay (docs/arcade-standard/pastlives.md, sender.md). Seeds come from a fixed hash of 0, 1, 2, … salted per game and level;
- * a level keeps the first ones its oracle takes to 200.
+ * a level keeps the first ones its oracle takes to 200, and Past Lives leaves out any a lazy play does well on (pastlives-lazy.ts).
  *
  * It runs in parts, a level at a time, so the parts can run side by side; the merge writes the file.
  *
@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
+import { PAST_LAZY_MOST, pastLazyBest } from "./pastlives-lazy";
 import { pastOracleRun } from "./pastlives-oracle";
 import { senderOracleRun } from "./sender-oracle";
 
@@ -85,7 +86,8 @@ export function ${f.fn}(roomSeed: number, level: Level = "normal"): number {
       const known: boolean[] = existsSync(part(level)) ? (JSON.parse(readFileSync(part(level), "utf8")) as boolean[]) : [];
       let good = known.filter(Boolean).length;
       while (good < DEAL_SIZE) {
-        const ok = dealProvedScore(game, dealHashSeed(game, known.length, level), level) === 200;
+        const seed = dealHashSeed(game, known.length, level);
+        const ok = (game !== "pastlives" || pastLazyBest(seed, level) < PAST_LAZY_MOST) && dealProvedScore(game, seed, level) === 200;
         known.push(ok);
         if (ok) good++;
         writeFileSync(part(level), JSON.stringify(known));

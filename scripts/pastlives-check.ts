@@ -9,11 +9,15 @@
  *  5. The deal: 120 seeds a level, each proved at exactly 200 through the server's grade (a sample; all with --full).
  *  6. The server: a strong and a careless run replay unflagged at every level and store what the round reads.
  *
+ *  7. The plan and the lazy plays (Codex's review, 27 Dec 2026): the hollow ring shows with two cells left, on the next life's cell
+ *     nearest him; a crossing ghost is called on Hard and Expert; one shield burnt keeps a run off 200; and running straight,
+ *     waiting the ghosts out or pausing for them stays far below it on every dealt seed (a sample; all with --full).
+ *
  *   bun scripts/pastlives-check.ts [--full]
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  PAST_BODY, PAST_BOTTOM, PAST_CELL, PAST_COVER_HIT, PAST_INPUT_TARGET, PAST_LEFT, PAST_LEVELS, PAST_RIGHT, PAST_RUN_TICKS, PAST_START_X, PAST_START_Y, PAST_TOP, pastGameFor, pastGhostAt, pastPlan, pastStdParts, pastStep, type PastState,
+  PAST_BODY, PAST_BOTTOM, PAST_CELL, PAST_COVER_HIT, PAST_INPUT_TARGET, PAST_LEFT, PAST_LEVELS, PAST_RIGHT, PAST_RUN_TICKS, PAST_START_X, PAST_START_Y, PAST_TOP, pastCrossing, pastGameFor, pastGhostAt, pastPlan, pastRingCell, pastStdParts, pastStep, type PastState,
 } from "../src/lib/arcade/pastlives";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -23,6 +27,7 @@ import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
 import { LEVELS } from "../src/lib/levels/levels";
 import { Human } from "./arcade-skill-bands/human";
 import { pastBotEvents } from "./pastlives-bots";
+import { PAST_LAZY, PAST_LAZY_MOST, pastLazyRun } from "./pastlives-lazy";
 import { pastOracleEvents, pastOracleRun, pastProve } from "./pastlives-oracle";
 
 console.error = () => {};
@@ -133,6 +138,7 @@ for (const level of LEVELS) {
   ok(L.map((l) => l.look).join() === "60,30,0,0" && L.map((l) => l.back).join() === "false,false,false,true", "levels: the trails shorten, then go, then the ghosts run back");
   const how = JSON.stringify(PUZZLE_INSTRUCTIONS.pastlives);
   ok(how.includes(`Easy is ${L[0]!.lives.length} lives`) && how.includes(`Normal is ${L[1]!.lives.length}`) && how.includes(`Hard is ${L[2]!.lives.length}`), "levels: the help says the same lives");
+  ok(how.includes("hollow ring") && how.includes("once two cells are left"), "levels: the help says what the hollow ring is");
   ok(how.includes(`finish the last life in ${PAST_LEVELS.normal.fullAt / 60} s`), "levels: the help's target time is Normal's own");
 }
 
@@ -170,6 +176,63 @@ for (const level of LEVELS) {
   ok(x["finished"] === true && x["livesDone"] === x["lives"] && x["cells"] === x["cellsDealt"] && x["shields"] === 4 && Number(x["part_core"]) === 150, "server: what the box, the summary and the challenges read is stored");
   const forged = replayPastRun(seed, encodePastRun({ seed: seed + 1, claimedScore: 200, events: [drag(1, 10, 10)], endTick: 4500, checkpoints: [] } as never));
   ok(forged.score < 200, "server: a claimed score is never believed");
+}
+
+/* 7. The plan, and the lazy plays. */
+for (const level of LEVELS) {
+  const game = pastGameFor(level);
+  const seed = PAST_DEALS[level][4]!;
+  const { events } = pastOracleEvents(seed, level);
+  let s = game.init(seed);
+  let at = 0;
+  let right = true;
+  let shown = 0;
+  while (!game.isOver(s)) {
+    s = game.step(s, events[at]?.t === s.tick + 1 ? events[at++]! : null);
+    if (s.ended) break;
+    const ring = pastRingCell(s);
+    const left = s.plan.lives[s.life]!.filter((_, i) => !(s.got & (1 << i))).length;
+    const next = s.plan.lives[s.life + 1];
+    if ((ring >= 0) !== (left <= 2 && !!next)) right = false;
+    if (ring >= 0 && next) {
+      shown++;
+      if (!next[ring]) right = false;
+    }
+  }
+  ok(right && shown > 100, `plan: ${level}, the ring for the next life shows exactly while two cells or fewer are left`);
+  const o = PAST_LEVELS[level];
+  const burnt = { ...game.init(seed), acted: 1, ended: 1 as const, count: s.plan.total, shields: o.shields - 1, endTick: 600 };
+  ok(game.score(burnt) === 195, `lazy: ${level}, one shield burnt caps a run at 195 however fast it is (${game.score(burnt)})`);
+}
+{
+  // Every call on Hard is a ghost whose own steps do reach him.
+  let calls = 0;
+  let wrong = 0;
+  let r = pastGameFor("hard").init(PAST_DEALS.hard[0]!);
+  let n = 0;
+  const { events } = pastOracleEvents(PAST_DEALS.hard[0]!, "hard");
+  while (!r.ended) {
+    r = pastGameFor("hard").step(r, events[n]?.t === r.tick + 1 ? events[n++]! : null);
+    for (const g of r.ghosts) {
+      const k = pastCrossing(r, g);
+      if (!k) continue;
+      calls++;
+      const p = pastGhostAt(g, r.lt + k, false);
+      if (!p || Math.hypot(p.x - r.x, p.y - r.y) > 160 * U) wrong++;
+    }
+  }
+  ok(calls > 0 && wrong === 0, `plan: a ghost is called only when its steps reach him (${calls} calls, ${wrong} wrong)`);
+}
+for (const level of LEVELS) {
+  const list = PAST_DEALS[level].filter((_, i) => FULL || i % 8 === LEVELS.indexOf(level));
+  const game = pastGameFor(level);
+  for (const play of PAST_LAZY) {
+    const got = list.map((seed) => game.score(pastLazyRun(seed, level, play)));
+    const mean = got.reduce((a, b) => a + b, 0) / got.length;
+    ok(Math.max(...got) < PAST_LAZY_MOST, `lazy: ${level}, ${play} never reaches ${PAST_LAZY_MOST} on a dealt seed (best ${Math.max(...got)})`);
+    ok(play !== "wait" || mean < 80, `lazy: ${level}, waiting the ghosts out pays under 80 (${mean.toFixed(0)})`);
+    if (process.argv.includes("--show")) console.log(`${level} ${play}: mean ${mean.toFixed(0)}, best ${Math.max(...got)}`);
+  }
 }
 
 if (failures.length) {

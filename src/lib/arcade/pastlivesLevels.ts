@@ -13,7 +13,7 @@ export interface PastLevel {
   speed: number;
   /** Wall bars on the deck. */
   walls: number;
-  /** How far ahead a ghost's dots show its next steps, ticks (0: no dots, you remember where you ran). */
+  /** How far ahead a ghost's dots show its next steps, ticks (0: dots only when a ghost is about to cross you). */
   look: number;
   /** True: a ghost at the end of its run turns round and runs it back, so no ghost ever leaves the deck. */
   back: boolean;

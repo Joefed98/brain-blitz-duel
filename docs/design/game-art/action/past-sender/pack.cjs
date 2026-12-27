@@ -19,13 +19,14 @@ const OUT = [
       const cv = A.cv(w, h), x = cv.getContext("2d"); x.imageSmoothingQuality = "high";
       if (from === "sky" || from === "dusk") {
         const red = from === "dusk"; x.scale(w / 390, h / 780);
-        A.nebula(x, 390, 780, 21, red ? [[0, "#0a0614"], [0.4, "#2a0d2c"], [0.7, "#7a2130"], [1, "#e0683a"]] : [[0, "#050818"], [0.4, "#10224f"], [0.7, "#3a3f8c"], [1, "#b06a9c"]], 2.4, red ? 60 : 190);
-        const g = x.createLinearGradient(0, 430, 0, 760); g.addColorStop(0, "rgba(40,120,220,0)"); g.addColorStop(0.7, red ? "rgba(255,90,50,.35)" : "rgba(80,170,255,.35)"); g.addColorStop(1, red ? "rgba(255,150,80,.7)" : "rgba(160,225,255,.7)");
-        A.add(x, () => { x.fillStyle = g; x.fillRect(0, 430, 390, 350); }); x.drawImage(await load(ground), 0, 0, 390, 780);
+        A.emerald(x, 390, 780, 21, red ? { deep: "#0a0a04", mid: "#26240a", lit: "#4a3a0e", gold: "#94500f", hot: "#f09a30", dust: "#080602" } : { deep: "#010d0a", mid: "#054a34", lit: "#0f8a58", gold: "#cfa51a", hot: "#ffe676", dust: "#010a08" }, red ? 60 : 210);
+        // The horizon's light behind the city.
+        const g = x.createLinearGradient(0, 470, 0, 760); g.addColorStop(0, red ? "rgba(255,90,20,0)" : "rgba(60,220,120,0)"); g.addColorStop(0.7, red ? "rgba(255,110,30,.30)" : "rgba(170,220,70,.28)"); g.addColorStop(1, red ? "rgba(255,170,60,.65)" : "rgba(255,226,84,.66)");
+        A.add(x, () => { x.fillStyle = g; x.fillRect(0, 470, 390, 310); }); x.drawImage(await load(ground), 0, 0, 390, 780);
       } else if (from === "fire") for (const [k, seed] of [5, 8, 12].entries()) x.drawImage(A.fire(seed, 1), k * 256, 0, 256, 256);
       else { if (!img) return null; x.drawImage(await load(img), 0, 0, w, h); }
       // The mockup's own finish: what is bright spills a little light, so a sky or a deck carries it in its picture.
-      const spill = { sky: 0.42, dusk: 0.42, past_floor: 0.5 }[from];
+      const spill = { sky: 0.2, dusk: 0.24, past_floor: 0.5 }[from];
       if (spill) {
         const c = A.cv(cv.width / 3, cv.height / 3), y = c.getContext("2d"); y.filter = "brightness(.85) contrast(2.1)"; y.drawImage(cv, 0, 0, c.width, c.height);
         x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "lighter"; x.globalAlpha = spill; x.filter = `blur(${(10 * w) / 780}px)`; x.drawImage(c, 0, 0, cv.width, cv.height); x.restore();

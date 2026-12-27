@@ -2,7 +2,7 @@
 from lib import *
 import bpy
 def dress(col):
-    return dict(st=mat("st", "#8d97b4", 1, .30, wear=.12), dk=mat("dk", "#2b3148", .9, .42, wear=.1), pt=mat("pt" + col, col, .55, .30, coat=.6, wear=.08), em=mat("em" + col, "#000000", 0, .4, col, 7), bk=mat("bk", "#0b0e18", .8, .5), wh=mat("wh", "#000000", 0, .4, "#ffffff", 6), gd=mat("gd", "#d9a441", 1, .26))
+    return dict(st=mat("st", "#c2ad7e", 1, .30, wear=.12), dk=mat("dk", "#23302a", .9, .42, wear=.1), pt=mat("pt" + col, col, .55, .30, coat=.6, wear=.08), em=mat("em" + col, "#000000", 0, .4, col, 7), bk=mat("bk", "#0b0e18", .8, .5), wh=mat("wh", "#000000", 0, .4, "#ffffff", 6), gd=mat("gd", "#d9a441", 1, .26))
 def barrel(g, x, y, L, r, m, glow=None):
     cyl((x, y, .3), (x, y - L, .3), r, m["dk"], g); cyl((x, y - L * .62, .3), (x, y - L * .74, .3), r * 1.35, m["st"], g); cyl((x, y - L, .3), (x, y - L - .28, .3), r * 1.5, m["st"], g); cyl((x, y - L - .20, .3), (x, y - L - .32, .3), r * .8, glow or m["bk"], g)
 def jet(g, x, y, r, m): cyl((x, y, 0), (x, y + r * 1.7, 0), r, m["dk"], g, r2=r * .8); torus(r * .8, r * .14, m["st"], (x, y + r * 1.7, 0), (math.pi / 2, 0, 0), g, 28, 8); cyl((x, y + r * 1.55, 0), (x, y + r * 1.66, 0), r * .68, m["em"], g)
@@ -34,5 +34,5 @@ def missile(loc, ang, col, s=1.0, mine=False):
     cyl((0, -.35, 0), (0, -.55, 0), .375, m["em"], g); cyl((0, .5, 0), (0, .85, 0), .385, m["pt"], g)
     for a in (-1, 1): plate([(a * .3, .1), (a * .95, .95), (a * .95, 1.2), (a * .3, 1.05)][::a], -.05, .05, m["pt"], .02, g)
     box((0, .75, .35), (.07, .8, .5), m["pt"], .02, g); return g
-def studio(warm=(1, .86, .72), cool=(.45, .62, 1), k=1.0):
-    sun((.45, -.62, -.8), 3.2 * k, warm, .08); area((-26, 26, 16), (0, 5, 0), 22, 5200 * k, cool); area((28, -26, 14), (0, -8, 0), 18, 3000 * k, (.9, .35, .9))
+def studio(warm=(1, .86, .72), cool=(.45, .62, 1), k=1.0, rim=(.9, .35, .9)):
+    sun((.45, -.62, -.8), 3.2 * k, warm, .08); area((-26, 26, 16), (0, 5, 0), 22, 5200 * k, cool); area((28, -26, 14), (0, -8, 0), 18, 3000 * k, rim)

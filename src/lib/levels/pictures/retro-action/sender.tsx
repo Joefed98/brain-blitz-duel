@@ -1,8 +1,8 @@
 /**
  * Return to Sender's lever picture (27 Dec 2026; docs/arcade-standard/sender.md "Levels"): the well with a missile swinging round
  * it under the level's biggest wave, drawn from its own settings (senderLevels.ts, the table the sim reads): a hull for each
- * ship, ringed where only its own missile can hurt it, the hold as the arc round the well, and the leaving line where the level
- * shows one. Colours only through design tokens.
+ * ship, ringed where only its own missile can hurt it, the hold as the arc round the well, and the leaving line as long as the
+ * level draws it. Colours only through design tokens.
  */
 import { SENDER_LEVELS } from "@/lib/arcade/senderLevels";
 import type { Level } from "@/lib/levels/levels";
@@ -42,7 +42,7 @@ export function SenderPicture({ level, size }: SenderPictureProps) {
       <circle cx={cx} cy={cy} r={r} fill="var(--jz-surface-2)" />
       <path d={`M${cx} ${cy - r}A${r} ${r} 0 ${turn > Math.PI ? 1 : 0} 1 ${ex} ${ey}`} fill="none" stroke="var(--jz-gold)" strokeWidth={2.6} strokeLinecap="round" />
       <circle cx={cx} cy={cy} r={3.4} fill="var(--jz-gold)" />
-      {lv.line ? <path d={`M${mx} ${my}L${mx + 40} ${my - 52}`} stroke="var(--jz-cyan)" strokeWidth={1.6} strokeDasharray="3 4" strokeLinecap="round" /> : null}
+      <path d={`M${mx} ${my}L${mx + lv.line * 0.32} ${my - lv.line * 0.42}`} stroke="var(--jz-cyan)" strokeWidth={2} strokeLinecap="round" />
       <circle cx={mx} cy={my} r={4.4} fill="var(--jz-cyan)" />
     </svg>
   );
@@ -52,6 +52,6 @@ export function SenderPicture({ level, size }: SenderPictureProps) {
 export function senderWords(level: Level): string {
   const lv = SENDER_LEVELS[level];
   const ships = lv.waves.reduce((n, w) => n + w.length, 0);
-  const armour = lv.other.gun === 0 ? "every ship armoured" : lv.other.twin === 0 ? "big ships armoured" : lv.line ? "aim line" : "no aim line";
+  const armour = lv.other.gun === 0 ? "every ship armoured" : lv.other.twin === 0 ? "big ships armoured" : lv.line > 80 ? "long aim line" : "short aim line";
   return `${ships} ships, ${armour}, ${(lv.hold / 60).toFixed(1)} s hold`;
 }

@@ -1,7 +1,7 @@
 /**
- * Past Lives' look (pastRev 1, 27 Dec 2026): Joe's signed pictures (docs/design/new-games-dec26 stage 2, on PR 986). A dark
+ * Past Lives' look (pastRev 1, 27 Dec 2026): Joe's signed pictures (docs/design/new-games-dec26 stage 2, on PR 986). A navy
  * deck of hexagons lit along its seams, steel bars with a pale strip, the Captain from above in gold and every life already
- * lived as him again in its own neon, each with the tail of where it has just been. Win: every life's path lit at once round
+ * lived as him again in cyan light, each with the tail of where it has just been (navy and cyan are its own colours: Joe, 27 Dec). Win: every life's path lit at once round
  * him. Loss: he and the ghost he touched break apart, that ghost's path lit and the rest dim.
  *
  * Display only: drawn from the state alone. The bounds rule: his shoulders and a ghost's are the body (PAST_BODY) across, a bar
@@ -22,17 +22,19 @@ import { aboveWalkLarge } from "./captain2d/aboveWalkLarge.data";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { additive, clamp01, dash, drawSprite, easeInOut, easeOut, glow, hash, lerp, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
-import { PAST_BODY, PAST_CELL, PAST_H, PAST_LEVELS, PAST_W, pastGameFor, pastGhostAt, pastGhostStep, type PastGhost, type PastPlan, type PastState } from "./pastlives";
+import { PAST_BODY, PAST_CELL, PAST_H, PAST_LEVELS, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastCrossing, pastGhostAt, pastGhostStep, pastRingCell, type PastGhost, type PastPlan, type PastState } from "./pastlives";
 
 const W = PAST_W;
 const H = PAST_H;
 const U = 256;
-export const PAST_BG = "#050828";
+export const PAST_BG = "#041030";
 export const PAST_GOLD: Rgb = [255, 201, 74];
 export const PAST_CYAN: Rgb = [47, 230, 255];
 const WHITE: Rgb = [255, 255, 255];
-/** Life k's ghost is this colour. */
-export const PAST_HUES: readonly Rgb[] = [[255, 63, 106], [79, 139, 255], [255, 79, 208], [154, 107, 255], [55, 224, 138]];
+/** Life k's ghost is this colour: five cyans, from ice to deep blue, so two that cross still read as two. */
+export const PAST_HUES: readonly Rgb[] = [[47, 230, 255], [70, 150, 255], [70, 246, 214], [170, 232, 255], [28, 190, 244]];
+/** A power cell: warm, so it is never taken for a ghost. */
+export const PAST_AMBER: Rgb = [255, 176, 46];
 export const pastHue = (k: number): Rgb => PAST_HUES[k % PAST_HUES.length]!;
 
 export const PAST_FINISH_WIN_MS = 3600;
@@ -70,7 +72,7 @@ export function paintPastWall(c: Ctx, x: number, y: number, w: number, h: number
   }
   // The strip's light, over the picture's own.
   additive(c, true);
-  c.strokeStyle = "rgba(255,190,240,0.16)";
+  c.strokeStyle = "rgba(150,205,255,0.18)";
   c.lineWidth = 7;
   c.lineCap = "round";
   c.beginPath();
@@ -181,31 +183,49 @@ export function paintCell(c: Ctx, x: number, y: number, lit: boolean, beat = 0, 
     c.arc(x, y, PAST_CELL - 1.5, 0, TAU);
     c.fillStyle = "rgba(4,10,34,0.55)";
     c.fill();
-    c.strokeStyle = rgba(PAST_CYAN, 0.42 * a);
+    c.strokeStyle = rgba(PAST_AMBER, 0.42 * a);
     c.lineWidth = 1.6;
     c.stroke();
     c.beginPath();
     c.arc(x, y, 3, 0, TAU);
-    c.fillStyle = rgba(PAST_CYAN, 0.34 * a);
+    c.fillStyle = rgba(PAST_AMBER, 0.34 * a);
     c.fill();
     return;
   }
   additive(c, true);
-  glow(c, x, y, 42 + 3 * beat, PAST_CYAN, 0.7 * a);
+  glow(c, x, y, 42 + 3 * beat, PAST_AMBER, 0.7 * a);
   additive(c, false);
   c.beginPath();
   c.arc(x, y, PAST_CELL, 0, TAU);
-  c.fillStyle = "#0b3358";
+  c.fillStyle = "#4a2406";
   c.fill();
-  c.strokeStyle = rgba(PAST_CYAN, 0.95 * a);
+  c.strokeStyle = rgba(PAST_AMBER, 0.95 * a);
   c.lineWidth = 1.6;
   c.stroke();
   c.beginPath();
   c.arc(x, y, 8, 0, TAU);
-  c.fillStyle = "#d9fbff";
+  c.fillStyle = "#fff1cf";
   c.fill();
-  c.strokeStyle = rgba(PAST_CYAN, 0.9);
+  c.strokeStyle = rgba(PAST_AMBER, 0.9);
   c.lineWidth = 2;
+  c.stroke();
+}
+
+/** The next life's first cell: a wide hollow ring, nothing in it to pick up yet. */
+export function paintNextStart(c: Ctx, q: { x: number; y: number }, beat = 0): void {
+  const r = PAST_CELL + 8 + beat * 1.5;
+  c.beginPath();
+  c.arc(q.x, q.y, r, 0, TAU);
+  c.strokeStyle = "rgba(2,8,30,0.7)";
+  c.lineWidth = 6;
+  c.stroke();
+  additive(c, true);
+  glow(c, q.x, q.y, 40, PAST_AMBER, 0.22);
+  additive(c, false);
+  c.beginPath();
+  c.arc(q.x, q.y, r, 0, TAU);
+  c.strokeStyle = "#fff1cf";
+  c.lineWidth = 2.8;
   c.stroke();
 }
 
@@ -271,16 +291,25 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
 
   // The life after this one: where its cells will light.
   for (const q of s.plan.lives[s.life + 1] ?? []) paintCell(c, q.x, q.y, false);
+  const ring = pastRingCell(s);
 
   additive(c, true);
-  // Easy and Normal: where each ghost is about to go.
-  if (o.look) {
+  // Where each ghost is about to go: always on Easy and Normal; on Hard and Expert only as it is about to cross him.
+  {
     c.lineCap = "round";
     dash(c, [1, 7]);
     c.lineWidth = 3;
     s.ghosts.forEach((g, i) => {
       if (g.burnt) return;
-      const p = stretch(g.path, lt, lt + o.look, 2);
+      let p: Pt[] = [];
+      if (o.look) p = stretch(g.path, lt, lt + o.look, 2);
+      else {
+        const meet = s.cover > PAST_CROSS_AHEAD ? 0 : pastCrossing(s, g);
+        for (let k = 0; meet && k <= meet + 4; k += 2) {
+          const q = ghostPoint(g, lt + k, o.back);
+          if (q) p.push(q);
+        }
+      }
       if (p.length < 3) return;
       linePath(c, p);
       c.strokeStyle = rgba(pastHue(i), 0.75);
@@ -308,6 +337,9 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
     const fresh = s.life > 0 && lt < 16 && !still ? lt / 16 : 1;
     paintCell(c, q.x, q.y, true, beat, 0.4 + 0.6 * fresh);
   });
+
+  // Two cells left: the hollow ring where the next life will start, so he can choose where to end this one.
+  if (ring >= 0) paintNextStart(c, s.plan.lives[s.life + 1]![ring]!, beat);
 
   // The lives already lived.
   s.ghosts.forEach((g, i) => {
@@ -369,8 +401,8 @@ function paintMoments(c: Ctx, s: PastState, low: boolean): void {
     const y = m.y / U;
     if (m.k === "cell" && age < 24) {
       const k = age / 24;
-      lightRing(c, x, y, PAST_CELL + 26 * easeOut(k), 1.8, PAST_CYAN, 1 - k);
-      if (!low) sparks(c, x, y, 14, 40, k, [190, 250, 255], 1 - k, m.t, 1.5);
+      lightRing(c, x, y, PAST_CELL + 26 * easeOut(k), 1.8, PAST_AMBER, 1 - k);
+      if (!low) sparks(c, x, y, 14, 40, k, [255, 232, 180], 1 - k, m.t, 1.5);
     } else if (m.k === "life" && age < 40) {
       // A life ends and every one of them starts again: a ring of its colour rolls out from him.
       const k = age / 40;
@@ -452,7 +484,7 @@ function paintFinish(c: Ctx, s: PastState, p: number, still: boolean, low: boole
     paintShattered(c, x, y, turn, null, k, 5);
     additive(c, true);
     lightRing(c, x, y, 62 * easeOut(k), 2.2, hue, settle);
-    sparks(c, x, y, low ? 26 : 80, 120, k, [255, 208, 220], settle, 11, 1.8);
+    sparks(c, x, y, low ? 26 : 80, 120, k, [206, 240, 255], settle, 11, 1.8);
     additive(c, false);
   } else {
     // The clock: this life's cells go out one by one, and he stands where he stopped.

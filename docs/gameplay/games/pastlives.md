@@ -14,7 +14,7 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 
 ## Rules
 
-**Trial** · **Lives** — Ten to twelve lives of three to six cells. The first two are short, so ghosts arrive at once. The next life's cells show as dim sockets, so a life can end where the next begins.
+**Trial** · **Lives** — Ten to twelve lives of three to six cells. The first two are short, so ghosts arrive at once. The next life's cells show as dim sockets, and a hollow ring marks where the next life will start once two cells are left, so a life can end where the next begins.
 
 **Trial** · **Ghosts** — Each runs its life again step for step from the first tick of every later life. A touch costs a shield and burns that ghost out for good. Four shields; losing the last ends the run.
 
@@ -30,7 +30,7 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 |---|---|---|
 | **Trial** | Easy | 10 lives, two walls, a second of dotted trail ahead of each ghost |
 | **Trial** | Normal | 11 lives, three walls, half a second of trail |
-| **Trial** | Hard | 12 longer lives, four walls, no trails: remember where you ran |
+| **Trial** | Hard | 12 longer lives, four walls, trails only as a ghost is about to cross you: remember where you ran |
 | **Trial** | Expert | Hard, faster, and a ghost at the end of its run turns round and runs it back, so none ever leaves |
 
 ## Scoring
@@ -43,7 +43,7 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 
 ## Mode fit
 
-**Trial** · Rooms, Practice, Daily and Ranked. Everyone gets the same deck; only their own ghosts differ.
+**Trial** · Practice only for now (Joe, 27 December 2026): not dealt in rooms, the Daily, Ranked or tournaments. Everyone gets the same deck; only their own ghosts differ.
 
 ## Open details
 

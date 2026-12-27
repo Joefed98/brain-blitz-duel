@@ -14,9 +14,9 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 
 ## Rules
 
-**Trial** · **The well** — Hold to open it, drag to move it, lift to let go. It catches what comes inside its ring and swings it round faster and faster. It snaps when its hold runs out, and a missile that reaches the middle bursts it; both cost a second.
+**Trial** · **The well** — Hold to open it, drag to move it, lift to let go. It catches what comes inside its ring and swings it round faster and faster. It snaps when its hold runs out, and a missile that reaches the middle bursts it; both cost a second. It stays below the ships, so nothing can be dragged into one.
 
-**Trial** · **Ships** — Six waves, the flagship last. Colour says whose missile is whose. A ship's own missile returns it to sender. Another ship's only wears a big one down.
+**Trial** · **Ships** — Six waves, the flagship last. Colour says whose missile is whose. A ship's own missile, once let go, returns it to sender. Another ship's only wears a big one down.
 
 **Trial** · **The city** — Three domes. A hit cracks one and a second brings it down. Three down ends the run.
 
@@ -28,8 +28,8 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 
 | Status | Level | What it asks |
 |---|---|---|
-| **Trial** | Easy | Slow missiles, and the line a missile would leave on is drawn |
-| **Trial** | Normal | The line is gone |
+| **Trial** | Easy | Slow missiles, and the longest of the short lines that show the way a held missile would leave |
+| **Trial** | Normal | Quicker, with a shorter line |
 | **Trial** | Hard | Faster, and the big ships are armoured against any missile but their own |
 | **Trial** | Expert | Every ship is armoured, twins need two of their own, and the hold is shortest |
 
@@ -43,7 +43,7 @@ Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are e
 
 ## Mode fit
 
-**Trial** · Rooms, Practice, Daily and Ranked. Everyone gets the same waves, and each ship's shots come at the same times.
+**Trial** · Practice only for now (Joe, 27 December 2026): not dealt in rooms, the Daily, Ranked or tournaments. Everyone gets the same waves, and each ship's shots come at the same times.
 
 ## Open details
 

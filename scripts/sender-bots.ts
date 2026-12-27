@@ -10,7 +10,7 @@
  *   bun scripts/sender-bots.ts [seeds=30] [level…]   the medians
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { angleTo, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_SHIP_R, SENDER_YOURS, senderGameFor, senderLevelOf, senderShipX, senderStdParts, type SenderMissile, type SenderShip, type SenderState } from "../src/lib/arcade/sender";
+import { angleTo, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_SHIP_R, SENDER_WELL_TOP, SENDER_YOURS, senderGameFor, senderLevelOf, senderShipX, senderStdParts, type SenderMissile, type SenderShip, type SenderState } from "../src/lib/arcade/sender";
 import { iatan2 } from "../src/lib/arcade/trig";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, Human, type SkillLevel } from "./arcade-skill-bands/human";
@@ -108,7 +108,7 @@ export function senderBotEvents(seed: number, levelName: Level | null, skill: Sk
         const cx = m.x / U + Math.cos(a) * ahead;
         const side = (cx < 195 ? 1 : -1) * 46;
         const x = Math.round(Math.max(30, Math.min(360, cx - Math.sin(a) * side + human.aim(1, shape.aimScale))));
-        const y = Math.round(Math.max(130, Math.min(680, m.y / U + Math.sin(a) * ahead + Math.cos(a) * side + human.aim(1, shape.aimScale))));
+        const y = Math.round(Math.max(SENDER_WELL_TOP, Math.min(680, m.y / U + Math.sin(a) * ahead + Math.cos(a) * side + human.aim(1, shape.aimScale))));
         press = { at: s.tick + lag, x, y };
       }
     }

@@ -338,15 +338,15 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#121226"], [0.55, "#3A1F52"], [0.85, "#A43B6E"], [1, "#ED6B5A"]]);
     cloud(c, T / 2, T * 0.8, 60, "#FFA050", 0.18);
   }, { fade: 0.25, spot: 0.35 }),
-  // Past Lives (Action, Dec 2026): the dark indigo deck, a cyan glow where the cells light it.
+  // Past Lives (Action, Dec 2026): the navy deck, a cyan glow where the ghosts light it.
   pastlives: bg((c) => {
-    vgrad(c, [[0, "#141238"], [1, "#070618"]]);
-    cloud(c, T / 2, T / 2, 56, "#3DE0FF", 0.14);
+    vgrad(c, [[0, "#0B2358"], [1, "#040B22"]]);
+    cloud(c, T / 2, T / 2, 56, "#2FE6FF", 0.16);
   }, { fade: 0.25, spot: 0.35 }),
-  // Return to Sender (Action, Dec 2026): the nebula sky over the city, a violet glow behind the ships.
+  // Return to Sender (Action, Dec 2026): the emerald nebula over the city, a yellow glow behind the ships.
   sender: bg((c) => {
-    vgrad(c, [[0, "#1A0F3C"], [0.7, "#0C1030"], [1, "#050716"]]);
-    cloud(c, T / 2, T * 0.4, 60, "#8A5BFF", 0.18);
+    vgrad(c, [[0, "#063B29"], [0.7, "#04241A"], [1, "#020F0A"]]);
+    cloud(c, T / 2, T * 0.4, 60, "#F2C62E", 0.2);
   }, { fade: 0.25, spot: 0.35 }),
   // Hover: its deep space lifting to a synthwave violet at the horizon, a faint magenta grid floor below.
   hover: bg((c) => {

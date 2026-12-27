@@ -44,6 +44,6 @@ export function PastLivesPicture({ level, size }: PastLivesPictureProps) {
 /** The lever in a few words, from the same settings. */
 export function pastLivesWords(level: Level): string {
   const lv = PAST_LEVELS[level];
-  const ghosts = lv.back ? "ghosts run back" : lv.look >= 60 ? "long trails ahead" : lv.look > 0 ? "short trails ahead" : "no trails ahead";
+  const ghosts = lv.back ? "ghosts run back" : lv.look >= 60 ? "long trails ahead" : lv.look > 0 ? "short trails ahead" : "trails only as they cross";
   return `${lv.lives.length} lives, ${lv.walls} walls, ${ghosts}`;
 }

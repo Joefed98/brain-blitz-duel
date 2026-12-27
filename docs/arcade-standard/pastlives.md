@@ -17,11 +17,14 @@ rev, level)` in `src/lib/duel/pastlives.ts`, deal `pastlivesDeal.server.ts`, che
 - **One input**: the point he runs to (`k` 3, whole px). He goes straight at it at the level's speed and slides along walls.
   On a phone the finger can be anywhere: he follows it from a distance, 1.35 times as far. Keys lead him by 30 px.
 - **A life** is its own 3 to 6 cells, taken in any order. The last one ends the life, and the next begins at once from where he
-  stands. The next life's cells show as dim sockets, so a good player ends a life beside the next one's first cell.
+  stands. The next life's cells show as dim sockets, and once two cells are left a hollow ring marks the next life's cell
+  nearest you: the place to end this one.
 - **Ghosts**: a finished life is kept as the exact path he ran and runs again from its first step at the first tick of every life
   after it. On Easy, Normal and Hard a ghost leaves the deck when its run is over. On Expert it turns round and runs it back.
 - **A touch** (two bodies of 15 px) costs a shield and burns that ghost out for the rest of the run. Four shields; the last one
   gone ends the run.
+- **A crossing**: on Hard and Expert a ghost shows its next steps only when it is about to run into you, up to 26 ticks ahead. That is
+  a warning, not a plan: the rest of its run you remember.
 - **Cover**: 24 ticks as a life starts and 50 after a touch, shown as a ring that runs down.
 - The run ends when the last life's last cell is taken, when the shields are gone, or at the clock.
 
@@ -37,8 +40,8 @@ alone does not help, since a faster line is also a ghost.
 | --- | ---: | --- | ---: | ---: | --- | --- | ---: | ---: |
 | Easy | 10 | 3, 4, then 5 | 47 | 2 | 1 s | leaves | 4.4 | 40 s |
 | Normal | 11 | 3, 4, then 5 | 52 | 3 | half a second | leaves | 4.9 | 42 s |
-| Hard | 12 | 3, 5, then 6 | 68 | 4 | none: remember | leaves | 5.4 | 45 s |
-| Expert | 12 | 3, 5, then 6 | 68 | 4 | none: remember | turns and runs back | 5.9 | 45 s |
+| Hard | 12 | 3, 5, then 6 | 68 | 4 | only as it is about to cross you | leaves | 5.4 | 45 s |
+| Expert | 12 | 3, 5, then 6 | 68 | 4 | only as it is about to cross you | turns and runs back | 5.9 | 45 s |
 
 The levels climb in planning and memory: more lives, longer lives, the trails gone, then ghosts that never leave.
 

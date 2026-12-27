@@ -1,8 +1,8 @@
 /**
- * Return to Sender's look (senderRev 1, 27 Dec 2026): Joe's signed pictures (docs/design/new-games-dec26 stage 2, on PR 986). A
- * night of cloud over a city under three glass domes; ships and their missiles in five shared colours, each missile with its
+ * Return to Sender's look (senderRev 1, 27 Dec 2026): Joe's signed pictures (docs/design/new-games-dec26 stage 2, on PR 986) in the
+ * colours he gave it that day, an emerald and yellow nebula, so it looks like no other game. A sky of cloud over a city under three glass domes; ships and their missiles in five shared colours, each missile with its
  * trail; the well a gold ring that bends the sky and swings what it catches. Win: the last ship goes up in fire inside a gold
- * ring. Loss: the sky turns red and the city burns.
+ * ring. Loss: the sky burns to amber and the city with it.
  *
  * Display only: drawn from the state alone. The bounds rule: a ship is drawn on its own circle, a missile's body on its own, the
  * well's ring is its reach and a dome its half circle; trails and light reach past them and never count as a touch.
@@ -19,7 +19,7 @@ import { reducedMotion } from "./art.renderer";
 import { deviceLayer } from "./cache.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
-import { additive, clamp01, dash, easeIn, easeOut, glow, hash, lerp, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
+import { additive, clamp01, easeIn, easeOut, glow, hash, lerp, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
 import {
   senderDomeX, senderGameFor, SENDER_CORE, SENDER_DOME_HITS, SENDER_DOME_R, SENDER_DOME_Y, SENDER_H, SENDER_LEVELS, SENDER_REACH, SENDER_SHIP_R, SENDER_W, senderMissileR, type SenderMissile, type SenderShip, type SenderShipKind, type SenderState,
 } from "./sender";
@@ -27,14 +27,15 @@ import {
 const W = SENDER_W;
 const H = SENDER_H;
 const U = 256;
-export const SENDER_BG = "#070b22";
-/** A ship's colour and its missiles'. */
-export const SENDER_HUES: readonly Rgb[] = [[31, 200, 255], [255, 154, 31], [255, 63, 174], [79, 224, 106], [143, 99, 255]];
+export const SENDER_BG = "#03130d";
+/** A ship's colour and its missiles': none green or yellow, so each stands off the sky. */
+export const SENDER_HUES: readonly Rgb[] = [[47, 168, 255], [255, 106, 31], [255, 63, 174], [238, 242, 255], [164, 104, 255]];
 const hue = (k: number): Rgb => SENDER_HUES[k % SENDER_HUES.length]!;
 const GOLD: Rgb = [255, 181, 46];
 const PALE: Rgb = [255, 226, 160];
-const GLASS: Rgb = [120, 226, 255];
-export const SENDER_PINK: Rgb = [255, 63, 174];
+const GLASS: Rgb = [214, 255, 190];
+/** The ships sunk, counted along the top. */
+export const SENDER_YELLOW: Rgb = [255, 222, 64];
 
 export const SENDER_FINISH_WIN_MS = 3400;
 export const SENDER_FINISH_LOSS_MS = 3400;
@@ -79,7 +80,7 @@ export function senderScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView,
     additive(c, false);
     c.restore();
   }
-  c.fillStyle = "rgba(4,6,22,0.34)";
+  c.fillStyle = "rgba(1,10,7,0.34)";
   c.fillRect(view.left, y0, -view.left, view.bottom - y0);
   c.fillRect(W, y0, view.right - W, view.bottom - y0);
   c.restore();
@@ -144,14 +145,14 @@ export function paintDome(c: Ctx, k: number, left: number, hurt = 0): void {
   if (kit) c.drawImage(kit, (left ? 0 : 720) + k * 240, 792, 240, 144, x - 60, y - 52, 120, 72);
   if (!left) return;
   additive(c, true);
-  glow(c, x, y - 18, 62, [63, 216, 255], 0.35);
+  glow(c, x, y - 18, 62, [255, 226, 96], 0.32);
   additive(c, false);
   c.beginPath();
   c.arc(x, y, SENDER_DOME_R, Math.PI, 0);
-  c.strokeStyle = rgba([60, 200, 255], 0.25);
+  c.strokeStyle = rgba([190, 255, 150], 0.25);
   c.lineWidth = 6;
   c.stroke();
-  c.strokeStyle = left < SENDER_DOME_HITS ? "rgba(255,190,170,0.85)" : "rgba(150,240,255,0.8)";
+  c.strokeStyle = left < SENDER_DOME_HITS ? "rgba(255,190,170,0.85)" : "rgba(232,255,206,0.85)";
   c.lineWidth = 1.6;
   c.stroke();
   if (left < SENDER_DOME_HITS) {
@@ -270,32 +271,41 @@ function missileTail(m: SenderMissile, s: SenderState): Pt[] {
   return out;
 }
 
-/** Easy: the straight line a caught missile would leave along if you lifted now. */
+/** Once a held missile is yours: a short line the way it would leave if you let go now. It stops well short of a ship, so the lead is yours to judge. */
 function paintAim(c: Ctx, s: SenderState): void {
-  if (!SENDER_LEVELS[s.level].line || !s.well) return;
-  additive(c, true);
-  dash(c, [2, 9]);
+  if (!s.well) return;
+  const long = SENDER_LEVELS[s.level].line;
   c.lineCap = "round";
-  c.lineWidth = 2.6;
   for (const m of s.missiles) {
     if (!m.caught || !m.yours) continue;
     const a = (m.angle / 65536) * TAU;
     const x = m.x / U;
     const y = m.y / U;
-    let far = 640;
+    let far = long;
     for (const q of s.ships) {
       const along = (q.x / U - x) * Math.cos(a) + (q.y / U - y) * Math.sin(a);
       const off = Math.abs((q.y / U - y) * Math.cos(a) - (q.x / U - x) * Math.sin(a));
-      if (along > 0 && off < SENDER_SHIP_R[q.kind]) far = Math.min(far, along);
+      if (along > 0 && off < SENDER_SHIP_R[q.kind]) far = Math.min(far, (along - SENDER_SHIP_R[q.kind]) * 0.5);
     }
-    c.strokeStyle = rgba(hue(m.colour), far < 640 ? 0.95 : 0.45);
+    if (far < 12) continue;
+    const from = senderMissileR(m) + 7;
+    const [x0, y0] = [x + Math.cos(a) * from, y + Math.sin(a) * from];
+    const [x1, y1] = [x + Math.cos(a) * (from + far), y + Math.sin(a) * (from + far)];
+    // Dark under, light over, so it reads on the green and on the yellow alike; it fades to its end.
+    c.strokeStyle = "rgba(1,10,7,0.6)";
+    c.lineWidth = 6;
     c.beginPath();
-    c.moveTo(x + Math.cos(a) * 18, y + Math.sin(a) * 18);
-    c.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far);
+    c.moveTo(x0, y0);
+    c.lineTo(x1, y1);
+    c.stroke();
+    const fade = c.createLinearGradient(x0, y0, x1, y1);
+    fade.addColorStop(0, "rgba(255,255,255,1)");
+    fade.addColorStop(0.45, rgba(hue(m.colour), 1));
+    fade.addColorStop(1, rgba(hue(m.colour), 0.25));
+    c.strokeStyle = fade;
+    c.lineWidth = 3;
     c.stroke();
   }
-  dash(c, []);
-  additive(c, false);
 }
 
 /** How many more of its own missiles a ship that takes several needs, as lit bars under it. */
@@ -312,9 +322,9 @@ function paintToughness(c: Ctx, s: SenderState, q: SenderShip): void {
   const y = q.y / U - SENDER_SHIP_R[q.kind] - 9;
   for (let k = 0; k < bars; k++) {
     const lit = clamp01((1 - done) * bars - k);
-    c.fillStyle = "rgba(10,14,34,0.75)";
+    c.fillStyle = "rgba(3,16,11,0.8)";
     c.fillRect(x0 + k * (bw + gap) - 1, y - 1, bw + 2, 5);
-    c.fillStyle = "rgba(150,165,205,0.35)";
+    c.fillStyle = "rgba(190,205,180,0.35)";
     c.fillRect(x0 + k * (bw + gap), y, bw, 3);
     c.fillStyle = rgba(hue(q.plan.colour), 1);
     c.fillRect(x0 + k * (bw + gap), y, bw * lit, 3);
@@ -445,7 +455,7 @@ export function drawSenderWorld(ctx: CanvasRenderingContext2D, s: SenderState, s
 
   // The ships sunk, in screen px.
   c.scale(1 / sx, 1 / sy);
-  countDots(c, W * sx, 20, s.sunk, s.plan.ships, SENDER_PINK);
+  countDots(c, W * sx, 20, s.sunk, s.plan.ships, SENDER_YELLOW);
   c.restore();
 }
 
@@ -501,9 +511,9 @@ function paintFinish(c: Ctx, s: SenderState, p: number, still: boolean, low: boo
     // The clock: the sky and the ships still in it go dark, down to nothing at the ground; what stands of the city keeps its light.
     const up = still ? 1 : easeIn(span(p, 0.1, 0.9));
     const dark = c.createLinearGradient(0, 0, 0, 690);
-    dark.addColorStop(0, `rgba(4,6,22,${(0.62 * up).toFixed(3)})`);
-    dark.addColorStop(0.6, `rgba(4,6,22,${(0.5 * up).toFixed(3)})`);
-    dark.addColorStop(1, "rgba(4,6,22,0)");
+    dark.addColorStop(0, `rgba(1,10,7,${(0.62 * up).toFixed(3)})`);
+    dark.addColorStop(0.6, `rgba(1,10,7,${(0.5 * up).toFixed(3)})`);
+    dark.addColorStop(1, "rgba(1,10,7,0)");
     c.fillStyle = dark;
     c.fillRect(0, 0, W, 690);
     additive(c, true);

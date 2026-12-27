@@ -7,6 +7,7 @@
  * its ring is caught and swings round it, faster and faster, and leaves in a straight line the way it is pointing the moment
  * you lift. A missile you have swung is yours: it hits ships. A ship hit by a missile it fired itself is returned to sender,
  * which is what sinks it outright; another ship's missile only wears it down, and on Hard and Expert armour stops it.
+ * Only a shot you let go of counts as returned, and the well stays below the ships, so a missile can't be dragged into one.
  * Hold too long and the well snaps. Let a missile run into the middle of the well and it blows up and takes the well with it.
  *
  * Each ship's shots (when, and at which dome) are dealt with the ship from the seed and the level, so a room's players face the
@@ -40,10 +41,10 @@ export const SENDER_GROUND = 744;
 /** The well's reach, px, and the middle a missile must not run into. */
 export const SENDER_REACH = 100;
 export const SENDER_CORE = 13;
-/** Where the well may be, px. */
+/** Where the well may be, px. It stays under the ships: nothing swinging in it can reach one, so every hit is a shot let go of. */
 export const SENDER_WELL_LEFT = 10;
 export const SENDER_WELL_RIGHT = SENDER_W - 10;
-export const SENDER_WELL_TOP = 80;
+export const SENDER_WELL_TOP = 340;
 export const SENDER_WELL_BOTTOM = 690;
 /** The most the well moves in a tick while you drag it, px. */
 export const SENDER_WELL_SPEED = 7;
@@ -391,7 +392,8 @@ export function senderStep(state: SenderState, input: ArcadeInputEvent | null): 
       for (const q of ships) {
         if (downed.has(q.id) || !near(q.x, q.y, m.x, m.y, SENDER_SHIP_R[q.kind] + senderMissileR(m))) continue;
         gone.add(m.id);
-        const mine = q.id === m.from;
+        // Only a shot let go of goes back to its sender: one still swinging in the well wears a ship down like anyone else's.
+        const mine = q.id === m.from && !m.caught;
         if (mine) q.own++;
         else if (o.other[q.kind] > 0) q.other++;
         else {
@@ -462,7 +464,7 @@ export const SENDER_STD_SPEC: StdSpec = {
   rev: SENDER_REV,
   parts: [
     { key: "core", label: "Ships", max: SENDER_SHIPS_MAX, how: "an even share for every ship you sink" },
-    { key: "sender", label: "To sender", max: SENDER_RETURN_MAX, how: "an even share for every ship finished off by a missile it fired itself" },
+    { key: "sender", label: "To sender", max: SENDER_RETURN_MAX, how: "an even share for every ship finished off by a missile it fired itself, once you have let go of it" },
     { key: "city", label: "City", max: SENDER_CITY_MAX, how: "clear all six waves with every dome whole for all of it; a crack costs a sixth and a lost dome a third" },
   ],
 };

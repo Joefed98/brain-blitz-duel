@@ -1779,3 +1779,9 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   proved at 200 through the server (`scripts/past-sender-deal.ts`; pastlives-check, sender-check). Their pictures are the signed
   mockups' own scenes in pieces (`docs/design/game-art/action/past-sender/`), and the light they share is
   `src/lib/arcade/actionLook.renderer.ts`. Details: `docs/arcade-standard/pastlives.md` and `sender.md`.
+- **The same two, later that day, before either was ever dealt** (so both keep revision 1): both are practice only (Joe). Past
+  Lives shows a hollow ring where the next life will start once two cells are left, and on Hard and Expert a ghost's next steps
+  only as it is about to cross him; its deal leaves out any seed a lazy play takes to 190 (`scripts/pastlives-lazy.ts`). Return
+  to Sender pays "to sender" only for a missile let go, keeps the well below the ships (y 340) and shows a short line on a held
+  missile (`scripts/sender-lazy.ts` plays the dragging that used to score 190). New colours: a navy deck with cyan ghosts and
+  warm cells, and an emerald and yellow nebula.

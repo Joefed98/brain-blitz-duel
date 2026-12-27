@@ -6,15 +6,18 @@
  *     up; the well snaps when its hold runs out; the shipped missile flies on until caught; a dome cracks, then falls; three down
  *     is the end; a ship's own missile returns it to sender, another's only wears it down, and armour stops it.
  *  3. The scoring: 130 + 50 + 20; the city pays only for clearing every wave; nothing without a touch of the screen.
- *  4. The levels climb in ships, armour, hold and the missing aim line, not only in speed, and the help says the same.
+ *  4. The levels climb in ships, armour, hold and a shorter aim line, not only in speed, and the help says the same.
  *  5. The deal's proof: 120 seeds a level, each at exactly 200 through the server's grade (a sample; all with --full, in parts).
  *  6. The server: a strong and a careless run replay unflagged at every level and store what the round reads.
+ *
+ *  7. The lazy plays (Codex's review, 27 Dec 2026): a missile still in the well is never "returned", the well cannot carry one into a
+ *     ship, and dragging or nudging missiles at ships pays little.
  *
  *   bun scripts/sender-check.ts [--full] [--level=<one level's deal alone>]
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  SENDER_CORE, SENDER_COOL_LIFT, SENDER_DOME_HITS, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_RUN_TICKS, SENDER_SHIP_R, SENDER_W, senderGameFor, senderPlan, senderStdParts, type SenderMissile, type SenderShipKind, type SenderState,
+  SENDER_CORE, SENDER_COOL_LIFT, SENDER_DOME_HITS, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_RUN_TICKS, SENDER_SHIP_R, SENDER_W, SENDER_WELL_TOP, senderGameFor, senderPlan, senderStdParts, type SenderMissile, type SenderShipKind, type SenderState,
 } from "../src/lib/arcade/sender";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -24,6 +27,7 @@ import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { Human } from "./arcade-skill-bands/human";
 import { senderBotEvents } from "./sender-bots";
+import { SENDER_LAZY, senderLazyRun } from "./sender-lazy";
 import { senderOracleRun, senderProve } from "./sender-oracle";
 
 console.error = () => {};
@@ -152,7 +156,7 @@ function stage(level: Level, m: Partial<SenderMissile>, kind: SenderShipKind = "
   const ships = L.map((l) => l.waves.reduce((n, w) => n + w.length, 0));
   const armoured = L.map((l) => Object.values(l.other).filter((v) => v === 0).length);
   ok(L.every((l, i) => i === 0 || (ships[i]! >= ships[i - 1]! && armoured[i]! >= armoured[i - 1]! && l.hold < L[i - 1]!.hold && l.own.flag > L[i - 1]!.own.flag)), "levels: each asks as much or more of ships, armour, timing and the flagship");
-  ok(L.map((l) => l.line).join() === "true,false,false,false" && armoured.join() === "0,0,3,4", "levels: the aim line goes, then the big ships are armoured, then every ship is");
+  ok(L.map((l) => l.line).join() === "92,66,50,38" && armoured.join() === "0,0,3,4", "levels: the aim line shortens, the big ships are armoured, then every ship is");
   const how = JSON.stringify(PUZZLE_INSTRUCTIONS.sender);
   ok(how.includes(`${L[0]!.own.flag} of its own missiles on Easy, ${L[1]!.own.flag} on Normal, ${L[2]!.own.flag} on Hard and ${L[3]!.own.flag} on Expert`), "levels: the help says the flagship's own hits");
 }
@@ -192,6 +196,43 @@ for (const level of LEVELS) {
   const forged = replaySenderRun(seed, encodeSenderRun({ seed: seed + 1, claimedScore: 200, events: [hold(1, 100, 300)], endTick: SENDER_RUN_TICKS, checkpoints: [] } as never));
   ok(forged.score < 200, "server: a claimed score is never believed");
   ok(SENDER_W === 390 && SENDER_H === 780, "server: the world is 390 by 780");
+}
+
+/* 7. The lazy plays. */
+{
+  // Its own missile, still swinging, put on the ship: it wears it down as another ship's would, and is never returned.
+  for (const level of LEVELS) {
+    let s = stage(level, { x: 140 * U, y: 380 * U });
+    const g = senderGameFor(level);
+    s = g.step(s, hold(s.tick + 1, 200, 440));
+    for (let i = 0; i < 90 && !s.missiles[0]?.caught; i++) s = g.step(s, null);
+    const m = s.missiles[0];
+    if (!m?.caught) {
+      ok(false, `lazy: ${level}, staging a held missile`);
+      continue;
+    }
+    const id = s.ships[0]!.id;
+    s = { ...s, missiles: [{ ...m, yours: true }], ships: [{ ...s.ships[0]!, x: m.x, y: m.y, plan: { ...s.ships[0]!.plan, x: Math.round(m.x / U), y: Math.round(m.y / U) } }] };
+    s = g.step(s, null);
+    const armoured = SENDER_LEVELS[level].other.gun === 0;
+    ok(s.returned === 0 && s.ships.some((q) => q.id === id) === armoured, `lazy: ${level}, a held missile is never returned to sender (${s.returned})`);
+  }
+  // And the well cannot take one there.
+  let lowest = 0;
+  for (const level of LEVELS) for (const seed of SENDER_DEALS[level]) for (const q of senderPlan(seed, level).waves.flat()) lowest = Math.max(lowest, q.y + SENDER_SHIP_R[q.kind]);
+  ok(SENDER_WELL_TOP - SENDER_REACH > lowest, `lazy: nothing swinging round the highest well reaches the lowest ship (${SENDER_WELL_TOP - SENDER_REACH} below ${lowest})`);
+}
+for (const level of LEVELS) {
+  if (ONE && ONE !== level) continue;
+  const list = SENDER_DEALS[level].filter((_, i) => FULL || i % 6 === LEVELS.indexOf(level));
+  for (const play of SENDER_LAZY) {
+    const got = list.map((seed) => senderGameFor(level).score(senderLazyRun(seed, level, play)));
+    const mean = got.reduce((a, b) => a + b, 0) / got.length;
+    const most = play === "drag" ? 40 : 100;
+    ok(mean < most, `lazy: ${level}, ${play} pays under ${most} on average (${mean.toFixed(0)})`);
+    ok(Math.max(...got) < 190, `lazy: ${level}, ${play} never reaches 190 (best ${Math.max(...got)})`);
+    if (process.argv.includes("--show")) console.log(`${level} ${play}: mean ${mean.toFixed(0)}, best ${Math.max(...got)}`);
+  }
 }
 
 if (failures.length) {

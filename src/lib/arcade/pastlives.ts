@@ -211,6 +211,50 @@ export function pastGhostAt(ghost: PastGhost, lt: number, back: boolean): { x: n
   return i < 0 ? null : { x: ghost.path[2 * i]!, y: ghost.path[2 * i + 1]! };
 }
 
+/** How many of a life's cells are left when the next life's first cell is ringed. */
+export const PAST_RING_AT = 2;
+/**
+ * Display only: which of the next life's cells wears the hollow ring, or −1. It is the one nearest the Captain at the moment
+ * this life was down to its last two cells, read back from his own path, so it stays put while he chooses where to end.
+ */
+export function pastRingCell(s: PastState): number {
+  const next = s.plan.lives[s.life + 1];
+  if (!next || s.ended) return -1;
+  const cells = s.plan.lives[s.life]!;
+  let got = 0;
+  let left = cells.length;
+  for (let i = 0; i < s.path.length; i += 2) {
+    const x = s.path[i]!;
+    const y = s.path[i + 1]!;
+    for (let k = 0; k < cells.length; k++) {
+      if (got & (1 << k) || (cells[k]!.x * U - x) ** 2 + (cells[k]!.y * U - y) ** 2 > TAKE2) continue;
+      got |= 1 << k;
+      left--;
+    }
+    if (left > PAST_RING_AT) continue;
+    let best = 0;
+    const far = (k: number) => (next[k]!.x * U - x) ** 2 + (next[k]!.y * U - y) ** 2;
+    for (let k = 1; k < next.length; k++) if (far(k) < far(best)) best = k;
+    return best;
+  }
+  return -1;
+}
+
+/** How far ahead a crossing is shown on the levels with no paths (Hard and Expert), ticks, and how near counts, px. */
+export const PAST_CROSS_AHEAD = 26;
+export const PAST_CROSS_NEAR = 2 * PAST_BODY + 12;
+/** Display only: ticks until ghost `g` and the Captain meet if he runs on as he is, or 0 when they don't within PAST_CROSS_AHEAD. */
+export function pastCrossing(s: PastState, g: PastGhost): number {
+  const o = PAST_LEVELS[s.level];
+  let { x, y } = s;
+  for (let k = 1; k <= PAST_CROSS_AHEAD; k++) {
+    ({ x, y } = pastMove(s.plan.walls, x, y, s.tx, s.ty, o.speed));
+    const p = pastGhostAt(g, s.lt + k, o.back);
+    if (p && (p.x - x) ** 2 + (p.y - y) ** 2 < (PAST_CROSS_NEAR * U) ** 2) return k;
+  }
+  return 0;
+}
+
 /** The drawing's moments are kept this long. */
 const MOMENT_TICKS = 120;
 

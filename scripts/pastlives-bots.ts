@@ -68,7 +68,7 @@ function order(s: PastState, plan: 0 | 1 | 2): number {
 }
 
 /** The way to a place round the walls: the place itself, or the wall corner the shortest way there turns at first. */
-function way(s: PastState, x: number, y: number, cx: number, cy: number): { x: number; y: number } {
+export function pastWay(s: PastState, x: number, y: number, cx: number, cy: number): { x: number; y: number } {
   const m = PAST_BODY + 3;
   const walls = s.plan.walls;
   const blocked = (ax: number, ay: number, bx: number, by: number) => {
@@ -120,7 +120,7 @@ export function pastBotEvents(seed: number, levelName: Level | null, skill: Skil
       const cells = s.plan.lives[s.life]!;
       if (goal < 0 || s.got & (1 << goal) || human.chance(0.05)) goal = order(s, shape.plan);
       const cell = cells[goal]!;
-      const c = way(s, s.x / U, s.y / U, cell.x, cell.y);
+      const c = pastWay(s, s.x / U, s.y / U, cell.x, cell.y);
       const lag = human.lagTicks();
       // Where the finger's lag leaves him, then each way he could go from there.
       let sx = s.x;
