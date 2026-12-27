@@ -4,7 +4,7 @@ Mockups only, for Joe's view (27 Dec 2026). No app code; never merge. Open `inde
 
 Round two, one design for each feature from Joe's picks, is in `round-2/`. Joe passed it on 27 Dec 2026; the list of games under Career is the part to build first.
 
-**The final set is in `final/`**: round two with the parts Joe chose from Codex's second opinion, and the facts for the build. Start there.
+**The final set is in `final/`**: round two with the parts Joe chose from Codex's second opinion, and the facts for the build. Approved by Joe on 27 Dec 2026. Start there.
 
 | Feature | A | B | Suggested |
 |---|---|---|---|

@@ -12,8 +12,8 @@ export const Emb = ({ t, s }: { t: T; s: number }) => <span className="fn-emb" s
 export const Lights = ({ l, s = 16 }: { l: string; s?: number }) => { const n = /I+$/.exec(l)?.[0].length ?? 0; return n ? <span className="fn-lights" style={v({ "--s": `${s}px` })}>{[1, 2, 3].map((i) => <i key={i} data-on={i <= 4 - n ? "" : undefined} />)}</span> : null; };
 /** The big emblem in its dial (Codex's finish card). */
 export const Dial = ({ t, s }: { t: T; s: number }) => <span className="fn-dial" style={{ width: s, height: s }}><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="none" stroke="#fff" strokeOpacity=".22" /><circle cx="100" cy="100" r="95" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="4" strokeDasharray=".7 5.93" /></svg><Emb t={t} s={s * 0.79} /></span>;
-export const Page = ({ t = "volt", at = "50% 24%", title, right, children, cls = "", foot, them }: { t?: T; /** the rival's tier, for the light on their side */ them?: T; at?: string; title?: string; right?: ReactNode; children: ReactNode; cls?: string; foot?: ReactNode }) => (
-  <div className="cf-over fn-bg" style={v({ ...lights(t), "--at": at, ...(them ? { "--t2": LIGHT[them][0], "--at2": "96% 30%" } : {}) })}><div className={`cr-page cf-page fn-page ${cls}`}>
+export const Page = ({ t = "volt", at = "50% 24%", title, right, children, cls = "", foot }: { t?: T; at?: string; title?: string; right?: ReactNode; children: ReactNode; cls?: string; foot?: ReactNode }) => (
+  <div className="cf-over fn-bg" style={v({ ...lights(t), "--at": at })}><div className={`cr-page cf-page fn-page ${cls}`}>
     {title ? <header className="cr-head"><span className="cf-back"><Icon name="back" size={24} /></span><h1 className="cr-title">{title}</h1>{right ? <span className="cr-head-right">{right}</span> : null}</header> : null}
     {children}</div>{foot ? <div className="cf-foot">{foot}</div> : null}</div>
 );

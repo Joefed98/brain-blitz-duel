@@ -1,6 +1,6 @@
-/** 1. Seasons: the season page with one target in words, the story that plays once, and Codex's finish card as its last page and its home afterwards. */
+/** 1. Seasons: the season page with what is still to play for, the story that plays once, and Codex's finish card as its last page and its home afterwards. */
 import type { ReactNode } from "react";
-import { Button } from "../../source/kit";
+import { Button, Disc } from "../../source/kit";
 import { Games, Mark, Outcome, Pools, Rating, Report, Sec, Sides, Strip } from "../../source/parts";
 import { Dial, Emb, Faces, Lights, Page, small, type T } from "./parts";
 import { Best, Shot } from "./moment";
@@ -18,8 +18,13 @@ const Climb = ({ h }: { h: number }) => {
 export const Season = () => (
   <Page at="24% 18%" title="Season 3" right="5 days left" foot={<Button variant="gold" size={52} block>Find a match</Button>}>
     <div className="r2-top fn-top"><Emb t="volt" s={small() ? 124 : 164} /><div><h2>Volt I</h2><b>1,490</b><p>24 won, 17 lost</p></div></div>
-    <div className="jz-lit fn-p r2-climb-p"><Climb h={small() ? 176 : 262} /></div>
-    <div className="fn-target"><h2>5 more points for a new best</h2><p>Your best this season is 1,494, in week 6</p></div>
+    <div className="jz-lit fn-p r2-climb-p"><Climb h={small() ? 146 : 236} /></div>
+    <h2 className="cf-small l">Still to play for</h2>
+    <ul className="jz-lit fn-p r2-goals">
+      <li><Emb t="surge" s={46} /><div><h3>Surge III</h3><p>About two wins away</p></div><b>10</b></li>
+      <li><Emb t="volt" s={46} /><div><h3>A new best</h3><p>Your best is 1,494, in week 6</p></div><b>5</b></li>
+      <li><Disc id="kez" s={42} /><div><h3>Pass Kez</h3><p>First of your friends</p></div><b>45</b></li>
+    </ul>
   </Page>
 );
 /* ---- 2. The finish card: the story's last page, and what the season opens to from then on */

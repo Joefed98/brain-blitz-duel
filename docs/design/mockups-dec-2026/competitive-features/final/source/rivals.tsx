@@ -1,23 +1,21 @@
 /** 2. Rivals: you on the left on every page, the record overall and season by season, and the game that swung the match. */
-import { Button, Disc, Name, Tier, Tile, tierName } from "../../source/kit";
+import { RatedCard } from "@/components/rated/RatedMatchScreens";
+import { Button, Disc, Name, Tier, Tile, ratedPlayer, tierName } from "../../source/kit";
 import { G, GAMES, Games, Outcome, Rating, Report, Sec, Sides, Strip, v } from "../../source/parts";
-import { Emb, Faces, Five, Page, Score, Seasons, small } from "./parts";
+import { Emb, Faces, Five, LIGHT, Page, Score, Seasons, lights, small } from "./parts";
 import { Best } from "./moment";
 const ME = "var(--jz-player-4)", THEM = "var(--jz-player-14)";
 const Tug = ({ a, b, c = THEM }: { a: number; b: number; c?: string }) => <span className="cr-rival-bar r2-tug" style={v({ "--mine": ME, "--theirs": c })}><i style={{ width: `${(a / (a + b)) * 100}%` }} /></span>;
-/* ---- 1. Before the match */
-const Who = ({ id, r, s }: { id: string; r: number; s: number }) => <div className="fn-who"><Disc id={id} s={s} /><Name id={id} /><span><Tier r={r} s={30} />{tierName(r)}</span></div>;
-export const Before = () => { const s = small(); return (
-  <Page at="16% 30%" cls="fn-vs" them="surge">
-    <div className="fn-vs-top"><span>Ranked match</span><span className="cf-live">LIVE</span></div>
-    <h1>Rival match</h1><p>Mixed, Best of 3</p>
-    <div className="fn-vs-two"><Who id="me" r={1482} s={s ? 92 : 122} /><i>v</i><Who id="finn" r={1506} s={s ? 92 : 122} /></div>
-    <Score a={12} b={9} /><p>Match wins, all seasons</p>
-    <Seasons now={[7, 5]} />
-    <div className="r2-card jz-lit"><div className="r2-lastrow"><span>Last five</span><Five r="WWLWW" /></div><div className="r2-owns"><div><Tile type="freekick" s={36} /><span>You own<b>{G("freekick")}</b></span></div><div><Tile type="hover" s={36} /><span>They own<b>{G("hover")}</b></span></div></div></div>
-    <span className="fn-chips"><span className="jz-show-chip" data-win="">+8 win</span><span className="jz-show-chip" data-loss="">−8 loss</span></span>
-  </Page>
-); };
+/* ---- 1. Before the match: round two's screen with both player cards; yours comes first and sits to the left, theirs to the right */
+const Side = ({ id, side, r }: { id: string; side: "me" | "them"; r: number }) => <div className={`rt-vs-side rt-vs-${side}`}><div className="rt-vs-label"><span className="rt-vs-who">{side === "me" ? "You" : "Your rival"}</span><span className="rt-vs-emblem"><Tier r={r} s={28} /><span className="rt-vs-tier">{tierName(r)}</span></span></div><div className="rt-vs-card"><RatedCard player={ratedPlayer(id)} /></div></div>;
+export const Before = () => (
+  <div className="cf-over fn-bg" style={v({ ...lights("volt"), "--t2": LIGHT.surge[0], "--at": "14% 27%", "--at2": "98% 58%" })}><div className="rt-screen rt-vs cf-vs r2-vs fn-vs" style={v({ "--vs-them": THEM, "--vs-me": ME })}>
+    <div className="rt-vs-top"><span className="rt-vs-kind">Ranked match</span><span className="cf-live">LIVE</span><div className="rt-vs-title"><div className="rt-vs-found"><h1>Rival match</h1><p>Mixed, Best of 3</p></div></div></div>
+    <Side id="me" side="me" r={1482} /><div className="cf-rail"><span className="rt-vs-line" /><Score a={12} b={9} /><span className="rt-vs-line" /></div><Side id="finn" side="them" r={1506} />
+    <span className="rt-vs-stakes"><span className="jz-show-chip" data-win="">+8 win</span><span className="jz-show-chip" data-loss="">−8 loss</span></span>
+    <div className="r2-vsfoot"><h2>You lead by three</h2><div className="r2-card jz-lit"><div className="r2-lastrow"><span>Last five</span><Five r="WWLWW" /></div><div className="r2-owns"><div><Tile type="freekick" s={36} /><span>You own<b>{G("freekick")}</b></span></div><div><Tile type="hover" s={36} /><span>They own<b>{G("hover")}</b></span></div></div></div></div>
+  </div></div>
+);
 /* ---- 2. After it */
 const Own = ({ g, a, b }: { g: string; a: number; b: number }) => <li><Tile type={g} s={34} /><span>{G(g)}</span><b>{a}–{b}</b></li>;
 export const Record = () => { const s = small(); return (

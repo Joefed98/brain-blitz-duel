@@ -1,8 +1,13 @@
 # Ranked features, the final set
 
-Joe keeps Claude's four designs (`round-2/`) and adds parts of Codex's second opinion ([PR 1032](https://github.com/Joefed98/brain-blitz-duel/pull/1032), branch `codex/competitive-features-opinion-dec27`). This folder draws the result, for his view. Mockups only; never merge. Open `index.html`. It replaces `round-2/` where the two differ.
+Joe keeps Claude's four designs (`round-2/`) and adds parts of Codex's second opinion ([PR 1032](https://github.com/Joefed98/brain-blitz-duel/pull/1032), branch `codex/competitive-features-opinion-dec27`). This folder draws the result. **Approved by Joe on 27 Dec 2026**, with two last changes made (below). The build comes after the deploy. Mockups only; never merge. Open `index.html`. It replaces `round-2/` where the two differ.
 
 `sheets/` holds one sheet for each feature: Claude's round two, Codex's and the final, side by side at 390 by 844 and 375 by 667.
+
+## Joe's two last changes
+
+1. **Rivals, before the match (`2a`):** round two's screen again, with both player cards filling it. The player's card comes first and sits to the left, the rival's to the right, on the tier-colour background. The season split is not on this page; it is on `2b` and the Rivals tab.
+2. **Seasons, while it runs (`1a`):** the final's top half, with round two's "Still to play for" list in place of the single line.
 
 ## Facts for the build
 
@@ -15,8 +20,8 @@ Joe keeps Claude's four designs (`round-2/`) and adds parts of Codex's second op
 | Feature | Taken | Pages |
 |---|---|---|
 | All four | A rich gradient in the player's tier colour: gold for Volt, green for Surge, purple for Storm and so on | All; `tier-*` shows each tier |
-| Seasons | Its finish card, with one large emblem, as the story's last page and the season's home afterwards. The story plays once. One live target in words replaces the three gaps | `1a` while it runs, `1s1` to `1s4` the story, `1b` its last page, `1c` afterwards |
-| Rivals | The player always on the left; the record season by season as well as overall; the game that swung the match | `2a` before, `2b` after, `2career` |
+| Seasons | Its finish card, with one large emblem, as the story's last page and the season's home afterwards. The story plays once | `1a` while it runs, `1s1` to `1s4` the story, `1b` its last page, `1c` afterwards |
+| Rivals | The player always on the left; the record season by season as well as overall (after the match and in the Rivals tab); the game that swung the match | `2a` before, `2b` after, `2career` |
 | Mastery | The next goal in words as the headline; which score drops out next; no friends row when the player is the only one in it | `3a`, `3c` (under 100 players), `3e` (no friends), `3d` and `3b` the games list |
 | Best moment | The opponent hidden by default; each moment says why it mattered; a result card with no play button for puzzles with no replay | `4a` clip, `4b` collection, `4c` shared link, `4d` result card |
 
@@ -24,10 +29,11 @@ Joe keeps Claude's four designs (`round-2/`) and adds parts of Codex's second op
 
 ## Rules behind the words
 
-- **The season's target:** the nearest of a new best, the next tier, and last season's finish. One at a time. A new best is one more point than the best, so 1,490 against 1,494 is "5 more points". The words change after a match, never during one.
+- **"Still to play for"** on the season page has three rows, each with the points needed: the next tier, a new best, and the next friend to pass. A new best is one more point than the best, so 1,490 against 1,494 shows 5 (round two showed 4). A row that can't apply is left out, such as the friend row when no friend is ahead.
+- **The one-line target** stays on Home and the match report ("5 more points for a new best"), where there is room for only one: the nearest of the next tier and a new best.
 - **The share of players:** leave the line out when too few finished the season for it to be fair (suggested: under 100, as in Mastery).
 - **The swing:** if the match went to a last game, that game; otherwise the game the winner won by most. Nothing is said about a match won by forfeit.
-- **The record** counts Ranked match wins only and says so ("Match wins, all seasons"). Seasons newest first, three at most, the rest behind the record page.
+- **The record** counts Ranked match wins only, over all seasons ("All seasons" under the score on `2b`). Seasons newest first, three at most, the rest behind the record page.
 - **The next goal:** the first star not yet earned, in the ladder's order. Practice stars need 175 on Easy, Normal and Hard. Proven needs 175 in Ranked, win or lose. Master needs three Ranked wins at 175 or more.
 - **What drops out next:** the oldest of the last ten scores. With fewer than ten, the line isn't shown.
 - **Why it mattered,** the first that is true: a first 200 in that game; ended a losing run of three or more; won from behind; beat a higher tier; a new personal best; the fastest solve; otherwise the game that swung the match. The wording is per game ("First 200 in Top Bins"), as a player can have a first in every game.
@@ -51,7 +57,7 @@ Still open: whether a friendly match counts in the rivals record or toward Maste
 ## Drawn here and not asked for
 
 - The story's first four pages, which earlier rounds only described.
-- The rival's tier colour on the right of the page before a match.
+- The rival's tier colour at the right of the page before a match.
 - Home and the match report keep the app's signed backgrounds; the career page takes the tier colour.
 - Some example scores changed so that the pages agree with each other.
 

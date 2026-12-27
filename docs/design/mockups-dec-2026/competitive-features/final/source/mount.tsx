@@ -10,7 +10,7 @@ import "./final.css";
 import { CAST, setLong } from "../../source/kit";
 import { ART, lights } from "./parts";
 import { PAGES } from "./pages";
-CAST.finn!.name = "FinnTheFearless_"; // 16 characters, as TheInventor_2026 is
+CAST.finn!.name = "FinnTheFearless_"; CAST.finn!.rating = 1506; // 16 characters, as TheInventor_2026 is
 const swap = () => { for (const e of document.querySelectorAll<Element>("img, image")) for (const k of ["src", "href", "srcset"]) { const s = e.getAttribute(k), m = s && /\/identity\/emblems\/([a-z0-9-]+)\./.exec(s); if (m) k === "srcset" ? e.removeAttribute(k) : e.setAttribute(k, `${ART}/${m[1]}.webp`); } };
 /** The app's example Best scores, put in line with the scores on the new pages. */
 const BEST = [["queens", "Crowns", 200], ["freekick", "Top Bins", 200], ["matchup", "Gemstone", 200], ["wordsmith", "Nucleus", 196]] as const;
