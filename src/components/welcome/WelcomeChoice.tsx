@@ -28,10 +28,10 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /** Three coins found and the next one in view: [number, from the left, up from the foot], on a tall and a short phone. */
 const COINS = [
-  { n: 1, at: "62px", tall: 87, short: 52 },
-  { n: 2, at: "146px", tall: 145, short: 75 },
-  { n: 3, at: "230px", tall: 93, short: 50 },
-  { n: 4, at: "calc(100% - 46px)", tall: 181, short: 118 },
+  { n: 1, at: "62px", tall: 42, short: 52 },
+  { n: 2, at: "146px", tall: 98, short: 75 },
+  { n: 3, at: "230px", tall: 48, short: 50 },
+  { n: 4, at: "calc(100% - 46px)", tall: 146, short: 118 },
 ];
 /** The well's two bottom rows (0: the gap), and the bar coming down over it. */
 const ROWS = ["1672267045", "1772266055"];

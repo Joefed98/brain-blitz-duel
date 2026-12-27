@@ -230,6 +230,10 @@
   position: relative;
   flex: none;
 }
+/* The note's shade falls on the cards above it, never on the words under it. */
+.wl-foot .wl-note {
+  box-shadow: 0 -8px 18px -10px var(--jz-wl-drop);
+}
 .wl-ways {
   display: flex;
   align-items: center;
