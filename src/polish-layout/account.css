@@ -342,6 +342,19 @@
   position: absolute;
   inset: -15px -6px;
 }
+/* "How we use this", on its own line: 44 px tall without pushing the step apart. */
+.acct-privacy {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  margin: -10px 0;
+}
+.acct-small > .acct-privacy {
+  margin: -10px auto;
+}
+.acct-privacy::after {
+  inset: 0 -6px;
+}
 
 /*
  * Tablets and computers (the Settings, account and onboarding session, 14 Nov 2026): the sign-in and sign-up steps

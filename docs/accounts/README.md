@@ -11,7 +11,9 @@ session.
   only clears `is_anonymous`, so every room, result, Daily attempt, challenge, practice play and beta row stays theirs
   with nothing copied. Then `completeSignUpFn` creates the **profile** row: an account is a profile row.
 - **Signing in to an existing account** on a phone with guest progress replaces the phone's session with the account's.
-  The guest's rows stay on the guest id and nothing moves. `guestProgressFn` tells the screens what stays behind;
+  The guest's rows stay on the guest id and nothing moves. The guest's own sign-in is kept on the phone
+  (`src/lib/account/keptGuest.ts`, 27 Dec 2026), so signing out makes the phone that guest again; Clear this phone drops it.
+  `guestProgressFn` tells the screens what stays behind, and a lookup that fails warns instead of passing for nothing;
   the phone keeps the left guest's id (`rememberLeftGuest`) in case a merge is wanted later.
 - One email carries both a magic link and a 6-digit code (an iPhone home-screen app often opens links in Safari, so
   the code is the reliable path).

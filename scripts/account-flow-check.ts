@@ -247,6 +247,9 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     await screen(page, "sign-up email (390x844)", "email");
     await page.fill("#account-email", "flow@example.com");
     await page.click("[data-account-send]");
+    // 27 Dec 2026, a new screen: "No player uses this email" (a returning player's way back) comes first.
+    await screen(page, "no player uses this email (390x844)", "noplayer");
+    await page.click("[data-account-new-player]");
     await screen(page, "sign-up username (390x844)", "username");
     check((await page.locator("[data-account-colours] [role='radio']").count()) === 32, "all 32 colours to choose from");
     await page.fill("#account-username", "admin");
@@ -317,6 +320,7 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     await screen(page, "under-13 email (375x667)", "email");
     await page.fill("#account-email", "kid@example.com");
     await page.click("[data-account-send]");
+    await page.click("[data-account-new-player]");
     await ready(page, "#account-username");
     await page.fill("#account-username", "Kiddo_1");
     await page.locator("[data-username-state='ok']").waitFor({ timeout: 30_000 });

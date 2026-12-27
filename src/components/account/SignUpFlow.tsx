@@ -455,7 +455,7 @@ export function SignUpFlow({
 
   // Every step that takes something typed says where to read what happens to it.
   const privacyLink = (
-    <button type="button" className="acct-inline-link" data-open-privacy onClick={() => setPrivacy(true)}>
+    <button type="button" className="acct-inline-link acct-privacy" data-open-privacy onClick={() => setPrivacy(true)}>
       How we use this
     </button>
   );
