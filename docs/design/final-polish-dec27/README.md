@@ -83,3 +83,31 @@ All renderer names refer to [src/lib/arcade](../../../src/lib/arcade). The check
 | Wavefront | wavefrontSigned, FLEET_ART.hero | The 27 × 21 sprite at two units per square measures 54 × 42 against FLEET_SHIP_W × FLEET_SHIP_H of 52 × 40. Centring removes the old upward bias. A one-unit margin plus at most half a 2 px grid step gives at most 2 px in the reviewed views. |
 | Fission | burstChamber | Use burstRadius or fusionRadius from the sim. The vertical centre is (bottom + top) / 2 and the scaled radius is (bottom − top) / 2, recovering exactly the two projected edges. |
 | Gold Rush | goldrushDeep, goldrush3-check | The digger and drill proof records the painted extents through more than 200 digs and requires at most 2 px outside the occupied cells. |
+
+## Live renderer observations
+
+On the post-polish Chromium bundle, 3,859 calls across the 34 arcade views produced zero differences in the serialised simulation state. The live surfaces measured 375 × 599 and 390 × 776, starting below the 52 px header and leaving 16 px clear at the foot. The numbers below are calls, including redraws of a tick. They are not performance measurements.
+
+I used a temporary copy of the built practice harness. I wrapped the named draw functions before loading the page, entered practice and ran the same input recipes as for the play sheets. For each call I compared the second argument immediately on entry and in a finally block on exit. I serialised enumerable state with JSON, converting Maps and Sets to entry arrays and bigint values to strings. This samples net state changes. The code review above covers what the new painters can access. The repo’s separate arcade-fx-check compares drawn and undrawn runs for its own registered revisions.
+
+| Game | Renderer | 375 × 667 calls | 390 × 844 calls | State differences |
+|---|---|---:|---:|---:|
+| Hover | `drawHoverRace` | 172 | 246 | 0 |
+| Breaker | `drawBreakerArc` | 152 | 178 | 0 |
+| Pinball | `drawSignedPinball` | 57 | 134 | 0 |
+| Blockzone | `drawBlockzoneNeon` | 134 | 164 | 0 |
+| Touchdown | `drawTouchdownMoon` | 192 | 116 | 0 |
+| The Reactor | `drawReactor2` | 41 | 69 | 0 |
+| Rally | `drawRallyTable` | 57 | 78 | 0 |
+| Tempo | `drawBeatSignal` | 71 | 86 | 0 |
+| Meteor | `drawMeteorLoops` | 184 | 154 | 0 |
+| Spacewalk | `drawCrossDocks` | 104 | 116 | 0 |
+| Wavefront | `drawSignedFleet` | 72 | 84 | 0 |
+| Fission | `drawBurstChamber` | 99 | 98 | 0 |
+| Gold Rush | `drawGoldrushDeep` | 148 | 114 | 0 |
+| The Storm | `drawStorm2` | 111 | 103 | 0 |
+| Charge & Bank | `drawChargebank2` | 85 | 111 | 0 |
+| Circuit Duel | `drawCircuit2` | 66 | 96 | 0 |
+| The Divide | `drawDivide2` | 80 | 87 | 0 |
+
+Across the 70 sampled play views, none of the visible elements in the game column with computed text-overflow set to ellipsis had scrollWidth greater than clientWidth. Buttons, links, inputs, button roles and arena rectangles were also checked against the bottom strip during capture. The 17 Logic games with action docks were sampled while holding a key as well. Colour Flood uses paint pots instead of that dock.
