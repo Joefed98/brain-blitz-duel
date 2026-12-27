@@ -83,3 +83,7 @@
   first (Top 500's moment is 0.72 s longer; a repeat promotion is 0.15 s longer for Volt, 0.19 s for Lightning, 1.24 s for Top 500). The old emblem
   shakes harder up to the hit, the new one lands and settles; Reduce Motion and Battery saver show two still pictures
   (`stillOnSaver`). A new file for a tier needs its hit measured again: promotion-hit-check.
+- **Nine games have their own music** (27 Dec 2026; no stamps): Joe's picks, six files for The Storm and The Reactor (shared),
+  Charge & Bank, Circuit Duel and The Divide (shared), Touchdown, Outpost, Downhill and Slipstream. New slots `music_reactor` and
+  `music_outpost`. Before, they borrowed Iron Wall's, Blockzone's, Orbit's, Rainbow Bridge's and Junction's. Table in
+  `docs/sound-cues/gaps-wired-dec27.md`.
