@@ -110,7 +110,7 @@ const fns = readFileSync("src/lib/duel/practice.functions.ts", "utf8");
 const seal = readFileSync("src/lib/duel/practiceSeal.server.ts", "utf8");
 ok(/const beginRound = useCallback\([\s\S]*?practiceStartFn\(\{ data: \{ sealed \} \}\)[\s\S]*?setStage\("puzzle"\)/.test(page), "the phone asks for the start token as the round's clock starts");
 ok((page.match(/beginRound\(\);/g) ?? []).length >= 2, "both ways into the round (Ready and the intro's end) go through beginRound");
-ok(!/setStartedAt\(Date\.now\(\)\);\s*setStage\("puzzle"\)/.test(page.replace(/const beginRound[\s\S]*?\}, \[sealed\]\);/, "")), "no other path starts the round without the token");
+ok(!/setStartedAt\(Date\.now\(\)\);\s*setStage\("puzzle"\)/.test(page.replace(/const beginRound[\s\S]*?\}, \[sealed, type\]\);/, "")), "no other path starts the round without the token");
 ok(/packSeed\.current === null && sealed/.test(page), "pack runs ask for no token (they are graded on the phone's clock)");
 ok(/\.\.\.\(start \? \{ start \} : \{\}\)/.test(page), "the answer carries the token");
 // Rewritten 24 Dec 2026 (audit finding 14; it counted the sites): each way a deal is sealed for play, on its own.
@@ -120,7 +120,7 @@ for (const [path, tags] of [
   ["Same deal", /sealDeal\(pub, priv, (\{ __example: SAME_DEAL_ID[^}]*\})\)/],
 ] as const)
   ok(/__dealtAt: Date\.now\(\)/.test(fns.match(tags)?.[1] ?? ""), `${path} is sealed with the deal's time`);
-ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 3, "live deals, the same deal again and the intro example are sealed with the deal's time");
+ok((fns.match(/__dealtAt: Date\.now\(\)/g) ?? []).length === 4, "live deals, a hill's one try, the same deal again and the intro example are sealed with the deal's time");
 ok(!/__pack: seed[^\n]*__dealtAt/.test(fns), "pack deals carry no deal time");
 // Rewritten 24 Dec 2026 (audit finding 14; it read the order openDeal takes its fields in): what openDeal returns.
 {
