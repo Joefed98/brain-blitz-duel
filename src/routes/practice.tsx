@@ -673,8 +673,8 @@ function PracticeScreen() {
       }
       // Back while the deal was coming ended this round already (journeys B14).
       if (introCancelled.current) return;
-      keepOpenedGame(next);
       setPuzzle(made.puzzle as PuzzleData);
+      keepOpenedGame(next);
       if (!exampleMode) notePracticeDay();
       packSeed.current = pack;
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
