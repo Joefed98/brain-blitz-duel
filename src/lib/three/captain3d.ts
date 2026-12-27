@@ -96,8 +96,21 @@ const NOISE = `float h3(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7
 /** Who he is drawn as, and the soft glows in the air before him: where each is, how wide, how strong and its colour. */
 interface Worn {
   who: CharacterId | null;
+  /** How far the light inside a suit has moved (Dark matter's): the cape's own clock. */
+  flow: { value: number };
   glows: { at: Vector3; size: number; k: number; his: Color }[];
 }
+/** The polish on a suit's armour (below); cast-check and the flat view's cuts turn it off to see the colours alone. */
+export const CAST_SHINE = { on: true };
+const POLISHED: Partial<Record<Surface, number>> = { armour: 1, heavy: 0.8, boot: 0.55, glove: 0.4 };
+/**
+ * The shine: strips of a studio's light lying on the plates, which slide as he turns (his own movement moves them, no clock).
+ * What a strip adds is taken from the plate round it, so over him as a whole he is no brighter than the Captain. It fades out
+ * toward his edge, where he stands out against the course, and on a figure too small to carry a strip.
+ */
+const SHINE = `float shine_(vec3 n, vec3 e, float l) { float f = dot(n, e); vec3 r = reflect(-e, n); float s = r.y * 0.86 + r.x * 0.5, w = fwidth(s);
+  float strip = exp(-pow((s - 0.66) / 0.07, 2.0)) + 0.6 * exp(-pow((s - 0.38) / 0.03, 2.0)), round_ = exp(-pow((s - 0.55) / 0.36, 2.0));
+  return smoothstep(0.4, 0.75, f) * (1.0 - smoothstep(0.06, 0.2, w)) * (0.3 * strip - min(0.16 * round_, l * 0.55)); }`;
 const vec = (v: readonly number[]) => `vec3(${v.map(f).join(", ")})`;
 /** A glow's colour as a suit wears it, at the brightness it has on the screen: half as strong as the suit's own, so it stays a light. */
 const tint = (who: CharacterId) => `vec3 worn_(vec3 c) { const vec3 Y = vec3(0.299, 0.587, 0.114); float l = dot(c, Y); vec3 q = ${vec(CAST[who].light.map((v) => (v / 255) * (SUIT_MIX.suit / 2 + SUIT_MIX.light)))}; q -= dot(q, Y);
@@ -180,21 +193,34 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn
           c = toneMapping(c);
           #endif
           return linearToOutputTexel(vec4(c, 1.0)).rgb; }
-        float glowAt(vec4 g, vec3 at, float k) { vec2 on = isOrthographic ? at.xy : at.xy * (g.z / at.z); return texture2D(uGlowMap, clamp((on - g.xy) / g.w + 0.5, 0.0, 1.0)).a * k * clamp((g.z - at.z) / max(fwidth(at.z) * 0.5, 1e-5) + 0.5, 0.0, 1.0); }`;
-      frag = `varying vec3 vSuit;\n${n ? glowing : ""}\n${frag.replace(
+        // How strong the glow is here, and how much of the pixel lies behind it.
+        vec2 glowAt(vec4 g, vec3 at, float k) { vec2 on = isOrthographic ? at.xy : at.xy * (g.z / at.z); return vec2(texture2D(uGlowMap, clamp((on - g.xy) / g.w + 0.5, 0.0, 1.0)).a * k, clamp((g.z - at.z) / max(fwidth(at.z) * 0.5, 1e-5) + 0.6, 0.0, 1.0)); }`;
+      const polish = lite || !CAST_SHINE.on ? 0 : (POLISHED[kind] ?? 0);
+      g.uniforms["uFlow"] = worn.flow;
+      frag = `varying vec3 vSuit; uniform float uFlow;\n${polish ? SHINE : ""}\n${n ? glowing : ""}\n${frag.replace(
         "#include <colorspace_fragment>",
         `#include <colorspace_fragment>
         { const vec3 Y = vec3(0.299, 0.587, 0.114); vec3 c = clamp(gl_FragColor.rgb, 0.0, 1.0), still = vec3(0.0);
-          ${each((i, k) => `{ vec3 h = shown(uGlowHis[${i}]); float a = glowAt(vGlow[${i}], vOn, ${f(k)}); c = min(c + h * a, 1.0); still += worn_(h) * a; }`)}
+          ${each((i, k) => `{ vec3 h = shown(uGlowHis[${i}]); vec2 a = glowAt(vGlow[${i}], vOn, ${f(k)}); c = mix(c, min(c + h * a.x, 1.0), a.y); still += worn_(h) * a.x * a.y; }`)}
           float l = max(dot(c, Y) - dot(still, Y), 0.0);
-          vec3 q = vSuit * ${f(SUIT_MIX.suit)} + ${vec(CAST[worn.who].light.map((v) => (v / 255) * SUIT_MIX.light))}; q -= dot(q, Y);
+          vec3 suit_ = vSuit;
+          ${
+            polish
+              ? // His own light on the plates' turning edges, and (Dark matter) moving under them: colour alone, no brighter.
+                `{ vec3 nv = normalize(normal), ev = normalize(vViewPosition); float rim = 1.0 - clamp(dot(nv, ev), 0.0, 1.0);
+            suit_ = mix(suit_, ${vec(CAST[worn.who].light.map((v) => v / 255))}, 0.7 * rim * rim);
+            ${CAST[worn.who].flows ? `suit_ = mix(suit_ * 0.55, ${vec(CAST[worn.who].light.map((v) => v / 255))}, smoothstep(0.42, 0.7, n3(vAt * 7.0 + vec3(0.0, uFlow * 0.35, uFlow * 0.2)) * 0.7 + n3(vAt * 19.0 - vec3(uFlow * 0.3)) * 0.3));` : ""}
+            l = clamp(l + ${f(polish)} * shine_(nv, ev, l), 0.0, 1.0); }`
+              : ""
+          }
+          vec3 q = suit_ * ${f(SUIT_MIX.suit)} + ${vec(CAST[worn.who].light.map((v) => (v / 255) * SUIT_MIX.light))}; q -= dot(q, Y);
           vec3 up = (1.0 - still - l) / max(q, 1e-4), down = l / max(-q, 1e-4), k = vec3(q.r > 0.0 ? up.r : down.r, q.g > 0.0 ? up.g : down.g, q.b > 0.0 ? up.b : down.b);
           gl_FragColor.rgb = max(l + q * min(1.0, min(k.r, min(k.g, k.b))), 0.0); }`,
       )}`;
     }
     g.fragmentShader = `uniform vec3 uEdge, uOwn; uniform vec2 uSpan; varying vec4 vBake; varying vec3 vAt, vN0;${print ? ` varying vec2 vPrint;\n${PRINT}` : ""}\n${lite ? "" : `${NOISE}\n${weave ? threads : ""}`}\n${frag}`;
   };
-  m.customProgramCacheKey = () => `captain-${kind}-${glow}-${lite ? 1 : 0}${worn.who ? `-${worn.who}${worn.glows.map((v) => `-${v.k}`).join("")}` : ""}`;
+  m.customProgramCacheKey = () => `captain-${kind}-${glow}-${lite ? 1 : 0}${worn.who ? `-${worn.who}${worn.glows.map((v) => `-${v.k}`).join("")}${CAST_SHINE.on ? "-s" : ""}` : ""}`;
   return m;
 }
 
@@ -283,7 +309,7 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
   const skeleton = new Skeleton(bones, inverses);
   const span = new Vector2(0, 1);
   const mats = new Map<Surface, Material>();
-  const worn: Worn = { who: null, glows: [] };
+  const worn: Worn = { who: null, flow: { value: 0 }, glows: [] };
   const look = (k: Surface): Material => {
     let m = mats.get(k);
     if (!m) mats.set(k, (m = surface(k, glow, lite, span, worn)));
@@ -404,6 +430,7 @@ export function captain3D(props: PropSet, o: CaptainOptions = {}): Captain3D {
   const pose = (p: CaptainPose, sway = 0): void => {
     const who = characterNow();
     if (who !== worn.who) wear(who);
+    worn.flow.value = sway;
     const j = captainJoints(p);
     boneMatrices(j).forEach((m, i) => {
       bones[i]!.matrix.copy(m);

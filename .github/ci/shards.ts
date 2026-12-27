@@ -218,7 +218,8 @@ export const SHARDS: Record<string, string[]> = {
   play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
   // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
-  play29: ["answer-board-size-check.ts"],
+  // cast-check in sixths (27 Dec 2026): six characters in every game that draws the Captain, about 7 min whole, past run-checks' 300 s.
+  play29: ["answer-board-size-check.ts", "cast-check.ts@1/6", "cast-check.ts@2/6", "cast-check.ts@3/6", "cast-check.ts@4/6", "cast-check.ts@5/6", "cast-check.ts@6/6"],
   "play-page-1": [
     "hud-contrast-check.ts",
     "first-impressions-screens-check.ts",

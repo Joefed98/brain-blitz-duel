@@ -23,6 +23,7 @@ export const SQUAD_SCREENS: ThemeScreen[] = [
   squad("Switch picked", { ...placed, __harnessCustomise: mine([SWITCH], null) }, pick("switch")),
   squad("playing as Switch", { ...placed, __harnessCustomise: mine([SWITCH], SWITCH) }),
   squad("Switch locked", { ...placing, __harnessCustomise: mine([], null) }, pick("switch")),
+  squad("Veil on the way", { ...placed, __harnessCustomise: mine([SWITCH], null) }, pick("veil")),
   squad("a guest", { __harnessNavAccount: { kind: "guest", userId: null } }, pick("switch")),
 ];
 

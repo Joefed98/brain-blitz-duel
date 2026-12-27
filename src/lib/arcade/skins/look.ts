@@ -83,8 +83,10 @@ export function lookFor(game: SkinnableGame, skin: string | null | undefined, wo
 export function lookFromStored(game: string, stored: unknown): GameLook {
   if (!stored || typeof stored !== "object") return NO_LOOK;
   const r = stored as Record<string, unknown>;
-  const character = characterOf(r["character"]);
-  if (characterIn(game, character)) return { ...NO_LOOK, character: r["character"] as string };
+  const look = itemsFromStored(game, r);
+  return characterIn(game, characterOf(r["character"])) ? { ...look, character: r["character"] as string } : look;
+}
+function itemsFromStored(game: string, r: Record<string, unknown>): GameLook {
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   if (!isSkinnableGame(game)) return isCardBackGame(game) ? backLookFor(str(r["back"])) : NO_LOOK;
   return lookFor(game, str(r["skin"]), str(r["world"]), str(r["back"]));

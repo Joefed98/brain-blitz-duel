@@ -6,6 +6,7 @@
  *     plain and lit; his 3D model in every signed pose from three sides at 40 px and large; and Downhill's own 3D view. A
  *     character covers exactly the pixels the Captain does (the rule allows 2 px; this holds none) at his brightness, so none is
  *     easier or harder to see, and he hides nothing the Captain doesn't.
+ *     The polish on the 3D armour (its strips of light) is measured apart: the same outline, no brighter as a whole or along his edge.
  *  3. Real stored runs, frame by frame: nothing else in the picture changes, in any hero game, flat or 3D.
  *  4. The run itself: every stored run of every hero game gives the same state and the same stored score with a character
  *     named, and no sim, deal, grade or server replay can reach the cast's code.
@@ -17,8 +18,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { chromium } from "playwright";
 
-import { CAST, CAST_GAMES, CHARACTER_IDS, characterIn, characterOf, lumaOf, suited, withCharacter } from "../src/lib/arcade/cast/cast";
-import { CAST_MODEL_URL, CAST_SUITS } from "../src/lib/arcade/cast/castSuits.data";
+import { CAST, CAST_3D, CAST_GAMES, CHARACTER_IDS, characterIn, characterOf, lumaOf, suited, withCharacter } from "../src/lib/arcade/cast/cast";
+import { CAST_MODEL_URL, CAST_PAINT, CAST_SUITS } from "../src/lib/arcade/cast/castSuits.data";
 import { CAST_SHEETS } from "../src/lib/arcade/cast/castSheets.data";
 import { lookFromStored } from "../src/lib/arcade/skins/look";
 import { analyseRound } from "../src/lib/replay/analyse";
@@ -40,6 +41,8 @@ const MEAN = 0.5;
 /** The 3D Captain's visor and bolt carry a soft glow, added to what is under it, and the edge where it passes behind him is worked out, so the two can't always
  *  match to the level: at most this share of him, and this far (of 255). */
 const GLOW = { off: 0.01, level: 12 };
+/** Roofbound's lava throws its light over him: added light that fills one channel sooner in one suit than in another. At most this share of what he wears, this far. */
+const LAVA = { off: 0.08, level: 16, ofWorn: true };
 
 /** The games whose player is Captain Joulz, and the files that draw him in each. A new one must be added here to pass. */
 const HERO_GAMES: Record<string, string[]> = {
@@ -47,7 +50,7 @@ const HERO_GAMES: Record<string, string[]> = {
   ricochet: ["src/lib/arcade/ricochet9Look.renderer.ts", "src/lib/arcade/ricochet9End.renderer.ts"],
   inkbridge: ["src/lib/arcade/inkRainbow.renderer.ts"],
   nightshift: ["src/lib/arcade/nightshift2Captain.renderer.ts"],
-  flip: ["src/lib/three/games/flipCave3d.ts"],
+  flip: ["src/lib/three/games/flipCave3d.ts", "src/lib/arcade/flipCaveArt.renderer.ts"],
   downhill: ["src/lib/three/games/downhillCaptain.ts", "src/lib/arcade/downhillFlat.data.ts"],
   slipstream: ["src/lib/three/games/slipstreamRiders.ts", "src/lib/arcade/slipstreamFlat.data.ts"],
   minigolf: ["src/lib/three/games/minigolf3dCaptain.ts"],
@@ -63,7 +66,7 @@ if (PART === 1) {
   for (const f of walk("src")) {
     if (/captain2d(\/|\.renderer)|three\/captain3d\.ts$|actionCaptain/.test(f)) continue;
     const text = readFileSync(f, "utf8");
-    if (/from "[^"]*(captain2d\/|\/captain3d")|speed-art\/sprint-captain\.webp|3d\/(downhill|slipstream)\/flat[-a-z]*\.webp/.test(text)) ok(known.has(f), `${f} draws the Captain, and this check doesn't know which game it is`);
+    if (/from "[^"]*(captain2d\/|\/captain3d")|speed-art\/sprint-captain\.webp|3d\/(downhill|slipstream)\/flat[-a-z]*\.webp|"captain"[^;]*"day"/.test(text)) ok(known.has(f), `${f} draws the Captain, and this check doesn't know which game it is`);
   }
   for (const f of known) ok(existsSync(f), `${f} is gone`);
   for (const g of Object.keys(CAST_GAMES)) ok(g in HERO_GAMES, `${g} has the cast and isn't a hero game`);
@@ -71,7 +74,9 @@ if (PART === 1) {
 
   /* the cast's own data: every file named is there, and the catalogue knows everyone by the same name and finish */
   const items = (JSON.parse(readFileSync("docs/art/wave-6/catalogue.json", "utf8")) as { items: { id: string; name: string; kind: string; finish_or_note: string }[] }).items;
-  ok(items.map((i) => i.id).join() === CHARACTER_IDS.map((id) => CAST[id].item).join(), "the catalogue and the cast name the same characters");
+  // Built and shown, and given by nothing until Joe has settled where each goes: no catalogue row, so nobody can own or equip one.
+  const WAITING: readonly string[] = ["relay", "luna", "surge", "bank", "veil"];
+  ok(items.map((i) => i.id).join() === CHARACTER_IDS.filter((id) => !WAITING.includes(id)).map((id) => CAST[id].item).join(), "the catalogue and the cast name the same characters");
   const flat = readdirSync("src/lib/arcade/captain2d").filter((f) => f.endsWith(".data.ts") && !f.endsWith("Large.data.ts")).map((f) => f.slice(0, -8)).sort();
   // Counted from the Captain's own model, so a change to it can't leave the cast's colours on the wrong plates.
   const glb = readFileSync("public/3d/captain/captain.glb");
@@ -80,16 +85,20 @@ if (PART === 1) {
   for (const who of CHARACTER_IDS) {
     const c = CAST[who];
     const row = items.find((i) => i.id === c.item);
-    ok(row?.name === c.name && row.finish_or_note === c.finish && row.kind === "character", `${who}: the catalogue says otherwise`);
+    ok(WAITING.includes(who) ? !row : row?.name === c.name && row.finish_or_note === c.finish && row.kind === "character", `${who}: the catalogue says otherwise`);
     ok(Object.keys(CAST_SUITS[who]).sort().join() === flat.join(), `${who}: a suit for every drawing of the Captain`);
     for (const view of flat) ok(existsSync(`public/captain/cast/${who}/${view}.webp`), `${who}: no ${view} picture`);
     ok(readFileSync(`public${CAST_MODEL_URL[who].split("?")[0]}`).length === corners * 3, `${who}: a colour for every corner of today's model (rebuild with scripts/three-art/cast/suit3d.py)`);
     ok(existsSync(`public${CAST_SHEETS.downhill[who].split("?")[0]}`), `${who}: no Downhill sheet`);
+    ok(CAST_PAINT[who].armour.length === 3 && CAST_PAINT[who].cloth.length === 3, `${who}: no plain colours`);
     for (const v of ["full", "head"]) ok(existsSync(`public/captain/cast/${who}/${v}.webp`), `${who}: no ${v} picture for the Squad page`);
   }
   for (const views of Object.values(CAST_GAMES)) for (const v of views) ok(flat.includes(v), `no drawing called ${v}`);
   ok(characterOf("character.nobody") === null && characterOf(undefined) === null && characterOf({}) === null, "an unknown character is the Captain");
-  ok(lookFromStored("swing", { character: "character.switch" }).character === "character.switch" && !("character" in lookFromStored("swing", { character: "x" })) && !("character" in lookFromStored("flip", { character: "character.switch" })), "a stored look keeps only a character the game draws");
+  ok(lookFromStored("swing", { character: "character.switch" }).character === "character.switch" && !("character" in lookFromStored("swing", { character: "x" })) && !("character" in lookFromStored("divide", { character: "character.switch" })), "a stored look keeps only a character the game draws");
+
+  const golf = lookFromStored("minigolf", { character: "character.switch", skin: "game-skin.crazy-golf.disco" });
+  ok(golf.character === "character.switch" && golf.skin === "game-skin.crazy-golf.disco", "a stored look keeps the ball's skin beside the character");
 
   /* the one sum, over every colour it can be asked for */
   let worst = 0;
@@ -149,24 +158,29 @@ const { server, origin } = await startHarnessServer({ name: "cast-check", entry:
 const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const worst: Record<string, { alpha: number; luma: number; mean: number; n: number; off: number }> = {};
 /** `dressed`: he must wear it, at his outline and brightness; else not a pixel may differ. */
-function judge(group: string, list: Seen[], dressed: boolean, glow = { off: 0, level: LEVEL }): void {
+function judge(group: string, list: Seen[], dressed: boolean, glow: { off: number; level: number; ofWorn?: boolean } = { off: 0, level: LEVEL }): void {
   const w = (worst[group] ??= { alpha: 0, luma: 0, mean: 0, n: 0, off: 0 });
   for (const s of list) {
     w.n++;
-    w.off = Math.max(w.off, s.off / Math.max(1, s.size));
+    w.off = Math.max(w.off, s.off / Math.max(1, glow.ofWorn ? s.changed : s.size));
     w.alpha = Math.max(w.alpha, s.alpha);
     w.luma = Math.max(w.luma, s.luma);
     w.mean = Math.max(w.mean, s.mean);
     ok(s.size > 0, `${s.what}: nothing drawn`);
     ok(s.alpha === 0, `${s.what}: the outline differs (${s.alpha} of 255 at worst)`);
-    if (dressed) ok(s.luma <= glow.level && s.off <= s.size * glow.off && s.mean <= MEAN, `${s.what}: the brightness differs (${s.off} of ${s.size} pixels, ${s.luma.toFixed(2)} at worst, ${s.mean.toFixed(2)} on average; ${s.worst})`);
+    if (dressed) ok(s.luma <= glow.level && s.off <= (glow.ofWorn ? s.changed : s.size) * glow.off && s.mean <= MEAN, `${s.what}: the brightness differs (${s.off} of ${s.size} pixels, ${s.changed} worn, ${s.luma.toFixed(2)} at worst, ${s.mean.toFixed(2)} on average; ${s.worst})`);
     else ok(s.changed === 0, `${s.what}: ${s.changed} pixels differ in a game without the cast`);
   }
 }
+/** The polish on the 3D armour moves light about on him: over him as a whole, and along his edge, he stays as bright as the Captain (of 255). */
+const SHINE = { whole: 1.5, rim: 1 };
+const SHINE_PART: Partial<Record<string, number>> = { relay: 1, luna: 2, bank: 1, veil: 2 };
+const shone: Record<string, { whole: number; rim: number; lift: number }> = {};
 type Job = { name: string; go: (call: <T>(fn: string, ...args: unknown[]) => Promise<T>) => Promise<void> };
 const latest = Object.keys(HERO_GAMES).filter((g) => g !== "sprint").map((g) => runs.filter((r) => r.type === g).at(-1)!);
 const ONLY = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
-const jobs: Job[] = CHARACTER_IDS.flatMap((who): Job[] => [
+const WHO = process.argv.find((a) => a.startsWith("--who="))?.slice(6).split(",");
+const jobs: Job[] = CHARACTER_IDS.filter((id) => !WHO || WHO.includes(id)).flatMap((who): Job[] => [
   {
     name: "drawings",
     go: async (call) => {
@@ -184,6 +198,39 @@ const jobs: Job[] = CHARACTER_IDS.flatMap((who): Job[] => [
     },
   })),
   {
+    name: "shine",
+    go: async (call) => {
+      const list = await call<Seen[]>("model", who, SHINE_PART[who] ?? 0, 3, true);
+      for (const s of list) {
+        const w = (shone[who] ??= { whole: 0, rim: 0, lift: 0 });
+        w.whole = Math.max(w.whole, Math.abs(s.whole));
+        w.rim = Math.max(w.rim, Math.abs(s.rim));
+        w.lift = Math.max(w.lift, s.luma);
+        ok(s.alpha === 0, `${s.what}, polished: the outline differs (${s.alpha} of 255 at worst)`);
+        ok(Math.abs(s.whole) <= SHINE.whole, `${s.what}, polished: he is ${s.whole.toFixed(2)} brighter as a whole`);
+        ok(Math.abs(s.rim) <= SHINE.rim, `${s.what}, polished: his edge is ${s.rim.toFixed(2)} brighter`);
+      }
+      ok(list.some((s) => s.luma > 20), `${who}: no shine on him`);
+    },
+  },
+  {
+    name: "sprinter",
+    go: async (call) => {
+      const list = await call<Seen[]>("sprinter", who);
+      judge(`${who}, Hundred Metres`, list, true);
+      for (const s of list) ok(s.changed > s.size * 0.12, `${s.what}: ${who} is not wearing his suit (${s.changed} of ${s.size} pixels)`);
+    },
+  },
+  ...CAST_3D.filter((g) => g !== "downhill").map((g): Job => ({
+    name: `${g} 3D`,
+    go: async (call) => {
+      const r = latest.find((l) => l.type === g)!;
+      const list = await call<Seen[]>("view3d", who, r.puzzle, r.answer, g === "minigolf" ? [0.1, 0.45, 0.8] : [0, 0.3, 0.6, 1]);
+      judge(`${who}, ${g} 3D`, list, true, g === "flip" ? LAVA : undefined);
+      ok(list.some((s) => s.changed > 100), `${g} 3D: ${who} is not in it`);
+    },
+  })),
+  {
     name: "downhill 3D",
     go: async (call) => {
       const r = latest.find((l) => l.type === "downhill")!;
@@ -196,12 +243,13 @@ const jobs: Job[] = CHARACTER_IDS.flatMap((who): Job[] => [
     name: `run ${r.type}`,
     go: async (call) => {
       const out = await call<{ seen: Seen[]; score: number | null; state: boolean }>("run", who, r.puzzle, r.answer, 12);
-      judge(`${who}, ${r.type} run`, out.seen, r.type in CAST_GAMES);
+      judge(`${who}, ${r.type} run`, out.seen, r.type in CAST_GAMES, r.type === "flip" ? LAVA : undefined);
       ok(out.state, `${r.type}: drawing the run wrote to its state`);
       const { timeline } = analyseRound(r.puzzle, r.answer)!;
       timeline.scanAll();
       ok(out.score === timeline.finalScore, `${r.type}: ${out.score} in the browser, ${timeline.finalScore} here`);
-      if (r.type in CAST_GAMES) ok(out.seen.filter((s) => s.changed > 60).length >= out.seen.length * 0.7, `${r.type}: ${who} is missing from the run`);
+      // Crazy Golf's flat view has a club and no golfer: he is only in the 3D sweep.
+      if (r.type in CAST_GAMES && r.type !== "minigolf") ok(out.seen.filter((s) => s.changed > 60).length >= out.seen.length * 0.7, `${r.type}: ${who} is missing from the run`);
     },
   })),
   ...latest.filter((r) => ["swing", "ricochet"].includes(r.type)).map((r): Job => ({
@@ -244,5 +292,6 @@ await Promise.all([work(), work(), work()]);
 await browser.close();
 await server.close();
 for (const [group, w] of Object.entries(worst)) console.log(`  ${group}: ${w.n} pictures, outline ${w.alpha}, brightness ${w.luma.toFixed(2)} of 255 at worst, ${w.mean.toFixed(2)} on average, ${(w.off * 100).toFixed(1)}% of him over ${LEVEL}`);
-console.log(failures.length ? `cast-check: FAIL (${failures.length} of ${checks})\n${failures.slice(0, 40).map((f) => `  FAIL ${f}`).join("\n")}` : `cast-check: PASS (${checks} checks; ${CHARACTER_IDS.length} character${CHARACTER_IDS.length === 1 ? "" : "s"}, ${Object.keys(HERO_GAMES).length} hero games)`);
+for (const [who, w] of Object.entries(shone)) console.log(`  ${who}, polished: outline 0, ${w.whole.toFixed(2)} brighter as a whole at worst, ${w.rim.toFixed(2)} along his edge, a strip up to ${w.lift.toFixed(0)}`);
+console.log(failures.length ? `cast-check: FAIL (${failures.length} of ${checks})\n${[...new Set(failures)].slice(0, 80).map((f) => `  FAIL ${f}`).join("\n")}` : `cast-check: PASS (${checks} checks; ${CHARACTER_IDS.length} character${CHARACTER_IDS.length === 1 ? "" : "s"}, ${Object.keys(HERO_GAMES).length} hero games)`);
 process.exit(failures.length ? 1 : 0);

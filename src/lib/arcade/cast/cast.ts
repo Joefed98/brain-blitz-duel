@@ -14,12 +14,20 @@ export interface Character {
   finish: string;
   /** His light: the visor's and the bolt's, and the tint his suit is lit by. */
   light: readonly [number, number, number];
+  /** Light moves inside his armour (Dark matter). */
+  flows?: boolean;
 }
-export const CAST = {
+export const CAST: Readonly<Record<CharacterId, Character>> = {
   switch: { item: "character.switch", name: "Switch", finish: "Ruby carbon", light: [255, 100, 87] },
-} as const satisfies Record<string, Character>;
-export type CharacterId = keyof typeof CAST;
-export const CHARACTER_IDS = Object.keys(CAST) as CharacterId[];
+  relay: { item: "character.relay", name: "Relay", finish: "Jade titanium", light: [83, 239, 187] },
+  luna: { item: "character.luna", name: "Luna", finish: "Pearl ceramic", light: [224, 241, 255] },
+  surge: { item: "character.surge", name: "Surge", finish: "Sapphire steel", light: [92, 168, 255] },
+  bank: { item: "character.bank", name: "Bank", finish: "Struck gold", light: [255, 189, 48] },
+  veil: { item: "character.veil", name: "Veil", finish: "Dark matter", light: [192, 138, 255], flows: true },
+};
+/** In the Squad page's order: earned, then the Shop's and the pass's by how rare they are. */
+export const CHARACTER_IDS = ["switch", "relay", "luna", "surge", "bank", "veil"] as const;
+export type CharacterId = (typeof CHARACTER_IDS)[number];
 
 /** The character an equipped item names, or null (nothing equipped, or nothing this app knows): the Captain. */
 export function characterOf(item: unknown): CharacterId | null {
@@ -30,8 +38,16 @@ export function characterOf(item: unknown): CharacterId | null {
 export const CAST_GAMES: Readonly<Record<string, readonly string[]>> = {
   swing: ["swing", "dangle", "soar", "coil", "ready", "run", "crouch", "victor", "celebrate", "danglelow"],
   ricochet: ["wall", "climb", "run", "dangle", "coil", "hang", "hanglow", "celebrate", "crouch", "victor"],
+  inkbridge: ["threeQuarter", "celebrate", "soar", "crouch"],
+  nightshift: ["aboveWalk", "aboveSack1", "aboveSack2", "aboveSack3", "aboveSpent"],
+  flip: [],
   downhill: [],
+  slipstream: [],
+  minigolf: [],
+  sprint: [],
 };
+/** The ones with a 3D view of him, which wants his model's colours. */
+export const CAST_3D: readonly string[] = ["flip", "downhill", "slipstream", "minigolf"];
 
 let now: CharacterId | null = null;
 /** Whose Captain is being drawn. */

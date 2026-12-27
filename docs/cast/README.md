@@ -8,9 +8,10 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 
 1. **The Captain's outline, to the pixel.** Nothing draws a character: the game draws the Captain, and each pixel then takes the suit's colour. Every pixel keeps its opacity, so size, pose, edge and collision box can't differ. The rule allows 2 px; the build has none.
 2. **The Captain's brightness.** Each pixel keeps its brightness and takes only the hue and strength of the suit (`suited()` in `src/lib/arcade/cast/cast.ts`, the one sum; the 3D model's shader writes the same sum). No character is easier or harder to see than another, by the player or by an opponent. The one exception is the soft glow at the 3D Captain's visor and bolt, which is added light: his suit allows for it, and at its edge a few pixels (under 1% of him) can differ by up to 12 of 255.
-3. **Nothing reads it.** No sim, deal, grade or server replay imports the cast. A stored round scores the same whoever played it.
+3. **The shine is polish, not light.** In the 3D views strips of light lie on the plates and slide as he turns. What a strip adds is taken from the plate round it, so he is no brighter as a whole; it fades out at his edge, and on a figure as small as 40 px it is all but gone. The outline is still his to the pixel. Dark matter (Veil) also has light moving inside the armour, in colour alone. On the Squad page the armour glows and shines freely, inside the figure's own outline: nothing is played there.
+4. **Nothing reads it.** No sim, deal, grade or server replay imports the cast. A stored round scores the same whoever played it.
 
-`cast-check` proves all three in every game that draws the hero, flat and 3D, at 40 px and up. A new game with the Captain in it fails the check until it is listed there.
+`cast-check` proves all four in every game that draws the hero, flat and 3D, at 40 px and up. A new game with the Captain in it fails the check until it is listed there.
 
 ## Who is drawn
 
@@ -22,7 +23,16 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 | A replay | the character stored on the result's look |
 | Demos, game tiles, guests, the recorded opponent in rated play | Captain Joulz |
 
-`withCharacter(who, draw)` names whose Captain is being drawn, and is set only around those draws. `CAST_GAMES` lists the games that dress him: Grappler, Moon Climb and Downhill. In the others everyone is still the Captain. Only today's revisions of a game are dressed; older ones draw their own older figure.
+`withCharacter(who, draw)` names whose Captain is being drawn, and is set only around those draws. `CAST_GAMES` lists the games that dress him. Only today's revisions of a game are dressed; older ones draw their own older figure.
+
+| Game | How he is dressed |
+| --- | --- |
+| Grappler, Moon Climb, Rainbow Bridge, Night Shift | the suit fitted to each drawing |
+| Roofbound, Slipstream, Crazy Golf, Downhill in 3D | the 3D model's own colours |
+| Downhill flat | a sheet cut from the 3D model |
+| Roofbound flat, Slipstream flat, Hundred Metres | by what each pixel is: his gold is their cloth, his cyan their light, his black their armour (`dressPicture`, `dressCut`) |
+
+Those are all the games that draw the Captain today. Top Bins, Home Run, Curl Champ, Cue Ball and Apex show a footballer, a batter, a curler, a cue and a car. Crazy Golf shows him only in its opening 3D sweep: its flat view has a club and no golfer. Still the Captain for everyone: older revisions of a game (in replays), and everything outside a round (demos, tiles, the pictures between rounds, empty screens).
 
 ## Ownership
 
@@ -35,6 +45,8 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 
 The migration must be applied before the app is deployed (`scripts/deploy-local.sh` already does it in that order), because phones now read `character_id`.
 
+The other five (Relay, Luna, Surge, Bank, Veil) are drawn and shown on the Squad page as coming soon. They have no catalogue row yet, so nobody can own or equip one.
+
 ## Building the art
 
 The scripts are in `scripts/three-art/cast/`; each says how to run it at its top. They need Blender's Python (`bpy` 4.3, from PyPI), numpy below 2 and OpenCV.
@@ -44,7 +56,7 @@ The scripts are in `scripts/three-art/cast/`; each says how to run it at its top
 3. `suit3d.py`: the colour of the armour over each corner of the Captain's 3D model. Run it again whenever `captain.glb` changes; `cast-check` fails until it is.
 4. `pack.py`: writes `public/captain/cast/<who>/` and `src/lib/arcade/cast/castSuits.data.ts`.
 5. `studio.py`: the Squad page's pictures, finished as the signed sheet was.
-6. `bun scripts/shots/flat-cuts.ts downhill --cast`: flat Downhill's sheet. It stops if any cut is not exactly where the Captain's is.
+6. `bun scripts/shots/flat-cuts.ts downhill --cast`: flat Downhill's sheet. Each cut is laid by its anchor where the Captain's lies; it stops if his scale or place there is not the Captain's.
 
 The build beside the signed pictures: `docs/cast/sheets/` (27 December 2026).
 

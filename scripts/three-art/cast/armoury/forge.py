@@ -211,7 +211,19 @@ def compact(h):
             0.87,
         )
         p.prev.i = 6
+        rims = set(r.scene.objects)
         p.prev.visor(H)
+        # Joe's condition (27 December 2026): nothing on this helmet covers his window. The brow light ends on the
+        # rim (`clear` below) and the rim over the glass is drawn thinner than the other suits'.
+        for o in set(r.scene.objects) - rims:
+            if o.type == "CURVE" and o.name.split(".")[0] in "DS":
+                o.data.bevel_depth *= 0.45
+
+        def clear(x, z):
+            """Above the window's top edge (squad.py `visor`, suit 6) by the brow light's own thickness."""
+            a = min(1.0, abs(x) / (0.177 * 0.894 * sin(1.22)))
+            return z > 0.063 - 0.027 * a + 0.014
+
         for rad, k, w, depth in [
             (0.126, "D", 0.013, 0.061),
             (0.12, "G", 0.003, 0.078),
@@ -223,6 +235,7 @@ def compact(h):
                 [
                     (rad * cos(u), rad * sin(u) - 0.008, depth + 0.028 * sin(u))
                     for u in np.linspace(-0.45, pi + 0.45, 49)
+                    if clear(rad * cos(u), rad * sin(u) - 0.008)
                 ],
                 w,
             )

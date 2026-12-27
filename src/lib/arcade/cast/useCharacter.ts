@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import { characterEquipped } from "@/lib/skins/equipped";
-import { CAST_GAMES, characterIn, characterOf, type CharacterId } from "./cast";
+import { CAST_3D, CAST_GAMES, characterIn, characterOf, type CharacterId } from "./cast";
 import { loadModelColours } from "./castModel";
 import { loadSuits } from "./castSuit.renderer";
 
@@ -18,7 +18,7 @@ export function loadCharacter(game: string, who: CharacterId | null): void {
   const mine = characterIn(game, who);
   if (!mine) return;
   loadSuits(game, mine);
-  if (game === "downhill") void loadModelColours(mine);
+  if (CAST_3D.includes(game)) void loadModelColours(mine);
 }
 
 /** A room's round on screen: the seats' characters, this player's first (it is what their own stage draws). */

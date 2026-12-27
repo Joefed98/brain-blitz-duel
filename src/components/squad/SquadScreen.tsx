@@ -53,12 +53,14 @@ export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked,
             <p className="sq-state" data-squad-state="owned">Yours</p>
           ) : (
             <p className="sq-state" data-squad-state="locked">
-              <Icon name="lock" size={20} /> Locked
+              <Icon name="lock" size={20} /> {shown.soon ? "Coming soon" : "Locked"}
             </p>
           )}
         </div>
         <span className="sq-figure">
           <img src={squadArt(shown.id, "full")} alt="" width={387} height={720} draggable={false} />
+          {shown.flows ? <i className="sq-flow" aria-hidden="true" /> : null}
+          <i className="sq-glow" aria-hidden="true" />
           <i className="sq-shine" aria-hidden="true" />
         </span>
       </section>
@@ -100,7 +102,7 @@ export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked,
           <Button variant="gold" size={52} block loading={saving} onClick={() => void playAs()} data-squad-play={shown.id}>
             {`Play as ${shown.name}`}
           </Button>
-        ) : onRanked ? (
+        ) : shown.soon ? null : onRanked ? (
           <Button variant="gold" size={52} block onClick={onRanked} data-squad-ranked>
             Play ranked
           </Button>

@@ -14,11 +14,18 @@ export interface SquadMember {
   name: string;
   finish: string;
   light: readonly [number, number, number];
+  /** Light moves inside the armour. */
+  flows: boolean;
+  /** Nothing gives this one yet: shown, and said to be on the way. */
+  soon: boolean;
   owned: boolean;
   playing: boolean;
   /** What earns a locked one, or null. */
   earn: { line: string; done: number; of: number } | null;
 }
+
+/** Earned by the placement matches. The other five are not given by anything yet: where each goes is Joe's to settle. */
+const EARNED: readonly CharacterId[] = ["switch"];
 
 const CAPTAIN = { name: "Captain Joulz", finish: "Black and gold", light: [255, 189, 38] } as const;
 
@@ -26,9 +33,9 @@ const CAPTAIN = { name: "Captain Joulz", finish: "Black and gold", light: [255, 
 export function squadMembers(me: Pick<MyIdentity, "owned" | "loadout">, placed: number): SquadMember[] {
   const equipped = characterOf(me.loadout?.gameLooks?.["character"]);
   return [
-    { id: "captain", item: null, ...CAPTAIN, owned: true, playing: equipped === null, earn: null },
+    { id: "captain", item: null, ...CAPTAIN, flows: false, soon: false, owned: true, playing: equipped === null, earn: null },
     ...CHARACTER_IDS.map((id): SquadMember => {
-      const { item, name, finish, light } = CAST[id];
+      const { item, name, finish, light, flows = false } = CAST[id];
       const owned = me.owned.has(item);
       return {
         id,
@@ -36,9 +43,11 @@ export function squadMembers(me: Pick<MyIdentity, "owned" | "loadout">, placed: 
         name,
         finish,
         light,
+        flows,
+        soon: !owned && !EARNED.includes(id),
         owned,
         playing: equipped === id,
-        earn: owned ? null : { line: `Finish your ${PLACEMENT_MATCHES} placement matches`, done: Math.max(0, Math.min(PLACEMENT_MATCHES, placed)), of: PLACEMENT_MATCHES },
+        earn: owned || !EARNED.includes(id) ? null : { line: `Finish your ${PLACEMENT_MATCHES} placement matches`, done: Math.max(0, Math.min(PLACEMENT_MATCHES, placed)), of: PLACEMENT_MATCHES },
       };
     }),
   ];

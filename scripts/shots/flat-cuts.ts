@@ -29,12 +29,12 @@ const parts = PARTS[game] ?? [""];
 const cast = process.argv.includes("--cast");
 const { server, origin } = await startHarnessServer({ name: `cuts-${game}`, entry: `scripts/shots/flat-cuts/${game}.ts` });
 const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-async function sheet(part: string, who: string | null = null): Promise<Sheet> {
+async function sheet(part: string, who: string | null = null, his: Record<string, readonly number[]> | null = null): Promise<Sheet> {
   const page = await browser.newPage();
   // A page that cannot start fails here at once, not at the wait below.
   const broken = new Promise<never>((_, no) => page.on("pageerror", (e) => no(e)));
   page.on("console", (m) => m.type() === "log" && console.log(m.text()));
-  await page.addInitScript(([p, w]) => void Object.assign(window, { __DUELZ_3D_FULL__: true, __PART: p, __CAST: w }), [part, who] as const);
+  await page.addInitScript(([p, w, h]) => void Object.assign(window, { __DUELZ_3D_FULL__: true, __PART: p, __CAST: w, __HIS: h }), [part, who, his] as const);
   await page.goto(`${origin}/cuts-${game}.html`);
   await Promise.race([page.waitForFunction(() => "__sheet" in window, null, { timeout: 100_000 }), broken]);
   const s = (await page.evaluate(() => (window as unknown as { __sheet: Sheet }).__sheet)) as Sheet;
@@ -48,7 +48,7 @@ async function castSheets(): Promise<void> {
   const flat = ((await import(`../../src/lib/arcade/${game}Flat.data.ts`)) as Record<string, Record<string, Record<string, readonly number[]>>>)[`${game.toUpperCase()}_FLAT`]!;
   const rows: string[] = [];
   for (const who of CHARACTER_IDS) {
-    const s = await sheet(parts[0]!, who), bytes = Buffer.from(s.webp.split(",")[1]!, "base64");
+    const s = await sheet(parts[0]!, who, flat[parts[0]!]), bytes = Buffer.from(s.webp.split(",")[1]!, "base64");
     if (JSON.stringify(s.cuts) !== JSON.stringify(flat[parts[0]!])) throw new Error(`${who}: his cuts are not where the Captain's are`);
     writeFileSync(`public/captain/cast/${who}/${game}.webp`, bytes);
     rows.push(`    ${who}: "/captain/cast/${who}/${game}.webp?v=${Bun.hash(bytes).toString(16).slice(0, 8)}",`);

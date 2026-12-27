@@ -50,6 +50,10 @@ import { publishHeaderClock } from "@/lib/gameFrame/headerClock";
 import { useReducedMotion } from "@/lib/motion";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { soundCue } from "./logicFx";
+import { withCharacter } from "@/lib/arcade/cast/cast";
+import { characterEquipped } from "@/lib/skins/equipped";
+import { onDressed } from "@/lib/arcade/cast/castSuit.renderer";
+import { useCharacterRef } from "@/lib/arcade/cast/useCharacter";
 import { drawSprintScene, loadSprintCaptain, sprintDipTop, sprintView, type SprintPose } from "./sprintLook.renderer";
 import { SprintBox, SprintDistance, SprintFinishWords } from "./sprintLook";
 import { SPRINT_RUN_COLOURS, drawRaceStrip } from "./sprintStrip";
@@ -152,6 +156,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   const key = deal ? `${phaseStartedAt}:${deal.goMs}:${deal.hurdles.join(".")}` : "";
   const log = useRef<SprintInput[]>([]);
   const submitted = useRef("");
+  const who = useCharacterRef("sprint");
   const press = useRef<Map<number, { y: number; index: number; jumped: boolean }>>(new Map());
   // Bumped on every change to the log (a swipe can take a press back and add a jump: the same length, a new log).
   const [logVersion, setLogVersion] = useState(0);
@@ -323,7 +328,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     const dipped = !!replay.dip && !still && (won ? since < DIP_MS : replay.distanceMm >= SPRINT_DISTANCE_MM - SPRINT_DIP_ZONE_MM);
     const step = Math.floor(((((metres / STRIDE_M) % 1) + 1) % 1) * 8);
     const pose: SprintPose = t < deal.goMs ? "ready" : dipped ? "dip" : over ? "run" : airborne ? "hurdle" : (`cycle${step}` as SprintPose);
-    drawSprintScene(
+    withCharacter(who.current, () => drawSprintScene(
       ctx,
       L,
       {
@@ -341,7 +346,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
         finish: moment ? { win: moment.outcome.result === "win", p: finishP, metres } : null,
       },
       ratio,
-    );
+    )); // prettier-ignore
   });
 
   // The race clock: white in the header from the gun to the line, as the signed gallery has it.
@@ -503,8 +508,13 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
   const ref = useRef<HTMLCanvasElement | null>(null);
   const wrap = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(340);
-  const [, setDrawn] = useState(false);
-  useEffect(() => loadSprintCaptain(() => setDrawn(true)), []);
+  const [, setDrawn] = useState(0);
+  const who = useCharacterRef("sprint");
+  useEffect(() => {
+    void characterEquipped().then(() => setDrawn((n) => n + 1));
+    loadSprintCaptain(() => setDrawn((n) => n + 1));
+    return onDressed(() => setDrawn((n) => n + 1));
+  }, []);
   useEffect(() => {
     const el = wrap.current;
     if (!el || typeof ResizeObserver === "undefined") return;
@@ -521,7 +531,7 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
     c.width = Math.round(w * dpr);
     c.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawRaceStrip(ctx, w, height, { trail: f.trail, hurdles, states: f.hurdles, slipsMm: f.slipsMm, endMm: f.raceMs !== null ? SPRINT_DISTANCE_MM : f.distanceMm, dipAtMm: f.dipSavedMs !== null && f.dipSavedMs > 0 ? f.dipAtMm : null });
+    withCharacter(who.current, () => drawRaceStrip(ctx, w, height, { trail: f.trail, hurdles, states: f.hurdles, slipsMm: f.slipsMm, endMm: f.raceMs !== null ? SPRINT_DISTANCE_MM : f.distanceMm, dipAtMm: f.dipSavedMs !== null && f.dipSavedMs > 0 ? f.dipAtMm : null })); // prettier-ignore
   });
   const mx = (m: number) => 12 + ((w - 26) * m) / 100;
   return (

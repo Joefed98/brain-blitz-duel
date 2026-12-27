@@ -9,6 +9,7 @@ import { dvHill } from "../../../src/lib/arcade/downhillView";
 import { dh3dPlayPose, dh3dS } from "../../../src/lib/three/games/downhill3dLayout";
 import { DownhillMtnView } from "../../../src/lib/three/games/downhillMtnView";
 import type { SkierPose } from "../../../src/lib/three/games/downhillCaptain";
+import { CAST_SHINE } from "../../../src/lib/three/captain3d";
 import { CAPTAIN_3D_URL } from "../../../src/lib/three/captain3d.data";
 import { createHost } from "../../../src/lib/three/host";
 import { loadProps } from "../../../src/lib/three/loader";
@@ -20,6 +21,7 @@ import { loadModelColours } from "../../../src/lib/arcade/cast/castModel";
 import { cutOut, pack, type Cut } from "./kit";
 
 const who = (window as unknown as { __CAST?: CharacterId | null }).__CAST ?? null;
+CAST_SHINE.on = false; // colours alone: the flat view lays them at the Captain's own brightness
 await loadModelColours(who);
 
 const W = 390, H = 792, RATIO = 1.35;
