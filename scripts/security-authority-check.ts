@@ -279,8 +279,10 @@ await withRoomHarness(t, "security-authority-check", [HOST, GUEST, LEFT, OUT, R1
     q(`UPDATE public.duels SET disbanded_at = NULL WHERE id = '${room}'`);
     q(`UPDATE public.mm_matches SET ended = NULL WHERE id = '${matchId}'`);
     q(`SELECT moderation.ban('${R1}', 7)`);
-    const again = await rated.requestRematch(client, R1, matchId, Date.now());
-    check(again.state === "closed" && q(`SELECT count(*) FROM public.mm_match_players WHERE match_id = '${matchId}' AND rematch_at IS NOT NULL`) === "0", `a banned player can't agree a rematch (${again.state})`);
+    // Both ask, as they would: the ban holds when the rematch is made (#999's rule), and closes it for both.
+    await rated.requestRematch(client, R1, matchId, Date.now());
+    const again = await rated.requestRematch(client, R2, matchId, Date.now());
+    check(again.state === "closed" && q(`SELECT count(*) FROM public.mm_matches WHERE rematch_of = '${matchId}'`) === "0", `a banned player gets no rematch, and their opponent isn't left waiting (${again.state})`);
   });
 
   await section("async rounds", async () => {

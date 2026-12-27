@@ -1578,9 +1578,6 @@ export async function requestRematch(client: Db, userId: string, matchId: string
   if (ratedOptionRefusal(match.format, match.choice, switches)) return { state: "closed" };
   const mine = found.players.find((p) => p.user_id === userId)!;
   if (!mine.rematch_at) {
-    // A rematch is a new match: a ban made since the last one holds here as it does in the queue.
-    const { roomRefusal } = await import("@/lib/safety/moderation.server");
-    if (await roomRefusal(client, userId, { caller: false })) return { state: "closed" };
     orThrow(await writeRematchAccept(client, matchId, userId, nowIso(nowMs)), "rated rematch");
     recordEvents({ event: "rematch_requested", playerId: userId, props: { format: match.format } });
   }
