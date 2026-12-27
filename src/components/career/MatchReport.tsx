@@ -77,7 +77,7 @@ export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer
       </p>
       {result.ending ? (
         <p className="cr-ending" data-wrap-ok>
-          {forfeitLine(result.ending.leaverNames, result.ending.youLeft)}
+          {forfeitLine(result.ending.leaverNames, result.ending.youLeft, result.ending.youDropped)}
         </p>
       ) : null}
       <div className="cr-sides">

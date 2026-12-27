@@ -37,7 +37,7 @@
   position: relative;
   background: #eef3fa; /* design-lint-ignore: game art */
   border-radius: 2px;
-  box-shadow: 0 0 0 1px #4c5c74; /* design-lint-ignore: game art */
+  box-shadow: 0 0 0 1px #4c5c74, 0 3px 0 var(--shk-dark), 0 8px 14px color-mix(in srgb, var(--screen-edge) 38%, transparent); /* design-lint-ignore: game art */
 }
 /* The board: full width where its squares may stretch a little (the signed Expert board's own shape, 1.19 tall), square
    squares on Easy. 3 px in from the play space's sides leaves its rim showing. */

@@ -28,6 +28,7 @@ import { noteHud } from "./hudPlacement";
 import {
   additive, boltMark, boltPath, clamp, clamp01, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, pulse as hump, radial, rgba, ringPath, rrect, shards, span,
   screenScale, softLight, strokeLight, TAU, trace, type Ctx, type Point, type Rgb,
+  discharge,
 } from "./joulzArt.renderer";
 import { boltsIn, keepIn, newBolts, stamp } from "./joulzKept.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
@@ -1039,6 +1040,7 @@ export function drawDivide2(ctx: Ctx, s: DivideState, size: CanvasSize, opts: { 
     const order = ending === "win" ? hump(k, 0.08, 0.14, 0.7, 0.96) * 0.8 + 0.7 * span(k, 0.6, 0.9) : 0;
     beacon(c, L, bx, by, held, reveal ? 0 : t, Math.max(fresh, held ? order : 0), held && ending === "win" ? span(k, 0.6, 0.86) : 0);
     if (fresh > 0 && fresh < 1) {
+      if (!still && !low && pop) discharge(c, bx, by, 21, t - pop.t, GOLD);
       trace(c, ringPath(bx, by, 18 + 34 * (1 - fresh), 3, beat + i * 7));
       strokeLight(c, GOLD, "#FFF6D6", 1.6, fresh, 4);
     }

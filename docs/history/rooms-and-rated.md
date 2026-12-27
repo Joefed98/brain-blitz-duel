@@ -781,6 +781,11 @@
   It reads only what phones already send, plus one packet flag, `o`: the sender's own stored result says the run ended early
   ("is out"). In 21 of the 108 games: the others fill the phone and would shrink. Off with one row of `public.app_switches`, no
   deploy. event-ticker-check, event-ticker-room-check, event-ticker-frames-check. No stamps; no stored round or result changes.
+- **King of the Hill's one try** (27 Dec 2026, Joe; no game stamp, no stored run or best changed): on puzzle and card hills
+  opening the week's deal uses the try, written down before the deal is handed out; a deal whose puzzle never showed opens
+  again as the same try for ten minutes. A guest's run goes on the hill when they save their progress, with no second go.
+  Deals opened before it carry no `__hillTry` in their seal and count as they did. `docs/leaderboards.md` "The one try".
+  Migration `20261228100000_hill_one_try.sql`. Check: hill-one-try-check.
 - **Security fixes before strangers** (26 Dec 2026, from `docs/audit-dec26/security-and-privacy.md`; no stamps, no stored round,
   result or message changed): who each chat message is for is worked out on the server (`chatAudience.server.ts`,
   `room_messages.audience`): private rooms type for everyone (Joe, 26 Dec 2026) and a newcomer reads nothing typed before they
@@ -797,6 +802,12 @@
   have met. Rules, limits and what is not closed: `docs/rated/fair-play.md`. Migrations `20261227100000_round_play_record.sql`,
   `20261227110000_round_deal_at_countdown.sql`, `20261227120000_seen_puzzles.sql`. Checks: ranked-fairness-check,
   fair-commits-check, fair-intro-check. Every room, Daily, challenge and match without the stamp is unchanged.
+- **Who has gone from a rated match** (Joe, 27 Dec 2026; for the update after the deploy; no stamps, no stored result changed).
+  Any call the server accepts from a player counts as a heartbeat does (`noteSignOfLife`; the 20 s grace is unchanged), and the
+  header's score poll stops while the app is hidden. A player who never pressed Leave reads "Your connection was gone too long.
+  It counts as a loss." (`youDropped`, worked out when they ask, never stored). "Left" on the final
+  screens is judged by when the phone last heard from the server. Checks: rated-sign-of-life-check, rated-screens-check,
+  rooms-tv-fixes-check. `docs/audit-dec26/rated-departures-options.md`.
 
 ## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
 

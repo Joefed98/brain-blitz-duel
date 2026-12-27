@@ -706,6 +706,8 @@ export const SHARDS: Record<string, string[]> = {
     // each); guest-unsent-check (~1 s) the warning before signing in with rounds still on the phone.
     "reliability-tournaments-check.ts",
     "reliability-ranked-check.ts",
+    // rated-sign-of-life-check (27 Dec 2026, ~11 s): any accepted call keeps a player in a rated match; one who is gone still loses.
+    "rated-sign-of-life-check.ts",
     "reliability-practice-check.ts",
     "reliability-rewards-check.ts",
     "guest-unsent-check.ts",

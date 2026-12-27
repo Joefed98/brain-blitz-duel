@@ -1825,7 +1825,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // only; the ranking and every stored result are unchanged). Never this phone's own row.
     const goneSlot = (slot: number) => {
       const p = roomPlayers.find((x) => x.player_slot === slot);
-      return slot !== mySlot && !!p && goneAtEnd(p, now);
+      return slot !== mySlot && !!p && goneAtEnd(p, seenAt);
     };
     if (isMulti) {
       return withPanel(

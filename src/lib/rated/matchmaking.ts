@@ -623,6 +623,12 @@ export function departureVerdict(input: {
   return { kind: "gone", leavers: departures(newlyGone.filter((p) => all.includes(p))) };
 }
 
+/** Whether a leaver never pressed Leave before the match went on or ended without them: their connection had gone (Joe, 27 Dec 2026). */
+export function droppedOut(match: { ended_at: string | null }, player: { left_at: string | null; gone_at: string | null }): boolean {
+  const over = player.gone_at ?? match.ended_at;
+  return !player.left_at || (!!over && Date.parse(player.left_at) > Date.parse(over));
+}
+
 /**
  * Final places with leavers (4 and 8 players): the players who stayed keep their places among themselves (1, 2, 2, 4
  * style), then the leavers below them, the latest leaver highest, level departures sharing a place.
