@@ -13,6 +13,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 import { createPortal } from "react-dom";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { PixelPicture } from "@/components/puzzles/PixelPicture";
 import type { ArcadeGame, ArcadeInputEvent } from "@/lib/arcade/engine";
 import { withArcadeFx, type ArcadeFxSpec } from "@/lib/arcade/arcadeFx.renderer";
 import { GOLDRUSH_BG, GOLDRUSH_FX, goldrushScene } from "@/lib/arcade/goldrush.renderer";
@@ -251,20 +252,6 @@ function SwipeControls({ swipe, locked, ...controls }: ControlsProps & { swipe: 
   );
 }
 
-/** One of the mine's own pixel pictures, `size` CSS px across. */
-function Pixels({ make, size }: { make: () => HTMLCanvasElement | null; size: number }) {
-  const node = useRef<HTMLCanvasElement | null>(null);
-  useEffect(() => {
-    const c = node.current;
-    const art = make();
-    const x = c?.getContext("2d");
-    if (!c || !art || !x) return;
-    c.width = art.width;
-    c.height = art.height;
-    x.drawImage(art, 0, 0);
-  }, [make]);
-  return <canvas ref={node} aria-hidden="true" style={{ display: "block", width: size, height: size, imageRendering: "pixelated", pointerEvents: "none" }} />;
-}
 const LIT_DOT = () => dotArt(true) as HTMLCanvasElement | null;
 const USED_DOT = () => dotArt(false) as HTMLCanvasElement | null;
 const TNT_ART = () => tntKey() as HTMLCanvasElement | null;
@@ -295,7 +282,7 @@ function RoundButtons({ live, push, heldRef, start, deep }: ControlsProps & { st
         {...recoverHold}
         style={deep ? { ...round, left: 13, bottom: 7, width: 44, height: 44, filter: view.recovering ? "brightness(1.35)" : undefined } : { ...round, left: 12, bottom: 4, width: 44, height: 44, background: view.recovering ? "var(--jz-raised)" : "var(--jz-surface)" }}
       >
-        {deep ? <Pixels make={HOME_ART} size={HOME_KEY * ART_PX} /> : <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
+        {deep ? <PixelPicture make={HOME_ART} size={HOME_KEY * ART_PX} /> : <svg width={24} height={24} viewBox="0 0 24 24" aria-hidden="true">
           <path d="M5 12l7-7 7 7M12 20v-9M8 15l4-4 4 4" fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
         </svg>}
       </button>
@@ -312,7 +299,7 @@ function RoundButtons({ live, push, heldRef, start, deep }: ControlsProps & { st
       >
         {deep ? (
           <span style={{ opacity: view.tnt ? 1 : 0.5, filter: view.tnt ? "drop-shadow(0 0 9px rgba(255,106,58,0.55))" : undefined }}>
-            <Pixels make={TNT_ART} size={TNT_KEY * ART_PX} />
+            <PixelPicture make={TNT_ART} size={TNT_KEY * ART_PX} />
           </span>
         ) : (
           <span style={{ opacity: view.tnt ? 1 : 0.5 }}>TNT</span>
@@ -325,7 +312,7 @@ function RoundButtons({ live, push, heldRef, start, deep }: ControlsProps & { st
             const on = i < view.tnt;
             return (
               <span key={i} style={{ position: "absolute", left: Math.cos(q) * (TNT_R + 8) - 3 * ART_PX, top: Math.sin(q) * (TNT_R + 8) - 3 * ART_PX, filter: on ? "drop-shadow(0 0 4px rgba(255,176,46,0.8))" : undefined }}>
-                <Pixels make={on ? LIT_DOT : USED_DOT} size={6 * ART_PX} />
+                <PixelPicture make={on ? LIT_DOT : USED_DOT} size={6 * ART_PX} />
               </span>
             );
           })}

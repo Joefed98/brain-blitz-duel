@@ -270,11 +270,31 @@ Thief's best words aren't shown. Games with nothing private (arcade) are as befo
 **What counts** (`hillRule`, `src/lib/leaderboards/hills.ts`):
 
 - Arcade games (not the card games): unlimited tries on the week's deal, your best run counts.
-- Puzzles and the card games: your first try on the week's deal counts (a second try would replay a known board).
+- Puzzles and the card games: one try on the week's deal counts, and opening the deal uses it (Joe, 27 Dec 2026), so it
+  can't be opened, left and replayed. Playing it again is only practice, and the page says so.
+
+**The one try** (`public.hill_tries`, `20261228100000_hill_one_try.sql`; `openHillTryDeal`). The server writes the opening
+down before it hands the deal out. A deal whose opening can't be written, or whose player's sign-in can't be read, isn't
+handed out and uses nothing.
+
+- **The signal drops before the puzzle shows:** the try is kept. The deal opens again as the same try, with a full clock,
+  for ten minutes from the first opening; then it is used. Back during the 3-2-1 is the same.
+- **Once the puzzle has shown** the try is used. The round's start tells the server; if the signal had gone by then, the
+  phone says so when it next asks for the deal (`hillShown.ts`), and a guess the server has checked counts as a start.
+- **The signal drops after that:** the round plays on and is sent when it is back. It counts if it arrives while the
+  server's own time for the deal still allows its clock (about 20 s after it was finished), as before; later it counts for stars and
+  bests, not the hill. A round lost to a closed or reloaded app is a used try.
+- **Two tabs or phones:** the first to start is the try.
+- **Guests** have a try too. Their run isn't on the hill until they save their progress; then it is, on the
+  game's page, and there is no second go.
+- A deal opened before this rule, or a week a player had already finished, counts as it did.
+
+Not closed: someone can look at the deal as one player (a guest, a second account) and play it as another. Proof:
+hill-one-try-check.
 
 A run on the hill deal is recorded by Practice's grading from the play's stored row (`public.hill_record_run`: score,
 time used, level, flagged), never from anything the phone says. It still counts as an ordinary Expert Practice run for
-stars and bests. Never counted: a guest (told whether the run would have taken the hill, and nothing is stored), an
+stars and bests. Never counted: a guest (told whether the run would have taken the hill), an
 account waiting for deletion, the intro example, a flagged run, another game or level, a run graded after its week.
 
 **Where it shows.**
@@ -293,12 +313,12 @@ account waiting for deletion, the intro example, a flagged run, another game or 
   (see "Names never cut").
 
 **Privacy and storage.** Rows go through `leaderboards.row_json`, so a player hidden on global boards stays "Hidden
-player" (score and time kept, no card); everyone sees their own row. Tables `hill_deals`, `hill_runs`, `hill_bests`
-(migration `20261204100000_hills.sql`): anon and authenticated reach nothing; the service role reads and writes only
+player" (score and time kept, no card); everyone sees their own row. Tables `hill_deals`, `hill_runs`, `hill_bests`, `hill_tries`
+(migrations `20261204100000_hills.sql`, `20261228100000_hill_one_try.sql`): anon and authenticated reach nothing; the service role reads and writes only
 through the functions. A removed account takes its rows with it. `public.hill_purge()` (pg_cron `hills-purge`, daily)
 removes weeks older than 8.
 
-Checks: hills-check (PostgreSQL, shard `e`), security-hill-answer-check, hills-ui-check (happy-dom); screens
+Checks: hills-check (PostgreSQL, shard `e`), security-hill-answer-check, hill-one-try-check, hills-ui-check (happy-dom); screens
 `scripts/screens/leaderboards-s7-hills.ts`.
 
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)

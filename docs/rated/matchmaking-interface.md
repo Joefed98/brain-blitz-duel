@@ -152,7 +152,9 @@ rated room. Rules `departureVerdict` / `placeWithLeavers` in
 `src/lib/rated/matchmaking.ts` (`DEPARTURE_GRACE_MS` 20 s); acted on once by `reviewDepartures` (rated.server.ts) on
 every heartbeat, phase move (`advancePhaseFn`), Leave (`leaveRoomFn` → `leaveRatedRoom`, which never disbands a rated
 room) and rated poll (`ratedMatchFn`, `ratedOpponentScoreFn`, `ratedSettleFn`). A player's time away runs from their own
-Leave, else their last heartbeat.
+Leave, else their last sign of life: a heartbeat, or (Joe, 27 Dec 2026) any other call about the match or its room that the
+server accepted from them (`noteSignOfLife`, stored in `duel_presence` as a heartbeat is; `rated-sign-of-life-check` lists
+every server function and whether it counts). A refused call counts for nothing, and a hidden app sends none.
 
 - **Set-up** is everything before the first game's intro appears (`mm_matches.intro_at`, the room's fixed first deadline:
   Prepare to Duel / VS, then the title). A Leave in it, or an absence that began in it and lasts past 20 s (never
@@ -160,7 +162,7 @@ Leave, else their last heartbeat.
   stayed go straight back to searching (same format and choice). No rating change, no Joules, not a placement match:
   `finishRatedMatch` is never called. Analytics `rated_match_aborted` (one per leaver, props.step `starting` or
   `round_title`, props.format).
-- **After the intro** a dropped player has 20 s: back within it (a heartbeat), play carries on.
+- **After the intro** a dropped player has 20 s: back within it (any accepted call), play carries on.
 - **Away for more than 20 s before the match is decided** is a **forfeit**: `ended = 'forfeit'`, the room ends now, and
   the settle is a loss for each leaver and a win for every player who stayed, whatever the score (W3a's `forfeit` field,
   `docs/rated/ratings-interface.md`). The games fully played count (at least the first). It counts as a placement match;
@@ -176,7 +178,8 @@ Leave, else their last heartbeat.
   highest, and earn no Joules; the rest place on total score over the games played (`matchPlacings`).
 - **What the screens get**: `RatedMatchView.ending` (`{ kind: "abort" | "forfeit", leavers: [{ userId, at, step }] }` or
   null), `RatedRoomInfo.ended`, `ratedSettleFn`'s `{ state: "aborted", leavers }` for an abort, and on a settled forfeit
-  `result.ending` (`{ kind: "forfeit", leavers }`) and, for 4 and 8 players, `result.placings`. A forfeit or abort leaves
+  `result.ending` (`{ kind: "forfeit", leavers, youDropped }`; `youDropped` is for the caller alone: they never pressed
+  Leave, so they read "Your connection was gone too long. It counts as a loss.") and, for 4 and 8 players, `result.placings`. A forfeit or abort leaves
   no recorded run and no rematch.
 
 Migration `20261114200300_rated_departures.sql` (additive: the columns above, `mm_match_players.left_at`, and the two

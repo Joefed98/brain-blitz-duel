@@ -169,6 +169,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background="#000000"
       fitWorld
       portraitFill={retro}
+      fillSlot={retro}
       renderAtCanvasSize={retro}
       seed={data?.seed ?? 1}
       enabled={data !== null}
