@@ -18,4 +18,20 @@ existing file it plays; `wire.ts` writes the manifest from it.
 | Roofbound | A gold landing turns the next gate | Fits |
 
 **Still silent or on a shared sound:** the December games' win and loss sounds and the rare finishes (the `NEW_PUZZLE_CUES`
-list in `scripts/sound-review-fixes-check.ts`), and the game music.
+list in `scripts/sound-review-fixes-check.ts`). The music is below.
+
+## Music (Joe's picks, 27 December 2026)
+
+Takes and prompts are on the same branch as the sounds, in `docs/sound-cues/review-gaps/music/`.
+
+| Track | Games | File |
+|---|---|---|
+| Joulz, take 2 (the tenser one) | The Storm, The Reactor | `music_storm.mp3` |
+| Joulz, take 1 | Charge & Bank, Circuit Duel, The Divide | `music_chargebank.mp3` |
+| Flight, take 1 | Touchdown | `music_touchdown.mp3` |
+| Flight, take 2 | Outpost (Joe: it fits a strategy game) | `music_outpost.mp3` |
+| Speed race, take 1 | Downhill | `music_downhill.mp3` |
+| Speed race, take 2 | Slipstream | `music_slipstream.mp3` |
+
+Joe asked for both Joulz takes to be used; which game gets which is Claude's split, and so is Outpost as the strategy game.
+Swerve and Vertigo keep Orbit's track until Joe picks their own.
