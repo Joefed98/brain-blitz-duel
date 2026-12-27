@@ -228,6 +228,8 @@ const BUILDERS: Record<string, Builder> = {
   // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
   // on the axis, slipstream, slingshots and speed as tiles.
   slipstream: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 1 ? "Rival points" : "Distance points", (q) => b(q, "finished"))(r, s),
+  // Stampede (27 Dec 2026): the gates core on the axis; three walls beaten finish it, anything else ends it early.
+  stampede: (r, s) => ({ ...sportsBuilder("Gate points", (q) => (q["state"] as { ended?: number } | undefined)?.ended === 1)(r, s), outcome: ((e) => (e === 1 ? "finish" : e === 2 || e === 3 ? "crash" : "time"))((r["state"] as { ended?: number } | undefined)?.ended) }),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
   puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.
@@ -248,6 +250,22 @@ const BUILDERS: Record<string, Builder> = {
     : sportsBuilder("Gem points", (x) => b(x, "escaped"))(r, score)),
   // Touchdown (Dec 2026): pads landed on the axis, softness, centre and fuel as tiles.
   touchdown: sportsBuilder("Pad points", (r) => b(r, "landedAll")),
+  // Fragile and Bring It Down (27 Dec 2026): the core on the axis, the other parts as tiles; four broken globes is a crash.
+  fragile: (r, s) => ({ ...sportsBuilder("Banked points", (q) => b(q, "won"))(r, s), ...(n(r, "broken") >= 4 ? { outcome: "crash" as const } : {}) }),
+  bringdown: sportsBuilder("Tower points", (r) => b(r, "won")),
+  // Past Lives (27 Dec 2026): the cells on the axis, shields and speed as tiles; running out of shields is a crash.
+  pastlives: (r, s) => {
+    const data = sportsBuilder("Cell points", (q) => b(q, "finished"))(r, s);
+    return n(r, "shields") === 0 ? { ...data, outcome: "crash" } : data;
+  },
+  // Return to Sender (27 Dec 2026): the ships on the axis, to sender and the city as tiles; the city falling is a crash.
+  sender: (r, s) => {
+    const data = sportsBuilder("Ship points", (q) => b(q, "cleared"))(r, s);
+    return n(r, "domes") === 0 ? { ...data, outcome: "crash" } : data;
+  },
+  // Swallow the Sun and Flail (Dec 2026): the core on the axis, the other parts as tiles.
+  swallow: sportsBuilder("World points", (r) => b(r, "sun")),
+  flail: sportsBuilder("Wreck points", (r) => b(r, "cleared")),
   // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
   reactor: (r, s) => {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
@@ -667,6 +685,23 @@ const BUILDERS: Record<string, Builder> = {
       { label: "Flown", value: b(r, "crashed") ? sec(n(r, "endedSeconds")) : "75 s" },
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
+  }),
+  // One Match and Tight Fit (Dec 2026; the lines come from the standard's parts).
+  onematch: (r, s) => ({
+    axis: { value: n(r, "blown"), max: n(r, "of"), label: "Bombs" },
+    lines: [`${n(r, "blown")} of ${n(r, "of")} bombs → ${s}`],
+    tiles: [{ label: "Boards cleared", value: `${n(r, "sweeps")} / ${n(r, "boardCount")}` }],
+    outcome: n(r, "blown") >= n(r, "of") ? "finish" : "time",
+  }),
+  tightfit: (r, s) => ({
+    axis: { value: n(r, "passed"), max: n(r, "wallCount"), label: "Walls" },
+    lines: [`${n(r, "passed")} of ${n(r, "wallCount")} walls → ${s}`],
+    tiles: [
+      { label: "Fewest turns", value: String(n(r, "neat")) },
+      { label: "Shields left", value: String(n(r, "shields")) },
+      { label: "Time", value: sec(n(r, "endedSeconds")) },
+    ],
+    outcome: b(r, "won") ? "finish" : "crash",
   }),
   // The run carries no stamp of its own: its state does.
   mahjong: (r, s) => (mahjongBridged((r["state"] as MahjongState | undefined)?.rev) ? mahjongBridges6(r, r["state"] as MahjongState, s) : {

@@ -131,9 +131,11 @@ const onShelves = kindShelves.flatMap((s) => $$("[data-shop-shelf-item]", s).map
 check(onShelves.length === ON_SALE_IDS.length && new Set(onShelves).size === onShelves.length, `the kind shelves hold ${onShelves.length} cards, each item once (${ON_SALE_IDS.length} on sale)`);
 check([...ON_SALE_IDS].sort().join() === [...onShelves].sort().join(), "the shelves hold exactly the items on sale");
 // Changed with Joe's approval, 6 Dec 2026 (batch: #660's restore puts six redrawn shop items back on sale, one a Legendary).
-check(ON_SALE_IDS.length === 50, `50 items on sale (${ON_SALE_IDS.length})`);
+// Changed with Joe's approval, 27 Dec 2026: 50 → 53, the Joulz cast's Luna, Surge and Bank on the Characters shelf.
+check(ON_SALE_IDS.length === 53, `53 items on sale (${ON_SALE_IDS.length})`);
 const legendary = $$("[data-shop-shelf='legendary'] [data-shop-shelf-item]").map((c) => c.getAttribute("data-shop-shelf-item"));
-check(legendary.length === view.legendary!.length && legendary.length === 7, `the Legendary shelf shows every Legendary (${legendary.length})`);
+// 7 → 8 the same day: Bank.
+check(legendary.length === view.legendary!.length && legendary.length === 8, `the Legendary shelf shows every Legendary (${legendary.length})`);
 for (const c of $$("[data-shop-shelf-item]")) {
   const id = c.getAttribute("data-shop-shelf-item")!;
   const img = c.querySelector("img") as unknown as HTMLImageElement | null;

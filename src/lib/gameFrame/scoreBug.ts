@@ -35,9 +35,15 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "alleyroll",
   "puckrush",
   "touchdown",
+  "bringdown",
+  "pastlives",
+  "sender",
+  "swallow",
+  "flail",
   "balltrack",
   "downhill",
   "slipstream",
+  "stampede",
   "goldrush",
   "bastion",
   "beat",
@@ -62,6 +68,9 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "inkbridge",
   "junction",
   "landing",
+  "fragile",
+  "onematch",
+  "tightfit",
   "mahjong",
   "matchup",
   "minesweeper",
@@ -99,6 +108,9 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "circuit",
   // The Divide (Joulz, 19 Dec 2026): an ArcadeCanvasStage whose HUD shows no score.
   "divide",
+  // One Bolt and Hit Me (27 Dec 2026): ArcadeCanvasStages whose HUDs show no score.
+  "onebolt",
+  "hitme",
 ] as PuzzleType[]);
 
 export type ScoreMode = "practice" | "room" | "daily";

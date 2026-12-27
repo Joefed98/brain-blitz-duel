@@ -1,3 +1,5 @@
+import { CAST, characterOf } from "@/lib/arcade/cast/cast";
+import { useMyIdentity } from "@/lib/identity/identityApi";
 import { FitText } from "@/components/app/FitText";
 import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -125,6 +127,9 @@ function ProfileScreen() {
   // Your record's Badges row, only while no badge is earned (the Badges section above opens the collection otherwise).
   const myBadges = useMyBadges();
   const noBadges = myBadges.live && !!myBadges.badges?.account && myBadges.badges.earned.length === 0;
+  // Who the account plays as (the Squad page).
+  const squadPick = characterOf(useMyIdentity().loadout?.gameLooks?.["character"]);
+  const playingAs = squadPick ? CAST[squadPick].name : "Captain Joulz";
   const medalCount = trophies.length + podiums.length;
   // Get started (an account's only): three steps that tick off from this device's own records, until all are done.
   const steps = [
@@ -159,8 +164,9 @@ function ProfileScreen() {
     ...(showRatedWins && rated
       ? [{ key: "rated", icon: "tournaments" as const, label: "Rated wins", sub: `${rated.wins} of ${rated.played} matches`, open: () => goToTab(router, "profile", "tournaments") }]
       : []),
-    { key: "matches", icon: "history", label: "Recent matches", open: () => show("matches") },
+    { key: "matches", icon: "history", label: "Recent matches", sub: "Rooms finished on this phone", open: () => show("matches") },
     ...(noBadges ? [{ key: "badges", icon: "star" as const, label: "Badges", open: () => push("/badges") }] : []),
+    { key: "squad", icon: "friends", label: "Squad", sub: `Playing as ${playingAs}`, open: () => push("/squad") },
     { key: "collection", icon: "shirt", label: "Your collection", open: openCustomise },
     { key: "help", icon: "help", label: "Help and support", open: () => setHelp(true) },
   ];
@@ -304,14 +310,14 @@ function ProfileScreen() {
                   layout="card"
                   gold
                   title="No games yet"
-                  body="Your games and results show up here."
-                  action={{ label: "Start playing", onClick: () => goToTab(router, "profile", "play") }}
+                  body="Rooms you finish on this phone show up here. Practice and the Dailies have their own pages."
+                  action={{ label: "Play in a room", onClick: () => push("/rooms") }}
                 />
               </section>
             ) : null}
             {view === "matches" && history.length > 0 ? (
               <section aria-label="Recent matches" className="pf-section" data-profile-history>
-                <SectionHeader title="Recent matches" />
+                <SectionHeader title="Recent matches" right={<span className="jz-meta-line">On this phone</span>} />
                 <ul className="jz-panel">
                   {history.slice(0, 10).map((r) => (
                     <li key={r.key} data-recent-room={r.code} data-icon="place" className="jz-row">

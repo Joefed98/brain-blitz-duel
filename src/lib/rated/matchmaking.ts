@@ -140,6 +140,10 @@ export const BAND_STEP_MS = 2_000;
 export const BAND_MAX = 200;
 /** … and at 8 s the player gets a recorded run instead. */
 export const RECORDED_AFTER_MS = 8_000;
+/** … and after a minute with neither, the phone stops looking and says so (27 Dec 2026): a search never runs for ever. */
+export const SEARCH_LIMIT_MS = 60_000;
+/** A search whose questions go unanswered this long has lost its connection. */
+export const SEARCH_LOST_MS = 20_000;
 
 /** The rating band a player waiting `waitMs` accepts: ±50, ±100 from 2 s, ±150 from 4 s, ±200 from 6 s. */
 export function bandFor(waitMs: number): number {

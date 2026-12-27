@@ -40,6 +40,8 @@ export interface RaceSeat {
   colour: string;
   /** The seat's room name (a live ghost's name tag); not sent anywhere. */
   name?: string;
+  /** Who the seat plays as (its stored character, a catalogue item id; a live ghost's figure); not sent anywhere. */
+  character?: string | null | undefined;
 }
 
 export interface RaceFeedInput {
@@ -203,7 +205,7 @@ export function startRaceFeed(input: RaceFeedInput, deps: RaceFeedDeps): () => v
             onPacket(packet, deps.clock.now());
             const seat = seatOf.get(packet.k);
             if (book && seat && packet.gx !== undefined && packet.gy !== undefined) {
-              book.hear({ key: seat.key, name: seat.name ?? "", colour: seat.colour }, packet.gx, packet.gy, deps.clock.now());
+              book.hear({ key: seat.key, name: seat.name ?? "", colour: seat.colour, character: seat.character ?? null }, packet.gx, packet.gy, deps.clock.now());
             }
           },
         })

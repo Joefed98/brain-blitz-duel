@@ -1,5 +1,6 @@
 import { FitText } from "@/components/app/FitText";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { linkHead } from "@/lib/share/linkHead";
 import { seatColour, sharePlayer } from "@/lib/share/roomShare";
 import type { StoredPuzzleType } from "@/lib/duel/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -70,13 +71,10 @@ export const Route = createFileRoute("/challenge")({
       ...(typeof search["friendName"] === "string" ? { friendName: search["friendName"].slice(0, 16) } : {}),
     };
   },
-  head: () => ({
+  head: ({ match }) => ({
     meta: [
       { title: `${APP_NAME} challenge` },
-      {
-        name: "description",
-        content: `A ${APP_NAME} challenge: the same rounds your friend played, against their scores.`,
-      },
+      ...linkHead("challenge", match.search.code ? `/challenge?code=${match.search.code}` : "/challenge"),
       { name: "robots", content: "noindex" },
     ],
   }),

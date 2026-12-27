@@ -42,7 +42,7 @@ function SettingsRoute() {
   const [intro, setIntro] = useState(false);
   const [deleted, setDeleted] = useState<string | null>(null);
   const back = () => backFromSettings(router as never);
-  const section = Route.useSearch().section;
+  const { section } = Route.useSearch() as { section?: keyof typeof SECTIONS };
   useEffect(() => {
     if (!section) return;
     const frame = requestAnimationFrame(() => document.querySelector(SECTIONS[section])?.scrollIntoView({ block: "start" }));
@@ -71,6 +71,7 @@ export function SettingsScreen({
         <SettingsBody
           onHowItWorks={onHowItWorks}
           onTerms={() => void router.navigate({ to: "/terms", state: { fromPlayTab: true } as never })}
+          onPrivacy={() => void router.navigate({ to: "/privacy", state: { fromPlayTab: true } as never })}
           onSignIn={() => void router.navigate({ to: "/account", search: { from: "/settings" } })}
           // A fresh page: nothing of the last player stays in memory (docs/accounts/README.md "Signing out").
           onSignedOut={() => window.location.reload()}

@@ -15,6 +15,10 @@ import { BastionPicture, bastionWords } from "./retro-action/bastion";
 import { BeatPicture, beatWords } from "./retro-action/beat";
 import { BlockfallPicture, blockfallWords } from "./retro-action/blockfall";
 import { TouchdownPicture, touchdownWords } from "./retro-action/touchdown";
+import { PastLivesPicture, pastLivesWords } from "./retro-action/pastlives";
+import { SenderPicture, senderWords } from "./retro-action/sender";
+import { FlailPicture, flailWords } from "./retro-action/flail";
+import { SwallowPicture, swallowWords } from "./retro-action/swallow";
 import { BurstPicture, burstWords } from "./retro-action/burst";
 import { CrossPicture, crossWords } from "./retro-action/cross";
 import { GoldrushPicture, goldrushWords } from "./retro-action/goldrush";
@@ -23,6 +27,7 @@ import { OrbitPicture, orbitWords } from "./retro-action/orbit";
 import { RallyPicture, rallyWords } from "./retro-action/rally";
 import { RicochetPicture, ricochetWords } from "./retro-action/ricochet";
 import { SnakePicture, snakeWords } from "./retro-action/snake";
+import { StampedePicture, stampedeWords } from "./retro-action/stampede";
 import { SwingPicture, swingWords } from "./retro-action/swing";
 import { PinballPicture, pinballWords } from "./retro-action/pinball";
 import { WavefrontPicture, wavefrontWords } from "./retro-action/wavefront";
@@ -30,6 +35,8 @@ import { StormPicture, stormWords } from "./retro-action/storm";
 import { ChargebankPicture, chargebankWords } from "./retro-action/chargebank";
 import { CircuitPicture, circuitWords } from "./retro-action/circuit";
 import { DividePicture, divideWords } from "./retro-action/divide";
+import { OneboltPicture, oneboltWords } from "./retro-action/onebolt";
+import { HitmePicture, hitmeWords } from "./retro-action/hitme";
 
 /** What the slot passes a picture: the level and how large it draws (`l` a game page's large level, `s` a row's tile). */
 export interface RetroActionPictureProps {
@@ -53,7 +60,12 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   rally: { Picture: RallyPicture, words: rallyWords },
   ricochet: { Picture: RicochetPicture, words: ricochetWords },
   snake: { Picture: SnakePicture, words: snakeWords },
+  stampede: { Picture: StampedePicture, words: stampedeWords },
   touchdown: { Picture: TouchdownPicture, words: touchdownWords },
+  pastlives: { Picture: PastLivesPicture, words: pastLivesWords },
+  sender: { Picture: SenderPicture, words: senderWords },
+  swallow: { Picture: SwallowPicture, words: swallowWords },
+  flail: { Picture: FlailPicture, words: flailWords },
   swing: { Picture: SwingPicture, words: swingWords },
   pinball: { Picture: PinballPicture, words: pinballWords },
   wavefront: { Picture: WavefrontPicture, words: wavefrontWords },
@@ -61,4 +73,6 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   chargebank: { Picture: ChargebankPicture, words: chargebankWords },
   circuit: { Picture: CircuitPicture, words: circuitWords },
   divide: { Picture: DividePicture, words: divideWords },
+  onebolt: { Picture: OneboltPicture, words: oneboltWords },
+  hitme: { Picture: HitmePicture, words: hitmeWords },
 };

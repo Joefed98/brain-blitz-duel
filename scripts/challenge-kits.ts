@@ -21,21 +21,36 @@ import { pacedRun } from "./circuit2-lib";
 import { cupsKitLog } from "./cups-kits";
 import { deepRun } from "./divide2-lib";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
+import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveBolt } from "./onebolt-lib";
 import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
 import { nightshiftOracleRun } from "./nightshift-oracle";
 import { OP_PROOF_STYLES, crossingRunString } from "./outpost-crossing-deal";
+import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
 import { opFull, playCrossing } from "./outpost-crossing-player";
 import { puckRushOracleRun } from "./puckrush-oracle";
+import { tightFitLog, tightFitPhoneRun } from "./tightfit-run";
 import { provedRun } from "./reactor2-lib";
 import { playRummyKit } from "./rummy-kits";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
+import { blowPlayer } from "./blowfirst-players";
+import { stampedeBest } from "./stampede-players";
+import { encodeBlowTaps } from "../src/lib/duel/blowFirst";
+import { patientRun } from "../src/lib/duel/blowFirst.server";
 import { planOf, readWitness } from "./slipstream-witness-v2";
 import { snapKitLog, trioKitLog } from "./snap-trio-kits";
 import { phoneAnswer, type GameplayProof } from "./sports-gameplay/proof";
 import { sprintKitLog } from "./sprint-kits";
 import { stormThreeRun } from "./storm-oracle";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
+import { bringdownOracle } from "./bringdown-player";
+import { fragileOracle } from "./fragile-player";
+import { pastOracleRun } from "./pastlives-oracle";
+import { senderOracleRun } from "./sender-oracle";
+import { flailProof, swallowProof } from "./space-runs";
+import { flailThroughServer } from "./flail-deal";
+import { swallowThroughServer } from "./swallow-deal";
 import { vertigoDragProof } from "./vertigo-drag-deal";
 import { thiefKitLog } from "./wordthief-kits";
 
@@ -62,7 +77,13 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   /* arcade: one run each, the deal's own proof player */
   puckrush: (p) => run(puckRushOracleRun(p.seed, "normal", p.puckRev).raw),
   vertigo: (p) => run(vertigoDragProof(p.seed, "normal", "drag").raw),
+  fragile: (p) => run(fragileOracle(p.seed, "normal")!.raw),
+  bringdown: (p) => run(bringdownOracle(p.seed, "normal")!.raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
+  pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal").answer),
+  sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal").answer),
+  swallow: (p) => run(swallowThroughServer(p.seed, "normal", swallowProof(p.seed)).raw),
+  flail: (p) => run(flailThroughServer(p.seed, "normal", flailProof(p.seed)).raw),
   reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
     const deal = opCrossingDeal(p.seed, "normal");
@@ -70,6 +91,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
     return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
   },
   downhill: (p) => sports("downhill", p),
+  stampede: (p) => run(stampedeBest(p.seed).raw),
   slipstream: (p) => {
     const row = readWitness().normal.find((r) => r[0] === p.seed);
     if (!row) throw new Error(`slipstream: no stored plan for seed ${p.seed}`);
@@ -82,12 +104,17 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
+  onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),
+  tightfit: (p) => run(tightFitPhoneRun(p, tightFitLog(p, 12)).answer),
   divide: (p) => run(deepRun(p.seed, "normal").raw),
+  onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
+  hitme: (p) => run(proveHit(p.seed, "normal").raw),
   freekick: (p) => sports("freekick", p),
 
   /* puzzles: the best player, and a careful one with a slip */
   wordthief: (p, by, seed) => run(thiefKitLog(p, named(by), seed)),
   snap: (p, by, seed) => run(snapKitLog(p, named(by), seed)),
+  blowfirst: (p, by, seed) => run(encodeBlowTaps(by === "best" ? patientRun(p).taps : blowPlayer(p, "good", seed))),
   trio: (p, by, seed) => run(trioKitLog(p, named(by), seed)),
   sprint: (p, by, seed) => run(sprintKitLog(p, named(by), seed)),
   cups: (p, by, seed) => run(cupsKitLog(p, named(by), seed)),
@@ -175,7 +202,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
 };
 
 /** The puzzles, which also have a careful player. */
-export const KIT_PUZZLES: ReadonlySet<string> = new Set(["wordthief", "snap", "trio", "sprint", "cups", "queens", "commonground", "roundtrip", "truecolours", "balltrack", "rings"]);
+export const KIT_PUZZLES: ReadonlySet<string> = new Set(["wordthief", "blowfirst", "snap", "trio", "sprint", "cups", "queens", "commonground", "roundtrip", "truecolours", "balltrack", "rings"]);
 
 /** A kit's answer on a live deal, or null for a game with none here. */
 export async function kitAnswer(puzzle: PuzzleData, by: KitPlayer, seed: number): Promise<KitAnswer | null> {

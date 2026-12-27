@@ -10,7 +10,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { GOOGLE_FONTS_CSS, MEDIA_DIRS, OFFLINE_PAGES, isLazyMedia, keepPublicFile } from "./assets";
+import { GOOGLE_FONTS_CSS, KEPT_ONCE_OPENED, MEDIA_DIRS, OFFLINE_PAGES, isLazyMedia, keepPublicFile, openedGameOf } from "./assets";
 import { SOUND_MANIFEST } from "../fx/manifest";
 import { NEW_GAME_SOUND_FILES } from "../fx/newGameSounds";
 import { KEPT_UNUSED_URLS } from "../fx/keptUnusedSounds";
@@ -93,6 +93,9 @@ export function offlineWorkerSource(opts: {
     app: [...new Set(app)].sort(),
     media: publicFiles.filter((p) => isMedia(p) && !lazy.has(p)).sort(),
     lazyMedia: publicFiles.filter((p) => isMedia(p) && lazy.has(p)).sort(),
+    gameMedia: Object.fromEntries(
+      KEPT_ONCE_OPENED.map((game) => [game, publicFiles.filter((p) => isMedia(p) && openedGameOf(p) === game).sort()] as const).filter(([, files]) => files.length > 0),
+    ),
     mediaHash: Object.fromEntries(
       publicFiles.filter(isMedia).sort().flatMap((p) => (opts.mediaHashes?.[p] ? [[p, opts.mediaHashes[p]]] : [])),
     ),

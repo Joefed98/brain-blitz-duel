@@ -52,6 +52,10 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   commonground: [],
   // Landing Lights: the arrival schedule is the run itself (the phone flies it); the planner's proof is never stored.
   landing: [],
+  // One Match: the bombs are all on the board; which one takes the lot is never stored.
+  onematch: [],
+  // Tight Fit: the crystals, holes and pars are what the player sees; the turns that fit are never stored.
+  tightfit: [],
   // Par is shown to the player; the route that reaches it is not.
   flood: ["solution"],
   // The frame is public; the minimum and a shortest route are not.
@@ -101,8 +105,18 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   vertigo: [],
   // Gold Rush: the seed lays out the caves; every run is replayed on the server.
   goldrush: [],
+  stampede: [],
   // Touchdown: the seed deals the pads, wind and gusts; every run is replayed on the server.
   touchdown: [],
+  // Fragile and Bring It Down: the seed deals the globes and the city; every run is replayed on the server.
+  fragile: [],
+  bringdown: [],
+  // Past Lives: the seed lays out the deck and every life; Return to Sender: the waves and their shots. Every run is replayed on the server.
+  pastlives: [],
+  sender: [],
+  // Swallow the Sun and Flail: the seed deals the system or the waves; every run is replayed on the server.
+  swallow: [],
+  flail: [],
   reactor: [],
   outpost: [],
   rally: [],
@@ -135,6 +149,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   cups: [],
   // Snap: the whole run is public (the phone draws every card); the grade is the server's replay of the tap log.
   snap: [],
+  // Every bomb is on the phone (the rack is drawn from it); the server walks the taps itself.
+  blowfirst: [],
   // Trio: the whole deck is public (the phone draws every card as it lands); the grade is the server's replay of the claim log.
   trio: [],
   sprint: [],
@@ -156,6 +172,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   untangle: ["home", "order"],
   // The Divide (Joulz, Dec 2026): the seed is the whole deal; nothing private.
   divide: [],
+  // One Bolt and Hit Me (27 Dec 2026): the seed is the whole deal; nothing private.
+  onebolt: [],
+  hitme: [],
   lightup: ["solution"],
   // The arcade run's bank par and playbook; Ball Tracker the Logic puzzle (btRev 11) shows its par and hides its solving
   // start (secretKeysOf).

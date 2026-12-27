@@ -1,4 +1,5 @@
 import { wordsmithPuzzle } from "@/puzzles/wordsmith";
+import { blowFirstPuzzle } from "@/puzzles/blowFirst";
 import { snapPuzzle } from "@/puzzles/snap";
 import { trioPuzzle } from "@/puzzles/trio";
 import { wordHuntPuzzle } from "@/puzzles/wordHunt";
@@ -67,8 +68,17 @@ import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
+import { stampedePuzzle } from "@/puzzles/stampede";
+import { flailPuzzle } from "@/puzzles/flail";
+import { swallowPuzzle } from "@/puzzles/swallow";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
+import { bringdownPuzzle } from "@/puzzles/bringdown";
+import { fragilePuzzle } from "@/puzzles/fragile";
+import { pastlivesPuzzle } from "@/puzzles/pastlives";
+import { senderPuzzle } from "@/puzzles/sender";
 import { dividePuzzle } from "@/puzzles/divide";
+import { hitmePuzzle } from "@/puzzles/hitme";
+import { oneboltPuzzle } from "@/puzzles/onebolt";
 import { reactorPuzzle } from "@/puzzles/reactor";
 import { outpostPuzzle } from "@/puzzles/outpost";
 import { removedGameDefinition } from "@/puzzles/removedGame";
@@ -127,6 +137,8 @@ import { sprintPuzzle } from "@/puzzles/sprint";
 import { roundTripPuzzle } from "@/puzzles/roundTrip";
 import { trueColoursPuzzle } from "@/puzzles/trueColours";
 import { landingPuzzle } from "@/puzzles/landing";
+import { oneMatchPuzzle } from "@/puzzles/onematch";
+import { tightFitPuzzle } from "@/puzzles/tightfit";
 import { codebreakerPuzzle } from "@/puzzles/codebreaker";
 import { blueprintPuzzle } from "@/puzzles/blueprint";
 import { untanglePuzzle } from "@/puzzles/untangle";
@@ -220,10 +232,18 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   vertigo: vertigoPuzzle,
   // Touchdown (Retro, Dec 2026): a seeded lander born on the arcade standard (docs/arcade-standard/touchdown.md).
   touchdown: touchdownPuzzle,
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the arcade standard (docs/arcade-standard/pastlives.md, sender.md).
+  pastlives: pastlivesPuzzle,
+  sender: senderPuzzle,
+  // Swallow the Sun and Flail (Retro, Dec 2026): born on the arcade standard (docs/arcade-standard/swallow.md, flail.md).
+  swallow: swallowPuzzle,
+  flail: flailPuzzle,
   // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
   reactor: reactorPuzzle,
   // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).
   outpost: outpostPuzzle,
+  // Bring It Down (Strategy, 27 Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/bringdown.md).
+  bringdown: bringdownPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,
@@ -266,6 +286,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   slipstream: slipstreamPuzzle,
   // Gold Rush (Retro, Dec 2026): a seeded dig born on the arcade standard (docs/arcade-standard/goldrush.md).
   goldrush: goldrushPuzzle,
+  // Stampede (Action, stampedeRev 1, 27 Dec 2026): born on the arcade standard (docs/arcade-standard/stampede.md).
+  stampede: stampedePuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,
@@ -284,6 +306,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   cups: cupsPuzzle,
   // Snap (Speed, snapRev 1, Dec 2026), born on the scoring standard.
   snap: snapPuzzle,
+  // Who Blows First (Number, blowRev 1, 27 Dec 2026): born on the scoring standard (standard/blowFirstRules.ts).
+  blowfirst: blowFirstPuzzle,
   // Trio (Pattern, trioRev 1, Dec 2026), born on the scoring standard.
   trio: trioPuzzle,
   // Rummy Rush (Dec 2026, Cards & Board, rummyRev 1): born on the arcade scoring standard (docs/arcade-standard/rummy.md).
@@ -304,6 +328,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   truecolours: trueColoursPuzzle,
   // Landing Lights (Dec 2026): an Attention game on the arcade engine (arcadeRun), born on the arcade standard.
   landing: landingPuzzle,
+  // Fragile (27 Dec 2026): a Speed game on the arcade engine (arcadeRun), born on the arcade standard (docs/arcade-standard/fragile.md).
+  fragile: fragilePuzzle,
   // Codebreaker (Logic, Dec 2026), born on the scoring standard (codebreakerRev 1).
   codebreaker: codebreakerPuzzle,
   // Blueprint (Pattern, Dec 2026), born on the scoring standard (blueprintRev 1).
@@ -312,6 +338,13 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   untangle: untanglePuzzle,
   // The Divide (Joulz, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/divide.md).
   divide: dividePuzzle,
+  // One Match (Logic) and Tight Fit (Pattern), Dec 2026: puzzle-category games on the arcade engine (arcadeRun), born on the
+  // arcade standard (docs/arcade-standard/onematch.md, tightfit.md).
+  onematch: oneMatchPuzzle,
+  tightfit: tightFitPuzzle,
+  // One Bolt (Action) and Hit Me (Cards & Board), 27 Dec 2026: born on the arcade standard, one page each in docs/arcade-standard/.
+  onebolt: oneboltPuzzle,
+  hitme: hitmePuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

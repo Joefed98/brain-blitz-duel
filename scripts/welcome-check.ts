@@ -243,7 +243,7 @@ const scenarios: Record<string, (o: NewPhone, tag: string) => Promise<void>> = {
   },
 
   async links(o, tag) {
-    const open = async (path: string, want: RegExp, storage: Record<string, string> = {}) => {
+    const open = async (path: string, want: RegExp, storage: Record<string, string> = {}, owed = false) => {
       const { page } = await fresh({ ...o, storage });
       await page.goto(`${origin}${path}`, { waitUntil: "load", timeout: 120_000 });
       await page.waitForURL((u) => want.test(u.href.slice(origin.length)), { timeout: 15_000 }).catch(() => undefined);
@@ -252,10 +252,12 @@ const scenarios: Record<string, (o: NewPhone, tag: string) => Promise<void>> = {
       ok(want.test(url) && (await page.locator("[data-welcome]").count()) === 0, `${tag}: ${path} lands where it points (${url})`);
       await page.goto(`${origin}/`, { waitUntil: "load" });
       await page.waitForTimeout(1000);
-      ok(new URL(page.url()).pathname === "/" && (await page.locator("[data-welcome]").count()) === 0, `${tag}: and the welcome never follows ${path}`);
+      // Changed 27 Dec 2026 (Joe: a dead or failed invitation does not use up the guided first game).
+      if (owed) ok(await page.waitForSelector("[data-welcome]", { timeout: 30_000 }).then(() => true, () => false), `${tag}: and the welcome is still offered after the invitation ${path}`);
+      else ok(new URL(page.url()).pathname === "/" && (await page.locator("[data-welcome]").count()) === 0, `${tag}: and the welcome never follows ${path}`);
       await page.context().close();
     };
-    await Promise.all([open("/duel/ABCD", /^\/duel\/ABCD/), open("/challenge?code=K7QM2X", /^\/challenge\?code=/), open("/daily?kind=puzzle", /^\/daily\?kind=puzzle/)]);
+    await Promise.all([open("/duel/ABCD", /^\/duel\/ABCD/, {}, true), open("/challenge?code=K7QM2X", /^\/challenge\?code=/, {}, true), open("/daily?kind=puzzle", /^\/daily\?kind=puzzle/)]);
     await Promise.all([open("/practice?page=numhunt", /^\/practice\?page=numhunt/), open("/", /^\/$/, { duelz_onboarding_seen: "1" }), open("/practice?first=1", /^\/$/, { duelz_display_name: "Beck" })]);
   },
 

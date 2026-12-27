@@ -70,6 +70,7 @@ revisions keep their own world in reveals and replays.
 | Ringer | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Downhill | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
 | Slipstream | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
+| Stampede | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | The Storm | 390x780 | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | 0.985x | 60px | 0px | 0px | 6px | - |
 | Charge & Bank | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
 | Circuit Duel | 384x640 | 375x591 → 355x591 | 390x624 → 374x624 | 390x768 → 390x650 | 414x772 → 414x690 | 430x856 → 430x717 | 1280x724 → 434x724 | 1.016x | 60px | 0px | 118px | 0px | - |
@@ -78,7 +79,14 @@ revisions keep their own world in reveals and replays.
 | Swerve | 390x792 | 375x591 → 291x591 | 390x624 → 307x624 | 390x768 → 378x768 | 414x772 → 380x772 | 430x856 → 422x856 | 1280x724 → 357x724 | 0.970x | 60px | 0px | 0px | 12px | - |
 | Gold Rush | 390x610 | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | 1.000x | 60px | 0px | 158px | 0px | - |
 | Touchdown | 390x610 | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | 1.000x | 60px | 0px | 158px | 0px | - |
+| Bring It Down | 390x700 | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | 1.000x | 60px | 0px | 68px | 0px | - |
+| Past Lives | 390x780 | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | 0.985x | 60px | 0px | 0px | 6px | - |
+| Return to Sender | 390x780 | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | 0.985x | 60px | 0px | 0px | 6px | - |
+| Swallow the Sun | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
+| Flail | 390x730 | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | 1.000x | 60px | 0px | 38px | 0px | - |
 | The Divide | 496x832 | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | 0.786x | 60px | 0px | 114px | 0px | - |
+| One Bolt | 390x735 | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | 1.000x | 60px | 0px | 33px | 0px | - |
+| Hit Me | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
 | Outpost | 359x471 | 375x591 → 375x492 | 390x624 → 390x512 | 390x768 → 390x512 | 414x772 → 414x543 | 430x856 → 430x564 | 1280x724 → 552x724 | 1.086x | 60px | 0px | 256px | 0px | - |
 | Letterfall | 390x700 | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | 1.000x | 60px | 0px | 68px | 0px | - |
 | Tenfall | 360x520 | 375x535 → 370x535 | 390x568 → 390x563 | 390x712 → 390x563 | 414x716 → 414x598 | 430x800 → 430x621 | 1280x668 → 462x668 | 1.083x | 116px | 0px | 149px | 0px | - |
@@ -147,11 +155,21 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Downhill | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the piste's snow, its fences and the mountain beyond run on below and beside the world; with 3D on, the 3D frame's own edge carried out |
 | Slipstream | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out |
 | Landing Lights | - | the night field runs on past the airfield |
+| One Match | - | the steel deck runs on past the board |
+| Tight Fit | - | the tunnel and its sky run on past the walls |
 | Puck Rush | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the arena floor runs on below the table |
 | Vertigo | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the dusk sky and the sea of cloud run on past the course |
 | Gold Rush | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the bedrock and the night run on past the cave |
 | Touchdown | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the world fills its slot; the ground's strata run on under the controls |
+| Fragile | - | the world fills its slot; the ice hall and the crates run on past it |
+| Bring It Down | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | the world fills its slot; the dusk city runs on past it |
+| Past Lives | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | the deck runs on past the world, darker (pastScene) |
+| Return to Sender | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | the sky, the skyline and the ground run on past the world (senderScene) |
+| Swallow the Sun | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the starfield and its nebula run on past the view (swallowScene) |
+| Flail | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the nebula runs on past the arena (flailScene) |
 | The Divide | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | the board's night and ghost circuitry run on past its frame |
+| One Bolt | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | the hall's deck and its cables run on past the hall |
+| Hit Me | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the card table runs on to the screen's edges |
 | The Storm | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | its own scene, painted past the world (stormScene) |
 | Charge & Bank | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | its own scene, painted past the world (chargeBankScene) |
 | Circuit Duel | 375x591 → 355x591 | 390x624 → 374x624 | 390x768 → 390x650 | 414x772 → 414x690 | 430x856 → 430x717 | 1280x724 → 434x724 | its own scene, painted past the world (circuitScene) |
@@ -215,6 +233,7 @@ than half hidden; Hover's world is cut the same way, its disc at the top).
 | Ringer | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Downhill | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
 | Slipstream | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
+| Stampede | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | The Storm | 414x724 → 362x724, 64px | 414x772 → 386x772, 16px | world 32px |
 | Charge & Bank | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
 | Circuit Duel | 414x724 → 414x690, 64px | 414x772 → 414x690, 16px | world none |
@@ -223,7 +242,14 @@ than half hidden; Hover's world is cut the same way, its disc at the top).
 | Swerve | 414x724 → 357x724, 64px | 414x772 → 380x772, 16px | world 32px |
 | Gold Rush | 414x724 → 414x648, 64px | 414x772 → 414x648, 16px | world none |
 | Touchdown | 414x724 → 414x648, 64px | 414x772 → 414x648, 16px | world none |
+| Bring It Down | 414x724 → 403x724, 64px | 414x772 → 414x743, 16px | world 3px |
+| Past Lives | 414x724 → 362x724, 64px | 414x772 → 386x772, 16px | world 32px |
+| Return to Sender | 414x724 → 362x724, 64px | 414x772 → 386x772, 16px | world 32px |
+| Swallow the Sun | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
+| Flail | 414x724 → 387x724, 64px | 414x772 → 412x772, 16px | world 32px |
 | The Divide | 414x724 → 414x694, 64px | 414x772 → 414x694, 16px | world none |
+| One Bolt | 414x724 → 384x724, 64px | 414x772 → 410x772, 16px | world 32px |
+| Hit Me | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
 | Outpost | 414x724 → 414x543, 64px | 414x772 → 414x543, 16px | world none |
 | Letterfall | 414x724 → 403x724, 64px | 414x772 → 414x743, 16px | world 3px |
 | Tenfall | 414x668 → 414x598, 64px | 414x716 → 414x598, 16px | world none |
@@ -284,6 +310,7 @@ bottom; the spare space was the game's arena fill or the page colour. Same arith
 | Ringer | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Downhill | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
 | Slipstream | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
+| Stampede | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | The Storm | 367x543 → 272x543 | 382x576 → 288x576 | 382x720 → 360x720 | 422x808 → 404x808 | 1272x676 → 338x676 |
 | Charge & Bank | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
 | Circuit Duel | 367x543 → 326x543 | 382x576 → 346x576 | 382x720 → 382x637 | 422x808 → 422x703 | 1272x676 → 406x676 |
@@ -292,5 +319,12 @@ bottom; the spare space was the game's arena fill or the page colour. Same arith
 | Swerve | 367x543 → 267x543 | 382x576 → 284x576 | 382x720 → 355x720 | 422x808 → 398x808 | 1272x676 → 333x676 |
 | Gold Rush | 367x543 → 347x543 | 382x576 → 368x576 | 382x720 → 382x597 | 422x808 → 422x660 | 1272x676 → 432x676 |
 | Touchdown | 367x543 → 347x543 | 382x576 → 368x576 | 382x720 → 382x597 | 422x808 → 422x660 | 1272x676 → 432x676 |
+| Bring It Down | 367x543 → 303x543 | 382x576 → 321x576 | 382x720 → 382x686 | 422x808 → 422x757 | 1272x676 → 377x676 |
+| Past Lives | 367x543 → 272x543 | 382x576 → 288x576 | 382x720 → 360x720 | 422x808 → 404x808 | 1272x676 → 338x676 |
+| Return to Sender | 367x543 → 272x543 | 382x576 → 288x576 | 382x720 → 360x720 | 422x808 → 404x808 | 1272x676 → 338x676 |
+| Swallow the Sun | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
+| Flail | 367x543 → 290x543 | 382x576 → 308x576 | 382x720 → 382x715 | 422x808 → 422x790 | 1272x676 → 361x676 |
 | The Divide | 367x543 → 324x543 | 382x576 → 343x576 | 382x720 → 382x641 | 422x808 → 422x708 | 1272x676 → 403x676 |
+| One Bolt | 367x543 → 288x543 | 382x576 → 306x576 | 382x720 → 382x720 | 422x808 → 422x795 | 1272x676 → 359x676 |
+| Hit Me | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
 | Outpost | 367x543 → 367x481 | 382x576 → 382x501 | 382x720 → 382x501 | 422x808 → 422x554 | 1272x676 → 515x676 |

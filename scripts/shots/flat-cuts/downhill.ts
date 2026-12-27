@@ -9,13 +9,20 @@ import { dvHill } from "../../../src/lib/arcade/downhillView";
 import { dh3dPlayPose, dh3dS } from "../../../src/lib/three/games/downhill3dLayout";
 import { DownhillMtnView } from "../../../src/lib/three/games/downhillMtnView";
 import type { SkierPose } from "../../../src/lib/three/games/downhillCaptain";
+import { CAST_SHINE } from "../../../src/lib/three/captain3d";
 import { CAPTAIN_3D_URL } from "../../../src/lib/three/captain3d.data";
 import { createHost } from "../../../src/lib/three/host";
 import { loadProps } from "../../../src/lib/three/loader";
 import { cameraMatrices, project } from "../../../src/lib/three/projection";
 import { DOWNHILL_LEANS, DOWNHILL_YAWS } from "../../../src/lib/arcade/downhillCuts";
 import { downhillGameFor } from "../../../src/lib/arcade/downhill";
+import { withCharacter, type CharacterId } from "../../../src/lib/arcade/cast/cast";
+import { loadModelColours } from "../../../src/lib/arcade/cast/castModel";
 import { cutOut, pack, type Cut } from "./kit";
+
+const who = (window as unknown as { __CAST?: CharacterId | null }).__CAST ?? null;
+CAST_SHINE.on = false; // colours alone: the flat view lays them at the Captain's own brightness
+await loadModelColours(who);
 
 const W = 390, H = 792, RATIO = 1.35;
 const canvas = document.createElement("canvas"), host = createHost(canvas, () => {}, { alpha: true })!;
@@ -42,7 +49,7 @@ view.world.sun.target.position.set(0, y, -S);
 view.world.sun.target.updateMatrixWorld();
 const cuts: Cut[] = [];
 function man(name: string, p: Partial<SkierPose>, yaw: number): void {
-  view.cap.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0, ...p }, 0.35, 0.5, Math.atan(hill.slope(S)) * (Math.cos(yaw) - 0.6));
+  withCharacter(who, () => view.cap.pose({ lean: 0, tuck: 0, plant: 0, drive: 0, rest: 0, ...p }, 0.35, 0.5, Math.atan(hill.slope(S)) * (Math.cos(yaw) - 0.6)));
   view.cap.rotation.set(-Math.atan(hill.slope(S)) * 0.6, -yaw, 0, "YXZ");
   view.cap.position.set(0, y, -S);
   host.setCamera(cam);
@@ -58,7 +65,7 @@ if (part === "skier") {
   man("plant", { plant: 1 }, 0);
   man("drive", { drive: 1 }, 0);
   man("rest", { rest: 1 }, 0);
-  pack(cuts, 1400, 0.82);
+  pack(cuts, 1400, who ? 0.6 : 0.82);
 }
 
 /* What stands beside the course, from 40 m back and 8 m up, its foot the anchor. */

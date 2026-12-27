@@ -50,6 +50,8 @@ export interface SettingsActions {
   onHowItWorks: () => void;
   /** Opens the beta terms (/terms). */
   onTerms?: () => void;
+  /** Opens the privacy page (/privacy). */
+  onPrivacy?: () => void;
   /** Opens the sign-in and sign-up flow (/account) for a guest. */
   onSignIn?: () => void;
   /** After Sign out. */
@@ -75,7 +77,7 @@ export function SettingsHead({ title = "Settings", onBack }: { title?: string; o
 }
 
 /** Everything under the header (drawn on its own by checks that need no router). */
-export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onDeleted }: SettingsActions) {
+export function SettingsBody({ onHowItWorks, onTerms, onPrivacy, onSignIn, onSignedOut, onDeleted }: SettingsActions) {
   const desktop = useDesktop();
   const preferred = usePreferredScheme();
   const account = useAccount();
@@ -268,6 +270,11 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
             {contact ? <FeedbackLink row /> : null}
             {onTerms ? (
               <Row as="button" data-open-terms title="Beta terms" onClick={onTerms}>
+                <Icon name="chevron-right" size={20} className="st-chevron" />
+              </Row>
+            ) : null}
+            {onPrivacy ? (
+              <Row as="button" data-open-privacy title="Your privacy" onClick={onPrivacy}>
                 <Icon name="chevron-right" size={20} className="st-chevron" />
               </Row>
             ) : null}

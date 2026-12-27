@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { markWelcomeDone } from "@/lib/firstOpen";
 import { levelOfPuzzle, puzzleLevel } from "@/lib/levels/levels";
 import { AnswerReveal, useWarmRoomReveal } from "@/components/duel/roomReveal";
 import { GameLayout, PhoneShell, isArcadeScreenType } from "@/components/duel/PhoneShell";
@@ -252,6 +253,8 @@ export function AsyncRun({
           setStep({ kind: "error", message: started.message });
           return;
         }
+        // A first game played from a link: the first-time welcome has nothing left to teach.
+        markWelcomeDone();
         setStep({ kind: "puzzle", round, puzzle: started.puzzle, startedAt: started.startedAt });
       } catch {
         setStep({

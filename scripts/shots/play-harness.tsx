@@ -80,7 +80,13 @@ const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
   snake: async () => (await import("../../src/puzzles/snake")).snakePuzzle.Stage,
   blockfall: async () => (await import("../../src/puzzles/blockfall")).blockfallPuzzle.Stage,
   goldrush: async () => (await import("../../src/puzzles/goldrush")).goldrushPuzzle.Stage,
+  fragile: async () => (await import("../../src/puzzles/fragile")).fragilePuzzle.Stage,
+  bringdown: async () => (await import("../../src/puzzles/bringdown")).bringdownPuzzle.Stage,
   touchdown: async () => (await import("../../src/puzzles/touchdown")).touchdownPuzzle.Stage,
+  pastlives: async () => (await import("../../src/puzzles/pastlives")).pastlivesPuzzle.Stage,
+  sender: async () => (await import("../../src/puzzles/sender")).senderPuzzle.Stage,
+  swallow: async () => (await import("../../src/puzzles/swallow")).swallowPuzzle.Stage,
+  flail: async () => (await import("../../src/puzzles/flail")).flailPuzzle.Stage,
 };
 
 void STAGES[H.type]!().then((Stage) =>

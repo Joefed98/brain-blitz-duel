@@ -12,6 +12,8 @@ import { bandCurve, bandHelp, type BandCurve, type BandHelpWords } from "./score
 import { roundMaxFor } from "../duel/roundMax";
 import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
+import { OM_BAND_CURVE, OM_STD_SPEC, ONE_MATCH_REV } from "./onematch";
+import { TF_BAND_CURVE, TF_STD_SPEC, TIGHT_FIT_REV } from "./tightfit";
 import { FLIP_REV_STRICT } from "./flip";
 import { FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "./flipCave";
 import { INK_REV_ANCHORS, INK_REV_STRICT, INK_V20_BAND_CURVE } from "./inkBridge";
@@ -70,15 +72,24 @@ import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
 import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
 import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
+import { HIT_REV_DEALT, HITME_STD_SPEC } from "./hitme";
+import { BOLT_REV_DEALT, ONEBOLT_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
+import { ST_STD_SPEC, STAMPEDE_REV } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
 import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V5 } from "./swerve2";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
+import { BRINGDOWN_REV, BRINGDOWN_STD_SPEC } from "./bringdown";
+import { FRAGILE_REV, FRAGILE_STD_SPEC } from "./fragile";
+import { PAST_REV, PAST_STD_SPEC } from "./pastlives";
+import { SENDER_REV, SENDER_STD_SPEC } from "./sender";
+import { FLAIL_REV, FLAIL_STD_SPEC } from "./flail";
+import { SWALLOW_REV, SWALLOW_STD_SPEC } from "./swallow";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
 import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE, MOON_REV_HERO } from "./moonRace";
@@ -262,6 +273,11 @@ export const LIVE_BANDS = {
   // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1; landingRev 2 on 22 Dec 2026): Landings 120 on
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
+  // One Match (Logic) and Tight Fit (Pattern), Dec 2026, on the arcade engine and born on the standard. One Match: Blown 120,
+  // a straight line over every bomb dealt, Clean sweeps 40, Match left 40. Tight Fit: Walls 120, a straight line over the
+  // level's walls, No wasted turns 60, Speed 20. Both curves are in hundredths of the whole (the count differs by level).
+  onematch: { field: "oneMatchRev", rev: ONE_MATCH_REV, curve: OM_BAND_CURVE, std: OM_STD_SPEC, born: true },
+  tightfit: { field: "tightFitRev", rev: TIGHT_FIT_REV, curve: TF_BAND_CURVE, std: TF_STD_SPEC, born: true },
   // The Sports group (30 Oct 2026), born on the arcade scoring standard (rev 1; no earlier band revision).
   // Home Run deals homerunRev 3 since 1 Nov 2026 (the swing choice and the pitcher's tell; core full at 460 ft a pitch).
   // homerunRev 5 / freekickRev 5 since 15 Nov 2026 (the innings; the layered kick): runs 100 (straight to 18) and goals 120.
@@ -328,6 +344,8 @@ export const LIVE_BANDS = {
   downhill: { field: "downhillRev", rev: DOWNHILL_REV, curve: stdCoreCurve(DOWNHILL_STD_SPEC), std: DOWNHILL_STD_SPEC, born: true },
   // Slipstream (slipstreamRev 2, 22 Dec 2026; born on the standard at slipstreamRev 1): the race 150, its finish time 50.
   slipstream: { field: "slipstreamRev", rev: SLIPSTREAM_REV_DEALT, curve: stdCoreCurve(SLIPSTREAM_V2_STD_SPEC), std: SLIPSTREAM_V2_STD_SPEC, born: true },
+  // Stampede (Action, 27 Dec 2026): born on the arcade scoring standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men 20).
+  stampede: { field: "stampedeRev", rev: STAMPEDE_REV, curve: stdCoreCurve(ST_STD_SPEC), std: ST_STD_SPEC, born: true },
   // Puck Rush (puckRev 3, 23 Dec 2026; born on the standard at puckRev 1): goals, accuracy and speed at every level.
   puckrush: { field: "puckRev", rev: PUCKRUSH_REV_DEALT, curve: PR_BAND_CURVE, std: PR_STD_SPEC_V3, born: true },
   // Vertigo (Dec 2026): born on the arcade scoring standard; vertigoRev 2 (22 Dec 2026) is the race, Course 150 and Speed 50; vertigoRev 3 (23 Dec 2026) its drag from anywhere, scored the same.
@@ -345,6 +363,17 @@ export const LIVE_BANDS = {
   // Touchdown (Retro, Dec 2026): born on the arcade scoring standard at touchdownRev 1 (pads 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026): landings 100, precision 60, efficiency 20, speed 20.
   touchdown: { field: "touchdownRev", rev: TOUCHDOWN_REV2, curve: stdCoreCurve(TOUCHDOWN2_STD_SPEC), std: TOUCHDOWN2_STD_SPEC, born: true },
+  // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1.
+  fragile: { field: "fragileRev", rev: FRAGILE_REV, curve: stdCoreCurve(FRAGILE_STD_SPEC), std: FRAGILE_STD_SPEC, born: true },
+  bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV, curve: stdCoreCurve(BRINGDOWN_STD_SPEC), std: BRINGDOWN_STD_SPEC, born: true },
+  // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1 (cells 150, shields 20, speed 30).
+  pastlives: { field: "pastRev", rev: PAST_REV, curve: stdCoreCurve(PAST_STD_SPEC), std: PAST_STD_SPEC, born: true },
+  // Return to Sender (Action, 27 Dec 2026): born on the arcade scoring standard at senderRev 1 (ships 130, to sender 50, city 20).
+  sender: { field: "senderRev", rev: SENDER_REV, curve: stdCoreCurve(SENDER_STD_SPEC), std: SENDER_STD_SPEC, born: true },
+  // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the arcade scoring standard at rev 1 (worlds 80, skims 40, the
+  // sun 50, speed 30; wrecked 130, big swings 30, shields 20, speed 20).
+  swallow: { field: "swallowRev", rev: SWALLOW_REV, curve: stdCoreCurve(SWALLOW_STD_SPEC), std: SWALLOW_STD_SPEC, born: true },
+  flail: { field: "flailRev", rev: FLAIL_REV, curve: stdCoreCurve(FLAIL_STD_SPEC), std: FLAIL_STD_SPEC, born: true },
   // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
@@ -367,6 +396,9 @@ export const LIVE_BANDS = {
   bastion: { field: "bastionRev", rev: BASTION_REV_VALLEY, curve: stdCoreCurve(BASTION_STD_SPEC_V8.normal), std: BASTION_STD_SPEC_V8.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
   divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
+  // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
+  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT_STD_SPEC), std: ONEBOLT_STD_SPEC, born: true },
+  hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC), std: HITME_STD_SPEC, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

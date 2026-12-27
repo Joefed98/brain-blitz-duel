@@ -1,8 +1,10 @@
 import { useState } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
+import { PrivacyScreen } from "./PrivacyScreen";
 import { betaValue } from "@/lib/beta/betaValues";
-import { agreeToTerms, termsAgreement } from "@/lib/beta/terms";
+import { UNDER_AGE_MESSAGE } from "@/lib/account/age";
+import { ageRefused, agreeToTerms, termsAgreement } from "@/lib/beta/terms";
 import { APP_NAME } from "@/lib/brand";
 import { unlockAudio } from "@/lib/sound";
 import { Button, Icon } from "@/design/components";
@@ -34,11 +36,11 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 const OPERATOR = "Joulz";
 
 /**
- * The beta terms in plain English (/terms; shown once before a device's first room, daily or
- * challenge). Not legal advice: Joe's adviser reviews the wording before the beta. The contact line
+ * The beta terms in plain English (/terms; shown once before a device's first room, daily,
+ * challenge or practice game). Not legal advice: Joe's adviser reviews the wording before the beta. The contact line
  * shows only once CONTACT_EMAIL (src/config/betaConfig.ts) is set.
  */
-export function TermsContent() {
+export function TermsContent({ onPrivacy }: { onPrivacy?: () => void } = {}) {
   const contact = betaValue("CONTACT_EMAIL");
   return (
     <div data-terms-content className="tm-content">
@@ -66,6 +68,11 @@ export function TermsContent() {
           A device ID, the nicknames you use, your scores and play events, chat messages you send in
           a room, and crash reports. We use them to run the game and make it better.
         </p>
+        {onPrivacy ? (
+          <button type="button" className="tm-link" data-open-privacy onClick={onPrivacy}>
+            Read about your privacy
+          </button>
+        ) : null}
       </Section>
       <Section title="Deleting your data">
         <p>Ask us and we’ll delete your data.</p>
@@ -86,46 +93,49 @@ export function TermsContent() {
 }
 
 /**
- * The terms as a screen. Not yet agreed: I AGREE at the bottom (kept on the device with its date and
- * recorded with the beta events), then `onAgree`. Agreed: the date, and Back when given.
- */
-/**
  * The short form (P3, 22 Nov 2026; plan decision 9: about 60 words in three lines and a link to the full text). The
  * wording is Joe's adviser's call, so it stays null until Joe supplies it; while null the screen shows the full terms
  * as before. Set, the screen shows these lines and "Read the full terms", which opens the full text in place.
  */
 export const TERMS_SUMMARY: readonly string[] | null = null;
 
+/**
+ * The terms as a screen, the same however it is reached (27 Dec 2026): Back at the top; I agree at the foot (kept on the
+ * device with its date and recorded with the beta events), then `onAgree`; and "Not now", which like Back leaves the player
+ * where they were with nothing agreed. Agreed already: the date, and Back. A phone just refused as under 18 sees that instead.
+ */
 export function TermsScreen({
   onAgree,
-  onBack,
   onDecline,
 }: {
-  onAgree?: () => void;
-  onBack?: () => void;
-  /** "Not now" (journeys B3): a way out that keeps the player where they were; shown only when given. */
-  onDecline?: () => void;
+  onAgree: () => void;
+  /** Back and "Not now" (journeys B3): out, with the player where they were. */
+  onDecline: () => void;
 }) {
   const [agreement, setAgreement] = useState(() => termsAgreement());
+  const [refused] = useState(ageRefused);
   const [full, setFull] = useState(TERMS_SUMMARY === null);
+  // Opened in place, so whatever waits behind the terms (a room, a game) is still there after it.
+  const [privacy, setPrivacy] = useState(false);
+  if (privacy) return <PrivacyScreen onBack={() => setPrivacy(false)} />;
   return (
     // The style guide's look (the Settings session, 14 Nov 2026): Back and the title, the sections in one panel, the
     // action pinned at the bottom; a centred column on tablets and computers (polish-layout/settings.css).
     <PhoneShell skin="profile" bare>
       <div data-terms className="tm-page">
         <header className="st-head">
-          {onBack ? (
-            <Button variant="icon" aria-label="Back" onClick={onBack} className="-ml-2.5">
-              <Icon name="back" size={22} />
-            </Button>
-          ) : null}
+          <Button variant="icon" aria-label="Back" onClick={onDecline} className="-ml-2.5">
+            <Icon name="back" size={22} />
+          </Button>
           <div className="min-w-0">
             <h1 className="st-title">Beta terms</h1>
           </div>
         </header>
-        <p className="tm-lede">Before you play: the short version, in plain English.</p>
+        <p className="tm-lede" data-terms-refused={refused ? "" : undefined}>
+          {refused ? UNDER_AGE_MESSAGE : "Before you play: the short version, in plain English."}
+        </p>
         {full ? (
-          <TermsContent />
+          <TermsContent onPrivacy={() => setPrivacy(true)} />
         ) : (
           <div data-terms-summary className="tm-content">
             <ul className="tm-summary">
@@ -139,37 +149,38 @@ export function TermsScreen({
           </div>
         )}
         <div data-terms-actions className="tm-actions">
-          {agreement ? (
+          {refused || agreement ? (
             <>
-              <p data-terms-agreed className="tm-agreed">
-                You agreed on {agreedDay(agreement.agreedAt)}
-              </p>
-              {onBack ? (
-                <Button variant="secondary" size={52} block onClick={onBack}>
-                  Back
-                </Button>
+              {agreement && !refused ? (
+                <p data-terms-agreed className="tm-agreed">
+                  You agreed on {agreedDay(agreement.agreedAt)}
+                </p>
               ) : null}
+              <Button variant="secondary" size={52} block onClick={onDecline}>
+                Back
+              </Button>
             </>
           ) : (
-            <Button
-              variant="gold"
-              size={52}
-              block
-              data-terms-agree
-              onClick={() => {
-                unlockAudio();
-                setAgreement(agreeToTerms());
-                onAgree?.();
-              }}
-            >
-              I agree
-            </Button>
+            <>
+              <p className="tm-agreed">Tap I agree if you’re 18 or over.</p>
+              <Button
+                variant="gold"
+                size={52}
+                block
+                data-terms-agree
+                onClick={() => {
+                  unlockAudio();
+                  setAgreement(agreeToTerms());
+                  onAgree();
+                }}
+              >
+                I agree
+              </Button>
+              <Button variant="secondary" size={50} block data-terms-decline onClick={onDecline}>
+                Not now
+              </Button>
+            </>
           )}
-          {!agreement && onDecline ? (
-            <Button variant="secondary" size={50} block data-terms-decline onClick={onDecline}>
-              Not now
-            </Button>
-          ) : null}
         </div>
       </div>
     </PhoneShell>

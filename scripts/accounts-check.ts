@@ -353,7 +353,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
   await section("age gate", async () => {
     const before = await events("under_thirteen_refused");
     const young = await call(account.startSignUpFn, { method: "email", dateOfBirth: "2015-03-01", username: "Gia_One" }, tok.gia);
-    check(young.ok === false && young.reason === "under13" && /keep playing as a guest/.test(young.message), `under 13: refused kindly (${young.message})`);
+    check(young.ok === false && young.reason === "under13" && /18 or over/.test(young.message), `under 13: refused kindly (${young.message})`);
     check(await events("under_thirteen_refused") === before + 1, "under 13: under_thirteen_refused recorded");
     check(q(`SELECT coalesce(props::text, 'null') FROM analytics.events WHERE event = 'under_thirteen_refused' ORDER BY id DESC LIMIT 1`) === "null", "under 13: the event carries no date of birth and no age");
     check(q(`SELECT count(*) FROM public.profiles`) === "0" && !/2015-03-01/.test(q(`SELECT coalesce(string_agg(props::text, ''), '') FROM analytics.events`)), "under 13: nothing stored");
@@ -512,7 +512,13 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
       const d = new Date(now);
       return `${d.getUTCFullYear() - 16}-01-15`;
     })();
-    const teen = await signUp(JO, tok.jo, "jo@example.com", "Jo_Teen", dob, 7);
+    // Changed 27 Dec 2026 (Joe: 18 or over for the beta): 16 is refused now, so the account is made as an adult's and its date
+    // put back as an account made before that day has it (past the guard, as the database's owner).
+    const young = await call(account.startSignUpFn, { method: "email", dateOfBirth: dob, username: "Jo_Teen" }, tok.jo);
+    check(young.ok === false && young.reason === "under13" && /18 or over/.test(young.message), "13–17: a new account is refused");
+    const made = await signUp(JO, tok.jo, "jo@example.com", "Jo_Teen", adultDob, 7);
+    q(`SET session_replication_role = replica; UPDATE public.profiles SET date_of_birth = DATE '${dob}' WHERE user_id = '${JO}'`);
+    const teen = { made: await call(account.completeSignUpFn, { username: "Jo_Teen", dateOfBirth: dob, colour: 7, country: "FR" }, made.token) };
     check(teen.made.kind === "account" && teen.made.isUnder18 === true, "13–17: the account is flagged under 18");
     const admin = await adminDb();
     const flags = await accountServer.accountAgeFlags(admin, JO, now);

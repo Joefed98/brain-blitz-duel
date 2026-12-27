@@ -167,6 +167,8 @@ export interface SearchProgress {
   recordedAfterMs: number;
   /** Past that, no recorded run fits (a new game version's first days): only a live player can come. */
   noRecorded?: boolean;
+  /** The last questions went unanswered: still trying. */
+  reconnecting?: boolean;
 }
 
 export interface RatedGame {
@@ -239,7 +241,12 @@ export interface RatedResult {
   tierHeld?: boolean;
 }
 
-export type Refused = { ok: false; message: string };
+export type Refused = {
+  ok: false;
+  message: string;
+  /** The search ended because nobody was free: nothing went wrong, and nothing was played or counted. */
+  nobody?: true;
+};
 export type RematchAnswer = { state: "waiting" } | { state: "agreed"; match: RatedMatch } | { state: "closed" };
 
 /** The live header's opponent score (W3b's ratedOpponentScoreFn). */
@@ -259,8 +266,8 @@ export interface RatedAborted {
   format: RatedFormat;
   /** The players who left, by name (W3b's leavers, other than you). */
   leaverNames: string[];
-  /** You were the one who left (no new search for you). */
-  youLeft: boolean;
+  /** You were the one who left (no new search for you): "dropped" when you never pressed Leave and your connection went. */
+  youLeft: boolean | "dropped";
 }
 
 export function isAborted(r: RatedResult | RatedAborted | null): r is RatedAborted {

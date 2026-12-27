@@ -8,7 +8,7 @@ import { useRatedPlayOpen } from "@/lib/rated/ratedApi";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-import { Panel, Segmented, SectionHeader, Skeleton } from "@/design/components";
+import { Button, Panel, Segmented, SectionHeader, Skeleton } from "@/design/components";
 import type { BoardRow, MainBoard } from "@/lib/leaderboards/boards";
 import { MoreLink } from "@/components/app/MoreLink";
 import { leaderboardsApi } from "@/lib/leaderboards/leaderboardsApi";
@@ -32,7 +32,10 @@ type Loaded = { rows: BoardRow[]; me: BoardRow | null; note: string | null } | {
 export function CompeteBoards() {
   const router = useRouter();
   const ratedOpen = useRatedPlayOpen();
-  const [tab, setTab] = useState<CompeteTab>("joulz");
+  // The board a player picks; until then the first with anything on it: the Daily's while rated play isn't open to them.
+  const [picked, setTab] = useState<CompeteTab | null>(null);
+  const tab: CompeteTab = picked ?? (ratedOpen ? "joulz" : "daily");
+  const [again, setAgain] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [openCard, openRow, closeCard] = useOpenCard();
   const ask = useRef(0);
@@ -59,7 +62,7 @@ export function CompeteBoards() {
       if (!a.ok) return setLoaded({ failed: a.message });
       setLoaded({ rows: a.page.rows, me: a.page.me, note: a.page.rows.length ? null : ratedOpen ? "The board fills as ranked matches are played." : "Ranked play isn’t open yet." });
     });
-  }, [tab, ratedOpen]);
+  }, [tab, ratedOpen, again]);
 
   const openWhole = () => {
     if (tab === "daily")
@@ -103,9 +106,14 @@ export function CompeteBoards() {
             ))}
           </div>
         ) : "failed" in loaded ? (
-          <p className="cp-board-note" role="status">
-            {loaded.failed}
-          </p>
+          <div className="cp-board-failed">
+            <p className="cp-board-note" role="status">
+              {loaded.failed}
+            </p>
+            <Button variant="secondary" size={44} onClick={() => setAgain((n) => n + 1)} data-compete-board-retry>
+              Try again
+            </Button>
+          </div>
         ) : (
           <>
             {loaded.note ? (

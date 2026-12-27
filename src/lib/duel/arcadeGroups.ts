@@ -45,7 +45,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // Hover, Breaker, Rally, Wavefront, Fission, Tempo, Meteor, Spacewalk (Jaywalk until 3 Nov 2026), Pinball.
     // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit). Gold Rush (Dec 2026).
     // Blockfall (1 Nov 2026). Orbit moved to Action on 3 Nov 2026 (Joe's audit). Touchdown (Dec 2026).
-    games: ["hover", "breaker", "rally", "wavefront", "burst", "beat", "snake", "cross", "pinball", "blockfall", "goldrush", "touchdown"],
+    // Swallow the Sun and Flail (27 Dec 2026).
+    games: ["hover", "breaker", "rally", "wavefront", "burst", "beat", "snake", "cross", "pinball", "blockfall", "goldrush", "touchdown", "swallow", "flail"],
   },
   {
     id: "sports",
@@ -62,8 +63,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     label: "Cards & Board",
     colour: "#FF5C93",
     glow: false,
-    // Minefield moved to Logic on 13 Nov 2026 (Joe's decision).
-    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins", "rummy"],
+    // Minefield moved to Logic on 13 Nov 2026 (Joe's decision). Hit Me (hitRev 1) joined on 27 Dec 2026.
+    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins", "rummy", "hitme"],
   },
   {
     id: "action",
@@ -74,7 +75,9 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // (bastionRev 2, 1 Nov 2026), High Rise (back from Strategy, 3 Nov 2026), Orbit (from Retro, 3 Nov 2026: its HUD
     // takes Action's pills, not the pixel font).
     // takes Action's pills, not the pixel font). Swerve came back here on swerveRev 2 (18 Dec 2026, the rock field).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve"],
+    // Past Lives and Return to Sender (27 Dec 2026, new).
+    // One Bolt (boltRev 1) joined on 27 Dec 2026.
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve", "stampede", "onebolt", "pastlives", "sender"],
   },
   {
     id: "strategy",
@@ -86,8 +89,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // Tilt, Gemstone, Coral Pop, Rainbow Bridge (their order in Action); High Rise went back to Action on 3 Nov 2026.
     // Ball Tracker left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026).
     // Tilt, Gemstone, Coral Pop, Rainbow Bridge, Ball Tracker (their order in Action); High Rise went back to Action
-    // on 3 Nov 2026. Outpost (outpostRev 1, Dec 2026), the crystal tower defence.
-    games: ["tilt", "matchup", "bubble", "inkbridge", "outpost"],
+    // on 3 Nov 2026. Outpost (outpostRev 1, Dec 2026), the crystal tower defence. Bring It Down (27 Dec 2026).
+    games: ["tilt", "matchup", "bubble", "inkbridge", "outpost", "bringdown"],
   },
   {
     id: "joulz",

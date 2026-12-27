@@ -376,8 +376,8 @@ stamps, the catalogue); mood (game night), motif, identity, moment name ("Perfec
 (UNDER PAR, 3.8 s in the world) and loss (TIME, 3.0 s) finishes; the 3D chase view on the shared engine
 (`src/lib/three/games/downhill3d*.ts`, `three-downhill-check`); the pole push on the beat and the tuck in the sim; the
 arena scene (`ARENA_SCENE_GAMES`); replay moments (`DOWNHILL_FX`: a perfect push, all the gold, under par); a
-self-replay entry; sounds as library stand-ins (`docs/sound-cues/downhill.md`; `downhill.signature` and
-`music_downhill` silent until recorded).
+self-replay entry; sounds as library stand-ins (`docs/sound-cues/downhill.md`; `downhill.signature`
+silent until recorded; music `music_downhill`).
 
 Left for Joe or a later PR: haptics (`impact` on a pole, `success` on a finish) change haptics-check's counted call
 sites, so they wait for Joe's yes; tilt as a Settings control scheme (the stage's TILT button works today); ghosts; an

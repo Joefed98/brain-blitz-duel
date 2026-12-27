@@ -24,7 +24,7 @@ export function SeasonEmblem({ tier, mark, size = 40 }: { tier: TierId; mark: st
   const label = `${mark} ${SEASON_TIER_NAMES[tier]} emblem`;
   return (
     <span className="sn-emblem" data-season-emblem={tier} data-season-mark={mark} role="img" aria-label={label}>
-      <Emblem tier={shield} size={size} marker={false} label={label} />
+      <Emblem tier={shield} top500={tier === "top500"} size={size} marker={false} label={label} />
       <span className="sn-mark" aria-hidden="true">
         {tier === "top500" ? `${mark} TOP 500` : mark}
       </span>

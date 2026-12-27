@@ -9,6 +9,8 @@ import { cameraMatrices, type CameraMatrices, type Vec3 } from "@/lib/three/proj
 import { ss3dChevronBands, ss3dCrank, ss3dDraftBound, ss3dFrame, ss3dRing, SS3D, SS3D_EXITS } from "@/lib/three/games/slipstream3dLayout";
 import { DAY_BELL, DAY_FINISH, DAY_HALL, DAY_JUDGE, DAY_LINES, DAY_W, dayArch, dayFlat, dayOn, dayPose, daySeat, type P3 } from "@/lib/three/games/slipstreamDayLayout";
 import { artHash, reducedMotion } from "./art.renderer";
+import { characterNow } from "./cast/cast";
+import { dressCut } from "./cast/castSuit.renderer";
 import { rivalAt, SS_DIST, SS_E_MAX, SS_LAP, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS, slipstreamSprintNeed, type SlipstreamState } from "./slipstream";
 import { slipstreamEnd, slipstreamEndRun, slipstreamEnergyBar, slipstreamOutcome, slipstreamShade, SLIPSTREAM2_FINISH_MS, type SlipstreamLossCause } from "./slipstream2End";
 import { drawCut, flatSheet, type FlatCut } from "./flatSheet";
@@ -262,6 +264,7 @@ export const loadSlipstreamFlat = (): void => void flatSheet(SLIPSTREAM_FLAT_URL
 
 /** Which of a turn's `n` pictures the crank is nearest. */
 const turnOf = (crank: number, n: number): number => ((Math.round((crank / (Math.PI * 2)) * n) % n) + n) % n;
+const MY_CUTS = Object.entries(SLIPSTREAM_FLAT).flatMap(([name, cut]) => (name.startsWith("me") ? [cut as FlatCut] : []));
 /**
  * A rider's picture (the final Captain, or rival `no`), cut from the 3D view by scripts/shots/flat-cuts.ts and stood where
  * the sim has him, tipped to the banking he is on. False until the pictures have arrived, and for a rival seen from the
@@ -280,7 +283,8 @@ function photo(L: Lens, s: number, e: number, eye: Vec3, no: number, crank: numb
     name = `r${no}${Math.hypot(...v) < 11 ? 0 : turn > SS_SEEN[2].yaw / 2 ? 2 : 1}${turnOf(crank, SS_RIVAL_CRANKS)}`;
   }
   const cut = SLIPSTREAM_FLAT[name as "me00"] as FlatCut, rock = Math.sin(crank) * 0.05 * up * (1 - sit);
-  drawCut(L.ctx, img, cut, at.x, at.y, at.k, Math.atan2(top.x - at.x, at.y - top.y) - SLIPSTREAM_CUT_LEAN[name as "me00"][0] + rock);
+  const who = no < 0 ? characterNow() : null;
+  drawCut(L.ctx, who ? dressCut(img, MY_CUTS, cut, who) : img, cut, at.x, at.y, at.k, Math.atan2(top.x - at.x, at.y - top.y) - SLIPSTREAM_CUT_LEAN[name as "me00"][0] + rock);
   return true;
 }
 

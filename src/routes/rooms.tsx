@@ -120,7 +120,7 @@ function Rooms() {
     </p>
   ) : null;
 
-  if (room.termsFor) return <TermsScreen onAgree={room.agree} />;
+  if (room.termsFor) return <TermsScreen onAgree={room.agree} onDecline={room.decline} />;
 
   return (
     <PhoneShell skin="play" results>

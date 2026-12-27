@@ -23,6 +23,8 @@ export const ITEM_KINDS = [
   "world-theme",
   // One card back for the account (11 Nov 2026, Joe): drawn on Full House's face-down deck.
   "card-back",
+  // Who the account plays as in Captain Joulz's place (27 Dec 2026, docs/cast/README.md); an empty slot is him.
+  "character",
 ] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
@@ -39,6 +41,8 @@ export const ITEM_SOURCES = [
   "earned-founding-player",
   "earned-top-500",
   "tournament",
+  // Finishing the 5 placement matches (the Placed badge; src/lib/rated/rewards.server.ts).
+  "earned-placement",
 ] as const;
 export type ItemSource = (typeof ITEM_SOURCES)[number];
 
@@ -78,6 +82,7 @@ export const SINGLE_SLOTS = [
   "podium-entrance",
   "tile-style",
   "card-back",
+  "character",
 ] as const;
 
 export const LOADOUT_SLOTS: readonly string[] = [

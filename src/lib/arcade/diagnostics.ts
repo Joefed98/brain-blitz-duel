@@ -8,6 +8,8 @@
 
 import { beatCheckpoint } from "./beat";
 import { landingCheckpoint } from "./landing";
+import { oneMatchCheckpoint } from "./onematch";
+import { tightFitCheckpoint } from "./tightfit";
 import { binTossCheckpoint } from "./binToss";
 import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
@@ -17,6 +19,8 @@ import { stormCheckpoint } from "./storm";
 import { cbCheckpoint } from "./chargebank";
 import { ctCheckpoint } from "./circuit";
 import { divideCheckpoint } from "./divide";
+import { hitmeCheckpoint } from "./hitme";
+import { oneboltCheckpoint } from "./onebolt";
 import { fcCheckpoint } from "./cards/freecell";
 import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
@@ -73,11 +77,18 @@ import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
 import { downhillCheckpoint } from "./downhill";
 import { slipstreamCheckpoint } from "./slipstream";
+import { stCheckpoint } from "./stampede";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
 import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
+import { bringdownCheckpoint } from "./bringdown";
+import { fragileCheckpoint } from "./fragile";
+import { pastCheckpoint } from "./pastlives";
+import { senderCheckpoint } from "./sender";
+import { flailCheckpoint } from "./flail";
+import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
@@ -151,13 +162,24 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   balltrack: btCheckpoint,
   downhill: downhillCheckpoint,
   slipstream: slipstreamCheckpoint,
+  stampede: stCheckpoint,
   storm: stormCheckpoint, // Joulz, 18 Dec 2026
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
+  onematch: oneMatchCheckpoint,
+  tightfit: tightFitCheckpoint,
   goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
+  fragile: fragileCheckpoint,
+  bringdown: bringdownCheckpoint,
+  pastlives: pastCheckpoint,
+  sender: senderCheckpoint,
+  swallow: swallowCheckpoint,
+  flail: flailCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
+  onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
+  hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

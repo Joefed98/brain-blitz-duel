@@ -10,8 +10,10 @@ import { TermsScreen } from "./TermsScreen";
  * `go` at once on a device that has agreed, else shows the terms (`screen`, which a page returns in place of itself)
  * and runs `go` after I agree; "Not now" puts the page back as it was and runs nothing.
  */
-export function useTermsFirst(): { guard: (go: () => void) => void; screen: ReactNode | null } {
+export function useTermsFirst(): { guard: (go: () => void) => void; ask: (go: () => void) => void; screen: ReactNode | null } {
   const [pending, setPending] = useState<{ go: () => void } | null>(null);
+  /** Shows the terms now, whatever this device has agreed to (Practice decides for itself: practiceTermsDue). */
+  const ask = useCallback((go: () => void) => setPending({ go }), []);
   const guard = useCallback((go: () => void) => {
     if (termsAgreed()) go();
     else setPending({ go });
@@ -26,5 +28,5 @@ export function useTermsFirst(): { guard: (go: () => void) => void; screen: Reac
       onDecline={() => setPending(null)}
     />
   ) : null;
-  return { guard, screen };
+  return { guard, ask, screen };
 }

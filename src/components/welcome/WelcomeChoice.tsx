@@ -1,10 +1,12 @@
 /**
  * The welcome's first screen: "Puzzle or arcade?", two big cards built from the games' own pieces (signed, 25 Dec 2026).
- * It stays up while the picked game is dealt, and says so on the card; a slow or failed deal keeps it up with a note.
+ * It stays up while the picked game is dealt, and says so on the card; a slow or failed deal keeps it up with a note. Under
+ * the cards (27 Dec 2026): a way to Rooms for someone with a code, Skip, and the terms line a tap on a card agrees to.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { FitText } from "@/components/app/FitText";
+import { TermsLine } from "@/components/beta/TermsGate";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { LOAD_ESCAPE_MS } from "@/components/practice/MakingPuzzle";
@@ -26,10 +28,10 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /** Three coins found and the next one in view: [number, from the left, up from the foot], on a tall and a short phone. */
 const COINS = [
-  { n: 1, at: "62px", tall: 87, short: 69 },
-  { n: 2, at: "146px", tall: 145, short: 103 },
-  { n: 3, at: "230px", tall: 93, short: 67 },
-  { n: 4, at: "calc(100% - 46px)", tall: 181, short: 129 },
+  { n: 1, at: "62px", tall: 50, short: 52 },
+  { n: 2, at: "146px", tall: 98, short: 75 },
+  { n: 3, at: "230px", tall: 48, short: 50 },
+  { n: 4, at: "calc(100% - 46px)", tall: 146, short: 118 },
 ];
 /** The well's two bottom rows (0: the gap), and the bar coming down over it. */
 const ROWS = ["1672267045", "1772266055"];
@@ -64,7 +66,7 @@ function BlocksArt() {
 
 const SHORT = "(max-height: 700px)";
 
-export function WelcomeChoice({ loading, notice, onPick, onAgain, onSignIn, onDrawn }: {
+export function WelcomeChoice({ loading, notice, onPick, onAgain, onRoom, onSkip, onSignIn, onDrawn }: {
   /** The card whose game is being dealt. */
   loading: WelcomeKind | null;
   /** Why the last deal didn't come. */
@@ -72,6 +74,9 @@ export function WelcomeChoice({ loading, notice, onPick, onAgain, onSignIn, onDr
   onPick: (kind: WelcomeKind) => void;
   /** Asks for the same deal again. */
   onAgain: () => void;
+  /** "Got a room code?" */
+  onRoom: () => void;
+  onSkip: () => void;
   onSignIn: () => void;
   /** The screen is on the page, its pictures decoded. */
   onDrawn: () => void;
@@ -142,14 +147,25 @@ export function WelcomeChoice({ loading, notice, onPick, onAgain, onSignIn, onDr
             </span>
           </button>
         ))}
-        {note ? (
-          <div className="wl-note" data-welcome-note="">
-            <p role="status">{note}</p>
-            <Button variant="secondary" size={48} onClick={onAgain}>
-              Try again
-            </Button>
+        <div className="wl-foot">
+          {note ? (
+            <div className="wl-note" data-welcome-note="">
+              <p role="status">{note}</p>
+              <Button variant="secondary" size={48} onClick={onAgain}>
+                Try again
+              </Button>
+            </div>
+          ) : null}
+          <div className="wl-ways">
+            <button type="button" className="wl-way" onClick={onRoom} data-welcome-room="">
+              Got a room code? <b>Join a room</b>
+            </button>
+            <button type="button" className="wl-way" onClick={onSkip} data-welcome-skip="">
+              <b>Skip</b>
+            </button>
           </div>
-        ) : null}
+          <TermsLine />
+        </div>
       </div>
     </PhoneShell>
   );

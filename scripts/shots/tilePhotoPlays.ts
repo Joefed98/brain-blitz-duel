@@ -5,8 +5,16 @@
 import type { PuzzleType } from "../../src/lib/duel/types";
 import type { Recipe } from "./round-ends/recipe";
 import type { PairPuzzleData } from "../../src/lib/duel/types";
+import type { OneMatchPuzzleData } from "../../src/lib/duel/onematch";
+import type { TightFitPuzzleData } from "../../src/lib/duel/tightfit";
+import { oneMatchLog } from "../onematch-run";
+import { tightFitLog } from "../tightfit-run";
 
 export const PHOTO_PLAYS: Partial<Record<PuzzleType, Recipe>> = {
+  /** The first board, its winning bomb lit and the chain on its way. */
+  onematch: { audit: (p) => ({ events: oneMatchLog(p as OneMatchPuzzleData, 60).map((e) => ({ ...e, d: e.d ?? 0 })) }) },
+  /** The crystal as it arrives and the first wall bearing down on it. */
+  tightfit: { audit: (p) => ({ events: tightFitLog(p as TightFitPuzzleData, 240).map((e) => ({ ...e, d: e.d ?? 0 })) }) },
   /** Past the opening look: four pairs found in the rows the tile shows, one card turned, the rest face down. */
   pairmatch: {
     async play({ page, puzzle, wait }) {

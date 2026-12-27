@@ -49,7 +49,11 @@ has used them, never fetched ahead (`LAZY_MEDIA_DIRS` in `assets.ts`, `onlineOnl
   `public/cosmetics/` is games' own 2D art and stays), and Letterfall's words;
 - the Captain of a room's last moment (`public/captain/`);
 - the sounds and music only rooms, online-only games, retired games or a screen that needs a signal (rated, the shop, the
-  pass, tournaments, results) play.
+  pass, tournaments, results) play;
+- the ten game tracks of 27 Dec 2026 (`PLAYED_MUSIC` in `assets.ts`, 8.4 MB);
+- the twelve Practice only games of 27 Dec 2026 (`KEPT_ONCE_OPENED` in `assets.ts`): their pictures, music and sounds. All of a
+  game's are kept the first time it is opened with a signal (`keepOpenedGame` tells the worker, `KEEP_GAME`). One not opened
+  yet still plays offline, on its drawn shapes. Its small tile, code and saved deals are in the download like any game's.
 
 It is now about 49 MB fetched and 63 MB kept. The rest of the room is each game's own music (about 9 MB of it is
 still fetched ahead, for games whose music did not come from Lovable).
@@ -66,6 +70,13 @@ every cache, about half a second a file.
 A download that runs out of room is undone, not left half stored, and the last whole download stays. If the app's files
 fit but not all the art does, the pictures come first, then sounds, then music. It is not tried again for a day, or
 until the next build.
+
+## Sending when the signal returns (27 Dec 2026)
+
+Waiting rounds go when the browser says the signal is back. A sign-in that ran out with no signal has a failed renewal behind
+it, which auth-js answers from memory for 60 s, so `install.ts` first has it forgotten (`forgetFailedRenewal`, `session.ts`).
+A round still waiting after a send is tried again after 5, 15, 30 and 60 s, then every five minutes and on coming back to
+the app as before. Rounds the server itself failed on wait for those ordinary tries.
 
 ## What the server holds to (26 Dec 2026)
 

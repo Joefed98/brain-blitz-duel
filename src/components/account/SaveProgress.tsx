@@ -17,7 +17,7 @@ import { playCueSlot } from "@/lib/sound";
 import { answerPrompt, noteFinishedGame, takePendingPrompt, type SaveProgressFrom, type SaveProgressMethod, type SaveProgressPrompt } from "@/lib/account/saveProgress";
 
 const PERKS = [
-  { icon: "practice", text: "Your games and results, on every phone" },
+  { icon: "practice", text: "Your new games and results, on any phone" },
   { icon: "star", text: "Your stars and practice bests" },
   { icon: "challenge", text: "Your challenges and Daily streak" },
 ] as const;

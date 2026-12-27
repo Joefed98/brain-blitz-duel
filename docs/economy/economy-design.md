@@ -11,7 +11,7 @@ The economy is fully designed, which finishes wave 2's design. Agreed with Joe o
 - **Four coin packs,** better value as they grow: 500 for £0.99, 1,000 for £1.79, 3,000 for £4.99, 10,000 for £14.99.
 - **52 items at launch,** four a day in the daily shop, plus a themed bundle every Monday. Wishlist hearts instead of countdowns.
 - **Joules fill the pass:** 1,000 per level, 60 levels, with a soft cap of 4,000 a day.
-- **Season 1 "Neon Circuit" pass:** a free track of 30 rewards ending in two Legendaries, and a premium track of 60 rewards (£4.99 or Joulz Plus). 40 items, all exclusive forever.
+- **Season 1 "Neon Circuit" pass:** a free track of 32 rewards ending in Veil, a Legendary character, and a premium track of 60 rewards (£4.99 or Joulz Plus). 42 items, all exclusive forever.
 - **Three weekly challenges** every Monday: 750, 1,000 and 1,500 Joules (500, 750 and 1,250 until the Joules rework of 13 Nov 2026).
 
 **Changes from the master plan**
@@ -50,6 +50,8 @@ The rarity sets the price of every shop item. Shop cards, bundles and the pass s
 **Until the company and Stripe exist,** coin packs and the premium pass stay switched off, with a stand-in for testing. In the store apps, purchases by 13–17 accounts go through Apple and Google family controls; on the web, Stripe purchases need an 18+ account.
 
 ## The launch shop: 52 items
+
+**Since 27 December 2026 the shop holds 55:** the Joulz cast added three characters, Luna and Surge (Elite) and Bank (Legendary), each on sale any day on the Characters shelf (docs/cast/README.md).
 
 The shop opens with 52 items (the 51 below plus the Frost card art from the Frozen Lake bundle), mostly Epic so most daily slots are affordable. Art follows the rarity ladder: Rare plain and simple, Epic a step up, Elite emphatic, Legendary bold and colourful, often with gold, and always animated (a gentle shimmer or movement suited to the art, stopping under Reduce Motion). A few items here and there also get an unusual finish, so they stand out and players want them (a style palette of metallic, pixel, halftone, papercut, neon tube, retro sticker, art deco, holographic, static and glitch), while most stay in the main Joulz style. Names and art beyond the card arts are drawn and approved on the canvas first, as with the badges.
 
@@ -140,7 +142,7 @@ Joules stay secondary: a small line on results in electric lime (#C6FF3D) with t
 
 ## Season 1 "Neon Circuit" pass: free track
 
-The free track gives a reward every second level, 30 in all, ending in two Legendaries. Premium players earn these too. All 40 pass items are exclusive forever: never sold in the shop, never available after Season 1. Item names are working names until the art is approved.
+The free track gives a reward every second level, 32 in all: levels 29 and 59 hold the two rewards that Relay (30) and Veil (60) moved down one when the Joulz cast joined (27 December 2026). It ends in two Legendaries. Premium players earn these too. All 42 pass items are exclusive forever: never sold in the shop, never available after Season 1. Item names are working names until the art is approved.
 
 | Level | Reward | Rarity |
 | --- | --- | --- |
@@ -158,7 +160,8 @@ The free track gives a reward every second level, 30 in all, ending in two Legen
 | 24 | 100 coins | – |
 | 26 | Silver frame | Rare |
 | 28 | Tournament ticket (Category Cup) | – |
-| 30 | 100 coins | – |
+| 29 | 100 coins | – |
+| **30** | **Relay (character)** | **Elite** |
 | 32 | Neon Wave card art | Rare |
 | 34 | Streak freeze | – |
 | 36 | Cue Ball: Neon 8-ball | Rare |
@@ -173,9 +176,10 @@ The free track gives a reward every second level, 30 in all, ending in two Legen
 | 54 | Streak freeze | – |
 | 56 | 100 coins | – |
 | 58 | Tournament ticket (Category Cup) | – |
-| **60** | **Neon Skyline card art** | **Legendary** |
+| **59** | **Neon Skyline card art** | **Legendary** |
+| **60** | **Veil (character)** | **Legendary** |
 
-**Totals:** 10 items (four Common, four Rare, two Legendary), 1,000 coins, six tickets (four Score Attack, two Category Cup), three streak freezes and the Neon Rider title.
+**Totals:** 12 items (four Common, four Rare, one Elite, three Legendary), 1,000 coins, six tickets (four Score Attack, two Category Cup), three streak freezes and the Neon Rider title.
 
 ## Season 1 pass: premium track
 

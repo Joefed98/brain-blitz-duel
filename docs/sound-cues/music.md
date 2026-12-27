@@ -52,12 +52,15 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.beat` | Tempo (arcade) | none: the chart's synthesised beat is the music | `music_beat` | 60 s loop |
 | `music.beatPixelRush` | Tempo (arcade), Pixel Rush (beatRev 16) | `music_beat_pixelrush` (`music_beat_pixelrush.mp3`, rendered by `scripts/tempo-tracks/render.ts`; band left, lead right, locked to the run's ticks) | `music_beat_pixelrush` | 75 s, once |
 | `music.beatNeonHighway` | Tempo (arcade), Neon Highway (beatRev 16) | `music_beat_neonhighway` (as Pixel Rush) | `music_beat_neonhighway` | 75 s, once |
-| `music.swerve` | Swerve (retired, practice) | none | `music_swerve` | 60 s loop |
+| `music.swerve` | Swerve (arcade, Action) | `music_swerve` (`music_swerve.mp3`, Joe's pick, 27 Dec 2026) | `music_swerve` | 54.0 s loop |
+| `music.vertigo` | Vertigo (arcade, Action) | `music_vertigo` (`music_vertigo.mp3`, Joe's pick, 27 Dec 2026) | `music_vertigo` | 38.4 s loop |
 | `music.steady` | Steady (retired, practice) | none | `music_steady` | 60 s loop |
 | `music.dual` | Dual (retired, practice) | none | `music_dual` | 60 s loop |
 | `music.ricochet` | Moon Climb (Ricochet's id) | `music_ricochet` (`music_ricochet.mp3`, Joe's recording, 3 Nov 2026) | `music_ricochet` | 60.0 s loop |
 | `music.bastion` | Iron Wall (arcade, Action) | `music_bastion` (`music_bastion.mp3`, Joe's recording, 3 Nov 2026) | `music_bastion` | 60.0 s loop |
-| `music.divide` | The Divide (arcade, Joulz; Action for now) | `music_bastion` (borrowed from Iron Wall) | `music_divide` | 60 s loop |
+| `music.divide` | The Divide (arcade, Joulz) | `music_divide` (shared with Charge & Bank, `music_chargebank.mp3`, Joe's pick, 27 Dec 2026) | `music_divide` | 60.0 s loop |
+| `music.onebolt` | One Bolt (arcade, Action) | `music_bastion` (borrowed from Iron Wall) | `music_onebolt` | 75 s loop |
+| `music.hitme` | Hit Me (arcade, Cards & Board) | `music_wavefront` (borrowed from Wavefront) | `music_hitme` | 75 s loop |
 | `music.rooftop` | Rooftop Run (retired, practice) | none | `music_rooftop` | 60 s loop |
 | `music.hotfloor` | Hot Floor (retired, practice) | none | `music_hotfloor` | 60 s loop |
 | `music.balltrack-arcade` | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack) | `music_balltrack` | `music_balltrack` | loop |
@@ -84,13 +87,20 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.minigolf` | Crazy Golf | `music_minigolf` | `music_minigolf` | 52.2 s loop |
 | `music.pool` | Cue Ball | `music_pool` | `music_pool` | 49.1 s loop |
 | `music.curling` | Curl Champ | `music_curling` | `music_curling` | 39.3 s loop |
-| `music.downhill` | Downhill (silent until Joe records it) | none | `music_downhill` | 60 s loop |
-| `music.goldrush` | Gold Rush (silent until Joe records it) | none | `music_goldrush` | 60 s loop |
-| `music.touchdown` | Touchdown (silent until Joe records it) | none | `music_touchdown` | 60 s loop |
+| `music.downhill` | Downhill | `music_downhill` (`music_downhill.mp3`, Joe's pick, 27 Dec 2026) | `music_downhill` | 57.6 s loop |
+| `music.goldrush` | Gold Rush | `music_goldrush` (`music_goldrush.mp3`, Joe's pick, 27 Dec 2026) | `music_goldrush` | 57.6 s loop |
+| `music.puckrush` | Puck Rush | `music_puckrush` (`music_puckrush.mp3`, Joe's pick, 27 Dec 2026) | `music_puckrush` | 54.0 s loop |
+| `music.touchdown` | Touchdown | `music_touchdown` (`music_touchdown.mp3`, Joe's pick, 27 Dec 2026) | `music_touchdown` | 54.2 s loop |
+| `music.outpost` | Outpost (arcade, Strategy) | `music_outpost` (`music_outpost.mp3`, Joe's pick, 27 Dec 2026) | `music_outpost` | 54.2 s loop |
+| `music.pastlives` | Past Lives (Orbit's bed until its own file) | `music_orbit` | `music_pastlives` | 60 s loop |
+| `music.sender` | Return to Sender (Iron Wall's bed until its own file) | `music_bastion` | `music_sender` | 60 s loop |
+| `music.swallow` | Swallow the Sun (silent until Joe records it) | none | `music_swallow` | 60 s loop |
+| `music.flail` | Flail (silent until Joe records it) | none | `music_flail` | 60 s loop |
 | `music.homerun` | Home Run | `music_homerun` | `music_homerun` | 52.0 s loop |
 | `music.freekick` | Top Bins | `music_freekick` | `music_freekick` | 53.7 s loop |
 | `music.racing` | Apex | `music_racing` | `music_racing` | 56.0 s loop |
-| `music.slipstream` | Slipstream (silent until Joe records it) | none | `music_slipstream` | 60 s loop |
+| `music.slipstream` | Slipstream | `music_slipstream` (`music_slipstream.mp3`, Joe's pick, 27 Dec 2026) | `music_slipstream` | 57.6 s loop |
+| `music.stampede` | Stampede (silent until Joe records it) | none | `music_stampede` | 60 s loop |
 | `music.freecell` | Free Cell | `music_freecell` | `music_freecell` | 47.4 s loop |
 | `music.mahjong` | Mahjong Solitaire | `music_mahjong` | `music_mahjong` | 48.0 s loop |
 | `music.tripeaks` | Summit | `music_tripeaks` | `music_tripeaks` | 55.7 s loop |
@@ -101,9 +111,10 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.muggins` | Muggins | `music_muggins` (Mahjong's bed, `music_mahjong.mp3`) | `music_muggins` | 48.0 s loop |
 | `music.nightshift` | Night Shift | `music_nightshift` (Moon Climb's bed, `music_ricochet.mp3`, until Joe's recording) | `music_nightshift` | loop |
 | `music.blockfall` | Blockzone | `music_blockfall` (`music_blockfall.mp3`, Joe's recording, 3 Nov 2026) | `music_blockfall` | 52.9 s loop |
-| `music.storm` | The Storm (arcade, Joulz) | `music_bastion` (borrowed from Iron Wall until its own file) | `music_storm` | 60 s loop |
-| `music.chargebank` | Charge & Bank (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_chargebank` | 60 s loop |
-| `music.circuit` | Circuit Duel (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_circuit` | 60 s loop |
+| `music.storm` | The Storm (arcade, Joulz) | `music_storm` (`music_storm.mp3`, Joe's pick, 27 Dec 2026) | `music_storm` | 60.0 s loop |
+| `music.reactor` | The Reactor (arcade, Joulz) | `music_reactor` (shared with The Storm, `music_storm.mp3`, Joe's pick, 27 Dec 2026) | `music_reactor` | 60.0 s loop |
+| `music.chargebank` | Charge & Bank (arcade, Joulz) | `music_chargebank` (`music_chargebank.mp3`, Joe's pick, 27 Dec 2026) | `music_chargebank` | 60.0 s loop |
+| `music.circuit` | Circuit Duel (arcade, Joulz) | `music_circuit` (shared with Charge & Bank, `music_chargebank.mp3`, Joe's pick, 27 Dec 2026) | `music_circuit` | 60.0 s loop |
 | `music.alleyroll` | Ringer | `music_alleyroll` (`music_alleyroll.mp3`, Joe's recording, 3 Nov 2026) | `music_alleyroll` | 53.6 s loop |
 
 Every puzzle (Word, Number, Speed, Attention, Pattern, Logic, and the engine games Letterfall,

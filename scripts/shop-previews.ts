@@ -15,6 +15,8 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { catalogueItems } from "./catalogue-files";
+
 const QUALITY = 82;
 const OUT_DIR = "public/shop";
 const DATA = "src/lib/shop/shopPreviews.data.ts";
@@ -29,7 +31,7 @@ interface JsonItem {
  * colours are drawn by A2's player card renderer (CardPiece, NamePiece); every other pass item has a picture here.
  */
 const LIVE_KINDS = new Set(["card-art", "frame", "name-colour"]);
-const items = (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: JsonItem[] }).items.filter(
+const items = catalogueItems<JsonItem>().filter(
   (i) => i.source === "shop" || ((i.source === "pass-free" || i.source === "pass-premium") && !LIVE_KINDS.has(i.kind)),
 );
 

@@ -80,7 +80,10 @@ expect("roundtrip", "logic", false);
 // Changed with Joe's approval, 18 Dec 2026: Crowns joins Logic, Common Ground and Three Cups join Attention, Snap joins Speed and Trio joins Pattern (the captain's batch).
 // 24 Dec 2026 (Joe): Flash is retired, so Speed loses one (9 → 8) and the active games are 108.
 // 26 Dec 2026 (Joe): Slider is retired, so Word loses one (9 → 8) and the active games are 107 (docs/roster-moves-dec26.md).
-const POOL: Record<string, number> = { word: 8, number: 6, speed: 8, attention: 7, pattern: 12, logic: 18, arcade: ACTIVE_ARCADE_GAMES.length };
+// 27 Dec 2026 (follows from adding the games): Fragile joins Speed (8 → 9) and Bring It Down joins Arcade (48 → 49), so the active games are 109.
+// 27 Dec 2026: One Match joins Logic (18 → 19) and Tight Fit joins Pattern (12 → 13), new games; the active games are 113.
+// One Bolt and Hit Me join Arcade the same day (pre-approved: follows from adding the games), 50 → 52: 115 active games.
+const POOL: Record<string, number> = { word: 8, number: 7, speed: 9, attention: 7, pattern: 13, logic: 19, arcade: ACTIVE_ARCADE_GAMES.length };
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
@@ -96,13 +99,21 @@ expect("balltrack", "logic", false);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
 // Puck Rush (Dec 2026): a new Sports game, dealt in rooms.
 expect("puckrush", "arcade", false);
+// Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: practice only for now (catalogue.ts), so live games no deal picks.
+expect("fragile", "speed", false);
+expect("bringdown", "arcade", false);
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
 for (const type of ["equation", "measure"] as const) expect(type, "number", true);
 expect("codeword", "word", true);
 expect("snap", "speed", false);
+// Who Blows First (Number) and Stampede (Action), 27 Dec 2026 (Joe's standing pre-approval, 18 Dec 2026: counts that follow from adding a game).
+expect("blowfirst", "number", false);
+expect("stampede", "arcade", false);
 expect("reaction", "speed", true);
 expect("wordslide", "word", true);
 expect("trio", "pattern", false);
+expect("onematch", "logic", false);
+expect("tightfit", "pattern", false);
 for (const [category, want] of Object.entries(POOL)) {
   const got = typesInCategory(category as never).length;
   if (got !== want) fail(`${category}: ${got} active games, want ${want}`);
@@ -116,8 +127,9 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-if (ACTIVE_ARCADE_GAMES.length !== 48) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 48`);
-if (ACTIVE_PUZZLE_TYPES.length !== 107) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 107`);
+// Swallow the Sun and Flail joined Retro (27 Dec 2026; pre-approved: follows from adding the games): 54 arcade, 117 active.
+if (ACTIVE_ARCADE_GAMES.length !== 56) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 56`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
+if (ACTIVE_PUZZLE_TYPES.length !== 119) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 119`); // the same two: 115 → 117
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

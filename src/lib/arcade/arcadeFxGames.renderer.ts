@@ -15,10 +15,16 @@ import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
+import { STAMPEDE_FX } from "./stampede.renderer";
 import { FK8_H, FK8_W } from "./freekickV8.view";
 import { HR7_VIEW_H } from "./homerunInnings";
 import { GOLDRUSH_FX } from "./goldrush.renderer";
 import { TOUCHDOWN_FX } from "./touchdown.renderer";
+import { BRINGDOWN_FX } from "./bringdown.renderer";
+import { PAST_FX } from "./pastlives.renderer";
+import { SENDER_FX } from "./sender.renderer";
+import { FLAIL_FX } from "./flail.renderer";
+import { SWALLOW_FX } from "./swallow.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -40,6 +46,8 @@ import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { DIVIDE_FX } from "./divide.renderer";
+import { HITME_FX } from "./hitme.renderer";
+import { ONEBOLT_FX } from "./onebolt.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
@@ -347,12 +355,25 @@ export const ARCADE_GAME_WORLDS = {
   puckrush: "realworld",
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
   swerve: "space",
+  // Stampede (Action, 27 Dec 2026): a city road at night over the water.
+  stampede: "realworld",
   // Gold Rush (Retro, Dec 2026): a pixel dig under a dusk sky.
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
   touchdown: "retro",
+  // Bring It Down (Strategy, 27 Dec 2026): a city block at night, from straight above.
+  bringdown: "realworld",
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): a neon deck in space, and a city under a night sky.
+  pastlives: "space",
+  sender: "space",
+  // Swallow the Sun and Flail (Retro, Dec 2026): a star system from above; a nebula arena.
+  swallow: "retro",
+  flail: "retro",
   // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
   divide: "space",
+  // One Bolt (Action, 27 Dec 2026): a robot hall at night; Hit Me (Cards & Board): the card table.
+  onebolt: "space",
+  hitme: "cards",
   // The Reactor (19 Dec 2026, Action): a control room.
   reactor: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
@@ -2070,6 +2091,7 @@ export const ARCADE_FX_SPECS = {
   alleyroll: ALLEYROLL_FX,
   downhill: DOWNHILL_FX,
   slipstream: SLIPSTREAM_FX,
+  stampede: STAMPEDE_FX,
   storm: STORM_FX,
   chargebank: CHARGEBANK_FX,
   circuit: CIRCUIT_FX,
@@ -2079,7 +2101,14 @@ export const ARCADE_FX_SPECS = {
   swerve: SWERVE_FX,
   goldrush: GOLDRUSH_FX,
   touchdown: TOUCHDOWN_FX,
+  bringdown: BRINGDOWN_FX,
+  pastlives: PAST_FX,
+  sender: SENDER_FX,
+  swallow: SWALLOW_FX,
+  flail: FLAIL_FX,
   divide: DIVIDE_FX,
+  onebolt: ONEBOLT_FX,
+  hitme: HITME_FX,
   outpost: OUTPOST_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 

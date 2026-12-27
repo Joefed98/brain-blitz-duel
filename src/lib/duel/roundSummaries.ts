@@ -1,3 +1,5 @@
+import { ONEMATCH_TIME_MS } from "./onematch";
+import { TIGHTFIT_TIME_MS } from "./tightfit";
 import { spotPlay } from "./attentionPlay/doubleTake";
 import { bombPlay } from "./attentionPlay/bombDefusal";
 import { commonGroundPlay } from "./attentionPlay/commonGround";
@@ -78,6 +80,7 @@ import {
   type RoundResultRow,
 } from "./types";
 import { BOMB_TIME_MS, SAFE_DIALS, SAFE_TIME_MS, TUBES_COLOURS, TUBES_TIME_MS, isBallTrackArcade } from "./types";
+import { BRINGDOWN_TIME_MS, FRAGILE_TIME_MS } from "./types";
 import {
   CHAIN_TIME_MS,
   GRAV_TIME_MS,
@@ -166,8 +169,15 @@ import {
   PUCKRUSH_TIME_MS,
   VERTIGO_TIME_MS,
   GOLDRUSH_TIME_MS,
+  STAMPEDE_TIME_MS,
   TOUCHDOWN_TIME_MS,
+  PASTLIVES_TIME_MS,
+  SENDER_TIME_MS,
+  SWALLOW_TIME_MS,
+  FLAIL_TIME_MS,
   DIVIDE_TIME_MS,
+  HITME_TIME_MS,
+  ONEBOLT_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
 } from "./types";
@@ -175,6 +185,7 @@ import {
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
 import { WS_TIME_MS } from "./wordSlide";
 import { SNAP_TIME_MS } from "./snap";
+import { BLOW_TIME_MS } from "./blowFirst";
 import { TRIO_TIME_MS } from "./trio";
 import { BAL_TIME_MS, balanceScaleCount } from "./balance";
 
@@ -194,9 +205,12 @@ type AnswerBuilder = (puzzle: PuzzleData) => string | null;
 /** Types added after the ladder below; their limits are looked up directly. */
 const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   snap: SNAP_TIME_MS,
+  blowfirst: BLOW_TIME_MS,
   trio: TRIO_TIME_MS,
   pinball: PINBALL_TIME_MS,
   landing: 78_000,
+  onematch: ONEMATCH_TIME_MS,
+  tightfit: TIGHTFIT_TIME_MS,
   minesweeper: MINESWEEPER_TIME_MS,
   mahjong: MAHJONG_TIME_MS,
   homerun: HOMERUN_TIME_MS,
@@ -219,8 +233,17 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   puckrush: PUCKRUSH_TIME_MS,
   vertigo: VERTIGO_TIME_MS,
   goldrush: GOLDRUSH_TIME_MS,
+  stampede: STAMPEDE_TIME_MS,
   touchdown: TOUCHDOWN_TIME_MS,
+  fragile: FRAGILE_TIME_MS,
+  bringdown: BRINGDOWN_TIME_MS,
+  pastlives: PASTLIVES_TIME_MS,
+  sender: SENDER_TIME_MS,
+  swallow: SWALLOW_TIME_MS,
+  flail: FLAIL_TIME_MS,
   divide: DIVIDE_TIME_MS,
+  onebolt: ONEBOLT_TIME_MS,
+  hitme: HITME_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
@@ -482,6 +505,15 @@ function trioSummary(result: RoundResultRow): BuiltDetail {
   return { summary: typeof wrong === "number" && wrong > 0 ? `${head} · ${wrong} wrong` : head, detail: [] };
 }
 
+/** Who Blows First: the bombs made safe and what went wrong (grade: standard/blowFirst.server.ts). */
+function blowFirstSummary(result: RoundResultRow): BuiltDetail {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const wrong = n("wrong");
+  const blasts = n("blasts");
+  const missed = n("miscalled");
+  const slips = [wrong ? `${wrong} wrong` : "", missed ? `${missed} calls lost` : "", blasts ? `${blasts} blew` : ""].filter(Boolean).join(", ");
+  return { summary: `${n("safe")} of ${n("total")} made safe${slips ? ` · ${slips}` : ""}`, detail: [`${n("last")} on the last beat`, `${n("called")} of ${n("calls")} named first`] };
+}
 /** Snap: matches caught of the run's matches, and the average reaction (grade: standard/snap.server.ts). */
 function snapSummary(result: RoundResultRow): BuiltDetail {
   const caught = result.extra?.["caught"];
@@ -1531,6 +1563,22 @@ const circuitSummary: SummaryBuilder = (result) => {
     detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
   };
 };
+const oneboltSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("robots")} of ${n("total")} robots, ${n("halls")} of ${n("hallCount")} halls blown`,
+    detail: [`${n("first")} hall${n("first") === 1 ? "" : "s"} on the first bolt`],
+  };
+};
+
+const hitmeSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("killed")} of ${n("total")} ships, ${n("by21")} by a 21`,
+    detail: [`${n("lives")} ${n("lives") === 1 ? "life" : "lives"} left, ${n("busts")} jam${n("busts") === 1 ? "" : "s"}`],
+  };
+};
+
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
@@ -1606,6 +1654,14 @@ const vertigoSummary: SummaryBuilder = (result) => {
     detail: [`${n("hops")} hops, ${n("boosts")} boosts`],
   };
 };
+/** Stampede (27 Dec 2026): the walls, the squad at the end and the traps, as the grader stored them. */
+const stampedeSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const walls = n("walls");
+  const why = n("why");
+  const how = result.extra?.["won"] ? `All three walls, ${n("squad")} strong` : why === 2 ? `${n("squad")} men at wall ${walls + 1}: not enough` : why === 3 ? "Nobody left" : "Out of time";
+  return { summary: `${walls} of 3 walls, ${n("gates")} gates`, detail: [how, `${n("clean")} of ${n("traps")} traps passed clean`] };
+};
 /** Gold Rush (Dec 2026): the gems carried out and how the run ended, as the grader stored them. */
 const goldrushSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
@@ -1640,6 +1696,57 @@ const touchdownSummary: SummaryBuilder = (result) => {
   return {
     summary: `${n("landed")} of ${n("pads")} pads landed, ${n("fuelPct")}% fuel left`,
     detail: [how],
+  };
+};
+/** Fragile (27 Dec 2026): the globes sent home, how many were ever up and what broke. */
+const fragileSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const broken = n("broken");
+  return {
+    summary: `${n("banked")} of ${n("globes")} globes home`,
+    detail: [`Most up at once: ${n("most")}`, broken ? `${broken} broken` : "None broken"],
+  };
+};
+/** Bring It Down (27 Dec 2026): the towers down, the blocks one charge took and the homes hit. */
+const bringdownSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const homes = n("homesHit");
+  return {
+    summary: `${n("down")} of ${n("towers")} towers down`,
+    detail: [`${n("oneCharge")} of 5 blocks with one charge`, `Longest chain: ${n("best")}`, ...(homes ? [`${homes} home${homes === 1 ? "" : "s"} hit`] : [])],
+  };
+};
+/** Past Lives (27 Dec 2026): the lives lived and how the run ended, as the grader stored them. */
+const pastlivesSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const left = n("shields");
+  const end = result.extra?.["finished"] ? `${left} shield${left === 1 ? "" : "s"} left` : left === 0 ? "Out of shields" : "Out of time";
+  return { summary: `${n("livesDone")} of ${n("lives")} lives lived`, detail: [`${n("cells")} of ${n("cellsDealt")} cells`, end] };
+};
+/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. */
+const senderSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const up = n("domes");
+  return {
+    summary: `${n("sunk")} of ${n("ships")} ships sunk, ${n("returned")} by their own fire`,
+    detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
+  };
+};
+/** Swallow the Sun (Dec 2026): what was eaten and how the run ended, as the grader stored it. */
+const swallowSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const how = result.extra?.["sun"] ? "Ate the sun" : n("cause") === 1 ? "Burned on the sun" : n("cause") === 2 ? "Torn apart" : n("cause") === 3 ? "Faded away" : "Out of time";
+  return {
+    summary: `${how}, ${n("eaten")} of ${n("worlds")} worlds`,
+    detail: [`${n("skims")} skimmed`, n("bumps") ? `Torn ${n("bumps")} ${n("bumps") === 1 ? "time" : "times"}` : "Never torn"],
+  };
+};
+/** Flail (Dec 2026): the ships wrecked, the swings and the shields, as the grader stored them. */
+const flailSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("killed")} of ${n("total")} wrecked${result.extra?.["cleared"] ? "" : `, wave ${n("wave")} of 6`}`,
+    detail: [`${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
   };
 };
 const reactorSummary: SummaryBuilder = (result) => {
@@ -1949,6 +2056,35 @@ const landingSummary: SummaryBuilder = (result) => {
     ...(traffic ? [`Most in the air: ${traffic.peak}${traffic.busySeconds > 0 ? `, 7 or more for ${traffic.busySeconds} s` : ""}`] : []),
   ];
   return { summary: head, detail };
+};
+
+/** One Match (Dec 2026): bombs blown and boards cleared; the server's figures. */
+const oneMatchSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const boards = (x["board"] as { blown: number; of: number }[] | undefined) ?? [];
+  const sweeps = Number(x["sweeps"] ?? 0);
+  return {
+    summary: `${Number(x["blown"] ?? 0)} of ${Number(x["of"] ?? 0)} bombs`,
+    detail: [
+      `${sweeps} of ${Number(x["boardCount"] ?? 5)} boards cleared`,
+      ...(boards.length ? [`Board by board: ${boards.map((b) => `${b.blown}/${b.of}`).join(", ")}`] : []),
+    ],
+  };
+};
+
+/** Tight Fit (Dec 2026): walls passed, the ones in the fewest turns and how the run ended; the server's figures. */
+const tightFitSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const passed = Number(x["passed"] ?? 0);
+  const walls = Number(x["wallCount"] ?? 0);
+  const shields = Number(x["shields"] ?? 0);
+  return {
+    summary: `${passed} of ${walls} walls`,
+    detail: [
+      `${Number(x["neat"] ?? 0)} in the fewest turns`,
+      shields > 0 ? `${shields} shield${shields === 1 ? "" : "s"} left` : "Every shield lost",
+    ],
+  };
 };
 
 const clayShootSummary: SummaryBuilder = (result, puzzle) => {
@@ -2591,8 +2727,17 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   puckrush: puckRushSummary,
   vertigo: vertigoSummary,
   goldrush: goldrushSummary,
+  stampede: stampedeSummary,
   touchdown: touchdownSummary,
+  fragile: fragileSummary,
+  bringdown: bringdownSummary,
+  pastlives: pastlivesSummary,
+  sender: senderSummary,
+  swallow: swallowSummary,
+  flail: flailSummary,
   divide: divideSummary,
+  onebolt: oneboltSummary,
+  hitme: hitmeSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
   minigolf: minigolfSummary,
@@ -2608,6 +2753,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   wordfall: wordfallSummary,
   clayshoot: clayShootSummary,
   landing: landingSummary,
+  onematch: oneMatchSummary,
+  tightfit: tightFitSummary,
   wavefront: wavefrontSummary,
   bastion: bastionSummary,
   rooftop: rooftopSummary,
@@ -2630,6 +2777,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   commonground: commonGroundSummary,
   cups: cupsSummary,
   snap: snapSummary,
+  blowfirst: blowFirstSummary,
   trio: trioSummary,
   roundtrip: roundTripSummary,
   codebreaker: codebreakerSummary,
@@ -2733,8 +2881,17 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   puckrush: () => null,
   vertigo: () => null,
   goldrush: () => null,
+  stampede: () => null,
   touchdown: () => null,
+  fragile: () => null,
+  bringdown: () => null,
+  pastlives: () => null,
+  sender: () => null,
+  swallow: () => null,
+  flail: () => null,
   divide: () => null,
+  onebolt: () => null,
+  hitme: () => null,
   reactor: () => null,
   outpost: () => null,
   minigolf: () => null,
@@ -2750,6 +2907,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   wordfall: () => null,
   clayshoot: () => null,
   landing: () => null,
+  onematch: () => null,
+  tightfit: () => null,
   wavefront: () => null,
   bastion: () => null,
   rooftop: () => null,
@@ -2772,6 +2931,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   commonground: () => null,
   cups: () => null,
   snap: () => null,
+  blowfirst: () => null,
   trio: () => null,
   roundtrip: () => null,
   codebreaker: () => null,

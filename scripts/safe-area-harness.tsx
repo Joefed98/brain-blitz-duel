@@ -61,6 +61,7 @@ import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
 import type { HarnessPass } from "./pass-fixture";
 import { Route as ShopRoute } from "@/routes/shop";
+import { Route as SquadRoute } from "@/routes/squad";
 import { standInShop } from "@/lib/shop/shopApi";
 import { setPlusFns, type PlusStatus } from "@/lib/plus/plusApi";
 import type { HarnessShop } from "./shop-fixture";
@@ -77,6 +78,8 @@ import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend"
 interface Verdict {
   isCorrect: boolean;
   score: number;
+  /** The grade's stored detail, for a box or a reveal that reads it (onematch-tightfit-sheets). Absent: none. */
+  extra?: Record<string, unknown> | null;
 }
 interface Submission {
   at: number;
@@ -300,7 +303,7 @@ async function practiceGradeFn({
     msRemaining: data.msRemaining,
     reactionAvgMs: null,
     answer: data.answer,
-    extraJson: null,
+    extraJson: verdict.extra ? JSON.stringify(verdict.extra) : null,
   };
 }
 
@@ -885,13 +888,13 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
       );
     if (w.screen === "next") return <WelcomeNext name={w.player ?? ""} cards={w.cards ?? ["friends"]} onOpen={nothing} onHome={nothing} />;
     const slow = w.screen === "slow";
-    return <WelcomeChoice loading={slow ? "puzzle" : null} notice={slow ? "Couldn’t get your game. Check your signal, then try again." : null} onPick={nothing} onAgain={nothing} onSignIn={nothing} onDrawn={nothing} />;
+    return <WelcomeChoice loading={slow ? "puzzle" : null} notice={slow ? "Couldn’t get your game. Check your signal, then try again." : null} onPick={nothing} onAgain={nothing} onRoom={nothing} onSkip={nothing} onSignIn={nothing} onDrawn={nothing} />;
   },
   // The account screens (wave 1 sign-up screens): a step of the sign-up through window.__DUELZ_ACCOUNT_FIXTURE__,
   // Settings → Account from window.__harnessAccount, or the save-your-progress sheet / pop-up over Profile.
   account: () => {
     const settings = (window as unknown as { __harnessAccount?: Parameters<typeof AccountSettings>[0]["account"] }).__harnessAccount;
-    if (settings) return <AccountSettings account={settings} onBack={() => undefined} />;
+    if (settings) return <AccountSettings account={settings} onBack={() => undefined} onDeleted={() => undefined} />;
     return <SignUpFlow start="signin" account={{ kind: "guest", userId: null }} onDone={() => undefined} />;
   },
   // The leaderboards (wave 4 W4a): the screens as their routes draw them, for an account (a guest with
@@ -928,6 +931,14 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   rated: () => <RatedHarnessScreen />,
   // The career page and the match report (25 Dec 2026): window.__harnessCareer, drawn from scripts/career-fixture.tsx.
   career: () => <CareerHarnessScreen />,
+  // The Squad page (27 Dec 2026, scripts/screens/squad.ts): the /squad route itself, from window.__harnessCustomise.
+  squad: () => {
+    const Squad = SquadRoute.options.component as () => JSX.Element;
+    // The season pass, for the pass's characters (no server call): window.__harnessPass = { userId, view }.
+    const pass = (window as unknown as { __harnessPass?: { userId: string; view: HarnessPass["view"] } }).__harnessPass;
+    if (pass) standInPass(pass.userId, { state: "open", view: pass.view });
+    return <Squad />;
+  },
   // The Pass part as the /shop route draws it (src/routes/shop.tsx), from window.__harnessPass.
   pass: () => (
     <PhoneShell tabs="shop" title="Shop">

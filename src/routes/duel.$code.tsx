@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { markWelcomeDone } from "@/lib/firstOpen";
+import { LINK_WORDS, linkHead } from "@/lib/share/linkHead";
 import { roomResultRef, roundAnswersIn } from "@/lib/duel/oneGameChallenge";
 import { levelOfPuzzle, puzzleLevel } from "@/lib/levels/levels";
 import { useCrashContext } from "@/lib/useCrashContext";
@@ -75,6 +77,8 @@ import { ConnectionLost, type LostRoom } from "@/components/duel/ConnectionLost"
 import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem } from "@/components/duel/RoomFooter";
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 import { EventTicker } from "@/components/live/EventTicker";
+import { characterIn, characterOf } from "@/lib/arcade/cast/cast";
+import { useSeatCharacters } from "@/lib/squad/useCharacter";
 import { endedOut } from "@/lib/live/ticker/rules";
 import { hasTickerRoom } from "@/lib/live/ticker/room";
 import { useTickerOn } from "@/lib/live/ticker/useTickerOn";
@@ -235,7 +239,7 @@ import { APP_URL } from "@/config/appUrl";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
 import { useSignatureHold, useSignatureVerdict } from "@/lib/fx/useSignature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
-import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { Button, Icon, SkeletonPage } from "@/design/components";
@@ -258,8 +262,6 @@ import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knocko
 import { WHEEL_REVEAL_MS, WHEEL_SPIN_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
 import { vetoDue, vetoRevealMs, vetoStateOf } from "@/lib/duel/roomFormats/veto";
 
-const ROOM_TITLE = `Join a ${APP_NAME} room`;
-const ROOM_DESCRIPTION = `You’re invited to a live ${APP_NAME} room. ${APP_TAGLINE}`;
 
 /** A phase still due this long after it fell due reads the room again (a lost realtime event)… */
 const CATCH_UP_AFTER_MS = 3_000;
@@ -280,25 +282,8 @@ const REVEAL_RETRY_MS = [600, 1_200, 2_400] as const;
 
 export const Route = createFileRoute("/duel/$code")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: ROOM_TITLE },
-      {
-        name: "description",
-        content: ROOM_DESCRIPTION,
-      },
-      { property: "og:title", content: ROOM_TITLE },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      {
-        property: "og:description",
-        content: ROOM_DESCRIPTION,
-      },
-      {
-        name: "twitter:description",
-        content: ROOM_DESCRIPTION,
-      },
-    ],
+  head: ({ params }) => ({
+    meta: [{ title: LINK_WORDS.room.title }, ...linkHead("room", `/duel/${params.code}`)],
   }),
   component: OfflineDuel,
 });
@@ -694,6 +679,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const playing = duel?.status === "in_progress" && !!me;
   useEffect(() => {
     if (!playing) return;
+    markWelcomeDone();
     void import("@/lib/duel/challengeRecord").then(({ takeChallengeFollowup }) => {
       const code = takeChallengeFollowup("room");
       if (code) void import("@/lib/duel/challengeApi").then(({ sendChallengeFollowup }) => sendChallengeFollowup("room", code));
@@ -741,7 +727,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           round,
           roundCount: duel.round_count ?? TOTAL_ROUNDS,
           me: { key: String(mySlot), colour: racerColour(looks.get(mySlot)?.colour) },
-          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour), name: p.display_name })),
+          seats: roomPlayers.map((p) => ({ key: String(p.player_slot), colour: racerColour(looks.get(p.player_slot)?.colour), name: p.display_name, ...(characterIn(puzzle.type, characterOf(p.character_id)) ? { character: p.character_id } : {}) })),
           scoreMax: liveScoreMax(puzzle.type),
           roundStartMs: phaseStart,
           roundEndMs: phaseStart + puzzleTimeLimitMs(puzzle) + puzzlePauseMs(puzzle),
@@ -755,6 +741,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         }
       : null;
   useRaceFeed(raceInput);
+  // Who each seat plays as (docs/cast/README.md; display only), the seat's stored character on every phone, this one included.
+  useSeatCharacters(duel?.status === "in_progress" && me && puzzle ? puzzle.type : null, me?.character_id ?? null, roomPlayers.map((p) => p.character_id ?? null));
   // The ghosts' layer (stage 3 PR 4, useGhostLayer.ts): drawn only in a room's course round; a rated match against a recorded
   // run adds the run's ghost, never in the dark final round.
   useGhostLayer({
@@ -1752,6 +1740,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             onRemove={(slot) => void removePlayer(duel.id, slot)}
             locked={!!duel.join_lock}
             onUnlock={() => void lockRoom(duel.id, false).catch(() => undefined)}
+            onLock={() => void lockRoom(duel.id, true).catch(() => undefined)}
             onMuteForEveryone={(slot, muted) => void setPlayerMuted(duel.id, slot, muted)}
             looks={looks}
             allPlayers={players}

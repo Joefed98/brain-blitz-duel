@@ -594,7 +594,14 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  */
 // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the sound observers' feel() moments of every game joined since the 13 Dec run, added once: success 16 → 24, error 3 → 6, impact 24 → 33, tick 5 → 8, celebrate 2 → 4.
 // Touchdown (Dec 2026): a landing (success), a crash (error), the last pad (celebrate).
-const FEEL = { success: 27, error: 9, impact: 40, tick: 8, go: 1, celebrate: 6 };
+// Stampede (27 Dec 2026; pre-approved: follows from adding a game): falling short at a wall or losing everyone (error), a gate (impact) and a perfect
+// split (success): error 9 → 10, impact 40 → 41, success 27 → 28.
+// One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): success 30 → 32, error 11 → 12, impact 43 → 47.
+// Past Lives and Return to Sender (27 Dec 2026; pre-approved: follows from adding games): a ghost's touch and the last shield's end; a burst well, a dome's hit
+// and its fall: impact 47 → 52.
+// Swallow the Sun and Flail (27 Dec 2026; pre-approved: follows from adding games): Swallow torn (error) and the sun eaten (celebrate); Flail's mine
+// and boss hit (impact), big swing (success), shield lost (error) and win (celebrate): success 32 → 33, error 12 → 14, impact 47 → 49, celebrate 6 → 8.
+const FEEL = { success: 33, error: 14, impact: 54, tick: 8, go: 1, celebrate: 8 };
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
@@ -610,6 +617,7 @@ const FEEL = { success: 27, error: 9, impact: 40, tick: 8, go: 1, celebrate: 6 }
 /**
  * The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): a cut trail and the last life lost (impact),
  * impact 24 → 26 (counted with the rest in FEEL above, in the new-games batch).
+ * Fragile and Bring It Down (27 Dec 2026): success 27 → 29, error 9 → 10, impact 40 → 42.
  */
 
 /**

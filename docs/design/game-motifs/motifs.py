@@ -132,6 +132,8 @@ M = {
     "numpyramid": [rr(8.8, 3, 6.4, 5, 1), rr(5.4, 9.5, 6.4, 5, 1), rr(12.2, 9.5, 6.4, 5, 1), rr(2, 16, 6.4, 5, 1), rr(8.8, 16, 6.4, 5, 1), rr(15.6, 16, 6.4, 5, 1)],
     "kakuro": [eo(rr(2.5, 2.5, 19, 19, 2.5), poly((4.5, 5.6), (4.5, 10.8), (9.7, 10.8)), poly((5.6, 4.5), (10.8, 4.5), (10.8, 9.7)),
                   rr(13.2, 4.5, 6.3, 6.3, .8), rr(4.5, 13.2, 6.3, 6.3, .8), rr(13.2, 13.2, 6.3, 6.3, .8))],
+    # Who Blows First (27 Dec 2026): four round bombs on their rack, one of them going off.
+    "blowfirst": [circ(6.6, 7, 4.4), circ(6.6, 17.4, 4.4), circ(17.2, 17.4, 4.4), poly(*[(17.2 + (5.4 if k % 2 == 0 else 2.5) * math.sin(k * math.pi / 8), 7 - (5.4 if k % 2 == 0 else 2.5) * math.cos(k * math.pi / 8)) for k in range(16)])],
     # ------------------------------------------------------------------ Speed
     "reaction": [poly((14.5, 1.8), (5, 13.5), (11, 13.5), (9, 22.2), (19, 10), (13, 10))],
     "chain": [eo(cap(5.4, 15.4, 10.4, 10.4, 3.6), cap(5.4, 15.4, 10.4, 10.4, 1.6)), eo(cap(13.6, 13.6, 18.6, 8.6, 3.6), cap(13.6, 13.6, 18.6, 8.6, 1.6)),
@@ -195,6 +197,8 @@ M = {
     "bastion": [rr(2, 15, 20, 5.5, 2.75), rr(4.5, 10, 13, 5.6, 1.5), rr(7.5, 6.5, 7, 4, 1.5), rr(14, 7.4, 8.5, 1.8, .8)],
     # The Divide (Joulz, 19 Dec 2026): a field's frame, your land in its corner and the trail looping out to the spark.
     "divide": [eo(rr(2, 2, 20, 20, 2), rr(4.2, 4.2, 15.6, 15.6, 1)), rr(4.2, 12, 8, 7.8, .6), rr(11.2, 6.4, 1.8, 11.4, .9), rr(11.2, 6.4, 6, 1.8, .9), circ(17.4, 7.3, 2.6)],
+    # One Bolt (Action, 27 Dec 2026): one bolt struck from robot to robot.
+    "onebolt": [poly((15.6, 1.8), (5, 13.4), (11, 13.4), (8.2, 22.2), (19, 10.4), (13, 10.4)), circ(4.7, 5.2, 3), circ(19.4, 18.4, 3)],
     "orbit": [circ(11, 13, 5.2), eo(ellipse(12, 12, 10.5, 4, -25), ellipse(12, 12, 8.6, 2.5, -25)), poly((19.5, 2), (22.5, 5), (18.5, 6.2))],
     # The Storm (Joulz, 18 Dec 2026): a storm cloud with a bolt striking down from it.
     "storm": [circ(8, 8.5, 4.2), circ(14, 6.8, 5.2), circ(18.4, 9.6, 3.4), rr(4, 9, 17.8, 4, 2), poly((12.6, 13.6), (9, 18.4), (11.8, 18.4), (9.6, 22.5), (15.4, 16.6), (12.6, 16.6), (14.6, 13.6))],
@@ -203,12 +207,17 @@ M = {
     # Circuit Duel (Joulz, 18 Dec 2026): a wire tile, a corner and a straight joined, the pulse at the joint.
     "circuit": [eo(rr(2, 2, 20, 20, 3), rr(3.8, 3.8, 16.4, 16.4, 2)), rr(10.6, 2, 2.8, 11.4, 1.2), rr(10.6, 10.6, 11.4, 2.8, 1.2), rr(2, 15.6, 9.6, 2.8, 1.2), circ(12, 12, 3)],
     "swing": [rr(2, 1.5, 20, 2, 1), circ(7, 4, 1.8), cap(7, 4, 16, 15, .9), circ(17, 16.5, 3.6), cap(15.5, 20, 14, 22.2, .9), cap(18.6, 20, 20.4, 22, .9)],
+    # Stampede (27 Dec 2026): two gates side by side over the road, and the squad running at the line between them.
+    "stampede": [eo(rr(1.8, 2.4, 9.6, 8, 1), rr(3.6, 4.2, 6, 6.2, .3)), eo(rr(12.6, 2.4, 9.6, 8, 1), rr(14.4, 4.2, 6, 6.2, .3)),
+                 *[circ(x, y, 1.75) for x, y in ((12, 13), (8.2, 15), (15.8, 15), (4.6, 18), (12, 17.4), (19.4, 18), (8.4, 20.4), (15.6, 20.4))]],
     # ------------------------------------------------------------------ Strategy
     "matchup": [eo(poly((6.5, 3.5), (17.5, 3.5), (22, 9), (12, 21.5), (2, 9)), poly((8, 9.6), (16, 9.6), (12, 17.4)), poly((7.6, 5), (9.2, 5), (6.6, 8.2), (4.6, 8.2)))],
     "bubble": [circ(5.5, 5.5, 3.2), circ(12, 5.5, 3.2), circ(18.5, 5.5, 3.2), circ(8.75, 11, 3.2), circ(15.25, 11, 3.2), circ(12, 19.8, 2.6), poly((12, 15.6), (9.6, 18), (14.4, 18))],
     "inkbridge": [eo("M1.5 18a10.5 10.5 0 0 1 21 0Z", "M5.5 18a6.5 6.5 0 0 1 13 0Z"), circ(12, 17.5, 2.2), rr(1.5, 19.5, 21, 2, 1)],
     # ------------------------------------------------------------------ Cards & Board
     "freecell": [rr(4.5, 2, 15, 4.6, 1.4), rr(4.5, 7.4, 15, 4.6, 1.4), eo(rr(4.5, 12.8, 15, 9.2, 1.6), poly((12, 14.6), (14.6, 17.4), (12, 20.2), (9.4, 17.4)))],
+    # Hit Me (Cards & Board, 27 Dec 2026): a card with its shot going up at a ship.
+    "hitme": [eo(rr(7, 10.6, 10, 11.9, 1.6), poly((12, 12.6), (14.6, 16.5), (12, 20.4), (9.4, 16.5))), rr(11, 6.6, 2, 3.2, .8), poly((12, 1.6), (15, 3.4), (21, 2.4), (18.6, 6), (13.6, 6), (12, 5.2), (10.4, 6), (5.4, 6), (3, 2.4), (9, 3.4))],
     "tripeaks": [poly((1.5, 21), (8, 6), (12, 13.5), (16, 6), (22.5, 21)), rr(5.5, 2, 5, 6.5, 1)],
     "fivehands": [eo(rbox(12 + 10 * math.sin(math.radians(a)), 23 - 10 * math.cos(math.radians(a)), 6, 11, a), poly((12, 9), (13.8, 13), (12, 17), (10.2, 13))) if a == 0 else rbox(12 + 10 * math.sin(math.radians(a)), 23 - 10 * math.cos(math.radians(a)), 6, 11, a) for a in (-30, -15, 0, 15, 30)],
     # ------------------------------------------------------------------ Sports
@@ -341,6 +350,13 @@ M["landing"] = [poly(*[(x - 1.6, y + .4) for x, y in _LL_PLANE])] + \
 M["sprint"] = [rr(1.5, 20.6, 21, 1.9, .9), rr(9.4, 14.6, 11.4, 1.8, .5), bar(11.2, 15.6, 11.2, 20.6, .6), bar(19, 15.6, 19, 20.6, .6),
                circ(10.6, 3.6, 2.1), cap(9.9, 6.4, 8.2, 11.6, 1.5), cap(9.6, 7.4, 14.4, 6.2, .95), cap(9.6, 7.4, 5.2, 9.6, .95),
                cap(8.2, 11.6, 15.8, 11.4, 1.05), cap(15.8, 11.4, 19.6, 12.6, .9), cap(8.2, 11.6, 4.4, 9.4, 1.05), cap(4.4, 9.4, 2.6, 13, .9)]
+# One Match (Dec 2026): a match, its flame standing on its head.
+M["onematch"] = [rr(10.75, 16, 2.5, 6.6, .5),
+                 poly((12, 1.4), (13.6, 4.2), (15.6, 6.8), (16.9, 9.4), (16.8, 12), (15.2, 14.2), (12, 15.2), (8.8, 14.2), (7.2, 12), (7.1, 9.4), (8.4, 6.8), (10.4, 4.2))]
+# Tight Fit (Dec 2026): a block with a cross cut out of it.
+M["tightfit"] = [eo(rr(2, 2, 20, 20, 2.4), poly((9.4, 5.6), (14.6, 5.6), (14.6, 9.4), (18.4, 9.4), (18.4, 14.6), (14.6, 14.6), (14.6, 18.4), (9.4, 18.4), (9.4, 14.6), (5.6, 14.6), (5.6, 9.4), (9.4, 9.4)))]
+
+
 def svg(parts):
     out = []
     for p in parts:
@@ -397,16 +413,34 @@ M["hover"] = [ellipse(8, 13, 6.4, 2.4), "M4.6 11.6A3.4 3.4 0 0 1 11.4 11.6Z", rr
 # Touchdown: the saucer coming down on its legs, the burn under it, over the pad.
 M["touchdown"] = [ellipse(12, 9.4, 9, 2.9), "M7.4 7.6A4.6 4.6 0 0 1 16.6 7.6Z", cap(6.6, 12, 4.8, 16, .9), cap(17.4, 12, 19.2, 16, .9),
                   poly((10.2, 13), (13.8, 13), (12, 17.6)), rr(1.8, 19, 20.4, 2.8, .7)]
+# Fragile: a glass globe cracked by a bolt, up over the spikes.
+M["fragile"] = [eo(circ(12, 8.9, 7.3), poly((13.6, 3.4), (8.6, 9.6), (11.6, 9.6), (10.2, 14.4), (15.6, 7.9), (12.5, 7.9))),
+                poly((1.8, 22.2), (4.3, 17.4), (6.8, 22.2)), poly((6.9, 22.2), (9.4, 18.4), (11.9, 22.2)), poly((12.1, 22.2), (14.6, 18.4), (17.1, 22.2)), poly((17.2, 22.2), (19.7, 17.4), (22.2, 22.2))]
+# Bring It Down: three towers, each leaning on the next, the last one flat over its rubble.
+M["bringdown"] = [rbox(5, 12.4, 4.6, 17.6, 0), rbox(12.3, 13.6, 4.6, 15.6, 24), rbox(18.2, 18.2, 3.8, 9, 62), rr(1.6, 21, 20.8, 1.5, .5)]
 # Gold Rush: the drill rig nose down, its bit's turns, a nugget either side.
 M["goldrush"] = [rr(6.4, 1.8, 11.2, 7.4, 1.4), poly((7.4, 10.2), (16.6, 10.2), (15.6, 12.8), (8.4, 12.8)), poly((8.9, 13.8), (15.1, 13.8), (14.1, 16.4), (9.9, 16.4)),
                  poly((10.4, 17.4), (13.6, 17.4), (12, 22.4)), poly((2.2, 18.6), (4.2, 16.2), (7, 17.4), (6.8, 20.6), (3.6, 21.4)),
                  poly((17.4, 18), (19.8, 16.4), (22, 18.6), (20.6, 21.4), (17.6, 21))]
+# Swallow the Sun: the sun with a bite out of it, and the black hole's ring in the bite.
+M["swallow"] = ["M17.40 9.26A7.9 7.9 0 1 0 9.26 17.40A7.3 7.3 0 0 1 17.40 9.26Z", ring(16.5, 16.5, 5.6, 2.9)]
+# Flail: the spiked ball at the end of its chain.
+M["flail"] = [eo(poly(*[(9 + (7.4 if i % 2 == 0 else 5.2) * math.cos(math.pi * i / 8 + .39), 15 + (7.4 if i % 2 == 0 else 5.2) * math.sin(math.pi * i / 8 + .39)) for i in range(16)]), circ(7.4, 13.4, 1.2)),
+              circ(15.7, 8.3, 1.5), circ(18.2, 5.8, 1.5), circ(20.7, 3.3, 1.7)]
 # Outpost: the crystal over the fort's battlements.
 M["outpost"] = [poly((12, 1.6), (15.8, 6.4), (12, 11.6), (8.2, 6.4)),
                 eo(poly((2, 11), (5.4, 11), (5.4, 13.6), (8, 13.6), (8, 11), (9, 11), (12, 14.4), (15, 11), (16, 11), (16, 13.6), (18.6, 13.6), (18.6, 11), (22, 11), (22, 22), (2, 22)),
                    rr(10, 17, 4, 5, 1.8))]
 # Tilt: the wooden tray, two walls across it, the marble and the hole it must miss.
 M["tilt"] = [eo(rr(3.4, 1.8, 17.2, 20.4, 1.6), rr(5.4, 3.8, 13.2, 16.4, .6)), rr(5, 8, 8.4, 1.9, .3), rr(10.6, 14, 8.4, 1.9, .3), circ(15.6, 7, 2.3), ring(8.6, 16.8, 2.2, 1.1)]
+
+# Past Lives: the runner, and two of its own past runs fading behind it, over a power cell.
+M["pastlives"] = [circ(16.6, 5.2, 3.2), "M11.4 22V15.2A5.2 5.2 0 0 1 21.8 15.2V22Z",
+                  eo("M6.6 22V13.4A4 4 0 0 1 10.4 9.4L9.4 15.2V22Z", "M7.9 20.8V13.8A3 3 0 0 1 8.9 11.8L8.2 15.1V20.8Z"), ring(8.6, 6.2, 2.7, 1.3),
+                  "M2 22V13.6A3.6 3.6 0 0 1 4.6 10.2V22Z", circ(3.9, 7.4, 1.9)]
+# Return to Sender: a missile swinging round the well and back up at the ship it came from.
+M["sender"] = [ring(10.6, 15.4, 7, 4.9), circ(10.6, 15.4, 2.2), "M6.6 6.2L9 2.6H19L21.4 6.2L18.4 8.6H9.6Z",
+               poly((19.4, 10), (22.4, 14.6), (20.5, 14.6), (20.5, 19), (18.3, 19), (18.3, 14.6), (16.4, 14.6))]
 
 if __name__ == "__main__":
     out = os.path.join(HERE, "svg")

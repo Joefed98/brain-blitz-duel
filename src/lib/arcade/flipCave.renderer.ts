@@ -14,6 +14,7 @@ import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { ACTION_HOLD, actionEdges, actionFoot } from "./action.renderer";
 import { reducedMotion } from "./art.renderer";
+import { dressPicture } from "./cast/castSuit.renderer";
 import { caveAir, CAVE_CRUMBLE, CAVE_CRYSTAL, CAVE_ROUGH, CV, type CaveSpan, type CaveState } from "./flipCave";
 import { AIR, bandOf, canvasOf, clusterCell, cvGlow, cvImage, ground, poseCell, rowOf, ROWS, SILL, SPILL, type CvGround, type CvPose } from "./flipCaveArt.renderer";
 import { drawFlipFinish, flipOutcome } from "./flipFinish.renderer";
@@ -735,7 +736,9 @@ export function paintHim(v: CaveEye, me: Stand, pose: CvPose, spin = 0, near = 0
   const d = v.back - near;
   const one = v.f / d;
   const at = see(v, me.x, me.y, d);
-  const sheet = cvImage("captain");
+  const his = cvImage("captain");
+  // With the 3D view up only his shape is asked for (`cast`): it is the same for everyone.
+  const sheet = his && !cast ? dressPicture(his) : his;
   ctx.save();
   ctx.translate(at.x, at.y);
   ctx.rotate(((v.roll - me.q) * Math.PI) / 2);

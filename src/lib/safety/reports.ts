@@ -32,5 +32,9 @@ export const BANNED_MESSAGE = `You can’t make or join rooms or chat right now.
  */
 export const NETWORK_BANNED_MESSAGE = `Rooms, chat and challenges aren’t available for guests on this network right now. Practice still works, and signing in to an account lets you play as usual. Questions? Email ${SUPPORT_EMAIL}.`;
 
+/** What each choice in a player's menu does (27 Dec 2026): a report reaches us and changes nothing on the screen by itself. */
+export const MUTE_HELP = "Mute hides their messages from you only.";
+export const REPORT_HELP = "A report comes to us. They’re not told, and it doesn’t mute or remove them.";
+
 /** The thank-you after a report (the same whether or not it counted; the reported player is never told). */
 export const REPORT_THANKS = "Thanks. We’ve got your report.";

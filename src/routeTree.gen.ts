@@ -29,12 +29,14 @@ import { Route as MatchReportRouteImport } from './routes/match-report'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RatedRouteImport } from './routes/rated'
 import { Route as ReplayLabRouteImport } from './routes/replay-lab'
 import { Route as RoomsRouteImport } from './routes/rooms'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as ShopRouteImport } from './routes/shop'
+import { Route as SquadRouteImport } from './routes/squad'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TiersRouteImport } from './routes/tiers'
 import { Route as TournamentRouteImport } from './routes/tournament'
@@ -144,6 +146,11 @@ const PracticeRoute = PracticeRouteImport.update({
   path: '/practice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -172,6 +179,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const ShopRoute = ShopRouteImport.update({
   id: '/shop',
   path: '/shop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SquadRoute = SquadRouteImport.update({
+  id: '/squad',
+  path: '/squad',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -236,12 +248,14 @@ export interface FileRoutesByFullPath {
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/squad': typeof SquadRoute
   '/terms': typeof TermsRoute
   '/tiers': typeof TiersRoute
   '/tournament': typeof TournamentRoute
@@ -272,12 +286,14 @@ export interface FileRoutesByTo {
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/squad': typeof SquadRoute
   '/terms': typeof TermsRoute
   '/tiers': typeof TiersRoute
   '/tournament': typeof TournamentRoute
@@ -309,12 +325,14 @@ export interface FileRoutesById {
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
   '/rooms': typeof RoomsRoute
   '/settings': typeof SettingsRoute
   '/shop': typeof ShopRoute
+  '/squad': typeof SquadRoute
   '/terms': typeof TermsRoute
   '/tiers': typeof TiersRoute
   '/tournament': typeof TournamentRoute
@@ -347,12 +365,14 @@ export interface FileRouteTypes {
     | '/more'
     | '/play'
     | '/practice'
+    | '/privacy'
     | '/profile'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
     | '/settings'
     | '/shop'
+    | '/squad'
     | '/terms'
     | '/tiers'
     | '/tournament'
@@ -383,12 +403,14 @@ export interface FileRouteTypes {
     | '/more'
     | '/play'
     | '/practice'
+    | '/privacy'
     | '/profile'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
     | '/settings'
     | '/shop'
+    | '/squad'
     | '/terms'
     | '/tiers'
     | '/tournament'
@@ -419,12 +441,14 @@ export interface FileRouteTypes {
     | '/more'
     | '/play'
     | '/practice'
+    | '/privacy'
     | '/profile'
     | '/rated'
     | '/replay-lab'
     | '/rooms'
     | '/settings'
     | '/shop'
+    | '/squad'
     | '/terms'
     | '/tiers'
     | '/tournament'
@@ -456,12 +480,14 @@ export interface RootRouteChildren {
   MoreRoute: typeof MoreRoute
   PlayRoute: typeof PlayRoute
   PracticeRoute: typeof PracticeRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   RatedRoute: typeof RatedRoute
   ReplayLabRoute: typeof ReplayLabRoute
   RoomsRoute: typeof RoomsRoute
   SettingsRoute: typeof SettingsRoute
   ShopRoute: typeof ShopRoute
+  SquadRoute: typeof SquadRoute
   TermsRoute: typeof TermsRoute
   TiersRoute: typeof TiersRoute
   TournamentRoute: typeof TournamentRoute
@@ -614,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -654,6 +687,13 @@ declare module '@tanstack/react-router' {
       path: '/shop'
       fullPath: '/shop'
       preLoaderRoute: typeof ShopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/squad': {
+      id: '/squad'
+      path: '/squad'
+      fullPath: '/squad'
+      preLoaderRoute: typeof SquadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -736,12 +776,14 @@ const rootRouteChildren: RootRouteChildren = {
   MoreRoute: MoreRoute,
   PlayRoute: PlayRoute,
   PracticeRoute: PracticeRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   RatedRoute: RatedRoute,
   ReplayLabRoute: ReplayLabRoute,
   RoomsRoute: RoomsRoute,
   SettingsRoute: SettingsRoute,
   ShopRoute: ShopRoute,
+  SquadRoute: SquadRoute,
   TermsRoute: TermsRoute,
   TiersRoute: TiersRoute,
   TournamentRoute: TournamentRoute,

@@ -186,6 +186,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Slipstream (Sports, Dec 2026): born on the standard at slipstreamRev 1 (rivals beaten 100, slipstream 40, slingshots 30, speed 30).
   // slipstreamRev 2 since 22 Dec 2026 (the agreed gameplay decisions: the race 150, its finish time 50).
   { type: "slipstream", field: "slipstreamRev", rev: 2, batch: "Sports" },
+  // Stampede (Action, 27 Dec 2026): born on the standard at stampedeRev 1 (gates 100, walls 50, clean passes 30, men picked up 20).
+  { type: "stampede", field: "stampedeRev", rev: 1, batch: "Action" },
   // Puck Rush (Dec 2026): born on the standard at puckRev 1, four parts at every level.
   // puckRev 2 since 22 Dec 2026 (the agreed gameplay decisions: goals 150, accuracy by progress 30, speed 20).
   { type: "puckrush", field: "puckRev", rev: 3, batch: "Sports" },
@@ -200,6 +202,13 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Touchdown (Retro, Dec 2026): born on the standard at touchdownRev 1 (pads landed 120, soft 30, centre 30, fuel 20).
   // touchdownRev 2 (22 Dec 2026, the gameplay record): one tank for five pads, graded landings (100 / 60 / 20 / 20).
   { type: "touchdown", field: "touchdownRev", rev: 2, batch: "Retro" },
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard at revision 1.
+  { type: "pastlives", field: "pastRev", rev: 1, batch: "Action" },
+  { type: "sender", field: "senderRev", rev: 1, batch: "Action" },
+  // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the standard at swallowRev 1 (worlds 80, skims 40, the sun 50, speed 30)
+  // and flailRev 1 (wrecked 130, big swings 30, shields 20, speed 20).
+  { type: "swallow", field: "swallowRev", rev: 1, batch: "Retro" },
+  { type: "flail", field: "flailRev", rev: 1, batch: "Retro" },
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Outpost (Dec 2026): born on the standard at outpostRev 1, four parts at every level.
@@ -221,6 +230,12 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "circuit", field: "circuitRev", rev: 2, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).
   { type: "landing", field: "landingRev", rev: 2, batch: "Attention" },
+  // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the standard at revision 1.
+  { type: "fragile", field: "fragileRev", rev: 1, batch: "Speed" },
+  { type: "bringdown", field: "bringdownRev", rev: 1, batch: "Strategy" },
+  // One Match and Tight Fit (27 Dec 2026, two new puzzle-category games on the arcade engine): born on the standard.
+  { type: "onematch", field: "oneMatchRev", rev: 1, batch: "Logic" },
+  { type: "tightfit", field: "tightFitRev", rev: 1, batch: "Pattern" },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   // swerveRev 4 (22 Dec 2026, the agreed gameplay changes, docs/gameplay/games/swerve.md): the same parts on new targets.
@@ -228,6 +243,9 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "swerve", field: "swerveRev", rev: 5, batch: "Action" },
   // The Divide (Joulz, 19 Dec 2026): born on the standard at divideRev 1 (Land 100, Beacons 40, Clean 25, Chain 20, Speed 15).
   { type: "divide", field: "divideRev", rev: 2, batch: "Joulz" },
+  // One Bolt and Hit Me (27 Dec 2026): born on the standard (Robots 130, First bolt 40, Speed 30; Ships 90, Twenty-ones 90, Unhurt 20).
+  { type: "onebolt", field: "boltRev", rev: 1, batch: "Action" },
+  { type: "hitme", field: "hitRev", rev: 1, batch: "Cards & Board" },
   // The Reactor (19 Dec 2026): born on the standard at reactorRev 1 (Output 100 + Systems 60 + Alarms 25 + No meltdown 15).
   { type: "reactor", field: "reactorRev", rev: 3, batch: "Action" }, // The gold stripe as a bet, 26 Dec 2026 (was rev: 2)
 ];

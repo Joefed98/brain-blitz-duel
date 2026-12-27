@@ -242,6 +242,7 @@ import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, 
 import { fillMax, liveRecord } from "./roundMax";
 import { withLogicDec22Help } from "./logicDec22/text";
 import { snapScoreHelp } from "./standard/snapRules";
+import { blowScoreHelp } from "./standard/blowFirstRules";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
@@ -505,6 +506,38 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy 2 runways, up to 4 planes, goal 18, no low fuel; Hard up to 8 planes with fast jets, goal 32; Expert 4 runways, up to 10 planes with two rushes of 7 or more, jets and helicopters that land on the H from any side, goal 38.", helpOnly: true },
       ],
       score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
+    },
+    // One Match (oneMatchRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    onematch: {
+      goal: "Light one bomb on each board. Find the one that sets off all the rest.",
+      how: [
+        { action: "Drag the match to a bomb", detail: "and let go to light it. You get one match a board." },
+        { action: "A bomb blasts the way its arms point,", detail: "and each blast sets off the first bomb it reaches." },
+        { action: "A bomb that has gone leaves a gap,", detail: "so a later blast flies through it to the next one." },
+        { action: "The match burns down", detail: "while you think. Let go away from every bomb and you keep it." },
+        { action: "A loose bomb", detail: "sits on a gold turntable: tap it to turn it before you light. Hard and Expert have one a board.", helpOnly: true },
+        { action: "A slow fuse", detail: "has a violet coil and goes two beats late, so other blasts pass first. Expert has two a board.", helpOnly: true },
+        { action: "Every board has one answer,", detail: "and it is the same five boards for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 4 by 4; Normal 5 by 5, where you need the gaps; Hard 5 by 6 with a loose bomb; Expert 5 by 7 with a loose bomb and two slow fuses. A match burns for 17 seconds at every level.", helpOnly: true },
+      ],
+      score: liveStdHelp("onematch", "Light nothing and you score 0."),
+    },
+    // Tight Fit (tightFitRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    tightfit: {
+      goal: "Turn the crystal to match the hole in the wall, then go through.",
+      how: [
+        { action: "Swipe", detail: "to turn the crystal a quarter turn that way." },
+        { action: "Tap left or right", detail: "to spin it on the spot, that way round." },
+        { action: "Hold", detail: "to charge the wall. You can keep holding and still swipe." },
+        { action: "Hit the wall", detail: "in the wrong shape, or still turning, and you lose a shield. Lose them all and the run ends." },
+        { action: "A small second hole", detail: "is the next wall for the same crystal. Pick the fit that leaves it the fewest turns." },
+        { action: "The hole is the crystal’s outline", detail: "from the front. A cube right behind another one does not show.", helpOnly: true },
+        { action: "A turn takes a moment,", detail: "and one more swipe can wait behind it. Extra swipes are lost, so read the shape first.", helpOnly: true },
+        { action: "Fewest turns:", detail: "every wall can be fitted in one, two or three turns, and a pair in two or three through both. A spin counts as a turn.", helpOnly: true },
+        { action: "On a keyboard,", detail: "arrows turn it, Q and E spin it, and holding Space charges.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 12 walls, 4 shields and 3 to 5 cubes; Normal 15 walls, 3 shields and three pairs; Hard 17 walls and five pairs, never a flat crystal; Expert 19 walls and seven pairs, up to 7 cubes, one of them hidden.", helpOnly: true },
+      ],
+      score: liveStdHelp("tightfit"),
     },
     symscan: {
       goal: "Find every eagle that matches the target.",
@@ -1951,6 +1984,41 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("circuit"),
     },
+    // One Bolt (boltRev 1, Action, 27 Dec 2026; docs/arcade-standard/onebolt.md).
+    onebolt: {
+      goal: "Wire up every robot with one bolt and blow the hall.",
+      how: [
+        { action: "Hold and drag anywhere", detail: "to bend the bolt. It never stops." },
+        { action: "Let go", detail: "and it strikes: dead straight and faster, until you touch again. Only a strike breaks a glass dome." },
+        { action: "Every robot you touch", detail: "tops up the charge, and the bolt gets faster." },
+        { action: "Every wall you hit", detail: "costs charge. At nothing the bolt dies and the hall starts again with a spare one." },
+        { action: "Wire up all of them", detail: "and the hall blows. Six halls, 75 seconds." },
+        { action: "Black and yellow posts", detail: "throw the bolt off like a wall.", helpOnly: true },
+        { action: "Steel", detail: "covers half of some domes on Hard and Expert: strike the glass side. On Expert the steel turns.", helpOnly: true },
+        { action: "On a keyboard:", detail: "the arrows steer and letting go strikes.", helpOnly: true },
+        { action: "The same halls", detail: "for everyone, and a hall you try again is laid out the same.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has five halls of three to seven robots; Normal six halls with patrols, posts and two domes; Hard three domes half in steel; Expert four, turning, and thirteen robots in the last hall.", helpOnly: true },
+      ],
+      score: liveStdHelp("onebolt"),
+    },
+    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026; docs/arcade-standard/hitme.md).
+    hitme: {
+      goal: "Make 21 to fire your guns before the ships land.",
+      how: [
+        { action: "Flick the card up", detail: "to one of the four guns." },
+        { action: "21 fires it by itself", detail: "and clears its whole lane. Each ship it takes scores twice. Over 21 jams that gun for 5 seconds." },
+        { action: "Tap a gun to fire early:", detail: "12 to 16 is one hit, 17 to 19 two, 20 three." },
+        { action: "21 with two cards", detail: "fires all four guns." },
+        { action: "Red ships take one hit,", detail: "orange two, purple three. Three get past and it is over." },
+        { action: "An ace is 1 or 11,", detail: "whichever is better. A jack, queen or king is 10.", helpOnly: true },
+        { action: "A gold shield", detail: "(Hard and Expert) breaks only to a 21, and it stops every other shot behind it.", helpOnly: true },
+        { action: "A leaning ship", detail: "(Expert) swings into the next lane halfway down: the dots show where.", helpOnly: true },
+        { action: "Two packs of 52,", detail: "one after the other: every card comes once in each, so what has gone tells you what is left. When both are gone, only the guns already loaded can fire.", helpOnly: true },
+        { action: "On a keyboard:", detail: "1 to 4 deal to a gun, Q W E R fire it.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead and turns a tray red when the card would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
+      ],
+      score: liveStdHelp("hitme"),
+    },
     // The Divide (divideRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/divide.md).
     divide: {
       goal: "Loop out from your land and claim the ground inside.",
@@ -2097,6 +2165,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("vertigo"),
     },
+    // Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): steer, fan out, pack tight, three walls.
+    stampede: {
+      goal: "Build a crowd big enough to get over three walls.",
+      how: [
+        { action: "Drag to steer.", detail: "Lift your thumb and the squad fans out across the road." },
+        { action: "Split them at the gates:", detail: "fill a gate up to its limit, then send the rest through the other." },
+        { action: "Hold to pack tight", detail: "past the saws and red mobs. Each wall needs its number of men." },
+        { action: "Each man takes the gate he runs through:", detail: "+10 gives ten men however few go through, and ×2 doubles only the ones who do.", helpOnly: true },
+        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count under each gate is how many are heading for it.", helpOnly: true },
+        { action: "A gate scores", detail: "on the men you have left after the saw or mob past it, and only if you steered to it.", helpOnly: true },
+        { action: "Saws and red mobs", detail: "take the men who touch them. Pass one without losing anyone for points.", helpOnly: true },
+        { action: "Green men", detail: "wait at the side of the road. A fanned squad reaches them from further off.", helpOnly: true },
+        { action: "At a wall", detail: "you need at least the number on it. One in five of the squad runs on; the rest hold the wall.", helpOnly: true },
+        { action: "Fall short at a wall", detail: "or lose everyone, and the run ends there with the points you have.", helpOnly: true },
+      ],
+      score: liveStdHelp("stampede"),
+    },
     // Gold Rush (Retro, Dec 2026, goldrushRev 3; docs/arcade-standard/goldrush.md): dig deep, bank at the depot, TNT, rocks, recovery.
     goldrush: {
       goal: "Bring the most valuable haul back to the depot before time runs out.",
@@ -2119,6 +2204,45 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("goldrush"),
     },
     // Touchdown (Retro, touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md): turn, thrust, land; one tank; the levels.
+    // Fragile (fragileRev 1, 27 Dec 2026) and Bring It Down (bringdownRev 1): the arcade standard's parts, from LIVE_BANDS.
+    fragile: {
+      goal: "Keep the globes up until they’re full, then send each one through the ring.",
+      how: [
+        { action: "Touch a globe", detail: "to flick it up. A quick swipe up sends it higher, and the way you swipe is the way it goes." },
+        { action: "In the air they charge.", detail: "The more you have up, the faster they all fill. Flick the next one off the stand whenever you dare." },
+        { action: "A gold globe is full:", detail: "flick it up through the moving gold ring." },
+        { action: "Juggle for more:", detail: "a globe that fills while enough others are kept up earns a snowflake. Bank five of those." },
+        { action: "The spikes break glass.", detail: "Four breaks and the run can’t be won." },
+        { action: "The glow on the floor", detail: "shows where a falling globe will land, brighter as it nears.", helpOnly: true },
+        { action: "Full globes pass through the others.", detail: "Globes still filling knock together, and a hard knock cracks one; a second breaks it.", helpOnly: true },
+        { action: "A tap", detail: "pops a globe up a little. Only a swipe reaches the ring.", helpOnly: true },
+        { action: "To earn the snowflake", detail: "a globe fills for a second while enough globes are up, each flicked again since the stand. Full ones don’t count.", helpOnly: true },
+        { action: "The number at the top", detail: "is how many of those are up. It turns gold when there are enough.", helpOnly: true },
+        { action: "Under your thumb", detail: "a globe can’t break: it hops back up, but loses half its light.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 14 globes, a wide slow ring and three kept up for a snowflake; Normal 18 and four; Hard 22 and five, and a gold globe fades after 5 seconds; Expert 25, a narrow quick ring, and five heavy globes that fall faster.", helpOnly: true },
+        { action: "The same globes and ring", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("fragile"),
+    },
+    bringdown: {
+      goal: "Bring down every tower in five blocks, with one charge a block if you can.",
+      how: [
+        { action: "Swipe a tower", detail: "to plant a charge and topple it that way. It falls as far as it is tall." },
+        { action: "What it hits starts to rock.", detail: "Swipe a rocking tower before its gold ring runs out: that costs no charge." },
+        { action: "The white arrow", detail: "is the way it leans. Swipe with the lean and it falls farther, as far as the dashes run." },
+        { action: "The wide gap", detail: "in the middle of a block takes a fall with the lean. There’s no other way over on one charge." },
+        { action: "Leave the green homes standing.", detail: "" },
+        { action: "The last tower standing", detail: "in a block comes down by itself once it is hit.", helpOnly: true },
+        { action: "If a ring runs out,", detail: "that tower settles and needs a new charge.", helpOnly: true },
+        { action: "Steel towers", detail: "are braced: no charge will start them. Only another tower can.", helpOnly: true },
+        { action: "Two rocking at once?", detail: "Keep both going. Send one that has nothing left to hit into open ground.", helpOnly: true },
+        { action: "Each block", detail: "starts with your charges full.", helpOnly: true },
+        { action: "Plan the whole chain first.", detail: "There’s always a line that takes every tower in the block with one charge.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has small blocks, slow towers and a wide gap in the last two; Normal has the gap from the second block, and one charge fewer; Hard adds steel, and falls that rock two towers at once; Expert has up to 13 towers a block, more steel, and a home just past a near tower.", helpOnly: true },
+        { action: "The same city", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("bringdown"),
+    },
     touchdown: {
       goal: "Land on every lunar pad in order with fuel to spare.",
       how: [
@@ -2137,6 +2261,80 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy has broad open pads and puts 25% of the tank back; Normal adds hills and light wind, 20%; Hard has rock stacks beside each pad, 15%; Expert lands on towers in strong gusts, 10%.", helpOnly: true },
       ],
       score: liveStdHelp("touchdown"),
+    },
+    // Past Lives (Action, pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): every life you finish runs again as a ghost.
+    pastlives: {
+      goal: "Pick up every power cell of every life without running into your own past.",
+      how: [
+        { action: "Drag anywhere", detail: "to run: the Captain follows your finger from a distance." },
+        { action: "The last cell", detail: "ends that life. The next life’s cells light up and you carry straight on." },
+        { action: "Every life you finish", detail: "runs again beside you as a ghost, step for step as you ran it. Tidy lives leave short, easy ghosts." },
+        { action: "Touch a ghost", detail: "and it costs a shield, and burns that ghost out for good. No shields left and the run ends." },
+        { action: "The hollow ring", detail: "shows where your next life will start, once two cells are left. End this life beside it." },
+        { action: "The dots ahead of a ghost", detail: "show where it is about to run. On Hard and Expert they show only when it is about to cross you.", helpOnly: true },
+        { action: "Each new life", detail: "starts with a moment of cover, the ring round you. So does a touch.", helpOnly: true },
+        { action: "Walls", detail: "stop you, never a ghost’s path: it goes where you went.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD (hold) run.", helpOnly: true },
+        { action: "The same deck", detail: "for everyone: the walls and every life’s cells.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 10 lives with long dotted trails ahead of each ghost; Normal is 11 with short ones; Hard is 12 longer lives, faster, with a trail only as a ghost is about to cross you; on Expert a ghost that reaches its end turns round and runs back, so none ever leaves.", helpOnly: true },
+      ],
+      score: liveStdHelp("pastlives"),
+    },
+    // Return to Sender (Action, senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
+    sender: {
+      goal: "Fling the ships’ own missiles back at them and save the city.",
+      how: [
+        { action: "Hold anywhere", detail: "to open a gravity well. Missiles inside its ring are caught and swing round it." },
+        { action: "Lift", detail: "to let go: each missile flies off in a straight line, the way it is pointing." },
+        { action: "Match the colour", detail: "to return it to its sender. A ship hit by its own missile, once you have let it go, scores the most." },
+        { action: "Don’t hold too long:", detail: "the ring runs down, and a well that snaps takes a second to come back." },
+        { action: "The middle is deadly:", detail: "a missile that hits it blows the well up. Open beside a missile, not on it." },
+        { action: "The short line", detail: "on a missile you hold is the way it would fly if you let go now. It is shorter on the harder levels.", helpOnly: true },
+        { action: "Drag", detail: "to move the well and carry what it holds. It stays below the ships.", helpOnly: true },
+        { action: "Each dome", detail: "cracks at the first hit and falls at the second. All three down and the run ends.", helpOnly: true },
+        { action: "Another ship’s missile", detail: "only wears a big ship down. On Hard the big ships are armoured against it, and on Expert every ship is.", helpOnly: true },
+        { action: "The flagship", detail: "is the last wave: 2 of its own missiles on Easy, 3 on Normal, 4 on Hard and 5 on Expert.", helpOnly: true },
+        { action: "The same waves and shots", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slow, with the longest line; Normal is quicker; Hard is faster again, with armour; Expert adds a ship from the start, twins that need two of their own, and the shortest hold.", helpOnly: true },
+      ],
+      score: liveStdHelp("sender"),
+    },
+    // Swallow the Sun (Retro, swallowRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md): steer, eat, skim, the sun; the levels.
+    swallow: {
+      goal: "Eat your way up until you can swallow the sun.",
+      how: [
+        { action: "Drag anywhere", detail: "to steer. The further you drag, the faster you go." },
+        { action: "Eat", detail: "any world smaller than you, and you grow. A bigger one tears a piece off you." },
+        { action: "Skim", detail: "a bigger world: fly close without touching and you peel it down until you can eat it." },
+        { action: "The sun", detail: "comes last. Skim it down to your size, then swallow it to win." },
+        { action: "You fade", detail: "all the time, faster the bigger you are, so keep eating.", helpOnly: true },
+        { action: "The gold light", detail: "streaming to you means a skim is working. Closer peels no faster, but too close touches.", helpOnly: true },
+        { action: "The arrow", detail: "at the edge of the screen points to the sun.", helpOnly: true },
+        { action: "Touching the sun", detail: "before you are big enough ends the run.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD steer.", helpOnly: true },
+        { action: "The same system", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has wide skims and rings what is too big; Normal needs closer skims; Hard sends big worlds in pairs that swing round each other; Expert has the closest skims, more pairs and flares off the sun.", helpOnly: true },
+      ],
+      score: liveStdHelp("swallow"),
+    },
+    // Flail (Retro, flailRev 1, 27 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
+    flail: {
+      goal: "Swing the spiked ball and wreck all six waves.",
+      how: [
+        { action: "Drag anywhere", detail: "to fly. The ball swings behind you: circle to build speed, turn hard to whip it." },
+        { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
+        { action: "Keep clear", detail: "of the ships and mines. From Normal, your own burning ball costs a shield too." },
+        { action: "Big swings", detail: "wreck four or more at once. Let them bunch up, then hit them." },
+        { action: "Mines", detail: "blow up when the ball hits them and take everything near with them, you too.", helpOnly: true },
+        { action: "Chargers", detail: "line up on you, then dash straight. Step aside once the line stops moving.", helpOnly: true },
+        { action: "Guards", detail: "carry a plate. Hit them from behind it.", helpOnly: true },
+        { action: "Twins", detail: "get up again unless both go down almost together.", helpOnly: true },
+        { action: "The boss", detail: "comes last and takes several burning hits.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD fly the ship.", helpOnly: true },
+        { action: "The same waves", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins, with three shields.", helpOnly: true },
+      ],
+      score: liveStdHelp("flail"),
     },
     reactor: {
       goal: "Keep every gauge in its range and clear the alarms.",
@@ -3193,6 +3391,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
+    // Who Blows First (Number, blowRev 1, 27 Dec 2026): Easy, Normal, Hard and Expert (levels/number.ts names what each changes).
+    blowfirst: {
+      goal: "Always cut the bomb that blows next.",
+      how: [
+        { action: "Every number moves on each beat.", detail: "The plate under it says by how much." },
+        { action: "Cut the one with the fewest beats left:", detail: "a big number falling fast can blow before a small one." },
+        { action: "Cut late to score:", detail: "a cut on the last beat pays 3, two beats left pays 2, three pays 1." },
+        { action: "Two bombs ringed?", detail: "Tap the one that blows first. Your first tap is locked." },
+        { action: "Name it before the bar runs out.", detail: "Naming the wrong one, or neither, puts out a lamp and costs 5 nerve points. Neither can be cut until then.", helpOnly: true },
+        { action: "Yellow bombs lose the same each beat", detail: "and blow at 0. Orange bombs climb and blow at 100.", helpOnly: true },
+        { action: "Green bombs halve", detail: "each beat and blow when they drop under 1 (Hard and Expert).", helpOnly: true },
+        { action: "A wrong cut", detail: "puts out one of your five lamps, jams that bomb for a second and costs 5 nerve points.", helpOnly: true },
+        { action: "A bomb that blows", detail: "puts out a lamp and costs 5 nerve points too. Lose all five and the run ends.", helpOnly: true },
+      ],
+      score: blowScoreHelp("{max}" as unknown as number),
+    },
     // Snap (Speed, snapRev 2, 22 Dec 2026): Easy, Normal, Hard and Expert (speedLevels.ts rewrites the lines a level changes).
     snap: {
       goal: "Tap when the new card matches the one before.",
@@ -3274,6 +3488,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   chain: { how: "Match shape and colour before the ring empties." },
   clayshoot: { how: "Tap clays to shoot. Swipe down to reload." },
   landing: { goal: "Land each plane on its colour. Never let two touch.", how: "Drag each plane to the runway of its colour." },
+  onematch: { goal: "Light the one bomb that sets off all the rest.", how: "Drag the match to a bomb and let go. Its blasts follow its arms." },
+  tightfit: { goal: "Turn the crystal to fit the hole in the wall.", how: "Swipe to turn, tap to spin, hold to charge." },
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the floor." },
   pinball: { goal: "Light every goal on the table.", how: "Pull down to launch, hold to flip." },
@@ -3285,6 +3501,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
   slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
+  stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Fill the grid with poker hands, then pick a column.", how: "Take one of the two cards. Put it in any square." },
@@ -3293,7 +3510,13 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pool: { goal: "Pot your spots or stripes, then the black.", how: "Drag to aim, pull the cue back, push it through." },
   curling: { goal: "Stop your stones nearer the centre than the reds.", how: "Push up to throw, then swipe ahead to brush." },
   blockfall: { goal: "Clear rows, and make the rest fall into more.", how: "Drag to move, tap to turn." },
+  fragile: { goal: "Fill every globe, then send it through the ring.", how: "Flick globes up. Send the gold ones through the ring." },
+  bringdown: { goal: "Bring down every tower in five blocks.", how: "Swipe a tower to topple it into the next." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Left thumb turns. Hold the flame to burn." },
+  pastlives: { goal: "Collect every cell, and dodge your own past lives.", how: "Drag to run. Don’t touch a ghost." },
+  sender: { goal: "Fling the ships’ own missiles back at them.", how: "Hold to catch, lift to let go." },
+  swallow: { goal: "Eat your way up until you can swallow the sun.", how: "Drag to steer. Eat smaller worlds, fly round bigger ones." },
+  flail: { goal: "Swing the spiked ball and wreck all six waves.", how: "Drag to fly. Swing the ball back before it goes cold." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },
   cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
   ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap to the other wall." },
@@ -3333,6 +3556,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag to aim, let go to shoot." },
   bullseye: { how: "Pull down to draw, lift to shoot." },
   divide: { how: "Swipe to steer. Loop back to your land." },
+  onebolt: { how: "Hold and drag to steer. Let go to strike." },
+  hitme: { how: "Flick a card to a gun. Tap a gun to fire." },
   flood: { how: "Tap paints to spread colour from both corners." },
   inkbridge: { goal: "Draw a bridge that rolls the coin into the pot.", how: "Draw a line, then drop the coin." },
   laser: { how: "Place mirrors, then tap Fire." },

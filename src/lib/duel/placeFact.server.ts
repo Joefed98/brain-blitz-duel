@@ -37,8 +37,8 @@ const RACES: Readonly<Record<string, readonly [field: string, from: number]>> = 
  * does The Divide, whose speed points are for the target and whose run plays on after it.
  */
 export const TIMED_FINISHES: ReadonlySet<string> = new Set([
-  "breaker", "cross", "freecell", "golfsol", "inkbridge", "mahjong", "minesweeper", "muggins", "nightshift", "puckrush",
-  "pyramid", "slipstream", "tilt", "touchdown", "wavefront",
+  "breaker", "bringdown", "cross", "flail", "freecell", "golfsol", "inkbridge", "mahjong", "minesweeper", "muggins", "nightshift", "puckrush",
+  "pastlives", "pyramid", "slipstream", "swallow", "tilt", "touchdown", "wavefront",
 ]);
 
 /** Puzzles that play on after they qualify: only their 200 has a time, never a finish below it. */

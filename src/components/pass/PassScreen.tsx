@@ -232,10 +232,8 @@ function RewardArt({ cell, name }: { cell: PassCell; name: string }) {
 
 function RewardGlyph({ cell }: { cell: PassCell }) {
   if (cell.kind === "coins") return <KitArt name="coin" size={40} />;
-  if (cell.kind === "ticket") return <Icon name="tournaments" size={22} />;
-  if (cell.kind === "freeze") return <Icon name="streak" size={22} />;
-  if (cell.kind === "title") return <Icon name="rewards" size={22} />;
-  return <Icon name="star" size={22} />;
+  if (cell.kind === "ticket" || cell.kind === "freeze" || cell.kind === "title") return <KitArt name={cell.kind} />;
+  return <KitArt name="star" size={22} />;
 }
 
 function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy: string | null; name: string; onClaim: (cell: PassCell) => void }) {

@@ -8,6 +8,7 @@ export type { QueensPuzzleData, CommonGroundPuzzleData };
 import type { CupsPuzzleData } from "./cups";
 
 export type { CupsPuzzleData };
+import type { BlowFirstPuzzleData } from "./blowFirst";
 import type { SnapPuzzleData } from "./snap";
 import type { TrioPuzzleData } from "./trio";
 import type { WordThiefPuzzleData } from "./wordThief";
@@ -21,8 +22,10 @@ import type { TrueColoursPuzzleData } from "./trueColours";
 
 export type { TrueColoursPuzzleData };
 import type { LandingPuzzleData } from "./landing";
+import type { OneMatchPuzzleData } from "./onematch";
+import type { TightFitPuzzleData } from "./tightfit";
 
-export type { LandingPuzzleData };
+export type { LandingPuzzleData, OneMatchPuzzleData, TightFitPuzzleData };
 import type { CodebreakerPuzzleData } from "./codebreaker";
 import type { BlueprintPuzzleData } from "./blueprint";
 import type { UntanglePuzzleData } from "./untangle";
@@ -106,6 +109,7 @@ export type PuzzleType =
   | "letterwheel"
   | "strikeout"
   | "snap"
+  | "blowfirst"
   | "trio"
   | "codeword"
   | "swapword"
@@ -154,13 +158,24 @@ export type PuzzleType =
   | "roundtrip"
   | "truecolours"
   | "landing"
+  | "onematch"
+  | "tightfit"
   | "codebreaker"
   | "codebreaker"
   | "blueprint"
   | "untangle"
   | "goldrush"
+  | "stampede"
   | "touchdown"
-  | "divide";
+  | "fragile"
+  | "bringdown"
+  | "divide"
+  | "onebolt"
+  | "hitme"
+  | "pastlives"
+  | "sender"
+  | "swallow"
+  | "flail";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -564,6 +579,7 @@ export type PuzzleData =
   | WhackPuzzleData
   | TenDropPuzzleData
   | SnapPuzzleData
+  | BlowFirstPuzzleData
   | TrioPuzzleData
   | ClayShootPuzzleData
   | WordfallPuzzleData
@@ -587,6 +603,8 @@ export type PuzzleData =
   | RoundTripPuzzleData
   | TrueColoursPuzzleData
   | LandingPuzzleData
+  | OneMatchPuzzleData
+  | TightFitPuzzleData
   | CodebreakerPuzzleData
   | BlueprintPuzzleData
   | UntanglePuzzleData
@@ -632,15 +650,24 @@ export type PuzzleData =
   | DownhillPuzzleData
   | SlipstreamPuzzleData
   | StormPuzzleData
+  | PastLivesPuzzleData
+  | SenderPuzzleData
   | ChargebankPuzzleData
   | CircuitPuzzleData
   | PuckRushPuzzleData
   | VertigoPuzzleData
   | GoldrushPuzzleData
+  | StampedePuzzleData
   | TouchdownPuzzleData
+  | FragilePuzzleData
+  | BringdownPuzzleData
   | DividePuzzleData
+  | OneboltPuzzleData
+  | HitmePuzzleData
   | ReactorPuzzleData
-  | OutpostPuzzleData;
+  | OutpostPuzzleData
+  | SwallowPuzzleData
+  | FlailPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -765,6 +792,8 @@ export interface DuelPlayerRow {
    * Absent until the colour/icon migration is applied: phones then resolve slot colours.
    */
   colour?: number | null;
+  /** The character this seat plays as (a catalogue item id; null: Captain Joulz), fixed as the game starts. Display only. */
+  character_id?: string | null;
   /** A PLAYER_ICON_IDS id, or null for the player's initial; absent before the migration. */
   icon?: string | null;
   /**
@@ -2708,6 +2737,9 @@ export const MUGGINS_TIME_MS = 93_000;
  * blockfallRev 1 rounds end at 60 s (Gemstone's precedent: the definition's clock is the live stamp's).
  */
 export const BLOCKFALL_TIME_MS = 93_000;
+/** Past Lives' and Return to Sender's round clocks: the 75 s run + 3 s (pastRev 1 and senderRev 1). */
+export const PASTLIVES_TIME_MS = 78_000;
+export const SENDER_TIME_MS = 78_000;
 /** The Storm's round clock: the 90 s run + 3 s (stormRev 1). */
 export const STORM_TIME_MS = 93_000;
 /** Charge & Bank's round clock: the 60 s run + 3 s (bankRev 1). */
@@ -2752,6 +2784,24 @@ export interface AlleyRollPuzzleData {
   alleyRollRev?: number;
   /** alleyRollRev 3 and 4 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
   level?: "easy" | "hard" | "expert";
+}
+
+/** Past Lives (27 Dec 2026; docs/arcade-standard/pastlives.md): a seed from the level's proved deal (pastlivesDeal.server.ts). */
+export interface PastLivesPuzzleData {
+  type: "pastlives";
+  seed: number;
+  pastRev: 1;
+  /** Absent on Normal. */
+  level?: Level;
+}
+
+/** Return to Sender (27 Dec 2026; docs/arcade-standard/sender.md): a seed from the level's proved deal (senderDeal.server.ts). */
+export interface SenderPuzzleData {
+  type: "sender";
+  seed: number;
+  senderRev: 1;
+  /** Absent on Normal. */
+  level?: Level;
 }
 
 /** The Storm (Joulz, Dec 2026; docs/arcade-standard/storm.md): a seed from the level's proved deal (stormDeal.server.ts). */
@@ -2806,6 +2856,30 @@ export interface VertigoPuzzleData {
   vertigoRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
+}
+
+/** One Bolt's round clock: the 75 s run + 3 s (boltRev 1). */
+export const ONEBOLT_TIME_MS = 78_000;
+/** One Bolt (27 Dec 2026; docs/arcade-standard/onebolt.md): a seed from the level's proved deal (oneboltDeal.server.ts). */
+export interface OneboltPuzzleData {
+  type: "onebolt";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  boltRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
+}
+
+/** Hit Me's round clock: the 75 s run + 3 s (hitRev 1). */
+export const HITME_TIME_MS = 78_000;
+/** Hit Me (27 Dec 2026; docs/arcade-standard/hitme.md): a seed from the level's proved deal (hitmeDeal.server.ts). */
+export interface HitmePuzzleData {
+  type: "hitme";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  hitRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
 }
 
 /** The Divide (Joulz, Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal (divideDeal.server.ts). */
@@ -4036,6 +4110,51 @@ export interface GoldrushPuzzleData {
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
+/** Stampede's round clock: the 75 s run + 3 s. */
+export const STAMPEDE_TIME_MS = 78_000;
+
+/**
+ * Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
+ * three walls, born on the arcade standard. The seed is one of the level's proved deals (stampedeDeal.server.ts); the server
+ * replays the steering log on it.
+ */
+export interface StampedePuzzleData {
+  type: "stampede";
+  seed: number;
+  stampedeRev: number;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+/** Fragile's round clock: the 60 s run + 3 s. */
+export const FRAGILE_TIME_MS = 63_000;
+
+/**
+ * Fragile (Speed, 27 Dec 2026; docs/arcade-standard/fragile.md): glass globes kept up with one thumb, on the arcade
+ * standard. The seed is one of the level's proved deal seeds (fragileDeal.server.ts); the server replays the drag log on it.
+ */
+export interface FragilePuzzleData {
+  type: "fragile";
+  seed: number;
+  fragileRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** Bring It Down's round clock: the 75 s run + 3 s. */
+export const BRINGDOWN_TIME_MS = 78_000;
+
+/**
+ * Bring It Down (Strategy, 27 Dec 2026; docs/arcade-standard/bringdown.md): five city blocks felled tower by tower, on the
+ * arcade standard. The seed is one of the level's proved deal seeds (bringdownDeal.server.ts); the server replays the drag log.
+ */
+export interface BringdownPuzzleData {
+  type: "bringdown";
+  seed: number;
+  bringdownRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
 /** Touchdown's round clock: the 75 s run + 3 s. */
 export const TOUCHDOWN_TIME_MS = 78_000;
 
@@ -4047,6 +4166,34 @@ export interface TouchdownPuzzleData {
   type: "touchdown";
   seed: number;
   touchdownRev: 1 | 2;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** Swallow the Sun's and Flail's round clocks: the 75 s run + 3 s. */
+export const SWALLOW_TIME_MS = 78_000;
+export const FLAIL_TIME_MS = 78_000;
+
+/**
+ * Swallow the Sun (Retro, Dec 2026; docs/arcade-standard/swallow.md): a seeded spiral of worlds round a sun, on the arcade
+ * standard. The seed is one of the level's proved deal seeds (swallowDeal.server.ts); the server replays the stick on it.
+ */
+export interface SwallowPuzzleData {
+  type: "swallow";
+  seed: number;
+  swallowRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/**
+ * Flail (Retro, Dec 2026; docs/arcade-standard/flail.md): six seeded waves on the arcade standard. The seed is one of the
+ * level's proved deal seeds (flailDeal.server.ts); the server replays the drag on it.
+ */
+export interface FlailPuzzleData {
+  type: "flail";
+  seed: number;
+  flailRev: 1;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

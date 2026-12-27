@@ -36,7 +36,7 @@ const CC: PassReward = { kind: "ticket", ticket: "ticket_category_cup" };
 const FZ: PassReward = { kind: "freeze" };
 const it = (item: string): PassReward => ({ kind: "item", item });
 
-/** Free track: a reward every second level, 30 in all. */
+/** Free track: a reward every second level, and one more before each of its two characters (levels 29 and 59): 32 in all. */
 const FREE: Record<number, PassReward> = {
   2: C,
   4: SA,
@@ -52,7 +52,8 @@ const FREE: Record<number, PassReward> = {
   24: C,
   26: it("frame.silver"),
   28: CC,
-  30: C,
+  29: C,
+  30: it("character.relay"),
   32: it("card-art.neon-wave"),
   34: FZ,
   36: it("game-skin.cue-ball.neon-8-ball"),
@@ -67,7 +68,8 @@ const FREE: Record<number, PassReward> = {
   54: FZ,
   56: C,
   58: CC,
-  60: it("card-art.neon-skyline"),
+  59: it("card-art.neon-skyline"),
+  60: it("character.veil"),
 };
 
 /** Premium track: a reward at every level, 60 in all. Level 1 (the Neon Captain Joulz helmet) arrives on purchase. */
