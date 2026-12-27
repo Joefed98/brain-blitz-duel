@@ -46,6 +46,8 @@ The scripts are in `scripts/three-art/cast/`; each says how to run it at its top
 5. `studio.py`: the Squad page's pictures, finished as the signed sheet was.
 6. `bun scripts/shots/flat-cuts.ts downhill --cast`: flat Downhill's sheet. It stops if any cut is not exactly where the Captain's is.
 
+The build beside the signed pictures: `docs/cast/sheets/` (27 December 2026).
+
 Review pictures: `bun scripts/shots/squad-shots.ts` and `bun scripts/shots/cast-shots.ts`.
 
 ## Adding a character
