@@ -122,8 +122,7 @@ const looks = gameLookRows(
 check(looks.games.every((g) => isPlayable(g.game)), "Customise offers no retired game's skins or themes");
 
 /* 3. Counting */
-// The star total (109 live games × 3): 20261226115900_slider_retired.sql sets it with the list (321), and each later new
-// game's migration adds its stars (20261227200000: Who Blows First and Stampede, 6; Joe's standing pre-approval, 18 Dec 2026).
+// The star total (109 live games × 3): the last migration sets it with the list (20261228110000_new_games_star_total.sql).
 const FINAL_STARS = 327;
 check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === FINAL_STARS, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`);
 check(!starCounts("slice", "classic") && starCounts("sudoku", "classic") && !starCounts("sudoku", "expert"), "a retired game's star never counts");
@@ -132,13 +131,10 @@ check(GEM_THRESHOLDS.every((g, i) => i === 0 || g.stars > GEM_THRESHOLDS[i - 1]!
 check(GEM_THRESHOLDS.at(-1)!.gem === "diamond" && GEM_THRESHOLDS.at(-1)!.stars === STAR_TOTAL_MAX, "Diamond is every live star");
 const mirror = retirementMirror();
 check(mirror.starTotal === STAR_TOTAL_MAX && mirror.retired.join() === [...retired].sort().join(), "the server's mirror is RETIRED_TYPES and the star total");
-const migration = readFileSync("supabase/migrations/20261226115900_slider_retired.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261228110000_new_games_star_total.sql", "utf8");
 const seed = /target_ids constant text\[\] := ARRAY\[([^\]]*)\];[\s\S]+VALUES \(true, target_ids, (\d+)\)/.exec(migration);
 const seeded = seed ? [...seed[1]!.matchAll(/'([a-z]+)'/g)].map((m) => m[1]!).sort() : [];
-const added = readdirSync("supabase/migrations")
-  .filter((f) => f > "20261226115900_slider_retired.sql")
-  .reduce((sum, f) => sum + Number(/SET star_total = star_total \+ (\d+)/.exec(readFileSync(`supabase/migrations/${f}`, "utf8"))?.[1] ?? 0), 0);
-check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) + added === STAR_TOTAL_MAX, "the migrations seed the mirror with today's list and total");
+check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) === STAR_TOTAL_MAX, "the last migration seeds the mirror with today's list and total");
 
 /* 4. Bring-back */
 {
