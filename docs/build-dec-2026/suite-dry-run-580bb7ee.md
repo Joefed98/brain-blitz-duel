@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 49 of 53 parts complete. So far 1278 check entries: 1112 pass, 161 fail, 5 timeout.**
+**Progress: 51 of 53 parts complete. So far 1313 check entries: 1143 pass, 165 fail, 5 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `ccf2143c`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `0ebf8261`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 1278 entries re-run so far, 166 fail or time out and 1112 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1313 entries re-run so far, 170 fail or time out and 1143 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -191,6 +191,10 @@ Of 1278 entries re-run so far, 166 fail or time out and 1112 pass. All the earli
 | play-nowrap-1 | no-wrap-check.tsx@82/126 | fail | 172 s | FAIL challenge a friend light: room reveal, every answer in (375x667): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no | same first line |
 | play-nowrap-2 | no-wrap-check.tsx@74/126 | fail | 183 s | FAIL results 4.4: final round reveal, 10 players (375x667): 1 problem(s), first: no single-line text found to judge | Final round reveal with 10 players: the check found no single-line text at all to judge, as if the screen had not drawn. It fails at several sizes, so it repeats; cause not traced. | no | same first line |
 | play-nowrap-2 | no-wrap-check.tsx@101/126 | fail | 173 s | FAIL challenge a friend light: room reveal, every answer in (390x844): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no | same first line |
+| play-nowrap-6 | no-wrap-check.tsx@42/126 | fail | 192 s | FAIL results 4.4: final round reveal, 10 players (390x844): 1 problem(s), first: no single-line text found to judge | Final round reveal with 10 players: the check found no single-line text at all to judge, as if the screen had not drawn. It fails at several sizes, so it repeats; cause not traced. | no | same first line |
+| play-nowrap-7 | no-wrap-check.tsx@43/126 | fail | 196 s | FAIL results 4.4: final round reveal, 10 players (tablet 820x1180): 1 problem(s), first: no single-line text found to judge | Final round reveal with 10 players: the check found no single-line text at all to judge, as if the screen had not drawn. It fails at several sizes, so it repeats; cause not traced. | no | same first line |
+| play-nowrap-7 | no-wrap-check.tsx@97/126 | fail | 206 s | FAIL challenge a friend: room reveal, every answer in (390x844): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no | same first line |
+| play-nowrap-7 | no-wrap-check.tsx@106/126 | fail | 205 s | FAIL challenge a friend: room reveal, every answer in (414x896 home-screen app): 2 problem(s), first: "Challenge" is cut off by <span.challenge-friend-label> (73px of text in 1px) | At phone widths the 'Challenge' label is deliberately hidden to a 1px screen-reader-only box (reveal-strip.css), and the check counts it as cut text. No player sees cut text; likely the check needs to skip hidden labels (or the label hidden another way). | no | same first line |
 
 ## Ten slowest checks
 
@@ -1732,10 +1736,54 @@ Of 1278 entries re-run so far, 166 fail or time out and 1112 pass. All the earli
 | no-wrap-check.tsx@113/126 | pass | 188.7 s |
 | no-wrap-check.tsx@122/126 | pass | 194.3 s |
 
-### play-nowrap-6 (0 of 14 run)
+### play-nowrap-6 (complete, 14 entries, 47.3 min)
 
-### play-nowrap-7 (0 of 14 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@6/126 | pass | 194.9 s |
+| no-wrap-check.tsx@15/126 | pass | 203.9 s |
+| no-wrap-check.tsx@24/126 | pass | 201.0 s |
+| no-wrap-check.tsx@33/126 | pass | 204.9 s |
+| no-wrap-check.tsx@42/126 | fail | 192.1 s |
+| no-wrap-check.tsx@51/126 | pass | 198.9 s |
+| no-wrap-check.tsx@60/126 | pass | 203.9 s |
+| no-wrap-check.tsx@69/126 | pass | 208.7 s |
+| no-wrap-check.tsx@78/126 | pass | 192.0 s |
+| no-wrap-check.tsx@87/126 | pass | 210.4 s |
+| no-wrap-check.tsx@96/126 | pass | 216.8 s |
+| no-wrap-check.tsx@105/126 | pass | 201.7 s |
+| no-wrap-check.tsx@114/126 | pass | 207.3 s |
+| no-wrap-check.tsx@123/126 | pass | 203.9 s |
 
-### play-nowrap-8 (0 of 14 run)
+### play-nowrap-7 (complete, 14 entries, 47.6 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@7/126 | pass | 205.1 s |
+| no-wrap-check.tsx@16/126 | pass | 217.4 s |
+| no-wrap-check.tsx@25/126 | pass | 210.4 s |
+| no-wrap-check.tsx@34/126 | pass | 198.8 s |
+| no-wrap-check.tsx@43/126 | fail | 196.3 s |
+| no-wrap-check.tsx@52/126 | pass | 193.0 s |
+| no-wrap-check.tsx@61/126 | pass | 197.9 s |
+| no-wrap-check.tsx@70/126 | pass | 202.5 s |
+| no-wrap-check.tsx@79/126 | pass | 183.0 s |
+| no-wrap-check.tsx@88/126 | pass | 200.6 s |
+| no-wrap-check.tsx@97/126 | fail | 205.6 s |
+| no-wrap-check.tsx@106/126 | fail | 204.5 s |
+| no-wrap-check.tsx@115/126 | pass | 208.6 s |
+| no-wrap-check.tsx@124/126 | pass | 232.1 s |
+
+### play-nowrap-8 (7 of 14 run, 7 entries, 24.5 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@8/126 | pass | 241.3 s |
+| no-wrap-check.tsx@17/126 | pass | 212.7 s |
+| no-wrap-check.tsx@26/126 | pass | 229.3 s |
+| no-wrap-check.tsx@35/126 | pass | 206.3 s |
+| no-wrap-check.tsx@44/126 | pass | 208.0 s |
+| no-wrap-check.tsx@53/126 | pass | 183.1 s |
+| no-wrap-check.tsx@62/126 | pass | 190.7 s |
 
 ### play-nowrap-9 (0 of 14 run)
