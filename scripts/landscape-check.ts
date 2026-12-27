@@ -202,7 +202,13 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   void retroArtFor;
   const parse = (path: string) => JSON.parse(readFileSync(path, "utf8"));
   // A recorded run with warps, gold stars and combos (their pops are text).
-  const r = parse("scripts/fixtures/replay-runs.json").runs.filter((x: { type: string }) => x.type === "snake").at(-1);
+  // Changed 27 Dec 2026 (Joe's standing rule): two runs, the newest (snakeRev 18, whose signed picture has no words) and the last on the older art, whose pops
+  // are text; before: the newest run alone, `.at(-1)`.
+  const stored = parse("scripts/fixtures/replay-runs.json").runs.filter((x: { type: string }) => x.type === "snake");
+  const turnedTexts = new Set<string>();
+  let frames = 0;
+  let identical = 0;
+  for (const r of [stored.filter((x: { puzzle: { snakeRev: number } }) => x.puzzle.snakeRev < 18).at(-1), stored.at(-1)]) {
   const run = decodeSnakeRun(r.answer);
   const game = snakeGameFor(r.puzzle.snakeRev);
   const byTick = new Map(run.events.map((e) => [e.t, e]));
@@ -221,11 +227,8 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
   const H = 868;
   const size = { width: W, height: H };
   let state = game.init(run.seed);
-  let frames = 0;
   // One canvas for the run, as on screen: the renderer's pops fire when a counter rises between two draws on it.
   const turnedCanvas = createCanvas(W, H);
-  let identical = 0;
-  const turnedTexts = new Set<string>();
   const undo = [spy("fillText"), spy("strokeText")];
   try {
     for (let t = 1; t <= Math.min(SNAKE_RUN_TICKS, run.endTick || SNAKE_RUN_TICKS) && !game.isOver(state); t++) {
@@ -257,6 +260,7 @@ function logOf(turns: readonly { t: number; turn: number | null }[], rev: number
     }
   } finally {
     for (const u of undo) u();
+  }
   }
   assert.ok(turnedTexts.size >= 1, "Meteor's turned frames drew text to check");
   assert.ok(![...turnedTexts].some((t) => /^(STARS|ROCKS|BONUS)\b/.test(t)), `no HUD text drawn in a turned world (${[...turnedTexts].join(", ")})`);
