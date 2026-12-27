@@ -1,4 +1,6 @@
-# TV round, third pass: fourteen party games, December 2026
+# TV round: fourteen party games, December 2026
+
+**Approved by Joe, 27 December 2026: all fourteen games, as drawn in this third pass.** The build waits for the live server. Before then, see [Not proved](#not-proved) and [Names still to search](#names-still-to-search).
 
 Mockups only. No app code, nothing registered, no check changed. Open `index.html` for everything. `sheet.webp` is every television picture on one page. The first pass is at commit `6f4b16974`, the second at `7a322dc58`; `sheet-round-1.webp` and `sheet-round-2.webp` show them.
 
@@ -73,7 +75,10 @@ Join 1:00, six games at 1:50 each, podium 0:45: 12:45 in all. Points by place: 1
 - Red means danger, and three of the sixteen seats wear red. A floor plate is dark and a warning is a solid glow, but it is worth watching.
 - Jump Start and Deflect need a short, steady delay between phone and television. That is not measured.
 - The cast's chest bolt leans the opposite way to the Joulz logo. It is drawn here as signed.
-- No name has been searched, "Spitfire" and "Blast Maze" included. Joe's adviser should clear them.
+
+## Names still to search
+
+The approval covers the games and their look, not the names. None has been searched, and Joe's adviser should clear all fourteen before any is used: Join the Storm, Decoys, Jump Start, Going Up, Brink, Gold Grab, Bluff, Hot Potato, Dead Still, Spitfire, Last Floor, Blast Maze, Ring Out and Deflect. Spitfire comes first, then Blast Maze and Last Floor, which are close to games people know.
 
 ## Rebuilding
 
