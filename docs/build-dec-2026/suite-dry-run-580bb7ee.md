@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 38 of 53 parts complete. So far 1142 check entries: 982 pass, 155 fail, 5 timeout.**
+**Progress: 41 of 53 parts complete. So far 1173 check entries: 1010 pass, 158 fail, 5 timeout.**
 
 ## This pass
 
@@ -16,7 +16,7 @@ The head has since moved again, to `0ad13d2b`. This pass stays on `580bb7ee`, so
 
 ## Early answer
 
-Of 1142 entries re-run so far, 160 fail or time out and 982 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1173 entries re-run so far, 163 fail or time out and 1010 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -185,6 +185,9 @@ Of 1142 entries re-run so far, 160 fail or time out and 982 pass. All the earlie
 | play29 | answer-board-size-check.ts | fail | 837 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there | same first line |
 | play-page-1 | hud-contrast-check.ts | fail | 197 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no | same first line |
 | play-theme-1 | theme-check.tsx@33/96 | fail | 228 s | FAIL lobby, dealing the rounds (guest) (tablet 820x1180): 1 problem(s), first: contrast 4.41:1 under 4.5 for "Guest" <span.rs-sub.jz-text-caption.leading-tight> (rgba(143, 155, 191, 1.000)) | On the light theme the tablet "Guest" label in the guest's lobby while rounds are dealt measures 4.41:1, under 4.5. Reads as the same tablet "Guest" contrast fault seen on cc1efa80; a real, small fault. | no | not seen |
+| play-theme-4 | theme-check.tsx@36/96 | fail | 218 s | FAIL light: lobby, dealing the rounds (host) (414x896 home-screen app): 19 problem(s), first: contrast 1.01:1 under 4.5 for "Lobby" <h1.rl-title> (rgba(11, 16, 32, 1.000)) | Light theme, host's lobby while the rounds are dealt (414x896): 19 texts, the dark 'Lobby' title first, measure 1.01:1, as if dark text sat on a dark screen. It failed the same way in the first attempt at an earlier head, so it repeats. Likely a real light-theme fault or a dark overlay during dealing; look at it on screen. | no | same first line |
+| play-theme-5 | theme-check.tsx@29/96 | fail | 228 s | FAIL lobby, dealing the rounds (host) (tablet 820x1180): 1 problem(s), first: contrast 4.23:1 under 4.5 for "Guest" <span.rs-sub.jz-text-caption.leading-tight> (rgba(143, 155, 191, 1.000)) | Host's lobby while rounds are dealt (tablet 820x1180): the 'Guest' line measures 4.17:1 against 4.5. Same screen family as the light-theme dealing failures, possibly the dealing overlay dimming the text; look at it on screen. | no | same first line |
+| play-theme-5 | theme-check.tsx@37/96 | fail | 215 s | FAIL light: lobby, dealing the rounds (guest) (414x896 home-screen app): 19 problem(s), first: contrast 1.01:1 under 4.5 for "Lobby" <h1.rl-title> (rgba(11, 16, 32, 1.000)) | Light theme, guest's lobby while rounds are dealt (414x896): 19 texts measure 1.01:1, the dark 'Lobby' title first. The host's version fails the same way, so this repeats: likely a real light-theme fault or a dark overlay during dealing. Look at it on screen. | no | same first line |
 
 ## Ten slowest checks
 
@@ -1529,7 +1532,7 @@ Of 1142 entries re-run so far, 160 fail or time out and 982 pass. All the earlie
 | theme-check.tsx@82/96 | pass | 254.1 s |
 | theme-check.tsx@90/96 | pass | 212.4 s |
 
-### play-theme-3 (6 of 12 run, 6 entries, 23.9 min)
+### play-theme-3 (complete, 12 entries, 47.2 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -1539,12 +1542,52 @@ Of 1142 entries re-run so far, 160 fail or time out and 982 pass. All the earlie
 | theme-check.tsx@27/96 | pass | 241.3 s |
 | theme-check.tsx@35/96 | pass | 231.7 s |
 | theme-check.tsx@43/96 | pass | 243.6 s |
+| theme-check.tsx@51/96 | pass | 229.1 s |
+| theme-check.tsx@59/96 | pass | 235.9 s |
+| theme-check.tsx@67/96 | pass | 228.9 s |
+| theme-check.tsx@75/96 | pass | 240.6 s |
+| theme-check.tsx@83/96 | pass | 243.2 s |
+| theme-check.tsx@91/96 | pass | 219.9 s |
 
-### play-theme-4 (0 of 12 run)
+### play-theme-4 (complete, 12 entries, 46.3 min)
 
-### play-theme-5 (0 of 12 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@4/96 | pass | 226.2 s |
+| theme-check.tsx@12/96 | pass | 254.4 s |
+| theme-check.tsx@20/96 | pass | 242.2 s |
+| theme-check.tsx@28/96 | pass | 229.4 s |
+| theme-check.tsx@36/96 | fail | 217.6 s |
+| theme-check.tsx@44/96 | pass | 226.6 s |
+| theme-check.tsx@52/96 | pass | 226.7 s |
+| theme-check.tsx@60/96 | pass | 222.1 s |
+| theme-check.tsx@68/96 | pass | 232.1 s |
+| theme-check.tsx@76/96 | pass | 252.1 s |
+| theme-check.tsx@84/96 | pass | 233.1 s |
+| theme-check.tsx@92/96 | pass | 213.6 s |
 
-### play-theme-6 (0 of 12 run)
+### play-theme-5 (complete, 12 entries, 45.7 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@5/96 | pass | 233.7 s |
+| theme-check.tsx@13/96 | pass | 246.2 s |
+| theme-check.tsx@21/96 | pass | 231.7 s |
+| theme-check.tsx@29/96 | fail | 228.0 s |
+| theme-check.tsx@37/96 | fail | 214.7 s |
+| theme-check.tsx@45/96 | pass | 220.0 s |
+| theme-check.tsx@53/96 | pass | 224.8 s |
+| theme-check.tsx@61/96 | pass | 225.5 s |
+| theme-check.tsx@69/96 | pass | 230.4 s |
+| theme-check.tsx@77/96 | pass | 239.6 s |
+| theme-check.tsx@85/96 | pass | 225.6 s |
+| theme-check.tsx@93/96 | pass | 219.6 s |
+
+### play-theme-6 (1 of 12 run, 1 entries, 4.2 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@6/96 | pass | 252.8 s |
 
 ### play-theme-7 (0 of 12 run)
 
