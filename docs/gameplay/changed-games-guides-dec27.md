@@ -102,3 +102,16 @@ digest. They are not live until Joe saves them, after the merge and deploy, from
 
 - Old: `trail: { speed: NUMBER_STANDARD.trail.speed, fullByS: NUMBER_STANDARD.trail.fullByS, bonus: NUMBER_STANDARD.trail.bonus },`
 - New: `trail: { speed: NUMBER_STANDARD.trail.speed, fullByS: TRAIL_TURNS_LEVELS.normal.fullByS, bonus: NUMBER_STANDARD.trail.bonus },`
+
+## Checks
+
+Run on this branch with the batch merged in (f5cc514be).
+
+- **Pass** (85, plus the type check): arcade-fx-check, arcade-phone-notes-check, ascend-agreed-check, ascend-discs-check, blueprint-check, blueprint-checked-check, blueprint-kept-check, box-figures-check, brand-copy-check, breaker-standard-check, breaker16-check, cards-check, cards-board-check, cards-levels-check, category-pool-check, codebreaker-probes-check, cross18-check, cross19-check, cups-check, curling-check, depth-ascend-check, depth-wordsearch-check, design-lint-check, desktop-buttons-check, desktop-geometry-check, downhill-check, feel-callout-levels-check, flip-cave-check, flip-levels-check, flip-pairs-check, flip-rev11-check, game-catalogue-check, game-controls-check, game-guide-check, game-identity-check, game-page-poster-check, help-scroll-check, homerun-innings-check, ink-anchor-check, ink-flex-check, intro-category-line-check, intro-demo-check, intro-score-text-check, level-clocks-check, lookout-play-check, mahjong-bridges-check, mahjong-two-check, no-side-effect-imports-check, number-ballpark-bulls-check, number-pyramid-check, number-pyramid-partial-check, offline-art-check, partial-credit-check, pipeline-auto-check, practice-challenge-fit-check, practice-goals-check, push-walk-check, puzzles-a-check, reactor3-check, retro-summary-check, reveal-palette-check, reveal-score-check, round-end-check, round-max-check, shared-box-check, small-text-check, sound-manifest-check, sound-moments-check, sound-nov-2026-check, sound-retheme-check, sound-review-fixes-check, speed-levels-check, staged-demos-check, storm-three-check, strategy-intro-replay-check, swerve-auto-check, tile-frame-check, tile-scenes-check, trail-check, trail-excursion-check, turntable-gears-check, turntable-trains-check, turntable-turns-check, wordsearch-check, wordsearch-levels-check. arcade-fx-check ran in its six parts. cards-levels-check failed first, on a generated file I had edited by hand; its source was changed and it passed again.
+- **Fail, the same on the untouched batch** (4):
+  - practice-challenges-check: Sudoku's and Exact's speed goals (2 of 2,744).
+  - cards-levels-order-check: Summit's Expert is not clearly below Hard.
+  - deal-identity-check: 16 rooms differ from `main`.
+  - moments-intro-check: one of The Reactor's intro chips drops its word at 375×667 when squeezed.
+- `game-guide.ts`, `tile-scenes.ts` (tiles and posters) and `reveal-palette.ts` were run; `practice-stamps.ts --check` says the stamps are current.
+- The full suite was not run. Nothing was tried on a phone.
