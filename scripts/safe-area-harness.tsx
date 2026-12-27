@@ -379,7 +379,10 @@ async function challengeStatusFn() {
 }
 
 /** The device's last room for the Play tab's Rejoin card (H.rejoin; none: not found). */
-const SUPABASE = inert();
+const INERT = inert();
+/** The inert client, signed in: its session reads as this device's with no error (27 Dec 2026: ensureSession stops on an error, and the inert client's was truthy). */
+const AUTH = new Proxy(INERT as object, { get: (_t, k) => (k === "getSession" ? async () => ({ data: INERT, error: null }) : (INERT as Record<PropertyKey, unknown>)[k]) });
+const SUPABASE = new Proxy(INERT as object, { get: (_t, k) => (k === "auth" ? AUTH : (INERT as Record<PropertyKey, unknown>)[k]) });
 async function fetchDuelByCode(code: string) {
   await slow();
   const r = H.rejoin;
@@ -389,7 +392,7 @@ async function fetchDuelByCode(code: string) {
 async function fetchPlayers() {
   const r = H.rejoin;
   // The device's own row carries the stand-in session's id (the inert client's), as currentUserId reads it.
-  return Array.from({ length: r?.players ?? 0 }, (_, i) => ({ player_slot: i + 1, status: "active", user_id: i === 0 ? SUPABASE : `u${i}` }));
+  return Array.from({ length: r?.players ?? 0 }, (_, i) => ({ player_slot: i + 1, status: "active", user_id: i === 0 ? INERT : `u${i}` }));
 }
 async function challengeInfoFn() {
   if ((window as unknown as { __harnessLookupFails?: boolean }).__harnessLookupFails) throw new Error("harness: the lookup failed");
