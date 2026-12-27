@@ -448,7 +448,7 @@ function winFinish(c: Ctx, s: ObState, hall: ObHall, at: Look, p: number): void 
   }
 }
 
-/** One frame of the world, 390 by 720 px, on a canvas of `size`. */
+/** One frame of the world (OB_W by OB_H) on a canvas of `size`. */
 export function drawOnebolt(c: Ctx, s: ObState, size: CanvasSize, outcome: { p: number; outcome: RoundOutcome } | null = null): void {
   preloadActionArt("onebolt");
   const k = size.width / OB_W;

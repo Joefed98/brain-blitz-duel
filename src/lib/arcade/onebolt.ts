@@ -26,9 +26,9 @@ export const BOLT_REV = 1;
 export const BOLT_REV_DEALT = BOLT_REV;
 
 const P = 256;
-/** The world, px. The hall is the floor inside the walls; the row above it is the readout's. */
+/** The world, px. The hall is the floor inside the walls; the row above it is the readout's, and the deck shows for a little below. */
 export const OB_W = 390;
-export const OB_H = 720;
+export const OB_H = 735;
 export const OB_LEFT = 6;
 export const OB_RIGHT = 384;
 export const OB_TOP = 34;
