@@ -13,3 +13,6 @@ the build. Every difference is listed in [the differences page](../../../build-d
 | [box-win.jpg](box-win.jpg) | The box | The box is scaled to fit; the button stays 44 px high |
 | [box-loss-charges.jpg](box-loss-charges.jpg) | The box | The box is scaled to fit; the button stays 44 px high |
 | [box-loss-clock.jpg](box-loss-clock.jpg) | The box | The box is scaled to fit; the button stays 44 px high |
+
+[new-look.jpg](new-look.jpg) is the game's new setting in one sheet (Joe, 27 Dec 2026): intro, play, win, loss, box, tile and poster at
+both sizes. The other sheets keep the mock-up beside the build for the layout; its dark colours are the ones Joe replaced.
