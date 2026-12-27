@@ -2,13 +2,18 @@
 
 For Joe. Work from the top down. Everything you need is on this page.
 
+> **Not the final page yet. Don't start the suite or the deploy from it while this box is here.**
+> Twelve new games, four small pull requests and the Joulz cast are still going into the batch. Everything below was checked at commit `2827902c2`.
+> When the captain gives the last commit, Claude updates these and takes the box away: the commit, the **37** migrations, the **107** games, the **321** stars, the list of checks that may fail, and the phone checklist.
+
 **In short**
 
-- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). When this page was written its newest commit was `ef82be091`.
+- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `2827902c2`.
 - Live now is build `591e720f81`. **That is the version to go back to.**
-- It carries **37 database migrations**. The pull request's text says fourteen. That text is old. Thirty-seven is right.
+- It carries **37 database migrations**.
 - 107 games are playable after it. All 107 differ from live. Slider and Flash are retired.
 - Merging puts nothing live. Only the deploy command does.
+- Old and new versions don't mix. The steps marked **Check** keep them apart. Don't skip one.
 
 **Contents:** [Part 1: the commands](#part-1-the-commands-in-order) · [Part 2: the 37 migrations](#part-2-the-37-migrations-in-order) · [Part 3: the switches](#part-3-the-switches) · [Part 4: if something fails](#part-4-if-something-fails-part-way) · [Part 5: going back](#part-5-going-back-to-the-last-version) · [Part 6: the phone checklist](#part-6-the-phone-checklist)
 
@@ -68,14 +73,15 @@ cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
 
 **Some lines may well fail.** These were failing, or waiting for your word, when the batch's reports were written. Some have been fixed since. A name on this list is not a surprise. It still needs your yes before you go on.
 
-- Rooms and app: `room-extras`, `app-shell`, `celebrations`, `countdown-preview`, `moments-intro`, `beat-hold-browser`, `goal-line`
-- Fit on the screen: `no-wrap` (the final round's result), `arcade-device-bottom`, `bottom-clearance`, `answer-board-size`, `puzzle-frame`, `desktop-fairness` (Cue Ball)
-- Games: `fission-repeat`, `pattern-redesign-gravity-browser`, `pattern-overhaul-iceslide-levels` (Skid), `arena-world`
-- Speed and size: `arcade-lowend` (Tilt), `arcade-fill` (Slipstream), `offline-check` (the offline pack is 64.3 MB against a 64 MB limit), `chat-report` (memory)
+- **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `no-clock-ui`, `three-switch`, `three-tilt-browser`, `arcade-lowend` (Tilt)
+- **Fit on the screen:** `arcade-room-practice`, `arcade-device-bottom` (parts 1 to 4), `arcade-play` (parts 1 to 4), `fission-repeat`, `moments-intro` (The Reactor), `desktop-layout` (Touchdown), `answer-board-size`, `arena-world`
+- **Old pictures or old words:** `celebrations`, `score-row-other`, `captain-joulz`, `beat-hold-browser`, `reveal-beat` (Box Six), `countdown-preview`
+- **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro)
+- **Size:** `offline-check` (part 1: the offline pack is 65.4 MB against a 64 MB limit)
 
 A failing name that is **not** on this list is news. Stop and send it to Claude.
 
-**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit. These fast ones were failing or unsettled in the reports: `room-settings`, `practice-challenges`, `round-engine-parity`, `reduced-motion-end`, `deal-identity` (part 4), `sports-demos` (Curl Champ), `attention-redesign-ladder` (Labyrinth), `server-functions`, `security-hardening`.
+**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit. These fast ones were failing in the captain's report: `room-settings`, `deal-identity` (part 4), `practice-challenges`, `round-engine-parity`, `cards-levels-order` (Summit), `depth-topup` (part 1), `logic-1-steps`, `strategy-overhaul` (Coral Pop).
 
 ## Step 2: merge
 
@@ -115,17 +121,76 @@ Look for three things.
 
 - `Would apply 37:` and then the names, in the order in Part 2. If the number isn't 37, stop and ask Claude.
 - No line that says `Refused`.
+- `Total Upload` under `65536 KiB`. It was about 36,900. Ignore the gzip figure and the line that says `10 MB gzip`: that was Cloudflare's old limit, and today only the full size counts.
 - The end: `Rehearsal passed for … Nothing was applied to the database and nothing was deployed.`
 
-## Step 4: deploy
+## Step 4: three checks just before you deploy
 
-Pick a moment when **no rooms are open** and nobody is in a Ranked match. A phone in the middle of a game when the version changes can lose that game.
+Do these in one go, right before step 5. The three questions to the database only look. They change nothing. For the database ones: Supabase → the London project → SQL Editor → paste → Run.
 
-To see if anyone is playing: Supabase → the London project → SQL Editor → paste this → Run. It only looks. `0` means go.
+### Check A: the live games server is not on the public site
+
+This is the separate Worker called `joulz-live`. It should never have been deployed. If it were on the public site, one of its doors would be open even with every live switch off.
+
+1. Cloudflare → **Workers & Pages**. **Right:** there is no `joulz-live` in the list. Go to 3.
+2. If it is there: open it → **Settings** → **Domains & Routes**. **Right:** no route and no domain, and `workers.dev` and Preview URLs are off.
+3. Cloudflare → the **joulz.uk** domain → **Workers Routes**. **Right:** no row names `joulz-live`, and no row starts with `joulz.uk/live`.
+
+Then ask the site itself:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://joulz.uk/live/health
+```
+
+**Right:** `404`. That was the answer on 27 December.
+
+**Wrong** (a route is there, or it prints `200`): don't deploy yet. Remove that one route: **⋯** on its row → Delete. Turn `workers.dev` off if it is on. Leave the Worker itself alone, and leave every route that points to `joulz`. Wait a minute and ask the site again. If it still isn't `404`, stop and send Claude a picture of the page.
+
+### Check B: the retired games list, before the migrations
+
+Two migrations stop if a game they don't expect is on the retired list. This looks first. It changes nothing.
 
 ```sql
-SELECT count(*) FROM public.duels WHERE status IN ('waiting', 'countdown', 'in_progress') AND disbanded_at IS NULL AND coalesce(phase_started_at, created_at) > now() - interval '30 minutes';
+SELECT cardinality(retired) AS retired_games,
+       star_total,
+       ARRAY(SELECT unnest(retired) EXCEPT SELECT unnest(ARRAY['codeword', 'countup', 'dig', 'dual', 'equation', 'golfsol', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'reaction', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'symscan', 'tiles', 'wordfall'])) AS unexpected
+  FROM public.game_retirement;
 ```
+
+**Right:** one row: `22`, `327`, and `unexpected` empty (`{}` or `[]`).
+
+| Wrong answer | Do this |
+| --- | --- |
+| `unexpected` has a name in it | **Don't deploy.** The migrations would stop part way. Send Claude the row. Don't edit the list. |
+| `unexpected` is empty, but a number is different | Safe to go on. The migrations write the right list. Send Claude the row afterwards. |
+| `unexpected` is only `wordslide`, with `24` and `321` | Right too, but only on a second try, after a deploy that stopped part way. `wordslide` is Slider. Go on. |
+| No row, or an error | **Don't deploy.** Send Claude what it says. |
+
+### Check C: nobody is playing
+
+A phone in the middle of a game when the version changes can lose that game. An old phone in a new Ranked match may never see Ready. Tell your friends first. You can send them this:
+
+> Joulz is updating. Please finish your game, stop any Ranked search and close the app. I'll say when it's back. Then open it, refresh once, and only then play.
+
+Then look:
+
+```sql
+SELECT (SELECT count(*) FROM public.duels WHERE status IN ('waiting', 'countdown', 'in_progress') AND disbanded_at IS NULL AND coalesce(phase_started_at, created_at) > now() - interval '30 minutes') AS rooms,
+       (SELECT count(*) FROM public.mm_queue WHERE match_id IS NULL) AS ranked_searches,
+       (SELECT count(*) FROM public.mm_matches WHERE kind = 'live' AND status IN ('playing', 'settling')) AS ranked_matches;
+```
+
+**Right:** `0`, `0`, `0`.
+
+| Wrong answer | Do this |
+| --- | --- |
+| `rooms` is not 0 | Wait for the game to end and look again. An empty room drops off after 30 minutes. |
+| `ranked_searches` is not 0 | Someone is searching, or closed the app during a search. Ask them to press Cancel. If nobody is searching, it is a leftover. Go on, but be strict about step 7: the update makes a leftover look fresh for ten seconds. |
+| `ranked_matches` is not 0 | Someone may be in a match. Wait. If everyone says they have stopped and it hasn't changed in 30 minutes, it is a stuck one. Go on. |
+
+**From now until step 7, nobody plays Ranked. That includes you.** Ranked has no off switch that works without a deploy, so this is a promise between the few of you who have it.
+
+## Step 5: deploy
 
 ```bash
 bash scripts/deploy-local.sh ~/.joulz/deploy.env
@@ -141,7 +206,9 @@ It lists the migrations again and stops at `Type DEPLOY to continue:`. Type `DEP
 - `The Worker still has its secrets`
 - `Deployed …` as the last line
 
-## Step 5: check that it is live
+**Write down the time.** You need it in step 7.
+
+## Step 6: check that only the new version answers
 
 ```bash
 curl -s https://joulz.uk/health
@@ -150,9 +217,63 @@ curl -s https://joulz.uk/health
 - It should say `"ok":true` and `"db":"ok"`.
 - `build` should be the new commit, not `591e720f81`.
 
-Now do **the first five minutes** in Part 6 before anything else.
+Now ask twenty times, over about a minute. An old copy of the server can still answer now and then.
 
-## Step 6: save the new intro demos
+```bash
+for i in $(seq 1 20); do curl -s https://joulz.uk/health | grep -o '"build":"[^"]*"'; sleep 3; done | sort | uniq -c
+```
+
+**Right:** one line, with `20` and the new commit.
+
+**Wrong** (`591e720f81` is there too): wait five minutes and run it again. If it is still there after 15 minutes, look at Cloudflare → Workers & Pages → **joulz** → **Deployments**. The newest version should be on 100%. If it isn't, send Claude a picture. Nobody plays until this is right.
+
+Now do **the first five minutes** in Part 6 on your own phones, all but the Ranked line. Refresh each phone first.
+
+## Step 7: ten minutes later, open the doors
+
+Wait until **ten minutes** after the last time you saw the old commit. If you never saw it, count from the time you wrote down.
+
+### Check D: the retired games list, after the old server has stopped
+
+An old copy of the server can write its old list back as it stops. That would bring Flash and Slider back into the star total. First open **You** on your phone, so the new server looks at the stars. Then:
+
+```sql
+SELECT cardinality(retired) AS retired_games,
+       star_total,
+       retired @> w.list AND retired <@ w.list AS list_is_right
+  FROM public.game_retirement,
+       (SELECT ARRAY['codeword', 'countup', 'dig', 'dual', 'equation', 'golfsol', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'reaction', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'symscan', 'tiles', 'wordfall', 'wordslide'] AS list) AS w;
+```
+
+**Right:** `24`, `321`, `true`.
+
+**Wrong** (most likely `22`, `327`, `false`): the old list was written back. No stars are lost, but totals and some badges would count wrongly. Paste this to put it right:
+
+```sql
+SELECT public.game_retirement_sync(ARRAY['codeword', 'countup', 'dig', 'dual', 'equation', 'golfsol', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'reaction', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'symscan', 'tiles', 'wordfall', 'wordslide'], 321);
+```
+
+It answers `true`. Wait ten minutes and run check D again.
+
+- Right this time: done.
+- Wrong again: an old server is still running somewhere. Send Claude both rows and the time. Friends can still play, but don't trust star totals yet.
+
+### Let your friends back in
+
+1. Send them: "It's back. Open Joulz, refresh once, then play."
+2. **Refresh** means: close the app fully and open it again. In a browser, reload the page.
+3. To be sure of a phone: **You → Settings → About → Build**. It should start with the new commit. If a second line called **Server** shows, that phone is still on the old version. Close it and open it again.
+4. **Someone can't refresh?** They don't join a room or a Ranked match until they can. An old phone plays the old rules, and its score won't match what the server gives.
+
+### Open Ranked
+
+Ranked is safe once step 6 was right, ten minutes have passed, and both phones show the new build.
+
+Now do the **Ranked** line of the first five minutes, with two tester accounts. **Right:** you find each other, both see Ready, and both see the same board.
+
+**Wrong** (you are matched with someone who isn't there, or one phone sticks on the title with no Ready): both press Leave. Check the build on both phones. Try once more. If it happens again, everyone stays out of Ranked, and you send Claude the time and both names. The rest of the app can stay up.
+
+## Step 8: save the new intro demos
 
 Do this only after the deploy, and only when you are happy to stay on the new version. The old version may not be able to use the new demos.
 
@@ -229,7 +350,7 @@ It should end with `All scripts passed (save)`.
 | 36 | `20261227110000_round_deal_at_countdown` | A Ranked board can't be read before the 3-2-1. | Leave it |
 | 37 | `20261227120000_seen_puzzles` | Ranked avoids boards the players have met before. | Leave it |
 
-**Why 31 is the one to watch.** It takes away access that phones had, across the whole database. Numbers 34 and 36 do the same for chat and for Ranked boards only. If one went wrong you would see it straight after the deploy: a room that won't load, empty chat, or an intro with no demo. Steps 6 and 7 of the first five minutes test it.
+**Why 31 is the one to watch.** It takes away access that phones had, across the whole database. Numbers 34 and 36 do the same for chat and for Ranked boards only. If one went wrong you would see it straight after the deploy: a room that won't load, empty chat, or an intro with no demo. Lines 6 and 7 of the first five minutes test it.
 
 **What was tested.** All 192 migrations, these 37 included, were applied to an empty test database here, and they went through cleanly. They were **not** tried on the live one. The rehearsal in step 3 lists them against live. It doesn't run them there.
 
@@ -266,7 +387,7 @@ Leave all of these alone. Each needs a code change and a deploy, so none can com
 
 | What | Name in the code |
 | --- | --- |
-| Live games against each other | `LIVE_FIELD_ENABLED`, `LIVE_PUCK_RUSH_ENABLED` |
+| Live games against each other | `LIVE_FIELD_ENABLED`, `LIVE_PUCK_RUSH_ENABLED`, `BLOCKZONE_LIVE_ENABLED` |
 | Live crowd and show channel | `LIVE_CROWD_ENABLED`, `SHOW_CHANNEL_ENABLED` |
 | Party rooms | `PARTY_ROOMS_ON` |
 | Room formats | `ROOM_FORMATS_ON` |
@@ -279,7 +400,7 @@ Leave all of these alone. Each needs a code change and a deploy, so none can com
 | Google and Apple sign-in | `GOOGLE_SIGN_IN_ENABLED`, `APPLE_SIGN_IN_ENABLED` |
 | The bell on Home | `HOME_BELL` |
 
-- **Don't deploy the live games Worker** (the `workers/live` folder). It has never been deployed, and nothing uses it yet.
+- **Don't deploy the live games Worker** (the `workers/live` folder). It has never been deployed, and nothing uses it yet. Check A in step 4 makes sure.
 - Ranked, tournaments, the shop, the pass and Plus still show for **tester accounts only**. Use your own account (#0001) to try them. A friend without a tester account won't see them. That is right.
 
 ---
@@ -309,14 +430,15 @@ It says `Failed:` with one file name, then `the Worker was NOT deployed`.
 - That file left nothing behind. It is all or nothing.
 - The files before it are in, and stay in.
 - The files after it were not tried.
-- **Players are still on the old version, and it should keep working.** Open https://joulz.uk and play one round to be sure.
+- **Everyone stays out of Ranked** until the new version is live. The old server doesn't keep a search alive in the changed database.
+- **Players are still on the old version, and it should keep working.** Open https://joulz.uk and play one Practice round to be sure.
 
 What to do:
 
 1. Copy the file name and the message to Claude.
 2. Don't edit the database by hand. Don't delete anything from its list of migrations.
 3. Claude fixes that file in a pull request. You merge it.
-4. Update `main`, rehearse, then run the deploy again. It skips what is already in and carries on from the failed one.
+4. Update `main`, rehearse, do step 4's checks again, then run the deploy again. It skips what is already in and carries on from the failed one.
 
 **If it says the request timed out or got no answer**, the file may have gone in anyway. Run the rehearsal and see how many it `Would apply`. That number is what is really left.
 
@@ -328,7 +450,8 @@ bash scripts/deploy-local.sh ~/.joulz/deploy.env --rehearse
 
 It says `wrangler deploy (the migrations above were applied; the Worker is unchanged)`.
 
-- Players are still on the old version, now on the newer database. That is safe for a while.
+- Players are still on the old version, now on the newer database. Rooms and Practice should keep working for a while. **Everyone stays out of Ranked.**
+- Check D will say `24`, then may go back to `22`. That is the old server doing its job. Leave it until the new version is live.
 - Run the same deploy command again. This time it says `Nothing pending.` and goes on to the deploy.
 - If it mentions `10000` or `403`, the Cloudflare token is the problem. Make a new one as in the table above.
 
@@ -363,13 +486,15 @@ curl -s https://joulz.uk/health
 **What happens next**
 
 - The 37 migrations stay. Don't try to take them out.
-- Flash and Slider come back by themselves.
+- Flash and Slider come back by themselves. Check D goes back to `22` and `327`. For the old version that is right, so don't run the fix.
+- **Everyone stays out of Ranked** until the new version is back.
+- **Everyone refreshes again** before they play.
 - Accounts, coins, ratings and results stay as they are.
 - A phone picks the old version up the next time it changes screen. It may show "That one's on us" once. Refresh fixes it.
 - **Start new rooms.** A room, a Daily or a friend challenge made while the new version was up may play or score wrongly on the old one. The Daily puts itself right at the next midnight.
 - If you had already saved the new demos, some intros may show a still picture. Nothing else is touched.
 
-**Then leave the deploy command alone.** `main` still holds the batch, so running it would put the new version straight back. When Claude has fixed `main`, start again at step 3.
+**Then leave the deploy command alone.** `main` still holds the batch, so running it would put the new version straight back. When Claude has fixed `main`, start again at step 3, and do every check again.
 
 **Restoring the database is the last resort.** It goes back to the last daily backup, and everything players did since is lost. Talk it through first.
 
@@ -379,8 +504,9 @@ curl -s https://joulz.uk/health
 
 Nothing below was tried on a phone when this page was written. Shortest list first.
 
-**Two things that will save you time**
+**Three things that will save you time**
 
+- **Refresh every phone first.** You → Settings → About → Build should start with the new commit.
 - **Make a new room.** A room opened before the deploy keeps the old rules.
 - **Today's Daily may still be the old one.** If anyone opened it before the deploy, it stays as it was. Tomorrow's is dealt on the new rules.
 
@@ -396,7 +522,7 @@ If something is wrong, write down the game, the level, the score and what you di
 6. **Make a room and join it from a second phone.** Send a chat message each way. Both phones see both.
 7. **Play that room to the end.** Three rounds is enough. Both phones get the same games, the scores agree, and the final screen shows.
 8. **Open the Daily and finish it.** The result shows and can be shared.
-9. **Find a Ranked match** with two tester accounts. You see the search, "Match found", then the round.
+9. **Find a Ranked match** with two tester accounts. **Not before step 7.** You see the search, "Match found", then the round.
 10. **Open a private browser window at joulz.uk.** You get the first-time welcome: Puzzle or Arcade, an easy first game, your name, then "What next?".
 
 **If 1, 3, 4, 6 or 7 fails, go back (Part 5).** The others can wait for a fix.
@@ -438,6 +564,25 @@ Try these first. Their How to play pages are new too, and should match what you 
 1. Home Run: is being out for hitting a bad ball fair?
 2. Mahjong Solitaire: is 75 seconds enough?
 3. Rainbow Bridge: is 75 seconds enough above Easy?
+
+## The 12 new games (Practice only)
+
+**Only in this deploy if the captain merges them.** Claude checks these lines again at the last commit. Find each one in Practice. None should turn up in a room, the Daily or Ranked. Most have stand-in sounds or none yet, some show a still picture in place of a demo, and their challenges pay no coins.
+
+- [ ] **Past Lives** (Action, 75 s). Run about collecting power cells. Each finished life runs again beside you as a ghost. Try a tidy first life, then a messy one, and feel the difference.
+- [ ] **Return to Sender** (Action, 75 s). Hold to open a gravity well and swing a missile round. Lift to throw it. Try to sink a ship with its own missile.
+- [ ] **One Bolt** (Action, 75 s). Hold and drag to bend the lightning through every robot in one go. Let go to strike straight. Only a strike breaks a glass dome.
+- [ ] **Stampede** (Action, 75 s). Drag to steer your squad, hold to bunch up, lift to spread out. Try splitting them between two gates.
+- [ ] **Hit Me** (Cards & Board, 75 s). Flick cards to four guns. Exactly 21 fires by itself. Go over and the gun jams for 5 s. Tap a gun to fire early.
+- [ ] **One Match** (Logic). Five boards of bombs, one match each. Find the bomb that sets off all the rest. The match burns for 17 s.
+- [ ] **Tight Fit** (Pattern). Swipe to turn the crystal until its outline fits the hole in the wall. Hold to charge. Tap left or right to spin it.
+- [ ] **Swallow the Sun** (Retro, 75 s). Eat worlds smaller than you. Skim past a bigger one to peel it down. Touch the sun too early and it is over.
+- [ ] **Flail** (Retro, 75 s). No guns, only a spiked ball on a chain. Circle to build speed. Your own ball can hurt you from Normal up.
+- [ ] **Who Blows First** (Number). Each bomb's number changes once a second. Cut the one that will blow next, as late as you dare.
+- [ ] **Fragile** (Speed, 60 s). Flick glass globes to keep them up until they glow gold, then through the ring. The more you keep up, the faster they fill.
+- [ ] **Bring It Down** (Strategy, 75 s). Swipe a tower to topple it into the next. Swipe a rocking one with its lean to send it further. Miss the green homes.
+
+For each: does it look like the mockup you liked, and would you play it again? The names still need your adviser.
 
 ## The other 85 games
 
