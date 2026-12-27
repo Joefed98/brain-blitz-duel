@@ -6,7 +6,7 @@ Made by `bun scripts/shots/signed-compare.ts onebolt`. The signed pack has 390x8
 **The colours are Joe's of 27 December 2026, not the mockup's:** steel grey and electric yellow, so no two new games look alike. The
 mockup is navy with blue lamps, violet posts and domes, and blue wired robots. In the build:
 
-- the floor is riveted steel plate with some tread plate, yellow lamps in its seams, and a hazard strip under the hall;
+- the floor is riveted steel plate with some tread plate, yellow lamps in its seams, and a hazard strip under the hall (out of view at 375x667);
 - posts are black rubber with a hazard-yellow band; domes are clear glass in a white ring, their steel half bright steel;
 - a robot is red until it is wired, then yellow, and the line through them, the sparks and the counters are yellow too;
 - a lost hall's lamps go red as before; the box has steel rails, black and yellow posts and yellow figures.
