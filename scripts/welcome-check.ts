@@ -135,10 +135,11 @@ const scenarios: Record<string, (o: NewPhone, tag: string) => Promise<void>> = {
     ok((await page.locator("[data-ascend-spot] .ascend-coin.is-done, [data-ascend-spot] .ascend-coin[data-state='done']").count()) === 0, `${tag}: no coin is found for them`);
     await makeMove(page, "puzzle");
     await page.waitForSelector(guide("ready"));
-    ok(/Now all 16, lowest first You get a minute\. Go/.test(await text(page)), `${tag}: That's it, all 16, a minute, Go`);
+    // ascendRev 3 (#989, 26 Dec 2026): Ascend on Easy is a 40-second round, where it was a minute.
+    ok(/Now all 16, lowest first You get 40 seconds\. Go/.test(await text(page)), `${tag}: That's it, all 16, 40 seconds, Go`);
     await go(page);
     const left = await secondsLeft(page);
-    ok(left >= 55 && left <= 60, `${tag}: the round's whole minute starts on Go (${left} s left)`);
+    ok(left >= 35 && left <= 40, `${tag}: the round's whole 40 seconds start on Go (${left} s left)`);
     await climb(page);
     const box = page.locator("[data-round-end-box] button:not([disabled])").first();
     await box.waitFor({ timeout: 30_000 });

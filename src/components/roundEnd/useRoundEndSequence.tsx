@@ -66,6 +66,8 @@ export interface RoundEndInput {
 export interface RoundEndView {
   /** Keep the play screen up, at full brightness, and hold the reveal back. */
   holding: boolean;
+  /** Held with nothing to play yet: the finish starts once the score says how the round ended. */
+  waiting: boolean;
   /** This round had its sequence, and it is over. */
   finished: boolean;
   /** The performance box, for the play area's overlay; null otherwise. */
@@ -82,7 +84,7 @@ const CLOCK_OUT_MS = 250;
  */
 const BUZZER_SEND_MS = 600;
 
-const IDLE: RoundEndView = { holding: false, finished: false, layer: null, clockMs: null };
+const IDLE: RoundEndView = { holding: false, waiting: false, finished: false, layer: null, clockMs: null };
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
@@ -190,6 +192,7 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   const clockOut = roundEndFacts(key).ended?.by === "clock" || ranOut || (left ?? 0) <= (outcome?.result === "loss" ? BUZZER_SEND_MS : CLOCK_OUT_MS);
   return {
     holding,
+    waiting: holding && state.phase === "wait",
     clockMs: !holding || left === null ? null : clockOut ? 0 : left,
     finished: state.phase === "done",
     layer:
