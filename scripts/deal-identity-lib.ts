@@ -194,10 +194,10 @@ export interface DealIdentity {
 }
 
 /** One variant's deals: every game on each seed, banked (a room or practice seed) and live (no bank seed). */
-export function variantDigests(name: string, pin: ((on: boolean) => unknown) | null, seeds: readonly number[], deals: Record<string, string>): void {
+export function variantDigests(name: string, pin: ((on: boolean) => unknown) | null, seeds: readonly number[], deals: Record<string, string>, types: readonly PuzzleType[] = TYPES): void {
   pin?.(true);
   try {
-    for (const type of TYPES) {
+    for (const type of types) {
       for (const seed of seeds) {
         deals[`${name}|${type}|${seed}|b`] = dealDigest(type, seed, true);
         deals[`${name}|${type}|${seed}|l`] = dealDigest(type, seed, false);

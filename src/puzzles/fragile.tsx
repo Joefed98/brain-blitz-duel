@@ -7,7 +7,7 @@
 import { useMemo, useRef } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
-import { CardStill } from "@/components/puzzles/CardStill";
+import { ActionStill } from "@/components/puzzles/ActionStill";
 import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
@@ -37,8 +37,7 @@ export function fragileIntroState(): FragileState {
 }
 
 function IntroExample() {
-  preloadActionArt("fragile");
-  return <CardStill width={FR_W} height={FR_H} shownW={190} caption="Flick every globe up. Send the gold ones through the ring." draw={(ctx, size) => drawFragile(ctx, fragileIntroState(), size, null, false)} />;
+  return <ActionStill game="fragile" width={FR_W} height={FR_H} shownW={190} caption="Flick every globe up. Send the gold ones through the ring." draw={(ctx, size) => drawFragile(ctx, fragileIntroState(), size, null, false)} />;
 }
 
 /* ---------------------------------- Stage ---------------------------------- */

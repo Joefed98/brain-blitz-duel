@@ -7,7 +7,7 @@
 import { useMemo, useRef } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
-import { CardStill } from "@/components/puzzles/CardStill";
+import { ActionStill } from "@/components/puzzles/ActionStill";
 import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
 import { actionGlow, preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
@@ -43,8 +43,7 @@ export function bringdownIntroState(): BringdownState {
 }
 
 function IntroExample() {
-  preloadActionArt("bringdown");
-  return <CardStill width={BD_W} height={BD_H} shownW={190} caption="Swipe a tower to topple it into the next. Keep the chain going." draw={(ctx, size) => drawBringdown(ctx, bringdownIntroState(), size, null, false)} />;
+  return <ActionStill game="bringdown" width={BD_W} height={BD_H} shownW={190} caption="Swipe a tower to topple it into the next. Keep the chain going." draw={(ctx, size) => drawBringdown(ctx, bringdownIntroState(), size, null, false)} />;
 }
 
 /* ---------------------------------- Stage ---------------------------------- */

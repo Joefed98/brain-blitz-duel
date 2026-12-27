@@ -11,9 +11,11 @@ same one scaled down. Each item ends with why it is so. Nothing here has been si
 2. **The towers stand inside the edges.** The mock-up lets some run off the side of the screen. *So every one can be swiped.*
 3. The windows are the same three colours but dimmer on the towers in the middle, where little wall shows.
 4. **Steel towers have a white frame with a cross.** One falls only the way it leans, whatever hits it (Hard has one a
-   block from the second, Expert up to two). *New rule for a higher ceiling; not in the mock-up.*
-5. **An arrow shows where a tower that leans will fall.** *New rule for a higher ceiling; not in the mock-up.*
-6. **The charges are 3 on Easy and Normal, 2 on Hard and Expert.** The mock-up shows 2 throughout. *Joe's pitch, tuned.*
+   block from the second, Expert up to two). From
+   Normal up, some gaps can be crossed only by a tower that falls the way it leans. *New rules for a higher ceiling.*
+5. **The roof frames are four neon colours** (cyan, pink, violet, green), one to a tower. The mock-up's are mostly white, with a
+   few in colour. *So neighbouring towers are told apart where they stand close.*
+6. Our shot is from the second block and the mock-up's from the third, so fewer dots are lit and the score is lower.
 7. The homes are the same green houses, with the same frame. Easy has one in its last two blocks only.
 8. The smoke along a fallen chain is lighter, so the rubble and the windows show through.
 9. The city's streets, parks and car parks lie in a slightly different order. *One city, large enough for a wide screen.*
