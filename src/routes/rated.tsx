@@ -340,7 +340,7 @@ function RatedScreen() {
         body={abortLine(a.leaverNames, a.youLeft)}
         action={a.youLeft ? { label: "Back home", onClick: () => void navigate({ to: "/" }) } : { label: "Search now", onClick: () => again(a.pick, a.format) }}
         data-rated-screen="aborted"
-        data-rated-abort={a.youLeft ? "you-left" : "they-left"}
+        data-rated-abort={a.youLeft === "dropped" ? "you-dropped" : a.youLeft ? "you-left" : "they-left"}
       >
         {/* The wait after set-up leaves applies to the leaver, so only they are told (Joe, 13 Nov 2026). */}
         {a.youLeft ? (
