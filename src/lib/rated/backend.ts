@@ -227,9 +227,9 @@ export interface RatedResult {
   moved: readonly RatingKey[];
   /**
    * A match ended by a player leaving (W3b's forfeit, Joe 12 Nov 2026): who left (by name) and whether it was you; null
-   * for a match played out.
+   * for a match played out. `youDropped`: you never pressed Leave, your connection was gone too long.
    */
-  ending: { kind: "forfeit"; leaverNames: string[]; youLeft: boolean } | null;
+  ending: { kind: "forfeit"; leaverNames: string[]; youLeft: boolean; youDropped?: boolean } | null;
   /**
    * How this match moved the tier (Stage 7 PR 3): W3a's `tier.before` against `tier.after` (tierDisplay's tierMove);
    * null in placement, when nothing moved or the tier and division are unchanged.
