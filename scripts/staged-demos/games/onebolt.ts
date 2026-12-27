@@ -63,19 +63,19 @@ export default (async (d) => {
   await d.clip("Wire them all and the hall blows", async () => {
     await fly(() => false);
     await blown();
-    await d.step(20);
+    await d.step(50);
   });
   // The second hall's dome.
   await d.clip("Let go to strike through glass", async () => {
     await press();
     await d.step(30);
     await fly((s) => obHall(s).bots.every((b, i) => !b.dome || s.wired.includes(i)));
-    await d.step(24);
+    await d.step(44);
   });
   await d.clip("Every robot tops up the charge", async () => {
     await fly(() => false);
     await blown();
-    await d.step(20);
+    await d.step(50);
   });
   // Straight at the walls until the charge is gone.
   await d.clip("Walls drain it: empty, it dies", async () => {
@@ -84,6 +84,6 @@ export default (async (d) => {
     await d.step(30);
     await lift();
     await d.skipTo((s: ObState) => s.wait > 0, 400);
-    await d.step(100);
+    await d.step(130);
   });
 }) satisfies Play;

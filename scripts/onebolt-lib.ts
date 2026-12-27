@@ -268,7 +268,7 @@ const SKILL = {
   great: { read: 28, lag: 5, wob: 0.09, every: 6, line: 150 },
 } as const;
 
-export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?: ArcadeInputEvent[]): ObState {
+export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?: ArcadeInputEvent[], off = 0): ObState {
   const s = oneboltInit(seed, level);
   const r = noise(seed * 31 + salt * 977 + hands.length);
   const last = { a: -1, b: -1 };
@@ -284,7 +284,8 @@ export function playAs(hands: Hands, seed: number, level: Level, salt = 1, log?:
         mash = 6 + Math.floor(r() * 22);
         h = r() < 0.8 ? held(r() * TAU) : UP;
       }
-    } else if (s.blast || s.wait) {
+    } else if (s.blast || s.wait || s.tick < off) {
+      // `off`: hands off the screen until this tick, so the first bolts are wasted (the shots tool's clock loss).
       h = UP;
       key = "";
     } else {

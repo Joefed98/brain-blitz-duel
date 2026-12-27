@@ -47,7 +47,7 @@ export default (async (d) => {
   };
   const moves = plan.filter((e) => e.t > 40);
   await to(moves[0]!.t - FLICK - 24);
-  await d.clip("Flick each card to a gun", () => to(moves[2]!.t + 30));
+  await d.clip("Flick each card to a gun", () => to(moves[2]!.t + 45));
   // The moments to show, found in the plan itself: a 21 of three cards or more, then one of two, then a gun fired early.
   const game = hitmeGameFor("normal");
   const at = { made: 0, natural: 0, fire: 0 };
@@ -63,11 +63,11 @@ export default (async (d) => {
   }
   if (!at.fire) throw new Error(`hitme: the example shows no such round ${JSON.stringify(at)}`);
   await to(at.made - 54 - 30);
-  await d.clip("Make 21 to clear the whole lane", () => to(at.made + 80));
+  await d.clip("Make 21 to clear the whole lane", () => to(at.made + 110));
   await to(at.natural - 30);
-  await d.clip("An ace and a ten fire all four", () => to(at.natural + 85));
+  await d.clip("An ace and a ten fire all four", () => to(at.natural + 120));
   await to(at.fire - 30);
-  await d.clip("Tap a gun to fire it early", () => to(at.fire + 75));
+  await d.clip("Tap a gun to fire it early", () => to(at.fire + 100));
   // On purpose: card after card to one gun until the next would take it over 21.
   const lane = 1;
   const next = async () => {
@@ -81,6 +81,6 @@ export default (async (d) => {
   await d.clip("Over 21 jams that gun", async () => {
     await d.step(24);
     await flick(lane, () => d.step());
-    await d.step(180);
+    await d.step(230);
   });
 }) satisfies Play;

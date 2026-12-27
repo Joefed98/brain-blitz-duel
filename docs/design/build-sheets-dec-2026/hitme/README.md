@@ -16,7 +16,7 @@ On every sheet:
 | --- | --- | --- |
 | Table | The whole table fits, so the mahogany rail and the felt show past the four lanes at each side. In the mockup the lanes fill the screen. | The guns, trays and deck sit about 70 px higher, with a strip of plain felt and a gold line under the deck. |
 | Card faces | The app's own cards (as Tri Peaks and Rummy Rush), with drawn court cards; one index at the top. The mockup has plain letter courts and a second index upside down. | The same. |
-| Pack counter | "N left" and "1 more pack" (then "last pack") beside the deck, for counting cards. Not in the mockup. | The same. |
+| Pack counter | "N left" and "+1 pack" (then "last pack") beside the deck, for counting cards. Not in the mockup. | The same. |
 | Header icon | The game's own motif (a ship over a card). The mockup has two cards. | The same. |
 | Title and clock ring | The app's own header: a slightly heavier title, a green ring that turns gold then red. | The same. |
 | Top readout | A soft dark strip behind the lives and the ship count, so a ship coming in never hides them. | The same. |

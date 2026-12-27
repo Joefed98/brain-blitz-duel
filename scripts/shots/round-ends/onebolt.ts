@@ -26,10 +26,20 @@ function losing(seed: number, ended: number): ArcadeInputEvent[] {
   throw new Error(`onebolt: no played loss ${ended}`);
 }
 
+/** The clock loss: a good hand that wasted its first bolts, so the buzzer goes with robots still unwired. */
+function late(seed: number): ArcadeInputEvent[] {
+  for (let off = 1800; off < 3600; off += 120) {
+    const log: ArcadeInputEvent[] = [];
+    const s = playAs("good", seed, "normal", 1, log, off);
+    if (s.ended === 3 && s.wired.length > 2) return log;
+  }
+  throw new Error("onebolt: no played clock loss");
+}
+
 export default {
   easy: { level: "easy", play: played("onebolt", "easy", mid(0.7)) },
   expert: { level: "expert", play: played("onebolt", "expert", mid(0.6)) },
   win: { audit: (p) => ({ events: proveEvents(seedOf(p), "normal")!.events }) },
-  "loss-clock": { audit: (p) => ({ events: losing(seedOf(p), 3) }) },
+  "loss-clock": { audit: (p) => ({ events: late(seedOf(p)) }) },
   "loss-bolts": { audit: (p) => ({ events: losing(seedOf(p), 2) }) },
 } satisfies Recipes;

@@ -106,7 +106,7 @@ function felt(c: Ctx, red = 0): void {
   // The four lanes, faintly lit towards the guns.
   const g = c.createLinearGradient(0, 0, 0, HM_LINE);
   g.addColorStop(0, "rgba(255,220,130,0)");
-  g.addColorStop(1, "rgba(255,214,110,.13)");
+  g.addColorStop(1, "rgba(255,214,110,.04)");
   c.fillStyle = g;
   for (let q = 0; q < HM_LANES; q++) c.fillRect(q * HM_LANE + 5, 0, HM_LANE - 10, 450);
 }
@@ -501,8 +501,8 @@ function readout(c: Ctx, s: HmState, all: boolean): void {
     c.fill();
   }
   // What is left of the pack's 52, for whoever counts, and whether another one follows.
-  words(c, `${packLeft(s)} left`, 348, HM_DECK.y - 2, 15, "#cfeadb");
-  words(c, s.at >= (HM_PACKS - 1) * 52 ? "last pack" : `${HM_PACKS - 1 - Math.trunc(s.at / 52)} more pack`, 348, HM_DECK.y + 16, 12, s.at >= (HM_PACKS - 1) * 52 ? "#ffd27a" : "#cfeadb");
+  words(c, `${packLeft(s)} left`, 352, HM_DECK.y - 2, 15, "#cfeadb");
+  words(c, s.at >= (HM_PACKS - 1) * 52 ? "last pack" : `+${HM_PACKS - 1 - Math.trunc(s.at / 52)} pack`, 352, HM_DECK.y + 16, 12, s.at >= (HM_PACKS - 1) * 52 ? "#ffd27a" : "#cfeadb");
 }
 
 /** The four guns fire together and what is left on the table goes up. */

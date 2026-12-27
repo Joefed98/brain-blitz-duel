@@ -77,17 +77,17 @@ def warm(w, h, s, n=48): metal("#d9c08a", "#23211d", "#0d0c0a", (1, .8, .45)); r
 def hit_felt(red):
     """The table the ships come down: deep green felt under a lamp, gold inlaid between the four lanes, x -100..490, y -20..480 of the world."""
     metal("#d9c08a", "#23211d", "#0d0c0a", (1, .8, .45)); o = start(590, 500, 1.2 if red else 2, 32, False, (1, .84, .58), (.75, .9, .8), .42 if red else .55, ((.05, .07, .06), .8)); dy = P(0, 230).y; o.location = (0, dy, 100)
-    felt = mat("feltr" if red else "felt", "#6a1420" if red else "#084c33", 0, .95, bump=.35, scale=70); deep = mat("deepr" if red else "deep", "#541019" if red else "#063f2a", 0, .95, bump=.35, scale=70); br = mat("brass", "#e0a83e", 1, .24, wear=.08); wood = mat("wood", "#4a1c0f", .05, .45, coat=.25, bump=.12, scale=3); S = lambda x, y, z=0: P(x, y, z)
+    felt = mat("feltr" if red else "felt", "#6a1420" if red else "#0a5a3c", 0, .95, bump=.35, scale=70); deep = mat("deepr" if red else "deep", "#541019" if red else "#063f2a", 0, .95, bump=.35, scale=70); br = mat("brass", "#e0a83e", 1, .24, wear=.08); wood = mat("wood", "#4a1c0f", .05, .45, coat=.25, bump=.12, scale=3); S = lambda x, y, z=0: P(x, y, z)
     box((0, dy, -1.4), (70, 60, .8), deep, 0)
     for l in range(4):
         c = S(48.75 + l * 97.5, 230); box((c.x, c.y, -.98), (8.75, 60, .1), felt, .04)
-        for s in (-1, 1): box((c.x + s * 4.06, c.y, -.90), (.05, 60, .05), br, 0)
+        for s in (-1, 1): box((c.x + s * 4.06, c.y, -.90), (.08, 60, .05), br, 0)
         # Stitched diamonds, the felt's own colour a shade up, so nothing competes with a ship.
         for q in range(14): y = S(0, -10 + q * 38).y; w = 1.0 if q % 2 else .55; obj("dia", [(c.x, y + w * 1.35, -.915), (c.x + w, y, -.915), (c.x, y - w * 1.35, -.915), (c.x - w, y, -.915)], [[3, 2, 1, 0]], deep)
-    for l in range(1, 4): x = S(l * 97.5, 0).x; box((x, dy, -.88), (.16, 60, .16), br, .05); [ball(.26, br, (x, S(0, y).y, -.80), None, 2, (1, 1, .5)) for y in range(20, 470, 90)]
+    for l in range(1, 4): x = S(l * 97.5, 0).x; box((x, dy, -.88), (.26, 60, .16), br, .08); [ball(.26, br, (x, S(0, y).y, -.80), None, 2, (1, 1, .5)) for y in range(20, 470, 90)]
     # The rail: mahogany, a brass bead, studs.
     for s in (-1, 1): x = s * 20.6; box((x, dy, -.3), (2.0, 60, 1.6), wood, .5, seg=4); box((x + s * 5.6, dy, -.9), (9.2, 60, .6), wood, .3); box((s * 19.45, dy, -.45), (.22, 60, .5), br, .08); [ball(.24, br, (x + s * 1.6, S(0, y).y, -.45), None, 2) for y in range(-10, 480, 35)]
-    area(tuple(S(195, 190, 30)), tuple(S(195, 215)), 9, 2400 if red else 4300, (1, .55, .4) if red else (1, .90, .66))
+    area(tuple(S(195, 190, 30)), tuple(S(195, 215)), 11, 2600 if red else 6400, (1, .55, .4) if red else (1, .97, .84)); punch()
 def hit_table():
     """The foot of the card table, x -100..490, y 420..840 of the world."""
     o = warm(590, 420, 2, 28); dy = P(0, 70 + 630).y; o.location = (0, dy, 100)

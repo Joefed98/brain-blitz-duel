@@ -34,7 +34,7 @@ function lives(seed: number): ArcadeInputEvent[] {
 /** For the game's tile: a beginner's busy sky on the intro's own deal, as a 21 clears a lane (photoSpecs.ts names the tick). */
 function crowd(seed: number): ArcadeInputEvent[] {
   const log: ArcadeInputEvent[] = [];
-  playAs("beginner", seed, "normal", 9, log);
+  playAs("beginner", seed, "normal", 11, log);
   return log;
 }
 
