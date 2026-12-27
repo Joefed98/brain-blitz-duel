@@ -684,7 +684,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   /** The live round of an arcade play screen: GameLayout owns the one compact header row. */
   const arcadePlay = arcadeScreen && play;
   useStandaloneShortfall(arcadePlay && constrained && !still);
-  // A turned world (Cue Ball's landscape table, `rotate`) keeps the whole width for itself: one panel, as before.
+  // A turned world (a landscape board, `rotate`) keeps the whole width for itself: one panel, as before.
   // Computers only: a sideways tablet keeps its one panel (its touch screen has the phone's controls on the world).
   // The framed game screen (24 Dec 2026; lib/deskFrame/): a computer's live round of a game that is turned on.
   const framed = useDeskFrame(gameType, desktop && arena && !panelsHidden && !turnedPlay);

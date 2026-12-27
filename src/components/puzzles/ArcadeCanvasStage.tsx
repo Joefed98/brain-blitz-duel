@@ -773,6 +773,15 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       node.style.width = `${width}px`;
       node.style.height = `${height}px`;
     }
+    // In a slot the page itself scales (the computer's framed Apex, desktop-layout.css `--df-scale`) the box measured is already the
+    // scaled one, on screen, so the page's scaling is undone on the canvas; until 27 Dec 2026 it was enlarged twice.
+    const own = wrap.current?.offsetWidth ?? 0;
+    const undo = own > 0 && Math.abs(box.width - own) > 1 ? `scale(${own / box.width})` : "";
+    if (undo !== (node.dataset["unscale"] ?? "")) {
+      node.dataset["unscale"] = undo;
+      node.style.transformOrigin = undo ? "0 0" : "";
+      node.style.transform = undo;
+    }
     const ctx = node.getContext("2d");
     if (!ctx) return null;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
