@@ -22,6 +22,7 @@
  *    - a round the server fails on is left, and the ones after it still go; it goes too once the server is well;
  *    - a round whose answer never reached the phone goes again and is stored once (practice_store_play);
  *    - two tabs sending at once store each round once;
+ *    - with the sign-in run out and its renewal already failed, a round still goes as soon as the signal is back;
  *    - a game whose files are cut off on their way still starts, or offers Try again.
  *
  *   bun scripts/offline-practice-check.ts [--part=k/n] [--out=<a build made with the switch on>] [--games=a,b] [--shots=<dir>] [--trace]
@@ -426,6 +427,35 @@ async function resultsGoWrong(site: Site, browser: Browser): Promise<void> {
   await ctx.close();
 }
 
+/** The sign-in ran out with no signal and its renewal failed for good (auth-js then answers from memory for a minute). */
+async function signInRanOut(site: Site, browser: Browser): Promise<void> {
+  const user = userId(90);
+  const ph = await phone(browser, site, user);
+  const { page, ctx } = ph;
+  ok(await fill(ph, ["cups"]), "the phone is ready");
+  await ph.offline(true);
+  await play(ph, "cups", 4);
+  await page.goto(`${ph.origin}/practice`, { waitUntil: "commit" });
+  await page.locator("[data-offline-run]").first().waitFor({ timeout: 10_000 }).catch(() => {});
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage))
+      if (/^sb-.*-auth-token$/.test(key)) localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)!), expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  });
+  let failed = 0;
+  let last = Date.now();
+  ctx.on("requestfailed", (r) => {
+    if (r.url().includes("/auth/v1/token")) [failed, last] = [failed + 1, Date.now()];
+  });
+  // The library's own tries take about 25 s, the longest wait between two 12.8 s: quiet for longer, it has given up.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  ok(await until(async () => failed >= 7 && Date.now() - last > 14_000, 90_000), `the renewal fails with no signal (${failed} tries)`);
+  await ph.offline(false);
+  ok(await until(async () => plays(site, user).length === 1, 20_000), "with the sign-in run out, a round goes as soon as the signal is back");
+  ok(await allSent(page), "and the phone knows it");
+  ok(ph.errors.length === 0, `no page error (${ph.errors[0] ?? ""})`);
+  await ctx.close();
+}
+
 /** Two players on one phone: each one's rounds are seen by them, and sent for them, alone. */
 async function sharedPhone(site: Site, browser: Browser): Promise<void> {
   const [one, two] = [userId(80), userId(81)];
@@ -556,7 +586,7 @@ let browser: Browser | null = null;
 try {
   site = await startSite(built.out);
   browser = await chromium.launch(CHROMIUM ? { executablePath: CHROMIUM } : {});
-  await Promise.all([games.length ? everyGame(site, browser) : null, ...(wrongResults ? [resultsGoWrong(site, browser), sharedPhone(site, browser)] : []), wrongSends ? sendsGoWrong(site, browser).then(() => codeCutOff(site!, browser!)) : null]);
+  await Promise.all([games.length ? everyGame(site, browser) : null, ...(wrongResults ? [resultsGoWrong(site, browser), sharedPhone(site, browser), signInRanOut(site, browser)] : []), wrongSends ? sendsGoWrong(site, browser).then(() => codeCutOff(site!, browser!)) : null]);
 } catch (error) {
   ok(false, `the check ran to the end: ${error instanceof Error ? error.message : String(error)}`);
 } finally {

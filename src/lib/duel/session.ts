@@ -40,6 +40,16 @@ export async function ensureSession(): Promise<string> {
   return pending;
 }
 
+/**
+ * The signal is back: the next read of the sign-in renews it for real (27 Dec 2026). auth-js answers a renewal that failed with
+ * no signal from memory for 60 s (its `lastRefreshFailure`), signal or not, so waiting rounds weren't sent. The field is
+ * auth-js's own and has no public way in; if a later version drops it, this does nothing and install.ts's later tries remain.
+ */
+export function forgetFailedRenewal(): void {
+  const auth = supabase.auth as unknown as { lastRefreshFailure?: unknown };
+  if (auth.lastRefreshFailure) auth.lastRefreshFailure = null;
+}
+
 export async function currentUserId(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   return data.session?.user?.id ?? null;
