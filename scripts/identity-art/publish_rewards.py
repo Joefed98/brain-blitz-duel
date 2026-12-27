@@ -1,7 +1,7 @@
 """
 The badge and emblem renders into the app (S5 step 2, PR B).
 
-    python scripts/identity-art/publish_rewards.py <renders dir> [--check]
+    python scripts/identity-art/publish_rewards.py <renders dir> [--check] [--merge]  (keep existing files outside the selection)
 
 Reads <renders>/badges/<slug>.png and <renders>/emblems/<tier>.png (badge_build.py) and writes
 public/identity/badges/<slug>.webp and public/identity/emblems/<tier>.webp (WebP quality 88) and
@@ -31,6 +31,10 @@ def main():
     check = "--check" in sys.argv
     files, tables = {}, {"badges": {}, "emblems": {}}
     for kind in ("badges", "emblems"):
+        if "--merge" in sys.argv:
+            for old in (OUT / kind).glob("*.webp"):
+                files[old] = old.read_bytes()
+                tables[kind][old.stem] = hashlib.sha256(files[old]).hexdigest()[:10]
         for png in sorted((src / kind).glob("*.png")):
             data = encode(png)
             files[OUT / kind / f"{png.stem}.webp"] = data

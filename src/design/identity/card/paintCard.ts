@@ -13,7 +13,8 @@
  * two lines (never more, never cut). A name colour draws its own gradient where it has one; its other effects (an image
  * fill, motion) are the DOM card's alone.
  */
-import { badgeRender, emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
+import { badgeRender, cardPinTint, emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
 
 import { avatarMarkup, DEFAULT_AVATAR } from "../avatars";
 import { CARD_ARTS, FRAMES, NAME_COLOURS } from "../liveArt";
@@ -811,7 +812,7 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
     for (let i = 0; i < 3; i++) {
       const b: PaintBox = { x, y: 400 * u, w: s, h: s };
       if (pins[i]) {
-        await paintImage(ctx, pinSrc(pins[i]!), b, ink.pinTint);
+        await paintImage(ctx, pinSrc(pins[i]!), b, cardPinTint(pins[i]!, ink.pinTint));
         out.pins.push(toCanvas(card, k, b));
       } else {
         circle(ctx, x + s / 2, b.y + s / 2, s / 2, ink.pill);
@@ -833,10 +834,16 @@ async function paintFull(ctx: CanvasRenderingContext2D, player: CardPlayer, card
       ctx.textBaseline = "middle";
       ctx.fillText(game, mx, cy);
       mx += gw + 8 * u;
+      const star = await loadImage(SHOP_KIT_ART.star.urls[2]);
       player.constellation.marks.forEach((on, i) => {
         const crown = i === 3;
         const w = (crown ? 1.4 : 1.15) * em;
         const h = 1.15 * em;
+        if (on && !crown && star) {
+          ctx.drawImage(star, mx, cy - h / 2, w, h);
+          mx += w + 0.2 * em;
+          return;
+        }
         ctx.save();
         ctx.translate(mx, cy - h / 2);
         ctx.scale(w / (crown ? 29 : 24), h / 24);
@@ -1071,7 +1078,7 @@ async function paintMini(ctx: CanvasRenderingContext2D, player: CardPlayer, card
     let px = sx + (side.w - pinW) / 2;
     for (const slug of side.pins) {
       const b: PaintBox = { x: px, y: sy, w: 20 * u, h: 20 * u };
-      await paintImage(ctx, pinSrc(slug), b, ink.pinTint);
+      await paintImage(ctx, pinSrc(slug), b, cardPinTint(slug, ink.pinTint));
       out.pins.push(toCanvas(card, k, b));
       px += 24 * u;
     }
