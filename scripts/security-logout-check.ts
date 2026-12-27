@@ -122,7 +122,7 @@ const PERSON: Record<string, string> = {
   "duelz-left-guests:v1": JSON.stringify([{ id: "g", at: 1 }]),
 };
 const PHONE: Record<string, string> = { "duelz-age-refused:v1": "1", duelz_muted: "1", "duelz-appearance:v1": "light" };
-const PRIVATE = /ABCD|WXYZ|420|invite-code|2026-12-25|offline_game_played|Amy/;
+const PRIVATE = /ABCD|WXYZ|\b420\b|invite-code|2026-12-25|offline_game_played|Amy/;
 
 /** Signs a made-up account in on this phone, with everything a player leaves on one. */
 async function signedIn(id: string, seconds = 3600, withRecords = true): Promise<void> {
