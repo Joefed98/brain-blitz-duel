@@ -8,7 +8,8 @@ frames and a page of design for each, and Bluff and Spitfire with a room.
 **Settled by Joe, 26 December 2026:** the games look good; the order is Blast Maze, Bluff, Spitfire; secret dice go into the server plan;
 a rough Spitfire on two phones comes before more art; Spitfire stays as a working name and goes to his adviser.
 **27 December 2026:** Joe first settled eight as the most in one Spitfire sky, then asked why nine to sixteen can't share one and said he would
-prefer it if it works. Both ways are in the gallery until he chooses.
+prefer it if it works. He then chose **one big sky for every room size up to sixteen**. The two-skies design is an option for
+tournaments later, kept at the end of this file and out of the gallery.
 
 | File | What it is |
 |---|---|
@@ -38,13 +39,10 @@ and who meets whom in a bigger room.
   kicked two ways at once stays put, and two bombs sliding after one square both stop. Worked out one seat at a time, each of
   these gave the first seat an edge.
 - **Spitfire**: the ring only fills from behind.
-- **Spitfire, nine to sixteen in one sky** (recommended): width 225 a pilot, so 3,600 for sixteen, the same as 1,800 for eight. Height stays
+- **Spitfire, nine to sixteen in one sky**: width 225 a pilot, so 3,600 for sixteen, the same room each as 1,800 for eight. Smaller
+  rooms were tested at 900 for two, 1,300 for up to four and 1,800 for up to eight. Height stays
   1,000. A phone shows 490 of the width and all of the height. An arrow at the edge marks somebody off the screen who has you (red), or the nearest
   pilot when the screen is empty (white). The TV's camera shows about 1,220 of the width and follows the fullest ring.
-- **Spitfire, nine to sixteen in two skies** (the other way): two skies for 50 seconds, 13 seconds to change over, then 55 seconds with the top half of each sky (rounded
-  up) in the final and the rest flying for the lower places. Make it one match of up to sixteen whose own state holds both
-  skies, not two matches and then two more: one seed, one record, one TV ticket, and nobody waits to be dealt in again. The last place up, when
-  level, goes to whoever reached that number first. If both did on one tick, the seed picks.
 
 ## Measured with scripted players
 
@@ -109,8 +107,40 @@ the finish come from two other mockup branches, which must be unpacked first wit
 - `claude/five-events-mockups-dec26`, `docs/design/mockups-dec-2026/five-events` (point `FIVE` at its `source/blender`)
 
 Also set `FONT` (an Archivo Black TTF), `OUT` and `SCULPT_CACHE`. Then `python source/blender/maze.py play win loss tv s1 s2 s3 s4 s5 s6`,
-and the same for `bluff.py` (also `p6 p6b p16 tv6 tv16`) and `sky.py` (also `p8 tv8`, and `tvone tvall o1 o2 o3` for sixteen in one sky, `tvdawn tvdusk tvheat tvfinal h1 h2 h3 h4` for the split). `DRAFT=1` gives a quick look. Copy each `.webp` and `.json` to `frames/render/<game>/`, run
+and the same for `bluff.py` (also `p6 p6b p16 tv6 tv16`) and `sky.py` (also `p8 tv8`, and `tvone tvall o1 o2 o3` for sixteen in one sky, `tvdawn tvdusk tvheat tvfinal h1 h2 h3 h4` for the tournament option). `DRAFT=1` gives a quick look. Copy each `.webp` and `.json` to `frames/render/<game>/`, run
 `node source/page/shoot.mjs` to draw the words and controls, and `node source/page/build.mjs` for the page.
 
 Captain Joulz is signed off. Every other figure is from the squad that hasn't been passed, some recoloured, and is only a stand-in. The planes are our own
 and copy no real aircraft. Archivo is under the Open Font Licence (`assets/OFL-Archivo.txt`).
+
+## For tournaments later: Spitfire in two skies and a final
+
+Not in the gallery and not part of the room game. Joe chose one big sky for rooms on 27 December 2026 and kept this as an option for
+tournaments. Its one advantage: when nearly everybody is good, the very best pilot wins more often (19 in 100 against 11, where even luck
+gives 6). In a mixed room the two ways come out level. The measurements are in the table above.
+
+![The start: Dawn sky and Dusk sky side by side](frames/sky-tvsplit.webp)
+![The last seconds of a sky: the gold line is the cut](frames/sky-tvheat.webp)
+![The final: four from each sky](frames/sky-tvfinal.webp)
+
+| In your sky | You're up | In the final | Just missed |
+|---|---|---|---|
+| ![](frames/sky-h1.webp) | ![](frames/sky-h2.webp) | ![](frames/sky-h3.webp) | ![](frames/sky-h4.webp) |
+
+1. **0:00 to 0:50, two skies at once.** Players are shuffled into a Dawn and a Dusk sky from the seed. The phone shows who holds the last place up.
+2. **0:50 to 1:03, changing over.** The top half of each sky, rounded up, go up. Level for the last place: whoever got to that number first, and if
+   both did on one tick, the seed picks. It was level 48% of the time.
+3. **1:03 to 1:58, the final.** Cells go back to nought. The storm starts down for the last 30 seconds. Everybody else flies at the same time for
+   the lower places.
+
+| Players | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
+|---|---|---|---|---|---|---|---|---|
+| Skies | 5 + 4 | 5 + 5 | 6 + 5 | 6 + 6 | 7 + 6 | 7 + 7 | 8 + 7 | 8 + 8 |
+| In the final | 3 + 2 | 3 + 3 | 3 + 3 | 3 + 3 | 4 + 3 | 4 + 4 | 4 + 4 | 4 + 4 |
+| For the rest | 4 | 4 | 5 | 6 | 6 | 6 | 7 | 8 |
+
+- **Points**: 20 a cell in the second flight, handed out in finishing order, so nobody lower has more.
+- **A drop** before the final starts: the next pilot in that sky takes the place.
+- **On a TV**: side by side for the start, then one sky at a time, then the final.
+- **To build it**: one match of up to sixteen whose own state holds both skies, not two matches and then two more. One seed, one
+  record, one TV ticket.

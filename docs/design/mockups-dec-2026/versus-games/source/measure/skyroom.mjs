@@ -1,7 +1,7 @@
 // Spitfire with a sky full of pilots, measured with scripted players. Design figures only: floats, not app code. bun skyroom.mjs [n ...]
 // Everybody for themselves. The ring fills by itself while somebody is in your beam from behind; letting go fires. Shot down: back after 3 s.
 const TOP = 1000, G = 62, VMIN = 80, VMAX = 320, STALL = 88, TURN = 2.6, R = 340, CONE = .30, REAR = 1.35, DT = 1 / 30, CELLS = 5, END = 90, BACK = 3;
-export const WIDE = (n) => n <= 2 ? 900 : n <= 4 ? 1300 : n <= 8 ? 1800 : 2500; // the sky grows with the room
+export const WIDE = (n) => n <= 2 ? 900 : n <= 4 ? 1300 : n <= 8 ? 1800 : n * 225; // the sky grows with the room
 const FILL = [.6, 1.2, 1.9], norm = (a) => Math.atan2(Math.sin(a), Math.cos(a)), rnd = Math.random;
 const SKILL = { beginner: { late: 13, err: .45, hold: () => 1, dodge: .3, e: 0 }, good: { late: 7, err: .18, hold: () => rnd() < .4 ? 2 : 1, dodge: .6, e: .5 }, great: { late: 4, err: .05, hold: (o) => o.stall > 0 ? 3 : rnd() < .4 ? 2 : 1, dodge: .75, e: .5 } };
 export function round(K, W = WIDE(K.length), end = END, storm = 60, opt = {}) { // opt: tick and hit watch without touching the round; view: half the width a phone shows, and pilots know nothing past it; one: only one ring on a plane at a time // the storm starts down at `storm` seconds
