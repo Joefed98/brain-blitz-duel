@@ -7,11 +7,17 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 import { withSeededRandom } from "../src/lib/duel/random";
 import assert from "node:assert/strict";
 
+// The stamp dealt now, and the one its pin deals. Changed 27 Dec 2026 (Joe's standing rule): freecellRev 8, tripeaksRev 8 (22 Dec) and mahjongRev 7 (26 Dec);
+// before: 7 (6 under its pin), 7 (5), 7 (6) and 5 (4). The last four rows are new: each newest step gets the same proof.
 const cases = [
-  ["freecell", "freecellPreTable", "freecellRev", 7],
-  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 7],
-  ["tripeaks", "tripeaksPreStock", "tripeaksRev", 7],
-  ["mahjong", "mahjongPreTurtle", "mahjongRev", 5],
+  ["freecell", "freecellPreTable", "freecellRev", 8, 6],
+  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 8, 5],
+  ["tripeaks", "tripeaksPreStock", "tripeaksRev", 8, 6],
+  ["mahjong", "mahjongPreTurtle", "mahjongRev", 7, 4],
+  ["freecell", "freecellPreCosts", "freecellRev", 8, 7],
+  ["tripeaks", "tripeaksPrePark", "tripeaksRev", 8, 7],
+  ["mahjong", "mahjongPreBridges", "mahjongRev", 7, 5],
+  ["mahjong", "arcadePreB", "mahjongRev", 7, 6],
 ] as const;
 const build = await Bun.build({
   entrypoints: ["scripts/cards/offlineStampProbe.ts"],
@@ -22,7 +28,7 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM, args: ["--no-sandbox"] });
 try {
-  for (const [type, pin, field, revision] of cases) {
+  for (const [type, pin, field, revision, oldRevision] of cases) {
     const page = await browser.newPage();
     await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
     await page.goto("https://practice.invalid/");
@@ -37,7 +43,7 @@ try {
       setDealPin(pin, before);
     }
     assert.equal(Reflect.get(current, field), revision);
-    assert.equal(Reflect.get(old, field), pin === "tripeaksPreTable" ? 5 : revision - 1);
+    assert.equal(Reflect.get(old, field), oldRevision);
     for (const reload of [false, true]) {
       if (reload) await page.reload();
       await page.addScriptTag({ type: "module", content: script });
