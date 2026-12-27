@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `c079d999`. Quick (normal) depth, `bun scripts/run-checks.ts --json`, 20 entries at a time.
 
-**So far 128 of 311 entries: 108 pass, 20 fail, 0 timeout.**
+**So far 155 of 311 entries: 124 pass, 28 fail, 3 timeout.**
 
 ## This pass
 
@@ -34,12 +34,26 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | celebrations-check.tsx | fail | 217 s | FAIL: 6 of 92 browser checks failed | 1 of 91 browser checks; only the summary read. Not confirmed. | no | same first line |
 | fission-repeat-check.ts | fail | 63 s | FAIL: 10 problems | 3 problems; only the summary read. Not confirmed. | no | same first line |
 | app-shell-check.ts | fail | 121 s | 59155 \|   if (error.error.name === "TimeoutError") | Playwright threw a timeout while reading a value; likely slowness here. Not confirmed. | still failing there | same first line |
+| practice-flow-check.ts@4/5 | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Ran past the 300 s limit here. It failed on cc1efa80 too; the log shows no failing line, so most likely this container being slow or a step that never appears. Not settled. | no | same first line |
+| arcade-device-bottom-check.ts@4/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: onematch's layout pass); stopping its browser and dev server | Last step: One Match. The same 270 s stall as parts 1 to 3; most likely the parts now being too big for this container. Not settled. | still failing there | failed, differently |
+| number-demos-check.ts@2/2 | fail | 83 s | FAIL kakuro: the intro's demo never submitted | The Kakuro intro demo never submits. Not confirmed. | no | same first line |
 | reveal-beat-check.ts | fail | 59 s | FAIL Box Six 390x844: the settled board is main's size ({"w":324,"h":324,"rMin":7.5600000000000005}, main {"sw":358,"sh":576,"w":328,"h":328,"boards":1,"rMin":7.14,"rMax":7.42}) | Box Six settled board is 324 px against main's 328 (1 of 3781). Not confirmed. | no | same first line |
+| three-switch-check.ts | fail | 318 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5196/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no | same first line |
+| arcade-play-desktop-check.ts@1/2 | fail | 799 s | FAIL racing     runs  0 · ticks  859 · timer NaN→NaN s · frame 19.5 ms (baseline 16.7) · max step 0.0 px/tick | On the desktop layout the Racing run never starts (0 runs, timer NaN); on 580bb7ee it was Vertigo. A different game each time points to this container (no GPU) more than to one game. Not settled. | no | failed, differently |
+| pattern-overhaul-iceslide-levels-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 6 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no | same first line |
+| pattern-redesign-gravity-browser-check.ts | timeout | 300 s | [run-checks] killed after 300000ms timeout (the check's process group and 3 other process(es) that carried its token) | Killed at the time limit; likely slowness here. Not confirmed. | no | same first line |
+| three-tilt-browser-check.ts | fail | 319 s | error: goto: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5192/practice?game=tilt | Tilt never rendered and the dev server then refused connections; likely no 3D graphics or slowness here. Not confirmed. | no | same first line |
+| account-flow-check.ts | fail | 187 s | FAIL 1. sign-up: threw waitForFunction: Timeout 60000ms exceeded. \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.ts:168:16) \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.t [more] | The dev server stopped answering (connection refused) partway; likely this machine. Not confirmed. | no | same first line |
+| chat-report-check.ts | fail | 270 s | FAIL 390x844 touch tap: the report is stored with its reason, the reporter, the sender, the message and the name (no row) | A touch tap on Report at 390x844 stores no row. Differs from cc1efa80's failure; reads as a possible real fault, worth a phone test. Not settled. | no | same first line |
+| answer-board-size-check.ts | fail | 964 s | FAIL tilegrid 375x667: cell radius null below reference 5.395 (main 5.395) | Tile Grid at 375x667: the answer board's cell radius cannot be read (null). Differs from the Nonogram failure before; a new board the check does not know, or a missing radius. Not settled. | still failing there | failed, differently |
 
 ## Ten slowest checks
 
 | Check | Result | Time |
 | --- | --- | --- |
+| answer-board-size-check.ts | fail | 964 s |
+| arcade-play-desktop-check.ts@1/2 | fail | 799 s |
+| desktop-layout-check.ts@1/3 | pass | 607 s |
 | arcade-play-check.ts@4/5 | fail | 583 s |
 | arcade-play-check.ts@3/5 | pass | 552 s |
 | arcade-play-check.ts@1/5 | pass | 517 s |
@@ -47,9 +61,6 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | safe-area-screens-check.tsx | pass | 394 s |
 | bottom-clearance-check.ts@7/8 | pass | 373 s |
 | bottom-clearance-check.ts@6/8 | fail | 368 s |
-| bottom-clearance-check.ts@8/8 | pass | 355 s |
-| bottom-clearance-check.ts@4/8 | pass | 350 s |
-| bottom-clearance-check.ts@3/8 | pass | 337 s |
 
 ## Every check by name
 
@@ -177,9 +188,36 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | bottom-clearance-check.ts@8/8 | pass | 354.7 s |
 | celebrations-check.tsx | fail | 217.4 s |
 | room-extras-check.ts | pass | 198.5 s |
+| arcade-room-practice-check.ts@1/3 | pass | 190.8 s |
 | fission-repeat-check.ts | fail | 63.3 s |
 | app-shell-check.ts | fail | 121.2 s |
+| practice-flow-check.ts@4/5 | timeout | 300.1 s |
+| goal-line-check.ts@1/3 | pass | 36.5 s |
+| goal-line-check.ts@2/3 | pass | 36.6 s |
+| goal-line-check.ts@3/3 | pass | 36.4 s |
+| arcade-device-bottom-check.ts@4/8 | fail | 271.0 s |
+| number-demos-check.ts@2/2 | fail | 83.1 s |
 | moments-intro-check.ts | pass | 167.8 s |
 | cards-offline-stamps-check.ts | pass | 4.9 s |
 | landscape-check.ts | pass | 290.6 s |
 | reveal-beat-check.ts | fail | 58.6 s |
+| three-switch-check.ts | fail | 317.6 s |
+| desktop-layout-check.ts@1/3 | pass | 607.1 s |
+| desktop-layout-check.ts@2/3 | pass | 295.6 s |
+| desktop-layout-check.ts@3/3 | pass | 291.0 s |
+| arcade-play-desktop-check.ts@1/2 | fail | 798.6 s |
+| pattern-overhaul-iceslide-levels-check.ts | timeout | 300.1 s |
+| pattern-redesign-gravity-browser-check.ts | timeout | 300.1 s |
+| three-tilt-browser-check.ts | fail | 319.2 s |
+| account-flow-check.ts | fail | 187.4 s |
+| chat-report-check.ts | fail | 270.4 s |
+| small-text-check.ts | pass | 101.5 s |
+| puzzle-frame-check.ts | pass | 220.3 s |
+| answer-board-size-check.ts | fail | 963.6 s |
+| hud-contrast-check.ts | pass | 182.5 s |
+| no-wrap-check.tsx@82/126 | pass | 225.5 s |
+| no-wrap-check.tsx@74/126 | pass | 229.2 s |
+| no-wrap-check.tsx@101/126 | pass | 232.1 s |
+| no-wrap-check.tsx@42/126 | pass | 239.2 s |
+| no-wrap-check.tsx@43/126 | pass | 228.9 s |
+| no-wrap-check.tsx@97/126 | pass | 222.5 s |
