@@ -109,6 +109,10 @@ import { encodeSwingRun } from "@/lib/duel/swing";
 import { encodeTenDropRun } from "@/lib/duel/tenDrop";
 import { encodeTiltRun } from "@/lib/duel/tilt";
 import { encodeTouchdownRun } from "@/lib/duel/touchdown";
+import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint } from "@/lib/arcade/pastlives";
+import { encodePastRun } from "@/lib/duel/pastlives";
+import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint } from "@/lib/arcade/sender";
+import { encodeSenderRun } from "@/lib/duel/sender";
 import { encodeVertigoRun } from "@/lib/duel/vertigo";
 import { encodeWavefrontRun } from "@/lib/duel/wavefront";
 import { encodeWhackRun } from "@/lib/duel/whack";
@@ -153,6 +157,8 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   puckrush: { stage: "puckrush", names: ["prCheckpoint", "PR_CHECKPOINT_INTERVAL", "encodePuckRushRun"], checkpoint: prCheckpoint, interval: PR_CHECKPOINT_INTERVAL, encode: (run) => encodePuckRushRun(run) },
   vertigo: { stage: "vertigo", names: ["vgCheckpoint", "VG_CHECKPOINT_INTERVAL", "encodeVertigoRun"], checkpoint: vgCheckpoint, interval: VG_CHECKPOINT_INTERVAL, encode: (run) => encodeVertigoRun(run) },
   touchdown: { stage: "touchdown", names: ["touchdownCheckpoint", "TD_CHECKPOINT_INTERVAL", "encodeTouchdownRun"], checkpoint: touchdownCheckpoint, interval: TD_TOUCH, encode: (run) => encodeTouchdownRun(run) },
+  pastlives: { stage: "pastlives", names: ["pastCheckpoint", "PAST_CHECKPOINT_INTERVAL", "encodePastRun"], checkpoint: pastCheckpoint, interval: PAST_CHECKPOINT_INTERVAL, encode: (run) => encodePastRun(run) },
+  sender: { stage: "sender", names: ["senderCheckpoint", "SENDER_CHECKPOINT_INTERVAL", "encodeSenderRun"], checkpoint: senderCheckpoint, interval: SENDER_CHECKPOINT_INTERVAL, encode: (run) => encodeSenderRun(run) },
   reactor: { stage: "reactor", names: ["rcCheckpoint", "RC_CHECKPOINT_INTERVAL", "encodeReactorRun"], checkpoint: rcCheckpoint, interval: RC_CHECKPOINT_INTERVAL, encode: (run) => encodeReactorRun(run) },
   outpost: { stage: "outpost", names: ["opCheckpoint", "OP_CHECKPOINT_INTERVAL", "encodeOutpostRun"], checkpoint: opCheckpoint, interval: OP_CHECKPOINT_INTERVAL, encode: (run) => encodeOutpostRun(run) },
   rally: { stage: "rally", names: ["rallyCheckpoint", "RALLY_CHECKPOINT_INTERVAL", "encodeRallyRun"], checkpoint: rallyCheckpoint, interval: RALLY_CHECKPOINT_INTERVAL, encode: (run) => encodeRallyRun(run) },

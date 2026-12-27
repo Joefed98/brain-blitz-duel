@@ -124,6 +124,9 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   tilegrid: "Interlock",
   tilt: "Tilt",
   touchdown: "Touchdown",
+  // Action, 27 Dec 2026 (names proposed, waiting for Joe and the adviser).
+  pastlives: "Past Lives",
+  sender: "Return to Sender",
   tower: "Hanoi",
   trail: "Trail",
   unblock: "Gridlock",

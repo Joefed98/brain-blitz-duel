@@ -147,6 +147,8 @@ const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.rendere
 const { circuitArtGame } = await import("../src/lib/arcade/circuit.renderer");
 const { goldrushArtGame, GOLDRUSH_FX } = await import("../src/lib/arcade/goldrush.renderer");
 const { touchdownArtGame, TOUCHDOWN_FX } = await import("../src/lib/arcade/touchdown.renderer");
+const { pastArtGame } = await import("../src/lib/arcade/pastlives.renderer");
+const { senderArtGame } = await import("../src/lib/arcade/sender.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -257,6 +259,9 @@ const GAMES: Record<string, AnyGame> = {
   goldrush: { ...goldrushArtGame(), draw: withArcadeFx(GOLDRUSH_FX, goldrushArtGame().draw) } as AnyGame,
   // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
+  // Past Lives and Return to Sender (Action, 27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own juice.
+  pastlives: pastArtGame() as AnyGame,
+  sender: senderArtGame() as AnyGame,
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   divide: divideArtGame("normal") as AnyGame,
   // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
@@ -742,6 +747,9 @@ if (FIRST_PART) {
     ],
     // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     storm: [],
+    // Past Lives and Return to Sender (27 Dec 2026; pre-approved: follows from adding the games): their own art draws the juice, no shared events.
+    pastlives: [],
+    sender: [],
     // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     chargebank: [],
     // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.

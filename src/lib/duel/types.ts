@@ -160,6 +160,8 @@ export type PuzzleType =
   | "untangle"
   | "goldrush"
   | "touchdown"
+  | "pastlives"
+  | "sender"
   | "divide";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
@@ -632,6 +634,8 @@ export type PuzzleData =
   | DownhillPuzzleData
   | SlipstreamPuzzleData
   | StormPuzzleData
+  | PastLivesPuzzleData
+  | SenderPuzzleData
   | ChargebankPuzzleData
   | CircuitPuzzleData
   | PuckRushPuzzleData
@@ -2708,6 +2712,9 @@ export const MUGGINS_TIME_MS = 93_000;
  * blockfallRev 1 rounds end at 60 s (Gemstone's precedent: the definition's clock is the live stamp's).
  */
 export const BLOCKFALL_TIME_MS = 93_000;
+/** Past Lives' and Return to Sender's round clocks: the 75 s run + 3 s (pastRev 1 and senderRev 1). */
+export const PASTLIVES_TIME_MS = 78_000;
+export const SENDER_TIME_MS = 78_000;
 /** The Storm's round clock: the 90 s run + 3 s (stormRev 1). */
 export const STORM_TIME_MS = 93_000;
 /** Charge & Bank's round clock: the 60 s run + 3 s (bankRev 1). */
@@ -2752,6 +2759,24 @@ export interface AlleyRollPuzzleData {
   alleyRollRev?: number;
   /** alleyRollRev 3 and 4 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
   level?: "easy" | "hard" | "expert";
+}
+
+/** Past Lives (27 Dec 2026; docs/arcade-standard/pastlives.md): a seed from the level's proved deal (pastlivesDeal.server.ts). */
+export interface PastLivesPuzzleData {
+  type: "pastlives";
+  seed: number;
+  pastRev: 1;
+  /** Absent on Normal. */
+  level?: Level;
+}
+
+/** Return to Sender (27 Dec 2026; docs/arcade-standard/sender.md): a seed from the level's proved deal (senderDeal.server.ts). */
+export interface SenderPuzzleData {
+  type: "sender";
+  seed: number;
+  senderRev: 1;
+  /** Absent on Normal. */
+  level?: Level;
 }
 
 /** The Storm (Joulz, Dec 2026; docs/arcade-standard/storm.md): a seed from the level's proved deal (stormDeal.server.ts). */

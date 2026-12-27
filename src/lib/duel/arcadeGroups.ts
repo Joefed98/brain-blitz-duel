@@ -74,7 +74,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // (bastionRev 2, 1 Nov 2026), High Rise (back from Strategy, 3 Nov 2026), Orbit (from Retro, 3 Nov 2026: its HUD
     // takes Action's pills, not the pixel font).
     // takes Action's pills, not the pixel font). Swerve came back here on swerveRev 2 (18 Dec 2026, the rock field).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve"],
+    // Past Lives and Return to Sender (27 Dec 2026, new).
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve", "pastlives", "sender"],
   },
   {
     id: "strategy",

@@ -15,6 +15,8 @@ import { BastionPicture, bastionWords } from "./retro-action/bastion";
 import { BeatPicture, beatWords } from "./retro-action/beat";
 import { BlockfallPicture, blockfallWords } from "./retro-action/blockfall";
 import { TouchdownPicture, touchdownWords } from "./retro-action/touchdown";
+import { PastLivesPicture, pastLivesWords } from "./retro-action/pastlives";
+import { SenderPicture, senderWords } from "./retro-action/sender";
 import { BurstPicture, burstWords } from "./retro-action/burst";
 import { CrossPicture, crossWords } from "./retro-action/cross";
 import { GoldrushPicture, goldrushWords } from "./retro-action/goldrush";
@@ -54,6 +56,8 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   ricochet: { Picture: RicochetPicture, words: ricochetWords },
   snake: { Picture: SnakePicture, words: snakeWords },
   touchdown: { Picture: TouchdownPicture, words: touchdownWords },
+  pastlives: { Picture: PastLivesPicture, words: pastLivesWords },
+  sender: { Picture: SenderPicture, words: senderWords },
   swing: { Picture: SwingPicture, words: swingWords },
   pinball: { Picture: PinballPicture, words: pinballWords },
   wavefront: { Picture: WavefrontPicture, words: wavefrontWords },

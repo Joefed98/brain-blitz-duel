@@ -13,6 +13,7 @@
  * generated from those constants). A retune that moves a number fails here.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { PAST_LEVELS } from "../src/lib/arcade/pastlivesLevels";
 import { curlStonesFor, CURLING_REV, CURLING_REV_V7 } from "../src/lib/arcade/curling";
 import { MAHJONG_STD_SPEC, MAHJONG_TWO_SECONDS } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
@@ -347,6 +348,8 @@ function expectations(): Record<string, Expect> {
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
+    // Past Lives and Return to Sender (27 Dec 2026).
+    "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
     // stormRev 3 (26 Dec 2026): the three storms.
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },

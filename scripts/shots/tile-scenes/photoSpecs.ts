@@ -242,6 +242,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Action
   swerve: { cut: [65, 530, 265] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
+  pastlives: { shot: "win", at: 1700, cut: [20, 150, 350] },
+  sender: { shot: "win", at: 1500, cut: [0, 118, 330] },
   vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
   reactor: {
     shot: "win",

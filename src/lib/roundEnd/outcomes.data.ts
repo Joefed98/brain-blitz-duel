@@ -193,6 +193,8 @@ export const OUTCOMES = {
     readFrom: "phone score",
   },
   touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
+  pastlives: { win: "every life's cells are picked up", losses: ["clock", "touched"] },
+  sender: { win: "all six waves are cleared", losses: ["clock", "city"] },
   blockfall: {
     win: "the run scores 150 or more",
     losses: ["clock", "entry"],

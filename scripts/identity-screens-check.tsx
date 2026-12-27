@@ -541,8 +541,8 @@ for (const [who, n, shows] of [
   // "the 10 gems show locked, with no star counts".
   {
     // Changed with Joe's approval, 13 Nov 2026: Diamond is every live star (249 with 83 live games).
-    // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 324 with 108 live games; before: 249.
-    const NEEDS: Record<string, number> = { amber: 10, "rose-quartz": 20, ruby: 30, jade: 50, amethyst: 75, aquamarine: 100, sapphire: 125, pearl: 150, obsidian: 200, diamond: 324 };
+    // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 324 with 108 live games; before: 249. 27 Dec 2026: 327 with Past Lives and Return to Sender (Slider retired).
+    const NEEDS: Record<string, number> = { amber: 10, "rose-quartz": 20, ruby: 30, jade: 50, amethyst: 75, aquamarine: 100, sapphire: 125, pearl: 150, obsidian: 200, diamond: 327 };
     const gems = $$("[data-gems-locked] [data-gem]");
     check(
       gems.length === 10 &&
@@ -739,9 +739,9 @@ for (const [who, n, shows] of [
         /\{progress\?\.stars \?\? 0\}\s*<small>\/\{STAR_TOTAL_MAX\}<\/small>/.test(source) &&
         /ariaLabel=\{progress \? `\$\{starTotalLine\(progress\)\}/.test(source) && /const progress = usePracticeProgress\(\);/.test(source) &&
         // Changed with Joe's approval, 13 Nov 2026: the total is every live game's three stars (83 × 3 = 249).
-        // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 108 × 3 = 324; before: 249.
-        starTotalLine(view) === "21 / 324 stars",
-      "Profile's Mastery stars section shows the server's star total out of 324",
+        // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 109 × 3 = 327 (27 Dec 2026, two new games; before: 324, 249).
+        starTotalLine(view) === "21 / 327 stars",
+      "Profile's Mastery stars section shows the server's star total out of 327",
     );
   }
   await signIn(1);

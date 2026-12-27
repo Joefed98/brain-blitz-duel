@@ -38,7 +38,7 @@ const RACES: Readonly<Record<string, readonly [field: string, from: number]>> = 
  */
 export const TIMED_FINISHES: ReadonlySet<string> = new Set([
   "breaker", "cross", "freecell", "golfsol", "inkbridge", "mahjong", "minesweeper", "muggins", "nightshift", "puckrush",
-  "pyramid", "slipstream", "tilt", "touchdown", "wavefront",
+  "pastlives", "pyramid", "slipstream", "tilt", "touchdown", "wavefront",
 ]);
 
 /** Puzzles that play on after they qualify: only their 200 has a time, never a finish below it. */

@@ -133,6 +133,8 @@ import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./go
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
+import { decodePastRun, replayPastRun } from "./pastlives";
+import { decodeSenderRun, replaySenderRun } from "./sender";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
@@ -2425,6 +2427,67 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeTouchdownRun(answer).events.length,
         claimedScore: decodeTouchdownRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Past Lives (Action, pastRev 1, 27 Dec 2026): the target log replayed on the stored seed and level.
+    case "pastlives": {
+      const replayStart = performance.now();
+      const run = replayPastRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.cells;
+      score = run.score;
+      extraDetail = {
+        pastRev: puzzle.pastRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        finished: run.finished,
+        livesDone: run.livesDone,
+        lives: run.lives,
+        cells: run.cells,
+        cellsDealt: run.cellsDealt,
+        shields: run.shields,
+        shieldsDealt: run.shieldsDealt,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodePastRun(answer).events.length,
+        claimedScore: decodePastRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Return to Sender (Action, senderRev 1, 27 Dec 2026): the well's log replayed on the stored seed and level.
+    case "sender": {
+      const replayStart = performance.now();
+      const run = replaySenderRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.sunk;
+      score = run.score;
+      extraDetail = {
+        senderRev: puzzle.senderRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        cleared: run.cleared,
+        waves: run.waves,
+        sunk: run.sunk,
+        returned: run.returned,
+        ships: run.ships,
+        domes: run.domes,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeSenderRun(answer).events.length,
+        claimedScore: decodeSenderRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

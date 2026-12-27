@@ -12,6 +12,8 @@ import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
 import { generateTouchdown } from "./touchdown.server";
+import { generatePastLives } from "./pastlives.server";
+import { generateSender } from "./sender.server";
 import { generateDivide } from "./divide.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
@@ -548,6 +550,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "goldrush") return generateGoldrush(gameSeed(type, context), context.level);
   // Touchdown (Retro, Dec 2026): a seed from the level's proved deal (touchdownDeal.server.ts), each proved at 200.
   if (type === "touchdown") return generateTouchdown(gameSeed(type, context), context.level);
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
+  if (type === "sender") return generateSender(gameSeed(type, context), context.level);
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);

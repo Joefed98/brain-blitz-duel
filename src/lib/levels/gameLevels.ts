@@ -60,6 +60,8 @@ import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_THREE } from "@/lib/arcade/stormLevels";
+import { PAST_LEVELS } from "@/lib/arcade/pastlivesLevels";
+import { SENDER_LEVELS } from "@/lib/arcade/senderLevels";
 import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
@@ -758,6 +760,10 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
   touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
+  // Past Lives (pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): the lives and their cells, the walls, how far ahead a ghost shows its steps, and (Expert) ghosts that run back; the sim's own table, each level dealt from its own proved list.
+  pastlives: retroGameLevels(PAST_LEVELS),
+  // Return to Sender (senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): the waves, the armour, the hold and the aim line; the sim's own table, each level dealt from its own proved list.
+  sender: retroGameLevels(SENDER_LEVELS),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS_V2),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written

@@ -12,6 +12,8 @@ import { goldrush2GameFor } from "../../src/lib/arcade/goldrush2";
 import { landingGameFor } from "../../src/lib/arcade/landing";
 import { slipstreamGameFor } from "../../src/lib/arcade/slipstream";
 import { touchdownGameFor } from "../../src/lib/arcade/touchdown";
+import { pastGameFor } from "../../src/lib/arcade/pastlives";
+import { senderGameFor } from "../../src/lib/arcade/sender";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { puzzleLevel } from "../../src/lib/levels/levels";
 import { followSourceFor } from "../../src/lib/replay/steppers";
@@ -24,6 +26,8 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   slipstream: (p) => slipstreamGameFor(p.level ?? null, p.slipstreamRev),
   goldrush: (p) => goldrush2GameFor(p.level ?? null, p.goldrushRev),
   touchdown: (p) => touchdownGameFor(p.level ?? null, p.touchdownRev),
+  pastlives: (p) => pastGameFor(p.level ?? null),
+  sender: (p) => senderGameFor(p.level ?? null),
   landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),
 };
 

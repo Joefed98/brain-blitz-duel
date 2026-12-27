@@ -103,6 +103,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   goldrush: [],
   // Touchdown: the seed deals the pads, wind and gusts; every run is replayed on the server.
   touchdown: [],
+  // Past Lives: the seed lays out the deck and every life; Return to Sender: the waves and their shots. Every run is replayed on the server.
+  pastlives: [],
+  sender: [],
   reactor: [],
   outpost: [],
   rally: [],

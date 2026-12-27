@@ -122,6 +122,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
+| Past Lives | `pastlives` | `pastRev` 1 (27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
+| Return to Sender | `sender` | `senderRev` 1 (27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
@@ -483,3 +485,15 @@ Land five lunar pads in order on one tank: Landings 100, Precision 60 (centring,
 20 and Speed 20 (both need all five pads), at Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly
 200 through `replayTouchdownRun` (touchdown2-check). `touchdownRev` 1 (Pads landed 120, Softness 30, Centre 30, Fuel 20)
 replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has the rules, the grades and the levels.
+
+## Past Lives (Action): `pastRev` 1 (27 Dec 2026)
+
+A run of short lives on one deck, each finished life running again beside you as a ghost: Cells 150, Shields 20 and Speed 30, at
+Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayPastRun` (pastlives-check).
+[pastlives.md](pastlives.md) has the rules and the levels.
+
+## Return to Sender (Action): `senderRev` 1 (27 Dec 2026)
+
+A gravity well that swings the ships' own missiles back at them: Ships 130, To sender 50 and City 20, at Easy, Normal, Hard and
+Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySenderRun` (sender-check). [sender.md](sender.md) has
+the rules and the levels.

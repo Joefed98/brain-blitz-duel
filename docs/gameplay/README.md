@@ -102,6 +102,8 @@ One page per game, split without changes from the record "Joulz gameplay decisio
 | Arcade · Action | Night Shift | `nightshift` | [games/nightshift.md](games/nightshift.md) |
 | Arcade · Action | Vertigo | `vertigo` | [games/vertigo.md](games/vertigo.md) |
 | Arcade · Action | Swerve | `swerve` | [games/swerve.md](games/swerve.md) |
+| Arcade · Action | Past Lives | `pastlives` | [games/pastlives.md](games/pastlives.md) |
+| Arcade · Action | Return to Sender | `sender` | [games/sender.md](games/sender.md) |
 | Arcade · Retro | Gold Rush | `goldrush` | [games/goldrush.md](games/goldrush.md) |
 | Arcade · Retro | Touchdown | `touchdown` | [games/touchdown.md](games/touchdown.md) |
 | Arcade · Retro | Blockzone | `blockfall` | [games/blockfall.md](games/blockfall.md) |

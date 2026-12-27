@@ -408,6 +408,14 @@ M["outpost"] = [poly((12, 1.6), (15.8, 6.4), (12, 11.6), (8.2, 6.4)),
 # Tilt: the wooden tray, two walls across it, the marble and the hole it must miss.
 M["tilt"] = [eo(rr(3.4, 1.8, 17.2, 20.4, 1.6), rr(5.4, 3.8, 13.2, 16.4, .6)), rr(5, 8, 8.4, 1.9, .3), rr(10.6, 14, 8.4, 1.9, .3), circ(15.6, 7, 2.3), ring(8.6, 16.8, 2.2, 1.1)]
 
+# Past Lives: the runner, and two of its own past runs fading behind it, over a power cell.
+M["pastlives"] = [circ(16.6, 5.2, 3.2), "M11.4 22V15.2A5.2 5.2 0 0 1 21.8 15.2V22Z",
+                  eo("M6.6 22V13.4A4 4 0 0 1 10.4 9.4L9.4 15.2V22Z", "M7.9 20.8V13.8A3 3 0 0 1 8.9 11.8L8.2 15.1V20.8Z"), ring(8.6, 6.2, 2.7, 1.3),
+                  "M2 22V13.6A3.6 3.6 0 0 1 4.6 10.2V22Z", circ(3.9, 7.4, 1.9)]
+# Return to Sender: a missile swinging round the well and back up at the ship it came from.
+M["sender"] = [ring(10.6, 15.4, 7, 4.9), circ(10.6, 15.4, 2.2), "M6.6 6.2L9 2.6H19L21.4 6.2L18.4 8.6H9.6Z",
+               poly((19.4, 10), (22.4, 14.6), (20.5, 14.6), (20.5, 19), (18.3, 19), (18.3, 14.6), (16.4, 14.6))]
+
 if __name__ == "__main__":
     out = os.path.join(HERE, "svg")
     os.makedirs(out, exist_ok=True)

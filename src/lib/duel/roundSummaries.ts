@@ -167,6 +167,8 @@ import {
   VERTIGO_TIME_MS,
   GOLDRUSH_TIME_MS,
   TOUCHDOWN_TIME_MS,
+  PASTLIVES_TIME_MS,
+  SENDER_TIME_MS,
   DIVIDE_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
@@ -220,6 +222,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   vertigo: VERTIGO_TIME_MS,
   goldrush: GOLDRUSH_TIME_MS,
   touchdown: TOUCHDOWN_TIME_MS,
+  pastlives: PASTLIVES_TIME_MS,
+  sender: SENDER_TIME_MS,
   divide: DIVIDE_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
@@ -1642,6 +1646,22 @@ const touchdownSummary: SummaryBuilder = (result) => {
     detail: [how],
   };
 };
+/** Past Lives (27 Dec 2026): the lives lived and how the run ended, as the grader stored them. */
+const pastlivesSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const left = n("shields");
+  const end = result.extra?.["finished"] ? `${left} shield${left === 1 ? "" : "s"} left` : left === 0 ? "Out of shields" : "Out of time";
+  return { summary: `${n("livesDone")} of ${n("lives")} lives lived`, detail: [`${n("cells")} of ${n("cellsDealt")} cells`, end] };
+};
+/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. */
+const senderSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const up = n("domes");
+  return {
+    summary: `${n("sunk")} of ${n("ships")} ships sunk, ${n("returned")} by their own fire`,
+    detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
+  };
+};
 const reactorSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2590,6 +2610,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   vertigo: vertigoSummary,
   goldrush: goldrushSummary,
   touchdown: touchdownSummary,
+  pastlives: pastlivesSummary,
+  sender: senderSummary,
   divide: divideSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
@@ -2732,6 +2754,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   vertigo: () => null,
   goldrush: () => null,
   touchdown: () => null,
+  pastlives: () => null,
+  sender: () => null,
   divide: () => null,
   reactor: () => null,
   outpost: () => null,
