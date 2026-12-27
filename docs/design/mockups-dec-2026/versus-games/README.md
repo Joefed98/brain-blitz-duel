@@ -10,7 +10,7 @@ a rough Spitfire on two phones comes before more art; Spitfire stays as a workin
 
 | File | What it is |
 |---|---|
-| `server-plan-secret-dice.md` | The section to add to `docs/live/server-plan.md`, which lives on another session's branch |
+| `docs/live/secret-dice-proposal.md` | How the live server keeps dice secret, for the live server session to take into its plan after the deploy |
 | `rough-spitfire-brief.md` | What the two-phone try must build and answer. Not started |
 | `names-for-adviser.md` | The three names for Joe's adviser |
 | `frames/v1/` | The first version's play screens, for the side by side |
@@ -18,7 +18,7 @@ a rough Spitfire on two phones comes before more art; Spitfire stays as a workin
 | | Game | Live shape in `docs/live/server-plan.md` | What the server is missing for it |
 |---|---|---|---|
 | 1 | Blast Maze | One field, real time | Nothing of its own |
-| 2 | Bluff, two to sixteen | Turns on one table | Secret dice, and turns in the room-sized match (`server-plan-secret-dice.md`) |
+| 2 | Bluff, two to sixteen | Turns on one table | Secret dice, and turns in the room-sized match (`docs/live/secret-dice-proposal.md`) |
 | 3 | Spitfire, two to eight | One field, real time | For a room: the whole match stored, not each seat's own inputs |
 
 All three also wait on what every live game waits on: player screens, a TV ticket for a match of two, a way to deal the round,
@@ -28,7 +28,7 @@ and who meets whom in a bigger room.
 
 - **Bluff can't sit on `turnsGame` as it is.** That helper hears one seat at a time and `openedTurnsGame` seals only the start of a
   match, while Bluff opens in secret at the start of every hand. Write it as a `FieldGame` with its own `sealed(state)`.
-- **Bluff's checksum has to differ by seat**: the public state and that seat's own dice. Today it covers the whole state, dice included.
+- **Bluff's state never holds a hidden die**, so its checksum is the same for everybody (`docs/live/secret-dice-proposal.md`).
 - **The wandering thumb and the look under the cup** go through `phone.show([...])`, so they are seen and never stored. `show` is
   held back while a hand is sealed.
 - **Blast Maze and Spitfire** carry a running press count in every input, so the newest input always holds every press.

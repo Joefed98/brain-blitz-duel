@@ -1,6 +1,6 @@
 // node build.mjs: writes ../../index.html, the gallery.
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-import { GAMES, GAPS, GH } from "./content.mjs"; import { MOTIF } from "./frames.mjs";
+import { GAMES, GAPS, GH, DOC } from "./content.mjs"; import { MOTIF } from "./frames.mjs";
 const D = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(D, "../../index.html");
 const img = (n, alt, w = 390, h = 844, lazy = 1) => `<img src="frames/${n}.webp" width="${w}" height="${h}" alt="${alt}"${lazy ? ' loading="lazy"' : ""}>`;
 const mot = (n) => `<svg viewBox="0 0 28 28" aria-hidden="true">${MOTIF[n]}</svg>`;
@@ -71,9 +71,8 @@ const html = `<!DOCTYPE html>
 <section class="ask"><h2>What I’d like from you</h2><ol>
 <li><b>Are the controls clear enough now?</b><p>Lifting your thumb to fire in Spitfire is the boldest change. The rough version can try it against a guns button.</p></li>
 <li><b>Is Bluff right for a room?</b><p>One player calls, everyone else backs a side. I’d rate only the game for two, because a big table is mostly luck.</p></li>
-<li><b>Is eight the most in one Spitfire sky?</b><p>Sixteen looks good on a TV and is too fast to follow. A bigger room would split into two skies.</p></li>
-<li><b>Who adds secret dice to the server plan?</b><p>The plan sits on another session’s branch. ${`<a href="${GH}/server-plan-secret-dice.md">The text is ready</a>`}: I can add it with your yes, or that session can.</p></li></ol>
-<h2 class="ag">Settled from last time</h2><ul><li>The order is Blast Maze, Bluff, Spitfire.</li><li>Secret dice go into the server plan.</li><li>A rough Spitfire on two phones comes before any more art. <a href="${GH}/rough-spitfire-brief.md">The brief is ready</a>. It’s app code, so it needs its own session, and it can run on your Wi-Fi without the live server.</li><li>Spitfire is a working name, and it’s on <a href="${GH}/names-for-adviser.md">a list for your adviser</a>.</li></ul></section>
+<li><b>Is eight the most in one Spitfire sky?</b><p>Sixteen looks good on a TV and is too fast to follow. A bigger room would split into two skies.</p></li></ol>
+<h2 class="ag">Settled from last time</h2><ul><li>The order is Blast Maze, Bluff, Spitfire.</li><li>Secret dice go into the server plan after the deploy. ${`<a href="${DOC}">The proposal is written</a>`} for the live server session to take in.</li><li>A rough Spitfire on two phones comes before any more art. <a href="${GH}/rough-spitfire-brief.md">The brief is ready</a>. It’s app code, so it needs its own session, and it can run on your Wi-Fi without the live server.</li><li>Spitfire is a working name, and it’s on <a href="${GH}/names-for-adviser.md">a list for your adviser</a>.</li></ul></section>
 ${GAMES.map(game).join("\n")}
 <section class="end"><h2>What the server can’t do yet</h2><div class="gaps">${GAPS.map(([t, w, p]) => `<div><b>${t}</b><span class="${w === "Bluff" ? "hot" : ""}">${w}</span><p>${p}</p></div>`).join("")}</div></section>
 <div class="note"><p>None of the three uses the third live shape, separate boards with effects between.</p><p>Only Captain Joulz is signed off. Everyone else at the tables is from the squad you haven’t passed yet, recoloured, as a stand-in. The names and scores are made up.</p><p>The figures come from scripted players in a rough model, not from people and not from game code. Nothing has been tried on a phone.</p></div>

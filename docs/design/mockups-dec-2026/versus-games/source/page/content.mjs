@@ -1,6 +1,6 @@
 // Every word on the gallery that isn't inside a frame. In order of confidence.
 const a = (t, u) => `<a href="${u}">${t}</a>`;
-export const GH = "https://github.com/Joefed98/brain-blitz-duel/blob/claude/versus-games-mockups-dec26/docs/design/mockups-dec-2026/versus-games";
+export const GH = "https://github.com/Joefed98/brain-blitz-duel/blob/claude/versus-games-mockups-dec26/docs/design/mockups-dec-2026/versus-games", DOC = "https://github.com/Joefed98/brain-blitz-duel/blob/claude/versus-games-mockups-dec26/docs/live/secret-dice-proposal.md";
 export const GAMES = [
   {
     id: "maze", name: "Blast Maze", hook: "Drop a bomb, get clear, and leave your rival nowhere to stand.",
@@ -67,13 +67,13 @@ export const GAMES = [
       "On your turn, raise it or call it. You have about six seconds, and running out of time is a call.",
       "A call lifts the cups. If the bid was true, the bidder takes the hand. If not, the caller does. With two, first to four hands wins.",
     ],
-    fair: "The server rolls everyone’s dice from a seed that never leaves it, each from its own stream. Nothing is evened out: if the dice were balanced, a sharp player could read yours from their own. Opening together means nobody has the worse seat. Two equal openings go again, then a coin from the seed.",
+    fair: "The server rolls everyone’s dice from a key that never leaves it, one die at a time. Nothing is evened out: if the dice were balanced, a sharp player could read yours from their own. Opening together means nobody has the worse seat. Two equal openings go again, then a coin from the seed.",
     server: "The dice, whose turn it is, the clock and the count. It sends each phone its own five dice and nothing else until a call, so a cheat has nothing to find. The TV has no dice either, until the cups come off. The wandering thumb and the look under the cup are sent as something to see, never as part of the game.",
     levels: [["Beginner", "Bids what they have and calls too late."], ["Good", "Knows that five dice they can’t see hold about one and two thirds of any number, counting bolts, and stops believing just past it."], ["Great", "Bids the same way with a good hand and a bad one, looks when there is no need to, and remembers which of your pauses were real."]],
     score: "50 points a hand, so four hands is 200. The winner always has the higher score. Rated as a win or a loss.",
     drop: "Go quiet and your clock runs out, which is a call. Ten seconds away is a forfeit. No new hand starts after about 100 seconds: whoever is ahead wins. Level is a draw among friends, and one more hand in a ranked match.",
     grow: "Up to sixteen, shown above. It needs turns and secrets on the room-sized server, which has neither yet.",
-    need: `Secret dice, which you’ve agreed. Today every phone is given the seed and could work out every die. The server has to keep a second seed to itself, send each phone only its own dice when a hand is dealt, and check each phone against what it is allowed to know. ${a("The text for the server plan is written", `${GH}/server-plan-secret-dice.md`)} and covers two players and a room.`,
+    need: `Secret dice, which you’ve agreed. Today every phone is given the seed and could work out every die. The server has to make the dice from a key it never sends, tell each phone only its own, and show the rest when the cups come off. ${a("The proposal for the server plan", DOC)} covers two players and a room.`,
     learn: `${a("Hidden-dice bidding", "https://en.wikipedia.org/wiki/Liar%27s_dice")} is centuries old and needs no dressing up: each raise makes the next one harder to believe. The recent hits show that ${a("the call is the show, and people love to watch it", "https://www.pcgamer.com/games/card-games/the-zootopia-russian-roulette-game-is-kind-of-a-bummer-to-play-but-its-fun-to-watch")}. Two people on phones have no faces to read, so the thumb becomes the face. The violence and the bar are left out.`,
     found: "Great against good won 55 in 100, and against a beginner 63. Luck lets the weaker player take a round, so best of three suits it. The player who opened lower won half the time, so answering first is no handicap. I tried a bonus for calling the exact number and cut it: it was a coin toss.",
     shots: { play: "One thumb holds your cup clear, the other slides to a bid", win: "A win", loss: "A loss", tv: "Nobody watching knows the dice either" },
@@ -122,7 +122,7 @@ export const GAMES = [
   },
 ];
 export const GAPS = [
-  ["Keep dice secret", "Bluff", "Agreed. The text is written and waits to go into the plan."],
+  ["Keep dice secret", "Bluff", "Agreed. The proposal is written and goes into the plan after the deploy."],
   ["Turns in a room", "Bluff", "The room-sized server hears everybody at once. It needs one seat on the spot, a clock, and a short moment when everyone answers in secret."],
   ["Store a whole room’s match", "Blast Maze, Spitfire", "It stores each player’s own inputs today, which is enough only when players can’t touch each other."],
   ["Show a two-player match on a TV", "All three", "A match of two gives no ticket to anyone watching. Only the room-sized server does."],
