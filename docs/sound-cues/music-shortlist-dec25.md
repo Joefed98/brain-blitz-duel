@@ -2,7 +2,7 @@
 
 For Joe to choose from. **Made 27 Dec 2026:** tracks 1 to 3, two takes each, 2,700 credits in all (about 450 a take, half the estimate
 below). They are on the review page, in `review-gaps/music/`; Joe picked them the same day (`review-gaps/picks.md`),
-which also covers track 4, Outpost. Swerve and Vertigo get tracks of their own instead of Flight, two takes each, 1,800 credits. No game is silent today: each game here borrows another game's track.
+which also covers track 4, Outpost. Swerve and Vertigo get tracks of their own instead of Flight, two takes each, 1,800 credits; their spare takes went to tracks 5 and 6, Puck Rush and Gold Rush. No game is silent today: each game here borrows another game's track.
 
 A 60-second track costs about 900 credits a take, from what the 5 December tracks cost. After waves 1 to 6 there will be at
 least 24,300 credits left, until the reset on 6 January 2027.

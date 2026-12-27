@@ -326,6 +326,10 @@ Files are `music/<track>.take<n>.mp3`. Joe used both takes of every track.
 | `flight` | take 2 | Outpost | fit for a strategy game not a racing game so we should still use it (Claude chose Outpost) |
 | `race` | take 1 | Downhill | |
 | `race` | take 2 | Slipstream | |
+| `swerve` | take 1 | Swerve | Take 1 for swerve, but we should use Take 2 for another game as it is also good. |
+| `swerve` | take 2 | Puck Rush | (Claude chose Puck Rush) |
+| `vertigo` | take 1 | Gold Rush | Take 2 for Vertigo, But use Take 1 for a different game as well. (Claude chose Gold Rush) |
+| `vertigo` | take 2 | Vertigo | as above |
 
-Swerve and Vertigo "need their own fast paced, exciting music each styled to their design - Swerve is a space shooter and Vertigo is a
-greeny rolling race": two takes each made (1,800 credits), waiting for his pick.
+Swerve and Vertigo were made after Joe sent Flight back for them ("need their own fast paced, exciting music each styled to their
+design - Swerve is a space shooter and Vertigo is a greeny rolling race"), 1,800 credits.
