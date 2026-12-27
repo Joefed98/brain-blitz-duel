@@ -52,7 +52,8 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.beat` | Tempo (arcade) | none: the chart's synthesised beat is the music | `music_beat` | 60 s loop |
 | `music.beatPixelRush` | Tempo (arcade), Pixel Rush (beatRev 16) | `music_beat_pixelrush` (`music_beat_pixelrush.mp3`, rendered by `scripts/tempo-tracks/render.ts`; band left, lead right, locked to the run's ticks) | `music_beat_pixelrush` | 75 s, once |
 | `music.beatNeonHighway` | Tempo (arcade), Neon Highway (beatRev 16) | `music_beat_neonhighway` (as Pixel Rush) | `music_beat_neonhighway` | 75 s, once |
-| `music.swerve` | Swerve (retired, practice) | none | `music_swerve` | 60 s loop |
+| `music.swerve` | Swerve (arcade, Action) | `music_swerve` (`music_swerve.mp3`, Joe's pick, 27 Dec 2026) | `music_swerve` | 54.0 s loop |
+| `music.vertigo` | Vertigo (arcade, Action) | `music_vertigo` (`music_vertigo.mp3`, Joe's pick, 27 Dec 2026) | `music_vertigo` | 38.4 s loop |
 | `music.steady` | Steady (retired, practice) | none | `music_steady` | 60 s loop |
 | `music.dual` | Dual (retired, practice) | none | `music_dual` | 60 s loop |
 | `music.ricochet` | Moon Climb (Ricochet's id) | `music_ricochet` (`music_ricochet.mp3`, Joe's recording, 3 Nov 2026) | `music_ricochet` | 60.0 s loop |
@@ -87,7 +88,8 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.pool` | Cue Ball | `music_pool` | `music_pool` | 49.1 s loop |
 | `music.curling` | Curl Champ | `music_curling` | `music_curling` | 39.3 s loop |
 | `music.downhill` | Downhill | `music_downhill` (`music_downhill.mp3`, Joe's pick, 27 Dec 2026) | `music_downhill` | 57.6 s loop |
-| `music.goldrush` | Gold Rush (silent until Joe records it) | none | `music_goldrush` | 60 s loop |
+| `music.goldrush` | Gold Rush | `music_goldrush` (`music_goldrush.mp3`, Joe's pick, 27 Dec 2026) | `music_goldrush` | 57.6 s loop |
+| `music.puckrush` | Puck Rush | `music_puckrush` (`music_puckrush.mp3`, Joe's pick, 27 Dec 2026) | `music_puckrush` | 54.0 s loop |
 | `music.touchdown` | Touchdown | `music_touchdown` (`music_touchdown.mp3`, Joe's pick, 27 Dec 2026) | `music_touchdown` | 54.2 s loop |
 | `music.outpost` | Outpost (arcade, Strategy) | `music_outpost` (`music_outpost.mp3`, Joe's pick, 27 Dec 2026) | `music_outpost` | 54.2 s loop |
 | `music.pastlives` | Past Lives (Orbit's bed until its own file) | `music_orbit` | `music_pastlives` | 60 s loop |

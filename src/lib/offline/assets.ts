@@ -83,10 +83,35 @@ export const EAGER_MEDIA_DIRS = ["identity/captain", "identity/captain-rig"] as 
  */
 const WORN_ART = /^\/cosmetics\/redrawn\/(?:(?:card|frame|nc|emote|cel|fin|se|acc|tile)\d*[.-]|racing\.paint-|game-skin\.)/;
 
-/** Whether `path` is kept only once used: in a lazy folder and not in an eager one. */
+/**
+ * Game music kept once played, as most games' music already is (lazyMediaPaths, swPlugin.ts): the ten tracks of 27 Dec 2026
+ * are 8.4 MB, more than the offline budget has left. A game not opened yet plays offline without its music.
+ */
+const PLAYED_MUSIC = /^\/sounds\/music_(?:storm|chargebank|touchdown|outpost|downhill|slipstream|swerve|vertigo|puckrush|goldrush)\.mp3$/;
+
+/**
+ * The twelve Practice only games of 27 Dec 2026 (Joe): none of their pictures, music or sounds is downloaded ahead; all of a
+ * game's are kept the first time it is opened (the worker's KEEP_GAME, sw.template.js). One not opened yet plays offline on
+ * its drawn shapes. Its small tile stays in the download, so the Games list has no gap. New files need no line here: a game's
+ * pictures live in a folder named by its id, its sounds and music in `<id>.…` and `music_<id>`.
+ */
+export const KEPT_ONCE_OPENED = [
+  "blowfirst", "stampede", "fragile", "bringdown", "onebolt", "hitme",
+  "onematch", "tightfit", "pastlives", "sender", "swallow", "flail",
+] as const;
+const OPENED = KEPT_ONCE_OPENED.join("|");
+const OPENED_GAME = new RegExp(`^/(?:(?:[\\w-]+/)?(${OPENED})/|sounds/(?:music_)?(${OPENED})[._])`);
+
+/** The game above whose own file `path` is, or null. */
+export function openedGameOf(path: string): string | null {
+  const own = OPENED_GAME.exec(path);
+  return own ? (own[1] ?? own[2] ?? null) : null;
+}
+
+/** Whether `path` is kept only once used: in a lazy folder and not in an eager one, worn art, a track or a game's file above. */
 export function isLazyMedia(path: string): boolean {
   const inDir = (dir: string) => path.startsWith(`/${dir}/`);
-  return WORN_ART.test(path) || (LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir));
+  return WORN_ART.test(path) || PLAYED_MUSIC.test(path) || openedGameOf(path) !== null || (LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir));
 }
 
 /**

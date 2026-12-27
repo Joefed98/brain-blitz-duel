@@ -123,6 +123,7 @@ import { ONLINE_ONLY_TYPES } from "@/lib/offline/offlineStatus";
 import { syncOffline } from "@/lib/offline/install";
 import { notePracticeRoundFinished } from "@/lib/offline/packGrowth";
 import { takePackDeal } from "@/lib/offline/packs";
+import { keepOpenedGame } from "@/lib/offline/serviceWorker";
 import { SAME_DEAL_TYPES } from "@/lib/duel/practiceSameDeal";
 import { playLevel, setGameLevel, useLevelChoice } from "@/lib/levels/levelChoice";
 import { LEVEL_LABEL, NORMAL, storedLevelKey, levelOfPuzzle, puzzleLevel, type Level } from "@/lib/levels/levels";
@@ -666,6 +667,7 @@ function PracticeScreen() {
       }
       // Back while the deal was coming ended this round already (journeys B14).
       if (introCancelled.current) return;
+      keepOpenedGame(next);
       setPuzzle(made.puzzle as PuzzleData);
       packSeed.current = pack;
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
