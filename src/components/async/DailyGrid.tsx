@@ -1,3 +1,4 @@
+import { KitArt } from "@/components/shop/KitArt";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import { FitText } from "@/components/app/FitText";
@@ -84,7 +85,7 @@ export function DailyGrid({
                 <span className="jz-daily-score tabular-nums" data-daily-score="" data-missed={round.missed ? "" : undefined}>
                   {round.missed ? "Missed" : score}
                 </span>
-                {star ? <span className="jz-daily-star" aria-label="Star">★</span> : null}
+                {star ? <span className="jz-daily-star" aria-label="Star"><KitArt name="star" size={18} /></span> : null}
               </span>
               <span className="jz-daily-foot">
                 <span className="jz-daily-bar" aria-hidden="true">

@@ -1,3 +1,4 @@
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { countUpText, gameFx, type GameFxKind, type GameFxOptions } from "@/lib/fx/kit";
@@ -62,7 +63,7 @@ export function FxStars({ earned, total = 3, stepMs = 160, label }: { earned: nu
       {Array.from({ length: total }, (_, i) => (
         <span key={i} ref={(el) => void (refs.current[i] = el)} className="fx-star" data-earned={i < earned ? "" : undefined}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={STAR_PATH} fill="currentColor" />
+            {i < earned ? <image href={SHOP_KIT_ART.star.urls[2]} width="24" height="24" /> : <path d={STAR_PATH} fill="currentColor" />}
           </svg>
         </span>
       ))}

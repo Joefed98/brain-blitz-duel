@@ -1,10 +1,10 @@
 """
 The avatar renders into the app (S5 step 2, PR A).
 
-    python scripts/identity-art/publish_avatars.py <renders dir> [--px=N] [--check] [--merge]
+    python scripts/identity-art/publish_avatars.py <renders dir> [--px=N] [--crew] [--check] [--merge]
 
 Reads <renders>/<id>/<variant>.png (avatar_build.py) and writes public/identity/avatars/<id>/<variant>.webp (the two
-masks lossless greyscale, everything else WebP quality 88; --px resizes the masters to the shipped size) and src/design/identity/avatarArt.data.ts: every avatar's
+masks lossless greyscale, colour WebPs at quality 88 by default or 63 for --crew; --px resizes the masters to the shipped size) and src/design/identity/avatarArt.data.ts: every avatar's
 variants with a content hash, which the app puts on each URL so a re-rendered file is fetched again. --check rebuilds
 both in memory and fails if either differs from what is on disk. --merge publishes only the variants rendered and keeps
 every other line of the table as it is (a finish redone on its own: Carbon and Neon Glow, 24 Dec 2026).
@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "public/identity/avatars"
@@ -23,13 +23,16 @@ DATA = ROOT / "src/design/identity/avatarArt.data.ts"
 LOSSLESS = {"tint-mask", "neon-mask"}
 
 
-def encode(png, variant, px=None):
+def encode(png, variant, px=None, crew=False):
     im = Image.open(png).convert("RGBA")
     if px and im.width != px:
         im = im.resize((px, px), Image.LANCZOS)
     buf = io.BytesIO()
     if variant in LOSSLESS:
-        im.convert("L").save(buf, "WEBP", lossless=True, method=6)
+        im.convert("L").save(buf, "WEBP", lossless=True, method=4 if crew else 6)
+    elif crew:
+        # Reduce high frequency grain in the Cycles reflections before compression.
+        im.filter(ImageFilter.GaussianBlur(.68)).save(buf, "WEBP", quality=63, method=4)
     else:
         im.save(buf, "WEBP", quality=88, method=6)
     return buf.getvalue()
@@ -43,7 +46,7 @@ def main():
     for d in sorted(p for p in src.iterdir() if p.is_dir()):
         for png in sorted(d.glob("*.png")):
             v = png.stem
-            data = encode(png, v, px)
+            data = encode(png, v, px, "--crew" in sys.argv)
             files[OUT / d.name / f"{v}.webp"] = data
             table.setdefault(d.name, {})[v] = hashlib.sha256(data).hexdigest()[:10]
     if "--merge" in sys.argv:
