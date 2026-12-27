@@ -37,5 +37,8 @@ export const showTicketFn = createServerFn({ method: "POST" })
     if (!on()) return "off";
     const { adminDb } = await import("@/lib/data/db.server");
     const { phoneShowTicket } = await import("./app.server");
-    return phoneShowTicket(await adminDb(), data.roomId, context.userId, Date.now());
+    const client = await adminDb();
+    const ticket = await phoneShowTicket(client, data.roomId, context.userId, Date.now());
+    if (ticket) await (await import("@/lib/rated/rated.server")).noteSignOfLife(client, { roomId: data.roomId }, context.userId);
+    return ticket;
   });

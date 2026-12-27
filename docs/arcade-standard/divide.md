@@ -201,7 +201,7 @@ forked bolts back, cells flashing one by one and pre-charging cyan ahead, sweepi
 
 1. The chain farming and stop-rule findings above: raise the floor, count only the wire toward it, or leave it?
 2. Joulz has no arcade group or colour yet. The Divide sits in **Action** for now (like The Storm), its effects world
-   is `"space"`, and its music bed is borrowed (`music_bastion`).
+   is `"space"`, and its music is `music_divide` (Charge & Bank's track, 27 Dec 2026).
 3. The field keeps a fixed 20 × 34 grid of square cells. The stage fits the 480 × 816 world at one scale (the shared
    arena slot, as The Storm does). At 390 × 844 the board is 390 × 663, and at 375 × 667 it is about 313 × 533, with
    the board's night and ghost circuitry either side and below (`divideScene`). The mockup varies its row count with the phone and fills the width at both sizes; a

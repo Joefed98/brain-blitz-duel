@@ -8,12 +8,10 @@ import type { PuzzleType } from "./types";
  * - `wide`: puzzles and card / board games (no physics world). The board or layout gets a wider, taller
  *   column and re-flows into it (puzzles' boards size from their column; canvas card games keep their
  *   world and scale up in it).
- * - `rotate`: Cue Ball only (Joe, 31 Oct 2026). The identical table is drawn turned 90° clockwise into
- *   landscape; pointer and mouse positions go back through the inverse turn, so the sim gets identical
- *   inputs. Only the table and balls turn: its HUD chips are drawn upright on their own strip
- *   (ArcadeCanvasStage `hud`), ball numbers and effect pop-ups counter-turned, the power meter and spin
- *   button sit outside the turned table. No text is ever drawn rotated.
- * - `tall`: every other arcade game (side-on, behind-camera and the other top-down ones). The world scales to the full height of the play
+ * - `rotate`: the world drawn turned 90° clockwise into landscape; pointer and mouse positions go back through the
+ *   inverse turn, so the sim gets identical inputs, and no text is ever drawn rotated. No game's own mode since 27 Dec
+ *   2026 (Cue Ball's flat table was, from 31 Oct); the landscape board (`landscape` below) uses it when a player asks.
+ * - `tall`: every arcade game that is not `wide` (side-on, behind-camera and the other top-down ones). The world scales to the full height of the play
  *   column and the game's own scenery runs out beyond it to both sides, fading at the edges.
  *
  * Only the desktop breakpoint (1024 px wide and up, src/lib/layoutMode.ts) applies these; tablets and
@@ -39,7 +37,7 @@ export interface DesktopModeInfo {
   keys?: RotatedKeys;
   /**
    * The landscape board (P4 desktop size PR 2, 28 Nov 2026; lib/gameFrame/landscape.ts): a portrait world the player
-   * may choose to see turned 90° clockwise on a computer, as `rotate` draws Cue Ball (off by default, per game). `keys`
+   * may choose to see turned 90° clockwise on a computer, in the `rotate` mode (off by default, per game). `keys`
    * names its keys that are directions on the screen and so turn with the world; left out when none is (Crazy Golf: its
    * aim keys turn the aim the same way on any orientation and up and down set a power). Presentation and input mapping only.
    */
@@ -175,9 +173,9 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   rummy: CARDS,
   muggins: CARDS,
   matchup: { mode: "wide", why: "match-three board, no physics world: scaled up in a wide column" },
-  // Arcade: Cue Ball alone is turned into landscape (Joe, 31 Oct 2026); its HUD stays upright beside the table.
-  pool: { mode: "rotate", why: "top-down table: turned to landscape, only the table and balls (HUD, power meter and spin upright)" },
-  // Top-down worlds that stay upright (Joe, 31 Oct 2026: only Cue Ball rotates).
+  // Cue Ball stands upright (Joe, 27 Dec 2026), as its 3D view does; until then its flat table was turned into landscape.
+  pool: { mode: "tall", why: "the table from behind the white or from above: kept upright at full height in both views" },
+  // Top-down worlds that stay upright (Joe, 31 Oct 2026).
   minigolf: { mode: "tall", landscape: {}, why: "top-down course, kept upright at full height; the landscape board turns it on its side (its aim and power keys do not turn)" },
   nightshift: { mode: "tall", why: "top-down sneak, the camera following the thief: kept upright at full height" },
   orbit: { mode: "tall", landscape: {}, why: "top-down space flight, kept upright at full height; the landscape board turns it on its side (Space and C do not turn)" },

@@ -45,11 +45,21 @@ export interface StoredHillRun {
   rank?: number;
 }
 
-/** Records one graded play on a sealed hill deal. */
+/** Records one graded play on a sealed hill deal; `tryKey` (its sealed token's SHA-256) for one opened as the week's try. */
 export async function recordHillRun(
   client: Db,
-  input: { playId: number; game: string; week: string; rule: "best" | "first"; now?: string },
+  input: { playId: number; game: string; week: string; rule: "best" | "first"; tryKey?: string; now?: string },
 ): Promise<Result<StoredHillRun | null>> {
+  if (input.tryKey !== undefined) {
+    const { data, error } = await client.rpc("hill_record_try", {
+      p_play_id: input.playId,
+      p_game: input.game,
+      p_week: input.week,
+      p_deal_key: input.tryKey,
+      ...(input.now ? { p_now: input.now } : {}),
+    });
+    return { data: jsonAs<StoredHillRun>(data), error };
+  }
   const { data, error } = await client.rpc("hill_record_run", {
     p_play_id: input.playId,
     p_game: input.game,
@@ -58,6 +68,31 @@ export async function recordHillRun(
     ...(input.now ? { p_now: input.now } : {}),
   });
   return { data: jsonAs<StoredHillRun>(data), error };
+}
+
+/** A player's one try on a hill (20261228100000_hill_one_try.sql). */
+export interface HillTry {
+  game: string;
+  week: string;
+  user: string;
+  /** The SHA-256 of the sealed deal. */
+  dealKey: string;
+  now: string;
+}
+
+/** Opens the week's deal as the player's try: "opened", "again" (its puzzle never showed) or "used". */
+export async function openHillTry(client: Db, t: HillTry & { shown: boolean }): Promise<Result<string | null>> {
+  return client.rpc("hill_open_try", { p_game: t.game, p_week: t.week, p_user: t.user, p_deal_key: t.dealKey, p_shown: t.shown, p_now: t.now });
+}
+
+/** The puzzle of a try has shown and its clock runs. */
+export async function startHillTry(client: Db, t: HillTry): Promise<Result<unknown>> {
+  return client.rpc("hill_start_try", { p_game: t.game, p_week: t.week, p_user: t.user, p_deal_key: t.dealKey, p_now: t.now });
+}
+
+/** Whether the player's try on a hill is used (a run played as a guest is put on the hill first, once they have an account). */
+export async function readHillTryUsed(client: Db, t: { game: string; week: string; user: string; now: string }): Promise<Result<boolean | null>> {
+  return client.rpc("hill_try_used", { p_game: t.game, p_week: t.week, p_user: t.user, p_now: t.now });
 }
 
 /** The SQL's hill page: the top rows and the viewer's own (rows still carry `pid` for the server's card read). */

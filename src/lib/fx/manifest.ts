@@ -2000,9 +2000,9 @@ const ENTRIES = {
   "music_freekick": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_freekick.mp3" },
   "music_racing": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_racing.mp3" },
   // Downhill: the round plays the arcade bed until its own recording arrives.
-  "music_downhill": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_downhill": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_downhill.mp3" },
   // Slipstream: the round plays the arcade bed until its own recording arrives.
-  "music_slipstream": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_slipstream": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_slipstream.mp3" },
   // Gold Rush: the round plays the arcade bed until its own recording arrives.
   "music_goldrush": { channel: "music", frequency: 0, ms: 0, url: null },
   // Stampede: the round plays Junction's bed until its own recording arrives.
@@ -2170,7 +2170,9 @@ const ENTRIES = {
   "storm.rise": { channel: "effects", frequency: 0, ms: 662, url: "/sounds/storm.rise.mp3" },
   "storm.struck": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "storm.outlasted": { channel: "effects", frequency: 0, ms: 1500, url: null },
-  "music_storm": { channel: "music", frequency: 0, ms: 0, url: null },
+  // The Joulz games share two tracks (Joe, 27 Dec 2026): the tenser one for The Storm and The Reactor, the other for the rest.
+  "music_storm": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_storm.mp3" },
+  "music_reactor": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_storm.mp3" },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/sound-cues/chargebank.md): silent slots until Joe's files; library sounds stand in.
   "chargebank.charge": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/chargebank.charge.mp3" },
   "chargebank.bank": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/chargebank.bank.mp3" },
@@ -2180,7 +2182,7 @@ const ENTRIES = {
   "chargebank.surge": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/chargebank.surge.mp3" },
   "chargebank.wipe": { channel: "effects", frequency: 0, ms: 773, url: "/sounds/chargebank.wipe.mp3" },
   "chargebank.buzzer": { channel: "effects", frequency: 0, ms: 1200, url: null },
-  "music_chargebank": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_chargebank": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_chargebank.mp3" },
   // Circuit Duel (Joulz, 18 Dec 2026; docs/sound-cues/circuit.md): silent slots until Joe's files; library sounds stand in.
   "circuit.turn": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/circuit.turn.mp3" },
   "circuit.refused": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/circuit.refused.mp3" },
@@ -2190,7 +2192,7 @@ const ENTRIES = {
   "circuit.launch": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/circuit.launch.mp3" },
   "circuit.dead": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "circuit.stillLive": { channel: "effects", frequency: 0, ms: 1500, url: null },
-  "music_circuit": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_circuit": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_chargebank.mp3" },
   // The Divide (Joulz, 19 Dec 2026; docs/sound-cues/divide.md): silent slots until Joe's files; library sounds stand in.
   "divide.turn": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/divide.turn.mp3" },
   "divide.leave": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/divide.leave.mp3" },
@@ -2203,10 +2205,11 @@ const ENTRIES = {
   "divide.patrol": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/divide.patrol.mp3" },
   "divide.won": { channel: "effects", frequency: 0, ms: 1500, url: null },
   "divide.lost": { channel: "effects", frequency: 0, ms: 1200, url: null },
-  "music_divide": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_divide": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_chargebank.mp3" },
   "music_alleyroll": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_alleyroll.mp3" },
-  // Touchdown: silent until Joe records its bed.
-  "music_touchdown": { channel: "music", frequency: 0, ms: 0, url: null },
+  // Touchdown and Outpost: their own beds (Joe, 27 Dec 2026).
+  "music_touchdown": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_touchdown.mp3" },
+  "music_outpost": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_outpost.mp3" },
   // Joe's recordings for the re-themed games (6 Nov 2026, docs/sound-cues/retheme-nov-2026.md): new moments.
   "cross.closeCall": { channel: "effects", frequency: 0, ms: 223, url: "/sounds/cross.closeCall.mp3" },
   "cross.streakUp": { channel: "effects", frequency: 0, ms: 607, url: "/sounds/cross.streakUp.mp3" },

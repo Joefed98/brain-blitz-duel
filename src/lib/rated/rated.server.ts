@@ -98,6 +98,7 @@ import {
   awaySinceMs,
   DEPARTURE_GRACE_MS,
   departureVerdict,
+  droppedOut,
   type Departure,
   type DeparturePlayer,
   FORMAT_PLAYERS,
@@ -1328,7 +1329,9 @@ export type SettleOutcome =
  * the recorded run's owner and W3a's per-player changes. The recorded run's `key` stays on the server (it can hold the
  * owner's account id).
  */
-export type PublicSettlement = Omit<RatedSettlement, "players" | "recorded" | "ratings"> & {
+export type PublicSettlement = Omit<RatedSettlement, "players" | "recorded" | "ratings" | "ending"> & {
+  /** `youDropped`: the caller lost it to their connection, never having pressed Leave. Said to nobody else. */
+  ending?: { kind: "forfeit"; leavers: string[]; youDropped: boolean } | null;
   players: (Omit<SettledPlayer, "extras" | "userId"> & { playerId: string })[];
   recorded: Omit<NonNullable<RatedSettlement["recorded"]>, "extras" | "key"> | null;
   ratings: RatedMatchOutcome | null;
@@ -1353,6 +1356,13 @@ async function nowNamed(client: Db, matchId: string, result: Pick<RatedSettlemen
   const moved = new Map<string, string>(result.recorded && owner ? [[result.recorded.ownerId, owner]] : []);
   for (const p of result.players) moved.set(p.userId, seats.get(p.slot) ?? p.userId);
   return (id) => moved.get(id) ?? id;
+}
+
+/** Whether a match this player lost by leaving went to their connection: never said when it can't be read. */
+async function viewerDropped(client: Db, matchId: string, viewerId: string): Promise<boolean> {
+  const [rows, match] = await Promise.all([readMatchPlayers(client, matchId), readRatedMatch(client, matchId)]);
+  const me = (rows.data ?? []).find((p) => p.user_id === viewerId);
+  return !!me && !!match.data && droppedOut(match.data, me);
 }
 
 /** `viewerId`: who asked. Their own Joules are what the pass credited them, not what the match pays (rewards.server.ts). */
@@ -1385,7 +1395,7 @@ export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, vi
       players: players.map(({ extras: _extras, userId, ...p }) => ({ ...p, playerId: pub(userId) })),
       recorded: recorded ? (({ extras: _extras, key: _key, ownerId, ...r }) => ({ ...r, ownerId: pub(ownerId) }))(recorded) : null,
       ...(placings !== undefined ? { placings: placings ? Object.fromEntries(Object.entries(placings).map(([id, place]) => [pub(id), place])) : null } : {}),
-      ...(ending !== undefined ? { ending: ending ? { ...ending, leavers: ending.leavers.map(pub) } : null } : {}),
+      ...(ending !== undefined ? { ending: ending ? { kind: ending.kind, leavers: ending.leavers.map(pub), youDropped: !!viewerId && ending.leavers.some((id) => now(id) === viewerId) && (await viewerDropped(client, rest.matchId, viewerId)) } : null } : {}),
       ratings: ratings?.ok ? { ...ratings, players: ratings.players.map((p) => ({ ...p, ...(credited && p === mine ? { joules: credited.amount, joulesOwed: credited.owed } : {}), playerId: pub(p.playerId) })) } : ratings,
     },
   };
@@ -1960,6 +1970,32 @@ export async function reviewRatedRoom(client: Db, roomId: string, nowMs: number)
     if (match && match.kind === "live" && match.status === "playing") await reviewDepartures(client, match.id, nowMs);
   } catch (error) {
     console.error("[rated] departure review failed", roomId, error instanceof Error ? error.message : error);
+  }
+}
+
+/** A sign of life this fresh isn't stored again: the header's score alone asks once a second. */
+const SIGN_OF_LIFE_EVERY_MS = 2_000;
+
+/**
+ * Any call the server accepts from a phone is its player being there (Joe, 27 Dec 2026): in a live match being played it
+ * is stored as a heartbeat is, so a player whose answers get through is never taken for gone because their heartbeats
+ * don't. Asked once the server has taken the call, never for one it refused; ordinary rooms: nothing. As with a
+ * heartbeat, who has left is looked at before a player silent past the grace counts as back: coming back first never wins
+ * a match both had gone from. It never fails the call it came with.
+ */
+export async function noteSignOfLife(client: Db, where: { roomId: string } | { matchId: string }, userId: string): Promise<void> {
+  try {
+    const match = "matchId" in where ? orThrow(await readRatedMatch(client, where.matchId), "rated match") : await matchOfRoom(client, where.roomId);
+    if (!match || match.kind !== "live" || match.status !== "playing" || match.ended || !match.duel_id) return;
+    const me = (await seenPlayers(client, match.duel_id)).find((p) => p.user_id === userId);
+    if (!me || me.status === "left") return;
+    const silentMs = Date.now() - Math.max(msOf(me.last_seen_at), msOf(me.joined_at));
+    if (silentMs < SIGN_OF_LIFE_EVERY_MS) return;
+    if (silentMs > DEPARTURE_GRACE_MS) await reviewDepartures(client, match.id, Date.now());
+    const { recordSeen } = await import("@/lib/duel/presence.server");
+    await recordSeen(client, match.duel_id, userId, nowIso(Date.now()));
+  } catch (error) {
+    console.error("[rated] sign of life failed", error instanceof Error ? error.message : error);
   }
 }
 

@@ -463,7 +463,7 @@ Nothing below is done on this branch; each line is a shared file and what it nee
   definition (intro-score-text-check).
 - `src/lib/duel/practiceStamps.data.ts`: `bun scripts/practice-stamps.ts` (the `stormRev` stamp).
 - `src/lib/fx/manifest.ts` and `src/lib/fx/gameSounds.ts`: slots `storm.warn`, `storm.bolt`, `storm.lanes`, `storm.closingRing`, `storm.sweep`, `storm.close`,
-  `storm.hit`, `storm.cell`, `storm.rise`, `storm.struck`, `storm.outlasted` and `music_storm` (silent until recorded),
+  `storm.hit`, `storm.cell`, `storm.rise`, `storm.struck`, `storm.outlasted` and `music_storm`,
   an observer reading `pops`, `hits` and the Storm number from the state; `docs/sound-cues/` lines for them.
 - Haptics: `impact` on a hit, `success` on outlasting it, through the listed call sites in `gameSounds.ts`
   (haptics-check's `CALL_SITES`).

@@ -23,6 +23,7 @@ const base = { globals: { __harnessProgress: gamesProgressFixture(), __harnessHi
 
 const DARK: ThemeScreen[] = [
   { name: "hills s7: a puzzle's hill", mode: "practice", plain: true, search: { page: "tubes" }, ...base, waitMs: 900, go: toPanel },
+  { name: "hills s7: a puzzle's hill, the try used", mode: "practice", plain: true, search: { page: "sudoku" }, ...base, waitMs: 900, go: toPanel },
   { name: "hills s7: an arcade hill, hidden king", mode: "practice", plain: true, search: { page: "pool" }, ...base, waitMs: 900, go: toPanel },
   { name: "hills s7: an empty hill", mode: "practice", plain: true, search: { page: "tilt" }, ...base, waitMs: 900, go: toPanel },
 ];

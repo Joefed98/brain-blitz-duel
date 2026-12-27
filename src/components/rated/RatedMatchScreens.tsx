@@ -171,8 +171,8 @@ export function MatchResult({
         </h1>
         {result.ending ? (
           // W3b's forfeit (a player away past the 20 s grace): said plainly, for the player who stayed or the one who left.
-          <p className="rt-ending" data-rated-ending={result.ending.youLeft ? "you-left" : "they-left"} data-wrap-ok>
-            {forfeitLine(result.ending.leaverNames, result.ending.youLeft)}
+          <p className="rt-ending" data-rated-ending={!result.ending.youLeft ? "they-left" : result.ending.youDropped ? "you-dropped" : "you-left"} data-wrap-ok>
+            {forfeitLine(result.ending.leaverNames, result.ending.youLeft, result.ending.youDropped)}
           </p>
         ) : null}
         <p className="rt-result-score" aria-label={`${result.myGames} games to ${result.theirGames}`} data-match-score>

@@ -12,8 +12,8 @@
   background: var(--il-plank) 0 0 / 400px 100%, linear-gradient(180deg, #e3bd8a 4%, #d0a16c 40%, #be8757 76%, #b67b4d 100%);
 }
 
-/* The board: a rounded walnut rim, then squares cut out of it with lit wooden edges. */
-.il-board {
+/* Only Interlock has the walnut rim. Island Link uses the same class on its sea SVG. */
+.il-board:where(:not(svg)) {
   position: relative;
   box-sizing: border-box;
   padding: 7px 5px 8px;
