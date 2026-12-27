@@ -15,6 +15,8 @@ import type { PuzzleData } from "../src/lib/duel/types";
 import { dealLanding } from "../src/lib/arcade/landingDeal";
 import { LANDING_REV } from "../src/lib/arcade/landing";
 import type { LandingPuzzleData } from "../src/lib/duel/landing";
+import type { OneMatchPuzzleData } from "../src/lib/duel/onematch";
+import type { TightFitPuzzleData } from "../src/lib/duel/tightfit";
 import { TOUCHDOWN2_DEALS } from "../src/lib/duel/touchdownDealV2.server";
 import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { GOLDRUSH3_DEALS } from "../src/lib/duel/goldrushDealV3.server";
@@ -36,6 +38,8 @@ import { proveRun as proveBolt } from "./onebolt-lib";
 import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
 import { ONEBOLT_DEALS } from "../src/lib/duel/oneboltDeal.server";
 import { landingPhoneRun } from "./landing-run";
+import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
+import { tightFitLog, tightFitPhoneRun } from "./tightfit-run";
 import { stormThreeRun } from "./storm-oracle";
 import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
@@ -107,6 +111,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;
     return { seed: dealt.seed, raw: landingPhoneRun(dealt, dealLanding(dealt.seed, "normal", LANDING_REV).events).answer, label: "planner's run", puzzle: dealt as PuzzleData };
+  },
+  onematch: () => {
+    const dealt = generatePuzzle("onematch", { bankSeed: 0x4d61 }) as OneMatchPuzzleData;
+    return { seed: dealt.seed, raw: oneMatchPhoneRun(dealt, oneMatchLog(dealt, 240)).answer, label: "every board cleared", puzzle: dealt as PuzzleData };
+  },
+  tightfit: () => {
+    const dealt = generatePuzzle("tightfit", { bankSeed: 0x7166 }) as TightFitPuzzleData;
+    return { seed: dealt.seed, raw: tightFitPhoneRun(dealt, tightFitLog(dealt, 30)).answer, label: "every wall fitted", puzzle: dealt as PuzzleData };
   },
 };
 

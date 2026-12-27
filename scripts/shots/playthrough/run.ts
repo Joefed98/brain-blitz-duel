@@ -339,8 +339,8 @@ async function one(browser: Browser, game: string, level: string, size: [number,
       faults.push(`boxValues threw: ${String(e).slice(0, 120)}`);
     }
     if (facts["revealScore"] !== undefined && facts["revealScore"] !== null && Number(facts["revealScore"]) !== g.score) faults.push(`the reveal shows ${facts["revealScore"]}, the stored score is ${g.score}`);
-    // Bonk, Pull!, Landing Lights and Ballpark count 150 or more as the win (they have no board to finish).
-    const won = g.isCorrect || (/^(whack|clayshoot|landing|numline)$/.test(game) && g.score >= 150);
+    // Bonk, Pull!, Landing Lights, One Match and Ballpark count 150 or more as the win (they have no board to finish).
+    const won = g.isCorrect || (/^(whack|clayshoot|landing|onematch|numline)$/.test(game) && g.score >= 150);
     if (!won && g.score >= 150) faults.push(`unfinished round stored ${g.score}`);
     if (g.isCorrect && g.score < 150) faults.push(`finished round stored ${g.score}`);
     const shown = finishes[0]?.outcome?.result;

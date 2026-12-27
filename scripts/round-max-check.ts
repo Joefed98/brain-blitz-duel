@@ -169,6 +169,10 @@ const RAISED: PuzzleType[] = [
   "bringdown",
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "divide",
+  // One Match oneMatchRev 1 (27 Dec 2026, docs/arcade-standard/onematch.md): born on the arcade standard.
+  "onematch",
+  // Tight Fit tightFitRev 1 (27 Dec 2026, docs/arcade-standard/tightfit.md): born on the arcade standard.
+  "tightfit",
   // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games), born on the arcade standard at 200.
   "onebolt",
   "hitme",

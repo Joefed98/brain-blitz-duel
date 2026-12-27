@@ -12,6 +12,8 @@ import { bandCurve, bandHelp, type BandCurve, type BandHelpWords } from "./score
 import { roundMaxFor } from "../duel/roundMax";
 import { BT_V9_BAND_CURVE, BT_REV_OC, BT_REV_STRICT } from "./ballTrack";
 import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
+import { OM_BAND_CURVE, OM_STD_SPEC, ONE_MATCH_REV } from "./onematch";
+import { TF_BAND_CURVE, TF_STD_SPEC, TIGHT_FIT_REV } from "./tightfit";
 import { FLIP_REV_STRICT } from "./flip";
 import { FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "./flipCave";
 import { INK_REV_ANCHORS, INK_REV_STRICT, INK_V20_BAND_CURVE } from "./inkBridge";
@@ -267,6 +269,11 @@ export const LIVE_BANDS = {
   // Landing Lights (Dec 2026), an Attention game on the arcade engine, born on the standard (landingRev 1; landingRev 2 on 22 Dec 2026): Landings 120 on
   // a straight line to the level's goal (Normal 26), Survive 50, Clean 30.
   landing: { field: "landingRev", rev: LANDING_REV, curve: LL_BAND_CURVE, std: LL_STD_SPEC, born: true },
+  // One Match (Logic) and Tight Fit (Pattern), Dec 2026, on the arcade engine and born on the standard. One Match: Blown 120,
+  // a straight line over every bomb dealt, Clean sweeps 40, Match left 40. Tight Fit: Walls 120, a straight line over the
+  // level's walls, No wasted turns 60, Speed 20. Both curves are in hundredths of the whole (the count differs by level).
+  onematch: { field: "oneMatchRev", rev: ONE_MATCH_REV, curve: OM_BAND_CURVE, std: OM_STD_SPEC, born: true },
+  tightfit: { field: "tightFitRev", rev: TIGHT_FIT_REV, curve: TF_BAND_CURVE, std: TF_STD_SPEC, born: true },
   // The Sports group (30 Oct 2026), born on the arcade scoring standard (rev 1; no earlier band revision).
   // Home Run deals homerunRev 3 since 1 Nov 2026 (the swing choice and the pitcher's tell; core full at 460 ft a pitch).
   // homerunRev 5 / freekickRev 5 since 15 Nov 2026 (the innings; the layered kick): runs 100 (straight to 18) and goals 120.

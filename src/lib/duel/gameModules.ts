@@ -142,6 +142,8 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   blueprint: () => import("@/puzzles/blueprint").then((m) => m.blueprintPuzzle),
   untangle: () => import("@/puzzles/untangle").then((m) => m.untanglePuzzle),
   divide: () => import("@/puzzles/divide").then((m) => m.dividePuzzle),
+  onematch: () => import("@/puzzles/onematch").then((m) => m.oneMatchPuzzle),
+  tightfit: () => import("@/puzzles/tightfit").then((m) => m.tightFitPuzzle),
   onebolt: () => import("@/puzzles/onebolt").then((m) => m.oneboltPuzzle),
   hitme: () => import("@/puzzles/hitme").then((m) => m.hitmePuzzle),
 };

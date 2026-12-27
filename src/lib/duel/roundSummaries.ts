@@ -1,3 +1,5 @@
+import { ONEMATCH_TIME_MS } from "./onematch";
+import { TIGHTFIT_TIME_MS } from "./tightfit";
 import { spotPlay } from "./attentionPlay/doubleTake";
 import { bombPlay } from "./attentionPlay/bombDefusal";
 import { commonGroundPlay } from "./attentionPlay/commonGround";
@@ -203,6 +205,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   trio: TRIO_TIME_MS,
   pinball: PINBALL_TIME_MS,
   landing: 78_000,
+  onematch: ONEMATCH_TIME_MS,
+  tightfit: TIGHTFIT_TIME_MS,
   minesweeper: MINESWEEPER_TIME_MS,
   mahjong: MAHJONG_TIME_MS,
   homerun: HOMERUN_TIME_MS,
@@ -2013,6 +2017,35 @@ const landingSummary: SummaryBuilder = (result) => {
   return { summary: head, detail };
 };
 
+/** One Match (Dec 2026): bombs blown and boards cleared; the server's figures. */
+const oneMatchSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const boards = (x["board"] as { blown: number; of: number }[] | undefined) ?? [];
+  const sweeps = Number(x["sweeps"] ?? 0);
+  return {
+    summary: `${Number(x["blown"] ?? 0)} of ${Number(x["of"] ?? 0)} bombs`,
+    detail: [
+      `${sweeps} of ${Number(x["boardCount"] ?? 5)} boards cleared`,
+      ...(boards.length ? [`Board by board: ${boards.map((b) => `${b.blown}/${b.of}`).join(", ")}`] : []),
+    ],
+  };
+};
+
+/** Tight Fit (Dec 2026): walls passed, the ones in the fewest turns and how the run ended; the server's figures. */
+const tightFitSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const passed = Number(x["passed"] ?? 0);
+  const walls = Number(x["wallCount"] ?? 0);
+  const shields = Number(x["shields"] ?? 0);
+  return {
+    summary: `${passed} of ${walls} walls`,
+    detail: [
+      `${Number(x["neat"] ?? 0)} in the fewest turns`,
+      shields > 0 ? `${shields} shield${shields === 1 ? "" : "s"} left` : "Every shield lost",
+    ],
+  };
+};
+
 const clayShootSummary: SummaryBuilder = (result, puzzle) => {
   const hits = Number(result.extra?.["hits"] ?? 0);
   const total = Number(result.extra?.["total"] ?? 25);
@@ -2675,6 +2708,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   wordfall: wordfallSummary,
   clayshoot: clayShootSummary,
   landing: landingSummary,
+  onematch: oneMatchSummary,
+  tightfit: tightFitSummary,
   wavefront: wavefrontSummary,
   bastion: bastionSummary,
   rooftop: rooftopSummary,
@@ -2823,6 +2858,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   wordfall: () => null,
   clayshoot: () => null,
   landing: () => null,
+  onematch: () => null,
+  tightfit: () => null,
   wavefront: () => null,
   bastion: () => null,
   rooftop: () => null,

@@ -141,6 +141,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `landing.finish.win` | Landing Lights: its win finish begins | silent until recorded | 3 s |
 | `landing.finish.loss` | Landing Lights: its loss finish begins | silent until recorded | 3 s |
 | `landing.box` | Landing Lights: its performance box arrives | silent until recorded | 0.6 s |
+| `onematch.finish.win` | One Match: its win finish begins | silent until recorded | 3 s |
+| `onematch.finish.loss` | One Match: its loss finish begins | silent until recorded | 3 s |
+| `onematch.box` | One Match: its performance box arrives | silent until recorded | 0.6 s |
+| `tightfit.finish.win` | Tight Fit: its win finish begins | silent until recorded | 3 s |
+| `tightfit.finish.loss` | Tight Fit: its loss finish begins | silent until recorded | 3 s |
+| `tightfit.box` | Tight Fit: its performance box arrives | silent until recorded | 0.6 s |
 | `laser.finish.win` | Lightbender: its win finish begins | silent until recorded | 3 s |
 | `laser.finish.loss` | Lightbender: its loss finish begins | silent until recorded | 3 s |
 | `laser.box` | Lightbender: its performance box arrives | silent until recorded | 0.6 s |

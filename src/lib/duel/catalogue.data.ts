@@ -139,6 +139,8 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 90000, revealMs: 6000, revealHeading: "The par stack", goal: "Stack cubes to match every shadow." },
   untangle: { name: "Untangle", category: "pattern", timeLimitMs: 75000, revealMs: 6000, revealHeading: "The par drags", goal: "Move the beads until no two threads cross." },
   divide: { name: "The Divide", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your board", goal: "Loop out from your land and claim the ground inside." },
+  onematch: { name: "One Match", category: "logic", timeLimitMs: 117000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Light one bomb on each board. Find the one that sets off all the rest." },
+  tightfit: { name: "Tight Fit", category: "pattern", timeLimitMs: 79000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Turn the crystal to match the hole in the wall, then go through." },
   onebolt: { name: "One Bolt", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your last hall", goal: "Wire up every robot with one bolt and blow the hall." },
   hitme: { name: "Hit Me", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your table", goal: "Make 21 to fire your guns before the ships land." },
 };

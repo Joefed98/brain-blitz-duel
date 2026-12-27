@@ -74,6 +74,9 @@ import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
 import { decodeLandingRun, replayLandingRun } from "./landing";
+import { decodeOneMatchRun, replayOneMatchRun } from "./onematch";
+import { decodeTightFitRun, replayTightFitRun } from "./tightfit";
+import { WIN_SCORE } from "@/lib/roundEnd/types";
 import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
 import { mahjongBridgesLeft } from "@/lib/arcade/mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
@@ -3208,6 +3211,75 @@ function gradeUnderRev(
         parts: run.parts,
         // landingRev 2: the most planes in the air, the seconds with seven or more, and each near miss.
         ...(run.traffic ? { traffic: run.traffic } : {}),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // One Match (oneMatchRev 1, Dec 2026): the match and the loose bomb replayed against the stored boards; a win is 150 or more
+    // (docs/arcade-standard/onematch.md).
+    case "onematch": {
+      const replayStart = performance.now();
+      const run = replayOneMatchRun(puzzle, answer);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      if (arcadeDiag.replayMs > 500)
+        console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+      isCorrect = run.score >= WIN_SCORE;
+      correctCount = run.blown;
+      errors = run.of - run.blown;
+      score = run.score;
+      const sent = decodeOneMatchRun(answer);
+      extraDetail = {
+        oneMatchRev: puzzle.oneMatchRev,
+        level: puzzle.level,
+        blown: run.blown,
+        of: run.of,
+        sweeps: run.sweeps,
+        boardCount: run.boardCount,
+        board: run.board,
+        parts: run.parts,
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Tight Fit (tightFitRev 1, Dec 2026): the turns and charges replayed against the stored walls; a win is the end of the
+    // tunnel with a shield left (docs/arcade-standard/tightfit.md).
+    case "tightfit": {
+      const replayStart = performance.now();
+      const run = replayTightFitRun(puzzle, answer);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      if (arcadeDiag.replayMs > 500)
+        console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+      isCorrect = run.won;
+      correctCount = run.passed;
+      errors = run.met.length - run.passed;
+      score = run.score;
+      const sent = decodeTightFitRun(answer);
+      extraDetail = {
+        tightFitRev: puzzle.tightFitRev,
+        level: puzzle.level,
+        passed: run.passed,
+        neat: run.neat,
+        wallCount: run.wallCount,
+        shields: run.shields,
+        won: run.won,
+        met: run.met,
+        parts: run.parts,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

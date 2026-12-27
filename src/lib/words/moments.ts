@@ -47,6 +47,8 @@ export const PERFECT_MOMENTS = {
   cups: { name: "Never lost it", kept: false },
   landing: { name: "Clear skies", kept: false },
   fragile: { name: "Not a crack", kept: false },
+  onematch: { name: "The lot", kept: false },
+  tightfit: { name: "Not a scratch", kept: false },
   unblock: { name: "On par", kept: false },
   blockparty: { name: "Perfect fit", kept: false },
   pipes: { name: "Full flow", kept: false },

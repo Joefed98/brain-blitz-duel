@@ -27,8 +27,10 @@ import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
 import { nightshiftOracleRun } from "./nightshift-oracle";
 import { OP_PROOF_STYLES, crossingRunString } from "./outpost-crossing-deal";
+import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
 import { opFull, playCrossing } from "./outpost-crossing-player";
 import { puckRushOracleRun } from "./puckrush-oracle";
+import { tightFitLog, tightFitPhoneRun } from "./tightfit-run";
 import { provedRun } from "./reactor2-lib";
 import { playRummyKit } from "./rummy-kits";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
@@ -93,6 +95,8 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
+  onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),
+  tightfit: (p) => run(tightFitPhoneRun(p, tightFitLog(p, 12)).answer),
   divide: (p) => run(deepRun(p.seed, "normal").raw),
   onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
   hitme: (p) => run(proveHit(p.seed, "normal").raw),

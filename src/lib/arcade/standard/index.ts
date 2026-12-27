@@ -47,6 +47,8 @@ import * as fragile from "./fragile";
 import * as outpost from "./outpost";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
+import * as onematch from "./onematch";
+import * as tightfit from "./tightfit";
 import * as swerve from "./swerve";
 import * as divide from "./divide";
 import * as hitme from "./hitme";
@@ -103,6 +105,8 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   chargebank,
   circuit,
   landing,
+  onematch,
+  tightfit,
   puckrush,
   vertigo,
   swerve,

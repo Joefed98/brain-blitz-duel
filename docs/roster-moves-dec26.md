@@ -70,7 +70,7 @@ What follows from the moves:
 | Hit Me | Practice only | The same. |
 
 Joe's decision for the 27 December batch: both ids are in `PRACTICE_ONLY_TYPES`. Neither has ever been dealt. Room deals are what they were
-without them; the star total goes up by 6 (339 with the four games above them in the batch) because practice only games count.
+without them; the star total goes up by 6 (345 with the six games merged before them) because practice only games count.
 
 ## 4. Dealing is otherwise what the batch does
 
@@ -233,3 +233,10 @@ Two new games join the practice only shelf (Joe, 27 Dec 2026): their ids are in 
 They are in Practice with their stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them. The
 playable games go from 107 to 109 and the star total from 321 to 327. Nothing a room offers changes: its lists and its most rounds
 are as in part 3. To deal one of them everywhere later, take its id out of the list.
+
+## 7. New games that start on the practice only shelf (27 Dec 2026)
+
+**One Match** and **Tight Fit** (`docs/arcade-standard/onematch.md`, `tightfit.md`) join `PRACTICE_ONLY_TYPES` as they arrive (Joe,
+27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
+match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 333 to 339.
+To deal one later, take its id out of the list.
