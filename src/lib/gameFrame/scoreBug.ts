@@ -36,6 +36,8 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "puckrush",
   "touchdown",
   "bringdown",
+  "pastlives",
+  "sender",
   "balltrack",
   "downhill",
   "slipstream",

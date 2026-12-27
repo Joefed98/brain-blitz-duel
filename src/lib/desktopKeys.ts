@@ -43,6 +43,8 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   muggins: [["Click", "pick a tile, then an end"], ["D", "draw"]],
   blockfall: [["← →", "move"], ["↑ / Z", "turn / back"], ["↓", "fall faster"], ["Space", "drop"], ["Shift", "hold"]],
   storm: [["Drag", "move your spark"], ["← → ↑ ↓", "move your spark"]],
+  pastlives: [["Mouse drag", "run"], ["← → ↑ ↓ / W A S D", "run"]],
+  sender: [["Hold the mouse", "open a gravity well there"], ["Drag", "move it"], ["Let go", "fling what it holds"]],
   chargebank: [["Space / J", "charge"], ["B / Enter", "bank"]],
   circuit: [["Click", "turn a tile"], ["Arrows / Space", "pick a tile / turn it"], ["Hold Shift / O", "overdrive"]],
   goldrush: [["← → ↑ ↓ / WASD (hold)", "dig and move"], ["Space", "TNT"], ["R (hold 2 s)", "recovery"]],

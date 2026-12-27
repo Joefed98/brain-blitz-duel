@@ -1787,6 +1787,18 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
+- **Past Lives and Return to Sender** (27 Dec 2026; two new Action games from Joe's picks on PR 986, names and category
+  proposed): `pastRev` 1 (every life you finish runs again as a ghost: Cells 150, Shields 20, Speed 30) and `senderRev` 1 (a
+  gravity well that swings the ships' own missiles back: Ships 130, To sender 50, City 20). 120 deals a level each, every one
+  proved at 200 through the server (`scripts/past-sender-deal.ts`; pastlives-check, sender-check). Their pictures are the signed
+  mockups' own scenes in pieces (`docs/design/game-art/action/past-sender/`), and the light they share is
+  `src/lib/arcade/actionLook.renderer.ts`. Details: `docs/arcade-standard/pastlives.md` and `sender.md`.
+- **The same two, later that day, before either was ever dealt** (so both keep revision 1): both are practice only (Joe). Past
+  Lives shows a hollow ring where the next life will start once two cells are left, and on Hard and Expert a ghost's next steps
+  only as it is about to cross him; its deal leaves out any seed a lazy play takes to 190 (`scripts/pastlives-lazy.ts`). Return
+  to Sender pays "to sender" only for a missile let go, keeps the well below the ships (y 340) and shows a short line on a held
+  missile (`scripts/sender-lazy.ts` plays the dragging that used to score 190). New colours: a navy deck with cyan ghosts and
+  warm cells, and an emerald and yellow nebula.
 
 ## One Bolt and Hit Me (27 Dec 2026)
 

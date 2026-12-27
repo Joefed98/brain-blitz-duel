@@ -86,6 +86,8 @@ import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
 import { BRINGDOWN_REV, BRINGDOWN_STD_SPEC } from "./bringdown";
 import { FRAGILE_REV, FRAGILE_STD_SPEC } from "./fragile";
+import { PAST_REV, PAST_STD_SPEC } from "./pastlives";
+import { SENDER_REV, SENDER_STD_SPEC } from "./sender";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
 import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE, MOON_REV_HERO } from "./moonRace";
@@ -362,6 +364,10 @@ export const LIVE_BANDS = {
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1.
   fragile: { field: "fragileRev", rev: FRAGILE_REV, curve: stdCoreCurve(FRAGILE_STD_SPEC), std: FRAGILE_STD_SPEC, born: true },
   bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV, curve: stdCoreCurve(BRINGDOWN_STD_SPEC), std: BRINGDOWN_STD_SPEC, born: true },
+  // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1 (cells 150, shields 20, speed 30).
+  pastlives: { field: "pastRev", rev: PAST_REV, curve: stdCoreCurve(PAST_STD_SPEC), std: PAST_STD_SPEC, born: true },
+  // Return to Sender (Action, 27 Dec 2026): born on the arcade scoring standard at senderRev 1 (ships 130, to sender 50, city 20).
+  sender: { field: "senderRev", rev: SENDER_REV, curve: stdCoreCurve(SENDER_STD_SPEC), std: SENDER_STD_SPEC, born: true },
   // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence

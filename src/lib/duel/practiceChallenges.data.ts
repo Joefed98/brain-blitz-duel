@@ -565,6 +565,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("touchdown", "Small steps", "Land on all five pads.", "C", "finish", false, all(f("landedAll", "eq", 1))),
   ch("touchdown", "Feather touch", "Make three perfect landings.", "C", "target", false, all(f("perfects", "gte", 3))),
   ch("touchdown", "The right stuff", "Make five perfect landings on Hard.", "H", "maxout", true, all(f("perfects", "gte", 5))),
+  // Past Lives (27 Dec 2026): cells 150, shields 20, speed 30.
+  ch("pastlives", "Nine lives", "Live nine lives.", "C", "target", false, all(f("livesDone", "gte", 9))),
+  ch("pastlives", "Keep your distance", "Live every life without touching a ghost.", "C", "clean", false, all(f("finished", "eq", 1), f("shields", "gte", "@shieldsDealt"))),
+  ch("pastlives", "Standing room only", "Live all 12 lives on Hard.", "H", "finish", true, all(f("finished", "eq", 1))),
+  // Return to Sender (27 Dec 2026): ships 130, to sender 50, city 20.
+  ch("sender", "Wrong address", "Sink six ships with their own missiles.", "C", "target", false, all(f("returned", "gte", 6))),
+  ch("sender", "City limits", "Clear every wave with all three domes up.", "C", "clean", false, all(f("cleared", "eq", 1), f("domes", "gte", 3))),
+  ch("sender", "Sunk by sender", "Clear every wave on Hard.", "H", "finish", true, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +

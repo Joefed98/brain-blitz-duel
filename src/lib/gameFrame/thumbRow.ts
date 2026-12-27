@@ -135,6 +135,8 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   touchdown: "none",
   fragile: "none",
   bringdown: "none",
+  pastlives: "none",
+  sender: "none",
 };
 
 export function thumbRowKindOf(type: PuzzleType | string | undefined): ThumbRowKind {

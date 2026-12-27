@@ -292,6 +292,12 @@ import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
 import { bringdownCheckpoint, bringdownGameFor } from "@/lib/arcade/bringdown";
 import { fragileCheckpoint, fragileGameFor } from "@/lib/arcade/fragile";
+import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint, pastGameFor } from "@/lib/arcade/pastlives";
+import { encodePastRun, replayPastRun } from "@/lib/duel/pastlives";
+import { PAST_DEALS } from "@/lib/duel/pastlivesDeal.server";
+import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor } from "@/lib/arcade/sender";
+import { encodeSenderRun, replaySenderRun } from "@/lib/duel/sender";
+import { SENDER_DEALS } from "@/lib/duel/senderDeal.server";
 import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
 import { encodeBringdownRun, replayBringdownRun } from "@/lib/duel/bringdown";
 import { encodeFragileRun, replayFragileRun } from "@/lib/duel/fragile";
@@ -1890,6 +1896,10 @@ const GAMES: Game[] = [
   // One Bolt and Hit Me (boltRev 1, hitRev 1; 27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `onebolt/${lv}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(lv), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 8, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, lv), seedFor: (n: number) => ONEBOLT_DEALS[lv][n % ONEBOLT_DEALS[lv].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hitme/${lv}`, interval: HM_CHECKPOINT_INTERVAL, game: hitmeGameFor(lv), checkpoint: hitmeCheckpoint, mode: "events" as const, rate: 30, encode: encodeHitmeRun, replay: (seed: number, raw: string) => replayHitmeRun(seed, raw, lv), seedFor: (n: number) => HITME_DEALS[lv][n % HITME_DEALS[lv].length]! })),
+  // Past Lives pastRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `pastlives/${level}`, interval: PAST_CHECKPOINT_INTERVAL, game: pastGameFor(level), checkpoint: pastCheckpoint, mode: "events" as const, rate: 60, encode: encodePastRun, replay: (seed: number, raw: string) => replayPastRun(seed, raw, level), seedFor: (n: number) => PAST_DEALS[level][n % PAST_DEALS[level].length]! })),
+  // Return to Sender senderRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `sender/${level}`, interval: SENDER_CHECKPOINT_INTERVAL, game: senderGameFor(level), checkpoint: senderCheckpoint, mode: "events" as const, rate: 60, encode: encodeSenderRun, replay: (seed: number, raw: string) => replaySenderRun(seed, raw, level), seedFor: (n: number) => SENDER_DEALS[level][n % SENDER_DEALS[level].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

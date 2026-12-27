@@ -67,6 +67,8 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   puckrush: { name: "Puck Rush", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Score your goals past the keeper before time runs out." },
   vertigo: { name: "Vertigo", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your run", goal: "Race the ball to the finish gate." },
   touchdown: { name: "Touchdown", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Land on every lunar pad in order with fuel to spare." },
+  pastlives: { name: "Past Lives", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Pick up every power cell of every life without running into your own past." },
+  sender: { name: "Return to Sender", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Fling the ships’ own missiles back at them and save the city." },
   reactor: { name: "The Reactor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep every gauge in its range and clear the alarms." },
   outpost: { name: "Outpost", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your defence", goal: "Hold the outpost through every wave." },
   bringdown: { name: "Bring It Down", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Bring down every tower in five blocks, with one charge a block if you can." },

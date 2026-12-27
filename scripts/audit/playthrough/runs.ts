@@ -66,6 +66,8 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   fragile: async (_p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l)!.events) }),
   bringdown: async (_p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l)!.events) }),
   touchdown: async (_p, l, s) => { const r: any = (await import("../../touchdown2-oracle")).touchdown2OracleRun(s, l); return { events: full(r.events) }; },
+  pastlives: async (_p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l).events) }),
+  sender: async (_p, l, s) => ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l).answer) }),
   bullseye: (_p, l, s) => gameplay("sports-gameplay", "bullseye", l, s),
   bintoss: (_p, l, s) => gameplay("sports-controls", "bintoss", l, s),
   alleyroll: (_p, l, s) => gameplay("sports-gameplay", "alleyroll", l, s),

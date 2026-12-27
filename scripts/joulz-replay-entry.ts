@@ -24,6 +24,10 @@ import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
+import { PAST_DEALS } from "../src/lib/duel/pastlivesDeal.server";
+import { SENDER_DEALS } from "../src/lib/duel/senderDeal.server";
+import { pastOracleRun } from "./pastlives-oracle";
+import { senderOracleRun } from "./sender-oracle";
 import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { stampedeBest } from "./stampede-players";
@@ -62,6 +66,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   bringdown: () => {
     const seed = BRINGDOWN_DEAL.normal[7]!;
     return { seed, raw: bringdownOracle(seed, "normal")!.raw, label: "proved run" };
+  },
+  pastlives: () => {
+    const seed = PAST_DEALS.normal[7]!;
+    return { seed, raw: pastOracleRun(seed, "normal").answer, label: "proved run" };
+  },
+  sender: () => {
+    const seed = SENDER_DEALS.normal[7]!;
+    return { seed, raw: senderOracleRun(seed, "normal").answer, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;

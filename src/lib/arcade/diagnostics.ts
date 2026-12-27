@@ -85,6 +85,8 @@ import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
 import { bringdownCheckpoint } from "./bringdown";
 import { fragileCheckpoint } from "./fragile";
+import { pastCheckpoint } from "./pastlives";
+import { senderCheckpoint } from "./sender";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
@@ -169,6 +171,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   touchdown: touchdownCheckpoint,
   fragile: fragileCheckpoint,
   bringdown: bringdownCheckpoint,
+  pastlives: pastCheckpoint,
+  sender: senderCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
   onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
   hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026

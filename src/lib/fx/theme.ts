@@ -162,6 +162,9 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // Swerve borrows Orbit's bed and Gold Rush Blockzone's until their own slots have a file (sound-controls-check needs a bed
   // under every live game). Touchdown, Downhill and Slipstream have their own (27 Dec 2026).
   swerve: "music_orbit",
+  // Past Lives and Return to Sender (27 Dec 2026): Orbit's and Iron Wall's beds until their own slots have files.
+  pastlives: "music_orbit",
+  sender: "music_bastion",
   touchdown: "music_touchdown",
   downhill: "music_downhill",
   slipstream: "music_slipstream",

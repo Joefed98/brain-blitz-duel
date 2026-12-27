@@ -176,6 +176,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // The Storm (22 Dec 2026): STORM_FX declares no success events; two own counters.
   own("storm", "dodge", 20, "A last-moment dodge", "near-miss"),
   own("storm", "outlasted", 90, "Outlasted the storm", "finish"),
+  // Past Lives and Return to Sender (27 Dec 2026): their effects declare no success events; two own counters each.
+  own("pastlives", "life-lived", 15, "A life lived with four or more ghosts about", "near-miss"),
+  own("pastlives", "every-life", 90, "Every life lived", "finish"),
+  own("sender", "returned", 40, "A ship sunk by its own missile"),
+  own("sender", "city-saved", 90, "Every wave cleared", "finish"),
   // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
   own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
@@ -530,6 +535,16 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("dodge"), count: (s) => s.closes, label: () => "DODGED!" },
         { row: row("outlasted"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "OUTLASTED!" },
+      ];
+    case "pastlives":
+      return [
+        { row: row("life-lived"), count: (s) => Math.max(0, s.ghosts.length - 4), label: () => "ANOTHER LIFE!" },
+        { row: row("every-life"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "EVERY LIFE LIVED!" },
+      ];
+    case "sender":
+      return [
+        { row: row("returned"), count: (s) => s.returned, label: () => "RETURNED TO SENDER!" },
+        { row: row("city-saved"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "CITY SAVED!" },
       ];
     case "chargebank":
       return [

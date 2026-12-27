@@ -46,6 +46,10 @@ To move a game later, add or remove its id in one of those lists. Every deal rea
 | Rummy Rush | Rooms, not Ranked | Still in rooms, the Daily, tournaments and Practice. Ranked never deals it. |
 | Hundred Metres | Unchanged | Nothing. |
 
+**27 Dec 2026:** Past Lives and Return to Sender, two new Action games, start on the practice only shelf (Joe), beside Who Blows
+First, Stampede, Fragile, Bring It Down, One Match, Tight Fit, One Bolt and Hit Me, so it holds 13 games: playable in Practice, where their stars, bests and challenges count, and dealt nowhere else.
+These two take the star total from 345 to 351 (`20261228110000_new_games_star_total.sql`, shared by all the new games).
+
 What follows from the moves:
 
 - **The room screen's counts.** A room of one category offers fewer games, so its most rounds change for Word (9 to 8),

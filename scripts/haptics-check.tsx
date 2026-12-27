@@ -597,7 +597,9 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // Stampede (27 Dec 2026; pre-approved: follows from adding a game): falling short at a wall or losing everyone (error), a gate (impact) and a perfect
 // split (success): error 9 → 10, impact 40 → 41, success 27 → 28.
 // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): success 30 → 32, error 11 → 12, impact 43 → 47.
-const FEEL = { success: 32, error: 12, impact: 47, tick: 8, go: 1, celebrate: 6 };
+// Past Lives and Return to Sender (27 Dec 2026; pre-approved: follows from adding games): a ghost's touch and the last shield's end; a burst well, a dome's hit
+// and its fall: impact 47 → 52.
+const FEEL = { success: 32, error: 12, impact: 52, tick: 8, go: 1, celebrate: 6 };
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.

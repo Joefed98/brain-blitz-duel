@@ -127,6 +127,8 @@ export const PERFECT_MOMENTS = {
   slipstream: { name: "Perfect swoop", kept: false },
   puckrush: { name: "Beat the read", kept: false },
   vertigo: { name: "Clean line", kept: false },
+  pastlives: { name: "All lives lived", kept: false },
+  sender: { name: "Return to sender", kept: false },
   outpost: { name: "Untouched", kept: false },
 } as const satisfies Record<string, MomentWord>;
 

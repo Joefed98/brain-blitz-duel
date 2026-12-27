@@ -34,6 +34,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   fragile: "fragile", bringdown: "bringdown",
   onematch: "onematch", tightfit: "tightfit",
   onebolt: "onebolt", hitme: "hitme",
+  pastlives: "pastlives", sender: "sender",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   landing: "the night field runs on past the airfield",
@@ -49,6 +50,8 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   onebolt: "the hall's deck and its cables run on past the hall",
   hitme: "the card table runs on to the screen's edges",
   storm: "its own scene, painted past the world (stormScene)",
+  pastlives: "the deck runs on past the world, darker (pastScene)",
+  sender: "the sky, the skyline and the ground run on past the world (senderScene)",
   chargebank: "its own scene, painted past the world (chargeBankScene)",
   circuit: "its own scene, painted past the world (circuitScene)",
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",

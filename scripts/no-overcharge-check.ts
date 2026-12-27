@@ -37,6 +37,8 @@ import { slipstreamGameFor } from "../src/lib/arcade/slipstream";
 import { stampedeGameFor } from "../src/lib/arcade/stampede";
 import { steadyGame } from "../src/lib/arcade/steady";
 import { touchdownGameFor } from "../src/lib/arcade/touchdown";
+import { pastGameFor } from "../src/lib/arcade/pastlives";
+import { senderGameFor } from "../src/lib/arcade/sender";
 import {
   isPlayable,
   isRetired,
@@ -122,6 +124,8 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   stampede: (p) => stampedeGameFor(levelOfPuzzle(p), num(p, "stampedeRev")),
   steady: () => steadyGame,
   touchdown: (p) => touchdownGameFor(levelOfPuzzle(p), num(p, "touchdownRev") as 1 | 2),
+  pastlives: (p) => pastGameFor(levelOfPuzzle(p)),
+  sender: (p) => senderGameFor(levelOfPuzzle(p)),
 };
 
 /** The round's start state, or null where no sim is known for it. */

@@ -60,6 +60,8 @@ import { replayStormRun } from "../src/lib/duel/storm";
 import { replayTouchdownRun } from "../src/lib/duel/touchdown";
 import { replayBringdownRun } from "../src/lib/duel/bringdown";
 import { replayFragileRun } from "../src/lib/duel/fragile";
+import { replayPastRun } from "../src/lib/duel/pastlives";
+import { replaySenderRun } from "../src/lib/duel/sender";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import { replayStampedeRun } from "../src/lib/duel/stampede";
@@ -118,6 +120,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   fragile: (p, a) => replayFragileRun(p.seed, a, p.level),
   bringdown: (p, a) => replayBringdownRun(p.seed, a, p.level),
   touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
+  pastlives: (p, a) => replayPastRun(p.seed, a, p.level),
+  sender: (p, a) => replaySenderRun(p.seed, a, p.level),
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
   stampede: (p, a) => replayStampedeRun(p.seed, a, p.level, p.stampedeRev),

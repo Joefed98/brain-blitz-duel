@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-365 challenges over 128 games. 36 of them, on the 13 retired games, are
+371 challenges over 130 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-270 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+274 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
+Coins (● in the table): 18 Classic pay 100 (live), 20 Hard pay 100 and 9 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -823,6 +823,22 @@ challenges never count. How the checks read a run:
 | Small steps | Land on all five pads. | Classic | Finish | `landedAll` = 1 |  | `touchdown.small-steps` |
 | Feather touch | Make three perfect landings. | Classic | Target | `perfects` ≥ 3 |  | `touchdown.feather-touch` |
 | The right stuff | Make five perfect landings on Hard. | Hard | Max-out | `perfects` ≥ 5 | ● | `touchdown.the-right-stuff` |
+
+#### Past Lives (`pastlives`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Nine lives | Live nine lives. | Classic | Target | `livesDone` ≥ 9 |  | `pastlives.nine-lives` |
+| Keep your distance | Live every life without touching a ghost. | Classic | Clean | `finished` = 1, `shields` ≥ `shieldsDealt` |  | `pastlives.keep-your-distance` |
+| Standing room only | Live all 12 lives on Hard. | Hard | Finish | `finished` = 1 | ● | `pastlives.standing-room-only` |
+
+#### Return to Sender (`sender`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Wrong address | Sink six ships with their own missiles. | Classic | Target | `returned` ≥ 6 |  | `sender.wrong-address` |
+| City limits | Clear every wave with all three domes up. | Classic | Clean | `cleared` = 1, `domes` ≥ 3 |  | `sender.city-limits` |
+| Sunk by sender | Clear every wave on Hard. | Hard | Finish | `cleared` = 1 | ● | `sender.sunk-by-sender` |
 
 #### Ringer (`alleyroll`)
 

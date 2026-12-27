@@ -348,3 +348,9 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `wordthief.finish.win` | Word Thief: its win finish begins | silent until recorded | 3 s |
 | `wordthief.finish.loss` | Word Thief: its loss finish begins | silent until recorded | 3 s |
 | `wordthief.box` | Word Thief: its performance box arrives | silent until recorded | 0.6 s |
+| `pastlives.finish.win` | Past Lives: its win finish begins | silent until recorded | 3 s |
+| `pastlives.finish.loss` | Past Lives: its loss finish begins | silent until recorded | 3 s |
+| `pastlives.box` | Past Lives: its performance box arrives | silent until recorded | 0.6 s |
+| `sender.finish.win` | Return to Sender: its win finish begins | silent until recorded | 3 s |
+| `sender.finish.loss` | Return to Sender: its loss finish begins | silent until recorded | 3 s |
+| `sender.box` | Return to Sender: its performance box arrives | silent until recorded | 0.6 s |

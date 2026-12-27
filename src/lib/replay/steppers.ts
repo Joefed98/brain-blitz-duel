@@ -69,6 +69,8 @@ import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
 import { touchdownGameFor, touchdownRevOf } from "@/lib/arcade/touchdown";
 import { bringdownGameFor } from "@/lib/arcade/bringdown";
 import { fragileGameFor } from "@/lib/arcade/fragile";
+import { pastGameFor } from "@/lib/arcade/pastlives";
+import { senderGameFor } from "@/lib/arcade/sender";
 import { downhillGameFor } from "@/lib/arcade/downhill";
 import { slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { stampedeGameFor } from "@/lib/arcade/stampede";
@@ -274,6 +276,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   fragile: (p) => ({ game: fragileGameFor(levelOfPuzzle(p)) as AnyGame }),
   bringdown: (p) => ({ game: bringdownGameFor(levelOfPuzzle(p)) as AnyGame }),
   touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
+  pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p)) as AnyGame }),
+  sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p)) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),

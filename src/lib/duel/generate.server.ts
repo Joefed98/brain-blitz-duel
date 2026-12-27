@@ -15,6 +15,8 @@ import { generateStampede } from "./stampedeDeal.server";
 import { generateTouchdown } from "./touchdown.server";
 import { generateBringdown } from "./bringdownDeal.server";
 import { generateFragile } from "./fragileDeal.server";
+import { generatePastLives } from "./pastlives.server";
+import { generateSender } from "./sender.server";
 import { generateDivide } from "./divide.server";
 import { generateHitme } from "./hitme.server";
 import { generateOnebolt } from "./onebolt.server";
@@ -561,6 +563,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "fragile") return generateFragile(gameSeed(type, context), context.level);
   if (type === "bringdown") return generateBringdown(gameSeed(type, context), context.level);
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
+  if (type === "sender") return generateSender(gameSeed(type, context), context.level);
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);

@@ -70,6 +70,8 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   puckrush: () => import("@/puzzles/puckrush").then((m) => m.puckRushPuzzle),
   vertigo: () => import("@/puzzles/vertigo").then((m) => m.vertigoPuzzle),
   touchdown: () => import("@/puzzles/touchdown").then((m) => m.touchdownPuzzle),
+  pastlives: () => import("@/puzzles/pastlives").then((m) => m.pastlivesPuzzle),
+  sender: () => import("@/puzzles/sender").then((m) => m.senderPuzzle),
   reactor: () => import("@/puzzles/reactor").then((m) => m.reactorPuzzle),
   outpost: () => import("@/puzzles/outpost").then((m) => m.outpostPuzzle),
   bringdown: () => import("@/puzzles/bringdown").then((m) => m.bringdownPuzzle),

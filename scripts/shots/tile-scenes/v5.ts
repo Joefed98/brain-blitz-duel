@@ -233,6 +233,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   puckrush: { top: 4, zoom: 1 },
   vertigo: { top: 4, zoom: 1 },
   stampede: { top: 4, zoom: 1 },
+  pastlives: { top: 4, zoom: 1 },
+  sender: { top: 4, zoom: 1 },
   outpost: { top: 4, zoom: 1 },
 };
 

@@ -107,7 +107,7 @@ const WHOLE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["mahjong"]);
 const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 792, "freecell tripeaks mahjong fivehands rummy alleyroll swerve stampede bullseye bintoss"],
   [390 / 790, "blockfall"],
-  [390 / 780, "storm"],
+  [390 / 780, "storm pastlives sender"],
   [390 / 735, "skyline onebolt"],
   [390 / 730, "puckrush flip beat vertigo"],
   [390 / 727, "cross hover"],

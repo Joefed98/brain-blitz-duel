@@ -111,6 +111,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // Fragile and Bring It Down: the seed deals the globes and the city; every run is replayed on the server.
   fragile: [],
   bringdown: [],
+  // Past Lives: the seed lays out the deck and every life; Return to Sender: the waves and their shots. Every run is replayed on the server.
+  pastlives: [],
+  sender: [],
   reactor: [],
   outpost: [],
   rally: [],

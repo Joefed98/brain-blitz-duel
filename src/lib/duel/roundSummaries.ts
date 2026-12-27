@@ -171,6 +171,8 @@ import {
   GOLDRUSH_TIME_MS,
   STAMPEDE_TIME_MS,
   TOUCHDOWN_TIME_MS,
+  PASTLIVES_TIME_MS,
+  SENDER_TIME_MS,
   DIVIDE_TIME_MS,
   HITME_TIME_MS,
   ONEBOLT_TIME_MS,
@@ -233,6 +235,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   touchdown: TOUCHDOWN_TIME_MS,
   fragile: FRAGILE_TIME_MS,
   bringdown: BRINGDOWN_TIME_MS,
+  pastlives: PASTLIVES_TIME_MS,
+  sender: SENDER_TIME_MS,
   divide: DIVIDE_TIME_MS,
   onebolt: ONEBOLT_TIME_MS,
   hitme: HITME_TIME_MS,
@@ -1708,6 +1712,22 @@ const bringdownSummary: SummaryBuilder = (result) => {
     detail: [`${n("oneCharge")} of 5 blocks with one charge`, `Longest chain: ${n("best")}`, ...(homes ? [`${homes} home${homes === 1 ? "" : "s"} hit`] : [])],
   };
 };
+/** Past Lives (27 Dec 2026): the lives lived and how the run ended, as the grader stored them. */
+const pastlivesSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const left = n("shields");
+  const end = result.extra?.["finished"] ? `${left} shield${left === 1 ? "" : "s"} left` : left === 0 ? "Out of shields" : "Out of time";
+  return { summary: `${n("livesDone")} of ${n("lives")} lives lived`, detail: [`${n("cells")} of ${n("cellsDealt")} cells`, end] };
+};
+/** Return to Sender (27 Dec 2026): the ships sunk, how many by their own missiles, and the city, as the grader stored them. */
+const senderSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const up = n("domes");
+  return {
+    summary: `${n("sunk")} of ${n("ships")} ships sunk, ${n("returned")} by their own fire`,
+    detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
+  };
+};
 const reactorSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2690,6 +2710,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   touchdown: touchdownSummary,
   fragile: fragileSummary,
   bringdown: bringdownSummary,
+  pastlives: pastlivesSummary,
+  sender: senderSummary,
   divide: divideSummary,
   onebolt: oneboltSummary,
   hitme: hitmeSummary,
@@ -2840,6 +2862,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   touchdown: () => null,
   fragile: () => null,
   bringdown: () => null,
+  pastlives: () => null,
+  sender: () => null,
   divide: () => null,
   onebolt: () => null,
   hitme: () => null,

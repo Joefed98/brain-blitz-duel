@@ -340,6 +340,16 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#121226"], [0.55, "#3A1F52"], [0.85, "#A43B6E"], [1, "#ED6B5A"]]);
     cloud(c, T / 2, T * 0.8, 60, "#FFA050", 0.18);
   }, { fade: 0.25, spot: 0.35 }),
+  // Past Lives (Action, Dec 2026): the navy deck, a cyan glow where the ghosts light it.
+  pastlives: bg((c) => {
+    vgrad(c, [[0, "#0B2358"], [1, "#040B22"]]);
+    cloud(c, T / 2, T / 2, 56, "#2FE6FF", 0.16);
+  }, { fade: 0.25, spot: 0.35 }),
+  // Return to Sender (Action, Dec 2026): the emerald nebula over the city, a yellow glow behind the ships.
+  sender: bg((c) => {
+    vgrad(c, [[0, "#063B29"], [0.7, "#04241A"], [1, "#020F0A"]]);
+    cloud(c, T / 2, T * 0.4, 60, "#F2C62E", 0.2);
+  }, { fade: 0.25, spot: 0.35 }),
   // Hover: its deep space lifting to a synthwave violet at the horizon, a faint magenta grid floor below.
   hover: bg((c) => {
     vgrad(c, [[0, "#02030A"], [0.35, "#080B20"], [0.62, "#2A0E4A"], [0.7, "#5A1A6E"], [0.7, "#0A0614"], [1, "#05030A"]]);

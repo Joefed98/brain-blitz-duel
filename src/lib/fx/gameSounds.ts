@@ -100,6 +100,8 @@ import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downh
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
+import { type PastState } from "@/lib/arcade/pastlives";
+import { type SenderState } from "@/lib/arcade/sender";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
@@ -3632,3 +3634,94 @@ export function outpostSounds(): GameSounds<OpState> {
 
 /* Pyramid, Golf Solitaire and Muggins (1 Nov 2026): the existing card and tile recordings (manifest slots of their own,
    files shared); Undo and Reset as Mahjong's (tick, zap). */
+
+/**
+ * Past Lives (Action, 27 Dec 2026; docs/sound-cues/pastlives.md): a cell (a step higher for each of this life's), a life lived
+ * and the ghosts setting off, a touch (with a haptic; the last shield has its own) and the run's end. Every slot is silent until
+ * it has a file; the library sound stands in.
+ */
+export function pastSounds(): GameSounds<PastState> {
+  let prev: PastState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("pastlives", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const m of state.moments) {
+          if (m.t <= prev.tick) continue;
+          if (m.k === "cell") sfx("pastlives.cell", "arc_pickup", 0.7, 0.92 + 0.07 * m.n);
+          else if (m.k === "life") {
+            sfx("pastlives.life", "combo", 0.75);
+            sfx("pastlives.ghost", "arc_retro_blip", 0.4, 0.7);
+          } else if (m.k === "touch") {
+            if (state.shields === 1) sfx("pastlives.lastShield", "arc_lose_life", 0.95, 0.85);
+            else sfx("pastlives.touch", "arc_lose_life", 0.85);
+            feel("impact");
+          }
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("pastlives.lived", "arc_retro_pickup", 0.9);
+        else {
+          sfx("pastlives.over", "arc_retro_explode", 0.85);
+          if (state.ended === 2) feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Return to Sender (Action, 27 Dec 2026; docs/sound-cues/sender.md): a ship's shot, the well opening, its hum while it holds, a
+ * missile caught and one that has become yours, the lift, a snap, a missile blowing the well up, a hit, armour, a ship going down
+ * (by its own missile it has its own), a dome cracking and falling, a wave and the run's end. Every slot is silent until it has a
+ * file; the library sound stands in.
+ */
+export function senderSounds(): GameSounds<SenderState> {
+  let prev: SenderState | null = null;
+  const yours = (s: SenderState) => s.missiles.reduce((n, m) => n + (m.yours ? 1 : 0), 0);
+  return {
+    frame(state, running) {
+      beginFrame("sender", state);
+      loopCue("sender.hold", running && state.well !== null && state.ended === 0, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick && running) {
+        for (const m of state.moments) {
+          if (m.t <= prev.tick) continue;
+          if (m.k === "fire") sfx("sender.fire", "arc_retro_blip", 0.3, 0.7);
+          else if (m.k === "well") sfx("sender.open", "arc_retro_note", 0.45, 0.8);
+          else if (m.k === "catch") sfx("sender.catch", "arc_pickup", 0.6, 0.9);
+          else if (m.k === "lift") sfx("sender.lift", "arc_thruster", 0.6, 1.2);
+          else if (m.k === "snap") sfx("sender.snap", "arc_lose_life", 0.6, 1.1);
+          else if (m.k === "burst") {
+            sfx("sender.burst", "arc_retro_explode", 0.7, 1.1);
+            feel("impact");
+          } else if (m.k === "hit") sfx("sender.hit", "arc_retro_hit", 0.7);
+          else if (m.k === "armour") sfx("sender.armour", "arc_wood_knock", 0.6, 1.3);
+          else if (m.k === "sunk") {
+            if (m.own) sfx("sender.returnedSunk", "arc_retro_explode", 0.95);
+            else sfx("sender.sunk", "arc_retro_explode", 0.75, 1.15);
+          } else if (m.k === "crack") {
+            sfx("sender.dome", "arc_retro_hit", 0.85, 0.8);
+            feel("impact");
+          } else if (m.k === "dome") {
+            sfx("sender.domeDown", "arc_retro_explode", 1, 0.8);
+            feel("impact");
+          } else if (m.k === "wave") sfx("sender.wave", "arc_retro_note", 0.55, 1.2);
+        }
+        if (yours(state) > yours(prev)) sfx("sender.yours", "arc_retro_coin", 0.45);
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("sender.saved", "arc_retro_pickup", 0.95);
+        else sfx("sender.lost", "arc_retro_explode", 0.9, 0.85);
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("sender.hold", false);
+      prev = null;
+    },
+  };
+}

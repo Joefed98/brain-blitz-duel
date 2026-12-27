@@ -19,7 +19,7 @@ The card games draw Undo / Reset / Hint in their canvas (not DOM buttons), so th
 | Skid (`iceslide`) | pattern | always on a computer | ← → ↑ ↓ / WASD slide; or drag-flick on the board |
 | Heave (`push`) | pattern | always on a computer | ← → ↑ ↓ / WASD step; or drag-flick on the board |
 
-## Keep with key hints (54 games)
+## Keep with key hints (53 games)
 
 A hint is a small badge at the button's top-right corner, drawn in a layer over the board (never on the button), so the button keeps its own label, size and markup and the mouse plays exactly as before. A button with no key shows none, and neither does a button whose label already is its key (the digits, the operators, Enter, ⌫).
 
@@ -62,7 +62,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Ballpark (`numline`) | number | place → Enter |  |
 | Integer Pyramid (`numpyramid`) | number | none | Undo and Skip have no key |
 | Tessellate (`blockparty`) | pattern | reset(\s*\(?free\)?)? → R | no Undo since the connector pieces: a piece is lifted off the board instead |
-| Blueprint (`blueprint`) | pattern | undo(\s*\(?free\)?)? → Z; remove → ⌫; check → Enter |  |
+| Blueprint (`blueprint`) | pattern | undo(\s*\(?free\)?)? → Z; remove → ⌫; (check|done) → Enter |  |
 | Chroma Lines (`flow`) | pattern | undo → Z; reset → R |  |
 | Lightbender (`laser`) | pattern | fire → Space; reset(\s*\(?free\)?)? → R |  |
 | Pipeline (`pipes`) | pattern | undo → Z; reset → R |  |
@@ -76,7 +76,6 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Interlock (`tilegrid`) | word | done → Enter |  |
 | Forage (`wordhunt`) | word | submit → Enter |  |
 | Lookout (`wordsearch`) | word | done → Enter |  |
-| Slider (`wordslide`) | word | reset(\s*\(?free\)?)? → R |  |
 | Nucleus (`wordsmith`) | word | clear → Esc | Enter is the label on its button: no hint |
 | Word Thief (`wordthief`) | word | clear → Esc | Enter is the label on its button: no hint |
 

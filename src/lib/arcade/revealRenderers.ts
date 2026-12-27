@@ -159,6 +159,12 @@ import { GOLDRUSH_WORLD_H, GOLDRUSH_WORLD_W, goldrushArtGame, goldrushRevealArt 
 import { replayTouchdownRun, touchdownDealOf } from "@/lib/duel/touchdown";
 import { replayBringdownRun } from "@/lib/duel/bringdown";
 import { bringdownRevealArt } from "./bringdown.renderer";
+import { replayPastRun } from "@/lib/duel/pastlives";
+import { drawPastRunPicture, pastArtGame } from "./pastlives.renderer";
+import { PAST_H, PAST_W } from "./pastlives";
+import { replaySenderRun } from "@/lib/duel/sender";
+import { senderArtGame } from "./sender.renderer";
+import { SENDER_H, SENDER_W } from "./sender";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame, touchdownRevealArt } from "./touchdown.renderer";
 import { replayOutpostRun } from "@/lib/duel/outpost";
 import { outpostRevealArt } from "./outpost.renderer";
@@ -404,6 +410,10 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     const d = touchdownDealOf(p);
     return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.touchdownRev);
   }, undefined, touchdownRevealArt),
+  // Past Lives (27 Dec 2026): every life's path at once, the last one gold.
+  pastlives: simple("#4DF3FF", PAST_W, PAST_H, pastArtGame(), (p, a) => replayPastRun(seedOf(p), a, puzzleLevel(p)), undefined, { draw: drawPastRunPicture }),
+  // Return to Sender (27 Dec 2026): the last moment over the city.
+  sender: simple("#F5C64B", SENDER_W, SENDER_H, senderArtGame(), (p, a) => replaySenderRun(seedOf(p), a, puzzleLevel(p))),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),
   pinball: simple("#FF4DFF", PIN_WORLD_W, PIN_WORLD_H, { draw: drawPinballAny }, (p, a) => replayPinballRun(seedOf(p), a, p.type === "pinball" ? p.pinRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => pinballWorldHFor(p.type === "pinball" ? p.pinRev : undefined)),

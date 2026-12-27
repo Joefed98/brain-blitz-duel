@@ -308,6 +308,9 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   touchdown: { fill: "#FFD84A", outline: "#03021A" },
   // Bring It Down (Strategy, 27 Dec 2026): the chain's gold on the teal of dusk.
   bringdown: { fill: "#FFD45E", outline: "#06282E" },
+  // Past Lives and Return to Sender (27 Dec 2026): gold on the deck's and the night sky's deepest shade.
+  pastlives: { fill: "#FFD98A", outline: "#07061A" },
+  sender: { fill: "#FFD98A", outline: "#0A0618" },
   // The Divide (Joulz, Dec 2026): pale gold on the smoked glass.
   divide: { fill: "#F6E2AB", outline: "#06080F" },
   // One Bolt and Hit Me (27 Dec 2026): the bolt's gold on the hall's night, the guns' gold on the felt.

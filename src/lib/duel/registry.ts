@@ -72,6 +72,8 @@ import { stampedePuzzle } from "@/puzzles/stampede";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { bringdownPuzzle } from "@/puzzles/bringdown";
 import { fragilePuzzle } from "@/puzzles/fragile";
+import { pastlivesPuzzle } from "@/puzzles/pastlives";
+import { senderPuzzle } from "@/puzzles/sender";
 import { dividePuzzle } from "@/puzzles/divide";
 import { hitmePuzzle } from "@/puzzles/hitme";
 import { oneboltPuzzle } from "@/puzzles/onebolt";
@@ -228,6 +230,9 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   vertigo: vertigoPuzzle,
   // Touchdown (Retro, Dec 2026): a seeded lander born on the arcade standard (docs/arcade-standard/touchdown.md).
   touchdown: touchdownPuzzle,
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the arcade standard (docs/arcade-standard/pastlives.md, sender.md).
+  pastlives: pastlivesPuzzle,
+  sender: senderPuzzle,
   // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
   reactor: reactorPuzzle,
   // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).
