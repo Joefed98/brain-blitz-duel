@@ -91,11 +91,13 @@ try {
   ok(!/"ok"/.test(db.psql(`SELECT public.economy_purchase_item('${BEN}', '${SWITCH}', 'cast-db-check')::text`).out) && owns(BEN) === "0 -", "he can't be bought");
 
   // on sale every day on the shelf, and never among the day's four (an eighth Legendary would stretch the shop's own rule)
-  const { poolOf, shelfItems } = await import("../src/lib/shop/shop.server");
+  const { dailyItems, ensureShopDay, shelfItems } = await import("../src/lib/shop/shop.server");
   const shelf = await shelfItems(supabaseAdmin as never);
   const cast = (ids: string[]) => ids.filter((id) => id.startsWith("character.")).sort().join();
   ok(cast(shelf.map((i) => i.id)) === "character.bank,character.luna,character.surge", `the shelf has the Shop's three (${cast(shelf.map((i) => i.id))})`);
-  ok(cast(poolOf(shelf).map((i) => i.id)) === "" && poolOf(shelf).length === shelf.length - 3, "and the daily four are picked from everything else");
+  ok(cast(dailyItems(shelf).map((i) => i.id)) === "" && dailyItems(shelf).length === shelf.length - 3, "and the daily four are picked from everything else");
+  const today = await ensureShopDay(supabaseAdmin as never, "2026-12-28");
+  ok(today.items.length === 4 && cast([...today.items, ...Object.values(today.backups).flat()]) === "", `a real day has none, nor waiting behind it (${today.items.join(", ")})`);
 
   // the Shop's three and the pass's two, on an account of their own
   const DOT = "00000000-0000-4000-8000-0000000000d4";

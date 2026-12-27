@@ -92,11 +92,14 @@ export async function shelfItems(client: Db): Promise<CatalogueItem[]> {
 }
 
 /**
- * What the daily four are picked from. The Joulz cast's characters (27 Dec 2026) are on sale every day on their own shelf and
- * not among the four: an eighth Legendary there would stretch each one's return past the four weeks shop-check holds it to.
+ * What the daily four are picked from: the shelves' items less the Joulz cast's characters (27 Dec 2026), which are on sale
+ * every day on their own shelf. An eighth Legendary among the four would stretch each one's return past the four weeks
+ * shop-check holds it to.
  */
+export const dailyItems = (items: readonly CatalogueItem[]): CatalogueItem[] => items.filter((i) => i.kind !== "character");
+
 export function poolOf(items: readonly CatalogueItem[]): ShopPoolItem[] {
-  return items.filter((i) => i.kind !== "character").map((i) => ({ id: i.id, rarity: i.rarity as ShopRarity }));
+  return items.map((i) => ({ id: i.id, rarity: i.rarity as ShopRarity }));
 }
 
 function toShopDay(row: ShopDayRow): ShopDay {
@@ -126,7 +129,7 @@ export async function ensureShopDay(client: Db, day: string): Promise<ShopDay> {
   const earliest = addDays(day, -FILL_DAYS);
   const from = latest && addDays(latest, 1) > earliest ? addDays(latest, 1) : latest ? earliest : day;
   // Never a retired game's skin or theme in a day still to be chosen (retiredLooks.ts); recorded days stay as recorded.
-  const picked = pickShopDays(from, day, poolOf((await shopItems(client)).filter((i) => !forRetiredGame(i))), before);
+  const picked = pickShopDays(from, day, poolOf(dailyItems(await shelfItems(client))), before);
   const wrote = await recordShopDays(client, picked);
   if (wrote.error) throw new Error(`shop: ${wrote.error.message}`);
   const again = await readShopDays(client, day, day);
