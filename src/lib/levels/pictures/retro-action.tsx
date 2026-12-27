@@ -23,6 +23,7 @@ import { OrbitPicture, orbitWords } from "./retro-action/orbit";
 import { RallyPicture, rallyWords } from "./retro-action/rally";
 import { RicochetPicture, ricochetWords } from "./retro-action/ricochet";
 import { SnakePicture, snakeWords } from "./retro-action/snake";
+import { StampedePicture, stampedeWords } from "./retro-action/stampede";
 import { SwingPicture, swingWords } from "./retro-action/swing";
 import { PinballPicture, pinballWords } from "./retro-action/pinball";
 import { WavefrontPicture, wavefrontWords } from "./retro-action/wavefront";
@@ -55,6 +56,7 @@ export const LEVER_PICTURES: Partial<Record<string, RetroActionPictureEntry>> = 
   rally: { Picture: RallyPicture, words: rallyWords },
   ricochet: { Picture: RicochetPicture, words: ricochetWords },
   snake: { Picture: SnakePicture, words: snakeWords },
+  stampede: { Picture: StampedePicture, words: stampedeWords },
   touchdown: { Picture: TouchdownPicture, words: touchdownWords },
   swing: { Picture: SwingPicture, words: swingWords },
   pinball: { Picture: PinballPicture, words: pinballWords },

@@ -27,6 +27,8 @@ import { mazeKeysPlay } from "./d3-attention-players";
 import { makeRng, type Skill } from "./puzzle-fairness/kit";
 import { KITS } from "./puzzle-fairness/kits";
 import { wordAnswer } from "./shots/word-answers";
+import { encodeBlowTaps } from "../src/lib/duel/blowFirst";
+import { patientRun } from "../src/lib/duel/blowFirst.server";
 import { snapKitLog, trioKitLog } from "./snap-trio-kits";
 import { sprintKitLog } from "./sprint-kits";
 import { sentAnswer } from "./standard-lib";
@@ -100,6 +102,8 @@ function ownAnswer(p: PuzzleData): string | null {
       const moves: SafeMove[] = [...opens, { code: safe.combination! }];
       return sentAnswer(p, moves.map((m, i) => ({ answer: encodeSlipLog(moves.slice(0, i + 1), "code" in m ? m.code : safe.combination!.map(() => 0)), atMs: 3_000 * (i + 1) })));
     }
+    case "blowfirst":
+      return encodeBlowTaps(patientRun(p).taps);
     case "snap":
       return snapKitLog(p, "perfect", 1);
     case "sprint":

@@ -21,7 +21,7 @@ export const MOODS: readonly Mood[] = [
     id: "warmup",
     title: "Two-minute warm-up",
     line: "Quick and sharp: Speed and Attention",
-    games: ["numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch", "commonground", "cups", "snap", "sprint", "truecolours", "landing"],
+    games: ["numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch", "commonground", "cups", "snap", "sprint", "truecolours", "landing", "fragile"],
   },
   {
     id: "think",
@@ -33,7 +33,7 @@ export const MOODS: readonly Mood[] = [
     id: "numbers",
     title: "Numbers on your mind",
     line: "Number puzzles",
-    games: ["kakuro", "target", "balance", "numpyramid", "checkout", "numline"],
+    games: ["kakuro", "target", "balance", "numpyramid", "checkout", "numline", "blowfirst"],
   },
   {
     id: "shapes",
@@ -77,6 +77,7 @@ export const MOODS: readonly Mood[] = [
       "divide",
       "reactor",
       "swerve",
+      "stampede",
       "onebolt",
     ],
   },
@@ -84,7 +85,7 @@ export const MOODS: readonly Mood[] = [
     id: "steady",
     title: "Slow and steady",
     line: "Cards, tiles, Strategy and Joulz",
-    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "rummy", "hitme", "bubble", "inkbridge", "circuit", "outpost"],
+    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "rummy", "hitme", "bubble", "inkbridge", "circuit", "outpost", "bringdown"],
   },
   {
     id: "gamenight",

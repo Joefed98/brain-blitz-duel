@@ -1788,6 +1788,37 @@ Two new games from the December idea rounds, on their own stamps, in the 27 Dece
   pays; when it is empty and no gun can fire, the ships left land at once. Hard adds shields,
   Expert ships that change lane. `docs/arcade-standard/hitme.md`.
 - 120 proved seeds a level each (`scripts/dec27-deal.ts`), all 200 through the server replay. Checks: onebolt-check, hitme-check (both also play the lazy ways Codex found). The
-  star total is 327 (109 games, `20261227130000_one_bolt_hit_me.sql`).
+  star total goes up by 6 (`20261228110000_new_games_star_total.sql`, one migration for all of that day's new games).
 - Look (Joe, 27 Dec 2026: every new game its own setting): One Bolt steel grey and electric yellow, Hit Me green felt and gold.
 - Art: Blender source in `docs/design/new-games-dec27/source/`, packed to `public/action/{onebolt,hitme}/`. Names wait for Joe's adviser.
+
+## Stampede (27 Dec 2026)
+
+- **Stampede `stampedeRev` 1** (Action, new): a squad runs at pairs of gates, each gate works only on the men who go through it,
+  and three walls ask for their numbers. Gates 100, Walls 50, Clean passes 30, Men picked up 20. Changed from the pitch: falling
+  short of a wall ends the run, one in five runs on over a wall, Hard and Expert put three gates side by side, the help on the
+  counts on the gates show how many go each way, and the men waiting on the road score. After Codex's review (PR 1015): most rows have
+  a gate with a limit, a gate pays on who is left past the trap after it, and nothing pays on a stretch nobody steered (one tap then
+  nothing: 5 at most). Set in a sunlit canyon (Joe, 27 Dec 2026). **Practice only** for now (`PRACTICE_ONLY_TYPES`). `docs/arcade-standard/stampede.md`; check `stampede-check`.
+
+## Fragile and Bring It Down (27 Dec 2026): `fragileRev` 1, `bringdownRev` 1
+
+Two games Joe chose from the idea rounds (#986, #1005), 2D canvas, both in a 390 × 700 world. **Fragile** (`fragile`, Speed: a real-time run
+in a puzzle category, as Landing Lights) and **Bring It Down** (`bringdown`, Strategy). Sims `src/lib/arcade/{fragile,bringdown}.ts`,
+rounds `src/lib/duel/{fragile,bringdown}.ts`, proved deals `src/lib/duel/{fragile,bringdown}Deal.server.ts` (200 seeds a level,
+`scripts/fragile-bringdown-deal.ts`), players `scripts/{fragile,bringdown}-player.ts`, pictures `public/action/{fragile,bringdown}/`
+(built from `docs/design/new-games-f-dec27/blender/`), renderers `src/lib/arcade/{fragile,bringdown}.renderer.ts` with the shared light
+kit `lightKit.renderer.ts`, stages `src/puzzles/{fragile,bringdown}.tsx`, boxes `src/puzzles/lightBoxes.tsx`. The one new input piece is
+`src/puzzles/thumbField.ts`: a thumb anywhere on the play area, mapped through the renderer's own fit. Checks: fragile-check,
+bringdown-check, their arcade-standard-check and self-replay entries. Rules, levels and bands: `docs/arcade-standard/fragile.md`,
+`docs/arcade-standard/bringdown.md`. The star total goes up by 6 (`20261228110000_new_games_star_total.sql`, one migration for all of that day's new games).
+
+Before either was ever dealt, Joe asked for these changes (27 Dec 2026, after Codex's review on #1015), so the first stamps were kept,
+the deals rebuilt and only these games' own fixtures recorded again. **Fragile:** the points for having many up went; "Juggled" pays
+only for a globe banked with its snowflake, which it earns by being kept up for a second, as it fills, as one of a group that has
+been flicked again since the stand. The stand tips each globe sideways, and a globe that comes down under the thumb hops up with half
+its light. `scripts/fragile-lazy.ts` holds the heaps and blind sweeps that must not pay. **Bring It Down:** every block with a gap is two groups of towers
+that only one boosted fall joins, Hard and Expert blocks have a fork (one fall that rocks two), and a block's last tower always drops
+clear of homes; `scripts/bringdown-solve.ts` proves it by a complete search on all 800 deals. Both are practice only for now
+(`docs/roster-moves-dec26.md` part 4). **Looks:** Fragile is a pale hall of frosted glass; Bring It Down is a concrete city at dusk, teal
+turning to peach.

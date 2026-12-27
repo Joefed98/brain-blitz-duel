@@ -152,6 +152,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   kakuro: WIDE_PUZZLE,
   cups: WIDE_PUZZLE,
   snap: WIDE_PUZZLE,
+  blowfirst: WIDE_PUZZLE,
   trio: WIDE_PUZZLE,
   roundtrip: WIDE_PUZZLE,
   codebreaker: WIDE_PUZZLE,
@@ -190,7 +191,10 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   chargebank: { mode: "tall", why: "two meters over two pads (Charge & Bank), kept upright at full height" },
   circuit: { mode: "tall", why: "a 6 × 8 board of wire tiles (Circuit Duel), kept upright at full height" },
   goldrush: { mode: "tall", why: "a tall cave seen side-on, the camera following the digger down: kept upright at full height" },
+  stampede: { ...BEHIND, why: "a road seen from behind the squad, running away up the screen: kept upright at full height" },
   touchdown: { mode: "tall", why: "a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides" },
+  fragile: { mode: "tall", why: "globes flicked from the floor up to a ring at the top: kept upright at full height, the hall carried to the sides" },
+  bringdown: { mode: "tall", why: "a tall street plan seen from above: kept upright at full height, the city carried to the sides" },
   reactor: { mode: "tall", why: "a control room seen face on (the core, its machines, the gauges and the key band): kept upright at full height" },
   // Arcade: side-on and behind-camera worlds, kept upright at full height
   racing: { ...BEHIND, maxWorldWidth: APEX_DESKTOP_WORLD_W, why: "behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps" },

@@ -68,7 +68,7 @@ export function stagedExample(game: PuzzleType): PuzzleData {
 }
 
 /** The puzzles whose board moves, deals or runs out by itself. */
-const TIMED: ReadonlySet<string> = new Set(["numhunt", "sprint", "truecolours", "snap", "chain", "cups", "blockparty", "wordthief", "bomb", "balltrack", "pairmatch", "commonground", "gravity"]);
+const TIMED: ReadonlySet<string> = new Set(["numhunt", "sprint", "truecolours", "snap", "blowfirst", "chain", "cups", "blockparty", "wordthief", "bomb", "balltrack", "pairmatch", "commonground", "gravity"]);
 
 /** A point on the page, px. */
 export type Pt = [number, number];

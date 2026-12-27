@@ -136,6 +136,9 @@ export const ARENA_SCENE_GAMES = [
   "goldrush",
   // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
   "touchdown",
+  // Fragile and Bring It Down (27 Dec 2026): each world fills its slot, the hall and the city running on past it.
+  "fragile",
+  "bringdown",
   // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
   "divide",
   // One Bolt and Hit Me (27 Dec 2026): the hall's deck and the card table run on past the world.

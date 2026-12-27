@@ -15,10 +15,12 @@ import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
+import { STAMPEDE_FX } from "./stampede.renderer";
 import { FK8_H, FK8_W } from "./freekickV8.view";
 import { HR7_VIEW_H } from "./homerunInnings";
 import { GOLDRUSH_FX } from "./goldrush.renderer";
 import { TOUCHDOWN_FX } from "./touchdown.renderer";
+import { BRINGDOWN_FX } from "./bringdown.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -349,10 +351,14 @@ export const ARCADE_GAME_WORLDS = {
   puckrush: "realworld",
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
   swerve: "space",
+  // Stampede (Action, 27 Dec 2026): a city road at night over the water.
+  stampede: "realworld",
   // Gold Rush (Retro, Dec 2026): a pixel dig under a dusk sky.
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
   touchdown: "retro",
+  // Bring It Down (Strategy, 27 Dec 2026): a city block at night, from straight above.
+  bringdown: "realworld",
   // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
   divide: "space",
   // One Bolt (Action, 27 Dec 2026): a robot hall at night; Hit Me (Cards & Board): the card table.
@@ -2075,6 +2081,7 @@ export const ARCADE_FX_SPECS = {
   alleyroll: ALLEYROLL_FX,
   downhill: DOWNHILL_FX,
   slipstream: SLIPSTREAM_FX,
+  stampede: STAMPEDE_FX,
   storm: STORM_FX,
   chargebank: CHARGEBANK_FX,
   circuit: CIRCUIT_FX,
@@ -2084,6 +2091,7 @@ export const ARCADE_FX_SPECS = {
   swerve: SWERVE_FX,
   goldrush: GOLDRUSH_FX,
   touchdown: TOUCHDOWN_FX,
+  bringdown: BRINGDOWN_FX,
   divide: DIVIDE_FX,
   onebolt: ONEBOLT_FX,
   hitme: HITME_FX,

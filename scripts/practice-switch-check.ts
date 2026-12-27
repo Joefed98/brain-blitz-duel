@@ -108,10 +108,10 @@ const BRIEF: Record<string, string[]> = {
   // Orbit moved from Retro to Action on 3 Nov 2026 (Joe's audit); Jaywalk is shown as Spacewalk.
   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
   // Night Shift (Dec 2026) and The Reactor (reactorRev 1, 19 Dec 2026) join Action.
-  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "Vertigo", "Swerve", "One Bolt"],
+  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "Vertigo", "Swerve", "Stampede", "One Bolt"],
   // Circuit Duel joined Strategy on 18 Dec 2026.
   // Outpost joined Strategy on 19 Dec 2026.
-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Outpost"],
+  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Outpost", "Bring It Down"],
   // The Joulz group (Joe, 25 Dec 2026): four from Action, Circuit Duel from Strategy.
   joulz: ["The Storm", "Charge & Bank", "The Divide", "The Reactor", "Circuit Duel"],
 };

@@ -24,6 +24,8 @@ import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
+import { stampedeBest } from "./stampede-players";
+import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
 import { planOf, readWitness } from "./slipstream-witness-v2";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { steadyRun } from "./chargebank2-lib";
@@ -35,6 +37,10 @@ import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
 import { ONEBOLT_DEALS } from "../src/lib/duel/oneboltDeal.server";
 import { landingPhoneRun } from "./landing-run";
 import { stormThreeRun } from "./storm-oracle";
+import { bringdownOracle } from "./bringdown-player";
+import { fragileOracle } from "./fragile-player";
+import { BRINGDOWN_DEAL } from "../src/lib/duel/bringdownDeal.server";
+import { FRAGILE_DEAL } from "../src/lib/duel/fragileDeal.server";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
   storm: () => {
@@ -44,6 +50,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   reactor: () => {
     const [seed, pc] = REACTOR_PROOFS.normal[7] as [number, number[]];
     return { seed, raw: proofOf(seed, "normal", pc, 3).raw, label: "two-thumb run" };
+  },
+  fragile: () => {
+    const seed = FRAGILE_DEAL.normal[7]!;
+    return { seed, raw: fragileOracle(seed, "normal")!.raw, label: "proved run" };
+  },
+  bringdown: () => {
+    const seed = BRINGDOWN_DEAL.normal[7]!;
+    return { seed, raw: bringdownOracle(seed, "normal")!.raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;
@@ -56,6 +70,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
       if (r.result.score === 200) return { seed, raw: r.raw, label: "proved run" };
     }
     throw new Error("downhill: no proved run");
+  },
+  stampede: () => {
+    const seed = STAMPEDE_DEAL.normal[7]!;
+    return { seed, raw: stampedeBest(seed).raw, label: "proved run" };
   },
   slipstream: () => {
     const plan = readWitness().normal[7]!;

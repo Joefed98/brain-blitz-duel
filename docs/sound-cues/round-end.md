@@ -288,6 +288,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `touchdown.finish.win` | Touchdown: its win finish begins | silent until recorded | 3 s |
 | `touchdown.finish.loss` | Touchdown: its loss finish begins | silent until recorded | 3 s |
 | `touchdown.box` | Touchdown: its performance box arrives | silent until recorded | 0.6 s |
+| `fragile.finish.win` | Fragile: its win finish begins | silent until recorded | 3 s |
+| `fragile.finish.loss` | Fragile: its loss finish begins | silent until recorded | 3 s |
+| `fragile.box` | Fragile: its performance box arrives | silent until recorded | 0.6 s |
+| `bringdown.finish.win` | Bring It Down: its win finish begins | silent until recorded | 3 s |
+| `bringdown.finish.loss` | Bring It Down: its loss finish begins | silent until recorded | 3 s |
+| `bringdown.box` | Bring It Down: its performance box arrives | silent until recorded | 0.6 s |
 | `tower.finish.win` | Hanoi: its win finish begins | silent until recorded | 3 s |
 | `tower.finish.loss` | Hanoi: its loss finish begins | silent until recorded | 3 s |
 | `tower.box` | Hanoi: its performance box arrives | silent until recorded | 0.6 s |
