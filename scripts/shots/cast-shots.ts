@@ -98,8 +98,8 @@ async function draw(): Promise<void> {
     );
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     const at = () => page.evaluate(async () => ((await import(/* @vite-ignore */ "/src/lib/arcade/clock.ts")) as { arcadeMsRemaining: (ms: number) => number }).arcadeMsRemaining(600_000)).then((ms) => Math.round((600_000 - ms) / (1000 / 60)));
-    // The 3D view is drawn by the processor here, so its clock jumps a few ticks a frame until close; the run is the same.
-    if (three) for (let i = 0; (await at()) < tick - 40 && i < 400; i++) await page.clock.fastForward(64);
+    // The 3D view is drawn by the processor here, and a long flat run is slow, so the clock jumps a few ticks a frame until close; the run is the same.
+    if (three || tick > 300) for (let i = 0; (await at()) < tick - 40 && i < 400; i++) await page.clock.fastForward(64);
     for (let t = await at(), i = 0; t < tick && i < 2000; t = await at(), i++) await page.clock.runFor(tick - t > 6 ? Math.min(400, Math.floor(((tick - t) * 1000) / 120)) : 17);
     await page.waitForTimeout(400); // his suit's pictures, which come by the real clock
     await page.clock.runFor(17);
