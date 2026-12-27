@@ -26,7 +26,7 @@ def tv4():
 def tv16():
     s = Stage(); s.lit = 1.5; L, W = 27, 10; gallery(s, L, W, (1.6, -1.2), "Rowan", 1.15)
     for n, p, x, y, w in [("Sam", "freeze", 2.8, -2.0, 5), ("Priya", "freeze", .9, .2, -20), ("Jo", "leap", 7.6, 1.6, 0), ("Kit", "run", 8.0, -3.4, 8), ("Nkechi", "slide", 2.6, -.2, 0), ("Dev", "fly", -.4, -2.7, 0), ("Hana", "run2", -3.0, 2.6, 0), ("Bilal", "run", -4.2, -3.6, 0), ("Freya", "freeze", -6.0, -.6, 10), ("Lu", "run2", 5.0, 3.4, 0), ("Oskar", "run", -1.6, 3.8, 0), ("Ali", "leap", -7.6, 3.0, 0), ("Tamsin", "run", -9.0, -2.4, 0), ("Marcus", "freeze", 4.2, -4.2, 0), ("Bart", "run2", -10.6, .8, 0)]: s.player(n, p, (x, y, .7 if p == "fly" else 0), w, 1.24, r=.70)
-    s.sparks((.2, -2.7, 1.7), 60, 1.9, "ff9a80"); s.cam((-1.0, -23.8, 9.8), (.1, 0, 2.7), 33); s.shoot("still-16")
+    s.sparks((.2, -2.7, 1.7), 60, 1.9, "ff9a80"); s.cam((0, -26, 10.4), (.9, 0, 3.2), 33); s.shoot("still-16")
 def win():
     s = Stage(); L, W = 21, 6.6; gx, gy = gallery(s, L, W, (3.0, -1.2), "Rowan"); s.player("Nkechi", "champ", (gx - 2.5, -1.7), -58, 1.55, r=.75); s.player("Sam", "freeze", (gx - 6.6, .8), 0, 1.45, r=.72); s.sparks((gx, gy, 3), 34, 3.2, "f4faff")
     s.cam((gx - 5.4, -11.0, 2.2), (gx - 2.0, 0, 3.55), 25, (gx - 2.5, -1.7, 1.7), 2.2); s.shoot("still-win")

@@ -39,7 +39,7 @@ def tv16():
     s = Stage(); R = 8.6; O = ["Sam", "Hana", "Priya", "Jo", "Ali", "Dev", "Rowan", "Lu", "Marcus", "Kit", "Tamsin", "Nkechi", "Bilal", "Freya", "Oskar", "Bart"]; L = [3, 2, 1, 3, 2, 3, 2, 1, 2, 3, 2, 3, 1, 2, 3, 2]; rr = random.Random(3); o = rink(s, R, [(n, l, rr.uniform(-.8, .8)) for n, l in zip(O, L)])
     for i, n in enumerate(O): stand(s, R, o, n, ["guard", "brace", "guard", "slide", "ready"][i % 5], 1.16)
     for p, f in [((-5, 2), (-.6, -1.4)), ((4.4, -4), (-1, -1)), ((1.2, 5.2), (2.4, .4)), ((-2.6, -5), (1, -2)), ((5.8, 2.4), (1.6, 3)), ((-1.8, 2.4), (3, 2.2)), ((2.6, -.6), (6, 1))]: shot(s, p, f)
-    s.cam((0, -21.2, 15.0), (0, -1.5, .2), 33); s.shoot("deflect-16")
+    s.cam((0, -28.4, 20.1), (0, -2.0, .2), 33); s.shoot("deflect-16")
 def win():
     s = Stage(); R = 5.3; o = rink(s, R, [("Kit", 0, 0), ("Dev", 0, 0), ("Hana", 2, -.45), ("Lu", 0, 0)]); m, a = o["Hana"]; x, y = (R + 1.05) * cos(m), (R + 1.05) * sin(m); s.player("Hana", "champ", (x, y, .28), -112, 1.55, floor=.28, r=.7); e = pi + 2 * pi * .5 / 4; q = pi + 2 * pi * 1.5 / 4
     a = 2 * pi * 3.5 / 4 + pi; px, py = (R + .2) * cos(a), (R + .2) * sin(a); s.sparks((px, py, .8), 120, 3.0, "dff6ff"); shot(s, (px * .97, py * .97), (0, 0), r=.34); s.player("Lu", "fly", (px * 1.12, py * 1.12 + .3, 1.2), 160, 1.3, ring=False)

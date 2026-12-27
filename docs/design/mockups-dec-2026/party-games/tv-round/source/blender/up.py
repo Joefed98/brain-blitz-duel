@@ -30,7 +30,7 @@ def pack(s, x, h, names, W, sc, poses, D=2.6):
     n = len(names); per = 2 if n < 5 else 3; rows = math.ceil(n / per)
     for i, nme in enumerate(names): r = i // per; k = min(per, n - r * per); c = i % per; u = (c - (k - 1) / 2) * (W - 1.3) / max(1, per - .6); y = -D * .30 + r * D * .75 / max(1, rows - 1 or 1); s.player(nme, poses[i % len(poses)], (x + u + (.16 if r % 2 else -.05), y, h), -90 - u * 7, sc, floor=h, r=.60)
 def tv4():
-    s = Stage(); W = 3.8; H = [.45, 3.5, 1.4, 1.9]; X = tower(s, W, .5, H, lit=1)
+    s = Stage(); W = 3.8; H = [1.15, 3.5, 1.4, 1.9]; X = tower(s, W, .5, H, lit=1)
     pack(s, X[0], H[0], ["Priya", "Dev"], W, 1.36, ["flail", "stomp"]); s.player("Jo", "cheer", (X[1], -.5, H[1]), -84, 1.42, floor=H[1], r=.7); s.player("Kit", "hold", (X[3], -.4, H[3]), -110, 1.42, floor=H[3], r=.7)
     s.cam((0, -17.6, 3.9), (0, 0, 2.55), 36); s.shoot("up-4")
 def tv16():

@@ -38,12 +38,12 @@ def tv4():
     bomb(s, P(6.4, .0), "Kit", .5); bomb(s, P(2, 2), "Sam", .5); s.cam((0, -12.6, 10.6), (0, -.35, .35), 35); s.shoot("maze-4")
 def tv16():
     s = Stage(); R = random.Random(5); nx, ny = 17, 9; blast = [((4, 4), ((1, 0, 2), (-1, 0, 1), (0, 1, 2), (0, -1, 1)), "4fc0ff"), ((12, 6), ((1, 0, 2), (-1, 0, 2), (0, -1, 2)), "4fc0ff"), ((10, 0), ((1, 0, 2), (-1, 0, 1), (0, 1, 2)), "4fc0ff")]
-    pl = [("Sam", "leap", 7.2, 4, 0), ("Priya", "run", 0, 2, 90), ("Jo", "plant", 2, 7.8, 180), ("Kit", "run2", 9, 4, 180), ("Nkechi", "brace", 16, 3, -90), ("Rowan", "hit", 12.7, 0, 180), ("Dev", "run", 6, 8, 0), ("Hana", "run2", 0, 6, 90), ("Bilal", "ready", 12, 2.2, -90), ("Freya", "run", 15.6, 0, 180), ("Lu", "plant", 7.6, 2, 0), ("Oskar", "run", 0, 8, 0), ("Ali", "run2", 10, 8, 180), ("Tamsin", "hit", 15, 6, 0), ("Marcus", "run", 4, 0, 180), ("Bart", "ready", 15, 8, -90)]
+    pl = [("Sam", "leap", 7.2, 4, 0), ("Priya", "run", 2, 2, 90), ("Jo", "plant", 2, 7.8, 180), ("Kit", "run2", 9, 4, 180), ("Nkechi", "brace", 14, 2.6, -90), ("Rowan", "hit", 12.7, 0, 180), ("Dev", "run", 6, 8, 0), ("Hana", "run2", 0, 6, 90), ("Bilal", "ready", 12, 2.2, -90), ("Freya", "run", 7.4, 0, 180), ("Lu", "plant", 7.6, 2, 0), ("Oskar", "run", 0, 8, 0), ("Ali", "run2", 10, 8, 180), ("Tamsin", "hit", 15, 6, 0), ("Marcus", "run", 4, 0, 180), ("Bart", "ready", 15, 8, -90)]
     bad = {(round(i) + a, round(j) + b) for _, _, i, j, _ in pl for a, b in ((0, 0), (1, 0), (-1, 0), (0, -1))} | {(i + dx * k, j + dy * k) for (i, j), arms, _ in blast for dx, dy, n in arms for k in range(n + 1)}
     C = [(i, j) for i in range(nx) for j in range(ny) if not (i % 2 and j % 2) and (i, j) not in bad and R.random() < .5]; P = maze(s, nx, ny, C, blast, [((6, 6), 0), ((14, 4), 0)])
     for n, p, i, j, w in pl: x, y = P(i, j); s.player(n, p, (x, y, .3 if p in ("hit", "leap") else 0), w, 1.28, r=.66, top=1.75 if p == "plant" else 2.25)
     for n, i, j in [("Jo", 3.3, 8), ("Lu", 8.8, 2), ("Dev", 5, 8), ("Marcus", 5.1, 0)]: bomb(s, P(i, j), n, .52)
-    s.cam((0, -19.4, 17.8), (0, -.55, 0), 34); s.shoot("maze-16")
+    s.cam((0, -20.2, 18.5), (0, -.65, 0), 34); s.shoot("maze-16")
 def win():
     s = Stage(); C = [(0, 6), (3, 6), (8, 6), (10, 6), (0, 3), (2, 4), (9, 4), (12, 3), (2, 2), (10, 1), (6, 6), (5, 4)]; P = maze(s, 13, 7, C, [((7, 2), ((1, 0, 2), (-1, 0, 1), (0, 1, 3)), "4fc0ff")]); x, y = P(4, 2); s.player("Kit", "champ", (x, y - .2), -58, 1.5, r=.7); x, y = P(8.6, 2); s.player("Rowan", "fly", (x + .4, y, 1.2), 200, 1.2, ring=False)
     s.sparks((P(8, 2)[0], y, 1), 60, 1.8, "bfe6ff"); s.cam((P(4, 2)[0] - 2.2, -9.0, 2.5), (P(4, 2)[0] + 1.9, 0, 1.5), 28, (P(4, 2)[0], P(4, 2)[1], 1.6), 1.8); s.shoot("maze-win")

@@ -4,7 +4,7 @@ from kit import *
 def shaft(s, R, gone, going):
     """Rings of steel plate. gone and going: (first angle, last angle) round the outer ring, in degrees."""
     s.world("120a24", .5); hit = lambda L, a: any(p <= a % 360 <= q for p, q in L); B = [0, 1.5] + list(np.linspace(1.5, R, max(3, round((R - 1.5) / 1.65)) + 1)[1:])
-    s.cyl((0, 0, -.2), 1.44, .42, s.steel, bevel=.06); s.cyl((0, 0, .02), 1.1, .06, s.gold, bevel=.02); s.cyl((0, 0, .05), .92, .06, s.black, bevel=.02); s.poly([(x * 3.4, y * 3.4) for x, y in [(-.036, .150), (.084, -.018), (.016, -.018), (.052, -.158), (-.086, .036), (-.018, .036), (-.082, .150)][::-1]], .03, s.glow("ffc24a", 6), (0, 0, .11), bevel=0)
+    s.cyl((0, 0, -.2), 1.44, .42, s.steel, bevel=.06); s.cyl((0, 0, .02), 1.1, .06, s.gold, bevel=.02); s.cyl((0, 0, .05), .92, .06, s.black, bevel=.02); s.poly([(x * 3.4, y * 3.4) for x, y in [(0.054, 0.154), (-0.063, -0.010), (-0.007, -0.010), (-0.052, -0.154), (0.063, 0.018), (0.011, 0.018)]], .03, s.glow("ffc24a", 6), (0, 0, .11), bevel=0)
     for k in range(1, len(B) - 1):
         r0, r1 = B[k], B[k + 1]; n = 6 * (k + 1); last = k == len(B) - 2
         for i in range(n):

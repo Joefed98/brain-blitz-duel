@@ -37,6 +37,8 @@ Join 1:00, six games at 1:50 each, podium 0:45: 12:45 in all. Points by place in
 
 - Nobody has played any of these. Every number is a first guess.
 - The arenas are slow Blender renders, one to four minutes a picture. What a browser on a TV can draw at full speed has not been tested.
+- With sixteen, a few people are hard to see: behind the machine in Jump Start, and under the floor above in Last Floor. The camera has to solve that.
+- The cast's chest bolt leans the opposite way to the Joulz logo. It is drawn here as signed; every other bolt here is the logo's own shape.
 - Jump Start and Deflect need a short, steady delay between phone and TV. That is not measured.
 - No name has been searched. Joe's adviser should clear them, and look at how close Blast Maze and Last Floor are to games people know.
 

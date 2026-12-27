@@ -64,7 +64,7 @@ def tv16():
         if n in ("Freya", "Bilal"): pose, z = "fly", .9
         s.player(n, pose, (x, y, z), face, 1.16, floor=.14, r=.78)
         if pose == "fly": s.sparks((x, y, 1), 26, 1.2, "ffb27a")
-    s.cam((0, -19.4, 12.8), (0, -1.35, .4), 34); s.shoot("jump-16")
+    s.cam((0, -24.6, 16.3), (0, -1.6, .4), 34); s.shoot("jump-16")
 
 def win():
     s = Stage(); R = 5.0; arm = rad(-90); P = [("Sam", rad(-90), 0), ("Priya", rad(180), 0), ("Jo", rad(90), 0), ("Kit", rad(0), 0)]; reactor(s, R, P, arm); hall(s)

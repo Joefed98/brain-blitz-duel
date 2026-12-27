@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><link rel="stylesheet" href="hud.css"><body><script src="data.cjs"></script><script>
 const q = new URLSearchParams(location.search), f = q.get("f"), dir = q.get("dir"), [gk, v] = f.split("-"), g = GAMES[gk], pts = JSON.parse(q.get("pts")), n16 = v === "16", win = v === "win";
-const bolt = '<svg viewBox="0 0 24 32"><path d="M15.5 0 1 18.5h8.2L6.4 32 23 12.4h-8.6z"/></svg>', kind = n => NAMES.indexOf(n) < 7 ? "" : NAMES.indexOf(n) < 14 ? "dash" : "two";
+const bolt = '<svg viewBox="1 0 26 34"><path d="M19.8 .5 7.2 18.1h6.1L8.4 33.5 20.8 15.1h-5.6z"/></svg>', kind = n => NAMES.indexOf(n) < 7 ? "" : NAMES.indexOf(n) < 14 ? "dash" : "two";
 const folk = n16 ? NAMES : NAMES.filter(n => g.order.includes(n)), was = before(gk, folk), face = n => `<img src="${dir}/face-${SEATS[n][0]}.png">`, stat = n => n16 ? g.s16[NAMES.indexOf(n)] : g.s4[n];
 let h = `<div class="tv ${n16 ? "n16" : ""} ${win ? "won" : ""}" style="background-image:url(${dir}/${f}.png)"><svg class="lead"></svg>`;
 h += `<div class="top"><div class="name plate"><i>${bolt}</i><div><b>${g.name}</b><span>Game ${g.no} of 6</span></div></div>`;

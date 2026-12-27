@@ -8,7 +8,7 @@ def bench(size, span, tilt=13, w="1a2030"):
 def rr(w, h, r, n=8): return [(sx * (w / 2 - r) + r * cos(a), sy * (h / 2 - r) + r * sin(a)) for sx, sy, a0 in ((1, 1, 0), (-1, 1, pi / 2), (-1, -1, pi), (1, -1, 1.5 * pi)) for a in np.linspace(a0, a0 + pi / 2, n)]
 def loop(s, pts, z, t, m): return s.tube([(x, y, z) for x, y in pts], t, m, True)
 def go(s, name, size): s.shoot(name, size, 48, film=True, bloom=.35, vig=0)
-BOLT = [(-.036, .150), (.084, -.018), (.016, -.018), (.052, -.158), (-.086, .036), (-.018, .036), (-.082, .150)][::-1]
+BOLT = [(0.054, 0.154), (-0.063, -0.010), (-0.007, -0.010), (-0.052, -0.154), (0.063, 0.018), (0.011, 0.018)]
 def stick(col, name, dx=.30, dy=.26):
     s = bench((760, 760), 4.6); s.cyl((0, 0, -.12), 2.0, .24, s.gun, n=128, bevel=.06); s.cyl((0, 0, .0), 1.86, .10, s.mat("dish", "070a11", .6, .22, 1, noise=.03), n=128, bevel=.03); s.ring((0, 0, .06), 1.90, .045, s.steel, 128); s.ring((0, 0, .055), 1.66, .030, s.glow(col, 9), 128); s.ring((0, 0, .055), 1.18, .008, s.glow(col, 3), 128)
     for a in np.arange(4) * pi / 2: s.poly([(.12, -.10), (.26, 0), (.12, .10)], .02, s.glow(col, 7), (1.28 * cos(a), 1.28 * sin(a), .07), (0, 0, a), 0)
