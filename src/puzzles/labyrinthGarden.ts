@@ -451,6 +451,11 @@ function marble(ctx: Ctx, at: P, r: number, halo: string, wide = 2.3): void {
   g.addColorStop(1, halo.replace(/[\d.]+\)$/, "0)"));
   ctx.fillStyle = g;
   ctx.fillRect(at.x - r * wide, at.y - r * wide, r * wide * 2, r * wide * 2);
+  // A short contact shadow separates the marble from the cyan path, even on the tightest grid.
+  ctx.save();
+  ctx.globalAlpha *= 0.52;
+  disc(ctx, { x: at.x + r * 0.16, y: at.y + r * 0.29 }, r + 1, "black");
+  ctx.restore();
   disc(ctx, at, r + 0.9, "#06315a");
   disc(ctx, at, r, "#f2fbff");
   const b = ctx.createRadialGradient(at.x - r * 0.4, at.y - r * 0.42, r * 0.05, at.x - r * 0.24, at.y - r * 0.26, r * 1.24);

@@ -44,10 +44,11 @@ import {
   CROSS_SWIPE_PX,
   type CrossState,
   crossWorldHFor,
+  isCrossCargoRev,
   isCrossDockRev,
   CROSS_WORLD_W,
 } from "@/lib/arcade/cross";
-import { CROSS_CARGO_RUN_TICKS, CROSS_REV_CARGO } from "@/lib/arcade/crossCargo";
+import { CROSS_REV_TIMETABLE } from "@/lib/arcade/crossCargo";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { ARCADE_CRASH_FREEZE_MS, type CrossPuzzleData } from "@/lib/duel/types";
 import { playWrong } from "@/lib/sound";
@@ -65,12 +66,12 @@ import { holdRoundEnd } from "@/lib/roundEnd/run";
 function IntroExample() {
   return (
     <ArtStill
-      game={crossArtGameFor(CROSS_REV_CARGO)}
+      game={crossArtGameFor(CROSS_REV_TIMETABLE)}
       worldW={CROSS_WORLD_W}
-      worldH={crossWorldHFor(CROSS_REV_CARGO)}
+      worldH={crossWorldHFor(CROSS_REV_TIMETABLE)}
       ticks={60}
       input={null}
-      caption="Board a ship, take its cargo and dock at its bay."
+      caption="Take a ship’s cargo to its bay while the bay is open."
     />
   );
 }
@@ -259,7 +260,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={data.crossRev === CROSS_REV_CARGO ? spacewalkSides(crossArenaScene) : crossArenaScene}>
+    <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={isCrossCargoRev(data.crossRev) ? spacewalkSides(crossArenaScene) : crossArenaScene}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
@@ -334,7 +335,7 @@ export const crossPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CROSS_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_CARGO }) satisfies CrossPuzzleData,
+  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_TIMETABLE }) satisfies CrossPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
@@ -344,8 +345,8 @@ export const crossPuzzle: PuzzleDefinition = {
     outcome: (s) => (s.cargo ? crossOutcome(s) : null),
     finishMs: CROSS_FINISH_MS,
     Box: CrossBox,
-    boxParts: ["First deck", "Second deck with cargo", "Deliveries", "Damage-free deliveries", "Completion speed"],
+    boxParts: ["Safe decks", "Open bays", "Deliveries", "Damage-free deliveries", "Completion speed"],
     marquee: true,
-    line: crossBoxLine(CROSS_CARGO_RUN_TICKS / TICKS_PER_SECOND),
+    line: crossBoxLine,
   }),
 };

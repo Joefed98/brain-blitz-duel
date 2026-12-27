@@ -143,3 +143,11 @@ Still `cupsRev 1` (never dealt to anyone, so Joe asked for no new stamp; the rul
   run" line joins the help.
 - **The win** is the signed frame's lit cups and gold rings; the warm wash over the table is gone (puzzle-frame-check's
   win light is met by the cups and rings alone). The loss no longer dims the table (Joe, 18 Dec 2026): the red ✗ and the cyan route stay, as the mockup. To keep the win 12 points brighter than the loss (puzzle-frame-check), the win now lights each cup fully (lit 1, was 0.6).
+
+## Eight heats (`cupsRev 3`, 26 Dec 2026, the batch after gameplay-batch-dec22)
+
+The outside review's note: tracking improves, but waiting doesn't, and 120 s is too passive. Eight heats of exactly nine seconds
+on a beat no pick moves (`src/lib/duel/attentionPlay/cupsHeats.ts`; the beat is stored in the deal, `play.heat`), finish on seven,
+74 s in all. From heat 5 on Normal (4 Hard, 3 Expert, never Easy) two pairs swap at once. Scoring keeps its parts: 150, pick speed
+30, clean picks 20 less 8. Guessing every heat finishes 0.080 / 0.056 / 0.036 / 0.023 % of runs (Easy to Expert). Stamps 1 and 2
+deal, replay and grade as before (`scripts/puzzles-a-check.ts cups`, `cups-check`, `attention-play-check cups`).

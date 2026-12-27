@@ -430,7 +430,12 @@ export class SwishHall implements ThreeView<BinTossState> {
       const n = p.turns === undefined ? p.left! : 1;
       faces.forEach((m, j) => (m.visible = j === n));
       if (p.turns === undefined) faces[n]!.rotation.set(n * 1.7 + 0.4, n * 2.3, n * 0.9);
-      else faces[1]!.rotation.set(1.7 - p.turns * Math.PI * 2, 2.3, 0.9);
+      else {
+        // Crumpled paper tumbles off axis. Keep the throw's original
+        // rotation and let a banked shot precess about the other two axes.
+        const spin = p.turns * Math.PI * 2;
+        faces[1]!.rotation.set(1.7 - spin, 2.3 + 0.48 * Math.sin(spin * 0.73), 0.9 + 0.32 * Math.sin(spin * 1.31));
+      }
       group.quaternion.setFromAxisAngle(this.forward, p.turn);
       if (p.at) {
         group.position.copy(put(p.at.x, p.at.z, p.at.h));
@@ -454,7 +459,9 @@ export class SwishHall implements ThreeView<BinTossState> {
     this.bin.rotation.z = -bin.rock;
     this.dolly.visible = now.setup.per > 0;
     this.dolly.position.copy(this.bin.position);
-    this.mouth.opacity = swMouthLit(now);
+    // Catch the light inside the lip as a successful throw drops through.
+    const catchLight = now.sunk && now.after < 15 ? Math.sin(Math.PI * now.after / 15) : 0;
+    this.mouth.opacity = Math.min(1, swMouthLit(now) + 0.32 * catchLight);
     this.placePapers(swPapersNow(now), { width: size.width, height: now.f.floor });
   }
 

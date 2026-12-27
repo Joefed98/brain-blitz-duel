@@ -15,6 +15,8 @@
 import { scoreList } from "../scoreList";
 import { BLUEPRINT_MISSED_CHECK } from "../blueprint";
 import { prePatternDec22Pinned } from "../patternDec22";
+import { prePuzzlesBPinned } from "../puzzlesB";
+import { BLUEPRINT_KEPT_LEVELS } from "../puzzlesB/blueprint";
 import { STANDARD_FINISH } from "./shape";
 
 export const BLUEPRINT_SPEED_MAX = 30;
@@ -27,6 +29,18 @@ export const BLUEPRINT_CHECKED_MAX = 130;
 /** The help's SCORE list ("?"), in plain words from the numbers above. */
 export function blueprintHelpScore(live = false): string {
   const before = prePatternDec22Pinned();
+  if (!before && !prePuzzlesBPinned()) {
+    const by = (level: keyof typeof BLUEPRINT_KEPT_LEVELS) => `${BLUEPRINT_KEPT_LEVELS[level].fullByMs / 1000} s`;
+    return scoreList(
+      [
+        { label: "Finish", how: "match every shadow once", fixed: STANDARD_FINISH },
+        { label: "Speed", how: `your first match within ${by("normal")} for all of it, falling to 0 at the buzzer (Easy ${by("easy")}, Hard ${by("hard")}, Expert ${by("expert")})`, max: BLUEPRINT_SPEED_MAX },
+        { label: "Cubes", how: "the fewest cubes in any match: par for all of it, falling to 0 for the fullest stack that works (Expert: twice par)", max: BLUEPRINT_CUBES_MAX },
+        { label: "Not matched", how: "the share of shadow squares right in your last Check or at the buzzer, less wrong extras", max: BLUEPRINT_CHECKED_MAX },
+      ],
+      { total: "{max}" as unknown as number },
+    );
+  }
   return scoreList(
     [
       { label: "Finish", how: "Check with every shadow matching", fixed: STANDARD_FINISH },

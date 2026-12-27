@@ -34,11 +34,12 @@ const DRAW_LIVE = 14;
 
 export type P = { x: number; y: number };
 /** A stroke as a finger draws it: two ends. A live one starts `at` ticks after Release. */
-export interface Stroke { from: P; to: P; at?: number }
+/** `via`: the points a phone sent for it, where they are not a dead straight, even drag's (ink-anchor-courses.ts's redraws). */
+export interface Stroke { from: P; to: P; at?: number; via?: readonly number[] }
 
 /* ------------------------------------------------ the sim, on its own ------------------------------------------------ */
 
-export const points = (s: Stroke) => ink.inkPhoneLine([s.from.x, s.from.y, s.to.x, s.to.y]);
+export const points = (s: Stroke) => (s.via ? [...s.via] : ink.inkPhoneLine([s.from.x, s.from.y, s.to.x, s.to.y]));
 const reach = (s: Stroke) => isqrt((s.to.x - s.from.x) ** 2 + (s.to.y - s.from.y) ** 2);
 export function inkOf(strokes: readonly Stroke[]): { segs: InkSeg[]; starts: number[]; ink: number } {
   const pen = { segs: [] as InkSeg[], strokeStarts: [] as number[], penX: 0, penY: 0, penDown: 0, ink: 5000 * 256 };
@@ -105,7 +106,7 @@ export function drop(lvl: InkLevel, strokes: readonly Stroke[], t0: number, most
 /* ------------------------------------------------ a hand's wobble ------------------------------------------------ */
 
 const WOBBLES: readonly [number, number, number][] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0.7, 0.7, 1], [-0.7, -0.7, -1], [0.7, -0.7, -1], [-0.7, 0.7, 1]];
-function wobbled(s: Stroke, k: number, px: number): Stroke {
+export function wobbled(s: Stroke, k: number, px: number): Stroke {
   const [ox, oy, turn] = WOBBLES[k % WOBBLES.length]!;
   const cx = (s.from.x + s.to.x) / 2;
   const cy = (s.from.y + s.to.y) / 2;

@@ -22,6 +22,8 @@ import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, parStrictDealt } from "../parMoves
 import { MAZE_D3_FULL_BY_S, d3MazeDealt } from "../d3Attention";
 import { ASCEND_AGREED, ASCEND_STD, CHAIN_AGREED, CHAIN_STD, CHAIN_V4_FULL_BY_S, COUNT_STD, MAZE_STD, PAIR_STD, SCAN_STD, SPOT_STD } from "./attention";
 import { preD3SpeedPinned } from "../d3Normal";
+import { ASCEND_ROW_CLOCKS } from "../ascendRows";
+import { puzzlesALive } from "../puzzlesA";
 import { speedPreAgreedPinned } from "../speedGameplay";
 import { ASCEND_LEVELS, CHAIN_LEVELS } from "../../levels/speedLevels";
 
@@ -33,7 +35,9 @@ export const STANDARD_ATTENTION_HELP = {
   numhunt: () =>
     !speedPreAgreedPinned() ? puzzleScoreList({
       finish: "tap every number in order",
-      speed: { max: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS, note: `Easy ${ASCEND_LEVELS.easy.fullByS} s, Hard ${ASCEND_LEVELS.hard.fullByS} s, Expert ${ASCEND_LEVELS.expert.fullByS} s` },
+      speed: puzzlesALive()
+        ? { max: ASCEND_AGREED.speed, fullByS: ASCEND_ROW_CLOCKS.normal.fullByS, note: `Easy ${ASCEND_ROW_CLOCKS.easy.fullByS} s, Hard ${ASCEND_ROW_CLOCKS.hard.fullByS} s, Expert ${ASCEND_ROW_CLOCKS.expert.fullByS} s` }
+        : { max: ASCEND_AGREED.speed, fullByS: ASCEND_AGREED.fullByS, note: `Easy ${ASCEND_LEVELS.easy.fullByS} s, Hard ${ASCEND_LEVELS.hard.fullByS} s, Expert ${ASCEND_LEVELS.expert.fullByS} s` },
       bonuses: [{ label: "Accuracy", how: `${ASCEND_AGREED.wrongCost} less for each wrong tap, down to 0; tapping a gold number is free`, max: ASCEND_AGREED.accuracy }],
       unfinished: "the share of the numbers reached",
       total: TOTAL,

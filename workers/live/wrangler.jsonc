@@ -1,0 +1,25 @@
+// joulz-live: the live match server (Wave 0 PR 2, docs/wave-0/plan.md). Its own Worker and config, separate from the
+// app's (nitro writes the app's wrangler.json). Nothing here is deployed by this PR: see workers/live/README.md.
+{
+  "name": "joulz-live",
+  "main": "src/index.ts",
+  // The deploy's pinned date (docs/supabase-move/cloudflare-deploy.md).
+  "compatibility_date": "2026-10-15",
+  "tsconfig": "./tsconfig.json",
+  // Shared code reads Vite's import.meta.env.PROD (src/lib/checkOverride.ts); this Worker is a production build, so it is
+  // true here as in the app's own production bundle, and no check-only stand-in is ever read.
+  "define": { "import.meta.env.PROD": "true", "import.meta.env.DEV": "false", "import.meta.env.MODE": "\"production\"", "import.meta.env": "{\"PROD\":true,\"DEV\":false,\"MODE\":\"production\"}" },
+  // Served only on the app's own domain (joulz.uk/live/*, a route Joe adds in the dashboard), never on workers.dev.
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [{ "name": "LIVE_ROOM", "class_name": "LiveRoomObject" }, { "name": "LIVE_FIELD_MATCH", "class_name": "LiveFieldMatch" }, { "name": "LIVE_CROWD_MATCH", "class_name": "LiveCrowdMatch" }, { "name": "LIVE_SHOW_ROOM", "class_name": "LiveShow" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveRoomObject"] }, { "tag": "v2", "new_sqlite_classes": ["LiveFieldMatch"] }, { "tag": "v3", "new_sqlite_classes": ["LiveCrowdMatch"] }, { "tag": "v4", "new_sqlite_classes": ["LiveShow"] }],
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true, "persist": true, "head_sampling_rate": 0.1 } },
+  // LIVE_HMAC_KEY is a secret (never here). APP_SETTLE_URL empty: no match opens, since nobody could be told how it
+  // ended (it is https://joulz.uk/api/live/settle when live games go on). LIVE_FIELD: live games, off until Joe turns them on;
+  // LIVE_CROWD: a whole room's, the same; LIVE_SHOW: the show channel to a room's TV, the same. "drain" for the first two: rounds already dealt are played, and no more
+  // are dealt (the way back). Logs: one in ten; what went wrong with a match is in the database (live_attempts, live_quarantine).
+  "vars": { "APP_SETTLE_URL": "", "LIVE_FIELD": "off", "LIVE_CROWD": "off", "LIVE_SHOW": "off" }
+}

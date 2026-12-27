@@ -11,7 +11,7 @@
  *    TUCK, MISSED, POLE, FENCE), and the finishes' words (UNDER PAR on its dark plate, TIME in red).
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
-import { downhillBeat, downhillClock, downhillRace, downhillTime, downhillWorld, DH_BEAT, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, DOWNHILL_REV, type DownhillState } from "./downhill";
+import { downhillBeat, downhillClock, downhillRace, downhillTime, downhillWorld, DH_BEAT, DH_GOLD, DH_GOLD_EACH, DH_LEAN_MAX, DOWNHILL_REV_V3, type DownhillState } from "./downhill";
 import { downhillBestShown, downhillGap, downhillSplitGaps } from "./downhillBest";
 
 export const DH_HUD_W = 390;
@@ -261,7 +261,7 @@ export function downhillHint(s: Readonly<DownhillState>): string | null {
   if (carve && s.tick - carve.t < 50) return "MID-CARVE: NO PUSH";
   if (s.tuck) {
     const t = lastPop([11]);
-    if (t && s.tick - t.t < 90) return s.rev >= DOWNHILL_REV ? "LEAN GENTLY · TUCK HOLDS" : "SLIDE TO LEAN · TUCK ENDS";
+    if (t && s.tick - t.t < 90) return s.rev >= DOWNHILL_REV_V3 ? "LEAN GENTLY · TUCK HOLDS" : "SLIDE TO LEAN · TUCK ENDS";
     return null;
   }
   if (s.flat > 0 && s.pushes + s.halfPushes < 3) return "SWIPE DOWN AS THE RINGS MEET";

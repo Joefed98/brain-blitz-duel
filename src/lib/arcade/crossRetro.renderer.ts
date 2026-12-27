@@ -28,7 +28,7 @@ import {
   CROSS_PLAYER_R,
   type CrossState,
 } from "./cross";
-import { CROSS_CARGO_RUN_TICKS } from "./crossCargo";
+import { cargoRunTicks } from "./crossCargo";
 const WW = 390;
 const P = 3;
 const px = (ctx: C, x: number, y: number, w: number, h: number, c: string) => {
@@ -229,7 +229,7 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
   const rowY = (r: number) => (r === 0 ? WH - 30 : r > ROWS ? 74 : WH - 60 - (r - 0.5) * laneH);
   const win = crossSurvived(s),
     cargo = s.cargo,
-    runTicks = cargo ? CROSS_CARGO_RUN_TICKS : CROSS_RUN_TICKS,
+    runTicks = cargo ? cargoRunTicks(s) : CROSS_RUN_TICKS,
     ended = win || s.dead || s.tick >= runTicks;
   const docked = win || (s.tick < s.pauseUntil && s.tick - s.hitTick >= 60);
   const inBay = s.dock ?? 0;

@@ -2,7 +2,7 @@
 import { CURL_AIM, CURL_TRAVEL, CU, HOG_NEAR, TEAM_MINE, pushForWeight, type CurlingState } from "../../../src/lib/arcade/curling";
 import { curlProject, curlStateView, CURL_VIEW_AIM } from "../../../src/lib/arcade/curling.renderer";
 import { CURL_RAIL_Z } from "../../../src/lib/arcade/curlingView";
-import { proof } from "../../sports-controls/curling";
+import { proof } from "../../arcade-b/curling";
 import type { ClipPlayer } from "../sports-controls-clip";
 
 /** Each throw: start (cm), target (cm), weight, hook (0 In, 1 Out) and whether it is brushed. */

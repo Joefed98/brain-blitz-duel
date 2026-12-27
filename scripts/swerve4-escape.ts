@@ -3,7 +3,7 @@
  * way through for a ship that never fires? It walks every place the ship can be on a 4 u grid over the flying box (the
  * ship steers SV_STEER u a tick each way), rock by rock along the track, and drops the places inside each rock's touch
  * circle (half a cell wider, so a kept cell is safe whole). Returns the fewest open cells at any rock and where the way
- * closed, if it did.
+ * closed, if it did. `rev` is the field's stamp (4 unless it says 5).
  */
 import { SV_BOX_X, SV_BOX_Y, SV_SHIP_R, SV_STEER, SV_V, svRockAt, svSetup, SWERVE_REV_LANCE, type SvLevel } from "../src/lib/arcade/swerve2";
 
@@ -13,8 +13,8 @@ const NY = Math.floor(SV_BOX_Y / CELL) * 2 + 1;
 const X0 = -Math.floor(SV_BOX_X / CELL) * CELL;
 const Y0 = -Math.floor(SV_BOX_Y / CELL) * CELL;
 
-export function swerve4Escape(seed: number, level: SvLevel, fromTick = 0, startAll = false): { open: number; closedAt: number | null } {
-  const { rocks } = svSetup(seed, level, SWERVE_REV_LANCE);
+export function swerve4Escape(seed: number, level: SvLevel, fromTick = 0, startAll = false, rev: number = SWERVE_REV_LANCE): { open: number; closedAt: number | null } {
+  const { rocks } = svSetup(seed, level, rev);
   let here = new Uint8Array(NX * NY);
   if (startAll) here.fill(1);
   else here[((NY - 1) / 2) * NX + (NX - 1) / 2] = 1;

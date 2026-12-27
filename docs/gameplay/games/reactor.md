@@ -28,6 +28,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
+**Changed, 26 Dec 2026 (reactorRev 3, the gold stripe as a bet; for Joe’s play test)** · This brings an all-round gold stripe back, which the Cut above had taken out: without it the comfortable middle of the range was nearly the best way to play. Power in the gold stripe makes double at any time, and four times as much in Peak Demand with every active system in range. Going over the red line at the top of the range cuts the output for three seconds. From Normal, each Peak Demand pushes one gauge up (heat, power and pressure once each, in an order the seed deals). Normal’s turbine holds steady for the first eight seconds, and the first pull on Steam lights its way to the Pressure gauge. The timing, the alarms and the four parts are as below; Production below is reactorRev 2’s.
+
 **Agreed** · **Timing** — Three separate ten-second periods per round. Announce each five seconds in advance. The last always runs from 50 seconds to the buzzer, with its warning at 45 seconds. **Trial** The first two start at 15 and 32 seconds. Every competitor gets the same schedule and warning time.
 
 **Agreed** · **Production** — Power outside its band produces nothing. In-band power produces at the ordinary rate. Double that rate only during Peak Demand, while power is in the gold stripe at the top of its band and every active system is in its safe range. This replaces the previous all-round gold stripe bonus. No separate boost button or extra points category.

@@ -3,7 +3,7 @@
  * COURSE_GHOSTS): one export each, so a game's screen loads its own reading and no other game's sim (Dec 2026). The jump
  * size and channel are GHOST_RULES's, which need no sim.
  */
-import { STORM_GHOST_OUT, type StormState } from "@/lib/arcade/storm";
+import { STORM_GHOST_OUT, stormIsOut, type StormState } from "@/lib/arcade/storm";
 import { crossColumnCentreFp, crossGeomOf, crossLaneCentre, type CrossState } from "@/lib/arcade/cross";
 import { flipRunnerPoint, type FlipState } from "@/lib/arcade/flip";
 import { ORBIT_TOTAL } from "@/lib/arcade/orbit";
@@ -85,7 +85,8 @@ export const storm = {
   read: (raw) => {
     const s = raw as StormState;
     if (!s || !num(s.px) || !num(s.py) || !num(s.ended)) return null;
-    return s.ended === 2 ? { gx: STORM_GHOST_OUT, gy: STORM_GHOST_OUT } : { gx: s.px, gy: s.py };
+    // stormRev 3: out until the next storm; the others see it come back with its next place.
+    return s.ended === 2 || stormIsOut(s) ? { gx: STORM_GHOST_OUT, gy: STORM_GHOST_OUT } : { gx: s.px, gy: s.py };
   },
 } satisfies CourseGhost;
 

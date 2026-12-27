@@ -66,7 +66,7 @@ import {
   FLIP_WORLD_H,
   type FlipState,
 } from "../src/lib/arcade/flip";
-import { CAVE_STD_SPEC, FLIP_REV_CAVE } from "../src/lib/arcade/flipCave";
+import { FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
 import { FLIP_V13_HELP } from "./arcade-standard-archive/flip";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { pinFlipPreGrace } from "../src/lib/duel/arcade.server";
@@ -128,11 +128,11 @@ const gz = <T>(url: URL): T => JSON.parse(gunzipSync(readFileSync(url)).toString
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal flipRev 13 (flipRev 8's
 // course and moves with grace: a crash no longer ends the run), so the flipRev 8 play and curve are read on flipRev 12,
 // its deal with the pin, and LIVE_BANDS names flipRev 13 on its own line (flip-overhaul-check).
-ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === 16 && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 16 (flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
+ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === 17 && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 17 (flipRev 16 before 26 Dec 2026, flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
 // Since 29 Oct 2026 rooms deal flipRev 10 (the arcade scoring standard, arcade-standard-check proves its parts): LIVE_BANDS
 // lists its core's straight line; flipRev 9's lifted curve stays on flipRev 8's units.
 // Since 3 Nov 2026 rooms deal flipRev 11 (flipRev 8's course and moves, no star pickups, the flow streak; flip-rev11-check).
-ok(LIVE_BANDS.flip.rev === FLIP_REV_CAVE && LIVE_BANDS.flip.std === CAVE_STD_SPEC && FLIP_V9_BAND_CURVE.units.join() === FLIP_V8_BAND_CURVE.units.join(), "LIVE_BANDS' curve is the dealt one (flipRev 16's; flipRev 13's until 22 Dec 2026, flipRev 11's until 15 Nov 2026, flipRev 10's before 3 Nov 2026); flipRev 9's is on flipRev 8's units");
+ok(LIVE_BANDS.flip.rev === FLIP_REV_PAIRS && LIVE_BANDS.flip.std === PAIRS_STD_SPEC && FLIP_V9_BAND_CURVE.units.join() === FLIP_V8_BAND_CURVE.units.join(), "LIVE_BANDS' curve is the dealt one (flipRev 17's; flipRev 16's until 26 Dec 2026, flipRev 13's until 22 Dec 2026, flipRev 11's until 15 Nov 2026, flipRev 10's before 3 Nov 2026); flipRev 9's is on flipRev 8's units");
 {
   const was = pinFlipPreGrace(true);
   ok(playRevOf("flip", (generatePuzzle("flip") as { flipRev?: number }).flipRev) === FLIP_REV_EXPAND, "rooms deal flipRev 8's play (on flipRev 12, before the grace of 15 Nov 2026)");
@@ -320,7 +320,7 @@ const v8Runs = gz<FlipLegacyRun[]>(FLIP_RUNS_FIXTURE);
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the
   // bonuses in one plain sentence (no internal figures).
   ok(/ Total 200\.$/.test(FLIP_V13_HELP) && /12 for each perfect landing \(5 for all of it\)/.test(FLIP_V13_HELP) && !/rising scale/.test(FLIP_V13_HELP), `"?" score help: ${FLIP_V13_HELP}`);
-  ok(/ Total 200\.$/.test(help.score) && /Clean gates: 4 for every gate/.test(help.score) && /Gold landings: 4 more/.test(help.score) && !/rising scale/.test(help.score), `the live score help states flipRev 16's parts: ${help.score}`);
+  ok(/ Total 200\.$/.test(help.score) && /Clean gates: 3 for every gate/.test(help.score) && /Gold landings: 4 more/.test(help.score) && !/rising scale/.test(help.score), `the live score help states flipRev 17's parts: ${help.score}`);
 }
 
 if (failures.length) {

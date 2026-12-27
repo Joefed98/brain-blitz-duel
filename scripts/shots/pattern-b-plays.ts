@@ -3,7 +3,7 @@ import type { Page } from "playwright";
 
 import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../../src/lib/duel/pipesValve";
 import { rotateMask, tileOpenings } from "../../src/lib/duel/logic";
-import { encodeGear, gearDealOf, gearSolution, gearTrain, type GearAction } from "../../src/lib/duel/ringsGear";
+import { encodeGear, gearDealOf, gearSolution, gearTrainOf, type GearAction } from "../../src/lib/duel/ringsGear";
 import { decodeMoves, encodeMoves } from "../../src/lib/duel/unblock";
 import { encodeUntangleLog, type UntangleEvent, type UntanglePuzzleData } from "../../src/lib/duel/untangle";
 import { utToPx } from "../../src/puzzles/untangleScene";
@@ -55,7 +55,7 @@ function heaveMoves(full: PushPuzzleData, state: string): SlideDir[] {
 
 /** Turntable's shortest solution, whole for a win, two turns short for a loss, half for "mid". */
 function gearPlay(full: RingsPuzzleData, state: string): GearAction[] {
-  const deal = gearDealOf(full)!, all = gearSolution(gearTrain(deal.level), deal.start) ?? [], n = all.length;
+  const deal = gearDealOf(full)!, all = gearSolution(gearTrainOf(deal), deal.start) ?? [], n = all.length;
   const upTo = state === "mid" ? Math.floor(n / 2) : state.startsWith("loss") ? Math.max(0, n - 1) : n;
   return all.slice(0, upTo).map((m, i) => ({ k: m.dir > 0 ? "r" : "l", i: m.ring, t: 4_000 + i * 2_500 }));
 }
@@ -73,12 +73,14 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
       const full = raw as PipesPuzzleData;
       if (state === "start" || state === "intro") return {};
       const layer = full.layerMs ?? 1000;
+      // pipesRev 7: before the water opens by itself at 35 s.
+      const late = full.autoOpenMs ? 28_000 : 60_000;
       const turns = pipesTurns(full, new Set());
       const events: PipesEvent[] = [];
       if (state === "mid") {
         // Six layers of water: the pipes it has met are right, the rest as dealt.
-        const all = pipesTurns(full, new Set()).map((e, i) => ({ ...e, t: 60_000 + i }));
-        const open = 60_000 + all.length;
+        const all = pipesTurns(full, new Set()).map((e, i) => ({ ...e, t: late + i }));
+        const open = late + all.length;
         const opened: PipesEvent[] = [...all, { t: open, k: "open" }];
         const depth = full.tiles.length > 40 ? 6 : 2;
         const run = runPipes(full, opened, open + depth * layer + 10);
@@ -99,8 +101,8 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
         left = turns.filter((e) => e.cell !== kept);
       }
       // Late in the round, so the page's own clock never moves the seeded water on.
-      events.push(...left.map((e, i) => ({ ...e, t: 60_000 + i })));
-      const open = 60_000 + left.length;
+      events.push(...left.map((e, i) => ({ ...e, t: late + i })));
+      const open = late + left.length;
       events.push({ t: open, k: "open" });
       const end = runPipes(full, events, 119_000);
       // The moment after the last layer, set by one more (ignored) event.
@@ -163,7 +165,7 @@ export const LOOKS_PLAYS: Record<string, LooksPlay> = {
     after: async (page, raw, state) => {
       // Mid-play stands with a wheel picked: the small one where there is one, as signed.
       if (state !== "mid") return;
-      const deal = gearDealOf(raw as RingsPuzzleData)!, small = gearTrain(deal.level).rings.findIndex(([k]) => k === "P");
+      const deal = gearDealOf(raw as RingsPuzzleData)!, small = gearTrainOf(deal).rings.findIndex(([k]) => k === "P");
       const box = await page.locator(`[data-game-stage] [data-rg-ring="${Math.max(0, small)}"]`).first().boundingBox();
       if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     },

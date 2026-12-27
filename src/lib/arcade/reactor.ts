@@ -36,22 +36,29 @@
  * same times for everyone, each announced five seconds before, the last running to the buzzer), on each tick with power
  * in the stripe and every active system in its range. Its figures are its own (reactorLevels.ts) and its deal is the
  * seed's first candidate: the seeds are proved by a two-thumb player instead of the witness (scripts/reactor2-lib.ts).
+ *
+ * reactorRev 3 (26 Dec 2026): the gold stripe is a bet. It pays ×2 all round and ×4 in Peak Demand with every system in
+ * range, and it sits right under the cut-out: power over the top of its range stops the output for three seconds. The output
+ * target is out of reach for power held in the middle. From Normal each Peak Demand strains one gauge (heat, power and
+ * pressure once each, in a dealt order). On Normal the turbine holds its own speed for the first eight seconds.
  */
 import { clampInt, inputRange, rngBelow, rngStep, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 import type { Level } from "@/lib/levels/levels";
-import { RC_LEVELS_V2, RC_TUNE_V2, type RcLevelRules, type RcTune } from "./reactorLevels";
+import { RC_LEVELS_V2, RC_LEVELS_V3, RC_TUNE_V2, RC_TUNE_V3, type RcLevelRules, type RcTune } from "./reactorLevels";
 
-export { RC_LEVELS_V2, RC_TUNE_V2, type RcLevelRules, type RcTune };
+export { RC_LEVELS_V2, RC_LEVELS_V3, RC_TUNE_V2, RC_TUNE_V3, type RcLevelRules, type RcTune };
 
 export const RC_REV = 1;
 /** Peak Demand (Joulz, 22 Dec 2026): the only time the gold stripe counts double. */
 export const RC_REV_PEAK = 2;
+/** The gold stripe as a bet (26 Dec 2026): ×2 all round, ×4 in Peak Demand, and the output cuts out over the top of it. */
+export const RC_REV_BET = 3;
 /** The stamp new rounds are dealt on. */
-export const RC_REV_DEALT = RC_REV_PEAK;
+export const RC_REV_DEALT = RC_REV_BET;
 /** The rules a stamp plays by (none stored: reactorRev 1). */
-export const rcRevOf = (rev: number | null | undefined): number => (rev === RC_REV_PEAK ? RC_REV_PEAK : RC_REV);
+export const rcRevOf = (rev: number | null | undefined): number => (rev === RC_REV_BET || rev === RC_REV_PEAK ? rev : RC_REV);
 export const RC_RUN_S = 60;
 export const RC_RUN_TICKS = RC_RUN_S * 60;
 /** Every system's scale: 0 … RC_FULL (the mockup's 0…1). */
@@ -101,6 +108,8 @@ export const RC_TURB_DECAY = 2;
 export const RC_TURB_BRAKE = 300;
 export const RC_DRAIN = 17;
 export const RC_REFILL = 42;
+/** reactorRev 3's opening: how fast the turbine settles back to its demand, units a tick. */
+export const RC_CALM_PULL = 6;
 /** Trace sampling for the reveal (one sample every RC_TRACE_EVERY ticks: 121 a run). */
 export const RC_TRACE_EVERY = 30;
 
@@ -120,7 +129,7 @@ export const RC_LEVELS: Readonly<Record<Level, RcLevelRules>> = {
 };
 
 export function rcRules(level: Level | null | undefined, rev?: number): RcLevelRules {
-  const table = rev === RC_REV_PEAK ? RC_LEVELS_V2 : RC_LEVELS;
+  const table = rev === RC_REV_BET ? RC_LEVELS_V3 : rev === RC_REV_PEAK ? RC_LEVELS_V2 : RC_LEVELS;
   return table[level ?? "normal"] ?? table.normal;
 }
 
@@ -135,6 +144,7 @@ export const RC_OUT_FULL = 4800;
 export const RC_SYS_FULL = 2880;
 export const RC_V1_BAND_CURVE = bandCurve([0, RC_OUT_FULL], [0, RC_OUT_MAX]);
 export const RC_V2_BAND_CURVE = bandCurve([0, RC_TUNE_V2.outFull], [0, RC_OUT_MAX]);
+export const RC_V3_BAND_CURVE = bandCurve([0, RC_TUNE_V3.outFull], [0, RC_OUT_MAX]);
 
 /** reactorRev 1's shared figures: the constants above, and no Peak Demand. */
 export const RC_TUNE_V1: RcTune = {
@@ -142,9 +152,9 @@ export const RC_TUNE_V1: RcTune = {
   alarmPush: RC_ALARM_PUSH, kick: RC_KICK, turbDecay: RC_TURB_DECAY, turbBrake: RC_TURB_BRAKE, drain: RC_DRAIN, refill: RC_REFILL,
   outFull: RC_OUT_FULL, sysFull: RC_SYS_FULL, peaks: [], peakTicks: 0, peakWarn: 0,
 };
-export const rcTune = (rev?: number): RcTune => (rev === RC_REV_PEAK ? RC_TUNE_V2 : RC_TUNE_V1);
+export const rcTune = (rev?: number): RcTune => (rev === RC_REV_BET ? RC_TUNE_V3 : rev === RC_REV_PEAK ? RC_TUNE_V2 : RC_TUNE_V1);
 
-/** Peak Demand at a tick (reactorRev 2): in a period (`on`) or its warning, with the ticks left of either; null otherwise. */
+/** Peak Demand at a tick (from reactorRev 2): in a period (`on`) or its warning, with the ticks left of either; null otherwise. */
 export function rcPeak(state: Pick<RcState, "rev" | "tick">): { on: boolean; left: number; index: number } | null {
   const K = rcTune(state.rev);
   for (let i = 0; i < K.peaks.length; i++) {
@@ -180,6 +190,16 @@ export const RC_STD_SPEC_V2: StdSpec = {
   ],
 };
 
+/** reactorRev 3's parts: the same four maximums, the output's words and target its own. */
+export const RC_STD_SPEC_V3: StdSpec = {
+  field: "reactorRev",
+  rev: RC_REV_BET,
+  parts: [
+    { ...RC_STD_SPEC_V2.parts[0]!, of: RC_TUNE_V3.outFull, how: `power held in its range; the gold stripe at its top makes ×${RC_TUNE_V3.gold}, and ×${RC_TUNE_V3.peakGold} during Peak Demand with every system in its range; over the top it cuts out for ${RC_TUNE_V3.cut! / 60} s; all of it after ${RC_TUNE_V3.outFull / 60} s of ordinary output (${RC_LEVELS_V3.expert.outFull! / 60} on Expert)` },
+    ...RC_STD_SPEC_V2.parts.slice(1),
+  ],
+};
+
 /* ---- The deal ---- */
 export interface RcAlarm {
   /** The tick it falls due, the gauge it hits (0 heat, 1 power, 2 pressure) and its steps (indices into that gauge's names). */
@@ -194,6 +214,8 @@ export interface RcDeal {
   /** Demand moves: [tick, value]; the demand starts at RC_DEM_START. */
   demand: number[][];
   trips: number[];
+  /** reactorRev 3: the gauge each Peak Demand strains (heat, power and pressure in a dealt order). */
+  strain?: number[];
   /** Deals tried before this one was kept (0 = the first). */
   tries: number;
 }
@@ -241,6 +263,10 @@ export interface RcState {
   trDem: number[];
   spans: number[][];
   std: number;
+  /** reactorRev 3 only: the ticks the output is still cut for, the cut-outs so far and the tick Steam was first held (0: not yet). */
+  cut?: number;
+  cuts?: number;
+  steamAt?: number;
 }
 
 const randRange = (rng: number, lo: number, hi: number): { state: number; value: number } => {
@@ -312,11 +338,22 @@ const DEAL_CACHE = new Map<string, RcDeal>();
 export const RC_MAX_TRIES = 64;
 export function rcDeal(seed: number, level: Level | null | undefined, rev?: number): RcDeal {
   const lv = level ?? "normal";
-  if (rev === RC_REV_PEAK) {
-    const key2 = `${seed | 0}:${lv}:2`;
+  if (rev === RC_REV_PEAK || rev === RC_REV_BET) {
+    const key2 = `${seed | 0}:${lv}:${rev}`;
     const hit2 = DEAL_CACHE.get(key2);
     if (hit2) return hit2;
-    const deal: RcDeal = { ...buildCandidate((seed ^ 0x52ac7e11) | 0, rcRules(lv, rev)).deal, tries: 0 };
+    const c = buildCandidate((seed ^ 0x52ac7e11) | 0, rcRules(lv, rev));
+    const deal: RcDeal = { ...c.deal, tries: 0 };
+    if (rev === RC_REV_BET && rcRules(lv, rev).strain) {
+      // Which gauge each Peak Demand strains: all three, shuffled.
+      const pool = [RC_HEAT, RC_POWER, RC_PRESS];
+      let r = c.rng;
+      deal.strain = rcTune(rev).peaks.map(() => {
+        const pick = rngBelow(r, pool.length);
+        r = pick.state;
+        return pool.splice(pick.value, 1)[0]!;
+      });
+    }
     if (DEAL_CACHE.size > 64) DEAL_CACHE.clear();
     DEAL_CACHE.set(key2, deal);
     return deal;
@@ -357,11 +394,16 @@ export function rcInBand(state: Pick<RcState, "level" | "demand" | "v"> & { rev?
   return x >= lo && x <= hi;
 }
 
-/** Power in the overdrive stripe (the top RC_OD of its band). */
+/** The output units that fill the first part at a level. */
+export const rcOutFull = (state: Pick<RcState, "level"> & { rev?: number }): number => rcRules(state.level, state.rev).outFull ?? rcTune(state.rev).outFull;
+/** The gold stripe's depth, down from the top of power's range. */
+export const rcStripe = (state: Pick<RcState, "level"> & { rev?: number }): number => rcRules(state.level, state.rev).gold ?? rcTune(state.rev).od;
+
+/** Power in the overdrive stripe (the top of its band). */
 export function rcOverdrive(state: Pick<RcState, "level" | "demand" | "v"> & { rev?: number }): boolean {
   const [, hi] = rcBand(state, RC_POWER);
   const p = state.v[RC_POWER]!;
-  return p <= hi && p >= hi - rcTune(state.rev).od;
+  return p <= hi && p >= hi - rcStripe(state);
 }
 
 /** Every active system in its range (the backup running). */
@@ -373,9 +415,29 @@ export function rcAllSafe(state: Pick<RcState, "level" | "demand" | "v"> & { rev
 
 /** Whether power counts double now: the gold stripe, and on reactorRev 2 only in Peak Demand with every system in range. */
 export function rcDoubling(state: RcState): boolean {
+  if (state.rev === RC_REV_BET) return rcRate(state) > 1;
   if (!rcOverdrive(state)) return false;
   return state.rev !== RC_REV_PEAK || (rcPeak(state)?.on === true && rcAllSafe(state));
 }
+
+/** What a tick makes now, in units: 0 out of range (or cut out), 1 in range, more in the gold stripe. */
+export function rcRate(state: RcState): number {
+  if (!rcInBand(state, RC_POWER)) return 0;
+  if (state.rev !== RC_REV_BET) return rcDoubling(state) ? 2 : 1;
+  if ((state.cut ?? 0) > 0) return 0;
+  if (!rcOverdrive(state)) return 1;
+  const K = rcTune(state.rev);
+  return rcPeak(state)?.on === true && rcAllSafe(state) ? K.peakGold! : K.gold!;
+}
+
+/** The gauge the Peak Demand on now (or announced) strains, or null (none before reactorRev 3). */
+export function rcStrain(state: Pick<RcState, "rev" | "tick" | "deal">): number | null {
+  const peak = state.deal.strain ? rcPeak(state) : null;
+  return peak ? state.deal.strain![peak.index]! : null;
+}
+
+/** Whether the turbine still holds its own speed (reactorRev 3's opening on Normal), and the ticks left of it. */
+export const rcCalm = (state: Pick<RcState, "rev" | "tick" | "level">): number => Math.max(0, (rcRules(state.level, state.rev).calm ?? 0) - state.tick);
 
 export function rcInit(seed: number, level: Level | null | undefined, deal?: RcDeal, rev: number = RC_REV): RcState {
   const lv = level ?? "normal";
@@ -388,6 +450,7 @@ export function rcInit(seed: number, level: Level | null | undefined, deal?: RcD
     inBand: [0, 0, 0, 0, 0, 0], out: 0, od: 0, acted: 0, ended: 0, finishTick: 0, flash: 0, flashTick: -999,
     tr: Array.from({ length: rules.sys }, (_, i) => [v[i]!]), trDem: [RC_DEM_START], spans: [], std: 1,
   };
+  if (rev === RC_REV_BET) Object.assign(s, { cut: 0, cuts: 0, steamAt: 0 });
   return s;
 }
 
@@ -519,6 +582,12 @@ function step(state: RcState, input: ArcadeInputEvent | null): RcState {
     dT += v[RC_PRESS]! >= qLo ? K.main : Math.floor(K.main / 2);
     dQ -= K.steamPress;
   }
+  if (t <= (rules.calm ?? 0)) {
+    // The opening: the turbine holds its own speed. Steam still spins it and still costs pressure; let go and it settles back.
+    const off = s.demand - v[RC_TURB]!;
+    if (!on(RC_KEY_STEAM)) dT = clampInt(off, -RC_CALM_PULL, RC_CALM_PULL);
+    else dT = clampInt(dT, 0, Math.max(0, off + (rules.window >> 1)));
+  }
   if (on(RC_KEY_REFILL)) {
     dK += half ? Math.floor(K.refill / 2) : K.refill;
     dP -= K.side;
@@ -529,6 +598,17 @@ function step(state: RcState, input: ArcadeInputEvent | null): RcState {
     else if (g === RC_POWER) dP += K.alarmPush;
     else dQ += K.alarmPush;
   }
+  if (s.rev === RC_REV_BET) {
+    if (on(RC_KEY_STEAM) && !s.steamAt) s.steamAt = t;
+    // Peak Demand strains one gauge for as long as it lasts.
+    if (rcPeak(s)?.on) {
+      const g = rcStrain(s);
+      if (g === RC_HEAT) dH += rules.strain!;
+      else if (g === RC_POWER) dP += rules.strain!;
+      else if (g === RC_PRESS) dQ += rules.strain!;
+    }
+  }
+  const over = v[RC_POWER]! > rcBand(s, RC_POWER)[1];
   v[RC_HEAT] = clampInt(v[RC_HEAT]! + dH, 0, RC_FULL);
   v[RC_POWER] = clampInt(v[RC_POWER]! + dP, 0, RC_FULL);
   v[RC_PRESS] = clampInt(v[RC_PRESS]! + dQ, 0, RC_FULL);
@@ -553,7 +633,16 @@ function step(state: RcState, input: ArcadeInputEvent | null): RcState {
 
   // The tally.
   for (let i = 0; i < rules.sys; i++) if (rcInBand(s, i)) s.inBand[i] = s.inBand[i]! + 1;
-  if (rcInBand(s, RC_POWER)) {
+  if (s.rev === RC_REV_BET) {
+    // Over the top the output cuts out: nothing is made for K.cut ticks from the crossing, back in range or not.
+    if (!over && v[RC_POWER]! > rcBand(s, RC_POWER)[1]) {
+      s.cut = K.cut!;
+      s.cuts = s.cuts! + 1;
+    } else if (s.cut! > 0) s.cut = s.cut! - 1;
+    const rate = rcRate(s);
+    s.out += rate;
+    if (rate > 1) s.od += 1;
+  } else if (rcInBand(s, RC_POWER)) {
     const od = rcDoubling(s);
     s.out += od ? 2 : 1;
     if (od) s.od += 1;
@@ -597,8 +686,8 @@ export function rcSystemPoints(state: Pick<RcState, "level" | "inBand"> & { rev?
 export function reactorStdParts(state: RcState): StdPart[] | null {
   if (!state || !state.std) return null;
   const rules = rcRules(state.level, state.rev);
-  const spec = state.rev === RC_REV_PEAK ? RC_STD_SPEC_V2 : RC_STD_SPEC;
-  const { outFull } = rcTune(state.rev);
+  const spec = state.rev === RC_REV_BET ? RC_STD_SPEC_V3 : state.rev === RC_REV_PEAK ? RC_STD_SPEC_V2 : RC_STD_SPEC;
+  const outFull = rcOutFull(state);
   const sysPts = rcSystemPoints(state);
   const sysSum = sysPts.reduce((a, b) => a + b, 0);
   const full = sysPts.filter((p) => p === RC_SYS_MAX / rules.sys).length;
@@ -680,20 +769,21 @@ export const rcStep = step;
 /**
  * The witness controller: from a state, the one input it sends this tick (or null). It plays with at most two keys
  * held at once (two thumbs), taps each alarm step on its own tick, and times Start's release in the window. Used to
- * keep only deals that reach 200 (rcDeal) and by the checks as each deal's proof through the server replay.
+ * keep only deals that reach 200 (rcDeal) and by the checks as each deal's proof through the server replay. `under` is how
+ * far below the top of its range it steers power (the middle of the gold stripe unless a caller asks for another).
  */
-export function rcWitnessInput(state: RcState): ArcadeInputEvent | null {
+export function rcWitnessInput(state: RcState, under: number = RC_OD / 2): ArcadeInputEvent | null {
   const rules = rcRules(state.level);
   const t = state.tick + 1;
   const v = state.v;
-  const want = rcWitnessMask(state, rules);
+  const want = rcWitnessMask(state, rules, under);
   if (want !== state.held) return { t, k: RC_INPUT_HOLD, a: want, b: 0, c: 0, d: 0 };
   if (state.alarm >= 0 && state.left < rules.alarmTicks - 24 && t % 12 === 0) return { t, k: RC_INPUT_TAP, a: state.done, b: 0, c: 0, d: 0 };
   void v;
   return null;
 }
 
-function rcWitnessMask(state: RcState, rules: RcLevelRules): number {
+function rcWitnessMask(state: RcState, rules: RcLevelRules, under: number): number {
   const v = state.v;
   const need = new Map<number, number>();
   const add = (k: number, p: number) => need.set(k, Math.max(need.get(k) ?? -1e9, p));
@@ -707,7 +797,7 @@ function rcWitnessMask(state: RcState, rules: RcLevelRules): number {
   const hT = Math.floor((hLo * 2 + hHi) / 3);
   const dry = rules.sys >= 5 && v[RC_TANK]! <= 0;
   if (!dry && v[RC_HEAT]! > hT - (held(RC_KEY_COOL) ? 200 : 0)) add(RC_KEY_COOL, 3000 - (hHi - v[RC_HEAT]!));
-  const pT = pHi - RC_OD / 2;
+  const pT = pHi - under;
   if (v[RC_POWER]! < pT + (held(RC_KEY_RODS) ? 150 : -150)) add(RC_KEY_RODS, v[RC_POWER]! < pLo + 400 ? 3000 - (v[RC_POWER]! - pLo) : 600);
   const qT = Math.floor((qLo * 2 + qHi) / 3);
   let tUrg = -1e9;

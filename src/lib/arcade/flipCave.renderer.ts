@@ -945,7 +945,8 @@ export function caveCourseShown(s: CaveState): Course {
     for (const h of g.haz) if (!g.gold || h.w !== g.gold.w) rows.set(h.a, Math.max(rows.get(h.a) ?? 0, h.b));
     for (const [a, b] of rows)
       for (let w = 0; w < 4; w++)
-        if (!g.haz.some((h) => h.w === w && h.a < b && h.b > a) && b > s.tick) ways.push({ w, a, b, gold: false });
+        // A turned gate's last row (flipRev 17) opens on its gold: the gold's own way is laid above.
+        if (!(g.gold && w === g.gold.w) && !g.haz.some((h) => h.w === w && h.a < b && h.b > a) && b > s.tick) ways.push({ w, a, b, gold: false });
   }
   patches.sort((p, q) => q.a - p.a);
   return { haz, patches, ways, sink, sinkTo: lostTo, worn: c.crumb / CV.crumble, won: c.gold && !c.lost ? (c.gates[s.cursor]?.gold?.a ?? -1) : -1, on: s.flipT ? c.target : s.side };
@@ -1009,6 +1010,17 @@ export function drawCave(ctx: Ctx, s: CaveState, { width: W, height: H }: { widt
   // A gold landing: its light goes up round him.
   const gold = c.goldAt && c.goldAt > c.crashAt ? (s.tick - c.goldAt) / 26 : 1;
   if (gold < 1 && !reduced) {
+    // Light splays across the face he landed on, even halfway through a roll.
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(own);
+    ctx.globalCompositeOperation = "lighter";
+    ctx.strokeStyle = `rgba(255,225,128,${(1 - gold) ** 2})`;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, one * (0.3 + 2 * gold), one * (0.06 + 0.28 * gold), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
     ctx.globalCompositeOperation = "lighter";
     cvGlow(ctx, "255,196,60", p.x, p.y, (1.2 + 1.6 * gold) * one, 0.7 * (1 - gold), (0.4 + 0.6 * gold) * one);
     ctx.globalCompositeOperation = "source-over";

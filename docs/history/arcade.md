@@ -1729,3 +1729,47 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   under the 2D painter's own light layer (`bastionValley3d.ts`, `orbitSun3d.ts`). The painter lists each model's place and size
   and leaves it out, so both views draw everything where the sim has it.
 - **Arcade playthrough audit** (24-25 Dec 2026, display only, no stamp): all 48 games played in the real app with the tools in `scripts/audit/playthrough/` (not checks); faults, pictures and what was left in `docs/audit-dec24/playthrough-arcade.md`.
+- **The next gameplay batch, Arcade A** (26 Dec 2026, from the outside review in `docs/design/roster-review-dec26/`): six games whose safe
+  way of playing had become the best one. **Roofbound flipRev 17** (the paired gates; deal pin `flipPrePairs`, flip-pairs-check): a gold
+  landing turns the gate behind it, 3 a clean gate and 4 a gold landing (120 and 80), twenty of twenty-four pay.
+- **Swerve swerveRev 5** (26 Dec 2026, Arcade A; deal pin `swervePreAuto`, swerve-auto-check): the gun fires by itself, so the Fire button is
+  gone and the second thumb has only the Lance. A beam pays 1, 3, 6 or 10 by what it cuts at once, a touch empties the charge, the gun
+  eats a column while you wait, and the parts are Shards 80, Near misses 50, Lance breaks 50, Untouched 20.
+- **The Storm stormRev 3** (three storms; deal pin `stormPreThree`, storm-three-check): 30 s each with its own lead and hits, a shared
+  return at 0:30 and 1:00, gold in the strikes' way; survived 90, gold 90, untouched 20, and places on the score, then survival.
+- **The Reactor reactorRev 3** (the gold stripe as a bet; deal pin `reactorPreBet`, reactor3-check): the stripe at the top of power's
+  range pays double all round and four times in Peak Demand, the line above it cuts the output for three seconds, each Peak strains
+  one gauge, and Normal's turbine holds steady for the first eight seconds (`docs/arcade-standard/reactor.md`).
+- **Spacewalk crossRev 19** (the timetable; deal pin `crossPreTimetable`, cross19-check): each bay opens twice, on a strip shown
+  from the first second, and a safe bridge lies to it while it is open; 50 for deliveries, 85 for open bays (13 to 21, each worth more than the last),
+  30 for decks, 15 damage-free, 20 speed; the round is 75 s (crossRev 18: 90 s, stored with it).
+- **Breaker brkRev 17** (the last launch; deal pin `breakerPreLaunch`, breaker-launch-check): hits by a charged ball are a part of
+  their own (Bricks 100, Charged hits 60, Wall cleared 20, Speed 20), so plain returns stop at 140, the charge takes a longer stand
+  and does more, and with the last three bricks standing for five seconds a still catch holds the ball for an aimed shot.
+
+## Arcade B: five games tightened (26 Dec 2026)
+
+- **Curl Champ `curlRev` 8**: four stones on the player's own 70 s, about 80 s in all, with one red throw after your 2nd. Every
+  stone counts up to 30 and the final house pays its same 80 (`docs/arcade-standard/curling.md`). Deal pin `arcadePreB`.
+- **Mahjong Solitaire mahjongRev 7** (26 Dec 2026, "Game changes, Arcade B"; `docs/arcade-standard/mahjong.md`): 24 pairs round
+  two bridges in 75 s at every level (mahjongRev 6: 56 to 88 tiles, 120 s), Pairs 144 + Speed 56. Three 48-tile stacks; either
+  bridge can go first and one is quicker; a tap under a bridge shows its gold-capped pair and what is on it. Own proved deals
+  (`mahjongTwoDeals.server.ts`); mahjong-two-check; the pin `arcadePreB` deals mahjongRev 6.
+- **Downhill `downhillRev` 4** ("Game changes, Arcade B", `docs/arcade-standard/downhill.md`): 1,050 m and 75 s (1,700 m and 120 s),
+  25 / 30 / 33 / 36 gates, course 100, clean gates 60, time 40. A gate missed or clipped loses its points under par too; a missed
+  one still adds 2 s, because rooms place finishers by the adjusted time. Open stretches and linked runs come in a dealt order,
+  and the hill opens on a pitch or a glide. One flag a gate along the top of the play shows each loss as it happens. Pin
+  `arcadePreB`; `arcade-b-check` and `arcade-b-legacy-check`.
+- **Home Run `homerunRev` 10**: one innings of 117 s or three outs became three innings of exactly 25 s, nine
+  pitches in each on the same fixed ticks for the whole room, with the bases, the count and the outs starting again at each bell.
+  The third out clears the bases and the batting goes on. Runs 110 (10 each), hits and walks 45 (3 each), outs left 45 (5 for each
+  still in hand at a bell, in an innings with a swing in it). A ball chased and hit fair is a pop-up. The clock is stamped on the
+  deal (`HOMERUN10_TIME_MS`, 83 s). `docs/arcade-standard/homerun.md` "homerunRev 10", `docs/gameplay/games/homerun.md`; proof
+  `scripts/arcade-b/homerun.ts`; the pin `arcadePreB` deals `homerunRev 9`.
+- **Rainbow Bridge `inkRev` 20** (six anchor puzzles in 75 s): a review of every game with an outside critic found ten drops over 120 s stretched the game past its best decision, where to
+  hold the ink. inkRev 20 plays six levels in 75 s, each asking inkRev 19's flexible ink for something else (a free spring, a
+  stiff ramp, half a spring, one line used twice, a way past an anchor, two lines); its ink, coin, preview and drawing are
+  unchanged. Coins potted 120 (20 each), ink efficiency 48 (8 each), completion speed 32. Easy's pot is 88 px (110 before).
+  80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
+  The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
+  `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".

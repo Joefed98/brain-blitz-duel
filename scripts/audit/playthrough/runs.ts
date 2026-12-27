@@ -53,7 +53,7 @@ const gameplay = async (dir: string, type: string, level: string, seed: number) 
 
 const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLog> | RunLog> = {
   hover: async (_p, l, s) => ({ events: full((await import("../../hoverRace-oracle")).hoverRaceOracleRun(s, l)!.events) }),
-  breaker: async (_p, l, s) => { const r: any = (await import("../../breaker16-oracle")).breaker16Oracle(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
+  breaker: async (_p, l, s) => { const r: any = (await import("../../breaker17-oracle")).breaker17Oracle(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
   rally: (_p, l, s) => wins("../../rally17-deal", l, s),
   wavefront: (_p, l, s) => wins("../../wavefront19-deal", l, s),
   burst: (_p, l, s) => wins("../../burst18-deal", l, s),
@@ -80,7 +80,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
     const shots = (JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8"))[`${l}:${s}`] as number[][]).map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! }));
     return { events: ofRaw(playV8(s, shots, l).raw) };
   },
-  homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v9-oracle")).oracleRunV9(s, l).events) }),
+  homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v10-oracle")).oracleRunV10(s, l).events) }),
   racing: async (p, _l, s) => ({ events: full((await import("../../racing-oracle")).oracleRun(s, 6, p.racingLevel ?? null)) }),
   slipstream: async (_p, l, s) => {
     const { planOf, readWitness } = await import("../../slipstream-witness-v2");
@@ -106,22 +106,20 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
     return { events: full((await import("../../orbit-race-oracle")).racePlan(orbitStartForPuzzle(p)!() as never)!.events) };
   },
   nightshift: async (_p, l, s) => { const r: any = (await import("../../nightshift-oracle")).nightshiftOracleRun(s, l, 2); return { events: full(r.events) }; },
-  storm: async (_p, l, s) => ({ events: full((await import("../../storm-oracle")).stormOracleRun(s, l, 2 as never).events) }),
+  storm: async (_p, l, s) => ({ events: full((await import("../../storm-oracle")).stormThreeRun(s, l).events) }),
   chargebank: async (_p, l, s) => { const { steadyRun } = await import("../../chargebank2-lib"); const r: any = steadyRun(s, l); return { events: full(r.events ?? ofRaw(r.raw)) }; },
   vertigo: async (_p, l, s) => ({ events: full(((await import("../../vertigo-drag-deal")).vertigoDragProof(s, l, "drag") as any).events) }),
   swerve: async (p, l, s) => ({ events: full((await import("../../swerve2-oracle")).swerve2OracleRun(s, l, p.swerveRev).events) }),
   divide: async (_p, l, s) => { const r: any = (await import("../../divide2-lib")).deepRun(s, l); return { events: full(r.events) }; },
-  reactor: async (_p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l).events) }),
+  reactor: async (p, l, s) => ({ events: full((await import("../../reactor2-lib")).provedRun(s, l, 400, p.reactorRev).events) }),
   tilt: (_p, l, s) => bank("../../tilt-plates-deal", "TILT_PLATES_BANK", l, s),
   matchup: (_p, l, s) => bank("../../gemstone-queue-deal", "GEM_BANK", l, s),
   bubble: (_p, l, s) => bank("../../coral-roots-deal", "CORAL_BANK", l, s),
   outpost: (_p, l, s) => bank("../../outpost-crossing-deal", "OUTPOST_CROSSING_BANK", l, s),
   inkbridge: async (_p, l, s) => {
-    const { inkFlexDeal } = await import("../../../src/lib/arcade/inkFlex");
-    const { play, readFlexWitnesses, witnessLevels } = await import("../../ink-flex-courses");
-    const deal = inkFlexDeal(s);
-    const own = (readFlexWitnesses() as any)[l][deal >> 1]!;
-    return { events: full(decodeInputEvents((play as any)(l, witnessLevels(own, (deal & 1) as never), own.go[deal & 1])!.log)) };
+    const { inkAnchorDeal } = await import("../../../src/lib/arcade/inkAnchors");
+    const { anchorWitnessEvents } = await import("../../ink-anchor-courses");
+    return { events: full(anchorWitnessEvents(l, inkAnchorDeal(s))) };
   },
   circuit: async (_p, l, s) => ({ events: full((await import("../../circuit2-lib")).pacedEvents(s, l)) }),
 };

@@ -1,30 +1,34 @@
+import { ASCEND_ROW_LEVELS } from "../../../src/lib/duel/ascendRows";
 import type { Play } from "../lib";
 
-/** Played straight through (the discs move 15 s in): the stage keeps no state a cut could start from. */
+/** Played straight through (rows slide every 5 s): the stage keeps no state a cut could start from. */
 export default (async (d) => {
   const order = (d.puzzle.spots as { n: number }[]).map((s) => s.n);
   const disc = (i: number) => `[aria-label="Circle ${order[i]}"]`;
-  const left = () =>
-    d.page.evaluate(() => {
+  /** Waits until `ms` after slide `k` lands. */
+  const after = async (k: number, ms: number) => {
+    const clock = await d.page.evaluate(() => {
       const p = (window as never as { __sd: { props(): { phaseStartedAt: number } } }).__sd.props();
-      return 15_000 - (Date.now() - p.phaseStartedAt);
+      return Date.now() - p.phaseStartedAt;
     });
+    await d.wait(Math.max(0, k * ASCEND_ROW_LEVELS[24].moveMs + ms - clock));
+  };
   await d.clip("Lowest first, then the next", async () => {
-    await d.light("pulse", ["[data-ascend-dial] svg"], 1200, { pad: 5 });
-    await d.wait(1300);
-    for (let i = 0; i < 3; i++) await d.tap(disc(i), { after: 1250 });
+    await d.light("pulse", ["[data-ascend-dial] svg"], 700, { pad: 5 });
+    await d.wait(700);
+    for (let i = 0; i < 3; i++) await d.tap(disc(i), { after: 700 });
+  });
+  await d.clip("Lit rows slide along the arrows", async () => {
+    await after(1, 1000);
+    await d.tap(disc(3), { after: 700 });
+    await d.tap(disc(4), { after: 700 });
+  });
+  await d.clip("Gold numbers stand still", async () => {
+    await after(2, 1300);
   });
   await d.clip("Too high costs 5 points", async () => {
-    await d.wait(500);
-    await d.tap(disc(7), { after: 1300 });
-    await d.tap(disc(3), { after: 1200 });
-    await d.tap(disc(4), { after: 900 });
-  });
-  await d.clip("Dial empty? They all move", async () => {
-    await d.wait(500);
-    await d.tap(disc(5), { after: 600 });
-    await d.wait((await left()) + 1700);
-    await d.tap(disc(6), { after: 1000 });
-    await d.tap(disc(7), { after: 900 });
+    await d.wait(300);
+    await d.tap(disc(8), { after: 1500 });
+    await d.tap(disc(5), { after: 1300 });
   });
 }) satisfies Play;

@@ -3,7 +3,7 @@
  * Courses differ, so a best is kept against par: how far ahead of (−) or behind (+) par the adjusted time was, at each
  * split and at the finish (ticks). Display only: the HUD's split line and the reveal read it; no score does.
  */
-import { DOWNHILL_REV, downhillLevelOf, downhillSplitPar, downhillTime, type DownhillState } from "./downhill";
+import { DOWNHILL_REV, DOWNHILL_REV_V3, downhillLevelOf, downhillSplitPar, downhillTime, type DownhillState } from "./downhill";
 
 export interface DownhillBest {
   /** The finish against par (ticks). */
@@ -12,8 +12,8 @@ export interface DownhillBest {
   splits: readonly number[];
 }
 
-/** The long mountain's bests are kept apart from downhillRev 2's (its par is another hill's). */
-const keyOf = (level: string, rev: number) => `duelz_downhill_best_${rev >= DOWNHILL_REV ? `${DOWNHILL_REV}_` : ""}${level}`;
+/** Each stamp's bests from the long mountain on are kept apart (their pars are of other hills). */
+const keyOf = (level: string, rev: number) => `duelz_downhill_best_${rev >= DOWNHILL_REV_V3 ? `${rev}_` : ""}${level}`;
 
 /** Each split so far against par at its gate (ticks). */
 export function downhillSplitGaps(s: Pick<DownhillState, "splits" | "plan">): number[] {

@@ -4,12 +4,13 @@
  * the stored level and keeps its own score (makeArcadeRun).
  *
  * Registered (the second half, Dec 2026): the puzzle shape is types.ts's DownhillPuzzleData; `downhillDealOf` reads a
- * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1, 2 (22 Dec 2026: the race) or 3 (23 Dec 2026: the long mountain).
+ * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1, 2 (22 Dec 2026: the race), 3 (23 Dec 2026: the long mountain)
+ * or 4 (26 Dec 2026: the clean run).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V2, downhillTime,
+  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_REV_V2, DOWNHILL_REV_V3, downhillClean, downhillTime,
   type DownhillCheckpoint, type DownhillState,
 } from "@/lib/arcade/downhill";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
@@ -19,13 +20,13 @@ export type { DownhillPuzzleData } from "./types";
 import type { DownhillPuzzleData } from "./types";
 
 /** The round's clock (types.ts): the 60 s run + 3 s, as the other arcade games. */
-export { DOWNHILL3_TIME_MS, DOWNHILL_TIME_MS } from "./types";
+export { DOWNHILL3_TIME_MS, DOWNHILL4_TIME_MS, DOWNHILL_TIME_MS } from "./types";
 
 /** A stored puzzle read as Downhill's, or null (an unregistered stage reads its puzzle through this). */
 export function downhillDealOf(puzzle: unknown): DownhillPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["downhillRev"] !== DOWNHILL_REV && p["downhillRev"] !== DOWNHILL_REV_V2 && p["downhillRev"] !== DOWNHILL_REV_V1)) return null;
+  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["downhillRev"] !== DOWNHILL_REV && p["downhillRev"] !== DOWNHILL_REV_V3 && p["downhillRev"] !== DOWNHILL_REV_V2 && p["downhillRev"] !== DOWNHILL_REV_V1)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as DownhillPuzzleData;
@@ -57,6 +58,8 @@ export interface DownhillResult extends FlatReplay<DownhillState, DownhillCheckp
   poles: number;
   /** downhillRev 2: the gates missed, the adjusted time (0 when not finished) and its two splits (ticks). */
   missed: number;
+  /** Gates taken without touching a pole (downhillRev 4 pays for them). */
+  clean: number;
   raceTime: number;
   splits: readonly number[];
   /** Pole pushes: full and half. */
@@ -80,6 +83,7 @@ export function replayDownhillRun(seed: number, raw: string, level?: Level | nul
     goldDealt: s.plan.gold.length,
     poles: s.poles,
     missed: s.missed,
+    clean: downhillClean(s),
     raceTime: s.ended === 1 ? downhillTime(s) : 0,
     splits: s.splits ?? [],
     pushes: s.pushes,

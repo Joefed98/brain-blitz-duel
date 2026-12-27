@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import { isL } from "../../src/lib/duel/logicDec22/trail.server";
 import { TRAIL_LEVELS } from "../../src/lib/duel/logicDec22/trailRules";
 import { countPaths } from "../../src/lib/duel/logicDec22/trailCount.server";
+import { pinPrePuzzlesB } from "../../src/lib/duel/puzzlesB";
 import { personSeconds, solveLikePerson } from "../../src/lib/duel/logicHuman.server";
 import { trComplete, trCountSolutions, trCrossingsUsed, trDragPath, trEncode, trRules, trSide, trSlots, trTapPath, trUndoPlayer } from "../../src/lib/duel/trail";
 import type { TrailPuzzleData } from "../../src/lib/duel/types";
 import { fullByMs, paced, type Dec22Spec } from "./kit";
+
+pinPrePuzzlesB(true); // these boards are trailRev 1's; the smaller grids (2) are trail-excursion-check's
 
 const P = (p: unknown) => p as TrailPuzzleData;
 const enc = trEncode;

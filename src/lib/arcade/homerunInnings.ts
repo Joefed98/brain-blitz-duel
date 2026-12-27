@@ -64,17 +64,43 @@ export const HR9_TRIAL = {
   readTicks: 3,
 } as const;
 
+/**
+ * homerunRev 10 (26 Dec 2026, the outside review; docs/gameplay/games/homerun.md): three innings of exactly 25 s, the same
+ * nine pitches in each on the same ticks for everyone, whatever a player does with them. At each bell the bases, the count
+ * and the outs start again together, and the outs still in hand are paid. Three outs no longer end anything: the third
+ * clears the bases and so does every out after it, until the bell. The swing, the pitches, the fielders and the gaps are
+ * homerunRev 9's exactly. Its own settings keys ("easy10" …).
+ */
+export const HOMERUN_REV_10 = 10;
+/** homerunRev 10's clock, in ticks (Trial): the lead-in, an innings, the break after a bell, and the hold after the last. */
+export const HR10_LEAD = 30;
+export const HR10_INNINGS = 3;
+export const HR10_INNINGS_TICKS = 1500;
+export const HR10_BREAK = 75;
+export const HR10_HOLD = 120;
+/** Pitches an innings (Trial), and the wind-up from an innings' start to its first release. */
+export const HR10_PITCHES = 9;
+export const HR10_WINDUP = 54;
+export const HR10_OUTS = 3;
+/** A pitch is decided this many ticks after it reaches the plate at the latest (a swing started as it was about to be taken). */
+export const HR10_LATEST = 12;
+/** The tick innings `k` (0 to 2) starts, and its bell. */
+export const hr10Start = (k: number): number => HR10_LEAD + k * (HR10_INNINGS_TICKS + HR10_BREAK);
+export const hr10Bell = (k: number): number => hr10Start(k) + HR10_INNINGS_TICKS;
+export const HR10_RUN_TICKS = HR10_LEAD + HR10_INNINGS * HR10_INNINGS_TICKS + (HR10_INNINGS - 1) * HR10_BREAK + HR10_HOLD;
+
 /* ------------------------------------------------------------------ levels */
 
 /** The four levels (the difficulty framework's ids; Normal is the rated level). */
 export type HrLevel = "easy" | "normal" | "hard" | "expert";
 export const HR_LEVELS: readonly HrLevel[] = ["easy", "normal", "hard", "expert"];
 /** A settings key: a level, or a D6 level on homerunRev 6 (its own settings). */
-export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7" | "easy8" | "normal8" | "hard8" | "expert8" | "easy9" | "normal9" | "hard9" | "expert9";
+export type HrPlayLevel = HrLevel | "easy6" | "hard6" | "expert6" | "easy7" | "normal7" | "hard7" | "expert7" | "easy8" | "normal8" | "hard8" | "expert8" | "easy9" | "normal9" | "hard9" | "expert9" | "easy10" | "normal10" | "hard10" | "expert10";
 
 /** The settings key a round plays: homerunRev 6's levels their D6 keys, anything else its level (Normal by default). */
 export function hrPlayLevel(level: unknown, rev: number | null | undefined): HrPlayLevel {
   const l = hrLevelOf(level);
+  if ((rev ?? 0) >= HOMERUN_REV_10) return `${l}10`;
   if ((rev ?? 0) >= HOMERUN_REV_9) return `${l}9`;
   if ((rev ?? 0) >= HOMERUN_REV_8) return `${l}8`;
   if ((rev ?? 0) >= HOMERUN_REV_7) return `${l}7`;
@@ -82,10 +108,7 @@ export function hrPlayLevel(level: unknown, rev: number | null | undefined): HrP
 }
 /** The level a settings key belongs to. */
 export function hrBaseLevel(level: HrPlayLevel): HrLevel {
-  if (level === "easy9" || level === "normal9" || level === "hard9" || level === "expert9") return level.slice(0, -1) as HrLevel;
-  if (level === "easy8" || level === "normal8" || level === "hard8" || level === "expert8") return level.slice(0, -1) as HrLevel;
-  if (level === "easy7" || level === "normal7" || level === "hard7" || level === "expert7") return level.slice(0, -1) as HrLevel;
-  return level === "easy6" ? "easy" : level === "hard6" ? "hard" : level === "expert6" ? "expert" : level;
+  return level.replace(/\d+$/, "") as HrLevel;
 }
 
 export interface HrLevelSettings {
@@ -117,6 +140,8 @@ export interface HrLevelSettings {
   v8?: true;
   /** homerunRev 9 (always with `v7` and `v8`): one swipe is the swing, its speed the strength between the two windows. */
   v9?: true;
+  /** homerunRev 10 (always with `v7`, `v8` and `v9`): three fixed innings, every out paid or spent at its bell. */
+  v10?: true;
   /** homerunRev 7: the pitch kinds dealt (a seeded pick from this list), the shift (0 straight up every batter, 1 pull,
    * straight or oppo per batter, 2 the same deeper), pitches that tunnel (display), the arm slot changing (display),
    * the centre fielder climbing the wall (a home run within his reach and HR7_CLIMB_FT of the wall is caught), and the
@@ -166,6 +191,11 @@ export const HR_LEVEL_SETTINGS: Readonly<Record<HrPlayLevel, HrLevelSettings>> =
   normal9: { v7: true, v8: true, v9: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70], 4: [46, 50], 5: [48, 52] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true, slot: true, climb: true },
   hard9: { v7: true, v8: true, v9: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43], 5: [42, 46] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true, slot: true, climb: true },
   expert9: { v7: true, v8: true, v9: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 4, winPower: 2, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
+  // homerunRev 10: rev 9's levels exactly.
+  easy10: { v7: true, v8: true, v9: true, v10: true, kinds: [0, 0, 3, 3], flight: { 0: [48, 54], 3: [62, 70] }, balls: 6, winContact: 8, winPower: 6, perfect: 2, bend: 400, reach: 700, ballOff: [10, 30], shift: 0, ring: true, lens: true },
+  normal10: { v7: true, v8: true, v9: true, v10: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [40, 45], 1: [52, 58], 3: [62, 70], 4: [46, 50], 5: [48, 52] }, balls: 7, winContact: 6, winPower: 4, perfect: 1, bend: 1000, reach: 900, ballOff: [8, 26], shift: 1, lens: true, slot: true, climb: true },
+  hard10: { v7: true, v8: true, v9: true, v10: true, kinds: [0, 0, 1, 3, 4, 5], flight: { 0: [34, 37], 1: [46, 50], 3: [58, 63], 4: [40, 43], 5: [42, 46] }, balls: 8, winContact: 5, winPower: 3, perfect: 1, bend: 1200, reach: 1000, ballOff: [6, 20], shift: 1, tunnel: true, slot: true, climb: true },
+  expert10: { v7: true, v8: true, v9: true, v10: true, kinds: [0, 1, 3, 4, 5], flight: { 0: [32, 35], 1: [44, 48], 3: [56, 61], 4: [38, 41], 5: [40, 43] }, balls: 8, winContact: 4, winPower: 2, perfect: 1, bend: 1400, reach: 1050, ballOff: [5, 17], shift: 2, tunnel: true, slot: true, climb: true },
 };
 
 export function hrLevelOf(value: unknown): HrLevel {
@@ -449,6 +479,38 @@ function hr7Plan(seed: number, L: HrLevelSettings): Hr5Plan {
   return { pitches, fielders, shift };
 }
 
+const scheduleCache = new WeakMap<Hr5Plan, readonly number[]>();
+/**
+ * homerunRev 10's release ticks: each innings' nine pitches leave the same number of ticks after the one before reached the
+ * plate, spread so the last is decided at least a tick before the bell, however late the swing at it. They come from the plan alone, so nothing a player does moves
+ * them: the whole room faces the same pitch on the same tick, and no pitch is ever still in the air at a bell.
+ */
+export function hr10Releases(plan: Hr5Plan): readonly number[] {
+  const hit = scheduleCache.get(plan);
+  if (hit) return hit;
+  const out: number[] = [];
+  for (let k = 0; k < HR10_INNINGS; k++) {
+    const gap = hr10Gap(plan, k);
+    let t = hr10Start(k) + HR10_WINDUP;
+    for (let j = 0; j < HR10_PITCHES; j++) {
+      out.push(t);
+      t += plan.pitches[k * HR10_PITCHES + j]!.flight + gap;
+    }
+  }
+  scheduleCache.set(plan, out);
+  return out;
+}
+/** The ticks from a pitch reaching the plate to the next release in innings `k` (homerunRev 9 waited HR5_GAP from the result). */
+export function hr10Gap(plan: Hr5Plan, k: number): number {
+  let flights = 0;
+  for (let j = 0; j < HR10_PITCHES; j++) flights += plan.pitches[k * HR10_PITCHES + j]!.flight;
+  return Math.trunc((HR10_INNINGS_TICKS - HR10_WINDUP - HR10_LATEST - 1 - flights) / (HR10_PITCHES - 1));
+}
+/** The innings (0 to 2) under way at a tick: a break belongs to the innings before it. */
+export function hr10InningsAt(tick: number): number {
+  return clampInt(Math.trunc((tick - HR10_LEAD) / (HR10_INNINGS_TICKS + HR10_BREAK)), 0, HR10_INNINGS - 1);
+}
+
 /** homerunRev 7: a fair hit's line is in a lit gap when no outfielder is within HR5_CUTOFF of it (the same rule that lets
  * a ball run for its full bases), past the infield (170 ft). */
 export function hr7InGap(fielders: readonly Hr5Fielder[], spray: number): boolean {
@@ -570,6 +632,13 @@ function hr7Contact(plan: Hr5Plan, L: HrLevelSettings, i: number, release: numbe
   if (q < HR5_GROUND_Q) feet = Math.trunc((feet * 40) / 100);
   if (Math.abs(spray) > FOUL_LINE) return { ...base, out: HR5_FOUL, q, feet: 0, spray, perfect: false };
   const fielders = plan.fielders[fb]!;
+  if (L.v10 && !p.zone) {
+    // homerunRev 10: a ball outside the zone, hit fair, pops up to the infielder nearest its line: chasing is an out.
+    let c = -1;
+    for (const [n, f] of fielders.entries()) if (!f.out && (c < 0 || Math.abs(spray - f.spray) < Math.abs(spray - fielders[c]!.spray))) c = n;
+    const f = fielders[c]!;
+    return { ...base, out: HR5_OUT_CAUGHT, q, feet: f.feet, spray: clampInt(spray, f.spray - f.half, f.spray + f.half), perfect, c };
+  }
   const fence = hr5Fence(spray);
   if (feet > fence) {
     // Expert: the centre fielder climbs the wall for one that only just clears it within his reach.
@@ -624,9 +693,12 @@ export interface Hr5Inn {
   /** homerunRev 9: the current swing's strength (per mille), and whether its swipe has been read yet. */
   sp?: number;
   rd?: number;
+  /** homerunRev 10: the outs in hand paid at each bell so far (0 for an innings with no swing in it). */
+  kept?: readonly number[];
 }
 
 export function hr5InitInn(level: HrPlayLevel): Hr5Inn {
+  if (HR_LEVEL_SETTINGS[level].v10) return { ...hr5InitInnBase(level), release: hr10Start(0) + HR10_WINDUP, b: 0, gaps: 0, phits: 0, onBase: 0, sp: 0, rd: 0, kept: [] };
   if (HR_LEVEL_SETTINGS[level].v9) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0, onBase: 0, sp: 0, rd: 0 };
   if (HR_LEVEL_SETTINGS[level].v8) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0, onBase: 0 };
   if (HR_LEVEL_SETTINGS[level].v7) return { ...hr5InitInnBase(level), release: HR7_FIRST_RELEASE, b: 0, gaps: 0, phits: 0 };
@@ -668,6 +740,9 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
   let c = hit.c;
   const v7 = HR_LEVEL_SETTINGS[n.level].v7 === true;
   const v8 = HR_LEVEL_SETTINGS[n.level].v8 === true;
+  const v10 = HR_LEVEL_SETTINGS[n.level].v10 === true;
+  /** homerunRev 10: this pitch's out was the third, or came after it. */
+  let spent = false;
   const nextBatter = () => {
     n.balls = 0;
     n.strikes = 0;
@@ -677,7 +752,10 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
   const addOut = () => {
     n.outs += 1;
     nextBatter();
-    if (n.outs >= outsMax) endAt = true;
+    if (v10 && n.outs >= HR10_OUTS) {
+      n.outs = HR10_OUTS;
+      spent = true;
+    } else if (n.outs >= outsMax) endAt = true;
   };
   if (out === HR5_BALL) {
     n.balls += 1;
@@ -711,7 +789,10 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
         runs = n.outs < outsMax && n.bases & 2 && n.bases & 4 ? 1 : 0;
         n.bases = 1 | (n.bases & 2 ? 4 : n.bases & 4);
         nextBatter();
-        if (n.outs >= outsMax) endAt = true;
+        if (v10 && n.outs >= HR10_OUTS) {
+          n.outs = HR10_OUTS;
+          spent = true;
+        } else if (n.outs >= outsMax) endAt = true;
       }
     }
     if (out !== HR5_CHOICE) {
@@ -723,10 +804,11 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
       nextBatter();
     }
   }
-  if (endAt) n.bases = 0;
+  if (endAt || spent) n.bases = 0;
   n.runs += runs;
   // homerunRev 8: both parts full is a certain 200, so the innings ends with the play that filled them.
-  if (v8 && n.runs >= HR8_RUNS_FULL && (n.onBase ?? 0) >= HR8_ON_BASE_FULL) endAt = true;
+  // homerunRev 10 never ends early: the whole room bats to the last bell.
+  if (v8 && !v10 && n.runs >= HR8_RUNS_FULL && (n.onBase ?? 0) >= HR8_ON_BASE_FULL) endAt = true;
   if (v7) {
     const based = out === HR5_SINGLE || out === HR5_DOUBLE || out === HR5_TRIPLE;
     if (based && hit.gap) n.gaps = (n.gaps ?? 0) + 1;
@@ -741,28 +823,39 @@ function settle(inn: Hr5Inn, hit: Omit<Hr5Hit, "runs" | "bases" | "rel">, tick: 
   } else if (swung || out === HR5_STRIKE_CALLED) n.streak = 0;
   n.hits = [...inn.hits, { ...hit, out, c, runs, bases: n.bases, at: tick, rel: inn.release }];
   n.i += 1;
-  n.release = tick + HR5_GAP;
+  n.release = v10 ? (hr10Releases(plan)[n.i] ?? HR10_RUN_TICKS + HR5_SWING_EARLY + 1) : tick + HR5_GAP;
   if (endAt) n.endAt = tick;
   return n;
+}
+
+/** homerunRev 10's bell: the outs in hand are paid (if there was a swing), and the bases, the count and the outs start again. */
+function bell(inn: Hr5Inn, tick: number): Hr5Inn {
+  const kept = inn.kept ?? [];
+  const swung = inn.hits.slice(kept.length * HR10_PITCHES).some((h) => h.st >= 0);
+  const paid = [...kept, swung ? HR10_OUTS - inn.outs : 0];
+  return { ...inn, kept: paid, balls: 0, strikes: 0, outs: 0, bases: 0, endAt: paid.length === HR10_INNINGS ? tick : 0 };
 }
 
 /** One tick of the innings (the caller has already moved `tick` on). Returns the new innings. */
 export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: number; a: number; b?: number } | null): { inn: Hr5Inn; acted: boolean } {
   let n = inn;
   let acted = false;
-  if (n.endAt > 0 || tick >= HR5_RUN_TICKS) {
+  const v10 = HR_LEVEL_SETTINGS[n.level].v10 === true;
+  if (n.endAt > 0 || (!v10 && tick >= HR5_RUN_TICKS)) {
     if (n.endAt === 0) n = { ...n, endAt: tick, bases: n.bases };
     return { inn: n, acted: input !== null };
   }
   const plan = homerunInningsPlan(seed, n.level);
   // No new pitch in the clock's last HR5_END_HOLD ticks: the innings ends there (a pitch already thrown plays out), so
   // the end is always seen.
-  if (n.st < 0 && tick < n.release - HR5_SWING_EARLY && tick >= HR5_RUN_TICKS - HR5_END_HOLD) return { inn: { ...n, endAt: tick }, acted: input !== null };
+  if (!v10 && n.st < 0 && tick < n.release - HR5_SWING_EARLY && tick >= HR5_RUN_TICKS - HR5_END_HOLD) return { inn: { ...n, endAt: tick }, acted: input !== null };
+  if (v10 && tick === hr10Bell(n.kept?.length ?? 0)) n = bell(n, tick);
   const v9 = HR_LEVEL_SETTINGS[n.level].v9 === true;
+  const pitches = v10 ? HR10_INNINGS * HR10_PITCHES : HR5_PLAN_PITCHES;
   if (v9 && input) {
     acted = true;
     const aim = clampInt(Math.trunc(input.a), -HR5_AIM_MAX, HR5_AIM_MAX);
-    if (input.k === HR9_INPUT_START && n.st < 0 && tick >= n.release - HR5_SWING_EARLY && n.i < HR5_PLAN_PITCHES) n = { ...n, st: tick, aim, sp: 0, rd: 0 };
+    if (input.k === HR9_INPUT_START && n.st < 0 && tick >= n.release - HR5_SWING_EARLY && n.i < pitches) n = { ...n, st: tick, aim, sp: 0, rd: 0 };
     // The swipe is read once, before the bat reaches the plate; anything later belongs to no swing.
     else if (input.k === HR9_INPUT_SWING && n.st >= 0 && !n.rd && tick < n.st + SWING_TICKS) n = { ...n, aim, sp: hr9Strength(Math.trunc(input.b ?? 0)), rd: 1 };
   }
@@ -775,7 +868,7 @@ export function hr5Step(inn: Hr5Inn, tick: number, seed: number, input: { k: num
     acted = true;
     if (n.st < 0 && tick >= n.release - HR5_SWING_EARLY && n.i < HR5_PLAN_PITCHES) n = { ...n, st: tick, aim: clampInt(Math.trunc(input.a), -HR5_AIM_MAX, HR5_AIM_MAX) };
   }
-  if (n.i >= HR5_PLAN_PITCHES) return { inn: n, acted };
+  if (n.i >= pitches) return { inn: n, acted };
   const p = plan.pitches[n.i]!;
   const arrive = n.release + p.flight;
   if (n.st >= 0) {
@@ -805,7 +898,9 @@ export interface Hr5Move {
 }
 
 /** The bases before pitch `n` of the innings (display). */
-export function hr5BasesBefore(inn: Pick<Hr5Inn, "hits">, n: number): number {
+export function hr5BasesBefore(inn: Pick<Hr5Inn, "hits"> & Partial<Pick<Hr5Inn, "kept">>, n: number): number {
+  // homerunRev 10: an innings starts with the bases empty.
+  if (inn.kept && n % HR10_PITCHES === 0) return 0;
   for (let k = n - 1; k >= 0; k--) {
     const h = inn.hits[k]!;
     // A pitch that ended the innings clears the bases.
@@ -877,3 +972,16 @@ export const HR8_RUNS_MAX = HR8_RUN_EACH * HR8_RUNS_FULL;
 export const HR8_ON_BASE_EACH = 5;
 export const HR8_ON_BASE_FULL = 10;
 export const HR8_ON_BASE_MAX = HR8_ON_BASE_EACH * HR8_ON_BASE_FULL;
+
+/** homerunRev 10's parts (docs/gameplay/games/homerun.md "Scoring"), all Trial: Runs, Hits and walks, and Outs left (each out
+ * still in hand at each of the three bells). */
+export const HR10_RUN_EACH = 10;
+export const HR10_RUNS_FULL = 11;
+export const HR10_RUNS_MAX = HR10_RUN_EACH * HR10_RUNS_FULL;
+export const HR10_ON_BASE_EACH = 3;
+export const HR10_ON_BASE_FULL = 15;
+export const HR10_ON_BASE_MAX = HR10_ON_BASE_EACH * HR10_ON_BASE_FULL;
+export const HR10_OUT_EACH = 5;
+export const HR10_OUTS_MAX = HR10_OUT_EACH * HR10_OUTS * HR10_INNINGS;
+/** The outs in hand paid so far. */
+export const hr10Kept = (inn: Pick<Hr5Inn, "kept">): number => (inn.kept ?? []).reduce((t, n) => t + n, 0);

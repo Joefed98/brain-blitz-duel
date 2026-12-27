@@ -960,6 +960,25 @@ function drawPar(c: Ctx, p: P, k: number, words: string, gone: boolean): void {
  */
 export function drawTableOver(c: Ctx, s: Readonly<TiltState>, size: CanvasSize, v: TableView, now: TableNow, _over3d = false, given: TableEnd | null = null): void {
   const end = given ?? tableEnd(s), l = now.lean;
+  // The loaded side of the brass rim catches the light. The pad stays
+  // legible even with a thumb covering the centre of the knob.
+  if (!end.on && v.pad.r) {
+    const [dx, dy] = knobAt(s);
+    const load = Math.min(1, Math.hypot(dx, dy) / 0.62);
+    if (load > 0.04) {
+      const a = Math.atan2(dy, dx), { x, y, r } = v.pad;
+      c.save();
+      c.lineCap = "round";
+      c.strokeStyle = PALE;
+      c.globalAlpha *= load;
+      c.lineWidth = r * 0.045;
+      c.beginPath();
+      c.arc(x, y, r * 0.965, a - load * 0.48, a + load * 0.48);
+      c.stroke();
+      if (!arcadeReducedLevel()) glow(c, x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.36, GOLD, 0.48 * load);
+      c.restore();
+    }
+  }
   const at = (x: number, y: number, z: number) => onTable(v, l, x, y, z), k = v.unit / 38, t = now.t, all = s.list.length;
   t.gates.forEach((g, i) => {
     const o = now.gates[i]!;

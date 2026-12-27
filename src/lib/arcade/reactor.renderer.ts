@@ -16,9 +16,9 @@ import { drawActionHud, type ActionChip } from "./actionHud.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 import {
-  rcBand, rcInBand, rcKeyChip, rcAllSafe, rcDoubling, rcPeak, rcTune, rcRules, rcBit, RC_ALARM_TITLES, RC_FULL, RC_GEN, RC_HEAT, RC_KEY_COOL, RC_KEY_NAMES,
+  rcBand, rcInBand, rcKeyChip, rcAllSafe, rcDoubling, rcPeak, rcRate, rcStripe, rcTune, rcRules, rcBit, RC_ALARM_TITLES, RC_FULL, RC_GEN, RC_HEAT, RC_KEY_COOL, RC_KEY_NAMES,
   RC_KEY_REFILL, RC_KEY_START, RC_KEY_STEAM, RC_KEY_VENT, RC_KEY_RODS, RC_POWER, RC_PRESS, RC_STEP_NAMES, RC_SYSTEM_NAMES,
-  RC_REV_PEAK, RC_TANK, RC_TRACE_EVERY, RC_TURB, RC_DEM_WARN, RC_RUN_TICKS, rcCleanAlarms,
+  RC_REV_BET, RC_REV_PEAK, RC_TANK, RC_TRACE_EVERY, RC_TURB, RC_DEM_WARN, RC_RUN_TICKS, rcCleanAlarms,
   rcInit,
   type RcState,
 } from "./reactor";
@@ -1550,14 +1550,15 @@ function drawThumb(ctx: CanvasRenderingContext2D, x: number, y: number, flip: bo
   ctx.restore();
 }
 
-/** Peak Demand in words (reactorRev 2): when it starts, then whether output is doubling and, if not, what is stopping it. */
+/** Peak Demand in words (from reactorRev 2): when it starts, then whether output is doubling and, if not, what is stopping it. */
 export function rcPeakWords(s: RcState): { head: string; note: string; tone: "soon" | "double" | "lost" } | null {
   const peak = rcPeak(s);
   if (!peak || s.ended) return null;
   const secs = Math.ceil(peak.left / 60);
   if (!peak.on) return { head: `Peak Demand in ${Math.max(1, secs)} s`, note: "Power to the gold", tone: "soon" };
   const head = `Peak Demand ${secs} s`;
-  if (rcDoubling(s)) return { head, note: "Output ×2", tone: "double" };
+  const rate = rcRate(s);
+  if (rate > 1 && rcAllSafe(s)) return { head, note: `Output ×${rate}`, tone: "double" };
   if (!rcAllSafe(s)) {
     const out = Array.from({ length: rcRules(s.level, s.rev).sys }, (_, i) => i).filter((i) => !rcInBand(s, i));
     // Power last: when another system is out too, that is the one to put right first.
@@ -1653,8 +1654,8 @@ export const REACTOR_FX: ArcadeFxSpec<RcState> = {
 
 /** Draws the whole control room for a state at a canvas size (inside the shared success layer). */
 export function drawReactor(ctx: CanvasRenderingContext2D, state: RcState, size: CanvasSize): void {
-  // reactorRev 2 is drawn in the signed look (reactor2.renderer.ts); everything below is reactorRev 1's.
-  if (state.rev === RC_REV_PEAK) return drawReactor2(ctx, state, size);
+  // From reactorRev 2 it is drawn in the signed look (reactor2.renderer.ts); everything below is reactorRev 1's.
+  if (state.rev >= RC_REV_PEAK) return drawReactor2(ctx, state, size);
   arcadeFx(ctx, REACTOR_FX, state, () => drawReactorRoom(ctx, state, size), size);
 }
 
@@ -1813,8 +1814,8 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
       const [, hi] = rcBand(state, RC_POWER);
       ctx.fillStyle = "rgba(226,192,122,0.28)";
       const K = rcTune(state.rev);
-      const stripe = yOf(hi - K.od) - yOf(hi);
-      // reactorRev 2: the stripe only paid in Peak Demand, so it is shown there alone.
+      const stripe = yOf(hi - rcStripe(state)) - yOf(hi);
+      // reactorRev 2: the stripe only paid in Peak Demand, so it is shown there alone (reactorRev 3 pays it all round).
       if (state.rev === RC_REV_PEAK) for (const from of K.peaks) ctx.fillRect(xOf(from), yOf(hi), xOf(from + K.peakTicks) - xOf(from), stripe);
       else ctx.fillRect(padL, yOf(hi), w - padL - padR, stripe);
     }
@@ -1885,7 +1886,7 @@ export function drawReactorReveal(ctx: CanvasRenderingContext2D, state: RcState,
     const secs = ((best * RC_TRACE_EVERY) / 60).toFixed(1);
     const nm = RC_SYS_LOOK[gi]!.name.charAt(0) + RC_SYS_LOOK[gi]!.name.slice(1).toLowerCase();
     let note = best > 0 ? `${nm} ran ${secs} s out` : `${nm} held in band`;
-    if (gi === RC_POWER && state.od > 0 && best < 4) note = state.rev === RC_REV_PEAK ? `Output ×2 for ${Math.round(state.od / 60)} s` : `Overdrive ×2 for ${Math.round(state.od / 60)} s`;
+    if (gi === RC_POWER && state.od > 0 && best < 4) note = state.rev === RC_REV_BET ? (state.cuts ? `Output cut out ${state.cuts}×` : `In the gold for ${Math.round(state.od / 60)} s`) : state.rev === RC_REV_PEAK ? `Output ×2 for ${Math.round(state.od / 60)} s` : `Overdrive ×2 for ${Math.round(state.od / 60)} s`;
     if (gi === RC_TURB) note = best > 0 ? `Grid calls, longest ${secs} s off` : "Grid calls, every one caught";
     if (gi === RC_TANK) note = tr.some((v) => v <= 0) ? "Ran dry" : best > 0 ? `Low for ${secs} s` : "Refilled in time";
     ctx.font = font(REVEAL_LABEL, 800);

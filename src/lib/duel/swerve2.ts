@@ -44,6 +44,8 @@ export interface Swerve2Result {
   shards: number;
   near: number;
   lanceBreaks: number;
+  /** swerveRev 5: the beams that cut enough to pay in full (absent on older rounds). */
+  fullCuts?: number;
   hits: number;
   shieldsKept: number;
   /** Out of the field with a shield left. */
@@ -62,7 +64,7 @@ export interface Swerve2Result {
   checkpoints: SvCheckpoint[];
 }
 
-/** The single place a swerveRev 2, 3 or 4 score is worked out (`rev` is the round's stamp; 2 when left out). */
+/** The single place a swerveRev 2 to 5 score is worked out (`rev` is the round's stamp; 2 when left out). */
 export function replaySwerve2Run(seed: number, raw: string, level?: string | null, rev?: number | null): Swerve2Result {
   const game = swerveGame2(svLevelOf(level), rev ?? SWERVE_REV_COMEBACK);
   const run = decodeSwerve2Run(raw);
@@ -94,6 +96,7 @@ export function replaySwerve2Run(seed: number, raw: string, level?: string | nul
     shards: state.shards,
     near: state.near,
     lanceBreaks: state.lanceBreaks,
+    ...(state.fullCuts !== undefined ? { fullCuts: state.fullCuts } : {}),
     hits: state.hits,
     shieldsKept: svShieldsKept(state),
     survived: state.ended === 1,

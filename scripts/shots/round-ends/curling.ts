@@ -1,12 +1,13 @@
 /**
- * Curl Champ's round ends by real play: the dealt end's proved plan (scripts/fixtures/curling-witness-v6.json) as the input
- * log. The win throws it, its last stone a draw to the button; outdrawn sends the last stones wide and heavy; the clock
- * loss leaves the last three unthrown. The mid-play pictures throw two from the keyboard and
+ * Curl Champ's round ends by real play: the dealt end's proved plan (scripts/fixtures/curling-witness-v8.json) as the input
+ * log. The win throws it, its last stone a draw to the button; outdrawn sends the last three wide and heavy; the clock
+ * loss leaves the last one unthrown. The mid-play pictures throw two from the keyboard and
  * wait at the aim.
  */
 import { readFileSync } from "node:fs";
 
 import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
+import { CURLING_REV } from "../../../src/lib/arcade/curling";
 import { curl7Play } from "../../sports-controls/curling";
 import type { Plans } from "../../sports-gameplay-curling-plans";
 import type { AuditInput, DriverCtx, FullPuzzle } from "../driver";
@@ -15,7 +16,7 @@ import type { Recipes } from "./recipe";
 type Level = "easy" | "normal" | "hard" | "expert";
 type Throw = readonly [bx: number, by: number, weight: number, turn: number, startX: number, strokes: number];
 
-const plans = JSON.parse(readFileSync(new URL("../../fixtures/curling-witness-v6.json", import.meta.url), "utf8")) as Plans;
+const plans = JSON.parse(readFileSync(new URL("../../fixtures/curling-witness-v8.json", import.meta.url), "utf8")) as Plans;
 
 function throwsFor(puzzle: FullPuzzle): Throw[] {
   const p = puzzle as unknown as { seed: number; level?: Level };
@@ -25,7 +26,7 @@ function throwsFor(puzzle: FullPuzzle): Throw[] {
 /** The log of these throws, each aimed for `wait` ticks. */
 function log(puzzle: FullPuzzle, throws: readonly Throw[], wait = 40): AuditInput {
   const p = puzzle as unknown as { seed: number; level?: Level };
-  const events: ArcadeInputEvent[] = curl7Play(p.seed, p.level ?? "normal", throws, undefined, wait).events;
+  const events: ArcadeInputEvent[] = curl7Play(p.seed, p.level ?? "normal", throws, CURLING_REV, wait).events;
   return { events };
 }
 
@@ -34,7 +35,6 @@ const WIDE: Throw[] = [
   [-150, 0, 330, 0, -60, 4],
   [150, 0, 322, 1, 60, 4],
   [-130, 60, 300, 0, -80, 4],
-  [130, 40, 306, 1, 80, 4],
 ];
 
 /** Two draws from the keys (the target moved, Enter at the house's own power), the red between them, then the next aim. */
@@ -54,5 +54,5 @@ export default {
   expert: { level: "expert", play: opening },
   win: { audit: (p) => log(p, throwsFor(p)) },
   "loss-clock": { audit: (p) => log(p, throwsFor(p).slice(0, 3)) },
-  "loss-outdrawn": { audit: (p) => log(p, [...throwsFor(p).slice(0, 3), ...WIDE, [70, 120, 292, 1, 60, 10]]) },
+  "loss-outdrawn": { audit: (p) => log(p, [...throwsFor(p).slice(0, 1), ...WIDE]) },
 } satisfies Recipes;

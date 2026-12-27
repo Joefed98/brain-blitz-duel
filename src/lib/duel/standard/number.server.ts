@@ -19,8 +19,9 @@ import { decodeNumline, gradeNumlineItems } from "../numline";
 import { equationStageCorrect, splitStages } from "../stagedRounds";
 import { decodeSteps, hasSolutionWithAtMostFourTiles, replayTargetSteps, solveTarget } from "../target";
 import { TRAIL_UNDO_COST, trailUndoEach } from "../logicOverhaul2";
-import { byStamp, trailCrossingsGame } from "../logicDec22/grade.server";
+import { byStamp, trailCrossingsGame, trailTurnsGame } from "../logicDec22/grade.server";
 import { TRAIL_REV_CROSSINGS } from "../logicDec22/trailRules";
+import { usesPuzzlesB } from "../puzzlesB";
 import { trCorrectPrefix, trCorrectTiles, trDecode } from "../trail";
 import type {
   BalancePuzzleData,
@@ -39,6 +40,7 @@ import { PARTIAL_SHARE_POINTS, usesPartialCredit } from "../partialCredit";
 import { solverShare } from "../puzzleProgress";
 import { pyramidPartialCredit, usesPyramidPartial } from "../pyramidPartial";
 import { ballparkBullPoints } from "../ballparkBullseyes";
+import { ballparkNamesDealt } from "../ballparkNames";
 import { BALLPARK_LINES_BAND, BALLPARK_LINES_EARLY, BALLPARK_LINES_FULL_BY_S, BALLPARK_LINES_ITEM, BALLPARK_LINES_SPEED, ballparkLinesDealt } from "../ballparkLines";
 import { roundFinishOnce } from "../numberGameplay";
 import { splitTargetRounds, targetRoundPuzzle, targetRoundsDone, targetRoundsOf, usesTargetRounds } from "../targetRounds";
@@ -523,12 +525,15 @@ function gradeBallparkLines({ puzzle, answer, graded, msLeft, limitMs }: Standar
   const sum = acc.reduce((a, b) => a + b, 0);
   const average = sum / total;
   const within = acc.filter((a) => a === 1).length;
-  const errors = results.flatMap((r) => (r.placed && r.error !== null ? [r.error] : []));
+  // ballparkRev 3's names are right or wrong, so only the numbers placed have a distance.
+  const errors = results.flatMap((r) => (r.placed && r.error !== null && !r.named ? [r.error] : []));
+  const names = results.filter((r) => r.named);
   const facts = {
     accuracy: Math.round(average * 1000) / 1000,
     withinFull: within,
     fullBand: bands.full,
-    wild: results.filter((r) => r.placed && r.error !== null && r.error >= BALLPARK_STD_WILD).length,
+    ...(ballparkNamesDealt(p) ? { named: names.filter((r) => r.error === 0).length, wrongNames: names.filter((r) => r.error !== 0).length } : {}),
+    wild: results.filter((r) => r.placed && !r.named && r.error !== null && r.error >= BALLPARK_STD_WILD).length,
     averageError: errors.length ? Math.round((errors.reduce((a, b) => a + b, 0) / errors.length) * 10_000) / 10_000 : null,
   };
   if (graded.isCorrect) {
@@ -596,7 +601,7 @@ export const NUMBER_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = 
   equation: operator,
   balance: counterweight,
   numpyramid: pyramid,
-  trail: byStamp((p) => (p as TrailPuzzleData).trailRev === TRAIL_REV_CROSSINGS, trailCrossingsGame, trail),
+  trail: byStamp((p) => usesPuzzlesB(p, "trail"), trailTurnsGame, byStamp((p) => (p as TrailPuzzleData).trailRev === TRAIL_REV_CROSSINGS, trailCrossingsGame, trail)),
   measure: brimful,
   checkout,
   numline: ballpark,

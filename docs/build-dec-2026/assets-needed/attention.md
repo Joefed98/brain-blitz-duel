@@ -5,7 +5,7 @@ to load) the game draws today's code-drawn picture, so files can land one scene 
 
 | Game | Files | Status |
 | --- | --- | --- |
-| Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | painted, merged (24 Dec) and in play; the bases stay; **17 of the 36 changes go back**, see [Back to Codex](#back-to-codex) |
+| Double Take (`spotdiff`) | 3 scenes: 3 bases + 36 patches | painted, merged (24 Dec) and in play; the bases stay; **17 of the 36 changes repainted for review on 26 Dec**, see [Back to Codex](#back-to-codex) |
 | Matchmaker (`pairmatch`) | 32 card pictures | painted, merged |
 | Common Ground (`commonground`) | 91 objects | painted, merged |
 
@@ -177,6 +177,8 @@ The rings round finds, the red cross on a miss, the lighthouse beam, rain, light
 the win, and all text. The bases stay calm so these read on top.
 
 # Back to Codex
+
+**26 Dec 2026** — Repainted the 17 details below in their existing boxes. The three bases and 19 other changes are unchanged. Checked the 39 files at their declared sizes and inspected the composites. The original brief follows for review.
 
 **17 changes of Double Take to repaint. Nothing else** (Joe, 24 Dec 2026): the three `base.webp` files are good and stay exactly
 as they are, and so do the other 19 changes.

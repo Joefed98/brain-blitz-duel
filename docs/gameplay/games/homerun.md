@@ -12,11 +12,13 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Build an innings through hits, walks and scored runs.
+**Agreed** · Build three short innings through hits, walks and scored runs, and keep your outs (26 December 2026).
 
 ## Keep
 
-**Agreed** · One innings, 117 seconds or three outs. One swipe is the swing (23 December 2026, `homerunRev` 9; Contact and Power buttons before it): its direction, timing and speed, or leave. Keep strikes, fouls, catches, four-ball walks, three-strike outs, moving fielders, highlighted gaps and automatic base running. Replay pitches in Practice.
+**Trial** · 26 December 2026 (`homerunRev` 10, the outside review): three innings of exactly 25 seconds in an 80-second run, nine pitches in each on the same ticks for everyone. The bases, the count and the outs start again together at each bell. The third out clears the bases, and so does every out after it, but the batting goes on. Before it, one innings of 117 seconds or three outs.
+
+**Agreed** · One swipe is the swing (23 December 2026, `homerunRev` 9; Contact and Power buttons before it): its direction, timing and speed, or leave. Keep strikes, fouls, catches, four-ball walks, three-strike outs, moving fielders, highlighted gaps and automatic base running. Replay pitches in Practice.
 
 ## Cut
 
@@ -29,6 +31,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Add
 
 **Agreed** · Highlight field gaps and let Practice replay pitches.
+
+**Trial** · 26 December 2026: a ball outside the zone that is hit fair pops up for an out, so leaving it is a real choice.
 
 ## Controls
 
@@ -49,15 +53,17 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Agreed** · Successful hit or walk 5 to 50. Each run 15 to 150. A grand slam earns up to 65 subject to caps. No separate home run, perfect, gap or leave bonus. Test smooth swipes alone, full swipes alone and early finishes.
+**Trial** · 26 December 2026: each run 10 to 110, each hit or walk 3 to 45, and 5 for each of the three outs still in hand at each bell, to 45, in an innings with a swing in it. Before it a hit or walk was 5 to 50 and a run 15 to 150.
+
+**Agreed** · No separate home run, perfect, gap or leave bonus. Test smooth swipes alone, full swipes alone and early finishes.
 
 ## At time or failure
 
-**Agreed** · Stop at the out limit or time. Keep credited runs, hits and walks.
+**Agreed** · Stop at the third bell (26 December 2026). Keep credited runs, hits and walks.
 
 ## Open details
 
-**Trial** · Prove 10 runs plus 10 credited hits or walks in the same innings before time or 3 outs. If the run target changes, rebalance all 150 run points.
+**Trial** · Whether 11 runs, 15 hits and walks and nine outs left is the right 200, from real scores.
 
 ## Mode fit
 

@@ -22,7 +22,7 @@ import {
 } from "../src/lib/arcade/mahjong";
 import { MAHJONG_HOLD_MS, mahjongBridgeBox, mahjongNewView, mahjongPartner, mahjongPreview } from "../src/lib/arcade/mahjong.renderer";
 import { cardsDemoPlays, cardsDemoTeaches } from "../src/lib/duel/cardsDemoRules";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeSubmission } from "../src/lib/duel/grade";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -31,6 +31,9 @@ import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server"
 import { challengesFor, evaluateChallenge, goalMet } from "../src/lib/duel/practiceChallenges";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { mahjongOlderStampsSum } from "./cards/mahjongOlderStamps";
+
+// Since 26 Dec 2026 rooms deal mahjongRev 7 (scripts/mahjong-two-check.ts): this check reads mahjongRev 6's deal and help.
+setDealPin("arcadePreB", true);
 
 const LEVELS: MahjongBridgeLevel[] = ["easy", "normal", "hard", "expert"];
 const failures: string[] = [];

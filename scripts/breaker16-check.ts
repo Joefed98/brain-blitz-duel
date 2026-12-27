@@ -2,8 +2,8 @@
  * Breaker brkRev 16 (22 Dec 2026, the gameplay record; docs/arcade-standard/breaker.md "brkRev 16"):
  *
  *  1. the deal: every seed of every level's list (breakerDealV16.server.ts) scores exactly 200 through the server replay by
- *     play inside a player's limits (0.25 s to react, 0.15 s between taps, the paddle at 600 px a second); rooms deal their
- *     level's list on brkRev 16 (four processes side by side);
+ *     play inside a player's limits (0.25 s to react, 0.15 s between taps, the paddle at 600 px a second); rooms dealt their
+ *     level's list on brkRev 16 until brkRev 17 (the pin breakerPreLaunch deals it; four processes side by side);
  *  2. the walls: each level's bricks by their hits, its open lanes, its four powers and its sliding rows;
  *  3. the charge: made only by a settled paddle, reset by moving, through three standard bricks or double on the first
  *     tougher one, each ball its own;
@@ -12,7 +12,7 @@
  *  5. the last ball: a life and the queue go, the clock runs, the launch by itself after 3 s, zero lives end the run;
  *  6. never flat: no ball flies flatter than the paddle's 60 degrees, however long it plays;
  *  7. the score and the replay: 180 / 10 / 10, damage only inside the 90 s, the server's own score, a changed checkpoint
- *     caught, the levels' table is the registry's.
+ *     caught, the levels' table is frozen (the registry shows brkRev 17's, breaker-launch-check).
  *
  *   bun scripts/breaker16-check.ts
  */
@@ -22,7 +22,7 @@ import {
   BRK16_AUTO_TICKS, BRK16_DOUBLE, BRK16_LASER, BRK16_POWERS, BRK16_SETTLE_TICKS, BRK16_TRIPLE, BRK_BALL_R_FP, BRK_BRICK_W, BRK_CHECKPOINT_INTERVAL, BRK_REV_CHARGE, BRK_ROW_PITCH, BRK_RUN_TICKS,
   BRK_V9_COLS, BRK_WALL_Y, breakerGameFor, brk16Bricks, brk16Next, brk16Parts, brk16Removed, brkCheckpoint, brkPaddleY, brkWallXOf, type BrkBall, type BrkState,
 } from "../src/lib/arcade/breaker";
-import { BREAKER16_LEVELS } from "../src/lib/arcade/retroLevels";
+import { BREAKER16_LEVELS, type BREAKER17_LEVELS } from "../src/lib/arcade/retroLevels";
 import { generateBreaker } from "../src/lib/duel/arcade.server";
 import { withDealOptions } from "../src/lib/duel/dealEra";
 import { encodeBreakerRun, replayBreakerRun } from "../src/lib/duel/breaker";
@@ -85,8 +85,8 @@ LEVELS.forEach((level, i) => {
   for (const p of proofs[i]!) ok(p.score === 200 && !p.flagged && p.human, `${level} deal seed ${p.seed}: the oracle's run scores ${p.score} through the server replay, inside the limits`);
   console.log(`  ${level}: ${list.length} deal seeds, every one 200 through the server replay, the slowest at ${(Math.max(...proofs[i]!.map((p) => p.end)) / 60).toFixed(1)} s`);
   for (let k = 0; k < 4; k++) {
-    const d = generateBreaker(level);
-    ok(d.brkRev === 16 && list.includes(d.seed), `${level}: rooms deal one of the level's proved seeds on brkRev 16`);
+    const d = withDealOptions({ pins: ["breakerPreLaunch"] }, () => generateBreaker(level));
+    ok(d.brkRev === 16 && list.includes(d.seed), `${level}: the pin breakerPreLaunch deals one of the level's proved seeds on brkRev 16`);
   }
 });
 ok(withDealOptions({ pins: ["breakerPreCharge"] }, () => generateBreaker("normal")).brkRev === 15, "the pin breakerPreCharge deals brkRev 15 as before");
@@ -273,7 +273,11 @@ for (const level of LEVELS) {
   // The stored powers and the charge are part of the checksum.
   const sum = (o: Partial<BrkState>) => brkCheckpoint({ ...s, ...o }).checksum;
   ok(new Set([sum({}), sum({ queue: [0, 2, 0, 1] }), sum({ settle: 7, settleX: 3 }), sum({ balls: s.balls.map((b) => ({ ...b, c: (b.c ?? 0) + 1 })) })]).size === 4, "the checkpoint covers the powers, the settle and the charge");
-  for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["breaker"]!.levels[level]!.settings) === JSON.stringify(BREAKER16_LEVELS[level]), `${level}: the registry's settings are the sim's`);
+  for (const level of ["easy", "hard", "expert"] as const) {
+    // brkRev 17's table (the registry's now) is this one with its own charge.
+    const { settle, ridePct, ...walls } = GAME_LEVELS["breaker"]!.levels[level]!.settings as unknown as (typeof BREAKER17_LEVELS)[Level];
+    ok(JSON.stringify(walls) === JSON.stringify(BREAKER16_LEVELS[level]) && !!settle && !!ridePct, `${level}: the registry's settings are the sim's, the charge aside`);
+  }
 }
 
 if (failures.length) {

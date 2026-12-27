@@ -21,7 +21,7 @@ export interface FollowWatch {
 /**
  * The watcher (stage 3 PR 8; watch.ts): while `seat` is set, this phone names it in its live packet (state.ts) and joins
  * that seat's Follow topic, feeding what arrives into a FollowSim built from the round's puzzle. Returns a ref the view's
- * frame loop reads (no re-render per chunk) and whether anything has arrived. Nothing in the final round.
+ * frame loop reads (no re-render per chunk) and whether anything has arrived. Nothing in a dark round (the last, unless a party room shows it: ../lastRound.ts).
  */
 export function useFollowWatch(
   roomId: string | null,
@@ -29,13 +29,14 @@ export function useFollowWatch(
   roundCount: number,
   seat: number | null,
   puzzle: PuzzleData | null,
+  dark = liveDark(round, roundCount),
 ): { watch: React.MutableRefObject<FollowWatch>; heard: boolean } {
   const watch = useRef<FollowWatch>({ sim: null, receivedAt: 0, heard: false });
   const [heard, setHeard] = useState(false);
   useEffect(() => {
     watch.current = { sim: null, receivedAt: 0, heard: false };
     setHeard(false);
-    if (!roomId || seat === null || !puzzle || liveDark(round, roundCount)) return;
+    if (!roomId || seat === null || !puzzle || dark) return;
     const topic = followTopic(roomId, round, false, seat);
     const sim = FollowSim.for(puzzle);
     if (!topic || !sim) return;
@@ -61,7 +62,7 @@ export function useFollowWatch(
       close?.();
       setFollowing(null);
     };
-  }, [roomId, round, roundCount, seat, puzzle]);
+  }, [roomId, round, dark, seat, puzzle]);
   return { watch, heard };
 }
 

@@ -13,6 +13,7 @@ import type {
 } from "@/lib/duel/types";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import type { MovesView } from "@/lib/duel/moves";
+import type { LookoutClue } from "@/lib/duel/wordPlay/lookoutClues";
 
 /**
  * Per-type detail sent with a submission. Correctness and score are worked out
@@ -35,7 +36,7 @@ export type CheckWord = (
   found: string[],
   /** Word Hunt only: the traced path, re-walked on the server. */
   path?: number[],
-) => Promise<{ valid: boolean; points: number; word: string; reason?: string; bonus?: boolean; line?: { lengths: number[]; bonusAt: number }; /** Nucleus wordsmithRev 8: nothing left to make. */ stuck?: boolean }>;
+) => Promise<{ valid: boolean; points: number; word: string; reason?: string; bonus?: boolean; line?: { lengths: number[]; bonusAt: number }; /** Nucleus wordsmithRev 8: nothing left to make. */ stuck?: boolean; /** Lookout wordSearchRev 9: what the words found have earned of the message. */ clue?: LookoutClue }>;
 
 /** Strikeout, Cryptogrid and Swapword: the server replays every move so far (null = no answer, e.g. round over). */
 export type CheckMoves = (moves: string) => Promise<MovesView | null>;

@@ -7,8 +7,14 @@
  * The stored puzzle keeps `pyramids` (A and B of the first pair, then of the second) and adds `pairs`: each pair's links
  * and, on Expert, `common` (one tray for both pyramids, kept on A). Shared by phone and server, pure. The Trial numbers
  * are the constants and PYRAMID_PAIR_LEVELS.
+ *
+ * `depthRev` 5 (26 Dec 2026, "Game changes, Puzzles A"): one pair in place of two, on a 70 s clock, both pyramids always
+ * at full size and a shared stone shown in both the moment it is over either. From Normal up the pair leans both ways: two
+ * links, and each pyramid settles the one the other needs (PYRAMID_ONE_LEVELS). The log, the replay and the scoring's
+ * shape are depthRev 4's.
  */
 import type { Level } from "../levels/levels";
+import { puzzlesANumbersLive } from "./puzzlesA";
 import { npCells, npSeams, npSumState, npIndex } from "./numberPyramid";
 import { stripTimeline } from "./standard/timeline";
 import type { NumberPyramidPuzzleData } from "./types";
@@ -47,6 +53,17 @@ export const PYRAMID_PAIR_LEVELS: Readonly<Record<Level, PyramidPairLevel>> = {
   hard: { clockS: 120, fullByS: 90, rows: [5, 4], bottom: [4, 16], empty: [9, 5], links: 2, decoys: [1, 1] },
   expert: { clockS: 120, fullByS: 90, rows: [5, 4], bottom: [8, 30], empty: [9, 5], links: 2, decoys: [2, 1], common: true },
 };
+
+/** depthRev 5's stamp and levels: one pair, 70 s. */
+export const PYRAMID_REV_ONE = 5;
+export const PYRAMID_ONE_LEVELS: Readonly<Record<Level, PyramidPairLevel>> = {
+  easy: { clockS: 70, fullByS: 40, rows: [4, 4], bottom: [1, 9], empty: [3, 5], links: 1, decoys: [0, 0] },
+  normal: { clockS: 70, fullByS: 45, rows: [5, 4], bottom: [2, 12], empty: [7, 5], links: 2, decoys: [1, 1] },
+  hard: { clockS: 70, fullByS: 50, rows: [5, 4], bottom: [4, 16], empty: [9, 5], links: 2, decoys: [1, 1] },
+  expert: { clockS: 70, fullByS: 50, rows: [5, 4], bottom: [8, 30], empty: [9, 5], links: 2, decoys: [2, 1], common: true },
+};
+/** The levels of the pairs dealt now. */
+export const pyramidPairLevels = () => (puzzlesANumbersLive() ? PYRAMID_ONE_LEVELS : PYRAMID_PAIR_LEVELS);
 
 /** A linked brick: its cell in A, its cell in B, and the pyramid whose tray holds its stone (0 = A, 1 = B). */
 export interface NpLink {

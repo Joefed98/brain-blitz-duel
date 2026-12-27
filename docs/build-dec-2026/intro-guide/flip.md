@@ -1,6 +1,6 @@
 # Roofbound (`flip`)
 
-Action · 60 s clock · Easy, Normal, Hard, Expert · written for `flipRev` 16 and the signed December look
+Action · 60 s clock · Easy, Normal, Hard, Expert · written for `flipRev` 17 and the signed December look
 
 ## 1. How to play
 
@@ -14,11 +14,11 @@ Action · 60 s clock · Easy, Normal, Hard, Expert · written for `flipRev` 16 a
 
 **Score well**
 - In the air you pass over everything. Only what you land on or run into can hurt.
-- Land on the short gold stretch in a gate for extra points, then leave before it ends.
+- Land on the short gold stretch in a gate for extra points, then leave before it ends. It turns the next gate: harder, with a second gold landing at its end.
 - Blue crystal makes your next crossing quick. Grey rough rock makes it long and slow.
 - Cracked tan rock breaks soon after you land. Move again at once.
 
-**Scoring:** Clean gates 160, 4 for each gate without a crash. Gold landings 40, 4 more in a clean gate, the first 10 count.
+**Scoring:** Clean gates 120, 3 for each gate without a crash. Gold landings 80, 4 more in a clean gate, the first 20 count.
 
 **Levels**
 - Easy: two walls are clear at every gate, and the gold is long.
@@ -53,19 +53,20 @@ Action · 60 s clock · Easy, Normal, Hard, Expert · written for `flipRev` 16 a
 
 ## 2. Intro demo
 
-Normal deal, about 19 s, then loops. This demo is the only place the controls are taught: the play screen shows no buttons and no words. Show a thumb mark on each tap and a trail for each swipe.
+Normal deal, about 15 s, then loops. This demo is the only place the controls are taught: the play screen shows no buttons and no words. Show a thumb mark on each tap and a trail for each swipe.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
 | 1. Flip | He runs at spikes on the floor, a thumb taps, he crosses to the roof and runs through the gate | Tap to cross over | 4 |
 | 2. Side wall | Roof and floor are blocked ahead, a thumb swipes left and he lands on the clear left wall | Swipe to a side wall | 4 |
 | 3. Gold | A gate has gold on one wall between two rows of spikes. He lands on it and taps off before it ends | Land on gold for extra points | 4 |
-| 4. Rock | From grey rough rock a tap sends him on a long slow crossing over spikes on every wall | Grey rock: a long crossing | 4 |
-| 5. Crash | A late tap: he hits spikes, the gate is lost, and he is carried to a clear wall and runs on | A crash costs that gate only | 3 |
+| 4. The turned gate | That gold turned the gate behind it: he crosses twice more and lands on gold at its end | It turns the next gate: gold again | 2 |
+| 5. Rock | From grey rough rock a tap sends him on a long slow crossing over spikes on every wall | Grey rock: a long crossing | 4 |
+| 6. Crash | A late tap: he hits spikes, the gate is lost, and he is carried to a clear wall and runs on | A crash costs that gate only | 3 |
 
 Hard and Expert add: gates of up to three rows, so the next flip follows at once.
 
-**Needs:** one new recording on `flipRev` 16, played in clips. The demo draws the thumb mark and swipe trail; play does not.
+**Needs:** one recording on `flipRev` 17, played in clips. The demo draws the thumb mark and swipe trail; play does not.
 
 ## 3. Rules page lines (`docs/gameplay/games/flip.md`)
 

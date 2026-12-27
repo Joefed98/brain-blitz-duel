@@ -16,6 +16,9 @@
  * Every row keeps the stored line it came from (`line`), so a check can prove no stored line is lost.
  */
 
+/** The row for what a room's own finishing order added to a score or took from it (lib/live/crowd/scores.ts). */
+export const ORDER_ROW = "Finishing order";
+
 export interface BreakdownRow {
   /** The stored line this row was read from (exactly as stored). */
   line: string;
@@ -459,7 +462,7 @@ export function foldedLine(rows: readonly BreakdownRow[]): string {
 
 /** A puzzle's stored parts as sheet rows (storedScoreParts): what the stored line "150 + 22 speed + 4 par" says. */
 export function puzzlePartRows(
-  parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string },
+  parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string; order?: number },
   score: number,
   finishMax: number | null,
 ): BreakdownRow[] {
@@ -474,7 +477,7 @@ export function puzzlePartRows(
   const sum = rows.reduce((a, r) => a + (r.points ?? 0), 0);
   if (sum !== score) {
     const capped = sum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
-    rows.push({ line: "", kind: capped ? "cap" : "adjust", name: capped ? `Capped at ${BREAKDOWN_CAP}` : "Rounding", detail: null, points: score - sum, max: null });
+    rows.push({ line: "", kind: capped ? "cap" : "adjust", name: capped ? `Capped at ${BREAKDOWN_CAP}` : parts.order ? ORDER_ROW : "Rounding", detail: null, points: score - sum, max: null });
   }
   rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: BREAKDOWN_CAP });
   return rows;

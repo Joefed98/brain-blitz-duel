@@ -18,7 +18,7 @@
  *     and after each draw, and the score, final tick and flag equal replayDownhillRun's.
  *  4. The switch: Downhill has a view in THREE_VIEWS, and three.js is imported by none of the light modules (the layout
  *     and the HUD).
- *  5. downhillRev 3's camera (the signed drawing, sports direction-fix/downhill, 23 Dec 2026), at every metre of 12
+ *  5. downhillRev 3 and 4's camera (the signed drawing, sports direction-fix/downhill, 23 Dec 2026), at every metre of 12
  *     dealt courses a level, in the 2D view and the 3D one (standing, tucked, in a push): the snow line ahead sits in the
  *     top quarter of the world, below the HUD's strip; the skier's boots stand in the lower part, always on screen; the
  *     next 20 to 60 m of snow lie between the two; the tip never turns fast; and its gates keep to the bounds rule.
@@ -27,11 +27,12 @@
  */
 import { readFileSync } from "node:fs";
 import { Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, type Object3D } from "three";
-import { downhillGameFor, downhillPlan, downhillPlanV3, downhillPoles, DOWNHILL_LEVELS_V3, DOWNHILL_REV, DH_CHECKPOINT_INTERVAL, DH_START_X, DOWNHILL_LEVELS, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillGameFor, downhillPlan, downhillPlanV3, downhillPlanV4, downhillPoles, DOWNHILL_LEVELS_V3, DOWNHILL_LEVELS_V4, DOWNHILL_REV, DOWNHILL_REV_V3, DH_CHECKPOINT_INTERVAL, DH_START_X, DOWNHILL_LEVELS, type DownhillState } from "../src/lib/arcade/downhill";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { dv3Skyline, dvHill, DV3_CAM, DV3_HORIZON_MAX, DV_FLAT, DV_H, DV_HUD_H, downhillCam, type DvHill } from "../src/lib/arcade/downhillView";
 import { project as project2 } from "../src/lib/arcade/chaseCam";
 import { DOWNHILL3_DEAL } from "../src/lib/duel/downhillDealV3.server";
+import { DOWNHILL4_DEAL } from "../src/lib/duel/downhillDealV4.server";
 import { DOWNHILL_DEALS } from "../src/lib/duel/downhillDeal.server";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
@@ -302,8 +303,11 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
   else fail(`switch: three.js imported by ${heavy.join(", ")}`);
 }
 
-// ------------------------------------------------------------------------------------------------- 5. downhillRev 3's camera
-{
+// ------------------------------------------------------------------------------------------------- 5. downhillRev 3 and 4's camera
+for (const { rev, deal, plan: planOf, levels, metres } of [
+  { rev: DOWNHILL_REV_V3, deal: DOWNHILL3_DEAL, plan: downhillPlanV3, levels: DOWNHILL_LEVELS_V3, metres: 1700 },
+  { rev: DOWNHILL_REV, deal: DOWNHILL4_DEAL, plan: downhillPlanV4, levels: DOWNHILL_LEVELS_V4, metres: 1050 },
+]) {
   const LEVELS = ["easy", "normal", "hard", "expert"] as const;
   const W = 390;
   const deg = 180 / Math.PI;
@@ -320,10 +324,10 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
     let between = true;
     let turn = 0;
     let measured = 0;
-    for (const level of LEVELS) for (const seed of DOWNHILL3_DEAL[level].slice(0, 12)) {
-      const hill = dvHill(downhillPlanV3(seed, level));
+    for (const level of LEVELS) for (const seed of deal[level].slice(0, 12)) {
+      const hill = dvHill(planOf(seed, level));
       let tip: number | null = null;
-      for (let z = 0; z <= 1700; z++) {
+      for (let z = 0; z <= metres; z++) {
         let row: (d: number) => number;
         let eye: number;
         let back: number;
@@ -357,18 +361,18 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
       }
     }
     const say = `${name}: snow line ${line.map((v) => v!.toFixed(0)).join(" to ")} px, boots ${boots.map((v) => v!.toFixed(0)).join(" to ")} px of ${DV_H}, tip turning at most ${turn.toFixed(2)}° a metre (${measured} places)`;
-    if (line[0]! >= DV_HUD_H && line[1]! <= DV3_HORIZON_MAX && boots[0]! >= DV_H * 0.55 && boots[1]! <= DV_H * 0.85 && between && turn <= 0.4) pass(`rev 3 camera, ${say}`);
-    else fail(`rev 3 camera, ${say}${between ? "" : "; the next 60 m of snow are not between them"}`);
+    if (line[0]! >= DV_HUD_H && line[1]! <= DV3_HORIZON_MAX && boots[0]! >= DV_H * 0.55 && boots[1]! <= DV_H * 0.85 && between && turn <= 0.4) pass(`rev ${rev} camera, ${say}`);
+    else fail(`rev ${rev} camera, ${say}${between ? "" : "; the next 60 m of snow are not between them"}`);
   }
 
   let n = 0;
   let worst = 0;
   for (const level of LEVELS) {
-    const plan = downhillPlanV3(DOWNHILL3_DEAL[level][0]!, level);
-    const lv = DOWNHILL_LEVELS_V3[level];
+    const plan = planOf(deal[level][0]!, level);
+    const lv = levels[level];
     const hill = dvHill(plan);
     const scene = new Scene();
-    const world = buildMountain(scene, { gates: plan.gates, gold: plan.gold, finish: plan.finish, lv, hill, rev: DOWNHILL_REV }, null);
+    const world = buildMountain(scene, { gates: plan.gates, gold: plan.gold, finish: plan.finish, lv, hill, rev }, null);
     scene.updateMatrixWorld(true);
     for (let gi = 0; gi < plan.gates.length; gi += 2) for (const back of [7, 20]) for (const ease of [{ tuck: 0, push: 0 }, { tuck: 1, push: 0 }]) for (const size of SIZES) {
       const s = dh3dS(plan.gates[gi]!.y) - back;
@@ -387,8 +391,8 @@ const outside = (drawn: Rect, bound: Rect) => Math.max(bound.x0 - drawn.x0, draw
       });
     }
   }
-  if (n > 200 && worst <= TOL) pass(`rev 3 bounds: ${n} gate sides through its camera, each within ${worst.toFixed(2)} px of its bound (allowed ${TOL})`);
-  else fail(`rev 3 bounds: ${n} gate sides measured, worst ${worst.toFixed(2)} px (allowed ${TOL})`);
+  if (n > 200 && worst <= TOL) pass(`rev ${rev} bounds: ${n} gate sides through its camera, each within ${worst.toFixed(2)} px of its bound (allowed ${TOL})`);
+  else fail(`rev ${rev} bounds: ${n} gate sides measured, worst ${worst.toFixed(2)} px (allowed ${TOL})`);
 }
 
 if (failures) {

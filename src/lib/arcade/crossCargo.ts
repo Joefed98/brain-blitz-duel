@@ -15,6 +15,17 @@
  * damage-free deliveries 20 (4 each), completion speed 30 (all five delivered only).
  *
  * States are CrossState (`retro` keeps the drawn rows) plus `cargo`. Integer maths only.
+ *
+ * crossRev 19, the timetable (26 Dec 2026; docs/arcade-standard/cross.md "crossRev 19"): crossRev 18's crossings, walker,
+ * cargo and hits, on a 75 s clock, and every bay opens twice, at times dealt from the seed and fixed on the round's own
+ * clock. While a bay is open and still waiting for its cargo, a bridge of safe deck lies over the rows in front of it:
+ *
+ *  - nothing hits a walker on it, and there is no open space under it;
+ *  - a ship carries a walker past under it, unless the bridge is their cargo's own: that one takes them off the ship;
+ *  - a walker with no cargo stands still on it, and takes only that bay's cargo, from its ship as it passes below.
+ *
+ * Scoring (sums to 200): deliveries 50 (10 each), docking while the bay is open 85 (13, 15, 17, 19 and 21: each one worth
+ * more than the last), safe decks 30 (3 each), damage-free deliveries 15 (3 each), completion speed 20.
  */
 import type { Level } from "@/lib/levels/levels";
 
@@ -36,7 +47,7 @@ import {
   type CrossLane,
   type CrossState,
 } from "./cross";
-import { CROSS_CARGO_LEVELS, CROSS_CARGO_TUNING, type BeltRow } from "./crossCargoTuning";
+import { CROSS_CARGO_LEVELS, CROSS_CARGO_TUNING, CROSS_TIMETABLE, CROSS_TIMETABLE_LEVELS, type BeltRow } from "./crossCargoTuning";
 import { clampInt, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 
 export const CROSS_REV_CARGO = 18;
@@ -65,6 +76,32 @@ export const CROSS_CARGO_STD: StdSpec = {
 /** The core on its straight line: 20 a delivery. */
 export const CROSS_V18_BAND_CURVE = bandCurve([0, 5], [0, 100]);
 
+export const CROSS_REV_TIMETABLE = 19;
+export const CROSS_TIMETABLE_RUN_TICKS = CROSS_TIMETABLE.runSeconds * 60;
+/** What each pays; `open` for the first, second … fifth cargo docked at an open bay. */
+export const CROSS_TIMETABLE_POINTS = { dock: 10, open: [13, 15, 17, 19, 21], deck: 3, clean: 3, speed: 20 } as const;
+export const CROSS_TIMETABLE_STD: StdSpec = {
+  field: "crossRev",
+  rev: CROSS_REV_TIMETABLE,
+  parts: [
+    { key: "core", label: "Deliveries", max: 50, of: 5, item: "delivery", items: "deliveries", how: "10 each" },
+    { key: "open", label: "Open bays", max: 85, of: 5, item: "open bay", how: "13, 15, 17, 19 and 21 for docking while the bay is open, so each is worth more than the last" },
+    { key: "decks", label: "Safe decks", max: 30, of: 10, item: "deck", how: "3 for each of the two decks a journey, the second with cargo" },
+    { key: "clean", label: "Damage-free deliveries", max: 15, of: 5, item: "delivery", items: "deliveries", how: "3 for each delivery without losing a life" },
+    { key: "speed", label: "Completion speed", max: 20, of: 1, how: "for all five deliveries, less the longer you take" },
+  ],
+};
+/** Points for `n` cargoes docked at open bays. */
+export const cargoOpenPoints = (n: number): number => CROSS_TIMETABLE_POINTS.open.slice(0, n).reduce((a, b) => a + b, 0);
+export const CROSS_V19_BAND_CURVE = bandCurve([0, CROSS_CARGO_JOURNEYS], [0, 50]);
+
+/** One opening of a bay: open from tick `from` up to, not including, tick `to`. */
+export interface BayWindow {
+  bay: number;
+  from: number;
+  to: number;
+}
+
 /** What crossRev 18 adds to CrossState. */
 export interface CargoFields {
   /** The bay (0–4) this journey's cargo is for, or −1 with none yet. */
@@ -84,6 +121,21 @@ export interface CargoFields {
   protectUntil: number;
   /** Completion speed is full by this tick (the level's). */
   parTick: number;
+  /** crossRev 19: cargoes docked while their bay was open. */
+  open?: number;
+}
+
+/** The round's length of a cargo run's state. */
+export const cargoRunTicks = (s: Pick<CrossState, "timetable">): number => (s.timetable ? CROSS_TIMETABLE_RUN_TICKS : CROSS_CARGO_RUN_TICKS);
+/** Bay `bay`'s opening at this tick, if it is open then (crossRev 19). */
+export function bayWindowAt(table: readonly BayWindow[] | undefined, bay: number, tick: number): BayWindow | undefined {
+  return table?.find((w) => w.bay === bay && tick >= w.from && tick < w.to);
+}
+/** The bay whose bridge a walker stands on at this tick, or −1: open, and still waiting for its cargo. */
+export function bridgeAt(table: readonly BayWindow[] | undefined, bays: number, col: number, drift: number, tick: number): number {
+  if (!table) return -1;
+  const bay = crossBay(col, drift);
+  return bay >= 0 && !(bays & (1 << bay)) && bayWindowAt(table, bay, tick) ? bay : -1;
 }
 
 function lane(row: BeltRow, kind: number, speedPct: number, lengthPct: number, gapPx: number, flip: boolean, phase: number, syms?: number[]): CrossLane {
@@ -146,6 +198,50 @@ export function cargoCourses(seed: number, level: Level): { rng: number; courses
   return { rng, courses };
 }
 
+/** Whether the latest delivery was docked at an open bay (crossRev 19; display only). */
+export function dockedOpen(s: CrossState): boolean {
+  return s.crossings > 0 && !!bayWindowAt(s.timetable, s.dock ?? -1, s.crossStart - CROSS_CARGO_TUNING.waitTicks - CROSS_HOP_TICKS + 1);
+}
+
+/**
+ * crossRev 19's timetable, dealt after the crossings from the same stream: ten openings, two a bay. The first five follow
+ * one another a journey apart in a dealt order, so one order of deliveries meets them all; each bay's other opening falls
+ * at another time. The later an opening starts, the shorter it is.
+ */
+export function cargoTimetable(from: number, level: Level): { rng: number; windows: BayWindow[] } {
+  const T = CROSS_TIMETABLE;
+  const lv = CROSS_TIMETABLE_LEVELS[level];
+  let rng = from;
+  const draw = (n: number) => {
+    const d = rngBelow(rng, n);
+    rng = d.state;
+    return d.value;
+  };
+  const shuffled = () => {
+    const list = [0, 1, 2, 3, 4];
+    for (let i = 4; i > 0; i--) {
+      const j = draw(i + 1);
+      [list[i], list[j]] = [list[j]!, list[i]!];
+    }
+    return list;
+  };
+  const make = (bay: number, start: number): BayWindow => {
+    const length = lv.openTicks[0] - Math.trunc(((lv.openTicks[0] - lv.openTicks[1]) * start) / CROSS_TIMETABLE_RUN_TICKS);
+    return { bay, from: start, to: start + length };
+  };
+  const windows = shuffled().map((bay, k) => make(bay, lv.firstTick + k * lv.stepTicks + draw(T.jitterTicks)));
+  const slots = [0, 1, 2, 3, 4].map((i) => T.otherFrom + i * T.otherStep + draw(T.jitterTicks));
+  // Which opening each slot's bay is taken from: the draw that keeps a bay's two openings furthest apart.
+  let best = { gap: -1, order: [0, 1, 2, 3, 4] };
+  for (let tries = 0; tries < T.shuffles; tries++) {
+    const order = shuffled();
+    const gap = Math.min(...order.map((k, i) => Math.abs(windows[k]!.from - slots[i]!)));
+    if (gap > best.gap) best = { gap, order };
+  }
+  slots.forEach((start, i) => windows.push(make(windows[best.order[i]!]!.bay, start)));
+  return { rng, windows: windows.sort((a, b) => a.from - b.from || a.bay - b.bay) };
+}
+
 const mod = (v: number, m: number) => ((v % m) + m) % m;
 
 /** The bay symbol (0–4) of the ship under this point, or −1 over open space. */
@@ -155,13 +251,14 @@ export function cargoShipAt(def: CrossLane, xFp: number, rel: number): number {
   return def.syms?.[mod(Math.floor(along / def.period), CROSS_CARGO_JOURNEYS)] ?? -1;
 }
 
-const built = new Map<string, { rng: number; courses: CrossCourse[] }>();
+const built = new Map<string, { rng: number; courses: CrossCourse[]; windows?: BayWindow[] }>();
 
-function initCargo(seed: number, level: Level): CrossState {
-  const id = `${level}:${seed | 0}`;
+function initCargo(seed: number, level: Level, timed: boolean): CrossState {
+  const id = `${timed ? CROSS_REV_TIMETABLE : CROSS_REV_CARGO}:${level}:${seed | 0}`;
   let deal = built.get(id);
   if (!deal) {
     deal = cargoCourses(seed, level);
+    if (timed) deal = { ...deal, ...cargoTimetable(deal.rng, level) };
     if (built.size >= 16) built.clear();
     built.set(id, deal);
   }
@@ -185,7 +282,7 @@ function initCargo(seed: number, level: Level): CrossState {
     hitThisCrossing: false,
     ghost: false,
     hitTick: -1000,
-    rev: CROSS_REV_CARGO,
+    rev: timed ? CROSS_REV_TIMETABLE : CROSS_REV_CARGO,
     band: 1,
     acted: 0,
     wide: 1,
@@ -196,12 +293,17 @@ function initCargo(seed: number, level: Level): CrossState {
     dock: 0,
     banked: 0,
     lv: { lives: lv.lives } as NonNullable<CrossState["lv"]>,
-    cargo: { carrying: -1, bays: 0, order: 0, decks: 0, first: 0, second: 0, safe: 0, protectUntil: 0, parTick: lv.parSeconds * 60 },
+    cargo: {
+      carrying: -1, bays: 0, order: 0, decks: 0, first: 0, second: 0, safe: 0, protectUntil: 0,
+      parTick: (timed ? CROSS_TIMETABLE_LEVELS[level].parSeconds : lv.parSeconds) * 60,
+      ...(timed ? { open: 0 } : {}),
+    },
+    ...(deal.windows ? { timetable: deal.windows } : {}),
   };
 }
 
 function isOver(s: CrossState): boolean {
-  return s.dead || s.crossings >= CROSS_CARGO_JOURNEYS || s.tick >= CROSS_CARGO_RUN_TICKS;
+  return s.dead || s.crossings >= CROSS_CARGO_JOURNEYS || s.tick >= cargoRunTicks(s);
 }
 
 function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
@@ -243,6 +345,8 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
       s.lane += s.hopDir;
       if (s.lane > ROWS) {
         s.dock = c.carrying;
+        // The bay counts as it was when the last hop set off.
+        if (c.open !== undefined && bayWindowAt(s.timetable, c.carrying, tick - CROSS_HOP_TICKS + 1)) c.open += 1;
         c.bays |= 1 << c.carrying;
         c.order = c.order * 6 + c.carrying + 1;
         c.carrying = -1;
@@ -281,15 +385,18 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
     } else {
       const def = lanes[s.lane - 1]!;
       const x = crossColumnCentreFp(s.col) + (s.drift ?? 0);
+      const bridge = bridgeAt(s.timetable, c.bays, s.col, s.drift ?? 0, tick);
       let hit = false;
       if (def.kind === CROSS_KIND_BUS) {
         const symbol = cargoShipAt(def, x, rel);
-        if (symbol < 0) hit = true;
+        if (bridge >= 0 && (symbol < 0 || c.carrying < 0 || c.carrying === bridge)) {
+          if (symbol === bridge) c.carrying = bridge;
+        } else if (symbol < 0) hit = true;
         else {
           s.riding = 1;
           if (c.carrying < 0 && !(c.bays & (1 << symbol))) c.carrying = symbol;
         }
-      } else hit = tick > c.protectUntil && crossBlocked(def, x, rel, CROSS_CARGO_TUNING.halfPx * 256);
+      } else hit = bridge < 0 && tick > c.protectUntil && crossBlocked(def, x, rel, CROSS_CARGO_TUNING.halfPx * 256);
       if (hit) {
         s.lives -= 1;
         s.hitTick = tick;
@@ -309,7 +416,7 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
       }
     }
   }
-  if (tick >= CROSS_CARGO_RUN_TICKS) s.endedTick = tick;
+  if (tick >= cargoRunTicks(s)) s.endedTick = tick;
   return s;
 }
 
@@ -318,6 +425,19 @@ export function cargoScore(s: CrossState): StdBreakdown {
   const done = s.crossings >= CROSS_CARGO_JOURNEYS;
   const p = CROSS_CARGO_POINTS;
   const n = CROSS_CARGO_JOURNEYS;
+  if (s.timetable) {
+    const q = CROSS_TIMETABLE_POINTS;
+    return {
+      core: stdLine(q.dock * n, s.crossings, n),
+      features: {
+        open: cargoOpenPoints(c.open ?? 0),
+        decks: stdLine(q.deck * 2 * n, c.first + c.second, 2 * n),
+        clean: stdLine(q.clean * n, s.clean, n),
+        speed: done ? stdSpeedInt(q.speed, s.endedTick, c.parTick, CROSS_TIMETABLE_RUN_TICKS) : 0,
+      },
+      penalty: 0,
+    };
+  }
   return {
     core: stdLine(p.dock * n, s.crossings, n),
     features: {
@@ -332,26 +452,27 @@ export function cargoScore(s: CrossState): StdBreakdown {
 
 export function cargoBandParts(s: CrossState): BandParts {
   const n = s.crossings;
-  return stdBandParts(CROSS_CARGO_STD, cargoScore(s), n, `${n} of ${CROSS_CARGO_JOURNEYS} deliveries`, n >= CROSS_CARGO_JOURNEYS);
+  return stdBandParts(s.timetable ? CROSS_TIMETABLE_STD : CROSS_CARGO_STD, cargoScore(s), n, `${n} of ${CROSS_CARGO_JOURNEYS} deliveries`, n >= CROSS_CARGO_JOURNEYS);
 }
 
-const games = new Map<Level, ArcadeGame<CrossState, ArcadeInputEvent | null>>();
-/** crossRev 18 at a level (Normal when none). */
-export function crossCargoGameFor(level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<CrossState, ArcadeInputEvent | null>>();
+/** crossRev 18, or 19 with `timed`, at a level (Normal when none). */
+export function crossCargoGameFor(level?: Level | null, timed = false): ArcadeGame<CrossState, ArcadeInputEvent | null> {
   const at = level ?? "normal";
-  let game = games.get(at);
+  const id = `${at}:${timed}`;
+  let game = games.get(id);
   if (!game) {
     game = {
       key: "cross",
-      runTicks: CROSS_CARGO_RUN_TICKS,
-      init: (seed) => initCargo(seed, at),
+      runTicks: timed ? CROSS_TIMETABLE_RUN_TICKS : CROSS_CARGO_RUN_TICKS,
+      init: (seed) => initCargo(seed, at, timed),
       step,
       isOver,
       score: (s) => stdTotal(cargoScore(s), !!s.acted),
       draw: crossGame.draw,
       inputRanges: CROSS_INPUT_RANGES,
     };
-    games.set(at, game);
+    games.set(id, game);
   }
   return game;
 }

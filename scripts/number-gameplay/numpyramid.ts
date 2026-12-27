@@ -23,7 +23,7 @@ import { deal, eq, FULL, gradePlay, LEVELS, ok, partsAdd, type Draft } from "./l
 const paced = (events: readonly string[], endMs: number): Draft[] => events.map((_, i) => ({ answer: events.slice(0, i + 1).join(","), atMs: Math.round(((i + 1) * endMs) / events.length) }));
 
 /** One true filling of a pyramid: its values, and the stones it takes (a linked brick's apart). */
-interface Fill {
+export interface Fill {
   values: number[];
   own: Map<number, number>;
 }
@@ -32,7 +32,7 @@ interface Fill {
  * Every true filling of one pyramid, by trying every bottom row left to right (nothing shared with the deal's solver).
  * An empty brick takes a stone of its own tray, a linked one a stone of its source tray.
  */
-function fillings(board: NpPairBoard, side: Side): Fill[] {
+export function fillings(board: NpPairBoard, side: Side): Fill[] {
   const rows = board.rows[side];
   const linked = new Set(board.links.map((l) => (side ? l.b : l.a)));
   const trayOf = (cell: number) => board.owner(board.slot(side, cell)) ?? 0;
@@ -90,7 +90,7 @@ function fillings(board: NpPairBoard, side: Side): Fill[] {
 }
 
 /** The pair's joint answers: two fillings that agree on every link and don't want the same stone twice. */
-function joint(board: NpPairBoard, a: readonly Fill[], b: readonly Fill[]): number {
+export function joint(board: NpPairBoard, a: readonly Fill[], b: readonly Fill[]): number {
   let n = 0;
   for (const x of a)
     for (const y of b) {

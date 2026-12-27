@@ -52,6 +52,17 @@ Normal deal, about 16 s, then loops. It uses the fixed intro example: a first li
 
 **Needs:** one new recording on `ballparkRev` 2 with the new look, played in clips (a cut before stage 3). The true spots show for 1.5 s in play, so stage 3 holds that picture longer. Today's saved demo is on `ballparkRev` 2 but plays on the old screen.
 
+### On `ballparkRev 3` (26 Dec 2026)
+
+This replaces the table above; recorded in `scripts/staged-demos/games/numline.ts`.
+
+| What the demo does | Caption |
+|---|---|
+| 4/5 is placed | Drag to the spot, tap Place |
+| The mark at 0.73 is named and stays on the ruler with its value | Then name the marked spot |
+| The last number is placed and the true spots open | See how close you were |
+| The ruler changes to 0 to 100 | New line, new scale |
+
 ## 3. Rules page lines (`docs/gameplay/games/numline.md`)
 
 1. Scoring: missing, the clock and the full speed times. Add under the table.

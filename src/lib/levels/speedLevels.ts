@@ -1,4 +1,6 @@
 import { speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
+import { ASCEND_ROW_CLOCKS, ASCEND_ROW_LEVELS } from "@/lib/duel/ascendRows";
+import { puzzlesALive } from "@/lib/duel/puzzlesA";
 import { speedPreAgreedPinned } from "@/lib/duel/speedGameplay";
 /**
  * The Speed games' levels (the Speed overhaul, stage 3, 15 Nov 2026; docs/design/speed-art/README.md "Levels"): each
@@ -321,8 +323,36 @@ export function speedLevelLine(type: string, level: string): string | null {
   if (type === "whack" && !speedPreRedesignPinned()) return WHACK_LAWN_LEVEL_LINES[level];
   // clayRev 14 (the agreed gameplay, 22 Dec 2026): Pull!'s mixed launches.
   if (type === "clayshoot" && !speedPreAgreedPinned()) return PULL_AGREED_LEVEL_LINES[level];
+  // ascendRev 3 (26 Dec 2026, ascendRows.ts): Ascend's lit rows.
+  if (type === "numhunt" && puzzlesALive()) return ASCEND_ROW_LEVEL_LINES[level];
   return SPEED_LEVEL_LINES[type]?.[level] ?? null;
 }
+
+const every = (count: 32 | 40) => ASCEND_ROW_LEVELS[count].moveMs / 1000;
+const ASCEND_ROW_LEVEL_LINES = {
+  easy: "Easy: 16 numbers from 1 to 16, and they never move.",
+  hard: `Hard: 32 numbers in ${ASCEND_ROW_CLOCKS.hard.limitS} seconds, three rows sliding every ${every(32)} seconds.`,
+  expert: `Expert: Highest to Lowest. 40 numbers in ${ASCEND_ROW_CLOCKS.expert.limitS} seconds, four rows sliding every ${every(40)} seconds.`,
+} as const;
+
+/** What a level of ascendRev 3 changes in Normal's words (as SPEED_LEVEL_EDITS). */
+const ASCEND_ROW_EDITS: Record<"easy" | "hard" | "expert", LevelEdit> = {
+  easy: {
+    goal: "Tap all 16 numbers from lowest to highest.",
+    score: [[`within ${ASCEND_ROW_CLOCKS.normal.fullByS} s`, `within ${ASCEND_ROW_CLOCKS.easy.fullByS} s`]],
+    how: { "All the numbers in a lit row": null, "Gold numbers stay put:": null, "The dial at the top": null, "Just after a slide": null },
+  },
+  hard: {
+    goal: `Tap all 32 numbers from lowest to highest in ${ASCEND_ROW_CLOCKS.hard.limitS} s.`,
+    score: [[`within ${ASCEND_ROW_CLOCKS.normal.fullByS} s`, `within ${ASCEND_ROW_CLOCKS.hard.fullByS} s`]],
+  },
+  expert: {
+    goal: `Highest to Lowest: tap all 40 numbers in ${ASCEND_ROW_CLOCKS.expert.limitS} s, largest first.`,
+    frameGoal: "Tap the numbers highest to lowest",
+    score: [[`within ${ASCEND_ROW_CLOCKS.normal.fullByS} s`, `within ${ASCEND_ROW_CLOCKS.expert.fullByS} s`]],
+    how: { "Tap the lowest number": { action: "Tap the highest number" } },
+  },
+};
 
 const PULL_AGREED_LEVEL_LINES = {
   easy: "Easy: 20 slower clays, mostly alone with 3 pairs, and 6 birds.",
@@ -349,7 +379,7 @@ interface HowLine {
  */
 export function speedLevelInstructions<T extends { goal: string; how: readonly HowLine[]; score?: string }>(type: string, level: string, base: T): T {
   if (level !== "easy" && level !== "hard" && level !== "expert") return base;
-  const edit = SPEED_LEVEL_EDITS[type]?.[level];
+  const edit = type === "numhunt" && puzzlesALive() ? ASCEND_ROW_EDITS[level] : SPEED_LEVEL_EDITS[type]?.[level];
   if (!edit) return base;
   // The score text names Normal's own count and time: the level's go in their place.
   const score = (edit.score ?? []).reduce((text, [normal, own]) => text?.replace(normal, own), base.score);

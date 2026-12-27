@@ -10,6 +10,14 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Arcade · Action**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+> **Changed 26 December 2026 (swerveRev 5, the next gameplay batch).** The gun now fires by itself from the first tick, four shots a
+> second, straight ahead, and there is no Fire button. **This replaces the “Hold Fire” agreement below** (Change: Lance change;
+> Controls: Fire; the two buttons in Controls: Lance). The second thumb has one button, the Lance: larger, where Fire was. What stays:
+> only the player’s own press spends the charge. New rules: a beam pays for what it cuts at once (1, 3, 6 or 10 for one, two, three,
+> four or more teal rocks), touching a rock empties the charge as well as costing a shield, and the parts are Shards 80, Near
+> misses 50, Lance breaks 50 and Untouched 20. Numbers and bot figures: [`swerve.md`](../../arcade-standard/swerve.md) “swerveRev 5”.
+> The rest of this page still stands.
+
 ## Objective
 
 **Agreed** · Keep the 60-second spaceship shooter from [the comeback build](https://github.com/Joefed98/brain-blitz-duel/pull/765), included in [the combined draft](https://github.com/Joefed98/brain-blitz-duel/pull/769). Fly close to danger to charge the Lance, aim shots to clear a route and fly through the resulting shards. The old five-lane coin game is retired. The motorbike proposal was dropped.
@@ -40,9 +48,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Flight** — The ship flies forward automatically. Drag anywhere to steer horizontally and vertically. The ship follows the thumb’s relative movement within the flight area. Desktop arrow keys move the steering target. Keep the same seeded field, timing and scoring opportunities for every player.
 
-**Agreed** · **Fire** — Hold Fire with the other thumb or hold Space on desktop. Keep the ordinary straight shots at four per second. Collect shards by flying through the cloud after a rock breaks. The current build gives three shards for a large rock and two for a small one.
+**Agreed, replaced on 26 December 2026 by the gun that fires by itself (see the top)** · **Fire** — Hold Fire with the other thumb or hold Space on desktop. Keep the ordinary straight shots at four per second. Collect shards by flying through the cloud after a rock breaks. The current build gives three shards for a large rock and two for a small one.
 
-**Agreed** · **Lance** — Tap the blue button beside the red Fire button, or press Shift or L on desktop. The ring round it shows the charge, one part for each near miss. A press before it is full does nothing.
+**Agreed** · **Lance** — Tap the blue button, or press Space, Shift or L on desktop. The ring round it shows the charge, one part for each near miss. A press before it is full does nothing.
 
 ## Levels
 

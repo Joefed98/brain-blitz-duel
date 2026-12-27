@@ -25,11 +25,12 @@ import {
 import { CAVE_VIEW, caveCourseShown, caveEye, caveMoment, HALF, reach } from "../src/lib/arcade/flipCave.renderer";
 import { FLIP_FINISH_MS, FLIP_WIN, flipOutcome } from "../src/lib/arcade/flipFinish.renderer";
 import { revealStdParts } from "../src/lib/arcade/revealStdParts";
-import { generateFlip, pinFlipPreCave } from "../src/lib/duel/arcade.server";
+import { generateFlip, pinFlipPreCave, pinFlipPrePairs } from "../src/lib/duel/arcade.server";
 import { FLIP_V16_DEAL } from "../src/lib/duel/flipDealV16.server";
 import { decodeFlipRun, replayFlipRun } from "../src/lib/duel/flip";
 import { flipRunTimeline } from "../src/lib/duel/flipTimeline";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { pairsShown } from "./flip-pairs-deal";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { FLIP_NORMAL } from "../src/lib/levels/pictures/retro-action/flip";
 import { ACTION_LEVELS } from "./action-gameplay-lib";
@@ -61,6 +62,8 @@ const row = (at: number, until: number, open: number[], entry = open[0] ?? 0) =>
 
 /* 1. Rooms, levels, help. */
 ok(FLIP_REV_CAVE === 16, "stamp: the cave is flipRev 16");
+// Rooms deal flipRev 17 (the paired gates, flip-pairs-check) since 26 Dec 2026; this check reads the deal before it.
+pinFlipPrePairs(true);
 for (const level of ACTION_LEVELS) {
   const p = generateFlip(level === "normal" ? undefined : level);
   ok(p.flipRev === 16 && FLIP_V16_DEAL[level].includes(p.seed), `rooms: ${level} deals flipRev 16 from its proved deal`);
@@ -68,7 +71,7 @@ for (const level of ACTION_LEVELS) {
   const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? { ...FLIP_NORMAL };
   const cfg = CAVE_LEVELS[level];
   ok(
-    shown["row"] === cfg.row && shown["twoClear"] === cfg.wide && shown["changes"] === cfg.mix[GATE_STEP] + 2 * cfg.mix[GATE_TRIPLE] && shown["beds"] === cfg.mix[GATE_BED] && shown["crumbling"] === cfg.mix[GATE_CRUMBLE] && shown["gold"] === cfg.gold,
+    shown["row"] === cfg.row && shown["twoClear"] === cfg.wide && shown["changes"] === pairsShown(level).changes && shown["beds"] === pairsShown(level).beds && shown["crumbling"] === pairsShown(level).crumbling && shown["gold"] === cfg.gold,
     `levels: ${level}: gameLevels.ts mirrors CAVE_LEVELS`,
   );
 }

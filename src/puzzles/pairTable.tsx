@@ -78,7 +78,7 @@ export const PairTableCard = memo(function PairTableCard({ state, face, cold }: 
   return (
     <span className="pairs-card" data-state={state} data-cold={cold ? "" : undefined} style={{ transitionDuration: `${PAIR_FLIP_MS}ms` }}>
       <span className="pairs-back">{BACK_BADGE}</span>
-      <span className="pairs-face">{state === "down" ? null : <FaceArt face={face} />}</span>
+      <span className="pairs-face" aria-hidden="true"><FaceArt face={face} /></span>
     </span>
   );
 });

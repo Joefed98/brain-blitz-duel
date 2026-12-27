@@ -27,6 +27,8 @@ import { MOSAIC_LEVELS, MOSAIC_SCORE } from "./mosaicRules";
 import { SAFE_SLIPS_SCORE, SAFE_SLIP_LEVELS } from "./safeRules";
 import { SHIKAKU_LEVELS, SHIKAKU_SCORE } from "./shikakuRules";
 import { TRAIL_LEVELS, TRAIL_SCORE } from "./trailRules";
+import { prePuzzlesBPinned } from "../puzzlesB";
+import { trailTurnsText } from "../puzzlesB/trail";
 import { TENTS_CAMP_LEVELS, TENTS_CAMP_SCORE } from "./tentsRules";
 
 export interface LogicDec22Text extends PuzzleInstructions {
@@ -100,6 +102,7 @@ const TEXTS: Partial<Record<PuzzleType, () => LogicDec22Text>> = {
     };
   },
   trail: () => {
+    if (!prePuzzlesBPinned()) return trailTurnsText();
     const s = TRAIL_SCORE;
     const l = TRAIL_LEVELS;
     return {

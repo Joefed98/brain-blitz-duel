@@ -11,7 +11,7 @@
  * timed deal is refused here, so nobody reads a timed puzzle's answer before playing it.
  */
 import { withLongRound } from "./longRound";
-import { gearDealOf, gearSolution, gearTrain } from "./ringsGear";
+import { gearDealOf, gearSolution, gearTrainOf } from "./ringsGear";
 import { BLOCKED_WORDS } from "./profanity.server";
 import { gradeAnswer } from "./gradeAnswer.server";
 import { NO_CLOCK_LIMIT_MS, noClockTime, type NoClockFact, type NoClockResult } from "./noClock";
@@ -57,7 +57,7 @@ export function noClockResult(puzzle: PuzzleData, answer: string, tookMs: number
 /** Turntable's deal stores no answer, so its shortest turns are worked out here, once the round is over ("l0,r2": left on the first ring, right on the third). */
 function turntableTurns(puzzle: PuzzleData): [string, unknown][] {
   const deal = gearDealOf(puzzle.type === "rings" ? puzzle : null);
-  const turns = deal ? gearSolution(gearTrain(deal.level), deal.start) : null;
+  const turns = deal ? gearSolution(gearTrainOf(deal), deal.start) : null;
   return turns ? [["answerTurns", turns.map((t) => `${t.dir < 0 ? "l" : "r"}${t.ring}`).join(",")]] : [];
 }
 

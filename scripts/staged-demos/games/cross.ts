@@ -1,16 +1,21 @@
 import type { CrossState } from "../../../src/lib/arcade/cross";
+import { bridgeAt } from "../../../src/lib/arcade/crossCargo";
 import type { Play } from "../lib";
 
 const UP = 0;
+const LEFT = 2;
 const RIGHT = 3;
-/** The tick each swipe is let go on, planned in the sim on the example's first two trips (ships and rockets are fixed by the seed). */
+/**
+ * The tick each swipe is let go on, planned in the sim on the example's round (the ships, the rockets and the bays' opening
+ * times are fixed by the seed): the ring's bay on its bridge, then a hop into open space and a ride up the cargo ships.
+ */
 const TRIP: [tick: number, way: number][] = [
-  [74, UP], [108, UP], [190, UP], [224, UP],
-  [321, UP],
-  [412, UP], [443, UP], [507, UP], [538, UP],
-  [566, UP], [594, UP], [622, RIGHT], [651, RIGHT], [686, UP], [714, RIGHT], [743, RIGHT], [772, UP],
-  [971, UP], [1002, UP], [1063, UP], [1094, UP],
-  [1206, UP],
+  [44, UP], [74, UP], [102, UP], [130, UP], [166, LEFT], [196, LEFT],
+  [300, UP], [332, UP], [364, UP], [414, UP],
+  [446, UP], [478, UP], [510, UP], [542, UP], [574, UP],
+  [700, UP], [730, LEFT], [760, RIGHT], [790, RIGHT], [820, UP], [850, UP], [880, UP], [906, LEFT], [934, LEFT], [962, LEFT],
+  [1040, UP],
+  [1125, LEFT], [1153, LEFT], [1201, UP], [1231, UP], [1261, UP], [1291, UP], [1321, UP],
 ];
 
 export default (async (d) => {
@@ -24,12 +29,12 @@ export default (async (d) => {
     while (next < TRIP.length && TRIP[next]![0] <= until) {
       const [tick, way] = TRIP[next++]!;
       await step(tick - 13);
-      const [x, y] = way === UP ? [318, 640] : [262, 610];
+      const [x, y] = way === UP ? [318, 640] : way === LEFT ? [340, 610] : [262, 610];
       await d.press(await d.world(x, y));
       await d.step(2);
       for (let k = 1; k <= 10; k++) {
         const far = 78 * Math.sin((k / 10) * (Math.PI / 2));
-        await d.move(await d.world(way === RIGHT ? x + far : x, way === UP ? y - far : y));
+        await d.move(await d.world(way === RIGHT ? x + far : way === LEFT ? x - far : x, way === UP ? y - far : y));
         await d.step();
       }
       await step(tick - 1);
@@ -44,15 +49,23 @@ export default (async (d) => {
     if (!ok(s)) throw new Error(`off the plan: ${what}`);
   };
 
-  await d.clip("Swipe to hop past the rockets", () => to(246));
+  await d.clip("Swipe to hop past the rockets", () => to(146));
   await check("the first deck", (s) => s.lane === 4 && s.lives === 3);
-  await d.clip("Board a ship to take its cargo", () => to(400));
-  await check("cargo", (s) => s.lane === 5 && s.cargo!.carrying >= 0);
-  await d.clip("Hop from ship to ship", () => to(552));
-  await check("the second deck", (s) => s.lane === 9);
-  await d.clip("Dock at the bay with your sign", () => to(836));
-  await check("docked", (s) => s.crossings === 1 && s.lives === 3);
-  await to(1147);
-  await d.clip("Open space costs a life", () => to(1300));
-  await check("a life gone", (s) => s.lives === 2);
+  await d.clip("A bay opens when its bar arrives", async () => {
+    // The ring's bay, over its strip, till its bridge lies.
+    const [x, y] = await d.world(88, 20);
+    const [x2] = await d.world(154, 20);
+    await d.light("pulse", [{ box: [x, y, x2 - x, 44] }], 1900, { pad: 3 });
+    await to(286);
+  });
+  await check("the ring's bay is open", (s) => s.lane === 4 && bridgeAt(s.timetable, 0, 4, 0, s.tick) === 1);
+  await d.clip("Its bridge is safe all the way", () => to(456));
+  await check("the ring's cargo", (s) => s.lane === 9 && s.cargo!.carrying === 1);
+  await d.clip("Dock with its cargo in time", () => to(636));
+  await check("docked at an open bay", (s) => s.crossings === 1 && s.cargo!.open === 1 && s.lives === 3);
+  await to(1012);
+  await d.clip("Open space costs a life", () => to(1108));
+  await check("a life gone", (s) => s.lives === 2 && s.lane === 4);
+  await d.clip("With no bridge, ride the ships", () => to(1370));
+  await check("the second deck", (s) => s.lane === 9 && s.lives === 2 && s.cargo!.carrying === 0);
 }) satisfies Play;

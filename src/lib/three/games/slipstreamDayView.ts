@@ -76,6 +76,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   private readonly risen = new Array<number>(SS_RIVALS).fill(0);
   private readonly clear = new Array<number>(SS_RIVALS).fill(1);
   private gust = 0;
+  private capePhase = 0;
   private lastNow: number | null = null;
   private lastTick = -1;
   private endAt: number | null = null;
@@ -111,7 +112,7 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
   }
 
   draw(state: Readonly<SlipstreamState>, size: CanvasSize, ratio: number, nowMs: number): void {
-    const jump = state.tick < this.lastTick || state.tick > this.lastTick + 90;
+    const jump = this.lastTick < 0 || state.tick < this.lastTick || state.tick > this.lastTick + 90;
     const dt = this.lastNow === null ? 16 : Math.max(0, Math.min(100, nowMs - this.lastNow));
     this.lastNow = nowMs;
     this.lastTick = state.tick;
@@ -140,8 +141,13 @@ export class SlipstreamDayView implements ThreeView<SlipstreamState> {
 
     const crank = ss3dCrank(s);
     const rush = over ? 0.35 : Math.min(1, Math.max(0, (v - 6) / 10));
-    this.you?.pose(crank, s / 0.335, this.ease.sprint, 0, clock * (4 + 5 * rush));
-    if (this.you) stand(this.you.g, s, e, Math.sin(crank) * 0.07 * this.ease.sprint);
+    // A change in wind changes frequency, never the phase already travelled.
+    // Ease back onto the saddle after the line, still clipped to the pedals.
+    const sit = over ? smooth(0.18, 1.35, t) * (win ? 1 : 0.64) : 0;
+    const air = rush * (1 - 0.36 * this.ease.tow) + 0.32 * this.gust;
+    this.capePhase = jump ? clock * 4 : this.capePhase + dt * (4 + 5 * air) / 1000;
+    this.you?.pose(crank, s / 0.335, this.ease.sprint, sit, this.capePhase);
+    if (this.you) stand(this.you.g, s, e, Math.sin(crank) * 0.07 * this.ease.sprint * (1 - sit));
 
     const pose = dayPose(s, e, W / H, over ? { ...this.ease, end: smooth(0, 1.1, t) } : this.ease), cam = cameraMatrices(pose, W, H);
     this.cam = cam;

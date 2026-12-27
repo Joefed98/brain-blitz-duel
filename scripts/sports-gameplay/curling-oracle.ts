@@ -5,13 +5,16 @@
  * sim's own motion (curlMotionTick), unswept: broom, weight and turn swept coarse, then the best refined to 1 cm and 1
  * weight. Null when the beam finds none on that seed.
  *
+ * perfectPlanV8 is the same search on curlRev 8: four throws, every one on the button.
+ *
  * The far end of the slide is the only part a sheet changes, so each throw's free run down to ENTRY is kept once.
  */
 import {
   CU,
   CURL6_BEST,
+  CURL8_STONES,
   CURL6_HOUSE_BEST,
-  CURL6_STONE_PTS,
+  curlStoneMax,
   CURL_TRAVEL_CAP,
   CURLING_STONES,
   HOG_FAR,
@@ -55,6 +58,16 @@ function entryOf(bx: number, weight: number, turn: number): Entry | null {
   return e;
 }
 
+/** The end a plan is searched on: its revision, the throws there are, how many must stop on the button, and when the house counts most. */
+interface Rules {
+  rev: number;
+  stones: number;
+  best: number;
+  settle: number;
+}
+const V6: Rules = { rev: 6, stones: CURLING_STONES, best: CURL6_BEST, settle: 6 };
+const V8: Rules = { rev: 8, stones: CURL8_STONES, best: CURL8_STONES, settle: 3 };
+
 interface Node {
   sheet: Sheet;
   throws: Throw[];
@@ -75,7 +88,7 @@ function slide(sheet: Sheet, bx: number, weight: number, turn: number): Sheet | 
 }
 
 /** How good a sheet is for the final house: stones counting, then how near your fourth is and how far the reds are. */
-function worth(sheet: Sheet, theirs: number, thrown: number): number {
+function worth(sheet: Sheet, theirs: number, thrown: number, settle: number): number {
   const counting = curlHouseStones({ ...sheet, theirs }).length;
   let red = 200;
   for (let i = 0; i < theirs; i++) if (sheet.team[i] === TEAM_THEIRS && sheet.live[i] && curlInHouse(sheet.x[i]!, sheet.y[i]!)) red = Math.min(red, curlDist(sheet.x[i]!, sheet.y[i]!) / CU);
@@ -84,22 +97,23 @@ function worth(sheet: Sheet, theirs: number, thrown: number): number {
   mine.sort((a, b) => a - b);
   let near = 0;
   for (let k = 0; k < CURL6_HOUSE_BEST; k++) near += Math.min(200, mine[k] ?? 200);
-  return Math.min(CURL6_HOUSE_BEST, counting) * 60 + Math.min(red, 160) * (thrown >= 6 ? 1.2 : 0.8) - near * 0.25;
+  return Math.min(CURL6_HOUSE_BEST, counting) * 60 + Math.min(red, 160) * (thrown >= settle ? 1.2 : 0.8) - near * 0.25;
 }
 
-function step(node: Node, start: CurlingState, keep: number): Node[] {
+function step(node: Node, start: CurlingState, keep: number, rules: Rules): Node[] {
   const k = node.throws.length;
   const theirs = start.theirs;
+  const full = curlStoneMax(rules.rev);
   const judge = (bx: number, weight: number, turn: number) => {
     const after = slide(node.sheet, bx, weight, turn);
     if (!after) return null;
     const i = after.x.length - 1;
-    const pts = after.live[i] ? curlStonePointsFor(6, after.x[i]!, after.y[i]!) : 0;
+    const pts = after.live[i] ? curlStonePointsFor(rules.rev, after.x[i]!, after.y[i]!) : 0;
     const d = after.live[i] ? curlDist(after.x[i]!, after.y[i]!) / CU : 400;
     return { after, bx, weight, turn, pts, d };
   };
   type C = NonNullable<ReturnType<typeof judge>>;
-  const rank = (c: C) => (c.pts === CURL6_STONE_PTS ? 60 : 30 - Math.min(150, c.d) * 0.6) + worth(c.after, theirs, k + 1);
+  const rank = (c: C) => (c.pts === full ? 60 : 30 - Math.min(150, c.d) * 0.6) + worth(c.after, theirs, k + 1, rules.settle);
   const coarse: { c: C; r: number }[] = [];
   for (let turn = 0; turn < 2; turn++)
     for (let bx = -100; bx <= 100; bx += 4)
@@ -118,8 +132,8 @@ function step(node: Node, start: CurlingState, keep: number): Node[] {
         seen.add(key);
         const f = judge(bx, w, c.turn);
         if (!f) continue;
-        const spare = node.spare + (f.pts === CURL6_STONE_PTS ? 0 : 1);
-        if (spare > CURLING_STONES - CURL6_BEST) continue;
+        const spare = node.spare + (f.pts === full ? 0 : 1);
+        if (spare > rules.stones - rules.best) continue;
         fine.push({ c: f, r: rank(f) - 25 * spare });
       }
   fine.sort((a, b) => b.r - a.r);
@@ -131,8 +145,8 @@ function step(node: Node, start: CurlingState, keep: number): Node[] {
     if (kinds.has(kind)) continue;
     kinds.add(kind);
     const sheet = afterRed(start, c.after, k + 1);
-    const spare = node.spare + (c.pts === CURL6_STONE_PTS ? 0 : 1);
-    out.push({ sheet, throws: [...node.throws, { bx: c.bx, by: 0, weight: c.weight, turn: c.turn }], spare, value: worth(sheet, theirs, k + 1) - 40 * spare });
+    const spare = node.spare + (c.pts === full ? 0 : 1);
+    out.push({ sheet, throws: [...node.throws, { bx: c.bx, by: 0, weight: c.weight, turn: c.turn }], spare, value: worth(sheet, theirs, k + 1, rules.settle) - 40 * spare });
     if (out.length >= keep) break;
   }
   return out;
@@ -140,11 +154,18 @@ function step(node: Node, start: CurlingState, keep: number): Node[] {
 
 /** Eight throws (fewer when the end is over sooner) for exactly 200, or null. */
 export function perfectPlanV6(seed: number, level: string, beam = 4): Throw[] | null {
-  const start = curlingGameFor(6, level).init(seed);
+  return perfectPlan(seed, level, beam, V6);
+}
+/** Four throws for exactly 200 on curlRev 8, or null (a wider beam: every stone has to stop on the button). */
+export function perfectPlanV8(seed: number, level: string, beam = 6): Throw[] | null {
+  return perfectPlan(seed, level, beam, V8);
+}
+function perfectPlan(seed: number, level: string, beam: number, rules: Rules): Throw[] | null {
+  const start = curlingGameFor(rules.rev, level).init(seed);
   let nodes: Node[] = [{ sheet: sheetOf(start), throws: [], spare: 0, value: 0 }];
-  for (let k = 0; k < CURLING_STONES; k++) {
-    const next = nodes.flatMap((n) => step(n, start, 12));
-    const done = next.find((n) => k + 1 >= CURL6_BEST && k + 1 - n.spare >= CURL6_BEST && curlHouseStones({ ...n.sheet, theirs: start.theirs }).length >= CURL6_HOUSE_BEST);
+  for (let k = 0; k < rules.stones; k++) {
+    const next = nodes.flatMap((n) => step(n, start, 12, rules));
+    const done = next.find((n) => k + 1 >= rules.best && k + 1 - n.spare >= rules.best && curlHouseStones({ ...n.sheet, theirs: start.theirs }).length >= CURL6_HOUSE_BEST);
     if (done) return done.throws;
     next.sort((a, b) => b.value - a.value);
     nodes = next.slice(0, beam);

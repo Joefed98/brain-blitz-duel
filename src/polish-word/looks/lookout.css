@@ -94,7 +94,7 @@
 .lk-arena .lk-board { max-height: 100cqh; }
 .lk-routes stop { stop-color: var(--c); }
 .lk-routes, .lk-lights { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lk-route { opacity: 0.96; animation: lk-route-in 260ms ease-out; }
+.lk-route { stroke: color-mix(in srgb, white 24%, transparent); stroke-width: 0.018; opacity: 0.96; animation: lk-route-in 260ms ease-out; }
 .lk-live { fill: color-mix(in srgb, #8f7bff 46%, transparent); stroke: #c9beff; stroke-width: 0.035; }
 .lk-bad { fill: color-mix(in srgb, #e4574f 72%, transparent); }
 .lk-missed { fill: color-mix(in srgb, #0d0f38 60%, transparent); stroke: #ff8f86; stroke-width: 0.045; stroke-dasharray: 0.16 0.11; }
@@ -121,6 +121,7 @@
   font-stretch: 106%;
   line-height: 1;
 }
+.lk-letters > [data-ws-found] { text-shadow: 0 1px 2px color-mix(in srgb, black 65%, transparent); }
 .lk-letters > [data-ws-line-cell="line"] { color: #ffda79; }
 
 /* ---------------------------------------------------------------- the length chips */
@@ -183,6 +184,12 @@
 }
 .lk-letter > b { font-weight: 750; }
 .lk-letter[data-gap] { margin-right: var(--pitch); }
+/* wordSearchRev 9: a letter not lit yet is a short bar on its line; one that lights fades up gold. */
+.lk-letter > b[data-dark] { width: calc(var(--pitch) * 0.62); height: 2.5px; border-radius: 2px; background: color-mix(in srgb, var(--cream) 42%, transparent); translate: 0 9px; }
+.lk[data-clued] .lk-letter > b:not([data-dark]) { animation: lk-lit 420ms ease-out; }
+@keyframes lk-lit { from { opacity: 0; transform: scale(1.35); } }
+:is([data-battery-saver], [data-reduced-effects]) .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lk[data-clued] .lk-letter > b:not([data-dark]) { animation: none; } }
 /* A run that carries on to the next row: the hyphen a book would set. */
 .lk-letter[data-joins]::after { content: ""; position: absolute; right: calc(var(--pitch) * -0.42); width: calc(var(--pitch) * 0.34); height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--cream) 55%, transparent); }
 .lk-letter > button {

@@ -10,7 +10,9 @@
  *
  * The look: a dark teal field in slanting rain, no ground and no clouds. Red is what kills, cyan is the way through and the
  * other players, gold and white are yours. The HUD is the lives, as gold bolts at the top left, and the players still in at
- * the top right; no words, labels or +points. The finishes run on the round end's own moment (src/lib/roundEnd) and, where
+ * the top right; no words, labels or +points. stormRev 3 adds its three storms between them (a short bar each, filling as the
+ * storm runs, named for the first moments of each) and the shared return: the bars, the lives and one gold ring from the start
+ * place, all on the tick everyone out comes back. The finishes run on the round end's own moment (src/lib/roundEnd) and, where
  * none is running, on the same length of the presentation clock.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -28,8 +30,8 @@ import {
   type Ctx, type Rgb, type Stops,
 } from "./joulzArt.renderer";
 import {
-  stormClear, stormLaneBand, stormLive, stormThreatAt, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CLOSE, STORM_DODGE_TICKS, STORM_F_SPENT, STORM_GHOST_OUT, STORM_H, STORM_LANES, STORM_LANE_COUNT, STORM_ORB, STORM_ORB_R,
-  STORM_RING, STORM_RING_TH, STORM_SPARK_R, STORM_SWEEP, STORM_TOP, STORM_W, STORM_WALL, STORM_WALL_TH, type StormState, type StormThreat,
+  stormClear, stormHitsLeft, stormIsOut, stormLaneBand, stormLive, stormThreatAt, stormThreeOf, stormWindowFrom, STORM_BOLT, STORM_CELL_R, STORM_CLOSE, STORM_DODGE_TICKS, STORM_F_SPENT, STORM_GHOST_OUT, STORM_H, STORM_LANES, STORM_LANE_COUNT, STORM_ORB, STORM_ORB_R,
+  STORM_RING, STORM_RING_TH, STORM_SPARK_R, STORM_START_X, STORM_START_Y, STORM_SWEEP, STORM_THREE_STORMS, STORM_THREE_TICKS, STORM_TOP, STORM_W, STORM_WALL, STORM_WALL_TH, type StormState, type StormThreat,
 } from "./storm";
 
 const W = STORM_W;
@@ -63,11 +65,14 @@ export function stormThreatCause(th: Pick<StormThreat, "k" | "x">): StormCause {
 }
 /** The threat that struck the last hit (the one touching the spark on the last tick), or null while the run is on or won. */
 export function stormKiller(s: StormState): { th: StormThreat; i: number } | null {
-  if (s.ended !== 2) return null;
-  for (let i = stormWindowFrom(s.plan, s.endTick); i < s.plan.threats.length; i++) {
+  return s.ended === 2 ? struckBy(s, s.endTick) : null;
+}
+/** The threat on the spark on a tick that struck it out. */
+function struckBy(s: StormState, at: number): { th: StormThreat; i: number } | null {
+  for (let i = stormWindowFrom(s.plan, at); i < s.plan.threats.length; i++) {
     const th = s.plan.threats[i]!;
-    if (th.t0 > s.endTick) break;
-    if (stormLive(th, s.endTick) && stormClear(th, s.endTick, s.px, s.py) <= 0) return { th, i };
+    if (th.t0 > at) break;
+    if (stormLive(th, at) && stormClear(th, at, s.px, s.py) <= 0) return { th, i };
   }
   return null;
 }
@@ -993,20 +998,125 @@ function drawRivals(c: Ctx, list: readonly Rival[], x: number, y: number, now: n
 
 /* ============================== The HUD ============================== */
 
+/** What the HUD says of stormRev 3's three storms: the one on, how far it has run, its name's light and the return's. */
+interface ThreeHud {
+  storm: number;
+  run: number;
+  named: number;
+  back: number;
+}
+/** A bar's length and the gap between two (screen px). */
+const BAR = 24;
+const BAR_GAP = 5;
+/** The three storms as three short bars: the past ones full, the one on filling, the ones to come dim. */
+function paintThree(c: Ctx, cx: number, y: number, three: ThreeHud): void {
+  const x0 = cx - (STORM_THREE_STORMS * BAR + (STORM_THREE_STORMS - 1) * BAR_GAP) / 2;
+  const bar = (x: number, w: number, fill: string) => {
+    if (w <= 0) return;
+    c.fillStyle = fill;
+    c.beginPath();
+    c.roundRect(x, y - 2.5, Math.max(3, w), 5, 2.5);
+    c.fill();
+  };
+  for (let i = 0; i < STORM_THREE_STORMS; i++) {
+    const x = x0 + i * (BAR + BAR_GAP);
+    if (i === three.storm && three.back > 0) glow(c, x + BAR / 2, y, 22, CREAM, 0.8 * three.back);
+    bar(x, BAR, i === three.storm ? "rgba(255,255,255,0.34)" : "rgba(255,255,255,0.2)");
+    bar(x, BAR * (i < three.storm ? 1 : i === three.storm ? three.run : 0), i < three.storm ? "rgba(255,255,255,0.62)" : "#FFFFFF");
+  }
+  if (three.named <= 0) return;
+  c.font = `800 12px ${JZ_FONT}`;
+  c.textAlign = "center";
+  c.textBaseline = "alphabetic";
+  c.fillStyle = `rgba(255,255,255,${three.named.toFixed(3)})`;
+  c.fillText(`Storm ${three.storm + 1} of ${STORM_THREE_STORMS}`, cx, y + 18);
+}
+/** How long a storm's name stays under its bar, and the return's light (ticks). */
+const NAMED_TICKS = 110;
+const BACK_TICKS = 48;
+function threeHud(s: StormState, still: boolean): ThreeHud | null {
+  if (!s.lived) return null;
+  const storm = stormThreeOf(Math.max(1, s.tick));
+  // The return's own tick belongs to the storm it ends, and everything it shows to the one it starts.
+  const turned = s.tick >= STORM_THREE_TICKS && !s.ended ? s.tick % STORM_THREE_TICKS : -1;
+  const now = turned === 0 ? storm + 1 : storm;
+  const into = s.tick - now * STORM_THREE_TICKS;
+  return {
+    storm: now,
+    run: clamp01(into / STORM_THREE_TICKS),
+    named: s.ended ? 0 : 1 - span(into / NAMED_TICKS, 0.75, 1),
+    back: turned >= 0 && !still ? 1 - span(turned / BACK_TICKS, 0.1, 1) : 0,
+  };
+}
+
+/* ============================== stormRev 3: out of a storm, and the return ============================== */
+
+/** Where the spark waits out a storm: a gold ring at the start place that closes as the next one nears, and the seconds left. */
+function paintWait(c: Ctx, s: StormState): void {
+  const x = STORM_START_X;
+  const y = STORM_START_Y;
+  const back = (stormThreeOf(s.tick) + 1) * STORM_THREE_TICKS;
+  const left = Math.max(0, back - s.tick);
+  const k = clamp01(1 - left / Math.max(1, back - (s.out ?? 0)));
+  const a = span(s.tick - (s.out ?? 0), 20, 50);
+  if (a <= 0) return;
+  c.save();
+  c.globalAlpha *= a;
+  c.lineCap = "round";
+  c.fillStyle = "rgba(6,11,17,0.62)";
+  c.beginPath();
+  c.arc(x, y, 25, 0, TAU);
+  c.fill();
+  c.strokeStyle = rgba(GOLD, 0.28);
+  c.lineWidth = 3;
+  c.beginPath();
+  c.arc(x, y, 25, 0, TAU);
+  c.stroke();
+  c.strokeStyle = GOLD_HEX;
+  c.beginPath();
+  c.arc(x, y, 25, -Math.PI / 2, -Math.PI / 2 + TAU * k);
+  c.stroke();
+  c.font = `800 18px ${JZ_FONT}`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#FFFFFF";
+  c.fillText(String(Math.ceil(left / 60)), x, y + 1);
+  c.restore();
+}
+/** The shared return: one gold ring rolls out from the start place in every player's round on the same tick. */
+function paintReturn(c: Ctx, s: StormState): void {
+  if (!s.lived || s.tick < STORM_THREE_TICKS || s.ended) return;
+  const k = (s.tick % STORM_THREE_TICKS) / BACK_TICKS;
+  if (k > 1) return;
+  const x = STORM_START_X;
+  const y = STORM_START_Y;
+  glow(c, x, y, 120, GOLD, 0.5 * (1 - k));
+  for (const [reach, wide, dim] of [[430, 5, 0.85], [330, 2.4, 0.5]] as const) {
+    c.strokeStyle = rgba(CREAM, dim * (1 - k));
+    c.lineWidth = wide * (1 - k * 0.6);
+    c.beginPath();
+    c.arc(x, y, 24 + reach * easeOut(k), 0, TAU);
+    c.stroke();
+  }
+}
+
 /** The lives as bolts at the top left and the players still in at the top right, in screen px. */
-function paintHud(c: Ctx, bw: number, lives: number, max: number, fresh: number, alive: number | null, low: boolean): void {
+function paintHud(c: Ctx, bw: number, lives: number, max: number, fresh: number, alive: number | null, low: boolean, three: ThreeHud | null = null): void {
   const y = 20;
   const shown = livesOnCanvas(lives);
   for (let i = 0; shown && i < max; i++) {
     const { x } = livesSlot(i, { size: 16, gap: 1 });
     const on = i < lives;
     if (on && !low) glow(c, x, y, 15, GOLD, 0.34);
+    // The shared return: every life is back at once.
+    if (on && three && three.back > 0) glow(c, x, y, 24, CREAM, 0.9 * three.back);
     const lost = i === lives && fresh > 0;
     if (lost) glow(c, x, y, 20, RED, 0.8 * fresh);
-    boltMark(c, x, y, 18 + (lost ? 3 * fresh : 0));
+    boltMark(c, x, y, 18 + (lost ? 3 * fresh : 0) + (three ? 4 * three.back : 0));
     c.fillStyle = on ? GOLD_HEX : lost ? `rgba(255,${Math.round(70 + 90 * fresh)},${Math.round(80 + 60 * fresh)},${(0.45 + 0.5 * fresh).toFixed(3)})` : "rgba(196,72,84,0.5)";
     c.fill();
   }
+  if (three) paintThree(c, bw / 2, y, three);
   if (alive === null) return;
   c.font = `800 13.5px ${JZ_FONT}`;
   c.textAlign = "right";
@@ -1082,13 +1192,15 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   const sx = s.px / 256;
   const sy = s.py / 256;
   const from = stormWindowFrom(plan, tick);
+  // stormRev 3: struck out of this storm, back with everyone at the next.
+  const out = stormIsOut(s);
 
   deviceLayer(c, "storm2-field", (g) => paintField(g, 0, W, 0, H));
   paintRain(c, 0, W, H, t, low ? 0.5 : 1);
 
   const nowMs = Date.now();
   const others = watched ? [] : rivalsNow(s, nowMs);
-  const alive = rivals.size > 0 || watched ? others.filter((r) => !r.outAt).length + (watched || ended === 2 ? 0 : 1) : null;
+  const alive = rivals.size > 0 || watched ? others.filter((r) => !r.outAt).length + (watched || ended === 2 || out ? 0 : 1) : null;
 
   // The threats still about as the run ends fade with its first moments.
   const about = ended ? 1 - span(p, 0.02, ended === 1 ? 0.12 : 0.1) : 1;
@@ -1143,11 +1255,17 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   c.globalAlpha = about;
   for (const f of live) f();
   c.restore();
-  if (ended !== 1) drawRivals(c, others, sx, sy, nowMs, beat, still);
+  paintReturn(c, s);
+  if (ended !== 1) drawRivals(c, others, out ? -1000 : sx, sy, nowMs, beat, still);
 
   if (ended === 1) paintWin(c, sx, sy, p, beat, still);
   else if (ended === 2) paintLoss(c, s, killer, sx, sy, p, beat, still);
-  else {
+  else if (out) {
+    const gone = still ? 1 : ((tick - s.out!) * 1000) / 60 / STORM_FINISH_LOSS_MS;
+    if (gone < 1) paintOut(c, s, sx, sy, gone, beat);
+    paintWait(c, s);
+    paintMoments(c, s, still);
+  } else {
     const covered = s.cover > 0 && !still && Math.floor(s.cover / 4) % 2 === 0;
     if (!covered) drawFlow(c, sx, sy, trailOf(s), beat);
     drawSpark(c, sx, sy, beat, still, covered ? 0.3 : 1);
@@ -1163,7 +1281,7 @@ export function drawStorm2(ctx: CanvasRenderingContext2D, s: StormState, size: C
   c.scale(1 / sp, 1 / screenScaleY(c));
   // The last life goes as the blow lands.
   const early = ended === 2 && p < 0.02 ? 1 : 0;
-  paintHud(c, W * sp, Math.max(0, s.lv.hits - s.hits) + early, s.lv.hits, early ? 0 : fresh, alive === null ? null : alive + early, low);
+  paintHud(c, W * sp, stormHitsLeft(s) + early, s.lv.hits, early ? 0 : fresh, alive === null ? null : alive + early, low, threeHud(s, still));
   c.restore();
   c.restore();
 }
@@ -1643,6 +1761,17 @@ function paintLoss(c: Ctx, s: StormState, killer: { th: StormThreat; i: number }
   if (broken < 1) drawSpark(c, x, y, beat, still, 1 - broken);
   paintLossArcs(c, cause, x, y, p, beat);
   roundAbout(c, x, y, () => paintBreak(c, x, y, p));
+}
+/** Struck out of a storm that goes on (stormRev 3): the same break, clearing the arena as the storm carries on. */
+function paintOut(c: Ctx, s: StormState, x: number, y: number, p: number, beat: number): void {
+  c.save();
+  c.globalAlpha *= 1 - span(p, 0.5, 0.8);
+  const broken = span(p, 0.05, 0.12);
+  if (broken < 1) drawSpark(c, x, y, beat, false, 1 - broken);
+  const by = struckBy(s, s.out!);
+  paintLossArcs(c, by ? stormThreatCause(by.th) : null, x, y, p, beat);
+  roundAbout(c, x, y, () => paintBreak(c, x, y, p));
+  c.restore();
 }
 /** The blow and what the ring breaks into. */
 function paintBreak(c: Ctx, x: number, y: number, p: number): void {
