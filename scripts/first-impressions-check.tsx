@@ -124,7 +124,9 @@ check(ACCOUNT_CACHE_KEY === "duelz-account:v1", "the account card's key, read by
 for (const path of ["/duel/ABCD", "/c/K7QM2X", "/challenge?code=K7QM2X", "/daily?kind=puzzle", "/practice?game=numhunt", "/practice", "/?ref=share&room=ABCD", "/?ref=share", "/tournaments", "/account", "/terms"]) {
   const { shows, later } = await first(path);
   check(!shows, `a first open through ${path} goes where it points`);
-  check(!later, `after a first open through ${path}, the front door never shows it`);
+  // Changed 27 Dec 2026 (Joe: a dead or failed invitation does not use up the guided first game): an invitation leaves it owed.
+  if (/^\/(duel|c)\/|^\/challenge|^\/\?ref=share/.test(path)) check(later, `after a first open through the invitation ${path}, the front door still offers it`);
+  else check(!later, `after a first open through ${path}, the front door never shows it`);
 }
 check((await first("/?utm_source=a&gclid=b&fbclid=c")).shows, "an advert's tags on the front door change nothing");
 {

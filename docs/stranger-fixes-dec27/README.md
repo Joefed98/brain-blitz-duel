@@ -26,7 +26,7 @@ Nothing moves between players, as before. What was lost was the way back: a gues
 
 ## The checks
 
-`scripts/stranger-fixes-check.ts` holds the rules; `scripts/screens/stranger-fixes.ts` puts the new screens through theme-check and no-wrap-check. The lines waiting for Joe's yes are in `check-lines.md`.
+`scripts/stranger-fixes-check.ts` holds the rules; `scripts/screens/stranger-fixes.ts` puts the new screens through theme-check and no-wrap-check. The older checks' lines changed with Joe's yes are in `check-lines.md`.
 
 ## Accounts made at 13 to 17 before this
 

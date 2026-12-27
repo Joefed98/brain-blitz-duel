@@ -1,6 +1,6 @@
-# Check lines waiting for Joe's yes (27 Dec 2026)
+# Check lines changed with Joe's yes (27 Dec 2026)
 
-These four checks held the old age or invitation rule. The lines are **not changed yet**, so the checks fail until Joe says yes. No assertion is removed.
+These four checks held the old age or invitation rule. Joe approved the lines below on 27 Dec 2026 and they are in. No assertion is removed.
 
 ## 1. `scripts/first-impressions-check.tsx`: an invitation no longer uses up the first game
 
