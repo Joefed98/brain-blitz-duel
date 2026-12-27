@@ -48,6 +48,10 @@
 .blw-cell:focus-visible { outline: none; }
 .blw-cell:focus-visible .blw-orb { outline: 3px solid var(--jz-gold); outline-offset: -8px; border-radius: 50%; }
 .blw-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Never opened with a signal, so its pictures aren't on the phone (lib/offline/install.ts pictureMissing): plain glass and lamps. */
+.blw-glass[data-missing] { inset: 6%; width: 88%; height: 88%; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #ffffff30, #0a100c99 46%, #050805cc); box-shadow: inset 0 0 0 3px #ffffff38; } /* design-lint-ignore: game art (the glass) */
+.blw-lamps img[data-missing] { height: calc(26 * var(--u)); border-radius: 999px; background: #1b1d10; box-shadow: inset 0 0 0 2px #ffffff30; } /* design-lint-ignore: game art (a dark lamp) */
+.blw-lamps img[data-missing][data-lamp="on"] { background: #ffc400; } /* design-lint-ignore: game art (the lamp's light) */
 .blw-orb::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle, var(--glow, transparent) 38%, transparent 70%); opacity: 0.5; }
 .blw-cell[data-kind="drop"] { --glow: #ffc40088; } /* design-lint-ignore: game art (the charge) */
 .blw-cell[data-kind="climb"] { --glow: #ff7a0e99; } /* design-lint-ignore: game art (the charge) */

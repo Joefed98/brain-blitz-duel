@@ -10,6 +10,7 @@
  * on screen (packs.ts offlineDownloadAllowed); and after a new build only the files that changed.
  */
 import { playCueSlot } from "../sound";
+import { openedGameOf } from "./assets";
 import { installOnlineMarker } from "./online";
 import { offlineDownloadAllowed, readPacks, topUpPacks } from "./packs";
 import { practiceStarted } from "./packGrowth";
@@ -53,8 +54,22 @@ function connectionChanged(): void {
   playCueSlot("moment.offline.change");
 }
 
+/**
+ * A picture of a game kept only once opened (assets.ts KEPT_ONCE_OPENED) that can't come, with no signal: drawn as nothing,
+ * never the browser's broken-picture mark, and marked `data-missing` so the game's own styles can draw a plain shape there.
+ */
+function pictureMissing(event: Event): void {
+  const img = event.target;
+  if (!(img instanceof HTMLImageElement) || openedGameOf(new URL(img.src, window.location.href).pathname) === null) return;
+  img.setAttribute("data-missing", "");
+  img.style.content = 'url("data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==")';
+  // A result box's frame: a plain dark panel, so the figures on it still read.
+  if (/\/box\.webp$/.test(new URL(img.src, window.location.href).pathname)) Object.assign(img.style, { height: "100%", background: "var(--jz-bg-raised)", borderRadius: "24px" });
+}
+
 export function installOfflinePractice(): () => void {
   const stopMarker = installOnlineMarker();
+  document.addEventListener("error", pictureMissing, true);
   window.addEventListener("offline", connectionChanged);
   window.addEventListener("online", connectionChanged);
   const stopWorker = installOfflineWorker(fillAtInstall);
@@ -71,6 +86,7 @@ export function installOfflinePractice(): () => void {
   return () => {
     window.removeEventListener("offline", connectionChanged);
     window.removeEventListener("online", connectionChanged);
+    document.removeEventListener("error", pictureMissing, true);
     stopMarker();
     stopWorker();
     window.clearTimeout(first);
