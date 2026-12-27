@@ -75,6 +75,8 @@ export interface OpenedDeal {
   pack: unknown;
   /** The hill mark ("<game>@<week>", Stage 7 PR 6) a hill deal was sealed with, else undefined. */
   hill: unknown;
+  /** A hill deal opened as the week's one try (hills.server.ts openHillTryDeal); older ones carry no mark of it. */
+  hillTry: boolean;
   /** The server's time when the deal was sealed (practiceReceipt.ts), or undefined for a token sealed without one. */
   dealtAt: number | undefined;
   /** Who the server dealt it to, or undefined (an offline pack's deal, a caller with no sign-in, an older token). */
@@ -113,7 +115,7 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
   } catch {
     return null;
   }
-  const { __example: example, __pack: pack, __hill: hill, __pub: digest, __owner: dealtTo, __dealtAt: at, __classicClockRev: clock, ...priv } = raw;
+  const { __example: example, __pack: pack, __hill: hill, __hillTry: hillTry, __pub: digest, __owner: dealtTo, __dealtAt: at, __classicClockRev: clock, ...priv } = raw;
   const noClock = isNoClockDeal(raw);
   delete priv[NO_CLOCK_MARK];
   let pub = publicHalf(puzzle);
@@ -126,7 +128,7 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
   if (typeof digest !== "string" || digest !== (await pubDigest(pub))) return null;
   const dealtAt = typeof at === "number" && Number.isFinite(at) ? at : undefined;
   const owner = typeof dealtTo === "string" ? dealtTo : undefined;
-  return { priv, pub, example, pack, hill, dealtAt, owner, ...(clock === 1 ? { classicClockRev: 1 as const } : {}), ...(noClock ? { noClock: true as const } : {}) };
+  return { priv, pub, example, pack, hill, hillTry: hillTry !== undefined, dealtAt, owner, ...(clock === 1 ? { classicClockRev: 1 as const } : {}), ...(noClock ? { noClock: true as const } : {}) };
 }
 
 /** A short digest naming one sealed deal, so a start token can't be carried over to another (practiceReceipt.ts). */
