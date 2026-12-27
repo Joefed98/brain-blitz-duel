@@ -1421,7 +1421,7 @@ function PracticeScreen() {
             <>
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
               {roundEnd.layer}
-              {checking?.step === "scoring" && !holding ? (
+              {checking?.step === "scoring" && (!holding || roundEnd.waiting) ? (
                 <div role="status" data-practice-scoring="" className="pr-scoring">
                   <LoadingLine label="Checking your score" size={24} />
                 </div>

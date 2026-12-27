@@ -213,6 +213,8 @@ interface Props<S, C> {
    * when its switch is on and the device allows; the sim, input log and pointer mapping are unchanged either way.
    */
   view3d?: string | undefined;
+  /** The flat picture for now, the 3D view back when this clears (Crazy Golf on the landscape board). */
+  view3dOff?: boolean;
   /**
    * With view3d on the arcade play screen: the 3D canvas fills the play area from the world box's slot down to the
    * screen's foot, full width (Apex, the Sports redesign, Dec 2026). It is laid into the play screen under the game
@@ -341,13 +343,14 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
   const sceneKeyRef = useRef<string | number | undefined>(undefined);
   useNoTouchScroll(wrap);
+  const view3dGame = props.view3dOff ? undefined : props.view3d;
   // The 3D fill's host: the play screen (view3dFill; null elsewhere, where the 3D canvas stays in the world box).
   // Undefined until looked for (the 3D canvas waits for it, so the view is built on the canvas it keeps).
-  const [fillHost, setFillHost] = useState<HTMLElement | null | undefined>(props.view3dFill ? undefined : null);
+  const [fillHost, setFillHost] = useState<HTMLElement | null | undefined>(props.view3dFill || !view3dGame ? undefined : null);
   const fillHostRef = useRef<HTMLElement | null>(null);
   fillHostRef.current = fillHost ?? null;
   // The fill's canvas is the one the view is built on: asked for once its place is known.
-  const three = useArenaThreeView<S>(props.view3dFill && fillHost === undefined ? undefined : props.view3d, enabled, state);
+  const three = useArenaThreeView<S>(props.view3dFill && fillHost === undefined ? undefined : view3dGame, enabled, state);
   const threeRef = useRef(three);
   threeRef.current = three;
   // While the 3D fill draws, the 2D scene and moving fill under it (laid into the same play screen) are hidden.
@@ -360,7 +363,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     };
   }, [fillHost, three.shown]);
   useEffect(() => {
-    const found = props.view3dFill ? (wrap.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : null;
+    const found = props.view3dFill ? (wrap.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : view3dGame ? null : undefined;
     if (found !== fillHost) setFillHost(found);
   });
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
@@ -442,7 +445,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     // drawn or stepped, then it is drawn twice at tick 0 under the count's picture: the phone builds its scene there, not
     // in the round's first second, which the sim would then have run through unseen.
     const since = performance.now();
-    let opened = tickOf() > 0 || !startCanWait() || !props.view3d || !threeViewWanted(props.view3d);
+    let opened = tickOf() > 0 || !startCanWait() || !view3dGame || !threeViewWanted(view3dGame);
     let warmed = 0;
 
     // The arcade wall-clock trial (13 Nov 2026, log only; lib/arcade/runTiming.ts): the run's time on this phone's
