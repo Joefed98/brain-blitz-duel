@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 10 of 53 parts complete. So far 960 check entries: 802 pass, 153 fail, 5 timeout.**
+**Progress: 12 of 53 parts complete. So far 1029 check entries: 871 pass, 153 fail, 5 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `4746ed62`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `e53ede2b`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 960 entries re-run so far, 158 fail or time out and 802 pass. All the earlier failures and new checks have re-run; the other parts are running now, in order, and their checks passed on `cc1efa80`. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlier failures and new checks have re-run; the other parts are running now, in order, and their checks passed on `cc1efa80`. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -610,10 +610,13 @@ Of 960 entries re-run so far, 158 fail or time out and 802 pass. All the earlier
 | wordsearch-levels-check.ts | pass | 10.0 s |
 | daily-tournaments-play-check.ts@4/4 | pass | 17.0 s |
 
-### g (507 of 575 run, 507 entries, 92.5 min)
+### g (complete, 575 entries, 120.7 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| logic-levels-check.ts@4/4 | pass | 18.5 s |
+| logic-dec22-check.ts@4/4 | pass | 86.5 s |
+| arcade-fx-check.ts@3/3 | pass | 149.4 s |
 | arcade-check.ts | pass | 1.6 s |
 | arcade-drag-check.ts | pass | 4.2 s |
 | arcade-four-check.ts | pass | 7.7 s |
@@ -630,6 +633,9 @@ Of 960 entries re-run so far, 158 fail or time out and 802 pass. All the earlier
 | snip-bank6-check.ts | pass | 33.1 s |
 | stopwatch-chain-check.ts | pass | 0.2 s |
 | swing-rev8-check.ts | pass | 14.5 s |
+| timing-check.ts | pass | 1.1 s |
+| orbit-fuel-check.ts@3/3 | pass | 3.3 s |
+| cards-check.ts@7/8 | pass | 1.7 s |
 | action-controls-check.ts | pass | 17.2 s |
 | action-gameplay-legacy-check.ts | pass | 7.5 s |
 | action-hero-check.ts | pass | 31.0 s |
@@ -1117,10 +1123,72 @@ Of 960 entries re-run so far, 158 fail or time out and 802 pass. All the earlier
 | swish10-check.ts | pass | 57.6 s |
 | synced-star-check.tsx | pass | 0.8 s |
 | tempo-ease-check.ts | pass | 3.0 s |
+| tendrop-agreed-check.ts | pass | 27.8 s |
+| tendrop-depth-check.ts | pass | 4.8 s |
+| tessellate-joins-check.ts | pass | 2.7 s |
+| thief-play-check.ts | pass | 66.3 s |
+| three-curling-captain-check.ts | pass | 56.9 s |
+| three-curling-check.ts | pass | 10.7 s |
+| three-downhill-check.ts | pass | 19.1 s |
+| three-minigolf-check.ts | pass | 2.4 s |
+| three-orbit-check.ts | pass | 9.1 s |
+| three-outpost-check.ts | pass | 32.8 s |
+| three-pool-check.ts | pass | 73.5 s |
+| three-puckrush-check.ts | pass | 2.3 s |
+| three-puckrush-stick-check.ts | pass | 1.2 s |
+| three-racing-check.ts | pass | 18.0 s |
+| three-rally-check.ts | pass | 7.2 s |
+| three-slipstream-check.ts | pass | 14.0 s |
+| three-sports-check.ts | pass | 41.0 s |
+| three-tilt-check.ts | pass | 13.1 s |
+| three-vertigo-check.ts | pass | 11.4 s |
 | thumb-row-check.tsx | fail | 1.0 s |
+| tie-display-check.ts | pass | 0.0 s |
+| tile-frame-check.tsx | pass | 0.1 s |
+| tile-scenes-check.ts | pass | 2.0 s |
+| tilegrid-levels-check.ts | pass | 3.2 s |
+| tilegrid-levels-proof-check.ts | pass | 4.4 s |
+| tilt-lean-check.ts | pass | 7.8 s |
+| tilt-levels-check.ts | pass | 6.9 s |
+| tilt-plates-check.ts | pass | 44.6 s |
+| tilt-standard-check.ts | pass | 11.2 s |
+| topsy-line-check.ts | pass | 4.9 s |
+| touchdown-check.ts | pass | 26.8 s |
+| touchdown2-check.ts | pass | 7.4 s |
+| tournament-art-check.ts | pass | 0.2 s |
+| tower-agreed-check.ts | pass | 11.0 s |
+| tower-scatter-check.ts | pass | 52.6 s |
+| trio-check.ts | pass | 182.2 s |
+| trio-short-check.ts | pass | 19.4 s |
+| truecolours-200-check.ts | pass | 2.1 s |
+| truecolours-agreed-check.ts | pass | 2.3 s |
+| truecolours-check.ts | pass | 0.3 s |
+| tubes-agreed-check.ts | pass | 29.7 s |
+| turntable-gears-check.ts | pass | 37.5 s |
+| turntable-turns-check.ts | pass | 10.9 s |
+| ui-sounds-check.tsx | pass | 0.5 s |
+| untangle-check.ts | pass | 187.3 s |
+| untangle-legal-check.ts | pass | 14.9 s |
+| vertigo-3d-check.ts | pass | 0.4 s |
+| vertigo-check.ts | pass | 4.0 s |
+| vertigo-drag-check.ts | pass | 5.3 s |
+| vertigo-race-check.ts | pass | 4.4 s |
+| vertigo-tilt-check.ts | pass | 0.4 s |
+| vite-guard-check.ts | pass | 25.4 s |
+| wavefront-ladder-check.ts | pass | 47.8 s |
+| wavefront-ships-check.ts | pass | 0.4 s |
 | wavefront-wide-check.ts | fail | 34.4 s |
+| wavefront19-check.ts | pass | 10.9 s |
+| whack-agreed-check.ts | pass | 14.7 s |
+| word-completion-check.ts | pass | 2.8 s |
 | word-levels-proof-check.ts | fail | 11.8 s |
+| word-play-legacy-check.ts | pass | 24.4 s |
+| word-redesign-check.ts | pass | 25.0 s |
 | word-star-check.ts | fail | 9.2 s |
+| wordslide-levels-proof-check.ts | pass | 48.6 s |
+| wordsmith-levels-check.ts | pass | 39.8 s |
+| wordthief-check.ts | pass | 85.1 s |
+| you-page-check.tsx | pass | 1.7 s |
 
 ### play1 (complete, 2 entries, 12.4 min)
 
@@ -1136,12 +1204,13 @@ Of 960 entries re-run so far, 158 fail or time out and 802 pass. All the earlier
 | arcade-play-check.ts@2/5 | fail | 511.4 s |
 | arcade-device-bottom-check.ts@2/8 | fail | 271.4 s |
 
-### play3 (3 of 4 run, 3 entries, 12.2 min)
+### play3 (complete, 4 entries, 14.1 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | arcade-play-check.ts@3/5 | fail | 464.9 s |
 | beat-hold-browser-check.tsx | fail | 40.7 s |
+| onboarding-check.ts | pass | 113.9 s |
 | first-paint-check.ts | pass | 227.8 s |
 
 ### play4 (complete, 2 entries, 14.5 min)
