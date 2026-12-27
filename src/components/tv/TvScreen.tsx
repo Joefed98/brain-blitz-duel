@@ -1,3 +1,4 @@
+import { prizeUrl } from "@/design/art/prizes";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { AppWordmark } from "@/components/brand/AppWordmark";
@@ -672,7 +673,7 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
                   play={!still}
                   label={`${["First", "Second", "Third"][place - 1]} place, name to come`}
                 />
-                <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[place] }}>
+                <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[place], backgroundImage: `url(${prizeUrl("rail")})` }}>
                   {/* The winner's name in 48 px gold over the medal and total, once it lands. */}
                   {winner && shown ? (
                     <span className="tv-podium-name" data-tv-winner-name="">

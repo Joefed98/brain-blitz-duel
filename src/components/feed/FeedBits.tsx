@@ -3,7 +3,7 @@ import type { useRouter } from "@tanstack/react-router";
 
 import { openFromHome } from "@/components/home/HomeSections";
 import { NAV_ART } from "@/components/nav/navArt.data";
-import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
+import { compactEmblemUrl } from "@/design/art/rewardArt";
 import { PlayerDisc } from "@/design/identity/card";
 import { nameplateLook } from "@/design/identity/nameplate";
 import { puzzleName } from "@/lib/duel/catalogue";
@@ -41,6 +41,6 @@ export function FeedLine({ words }: { words: FeedWords }) {
 }
 
 export function TierEmblem({ tier, size }: { tier: string; size: number }) {
-  const src = tier === "top500" ? top500EmblemUrl() : emblemRender(tier);
+  const src = compactEmblemUrl(tier);
   return src ? <img className="fd-emblem" src={src} width={size} height={size} alt="" draggable={false} /> : null;
 }

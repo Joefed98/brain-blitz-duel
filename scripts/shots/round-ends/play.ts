@@ -145,3 +145,30 @@ export function mid<S extends { tick: number }>(
     );
   };
 }
+
+/**
+ * Lets a 2D run play out to its end with nothing painted on the screen on the way (a whole round of software drawing takes
+ * minutes): the game, its rules and its own off-screen pictures all run, and the painting is back on before the end is shot.
+ */
+export function quietToTheEnd(type: string): (ctx: DriverCtx) => Promise<void> {
+  return async ({ page }) => {
+    await page.evaluate(() => {
+      const P = CanvasRenderingContext2D.prototype as unknown as Record<string, (...a: unknown[]) => unknown>;
+      const w = window as unknown as { __QUIET_2D__: boolean };
+      w.__QUIET_2D__ = true;
+      for (const n of ["drawImage", "fill", "stroke", "fillRect", "strokeRect", "fillText", "strokeText"]) {
+        const draw = P[n]!;
+        P[n] = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+          if (!w.__QUIET_2D__ || !this.canvas.isConnected) return draw.apply(this, a);
+        };
+      }
+    });
+    const ended = () =>
+      page.evaluate(
+        async (id) => ((await import(/* @vite-ignore */ "/src/lib/roundEnd/moment.ts" as string)) as { roundEndNow: (type: string) => unknown }).roundEndNow(id) !== null,
+        type,
+      );
+    for (let i = 0; i < 400 && !(await ended()); i++) await page.clock.runFor(250);
+    await page.evaluate(() => void ((window as unknown as { __QUIET_2D__: boolean }).__QUIET_2D__ = false));
+  };
+}

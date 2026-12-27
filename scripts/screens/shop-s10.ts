@@ -36,6 +36,8 @@ export default (): ThemeScreen[] => {
     { ...base, name: "shop s10: try-on, a game skin shown large", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-shelf-item='game-skin.apex.molten-gold']", true) },
     { ...base, name: "shop s10: the set on your own card, every item", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-bundle-buy]") },
     { ...base, name: "shop s10: a themed set from another week", globals: shop(), sizes: ALL_SIZES, go: (page) => openSheet(page, "[data-shop-set='hologram']", true) },
+    { ...base, name: "shop s10: opened at a character, his try-on", globals: shop(), search: { item: "character.bank" }, sizes: ALL_SIZES },
+    { ...base, name: "shop s10: the Characters collection", globals: shop(), sizes: ALL_SIZES, go: async (page) => { await page.locator("[data-shop-collection='characters']").click(); await page.waitForTimeout(400); } },
     {
       ...base,
       name: "shop s10: some owned, too few coins",

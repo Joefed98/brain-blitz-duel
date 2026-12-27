@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-341 challenges over 120 games. 36 of them, on the 13 retired games, are
+353 challenges over 124 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-254 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+262 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -116,7 +116,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | No backtracking | Draw the whole path without undoing a step. | Classic | Clean | finish, `cleanPath` = 1 |  | `trail.no-backtracking` |
-| Trailblazer | Finish the path within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `trail.trailblazer` |
+| Trailblazer | Finish the path within 40 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 40 s) |  | `trail.trailblazer` |
 
 #### Loopline (`fences`)
 
@@ -367,6 +367,14 @@ challenges never count. How the checks read a run:
 | Quick on the uptake | Finish, averaging under 700 ms a card. | Classic | Speed | finish, `reactionAvgMs` < 700 |  | `truecolours.quick-on-the-uptake` |
 | True to type | Get all 20 cards right on Hard. | Hard | Clean | finish, `right` ≥ 20 | ● | `truecolours.true-to-type` |
 
+#### Fragile (`fragile`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Full house of glass | Send every globe through the ring. | Classic | Finish | `won` = 1, `banked` ≥ `globes` |  | `fragile.full-house-of-glass` |
+| Handle with care | Bank every globe without breaking one. | Classic | Clean | `banked` ≥ `globes`, `broken` = 0 |  | `fragile.handle-with-care` |
+| Juggling act | Bank five juggled globes on Hard. | Hard | Max-out | line “Juggled” = 40 of 40 |  | `fragile.juggling-act` |
+
 #### Landing Lights (`landing`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -497,6 +505,14 @@ challenges never count. How the checks read a run:
 | Game shot | Check out all five targets. | Classic | Finish | finish |  | `checkout.game-shot` |
 | Fewest darts | Check out all five in the fewest darts. | Classic | Par | finish, `darts` ≤ `fewestDarts` |  | `checkout.fewest-darts` |
 | Big fish | Finish the round with a target checked out on the inner bull. | Classic | Max-out | finish, `bigFinishes` ≥ `bigBoards`, `bigBoards` ≥ 1 |  | `checkout.big-fish` |
+
+#### Who Blows First (`blowfirst`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Not one lamp | Clear the rack without losing a lamp. | Classic | Clean | finish, `wrong` = 0, `blasts` = 0, `miscalled` = 0 |  | `blowfirst.not-one-lamp` |
+| Hold your nerve | Clear the rack with 20 cuts on the last beat. | Classic | Target | finish, `last` ≥ 20 |  | `blowfirst.hold-your-nerve` |
+| Ice cold | Score 190 on a Hard rack. | Hard | Max-out | `score` ≥ 190 |  | `blowfirst.ice-cold` |
 
 #### Ballpark (`numline`)
 
@@ -711,6 +727,14 @@ challenges never count. How the checks read a run:
 | Tight squeeze | Fly the narrow lane of all four forks. | Classic | Full set | from `hoverRev` 16: `narrows` ≥ 4; before: `tightGates` ≥ 5 |  | `hover.tight-squeeze` |
 | Chain gang | Cross ten barriers in a row with the right motion. | Classic | Streak | from `hoverRev` 16: `bestRun` ≥ 10; before: `starChains` ≥ 5 |  | `hover.chain-gang` |
 | All the way | Cross the finish line. | Classic | Finish | from `hoverRev` 16: `finished` = 1; before: `gates` ≥ `totalGates`, from `hoverRev` 16: `finished` = 1; before: `totalGates` ≥ 1 | ● | `hover.all-the-way` |
+
+#### Stampede (`stampede`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Over the top | Get over all three walls. | Classic | Finish | line “Walls” = 50 of 50 |  | `stampede.over-the-top` |
+| All present | Pass every saw and mob without losing a man. | Classic | Clean | line “Clean passes” = 30 of 30 |  | `stampede.all-present` |
+| Strength in numbers | Score 175 on Hard. | Hard | Max-out | `score` ≥ 175 |  | `stampede.strength-in-numbers` |
 
 #### Swerve (`swerve`)
 
@@ -960,6 +984,14 @@ challenges never count. How the checks read a run:
 | No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Mazes” = 170 of 170, `falls` = 0 |  | `tilt.no-falls` |
 | Par four | Beat par time in all three mazes. | Classic | Par | line “Par times” = 30 of 30 |  | `tilt.par-four` |
 | Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Mazes” = 170 of 170, `endedSeconds` ≤ 58 | ● | `tilt.marble-madness` |
+
+#### Bring It Down (`bringdown`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Falling into place | Bring down every tower. | Classic | Finish | `won` = 1 |  | `bringdown.falling-into-place` |
+| Demolition expert | Take all five blocks with one charge each. | Classic | Max-out | `oneCharge` ≥ 5 |  | `bringdown.demolition-expert` |
+| Good neighbours | Bring down every tower on Hard and hit no homes. | Hard | Clean | `won` = 1, `homesHit` = 0 |  | `bringdown.good-neighbours` |
 
 #### Outpost (`outpost`)
 

@@ -14,7 +14,7 @@
  * fill, motion) are the DOM card's alone.
  */
 import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
-import { badgeRender, cardPinTint, emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
+import { badgeRender, cardPinTint, compactEmblemUrl } from "@/design/art/rewardArt";
 
 import { avatarMarkup, DEFAULT_AVATAR } from "../avatars";
 import { CARD_ARTS, FRAMES, NAME_COLOURS } from "../liveArt";
@@ -627,7 +627,7 @@ async function paintImage(ctx: CanvasRenderingContext2D, src: string | null | un
   return true;
 }
 
-const emblemSrc = (tier: string) => (tier === "top500" ? top500EmblemUrl() : emblemRender(tier));
+const emblemSrc = (tier: string) => (compactEmblemUrl(tier));
 const pinSrc = (slug: string) => badgeRender(slug) ?? `/art/badges/${slug}.svg`;
 
 /** Lays out in DOM px at `ref`, drawn scaled by k into `card`. */

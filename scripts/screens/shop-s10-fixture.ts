@@ -11,6 +11,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { forRetiredGame } from "../../src/lib/economy/retiredLooks";
+import { catalogueItems } from "../catalogue-files";
 import { GAME_TYPE_BY_NAME } from "../../src/lib/economy/slots";
 import { BUNDLES } from "../../src/lib/shop/bundles";
 import { legendaryOf, shelvesOf, themedSets } from "../../src/lib/shop/shelves";
@@ -19,7 +20,8 @@ import { SHOP_ACCOUNT } from "../shop-fixture";
 
 type Raw = { id: string; name: string; kind: string; game: string | null; rarity: string | null; source: string; shop_price_coins: number | null; animated: boolean };
 
-const RAW = (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: Raw[] }).items;
+// Every catalogue file: wave 6 is the Joulz cast (27 Dec 2026), so the Characters shelf is drawn as it is on sale.
+const RAW: Raw[] = catalogueItems<Raw>();
 
 /** Withdrawn by the cosmetics review and not restored since, as the migrations leave the catalogue. */
 function withdrawn(): Set<string> {

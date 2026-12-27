@@ -248,6 +248,9 @@
   }
   /* A gone player's step keeps its place; "Left" sits in the block's top corner, clear of the medal and total (F10). */
   .tv-podium-block {
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    background-size: 100% 8px;
     position: relative;
   }
   .tv-podium-block > .tv-left {

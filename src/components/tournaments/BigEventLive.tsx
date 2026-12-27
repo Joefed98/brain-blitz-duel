@@ -1,3 +1,5 @@
+import { PlaceDisc } from "@/components/app/TabIcons";
+import { TournamentArt } from "./TournamentArt";
 /**
  * The Category Cup and the Joulz Championship's live part of W4b's event page (wave 4, W4c; mockups
  * docs/mockups/wave-4/09-swiss-round and 10-knockout-bracket): the round and its countdown, the caller's match (Play
@@ -180,7 +182,7 @@ function Standings({ view }: { view: BigEventView }) {
             data-standing={s.place}
             data-me={s.me ? "" : undefined}
             className={s.me ? "tn-me" : undefined}
-            leading={<span className="tn-place" data-place="">{s.place}</span>}
+            leading={<span className="tn-place" data-place="">{s.place <= 3 ? <PlaceDisc place={s.place} label={`Place ${s.place}`} /> : s.place}</span>}
             data-hidden-player={s.plate.kind === "hidden" ? "" : undefined}
             title={<Plate plate={s.plate} you={s.me} line={`${s.record} · ${s.points} pts`} onOpen={openPlate} />}
             sub={`${s.record} · ${s.points} pts`}
@@ -276,6 +278,7 @@ function HallOfFameOn() {
           <Row
             key={r.month}
             data-hall-row={r.month}
+            leading={<TournamentArt name="championship" size={40} />}
             data-hidden-player={r.plate.kind === "hidden" ? "" : undefined}
             title={<Plate plate={r.plate} line={`Joulz Champion, ${r.label}`} onOpen={openPlate} />}
             sub={`Joulz Champion, ${r.label}`}

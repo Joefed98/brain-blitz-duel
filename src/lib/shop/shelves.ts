@@ -20,8 +20,9 @@ export interface ShelfDef {
   kinds: readonly string[];
 }
 
-/** The kind shelves in the front's order (the gallery's six). */
+/** The kind shelves in the front's order (the gallery's six, after the Joulz cast's). */
 export const SHELVES: readonly ShelfDef[] = [
+  { id: "characters", title: "Characters", kinds: ["character"] },
   { id: "card-art", title: "Card art", kinds: ["card-art"] },
   { id: "frames", title: "Frames and name colours", kinds: ["frame", "name-colour"] },
   { id: "finishes", title: "Avatar finishes", kinds: ["avatar-finish", "avatar-accessory", "avatar-special-edition"] },

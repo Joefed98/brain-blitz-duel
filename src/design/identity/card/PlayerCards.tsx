@@ -23,7 +23,7 @@ import { PlayerIconSvg } from "@/components/duel/playerIcons";
 import { playerInitial, type PlayerIconId } from "@/lib/duel/playerLook";
 
 import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
-import { badgeRender, cardPinTint, emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
+import { badgeRender, cardPinTint, compactEmblemUrl } from "@/design/art/rewardArt";
 
 import { avatarKey, avatarMarkup, DEFAULT_AVATAR } from "../avatars";
 import { FitName } from "./FitName";
@@ -154,7 +154,7 @@ function Name({ name, colour, twoLines = true, min, twoLineMin, maxHeight, onLin
 }
 
 function Emblem({ tier }: { tier: string }) {
-  const src = tier === "top500" ? top500EmblemUrl() : emblemRender(tier);
+  const src = compactEmblemUrl(tier);
   return src ? <img className="jzcard-emblem" src={src} alt="" draggable={false} data-card-tier={tier} /> : null;
 }
 

@@ -61,6 +61,7 @@ import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
 import type { HarnessPass } from "./pass-fixture";
 import { Route as ShopRoute } from "@/routes/shop";
+import { Route as SquadRoute } from "@/routes/squad";
 import { standInShop } from "@/lib/shop/shopApi";
 import { setPlusFns, type PlusStatus } from "@/lib/plus/plusApi";
 import type { HarnessShop } from "./shop-fixture";
@@ -928,6 +929,14 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   rated: () => <RatedHarnessScreen />,
   // The career page and the match report (25 Dec 2026): window.__harnessCareer, drawn from scripts/career-fixture.tsx.
   career: () => <CareerHarnessScreen />,
+  // The Squad page (27 Dec 2026, scripts/screens/squad.ts): the /squad route itself, from window.__harnessCustomise.
+  squad: () => {
+    const Squad = SquadRoute.options.component as () => JSX.Element;
+    // The season pass, for the pass's characters (no server call): window.__harnessPass = { userId, view }.
+    const pass = (window as unknown as { __harnessPass?: { userId: string; view: HarnessPass["view"] } }).__harnessPass;
+    if (pass) standInPass(pass.userId, { state: "open", view: pass.view });
+    return <Squad />;
+  },
   // The Pass part as the /shop route draws it (src/routes/shop.tsx), from window.__harnessPass.
   pass: () => (
     <PhoneShell tabs="shop" title="Shop">

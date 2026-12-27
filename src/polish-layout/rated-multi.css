@@ -78,9 +78,7 @@
 .rm-row:first-child { border-top: 0; }
 .rm-row[data-you] { box-shadow: inset 3px 0 0 var(--jz-gold); background: var(--jz-surface-2); }
 .rm-place { width: 24px; flex: none; }
-.rm-place[data-medal-place="1"] { color: var(--jz-place-1); }
-.rm-place[data-medal-place="2"] { color: var(--jz-place-2); }
-.rm-place[data-medal-place="3"] { color: var(--jz-place-3); }
+.rm-place > .jz-place { width: 24px; height: 24px; }
 .rm-move { width: 18px; flex: none; display: inline-flex; justify-content: center; }
 .rm-next {
   position: sticky;
@@ -99,16 +97,10 @@
 .rm-steps-podium { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: var(--jz-space-12); margin: 0; padding: 0; list-style: none; }
 .rm-pod { display: flex; flex-direction: column; align-items: center; gap: var(--jz-space-4); min-width: 0; }
 .rm-block-step {
-  display: flex;
-  justify-content: center;
-  align-self: stretch;
-  padding-top: var(--jz-space-12);
-  background: var(--jz-surface-2);
-  color: var(--jz-text);
+  width: min(100%, 180px);
 }
-.rm-block-step[data-step="1"] { height: 140px; background: var(--jz-gold-metal); color: var(--jz-on-gold); }
-.rm-block-step[data-step="2"] { height: 104px; }
-.rm-block-step[data-step="3"] { height: 80px; }
+.rm-block-step[data-step="1"] { padding-bottom: 36px; }
+.rm-block-step[data-step="2"] { padding-bottom: 16px; }
 /* The equipped entrance: inside the podium's box only, never over the placings, never taking a tap. */
 .rm-entrance { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .rm-rating { display: flex; flex-direction: column; gap: var(--jz-space-12); }
