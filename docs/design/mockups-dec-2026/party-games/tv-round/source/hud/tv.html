@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="hud.css"><body><script src="data.cjs"></script><script>
+const q = new URLSearchParams(location.search), f = q.get("f"), dir = q.get("dir"), [gk, v] = f.split("-"), pts = JSON.parse(q.get("pts"));
+const mark = n => `<svg viewBox="-12 -12 24 24"><path fill="none" stroke="#${col(n)}" stroke-width="4" stroke-linejoin="round" d="${{ circle: "M8.6 0a8.6 8.6 0 1 1-.001-.1z", diamond: "M0-9.6 9.6 0 0 9.6-9.6 0z", triangle: "M0-9 9.6 7.4h-19.2z" }[shape(n)]}"/></svg>`;
+let h = `<div class="tv ${v === "win" ? "won" + (pts[GAMES[gk][1]] && pts[GAMES[gk][1]][0] < 960 ? " right" : "") : ""} ${gk === "score" && v === "16" ? "n16" : ""}" style="background-image:url(${dir}/${f}.png)">`;
+if (v === "win") h += `<h1>${mark(GAMES[gk][1])}${GAMES[gk][1]} wins</h1>`;
+if (gk === "score") { const s = SCORE[v]; h += `<div class="foot">${s.after} games played, ${6 - s.after} to go<br>Join at joulz.uk with <b>KBR7</b></div>`; for (const [n, t, w] of s.rows) h += `<div class="sc" style="left:${pts["t_" + n][0]}px;top:${pts["t_" + n][1] - 14}px"><b>${t}</b></div><div class="nm" style="--c:#${col(n)};left:${pts["b_" + n][0]}px;top:${pts["b_" + n][1] + 16}px"><b>${n}</b><u>+${w}</u></div>`; }
+document.body.innerHTML = h + "</div>"; document.fonts.ready.then(() => document.body.dataset.ok = 1);
+</script>
