@@ -495,7 +495,8 @@ export function crossSounds(): GameSounds<CrossState> {
         // Joe (19 Nov 2026): a hop's start plays no jet puff (cross.jetPuff.mp3 is kept, unused).
         // A new layout's crossing begins (its kerb pause ends).
         const go = prev.tick < state.pauseUntil && state.tick >= state.pauseUntil;
-        if (go && (state.rev ?? 0) >= CROSS_REV2 && (state.wide ? CROSS_X_NEW_LAYOUTS : CROSS_NEW_LAYOUTS).includes(state.crossings) && !announced.has(state.crossings)) {
+        // (Never on a cargo run, crossRev 18 on: its decks are all there from the start.)
+        if (go && !state.cargo && (state.rev ?? 0) >= CROSS_REV2 && (state.wide ? CROSS_X_NEW_LAYOUTS : CROSS_NEW_LAYOUTS).includes(state.crossings) && !announced.has(state.crossings)) {
           announced.add(state.crossings);
           effectCue("cross.newHazard");
         }

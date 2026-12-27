@@ -173,8 +173,10 @@ check(CLOSE_FINISH_POINTS === 5 && closeFinish([1041, 1038]) && closeFinish([104
   check(/inset: 0 0 calc\(env\(safe-area-inset-bottom, 0px\) \+ 16px\) 0/.test(css), "the backdrop stops above the home-bar strip");
   const room = read("src/routes/duel.$code.tsx");
   check(/useRoomShowPlayer\(\)/.test(room) && /ratedMatchId,\n\s*\}\}/.test(room), "the room passes every seat as stage 6's card and the rated match");
-  const vs = read("src/components/rated/RatedMatchScreens.tsx");
-  check(/<VsSide player=\{match\.me\} side="me" under=\{<StakesChips/.test(vs) && /data-head-to-head/.test(vs.slice(vs.indexOf('side="them"'))) , "rated VS: the stakes under your card, the record under your rival's");
+  // Changed 27 Dec 2026 (Joe's standing rule): the signed search radar (#971, passed by Joe on 26 Dec) moved the VS cards to VsFace.tsx, your rival's first;
+  // before: RatedMatchScreens.tsx, `<VsSide player={match.me} side="me" under={<StakesChips`.
+  const vs = read("src/components/rated/VsFace.tsx");
+  check(/<VsSide player=\{me\} side="me" foot=\{waiting\?\.foot\} under=\{<StakesChips/.test(vs) && /data-head-to-head/.test(vs.slice(vs.indexOf('side="me" foot'))) , "rated VS: the stakes under your card, the record at the foot below it");
 }
 
 /* 7. PR 2 follow-up (Joe, 1 Dec 2026): the versus cards large and near the centre. */

@@ -331,8 +331,8 @@ export function speedLevelLine(type: string, level: string): string | null {
 const every = (count: 32 | 40) => ASCEND_ROW_LEVELS[count].moveMs / 1000;
 const ASCEND_ROW_LEVEL_LINES = {
   easy: "Easy: 16 numbers from 1 to 16, and they never move.",
-  hard: `Hard: 32 numbers in ${ASCEND_ROW_CLOCKS.hard.limitS} seconds, three rows sliding every ${every(32)} seconds.`,
-  expert: `Expert: Highest to Lowest. 40 numbers in ${ASCEND_ROW_CLOCKS.expert.limitS} seconds, four rows sliding every ${every(40)} seconds.`,
+  hard: `Hard: 32 numbers in ${ASCEND_ROW_CLOCKS.hard.limitS} seconds, three or four rows sliding every ${every(32)} seconds.`,
+  expert: `Expert: Highest to Lowest. 40 numbers in ${ASCEND_ROW_CLOCKS.expert.limitS} seconds, four or five rows sliding every ${every(40)} seconds.`,
 } as const;
 
 /** What a level of ascendRev 3 changes in Normal's words (as SPEED_LEVEL_EDITS). */
@@ -340,7 +340,7 @@ const ASCEND_ROW_EDITS: Record<"easy" | "hard" | "expert", LevelEdit> = {
   easy: {
     goal: "Tap all 16 numbers from lowest to highest.",
     score: [[`within ${ASCEND_ROW_CLOCKS.normal.fullByS} s`, `within ${ASCEND_ROW_CLOCKS.easy.fullByS} s`]],
-    how: { "All the numbers in a lit row": null, "Gold numbers stay put:": null, "The dial at the top": null, "Just after a slide": null },
+    how: { "In a lit row,": null, "Gold numbers stay put:": null, "The dial at the top": null, "The arrow at the top": null, "Just after a slide": null },
   },
   hard: {
     goal: `Tap all 32 numbers from lowest to highest in ${ASCEND_ROW_CLOCKS.hard.limitS} s.`,

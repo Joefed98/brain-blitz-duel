@@ -685,7 +685,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Twenty-four carat | Break every gold brick. | Classic | Full set | `goldBroken` ≥ `goldDealt`, `goldDealt` ≥ 1 |  | `breaker.twenty-four-carat` |
-| No drops | Break 55 bricks without losing a ball. | Classic | Clean | `bricks` ≥ 55, `losses` = 0 |  | `breaker.no-drops` |
+| No drops | Break 55 bricks without losing a life. | Classic | Clean | `bricks` ≥ 55, `losses` = 0 |  | `breaker.no-drops` |
 | Wall breaker | Clear the whole wall on Hard. | Hard | Finish | `cleared` = 1 |  | `breaker.wall-breaker` |
 
 #### Fission (`burst`)
@@ -701,7 +701,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four deliveries without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Express delivery | Dock at four open bays. | Classic | Target | from `crossRev` 19: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
+| Express delivery | Dock at four open bays. | Classic | Target | from `openBays` 0: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
 | Keep moving | Make all five deliveries within 55 s. | Classic | Speed | `crossings` ≥ 5, `endedSeconds` ≤ 55 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)

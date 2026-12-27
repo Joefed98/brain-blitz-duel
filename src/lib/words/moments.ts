@@ -85,7 +85,7 @@ export const PERFECT_MOMENTS = {
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },
   snake: { name: "Full circle", kept: false },
-  cross: { name: "No-stop crossing", kept: false },
+  cross: { name: "Every bay on time", kept: false },
   wavefront: { name: "Sector clear", kept: true },
   burst: { name: "Chain reaction", kept: false },
   skyline: { name: "Perfect in the wind", kept: true },
