@@ -2,31 +2,17 @@
 
 For Joe. Work from the top down. Everything you need is on this page.
 
-> **Not the final page yet. Don't start the suite or the deploy from it while this box is here.**
-> Twelve new games and the Joulz cast are still going into the batch. Everything below was checked at commit `7f8192d7a`.
-> When the captain gives the last commit, Claude updates these and takes the box away: the commit, the **38** migrations, the **107** games, the **321** stars, the list of checks that may fail, and the phone checklist.
-
 **In short**
 
-- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `7f8192d7a`.
+- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `5de719af2`. After that one, only check lines and this page itself should go in.
 - Live now is build `591e720f81`. **That is the version to go back to.**
-- It carries **38 database migrations**.
-- 107 games are playable after it. All 107 differ from live. Slider and Flash are retired.
+- It carries **41 database migrations**.
+- 119 games are playable after it: the 107 from before, which all differ from live, and 12 new ones in Practice only. Slider and Flash are retired.
+- The beta is now for **18 and over**, everywhere. If a friend is younger, talk to them first.
 - Merging puts nothing live. Only the deploy command does.
 - Old and new versions don't mix. The steps marked **Check** keep them apart. Don't skip one.
 
 **Contents:** [Part 1: the commands](#part-1-the-commands-in-order) · [Part 2: the migrations](#part-2-the-migrations-in-order) · [Part 3: the switches](#part-3-the-switches) · [Part 4: if something fails](#part-4-if-something-fails-part-way) · [Part 5: going back](#part-5-going-back-to-the-last-version) · [Part 6: the phone checklist](#part-6-the-phone-checklist)
-
-<!-- For the last update. Every number that moves with the batch's head, and where it stands:
-     head commit       7f8192d7a   "In short" and the box above
-     new migrations    38          the box, "In short", step 3, step 5, Part 2's table and "What was tested", Part 5
-     all migrations    193         Part 2 "What was tested"
-     playable games    107         the box, "In short"
-     star total        321         the box; check B's second-try row; check D's right answer and its fix; Part 2's Slider row
-     retired games     24          check B's second-try row, check D
-     offline pack      65 MB       Part 6 "Offline"
-     may-fail lists                step 1 (browser), and the fast checks under it
-     live before       591e720f81, 22 retired, 327 stars: these do not move. -->
 
 ---
 
@@ -85,13 +71,20 @@ cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
 **Some lines may well fail.** These were failing, or waiting for your word, when the batch's reports were written. Some have been fixed since. A name on this list is not a surprise. It still needs your yes before you go on.
 
 - **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `no-clock-ui`, `three-switch`, `three-tilt-browser`, `arcade-lowend` (Tilt)
-- **Fit on the screen:** `arcade-room-practice`, `arcade-device-bottom` (parts 1 to 4), `arcade-play` (parts 1 to 4), `fission-repeat`, `moments-intro` (The Reactor), `desktop-fairness` (Cue Ball, until you say yes to its new line), `answer-board-size`, `arena-world`
-- **Old pictures or old words:** `celebrations`, `score-row-other`, `captain-joulz`, `beat-hold-browser`, `reveal-beat` (Box Six), `countdown-preview`
+- **Fit on the screen:** `arcade-room-practice`, `arcade-device-bottom` (parts 1 to 4), `arcade-play` (parts 1 to 4), `fission-repeat`, `moments-intro` (The Reactor), `answer-board-size`, `arena-world`
+- **Old pictures or old words:** `celebrations`, `beat-hold-browser`, `reveal-beat` (Box Six)
 - **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro)
+- **Comes and goes:** `offline-practice`, `countdown-preview`, `card-art-fit` (it ran out of time taking a picture)
 
 A failing name that is **not** on this list is news. Stop and send it to Claude.
 
-**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit. These fast ones were failing in the captain's report: `room-settings`, `deal-identity` (part 4), `practice-challenges`, `round-engine-parity`, `cards-levels-order` (Summit), `depth-topup` (part 1), `logic-1-steps`.
+**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit.
+
+These fast ones may fail:
+
+- Seen failing at `5de719af2`: `skyline-overhaul` (four new games aren't on its list until you say yes), `room-settings`, `round-engine-parity`, `captain-joulz` (the cape), `score-row-other`, `link-join` (it expects an older line of code).
+- Failing in the reports, not run again: `deal-identity` (part 4), `practice-challenges`, `cards-levels-order` (Summit), `depth-topup` (part 1), `logic-1-steps`.
+- Failed once in six runs: `ranked-fairness`.
 
 ## Step 2: merge
 
@@ -129,9 +122,9 @@ bash scripts/deploy-local.sh ~/.joulz/deploy.env --rehearse
 
 Look for three things.
 
-- `Would apply 38:` and then the names, in the order in Part 2. If the number isn't 38, stop and ask Claude.
+- `Would apply 41:` and then the names, in the order in Part 2. If the number isn't 41, stop and ask Claude.
 - No line that says `Refused`.
-- `Total Upload` under `65536 KiB`. It was about 36,900. Ignore the gzip figure and the line that says `10 MB gzip`: that was Cloudflare's old limit, and today only the full size counts.
+- `Total Upload` under `65536 KiB`. It was about 37,600 here. Ignore the gzip figure and the line that says `10 MB gzip`: that was Cloudflare's old limit, and today only the full size counts.
 - The end: `Rehearsal passed for … Nothing was applied to the database and nothing was deployed.`
 
 ## Step 4: three checks just before you deploy
@@ -173,7 +166,7 @@ SELECT cardinality(retired) AS retired_games,
 | --- | --- |
 | `unexpected` has a name in it | **Don't deploy.** The migrations would stop part way. Send Claude the row. Don't edit the list. |
 | `unexpected` is empty, but a number is different | Safe to go on. The migrations write the right list. Send Claude the row afterwards. |
-| `unexpected` is only `wordslide`, with `24` and `321` | Right too, but only on a second try, after a deploy that stopped part way. `wordslide` is Slider. Go on. |
+| `unexpected` is only `wordslide`, with `24`, and `321` or `357` | Right too, but only on a second try, after a deploy that stopped part way. `wordslide` is Slider. Go on. |
 | No row, or an error | **Don't deploy.** Send Claude what it says. |
 
 ### Check C: nobody is playing
@@ -210,7 +203,7 @@ It lists the migrations again and stops at `Type DEPLOY to continue:`. Type `DEP
 
 **It worked if you see all of these:**
 
-- `Applied 38:` and the names
+- `Applied 41:` and the names
 - `Total Upload`, `Worker Startup Time` and `Current Version ID`
 - four `schedule:` lines: `*/5 * * * *`, `41 * * * *`, `23 * * * *`, `37 4 * * *`
 - `The Worker still has its secrets`
@@ -255,12 +248,12 @@ SELECT cardinality(retired) AS retired_games,
        (SELECT ARRAY['codeword', 'countup', 'dig', 'dual', 'equation', 'golfsol', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'reaction', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'symscan', 'tiles', 'wordfall', 'wordslide'] AS list) AS w;
 ```
 
-**Right:** `24`, `321`, `true`.
+**Right:** `24`, `357`, `true`.
 
 **Wrong** (most likely `22`, `327`, `false`): the old list was written back. No stars are lost, but totals and some badges would count wrongly. Paste this to put it right:
 
 ```sql
-SELECT public.game_retirement_sync(ARRAY['codeword', 'countup', 'dig', 'dual', 'equation', 'golfsol', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'reaction', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'symscan', 'tiles', 'wordfall', 'wordslide'], 321);
+SELECT public.game_retirement_sync(ARRAY['codeword', 'countup', 'dig', 'dual', 'equation', 'golfsol', 'hotfloor', 'junction', 'lightsout', 'measure', 'muggins', 'pokersquares', 'pyramid', 'reaction', 'rooftop', 'slice', 'snip', 'steady', 'stopwatch', 'stroop', 'symscan', 'tiles', 'wordfall', 'wordslide'], 357);
 ```
 
 It answers `true`. Wait ten minutes and run check D again.
@@ -271,15 +264,16 @@ It answers `true`. Wait ten minutes and run check D again.
 ### Let your friends back in
 
 1. Send them: "It's back. Open Joulz, refresh once, then play."
-2. **Refresh** means: close the app fully and open it again. In a browser, reload the page.
-3. To be sure of a phone: **You → Settings → About → Build**. It should start with the new commit. If a second line called **Server** shows, that phone is still on the old version. Close it and open it again.
-4. **Someone can't refresh?** They don't join a room or a Ranked match until they can. An old phone plays the old rules, and its score won't match what the server gives.
+2. A phone that never agreed to the terms is asked once, now in Practice too. They say 18 or over.
+3. **Refresh** means: close the app fully and open it again. In a browser, reload the page.
+4. To be sure of a phone: **You → Settings → About → Build**. It should start with the new commit. If a second line called **Server** shows, that phone is still on the old version. Close it and open it again.
+5. **Someone can't refresh?** They don't join a room or a Ranked match until they can. An old phone plays the old rules, and its score won't match what the server gives.
 
 ### Open Ranked
 
 Ranked is safe once step 6 was right, ten minutes have passed, and both phones show the new build.
 
-Now do the **Ranked** line of the first five minutes, with two tester accounts. **Right:** you find each other, both see Ready, and both see the same board.
+Now do the **Ranked** line of the first five minutes, with two tester accounts. Press search on both within a few seconds, or one of you gets a recorded run. **Right:** you find each other, both see Ready, and both see the same board.
 
 **Wrong** (you are matched with someone who isn't there, or one phone sticks on the title with no Ready): both press Leave. Check the build on both phones. Try once more. If it happens again, everyone stays out of Ranked, and you send Claude the time and both names. The rest of the app can stay up.
 
@@ -304,6 +298,7 @@ It should end with `All scripts passed (save)`.
 - Keep the word `staged`. Without it, every older demo is saved again too.
 - This replaces each game's stored demo. The one before is not kept.
 - Until you do this, some games show a still picture in their intro in place of a moving demo. That is all.
+- Of the 12 new games, only **One Bolt** and **Hit Me** have a demo to save. The other ten keep a still picture until theirs are recorded. Nothing you do here changes that.
 - `Forbidden` means the `INTRO_DEMO_KEY` in `~/joulz-demos.env` is wrong.
 - `recorded on …, but the game deals …` means that one demo is out of date. The others still save. Send Claude the name.
 
@@ -337,7 +332,7 @@ It should end with `All scripts passed (save)`.
 | 13 | `20261225200000_rated_career` | Lets the Ranked career page read your history. | Leave it |
 | 14 | `20261225210000_event_ticker_switch` | The switch for the strip of room news in games. | Switch |
 | 15 | `20261226100000_analytics_no_clock` | Counts how often "No clock" is played. | Leave it |
-| 16 | `20261226115900_slider_retired` | Retires Slider. The most stars goes to 321. | By itself |
+| 16 | `20261226115900_slider_retired` | Retires Slider. The most stars goes to 321, until number 41. | By itself |
 | 17 | `20261226120000_tournament_final_once` | A tournament gets one final result, and refunds are marked. | Leave it |
 | 18 | `20261226120100_pass_activity_kinds` | Score Attack no longer also counts as a friend challenge for the pass. | Leave it |
 | 19 | `20261226120200_tournament_entry_freeze` | Nobody can enter a Cup, or be charged, once its field is set. | Leave it |
@@ -359,11 +354,14 @@ It should end with `All scripts passed (save)`.
 | 35 | `20261227100000_round_play_record` | The server keeps its own record of when a Ranked round was played. | Leave it |
 | 36 | `20261227110000_round_deal_at_countdown` | A Ranked board can't be read before the 3-2-1. | Leave it |
 | 37 | `20261227120000_seen_puzzles` | Ranked avoids boards the players have met before. | Leave it |
-| 38 | `20261228100000_hill_one_try` | King of the Hill: opening a week's puzzle or card deal uses your one try. | Leave it |
+| 38 | `20261227130000_cast_characters` | The Joulz cast. Each seat in a room remembers which character it plays as. Adds Switch. | Leave it |
+| 39 | `20261227140000_cast_shop_and_pass` | Adds Luna, Surge and Bank to the Shop, and Relay and Veil to the pass. Two free pass rewards move down a level, with any claim already made. | Leave it |
+| 40 | `20261228100000_hill_one_try` | King of the Hill: opening a week's puzzle or card deal uses your one try. | Leave it |
+| 41 | `20261228110000_new_games_star_total` | Counts the 12 new games. The most stars goes to 357. | By itself |
 
 **Why 31 is the one to watch.** It takes away access that phones had, across the whole database. Numbers 34 and 36 do the same for chat and for Ranked boards only. If one went wrong you would see it straight after the deploy: a room that won't load, empty chat, or an intro with no demo. Lines 6 and 7 of the first five minutes test it.
 
-**What was tested.** All 193 migrations, these 38 included, were applied to an empty test database here, and they went through cleanly. They were **not** tried on the live one. The rehearsal in step 3 lists them against live. It doesn't run them there.
+**What was tested.** All 196 migrations, these 41 included, were applied to an empty test database here, and they went through cleanly. They were **not** tried on the live one. The rehearsal in step 3 lists them against live. It doesn't run them there.
 
 ---
 
@@ -462,7 +460,7 @@ bash scripts/deploy-local.sh ~/.joulz/deploy.env --rehearse
 It says `wrangler deploy (the migrations above were applied; the Worker is unchanged)`.
 
 - Players are still on the old version, now on the newer database. Rooms and Practice should keep working for a while. **Everyone stays out of Ranked.**
-- Check D will say `24`, then may go back to `22`. That is the old server doing its job. Leave it until the new version is live.
+- Check D will say `24` and `357`, then may go back to `22` and `327`. That is the old server doing its job. Leave it until the new version is live.
 - Run the same deploy command again. This time it says `Nothing pending.` and goes on to the deploy.
 - If it mentions `10000` or `403`, the Cloudflare token is the problem. Make a new one as in the table above.
 
@@ -496,11 +494,14 @@ curl -s https://joulz.uk/health
 
 **What happens next**
 
-- The 38 migrations stay. Don't try to take them out.
+- The 41 migrations stay. Don't try to take them out.
 - Flash and Slider come back by themselves. Check D goes back to `22` and `327`. For the old version that is right, so don't run the fix.
 - **Everyone stays out of Ranked** until the new version is back.
 - **Everyone refreshes again** before they play.
 - Accounts, coins, ratings and results stay as they are.
+- The 12 new games and the new characters disappear until the new version is back. A character someone bought or earned is still theirs.
+- **Testers: don't claim pass rewards on the old version.** Two of them have moved, so one could pay twice.
+- The beta goes back to letting 13 to 17s make an account.
 - A phone picks the old version up the next time it changes screen. It may show "That one's on us" once. Refresh fixes it.
 - **Start new rooms.** A room, a Daily or a friend challenge made while the new version was up may play or score wrongly on the old one. The Daily puts itself right at the next midnight.
 - If you had already saved the new demos, some intros may show a still picture. Nothing else is touched.
@@ -534,7 +535,7 @@ If something is wrong, write down the game, the level, the score and what you di
 7. **Play that room to the end.** Three rounds is enough. Both phones get the same games, the scores agree, and the final screen shows.
 8. **Open the Daily and finish it.** The result shows and can be shared.
 9. **Find a Ranked match** with two tester accounts. **Not before step 7.** You see the search, "Match found", then the round.
-10. **Open a private browser window at joulz.uk.** You get the first-time welcome: Puzzle or Arcade, an easy first game, your name, then "What next?".
+10. **Open a private browser window at joulz.uk.** You get the first-time welcome: Puzzle or Arcade, an easy first game, your name, then "What next?". It says 18 or over, and has "Join a room" and Skip.
 
 **If 1, 3, 4, 6 or 7 fails, go back (Part 5).** The others can wait for a fix.
 
@@ -578,7 +579,9 @@ Try these first. Their How to play pages are new too, and should match what you 
 
 ## The 12 new games (Practice only)
 
-**Only in this deploy if the captain merges them.** Claude checks these lines again at the last commit. Find each one in Practice. None should turn up in a room, the Daily or Ranked. Most have stand-in sounds or none yet, some show a still picture in place of a demo, and their challenges pay no coins.
+Find each one in Practice. None should turn up in a room, the Daily or Ranked. Most have stand-in sounds or none yet, ten show a still picture in place of a demo, and their challenges pay no coins.
+
+Open each once with a signal. Its pictures and sounds are only kept for offline after that.
 
 - [ ] **Past Lives** (Action, 75 s). Run about collecting power cells. Each finished life runs again beside you as a ghost. Try a tidy first life, then a messy one, and feel the difference.
 - [ ] **Return to Sender** (Action, 75 s). Hold to open a gravity well and swing a missile round. Lift to throw it. Try to sink a ship with its own missile.
@@ -729,7 +732,6 @@ These changed too. One line each, by group.
 
 - A 3D game may freeze for a moment just after GO in a room.
 - A phone that is stuck for more than about 1.5 seconds as a round opens may show the board before GO.
-- Trail's "Trailblazer" challenge says 60 s but really needs about 40 s. The fix is waiting for your yes in pull request 1012.
 
 ## Rooms
 
@@ -749,6 +751,8 @@ These changed too. One line each, by group.
 - [ ] **Search.** The radar turns, with a quiet looping sound. It stops on "Match found".
 - [ ] **The board** stays hidden until the 3-2-1.
 - [ ] **The result.** Its own sound for a win, a loss and a draw. Moving up a rank has its own moment.
+- [ ] **New rank art.** The shields and cups are new. They fit their spaces on both phones.
+- [ ] **Search with nobody else there.** After a minute at most it stops, or gives you a recorded run. It never searches for ever.
 - [ ] **Rematch.** Both players go in, or neither does.
 - [ ] **One phone loses its signal for over 20 seconds.** It reads "Your connection was gone too long. It counts as a loss." Pressing Leave still says you left.
 - [ ] **Both leave.** The match ends with no result.
@@ -764,26 +768,46 @@ These changed too. One line each, by group.
 - [ ] **King of the Hill, puzzle or card week.** It says "One try: opening it uses it". Open it, leave after the board shows, and open it again. It should say you've used this week's try. The answer stays hidden until the week closes.
 - [ ] **King of the Hill, arcade week.** You can still play it as often as you like.
 
+## New characters
+
+- [ ] **You → Squad.** Six characters beside Captain Joulz, with light moving on the armour.
+- [ ] **Switch.** He is yours if you have finished the 5 placement matches. Open **You** once and he should be there.
+- [ ] **Play as one.** Pick him, then play Grappler or Moon Climb. Same size and pose as the Captain, in his own colours.
+- [ ] **In a room.** Both phones show the same character for each player. A change made mid-game waits for the next game.
+- [ ] **Past Lives** keeps the gold Captain for everyone. That is right.
+
+## New players and accounts
+
+- [ ] **18 or over.** Try to make an account with a date of birth under 18, on a spare phone or in a private window. It is refused.
+- [ ] **Settings → Your privacy.** The page opens. It is a draft for your adviser, and says so at the top.
+- [ ] **Play as a guest, sign in, then sign out.** The guest is back, with their name and progress.
+- [ ] **A room's lobby** says "Anyone with the link can join", with a Lock.
+- [ ] **Leave a Practice game half way.** Home says "Not finished yet" with a way back in.
+
 ## Shop (tester accounts only)
 
 - [ ] **Items show large and lit.** Look closely at the newest: Charge, Lava, Maple Dusk and Frost.
+- [ ] **New art.** Coins, Cell Joules and stars have a new look. So do the pass marks, the badges and the race crew avatars.
+- [ ] **Characters shelf.** Luna and Surge at 1,600 coins, Bank at 2,800.
+- [ ] **The pass.** Relay is the free reward at level 30 and Veil at level 60.
 - [ ] **Buy something.** Your coins change at once here, on Home and on You.
 - [ ] **Put it on.** It shows on your card, in the lobby and in the results.
 - [ ] **A bought name colour** shows wherever your name does.
 
 ## Offline
 
-First, on Wi-Fi and with battery saver off: finish one Practice round, then leave the app open on Home for two minutes. It saves about 65 MB. Then turn on airplane mode.
+First, on Wi-Fi and with battery saver off: finish one Practice round, then leave the app open on Home for two minutes. It saves about 66 MB. Then turn on airplane mode.
 
 - [ ] **Open the app.** It opens, and Practice works.
 - [ ] **Play an arcade game and a puzzle.** The puzzle may say "Score pending".
 - [ ] **Safe Cracker** says it needs a signal. So do a few other puzzles. That is right.
-- [ ] **Turn airplane mode off,** signed in. The runs are sent once. Coins and stars don't double.
+- [ ] **Turn airplane mode off,** signed in. The runs are sent within a minute or so, and only once. Coins and stars don't double.
 - [ ] **Settings → Clear this phone.** Do this last, on a spare phone. It signs you out, and unsent games are lost.
 
 ## Sound
 
 - [ ] **A game you know well.** Many sounds that were silent now play. None should be harsh or doubled.
+- [ ] **New music in 13 games.** The Storm, The Reactor, Charge & Bank, Circuit Duel, The Divide, Touchdown, Outpost, Downhill, Slipstream, Swerve, Puck Rush, Vertigo and Gold Rush.
 - [ ] **Swerve.** The gun is quieter, since it never stops firing.
 - [ ] **Lightbender.** Each gem makes one sound.
 - [ ] **Pipeline.** The valve sounds once.
