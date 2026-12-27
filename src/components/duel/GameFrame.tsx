@@ -4,7 +4,7 @@ import { ScoreBug } from "@/components/frame/ScoreBug";
 import { boardBox } from "@/lib/boardBox";
 import { puzzleGoal } from "@/lib/duel/catalogue";
 import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
-import { showFar } from "@/lib/live/show/phoneShow";
+import { showFar } from "@/lib/live/show/far";
 
 /**
  * The game frame (Polish 2, 24 Oct 2026, display only; DESIGN.md "Game screens"): one

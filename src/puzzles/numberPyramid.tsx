@@ -261,7 +261,7 @@ function IntroExample() {
           </div>
         ))}
       </div>
-      <p className="max-w-[260px] text-center text-xs text-muted-foreground">5 = 2 + 3 and 12 = 5 + 7. The 8 is a decoy.</p>
+      <p className="max-w-[260px] text-center text-xs text-muted-foreground">5 = 2 + 3 and 12 = 5 + 7. The 8 is spare.</p>
     </div>
   );
 }

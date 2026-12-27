@@ -183,7 +183,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 18 (22 Dec 2026): the cargo run.
     // crossRev 19 (26 Dec 2026): the bays that open.
     cross: "Deliver five cargoes, each to a bay while it’s open for more. Up to {max}.",
-    breaker: "Every hit pays, a charged ball’s double; clearing the wall fast adds more. Up to {max}.",
+    breaker: "Every hit pays, charged ones more than double; a fast clear adds more. Up to {max}.",
     rally: "Finishes 80, gold returns 50, setups 40, blue returns 30. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
@@ -201,7 +201,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
-    storm: "Lasting three storms pays half, the gold in them the other half. Up to {max}.",
+    storm: "Lasting pays up to 90, gold up to 90, and taking no hits 20 more. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
     downhill: "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}.",

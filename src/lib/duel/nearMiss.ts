@@ -155,7 +155,8 @@ export function nearMissInfo(
         : null;
     }
     case "numline":
-      return remaining("placed", 15, "number", "place");
+      // ballparkRev 3 stores the names too: of its 15 marks, eight are placed and seven named.
+      return number("named") !== null ? remaining("placed", 15, "mark", "make") : remaining("placed", 15, "number", "place");
     case "bubble": {
       // The standard's runs (bubbleRev 11+, which store chests) count the reef as the Bubbles cleared row does: the dealt
       // reef less the larger of its net shrink and a quarter of the bubbles burst or dropped (bubStdCleared,

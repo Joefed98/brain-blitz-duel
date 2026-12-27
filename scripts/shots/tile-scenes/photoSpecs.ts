@@ -123,7 +123,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [0, 120, 390],
   },
   // Speed
-  numhunt: { size: WIDE, cut: [368, 172, 440] },
+  numhunt: { size: WIDE, cut: [98, 62, 600] },
   chain: { cut: [5, 170, 266] },
   whack: { shot: "win", at: 2900, size: SHORT, cut: [0, 118, 278] },
   tendrop: { shot: "expert", size: WIDE, hideText: "Clear", cut: [155, 130, 645] },
@@ -248,7 +248,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   burst: { shot: "tile-expert", live: 3, hide: "[data-game-controls]", grade: "brightness(1.2) saturate(1.1)", cut: [0, 548, 390] },
   goldrush: { shot: "win", at: 700, cut: [85, 355, 240] },
   // Action
-  swerve: { cut: [65, 530, 265] },
+  swerve: { cut: [90, 420, 300] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
   stampede: { shot: "win", at: 1900, size: SHORT, wide: true, cut: [130, 125, 380] },
@@ -310,7 +310,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   tilt: { cut: [60, 215, 270] },
   circuit: { shot: "win", at: 2000, cut: [36, 72, 326] },
   // Cards
-  mahjong: { size: [640, 700], cut: [0, 60, 580] },
+  mahjong: { size: [640, 700], cut: [116, 62, 520] },
   freecell: { size: WIDE, cut: [415, 8, 406] },
   tripeaks: {
     shot: "win",
