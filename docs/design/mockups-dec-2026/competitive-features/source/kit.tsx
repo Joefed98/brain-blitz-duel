@@ -15,8 +15,8 @@ export interface Who { id: string; name: string; colour: number; av: string; art
 const w = (id: string, name: string, colour: number, av: string, art: string, frame: string, rating: number, nc?: string, badges: string[] = [], title = "Rookie"): Who => ({ id, name, colour, av, art, frame, rating, title, badges, ...(nc ? { nc } : {}) });
 
 /** The cast. `long` swaps every name for a realistic one at the 16-character limit. */
-const LONG: Record<string, string> = { mar: "AlexandriaRiver1", kez: "Sam_Speedrunner1", maya: "MegaVoltage_2026", kit: "Quintessential_1", jo: "Thunderstruck_22", sol: "Lightning_Bolt_7", bea: "Electromagnetic9", finn: "Supercalifragil_", priya: "NightOwl_Gaming_", nate: "Nathaniel_Woods1", ivy: "IvyLeagueGamer22", ravi: "RaviTheMagician_", lou: "LouLou_Wonders99", tess: "TesseractMaster1", omar: "OmarComesAgain_7" };
-const CAST: Record<string, Who> = {
+const LONG: Record<string, string> = { mar: "AlexandriaRiver1", kez: "Sam_Speedrunner1", maya: "MegaVoltage_2026", kit: "Quintessential_1", jo: "Thunderstruck_22", sol: "Lightning_Bolt_7", bea: "Electromagnetic9", finn: "FinnTheFearless_", priya: "NightOwl_Gaming_", nate: "Nathaniel_Woods1", ivy: "IvyLeagueGamer22", ravi: "RaviTheMagician_", lou: "LouLou_Wonders99", tess: "TesseractMaster1", omar: "OmarComesAgain_7" };
+export const CAST: Record<string, Who> = {
   me: w("me", "TheInventor_2026", 4, "captain-joulz", "neon-skyline", "gold", 1482, undefined, ["hot-streak", "comeback-kid"], "Founding Player"),
   mar: w("mar", "Marlowe", 16, "flightpath", "galaxy", "diamond", 1559, undefined, ["century"], "Arena Champion"),
   kez: w("kez", "Kez", 0, "meteor", "static", "gold", 1534, undefined, ["champion"]),

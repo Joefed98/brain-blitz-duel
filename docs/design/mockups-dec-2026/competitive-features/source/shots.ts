@@ -1,14 +1,16 @@
 /**
- * Draws the pictures: bun shots.ts <origin> <out dir> [filter…] [--at=390x844,375x667] [--scale=2]
+ * Draws the pictures: bun shots.ts <origin> <out dir> [filter…] [--round=2] [--at=390x844,375x667] [--scale=2]
  * Each job opens the app's own page (Home, Compete or You from the tabs build, or a bare one), then mounts a mockup page.
  * Reports text under 10 px, cut text, "…" and anything wider than the screen.
  */
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { fixThemeClock, openThemeScreen, type ThemeScreen } from "../../../../../scripts/theme-screens";
-import { BASES, JOBS } from "./jobs";
+import { BASES, JOBS as ONE } from "./jobs";
 const args = process.argv.slice(2), opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const [origin, out, ...filters] = args.filter((a) => !a.startsWith("--")) as [string, string, ...string[]];
+const two = opt("round") === "2", MOUNT = `/docs/design/mockups-dec-2026/competitive-features/${two ? "round-2/" : ""}source/mount.tsx`;
+const JOBS = two ? (await import("../round-2/source/jobs")).JOBS : ONE;
 const sizes = (opt("at") ?? "390x844").split(","), scale = Number(opt("scale") ?? 2);
 mkdirSync(out, { recursive: true }); fixThemeClock();
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
@@ -20,7 +22,7 @@ const run = async () => { for (let g = groups.shift(); g; g = groups.shift()) {
   const [w, h] = g[0]!.s.split("x").map(Number) as [number, number];
   const { context, page } = await openThemeScreen(b, origin, BASES[g[0]!.base ?? "bare"]!() as ThemeScreen, { name: g[0]!.s, w, h, scale, reducedMotion: true } as never);
   page.on("pageerror", (e) => { bad++; console.log("ERR", g![0]!.id, e.message); });
-  await page.evaluate(async () => { await import(/* @vite-ignore */ "/docs/design/mockups-dec-2026/competitive-features/source/mount.tsx" as string); });
+  await page.evaluate(async (m) => { await import(/* @vite-ignore */ m as string); }, MOUNT);
   for (const j of g) try {
     await page.evaluate(([p, o]) => (window as never as { mock: (a: unknown, b: unknown) => void }).mock(p, o), [j.page, { ...j.o, long: args.includes("--long") }] as const);
     await page.evaluate(() => document.fonts.ready); // names fit to the loaded font: mount again once it is in
@@ -29,6 +31,7 @@ const run = async () => { for (let g = groups.shift(); g; g = groups.shift()) {
     await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; setTimeout(r, 4000); }))); });
     const over = await page.evaluate(() => { const e = document.querySelector<HTMLElement>(".cf-page"); return e ? e.scrollHeight - e.clientHeight : 0; }); if (over > 1) console.log(`${j.id} ${j.s}: ${over} px below the fold`);
     if (j.tall && over > 0) { await page.setViewportSize({ width: w, height: h + over }); await page.waitForTimeout(400); }
+    await page.evaluate(() => { const e = document.querySelector<HTMLElement>(".mk-in"); if (e && e.getBoundingClientRect().bottom > innerHeight - 8 && innerHeight < 700) scrollTo(0, scrollY + e.getBoundingClientRect().bottom - innerHeight + 14); const l = document.querySelector<HTMLElement>(".cf-page .cf-games .cf-under"); if (l && innerHeight < 700) l.closest(".cf-page")!.scrollTop = 1e4; });
     if (j.base === "career") await page.evaluate(() => { const e = document.querySelector(".cr-head-right"); if (e) e.textContent = "Season 3"; });
     const probs = await page.evaluate(() => {
       const L: string[] = [];
