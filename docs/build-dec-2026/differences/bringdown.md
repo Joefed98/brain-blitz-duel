@@ -21,6 +21,8 @@ same one scaled down. Each item ends with why it is so. Nothing here has been si
 9. The city's streets, parks and car parks lie in a slightly different order. *One city, large enough for a wide screen.*
 10. The icon in the top bar is the game's own motif (three towers falling), and the title is larger. *The app's own frame.*
 11. The clock ring is the app's own: green, then gold, then orange as it runs down.
+12. The arrow on the tower about to fall is on every level. The mock-up's Easy picture has it and its Expert one does not.
+13. One large fire burns at the newest hit, where the mock-up shows two or three at once along the chain.
 
 ## Win finish
 
@@ -36,6 +38,7 @@ same one scaled down. Each item ends with why it is so. Nothing here has been si
 2. The two last fires burn where that chain really stopped, then burn low until the box comes.
 3. Thin smoke drifts over the block, and what still stands is a little dimmer.
 4. The three charge icons stay in the top corner, empty. The mock-up hides them.
+5. The rubble lies in lines where each tower fell. The mock-up scatters tilted pieces of building between them.
 
 ## The box
 
