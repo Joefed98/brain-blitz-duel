@@ -38,6 +38,7 @@ import { pushPublicKey } from "../config/pushConfig";
 import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
 import { installContrast } from "../lib/motion";
+import { keepGuestForLink } from "../lib/account/keptGuest";
 import { decideWelcome, holdOpeningForWelcome, welcomeDrawn } from "../lib/firstOpen";
 
 /** The 404 page (wave 1, X2): AppErrorScreen.tsx's NotFoundPage on its own light page frame. */
@@ -262,7 +263,11 @@ function RootComponent() {
   // The first-time welcome (lib/firstOpen.ts): decided on the first render in the browser, before any page marks the
   // device as having seen the app. The opening stays up until the choice is drawn, so Home never shows under it.
   const welcomeWanted = useRef<boolean | null>(null);
-  if (welcomeWanted.current === null && typeof window !== "undefined") welcomeWanted.current = decideWelcome(window.location);
+  if (welcomeWanted.current === null && typeof window !== "undefined") {
+    // An email's sign-in link: the guest on this phone is kept before Supabase reads the link (lib/account/keptGuest.ts).
+    keepGuestForLink(window.location.hash);
+    welcomeWanted.current = decideWelcome(window.location);
+  }
   useEffect(() => {
     if (!welcomeWanted.current) return;
     welcomeWanted.current = false;

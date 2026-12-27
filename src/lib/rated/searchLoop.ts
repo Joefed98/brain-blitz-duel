@@ -1,0 +1,58 @@
+/**
+ * One ranked search, asked about once a second until it ends (27 Dec 2026). It always ends: a match, nobody free after
+ * SEARCH_LIMIT_MS, a connection lost for SEARCH_LOST_MS, a search the server has closed, or Cancel (null). Whatever ends it
+ * leaves the server's queue. The server makes the match; this only asks (w3Binding.ts hands it the server's own calls).
+ */
+import type { Refused, SearchProgress } from "./backend";
+import { RECORDED_AFTER_MS, SEARCH_LIMIT_MS, SEARCH_LOST_MS } from "./matchmaking";
+
+type Answer<M> = { state: "idle" } | { state: "found"; match: M } | { state: "searching"; waitedMs: number; band: number; recorded?: "none" | undefined };
+
+export interface SearchPort<M> {
+  /** The server's answer; "busy" when it asked to be left alone a moment. Throws when it couldn't be reached. */
+  poll: () => Promise<Answer<M> | "busy">;
+  leave: () => Promise<unknown>;
+  sleep: (ms: number) => Promise<void>;
+  now: () => number;
+}
+
+const NOBODY: Refused = { ok: false, nobody: true, message: "Nobody your level is searching at the moment." };
+const STOPPED: Refused = { ok: false, message: "The search stopped. Try again." };
+const LOST: Refused = { ok: false, message: "We lost the connection, so the search stopped. Try again when you’re back online." };
+
+export async function searchUntilOver<M>(port: SearchPort<M>, progress: (p: SearchProgress) => void, signal: AbortSignal): Promise<{ match: M } | Refused | null> {
+  let heardAt = port.now();
+  let last: SearchProgress | null = null;
+  let left = false;
+  while (!signal.aborted) {
+    const answer = await port.poll().catch(() => null);
+    if (signal.aborted) break;
+    if (answer === null) {
+      const silentMs = port.now() - heardAt;
+      if (silentMs >= SEARCH_LOST_MS) {
+        await port.leave().catch(() => null);
+        return LOST;
+      }
+      if (last && silentMs >= 2_000) progress({ ...last, elapsedMs: last.elapsedMs + silentMs, reconnecting: true });
+    } else {
+      heardAt = port.now();
+      if (answer !== "busy") {
+        if (answer.state === "found") return { match: answer.match };
+        if (answer.state === "idle") return left ? NOBODY : STOPPED;
+        last = { elapsedMs: answer.waitedMs, range: answer.band, recordedAfterMs: RECORDED_AFTER_MS, noRecorded: answer.recorded === "none" };
+        progress(last);
+        if (answer.waitedMs >= SEARCH_LIMIT_MS) {
+          // Leaving never takes a player out of a match just made for them, so the server is asked once more: idle means
+          // nobody came, found means someone did at the last moment.
+          left = await port.leave().then(
+            () => true,
+            () => left,
+          );
+        }
+      }
+    }
+    await port.sleep(1_000);
+  }
+  await port.leave().catch(() => null);
+  return null;
+}

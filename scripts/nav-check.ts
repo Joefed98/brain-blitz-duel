@@ -141,6 +141,8 @@ const check = (ok: boolean, what: string) => {
     "c.$code.tsx": "a one-game challenge link (Challenge a friend on a practice, room or rated reveal, or the Daily's results once the day closes)",
     "tv.tsx": "a room's ⋯ menu: Show on a TV (the sheet gives the address to open on a TV or laptop, which then enters the room's TV code)",
     // Added 25 Dec 2026 (the event feed, docs/event-feed.md): a new page, so a new line.
+    // Added 27 Dec 2026 (the privacy draft, docs/privacy-draft.md): a new page, so a new line.
+    "privacy.tsx": "Settings: Your privacy; the terms; the email and birthday steps of sign-up",
     "happening.tsx": "Home: the event feed's line; Compete: Happening now, All",
   };
   for (const file of readdirSync("src/routes").filter((f) => f.endsWith(".tsx")))

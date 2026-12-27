@@ -14,6 +14,7 @@ const RECORDS = [
   "duelz-challenges:v1",
   "duelz.dailyRecord.v1",
   "duelz-practice-days:v1",
+  "duelz-practice-ended:v1",
   "duelz-practice-goals:v1",
   "duelz-practice-recent:v1",
   "duelz-practice-view:v1",
@@ -82,6 +83,50 @@ export function onPlayerChange(forget: () => void): void {
 }
 const changed = () => forgetters.forEach((forget) => forget());
 
+/** Puts one player's kept records on the phone under their id; past KEEP_PLAYERS the oldest goes, never a kept guest's. */
+function keepUnder(local: Storage, userId: string, kept: Record<string, string>): void {
+  try {
+    local.setItem(PUT_AWAY + userId, JSON.stringify({ at: Date.now(), kept }));
+    const guest = keptGuestId(local);
+    const old = keysOf(local)
+      .filter((k) => k.startsWith(PUT_AWAY) && k !== PUT_AWAY + guest)
+      .map((k) => ({ k, at: atOf(local.getItem(k)) }))
+      .sort((a, b) => b.at - a.at);
+    for (const { k } of old.slice(KEEP_PLAYERS)) local.removeItem(k);
+  } catch {
+    /* no room: the records go, never the sign-out */
+  }
+}
+
+/** The guest this phone keeps for after a sign-out (keptGuest.ts's key, read by name). */
+function keptGuestId(local: Storage): string | null {
+  try {
+    const id = (JSON.parse(local.getItem("duelz-kept-guest:v1") ?? "null") as { id?: unknown } | null)?.id;
+    return typeof id === "string" ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A guest's records out of the way of the account that has just signed in over them (keptGuest.ts): kept under the guest's id
+ * and brought back when the phone is that guest again. With no room to keep them they stay where they are.
+ */
+export function setAsidePlayer(userId: string): void {
+  const [local] = stores();
+  if (!local) return;
+  const kept: Record<string, string> = {};
+  for (const key of keysOf(local)) {
+    const value = isRecord(key) && key !== "duelz-left-guests:v1" ? local.getItem(key) : null;
+    if (value !== null) kept[key] = value;
+  }
+  if (Object.keys(kept).length === 0) return;
+  keepUnder(local, userId, kept);
+  if (local.getItem(PUT_AWAY + userId) === null) return;
+  for (const store of stores()) for (const key of Object.keys(kept)) store.removeItem(key);
+  changed();
+}
+
 /** Takes everything of the signed-in player's out of reach; their records are kept under their id when it is known. */
 export function putAwayPlayer(userId: string | null): void {
   const kept: Record<string, string> = {};
@@ -94,18 +139,7 @@ export function putAwayPlayer(userId: string | null): void {
     }
   }
   const [local] = stores();
-  if (local && userId && Object.keys(kept).length > 0) {
-    try {
-      local.setItem(PUT_AWAY + userId, JSON.stringify({ at: Date.now(), kept }));
-      const old = keysOf(local)
-        .filter((k) => k.startsWith(PUT_AWAY))
-        .map((k) => ({ k, at: atOf(local.getItem(k)) }))
-        .sort((a, b) => b.at - a.at);
-      for (const { k } of old.slice(KEEP_PLAYERS)) local.removeItem(k);
-    } catch {
-      /* no room: the records go, never the sign-out */
-    }
-  }
+  if (local && userId && Object.keys(kept).length > 0) keepUnder(local, userId, kept);
   changed();
 }
 

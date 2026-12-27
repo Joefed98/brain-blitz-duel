@@ -289,7 +289,9 @@ export function Searching({
                 </Button>
               }
             >
-              {progress?.noRecorded ? (
+              {progress?.reconnecting ? (
+                <p data-search-reconnecting>The connection dropped. Trying to get back to the search.</p>
+              ) : progress?.noRecorded ? (
                 <p data-no-recorded>Longer than usual. Nobody’s free yet and there’s no recorded run in range. Still looking.</p>
               ) : (
                 <p>If nobody’s free by {until}, you play a recorded run by a real player. It’s always labelled.</p>
@@ -306,15 +308,30 @@ export function Searching({
   );
 }
 
-/** A search the server couldn't finish: the same page with the radar unlit, why, and the two ways on. */
-export function SearchFailed({ me, message, onRetry, onHome }: { me: RatedPlayer; message: string; onRetry: () => void; onHome: () => void }) {
+/**
+ * A search that ended with no match: the same page with the radar unlit, why, and the ways on. `nobody` is a search that
+ * worked and found no one (a quiet hour): it says that nothing was counted, and offers something to play now.
+ */
+export function SearchFailed({
+  me,
+  message,
+  onRetry,
+  onHome,
+  nobody,
+}: {
+  me: RatedPlayer;
+  message: string;
+  onRetry: () => void;
+  onHome: () => void;
+  nobody?: { onDaily: () => void; onPractice: () => void } | undefined;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion();
   useRadar(root, canvas, { from: 0, open: 0, landing: null, stoppedAt: null, off: true, still, distance: 0, colour: "" });
   useEffect(() => holdDarkStatusBar(), []);
   return (
-    <div ref={root} className="rt-radar game-screen" data-rated-screen="error" data-search-state="failed">
+    <div ref={root} className="rt-radar game-screen" data-rated-screen="error" data-search-state="failed" data-search-nobody={nobody ? "" : undefined}>
       <RadarLight me={me} them={null} />
       <canvas ref={canvas} className="rt-radar-canvas" aria-hidden="true" data-search-radar />
       <div className="rt-radar-shade" aria-hidden="true" />
@@ -324,7 +341,7 @@ export function SearchFailed({ me, message, onRetry, onHome }: { me: RatedPlayer
         waiting={{
           title: (
             <div className="rt-radar-title">
-              <h1>No match this time</h1>
+              <h1>{nobody ? "Nobody’s free now" : "No match this time"}</h1>
             </div>
           ),
           hub: (
@@ -337,15 +354,26 @@ export function SearchFailed({ me, message, onRetry, onHome }: { me: RatedPlayer
               action={
                 <>
                   <Button variant="gold" size={52} block onClick={onRetry} data-search-retry>
-                    Try again
+                    {nobody ? "Search again" : "Try again"}
                   </Button>
-                  <Button variant="secondary" size={52} block onClick={onHome} data-search-home>
-                    Back home
-                  </Button>
+                  {nobody ? (
+                    <div className="rt-radar-instead">
+                      <Button variant="secondary" size={52} block onClick={nobody.onDaily} data-search-daily>
+                        Play the Daily
+                      </Button>
+                      <Button variant="secondary" size={52} block onClick={nobody.onPractice} data-search-practice>
+                        Practise
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button variant="secondary" size={52} block onClick={onHome} data-search-home>
+                      Back home
+                    </Button>
+                  )}
                 </>
               }
             >
-              <p role="alert">{message}</p>
+              <p role={nobody ? "status" : "alert"}>{nobody ? `${message} No match was played and your rating hasn’t changed.` : message}</p>
             </SearchFoot>
           ),
         }}

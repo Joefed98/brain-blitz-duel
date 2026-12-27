@@ -40,7 +40,8 @@ import type {
   RematchAnswer,
   SideRating,
 } from "./backend";
-import { RECORDED_AFTER_MS, REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
+import { REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
+import { searchUntilOver } from "./searchLoop";
 import { betterThan, tierMove, type RankView } from "./tierDisplay";
 
 /** The name accounts.forget_user leaves on a removed account's seats and runs. */
@@ -332,18 +333,20 @@ export async function bindW3(): Promise<RatedBackend> {
         }
         return { ok: false, message: joined.message };
       }
-      while (!signal.aborted) {
-        const poll = await rated.ratedQueuePollFn().catch(() => null);
-        if (signal.aborted) break;
-        if (poll && !busy(poll)) {
-          if (poll.state === "found") return toMatch(poll.match);
-          if (poll.state === "searching") progress({ elapsedMs: poll.waitedMs, range: poll.band, recordedAfterMs: RECORDED_AFTER_MS, noRecorded: poll.recorded === "none" });
-          if (poll.state === "idle") return { ok: false, message: "The search stopped. Try again." };
-        }
-        await sleep(1000, signal);
-      }
-      await rated.ratedQueueLeaveFn().catch(() => null);
-      return null;
+      const over = await searchUntilOver(
+        {
+          poll: async () => {
+            const poll = await rated.ratedQueuePollFn();
+            return busy(poll) ? "busy" : poll;
+          },
+          leave: () => rated.ratedQueueLeaveFn(),
+          sleep: (ms) => sleep(ms, signal),
+          now: () => Date.now(),
+        },
+        progress,
+        signal,
+      );
+      return over && "match" in over ? toMatch(over.match) : over;
     },
 
     async match(matchId) {

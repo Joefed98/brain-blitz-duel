@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { setStoredName } from "@/lib/duel/session";
 
 import { bringBackPlayer, dropEveryPlayer, putAwayPlayer } from "./devicePerson";
+import { dropKeptGuest, keptGuest, settleKeptGuest } from "./keptGuest";
 import type { AccountStatus, AccountView } from "./account.server";
 import type { SaveProgressFrom, SaveProgressMethod, SaveProgressPrompt } from "./saveProgress";
 import { checkOverride } from "@/lib/checkOverride";
@@ -74,11 +75,17 @@ const listeners = new Set<(a: PhoneAccount) => void>();
 function publish(next: PhoneAccount): PhoneAccount {
   current = next;
   if (next.kind === "account") {
+    // The guest this phone was, if it has just signed in over one: their records first, then this player's own.
+    settleKeptGuest(next.userId);
     bringBackPlayer(next.userId);
     writeCache({ username: next.username, colour: next.colour, playerNumber: next.playerNumber, founding: next.founding });
     // Name boxes show the username (the server stores it whatever is typed: playerName.server.ts).
     setStoredName(next.username);
-  } else if (next.kind !== "unknown") writeCache(null);
+  } else if (next.kind !== "unknown") {
+    if (next.kind === "incomplete") settleKeptGuest(next.userId);
+    else if (next.userId && keptGuest()?.id === next.userId) dropKeptGuest();
+    writeCache(null);
+  }
   for (const fn of listeners) fn(next);
   return next;
 }
@@ -132,6 +139,22 @@ export function accountNow(): PhoneAccount {
 /** Sets the state from an answer the screens already hold (sign-up completed, a username changed). */
 export function setAccount(view: AccountView, email: string | null): void {
   publish({ ...view, email });
+}
+
+/** What the screens say when a kept account couldn't be kept: the deletion still stands. */
+export const NOT_KEPT = "That didn’t work, so your account is still set to be deleted. Try again.";
+
+/** "Keep my account": the server cancels the deletion. The account as it is now, or null when it couldn't be cancelled. */
+export async function keepAccount(): Promise<AccountView | null> {
+  try {
+    const { cancelAccountDeletionFn } = await import("./account.functions");
+    const res = (await cancelAccountDeletionFn()) as AccountView | { ok: false; message: string };
+    if ("ok" in res) return null;
+    setAccount(res, "email" in current ? current.email : null);
+    return res;
+  } catch {
+    return null;
+  }
 }
 
 /** The account state, read once per page load and shared by every screen. */
@@ -196,9 +219,10 @@ const BEST_EFFORT_MS = 4000;
 /**
  * Signs this device out (26 Dec 2026): notifications and the event first (best effort), then the session. Only once
  * that is gone from the phone are the player's records put away (devicePerson.ts), the other tabs told and a guest
- * shown. False when the session couldn't be removed: the phone is still signed in, and shows it.
+ * shown: the one this phone was before it signed in (keptGuest.ts), else a new one. False when the session couldn't be
+ * removed: the phone is still signed in, and shows it.
  */
-export async function signOutAccount(): Promise<boolean> {
+export async function signOutAccount(toGuest = true): Promise<boolean> {
   const player = (current.kind !== "unknown" ? current.userId : null) ?? (await savedUserId());
   // Phone notifications (B2): this device's subscription goes first, while the session can still remove it.
   try {
@@ -218,6 +242,12 @@ export async function signOutAccount(): Promise<boolean> {
   if (!ok) return false;
   signOuts++;
   putAwayPlayer(player);
+  // The guest this phone was before that sign-in: their records and name now, their sign-in at the next ensureSession.
+  const guest = toGuest ? keptGuest() : null;
+  if (guest) {
+    bringBackPlayer(guest.id);
+    if (guest.name) setStoredName(guest.name);
+  } else dropKeptGuest();
   try {
     store()?.setItem(SIGNED_OUT_KEY, String(Date.now()));
   } catch {
@@ -233,7 +263,7 @@ export async function signOutAccount(): Promise<boolean> {
  * that were still waiting to be sent. The phone's own settings and the age refusal stay. False: nothing was cleared.
  */
 export async function clearThisPhone(): Promise<boolean> {
-  if (!(await signOutAccount())) return false;
+  if (!(await signOutAccount(false))) return false;
   dropEveryPlayer();
   const { emptyOfflineStores } = await import("@/lib/offline/db");
   await emptyOfflineStores();

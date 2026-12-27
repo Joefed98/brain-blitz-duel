@@ -225,11 +225,47 @@
   --down: 0px;
 }
 
-/* A slow or failed deal: a note over the foot of the screen, so nothing on it moves. */
+/* Under the choice's cards: the ways out, and the terms a tap on a card agrees to. */
+.wl-foot {
+  position: relative;
+  flex: none;
+}
+/* The note's shade falls on the cards above it, never on the words under it. */
+.wl-foot .wl-note {
+  box-shadow: 0 -8px 18px -10px var(--jz-wl-drop);
+}
+.wl-ways {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-12);
+}
+.wl-way {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jz-text-2);
+  font: 600 15px/20px var(--jz-font);
+  text-align: left;
+}
+.wl-way:last-child {
+  text-align: right;
+}
+.wl-way b {
+  color: var(--jz-cyan);
+  font-weight: 700;
+}
+.wl-page[data-welcome="choice"] {
+  gap: 10px;
+}
+
+/* A slow or failed deal: a note just over the ways out, so nothing on the screen moves and every way out stays in reach. */
 .wl-note {
   position: absolute;
   right: 0;
-  bottom: 0;
+  bottom: 100%;
   left: 0;
   z-index: 2;
   display: flex;

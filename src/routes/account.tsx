@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { AccountSettings } from "@/components/account/AccountSettings";
+import { AccountDeleted, AccountSettings } from "@/components/account/AccountSettings";
 import { SignUpFlow, type FlowStep } from "@/components/account/SignUpFlow";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { SkeletonPage } from "@/design/components";
@@ -46,6 +46,10 @@ function AccountPage() {
   const from = safeFrom(search.from);
   const done = () => void router.navigate({ to: from });
 
+  // "Your account will be deleted": kept here, since signing out takes the settings screen away (27 Dec 2026).
+  const [deleted, setDeleted] = useState<string | null>(null);
+  if (deleted) return <AccountDeleted purgeAt={deleted} onBack={() => window.location.replace("/")} />;
+
   if (account.kind === "unknown")
     return (
       <PhoneShell bare>
@@ -54,7 +58,7 @@ function AccountPage() {
     );
   const inFlow = flow ?? account.kind !== "account";
   if (flow === null && inFlow) setFlow(true);
-  if (!inFlow && account.kind === "account") return <AccountSettings account={account} onBack={done} />;
+  if (!inFlow && account.kind === "account") return <AccountSettings account={account} onBack={done} onDeleted={setDeleted} />;
   const start = STARTS.includes(search.start as FlowStep) ? (search.start as FlowStep) : "signin";
   return <SignUpFlow start={start} account={account} onDone={done} />;
 }

@@ -203,8 +203,14 @@
   text-shadow: 0 1px 6px var(--radar-shadow);
   text-wrap: balance;
 }
-.rt-radar-foot > .jz-btn + .jz-btn {
+.rt-radar-foot > .jz-btn + .jz-btn,
+.rt-radar-instead {
   margin-top: var(--jz-space-8);
+}
+.rt-radar-instead {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--jz-space-8);
 }
 
 /* A search that failed: no light in the middle. */

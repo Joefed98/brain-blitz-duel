@@ -31,6 +31,22 @@ function rowState(kind: DailyKind, state: DailyState, streak: number): { sub: st
 
 const DAILY_ICON = { puzzle: DailyPuzzleTile, arcade: DailyArcadeTile } as const;
 
+/** How long a read still on its way serves another screen that asks for the same thing. */
+const SHARED_READ_MS = 10_000;
+let onItsWay: { at: number; read: Promise<DailyStatus> } | null = null;
+
+/** Home, Compete, Rooms and the side panel each ask as they open: one read answers all that ask while it is on its way. */
+export function sharedDailyStatus(ask: () => Promise<DailyStatus> = dailyStatus, now: number = Date.now()): Promise<DailyStatus> {
+  if (onItsWay && now - onItsWay.at < SHARED_READ_MS) return onItsWay.read;
+  const mine = { at: now, read: ask() };
+  onItsWay = mine;
+  const done = () => {
+    if (onItsWay === mine) onItsWay = null;
+  };
+  mine.read.then(done, done);
+  return mine.read;
+}
+
 /**
  * Today's dailies for this device, fetched after mount: `status` once the server answers (null on a
  * failure), `settled` from then on. The answer is remembered (playCards.ts) so the next visit's card
@@ -40,7 +56,7 @@ export function useDailyStatus(): { status: DailyStatus | null; settled: boolean
   const [state, setState] = useState<{ status: DailyStatus | null; settled: boolean }>({ status: null, settled: false });
   useEffect(() => {
     let live = true;
-    void dailyStatus().then(
+    void sharedDailyStatus().then(
       (next) => {
         writePlayCards({ daily: next });
         if (live) setState({ status: next, settled: true });

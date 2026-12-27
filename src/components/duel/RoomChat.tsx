@@ -19,7 +19,7 @@ import type { DuelPlayerRow } from "@/lib/duel/types";
 import { RoomMiniCard } from "./RoomPlayer";
 import { RoomChatButton, RoomChatSlot, RoomFooter } from "./RoomFooter";
 import { ReportReasons } from "./ReportSheet";
-import { REPORT_THANKS } from "@/lib/safety/reports";
+import { MUTE_HELP, REPORT_HELP, REPORT_THANKS } from "@/lib/safety/reports";
 import { QUICK_PHRASES } from "@/lib/safety/quickPhrases";
 import { Button as JzButton, Chip, Icon, Input, Sheet, Toast } from "@/design/components";
 import { DialogScrim } from "@/design/motion";
@@ -517,6 +517,11 @@ export function RoomChat({
             }}
           />
         ) : null}
+        {reported ? null : (
+          <p className="px-3 py-2 text-xs text-muted-foreground">
+            {MUTE_HELP} {REPORT_HELP}
+          </p>
+        )}
         {reported ? null : (
           <JzButton variant="quiet" block data-chat-menu-cancel onClick={() => openMenu(null)} className="justify-start">
             Cancel

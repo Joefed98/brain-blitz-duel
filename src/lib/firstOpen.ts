@@ -7,20 +7,24 @@
  * Who sees it:
  * - only a device with no history here: never opened Home before (onboarding.ts), no practice played, no name kept, no
  *   account and no player session;
- * - only an open on the app's own front door ("/") with nothing but advertising tags in the address. Any link that points
- *   somewhere (a room, an invite, a challenge, the Daily, a game, a shared ?ref=) goes there, and that device has had its
- *   first open: it never sees the welcome later either;
+ * - only on the app's own front door ("/") with nothing but advertising tags in the address. Any link that points somewhere
+ *   (a room, an invite, a challenge, the Daily, a game, a shared ?ref=) goes there, and that device has had its first open: it
+ *   never sees the welcome later either;
+ * - but someone's invitation (a room, a challenge, a shared ?ref=) uses nothing up by itself (27 Dec 2026): the welcome is
+ *   still owed at the front door until a game has really started here, so a dead or failed link costs a new player nothing;
  * - never with no connection at that moment (an Easy deal comes from the server): the app opens as it always has, and the
  *   welcome is still owed to the next open;
  * - never under automation (`navigator.webdriver`), unless a check's page sets `window.__DUELZ_FIRST_GAME__ = true`.
  *
- * Remembered on the device under one key: "open" while it is owed (the choice has shown but no game has been dealt), "1"
- * from the moment a practice game is dealt, or for a device that never gets it. Presentation and device storage only.
+ * Remembered on the device under one key: "open" while it is owed, "1" from the moment a game starts here (a practice deal, a
+ * room's first round, a Daily, a challenge), the player taps Skip, or for a device that never gets it. Presentation and
+ * device storage only.
  */
 import { FIRST_GAME_ON_OPEN } from "@/config/betaConfig";
 import { checkOverride } from "@/lib/checkOverride";
 import { recentPracticeTypes } from "@/lib/duel/practiceRecent";
 import { onboardingSeen } from "@/lib/onboarding";
+import { isShareRef } from "@/lib/share/shareRef";
 
 export const FIRST_GAME_KEY = "duelz-first-game:v1";
 /** The two first games, by the card that opens them. */
@@ -39,6 +43,8 @@ type Mark = "open" | "1" | null;
 let inMemory: Mark = null;
 /** This page load shows the welcome, until a game has been dealt. */
 let showing = false;
+/** This page load has decided (`decideWelcome`), and its own code hasn't failed to come. */
+let decided = false;
 
 /** Is the welcome switched on (the config, or a check's own page)? */
 export function firstGameOn(): boolean {
@@ -86,11 +92,25 @@ const plain = (search: string, also: readonly string[] = []) =>
  */
 function named(): boolean {
   try {
-    return Boolean((window.localStorage.getItem("duelz_display_name") ?? "").trim() || window.localStorage.getItem("duelz-account:v1"));
+    return Boolean((window.localStorage.getItem("duelz_display_name") ?? "").trim()) || signedIn();
   } catch {
     return false;
   }
 }
+
+/** Signed in here. Once the welcome is owed only this makes a player known: a name is typed before a join that may fail. */
+function signedIn(): boolean {
+  try {
+    return Boolean(window.localStorage.getItem("duelz-account:v1"));
+  } catch {
+    return false;
+  }
+}
+
+const automated = () => navigator.webdriver && checkOverride("__DUELZ_FIRST_GAME__") !== true;
+/** Someone's invitation: a room link, a one-game or friend challenge, a shared result or room (?ref=share). */
+const invitation = (path: string, search: string) => /^\/(duel|c)\/|^\/challenge$/.test(path) || (path === "/" && isShareRef(search));
+const pathOf = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
 /** A player session from an earlier visit (Supabase keeps it as sb-<project>-auth-token). */
 function hasSession(): boolean {
@@ -108,29 +128,48 @@ function hasSession(): boolean {
 export function decideWelcome(location: { pathname: string; search: string }): boolean {
   showing = false;
   if (typeof window === "undefined" || !firstGameOn()) return false;
-  if (navigator.webdriver && checkOverride("__DUELZ_FIRST_GAME__") !== true) return false;
+  if (automated()) return false;
+  decided = true;
   const mark = readMark();
   if (mark === "1") return false;
-  const path = location.pathname.replace(/\/+$/, "") || "/";
+  const path = pathOf(location.pathname);
   // Owed already: the choice's own address (a reload on it) counts as the front door.
   const door = path === "/" ? plain(location.search) : mark === "open" && path === "/practice" && plain(location.search, ["first"]);
-  const known = named() || (mark === null && (onboardingSeen() || recentPracticeTypes().length > 0 || hasSession()));
-  if (!door || known) {
+  const known = mark === null ? named() || onboardingSeen() || recentPracticeTypes().length > 0 || hasSession() : signedIn();
+  if (known || (mark === null && !door && !invitation(path, location.search))) {
     writeMark("1");
     return false;
   }
   writeMark("open");
-  if (navigator.onLine === false) return false;
+  if (!door || navigator.onLine === false) return false;
   showing = true;
   return true;
 }
 
 /** This open is the welcome's, and no game has been dealt yet. */
 export function welcomeOwed(): boolean {
-  return showing && !named();
+  return showing && !signedIn();
 }
 
-/** A practice game has been dealt on this device: the welcome is over for good. */
+/**
+ * The front door reached again inside the same page load (Home from a dead invitation, or from Rooms): the welcome, if it is
+ * still owed. Asked by Home's route as it opens and by the choice's own address; true makes this page load the welcome's.
+ */
+export function welcomeAtDoor(location: { pathname: string; search: string }): boolean {
+  if (typeof window === "undefined" || !decided || !firstGameOn() || automated()) return false;
+  if (pathOf(location.pathname) !== "/" || !plain(location.search)) return false;
+  if (readMark() !== "open" || signedIn() || navigator.onLine === false) return false;
+  showing = true;
+  return true;
+}
+
+/** The welcome's own code didn't come: this page load goes on without it, and it is still owed to the next. */
+export function welcomePutOff(): void {
+  showing = false;
+  decided = false;
+}
+
+/** A game has started on this device, or the player skipped: the welcome is over for good. */
 export function markWelcomeDone(): void {
   if (typeof window === "undefined" || !firstGameOn()) return;
   showing = false;

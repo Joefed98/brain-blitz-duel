@@ -897,7 +897,7 @@ export function FriendOptions({
             <Row as="button" className="fr-danger" leading={<Icon name="lock" size={22} tone="red" />} title={`Block ${name}`} onClick={() => setStep("block")} data-friend-block />
             <Row as="button" className="fr-danger" leading={<Icon name="info" size={22} tone="red" />} title={`Report ${name}`} onClick={() => setStep("report")} data-friend-report />
           </Panel>
-          <FitText as="p" className="fr-sub fr-sheet-foot">Blocking hides you from each other and stops challenges and invites. They’re not told.</FitText>
+          <p className="fr-sub fr-sheet-foot" data-wrap-ok>Blocking hides you from each other and stops challenges and invites. You could still both join the same room. They’re not told.</p>
         </>
       )}
     </Sheet>

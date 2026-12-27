@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
+import { goToTab } from "@/components/app/AppTabBar";
 import { MatchReport } from "@/components/career/MatchReport";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { FoundMoment, openInDark, useWakeAt } from "@/components/moments/stage/moments";
@@ -78,7 +79,7 @@ type Phase =
   | { kind: "result"; result: RatedResult }
   | { kind: "aborted"; abort: RatedAborted }
   | { kind: "reveal"; result: RatedResult }
-  | { kind: "error"; message: string };
+  | { kind: "error"; message: string; nobody?: true };
 
 function RatedScreen() {
   const search = Route.useSearch();
@@ -158,7 +159,7 @@ function RatedScreen() {
     try {
       const found = await backend.search(p, n, (progress) => !ctrl.signal.aborted && setPhase({ kind: "searching", progress }), ctrl.signal);
       if (ctrl.signal.aborted || found === null) return;
-      if ("ok" in found) return setPhase({ kind: "error", message: found.message });
+      if ("ok" in found) return setPhase({ kind: "error", message: found.message, ...(found.nobody ? { nobody: true as const } : {}) });
       // Straight to the games (stage 8 PR 3, Joe 1 Dec 2026): a 1v1's one versus is the room's Prepare to Duel (stage 8
       // PR 2), so /rated draws no VS of its own; a format without one (W3d) went straight there already.
       return enterRoom(found);
@@ -354,14 +355,20 @@ function RatedScreen() {
     // A 1v1's search that failed keeps its radar, unlit, and can be tried again; a result still on its way does not.
     const retry = !search.match && status && pick && format && formatKind(format) === "duel" ? { me: status.me, pick, format } : null;
     body = retry ? (
-      <SearchFailed me={retry.me} message={phase.message} onRetry={() => void startSearch(retry.pick, retry.format)} onHome={() => void navigate({ to: "/" })} />
+      <SearchFailed
+        me={retry.me}
+        message={phase.message}
+        onRetry={() => void startSearch(retry.pick, retry.format)}
+        onHome={() => void navigate({ to: "/" })}
+        nobody={phase.nobody ? { onDaily: () => void navigate({ to: "/daily" }), onPractice: () => goToTab(router, "tournaments", "practice") } : undefined}
+      />
     ) : (
       <EmptyState
         layout="page"
         tone="alert"
         pose="ready"
         heading={1}
-        title="No match this time"
+        title={phase.nobody ? "Nobody’s free now" : "No match this time"}
         body={phase.message}
         action={{ label: "Back home", onClick: () => void navigate({ to: "/" }) }}
         data-rated-screen="error"

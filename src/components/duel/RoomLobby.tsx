@@ -62,6 +62,8 @@ interface RoomLobbyProps {
   /** The room is locked to new players (26 Dec 2026): everyone sees it, the host can open it here. */
   locked?: boolean;
   onUnlock?: () => void;
+  /** The host's lock, offered beside who can join (27 Dec 2026). */
+  onLock?: () => void;
   /** Host only: mute or unmute a player's chat and reactions for everyone. */
   onMuteForEveryone: (slot: number, muted: boolean) => void;
   /** Host only: disband (the header's "⋯" menu, drawn by the room route). */
@@ -241,6 +243,7 @@ export function RoomLobby({
   onRemove,
   locked = false,
   onUnlock,
+  onLock,
   onMuteForEveryone,
   tournamentHistory,
   looks,
@@ -340,8 +343,26 @@ export function RoomLobby({
 
   const removingPlayer = removing === null ? null : players.find((p) => p.player_slot === removing) ?? null;
 
+  // The door is open to whoever has the link: said the moment a room is made, with the lock beside it (27 Dec 2026).
+  const openRow =
+    isHost && !locked && onLock ? (
+      <div className="jz-lit rs-invite-row" data-lobby-open>
+        <span className="cp-row-icon">
+          <Icon name="share" size={20} />
+        </span>
+        <span className="cp-row-text">
+          <span className="cp-row-title">Anyone with the link can join</span>
+          <span className="cp-row-sub">Lock it once friends are in</span>
+        </span>
+        <Button variant="secondary" onClick={onLock} data-lobby-lock="">
+          Lock
+        </Button>
+      </div>
+    ) : null;
+
   return (
     <div className={inviting ? "flex w-full flex-1 flex-col gap-5 text-left" : "rl-lobby"} data-inviting={inviting ? "" : undefined} data-lobby={compact ? "compact" : "rows"}>
+      {inviting ? openRow : null}
       {/* Under the room code: the room's settings in one line for everyone; the host's opens Room settings. */}
       {inviting && canEditSettings ? (
         <button type="button" className="jz-lit rs-invite-row press" data-room-settings disabled={dealing} onClick={() => setSettingsOpen(true)}>
@@ -539,6 +560,7 @@ export function RoomLobby({
         ) : isHost && !canStart ? (
           <p className="rs-sub">Send the link to friends. Start when everyone’s in.</p>
         ) : null}
+        {inviting ? null : openRow}
       </section>
 
       {tournamentHistory.length > 0 && (

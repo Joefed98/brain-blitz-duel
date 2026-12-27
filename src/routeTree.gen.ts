@@ -29,6 +29,7 @@ import { Route as MatchReportRouteImport } from './routes/match-report'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as PlayRouteImport } from './routes/play'
 import { Route as PracticeRouteImport } from './routes/practice'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RatedRouteImport } from './routes/rated'
 import { Route as ReplayLabRouteImport } from './routes/replay-lab'
@@ -145,6 +146,11 @@ const PracticeRoute = PracticeRouteImport.update({
   path: '/practice',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -242,6 +248,7 @@ export interface FileRoutesByFullPath {
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
@@ -279,6 +286,7 @@ export interface FileRoutesByTo {
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/more': typeof MoreRoute
   '/play': typeof PlayRoute
   '/practice': typeof PracticeRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
   '/rated': typeof RatedRoute
   '/replay-lab': typeof ReplayLabRoute
@@ -356,6 +365,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/play'
     | '/practice'
+    | '/privacy'
     | '/profile'
     | '/rated'
     | '/replay-lab'
@@ -393,6 +403,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/play'
     | '/practice'
+    | '/privacy'
     | '/profile'
     | '/rated'
     | '/replay-lab'
@@ -430,6 +441,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/play'
     | '/practice'
+    | '/privacy'
     | '/profile'
     | '/rated'
     | '/replay-lab'
@@ -468,6 +480,7 @@ export interface RootRouteChildren {
   MoreRoute: typeof MoreRoute
   PlayRoute: typeof PlayRoute
   PracticeRoute: typeof PracticeRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
   RatedRoute: typeof RatedRoute
   ReplayLabRoute: typeof ReplayLabRoute
@@ -627,6 +640,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PracticeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
@@ -756,6 +776,7 @@ const rootRouteChildren: RootRouteChildren = {
   MoreRoute: MoreRoute,
   PlayRoute: PlayRoute,
   PracticeRoute: PracticeRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
   RatedRoute: RatedRoute,
   ReplayLabRoute: ReplayLabRoute,

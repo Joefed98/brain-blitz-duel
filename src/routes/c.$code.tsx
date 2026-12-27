@@ -7,6 +7,9 @@ import { ErrorState } from "@/components/app/ErrorState";
 import { LoadFailed } from "@/components/app/LoadFailed";
 import { AsyncRun, type ChallengeGhost } from "@/components/async/AsyncRun";
 import { TermsLine, agreeByPlaying } from "@/components/beta/TermsGate";
+import { linkHead } from "@/lib/share/linkHead";
+import { ageRefused } from "@/lib/beta/terms";
+import { UNDER_AGE_MESSAGE } from "@/lib/account/age";
 import { challengeCard } from "@/components/challenge/ChallengeShare";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
@@ -43,10 +46,10 @@ import { unlockAudio } from "@/lib/sound";
  */
 export const Route = createFileRoute("/c/$code")({
   ssr: false,
-  head: () => ({
+  head: ({ params }) => ({
     meta: [
       { title: `${APP_NAME} challenge` },
-      { name: "description", content: `A ${APP_NAME} challenge: the same game, the same deal. Can you beat it?` },
+      ...linkHead("oneGame", `/c/${params.code}`),
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -99,7 +102,7 @@ function OneGameScreen() {
 
   const play = async (info: Found) => {
     unlockAudio();
-    agreeByPlaying();
+    if (ageRefused()) return setError(UNDER_AGE_MESSAGE);
     setBusy(true);
     setError(null);
     // No name box: the account's username, else the device's stored or a generated name (one tap to play).
@@ -108,6 +111,8 @@ function OneGameScreen() {
     try {
       const started = await startChallenge(info.code, name, { colour: look.colour ?? null, icon: look.icon ?? null });
       if (!started.ok) return setError(started.message);
+      // Agreed once the game is really on its way: a link that has died asks nobody to agree to anything.
+      agreeByPlaying();
       setStoredName(name);
       setMode({ kind: "run", info });
     } catch {
@@ -202,6 +207,11 @@ function OneGameLanding({
             {info.score} on {game}
           </p>
           <p className="jz-one-game-sub">Same game, same deal. Can you beat it?</p>
+          {open && !info.isCreator ? (
+            <p data-one-game-how className="jz-one-game-sub">
+              One go at one game. {name} doesn’t need to be online.
+            </p>
+          ) : null}
           <div className="jz-one-game-tile">
             <GameTile type={type} size="m" />
             <div className="jz-one-game-meta">
