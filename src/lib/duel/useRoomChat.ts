@@ -6,6 +6,7 @@ import { readRoomMessages } from "@/lib/data/chatReads";
 import {
   reportMessageFn,
   reportPlayerFn,
+  roomChatModeFn,
   sendReactionFn,
   sendRoomMessageFn,
   setPlayerMutedFn,
@@ -18,10 +19,11 @@ import {
   type RoomMessageRow,
 } from "./chatConstants";
 import { unreadCount } from "./chatNotice";
+import type { ChatMode } from "@/lib/safety/chatPolicy";
 import type { ReportReason } from "@/lib/safety/reports";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { acceptReaction, type ReactionRosterRow } from "./reactionRoster";
-import { senderKey } from "./seatKey";
+import { seatKey, senderKey } from "./seatKey";
 
 const MUTED_KEY = "duelz_muted_players";
 
@@ -59,6 +61,12 @@ export interface RoomChatState {
   sending: boolean;
   error: string | null;
   notice: string | null;
+  /**
+   * Whether this player types or picks quick phrases here (26 Dec 2026, chatPolicy.ts): the server's answer, asked as the
+   * room opens, when its players change and as the sheet opens; null (the text box) until it is known. The server decides
+   * every send, and a refused one switches this to the phrases.
+   */
+  mode?: ChatMode | null;
   send: (text: string) => Promise<void>;
   react: (emoji: string) => Promise<void>;
   /**
@@ -105,6 +113,20 @@ export function useRoomChat(
   useEffect(() => {
     if (roomId) setMutedUserIds(loadMuted(roomId));
   }, [roomId]);
+
+  // Who is in the room decides who may type: asked again when that changes, so it is ready before the sheet opens.
+  const [mode, setMode] = useState<ChatMode | null>(null);
+  const company = (roster ?? []).filter((p) => p.status !== "left").map((p) => seatKey(p)).sort().join(",");
+  useEffect(() => {
+    if (!roomId) return;
+    let live = true;
+    roomChatModeFn({ data: { roomId } })
+      .then((answer) => live && answer && setMode(answer.mode))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [roomId, company, sheetOpen]);
 
   const load = useCallback(async () => {
     if (!roomId) return;
@@ -207,7 +229,10 @@ export function useRoomChat(
       setError(null);
       try {
         const result = await sendRoomMessageFn({ data: { roomId, text } });
-        if (!result.ok) setError(result.message);
+        if (!result.ok) {
+          setError(result.message);
+          if ("phrases" in result) setMode("quick_phrases");
+        }
       } catch {
         setError("Message didn’t send. Try again.");
       } finally {
@@ -264,6 +289,7 @@ export function useRoomChat(
     sending,
     error,
     notice,
+    mode,
     send,
     react,
     report,

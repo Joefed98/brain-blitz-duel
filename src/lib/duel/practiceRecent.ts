@@ -2,12 +2,14 @@
  * The games this device last opened in practice, newest first (the Play tab's "Warm up" tiles).
  * Device storage only, like practiceBest.ts; never read by grading or rooms.
  */
+import { onPlayerChange } from "@/lib/account/devicePerson";
 import { isPlayable } from "./catalogue";
 import type { PuzzleType } from "./types";
 
 const KEY = "duelz-practice-recent:v1";
 const KEEP = 12;
 let memory: string[] | null = null;
+onPlayerChange(() => (memory = null));
 
 export function recentPracticeTypes(): string[] {
   if (memory) return memory;

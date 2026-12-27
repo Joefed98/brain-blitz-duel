@@ -57,11 +57,12 @@ export type RoomSeen = Record<string, string>;
 
 /**
  * The heartbeat's reply as a phone gets it (Security C1b): the same times keyed by each player's public id, never an
- * account id. A time whose player has no public id (none yet) is left out.
+ * account id. A time whose player has no public id (none yet) is left out. Null for a caller who has left the room.
  */
-export async function seenForPhone(client: Db, roomId: string, seen: RoomSeen): Promise<RoomSeen> {
+export async function seenForPhone(client: Db, roomId: string, seen: RoomSeen, callerId: string): Promise<RoomSeen | null> {
   const { readPlayerPublicIds } = await import("@/lib/data/players.server");
   const { data } = await readPlayerPublicIds(client, roomId);
+  if ((data ?? []).some((r) => r.user_id === callerId && r.status === "left")) return null;
   const byUser = new Map((data ?? []).map((r) => [r.user_id, r.public_id]));
   const out: RoomSeen = {};
   for (const [userId, iso] of Object.entries(seen)) {

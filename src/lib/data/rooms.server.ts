@@ -68,13 +68,13 @@ export async function readRoomByCode(client: Db, code: string): Promise<Result<D
 export async function readRoomPreview(
   client: Db,
   code: string,
-): Promise<Result<Pick<DuelRow, "id" | "status" | "disbanded_at" | "max_players"> | null>> {
+): Promise<Result<Pick<DuelRow, "id" | "status" | "disbanded_at" | "max_players" | "join_lock"> | null>> {
   const { data, error } = await client
     .from("duels")
-    .select("id, status, disbanded_at, max_players")
+    .select("id, status, disbanded_at, max_players, join_lock")
     .eq("room_code", code)
     .maybeSingle();
-  return { data: data as Pick<DuelRow, "id" | "status" | "disbanded_at" | "max_players"> | null, error };
+  return { data: data as Pick<DuelRow, "id" | "status" | "disbanded_at" | "max_players" | "join_lock"> | null, error };
 }
 
 /** The room settings sheet's view of a room (roomSettings.server.ts). */
@@ -320,6 +320,14 @@ export async function writeRoomSeries(client: Db, roomId: string, series: Json |
     .eq("status", "finished")
     .select("id");
   return { data: (data ?? []).length > 0, error };
+}
+
+/** Locks the room to new players, or opens it (null). `from` narrows it to a room locked that way. */
+export async function setJoinLock(client: Db, roomId: string, lock: "removed" | "host" | null, from?: "removed"): Promise<Result<null>> {
+  let write = client.from("duels").update({ join_lock: lock }).eq("id", roomId);
+  if (from) write = write.eq("join_lock", from);
+  const { error } = await write;
+  return { data: null, error };
 }
 
 /** Closes the room (host left or disbanded). */

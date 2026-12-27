@@ -7,6 +7,7 @@
  */
 import type { CodebreakerPuzzleData } from "../codebreaker";
 import type { CodebreakerLevelName } from "../codebreakerLevels";
+import { CODEBREAKER_PROBES_LEVELS, type CodebreakerProbesLevel } from "./codebreakerLevels";
 import { CODEBREAKER_AGREED, type CodebreakerProbe } from "../agreed/codebreaker";
 import type { PuzzleInstructions } from "../instructions";
 import { scoreList } from "../scoreList";
@@ -15,28 +16,7 @@ import { PUZZLES_B_STAMPS } from "../puzzlesB";
 
 export const CODEBREAKER_REV_PROBES = PUZZLES_B_STAMPS.codebreaker.rev;
 
-export interface CodebreakerProbesLevel {
-  pegs: number;
-  colours: number;
-  repeats: boolean;
-  tries: number;
-  /** The target: a player who sees only the marks can always crack the code within it (proved on every deal). */
-  par: number;
-  timeLimitMs: number;
-  fullByMs: number;
-  /** The first free row's shape, before its colours and places are dealt. */
-  opening: readonly number[];
-  /** Codes still possible after both free rows, fewest and most. */
-  left: readonly [number, number];
-}
-
-/** Trial values, for Joe's tuning. Speed 30, tries 20 and the unfinished 130 are CODEBREAKER_AGREED's. */
-export const CODEBREAKER_PROBES_LEVELS: Readonly<Record<CodebreakerLevelName, CodebreakerProbesLevel>> = {
-  easy: { pegs: 3, colours: 6, repeats: false, tries: 5, par: 3, timeLimitMs: 60_000, fullByMs: 20_000, opening: [0, 1, 2], left: [5, 10] },
-  normal: { pegs: 4, colours: 6, repeats: true, tries: 6, par: 3, timeLimitMs: 75_000, fullByMs: 30_000, opening: [0, 0, 1, 1], left: [16, 56] },
-  hard: { pegs: 5, colours: 7, repeats: true, tries: 7, par: 4, timeLimitMs: 90_000, fullByMs: 45_000, opening: [0, 0, 1, 1, 2], left: [60, 400] },
-  expert: { pegs: 6, colours: 8, repeats: true, tries: 8, par: 5, timeLimitMs: 110_000, fullByMs: 60_000, opening: [0, 0, 1, 1, 2, 2], left: [300, 1_800] },
-};
+export { CODEBREAKER_PROBES_LEVELS, type CodebreakerProbesLevel } from "./codebreakerLevels";
 
 /** Every free row a deal starts from: none (codebreakerRev 1), one (2) or two (3). */
 export function codebreakerFreeRows(p: Pick<CodebreakerPuzzleData, "probe" | "probe2"> | null | undefined): CodebreakerProbe[] {

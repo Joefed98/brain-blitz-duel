@@ -54,6 +54,8 @@ async function load(client: Db, roomId: string, userId: string) {
   const { data: room, error: roomError } = await readRoom(client, roomId);
   if (roomError) throw dbError(roomError, "replay room");
   if (!room) return null;
+  // A game that goes on without a player who left is not theirs to watch; once it is over it is, as its results are.
+  if (me.status === "left" && room.status !== "finished") return null;
   return room;
 }
 
