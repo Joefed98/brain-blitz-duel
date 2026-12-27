@@ -49,7 +49,7 @@ export const OUTCOMES = {
     readFrom: "stored score",
   },
   balance: { win: "every scale balances", losses: ["clock"] },
-  numpyramid: { win: "every stone in both pairs is right", losses: ["clock"] },
+  numpyramid: { win: "every stone in both pyramids is right", losses: ["clock"] },
   target: { win: "every target is made", losses: ["clock"] },
   spotdiff: {
     win: "every difference is found inside the miss allowance",
@@ -60,7 +60,7 @@ export const OUTCOMES = {
   bomb: { win: "the bomb is defused", losses: ["clock"] },
   commonground: { win: "the pair goal is reached", losses: ["clock"] },
   cups: {
-    win: "all 12 shuffles are played with at least 10 right (11 on Expert)",
+    win: "all 8 heats are played with at least 7 right",
     losses: ["clock", "answer"],
   },
   landing: { win: "the full period is survived with no collision", losses: ["collision"] },
