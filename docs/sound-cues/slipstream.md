@@ -2,8 +2,8 @@
 
 Slipstream's cues (src/lib/fx/gameSounds.ts `slipstreamSounds`, an observer of the sim's pops and end; nothing here
 writes to the sim). Every file is a library stand-in from another game until Joe records Slipstream's own; each slot is
-its own manifest entry, so a recording drops in by changing that entry's url alone. `slipstream.signature` and
-`music_slipstream` are silent until recorded.
+its own manifest entry, so a recording drops in by changing that entry's url alone. `slipstream.signature` is
+silent until recorded; the music is `music_slipstream` ([music.md](music.md)).
 
 | Cue | Game | Trigger | File | Per round | Length |
 |---|---|---|---|---|---|
