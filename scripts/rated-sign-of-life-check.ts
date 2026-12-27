@@ -172,6 +172,17 @@ await runReliability("rated-sign-of-life-check", "a player whose calls get throu
     pass(m, 30, [m.a]);
     await beat(m, m.b);
     check(ended(m) === "abort" && leavers(m) === m.a, `gone in set-up: still cancelled (${ended(m)})`);
+    const settle = (u: string) => as(u, phone.ratedSettleFn, { matchId: m.id }) as Promise<{ state: string; youDropped?: true }>;
+    const [mine, theirs] = [await settle(m.a), await settle(m.b)];
+    check(mine.state === "aborted" && mine.youDropped === true, `the one whose connection went is told so (${JSON.stringify(mine)})`);
+    check(theirs.state === "aborted" && !("youDropped" in theirs), "and the one who stayed isn't told which it was");
+    const left = await match("starting");
+    await as(left.a, duel.leaveRoomFn, { roomId: left.room });
+    const said = (await as(left.a, phone.ratedSettleFn, { matchId: left.id })) as { state: string };
+    check(ended(left) === "abort" && said.state === "aborted" && !("youDropped" in said), `one who pressed Leave in set-up is still told they left (${JSON.stringify(said)})`);
+    // The screen's words from that answer, through the phone's own binding.
+    const src = readFileSync("src/lib/rated/w3Binding.ts", "utf8");
+    check(/aborted\.youLeft && settled\.youDropped \? \{ \.\.\.aborted, youLeft: "dropped" \} : aborted/.test(src), "and the notice is given it");
   });
 
   /* ------------------------------------------------------------ the rest of the rule is as it was */
