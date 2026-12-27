@@ -105,12 +105,9 @@ export function pastScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): 
       paintDeck(c);
       c.restore();
     }
+  // Out of play: darker, with no line round the deck (arcade-fill-check).
   c.fillStyle = "rgba(3,4,20,0.62)";
   c.fillRect(view.left, y0, view.right - view.left, view.bottom - y0);
-  // The deck's rim, where he stops.
-  c.strokeStyle = "rgba(90,110,255,0.5)";
-  c.lineWidth = 2;
-  c.strokeRect(-1, -1, W + 2, H + 2);
   c.restore();
 }
 /** The scene is painted again when a picture arrives. */

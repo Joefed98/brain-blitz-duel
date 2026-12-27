@@ -79,7 +79,7 @@ export function senderScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView,
     additive(c, false);
     c.restore();
   }
-  c.fillStyle = "rgba(4,6,22,0.5)";
+  c.fillStyle = "rgba(4,6,22,0.34)";
   c.fillRect(view.left, y0, -view.left, view.bottom - y0);
   c.fillRect(W, y0, view.right - W, view.bottom - y0);
   c.restore();
