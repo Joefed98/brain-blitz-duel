@@ -28,7 +28,7 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
 /** Three coins found and the next one in view: [number, from the left, up from the foot], on a tall and a short phone. */
 const COINS = [
-  { n: 1, at: "62px", tall: 42, short: 52 },
+  { n: 1, at: "62px", tall: 50, short: 52 },
   { n: 2, at: "146px", tall: 98, short: 75 },
   { n: 3, at: "230px", tall: 48, short: 50 },
   { n: 4, at: "calc(100% - 46px)", tall: 146, short: 118 },
