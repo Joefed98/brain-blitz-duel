@@ -114,16 +114,16 @@ export function darkFoot(ctx: CanvasRenderingContext2D, left: number, right: num
   ctx.fillRect(left, bottom - tall, right - left, tall);
 }
 /** The finish goes down as the box comes up over it, over its last 0.4 s. */
-export function dimForBox(ctx: CanvasRenderingContext2D, v: { left: number; right: number; top: number; bottom: number }, seconds: number, fullMs: number): void {
+export function dimForBox(ctx: CanvasRenderingContext2D, v: { left: number; right: number; top: number; bottom: number }, seconds: number, fullMs: number, rgb = "3,5,15"): void {
   const k = clamp01((seconds - fullMs / 1000 + 0.4) / 0.4);
   if (k <= 0) return;
-  ctx.fillStyle = `rgba(3,5,15,${0.62 * k})`;
+  ctx.fillStyle = `rgba(${rgb},${0.62 * k})`;
   ctx.fillRect(v.left - 8, v.top - 8, v.right - v.left + 16, v.bottom - v.top + 16);
   // What stands under the box (a dock, a match) goes nearly out.
   const from = v.top + (v.bottom - v.top) * 0.72;
   const foot = ctx.createLinearGradient(0, from, 0, v.top + (v.bottom - v.top) * 0.82);
-  foot.addColorStop(0, "rgba(3,5,15,0)");
-  foot.addColorStop(1, `rgba(3,5,15,${0.8 * k})`);
+  foot.addColorStop(0, `rgba(${rgb},0)`);
+  foot.addColorStop(1, `rgba(${rgb},${0.8 * k})`);
   ctx.fillStyle = foot;
   ctx.fillRect(v.left - 8, from, v.right - v.left + 16, v.bottom - from + 8);
 }

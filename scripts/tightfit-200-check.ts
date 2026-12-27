@@ -11,7 +11,7 @@
  *   CHECKS_FULL=1 bun scripts/tightfit-200-check.ts    400 room seeds a level
  */
 import { TIGHT_FIT_LEVEL_SPECS, TIGHT_FIT_LEVELS, TIGHT_FIT_REV } from "../src/lib/arcade/tightfit";
-import { tfWallFault, tfWinEvents } from "../src/lib/arcade/tightfitDeal";
+import { tfPairFault, tfWallFault, tfWinEvents } from "../src/lib/arcade/tightfitDeal";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
@@ -44,10 +44,12 @@ for (const level of TIGHT_FIT_LEVELS) {
     ok(JSON.stringify(pub.walls) === JSON.stringify(stored.walls), `${at}: the phone gets every wall`);
     if (i < 4) ok(JSON.stringify(deal(roomSeed, level)) === JSON.stringify(stored), `${at}: the same room seed deals the same round`);
     stored.walls.forEach((wall, n) => {
-      const fault = tfWallFault(wall, TIGHT_FIT_LEVEL_SPECS[level]);
+      if (wall.pair === 2) return;
+      const fault = wall.pair ? tfPairFault(wall, stored.walls[n + 1]!, TIGHT_FIT_LEVEL_SPECS[level]) : tfWallFault(wall, TIGHT_FIT_LEVEL_SPECS[level]);
       ok(fault === null, `${at}: wall ${n + 1} keeps its level's rules (${fault})`);
     });
-    const run = tightFitPhoneRun(pub, tightFitLog(pub));
+    // At a person's pace: a second's look at every wall, then a swipe every fifth of a second.
+    const run = tightFitPhoneRun(pub, tightFitLog(pub, 60));
     const g = gradeAnswer(stored as PuzzleData, run.answer, LEFT);
     if (g.score === 200 && g.isCorrect) at200++;
     else ok(false, `${at}: the winning log scores 200 through gradeAnswer (got ${g.score}, ${JSON.stringify(g.extra)})`);
@@ -57,11 +59,11 @@ for (const level of TIGHT_FIT_LEVELS) {
     ok(d !== null && gradeAnswer(stored as PuzzleData, encodeTightFitRun({ ...d, claimedScore: 200 }), LEFT).score === 0, `${at}: a claimed 200 on an idle log is not believed`);
     if (i < 6) {
       // Never charging: every wall, no wasted turn, and little or nothing for speed.
-      const slow = gradeAnswer(stored as PuzzleData, tightFitPhoneRun(pub, tightFitLog(pub, 4, (wall, t) => tfWinEvents(wall, t).slice(0, -1))).answer, LEFT);
+      const slow = gradeAnswer(stored as PuzzleData, tightFitPhoneRun(pub, tightFitLog(pub, 4, (t, n) => tfWinEvents(pub.walls, n, t).slice(0, -1))).answer, LEFT);
       ok(slow.score >= 180 && slow.score < 200 && slow.isCorrect, `${at}: every wall, never charging, is below 200 and still a win (got ${slow.score})`);
       // Four spins more than it needs at every wall: they come back to where they were.
-      const waste = gradeAnswer(stored as PuzzleData, tightFitPhoneRun(pub, tightFitLog(pub, 4, (wall, t) => [0, 1, 2, 3].map((q) => ({ t: t + q, k: 7, a: 4, b: 0, c: 0 })).concat(tfWinEvents(wall, t + 4) as never))).answer, LEFT);
-      ok(waste.score === 160 && waste.isCorrect, `${at}: four wasted turns a wall lose the whole of No wasted turns (got ${waste.score})`);
+      const waste = gradeAnswer(stored as PuzzleData, tightFitPhoneRun(pub, tightFitLog(pub, 4, (t, n) => [0, 1, 2, 3].map((q) => ({ t: t + q * 8, k: 7, a: 4, b: 0, c: 0 })).concat(tfWinEvents(pub.walls, n, t + 32) as never))).answer, LEFT);
+      ok(waste.score === 140 && waste.isCorrect, `${at}: four wasted turns a wall lose the whole of No wasted turns (got ${waste.score})`);
     }
   }
   ok(at200 === SEEDS, `${level}: ${at200}/${SEEDS} room deals reach 200`);

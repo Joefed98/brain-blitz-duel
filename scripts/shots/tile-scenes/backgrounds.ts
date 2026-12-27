@@ -707,16 +707,16 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     radial(c, T * 0.55, T * 0.45, 80, [[0, "rgba(13,26,38,0.95)"], [1, "rgba(3,6,11,0)"]]);
     radial(c, T * 0.8, T * 0.85, 30, [[0, "rgba(255,180,94,0.18)"], [1, "rgba(255,180,94,0)"]]);
   }),
-  // One Match: the night-blue deck under the match's glow.
+  // One Match: dark wood under the match's glow.
   onematch: bg((c) => {
-    fill(c, "#070e24");
-    radial(c, T * 0.5, T * 0.42, 74, [[0, "rgba(38,66,150,0.8)"], [1, "rgba(7,14,36,0)"]]);
+    fill(c, "#1a0b05");
+    radial(c, T * 0.5, T * 0.42, 74, [[0, "rgba(122,62,24,0.85)"], [1, "rgba(26,11,5,0)"]]);
     radial(c, T * 0.5, T * 0.95, 34, [[0, "rgba(255,160,70,0.28)"], [1, "rgba(255,160,70,0)"]]);
   }),
-  // Tight Fit: the tunnel's blue sky at its far end.
+  // Tight Fit: the jade cave with daylight at its far end.
   tightfit: bg((c) => {
-    fill(c, "#0a1236");
-    radial(c, T * 0.5, T * 0.4, 70, [[0, "rgba(120,190,255,0.75)"], [0.5, "rgba(50,96,210,0.5)"], [1, "rgba(10,18,54,0)"]]);
+    fill(c, "#04231f");
+    radial(c, T * 0.5, T * 0.4, 70, [[0, "rgba(150,255,224,0.75)"], [0.5, "rgba(24,150,124,0.5)"], [1, "rgba(4,35,31,0)"]]);
   }),
   // Mixed Signals: the dark stage, its dot grid and lane wells.
   stroop: bg((c) => {

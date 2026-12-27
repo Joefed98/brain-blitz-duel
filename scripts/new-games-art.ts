@@ -1,7 +1,7 @@
 /**
  * One Match's and Tight Fit's pictures (Dec 2026): packs the Blender renders (scripts/onematch-art/render.py and
- * scripts/tightfit-art/render.py, written to a raw folder) as WebP in public/onematch and public/tightfit, and paints Tight
- * Fit's five skies, which are plain noise.
+ * scripts/tightfit-art/render.py, written to a raw folder) as WebP in public/onematch and public/tightfit, and paints the
+ * sky Tight Fit's cave opens on, which is plain noise.
  *
  *   bun scripts/new-games-art.ts <onematch raw folder> <tightfit raw folder>
  *
@@ -65,12 +65,7 @@ function noise(seed: number): (a: number, b: number, octaves: number) => number 
 }
 type Stop = readonly [number, string];
 const SKIES: Record<string, { seed: number; zoom: number; stars: number; stops: readonly Stop[] }> = {
-  "sky-easy": { seed: 38, zoom: 2.2, stars: 150, stops: [[0, "#050a24"], [0.42, "#14307a"], [0.72, "#3f7fd0"], [1, "#c0f0ff"]] },
-  "sky-normal": { seed: 44, zoom: 2.2, stars: 150, stops: [[0, "#03141c"], [0.42, "#0b4f63"], [0.72, "#1fa88f"], [1, "#d4ffe6"]] },
-  "sky-hard": { seed: 63, zoom: 2.2, stars: 150, stops: [[0, "#080524"], [0.42, "#2a1c86"], [0.72, "#7050ee"], [1, "#dccfff"]] },
-  "sky-expert": { seed: 29, zoom: 2.2, stars: 150, stops: [[0, "#0a0420"], [0.42, "#3a1070"], [0.72, "#c02a9a"], [1, "#ffb0a0"]] },
-  "sky-win": { seed: 31, zoom: 1.8, stars: 100, stops: [[0, "#1a1450"], [0.35, "#4a3ab0"], [0.62, "#a04a9a"], [0.82, "#e07a4a"], [1, "#ffc070"]] },
-  "sky-loss": { seed: 52, zoom: 2.2, stars: 120, stops: [[0, "#12060c"], [0.45, "#4a1020"], [0.75, "#c0402a"], [1, "#ffb060"]] },
+  "sky-win": { seed: 31, zoom: 1.8, stars: 0, stops: [[0, "#0a6f78"], [0.35, "#16a7a0"], [0.62, "#6fe0c6"], [0.82, "#ffe0a0"], [1, "#fff3cf"]] },
 };
 function sky(name: string, wide: number, tall: number): void {
   const spec = SKIES[name]!;
@@ -96,7 +91,7 @@ function sky(name: string, wide: number, tall: number): void {
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingQuality = "high";
   // The mockup's bloom, baked: deeper colour, darker darks.
-  ctx.filter = name === "sky-win" ? "saturate(1.05) brightness(1.32)" : "saturate(1.08) contrast(1.06) brightness(1.18)";
+  ctx.filter = "saturate(1.05) brightness(1.12)";
   ctx.drawImage(small, 0, 0, wide, tall);
   ctx.filter = "none";
   for (let k = 0; k < spec.stars; k++) {
@@ -122,13 +117,13 @@ for (const board of ["4x4", "5x5", "5x6", "5x7"]) await cut(oneRaw, `board-${boa
 for (const part of ["body", "arm-0", "arm-1", "arm-2", "arm-3", "loose", "slow", "scorch-0", "scorch-1", "scorch-2", "scorch-3"]) await cut(oneRaw, part, `onematch/${part}`, 256, 88);
 for (const part of ["match", "match-out"]) await cut(oneRaw, part, `onematch/${part}`, 112, 88);
 await cut(oneRaw, "box", "onematch/box", 780, 84, (ctx) => {
-  // The mockup's navy in the three wells, and the light on their rims.
+  // Dark varnish in the three wells, and the light on their rims.
   for (const y of [603, 719.5, 836.5]) {
-    ctx.strokeStyle = "rgba(41,61,107,0.9)";
+    ctx.strokeStyle = "rgba(116,58,22,0.9)";
     ctx.lineWidth = 6;
     ctx.strokeRect(87, y - 4, 606, 97);
     ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = "rgb(3,13,24)";
+    ctx.fillStyle = "rgb(22,9,3)";
     ctx.fillRect(95, y + 3, 591, 83);
     ctx.globalCompositeOperation = "source-over";
   }
@@ -137,14 +132,8 @@ await cut(oneRaw, "box", "onematch/box", 780, 84, (ctx) => {
   ctx.strokeRect(66, 221, 648, 848);
 });
 await cut(fitRaw, "box", "tightfit/box", 780, 84, (ctx) => {
-  // The steel in the tunnel's blue light, and the glass in it flat and dark under the figures, with a hair of gold round it.
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.globalAlpha = 0.5;
-  ctx.fillStyle = "#3d4c7c";
-  ctx.fillRect(28, 28, 724, 1084);
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = "source-over";
-  ctx.fillStyle = "#03050d";
+  // The glass in the jade, flat and dark under the figures, with a hair of gold round it.
+  ctx.fillStyle = "#021513";
   ctx.fillRect(76, 296, 628, 668);
   ctx.strokeStyle = "rgba(226,192,122,0.5)";
   ctx.lineWidth = 2;
@@ -162,12 +151,13 @@ await cut(fitRaw, "box", "tightfit/box", 780, 84, (ctx) => {
   edge.globalCompositeOperation = "destination-out";
   edge.drawImage(inner, 0, 0);
   edge.globalCompositeOperation = "source-in";
-  edge.fillStyle = "#fff6e2";
+  edge.fillStyle = "#eafff6";
   edge.fillRect(0, 0, width, height);
   ctx.globalAlpha = 0.9;
   ctx.drawImage(shape, 0, 0);
   ctx.globalAlpha = 1;
 });
-await cut(fitRaw, "rib", "tightfit/rib", 1000, 84);
+for (const arch of ["arch-0", "arch-1", "arch-2"]) await cut(fitRaw, arch, `tightfit/${arch}`, 800, 80);
+await cut(fitRaw, "cave", "tightfit/cave", 780, 78);
 await cut(fitRaw, "wall", "tightfit/wall", 828, 84);
-for (const name of Object.keys(SKIES)) sky(name, 585, name === "sky-win" ? 1188 : 600);
+sky("sky-win", 585, 1188);

@@ -347,6 +347,7 @@ import { FH_DRAFT_DECKS } from "../src/lib/duel/fiveHandsDraftDecks.server";
 import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
 import { ONE_MATCH_LEVELS, OM_CHECKPOINT_INTERVAL, oneMatchCheckpoint, oneMatchGameFor, type OneMatchBoard } from "@/lib/arcade/onematch";
 import { dealOneMatch } from "@/lib/arcade/onematchDeal";
+import { ONE_MATCH_BANK } from "@/lib/duel/onematchBank.server";
 import { TF_CHECKPOINT_INTERVAL, TIGHT_FIT_LEVELS, tightFitCheckpoint, tightFitGameFor, type TightFitWall } from "@/lib/arcade/tightfit";
 import { dealTightFit } from "@/lib/arcade/tightfitDeal";
 import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
@@ -1886,7 +1887,7 @@ function orbitRacePuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: 
 const omSelfDeals = new Map<string, OneMatchBoard[]>();
 function omSelf(seed: number, level: (typeof ONE_MATCH_LEVELS)[number]): OneMatchBoard[] {
   const key = `${level}:${seed}`;
-  if (!omSelfDeals.has(key)) omSelfDeals.set(key, dealOneMatch(seed, level));
+  if (!omSelfDeals.has(key)) omSelfDeals.set(key, dealOneMatch(seed, level, ONE_MATCH_BANK));
   return omSelfDeals.get(key)!;
 }
 const tfSelfDeals = new Map<string, TightFitWall[]>();

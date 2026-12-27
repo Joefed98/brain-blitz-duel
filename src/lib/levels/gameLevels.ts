@@ -619,7 +619,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // One Match (oneMatchRev 1, Dec 2026; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS): the board, its bombs and arms, the gaps
-  // the winning chain must cross, the loose bomb, the slow fuses, what a blind match may blow and how long the match burns.
+  // the winning chain must cross, the loose bomb, the slow fuses, what a blind match may blow and how long the match burns. Expert's boards
+  // come from a bank (onematchBank.server.ts): on each, missing the slow fuses points at a wrong bomb.
   // Every dealt board has exactly one bomb (and one way round for the loose one) that takes it all: scripts/onematch-check.ts,
   // and scripts/onematch-200-check.ts sends that run through the server's replay to 200 at every level.
   onematch: {
@@ -631,7 +632,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   },
   // Tight Fit (tightFitRev 1, Dec 2026; lib/arcade/tightfit.ts TIGHT_FIT_LEVEL_SPECS): walls, how long one takes to arrive,
   // shields, cubes and turns, flat crystals or none, the hidden cube, how near right the crystal arrives, how many of its 24
-  // ways round may fit, and Speed's two figures. One outline fits each hole; scripts/tightfit-200-check.ts sends the par
+  // ways round may fit, the crystals that go through two walls in a row (pairs: how long each wall takes, the turns both ask for
+  // and how many the wrong first fit costs), and Speed's two figures. One outline fits each hole; scripts/tightfit-200-check.ts sends the par
   // run through the server's replay to 200 at every level.
   tightfit: {
     levels: {

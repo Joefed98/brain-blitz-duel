@@ -1,6 +1,6 @@
 /**
- * One Match's art: the signed December 2026 look (PR 1003), a blue steel deck at night with a cyan edged board, iron bombs
- * with brass throats, and one burning match. The pictures are rendered (scripts/onematch-art, public/onematch); fire, light
+ * One Match's art: the signed December 2026 look (PR 1003), iron bombs with brass throats and one burning match, on a
+ * bench of charred wood with embers in its seams (Joe's settings, 27 Dec 2026). The pictures are rendered (scripts/onematch-art, public/onematch); fire, light
  * and words are drawn here in world px (390 across; `oneMatchView` puts the board and the match line in the play area).
  *
  * Display only: it reads the sim's state (lib/arcade/onematch.ts) and never writes to it.
@@ -43,12 +43,14 @@ export const oneMatchOutcome = (s: OneMatchState): RoundOutcome => scoreOutcome(
 
 const GOLD = "#e2c07a";
 const RED = "#ff5a72";
-const CYAN = "#22e4ff";
+/** What the foot of the screen and the light behind a box go down to. */
+const SHADOW = "12,5,2";
+const EMBER = "#ff8a3a";
 const FIRE = "255,138,43";
 const WARM = "255,206,122";
 const WHITE = "255,250,232";
-const VIOLET = "154,123,255";
-const DECK = "#050a1c";
+const VIOLET = "168,139,255";
+const DECK = "#140904";
 const SPARKS = ["#fff2cf", "#ffd27a", "#ff9a3d"] as const;
 
 const BOARDS = ["onematch/board-4x4", "onematch/board-5x5", "onematch/board-5x6", "onematch/board-5x7"] as const;
@@ -71,7 +73,7 @@ function paintDeck(c: CanvasRenderingContext2D, left: number, top: number, right
     const h = deck.naturalHeight * k;
     c.drawImage(deck, OM_W / 2 - w / 2, cy - h / 2, w, h);
   } else {
-    c.strokeStyle = "#0c2f8a";
+    c.strokeStyle = "#5a1c08";
     c.lineWidth = 3;
     c.beginPath();
     for (let x = OM_W / 2 - 1100; x < OM_W / 2 + 1100; x += 200) if (x > left && x < right) c.moveTo(x, top), c.lineTo(x, bottom);
@@ -79,9 +81,9 @@ function paintDeck(c: CanvasRenderingContext2D, left: number, top: number, right
     c.stroke();
   }
   const g = c.createLinearGradient(0, top, 0, bottom);
-  g.addColorStop(0, "rgba(2,5,16,0.15)");
-  g.addColorStop(0.6, "rgba(2,5,16,0.05)");
-  g.addColorStop(1, "rgba(2,5,16,0.72)");
+  g.addColorStop(0, "rgba(10,4,1,0.3)");
+  g.addColorStop(0.6, "rgba(10,4,1,0.12)");
+  g.addColorStop(1, "rgba(10,4,1,0.74)");
   c.fillStyle = g;
   c.fillRect(left, top, right - left, bottom - top);
 }
@@ -103,7 +105,7 @@ function paintBoard(c: CanvasRenderingContext2D, v: OneMatchView, w: number, h: 
     c.lineTo(q.x, q.y);
     c.stroke();
   };
-  c.fillStyle = "#0b1536";
+  c.fillStyle = "#3a1d0e";
   c.beginPath();
   ([[-0.13, -0.13], [w + 0.13, -0.13], [w + 0.13, h + 0.13], [-0.13, h + 0.13]] as const).forEach(([x, y], n) => {
     const p = at(x, y);
@@ -112,10 +114,10 @@ function paintBoard(c: CanvasRenderingContext2D, v: OneMatchView, w: number, h: 
   });
   c.closePath();
   c.fill();
-  c.strokeStyle = CYAN;
+  c.strokeStyle = EMBER;
   c.lineWidth = 4;
   c.stroke();
-  c.strokeStyle = "#2c55c8";
+  c.strokeStyle = "#1a0b05";
   c.lineWidth = 1.5;
   for (let x = 0; x <= w; x++) line(x, 0, x, h);
   for (let y = 0; y <= h; y++) line(0, y, w, y);
@@ -125,7 +127,7 @@ function paintBoard(c: CanvasRenderingContext2D, v: OneMatchView, w: number, h: 
 export function oneMatchScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   const box = view.boxTop ?? 0;
   paintDeck(ctx, view.left, view.top, view.right, Math.max(OM_H, view.bottom), oneMatchView(OM_W, (view.boxBottom ?? view.bottom) - box || OM_H, 5, 5).cy + box);
-  darkFoot(ctx, view.left, view.right, Math.max(OM_H, view.bottom));
+  darkFoot(ctx, view.left, view.right, Math.max(OM_H, view.bottom), 40, SHADOW);
 }
 
 /* ---- Bombs ---- */
@@ -156,7 +158,7 @@ export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: nu
   ctx.save();
   ctx.globalAlpha *= o.alpha ?? 1;
   const g = o.grow ?? 1;
-  ctx.fillStyle = "rgba(0,2,10,0.55)";
+  ctx.fillStyle = "rgba(8,3,0,0.6)";
   ctx.beginPath();
   ctx.ellipse(x + s * 0.03, y + s * 0.03, s * 0.42, s * 0.39, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -180,7 +182,7 @@ export function drawOneMatchBomb(ctx: CanvasRenderingContext2D, x: number, y: nu
   };
   const ball = () => {
     if (part(ctx, "body", x, y, s, g)) return;
-    ctx.fillStyle = "#26304f";
+    ctx.fillStyle = "#3a3a42";
     ctx.beginPath();
     ctx.arc(x, y - s * 0.07, s * 0.32 * g, 0, Math.PI * 2);
     ctx.fill();
@@ -383,7 +385,7 @@ function drawSmoke(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
     const u = (i / 12 + t * 0.16) % 1;
     const up = u * s * 3.1;
     ctx.globalAlpha = alpha * 0.2 * Math.sin(Math.PI * Math.min(1, u * 1.15));
-    ctx.fillStyle = "#9aa6c6";
+    ctx.fillStyle = "#c9b9a8";
     ctx.beginPath();
     ctx.arc(x + Math.sin(u * 7 + t * 0.9) * s * (0.06 + 0.2 * u), y - up, s * (0.06 + 0.24 * u), 0, Math.PI * 2);
     ctx.fill();
@@ -409,9 +411,9 @@ function callout(ctx: CanvasRenderingContext2D, text: string, y: number, colour:
   ctx.scale(pop, pop);
   ctx.globalAlpha = alpha * easeStep(age, 0, 0.1);
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(3,6,18,0.85)";
+  ctx.strokeStyle = "rgba(16,6,2,0.88)";
   ctx.lineWidth = px * 0.16;
-  ctx.shadowColor = "rgba(0,0,8,0.8)";
+  ctx.shadowColor = "rgba(8,2,0,0.8)";
   ctx.shadowBlur = 12;
   ctx.strokeText(text, 0, 0);
   ctx.shadowBlur = 0;
@@ -435,7 +437,7 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
   ctx.font = `800 15px ${HUD_PILL_FONT}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.shadowColor = "rgba(0,2,12,0.9)";
+  ctx.shadowColor = "rgba(8,2,0,0.9)";
   ctx.shadowBlur = 4;
   ctx.fillStyle = "#eef2ff";
   ctx.fillText("Match", 24, v.bar);
@@ -447,7 +449,7 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
     ctx.roundRect(x0, v.bar - 5.5, w, 11, 5.5);
   };
   pill(wide);
-  ctx.fillStyle = "#0a1230";
+  ctx.fillStyle = "#1c0d06";
   ctx.fill();
   ctx.save();
   ctx.clip();
@@ -457,7 +459,7 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
   ctx.fill();
   ctx.restore();
   pill(wide);
-  ctx.strokeStyle = "#2c4488";
+  ctx.strokeStyle = "#8a4a22";
   ctx.lineWidth = 1.2;
   ctx.stroke();
   // Half the match: light it before this for the whole of Match left.
@@ -468,13 +470,13 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
     const x = OM_W / 2 + (i - (n - 1) / 2) * 45;
     const done = s.done[i];
     const on = i === s.i;
-    if (on) softGlow(ctx, x, v.pips, 28, "34,228,255", 0.35);
+    if (on) softGlow(ctx, x, v.pips, 28, FIRE, 0.5);
     ctx.beginPath();
     ctx.arc(x, v.pips, 17, 0, Math.PI * 2);
-    ctx.fillStyle = "#0a1230";
+    ctx.fillStyle = "#1c0d06";
     ctx.fill();
     ctx.lineWidth = 1.8;
-    ctx.strokeStyle = on ? CYAN : done && done.blown === done.of ? "#a8843e" : "#34498f";
+    ctx.strokeStyle = on ? "#ffb066" : done && done.blown === done.of ? "#c79a48" : "#7a4a2a";
     ctx.stroke();
     const count = done ? done.blown : on ? live : null;
     if (count === null) continue;
@@ -603,7 +605,7 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
     const end = opts.end ?? { outcome: oneMatchOutcome(s).result, s: 9 };
     drawEnd(ctx, s, v, board, end);
-    if (!opts.still) dimForBox(ctx, v, end.s, ONE_MATCH_FINISH_MS[end.outcome]);
+    if (!opts.still) dimForBox(ctx, v, end.s, ONE_MATCH_FINISH_MS[end.outcome], SHADOW);
     ctx.restore();
     return;
   }
@@ -641,7 +643,7 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     const up = opts.still ? 1 : easeStep(s.age, 0, 16);
     drawMatch(ctx, rest.x, rest.y + (1 - up) * 150, v.s, { left, t, lit: true });
   }
-  sinkFoot(ctx, v.left, v.right, v.bottom);
+  sinkFoot(ctx, v.left, v.right, v.bottom, 54, SHADOW);
   drawLine(ctx, s, v, left, live);
   ctx.restore();
 }
@@ -662,7 +664,7 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
   if (end.outcome === "loss") {
     const dark = 0.42 * easeStep(e, 0.1, 0.9);
     drawSquares(ctx, v, board, last?.turns ?? 0, { chain, now: Infinity, t: e, aim: -1, swing: 0, rise: 1, crackle: 0.85 - 0.4 * easeStep(e, 0.6, 2) });
-    ctx.fillStyle = `rgba(2,4,14,${dark})`;
+    ctx.fillStyle = `rgba(8,3,1,${dark})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
     // The last match gutters out.
     const out = easeStep(e, 0.35, 0.5);
@@ -697,9 +699,9 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
       if (u <= 0 || u >= 1) return;
       const x = OM_W * ([0.3, 0.74, 0.46, 0.27, 0.73, 0.45][i] ?? 0.5);
       const y = v.cy + v.s * ([-1.7, -0.5, 1.4, -1.6, -0.2, 1.6][i] ?? 0);
-      const cyan = i % 3 === 1;
-      softGlow(ctx, x, y, v.s * 2.2, cyan ? "34,228,255" : "255,192,74", 0.7 * (1 - u));
-      throwSparks(ctx, x, y, { n: 60, r: v.s * 1.9, t: u, seed: 90 + i, colours: cyan ? ["#c8f8ff", "#58e8ff", "#22c4e0"] : ["#fff4d8", "#ffd98a", "#ffb03a"], width: 2.4, fall: v.s * 0.5 });
+      const red = i % 3 === 1;
+      softGlow(ctx, x, y, v.s * 2.2, red ? "255,96,40" : "255,192,74", 0.7 * (1 - u));
+      throwSparks(ctx, x, y, { n: 60, r: v.s * 1.9, t: u, seed: 90 + i, colours: red ? ["#ffe0c8", "#ff8a4a", "#ff5a2a"] : ["#fff4d8", "#ffd98a", "#ffb03a"], width: 2.4, fall: v.s * 0.5 });
     });
     drawMatch(ctx, rest.x, rest.y, v.s, { left: 0.62, t: e, lit: true });
     callout(ctx, last && last.blown === last.of ? "The lot!" : `${p.blown} of ${p.of} gone`, calloutY(v, h), GOLD, e, 1);

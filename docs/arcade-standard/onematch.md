@@ -42,11 +42,28 @@ on the arcade play screen (`arcadeRun: true`) with the sim, replay and checkpoin
 | Hard | 5 × 6 | 11 to 15 | a loose bomb that must be turned | 2 | 42% |
 | Expert | 5 × 7 | 13 to 18 | and two slow fuses the answer depends on | 3 | 40% |
 
-Every board has exactly one winning bomb (with one way round for the loose one), at least two near misses (65% of the board or
-more) and, above Easy, no quick trick: lighting the one bomb no arm points at does not clear it.
+Every board has exactly one winning bomb (with one way round for the loose one) and at least two near misses (65% of the board or
+more). No quick trick finds it, except on Easy's first two boards, which teach the chain: lighting the one bomb no arm points at
+does not clear the board, and neither does lighting the one with the most arms (its average over a level's boards is held down too).
 
-What a player earns, from onematch-check (24 deals a level): a guess 42 to 65 points; the quick trick 145 on Easy and 73, 46 and 38
-above it; reading every board 200.
+**Expert's slow fuses decide the board.** On every one, a player who reads the two slow fuses as plain ones finds another bomb, or
+another way round for the loose one, that seems to clear it, and it does not. Boards like that are too rare to look for while a
+round is dealt, so they come from a bank found offline (`scripts/onematch-bank.ts`): 100 boards for each of the five places, each in
+four mirrored forms, in `src/lib/duel/onematchBank.server.ts`, which only the server reads.
+
+**Match left times the thinking.** The match stops the moment it is let go, so a long chain costs nothing.
+
+**The answer is not on the phone.** What is stored and sent is the bombs alone, with no winner marked; the results work it out after
+the round.
+
+What a player earns, from onematch-check (24 deals a level):
+
+| Player | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Reads every board | 200 | 200 | 200 | 200 |
+| Lights the bomb with the most arms (best) | 63 (119) | 43 (85) | 47 (89) | 35 (77) |
+| Lights the most arms that nothing points at (best) | 98 (131) | 46 (72) | 46 (84) | 30 (56) |
+| Lights any bomb | 65 | 53 | 40 | 40 |
 
 ## Proof
 
@@ -57,5 +74,6 @@ above it; reading every board 200.
 ## Look
 
 `src/lib/arcade/onematch.renderer.ts` draws over pictures rendered in Blender (`scripts/onematch-art/render.py`, packed by
-`scripts/new-games-art.ts` into `public/onematch/`). The camera is the pictures' own (`onematchView.ts`), and the thumb is read back
+`scripts/new-games-art.ts` into `public/onematch/`). Joe's setting for it (27 Dec 2026) is dark wood
+and ember orange, like a struck match: a charred bench with embers in its seams, a tray of two inlaid woods. The camera is the pictures' own (`onematchView.ts`), and the thumb is read back
 through it. The performance box is the matchbox (`src/puzzles/onematchBox.tsx`).

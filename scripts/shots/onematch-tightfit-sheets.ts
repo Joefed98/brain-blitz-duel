@@ -77,9 +77,9 @@ const SHOTS: Shot[] = [
   tf("crash", "normal", { tick: 272, log: () => [] }),
   tf("win", "expert", { tick: "end", afterMs: 1500 }),
   tf("box", "expert", { tick: "end", afterMs: 7000 }),
-  tf("loss", "normal", { tick: "end", afterMs: 1300, log: (p: never) => tightFitLog(p, 12, some) }),
-  tf("lossbox", "normal", { tick: "end", afterMs: 7000, log: (p: never) => tightFitLog(p, 12, some) }),
-  tf("reveal", "normal", { tick: "end", reveal: true, log: (p: never) => tightFitLog(p, 12, some) }),
+  tf("loss", "normal", { tick: "end", afterMs: 1300, log: (p: never) => tightFitLog(p, 12, some(p)) }),
+  tf("lossbox", "normal", { tick: "end", afterMs: 7000, log: (p: never) => tightFitLog(p, 12, some(p)) }),
+  tf("reveal", "normal", { tick: "end", reveal: true, log: (p: never) => tightFitLog(p, 12, some(p)) }),
 ];
 /** The best bomb that does not clear the board. */
 function nearly(board: OneMatchPuzzleData["boards"][number]) {
@@ -87,9 +87,7 @@ function nearly(board: OneMatchPuzzleData["boards"][number]) {
   const t = [...omTries(board)].filter((q) => q.start !== win.start).sort((a, b) => b.count - a.count)[0]!;
   return { start: t.start, turns: t.turns };
 }
-function some(wall: TightFitPuzzleData["walls"][number], tick: number, i: number) {
-  return i < 9 && i !== 5 ? tfWinEvents(wall, tick) : [];
-}
+const some = (p: TightFitPuzzleData) => (tick: number, i: number) => (i < 9 && i !== 5 ? tfWinEvents(p.walls, i, tick) : []);
 
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-new-games${opt("cache") ?? ""}`, buildId: "new-games" });
 const { chromium } = await import("playwright");

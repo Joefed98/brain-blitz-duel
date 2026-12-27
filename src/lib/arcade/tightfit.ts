@@ -6,14 +6,22 @@
  * charges the wall (the wall comes four and a half times as fast) and turning goes on working while charging. A wall met with
  * any other outline is a crash and costs a shield. Every wall has a par: the fewest turns that fit its crystal to its hole.
  *
+ * From Normal up some walls come in pairs: one crystal goes through both, the second hole is shown small while the first wall
+ * comes, and the second wall follows close behind. The first hole can be fitted more than one way, and the ways do not leave the
+ * same turns to make for the second, so the par belongs to the pair: the fewest turns through both.
+ *
+ * A turn takes 8 ticks. One more may wait for it; any after that are lost, and a crystal still turning fits no hole. So the turns
+ * a run can make are no more than an eye can follow, however fast the thumb.
+ *
  * Integers only, 60 ticks a second, no clock, no Math.random. The walls are dealt once on the server from the room seed
  * (`tightfitDeal.ts`) and stored on the round; the sim only reads them.
  *
  * Input (k = 7): `a` is what the player did: 0 to 3 a turn left, right, up, down; 4 a clockwise spin, 5 an anticlockwise one;
  * 6 the charge begins, 7 it ends. `b` and `c` are 0.
  *
- * Scoring (the arcade standard, `docs/arcade-standard/tightfit.md`): Walls 140 on a straight line over the level's walls;
- * No wasted turns 40, an equal share for each wall passed in its par; Speed 20, only when every wall is passed.
+ * Scoring (the arcade standard, `docs/arcade-standard/tightfit.md`): Walls 120 on a straight line over the level's walls;
+ * No wasted turns 60, an equal share for each wall passed in its par (a pair is two walls, both or neither); Speed 20, only when
+ * every wall is passed.
  */
 import { inputRange, type ArcadeGame, type ArcadeInputEvent, type InputRange } from "./engine";
 import { stdFinal, stdLine, stdPart, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -42,13 +50,13 @@ export const TF_PACE_CHARGE = 9;
 /** The pause after a wall is passed, and after a crash (ticks). */
 export const TF_PASS_PAUSE = 20;
 export const TF_CRASH_PAUSE = 44;
-/** The crystal's turn takes this long to show (ticks); in the sim it is turned at once. */
+/** A turn takes this long (ticks): the crystal fits nothing until it is done, and only one more turn can wait for it. */
 export const TF_TURN_TICKS = 8;
 /** A crystal fits in a box this many cubes a side, and every hole in a square of it. */
 export const TF_SIDE = 3;
 
-export const TF_WALLS_MAX = 140;
-export const TF_CLEAN_MAX = 40;
+export const TF_WALLS_MAX = 120;
+export const TF_CLEAN_MAX = 60;
 export const TF_SPEED_MAX = 20;
 
 /** One cube of a crystal: x to the right, y down, z away from the player. */
@@ -59,14 +67,24 @@ export interface TightFitWall {
   cubes: TightFitCube[];
   /** The hole: a bit a square, row by row from the top left of a 3 by 3 square, pushed up against its top left corner. */
   hole: number;
-  /** The fewest turns that fit the crystal to the hole. */
+  /** The fewest turns that fit the crystal to the hole; both walls of a pair carry the pair's, through the two of them. */
   par: number;
+  /** 1 the first wall of a pair, 2 the second, which the same crystal meets as the first left it. Absent: a wall by itself. */
+  pair?: 1 | 2;
 }
 
 export interface TightFitLevelSpec {
   walls: number;
-  /** Ticks a wall takes to arrive without charging. */
+  /** Ticks a wall takes to arrive without charging; the first of a pair; and the second, once the first has gone by. */
   arrive: number;
+  first: number;
+  second: number;
+  /** Pairs in a run (each is two of its walls), and the turns lost, at least, by going through the first the wrong way. */
+  pairs: number;
+  trap: number;
+  /** Cubes and pars of the pairs, from the first to the last. */
+  pairCubes: readonly number[];
+  pairPars: readonly number[];
   shields: number;
   /** Cubes in a crystal, from the first wall to the last. */
   cubes: readonly number[];
@@ -87,12 +105,12 @@ export interface TightFitLevelSpec {
   speed: readonly [number, number];
 }
 
-/** Each level asks for more thought: more cubes and turns, then no flat crystals, then hidden cubes and near misses. */
+/** Each level asks for more thought: more cubes and turns, then pairs, then no flat crystals, then hidden cubes and near misses. */
 export const TIGHT_FIT_LEVEL_SPECS: Readonly<Record<TightFitLevel, TightFitLevelSpec>> = {
-  easy: { walls: 12, arrive: 312, shields: 4, cubes: [3, 4, 4, 5], pars: [1, 1, 1, 2], solid: false, hidden: false, near: 0, fits: 8, squares: 2, same: 3, speed: [32, 62] },
-  normal: { walls: 15, arrive: 264, shields: 3, cubes: [4, 5], pars: [1, 1, 2, 2], solid: false, hidden: false, near: 0, fits: 6, squares: 3, same: 3, speed: [38, 66] },
-  hard: { walls: 17, arrive: 240, shields: 3, cubes: [5, 6], pars: [1, 2, 2, 3], solid: true, hidden: false, near: 0, fits: 4, squares: 4, same: 2, speed: [43, 68] },
-  expert: { walls: 19, arrive: 216, shields: 3, cubes: [6, 7], pars: [2, 2, 3, 3], solid: true, hidden: true, near: 4, fits: 3, squares: 4, same: 2, speed: [48, 68] },
+  easy: { walls: 12, arrive: 312, first: 312, second: 312, pairs: 0, trap: 0, pairCubes: [], pairPars: [], shields: 4, cubes: [3, 4, 4, 5], pars: [1, 1, 1, 2], solid: false, hidden: false, near: 0, fits: 8, squares: 2, same: 3, speed: [32, 62] },
+  normal: { walls: 15, arrive: 264, first: 330, second: 170, pairs: 3, trap: 1, pairCubes: [5, 6], pairPars: [2, 2, 3], shields: 3, cubes: [4, 5], pars: [1, 1, 2, 2], solid: false, hidden: false, near: 0, fits: 6, squares: 3, same: 3, speed: [38, 66] },
+  hard: { walls: 17, arrive: 240, first: 320, second: 150, pairs: 5, trap: 1, pairCubes: [5, 6, 7], pairPars: [2, 3, 3], shields: 3, cubes: [5, 6], pars: [1, 2, 2, 3], solid: true, hidden: false, near: 0, fits: 4, squares: 4, same: 2, speed: [43, 68] },
+  expert: { walls: 19, arrive: 216, first: 310, second: 140, pairs: 7, trap: 2, pairCubes: [6, 7], pairPars: [2, 3, 3], shields: 3, cubes: [6, 7], pars: [2, 2, 3, 3], solid: true, hidden: true, near: 4, fits: 3, squares: 4, same: 2, speed: [48, 68] },
 };
 
 /* ---- The 24 ways round ---- */
@@ -158,9 +176,14 @@ export function tfHoleSquares(hole: number): { x: number; y: number }[] {
   for (let i = 0; i < TF_SIDE * TF_SIDE; i++) if (hole & (1 << i)) out.push({ x: i % TF_SIDE, y: Math.trunc(i / TF_SIDE) });
   return out;
 }
+/** Whether the crystal fits the hole, each way round. */
+export const tfFits = (cubes: readonly TightFitCube[], hole: number): boolean[] => TF_WAYS.map((_, w) => tfOutline(cubes, w) === hole);
 /** The turns that fit a crystal to a hole from `way`, fewest first found (empty when it fits already), or null when none does. */
 export function tfSolve(cubes: readonly TightFitCube[], hole: number, way = 0): number[] | null {
-  const fits = TF_WAYS.map((_, w) => tfOutline(cubes, w) === hole);
+  return shortest(tfFits(cubes, hole), way);
+}
+/** The fewest turns from `way` to a way round that is on the list. */
+function shortest(fits: readonly boolean[], way: number): number[] | null {
   const seen = new Set([way]);
   let front: { way: number; turns: number[] }[] = [{ way, turns: [] }];
   while (front.length) {
@@ -179,11 +202,30 @@ export function tfSolve(cubes: readonly TightFitCube[], hole: number, way = 0): 
   return null;
 }
 
+/** The fewest turns through both walls of a pair: those before the first and those before the second. */
+export function tfSolvePair(first: TightFitWall, second: TightFitWall, way = 0): [number[], number[]] | null {
+  const then = tfFits(second.cubes, second.hole);
+  let best: [number[], number[]] | null = null;
+  tfFits(first.cubes, first.hole).forEach((ok, at) => {
+    if (!ok) return;
+    const one = shortest(TF_WAYS.map((_, w) => w === at), way);
+    const two = shortest(then, at);
+    if (one && two && (!best || one.length + two.length < best[0].length + best[1].length)) best = [one, two];
+  });
+  return best;
+}
+/** The fewest turns through every wall, wall by wall (a pair's shared out as its shortest way asks). */
+export const tfPlan = (walls: readonly TightFitWall[]): number[][] =>
+  walls.map((wall, i) => (wall.pair === 1 ? tfSolvePair(wall, walls[i + 1]!)![0] : wall.pair === 2 ? tfSolvePair(walls[i - 1]!, wall)![1] : tfSolve(wall.cubes, wall.hole)!));
+
 /* ---- The run ---- */
 
 export interface TightFitDone {
   ok: boolean;
+  /** Turns made at this wall; at the second of a pair, at both. */
   turns: number;
+  /** Still turning when it met the wall. */
+  mid: boolean;
   /** The way round it met the wall. */
   way: number;
   /** The tick it met the wall. */
@@ -198,9 +240,11 @@ export interface TightFitState {
   i: number;
   /** How far off it is, from `arrive * TF_PACE` down to 0. */
   z: number;
-  /** The crystal's way round (TF_WAYS). */
+  /** The crystal's way round (TF_WAYS): the one it is turning to, while it turns. */
   way: number;
-  /** Turns made at this wall. */
+  /** The turn waiting for this one to end, or -1. */
+  next: number;
+  /** Turns made at this wall, or at the pair. */
   turns: number;
   charge: 0 | 1;
   /** Counts down after a wall is met. */
@@ -217,15 +261,28 @@ export interface TightFitState {
   acted: 0 | 1;
 }
 
+/** How long a wall takes to arrive without charging (ticks). */
+export const tfArrive = (level: TightFitLevel, wall: Pick<TightFitWall, "pair"> | undefined): number => {
+  const spec = TIGHT_FIT_LEVEL_SPECS[level];
+  return wall?.pair === 1 ? spec.first : wall?.pair === 2 ? spec.second : spec.arrive;
+};
+export const tfTurning = (s: Pick<TightFitState, "turned" | "tick">): boolean => s.turned !== null && s.tick - s.turned.tick < TF_TURN_TICKS;
+/** Whether a wall that has been met was passed with no turn wasted. A pair's walls both were, or neither. */
+export function tfNeat(walls: readonly TightFitWall[], done: readonly TightFitDone[], i: number): boolean {
+  const first = walls[i]?.pair === 2 ? i - 1 : i;
+  const last = walls[i]?.pair === 1 ? i + 1 : i;
+  return last < done.length && done[first]!.ok && done[last]!.ok && done[last]!.turns <= walls[last]!.par;
+}
+
 export function tightFitInit(level: TightFitLevel, walls: readonly TightFitWall[]): TightFitState {
   const spec = TIGHT_FIT_LEVEL_SPECS[level];
-  return { tick: 0, level, walls, i: 0, z: spec.arrive * TF_PACE, way: 0, turns: 0, charge: 0, pause: 0, shields: spec.shields, passed: 0, neat: 0, late: 0, turned: null, done: [], acted: 0 };
+  return { tick: 0, level, walls, i: 0, z: tfArrive(level, walls[0]) * TF_PACE, way: 0, next: -1, turns: 0, charge: 0, pause: 0, shields: spec.shields, passed: 0, neat: 0, late: 0, turned: null, done: [], acted: 0 };
 }
 
 /** The longest a run can last: every wall unhurried, every shield spent. */
 export function tfRunTicks(level: TightFitLevel): number {
   const spec = TIGHT_FIT_LEVEL_SPECS[level];
-  return spec.walls * (spec.arrive + TF_PASS_PAUSE) + spec.shields * (TF_CRASH_PAUSE - TF_PASS_PAUSE);
+  return spec.walls * (spec.arrive + TF_PASS_PAUSE) + spec.pairs * (spec.first + spec.second - 2 * spec.arrive) + spec.shields * (TF_CRASH_PAUSE - TF_PASS_PAUSE);
 }
 export const tightFitIsOver = (s: TightFitState): boolean => s.pause === 0 && (s.i >= s.walls.length || s.shields <= 0);
 /** Reached the end of the tunnel with a shield left. */
@@ -241,30 +298,38 @@ export function tightFitStep(prev: TightFitState, input: ArcadeInputEvent | null
     else if (input.a === TF_EASE) s.charge = 0;
   }
   if (s.pause > 0) {
-    // The wall just met is still going by (or lies in pieces): a turn does nothing until the next crystal is up.
+    // The wall just met is still going by (or lies in pieces). Between a pair's two walls the crystal is the same one, so a turn
+    // asked for now waits for the second; before a new crystal it does nothing.
+    const held = s.walls[s.i]!.pair === 1;
+    if (held && input && input.a < TF_TURNS && s.next < 0) s.next = input.a;
     s.pause--;
     if (s.pause > 0 || s.shields <= 0) return s;
     s.i++;
     if (s.i >= s.walls.length) return s;
-    return { ...s, z: TIGHT_FIT_LEVEL_SPECS[s.level].arrive * TF_PACE, way: 0, turns: 0, turned: null };
+    const z = tfArrive(s.level, s.walls[s.i]) * TF_PACE;
+    return held ? { ...s, z } : { ...s, z, way: 0, next: -1, turns: 0, turned: null };
   }
-  if (input && input.a < TF_TURNS) {
-    s.turned = { k: input.a, from: s.way, tick: s.tick };
-    s.way = TF_NEXT[s.way]![input.a]!;
+  if (input && input.a < TF_TURNS && s.next < 0) s.next = input.a;
+  if (s.next >= 0 && !tfTurning(s)) {
+    s.turned = { k: s.next, from: s.way, tick: s.tick };
+    s.way = TF_NEXT[s.way]![s.next]!;
+    s.next = -1;
     s.turns++;
   }
   s.z -= s.charge ? TF_PACE_CHARGE : TF_PACE;
   if (s.z > 0) return s;
   s.z = 0;
   const wall = s.walls[s.i]!;
-  const ok = tfOutline(wall.cubes, s.way) === wall.hole;
+  const mid = tfTurning(s);
+  const ok = !mid && tfOutline(wall.cubes, s.way) === wall.hole;
+  s.pause = ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
+  s.next = -1;
+  s.done = [...s.done, { ok, turns: s.turns, mid, way: s.way, tick: s.tick }];
   if (ok) {
     s.passed++;
-    if (s.turns <= wall.par) s.neat++;
+    if (wall.pair !== 1 && tfNeat(s.walls, s.done, s.i)) s.neat += wall.pair === 2 ? 2 : 1;
     if (s.turned && s.tick - s.turned.tick <= 15) s.late++;
   } else s.shields--;
-  s.pause = ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
-  s.done = [...s.done, { ok, turns: s.turns, way: s.way, tick: s.tick }];
   return s;
 }
 
@@ -272,7 +337,7 @@ export function tightFitStep(prev: TightFitState, input: ArcadeInputEvent | null
 
 const PARTS = [
   { key: "core", label: "Walls", max: TF_WALLS_MAX, how: "an equal share for every wall you fit through" },
-  { key: "neat", label: "No wasted turns", max: TF_CLEAN_MAX, how: "an equal share for every wall you fit in the fewest turns" },
+  { key: "neat", label: "No wasted turns", max: TF_CLEAN_MAX, how: "an equal share for every wall you fit in the fewest turns; a pair counts as two, for the fewest through both" },
   { key: "speed", label: "Speed", max: TF_SPEED_MAX, how: "for how fast you finish, if you fit through every wall" },
 ] as const;
 export const TF_STD_SPEC: StdSpec = { field: "tightFitRev", rev: TIGHT_FIT_REV, parts: PARTS.map((p) => ({ ...p })) };
@@ -327,7 +392,7 @@ export const TF_CHECKPOINT_KEYS = ["tick", "wall", "z", "way", "passed", "shield
 export function tightFitCheckpoint(s: TightFitState): TightFitCheckpoint {
   const snap = { tick: s.tick, wall: s.i, z: s.z, way: s.way, passed: s.passed, shields: s.shields };
   let checksum = 0x811c9dc5;
-  for (const value of [...Object.values(snap), s.turns, s.charge, s.pause, s.neat]) {
+  for (const value of [...Object.values(snap), s.turns, s.charge, s.pause, s.neat, s.next, s.turned ? s.turned.tick : 0]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }

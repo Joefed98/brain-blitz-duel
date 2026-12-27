@@ -23,7 +23,8 @@ import {
   TF_RIGHT,
   TF_UP,
   tfHoleSquares,
-  tfSolve,
+  tfNeat,
+  tfPlan,
   tightFitCheckpoint,
   tightFitGameFor,
   tightFitIsOver,
@@ -34,7 +35,7 @@ import {
   type TightFitWall,
 } from "@/lib/arcade/tightfit";
 import { dealTightFit } from "@/lib/arcade/tightfitDeal";
-import { drawTightFit, drawTightFitReveal, TF_H, TF_W, TIGHT_FIT_FINISH_MS, TIGHT_FIT_SHEETS, tightFitOutcome, tightFitScene, tightFitSky } from "@/lib/arcade/tightfit.renderer";
+import { drawTightFit, drawTightFitReveal, TF_H, TF_W, TIGHT_FIT_FINISH_MS, TIGHT_FIT_SHEETS, tightFitOutcome, tightFitScene } from "@/lib/arcade/tightfit.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeTightFitRun, replayTightFitRun, TIGHTFIT_TIME_MS, type TightFitPuzzleData } from "@/lib/duel/tightfit";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -98,9 +99,8 @@ function tightFitSounds() {
         if (now.charge && !seen.charge) playSlotOr("tightfit.charge", "shared.celebrate.countTick", 0.3, 0.7);
         if (now.done > seen.done) {
           const last = s.done[now.done - 1]!;
-          const par = s.walls[now.done - 1]?.par ?? 0;
           if (!last.ok) playSlotOr("tightfit.crash", "shared.celebrate.crackle1", 0.85);
-          else if (last.turns <= par) playSlotOr("tightfit.neat", "shared.celebrate.chime", 0.6);
+          else if (tfNeat(s.walls, s.done, now.done - 1)) playSlotOr("tightfit.neat", "shared.celebrate.chime", 0.6);
           else playSlotOr("tightfit.pass", "shared.celebrate.countTick", 0.6);
         }
       }
@@ -128,7 +128,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const level: TightFitLevel = data?.level ?? "normal";
   const walls = data?.walls;
   const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? []), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls]);
-  useEffect(() => [...TIGHT_FIT_SHEETS, tightFitSky(level)].forEach((name) => gameSheet(name)), [level]);
+  useEffect(() => TIGHT_FIT_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where its next swipe is measured from, where it was last, the ticks it has rested, and what it has done. */
   const touch = useRef<Finger | null>(null);
   /** The charge outlived its touch (the phone took it away): eased on the next tick. */
@@ -217,14 +217,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 interface RevealRow {
   wall: TightFitWall;
-  met: { ok: boolean; turns: number } | null;
+  met: { ok: boolean; turns: number; mid: boolean } | null;
+  /** Through with no turn wasted (both walls of a pair, or neither). */
+  neat: boolean;
 }
 
 /** Each wall after the round: what happened there, and the crystal the way round that fits. */
 export function tightFitRows(puzzle: TightFitPuzzleData, answer: string): RevealRow[] {
   const run = replayTightFitRun(puzzle, answer);
-  return puzzle.walls.map((wall, i) => ({ wall, met: run.met[i] ?? null }));
+  return puzzle.walls.map((wall, i) => ({ wall, met: run.met[i] ?? null, neat: tfNeat(puzzle.walls, run.met, i) }));
 }
+
+/** A crystal's walls by their place in the run: one, or a pair. */
+const crystals = (rows: readonly RevealRow[]): number[][] => rows.flatMap(({ wall }, i) => (wall.pair === 2 ? [] : [wall.pair === 1 ? [i, i + 1] : [i]]));
 
 const TURN_WORDS = ["left", "right", "up", "down", "spin right", "spin left"] as const;
 
@@ -271,34 +276,39 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     }
   }, [data, myAnswer]);
   if (!rows) return null;
-  // The wall to learn from: the last crash, else the one that took most turns over the fewest.
+  // The crystal to learn from: the last that crashed, else the one that took most turns over the fewest.
   const met = rows.filter((r) => r.met);
-  const missed = met.filter((r) => !r.met!.ok).at(-1);
-  const waste = [...met].sort((a, b) => b.met!.turns - b.wall.par - (a.met!.turns - a.wall.par))[0];
-  const lesson = missed ?? (waste && waste.met!.turns > waste.wall.par ? waste : null);
-  const turns = lesson ? tfSolve(lesson.wall.cubes, lesson.wall.hole) : null;
+  const played = crystals(rows).filter((at) => at.every((i) => rows[i]!.met) || at.some((i) => rows[i]!.met && !rows[i]!.met!.ok));
+  const over = (at: readonly number[]) => (rows[at.at(-1)!]!.met?.turns ?? 0) - rows[at[0]!]!.wall.par;
+  const missed = played.filter((at) => at.some((i) => rows[i]!.met && !rows[i]!.met!.ok)).at(-1);
+  const waste = [...played].sort((a, b) => over(b) - over(a))[0];
+  const lesson = missed ?? (waste && over(waste) > 0 ? waste : null);
+  const plan = lesson ? tfPlan(lesson.map((i) => rows[i]!.wall)) : null;
+  const words = (turns: readonly number[]) => turns.map((k) => TURN_WORDS[k]).join(", then ");
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3" data-tightfit-reveal="">
       <div className="grid w-full gap-1.5" style={{ maxWidth: 360, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
-        {rows.map(({ wall, met: m }, i) => (
+        {rows.map(({ wall, met: m, neat }, i) => (
           <div
             key={i}
             className="rounded-md p-0.5"
-            style={{ outline: `2px solid ${m ? (m.ok ? (m.turns <= wall.par ? "var(--jz-gold)" : "var(--jz-cyan, #22e4ff)") : "#ff5a72") : "transparent"}`, opacity: m ? 1 : 0.4 }}
+            style={{ outline: `2px solid ${m ? (m.ok ? (neat ? "var(--jz-gold)" : "var(--jz-cyan, #22e4ff)") : "#ff5a72") : "transparent"}`, opacity: m ? 1 : 0.4 }}
             role="img"
-            aria-label={`Wall ${i + 1}: ${m ? (m.ok ? (m.turns <= wall.par ? "through in the fewest turns" : `through in ${m.turns} turns`) : "crashed") : "not reached"}`}
+            aria-label={`Wall ${i + 1}: ${m ? (m.ok ? (neat ? "through in the fewest turns" : "through") : m.mid ? "crashed, still turning" : "crashed") : "not reached"}`}
           >
             <WallPicture wall={wall} />
           </div>
         ))}
       </div>
-      {lesson && turns ? (
+      {lesson && plan ? (
         <div className="flex w-full items-center justify-center gap-3" style={{ maxWidth: 340 }}>
           <div style={{ width: 110 }}>
-            <CrystalPicture wall={lesson.wall} />
+            <CrystalPicture wall={rows[lesson[0]!]!.wall} />
           </div>
           <p className="min-w-0 flex-1 whitespace-normal break-words text-left text-sm font-semibold text-foreground">
-            {`Wall ${rows.indexOf(lesson) + 1} fits in ${turns.length} ${turns.length === 1 ? "turn" : "turns"}: ${turns.map((k) => TURN_WORDS[k]).join(", then ")}.`}
+            {plan.length === 2
+              ? `Walls ${lesson[0]! + 1} and ${lesson[1]! + 1} fit in ${plan[0]!.length + plan[1]!.length} turns: ${words(plan[0]!)}, through, then ${words(plan[1]!)}.`
+              : `Wall ${lesson[0]! + 1} fits in ${plan[0]!.length} ${plan[0]!.length === 1 ? "turn" : "turns"}: ${words(plan[0]!)}.`}
           </p>
         </div>
       ) : (

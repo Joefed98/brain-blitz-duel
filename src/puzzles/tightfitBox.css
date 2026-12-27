@@ -5,9 +5,9 @@
   aspect-ratio: 780 / 1140;
   container-type: inline-size;
   font-family: var(--jz-font);
-  filter: drop-shadow(0 0 16px rgba(255, 244, 214, 0.4)) drop-shadow(0 16px 20px rgba(0, 2, 12, 0.6)); /* design-lint-ignore: game art (the lit edge) */
+  filter: drop-shadow(0 0 16px rgba(150, 255, 224, 0.4)) drop-shadow(0 16px 20px rgba(0, 12, 10, 0.6)); /* design-lint-ignore: game art (the lit edge) */
 }
-.cutout-steel {
+.cutout-jade {
   position: relative;
   width: 100%;
   height: 100%;

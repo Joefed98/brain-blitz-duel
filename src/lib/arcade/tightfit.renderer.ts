@@ -1,7 +1,8 @@
 /**
- * Tight Fit's art: the signed December 2026 look (PR 986, stage 2), a steel wall coming down a lit tunnel under a night sky,
- * and a crystal of amber glass. The steel is rendered (scripts/tightfit-art, public/tightfit); the crystal, the hole and all
- * the light are drawn here in world px (390 across; `tightFitView` puts the tunnel in the play area).
+ * Tight Fit's art: the signed December 2026 look (PR 986, stage 2), carved jade walls coming down a cave of jade and
+ * turquoise crystal, and a crystal of amber glass (Joe's settings, 27 Dec 2026). The rock and the jade are rendered
+ * (scripts/tightfit-art, public/tightfit); the amber crystal, the hole and all the light are drawn here in world px (390 across;
+ * `tightFitView` puts the cave in the play area).
  *
  * The camera is the mockup's: 60 units off and straight on, a unit 10 px, its vanishing point over the crystal. So a wall
  * keeps its shape as it comes, and at the crystal its hole is exactly the size of the crystal's front (the bounds rule).
@@ -21,8 +22,10 @@ import {
   TF_PASS_PAUSE,
   TF_SIDE,
   TF_TURN_TICKS,
+  tfArrive,
   tfCubes,
   tfHoleSquares,
+  tfNeat,
   tightFitIsOver,
   tightFitWon,
   TIGHT_FIT_LEVEL_SPECS,
@@ -39,34 +42,37 @@ export const TIGHT_FIT_FINISH_MS = { win: 3_800, loss: 3_200 } as const;
 export const tightFitOutcome = (s: TightFitState): RoundOutcome => (tightFitWon(s) ? { result: "win" } : { result: "loss", cause: "crash" });
 
 /** Every picture the game draws (preloaded by its stage). */
-export const TIGHT_FIT_SHEETS: readonly string[] = ["tightfit/wall", "tightfit/rib", "tightfit/sky-win", "tightfit/sky-loss"];
-export const tightFitSky = (level: TightFitLevel): string => `tightfit/sky-${level}`;
+export const TIGHT_FIT_SHEETS: readonly string[] = ["tightfit/wall", "tightfit/cave", "tightfit/arch-0", "tightfit/arch-1", "tightfit/arch-2", "tightfit/sky-win"];
 
-const STRIP: Readonly<Record<TightFitLevel | "loss" | "win", string>> = {
-  easy: "77,140,255",
-  normal: "31,214,176",
-  hard: "146,104,255",
-  expert: "255,47,138",
-  loss: "255,64,44",
-  win: "255,181,46",
+/** The light in the cave: pale turquoise, jade, deep lagoon, and a dark cave of bright mint; embers of amber once it is lost. */
+const LIGHT: Readonly<Record<TightFitLevel | "loss" | "win", string>> = {
+  easy: "104,236,224",
+  normal: "38,220,160",
+  hard: "20,186,214",
+  expert: "150,255,176",
+  loss: "255,112,60",
+  win: "255,206,122",
 };
-const FAR: Readonly<Record<TightFitLevel | "loss" | "win", string>> = { easy: "#7fc8ff", normal: "#8ff0d8", hard: "#b9a4ff", expert: "#ff9ad0", loss: "#ff9a6a", win: "#ffd98a" };
+/** How dark the cave falls away from its daylight. */
+const SHADE: Readonly<Record<TightFitLevel, number>> = { easy: 0.5, normal: 0.62, hard: 0.7, expert: 0.82 };
+/** The hole's lit edge. */
+const HOLE = "160,255,226";
 const AMBER = "255,176,48";
 const GOLD = "#e2c07a";
 const GOLD_BRIGHT = "#ffc94a";
-const CYAN = "#22e4ff";
+const MINT = "#7dffe0";
 const RED = "#ff5a72";
+/** What the foot of the screen and the light behind a box go down to. */
+const SHADOW = "2,14,12";
 
 /** The camera's distance and a cube's side, in units; a unit is 10 px at the crystal. */
 const DIST = 60;
 const CUBE = 5.8;
 /** The wall starts this far off. */
 const DEEP = 105;
-/** The crystal's middle under the vanishing point, and the floor's and the walls' tops, all in px at the crystal. */
+/** The crystal's middle under the vanishing point, and the floor, in px at the crystal. */
 const DROP = 325;
 const FLOOR = DROP + 142;
-const TOP = DROP - 332;
-const SIDE = 246;
 const BAY = 13;
 const LEAN = 0.42;
 
@@ -82,119 +88,106 @@ export interface TightFitView {
   x: number;
   y: number;
 }
-/** The tunnel in a play area of `width` by `height` CSS px. */
+/** The cave in a play area of `width` by `height` CSS px. */
 export function tightFitView(width: number, height: number): TightFitView {
   const k = Math.min(width / TF_W, height / TF_H) || 1;
   const ox = (width - TF_W * k) / 2;
   const oy = (height - TF_H * k) / 2;
   const top = -oy / k;
   const bottom = (height - oy) / k;
-  // The mockup's play area is 792 tall: where there is less, the sky gives up most of it.
+  // The mockup's play area is 792 tall: where there is less, the roof gives up most of it.
   return { k, ox, oy, left: -ox / k, top, right: (width - ox) / k, bottom, x: TF_W / 2, y: top + 235 + (Math.min(1000, bottom - top) - 792) * 0.72 };
 }
 /** The size of a thing `z` units beyond the crystal's front, against its size there. */
 const scaleAt = (z: number): number => DIST / Math.max(6, DIST + z);
 
-/* ---- The tunnel ---- */
+/* ---- The cave ---- */
 
-function paintSky(c: CanvasRenderingContext2D, v: TightFitView, name: string, tall: number): void {
-  c.fillStyle = "#070a1c";
+type Mood = TightFitLevel | "loss";
+/** What stands still: the cave running on to the daylight, its picture scaled about its own vanishing point to cover the screen. */
+function paintCave(c: CanvasRenderingContext2D, v: TightFitView, mood: Mood): void {
+  c.fillStyle = "#03110f";
   c.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
-  const sky = gameSheet(name);
-  if (!sky) return;
-  const wide = Math.max(v.right - v.left, (tall * sky.naturalWidth) / sky.naturalHeight, TF_W);
-  const high = (wide * sky.naturalHeight) / sky.naturalWidth;
-  c.drawImage(sky, v.x - wide / 2, v.top, wide, high);
-}
-
-/** What stands still: the sky, the dark walls and floor, and the light at the tunnel's end. */
-function paintTunnel(c: CanvasRenderingContext2D, v: TightFitView, mood: TightFitLevel | "loss"): void {
-  paintSky(c, v, mood === "loss" ? "tightfit/sky-loss" : tightFitSky(mood), v.y - v.top + 60);
+  const cave = gameSheet("tightfit/cave");
   const far = scaleAt(DEEP + 45);
-  const near = 5;
-  const quad = (pts: readonly (readonly [number, number])[], fill: string | CanvasGradient) => {
-    c.fillStyle = fill;
-    c.beginPath();
-    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-    c.closePath();
-    c.fill();
-  };
-  const floor = c.createLinearGradient(0, v.y + FLOOR * far, 0, v.bottom);
-  floor.addColorStop(0, "#1c2c5c");
-  floor.addColorStop(0.2, "#0b1330");
-  floor.addColorStop(0.6, "#060a1b");
-  floor.addColorStop(1, "#03050f");
-  quad([[v.x - SIDE * far, v.y + FLOOR * far], [v.x + SIDE * far, v.y + FLOOR * far], [v.x + SIDE * near, v.y + FLOOR * near], [v.x - SIDE * near, v.y + FLOOR * near]], floor);
-  for (const a of [-1, 1]) {
-    const g = c.createLinearGradient(v.x + a * SIDE * far, 0, v.x + a * SIDE, 0);
-    g.addColorStop(0, "#17244f");
-    g.addColorStop(0.5, "#0a1129");
-    g.addColorStop(1, "#050816");
-    quad([[v.x + a * SIDE * far, v.y + TOP * far], [v.x + a * SIDE * near, v.y + TOP * near], [v.x + a * SIDE * near, v.y + FLOOR * near], [v.x + a * SIDE * far, v.y + FLOOR * far]], g);
+  if (cave) {
+    // The picture is 390 by 792 with its vanishing point 235 down.
+    const k = Math.max((v.right - v.left) / TF_W, (v.y - v.top) / 235, (v.bottom - v.y) / 557);
+    c.drawImage(cave, v.x - (TF_W / 2) * k, v.y - 235 * k, TF_W * k, 792 * k);
+  } else {
+    const g = c.createRadialGradient(v.x, v.y + 40, 20, v.x, v.y + 40, 460);
+    g.addColorStop(0, "#1c8f80");
+    g.addColorStop(0.3, "#0c4640");
+    g.addColorStop(1, "#04161a");
+    c.fillStyle = g;
+    c.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   }
-  const end = c.createLinearGradient(0, v.y, 0, v.y + FLOOR * far);
-  end.addColorStop(0, FAR[mood]);
-  end.addColorStop(1, "#16306e");
-  quad([[v.x - SIDE * far, v.y + TOP * far], [v.x + SIDE * far, v.y + TOP * far], [v.x + SIDE * far, v.y + FLOOR * far], [v.x - SIDE * far, v.y + FLOOR * far]], end);
-  softGlow(c, v.x, v.y + 40, 170, STRIP[mood], 0.5);
+  // Each level's own light in the same cave, from the daylight outward; the rest falls into shade, so what moves stands out.
+  const shade = c.createRadialGradient(v.x, v.y + 30, 60, v.x, v.y + 30, 560);
+  shade.addColorStop(0, "rgba(1,14,13,0)");
+  shade.addColorStop(1, mood === "loss" ? "rgba(8,4,4,0.86)" : `rgba(1,14,13,${SHADE[mood]})`);
+  c.fillStyle = shade;
+  c.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
+  c.save();
+  c.globalCompositeOperation = "soft-light";
+  c.fillStyle = `rgba(${LIGHT[mood]},0.55)`;
+  c.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
+  c.restore();
+  softGlow(c, v.x, v.y + 20, 190, LIGHT[mood], 0.55);
+  softGlow(c, v.x, v.y + (DROP - 40) * far, 70, "225,255,244", 0.6);
 }
 
-/** Where the rib's picture has steel, as shares of it: the two posts and the sleeper (which runs under them a little way). */
-const RIB_PARTS = [[0, 0, 0.16, 1], [0.84, 0, 0.16, 1], [0.15, 0.9, 0.7, 0.075]] as const;
+/** Where an arch's picture has rock, as shares of it: its two sides with their crystals, the roof between them and the sill. */
+const ARCH_PARTS = [[0, 0, 0.24, 1], [0.76, 0, 0.24, 1], [0.24, 0, 0.52, 0.27], [0.24, 0.92, 0.52, 0.08]] as const;
 
-/** The ribs, their lit strips and the lane's dashes, `run` units further along than at the start; only those nearer than `from`. */
-function drawRibs(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
-  const rib = gameSheet("tightfit/rib");
-  const off = ((run % BAY) + BAY) % BAY;
-  const lit = `rgb(${rgb})`;
+/** The arches, the light in their crystals and the studs of the path, `run` units further along than at the start; only those nearer than `from`. */
+function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
+  const bay = Math.floor(run / BAY);
+  const off = run - bay * BAY;
   for (let i = 11; i >= -2; i--) {
     const z = i * BAY - off;
     if (z > from || z <= to || z < -44) continue;
     const k = scaleAt(z);
     const fog = clamp01(1.15 - z / 150);
+    const nth = bay + i;
     ctx.save();
     ctx.globalAlpha = fog;
-    // The lane: a dash a bay, either side.
-    const k1 = scaleAt(z + 9);
+    // The path: a cut stone set in the floor each bay, either side.
+    const k1 = scaleAt(z + 7);
+    const k2 = scaleAt(z + 3.5);
     for (const a of [-1, 1]) {
+      const y = FLOOR - 9;
+      if (z < 60) softGlow(ctx, v.x + a * 90 * k, v.y + y * k - 14 * k, 34 * k, rgb, 0.55);
       ctx.beginPath();
-      ctx.moveTo(v.x + a * 87 * k, v.y + (FLOOR - 9) * k);
-      ctx.lineTo(v.x + a * 93 * k, v.y + (FLOOR - 9) * k);
-      ctx.lineTo(v.x + a * 93 * k1, v.y + (FLOOR - 9) * k1);
-      ctx.lineTo(v.x + a * 87 * k1, v.y + (FLOOR - 9) * k1);
+      ctx.moveTo(v.x + a * 90 * k, v.y + y * k);
+      ctx.lineTo(v.x + a * 98 * k2, v.y + y * k2);
+      ctx.lineTo(v.x + a * 90 * k1, v.y + y * k1);
+      ctx.lineTo(v.x + a * 82 * k2, v.y + y * k2);
       ctx.closePath();
-      ctx.fillStyle = "#e9f1ff";
+      ctx.fillStyle = "#dcfff4";
       ctx.fill();
-      if (z < 60) softGlow(ctx, v.x + a * 90 * k, v.y + (FLOOR - 9) * k - 14 * k, 34 * k, rgb, 0.5);
     }
-    if (rib) {
-      // 60 by 54 units about the middle of the walls (9.5 units over the crystal). Only the posts and the sleeper are drawn: the
-      // picture is clear between them, and a near rib would lay that over the whole screen.
-      const x = v.x - 300 * k;
-      const y = v.y + (DROP - 95 - 270) * k;
-      const { naturalWidth: rw, naturalHeight: rh } = rib;
-      for (const [px, py, pw, ph] of RIB_PARTS) ctx.drawImage(rib, px * rw, py * rh, pw * rw, ph * rh, x + px * 600 * k, y + py * 540 * k, pw * 600 * k, ph * 540 * k);
+    // 64 by 84 units, its foot 18 under the crystal. Only its rock is drawn: the picture is clear inside the arch, and a near one
+    // would lay that over the whole screen. Three arches, either way round, so the cave does not repeat.
+    const arch = gameSheet(`tightfit/arch-${((nth % 3) + 3) % 3}`);
+    ctx.translate(v.x, v.y + (DROP - 660) * k);
+    if (nth & 1) ctx.scale(-1, 1);
+    if (arch) {
+      const { naturalWidth: rw, naturalHeight: rh } = arch;
+      for (const [px, py, pw, ph] of ARCH_PARTS) ctx.drawImage(arch, px * rw, py * rh, pw * rw, ph * rh, (px - 0.5) * 640 * k, py * 840 * k, pw * 640 * k, ph * 840 * k);
     } else {
-      ctx.strokeStyle = "#2a355c";
-      ctx.lineWidth = 20 * k;
+      ctx.strokeStyle = "#1a5a50";
+      ctx.lineWidth = 34 * k;
       ctx.beginPath();
-      ctx.moveTo(v.x - SIDE * k, v.y + TOP * k);
-      ctx.lineTo(v.x - SIDE * k, v.y + FLOOR * k);
-      ctx.lineTo(v.x + SIDE * k, v.y + FLOOR * k);
-      ctx.lineTo(v.x + SIDE * k, v.y + TOP * k);
+      ctx.moveTo(-270 * k, 830 * k);
+      ctx.lineTo(-270 * k, 400 * k);
+      ctx.quadraticCurveTo(-250 * k, 40 * k, 0, 40 * k);
+      ctx.quadraticCurveTo(250 * k, 40 * k, 270 * k, 400 * k);
+      ctx.lineTo(270 * k, 830 * k);
       ctx.stroke();
     }
-    for (const a of [-1, 1]) {
-      const x = v.x + a * 232 * k;
-      const y0 = v.y + (TOP + 47) * k;
-      const y1 = v.y + (FLOOR - 47) * k;
-      ctx.globalAlpha = fog * 0.35;
-      ctx.fillStyle = lit;
-      ctx.fillRect(x - 7 * k, y0 - 3 * k, 14 * k, y1 - y0 + 6 * k);
-      ctx.globalAlpha = fog;
-      ctx.fillStyle = "#f2f6ff";
-      ctx.fillRect(x - 2.4 * k, y0, 4.8 * k, y1 - y0);
-    }
+    // The big crystals at its feet throw the level's light.
+    for (const a of [-1, 1]) softGlow(ctx, a * 270 * k, 720 * k, 150 * k, rgb, 0.42 * fog);
     ctx.restore();
   }
 }
@@ -257,23 +250,23 @@ interface WallLook {
   hotRgb: string;
 }
 
-/** The wall's steel at the picture's corner: night on it, then the strips' colour from either side. */
+/** The wall's jade at the picture's corner: a little shade on it, then the cave's light from either side. */
 function paintSteel(c: CanvasRenderingContext2D, wide: number, high: number, rgb: string): void {
   const steel = gameSheet("tightfit/wall");
   if (steel) c.drawImage(steel, 0, 0, wide, high);
   else {
     const g = c.createLinearGradient(0, 0, 0, high);
-    g.addColorStop(0, "#9aa6c8");
-    g.addColorStop(1, "#28345e");
+    g.addColorStop(0, "#1f7a66");
+    g.addColorStop(1, "#0a3a36");
     c.fillStyle = g;
     c.fillRect(0, 0, wide, high);
   }
-  c.fillStyle = "rgba(4,6,30,0.26)";
+  c.fillStyle = "rgba(0,16,14,0.2)";
   c.fillRect(0, 0, wide, high);
   c.globalCompositeOperation = "lighter";
   for (const a of [0, 1]) {
     const g = c.createLinearGradient(a ? wide : 0, 0, a ? wide * 0.68 : wide * 0.32, 0);
-    g.addColorStop(0, `rgba(${rgb},0.5)`);
+    g.addColorStop(0, `rgba(${rgb},0.34)`);
     g.addColorStop(1, `rgba(${rgb},0)`);
     c.fillStyle = g;
     c.fillRect(0, 0, wide, high);
@@ -327,7 +320,7 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
     loop.forEach(([x, y], i) => {
       const [p, q] = loop[(i + 1) % loop.length]!;
       const flat = y === q;
-      ctx.fillStyle = flat ? "#a9bdee" : "#6d84c4";
+      ctx.fillStyle = flat ? "#a6f2d8" : "#3f9f8a";
       ctx.beginPath();
       ctx.moveTo(front.x(x), front.y(y));
       ctx.lineTo(front.x(p), front.y(q));
@@ -337,7 +330,7 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
       ctx.fill();
     });
   ctx.restore();
-  // The steel, with the hole left out.
+  // The jade, with the hole left out.
   ctx.save();
   ctx.beginPath();
   ctx.rect(x0, y0, wide, high);
@@ -351,7 +344,7 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
     ctx.translate(-x0, -y0);
   }
   // The seams of the squares left in, so a hole's size can be counted.
-  ctx.strokeStyle = "rgba(4,8,24,0.75)";
+  ctx.strokeStyle = "rgba(1,20,18,0.8)";
   ctx.lineWidth = Math.max(0.8, 1.6 * k);
   ctx.beginPath();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!(wall.hole & (1 << (y * TF_SIDE + x)))) ctx.rect(front.x(x), front.y(y), side * k, side * k);
@@ -538,7 +531,7 @@ function drawStreaks(ctx: CanvasRenderingContext2D, v: TightFitView, run: number
     const u = (scatter(i, 2) + run / 60) % 1;
     const d = 110 + u * u * 420;
     const l = (24 + 80 * scatter(i, 3)) * (0.4 + u);
-    ctx.strokeStyle = `rgba(200,220,255,${(0.06 + 0.2 * scatter(i, 4)) * strong * Math.sin(Math.PI * u)})`;
+    ctx.strokeStyle = `rgba(196,255,236,${(0.06 + 0.2 * scatter(i, 4)) * strong * Math.sin(Math.PI * u)})`;
     ctx.lineWidth = 0.7 + 1.5 * scatter(i, 5) * u;
     ctx.beginPath();
     ctx.moveTo(v.x + Math.cos(a) * d, v.y + 60 + Math.sin(a) * d * 1.3);
@@ -577,7 +570,7 @@ function shield(ctx: CanvasRenderingContext2D, x: number, y: number, on: boolean
   ctx.quadraticCurveTo(7.9, 4, 0, 9);
   ctx.quadraticCurveTo(-7.9, 4, -7.3, -6.2);
   ctx.quadraticCurveTo(-4.5, -6.2, 0, -8.5);
-  ctx.fillStyle = on ? GOLD_BRIGHT : "#33405f";
+  ctx.fillStyle = on ? GOLD_BRIGHT : "#2a4f4a";
   ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,0.75)";
   ctx.lineWidth = 1;
@@ -599,10 +592,10 @@ function drawTop(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVie
   for (let i = 0; i < n; i++) {
     const x = TF_W - 14 - (n - 1 - i) * step;
     const done = s.done[i];
-    if (done?.ok) softGlow(ctx, x, y, r * 3.2, "34,228,255", 0.6);
+    if (done?.ok) softGlow(ctx, x, y, r * 3.2, "125,255,224", 0.6);
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = done ? (done.ok ? CYAN : RED) : "rgba(140,155,200,0.5)";
+    ctx.fillStyle = done ? (done.ok ? MINT : RED) : "rgba(150,200,188,0.5)";
     ctx.fill();
   }
 }
@@ -620,7 +613,7 @@ function shout(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(3,6,18,0.8)";
+  ctx.strokeStyle = "rgba(0,14,12,0.85)";
   ctx.lineWidth = 6;
   ctx.strokeText(text, 0, 0);
   ctx.fillStyle = colour;
@@ -636,17 +629,59 @@ export interface TightFitDrawOptions {
   still?: boolean;
 }
 
-/** Units of tunnel gone by: a whole number of bays a wall, so the ribs run on from one wall to the next. */
-const WALL_RUN = 8 * BAY;
+/** Units of cave gone by while a wall that has been met rushes past. */
 const PASS_RUN = 2 * BAY;
+/** How far off a wall starts: every wall comes at its level's one pace, so the longer look at a pair's first is a longer way. */
+const deepOf = (level: TightFitLevel, wall: TightFitWall): number => Math.min(130, (DEEP * tfArrive(level, wall)) / TIGHT_FIT_LEVEL_SPECS[level].arrive);
+/** Units of cave gone by before wall `i`. */
+function runTo(s: TightFitState, i: number): number {
+  let run = 0;
+  for (let j = 0; j < i; j++) run += deepOf(s.level, s.walls[j]!) + PASS_RUN;
+  return run;
+}
 
-/** The tunnel carried on past the play area (the arena scene; display only, painted once a size). */
+/** The second hole of a pair, shown small over the wall in front: what the same crystal must fit next. */
+function drawNext(ctx: CanvasRenderingContext2D, v: TightFitView, hole: number, alpha: number, late: number): void {
+  if (alpha <= 0) return;
+  const { w, h } = holeSize(hole);
+  const cell = 15;
+  const wide = 78;
+  const high = 82;
+  ctx.save();
+  // It leaves for its place in the wall as the first one arrives.
+  ctx.translate(v.x, v.top + 36 + high / 2 + 14 * late);
+  ctx.globalAlpha = alpha * (1 - late);
+  softGlow(ctx, 0, 0, 74, HOLE, 0.35);
+  ctx.beginPath();
+  ctx.roundRect(-wide / 2, -high / 2, wide, high, 12);
+  ctx.fillStyle = "rgba(2,24,22,0.9)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(226,192,122,0.85)";
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.font = `800 12px ${HUD_PILL_FONT}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = GOLD;
+  ctx.fillText("Then", 0, -high / 2 + 13);
+  ctx.translate((-w * cell) / 2, (-h * cell) / 2 + 9);
+  ctx.beginPath();
+  for (const { x, y } of tfHoleSquares(hole)) ctx.rect(x * cell, y * cell, cell, cell);
+  ctx.fillStyle = "#eafff8";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(2,40,36,0.55)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** The cave carried on past the play area (the arena scene; display only, painted once a size). */
 export function tightFitScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, level: TightFitLevel): void {
   const top = view.boxTop ?? view.top;
   const bottom = Math.max(TF_H, view.bottom);
   const v: TightFitView = { ...tightFitView(TF_W, (view.boxBottom ?? view.bottom) - top || TF_H), left: view.left, right: view.right, top: view.top, bottom };
-  paintTunnel(ctx, { ...v, y: top + 235 + (Math.min(1000, (view.boxBottom ?? view.bottom) - top) - 792) * 0.72 }, level);
-  darkFoot(ctx, view.left, view.right, bottom);
+  paintCave(ctx, { ...v, y: top + 235 + (Math.min(1000, (view.boxBottom ?? view.bottom) - top) - 792) * 0.72 }, level);
+  darkFoot(ctx, view.left, view.right, bottom, 40, SHADOW);
 }
 
 /** Draws one frame of the run, in the context's own CSS px. */
@@ -661,38 +696,49 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
     const end = opts.end ?? { outcome: tightFitOutcome(s).result, s: 9 };
     if (end.outcome === "win") drawWin(ctx, s, v, end.s);
     else drawLoss(ctx, s, v, end.s);
-    sinkFoot(ctx, v.left, v.right, v.bottom);
+    sinkFoot(ctx, v.left, v.right, v.bottom, 54, SHADOW);
     drawTop(ctx, s, v);
-    if (!opts.still) dimForBox(ctx, v, end.s, TIGHT_FIT_FINISH_MS[end.outcome]);
+    if (!opts.still) dimForBox(ctx, v, end.s, TIGHT_FIT_FINISH_MS[end.outcome], SHADOW);
     ctx.restore();
     return;
   }
   const wall = s.walls[s.i]!;
-  const total = TIGHT_FIT_LEVEL_SPECS[s.level].arrive * TF_PACE;
+  const total = tfArrive(s.level, wall) * TF_PACE;
+  const deep = deepOf(s.level, wall);
   const met = s.pause > 0 ? s.done.at(-1)! : null;
   const long = met?.ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
   const past = met ? long - s.pause : 0;
   const near = 1 - s.z / total;
   const age = (total - s.z) / TF_PACE;
-  const run = s.i * (WALL_RUN + PASS_RUN) + near * WALL_RUN + (met ? PASS_RUN * (met.ok ? past / long : easeStep(past, 0, long)) : 0);
-  const rgb = STRIP[s.level];
+  const run = runTo(s, s.i) + near * deep + (met ? PASS_RUN * (met.ok ? past / long : easeStep(past, 0, long)) : 0);
+  const rgb = LIGHT[s.level];
+  // A pair's crystal goes on through both walls as it stands.
+  const on = wall.pair === 2;
+  const stays = wall.pair === 1 && (met?.ok ?? false);
   if (met && !met.ok && !opts.still) {
     const k = Math.max(0, 1 - past / 16) * 5;
     ctx.translate((scatter(past, 1) - 0.5) * 2 * k, (scatter(past, 2) - 0.5) * 2 * k);
   }
-  deviceLayer(ctx, `tightfit:${s.level}:${sheetsReady([tightFitSky(s.level)])}`, (c) => paintTunnel(c, v, s.level));
+  deviceLayer(ctx, `tightfit:${s.level}:${sheetsReady(["tightfit/cave"])}`, (c) => paintCave(c, v, s.level));
   // The wall slows into view, keeps an even pace, and once met rushes by.
-  const wz = met ? -past * (met.ok ? 2.3 : 0) : DEEP * (s.z / total);
-  const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : clamp01(age / 14);
-  drawRibs(ctx, v, run, rgb, 200, wz);
-  const look: WallLook = { z: wz, alpha: gone, rgb, hot: "#ffffff", hotRgb: "150,215,255" };
+  const wz = met ? -past * (met.ok ? 2.3 : 0) : deep * (s.z / total);
+  const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 14);
+  drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!) : wz);
+  if (stays) {
+    // The second wall is there already, behind the first.
+    const next = s.walls[s.i + 1]!;
+    const far = deepOf(s.level, next);
+    drawWall(ctx, v, next, { z: far, alpha: easeStep(past, 0, 10), rgb, hot: "#ffffff", hotRgb: HOLE });
+    drawArches(ctx, v, run, rgb, far, wz);
+  }
+  const look: WallLook = { z: wz, alpha: gone, rgb, hot: "#ffffff", hotRgb: HOLE };
   if (met && !met.ok) Object.assign(look, { hot: "#ffd0c4", hotRgb: "255,74,58" });
   if (!met) drawWall(ctx, v, wall, look);
-  drawRibs(ctx, v, run, rgb, wz, -100);
+  drawArches(ctx, v, run, rgb, wz, -100);
   if (!opts.still) drawStreaks(ctx, v, run, s.charge ? 1 : 0.45);
   const cy = v.y + DROP;
   const turning = s.turned && s.tick - s.turned.tick < TF_TURN_TICKS && !opts.still ? s.turned : null;
-  const lean = met ? 0 : LEAN * (1 - easeStep(near, 0.78, 0.2));
+  const lean = met ? 0 : LEAN * (1 - easeStep(near, 0.78, 0.2)) * (on && !opts.still ? easeStep(age, 0, 14) : 1);
   const base = { x: v.x, y: cy, vx: v.x, vy: v.y, side: CUBE * 10 };
   const cubes = tfCubes(wall.cubes, s.way);
   const crystal = () =>
@@ -701,9 +747,9 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
       lean,
       // The turn has been made in the sim: what is left of it is drawn back.
       ...(turning ? { turn: { k: turning.k, left: 1 - easeStep(s.tick - turning.tick, 0, TF_TURN_TICKS) } } : {}),
-      grow: met ? (met.ok ? 1 - 0.75 * easeStep(past, 10, 10) : 1) : opts.still ? 1 : 0.35 + 0.65 * easeStep(age, 0, 12),
+      grow: stays ? 1 : met ? (met.ok ? 1 - 0.75 * easeStep(past, 10, 10) : 1) : opts.still || on ? 1 : 0.35 + 0.65 * easeStep(age, 0, 12),
       split: met && !met.ok ? easeStep(past, 0, 30) : 0,
-      alpha: met ? (met.ok ? 1 - easeStep(past, 12, 8) : 1 - easeStep(past, 28, 16)) : opts.still ? 1 : easeStep(age, 0, 8),
+      alpha: stays ? 1 : met ? (met.ok ? 1 - easeStep(past, 12, 8) : 1 - easeStep(past, 28, 16)) : opts.still || on ? 1 : easeStep(age, 0, 8),
     });
   if (met && !met.ok) {
     drawWall(ctx, v, wall, look);
@@ -712,20 +758,21 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
     softGlow(ctx, v.x, cy, 190, "255,240,192", 0.8 * k);
     throwSparks(ctx, v.x, cy, { n: 44, r: 230, t: clamp01(past / 34), seed: s.i, colours: ["#fff0c8", "#ffc35a", "#ff8a4a"], width: 2.2, fall: 40 });
     litRing(ctx, v.x, cy, 40 + 130 * easeStep(past, 0, 26), "255,138,90", k);
-    shout(ctx, "Crash", v.x, cy - 205, RED, past / 60, long / 60);
+    shout(ctx, met.mid ? "Too late" : "Crash", v.x, cy - 205, RED, past / 60, long / 60);
   } else {
     crystal();
     if (met) {
       drawWall(ctx, v, wall, look);
       const k = 1 - past / long;
-      const neat = met.turns <= wall.par;
-      softGlow(ctx, v.x, cy, 170, neat ? "255,215,140" : "150,215,255", 0.7 * k);
-      litRing(ctx, v.x, cy, 70 + 130 * easeStep(past, 0, long), neat ? "255,206,122" : "120,210,255", 0.8 * k);
+      const neat = tfNeat(s.walls, s.done, s.done.length - 1);
+      softGlow(ctx, v.x, cy, 170, neat ? "255,215,140" : HOLE, 0.7 * k);
+      litRing(ctx, v.x, cy, 70 + 130 * easeStep(past, 0, long), neat ? "255,206,122" : HOLE, 0.8 * k);
       if (neat) shout(ctx, "Perfect", v.x, cy - 190, GOLD, past / 60, long / 60);
     }
   }
   if (s.charge && !met) softGlow(ctx, v.x, cy + 60, 180, rgb, 0.4);
-  sinkFoot(ctx, v.left, v.right, v.bottom);
+  if (wall.pair === 1) drawNext(ctx, v, s.walls[s.i + 1]!.hole, opts.still ? 1 : easeStep(age, 4, 10), met?.ok ? easeStep(past, 4, 12) : 0);
+  sinkFoot(ctx, v.left, v.right, v.bottom, 54, SHADOW);
   drawTop(ctx, s, v);
   ctx.restore();
 }
@@ -736,13 +783,14 @@ const lastWall = (s: TightFitState): { wall: TightFitWall; way: number } => {
 };
 
 function drawLoss(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitView, e: number): void {
-  deviceLayer(ctx, `tightfit:loss:${sheetsReady(["tightfit/sky-loss"])}`, (c) => paintTunnel(c, v, "loss"));
+  deviceLayer(ctx, `tightfit:loss:${sheetsReady(["tightfit/cave"])}`, (c) => paintCave(c, v, "loss"));
   const { wall, way } = lastWall(s);
   const cy = v.y + DROP;
   const z = 5 + 5.5 * easeStep(e, 0, 0.8);
-  drawRibs(ctx, v, 0, STRIP.loss, 200, z);
-  drawWall(ctx, v, wall, { z, alpha: 1, rgb: STRIP.loss, hot: "#ffffff", hotRgb: "255,74,58" });
-  drawRibs(ctx, v, 0, STRIP.loss, z, -100);
+  const at = runTo(s, s.done.length);
+  drawArches(ctx, v, at, LIGHT.loss, 200, z);
+  drawWall(ctx, v, wall, { z, alpha: 1, rgb: LIGHT.loss, hot: "#ffffff", hotRgb: "255,74,58" });
+  drawArches(ctx, v, at, LIGHT.loss, z, -100);
   const blow = easeStep(e, 0, 0.9);
   drawCrystal(ctx, tfCubes(wall.cubes, way), { x: v.x, y: cy, vx: v.x, vy: v.y, side: CUBE * 10, lean: 0.1, split: 0.35 + 0.65 * blow + 0.06 * Math.min(3, e), spin: 0.2 * blow });
   softGlow(ctx, v.x, cy, 190, "255,122,58", 0.55);
@@ -753,27 +801,36 @@ function drawLoss(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitVi
 }
 
 function drawWin(ctx: CanvasRenderingContext2D, s: TightFitState, v: TightFitView, e: number): void {
-  deviceLayer(ctx, `tightfit:win:${sheetsReady(["tightfit/sky-win"])}`, (c) => {
-    paintSky(c, v, "tightfit/sky-win", v.bottom - v.top);
-    // The tunnel's mouth, left behind.
-    const lip = v.bottom - 142;
-    const g = c.createLinearGradient(0, lip, 0, v.bottom);
-    g.addColorStop(0, "#0a1024");
-    g.addColorStop(1, "#03050e");
-    c.fillStyle = g;
-    c.fillRect(v.left, lip, v.right - v.left, v.bottom - lip);
-    c.fillStyle = "#3a4a80";
-    c.fillRect(v.left, lip + 80, v.right - v.left, 3);
-    for (const a of [-1, 1]) {
-      c.fillStyle = "#fff2d4";
-      c.beginPath();
-      c.moveTo(v.x + a * 87, lip + 2);
-      c.lineTo(v.x + a * 91, lip + 2);
-      c.lineTo(v.x + a * 108, lip + 72);
-      c.lineTo(v.x + a * 102, lip + 72);
-      c.closePath();
-      c.fill();
-      softGlow(c, v.x + a * 94, lip + 30, 40, STRIP.win, 0.7);
+  deviceLayer(ctx, `tightfit:win:${sheetsReady(["tightfit/sky-win", "tightfit/arch-1"])}`, (c) => {
+    // Out of the cave: a turquoise morning over still water, seen through the last arch.
+    const wide = v.right - v.left;
+    const high = v.bottom - v.top;
+    c.fillStyle = "#0f8f8a";
+    c.fillRect(v.left, v.top, wide, high);
+    const sky = gameSheet("tightfit/sky-win");
+    if (sky) {
+      const k = Math.max(wide / sky.naturalWidth, high / sky.naturalHeight);
+      c.drawImage(sky, v.x - (sky.naturalWidth * k) / 2, v.top, sky.naturalWidth * k, sky.naturalHeight * k);
+    }
+    const sea = v.top + high * 0.74;
+    const water = c.createLinearGradient(0, sea, 0, v.bottom);
+    water.addColorStop(0, "#bff8e6");
+    water.addColorStop(0.12, "#35c9b4");
+    water.addColorStop(1, "#053c3c");
+    c.fillStyle = water;
+    c.fillRect(v.left, sea, wide, v.bottom - sea);
+    softGlow(c, v.x, sea, 190, LIGHT.win, 0.8);
+    for (let i = 0; i < 34; i++) {
+      const u = (i + 1) / 35;
+      const half = (6 + 60 * u) * (0.4 + scatter(i, 5));
+      c.fillStyle = `rgba(255,240,196,${0.5 * (1 - u * 0.7)})`;
+      c.fillRect(v.x - half + (scatter(i, 6) - 0.5) * 50 * u, sea + u * u * (v.bottom - sea), half * 2, 1 + 1.6 * u);
+    }
+    const arch = gameSheet("tightfit/arch-1");
+    if (arch) {
+      // The arch just clears the screen's sides.
+      const k = Math.max((wide / 470) * 0.98, high / 800);
+      c.drawImage(arch, v.x - 320 * k, v.bottom + 34 * k - 840 * k, 640 * k, 840 * k);
     }
   });
   const { wall, way } = lastWall(s);

@@ -11,7 +11,7 @@ const ended = (page: DriverCtx["page"]) =>
 const toTheEnd = async ({ page }: DriverCtx) => {
   for (let i = 0; i < 900 && !(await ended(page)); i++) await page.clock.runFor(250);
 };
-const log = (p: TightFitPuzzleData, walls = 99) => ({ events: tightFitLog(p, 12, (wall, tick, i) => (i < walls ? tfWinEvents(wall, tick) : [])).map((e) => ({ ...e, d: e.d ?? 0 })) });
+const log = (p: TightFitPuzzleData, walls = 99) => ({ events: tightFitLog(p, 12, (tick, i) => (i < walls ? tfWinEvents(p.walls, i, tick) : [])).map((e) => ({ ...e, d: e.d ?? 0 })) });
 
 export default {
   win: { audit: (p) => log(p as TightFitPuzzleData), play: toTheEnd },

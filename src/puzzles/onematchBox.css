@@ -5,7 +5,7 @@
   aspect-ratio: 780 / 1131;
   container-type: inline-size;
   font-family: var(--jz-font);
-  filter: drop-shadow(0 16px 20px rgba(0, 2, 12, 0.65)); /* design-lint-ignore: game art (the box's shadow) */
+  filter: drop-shadow(0 16px 20px rgba(8, 3, 0, 0.7)); /* design-lint-ignore: game art (the box's shadow) */
 }
 .matchbox-lid {
   position: relative;
@@ -26,7 +26,7 @@
   line-height: 1;
   text-align: center;
   color: var(--jz-gold);
-  text-shadow: 0 3px 0 rgba(0, 4, 20, 0.55);
+  text-shadow: 0 3px 0 rgba(20, 6, 0, 0.6);
 }
 .matchbox strong[data-words] {
   top: 29%;

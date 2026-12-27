@@ -216,3 +216,10 @@ lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is reco
 -  "ratingCategories": "74832b8c9b719dab812954ff28c5353e5b54db2e9f436b80d6fd39579f6b49f5"
 +  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
 ```
+
+## 7. New games that start on the practice only shelf (27 Dec 2026)
+
+**One Match** and **Tight Fit** (`docs/arcade-standard/onematch.md`, `tightfit.md`) join `PRACTICE_ONLY_TYPES` as they arrive (Joe,
+27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
+match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 321 to 327.
+To deal one later, take its id out of the list.

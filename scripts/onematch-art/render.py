@@ -1,4 +1,4 @@
-"""One Match's art: the steel deck, the four boards, and every bomb part, rendered in Blender and saved as webp.
+"""One Match's art: the dark wooden bench with embers in its seams, the four boards, and every bomb part, rendered in Blender and saved as webp.
 
     python scripts/onematch-art/render.py <raw folder> [name ...]     (needs the bpy module; Blender 5)
     bun scripts/new-games-art.ts                                       (packs the raw pictures into public/onematch)
@@ -17,7 +17,7 @@ from mathutils import Vector
 
 TAU = math.tau
 EL, DIST = math.radians(77), 16
-GOLD, CYAN, ORANGE, VIOLET = "#FFC04A", "#22E4FF", "#FF8A2B", "#9A7BFF"
+GOLD, ORANGE, VIOLET = "#FFC04A", "#FF8A2B", "#A88BFF"
 C = bpy.context
 
 
@@ -53,11 +53,11 @@ def reset(w, h, metres, spp=64, clear=True, look=(0, 0, 0)):
     t.links.new(sp.outputs["Z"], mr.inputs["Value"])
     t.links.new(mr.outputs[0], rp.inputs[0])
     e = rp.color_ramp.elements
-    e[0].color, e[1].color = lin("#04060f"), lin("#101a3c")
+    e[0].color, e[1].color = lin("#0a0503"), lin("#3a2114")
     m = rp.color_ramp.elements.new(.5)
-    m.color = lin("#0a1230")
+    m.color = lin("#1a0e08")
     t.links.new(rp.outputs[0], bg.inputs[0])
-    for loc, k, col, size in (((-4, 3, 9), 1100, "#dfe8ff", 4), ((4, -6, 5), 420, "#ffcf9a", 3), ((0, 8, 5), 560, "#8fb8ff", 3)):
+    for loc, k, col, size in (((-4, 3, 9), 1150, "#fff0dc", 4), ((4, -6, 5), 520, "#ff9a4a", 3), ((0, 8, 5), 520, "#ffd9b0", 3)):
         d = bpy.data.lights.new("a", "AREA")
         d.energy, d.color, d.size = k, lin(col)[:3], size
         o = bpy.data.objects.new("a", d)
@@ -135,7 +135,8 @@ def glow(col, k):
 
 
 STEEL = lambda: mat("#aab6cc", .22, .95, coat=.4)
-GUN = lambda: mat("#2a3142", .34, .85)
+GUN = lambda: mat("#33291f", .38, .8)
+GRAIN = (9, .55, 9)  # wood: noise drawn out along the plank
 BRASS = lambda: mat("#d9a441", .24, .95, coat=.4)
 
 
@@ -225,7 +226,7 @@ def hold(objs):
 # ------------------------------------------------------------------ the parts
 
 def body():
-    iron = mat("#3a4568", .28, .82, coat=.6, bump=.25, bs=60, rv=.12, vs=5)
+    iron = mat("#4a4a52", .26, .85, coat=.6, bump=.25, bs=60, rv=.12, vs=5)
     out = [cyl(.36, .06, GUN(), 48), ball(.315, iron, at=(0, 0, .30)), torus(.317, .022, STEEL(), at=(0, 0, .30)), cyl(.10, .06, BRASS(), 24, at=(0, 0, .56 + .03))]
     out.append(tube([(0, 0, .60), (.02, .02, .68), (.07, .03, .73), (.12, 0, .76)], .022, mat("#cbb58a", .9)))
     out.append(ball(.026, glow(GOLD, 9), at=(.125, 0, .765)))
@@ -236,11 +237,11 @@ def nozzle(k, hot=False):
     """A brass throat on the side the blast comes out of, its rim lit, with an arrow over it for reading from above."""
     q = empty((0, 0, .27), (0, 0, [math.pi / 2, 0, -math.pi / 2, math.pi][k]))
     side = dict(rot=(0, math.pi / 2, 0), parent=q)
-    c = "#ff9a3d"
+    c = "#ffa63a"
     lathe([(.17, .22), (.115, .29), (.11, .32), (.205, .47), (.180, .47), (.09, .32), (.001, .31)], BRASS(), 32, **side)
-    torus(.192, .022, glow(c, 9 if hot else 5), 36, 8, at=(.472, 0, 0), **side)
-    cyl(.085, .01, glow(c, 6 if hot else 2.6), 20, at=(.33, 0, 0), **side)
-    plate([(.36, .13), (.47, 0), (.36, -.13), (.27, -.13), (.38, 0), (.27, .13)], .012, glow(c, 6), at=(0, 0, .215), parent=q)
+    torus(.192, .022, glow(c, 3 if hot else 1.9), 36, 8, at=(.472, 0, 0), **side)
+    cyl(.085, .01, glow(c, 3 if hot else 1.6), 20, at=(.33, 0, 0), **side)
+    plate([(.36, .13), (.47, 0), (.36, -.13), (.27, -.13), (.38, 0), (.27, .13)], .012, glow("#ffc45a", 2), at=(0, 0, .215), parent=q)
 
 
 def turntable():
@@ -263,38 +264,68 @@ def scorch(seed):
     plate(edge, .008, mat("#050406", .95, bump=1, bs=20), at=(0, 0, .03))
     for _ in range(7):
         a, d = r.uniform(0, TAU), r.uniform(.04, .32)
-        ball(r.uniform(.008, .020), glow(ORANGE, 7), at=(math.cos(a) * d, math.sin(a) * d, .045))
+        ball(r.uniform(.008, .020), glow(ORANGE, 2.4), at=(math.cos(a) * d, math.sin(a) * d, .045))
     for _ in range(4):
         a = r.uniform(0, TAU)
-        tube([(math.cos(a) * d + r.gauss(0, .02), math.sin(a) * d + r.gauss(0, .02), .046) for d in (.03 + .06 * i for i in range(6))], .006, glow("#ff5a14", 5), 6)
+        tube([(math.cos(a) * d + r.gauss(0, .02), math.sin(a) * d + r.gauss(0, .02), .046) for d in (.03 + .06 * i for i in range(6))], .006, glow("#ff5a14", 1.8), 6)
+
+
+def dull():
+    """The lamps light the wood, and are not seen in its polish."""
+    for o in bpy.context.scene.collection.objects:
+        if o.type == "LIGHT":
+            o.visible_glossy = False
 
 
 def deck():
-    m = mat("#1c2030", .40, .85, bump=.15, bs=40, rv=.14, vs=1.2)
+    """The bench: charred planks running away from the player, embers alight in the seams between them."""
+    r = random.Random(11)
+    woods = [mat(a, .55, bump=.9, bs=5, vs=2.4, rv=.12, var2=b, stretch=GRAIN) for a, b in (("#4a2a18", "#160b06"), ("#38200f", "#120905"), ("#563219", "#20110a"), ("#2c190d", "#0e0704"))]
+    dull()
     for i in range(-5, 6):
-        for j in range(-6, 7):
-            box(2.34, 2.34, .16, m, at=(i * 2.4, j * 2.4, -.44), bevel=.05)
-            for a in (-1, 1):
-                for b in (-1, 1):
-                    cyl(.045, .04, STEEL(), 6, at=(i * 2.4 + a * 1.02, j * 2.4 + b * 1.02, -.35))
-    box(60, 60, .1, glow("#0c2f8a", .5), at=(0, 0, -.58), bevel=0)
+        y = -12 + r.uniform(0, 3)
+        while y < 12:
+            long = r.uniform(3.4, 6.5)
+            box(1.36, long - .07, .2, r.choice(woods), at=(i * 1.42, y + long / 2, -.46 + r.uniform(-.03, .03)), rot=(0, r.gauss(0, .008), 0), bevel=.05)
+            for q in (.22, long - .22):
+                for a in (-.42, .42):
+                    cyl(.05, .04, mat("#6b5a48", .5, .9), 12, at=(i * 1.42 + a, y + q, -.355))
+            y += long
+    # The bed under the planks: dark, with the fire only here and there.
+    m = bpy.data.materials.new("bed")
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    e, o, n, rp, tc = (t.nodes.new(k) for k in ("ShaderNodeEmission", "ShaderNodeOutputMaterial", "ShaderNodeTexNoise", "ShaderNodeValToRGB", "ShaderNodeTexCoord"))
+    n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = .55, 4
+    rp.color_ramp.elements[0].position, rp.color_ramp.elements[1].position = .50, .72
+    rp.color_ramp.elements[0].color, rp.color_ramp.elements[1].color = lin("#0c0200"), lin("#ff4a08")
+    e.inputs[1].default_value = 2.6
+    t.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    t.links.new(n.outputs[0], rp.inputs[0])
+    t.links.new(rp.outputs[0], e.inputs[0])
+    t.links.new(e.outputs[0], o.inputs[0])
+    box(60, 60, .1, m, at=(0, 0, -.62), bevel=0)
 
 
 def board(w, h):
-    tile, line = mat("#1d2742", .34, .8, coat=.3, bump=.12, bs=70, rv=.10, vs=2), glow("#2c55c8", 1.5)
-    box(w + .34, h + .34, .22, GUN(), at=(0, 0, -.16), bevel=.06)
+    """A tray of inlaid squares, two woods by turns, in a dark frame with an ember let into its edge."""
+    tiles = [mat(a, .42, coat=.45, bump=.5, bs=6, vs=2.2, rv=.1, var2=b, stretch=(.55, 9, 9)) for a, b in (("#6b3f22", "#38200f"), ("#4e2c17", "#28150a"))]
+    dull()
+    line = glow("#1a0802", 1)
+    box(w + .40, h + .40, .24, mat("#3a1d0e", .35, coat=.7, bump=.4, bs=6, var2="#1a0b05", stretch=GRAIN), at=(0, 0, -.16), bevel=.07)
     for i in range(w):
         for j in range(h):
-            box(.95, .95, .10, tile, at=(i - (w - 1) / 2, j - (h - 1) / 2, -.055), bevel=.03)
+            box(.96, .96, .10, tiles[(i + j) % 2], at=(i - (w - 1) / 2, j - (h - 1) / 2, -.055), bevel=.03)
     for x in range(w + 1):
         box(.018, h, .02, line, at=(x - w / 2, 0, -.045), bevel=0)
     for y in range(h + 1):
         box(w, .018, .02, line, at=(0, y - h / 2, -.045), bevel=0)
     for s in (-1, 1):
-        box(.05, h + .30, .06, glow(CYAN, 3), at=(s * (w / 2 + .13), 0, -.02), bevel=.01)
-        box(w + .30, .05, .06, glow(CYAN, 3), at=(0, s * (h / 2 + .13), -.02), bevel=.01)
+        box(.05, h + .30, .06, glow("#ff6a10", 1.35), at=(s * (w / 2 + .13), 0, -.02), bevel=.01)
+        box(w + .30, .05, .06, glow("#ff6a10", 1.35), at=(0, s * (h / 2 + .13), -.02), bevel=.01)
         for t in (-1, 1):
-            cyl(.07, .08, BRASS(), 6, at=(s * (w / 2 + .13), t * (h / 2 + .13), -.0))
+            cyl(.08, .08, mat("#e0a94a", .4), 6, at=(s * (w / 2 + .13), t * (h / 2 + .13), -.0))
 
 
 def matchstick(lit=True):
@@ -306,8 +337,8 @@ def matchstick(lit=True):
     box(r * 2, r * 2, l - ch, wood, at=(0, 0, top - (l + ch) / 2), parent=q, bevel=.015)
     box(r * 1.8, r * 1.8, ch, mat("#0b0808", .95, bump=1.5, bs=24), at=(0, 0, top - ch / 2), rot=(0, 0, .06), parent=q)
     if lit:
-        torus(r * 1.02, .02, glow("#ff5a14", 6), 20, 6, at=(0, 0, top - ch), parent=q)
-    ball(1, mat("#1a0a08", .9, bump=2, bs=20, emit="#ff4a10", ek=1.2 if lit else 0), (r * 1.5, r * 1.5, r * 2.0), at=(0, 0, top + .02), parent=q)
+        torus(r * 1.02, .02, glow("#ff5a14", 2), 20, 6, at=(0, 0, top - ch), parent=q)
+    ball(1, mat("#1a0a08", .9, bump=2, bs=20, emit="#ff4a10", ek=.8 if lit else 0), (r * 1.5, r * 1.5, r * 2.0), at=(0, 0, top + .02), parent=q)
 
 
 def matchbox():
@@ -319,7 +350,7 @@ def matchbox():
     for o in list(s.collection.objects):
         if o.type == "LIGHT":
             bpy.data.objects.remove(o)
-    for loc, look, k, col, size in (((-2.5, 4.5, 6), (0, 0, 0), 330, "#e6eeff", 2.6), ((3, -4, 5), (0, -.5, 0), 150, "#ffd79a", 2.4), ((0, 5, 1.6), (0, 1, .1), 70, "#ffffff", 2)):
+    for loc, look, k, col, size in (((-2.5, 4.5, 6), (0, 0, 0), 330, "#fff0dc", 2.6), ((3, -4, 5), (0, -.5, 0), 150, "#ffd79a", 2.4), ((0, 5, 1.6), (0, 1, .1), 70, "#ffffff", 2)):
         d = bpy.data.lights.new("a", "AREA")
         d.energy, d.color, d.size = k, lin(col)[:3], size
         o = bpy.data.objects.new("a", d)
@@ -328,14 +359,14 @@ def matchbox():
         o.visible_glossy = k != 150
         s.collection.objects.link(o)
     box(3.30, 1.5, .5, mat("#c9a877", .8, bump=.3, bs=40), at=(0, 2.02, -.30), bevel=.04)
-    box(3.10, 1.4, .4, mat("#0a0e1e", .8), at=(0, 2.02, -.16), bevel=.03)
+    box(3.10, 1.4, .4, mat("#140904", .8), at=(0, 2.02, -.16), bevel=.03)
     r = random.Random(4)
     wood = mat("#e0b87a", .75, bump=.4, bs=30, vs=6, var2="#b98647")
     for i in range(11):
         x, y, used = -1.36 + i * .272, 2.45 + r.uniform(-.05, .05), i > 5
         box(.11, 1.5, .11, wood, at=(x, y - .75, .06), rot=(0, 0, r.gauss(0, .02)), bevel=.01)
         ball(1, mat("#17100e", .95, bump=2, bs=22) if used else mat("#d8283a", .55, bump=.6, bs=40, emit="#ff3a20", ek=.15), (.095, .14, .095), at=(x, y + .03, .07))
-    box(3.56, 4.60, .52, mat("#101a3c", .55, .1, coat=.4, bump=.15, bs=60), at=(0, -.42, 0), bevel=.05)
+    box(3.56, 4.60, .52, mat("#5a2a12", .45, coat=.6, bump=.5, bs=6, vs=2.2, var2="#2a1007", stretch=GRAIN), at=(0, -.42, 0), bevel=.05)
     for x, y, a, b in ((-1.66, -.42, .028, 4.36), (1.66, -.42, .028, 4.36), (0, -2.60, 3.35, .028), (0, 1.76, 3.35, .028)):
         box(a, b, .03, BRASS(), at=(x, y, .262), bevel=.005)
     box(3.30, .20, .02, mat("#6b2f24", .95, bump=2.5, bs=90, vs=30, var2="#2a100c"), at=(0, 1.60, .262), bevel=.004)
@@ -347,7 +378,7 @@ def matchbox():
         y = -.42 - i * .60
         box(3.15, .55, .06, STEEL(), at=(0, y, .31), bevel=.05)
         box(3.09, .49, .06, glow(ORANGE, 2.4), at=(0, y, .315), bevel=.05)
-        box(3.06, .46, .07, mat("#060a18", .12, coat=1), at=(0, y, .32), bevel=.05)
+        box(3.06, .46, .07, mat("#120804", .12, coat=1), at=(0, y, .32), bevel=.05)
 
 
 PART, SPAN = 300, 1.5  # a part's picture: 300 px for 1.5 m

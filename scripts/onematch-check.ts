@@ -6,7 +6,9 @@
  *  2. The input: letting go off a bomb, tapping a plain bomb and anything done while the chain runs change nothing; an unused
  *     match burns out and costs its board.
  *  3. The deal: every board keeps its level's rules, each level adds something new to reckon with and the match never burns faster.
- *  4. Skill: lighting at random, and the quick trick (a bomb no arm points at), stay well below a win above Easy.
+ *  4. Skill: lighting at random, the quick trick (a bomb no arm points at) and lighting the most arms stay well below a win; on
+ *     Expert whoever misses the slow fuses is sure of the wrong bomb; Match left times the thinking, never the chain; the winning
+ *     bomb is not on the phone before the round is over.
  *  5. The picture: at both phone sizes every bomb is drawn where the thumb finds it, within 2 px.
  *  6. The sim and the deal are functions of the seed: no clock, no Math.random, no floats in the sim.
  *
@@ -15,10 +17,14 @@
 import { readFileSync } from "node:fs";
 
 import { inputAt, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { OM_BEAT, OM_BOARDS, OM_LOOSE, OM_REST, OM_SLOW, OM_UNIT, omBombs, omBurnTicks, omChain, omRunTicks, omTurned, ONE_MATCH_LEVEL_SPECS, ONE_MATCH_LEVELS, oneMatchGameFor, oneMatchScoreParts, type OneMatchBoard } from "../src/lib/arcade/onematch";
-import { dealOneMatch, omBoardFault, omCount, omTries, omUnpointed, omWin } from "../src/lib/arcade/onematchDeal";
+import { OM_BEAT, OM_BOARDS, OM_LOOSE, OM_REST, OM_SLOW, OM_UNIT, omBombs, omBurnTicks, omChain, omLoose, omRunTicks, omTurned, ONE_MATCH_LEVEL_SPECS, ONE_MATCH_LEVELS, oneMatchGameFor, oneMatchScoreParts, type OneMatchBoard } from "../src/lib/arcade/onematch";
+import { dealOneMatch, omBoardFault, omCount, omMostArms, omPlain, omTrick, omTries, omUnpointed, omWin, omWinEvents } from "../src/lib/arcade/onematchDeal";
 import { omBoardPoint, omProject, omScreenPoint, omSquare, oneMatchView } from "../src/lib/arcade/onematchView";
 import { ONEMATCH_TIME_MS } from "../src/lib/duel/onematch";
+import { generateOneMatch } from "../src/lib/duel/onematch.server";
+import { ONE_MATCH_BANK } from "../src/lib/duel/onematchBank.server";
+import { splitPuzzle } from "../src/lib/duel/secrets";
+import type { PuzzleData } from "../src/lib/duel/types";
 
 let passed = 0;
 let failed = 0;
@@ -83,17 +89,17 @@ const board = (w: number, h: number, bombs: Record<number, number>): OneMatchBoa
 
 /* 3. The deal and the levels. */
 const SEEDS = Array.from({ length: 24 }, (_, i) => 9001 + i * 7919);
-const deals = new Map(ONE_MATCH_LEVELS.map((level) => [level, SEEDS.map((seed) => dealOneMatch(seed, level))]));
+const deals = new Map(ONE_MATCH_LEVELS.map((level) => [level, SEEDS.map((seed) => dealOneMatch(seed, level, ONE_MATCH_BANK))]));
 for (const level of ONE_MATCH_LEVELS) {
   const spec = ONE_MATCH_LEVEL_SPECS[level];
   for (const [i, boards] of deals.get(level)!.entries()) {
     ok(boards.length === OM_BOARDS && boards.map(omBombs).join() === spec.bombs.join(), `${level} deal ${i}: five boards of ${spec.bombs.join(", ")} bombs`);
     boards.forEach((b, n) => {
-      const fault = omBoardFault(b, spec);
+      const fault = omBoardFault(b, spec, n);
       ok(fault === null, `${level} deal ${i} board ${n + 1}: ${fault}`);
       if (i < 6) ok(omTries(b).filter((t) => t.turns === 0).every((t) => omCount(b, t.start) === t.count), `${level} deal ${i} board ${n + 1}: the search counts as the chain does`);
     });
-    if (i < 3) ok(JSON.stringify(dealOneMatch(SEEDS[i]!, level)) === JSON.stringify(boards), `${level} deal ${i}: the same seed deals the same boards`);
+    if (i < 3) ok(JSON.stringify(dealOneMatch(SEEDS[i]!, level, ONE_MATCH_BANK)) === JSON.stringify(boards), `${level} deal ${i}: the same seed deals the same boards`);
   }
   // The clock on the round is longer than the longest run.
   ok(omRunTicks(level) * (1000 / 60) <= ONEMATCH_TIME_MS, `${level}: the round's clock holds the longest run`);
@@ -127,6 +133,96 @@ for (const level of ONE_MATCH_LEVELS) {
     ok(guess / n < 90 && best / n === 200, `${level}: a guess stays far below a win and reading every board is 200`);
     if (level !== "easy") ok(trick / n < 120, `${level}: the quick trick stays below a win (${Math.round(trick / n)})`);
   }
+}
+
+/* 4b. The lazy plays Codex tried (27 Dec 2026), each on the run's own scoring and with three quarters of every match left. */
+for (const level of ONE_MATCH_LEVELS) {
+  const plays: Record<string, (b: OneMatchBoard) => number[]> = {
+    // Whichever of the bombs with the most arms; the same among those no arm points at.
+    "the most arms": (b) => omMostArms(b),
+    "the most arms nothing points at": (b) => omTrick(b),
+  };
+  for (const [name, from] of Object.entries(plays)) {
+    let all = 0;
+    let top = 0;
+    let wins = 0;
+    let runs = 0;
+    for (const boards of deals.get(level)!)
+      // Each deal eight times over, a different one of the equals each time; the loose bomb left as it lies, or turned at random.
+      for (let k = 0; k < 8; k++) {
+        const left = omBurnTicks(level) * 0.75;
+        const done = boards.map((b, i) => {
+          const list = from(b);
+          return { blown: omChain(b, list[(k * 7 + i * 3) % list.length]!, omLoose(b) < 0 ? 0 : (k + i) % 4).count, of: omBombs(b), left, start: 0, turns: 0 };
+        });
+        const score = oneMatchScoreParts({ ...oneMatchGameFor(level, boards).init(1), i: OM_BOARDS, acted: 1, done }).score;
+        all += score;
+        top = Math.max(top, score);
+        if (score >= 150) wins++;
+        runs++;
+      }
+    console.log(`  onematch ${level}: lighting ${name} scores ${Math.round(all / runs)} on average, ${top} at best`);
+    ok(all / runs <= (level === "easy" ? 100 : 65) && wins === 0, `${level}: lighting ${name} does not score well (${Math.round(all / runs)}, best ${top}, ${wins} wins)`);
+  }
+}
+
+/* 4c. Expert's slow fuses decide which bomb wins: whoever reads them as plain ones lights the wrong one. */
+{
+  let fooled = 0;
+  let boards = 0;
+  let blown = 0;
+  for (const deal of deals.get("expert")!)
+    for (const b of deal) {
+      boards++;
+      const win = omWin(b);
+      const plain = omTries(omPlain(b)).filter((t) => t.count === omBombs(b));
+      const lit = plain.map((t) => omChain(b, t.start, t.turns).count);
+      if (plain.length > 0 && plain.every((t) => t.start !== win.start || t.turns !== win.turns) && lit.every((n) => n < omBombs(b))) fooled++;
+      blown += lit.reduce((n, v) => n + v, 0) / Math.max(1, lit.length) / omBombs(b);
+    }
+  ok(fooled === boards, `expert: on ${fooled} of ${boards} boards a player who misses the slow fuses is sure of the wrong bomb`);
+  console.log(`  onematch expert: read with plain fuses, another bomb or turn wins on ${fooled} of ${boards} boards; lit, it blows ${Math.round((blown / boards) * 100)}% of the board`);
+}
+
+/* 4d. Match left times the thinking: it is what was left when the match was let go, however long the chain then takes. */
+{
+  const dealt = deals.get("hard")![0]!;
+  const g = oneMatchGameFor("hard", dealt);
+  const win = omWin(dealt[0]!);
+  const events = omWinEvents(dealt[0]!, win, 100);
+  let s = g.init(1);
+  let burning = 0;
+  let atLight = -1;
+  const lefts = new Set<number>();
+  while (s.i === 0) {
+    const e = events.find((q) => q.t === s.tick + 1);
+    s = g.step(s, e ? { ...e, d: 0 } : null);
+    if (s.i === 0 && s.burn) {
+      if (atLight < 0) atLight = s.left;
+      burning++;
+      lefts.add(s.left);
+    }
+  }
+  ok(lefts.size === 1 && burning > OM_REST && s.done[0]!.left === atLight && atLight === omBurnTicks("hard") - events.at(-1)!.t + 1, `the match stops the moment it is let go: ${burning} ticks of chain and rest cost nothing`);
+  ok(s.left === omBurnTicks("hard") && s.age === 0, "the next match starts full once the board has cleared");
+  // Two boards lit as soon, one with a short chain and one with a long: the same for Match left.
+  const pay = (beats: number) => oneMatchScoreParts({ ...g.init(1), i: 1, tick: 200 + beats * OM_BEAT, acted: 1, done: [{ blown: 11, of: 11, left: 400, start: 0, turns: 0 }] }).left;
+  ok(pay(2) === pay(20), "a long chain pays as much for the match left as a short one");
+}
+
+/* 4e. The answer is never on the phone: what it is sent holds the bombs and nothing else, and its code finds no answer before the round is over. */
+for (const level of ONE_MATCH_LEVELS) {
+  const { pub, priv } = splitPuzzle(generateOneMatch(4242, level) as PuzzleData);
+  const keys = Object.keys(pub).sort().join();
+  ok(keys === (level === "normal" ? "boards,oneMatchRev,seed,type" : "boards,level,oneMatchRev,seed,type") && Object.keys(priv).every((k) => k === "type" || k === "level"), `${level}: the phone is sent ${keys}, and no answer is stored to leak`);
+  ok((pub as unknown as { boards: OneMatchBoard[] }).boards.every((b) => Object.keys(b).sort().join() === "cells,h,w"), `${level}: a board is its size and its squares, with no winner marked`);
+}
+{
+  const stage = readFileSync("src/puzzles/onematch.tsx", "utf8");
+  const [before, after] = stage.split(/function boardRows|export function oneMatchRows/);
+  ok(after !== undefined && !/omTries\(|omWin\(/.test(before!), "the play screen never works out the winning bomb: only the results after the round do");
+  const reached = ["src/puzzles/onematch.tsx", "src/lib/arcade/onematchDeal.ts", "src/lib/arcade/onematch.ts", "src/lib/arcade/onematch.renderer.ts", "src/lib/duel/onematch.ts"].filter((f) => /onematchBank/.test(readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "")));
+  ok(reached.length === 0, `the bank of Expert boards is read by the server alone (${reached.join(", ")})`);
 }
 
 /* 5. The picture and the thumb. */

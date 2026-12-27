@@ -12,7 +12,7 @@ export function TightFitBoxView() {
   const words = !/^[−-]?\d+$/.test(box.score.text);
   return (
     <div className="cutout-box" data-tightfit-box="" data-still={box.still ? "" : undefined} data-stage={box.stage}>
-      <div className="cutout-steel">
+      <div className="cutout-jade">
         <div className="cutout-glass">
           <strong data-words={words ? "" : undefined}>{box.score.text}</strong>
           <ul>

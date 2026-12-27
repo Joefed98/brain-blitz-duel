@@ -11,11 +11,12 @@
  *   CHECKS_FULL=1 bun scripts/onematch-200-check.ts    250 room seeds a level
  */
 import { ONE_MATCH_LEVEL_SPECS, ONE_MATCH_LEVELS, ONE_MATCH_REV } from "../src/lib/arcade/onematch";
-import { omBoardFault } from "../src/lib/arcade/onematchDeal";
+import { omBankBoard, omBoardFault } from "../src/lib/arcade/onematchDeal";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { decodeOneMatchRun, encodeOneMatchRun, type OneMatchPuzzleData } from "../src/lib/duel/onematch";
+import { ONE_MATCH_BANK } from "../src/lib/duel/onematchBank.server";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { oneMatchLog, oneMatchPhoneRun, oneMatchWorst } from "./onematch-run";
 
@@ -44,7 +45,7 @@ for (const level of ONE_MATCH_LEVELS) {
     ok(JSON.stringify(pub.boards) === JSON.stringify(stored.boards), `${at}: the phone gets every board`);
     if (i < 4) ok(JSON.stringify(deal(roomSeed, level)) === JSON.stringify(stored), `${at}: the same room seed deals the same round`);
     stored.boards.forEach((board, n) => {
-      const fault = omBoardFault(board, ONE_MATCH_LEVEL_SPECS[level]);
+      const fault = omBoardFault(board, ONE_MATCH_LEVEL_SPECS[level], n);
       ok(fault === null, `${at}: board ${n + 1} keeps its level's rules (${fault})`);
     });
     const run = oneMatchPhoneRun(pub, oneMatchLog(pub));
@@ -65,6 +66,24 @@ for (const level of ONE_MATCH_LEVELS) {
   }
   ok(at200 === SEEDS, `${level}: ${at200}/${SEEDS} room deals reach 200`);
   console.log(`  onematch ${level}: ${at200}/${SEEDS} room deals reach 200 through gradeAnswer`);
+}
+
+// Expert is dealt from a bank, so every board it can ever deal is proved, in each of its four mirrored forms.
+{
+  const spec = ONE_MATCH_LEVEL_SPECS.expert;
+  const base = deal(0x0e11, "expert");
+  const most = Math.max(...ONE_MATCH_BANK.map((lines) => lines.length));
+  let rounds = 0;
+  let clear = 0;
+  for (let i = 0; i < most; i++)
+    for (let mirror = 0; mirror < 4; mirror++) {
+      const stored: OneMatchPuzzleData = { ...base, boards: ONE_MATCH_BANK.map((lines) => omBankBoard(lines[i % lines.length]!, spec, mirror)) };
+      const g = gradeAnswer(stored as PuzzleData, oneMatchPhoneRun(stored, oneMatchLog(stored)).answer, LEFT);
+      rounds++;
+      if (g.score === 200 && g.isCorrect && stored.boards.every((b, n) => omBoardFault(b, spec, n) === null)) clear++;
+    }
+  ok(clear === rounds, `expert: ${clear} of ${rounds} rounds of the bank reach 200`);
+  console.log(`  onematch expert: all ${ONE_MATCH_BANK.reduce((n, l) => n + l.length, 0)} boards of the bank in 4 forms each, ${clear}/${rounds} rounds reach 200`);
 }
 
 // An event out of range is refused (rejectInvalidInputs): the run earns nothing.
