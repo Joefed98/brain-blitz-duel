@@ -94,6 +94,11 @@ export const CHALLENGE_START_LIMIT: RateLimit = { bucket: "challenge-start", max
 export const CHALLENGE_LIST_LIMIT: RateLimit = { bucket: "challenge-list", max: 60, windowSeconds: 600 };
 /** A room round's live word and move checks: 1,500 per 10 minutes per user (as practice's per address). */
 export const ROOM_CHECK_LIMIT: RateLimit = { bucket: "room-check", max: 1500, windowSeconds: 600 };
+/**
+ * A round's play sent while it runs (fairPlay.functions.ts; matches dealt with fairRev): 1,500 per 10 minutes per user. A
+ * phone sends about one every 2.5 s, two a second in a round's last 10 s.
+ */
+export const PLAY_COMMIT_LIMIT: RateLimit = { bucket: "play-commit", max: 1500, windowSeconds: 600 };
 /** Lobby colour and icon changes: 60 per 10 minutes per user. */
 export const PLAYER_LOOK_LIMIT: RateLimit = { bucket: "player-look", max: 60, windowSeconds: 600 };
 /**

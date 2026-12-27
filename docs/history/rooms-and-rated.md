@@ -785,12 +785,18 @@
   result or message changed): who each chat message is for is worked out on the server (`chatAudience.server.ts`,
   `room_messages.audience`): private rooms type for everyone (Joe, 26 Dec 2026) and a newcomer reads nothing typed before they
   came, matches with strangers keep the quick phrases; every table's access is granted by operation and new tables start
-  closed; a removal locks the room and ends its TV code, and wrong room codes are counted per network; signing out finishes before a guest shows
-  (`devicePerson.ts`); rooms, joins, chat, starts and emails wait for guards that can't be read; answers asked for through
+  closed; a removal locks the room and ends its TV code, and wrong room codes are counted per network; signing out finishes
+  before a guest shows (`devicePerson.ts`); rooms, joins, chat, starts and emails wait for guards that can't be read; answers asked for through
   "check my moves" are kept on the server and grade the round (`asked_moves`), and a player who left can't move, answer or read
   the game; King of the Hill's answer stays hidden until its week closes (`lockedHillAnswer`) and its seed is secret.
   Migrations `20261226200000` to `20261226200300`. Checks: security-table-access, security-authority, security-door,
   security-room-audience, security-logout, security-outage, security-hill-answer.
+- **Ranked fairness, `fairRev: 1`** (27 Dec 2026; the outside audit's eight shared findings; matches dealt after it only). Play
+  closes on the server's clock, runs must fit their time, match time is the fact that places a game, the phone's history and
+  guesses are held to what the server saw, a match's board is readable from the 3-2-1, and a match avoids boards its players
+  have met. Rules, limits and what is not closed: `docs/rated/fair-play.md`. Migrations `20261227100000_round_play_record.sql`,
+  `20261227110000_round_deal_at_countdown.sql`, `20261227120000_seen_puzzles.sql`. Checks: ranked-fairness-check,
+  fair-commits-check, fair-intro-check. Every room, Daily, challenge and match without the stamp is unchanged.
 
 ## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
 

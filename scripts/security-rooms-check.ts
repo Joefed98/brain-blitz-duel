@@ -440,6 +440,9 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
         const pub = JSON.parse(q(`SELECT (puzzles_public -> ${round - 1})::text FROM public.duel_secrets WHERE duel_id = '${room.id}'`));
         const priv = JSON.parse(q(`SELECT (puzzles_private -> ${round - 1})::text FROM public.duel_secrets WHERE duel_id = '${room.id}'`));
         const answer = await botAnswer(mergePuzzle(pub, priv) as unknown as Record<string, unknown>);
+        // Changed 27 Dec 2026 (the fairness audit's finding 2): the run is sent when it could have been played, two seconds before its time is up.
+        const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+        q(`UPDATE public.duels SET phase_started_at = now() - interval '${puzzleTimeLimitMs(pub) / 1000 - 2} seconds' WHERE id = '${room.id}'`);
         await call(duel.submitAnswerFn, { roomId: room.id, roundNumber: round, answer, msRemaining: 1000, inputType: "touch" }, tok(A1));
         continue;
       }

@@ -23,7 +23,7 @@ const PUBLIC_READS = ["avatar_options", "badges", "catalogue_items", "catalogue_
 /** Tables a signed-in phone (guests included) may read, under the policies tested below: SELECT and nothing else. */
 const SIGNED_IN_READS = [
   "card_badges", "card_titles", "coin_ledger", "coin_wallets", "consumable_balances", "consumable_ledger", "daily_streak_freezes",
-  "duel_round_puzzles", "friend_invite_links", "friend_settings", "gem_unlocks", "inventory_items", "loadout_slots", "loadouts",
+  "duel_round_briefs", "duel_round_puzzles", "friend_invite_links", "friend_settings", "gem_unlocks", "inventory_items", "loadout_slots", "loadouts",
   "notification_settings", "player_badges", "practice_challenge_progress", "profiles", "push_subscriptions", "round_results",
   "shop_wishlist", "tournament_entries", "tournament_events", "tournament_prizes", "tournament_reminders", "tournament_results",
   "tournament_trophies",
@@ -36,7 +36,7 @@ const COLUMN_WRITES = ["notification_settings INSERT", "notification_settings UP
 /** Functions a signed-in phone may call: the ones the policies ask, and the caller's own public id. None signed out. */
 const SIGNED_IN_FUNCTIONS = [
   "async_board_open", "can_read_room_chat", "can_read_room_message", "duel_round_ended", "has_duel_seat", "is_duel_participant", "my_duel_slot", "my_public_id",
-  "room_game_index", "room_topic_allowed",
+  "room_game_index", "room_topic_allowed", "round_play_open",
 ];
 
 const TABLE_OPS = "ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']";
