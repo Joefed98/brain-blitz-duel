@@ -397,6 +397,11 @@ M["hover"] = [ellipse(8, 13, 6.4, 2.4), "M4.6 11.6A3.4 3.4 0 0 1 11.4 11.6Z", rr
 # Touchdown: the saucer coming down on its legs, the burn under it, over the pad.
 M["touchdown"] = [ellipse(12, 9.4, 9, 2.9), "M7.4 7.6A4.6 4.6 0 0 1 16.6 7.6Z", cap(6.6, 12, 4.8, 16, .9), cap(17.4, 12, 19.2, 16, .9),
                   poly((10.2, 13), (13.8, 13), (12, 17.6)), rr(1.8, 19, 20.4, 2.8, .7)]
+# Fragile: a glass globe cracked by a bolt, up over the spikes.
+M["fragile"] = [eo(circ(12, 8.9, 7.3), poly((13.6, 3.4), (8.6, 9.6), (11.6, 9.6), (10.2, 14.4), (15.6, 7.9), (12.5, 7.9))),
+                poly((1.8, 22.2), (4.3, 17.4), (6.8, 22.2)), poly((6.9, 22.2), (9.4, 18.4), (11.9, 22.2)), poly((12.1, 22.2), (14.6, 18.4), (17.1, 22.2)), poly((17.2, 22.2), (19.7, 17.4), (22.2, 22.2))]
+# Bring It Down: three towers, each leaning on the next, the last one flat over its rubble.
+M["bringdown"] = [rbox(5, 12.4, 4.6, 17.6, 0), rbox(12.3, 13.6, 4.6, 15.6, 24), rbox(18.2, 18.2, 3.8, 9, 62), rr(1.6, 21, 20.8, 1.5, .5)]
 # Gold Rush: the drill rig nose down, its bit's turns, a nugget either side.
 M["goldrush"] = [rr(6.4, 1.8, 11.2, 7.4, 1.4), poly((7.4, 10.2), (16.6, 10.2), (15.6, 12.8), (8.4, 12.8)), poly((8.9, 13.8), (15.1, 13.8), (14.1, 16.4), (9.9, 16.4)),
                  poly((10.4, 17.4), (13.6, 17.4), (12, 22.4)), poly((2.2, 18.6), (4.2, 16.2), (7, 17.4), (6.8, 20.6), (3.6, 21.4)),

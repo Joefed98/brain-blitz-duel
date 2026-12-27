@@ -29,6 +29,7 @@ export const REVEAL_ARCADE_HUES: Readonly<Record<string, number>> = {
   puckrush: 214, // the arena table's deep blue
   vertigo: 268, // the dusk sky's violet
   outpost: 250, // the outpost's violet rock
+  bringdown: 38, // the night city's gold and fire
   balltrack: 28, // orange marble run
   bastion: 14, // Iron Wall's fire
   beat: 288, // Tempo's violet stage

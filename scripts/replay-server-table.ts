@@ -58,6 +58,8 @@ import { replayRummyRun } from "../src/lib/duel/rummy";
 import { replayReactorRun } from "../src/lib/duel/reactor";
 import { replayStormRun } from "../src/lib/duel/storm";
 import { replayTouchdownRun } from "../src/lib/duel/touchdown";
+import { replayBringdownRun } from "../src/lib/duel/bringdown";
+import { replayFragileRun } from "../src/lib/duel/fragile";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import { replayGoldrushRun } from "../src/lib/duel/goldrush";
@@ -108,6 +110,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // The Storm (22 Dec 2026): on the stored level and stormRev.
   storm: (p, a) => replayStormRun(p.seed, a, (p as { level?: Level | null }).level, undefined, (p as { stormRev?: number | null }).stormRev),
   // Follow's eight more (24 Dec 2026): on the stored level and stamp.
+  fragile: (p, a) => replayFragileRun(p.seed, a, p.level),
+  bringdown: (p, a) => replayBringdownRun(p.seed, a, p.level),
   touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),

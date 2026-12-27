@@ -193,6 +193,8 @@ export const OUTCOMES = {
     readFrom: "phone score",
   },
   touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
+  fragile: { win: "every globe is through the ring or gone, with fewer than four broken", losses: ["clock", "broken"] },
+  bringdown: { win: "every tower of all five blocks is down", losses: ["clock", "charges"] },
   blockfall: {
     win: "the run scores 150 or more",
     losses: ["clock", "entry"],

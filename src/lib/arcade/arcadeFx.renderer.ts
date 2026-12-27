@@ -304,6 +304,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   goldrush: { fill: "#FFD84A", outline: "#0A0610" },
   // Touchdown (Retro, Dec 2026): pad-lamp gold on the pixel night.
   touchdown: { fill: "#FFD84A", outline: "#03021A" },
+  // Bring It Down (Strategy, 27 Dec 2026): the chain's gold on the night city.
+  bringdown: { fill: "#FFD45E", outline: "#060A18" },
   // The Divide (Joulz, Dec 2026): pale gold on the smoked glass.
   divide: { fill: "#F6E2AB", outline: "#06080F" },
 };

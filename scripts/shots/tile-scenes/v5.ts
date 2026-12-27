@@ -46,7 +46,7 @@ export function isV5(type: string): boolean {
 }
 
 /** Puzzle games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as every arcade game does. */
-export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot", "landing"]);
+export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot", "landing", "fragile"]);
 
 /** The field: the game's own world (every arcade game, and OWN_WORLD) or its category's lit field. */
 export function ownWorld(type: string): boolean {
@@ -205,6 +205,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   blockfall: { top: 4, zoom: 1 },
   goldrush: { top: 4, zoom: 1 },
   touchdown: { top: 4, zoom: 1 },
+  bringdown: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
   bubble: { top: 4, zoom: 1 },
   beat: { top: 4, zoom: 1 },

@@ -1773,3 +1773,15 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
+
+## Fragile and Bring It Down (27 Dec 2026): `fragileRev` 1, `bringdownRev` 1
+
+Two games Joe chose from the idea rounds (#986, #1005), 2D canvas, both in a 390 × 700 world. **Fragile** (`fragile`, Speed: a real-time run
+in a puzzle category, as Landing Lights) and **Bring It Down** (`bringdown`, Strategy). Sims `src/lib/arcade/{fragile,bringdown}.ts`,
+rounds `src/lib/duel/{fragile,bringdown}.ts`, proved deals `src/lib/duel/{fragile,bringdown}Deal.server.ts` (200 seeds a level,
+`scripts/fragile-bringdown-deal.ts`), players `scripts/{fragile,bringdown}-player.ts`, pictures `public/action/{fragile,bringdown}/`
+(built from `docs/design/new-games-f-dec27/blender/`), renderers `src/lib/arcade/{fragile,bringdown}.renderer.ts` with the shared light
+kit `lightKit.renderer.ts`, stages `src/puzzles/{fragile,bringdown}.tsx`, boxes `src/puzzles/lightBoxes.tsx`. The one new input piece is
+`src/puzzles/thumbField.ts`: a thumb anywhere on the play area, mapped through the renderer's own fit. Checks: fragile-check,
+bringdown-check, their arcade-standard-check and self-replay entries. Rules, levels and bands: `docs/arcade-standard/fragile.md`,
+`docs/arcade-standard/bringdown.md`. The star total goes to 327 (`20261227130000_fragile_bringdown_star_total.sql`).

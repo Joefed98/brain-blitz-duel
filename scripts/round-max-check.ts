@@ -160,6 +160,9 @@ const RAISED: PuzzleType[] = [
   "goldrush",
   // Touchdown (19 Dec 2026, docs/arcade-standard/touchdown.md): the lander, born on the standard.
   "touchdown",
+  // Fragile and Bring It Down (27 Dec 2026, docs/arcade-standard/fragile.md, bringdown.md; pre-approved: follows from adding the games).
+  "fragile",
+  "bringdown",
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "divide",
 ];

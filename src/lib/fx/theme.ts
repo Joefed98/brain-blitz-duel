@@ -163,6 +163,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // Swerve (back from retirement) and Touchdown fly: Orbit's bed. Downhill and Slipstream race: Junction's bed. Gold Rush: Blockzone's bed.
   swerve: "music_orbit",
   touchdown: "music_orbit",
+  // Bring It Down (27 Dec 2026): no track of its own yet; it borrows Iron Wall’s bed.
+  bringdown: "music_bastion",
   downhill: "music_junction",
   slipstream: "music_junction",
   goldrush: "music_blockfall",

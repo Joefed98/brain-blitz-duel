@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-341 challenges over 120 games. 34 of them, on the 12 retired games, are
+347 challenges over 122 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-256 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+258 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -366,6 +366,14 @@ challenges never count. How the checks read a run:
 | Colour perfect | Get all 20 cards right. | Classic | Full set | finish, `right` ≥ 20 |  | `truecolours.colour-perfect` |
 | Quick on the uptake | Finish, averaging under 700 ms a card. | Classic | Speed | finish, `reactionAvgMs` < 700 |  | `truecolours.quick-on-the-uptake` |
 | True to type | Get all 20 cards right on Hard. | Hard | Clean | finish, `right` ≥ 20 | ● | `truecolours.true-to-type` |
+
+#### Fragile (`fragile`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Full house of glass | Send every globe through the ring. | Classic | Finish | `won` = 1, `banked` ≥ `globes` |  | `fragile.full-house-of-glass` |
+| Handle with care | Bank every globe without breaking one. | Classic | Clean | `banked` ≥ `globes`, `broken` = 0 |  | `fragile.handle-with-care` |
+| Juggling act | Keep five up for four seconds on Hard. | Hard | Max-out | line “All up at once” = 40 of 40 |  | `fragile.juggling-act` |
 
 #### Landing Lights (`landing`)
 
@@ -960,6 +968,14 @@ challenges never count. How the checks read a run:
 | No falls | Finish all three mazes without a marble falling. | Classic | Clean | line “Mazes” = 170 of 170, `falls` = 0 |  | `tilt.no-falls` |
 | Par four | Beat par time in all three mazes. | Classic | Par | line “Par times” = 30 of 30 |  | `tilt.par-four` |
 | Marble madness | Finish all four Hard mazes within 58 s. | Hard | Speed | line “Mazes” = 170 of 170, `endedSeconds` ≤ 58 | ● | `tilt.marble-madness` |
+
+#### Bring It Down (`bringdown`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Falling into place | Bring down every tower. | Classic | Finish | `won` = 1 |  | `bringdown.falling-into-place` |
+| Demolition expert | Take all five blocks with one charge each. | Classic | Max-out | `oneCharge` ≥ 5 |  | `bringdown.demolition-expert` |
+| Good neighbours | Bring down every tower on Hard and hit no homes. | Hard | Clean | `won` = 1, `homesHit` = 0 |  | `bringdown.good-neighbours` |
 
 #### Outpost (`outpost`)
 

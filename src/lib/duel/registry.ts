@@ -68,6 +68,8 @@ import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
+import { bringdownPuzzle } from "@/puzzles/bringdown";
+import { fragilePuzzle } from "@/puzzles/fragile";
 import { dividePuzzle } from "@/puzzles/divide";
 import { reactorPuzzle } from "@/puzzles/reactor";
 import { outpostPuzzle } from "@/puzzles/outpost";
@@ -224,6 +226,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   reactor: reactorPuzzle,
   // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).
   outpost: outpostPuzzle,
+  // Bring It Down (Strategy, 27 Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/bringdown.md).
+  bringdown: bringdownPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,
@@ -304,6 +308,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   truecolours: trueColoursPuzzle,
   // Landing Lights (Dec 2026): an Attention game on the arcade engine (arcadeRun), born on the arcade standard.
   landing: landingPuzzle,
+  // Fragile (27 Dec 2026): a Speed game on the arcade engine (arcadeRun), born on the arcade standard (docs/arcade-standard/fragile.md).
+  fragile: fragilePuzzle,
   // Codebreaker (Logic, Dec 2026), born on the scoring standard (codebreakerRev 1).
   codebreaker: codebreakerPuzzle,
   // Blueprint (Pattern, Dec 2026), born on the scoring standard (blueprintRev 1).

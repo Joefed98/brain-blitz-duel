@@ -131,6 +131,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     commonground: attentionPlayDealt() ? COMMON_GROUND_PLAY_INTRO : "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
     cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
+    fragile: "Send every globe through the ring, keep plenty up at once and break none. Up to {max}.",
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
@@ -209,6 +210,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     vertigo: "Score the distance you roll: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
     alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
+    bringdown: "Bring down every tower, one charge a block, homes safe, and be quick. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",

@@ -2120,6 +2120,40 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("goldrush"),
     },
     // Touchdown (Retro, touchdownRev 2, 22 Dec 2026; docs/arcade-standard/touchdown.md): turn, thrust, land; one tank; the levels.
+    // Fragile (fragileRev 1, 27 Dec 2026) and Bring It Down (bringdownRev 1): the arcade standard's parts, from LIVE_BANDS.
+    fragile: {
+      goal: "Keep the globes up until they’re full, then send each one through the ring.",
+      how: [
+        { action: "Touch a globe", detail: "to flick it up. A quick swipe up sends it higher, and the way you swipe is the way it goes." },
+        { action: "In the air they charge.", detail: "The more you have up, the faster they all fill. Flick the next one off the stand whenever you dare." },
+        { action: "A gold globe is full:", detail: "flick it up through the moving gold ring." },
+        { action: "The spikes break glass.", detail: "Four breaks end the run." },
+        { action: "The glow on the floor", detail: "shows where a falling globe will land, brighter as it nears.", helpOnly: true },
+        { action: "Full globes pass through the others.", detail: "Globes still filling knock together, and a hard knock cracks one; a second breaks it.", helpOnly: true },
+        { action: "A tap", detail: "pops a globe up a little. Only a swipe reaches the ring.", helpOnly: true },
+        { action: "The number at the top", detail: "is how many are up. It turns gold when that’s enough for All up at once.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 14 globes, a wide slow ring and three up at once; Normal 18 and four; Hard 22 and five, and a gold globe fades after 5 seconds; Expert 25, a narrow quick ring, and five heavy globes that fall faster.", helpOnly: true },
+        { action: "The same globes and ring", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("fragile"),
+    },
+    bringdown: {
+      goal: "Bring down every tower in five blocks, with one charge a block if you can.",
+      how: [
+        { action: "Swipe a tower", detail: "to plant a charge and topple it that way. It falls as far as it is tall." },
+        { action: "What it hits starts to rock.", detail: "Swipe a rocking tower before its gold ring runs out: that costs no charge." },
+        { action: "The white arrow", detail: "is the way it leans. Swipe with the lean and it reaches farther, over a wide road." },
+        { action: "Leave the green homes standing.", detail: "" },
+        { action: "The last tower standing", detail: "in a block comes down by itself once it is hit.", helpOnly: true },
+        { action: "If a ring runs out,", detail: "that tower settles and needs a new charge.", helpOnly: true },
+        { action: "Steel towers", detail: "are braced: no charge will start them. Only another tower can.", helpOnly: true },
+        { action: "You get a charge back", detail: "for each block you clear.", helpOnly: true },
+        { action: "Plan the whole chain first.", detail: "There’s always a line that takes every tower in the block with one charge.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has small blocks and slow towers; Normal adds homes and wide roads; Hard adds steel and one charge fewer; Expert has up to 13 towers a block, more steel, and roads only a lean will cross.", helpOnly: true },
+        { action: "The same city", detail: "for everyone.", helpOnly: true },
+      ],
+      score: liveStdHelp("bringdown"),
+    },
     touchdown: {
       goal: "Land on every lunar pad in order with fuel to spare.",
       how: [
@@ -3294,6 +3328,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pool: { goal: "Pot your spots or stripes, then the black.", how: "Drag to aim, pull the cue back, push it through." },
   curling: { goal: "Stop your stones nearer the centre than the reds.", how: "Push up to throw, then swipe ahead to brush." },
   blockfall: { goal: "Clear rows, and make the rest fall into more.", how: "Drag to move, tap to turn." },
+  fragile: { goal: "Fill every globe, then send it through the ring.", how: "Flick globes up. Send the gold ones through the ring." },
+  bringdown: { goal: "Bring down every tower in five blocks.", how: "Swipe a tower to topple it into the next." },
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Left thumb turns. Hold the flame to burn." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },
   cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },

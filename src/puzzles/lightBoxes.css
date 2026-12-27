@@ -1,0 +1,141 @@
+/* The performance boxes of Fragile (a glass globe with a gold cap) and Bring It Down (a tower at night), Dec 2026. The object
+   is a baked picture; every length on it is a share of the picture's own px, so the whole box keeps its shape on any screen. */
+.light-box {
+  --u: min(1px, calc(100vw / var(--box-w)), calc((100dvh - 60px) / var(--box-h)));
+  position: relative;
+  width: calc(var(--u) * 380);
+  font-family: var(--jz-font);
+  color: #ffffff;
+}
+.light-box[data-game="fragile"] {
+  --box-w: 386;
+  --box-h: 516;
+  height: calc(var(--u) * 510);
+}
+.light-box[data-game="bringdown"] {
+  --box-w: 380;
+  --box-h: 642;
+  height: calc(var(--u) * 640);
+}
+.light-box > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The window's own dark, so the figures read over the finish behind it. */
+.light-box[data-game="fragile"]::before {
+  position: absolute;
+  left: calc(var(--u) * 9);
+  top: calc(var(--u) * 139);
+  width: calc(var(--u) * 362);
+  height: calc(var(--u) * 362);
+  border-radius: 50%;
+  background: rgba(5, 9, 34, 0.9);
+  content: "";
+}
+.light-box > div {
+  position: absolute;
+  left: calc(var(--u) * 74);
+  width: calc(var(--u) * 232);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.light-box[data-game="fragile"] > div {
+  top: calc(var(--u) * 183);
+}
+.light-box[data-game="bringdown"] > div {
+  top: calc(var(--u) * 176);
+}
+.light-box strong {
+  display: grid;
+  height: calc(var(--u) * 84);
+  place-items: center;
+  color: #ffe6b0;
+  font-size: calc(var(--u) * 82);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  text-shadow: 0 0 calc(var(--u) * 26) rgba(255, 190, 90, 0.45);
+}
+.light-box[data-game="bringdown"] strong {
+  color: #ffd0a0;
+  text-shadow: 0 0 calc(var(--u) * 26) rgba(255, 140, 60, 0.55);
+}
+.light-box strong[data-words] {
+  font-size: calc(var(--u) * 30);
+  text-align: center;
+}
+.light-box ul {
+  width: 100%;
+  margin-top: calc(var(--u) * 11);
+}
+.light-box[data-game="bringdown"] ul {
+  margin-top: calc(var(--u) * 6);
+}
+.light-box li {
+  display: flex;
+  height: calc(var(--u) * 25);
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 8);
+  font-size: calc(var(--u) * 15);
+  font-weight: 600;
+  line-height: 1;
+}
+.light-box li b {
+  color: #ffe6b0;
+  font-size: calc(var(--u) * 18);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.light-box[data-game="bringdown"] li b {
+  color: #ffd0a0;
+}
+.light-box li[data-fact] b {
+  font-size: calc(var(--u) * 14);
+}
+.light-box li small {
+  margin-left: calc(var(--u) * 4);
+  color: #aab3d2;
+  font-size: max(12px, calc(var(--u) * 13));
+  font-weight: 600;
+}
+.light-box li[data-empty] small {
+  visibility: hidden;
+}
+.light-box p {
+  display: grid;
+  min-height: calc(var(--u) * 32);
+  place-items: center;
+  font-size: calc(var(--u) * 14);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.light-box button {
+  width: calc(var(--u) * 172);
+  height: max(44px, calc(var(--u) * 44));
+  border-radius: calc(var(--u) * 12);
+  background: linear-gradient(180deg, #f0d595, #d2ac5e);
+  color: var(--jz-on-gold);
+  font-size: calc(var(--u) * 17);
+  font-weight: 800;
+}
+.light-box[data-arriving]:not([data-still]) {
+  animation: light-box-in 520ms cubic-bezier(0.2, 0.9, 0.3, 1.08) both;
+}
+.light-box[data-game="bringdown"][data-arriving]:not([data-still]) {
+  animation-name: light-box-up;
+}
+@keyframes light-box-in {
+  from { opacity: 0; transform: translateY(-46px) scale(0.94); }
+}
+@keyframes light-box-up {
+  from { opacity: 0; transform: translateY(90px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .light-box { animation: none !important; }
+}

@@ -133,6 +133,8 @@ import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./go
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
+import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
+import { decodeFragileRun, replayFragileRun } from "./fragile";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
@@ -2390,6 +2392,71 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeGoldrushRun(answer).events.length,
         claimedScore: decodeGoldrushRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Fragile (Speed, fragileRev 1, 27 Dec 2026): the touch log replayed on the stored seed and level.
+    case "fragile": {
+      const replayStart = performance.now();
+      const run = replayFragileRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.won;
+      correctCount = run.banked;
+      errors = run.broken;
+      score = run.score;
+      const sent = decodeFragileRun(answer);
+      extraDetail = {
+        fragileRev: puzzle.fragileRev,
+        banked: run.banked,
+        globes: run.globes,
+        broken: run.broken,
+        heldTenths: run.heldTenths,
+        most: run.most,
+        why: run.why,
+        won: run.won,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026): the swipe log replayed on the stored seed and level.
+    case "bringdown": {
+      const replayStart = performance.now();
+      const run = replayBringdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.won;
+      correctCount = run.down;
+      errors = run.homesHit;
+      score = run.score;
+      const sent = decodeBringdownRun(answer);
+      extraDetail = {
+        bringdownRev: puzzle.bringdownRev,
+        down: run.down,
+        towers: run.towers,
+        charges: run.charges,
+        oneCharge: run.oneCharge,
+        homesHit: run.homesHit,
+        best: run.best,
+        why: run.why,
+        won: run.won,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

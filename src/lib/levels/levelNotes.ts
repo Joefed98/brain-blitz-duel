@@ -16,6 +16,16 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     hard: "Hard: a narrower, quicker course with sharper turns, two sliding platforms and tiles in a turn.",
     expert: "Expert: the narrowest and quickest course, the sharpest turns, the most weak tiles, the longest gap and three splits.",
   },
+  fragile: {
+    easy: "Easy: 14 slower globes, a wide ring that barely moves, and three up at once is enough.",
+    hard: "Hard: 22 globes, five up at once, a quicker ring, and a gold globe fades after 5 seconds.",
+    expert: "Expert: 25 globes, the narrowest ring at its quickest, and five banded globes that fall faster.",
+  },
+  bringdown: {
+    easy: "Easy: small blocks, slow rocking towers and only two homes.",
+    hard: "Hard: bigger blocks, steel towers no charge will start, and two charges to begin with.",
+    expert: "Expert: up to 13 towers a block, more steel, the quickest rings, and roads only a lean will cross.",
+  },
   outpost: {
     easy: "Easy: six waves of grunts and runners, one road at a time.",
     hard: "Hard: ten waves on both roads, with armour and flyers that ignore the road.",

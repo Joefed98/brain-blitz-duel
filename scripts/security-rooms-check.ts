@@ -400,7 +400,7 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
       const type = String(puzzle["type"]);
       // Approved 24 Dec 2026: the band bots can't play these three as rooms deal them now, so each plays its own proof run.
       if (type === "hover") return (await import("./hoverRace-oracle")).hoverRaceOracleRun(Number(puzzle["seed"]), "normal")?.raw ?? "";
-      if (type === "goldrush" || type === "touchdown") return (await (await import("./challenge-kits")).kitAnswer(puzzle as never, "best", Number(puzzle["seed"])))?.answer ?? "";
+      if (type === "goldrush" || type === "touchdown" || type === "fragile" || type === "bringdown") return (await (await import("./challenge-kits")).kitAnswer(puzzle as never, "best", Number(puzzle["seed"])))?.answer ?? "";
       const spec = GAMES.find((g) => g.type === type);
       const botFile = new URL(`./arcade-skill-bands/bots/${type}.ts`, import.meta.url);
       if (!spec || !existsSync(botFile)) return "";
