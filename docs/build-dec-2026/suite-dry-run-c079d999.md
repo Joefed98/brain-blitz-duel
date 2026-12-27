@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `c079d999`. Quick (normal) depth, `bun scripts/run-checks.ts --json`, 20 entries at a time.
 
-**So far 100 of 311 entries: 90 pass, 10 fail, 0 timeout.**
+**So far 128 of 311 entries: 108 pass, 20 fail, 0 timeout.**
 
 ## This pass
 
@@ -24,22 +24,32 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | skyline-overhaul-check.ts | fail | 28 s | FAIL: 3 of 1902 High Rise overhaul checks | 1 of 1895; only the summary read. Not confirmed. | listed there as fixed | same first line |
 | room-settings-check.tsx | fail | 12 s | FAIL older rooms deal exactly as before (digest 1c2936398f67, recorded d613740eaf5d) | A pinned digest of what older rooms deal no longer matches (got 1c2936398f67, recorded d613740eaf5d). Either a new game changed the digest or older deals changed; CLAUDE.md rule 2 makes this worth checking first. Not settled. | no | failed, differently |
 | score-row-other-check.tsx | fail | 1 s | FAIL the games with more than four parts all go through "Other" (3) | 1 of 506: the list of games with an "Other" chip differs. Not confirmed. | still failing there | same first line |
-| arcade-device-bottom-check.ts@1/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: onebolt's layout pass); stopping its browser and dev server | The check stalled for 270 s at One Bolt's layout pass. It failed differently before; a real hang on One Bolt's screen or this container being slow. Not settled. | still failing there | failed, differently |
+| arcade-device-bottom-check.ts@1/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: onebolt's layout pass); stopping its browser and dev server | Last step: One Bolt. The part did not finish inside its 270 s limit. Three parts of this check did the same, each at a different game, so it reads as the parts now being too big for this container (more games) rather than one hung screen. Not settled. | still failing there | failed, differently |
+| arcade-device-bottom-check.ts@2/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: downhill's layout pass); stopping its browser and dev server | Last step: Downhill. The part did not finish inside its 270 s limit. Three parts of this check did the same, each at a different game, so it reads as the parts now being too big for this container (more games) rather than one hung screen. Not settled. | still failing there | failed, differently |
+| beat-hold-browser-check.tsx | fail | 51 s | FAIL practice solve: the beat is drawn over the still, bright board | In practice and room, solved and unfinished, the beat is not drawn over a still, bright board. All four cases fail, so reads as a real change to the reveal beat or a check left behind by it. Not settled. | no | failed, differently |
+| arcade-play-check.ts@4/5 | fail | 583 s | FAIL burst      runs  1 · ticks  950 · timer 90→75 s · frame 16.7 ms (baseline 16.7) · max step 11.5 px/tick (ball0 at tick 881) | Fission: the control is not between the arena and the bottom edge at 375x667, 390x700 and 390x844. Same area as the Fission controls finding on 580bb7ee; reads as a real layout fault, worth a phone test. | no | failed, differently |
+| arcade-lowend-check.ts | fail | 196 s | FAIL: arcade low-end: 1 problem(s) | A page wait ran out at 90 s; likely slowness here, but the same game failing again would point to a real fault. Not confirmed. | no | same first line |
+| arcade-device-bottom-check.ts@3/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: slipstream's layout pass); stopping its browser and dev server | Last step: Slipstream. The part did not finish inside its 270 s limit. Three parts of this check did the same, each at a different game, so it reads as the parts now being too big for this container (more games) rather than one hung screen. Not settled. | still failing there | failed, differently |
+| bottom-clearance-check.ts@6/8 | fail | 368 s | FAIL swapword (Swapword): 1 problem(s) | Swapword at 390x844 with a home bar: the bottom strip steps from #13302f to #112d2d at y=798. A faint visible seam, if the check is right. | no | failed, differently |
+| celebrations-check.tsx | fail | 217 s | FAIL: 6 of 92 browser checks failed | 1 of 91 browser checks; only the summary read. Not confirmed. | no | same first line |
+| fission-repeat-check.ts | fail | 63 s | FAIL: 10 problems | 3 problems; only the summary read. Not confirmed. | no | same first line |
+| app-shell-check.ts | fail | 121 s | 59155 \|   if (error.error.name === "TimeoutError") | Playwright threw a timeout while reading a value; likely slowness here. Not confirmed. | still failing there | same first line |
+| reveal-beat-check.ts | fail | 59 s | FAIL Box Six 390x844: the settled board is main's size ({"w":324,"h":324,"rMin":7.5600000000000005}, main {"sw":358,"sh":576,"w":328,"h":328,"boards":1,"rMin":7.14,"rMax":7.42}) | Box Six settled board is 324 px against main's 328 (1 of 3781). Not confirmed. | no | same first line |
 
 ## Ten slowest checks
 
 | Check | Result | Time |
 | --- | --- | --- |
+| arcade-play-check.ts@4/5 | fail | 583 s |
+| arcade-play-check.ts@3/5 | pass | 552 s |
 | arcade-play-check.ts@1/5 | pass | 517 s |
 | arcade-play-check.ts@2/5 | pass | 501 s |
-| arcade-device-bottom-check.ts@1/8 | fail | 271 s |
-| pattern-overhaul-push-levels-check.ts | pass | 228 s |
-| d3-attention-ladder-check.ts | pass | 132 s |
-| attention-redesign-ladder-check.ts@1/3 | pass | 130 s |
-| pattern-redesign-unblock-check.ts | pass | 121 s |
-| d6-strategy-levels-check.ts | pass | 103 s |
-| deal-identity-check.ts@4/4 | fail | 80 s |
-| attention-levels-check.ts | pass | 77 s |
+| safe-area-screens-check.tsx | pass | 394 s |
+| bottom-clearance-check.ts@7/8 | pass | 373 s |
+| bottom-clearance-check.ts@6/8 | fail | 368 s |
+| bottom-clearance-check.ts@8/8 | pass | 355 s |
+| bottom-clearance-check.ts@4/8 | pass | 350 s |
+| bottom-clearance-check.ts@3/8 | pass | 337 s |
 
 ## Every check by name
 
@@ -145,3 +155,31 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | arcade-play-check.ts@1/5 | pass | 516.7 s |
 | arcade-device-bottom-check.ts@1/8 | fail | 271.0 s |
 | arcade-play-check.ts@2/5 | pass | 501.1 s |
+| arcade-device-bottom-check.ts@2/8 | fail | 271.0 s |
+| arcade-play-check.ts@3/5 | pass | 552.4 s |
+| beat-hold-browser-check.tsx | fail | 50.8 s |
+| arcade-play-check.ts@4/5 | fail | 582.8 s |
+| safe-area-screens-check.tsx | pass | 394.0 s |
+| arcade-lowend-check.ts | fail | 195.7 s |
+| bottom-clearance-check.ts@1/8 | pass | 334.3 s |
+| bottom-clearance-check.ts@2/8 | pass | 335.6 s |
+| arcade-device-bottom-check.ts@6/8 | pass | 172.1 s |
+| arcade-room-practice-check.ts@2/3 | pass | 191.3 s |
+| bottom-clearance-check.ts@3/8 | pass | 337.4 s |
+| arcade-device-bottom-check.ts@7/8 | pass | 171.1 s |
+| arcade-room-practice-check.ts@3/3 | pass | 197.7 s |
+| bottom-clearance-check.ts@4/8 | pass | 349.8 s |
+| arcade-device-bottom-check.ts@8/8 | pass | 202.3 s |
+| arcade-device-bottom-check.ts@3/8 | fail | 271.0 s |
+| countdown-preview-check.ts@1/2 | pass | 143.6 s |
+| bottom-clearance-check.ts@6/8 | fail | 367.8 s |
+| bottom-clearance-check.ts@7/8 | pass | 373.0 s |
+| bottom-clearance-check.ts@8/8 | pass | 354.7 s |
+| celebrations-check.tsx | fail | 217.4 s |
+| room-extras-check.ts | pass | 198.5 s |
+| fission-repeat-check.ts | fail | 63.3 s |
+| app-shell-check.ts | fail | 121.2 s |
+| moments-intro-check.ts | pass | 167.8 s |
+| cards-offline-stamps-check.ts | pass | 4.9 s |
+| landscape-check.ts | pass | 290.6 s |
+| reveal-beat-check.ts | fail | 58.6 s |
