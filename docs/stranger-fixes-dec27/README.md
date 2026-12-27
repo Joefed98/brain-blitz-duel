@@ -27,3 +27,27 @@ Nothing moves between players, as before. What was lost was the way back: a gues
 ## The checks
 
 `scripts/stranger-fixes-check.ts` holds the rules; `scripts/screens/stranger-fixes.ts` puts the new screens through theme-check and no-wrap-check. The lines waiting for Joe's yes are in `check-lines.md`.
+
+## Accounts made at 13 to 17 before this
+
+They are not removed, locked or changed. They sign in and play as before, under the under-18 rules that were already there. No new account can be made under 18. If a phone was refused for its age, signing in to an existing account on it still works.
+
+This only counts them (read-only; run it in the Supabase SQL editor):
+
+```sql
+SELECT count(*) AS under_18_accounts
+FROM public.profiles
+WHERE date_of_birth > ((now() AT TIME ZONE 'Europe/London')::date - interval '18 years')::date;
+```
+
+What happens to them is Joe's choice.
+
+## Findings left as they are
+
+| Finding | Why |
+|---|---|
+| 14, reports can silence the wrong person | Not among the ten. The automatic mute's numbers are a moderation decision |
+| 15, a kept name refused later | Not among the ten |
+| 19 and 20, notification choices | Not among the ten; notifications are for two testers only |
+| 21 and 22, the shop and the pass | Not among the ten; both are switched off for strangers |
+| 23, stale friends and social screens | Not among the ten |
