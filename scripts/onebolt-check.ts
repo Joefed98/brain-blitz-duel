@@ -15,6 +15,7 @@ import { icos, isin } from "../src/lib/arcade/trig";
 import {
   OB_BOLT_R, OB_BOTTOM, OB_CHARGE, OB_DOME_R, OB_EV, OB_LEFT, OB_POST_R, OB_RIGHT, OB_START_X, OB_START_Y, OB_TOP, OB_BOT_R, OB_UP, ONEBOLT_LEVELS, obBotX, oneboltAdvance, oneboltGameFor, oneboltHalls, oneboltInit, oneboltSelfClears, oneboltStep, type ObBot, type ObState,
 } from "../src/lib/arcade/onebolt";
+import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { ONEBOLT_DEALS, oneboltDealSeed } from "../src/lib/duel/oneboltDeal.server";
 import { replayOneboltRun } from "../src/lib/duel/onebolt";
 import { launchOnly, playAs, proveRun } from "./onebolt-lib";
@@ -27,6 +28,9 @@ const ok = (cond: boolean, label: string) => {
   checks++;
   if (!cond) failures.push(label);
 };
+
+// Practice only (Joe, 27 Dec 2026).
+ok(isPlayable("onebolt") && !isDealt("onebolt") && !isRanked("onebolt"), "One Bolt is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 const FULL = process.env["CHECKS_FULL"] === "1";
 const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.trunc(xs.length / 2)]!;

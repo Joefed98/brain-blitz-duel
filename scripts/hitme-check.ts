@@ -14,6 +14,7 @@
 import {
   HITME_LEVELS, HM_EV, HM_JAM, HM_LANES, HM_LINE, HM_PACKS, HM_RUN_TICKS, HM_SWING_FROM, HM_TOP, hitmeAdvance, hitmeDeal, hitmeGameFor, hitmeInit, hitmeStdParts, hitmeStep, hmLaneAt, hmPower, hmTotal, type HmShip, type HmState,
 } from "../src/lib/arcade/hitme";
+import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { HITME_DEALS, hitmeDealSeed } from "../src/lib/duel/hitmeDeal.server";
 import { replayHitmeRun } from "../src/lib/duel/hitme";
 import { hitmeFlickLane } from "../src/puzzles/hitme";
@@ -27,6 +28,9 @@ const ok = (cond: boolean, label: string) => {
   checks++;
   if (!cond) failures.push(label);
 };
+
+// Practice only (Joe, 27 Dec 2026).
+ok(isPlayable("hitme") && !isDealt("hitme") && !isRanked("hitme"), "Hit Me is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 const FULL = process.env["CHECKS_FULL"] === "1";
 const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.trunc(xs.length / 2)]!;
