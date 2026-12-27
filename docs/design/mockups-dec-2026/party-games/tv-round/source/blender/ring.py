@@ -1,54 +1,48 @@
-"""Ring Out: a floor of steel plates over a storm in a shaft. Charge up, let go, and mind the edge."""
+"""Ring Out: fight night. One round floor under the lights, a dark house, and an edge that keeps coming in."""
 from kit import *
 
-def shaft(s, R, gone, going):
-    """Rings of steel plate. gone and going: (first angle, last angle) round the outer ring, in degrees."""
-    s.world("120a24", .5); hit = lambda L, a: any(p <= a % 360 <= q for p, q in L); B = [0, 1.5] + list(np.linspace(1.5, R, max(3, round((R - 1.5) / 1.65)) + 1)[1:])
-    s.cyl((0, 0, -.2), 1.44, .42, s.steel, bevel=.06); s.cyl((0, 0, .02), 1.1, .06, s.gold, bevel=.02); s.cyl((0, 0, .05), .92, .06, s.black, bevel=.02); s.poly([(x * 3.4, y * 3.4) for x, y in [(0.054, 0.154), (-0.063, -0.010), (-0.007, -0.010), (-0.052, -0.154), (0.063, 0.018), (0.011, 0.018)]], .03, s.glow("ffc24a", 6), (0, 0, .11), bevel=0)
-    for k in range(1, len(B) - 1):
-        r0, r1 = B[k], B[k + 1]; n = 6 * (k + 1); last = k == len(B) - 2
-        for i in range(n):
-            a0, a1 = 2 * pi * i / n + k * .17, 2 * pi * (i + 1) / n + k * .17; m = (a0 + a1) / 2; g = .035 / r0; dg = math.degrees(m); hot = last and hit(going, dg); mat = s.gun if (i + k) % 3 else s.black
-            if last and hit(gone, dg): z = RND.uniform(-5, -1.4); s.ringseg(r0, r1, a0 + g, a1 - g, .34, s.gun, (.9 * cos(m), .9 * sin(m), z), (RND.uniform(-.5, .5), RND.uniform(-.5, .5), 0), .05); continue
-            dz = -.12 if hot else RND.uniform(-.015, .015); s.ringseg(r0 + .035, r1 - .035, a0 + g, a1 - g, .42, mat, (0, 0, dz), bevel=.05)
-            c = lambda r, a: (r * cos(a), r * sin(a)); q = .14; A = np.linspace(a0 + g + q / r1, a1 - g - q / r1, 8)
-            s.tube([(*c(r1 - .17, a), dz + .012) for a in A], .026 if hot else .014, s.glow("ff3a2a" if hot else "9a5cff", 15 if hot else 5)) if last or i % 2 == k % 2 else None
-            if hot: s.ringseg(r0 + .12, r1 - .24, a0 + g + .05, a1 - g - .05, .008, s.veil("ff2010", .13, .9), (0, 0, dz + .02), bevel=0); s.point((*c((r0 + r1) / 2, m), dz - .8), 60, "ff3a2a", .2)
-            [s.cyl((*c(r0 + .2, a), dz), .05, .04, s.steel, n=12, bevel=0) for a in (a0 + g + .2 / r0, a1 - g - .2 / r0)]
-        if not last: s.ring((0, 0, -.12), r1, .03, s.glow("8a4dff", 7), 120)
-    s.cyl((0, 0, -1.4), R * .72, .7, s.black, r2=R * .80, n=64); s.cyl((0, 0, -9), 1.5, 15, s.gun, n=32); 
-    for z in (-3, -5, -7): s.cyl((0, 0, z), 1.8, .3, s.gold); s.ring((0, 0, z + .3), 1.72, .05, s.glow("b07bff", 14))
-    for i in range(7):  # the shaft, going down
-        z = -2 - i * 3.2; r = R + 5.2; s.ring((0, 0, z), r, .22, s.gun, 96); s.ring((0, 0, z + .3), r - .15, .06, s.glow("7a3cff", 14 - i), 96)
-        for j in range(20): a = 2 * pi * j / 20 + i * .1; s.box((r * 1.02 * cos(a), r * 1.02 * sin(a), z - 1.6), (.7, 2.0, 2.9), s.black if j % 3 else s.gun, (0, 0, a), .06)
-    s.cyl((0, 0, -22), R + 5, .1, s.glow("5a1fd0", 1.4), bevel=0); s.point((0, 0, -12), 9000, "7a3cff", 3); 
-    for i in range(5): a = 2 * pi * i / 5 + .3; s.bolt((3 * cos(a), 3 * sin(a), -19), ((R + 4.6) * cos(a + .5), (R + 4.6) * sin(a + .5), -4 - 2 * (i % 3)), "b48cff", .05, 12, .10, 3, seed=i)
-    # behind them, a turbine as tall as a house
-    s.cyl((0, R + 15, 5), 1.9, 2.0, s.steel, rot=(pi / 2, 0, 0), bevel=.1); s.cyl((0, R + 13.9, 5), 1.2, .5, s.gold, rot=(pi / 2, 0, 0), bevel=.08); s.ring((0, R + 13.4, 5), 11.2, .16, s.glow("9a5cff", 12), 120, tilt=(pi / 2, 0, 0)); s.ring((0, R + 13.6, 5), 11.8, .5, s.gun, 120, tilt=(pi / 2, 0, 0))
-    for i in range(14): a = 2 * pi * i / 14 + .1; o = s.box((6.4 * cos(a), R + 14.6, 5 + 6.4 * sin(a)), (9.0, .22, 1.7), s.gun, (.55, -a, 0), .08)
-    s.area((0, R + 20, 6), (0, 0, 3), 5200, "7a3cff", 16, 12); s.area((0, R + 4, 13), (0, R + 14, 5), 5200, "b79aff", 14, 3); s.area((-9, R + 6, -3), (0, R + 14, 5), 2600, "ffae6a", 6, 3); [s.ring((0, R + 13.7, 5), q, .06, s.glow("9a5cff", 5), 120, tilt=(pi / 2, 0, 0)) for q in (3.2, 7.4)]
-    for i in ():
-        a = pi * i / 14 * 1.2 - .1 * pi; r = R + 9; x, y = r * cos(a), r * sin(a); s.box((x, y, 3), (2.6, 1.2, 14), s.black, (0, 0, a + pi / 2), .08); s.box((x * .955, y * .955, 3 + (i % 3)), (.10, .10, 8), s.glow("9a5cff" if i % 4 else "ffb84a", 6), (0, 0, a), 0)
-        s.box((x * .95, y * .95, 6.5), (2.2, .5, .5), s.gun, (0, 0, a + pi / 2), .05)
-    s.area((-12, -14, 13), (0, 0, 0), 1500, "e6e0ff", 4, 4); s.area((14, 9, 9), (0, 0, 1), 2000, "9a63ff", 3, 8); s.area((-14, 10, 8), (0, 0, 1), 1500, "ffae5c", 3, 7); s.area((0, 0, 14), (0, 0, 0), 800, "ffffff", 5, 5)
+def crowd(s, r0, rows, z0, rise=1.0, a0=0., a1=pi, step=1.25, seed=3, seats=None):
+    """People in the dark: heads and shoulders, and the odd phone."""
+    R = random.Random(seed); m = s.mat("crowd", "171b24", .1, .7, noise=0); hd, sh = s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=2, radius=.30)), s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=2, radius=.55))
+    for q in (hd, sh): q.materials.append(m)
+    for i in range(rows):
+        r = r0 + i * 1.7; n = int((a1 - a0) * r / step)
+        for j in range(n):
+            if R.random() < .08: continue
+            a = a0 + (a1 - a0) * (j + R.uniform(.2, .8)) / n; x, y, z = r * cos(a), r * sin(a), z0 + i * rise + R.uniform(-.1, .15); s.obj(hd, None, (x, y, z + .95), smooth=True); s.obj(sh, None, (x, y, z + .28), scale=(1, .8, .8), smooth=True)
+            if R.random() < .035: s.box((x * .97, y * .97, z + .8), (.16, .05, .24), s.glow("dfe9ff", 5), (0, 0, a), 0)
 
-def boom(s, p, n=70, r=1.7): n = n // 2; s.sparks(p, n, r, "ffd9a0", 34); s.ball(p, .10, s.glow("fff2d8", 20)); [s.bolt(p, V(p) + V((RND.gauss(0, 1), RND.gauss(0, 1), RND.gauss(0, .8))).normalized() * r * .8, "c9a4ff", .012, 14, .16, 1) for _ in range(4)]; s.point(p, 160, "ffd9a0", .2)
+def house(s, R, gone=(), going=(), n=24, seed=1):
+    """The floor and the hall. gone and going: outer plates, by number."""
+    s.world("0b0e15", .5); canvas = s.stuff("canvas", "57534c", "78736a", .45, .8, .25, fine=1.2); dark = s.mat("rim", "20242c", .8, .4, noise=.05)
+    s.cyl((0, 0, -.25), R - 1.5, .5, canvas, n=160, bevel=.03); s.ring((0, 0, .006), R - 2.0, .035, s.mat("line", "2a2c31", 0, .7, noise=0), 160); s.ring((0, 0, .006), 1.5, .035, s.mat("line", "2a2c31", 0, .7, noise=0), 90)
+    s.cyl((0, 0, -1.5), R - 1.9, 2.4, dark, r2=R - 1.7, n=96); s.cyl((0, 0, -4), 2.2, 6, dark); s.cyl((0, 0, -6.6), 60, .1, s.mat("pitfloor", "0d1016", .4, .35, .3), bevel=0)
+    for i in range(n):
+        a0, a1 = 2 * pi * i / n, 2 * pi * (i + 1) / n; m = (a0 + a1) / 2; g = .012
+        if i in gone: s.ringseg(R - 1.45, R + .2, a0 + g, a1 - g, .4, s.mat("dropped", "8b2018", .1, .6, noise=0), (.5 * cos(m), .5 * sin(m), -2.6 - (i % 3)), (.4 * sin(m), -.4 * cos(m), 0), .04); continue
+        hot = i in going; t = .10 if hot else 0; s.ringseg(R - 1.45, R + .2, a0 + g, a1 - g, .4, s.mat("goplate", "e01a08", .1, .5, lit=1.0, noise=0) if hot else s.stuff("edge", "3a3f4a", "464c58", .8, .5, .08, metal=.6), (0, 0, -t), bevel=.04)
+        if not hot: s.ringseg(R - .02, R + .12, a0 + g, a1 - g, .02, s.glow("e8ecf4", 1.5), (0, 0, .015), bevel=0)
+    for i in range(8):  # the lighting rig, seen in the glare
+        a = 2 * pi * i / 8 + .2; s.spot((6.5 * cos(a), 6.5 * sin(a), 15), (2.5 * cos(a), 2.5 * sin(a), 0), 4600, "fff0dc", 46, 1, .3)
+    crowd(s, R + 5.5, 6, -5.0, 1.15, -.35, pi + .35); s.area((0, R + 8, 9), (0, R + 12, 0), 4200, "8fa9d6", 26, 3); s.area((-R - 8, 2, 8), (-R - 11, 4, 0), 1800, "8fa9d6", 3, 18); s.area((R + 8, 2, 8), (R + 11, 4, 0), 1800, "8fa9d6", 3, 18)
+
+def thump(s, p, k=1.): s.sparks(p, 26, 1.5 * k, "fff1d6", 40, r=.018); s.ball(p, .16 * k, s.glow("fffaf0", 14)); s.ring(p, .55 * k, .035, s.glow("fff4e0", 7), 40, tilt=(pi / 2, 0, .3)); s.point(p, 90 * k, "ffe9c4", .2)
 
 def tv4():
-    s = Stage(); R = 5.6; shaft(s, R, [(20, 62), (200, 238)], [(290, 335), (100, 130)])
-    s.player("Nkechi", "shove", (-1.35, -1.6), 6, 1.5, r=.72); s.player("Rowan", "hit", (1.75, -1.5, .40), -172, 1.5, r=.72); boom(s, (.45, -1.8, 2.1))
-    s.player("Sam", "windup", (-3.9, 1.0), -30, 1.5, r=.72); s.ring((-3.9, 1.0, .06), 1.35, .05, s.glow("fff0c0", 14), 60, -.5, 3.9); s.player("Dev", "slide", (-.9, 3.5), -80, 1.5, r=.72)
-    s.cam((0, -13.4, 6.9), (0, -.1, 1.0), 32); s.shoot("ring-4")
+    s = Stage(); R = 6.0; s.eye = (0, -16, 11); house(s, R, (15, 16, 3, 4), (17, 18, 21, 22, 5))
+    s.player("Nkechi", "shove", (-1.5, -1.9), 6, 1.6); s.player("Rowan", "hit", (1.7, -1.8, .45), -172, 1.6); thump(s, (.35, -2.1, 2.3))
+    s.player("Sam", "windup", (-3.4, 1.4), -32, 1.6); s.player("Dev", "slide", (1.6, 2.6), -100, 1.6)
+    s.cam((0, -16.4, 11.4), (0, -.3, .75), 48); s.shoot("ring-4")
 def tv16():
-    s = Stage(); R = 9.4; shaft(s, R, [(38, 62), (180, 208)], [(296, 325), (128, 152), (232, 246)])
-    T = [("Sam", "shove", -1.2, -4.6, 5), ("Priya", "hit", .6, -4.5, -175), ("Jo", "windup", -5.2, -3.4, 20), ("Kit", "run", 4.0, -5.0, 150), ("Nkechi", "brace", 7.2, -1.2, -150), ("Rowan", "shove", 3.2, -1.0, 170), ("Dev", "slide", 1.4, -.9, 10), ("Hana", "ready", -2.6, -1.0, -60), ("Bilal", "windup", -6.6, .4, -20),
-         ("Freya", "run2", 5.4, 2.0, 200), ("Lu", "brace", 2.6, 2.6, -110), ("Oskar", "shove", -4.4, 3.0, 12), ("Ali", "hit", -2.7, 3.1, -170), ("Tamsin", "run", 0, 5.4, -80), ("Marcus", "fly", -9.6, -2.3, 10), ("Bart", "flail", 3.4, 6.2, -100)]
-    for n, p, x, y, w in T: s.player(n, p, (x, y, .3 if p == "hit" else -.4 if p == "fly" else 0), w, 1.22, r=.74, ring=p != "fly")
-    boom(s, (-.2, -4.8, 1.6), 50, 1.4); boom(s, (2.3, -1.1, 1.6), 40, 1.3); boom(s, (-3.5, 2.9, 1.6), 40, 1.3)
-    s.cam((0, -18.6, 12.4), (0, -.5, .2), 33); s.shoot("ring-16")
+    s = Stage(); R = 9.2; s.eye = (0, -20, 16); house(s, R, (16, 17, 4, 5, 6), (18, 19, 20, 9, 10, 23), n=30)
+    T = [("Sam", "shove", -1.9, -5.3, 8), ("Priya", "hit", .5, -5.1, -172), ("Jo", "windup", -5.6, -3.2, 20), ("Kit", "run", 4.2, -4.6, 150), ("Nkechi", "brace", 7.0, -1.9, -150), ("Rowan", "shove", 4.0, -1.2, 170), ("Dev", "slide", 1.7, -1.0, 10), ("Hana", "ready", -2.6, -1.7, -60), ("Bilal", "windup", -7.0, .4, -20),
+         ("Freya", "run2", 6.5, 1.9, 200), ("Lu", "brace", 3.3, 2.0, -110), ("Oskar", "shove", -4.4, 3.4, 8), ("Ali", "hit", -2.0, 3.6, -170), ("Tamsin", "run", .7, 5.2, -80), ("Marcus", "fly", -9.3, -5.6, 10), ("Bart", "flail", 4.4, 5.4, -100)]
+    for n, p, x, y, w in T: s.player(n, p, (x, y, .3 if p == "hit" else -.3 if p == "fly" else 0), w, 1.42, r=.72, ring=p != "fly")
+    for p in ((-.8, -5.4, 2.0), (2.9, -1.2, 2.0), (-3.2, 3.4, 2.0)): thump(s, p, .9)
+    s.cam((0, -21.6, 14.6), (0, -.4, .6), 50); s.shoot("ring-16")
 def win():
-    s = Stage(); R = 4.6; shaft(s, R, [(285, 360), (0, 5)], [(20, 100)]); s.player("Nkechi", "champ", (-1.2, -.6), -62, 1.25, r=.9)
-    s.player("Rowan", "fly", (3.2, -3.0, -.5), 150, 1.2, ring=False); s.player("Sam", "fly", (5.6, 1.8, -3.0), 170, 1.1, ring=False, tag=False); boom(s, (1.6, -2.0, 1.6), 90, 2.2); s.spot((-3, -9, 9), (-1.2, -.6, 1.6), 900, "f3ecff", 26)
-    s.cam((-3.6, -9.6, 2.6), (.75, -.6, 1.05), 28, (-1.2, -.6, 1.6), 1.8); s.shoot("ring-win")
+    s = Stage(); R = 5.4; s.eye = (-3, -10, 3); house(s, R, (15, 16, 17, 18, 19, 20), (0, 1, 2, 3, 4, 5, 6)); s.player("Nkechi", "champ", (-1.2, -.6), -62, 1.3, r=.9)
+    s.player("Rowan", "fly", (4.2, -2.8, -.3), 150, 1.3, ring=False); thump(s, (2.2, -1.9, 1.7), 1.3); s.spot((-3, -9, 9), (-1.2, -.6, 1.6), 1500, "fff6ea", 26)
+    s.cam((-3.6, -9.8, 2.5), (.8, -.6, 1.3), 28, (-1.2, -.6, 1.6), 2.2); s.shoot("ring-win", check=False)
 if __name__ == "__main__":
     for f in sys.argv[1:]: globals()[f]()

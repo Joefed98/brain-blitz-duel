@@ -1,47 +1,46 @@
-"""Gold Grab: the vault is open and the doors are closing. How much can you carry, and how late dare you leave?"""
+"""Gold Grab: one vault, two closing doors, and everybody can see how much you are carrying."""
 from kit import *
-def bar(s, at, yaw=0, tilt=0, k=1.): 
-    w, h, l = .20 * k, .15 * k, .52 * k; me = bpy.data.meshes.get("bar") 
-    if not me: me = bpy.data.meshes.new("bar"); vs = [(-w, -l, 0), (w, -l, 0), (w, l, 0), (-w, l, 0), (-w * .72, -l * .92, 2 * h), (w * .72, -l * .92, 2 * h), (w * .72, l * .92, 2 * h), (-w * .72, l * .92, 2 * h)]; me.from_pydata(vs, [], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]); me.materials.append(s.mat("bullion", "ffb01e", 1, .17, .4, lit=.10, noise=.05))
-    o = bpy.data.objects.new("bar", me); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = (tilt, RND.uniform(-.1, .1) if tilt else 0, yaw); return o
-def heap(s, x, y, r, h, n):
-    for i in range(n):
-        a = RND.uniform(0, 2 * pi); q = r * math.sqrt(RND.random()); z = h * max(0, 1 - q / r) ** 1.15; bar(s, (x + q * cos(a), y + q * sin(a) * .62, z + RND.uniform(-.05, .15)), RND.uniform(0, 3.1), RND.uniform(-.4, .4))
-def vault(s, gap, w=17, d=9, lid=False):
-    """Doors slide in from both sides along y = 0. We stand outside; the gold is behind them."""
-    s.world("1a1408", .45); fl = s.mat("vf", "12161e", .8, .15, 1, noise=.05, scale=1.2)
-    for i in range(int(w / 1.7) + 2):
-        for j in range(-3, 6): x, y = -w / 2 - .8 + i * 1.7, j * 1.7; s.box((x, y, -.1), (1.66, 1.66, .2), fl, bevel=.02)
-    for sx in (-1, 1):  # a leaf of the door: a metre thick, bolts out
-        x0 = sx * (gap / 2 + 3.6); s.box((x0, 0, 2.1), (7.2, 1.3, 4.2), s.steel, bevel=.10); s.box((x0, -.70, 2.1), (6.7, .16, 3.7), s.gun, bevel=.06)
-        e = sx * gap / 2; [s.cyl((e - sx * .28, 0, z), .22, .7, s.gold, rot=(0, pi / 2, 0), n=32, bevel=.05) for z in (.6, 1.6, 2.6, 3.6)]; s.box((e + sx * .06, -.72, 2.1), (.10, .10, 4.2), s.glow("ff3a2a", 22), bevel=0); s.box((e + sx * .06, 0, 4.24), (.10, 1.3, .06), s.glow("ff3a2a", 22), bevel=0)
-        c = (sx * (gap / 2 + 3.3), -.86, 2.15); s.cyl(c, 1.35, .22, s.steel, rot=(pi / 2, 0, 0), bevel=.05); s.cyl((c[0], c[1] - .12, c[2]), .95, .16, s.black, rot=(pi / 2, 0, 0), bevel=.04); s.ring((c[0], c[1] - .2, c[2]), 1.15, .05, s.glow("ffb84a", 7), tilt=(pi / 2, 0, 0))
-        for k in range(5): a = 2 * pi * k / 5 + .3; s.box((c[0] + .5 * cos(a), c[1] - .24, c[2] + .5 * sin(a)), (1.0, .10, .12), s.gold, (0, -a, 0), .03)
-        s.cyl((c[0], c[1] - .28, c[2]), .24, .16, s.gold, rot=(pi / 2, 0, 0), bevel=.04)
-        for k in range(4): s.box((x0 - sx * 2.6 + sx * k * 2.1, -.80, 3.75), (.9, .04, .09), s.glow("ffb84a", 8), bevel=0)
-        s.box((sx * (w / 2 + 2.8), 0, 3), (3.4, 3, 7), s.black, bevel=.15); s.box((sx * (w / 2 + 1.0), -1.55, 3), (.10, .06, 5), s.glow("2fb8ff", 7), bevel=0)
-    if lid: s.box((0, 0, 4.9), (w + 6, 1.9, 1.1), s.gun, bevel=.12); s.box((0, -.98, 4.9), (w, .04, .09), s.glow("2fb8ff", 9), bevel=0)
-    [s.box((x, 0, .012), (.05, 1.5, .02), s.glow("ff3a2a", 12), bevel=0) for x in np.linspace(-gap / 2, gap / 2, 9)]
-    s.box((0, -.72, .02), (w, .06, .03), s.glow("ff3a2a", 14), bevel=0)
-    for sx in (-1, 1):  # deposit boxes down the sides of the vault
-        for j in range(6): s.box((sx * (w / 2 + .2), 1.6 + j * 1.5, 2.6), (.6, 1.42, 5.2), s.gun, bevel=.06); [s.box((sx * (w / 2 - .12), 1.6 + j * 1.5, z), (.05, 1.2, .55), s.gold if (j + int(z * 2)) % 4 == 0 else s.steel, bevel=.03) for z in np.arange(.5, 5, .72)]
-    s.greeble(-w / 2, w / 2, d + 1, 0, 7, 40, .8, ("ffb84a",), 5, 5, s.steel, .2); s.cyl((0, d + .9, 3.4), 2.6, .3, s.gold, rot=(pi / 2, 0, 0), bevel=.08); s.cyl((0, d + .7, 3.4), 2.2, .2, s.black, rot=(pi / 2, 0, 0)); s.ring((0, d + .55, 3.4), 2.0, .06, s.glow("ffc24a", 14), tilt=(pi / 2, 0, 0))
-    s.area((0, 4.5, 8.5), (0, 4, 0), 2300, "ffc878", 9, 6); s.area((0, -12, 10), (0, 0, 0), 1100, "cfe2ff", 9, 5); s.point((0, 5.5, 3), 700, "ffb040", 1.0)
-def loot(s, n, pose, x, y, w, k, sc, r=.8):
-    s.player(n, pose, (x, y), w, sc, r=r); f = V((cos(rad(w)), sin(rad(w)), 0)); 
-    g = V((-f.y, f.x, 0)); n0 = 1 if k < 3 else 2
-    for i in range(k): bar(s, tuple(V((x, y, 1.0 * sc + .29 * (i // n0))) + f * .66 * sc + g * (.23 * (2 * (i % 2) - 1) if n0 == 2 and not (i == k - 1 and k % 2) else 0)), rad(w) + pi / 2 * 0, 0, 1)
+def bar(s, at, rot=(0, 0, 0), k=1., m=None):
+    if not hasattr(s, "barme"): s.barme = s.bm(lambda b: bmesh.ops.create_cone(b, cap_ends=True, segments=4, radius1=.5, radius2=.40, depth=1)); [setattr(v, "co", (Matrix.Rotation(pi / 4, 3, "Z") @ v.co)) for v in s.barme.vertices]; s.barme.materials.append(s.stuff("ingot", "f2a51c", "ffc04a", 3, .22, .05, metal=1., lit=.05))
+    return s.obj(s.barme, None, at, rot, (1.36 * k, .62 * k, .27 * k), bevel=.03)
+def stack(s, x, y, z, n, k, yaw=0, lean=0.):
+    R = random.Random(n * 7 + int(x * 10)); 
+    for i in range(n): bar(s, (x + lean * i * i * .02, y, z + .28 * k * i), (0, lean * .02 * i, rad(yaw) + R.uniform(-.12, .12) + (pi / 2 if i % 2 else 0) * 0), k)
+def vault(s, W, gap, yd=-2.2, pile=(0, 5.2), pr=4.6, ph=3.0, n=420):
+    """W: half the width. gap: half the space left between the doors."""
+    s.world("aeb9c8", .28); a = s.stuff("conc", "5a6068", "737a83", .5, .55, .15, fine=.8, coat=.25); st = s.stuff("brushed", "78818c", "98a2ad", 1.2, .34, .05, metal=.9, squash=(1, 1, 12)); dk = s.mat("vdark", "1d222a", .6, .4, noise=.05); D = 9.5
+    s.box((0, 2, -.2), (W * 2 + 8, 24, .4), a, bevel=0); [s.box((x, 3, .003), (.04, 13, .006), dk, bevel=0) for x in np.arange(-W, W + 1, W / 4)]; [s.box((0, y, .003), (W * 2, .04, .006), dk, bevel=0) for y in np.arange(yd + 2.4, D, 2.4)]
+    s.box((0, yd - 7.0, .004), (W * 2 + 8, 12.8, .008), s.stuff("out", "2c3138", "383e47", .6, .5, .1), bevel=0)  # outside the vault: safe
+    box = s.bm(lambda b: bmesh.ops.create_cube(b, size=1)); box.materials.append(st); hd = s.bm(lambda b: bmesh.ops.create_cube(b, size=1)); hd.materials.append(dk)
+    for side in (0, 1, 2):  # deposit boxes on three walls
+        for i in range(int(2 * W / 1.5) if side == 0 else 6):
+            for j in range(6):
+                u, z = (-W + .75 + i * 1.5), .55 + j * 1.0; p, r = ((u, D, z), 0) if side == 0 else (((-1 if side == 1 else 1) * W, yd + 2.4 + i * 1.5, z), pi / 2); s.obj(box, None, p, (0, 0, r), (1.42, .3, .92), bevel=.03); q = (p[0], p[1] - .18, p[2]) if side == 0 else (p[0] + (.18 if side == 1 else -.18), p[1], p[2]); s.obj(hd, None, q, (0, 0, r), (.34, .08, .10))
+    [s.box((sg * (W + .45), 4, 5), (.4, 14, 13), dk, bevel=0) for sg in (-1, 1)]; s.box((0, D - .1, 6.9), (W * 2, .4, .16), s.glow("f2f7ff", 6), bevel=0); s.box((0, D + .3, 9), (W * 2 + 2, .4, 4.4), dk)
+    for sg in (-1, 1):  # the doors, a metre thick, and the way out between them
+        L = W + 4 - gap; x = sg * (gap + L / 2); s.box((x, yd, .75), (L, 1.1, 1.5), st, bevel=.08); s.box((x, yd - .02, 1.52), (L - .3, .7, .08), dk, bevel=.02); s.box((sg * (gap + .05), yd, .75), (.14, 1.16, 1.52), s.glow("ff2408", 6), bevel=0); [s.cyl((sg * (gap + 1.3 + i * 1.7), yd - .58, .75), .36, .14, dk, rot=(pi / 2, 0, 0), n=32) for i in range(int(L / 1.7))]
+        s.area((sg * gap, yd - .2, 1.7), (0, yd - 1, 0), 60, "ff2408", 1, 1)
+    s.box((0, yd, .012), (gap * 2, 1.1, .02), s.mat("sill", "ff2408", 0, .5, lit=.5, noise=0), bevel=0)
+    R = random.Random(3)
+    for i in range(n): r = pr * math.sqrt(R.random()); t = R.uniform(0, 2 * pi); h = ph * (1 - r / pr) * R.uniform(.2, 1); bar(s, (pile[0] + r * 1.35 * cos(t), pile[1] + r * .62 * sin(t), .15 + h), (R.uniform(-.5, .5), R.uniform(-.5, .5), R.uniform(0, pi)), 1.1)
+    s.cyl((pile[0], pile[1], .3), pr * .9, ph * .8, s.mats["ingot"], r2=.4, n=24).scale = (1.3, .6, 1)
+    s.area((0, -8, 14), (0, 1, 0), 3000, "f4f8ff", 14, 4); s.area((0, 3, 13), (0, 3, 0), 2600, "ffffff", W * 1.4, 5); s.area((-W, -10, 8), (0, 0, 0), 700, "dfe9ff", 4, 4)
+def carry(s, name, x, y, n, sc, yaw=-90, pose="lift", lean=0., **k):
+    s.player(name, pose, (x, y), yaw, sc, **k)
+    if n: stack(s, x, y, 2.42 * sc, n, .92 * sc / 1.4, 0, lean)
+def spill(s, x, y, n, sc=1.):
+    R = random.Random(5); [bar(s, (x + R.uniform(-1.5, 1.5), y + R.uniform(-1.0, 1.0), R.uniform(.2, 2.6)), (R.uniform(0, 3), R.uniform(0, 3), R.uniform(0, 3)), .95 * sc) for _ in range(n)]
 def tv4():
-    s = Stage(); vault(s, 8.4); heap(s, 0, 6.6, 5.2, 2.2, 420); heap(s, -5.4, 4.2, 1.7, .5, 40); heap(s, 5.6, 3.7, 1.5, .4, 34); loot(s, "Sam", "haul", 2.2, -2.0, -78, 3, 1.45); loot(s, "Dev", "haul", -1.5, .2, -100, 6, 1.45); loot(s, "Kit", "haul", 2.5, 2.6, -110, 4, 1.45); s.player("Rowan", "squash", (-2.6, 3.6), 40, 1.45, r=.8, top=1.7)
-    for p in [(2.6, -1.2), (.2, 2.6), (-.6, -.8), (1.9, 1.0)]: bar(s, (*p, .02), RND.uniform(0, 3))
-    s.cam((0, -12.8, 9.2), (0, .55, 1.0), 33); s.shoot("gold-4")
+    s = Stage(); s.eye = (0, -16, 10); vault(s, 9.5, 3.1, -1.9, (0, 6.0), 4.4, 2.6)
+    carry(s, "Sam", -.9, -3.4, 3, 1.55, -80); carry(s, "Dev", 1.2, .9, 7, 1.55, -95, lean=1.4); s.player("Rowan", "shove", (-4.6, 1.0), 4, 1.55); s.player("Kit", "hit", (-2.3, 1.1, .35), -172, 1.55); spill(s, -2.7, 1.0, 7)
+    s.cam((0, -15.4, 9.8), (0, .6, 1.6), 44); s.shoot("gold-4")
 def tv16():
-    s = Stage(); vault(s, 11.6, 24, 11); heap(s, 0, 8.4, 6.0, 2.6, 640); heap(s, -8.0, 5.0, 2.0, .6, 60); heap(s, 8.2, 4.8, 2.0, .6, 60)
-    for n, x, y, w, k in [("Sam", -5.2, -3.3, -110, 4), ("Priya", 5.0, -3.6, -70, 2), ("Jo", .4, -3.2, -92, 5), ("Kit", 2.5, -1.0, -84, 3), ("Nkechi", -2.3, -.6, -96, 4), ("Rowan", .2, 1.3, -90, 7), ("Dev", -2.9, 2.6, -70, 8), ("Hana", 2.9, 2.5, -108, 5), ("Bilal", -5.6, 3.2, -40, 3), ("Freya", 5.6, 3.6, -140, 4), ("Lu", 0, 4.0, -86, 6), ("Ali", -8.0, -2.6, -120, 1), ("Tamsin", 3.4, 5.2, -110, 6)]: loot(s, n, "haul", x, y, w, k, 1.24, .74)
-    for n, x, y, w in [("Oskar", -3.4, 5.4, 80), ("Marcus", 6.6, 5.8, 120), ("Bart", -6.9, 5.7, 60)]: s.player(n, "squash", (x, y), w, 1.24, r=.74, top=1.7)
-    s.cam((0, -15.6, 12.6), (0, .7, .9), 33); s.shoot("gold-16")
+    s = Stage(); s.eye = (0, -20, 13); vault(s, 12.5, 4.3, -2.6, (0, 7.4), 5.6, 2.9, 620)
+    for n, x, y, b, w, l in [("Sam", -3.0, -4.6, 3, -80, 0), ("Jo", .5, -5.0, 5, -90, -.6), ("Ali", 5.4, -5.2, 2, -100, 0), ("Nkechi", -1.5, -1.7, 4, -85, .6), ("Kit", 2.1, -1.6, 3, -95, 0), ("Dev", -3.7, 1.5, 7, -70, 1.4), ("Rowan", .3, 1.6, 5, -90, 0), ("Hana", 4.5, 1.4, 6, -110, -1.2), ("Lu", -.9, 4.5, 3, -90, 0), ("Tamsin", 3.0, 4.4, 2, -90, 0), ("Oskar", -4.8, 4.4, 1, -80, 0)]: carry(s, n, x, y, b, 1.36, w, lean=l, r=.72)
+    s.player("Priya", "shove", (-9.2, 2.4), 6, 1.36, r=.72); s.player("Bart", "hit", (-7.1, 2.4, .3), -172, 1.36, r=.72); spill(s, -7.5, 2.3, 6, .9); s.player("Bilal", "run", (7.6, 2.8), 200, 1.36, r=.72); s.player("Freya", "run2", (9.6, .4), 190, 1.36, r=.72); s.player("Marcus", "slide", (7.3, -.2), 185, 1.36, r=.72)
+    s.cam((0, -20.6, 14.6), (0, .15, .9), 46); s.shoot("gold-16")
 def win():
-    s = Stage(); vault(s, 2.0, lid=True); heap(s, 0, 6.6, 4.6, 2.3, 200); heap(s, .5, -3.6, 1.5, .95, 46); s.player("Dev", "champ", (-2.1, -3.0), -64, 1.5, r=.72); s.player("Rowan", "flail", (.05, .55), -92, 1.4, ring=False); s.point((0, 1.8, 3.2), 420, "ffb040", .3); s.cone((0, 2.4, 2.2), (0, -7, .4), 1.0, 3.0, s.beam("ffb53a", .12, 1.0)); s.sparks((-1.0, -.7, 1.2), 26, 1.4, "ffb27a"); s.sparks((1.0, -.7, 2.6), 26, 1.4, "ffb27a"); s.spot((-6, -10, 8), (-2.1, -3, 1.8), 900, "fff0d8", 24)
-    s.cam((-3.4, -11.2, 2.3), (.35, 0, 2.25), 28, (-2.1, -3.0, 1.8), 2.6); s.shoot("gold-win")
+    s = Stage(); s.eye = (0, -12, 3); vault(s, 9.5, 1.0, -1.0, (0, 6), 4.4, 2.6); s.player("Dev", "champ", (-1.5, -4.2), -72, 1.6, r=.9); s.player("Rowan", "flail", (.2, .7), -90, 1.35, ring=False); R = random.Random(8); [bar(s, (.9 + (i % 5) * .95 + R.uniform(-.1, .1), -3.6 + (i // 5 % 2) * .5, .16 + (i // 10) * .30), (0, 0, R.uniform(-.2, .2)), .95) for i in range(28)]
+    s.spot((-4, -12, 8), (-1.2, -4, 1.4), 1400, "fff6ea", 34); s.cam((-2.4, -12.2, 2.4), (.7, -1.4, 1.75), 30, (-1.5, -4.2, 1.8), 2.4); s.shoot("gold-win", check=False)
 if __name__ == "__main__":
     for f in sys.argv[1:]: globals()[f]()

@@ -1,4 +1,4 @@
-"""What is under your thumbs: the stick, the jewel buttons, the big pads, the lift keys, the slider and the dial."""
+"""What is under your thumbs: the stick, the jewel buttons, the big pads, the dice, the slider and the dial."""
 from kit import *
 def bench(size, span, tilt=13, w="1a2030"):
     """A camera looking almost straight down. span: how many units the width of the picture covers."""
@@ -24,8 +24,6 @@ def pad(col, name, glyph):
     if glyph == "run": [s.poly([(-.42, -.62), (-.08, -.62), (.42, 0), (-.08, .62), (-.42, .62), (.08, 0)], .05, m, (-.62 + .62 * i, .1, .20), bevel=.01) for i in range(3)]
     for x in (-1, 1): [s.cyl((x * (W / 2 - .13), y * (H / 2 - .5), .04), .05, .04, s.steel, n=6, bevel=0) for y in (-1, 1)]
     go(s, "pad-" + name, (820, 1000))
-def key(t, on):
-    c = "ffc24a" if on else "4aa8ff"; s = bench((560, 560), 3.5, 9); s.poly(rr(3.1, 3.1, .42), .3, s.gold if on else s.gun, (0, 0, 0), bevel=.07); s.poly(rr(2.84, 2.84, .34), .1, s.black, (0, 0, .05), bevel=.03); loop(s, rr(2.62, 2.62, .28), .07, .026, s.glow(c, 12 if on else 4)); s.poly(rr(2.40, 2.40, .22), .14, s.mat("k" + c, "6a4408" if on else "0c1626", .3, .18, 1, lit=.25 if on else 0, noise=.03), (0, 0, .04 if on else .14), bevel=.06); s.text(t, (0, 0, .10 if on else .18), 1.5, s.glow("fff0c8" if on else "cfe4ff", 5 if on else 2.4), (0, 0, 0)); go(s, f"key-{t}{'-on' if on else ''}", (560, 560))
 def slider(col, name, off=.45):
     s = bench((1000, 560), 6.9, 12); A = np.linspace(rad(228), rad(312), 60); R, cy = 4.6, 4.5; s.ringseg(R - .68, R + .68, A[0], A[-1], .26, s.gun, (0, cy, 0), bevel=.07, n=60); s.ringseg(R - .52, R + .52, A[1], A[-2], .08, s.mat("dish", "070a11", .6, .22, 1, noise=.03), (0, cy, .03), bevel=.02, n=60); s.ring((0, cy, .05), R, .012, s.glow(col, 4), 60, A[2], A[-3])
     m = rad(270 + 34 * off); s.ringseg(R - .66, R + .66, m - .24, m + .24, .34, s.mat("sh" + col, col, .2, .12, 1, lit=.30, noise=0), (0, cy, .26), bevel=.08, n=16); s.ring((0, cy, .30), R + .48, .035, s.glow(col, 14), 20, m - .2, m + .2); s.ring((0, cy, .30), R - .48, .035, s.glow(col, 14), 20, m - .2, m + .2); [s.box(((R) * cos(m + u), cy + R * sin(m + u), .28), (.03, .7, .05), s.steel, (0, 0, m + u + pi / 2), .01) for u in (-.05, 0, .05)]; go(s, "slider-" + name, (1000, 520))
@@ -33,9 +31,15 @@ def dial(col, name, a=62):
     s = bench((820, 820), 4.8); s.cyl((0, 0, -.12), 2.1, .24, s.gun, n=128, bevel=.06); s.ring((0, 0, .06), 2.02, .045, s.steel, 128); s.cyl((0, 0, 0), 1.92, .1, s.mat("dish", "070a11", .6, .22, 1, noise=.03), n=128, bevel=.03); s.ringseg(.5, 1.8, rad(a - 17), rad(a + 17), .01, s.veil(col, .5, .9), (0, 0, .07), bevel=0); s.ring((0, 0, .07), 1.8, .035, s.glow(col, 14), 20, rad(a - 17), rad(a + 17)); s.ring((0, 0, .06), 1.8, .010, s.glow(col, 3), 128)
     for i in range(24): q = 2 * pi * i / 24; s.box((1.62 * cos(q), 1.62 * sin(q), .06), (.14, .02, .02), s.steel, (0, 0, q), 0)
     s.cyl((0, 0, .26), .86, .5, s.gun, r2=.78, n=128, bevel=.08); s.ring((0, 0, .5), .70, .035, s.gold, 128); s.gem((0, 0, .50), .60, s.mat("eye" + col, col, .1, .06, 1, lit=.6, noise=0), .1, 16, flat=.6); s.poly([(.9, -.14), (1.22, 0), (.9, .14)], .08, s.gold, (0, 0, .30), (0, 0, rad(a)), .02); go(s, "dial-" + name, (820, 820))
-def sticks(): [stick(COL[n], n, *d) for n, d in (("Sam", (.34, .20)), ("Priya", (-.30, .22)), ("Jo", (-.36, -.1)), ("Kit", (.36, .06)), ("Nkechi", (.38, .02)), ("Rowan", (.1, .36)), ("Dev", (-.1, -.36)))]
+def sticks(): [stick(COL[n], n, *d) for n, d in (("Sam", (.34, .20)), ("Priya", (-.30, .22)), ("Jo", (-.36, -.1)), ("Kit", (.36, .06)), ("Nkechi", (.38, .02)), ("Rowan", (.1, .36)), ("Dev", (-.1, -.36)), ("Hana", (.3, -.2)), ("Lu", (.3, .2)))]
+def dice():
+    import bluff
+    for v in (1, 2, 3, 4, 5, 6): s = bench((420, 420), 1.62, 24); bluff.die(s, v, (0, 0, -.5), rad(14), 1.0); go(s, f"die-{v}", (420, 420))
+def cloth():
+    import bluff
+    s = bench((560, 560), 3.2, 38); bluff.cup(s, "Freya", (0, 0, -.9), 2.0); go(s, "cup", (560, 560))
 def buttons(): [button(c, n, k) for n, c, k in (("ruby", "ff3038", 0), ("amber", "ff9a1a", 0), ("cyan", "22c8ff", 0), ("violet", "9a4dff", .72), ("emerald", "18d890", 0), ("rose", "ff4fa0", 0), ("blue", "2a78ff", 0), ("gold", "ffc030", 0))]
-def pads(): pad("c07a08", "jump", "jump"); pad("7d8aa3", "run", "run"); [key(t, t == "B") for t in "ABCD"]
-def rails(): slider("8fe9ff", "Hana"); dial("ff2a2a", "eye"); stick(COL["Jo"], "still", 0, 0)
+def pads(): pad("c07a08", "jump", "jump"); pad("7d8aa3", "run", "run")
+def rails(): slider(COL["Hana"], "Hana"); dial("ff2a2a", "eye"); stick(COL["Jo"], "still", 0, 0)
 if __name__ == "__main__":
     for f in sys.argv[1:]: globals()[f]()

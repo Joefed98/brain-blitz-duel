@@ -1,43 +1,30 @@
-// Who, what and how much: every word and number that the TV and the phones show. The gallery reads this too.
-const SEATS = { Sam: ["captain", "ffc23d"], Priya: ["switch", "ff4d4d"], Jo: ["relay", "2ee6a0"], Kit: ["surge", "3d9bff"], Nkechi: ["luna", "e8f4ff"], Rowan: ["veil", "b46bff"], Dev: ["bank", "ff9a1f"], Hana: ["luna", "8fe9ff"], Bilal: ["switch", "ff8f7a"], Freya: ["veil", "f07bff"], Lu: ["relay", "b6f23a"], Oskar: ["captain", "fff0a8"], Ali: ["surge", "6f7dff"], Tamsin: ["bank", "d9a441"], Marcus: ["switch", "ff5fa8"], Bart: ["relay", "1fc4b4"] };
-const NAMES = Object.keys(SEATS);
-const CAST = { captain: "Captain Joulz", switch: "Switch", relay: "Relay", surge: "Surge", luna: "Luna", veil: "Veil", bank: "Bank" };
-// order: how this game finishes with four players. s4 / s16: what each player has done so far in this game. x4 / x16: a number carried beside the name tag.
-const GAMES = {
-  jump: { name: "Jump Start", no: 3, c4: "0:41", c16: "0:33", order: ["Sam", "Kit", "Priya", "Jo"], note4: "Faster every lap", note16: "Second arm is live", unit: "clear", s4: { Sam: 12, Priya: 11, Jo: 9, Kit: 12 }, s16: [15, 12, 14, 15, 11, 13, 9, 14, 12, 10, 15, 13, 8, 14, 12, 11] },
-  up: { name: "Going Up", no: 2, c4: "0:38", c16: "0:44", order: ["Jo", "Kit", "Priya", "Dev"], note4: "B was the quiet one", note16: "Seven in B", unit: "floors", s4: { Priya: 9, Dev: 8, Jo: 13, Kit: 11 }, s16: [8, 5, 9, 6, 7, 8, 4, 9, 7, 5, 12, 8, 9, 6, 5, 6] },
-  maze: { name: "Blast Maze", no: 3, c4: "0:29", c16: "0:35", order: ["Kit", "Rowan", "Priya", "Sam"], note4: "Kit caught Priya", note16: "Walls close at 0:15", unit: "hits", s4: { Sam: 1, Kit: 3, Rowan: 2, Priya: 2 }, s16: [2, 1, 3, 2, 0, 1, 2, 3, 1, 2, 4, 1, 0, 1, 2, 1] },
-  ring: { name: "Ring Out", no: 4, c4: "0:26", c16: "0:31", order: ["Nkechi", "Rowan", "Sam", "Dev"], note4: "Red plates drop next", note16: "Red plates drop next", unit: "pushes", s4: { Nkechi: 4, Rowan: 3, Sam: 2, Dev: 2 }, s16: [3, 1, 2, 2, 4, 3, 1, 2, 2, 0, 1, 3, 1, 2, 0, 1] },
-  power: { name: "Power Grab", no: 2, c4: "0:34", c16: "0:22", order: ["Jo", "Priya", "Rowan", "Dev"], note4: "Docks move at 0:30", note16: "Docks move at 0:15", unit: "banked", s4: { Jo: 9, Priya: 8, Dev: 6, Rowan: 7 }, s16: [11, 8, 9, 12, 7, 6, 5, 9, 8, 10, 6, 7, 4, 9, 8, 7], x4: { Jo: 6, Priya: 3 }, x16: { Sam: 7, Priya: 4, Jo: 2, Kit: 5, Hana: 3, Freya: 5, Ali: 1, Nkechi: 2 } },
-  gold: { name: "Gold Grab", no: 5, c4: "0:07", c16: "0:06", order: ["Dev", "Sam", "Kit", "Rowan"], note4: "Doors closing", note16: "Doors closing", unit: "banked", s4: { Sam: 7, Dev: 5, Kit: 5, Rowan: 8 }, s16: [6, 4, 8, 5, 7, 3, 2, 6, 5, 7, 4, 3, 8, 6, 2, 5], x4: { Sam: 3, Dev: 6, Kit: 4 }, x16: { Sam: 4, Priya: 2, Jo: 5, Kit: 3, Nkechi: 4, Rowan: 7, Dev: 8, Hana: 5, Bilal: 3, Freya: 4, Lu: 6, Ali: 1, Tamsin: 6 } },
-  potato: { name: "Hot Potato", no: 3, c4: "0:36", c16: "0:42", order: ["Priya", "Sam", "Jo", "Dev"], note4: "It could be any second", note16: "Three cores live", unit: "burnt", s4: { Dev: 1, Sam: 1, Jo: 1, Priya: 0 }, s16: [0, 1, 0, 1, 2, 0, 1, 0, 1, 0, 0, 1, 0, 1, 2, 0] },
-  floor: { name: "Last Floor", no: 4, c4: "0:28", c16: "0:39", order: ["Priya", "Kit", "Jo", "Nkechi"], note4: "Every tile drops behind you", note16: "Every tile drops behind you", unit: "falls", s4: { Jo: 1, Kit: 0, Priya: 0, Nkechi: 2 }, s16: [0, 1, 0, 1, 0, 2, 0, 1, 1, 0, 1, 0, 2, 1, 0, 1] },
-  storm: { name: "Join the Storm", no: 5, c4: "0:31", c16: "0:40", order: ["Sam", "Kit", "Rowan", "Priya"], note4: "Rowan is the storm", note16: "Four in the storm", unit: "sec", s4: { Sam: 44, Priya: 38, Kit: 44, Rowan: 31 }, s16: [35, 35, 29, 35, 32, 21, 35, 33, 18, 35, 24, 30, 35, 16, 28, 35] },
-  decoys: { name: "Decoys", no: 2, c4: "0:47", c16: "0:39", order: ["Rowan", "Kit", "Jo", "Dev"], note4: "Kit has been found out", note16: "Three found out", unit: "of 5", s4: { Kit: 2, Rowan: 2, Jo: 1, Dev: 0 }, s16: [2, 3, 1, 2, 2, 1, 2, 3, 0, 1, 2, 2, 1, 3, 2, 1] },
-  still: { name: "Dead Still", no: 3, c4: "0:33", c16: "0:27", order: ["Nkechi", "Rowan", "Sam", "Priya"], note4: "Rowan has the Eye", note16: "Rowan has the Eye", unit: "gems", s4: { Sam: 1, Nkechi: 0, Priya: 1, Rowan: 2 }, s16: [0, 1, 0, 1, 0, 2, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1] },
-  deflect: { name: "Deflect", no: 4, c4: "0:19", c16: "0:24", order: ["Hana", "Dev", "Kit", "Lu"], note4: "Lu is down to one", note16: "Seven balls in play", unit: "shields", s4: { Kit: 3, Dev: 2, Lu: 1, Hana: 3 }, s16: [3, 1, 3, 3, 3, 2, 3, 2, 1, 2, 1, 3, 2, 2, 2, 2] },
-};
-// how a game ranks what s4 counts: most first, or fewest first
-// the phones: who holds it, what it says, what is under the thumbs
+// Who, what and how much: every word and number on the TV and the phones. The gallery reads this too.
+const SUIT = { captain: "ffc21a", switch: "ff4030", relay: "19e07c", surge: "4a96ff", luna: "f4f8ff", veil: "b069ff", bank: "ff8426" };
+const SEATS = { Sam: "captain", Priya: "switch", Jo: "relay", Kit: "surge", Nkechi: "luna", Rowan: "veil", Dev: "bank", Hana: "luna", Bilal: "switch", Freya: "veil", Lu: "relay", Oskar: "captain", Ali: "surge", Tamsin: "bank", Marcus: "switch", Bart: "relay" };
+const NAMES = Object.keys(SEATS), col = n => SUIT[SEATS[n]], shape = n => NAMES.indexOf(n) < 7 ? "circle" : NAMES.indexOf(n) < 14 ? "diamond" : "triangle";
+const GAMES = { decoys: ["Decoys", "Rowan"], storm: ["Join the Storm", "Sam"], jump: ["Jump Start", "Sam"], up: ["Going Up", "Jo"], brink: ["Brink", "Priya"], gold: ["Gold Grab", "Dev"], potato: ["Hot Potato", "Priya"], bluff: ["Bluff", "Freya"], still: ["Dead Still", "Sam"], sky: ["Spitfire", "Rowan"], floor: ["Last Floor", "Priya"], maze: ["Blast Maze", "Kit"], ring: ["Ring Out", "Nkechi"], deflect: ["Deflect", "Hana"] };
+// between rounds: name, points so far, points from the game just played. Best first.
+const SCORE = { 4: { after: 2, rows: [["Sam", 27, 10], ["Jo", 18, 7], ["Priya", 16, 4], ["Kit", 8, 2]], was: ["Sam", "Priya", "Jo", "Kit"] },
+  16: { after: 4, rows: [["Rowan", 41, 12], ["Kit", 39, 10], ["Bart", 35, 15], ["Oskar", 35, 2], ["Ali", 34, 6], ["Nkechi", 31, 4], ["Marcus", 30, 11], ["Sam", 27, 9], ["Tamsin", 23, 8], ["Jo", 19, 3], ["Priya", 18, 5], ["Hana", 17, 3], ["Dev", 15, 1], ["Bilal", 12, 7], ["Freya", 11, 1], ["Lu", 9, 2]] } };
+// the phones. mine: your own standing, as lamps (up, of) or a few words. room: the colour of the place you are in.
 const PHONES = {
-  jump: { who: "Sam", say: "12 clear", kind: "pad", art: "pad-jump", a: "Tap to jump", b: "Hold to duck" },
-  up: { who: "Jo", say: "Pick a lift", kind: "keys", a: "Change your mind until the doors shut", b: "4" },
-  maze: { who: "Kit", say: "3 hits", kind: "duo", stick: "Kit", btn: "cyan", a: "Move", b: "Lay bomb", big: "Ready", sub: "One bomb at a time" },
-  ring: { who: "Nkechi", say: "4 pushes", kind: "duo", stick: "Nkechi", btn: "violet", a: "Aim", b: "Hold, let go", big: "72%", sub: "Shove building", bar: 72 },
-  power: { who: "Priya", say: "8 banked", kind: "duo", stick: "Priya", btn: "amber", a: "Move", b: "Barge", big: "3 cells", sub: "Bank them at a gold dock", pips: [3, 8] },
-  gold: { who: "Dev", say: "5 banked", kind: "duo", stick: "Dev", btn: "gold", a: "Move", b: "Drop a bar", big: "6 bars", sub: "Very slow", bar: 78, hot: 1 },
-  potato: { who: "Dev", say: "1 burnt", kind: "duo", stick: "Dev", btn: "ruby", a: "Aim", b: "Throw", big: "You have it", sub: "Get rid of it", fire: 1 },
-  floor: { who: "Kit", say: "0 falls", kind: "duo", stick: "Kit", btn: "emerald", a: "Run", b: "Jump", big: "Top floor", sub: "Two floors under you", levels: [1, 0, 0] },
-  storm: { who: "Sam", say: "44 sec", kind: "solo", stick: "Sam", a: "Move", big: "Stay off the red", sub: "Gems are worth 3 seconds" },
-  storm2: { of: "storm", who: "Rowan", say: "31 sec", kind: "duo", stick: "Rowan", btn: "blue", a: "Aim", b: "Strike", big: "You are the storm", sub: "Hit someone to get back in" },
-  decoys: { who: "Jo", say: "1 of 5", kind: "duo", stick: "Jo", btn: "rose", a: "Walk", b: "Expose", big: "One of them is you", sub: "One shot left", pips: [1, 5] },
-  still: { who: "Nkechi", say: "0 gems", kind: "pad", art: "pad-run", a: "Hold to run", b: "Let go to freeze" },
-  still2: { of: "still", who: "Rowan", say: "2 gems", kind: "dial", a: "Turn the Eye", big: "You are the Eye", sub: "Send them back to the start" },
-  deflect: { who: "Hana", say: "3 shields", kind: "slide", art: "slider-Hana", a: "Slide your shield", big: "Two balls", sub: "Coming at your side", pips: [3, 3] },
+  decoys: { who: "Jo", room: "8d9298", kind: "duo", stick: "Jo", btn: "ruby", a: "Walk", b: "Expose", big: "Which one is you?", sub: "Two lamps still to touch", mine: [3, 5] },
+  storm: { who: "Sam", room: "4c5e6c", kind: "solo", stick: "Sam", a: "Move", big: "Get off the red", mine: "On the roof" },
+  storm2: { who: "Rowan", room: "4c5e6c", kind: "duo", stick: "Rowan", btn: "blue", a: "Aim", b: "Strike", big: "You are the storm", sub: "Hit someone and you swap", mine: "In the cloud" },
+  jump: { who: "Sam", room: "2b3644", kind: "pad", art: "pad-jump", big: "Tap to jump", sub: "Hold to duck", mine: [3, 3] },
+  up: { who: "Jo", room: "8a6a34", kind: "lifts", big: "Pick a lift", a: "Change your mind until the doors shut", mine: "Floor 6" },
+  brink: { who: "Priya", room: "5d7f94", kind: "sling", big: "Pull back", a: "Let go to slide", mine: "Best 0.9 m" },
+  gold: { who: "Dev", room: "78818c", kind: "duo", stick: "Dev", btn: "gold", a: "Move", b: "Barge", big: "7 bars", sub: "Very slow, and worth the most", bar: 88, mine: "On your back" },
+  potato: { who: "Dev", room: "ff5a10", kind: "duo", stick: "Dev", btn: "ruby", a: "Aim", b: "Throw", big: "You have it", sub: "Get rid of it", mine: [1, 3], fire: 1 },
+  bluff: { who: "Freya", room: "15503b", kind: "dice", dice: [4, 1, 4, 6], big: "Your bid", a: "7", v: 4, b: "Raise", c: "Lie!", sub: "The table says six 4s", mine: "11 chips" },
+  bluff2: { who: "Hana", room: "15503b", kind: "side", dice: [5], big: "Bart called it", sub: "Seven 4s on this table?", b: "True", c: "Lie!", mine: "6 chips" },
+  still: { who: "Nkechi", room: "41464c", kind: "pad", art: "pad-run", big: "Hold to run", sub: "Let go to freeze", mine: "Halfway" },
+  still2: { who: "Rowan", room: "7a1a12", kind: "dial", a: "Turn the light", big: "You have the light", sub: "Catch them moving", mine: "3 caught" },
+  sky: { who: "Rowan", room: "6b7c92", kind: "solo", stick: "Rowan", a: "Lift your thumb to fire", big: "Dev is in your beam", bar: 84, mine: "2 hits" },
+  sky2: { who: "Priya", room: "6b7c92", kind: "duo", stick: "Priya", btn: "ruby", a: "Swing the guns", b: "Fire", big: "Sam is flying", sub: "You are on the guns. You swap halfway", bar: 60, mine: "1 hit" },
+  floor: { who: "Kit", room: "6f7a7a", kind: "duo", stick: "Kit", btn: "cyan", a: "Run", b: "Jump", big: "Do not stop", sub: "Every stone sinks behind you", mine: "Top stones" },
+  maze: { who: "Kit", room: "8f8370", kind: "duo", stick: "Kit", btn: "amber", a: "Walk", b: "Drop a bomb", big: "One bomb ready", sub: "It reaches two squares", mine: [5, 5] },
+  ring: { who: "Nkechi", room: "57534c", kind: "duo", stick: "Nkechi", btn: "violet", a: "Aim", b: "Hold, let go", big: "Shove", bar: 72, mine: "4 out" },
+  deflect: { who: "Hana", room: "16284a", kind: "slide", art: "slider-Hana", a: "Slide your shield", big: "Two coming at you", mine: [3, 3] },
 };
-const ONE = { hits: "hit", gems: "gem", shields: "shield", falls: "fall", pushes: "push", floors: "floor" }, count = (n, u) => `${n} ${n === 1 && ONE[u] || u}`;
-const PTS = n => Array.from({ length: n }, (_, i) => Math.round(100 - 90 * i / (n - 1)));
-function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// points already won tonight, from the games before this one
-function before(game, folk) { const g = GAMES[game], r = rng(game.length * 97 + g.no * 13 + folk.length + game.charCodeAt(0)), p = PTS(folk.length), t = Object.fromEntries(folk.map(n => [n, 0])); for (let k = 1; k < g.no; k++) { const o = folk.map(n => [r(), n]).sort((a, b) => a[0] - b[0]); o.forEach(([, n], i) => t[n] += p[i]); } return t; }
-if (typeof module !== "undefined") module.exports = { SEATS, NAMES, CAST, GAMES, PHONES, PTS, before, count };
+if (typeof module !== "undefined") module.exports = { SUIT, SEATS, NAMES, GAMES, SCORE, PHONES, col, shape };

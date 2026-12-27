@@ -1,44 +1,49 @@
-"""Going Up: four glass lifts and a secret. The emptiest one climbs highest."""
+"""Going Up: a brass and marble tower, four lifts and a secret. The emptiest one climbs highest."""
 from kit import *
-def tower(s, W, gap, heights, letters="ABCD", D=3.4, lit=None):
-    """Four shafts side by side. heights: how high each lift has climbed."""
-    s.world("1a1206", .45); n = len(heights); X = [(i - (n - 1) / 2) * (W + gap) for i in range(n)]; top = 15
-    s.box((0, 9, 3), (60, .5, 40), s.black)
+def tower(s, W, gap, heights, folk, best=None, D=3.2, deck=8, F=1.55):
+    """heights: how high each lift is. folk: for each strip of wall, (name, floors reached). A column of windows in your colour is how high you have got."""
+    s.world("d8c6a4", .30); n = len(heights); X = [(i - (n - 1) / 2) * (W + gap) for i in range(n)]; ivory = s.stuff("ivory", "b3a98f", "cfc4a9", .7, .55, .10, fine=.6, coat=.2); br = s.mat("brass", "d9a24a", 1, .36, 0, noise=.05); blk = s.stuff("marble", "0a0b0d", "1d1f22", .9, .5, .02, sharp=.35); z0, z1 = -5, 19
+    s.box((0, D / 2 + 1.0, 7), (n * (W + gap) + gap + 30, 1.0, 26), ivory, bevel=0)
     for i, x in enumerate(X):
-        h = heights[i]; best = lit == i; c = "ffc24a" if best else "4aa8ff" if lit is None else "ff4a34" if h < .5 else "4aa8ff"
+        h = heights[i]; on = best == i
+        s.box((x, D / 2 + .42, 7), (W + .25, .30, 26), blk, bevel=0); s.box((x, D / 2 + .25, 7), (W * .30, .04, 26), s.stuff("shaft", "16181b", "24272b", .6, .3, .05), bevel=0)
+        for sx in (-1, 1): s.box((x + sx * (W / 2 + .10), D / 2 + .10, 7), (.20, .9, 26), br, bevel=.03); s.tube([(x + sx * W * .30, D / 2 - .1, h + 3), (x + sx * W * .30, D / 2 - .1, z1)], .035, s.steel)
+        for k in range(-3, 13): s.box((x, D / 2 + .22, k * F), (W, .06, .035), br, bevel=0)
+        # the lift: an open brass cage, its lamp in the roof
+        s.box((x, 0, h - .22), (W - .1, D, .44), blk, bevel=.04); s.box((x, -D / 2 - .02, h - .22), (W - .1, .06, .50), br, bevel=.02); s.box((x, 0, h + .012), (W - .4, D - .3, .02), s.stuff("liftf", "6b6250", "857a64", 2, .4, .05), bevel=0)
+        T = h + 3.75; s.box((x, 0, T), (W - .1, D, .22), br, bevel=.04); [s.box((x, 0, T + .16 + .16 * j), (W * (.72 - .22 * j), D * .7, .16), br, bevel=.03) for j in range(3)]; s.box((x, -.1, T - .13), (W - .9, D - .9, .04), s.glow("ffe6b8", 6), bevel=0); s.area((x, -.1, T - .18), (x, -.1, h), 190, "ffe9c4", W - .9, D - .9); s.area((x, -D * 1.6, T + .4), (x, 0, h + 1), 260, "fff0d8", W, 1)
         for sx in (-1, 1):
-            for y in (-D / 2, D / 2): s.box((x + sx * W / 2, y, 6), (.20, .20, 22), s.gun, bevel=.04); s.box((x + sx * (W / 2 - .02), y - .115 if y < 0 else y + .115, 6), (.045, .02, 22), s.glow(c, 7), bevel=0)
-            for z in range(-3, 15, 2): s.box((x + sx * W / 2, 0, z), (.10, D, .10), s.black, bevel=.02)
-            s.tube([(x + sx * W * .33, D / 2 - .15, h), (x + sx * W * .33, D / 2 - .15, 18)], .04, s.steel)
-        s.box((x, D / 2 + .1, 6), (W, .08, 22), s.mat("back", "0a0d14", .8, .16, 1, noise=.03), bevel=0)
-        for z in np.arange(-3.5, 14, 1): s.box((x, D / 2 + .04, z), (W * .34 if z % 3 else W * .8, .03, .03), s.glow(c if z < h else "24507a", 3.2 if z < h else 1.4), bevel=0)
-        # the lift
-        s.box((x, 0, h - .16), (W - .34, D - .3, .32), s.gold if best else s.gun, bevel=.05); s.box((x, 0, h + .012), (W - .7, D - .65, .02), s.mat("liftfloor", "10151f", .6, .16, 1, noise=.03), bevel=0); s.box((x, -D / 2 + .13, h - .16), (W - .6, .03, .07), s.glow(c, 16), bevel=0)
-        s.box((x, 0, h + 3.35), (W - .34, D - .3, .16), s.gun, bevel=.04); s.box((x, 0, h + 3.25), (W - 1.1, D - 1.2, .03), s.glow("fff0d6", 7), bevel=0); s.area((x, 0, h + 3.2), (x, 0, h), 130, "fff0d8", W - 1, D - 1)
-        for sx in (-1, 1): s.box((x + sx * (W / 2 - .25), 0, h + 1.6), (.03, D - .4, 3.2), s.veil("9ccfff", .05, .5), bevel=0)
-        s.text(letters[i], (x, -D / 2 - .14, h - .92), .92, s.glow("ffd98a" if best else "dcecff", 6 if best else 4)); s.box((x, -D / 2 - .04, h - .92), (1.4, .10, 1.05), s.black, bevel=.05); 
-        s.cyl((x, 0, h - 4), .28, 7.4, s.steel, n=32); s.cyl((x, 0, h - 5), .42, 7.4, s.gun, n=32)
-        s.box((x, 0, -2.9), (W + .3, D + .4, .5), s.gun, bevel=.06)
-        if best: s.cone((x, 0, h - .3), (x, 0, h - 5.5), W * .34, W * .22, s.beam("ffb53a", .34, 1.0)); s.sparks((x, 0, h - .5), 60, 2.4, "ffcf7a", up=-1.4)
-    s.cyl((0, 0, -9), 50, .1, s.wet, bevel=0)
-    for i in range(14): x = -26 + i * 4; s.box((x, 7, 4), (1.6, 1.2, 30), s.black, bevel=.08); s.box((x + .82, 6.2, 4 + i % 3 * 2), (.06, .06, 9), s.glow("ffb84a" if i % 3 == 0 else "2a86d8", 4), bevel=0)
-    # the atrium: floors of a tower going up behind, warm light on each
-    for z in range(-6, 22, 4): s.box((0, 6.2, z), (56, 1.6, .35), s.gun, bevel=.05); s.box((0, 5.38, z - .05), (56, .04, .06), s.glow('ffb84a', 5), bevel=0); s.area((0, 6.4, z + 3.4), (0, 9, z + 1), 420, 'ffb060', 50, .6)
-    s.area((-12, -14, 14), (0, 0, 4), 900, "ffe9c8", 5, 5); s.area((13, -10, 6), (0, 0, 3), 700, "7fb8ff", 3, 7)
+            for y in (-D / 2 + .08, D / 2 - .1): s.box((x + sx * (W / 2 - .12), y, h + 1.65), (.13, .13, 3.3), br, bevel=.02)
+        for u in np.linspace(-W / 2 + .3, W / 2 - .3, int(W * 2.4)): s.tube([(x + u, D / 2 - .15, h), (x + u, D / 2 - .15, T)], .014, br)
+        if on: s.box((x, -D / 2 - .07, h - .22), (W - .3, .03, .30), s.glow("ffdf9a", 5), bevel=0); s.point((x, -D, h - 1.2), 240, "ffcf80", .5)
+    # the walls between: one column of windows each, lit as far up as you have climbed
+    P = [X[0] - (W + gap) / 2] + [x + (W + gap) / 2 for x in X]; off = s.mat("dark window", "1b1d20", .2, .15, .6, noise=0)
+    for x, L in zip(P, folk):
+        for j, (nme, up) in enumerate(L):
+            u = x + (j - (len(L) - 1) / 2) * .60
+            for k in range(deck):
+                z = k * F * .92 - .1; s.box((u, D / 2 + .44, z), (.50, .12, 1.18), br, bevel=.02); s.box((u, D / 2 + .37, z), (.38, .06, 1.06), s.glow(COL[nme], 1.1 if k < up - 1 else 2.0) if k < up else off, bevel=0)
+            s.badge(nme, (u, D / 2 + .28, (up - 1) * F * .92 - .1), .23, 1, s.mat("ink", "050608", 0, .5, noise=0))
+    s.box((0, D / 2 + .3, deck * F * .92 - .30), (n * (W + gap) + gap + 30, .5, .22), br, bevel=.03)
+    s.area((-12, -18, 15), (0, 0, 4), 4600, "ffeccb", 8, 8); s.area((14, -16, 8), (0, 0, 3), 2600, "dfe8f4", 5, 8)
     return X
-def pack(s, x, h, names, W, sc, poses, D=2.6):
-    n = len(names); per = 2 if n < 5 else 3; rows = math.ceil(n / per)
-    for i, nme in enumerate(names): r = i // per; k = min(per, n - r * per); c = i % per; u = (c - (k - 1) / 2) * (W - 1.3) / max(1, per - .6); y = -D * .30 + r * D * .75 / max(1, rows - 1 or 1); s.player(nme, poses[i % len(poses)], (x + u + (.16 if r % 2 else -.05), y, h), -90 - u * 7, sc, floor=h, r=.60)
+def pack(s, x, h, names, W, sc, poses, D=2.5):
+    n = len(names); per = 1 if n == 1 else 2 if n < 5 else 4; rows = math.ceil(n / per)
+    for i, nme in enumerate(names):
+        r = i // per; k = min(per, n - r * per); c = i % per; u = (c - (k - 1) / 2) * (W - 1.0) / max(1, per - .35); y = -D * .34 + r * D * .72 / max(1, rows - 1 or 1); s.player(nme, poses[i % len(poses)], (x + u + (.30 if r % 2 and n == 4 else 0), y, h + (.86 if r else 0)), -90 - u * 6, sc, ring=False)
+        if r: s.box((x + u + (.30 if n == 4 else 0), y, h + .43), (1.05, .8, .86), s.mats["marble"], bevel=.03)
+    for i, nme in enumerate(names): s.badge(nme, (x + (i - (n - 1) / 2) * .56, -1.72, h - .22), .19)
 def tv4():
-    s = Stage(); W = 3.8; H = [1.15, 3.5, 1.4, 1.9]; X = tower(s, W, .5, H, lit=1)
-    pack(s, X[0], H[0], ["Priya", "Dev"], W, 1.36, ["flail", "stomp"]); s.player("Jo", "cheer", (X[1], -.5, H[1]), -84, 1.42, floor=H[1], r=.7); s.player("Kit", "hold", (X[3], -.4, H[3]), -110, 1.42, floor=H[3], r=.7)
-    s.cam((0, -17.6, 3.9), (0, 0, 2.55), 36); s.shoot("up-4")
+    s = Stage(); W = 3.7; H = [1.1, 4.3, .3, 2.5]; X = tower(s, W, 1.7, H, [[("Sam", 3)], [("Priya", 4)], [], [("Jo", 6)], [("Kit", 5)]], best=1)
+    pack(s, X[0], H[0], ["Priya", "Sam"], W, 1.40, ["flail", "stomp"]); pack(s, X[1], H[1], ["Jo"], W, 1.44, ["cheer"]); pack(s, X[3], H[3], ["Kit"], W, 1.44, ["hold"])
+    s.cam((0, -21, 5.2), (0, 0, 3.7), 33); s.shoot("up-4")
 def tv16():
-    s = Stage(); W = 5.3; H = [1.6, -.1, 4.0, 1.6]; X = tower(s, W, .6, H, lit=2)
-    pack(s, X[0], H[0], ["Sam", "Hana", "Ali", "Oskar"], W, 1.12, ["stand", "ready", "point"]); pack(s, X[1], H[1], ["Dev", "Priya", "Freya", "Bart", "Kit", "Marcus", "Tamsin"], W, 1.12, ["flail", "stomp", "brace", "hold"]); pack(s, X[2], H[2], ["Lu"], W, 1.12, ["cheer"]); pack(s, X[3], H[3], ["Jo", "Nkechi", "Rowan", "Bilal"], W, 1.12, ["ready", "stand", "slide"])
-    s.cam((0, -24.6, 5.6), (0, 0, 2.9), 36); s.shoot("up-16")
+    s = Stage(); W = 4.7; H = [2.0, -.2, 5.3, 1.5]; G = [["Sam", "Priya", "Jo"], ["Kit", "Nkechi", "Rowan"], ["Dev", "Hana", "Bilal", "Freya"], ["Lu", "Oskar", "Ali"], ["Tamsin", "Marcus", "Bart"]]; K = [3, 2, 5, 4, 1, 3, 2, 6, 3, 5, 7, 2, 4, 3, 1, 4]; it = iter(K)
+    X = tower(s, W, 2.1, H, [[(n, next(it)) for n in g] for g in G], best=2)
+    pack(s, X[0], H[0], ["Sam", "Hana", "Ali", "Rowan"], W, 1.34, ["stand", "ready", "point"]); pack(s, X[1], H[1], ["Dev", "Priya", "Freya", "Kit", "Bart", "Nkechi", "Bilal"], W, 1.24, ["flail", "stomp", "brace", "hold"]); pack(s, X[2], H[2], ["Lu"], W, 1.44, ["cheer"]); pack(s, X[3], H[3], ["Jo", "Tamsin", "Marcus", "Oskar"], W, 1.34, ["ready", "stand", "brace"])
+    s.cam((0, -29, 6.4), (0, 0, 4.0), 35.2); s.shoot("up-16")
 def win():
-    s = Stage(); W = 4.3; H = [-3.6, 3.6, -1.6, -1.6]; X = tower(s, W, .75, H, lit=1); s.player("Jo", "champ", (X[1], -.6, H[1]), -70, 1.4, floor=H[1], r=.75); pack(s, X[2], H[2], ["Kit", "Priya", "Dev"], W, 1.3, ["flail", "stomp", "brace"])
-    s.cam((X[1] - 1.8, -9.4, 2.9), (X[1] + 2.0, 0, 4.7), 27, (X[1], -.6, 5), 2.0, roll=-4); s.shoot("up-win")
+    s = Stage(); W = 4.2; H = [-3, 7.2, 1.6, .4]; X = tower(s, W, 1.8, H, [[("Sam", 3)], [("Jo", 8)], [], [("Priya", 5)], [("Kit", 5)]], best=1); s.player("Jo", "champ", (X[1], -.5, H[1]), -74, 1.5, ring=False); s.badge("Jo", (X[1], -1.72, H[1] - .22), .24); pack(s, X[2], H[2], ["Kit", "Priya", "Sam"], W, 1.36, ["flail", "stomp", "brace"])
+    s.cam((X[1] - .6, -13.4, 6.2), (X[1] + 2.4, 0, 7.2), 30, (X[1], -.5, 8.5), 2.4); s.shoot("up-win", check=False)
 if __name__ == "__main__":
     for f in sys.argv[1:]: globals()[f]()

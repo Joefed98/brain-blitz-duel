@@ -12,9 +12,9 @@ from bpy_extras.object_utils import world_to_camera_view
 FIG, OUT = Path(os.environ["FIG"]), Path(os.environ["OUT"])
 DRAFT = os.environ.get("DRAFT")
 FONT = os.environ.get("FONT")
-# who sits where: the first seven seats are the seven signed characters, then they go round again
-SEATS = [("Sam", "captain", "ffc23d"), ("Priya", "switch", "ff4d4d"), ("Jo", "relay", "2ee6a0"), ("Kit", "surge", "3d9bff"), ("Nkechi", "luna", "e8f4ff"), ("Rowan", "veil", "b46bff"), ("Dev", "bank", "ff9a1f"),
-         ("Hana", "luna", "8fe9ff"), ("Bilal", "switch", "ff8f7a"), ("Freya", "veil", "f07bff"), ("Lu", "relay", "b6f23a"), ("Oskar", "captain", "fff0a8"), ("Ali", "surge", "6f7dff"), ("Tamsin", "bank", "d9a441"), ("Marcus", "switch", "ff5fa8"), ("Bart", "relay", "1fc4b4")]
+# who sits where: seven signed characters, each in its own colour. The second in a suit stands on a diamond, the third on a triangle
+SUIT = dict(captain="ffc21a", switch="ff3326", relay="19e07c", surge="2b86ff", luna="f4f8ff", veil="a855ff", bank="ff7416")
+SEATS = [(n, w, SUIT[w]) for n, w in (("Sam", "captain"), ("Priya", "switch"), ("Jo", "relay"), ("Kit", "surge"), ("Nkechi", "luna"), ("Rowan", "veil"), ("Dev", "bank"), ("Hana", "luna"), ("Bilal", "switch"), ("Freya", "veil"), ("Lu", "relay"), ("Oskar", "captain"), ("Ali", "surge"), ("Tamsin", "bank"), ("Marcus", "switch"), ("Bart", "relay"))]
 NAMES = [s[0] for s in SEATS]
 WHO = {n: w for n, w, _ in SEATS}
 COL = {n: c for n, _, c in SEATS}
@@ -24,10 +24,26 @@ def lin(h): return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4))
 class Stage:
     def __init__(s, seed=7):
         bpy.ops.wm.read_factory_settings(use_empty=True)
-        s.sc = bpy.context.scene; s.mats = {}; s.figs = {}; s.tags = []; s.pts = {}; s.cast = []; s.lit = 1.; RND.seed(seed)
+        s.sc = bpy.context.scene; s.mats = {}; s.figs = {}; s.tags = []; s.pts = {}; s.cast = []; s.lit = 1.; s.who = {}; s.keep = []; s.fog = None; RND.seed(seed)
         w = bpy.data.worlds.new("w"); s.sc.world = w; w.use_nodes = True; s.bg = w.node_tree.nodes["Background"]; s.world("05070d", 1)
     def world(s, col, k=1): s.bg.inputs[0].default_value = (*lin(col), 1); s.bg.inputs[1].default_value = k
     # ------------------------------------------------------------------ surfaces
+    def sky(s, stops, k=1.):
+        """A sky you can see: (height from -1 below to 1 above, colour)."""
+        nt = s.sc.world.node_tree; tc = nt.nodes.new("ShaderNodeTexCoord"); sp = nt.nodes.new("ShaderNodeSeparateXYZ"); mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs[1].default_value = -1; r = nt.nodes.new("ShaderNodeValToRGB"); L = nt.links.new; L(tc.outputs["Generated"], sp.inputs[0]); L(sp.outputs[2], mr.inputs[0]); L(mr.outputs[0], r.inputs[0]); L(r.outputs[0], s.bg.inputs[0]); s.bg.inputs[1].default_value = k; e = r.color_ramp.elements
+        while len(e) < len(stops): e.new(.5)
+        for q, (h, c) in zip(e, sorted(stops)): q.position = (h + 1) / 2; q.color = (*lin(c), 1)
+    def stuff(s, key, a, b, scale=1., rough=.7, bump=.3, metal=0., coat=0., squash=(1, 1, 1), sharp=.18, dist=.05, kind="NOISE", fine=.5, lit=0.):
+        """Stone, sand, wood, cloth, ice: two colours run together, with a surface you could feel."""
+        if key in s.mats: return s.mats[key]
+        m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; N = lambda t: nt.nodes.new("ShaderNode" + t); L = nt.links.new; q = nt.nodes["Principled BSDF"].inputs; g = N("NewGeometry"); mp = N("Mapping"); mp.inputs["Scale"].default_value = squash; L(g.outputs["Position"], mp.inputs[0])
+        if kind == "VORONOI": n = N("TexVoronoi"); n.feature = "DISTANCE_TO_EDGE"; n.inputs["Scale"].default_value = scale; h = n.outputs[0]
+        else: n = N("TexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = 9; n.inputs["Roughness"].default_value = .6; h = n.outputs[0]
+        L(mp.outputs[0], n.inputs["Vector"]); r = N("ValToRGB"); L(h, r.inputs[0]); e = r.color_ramp.elements; c = .06 if kind == "VORONOI" else .5; e[0].position, e[1].position = max(0, c - sharp), c + sharp; e[0].color, e[1].color = (*lin(a), 1), (*lin(b), 1); L(r.outputs[0], q["Base Color"])
+        f = N("TexNoise"); f.inputs["Scale"].default_value = scale * 14; f.inputs["Detail"].default_value = 4; L(mp.outputs[0], f.inputs["Vector"]); mx = N("Math"); mx.operation = "MULTIPLY_ADD"; L(f.outputs[0], mx.inputs[0]); mx.inputs[1].default_value = fine; L(h, mx.inputs[2]); bp = N("Bump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = dist; L(mx.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], q["Normal"])
+        q["Roughness"].default_value = rough; q["Metallic"].default_value = metal; q["Coat Weight"].default_value = coat; q["Coat Roughness"].default_value = .08
+        if lit: L(r.outputs[0], q["Emission Color"]); q["Emission Strength"].default_value = lit
+        s.mats[key] = m; return m
     def mat(s, key, col="10141d", metal=.9, rough=.32, coat=0., lit=0., litcol=None, noise=.10, scale=6., bump=0., trans=0., ior=1.45, alpha=1.):
         if key in s.mats: return s.mats[key]
         m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; q = nt.nodes["Principled BSDF"].inputs
@@ -166,15 +182,26 @@ class Stage:
         c = sum((o.matrix_world.translation for o in s.cast), V()) / len(s.cast) + V((0, 0, 1)); R = max(4, max((o.matrix_world.translation - c).length for o in s.cast)); e = s.sc.camera.matrix_world.translation; f = (c - e); f.z = 0; f.normalize(); side = V((f.y, -f.x, 0))
         for d, k, cc in ((-f * 1.5 + side * -1.0 + V((0, 0, 1.3)), 34, "fff4e6"), (-f * 1.4 + side * 1.3 + V((0, 0, .5)), 13, "cfe0ff"), (f * 1.3 + side * 1.2 + V((0, 0, 1.2)), 50, "d6e8ff"), (f * 1.3 - side * 1.3 + V((0, 0, 1.0)), 40, "ffe2c0")):
             D = R * 1.5; o = s.area(tuple(c + d * D), tuple(c), k * D * D * s.lit, cc, R * .7, R * .7); o.light_linking.receiver_collection = col; o.visible_glossy = True
-    def player(s, name, pose, at, yaw=-90, scale=1., tilt=(0, 0), ring=True, floor=0., top=2.25, tag=True, r=.62, k=5):
-        """Somebody in the room: their character, their ring on the floor, and where their name goes."""
-        o = s.fig(WHO[name], pose, at, yaw, scale, tilt); i = NAMES.index(name); m = s.glow(COL[name], k); x, y = at[:2]
-        if ring:
-            if i < 7: s.ring((x, y, floor + .03), r * scale, .035 * scale, m)
-            else:  # the second in the same suit has a broken ring, the third a double one
-                if i < 14: [s.ring((x, y, floor + .03), r * scale, .040 * scale, m, 9, a, a + 2 * pi / 6 * .62) for a in np.arange(6) * 2 * pi / 6]
-                else: s.ring((x, y, floor + .03), r * scale, .030 * scale, m); s.ring((x, y, floor + .03), r * .80 * scale, .024 * scale, m)
-        if tag: s.tags.append((name, (x, y, (at[2] if len(at) > 2 else 0) + top * scale)))
+    def ngon(s, at, r0, r1, n, mat, z=.05, a=0.):
+        """A flat frame: circle, diamond or triangle."""
+        A = [a + 2 * pi * i / n for i in range(n)]; vs = [(r * cos(t), r * sin(t), h) for r, h in ((r0, 0), (r0, z), (r1, z), (r1, 0)) for t in A]; me = bpy.data.meshes.new("n"); me.from_pydata(vs, [], [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(3) for i in range(n)]); me.update(); return s.obj(me, mat, at)
+    def pad(s, name, at, r=1., lives=None, k=2.3, a=None, fill=.035):
+        """Where you stand: a dark plate, your colour on it, and your shape. Lives are lamps on the front edge."""
+        i = NAMES.index(name); c = COL[name]; x, y, z = at; n, t, q = ((56, 0, 1) if i < 7 else (4, -pi / 2, 1.20) if i < 14 else (3, -pi / 2, 1.42)); t = t if a is None else a; r *= q; d = s.mat("padbase", "090c12", .3, .22, .6, noise=0)
+        s.cyl((x, y, z + .02), r * 1.12, .04, d, n=n, rot=(0, 0, t), bevel=0, smooth=False); s.cyl((x, y, z + .045), r * .98, .02, s.mat("padfill" + c, "0b0e14", .2, .15, 1, lit=fill, litcol=c, noise=0), n=n, rot=(0, 0, t), bevel=0, smooth=False); s.ngon((x, y, z + .05), r * (.84 if n > 4 else .78 if n == 4 else .71), r, n, s.glow(c, k), .05, t)
+        if lives:
+            up, of = lives; e = V(s.eye) - V(at); b = math.atan2(e.y, e.x); w = .40
+            for j in range(of): o = (j - (of - 1) / 2) * w; p = V((x, y, z)) + V((cos(b), sin(b), 0)) * (r / q * 1.28) + V((-sin(b), cos(b), 0)) * o; s.box((p.x, p.y, z + .07), (.17, w * .80, .14), s.glow(c, k * 1.3) if j < up else s.mat("dead", "14181f", .3, .5, noise=0), (0, 0, b), .03)
+    def badge(s, name, at, r=.22, k=4., mat=None):
+        """Your colour and shape on something upright, facing the room."""
+        i = NAMES.index(name); n, a, q = ((40, 0, 1) if i < 7 else (4, pi / 4, 1.22) if i < 14 else (3, pi / 2, 1.36)); a = 0 if n == 4 else a
+        return s.poly([(r * q * cos(a + 2 * pi * j / n), r * q * sin(a + 2 * pi * j / n)) for j in range(n)], .05, mat or s.glow(COL[name], k), at, (pi / 2, 0, 0), 0)
+    eye = (0, -20, 12)
+    def player(s, name, pose, at, yaw=-90, scale=1., tilt=(0, 0), ring=True, floor=0., top=2.25, tag=True, r=.80, k=2.3, lives=None):
+        """Somebody in the room: their character, their colour and shape on the floor."""
+        o = s.fig(WHO[name], pose, at, yaw, scale, tilt); s.who[o.name] = name; o.pass_index = 100 + NAMES.index(name)
+        if ring: s.pad(name, (*at[:2], floor), r * scale, lives, k)
+        if tag: s.tags.append((name, (at[0], at[1], (at[2] if len(at) > 2 else 0) + top * scale)))
         return o
     # ------------------------------------------------------------------ the room behind it all
     def greeble(s, x0, x1, y, z0, z1, n=60, depth=1., cols=("2fb8ff",), seed=1, k=6, mat=None, lit=.35):
@@ -198,16 +225,46 @@ class Stage:
         if dof is not None: c.dof.use_dof = True; c.dof.focus_distance = (V(dof) - V(at)).length; c.dof.aperture_fstop = fstop
         return o
     def mark(s, key, p): s.pts[key] = p
-    def shoot(s, name, size=(1920, 1080), samples=22, exposure=1., bloom=.5, thresh=1.2, sat=1.06, vig=.35, film=False, haze=None):
+    def shoot(s, name, size=(1920, 1080), samples=22, exposure=1., bloom=.26, thresh=1.7, sat=.90, vig=.22, film=False, check=True):
+        if check and s.who and not film: s.frame(size)
         sc = s.sc; r = sc.render; f = .5 if DRAFT else 1; r.engine = "CYCLES"; r.resolution_x, r.resolution_y = int(size[0] * f), int(size[1] * f); r.resolution_percentage = 100; c = sc.cycles; c.samples = 20 if DRAFT else samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .06 if DRAFT else .04; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
         c.max_bounces = 7; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.transmission_bounces = 6; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; r.film_transparent = film; r.threads_mode = "FIXED"; r.threads = int(os.environ.get("THREADS", 4)); r.use_persistent_data = False
         r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_mode = "RGBA" if film else "RGB"; r.image_settings.color_depth = "16"; sc.view_settings.view_transform = "Raw"; p = str(OUT / (name + ".exr")); r.filepath = p; bpy.context.view_layer.update(); s.footlights()
-        J = {k: [round(q.x * size[0], 1), round((1 - q.y) * size[1], 1), round(q.z, 2)] for k, q in [(k, world_to_camera_view(sc, sc.camera, V(v))) for k, v in [*s.tags, *s.pts.items()]]}; (OUT / (name + ".json")).write_text(json.dumps(J)); bpy.ops.render.render(write_still=True); grade(p, str(OUT / (name + ".png")), exposure, bloom, thresh, sat, vig, film); os.remove(p)
+        J = {k: [round(q.x * size[0], 1), round((1 - q.y) * size[1], 1), round(q.z, 2)] for k, q in [(k, world_to_camera_view(sc, sc.camera, V(v))) for k, v in [*s.tags, *s.pts.items()]]}; (OUT / (name + ".json")).write_text(json.dumps(J)); bpy.ops.render.render(write_still=True); D = s.flat(name, size, check and not film) if (s.fog or check) and not film else None; im = grade(p, str(OUT / (name + ".png")), exposure, bloom, thresh, sat, vig, film, s.fog, D); os.remove(p)
+        if D is not None and check and s.who: judge(name, im, D, s.alone)
+    def frame(s, size, edge=.028):
+        """Nobody off the screen: open the lens and move the picture until every player is inside a safe edge."""
+        c = s.sc.camera; bpy.context.view_layer.update(); s.sc.render.resolution_x, s.sc.render.resolution_y = size; P = [s.sc.objects[k].matrix_world @ V(v) for k in s.who for v in s.sc.objects[k].bound_box] + [V(p) for p in s.keep]
+        for _ in range(14):
+            q = [world_to_camera_view(s.sc, c, p) for p in P]; x0, x1, y0, y1 = min(a.x for a in q), max(a.x for a in q), min(a.y for a in q), max(a.y for a in q); k = max((x1 - x0) / (1 - 2 * edge), (y1 - y0) / (1 - 2 * edge))
+            if k > 1.001: c.data.lens /= k; bpy.context.view_layer.update(); continue
+            dx = min(0, x0 - edge) or max(0, x1 - 1 + edge); dy = min(0, y0 - edge) or max(0, y1 - 1 + edge)
+            if not dx and not dy: break
+            c.data.shift_x += dx; c.data.shift_y += dy * size[1] / size[0]; bpy.context.view_layer.update()
+        print("FRAME lens", round(c.data.lens, 1), "shift", round(c.data.shift_x, 3), round(c.data.shift_y, 3))
+    def flat(s, name, size, alone):
+        """The same picture as plain numbers: who is in each pixel, and how far away. Fog and the sofa check read it."""
+        import cv2
+        sc = s.sc; r = sc.render; c = sc.cycles; m = bpy.data.materials.new("flat"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new("ShaderNode" + t); oi, cd, cx, e, o = N("ObjectInfo"), N("CameraData"), N("CombineXYZ"), N("Emission"), N("OutputMaterial"); L = nt.links.new; L(oi.outputs["Object Index"], cx.inputs[0]); L(cd.outputs["View Z Depth"], cx.inputs[1]); cx.inputs[2].default_value = 1; L(cx.outputs[0], e.inputs[0]); L(e.outputs[0], o.inputs[0])
+        for q in sc.objects:
+            if q.type in ("MESH", "CURVE", "FONT") and q.pass_index < 100 and any(x and x.name.startswith(("veil", "beam", "glass", "jewel", "rain")) for x in q.data.materials): q.hide_render = True
+        s.bg.inputs[1].default_value = 0; bpy.context.view_layer.material_override = m; c.samples = 1; c.use_adaptive_sampling = c.use_denoising = False; r.filter_size = .01; c.pixel_filter_type = "BOX"; r.image_settings.color_mode = "RGB"; r.image_settings.color_depth = "32"
+        def go(w):
+            r.resolution_x, r.resolution_y = w, int(w * size[1] / size[0]); f = str(OUT / (name + "-flat.exr")); r.filepath = f; bpy.ops.render.render(write_still=True); g = bpy.data.images.load(f); a, b = g.size; g.colorspace_settings.name = "Non-Color"; q = np.empty(a * b * g.channels, np.float32); g.pixels.foreach_get(q); q = q.reshape(b, a, -1)[::-1, :, :3].copy(); bpy.data.images.remove(g); os.remove(f); return q
+        out = go(int(size[0] * (.5 if DRAFT else 1))); s.alone = {}
+        if alone and s.who:  # how much of each person there would be with nobody and nothing in front
+            for q in sc.objects: q.hide_render = q.hide_render or (q.type not in ("CAMERA",) and q.name not in s.who)
+            for k, v in s.who.items():
+                for j in s.who: sc.objects[j].hide_render = j != k
+                s.alone[v] = float((go(480)[..., 0] > 99.5).sum()) * 16
+        return out
 
-def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.06, vig=.35, film=False):
+def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.0, vig=.22, film=False, fog=None, D=None):
     """Bloom in linear light, a filmic curve that keeps colour in the bright parts, then a vignette."""
     import cv2
     g = bpy.data.images.load(src); w, h = g.size; g.colorspace_settings.name = "Non-Color"; im = np.empty(w * h * g.channels, np.float32); g.pixels.foreach_get(im); im = im.reshape(h, w, -1)[::-1]; bpy.data.images.remove(g); im = np.concatenate([im[..., 2::-1], im[..., 3:]], -1); a = im[..., 3:] if film else None; im = np.clip(np.nan_to_num(im[..., :3]), 0, 60) * exposure; h, w = im.shape[:2]
+    if fog and D is not None:  # air between here and there: (colour, near, far, most)
+        c, n0, n1, mx = fog; z = np.where(D[..., 2:3] > .5, D[..., 1:2], 0); q = np.where(D[..., 2:3] > .5, np.clip((z - n0) / (n1 - n0), 0, 1), 0) * mx; q = cv2.GaussianBlur(q.astype(np.float32), (0, 0), 1.2)[..., None]; im = im * (1 - q) + np.array(lin(c)[2::-1], np.float32) * q
     lum = im.max(-1, keepdims=True); hot = im * np.clip((lum - thresh) / (lum + 1e-4), 0, 1); hot = np.minimum(hot, 12); acc = np.zeros_like(im)
     for i, (k, g) in enumerate([(.0025, .50), (.007, .30), (.020, .16), (.055, .07)]):
         q = 2 ** min(i + 1, 3); sm = cv2.resize(hot, (w // q, h // q), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), k * w / q); acc += g * cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC)
@@ -216,4 +273,16 @@ def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.06, vig=.35, film=F
     if vig and not film: yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)); y *= (1 - vig * np.clip(d - .55, 0, 1) ** 1.6)[..., None]
     y = np.clip(y, 0, 1) ** (1 / 2.2)
     if a is not None: y = np.concatenate([y, np.clip(np.maximum(a, (acc.max(-1, keepdims=True) * bloom)), 0, 1)], -1)
-    cv2.imwrite(dst, (y * 255 + .5).astype(np.uint8))
+    cv2.imwrite(dst, (y * 255 + .5).astype(np.uint8)); return (y[..., 2::-1] * 255 + .5).astype(np.uint8)
+
+def judge(name, im, D, alone):
+    """The sofa check. Each player: height on a 1920 screen, share you can see, and how far their colour is from what is behind them (CIE Lab; 20 is a clear step)."""
+    import cv2
+    k = 1920 / im.shape[1]; lab = cv2.cvtColor(im.astype(np.float32) / 255, cv2.COLOR_RGB2LAB); ids = np.rint(D[..., 0]).astype(int); body = ids > 99; J = {}
+    for i, n in enumerate(NAMES):
+        m = ids == 100 + i
+        if n not in alone: continue
+        px = m.sum() * k * k; ys = np.where(m.any(1))[0]
+        if px < 60: J[n] = dict(h=0, seen=0, de=0); continue
+        q = int(round(16 / k)); near = cv2.dilate(m.astype(np.uint8), np.ones((2 * q + 1,) * 2, np.uint8)) > 0; gap = cv2.dilate(m.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0; back = near & ~gap & ~body; a, b = np.median(lab[m], 0), (np.median(lab[back], 0) if back.sum() > 20 else np.zeros(3)); spread = np.linalg.norm(lab[m] - b, axis=1); J[n] = dict(h=int((ys[-1] - ys[0] + 1) * k), seen=round(min(1, px / max(1, alone[n])), 2), de=int(np.percentile(spread, 60)))
+    (OUT / (name + "-sofa.json")).write_text(json.dumps(J)); print("SOFA", name, "smallest", min(v["h"] for v in J.values()), "least seen", min((v["seen"], k) for k, v in J.items()), "least contrast", min((v["de"], k) for k, v in J.items()))
