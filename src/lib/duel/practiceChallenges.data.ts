@@ -653,7 +653,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
   // Hit Me (27 Dec 2026): ships 130, twenty-ones 50, unhurt 20.
   ch("hitme", "Hold the table", "Deal with every ship and keep all 3 lives.", "C", "clean", false, all(f("cleared", "eq", 1), f("lives", "gte", 3))),
-  ch("hitme", "Card counter", "Shoot down ships with 14 twenty-ones.", "C", "maxout", false, part("Twenty-ones", 50)),
+  ch("hitme", "Card counter", "Make 14 hands of 21 that hit a ship.", "C", "maxout", false, all(f("part_goals", "gte", 50))),
   ch("hitme", "Last card standing", "Deal with every ship on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Strategy */
