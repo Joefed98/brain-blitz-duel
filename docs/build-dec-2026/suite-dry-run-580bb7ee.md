@@ -16,7 +16,7 @@ The head has since moved again, to `1a21739f`. This pass stays on `580bb7ee`, so
 
 ## Early answer
 
-Of 1112 entries re-run so far, 160 fail or time out and 952 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1112 entries re-run so far, 159 fail or time out and 953 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
