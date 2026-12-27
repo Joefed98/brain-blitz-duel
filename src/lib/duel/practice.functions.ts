@@ -213,13 +213,15 @@ async function weekHill(type: PuzzleType) {
 }
 
 export const practiceGenerateFn = createServerFn({ method: "POST" })
-  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean; track?: string }) => {
+  .inputValidator((input: { type: string; example?: boolean; level?: string; hill?: boolean; shown?: boolean; track?: string }) => {
     const b = record(input);
     return compact({
       type: text(b["type"], SHORT_MAX, "type"),
       example: optional(b["example"], (x) => bool(x, "example")),
       // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
       hill: optional(b["hill"], (x) => bool(x, "hill")),
+      // The phone has already shown this week's deal: a one-try hill's try is used (hills.server.ts openHillTryDeal).
+      shown: optional(b["shown"], (x) => bool(x, "shown")),
       // The level asked for (src/lib/levels/): any of the four; the deal plays a level the game doesn't offer as Normal.
       level: optional(b["level"], (x) => oneOf(x, LEVELS, "level")),
       // Tempo's track (beatRev 16); left out is a shuffle, and no other game reads it.
@@ -255,6 +257,17 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
       // King of the Hill (Stage 7 PR 6): this week's shared hill deal, at Expert, sealed with its hill mark.
       const hill = data.hill === true ? await weekHill(type) : null;
       const { pub, priv } = hill ?? (await dealPracticeAt(type, unblockRow, modeLevel("practice", data.level ?? null), type === "beat" ? data.track : undefined));
+      if (hill && (await import("@/lib/leaderboards/hills")).hillRule(type) === "first") {
+        // Opening it uses the week's one try, so who is asking is known for sure, and written down, before it goes.
+        const admin = await (await import("@/lib/data/db.server")).adminDb();
+        const { openHillTryDeal, HILL_NOT_LOADED } = await import("@/lib/leaderboards/hills.server");
+        const user = await (await import("./betaRecord.server")).callerOrThrow(admin).catch(() => {
+          throw new Error(HILL_NOT_LOADED);
+        });
+        const sealed = await sealDeal(pub, priv, { __hill: hill.mark, __hillTry: 1, ...(user ? { __owner: user } : {}), __dealtAt: Date.now() });
+        await openHillTryDeal(admin, { mark: hill.mark, user, dealKey: await hex(sealed), shown: data.shown === true });
+        return { puzzle: pub, sealed };
+      }
       const to = await owner;
       const mine = to ? { __owner: to } : null;
       const tags = hill ? { __hill: hill.mark } : {};
@@ -316,9 +329,22 @@ export const practiceStartFn = createServerFn({ method: "POST" })
     const seals = await sealing();
     refuseNoClock({ ...(seals.isNoClockDeal(await seals.unsealRaw(String(data.sealed ?? ""))) ? { noClock: true as const } : {}) });
     const start = await seals.sealStart(String(data.sealed ?? ""));
+    await startHillTryOf(data.sealed);
     await recordPracticeEvent("game_started", data.sealed);
     return { start };
   });
+
+/** The puzzle of the week's one try has shown: no other opening of it can count (hills.server.ts). Never fails the start. */
+async function startHillTryOf(sealed: string): Promise<void> {
+  try {
+    const raw = await unsealRaw(sealed);
+    if (raw["__hillTry"] === undefined) return;
+    const { startHillTryDeal } = await import("@/lib/leaderboards/hills.server");
+    await startHillTryDeal(await (await import("@/lib/data/db.server")).adminDb(), { mark: raw["__hill"], user: raw["__owner"], dealKey: await hex(sealed) });
+  } catch (err) {
+    console.warn(`[hills] try not started: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
 
 /**
  * Analytics (src/lib/data/events.server.ts): practice's game_started / game_finished, fire-and-forget. The player is
@@ -376,7 +402,7 @@ export const practiceGradeFn = createServerFn({ method: "POST" })
     const { practiceReceiptMsRemaining } = await import("./practiceReceipt");
     const startAt = await (await sealing()).startAtFor(data.start, String(data.sealed ?? ""));
     const received = practiceReceiptMsRemaining(puzzle, { dealtAt, startAt, nowMs });
-    const result = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, example !== undefined, received, hill, classicClockRev, "server");
+    const result = await gradePracticeRun({ ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) }, puzzle, example !== undefined, received, hill, classicClockRev, "server", hill, opened.hillTry);
     // Sent again: its first time was logged and recorded.
     if (result.repeat) return result;
     // The arcade wall-clock trial (log only, src/lib/round/wallClock.ts): timed from the server's start for the round.
@@ -417,7 +443,7 @@ interface PracticeRunInput {
  * the deal's own hill mark, whether or not this run may count there (`hillMark`): while that hill's week is open, the
  * answer goes back to nobody.
  */
-async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received: number | undefined, hillMark: unknown, classicClockRev: 1 | undefined, timing: "server" | "phone", dealMark: unknown = hillMark) {
+async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, example: boolean, received: number | undefined, hillMark: unknown, classicClockRev: 1 | undefined, timing: "server" | "phone", dealMark: unknown = hillMark, hillTry = false) {
   const locked = dealMark === undefined ? null : (await import("@/lib/leaderboards/hills.server")).lockedHillAnswer(dealMark, puzzle);
   // Speed fix 7: practice keeps reading gradeAnswer through generate.server (its deal loads that chunk anyway), which
   // also keeps the built generate.server chunk exporting gradeAnswer by name (standard-live-check grades with it).
@@ -527,7 +553,7 @@ async function gradePracticeRun(data: PracticeRunInput, puzzle: PuzzleData, exam
     const { recordHillOutcome } = await import("@/lib/leaderboards/hills.server");
     const { hillRule } = await import("@/lib/leaderboards/hills");
     const admin = await (await import("@/lib/data/db.server")).adminDb();
-    hill = await recordHillOutcome(admin, { playId, mark: hillMark, game: puzzle.type });
+    hill = await recordHillOutcome(admin, { playId, mark: hillMark, game: puzzle.type, ...(hillTry ? { tryKey: await hex(data.sealed ?? "") } : {}) });
     // Sent again: its first send already took the try, which is what the phone is told (as when it was a second play).
     if (repeat && hill?.reason === "already" && hillRule(puzzle.type) === "first") hill = { counted: false, reason: "not_first" };
   }
@@ -720,7 +746,7 @@ export const practiceGradeQueuedFn = createServerFn({ method: "POST" })
     const timed = received !== undefined && !practiceTrustedMs(puzzle, data.msRemaining, received).clamped;
     // Graded on what its live check was asked, if anything was (askedMoves.server.ts).
     data = { ...data, answer: await practiceAskedAnswer(data.sealed, puzzle, data.answer) };
-    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev, "phone", opened.hill);
+    const graded = await gradePracticeRun(data, mergePuzzle(opened.pub, opened.priv), opened.example !== undefined, undefined, timed ? opened.hill : undefined, opened.classicClockRev, "phone", opened.hill, opened.hillTry);
     return { status: "graded" as const, ...graded };
   });
 

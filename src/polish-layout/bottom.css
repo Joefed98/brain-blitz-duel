@@ -109,10 +109,9 @@ html:has([data-arcade-play]) {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
-/* The responsive Retro slots opt into edge-to-edge play. Speed lanes also
-   fill their slots, but retain their approved 16px bottom gutter.
-   Free the cosmetic gutter but keep the device's actual safe inset. */
-[data-arcade-play] > [data-game-column]:has([data-arena-fill]:where(:not([data-td-lane], [data-bonk-lawn-slot]))) {
+/* Retro's responsive canvases take input over their whole surface, so like the
+   Speed lanes they keep the column's 16px gutter even when filling the slot. */
+[data-arcade-play]:where(:not([data-arcade-group="retro"])) > [data-game-column]:has([data-arena-fill]:where(:not([data-td-lane], [data-bonk-lawn-slot]))) {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 /* Flightpath, Swish and Ringer: their scenery runs to the screen's edge, on under the home bar (Joe, 24 Dec 2026). All that

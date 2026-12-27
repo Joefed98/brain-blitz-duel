@@ -119,10 +119,14 @@ const numpyramid: LookDriver = async (page, puzzle, kind) => {
     const first = [linked, ...board.empty.filter((s) => s !== linked)];
     await put(pyramidPairsSolution(p, 0, first).slice(0, 2), 0);
   } else {
-    await put(pyramidPairsSolution(p, 0), 0);
-    await page.waitForTimeout(1200);
-    const all = pyramidPairsSolution(p, 1, [...npPairBoard(p, 1).empty].reverse());
-    await put(kind === "win" ? all : all.slice(0, -4), 1);
+    // depthRev 5 (#989, 26 Dec 2026) deals one linked pair; depthRev 4 dealt two.
+    const last = p.pairs.length - 1;
+    for (let pair = 0; pair < last; pair++) {
+      await put(pyramidPairsSolution(p, pair), pair);
+      await page.waitForTimeout(1200);
+    }
+    const all = pyramidPairsSolution(p, last, [...npPairBoard(p, last).empty].reverse());
+    await put(kind === "win" ? all : all.slice(0, -4), last);
   }
   await page.waitForTimeout(kind === "win" ? 0 : 400);
 };
@@ -203,8 +207,8 @@ export const REVEAL_ANSWERS: Record<string, (puzzle: PuzzleData, win: boolean) =
   },
   numpyramid: (puzzle, win) => {
     const p = puzzle as PyramidPairsPuzzle;
-    const [a, b] = [pyramidPairsSolution(p, 0), pyramidPairsSolution(p, 1)];
-    return [...a, ...(win ? b : b.slice(0, -4))].join(",");
+    const all = p.pairs.map((_, pair) => pyramidPairsSolution(p, pair));
+    return all.flatMap((events, pair) => (win || pair < all.length - 1 ? events : events.slice(0, -4))).join(",");
   },
   numline: (puzzle, win) => {
     const p = puzzle as NumlinePuzzleData;

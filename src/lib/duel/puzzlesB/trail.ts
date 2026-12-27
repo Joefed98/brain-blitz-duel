@@ -76,7 +76,7 @@ export function trailTurnsText(): PuzzleInstructions & { intro: string } {
       { action: "A region that needs one crossing", detail: "holds an end of the path, so visit it once and finish it in one go.", helpOnly: true },
       { action: "Tap the path’s end or drag back", detail: "to undo. Undo takes back your last square; Reset clears your path.", helpOnly: true },
       { action: "Turning back costs once,", detail: "however far you go: take back every square you doubt before you draw on.", helpOnly: true },
-      { action: "Levels:", detail: `Easy is ${easy.size} × ${easy.size} with ${easy.regions} regions, ${easy.timeLimitMs / 1000} s; Normal ${normal.size} × ${normal.size} with ${normal.regions}, ${normal.timeLimitMs / 1000} s; Hard ${hard.size} × ${hard.size} with ${hard.regions}, ${hard.timeLimitMs / 1000} s; Expert has L-shaped regions, fewer fixed numbers and one count shown as ?, ${expert.timeLimitMs / 1000} s.`, helpOnly: true },
+      { action: "Levels:", detail: `Easy is ${easy.size} × ${easy.size} with ${easy.regions} regions, ${easy.timeLimitMs / 1000} s; Normal ${normal.size} × ${normal.size} with ${normal.regions}, ${normal.timeLimitMs / 1000} s; Hard ${hard.size} × ${hard.size} with ${hard.regions}, ${hard.timeLimitMs / 1000} s; Expert ${expert.size} × ${expert.size} with L-shaped regions, fewer fixed numbers and one count shown as ?, ${expert.timeLimitMs / 1000} s.`, helpOnly: true },
     ],
     score: puzzleScoreList({
       finish: "fill every square with every number and crossing count right",

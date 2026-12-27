@@ -1,5 +1,7 @@
 # The Storm's sound cues (Joulz, 18 Dec 2026)
 
+> Joe's picks of 26 Dec 2026 are in (scripts/sound-wiring-dec27/); a slot in the table with `url: null` in the manifest is still silent.
+
 Every slot is in `src/lib/fx/manifest.ts` with `url: null` until Joe's recordings; the observer
 (`stormSounds`, `src/lib/fx/gameSounds.ts`) plays the library sound named in `arcade.md` in its place. Presentation only: the
 observer reads the sim's state, never writes it.

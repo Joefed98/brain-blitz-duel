@@ -33,5 +33,6 @@ export const commitPlayFn = createServerFn({ method: "POST" })
     const { keepPlay } = await import("./fairPlay.server");
     // The database checks the room, the round, the seat and the rule's stamp in the one call that stores it.
     const ok = await keepPlay(client, { duelId: data.roomId, userId: context.userId, round: data.roundNumber, seq: data.seq, answer: data.answer, latestOnly: data.latestOnly === true, arrivedMs });
+    if (ok) await (await import("@/lib/rated/rated.server")).noteSignOfLife(client, { roomId: data.roomId }, context.userId);
     return { ok };
   });

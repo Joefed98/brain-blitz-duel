@@ -49,7 +49,7 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H, type BoardFinishContext } from "@/lib/frame/puzzleFrame";
 import type { SoundId } from "@/lib/fx/manifest";
 import { prefersReducedMotion } from "@/lib/motion";
-import { playSound } from "@/lib/sound";
+import { playGameCue } from "@/lib/sound";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { UT_BEAD, UT_LIFT, drawUntangle, untangleLayout, untanglePick, utToPx, utToUnits, type UtLayout, type UtScene } from "./untangleScene";
 import "./untangle.css";
@@ -65,7 +65,7 @@ const MIN_BOARD_H = 300;
 const BOARD_SHADOW = 12;
 
 function utSound(cue: SoundId, volume = 0.6): void {
-  playSound(cue, volume);
+  playGameCue(cue, volume);
 }
 
 /* ================================ The board ================================ */

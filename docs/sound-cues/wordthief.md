@@ -1,5 +1,7 @@
 # Word Thief sounds (Word, Dec 2026)
 
+> Joe's picks of 26 Dec 2026 are in (scripts/sound-wiring-dec27/); a slot in the table with `url: null` in the manifest is still silent.
+
 Word Thief's moments, as silent slots: each has a manifest entry with `url: null` until Joe's recording exists. The stage
 already dispatches every cue at its moment, so a recording only needs its file named in the manifest
 ([README.md](README.md) says how). Its music bed is the silent slot `music_word_wordthief`; the round plays

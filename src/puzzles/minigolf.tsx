@@ -264,6 +264,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldW={MINIGOLF_W}
         worldH={MINIGOLF_VIEW_H}
         game={game}
+        // The landscape board is the flat course: the 3D camera stands behind the ball, so turning its picture would lay the whole scene on its side.
+        view3dOff={rotate}
         view3d={v5 ? "minigolf" : undefined}
         look3d={lookRef}
         view3dFill={v5 && !rotate}

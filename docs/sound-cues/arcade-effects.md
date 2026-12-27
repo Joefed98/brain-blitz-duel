@@ -278,7 +278,7 @@ Already sounded: crossing and its banner (`cross.crossed`), hops (`cross.hop`), 
 | `flip.flowTen` | Every 10th clean landing in a row (flipRev 11–13) | The counter turns gold for the step, bigger, with two small glints (stage 2) | none yet (silent until it has a file) | 0–6 | 300 ms |
 | `flip.flowBreak` | A crash breaks a flow streak of 3 or more (flipRev 11–13) | The counter cracks in two, dulls and falls away (stage 2); the FLOW chip drops to 0 | none yet (silent until it has a file) | 0–5 | 350 ms |
 | `flip.nearMiss` | The runner flips off just before a spike or lands just past one, within 24 px of its box (flipRev 11–13, stage 2 of the Action overhaul) | A white glint on the spike's nearest blade tip | none yet (silent until it has a file) | 0–10 | 250 ms |
-| `flip.sweetGold` | A sweet-spot landing's gold dust puff (flipRev 11–13, stage 2; the chime stays `flip.sweetLanding`) | A gold puff at the landing spot | none yet (silent until it has a file) | 0–8 | 350 ms |
+| `flip.sweetGold` | A sweet-spot landing's gold dust puff (flipRev 11–13, stage 2; the chime stays `flip.sweetLanding`) | A gold puff at the landing spot | its own file | 0–8 | 350 ms |
 | `flip.flowCount` | The end card's flow best counting up (flipRev 11–13, stage 2) | SURVIVED! with BEST FLOW counting up under it (800 ms) | none yet (silent until it has a file) | 0–1 | 800 ms |
 
 Already sounded: gravity flip (`flip.flip`), crash into the pool (`flip.crash`).
@@ -385,11 +385,11 @@ The Action overhaul (15 Nov 2026; `docs/sound-cues/action-elevenlabs.md` has the
 
 | Cue | When | Looks like | File | Per run | Length |
 | --- | --- | --- | --- | --- | --- |
-| `ricochet.fallWhistle` | ricoRev 3: a hit (with `ricochet.hit`), the ninja tumbling down 3 m | The ninja stunned and falling, a red wash | none yet (silent until it has a file) | 0–20 | 900 ms |
+| `ricochet.fallWhistle` | ricoRev 3: a hit (with `ricochet.hit`), the ninja tumbling down 3 m | The ninja stunned and falling, a red wash | its own file | 0–20 | 900 ms |
 | `ricochet.flowBreak` | ricoRev 3: a Flow streak of 3 or more broken by a slide, never on a hit | FLOW ×n drops to ×0 in the HUD | none yet (silent until it has a file) | 0–20 | 350 ms |
-| `ricochet.scuff` | ricoRev 3: while the ninja slides down moss or ice (a loop, faded out when the slide stops) | The ninja sliding down a green or icy patch | none yet (silent until it has a file) | loop | loop |
+| `ricochet.scuff` | ricoRev 3: while the ninja slides down moss or ice (a loop, faded out when the slide stops) | The ninja sliding down a green or icy patch | its own file | loop | loop |
 | `ricochet.scrollTally` | Stage 2 (15 Nov 2026): a taken scroll lands on the HUD's SCROLLS count, 24 ticks after it was taken | The scroll flies up into the count, the chip flashing | none yet (silent until it has a file) | 0–3 | 400 ms |
-| `ricochet.lanternSway` | Stage 2 (15 Nov 2026): a sky lantern grabbed (with `ricochet.lanternGrab`) | The lantern brightens and sways under the ninja's hands, settling over the ride | none yet (silent until it has a file) | 0–6 | 500 ms |
+| `ricochet.lanternSway` | Stage 2 (15 Nov 2026): a sky lantern grabbed (with `ricochet.lanternGrab`) | The lantern brightens and sways under the ninja's hands, settling over the ride | its own file | 0–6 | 500 ms |
 
 ## Iron Wall
 

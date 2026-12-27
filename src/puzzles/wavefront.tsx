@@ -67,6 +67,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background={WAV_BG}
       fitWorld
       portraitFill={(data?.wavRev ?? 0) >= WAV_REV_RETRO}
+      fillSlot={(data?.wavRev ?? 0) >= WAV_REV_RETRO}
       renderAtCanvasSize={(data?.wavRev ?? 0) >= WAV_REV_RETRO}
       seed={data?.seed ?? 1}
       enabled={data !== null}

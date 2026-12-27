@@ -63,6 +63,7 @@ replacement would need to be locked to the chart's ticks, which is more than a f
 | `voice.cleanSweep` | podium, final result | Voice "Clean sweep": one player had the sole top score in every round (`cleanSweepSlot`), after the room's end line | 0–1 per room | 3110 ms |
 | `voice.draw` | podium, final result | Voice "Draw": first place shared at the room's end (in place of `voice.tie` there; queued after "GG" for everyone else) | 0–1 per room | 2802 ms |
 | `arc_blaster` | Wavefront | The shared shot sound `wavefront.fire` falls back to if its own file fails to load | 0 (stand-in) | 140 ms |
+| `arc_fair_bucket` | Swish | The shared sound `bintoss.basket` falls back to if its own file fails to load | 0 (stand-in) | 200 ms |
 | `arc_leaf_collect` | Scrumper, Tilt | The shared sound `snip.star` and `tilt.starTaken` fall back to if their own files fail to load | 0 (stand-in) | 840 ms |
 | `arc_ketchup` | Slice | The shared sound `slice.frenzyStart` falls back to if its own file fails to load | 0 (stand-in) | 230 ms |
 | `arc_mustard` | Slice | The shared sound `slice.slow` falls back to if its own file fails to load | 0 (stand-in) | 410 ms |

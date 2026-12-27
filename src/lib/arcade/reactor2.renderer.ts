@@ -27,6 +27,7 @@ import { noteHud } from "./hudPlacement";
 import {
   additive, boltMark, boltPath, clamp, clamp01, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, needles, polygon, pulse, radial, rgba, ringPath, rrect, screenScale, sprite, drawSprite, softLight, span, TAU,
   trace, type Ctx, type Rgb,
+  discharge,
 } from "./joulzArt.renderer";
 import { boltsIn, keepIn, lay, newBolts, stamp } from "./joulzKept.renderer";
 import {
@@ -1317,6 +1318,9 @@ function panel(c: Ctx, L: Rc2Layout, s: RcState, m: Mood, blaze = 0): void {
   if (!up) {
     words(c, "Alarms", L.W / 2, P.y + 28, 17, "#C8F4F8");
     alarmLamps(c, L, s, P.y + 67, m);
+    if ((clear || missed) && !reducedMotion() && !arcadeReducedEffects()) {
+      discharge(c, L.W / 2, P.y + 46, 54, since, clear ? CYAN : RED);
+    }
     return;
   }
   const a = s.deal.alarms[s.alarm]!;
