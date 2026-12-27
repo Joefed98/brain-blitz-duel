@@ -20,6 +20,8 @@
  *
  *   bun scripts/games-moods-check.tsx
  */
+import { readFileSync } from "node:fs";
+
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_REGISTRY, PUZZLE_TYPES, isPlayable, isRetired } from "../src/lib/duel/catalogue";
 import { shiftDayKey, ukDayKey } from "../src/lib/duel/daily";
 import { gameOfTheDay } from "../src/lib/duel/gameOfTheDay";
@@ -231,6 +233,11 @@ const progressOf = (games: PracticeProgressView["games"]): PracticeProgressView 
   const week = gameOfTheWeekAt(Date.now(), catalogueGames());
   check($("[data-games-hero]")?.getAttribute("data-games-hero") === week, `the hero is this week's game (${week})`);
   check(/Game of the week/.test($("[data-games-hero]")?.textContent ?? "") && !/Game of the day/.test(document.body.textContent ?? ""), "the hero says Game of the week");
+  // The whole-app audit's finding 11 (26 Dec 2026): a Logic game's bare "Play" headed the Arcade tab.
+  const weekSide = PUZZLE_REGISTRY[week].category === "arcade" ? "arcade" : "puzzle";
+  check(($("[data-games-hero-play]")?.textContent ?? "").trim() === `Play ${PUZZLE_REGISTRY[week].name}`, "the hero's button names the game it plays");
+  check(($(".gm-hero-family")?.textContent ?? "").endsWith(` ${weekSide}`), "the hero says whether it is a puzzle or an arcade game");
+  check(/\.gm-hero \+ \.jz-page-section \{[^}]*border-top: 1px solid/.test(readFileSync("src/polish-layout/games.css", "utf8")), "the hero is ruled off from the chosen side's own shelves");
   check($("[data-games-hero]")?.getAttribute("data-games-hero") !== gameOfTheDay(ukDayKey(Date.now()), catalogueGames()), "the hero is never the game of the day");
   check($$("[data-games-personal]").length === 0, "a new player sees no personal shelves");
   // The front (24 Dec 2026, the platform Final): the switch, a pill per category and per mood; a mood opens its own list.

@@ -9,7 +9,7 @@
  *    scores on its results screen too, never the standings after it (lib/live/lastRound.ts).
  */
 import type { Db } from "@/lib/data/db.server";
-import { deleteTvCodeForRoom, insertTvCode, noteTvSeen, readTvCode, readTvCodeForRoom } from "@/lib/data/tv.server";
+import { deleteTvCodeForRoom, insertTvCode, noteTvSeen, readTvCode, readTvCodeForRoom, updateTvCode, type TvCodeRow } from "@/lib/data/tv.server";
 import { readRoom } from "@/lib/data/rooms.server";
 import { readPlayers } from "@/lib/data/players.server";
 import { readRoomResults } from "@/lib/data/results.server";
@@ -74,15 +74,22 @@ export async function tvCodeFor(client: Db, roomId: string, userId: string, nowM
   const existing = orThrow(await readTvCodeForRoom(client, roomId), "tv code");
   if (existing) {
     const made = msOf(existing.created_at);
-    if (made !== null && nowMs - made < TV_CODE_TTL_MS) return { code: existing.code };
-    // An old code: replaced with a new one.
-    await deleteTvCodeForRoom(client, roomId);
+    if (made !== null && nowMs - made < TV_CODE_TTL_MS && !existing.only_watcher) {
+      const given = existing.given_to ?? [];
+      if (!given.includes(userId)) orThrow(await updateTvCode(client, existing.code, { given_to: [...given, userId] }), "tv code");
+      return { code: existing.code };
+    }
+    // An old code, or one kept to the TV already on: replaced with a new one.
+    orThrow(await deleteTvCodeForRoom(client, roomId), "tv code");
   }
   for (let attempt = 0; attempt < 5; attempt++) {
-    const { data } = await insertTvCode(client, { code: newCode(), duel_id: roomId, created_by: userId });
+    const { data } = await insertTvCode(client, { code: newCode(), duel_id: roomId, created_by: userId, given_to: [userId] });
     if (data) return { code: data.code };
     const { data: raced } = await readTvCodeForRoom(client, roomId);
-    if (raced) return { code: raced.code };
+    if (raced) {
+      orThrow(await updateTvCode(client, raced.code, { given_to: [...new Set([...(raced.given_to ?? []), userId])] }), "tv code");
+      return { code: raced.code };
+    }
   }
   return null;
 }
@@ -97,6 +104,48 @@ async function storedCode(client: Db, code: string) {
   return error ? null : data;
 }
 
+/** A room nobody has opened for this long has nobody left for its TV to show. */
+const TV_QUIET_MS = 60 * 60 * 1000;
+
+/**
+ * The room a code opens for this screen, with its seated players, or why it opens nothing. One rule for the view, the
+ * cards and the replay (26 Dec 2026): the code is under 12 hours old, the room is open, someone seated in it has been
+ * there in the last hour, and once a player who had the code has left it answers only the TV already on (tvCodeAfterLeave).
+ */
+async function openedBy(client: Db, code: string, nowMs: number, watcher: string | undefined): Promise<{ row: TvCodeRow; room: DuelRow; seated: DuelPlayerRow[] } | "code" | "ended"> {
+  const row = await storedCode(client, code);
+  if (!row) return "code";
+  const made = msOf(row.created_at);
+  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return "ended";
+  if (row.only_watcher && row.only_watcher !== watcher) return "ended";
+  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
+  if (!room || !live(room)) return "ended";
+  const seated = (orThrow(await readPlayers(client, room.id), "tv players") ?? []).filter((p) => p.status !== "left");
+  // The heartbeat's own times are read only when the player rows alone look quiet (they lag behind it).
+  const here = (rows: readonly DuelPlayerRow[]) => rows.some((p) => nowMs - (msOf(p.last_seen_at) ?? 0) < TV_QUIET_MS);
+  if (!here(seated) && (!seated.length || !here(await withPresence(client, room.id, seated)))) return "ended";
+  return { row, room, seated };
+}
+
+/**
+ * A player who was given the TV code leaves: it goes on answering the TV that is on in the room, and nothing else. No TV
+ * on, or it is their own screen: the code ends. Someone who never had it changes nothing.
+ */
+export async function tvCodeAfterLeave(client: Db, roomId: string, userId: string, nowMs: number): Promise<void> {
+  const { data: row, error } = await readTvCodeForRoom(client, roomId);
+  if (error) {
+    if (isMissingRelation(error)) return;
+    throw dbError(error, "tv code");
+  }
+  if (!row || (row.created_by !== userId && !row.given_to?.includes(userId) && row.watcher_user_id !== userId)) return;
+  const seen = msOf(row.last_seen_at);
+  const watcher = row.only_watcher ?? row.watcher_user_id;
+  if (watcher && watcher !== userId && seen !== null && nowMs - seen < TV_LEFT_ON_MS) orThrow(await updateTvCode(client, row.code, { only_watcher: watcher }), "tv code");
+  else orThrow(await deleteTvCodeForRoom(client, roomId), "tv code");
+}
+/** A TV polls every 2 s; one quiet for longer than this isn't on. */
+const TV_LEFT_ON_MS = 30_000;
+
 /**
  * The TV's view of the room a code opens, or a refusal. Each poll is noted with the TV's sound (at most every
  * TV_SEEN_EVERY_MS), which is how the room's phones learn a TV is attached (tvAttachedFor).
@@ -107,16 +156,10 @@ export async function tvViewFor(client: Db, code: string, nowMs: number, sound =
 
 /** The same, with the room it read, for the show channel (src/lib/live/show/app.server.ts), which has more to say about it. */
 export async function tvReadFor(client: Db, code: string, nowMs: number, sound = false, watcher?: string): Promise<{ answer: TvAnswer; room: DuelRow | null }> {
-  const no = (reason: "code" | "ended") => ({ answer: { ok: false as const, reason }, room: null });
-  const row = await storedCode(client, code);
-  if (!row) return no("code");
-  const made = msOf(row.created_at);
-  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return no("ended");
-  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
-  if (!room || !live(room)) return no("ended");
+  const open = await openedBy(client, code, nowMs, watcher);
+  if (typeof open === "string") return { answer: { ok: false, reason: open }, room: null };
+  const { row, room, seated: inRoom } = open;
   if (tvSeenDue(row, sound, nowMs, watcher)) await noteTvSeen(client, code, sound, new Date(nowMs).toISOString(), watcher).catch(() => undefined);
-  const playerRows = orThrow(await readPlayers(client, room.id), "tv players");
-  const inRoom = (playerRows ?? []).filter((p) => p.status !== "left");
   // The final screens mark players who have gone (F10): only then is the heartbeat read.
   const players = room.status === "finished" || room.phase === "winner_reveal" ? await withPresence(client, room.id, inRoom) : inRoom;
   const resultRows = orThrow(await readRoomResults(client, room.id), "tv results");
@@ -348,15 +391,11 @@ export function buildTvView(
  * out, an account waiting for deletion) get no card here: the TV is a screen anyone in the room can see, so they are
  * drawn on their colour and initial. Never an account or public id. Empty for a refused code or a failed read.
  */
-export async function tvCardsFor(client: Db, code: string, nowMs: number): Promise<TvCards> {
-  const row = await storedCode(client, code);
-  if (!row) return {};
-  const made = msOf(row.created_at);
-  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return {};
-  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
-  if (!room || !live(room)) return {};
-  const playerRows = orThrow(await readPlayers(client, room.id), "tv players");
-  const seated = (playerRows ?? []).filter((p) => p.status !== "left" && p.user_id);
+export async function tvCardsFor(client: Db, code: string, nowMs: number, watcher?: string): Promise<TvCards> {
+  const open = await openedBy(client, code, nowMs, watcher);
+  if (typeof open === "string") return {};
+  const { row, room } = open;
+  const seated = open.seated.filter((p) => p.user_id);
   const reader = seated.find((p) => p.user_id === row.created_by) ?? seated[0];
   if (!reader?.user_id) return {};
   const { roomCardsFor } = await import("@/lib/identity/roomCards.server");
@@ -371,23 +410,14 @@ export async function tvCardsFor(client: Db, code: string, nowMs: number): Promi
   return out;
 }
 
-/** The room a code opens, or null (a wrong, old or closed code). */
-async function roomOfCode(client: Db, code: string, nowMs: number): Promise<DuelRow | null> {
-  const row = await storedCode(client, code);
-  if (!row) return null;
-  const made = msOf(row.created_at);
-  if (made === null || nowMs - made >= TV_CODE_TTL_MS) return null;
-  const room = orThrow(await readRoom(client, row.duel_id), "tv room");
-  return room && live(room) ? room : null;
-}
-
 /**
  * The round winner's replay for the TV's results moment (Joe, 5 Dec 2026: finished players' replays only at the round's
  * results, never while anyone is still playing): the results screen's own replay under its own rule (replayRoundClosed),
  * for the room's current round only. Null for a refused code, another round or a round still open.
  */
-export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number) {
-  const room = await roomOfCode(client, code, nowMs);
+export async function tvReplayFor(client: Db, code: string, round: number, nowMs: number, watcher?: string) {
+  const open = await openedBy(client, code, nowMs, watcher);
+  const room = typeof open === "string" ? null : open.room;
   if (!room || room.current_round !== round) return null;
   const { loadRoundReplayForTv } = await import("@/lib/replay/replay.server");
   const answer = await loadRoundReplayForTv(client, room, round);

@@ -14,7 +14,11 @@ const NAME_KEY = "duelz_display_name";
 let pending: Promise<string> | null = null;
 
 export async function ensureSession(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
+  let { data, error } = await supabase.auth.getSession();
+  // A sign-in that couldn't be refreshed (no signal) is still this phone's: no new guest over it. One the server ended
+  // is removed by the first read, so the second answers "nobody" with no error (26 Dec 2026).
+  if (error) ({ data, error } = await supabase.auth.getSession());
+  if (error) throw new Error("Couldn’t get started on this device. Try again.");
   const existing = data.session?.user?.id;
   if (existing) return existing;
 
@@ -27,11 +31,11 @@ export async function ensureSession(): Promise<string> {
       ? await supabase.auth.signInAnonymously({ options: { captchaToken } })
       : await supabase.auth.signInAnonymously();
     if (error || !signedIn.user) {
-      pending = null;
       throw new Error("Couldn’t get started on this device. Try again.");
     }
     return signedIn.user.id;
-  })();
+    // Shared only while it is being made: after a sign-out the next call makes a new guest, never answers the last id.
+  })().finally(() => (pending = null));
 
   return pending;
 }

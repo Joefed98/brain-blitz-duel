@@ -38,7 +38,7 @@ import { PATTERN_LEVELS } from "./pattern";
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
 import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
-import { CODEBREAKER_PROBES_LEVELS } from "@/lib/duel/puzzlesB/codebreaker";
+import { CODEBREAKER_PROBES_LEVELS } from "@/lib/duel/puzzlesB/codebreakerLevels";
 import { BLUEPRINT_KEPT_LEVELS } from "@/lib/duel/puzzlesB/blueprint";
 import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
 import { SCAN_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";

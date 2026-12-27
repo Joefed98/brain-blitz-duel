@@ -83,6 +83,16 @@ export async function deleteOne(name: OfflineStore, key: string): Promise<void> 
   await complete;
 }
 
+/** Empties both stores (Settings, "Clear this phone"): the rounds waiting to be sent go too. */
+export async function emptyOfflineStores(): Promise<void> {
+  if (!offlineDbAvailable()) return;
+  for (const name of ["runs", "packs"] as const) {
+    const { store: s, complete } = await store(name, "readwrite");
+    s.clear();
+    await complete;
+  }
+}
+
 /** Reads one record and writes back what `change` returns (null deletes it), in one transaction. */
 export async function update<T>(name: OfflineStore, key: string, change: (current: T | null) => T | null): Promise<T | null> {
   const { store: s, complete } = await store(name, "readwrite");

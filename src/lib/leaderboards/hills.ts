@@ -77,10 +77,13 @@ export function parseHillMark(mark: unknown): { game: string; week: string } | n
   return isWeekKey(week) ? { game, week } : null;
 }
 
-/** The hill deal's seed: a 31-bit number from `hill:<game>:<week>` (FNV-1a), the same on every server. */
-export function hillSeed(game: string, week: string): number {
+/**
+ * The hill deal's seed: a 31-bit number from `hill:<game>:<week>` (FNV-1a). `salt` is the dealing server's own secret
+ * (26 Dec 2026): without one, anyone with this code could deal the week's hill, answer and all, before it opens.
+ */
+export function hillSeed(game: string, week: string, salt = ""): number {
   let h = 0x811c9dc5;
-  for (const ch of `hill:${game}:${week}`) {
+  for (const ch of `hill:${game}:${week}${salt}`) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
@@ -119,6 +122,7 @@ export const HILL_TEXT = {
   counted: "Counted for this week’s hill",
   notFirst: "Only your first try on this week’s deal counts.",
   weekOver: "That hill’s week is over. This run counts as Practice.",
+  locked: "The solution stays hidden until this week’s hill closes",
 } as const;
 
 /** A hill row: a board row whose value is the score, with the finish time. */

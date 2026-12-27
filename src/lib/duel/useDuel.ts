@@ -10,7 +10,7 @@ import { ownResultFrom, roomHandover } from "./roomHandover";
 import { calibrateServerClock, initServerClock, serverNow } from "./clock";
 import { roomReadOrder } from "./roomReadOrder";
 import { roomTickMs } from "./roomTick";
-import { applyPlayerUpdate, noteSeen, withSeen, type SeenMap } from "./roomSeen";
+import { applyPlayerUpdate, noteSeen, replyMoment, UNANSWERED_MS, withSeen, type SeenMap } from "./roomSeen";
 import { isSeat, hostKey, myKeyAmong, myPublicId, seatKey } from "./seatKey";
 import { ensureSession } from "./session";
 import { INTRO_WAIT_MS, type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "./types";
@@ -37,8 +37,15 @@ export interface DuelState {
   /** True for a room of three or more: standings and podium replace the VS screens. */
   isMulti: boolean;
   now: number;
+  /** The moment this phone's last-seen times are from (its last answered heartbeat; 0 before one): whoever is away is judged as of it (roomSeen.ts replyMoment). */
+  seenAt: number;
+  /** This phone's own heartbeats have had no answer for UNANSWERED_MS while the room was open in front of it. */
+  unanswered: boolean;
   refresh: () => Promise<void>;
 }
+
+/** How often a phone whose round has begun without its puzzle asks for it again. */
+export const PUZZLE_AGAIN_MS = 1_500;
 
 /** Ticking clock so timers and deadlines re-render smoothly. */
 export function useNow(intervalMs = 100): number {
@@ -87,12 +94,20 @@ export function useDuel(roomCode: string): DuelState {
   // without duel_presence, the player rows' realtime updates); laid over the rows below (roomSeen.ts).
   const seenRef = useRef<SeenMap>(new Map());
   const [seenTick, setSeenTick] = useState(0);
-  const noteRoomSeen = useCallback((record: Record<string, string> | null | undefined) => {
+  const noteTimes = useCallback((record: Record<string, string> | null | undefined) => {
     if (noteSeen(seenRef.current, record)) setSeenTick((n) => n + 1);
   }, []);
+  // The last answered heartbeat, and since when this phone has been asking (the room opened, or back from the background).
+  const answeredRef = useRef(0);
+  const askingSinceRef = useRef<number | null>(null);
+  const noteRoomSeen = useCallback((record: Record<string, string> | null | undefined) => {
+    answeredRef.current = Math.max(answeredRef.current, replyMoment(record) ?? 0);
+    noteTimes(record);
+  }, [noteTimes]);
   const players = useMemo(() => withSeen(rows, seenRef.current), [rows, seenTick]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     seenRef.current = new Map();
+    answeredRef.current = 0;
   }, [roomCode]);
   const playersRef = useRef<DuelPlayerRow[]>(rows);
   playersRef.current = rows;
@@ -234,7 +249,7 @@ export function useDuel(roomCode: string): DuelState {
             const next = applyPlayerUpdate(playersRef.current, payload.new as Partial<DuelPlayerRow>);
             if (next === "seen") {
               const key = seatKey(row);
-              if (key) noteRoomSeen({ [key]: row.last_seen_at });
+              if (key) noteTimes({ [key]: row.last_seen_at });
               return;
             }
             if (next !== "refetch") {
@@ -394,12 +409,39 @@ export function useDuel(roomCode: string): DuelState {
     const duelId = me.duel_id;
     // Its reply carries the room's last-seen times (Speed fix 3), which is how this phone sees the others.
     const beat = () => void heartbeat(duelId).then(noteRoomSeen, () => {});
+    askingSinceRef.current = serverNow();
     beat();
     const id = window.setInterval(beat, 4000);
-    return () => window.clearInterval(id);
+    return () => {
+      askingSinceRef.current = null;
+      window.clearInterval(id);
+    };
   }, [me?.id, hidden]);
+  const seenAt = Math.min(now, answeredRef.current);
+  const unanswered = askingSinceRef.current !== null && now - Math.max(answeredRef.current, askingSinceRef.current) > UNANSWERED_MS;
   // The TV as the show (5 Dec 2026): out of the room, this phone plays every sound again (the heartbeat sets it in one).
   useEffect(() => () => setRoomSoundsOnTv(false), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A round that has begun without its puzzle on this phone: ask again until it comes (the whole-app audit's finding 3,
+  // 26 Dec 2026). It was asked for once a phase, so one lost or early read left the round's title empty for the whole intro.
+  const awaitingPuzzle =
+    !!row && needsReleased(row) && (row.phase === "intro" || row.phase === "puzzle") && (released.key !== gameKey(row) || released.list.length < row.current_round) &&
+    // A match's board is kept back on purpose while its intro runs on the brief; the read above fetches it for the count.
+    !(row.phase === "intro" && briefed.key === roundKey && briefed.value !== null);
+  useEffect(() => {
+    if (!awaitingPuzzle || hidden) return;
+    let asking = false;
+    const id = window.setInterval(() => {
+      const room = duelRef.current;
+      if (asking || !room) return;
+      asking = true;
+      void fetchReleasedRounds(room.id).then((list) => {
+        asking = false;
+        noteReleased(room, list);
+      });
+    }, PUZZLE_AGAIN_MS);
+    return () => window.clearInterval(id);
+  }, [awaitingPuzzle, hidden, noteReleased]);
 
   // Safety net against a missed realtime event, only while the live channel is down (it reloads the
   // room each time it (re)connects, and the phase-change and foreground reads above catch the rest).
@@ -429,6 +471,8 @@ export function useDuel(roomCode: string): DuelState {
     isHost,
     isMulti,
     now,
+    seenAt,
+    unanswered,
     refresh: load,
   };
 }

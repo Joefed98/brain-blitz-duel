@@ -46,7 +46,7 @@ import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
 import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine, stripLine as countAndPoints } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 import { HeroLane } from "./HeroLane";
 
@@ -492,8 +492,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // arcade timeline, the tier word's reel (it rolls with the count and lands on the player's word; "Warming up" / "Nearly
   // there" under 150), the run's one-line summary under it, and Breakdown opening the same sheet. The Captain's lane runs along
   // its foot. The practice best and milestone sit in the head (AnswerReveal).
-  // The strip keeps to the folded line's first term, its bracket dropped ("0 of 28 cleared"); the rest is one tap away.
-  const foldedShort = folded ? (folded.split(/ \+ |, /)[0] ?? "").replace(/\s*\([^)]*\)/g, "").trim() : "";
+  // The strip keeps to the first part, its count and its points each named ("3 of 40 cards home · 9 points"); the rest is one tap away.
+  const foldedShort = folded ? countAndPoints(sheetRows) : "";
   const stripLine = foldedShort || nearMissLine || arcLine || null;
   const scoreCard = (
     <ScoreStrip

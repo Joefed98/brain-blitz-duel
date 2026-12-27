@@ -11,7 +11,7 @@ import { AnswerReveal, PlayOfTheGame, Podium, RoundHighlight, useWarmRoomReveal 
 import { ConfirmDialog } from "@/components/duel/ConfirmDialog";
 import type { ContinueState } from "@/components/duel/ContinueFooter";
 import { Dots, WaitingLine } from "@/components/duel/Dots";
-import { DropoutBanner, LeaveGameButton, everyoneBack } from "@/components/duel/DropoutBanner";
+import { DropoutBanner, LeaveGameButton, OwnConnectionBanner, everyoneBack } from "@/components/duel/DropoutBanner";
 import { JoinFromLink } from "@/components/duel/JoinFromLink";
 import { CategoryPill } from "@/components/app/CategoryPill";
 import { FinalResult } from "@/components/duel/FinalResult";
@@ -33,7 +33,7 @@ import { markOnboardingSeen } from "@/lib/onboarding";
 import { placingFor, useDeviceRoomRecord } from "@/lib/duel/deviceHistory";
 import { roomUsesPlaceRev } from "@/lib/duel/placeRule";
 import { DuelStart } from "@/components/duel/DuelStart";
-import { RoundTitle } from "@/components/duel/RoundTitle";
+import { ROUND_WAIT_AFTER_MS, RoundOnItsWay, RoundTitle } from "@/components/duel/RoundTitle";
 import { handMs, LEAD_SHORT_MS, leadChange, momentsOf, prepareMs, revealPhaseMs, samePeopleAgain, standingsPhaseMs, startMomentMs, TITLE_SHORT_MS, titleMs } from "@/lib/duel/momentTimings";
 import { DarkRoom, FinalMoment, HandMoment, LeadMoment, momentSeats, opensInDark, PrepareMoment, SealMoment, StartGate, TitleMoment, useCaptainReady, useCardPictures, useHand, useWakeAt } from "@/components/moments/stage/moments";
 import { FINAL_MUSIC_MS } from "@/components/moments/stage/cues";
@@ -51,6 +51,7 @@ import { useTournamentRoom } from "@/lib/tournaments/tournamentRoom";
 import { ratedSceneRows as sceneRowsByGames } from "@/lib/rated/roomGames";
 import { betweenFor, RatedBetween } from "@/components/rated/RatedBetween";
 import { isBetweenPhase } from "@/lib/rated/between";
+import { DEPARTURE_GRACE_MS } from "@/lib/rated/matchmaking";
 import { graceLine, graceSecondsLeft, latestSeenMs, RATED_AWAY_MS } from "@/lib/rated/rules";
 import { RatedRoomScore } from "@/components/rated/RatedFrameScore";
 import { RatedRoomMatchHeader } from "@/components/rated/RatedMatchHeader";
@@ -128,6 +129,7 @@ import {
   leaveRoom,
   disbandRoom,
   readyUp,
+  lockRoom,
   removePlayer,
   setPlayerLook,
   setRoomSettings,
@@ -147,8 +149,7 @@ import { keepsLatestOnly, puzzleUsesFairRev } from "@/lib/duel/fairRule";
 import { roomAwayCloseMs, roomPuzzleCloseMs, roomTimeoutMs } from "@/lib/duel/roomClose";
 import { elapsedMs, formatElapsed, roundVerdict, scoreOnlyVerdict } from "@/lib/duel/resultPresentation";
 import {
-  absentRivals,
-  everyoneElseAway,
+  awayNotice,
   standingsSeats,
   finishNowInSeconds,
   allContinued,
@@ -163,6 +164,7 @@ import {
   roomLeadKey,
   waitedOn,
   FINAL_SCORES_IN_MS,
+  type AwayNotice,
 } from "@/lib/duel/roomFlow";
 import {
   duelOutcome,
@@ -408,7 +410,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const navigate = useNavigate();
   const roomCode = code.toUpperCase();
   const state = useDuel(roomCode);
-  const { duel, players, results, me, myKey, opponent, roomPlayers, isMulti, isHost, now } = state;
+  const { duel, players, results, me, myKey, opponent, roomPlayers, isMulti, isHost, now, seenAt = now, unanswered = false } = state;
   lost.current = duel && me && duel.status !== "finished" ? { inRound: duel.status === "in_progress", refresh: state.refresh } : null;
   // A rated match (wave 3, W3b's room; W3c's screens): null for every ordinary room, which is then exactly as before.
   const ratedMatchId = useRatedRoom(roomCode, duel?.id ?? null);
@@ -821,10 +823,12 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
    */
   const leads = !!myKey && roomLeadKey(duel, players, now) === myKey;
   // The dropout's one sound (audit finding 14): once anyone is here again, or the game ends, the next dropout is a new one.
-  const alone = duel?.status === "in_progress" && everyoneElseAway(players, myKey, now, ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS);
+  const away: AwayNotice =
+    duel?.status === "in_progress" ? awayNotice(players, myKey, { seenAt, unanswered, awayMs: ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS }) : { who: "nobody" };
+  const allHere = away.who === "nobody";
   useEffect(() => {
-    if (!alone) everyoneBack();
-  }, [alone]);
+    if (allHere) everyoneBack();
+  }, [allHere]);
   // The round's own clock (an arcade run's length): the time column shows it in full at the buzzer.
   const roundClock = roundClockMs(puzzle);
   const roundTimes = new Map(
@@ -920,6 +924,11 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const play = lastPlay.current?.key === stateKey ? lastPlay.current : null;
   const boardHeld = holdUntil !== null && Date.now() < holdUntil;
 
+  // The round whose board the clock has sent: closed from that moment, as in Practice and the Daily. It stayed open until
+  // the score was back, so a move made meanwhile showed on the board and in its finish but was never sent (the whole-app
+  // audit's finding 6, 26 Dec 2026). An arcade run ends by its own clock.
+  const [buzzed, setBuzzed] = useState("");
+
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
   // too). Also when the room has already moved to the reveal before this phone sent anything (the
   // server still takes late answers then), so a slow phone never ends a round with no answer at all.
@@ -936,6 +945,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     if (phase === "puzzle") playTimeoutFinish(puzzle.type, drafts.current(stateKey), key, { sequence: false });
     noteSignatureSubmit(puzzle.type);
     noteRoundEnded(puzzle.type, { answer: drafts.current(stateKey), by: "clock" });
+    setBuzzed(stateKey);
     sender.send(key, { duelId: duel.id, roundNumber: round, answer: drafts.current(stateKey), msRemaining: 0 }, now);
   }, [duel?.id, duel?.status, phase, round, now, deadline, myResult, me?.id, puzzle]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1437,8 +1447,18 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // A match's intro opens on the round's brief (fairRule.ts); its board lands at the 3-2-1.
   const introPuzzle = puzzle ?? (phase === "intro" ? state.brief : null);
   if (duel.status === "in_progress" && !introPuzzle && roundType && heldTitleStart !== null && (phase === "starting" || phase === "round_title" || phase === "intro") && !startUp) {
-    if (moments) return titleOf(heldTitleStart);
-    return <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />;
+    const title = moments ? (
+      titleOf(heldTitleStart)
+    ) : (
+      <RoundTitle key={`${stateKey}-${heldTitleStart}`} startedAt={heldTitleStart} round={round} totalRounds={duel.round_count ?? TOTAL_ROUNDS} type={roundType} note={knockoutNote} />
+    );
+    // Its last frame is an empty hall: a game still on its way says so (the whole-app audit's finding 3).
+    return (
+      <>
+        {title}
+        {now >= heldTitleStart + phaseTitleMs + ROUND_WAIT_AFTER_MS ? <RoundOnItsWay round={round} connection={unanswered} /> : null}
+      </>
+    );
   }
 
   const winnerScreen = (startedAt: number) => {
@@ -1484,15 +1504,17 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
 
   // Everyone else has left or dropped out: no dead end. The rounds carry on
   // on their timers (absent players score 0) and the player can finish now.
-  const awayMs = ratedMatchId ? RATED_AWAY_MS : DISCONNECT_MS;
-  const absent = absentRivals(players, myKey, now, awayMs);
+  const absent = away.who === "rivals" ? away.absent : [];
   // A rated match (W3b's leaving rules, Joe 12 Nov 2026): no Finish now; the banner counts down the 20 s grace from
   // the absent player's last sign of life, after which the server ends the match (an abort before the first intro, else
   // a forfeit).
   const ratedGrace = ratedMatchId ? graceLine(graceSecondsLeft(latestSeenMs(absent), now)) : undefined;
   const dropout =
-    duel.status === "in_progress" && everyoneElseAway(players, myKey, now, awayMs) ? (
+    away.who === "me" ? (
+      <OwnConnectionBanner graceSeconds={ratedMatchId ? DEPARTURE_GRACE_MS / 1000 : undefined} />
+    ) : away.who === "rivals" ? (
       <DropoutBanner
+        dropped={away.dropped}
         absentNames={absent.map((p) => p.display_name)}
         myTotal={myTotal}
         absentTotal={absent.length === 1 ? totalScoreThrough(results, absent[0]!.player_slot, scoredThrough) : null}
@@ -1672,6 +1694,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     // "Show on a TV" (stage 3): the room's TV code for a TV or second screen in the same place, for every player.
     const lobbyMenu: RoomMenuItem[] = [
       { label: "Show on a TV", onSelect: () => setTvOpen(true) },
+      ...(isHost && !duel.join_lock ? [{ label: "Lock room", onSelect: () => void lockRoom(duel.id, true).catch(() => undefined) }] : []),
       ...(isHost
         ? [{ label: "Disband room", danger: true, onSelect: () => setConfirmDisband(true) }]
         : [{ label: "Leave room", danger: true, onSelect: () => setConfirmLeave(true) }]),
@@ -1727,6 +1750,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             onDisband={() => setConfirmDisband(true)}
             onLeave={() => setConfirmLeave(true)}
             onRemove={(slot) => void removePlayer(duel.id, slot)}
+            locked={!!duel.join_lock}
+            onUnlock={() => void lockRoom(duel.id, false).catch(() => undefined)}
             onMuteForEveryone={(slot, muted) => void setPlayerMuted(duel.id, slot, muted)}
             looks={looks}
             allPlayers={players}
@@ -2431,6 +2456,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             phaseStartedAt={puzzleStart ?? play?.startedAt ?? now}
             now={now}
             locked={!!myResult}
+            closed={buzzed !== "" && buzzed === stateKey}
             onSubmit={handleSubmit}
             onDraftAnswer={handleDraftAnswer}
             checkWord={handleCheckWord}

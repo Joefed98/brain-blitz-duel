@@ -83,6 +83,7 @@ export default function RoundEndBox({
   outcome,
   result,
   still,
+  asked = false,
   onNext,
 }: {
   puzzle: PuzzleData;
@@ -90,6 +91,8 @@ export default function RoundEndBox({
   outcome: RoundOutcome;
   result: RoundEndResult | null;
   still: boolean;
+  /** Continue was tapped and the box is still up: what it waits for (the score, or the round's reveal) isn't here yet. */
+  asked?: boolean | undefined;
   onNext: () => void;
 }) {
   const achieved = useGameDef(puzzle.type)?.achieved;
@@ -118,7 +121,7 @@ export default function RoundEndBox({
       return typeof value === "number" ? counted(value, t, BOX_PART_MS) : null;
     },
     line: values.line,
-    button: { label: "Continue", onPress: onNext },
+    button: { label: asked ? (pending ? values.waiting : "One moment…") : "Continue", onPress: onNext },
     still,
   };
   const { Box } = definition;

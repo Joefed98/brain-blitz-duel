@@ -16,6 +16,7 @@ import { pushForPlayer, pushPublicKey } from "@/config/pushConfig";
 import { iphoneSafari } from "@/lib/iphoneSafari";
 
 import {
+  finishStopping,
   forgetPushOnSignOut,
   pushOn,
   pushSupported,
@@ -174,7 +175,9 @@ export async function deviceSubscribed(): Promise<boolean> {
  * the app (?notif=<event>).
  */
 export async function syncPushOnOpen(playerNumber: number | null): Promise<void> {
-  if (!pushOn() || !pushForPlayer(playerNumber)) return;
+  if (!pushOn()) return;
+  // The last player's, still on this phone: stopped first, and never handed to this one.
+  if (!(await finishStopping()) || !pushForPlayer(playerNumber)) return;
   await noteOpenedFromUrl();
   if (!pushSupported() || Notification.permission !== "granted") return;
   const reg = await registration();

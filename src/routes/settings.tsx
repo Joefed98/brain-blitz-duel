@@ -49,7 +49,7 @@ function SettingsRoute() {
     return () => cancelAnimationFrame(frame);
   }, [section]);
   if (intro) return <Onboarding onDone={() => setIntro(false)} />;
-  if (deleted) return <AccountDeleted purgeAt={deleted} onBack={() => void router.navigate({ to: "/" })} />;
+  if (deleted) return <AccountDeleted purgeAt={deleted} onBack={() => window.location.replace("/")} />;
   return <SettingsScreen onBack={back} onHowItWorks={() => setIntro(true)} router={router} onDeleted={setDeleted} />;
 }
 
@@ -72,7 +72,8 @@ export function SettingsScreen({
           onHowItWorks={onHowItWorks}
           onTerms={() => void router.navigate({ to: "/terms", state: { fromPlayTab: true } as never })}
           onSignIn={() => void router.navigate({ to: "/account", search: { from: "/settings" } })}
-          onSignedOut={() => undefined}
+          // A fresh page: nothing of the last player stays in memory (docs/accounts/README.md "Signing out").
+          onSignedOut={() => window.location.reload()}
           onDeleted={onDeleted}
         />
       </div>

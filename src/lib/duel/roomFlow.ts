@@ -198,6 +198,34 @@ export function everyoneElseAway(
   return others.length > 0 && others.every((p) => p.status === "left" || awayFor(p, now, awayMs));
 }
 
+/** What a phone says over a game somebody has gone quiet in: nothing, its own connection, or the rivals who are away. */
+export type AwayNotice =
+  | { who: "nobody" }
+  | { who: "me" }
+  /** `dropped`: not all of them tapped Leave, so as far as this phone knows it may only be their connection. */
+  | { who: "rivals"; absent: DuelPlayerRow[]; dropped: boolean };
+
+/**
+ * The dropout banner's one decision (the whole-app audit's finding 2, 26 Dec 2026). `seenAt` is when this phone's last-seen
+ * times are from (useDuel.ts): rivals are judged as of then. While this phone's own heartbeats go `unanswered` it can say
+ * nothing about anyone else, so it speaks of its own connection. Two phones on one slow network used to say each that the
+ * other had left.
+ */
+export function awayNotice(
+  players: readonly DuelPlayerRow[],
+  userId: string | null,
+  { seenAt, unanswered, awayMs = DISCONNECT_MS }: { seenAt: number; unanswered: boolean; awayMs?: number },
+): AwayNotice {
+  const me = players.find((p) => isSeat(p, userId));
+  if (!me || me.status === "left") return { who: "nobody" };
+  const absent = absentRivals(players, userId, seenAt, awayMs);
+  // Everyone tapped Leave: that is stored in the room, whatever this phone's own connection does.
+  const dropped = absent.some((p) => p.status !== "left");
+  const everyone = absent.length > 0 && absent.length === players.length - 1;
+  if (unanswered && !(everyone && !dropped)) return { who: "me" };
+  return everyone ? { who: "rivals", absent, dropped } : { who: "nobody" };
+}
+
 /**
  * "Finish now": allowed once the caller is the only player still here. The
  * caller must not have left, and everyone else must have left or been unseen

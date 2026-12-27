@@ -10,6 +10,7 @@
  * now" forfeit). Games before this was added, games this device left before the end and games on
  * another device are not counted.
  */
+import { onPlayerChange } from "@/lib/account/devicePerson";
 import { roomKnockout } from "./roomFormats/knockout";
 import { roomScoringMode } from "./scoringMode";
 import { useEffect } from "react";
@@ -39,6 +40,7 @@ const HISTORY_KEY = "duelz-room-history:v1";
 const LAST_ROOM_KEY = "duelz-last-room:v1";
 const KEEP = 200;
 let memory: RoomRecord[] | null = null;
+onPlayerChange(() => (memory = null));
 
 function storage(): Storage | null {
   try {

@@ -915,6 +915,16 @@
   padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
 }
 
+/* The quick phrases in place of the message box when not everyone in the room is a friend (26 Dec 2026): three rows and
+   a part of the next, so it reads as a list that scrolls. */
+.chat-phrases {
+  display: flex;
+  max-height: 156px;
+  flex-wrap: wrap;
+  gap: var(--jz-space-8);
+  padding-block: 4px;
+}
+
 /* The broadcast reveal (7 Nov 2026; Standings with celebrations on, useStandingsReveal): a row still
    waiting to land keeps its name and the total before the round, its medal, movement arrow and round
    points held back (the grid's 1st, 2nd and 4th cells); they fade in as the row lands. 1st place lands

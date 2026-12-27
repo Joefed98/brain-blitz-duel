@@ -149,11 +149,11 @@ def charge(layer=None):
     and a storm all round. Layers: "core" (the orb, and all it lights), "a" and "b" (two sets of lightning, taken in
     turn)."""
     lobes("#000405", [((0.2, 1, 0.45), 6.0, "#0A5A50", 0.9), ((-0.5, -0.6, 0.8), 14.0, "#4CB4B8", 0.9), ((0.9, 0.2, 0.3), 20.0, "#30E0B0", 1.2)])
-    cam((-2.0, -16.8, 0.34), (0.05, 0, 1.42), lens=32, at=(231, 57))
+    cam((-2.0, -16.8, 0.34), (0.05, 0, 1.42), lens=25, at=(231, 51))
     core = layer == "core"
     k0 = 1.0 if core else 0.10 if layer else 0.0
     TOP = Vector((0, 0, 3.12))
-    R = 1.18
+    R = 1.37
     sky(20, [(0.0, "#000A0C"), (0.35, "#04403E"), (0.7, "#10947C"), (1.0, "#6CFFD0")], 0.13, 0.41, 3.4, 1.0 if core else 0.8 if layer else 0.62, -24, 3, 2.2, 3.0)
     halo_wall(9, (0, 3.05), 3.6, "#06704C", 0.42 * k0 + 0.03, 0.55, 2.0, core="#14C878")
     # Its light in the wet air: round the orb, and low mist lit from above.
@@ -220,6 +220,24 @@ def charge(layer=None):
             ball((x, y, height+1.66), 0.035, slot, seg=12)
             for q in range(5):
                 box((x + (-0.13, 0.13, -0.13, 0.13, 0.13)[q], y - 0.445, height * (0.12 + 0.17 * q)), (0.026, 0.02, 0.05), fire, 0.004)
+    # Two segmented stone crescents, broken parapets and narrow falls below the ledges.
+    ruins = np.random.default_rng(237)
+    for sign in (-1, 1):
+        for j, a in enumerate(np.linspace(-0.91, 0.88, 13)):
+            if j == (9 if sign < 0 else 11):
+                continue
+            x, z = sign * 2.08 * math.cos(a), 3.05 + 2.08 * math.sin(a)
+            box((x, 0.14, z), (0.48 - j * 0.019, 0.65, 0.30), stone, 0.035, (0, -sign*a, 0))
+            box((x, -0.20, z), (0.07, 0.04, 0.26), slot, 0.01, (0, -sign*a, 0))
+        for i in range(16):
+            x = sign * (1.25 + i * 0.31)
+            y = -1.1 + i * 0.09
+            for j in range(int(ruins.integers(1, 5))):
+                box((x, y, -0.65 + 0.19*j), (0.30, 0.62, 0.18), stone, 0.024,
+                    (0, ruins.uniform(-0.13, 0.13), 0))
+            if i in (3, 4, 8, 13):
+                wire([(x, y-0.33, -0.55), (x, y-0.46, -0.74), (x, y-0.53, -2.1)],
+                     0.046, pour, radii=[1, 0.84, 0.24])
     # The orb: glass, the plasma's threads in it, and the star at its middle.
     m, nt, p = bsdf("plasma", "#02302A", rough=0.06, coat=1.0, emit="#10F07C", emit_k=0.0)
     pos, _ = pos_sep(nt)
@@ -247,7 +265,7 @@ def charge(layer=None):
             pts = _arc(TOP + d * R * 0.96, e, rng, 0.2)
             wire(pts, 0.019, hot, radii=np.linspace(1.3, 0.35, len(pts)), res=1)
             for q in (5, 9, 14, 18, 23, 27):
-                b = pts[q] + Vector((rng.normal() * 0.9, 0.2, rng.normal() * 0.8))
+                b = pts[q] + Vector((rng.normal() * 0.6, 0.6, rng.normal() * 0.5))
                 br = _arc(pts[q], b, rng, 0.22, 4)
                 wire(br, 0.011, dim, radii=np.linspace(1, 0.25, len(br)), res=1)
     # The cliffs: sheer rock round the citadel, ranges behind, bridges across to it.
@@ -491,16 +509,16 @@ def emerald(layer=None):
 def _flake():
     """One arm of the snowflake along +y: a rib, long side branches at sixty degrees with branches of their own."""
     c60, s60 = math.cos(math.pi / 3), math.sin(math.pi / 3)
-    arm = [_blade((0, 0.08), (0, 1), 1.72, 0.092, 0.05, 0.09)]
-    for y, L, w in ((0.50, 0.30, 0.046), (0.86, 0.72, 0.056), (1.20, 0.52, 0.048), (1.48, 0.30, 0.040)):
+    arm = [_blade((0, 0.08), (0, 1), 1.82, 0.071, 0.013, 0.076)]
+    for y, L, w in ((0.42, 0.26, 0.032), (0.64, 0.49, 0.046), (0.83, 0.80, 0.054), (1.13, 0.41, 0.034), (1.28, 0.58, 0.045), (1.54, 0.29, 0.029)):
         for s in (-1, 1):
             d = (s * s60, c60)
-            arm.append(_blade((0, y), d, L, w, w * 0.62, 0.062))
+            arm.append(_blade((0, y), d, L, w, w * 0.18, 0.048))
             if L > 0.45:
                 for g, l2 in ((0.42, 0.24), (0.72, 0.18)):
                     b = (d[0] * L * g, y + d[1] * L * g)
-                    arm.append(_blade(b, (0, 1), l2, 0.036, 0.024, 0.036))
-                    arm.append(_blade(b, (s * s60, -c60), l2 * 0.85, 0.034, 0.022, 0.034))
+                    arm.append(_blade(b, (0, 1), l2, 0.024, 0.005, 0.026))
+                    arm.append(_blade(b, (s * s60, -c60), l2 * 0.85, 0.023, 0.004, 0.025))
     return arm
 
 
@@ -511,7 +529,7 @@ def frost(layer=None):
     branches, and at its six tips, so the light runs outwards)."""
     light = layer == "light"
     lobes("#01040E", [((0.45, 1.0, 0.15), 16.0, "#0C3E90", 0.9), ((-0.5, -0.6, 0.8), 14.0, "#E8F4FF", 2.2), ((0.9, -0.3, 0.5), 22, "#BFE0FF", 3.0), ((-0.9, -0.2, -0.1), 18, "#2C74D8", 1.0)])
-    cam((-1.9, -9.6, 0.95), (0.05, 0, 1.86), lens=36, at=(231, 55))
+    cam((-1.9, -9.6, 0.95), (0.05, 0, 1.86), lens=30, at=(231, 45))
     C = Vector((0, 0, 1.96))
     zone = {"a": (0.0, 0.62), "b": (0.62, 1.35), "c": (1.35, 9)}.get(layer)
     ice, nt, p = bsdf("ice", "#A8D8FF", rough=0.045, coat=1.0, transmission=0.45, ior=1.33, spec=0.9)
@@ -549,7 +567,12 @@ def frost(layer=None):
         v, f = _blade((0, 0.1), (0, 1), 0.24, 0.085, 0.06, 0.08)
         K.meshw("plate", v, f, ice).matrix_world = r @ Matrix.Rotation(a, 4, "Z")
     star = lamp("star", "#8CCBFF", 4.0) if light else off("star", "#8CCBFF")
-    ball(C + Vector((0.02, -0.16, 0)), 0.075, star, seg=24)
+    ball(C + Vector((0.02, -0.16, 0)), 0.113, star, seg=24)
+    chips = np.random.default_rng(62)
+    for _ in range(75):
+        a, radius = chips.uniform(0, math.tau), chips.uniform(1.52, 2.65)
+        v, f = _blade((0, radius), (0, 1), chips.uniform(0.04, 0.24), 0.029, 0.003, 0.039)
+        K.meshw("splinter", v, f, ice).matrix_world = rot @ Matrix.Rotation(a, 4, "Z")
     # The field: ice shards leaning out of the snow from under the crystal, bigger nearer the viewer.
     rng = np.random.default_rng(5)
     for i in range(64):

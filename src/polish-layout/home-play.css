@@ -562,6 +562,10 @@
 .hp-home > :nth-child(n + 6) {
   animation-delay: 200ms;
 }
+/* Coming from another page, Home arrives with that move (src/design/motion): its cards are there from the first frame. */
+[data-motion] > .hp-home > :nth-child(n) {
+  animation: none;
+}
 @keyframes hp-arrive {
   from {
     opacity: 0;

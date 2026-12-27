@@ -1,20 +1,25 @@
 /**
- * page-motion-check: the page motion kit (src/design/motion, 24 Dec 2026).
+ * page-motion-check: the page motion kit (src/design/motion, 24 Dec 2026; whole-page moves 26 Dec 2026).
  *
- *  1. The rules: which way each change of page arrives.
+ *  1. The rules: which way each change of page arrives, and the table: a row for every route, the tabs in the bar's order.
  *  2. The CSS: transform and opacity only, every keyframes ends in place, no time over 250 ms but the sheets' own 280 ms.
  *  3. In Chromium, on a bare page with the kit's real code and CSS: the arriving column is named before it is first painted
  *     and never darker than the kit says, a loading screen hands its move on, a tap lands mid-move, and nothing moves on a
  *     game screen, under the tile's flight, with Reduce Motion, with Battery saver or in a browser under automation.
- *  4. Settling: the room footer's button and anything marked still are whole on the first frame; the rest is in place by 250 ms.
+ *     The small moves are read on a page with the rail beside it, the whole-page ones on a phone's.
+ *  4. Whole-page moves: the two pages go together, the page left takes no taps and is gone at the end, a finger ends the
+ *     move, and a second page change during one works.
+ *  5. Settling: the room footer's button and anything marked still are whole on the first frame; the rest is in place by 250 ms.
  *
  *   bun scripts/page-motion-check.ts
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 import { chromium, type Page } from "playwright";
 
+import { TAB_PATHS, TABS } from "../src/design/components/TabBar";
 import { pageMove, placeOf } from "../src/design/motion/moves";
+import { ROUTE_MOVES } from "../src/design/motion/routeMoves";
 
 let passes = 0;
 const failures: string[] = [];
@@ -36,9 +41,9 @@ const at = (url: string, index = 0) => {
   });
 };
 const RULES: [string, number, string, number, string | null][] = [
-  ["/", 0, "/practice", 1, "fade"],
-  ["/practice", 1, "/", 0, "fade"],
-  ["/shop", 1, "/profile", 1, "fade"],
+  ["/", 0, "/practice", 1, "right"],
+  ["/practice", 1, "/", 0, "left"],
+  ["/shop", 1, "/profile", 1, "right"],
   ["/", 0, "/practice?page=tubes", 1, "forward"],
   ["/practice?page=tubes", 1, "/", 0, "back"],
   ["/practice", 1, "/practice?page=tubes", 2, "forward"],
@@ -47,10 +52,31 @@ const RULES: [string, number, string, number, string | null][] = [
   ["/rooms", 1, "/duel/ABCD", 2, "forward"],
   ["/duel/ABCD", 2, "/rooms", 1, "back"],
   ["/duel/ABCD", 2, "/", 3, "back"],
-  ["/profile", 1, "/settings", 2, "forward"],
-  ["/settings/", 2, "/profile", 1, "back"],
+  ["/profile", 1, "/settings", 2, "up"],
+  ["/settings/", 2, "/profile", 1, "down"],
   ["/practice", 1, "/practice?category=word", 1, null],
   ["/duel/ABCD", 2, "/duel/ABCD", 2, null],
+  // 26 Dec 2026: by the table.
+  ["/profile", 1, "/shop", 1, "left"],
+  ["/profile", 1, "/", 0, "left"],
+  ["/profile", 1, "/more", 1, null],
+  ["/profile", 1, "/card", 2, "up"],
+  ["/card", 2, "/customise", 3, "forward"],
+  ["/customise", 3, "/card", 2, "back"],
+  ["/settings", 2, "/terms", 3, "forward"],
+  ["/terms", 3, "/settings", 2, "back"],
+  ["/settings", 2, "/", 3, "down"],
+  ["/friends", 2, "/friends?player=7", 3, "forward"],
+  ["/friends?player=7", 3, "/friends", 2, "back"],
+  ["/career?player=7", 3, "/career?player=8", 4, "forward"],
+  ["/daily-board?kind=puzzle", 2, "/daily-board?kind=arcade", 2, null],
+  ["/shop", 1, "/shop?part=pass", 1, null],
+  ["/rated", 1, "/duel/ABCD", 1, null],
+  ["/duel/ABCD", 1, "/rated?match=1", 1, null],
+  ["/tournament?id=1", 2, "/duel/ABCD", 3, null],
+  ["/", 0, "/practice?game=tubes", 1, null],
+  ["/practice?game=tubes", 1, "/practice?page=tubes", 1, null],
+  ["/", 0, "/practice?first=1", 0, null],
 ];
 for (const [a, i, b, j, want] of RULES)
   check(
@@ -58,10 +84,28 @@ for (const [a, i, b, j, want] of RULES)
     `${a} to ${b}: ${want ?? "nothing"} (${pageMove(at(a, i), at(b, j)) ?? "nothing"})`,
   );
 
+const files = readdirSync("src/routes")
+  .filter((f) => f.endsWith(".tsx") && !f.startsWith("__"))
+  .map(
+    (f) => /createFileRoute\("([^"]+)"\)/.exec(readFileSync(`src/routes/${f}`, "utf8"))?.[1] ?? f,
+  );
+const missing = files.filter((route) => !(route in ROUTE_MOVES));
+check(
+  files.length > 30 && missing.length === 0,
+  `every route has a row in the table (missing: ${missing.join(", ") || "none"})`,
+);
+const gone = Object.keys(ROUTE_MOVES).filter((route) => !files.includes(route));
+check(gone.length === 0, `every row is a route (not one: ${gone.join(", ") || "none"})`);
+const places = TABS.map((t) => ROUTE_MOVES[TAB_PATHS[t.tab]].place);
+check(
+  places.join() === TABS.map((_, i) => i).join(),
+  `the tabs' places are the tab bar's own order (${places.join(", ")})`,
+);
+
 /* ------------------------------------------------------------------ 2. the CSS */
 const css = readFileSync("src/design/motion/motion.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const frames = [...css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/g)];
-check(frames.length === 5, `the kit's five keyframes (${frames.length})`);
+check(frames.length === 6, `the kit's six keyframes (${frames.length})`);
 for (const [, name, body] of frames) {
   const props = [...body!.matchAll(/[{;]\s*([\w-]+)\s*:/g)].map((m) => m[1]!);
   check(
@@ -76,7 +120,14 @@ for (const [, name, body] of frames) {
 }
 const token = (name: string) => new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1]?.trim() ?? "";
 const ms = (name: string) => Number(/^(\d+)ms$/.exec(token(name))?.[1] ?? NaN);
-for (const name of ["--motion-fade", "--motion-forward", "--motion-back"])
+for (const name of [
+  "--motion-fade",
+  "--motion-forward",
+  "--motion-back",
+  "--motion-tab",
+  "--motion-push",
+  "--motion-pop",
+])
   check(ms(name) > 0 && ms(name) <= 250, `${name}: at most 250 ms (${token(name)})`);
 check(
   ms("--motion-settle") + 4 * ms("--motion-settle-step") <= 250,
@@ -89,7 +140,7 @@ check(
 );
 check(!/--jz-[\w-]+\s*:/.test(css), "no design token is defined outside tokens.css");
 
-/* ------------------------------------------------------------------ 3 and 4. in the browser */
+/* ------------------------------------------------------------------ 3, 4 and 5. in the browser */
 const CHROMIUM = [
   process.env["PLAYWRIGHT_CHROMIUM"],
   "/opt/pw-browsers/chromium",
@@ -116,6 +167,8 @@ window.put = (d) => document.getElementById("root").replaceChildren(d);
 window.go = (url, index) => { const u = new URL(url, location.href); history.location = { pathname: u.pathname, search: u.search, state: { __TSR_index: index } }; subs.forEach((f) => f()); };
 // Each frame as it is painted: the column's opacity and offset.
 window.watch = (n = 24) => new Promise((done) => { const out = []; const step = () => { const el = document.querySelector("[data-shell-column]"); const s = getComputedStyle(el); out.push({ o: Number(s.opacity), x: s.transform === "none" ? 0 : new DOMMatrix(s.transform).m41, move: el.dataset.motion ?? null, wide: document.documentElement.scrollWidth }); out.length < n ? requestAnimationFrame(step) : done(out); }; requestAnimationFrame(step); });
+// Each frame of a whole-page move: where the arriving page and the page left are, and the size of the document.
+window.both = (n = 30) => new Promise((done) => { const out = []; const at = (el) => { const t = el ? getComputedStyle(el).transform : "none"; const m = t === "none" ? null : new DOMMatrix(t); return { x: m ? m.m41 : 0, y: m ? m.m42 : 0 }; }; const step = () => { const ghosts = document.querySelectorAll("[data-motion-ghost]"); const el = document.querySelector("[data-shell-column]"); out.push({ move: el.dataset.motion ?? null, o: Number(getComputedStyle(el).opacity), page: at(el), left: ghosts[0] ? at(ghosts[0].firstElementChild) : null, ghosts: ghosts.length, scrolled: ghosts[0]?.firstElementChild.firstElementChild.scrollTop ?? null, wide: document.documentElement.scrollWidth, tall: document.documentElement.scrollHeight }); out.length < n ? requestAnimationFrame(step) : done(out); }; requestAnimationFrame(step); });
 window.ready = true;
 </script></body></html>`;
 
@@ -125,13 +178,25 @@ type Win = {
   put: (d: HTMLElement) => void;
   go: (url: string, index: number) => void;
   watch: (n?: number) => Promise<Frame[]>;
+  both: (n?: number) => Promise<Both[]>;
+};
+type At = { x: number; y: number };
+type Both = {
+  move: string | null;
+  o: number;
+  page: At;
+  left: At | null;
+  ghosts: number;
+  scrolled: number | null;
+  wide: number;
+  tall: number;
 };
 
 if (!CHROMIUM) check(false, "environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
 else {
   const browser = await chromium.launch({ executablePath: CHROMIUM, args: ["--no-sandbox"] });
   const open = async (
-    opts: { allow?: boolean; reduced?: boolean; saver?: boolean } = {},
+    opts: { allow?: boolean; reduced?: boolean; saver?: boolean; rail?: boolean } = {},
   ): Promise<Page> => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -152,6 +217,8 @@ else {
     );
     await page.goto("http://kit.test/");
     await page.waitForFunction(() => (window as unknown as { ready?: boolean }).ready === true);
+    if (opts.rail)
+      await page.evaluate(() => document.getElementById("root")!.setAttribute("data-nav-rail", ""));
     return page;
   };
   /** Goes to `url`, puts its column in, and returns the frames painted after. */
@@ -178,7 +245,7 @@ else {
   const least = (list: Frame[]) => Math.min(...list.map((f) => f.o));
   const still = (list: Frame[]) => list.every((f) => f.x === 0 && f.move === null);
 
-  const page = await open();
+  const page = await open({ rail: true });
   const fade = await visit(page, "/shop", 1, "page", "shop");
   check(
     fade[0]!.move === "fade" && least(fade) >= 0.49 && fade.every((f) => f.x === 0),
@@ -280,7 +347,189 @@ else {
     await calm.context().close();
   }
 
-  /* 4. settling */
+  /* 4. whole-page moves, on a phone */
+  const phone = await open();
+  const cross = (url: string, index: number, tab: string | null = null, tall = 600) =>
+    phone.evaluate(
+      async ({ url, index, tab, tall }) => {
+        const w = window as unknown as Win;
+        w.go(url, index);
+        const el = w.column("page", tab, url);
+        el.style.height = `${tall}px`;
+        w.put(el);
+        return w.both();
+      },
+      { url, index, tab, tall },
+    );
+  const moves: [string, Both[]][] = [];
+  for (const [want, url, index, tab] of [
+    ["right", "/shop", 1, "shop"],
+    ["left", "/tournaments", 1, "tournaments"],
+    ["forward", "/rooms", 2, null],
+    ["back", "/tournaments", 1, "tournaments"],
+    ["up", "/settings", 2, null],
+    ["down", "/profile", 1, "profile"],
+  ] as const) {
+    const list = await cross(url, index, tab);
+    moves.push([want, list]);
+    check(
+      list[0]!.move === want && list[0]!.ghosts === 1,
+      `${want}: named on the page before its first frame, with the page left beside it (${list[0]!.move}, ${list[0]!.ghosts})`,
+    );
+    check(
+      list.every((f) => f.o === 1),
+      `${want}: the page is whole from its first frame`,
+    );
+    check(
+      list.every((f) => f.wide <= 390 && f.tall <= 844),
+      `${want}: the screen never grows (${Math.max(...list.map((f) => f.wide))} by ${Math.max(...list.map((f) => f.tall))} px)`,
+    );
+    const last = list.at(-1)!;
+    check(
+      last.move === "done" && last.ghosts === 0 && last.page.x === 0 && last.page.y === 0,
+      `${want}: ends in place, with nothing of the page left behind`,
+    );
+    check(
+      !(await phone.evaluate(() => document.querySelector("[data-motion-page]"))),
+      `${want}: ends with no mark on the page`,
+    );
+  }
+  const during = (want: string) => moves.find(([name]) => name === want)![1].filter((f) => f.left);
+  check(
+    during("right").every((f) => f.page.x >= 0 && Math.abs(f.page.x - f.left!.x - 390) <= 1),
+    "right: in from the right, the page left going out to the left, edge to edge in every frame",
+  );
+  check(
+    during("left").every((f) => f.page.x <= 0 && Math.abs(f.left!.x - f.page.x - 390) <= 1),
+    "left: in from the left, the page left going out to the right, edge to edge in every frame",
+  );
+  check(
+    during("forward").every((f) => f.page.x >= 0 && f.left!.x <= 0 && f.left!.x >= -110),
+    "forward: slides over from the right, the page under it giving way",
+  );
+  check(
+    during("back").every((f) => f.left!.x >= 0 && f.page.x <= 0 && f.page.x >= -110),
+    "back: the page left goes out to the right, the page under it coming back",
+  );
+  check(
+    during("up").some((f) => f.page.y > 0) &&
+      during("up").every((f) => f.page.y >= 0 && f.left!.y === 0),
+    "up: rises over a page that stays still",
+  );
+  check(
+    during("down").some((f) => f.left!.y > 0) &&
+      during("down").every((f) => f.left!.y >= 0 && f.page.y === 0),
+    "down: sinks off a page that stays still",
+  );
+
+  await cross("/shop", 1, "shop", 3000);
+  await phone.evaluate(() => window.scrollTo(0, 500));
+  const far = await cross("/profile", 1, "profile");
+  check(
+    far[0]!.scrolled === 500,
+    `the page left stays where it was scrolled to (${far[0]!.scrolled} px)`,
+  );
+
+  const finger = await phone.evaluate(async () => {
+    const w = window as unknown as Win;
+    w.go("/rooms", 2);
+    const el = w.column("page", null, "Rooms");
+    w.put(el);
+    const [first] = await w.both(1);
+    const inert = document
+      .querySelector("[data-motion-ghost]")!
+      .matches("[inert][aria-hidden='true']");
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    const [then] = await w.both(1);
+    return {
+      moving: first!.page.x,
+      then: then!.page.x,
+      ghosts: then!.ghosts,
+      inert,
+      lands: document.elementFromPoint(100, 100) === el.firstElementChild,
+    };
+  });
+  check(finger.inert, "the page left takes no taps, no focus and is not read out");
+  check(
+    finger.moving > 0 && finger.then === 0 && finger.ghosts === 0 && finger.lands,
+    `a finger during a move ends it, and lands on the page in its place (${finger.moving.toFixed(0)} then ${finger.then} px)`,
+  );
+
+  const twice = await phone.evaluate(async () => {
+    const w = window as unknown as Win;
+    w.go("/shop", 1);
+    w.put(w.column("page", "shop", "Shop"));
+    await w.both(3);
+    w.go("/", 0);
+    w.put(w.column("page", "play", "Home"));
+    const list = await w.both();
+    return {
+      first: list[0]!,
+      last: list.at(-1)!,
+      text: document.querySelector("[data-shell-column]")!.textContent,
+    };
+  });
+  check(
+    twice.first.move === "left" &&
+      twice.first.ghosts === 1 &&
+      twice.last.move === "done" &&
+      twice.last.ghosts === 0 &&
+      twice.text === "Home",
+    `a second page change during a move plays its own, from one page left (${twice.first.move}, ${twice.first.ghosts})`,
+  );
+
+  const shared = await phone.evaluate(async () => {
+    const w = window as unknown as Win;
+    const el = w.column("page", "practice", "Games");
+    w.go("/practice", 1);
+    w.put(el);
+    await w.both();
+    w.go("/practice?page=tubes", 2);
+    delete el.dataset["appPage"];
+    el.innerHTML = "<p>Tubes</p>";
+    const [open] = await w.both(1);
+    const copy = document.querySelector("[data-motion-ghost]")?.textContent;
+    await w.both();
+    w.go("/practice", 1);
+    el.dataset["appPage"] = "practice";
+    const [shut] = await w.both(1);
+    await w.both();
+    return { open: open!.move, copy, shut: shut!.move };
+  });
+  check(
+    shared.open === "forward" && shared.copy === "Games" && shared.shut === "back",
+    `a page opened inside its own route moves too, over a copy of the page before (${shared.open}, ${shared.copy}, ${shared.shut})`,
+  );
+
+  const round = await phone.evaluate(async () => {
+    const w = window as unknown as Win;
+    w.go("/duel/ABCD", 2);
+    w.put(w.column("game", null, "Round"));
+    await w.both(2);
+    w.go("/", 0);
+    w.put(w.column("page", "play", "Home"));
+    return (await w.both(1))[0]!;
+  });
+  check(
+    round.move === "back" && round.ghosts === 0,
+    `out of a round: the small move, and the round is not drawn again (${round.move}, ${round.ghosts})`,
+  );
+
+  const weak = await phone.evaluate(async () => {
+    const w = window as unknown as Win;
+    document.documentElement.setAttribute("data-reduced-effects", "1");
+    w.go("/practice", 1);
+    w.put(w.column("page", "practice", "Games"));
+    const [frame] = await w.both(1);
+    document.documentElement.removeAttribute("data-reduced-effects");
+    return frame!;
+  });
+  check(
+    weak.move === "fade" && weak.ghosts === 0,
+    `a phone already found too slow for the full effects makes the small move (${weak.move}, ${weak.ghosts})`,
+  );
+
+  /* 5. settling */
   const settle = async (p: Page) =>
     p.evaluate(async () => {
       const w = window as unknown as Win;

@@ -136,8 +136,11 @@ export const asyncCheckWordFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const client = await db();
     const over = { valid: false as const, points: 0, word: "", reason: "That round is over." };
-    const found = await mine(client, data.roomId, context.userId);
+    // The room checks' own limit (26 Dec 2026): far above any real round.
+    const { ROOM_CHECK_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    const [allowed, found] = await Promise.all([withinRateLimit(client, context.userId, ROOM_CHECK_LIMIT), mine(client, data.roomId, context.userId)]);
     if ("error" in found) return over;
+    if (!allowed) return { ...over, reason: "Slow down a moment." };
     const { liveRoundPuzzle } = await import("./asyncRoom.server");
     const live = await liveRoundPuzzle(
       client,
@@ -160,8 +163,9 @@ export const asyncCheckMovesFn = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const client = await db();
-    const found = await mine(client, data.roomId, context.userId);
-    if ("error" in found) return null;
+    const { ROOM_CHECK_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    const [allowed, found] = await Promise.all([withinRateLimit(client, context.userId, ROOM_CHECK_LIMIT), mine(client, data.roomId, context.userId)]);
+    if (!allowed || "error" in found) return null;
     const { liveRoundPuzzle } = await import("./asyncRoom.server");
     const live = await liveRoundPuzzle(
       client,
@@ -182,7 +186,9 @@ export const asyncCheckMovesFn = createServerFn({ method: "POST" })
     const pub = live.pub as PuzzleData;
     if (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && pub.type !== "wordthief" && pub.type !== "codebreaker" && !(pub.type === "bomb" && pub.bombInstant) && !(pub.type === "safe" && pub.safeRev)) return null;
     const { mergePuzzle } = await import("./secrets");
-    const { checkPuzzleMoves } = await import("./moves.server");
+    const { askedKey, checkAskedMoves } = await import("./askedMoves.server");
+    const { withoutBestWords } = await import("./wordThief");
     // The round's clock on the server (Word Thief's dripped letters; the Daily is an async room): its own started_at.
-    return checkPuzzleMoves(mergePuzzle(pub, await live.priv()), data.moves, Date.now() - live.startedMs);
+    const key = askedKey.async(found.attempt.id, Number(data.roundNumber));
+    return withoutBestWords(await checkAskedMoves(client, key, mergePuzzle(pub, await live.priv()), data.moves, Date.now() - live.startedMs));
   });
