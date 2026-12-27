@@ -1047,6 +1047,7 @@ const profileUi = () =>
   // The words, exactly as Joe gave them.
   check(rules.abortLine(["Sam"], false) === "Match cancelled: Sam left before it started. No rating change.", "abort, for the player who stayed: Joe's words");
   check(rules.abortLine([], true) === "Match cancelled: you left before it started. No rating change.", "abort, for the player who left: said to them as you");
+  check(rules.abortLine([], "dropped") === "Match cancelled: your connection was gone too long. No rating change.", "abort, for the player who never pressed Leave: that their connection went (Joe, 27 Dec 2026)");
   check(rules.forfeitLine(["Sam"], false) === "Sam left the match. You win.", "forfeit, for the player who stayed: Joe's words");
   check(rules.forfeitLine([], true) === "You left the match. It counts as a loss.", "forfeit, for the player who left: Joe's words");
   check(rules.namesText(["Sam", "Jo"]) === "Sam and Jo" && rules.namesText(["Sam", "Jo", "Ali"]) === "Sam, Jo and Ali", "several leavers named in one line");

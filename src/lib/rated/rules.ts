@@ -169,7 +169,9 @@ export function namesText(names: readonly string[]): string {
 }
 
 /** An abort (someone left before the first game's intro): the notice before the search starts again. */
-export function abortLine(leaverNames: readonly string[], youLeft: boolean): string {
+export function abortLine(leaverNames: readonly string[], youLeft: boolean | "dropped"): string {
+  // Never pressed Leave: their connection went (Joe, 27 Dec 2026).
+  if (youLeft === "dropped") return "Match cancelled: your connection was gone too long. No rating change.";
   // Both phones dropped out (Joe, 26 Dec 2026): nobody left, nobody is named.
   if (!youLeft && leaverNames.length === 0) return "Match cancelled: you both lost connection. No result, and no rating change.";
   return youLeft
