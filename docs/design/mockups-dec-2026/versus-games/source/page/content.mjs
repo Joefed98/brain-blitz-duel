@@ -67,7 +67,7 @@ export const GAMES = [
       "On your turn, raise it or call it. You have about six seconds, and running out of time is a call.",
       "A call lifts the cups. If the bid was true, the bidder takes the hand. If not, the caller does. With two, first to four hands wins.",
     ],
-    fair: "The server rolls both sets of dice from the match’s seed, each from its own stream. Nothing is evened out: if the dice were balanced, a sharp player could read yours from their own. Opening together means nobody has the worse seat. Two equal openings go again, then a coin from the seed.",
+    fair: "The server rolls everyone’s dice from a seed that never leaves it, each from its own stream. Nothing is evened out: if the dice were balanced, a sharp player could read yours from their own. Opening together means nobody has the worse seat. Two equal openings go again, then a coin from the seed.",
     server: "The dice, whose turn it is, the clock and the count. It sends each phone its own five dice and nothing else until a call, so a cheat has nothing to find. The TV has no dice either, until the cups come off. The wandering thumb and the look under the cup are sent as something to see, never as part of the game.",
     levels: [["Beginner", "Bids what they have and calls too late."], ["Good", "Knows that five dice they can’t see hold about one and two thirds of any number, counting bolts, and stops believing just past it."], ["Great", "Bids the same way with a good hand and a bad one, looks when there is no need to, and remembers which of your pauses were real."]],
     score: "50 points a hand, so four hands is 200. The winner always has the higher score. Rated as a win or a loss.",

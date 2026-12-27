@@ -39,7 +39,7 @@ def table(c=PINK, r=1.12):
     obj(box(1.62, .010, .003, 0), glow(c, 1.6), (0, 0, TZ + .005))
 def lamp(z=3.15, k=1.0, c="#ffe0b0", sh=True, x=0, y=0):
     obj(lathe([(.10, .34), (.13, .30), (.46, .03), (.48, 0), (.45, .0), (.12, .27)], 60), mat("#1a2136", .3, .8, coat=.4), (x, y, z)); obj(cyl(.40, .02, .004, 48), glow(c, 16 * k), (x, y, z + .015)).visible_glossy = False; obj(tube([(x, y, z + .3), (x, y, z + 6)], .02, 8, 1), mat("#0c1020", .5))
-    light("SPOT", (x, y, z - .02), (x, y, 0), 700 * k, c, .22, spot=1.35, blend=.6)
+    light("SPOT", (x, y, z - .02), (x, y, 0), 700 * k, c, .22, spot=1.35, blend=.6).visible_glossy = False  # or the floor shows it as a white patch
     if sh: shaft((x, y, z), (x, y, TZ - .3), .40, 1.55, c=c, k=.55 * k, a=.16)
 def room(k=1.0, lampc="#ffe0b0", lampk=1.0, bg=1.0, c=PINK):
     obj(box(30, 30, .1, 0), mat("#0b1124", .35, coat=.4), (0, 0, -.05)); city(); table(c); lamp(k=lampk, c=lampc)
@@ -64,7 +64,7 @@ def s4(): return play(SM, "guardcup", "clear")
 def s5():
     start([("farad", "point")]); room(lampk=1.7, lampc="#fff4e2", k=1.2); f = rival("point", 1.3); cup((-.56, .74, TZ), RIV, lift=.34, tilt=(.25, -.62, 0)); cup((.70, -.16, TZ), YOU, lift=.40, tilt=(.15, .75, 0)); heap(MINE, YC); heap(THEIRS, TC); light("POINT", (0, .5, TZ + .35), (0, 0, 0), 14, "#ffd9b0", .1); eyes(SM); return marks(f)
 def s6():
-    start([("farad", "beaten")]); room(lampk=1.15); f = rival("beaten", .8); row(THEIRS, (0, 1), .34); row(MINE, (0, 1, 2), -.34, s=.165, gap=.20); light("POINT", (0, -.2, TZ + .5), (0, 0, 0), 16, "#ffc872", .2); eyes(SM); return marks(f)
+    start([("farad", "beaten")]); room(lampk=1.15); f = rival("beaten", .8); row(THEIRS, (0, 1), .34); row(MINE, (0, 1, 2), -.34, s=.150, gap=.178); light("POINT", (0, -.2, TZ + .5), (0, 0, 0), 16, "#ffc872", .2); eyes(SM); return marks(f)
 def far(size=PH): return camera((.0, -2.65, 2.22), (0, .5, 1.17), 25.5, *size, fstop=7, focus=3.4, shift=(0, -.14))
 def win(size=PH):
     start([("captain", "take")]); room(k=1.25, lampc="#ffd89a", lampk=1.35, c=YOU); f = who("captain", (0, 1.12, 0), 0, "take"); fill(f, 1.5); row(THEIRS, (0, 1), .20, s=.15); row(MINE, (0, 1, 2), -.36, s=.17, gap=.205); light("POINT", (0, -.1, TZ + .55), (0, 0, 0), 22, "#ffc872", .2); sparks((0, .7, 2.0), 150, (2.4, 1.6, 2.4), size=.022); far(size); return marks(f)

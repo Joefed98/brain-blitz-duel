@@ -33,7 +33,7 @@ const sides = (th = "", pick = "") => `<div class="line two2"><div class="tru ${
 const swipe = (x0, x1) => slide(x0, RY + 14, x1, RY + 14) + thumb(x1, RY + 14, 22);
 const call = (y, c, t, n, f, sm = "") => `<div class="call ${c}" style="top:${y}px">${t} ${word(n)}${die(f)}${sm ? `<small>${sm}</small>` : ""}</div>`;
 /* ---- Spitfire: slide anywhere to steer. The ring fills by itself; lift your thumb and you have fired ---- */
-const SKX = 196, SKY_ = 640, sky = (dx, dy, on = 1) => over(on ? slide(SKX, SKY_, SKX + dx, SKY_ + dy) + `<circle cx="${SKX}" cy="${SKY_}" r="5" fill="#fff" fill-opacity=".7"/>` + thumb(SKX + dx, SKY_ + dy) : `<circle cx="${SKX + dx}" cy="${SKY_ + dy}" r="24" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 7"/><circle cx="${SKX + dx}" cy="${SKY_ + dy}" r="36" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>`);
+const SKX = 196, SKY_ = 640, sky = (dx, dy, on = 1) => over(`<g style="filter:drop-shadow(0 0 1px #0b1a44) drop-shadow(0 0 3px #0b1a44) drop-shadow(0 0 9px #0b1a44)">` + (on ? slide(SKX, SKY_, SKX + dx, SKY_ + dy) + `<circle cx="${SKX}" cy="${SKY_}" r="5" fill="#fff" fill-opacity=".7"/>` + thumb(SKX + dx, SKY_ + dy) : `<circle cx="${SKX + dx}" cy="${SKY_ + dy}" r="24" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 7"/><circle cx="${SKX + dx}" cy="${SKY_ + dy}" r="36" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>`) + "</g>");
 const P = (cx, cy, r, d) => [cx + r * Math.cos(d * Math.PI / 180), cy + r * Math.sin(d * Math.PI / 180)].map((v) => v.toFixed(1)).join(" ");
 const arcp = (cx, cy, r, a, b) => `M${P(cx, cy, r, a)}A${r} ${r} 0 ${Math.abs(b - a) > 180 ? 1 : 0} ${b > a ? 1 : 0} ${P(cx, cy, r, b)}`;
 /** The bead: three arcs round the one being aimed at, filled as it is held. */
@@ -64,7 +64,7 @@ export const FRAMES = (M) => {
   F["bluff-s2"] = phone(U, "bluff/s2", .47, [2, 2, 4], call(BY, "r", "Rowan opened", 2, 6, "lower") + call(610, "y", "You opened", 3, 5));
   F["bluff-s3"] = phone(U, "bluff/s3", .43, [2, 2, 4], call(BY, "r", "Rowan bids", 4, 5) + line([5, 2], swipe(290, 246), { low: [4, 5] }));
   F["bluff-s4"] = phone(U, "bluff/s4", .41, [2, 2, 4], call(BY, "r", "Rowan bids", 4, 5) + `<div class="call" style="top:${BY + 54}px;height:34px;font-size:15px">Rowan sees you look</div>` + line([5, 5], look, { low: [4, 5] }));
-  F["bluff-s5"] = phone(U, "bluff/s5", .37, [2, 2, 4], `<div class="mid" style="top:290px;color:#ff6b80">Lie!<small style="color:#EEF2FF">Rowan calls your five 5s</small></div>`);
+  F["bluff-s5"] = phone(U, "bluff/s5", .37, [2, 2, 4], `<div class="mid" style="top:632px;color:#ff6b80">Lie!<small style="color:#EEF2FF">Rowan calls your five 5s</small></div>`);
   F["bluff-s6"] = phone(U, "bluff/s6", .34, [3, 2, 4], `<div class="mid" style="top:640px;color:#E2C07A;font-size:56px;line-height:60px">Five<small style="color:#EEF2FF">It was true. The hand is yours</small></div>`);
   F["bluff-win"] = phone(U, "bluff/win", .20, [4, 2, 4], big("You called it", "Four hands to two", "Rematch", "", GO));
   F["bluff-loss"] = phone(U, "bluff/loss", .16, [3, 4, 4], big("Caught out", "Three hands to four", "Rematch"));
@@ -89,7 +89,7 @@ export const FRAMES = (M) => {
   const T = (k) => M[k + "/tv"];
   F["maze-tv"] = tv(B, "maze/tv", "0:41", who(T("maze").you, "Sam", Y, -14) + who(T("maze").rival, "Rowan", "#ff5670", -14), "Kicked. Two seconds left", 4, 3, 5, "3 bombs", "2 bombs");
   F["bluff-tv"] = tv(U, "bluff/tv", "0:58", `<div class="tvbid">Four${die(5)}</div>` + who(T("bluff").you, "Sam", Y, -118) + who(T("bluff").rival, "Rowan", "#ff5670", -118), "Rowan’s bid. Sam to answer", 2, 3, 4, "Looked twice", "Not looked");
-  { const y = T("sky").you, r = T("sky").rival; F["sky-tv"] = tv(K, "sky/tv", "0:27", `<svg class="tov" viewBox="0 0 1920 1080" fill="none" stroke-linecap="round">${cone(y[0] + 190, y[1] - 42, -13, 900, 7, Y)}${bead(r[0], r[1], 262, 1.55, Y, 16)}</svg>` + who([y[0], y[1] - 150], "Sam", Y), "One cell. Let go, or hold on?", 3, 2, 5, "Guns on", "Turning", "red"); }
+  { const y = T("sky").you, r = T("sky").rival; F["sky-tv"] = tv(K, "sky/tv", "0:27", `<svg class="tov" viewBox="0 0 1920 1080" fill="none" stroke-linecap="round">${cone(y[0] + 190, y[1] - 42, -13, 900, 7, Y)}${bead(r[0], r[1], 262, 1.55, Y, 16)}</svg>` + who([y[0], y[1] - 150], "Sam", Y), "One cell. Let go, or hold on?", 3, 2, 5, "Aiming", "Turning", "red"); }
   // TVs with a room in them
   const C16 = { sam: ["Sam", Y], nkechi: ["Nkechi", "#E3945F"], bart: ["Bart", "#00C73F"], hana: ["Hana", "#76F4F4"], bilal: ["Bilal", "#A9ADC0"], kit: ["Kit", "#2fa8e8"], freya: ["Freya", "#FF87FF"], dev: ["Dev", "#C7CFFF"], rowan: ["Rowan", "#ff5670"], lu: ["Lu", "#97F700"], oskar: ["Oskar", "#F7DFB7"], ali: ["Ali", "#A385FF"], tamsin: ["Tamsin", "#FF6A52"], marcus: ["Marcus", "#F04CF0"], jo: ["Jo", "#8FC72A"], priya: ["Priya", "#EE78A8"] };
   const room = (g, img, clock, body, say, top, red = "") => tv(g, img, clock, body, say, 0, 0, 0, "", "", red).replace(/<div class="bar">.*$/s, `<div class="bar rm"><div class="say">${say}</div><div class="top5">${top.map(([id, n], i) => `<div style="--c:${C16[id][1]}"><em>${i + 1}</em><b>${C16[id][0]}</b><i>${n}</i></div>`).join("")}</div></div></div>`);
