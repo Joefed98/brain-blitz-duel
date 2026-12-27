@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 12 of 53 parts complete. So far 1029 check entries: 871 pass, 153 fail, 5 timeout.**
+**Progress: 36 of 53 parts complete. So far 1112 check entries: 953 pass, 154 fail, 5 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `e53ede2b`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `1a21739f`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlier failures and new checks have re-run; the other parts are running now, in order, and their checks passed on `cc1efa80`. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1112 entries re-run so far, 160 fail or time out and 952 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -132,6 +132,7 @@ Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlie
 | play4 | arcade-play-check.ts@4/5 | fail | 502 s | FAIL rally      runs  2 · ticks  930 · timer 60→57 s · frame 16.8 ms (baseline 16.7) · max step 4.9 px/tick (ball at tick 570) | Rally: play column ends at the screen bottom (want 16 px clear), like Tempo and Top Bins. Could be a real layout fault; not confirmed. | no | same first line |
 | play4 | safe-area-screens-check.tsx | fail | 369 s | FAIL room play header puzzle Box Six 2 of 7 414x896 iPhone 11 home-screen app: goal line at 48: want directly under the header | The goal line is not directly under the puzzle header (Box Six, Don't Break the Chain); likely the new looks moved it. Could be real. | no | same first line |
 | play5 | arcade-lowend-check.ts | fail | 116 s | FAIL: arcade low-end: 1 problem(s) | A page wait ran out at 90 s; likely slowness here, but the same game failing again would point to a real fault. Not confirmed. | no | same first line |
+| play6 | bottom-clearance-check.ts@1/8 | fail | 318 s | FAIL wordsmith (Nucleus): 1 problem(s) | Nucleus: a 90 s wait never finished. It did not fail on cc1efa80, so most likely this container being slow, though the screen may not be appearing. Not settled. | no | not seen |
 | play7 | bottom-clearance-check.ts@2/8 | fail | 343 s | FAIL tilegrid (Interlock): 1 problem(s) | Spacewalk lists layout problems (may be real); Interlock is a 90 s page wait. Not confirmed. | no | same first line |
 | play7 | arcade-device-bottom-check.ts@6/8 | fail | 118 s | FAIL: 1 problem(s) (0/0 games measured) | Snake again: a 90 s page wait in the home-screen app (reduced effects). Worth running alone to see if it is real. | still failing there | same first line |
 | play7 | arcade-room-practice-check.ts@2/3 | fail | 201 s | FAIL: 24 problems | 24 problems; only the summary read. Not confirmed. | no | same first line |
@@ -193,11 +194,11 @@ Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlie
 | arcade-play-desktop-check.ts@2/2 | play25 | pass | 658 s |
 | arcade-play-desktop-check.ts@1/2 | play24 | fail | 656 s |
 | desktop-layout-check.ts@1/3 | play22 | fail | 558 s |
+| arcade-play-check.ts@5/5 | play5 | pass | 515 s |
 | arcade-play-check.ts@2/5 | play2 | fail | 511 s |
 | arcade-play-check.ts@4/5 | play4 | fail | 502 s |
 | arcade-play-check.ts@1/5 | play1 | fail | 491 s |
-| arcade-play-check.ts@3/5 | play3 | fail | 465 s |
-| safe-area-screens-check.tsx | play4 | fail | 369 s |
+| standard-live-check.ts | play9 | pass | 465 s |
 
 ## Every check by name
 
@@ -1220,111 +1221,144 @@ Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlie
 | arcade-play-check.ts@4/5 | fail | 501.8 s |
 | safe-area-screens-check.tsx | fail | 369.0 s |
 
-### play5 (1 of 3 run, 1 entries, 1.9 min)
+### play5 (complete, 3 entries, 12.5 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| arcade-play-check.ts@5/5 | pass | 515.1 s |
+| replay-play-check.ts | pass | 118.4 s |
 | arcade-lowend-check.ts | fail | 116.4 s |
 
-### play6 (1 of 5 run, 1 entries, 1.6 min)
+### play6 (complete, 5 entries, 12.4 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| bottom-clearance-check.ts@1/8 | fail | 318.4 s |
+| screen-bottom-check.tsx | pass | 157.8 s |
+| touch-highlight-check.tsx | pass | 81.1 s |
 | desktop-no-cut-check.ts@1/2 | pass | 98.8 s |
+| desktop-no-cut-check.ts@2/2 | pass | 89.7 s |
 
-### play7 (3 of 4 run, 3 entries, 11.0 min)
+### play7 (complete, 4 entries, 12.6 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@2/8 | fail | 343.1 s |
 | arcade-device-bottom-check.ts@6/8 | fail | 118.0 s |
 | arcade-room-practice-check.ts@2/3 | fail | 201.1 s |
+| countdown-frames-check.ts@1/12 | pass | 93.3 s |
 
-### play8 (3 of 4 run, 3 entries, 10.1 min)
+### play8 (complete, 4 entries, 11.7 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@3/8 | fail | 307.7 s |
 | arcade-device-bottom-check.ts@7/8 | fail | 118.5 s |
 | arcade-room-practice-check.ts@3/3 | fail | 181.9 s |
+| countdown-frames-check.ts@2/12 | pass | 96.5 s |
 
-### play9 (2 of 4 run, 2 entries, 7.2 min)
+### play9 (complete, 4 entries, 16.8 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@4/8 | fail | 317.4 s |
 | arcade-device-bottom-check.ts@8/8 | fail | 116.8 s |
+| standard-live-check.ts | pass | 465.1 s |
+| countdown-frames-check.ts@3/12 | pass | 108.0 s |
 
-### play10 (3 of 4 run, 3 entries, 11.0 min)
+### play10 (complete, 4 entries, 12.8 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@5/8 | pass | 294.4 s |
 | arcade-device-bottom-check.ts@3/8 | fail | 239.3 s |
 | countdown-preview-check.ts@1/2 | fail | 125.4 s |
+| countdown-frames-check.ts@4/12 | pass | 107.1 s |
 
-### play11 (2 of 4 run, 2 entries, 9.6 min)
+### play11 (complete, 4 entries, 13.4 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@6/8 | fail | 294.9 s |
 | arcade-fill-check.ts@1/3 | fail | 280.9 s |
+| beta-extras-check.ts | pass | 142.9 s |
+| countdown-frames-check.ts@5/12 | pass | 88.3 s |
 
-### play12 (2 of 4 run, 2 entries, 10.0 min)
+### play12 (complete, 4 entries, 13.3 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@7/8 | fail | 317.7 s |
 | arcade-fill-check.ts@2/3 | fail | 281.4 s |
+| chat-notice-check.tsx | pass | 124.2 s |
+| countdown-frames-check.ts@6/12 | pass | 72.0 s |
 
-### play13 (3 of 5 run, 3 entries, 12.5 min)
+### play13 (complete, 5 entries, 15.6 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | bottom-clearance-check.ts@8/8 | fail | 283.4 s |
 | arcade-fill-check.ts@3/3 | fail | 249.6 s |
+| play-tab-shift-check.ts | pass | 120.7 s |
 | celebrations-check.tsx | fail | 214.2 s |
+| countdown-frames-check.ts@7/12 | pass | 65.3 s |
 
-### play14 (3 of 5 run, 3 entries, 9.2 min)
+### play14 (complete, 5 entries, 12.2 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | room-extras-check.ts | fail | 184.4 s |
 | desktop-geometry-check.tsx | fail | 237.2 s |
+| room-16-check.ts | pass | 109.5 s |
 | countdown-preview-check.ts@2/2 | pass | 132.2 s |
+| countdown-frames-check.ts@8/12 | pass | 66.2 s |
 
-### play15 (5 of 7 run, 5 entries, 14.0 min)
+### play15 (complete, 7 entries, 17.5 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | arcade-room-practice-check.ts@1/3 | fail | 175.2 s |
 | fission-repeat-check.ts | fail | 43.6 s |
 | app-shell-check.ts | fail | 113.8 s |
+| demo-intro-check.ts@6/6 | pass | 104.4 s |
 | practice-flow-check.ts@1/5 | pass | 206.6 s |
 | practice-flow-check.ts@4/5 | timeout | 300.1 s |
+| room-go-check.ts@1/3 | pass | 106.0 s |
 
-### play17 (4 of 8 run, 4 entries, 9.3 min)
+### play17 (complete, 8 entries, 14.8 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| share-check.ts | pass | 89.5 s |
+| number-demos-check.ts@1/2 | pass | 67.7 s |
 | goal-line-check.ts@1/3 | fail | 116.1 s |
 | goal-line-check.ts@2/3 | fail | 121.7 s |
 | goal-line-check.ts@3/3 | fail | 117.8 s |
+| countdown-frames-check.ts@9/12 | pass | 66.6 s |
 | practice-flow-check.ts@3/5 | pass | 204.4 s |
+| room-go-check.ts@3/3 | pass | 107.1 s |
 
-### play18 (1 of 6 run, 1 entries, 2.3 min)
+### play18 (complete, 6 entries, 11.7 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | demo-intro-check.ts@1/6 | pass | 137.0 s |
+| demo-intro-check.ts@2/6 | pass | 116.9 s |
+| demo-intro-check.ts@3/6 | pass | 118.1 s |
+| demo-intro-check.ts@4/6 | pass | 149.8 s |
+| room-e2e-check.ts | pass | 106.0 s |
+| countdown-frames-check.ts@10/12 | pass | 71.3 s |
 
-### play19 (1 of 4 run, 1 entries, 3.9 min)
+### play19 (complete, 4 entries, 10.5 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| demo-intro-check.ts@5/6 | pass | 122.8 s |
+| replay-board-check.ts | pass | 200.0 s |
 | arcade-device-bottom-check.ts@4/8 | fail | 231.9 s |
+| countdown-frames-check.ts@11/12 | pass | 76.1 s |
 
-### play20 (5 of 6 run, 5 entries, 23.4 min)
+### play20 (complete, 6 entries, 25.1 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -1333,67 +1367,115 @@ Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlie
 | number-demos-check.ts@2/2 | fail | 90.7 s |
 | practice-flow-check.ts@2/5 | pass | 198.9 s |
 | practice-flow-check.ts@5/5 | pass | 147.0 s |
+| room-go-check.ts@2/3 | pass | 105.8 s |
 
-### play21 (7 of 30 run, 7 entries, 9.1 min)
+### play21 (complete, 30 entries, 22.3 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| help-scroll-check.tsx | pass | 109.9 s |
 | moments-intro-check.ts | fail | 166.6 s |
+| appearance-check.tsx | pass | 34.1 s |
+| ascend-discs-check.ts | pass | 26.0 s |
+| balance-nudge-check.ts | pass | 25.9 s |
+| brand-icons-check.ts | pass | 6.0 s |
 | cards-offline-stamps-check.ts | fail | 2.5 s |
+| cosmetics-motion-check.tsx | pass | 48.3 s |
+| crash-reporting-live-check.ts | pass | 65.5 s |
+| identity-motion-check.tsx | pass | 94.7 s |
 | landscape-check.ts | fail | 1.0 s |
+| logic-room-deadline-check.ts | pass | 47.8 s |
+| minigolf-sync-check.ts | pass | 34.2 s |
+| moon-browser-check.ts | pass | 14.7 s |
+| number-input-check.ts | pass | 40.3 s |
 | offline-start-check.ts | pass | 3.9 s |
+| page-motion-check.ts | pass | 7.5 s |
+| practice-challenge-fit-check.ts | pass | 1.2 s |
+| retro-demos-check.ts | pass | 2.2 s |
 | reveal-beat-check.ts | fail | 53.2 s |
+| score-chips-fit-check.ts | pass | 157.1 s |
+| showpiece-motion-check.tsx | pass | 17.0 s |
 | staged-demos-check.ts | pass | 3.1 s |
+| strategy-bounds-check.ts | pass | 1.3 s |
 | three-switch-check.ts | fail | 315.2 s |
+| trophy-shelf-fit-check.ts | pass | 1.5 s |
+| tv-connect-check.ts | pass | 33.2 s |
+| word-demos-check.ts | pass | 3.9 s |
+| shop-check.ts | pass | 6.4 s |
+| seasons-check.ts | pass | 11.5 s |
 
-### play22 (3 of 5 run, 3 entries, 16.0 min)
+### play22 (complete, 5 entries, 20.4 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | desktop-layout-check.ts@1/3 | fail | 557.7 s |
 | desktop-fairness-check.ts | fail | 162.4 s |
 | arena-world-check.ts@1/4 | fail | 241.7 s |
+| names-fit-check.ts@1/6 | pass | 142.3 s |
+| names-fit-check.ts@5/6 | pass | 119.3 s |
 
-### play23 (3 of 5 run, 3 entries, 11.8 min)
+### play23 (complete, 5 entries, 16.4 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | desktop-layout-check.ts@2/3 | fail | 245.7 s |
 | desktop-layout-check.ts@3/3 | fail | 241.1 s |
 | arena-world-check.ts@2/4 | fail | 223.9 s |
+| names-fit-check.ts@2/6 | pass | 158.8 s |
+| names-fit-check.ts@6/6 | pass | 117.1 s |
 
-### play24 (2 of 5 run, 2 entries, 14.5 min)
+### play24 (complete, 5 entries, 22.1 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | arcade-play-desktop-check.ts@1/2 | fail | 656.3 s |
 | arena-world-check.ts@3/4 | fail | 216.5 s |
+| card-art-fit-check.tsx@1/2 | pass | 225.4 s |
+| names-fit-check.ts@3/6 | pass | 148.3 s |
+| countdown-frames-check.ts@12/12 | pass | 81.6 s |
 
-### play25 (2 of 4 run, 2 entries, 15.0 min)
+### play25 (complete, 4 entries, 20.5 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | arcade-play-desktop-check.ts@2/2 | pass | 657.7 s |
 | arena-world-check.ts@4/4 | fail | 243.2 s |
+| card-art-fit-check.tsx@2/2 | pass | 218.8 s |
+| names-fit-check.ts@4/6 | pass | 112.5 s |
 
-### play26 (5 of 9 run, 5 entries, 22.4 min)
+### play26 (complete, 9 entries, 27.1 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| games-back-check.ts | pass | 49.4 s |
+| home-join-double-tap-check.ts | pass | 37.8 s |
 | pattern-overhaul-iceslide-levels-check.ts | timeout | 300.1 s |
 | pattern-redesign-gravity-browser-check.ts | timeout | 300.1 s |
 | three-tilt-browser-check.ts | fail | 316.8 s |
+| transitions-check.tsx | pass | 71.4 s |
+| nav-check.ts | pass | 124.4 s |
 | account-flow-check.ts | fail | 192.0 s |
 | chat-report-check.ts | fail | 232.6 s |
 
-### play27 (0 of 4 run)
-
-### play28 (2 of 6 run, 2 entries, 6.7 min)
+### play27 (complete, 4 entries, 13.8 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
+| strip-fit-check.ts@1/4 | pass | 224.0 s |
+| strip-fit-check.ts@2/4 | pass | 204.2 s |
+| strip-fit-check.ts@3/4 | pass | 200.1 s |
+| strip-fit-check.ts@4/4 | pass | 199.5 s |
+
+### play28 (complete, 6 entries, 16.1 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| battery-check.ts | pass | 168.3 s |
+| practice-switch-check.ts | pass | 95.2 s |
+| phone-gap-check.ts | pass | 205.4 s |
 | small-text-check.ts | fail | 158.5 s |
 | puzzle-frame-check.ts | fail | 244.5 s |
+| live-art-motion-check.tsx | pass | 91.2 s |
 
 ### play29 (complete, 1 entries, 13.9 min)
 
@@ -1401,11 +1483,16 @@ Of 1029 entries re-run so far, 158 fail or time out and 871 pass. All the earlie
 | --- | --- | --- |
 | answer-board-size-check.ts | fail | 836.7 s |
 
-### play-page-1 (1 of 6 run, 1 entries, 3.3 min)
+### play-page-1 (complete, 6 entries, 16.8 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | hud-contrast-check.ts | fail | 196.9 s |
+| first-impressions-screens-check.ts | pass | 243.9 s |
+| reveal-reduced-fit-check.ts | pass | 181.7 s |
+| leaderboards-daily-fit-check.ts | pass | 213.6 s |
+| intro-category-line-check.ts | pass | 96.1 s |
+| winner-name-fit-check.ts | pass | 76.8 s |
 
 ### play-theme-1 (0 of 12 run)
 
