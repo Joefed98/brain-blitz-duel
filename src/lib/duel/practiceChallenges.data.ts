@@ -322,7 +322,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Fragile (27 Dec 2026): banked 140, all up at once 40, unbroken 20.
   ch("fragile", "Full house of glass", "Send every globe through the ring.", "C", "finish", false, all(f("won", "eq", 1), f("banked", "gte", "@globes"))),
   ch("fragile", "Handle with care", "Bank every globe without breaking one.", "C", "clean", false, all(f("banked", "gte", "@globes"), f("broken", "eq", 0))),
-  ch("fragile", "Juggling act", "Keep five up for four seconds on Hard.", "H", "maxout", false, part("All up at once", 40)),
+  ch("fragile", "Juggling act", "Bank five juggled globes on Hard.", "H", "maxout", false, part("Juggled", 40)),
   // Landing Lights (24 Dec 2026): landings 120, survive 50, clean 30.
   ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
   ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),

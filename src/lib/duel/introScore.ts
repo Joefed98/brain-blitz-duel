@@ -131,7 +131,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     commonground: attentionPlayDealt() ? COMMON_GROUND_PLAY_INTRO : "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
     cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
-    fragile: "Send every globe through the ring, keep plenty up at once and break none. Up to {max}.",
+    fragile: "Send every globe through the ring, juggle five of them and break none. Up to {max}.",
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,

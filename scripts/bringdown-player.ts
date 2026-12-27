@@ -1,8 +1,9 @@
 /**
  * Bring It Down's scripted players (bringdownRev 1): one finger each, sending only what a finger sends (down, its places,
  * up, one event a tick) and reading only what is on screen. `random` swipes at whatever it sees, `beginner` takes any tower
- * in reach, `good` picks the swipe that rocks most and uses the lean when it must, `great` plans a line through the whole
- * block first: its clean rounds prove the deals (scripts/bringdown-deal.ts). Deterministic.
+ * in reach, `good` picks the swipe that rocks most and uses the lean when it must, `great` plans the whole block first, the
+ * gap and (from Hard) two branches at once: its clean rounds prove the deals (scripts/fragile-bringdown-deal.ts).
+ * `neighbour` is the lazy hand: always the nearest tower, never the lean. Deterministic.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { rngBelow } from "../src/lib/arcade/engine";
@@ -11,9 +12,10 @@ import {
   type BdBlock, type BdDir, type BringdownState,
 } from "../src/lib/arcade/bringdown";
 import { encodeBringdownRun, replayBringdownRun, type BringdownResult } from "../src/lib/duel/bringdown";
+import { bits, falls, type Fall } from "./bringdown-solve";
 import type { Level } from "../src/lib/levels/levels";
 
-export type BringdownPlayer = "random" | "beginner" | "good" | "great";
+export type BringdownPlayer = "random" | "beginner" | "good" | "great" | "neighbour";
 interface Hand {
   /** Ticks before it acts on a tower that starts to rock, between swipes, and over a new charge. */
   see: number;
@@ -26,6 +28,7 @@ const HANDS: Record<BringdownPlayer, Hand> = {
   random: { see: 26, rest: 16, think: 30, aim: 0.5 },
   beginner: { see: 26, rest: 14, think: 34, aim: 0.2 },
   good: { see: 15, rest: 8, think: 28, aim: 0.08 },
+  neighbour: { see: 12, rest: 4, think: 24, aim: 0 },
   great: { see: 7, rest: 2, think: 22, aim: 0 },
 };
 /** A swipe as the finger draws it: five places, 7 px apart, and its direction as the sim will read it. */
@@ -39,8 +42,8 @@ interface Move {
   lean: 0 | 1 | 2;
 }
 
-/** One run's log. `salt` seeds the player's own errors; `style` changes how the great player orders its search. */
-export function bringdownPlay(seed: number, level: Level, player: BringdownPlayer, salt = 1, style = 0): { events: ArcadeInputEvent[]; state: BringdownState } {
+/** One run's log. `salt` seeds the player's own errors; `style` changes how the great player orders its search, `branches` how many towers it keeps rocking at once. */
+export function bringdownPlay(seed: number, level: Level, player: BringdownPlayer, salt = 1, style = 0, branches = 2): { events: ArcadeInputEvent[]; state: BringdownState } {
   const hand = HANDS[player];
   const lv = BRINGDOWN_LEVELS[level];
   let rng = (seed ^ (salt * 0x9e3779b1)) | 0;
@@ -66,44 +69,49 @@ export function bringdownPlay(seed: number, level: Level, player: BringdownPlaye
   };
   const bad = (B: BdBlock, k: number, u: BdDir, len: number) => B.homes.some((h, i) => !s.homesHit[i] && bdHits(B.towers[k]!, u, len, h));
   const meets = (B: BdBlock, k: number, u: BdDir, len: number, left: Iterable<number>) => [...left].filter((j) => j !== k && bdHits(B.towers[k]!, u, len, B.towers[j]!));
-  /** Every move from tower k that rocks exactly one more of `left`: [the one it rocks, the move]. */
-  const single = (B: BdBlock, k: number, left: Set<number>, first: boolean): [number, Move][] => {
-    const out: [number, Move][] = [];
-    const p = B.towers[k]!;
-    for (const j of left) {
-      if (j === k) continue;
-      const q = B.towers[j]!;
-      const a = Math.atan2(q.y - p.y, q.x - p.x);
-      let best: Move | null = null;
-      for (const da of [0, 0.06, -0.06, 0.12, -0.12]) {
-        const m = read(a + da);
-        const near = !p.steel && !bad(B, k, m.u, p.h) ? meets(B, k, m.u, p.h, left) : [];
-        const far = !first && !bad(B, k, m.u, bdReach(p.h)) ? meets(B, k, m.u, bdReach(p.h), left) : [];
-        const n = near.length === 1 && near[0] === j;
-        const f = far.length === 1 && far[0] === j;
-        if (n && f) {
-          best = { dx: m.dx, dy: m.dy, lean: 2 };
-          break;
-        }
-        if (n && (!best || best.lean === 1)) best = { dx: m.dx, dy: m.dy, lean: 0 };
-        else if (f && !best) best = { dx: m.dx, dy: m.dy, lean: 1 };
+  let table: Fall[][] = [];
+  /** What tower k can do with `up` still standing: the towers it rocks, and the swipe that does it and hits no home. */
+  const moves = (B: BdBlock, k: number, up: number, first: boolean): [number, Move][] => {
+    const out = new Map<number, Move>();
+    for (const f of table[k]!) {
+      const n = !B.towers[k]!.steel && !f.nearHome ? f.near & up : -1;
+      const far = !first && !f.farHome ? f.far & up : -1;
+      const add = (m: number, lean: Move["lean"]) => {
+        const old = out.get(m);
+        if (!old || (lean === 2 && old.lean !== 2) || (lean === 0 && old.lean === 1)) out.set(m, { dx: f.dx, dy: f.dy, lean });
+      };
+      if (n >= 0 && n === far) add(n, 2);
+      else {
+        if (n >= 0) add(n, first ? 2 : 0);
+        if (far >= 0) add(far, 1);
       }
-      if (best) out.push([j, best]);
     }
-    return out;
+    return [...out];
   };
-  /** A line through every tower of `left` starting at k, or null. */
-  const line = (B: BdBlock, k: number, left: Set<number>, first: boolean, budget: { n: number }): [number, Move][] | null => {
-    if (budget.n-- < 0) return null;
-    const after = new Set(left);
-    after.delete(k);
-    if (!after.size) return [];
-    const near = (j: number) => [...after].filter((z) => z !== j && Math.hypot(B.towers[z]!.x - B.towers[j]!.x, B.towers[z]!.y - B.towers[j]!.y) < 130).length;
-    const next = single(B, k, after, first).map(([j, m]) => ({ j, m, w: near(j) + (m.lean === 1 ? 1.5 : 0) + (style ? ((j * 7 + style * 13) % 5) * 0.5 : 0) })).sort((a, b) => a.w - b.w);
-    for (const { j, m } of next) {
-      const more = line(B, j, after, false, budget);
-      if (more) return [[k, m], ...more];
+  /** A swipe for every tower, so that those rocking (oldest first) and what they set rocking take all of `up`; or null. */
+  const line = (B: BdBlock, live: readonly number[], up: number, first: boolean, budget: { n: number }, dead = new Set<string>()): [number, Move][] | null => {
+    if (!live.length) return up ? null : [];
+    if (live.length === 1 && !up) return [];
+    const key = `${live.join()}/${up}`;
+    if (budget.n-- < 0 || dead.has(key)) return null;
+    const k = live[0]!;
+    const rest = live.slice(1);
+    const near = (m: number) => {
+      let sum = 0;
+      B.towers.forEach((t, j) => {
+        if (m & (1 << j)) B.towers.forEach((q, z) => (sum += up & (1 << z) && !(m & (1 << z)) && Math.hypot(q.x - t.x, q.y - t.y) < 130 ? 1 : 0));
+      });
+      return sum / Math.max(1, bits(m));
+    };
+    const next = moves(B, k, up, first)
+      .filter(([m]) => bits(m) + rest.length <= branches && (m || rest.length))
+      .map(([m, move]) => ({ m, move, w: (m ? near(m) : 5) + (move.lean === 1 ? 1.5 : 0) - (branches > 1 && bits(m) === 2 ? 6 : 0) + (style ? (((m % 97) * 7 + style * 13) % 5) * 0.7 : 0) }))
+      .sort((x, y) => x.w - y.w);
+    for (const { m, move } of next) {
+      const more = line(B, [...rest, ...B.towers.flatMap((_, j) => (m & (1 << j) ? [j] : []))], up & ~m, false, budget, dead);
+      if (more) return [[k, move], ...more];
     }
+    dead.add(key);
     return null;
   };
   const start = (k: number, dx: number, dy: number) => {
@@ -120,6 +128,7 @@ export function bringdownPlay(seed: number, level: Level, player: BringdownPlaye
       planBlock = s.block;
       plan = null;
       think = -1;
+      if (player === "great") table = falls(B);
     }
     if (s.wait || rest-- > 0) return;
     const T = s.towers;
@@ -129,24 +138,35 @@ export function bringdownPlay(seed: number, level: Level, player: BringdownPlaye
     if (rocking.length) {
       const k = rocking[0]!;
       const age = s.tick - T[k]!.at;
-      if (age < hand.see || left.size === 1) return;
+      if ((age < hand.see && player !== "great") || left.size === 1) return;
       const p = B.towers[k]!;
       const free = new Set([...left].filter((j) => j === k || T[j]!.st === BD_UP));
-      const now = (m: Move) => {
-        const w = bringdownWith(level, k, T[k]!, s.tick + PLACES, bdDir(m.dx, m.dy));
+      const now = (m: Move, of = k) => {
+        const w = bringdownWith(level, of, T[of]!, s.tick + PLACES, bdDir(m.dx, m.dy));
         return m.lean === 2 || (m.lean === 1) === w;
       };
       if (player === "great") {
-        let m = plan?.get(k);
-        if (!m || free.size !== left.size) {
-          const found = line(B, k, free, false, { n: 4000 });
-          plan = found ? new Map(found) : null;
-          m = plan?.get(k);
+        const falling = T.some((t) => t.st === BD_FALL);
+        if (!plan || rocking.some((q) => !plan!.has(q))) {
+          const found = falling ? null : line(B, rocking, [...left].reduce((m, j) => (T[j]!.st === BD_UP ? m | (1 << j) : m), 0), false, { n: 4000 });
+          if (found) plan = new Map(found);
         }
-        if (m) {
-          if (now(m)) start(k, m.dx, m.dy);
+        // Whichever rocking tower's swipe is on now, the oldest first.
+        const go = rocking.find((q) => s.tick - T[q]!.at >= hand.see && plan?.has(q) && now(plan.get(q)!, q));
+        if (go !== undefined) {
+          const m = plan!.get(go)!;
+          start(go, m.dx, m.dy);
           return;
         }
+        if (plan?.has(k) || falling) return;
+      }
+      if (player === "neighbour") {
+        const near = [...free].filter((j) => j !== k).sort((a, b) => Math.hypot(B.towers[a]!.x - p.x, B.towers[a]!.y - p.y) - Math.hypot(B.towers[b]!.x - p.x, B.towers[b]!.y - p.y))[0];
+        if (near !== undefined) {
+          const m = read(Math.atan2(B.towers[near]!.y - p.y, B.towers[near]!.x - p.x));
+          start(k, m.dx, m.dy);
+        }
+        return;
       }
       // Any swipe that rocks something, the best it can see.
       const opts: { m: Move; v: number }[] = [];
@@ -191,10 +211,10 @@ export function bringdownPlay(seed: number, level: Level, player: BringdownPlaye
       // The line the city was laid out on is one a planner can see: its first tower is tried first.
       for (const k of [B.path[0]!, ...left]) {
         if (!left.has(k) || B.towers[k]!.steel) continue;
-        const found = line(B, k, left, true, { n: 6000 });
+        const found = line(B, [k], [...left].reduce((m, j) => (j === k ? m : m | (1 << j)), 0), true, { n: 3000 });
         if (found) {
           plan = new Map(found);
-          const m = plan.get(k) ?? { dx: 24, dy: 0, lean: 0 };
+          const m = plan.get(k) ?? { dx: 28, dy: 0, lean: 0 };
           start(k, m.dx, m.dy);
           return;
         }
@@ -256,8 +276,8 @@ export function bringdownServerRun(seed: number, level: Level, run: { events: Ar
 
 /** A proved 200 on this seed through the server replay, or null. */
 export function bringdownOracle(seed: number, level: Level): { raw: string; result: BringdownResult; events: ArcadeInputEvent[] } | null {
-  for (let style = 0; style < 4; style++) {
-    const run = bringdownPlay(seed, level, "great", 1 + style, style);
+  for (let q = 0; q < 8; q++) {
+    const run = bringdownPlay(seed, level, "great", 1 + q, q >> 1, q % 2 ? 1 : 2);
     if (bringdownScore(run.state) !== 200) continue;
     const sent = bringdownServerRun(seed, level, run);
     if (sent.result.score === 200 && !sent.result.flagged) return { ...sent, events: run.events };

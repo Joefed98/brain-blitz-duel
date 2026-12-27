@@ -19,7 +19,7 @@ import { ARCADE_FX_SPECS, ENGINE_FX_SPECS, ORBIT3_FX } from "@/lib/arcade/arcade
 import type { PuzzleData } from "@/lib/duel/types";
 import { ORBIT_REV3 } from "@/lib/arcade/orbit";
 import { tdTargetsOf } from "@/lib/arcade/tenDrop";
-import { FR_UP_TICKS } from "@/lib/arcade/fragile";
+import { FR_JUGGLE_OF } from "@/lib/arcade/fragile";
 import { LL_RUN_TICKS } from "@/lib/arcade/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -189,7 +189,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("landing", "shift-over", 90, "Every plane kept apart to the end", "finish"),
   // Fragile and Bring It Down (27 Dec 2026).
   own("fragile", "five-home", 20, "Five more globes home"),
-  own("fragile", "all-up", 45, "Enough globes up for all four seconds"),
+  own("fragile", "all-up", 45, "Five globes kept up together and banked"),
   own("fragile", "last-home", 90, "Every globe home, none broken", "finish"),
   own("bringdown", "long-chain", 25, "Eight towers in one chain"),
   own("bringdown", "one-charge", 50, "A block down with one charge"),
@@ -535,7 +535,7 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "fragile":
       return [
         { row: row("five-home"), count: (s) => s.banked, every: 5, label: (_s, n) => `${n} HOME` },
-        { row: row("all-up"), count: (s) => (s.hot >= FR_UP_TICKS ? 1 : 0), label: () => "ALL UP!" },
+        { row: row("all-up"), count: (s) => (s.juggled >= FR_JUGGLE_OF ? 1 : 0), label: () => "FIVE JUGGLED!" },
         { row: row("last-home"), count: (s) => (s.ended === 1 && s.smashed === 0 ? 1 : 0), label: () => "NOT A CRACK!" },
       ];
     case "bringdown":

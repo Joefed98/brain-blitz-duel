@@ -10,6 +10,9 @@
  *     deal is a function of the room seed and the level.
  *  4. Determinism: whole numbers only in the state, the same log gives the same run, no clock, Math.random or float call in
  *     the sim, and a puzzle without the stamp is not Fragile's.
+ *  6. Lazy play pays nothing (Codex's review, 27 Dec 2026): a heap of globes launched and left earns no juggling points, one
+ *     finger swept up and down scores under half of what a beginner's aimed saves do, a globe that comes down under the thumb
+ *     is never lost there, and only a globe kept up as one of a group for a second, then banked, is a juggled one.
  *  5. The bounds rule: a globe's glass is drawn within 2 px of the circle the sim collides, on the spot it stands.
  *
  *   bun scripts/fragile-check.ts [--part=k/n]   (parts share out section 3's seeds; part 1 runs the rest too; ~35 s whole)
@@ -17,8 +20,8 @@
 import { readFileSync } from "node:fs";
 
 import {
-  FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_POP, FR_RUN_TICKS, FR_SHIELDS, fragileFlickHeight, fragileGameFor, fragileInit, FRAGILE_LEVELS, fragileRate, fragileRingX, fragileRise,
-  fragileScore, fragileStep, fragileWon, type FragileFlyer, type FragileState,
+  FR_FLOOR_Y, FR_FP, FR_INPUT, FR_KEEP_TICKS, FR_MOUTH_Y, FR_POP, FR_RUN_TICKS, FR_SHIELDS, FR_THUMB_ABOVE, FR_THUMB_BELOW, FR_THUMB_SIDE, fragileFlickHeight, fragileGameFor, fragileInit, FRAGILE_LEVELS, fragileMarked, fragileRate, fragileRingX, fragileRise,
+  fragileScore, fragileStdParts, fragileStep, fragileWon, type FragileFlyer, type FragileState,
 } from "../src/lib/arcade/fragile";
 import { drawFragileWorld, fragileFit } from "../src/lib/arcade/fragile.renderer";
 import { fragileDealOf } from "../src/lib/duel/fragile";
@@ -26,6 +29,7 @@ import { FRAGILE_DEAL, generateFragile } from "../src/lib/duel/fragileDeal.serve
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { drawRecorder } from "./draw-recorder";
+import { HEAPS, lazyRun, SWEEPS } from "./fragile-lazy";
 import { fragileOracle, fragilePlay } from "./fragile-player";
 
 const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
@@ -41,30 +45,31 @@ function ok(cond: boolean, msg: string): void {
 
 if (part === 1) {
   /* ---- 1. the rules ---- */
-  const globe = (o: Partial<FragileFlyer>): FragileFlyer => ({ id: 0, x: 195 * FR_FP, y: 300 * FR_FP, vx: 0, vy: 0, f: 0, gold: 0, cd: 0, cracks: 0, hold: 0, str: 0, ...o });
+  const globe = (o: Partial<FragileFlyer>): FragileFlyer => ({ id: 0, x: 195 * FR_FP, y: 300 * FR_FP, vx: 0, vy: 0, f: 0, gold: 0, cd: 0, cracks: 0, hold: 0, str: 0, saved: 0, kept: 0, ...o });
   const hall = (level: Level, up: FragileFlyer[], o: Partial<FragileState> = {}): FragileState => ({ ...fragileInit(3, level), next: up.length, up, ...o });
   const run = (s: FragileState, ticks: number) => {
     for (let i = 0; i < ticks && !s.ended; i++) s = fragileStep(s, null);
     return s;
   };
+  const full = (level: Level) => FRAGILE_LEVELS[level].fill * 100;
+  /** One globe just under the ring, on its way up into it. */
+  const under = (o: Partial<FragileFlyer>, level: Level) => {
+    const s = hall(level, []);
+    return run({ ...s, next: 1, up: [globe({ x: fragileRingX(s, 4), y: (FR_MOUTH_Y + s.rack[0]!.r + 6) * FR_FP, vy: -4 * FR_FP, ...o })] }, 4);
+  };
   for (const level of LEVELS) {
     const lv = FRAGILE_LEVELS[level];
-    const full = lv.fill * 100;
-    const under = (o: Partial<FragileFlyer>) => {
-      const s = hall(level, []);
-      return run({ ...s, next: 1, up: [globe({ x: fragileRingX(s, 4), y: (FR_MOUTH_Y + s.rack[0]!.r + 6) * FR_FP, vy: -4 * FR_FP, ...o })] }, 4);
-    };
-    ok(under({ f: full }).banked === 1, `${level}: a gold globe flicked into the ring is home`);
-    const early = under({ f: full - 4000 });
+    ok(under({ f: full(level) }, level).banked === 1, `${level}: a gold globe flicked into the ring is home`);
+    const early = under({ f: full(level) - 4000 }, level);
     ok(early.banked === 0 && early.up.length === 1 && early.up[0]!.vy > 0, `${level}: a globe with room left bounces off the rail`);
-    const wide = under({ f: full, x: (fragileRingX(hall(level, []), 4) > 195 * FR_FP ? 40 : 350) * FR_FP });
+    const wide = under({ f: full(level), x: (fragileRingX(hall(level, []), 4) > 195 * FR_FP ? 40 : 350) * FR_FP }, level);
     ok(wide.banked === 0, `${level}: a gold globe that misses the ring is not home`);
     const fallen = run(hall(level, [globe({ y: (FR_FLOOR_Y - 40) * FR_FP, vy: 4 * FR_FP })]), 20);
     ok(fallen.smashed === 1 && fallen.pops.some((p) => p.k === FR_POP.smash), `${level}: a globe on the spikes breaks`);
-    const held = run(hall(level, [globe({ f: full, y: 200 * FR_FP, vy: -3 * FR_FP })]), 1);
-    ok(held.up[0]!.f === full, `${level}: a full globe is full`);
-    const old = run(hall(level, [globe({ f: full, gold: lv.gold, y: 200 * FR_FP })]), 1);
-    ok(lv.gold ? old.up[0]!.f < full : old.up[0]!.f === full, `${level}: a gold globe ${lv.gold ? "fades when it is left too long" : "stays gold"}`);
+    const held = run(hall(level, [globe({ f: full(level), y: 200 * FR_FP, vy: -3 * FR_FP })]), 1);
+    ok(held.up[0]!.f === full(level), `${level}: a full globe is full`);
+    const old = run(hall(level, [globe({ f: full(level), gold: lv.gold, y: 200 * FR_FP })]), 1);
+    ok(lv.gold ? old.up[0]!.f < full(level) : old.up[0]!.f === full(level), `${level}: a gold globe ${lv.gold ? "fades when it is left too long" : "stays gold"}`);
   }
   ok(fragileFlickHeight(14 * FR_FP) > fragileFlickHeight(6 * FR_FP), "a faster flick is a higher one");
   ok([2, 3, 4, 5].every((n) => fragileRate(n) > fragileRate(n - 1)), "each globe more in the air fills them all faster");
@@ -87,6 +92,37 @@ if (part === 1) {
     let still = hall("normal", [globe({ y: 450 * FR_FP, vy: FR_FP })]);
     for (let i = 0; i < 6; i++) still = fragileStep(still, { t: still.tick + 1, k: FR_INPUT, a: 195, b: 450, c: 1, d: 0 });
     ok(still.up[0]!.vy > 0, "a finger held still does nothing to it");
+  }
+  // The juggle mark: a globe flicked again since the stand, kept up with enough others for a second as it fills.
+  for (const level of LEVELS) {
+    const lv = FRAGILE_LEVELS[level];
+    const float = (n: number, saved: number): FragileState => hall(level, Array.from({ length: n }, (_, id) => globe({ id, x: (60 + id * 62) * FR_FP, y: 300 * FR_FP, vy: -5 * FR_FP, saved })));
+    const kept = run(float(lv.up, 1), FR_KEEP_TICKS);
+    ok(kept.up.length === lv.up && kept.up.every(fragileMarked) && kept.pops.filter((p) => p.k === FR_POP.mark).length === lv.up, `${level}: ${lv.up} globes kept up together for a second all earn their mark`);
+    ok(run(float(lv.up, 0), FR_KEEP_TICKS).up.every((g) => g.kept === 0), `${level}: globes only launched earn none`);
+    ok(run(float(lv.up - 1, 1), FR_KEEP_TICKS).up.every((g) => g.kept === 0), `${level}: one fewer is not a group`);
+    ok(under({ f: full(level), saved: 1, kept: FR_KEEP_TICKS }, level).juggled === 1 && under({ f: full(level), saved: 1, kept: FR_KEEP_TICKS - 1 }, level).juggled === 0, `${level}: only a marked globe is a juggled one, and only when it is banked`);
+  }
+  // Under the thumb: it comes up again with half its light, wherever in the thumb's shadow it came down.
+  {
+    let lost = 0;
+    let tried = 0;
+    for (const level of LEVELS)
+      for (let dx = -FR_THUMB_SIDE; dx <= FR_THUMB_SIDE; dx += 17)
+        for (let y = FR_FLOOR_Y - 20 - FR_THUMB_BELOW + 12; y <= FR_FLOOR_Y - 20 + FR_THUMB_ABOVE - 12; y += 11) {
+          let s = hall(level, [globe({ x: (195 + dx) * FR_FP, y: (FR_FLOOR_Y - 60) * FR_FP, vy: 6 * FR_FP, f: 8000 })]);
+          for (let i = 0; i < 12; i++) s = fragileStep(s, { t: s.tick + 1, k: FR_INPUT, a: 195, b: y, c: 1, d: 0 });
+          tried++;
+          if (s.smashed || s.up.length !== 1) lost++;
+        }
+    ok(tried > 100 && lost === 0, `no globe is lost under the thumb (${lost} of ${tried})`);
+    let s = hall("normal", [globe({ y: (FR_FLOOR_Y - 60) * FR_FP, vy: 6 * FR_FP, f: full("normal") - 2000 })]);
+    let before = 0;
+    while (!s.pops.some((p) => p.k === FR_POP.hop) && s.tick < 40) {
+      before = s.up[0]!.f;
+      s = fragileStep(s, { t: s.tick + 1, k: FR_INPUT, a: 195, b: FR_FLOOR_Y - 60, c: 1, d: 0 });
+    }
+    ok(s.tick < 40 && s.up[0]!.vy < 0 && before - s.up[0]!.f > full("normal") * 0.45, "it hops back up with half its light, so it is a mercy and not a trick");
   }
   ok(!fragileWon({ ended: 1, smashed: FR_SHIELDS }) && fragileWon({ ended: 1, smashed: FR_SHIELDS - 1 }) && !fragileWon({ ended: 2, smashed: 0 }), "the finish: every globe in or gone with a shield left");
   ok(fragileScore(run(fragileInit(3, "normal"), FR_RUN_TICKS)) === 0, "no touch scores nothing");
@@ -124,6 +160,24 @@ if (part === 1) {
     ok(JSON.stringify(s) === JSON.stringify(state), `${level}: the same log is the same run`);
   }
   ok(fragileDealOf({ type: "fragile", seed: 7 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 2 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 1 }) !== null, "only its own stamp is read");
+
+  /* ---- 6. lazy play ---- */
+  for (const level of LEVELS) {
+    const seeds = FRAGILE_DEAL[level].slice(0, 12);
+    const mean = (f: (seed: number) => number) => seeds.reduce((a, seed) => a + f(seed), 0) / seeds.length;
+    const juggled = (s: FragileState) => fragileStdParts(s).find((p) => p.key === "up")!.points;
+    for (const [name, hand] of Object.entries(HEAPS)) {
+      const runs = new Map(seeds.map((seed) => [seed, lazyRun(seed, level, hand)]));
+      ok(Math.max(...[...runs.values()].map(juggled)) === 0, `${level}: a heap earns no juggling points (${name})`);
+      ok(mean((seed) => fragileScore(runs.get(seed)!)) <= 5, `${level}: a heap is worth next to nothing (${name})`);
+    }
+    const aimed = mean((seed) => fragileScore(fragilePlay(seed, level, "beginner").state));
+    const best = Object.entries(SWEEPS)
+      .map(([name, hand]) => ({ name, score: mean((seed) => fragileScore(lazyRun(seed, level, hand))) }))
+      .sort((a, b) => b.score - a.score)[0]!;
+    ok(best.score * 2 < aimed, `${level}: the best blind sweep averages ${best.score.toFixed(0)}, a beginner's aimed saves ${aimed.toFixed(0)} (${best.name})`);
+    console.log(`  ${level}: best blind sweep ${best.score.toFixed(0)}, a beginner's aimed saves ${aimed.toFixed(0)}`);
+  }
 
   /* ---- 5. the bounds rule ---- */
   for (const level of LEVELS) {

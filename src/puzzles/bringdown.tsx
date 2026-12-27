@@ -1,5 +1,5 @@
 /**
- * Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026): five blocks of a night city seen from straight above. A swipe on a
+ * Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026): five blocks of a city at dusk seen from straight above. A swipe on a
  * tower plants a charge and topples it that way; whatever it lands on starts to rock, and a rocking tower goes for nothing if
  * it is swiped before its ring runs out. A swipe with the lean reaches farther. Homes must stay standing. The sim is
  * lib/arcade/bringdown.ts (fixed 60-tick steps, integers); the server replays the swipes against the stored seed.

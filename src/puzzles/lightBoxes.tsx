@@ -1,6 +1,6 @@
 /**
- * The performance boxes of Fragile and Bring It Down (the signed new-games stage 2c boxes, Dec 2026): a globe of glass under
- * its gold cap, and a tower in the night with its middle floors dark. One layout on two objects, both baked pictures. Every
+ * The performance boxes of Fragile and Bring It Down (the signed new-games stage 2c boxes, Dec 2026): a globe of frosted
+ * glass hung with ice, and a concrete tower with its middle floors open on the dusk. One layout on two objects, both baked pictures. Every
  * figure comes from `usePerformanceBox()`; nothing is worked out here.
  */
 import { boxFigure, boxRow } from "@/components/puzzles/attention/boxFigure";

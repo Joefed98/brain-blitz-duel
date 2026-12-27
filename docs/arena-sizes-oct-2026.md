@@ -152,8 +152,8 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Vertigo | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the dusk sky and the sea of cloud run on past the course |
 | Gold Rush | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the bedrock and the night run on past the cave |
 | Touchdown | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the world fills its slot; the ground's strata run on under the controls |
-| Fragile | - | the world fills its slot; the hall and the machine run on past it |
-| Bring It Down | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | the world fills its slot; the night city runs on past it |
+| Fragile | - | the world fills its slot; the ice hall and the crates run on past it |
+| Bring It Down | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | the world fills its slot; the dusk city runs on past it |
 | The Divide | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | the board's night and ghost circuitry run on past its frame |
 | The Storm | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | its own scene, painted past the world (stormScene) |
 | Charge & Bank | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | its own scene, painted past the world (chargeBankScene) |

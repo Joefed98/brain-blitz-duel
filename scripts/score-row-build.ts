@@ -24,7 +24,6 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   // Shorter chip names (19 Dec 2026, Joe: "shorten the score-part labels so the chips fit on one line"; each is the label's own
   // first word, the chip only), so each game's four chips fit a 230 px row (moments-intro-check).
   "alleyroll:Called cups": { short: "Called" },
-  "fragile:All up at once": { short: "All up" },
   "alleyroll:Bank shots": { short: "Bank" },
   "pinball:Called ramps": { short: "Called" },
   "circuit:Sparks retained": { short: "Sparks" },

@@ -3,7 +3,7 @@
  * sparks and rings. Every shape comes from a seed handed in, so the same frame of the same run is the same picture.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
-import { actionGlow, actionHash } from "./actionArt";
+import { actionCanvas, actionGlow, actionHash } from "./actionArt";
 
 export type Pt = readonly [number, number];
 const TAU = Math.PI * 2;
@@ -19,6 +19,29 @@ export function lit(ctx: CanvasRenderingContext2D, draw: () => void): void {
   ctx.globalCompositeOperation = "lighter";
   draw();
   ctx.globalCompositeOperation = was;
+}
+
+const tints = new Map<string, HTMLCanvasElement | null>();
+/** A soft round of colour laid over the picture (not added to it): what glows on a pale ground, and a shadow in a dark colour. */
+export function softTint(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string, alpha: number): void {
+  if (alpha <= 0.004 || r <= 0.5) return;
+  let c = tints.get(colour);
+  if (c === undefined) {
+    const made = actionCanvas(96, 96);
+    if (made) {
+      const g = made.ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
+      for (let i = 0; i <= 10; i++) g.addColorStop(i / 10, rgba(colour, (1 - i / 10) ** 1.7));
+      made.ctx.fillStyle = g;
+      made.ctx.fillRect(0, 0, 96, 96);
+    }
+    c = made?.canvas ?? null;
+    tints.set(colour, c);
+  }
+  if (!c) return;
+  const was = ctx.globalAlpha;
+  ctx.globalAlpha = was * Math.min(1, alpha);
+  ctx.drawImage(c, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = was;
 }
 
 function trace(ctx: CanvasRenderingContext2D, pts: readonly Pt[]): void {

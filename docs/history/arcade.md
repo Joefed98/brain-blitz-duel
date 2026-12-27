@@ -1784,4 +1784,14 @@ rounds `src/lib/duel/{fragile,bringdown}.ts`, proved deals `src/lib/duel/{fragil
 kit `lightKit.renderer.ts`, stages `src/puzzles/{fragile,bringdown}.tsx`, boxes `src/puzzles/lightBoxes.tsx`. The one new input piece is
 `src/puzzles/thumbField.ts`: a thumb anywhere on the play area, mapped through the renderer's own fit. Checks: fragile-check,
 bringdown-check, their arcade-standard-check and self-replay entries. Rules, levels and bands: `docs/arcade-standard/fragile.md`,
-`docs/arcade-standard/bringdown.md`. The star total goes to 327 (`20261227130000_fragile_bringdown_star_total.sql`).
+`docs/arcade-standard/bringdown.md`. The star total goes from 321 to 327 (`20261227130000_fragile_bringdown_star_total.sql`).
+
+Before either was ever dealt, Joe asked for these changes (27 Dec 2026, after Codex's review on #1015), so the first stamps were kept,
+the deals rebuilt and only these games' own fixtures recorded again. **Fragile:** the points for having many up went; "Juggled" pays
+only for a globe banked with its snowflake, which it earns by being kept up for a second, as it fills, as one of a group that has
+been flicked again since the stand. The stand tips each globe sideways, and a globe that comes down under the thumb hops up with half
+its light. `scripts/fragile-lazy.ts` holds the heaps and blind sweeps that must not pay. **Bring It Down:** every block with a gap is two groups of towers
+that only one boosted fall joins, Hard and Expert blocks have a fork (one fall that rocks two), and a block's last tower always drops
+clear of homes; `scripts/bringdown-solve.ts` proves it by a complete search on all 800 deals. Both are practice only for now
+(`docs/roster-moves-dec26.md` part 4). **Looks:** Fragile is a pale hall of frosted glass; Bring It Down is a concrete city at dusk, teal
+turning to peach.

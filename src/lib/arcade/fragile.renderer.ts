@@ -1,8 +1,9 @@
 /**
- * Fragile's picture (fragileRev 1, 27 Dec 2026; display only; the signed new-games stage 2c look): the dark hall, the spiked
- * floor, the gold ring on its rail and the box are baked pictures (public/action/fragile/, models in
+ * Fragile's picture (fragileRev 1, 27 Dec 2026; display only; the signed new-games stage 2c picture in Joe's ice setting): a pale hall
+ * of frosted glass, the ice spikes, the gold ring on its rail and the box are baked pictures (public/action/fragile/, models in
  * docs/design/new-games-f-dec27/blender/fragile_art.py); the globes, their light and everything that moves are drawn here from
- * the sim's state, the globes at exactly the size they collide at.
+ * the sim's state, the globes at exactly the size they collide at. On a pale ground added light is lost, so what glows here is a
+ * tint laid over it (softTint), and every globe has a deep edge and a shadow behind it.
  */
 import { noteHud, hudInWorld } from "@/lib/arcade/hudPlacement";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -11,20 +12,22 @@ import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { actionCanvas, actionGlow, actionHash, actionImage, clamp01, ramp, type ActionArtName } from "./actionArt";
 import {
-  FR_FLOOR_Y, FR_FP, FR_H, FR_LOAD_TICKS, FR_MOUTH_Y, FR_POP, FR_RACK_X, FR_RACK_Y, FR_RING_Y, FR_SHIELDS, FR_W, FRAGILE_LEVELS, fragileFull, fragileInit, fragileRingX, fragileStep, fragileWon,
+  FR_FLOOR_Y, FR_FP, FR_H, FR_JUGGLE_OF, FR_KEEP_TICKS, FR_LOAD_TICKS, FR_MOUTH_Y, FR_POP, FR_RACK_X, FR_RACK_Y, FR_RING_Y, FR_SHIELDS, FR_W, FRAGILE_LEVELS, fragileFull, fragileInit, fragileRingX, fragileStep, fragileWon,
   type FragileFlyer, type FragileGlobe, type FragileState,
 } from "./fragile";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { boltPath, lampRow, lightRing, lightText, lightTrail, lit, neonLine, rgba, sparkBurst, type Pt } from "./lightKit.renderer";
+import { boltPath, lampRow, lightRing, lightText, lightTrail, lit, neonLine, rgba, softTint, sparkBurst, type Pt } from "./lightKit.renderer";
 
-export const FRAGILE_BG = "#050a1c";
+export const FRAGILE_BG = "#b4d2e4";
 /** The four lights a globe can hold, and gold for a full one. */
-export const FRAGILE_HUES = ["#22d6ff", "#9a5cff", "#ff4fc4", "#3dff8f"] as const;
-const GOLD = "#ffc02e";
-const FULL_GLASS = "#fff0c0";
-const SHIELD = "#8fe0ff";
-const RED = "#ff3050";
+export const FRAGILE_HUES = ["#0a86d8", "#7436e8", "#dc1f8a", "#0a9a58"] as const;
+const GOLD = "#ff9f0a";
+const FULL_GLASS = "#a85a00";
+const SHIELD = "#c4efff";
+const RED = "#f0163c";
+/** The deep blue of thick ice: edges, shadows and the cold of a loss. */
+const DEEP = "#0a3a62";
 const TAU = Math.PI * 2;
 /** The hall picture's place in the world. */
 const HALL = { x: -55, y: -30, w: 500, h: 900 } as const;
@@ -66,9 +69,9 @@ function drawHall(ctx: CanvasRenderingContext2D, v: FragileView): void {
   const img = actionImage("fragile/hall");
   if (!img) {
     // Until the picture is in: the floor and its spikes alone, where they collide.
-    ctx.fillStyle = "#141b38";
+    ctx.fillStyle = "#2f6f9c";
     ctx.fillRect(v.left, FR_FLOOR_Y + 10, v.right - v.left, v.bottom - FR_FLOOR_Y);
-    ctx.fillStyle = "#7e88ab";
+    ctx.fillStyle = "#0b4a80";
     for (let x = -57; x < 450; x += 19) {
       if (Math.abs(x - 195) < 46) continue;
       ctx.beginPath();
@@ -99,7 +102,7 @@ function drawRail(ctx: CanvasRenderingContext2D, v: FragileView, rx: number, hal
   const gapL = rx - half - 9;
   const gapR = rx + half + 9;
   if (!img) {
-    ctx.fillStyle = "#4a5680";
+    ctx.fillStyle = "#e8f3fa";
     ctx.fillRect(v.left, FR_RING_Y - 10, gapL - v.left, 20);
     ctx.fillRect(gapR, FR_RING_Y - 10, v.right - gapR, 20);
     return;
@@ -126,7 +129,7 @@ function drawRing(ctx: CanvasRenderingContext2D, rx: number, half: number, front
   }
   ctx.beginPath();
   ctx.ellipse(rx, FR_RING_Y, half, half * 0.34, 0, front ? 0 : Math.PI, front ? Math.PI : TAU);
-  ctx.strokeStyle = "#ffcf5a";
+  ctx.strokeStyle = "#d08a18";
   ctx.lineWidth = 5;
   ctx.stroke();
 }
@@ -147,9 +150,9 @@ function shell(r: number, colour: string, heavy: boolean): HTMLCanvasElement | n
       x.scale(N, N);
       x.translate(S / 2, S / 2);
       const rim = x.createRadialGradient(-r * 0.2, -r * 0.3, r * 0.2, 0, 0, r);
-      rim.addColorStop(0, "rgba(160,200,255,0.05)");
-      rim.addColorStop(0.7, "rgba(20,30,70,0.12)");
-      rim.addColorStop(1, colour === FULL_GLASS ? "rgba(120,60,0,0.3)" : "rgba(3,6,26,0.78)");
+      rim.addColorStop(0, "rgba(255,255,255,0.10)");
+      rim.addColorStop(0.66, "rgba(10,58,98,0.10)");
+      rim.addColorStop(1, colour === FULL_GLASS ? "rgba(140,64,0,0.62)" : "rgba(6,34,66,0.72)");
       x.fillStyle = rim;
       x.beginPath();
       x.arc(0, 0, r, 0, TAU);
@@ -180,20 +183,21 @@ function shell(r: number, colour: string, heavy: boolean): HTMLCanvasElement | n
         }
         x.restore();
       }
-      x.globalCompositeOperation = "lighter";
-      x.strokeStyle = rgba(colour, 0.95);
-      x.lineWidth = 1.7;
+      x.strokeStyle = colour;
+      x.lineWidth = 2.2;
       x.beginPath();
-      x.arc(0, 0, r - 0.85, 0, TAU);
+      x.arc(0, 0, r - 1.1, 0, TAU);
       x.stroke();
-      x.strokeStyle = "rgba(255,255,255,0.28)";
+      x.strokeStyle = "rgba(255,255,255,0.55)";
       x.lineWidth = 0.8;
+      x.beginPath();
+      x.arc(0, 0, r - 2.4, 0, TAU);
       x.stroke();
       x.fillStyle = "rgba(255,255,255,0.88)";
       x.beginPath();
       x.ellipse(-r * 0.38, -r * 0.48, r * 0.3, r * 0.14, -0.7, 0, TAU);
       x.fill();
-      x.strokeStyle = "rgba(255,255,255,0.5)";
+      x.strokeStyle = "rgba(255,255,255,0.7)";
       x.lineWidth = 1.8;
       x.lineCap = "round";
       x.beginPath();
@@ -217,6 +221,34 @@ interface GlobeLook {
   seed: number;
   /** Its light, 0 … 1 (a finish turns it down). */
   light: number;
+  /** 0 … 1: how much of its snowflake it has earned (juggled as one of the group); 1 is the mark. */
+  mark?: number;
+}
+
+/** The juggle mark: a snowflake in the glass, an arm for every sixth of the second it takes, whole and bright once it is earned. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, k: number): void {
+  const arms = Math.floor(k * 6 + 1e-6);
+  if (!arms) return;
+  const whole = k >= 1;
+  const z = r * (whole ? 0.6 : 0.48);
+  const thin = Math.min(1, r / 18);
+  ctx.lineCap = "round";
+  for (const [w, c] of [[whole ? 5 : 3.4, rgba("#062a4c", whole ? 0.9 : 0.45)], [whole ? 2.4 : 1.5, rgba("#ffffff", whole ? 1 : 0.75)]] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = w * thin;
+    ctx.beginPath();
+    for (let q = 0; q < arms; q++) {
+      const a = (q * Math.PI) / 3 - Math.PI / 2;
+      const [ux, uy] = [Math.cos(a), Math.sin(a)];
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + ux * z, y + uy * z);
+      for (const e of [-1, 1]) {
+        ctx.moveTo(x + ux * z * 0.56, y + uy * z * 0.56);
+        ctx.lineTo(x + ux * z * 0.8 - uy * e * z * 0.26, y + uy * z * 0.8 + ux * e * z * 0.26);
+      }
+    }
+    ctx.stroke();
+  }
 }
 
 function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: FragileGlobe, o: GlobeLook): void {
@@ -225,18 +257,21 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
   const colour = o.gold ? GOLD : hue;
   const flick = o.fading > 0 && (o.tick >> 2) % 2 === 0 ? 1 - 0.65 * o.fading : 1;
   const k = o.light * flick;
-  actionGlow(ctx, x, y, R * (o.gold ? 4.4 : 2 + 1.8 * o.f), colour, (o.gold ? 0.72 : 0.16 + 0.42 * o.f) * k);
+  softTint(ctx, x + 5, y + 9, R * 1.5, DEEP, 0.34);
+  softTint(ctx, x, y, R * (o.gold ? 3.1 : 1.7 + 1.1 * o.f), colour, (o.gold ? 0.85 : 0.2 + 0.42 * o.f) * k);
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, R, 0, TAU);
   ctx.clip();
+  ctx.fillStyle = "rgba(214,236,248,0.55)";
+  ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
   if (o.f > 0.02) {
     // The light in the glass, a level surface that tilts and settles.
     const top = y + R - 2 * R * o.f;
     const tilt = o.gold ? 0 : Math.sin(o.tick * 0.16 + o.seed * 2.1) * 2.2;
     const body = ctx.createLinearGradient(0, top - 2, 0, y + R);
-    body.addColorStop(0, rgba(o.gold ? "#ffd84a" : colour, (o.gold ? 1 : 0.7) * k));
-    body.addColorStop(1, rgba(o.gold ? "#ffc83c" : colour, (o.gold ? 0.9 : 0.3) * k));
+    body.addColorStop(0, rgba(o.gold ? "#ffd23c" : colour, (o.gold ? 1 : 0.95) * k));
+    body.addColorStop(1, rgba(o.gold ? "#ff9a08" : colour, (o.gold ? 1 : 0.72) * k));
     ctx.fillStyle = body;
     ctx.beginPath();
     ctx.moveTo(x - R, top - tilt);
@@ -252,14 +287,14 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
         ctx.moveTo(x - R, top - tilt);
         ctx.lineTo(x + R, top + tilt);
         ctx.stroke();
-      } else actionGlow(ctx, x, y, R * 1.25, "#ffffff", 0.95 * k);
+      } else softTint(ctx, x, y - R * 0.1, R * 1.05, "#fffbe0", 0.95 * k);
       const bolts = arcadeReducedEffects() ? 1 : o.gold ? 5 : 1 + Math.floor(3 * o.f);
       const beat = o.tick >> 2;
       const sy = o.gold ? y : Math.min(y + R * 0.8, y + R * (1 - o.f));
       for (let q = 0; q < bolts; q++) {
         const a = actionHash(o.seed * 31 + beat, q) * TAU;
         const pts = boltPath(o.seed * 97 + beat * 13 + q, x + (actionHash(beat, q + 9) - 0.5) * 6, sy, x + Math.cos(a) * R, y + Math.sin(a) * R, 0.26, 3);
-        neonLine(ctx, pts, o.gold ? 1.1 : 0.7, o.gold ? "#ffe08a" : hue, k * (o.gold ? 0.9 : 0.75));
+        neonLine(ctx, pts, o.gold ? 1.1 : 0.8, o.gold ? "#ffe08a" : hue, k * (o.gold ? 0.9 : 0.75));
       }
     });
   }
@@ -274,23 +309,27 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
     ctx.stroke();
   }
   if (o.gold && prefersMoreContrast()) {
-    ctx.strokeStyle = "#ffffff";
+    ctx.strokeStyle = "#062a4c";
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.arc(x, y, R - 1.5, 0, TAU);
     ctx.stroke();
   }
   if (o.cracks > 0) {
-    ctx.strokeStyle = "rgba(255,255,255,0.95)";
-    ctx.lineWidth = 1.2;
+    // One more knock breaks it, so a first crack is plain to see: a star of white edged in red, right across the glass.
     ctx.lineCap = "round";
-    for (let q = 0; q < 6; q++) {
-      const a = 1 + q * 1.05 + actionHash(o.seed, q) * 0.4;
-      ctx.beginPath();
-      boltPath(o.seed * 7 + q, x + R * 0.2, y - R * 0.15, x + Math.cos(a) * R * 0.95, y + Math.sin(a) * R * 0.95, 0.22, 2).forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-      ctx.stroke();
+    for (const [w, c] of [[4.4, rgba("#b00a2e", 0.95)], [1.7, "#ffffff"]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = w;
+      for (let q = 0; q < 7; q++) {
+        const a = 1 + q * 0.9 + actionHash(o.seed, q) * 0.4;
+        ctx.beginPath();
+        boltPath(o.seed * 7 + q, x + R * 0.2, y - R * 0.15, x + Math.cos(a) * R * 0.93, y + Math.sin(a) * R * 0.93, 0.22, 2).forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        ctx.stroke();
+      }
     }
   }
+  drawMark(ctx, x, y, R, o.mark ?? 0);
 }
 
 /** Pieces of glass thrown up off the spikes and falling back, `age` in ticks. */
@@ -320,8 +359,8 @@ function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: n
     ctx.translate(px, py);
     ctx.rotate(turn);
     ctx.globalAlpha *= fade;
-    ctx.fillStyle = rgba(colour, 0.5);
-    ctx.strokeStyle = "rgba(235,248,255,0.9)";
+    ctx.fillStyle = rgba(colour, 0.78);
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
     ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.moveTo(-z * 0.5, z * 0.35);
@@ -347,28 +386,31 @@ function drawPops(ctx: CanvasRenderingContext2D, s: FragileState, under: boolean
       continue;
     }
     if (still) continue;
-    lit(ctx, () => {
-      if (p.k === FR_POP.flick && age < 12) {
-        lightRing(ctx, p.x, p.y, (g?.r ?? 24) + 4 + age * 2.4, 1.2, hue, 0.7 * (1 - age / 12));
-      } else if (p.k === FR_POP.launch && age < 20) {
-        actionGlow(ctx, p.x, p.y - 8, 60, hue, 0.7 * (1 - age / 20));
-        sparkBurst(ctx, seed, p.x, p.y, 12, 60, hue, age / 20, 1.4, -2.6, -0.5);
-      } else if (p.k === FR_POP.full && age < 26) {
-        lightRing(ctx, p.x, p.y, 26 + age * 3, 1.8, "#ffd45e", 1 - age / 26);
-        sparkBurst(ctx, seed, p.x, p.y, 18, 70, "#ffe08a", age / 26);
-      } else if (p.k === FR_POP.rim && age < 12) {
-        sparkBurst(ctx, seed, p.x, FR_MOUTH_Y, 8, 34, "#dbe6ff", age / 12, 1.3, 0.4, 2.7);
-      } else if (p.k === FR_POP.clink && age < 14) {
-        actionGlow(ctx, p.x, p.y, p.z ? 34 : 18, "#ffffff", 0.7 * (1 - age / 14));
-        sparkBurst(ctx, seed, p.x, p.y, p.z ? 14 : 6, p.z ? 56 : 30, "#eaf6ff", age / 14, 1.2);
-      } else if (p.k === FR_POP.smash && age < 34) {
-        actionGlow(ctx, p.x, p.y - 6, 90, RED, 0.7 * (1 - age / 34));
-        actionGlow(ctx, p.x, p.y - 6, 44, "#ffffff", 0.8 * (1 - age / 14));
-        sparkBurst(ctx, seed, p.x, p.y - 4, 22, 92, hue, age / 34, 1.6, -3, -0.14, 40);
-      } else if (p.k === FR_POP.fade && age < 24) {
-        lightRing(ctx, p.x, p.y, Math.max(2, 60 - age * 1.6), 1.2, "#ff9a5a", 0.8 * (1 - age / 24));
-      }
-    });
+    if (p.k === FR_POP.flick && age < 12) lightRing(ctx, p.x, p.y, (g?.r ?? 24) + 4 + age * 2.4, 1.4, hue, 0.9 * (1 - age / 12));
+    else if (p.k === FR_POP.launch && age < 20) {
+      softTint(ctx, p.x, p.y - 8, 54, hue, 0.6 * (1 - age / 20));
+      sparkBurst(ctx, seed, p.x, p.y, 12, 60, hue, age / 20, 1.7, -2.6, -0.5);
+    } else if (p.k === FR_POP.full && age < 26) {
+      lightRing(ctx, p.x, p.y, 26 + age * 3, 2.2, GOLD, 1 - age / 26);
+      sparkBurst(ctx, seed, p.x, p.y, 18, 70, "#f08a00", age / 26, 1.8);
+    } else if (p.k === FR_POP.mark && age < 26) {
+      lightRing(ctx, p.x, p.y, 20 + age * 2.2, 2, "#0a86d8", 1 - age / 26);
+      sparkBurst(ctx, seed, p.x, p.y, 12, 58, "#0a6fb8", age / 26, 1.7);
+    } else if (p.k === FR_POP.hop && age < 24) {
+      // It came down under the thumb: a puff of snow, and half its light gone.
+      lightRing(ctx, p.x, FR_FLOOR_Y, 16 + age * 2.6, 2, "#0a86d8", 0.9 * (1 - age / 24), 0.34);
+      for (let q = 0; q < 7; q++) softTint(ctx, p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3), FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9), 13, "#ffffff", 0.75 * (1 - age / 24));
+    } else if (p.k === FR_POP.rim && age < 12) sparkBurst(ctx, seed, p.x, FR_MOUTH_Y, 8, 34, "#b06a00", age / 12, 1.5, 0.4, 2.7);
+    else if (p.k === FR_POP.clink && age < 14) {
+      softTint(ctx, p.x, p.y, p.z ? 34 : 18, "#ffffff", 0.9 * (1 - age / 14));
+      sparkBurst(ctx, seed, p.x, p.y, p.z ? 14 : 6, p.z ? 56 : 30, DEEP, age / 14, 1.4);
+    } else if (p.k === FR_POP.crack && age < 24) {
+      lightRing(ctx, p.x, p.y, (g?.r ?? 24) + 3 + age * 1.5, 2.4, RED, 1 - age / 24);
+    } else if (p.k === FR_POP.smash && age < 34) {
+      softTint(ctx, p.x, p.y - 6, 84, RED, 0.75 * (1 - age / 34));
+      softTint(ctx, p.x, p.y - 6, 40, "#ffffff", 0.95 * (1 - age / 14));
+      sparkBurst(ctx, seed, p.x, p.y - 4, 22, 92, hue, age / 34, 1.9, -3, -0.14, 40);
+    } else if (p.k === FR_POP.fade && age < 24) lightRing(ctx, p.x, p.y, Math.max(2, 60 - age * 1.6), 1.6, "#e0561a", 0.9 * (1 - age / 24));
   }
 }
 
@@ -377,22 +419,20 @@ function beam(ctx: CanvasRenderingContext2D, v: FragileView, rx: number, half: n
   if (k <= 0.004) return;
   const top = v.top - 4;
   const h = FR_RING_Y - top;
-  lit(ctx, () => {
-    for (const [m, a] of [[1, 0.2], [0.62, 0.3], [0.25, 0.55]] as const) {
-      const g = ctx.createLinearGradient(0, FR_RING_Y, 0, top);
-      g.addColorStop(0, rgba("#ffcf5a", a * k));
-      g.addColorStop(1, rgba("#ffcf5a", a * k * 0.4));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(rx - half * m, FR_RING_Y);
-      ctx.lineTo(rx + half * m, FR_RING_Y);
-      ctx.lineTo(rx + half * m + h * 0.3, top);
-      ctx.lineTo(rx - half * m - h * 0.3, top);
-      ctx.fill();
-    }
-    actionGlow(ctx, rx, FR_RING_Y, 130, GOLD, 0.8 * k);
-    actionGlow(ctx, rx, FR_RING_Y, 40, "#ffffff", 0.8 * k);
-  });
+  for (const [m, a, c] of [[1, 0.34, "#ffb83a"], [0.62, 0.42, "#ffcf66"], [0.25, 0.85, "#fff6d8"]] as const) {
+    const g = ctx.createLinearGradient(0, FR_RING_Y, 0, top);
+    g.addColorStop(0, rgba(c, a * k));
+    g.addColorStop(1, rgba(c, a * k * 0.35));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(rx - half * m, FR_RING_Y);
+    ctx.lineTo(rx + half * m, FR_RING_Y);
+    ctx.lineTo(rx + half * m + h * 0.3, top);
+    ctx.lineTo(rx - half * m - h * 0.3, top);
+    ctx.fill();
+  }
+  softTint(ctx, rx, FR_RING_Y, 120, GOLD, 0.7 * k);
+  softTint(ctx, rx, FR_RING_Y, 38, "#fffbe8", 0.95 * k);
 }
 
 function shield(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, on: boolean): void {
@@ -407,7 +447,7 @@ function shield(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, 
   ctx.quadraticCurveTo(7, 3.5, 0, 8);
   ctx.quadraticCurveTo(-7, 3.5, -6.5, -5.5);
   ctx.quadraticCurveTo(-4, -5.5, 0, -7.5);
-  ctx.fillStyle = on ? SHIELD : "#33405f";
+  ctx.fillStyle = on ? SHIELD : "#1f4c6e";
   ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,0.75)";
   ctx.lineWidth = 1;
@@ -415,13 +455,18 @@ function shield(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, 
   ctx.restore();
 }
 
-/** The top row, in CSS px: shields left, how many are up, globes banked. */
+/** Globes the juggle counts now: still filling, and flicked again since the stand. */
+const juggling = (s: FragileState): number => s.up.filter((e) => e.saved && e.f < fragileFull(s)).length;
+
+/** The top row, in CSS px: shields left, how many are kept up, the juggled ones banked, and every globe banked at the right. */
 function drawHud(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize, left: number, right: number): void {
   const lives = Math.max(0, FR_SHIELDS - s.smashed);
   const onCanvas = livesOnCanvas(lives);
   const need = FRAGILE_LEVELS[s.level].up;
-  const up = s.up.length;
-  noteHud({ label: "Up", value: `${up} of ${need}`, gold: up >= need });
+  const up = juggling(s);
+  const kept = Math.min(FR_JUGGLE_OF, s.juggled);
+  noteHud({ label: "Kept up", value: `${up} of ${need}`, gold: up >= need });
+  noteHud({ label: "Juggled", value: `${kept} of ${FR_JUGGLE_OF}`, gold: kept >= FR_JUGGLE_OF });
   noteHud({ label: "Banked", value: `${s.banked} of ${s.rack.length}`, main: true });
   if (!onCanvas || !hudInWorld()) return;
   let edge = left;
@@ -431,8 +476,17 @@ function drawHud(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSiz
     edge = left + at.x + at.size / 2;
   }
   const y = livesSlot(0, { size: 16 }).y;
-  if (up) lightText(ctx, `${up} up`, edge + 14, y, 16, up >= need ? "#ffd45e" : "#cfd8f5", "left");
-  lampRow(ctx, Math.min(right, size.width) - 12, y, s.banked, s.rack.length, "#ffc23a", (right - left) * 0.48);
+  if (up) lightText(ctx, `${up} up`, edge + 12, y, 16, up >= need ? "#ffd45e" : "#e6f3fb", "left");
+  // Five small snowflakes, one for each juggled globe that is home.
+  const x0 = edge + 66;
+  for (let i = 0; i < FR_JUGGLE_OF; i++) {
+    ctx.save();
+    ctx.globalAlpha *= i < kept ? 1 : 0.32;
+    drawMark(ctx, x0 + i * 13, y, 10, 1);
+    ctx.restore();
+  }
+  const room = Math.min(right, size.width) - 12 - (x0 + FR_JUGGLE_OF * 13 + 2);
+  lampRow(ctx, Math.min(right, size.width) - 12, y, s.banked, s.rack.length, "#ffc23a", Math.min((right - left) * 0.48, room));
 }
 
 /* ---- The frame ---- */
@@ -458,39 +512,69 @@ function dropped(s: FragileState, e: FragileFlyer, t: number): { x: number; y: n
   return { x: r + span - x, y: y0 + vy * at + (g * at * at) / 2, since: t - land };
 }
 
-/** The hall's own light at a finish, `t` seconds in: gold up the pipes at a win, red and low at a loss. */
+/** The hall's own light at a finish, `t` seconds in: the sun comes gold through the glass at a win; at a loss the cold comes in, and the panes crack. */
 function finishLight(ctx: CanvasRenderingContext2D, v: FragileView, result: "win" | "loss", t: number): void {
-  const lost = result === "loss";
-  const dark = lost ? ramp(0, 0.7, t) : 0;
-  if (lost) {
+  const w = v.right - v.left;
+  if (result === "loss") {
+    const dark = ramp(0, 0.8, t);
     ctx.save();
     ctx.globalCompositeOperation = "multiply";
-    ctx.globalAlpha = 0.55 * dark;
-    ctx.fillStyle = "#ff7a8c";
-    ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
+    const g = ctx.createLinearGradient(0, v.top, 0, v.bottom);
+    g.addColorStop(0, "#2f7a9c");
+    g.addColorStop(0.7, "#5fa3bd");
+    g.addColorStop(1, "#8f7f9c");
+    ctx.globalAlpha = 0.86 * dark;
+    ctx.fillStyle = g;
+    ctx.fillRect(v.left, v.top, w, v.bottom - v.top);
     ctx.restore();
-    // The hall's light pipes turn red.
-    lit(ctx, () => {
-      for (const x of [27, 363]) {
-        ctx.fillStyle = rgba(RED, 0.16 * dark);
-        ctx.fillRect(x - 5, v.top, 10, FR_FLOOR_Y - v.top);
-        ctx.fillStyle = rgba(RED, 0.75 * dark);
-        ctx.fillRect(x - 1, v.top, 2, FR_FLOOR_Y - v.top);
+    /* The panes crack from three places, a little farther each moment. */
+    ctx.lineCap = "round";
+    [[70, 180], [318, 300], [150, 470]].forEach(([cx, cy], q) => {
+      const k = ramp(0.1 + q * 0.22, 0.75 + q * 0.22, t);
+      if (k <= 0) return;
+      for (let z = 0; z < 9; z++) {
+        const a = z * 0.7 + actionHash(q + 3, z) * 0.5;
+        const d = (60 + 95 * actionHash(q + 11, z)) * k;
+        const pts = boltPath(q * 41 + z, cx!, cy!, cx! + Math.cos(a) * d, cy! + Math.sin(a) * d, 0.16, 3);
+        for (const [lw, c] of [[2.6, rgba("#04203c", 0.5)], [1.1, rgba("#ffffff", 0.85)]] as const) {
+          ctx.strokeStyle = c;
+          ctx.lineWidth = lw;
+          ctx.beginPath();
+          pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+          ctx.stroke();
+        }
       }
     });
+    return;
   }
-  if (!lost) {
-    const k = ramp(0.1, 0.9, t);
-    lit(ctx, () => {
-      ctx.fillStyle = rgba("#ffb52e", 0.1 * k);
-      ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
-      for (const x of [27, 363]) {
-        ctx.fillStyle = rgba(GOLD, 0.2 * k);
-        ctx.fillRect(x - 5, FR_FLOOR_Y - (FR_FLOOR_Y - v.top) * k, 10, (FR_FLOOR_Y - v.top) * k);
-        ctx.fillStyle = rgba("#ffe08a", 0.9 * k);
-        ctx.fillRect(x - 1, FR_FLOOR_Y - (FR_FLOOR_Y - v.top) * k, 2, (FR_FLOOR_Y - v.top) * k);
-      }
-    });
+  /* The sun comes up behind the glass: gold pours in round the ring and the ice below it deepens, every pane and arch still there. */
+  const k = ramp(0.1, 0.9, t);
+  const h = v.bottom - v.top;
+  ctx.save();
+  ctx.globalCompositeOperation = "color";
+  ctx.globalAlpha = 0.86 * k;
+  const hue = ctx.createLinearGradient(0, v.top, 0, v.bottom);
+  hue.addColorStop(0, rgba("#ffa62a", 1));
+  hue.addColorStop(0.22, rgba("#ffae40", 0.8));
+  hue.addColorStop(0.55, rgba("#ffc890", 0.22));
+  hue.addColorStop(1, rgba("#ffd8c0", 0));
+  ctx.fillStyle = hue;
+  ctx.fillRect(v.left, v.top, w, h);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.globalAlpha = 0.8 * k;
+  const deep = ctx.createLinearGradient(0, v.top, 0, v.bottom);
+  deep.addColorStop(0, "#ffd890");
+  deep.addColorStop(0.4, "#c9d3dc");
+  deep.addColorStop(1, "#6fb0d4");
+  ctx.fillStyle = deep;
+  ctx.fillRect(v.left, v.top, w, h);
+  ctx.restore();
+  for (const x of [27, 363]) {
+    const rise = (FR_FLOOR_Y - v.top) * k;
+    ctx.fillStyle = rgba("#fff3c8", 0.3 * k);
+    ctx.fillRect(x - 6, FR_FLOOR_Y - rise, 12, rise);
+    ctx.fillStyle = rgba("#ffffff", 0.9 * k);
+    ctx.fillRect(x - 1.5, FR_FLOOR_Y - rise, 3, rise);
   }
 }
 
@@ -504,8 +588,8 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
   const dark = lost ? ramp(0, 0.7, end.t) : 0;
   drawHall(ctx, v);
   if (end) finishLight(ctx, v, end.result, end.t);
-  actionGlow(ctx, rx, FR_RING_Y, 105, GOLD, lost ? 0.2 : 0.42);
-  actionGlow(ctx, 195, FR_FLOOR_Y + 30, 250, RED, 0.2 + 0.25 * dark);
+  softTint(ctx, rx, FR_RING_Y, 96, "#ffb52a", lost ? 0.2 : 0.5);
+  if (dark > 0) softTint(ctx, 195, FR_FLOOR_Y + 10, 230, RED, 0.3 * dark);
 
   /* Where each globe is coming down: its colour on the floor, brighter as it nears (the thumb hides small things). */
   if (!end)
@@ -516,10 +600,12 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       if (k <= 0) continue;
       const c = e.f >= full ? GOLD : FRAGILE_HUES[s.rack[e.id]!.hue]!;
       const x = e.x / FR_FP;
-      actionGlow(ctx, x, FR_FLOOR_Y + 6, 16 + 26 * k, c, 0.85 * k);
-      ctx.fillStyle = rgba(c, 0.85 * k);
+      softTint(ctx, x, FR_FLOOR_Y + 2, 20 + 30 * k, c, 0.95 * k);
       const w = s.rack[e.id]!.r * (1.5 - 0.6 * k);
-      ctx.fillRect(x - w, FR_FLOOR_Y + 11, 2 * w, 2);
+      ctx.fillStyle = rgba("#ffffff", 0.9 * k);
+      ctx.fillRect(x - w - 1, FR_FLOOR_Y + 10, 2 * w + 2, 5);
+      ctx.fillStyle = rgba(c, k);
+      ctx.fillRect(x - w, FR_FLOOR_Y + 11, 2 * w, 3);
     }
 
   drawRing(ctx, rx, lv.ring, false);
@@ -544,7 +630,7 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     /* The last globe goes up as the hall fills with its light. */
     const t = end.t;
     const y = 132 - 60 * ramp(0, 0.5, t) - 200 * ramp(0.4, 1.1, t);
-    if (y > v.top - 40) drawGlobe(ctx, rx, y, { r: 25, hue: 0, heavy: 0 }, { f: 1, gold: true, fading: 0, cracks: 0, tick: s.tick + Math.floor(t * 60), seed: 3, light: 1 });
+    if (y > v.top - 40) drawGlobe(ctx, rx, y, { r: 25, hue: 0, heavy: 0, tip: 0 }, { f: 1, gold: true, fading: 0, cracks: 0, tick: s.tick + Math.floor(t * 60), seed: 3, light: 1 });
     flash = Math.max(flash, ramp(0.2, 0.5, t) * (1 - 0.45 * ramp(1.6, 3, t)));
   }
   drawRing(ctx, rx, lv.ring, true);
@@ -561,7 +647,7 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       const at = dropped(s, e, end.still ? 9 : end.t);
       if (at.since >= 0) {
         drawShards(ctx, e.id * 7 + 5, at.x, FR_FLOOR_Y - 4, FRAGILE_HUES[g.hue]!, Math.min(600, at.since * 60), true);
-        if (at.since < 0.5) lit(ctx, () => sparkBurst(ctx, e.id + 77, at.x, FR_FLOOR_Y - 4, 20, 90, FRAGILE_HUES[g.hue]!, at.since * 2, 1.6, -3, -0.14, 40));
+        if (at.since < 0.5) sparkBurst(ctx, e.id + 77, at.x, FR_FLOOR_Y - 4, 20, 90, FRAGILE_HUES[g.hue]!, at.since * 2, 1.8, -3, -0.14, 40);
         continue;
       }
       drawGlobe(ctx, at.x, at.y, g, { f: e.f / full, gold: false, fading: 0, cracks: e.cracks, tick: s.tick + Math.floor(end.t * 60), seed: e.id + 1, light: 1 - 0.7 * dark });
@@ -575,18 +661,20 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       const grav = (g.heavy ? lv.heavyG : lv.g) / FR_FP;
       const pts: Pt[] = [];
       for (let q = 11; q >= 0; q--) pts.push([x - vx * q * 0.9, y - vy * q * 0.9 + grav * 0.4 * q * q]);
-      lit(ctx, () => lightTrail(ctx, pts, g.r * 1.5, gold ? GOLD : FRAGILE_HUES[g.hue]!, 0.5 + 0.5 * (e.f / full)));
+      lightTrail(ctx, pts, g.r * 1.5, gold ? GOLD : FRAGILE_HUES[g.hue]!, 0.7 + 0.5 * (e.f / full));
     }
     const left = lv.gold && gold ? lv.gold - e.gold : 999;
-    drawGlobe(ctx, x, y, g, { f: e.f / full, gold, fading: left < 90 ? 1 - left / 120 : 0, cracks: e.cracks, tick: s.tick, seed: e.id + 1, light: 1 });
+    drawGlobe(ctx, x, y, g, { f: e.f / full, gold, fading: left < 90 ? 1 - left / 120 : 0, cracks: e.cracks, tick: s.tick, seed: e.id + 1, light: 1, mark: e.kept / FR_KEEP_TICKS });
     if (gold && lv.gold) {
       // Hard and Expert: how long it stays gold, a line of light round it that runs out.
-      ctx.strokeStyle = rgba(left < 90 ? "#ff7a4a" : "#ffe9b0", 0.9);
-      ctx.lineWidth = 2;
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.arc(x, y, g.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * (left / lv.gold));
-      ctx.stroke();
+      for (const [w, c] of [[4.6, rgba("#ffffff", 0.85)], [2.4, left < 90 ? "#e0321a" : "#a85a00"]] as const) {
+        ctx.strokeStyle = c;
+        ctx.lineWidth = w;
+        ctx.stroke();
+      }
     }
   }
 
@@ -599,7 +687,7 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     ctx.beginPath();
     ctx.rect(FR_RACK_X - 44, FR_RACK_Y - 60, 88, 86);
     ctx.clip();
-    actionGlow(ctx, FR_RACK_X, FR_RACK_Y, 46, FRAGILE_HUES[g.hue]!, 0.5 * ready);
+    softTint(ctx, FR_RACK_X, FR_RACK_Y, 46, FRAGILE_HUES[g.hue]!, 0.5 * ready);
     drawGlobe(ctx, FR_RACK_X, y, g, { f: 0, gold: false, fading: 0, cracks: 0, tick: s.tick, seed: 1, light: 1 });
     ctx.restore();
   }
@@ -608,23 +696,65 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
 
   if (won) {
     const t = end.t;
-    lit(ctx, () => {
-      const k = ramp(0.35, 0.6, t);
-      if (k <= 0) return;
-      actionGlow(ctx, rx, FR_RING_Y + 20, 340, GOLD, 0.55 * k);
-      for (const [from, r, w] of [[0.4, 420, 2.6], [0.62, 420, 1.6], [0.9, 420, 1.2]] as const) {
-        const q = clamp01((t - from) / 1.6);
-        if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y + 20, 20 + r * (1 - (1 - q) ** 2), w, "#ffd45e", (1 - q) * 0.95);
+    const k = ramp(0.35, 0.6, t);
+    if (k > 0) {
+      const colours = [GOLD, ...FRAGILE_HUES];
+      lit(ctx, () => {
+        actionGlow(ctx, rx, FR_RING_Y + 10, 400, "#ffb84a", 0.55 * k);
+        // Light through every colour of glass: shafts with soft sides, each made of six, one inside another.
+        for (let q = 0; q < 9; q++) {
+          const mid = 0.3 + (2.54 * (q + 0.5)) / 9 + 0.05 * Math.sin(t * 0.6 + q * 1.9);
+          const wide = 0.075 + 0.05 * actionHash(q, 61);
+          const len = (560 + 260 * actionHash(q, 63)) * ramp(0.35 + 0.06 * actionHash(q, 62), 1.2, t);
+          const c = q % 2 ? "#ffe2b0" : ["#ffc23a", "#ff5ab4", "#8f6cff", "#38d8a0", "#ffc23a"][(q / 2) % 5]!;
+          for (let e = 1; e <= 6; e++) {
+            const half = (wide * e) / 6;
+            const g = ctx.createRadialGradient(rx, FR_RING_Y, 20, rx, FR_RING_Y, Math.max(40, len));
+            g.addColorStop(0, rgba(c, 0.11 * k));
+            g.addColorStop(0.5, rgba(c, 0.075 * k));
+            g.addColorStop(1, rgba(c, 0));
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(rx, FR_RING_Y - 14);
+            ctx.lineTo(rx + Math.cos(mid - half) * len, FR_RING_Y + Math.sin(mid - half) * len);
+            ctx.lineTo(rx + Math.cos(mid + half) * len, FR_RING_Y + Math.sin(mid + half) * len);
+            ctx.fill();
+          }
+        }
+        for (const [from, r, w] of [[0.4, 420, 3.2], [0.62, 420, 2.2], [0.9, 420, 1.6]] as const) {
+          const q = clamp01((t - from) / 1.6);
+          if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y + 20, 20 + r * (1 - (1 - q) ** 2), w, "#fff0c0", 1 - q);
+        }
+        // The ring itself, blazing.
+        const beat = arcadeReducedEffects() ? 1 : 0.92 + 0.08 * Math.sin(t * 5);
+        actionGlow(ctx, rx, FR_RING_Y, 190, "#ffd070", 0.95 * k * beat);
+        actionGlow(ctx, rx, FR_RING_Y, 86, "#ffffff", 0.95 * k * beat);
+      });
+      // Ice dust thrown out of the ring, glinting as it goes.
+      for (let q = 0; q < 90; q++) {
+        const life = clamp01((t - 0.4 - (q % 3) * 0.4) / 2);
+        if (life <= 0 || life >= 1) continue;
+        const a = 0.12 + 2.9 * actionHash(q, 71);
+        const d = (90 + 520 * actionHash(q, 72)) * (1 - (1 - life) ** 2);
+        const x = rx + Math.cos(a) * d;
+        const y = FR_RING_Y + 14 + Math.sin(a) * d + 60 * life * life;
+        const z = 3.4 + 4.6 * actionHash(q, 73);
+        softTint(ctx, x, y, z * 2, colours[q % 5]!, 0.6 * (1 - life));
+        ctx.fillStyle = rgba("#ffffff", (1 - life) * (0.55 + 0.45 * Math.sin(t * 18 + q * 2.3)));
+        ctx.beginPath();
+        ctx.moveTo(x, y - z);
+        ctx.lineTo(x + z * 0.34, y);
+        ctx.lineTo(x, y + z);
+        ctx.lineTo(x - z * 0.34, y);
+        ctx.fill();
       }
-      for (let q = 0; q < 3; q++) sparkBurst(ctx, 40 + q, rx, FR_RING_Y + 20, 60, 480, "#ffe6a8", clamp01((t - 0.4 - q * 0.45) / 1.7), 1.8, 0.2, 2.94, 60);
-      const beat = Math.floor(t * 12);
-      const bolts = end.still || t > 2.4 ? 5 : 11;
-      for (let q = 0; q < bolts; q++) {
-        const a = 0.25 + (2.64 * (q + 0.5)) / bolts + (actionHash(beat, q) - 0.5) * 0.3;
-        const d = 180 + actionHash(beat + 5, q) * 380 * k;
-        neonLine(ctx, boltPath(beat * 31 + q, rx, FR_RING_Y + 20, rx + Math.cos(a) * d * 0.7, FR_RING_Y + 20 + Math.sin(a) * d, 0.12, 4), 0.9, [...FRAGILE_HUES, "#ffd45e"][q % 5]!, 0.6 * k);
-      }
-    });
+      // Snow let loose from the roof, falling through the light.
+      if (!arcadeReducedEffects())
+        for (let q = 0; q < 46; q++) {
+          const fall = (actionHash(q, 201) * 760 + t * (46 + 60 * actionHash(q, 202))) % 760;
+          softTint(ctx, actionHash(q, 203) * FR_W + Math.sin(t * 1.4 + q) * 9, v.top + fall, 2.6 + 3.4 * actionHash(q, 204), "#ffffff", 0.95 * ramp(0.4, 1.1, t));
+        }
+    }
   }
   if (lost) {
     // The glass that broke, lying on the deck with the last of its light.
@@ -640,12 +770,12 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       ctx.restore();
       if (!end.still) {
         const t = clamp01((end.t - 0.1 - q * 0.22) / 1.5);
-        lit(ctx, () => sparkBurst(ctx, 60 + q, x, FR_FLOOR_Y - 2, 70, 260, "#dff4ff", t, 1.8, -3.05, -0.09, 70));
+        sparkBurst(ctx, 60 + q, x, FR_FLOOR_Y - 2, 70, 260, "#dff4ff", t, 2, -3.05, -0.09, 70);
       }
       const ember = 0.25 + 0.55 * (1 - ramp(1.2, 3, end.t));
-      actionGlow(ctx, x, FR_FLOOR_Y + 6, 62, hue, ember * k);
+      softTint(ctx, x, FR_FLOOR_Y + 6, 62, hue, ember * k);
     }
-    ctx.fillStyle = `rgba(3,2,10,${0.28 * dark})`;
+    ctx.fillStyle = `rgba(4,22,44,${0.2 * dark})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   }
 }
@@ -661,11 +791,13 @@ export function drawFragile(ctx: CanvasRenderingContext2D, s: FragileState, size
   ctx.scale(v.k, v.k);
   drawFragileWorld(ctx, s, v, end);
   ctx.restore();
-  const g = ctx.createLinearGradient(0, 0, 0, 56);
-  g.addColorStop(0, "rgba(3,6,18,0.62)");
-  g.addColorStop(1, "rgba(3,6,18,0)");
+  // Deep ice behind the top row, so what it says is as plain as on a dark hall.
+  const g = ctx.createLinearGradient(0, 0, 0, 62);
+  g.addColorStop(0, "rgba(7,42,70,0.94)");
+  g.addColorStop(0.55, "rgba(7,42,70,0.74)");
+  g.addColorStop(1, "rgba(7,42,70,0)");
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size.width, 56);
+  ctx.fillRect(0, 0, size.width, 62);
   if (hud) drawHud(ctx, s, size, 0, size.width);
 }
 
@@ -682,7 +814,7 @@ export function fragileScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
   if (light) {
     finishLight(ctx, v, light.result, light.t);
     if (light.result === "loss") {
-      ctx.fillStyle = `rgba(3,2,10,${0.28 * ramp(0, 0.7, light.t)})`;
+      ctx.fillStyle = `rgba(4,22,44,${0.2 * ramp(0, 0.7, light.t)})`;
       ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
     }
   }

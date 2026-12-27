@@ -1094,13 +1094,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
     },
   },
   // Bring It Down (bringdownRev 1, 27 Dec 2026; docs/arcade-standard/bringdown.md "Levels"): plain data mirroring the sim's
-  // BRINGDOWN_LEVELS (bringdown-check proves they agree): towers in the city, homes, steel towers, roads only a lean will
-  // cross, charges to start, a rocking tower's ticks and its lean's ticks to go round. Every dealt seed is proved at 200.
+  // BRINGDOWN_LEVELS (bringdown-check proves they agree): towers in the city, homes, steel towers, gaps only a lean
+  // crosses, falls that rock two (forks), charges a block, a rocking tower's ticks and its lean's ticks to go round. Every dealt seed is proved at 200.
   bringdown: {
     levels: {
-      easy: { settings: { towers: 30, homes: 2, steel: 0, gaps: 0, charges: 3, rock: 156, turn: 78 } },
-      hard: { settings: { towers: 50, homes: 8, steel: 4, gaps: 7, charges: 2, rock: 108, turn: 64 } },
-      expert: { settings: { towers: 54, homes: 8, steel: 8, gaps: 12, charges: 2, rock: 96, turn: 58 } },
+      easy: { settings: { towers: 30, homes: 2, steel: 0, gaps: 2, forks: 0, charges: 3, rock: 156, turn: 78 } },
+      hard: { settings: { towers: 50, homes: 8, steel: 4, gaps: 5, forks: 4, charges: 2, rock: 108, turn: 64 } },
+      expert: { settings: { towers: 54, homes: 8, steel: 8, gaps: 5, forks: 4, charges: 2, rock: 96, turn: 58 } },
     },
   },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): where the reds stop and the aids (curlRev 6: two in the

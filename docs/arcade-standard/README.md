@@ -488,6 +488,6 @@ replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has t
 
 ## Fragile (Speed) and Bring It Down (Strategy): `fragileRev` 1, `bringdownRev` 1 (27 Dec 2026)
 
-Two games from Joe's idea rounds, born on the standard. Fragile: Banked 140, All up at once 40, Unbroken 20. Bring It Down: Towers 110,
+Two games from Joe's idea rounds, born on the standard; practice only for now. Fragile: Banked 140, Juggled 40, Unbroken 20. Bring It Down: Towers 110,
 One charge 50, Homes safe 20, Speed 20. Each deals 200 seeds a level, every one proved at 200 through the server's replay (fragile-check,
 bringdown-check). [fragile.md](fragile.md) and [bringdown.md](bringdown.md) have the rules, the levels and the bands.

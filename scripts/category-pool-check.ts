@@ -97,7 +97,7 @@ expect("balltrack", "logic", false);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
 // Puck Rush (Dec 2026): a new Sports game, dealt in rooms.
 expect("puckrush", "arcade", false);
-// Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: dealt in rooms.
+// Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: practice only for now (catalogue.ts), so live games no deal picks.
 expect("fragile", "speed", false);
 expect("bringdown", "arcade", false);
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);

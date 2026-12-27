@@ -1,6 +1,7 @@
 /**
- * Bring It Down's picture (bringdownRev 1, 27 Dec 2026; display only; the signed new-games stage 2c look): the night city from
- * straight above. The ground, walls, roofs, wreckage, homes and the box are baked pictures (public/action/bringdown/, models in
+ * Bring It Down's picture (bringdownRev 1, 27 Dec 2026; display only; the signed new-games stage 2c picture in Joe's dusk
+ * setting): the city from straight above in the last light, teal shade at the top turning to peach where the sun is, low at the
+ * bottom left. The ground, walls, roofs, wreckage, homes and the box are baked pictures (public/action/bringdown/, models in
  * docs/design/new-games-f-dec27/blender/bringdown_art.py). The towers are real boxes seen from the sim's own camera, 62 storeys
  * over the middle: they stand, lean and come down in depth, their feet exactly where the sim has them.
  */
@@ -13,21 +14,23 @@ import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash, actionImage, actionSprite, clamp01, ramp } from "./actionArt";
 import {
-  BD_BLOCKS, BD_CAM, BD_DOWN, BD_FALL, BD_FALL_TICKS, BD_H, BD_HALF, BD_MID_X, BD_MID_Y, BD_POP, BD_ROCK, BD_W, BRINGDOWN_LEVELS, bringdownBlock, bringdownInit, bringdownLean, bringdownStep, bringdownWon,
+  bdReach, BD_BLOCKS, BD_CAM, BD_DOWN, BD_FALL, BD_FALL_TICKS, BD_H, BD_HALF, BD_MID_X, BD_MID_Y, BD_POP, BD_ROCK, BD_W, BRINGDOWN_LEVELS, bringdownBlock, bringdownInit, bringdownLean, bringdownStep, bringdownWon,
   type BdStanding, type BdTower, type BringdownState,
 } from "./bringdown";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { lampRow, lightRing, lightText, lit, neonLine, rgba, sparkBurst } from "./lightKit.renderer";
+import { lampRow, lightRing, lightText, lit, neonLine, rgba, softTint, sparkBurst } from "./lightKit.renderer";
 
-export const BRINGDOWN_BG = "#060a18";
+export const BRINGDOWN_BG = "#143c42";
 const GOLD = "#ffd45e";
 const FIRE = "#ff9a3a";
-const CYAN = "#22d6ff";
+/** Shade at dusk: every shadow is this, never black. */
+const SHADE = "#0a343c";
+const PEACH = "#ffb488";
 const TAU = Math.PI * 2;
 const CITY = { x: -55, y: -100, w: 500, h: 900 } as const;
-/** Roof light: each tower's own colour. */
-const NEON = ["#35e0ff", "#ff4fd0", "#8a6bff", "#3dffb0"] as const;
+/** The parapet round each roof, catching the light. */
+const NEON = ["#ffe3c4", "#ffcfa4", "#fff1dc", "#ffd9b8"] as const;
 const LEAN = 0.17;
 
 export const BRINGDOWN_FINISH_MS = { win: 3200, loss: 2800 } as const;
@@ -104,10 +107,10 @@ function walls(p: Pose, w: number, h0: number, h1: number): Face[] {
     const see = n[0] * (BD_MID_X - mid[0]) + n[1] * (BD_MID_Y - mid[1]) + n[2] * (BD_CAM - mid[2]);
     if (see <= 0) continue;
     const q = (t: number, h: number) => project(place(p, nx * w + tx * w * t, ny * w + ty * w * t, h));
-    // The light comes from the upper left: walls that face it are clearer.
+    // The sun is low at the lower left: walls that face it are peach, the rest in teal shade.
     const len = Math.hypot(n[0], n[1], n[2]) || 1;
-    const light = (-n[0] * 0.5 - n[1] * 0.45 + n[2] * 0.75) / len;
-    out.push({ f: { a: q(-1, h0), b: q(1, h0), c: q(1, h1), d: q(-1, h1), shade: clamp01(0.42 - light * 0.42) }, z: mid[2] });
+    const light = (-n[0] * 0.62 + n[1] * 0.68 + n[2] * 0.4) / len;
+    out.push({ f: { a: q(-1, h0), b: q(1, h0), c: q(1, h1), d: q(-1, h1), shade: 0.3 - light * 0.44 }, z: mid[2] });
   }
   return out.sort((a, b) => a.z - b.z).map((o) => o.f);
 }
@@ -121,7 +124,7 @@ function quad(ctx: CanvasRenderingContext2D, f: Pick<Face, "a" | "b" | "c" | "d"
   ctx.closePath();
 }
 
-const BODY = ["#1c2c58", "#2a2358", "#123c55", "#8c97b8"] as const;
+const BODY = ["#b9ada0", "#a59f98", "#c8a78c", "#a8b8c0"] as const;
 
 /** A wall picture laid onto a face in slices up its height (each slice an even slant). `t0`…`t1`: the part of the picture used, foot to top. */
 function skin(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, f: Face, t0: number, t1: number, style: number, slices: number): void {
@@ -150,19 +153,11 @@ function skin(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, f: Fa
     }
   };
   if (img) lay(img);
-  if (f.shade > 0.02) {
+  if (f.shade > 0.02 || f.shade < -0.02) {
     quad(ctx, f);
-    ctx.fillStyle = `rgba(2,4,18,${f.shade})`;
+    ctx.fillStyle = f.shade > 0 ? rgba(SHADE, f.shade) : rgba(PEACH, -f.shade * 1.5);
     ctx.fill();
   }
-  // The windows burn through the night: the same wall again as light (its walls are nearly black). Steel has none to speak of.
-  if (img && style !== 3)
-    lit(ctx, () => {
-      const was = ctx.globalAlpha;
-      ctx.globalAlpha = was * 0.28;
-      lay(img);
-      ctx.globalAlpha = was;
-    });
 }
 
 /** The height a whole wall picture stands for (px): its windows are as big as the mockup's. */
@@ -185,7 +180,7 @@ function paintTower(ctx: CanvasRenderingContext2D, p: Pose, h: number, style: nu
     const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => project(place(p, a! * w, b! * w, h1)));
     const f = { a: P[0]!, b: P[1]!, c: P[2]!, d: P[3]! };
     quad(ctx, f);
-    ctx.fillStyle = style === 3 ? "#5b6788" : "#141a2e";
+    ctx.fillStyle = style === 3 ? "#8aa0a8" : "#8f877d";
     ctx.fill();
     if (roof) {
       ctx.save();
@@ -199,7 +194,15 @@ function paintTower(ctx: CanvasRenderingContext2D, p: Pose, h: number, style: nu
       const m = project(c);
       return [m[0] + (x - m[0]) * 0.93, m[1] + (y - m[1]) * 0.93] as const;
     });
-    lit(ctx, () => neonLine(ctx, [...inset, inset[0]!], 2.1, neon, 1));
+    ctx.lineJoin = "round";
+    for (const [w0, c0] of [[4.6, rgba(SHADE, 0.55)], [2.6, neon]] as const) {
+      ctx.beginPath();
+      inset.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+      ctx.closePath();
+      ctx.strokeStyle = c0;
+      ctx.lineWidth = w0;
+      ctx.stroke();
+    }
     if (hot > 0) {
       const m = project(c);
       actionGlow(ctx, m[0], m[1], 46, neon, 0.55 * hot);
@@ -207,7 +210,7 @@ function paintTower(ctx: CanvasRenderingContext2D, p: Pose, h: number, style: nu
     // Its mast, with a red lamp.
     const foot = project(place(p, 3, -3, h1));
     const tip = project(place(p, 3, -3, h1 + 16));
-    ctx.strokeStyle = "#7c88b4";
+    ctx.strokeStyle = "#5d5a56";
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.moveTo(foot[0], foot[1]);
@@ -222,20 +225,23 @@ function paintTower(ctx: CanvasRenderingContext2D, p: Pose, h: number, style: nu
 }
 
 const styleOf = (t: BdTower, block: number, k: number): number => (t.steel ? 3 : (block * 2 + k) % 3);
-const neonOf = (t: BdTower, block: number, k: number): string => (t.steel ? "#eaf2ff" : NEON[(block + k * 3) % 4]!);
+const neonOf = (t: BdTower, block: number, k: number): string => (t.steel ? "#f4fbff" : NEON[(block + k * 3) % 4]!);
 
-/** The dark a tower throws down and to the right, over the street. */
+/** The long shadow a tower throws up and to the right, away from the sun. */
 function shadow(ctx: CanvasRenderingContext2D, x: number, y: number, h: number): void {
-  const l = h * 0.34;
-  ctx.fillStyle = "rgba(1,2,12,0.42)";
+  const l = h * 0.5;
   const w = BD_HALF + 1;
+  const g = ctx.createLinearGradient(x, y, x + l, y - l * 1.15);
+  g.addColorStop(0, rgba(SHADE, 0.62));
+  g.addColorStop(1, rgba(SHADE, 0.22));
+  ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.moveTo(x - w, y + w);
-  ctx.lineTo(x - w, y - w);
-  ctx.lineTo(x + w, y - w);
-  ctx.lineTo(x + w + l, y - w + l * 1.2);
-  ctx.lineTo(x + w + l, y + w + l * 1.2);
-  ctx.lineTo(x - w + l, y + w + l * 1.2);
+  ctx.moveTo(x - w, y - w);
+  ctx.lineTo(x - w, y + w);
+  ctx.lineTo(x + w, y + w);
+  ctx.lineTo(x + w + l, y + w - l * 1.15);
+  ctx.lineTo(x + w + l, y - w - l * 1.15);
+  ctx.lineTo(x - w + l, y - w - l * 1.15);
   ctx.closePath();
   ctx.fill();
 }
@@ -285,7 +291,7 @@ function drawCity(ctx: CanvasRenderingContext2D, v: BringdownView): void {
   ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   const img = actionImage("bringdown/city");
   if (!img) {
-    ctx.fillStyle = "#1a2348";
+    ctx.fillStyle = "#8f8880";
     for (let x = -72; x < v.right; x += 90) for (let y = -88; y < v.bottom; y += 91) ctx.fillRect(x, y, 75, 76);
     return;
   }
@@ -314,7 +320,7 @@ function drawFallen(ctx: CanvasRenderingContext2D, t: BdTower, o: BdStanding, st
   ctx.save();
   ctx.translate(t.x, t.y);
   ctx.rotate(turn);
-  ctx.fillStyle = "rgba(1,2,12,0.45)";
+  ctx.fillStyle = rgba(SHADE, 0.5);
   ctx.fillRect(-8, -BD_HALF - 1, o.len + 12, 2 * BD_HALF + 5);
   const rub = actionImage("bringdown/rubble");
   if (rub)
@@ -370,8 +376,10 @@ function blast(ctx: CanvasRenderingContext2D, seed: number, x: number, y: number
 
 function drawHome(ctx: CanvasRenderingContext2D, x: number, y: number, hit: boolean, tick: number): void {
   const img = actionImage(hit ? "bringdown/homehit" : "bringdown/home");
-  const c = hit ? "#ff2f4a" : "#2dff9a";
+  const c = hit ? "#ff2f4a" : "#1fe08a";
   actionGlow(ctx, x, y, 44, c, hit ? 0.4 : 0.32 + 0.08 * Math.sin(tick * 0.06));
+  ctx.fillStyle = rgba(SHADE, 0.55);
+  ctx.fillRect(x - 24, y - 24, 48, 48);
   if (img) ctx.drawImage(img, x - 24, y - 24, 48, 48);
   else {
     ctx.fillStyle = hit ? "#5a1a26" : "#0f3a2a";
@@ -390,24 +398,46 @@ function drawHome(ctx: CanvasRenderingContext2D, x: number, y: number, hit: bool
 /** A rocking tower's time left, as a ring round its foot, and the way it leans now. */
 function drawRocking(ctx: CanvasRenderingContext2D, t: BdTower, left: number, a: number, steel: boolean): void {
   const late = left < 0.28;
-  const c = late ? "#ff7a4a" : GOLD;
-  actionGlow(ctx, t.x, t.y, 84, "#ffb52e", 0.42);
-  lit(ctx, () => {
-    ctx.lineCap = "round";
-    for (const [w, k] of [[9, 0.14], [5, 0.32], [2.8, 1]] as const) {
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, 45, -Math.PI / 2, -Math.PI / 2 + TAU * clamp01(left));
-      ctx.strokeStyle = rgba(c, k);
-      ctx.lineWidth = w;
-      ctx.stroke();
+  softTint(ctx, t.x, t.y, 78, SHADE, 0.6);
+  actionGlow(ctx, t.x, t.y, 70, "#ffb52e", 0.34);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.arc(t.x, t.y, 45, -Math.PI / 2, -Math.PI / 2 + TAU * clamp01(left));
+  for (const [w, k] of [[8.4, rgba(SHADE, 0.9)], [4, late ? "#ff6a3c" : "#ffcf3e"], [1.4, "#fff6d4"]] as const) {
+    ctx.strokeStyle = k;
+    ctx.lineWidth = w;
+    ctx.stroke();
+  }
+  /* Where a fall with the lean reaches: dashes along the way it leans now to an arc on the ground, the plain fall's part fainter. */
+  const plain = t.h + 13;
+  const far = bdReach(t.h) + 13;
+  ctx.lineCap = "round";
+  for (const [w, k, faint] of [[6, rgba(SHADE, 0.75), rgba(SHADE, 0.45)], [2.6, "#ffcf3e", rgba("#ffe9b0", 0.75)]] as const) {
+    ctx.lineWidth = w;
+    ctx.strokeStyle = faint;
+    ctx.beginPath();
+    for (let r = 78; r < far - 8; r += 13) {
+      if (r > plain) break;
+      ctx.moveTo(t.x + Math.cos(a) * r, t.y + Math.sin(a) * r);
+      ctx.lineTo(t.x + Math.cos(a) * (r + 5), t.y + Math.sin(a) * (r + 5));
     }
-  });
+    ctx.stroke();
+    ctx.strokeStyle = k;
+    ctx.beginPath();
+    for (let r = Math.max(78, plain); r < far - 6; r += 11) {
+      ctx.moveTo(t.x + Math.cos(a) * r, t.y + Math.sin(a) * r);
+      ctx.lineTo(t.x + Math.cos(a) * (r + 5), t.y + Math.sin(a) * (r + 5));
+    }
+    ctx.moveTo(t.x + Math.cos(a - 0.13) * far, t.y + Math.sin(a - 0.13) * far);
+    ctx.arc(t.x, t.y, far, a - 0.13, a + 0.13);
+    ctx.stroke();
+  }
   const at = (r: number, d = 0): [number, number] => [t.x + Math.cos(a + d) * r, t.y + Math.sin(a + d) * r];
   const tip = at(76);
   const head = (d: number): [number, number] => [tip[0] + Math.cos(a + d) * 13, tip[1] + Math.sin(a + d) * 13];
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const [w, col] of [[8, "rgba(4,8,24,0.75)"], [3.6, steel ? "#bfe2ff" : "#ffffff"]] as const) {
+  for (const [w, col] of [[8, rgba(SHADE, 0.92)], [3.6, steel ? "#bfe2ff" : "#ffffff"]] as const) {
     ctx.strokeStyle = col;
     ctx.lineWidth = w;
     ctx.beginPath();
@@ -420,11 +450,11 @@ function drawRocking(ctx: CanvasRenderingContext2D, t: BdTower, left: number, a:
   }
 }
 
-/** The night closing in at a loss, `t` seconds in. */
+/** The dusk going out at a loss, `t` seconds in. */
 function lossDark(ctx: CanvasRenderingContext2D, v: { left: number; right: number; top: number; bottom: number }, t: number): void {
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = `rgba(136,122,172,${0.6 * ramp(0, 1.1, t)})`;
+  ctx.fillStyle = `rgba(58,120,132,${0.82 * ramp(0, 1.1, t)})`;
   ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   ctx.restore();
 }
@@ -442,7 +472,7 @@ function charge(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, 
   ctx.save();
   ctx.translate(x, y + 1);
   ctx.scale(q, q);
-  ctx.fillStyle = on ? "#ff8a2a" : "#3c4668";
+  ctx.fillStyle = on ? "#ff7a2a" : "#2f5f66";
   ctx.beginPath();
   ctx.roundRect(-6, -5, 12, 13, 3);
   ctx.fill();
@@ -450,7 +480,7 @@ function charge(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, 
     ctx.fillStyle = "rgba(255,240,200,0.55)";
     ctx.fillRect(-4, -3, 2, 9);
   }
-  ctx.strokeStyle = on ? "#ffe0a0" : "#7a86ac";
+  ctx.strokeStyle = on ? "#ffe0a0" : "#7fa8ac";
   ctx.lineWidth = 1.7;
   ctx.lineCap = "round";
   ctx.beginPath();
@@ -472,7 +502,7 @@ function drawHud(ctx: CanvasRenderingContext2D, s: BringdownState, size: CanvasS
   }
   const y = livesSlot(0, { size: 16 }).y;
   const done = over && bringdownWon(s) ? BD_BLOCKS : s.wait && s.towers.every((t) => t.st === BD_DOWN) ? s.block + 1 : s.block;
-  lampRow(ctx, size.width - 12, y, done, BD_BLOCKS, CYAN, 90, 13);
+  lampRow(ctx, size.width - 12, y, done, BD_BLOCKS, PEACH, 90, 13);
   if (s.chain > 1 && !over) {
     const p = lastPop(s, BD_POP.topple, BD_POP.far);
     const age = p ? s.tick - p.t : 99;
@@ -589,13 +619,39 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
   ctx.restore();
 
   if (away > 0 || (rise < 1 && !end)) {
-    ctx.fillStyle = `rgba(3,5,16,${Math.max(away * 0.85, 0.6 * (1 - rise))})`;
+    ctx.fillStyle = `rgba(8,44,50,${Math.max(away * 0.85, 0.6 * (1 - rise))})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   }
 
   if (won) {
     /* The last block's fires flare up one after another along the chain, and the light goes out over the city. */
     const t = end.t;
+    const sun = ramp(0.1, 1.3, t);
+    ctx.save();
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.7 * sun;
+    ctx.fillStyle = "#ffc9a0";
+    ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
+    ctx.restore();
+    lit(ctx, () => {
+      const x0 = v.left - 40;
+      const y0 = v.bottom + 40;
+      for (let q = 0; q < 7; q++) {
+        const a0 = -0.22 - q * 0.21 + 0.03 * Math.sin(t * 0.9 + q);
+        // Three shafts one inside another: a beam with soft sides.
+        for (const half of [0.085, 0.055, 0.028]) {
+          const g = ctx.createRadialGradient(x0, y0, 0, x0, y0, 980);
+          g.addColorStop(0, rgba("#ffb070", 0.17 * sun));
+          g.addColorStop(1, rgba("#ff8a50", 0));
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0 + Math.cos(a0 - half) * 980, y0 + Math.sin(a0 - half) * 980);
+          ctx.lineTo(x0 + Math.cos(a0 + half) * 980, y0 + Math.sin(a0 + half) * 980);
+          ctx.fill();
+        }
+      }
+    });
     const spots = B.towers.map((q, k) => ({ q, o: s.towers[k]! })).sort((a, b) => a.o.at - b.o.at);
     spots.forEach(({ q, o }, k) => {
       const from = 0.1 + (k / spots.length) * 1.3;
@@ -635,7 +691,7 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
       if (img) actionSprite(ctx, img, x, y, 62 * low, i * 1.7 + (end.still ? 0 : 0.1 * Math.sin(end.t * 5 + i)), 0.95 * low);
       if (!end.still) blast(ctx, 9 + i, x, y, 24, (end.t - 0.25 - i * 0.5) / 1.1);
     });
-    ctx.fillStyle = `rgba(4,3,14,${0.12 * k})`;
+    ctx.fillStyle = `rgba(4,32,38,${0.18 * k})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   }
 }
@@ -654,15 +710,15 @@ export function drawBringdown(ctx: CanvasRenderingContext2D, s: BringdownState, 
   drawBringdownWorld(ctx, s, v, scale, end);
   ctx.restore();
   const g = ctx.createLinearGradient(0, 0, 0, 64);
-  g.addColorStop(0, "rgba(3,5,16,0.82)");
-  g.addColorStop(0.5, "rgba(3,5,16,0.55)");
-  g.addColorStop(1, "rgba(3,5,16,0)");
+  g.addColorStop(0, "rgba(6,40,46,0.94)");
+  g.addColorStop(0.5, "rgba(6,40,46,0.72)");
+  g.addColorStop(1, "rgba(6,40,46,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size.width, 64);
   if (hud) drawHud(ctx, s, size, Boolean(end));
 }
 
-/** The night city running on past the play area to the screen's edges, at the play area's own scale (`area`, CSS px). */
+/** The dusk city running on past the play area to the screen's edges, at the play area's own scale (`area`, CSS px). */
 export function bringdownScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, area: { width: number; height: number }, light: { result: "win" | "loss"; t: number } | null = null): void {
   const f = bringdownFit(area.width, area.height);
   ctx.save();

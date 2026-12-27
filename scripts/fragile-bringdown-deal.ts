@@ -5,9 +5,11 @@
  * with `write` and the eight lists' folder it writes the two files (they are frozen once dealt: never rebuild them).
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { BRINGDOWN_LEVELS, bringdownCity } from "../src/lib/arcade/bringdown";
 import { rngBelow } from "../src/lib/arcade/engine";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { bringdownOracle } from "./bringdown-player";
+import { blockFaults } from "./bringdown-solve";
 import { fragileOracle } from "./fragile-player";
 
 const COUNT = 200;
@@ -23,7 +25,9 @@ function build(game: Game, level: Level): { seeds: number[]; dropped: number } {
     const d = rngBelow(rng, 0x7fffffff);
     rng = d.state;
     if (seeds.includes(d.value)) continue;
-    if (g.oracle(d.value, level)) seeds.push(d.value);
+    // A block of Bring It Down must also have its gap, its fork and its homes as the level says (blockFaults).
+    const sound = game === "fragile" || bringdownCity(d.value, level).every((b, i) => !blockFaults(b, BRINGDOWN_LEVELS[level], i).length);
+    if (sound && g.oracle(d.value, level)) seeds.push(d.value);
     else dropped++;
   }
   return { seeds, dropped };

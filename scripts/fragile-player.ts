@@ -7,7 +7,7 @@
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { rngBelow } from "../src/lib/arcade/engine";
 import {
-  FR_CHECKPOINT_INTERVAL, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, FRAGILE_LEVELS, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
+  FR_CHECKPOINT_INTERVAL, FR_JUGGLE_OF, fragileMarked, FR_FLOOR_Y, FR_FP, FR_INPUT, FR_MOUTH_Y, FR_RACK_X, FR_RACK_Y, FR_W, FRAGILE_LEVELS, fragileCheckpoint, fragileFull, fragileInit, fragileRingX, fragileScore, fragileStep,
   type FragileFlyer, type FragileState,
 } from "../src/lib/arcade/fragile";
 import { encodeFragileRun, replayFragileRun, type FragileResult } from "../src/lib/duel/fragile";
@@ -39,11 +39,17 @@ export interface FragileTuning {
   salt: number;
   /** One more globe up than the level's number, for the great player. */
   extra: number;
+  /** The great player's spare time before it brings one in, how early it takes a globe, and how high it sends one (its own when absent). */
+  spare?: number;
+  late?: number;
+  high?: number;
+  /** It builds its group first: until enough globes are marked it brings them in this close together (ticks of spare time), and takes them this early. */
+  group?: { spare: number; late: number; more: number };
 }
 
 /** One run's log. */
-export function fragilePlay(seed: number, level: Level, player: FragilePlayer, tuning: FragileTuning = { salt: 1, extra: 0 }): { events: ArcadeInputEvent[]; state: FragileState } {
-  const hand = HANDS[player];
+export function fragilePlay(seed: number, level: Level, player: FragilePlayer, tuning: FragileTuning = player === "great" ? fragileTries(level)[0]! : { salt: 1, extra: 0 }): { events: ArcadeInputEvent[]; state: FragileState } {
+  const hand: Hand = player === "great" ? { ...HANDS.great, spare: tuning.spare ?? HANDS.great.spare, late: tuning.late ?? HANDS.great.late } : HANDS[player];
   const lv = FRAGILE_LEVELS[level];
   let rng = (seed ^ (tuning.salt * 0x9e3779b1)) | 0;
   const r = () => {
@@ -84,6 +90,12 @@ export function fragilePlay(seed: number, level: Level, player: FragilePlayer, t
     }
     if (m.rest-- > 0) return false;
     const line = FR_FLOOR_Y - 120;
+    const g0 = player === "great" ? tuning.group : undefined;
+    const marked = s.juggled + s.up.filter(fragileMarked).length;
+    const building = g0 !== undefined && marked < FR_JUGGLE_OF;
+    const spare = building ? g0.spare : hand.spare;
+    const late = building ? g0.late : hand.late;
+    const most = building ? lv.up + g0.more : top;
     const until = (e: FragileFlyer) => {
       const g = G(e);
       const q = px(e.vy) ** 2 + 2 * g * (line - px(e.y));
@@ -92,7 +104,7 @@ export function fragilePlay(seed: number, level: Level, player: FragilePlayer, t
     const falling = s.up.filter((e) => e.cd <= 0).map((e) => ({ e, t: until(e) })).sort((a, b) => a.t - b.t);
     const first = falling[0];
     const soon = first ? first.t : 1e9;
-    if (s.up.length < top && s.next < s.rack.length && !s.load && soon > hand.spare) {
+    if (s.up.length < most && s.next < s.rack.length && !s.load && soon > spare) {
       if (go(FR_RACK_X, FR_RACK_Y + 6, hand.speed)) flick = { vx: gauss() * 1.5 * hand.pace + (s.next % 2 ? 6 : -6), vy: -12, n: 0, len: 4 };
       return false;
     }
@@ -108,7 +120,7 @@ export function fragilePlay(seed: number, level: Level, player: FragilePlayer, t
     const ty = ey + evy * hit + 0.5 * g * hit * hit;
     const err = gauss() * hand.aim;
     const gold = e.f >= fragileFull(s);
-    if (soon > hand.late + hit && !(gold && hand.sees === 1 && ty > 260 && evy > -1)) {
+    if (soon > late + hit && !(gold && hand.sees === 1 && ty > 260 && evy > -1)) {
       go(m.x + (tx - m.x) * 0.7 + err, Math.min(FR_FLOOR_Y - 40, Math.max(ty + 60, 480)), hand.speed * 0.5);
       return false;
     }
@@ -122,7 +134,7 @@ export function fragilePlay(seed: number, level: Level, player: FragilePlayer, t
         const fly = (V - Math.sqrt(Math.max(0, V * V - 2 * g * height))) / g;
         vx = (px(fragileRingX(s, s.tick + Math.round(fly) + 2)) - ex) / Math.max(12, fly) + gauss() * hand.pace;
       } else {
-        high = Math.max(200, Math.min(height - 30, { random: 300, beginner: 300, good: 350, great: 385 }[player] + gauss() * 40));
+        high = Math.max(200, Math.min(height - 30, { random: 300, beginner: 300, good: 350, great: tuning.high ?? 385 }[player] + gauss() * 40));
         const slot = player === "great" ? [70, 320, 130, 260, 195, 100, 290][e.id % 7]! : 195;
         vx = (slot - ex) / ((Math.sqrt(2 * g * high) / g) * 2) + gauss() * hand.pace * 1.6;
       }
@@ -162,11 +174,18 @@ export function fragileServerRun(seed: number, level: Level, run: { events: Arca
 }
 
 /** The settings the oracle tries on a seed, in order: the first clean 200 is the seed's proof. */
-export const FRAGILE_TRIES: readonly FragileTuning[] = [0, 1, 2, 3, 4, 5].flatMap((k) => [{ salt: k + 1, extra: 0 }, { salt: k + 1, extra: 1 }]);
+const GROUP: Record<Level, FragileTuning["group"]> = { easy: { spare: 6, late: 40, more: 0 }, normal: { spare: 6, late: 56, more: 0 }, hard: { spare: 6, late: 40, more: 0 }, expert: { spare: 14, late: 40, more: 0 } };
+export const fragileTries = (level: Level): FragileTuning[] =>
+  [1, 2, 3, 4].flatMap((salt) =>
+    (level === "expert"
+      ? [{ late: 32, high: 385 }, { late: 32, high: 440 }, { late: 32, high: 340 }]
+      : [{ late: 20, high: 440 }, { late: 20, high: 340 }, { late: 32, high: 385 }]
+    ).map((t) => ({ salt, extra: 0, ...t, group: GROUP[level]! })),
+  );
 
 /** A proved 200 on this seed through the server replay, or null. */
 export function fragileOracle(seed: number, level: Level): { raw: string; result: FragileResult; events: ArcadeInputEvent[] } | null {
-  for (const t of FRAGILE_TRIES) {
+  for (const t of fragileTries(level)) {
     const run = fragilePlay(seed, level, "great", t);
     if (fragileScore(run.state) !== 200) continue;
     const sent = fragileServerRun(seed, level, run);

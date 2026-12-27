@@ -16,7 +16,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   bomb: ["#7E356A", "#552448", "#230F1E"],
   breaker: ["#9C1C2D", "#6B131F", "#2C080D"],
   bridges: ["#145A4E", "#0D3D35", "#061916"],
-  bringdown: ["#6A4A13", "#47320D", "#1E1505"],
+  bringdown: ["#115961", "#0C3C41", "#05191B"],
   bubble: ["#135769", "#0D3C47", "#05181D"],
   bullseye: ["#9A201C", "#6A1613", "#2B0908"],
   burst: ["#17547F", "#103957", "#061824"],

@@ -8,8 +8,13 @@
  *     lib/levels/gameLevels.ts says the same as the sim.
  *  3. Every dealt seed at every level scores exactly 200 through the server's own replay, un-flagged (800 deals): every block
  *     goes with one charge, no home is hit, inside the speed par. The deal is a function of the room seed and the level.
+ *  7. No lazy way through (Codex's review, 27 Dec 2026), on all 800 deals: from the block a level's gaps start, the middle of
+ *     a block has one gap no plain fall crosses in any direction, and no one charge takes the block without a boosted fall; a
+ *     Hard or Expert fork gives two live branches that both have to be worked; and the last rocking tower, left alone, never
+ *     lands on a home whichever way it leans. The player who just swipes at the nearest tower scores well under the good one.
  *  4. The city: five blocks of the level's size, roofs on the screen, towers and homes clear of each other, and the line the
- *     block was laid out on really joins every tower (a lean-only road is out of reach without the lean).
+ *     block was laid out on really joins every tower (a lean-only road is out of reach without the lean, a fork is one fall that
+ *     rocks two).
  *  5. Determinism: whole numbers only in the state, the same log gives the same run, no clock, Math.random or float call in the
  *     sim, and a puzzle without the stamp is not Bring It Down's.
  *  6. The bounds rule: a standing tower's foot and roof, and a fallen tower's far end, are drawn within 2 px of the sim's.
@@ -28,6 +33,7 @@ import { BRINGDOWN_DEAL, generateBringdown } from "../src/lib/duel/bringdownDeal
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { bringdownOracle, bringdownPlay } from "./bringdown-player";
+import { blockFaults } from "./bringdown-solve";
 import { drawRecorder } from "./draw-recorder";
 
 const [part, parts] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
@@ -135,7 +141,32 @@ if (part === 1) {
   const said = (GAME_LEVELS as unknown as Record<string, { levels: Record<string, { settings: Record<string, number> }> }>)["bringdown"]!.levels;
   for (const [level, { settings: s }] of Object.entries(said)) {
     const v = BRINGDOWN_LEVELS[level as Level];
-    ok(s["towers"] === sum(v.blocks) && s["homes"] === sum(v.homes) && s["steel"] === sum(v.steel) && s["gaps"] === sum(v.gaps) && s["charges"] === v.charges && s["rock"] === v.rock && s["turn"] === v.turn, `gameLevels ${level} is the sim's`);
+    ok(s["towers"] === sum(v.blocks) && s["homes"] === sum(v.homes) && s["steel"] === sum(v.steel) && s["gaps"] === sum(v.gaps) && (s["forks"] ?? 0) === sum(v.forks) && s["charges"] === v.charges && s["rock"] === v.rock && s["turn"] === v.turn, `gameLevels ${level} is the sim's`);
+  }
+
+  /* ---- 7. the lazy hand, and a last tower left alone ---- */
+  const mean = (level: Level, player: "neighbour" | "good" | "great", n: number) => sum(BRINGDOWN_DEAL[level].slice(0, n).map((seed) => bringdownGameFor(level).score(bringdownPlay(seed, level, player).state))) / n;
+  for (const level of LEVELS) {
+    const [lazy, good, great] = [mean(level, "neighbour", 16), mean(level, "good", 16), mean(level, "great", 16)];
+    ok(lazy < good && great - lazy >= (level === "easy" ? 15 : 50), `${level}: swiping at whatever is nearest averages ${lazy.toFixed(0)}, a good player ${good.toFixed(0)}, a great one ${great.toFixed(0)}`);
+    console.log(`  ${level}: the nearest tower every time ${lazy.toFixed(0)}, good ${good.toFixed(0)}, great ${great.toFixed(0)}`);
+  }
+  // In the sim itself: one tower of a block still rocks, every other is down, and nobody touches it.
+  for (const level of LEVELS) {
+    let hits = 0;
+    let falls = 0;
+    for (const seed of BRINGDOWN_DEAL[level].slice(0, 25))
+      for (let block = 0; block < BD_BLOCKS; block++) {
+        const s0: BringdownState = { ...bringdownInit(seed, level), block };
+        const B = bringdownBlock(s0);
+        for (let k = 0; k < B.towers.length; k++) {
+          const down = { st: BD_DOWN, at: 0, ra: 0, ux: 16384, uy: 0, len: 60, far: 0, cracked: 0 };
+          const s = wait({ ...s0, tick: 100, acted: 1, used: 1, spent: 1, towers: B.towers.map((_, j) => (j === k ? { ...down, st: BD_ROCK, at: 90, ra: (seed * 7 + k * 131) % 1024 } : down)), homesHit: B.homes.map(() => 0) }, 160);
+          falls++;
+          hits += s.homes;
+        }
+      }
+    ok(falls > 400 && hits === 0, `${level}: ${falls} last towers left alone, ${hits} homes hit`);
   }
 
   /* ---- 5. determinism ---- */
@@ -203,6 +234,7 @@ if (part === 1) {
 
 /* ---- 3 and 4. the deal ---- */
 let proved = 0;
+let faulty = 0;
 for (const level of LEVELS) {
   const lv = BRINGDOWN_LEVELS[level];
   const seeds = BRINGDOWN_DEAL[level];
@@ -216,12 +248,12 @@ for (const level of LEVELS) {
     const city = bringdownCity(seed, level);
     if (city.length !== BD_BLOCKS || sum(city.map((b) => b.towers.length)) !== bringdownTotal(level)) bad ||= `${seed}: its size`;
     city.forEach((b, bi) => {
-      const far = b.path.slice(1).filter((k, q) => {
-        const [p, t] = [b.towers[b.path[q]!]!, b.towers[k]!];
-        const u = bdDir(t.x - p.x, t.y - p.y);
-        if (!bdHits(p, u, bdReach(p.h), t)) bad ||= `${seed}: block ${bi} its line is broken`;
-        return !bdHits(p, u, p.h, t);
-      }).length;
+      // In the order it was laid out, each tower is met by one before it (a fork's branches both from the fork), and only the gap's far side needs a boost.
+      const met = (k: number, before: readonly number[], len: (h: number) => number) =>
+        before.some((q) => bdHits(b.towers[q]!, bdDir(b.towers[k]!.x - b.towers[q]!.x, b.towers[k]!.y - b.towers[q]!.y), len(b.towers[q]!.h), b.towers[k]!));
+      if (b.path.length !== b.towers.length || new Set(b.path).size !== b.path.length) bad ||= `${seed}: block ${bi} its line leaves a tower out`;
+      if (!b.path.slice(1).every((k, q) => met(k, b.path.slice(0, q + 1), bdReach))) bad ||= `${seed}: block ${bi} its line is broken`;
+      const far = b.path.slice(1).filter((k, q) => !met(k, b.path.slice(0, q + 1), (h) => h)).length;
       if (b.homes.length !== lv.homes[bi] || b.towers.filter((t) => t.steel).length > lv.steel[bi]! || far !== lv.gaps[bi]) bad ||= `${seed}: block ${bi} has ${b.homes.length} homes, ${b.towers.filter((t) => t.steel).length} steel, ${far} lean-only`;
       for (const t of [...b.towers, ...b.homes]) {
         const q = BD_CAM / (BD_CAM - t.h);
@@ -230,6 +262,9 @@ for (const level of LEVELS) {
       }
       b.towers.forEach((t, k) => [...b.towers.slice(k + 1), ...b.homes].forEach((q) => { if ((t.x - q.x) ** 2 + (t.y - q.y) ** 2 < 56 * 56) bad ||= `${seed}: block ${bi} two too close`; }));
     });
+    const faults = city.flatMap((b, bi) => blockFaults(b, lv, bi).map((f) => `block ${bi} ${f}`));
+    faulty += faults.length;
+    ok(faults.length === 0, `${level} seed ${seed}: ${faults.join(", ") || "its gaps, forks and last towers hold"}`);
     const run = bringdownOracle(seed, level);
     const s = run?.result.state;
     if (run?.result.score === 200 && !run.result.flagged && s?.ended === 1 && s.ones === BD_BLOCKS && s.homes === 0) proved++;
@@ -238,5 +273,5 @@ for (const level of LEVELS) {
   ok(bad === "", `${level}: every city is laid out as the level says (${bad || "all of them"})`);
 }
 passed += proved;
-console.log(`${failures.length ? "FAIL" : "PASS"} bringdown-check: ${passed} passed, ${failures.length} failed; ${proved} dealt seeds proved at 200 through the server's replay${parts > 1 ? ` (part ${part}/${parts})` : ""}`);
+console.log(`${failures.length ? "FAIL" : "PASS"} bringdown-check: ${passed} passed, ${failures.length} failed; ${proved} dealt seeds proved at 200 through the server's replay, ${faulty} lazy ways through${parts > 1 ? ` (part ${part}/${parts})` : ""}`);
 process.exit(failures.length ? 1 : 0);

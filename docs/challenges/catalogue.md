@@ -373,7 +373,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Full house of glass | Send every globe through the ring. | Classic | Finish | `won` = 1, `banked` ≥ `globes` |  | `fragile.full-house-of-glass` |
 | Handle with care | Bank every globe without breaking one. | Classic | Clean | `banked` ≥ `globes`, `broken` = 0 |  | `fragile.handle-with-care` |
-| Juggling act | Keep five up for four seconds on Hard. | Hard | Max-out | line “All up at once” = 40 of 40 |  | `fragile.juggling-act` |
+| Juggling act | Bank five juggled globes on Hard. | Hard | Max-out | line “Juggled” = 40 of 40 |  | `fragile.juggling-act` |
 
 #### Landing Lights (`landing`)
 

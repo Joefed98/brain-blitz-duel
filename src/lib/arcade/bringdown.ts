@@ -1,12 +1,14 @@
 /**
- * Bring It Down (bringdownRev 1, Strategy, 27 Dec 2026; docs/arcade-standard/bringdown.md): a night city seen from above.
+ * Bring It Down (bringdownRev 1, Strategy, 27 Dec 2026; docs/arcade-standard/bringdown.md): a city at dusk seen from above.
  * Swipe a tower and it falls the way you swiped. Whatever it hits does not fall: it rocks, and you have a couple of seconds
  * to send it on in any direction before it settles. Its lean circles round as it rocks: swipe the way it is leaning and it
  * reaches further. Keep the chain alive and one charge takes the whole block; let it die and it costs another. Five blocks.
  *
- * What each level adds (never only speed): Normal, a gap only a tower sent with its lean can cross, and homes to miss from
- * the second block; Hard, a steel tower that goes only the way it leans, and two such gaps; Expert, two steel towers, three
- * gaps, and a lean that has to be caught closer.
+ * The towers of a block stand in two groups too far apart for any plain fall: only one sent with its lean crosses, so a
+ * block down on one charge has read the gap in its middle. What each level adds (never only speed): Easy meets the gap in
+ * its last two blocks; Normal has it from the second block, with homes to miss; Hard, a fall that sets two towers rocking at
+ * once, two branches to keep alive together, and a steel tower that goes only the way it leans; Expert, two steel towers, a
+ * lean that has to be caught closer, and a home just beyond a near tower, where the long fall is the wrong one.
  *
  * Deterministic: 60 ticks a second, whole px places on the street plan, integer unit vectors (16384 to 1), the seeded PRNG
  * only when the city is laid out, no floats, no wall clock. The picture, sound and effects read this state and never write
@@ -65,10 +67,13 @@ export interface BringdownLevel {
   turn: number;
   /** The cosine (of 16384) a swipe must reach to count as with the lean. */
   lean: number;
-  /** Homes, steel towers and lean-only gaps in each block. */
+  /** Homes, steel towers, the gap only a lean crosses (0 or 1) and the fork (0 or 1) in each block. */
   homes: readonly [number, number, number, number, number];
   steel: readonly [number, number, number, number, number];
   gaps: readonly [number, number, number, number, number];
+  forks: readonly [number, number, number, number, number];
+  /** 1: the block's first home stands just beyond a near tower. */
+  trap: number;
   charges: number;
   /** Speed is full with every tower down inside this many ticks. */
   par: number;
@@ -76,10 +81,10 @@ export interface BringdownLevel {
 
 export const BRINGDOWN_LEVELS: Readonly<Record<Level, BringdownLevel>> = {
   // cos 44° = 11786, 42° = 12176, 38° = 12911, 34° = 13583.
-  easy: { blocks: [4, 5, 6, 7, 8], rock: 156, turn: 78, lean: 11786, homes: [0, 0, 0, 1, 1], steel: [0, 0, 0, 0, 0], gaps: [0, 0, 0, 0, 0], charges: 3, par: 42 * 60 },
-  normal: { blocks: [6, 7, 9, 10, 11], rock: 122, turn: 70, lean: 12176, homes: [0, 1, 1, 1, 1], steel: [0, 0, 0, 0, 0], gaps: [0, 0, 1, 1, 1], charges: 3, par: 52 * 60 },
-  hard: { blocks: [7, 9, 10, 12, 12], rock: 108, turn: 64, lean: 12911, homes: [0, 2, 2, 2, 2], steel: [0, 1, 1, 1, 1], gaps: [0, 1, 2, 2, 2], charges: 2, par: 56 * 60 },
-  expert: { blocks: [8, 10, 11, 12, 13], rock: 96, turn: 58, lean: 13583, homes: [0, 2, 2, 2, 2], steel: [1, 1, 2, 2, 2], gaps: [1, 2, 3, 3, 3], charges: 2, par: 60 * 60 },
+  easy: { blocks: [4, 5, 6, 7, 8], rock: 156, turn: 78, lean: 11786, homes: [0, 0, 0, 1, 1], steel: [0, 0, 0, 0, 0], gaps: [0, 0, 0, 1, 1], forks: [0, 0, 0, 0, 0], trap: 0, charges: 3, par: 42 * 60 },
+  normal: { blocks: [6, 7, 9, 10, 11], rock: 122, turn: 70, lean: 12176, homes: [0, 1, 1, 1, 1], steel: [0, 0, 0, 0, 0], gaps: [0, 1, 1, 1, 1], forks: [0, 0, 0, 0, 0], trap: 0, charges: 2, par: 48 * 60 },
+  hard: { blocks: [7, 9, 10, 12, 12], rock: 108, turn: 64, lean: 12911, homes: [0, 2, 2, 2, 2], steel: [0, 1, 1, 1, 1], gaps: [1, 1, 1, 1, 1], forks: [0, 1, 1, 1, 1], trap: 0, charges: 2, par: 50 * 60 },
+  expert: { blocks: [8, 10, 11, 12, 13], rock: 96, turn: 58, lean: 13583, homes: [0, 2, 2, 2, 2], steel: [1, 1, 2, 2, 2], gaps: [1, 1, 1, 1, 1], forks: [0, 1, 1, 1, 1], trap: 1, charges: 2, par: 52 * 60 },
 };
 
 export function bringdownLevelOf(level?: Level | null): Level {
@@ -104,8 +109,13 @@ export interface BdTower extends BdSpot {
 export interface BdBlock {
   towers: readonly BdTower[];
   homes: readonly BdSpot[];
-  /** The order the city was laid out in: one line through every tower (the checks' and the oracle's hint, never shown). */
+  /** The order the city was laid out in, a tower always after the one that rocks it (the checks' and the oracle's hint, never shown). */
   path: readonly number[];
+  /** The gap: the tower whose long fall crosses it and the one it reaches; and which side each tower stands on. */
+  gap: readonly [number, number] | null;
+  side: readonly number[];
+  /** The fork: the tower whose fall rocks two, and those two. */
+  fork: readonly [number, number, number] | null;
 }
 
 export function bdDir(dx: number, dy: number): BdDir {
@@ -135,10 +145,53 @@ const Y0 = 122;
 const Y1 = 590;
 const NEAR = 58;
 const NEAR_HOME = 56;
+const GIVE_UP = 4000;
 
 const cities = new Map<string, readonly BdBlock[]>();
 
-/** The five blocks of a seed at a level: a line of towers each within reach of the last, the homes clear of that line. */
+/** Too far apart for a plain fall either way, whatever its direction. */
+export function bdApart(a: BdSpot, b: BdSpot): boolean {
+  return dist2(a, b) > (Math.max(a.h, b.h) + PAST) ** 2 + ACROSS * ACROSS;
+}
+
+interface Plan {
+  /** The tower that rocks each one (-1 the first), and which of them stand across the gap. */
+  parent: number[];
+  cross: number;
+  fork: number;
+}
+
+/** Which tower rocks which: a line, with the gap near its middle and, with a fork, a second branch before it or after it. */
+function plan(n: number, gap: number, fork: number, draw: (n: number) => number): Plan {
+  const cross = gap ? Math.max(2, (n >> 1) - 1 + draw(2 + (n & 1))) : n;
+  const parent = Array.from({ length: n }, (_, k) => k - 1);
+  if (!fork) return { parent, cross, fork: -1 };
+  /* The fork's own group: [from, to). Its fall rocks f+1 and f+2; the short branch is the next towers after them. */
+  const before = cross >= 5 && (n - cross < 5 || draw(2) === 0);
+  const from = before ? 0 : cross;
+  const to = before ? cross : n;
+  const f = from + draw(Math.max(1, to - from - 4));
+  parent[f + 2] = f;
+  const spare = to - (f + 3);
+  const short = Math.min(spare, 1 + draw(Math.max(1, spare - 1)));
+  let end = f + 1;
+  for (let q = 0; q < short; q++) {
+    parent[f + 3 + q] = end;
+    end = f + 3 + q;
+  }
+  for (let q = short, long = f + 2; q < spare; q++) {
+    parent[f + 3 + q] = long;
+    long = f + 3 + q;
+  }
+  // The gap is crossed from the long branch.
+  if (before) parent[cross] = short < spare ? to - 1 : f + 2;
+  return { parent, cross, fork: f };
+}
+
+/**
+ * The five blocks of a seed at a level: towers each within reach of the one that rocks it, in two groups that only one long
+ * fall joins, the homes clear of those falls.
+ */
 export function bringdownCity(seed: number, level: Level): readonly BdBlock[] {
   const key = `${level}/${seed}`;
   const kept = cities.get(key);
@@ -152,47 +205,90 @@ export function bringdownCity(seed: number, level: Level): readonly BdBlock[] {
   };
   const city = lv.blocks.map((n, bi): BdBlock => {
     for (let tries = 0; ; tries++) {
-      // After many tries the block gives up its gaps, so a layout is always found.
-      const gaps = tries < 300 ? lv.gaps[bi]! : 0;
-      const T: BdTower[] = [{ x: 80 + draw(230), y: draw(2) ? 590 - draw(60) : 128 + draw(60), h: 104 + draw(60), steel: 0 }];
-      const far = new Set<number>();
-      while (far.size < gaps) far.add(2 + draw(n - 2));
+      // After many tries a block gives up its fork, then its gap, so a layout is always found (no dealt seed needs it).
+      const P = plan(n, tries < GIVE_UP * 2 ? lv.gaps[bi]! : 0, tries < GIVE_UP ? lv.forks[bi]! : 0, draw);
+      const { parent, cross } = P;
+      const gap = cross < n;
+      // The tower that crosses is the block's tallest.
+      const top = gap ? 122 + draw(24) : 167;
+      const tall = (k: number) => (gap && k === parent[cross]! ? top : k === P.fork ? Math.min(top, 124) + draw(Math.max(1, top - 123)) : 88 + draw(top - 88));
+      const T: BdTower[] = [{ x: X0 + draw(X1 - X0 + 1), y: draw(2) ? Y1 - draw(70) : Y0 + draw(70), h: tall(0), steel: 0 }];
+      /* How each tower that rocks another falls: [from, direction, reach]. */
+      const falls: [number, BdDir, number][] = [];
       let stuck = false;
       for (let k = 1; k < n && !stuck; k++) {
-        const p = T[k - 1]!;
+        const from = parent[k]!;
+        const p = T[from]!;
+        const far = k === cross;
+        const second = P.fork >= 0 && k === P.fork + 2;
         let put: BdTower | null = null;
-        for (let q = 0; q < 60 && !put; q++) {
-          const a = draw(ANG_FULL);
-          const near = Math.floor((p.h * 93) / 100);
-          const d = far.has(k) ? p.h + PAST + 3 + draw(Math.max(1, bdReach(p.h) - p.h - 8)) : 62 + draw(Math.max(1, near - 62));
-          const at = { x: p.x + Math.trunc((d * icos(a)) / TRIG_ONE), y: p.y + Math.trunc((d * isin(a)) / TRIG_ONE) };
+        for (let q = 0; q < 70 && !put; q++) {
+          const h = tall(k);
+          let at: { x: number; y: number };
+          let u: BdDir;
+          if (second) {
+            // In the way of the same fall as the tower before it.
+            const first = T[k - 1]!;
+            u = falls.at(-1)![1];
+            const d = 62 + draw(Math.max(1, p.h + PAST - 66));
+            const w = draw(41) - 20;
+            at = { x: p.x + Math.trunc((d * u.x - w * u.y) / TRIG_ONE), y: p.y + Math.trunc((d * u.y + w * u.x) / TRIG_ONE) };
+            if (dist2(first, at) < NEAR * NEAR || !bdHits(p, u, p.h - 4, at)) continue;
+          } else {
+            const a = draw(ANG_FULL);
+            const near = Math.floor((p.h * 93) / 100);
+            const d = far ? p.h + PAST + 3 + draw(Math.max(1, bdReach(p.h) - p.h - 8)) : 62 + draw(Math.max(1, near - 62));
+            at = { x: p.x + Math.trunc((d * icos(a)) / TRIG_ONE), y: p.y + Math.trunc((d * isin(a)) / TRIG_ONE) };
+            u = bdDir(at.x - p.x, at.y - p.y);
+          }
           if (at.x < X0 || at.x > X1 || at.y < Y0 || at.y > Y1 || T.some((t) => dist2(t, at) < NEAR * NEAR)) continue;
-          const u = bdDir(at.x - p.x, at.y - p.y);
-          const len = far.has(k) ? bdReach(p.h) : p.h;
-          if (T.some((t, j) => j < k - 1 && bdHits(p, u, len, t))) continue;
-          put = { ...at, h: 92 + draw(76), steel: 0 };
+          const spot = { ...at, h };
+          if (gap && T.some((t, j) => j < cross !== k < cross && !bdApart(t, spot))) continue;
+          const len = far ? bdReach(p.h) : p.h;
+          if (T.some((t, j) => j !== from && j !== parent[from] && !(second && j === k - 1) && bdHits(p, u, len, t))) continue;
+          put = { ...spot, steel: 0 };
+          if (!second) falls.push([from, u, len]);
         }
         if (put) T.push(put);
         else stuck = true;
       }
       if (stuck) continue;
-      const homes: BdSpot[] = [];
-      for (let q = 0; q < 200 && homes.length < lv.homes[bi]!; q++) {
-        const at = { x: 50 + draw(290), y: 112 + draw(486), h: BD_HOME_H };
-        if (T.some((t) => dist2(t, at) < NEAR_HOME * NEAR_HOME) || homes.some((t) => dist2(t, at) < 6400)) continue;
-        if (T.some((t, k) => T[k + 1] && bdHits(t, bdDir(T[k + 1]!.x - t.x, T[k + 1]!.y - t.y), bdReach(t.h), at))) continue;
-        homes.push(at);
-      }
-      if (homes.length < lv.homes[bi]! && tries < 600) continue;
       // Steel stands inside the line, never where the charge goes.
       for (let q = 0; q < lv.steel[bi]!; q++) T[2 + draw(n - 3)]!.steel = 1;
+      const homes: BdSpot[] = [];
+      for (let q = 0; q < 260 && homes.length < lv.homes[bi]!; q++) {
+        let at = { x: 50 + draw(290), y: 112 + draw(486), h: BD_HOME_H };
+        let own = -1;
+        if (lv.trap && !homes.length) {
+          // Just beyond a near tower: the plain fall stops short of it and the long one does not.
+          own = draw(falls.length);
+          const [k, u, len] = falls[own]!;
+          const p = T[k]!;
+          if (len !== p.h || p.steel) continue;
+          const d = p.h + PAST + 3 + draw(Math.max(1, bdReach(p.h) - p.h - 6));
+          at = { x: p.x + Math.trunc((d * u.x) / TRIG_ONE), y: p.y + Math.trunc((d * u.y) / TRIG_ONE), h: BD_HOME_H };
+          if (at.x < 46 || at.x > 344 || at.y < 108 || at.y > 602) continue;
+        }
+        if (T.some((t) => dist2(t, at) < NEAR_HOME * NEAR_HOME) || homes.some((t) => dist2(t, at) < 6400)) continue;
+        if (falls.some(([k, u], j) => bdHits(T[k]!, u, j === own ? T[k]!.h : bdReach(T[k]!.h), at))) continue;
+        homes.push(at);
+      }
+      if (homes.length < lv.homes[bi]! && tries < GIVE_UP * 3) continue;
       // The order the towers are stored in says nothing about the line.
       const order = T.map((_, k) => k);
       for (let k = n - 1; k > 0; k--) {
         const j = draw(k + 1);
         [order[k], order[j]] = [order[j]!, order[k]!];
       }
-      return { towers: order.map((k) => T[k]!), homes, path: T.map((_, k) => order.indexOf(k)) };
+      const at = (k: number) => order.indexOf(k);
+      return {
+        towers: order.map((k) => T[k]!),
+        homes,
+        path: T.map((_, k) => at(k)),
+        gap: gap ? [at(parent[cross]!), at(cross)] : null,
+        side: order.map((k) => (k < cross ? 0 : 1)),
+        fork: P.fork >= 0 ? [at(P.fork), at(P.fork + 1), at(P.fork + 2)] : null,
+      };
     }
   });
   if (cities.size > 24) cities.clear();
@@ -319,6 +415,17 @@ export function bringdownContact(len: number, d: number, h: number): number {
   // It has turned QUARTER × (t ÷ FALL)² after t ticks.
   for (let t = 1; t < BD_FALL_TICKS; t++) if (ANG_QUARTER * t * t >= angle * BD_FALL_TICKS * BD_FALL_TICKS) return t;
   return BD_FALL_TICKS;
+}
+
+/** Which way a block's last tower comes down by itself from a lean of `a`: that way, or the nearest one clear of every home. */
+export function bringdownDrop(B: BdBlock, k: number, a: number): BdDir {
+  const p = B.towers[k]!;
+  let u = { x: icos(a), y: isin(a) };
+  for (let q = 1; q < 32 && B.homes.some((h) => bdHits(p, u, p.h, h)); q++) {
+    const b = (a + (q % 2 ? 1 : -1) * ((q + 1) >> 1) * 2048) & (ANG_FULL - 1);
+    u = { x: icos(b), y: isin(b) };
+  }
+  return u;
 }
 
 /* ================================== Step ================================== */
@@ -496,14 +603,7 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
         const last = T.every((e, j) => j === k || e.st === BD_DOWN);
         if (last && tick - t.at > BD_LAST_TICKS) {
           const a = bringdownLean(s.level, k, t, tick);
-          // It drops clear of any home it can.
-          const p = city.towers[k]!;
-          let u = { x: icos(a), y: isin(a) };
-          for (let q = 1; q < 16 && city.homes.some((h, i) => !s.homesHit[i] && bdHits(p, u, p.h, h)); q++) {
-            const b = a + (q % 2 ? 1 : -1) * ((q + 1) >> 1) * 4096;
-            u = { x: icos(b), y: isin(b) };
-          }
-          topple(k, u, false);
+          topple(k, bringdownDrop(city, k, a), false);
         } else if (!last && tick - t.at > lv.rock) {
           const o = own()[k]!;
           o.st = BD_UP;

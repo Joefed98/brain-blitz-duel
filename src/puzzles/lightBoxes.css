@@ -1,4 +1,4 @@
-/* The performance boxes of Fragile (a glass globe with a gold cap) and Bring It Down (a tower at night), Dec 2026. The object
+/* The performance boxes of Fragile (a globe of frosted glass) and Bring It Down (a concrete tower open on the dusk), Dec 2026. The object
    is a baked picture; every length on it is a share of the picture's own px, so the whole box keeps its shape on any screen. */
 .light-box {
   --u: min(1px, calc(100vw / var(--box-w)), calc((100dvh - 60px) / var(--box-h)));
@@ -23,7 +23,7 @@
   width: 100%;
   height: 100%;
 }
-/* The window's own dark, so the figures read over the finish behind it. */
+/* The frosted glass is whole behind the figures, and they are the deep blue of thick ice on it. */
 .light-box[data-game="fragile"]::before {
   position: absolute;
   left: calc(var(--u) * 9);
@@ -31,8 +31,11 @@
   width: calc(var(--u) * 362);
   height: calc(var(--u) * 362);
   border-radius: 50%;
-  background: rgba(5, 9, 34, 0.9);
+  background: radial-gradient(circle at 42% 34%, rgba(252, 254, 255, 0.94), rgba(222, 240, 250, 0.86) 68%, rgba(150, 202, 230, 0.35) 92%, rgba(120, 184, 218, 0) 100%);
   content: "";
+}
+.light-box[data-game="fragile"] {
+  color: #0b3557;
 }
 .light-box > div {
   position: absolute;
@@ -60,9 +63,16 @@
   line-height: 1;
   text-shadow: 0 0 calc(var(--u) * 26) rgba(255, 190, 90, 0.45);
 }
+.light-box[data-game="fragile"] strong {
+  color: #0a4f86;
+  text-shadow: 0 calc(var(--u) * 2) 0 #ffffff, 0 0 calc(var(--u) * 24) rgba(40, 150, 220, 0.45);
+}
 .light-box[data-game="bringdown"] strong {
-  color: #ffd0a0;
-  text-shadow: 0 0 calc(var(--u) * 26) rgba(255, 140, 60, 0.55);
+  color: #ffd9b4;
+  text-shadow: 0 0 calc(var(--u) * 26) rgba(255, 150, 90, 0.6);
+}
+.light-box[data-game="bringdown"] :is(li, p) {
+  text-shadow: 0 0 calc(var(--u) * 5) rgba(4, 40, 46, 0.95), 0 1px 2px rgba(4, 40, 46, 0.9);
 }
 .light-box strong[data-words] {
   font-size: calc(var(--u) * 30);
@@ -92,7 +102,10 @@
   font-variant-numeric: tabular-nums;
 }
 .light-box[data-game="bringdown"] li b {
-  color: #ffd0a0;
+  color: #ffd9b4;
+}
+.light-box[data-game="fragile"] li b {
+  color: #0a4f86;
 }
 .light-box li[data-fact] b {
   font-size: calc(var(--u) * 14);
@@ -102,6 +115,12 @@
   color: #aab3d2;
   font-size: max(12px, calc(var(--u) * 13));
   font-weight: 600;
+}
+.light-box[data-game="bringdown"] li small {
+  color: #c4dcda;
+}
+.light-box[data-game="fragile"] li small {
+  color: #3a617f;
 }
 .light-box li[data-empty] small {
   visibility: hidden;

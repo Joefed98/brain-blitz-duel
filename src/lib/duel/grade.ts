@@ -2412,7 +2412,7 @@ function gradeUnderRev(
         banked: run.banked,
         globes: run.globes,
         broken: run.broken,
-        heldTenths: run.heldTenths,
+        juggled: run.juggled,
         most: run.most,
         why: run.why,
         won: run.won,

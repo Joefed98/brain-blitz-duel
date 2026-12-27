@@ -44,8 +44,8 @@ export interface FragileResult extends FlatReplay<FragileState, FragileCheckpoin
   globes: number;
   banked: number;
   broken: number;
-  /** The longest spell with the level's number up, in tenths of a second, and the most up at once. */
-  heldTenths: number;
+  /** Globes banked that had earned their mark, and the most up at once. */
+  juggled: number;
   most: number;
   parts: StdPart[];
 }
@@ -54,5 +54,5 @@ export interface FragileResult extends FlatReplay<FragileState, FragileCheckpoin
 export function replayFragileRun(seed: number, raw: string, level?: Level | null, observe?: (state: FragileState) => void): FragileResult {
   const r = runFor(level).replay(seed, raw, observe);
   const s = r.state;
-  return { ...r, won: fragileWon(s), why: s.ended, globes: s.rack.length, banked: s.banked, broken: s.smashed, heldTenths: Math.floor(s.hot / 6), most: s.most, parts: fragileStdParts(s) };
+  return { ...r, won: fragileWon(s), why: s.ended, globes: s.rack.length, banked: s.banked, broken: s.smashed, juggled: s.juggled, most: s.most, parts: fragileStdParts(s) };
 }

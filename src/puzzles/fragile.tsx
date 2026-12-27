@@ -13,7 +13,7 @@ import { preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
-import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, type FragileState } from "@/lib/arcade/fragile";
+import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, type FragileState } from "@/lib/arcade/fragile";
 import { drawFragile, FRAGILE_BG, FRAGILE_FINISH_MS, fragileFit, fragileOutcome, fragileScene } from "@/lib/arcade/fragile.renderer";
 import { encodeFragileRun, FRAGILE_TIME_MS, fragileDealOf, replayFragileRun } from "@/lib/duel/fragile";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -32,7 +32,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 /** A fixed still: three globes up, one gold and on its way to the ring. */
 export function fragileIntroState(): FragileState {
   const s = fragileInit(7, "easy");
-  const up = (id: number, x: number, y: number, f: number, gold = 0): FragileState["up"][number] => ({ id, x: x * 256, y: y * 256, vx: 0, vy: -420, f, gold, cd: 0, cracks: 0, hold: 0, str: 0 });
+  const up = (id: number, x: number, y: number, f: number, gold = 0): FragileState["up"][number] => ({ id, x: x * 256, y: y * 256, vx: 0, vy: -420, f, gold, cd: 0, cracks: 0, hold: 0, str: 0, saved: 1, kept: id === 1 ? FR_KEEP_TICKS : 0 });
   return { ...s, tick: 420, next: 3, banked: 2, up: [up(0, 96, 330, 480), up(1, 226, 190, 960, 1), up(2, 300, 470, 700)] };
 }
 
