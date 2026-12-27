@@ -15,6 +15,11 @@
 import { appUpdater } from "@/lib/appUpdate";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 
+import { KEPT_ONCE_OPENED } from "./assets";
+import { isOnline } from "./online";
+import { lightTopUpBlocked } from "./packGrowth";
+import { meteredConnection, offlineDownloadsOn } from "./settings";
+
 export const SW_URL = "/sw.js";
 /** The worker whose install waits for the page's FILL (sw.template.js fillDeferred). */
 export const SW_LATER_URL = "/sw.js?fill=later";
@@ -274,4 +279,12 @@ export async function requestWorkerFill(timeoutMs = 120_000): Promise<boolean | 
       resolve(null);
     }
   });
+}
+
+/** Tells the worker a game was opened, so its files are kept for playing with no signal (assets.ts KEPT_ONCE_OPENED). */
+export function keepOpenedGame(game: string): void {
+  if (!(KEPT_ONCE_OPENED as readonly string[]).includes(game)) return;
+  const api = workerApi();
+  if (!api || !import.meta.env.PROD || !isOnline() || !offlineDownloadsOn() || meteredConnection() || lightTopUpBlocked()) return;
+  void api.ready.then((reg) => reg.active?.postMessage({ type: "KEEP_GAME", game })).catch(() => {});
 }

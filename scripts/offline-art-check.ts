@@ -12,12 +12,14 @@
  *  6. A phone with no room: nothing half stored, the last whole download stays, and it isn't tried again at once.
  *  7. Practice goes back to the list, and asks for the new version, when a game's code can't come.
  *  8. A model that didn't download doesn't turn 3D off.
+ *  9. The twelve Practice only games of 27 Dec 2026: nothing of theirs but the small tile is in the download, and opening one
+ *     keeps every file of it, and only of it.
  */
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 
 import { PUZZLE_TYPES, isRetired } from "../src/lib/duel/catalogue";
-import { LAZY_MEDIA_DIRS, MEDIA_DIRS, isLazyMedia, keepPublicFile } from "../src/lib/offline/assets";
+import { KEPT_ONCE_OPENED, LAZY_MEDIA_DIRS, MEDIA_DIRS, isLazyMedia, keepPublicFile, openedGameOf } from "../src/lib/offline/assets";
 import { ONLINE_ONLY_TYPES } from "../src/lib/offline/offlineStatus";
 import { offlineWorkerSource, onlineOnlySounds } from "../src/lib/offline/swPlugin";
 import { isLoadFailure } from "../src/lib/three/gate";
@@ -113,11 +115,12 @@ function phone() {
       return body;
     };
     const fill = () => new Promise<{ complete: boolean }>((resolve) => void run("message", { data: { type: "FILL" }, ports: [{ postMessage: resolve }] }));
+    const keep = (game: string) => run("message", { data: { type: "KEEP_GAME", game }, ports: [] });
     const install = async () => {
       await run("install");
       await run("activate");
     };
-    return { get, fill, install };
+    return { get, fill, install, keep };
   };
   return { stores, state, server, fetched, boot };
 }
@@ -177,6 +180,32 @@ const v = (body: string) => sha(body).slice(0, 10);
   const offlineGames = new Set<string>(PUZZLE_TYPES.filter((t) => !ONLINE_ONLY_TYPES.has(t) && !isRetired(t)));
   const held = online.filter((u) => offlineGames.has(/^\/sounds\/([a-z0-9]+)[._]/.exec(u)?.[1] ?? ""));
   check(held.length === 0, `no offline game's own sound waits (${held.join(", ")})`);
+}
+
+// 9. The games kept a whole game at a time, once opened.
+{
+  const p = phone();
+  site(p, "b1");
+  const own = ["/action/stampede/sky.webp", "/action/stampede/sky-loss.webp", "/sounds/stampede.gate.mp3", "/sounds/music_stampede.mp3"];
+  const other = ["/number/blowfirst/cut.webp", "/action/fragile/hall.webp"];
+  for (const path of [...own, ...other, "/tiles/stampede.webp"]) p.server.set(path, path);
+  const sw = p.boot("b1");
+  await sw.install();
+  check([...own, ...other].every((x) => isLazyMedia(x) && !p.fetched.includes(x)) && p.fetched.includes("/tiles/stampede.webp"), "none of the twelve games' pictures, music or sounds is downloaded ahead; the small tile is");
+  p.fetched.length = 0;
+  await sw.keep("stampede");
+  check(own.every((x) => p.fetched.includes(x)) && p.fetched.length === own.length, "opening one keeps all of its files, and no other game's");
+  p.fetched.length = 0;
+  await sw.keep("stampede");
+  await sw.keep("nosuchgame");
+  check(p.fetched.length === 0, "…once");
+  p.state.offline = true;
+  check((await sw.get(`${own[1]}?v=${v(own[1]!)}`)) === own[1], "a picture its first round never showed is there with no signal");
+  const real = readdirSync("public", { recursive: true, encoding: "utf8" }).map((f) => `/${f.replaceAll("\\", "/")}`);
+  for (const game of KEPT_ONCE_OPENED) {
+    if (!(PUZZLE_TYPES as readonly string[]).includes(game)) continue;
+    check(real.some((f) => /\.\w+$/.test(f) && openedGameOf(f) === game), `${game}: its pictures are in a folder named for it, so they wait`);
+  }
 }
 
 // 4. The first build with shared art, on a phone whose last build kept it with its app files.

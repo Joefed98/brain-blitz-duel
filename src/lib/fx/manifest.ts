@@ -1196,7 +1196,7 @@ const ENTRIES = {
   "music_ricochet": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_ricochet.mp3" },
   "music_rooftop": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_steady": { channel: "music", frequency: 0, ms: 0, url: null },
-  "music_swerve": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_swerve": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_swerve.mp3" },
   "music_logic_balltrack": { channel: "music", frequency: 0, ms: 0, url: null },
   // Tempo beatRev 16's own tracks (22 Dec 2026, scripts/tempo-tracks/render.ts): two layers in one file, the band left and the lead right.
   "music_beat_pixelrush": { channel: "music", frequency: 0, ms: 75000, url: "/sounds/music_beat_pixelrush.mp3", volume: 1 },
@@ -2010,8 +2010,8 @@ const ENTRIES = {
   "music_downhill": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_downhill.mp3" },
   // Slipstream: the round plays the arcade bed until its own recording arrives.
   "music_slipstream": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_slipstream.mp3" },
-  // Gold Rush: the round plays the arcade bed until its own recording arrives.
-  "music_goldrush": { channel: "music", frequency: 0, ms: 0, url: null },
+  // Gold Rush: its own track (27 Dec 2026).
+  "music_goldrush": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_goldrush.mp3" },
   // Stampede: the round plays Junction's bed until its own recording arrives.
   "music_stampede": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_minesweeper": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_minesweeper.mp3" },
@@ -2234,9 +2234,11 @@ const ENTRIES = {
   "divide.lost": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "music_divide": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_chargebank.mp3" },
   "music_alleyroll": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_alleyroll.mp3" },
-  // Touchdown and Outpost: their own beds (Joe, 27 Dec 2026).
+  // Touchdown, Outpost, Vertigo and Puck Rush: their own beds (Joe, 27 Dec 2026).
   "music_touchdown": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_touchdown.mp3" },
   "music_outpost": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_outpost.mp3" },
+  "music_vertigo": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_vertigo.mp3" },
+  "music_puckrush": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_puckrush.mp3" },
   // Joe's recordings for the re-themed games (6 Nov 2026, docs/sound-cues/retheme-nov-2026.md): new moments.
   "cross.closeCall": { channel: "effects", frequency: 0, ms: 223, url: "/sounds/cross.closeCall.mp3" },
   "cross.streakUp": { channel: "effects", frequency: 0, ms: 607, url: "/sounds/cross.streakUp.mp3" },

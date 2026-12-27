@@ -32,6 +32,10 @@ Takes and prompts are on the same branch as the sounds, in `docs/sound-cues/revi
 | Flight, take 2 | Outpost (Joe: it fits a strategy game) | `music_outpost.mp3` |
 | Speed race, take 1 | Downhill | `music_downhill.mp3` |
 | Speed race, take 2 | Slipstream | `music_slipstream.mp3` |
+| Swerve, take 1 | Swerve | `music_swerve.mp3` |
+| Swerve, take 2 | Puck Rush | `music_puckrush.mp3` |
+| Vertigo, take 2 | Vertigo | `music_vertigo.mp3` |
+| Vertigo, take 1 | Gold Rush | `music_goldrush.mp3` |
 
-Joe asked for both Joulz takes to be used; which game gets which is Claude's split, and so is Outpost as the strategy game.
-Swerve and Vertigo keep Orbit's track until Joe picks their own.
+Joe asked for both Joulz takes to be used; which game gets which is Claude's split, and so are Outpost as the
+strategy game and Puck Rush and Gold Rush for the takes of Swerve and Vertigo he wanted used in another game.
