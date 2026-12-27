@@ -154,7 +154,7 @@ export function FlipBox() {
         {box.parts.slice(0, 2).map((part, i) => (
           <div key={part.name} style={{ ...text, left: i ? 178 : 18, width: 134, top: i ? 156 : 145 }}>
             <div style={{ color: GOLD, fontWeight: 800, fontSize: 29, lineHeight: "34px", fontVariantNumeric: "tabular-nums" }}>{part.shown ?? "–"}</div>
-            <div style={{ color: PALE, fontWeight: 700, fontSize: 14, lineHeight: "18px" }}>{i ? part.name : cleared}</div>
+            <div style={{ color: PALE, fontWeight: 700, fontSize: 14, lineHeight: "18px" }}>{i ? "Hard passages" : cleared}</div>
           </div>
         ))}
         <p style={{ ...text, left: 82, width: 186, top: 240, margin: 0, color: PALE, fontWeight: 700, fontSize: 15, lineHeight: "20px", minHeight: 20, ...show }}>{words}</p>

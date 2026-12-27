@@ -70,7 +70,7 @@ Stale items marked "fixed" are fixed on `claude/changed-games-guides-dec27`. No 
 | Turntable | ← → turn; "1 pinion" | ← → hold to look, let go to turn; "1 small" |
 | Trail | Expert's size not given; "19 / 26 tiles correct" on every grid | Expert 6 × 6; the grid's own total (18, 19, 27 or 28) |
 | Roofbound | Easy leaves two walls clear at every gate | …at about a third of the gates; higher levels nearly always leave one |
-| Roofbound, results | 40 clean gates read as "30 clean gates"; "Hard passages"; a crash captioned SAVED! with a success sweep | the true count; "Gold landings"; CRASH, and the crash sound alone |
+| Roofbound, results | 40 clean gates read as "30 clean gates"; a crash captioned SAVED! with a success sweep | the true count; CRASH, and the crash sound alone ("Hard passages" on the box stays: Joe signed it) |
 | Swerve | hold the red button to fire | Tap the blue button for the Lance. |
 | The Storm | Lasting pays half, the gold the other half; "On a computer" twice | Lasting pays up to 90, gold up to 90, and taking no hits 20 more; once |
 | Breaker | a charged ball's double; without losing a ball | charged ones more than double; without losing a life |
