@@ -542,8 +542,8 @@ for (const [who, n, shows] of [
   {
     // Changed with Joe's approval, 13 Nov 2026: Diamond is every live star (249 with 83 live games).
     // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 324 with 108 live games; before: 249.
-    // Changed 27 Dec 2026 (the same pre-approval): 321 with 107 live games, Slider retired; before: 324.
-    const NEEDS: Record<string, number> = { amber: 10, "rose-quartz": 20, ruby: 30, jade: 50, amethyst: 75, aquamarine: 100, sapphire: 125, pearl: 150, obsidian: 200, diamond: 321 };
+    // Changed 27 Dec 2026 (the same pre-approval): 321 with 107 live games, Slider retired; before: 324. Then 333 with 111 live games: the new games of 27 Dec 2026.
+    const NEEDS: Record<string, number> = { amber: 10, "rose-quartz": 20, ruby: 30, jade: 50, amethyst: 75, aquamarine: 100, sapphire: 125, pearl: 150, obsidian: 200, diamond: 333 };
     const gems = $$("[data-gems-locked] [data-gem]");
     check(
       gems.length === 10 &&
@@ -740,9 +740,9 @@ for (const [who, n, shows] of [
         /\{progress\?\.stars \?\? 0\}\s*<small>\/\{STAR_TOTAL_MAX\}<\/small>/.test(source) &&
         /ariaLabel=\{progress \? `\$\{starTotalLine\(progress\)\}/.test(source) && /const progress = usePracticeProgress\(\);/.test(source) &&
         // Changed with Joe's approval, 13 Nov 2026: the total is every live game's three stars (83 × 3 = 249).
-        // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 108 × 3 = 324; before: 249. Changed 27 Dec 2026 (the same): 107 × 3 = 321, Slider retired; before: 324.
-        starTotalLine(view) === "21 / 321 stars",
-      "Profile's Mastery stars section shows the server's star total out of 321",
+        // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 108 × 3 = 324; before: 249. Changed 27 Dec 2026 (the same): 107 × 3 = 321, Slider retired; before: 324. Then 111 × 3 = 333: the new games of 27 Dec 2026.
+        starTotalLine(view) === "21 / 333 stars",
+      "Profile's Mastery stars section shows the server's star total out of 333",
     );
   }
   await signIn(1);
