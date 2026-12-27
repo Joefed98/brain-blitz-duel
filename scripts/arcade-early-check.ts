@@ -67,7 +67,8 @@ check(/event: "arcade_run_early"/.test(early) && !/flag/i.test(early.replace(/\/
 check(/props: \{ run_ms: reading\.runMs, played_ms: reading\.playedMs, early_ms: reading\.earlyMs \}/.test(early), "the event carries three numbers only");
 const duel = src("src/lib/duel/duel.functions.ts");
 const submit = duel.slice(duel.indexOf("export const submitAnswerFn"), duel.indexOf("export const", duel.indexOf("export const submitAnswerFn") + 10));
-check(/gradeRoomAnswer\([\s\S]*?noteEarlyArcadeRun\(\{ mode: "room", puzzle, startMs: room\.phase_started_at[\s\S]*?extra: graded\.extra[\s\S]*?insertRoundResult\(client, \{[\s\S]*?\.\.\.resultColumns\(graded\)/.test(submit), "a room's answer is noted after grading, and the stored result is the grade unchanged");
+// Changed 27 Dec 2026 (Joe's standing rule): #1001 keeps the whole grade in `grade` until the run is over, so the note reads grade.graded.extra; before: graded.extra.
+check(/gradeRoomAnswer\([\s\S]*?noteEarlyArcadeRun\(\{ mode: "room", puzzle, startMs: room\.phase_started_at[\s\S]*?extra: grade\.graded\.extra[\s\S]*?insertRoundResult\(client, \{[\s\S]*?\.\.\.resultColumns\(graded\)/.test(submit), "a room's answer is noted after grading, and the stored result is the grade unchanged");
 const practice = src("src/lib/duel/practice.functions.ts");
 check(/gradePracticeRun\([\s\S]*?noteEarlyArcadeRun\(\{ mode: "practice", puzzle, startMs: practiceStartMs\(\{ dealtAt, startAt, nowMs \}\), nowMs, extra:/.test(practice), "a practice run is noted after grading, from the server's start");
 const asyncSrc = src("src/lib/duel/asyncRoom.server.ts");

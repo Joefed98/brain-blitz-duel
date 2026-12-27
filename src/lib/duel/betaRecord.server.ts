@@ -384,7 +384,7 @@ export async function callerUserId(client: Db): Promise<string | null> {
 }
 
 /** The caller for a play that is kept: one who is signed in and can't be read is an error, never "nobody". */
-async function callerOrThrow(client: Db): Promise<string | null> {
+export async function callerOrThrow(client: Db): Promise<string | null> {
   const caller = await readCaller(client);
   if (caller.unread) throw new Error("the caller's sign-in couldn't be read");
   return caller.userId;

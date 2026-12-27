@@ -42,7 +42,7 @@ import {
   type MirrorPlacement,
   type MirrorKind,
 } from "@/lib/duel/types";
-import { playCorrect, playSound, playWrong } from "@/lib/sound";
+import { playCorrect, playSlotOr, playSound, playWrong } from "@/lib/sound";
 
 import {
   directionalChevronPoints,
@@ -696,7 +696,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     const cues: { at: number; play: () => void }[] = [];
     [...verdict.trace.gemsLit].sort((a, b) => (reached.get(a) ?? 0) - (reached.get(b) ?? 0)).forEach((gem, n) => {
       const rate = GEM_RATES[Math.min(n, GEM_RATES.length - 1)];
-      cues.push({ at: reached.get(gem) ?? 0, play: () => playSound("pz_laser_gem", 1, rate, true) });
+      cues.push({ at: reached.get(gem) ?? 0, play: () => playSlotOr("laser.gem", "pz_laser_gem", 1, rate, true, true) });
     });
     for (const cell of splitterCells) if (reached.has(cell)) cues.push({ at: reached.get(cell)!, play: () => playSound("pz_laser_split", 1, 1, true) });
     for (const cue of cues) timers.current.push(window.setTimeout(cue.play, per * cue.at));

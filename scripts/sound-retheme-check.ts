@@ -142,8 +142,8 @@ check(manifest["inkbridge.cloudBounce"]?.url === "/sounds/inkbridge.cloudBounce.
   const sha = createHash("sha256").update(readFileSync("public/sounds/inkbridge.cloudBounce.mp3")).digest("hex");
   check(sha === LEVELLED_HOP_SHA, `inkbridge.cloudBounce.mp3: not the old cross.hop.mp3 (main 48cf4f15, ${OLD_HOP_SHA.slice(0, 8)}) as levelled by the audio audit's fixes`);
 }
-// The slots Joe kept (no new file): unchanged.
-check(manifest["bullseye.thud"]?.url === null && manifest["bullseye.bull"]?.url === null, "bullseye.thud / bullseye.bull: keep their shared sounds");
+// The slots Joe kept (no new file): unchanged. Since his picks of 26 Dec 2026 Flightpath's two have files of their own.
+check(manifest["bullseye.thud"]?.url === "/sounds/bullseye.thud.mp3" && manifest["bullseye.bull"]?.url === "/sounds/bullseye.bull.mp3", "bullseye.thud / bullseye.bull: play the files Joe picked");
 // Changed with Joe's approval, 19 Nov 2026: pipes.flow plays its old sound again (pipes.flow.prev.mp3).
 check(manifest["pipes.flow"]?.url === "/sounds/pipes.flow.prev.mp3", "pipes.flow: keeps its file");
 check(manifest["swing.pteroCatch"]?.url === "/sounds/clayshoot.birdStartle.mp3", "swing.pteroCatch: keeps the library's screech (no new file)");

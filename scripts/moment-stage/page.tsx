@@ -14,7 +14,7 @@ import { foundScene } from "@/components/moments/stage/scenes/found";
 import { handScene } from "@/components/moments/stage/scenes/hand";
 import { leadScene } from "@/components/moments/stage/scenes/lead";
 import { prepareGroup, preparePair, preparePictures } from "@/components/moments/stage/scenes/prepare";
-import { demotionScene, divisionUpScene, forgeScene } from "@/components/moments/stage/scenes/rank";
+import { demotionScene, divisionUpScene, forgeSceneFor } from "@/components/moments/stage/scenes/rank";
 import { sealScene } from "@/components/moments/stage/scenes/seal";
 import { startScene, type StartRow } from "@/components/moments/stage/scenes/start";
 import { titleScene } from "@/components/moments/stage/scenes/title";
@@ -85,7 +85,7 @@ async function made(): Promise<{ scene: Scene<never>; data: unknown; overlay?: b
       return { scene: foundScene as never, data: { me: seat(0), them: seat(1), line: "Volt II 1,278 v Volt II 1,291" } };
     case "rank": {
       const em = (t: string) => `/identity/emblems/${t}.webp`;
-      return { scene: forgeScene as never, data: { oldEmblem: em("volt"), newEmblem: em("surge"), oldC: "#E2C07A", newC: "#5FE6F5", tier: "Surge", line: "Surge III, Joulz Rating 1,512", before: seat(0, "volt"), after: seat(0, "surge") } };
+      return { scene: forgeSceneFor((q.get("tier") ?? "surge") as never) as never, data: { oldEmblem: em("volt"), newEmblem: em(q.get("tier") ?? "surge"), oldC: "#E2C07A", newC: "#5FE6F5", tier: "Surge", line: "Surge III, Joulz Rating 1,512", before: seat(0, "volt"), after: seat(0, "surge") } };
     }
     default: {
       const up = id === "rank-up";

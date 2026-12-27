@@ -50,7 +50,7 @@ export function hillKingsFixture(): HillKing[] {
 
 export function hillsFixture(): HarnessHills {
   return {
-    boards: { tubes: hillPageFixture("tubes"), pool: hillPageFixture("pool", { hiddenKing: true, meInside: true }), tilt: hillPageFixture("tilt", { empty: true }) },
+    boards: { tubes: hillPageFixture("tubes"), sudoku: { ...hillPageFixture("sudoku"), tried: true }, pool: hillPageFixture("pool", { hiddenKing: true, meInside: true }), tilt: hillPageFixture("tilt", { empty: true }) },
     kings: hillKingsFixture(),
   };
 }

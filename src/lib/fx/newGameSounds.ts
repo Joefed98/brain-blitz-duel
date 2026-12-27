@@ -89,6 +89,12 @@ export const NEW_GAME_SOUND_REPLACES: Readonly<Record<string, readonly string[]>
   "codeword.key": MOVE,
   // The Word overhaul's effects (stage 2, 15 Nov 2026): each stands in for the kit or game sound that moment plays.
   "wordsmith.letter": ["tick"],
+  // Joe's picks of 26 Dec 2026: these five December cues share an older game's recording (scripts/sound-wiring-dec27/).
+  "wordthief.letter": MOVE,
+  "codebreaker.place": MOVE,
+  "codebreaker.lift": MOVE,
+  "queens.cross": MOVE,
+  "queens.clash": MOVE,
   "wordsmith.shuffle": ["move"],
   "wordsmith.word4": ["correct"],
   "wordsmith.word5": ["correct"],

@@ -314,7 +314,8 @@ export async function heartbeat(roomId: string): Promise<Record<string, string> 
   // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
   // The show channel says so itself, and sooner, while this phone has a line to it (live/show/phoneShow.ts).
   if (!showKnowsTv()) setRoomSoundsOnTv(reply?.tv === true);
-  if (reply?.show) void showWantedFor(roomId);
+  if (reply?.show)
+    void showWantedFor(roomId, () => import("@/lib/live/show/show.functions").then(({ showTicketFn }) => () => showTicketFn({ data: { roomId } })));
   return reply?.seen ?? null;
 }
 

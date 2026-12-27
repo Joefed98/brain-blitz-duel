@@ -15,7 +15,7 @@ export const liveTicketFn = createServerFn({ method: "POST" })
     const secret = process.env["LIVE_HMAC_KEY"] ?? "";
     if (!LIVE_FIELD_ENABLED || secret.length < 32) return { ok: false, message: "Live games are off." };
     const { adminDb } = await import("@/lib/data/db.server");
-    const { isRatedRoom } = await import("@/lib/rated/rated.server");
+    const { isRatedRoom, noteSignOfLife } = await import("@/lib/rated/rated.server");
     const { isTournamentRoom } = await import("@/lib/tournaments/tournaments.server");
     const { liveTicketFor } = await import("./ticket.server");
     const { askForSeat } = await import("../attempt/attempt.server");
@@ -23,5 +23,7 @@ export const liveTicketFn = createServerFn({ method: "POST" })
     // The round's terms are fixed by whoever gets here first: the room as it opened the round, or this ask.
     if (!(await askForSeat(client, data.roomId, data.round, context.userId))) return { ok: false, message: "That round is over." };
     const [ranked, tournament] = await Promise.all([isRatedRoom(client, data.roomId), isTournamentRoom(client, data.roomId)]);
-    return liveTicketFor(client, context.userId, data.roomId, data.round, { secret, ranked, tournament, now: Date.now() });
+    const ticket = await liveTicketFor(client, context.userId, data.roomId, data.round, { secret, ranked, tournament, now: Date.now() });
+    if (ticket.ok) await noteSignOfLife(client, { roomId: data.roomId }, context.userId);
+    return ticket;
   });

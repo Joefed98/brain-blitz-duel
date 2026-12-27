@@ -130,7 +130,8 @@ import { flushQueue, provisionalScore, queueRun } from "@/lib/offline/queue";
 import { OPEN_DEAL_TYPES, phoneScores } from "@/config/offlineScoresConfig";
 import { swapScreen } from "@/components/transitions/screenSwap";
 import { HillPanel } from "@/components/leaderboards/Hills";
-import { HILL_LEVEL, HILL_TEXT, hasHill, hillRule, type HillRunOutcome } from "@/lib/leaderboards/hills";
+import { HILL_LEVEL, HILL_TEXT, hasHill, hillRule, ukWeekKey, type HillRunOutcome } from "@/lib/leaderboards/hills";
+import { hillShown, noteHillShown } from "@/lib/leaderboards/hillShown";
 
 /** How long a live deal may take before practice falls back to a saved pack deal (a weak signal underground). */
 const LIVE_DEAL_TIMEOUT_MS = 10_000;
@@ -449,11 +450,12 @@ function PracticeScreen() {
             )
           : null;
       roundStart.current = startToken.current;
+      if (hillRun.current && type && hillRule(type) === "first") noteHillShown(type, ukWeekKey(Date.now()));
       setStartedAt(Date.now());
     };
     setStartedAt(Date.now());
     setStage("puzzle");
-  }, [sealed]);
+  }, [sealed, type]);
   const [offlineRunId, setOfflineRunId] = useState<string | null>(null);
   /** An offline round the phone marked itself (phoneGrade.ts), until the server answers; `sealed`: its answer screen waits. */
   const [waitingRun, setWaitingRun] = useState<{ id: string; sealed: boolean } | null>(null);
@@ -612,7 +614,7 @@ function PracticeScreen() {
       if (isOnline() || exampleMode) {
         live = (again
           ? practiceSameDealFn({ data: again })
-          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillDeal ? { hill: true } : level !== NORMAL ? { level } : {}), ...(next === "beat" && trackRef.current && !exampleMode ? { track: trackRef.current } : {}) } })
+          : practiceGenerateFn({ data: { type: next, example: exampleMode, ...(hillDeal ? { hill: true } : level !== NORMAL ? { level } : {}), ...(hillDeal && hillShown(next, ukWeekKey(Date.now())) ? { shown: true } : {}), ...(next === "beat" && trackRef.current && !exampleMode ? { track: trackRef.current } : {}) } })
         ).then(
           (m) => m as Made,
           () => {
@@ -1421,7 +1423,7 @@ function PracticeScreen() {
             <>
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
               {roundEnd.layer}
-              {checking?.step === "scoring" && !holding ? (
+              {checking?.step === "scoring" && (!holding || roundEnd.waiting) ? (
                 <div role="status" data-practice-scoring="" className="pr-scoring">
                   <LoadingLine label="Checking your score" size={24} />
                 </div>

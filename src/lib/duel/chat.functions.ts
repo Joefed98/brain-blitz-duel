@@ -48,6 +48,12 @@ async function senderRow(_client: Db, roomId: string, userId: string): Promise<S
   return data ?? null;
 }
 
+/** The server has taken this call: in a rated match it counts as its player being there (rated.server.ts). */
+async function signOfLife(roomId: string, userId: string): Promise<void> {
+  const { noteSignOfLife } = await import("@/lib/rated/rated.server");
+  await noteSignOfLife(await admin(), { roomId }, userId);
+}
+
 /** The service-role client for the writes (src/lib/data/db.server.ts). */
 async function admin(): Promise<Db> {
   const { adminDb } = await import("@/lib/data/db.server");
@@ -115,6 +121,7 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
       audience: allowed.audience,
     });
     if (error) return { ok: false as const, message: "Message didn’t send. Try again." };
+    await signOfLife(data.roomId, context.userId);
     return { ok: true as const };
   });
 
@@ -127,6 +134,7 @@ export const roomChatModeFn = createServerFn({ method: "POST" })
     if (!sender || sender.status === "left") return null;
     const { CHAT_MODE_LIMIT, withinRateLimit } = await import("./rateLimit.server");
     if (!(await withinRateLimit(await admin(), context.userId, CHAT_MODE_LIMIT))) return null;
+    await signOfLife(data.roomId, context.userId);
     const { roomChatAudience } = await import("./chatAudience.server");
     const { mode } = await roomChatAudience(await admin(), data.roomId, context.userId, Date.now());
     return { mode };
@@ -176,6 +184,7 @@ async function approveReaction(
 
   const { updatePlayer } = await import("@/lib/data/players.server");
   await updatePlayer(await admin(), sender.id, { last_reaction_at: new Date().toISOString() });
+  await signOfLife(roomId, userId);
   return { ok: true, sender };
 }
 
@@ -243,6 +252,7 @@ export const watchReactionsSentFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sender = (await senderRow(context.supabase, data.roomId, context.userId)) as ReactionSender | null;
     if (!sender || sender.status === "left") return { sent: 0 };
+    await signOfLife(data.roomId, context.userId);
     const supabaseAdmin = await admin();
     const { readStoredResultId } = await import("@/lib/data/results.server");
     const { data: own } = await readStoredResultId(supabaseAdmin, data.roomId, sender.player_slot, data.round);
@@ -290,6 +300,7 @@ export const reportMessageFn = createServerFn({ method: "POST" })
       reported_name: message.sender_name,
     }), "report");
     await noteReport(data.roomId, context.userId, message.sender_user_id, reason, filed?.muted === true);
+    await signOfLife(data.roomId, context.userId);
     return { ok: true as const, message: REPORT_THANKS };
   });
 
@@ -329,6 +340,7 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
       reported_name: reported.display_name,
     }), "report");
     await noteReport(data.roomId, context.userId, reported.user_id, data.reason, filed?.muted === true);
+    await signOfLife(data.roomId, context.userId);
     return { ok: true as const, message: REPORT_THANKS };
   });
 
