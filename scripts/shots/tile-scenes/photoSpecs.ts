@@ -116,11 +116,12 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   kakuro: { cut: [8, 205, 374] },
   blowfirst: {
     shot: "easy",
-    size: [390, 620],
-    until: `(() => { const k = [...document.querySelectorAll("[data-blow-socket]")].slice(0, 4); return k.length === 4 && k.every((el) => el.dataset.kind && !el.querySelector(".blw-note")) && (k[0].dataset.hot !== undefined || k[1].dataset.hot !== undefined); })()`,
-    settleMs: 0,
-    hide: ".blw-togo",
-    cut: [0, 120, 390],
+    size: [390, 500],
+    // Four live bombs and an open call: two of them ringed in hazard stripes.
+    until: `(() => { const k = [...document.querySelectorAll("[data-blow-socket]")].slice(0, 4); return k.length === 4 && k.every((el) => el.dataset.kind && el.dataset.fresh === undefined && !el.querySelector(".blw-note")) && k.filter((el) => el.dataset.call === "open").length === 2; })()`,
+    settleMs: 380,
+    hide: ".blw-foot, .blw-ring b",
+    cut: [0, 96, 390],
   },
   // Speed
   numhunt: { size: WIDE, cut: [98, 62, 600] },
@@ -251,7 +252,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   swerve: { cut: [90, 420, 300] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
   vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
-  stampede: { shot: "win", at: 1900, size: SHORT, wide: true, cut: [130, 125, 380] },
+  // The squad astride the line between two gates, a step from them.
+  stampede: { shot: "win", at: 1130, size: SHORT, wide: true, cut: [140, 92, 356] },
   reactor: {
     shot: "win",
     at: 2000,

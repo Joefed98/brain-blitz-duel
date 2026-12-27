@@ -28,6 +28,8 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "pinball:Called ramps": { short: "Called" },
   "circuit:Sparks retained": { short: "Sparks" },
   "chargebank:Clutch banks": { short: "Clutch" },
+  "stampede:Clean passes": { short: "Clean" },
+  "stampede:Men picked up": { short: "Men" },
   "reactor:Electricity generated": { short: "Electricity" },
   "reactor:Systems maintained": { short: "Systems" },
   "divide:Gold beacons": { short: "Gold" },

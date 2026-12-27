@@ -651,7 +651,12 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
     const row = rows[at]!;
     // A wall that was beaten goes down under them as they run on.
     const sink = s.ended ? 0 : ramp(0.78, 1, climb);
-    wall(ctx, v, row, 0.4, sink, { number: String(row.v), colour: lost ? "#ff8a96" : "#ffffff", alpha: lost ? 1 : 1 - ramp(0.2, 0.5, climb) });
+    wall(ctx, v, row, 0.4, sink, lost ? null : { number: String(row.v), colour: "#ffffff", alpha: 1 - ramp(0.2, 0.5, climb) });
+    if (lost) {
+      storm(ctx, v, end ? t : 3);
+      const base = stPoint(v, 0, 0.4);
+      say(ctx, String(row.v), base.x, base.y - 5.13 * base.u, Math.min(64 * v.k, 4.31 * base.u), "#ffe3d4");
+    }
     if (win) evening(ctx, v, end ? t : 3.4);
     const over = !lost;
     if (climb < 0.82 || s.ended) {
@@ -810,15 +815,25 @@ function finishWin(ctx: Ctx, v: StView, t: number): void {
   }
 }
 
-function finishLoss(ctx: Ctx, v: StView, s: StState, t: number): void {
+/** A lost run's storm: red dust shuts out the sun. Painted before the squad and the wall's number, so both still read. */
+function storm(ctx: Ctx, v: StView, t: number): void {
   const a = ramp(0.2, 1.2, t);
-  actionGlow(ctx, v.W / 2, v.oy - 60 * v.k, 270 * v.k, RED, 0.3 * a);
+  if (a <= 0) return;
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
-  ctx.globalAlpha = 0.4 * a;
-  ctx.fillStyle = "#e87a5a";
+  ctx.globalAlpha = 0.82 * a;
+  const dim = ctx.createLinearGradient(0, 0, 0, v.H);
+  dim.addColorStop(0, "#d06a50");
+  dim.addColorStop(0.55, "#b8604e");
+  dim.addColorStop(1, "#6a3a36");
+  ctx.fillStyle = dim;
   ctx.fillRect(0, 0, v.W, v.H + 200);
   ctx.restore();
+  actionGlow(ctx, v.W / 2, v.oy - 40 * v.k, 230 * v.k, "#ff5a2a", 0.3 * a);
+}
+
+function finishLoss(ctx: Ctx, v: StView, s: StState, t: number): void {
+  const a = ramp(0.2, 1.2, t);
   for (let k = 0; k < 7; k++) {
     const p = clamp01((t - 0.5 - k * 0.12) / 2.4);
     if (p <= 0) continue;
