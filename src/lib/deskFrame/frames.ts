@@ -91,6 +91,7 @@ const OWN_FRAMES: Partial<Record<PuzzleType, DeskFrameSpec>> = {
 /** Key lines the side board words its own way, for games in their family's frame. */
 const KEYS: Partial<Record<PuzzleType, DeskFrameSpec["keys"]>> = {
   sprint: [[["←", "→"], "Left, right"], [["Space"], "Jump"], [["↓"], "Dip"]],
+  tightfit: [[["←", "→", "↑", "↓"], "Turn"], [["Q", "E"], "Spin"], [["Space"], "Hold to charge"]],
 };
 
 /** Puzzles whose board prints the signed figures itself (counts.ts): their goal line's progress is left out, as it is on a phone. */
@@ -117,7 +118,7 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 682, "freekick"],
   [360 / 680, "clayshoot"],
   [360 / 640, "landing"],
-  [390 / 700, "onematch tightfit"],
+  [390 / 640, "onematch tightfit"],
   [344 / 646, "bubble"],
   [420 / 784, "breaker rally"],
   [480 / 844, "swing"],
