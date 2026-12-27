@@ -167,6 +167,8 @@ export interface SearchProgress {
   recordedAfterMs: number;
   /** Past that, no recorded run fits (a new game version's first days): only a live player can come. */
   noRecorded?: boolean;
+  /** The last questions went unanswered: still trying. */
+  reconnecting?: boolean;
 }
 
 export interface RatedGame {
@@ -239,7 +241,12 @@ export interface RatedResult {
   tierHeld?: boolean;
 }
 
-export type Refused = { ok: false; message: string };
+export type Refused = {
+  ok: false;
+  message: string;
+  /** The search ended because nobody was free: nothing went wrong, and nothing was played or counted. */
+  nobody?: true;
+};
 export type RematchAnswer = { state: "waiting" } | { state: "agreed"; match: RatedMatch } | { state: "closed" };
 
 /** The live header's opponent score (W3b's ratedOpponentScoreFn). */

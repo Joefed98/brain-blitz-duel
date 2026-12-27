@@ -159,7 +159,7 @@ function ProfileScreen() {
     ...(showRatedWins && rated
       ? [{ key: "rated", icon: "tournaments" as const, label: "Rated wins", sub: `${rated.wins} of ${rated.played} matches`, open: () => goToTab(router, "profile", "tournaments") }]
       : []),
-    { key: "matches", icon: "history", label: "Recent matches", open: () => show("matches") },
+    { key: "matches", icon: "history", label: "Recent matches", sub: "Rooms finished on this phone", open: () => show("matches") },
     ...(noBadges ? [{ key: "badges", icon: "star" as const, label: "Badges", open: () => push("/badges") }] : []),
     { key: "collection", icon: "shirt", label: "Your collection", open: openCustomise },
     { key: "help", icon: "help", label: "Help and support", open: () => setHelp(true) },
@@ -304,14 +304,14 @@ function ProfileScreen() {
                   layout="card"
                   gold
                   title="No games yet"
-                  body="Your games and results show up here."
-                  action={{ label: "Start playing", onClick: () => goToTab(router, "profile", "play") }}
+                  body="Rooms you finish on this phone show up here. Practice and the Dailies have their own pages."
+                  action={{ label: "Play in a room", onClick: () => push("/rooms") }}
                 />
               </section>
             ) : null}
             {view === "matches" && history.length > 0 ? (
               <section aria-label="Recent matches" className="pf-section" data-profile-history>
-                <SectionHeader title="Recent matches" />
+                <SectionHeader title="Recent matches" right={<span className="jz-meta-line">On this phone</span>} />
                 <ul className="jz-panel">
                   {history.slice(0, 10).map((r) => (
                     <li key={r.key} data-recent-room={r.code} data-icon="place" className="jz-row">

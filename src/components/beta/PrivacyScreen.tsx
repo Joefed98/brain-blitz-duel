@@ -2,7 +2,7 @@
  * The privacy page (/privacy, 27 Dec 2026), in plain English and taken from what the code does: what is collected, who sees
  * it, how long it is kept and how deletion works. A DRAFT for Joe's adviser, and it says so at the top; not legal advice.
  * A change to what is stored, shown, kept or deleted changes the matching line here (the source of each is in
- * docs/privacy-draft.md, and scripts/privacy-page-check.ts holds the periods to the code).
+ * docs/privacy-draft.md, and scripts/stranger-fixes-check.ts holds the periods to the code).
  */
 import type { ReactNode } from "react";
 
@@ -20,7 +20,7 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
   );
 }
 
-/** The periods the page states, each held to the code by privacy-page-check. */
+/** The periods the page states, each held to the code by stranger-fixes-check. */
 export const PRIVACY_PERIODS = {
   chat: "90 days",
   reports: "2 years",

@@ -77,6 +77,9 @@
   flex-direction: column;
   gap: var(--jz-space-8);
 }
+.acct-notice {
+  margin-bottom: var(--jz-space-16);
+}
 .acct-error {
   margin: 0;
   color: var(--jz-loss-text);

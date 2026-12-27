@@ -23,6 +23,11 @@ export async function ensureSession(): Promise<string> {
   if (existing) return existing;
 
   pending ??= (async () => {
+    // The guest this phone was before it signed in to an account (lib/account/keptGuest.ts), if it was one: never a new
+    // guest in their place, unless the server has ended their sign-in.
+    const { resumeKeptGuest } = await import("@/lib/account/keptGuest");
+    const resumed = await resumeKeptGuest((tokens) => supabase.auth.setSession(tokens));
+    if (resumed) return resumed;
     // Safety (10 Nov 2026, docs/moderation.md): with Turnstile on, Supabase Auth's captcha protection checks this
     // token before it makes the guest. Off (no site key): no token, exactly as before.
     const { getTurnstileToken, turnstileEnabled } = await import("@/lib/safety/turnstile");

@@ -9,7 +9,7 @@ import { useState } from "react";
 import { Button } from "@/design/components";
 import { useDialogMotion } from "@/design/motion";
 import type { NameplatePlayer } from "@/design/identity";
-import { REPORT_REASON_LABELS, REPORT_REASONS, REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
+import { REPORT_REASON_LABELS, REPORT_HELP, REPORT_REASONS, REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
 
 import { RoomFullCard } from "./RoomPlayer";
 
@@ -87,6 +87,7 @@ export function ReportSheet({ name, onReport, onClose, player }: ReportSheetProp
         ) : (
           <>
             <ReportReasons onPick={pick} />
+            <p className="px-3 py-2 text-xs text-muted-foreground">{REPORT_HELP}</p>
             <Button variant="quiet" block data-report-cancel onClick={onClose} className="justify-start">
               Cancel
             </Button>

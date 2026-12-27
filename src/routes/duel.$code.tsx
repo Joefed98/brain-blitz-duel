@@ -1736,6 +1736,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             onRemove={(slot) => void removePlayer(duel.id, slot)}
             locked={!!duel.join_lock}
             onUnlock={() => void lockRoom(duel.id, false).catch(() => undefined)}
+            onLock={() => void lockRoom(duel.id, true).catch(() => undefined)}
             onMuteForEveryone={(slot, muted) => void setPlayerMuted(duel.id, slot, muted)}
             looks={looks}
             allPlayers={players}

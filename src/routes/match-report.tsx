@@ -41,24 +41,34 @@ function MatchReportRoute() {
   const open = useRatedPlayOpen();
   const [now] = useState(() => Date.now());
   /** Undefined while it loads; null when there is no report to show. */
-  const [result, setResult] = useState<RatedResult | null | undefined>(undefined);
+  const [result, setResult] = useState<RatedResult | null | "failed" | undefined>(undefined);
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     let live = true;
     setResult(undefined);
     void (async () => {
-      const backend = match ? await backendNow() : null;
-      const r = backend ? await backend.result(match!).catch(() => null) : null;
-      if (live) setResult(r && !isAborted(r) ? r : null);
+      // A read that failed is not "there is no report": it says so and can be asked again.
+      const r = match
+        ? await backendNow()
+            .then((backend) => (backend ? backend.result(match) : null))
+            .catch(() => "failed" as const)
+        : null;
+      if (live) setResult(r === "failed" ? r : r && !isAborted(r) ? r : null);
     })();
     return () => {
       live = false;
     };
-  }, [match]);
+  }, [match, asked]);
   const back = () => backOrHome(router as never, "/career");
   return (
     <PhoneShell skin="profile" bare results slate>
       {result === undefined ? (
         <SkeletonPage label="Loading the match report" rows={5} />
+      ) : result === "failed" ? (
+        <div className="cr-page" data-match-report="failed">
+          <CareerHead title="Match report" onBack={back} />
+          <EmptyState layout="card" title="Couldn’t load the report" body="The match is safe. Check your connection and try again." action={{ label: "Try again", onClick: () => setAsked((n) => n + 1) }} />
+        </div>
       ) : result === null ? (
         <div className="cr-page" data-match-report="none">
           <CareerHead title="Match report" onBack={back} />

@@ -66,7 +66,9 @@ export type RatedScreenKey =
   | "result-not-rated"
   // The radar (25 Dec 2026): a search played through (window.__harnessRadar), and one the server couldn't finish.
   | "radar"
-  | "radar-failed";
+  | "radar-failed"
+  // A search that found nobody (27 Dec 2026).
+  | "radar-nobody";
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
@@ -259,6 +261,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   "searching-no-recorded": () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 12_000, range: 80, recordedAfterMs: 8000, noRecorded: true }} onCancel={noop} />,
   radar: () => <RadarFixture />,
   "radar-failed": () => <SearchFailed me={SHEET_ME} message="Couldn’t find a match. Try again." onRetry={noop} onHome={noop} />,
+  "radar-nobody": () => <SearchFailed me={SHEET_ME} message="Nobody your level is searching at the moment." onRetry={noop} onHome={noop} nobody={{ onDaily: noop, onPractice: noop }} />,
   found: () => (
     <>
       <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />

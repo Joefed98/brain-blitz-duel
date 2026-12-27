@@ -16,6 +16,7 @@ import { GameColumnLayout } from "@/components/puzzles/gameColumn";
 import { usePuzzleHaptics } from "@/components/puzzles/usePuzzleHaptics";
 import { usePuzzleRejections } from "@/components/puzzles/usePuzzleRejections";
 import { AppTabBar, type AppTab } from "@/components/app/AppTabBar";
+import { DeletionNotice } from "@/components/account/DeletionNotice";
 import { SaveProgressSlot } from "@/components/account/SaveProgressSlot";
 import { NotificationAskSlot } from "@/components/push/NotificationAskSlot";
 import { BadgeMoment } from "@/components/badges/BadgeMoment";
@@ -846,6 +847,8 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
         ) : null}
         {/* Offline practice: the slim banner, drawn only while <html data-offline> is set (never on a game screen). */}
         {gameScreen ? null : <OfflineBanner />}
+        {/* An account waiting to be deleted: when, and the button that keeps it (tab pages only). */}
+        {tabs && !gameScreen ? <DeletionNotice /> : null}
         {desktop && tabPage && tabs !== "profile" && tabs !== "shop" ? <BannerSlot page={tabs as "play" | "practice" | "tournaments"} /> : null}
         <DesktopPresentation.Provider value={presentation}>
           {framePlay ? <GameFrameShell.Provider value={{ type: gameType, arcade: arcadeScreen, topAction }}>{children}</GameFrameShell.Provider> : children}

@@ -891,7 +891,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // Settings → Account from window.__harnessAccount, or the save-your-progress sheet / pop-up over Profile.
   account: () => {
     const settings = (window as unknown as { __harnessAccount?: Parameters<typeof AccountSettings>[0]["account"] }).__harnessAccount;
-    if (settings) return <AccountSettings account={settings} onBack={() => undefined} />;
+    if (settings) return <AccountSettings account={settings} onBack={() => undefined} onDeleted={() => undefined} />;
     return <SignUpFlow start="signin" account={{ kind: "guest", userId: null }} onDone={() => undefined} />;
   },
   // The leaderboards (wave 4 W4a): the screens as their routes draw them, for an account (a guest with

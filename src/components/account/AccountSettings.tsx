@@ -1,7 +1,8 @@
 /**
  * Settings → Account (wave 1 sign-up screens): the username (change it, and when the next change is allowed), the
  * email, the country (a picker; set quietly from the phone's region at sign-up), sign out, and delete account (a
- * two-step confirm: the account and its data are removed after 30 days; signing back in within 30 days cancels).
+ * two-step confirm that says what goes, what stays and the date; within 30 days, signing in and tapping "Keep my
+ * account" cancels it, and signing in alone does not). An account waiting to be deleted says so here, with that button.
  * Every rule is the server's (account.functions.ts); the country goes through the phone's RLS write
  * (profileReads.ts updateOwnProfileSettings).
  */
@@ -13,7 +14,7 @@ import { BoardVisibilitySetting } from "@/components/leaderboards/LeaderboardScr
 import { Captain } from "@/design/art";
 import { Button, Icon, Input, Panel, Row } from "@/design/components";
 import type { AccountView } from "@/lib/account/account.server";
-import { setAccount, signOutAccount } from "@/lib/account/accountApi";
+import { keepAccount, NOT_KEPT, setAccount, signOutAccount } from "@/lib/account/accountApi";
 import { COUNTRY_CODES } from "@/lib/account/country";
 import { renameWaitMessage, type RenameAllowance } from "@/lib/account/usernameRules";
 import { USERNAME_MAX } from "@/lib/names/username";
@@ -23,6 +24,9 @@ import { AccountHead, FOUNDING_BADGE_URL, NameSuggestions, playerNumberText, Use
 import { dayText } from "./SignUpFlow";
 
 const NOT_SIGNED_OUT = "Couldn’t sign out on this phone. Try again.";
+/** The server's own wait (account.server.ts DELETION_GRACE_DAYS), for the date shown before anything is asked for. */
+export const DELETION_DAYS = 30;
+const deletionDay = () => dayText(new Date(Date.now() + DELETION_DAYS * 86_400_000).toISOString());
 
 function renameLine(rename: RenameAllowance): string {
   if ("nextAt" in rename) return renameWaitMessage(rename.nextAt);
@@ -69,6 +73,9 @@ export function AccountSection({
   const [country, setCountry] = useState(account.country ?? "");
   const [countrySaved, setCountrySaved] = useState(false);
   const [confirm, setConfirm] = useState<0 | 1 | 2>(0);
+  // It was waiting to be deleted when this opened, and isn't any more.
+  const [wasLeaving] = useState(!!account.deletion);
+  const kept = wasLeaving && !account.deletion;
   const check = useUsernameCheck(draft, account.username);
   const countries = useMemo(countryOptions, []);
 
@@ -123,7 +130,12 @@ export function AccountSection({
         setError(res.message);
         return;
       }
-      if (!(await signOutAccount())) return setError(NOT_SIGNED_OUT);
+      if (!(await signOutAccount())) {
+        // Booked all the same: the account says so, with the way to keep it.
+        setConfirm(0);
+        setAccount({ ...account, deletion: { requestedAt: new Date().toISOString(), purgeAt: res.purgeAt } }, account.email);
+        return setError(`Your account will be deleted on ${dayText(res.purgeAt)}, but this phone couldn’t sign out. Try Sign out again.`);
+      }
       onDeleted(res.purgeAt);
     } catch {
       setError("Something went wrong. Try again.");
@@ -134,6 +146,12 @@ export function AccountSection({
 
   return (
     <div className="st-stack" data-account-section>
+      {account.deletion ? <DeletionPanel username={account.username} purgeAt={account.deletion.purgeAt} /> : null}
+      {kept ? (
+        <p className="acct-lede" role="status" data-account-kept>
+          Your account won’t be deleted. Nothing was removed.
+        </p>
+      ) : null}
       <Panel>
         <Row
           data-account-row="player"
@@ -198,7 +216,7 @@ export function AccountSection({
         <label htmlFor="account-country" className="jz-row st-select-row" data-account-row="country">
           <span className="jz-row-text">
             <span className="jz-row-title">Country</span>
-            <FitText className="jz-row-sub">{countrySaved ? "Saved. Only you see it." : "Only you see it."}</FitText>
+            <FitText className="jz-row-sub">{countrySaved ? "Saved" : "For your country’s leaderboard"}</FitText>
           </span>
           <select id="account-country" className="st-select" value={country} onChange={(e) => void saveCountry(e.target.value)}>
             <option value="">Not set</option>
@@ -213,7 +231,7 @@ export function AccountSection({
 
       {/* Wave 4 W4a (docs/leaderboards.md): adults shown by default, under-18s hidden by default. */}
       <div data-account-boards>
-        <BoardVisibilitySetting />
+        <BoardVisibilitySetting key={account.deletion ? "leaving" : "staying"} />
       </div>
 
       {error && !editing ? <p className="acct-error" role="alert">{error}</p> : null}
@@ -233,7 +251,7 @@ export function AccountSection({
             else setError(NOT_SIGNED_OUT);
           }}
         />
-        {confirm === 0 ? (
+        {account.deletion ? null : confirm === 0 ? (
           <Row as="button" data-account-delete className="st-danger" title="Delete account" onClick={() => setConfirm(1)} />
         ) : (
           <div className="jz-row st-edit" data-account-delete-confirm={confirm}>
@@ -241,8 +259,8 @@ export function AccountSection({
               <p className="jz-row-title">{confirm === 1 ? "Delete your account?" : "Are you sure?"}</p>
               <p className="jz-row-sub" data-wrap-ok>
                 {confirm === 1
-                  ? "Your account and its data are removed after 30 days. Sign back in within 30 days to cancel."
-                  : `${account.username}, your games and your player number go for good after 30 days.`}
+                  ? "You’ll be signed out everywhere and hidden from other players straight away. After 30 days your email, birthday, username, player number, friends, chat, coins, items, ratings and progress are removed for good. Rooms you played keep their scores, under “Deleted player”."
+                  : `${account.username} will be deleted on ${deletionDay()}. To keep it, sign in with this email before then and tap Keep my account. Signing in on its own doesn’t stop it.`}
               </p>
               <div className="acct-popup-row">
                 <Button variant="secondary" size={48} onClick={() => setConfirm(0)}>
@@ -267,6 +285,38 @@ export function AccountSection({
   );
 }
 
+/** An account waiting to be deleted: when, and the one button that stops it. */
+export function DeletionPanel({ username, purgeAt, gold = true }: { username: string; purgeAt: string; /** Off where the screen has its own gold button. */ gold?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <Panel pad className="acct-field" data-account-deletion>
+      <p className="jz-row-title" data-wrap-ok>{`${username} will be deleted on ${dayText(purgeAt)}`}</p>
+      <p className="acct-hint">Being signed in doesn’t stop it. Keep it, and nothing is removed.</p>
+      {failed ? (
+        <p className="acct-error" role="alert">
+          {NOT_KEPT}
+        </p>
+      ) : null}
+      <Button
+        variant={gold ? "gold" : "secondary"}
+        size={52}
+        block
+        loading={busy}
+        data-account-keep
+        onClick={async () => {
+          setBusy(true);
+          setFailed(false);
+          setFailed(!(await keepAccount()));
+          setBusy(false);
+        }}
+      >
+        Keep my account
+      </Button>
+    </Panel>
+  );
+}
+
 /** "Your account will be deleted": shown once the deletion is requested (the player is a guest again). */
 export function AccountDeleted({ purgeAt, onBack }: { purgeAt: string; onBack: () => void }) {
   return (
@@ -277,7 +327,7 @@ export function AccountDeleted({ purgeAt, onBack }: { purgeAt: string; onBack: (
         <div className="acct-centre">
           <Captain pose="ready" size={96} />
           <h1 className="acct-h1" data-wrap-ok>Your account will be deleted</h1>
-          <p className="acct-lede">{`It’s removed on ${dayText(purgeAt)}. Sign back in before then to keep it. You’re playing as a guest now.`}</p>
+          <p className="acct-lede">{`It’s removed for good on ${dayText(purgeAt)}. Changed your mind? Before then, sign in with the same email and tap Keep my account. You’re playing as a guest now.`}</p>
         </div>
         <div className="acct-grow" />
         <Button variant="gold" size={58} block onClick={onBack}>
@@ -289,14 +339,12 @@ export function AccountDeleted({ purgeAt, onBack }: { purgeAt: string; onBack: (
 }
 
 /** /account for a signed-in player: the Account section on its own page (Settings draws the same section). */
-export function AccountSettings({ account, onBack }: { account: AccountView & { email: string | null }; onBack: () => void }) {
-  const [deleted, setDeleted] = useState<string | null>(null);
-  if (deleted) return <AccountDeleted purgeAt={deleted} onBack={() => window.location.replace("/")} />;
+export function AccountSettings({ account, onBack, onDeleted }: { account: AccountView & { email: string | null }; onBack: () => void; /** The page keeps the date: this screen goes with the sign-out. */ onDeleted: (purgeAt: string) => void }) {
   return (
     <PhoneShell bare skin="profile">
       <div className="acct-page" data-account-screen="settings">
         <AccountHead title="Account" onBack={onBack} />
-        <AccountSection account={account} onSignedOut={() => window.location.replace("/settings")} onDeleted={setDeleted} />
+        <AccountSection account={account} onSignedOut={() => window.location.replace("/settings")} onDeleted={onDeleted} />
       </div>
     </PhoneShell>
   );

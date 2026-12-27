@@ -14,7 +14,8 @@
  *   1. guestProgressFn()            what stays behind on the guest id, for the warning (rememberLeftGuest keeps the id)
  *   2. sendSignInEmail(email)       never creates a user
  *   3. verifyEmailCode(email, code, "sign-in"), then noteSignInFn({ method: "email" })
- *   The guest's rows stay on the guest id and nothing moves.
+ *   The guest's rows stay on the guest id and nothing moves; the guest's sign-in is kept on the phone (keptGuest.ts),
+ *   so signing out makes the phone that guest again.
  *
  * Google (behind GOOGLE_SIGN_IN_ENABLED) links to the guest with linkIdentity, or signs in with signInWithOAuth.
  * Apple (APPLE_SIGN_IN_ENABLED) the same. Both switches are off.
@@ -126,13 +127,19 @@ export async function verifyEmailCode(
   const c = client ?? (await browserClient());
   const token = code.replace(/\s+/g, "");
   if (!/^\d{6}$/.test(token)) return fail("bad-code");
+  // Signing in replaces the guest on this phone: who they were is read first, and kept once it has worked (keptGuest.ts).
+  const { guestSignedIn, keepGuest } = await import("./keptGuest");
+  const guest = mode === "sign-in" ? guestSignedIn() : null;
   const { data, error } = await c.auth.verifyOtp({
     email: email.trim(),
     token,
     type: mode === "sign-up" ? "email_change" : "email",
   });
   const outcome = authOutcome(error);
-  return outcome.ok ? { ok: true, userId: data.user?.id ?? data.session?.user?.id } : outcome;
+  if (!outcome.ok) return outcome;
+  const userId = data.user?.id ?? data.session?.user?.id;
+  if (guest && userId && guest.id !== userId) keepGuest(guest);
+  return { ok: true, userId };
 }
 
 /** Google: links to the guest ("sign-up", same id) or signs in to an existing account. Off until switched on. */
