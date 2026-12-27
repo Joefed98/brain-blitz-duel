@@ -49,7 +49,8 @@ has used them, never fetched ahead (`LAZY_MEDIA_DIRS` in `assets.ts`, `onlineOnl
   `public/cosmetics/` is games' own 2D art and stays), and Letterfall's words;
 - the Captain of a room's last moment (`public/captain/`);
 - the sounds and music only rooms, online-only games, retired games or a screen that needs a signal (rated, the shop, the
-  pass, tournaments, results) play.
+  pass, tournaments, results) play;
+- the ten game tracks of 27 Dec 2026 (`PLAYED_MUSIC` in `assets.ts`, 8.4 MB).
 
 It is now about 49 MB fetched and 63 MB kept. The rest of the room is each game's own music (about 9 MB of it is
 still fetched ahead, for games whose music did not come from Lovable).

@@ -20,14 +20,14 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
 | game event | 148 | 0 | 1283 | 1431 |
-| music | 7 | 0 | 136 | 143 |
+| music | 5 | 0 | 140 | 145 |
 | success sting | 431 | 0 | 111 | 542 |
 | UI tap | 3 | 0 | 73 | 76 |
 | fail sting | 2 | 0 | 104 | 106 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 591 | 1 | 2020 | 2612 |
+| **all** | 589 | 1 | 2024 | 2614 |
 
 ## Silent and placeholder cues
 
@@ -880,7 +880,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.goldrush` | Gold Rush (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_goldrush` |
 | `goldrush.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `goldrush.finish.win` |
 | `goldrush.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `goldrush.finish.loss` |
 | `goldrush.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `goldrush.box` |
@@ -1122,7 +1121,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.swerve` | Swerve (retired, practice): none |  | loop | silent | none | 60000 | music | `music_swerve` |
 | `swerve.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swerve.finish.win` |
 | `swerve.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swerve.finish.loss` |
 | `swerve.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `swerve.box` |
@@ -1363,7 +1361,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Free Cell | arcade | yes | music_freecell | `music_freecell` |
 | Full House | arcade | practice only | music_pokersquares | `music_pokersquares` |
 | Gemstone | arcade | yes | music_matchup | `music_matchup` |
-| Gold Rush | arcade | yes | **none** | `music_goldrush` |
+| Gold Rush | arcade | yes | music_goldrush | `music_goldrush` |
 | Golf Solitaire | arcade | practice only | music_golfsol | `music_golfsol` |
 | Grappler | arcade | yes | music_swing | `music_swing` |
 | High Rise | arcade | yes | music_skyline | `music_skyline` |
@@ -1380,7 +1378,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Orbit | arcade | yes | music_orbit | `music_orbit` |
 | Outpost | arcade | yes | music_outpost | `music_outpost` |
 | Pinball | arcade | yes | music_pinball | `music_pinball` |
-| Puck Rush | arcade | yes | **none** | `music_puckrush` |
+| Puck Rush | arcade | yes | music_puckrush | `music_puckrush` |
 | Rainbow Bridge | arcade | yes | music_inkbridge | `music_inkbridge` |
 | Rally | arcade | yes | music_rally | `music_rally` |
 | Ringer | arcade | yes | music_alleyroll | `music_alleyroll` |
@@ -1393,7 +1391,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
-| Swerve | arcade | yes | **none** | `music_swerve` |
+| Swerve | arcade | yes | music_swerve | `music_swerve` |
 | Swish | arcade | yes | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
 | The Divide | arcade | yes | music_divide | `music_divide` |
@@ -1403,7 +1401,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
 | Top Bins | arcade | yes | music_freekick | `music_freekick` |
 | Touchdown | arcade | yes | music_touchdown | `music_touchdown` |
-| Vertigo | arcade | yes | **none** | `music_vertigo` |
+| Vertigo | arcade | yes | music_vertigo | `music_vertigo` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 
 ## Recorded cues
@@ -3189,6 +3187,7 @@ Grouped by game or screen.
 | `goldrush.escape` | Gold Rush: The win finish: out by the ladder (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `goldrush.escape` |
 | `goldrush.crush` | Gold Rush: The loss finish: crushed by a rock (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `goldrush.crush` | 528 | game event | `goldrush.crush` |
 | `goldrush.lampOut` | Gold Rush: The loss finish: the lamp, the lives or the clock run out (a library stand-in until Joe's recording) [goldrush.md] |  | 0–1 | recorded sound | `goldrush.lampOut` | 800 | game event | `goldrush.lampOut` |
+| `music.goldrush` | Gold Rush: music_goldrush (music_goldrush.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_goldrush` | 57600 | music | `music_goldrush` |
 
 ### Golf Solitaire
 
@@ -3533,6 +3532,7 @@ Grouped by game or screen.
 | `puckrush.goal` | Puck Rush: A goal (with a success haptic) [arcade.md] |  | 0–12 | recorded sound | `puckrush.goal` | 700 | game event | `puckrush.goal` |
 | `puckrush.beat` | Puck Rush: The goal beat the keeper's read (off a bank or a curl) [arcade.md] |  | 0–12 | recorded sound | `puckrush.beat` | 600 | game event | `puckrush.beat` |
 | `puckrush.buzzer` | Puck Rush: Time up before the target [arcade.md] |  | 0–1 | recorded sound | `arc_fair_thud` (shared) | 600 | game event | `puckrush.buzzer` |
+| `music.puckrush` | Puck Rush: music_puckrush (music_puckrush.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_puckrush` | 54000 | music | `music_puckrush` |
 | `puckrush.glide` | Puck Rush [puck-rush.md] |  | 5–40 (per move) | recorded sound | `puckrush.glide` | loop | game event | `puckrush.glide` |
 
 ### Rainbow Bridge
@@ -3746,6 +3746,7 @@ Grouped by game or screen.
 | `swerve.shieldHit` | Swerve: The shield takes a hit [arcade.md] |  | 0–3 | recorded sound | `swerve.shieldHit` | 300 | game event | `swerve.shieldHit` |
 | `swerve.hullBreached` | Swerve: The hull breached: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `swerve.hullBreached` |
 | `swerve.cleanRun` | Swerve: Through the field without a scratch [arcade.md] |  | 0–1 | recorded sound | `arc_fair_sting` (shared) | 500 | game event | `swerve.cleanRun` |
+| `music.swerve` | Swerve (arcade, Action): music_swerve (music_swerve.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_swerve` | 54000 | music | `music_swerve` |
 
 ### Swish
 
@@ -3923,6 +3924,7 @@ Grouped by game or screen.
 | `vertigo.cell` | Vertigo: A boost cell filled on an edge strip [arcade.md] |  | 0–3 | recorded sound | `vertigo.cell` | 300 | game event | `vertigo.cell` |
 | `vertigo.boost` | Vertigo: A boost fired (with a success haptic) [arcade.md] |  | 0–4 | recorded sound | `vertigo.boost` | 600 | game event | `vertigo.boost` |
 | `vertigo.fall` | Vertigo: The ball goes over the edge (with an impact haptic) [arcade.md] |  | 0–1 | recorded sound | `vertigo.fall` | 700 | game event | `vertigo.fall` |
+| `music.vertigo` | Vertigo (arcade, Action): music_vertigo (music_vertigo.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_vertigo` | 38400 | music | `music_vertigo` |
 | `vertigo.hum` | Vertigo [vertigo.md] |  | 5–40 (per move) | recorded sound | `vertigo.hum` | loop | game event | `vertigo.hum` |
 
 ### Wavefront
@@ -5206,6 +5208,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bastion.dustWind` | effects | `bastion.dustWind` | 4768 |
 | `bastion.stormFire` | effects | `bastion.stormFire` | 4818 |
 | `music_ricochet` | music | `music.ricochet` | loop |
+| `music_swerve` | music | `music.swerve` | loop |
 | `music_beat_pixelrush` | music | `music.beatPixelRush` | 75000 |
 | `music_beat_neonhighway` | music | `music.beatNeonHighway` | 75000 |
 | `music_beat` | music | `music.beat` | 60087 |
@@ -5810,6 +5813,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_racing` | music | `music.racing` | loop |
 | `music_downhill` | music | `music.downhill` | loop |
 | `music_slipstream` | music | `music.slipstream` | loop |
+| `music_goldrush` | music | `music.goldrush` | loop |
 | `music_minesweeper` | music | `music.minesweeper` | loop |
 | `music_freecell` | music | `music.freecell` | loop |
 | `music_mahjong` | music | `music.mahjong` | loop |
@@ -5979,6 +5983,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_alleyroll` | music | `music.alleyroll` | loop |
 | `music_touchdown` | music | `music.touchdown` | loop |
 | `music_outpost` | music | `music.outpost` | loop |
+| `music_vertigo` | music | `music.vertigo` | loop |
+| `music_puckrush` | music | `music.puckrush` | loop |
 | `cross.closeCall` | effects | `cross.closeCall` | 223 |
 | `cross.streakUp` | effects | `cross.streakUp` | 607 |
 | `cross.freighter` | effects | `cross.freighter` | 1350 |

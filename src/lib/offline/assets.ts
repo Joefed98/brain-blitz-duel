@@ -80,10 +80,16 @@ export const EAGER_MEDIA_DIRS = ["identity/captain", "identity/captain-rig"] as 
  */
 const WORN_ART = /^\/cosmetics\/redrawn\/(?:(?:card|frame|nc|emote|cel|fin|se|acc|tile)\d*[.-]|racing\.paint-|game-skin\.)/;
 
-/** Whether `path` is kept only once used: in a lazy folder and not in an eager one. */
+/**
+ * Game music kept once played, as most games' music already is (lazyMediaPaths, swPlugin.ts): the ten tracks of 27 Dec 2026
+ * are 8.4 MB, more than the offline budget has left. A game not opened yet plays offline without its music.
+ */
+const PLAYED_MUSIC = /^\/sounds\/music_(?:storm|chargebank|touchdown|outpost|downhill|slipstream|swerve|vertigo|puckrush|goldrush)\.mp3$/;
+
+/** Whether `path` is kept only once used: in a lazy folder and not in an eager one, worn art or a track above. */
 export function isLazyMedia(path: string): boolean {
   const inDir = (dir: string) => path.startsWith(`/${dir}/`);
-  return WORN_ART.test(path) || (LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir));
+  return WORN_ART.test(path) || PLAYED_MUSIC.test(path) || (LAZY_MEDIA_DIRS.some(inDir) && !EAGER_MEDIA_DIRS.some(inDir));
 }
 
 /**
