@@ -12,7 +12,7 @@ from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}  # "crackle" in the csv is no fault: those sounds are meant to be electric
-INTRO = "<b>Three music tracks, two takes each.</b> They are set to the loudness of the app's other music and play round and round until you tap again, so listen for the join. Every sound effect in waves 1 to 6 is already picked."
+INTRO = "<b>Music for Swerve and Vertigo, two takes each.</b> They are set to the loudness of the app's other music and play round and round until you tap again, so listen for the join. Your picks for the other tracks, and for every sound effect, are saved."
 SHOW = []  # every wave is picked (docs/sound-cues/review-gaps/picks.md)
 MUSIC = json.load(open(os.path.join(HERE, "music.json")))  # the takes music.py made, in review-gaps/music/
 
@@ -232,6 +232,8 @@ def build(share=None):
         if share:
             json.dump(pack, open(os.path.join(share, f"wave{wave}.json"), "w"), indent=0)
     for m in MUSIC:
+        if m.get("picked"):
+            continue
         pack, takes = {}, []
         for n in (1, 2):
             key, path = f"{m['track']}.take{n}", os.path.join(REVIEW, "music", f"{m['track']}.take{n}.mp3")

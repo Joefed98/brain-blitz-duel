@@ -13,13 +13,16 @@ import measure  # noqa: E402
 SR = 44100
 OUT = os.path.join(HERE, "..", "..", "docs", "sound-cues", "review-gaps", "music")
 # Beats a minute and the bars kept: measured (flight's phrases are 4 bars; the race takes fade out after bar 36).
-CUT = {"joulz.1": (128, 32), "joulz.2": (128, 32), "flight.1": (124, 28), "flight.2": (124, 28), "race.1": (150, 36), "race.2": (150, 36)}
+# A third number is the bars left off the start: vertigo.2 opens quietly for 8 bars and fades after 32.
+CUT = {"joulz.1": (128, 32), "joulz.2": (128, 32), "flight.1": (124, 28), "flight.2": (124, 28), "race.1": (150, 36), "race.2": (150, 36),
+       "swerve.1": (160, 36), "swerve.2": (160, 36), "vertigo.1": (150, 36), "vertigo.2": (150, 24, 8)}
 twice = lambda d: np.concatenate([d, d])  # noqa: E731
 for key in sys.argv[2:]:
     track, take = key.split(".")
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(sys.argv[1], f"{track}.take{take}.mp3"), "-f", "f32le", "-ac", "2", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
     x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
-    bpm, bars = CUT[key]
+    bpm, bars, *skip = CUT[key]
+    x = x[round(sum(skip) * 240 / bpm * SR):]
     c = int(0.04 * SR)
     L = min(round(bars * 240 / bpm * SR), len(x) - c)
     y = fix.crossfade_loop(x, L + c, c)

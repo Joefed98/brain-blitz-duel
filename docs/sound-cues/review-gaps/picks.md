@@ -313,3 +313,19 @@ Files are `wave6b/<slot>.take<n>.mp3`. With this, every sound in waves 1 to 6 is
 | Slot | Pick | Joe's note |
 |---|---|---|
 | `ricochet.fallWhistle` | take 2 |  |
+
+## Music (picked 27 Dec 2026)
+
+Files are `music/<track>.take<n>.mp3`. Joe used both takes of every track.
+
+| Track | Take | For | Joe's note |
+|---|---|---|---|
+| `joulz` | take 1 | Charge & Bank, Circuit Duel, The Divide | Both are very good and we should use both - Take 2 is a little more tense than Take 1. (Claude's split.) |
+| `joulz` | take 2 | The Storm, The Reactor | as above |
+| `flight` | take 1 | Touchdown | |
+| `flight` | take 2 | Outpost | fit for a strategy game not a racing game so we should still use it (Claude chose Outpost) |
+| `race` | take 1 | Downhill | |
+| `race` | take 2 | Slipstream | |
+
+Swerve and Vertigo "need their own fast paced, exciting music each styled to their design - Swerve is a space shooter and Vertigo is a
+greeny rolling race": two takes each made (1,800 credits), waiting for his pick.
