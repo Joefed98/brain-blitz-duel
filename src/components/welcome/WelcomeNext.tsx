@@ -1,3 +1,4 @@
+import { emblemRender } from "@/design/art/rewardArt";
 /**
  * The welcome's last screen: "What next?" (signed, 25 Dec 2026). Only cards this player can open today: Friends always, the
  * Daily unless the server says there is none, Ranked once rated play is open to them. What shows is settled when the screen
@@ -56,7 +57,7 @@ function Art({ card }: { card: NextCard }) {
   return (
     <span aria-hidden="true" data-skin-off="" className="wl-art">
       {EMBLEMS.map(([id, size, top, left]) => (
-        <img key={id} src={`/identity/emblems/${id}.webp`} alt="" draggable={false} className="wl-pic" style={{ "--r": 222 - left, "--w": size, "--y": top - 86, "--down": "0px" } as Vars} />
+        <img key={id} src={emblemRender(id)!} alt="" draggable={false} className="wl-pic" style={{ "--r": 222 - left, "--w": size, "--y": top - 86, "--down": "0px" } as Vars} />
       ))}
     </span>
   );

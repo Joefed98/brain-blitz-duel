@@ -27,9 +27,11 @@ const SECTIONS: readonly Section[] = ["featured", "daily", "coins"];
 
 export const Route = createFileRoute("/shop")({
   ssr: false,
-  validateSearch: (search: Record<string, unknown>): { part?: Part; section?: Section } => ({
+  validateSearch: (search: Record<string, unknown>): { part?: Part; section?: Section; item?: string } => ({
     ...(PARTS.includes(search["part"] as Part) ? { part: search["part"] as Part } : {}),
     ...(SECTIONS.includes(search["section"] as Section) ? { section: search["section"] as Section } : {}),
+    // An item to open at (the Squad page's "See it in the Shop"): shown only if the server says it is on sale.
+    ...(typeof search["item"] === "string" ? { item: search["item"] } : {}),
   }),
   head: () => ({
     meta: [{ title: `${APP_NAME} shop` }, { name: "robots", content: "noindex" }],
@@ -87,7 +89,7 @@ function ShopScreen() {
             ]}
           />
           {part === "shop" ? (
-            <ShopFront section={section} />
+            <ShopFront section={section} item={search.item} />
           ) : part === "pass" ? (
             <PassScreen />
           ) : (

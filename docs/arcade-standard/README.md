@@ -112,9 +112,12 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Downhill | `downhill` | `downhillRev` 4 (26 Dec 2026; 1 to 3 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
+| Stampede | `stampede` | `stampedeRev` 1 (27 Dec 2026) | Action | [stampede.md](stampede.md) |
 | Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
+| Fragile (Speed, new 27 Dec 2026) | `fragile` | `fragileRev` 1 (born on the standard) | Speed | [fragile.md](fragile.md) |
+| Bring It Down (new 27 Dec 2026) | `bringdown` | `bringdownRev` 1 (born on the standard) | Strategy | [bringdown.md](bringdown.md) |
 | One Match (Logic, new 27 Dec 2026) | `onematch` | `oneMatchRev` 1 (born on the standard) | Logic | [onematch.md](onematch.md) |
 | Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 1 (born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
@@ -485,3 +488,9 @@ Land five lunar pads in order on one tank: Landings 100, Precision 60 (centring,
 20 and Speed 20 (both need all five pads), at Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly
 200 through `replayTouchdownRun` (touchdown2-check). `touchdownRev` 1 (Pads landed 120, Softness 30, Centre 30, Fuel 20)
 replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has the rules, the grades and the levels.
+
+## Fragile (Speed) and Bring It Down (Strategy): `fragileRev` 1, `bringdownRev` 1 (27 Dec 2026)
+
+Two games from Joe's idea rounds, born on the standard; practice only for now. Fragile: Banked 140, Juggled 40, Unbroken 20. Bring It Down: Towers 110,
+One charge 50, Homes safe 20, Speed 20. Each deals 200 seeds a level, every one proved at 200 through the server's replay (fragile-check,
+bringdown-check). [fragile.md](fragile.md) and [bringdown.md](bringdown.md) have the rules, the levels and the bands.

@@ -221,15 +221,26 @@ button.tn-pod-card:focus-visible {
   font: var(--jz-type-caption);
   color: var(--jz-text);
 }
+.tn-place > .jz-place {
+  width: 32px;
+  height: 32px;
+}
 .tn-pod-foot {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  width: min(100%, 144px);
   gap: var(--jz-space-4);
+}
+.tn-pod-foot > .pod-block {
+  width: 100%;
+}
+.tn-pod-foot [data-pod-family="velocity"] .pod-panel {
+  color: var(--jz-art-sheen);
 }
 .tn-pod-value {
   font: var(--jz-type-body);
-  color: var(--jz-text);
+  font-weight: var(--jz-weight-bold);
   font-variant-numeric: tabular-nums;
 }
 /* A computer: the event and its board side by side (the extra width used, never a stretched phone column). */

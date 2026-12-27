@@ -8,6 +8,7 @@ export type { QueensPuzzleData, CommonGroundPuzzleData };
 import type { CupsPuzzleData } from "./cups";
 
 export type { CupsPuzzleData };
+import type { BlowFirstPuzzleData } from "./blowFirst";
 import type { SnapPuzzleData } from "./snap";
 import type { TrioPuzzleData } from "./trio";
 import type { WordThiefPuzzleData } from "./wordThief";
@@ -108,6 +109,7 @@ export type PuzzleType =
   | "letterwheel"
   | "strikeout"
   | "snap"
+  | "blowfirst"
   | "trio"
   | "codeword"
   | "swapword"
@@ -163,7 +165,10 @@ export type PuzzleType =
   | "blueprint"
   | "untangle"
   | "goldrush"
+  | "stampede"
   | "touchdown"
+  | "fragile"
+  | "bringdown"
   | "divide";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
@@ -568,6 +573,7 @@ export type PuzzleData =
   | WhackPuzzleData
   | TenDropPuzzleData
   | SnapPuzzleData
+  | BlowFirstPuzzleData
   | TrioPuzzleData
   | ClayShootPuzzleData
   | WordfallPuzzleData
@@ -643,7 +649,10 @@ export type PuzzleData =
   | PuckRushPuzzleData
   | VertigoPuzzleData
   | GoldrushPuzzleData
+  | StampedePuzzleData
   | TouchdownPuzzleData
+  | FragilePuzzleData
+  | BringdownPuzzleData
   | DividePuzzleData
   | ReactorPuzzleData
   | OutpostPuzzleData;
@@ -771,6 +780,8 @@ export interface DuelPlayerRow {
    * Absent until the colour/icon migration is applied: phones then resolve slot colours.
    */
   colour?: number | null;
+  /** The character this seat plays as (a catalogue item id; null: Captain Joulz), fixed as the game starts. Display only. */
+  character_id?: string | null;
   /** A PLAYER_ICON_IDS id, or null for the player's initial; absent before the migration. */
   icon?: string | null;
   /**
@@ -4042,6 +4053,51 @@ export interface GoldrushPuzzleData {
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
+/** Stampede's round clock: the 75 s run + 3 s. */
+export const STAMPEDE_TIME_MS = 78_000;
+
+/**
+ * Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
+ * three walls, born on the arcade standard. The seed is one of the level's proved deals (stampedeDeal.server.ts); the server
+ * replays the steering log on it.
+ */
+export interface StampedePuzzleData {
+  type: "stampede";
+  seed: number;
+  stampedeRev: number;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+/** Fragile's round clock: the 60 s run + 3 s. */
+export const FRAGILE_TIME_MS = 63_000;
+
+/**
+ * Fragile (Speed, 27 Dec 2026; docs/arcade-standard/fragile.md): glass globes kept up with one thumb, on the arcade
+ * standard. The seed is one of the level's proved deal seeds (fragileDeal.server.ts); the server replays the drag log on it.
+ */
+export interface FragilePuzzleData {
+  type: "fragile";
+  seed: number;
+  fragileRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** Bring It Down's round clock: the 75 s run + 3 s. */
+export const BRINGDOWN_TIME_MS = 78_000;
+
+/**
+ * Bring It Down (Strategy, 27 Dec 2026; docs/arcade-standard/bringdown.md): five city blocks felled tower by tower, on the
+ * arcade standard. The seed is one of the level's proved deal seeds (bringdownDeal.server.ts); the server replays the drag log.
+ */
+export interface BringdownPuzzleData {
+  type: "bringdown";
+  seed: number;
+  bringdownRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
 /** Touchdown's round clock: the 75 s run + 3 s. */
 export const TOUCHDOWN_TIME_MS = 78_000;
 

@@ -103,11 +103,13 @@ export const OUT_WORDS: Readonly<Partial<Record<PuzzleType, string>>> = {
   pinball: WORDS.out,
   skyline: WORDS.out,
   swerve: WORDS.out,
+  stampede: "fell short at a wall",
   outpost: WORDS.out,
   bastion: "lost the base",
   storm: "was struck down",
   reactor: "had a meltdown",
   landing: "crashed two planes",
+  fragile: "broke four globes",
   tightfit: "hit one wall too many",
 };
 

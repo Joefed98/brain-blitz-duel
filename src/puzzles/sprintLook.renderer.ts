@@ -4,6 +4,7 @@
  * Display only: it draws the replay's distance, hurdles, air and stumbles and never feeds them. The sizes are the signed
  * 390 x 844 picture's own, below the header; every random-looking detail comes from a fixed seed.
  */
+import { dressPicture } from "@/lib/arcade/cast/castSuit.renderer";
 import { SPRINT_CAPTAIN, SPRINT_CAPTAIN_TALL } from "./sprintCaptain.data";
 
 export type SprintPose = keyof typeof SPRINT_CAPTAIN;
@@ -458,7 +459,7 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
   ctx.save();
   ctx.translate(x, ground - air);
   if (o.lean) ctx.rotate(o.lean);
-  ctx.drawImage(img, sx, sy, w, h, -ax * k, -ay * k, w * k, h * k);
+  ctx.drawImage(dressPicture(img), sx, sy, w, h, -ax * k, -ay * k, w * k, h * k);
   ctx.restore();
 }
 

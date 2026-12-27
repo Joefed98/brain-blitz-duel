@@ -558,19 +558,8 @@ html[data-play-cards~="challenge"] [data-play-slot="daily"]:not([data-slot-state
 .jz-place[data-place-disc="2"],
 .jz-place[data-place-disc="3"] {
   border: 0;
-}
-.jz-place[data-place-disc="1"] {
-  background: var(--jz-metal-gold);
-  color: var(--jz-ink-gold);
-}
-.jz-place[data-place-disc="2"] {
-  background: var(--jz-metal-silver);
-  color: var(--jz-ink-silver);
-}
-.jz-place[data-place-disc="3"] {
-  /* The bronze metal without its dark 70 % stop, which sits under the number on a 36 px disc (4.0:1). */
-  background: linear-gradient(165deg, var(--jz-metal-bronze-1) 0%, var(--jz-metal-bronze-2) 55%, var(--jz-metal-bronze-4) 100%);
-  color: var(--jz-ink-bronze);
+  background-size: contain;
+  color: var(--jz-art-sheen);
 }
 .jz-row[data-icon="place"] {
   --row-inset: 66px;

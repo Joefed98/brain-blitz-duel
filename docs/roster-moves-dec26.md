@@ -28,7 +28,7 @@ never touches one.
 | Shelf | Where it is now |
 |---|---|
 | Full | Playable and on neither list below: 104 games, of which Ranked deals 103. |
-| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games. |
+| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games, and since 27 Dec 2026 also the new Who Blows First and Stampede. |
 | Dealt, but not in Ranked | New: `RANKED_OUT_TYPES`, next to it. 1 game. |
 | Retired | `RETIRED_TYPES`, as before. 24 games. |
 
@@ -217,9 +217,16 @@ lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is reco
 +  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
 ```
 
+## 4. Fragile and Bring It Down (27 Dec 2026)
+
+Two new games join the practice only shelf (Joe, 27 Dec 2026): their ids are in `PRACTICE_ONLY_TYPES`, so that list holds five games.
+They are in Practice with their stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them. The
+playable games go from 107 to 109 and the star total from 321 to 327. Nothing a room offers changes: its lists and its most rounds
+are as in part 3. To deal one of them everywhere later, take its id out of the list.
+
 ## 7. New games that start on the practice only shelf (27 Dec 2026)
 
 **One Match** and **Tight Fit** (`docs/arcade-standard/onematch.md`, `tightfit.md`) join `PRACTICE_ONLY_TYPES` as they arrive (Joe,
 27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
-match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 321 to 327.
+match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 333 to 339.
 To deal one later, take its id out of the list.

@@ -1,0 +1,35 @@
+FAIL frame.bronze: mini frame.bronze card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.bronze: mini frame.bronze card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.bronze card-art.grid 96 card signature line: 4.35:1 over the art (needs 4.5:1)
+FAIL mini frame.bronze card-art.joulz-navy 40 card name: 4.07:1 over the art (needs 4.5:1)
+FAIL frame.top-500: mini frame.top-500 card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.top-500: mini frame.top-500 card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.top-500 card-art.joulz-navy 40 card name: 3.01:1 over the art (needs 4.5:1)
+FAIL frame.s1-storm: mini frame.s1-storm card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.s1-storm: mini frame.s1-storm card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.s1-storm card-art.grid 96 card signature line: 3.50:1 over the art (needs 4.5:1)
+FAIL mini frame.s1-storm card-art.sunset 96 card signature line: 4.37:1 over the art (needs 4.5:1)
+FAIL mini frame.s1-storm card-art.joulz-navy 40 card name: 3.69:1 over the art (needs 4.5:1)
+FAIL card-art-fit-check: 12 of 3638 failed
+FAIL frame.gold: mini frame.gold card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.gold: mini frame.gold card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.gold card-art.joulz-navy 40 card name: 2.73:1 over the art (needs 4.5:1)
+FAIL frame.s1-spark: mini frame.s1-spark card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.s1-spark: mini frame.s1-spark card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.s1-spark card-art.joulz-navy 40 card name: 3.49:1 over the art (needs 4.5:1)
+FAIL frame.s1-top-500: mini frame.s1-top-500 card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.s1-top-500: mini frame.s1-top-500 card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.s1-top-500 card-art.joulz-navy 40 card name: 2.91:1 over the art (needs 4.5:1)
+FAIL card-art-fit-check: 9 of 3652 failed
+FAIL frame.diamond: mini frame.diamond card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.diamond: mini frame.diamond card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.diamond card-art.joulz-navy 40 card name: 2.21:1 over the art (needs 4.5:1)
+FAIL frame.s1-volt: mini frame.s1-volt card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.s1-volt: mini frame.s1-volt card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.s1-volt card-art.joulz-navy 40 card name: 2.48:1 over the art (needs 4.5:1)
+FAIL frame.firebird: mini frame.firebird card-art.joulz-navy 40 card: the name "WWWWWWWWWWWWWWWW" takes 3 lines
+FAIL frame.firebird: mini frame.firebird card-art.joulz-navy 40 card: jzcard-fit reaches past the card's content box
+FAIL mini frame.firebird card-art.grid 96 card signature line: 3.99:1 over the art (needs 4.5:1)
+FAIL mini frame.firebird card-art.lava 96 card signature line: 3.69:1 over the art (needs 4.5:1)
+FAIL mini frame.firebird card-art.joulz-navy 40 card name: 4.39:1 over the art (needs 4.5:1)
+FAIL card-art-fit-check: 11 of 4857 failed

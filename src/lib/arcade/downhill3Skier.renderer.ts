@@ -3,6 +3,8 @@
  * cut from the 3D view by scripts/shots/flat-cuts.ts, stood where the sim has him through the same chase camera. The
  * picture is the one nearest his lean and heading; what is left of the lean tips it a little, so nothing snaps.
  */
+import { characterNow } from "./cast/cast";
+import { castSheet, dressSheet } from "./cast/castSuit.renderer";
 import { project } from "./chaseCam";
 import { DH_BEAT, DH_LEAN_MAX, downhillBeat, type DownhillState } from "./downhill";
 import { DOWNHILL_LEANS, DOWNHILL_YAWS, nearestOf } from "./downhillCuts";
@@ -51,8 +53,10 @@ export function skierCut(s: Readonly<DownhillState>, home: number, tuck: number)
 
 /** Draws him; false until his pictures have arrived. `home` 0…1 how far he has come to rest over the line. */
 export function drawDaySkier(ctx: CanvasRenderingContext2D, cam: HillCam, s: Readonly<DownhillState>, home: number, still: boolean): boolean {
-  const img = flatSheet(DOWNHILL_FLAT_URL.skier);
-  if (!img) return false;
+  const his = flatSheet(DOWNHILL_FLAT_URL.skier);
+  if (!his) return false;
+  const who = characterNow();
+  const img = who ? dressSheet(his, castSheet("downhill", who), who) : his;
   const x = dvX(s.px / 256), z = dvZ(s.py / 256), at = (X: number, up: number, Z: number) => project(cam, { x: X, y: cam.hill.y(Z) + up, z: Z }), feet = at(x, 0, z);
   if (!feet) return true;
   const want = s.tuck && !s.ended ? 1 : 0, ticks = s.tick - ease.tick;

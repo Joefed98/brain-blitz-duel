@@ -1,3 +1,4 @@
+import { eventArt, prizeUrl } from "@/design/art/prizes";
 import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
@@ -403,7 +404,7 @@ export function TrophyCabinet({ trophies, seasons }: { trophies: readonly Trophy
           ))}
           {trophies.map((t) => (
             <li key={t.eventId} className="tn-trophy" data-trophy={t.medal} data-trophy-event={t.eventId}>
-              <Trophy kind={TROPHY_KIND[t.medal]} size={56} label={`${t.medal} trophy`} />
+              <Trophy family={eventArt[t.kind].cup} kind={TROPHY_KIND[t.medal]} size={56} label={`${t.medal} trophy`} />
               <span className="tn-trophy-title">{t.title.replace(/, [0-9]+(st|nd|rd|th)$/, "")}</span>
               <span className="tn-meta">{placeLabel(t.place, t.place)}</span>
             </li>
@@ -436,7 +437,7 @@ export function TrophyShelf({
   const emblems = seasons ?? (mine.live && mine.seasons?.account ? mine.seasons.history : []);
   const pieces = [
     ...emblems.map((h, i) => ({ key: `season:${h.season}:${i}`, node: <SeasonEmblem tier={h.tier} mark={h.mark} size={44} />, kind: "season" })),
-    ...trophies.map((t) => ({ key: `trophy:${t.eventId}`, node: <Trophy kind={TROPHY_KIND[t.medal]} size={48} label={`${t.medal} trophy`} />, kind: "trophy" })),
+    ...trophies.map((t) => ({ key: `trophy:${t.eventId}`, node: <Trophy family={eventArt[t.kind].cup} kind={TROPHY_KIND[t.medal]} size={48} label={`${t.medal} trophy`} />, kind: "trophy" })),
     ...podiums.map((p) => ({ key: `medal:${p.key}`, node: <Medal place={p.place} size="m" />, kind: "medal" })),
   ];
   if (!pieces.length) return null;
@@ -445,7 +446,7 @@ export function TrophyShelf({
   const toCabinet = () => document.querySelector("[data-trophy-cabinet]")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   return (
     <section aria-label="Trophy shelf" className="tn-shelf jz-panel" data-trophy-shelf={pieces.length}>
-      <ul className="tn-shelf-row">
+      <ul className="tn-shelf-row" style={{ backgroundImage: `url(${prizeUrl("rail")})` }}>
         {pieces.slice(0, TROPHY_SHELF_MAX).map((p) => (
           <li key={p.key} className="tn-shelf-piece" data-shelf-piece={p.kind}>
             {p.node}

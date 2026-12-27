@@ -132,10 +132,13 @@ import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeVertigoRun, replayVertigoRun } from "./vertigo";
 import { raceStoredMs } from "./raceTime";
 import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
+import { decodeStampedeRun, replayStampedeRun } from "./stampede";
 import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
+import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
+import { decodeFragileRun, replayFragileRun } from "./fragile";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
@@ -2328,6 +2331,42 @@ function gradeUnderRev(
       };
       break;
     }
+    // Stampede (Action, 27 Dec 2026): the steering log replayed on the stored seed, level and stamp; only that scores.
+    case "stampede": {
+      const replayStart = performance.now();
+      const run = replayStampedeRun(puzzle.seed, answer, puzzle.level ?? null, puzzle.stampedeRev);
+      const st = run.state;
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = st.ended === 1;
+      correctCount = st.walls;
+      errors = st.traps - st.clean;
+      score = run.score;
+      const log = decodeStampedeRun(answer);
+      extraDetail = {
+        stampedeRev: puzzle.stampedeRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        won: st.ended === 1,
+        why: st.ended,
+        walls: st.walls,
+        squad: st.n,
+        top: st.top,
+        gates: st.passed,
+        clean: st.clean,
+        traps: st.traps,
+        men: st.men,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: Math.round((st.endTick || st.tick) / 6) / 10,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: log.events.length,
+        claimedScore: log.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
     // Gold Rush (Retro, Dec 2026): the move log replayed on the stored seed and level, by the round's own sim.
     case "goldrush": {
       const replayStart = performance.now();
@@ -2393,6 +2432,71 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeGoldrushRun(answer).events.length,
         claimedScore: decodeGoldrushRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Fragile (Speed, fragileRev 1, 27 Dec 2026): the touch log replayed on the stored seed and level.
+    case "fragile": {
+      const replayStart = performance.now();
+      const run = replayFragileRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.won;
+      correctCount = run.banked;
+      errors = run.broken;
+      score = run.score;
+      const sent = decodeFragileRun(answer);
+      extraDetail = {
+        fragileRev: puzzle.fragileRev,
+        banked: run.banked,
+        globes: run.globes,
+        broken: run.broken,
+        juggled: run.juggled,
+        most: run.most,
+        why: run.why,
+        won: run.won,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026): the swipe log replayed on the stored seed and level.
+    case "bringdown": {
+      const replayStart = performance.now();
+      const run = replayBringdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.won;
+      correctCount = run.down;
+      errors = run.homesHit;
+      score = run.score;
+      const sent = decodeBringdownRun(answer);
+      extraDetail = {
+        bringdownRev: puzzle.bringdownRev,
+        down: run.down,
+        towers: run.towers,
+        charges: run.charges,
+        oneCharge: run.oneCharge,
+        homesHit: run.homesHit,
+        best: run.best,
+        why: run.why,
+        won: run.won,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

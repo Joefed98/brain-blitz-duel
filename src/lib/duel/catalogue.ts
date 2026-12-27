@@ -119,12 +119,12 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
 ]);
 
 /**
- * Practice only (Joe, 26 Dec 2026; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
+ * Practice only (Joe, 26 Dec 2026, and Fragile and Bring It Down for now, 27 Dec; docs/roster-moves-dec26.md): playable in Practice, where its stars, bests, challenges and
  * packs count as any game's, but never dealt in new rooms, Ranked, the Daily, tournaments or multi-game friend challenges.
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.) One Match and Tight Fit start here (Joe, 27 Dec 2026).
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "onematch", "tightfit"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede", "fragile", "bringdown", "onematch", "tightfit"]);
 
 /** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);

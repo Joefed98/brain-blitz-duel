@@ -21,6 +21,7 @@ import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
 import { gradeCommonGround } from "./commonGround.server";
 import { gradeSnapAnswer } from "./standard/snap.server";
+import { gradeBlowAnswer } from "./standard/blowFirst.server";
 import { gradeTrioAnswer } from "./standard/trio.server";
 import { gradeWordThiefAnswer } from "./standard/wordThief.server";
 import { gradeRoundTrip } from "./roundTrip.server";
@@ -83,6 +84,8 @@ function gradeSent(
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
     // Snap (snapRev 1) grades its tap log against the stored deal on the standard shape itself.
     if (puzzle.type === "snap") return gradeSnapAnswer(puzzle, answer, receivedMsRemaining);
+    // Who Blows First (blowRev 1) walks its tap log against the stored bombs on the standard shape itself.
+    if (puzzle.type === "blowfirst") return gradeBlowAnswer(puzzle, answer, receivedMsRemaining);
     // Trio (trioRev 1) grades its claim log against the stored deck on the standard shape itself.
     if (puzzle.type === "trio") return gradeTrioAnswer(puzzle, answer, receivedMsRemaining);
     // Word Thief (thiefRev 1) replays the move list against the whole stored feed on the standard shape itself.

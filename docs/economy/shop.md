@@ -56,6 +56,8 @@ approval.
 - Slots 1 and 2 Epic, slot 3 Elite, slot 4 Epic, Elite or Legendary. A Legendary on exactly two days of every week
   (one of Monday–Wednesday, the second three or four days later), so each of the seven Legendaries returns every 22–27
   days.
+- The Joulz cast's characters (Luna, Surge and Bank, 27 December 2026) are on sale every day on the Characters shelf and
+  never among the four: an eighth Legendary in the rotation would take each one up to 31 days to return.
 - Nothing shown in the 7 days before is shown again. Within a rarity the items not shown for longest come first.
 - Only the shop query's items (`public.catalogue_shop`): pass, free and earned items can never appear; the database
   refuses to record one.

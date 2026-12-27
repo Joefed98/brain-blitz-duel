@@ -82,6 +82,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   rally: "none",
   // Snap (Dec 2026): the table itself is the tap pad.
   snap: "none",
+  blowfirst: "none",
   // Trio (Dec 2026): the table is the input, with its button under it.
   trio: "buttons",
   ricochet: "none",
@@ -126,9 +127,12 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   goldrush: "none",
   rings: "buttons",
   slipstream: "none",
+  stampede: "none",
   storm: "none",
   swerve: "none",
   touchdown: "none",
+  fragile: "none",
+  bringdown: "none",
 };
 
 export function thumbRowKindOf(type: PuzzleType | string | undefined): ThumbRowKind {

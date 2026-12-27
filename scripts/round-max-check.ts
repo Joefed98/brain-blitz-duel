@@ -128,6 +128,8 @@ const RAISED: PuzzleType[] = [
   "cups",
   // Snap (Dec 2026, docs/snap-trio-dec-2026.md): the Speed matching game, born on the puzzle scoring standard.
   "snap",
+  // Who Blows First (27 Dec 2026, docs/history/puzzles.md): the Number countdown game, born on the puzzle scoring standard.
+  "blowfirst",
   // Trio (Dec 2026, docs/snap-trio-dec-2026.md): the Pattern trio-finding game, born on the puzzle scoring standard.
   "trio",
   // Word Thief (Dec 2026, docs/word-thief-dec-2026.md): the Word game whose letters drip from the server, born on the puzzle scoring standard.
@@ -136,6 +138,8 @@ const RAISED: PuzzleType[] = [
   "downhill",
   // Slipstream (18 Dec 2026, docs/arcade-standard/slipstream.md): short-track cycling, born on the standard.
   "slipstream",
+  // Stampede (27 Dec 2026, docs/arcade-standard/stampede.md): gates, traps and three walls, born on the standard.
+  "stampede",
   // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "storm",
   // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
@@ -160,6 +164,9 @@ const RAISED: PuzzleType[] = [
   "goldrush",
   // Touchdown (19 Dec 2026, docs/arcade-standard/touchdown.md): the lander, born on the standard.
   "touchdown",
+  // Fragile and Bring It Down (27 Dec 2026, docs/arcade-standard/fragile.md, bringdown.md; pre-approved: follows from adding the games).
+  "fragile",
+  "bringdown",
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "divide",
   // One Match oneMatchRev 1 (27 Dec 2026, docs/arcade-standard/onematch.md): born on the arcade standard.

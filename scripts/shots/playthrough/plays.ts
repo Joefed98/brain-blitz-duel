@@ -376,6 +376,7 @@ export const PLAYS: Record<string, Play> = {
   blueprint: { half: async (c) => (await import("../round-ends/blueprint")).build(c.page, 2, true), win: async (c) => (await import("../round-ends/blueprint")).build(c.page, 0, true) },
   codebreaker: { half: async (c) => recipe("codebreaker", c.level)(c), win: recipe("codebreaker", "win"), winMs: 14_000 },
   snap: { half: held(recipe("snap", "loss-clock")), win: held(recipe("snap", "win")), live: {} },
+  blowfirst: { half: held(recipe("blowfirst", "loss-clock")), win: held(recipe("blowfirst", "win")), live: {} },
   sprint: { half: held(recipe("sprint", "loss-clock")), win: held(recipe("sprint", "win")), live: {} },
   truecolours: { half: held(recipe("truecolours", "loss-clock")), win: held(recipe("truecolours", "win")), live: {} },
   tendrop: { half: held(recipe("tendrop", "loss-clock")), win: held(recipe("tendrop", "win")), live: {} },

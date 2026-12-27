@@ -36,12 +36,15 @@ const YOURS = new Set([
   "sprint",
   "tendrop",
   "snap",
+  "blowfirst",
   "trio",
   "tower",
   "whack",
   "stroop",
   // Landing Lights (Dec 2026): the run's own traffic map.
   "landing",
+  // Fragile (27 Dec 2026): the run's own count.
+  "fragile",
   // One Match and Tight Fit (Dec 2026): the run's own boards, and its own walls.
   "onematch",
   "tightfit",

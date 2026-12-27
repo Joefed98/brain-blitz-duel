@@ -1,4 +1,5 @@
 import { wordsmithPuzzle } from "@/puzzles/wordsmith";
+import { blowFirstPuzzle } from "@/puzzles/blowFirst";
 import { snapPuzzle } from "@/puzzles/snap";
 import { trioPuzzle } from "@/puzzles/trio";
 import { wordHuntPuzzle } from "@/puzzles/wordHunt";
@@ -67,7 +68,10 @@ import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
+import { stampedePuzzle } from "@/puzzles/stampede";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
+import { bringdownPuzzle } from "@/puzzles/bringdown";
+import { fragilePuzzle } from "@/puzzles/fragile";
 import { dividePuzzle } from "@/puzzles/divide";
 import { reactorPuzzle } from "@/puzzles/reactor";
 import { outpostPuzzle } from "@/puzzles/outpost";
@@ -226,6 +230,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   reactor: reactorPuzzle,
   // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).
   outpost: outpostPuzzle,
+  // Bring It Down (Strategy, 27 Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/bringdown.md).
+  bringdown: bringdownPuzzle,
   rally: rallyPuzzle,
   steady: steadyPuzzle,
   slice: slicePuzzle,
@@ -268,6 +274,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   slipstream: slipstreamPuzzle,
   // Gold Rush (Retro, Dec 2026): a seeded dig born on the arcade standard (docs/arcade-standard/goldrush.md).
   goldrush: goldrushPuzzle,
+  // Stampede (Action, stampedeRev 1, 27 Dec 2026): born on the arcade standard (docs/arcade-standard/stampede.md).
+  stampede: stampedePuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,
@@ -286,6 +294,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   cups: cupsPuzzle,
   // Snap (Speed, snapRev 1, Dec 2026), born on the scoring standard.
   snap: snapPuzzle,
+  // Who Blows First (Number, blowRev 1, 27 Dec 2026): born on the scoring standard (standard/blowFirstRules.ts).
+  blowfirst: blowFirstPuzzle,
   // Trio (Pattern, trioRev 1, Dec 2026), born on the scoring standard.
   trio: trioPuzzle,
   // Rummy Rush (Dec 2026, Cards & Board, rummyRev 1): born on the arcade scoring standard (docs/arcade-standard/rummy.md).
@@ -306,6 +316,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   truecolours: trueColoursPuzzle,
   // Landing Lights (Dec 2026): an Attention game on the arcade engine (arcadeRun), born on the arcade standard.
   landing: landingPuzzle,
+  // Fragile (27 Dec 2026): a Speed game on the arcade engine (arcadeRun), born on the arcade standard (docs/arcade-standard/fragile.md).
+  fragile: fragilePuzzle,
   // Codebreaker (Logic, Dec 2026), born on the scoring standard (codebreakerRev 1).
   codebreaker: codebreakerPuzzle,
   // Blueprint (Pattern, Dec 2026), born on the scoring standard (blueprintRev 1).
