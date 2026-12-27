@@ -10,14 +10,16 @@
  * on screen (packs.ts offlineDownloadAllowed); and after a new build only the files that changed.
  */
 import { playCueSlot } from "../sound";
-import { installOnlineMarker } from "./online";
+import { installOnlineMarker, isOnline } from "./online";
 import { offlineDownloadAllowed, readPacks, topUpPacks } from "./packs";
 import { practiceStarted } from "./packGrowth";
-import { flushQueue } from "./queue";
+import { flushQueue, readMyRuns } from "./queue";
 import { installOfflineWorker, requestWorkerFill } from "./serviceWorker";
 
 const FIRST_SYNC_MS = 3000;
 const PERIODIC_SYNC_MS = 5 * 60_000;
+/** A round still waiting after a send, with a signal (27 Dec 2026): tried again after each of these, not only every five minutes. */
+const SEND_AGAIN_MS = [5_000, 15_000, 30_000, 60_000] as const;
 
 /** Whether the worker's install may download now: as the packs, from the first finished practice round. */
 function fillAtInstall(): boolean {
@@ -58,7 +60,20 @@ export function installOfflinePractice(): () => void {
   window.addEventListener("offline", connectionChanged);
   window.addEventListener("online", connectionChanged);
   const stopWorker = installOfflineWorker(fillAtInstall);
-  const kick = () => void syncOffline().catch(() => {});
+  let again: number | undefined;
+  let tries = 0;
+  const kick = () => void syncOffline().then(sendAgain).catch(() => {});
+  // Rounds the server itself failed on (`failures`) wait for the next ordinary try.
+  const sendAgain = async () => {
+    const waiting = isOnline() && (await readMyRuns()).some((r) => r.status === "queued" && !r.failures);
+    window.clearTimeout(again);
+    if (!waiting) tries = 0;
+    else if (tries < SEND_AGAIN_MS.length) again = window.setTimeout(kick, SEND_AGAIN_MS[tries++]);
+  };
+  const signalBack = () => {
+    tries = 0;
+    void import("@/lib/duel/session").then((session) => session.forgetFailedRenewal()).catch(() => {}).then(kick);
+  };
   const first = window.setTimeout(kick, FIRST_SYNC_MS);
   const periodic = window.setInterval(() => {
     if (document.visibilityState !== "hidden") kick();
@@ -66,7 +81,7 @@ export function installOfflinePractice(): () => void {
   const onVisible = () => {
     if (document.visibilityState === "visible") kick();
   };
-  window.addEventListener("online", kick);
+  window.addEventListener("online", signalBack);
   document.addEventListener("visibilitychange", onVisible);
   return () => {
     window.removeEventListener("offline", connectionChanged);
@@ -75,7 +90,8 @@ export function installOfflinePractice(): () => void {
     stopWorker();
     window.clearTimeout(first);
     window.clearInterval(periodic);
-    window.removeEventListener("online", kick);
+    window.clearTimeout(again);
+    window.removeEventListener("online", signalBack);
     document.removeEventListener("visibilitychange", onVisible);
   };
 }

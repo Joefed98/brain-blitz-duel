@@ -1847,3 +1847,24 @@
     animation: jz-lw-fade var(--jz-dur-reduced) linear var(--lw-delay) both;
   }
 }
+
+/* Top 500. Light runs behind the gaps in the two glass rails. The clip follows
+   the eight points of the Cycles model. The still WebP carries all the colour. */
+@property --prism-turn {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes jz-prism-light {
+  to { --prism-turn: 360deg; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-battery-saver]) img[src^="/identity/badges/top-500.webp"]:not([data-locked] *) {
+    clip-path: polygon(50% 2%, 93% 30%, 96% 50%, 93% 70%, 50% 98%, 7% 70%, 4% 50%, 7% 30%);
+    background-image: conic-gradient(from var(--prism-turn),
+      transparent 0deg 12deg, var(--category-attention) 55deg, var(--jz-art-sheen) 72deg 81deg,
+      var(--jz-wl-live) 106deg, transparent 134deg 199deg, var(--category-pattern) 223deg,
+      var(--jz-art-sheen) 242deg, var(--category-attention) 266deg, transparent 297deg);
+    animation: jz-prism-light 3.4s linear 3;
+  }
+}

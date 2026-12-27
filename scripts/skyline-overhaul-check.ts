@@ -519,7 +519,7 @@ section("9. Stage 2: the effects (a drop, a perfect drop, a trim, a sliver, a lo
   for (const id of ["breaker", "hover", "rally", "pinball", "slice", "inkbridge", "tilt"]) ok(!SR.edgelessGame(id), `${id}: keeps its edge glow (other categories' sessions own theirs)`);
   for (const [name, spec] of Object.entries(SPECS.ARCADE_FX_SPECS as Record<string, { game: string }>)) {
     // The Storm, Charge & Bank, Circuit Duel and The Divide draw their own finishes to their signed mockups, so they set edgeGlow: false.
-    const action = ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "storm", "chargebank", "circuit", "divide", "onebolt", "hitme"].includes(name);
+    const action = ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "storm", "chargebank", "circuit", "divide", "onebolt", "hitme", "bringdown"].includes(name);
     ok(FX.arcadeFxEdgeless(spec) === action, `${name}: edgeless ${action}`);
   }
   // Painting: an edgeless spec's perfect moment leaves the world's edge untouched and calls its moment hook at the event's
