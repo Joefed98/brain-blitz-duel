@@ -145,6 +145,8 @@ function LinkLines({ board, fits, wide, gap }: { board: NpPairBoard; fits: reado
 interface Drag {
   stone: number;
   slot: number | null;
+  /** The brick the stone is over, where it may stand (depthRev 5 shows it there, in both pyramids when it is linked). */
+  over?: number | null;
   x: number;
   y: number;
   startX: number;
@@ -156,8 +158,8 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   const data = puzzle as PyramidPairsPuzzle;
   const [log, setLog] = useStageState<string>(stateKey, "pyramidPairsLog", () => "");
   const run = useMemo(() => replayPyramidPairs(data, log), [data, log]);
-  /** The signed look (December 2026: pyramidLook.tsx); the intro's saved demo keeps the pyramids it was recorded on. */
-  const signed = !inIntroDemo(stateKey);
+  /** The signed look (December 2026: pyramidLook.tsx); the intro's saved demo of an older stamp keeps the pyramids it was recorded on. */
+  const signed = !inIntroDemo(stateKey) || data.pairs.length === 1;
   const clock = useFinishClock("numpyramid");
   /** The round's answers, once it is over: null in every room and offline (src/lib/roundEnd/moment.ts). */
   const answers = useRoundEndRevealed("numpyramid");
@@ -189,6 +191,8 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   }, [log, onDraftAnswer]);
 
   const total = data.pairs.length;
+  /** depthRev 5: one pair, both pyramids always at full size. */
+  const single = total === 1;
   const all = run.passed === total;
   const pair = held ?? Math.min(run.passed, total - 1);
   const board = useMemo(() => npPairBoard(data, pair), [data, pair]);
@@ -198,7 +202,8 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   const busy = locked || submitted.current || held !== null || all || finish !== null;
   const canCheck = !busy && npPairCanCheck(board, stones, run.checked[pair]!);
   const common = board.stones[0]?.side === null;
-  useGoalProgress({ done: run.passed, total, text: `Pair ${pair + 1} of ${total}` });
+  const standing = board.empty.filter((s) => stones[s] !== undefined).length;
+  useGoalProgress(single ? { done: standing, total: board.empty.length, text: `${standing} of ${board.empty.length} stones` } : { done: run.passed, total, text: `Pair ${pair + 1} of ${total}` });
   useStageGoal("numpyramid", "Each brick sums the two below; a linked brick is one stone");
 
   useBoardFinish({
@@ -287,7 +292,9 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   };
   const move = (event: ReactPointerEvent) => {
     if (!drag || busy) return;
-    setDrag({ ...drag, x: event.clientX, y: event.clientY, moved: drag.moved || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 8 });
+    const at = single ? under(event.clientX, event.clientY) : null;
+    const over = at && at !== "tray" && at.slot !== drag.slot && npPairFits(board, drag.stone, at.slot) ? at.slot : null;
+    setDrag({ ...drag, over, x: event.clientX, y: event.clientY, moved: drag.moved || Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 8 });
   };
   const end = (event: ReactPointerEvent) => {
     if (busy) return setDrag(null);
@@ -330,6 +337,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
     const golden = held !== null && !clock;
     const hide = drag?.moved ? drag.slot : null;
     const bricks = ([0, 1] as const).map((side) => brickStates(board, stones, side, passed || clock || drag?.moved ? [] : npPairFlags(board, stones, run.checked[pair]!, side), hide)) as [BrickState[], BrickState[]];
+    const hover = drag?.moved && drag.over != null ? { slot: drag.over, value: board.stones[drag.stone]!.value } : null;
     const left = board.empty.filter((s) => stones[s] === undefined).length;
     const wanted = answers && clock && clock.outcome.result !== "win" ? wantedStones(answers as PyramidPairsPuzzle, pair, board, stones, bricks) : NONE_WANTED;
     return (
@@ -340,7 +348,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
           <SceneUnder board={board} scene={scene} width={stage.width} height={stage.height} clock={clock} gold={golden} />
           {([0, 1] as const).map((side) => (
             <div key={side} role="group" aria-label={`Pyramid ${LETTER[side]}${big === null || side === big ? "" : ", tap to enlarge"}`} data-np-pyramid={side} data-np-big={side === big ? "" : undefined}>
-              <Bricks spot={scene.spots[side]} side={side} bricks={bricks[side]} picked={picked === null ? null : board.givens[side].findIndex((g, cell) => g == null && stones[board.slot(side, cell)] === picked)} gold={golden} clock={clock} />
+              <Bricks spot={scene.spots[side]} side={side} bricks={bricks[side]} picked={picked === null ? null : board.givens[side].findIndex((g, cell) => g == null && stones[board.slot(side, cell)] === picked)} gold={golden} clock={clock} ghost={hover ? { value: hover.value, cells: board.givens[side].flatMap((g, cell) => (g == null && board.slot(side, cell) === hover.slot ? [cell] : [])) } : null} join={single} />
               {board.givens[side].map((g, cell) => {
                 const at = brickAt(scene.spots[side], cell);
                 const slot = board.slot(side, cell);
@@ -351,13 +359,13 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
           ))}
           <Trays board={board} scene={scene} stones={stones} picked={picked} dragged={drag?.moved ? drag.stone : null} onDown={(e, stone) => start(e, stone, null)} />
           {clock ? <SceneOver board={board} scene={scene} width={stage.width} height={stage.height} clock={clock} bricks={bricks} wanted={wanted} /> : null}
-          <button type="button" className="nps-zoom" aria-label={big === null ? "Enlarge the lower pyramid" : "Show both pyramids alike"} style={zoomAt(board, scene, stage.width)} disabled={busy} onPointerUp={(e) => e.stopPropagation()} onClick={() => { soundCue("numpyramid.pick"); setBig(big === null ? 1 : null); }}>
+          {single ? null : <button type="button" className="nps-zoom" aria-label={big === null ? "Enlarge the lower pyramid" : "Show both pyramids alike"} style={zoomAt(board, scene, stage.width)} disabled={busy} onPointerUp={(e) => e.stopPropagation()} onClick={() => { soundCue("numpyramid.pick"); setBig(big === null ? 1 : null); }}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{big === null ? <path d="M12 2.5H21.5V12M21.5 2.5L2.5 21.5M2.5 12V21.5H12" /> : <path d="M13.5 2.5V10.5H21.5M13.5 10.5L21.5 2.5M2.5 13.5H10.5V21.5M10.5 13.5L2.5 21.5" />}</svg>
-          </button>
+          </button>}
           <PlayActions>
             <PlayButton tone="gold" className="nps-check" style={scene.check} disabled={!canCheck} onPointerUp={(e) => { if (!drag?.moved) e.stopPropagation(); }} onClick={check}>Check</PlayButton>
           </PlayActions>
-          <p className="sr-only" role="status">{note ? note.text : `Pair ${pair + 1} of ${total}, ${passed ? "built" : left ? `${left} to go` : canCheck ? "ready to check" : "fix the red sums"}${failed ? `, ${failed} failed` : ""}`}</p>
+          <p className="sr-only" role="status">{note ? note.text : `${single ? "Two linked pyramids" : `Pair ${pair + 1} of ${total}`}, ${passed ? "built" : left ? `${left} to go` : canCheck ? "ready to check" : "fix the red sums"}${failed ? `, ${failed} failed` : ""}`}</p>
         </div>
         {drag?.moved ? (
           <div className="pointer-events-none" style={{ position: "fixed", zIndex: 50, width: scene.spots[big ?? 0].w, height: scene.spots[big ?? 0].h, fontSize: scene.spots[big ?? 0].font, left: drag.x - scene.spots[big ?? 0].w / 2, top: drag.y - scene.spots[big ?? 0].h - 12 }}>
@@ -393,7 +401,7 @@ export function PyramidPairsStage({ puzzle, locked, onSubmit, onDraftAnswer, sta
   return (
     <div ref={root} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-np-pairs="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-1.5 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={end} onPointerCancel={() => setDrag(null)}>
       <div className="nr-counter" data-outcome={finish ?? undefined} role="status">
-        {note && !finish ? note.text : <>{finish === "win" ? "Capstone" : finish === "loss" ? "Time ran out" : `Pair ${pair + 1}/${total}`}　|　{passed ? "Pair built" : toGo ? `${toGo} to go` : canCheck ? "Ready to check" : "Fix the red sums"}{failed ? `　|　Failed ${failed}` : ""}</>}
+        {note && !finish ? note.text : <>{finish === "win" ? "Capstone" : finish === "loss" ? "Time ran out" : single ? "Linked pair" : `Pair ${pair + 1}/${total}`}　|　{passed ? "Pair built" : toGo ? `${toGo} to go` : canCheck ? "Ready to check" : "Fix the red sums"}{failed ? `　|　Failed ${failed}` : ""}</>}
       </div>
       <div ref={arena} data-game-arena="board" className={`flex min-h-0 w-full flex-1 items-center justify-center gap-2.5 ${beside ? "flex-row" : "flex-col"}`} style={{ "--arena-max": "none" } as CSSProperties}>
         <div className={`relative flex items-center justify-center ${wide ? "flex-row" : "flex-col"}`} style={{ gap: between, isolation: "isolate" }}>

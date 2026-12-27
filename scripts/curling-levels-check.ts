@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import {
   CURL_LEVEL_AIDS,
   CURL_LEVEL_REDS,
-  CURL_REDS_V6,
+  CURL_REDS_V8,
   CURL_NORMAL_AIDS,
   CU,
   CURLING_REV_V5 as CURLING_REV,
@@ -65,13 +65,13 @@ function ok(cond: boolean, what: string): void {
 ok(JSON.stringify(levelsOf("curling")) === JSON.stringify(["easy", "normal", "hard", "expert"]), "curling offers Easy, Normal, Hard and Expert");
 for (const lv of LEVELS) {
   const s = gameLevelSettings<Record<string, unknown>>("curling", lv);
-  const reds = CURL_REDS_V6[lv];
+  const reds = CURL_REDS_V8[lv];
   const aids = CURL_LEVEL_AIDS[lv];
   ok(!!s && s.reds === reds.placed && s.thrown === reds.after.length && s.minCm === reds.minCm && s.maxCm === reds.maxCm, `${lv}: registry reds match the sim`);
   const line = aids.aimPart === 1 ? "full" : aids.aimPart === 3 ? "third" : "none";
   ok(!!s && s.houseZone === aids.houseZone && s.aimLine === line, `${lv}: registry aids match the sim`);
   const note = levelNote("curling", lv) ?? "";
-  ok(note.startsWith(lv[0]!.toUpperCase() + lv.slice(1) + ":") && note.includes(["", "", "", "three", "", "five", "six"][CURL_REDS_V6[lv].placed + CURL_REDS_V6[lv].after.length]!), `${lv}: its level line names the level and its curlRev 6 reds`);
+  ok(note.startsWith(lv[0]!.toUpperCase() + lv.slice(1) + ":") && note.includes(["", "", "", "three", "", "five", "six"][CURL_REDS_V8[lv].placed + CURL_REDS_V8[lv].after.length]!), `${lv}: its level line names the level and its curlRev 8 reds`);
   ok(curlingPuzzle.introLine?.({ type: "curling", seed: 1, curlRev: CURLING_REV, level: lv } as never) === note, `${lv}: the intro shows the level line`);
   ok(curlCoreFullFor(lv) === (lv === "easy" ? 60 : CURL_V4_CORE_FULL) && s?.coreFull === undefined, `${lv}: curlRev 4 and 5's core full figure (${curlCoreFullFor(lv)}); curlRev 6 has none`);
   ok(GAME_LEVELS.curling?.levels[lv]?.oneSolution === undefined, `${lv}: an arcade level needs no uniqueness proof`);

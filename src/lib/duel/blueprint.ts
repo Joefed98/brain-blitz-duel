@@ -21,6 +21,7 @@
 
 import { roomFor, timeDigits } from "./longRound";
 import { blueprintLevelOf, type BlueprintLevel } from "./blueprintLevels";
+import { blueprintKeepsRules, replayBlueprintKept } from "./puzzlesB/blueprint";
 
 export const BLUEPRINT_REV = 1;
 /**
@@ -39,7 +40,7 @@ export const BLUEPRINT_VIEW_NAMES = ["Front", "Side", "Top"] as const;
 
 export interface BlueprintPuzzleData {
   type: "blueprint";
-  /** 1: the first rules, born on the puzzle scoring standard. 2: free Checks, the checked build scores (BLUEPRINT_REV_CHECKED). */
+  /** 1: the first rules, born on the puzzle scoring standard. 2: free Checks, the checked build scores (BLUEPRINT_REV_CHECKED). 3: matches are kept (puzzlesB/blueprint.ts). */
   blueprintRev?: number;
   n: number;
   hm: number;
@@ -372,7 +373,8 @@ export interface BlueprintReplay {
 }
 
 /** Walks the log: the stack, every Check, the lamp, stopping at the first Check that matches every shown view. */
-export function replayBlueprint(p: Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top">, events: readonly BlueprintEvent[]): BlueprintReplay {
+export function replayBlueprint(p: Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top"> & { blueprintRev?: number; par?: number }, events: readonly BlueprintEvent[]): BlueprintReplay {
+  if (blueprintKeepsRules(p)) return replayBlueprintKept({ ...p, par: p.par ?? 0 }, events);
   const heights = new Array<number>(p.n * p.n).fill(0);
   const checks: BlueprintCheck[] = [];
   let lamp: BlueprintView | null = null;

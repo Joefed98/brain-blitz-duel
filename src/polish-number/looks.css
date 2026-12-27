@@ -10,6 +10,8 @@
   margin-bottom: -16px;
   padding: 0 !important;
 }
+/* A saved run (ballparkRev 3, depthRev 5) plays in a box that is already edge to edge, the size its touches were recorded on. */
+.intro-demo :is([data-puzzle-surface="numline"], [data-puzzle-surface="numpyramid"])[data-puzzle-play]:has([data-number-look]) [data-game-region] { margin: 0; }
 [data-puzzle-play] [data-game-stage]:has([data-number-look]) { padding: 0 !important; margin: 0 !important; max-width: none; }
 [data-game-region]:has([data-game-stage] [data-number-look]) > .game-tray { visibility: hidden; }
 /* The scene fills the band, so the frame's own progress figure has no room of its own. */

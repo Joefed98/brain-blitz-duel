@@ -4,10 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { TvScreen } from "@/components/tv/TvScreen";
 import { AppWordmark } from "@/components/brand/AppWordmark";
 import { Button, CodeInput, StageBackdrop } from "@/design/components";
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { APP_NAME } from "@/lib/brand";
+import { checkOverride } from "@/lib/checkOverride";
 import { clockOffsetMs, initServerClock, serverNow } from "@/lib/duel/clock";
+import type { openShowLine } from "@/lib/live/show/client";
+import { showFeedHealth, takeShowMessage } from "@/lib/live/show/tvFeed";
 import { loadSoundGroup, unlockAudio } from "@/lib/sound";
 import { normaliseTvCode, tvRefusalLine, tvSeatKey, TV_CODE_LENGTH, TV_CONNECT_LINE, TV_FAILS_BEFORE_LINE, TV_DUE_POLL_MS, TV_POLL_MS, TV_SIGN_IN_WAIT_MS, tvNextPollMs, type TvAnswer, type TvCards, type TvView } from "@/lib/tv/tv";
+import { tvViewIsOlder } from "@/lib/tv/tvOnce";
 import { createTvSession } from "@/lib/tv/tvSession";
 
 import "@/components/tv/tv.css";
@@ -47,6 +52,7 @@ function TvPage() {
   const [soundOn, setSoundOn] = useState(false);
   const soundRef = useRef(false);
   soundRef.current = soundOn;
+  const lineRef = useRef<ReturnType<typeof openShowLine> | null>(null);
   const turnSoundOn = () => {
     unlockAudio();
     for (const group of ["core", "room", "voice"] as const) loadSoundGroup(group);
@@ -71,6 +77,54 @@ function TvPage() {
     let next = TV_POLL_MS;
     let followedFor = "";
     setFails(0);
+    let shown: TvView | null = null;
+    // One answer, from a poll or from the show channel. False: the code opens nothing, so nobody asks again.
+    const take = (answer: TvAnswer): boolean => {
+      setFails(0);
+      if (answer.ok) {
+        // Told twice, or late: what is on the screen stands (tvOnce.ts).
+        if (tvViewIsOlder(shown, answer)) return true;
+        shown = answer;
+        shownFor.current = code;
+        setView(answer);
+        offsetRef.current = answer.serverNowMs - Date.now();
+        setNow(clock());
+        setRefusal(null);
+      } else if (shownFor.current !== code || answer.reason === "ended") {
+        // A refusal before anything was shown (or the room closed): back to the entry with its line.
+        setView(null);
+        setRefusal(tvRefusalLine(answer.reason));
+        if (answer.reason !== "busy") {
+          void navigateRef.current({ search: {}, replace: true });
+          return false;
+        }
+      }
+      return true;
+    };
+    // The show channel (docs/live/server-plan.md section 13; off): while its line is up nothing is asked for. When it isn't, or
+    // never comes up, the polls below go on as ever.
+    let pushed = false;
+    if (checkOverride<boolean>("__DUELZ_SHOW_CHANNEL__") ?? SHOW_CHANNEL_ENABLED)
+      void Promise.all([import("@/lib/live/show/browserLine"), import("@/lib/live/show/show.functions")])
+        .then(([{ openBrowserLine }, { tvShowTicketFn }]) => {
+          if (!live) return;
+          lineRef.current = openBrowserLine({
+            ticket: () => tvShowTicketFn({ data: { code } }),
+            sound: () => soundRef.current,
+            onMessage: (msg) => {
+              const answer = takeShowMessage(msg, Date.now());
+              if (answer) take(answer);
+            },
+            onHealth: (healthy) => {
+              pushed = healthy;
+              showFeedHealth(healthy);
+              if (timer) clearTimeout(timer);
+              timer = null;
+              if (live && !healthy) void ask();
+            },
+          });
+        })
+        .catch(() => undefined);
     const ask = async () => {
       let answered = false;
       try {
@@ -83,27 +137,16 @@ function TvPage() {
         if (!live) return;
         if (!answer || typeof answer !== "object" || typeof answer.ok !== "boolean") throw new Error("not a TV answer");
         answered = true;
-        setFails(0);
         if (answer.ok) {
           const phaseKey = `${answer.round}:${answer.phase}:${answer.phaseStartedAtMs ?? ""}`;
           const due = answer.phaseDueAtMs ?? null;
           const followed = followedFor === phaseKey;
           if (due !== null && answer.serverNowMs >= due + TV_DUE_POLL_MS) followedFor = phaseKey;
           next = tvNextPollMs(due, answer.serverNowMs, followed);
-          shownFor.current = code;
-          setView(answer);
-          offsetRef.current = answer.serverNowMs - Date.now();
-          setNow(clock());
-          setRefusal(null);
-        } else if (shownFor.current !== code || answer.reason === "ended") {
-          // A refusal before anything was shown (or the room closed): back to the entry with its line.
-          setView(null);
-          setRefusal(tvRefusalLine(answer.reason));
-          if (answer.reason !== "busy") {
-            void navigateRef.current({ search: {}, replace: true });
-            return;
-          }
         }
+        // A poll that was out while the channel came up is older than what the channel has said.
+        if (pushed) return;
+        if (!take(answer)) return;
       } catch {
         /* a dropped request: try again on the next poll */
       }
@@ -111,12 +154,14 @@ function TvPage() {
         setFails((n) => n + 1);
         next = TV_POLL_MS;
       }
-      if (live) timer = setTimeout(() => void ask(), next);
+      if (live && !pushed) timer = setTimeout(() => void ask(), next);
     };
     void ask();
     return () => {
       live = false;
       if (timer) clearTimeout(timer);
+      lineRef.current?.stop();
+      lineRef.current = null;
     };
   }, [code]);
 
@@ -146,6 +191,7 @@ function TvPage() {
   // The new sound setting reaches the server at once, not at the next poll.
   useEffect(() => {
     if (!code || !soundOn) return;
+    lineRef.current?.send({ v: 1, m: "sound", on: true });
     void import("@/lib/tv/tv.functions").then(({ tvViewFn }) => tvViewFn({ data: { code, sound: true } })).catch(() => undefined);
   }, [code, soundOn]);
 

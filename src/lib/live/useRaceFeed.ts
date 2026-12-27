@@ -6,6 +6,7 @@ import { readLiveRisk, readLiveScore, wantLiveScore } from "@/lib/rated/liveScor
 
 import { setLiveGhostSource } from "./ghosts";
 import { readLiveGhost, wantLiveGhost } from "./liveGhost";
+import { showLive } from "./show/phoneShow";
 import { startRaceFeed, type RaceFeedInput } from "./raceFeed";
 import type { ChannelOpener } from "./liveChannel";
 
@@ -17,7 +18,7 @@ import type { ChannelOpener } from "./liveChannel";
  */
 export function useRaceFeed(input: RaceFeedInput | null): void {
   const key = input
-    ? [input.roomId, input.round, input.roundCount, input.me.key, input.me.colour, input.seats.map((s) => `${s.key}:${s.colour}:${s.name ?? ""}`).join(","), input.scoreMax, input.roundStartMs, input.roundEndMs, input.quietFromMs, input.ghosts?.snap ?? "", input.progress ? "progress" : ""].join("|")
+    ? [input.roomId, input.round, input.roundCount, input.me.key, input.me.colour, input.seats.map((s) => `${s.key}:${s.colour}:${s.name ?? ""}`).join(","), input.scoreMax, input.roundStartMs, input.roundEndMs, input.quietFromMs, input.ghosts?.snap ?? "", input.progress ? "progress" : "", String(input.dark)].join("|")
     : "";
   useEffect(() => {
     if (!input) return;
@@ -29,7 +30,12 @@ export function useRaceFeed(input: RaceFeedInput | null): void {
         opener,
         clock: { now: () => Date.now(), setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>) },
         serverNow,
-        readScore: readLiveScore,
+        readScore: () => {
+          const score = readLiveScore();
+          // The room's TV on the show channel, when there is one (show/phoneShow.ts); the server keeps a dark round off it too.
+          if (score !== null && !input.dark) showLive(score, readLiveRisk());
+          return score;
+        },
         readRisk: readLiveRisk,
         wantScore: wantLiveScore,
         readGhost: readLiveGhost,

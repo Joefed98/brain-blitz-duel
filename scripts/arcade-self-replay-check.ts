@@ -31,6 +31,7 @@ import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
 import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
 import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
 import { homerunDealSeedV8 } from "../src/lib/duel/homerunDealV8.server";
+import { homerun10DealSeed } from "../src/lib/duel/homerunDealV10.server";
 import { encodeBastionTankRun, encodeBastionValleyRun, replayBastionTankRun, replayBastionValleyRun } from "../src/lib/duel/bastion";
 import { bastionValleyGames, valleyCheckpoint, VALLEY_CHECKPOINT_INTERVAL } from "../src/lib/arcade/bastionValley";
 import { homerunCheckpoint, homerunGameFor, HOMERUN_CHECKPOINT_INTERVAL, HOMERUN_REV_2, HOMERUN_REV_3, HOMERUN_REV_4, HOMERUN_REV_STD } from "../src/lib/arcade/homerun";
@@ -66,6 +67,7 @@ import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { stormGameFor, stormCheckpoint } from "@/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "@/lib/duel/storm";
 import { STORM_DEALS } from "@/lib/duel/stormDeal.server";
+import { STORM_THREE_DEALS } from "@/lib/duel/stormThreeDeal.server";
 // Charge & Bank (Joulz, 18 Dec 2026): its level entries are appended at the end of the list (pre-approved: follows from adding the game).
 import { chargebankGameFor, cbCheckpoint } from "@/lib/arcade/chargebank";
 import { encodeChargebankRun, replayChargebankRun } from "@/lib/duel/chargebank";
@@ -98,7 +100,8 @@ import { dualCheckpoint, dualGame } from "@/lib/arcade/dual";
 import { hoverCheckpoint, hoverGame, hoverGameFor, HOVER_REV } from "@/lib/arcade/hover";
 import { matchupCheckpoint, matchupD6GameFor, matchupGame, matchupGameFor, MATCHUP_REV, MATCHUP_REV2, MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
 import { MATCHUP_REV_REFILL } from "@/lib/arcade/matchup";
-import { INK_REV_FLEX } from "@/lib/arcade/inkBridge";
+import { INK_REV_ANCHORS, INK_REV_FLEX } from "@/lib/arcade/inkBridge";
+import { INK_ANCHOR_DEALS } from "@/lib/arcade/inkAnchors";
 import { tiltGameForLevel, TILT_REV_PLATES } from "@/lib/arcade/tilt";
 import { TILT_DEAL_PLATES } from "@/lib/duel/tiltDealPlates.server";
 import { BUB_REV_ROOTS } from "@/lib/arcade/bubble";
@@ -107,9 +110,10 @@ import { MATCHUP_DEAL_V16 } from "@/lib/duel/matchupDealV16.server";
 import { MATCHUP_REV_OVERCHARGE } from "@/lib/arcade/matchup"; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 import { rallyCheckpoint, rallyGame, rallyGameFor, RALLY_REV } from "@/lib/arcade/rally";
 import { ricoCheckpoint, ricoGame } from "@/lib/arcade/ricochet";
-import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL, RC_REV_PEAK } from "@/lib/arcade/reactor";
+import { rcCheckpoint, reactorGameFor, RC_CHECKPOINT_INTERVAL, RC_REV_BET, RC_REV_PEAK } from "@/lib/arcade/reactor";
 import { encodeReactorRun, replayReactorRun } from "@/lib/duel/reactor";
 import { REACTOR_DEALS_V2 } from "@/lib/duel/reactor2Deal.server";
+import { REACTOR_DEALS_V3 } from "@/lib/duel/reactor3Deal.server";
 import { skylineCheckpoint, skylineGame, skylineGameFor, SKYLINE_REV } from "@/lib/arcade/skyline";
 import { sliceCheckpoint, sliceGame, sliceGameFor, SLICE_REV } from "@/lib/arcade/slice";
 import { snakeCheckpoint, snakeGame, snakeGameFor, SNAKE_REV, SNAKE_REV2 } from "@/lib/arcade/snake";
@@ -137,6 +141,8 @@ import { FLIP_DEAL } from "@/lib/duel/flipDeal.server";
 import { orbitRaceCourseForSeed } from "../src/lib/duel/orbitRaceBank.server";
 import { orbitCraftCourseForSeed } from "../src/lib/duel/orbitCraftBank.server";
 import { FLIP_V16_DEAL } from "@/lib/duel/flipDealV16.server";
+import { FLIP_V17_DEAL } from "../src/lib/duel/flipDealV17.server";
+import { swerveDealSeedV5 } from "@/lib/duel/swerveDealV5.server";
 import { encodeSnakeRun, replaySnakeRun } from "@/lib/duel/snake";
 import { SNAKE18_DEALS } from "@/lib/duel/snakeDealV18.server";
 import { encodeSteadyRun, replaySteadyRun } from "@/lib/duel/steady";
@@ -224,6 +230,7 @@ import { encodeMinesweeperRun, replayMinesweeperRun } from "@/lib/duel/minesweep
 import { mahjongBridgeGame, mahjongCheckpoint, mahjongGameFor, MAHJONG_REV_STD, MAHJONG_REV_UNDO } from "@/lib/arcade/mahjong";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
 import { MAHJONG_BRIDGE_DEALS } from "../src/lib/duel/mahjongBridgeDeals.server";
+import { MAHJONG_TWO_DEALS } from "../src/lib/duel/mahjongTwoDeals.server";
 import { fcCheckpoint, freecellGame, freecellGameFor, freecellV8Game } from "@/lib/arcade/cards/freecell";
 import { summitParkGame, tpCheckpoint, tripeaksGame, tripeaksGameFor } from "@/lib/arcade/cards/tripeaks";
 import { psCheckpoint, pokerSquaresGame, pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
@@ -249,6 +256,7 @@ import { encodeOutpostRun, replayOutpostRun } from "@/lib/duel/outpost";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
 import { BLOCKFALL6_DEALS } from "@/lib/duel/blockfallDealV6.server";
 import { BREAKER16_DEALS } from "../src/lib/duel/breakerDealV16.server";
+import { BREAKER17_DEALS } from "../src/lib/duel/breakerDealV17.server";
 import { BLOCKFALL_DEAL_V2 } from "@/lib/duel/blockfallDealV2.server";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { minigolfCheckpoint, minigolfGameFor } from "@/lib/arcade/minigolf";
@@ -302,6 +310,7 @@ import { blockfallGameFor, BLOCKFALL_REV_LEVELS } from "@/lib/arcade/blockfall";
 import { BLOCKFALL_LEVEL_DEALS } from "@/lib/duel/blockfallLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
 import { hoverLevelDealSeed } from "@/lib/duel/hoverLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
 import { crossLevelDealSeed } from "@/lib/duel/crossLevelDeals.server"; // Changed with Joe's approval, 26 Nov 2026
+import { crossTimetableDealSeed } from "@/lib/duel/crossTimetableDeals.server";
 // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17 ladder banks, brkRev 13, pinRev 9, skylineRev 12's and flipRev 14's level deals: the entries appended at the end of the list).
 import { ORBIT_LADDER_BANKS } from "@/lib/duel/orbitRev3Course.server"; // Changed with Joe's approval, 27 Nov 2026
 import { BRK_REV_LADDER } from "@/lib/arcade/breaker"; // Changed with Joe's approval, 27 Nov 2026
@@ -321,7 +330,7 @@ import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/ar
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
 import { BULLSEYE_REV_SETS, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
-import { SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
+import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
@@ -1827,6 +1836,29 @@ const GAMES: Game[] = [
       return replayOrbitRun(seed, raw, p.orbitRev, p.planets, p.holes, p.extras, undefined, p.level);
     },
   })),
+  // flipRev 17 (26 Dec 2026, the next gameplay batch): the paired gates, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flip/pairs-${level}`, game: flipGameFor(17, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 17, level), seedFor: (n: number) => FLIP_V17_DEAL[level][n % FLIP_V17_DEAL[level].length]! })),
+  // swerveRev 5 (26 Dec 2026, the gun fires by itself, the Lance pays by the cut), every level on its own dealt seeds.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swerve/auto-${level}`, game: swerveGame2(level, SWERVE_REV_AUTO), checkpoint: svCheckpoint, mode: "events" as const, rate: 15, seedFor: (seed: number) => swerveDealSeedV5(level, seed), encode: encodeSwerve2Run, replay: (seed: number, raw: string) => replaySwerve2Run(seed, raw, level, SWERVE_REV_AUTO) })),
+  // stormRev 3 (26 Dec 2026, the next gameplay batch): three storms with a shared return, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `storm/three-${level}`, game: stormGameFor(level, 3), checkpoint: stormCheckpoint, mode: "events" as const, rate: 60, encode: encodeStormRun, replay: (seed: number, raw: string) => replayStormRun(seed, raw, level, undefined, 3), seedFor: (n: number) => STORM_THREE_DEALS[level][n % STORM_THREE_DEALS[level].length]! })),
+  // The Reactor (26 Dec 2026, the next gameplay batch): reactorRev 3 (the gold stripe as a bet, the calm start) at each level on its proved seeds.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `reactor/v3-${lv}`, interval: RC_CHECKPOINT_INTERVAL, game: reactorGameFor(lv, RC_REV_BET), checkpoint: rcCheckpoint, mode: "events" as const, rate: 20, encode: encodeReactorRun, replay: (seed: number, raw: string) => replayReactorRun(seed, raw, RC_REV_BET, lv), seedFor: (n: number) => REACTOR_DEALS_V3[lv][n % REACTOR_DEALS_V3[lv].length]! })),
+  // crossRev 19 (26 Dec 2026, the next gameplay batch): the timetable, at every level on its proved deal.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `cross/timetable-${level}`, game: crossGameFor(19, level), checkpoint: crossCheckpoint, mode: "events" as const, rate: 40, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 19, level), seedFor: (n: number) => crossTimetableDealSeed(level, n) })),
+  // Breaker brkRev 17 (26 Dec 2026, the last launch): the same at each level on its proved seeds.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `breaker/launch-${lv}`, game: breakerGameFor(17, lv), checkpoint: brkCheckpoint, mode: "events" as const, rate: 240, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 17, lv), seedFor: (n: number) => BREAKER17_DEALS[lv][n % BREAKER17_DEALS[lv].length]! })),
+  // Curl Champ curlRev 8 (26 Dec 2026, four stones on 70 s) at Normal and Expert, appended last.
+  ...(["normal", "expert"] as const).map((level) => ({ key: `curling/four-${level}`, game: curlingGameFor(8, level), checkpoint: curlingCheckpoint, mode: "events" as const, rate: 30, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, 8, level) })),
+  // Mahjong Solitaire mahjongRev 7 (26 Dec 2026: 24 pairs round two bridges in 75 s), each level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `mahjong/two-${level}`, game: mahjongBridgeGame(level, 7), checkpoint: mahjongCheckpoint, mode: "events" as const, rate: 120, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 7, level), seedFor: (n: number) => MAHJONG_TWO_DEALS[level][n % MAHJONG_TWO_DEALS[level].length]! })),
+  // Downhill downhillRev 4 (26 Dec 2026, the clean run on its 75 s clock) at Normal and Expert, appended last.
+  ...(["normal", "expert"] as const).map((level) => ({ key: `downhill/clean-${level}`, game: downhillGameFor(level, 4), checkpoint: downhillCheckpoint, mode: "events" as const, rate: 60, encode: encodeDownhillRun, replay: (seed: number, raw: string) => replayDownhillRun(seed, raw, level, 4) })),
+  // Home Run homerunRev 10 (26 Dec 2026, three innings of 25 s): Normal and Expert on their dealt seeds, appended last.
+  { key: "homerun/v10", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(10, "normal"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 10, "normal"), seedFor: (n: number) => homerun10DealSeed("normal", n) },
+  { key: "homerun/v10-expert", interval: HOMERUN_CHECKPOINT_INTERVAL, game: homerunGameFor(10, "expert"), checkpoint: homerunCheckpoint, mode: "events", rate: 20, encode: encodeHomerunRun, replay: (seed: number, raw: string) => replayHomerunRun(seed, raw, 10, "expert"), seedFor: (n: number) => homerun10DealSeed("expert", n) },
+  // Rainbow Bridge inkRev 20 (six anchor puzzles, 26 Dec 2026) at every level on its dealt seeds, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `inkbridge/anchors-${lv}`, game: inkBridgeGameFor(INK_REV_ANCHORS, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_ANCHORS, lv), seedFor: (n: number) => (n % INK_ANCHOR_DEALS) + 1 })),
 ];
 
 /** The same for orbitRev 21's course. */

@@ -1,8 +1,11 @@
-import { rcDoubling, RC_KEY_COOL, RC_KEY_RODS, RC_KEY_STEAM, RC_KEY_VENT, type RcState } from "../../../src/lib/arcade/reactor";
+import { rcRate, RC_KEY_COOL, RC_KEY_RODS, RC_KEY_STEAM, RC_KEY_VENT, type RcState } from "../../../src/lib/arcade/reactor";
 import { reactor2Layout } from "../../../src/lib/arcade/reactor2.renderer";
 import type { Play, Pt } from "../lib";
 
-/** The example's alarms come at 360 (heat), 1010 (pressure) and 1709 (power), its first Peak at 900, and its demand moves up at 1699. */
+/**
+ * reactorRev 3's example: the turbine goes live at 480, the alarms come at 360 (heat) and 1078 (power), and the first Peak
+ * Demand (900 to 1500) pushes power up. The gold stripe and the cut come from a second go at the same round.
+ */
 export default (async (d) => {
   const box = (await d.page.locator("[data-game-region] [data-game-arena]").boundingBox())!;
   const L = reactor2Layout(Math.round(box.width), Math.round(box.height), 4);
@@ -25,53 +28,59 @@ export default (async (d) => {
     const w = (L.panel.w - 24 - 3 * 6) / 4;
     for (let i = 0; i < 4; i++) {
       const s = await d.state<RcState>();
-      if (s.alarm < 0 || s.done !== i) d.log(`off the plan at ${s.tick}: step ${i}, done ${s.done}`);
+      if (s.alarm < 0 || s.done !== i) throw new Error(`off the plan at ${s.tick}: step ${i}, done ${s.done}`);
       await d.press(on(L.panel.x + 12 + i * (w + 6) + w / 2, L.panel.y + 41 + 24));
       await d.step(Math.min(7, gap - 2));
       await d.release();
       await d.step(gap - Math.min(7, gap - 2));
     }
   };
-  await hold(RC_KEY_COOL, 62, 98);
-  await hold(RC_KEY_VENT, 100, 194);
-  await till(196);
+  const check = async (what: string, is: (s: RcState) => boolean) => {
+    const s = await d.state<RcState>();
+    if (!is(s)) throw new Error(`the clip does not show ${what} (tick ${s.tick}: ${s.v.join(" ")}, ×${rcRate(s)}, cut ${s.cut})`);
+  };
+  await hold(RC_KEY_COOL, 40, 96);
+  await hold(RC_KEY_VENT, 98, 178);
+  await till(180);
   await d.clip("Hold Rods to raise power", async () => {
-    await hold(RC_KEY_RODS, 224, 326);
-    await till(356);
-  });
-  await till(358);
+    await hold(RC_KEY_RODS, 214, 330);
+    await till(350);
+  }, { place: 1 });
+  await till(356);
   await d.clip("Alarm: tap the gold step", async () => {
-    await till(410);
-    await steps(32);
-    await till(590);
-  }, { place: 4 });
-  await hold(RC_KEY_COOL, 592, 646);
-  await hold(RC_KEY_VENT, 648, 706);
-  await hold(RC_KEY_STEAM, 708, 774);
-  await till(776);
-  await d.clip("Peak: gold stripe doubles it", async () => {
-    await hold(RC_KEY_RODS, 832, 932);
-    await till(1006);
-  }, { place: 5 });
-  if (!rcDoubling(await d.state<RcState>())) d.log("the Peak never doubled");
-  await till(1024);
-  await steps(4);
-  await hold(RC_KEY_VENT, 1044, 1066);
-  await till(1230);
+    await till(390);
+    await steps(16);
+    await till(476);
+  }, { place: 6 });
+  await check("the alarm cleared", (s) => s.alarm < 0 && s.outcome[0] === 1);
+  await till(482);
   await d.clip("Keep all three in range", async () => {
-    await hold(RC_KEY_COOL, 1262, 1332);
-    await hold(RC_KEY_VENT, 1364, 1456);
-    await till(1500);
+    await hold(RC_KEY_COOL, 494, 574);
+    await hold(RC_KEY_VENT, 590, 630);
+    await till(638);
+  }, { place: 4 });
+  await hold(RC_KEY_RODS, 640, 704);
+  await d.clip("Steam spins it, but costs pressure", async () => {
+    await hold(RC_KEY_STEAM, 720, 788);
+    await till(806);
+  }, { place: 5 });
+  await hold(RC_KEY_COOL, 808, 862);
+  await hold(RC_KEY_VENT, 864, 878);
+  await d.clip("Peak Demand: gold pays four times", async () => {
+    await hold(RC_KEY_RODS, 880, 982);
+    await till(1070);
+  }, { place: 7 });
+  await check("the gold at four times", (s) => rcRate(s) === 4);
+  await d.open();
+  await till(20);
+  await d.clip("The gold stripe pays double", async () => {
+    await hold(RC_KEY_RODS, 56, 136);
+    await till(188);
   }, { place: 2 });
-  await hold(RC_KEY_RODS, 1504, 1560);
-  await hold(RC_KEY_COOL, 1562, 1614);
-  await hold(RC_KEY_VENT, 1616, 1660);
-  await hold(RC_KEY_RODS, 1662, 1700);
-  await till(1712);
-  await steps(4);
-  await till(1732);
-  await d.clip("Hold Steam to meet demand", async () => {
-    await hold(RC_KEY_STEAM, 1766, 1894);
-    await till(1940);
+  await check("the gold at double", (s) => rcRate(s) === 2);
+  await d.clip("Over the red line: output cuts out", async () => {
+    await hold(RC_KEY_RODS, 214, 276);
+    await till(350);
   }, { place: 3 });
+  await check("the cut", (s) => s.cuts === 1);
 }) satisfies Play;

@@ -87,3 +87,31 @@ export const STORM_LEVELS: Readonly<Record<Level, StormLevel>> = {
     margin: 8, cellLife: 210,
   },
 };
+
+/**
+ * stormRev 3 (26 Dec 2026): how a level cuts its storm into three of 30 s. The figures above still say what each threat is; a
+ * storm's strength picks between their pairs, 0 the first figure and 1000 the second.
+ */
+export interface StormThree {
+  /** Hits that strike you out of a storm (full again at the next). */
+  hits: number;
+  /** Each storm's strength as it opens and as it ends. */
+  power: readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
+  /** Ticks between threats, as a share (%) of `gap`. */
+  pace: number;
+  /** From this strength: doubled bolts, several orange sparks at once, a second lane pattern on the first's heels, a single safe
+   * column (over 1000 = never). */
+  doubleAt: number;
+  orbsAt: number;
+  twinAt: number;
+  oneAt: number;
+  /** The least time a strike cell shows before its strike, ticks. */
+  goldLife: number;
+}
+
+export const STORM_THREE: Readonly<Record<Level, StormThree>> = {
+  easy: { hits: 3, power: [[0, 450], [200, 700], [400, 1000]], pace: 80, doubleAt: 800, orbsAt: 400, twinAt: 650, oneAt: 1001, goldLife: 56 },
+  normal: { hits: 2, power: [[0, 500], [250, 750], [450, 1000]], pace: 75, doubleAt: 500, orbsAt: 300, twinAt: 550, oneAt: 550, goldLife: 54 },
+  hard: { hits: 2, power: [[100, 600], [300, 800], [500, 1000]], pace: 70, doubleAt: 350, orbsAt: 250, twinAt: 400, oneAt: 350, goldLife: 48 },
+  expert: { hits: 1, power: [[100, 600], [300, 800], [500, 1000]], pace: 80, doubleAt: 300, orbsAt: 150, twinAt: 350, oneAt: 100, goldLife: 42 },
+};

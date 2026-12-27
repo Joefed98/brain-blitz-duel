@@ -1,19 +1,21 @@
 # Turntable (`rings`)
 
-Pattern · 60 s clock · Easy, Normal, Hard, Expert · written for `ringsRev` 6 and the signed December look
+Pattern · 60 s clock · Easy, Normal, Hard, Expert · written for `ringsRev` 7 (26 December 2026) and the signed December look
 
 ## 1. How to play
 
 **Goal:** Turn the rings until every jewel meets its mark.
 
-**Intro line:** Tap a ring, then turn it left or right.
+**Intro line:** Tap a ring. Hold an arrow to look, let go to turn.
 
 **Controls**
-- Tap a ring. Two turn buttons appear beside it. Tap one to turn the ring a step.
+- Tap a ring. Two turn arrows appear beside it. Hold one to see where every jewel it moves would land.
+- Let go to turn the ring a step. Slide off the arrow to change your mind. A quick tap turns at once.
 - The rings it touches turn the other way. They light up blue.
 - Undo gives the last turn back. Reset gives them all back.
 
 **Score well**
+- Looking is free. An empty setting ringed in gold means that jewel would land on its mark.
 - Match each jewel to the arrowhead of its colour outside the ring.
 - Every turn moves the neighbours too, so plan which ring to leave till last.
 - A small ring marked ×2 swings twice as far each step.
@@ -22,14 +24,15 @@ Pattern · 60 s clock · Easy, Normal, Hard, Expert · written for `ringsRev` 6 
 **Scoring:** Finish 150. Speed up to 30, all of it by 25 s. Turns up to 20, all of it at the fewest and nothing at twice that. Not finished: up to 130 for how many fewer turns your rings still need.
 
 **Levels**
-- Easy: 3 big rings, 3 turns at best. The white arrows hint which way to turn.
+- Each level has three or four ways its rings can be joined, one a round.
+- Easy: 3 rings, up to one of them small, 3 turns at best. The white arrows hint which way to turn.
 - Normal: 4 rings, one of them small, 4 turns at best.
 - Hard: 5 rings, two of them small, 6 turns at best.
-- Expert: 6 rings, two small and one locked, 8 turns at best. Only its neighbour moves the locked ring.
+- Expert: 6 rings, two small and one locked, 8 turns at best. Only the rings it touches move the locked ring.
 
-**On a computer:** 1 to 6 pick a ring, the left and right arrows turn it, Z or Backspace undoes, R resets.
+**On a computer:** 1 to 6 pick a ring, hold the left or right arrow key to look and let go to turn, Z or Backspace undoes, R resets.
 
-**Lines that change in the app** (`src/lib/duel/instructions.ts`)
+**Lines that changed for `ringsRev` 6** (`src/lib/duel/instructions.ts`)
 
 1. Out of date: How line 1: the buttons are two arrows beside the ring, without words.
    - Old: "Tap a ring, then turn it with Left or Right."
@@ -53,18 +56,20 @@ The intro picture's caption in `src/puzzles/rotatingRings.tsx` also says "(dashe
 
 ## 2. Intro demo
 
-A fixed example on Normal's four rings, about 17 s, then loops.
+The fixed example: Normal's train of a small ring with three big ones round it, 4 turns at best, about 22 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Pick | A thumb taps the bottom ring. It glows gold, and two turn buttons appear beside it | Tap a ring, then a turn button | 3 |
-| 2. Neighbours | The ring above glows blue. A tap on a turn button turns the bottom ring a step and the blue one a step the other way. The rest stay still | Blue rings turn the other way | 5 |
-| 3. Small ring | A thumb picks the small ×2 ring and turns it. It swings a quarter, its two neighbours half as far | Small rings turn twice as far | 4 |
-| 4. Line up | Two more turns bring every jewel to the arrowhead of its colour, and the round is won | Every jewel to its own mark | 5 |
+| 1. Pick | A thumb taps the red ring. It glows gold, and two turn arrows appear beside it | Tap a ring | 3 |
+| 2. Look | The thumb holds an arrow: an empty setting shows where the red and orange jewels would land | Hold an arrow to see the turn | 3 |
+| 3. Turn | The thumb lifts and both rings turn there | Let go to turn it | 2 |
+| 4. Change | The small ring is picked, an arrow held, then the thumb slides off: nothing turns | Slide off to change your mind | 3 |
+| 5. Small ring | The other arrow is held and let go. The small ring swings a quarter, its three neighbours half as far | Small rings turn twice as far | 3 |
+| 6. Line up | Two more turns, each with its gold settings first, bring every jewel to its mark | Gold means it lands on its mark | 7 |
 
 Hard and Expert add: a locked ring on Expert, with a padlock. It needs a short stage there: a tap on it does nothing, then a turn of the ring it touches moves it.
 
-**Needs:** a new recording on `ringsRev` 6, in one take, on a new fixed Normal example that needs 4 turns. Today's still example uses Easy's three rings, and there is no bundled demo.
+**Recorded** on `ringsRev` 7 (`scripts/staged-demos/games/rings.ts`), in one take.
 
 ## 3. Rules page lines (`docs/gameplay/games/rings.md`)
 

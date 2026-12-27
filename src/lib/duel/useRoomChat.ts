@@ -1,3 +1,4 @@
+import { showReaction } from "@/lib/live/show/phoneShow";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -225,6 +226,7 @@ export function useRoomChat(
         // The server checks the reaction and broadcasts it to the room, sender included (13 Nov 2026).
         const result = await sendReactionFn({ data: { roomId, emoji } });
         if (!result.ok) setError(result.message);
+        else if ("show" in result) showReaction(result.show);
       } catch {
         /* a dropped reaction is not worth an error */
       }

@@ -1,17 +1,17 @@
 # Heave (`push`)
 
-Pattern · 120 s clock · Easy, Normal, Hard, Expert · written for `pushRev` 5 and the signed December look
+Pattern · 90 s clock (Easy 75, Hard 100, Expert 110) · Easy, Normal, Hard, Expert · written for `pushRev` 6 (26 December 2026) and the signed December look. The lines under "Lines that change in the app" and section 3 were written for `pushRev` 5.
 
 ## 1. How to play
 
 **Goal:** Push every crate onto a marked square.
 
-**Intro line:** Swipe to walk. Walk into a crate to push it.
+**Intro line:** Tap to walk. Swipe to push a crate.
 
 **Controls**
-- Swipe to walk one square. Walk into a crate to push it one square. You can't pull.
+- Tap a square to walk there, by the shortest way round. Swipe to push the crate beside you one square. You can't pull.
 - Keep the gold crate on the gold plate to hold the shutter open.
-- Undo takes back your last step. Reset starts the room again.
+- Undo takes back your last push, with any walking since. Reset starts the room again.
 
 **Score well**
 - Send the other crates through the shutter first. Move the gold crate last.
@@ -27,7 +27,7 @@ Pattern · 120 s clock · Easy, Normal, Hard, Expert · written for `pushRev` 5 
 - Hard: 6 crates. The gold crate has to open the shutter twice.
 - Expert: 7 crates and a second shutter. Any crate holds its blue plate.
 
-**On a computer:** Arrows or WASD to walk, Z or Backspace to undo, R to reset.
+**On a computer:** Click a square to walk there, arrows or WASD to walk and push, Z or Backspace to undo, R to reset.
 
 **Lines that change in the app** (`src/lib/duel/instructions.ts`)
 
@@ -57,18 +57,18 @@ Pattern · 120 s clock · Easy, Normal, Hard, Expert · written for `pushRev` 5 
 
 ## 2. Intro demo
 
-The fixed intro room (one shutter, a wooden crate and the gold crate), about 18 s, then loops. Phones show no arrows, so the demo teaches the swipe: show a trail for each one.
+The Normal deal (five crates, one shutter), in clips, about 16 s, then loops. The demo teaches the tap that walks and the swipe that pushes.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Push | A swipe right walks the worker into the wooden crate, which slides into the open shutter | Swipe to walk and push | 3 |
-| 2. Hold | He walks round and pushes the gold crate. It won't move, and the crate in the doorway is ringed red | Gold holds the shutter open | 5 |
-| 3. Through | He walks back and pushes the wooden crate out of the doorway onto its mark. The green diamond lights | Send crates through first | 4 |
-| 4. Gold home | He walks round and pushes the gold crate off its plate and up to its mark. The shutter shuts behind | Then bring the gold crate home | 6 |
+| 1. Walk and push | A tap behind a crate walks the worker round to it, and a swipe pushes it | Tap to walk, swipe to push | 4 |
+| 2. Hold | The worker walks round and pushes the gold crate onto its plate: the shutter opens | Gold holds the shutter open | 4 |
+| 3. Through | A wooden crate is pushed through the open shutter | Send crates through first | 4 |
+| 4. Gold home | With the rest home, the worker walks round and pushes the gold crate up to its mark. The shutter shuts behind | Then bring the gold crate home | 5 |
 
 Hard and Expert add: opening the shutter twice, and a blue plate that any crate can hold. The blue plate needs its own stage on Expert.
 
-**Needs:** one new recording on `pushRev` 5, in one take. There is no bundled demo today. The swipe trails are drawn over the demo only.
+**Recorded** on `pushRev` 6 (26 December 2026), in clips (`scripts/staged-demos/games/push.ts`). The touch marks are drawn over the demo only.
 
 ## 3. Rules page lines (`docs/gameplay/games/push.md`)
 

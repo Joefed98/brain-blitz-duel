@@ -57,6 +57,17 @@ Normal deal, about 18 s, then loops.
 
 **Needs:** one new recording on `wordSearchRev` 8, played in clips (the cut skips the middle words). No demo is bundled for Lookout today. On Easy, stage 2 must use a word that runs across or down. Hard and Expert add shared letters and less help; no stage of their own.
 
+### On `wordSearchRev 9` (26 Dec 2026)
+
+This replaces the table above; recorded in `scripts/staged-demos/games/wordsearch.ts`.
+
+| What the demo does | Caption |
+|---|---|
+| A word is found; the first letters of the message light | Drag along a word |
+| Two more words, more letters and spaces | Each word lights some letters |
+| The last spaces are tapped in and Check is right with words still to find | Space it early, then Check |
+| A word is uncovered and the last is found | It uncovers a word. Find the rest |
+
 ## 3. Rules page lines (`docs/gameplay/games/wordsearch.md`)
 
 1. Levels: missing, the board sizes. Add under the table.

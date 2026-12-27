@@ -17,7 +17,7 @@
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   SV4, SV_BIG, SV_BLAST, SV_CHARGE, SV_IRON, SV_LANCE_RANGE, SV_LEVELS, SV_LOCK_R, SV_RANGE, SV_ROLE_CLUSTER, SV_ROLE_DRIFT, SV_ROLE_MOVER, SV_ROLE_WALL, SV_RUN_TICKS,
-  SV_BOX_X, SV_BOX_Y, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V, svLevelName, svRockAt, svShipZ, svWaveAt, swerveGame2, SV_SHARDS_FULL, SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, type SvLevel, type SvRock, type SvState,
+  SV_BOX_X, SV_BOX_Y, SV_SHIELDS, SV_SHIP_R, SV_SMALL, SV_V, svLevelName, svRockAt, svShipZ, svWaveAt, swerveGame2, svShardsFull, SWERVE_REV_AUTO, SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, type SvLevel, type SvRock, type SvState,
 } from "./swerve2";
 import { svCamera, svPx, svScene, svScreen, SV_SEE } from "./swerveLayout";
 import type { CameraMatrices } from "@/lib/three/projection";
@@ -1199,7 +1199,7 @@ export function drawSwerve4(ctx: CanvasRenderingContext2D, state: SvState, size:
   paint(ctx);
   // The field runs on under the play area to the screen's edge, where a phone keeps its home bar.
   actionFoot(ctx, size.width, size.height, paint);
-  if (!state.ended) drawSwerve4Controls(ctx, size, state.charge, view.fireHeld, state.tick);
+  if (!state.ended) drawSwerve4Controls(ctx, size, state.charge, view.fireHeld, state.tick, state.rev >= SWERVE_REV_AUTO);
   const hit = state.lastHit;
   drawSwerve4Shields(ctx, state.shields, hit ? Math.min(1, (state.tick - hit.tick) / 40 + (end ? end.t : 0)) : 1);
 }
@@ -1320,7 +1320,7 @@ export const SWERVE_FX: ArcadeFxSpec<SvState> = {
   events: [
     { kind: "pop", count: (s) => s.near ?? 0, label: () => "NEAR MISS!" },
     { kind: "streak", count: (s) => s.lances ?? 0, label: (s) => `LANCE! ${s.lastLance?.breaks ?? 0} BROKEN`, neon: true },
-    { kind: "final", count: (s) => ((s.shards ?? 0) >= (s.rev >= SWERVE_REV_LANCE ? SV4.shardsFull : SV_SHARDS_FULL) ? 1 : 0), label: () => "FULL SHARDS!" },
+    { kind: "final", count: (s) => ((s.shards ?? 0) >= svShardsFull(s.rev) ? 1 : 0), label: () => "FULL SHARDS!" },
     { kind: "perfect", count: (s) => (s.ended === 1 && s.hits === 0 ? 1 : 0), label: () => "CLEAN RUN!" },
   ],
   misses: [{ count: (s) => s.hits ?? 0, at: () => null }],

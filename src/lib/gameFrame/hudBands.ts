@@ -51,8 +51,9 @@ export const HUD_BANDS: Partial<Record<PuzzleType, HudBand>> = {
   tilt: { top: 12, hidden: true, stamp: ["tiltRev", 15] },
   // Mahjong: the signed table (24 Dec 2026) stands its back row 12.6 from the world's top, a picked tile's glow above it,
   // so only the baize's edge is cut. The old table's band, 39, cut that row of tiles in half on a computer. (hud-bands-check
-  // can't see it: the signed table is painted as one full-width layer, which it takes for the backdrop.)
-  mahjong: { top: 4, stamp: ["mahjongRev", 6] },
+  // can't see it: the signed table is painted as one full-width layer, which it takes for the backdrop.) mahjongRev 7's
+  // back tiles (26 Dec 2026) stand no nearer the top.
+  mahjong: { top: 4, stamp: ["mahjongRev", 7] },
 };
 
 /**

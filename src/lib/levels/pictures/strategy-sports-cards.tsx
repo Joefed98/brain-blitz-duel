@@ -134,29 +134,34 @@ const fiveHandsWords = (level: Level) => {
   return `${s.seconds} s for 20 cards`;
 };
 
-/* ------------------------------------------------------------------ Mahjong: tiles in the stack */
+/* ------------------------------------------------------------------ Mahjong: what lies on the gold-capped tiles */
 
-/** mahjongRev 6's Normal: 72 tiles in five layers under one bridge (mahjong.ts MAHJONG_BRIDGE_RULES.normal). */
-const MJ_NORMAL = { tiles: 72, layers: 5, bridges: 1 };
+/** mahjongRev 7's Normal: one of each gold-capped pair has a tile in its way (mahjong.ts MAHJONG_TWO_RULES.normal). */
+const MJ_NORMAL = { dig: [0, 1] };
 function MahjongPicture({ level, size }: LeverPictureProps) {
-  const s = at("mahjong", level, MJ_NORMAL);
+  const dig = at("mahjong", level, MJ_NORMAL).dig as readonly number[];
   const H = heightOf(size);
-  const layers = s.layers as number;
-  const tiles = s.tiles as number;
-  // Each layer a band, its width the stack's share of the fullest board's 88 tiles.
-  const w = ((W - 24) * tiles) / 88;
-  const band = (H - 16) / 6;
+  // Each bridge's two gold-capped tiles, and what lies on them.
+  const w = 26;
+  const h = (H - 20) / 3;
   const out = [];
-  for (let l = 0; l < layers; l++) {
-    const lw = w * (1 - l * 0.18);
-    out.push(<rect key={l} x={(W - lw) / 2} y={H - 8 - (l + 1) * band} width={lw} height={band - 2} rx={2} fill="var(--jz-text)" opacity={0.55 + 0.1 * l} />);
+  for (let i = 0; i < 4; i++) {
+    const x = 18 + i * (w + 6) + (i > 1 ? 22 : 0);
+    const over = dig[i % 2] ?? 0;
+    out.push(
+      <g key={i}>
+        <rect x={x} y={H - 8 - h} width={w} height={h} rx={3} fill="var(--jz-text)" />
+        <rect x={x} y={H - 8 - h} width={w} height={6} rx={3} fill="var(--jz-gold)" />
+        {Array.from({ length: over }, (_, k) => (
+          <rect key={k} x={x + 5 * (k + 1)} y={H - 8 - h - (k + 1) * (h - 6)} width={w} height={h} rx={3} fill="var(--jz-text-3)" stroke="var(--jz-well)" />
+        ))}
+      </g>,
+    );
   }
   return <svg {...svgProps(H, "mahjong", level)}>{out}</svg>;
 }
-const mahjongWords = (level: Level) => {
-  const s = at("mahjong", level, MJ_NORMAL);
-  return `${s.tiles} tiles, ${s.bridges} ${s.bridges === 1 ? "bridge" : "bridges"}`;
-};
+const MJ_WORDS: Record<Level, string> = { easy: "Every gold cap free", normal: "Half the gold caps covered", hard: "Every gold cap covered", expert: "Gold caps buried deepest" };
+const mahjongWords = (level: Level) => MJ_WORDS[level];
 
 /* ------------------------------------------------------------------ Home Run: pitch speed */
 
@@ -345,14 +350,14 @@ const balltrackWords = (level: Level) => {
 
 /* ------------------------------------------------------------------ Rainbow Bridge: the pot's width */
 
-/** inkRev 16's Normal: the pot 64 px wide (inkBridge.ts INK_BUCKET_W), the coin's 20 px diameter (inkRev 14's coin). */
+/** inkRev 20's Normal: the pot 64 px wide (inkAnchors.ts INK_ANCHOR_LEVELS), the coin's 20 px diameter. */
 const INK_NORMAL = { potW: 64 };
 const INK_COIN = 20;
 function InkbridgePicture({ level, size }: LeverPictureProps) {
   const potW = at("inkbridge", level, INK_NORMAL).potW as number;
   const H = heightOf(size);
-  // 110 px (Easy's widest) spans most of the width; every pot and the coin on that one scale.
-  const k = (W - 30) / 110;
+  // 88 px (Easy's, the widest) spans most of the width; every pot and the coin on that one scale.
+  const k = (W - 30) / 88;
   const w = potW * k;
   const x = (W - w) / 2;
   const y = H / 2;

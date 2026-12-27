@@ -25,18 +25,19 @@ import { showToChecks } from "@/lib/checkOverride";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { MAX_INPUT_EVENTS } from "@/lib/arcade/engine";
-import { downhillCheckpoint, downhillClock, downhillRace, DH3_RUN_TICKS, DH3_TUCK_LEAN, DH_CHECKPOINT_INTERVAL, DH_GOLD, DOWNHILL_REV, DOWNHILL_REV_V1, downhillTime, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillCheckpoint, downhillClock, downhillLevelOf, downhillRace, downhillWorld, DH3_TUCK_LEAN, DH_CHECKPOINT_INTERVAL, DH_GOLD, DOWNHILL_REV, DOWNHILL_REV_V1, DOWNHILL_LEVELS_V4, DOWNHILL_REV_V3, downhillTime, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
 import { saveDownhillBest } from "@/lib/arcade/downhillBest";
 import { downhillSounds } from "@/lib/fx/gameSounds";
 import { DH_HUD_H, DH_HUD_W } from "@/lib/arcade/downhillHud.renderer";
 import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downhillDayScene, downhillPlayGame, downhillScene } from "@/lib/arcade/downhill.renderer";
 import { useDownhillTilt, type TiltStatus } from "@/lib/arcade/downhillTilt";
 import { playCornerOf } from "@/lib/deskFrame/playCorner";
-import { downhillDealOf, DOWNHILL3_TIME_MS, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
+import { downhillDealOf, DOWNHILL4_TIME_MS, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { DownhillPuzzleData } from "@/lib/duel/types";
 import { DownhillRunPicture } from "./downhillRunPicture";
+import { DownhillTally, type DownhillTallyHandle } from "./downhillTally";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { downhill3HoldMs } from "@/lib/arcade/downhill3End";
 import { loadDownhillFlat } from "@/lib/arcade/downhill3Skier.renderer";
@@ -49,12 +50,12 @@ export const DOWNHILL_DRAG_FULL = 70;
 
 const clampLean = (v: number) => Math.max(-DH_LEAN_MAX, Math.min(DH_LEAN_MAX, Math.round(v)));
 
-/** The intro's still: a real frame of today's game (downhillRev 3 round a gate; scripts/shots/looks-stills.ts). */
+/** The intro's still: a real frame of today's game (round a gate; scripts/shots/looks-stills.ts). */
 function DownhillIntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <img src="/intro/downhill-v3.webp" width={210} height={280} alt="" aria-hidden="true" decoding="async" style={{ width: 210, height: 280, borderRadius: 10, display: "block" }} />
-      <p className="text-center text-xs text-muted-foreground">Drag to lean, swipe down to push, hold still to tuck. A missed gate adds two seconds. Beat par.</p>
+      <p className="text-center text-xs text-muted-foreground">Drag to lean, swipe down to push, hold still to tuck. Take every gate clean: miss one or touch a pole and its points are gone.</p>
     </div>
   );
 }
@@ -193,7 +194,10 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   const tucked = useRef(false);
   /** What was last sent (downhillRev 3): the lean, its tick, whether an act followed it, and how many entries so far. */
   const sent = useRef({ lean: 0, at: -99, act: false, count: 0, tuckAt: -99 });
-  const long = rev >= DOWNHILL_REV;
+  const long = rev >= DOWNHILL_REV_V3;
+  /** downhillRev 4: the gate flags over the play, one a gate, told of each gate as it is taken. */
+  const world = downhillWorld(rev);
+  const tally = useRef<DownhillTallyHandle>(null);
   const tilt = useDownhillTilt((lean) => {
     tiltLean.current = lean;
     started.current = true;
@@ -264,7 +268,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
     return { k: DH_INPUT_LEAN, a: long ? sent.current.lean : wanted(), b: 0, c: 0 };
   };
 
-  /** downhillRev 3's tick: the tuck held for as long as the finger (or the key) asks, and the lean paced for a 120 s log. */
+  /** downhillRev 3's tick: the tuck held for as long as the finger (or the key) asks, and the lean paced so a whole run fits the log. */
   const longTick = (state: DownhillState): PointerPayload | null => {
     const lean = wanted();
     const hard = Math.abs(lean);
@@ -286,7 +290,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
       return { k: DH_INPUT_ACT, a, b: 0, c: 0 };
     }
     const steersByTilt = !drag.current?.steers && tilting();
-    const busy = last.count > LOG_HEAD + (LOG_SHARE * state.tick) / DH3_RUN_TICKS;
+    const busy = last.count > LOG_HEAD + (LOG_SHARE * state.tick) / world.runTicks;
     const gap = steersByTilt || busy ? DOWNHILL_TILT_TICKS : 1;
     if (!last.act && (lean === last.lean || state.tick - last.at < gap)) return { k: DH_INPUT_LEAN, a: last.lean, b: 0, c: 0 };
     sent.current = { ...last, lean, at: state.tick, act: false, count: last.count + 1 };
@@ -296,6 +300,7 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   const tickInput = (state: DownhillState): PointerPayload | null => {
     tickNow.current = state.tick;
     tucked.current = state.tuck === 1;
+    tally.current?.show(state);
     if (!started.current) return null;
     if (long) return longTick(state);
     // A finger held still long enough tucks.
@@ -334,6 +339,8 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
       tickInput={tickInput}
       view3d="downhill"
       view3dFill={long}
+      // The flags and the tilt icon stand along the play area's own top edge, past the world's box when that is narrower.
+      overlayBelowWorld={long}
       keys={(kind, key) => {
         if (key === "ArrowUp" || key === " " || key === "Space" || key === "Spacebar") {
           started.current = true;
@@ -354,7 +361,12 @@ function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
         else held.current.delete(key);
         return true;
       }}
-      overlay={<TiltButton icon={long} status={tilt.status} onTap={() => (tilt.status === "on" ? tilt.stop() : void tilt.start())} />}
+      overlay={
+        <>
+          {world.cleanMax ? <DownhillTally ref={tally} gates={DOWNHILL_LEVELS_V4[downhillLevelOf(level)].gates} /> : null}
+          <TiltButton icon={long} status={tilt.status} onTap={() => (tilt.status === "on" ? tilt.stop() : void tilt.start())} />
+        </>
+      }
       onSubmit={(answer) => {
         // The device's best at this level, for the next run's splits (downhillRev 2 on; display only).
         if (data && downhillRace(rev)) saveDownhillBest(replayDownhillRun(data.seed, answer, level, rev).state);
@@ -395,15 +407,15 @@ export const downhillPuzzleParts = {
   check: () => false,
   revealHeading: "Your run",
   instructions: {
-    goal: "Ski down the mountain in the fastest time.",
+    goal: "Ski down the mountain fast, and take every gate clean.",
     how: [
       { action: "Drag left or right", detail: "to lean; let go to run straight. Leaning hard turns fast but costs speed." },
-      { action: "Pass between", detail: "each gate's inner poles. A missed gate adds two seconds; clip a pole or a flag panel and you slow down." },
+      { action: "Pass between", detail: "each gate's inner poles without touching one. Miss a gate or clip a pole and its points are gone; a missed gate adds two seconds too." },
       { action: "Swipe down", detail: "to push with your poles as the rings meet round your boots (only while your skis run straight)." },
       { action: "Hold still", detail: "to tuck: faster, but you turn wider. Lean gently and the tuck holds; lean hard and you stand up." },
       { action: "Tilt:", detail: "tap the round phone icon, top right, to steer by tilting the phone; your finger still pushes and tucks." },
     ],
-    score: "Finish for 150; short of it, up to 149 by how far down you got. Time: finish by par for all 50, 2 fewer for each second after it. Total 200.",
+    score: "Course: finish for 100; short of it, up to 99 by how far down you got. Clean gates: up to 60, an equal share for each one. Time: finish by par for all 40, 2 fewer for each second after it. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: DownhillIntroExample,
   Stage: DownhillStage,
@@ -420,5 +432,5 @@ export const downhillPuzzle: PuzzleDefinition = {
   ...downhillPuzzleParts,
   roundEnd: arcadeRoundEnd(downhillRoundEnd),
   name: gameDisplayName("downhill"),
-  generate: () => ({ type: "downhill", seed: 1, downhillRev: DOWNHILL_REV, timeLimitMs: DOWNHILL3_TIME_MS }) satisfies DownhillPuzzleData,
+  generate: () => ({ type: "downhill", seed: 1, downhillRev: DOWNHILL_REV, timeLimitMs: DOWNHILL4_TIME_MS }) satisfies DownhillPuzzleData,
 };

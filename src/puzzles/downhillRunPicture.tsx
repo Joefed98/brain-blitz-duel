@@ -1,6 +1,6 @@
 /**
  * Downhill's picture of the run on the answer reveal (display only; the gallery's reveal, #724): the whole course from
- * high above the start with the run's line in gold and each gate's mark (green made, red missed), in 3D when the 3D
+ * high above the start with the run's line in gold and each gate's mark (green made, red missed; on downhillRev 4 green clean, red lost), in 3D when the 3D
  * engine draws the game (lib/three/games/downhill3d.ts paintDownhillReveal), else, and always for the long mountain, the
  * same course drawn flat from above.
  * Under it the legend: gates, gold flags and the time against par (downhillRev 2: the adjusted time, its two splits and
@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { downhillGameFor, downhillClock, downhillRace, downhillTime, downhillWorld, DH_GOLD, DOWNHILL_REV, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillClean, downhillGameFor, downhillClock, downhillRace, downhillTime, downhillWorld, DH_GOLD, DOWNHILL_REV_V3, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillGap, downhillSplitGaps, readDownhillBest } from "@/lib/arcade/downhillBest";
 import { paintDownhillRevealFlat } from "@/lib/arcade/downhill.renderer";
 import { downhillDealOf, decodeDownhillRun } from "@/lib/duel/downhill";
@@ -70,8 +70,8 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       paintDownhillRevealFlat(ctx, trace.state, trace.line, w, h);
     };
     drawFlat();
-    // The long mountain (downhillRev 3) is a mile of 30 m piste: seen whole in 3D its gates are specks, so it stays the map.
-    if (trace.state.rev < DOWNHILL_REV && threeViewWanted("downhill") && threeConditionsHold() && gl.current) {
+    // The long mountain (downhillRev 3 on) is a mile of 30 m piste: seen whole in 3D its gates are specks, so it stays the map.
+    if (trace.state.rev < DOWNHILL_REV_V3 && threeViewWanted("downhill") && threeConditionsHold() && gl.current) {
       const canvas = gl.current;
       void import("@/lib/three/games/downhill3d")
         .then((m) => m.paintDownhillReveal(canvas, trace.state, trace.line, { width: w, height: h }, ratio))
@@ -106,7 +106,7 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", rowGap: 4, fontSize: 14, fontWeight: 600, color: "var(--jz-text-2)", fontVariantNumeric: "tabular-nums" }}>
         <span>
           {dot("var(--jz-win)")}
-          {`${s.passed} of ${s.plan.gates.length} gates`}
+          {downhillWorld(s.rev).cleanMax ? `${downhillClean(s)} of ${s.plan.gates.length} gates clean` : `${s.passed} of ${s.plan.gates.length} gates`}
         </span>
         {race ? (
           s.missed > 0 && <span>{`${s.missed} missed, +${(s.missed * downhillWorld(s.rev).missTicks) / 60} s`}</span>

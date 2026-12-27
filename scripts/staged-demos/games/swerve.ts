@@ -1,12 +1,12 @@
-import type { SvState } from "../../../src/lib/arcade/swerve2";
+import { SV_ROLE_NEAR, SV_V, svSetup, SWERVE_REV_AUTO, type SvState } from "../../../src/lib/arcade/swerve2";
 import { SV_DRAG_GAIN } from "../../../src/lib/arcade/swerveLayout";
 import type { Driver, Play, Pt } from "../lib";
 
 /**
- * The line the field is laid out round (scripts/swerve2-oracle.ts), a waypoint a second, flown with one thumb: it drags,
- * lifts, then holds the red button. The deal is the example's, so the ticks are its own.
+ * swerveRev 5: the gun fires by itself, so one thumb steers and the other only ever taps the Lance. The thumb flies the line the
+ * field is laid out round (its own waypoints, a second apart), until the last clip, where it drags the ship onto an iron rock
+ * with the ring full. Where the kinds of wave come is the same on every deal, so the ticks below hold for any example.
  */
-const FIRE = "[data-swerve-fire]";
 const LANCE = "[data-swerve-lance]";
 
 const till = async (d: Driver, t: number) => {
@@ -29,78 +29,67 @@ async function steer(d: Driver, a: number, b: number, from: Pt = [130, 610], ste
   await d.release();
   await d.step(1);
 }
-async function fire(d: Driver, at: number, ticks: number): Promise<void> {
-  await till(d, at);
-  await d.press(FIRE);
-  await d.step(ticks);
-  await d.release();
-  await d.step(1);
-}
 
 export default (async (d) => {
+  const { waves } = svSetup((d.puzzle as { seed: number }).seed, "normal", SWERVE_REV_AUTO);
+  const spot = (i: number) => [waves[i]!.x / 256, waves[i]!.y / 256] as const;
+  const tickOf = (i: number) => waves[i]!.z / SV_V;
+  /** Drags to a wave's place once the wave before it is behind the ship. */
+  const fly = async (i: number, step = 4, after = 38) => {
+    await till(d, i ? tickOf(i - 1) + after : 58);
+    const [a, b] = spot(i);
+    const s = await d.state<SvState>();
+    if (Math.abs(s.tx - a) + Math.abs(s.ty - b) > 2) await steer(d, a, b, [a < s.tx ? 190 : 130, 600], step);
+  };
+  const line = async (from: number, to: number) => {
+    for (let i = from; i <= to; i++) await fly(i);
+  };
   await till(d, 34);
-  await d.clip("Drag to steer, hold red to fire", async () => {
-    await till(d, 58);
-    await steer(d, -40, 10, [190, 600], 3);
-    await till(d, 98);
-    await steer(d, 60, 23, [130, 610], 3);
-    await fire(d, 164, 30);
+  await d.clip("Just steer: the gun fires itself", async () => {
+    await fly(0, 3);
+    await fly(1, 3);
     await till(d, 213);
   }, { place: 1 });
   await d.step(); // so that this and the next can be shown apart
+  // Two pairs of iron rocks, passed close on either side: four parts of the ring, then the fifth.
   await d.clip("Close passes charge the Lance", async () => {
-    await steer(d, 31, 21, [170, 610], 3);
-    await till(d, 262);
-    await steer(d, 15, 8, [180, 600], 3);
-    await fire(d, 281, 14);
-    await till(d, 302);
-    await steer(d, 31, 18, [140, 610], 2.4);
-    await till(d, 402);
-  }, { place: 3 });
-  // Unseen: past the orange rock, and the fourth close pass.
-  await till(d, 418);
-  await steer(d, 47, 20, [130, 610], 5);
-  await fire(d, 435, 6);
-  await till(d, 444);
-  await steer(d, 31, 31, [160, 600], 2.6);
-  await till(d, 519);
-  await steer(d, 25, 36);
-  await fire(d, 532, 14);
-  await till(d, 577);
-  // The fifth close pass fills the ring half a second in; the wall for the Lance is a second behind it.
-  await d.clip("Full ring? Tap blue", async () => {
-    await steer(d, 34, 29);
-    await till(d, 626);
-    await steer(d, 11, 13, [160, 600], 3);
-    await till(d, 652);
-    await d.tap(LANCE, { hold: 120, after: 0 });
-    await till(d, 698);
-    await steer(d, 1, 4);
-    await till(d, 757);
-  }, { place: 4 });
-  await fire(d, 761, 6);
-  await till(d, 820);
-  await steer(d, 8, 15);
-  await till(d, 853);
-  await d.clip("Fly through the shards", async () => {
-    await till(d, 868);
-    await steer(d, -21, 12, [170, 600], 5);
-    await fire(d, 887, 6);
-    await till(d, 940);
-    await steer(d, -37, 16);
-    await till(d, 1000);
-    await steer(d, -24, 19);
-    await till(d, 1032);
+    await line(2, 4);
+    await till(d, 396);
   }, { place: 2 });
-  await fire(d, 1034, 6);
-  await till(d, 1060);
-  await steer(d, -22, 16);
-  await till(d, 1078);
-  await d.clip("Touch a rock, lose a shield", async () => {
-    await till(d, 1120);
-    await steer(d, 5, 19, [130, 600], 2);
-    await till(d, 1180);
-    await steer(d, -12, 14, [170, 600], 2.6);
-    await till(d, 1254); // before the next wall
+  await line(5, 7);
+  await till(d, 566);
+  // The iron crosses off the line a second in: the six teal rocks behind it light up.
+  await d.clip("Full ring? Tap blue to cut a line", async () => {
+    await fly(8);
+    await fly(9, 4, 21);
+    await till(d, 643);
+    await d.tap(LANCE, { hold: 120, after: 0 });
+    await fly(10);
+    await till(d, 744);
+  }, { place: 3 });
+  await d.step();
+  await d.clip("Fly through the shards", async () => {
+    await line(11, 12);
+    await till(d, 878);
   }, { place: 5 });
+  await line(13, 18);
+  await till(d, 1174);
+  await d.clip("Four or more in one beam pays most", async () => {
+    await fly(18);
+    await fly(19, 6, 21);
+    await till(d, 1254);
+    await d.tap(LANCE, { hold: 120, after: 0 });
+    await fly(20);
+    await till(d, 1344);
+  }, { place: 4 });
+  await line(21, 25);
+  await till(d, 1636);
+  await d.clip("Hit a rock, lose shield and charge", async () => {
+    await till(d, 1660);
+    // The first iron rock of the pair, not the gap between them.
+    const s = await d.state<SvState>();
+    const rock = s.setup.rocks.find((r) => r.wave === 26 && r.role === SV_ROLE_NEAR)!;
+    await steer(d, Math.round(rock.x / 256), Math.round(rock.y / 256), [150, 600], 5);
+    await till(d, 1800);
+  }, { place: 6 });
 }) satisfies Play;

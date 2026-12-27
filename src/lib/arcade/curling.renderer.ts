@@ -62,6 +62,7 @@ import {
   CURLING_H_V2,
   CURLING_H_V4,
   CURLING_STONES,
+  curlStonesFor,
   CURLING_W,
   EIGHT_FOOT_R,
   FOUR_FOOT_R,
@@ -1383,7 +1384,7 @@ function drawCurlingLooked(ctx: CanvasRenderingContext2D, s: CurlingState, aim: 
     }
   }
   // HUD chips (top left): the stone and the brush (sweep) meter.
-  stoneChip(ctx, 10, 8, `STONE ${Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM ? 1 : 0))}/${CURLING_STONES}`);
+  stoneChip(ctx, 10, 8, `STONE ${Math.min(curlStonesFor(s.rev), s.thrown + (s.phase === CURL_AIM ? 1 : 0))}/${curlStonesFor(s.rev)}`);
   if (s.phase === CURL_TRAVEL) {
     const bend = s.bend ?? 0;
     const label = v.rev >= 2 ? (bend < 0 ? "BRUSH ◀" : bend > 0 ? "BRUSH ▶" : "BRUSH") : "SWEEP";
@@ -1796,7 +1797,7 @@ export function drawCurlHallHud(ctx: CanvasRenderingContext2D, s: CurlingState, 
   drawCurlScreen(ctx, s, aim, frame.end, frame.endMs);
   const aiming = s.phase === CURL_AIM;
   // For the framed desktop screen's side board.
-  noteHud({ label: "Stone", value: `${Math.max(1, Math.min(CURLING_STONES, s.thrown + (aiming || s.phase === CURL_SLIDE ? 1 : 0)))} / ${CURLING_STONES}`, desk: true });
+  noteHud({ label: "Stone", value: `${Math.max(1, Math.min(curlStonesFor(s.rev), s.thrown + (aiming || s.phase === CURL_SLIDE ? 1 : 0)))} / ${curlStonesFor(s.rev)}`, desk: true });
   if (aim?.keyWeight != null && !s.over && (aiming || s.phase === CURL_SLIDE)) drawCurlPower(ctx, aim.keyWeight, aiming ? (aim.zone ?? null) : null);
 }
 
@@ -1806,8 +1807,8 @@ export function drawCurlHallHud(ctx: CanvasRenderingContext2D, s: CurlingState, 
  * throws, and while your stone runs the tap prompt at the bottom, the CARRY chip top right and the taps' ripples.
  */
 export function drawCurlingHudV5(ctx: CanvasRenderingContext2D, s: CurlingState, aim: CurlAim | null, nowMs: number): void {
-  const n = Math.min(CURLING_STONES, s.thrown + (s.phase === CURL_AIM || s.phase === CURL_SLIDE ? 1 : 0));
-  pillV5(ctx, 12, 12, `STONE ${Math.max(1, n)}/${CURLING_STONES}`);
+  const n = Math.min(curlStonesFor(s.rev), s.thrown + (s.phase === CURL_AIM || s.phase === CURL_SLIDE ? 1 : 0));
+  pillV5(ctx, 12, 12, `STONE ${Math.max(1, n)}/${curlStonesFor(s.rev)}`);
   if (s.over) return;
   inset(ctx, s, aim);
   insetRedPath(ctx, s);
@@ -1839,7 +1840,7 @@ export function drawCurlingFinishV5(ctx: CanvasRenderingContext2D, s: CurlingSta
   const still = reducedMotion();
   const fade = (a: number, b: number) => (still ? 1 : Math.max(0, Math.min(1, (t - a) / (b - a))));
   const out = curlEndOutcome(s);
-  pillV5(ctx, 12, 12, `STONE ${Math.min(CURLING_STONES, Math.max(1, s.thrown))}/${CURLING_STONES}`);
+  pillV5(ctx, 12, 12, `STONE ${Math.min(curlStonesFor(s.rev), Math.max(1, s.thrown))}/${curlStonesFor(s.rev)}`);
   // The END chip and the RUN BANKED pill come in solid, each with its words, rising a few px into place: never a
   // see-through pill (a half-faded dark pill over the white ice reads as an empty grey one).
   const rise = (k: number) => (1 - k) * (1 - k) * 8;
@@ -2410,7 +2411,7 @@ function drawCurlingEnd(ctx: CanvasRenderingContext2D, s: CurlingState, fx: Curl
   ctx.restore();
   // The count under the house, in plain words.
   if (z >= 1) {
-    const text = end.stones.length === 0 ? "None counting" : `Counting ${Math.min(lit, end.stones.length)} of ${CURLING_STONES}`;
+    const text = end.stones.length === 0 ? "None counting" : `Counting ${Math.min(lit, end.stones.length)} of ${curlStonesFor(s.rev)}`;
     ctx.save();
     ctx.font = "800 18px Archivo, system-ui, sans-serif";
     const tw = ctx.measureText(text).width + 28;

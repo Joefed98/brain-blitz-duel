@@ -69,7 +69,8 @@ interface LevelRow {
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 for (const game of games) {
-  const SEEDS = game === "numline" ? 1056 : TABLE_SEEDS;
+  // Integer Pyramid on 480 boards since depthRev 5 (26 Dec 2026): one pair a board has half the chances of a slip two had.
+  const SEEDS = game === "numline" ? 1056 : game === "numpyramid" ? 480 : TABLE_SEEDS;
   const t0 = performance.now();
   const rows: LevelRow[] = LEVELS.map((level) => {
     let dealtRight = 0;

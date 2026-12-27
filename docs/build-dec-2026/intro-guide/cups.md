@@ -51,6 +51,18 @@ Hard and Expert add: more swaps, more fakes and extra cups sooner. They need no 
 
 **Needs:** a new recording on `cupsRev` 2, in clips from shuffle 1 and from a shuffle with a fake. The ring under the cup in stage 2 is drawn over the demo only, never in play.
 
+### On `cupsRev 3` (26 Dec 2026)
+
+This replaces the table above; recorded in `scripts/staged-demos/games/cups.ts`.
+
+| What the demo does | Caption |
+|---|---|
+| The charge glows under a raised cup, which comes down over it | See which cup hides the charge |
+| The cups swap; a soft ring stays under the right one | Keep your eyes on that cup |
+| The right cup is tapped | Tap it when they stop |
+| The second heat's swaps | Eight heats: get seven right |
+| A wrong cup is tapped; the right one lifts and a lamp turns red | A miss costs that heat only |
+
 ## 3. Rules page lines (`docs/gameplay/games/cups.md`)
 
 1. Levels, Normal: the number of fakes is missing.

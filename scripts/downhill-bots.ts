@@ -18,7 +18,7 @@
  * Script-only: floats and Math are fine here; the result is an input log the sim replays.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { downhillBeat, downhillGameFor, DH_BEAT, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_TUCK, DOWNHILL_REV, type DownhillState } from "../src/lib/arcade/downhill";
+import { downhillBeat, downhillGameFor, DH_BEAT, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_TUCK, DOWNHILL_REV_V3, type DownhillState } from "../src/lib/arcade/downhill";
 import type { Level } from "../src/lib/levels/levels";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { cameraSeen, downhillLineLean, downhillObjectives, downhillOracleRun, downhillPlan, ORACLE_LINE, type LineOpts, type Objective } from "./downhill-oracle";
@@ -63,7 +63,7 @@ export function downhillBotEvents(seed: number, level: Level | null, skill: Skil
   let s = game.init(seed);
   const all = downhillObjectives(s);
   // downhillRev 3 runs at about twice the speed: they look as far ahead in time as before.
-  const long = rev >= DOWNHILL_REV;
+  const long = rev >= DOWNHILL_REV_V3;
   const look = long ? shape.look * LONG_LOOK : shape.look;
   const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];

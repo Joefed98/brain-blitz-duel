@@ -44,7 +44,7 @@ export function pipeShape(masks: readonly number[], source: number, cols: number
 }
 
 /** The strong player's round: every turn from the source outwards at PIPES_PACE, the valve opened as early as is safe, or last. */
-export function pacedLog(p: PipesPuzzleData, solution: readonly number[], late: boolean): PipesEvent[] {
+export function pacedLog(p: PipesPuzzleData, solution: readonly number[], late: boolean, pace: { tileMs: number; extraTurnMs: number; marginMs: number } = PIPES_PACE): PipesEvent[] {
   const cols = p.cols!, rows = p.rows!, layer = p.layerMs!;
   const { depth } = pipeTree(solution, p.source, cols, rows);
   const turns: PipesEvent[] = [];
@@ -53,26 +53,20 @@ export function pacedLog(p: PipesPuzzleData, solution: readonly number[], late: 
     const now = p.tiles[cell]!.sides, want = solution[cell]!;
     if (now === want) continue;
     const n = quarterTurns(now, want), dir = rotateMask(now, 1) === want || n === 2 ? 1 : -1;
-    t += PIPES_PACE.tileMs;
+    t += pace.tileMs;
     for (let i = 0; i < n; i++) {
-      if (i) t += PIPES_PACE.extraTurnMs;
+      if (i) t += pace.extraTurnMs;
       turns.push({ t, k: "turn", cell, dir });
     }
-    open = Math.max(open, t + PIPES_PACE.marginMs - d * layer);
+    open = Math.max(open, t + pace.marginMs - d * layer);
   }
-  const at = late ? t + PIPES_PACE.marginMs : Math.max(PIPES_PACE.marginMs, open);
+  const at = late ? t + pace.marginMs : Math.max(pace.marginMs, open);
   return [...turns, { t: at, k: "open" as const }].sort((a, b) => a.t - b.t);
 }
 export const fillTime = (p: PipesPuzzleData, log: readonly PipesEvent[]): number | null => runPipes(p, log, 600_000).filledAt;
 
-if (import.meta.main) {
-  let a = 20261222;
-  const rand = () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+/** Trees of pipes with a level's shape, from one stream of random numbers. */
+export function valveGrower(rand: () => number) {
   const pick = <T>(x: readonly T[]): T => x[Math.floor(rand() * x.length)]!;
   const mix = <T>(x: readonly T[]): T[] => { const y = [...x]; for (let i = y.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [y[i], y[j]] = [y[j]!, y[i]!]; } return y; };
   const grow = (s: PipesValveSettings) => {
@@ -103,6 +97,18 @@ if (import.meta.main) {
     }
     return { masks, source };
   };
+  return { pick, mix, grow };
+}
+
+if (import.meta.main) {
+  let a = 20261222;
+  const rand = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const { pick, mix, grow } = valveGrower(rand);
   const measure = process.argv.includes("--measure");
   const body = VALVE_LEVELS.map((level) => {
     const s = PIPES_VALVE_LEVELS[level], n = s.cols * s.rows, list: string[] = [], early: number[] = [], late: number[] = [];

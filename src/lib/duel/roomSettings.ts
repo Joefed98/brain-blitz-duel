@@ -24,6 +24,7 @@
  * picks still hold the Joulz games (arcadeGroups.ts `roomGroupTypes`). Ranked matches and tournaments never set it.
  */
 import { ROOM_SETTINGS_PLUS_ONLY } from "@/config/betaConfig";
+import { encodeParty, partyRoomsOn, readParty, type PartySettings } from "@/lib/live/lastRound";
 import { isLevel, LEVEL_LABEL, NORMAL, type Level } from "@/lib/levels/levels";
 
 import { typesAlsoIn } from "./alsoIn";
@@ -82,6 +83,11 @@ export interface RoomSettings {
    * Left out only for a room saved before it, a ranked match or a tournament, which deal as before.
    */
   joulz?: boolean;
+  /**
+   * A party room (24 Dec 2026; live/lastRound.ts), and whether its last round may be watched. Left out (and never stored) for
+   * every other room. Stored as `party:` tokens after the format.
+   */
+  party?: PartySettings;
 }
 
 export type PresetId = "mixed" | "puzzles" | "arcade";
@@ -200,12 +206,12 @@ export function storedJoulz(values: readonly unknown[]): boolean | undefined {
 
 /**
  * The stored form: picks, `rounds:N`, then `groups:2`, then the Joulz switch's token when it is set, then `level:<level>` when the level isn't Normal, then the
- * format's tokens when it isn't Classic with no extras (roomFormats/format.ts).
+ * format's tokens when it isn't Classic with no extras (roomFormats/format.ts), then a party room's.
  */
 export function encodeRoomSettings(settings: RoomSettings): string[] {
   const level = settings.level && settings.level !== NORMAL ? [`${LEVEL_TOKEN}${settings.level}`] : [];
   const joulz = settings.joulz === undefined ? [] : [settings.joulz ? JOULZ_FINAL_TOKEN : JOULZ_OFF_TOKEN];
-  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...joulz, ...level, ...encodeFormat(settings.format)];
+  return [...orderPicks(settings.picks), `rounds:${settings.rounds}`, GROUPS_TOKEN, ...joulz, ...level, ...encodeFormat(settings.format), ...encodeParty(settings.party)];
 }
 
 /** Settings with their format: the same object for Classic with no extras (no field), else `format` set. */
@@ -216,6 +222,14 @@ export function withRoomFormat(settings: RoomSettings, format: RoomFormat | unde
     return rest;
   }
   return { ...settings, format };
+}
+
+/** Settings with their party choice: the same object for a room that isn't a party room (no field), else `party` set. */
+export function withParty(settings: RoomSettings, party: PartySettings | null | undefined): RoomSettings {
+  if (party) return { ...settings, party };
+  if (!("party" in settings)) return settings;
+  const { party: _p, ...rest } = settings;
+  return rest;
 }
 
 /** The room's format (Classic with no extras unless the settings carry another). */
@@ -293,9 +307,12 @@ export function readRoomSettings(stored: unknown): StoredSettings {
     const joulz = storedJoulz(values);
     const settings = { picks: picks.length ? picks : [...DEFAULT_SETTINGS.picks], rounds, ...(joulz === undefined ? {} : { joulz }) };
     return {
-      settings: withRoomFormat(
-        withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks, joulz) }, storedRoomLevel(values)),
-        readFormat(values),
+      settings: withParty(
+        withRoomFormat(
+          withRoomLevel({ ...settings, rounds: clampRounds(settings.rounds, settings.picks, joulz) }, storedRoomLevel(values)),
+          readFormat(values),
+        ),
+        readParty(values),
       ),
       legacy: false,
       categories: categoriesOfPicks(settings.picks),
@@ -325,7 +342,7 @@ export function validateRoomSettings(
   input: unknown,
   joulzNow?: boolean,
 ): { ok: true; settings: RoomSettings } | { ok: false; message: string } {
-  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown; joulz?: unknown } | null;
+  const value = input as { picks?: unknown; rounds?: unknown; level?: unknown; format?: unknown; joulz?: unknown; party?: unknown } | null;
   if (!value || !Array.isArray(value.picks) || value.picks.length === 0)
     return { ok: false, message: "Pick at least one category." };
   if (
@@ -363,9 +380,15 @@ export function validateRoomSettings(
     const fits = checkFormat(format.format, rounds, eligibleCount(picks, false));
     if (!fits.ok) return fits;
   }
+  // A party room (optional: a phone that doesn't send it makes an ordinary room). Its last round is shown unless the host says not.
+  const party = value.party as { showLastRound?: unknown } | null | undefined;
+  if (party && !partyRoomsOn()) return { ok: false, message: "Party rooms aren’t available yet." };
   return {
     ok: true,
-    settings: withRoomFormat(withRoomLevel({ picks, rounds, joulz }, isLevel(value.level) ? value.level : NORMAL), format.format),
+    settings: withParty(
+      withRoomFormat(withRoomLevel({ picks, rounds, joulz }, isLevel(value.level) ? value.level : NORMAL), format.format),
+      party ? { showLastRound: party.showLastRound !== false } : undefined,
+    ),
   };
 }
 

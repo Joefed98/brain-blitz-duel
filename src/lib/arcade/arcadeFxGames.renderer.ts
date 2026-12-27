@@ -124,8 +124,9 @@ import {
   CROSS_WORLD_W,
   type CrossState,
 } from "./cross";
+import { dockedOpen } from "./crossCargo";
 import { JUNC_BUILD_EVERY, JUNC_BUILDS, JUNC_LIGHT_AT_V2, JUNC_WORLD_H, JUNC_WORLD_W, type JuncState } from "./junction";
-import { inkBucketX, inkWorldH, INK_LEVELS, inkClover, INK_TALL_H, INK_WORLD_H, INK_WORLD_W, type InkState } from "./inkBridge";
+import { inkBucketX, inkWorldH, inkClover, INK_TALL_H, INK_WORLD_H, INK_WORLD_W, type InkState } from "./inkBridge";
 import { wavShipY, wavWorldH, WAV_X_H, WAV_TALL_H, WAV_WORLD_H, WAV_WORLD_W, type WavState } from "./wavefront";
 import { ORBIT_WORLD_H, ORBIT_WORLD_W, type OrbitState } from "./orbit";
 import { orbitViewH, ORBIT_CAM_VIEW_H, ORBIT_CAM_VIEW_W, ORBIT_TALL_VIEW_H } from "./orbitCamera";
@@ -989,7 +990,7 @@ export const CROSS_FX: ArcadeFxSpec<CrossState> = {
       kind: "clear",
       count: (s) => s.crossings,
       at: () => ({ x: CROSS_WORLD_W / 2, y: CROSS_HUD_H + 30 }),
-      label: (s) => (s.cargo ? "DELIVERED!" : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
+      label: (s) => (s.cargo ? (dockedOpen(s) ? "OPEN BAY!" : "DELIVERED!") : s.hitThisCrossing ? "ACROSS!" : "CLEAN CROSSING!"),
     },
     // crossRev 2: past a cyclist lane or through the roadworks (original courses have neither).
     {
@@ -1076,7 +1077,7 @@ export const INKBRIDGE_FX: ArcadeFxSpec<InkState> = {
     {
       kind: "clear",
       count: (s) => s.levels,
-      when: (s) => s.levels < INK_LEVELS,
+      when: (s) => s.levels < s.list.length,
       label: (_s, n) => `LEVEL ${n}!`,
     },
     {
@@ -1091,8 +1092,8 @@ export const INKBRIDGE_FX: ArcadeFxSpec<InkState> = {
     },
     {
       kind: "final",
-      count: (s) => (s.levels >= INK_LEVELS ? 1 : 0),
-      label: () => "ALL 10 LEVELS!",
+      count: (s) => (s.levels >= s.list.length ? 1 : 0),
+      label: (s) => `ALL ${s.list.length} LEVELS!`,
     },
     {
       // inkRev 10: the coin potted after bouncing off a cloud (after the older events, so replay moments' indexes stay put).

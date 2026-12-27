@@ -1,12 +1,16 @@
 /**
- * The Reactor's human-skill bots (a tool, not a check): `bun scripts/reactor-bots.ts [seeds=40] [--rev=1] [--level=expert]`
- * (reactorRev 2, the stamp dealt today, unless --rev=1).
+ * The Reactor's human-skill bots (a tool, not a check): `bun scripts/reactor-bots.ts [seeds=40] [--rev=1|2] [--level=expert] [--style=middle]`
+ * (reactorRev 3, the stamp dealt today, unless --rev says otherwise).
  *
  * Each bot plays like a person at one of the shared skill levels (scripts/arcade-skill-bands/human.ts): it reads the
  * gauges with the profile's tracking lag, takes a think beat before it changes the keys it holds, holds at most two
  * keys (two thumbs), meets each alarm after a reaction time, taps each step after a read (longer on Expert, whose later
  * steps are hidden and must be remembered), sometimes taps the wrong step (a slip restarts the sequence) and lets go of
  * Start with the profile's timing error. Every run is scored through the server replay (replayReactorRun).
+ *
+ * `--style` is where it steers power: `ride` (the middle of the gold stripe all minute, the default and reactorRev 1's
+ * reference controller), `peaks` (the middle of the range, the stripe only for Peak Demand), `middle` (the middle of the range
+ * all minute) or `edge` (hard against the line at the top).
  *
  * It reports each level's median and mean by skill, and the design page's stop rule: whether Expert scores lower than
  * Hard for the same player.
@@ -17,13 +21,17 @@ import {
   RC_INPUT_TAP,
   RC_KEY_START,
   RC_REV,
+  RC_OD,
   RC_REV_DEALT,
+  RC_REV_PEAK,
   RC_WIN_HI,
   RC_WIN_LO,
   rcBit,
   rcDeal,
   rcInit,
+  rcPeak,
   rcRules,
+  rcStripe,
   rcStep,
   rcWitnessInput,
   type RcState,
@@ -32,12 +40,26 @@ import { replayReactorRun } from "../src/lib/duel/reactor";
 import type { Level } from "../src/lib/duel/types";
 import { Human, LEVELS, LEVEL_LABEL, type SkillLevel } from "./arcade-skill-bands/human";
 import { REACTOR_DEALS_V2 } from "../src/lib/duel/reactor2Deal.server";
+import { REACTOR_DEALS_V3 } from "../src/lib/duel/reactor3Deal.server";
 import { reactorRaw } from "./arcade-standard/reactor";
 import { reactorRaw2 } from "./reactor2-lib";
 
 const TICK_MS = 1000 / 60;
 
-export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel, rev: number = RC_REV_DEALT): { events: ArcadeInputEvent[]; score: number } {
+export const STYLES = ["middle", "peaks", "ride", "edge"] as const;
+export type Style = (typeof STYLES)[number];
+/** How far below the top of power's range a style steers it now. */
+function underOf(style: Style, s: RcState): number {
+  const stripe = s.rev === 3 ? rcStripe(s) : RC_OD;
+  if (style === "ride") return stripe / 2;
+  if (style === "edge") return 60;
+  const middle = rcRules(s.level, s.rev).span / 2;
+  if (style === "middle") return middle;
+  const peak = rcPeak(s);
+  return peak && (peak.on || peak.left < 150) ? stripe / 2 : middle;
+}
+
+export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel, rev: number = RC_REV_DEALT, style: Style = "ride"): { events: ArcadeInputEvent[]; score: number; state: RcState } {
   const h = new Human("reactor", seed, skill);
   const rules = rcRules(level, rev);
   const lag = Math.max(1, Math.round(h.p.trackLagMs / TICK_MS));
@@ -56,7 +78,7 @@ export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel, r
     const t = s.tick + 1;
     const view = hist[Math.max(0, hist.length - 1 - lag)]!;
     // The keys: what the gauges (as last read) ask for, after a think beat.
-    const w = rcWitnessInput({ ...view, held: s.held, alarm: -1 });
+    const w = rcWitnessInput({ ...view, held: s.held, alarm: -1 }, underOf(style, view));
     let want = w && w.k === RC_INPUT_HOLD ? w.a : s.held;
     // Start: let go by the sweep on screen, with the profile's timing error.
     const start = rcBit(RC_KEY_START);
@@ -101,8 +123,8 @@ export function reactorHumanRun(seed: number, level: Level, skill: SkillLevel, r
     hist.push(s);
     if (hist.length > lag + 2) hist.shift();
   }
-  const r = replayReactorRun(seed, rev === RC_REV ? reactorRaw(seed, level, events) : reactorRaw2(seed, level, events), rev, level);
-  return { events, score: r.score };
+  const r = replayReactorRun(seed, rev === RC_REV ? reactorRaw(seed, level, events) : reactorRaw2(seed, level, events, rev), rev, level);
+  return { events, score: r.score, state: r.state };
 }
 
 function median(xs: number[]): number {
@@ -112,7 +134,9 @@ function median(xs: number[]): number {
 
 if (import.meta.main) {
   const n = Number(process.argv.slice(2).find((a) => !a.startsWith("--")) ?? 40);
-  const rev = process.argv.includes("--rev=1") ? RC_REV : RC_REV_DEALT;
+  const rev = Number(process.argv.find((a) => a.startsWith("--rev="))?.slice(6) ?? RC_REV_DEALT);
+  const style = (process.argv.find((a) => a.startsWith("--style="))?.slice(8) ?? "ride") as Style;
+  const dealt = rev === RC_REV_PEAK ? REACTOR_DEALS_V2 : REACTOR_DEALS_V3;
   const only = process.argv.find((a) => a.startsWith("--level="))?.slice(8);
   const levels = (["easy", "normal", "hard", "expert"] as Level[]).filter((l) => !only || l === only);
   const table: Record<string, Record<string, { med: number; mean: number }>> = {};
@@ -121,14 +145,14 @@ if (import.meta.main) {
     for (const lv of levels) {
       const scores: number[] = [];
       for (let i = 0; i < n; i++) {
-        const seed = rev === RC_REV ? 7001 + i * 7919 : REACTOR_DEALS_V2[lv][i % REACTOR_DEALS_V2[lv].length]!;
+        const seed = rev === RC_REV ? 7001 + i * 7919 : dealt[lv][i % dealt[lv].length]!;
         if (rcDeal(seed, lv, rev).tries < 0) continue;
-        scores.push(reactorHumanRun(seed, lv, skill, rev).score);
+        scores.push(reactorHumanRun(seed, lv, skill, rev, style).score);
       }
       table[skill]![lv] = { med: median(scores), mean: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) };
     }
   }
-  console.log(`The Reactor, human-skill bots through the server replay (${n} deals a level)\n`);
+  console.log(`The Reactor, human-skill bots through the server replay (reactorRev ${rev}, ${n} deals a level, style ${style})\n`);
   console.log(["skill".padEnd(14), ...levels.map((l) => l.padStart(14))].join(""));
   for (const skill of LEVELS) console.log([LEVEL_LABEL[skill].padEnd(14), ...levels.map((l) => `${table[skill]![l]!.med} (${table[skill]![l]!.mean})`.padStart(14))].join(""));
   console.log("\n(median (mean) of the stored score)\n");

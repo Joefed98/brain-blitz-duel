@@ -868,11 +868,12 @@ function paintBoard(ctx: Ctx, g: CutLayout): void {
     for (let col = 0; col < COLS; col++) {
       const x = g.x + col * g.w, y = g.y + row * g.h;
       const cell = ctx.createLinearGradient(0, y, 0, y + g.h);
-      cell.addColorStop(0, "#412D5E");
-      cell.addColorStop(0.2, "#493469");
+      cell.addColorStop(0, "#251837");
+      cell.addColorStop(0.2, "#3E285A");
       cell.addColorStop(0.6, "#4D386A");
       cell.addColorStop(0.8, "#402F5D");
-      cell.addColorStop(1, "#3C2A58");
+      cell.addColorStop(0.96, "#342049");
+      cell.addColorStop(1, "#685081");
       ctx.fillStyle = cell;
       ctx.fillRect(x, y, g.w, g.h);
       const side = ctx.createLinearGradient(x, 0, x + g.w, 0);
@@ -1627,6 +1628,17 @@ export function drawCutSwap(ctx: Ctx, state: MatchupState, size: CanvasSize, cel
     over: (g) => {
       const from = at(g, a), to = at(g, b);
       drawCutGem(ctx, cells[b] ?? 0, lerp(to.x, from.x, p), lerp(to.y, from.y, p), g.r);
+      // The gem under the finger lifts over its neighbour. Keep its shadow
+      // close to the board, deepest where the two centres cross.
+      if (!reducedMotion()) {
+        const lift = Math.sin(p * Math.PI);
+        ctx.save();
+        ctx.fillStyle = `rgba(9,6,22,${0.55 * lift})`;
+        ctx.beginPath();
+        ctx.ellipse(lerp(from.x, to.x, p), lerp(from.y, to.y, p) + g.r * 0.34, g.r * 0.85, g.r * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       drawScaled(ctx, cells[a] ?? 0, lerp(from.x, to.x, p), lerp(from.y, to.y, p), g.r, 1 + 0.08 * Math.sin(p * Math.PI));
     },
   });

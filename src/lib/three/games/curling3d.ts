@@ -846,6 +846,8 @@ const UP = new Vector3(0, 1, 0);
 class CurlingView implements ThreeView<CurlingState> {
   private readonly owned: { dispose(): void }[] = [];
   private readonly stones: StoneMesh[] = [];
+  private readonly turns: number[] = [];
+  private turnTick = -1;
   private readonly rings: Mesh[] = [];
   private readonly ringEdges: Mesh[] = [];
   private readonly redRings: Mesh[] = [];
@@ -956,7 +958,10 @@ class CurlingView implements ThreeView<CurlingState> {
     const k = end ? clamp((tEnd - 300) / 1300, 0, 1) : 0;
     const out = end ? curlEndOutcome(s) : null;
     const counting = new Set(curlEndCounting(s).map((c) => c.stone));
-    // Stones.
+    // Keep each handle where it stopped when the sim clears its curl.
+    // A takeout then translates that stone without restarting its turn.
+    if (s.tick < this.turnTick) this.turns.length = 0;
+    this.turnTick = s.tick;
     for (let i = 0; i < this.stones.length; i++) {
       const st = this.stones[i]!;
       const live = i < s.x.length && s.live[i] === 1;
@@ -968,7 +973,11 @@ class CurlingView implements ThreeView<CurlingState> {
       if (!live) continue;
       const p = curl3dStoneAt(s, i);
       st.group.position.set(p[0], 0, p[2]);
-      st.group.rotation.y = -(Math.hypot(s.x[i]!, s.y[i]!) / CU / 100) * 0.9;
+      if (s.rev >= 7) {
+        const turn = s.curl[i] ?? 0;
+        if (turn) this.turns[i] = turn * 0.9 * p[2];
+        st.group.rotation.y = this.turns[i] ?? 0;
+      } else st.group.rotation.y = -(Math.hypot(s.x[i]!, s.y[i]!) / CU / 100) * 0.9;
       const mine = s.team[i] === TEAM_MINE;
       const mats = this.stoneMat(st);
       const dim = out?.kind === "red" && mine ? k : 0;

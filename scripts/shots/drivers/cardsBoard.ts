@@ -6,7 +6,7 @@
 import { isPracticeGrade, type Driver, type DriverCtx } from "../driver";
 import { encodeOracle, minesOracle } from "../../cards-board-oracles";
 import { minesBoard, minesCellX, minesCellY, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, MINES_HIDDEN, minesweeperGame } from "../../../src/lib/arcade/minesweeper";
-import { MAHJONG_BRIDGE_RULES, mahjongBridgeBuild, mahjongBridgeLevel } from "../../../src/lib/arcade/mahjong";
+import { mahjongBridgeDeal, mahjongBridgeLevel, mahjongLayoutFor } from "../../../src/lib/arcade/mahjong";
 import { mahjongSignedRect, mahjongSignedTable } from "../../../src/lib/arcade/cards/mahjongSigned.renderer";
 import { signedView } from "../../../src/lib/arcade/cards/signedDeck.renderer";
 
@@ -53,17 +53,17 @@ export const minesweeperDriver: Driver = {
   },
 };
 
-/** The deal's own clearing order (mahjongRev 6), tapped on the signed table: `pairs` of it, the last one held first when `hold`. */
+/** The deal's own clearing order (mahjongRev 6 and 7), tapped on the signed table: `pairs` of it, the last one held first when `hold`. */
 async function clearPairs(ctx: DriverCtx, pairs: number, gapMs: number, hold = false): Promise<void> {
   const { puzzle, page, wait } = ctx;
   const level = mahjongBridgeLevel(puzzle.level);
-  const deal = mahjongBridgeBuild(puzzle.seed, level);
-  const lay = MAHJONG_BRIDGE_RULES[level].layout;
+  const deal = mahjongBridgeDeal(puzzle.mahjongRev, puzzle.seed, level);
+  const lay = mahjongLayoutFor({ rev: Number(puzzle.mahjongRev), ...deal });
   const box = await page.locator(CANVAS).first().boundingBox();
   if (!box) throw new Error("no arena canvas");
   const { h, u, k } = signedView(box);
   const at = (slot: number) => {
-    const r = mahjongSignedRect(slot, lay, mahjongSignedTable(h, u));
+    const r = mahjongSignedRect(slot, lay, mahjongSignedTable(h, u, lay));
     return [box.x + (r.x + r.w / 2) * k, box.y + (r.y + 12) * k] as const;
   };
   for (const [i, [a, b]] of deal.order.slice(0, pairs).entries()) {
@@ -82,8 +82,8 @@ async function clearPairs(ctx: DriverCtx, pairs: number, gapMs: number, hold = f
 
 export const mahjongDriver: Driver = {
   board: CANVAS,
-  // A third of the stack taken, then a matching pair held, so the frame shows what it frees.
-  partial: (ctx) => clearPairs(ctx, 12, 200, true),
+  // A few pairs taken, then a matching pair held, so the frame shows what it frees.
+  partial: (ctx) => clearPairs(ctx, 5, 200, true),
   solveFromStart: true,
   solve: (ctx) => clearPairs(ctx, 44, 420),
   solveShotsMs: [300, 800, 1200, 2000, 2900],

@@ -12,7 +12,7 @@ until the file arrives ([arcade.md](arcade.md) lists them); the ones below play 
 | `homerun.umpBall` | Home Run | homerunRev 5: a pitch outside the zone left alone (ball one to three) | none yet | 0–15 | 600 ms |
 | `homerun.footsteps` | Home Run | homerunRev 5: a hit or fielder's choice, as the runners set off | none yet | 0–25 | 900 ms |
 | `homerun.aimThunk` | Home Run | homerunRev 5: the swipe's aim line drops onto the field as the swing starts | none yet | 0–30 | 250 ms |
-| `homerun.inningsEnd` | Home Run | homerunRev 5: the third out or the clock (the innings summary appears) | none yet | 1 | 2500 ms |
+| `homerun.inningsEnd` | Home Run | homerunRev 5: the third out or the clock (the innings summary appears); homerunRev 10: the bell of each innings | none yet | 1 | 2500 ms |
 | `freekick.windFlag` | Top Bins | freekickRev 5: a loop under a kick being set when there is wind (louder with it) | none yet | 0–10 | 3000 ms loop |
 | `freekick.bendWhistle` | Top Bins | freekickRev 5: a loop while the drawn stroke bends, its pitch rising with the bend | none yet | 0–10 | 1200 ms loop |
 | `freekick.powerTone` | Top Bins | freekickRev 5: a loop while the power bar is held, its pitch rising with the bar | none yet | 0–10 | 1600 ms loop |

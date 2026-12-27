@@ -1,7 +1,7 @@
 /**
- * Spacewalk crossRev 18's trial numbers (docs/gameplay/games/cross.md), the one place to tune them. Plain data: the sim
- * (crossCargo.ts), the help, the level registry and the level picture all read this table. A change after release needs the
- * next crossRev and a new deal (scripts/cross18-deal.ts).
+ * Spacewalk's trial numbers (docs/gameplay/games/cross.md), the one place to tune them: crossRev 18's rows, which 19
+ * plays too, and crossRev 19's timetable. Plain data: the sim (crossCargo.ts), the help, the level registry and the level
+ * picture all read these tables. A change after release needs the next crossRev and a new deal (scripts/cross19-deal.ts).
  */
 
 /** One row of ships: the length (px), the velocity (px a second, minus is left) and the space to the next ship (px). */
@@ -52,3 +52,31 @@ export const CROSS_CARGO_TUNING = {
     [[140, 70, 70], [150, -54, 60], [160, -44, 55], [120, 74, 70]],
   ] as readonly (readonly BeltRow[])[],
 } as const;
+
+/** crossRev 19's numbers: the round, and the times the bays open (crossCargo.ts cargoTimetable). The rows are crossRev 18's. */
+export const CROSS_TIMETABLE = {
+  runSeconds: 75,
+  /** An opening starts up to this much later than its slot, by the seed. */
+  jitterTicks: 180,
+  /** The bays' other openings: the first slot, and from one slot to the next. */
+  otherFrom: 420,
+  otherStep: 720,
+  /** How many ways of giving those out are tried. */
+  shuffles: 24,
+} as const;
+
+export interface TimetableLevel {
+  /** An opening's length at the round's start and at its end; between them in a straight line. */
+  openTicks: readonly [number, number];
+  /** The first opening, and from one to the next, in the order that meets them all. */
+  firstTick: number;
+  stepTicks: number;
+  /** Completion speed is full by this second, 0 at the end of the clock. */
+  parSeconds: number;
+}
+export const CROSS_TIMETABLE_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", TimetableLevel>> = {
+  easy: { openTicks: [780, 540], firstTick: 300, stepTicks: 690, parSeconds: 60 },
+  normal: { openTicks: [600, 390], firstTick: 240, stepTicks: 600, parSeconds: 50 },
+  hard: { openTicks: [540, 360], firstTick: 240, stepTicks: 580, parSeconds: 49 },
+  expert: { openTicks: [510, 360], firstTick: 240, stepTicks: 560, parSeconds: 48 },
+};

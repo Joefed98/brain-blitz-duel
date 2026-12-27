@@ -122,3 +122,10 @@ export const PUSH_PLATE_LEVELS: Record<"easy" | "normal" | "hard" | "expert", Pu
 /** Full speed at every level (seconds), and the strong player it is checked against: ms to read the room, for each step, and to line up each crate. */
 export const PUSH_PLATE_FULL_BY_S = 45;
 export const PUSH_PLATE_PACE = { readMs: 6_000, stepMs: 180, lineUpMs: 700 } as const;
+/**
+ * pushRev 6 (26 Dec 2026, puzzlesB.ts): the same proved boards with a tap to walk, so a shorter clock (seconds; every
+ * number but Normal's agreed 90 a trial). PUSH_WALK_PACE is the ordinary person the clock is checked against
+ * (scripts/push-walk-check.ts): ms to read the room, for each tapped walk, each push and each new line of pushes.
+ */
+export const PUSH_WALK_CLOCK_S: Record<"easy" | "normal" | "hard" | "expert", number> = { easy: 75, normal: 90, hard: 100, expert: 110 };
+export const PUSH_WALK_PACE = { readMs: 8_000, walkMs: 700, pushMs: 350, lineUpMs: 1_300 } as const;

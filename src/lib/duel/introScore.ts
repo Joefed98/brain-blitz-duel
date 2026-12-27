@@ -1,7 +1,7 @@
 import { attentionPlayDealt } from "./attentionPlay/pin";
 import { BOMB_PLAY_INTRO } from "./attentionPlay/bombDefusal";
 import { COMMON_GROUND_PLAY_INTRO } from "./attentionPlay/commonGround";
-import { CUPS_PLAY_INTRO } from "./attentionPlay/threeCups";
+import { cupsPlayIntro } from "./attentionPlay/threeCups";
 import { SPOT_PLAY_INTRO } from "./attentionPlay/doubleTake";
 import { MAZE_PLAY_INTRO } from "./attentionPlay/labyrinth";
 import { PAIR_PLAY_INTRO } from "./attentionPlay/matchmaker";
@@ -21,6 +21,8 @@ import { FORAGE_PLAY_INTRO } from "./wordPlay/forage";
 import { INTERLOCK_PLAY_INTRO } from "./wordPlay/interlock";
 import { STRIKEOUT_PLAY_INTRO } from "./wordPlay/strikeout";
 import { LOOKOUT_PLAY_INTRO } from "./wordPlay/lookout";
+import { puzzlesALive } from "./puzzlesA";
+import { LOOKOUT_CLUES_INTRO } from "./wordPlay/lookoutClues";
 import { ROUNDABOUT_PLAY_INTRO } from "./wordPlay/roundabout";
 import { wordPlayDealt } from "./wordPlay/stamps";
 import { WORD_STANDARD_INTRO } from "./standard/word";
@@ -40,6 +42,7 @@ import { standardNumberIntro } from "./standard/numberText";
 import { SPRINT_INTRO } from "./standard/sprintRules";
 import { ballTrackLogicIntro } from "./standard/ballTrackText";
 import { PATTERN_DEC22_INTRO } from "./standard/patternDec22Text";
+import { PIPES_B_INTRO, pipesPushBLive, PUSH_B_INTRO } from "./puzzlesB/pipesPushText";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { ringsGearIntro } from "./standard/ringsGearText";
 import { dealPinned } from "./dealEra";
@@ -79,7 +82,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
     tilegrid: wordPlayDealt("tilegrid") ? INTERLOCK_PLAY_INTRO : preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
-    wordsearch: wordPlayDealt("wordsearch") ? LOOKOUT_PLAY_INTRO : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
+    wordsearch: wordPlayDealt("wordsearch") ? (puzzlesALive() ? LOOKOUT_CLUES_INTRO : LOOKOUT_PLAY_INTRO) : preStandardPinned() ? wordSearchBonusIntro() : WORD_STANDARD_INTRO.wordsearch,
     letterwheel: wordPlayDealt("letterwheel") ? ROUNDABOUT_PLAY_INTRO : preStandardPinned() ? letterWheelJarIntro() : WORD_STANDARD_INTRO.letterwheel,
     strikeout: wordPlayDealt("strikeout") ? STRIKEOUT_PLAY_INTRO : preStandardPinned() ? strikeoutDepthIntro() : WORD_STANDARD_INTRO.strikeout,
     codeword: preStandardPinned() ? stretchIntro("codeword", CODEWORD_STRETCH) : WORD_STANDARD_INTRO.codeword,
@@ -127,7 +130,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pairmatch: attentionPlayDealt() ? PAIR_PLAY_INTRO : STANDARD_ATTENTION_INTRO.pairmatch,
     commonground: attentionPlayDealt() ? COMMON_GROUND_PLAY_INTRO : "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
-    cups: attentionPlayDealt() ? CUPS_PLAY_INTRO : CUPS_INTRO_SCORE,
+    cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
@@ -137,12 +140,12 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     unblock: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.unblock : partialCreditDealt() ? PARTIAL_PATTERN_INTRO.unblock : PATTERN_STD_INTRO.unblock,
     lightsout: logicStandardIntro("lightsout"),
     // Pipeline pipesRev 5 (the Pattern overhaul, patternNov15.ts): turns both ways, par in turns.
-    pipes: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.pipes : preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,
+    pipes: pipesPushBLive() ? PIPES_B_INTRO : !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.pipes : preNov7Pinned() || prePatternNov15Pinned() ? PATTERN_STD_INTRO.pipes : PIPES_TWO_WAY_INTRO,
     sudoku: logicStandardIntro("sudoku"),
     flow: PATTERN_STD_INTRO.flow,
     iceslide: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.iceslide : parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.iceslide : PATTERN_STD_INTRO.iceslide,
     // Heave pushRev 4 (the Pattern redesign, patternDec14.ts): Undo costs a move, so par counts moves.
-    push: !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.push : prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
+    push: pipesPushBLive() ? PUSH_B_INTRO : !prePatternDec22Pinned() ? PATTERN_DEC22_INTRO.push : prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
     laser: prePatternDec22Pinned() ? PATTERN_STD_INTRO.laser : PATTERN_DEC22_INTRO.laser,
     tower: dealsAgreed("tower") ? TOWER_AGREED_INTRO : logicStandardIntro("tower"),
     tubes: dealsAgreed("tubes") ? POTIONS_AGREED_INTRO : logicStandardIntro("tubes"),
@@ -177,17 +180,18 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
     // crossRev 18 (22 Dec 2026): the cargo run.
-    cross: "Deliver five cargoes; decks, clean trips and speed add more. Up to {max}.",
-    breaker: "Every hit on the wall pays; clearing it, and fast, adds more. Up to {max}.",
+    // crossRev 19 (26 Dec 2026): the bays that open.
+    cross: "Deliver five cargoes, each to a bay while it’s open for more. Up to {max}.",
+    breaker: "Every hit pays, a charged ball’s double; clearing the wall fast adds more. Up to {max}.",
     rally: "Finishes 80, gold returns 50, setups 40, blue returns 30. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.
     minesweeper: "Uncover safe squares; bonuses for no mines hit and a fast clear. Up to {max}.",
     mahjong: "Clear pairs, with a bonus for a fast clear. Up to {max}.",
     minigolf: dealPinned("minigolfPreAgreed") ? "Hole all five; bonuses for few strokes, birdies and a fast finish. Up to {max}." : "Every hole pays, and more for holing it in few strokes. Up to {max}.",
     pool: dealPinned("poolPreAgreed") ? "Pot your balls; bonuses for the black, pots in a row and speed; fouls cost. Up to {max}." : "Pot your balls, then the black; more for leaving a next pot; fouls cost. Up to {max}.",
-    curling: "Your best six stones by closeness, then four nearer than every red. Up to {max}.",
+    curling: "Every stone by closeness, then four nearer than every red. Up to {max}.",
     pinball: "Ramps called and combined, letters, drops, multiball, jackpots. Up to {max}.",
-    homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : dealPinned("homerunPreV8") ? "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}." : "Every run pays, and so does every hit or walk. Up to {max}.",
+    homerun: dealPinned("homerunPreV7") ? "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}." : dealPinned("homerunPreV8") ? "Score runs; bonuses for home runs, gap hits, a good eye and perfect contact. Up to {max}." : "Every run, hit and walk pays, and so does every out you have left. Up to {max}.",
     freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : dealPinned("sportsPreGameplay") ? "Score goals; bonuses for top bins, under the wall, passes and five in a row. Up to {max}." : "16 a goal, and 10 more for each of the first four in a top corner. Up to {max}.",
     racing: dealPinned("racingPreAgreed") || dealPinned("racingPreFive") ? "Keep your average speed high; a bonus for each clean sector. Up to {max}." : "Up to 149 for how far you get, 150 for finishing, then up to 50 more for a fast time.",
     // Cards & Board (the arcade scoring standard from their first revision).
@@ -196,10 +200,10 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear rows: more at once pays more, and so do rows that fall into place. Up to {max}.",
-    storm: "Last as long as you can; bonuses for gold cells and no hits. Up to {max}.",
+    storm: "Lasting three storms pays half, the gold in them the other half. Up to {max}.",
     chargebank: "Energy secured, towards the run’s target. Up to {max}.",
     circuit: "Run the pulse through fresh wire; bonuses for your best streak and sparks kept. Up to {max}.",
-    downhill: "150 for reaching the finish, the rest for your time. Up to {max}.",
+    downhill: "100 for reaching the finish, 60 for clean gates, the rest for your time. Up to {max}.",
     slipstream: dealPinned("slipstreamPreAgreed") ? "Beat the five rivals; bonuses for drafting, slingshots and a fast race. Up to {max}." : "Up to 149 for distance, 150 for finishing, then up to 50 for beating the fastest rival.",
     puckrush: dealPinned("puckrushPreAgreed") ? "Score your goals; bonuses for beating the keeper's read, speed and accuracy. Up to {max}." : "Score your goals; more for few shots wasted and a fast finish. Up to {max}.",
     vertigo: "Score the distance you roll: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
@@ -207,7 +211,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
-    reactor: "Make electricity; bonuses for steady systems, clean alarms, no meltdown. Up to {max}.",
+    reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.
     outpost: "Destroy every enemy, keep your hearts and win waves you called early. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
@@ -219,7 +223,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     slice: "Slice food; bonuses for combos, gold fruit, bread and dodges; chillies cost. Up to {max}.",
     beat: "Hit notes on the beat; five choices pay up to 6 on Standard, 10 on Advanced. Up to {max}.",
     wavefront: "Five waves 150, gunship 20, mothership 20, speed 10. Up to {max}.",
-    flip: "Score 4 for each clean gate, and 4 more for a gold landing. Up to {max}.",
+    flip: "Score 3 for each clean gate, and 4 more for a gold landing. Up to {max}.",
     junction: "Points for each car and bus through, ± for ambulances. Last the minute for 10 more.",
     inkbridge: "Pot every coin; points for using little ink and for finishing fast. Up to {max}.",
     burst: "Clear all five waves; clear speed adds 30, accuracy 20. Up to {max}.",
@@ -231,7 +235,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     tilt: "Finish the mazes; bonus points for beating each maze’s time. Up to {max}.",
     // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
     balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : dealsAgreed("balltrack") ? BALLTRACK_AGREED_INTRO : ballTrackLogicIntro(),
-    swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
+    swerve: "Shards, near misses and Lance beams: the more one beam cuts, the more it pays. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb to score: 150 at the summit, plus up to 50 for a quick finish. Up to {max}.",

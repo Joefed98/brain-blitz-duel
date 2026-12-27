@@ -1,4 +1,72 @@
-# Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026; crossRev 18, 22 Dec 2026)
+# Jaywalk on the arcade scoring standard (crossRev 10, 29 Oct 2026; crossRev 11, 3 Nov 2026; crossRev 18, 22 Dec 2026; crossRev 19, 26 Dec 2026)
+
+## crossRev 19 (the timetable, 26 Dec 2026)
+
+Every level deals **`crossRev 19`** (`CROSS_REV_TIMETABLE`, `src/lib/arcade/crossCargo.ts`). From the outside review
+(`docs/design/roster-review-dec26/`): five alike journeys, and 90 seconds of them. crossRev 18's crossings, walker, cargo and
+hits, seed for seed; new are the bays' opening times, what they pay, and a **75 second** clock (`timeLimitMs` 78,000 stored on the
+puzzle; crossRev 18's rounds keep their 93,000). `crossPreTimetable` deals crossRev 18 as before.
+
+- **The timetable.** Each bay opens twice. The ten openings are dealt from the seed, on the round's own clock, and shown from
+  the first second: a strip in every bay still waiting, its bars sliding left to the post that is now, 30 seconds ahead.
+- **The bridge.** While a bay is open and waiting, a bridge of safe deck lies over all ten rows in front of it. Nothing hits a
+  walker on it and there is no open space under it. Empty-handed they stand still on it and take only that bay's cargo, from its
+  ship as it passes below; with that bay's cargo it takes them off the ship; with any other cargo the ship carries them on past.
+  Its outline shows a second before it lies, and its lamps turn red for its last two seconds.
+- **The order.** Five of the openings follow one another a journey apart in a dealt order; the other five fall elsewhere. At a
+  steady ten seconds a journey only a few of the 120 orders dock all five cargoes at open bays (table below), and waiting for a
+  bay's second opening costs a journey.
+- **Shut bays** still take their cargo, through the traffic, for the delivery alone.
+
+| Part | Points |
+| --- | --- |
+| Deliveries (the core) | 10 each, 50 |
+| Open bays | 13, 15, 17, 19 and 21 for docking while the bay is open, so 85: each is worth more than the last (open as the last hop sets off) |
+| Safe decks | 3 for each of the two a journey, the second with cargo, 30 |
+| Damage-free deliveries | 3 each, 15 |
+| Completion speed (all five only) | 20 at the level's par, falling to 0 at 75 s |
+
+A round with no open bay is worth 115 at most, whatever its order and speed. No streak, transfer points or route ghosts.
+
+**Trial numbers** (`CROSS_TIMETABLE_LEVELS`, `crossCargoTuning.ts`; the rows, ships and lives are crossRev 18's):
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| An opening lasts, first to last | 13 to 9 s | 10 to 6.5 s | 9 to 6 s | 8.5 to 6 s |
+| Openings in the dealt order | every 11.5 s from 5 s | every 10 s from 4 s | every 9.7 s from 4 s | every 9.3 s from 4 s |
+| Speed full by | 60 s | 50 s | 49 s | 48 s |
+| Orders that meet every opening, of 120 (fewest, middle, most) | 5, 10, 12 | 3, 4, 7 | 2, 4, 5 | 2, 4, 5 |
+
+**Simulated players** (`scripts/cross-cargo-bands.ts`, 60 of each stamp's dealt seeds; the skill-band tool's hands and eyes, held to the human
+limits). Median score. Ignoring the timetable, a player takes whichever ship comes first, as on crossRev 18; reading it, they pick the
+order and the waits on the second deck by it. A tool for tuning, not a claim about people.
+
+| | | Weak | Average | Good | Great | Near-perfect | Elite | Perfect |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | crossRev 18 | 99 | 133 | 137 | 133 | 200 | 200 | 200 |
+|  | 19, ignoring it | 73 | 115 | 122 | 137 | 140 | 140 | 143 |
+|  | 19, reading it | 86 | 121 | 154 | 173 | 194 | 193 | 179 |
+| Normal | crossRev 18 | 69 | 99 | 194 | 200 | 200 | 200 | 200 |
+|  | 19, ignoring it | 57 | 106 | 140 | 143 | 140 | 143 | 143 |
+|  | 19, reading it | 54 | 110 | 164 | 179 | 200 | 200 | 200 |
+| Hard | crossRev 18 | 10 | 44 | 98 | 199 | 200 | 200 | 200 |
+|  | 19, ignoring it | 48 | 70 | 128 | 143 | 143 | 143 | 143 |
+|  | 19, reading it | 41 | 86 | 151 | 189 | 197 | 200 | 200 |
+| Expert | crossRev 18 | 10 | 10 | 40 | 184 | 199 | 200 | 200 |
+|  | 19, ignoring it | 19 | 35 | 85 | 128 | 143 | 143 | 143 |
+|  | 19, reading it | 16 | 63 | 124 | 193 | 197 | 200 | 200 |
+
+Ignoring it caps out at about 140 at every level (the parts without open bays, 115, and the two openings anyone meets by chance); on
+crossRev 18 the strongest three of these players scored 199 or 200 that way. The average player still docks four of the five at Easy and Normal in 75 s. Swiping up without looking scores 3 to 6.
+
+**The proof** (`scripts/cross19-deal.ts`, `cross19-check`). Rooms deal 120 seeds a level. On each, crossRev 18's proof holds with
+every bay shut (every bay reached on every crossing at a person's pace, the slowest order inside 75 s); a bay's two openings are at
+least 2 s apart; between 1 and 12 orders meet every opening; and the quickest run through five open bays, 250 ms before setting
+off and 200 ms between swipes, scores exactly 200 through the server's replay inside the par. Those runs take
+25 to 47 s.
+
+**Stored:** states add `timetable` and `cargo.open`; grades add `openBays`. The intro demo is recorded on crossRev 19 and only such a
+demo plays.
 
 ## crossRev 18 (the cargo run, 22 Dec 2026)
 

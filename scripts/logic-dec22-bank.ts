@@ -31,6 +31,8 @@ export const LOGIC_DEC22_BANKS: Readonly<Record<string, () => Promise<BankSpec>>
   tents: async () => ({ file: "tentsBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/tents.server")).tryTentsCamp, block: 60 }),
   lightup: async () => ({ file: "lampBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/lamp.server")).tryLamp, block: 400 }),
   trail: async () => ({ file: "trailBank.server.json", size: { easy: 100, normal: 300, hard: 100, expert: 100 }, attempt: (await import("../src/lib/duel/logicDec22/trail.server")).tryTrail, block: 2 }),
+  // Trail's smaller grids (trailRev 2, 26 Dec 2026, puzzlesB/trail.server.ts); each board is dealt in eight turns.
+  trailB: async () => ({ file: "../puzzlesB/trailBank.server.json", size: { easy: 60, normal: 100, hard: 60, expert: 40 }, attempt: (await import("../src/lib/duel/puzzlesB/trail.server")).tryTrailTurns, block: 6 }),
   bridges: async () => ({ file: "bridgesBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/bridges.server")).tryReefs, block: 1500 }),
   safe: async () => ({ file: "safeBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/safeSlips.server")).trySafeSlips, block: 30 }),
   sudoku: async () => ({ file: "boxBank.server.json", size: 100, attempt: (await import("../src/lib/duel/logicDec22/box.server")).tryBox, block: 60 }),

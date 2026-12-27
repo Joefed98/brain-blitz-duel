@@ -293,13 +293,15 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     return far;
   }
 
-  private placeLanded({ landed, pct, shift, fin }: FpNow, far: number): void {
+  private placeLanded({ landed, pct, shift, fin, jolt }: FpNow, far: number): void {
     for (const l of landed) {
       const a = this.take(l.alpha, STUCK);
       const shake = fpStuckShake(l.since);
       if (l.stuck) {
         const [x, z] = STANCE[l.i % 5]!;
-        const pt = faceAt(far, (shift.x + l.a.lx / P) * CM, (shift.y + l.a.ly / P) * CM, 0.115);
+        const pt = faceAt(far, (shift.x + l.a.lx / P) * CM, (shift.y + l.a.ly / P) * CM, 0.115).addScaledVector(FACING, -0.06 * jolt);
+        // The tip stays embedded while the shaft flexes between its ends.
+        a.flex.value = shake * 0.14;
         // Fan the shafts out from their real strikes as the winning light rises.
         const open = fin?.win ? smooth(fin.t / 420) : 0;
         const side = l.i % FP_PER_END - 1;

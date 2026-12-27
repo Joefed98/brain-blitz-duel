@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 import { serverNow } from "@/lib/duel/clock";
+import { MomentSoundsContext } from "@/lib/tv/tvOnce";
 import { ROOM_CUE_LATE_MS, type MomentSpec } from "./roomMoments";
 import { soundCue } from "./soundCues";
 
@@ -11,9 +12,10 @@ export function useMomentElapsed(startedAt: number): number {
 /**
  * The moment's named sound cues (no audio yet): each fires once at its time on
  * the shared clock, and is skipped when the player arrives more than
- * ROOM_CUE_LATE_MS after it.
+ * ROOM_CUE_LATE_MS after it. On the TV each also plays only once however often its moment is shown (tvOnce.ts).
  */
 export function useRoomMomentCues(spec: MomentSpec, startedAt: number): void {
+  const once = useContext(MomentSoundsContext);
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
     for (const { cue, atMs } of spec.cues) {
@@ -21,10 +23,13 @@ export function useRoomMomentCues(spec: MomentSpec, startedAt: number): void {
       const fire = () => {
         const remaining = startedAt + atMs - serverNow();
         if (remaining > 0) timers.push(setTimeout(fire, remaining));
-        else if (-remaining <= ROOM_CUE_LATE_MS) soundCue(cue);
+        else if (-remaining <= ROOM_CUE_LATE_MS) {
+          if (once) once(`${cue}@${atMs}`, () => soundCue(cue));
+          else soundCue(cue);
+        }
       };
       timers.push(setTimeout(fire, Math.max(0, startedAt + atMs - serverNow())));
     }
     return () => timers.forEach(clearTimeout);
-  }, [spec, startedAt]);
+  }, [spec, startedAt, once]);
 }

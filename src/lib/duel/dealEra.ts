@@ -198,6 +198,8 @@ export const DEAL_PINS = {
   swervePreComeback: { texts: false },
   /** arcade.server.ts: Swerve on swerveRev 3 (the busy field), before the Lance's own input and the final storm (swerveRev 4, 22 Dec 2026). */
   swervePreLance: { texts: false },
+  /** arcade.server.ts: Swerve on swerveRev 4 (its own Fire button), before the gun that fires by itself (swerveRev 5, 26 Dec 2026). */
+  swervePreAuto: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 1, before the race (split routes, recovery, finish and speed; vertigoRev 2, 22 Dec 2026). */
   vertigoPreRace: { texts: false },
   /** arcade.server.ts: Vertigo on vertigoRev 2, before drag from anywhere (vertigoRev 3, 23 Dec 2026). */
@@ -250,6 +252,8 @@ export const DEAL_PINS = {
   beatPreSong: { texts: false },
   /** arcade.server.ts: Spacewalk crossRev 17 at every level, before crossRev 18's cargo run (the gameplay build, 22 Dec 2026). */
   crossPreCargo: { texts: false },
+  /** arcade.server.ts: Spacewalk crossRev 18, the 90 s cargo run, before crossRev 19's timetable (26 Dec 2026). */
+  crossPreTimetable: { texts: false },
   /** Restore the original Fast awards on the same revision 16 deal bank. */
   crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */
@@ -383,6 +387,8 @@ export const DEAL_PINS = {
   flipPreCorridor: { texts: false },
   /** arcade.server.ts: Roofbound flipRev 15 and before, before the cave of forty gates (flipRev 16, 22 Dec 2026). */
   flipPreCave: { texts: false },
+  /** arcade.server.ts: Roofbound flipRev 16, before the paired gates (flipRev 17, 26 Dec 2026). */
+  flipPrePairs: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 19 and before, before the race to the sun (orbitRev 20, 22 Dec 2026). */
   orbitPreRace: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 20, before the bigger craft (orbitRev 21, 24 Dec 2026). */
@@ -488,6 +494,8 @@ export const DEAL_PINS = {
   blockfallPreCascade: { texts: false },
   /** arcade.server.ts: Breaker brkRev 15 (and older, by their own pins), before brkRev 16's charged returns (22 Dec 2026). */
   breakerPreCharge: { texts: false },
+  /** arcade.server.ts: Breaker brkRev 16, before the paid charge and the last launch (brkRev 17, 26 Dec 2026). */
+  breakerPreLaunch: { texts: false },
   /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
   hoverPreRace: { texts: false },
   /**
@@ -506,8 +514,22 @@ export const DEAL_PINS = {
   snakePreLoops: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
+  /**
+   * "Game changes, Arcade B" (26 Dec 2026, the outside review): Curl Champ curlRev 7, Downhill downhillRev 3, Home Run
+   * homerunRev 9, Rainbow Bridge inkRev 19 and Mahjong Solitaire mahjongRev 6, before curlRev 8, downhillRev 4, homerunRev 10,
+   * inkRev 20 and mahjongRev 7. Checks written for those stamps pin it.
+   */
+  arcadePreB: { texts: true },
   /** roomDeal.ts: rooms before the Joulz final round (25 Dec 2026), the Joulz games in Action's and Strategy's rounds. */
   roomPreJoulzFinal: { texts: false },
+  /** puzzlesA.ts: Ballpark, Integer Pyramid, Ascend, Lookout and Three Cups before "Game changes, Puzzles A" (26 Dec 2026). */
+  prePuzzlesA: { texts: true },
+  /** puzzlesB.ts: Blueprint, Heave, Pipeline, Turntable, Codebreaker and Trail before the roster review's changes (26 Dec 2026). */
+  prePuzzlesB: { texts: true },
+  /** storm.server.ts: The Storm stormRev 2 (one storm of 90 s), before stormRev 3's three storms (26 Dec 2026). */
+  stormPreThree: { texts: false },
+  /** arcade.server.ts: The Reactor reactorRev 2 (Peak Demand alone paid the gold stripe), before reactorRev 3's bet and calm start (26 Dec 2026). */
+  reactorPreBet: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

@@ -307,7 +307,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `outpost.ready` | Outpost | A tower's cooldown ring fills | `arc_retro_note` (0.5) | 0–30 | 300 ms |
 | `outpost.wave` | Outpost | A wave marches on its own | `arc_horn` (0.6) | 1–12 | 600 ms |
 | `outpost.send` | Outpost | Send early calls the next wave | `arc_horn` (0.6) | 0–11 | 400 ms |
-| `swerve.fire` | Swerve | A bolt fired (overlapping; the comeback, Dec 2026) | `arc_blaster` (0.5) | 0–120 | 150 ms |
+| `swerve.fire` | Swerve | A bolt fired (overlapping; four a second all round and quieter, 0.2, since swerveRev 5) | `arc_blaster` (0.5) | 0–240 | 150 ms |
 | `swerve.lanceFire` | Swerve | The Lance fired | `arc_laser_beam` | 0–6 | 600 ms |
 | `swerve.split` | Swerve | A rock split in two | `arc_retro_explode` (0.8) | 0–60 | 300 ms |
 | `swerve.break` | Swerve | A rock cloud broken (overlapping) | `arc_shape_pop` (0.7) | 0–120 | 220 ms |

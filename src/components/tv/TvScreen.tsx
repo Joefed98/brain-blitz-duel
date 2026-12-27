@@ -17,6 +17,7 @@ import { closeFinish, scenePlan } from "@/lib/fx/showTimings";
 import { miniWidthFor } from "@/design/identity/card/rules";
 import { useReducedMotion } from "@/lib/motion";
 import { TV_LOST_LINE, type TvCards, type TvView } from "@/lib/tv/tv";
+import { createTvSounds, MomentSoundsContext } from "@/lib/tv/tvOnce";
 import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib/tv/tvShow";
 import {
   TV_COL_GAP,
@@ -36,6 +37,7 @@ import {
   TV_REPLAY_UPTO,
   TV_SCORES_BESIDE_REPLAY_W,
   TV_LOBBY_BOARD_W,
+  TV_MARK_W,
   TV_QR_PX,
   tvBoardLayout,
   tvPodiumLandMs,
@@ -102,7 +104,10 @@ export function TvScreen({
   const key = tvMomentKey(view, moment);
   const now = clock ?? (() => nowMs);
   const winnerPlan = scenePlan(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
-  useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName });
+  const [sounds] = useState(createTvSounds);
+  // Before any effect plays, so that a sound is always named for the round on the screen.
+  sounds.follow(view);
+  useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName }, sounds);
   const player = (slot: number, name: string): CardPlayer => {
     const seat = cards[String(slot)];
     const look = looks.get(slot);
@@ -115,6 +120,7 @@ export function TvScreen({
   const { scores: liveScores, risks: liveRisks } = useTvLive(view);
   const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores, liveRisks });
   return (
+    <MomentSoundsContext.Provider value={sounds.once}>
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
       {/* The shared slate (24 Dec 2026), under the stage's own light. */}
       <div aria-hidden="true" className="tv-slate jz-results-bg" />
@@ -142,6 +148,7 @@ export function TvScreen({
         })}
       </div>
     </div>
+    </MomentSoundsContext.Provider>
   );
 }
 
@@ -512,7 +519,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
   const msLeft = view.phaseStartedAtMs === null ? undefined : Math.max(0, NEXT_ROUND_AUTO_MS - (now() - view.phaseStartedAtMs));
   return (
     <section data-tv-moment="round" className="tv-moment tv-round" data-replay={replay ? "" : undefined}>
-      <Board kind="scores" count={scores.length} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
+      <Board kind="scores" count={scores.length} rowExtra={scores.some((r) => r.mark) ? TV_MARK_W : 0} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
         {scores.map((r, i) => (
           <li
             key={r.slot}
@@ -523,6 +530,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
           >
             <span className="tv-place">{r.score > 0 ? `${r.shared ? "=" : ""}${r.place}` : ""}</span>
             <Plate player={player(r.slot, r.name)} />
+            {r.mark ? <span className="tv-mark" data-tv-mark="">{r.mark}</span> : null}
             <span className="tv-score">
               <CountUp from={0} to={r.score} delayMs={i * 60} />
             </span>
@@ -598,8 +606,8 @@ function Plate({ player }: { player: CardPlayer }) {
 }
 
 /** A board: rows laid out at the band's own size and scaled up as far as the stage allows (tvBoardLayout). */
-function Board({ kind, count, width, children }: { kind: TvBoardKind; count: number; width?: number; children: ReactNode }) {
-  const layout = tvBoardLayout(count, kind, width);
+function Board({ kind, count, width, rowExtra, children }: { kind: TvBoardKind; count: number; width?: number; rowExtra?: number; children: ReactNode }) {
+  const layout = tvBoardLayout(count, kind, width, rowExtra);
   const outerW = layout.cols * layout.colW + (layout.cols - 1) * TV_COL_GAP;
   const style = {
     width: outerW / layout.scale,

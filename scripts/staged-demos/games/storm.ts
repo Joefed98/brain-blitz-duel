@@ -1,4 +1,4 @@
-import { STORM_BOLT, STORM_LANES, STORM_TOP, stormClear, stormLive, stormWindowFrom, type StormPlan, type StormState } from "../../../src/lib/arcade/storm";
+import { STORM_CLOSE, STORM_TOP, stormClear, stormLive, stormWindowFrom, type StormPlan, type StormState } from "../../../src/lib/arcade/storm";
 import type { Play, Pt } from "../lib";
 
 /** The spark moves this much further than the thumb (storm.tsx). */
@@ -137,47 +137,43 @@ export default (async (d) => {
     if (n > 0) await d.step(n);
   };
 
-  await pass(96);
+  // The first storm (30 s) and the start of the second, on the example's own seed: walls lead, then rings.
+  await pass(80);
   await d.clip("Drag anywhere to move", async () => {
-    await go([195, 540], 134);
-    await go([249, 489], 176);
-    await go([249, 489], 330);
+    await go([195, 540], 110);
+    await go([120, 420], 150);
+    await go([200, 400], 200);
   });
+  await go([200, 400], 225);
   await d.clip("Red strikes, blue is safe", async () => {
-    await go([249, 489], 384);
-    await go([230, 715], 440);
-    await go([230, 715], 480);
-    await go([130, 600], 540, 6);
-    await go([228, 600], 580);
-    await go([228, 600], 640);
+    await go([200, 400], 236);
+    await go([87, 380], 268);
+    await go([87, 380], 322);
+    await go([147, 262], 350);
+    await go([147, 262], 380);
   });
-  await go([300, 560], 945);
+  await go([200, 230], 954);
+  await d.clip("Grab gold before the strike", async () => {
+    await go([200, 230], 972);
+    await go([111, 187], 1000, 4);
+    await go([205, 210], 1024);
+    await go([205, 210], 1072);
+  });
+  // At rest here the storm's two hits come: a wall between clips, then the bolt at 1484 in the clip.
+  await go([138, 304], 1200);
+  await pass(1420);
+  await d.clip("No lives left: out of this storm", async () => {
+    await pass(1560);
+  });
+  await pass(1738);
+  await d.clip("Next storm: everyone comes back", async () => {
+    await pass(1884);
+  });
+  const ring = plan.threats.find((th) => th.k === STORM_CLOSE && th.t0 > 1800)!;
+  const pocket: Pt = [ring.x >> 8, ring.y >> 8];
   await d.clip("Get inside the pocket", async () => {
-    await go([300, 560], 966);
-    await go([187, 367], 1014);
-    await go([187, 367], 1206);
-  });
-  await go([200, 480], 3168);
-  await d.clip("Go through the gap", async () => {
-    await go([200, 480], 3190);
-    await go([200, 184], 3240);
-    await go([200, 184], 3360);
-  });
-  // The first strike a spark at rest under it would take, clear of everything else until then.
-  let hit: { t: number; go: number; at: Pt } | null = null;
-  for (const th of plan.threats) {
-    if (hit || th.t0 < 3430 || (th.k !== STORM_BOLT && th.k !== STORM_LANES)) continue;
-    for (let c = 0; c < COLS * ROWS && !hit; c++) {
-      const at: Pt = [px(c), py(c)];
-      if (at[1] > 620 || at[1] < 200 || at[0] < 60 || at[0] > 330) continue;
-      let ok = true;
-      for (let t = th.t0 - 24; t < th.go && ok; t++) ok = clear(plan, t, at[0], at[1], 14);
-      if (ok && stormClear(th, th.go, at[0] * 256, at[1] * 256) < -10 * 256) hit = { t: th.t0, go: th.go, at };
-    }
-  }
-  if (!hit) throw new Error("storm: no strike to take");
-  await go(hit.at, hit.t - 20);
-  await d.clip("A hit costs a life", async () => {
-    await pass(hit!.go + 100);
+    await go([160, 420], 1912);
+    await go(pocket, ring.go);
+    await go(pocket, ring.end + 6);
   });
 }) satisfies Play;

@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { FC_V8_TABLE, fcV8Spec } from "../src/lib/arcade/cards/freecell";
-import { MAHJONG_BRIDGE_RULES, mahjongBridgeSpec } from "../src/lib/arcade/mahjong";
+import { mahjongBridgeSpec, MAHJONG_REV_TWO, MAHJONG_TWO_RULES, MAHJONG_TWO_SECONDS, MAHJONG_TWO_TILES } from "../src/lib/arcade/mahjong";
 import { SUMMIT_DRAWS, SUMMIT_SECONDS, SUMMIT_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
 import { FH_TURNS } from "../src/lib/arcade/cards/fiveHands";
 import { FH_DRAFT_SECONDS, FH_STD_SPEC_V5 } from "../src/lib/arcade/cards/fiveHandsDraft";
@@ -37,17 +37,17 @@ for (const l of LV) {
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
     score: stdHelp(fcV8Spec(l)),
   };
-  // mahjongRev 6 (22 Dec 2026): keystones and bridges; no Shuffle, and hints on Easy alone.
-  const mj = MAHJONG_BRIDGE_RULES[l];
+  // mahjongRev 7 (26 Dec 2026): two bridges and 48 tiles at every level; how deep the gold-capped tiles lie, and hints on Easy alone.
+  const mj = MAHJONG_TWO_RULES[l];
   text.mahjong[l] = {
-    goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds !== 120 ? ` in ${mj.seconds} seconds` : ""}.`,
+    goal: `Lift both bridges and clear all ${MAHJONG_TWO_TILES} tiles in ${MAHJONG_TWO_SECONDS} seconds.`,
     how: [
-      l === "easy" ? "One short bridge, with its gold-capped tiles free from the start." : l === "hard" ? "Three bridges: the last one’s gold-capped tiles lie under the other two." : "Four bridges, each hiding a gold-capped tile of the next.",
+      l === "easy" ? "All four gold-capped tiles are free from the start: lift the bridge whose tiles you can match." : l === "hard" ? "All four gold-capped tiles have something in their way, so choose which bridge to dig for first." : "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck.",
       `${mj.quads} faces appear four times, so pick which pair to take carefully.`,
       mj.hints ? hintLine(0, -1, true).replace("move", "pair").replace("a move", "a pair") : "No hints. Undo and Reset are free.",
     ],
-    intro: `Release the bridges and clear all ${mj.layout.tiles} tiles, with a bonus for speed. Up to 200.`,
-    score: stdHelp(mahjongBridgeSpec(l)),
+    intro: `Lift both bridges and clear all ${MAHJONG_TWO_TILES} tiles, with a big bonus for speed. Up to 200.`,
+    score: stdHelp(mahjongBridgeSpec(l, MAHJONG_REV_TWO)),
   };
   // tripeaksRev 8 (22 Dec 2026): the park; no undo, hints or speed at any level.
   text.tripeaks[l] = {

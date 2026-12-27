@@ -43,6 +43,7 @@ import {
   valleyCharge,
   valleyNeedle,
   valleyPlan,
+  valleyRects,
   valleyTankRects,
   valleyWave,
   BASTION_REV_VALLEY,
@@ -590,6 +591,21 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
   const front: { z: number; i: number; paint: () => void }[] = [];
   for (const t of state.tanks) {
     const r = valleyTankRects(t);
+    // Ruts in the road, never on a tank. Sample the route behind the treads
+    // at fixed road intervals so the prints stay put while the vehicle advances.
+    if (!thin && !still && !state.ended && t.tracks && !t.way && t.d > 0) {
+      const step = 12 * 256;
+      ctx.save();
+      ctx.fillStyle = "rgba(38,23,13,.36)";
+      for (let i = 0, d = t.d - t.d % step; i < 8 && d >= 0; i++, d -= step) {
+        const q = valleyRects(t.kind, t.road, d);
+        const w = (q.tracks[2] - q.tracks[0]) * 0.14;
+        ctx.globalAlpha = 1 - i / 8;
+        ctx.fillRect(q.cx - w * 2.5, q.ground, w, 1);
+        ctx.fillRect(q.cx + w * 1.5, q.ground, w, 1);
+      }
+      ctx.restore();
+    }
     front.push({
       z: r.z,
       i: t.i,

@@ -37,7 +37,7 @@ export interface FeedMatch {
     me: boolean;
     live: boolean;
     name: string | null;
-    games: { a: number | null; b: number | null; ap: unknown; bp: unknown }[] | null;
+    games: { a: number | null; b: number | null; ap: unknown; bp: unknown; al?: unknown; bl?: unknown }[] | null;
   } | null;
 }
 

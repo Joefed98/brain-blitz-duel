@@ -1,8 +1,11 @@
 /**
  * Mahjong Solitaire as Joe signed it (24 Dec 2026, the looks batch; display only, the sim is mahjong.ts): the tall stack
  * on the shared baize, ivory tiles on jade, the open ones bright and the blocked ones in shade, a gold cap on each
- * keystone and a gold bar for the bridge it lifts, Undo and Reset at the foot. mahjongRev 6 only: every older stamp keeps
+ * keystone and a gold bar for the bridge it lifts, Undo and Reset at the foot. mahjongRev 6 and 7: every older stamp keeps
  * mahjong.renderer.ts's table.
+ *
+ * mahjongRev 7 (26 Dec 2026) draws its smaller stack with bigger tiles, shows every keystone's cap as far as the tile
+ * shows, and answers a tap under a bridge with what that bridge needs (`path`).
  *
  * No words and no figures on the table. What the old line of figures said shows on the tiles: a held partner lights what
  * the pair frees, and the marks on a keystone and its bridge match (a diamond; with more bridges a dot, a square, a cross).
@@ -23,6 +26,7 @@ import {
   MAHJONG_BUTTON_RESET,
   MAHJONG_BUTTON_UNDO,
   MAHJONG_LV_EASY,
+  MAHJONG_REV_TWO,
   type MahjongLayout,
   type MahjongState,
 } from "../mahjong";
@@ -33,6 +37,7 @@ import {
   mahjongShowsFinish,
   mahjongStroke,
   noticeMahjong,
+  type MahjongPath,
   type MahjongView,
 } from "../mahjong.renderer";
 import { confirmBoxes } from "./cardButtons.renderer";
@@ -47,6 +52,7 @@ import {
   signedEnd,
   signedStar,
   signedView,
+  SIGNED_BG,
   SIGNED_W,
   TAP_FOOT,
   type SignedBox,
@@ -58,11 +64,11 @@ export const MAHJONG_FINISH_MS = { win: 3000, loss: 3000 } as const;
 
 /* ================================ The table ================================ */
 
-const TILE_W = 57.5;
-/** Half a tile's pitch across, and the stack's left edge. */
-const HALF_X = 31;
 const LEFT = 8;
 const TOP = 12.6;
+/** A tile's width and half its pitch across, for six columns and for mahjongRev 7's five; the tallest a half row gets. */
+const SIX = { tileW: 57.5, halfX: 31, halfY: 46 } as const;
+const FIVE = { tileW: 69.6, halfX: 37.2, halfY: 53 } as const;
 const BTN_H = 44;
 /** A tile's jade underside below its face, and the space a row of tiles takes past its last top edge. */
 const BODY = 6.2;
@@ -74,22 +80,31 @@ export interface MahjongTable {
   halfY: number;
   tileH: number;
   liftY: number;
+  /** Half a tile's pitch across, a tile's width and the stack's top edge. */
+  halfX: number;
+  tileW: number;
+  top: number;
 }
 
 /** The stack fills the table between the header and the buttons; the tiles get shorter on a shorter phone, never their faces. */
-export function mahjongSignedTable(h: number, u: number): MahjongTable {
+export function mahjongSignedTable(h: number, u: number, lay?: MahjongLayout): MahjongTable {
   const room = h - (TAP_FOOT + BTN_H + 18) * u - TOP;
-  const halfY = Math.min(46, (room - 6) / 15.744);
-  return { h, u, halfY, tileH: halfY * 1.744, liftY: 3 + 0.04 * halfY };
+  const own = lay?.cols === 5 ? FIVE : SIX;
+  // The last row starts two half rows a row down; its tile is 1.744 half rows tall.
+  const span = lay?.rows ? 2 * (lay.rows - 1) + 1.744 : 15.744;
+  // mahjongRev 7 has tiles standing on its back row, which is that much lower; its stack stands in the middle of the cloth.
+  const halfY = Math.min(own.halfY, lay?.rows ? (room - 9) / (span + 0.04) : (room - 6) / span);
+  const top = lay?.rows ? TOP + 3 + 0.04 * halfY + Math.max(0, (room - 9 - (span + 0.04) * halfY) / 2) : TOP;
+  return { h, u, halfY, tileH: halfY * 1.744, liftY: 3 + 0.04 * halfY, halfX: own.halfX, tileW: own.tileW, top };
 }
 
 /** A place's face on the table. */
 export function mahjongSignedRect(slot: number, lay: MahjongLayout, t: MahjongTable): SignedBox {
   const s = lay.slots[slot]!;
   return {
-    x: LEFT + s.x2 * HALF_X - s.z * 1.5,
-    y: TOP + s.y2 * t.halfY - s.z * t.liftY,
-    w: TILE_W,
+    x: LEFT + s.x2 * t.halfX - s.z * 1.5,
+    y: t.top + s.y2 * t.halfY - s.z * t.liftY,
+    w: t.tileW,
     h: t.tileH,
   };
 }
@@ -437,7 +452,15 @@ function tileFace(
   roundRect(ctx, 2.4, BODY, w, h, 6);
   ctx.fill();
   ctx.restore();
-  ctx.fillStyle = "#167250";
+  // The exposed jade rail catches the table light at its rounded corners.
+  const rail = ctx.createLinearGradient(2.4, 0, w + 2.4, 0);
+  rail.addColorStop(0, SIGNED_BG);
+  rail.addColorStop(0.09, "seagreen");
+  rail.addColorStop(0.17, "#167250");
+  rail.addColorStop(0.85, SIGNED_BG);
+  rail.addColorStop(0.94, "seagreen");
+  rail.addColorStop(1, SIGNED_BG);
+  ctx.fillStyle = rail;
   roundRect(ctx, 2.4, 4, w, h + BODY - 4, 6);
   ctx.fill();
   ctx.fillStyle = "#DDCBA0";
@@ -661,20 +684,23 @@ function drawBar(
   ctx.fill();
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-  for (const x of [x0, x1]) {
-    const clasp = ctx.createLinearGradient(x - 6, y - 6, x + 6, y + 6);
-    clasp.addColorStop(0, "#FFF8DC");
-    clasp.addColorStop(0.5, "#F6DFA4");
-    clasp.addColorStop(1, "#C08F3C");
-    ctx.fillStyle = clasp;
-    roundRect(ctx, x - 6, y - 6, 12, 12, 2);
-    ctx.fill();
-    ctx.strokeStyle = "#7A4B14";
-    ctx.lineWidth = 0.9;
-    ctx.stroke();
-    mark(ctx, kind, x, y, 2.9, "#4A2E0A");
-  }
+  for (const x of [x0, x1]) drawClasp(ctx, x, y, kind);
   ctx.restore();
+}
+
+/** A bridge's clasp, its keystones' mark on it. */
+function drawClasp(ctx: CanvasRenderingContext2D, x: number, y: number, kind: number): void {
+  const clasp = ctx.createLinearGradient(x - 6, y - 6, x + 6, y + 6);
+  clasp.addColorStop(0, "#FFF8DC");
+  clasp.addColorStop(0.5, "#F6DFA4");
+  clasp.addColorStop(1, "#C08F3C");
+  ctx.fillStyle = clasp;
+  roundRect(ctx, x - 6, y - 6, 12, 12, 2);
+  ctx.fill();
+  ctx.strokeStyle = "#7A4B14";
+  ctx.lineWidth = 0.9;
+  ctx.stroke();
+  mark(ctx, kind, x, y, 2.9, "#4A2E0A");
 }
 
 function barOf(
@@ -689,10 +715,13 @@ function barOf(
   return { x0: from.x + 4, x1: to.x + to.w - 4, y: from.y - 1 };
 }
 
-/** The bridges a place's pair lifts, as marks, once nothing lies on it (as before: a buried keystone keeps its secret). */
+/**
+ * The bridges a place's pair lifts, as marks. On mahjongRev 6 a buried keystone keeps its secret until nothing lies on it;
+ * on 7 its cap is there from the start, as far as the tile shows, so what each bridge needs can be read off the board.
+ */
 function capsOf(s: MahjongState, slot: number, lay: MahjongLayout): number[] {
   const key = s.keys!.findIndex((k) => k.includes(slot));
-  if (key < 0 || lay.coverers[slot]!.some((c) => s.face[c]! >= 0)) return [];
+  if (key < 0 || (s.rev !== MAHJONG_REV_TWO && lay.coverers[slot]!.some((c) => s.face[c]! >= 0))) return [];
   return s.bridges!.flatMap((b, i) => (b.key === key ? [i] : []));
 }
 
@@ -731,7 +760,7 @@ export function drawMahjongSigned(
   view?: MahjongView,
 ): void {
   const { h, u } = signedView(size);
-  table = mahjongSignedTable(h, u);
+  table = mahjongSignedTable(h, u, mahjongLayoutFor(s));
   arcadeFx(ctx, MAHJONG_SIGNED_FX, s, () => draw(ctx, s, size, view), {
     width: size.width,
     height: (size.width * 792) / SIGNED_W,
@@ -779,9 +808,9 @@ function draw(
   /** A tile at rest on the cached board; a moving one is drawn in its own place in the stack every frame. */
   const look = (slot: number): TileLook => ({
     shade: free(slot) ? 0 : 1,
-    lit: lay.slots[slot]!.x2 <= 5,
+    lit: lay.slots[slot]!.x2 < (lay.cols ?? 6),
     caps: capsOf(s, slot, lay),
-    high: lay.slots[slot]!.z >= 3,
+    high: lay.slots[slot]!.z >= (s.rev === MAHJONG_REV_TWO ? 2 : 3),
   });
   const moving = Boolean(
     wrong || opened || back || (s.sel >= 0 && view) || freed || (end && !end.win),
@@ -955,6 +984,8 @@ function drawMoves(
     if (pair.k > 0.38 && pair.k < 0.76)
       drawSparks(ctx, mx, my + ra.h / 2, (pair.k - 0.38) / 0.38, 52, 12);
   }
+  const path = fx.at<MahjongPath>("path");
+  if (path && mahjongBridgeDown(s.face, lay, path.data.bridge)) drawPath(ctx, s, path.data, path.k, at, lay, t);
   const blockers = fx.at<number[]>("blockers");
   if (blockers) {
     const a = Math.abs(Math.sin(Math.PI * 2 * blockers.k)) * (1 - blockers.k * 0.5);
@@ -962,6 +993,38 @@ function drawMoves(
     const tap = s.lastBlocked >= 0 && s.face[s.lastBlocked]! >= 0 ? at(s.lastBlocked) : null;
     if (tap) outline(ctx, [tap], (1 - blockers.k) * 0.8);
   }
+}
+
+/** mahjongRev 7: what a bridge needs. Its bar lit, its keystones ringed in gold through whatever lies on them, that in red. */
+function drawPath(
+  ctx: CanvasRenderingContext2D,
+  s: MahjongState,
+  path: MahjongPath,
+  k: number,
+  at: (slot: number) => SignedBox,
+  lay: MahjongLayout,
+  t: MahjongTable,
+): void {
+  const a = Math.min(1, k * 8, (1 - k) * 5);
+  const bar = barOf(s, path.bridge, lay, t);
+  outline(ctx, path.on.map(at), 0.85 * a);
+  drawBar(ctx, bar.x0, bar.x1, bar.y, path.bridge, a, 0.95);
+  ctx.save();
+  ctx.globalAlpha *= a;
+  for (const slot of path.keys) {
+    const r = at(slot);
+    ctx.save();
+    ctx.shadowColor = "rgba(255,207,104,0.95)";
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = "#FFCB62";
+    ctx.lineWidth = 3;
+    roundRect(ctx, r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 5.5);
+    ctx.stroke();
+    ctx.restore();
+    // Under another tile its cap may be out of sight, so the mark stands on its edge.
+    if (lay.coverers[slot]!.some((c) => s.face[c]! >= 0)) drawClasp(ctx, r.x + r.w / 2, r.y, path.bridge);
+  }
+  ctx.restore();
 }
 
 function outline(ctx: CanvasRenderingContext2D, boxes: readonly SignedBox[], alpha: number): void {
@@ -1038,7 +1101,7 @@ function drawWin(
   const ms = end.ms;
   const before = s.history?.[s.history.length - 1];
   const face = before && s.lastA >= 0 ? before[s.lastA]! : 29;
-  const ra = s.lastA >= 0 ? at(s.lastA) : { x: 60, y: h * 0.4, w: TILE_W, h: table.tileH };
+  const ra = s.lastA >= 0 ? at(s.lastA) : { x: 60, y: h * 0.4, w: table.tileW, h: table.tileH };
   const rb = s.lastB >= 0 ? at(s.lastB) : { ...ra, x: 270 };
   const SLAM = 800;
   const w = 83;

@@ -1,18 +1,18 @@
 /** Downhill's moments for looks-stills.ts: the oracle's own run, stopped where the signed pictures stand. `--level=normal:3` is Normal's fourth deal. */
 import { DH_CHECKPOINT_INTERVAL, downhillCheckpoint, downhillGameFor, type DownhillState } from "../../../src/lib/arcade/downhill";
 import { encodeDownhillRun } from "../../../src/lib/duel/downhill";
-import { DOWNHILL3_DEAL } from "../../../src/lib/duel/downhillDealV3.server";
+import { DOWNHILL4_DEAL } from "../../../src/lib/duel/downhillDealV4.server";
 import { downhillOracleEvents } from "../../downhill-oracle";
 import type { Still } from "../looks-stills";
 
 const parse = (id: string) => ({ level: id.split(":")[0] as "normal", n: Number(id.split(":")[1] ?? 0) });
-const seedOf = (id: string) => DOWNHILL3_DEAL[parse(id).level][parse(id).n]!;
-export const puzzle = (id: string) => ({ type: "downhill", seed: seedOf(id), downhillRev: 3, timeLimitMs: 123_000, ...(parse(id).level === "normal" ? {} : { level: parse(id).level }) });
+const seedOf = (id: string) => DOWNHILL4_DEAL[parse(id).level][parse(id).n]!;
+export const puzzle = (id: string) => ({ type: "downhill", seed: seedOf(id), downhillRev: 4, timeLimitMs: 78_000, ...(parse(id).level === "normal" ? {} : { level: parse(id).level }) });
 /** Every state of the oracle's run, with some gates left out on purpose and its log cut at a tick (he then runs straight). */
 function run(id: string, skip: (gate: number) => boolean = () => false, cut = Infinity) {
   const { level } = parse(id), seed = seedOf(id);
-  const events = downhillOracleEvents(seed, level, 2, undefined, 3, skip).events.filter((e) => e.t <= cut);
-  const g = downhillGameFor(level, 3), log = new Map(events.map((e) => [e.t, e]));
+  const events = downhillOracleEvents(seed, level, 2, undefined, 4, skip).events.filter((e) => e.t <= cut);
+  const g = downhillGameFor(level, 4), log = new Map(events.map((e) => [e.t, e]));
   let s = g.init(seed) as DownhillState;
   const all = [s];
   while (!g.isOver(s)) all.push((s = g.step(s, log.get(s.tick + 1) ?? null) as DownhillState));
@@ -20,7 +20,7 @@ function run(id: string, skip: (gate: number) => boolean = () => false, cut = In
 }
 export function answer(id: string): string {
   const { all, events } = run(id, (g) => g === 12), end = all[all.length - 1]!;
-  return encodeDownhillRun({ seed: seedOf(id), claimedScore: downhillGameFor(parse(id).level, 3).score(end), events, endTick: end.tick, checkpoints: all.filter((s) => s.tick && s.tick % DH_CHECKPOINT_INTERVAL === 0).map(downhillCheckpoint) });
+  return encodeDownhillRun({ seed: seedOf(id), claimedScore: downhillGameFor(parse(id).level, 4).score(end), events, endTick: end.tick, checkpoints: all.filter((s) => s.tick && s.tick % DH_CHECKPOINT_INTERVAL === 0).map(downhillCheckpoint) });
 }
 export const states = (id: string): DownhillState[] => run(id).all;
 export function stills(id: string): Record<string, Still> {

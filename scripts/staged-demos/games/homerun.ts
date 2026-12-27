@@ -1,5 +1,5 @@
 import type { HomerunState } from "../../../src/lib/arcade/homerun";
-import { homerunInningsPlan, HR5_BALL, HR5_DOUBLE, HR5_HOMER, HR5_WHIFF } from "../../../src/lib/arcade/homerunInnings";
+import { homerunInningsPlan, HR5_BALL, HR5_DOUBLE, HR5_HOMER, HR5_OUT_CAUGHT, HR5_SINGLE } from "../../../src/lib/arcade/homerunInnings";
 import type { Driver, Play } from "../lib";
 
 /** The bat takes this long to the plate, so a swing that meets the ball starts this much before it (homerunInnings.ts). */
@@ -48,11 +48,14 @@ async function before(d: Driver, i: number): Promise<void> {
 
 export default (async (d) => {
   await before(d, 1);
-  await d.clip("Swipe as the ball arrives", () => pitch(d, 1, 150, HR5_DOUBLE, { lean: 14, v: 10, ticks: 15, early: 0 }));
+  await d.clip("Swipe as the ball arrives", () => pitch(d, 1, 110, HR5_DOUBLE, { lean: 14, v: 10, ticks: 15, early: 0 }));
   await before(d, 3);
-  await d.clip("Leave balls outside the box", () => pitch(d, 3, 80, HR5_BALL));
+  await d.clip("Leave balls outside the box", () => pitch(d, 3, 70, HR5_BALL));
   await before(d, 5);
-  await d.clip("Too early, you miss", () => pitch(d, 5, 80, HR5_WHIFF, { lean: 10, v: 11, ticks: 14, early: 26 }));
-  await before(d, 6);
-  await d.clip("A faster swipe hits further", () => pitch(d, 6, 190, HR5_HOMER, { lean: 20, v: 42, ticks: 8, early: 0 }));
+  await d.clip("Chase one and it’s an out", () => pitch(d, 5, 100, HR5_OUT_CAUGHT, { lean: 4, v: 10, ticks: 15, early: 0 }));
+  await before(d, 7);
+  await d.clip("A faster swipe hits further", () => pitch(d, 7, 110, HR5_HOMER, { lean: -25, v: 42, ticks: 8, early: 0 }));
+  // The innings' last pitch, its bell, and what the board says between innings.
+  await before(d, 8);
+  await d.clip("Outs left pay at the bell", () => pitch(d, 8, 145, HR5_SINGLE, { lean: 0, v: 10, ticks: 15, early: 0 }));
 }) satisfies Play;

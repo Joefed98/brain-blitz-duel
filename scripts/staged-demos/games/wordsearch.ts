@@ -15,23 +15,22 @@ export default (async (d) => {
     await d.wait(900);
     await find("MAMBO", 1200, 1700);
   });
-  await d.clip("Words run any way, even backwards", async () => {
+  await d.clip("Each word lights some letters", async () => {
     await d.wait(300);
-    await find("JAZZ", 900, 1000);
-    await find("HUSTLE", 1200, 1500);
+    await find("JAZZ", 900, 1300);
+    await find("HUSTLE", 1200, 1700);
   });
-  await find("BEGUINE", 200, 500);
-  await find("CEILIDH", 200, 1200);
-  await d.clip("Find them all to light the rest", async () => {
-    await d.wait(800);
-    await find("CANCAN", 1000, 2300);
-  });
-  await d.clip("Tap gaps to space it, then Check", async () => {
+  await d.clip("Space it early, then Check", async () => {
     await d.wait(500);
-    for (const gap of gapsOf(d.puzzle.messages[0] as string)) await d.tap(`[data-ws-gap="${gap}"]`, { after: 480 });
+    // The spaces the found words set are already there, and can't be tapped.
+    const open = await d.page.locator('[data-ws-gap][aria-pressed="false"]').evaluateAll((all) => all.map((g) => Number(g.getAttribute("data-ws-gap"))));
+    for (const gap of gapsOf(d.puzzle.messages[0] as string)) if (open.includes(gap)) await d.tap(`[data-ws-gap="${gap}"]`, { after: 480 });
     await d.wait(400);
-    await d.tap("[data-ws-check]", { after: 500 });
-    await d.light("glow", [".lk-message"], 1300, { pad: 4 });
-    await d.wait(1500);
+    await d.tap("[data-ws-check]", { after: 2200 });
+  });
+  await find("BEGUINE", 200, 900);
+  await d.clip("It uncovers a word. Find the rest", async () => {
+    await d.wait(500);
+    await find("CEILIDH", 1200, 2200);
   });
 }) satisfies Play;

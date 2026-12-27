@@ -40,6 +40,8 @@ export interface CodebreakerPuzzleData {
   level?: "easy" | "hard" | "expert";
   /** codebreakerRev 2 (agreed/codebreaker.ts): the free opening row everyone starts from, already marked. */
   probe?: { pegs: number[]; beads: number; rings: number };
+  /** codebreakerRev 3 (puzzlesB/codebreaker.ts): the second free row, already marked. */
+  probe2?: { pegs: number[]; beads: number; rings: number };
 }
 
 export function isCodebreakerPuzzle(p: unknown): p is CodebreakerPuzzleData {
@@ -126,9 +128,9 @@ export interface CodebreakerLogDiag {
 /**
  * Reads a try log against the puzzle's shape, repairing what it can and counting what it drops; never trusts it. A try
  * of the wrong length or with a colour outside the tray is dropped; tries past the board's last row are dropped. On a
- * deal with an opening row (codebreakerRev 2) a row already tried, that one included, is dropped: the phone refuses it.
+ * deal with free rows (codebreakerRev 2 and 3) a row already tried, those included, is dropped: the phone refuses it.
  */
-export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "tries" | "probe">, latestMs: number): { tries: CodebreakerTry[]; diag: CodebreakerLogDiag } {
+export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleData, "pegs" | "colours" | "tries" | "probe" | "probe2">, latestMs: number): { tries: CodebreakerTry[]; diag: CodebreakerLogDiag } {
   const diag: CodebreakerLogDiag = { received: 0, clamped: 0, dropped: 0, first: null };
   const tries: CodebreakerTry[] = [];
   const text = typeof answer === "string" ? answer.trim() : "";
@@ -159,7 +161,7 @@ export function decodeCodebreakerLog(answer: string, p: Pick<CodebreakerPuzzleDa
       note("a colour outside the tray");
       continue;
     }
-    if (p.probe && [p.probe, ...tries].some((x) => x.pegs.join("") === m[1])) {
+    if (p.probe && [p.probe, ...(p.probe2 ? [p.probe2] : []), ...tries].some((x) => x.pegs.join("") === m[1])) {
       diag.dropped++;
       note("a row already tried");
       continue;

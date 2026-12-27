@@ -26,10 +26,11 @@ import { puzzlePresentation, REVISED_PUZZLE_DEMOS } from "../src/components/puzz
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { NUMBER_DEMO_GAMES, NUMBER_DEMO_REV } from "../src/lib/duel/introDemo.functions";
 import { decodeCheckoutDarts, CHECKOUT_BULL } from "../src/lib/duel/checkout";
+import { BALLPARK_REV_NAMES, nameAt, nameSpot } from "../src/lib/duel/ballparkNames";
 import { numlineShare, numlineValue } from "../src/lib/duel/numline";
 import type { PuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
 import { splitPuzzle } from "../src/lib/duel/secrets";
-import type { PuzzleData } from "../src/lib/duel/types";
+import type { NumlineStageData, PuzzleData } from "../src/lib/duel/types";
 import { PLAY } from "./number-demos-play";
 import { exampleFor } from "./shots/examples";
 
@@ -138,7 +139,7 @@ async function operatorBot(page: Page, puzzle: Full) {
 
 /** Integer Pyramid in pairs (depthRev 4): A's stones then B's, bottom row first, a linked brick once; then Check. */
 async function pyramidPairsBot(page: Page, puzzle: Full) {
-  const { npPairBoard } = await import("../src/lib/duel/pyramidPairs");
+  const { npPairBoard, PYRAMID_REV_ONE } = await import("../src/lib/duel/pyramidPairs");
   for (let pair = 0; pair < puzzle.pairs.length; pair++) {
     if (pair > 0) {
       await page.getByText(new RegExp(`Pair ${pair + 1}/${puzzle.pairs.length}`)).filter({ visible: true }).first().waitFor({ timeout: 10_000 });
@@ -160,7 +161,7 @@ async function pyramidPairsBot(page: Page, puzzle: Full) {
         filled.add(slot);
         const brick = () => stage(page).locator(`[data-np-pair-cell="${side}:${cell}"]`).first();
         // The first tap on the smaller pyramid brings it forward.
-        if (side !== big) {
+        if (side !== big && (puzzle.depthRev ?? 0) < PYRAMID_REV_ONE) {
           await tap(page, brick(), 320);
           big = side;
         }
@@ -224,8 +225,40 @@ async function ballparkRulerBot(page: Page, puzzle: Full) {
   }
 }
 
+/** Ballpark's turns (ballparkRev 3): a number is dragged to its true height and placed; a mark's own value is tapped. */
+async function ballparkNamesBot(page: Page, puzzle: Full) {
+  const { ballparkLayout } = await import("../src/components/puzzles/number/ballparkLook");
+  for (const [si, s] of (puzzle.stages as NumlineStageData[]).entries()) {
+    if (si > 0) await pause(page, 2_000); // the line before shows its answers
+    for (const [i, v] of puzzle.values[si].entries()) {
+      const share = numlineShare(s, numlineValue(v));
+      const name = nameAt(s, i);
+      if (name) {
+        const right = name.choices.reduce((a, b) => (Math.abs(nameSpot(s, b) - name.at) < Math.abs(nameSpot(s, a) - name.at) ? b : a));
+        await tap(page, stage(page).locator(`[data-numline-name="${right}"]`).first(), 420);
+        continue;
+      }
+      const box = (await stage(page).locator("svg[data-ruler]").first().boundingBox())!;
+      const g = ballparkLayout(box.width, box.height);
+      const at = { x: box.x + box.width / 2, y: box.y + g.zero - share * (g.zero - g.one) };
+      const from = at.y + (share > 0.5 ? 36 : -36);
+      await page.mouse.move(at.x, from);
+      await page.mouse.down();
+      for (let k = 1; k <= 6; k++) {
+        await page.mouse.move(at.x, from + ((at.y - from) * k) / 6);
+        await pause(page, 25);
+      }
+      await pause(page, 60);
+      await page.mouse.up();
+      await pause(page, 160);
+      await tap(page, stage(page).getByRole("button", { name: /^place$/i }), 420);
+    }
+  }
+}
+
 /** Ballpark: a short drag to each value's true place on the line, then Place. */
 async function ballparkBot(page: Page, puzzle: Full) {
+  if (puzzle.ballparkRev >= BALLPARK_REV_NAMES) return ballparkNamesBot(page, puzzle);
   if (puzzle.ballparkRev) return ballparkRulerBot(page, puzzle);
   const SIDE = 22;
   let k = 0;
