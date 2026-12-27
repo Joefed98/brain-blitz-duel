@@ -43,7 +43,7 @@ import {
 import { CAPTAIN_3D_URL, CAPTAIN_BIND, CAPTAIN_BONES } from "./captain3d.data";
 import { CAPE_BOLT, capeSheet, captainBones, captainJoints, type CaptainJoints, type CaptainPose, type HandShape, type P3 } from "./captainPose";
 import { loadProps, type PropSet } from "./loader";
-import { CAST, characterNow, SUIT_MIX, type CharacterId } from "@/lib/arcade/cast/cast";
+import { CAST, characterNow, SUIT_MIX, toneOf, type CharacterId } from "@/lib/arcade/cast/cast";
 import { modelColours } from "@/lib/arcade/cast/castModel";
 
 interface Look extends MeshPhysicalMaterialParameters {
@@ -215,7 +215,7 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn
             l = clamp(l + ${f(polish)} * shine_(nv, ev, l), 0.0, 1.0); }`
               : ""
           }
-          vec3 q = suit_ * ${f(SUIT_MIX.suit)} + ${vec(CAST[worn.who].light.map((v) => (v / 255) * SUIT_MIX.light))}; q -= dot(q, Y);
+          vec3 q = suit_ * ${f(SUIT_MIX.suit)} + ${vec(toneOf(worn.who).map((v) => (v / 255) * SUIT_MIX.light))}; q -= dot(q, Y);
           vec3 up = (1.0 - still - l) / max(q, 1e-4), down = l / max(-q, 1e-4), k = vec3(q.r > 0.0 ? up.r : down.r, q.g > 0.0 ? up.g : down.g, q.b > 0.0 ? up.b : down.b);
           gl_FragColor.rgb = max(l + q * min(1.0, min(k.r, min(k.g, k.b))), 0.0); }`,
       )}`;

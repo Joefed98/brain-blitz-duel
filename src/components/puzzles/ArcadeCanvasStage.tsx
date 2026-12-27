@@ -27,7 +27,7 @@ import { arenaFrame, cancelArenaFrame, canvasRatio } from "@/lib/battery";
 import { startCanWait } from "@/components/moments/startGate";
 import type { GameLook } from "@/lib/arcade/skins/look";
 import { withCharacter } from "@/lib/arcade/cast/cast";
-import { useCharacterRef } from "@/lib/arcade/cast/useCharacter";
+import { useCharacterRef } from "@/lib/squad/useCharacter";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
 import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";

@@ -18,7 +18,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { chromium } from "playwright";
 
-import { CAST, CAST_3D, CAST_GAMES, CHARACTER_IDS, characterIn, characterOf, lumaOf, suited, withCharacter } from "../src/lib/arcade/cast/cast";
+import { CAST, CAST_3D, CAST_GAMES, CHARACTER_IDS, characterIn, characterOf, lumaOf, suited, toneOf, withCharacter } from "../src/lib/arcade/cast/cast";
 import { CAST_MODEL_URL, CAST_PAINT, CAST_SUITS } from "../src/lib/arcade/cast/castSuits.data";
 import { CAST_SHEETS } from "../src/lib/arcade/cast/castSheets.data";
 import { lookFromStored } from "../src/lib/arcade/skins/look";
@@ -104,7 +104,7 @@ if (PART === 1) {
   let worst = 0;
   let inside = true;
   for (let l = 0; l <= 255; l += 5)
-    for (const light of CHARACTER_IDS.map((id) => CAST[id].light))
+    for (const light of CHARACTER_IDS.flatMap((id) => [CAST[id].light, toneOf(id)]))
       for (let r = 0; r <= 255; r += 51) for (let g = 0; g <= 255; g += 51) for (let b = 0; b <= 255; b += 51) {
         const c = suited(l, [r, g, b], light);
         worst = Math.max(worst, Math.abs(lumaOf(...c) - l));

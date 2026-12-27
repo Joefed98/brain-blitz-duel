@@ -4,7 +4,7 @@
  * drawn: every pixel keeps its opacity and its brightness and takes only the suit's colour, so the outline, the dark edge, the
  * light and the glow stay exactly his. Until a suit has arrived he is drawn as himself.
  */
-import { CAST, CAST_GAMES, characterNow, suited, lumaOf, type CharacterId } from "./cast";
+import { CAST, CAST_GAMES, characterNow, suited, lumaOf, toneOf, type CharacterId } from "./cast";
 import { CAST_SHEETS } from "./castSheets.data";
 import { CAST_PAINT, CAST_SUITS } from "./castSuits.data";
 import { flatSheet } from "../flatSheet";
@@ -67,7 +67,7 @@ export function recolour(picture: CanvasRenderingContext2D, who: CharacterId, la
 }
 /** The one loop over a picture's pixels: `s` holds a suit's colour beside each. */
 function paint(a: Uint8ClampedArray, who: CharacterId, s: Uint8ClampedArray): void {
-  const light = CAST[who].light;
+  const light = toneOf(who);
   const suit: [number, number, number] = [0, 0, 0];
   const out: [number, number, number] = [0, 0, 0];
   for (let i = 0; i < a.length; i += 4) {

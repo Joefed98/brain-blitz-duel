@@ -53,7 +53,7 @@ import { soundCue } from "./logicFx";
 import { withCharacter } from "@/lib/arcade/cast/cast";
 import { characterEquipped } from "@/lib/skins/equipped";
 import { onDressed } from "@/lib/arcade/cast/castSuit.renderer";
-import { useCharacterRef } from "@/lib/arcade/cast/useCharacter";
+import { useCharacterRef } from "@/lib/squad/useCharacter";
 import { drawSprintScene, loadSprintCaptain, sprintDipTop, sprintView, type SprintPose } from "./sprintLook.renderer";
 import { SprintBox, SprintDistance, SprintFinishWords } from "./sprintLook";
 import { SPRINT_RUN_COLOURS, drawRaceStrip } from "./sprintStrip";

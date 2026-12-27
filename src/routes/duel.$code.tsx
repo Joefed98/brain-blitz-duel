@@ -76,7 +76,7 @@ import { RoomChatButton, RoomChatSlot, RoomFooter, RoomMenu, type RoomMenuItem }
 import { FinishedPingStrip, useFinishedPings } from "@/components/duel/FinishedPings";
 import { EventTicker } from "@/components/live/EventTicker";
 import { characterIn, characterOf } from "@/lib/arcade/cast/cast";
-import { useSeatCharacters } from "@/lib/arcade/cast/useCharacter";
+import { useSeatCharacters } from "@/lib/squad/useCharacter";
 import { endedOut } from "@/lib/live/ticker/rules";
 import { hasTickerRoom } from "@/lib/live/ticker/room";
 import { useTickerOn } from "@/lib/live/ticker/useTickerOn";

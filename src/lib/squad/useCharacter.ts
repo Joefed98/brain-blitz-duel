@@ -6,9 +6,9 @@
 import { useEffect, useMemo, useRef } from "react";
 
 import { characterEquipped } from "@/lib/skins/equipped";
-import { CAST_3D, CAST_GAMES, characterIn, characterOf, type CharacterId } from "./cast";
-import { loadModelColours } from "./castModel";
-import { loadSuits } from "./castSuit.renderer";
+import { CAST_3D, CAST_GAMES, characterIn, characterOf, type CharacterId } from "@/lib/arcade/cast/cast";
+import { loadModelColours } from "@/lib/arcade/cast/castModel";
+import { loadSuits } from "@/lib/arcade/cast/castSuit.renderer";
 
 /** The room's word on this player's character while its game plays; undefined outside one. */
 let seat: { who: CharacterId | null } | undefined;
