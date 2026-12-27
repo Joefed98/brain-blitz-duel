@@ -1,4 +1,6 @@
-# Landing Lights: sound slots (silent until recorded)
+# Landing Lights: sound slots
+
+> Joe's picks of 26 Dec 2026 are in (scripts/sound-wiring-dec27/); a slot in the table with `url: null` in the manifest is still silent.
 
 Landing Lights (Attention) joined the app on 18 Dec 2026. Each moment has its own slot in `src/lib/fx/manifest.ts` with
 `url: null`, so until Joe's file arrives it plays the shared sound named below (`playSlotOr`, src/puzzles/landing.tsx);

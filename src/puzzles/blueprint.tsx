@@ -47,7 +47,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import type { SoundId } from "@/lib/fx/manifest";
-import { playSound } from "@/lib/sound";
+import { playGameCue } from "@/lib/sound";
 import { blueprintBoardWanted, loadBlueprintBoard } from "@/lib/three/blueprintBoardGate";
 import { BP_MARGIN, BP_PLATE, BP_PLINTH, bpIso, type BlueprintBoardView } from "@/lib/three/blueprintBoardTypes";
 import { markWebglFailed } from "@/lib/three/gate";
@@ -74,7 +74,7 @@ const MIN_BOARD_H = 300;
 const BOARD_SHADOW = 12;
 
 function bpSound(cue: SoundId, volume = 0.6): void {
-  playSound(cue, volume);
+  playGameCue(cue, volume);
 }
 
 /* ================================ Cards ================================ */
@@ -600,7 +600,8 @@ function BlueprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     const next = [...events, { k: "c" as const, t: at() }];
     setEvents(next);
     const ok = kept !== null || blueprintMatches(heights, deal).every(Boolean);
-    bpSound(ok ? "blueprint.match" : deal.live ? "blueprint.check" : "blueprint.miss", 0.55);
+    // blueprintRev 3: the match was heard as it was made, so Done is only its click.
+    bpSound(kept ? "blueprint.check" : ok ? "blueprint.match" : deal.live ? "blueprint.check" : "blueprint.miss", 0.55);
   };
   /** Every cube off, each as its own move, so the log reads as it always has; Undo puts them back one at a time. */
   const reset = () => {

@@ -71,6 +71,10 @@ export function memoryDb(
               conditions.push((row) => row[key] === value),
               query
             ),
+            neq: (key: string, value: unknown) => (
+              conditions.push((row) => row[key] !== value),
+              query
+            ),
             lt: (key: string, value: number) => (
               conditions.push((row) => (row[key] as number) < value),
               query

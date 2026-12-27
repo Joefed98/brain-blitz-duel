@@ -155,11 +155,41 @@ async function startOAuth(provider: "google" | "apple", mode: "sign-up" | "sign-
   return authOutcome(error);
 }
 
-/** Signs this device out (the next call makes it a fresh guest, session.ts ensureSession). */
+/** How long the server has to end the session before the phone removes it anyway. */
+const SIGN_OUT_MS = 5000;
+
+/**
+ * Signs this device out (the next call makes it a fresh guest, session.ts ensureSession). Done only once the session is
+ * gone from the phone (26 Dec 2026): Supabase's own sign-out leaves an expired session stored when it can't be
+ * refreshed (no signal), and the next open would sign the player in again. Only this device: the player's other phones
+ * stay signed in.
+ */
 export async function signOutDevice(client?: Client): Promise<AuthOutcome> {
   const c = client ?? (await browserClient());
-  const { error } = await c.auth.signOut({ scope: "local" });
-  return authOutcome(error);
+  const end = async () => (await c.auth.signOut({ scope: "local" })).error;
+  const key = (c.auth as unknown as { storageKey?: string }).storageKey;
+  const stored = (): string | null => {
+    try {
+      return key && typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  };
+  const offline = typeof window !== "undefined" && window.navigator?.onLine === false;
+  let error: Awaited<ReturnType<typeof end>> = null;
+  if (!offline || !stored()) {
+    const late = new Promise<null>((done) => setTimeout(() => done(null), SIGN_OUT_MS));
+    error = await Promise.race([end().catch(() => null), late]);
+  }
+  if (!stored()) return client ? authOutcome(error) : { ok: true };
+  try {
+    // The phone's copy, then the client's: with nothing stored it needs no network, and tells the other tabs.
+    window.localStorage.removeItem(key!);
+    if (!stored()) await end();
+  } catch {
+    /* storage blocked: still signed in */
+  }
+  return stored() ? fail("error") : { ok: true };
 }
 
 /* ------------------------------------------------------------------ guests left behind */

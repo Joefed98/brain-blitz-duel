@@ -242,6 +242,12 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
           </Panel>
         </Group>
 
+        <Group title="Shared phone" data="shared">
+          <Panel>
+            <ClearPhoneRow onCleared={onSignedOut ?? (() => undefined)} />
+          </Panel>
+        </Group>
+
         <Group title="Help" data="help">
           <Panel>
             <Row as="button" data-open-intro title="How it works" onClick={onHowItWorks}>
@@ -284,6 +290,45 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
             ) : null}
           </Panel>
         </Group>
+      </div>
+    </div>
+  );
+}
+
+/** Clear this phone (26 Dec 2026, for a phone more than one person uses): asks once, then nothing of any player is left. */
+function ClearPhoneRow({ onCleared }: { onCleared: () => void }) {
+  const [step, setStep] = useState<"row" | "ask" | "busy" | "failed">("row");
+  if (step === "row")
+    return <Row as="button" data-clear-phone className="st-danger" title="Clear this phone" sub="Signs out and removes everyone’s games from it" onClick={() => setStep("ask")} />;
+  return (
+    <div className="jz-row st-edit" data-clear-phone-confirm={step}>
+      <div className="acct-field w-full">
+        <p className="jz-row-title">Clear this phone?</p>
+        <p className="jz-row-sub" data-wrap-ok>
+          {step === "failed"
+            ? "Couldn’t clear it. Try again."
+            : "Accounts are safe and can sign back in. A guest’s progress, and offline games not sent yet, can’t be brought back."}
+        </p>
+        <div className="acct-popup-row">
+          <Button variant="secondary" size={48} disabled={step === "busy"} onClick={() => setStep("row")}>
+            Cancel
+          </Button>
+          <Button
+            variant="secondary"
+            size={48}
+            className="acct-danger"
+            disabled={step === "busy"}
+            data-clear-phone-yes
+            onClick={async () => {
+              setStep("busy");
+              const { clearThisPhone } = await import("@/lib/account/accountApi");
+              if (await clearThisPhone().catch(() => false)) onCleared();
+              else setStep("failed");
+            }}
+          >
+            {step === "busy" ? "Clearing" : "Clear"}
+          </Button>
+        </div>
       </div>
     </div>
   );

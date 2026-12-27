@@ -727,6 +727,11 @@ export interface DuelRow {
    * fresh for DEAL_CLAIM_MS (dealClaim.ts). Missing on a database without the migration.
    */
   start_claimed_at?: string | null;
+  /**
+   * The room's lock (26 Dec 2026, 20261226200200_room_door.sql): 'removed' after the host removed someone (until Play
+   * again), 'host' when the host locked it. Null or missing: open. Only new players are held out (roomDoor.ts).
+   */
+  join_lock?: string | null;
   /** The room whose deal this room plays (itself, or a recorded match's source room); server reads only. */
   deal_origin_id?: string | null;
 }

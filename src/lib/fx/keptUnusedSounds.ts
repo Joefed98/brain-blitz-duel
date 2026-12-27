@@ -21,7 +21,6 @@ export const KEPT_UNUSED_SOUNDS: readonly KeptUnusedSound[] = [
   kept("balance.select.mp3"),
   kept("balance.solve.mp3"),
   kept("balltrack.marbleHome.mp3"),
-  kept("blockparty.place.mp3"),
   kept("blockparty.reset.mp3"),
   kept("bomb.defuse.mp3"),
   kept("breaker.ballLost.mp3"),

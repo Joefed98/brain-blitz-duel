@@ -1060,6 +1060,7 @@ function recordedResults(stored: StoredRecorded, room: Parameters<typeof finalRo
 }
 
 export async function matchView(client: Db, matchId: string, userId: string, nowMs: number): Promise<RatedMatchView | null> {
+  if (!(await isMatchPlayer(client, matchId, userId))) return null;
   await reviewDepartures(client, matchId, nowMs);
   const match = orThrow(await readRatedMatch(client, matchId), "rated match");
   if (!match || !isRatedFormat(match.format) || !isRatedChoice(match.choice)) return null;
@@ -1113,6 +1114,11 @@ export async function matchView(client: Db, matchId: string, userId: string, now
 
 /* ------------------------------------------------------------------ live scores and the hidden finish */
 
+/** Whether this account plays the match (nobody else's call moves anything in it). */
+async function isMatchPlayer(client: Db, matchId: string, userId: string): Promise<boolean> {
+  return (orThrow(await readMatchPlayers(client, matchId), "rated match players") ?? []).some((p) => p.user_id === userId);
+}
+
 async function participantMatch(client: Db, matchId: string, userId: string) {
   const match = orThrow(await readRatedMatch(client, matchId), "rated match");
   if (!match || !match.duel_id) return null;
@@ -1136,6 +1142,7 @@ export async function reportProgress(client: Db, userId: string, input: { matchI
 
 /** The opponent's score for the current game, as the caller may see it now. */
 export async function opponentScore(client: Db, userId: string, matchId: string, nowMs: number): Promise<OpponentScore | null> {
+  if (!(await isMatchPlayer(client, matchId, userId))) return null;
   await reviewDepartures(client, matchId, nowMs);
   const found = await participantMatch(client, matchId, userId);
   if (!found) return null;

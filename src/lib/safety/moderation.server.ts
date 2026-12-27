@@ -2,8 +2,10 @@
  * The server's moderation rules (safety, 10 Nov 2026; docs/moderation.md): whether a player may use rooms and chat.
  * Banned players can't make or join rooms or chat; muted players can't chat. Solo play (Practice, offline) never asks.
  *
- * Fails open: a database error (or a database without the moderation migration) lets the call through with a
- * warning logged, as the rate limits do, so a moderation outage never blocks play.
+ * A record that can't be read refuses (26 Dec 2026): roomRefusal and chatRefusal throw the retryable
+ * database error, so nobody makes or joins a room or chats on the strength of an unread ban. A game already being
+ * played, and Practice, never ask. A database without the moderation migration has no bans to read and answers as before.
+ * What only shows a player their own state (playerSafety) still reads as "nothing on record".
  */
 
 import type { Db } from "@/lib/data/db.server";
@@ -14,6 +16,8 @@ import {
   readNetworkBanned,
   type ModerationStatus,
 } from "@/lib/data/moderation.server";
+
+import { dbError } from "@/lib/duel/dbError";
 
 import { BANNED_MESSAGE, CHAT_MUTED_MESSAGE, NETWORK_BANNED_MESSAGE } from "./reports";
 
@@ -70,17 +74,34 @@ export async function playerSafety(client: Db, userId: string): Promise<Moderati
   }
 }
 
+/** The caller's record for a refusal: a failed read is thrown, never "nothing on record". */
+async function knownSafety(client: Db, userId: string): Promise<ModerationStatus> {
+  const { data, error } = await readModerationStatus(client, userId);
+  if (error || !data) throw dbError(error ?? { message: "no answer" }, "moderation status");
+  return data;
+}
+
+/** callerNetworkStep for a refusal: whether this guest's network was noted for a ban, a failed read thrown. */
+async function bannedNetwork(client: Db, userId: string, banned: boolean): Promise<boolean> {
+  if (banned) return callerNetworkStep(client, userId, true);
+  const key = await callerNetworkKey();
+  if (!key) return false;
+  const { data, error } = await readNetworkBanned(client, userId, key);
+  if (error) throw dbError(error, "moderation network");
+  return data === true;
+}
+
 /** Why a player can't make or join a room (or play rated, or make or play a challenge), or null. */
 export async function roomRefusal(client: Db, userId: string, options: RefusalOptions = {}): Promise<string | null> {
-  const status = await playerSafety(client, userId);
-  if (options.caller && (await callerNetworkStep(client, userId, status.banned))) return NETWORK_BANNED_MESSAGE;
+  const status = await knownSafety(client, userId);
+  if (options.caller && (await bannedNetwork(client, userId, status.banned))) return NETWORK_BANNED_MESSAGE;
   return status.banned ? BANNED_MESSAGE : null;
 }
 
 /** Why a player can't send a chat message or a reaction, or null. */
 export async function chatRefusal(client: Db, userId: string, options: RefusalOptions = {}): Promise<string | null> {
-  const status = await playerSafety(client, userId);
-  if (options.caller && (await callerNetworkStep(client, userId, status.banned))) return NETWORK_BANNED_MESSAGE;
+  const status = await knownSafety(client, userId);
+  if (options.caller && (await bannedNetwork(client, userId, status.banned))) return NETWORK_BANNED_MESSAGE;
   if (status.banned) return BANNED_MESSAGE;
   if (status.mutedUntil) return CHAT_MUTED_MESSAGE;
   return null;

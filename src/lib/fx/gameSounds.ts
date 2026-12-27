@@ -2691,7 +2691,7 @@ export function blockfallSounds(): GameSounds<BfState> {
 }
 
 /**
- * The Storm (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/storm.md): a threat's warning
+ * The Storm (Joulz, 18 Dec 2026; docs/sound-cues/storm.md): a threat's warning
  * starting, a bolt, a lane pattern and a sweep striking, a closing ring closing, a close call, a gold cell, a hit (with a
  * haptic), the storm rising, and the run's end (struck down or outlasted). Every slot is silent until it has a file; the
  * library sound stands in. stormRev 3: struck out of a storm sounds as struck down, and the rise is the shared return.
@@ -2735,9 +2735,9 @@ export function stormSounds(): GameSounds<StormState> {
 }
 
 /**
- * Charge & Bank (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/chargebank.md): a counted
+ * Charge & Bank (Joulz, 18 Dec 2026; docs/sound-cues/chargebank.md): a counted
  * tap, a deposit (a clutch bank the big one, with a haptic), each warning light, a fizzle, the surge (a wipe with a
- * haptic when it took charge) and the buzzer. Every slot is silent until it has a file; the library sound stands in.
+ * haptic when it took charge) and the buzzer. The library sound stands in for a slot with no file.
  */
 export function chargebankSounds(): GameSounds<CbState> {
   let prev: CbState | null = null;
@@ -2745,7 +2745,7 @@ export function chargebankSounds(): GameSounds<CbState> {
     frame(state, running) {
       beginFrame("chargebank", state);
       if (prev && state.tick > prev.tick && running) {
-        if (state.taps > prev.taps) sfx("chargebank.charge", "arc_retro_blip", 0.35, 0.9 + Math.min(0.5, state.charge / 20_000));
+        if (state.taps > prev.taps) sfx("chargebank.charge", "arc_retro_blip", 0.35, 0.9 + Math.min(0.5, state.charge / 20_000), false, true);
         if (state.deposits > prev.deposits) {
           if (state.clutches > prev.clutches) {
             sfx("chargebank.clutch", "arc_retro_pickup", 0.95);
@@ -2755,7 +2755,7 @@ export function chargebankSounds(): GameSounds<CbState> {
         const now = cbPhase(state.cycles, state.ci, state.tick);
         const was = cbPhase(prev.cycles, prev.ci, prev.tick);
         // bankRev 2: the lights rise in pitch for a real surge and fall for a false alarm (the chevrons already say it).
-        if (now.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, state.rev >= 2 && !now.cycle?.surge ? 1.26 - now.lit * 0.12 : 0.9 + now.lit * 0.12);
+        if (now.lit > was.lit) sfx("chargebank.light", "arc_retro_note", 0.55, state.rev >= 2 && !now.cycle?.surge ? 1.26 - now.lit * 0.12 : 0.9 + now.lit * 0.12, false, true);
         if (now.fizzledAgo !== null && was.fizzledAgo === null) sfx("chargebank.fizzle", "arc_retro_blip", 0.45, 0.6);
         if (state.surges > prev.surges) {
           if (state.wipes > prev.wipes) {
@@ -3083,7 +3083,7 @@ export function circuitSounds(): GameSounds<CtState> {
         const turned = state.turned.some((t, i) => t !== prev!.turned[i]);
         if (turned) sfx("circuit.turn", "arc_retro_blip", 0.4);
         if (state.refused > prev.refused) sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7);
-        if (state.fresh > prev.fresh) sfx("circuit.fresh", "arc_retro_coin", 0.45, 1 + Math.min(0.5, state.streak / 48));
+        if (state.fresh > prev.fresh) sfx("circuit.fresh", "arc_retro_coin", 0.45, 1 + Math.min(0.5, state.streak / 48), false, true);
         if (state.burns > prev.burns && state.ended !== 2) {
           sfx("circuit.burn", "arc_lose_life", 0.85);
           feel("impact");
@@ -3106,7 +3106,7 @@ export function circuitSounds(): GameSounds<CtState> {
 }
 
 /**
- * Puck Rush (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): the shot, a rail bank, the
+ * Puck Rush (Joe's sounds since 27 Dec 2026, a library sound where a slot has none): the shot, a rail bank, the
  * keeper's save (a haptic), a goal (a haptic), the beat-the-read sting on top, the buzzer's miss, and the finish.
  */
 export function puckRushSounds(): GameSounds<PrState> {
@@ -3121,7 +3121,7 @@ export function puckRushSounds(): GameSounds<PrState> {
         // puckRev 3: every knock of the stick on the puck, as loud as it was hard (a full strike changes its speed by 0.15 a tick).
         if (state.rev >= PUCKRUSH_REV_STICK) {
           const hard = Math.min(1, (state.hitV ?? 0) / PR3_TRIAL.puckMax);
-          if ((state.hits ?? 0) > (prev.hits ?? 0) && hard > 0.05) sfx("puckrush.shot", "arc_wood_knock", 0.25 + 0.65 * hard, 1 + 0.2 * hard, true);
+          if ((state.hits ?? 0) > (prev.hits ?? 0) && hard > 0.05) sfx("puckrush.shot", "arc_wood_knock", 0.25 + 0.65 * hard, 1 + 0.2 * hard, true, true);
         } else if (state.shots > prev.shots) sfx("puckrush.shot", "arc_wood_knock", 0.9, 1.2);
         if (state.rails > prev.rails && state.phase === PR_LIVE) sfx("puckrush.rail", "arc_bounce", 0.7, 1.1, true);
         if (state.saves > prev.saves) {
@@ -3145,7 +3145,7 @@ export function puckRushSounds(): GameSounds<PrState> {
    files shared); Undo and Reset as Mahjong's (tick, zap). */
 
 /**
- * Vertigo (library sounds until Joe's recordings; every slot `url: null` in manifest.ts): the hum while flying, a hop,
+ * Vertigo (Joe's sounds since 27 Dec 2026, a library sound where a slot has none): the hum while flying, a hop,
  * a landing, a gem, a boost cell paid, a boost fired, the drop over the edge (a haptic), and the gate's finish.
  */
 export function vertigoSounds(): GameSounds<VgState> {
@@ -3358,7 +3358,7 @@ export function divideSounds(): GameSounds<DivideState> {
         if (state.dir && state.dir !== prev.dir) sfx("divide.turn", "arc_retro_blip", 0.25, 1.3);
         if (state.trail.length && !prev.trail.length) sfx("divide.leave", "arc_retro_blip", 0.4, 0.8);
         if (state.loops.length > prev.loops.length) sfx("divide.claim", "arc_retro_pickup", 0.85);
-        if (state.chainPts > prev.chainPts) sfx("divide.chain", "arc_retro_note", 0.7, state.chain >= 3 ? 1.3 : 1.12);
+        if (state.chainPts > prev.chainPts) sfx("divide.chain", "arc_retro_note", 0.7, state.chain >= 3 ? 1.3 : 1.12, false, true);
         if (state.beacons > prev.beacons) sfx("divide.beacon", "arc_retro_coin", 0.8);
         if (state.nears > prev.nears) sfx("divide.close", "arc_pickup", 0.6, 1.2);
         if (state.cuts > prev.cuts && state.ended !== 2) {
