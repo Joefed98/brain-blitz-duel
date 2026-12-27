@@ -108,9 +108,13 @@ try {
   const evaBalance = q(`SELECT balance FROM public.coin_wallets WHERE user_id = '${EVA}'`);
 
   const after = all.filter((f) => f >= CARD_BACK_MIGRATION);
+  // Changed with Joe's approval, 27 Dec 2026: the second run comes straight after the first, not after every later migration (the cast's adds
+  // the character kind, which this old file's list of kinds would take away).
+  let rerun = { ok: false, err: "" } as ReturnType<typeof apply>;
   failed = "";
   for (const f of after) {
     const out = apply(f);
+    if (f === CARD_BACK_MIGRATION) rerun = apply(f);
     if (!failed && !out.ok) failed = `${f}: ${out.err.split("\n").find((l) => /ERROR/.test(l)) ?? out.err}`;
   }
   check(!failed, `the card-back migration and every later one apply over existing owners${failed ? ` (${failed})` : ""}`);
@@ -145,11 +149,11 @@ try {
   const total = q(`SELECT count(*) FROM public.catalogue_items`);
   // Changed with Joe's approval, 13 Nov 2026: 110 → 118, the wave-4 catalogue's 8 items (W4c's Championship frame and
   // W4d's seven Season 1 frames) added by later migrations, which this check applies; the card-back move still adds nothing.
-  check(total === "118", `the catalogue still holds 118 items (${total})`);
+  // Changed with Joe's approval, 27 Dec 2026: 118 → 124, the Joulz cast's six characters, added by later migrations.
+  check(total === "124", `the catalogue still holds 124 items (${total})`);
   const again = apply("20261110160100_economy_catalogue.sql");
   // Changed with Joe's approval, 13 Nov 2026: 110 → 118, the same wave-4 items as above.
-  check(again.ok && q(`SELECT count(*) FROM public.catalogue_items`) === "118" && q(`SELECT count(*) FROM public.catalogue_items WHERE id LIKE 'game-skin.free-cell.%'`) === "0", "the old seed applied again adds nothing (no old id comes back)");
-  const rerun = apply(CARD_BACK_MIGRATION);
+  check(again.ok && q(`SELECT count(*) FROM public.catalogue_items`) === "124" && q(`SELECT count(*) FROM public.catalogue_items WHERE id LIKE 'game-skin.free-cell.%'`) === "0", "the old seed applied again adds nothing (no old id comes back)");
   check(rerun.ok && q(`SELECT count(*) FROM public.inventory_items WHERE item_id LIKE 'card-back.%'`) === "3" && q(`SELECT count(*) FROM public.loadout_slots WHERE slot = 'card-back'`) === "2", "a second run of the card-back migration changes nothing");
   // Old ids in name order (holo-foil, neon-card-back, royal-damask) map to the new ids in the same order.
   const newRows = q(`SELECT string_agg((to_jsonb(c) - 'id')::text, E'\\n' ORDER BY c.id) FROM (SELECT id, ${keep} FROM public.catalogue_items WHERE id LIKE 'card-back.%' ) c`);

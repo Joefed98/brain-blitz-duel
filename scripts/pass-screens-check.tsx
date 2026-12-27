@@ -49,7 +49,7 @@ const $$ = (sel: string) => [...document.querySelectorAll(sel)] as unknown as HT
 const settle = async (ms = 30) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 
 const KIND_OF = new Map(
-  (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: { id: string; kind: string }[] }).items.map((i) => [i.id, i.kind]),
+  ["docs/art/wave-2/catalogue.json", "docs/art/wave-6/catalogue.json"].flatMap((f) => (JSON.parse(readFileSync(f, "utf8")) as { items: { id: string; kind: string }[] }).items).map((i) => [i.id, i.kind]),
 );
 
 const USER = "u-7";
@@ -121,7 +121,7 @@ check($("[data-pass-screen]") !== null, "the Pass part draws");
 check(($(".pass-season-name")?.textContent ?? "") === "Neon Circuit" && ($("[data-pass-days]")?.textContent ?? "") === "34 days left", "the season's name and days left");
 check(($(".pass-level-now")?.textContent ?? "") === "Level 12" && ($(".pass-joules")?.textContent ?? "").includes("430 / 1,000 Joules"), "Level 12, 430 / 1,000 Joules");
 check($$("[data-pass-level]").length === 60, "60 levels");
-check($$("[data-track='free'][data-pass-cell]").length === 30 && $$("[data-track='premium'][data-pass-cell]").length === 60, "30 free and 60 premium rewards");
+check($$("[data-track='free'][data-pass-cell]").length === 32 && $$("[data-track='premium'][data-pass-cell]").length === 60, "32 free and 60 premium rewards");
 const claimFree = $$("[data-pass-claim^='free:']").map((b) => b.getAttribute("data-pass-claim"));
 check(claimFree.join() === "free:4,free:6,free:8,free:10,free:12", `claim buttons on reached free levels only (${claimFree.join()})`);
 check($$("[data-pass-claim^='premium:']").length === 0, "no premium claim without the premium track");
@@ -146,8 +146,8 @@ check(
 );
 const passItems = rw.PASS_REWARDS.filter((r) => r.reward.kind === "item").map((r) => (r.reward as { item: string }).item);
 const notLive = passItems.filter((id) => !["card-art", "frame", "name-colour"].includes(KIND_OF.get(id) ?? ""));
-check(notLive.length === 26 && notLive.every((id) => !!previews[id]), `every other pass item has its still (${notLive.filter((id) => !previews[id]).join(", ") || "all 26"})`);
-check($$("[data-pass-art]").length === 40 && $$("[data-pass-art='still'] img").length === 26, "all 40 pass items show a picture");
+check(notLive.length === 28 && notLive.every((id) => !!previews[id]), `every other pass item has its still (${notLive.filter((id) => !previews[id]).join(", ") || "all 28"})`);
+check($$("[data-pass-art]").length === 42 && $$("[data-pass-art='still'] img").length === 28, "all 42 pass items show a picture");
 check($("[data-pass-cell='free:2'] .pass-cell-glyph") !== null && $("[data-pass-cell='free:2'] [data-pass-art]") === null, "coins keep their mark");
 await act(async () => root.unmount());
 

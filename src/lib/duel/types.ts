@@ -774,6 +774,8 @@ export interface DuelPlayerRow {
    * Absent until the colour/icon migration is applied: phones then resolve slot colours.
    */
   colour?: number | null;
+  /** The character this seat plays as (a catalogue item id; null: Captain Joulz), fixed as the game starts. Display only. */
+  character_id?: string | null;
   /** A PLAYER_ICON_IDS id, or null for the player's initial; absent before the migration. */
   icon?: string | null;
   /**

@@ -55,6 +55,7 @@ export const ROUTE_MOVES: Record<FileRouteTypes["fullPaths"], RouteMove> = {
   "/match-report": { kind: "page" },
   "/rated": { kind: "page", deeper: ["report"] },
   "/rooms": { kind: "page" },
+  "/squad": { kind: "page" },
   "/terms": { kind: "page" },
   "/tiers": { kind: "page" },
   "/tournament": { kind: "page" },

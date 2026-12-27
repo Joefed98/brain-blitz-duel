@@ -5,7 +5,7 @@
  *
  * What it proves:
  * - both tracks match the economy doc's tables (docs/economy/economy-design.md) and catalogue.json's pass levels, level
- *   by level: 30 free and 60 premium rewards, 1,000 and 1,500 coins, the tickets, freezes, titles and 40 items;
+ *   by level: 32 free and 60 premium rewards, 1,000 and 1,500 coins, the tickets, freezes, titles and 42 items;
  * - levels: 1,000 Joules a level, 60 levels; the soft cap and the day limits (pure and in the database's own
  *   arithmetic, across a UK day boundary in winter and in summer time);
  * - over a simulated year of Mondays: one Easy, one Medium and one Hard every week, never a tournament challenge and
@@ -81,7 +81,9 @@ interface JsonItem {
   source: string;
   pass_level: number | null;
 }
-const ITEMS = (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: JsonItem[] }).items;
+// Joe's approval, 27 Dec 2026 (the Joulz cast): Relay at free level 30 and Veil at 60, so the counts below are 30 → 32 rewards, 40 → 42 items
+// and 90 → 92 claims; the two rewards that stood there are one level lower.
+const ITEMS = ["docs/art/wave-2/catalogue.json", "docs/art/wave-6/catalogue.json"].flatMap((f) => (JSON.parse(readFileSync(f, "utf8")) as { items: JsonItem[] }).items);
 const DOC = readFileSync("docs/economy/economy-design.md", "utf8");
 
 const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -157,7 +159,7 @@ async function pureChecks(): Promise<void> {
   /* ------------------------------------------------------------- the two tracks */
   const free = docTrack("## Season 1 \"Neon Circuit\" pass: free track");
   const premium = docTrack("## Season 1 pass: premium track");
-  check(free.size === 30 && premium.size === 60, `the doc's tables read: free ${free.size}, premium ${premium.size}`);
+  check(free.size === 32 && premium.size === 60, `the doc's tables read: free ${free.size}, premium ${premium.size}`);
   const nameOf = new Map(ITEMS.map((i) => [i.id, i.name]));
   const mismatch: string[] = [];
   for (const [track, table] of [["free", free], ["premium", premium]] as const) {
@@ -192,7 +194,7 @@ async function pureChecks(): Promise<void> {
     return !r || r.kind !== "item" || r.item !== i.id;
   });
   const itemRewards = rw.PASS_REWARDS.filter((r) => r.reward.kind === "item");
-  check(passItems.length === 40 && itemsOff.length === 0 && itemRewards.length === 40, `catalogue.json's 40 pass items sit at their pass levels (${itemsOff.map((i) => i.id).join(", ") || "all"})`);
+  check(passItems.length === 42 && itemsOff.length === 0 && itemRewards.length === 42, `catalogue.json's 42 pass items sit at their pass levels (${itemsOff.map((i) => i.id).join(", ") || "all"})`);
   const sum = (track: "free" | "premium", f: (r: (typeof rw.PASS_REWARDS)[number]["reward"]) => number) =>
     rw.PASS_REWARDS.filter((r) => r.track === track).reduce((n, r) => n + f(r.reward), 0);
   const coins = (r: (typeof rw.PASS_REWARDS)[number]["reward"]) => (r.kind === "coins" ? r.coins : 0);
@@ -202,7 +204,8 @@ async function pureChecks(): Promise<void> {
   check(sum("premium", is("ticket", "ticket_score_attack")) === 5 && sum("premium", is("ticket", "ticket_category_cup")) === 3, "premium: five Score Attack and three Category Cup tickets");
   check(sum("free", is("freeze")) === 3 && sum("premium", is("freeze")) === 6, "three and six streak freezes");
   check(rw.rewardAt("free", 40)?.kind === "title" && rw.rewardAt("premium", 55)?.kind === "title", "Neon Rider (free 40) and Circuit Breaker (premium 55)");
-  check(rw.PASS_REWARDS.filter((r) => r.track === "free").every((r) => r.level % 2 === 0), "free rewards every second level");
+  // Changed with Joe's approval, 27 Dec 2026 (the Joulz cast): levels 29 and 59 hold the two rewards that Relay (30) and Veil (60) moved down one.
+  check(rw.PASS_REWARDS.filter((r) => r.track === "free").every((r) => r.level % 2 === 0 || r.level === 29 || r.level === 59), "free rewards every second level, and at 29 and 59 before the two characters");
   const helmet = rw.rewardAt("premium", 1);
   check(helmet?.kind === "item" && helmet.item === "avatar-special-edition.neon-captain-joulz" && rw.PREMIUM_ON_PURCHASE_LEVEL === 1, "the Neon Captain Joulz helmet is premium level 1, on purchase");
   check(rw.reached("premium", 1, 0, true) && !rw.reached("premium", 1, 0, false) && !rw.reached("premium", 2, 1, true) && rw.reached("premium", 2, 2, true), "reached: premium needs the track; the helmet at level 0 with it");
@@ -794,11 +797,11 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(done?.open === true && done.claimable === 0 && done.levels.every((l) => (!l.free || l.free.state === "claimed") && (!l.premium || l.premium.state === "claimed")), "every reward claimed");
     check(balance(JOE) - coinsBefore === 2500 && lines(JOE, "pass_reward") === 25, `coins: 1,000 + 1,500 (${balance(JOE) - coinsBefore})`);
     const passItems = rw.PASS_REWARDS.filter((r) => r.reward.kind === "item").map((r) => (r.reward as { item: string }).item);
-    check(passItems.every((id) => owns(JOE, id)) && Number(q(`SELECT count(*) FROM inventory_items WHERE user_id = '${JOE}' AND how = 'pass'`)) === 40, "all 40 pass items owned (granted as pass items)");
+    check(passItems.every((id) => owns(JOE, id)) && Number(q(`SELECT count(*) FROM inventory_items WHERE user_id = '${JOE}' AND how = 'pass'`)) === 42, "all 42 pass items owned (granted as pass items)");
     check(consumable(JOE, "ticket_score_attack") === 9 && consumable(JOE, "ticket_category_cup") === 5 && consumable(JOE, "streak_freeze") === 9, "tickets 9 + 5 and 9 streak freezes (A1's consumables)");
     check(q(`SELECT string_agg(title_id, ',' ORDER BY title_id) FROM pass_title_unlocks WHERE user_id = '${JOE}'`) === "circuit-breaker,neon-rider", "both pass titles unlocked");
-    check(await events("reward_claimed", JOE) === 90 && Number(q(`SELECT count(*) FROM pass_claims WHERE user_id = '${JOE}'`)) === 90, "reward_claimed for each of the 90 claims, once");
-    check(q(`SELECT count(*) FROM analytics.events WHERE event = 'reward_claimed' AND (props->>'track') IS NOT NULL AND (props->>'level') IS NOT NULL AND (props->>'kind') IS NOT NULL`) === "90", "with the track, level and kind");
+    check(await events("reward_claimed", JOE) === 92 && Number(q(`SELECT count(*) FROM pass_claims WHERE user_id = '${JOE}'`)) === 92, "reward_claimed for each of the 92 claims, once");
+    check(q(`SELECT count(*) FROM analytics.events WHERE event = 'reward_claimed' AND (props->>'track') IS NOT NULL AND (props->>'level') IS NOT NULL AND (props->>'kind') IS NOT NULL`) === "92", "with the track, level and kind");
 
     // The pass titles (Joe's approval, 11 Nov 2026): equippable once unlocked, never before.
     const badgeFns = await import("../src/lib/badges/badges.functions");
