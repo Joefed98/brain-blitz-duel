@@ -300,7 +300,7 @@ What it shows:
 - `src/lib/duel/practiceStamps.data.ts`: `bun scripts/practice-stamps.ts`.
 - `src/lib/fx/manifest.ts` and `src/lib/fx/gameSounds.ts`: slots `slipstream.pass`, `slipstream.slingshot`,
   `slipstream.draftIn`, `slipstream.passedBy`, `slipstream.empty`, `slipstream.lap`, `slipstream.finish`,
-  `slipstream.wind` (loop by speed) and `music_slipstream` (silent until recorded), an observer reading `pops`;
+  `slipstream.wind` (loop by speed) and `music_slipstream`, an observer reading `pops`;
   `docs/sound-cues/` lines.
 - Haptics: `success` on a slingshot and a win, `impact` on an empty tank, through the listed call sites (haptics-check's
   `CALL_SITES`).

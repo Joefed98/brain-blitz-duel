@@ -2,8 +2,8 @@
 
 Downhill's cues (src/lib/fx/gameSounds.ts `downhillSounds`, an observer of the sim's pops and end; nothing here writes to
 the sim). Every file is a library stand-in from another game until Joe records Downhill's own; each slot is its own
-manifest entry, so a recording drops in by changing that entry's url alone. `downhill.signature` and `music_downhill`
-are silent until recorded.
+manifest entry, so a recording drops in by changing that entry's url alone. `downhill.signature` is
+silent until recorded; the music is `music_downhill` ([music.md](music.md)).
 
 | Cue | Game | Trigger | File | Per round | Length |
 |---|---|---|---|---|---|
