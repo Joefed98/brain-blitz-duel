@@ -1,5 +1,7 @@
 # Selected art · 27 December
 
+> **Review archive.** Joe approved the balances, star, pass marks and ten badges. PR #1008 ships only those selections. Top 500 and the crew shown here are retained for comparison, with the batch versions left in the app.
+
 [Draft PR 1008](https://github.com/Joefed98/brain-blitz-duel/pull/1008) includes the [batch at e9b6aa3fd](https://github.com/Joefed98/brain-blitz-duel/commit/e9b6aa3fd). These are the before and after pictures for Joe’s picks from the [second look](../second/). The [inventory](../README.md) records the previous drawings and where they appeared.
 
 ## Review sheets

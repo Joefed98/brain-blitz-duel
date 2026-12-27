@@ -30,7 +30,7 @@ export function top500EmblemUrl(): string {
   return emblemRender("top500") ?? "/art/emblems/top-500.svg";
 }
 
-/** Keep the two cyan coronas visible even in a bronze frame, on screen and in shares. */
+/** Keep the cyan corona visible even in a bronze frame, on screen and in shares. */
 export function cardPinTint(slug: string, frameTint: string): string {
-  return slug === "lightning-strikes" || slug === "top-500" ? "none" : frameTint;
+  return slug === "lightning-strikes" ? "none" : frameTint;
 }

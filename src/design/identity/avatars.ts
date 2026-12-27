@@ -102,11 +102,8 @@ function layeredMarkup(look: AvatarLook, prefix: string, m1: string, accessory: 
   const live = finish && look.finish && ANIMATED_COSMETICS.includes(look.finish) ? FINISHES[look.finish] : undefined;
   const sub = (t: string) => t.replaceAll("{{p}}", prefix).replaceAll("{{m1}}", m1);
   const outer = live?.outer ? `${live.defs ? `<defs>${sub(live.defs)}</defs>` : ""}${sub(live.outer)}` : "";
-  // Lightning Core's original streaks reach y=116. Seat the ring and helmet together
-  // inside the 100-unit slot, leaving the accessory on its own anchor.
-  const helmet = outer ? `<g transform="translate(8 1.5) scale(.84)">${body}${outer}</g>` : body;
   const gemAttr = gemOn ? ` data-gem="${look.gem}"` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" style="overflow: visible" aria-hidden="true" data-avatar-layers="${id}"${gemAttr}>${helmet}${accessory}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100%" height="100%" style="overflow: visible" aria-hidden="true" data-avatar-layers="${id}"${gemAttr}>${body}${outer}${accessory}</svg>`;
 }
 
 /**

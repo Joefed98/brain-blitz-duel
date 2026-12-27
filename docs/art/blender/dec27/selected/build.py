@@ -68,7 +68,7 @@ for key, (fn, arg) in jobs.items():
             obj.data.materials[0] = finishes[material]
         elif material.name.startswith("Tier enamel") and finishes:
             obj.data.materials[0] = edge
-    target = here / ("badges" if r.small else "") / (key + ".png")
+    target = here / ("badges" if r.small and key != "top-500" else "") / (key + ".png")
     target.parent.mkdir(exist_ok=True)
     s.render.filepath = str(target)
     b.ops.render.render(write_still=True)
