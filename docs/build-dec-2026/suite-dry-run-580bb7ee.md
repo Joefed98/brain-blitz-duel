@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 46 of 53 parts complete. So far 1242 check entries: 1076 pass, 161 fail, 5 timeout.**
+**Progress: 49 of 53 parts complete. So far 1278 check entries: 1112 pass, 161 fail, 5 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `7f8192d7`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `ccf2143c`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 1242 entries re-run so far, 166 fail or time out and 1076 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1278 entries re-run so far, 166 fail or time out and 1112 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -1675,7 +1675,7 @@ Of 1242 entries re-run so far, 166 fail or time out and 1076 pass. All the earli
 | no-wrap-check.tsx@110/126 | pass | 191.1 s |
 | no-wrap-check.tsx@119/126 | pass | 185.4 s |
 
-### play-nowrap-3 (6 of 14 run, 6 entries, 17.5 min)
+### play-nowrap-3 (complete, 14 entries, 41.4 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -1685,10 +1685,52 @@ Of 1242 entries re-run so far, 166 fail or time out and 1076 pass. All the earli
 | no-wrap-check.tsx@30/126 | pass | 181.3 s |
 | no-wrap-check.tsx@39/126 | pass | 174.6 s |
 | no-wrap-check.tsx@48/126 | pass | 165.8 s |
+| no-wrap-check.tsx@57/126 | pass | 171.5 s |
+| no-wrap-check.tsx@66/126 | pass | 167.3 s |
+| no-wrap-check.tsx@75/126 | pass | 180.4 s |
+| no-wrap-check.tsx@84/126 | pass | 182.4 s |
+| no-wrap-check.tsx@93/126 | pass | 176.3 s |
+| no-wrap-check.tsx@102/126 | pass | 183.0 s |
+| no-wrap-check.tsx@111/126 | pass | 184.0 s |
+| no-wrap-check.tsx@120/126 | pass | 189.5 s |
 
-### play-nowrap-4 (0 of 14 run)
+### play-nowrap-4 (complete, 14 entries, 40.7 min)
 
-### play-nowrap-5 (0 of 14 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@4/126 | pass | 172.1 s |
+| no-wrap-check.tsx@13/126 | pass | 175.1 s |
+| no-wrap-check.tsx@22/126 | pass | 182.8 s |
+| no-wrap-check.tsx@31/126 | pass | 175.7 s |
+| no-wrap-check.tsx@40/126 | pass | 176.2 s |
+| no-wrap-check.tsx@49/126 | pass | 165.4 s |
+| no-wrap-check.tsx@58/126 | pass | 175.5 s |
+| no-wrap-check.tsx@67/126 | pass | 174.8 s |
+| no-wrap-check.tsx@76/126 | pass | 165.6 s |
+| no-wrap-check.tsx@85/126 | pass | 184.6 s |
+| no-wrap-check.tsx@94/126 | pass | 175.4 s |
+| no-wrap-check.tsx@103/126 | pass | 170.0 s |
+| no-wrap-check.tsx@112/126 | pass | 177.0 s |
+| no-wrap-check.tsx@121/126 | pass | 171.3 s |
+
+### play-nowrap-5 (complete, 14 entries, 42.4 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| no-wrap-check.tsx@5/126 | pass | 178.1 s |
+| no-wrap-check.tsx@14/126 | pass | 184.9 s |
+| no-wrap-check.tsx@23/126 | pass | 178.0 s |
+| no-wrap-check.tsx@32/126 | pass | 183.8 s |
+| no-wrap-check.tsx@41/126 | pass | 173.8 s |
+| no-wrap-check.tsx@50/126 | pass | 176.2 s |
+| no-wrap-check.tsx@59/126 | pass | 182.1 s |
+| no-wrap-check.tsx@68/126 | pass | 191.5 s |
+| no-wrap-check.tsx@77/126 | pass | 168.3 s |
+| no-wrap-check.tsx@86/126 | pass | 181.5 s |
+| no-wrap-check.tsx@95/126 | pass | 182.5 s |
+| no-wrap-check.tsx@104/126 | pass | 180.8 s |
+| no-wrap-check.tsx@113/126 | pass | 188.7 s |
+| no-wrap-check.tsx@122/126 | pass | 194.3 s |
 
 ### play-nowrap-6 (0 of 14 run)
 
