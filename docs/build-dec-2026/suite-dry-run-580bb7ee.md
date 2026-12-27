@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 41 of 53 parts complete. So far 1173 check entries: 1010 pass, 158 fail, 5 timeout.**
+**Progress: 43 of 53 parts complete. So far 1203 check entries: 1040 pass, 158 fail, 5 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `0ad13d2b`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `2827902c`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 1173 entries re-run so far, 163 fail or time out and 1010 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1203 entries re-run so far, 163 fail or time out and 1040 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -1583,15 +1583,51 @@ Of 1173 entries re-run so far, 163 fail or time out and 1010 pass. All the earli
 | theme-check.tsx@85/96 | pass | 225.6 s |
 | theme-check.tsx@93/96 | pass | 219.6 s |
 
-### play-theme-6 (1 of 12 run, 1 entries, 4.2 min)
+### play-theme-6 (complete, 12 entries, 46.9 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
 | theme-check.tsx@6/96 | pass | 252.8 s |
+| theme-check.tsx@14/96 | pass | 250.2 s |
+| theme-check.tsx@22/96 | pass | 230.8 s |
+| theme-check.tsx@30/96 | pass | 233.9 s |
+| theme-check.tsx@38/96 | pass | 232.0 s |
+| theme-check.tsx@46/96 | pass | 225.2 s |
+| theme-check.tsx@54/96 | pass | 245.5 s |
+| theme-check.tsx@62/96 | pass | 218.6 s |
+| theme-check.tsx@70/96 | pass | 230.9 s |
+| theme-check.tsx@78/96 | pass | 235.6 s |
+| theme-check.tsx@86/96 | pass | 222.9 s |
+| theme-check.tsx@94/96 | pass | 235.0 s |
 
-### play-theme-7 (0 of 12 run)
+### play-theme-7 (complete, 12 entries, 48.3 min)
 
-### play-theme-8 (0 of 12 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@7/96 | pass | 243.7 s |
+| theme-check.tsx@15/96 | pass | 261.4 s |
+| theme-check.tsx@23/96 | pass | 253.5 s |
+| theme-check.tsx@31/96 | pass | 236.4 s |
+| theme-check.tsx@39/96 | pass | 236.9 s |
+| theme-check.tsx@47/96 | pass | 226.1 s |
+| theme-check.tsx@55/96 | pass | 255.5 s |
+| theme-check.tsx@63/96 | pass | 238.6 s |
+| theme-check.tsx@71/96 | pass | 245.5 s |
+| theme-check.tsx@79/96 | pass | 244.8 s |
+| theme-check.tsx@87/96 | pass | 231.6 s |
+| theme-check.tsx@95/96 | pass | 224.0 s |
+
+### play-theme-8 (7 of 12 run, 7 entries, 28.3 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@8/96 | pass | 258.3 s |
+| theme-check.tsx@16/96 | pass | 240.0 s |
+| theme-check.tsx@24/96 | pass | 239.4 s |
+| theme-check.tsx@32/96 | pass | 240.2 s |
+| theme-check.tsx@40/96 | pass | 245.0 s |
+| theme-check.tsx@48/96 | pass | 229.4 s |
+| theme-check.tsx@56/96 | pass | 246.6 s |
 
 ### play-nowrap-1 (0 of 14 run)
 
