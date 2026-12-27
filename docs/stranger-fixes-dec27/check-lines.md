@@ -30,7 +30,7 @@ Old:
 New (`owed` is true for `/duel/ABCD` and `/challenge?code=K7QM2X` only):
 
 ```ts
-      if (owed) ok((await page.locator("[data-welcome]").count()) === 1, `${tag}: and the welcome is still offered after the invitation ${path}`);
+      if (owed) ok(await page.waitForSelector("[data-welcome]", { timeout: 30_000 }).then(() => true, () => false), `${tag}: and the welcome is still offered after the invitation ${path}`);
       else ok(new URL(page.url()).pathname === "/" && (await page.locator("[data-welcome]").count()) === 0, `${tag}: and the welcome never follows ${path}`);
 ```
 

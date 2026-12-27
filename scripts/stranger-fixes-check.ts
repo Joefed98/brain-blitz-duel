@@ -209,6 +209,22 @@ const MIGRATIONS = readdirSync("supabase/migrations").filter((f) => f.endsWith("
   check(!!busy.out && "match" in busy.out, "a server that asks for a moment is not a lost connection");
 }
 
+/* ----------------------------------------------------------- one read of the Daily for every screen that asks */
+{
+  const { sharedDailyStatus } = await import("../src/components/daily/DailyCard");
+  let asked = 0;
+  const answers: (() => void)[] = [];
+  const ask = () => new Promise<never>((_, no) => { asked++; answers.push(() => no(new Error("no signal"))); });
+  const reads = [sharedDailyStatus(ask, 0), sharedDailyStatus(ask, 4_000)];
+  check(asked === 1, "two screens that open together ask the server once");
+  const late = sharedDailyStatus(ask, 11_000);
+  check(asked === 2, "a read stuck for ten seconds is not waited on: the next screen asks afresh");
+  answers.forEach((no) => no());
+  await Promise.allSettled([...reads, late]);
+  void sharedDailyStatus(ask, 11_500).catch(() => undefined);
+  check(asked === 3, "once answered, the next screen asks afresh (a Daily just finished shows as done)");
+}
+
 /* ----------------------------------------------------------- the privacy page */
 {
   const page = src("src/components/beta/PrivacyScreen.tsx");
