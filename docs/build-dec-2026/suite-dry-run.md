@@ -6,7 +6,7 @@ Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `c
 
 ## This pass is finished
 
-All 53 parts ran on `cc1efa80`. A second pass on the newer head `580bb7ee` is running and is written up in [suite-dry-run-580bb7ee.md](suite-dry-run-580bb7ee.md).
+All 53 parts ran on `cc1efa80`. A second pass on the newer head `580bb7ee` is finished and is written up in [suite-dry-run-580bb7ee.md](suite-dry-run-580bb7ee.md).
 
 Worth looking at first, as read from the output (none confirmed on a phone):
 
