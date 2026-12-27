@@ -144,8 +144,7 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   onebolt: "music_bastion",
   hitme: "music_wavefront",
   freekick: "music_cross",
-  // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
-  puckrush: "music_cross",
+  puckrush: "music_puckrush",
   racing: "music_junction",
   minigolf: "music_cross",
   pool: "music_matchup",
@@ -154,14 +153,11 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   burst: "music_burst",
   orbit: "music_orbit",
   nightshift: "music_nightshift",
-  // Vertigo (Dec 2026): no track of its own yet; it borrows Orbit's bed.
-  vertigo: "music_orbit",
+  vertigo: "music_vertigo",
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",
-  // Swerve borrows Orbit's bed and Gold Rush Blockzone's until their own slots have a file (sound-controls-check needs a bed
-  // under every live game). Touchdown, Downhill and Slipstream have their own (27 Dec 2026).
-  swerve: "music_orbit",
+  swerve: "music_swerve",
   // Past Lives and Return to Sender (27 Dec 2026): Orbit's and Iron Wall's beds until their own slots have files.
   pastlives: "music_orbit",
   sender: "music_bastion",
@@ -175,7 +171,7 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   stampede: "music_junction",
   // Bring It Down (27 Dec 2026): no track of its own yet; it borrows Iron Wall’s bed.
   bringdown: "music_bastion",
-  goldrush: "music_blockfall",
+  goldrush: "music_goldrush",
   bintoss: "music_bintoss",
   bullseye: "music_bullseye",
   inkbridge: "music_inkbridge",

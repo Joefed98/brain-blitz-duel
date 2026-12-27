@@ -15,6 +15,8 @@
  *    kept in the media cache once played (the fetch handler), across builds, and dropped when its bytes change.
  *    So are the 3D models, the shop's and tournaments' pictures, what players wear and the sounds only rooms and online-only
  *    games play (24 Dec 2026, assets.ts): kept once a game or screen has used them.
+ *    The twelve games of 27 Dec 2026 (CONFIG.gameMedia) too, a whole game at a time: the page says one was opened
+ *    (KEEP_GAME, serviceWorker.ts keepOpenedGame) and every file of it is kept, the ones its first round never showed too.
  *  - Kept files are looked up by their plain path, one exact match (24 Dec 2026). The app asks for art as
  *    "picture.webp?v=<the first letters of its hash>"; the kept copy answers when that is this build's file, and with no
  *    signal whatever the page asked. (An `ignoreSearch` match read every key of every cache: about half a second a file.)
@@ -98,6 +100,10 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "SKIP_WAITING") void self.skipWaiting();
   if (data.type === "VERSION" && event.ports && event.ports[0]) event.ports[0].postMessage({ version: CONFIG.version });
+  if (data.type === "KEEP_GAME") {
+    const work = keepGame(data.game);
+    if (typeof event.waitUntil === "function") event.waitUntil(work);
+  }
   if (data.type === "FILL") {
     // The page's go-ahead for the download (serviceWorker.ts requestWorkerFill): this build's files, only what changed.
     const port = event.ports && event.ports[0];
@@ -236,6 +242,18 @@ async function media(request, url) {
     void cache.put(path, copy).catch(() => {});
   }
   return response;
+}
+
+/** A game opened with a signal: each of its files not kept yet (CONFIG.gameMedia: the games no download fetches ahead). */
+async function keepGame(game) {
+  try {
+    const cache = await caches.open(MEDIA_CACHE);
+    const missing = [];
+    for (const path of (CONFIG.gameMedia || {})[game] || []) if (!(await cache.match(path))) missing.push(path);
+    if (missing.length > 0) await addAll(cache, missing, false);
+  } catch {
+    /* no room, or no store: each file is still kept as it is shown */
+  }
 }
 
 /** Kept media whose bytes no longer match this build's hash (each kept copy hashed on the phone). */
