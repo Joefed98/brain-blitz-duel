@@ -16,7 +16,7 @@ export function ConfirmDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const motion = useDialogMotion("fade");
+  const motion = useDialogMotion("middle");
   return (
     <div
       {...motion}

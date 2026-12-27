@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/design/components";
+import { DialogScrim } from "@/design/motion";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import { attentionInstructions } from "@/lib/duel/attentionInstructions";
 import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
@@ -236,7 +237,8 @@ export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProp
   // touchmove guard never stops it scrolling, and the page and game behind never
   // move. The close button sits outside the scroller and is always on screen.
   return (
-    <div
+    <DialogScrim
+      motion="middle"
       role="presentation"
       data-help-sheet
       className="absolute inset-0 z-40 flex cursor-pointer flex-col items-stretch justify-start bg-background/90 px-3 pb-2 pt-2 backdrop-blur-sm"
@@ -275,7 +277,7 @@ export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProp
           </p>
         </div>
       </div>
-    </div>
+    </DialogScrim>
   );
 }
 

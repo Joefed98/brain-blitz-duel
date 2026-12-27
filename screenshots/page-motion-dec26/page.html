@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joulz page motion</title>
+<meta name="claude:search" content="A review page of short looping clips in phone frames showing how each kind of page change moves in the Joulz game app: tabs sliding, pages pushing in, sheets rising, plain switches. Includes a before and after, three timing sets, slow-phone measurements, a table of every route and its move, and the choices left to make. Dark navy with gold. A motion gallery or animation spec.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#04060c;--panel:#101a33;--panel2:#1c2a52;--line:#223058;--ink:#eef2ff;--soft:#b5c6dd;--gold:#e8c06a;--cyan:#5fe3f5}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,4.5vw,64px) max(5vw,16px)}
+.band>*{max-width:1180px;margin-inline:auto}
+.band.lift{background:var(--panel)}
+h1,h2{font-stretch:125%;font-weight:800;line-height:1.05;margin:0 auto .5em}
+h1{font-size:clamp(34px,6vw,52px)}
+h2{font-size:clamp(25px,3.6vw,34px)}
+h3{font-size:18px;margin:0 0 4px}
+p{margin-top:0}
+.band>p{color:var(--soft)}
+.band>p>span{display:block;max-width:66ch}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),250px));gap:28px 24px;justify-content:start;margin-top:26px}
+figure{margin:0}
+.phone{display:block;width:100%;padding:8px;border:1px solid #3a4a7a;border-radius:34px;background:#0a0f1d;cursor:pointer}
+.phone:focus-visible,.speed button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+video{display:block;width:100%;aspect-ratio:390/844;border-radius:26px;background:#04060c}
+figcaption{margin-top:12px;font-size:15px;color:var(--soft)}
+figcaption b{display:block;color:var(--ink);font-size:16px}
+.ms{color:var(--cyan);font-weight:700}
+.speed{position:sticky;top:0;z-index:5;background:var(--bg);border-block:1px solid var(--line);padding:8px max(5vw,16px)}
+.speed>div{max-width:1180px;margin:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.speed button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Archivo,system-ui,sans-serif;cursor:pointer}
+.speed button[aria-pressed=true]{background:var(--panel2);border-color:var(--cyan)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:20px}
+th{text-align:start;color:var(--soft);font-weight:600}
+th,td{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.lift th,.lift td{border-color:#33467c}
+td:first-child{font-weight:600}
+code{font:14px ui-monospace,Menlo,monospace;color:var(--soft);overflow-wrap:anywhere}
+.ask{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;margin-top:24px}
+.ask>div{border:1px solid var(--gold);border-radius:16px;padding:20px}
+.ask p{color:var(--soft);margin-bottom:0}.ask b{color:var(--gold)}
+@media(max-width:600px){.phones{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}.phone{padding:5px;border-radius:24px}video{border-radius:19px}figcaption{font-size:14px}figcaption b{font-size:15px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--soft);font-weight:400}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Every page change now has a direction</h1>
+<p><span>Recorded in the app itself at 390 × 844. Tap a phone to play its clip again. Nothing here is merged; it waits for your view, and there are three choices at the end.</span></p>
+<div class="phones" data-set="top"></div>
+</header>
+<div class="speed"><div role="group" aria-label="Clip speed"><button type="button" id="s1" data-rate="1" aria-pressed="true">Full speed</button><button type="button" id="s4" data-rate="0.25" aria-pressed="false">Quarter speed</button></div></div>
+
+<section class="band lift"><h2>The five tabs slide the way the bar goes</h2>
+<p><span>Going right, the new page comes in from the right and the old one leaves to the left. Going left is the mirror. The bar itself stays still. A jump over several tabs is one slide, not several.</span></p>
+<div class="phones" data-set="tabs"></div></section>
+
+<section class="band"><h2>Going deeper pushes in from the right</h2>
+<p><span>The page before gives way a little under a light shade, and Back takes the new page out the same way, whether that is our button or the phone’s own. If the phone draws its own swipe back, ours stands aside.</span></p>
+<div class="phones" data-set="push"></div></section>
+
+<section class="band lift"><h2>What sits on top rises and sinks</h2>
+<p><span>Settings now moves like the sheets, on their 280 ms. So do the question boxes, the in-game help, the safety notes and the chat’s message menu, which used to fade or cut. A shop item has no page of its own; it opens as a sheet, so it rises.</span></p>
+<div class="phones" data-set="over"></div></section>
+
+<section class="band"><h2>Inside a page nothing travels</h2>
+<p><span>A filter, a sub-tab, a day or a refreshed list switches in place.</span></p>
+<div class="phones" data-set="inside"></div></section>
+
+<section class="band lift"><h2>The signed moments are untouched</h2>
+<p><span>The kit makes no move into or out of a match, a round’s intro, the countdown or the results.</span></p>
+<div class="phones" data-set="moments"></div></section>
+
+<section class="band"><h2>On a slow phone</h2>
+<p><span>Measured on production builds in Chromium with the processor slowed, eight page changes, four times each; the first frame is the average time after the tap. A stand-in, not a phone: this machine draws without a graphics chip, so compare the columns rather than trusting the numbers alone.</span></p>
+<table class="stack" id="slow"><thead><tr><th>Processor</th><th>Frames missed before</th><th>Frames missed now</th><th>First frame before</th><th>First frame now</th></tr></thead><tbody></tbody></table>
+<p style="margin-top:20px"><span>The new page’s first frame comes a little later on a slow phone, because the page being left is drawn once more. A phone the app has already found too slow for its full effects keeps the small moves of 24 December, which skip that work.</span></p></section>
+
+<section class="band lift"><h2>The table: every route</h2>
+<p><span>One row each in the kit, and nothing else decides. A new route without a row does not compile. Beside the rail, on a computer or a sideways tablet, pages keep the small moves of 24 December.</span></p>
+<table class="stack" id="routes"><thead><tr><th>Page</th><th>Route</th><th>Move</th><th>Also pushes, inside it</th><th>Keeps its own moment</th></tr></thead><tbody></tbody></table></section>
+
+<section class="band"><h2>Three choices for you</h2>
+<div class="ask">
+<div><h3>Tile flight or push?</h3><p>Tapping a tile on Games still flies its art, as you signed on 24 December. Your new rule says a game’s page pushes. The flight takes no taps for its 280 ms; the push does. <b>I suggest the push.</b> It means changing the flight’s own check, so I would show you those lines first.</p></div>
+<div><h3>Which timing?</h3><p>Brisk, proposed or longer, below. All stay within the 250 ms limit, and sheets stay at 280 ms. <b>I suggest the middle one.</b></p></div>
+<div><h3>Anything on the wrong move?</h3><p>Settings and Your card rise. Account, Terms and Tournament rules push. <b>Each is one word in the table</b>, so say if any should swap.</p></div>
+</div>
+<h3 style="margin-top:44px">The two ways into a game’s page</h3>
+<div class="phones" data-set="game"></div>
+<h3 style="margin-top:44px">The three timings</h3>
+<div class="phones" data-set="time"></div></section>
+
+<script>
+{
+const ROWS = /*ROWS*/[];
+const MOVE = { tab: "Slides with the tab bar", page: "Pushes in from the right", over: "Rises from the bottom" };
+const C = (file, title, text, ms) => ({ file, title, text, ms });
+const SETS = {
+  top: [C("before-tabs", "Tabs before", "A fade, no direction", "140 ms"), C("tab-right", "Tabs now", "Home, Games, Compete", "220 ms"), C("before-push", "Going deeper before", "A fade and a 16 px nudge", "200 ms"), C("push-rooms", "Going deeper now", "Home to Rooms and Back", "240 ms in, 200 back")],
+  tabs: [C("tab-left", "Going left", "Compete, Games, Home", "220 ms"), C("tab-far", "A long jump", "You to Home, one slide", "220 ms"), C("twice", "A second tap mid-move", "Games, then Compete at once: the first move ends and the second plays", "")],
+  push: [C("push-room", "Into a room", "Over its loading screen", "240 ms"), C("push-profile", "A player’s profile", "No server here, so both pages show their empty state", "240 ms in, 200 back")],
+  over: [C("over-settings", "Settings", "You to Settings and Back", "280 ms in, 200 back"), C("over-shop-item", "A shop item", "As before", "280 ms in, 200 back"), C("over-dialog", "A question box", "Was a fade", "280 ms in, 200 back"), C("over-help", "In-game help", "Was a cut. The clock keeps running", "280 ms in, 200 back")],
+  inside: [C("inside", "Puzzles to Arcade", "A plain switch", "")],
+  moments: [C("moment-prepare", "Prepare to Duel", "", ""), C("moment-count", "3, 2, 1", "", ""), C("moment-result", "Round results", "", "")],
+  game: [C("game-flight", "The flight, as today", "Takes no taps while it runs", "280 ms"), C("game-push", "The push", "A tap during it works", "240 ms in, 200 back")],
+  time: [C("time-brisk", "Brisk", "Tabs, in, Back", "180, 200, 160 ms"), C("time-proposed", "Proposed", "Tabs, in, Back", "220, 240, 200 ms"), C("time-long", "Longer", "Tabs, in, Back", "250, 250, 230 ms")],
+};
+const SLOW = [
+  ["Full speed", "0 of 276", "5 of 401", "28 ms", "30 ms"],
+  ["4 times slower", "11 of 319", "26 of 460", "82 ms", "109 ms"],
+  ["6 times slower", "26 of 366", "46 of 506", "131 ms", "157 ms"],
+];
+for (const box of document.querySelectorAll("[data-set]"))
+  box.innerHTML = SETS[box.dataset.set].map((c) => `<figure><button type="button" class="phone" aria-label="Play again: ${c.title}"><video src="clips/${c.file}.mp4" muted loop playsinline preload="metadata"></video></button><figcaption><b>${c.title}</b>${c.text}${c.ms ? `${c.text ? "<br>" : ""}<span class="ms">${c.ms}</span>` : ""}</figcaption></figure>`).join("");
+const fill = (id, list) => {
+  const heads = [...document.querySelectorAll(`#${id} th`)].map((th) => th.textContent);
+  document.querySelector(`#${id} tbody`).innerHTML = list.map((cells) => `<tr>${cells.map((c, i) => `<td data-l="${heads[i]}">${c}</td>`).join("")}</tr>`).join("");
+};
+fill("routes", ROWS.map((r) => [r.what, `<code>${r.route}</code>`, MOVE[r.kind], r.deeper, r.moment]));
+fill("slow", SLOW);
+const videos = [...document.querySelectorAll("video")];
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const go = (v) => v.play().catch(() => {});
+if (!still) {
+  const seen = new IntersectionObserver((list) => { for (const e of list) e.isIntersecting ? go(e.target) : e.target.pause(); }, { threshold: 0.35 });
+  videos.forEach((v) => seen.observe(v));
+}
+for (const v of videos) v.closest("button").addEventListener("click", () => { v.currentTime = 0; v.loop = !still; go(v); });
+for (const b of document.querySelectorAll("[data-rate]")) b.addEventListener("click", () => {
+  for (const o of document.querySelectorAll("[data-rate]")) o.setAttribute("aria-pressed", String(o === b));
+  for (const v of videos) v.playbackRate = v.defaultPlaybackRate = Number(b.dataset.rate);
+});
+}
+</script>
+</body>
+</html>

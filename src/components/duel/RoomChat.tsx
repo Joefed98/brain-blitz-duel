@@ -21,6 +21,7 @@ import { RoomChatButton, RoomChatSlot, RoomFooter } from "./RoomFooter";
 import { ReportReasons } from "./ReportSheet";
 import { REPORT_THANKS } from "@/lib/safety/reports";
 import { Button as JzButton, Icon, Input, Sheet, Toast } from "@/design/components";
+import { DialogScrim } from "@/design/motion";
 import { emoteCode, emoteOf, reactionEmotes } from "@/design/identity/cosmetics";
 import { Emote } from "@/components/cosmetics/Emote";
 import { cosmeticsOf, useCosmetics } from "@/lib/cosmetics/cosmeticsStore";
@@ -452,7 +453,7 @@ export function RoomChat({
     </Sheet>
   );
   const menu = menuFor ? (
-    <div
+    <DialogScrim
       data-chat-message-menu
       className="fixed inset-0 z-[60] flex items-end justify-center bg-background/70 p-4"
       // The chat sheet is a modal: it turns pointer events off outside itself, so the menu (drawn beside it) turns
@@ -509,7 +510,7 @@ export function RoomChat({
           </JzButton>
         )}
       </div>
-    </div>
+    </DialogScrim>
   ) : null;
   const toastCard = toast && !open ? (
     <Toast
