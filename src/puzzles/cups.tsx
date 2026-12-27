@@ -498,7 +498,7 @@ function CupsReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
       />
       <RevealPanel title={cupsHeatOf(puzzle) ? "Each heat" : "Each shuffle"} testId="cups">
         <RevealPips testId="cups" label={cupsHeatOf(puzzle) ? "Your picks, heat by heat" : "Your picks, shuffle by shuffle"} pips={pips} groups={4} />
-        <RevealCaption>{`${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
+        <RevealCaption>{cupsHeatOf(puzzle) ? "More cups and more swaps as it goes on · same heats for everyone" : `${cupsLevelOf(puzzle.level).fifthFrom !== null ? "More cups and faster swaps as it goes on" : "Faster swaps as it goes on"} · same shuffles for everyone`}</RevealCaption>
       </RevealPanel>
       {hardest === null ? null : <CupsSlowReplay puzzle={puzzle} index={hardest} pick={f.picks[hardest]!.pick} />}
     </>
@@ -511,7 +511,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (!deal) return null;
   const limit = cupsTimeLimitMs(deal);
   const r = replayCups(deal, decodeCupsLog(answer ?? "", limit).picks, limit);
-  return count(r.correct, deal.rounds.length, "rounds right", { one: "round right" });
+  return cupsHeatOf(deal) ? count(r.correct, deal.rounds.length, "heats right", { one: "heat right" }) : count(r.correct, deal.rounds.length, "rounds right", { one: "round right" });
 }
 
 export const cupsPuzzle: PuzzleDefinition = {

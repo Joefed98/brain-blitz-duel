@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-341 challenges over 120 games. 34 of them, on the 12 retired games, are
+341 challenges over 120 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-256 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+254 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -693,7 +693,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Twenty-four carat | Break every gold brick. | Classic | Full set | `goldBroken` ≥ `goldDealt`, `goldDealt` ≥ 1 |  | `breaker.twenty-four-carat` |
-| No drops | Break 55 bricks without losing a ball. | Classic | Clean | `bricks` ≥ 55, `losses` = 0 |  | `breaker.no-drops` |
+| No drops | Break 55 bricks without losing a life. | Classic | Clean | `bricks` ≥ 55, `losses` = 0 |  | `breaker.no-drops` |
 | Wall breaker | Clear the whole wall on Hard. | Hard | Finish | `cleared` = 1 |  | `breaker.wall-breaker` |
 
 #### Fission (`burst`)
@@ -709,7 +709,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four deliveries without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Express delivery | Dock at four open bays. | Classic | Target | from `crossRev` 19: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
+| Express delivery | Dock at four open bays. | Classic | Target | from `openBays` 0: `openBays` ≥ 4; before: `speed` ≥ 20 |  | `cross.express-delivery` |
 | Keep moving | Make all five deliveries within 55 s. | Classic | Speed | `crossings` ≥ 5, `endedSeconds` ≤ 55 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)

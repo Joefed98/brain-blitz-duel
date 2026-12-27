@@ -82,8 +82,10 @@ export function FlipBox() {
   const gates = box.parts[0];
   const all = !!gates && gates.value !== null && gates.value === gates.max;
   const words = box.score.pending ? box.line : won ? (all ? "All gates cleared" : "Through the cave") : "The cave won this one";
-  // Four points a clean gate (flipCave.ts), so the stored part says how many there were.
-  const count = gates?.value != null && gates.value % CV.clean === 0 ? gates.value / CV.clean : null;
+  // The part's maximum is every gate clean (flipCave.ts: four points each on flipRev 16, three on 17), so the stored part
+  // says how many there were.
+  const each = gates?.name === "Clean gates" && gates.max ? gates.max / CV.gates : CV.clean;
+  const count = gates?.value != null && gates.value % each === 0 ? gates.value / each : null;
   const cleared = count === null ? "Clean gates" : count === 1 ? "1 clean gate" : `${count} clean gates`;
   const rise = "900ms cubic-bezier(0.3, 0.7, 0.3, 1)";
   const show = { opacity: up ? 1 : 0, transition: box.still ? "none" : "opacity 220ms ease-out 760ms" };

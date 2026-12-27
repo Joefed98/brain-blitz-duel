@@ -108,7 +108,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   puckrush: { mode: "keep", hints: [], note: "the row under the rink is a line of words, not a button" },
   rings: { mode: "keep", hints: [{ match: /^undo\b/i, key: "Z" }, { match: /^reset\b/i, key: "R" }, { match: /^turn left$/i, key: "←" }, { match: /^turn right$/i, key: "→" }] },
   trio: { mode: "keep", hints: [], note: "Undo and Reset have no key" },
-  blueprint: { mode: "keep", hints: [Z, BACK(/^remove$/i), ENTER(/^check$/i)] },
+  blueprint: { mode: "keep", hints: [Z, BACK(/^remove$/i), ENTER(/^(check|done)$/i)] },
   sprint: { mode: "keep", hints: [], note: "the two thumb halves draw nothing: the keys are in the Controls list (F / J or ← →, Space, S)" },
   vertigo: { mode: "keep", hints: [], note: "the strip is a thumb's own; the keys are in the Controls list (← → / A D, Space, Shift)" },
 };
