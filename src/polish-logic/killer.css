@@ -58,6 +58,7 @@
   height: 100%;
   border: var(--k-rim) solid transparent;
   background: var(--k-paper) padding-box;
+  box-shadow: 0 2px 0 var(--screen-edge), 0 8px 14px color-mix(in srgb, var(--screen-edge) 38%, transparent);
 }
 /* The navy frame stands half over the page's own edge, so the outer cages sit close inside it, as signed. */
 .killer-tabs::before {

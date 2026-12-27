@@ -769,6 +769,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       data-puzzle-surface={puzzleSurface ? gameType : undefined}
       data-arcade-screen={arcadeScreen ? "" : undefined}
       data-arcade-play={arcadePlay ? "" : undefined}
+      data-arcade-group={arcadePlay && gameType ? arcadeGroupOf(gameType) ?? undefined : undefined}
       data-puzzle-screen={puzzleScreen ? "" : undefined}
       data-reveal-screen={reveal && gameScreen ? "" : undefined}
       data-still-screen={still ? "" : undefined}

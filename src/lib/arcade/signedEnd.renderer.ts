@@ -9,6 +9,7 @@ import { finishLength, type FinishLengths, type RoundOutcome } from "@/lib/round
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
 import { ROUND_END_MARQUEE_MS } from "@/lib/roundEnd/timing";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { lightRails } from "./marqueeLights.renderer";
 import { reducedMotion } from "./art.renderer";
 import { RETRO_FONT } from "./retro.renderer";
 import { retroEndAge } from "./retroFx.renderer";
@@ -91,6 +92,7 @@ export function bankedSign(c: Ctx, end: SignedEnd, w: number, h: number, at = 0.
     c.fillRect(bx, y + bh + 2, 2, 2);
   }
   c.globalAlpha = 1;
+  lightRails(c, w / 2, cy, bw, bh, t, ink, end.still);
   if (open > 0.96) {
     c.font = `${15 * u}px ${RETRO_FONT}`;
     c.textAlign = "center";
