@@ -71,6 +71,8 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   pairmatch: "none",
   cups: "none",
   landing: "none",
+  onematch: "none",
+  tightfit: "none",
   pinball: "none",
   pipes: "buttons",
   pool: "buttons",
@@ -127,10 +129,17 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   slipstream: "none",
   stampede: "none",
   storm: "none",
+  onebolt: "none",
+  hitme: "none",
   swerve: "none",
   touchdown: "none",
   fragile: "none",
   bringdown: "none",
+  pastlives: "none",
+  sender: "none",
+  // Swallow the Sun and Flail (27 Dec 2026): a drag anywhere in the play area.
+  swallow: "none",
+  flail: "none",
 };
 
 export function thumbRowKindOf(type: PuzzleType | string | undefined): ThumbRowKind {

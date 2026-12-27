@@ -45,6 +45,9 @@ const YOURS = new Set([
   "landing",
   // Fragile (27 Dec 2026): the run's own count.
   "fragile",
+  // One Match and Tight Fit (Dec 2026): the run's own boards, and its own walls.
+  "onematch",
+  "tightfit",
   "swerve",
   "dual",
   "steady",
@@ -62,6 +65,9 @@ const YOURS = new Set([
   "circuit",
   // Joulz (19 Dec 2026): the reveal is the player's own run.
   "divide",
+  // One Bolt and Hit Me (27 Dec 2026): the reveal is the player's own run.
+  "onebolt",
+  "hitme",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

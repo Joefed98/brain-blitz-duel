@@ -1192,6 +1192,20 @@ landing-200-check, its arcade-standard-check entry and the `landing/v1` self-rep
 - **Group and theme.** Action, effects world `"space"` and the borrowed `music_bastion` until Joe sets the Joulz group.
 - Rules, bots and the Hard chain-farming findings are in `docs/arcade-standard/divide.md`.
 
+## One Match and Tight Fit (new, 27 Dec 2026)
+
+Two games Joe chose from the idea rounds (PR 1003, PR 986), both on the arcade engine and born on the arcade standard.
+One Match (`onematch`, Logic, `oneMatchRev` 1): five boards, one match each, one bomb that clears each board. Tight Fit (`tightfit`,
+Pattern, `tightFitRev` 1): turn a crystal to the hole in each wall. Rules, parts and levels: `docs/arcade-standard/onematch.md` and
+`tightfit.md`. Both draw canvas 2D over Blender pictures (`scripts/new-games-art.ts`). Names not searched yet.
+
+Before either was ever dealt live, on Joe's word and still on revision 1: both are Practice only (`docs/roster-moves-dec26.md`,
+section 7). One Match's Expert deals only boards where a slow fuse decides the answer, from a proved bank
+(`src/lib/duel/onematchBank.server.ts`). Tight Fit gained pairs of walls with one par, one waiting swipe while a turn plays, and the
+parts Walls 120, No wasted turns 60, Speed 20. Each game has a setting of its own: One Match dark wood and ember, Tight Fit a jade
+crystal cave. The cave's arches, walls and standing crystal are painted once into fixed bitmaps: drawn from live canvases they
+cost 28.7 ms a frame on the desktop layout, and 16.9 ms now.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**
@@ -1773,6 +1787,36 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
+- **Past Lives and Return to Sender** (27 Dec 2026; two new Action games from Joe's picks on PR 986, names and category
+  proposed): `pastRev` 1 (every life you finish runs again as a ghost: Cells 150, Shields 20, Speed 30) and `senderRev` 1 (a
+  gravity well that swings the ships' own missiles back: Ships 130, To sender 50, City 20). 120 deals a level each, every one
+  proved at 200 through the server (`scripts/past-sender-deal.ts`; pastlives-check, sender-check). Their pictures are the signed
+  mockups' own scenes in pieces (`docs/design/game-art/action/past-sender/`), and the light they share is
+  `src/lib/arcade/actionLook.renderer.ts`. Details: `docs/arcade-standard/pastlives.md` and `sender.md`.
+- **The same two, later that day, before either was ever dealt** (so both keep revision 1): both are practice only (Joe). Past
+  Lives shows a hollow ring where the next life will start once two cells are left, and on Hard and Expert a ghost's next steps
+  only as it is about to cross him; its deal leaves out any seed a lazy play takes to 190 (`scripts/pastlives-lazy.ts`). Return
+  to Sender pays "to sender" only for a missile let go, keeps the well below the ships (y 340) and shows a short line on a held
+  missile (`scripts/sender-lazy.ts` plays the dragging that used to score 190). New colours: a navy deck with cyan ghosts and
+  warm cells, and an emerald and yellow nebula.
+
+## One Bolt and Hit Me (27 Dec 2026)
+
+Two new games from the December idea rounds, on their own stamps, in the 27 December batch as **Practice only** (`PRACTICE_ONLY_TYPES`;
+`docs/roster-moves-dec26.md`).
+
+- **One Bolt** (`onebolt`, **`boltRev` 1**, Action; pitch and mockup PR 1005): wire every robot in a hall with one bolt that never stops;
+  letting go strikes straight, and only a strike breaks a glass dome. Robots 130, First bolt 40, Speed 30. Hard makes half of each
+  dome steel, Expert turns it. The first hall has a robot on the launch line and a level's lesson on its long diagonal; a hall that
+  clears itself after a straight launch is redrawn (Codex's review, PR 1015). `docs/arcade-standard/onebolt.md`.
+- **Hit Me** (`hitme`, **`hitRev` 1**, Cards & Board; pitch and mockup PR 986): flick cards to four guns; 21 clears the lane, over 21
+  jams it, two cards to 21 fire all four. Ships 90, Twenty-ones 90 (each ship a 21 takes), Unhurt 20. A shoe of two whole packs, so counting
+  pays; when it is empty and no gun can fire, the ships left land at once. Hard adds shields,
+  Expert ships that change lane. `docs/arcade-standard/hitme.md`.
+- 120 proved seeds a level each (`scripts/dec27-deal.ts`), all 200 through the server replay. Checks: onebolt-check, hitme-check (both also play the lazy ways Codex found). The
+  star total goes up by 6 (`20261228110000_new_games_star_total.sql`, one migration for all of that day's new games).
+- Look (Joe, 27 Dec 2026: every new game its own setting): One Bolt steel grey and electric yellow, Hit Me green felt and gold.
+- Art: Blender source in `docs/design/new-games-dec27/source/`, packed to `public/action/{onebolt,hitme}/`. Names wait for Joe's adviser.
 
 ## Stampede (27 Dec 2026)
 
@@ -1804,3 +1848,27 @@ that only one boosted fall joins, Hard and Expert blocks have a fork (one fall t
 clear of homes; `scripts/bringdown-solve.ts` proves it by a complete search on all 800 deals. Both are practice only for now
 (`docs/roster-moves-dec26.md` part 4). **Looks:** Fragile is a pale hall of frosted glass; Bring It Down is a concrete city at dusk, teal
 turning to peach.
+
+## Swallow the Sun and Flail (Retro, 27 Dec 2026): `swallowRev` 1, `flailRev` 1
+
+Two new Retro games Joe chose from the December idea rounds (#986, pitches 4 and 7). Both 75 s, both born on the standard, both on
+120 proved seeds a level with the winning log kept beside each (`scripts/proved-deal-lib.ts`). Names and category are
+proposals until Joe and his adviser agree them. The star total goes from 345 to 351 (117 live games).
+
+- **Swallow the Sun** (`docs/arcade-standard/swallow.md`): eat what is smaller, skim what is bigger, then the sun. Worlds 80, Skims
+  40, The sun 50, Speed 30. The pitch's 90 / 70 / 40 had nothing for the skim, which is the game's one real skill, so it got its
+  own part. Hard sends pairs that swing round each other, Expert flares off the sun.
+- **Flail** (`docs/arcade-standard/flail.md`): Wrecked 130, Big swings 30, Shields 20, Speed 20. The pitch's own weak point was balance: the
+  ball now only hurts you while it burns, and chargers, guards and twins (new, not in the pitch) carry Hard and Expert in place of
+  more speed.
+
+Changed before either was ever dealt (Joe, after Codex's review of the sketches, #1015), so both keep their first stamp:
+
+- **Swallow the Sun**: a bigger world peels at the full rate only while you travel round fresh rim, and at a quarter of it while you
+  hang still or go back over used rim, which is drawn dark. A skim needs an eighth of the rim. Worlds is full at 34 of the 37.
+- **Flail**: every fourth ship in a run is a big swing (it was once a run), five swings fill the part, one shield may be lost at full
+  marks. A ball that goes round one way too long goes cold until it is swung back, and drones hang back from a fast one, so swinging a
+  fixed circle no longer scores.
+- **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
+- **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
+  wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.

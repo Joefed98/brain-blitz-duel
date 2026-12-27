@@ -134,6 +134,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
     fragile: "Send every globe through the ring, juggle five of them and break none. Up to {max}.",
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
+    onematch: "Blow bombs for 120, clear whole boards for 40, light early for 40. Up to {max}.",
+    tightfit: "Fit walls for 120, waste no turns for 60, go fast for 20. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,
@@ -214,6 +216,12 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     stampede: "Gates, walls, clean passes and men picked up. Up to {max}.",
     bringdown: "Bring down every tower, one charge a block, homes safe, and be quick. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
+    onebolt: "Every robot in a blown hall pays; first bolts and time left add more. Up to {max}.",
+    hitme: "Shoot down every ship; each one a 21 takes and each life left adds more. Up to {max}.",
+    pastlives: "Cells pay the most, in every life; then shields kept and a quick finish. Up to {max}.",
+    sender: "Sink the ships, most of it with their own missiles, and keep the domes up. Up to {max}.",
+    swallow: "Eat worlds, skim six bigger than you, then swallow the sun, fast. Up to {max}.",
+    flail: "Wreck every ship; bonuses for big swings, shields kept and speed. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.

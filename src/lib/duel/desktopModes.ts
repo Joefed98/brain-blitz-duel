@@ -123,6 +123,9 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   pairmatch: WIDE_PUZZLE,
   commonground: WIDE_PUZZLE,
   landing: { mode: "tall", why: "the airfield from above: kept upright, full height" },
+  // Logic and Pattern games on the arcade engine (Dec 2026)
+  onematch: { mode: "tall", why: "the board over its match: kept upright, full height" },
+  tightfit: { mode: "tall", why: "down the tunnel: kept upright, full height" },
   // Pattern
   unblock: WIDE_PUZZLE,
   blockparty: WIDE_PUZZLE,
@@ -183,6 +186,8 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   tilt: { mode: "tall", wideColumn: true, why: "top-down maze, kept upright at full height; its column is 960 px so the disc fills the height" },
   cross: { mode: "tall", why: "top-down space lanes (Spacewalk), kept upright at full height" },
   curling: { mode: "tall", why: "top-down sheet, kept upright at full height" },
+  onebolt: { mode: "tall", why: "a top-down hall (One Bolt), kept upright at full height, its deck carried to the sides" },
+  hitme: { mode: "tall", why: "four felt lanes down a card table (Hit Me), kept upright at full height, both carried to the sides" },
   divide: { mode: "tall", why: "a top-down field of glass and gold (The Divide), kept upright at full height" },
   blockfall: { mode: "tall", why: "a tall well of falling pieces: kept upright at full height, the cabinet glow carried to the sides" },
   storm: { mode: "tall", why: "a top-down storm plain (The Storm), kept upright at full height, the night carried to the sides" },
@@ -193,6 +198,8 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   touchdown: { mode: "tall", why: "a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides" },
   fragile: { mode: "tall", why: "globes flicked from the floor up to a ring at the top: kept upright at full height, the hall carried to the sides" },
   bringdown: { mode: "tall", why: "a tall street plan seen from above: kept upright at full height, the city carried to the sides" },
+  swallow: { mode: "tall", why: "a top-down star system, the camera on the hole: kept upright at full height, the sky carried to the sides" },
+  flail: { mode: "tall", why: "a top-down arena, enemies in from every edge: kept upright at full height, the nebula carried to the sides" },
   reactor: { mode: "tall", why: "a control room seen face on (the core, its machines, the gauges and the key band): kept upright at full height" },
   // Arcade: side-on and behind-camera worlds, kept upright at full height
   racing: { ...BEHIND, maxWorldWidth: APEX_DESKTOP_WORLD_W, why: "behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps" },
@@ -226,6 +233,8 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   dual: { mode: "tall", why: "practice only: kept upright" },
   ricochet: { mode: "tall", why: "a two-wall climb up a tall tower: upright at full height, the temple wall and night sky carried on beside it" },
   vertigo: { mode: "tall", why: "the chase camera behind the ball down the sky course: upright at full height, the dusk carried out to the sides" },
+  pastlives: { mode: "tall", why: "a deck seen from above, taller than wide: upright at full height, the deck carried out to the sides" },
+  sender: { mode: "tall", why: "ships at the top and the city at the foot, the missiles fall between: upright at full height, the emerald sky and the ground carried out to the sides" },
   bastion: { mode: "tall", why: "first person from behind the wall: upright at full height, the dusk carried out to the sides" },
   rooftop: SIDE,
   junction: { mode: "tall", why: "practice only: kept upright" },

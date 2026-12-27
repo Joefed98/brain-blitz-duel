@@ -167,8 +167,21 @@ const RAISED: PuzzleType[] = [
   // Fragile and Bring It Down (27 Dec 2026, docs/arcade-standard/fragile.md, bringdown.md; pre-approved: follows from adding the games).
   "fragile",
   "bringdown",
+  // Past Lives and Return to Sender (Action, 27 Dec 2026; pre-approved: follows from adding the games), born on the arcade standard at 200.
+  "pastlives",
+  "sender",
+  // Swallow the Sun and Flail (27 Dec 2026, docs/arcade-standard/swallow.md and flail.md), born on the standard.
+  "swallow",
+  "flail",
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "divide",
+  // One Match oneMatchRev 1 (27 Dec 2026, docs/arcade-standard/onematch.md): born on the arcade standard.
+  "onematch",
+  // Tight Fit tightFitRev 1 (27 Dec 2026, docs/arcade-standard/tightfit.md): born on the arcade standard.
+  "tightfit",
+  // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games), born on the arcade standard at 200.
+  "onebolt",
+  "hitme",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

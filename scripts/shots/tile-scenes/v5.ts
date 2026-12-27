@@ -46,7 +46,7 @@ export function isV5(type: string): boolean {
 }
 
 /** Puzzle games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as every arcade game does. */
-export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot", "landing", "fragile"]);
+export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot", "landing", "fragile", "onematch", "tightfit"]);
 
 /** The field: the game's own world (every arcade game, and OWN_WORLD) or its category's lit field. */
 export function ownWorld(type: string): boolean {
@@ -208,6 +208,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   goldrush: { top: 4, zoom: 1 },
   touchdown: { top: 4, zoom: 1 },
   bringdown: { top: 4, zoom: 1 },
+  swallow: { top: 4, zoom: 1 },
+  flail: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
   bubble: { top: 4, zoom: 1 },
   beat: { top: 4, zoom: 1 },
@@ -221,6 +223,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   wavefront: { top: 4, zoom: 1 },
   bastion: { top: 10, zoom: 1 },
   divide: { top: 4, zoom: 1 },
+  onebolt: { top: 4, zoom: 1 },
+  hitme: { top: 4, zoom: 1 },
   flip: { top: 14, zoom: 1.1 },
   inkbridge: { top: 10, zoom: 1 },
   burst: { top: 4, zoom: 1 },
@@ -231,6 +235,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   puckrush: { top: 4, zoom: 1 },
   vertigo: { top: 4, zoom: 1 },
   stampede: { top: 4, zoom: 1 },
+  pastlives: { top: 4, zoom: 1 },
+  sender: { top: 4, zoom: 1 },
   outpost: { top: 4, zoom: 1 },
 };
 

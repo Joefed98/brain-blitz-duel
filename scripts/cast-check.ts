@@ -57,6 +57,8 @@ const HERO_GAMES: Record<string, string[]> = {
   slipstream: ["src/lib/three/games/slipstreamRiders.ts", "src/lib/arcade/slipstreamFlat.data.ts"],
   minigolf: ["src/lib/three/games/minigolf3dCaptain.ts"],
   sprint: ["src/puzzles/sprintLook.renderer.ts"],
+  // Past Lives (27 Dec 2026; follows from adding the game): the gold Captain for everyone, so a player finds himself among his cyan ghosts.
+  pastlives: ["src/lib/arcade/pastlives.renderer.ts"],
 };
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : []));
 type Run = { type: string; label: string; puzzle: PuzzleData & Record<string, unknown>; answer: string; score?: number };
@@ -135,7 +137,7 @@ if (PART === 1) {
   for (const g of Object.keys(HERO_GAMES)) if (g !== "sprint") ok(runs.some((r) => r.type === g), `no stored run of ${g}`);
   // From the sims themselves and the files that replay and grade a hero game's round on the server. The registry reaches the
   // stages (the phone's own bundle), and so the look, by design; it grades nothing.
-  const HERO_FILE = /^(swing|moon|rico|ricochet|ink|rainbow|night|shift|flip|roof|downhill|slip|slipstream|golf|minigolf|sprint|arcadeRun|engine|physics|fixed)/i;
+  const HERO_FILE = /^(swing|moon|rico|ricochet|ink|rainbow|night|shift|flip|roof|downhill|slip|slipstream|golf|minigolf|sprint|pastlives|arcadeRun|engine|physics|fixed)/i;
   const PLAIN = (f: string): boolean => /\.ts$/.test(f) && !/renderer|View|Look|Art|Flat|captain/i.test(f);
   const queue = [...walk("src/lib/arcade"), ...walk("src/lib/duel")].filter((f) => HERO_FILE.test(basename(f)) && PLAIN(f));
   const seen = new Map<string, string | null>(queue.map((f) => [f, null]));

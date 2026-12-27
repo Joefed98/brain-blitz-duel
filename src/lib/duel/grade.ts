@@ -74,6 +74,9 @@ import { hoverFeatureBonus, hoverStandardParts } from "@/lib/arcade/hover";
 import { decodePinballRun, replayPinballRun } from "./pinball";
 import { decodeMinesweeperRun, replayMinesweeperRun } from "./minesweeper";
 import { decodeLandingRun, replayLandingRun } from "./landing";
+import { decodeOneMatchRun, replayOneMatchRun } from "./onematch";
+import { decodeTightFitRun, replayTightFitRun } from "./tightfit";
+import { WIN_SCORE } from "@/lib/roundEnd/types";
 import { decodeMahjongRun, replayMahjongRun } from "./mahjong";
 import { mahjongBridgesLeft } from "@/lib/arcade/mahjong";
 import { minesSafeFor } from "@/lib/arcade/minesweeper";
@@ -136,7 +139,13 @@ import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
 import { decodeFragileRun, replayFragileRun } from "./fragile";
+import { decodePastRun, replayPastRun } from "./pastlives";
+import { decodeSenderRun, replaySenderRun } from "./sender";
+import { decodeFlailRun, replayFlailRun } from "./flail";
+import { decodeSwallowRun, replaySwallowRun } from "./swallow";
 import { decodeDivideRun, replayDivideRun } from "./divide";
+import { decodeHitmeRun, replayHitmeRun } from "./hitme";
+import { decodeOneboltRun, replayOneboltRun } from "./onebolt";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
@@ -2097,6 +2106,64 @@ function gradeUnderRev(
       };
       break;
     }
+    // One Bolt (boltRev 1, Action, 27 Dec 2026): the steering log replayed on the stored seed at the stored level.
+    case "onebolt": {
+      const replayStart = performance.now();
+      const run = replayOneboltRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.boltRev);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.robots;
+      score = run.score;
+      extraDetail = {
+        boltRev: puzzle.boltRev,
+        cleared: run.cleared,
+        robots: run.robots,
+        total: run.total,
+        halls: run.halls,
+        hallCount: run.hallCount,
+        first: run.first,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeOneboltRun(answer).events.length,
+        claimedScore: decodeOneboltRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026): the deals and shots replayed on the stored seed at the stored level.
+    case "hitme": {
+      const replayStart = performance.now();
+      const run = replayHitmeRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.hitRev);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.killed;
+      score = run.score;
+      extraDetail = {
+        hitRev: puzzle.hitRev,
+        cleared: run.cleared,
+        killed: run.killed,
+        total: run.total,
+        goals: run.goals,
+        busts: run.busts,
+        lives: run.lives,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeHitmeRun(answer).events.length,
+        claimedScore: decodeHitmeRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
     // The Divide (divideRev 1, Joulz, 19 Dec 2026): the swipe log replayed on the stored seed at the stored level.
     case "divide": {
       const replayStart = performance.now();
@@ -2529,6 +2596,130 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeTouchdownRun(answer).events.length,
         claimedScore: decodeTouchdownRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Past Lives (Action, pastRev 1, 27 Dec 2026): the target log replayed on the stored seed and level.
+    case "pastlives": {
+      const replayStart = performance.now();
+      const run = replayPastRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.cells;
+      score = run.score;
+      extraDetail = {
+        pastRev: puzzle.pastRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        finished: run.finished,
+        livesDone: run.livesDone,
+        lives: run.lives,
+        cells: run.cells,
+        cellsDealt: run.cellsDealt,
+        shields: run.shields,
+        shieldsDealt: run.shieldsDealt,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodePastRun(answer).events.length,
+        claimedScore: decodePastRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Return to Sender (Action, senderRev 1, 27 Dec 2026): the well's log replayed on the stored seed and level.
+    case "sender": {
+      const replayStart = performance.now();
+      const run = replaySenderRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.sunk;
+      score = run.score;
+      extraDetail = {
+        senderRev: puzzle.senderRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        cleared: run.cleared,
+        waves: run.waves,
+        sunk: run.sunk,
+        returned: run.returned,
+        ships: run.ships,
+        domes: run.domes,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeSenderRun(answer).events.length,
+        claimedScore: decodeSenderRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Swallow the Sun (Retro, Dec 2026, swallowRev 1): the stick's log replayed on the stored seed and level.
+    case "swallow": {
+      const replayStart = performance.now();
+      const run = replaySwallowRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.sun;
+      correctCount = run.eaten;
+      score = run.score;
+      extraDetail = {
+        swallowRev: puzzle.swallowRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        sun: run.sun,
+        eaten: run.eaten,
+        worlds: run.worlds,
+        skims: run.skims,
+        bumps: run.bumps,
+        cause: run.cause,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeSwallowRun(answer).events.length,
+        claimedScore: decodeSwallowRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Flail (Retro, Dec 2026, flailRev 1): the drag log replayed on the stored seed and level.
+    case "flail": {
+      const replayStart = performance.now();
+      const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.killed;
+      score = run.score;
+      extraDetail = {
+        flailRev: puzzle.flailRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        cleared: run.cleared,
+        killed: run.killed,
+        total: run.total,
+        bigs: run.bigs,
+        bestSwing: run.bestSwing,
+        shields: run.shields,
+        maxShields: run.maxShields,
+        wave: run.wave,
+        cause: run.cause,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeFlailRun(answer).events.length,
+        claimedScore: decodeFlailRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;
@@ -3148,6 +3339,75 @@ function gradeUnderRev(
         parts: run.parts,
         // landingRev 2: the most planes in the air, the seconds with seven or more, and each near miss.
         ...(run.traffic ? { traffic: run.traffic } : {}),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // One Match (oneMatchRev 1, Dec 2026): the match and the loose bomb replayed against the stored boards; a win is 150 or more
+    // (docs/arcade-standard/onematch.md).
+    case "onematch": {
+      const replayStart = performance.now();
+      const run = replayOneMatchRun(puzzle, answer);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      if (arcadeDiag.replayMs > 500)
+        console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+      isCorrect = run.score >= WIN_SCORE;
+      correctCount = run.blown;
+      errors = run.of - run.blown;
+      score = run.score;
+      const sent = decodeOneMatchRun(answer);
+      extraDetail = {
+        oneMatchRev: puzzle.oneMatchRev,
+        level: puzzle.level,
+        blown: run.blown,
+        of: run.of,
+        sweeps: run.sweeps,
+        boardCount: run.boardCount,
+        board: run.board,
+        parts: run.parts,
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: sent.events.length,
+        claimedScore: sent.claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Tight Fit (tightFitRev 1, Dec 2026): the turns and charges replayed against the stored walls; a win is the end of the
+    // tunnel with a shield left (docs/arcade-standard/tightfit.md).
+    case "tightfit": {
+      const replayStart = performance.now();
+      const run = replayTightFitRun(puzzle, answer);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      if (arcadeDiag.replayMs > 500)
+        console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+      isCorrect = run.won;
+      correctCount = run.passed;
+      errors = run.met.length - run.passed;
+      score = run.score;
+      const sent = decodeTightFitRun(answer);
+      extraDetail = {
+        tightFitRev: puzzle.tightFitRev,
+        level: puzzle.level,
+        passed: run.passed,
+        neat: run.neat,
+        wallCount: run.wallCount,
+        shields: run.shields,
+        won: run.won,
+        met: run.met,
+        parts: run.parts,
         endedSeconds: run.endedSeconds,
         flagged: run.flagged,
         clientLag: run.clientLag,

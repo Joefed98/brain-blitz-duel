@@ -71,7 +71,11 @@ import { drawSnipArt } from "@/lib/arcade/snip.renderer";
 import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcade/snip";
 import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame } from "@/lib/arcade/touchdown.renderer";
+import { pastArtGame } from "@/lib/arcade/pastlives.renderer";
+import { senderArtGame } from "@/lib/arcade/sender.renderer";
 import { touchdownRevOf } from "@/lib/arcade/touchdown";
+import { flailArtGame } from "@/lib/arcade/flail.renderer";
+import { swallowArtGame } from "@/lib/arcade/swallow.renderer";
 import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
 import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
 import { stampedeArtGame } from "@/lib/arcade/stampede.renderer";
@@ -81,11 +85,18 @@ import { drawGoldrush2 } from "@/lib/arcade/goldrush2.renderer";
 import { CB_WORLD_H, CB_WORLD_W, chargebankArtGame } from "@/lib/arcade/chargebank.renderer";
 import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.renderer";
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
+import { HM_H, HM_W } from "@/lib/arcade/hitme";
+import { hitmeArtGame } from "@/lib/arcade/hitme.renderer";
+import { OB_H, OB_W } from "@/lib/arcade/onebolt";
+import { oneboltArtGame } from "@/lib/arcade/onebolt.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
 import { bringdownRevealArt } from "@/lib/arcade/bringdown.renderer";
 import { FR_H, FR_W } from "@/lib/arcade/fragile";
 import { drawFragile } from "@/lib/arcade/fragile.renderer";
 import { LL_H, LL_W } from "@/lib/arcade/landing";
+import { OM_H, OM_W } from "@/lib/arcade/onematchView";
+import { drawOneMatch } from "@/lib/arcade/onematch.renderer";
+import { drawTightFit, TF_H, TF_W } from "@/lib/arcade/tightfit.renderer";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
 import { whackArtGame } from "@/lib/arcade/whack.renderer";
@@ -159,6 +170,10 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   slice: () => sliceArtGame.draw as Draw,
   reactor: () => reactorArtGame.draw as Draw,
   touchdown: (p) => touchdownArtGame(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))).draw as Draw,
+  pastlives: (p) => pastArtGame(levelOfPuzzle(p)).draw as Draw,
+  sender: (p) => senderArtGame(levelOfPuzzle(p)).draw as Draw,
+  swallow: (p) => swallowArtGame(levelOfPuzzle(p)).draw as Draw,
+  flail: (p) => flailArtGame(levelOfPuzzle(p)).draw as Draw,
   downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
   stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
@@ -203,12 +218,16 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
   const gold = "#F2C75C";
   if (puzzle.type === "chargebank") return at(CB_WORLD_W, CB_WORLD_H, gold, chargebankArtGame(levelOfPuzzle(puzzle), puzzle.bankRev).draw as Draw);
   if (puzzle.type === "circuit") return at(CT_WORLD_W, CT_WORLD_H, gold, circuitArtGame(undefined, levelOfPuzzle(puzzle), puzzle.circuitRev).draw as Draw);
+  if (puzzle.type === "onebolt") return at(OB_W, OB_H, gold, oneboltArtGame(levelOfPuzzle(puzzle), puzzle.boltRev).draw as Draw);
+  if (puzzle.type === "hitme") return at(HM_W, HM_H, gold, hitmeArtGame(levelOfPuzzle(puzzle), puzzle.hitRev).draw as Draw);
   if (puzzle.type === "divide") {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);
   }
   if (puzzle.type === "fragile") return at(FR_W, FR_H, gold, (ctx, state, size) => drawFragile(ctx, state, size));
   if (puzzle.type === "landing") return at(LL_W, LL_H, gold, (ctx, state) => drawLanding(ctx, state));
+  if (puzzle.type === "onematch") return at(OM_W, OM_H, gold, (ctx, state) => drawOneMatch(ctx, state));
+  if (puzzle.type === "tightfit") return at(TF_W, TF_H, gold, (ctx, state) => drawTightFit(ctx, state));
   return null;
 }
 

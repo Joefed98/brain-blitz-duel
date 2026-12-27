@@ -21,12 +21,16 @@ import { pacedRun } from "./circuit2-lib";
 import { cupsKitLog } from "./cups-kits";
 import { deepRun } from "./divide2-lib";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
+import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveBolt } from "./onebolt-lib";
 import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
 import { nightshiftOracleRun } from "./nightshift-oracle";
 import { OP_PROOF_STYLES, crossingRunString } from "./outpost-crossing-deal";
+import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
 import { opFull, playCrossing } from "./outpost-crossing-player";
 import { puckRushOracleRun } from "./puckrush-oracle";
+import { tightFitLog, tightFitPhoneRun } from "./tightfit-run";
 import { provedRun } from "./reactor2-lib";
 import { playRummyKit } from "./rummy-kits";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
@@ -42,6 +46,11 @@ import { stormThreeRun } from "./storm-oracle";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
+import { pastOracleRun } from "./pastlives-oracle";
+import { senderOracleRun } from "./sender-oracle";
+import { flailProof, swallowProof } from "./space-runs";
+import { flailThroughServer } from "./flail-deal";
+import { swallowThroughServer } from "./swallow-deal";
 import { vertigoDragProof } from "./vertigo-drag-deal";
 import { thiefKitLog } from "./wordthief-kits";
 
@@ -71,6 +80,10 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   fragile: (p) => run(fragileOracle(p.seed, "normal")!.raw),
   bringdown: (p) => run(bringdownOracle(p.seed, "normal")!.raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
+  pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal").answer),
+  sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal").answer),
+  swallow: (p) => run(swallowThroughServer(p.seed, "normal", swallowProof(p.seed)).raw),
+  flail: (p) => run(flailThroughServer(p.seed, "normal", flailProof(p.seed)).raw),
   reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
     const deal = opCrossingDeal(p.seed, "normal");
@@ -91,7 +104,11 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   chargebank: (p) => run(steadyRun(p.seed, "normal").raw),
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
+  onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),
+  tightfit: (p) => run(tightFitPhoneRun(p, tightFitLog(p, 12)).answer),
   divide: (p) => run(deepRun(p.seed, "normal").raw),
+  onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
+  hitme: (p) => run(proveHit(p.seed, "normal").raw),
   freekick: (p) => sports("freekick", p),
 
   /* puzzles: the best player, and a careful one with a slip */

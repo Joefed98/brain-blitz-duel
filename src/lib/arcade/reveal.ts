@@ -253,6 +253,19 @@ const BUILDERS: Record<string, Builder> = {
   // Fragile and Bring It Down (27 Dec 2026): the core on the axis, the other parts as tiles; four broken globes is a crash.
   fragile: (r, s) => ({ ...sportsBuilder("Banked points", (q) => b(q, "won"))(r, s), ...(n(r, "broken") >= 4 ? { outcome: "crash" as const } : {}) }),
   bringdown: sportsBuilder("Tower points", (r) => b(r, "won")),
+  // Past Lives (27 Dec 2026): the cells on the axis, shields and speed as tiles; running out of shields is a crash.
+  pastlives: (r, s) => {
+    const data = sportsBuilder("Cell points", (q) => b(q, "finished"))(r, s);
+    return n(r, "shields") === 0 ? { ...data, outcome: "crash" } : data;
+  },
+  // Return to Sender (27 Dec 2026): the ships on the axis, to sender and the city as tiles; the city falling is a crash.
+  sender: (r, s) => {
+    const data = sportsBuilder("Ship points", (q) => b(q, "cleared"))(r, s);
+    return n(r, "domes") === 0 ? { ...data, outcome: "crash" } : data;
+  },
+  // Swallow the Sun and Flail (Dec 2026): the core on the axis, the other parts as tiles.
+  swallow: sportsBuilder("World points", (r) => b(r, "sun")),
+  flail: sportsBuilder("Wreck points", (r) => b(r, "cleared")),
   // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
   reactor: (r, s) => {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);
@@ -672,6 +685,23 @@ const BUILDERS: Record<string, Builder> = {
       { label: "Flown", value: b(r, "crashed") ? sec(n(r, "endedSeconds")) : "75 s" },
     ],
     outcome: b(r, "crashed") ? "crash" : "time",
+  }),
+  // One Match and Tight Fit (Dec 2026; the lines come from the standard's parts).
+  onematch: (r, s) => ({
+    axis: { value: n(r, "blown"), max: n(r, "of"), label: "Bombs" },
+    lines: [`${n(r, "blown")} of ${n(r, "of")} bombs → ${s}`],
+    tiles: [{ label: "Boards cleared", value: `${n(r, "sweeps")} / ${n(r, "boardCount")}` }],
+    outcome: n(r, "blown") >= n(r, "of") ? "finish" : "time",
+  }),
+  tightfit: (r, s) => ({
+    axis: { value: n(r, "passed"), max: n(r, "wallCount"), label: "Walls" },
+    lines: [`${n(r, "passed")} of ${n(r, "wallCount")} walls → ${s}`],
+    tiles: [
+      { label: "Fewest turns", value: String(n(r, "neat")) },
+      { label: "Shields left", value: String(n(r, "shields")) },
+      { label: "Time", value: sec(n(r, "endedSeconds")) },
+    ],
+    outcome: b(r, "won") ? "finish" : "crash",
   }),
   // The run carries no stamp of its own: its state does.
   mahjong: (r, s) => (mahjongBridged((r["state"] as MahjongState | undefined)?.rev) ? mahjongBridges6(r, r["state"] as MahjongState, s) : {

@@ -1,0 +1,65 @@
+/**
+ * Return to Sender's round plumbing (senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): the phone sends its hold and
+ * lift log; the server replays it on the STORED seed (from the level's proved deal, senderDeal.server.ts) at the stored level
+ * and keeps its own score (makeArcadeRun).
+ */
+import type { Level } from "@/lib/levels/levels";
+import { LEVELS } from "@/lib/levels/levels";
+import { SENDER_CHECKPOINT_INTERVAL, SENDER_CHECKPOINT_KEYS, SENDER_REV, senderCheckpoint, senderDomesUp, senderGameFor, senderLevelOf, senderStdParts, type SenderCheckpoint, type SenderState } from "@/lib/arcade/sender";
+import type { StdPart } from "@/lib/arcade/arcadeStandard";
+import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
+import type { SenderPuzzleData } from "./types";
+
+export type { SenderPuzzleData } from "./types";
+export { SENDER_TIME_MS } from "./types";
+
+/** A stored puzzle read as Return to Sender's, or null. */
+export function senderDealOf(puzzle: unknown): SenderPuzzleData | null {
+  if (!puzzle || typeof puzzle !== "object") return null;
+  const p = puzzle as Record<string, unknown>;
+  if (p["type"] !== "sender" || !Number.isInteger(p["seed"]) || p["senderRev"] !== SENDER_REV) return null;
+  const level = p["level"];
+  if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
+  return p as unknown as SenderPuzzleData;
+}
+
+const runs = new Map<Level, ReturnType<typeof makeArcadeRun<SenderState, SenderCheckpoint>>>();
+function runFor(level?: Level | null) {
+  const lv = senderLevelOf(level);
+  let r = runs.get(lv);
+  if (!r) {
+    r = makeArcadeRun<SenderState, SenderCheckpoint>({ tag: "sender", game: senderGameFor(lv), checkpoint: senderCheckpoint, keys: SENDER_CHECKPOINT_KEYS, interval: SENDER_CHECKPOINT_INTERVAL });
+    runs.set(lv, r);
+  }
+  return r;
+}
+
+export const encodeSenderRun = runFor("normal").encode;
+export const decodeSenderRun = runFor("normal").decode;
+
+export interface SenderResult extends FlatReplay<SenderState, SenderCheckpoint> {
+  cleared: boolean;
+  /** Waves cleared, of six. */
+  waves: number;
+  sunk: number;
+  returned: number;
+  ships: number;
+  domes: number;
+  parts: StdPart[];
+}
+
+/** The single place a Return to Sender score is worked out. `observe` (display only) sees every state the replay steps to. */
+export function replaySenderRun(seed: number, raw: string, level?: Level | null, observe?: (state: SenderState) => void): SenderResult {
+  const r = runFor(level).replay(seed, raw, observe);
+  const s = r.state;
+  return {
+    ...r,
+    cleared: s.ended === 1,
+    waves: s.ended === 1 ? s.plan.waves.length : Math.max(0, s.ships.length ? s.wave : s.wave + 1),
+    sunk: s.sunk,
+    returned: s.returned,
+    ships: s.plan.ships,
+    domes: senderDomesUp(s.domes),
+    parts: senderStdParts(s) ?? [],
+  };
+}

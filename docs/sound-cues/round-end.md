@@ -84,6 +84,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `divide.finish.win` | The Divide: its win finish begins | silent until recorded | 3 s |
 | `divide.finish.loss` | The Divide: its loss finish begins | silent until recorded | 3 s |
 | `divide.box` | The Divide: its performance box arrives | silent until recorded | 0.6 s |
+| `onebolt.finish.win` | One Bolt: its win finish begins | silent until recorded | 3 s |
+| `onebolt.finish.loss` | One Bolt: its loss finish begins | silent until recorded | 3 s |
+| `onebolt.box` | One Bolt: its performance box arrives | silent until recorded | 0.6 s |
+| `hitme.finish.win` | Hit Me: its win finish begins | silent until recorded | 3 s |
+| `hitme.finish.loss` | Hit Me: its loss finish begins | silent until recorded | 3 s |
+| `hitme.box` | Hit Me: its performance box arrives | silent until recorded | 0.6 s |
 | `downhill.finish.win` | Downhill: its win finish begins | silent until recorded | 3 s |
 | `downhill.finish.loss` | Downhill: its loss finish begins | silent until recorded | 3 s |
 | `downhill.box` | Downhill: its performance box arrives | silent until recorded | 0.6 s |
@@ -135,6 +141,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `landing.finish.win` | Landing Lights: its win finish begins | silent until recorded | 3 s |
 | `landing.finish.loss` | Landing Lights: its loss finish begins | silent until recorded | 3 s |
 | `landing.box` | Landing Lights: its performance box arrives | silent until recorded | 0.6 s |
+| `onematch.finish.win` | One Match: its win finish begins | silent until recorded | 3 s |
+| `onematch.finish.loss` | One Match: its loss finish begins | silent until recorded | 3 s |
+| `onematch.box` | One Match: its performance box arrives | silent until recorded | 0.6 s |
+| `tightfit.finish.win` | Tight Fit: its win finish begins | silent until recorded | 3 s |
+| `tightfit.finish.loss` | Tight Fit: its loss finish begins | silent until recorded | 3 s |
+| `tightfit.box` | Tight Fit: its performance box arrives | silent until recorded | 0.6 s |
 | `laser.finish.win` | Lightbender: its win finish begins | silent until recorded | 3 s |
 | `laser.finish.loss` | Lightbender: its loss finish begins | silent until recorded | 3 s |
 | `laser.box` | Lightbender: its performance box arrives | silent until recorded | 0.6 s |
@@ -288,6 +300,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `bringdown.finish.win` | Bring It Down: its win finish begins | silent until recorded | 3 s |
 | `bringdown.finish.loss` | Bring It Down: its loss finish begins | silent until recorded | 3 s |
 | `bringdown.box` | Bring It Down: its performance box arrives | silent until recorded | 0.6 s |
+| `swallow.finish.win` | Swallow the Sun: its win finish begins | silent until recorded | 3.6 s |
+| `swallow.finish.loss` | Swallow the Sun: its loss finish begins | silent until recorded | 2.8 s |
+| `swallow.box` | Swallow the Sun: its performance box arrives | silent until recorded | 0.6 s |
+| `flail.finish.win` | Flail: its win finish begins | silent until recorded | 3.4 s |
+| `flail.finish.loss` | Flail: its loss finish begins | silent until recorded | 2.8 s |
+| `flail.box` | Flail: its performance box arrives | silent until recorded | 0.6 s |
 | `tower.finish.win` | Hanoi: its win finish begins | silent until recorded | 3 s |
 | `tower.finish.loss` | Hanoi: its loss finish begins | silent until recorded | 3 s |
 | `tower.box` | Hanoi: its performance box arrives | silent until recorded | 0.6 s |
@@ -336,3 +354,9 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `wordthief.finish.win` | Word Thief: its win finish begins | silent until recorded | 3 s |
 | `wordthief.finish.loss` | Word Thief: its loss finish begins | silent until recorded | 3 s |
 | `wordthief.box` | Word Thief: its performance box arrives | silent until recorded | 0.6 s |
+| `pastlives.finish.win` | Past Lives: its win finish begins | silent until recorded | 3 s |
+| `pastlives.finish.loss` | Past Lives: its loss finish begins | silent until recorded | 3 s |
+| `pastlives.box` | Past Lives: its performance box arrives | silent until recorded | 0.6 s |
+| `sender.finish.win` | Return to Sender: its win finish begins | silent until recorded | 3 s |
+| `sender.finish.loss` | Return to Sender: its loss finish begins | silent until recorded | 3 s |
+| `sender.box` | Return to Sender: its performance box arrives | silent until recorded | 0.6 s |

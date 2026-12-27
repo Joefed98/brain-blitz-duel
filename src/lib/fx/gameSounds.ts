@@ -100,6 +100,8 @@ import { DH_FLAT_VX, downhillTime, type DownhillState } from "@/lib/arcade/downh
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { rivalAt, slipstreamPlace, SS_LAP, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
 import { stormIsOut, stormStage, stormThreeOf, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_SWEEP, type StormState } from "@/lib/arcade/storm";
+import { type PastState } from "@/lib/arcade/pastlives";
+import { type SenderState } from "@/lib/arcade/sender";
 import { cbPhase, type CbState } from "@/lib/arcade/chargebank";
 import { ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, arBoardPoints } from "@/lib/arcade/ringer3";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
@@ -112,7 +114,11 @@ import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
+import { flailHot, type FlailState } from "@/lib/arcade/flail";
+import type { SwallowState } from "@/lib/arcade/swallow";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
+import { HM_EV, type HmState } from "@/lib/arcade/hitme";
+import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
 import type { OpState } from "@/lib/arcade/outpost";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -3414,6 +3420,71 @@ export function bringdownSounds(): GameSounds<BringdownState> {
 }
 
 /**
+ * Swallow the Sun (Retro, 27 Dec 2026): each world eaten, a rumble while a bigger one is peeled, a skim made good, a tear,
+ * and the end (the sun swallowed, or the hole gone). Library stand-ins until Joe's recordings (manifest.ts).
+ */
+export function swallowSounds(): GameSounds<SwallowState> {
+  let prev: SwallowState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("swallow", state);
+      loopCue("swallow.peel", running && !state.ended && state.skimming >= 0, state.full ? SURFACE_VOLUME : SURFACE_VOLUME * 0.5);
+      if (prev && state.tick > prev.tick) {
+        for (const e of state.events) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === "eat") effectCue("swallow.eat", 70);
+          else if (e.k === "skim") effectCue("swallow.skim");
+          else if (e.k === "tear" || e.k === "burn") { effectCue("swallow.tear", 200); feel("error"); }
+          else if (e.k === "sun") { effectCue("swallow.sun"); feel("celebrate"); }
+          else if (e.k === "gone") effectCue("swallow.gone");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("swallow.peel", false);
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Flail (Retro, 27 Dec 2026): the ball burning (a loop while it does), a wreck, a hit armour or a plate shrugs off, a twin
+ * going down and getting up, a mine, a hit on the boss, a big swing, a shield lost, a new wave (and a cold ball lit again) and the end. Library
+ * stand-ins until Joe's recordings (manifest.ts).
+ */
+export function flailSounds(): GameSounds<FlailState> {
+  let prev: FlailState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("flail", state);
+      loopCue("flail.burn", running && !state.ended && flailHot(state), SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const e of state.events) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === "kill") effectCue("flail.kill", 50);
+          else if (e.k === "clang" || e.k === "plate") effectCue("flail.clang", 120);
+          else if (e.k === "down") effectCue("flail.down");
+          else if (e.k === "up") effectCue("flail.up", 120);
+          else if (e.k === "blast") { effectCue("flail.blast"); feel("impact"); }
+          else if (e.k === "bossHit") { effectCue("flail.bossHit"); feel("impact"); }
+          else if (e.k === "big") { effectCue("flail.big"); feel("success"); }
+          else if (e.k === "hurt") { effectCue("flail.hurt", 200); feel("error"); }
+          else if (e.k === "wave" || e.k === "relit") effectCue("flail.wave");
+          else if (e.k === "win") { effectCue("flail.win"); feel("celebrate"); }
+          else if (e.k === "lost") effectCue("flail.lost");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("flail.burn", false);
+      prev = null;
+    },
+  };
+}
+
+/**
  * Touchdown (Retro, Dec 2026): the engine's burn (a loop while it burns), each landing (a clean one soft and central
  * louder), a crash, the tank running dry, a gust reaching the craft, the next pad, and the run won. Every slot is silent
  * until Joe's recordings (manifest.ts "Touchdown").
@@ -3447,6 +3518,90 @@ export function touchdownSounds(): GameSounds<TouchdownState> {
     },
     stop() {
       loopCue("touchdown.burn", false);
+      prev = null;
+    },
+  };
+}
+
+/** One Bolt (Action, 27 Dec 2026): the sim's own event list. Library sounds stand in until its slots have files. */
+export function oneboltSounds(): GameSounds<ObState> {
+  let prev: ObState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("onebolt", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const e of state.ev) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === OB_EV.launch) sfx("onebolt.launch", "arc_laser_beam", 0.5, 1.2);
+          else if (e.k === OB_EV.zap) sfx("onebolt.zap", "arc_marble_clink", 0.7, Math.min(1.7, 0.9 + e.n * 0.06), false, true);
+          else if (e.k === OB_EV.crack) sfx("onebolt.crack", "arc_crash", 0.6, 1.4);
+          else if (e.k === OB_EV.wall) sfx("onebolt.wall", "arc_bounce", 0.4, 0.8);
+          else if (e.k === OB_EV.post || e.k === OB_EV.glass) sfx("onebolt.post", "arc_bounce", 0.5, 1.25);
+          else if (e.k === OB_EV.steel) sfx("onebolt.steel", "arc_clank", 0.6);
+          else if (e.k === OB_EV.strike) sfx("onebolt.strike", "arc_blaster", 0.3, 1.3);
+          else if (e.k === OB_EV.fizzle && !state.ended) {
+            sfx("onebolt.fizzle", "arc_lose_life", 0.8);
+            feel("impact");
+          } else if (e.k === OB_EV.wired) {
+            sfx("onebolt.wired", "arc_fair_sting", 0.8);
+            feel("success");
+          } else if (e.k === OB_EV.blow) sfx("onebolt.blow", "arc_big_explode", 0.5, Math.min(1.5, 0.9 + e.n * 0.04), false, true);
+          else if (e.k === OB_EV.hall) sfx("onebolt.hall", "arc_fair_bell", 0.4);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("onebolt.won", "arc_retro_pickup", 0.9);
+        else {
+          sfx("onebolt.lost", "arc_lose_life", 0.9);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/** Hit Me (Cards & Board, 27 Dec 2026): the sim's own event list. Library sounds stand in until its slots have files. */
+export function hitmeSounds(): GameSounds<HmState> {
+  let prev: HmState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("hitme", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const e of state.ev) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === HM_EV.deal) sfx("hitme.deal", "arc_wood_knock", 0.45, 1.3);
+          else if (e.k === HM_EV.jam) {
+            sfx("hitme.jam", "arc_clank", 0.8, 0.8);
+            feel("error");
+          } else if (e.k === HM_EV.beam && e.n >= 4) sfx("hitme.twentyOne", "arc_gem_bomb", 0.8);
+          else if (e.k === HM_EV.beam && !state.ev.some((q) => q.t === e.t && q.k === HM_EV.natural)) sfx("hitme.fire", "arc_laser_beam", 0.6, 0.9 + e.n * 0.1);
+          else if (e.k === HM_EV.natural) {
+            sfx("hitme.allGuns", "arc_multiball", 0.9);
+            feel("success");
+          } else if (e.k === HM_EV.kill) sfx("hitme.kill", "arc_retro_explode", 0.55, 1.2 - e.n * 0.12, false, true);
+          else if (e.k === HM_EV.dent) sfx("hitme.dent", "arc_retro_hit", 0.5);
+          else if (e.k === HM_EV.shield) sfx("hitme.shield", "arc_shape_pop", 0.7);
+          else if (e.k === HM_EV.block) sfx("hitme.block", "arc_clank", 0.5, 1.3);
+          else if (e.k === HM_EV.land && !state.ended) {
+            sfx("hitme.land", "arc_lose_life", 0.9);
+            feel("impact");
+          } else if (e.k === HM_EV.pack) sfx("hitme.pack", "arc_marble_roll", 0.4);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("hitme.won", "arc_retro_pickup", 0.9);
+        else {
+          sfx("hitme.lost", "arc_big_explode", 0.9);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop() {
       prev = null;
     },
   };
@@ -3546,3 +3701,94 @@ export function outpostSounds(): GameSounds<OpState> {
 
 /* Pyramid, Golf Solitaire and Muggins (1 Nov 2026): the existing card and tile recordings (manifest slots of their own,
    files shared); Undo and Reset as Mahjong's (tick, zap). */
+
+/**
+ * Past Lives (Action, 27 Dec 2026; docs/sound-cues/pastlives.md): a cell (a step higher for each of this life's), a life lived
+ * and the ghosts setting off, a touch (with a haptic; the last shield has its own) and the run's end. Every slot is silent until
+ * it has a file; the library sound stands in.
+ */
+export function pastSounds(): GameSounds<PastState> {
+  let prev: PastState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("pastlives", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const m of state.moments) {
+          if (m.t <= prev.tick) continue;
+          if (m.k === "cell") sfx("pastlives.cell", "arc_pickup", 0.7, 0.92 + 0.07 * m.n);
+          else if (m.k === "life") {
+            sfx("pastlives.life", "combo", 0.75);
+            sfx("pastlives.ghost", "arc_retro_blip", 0.4, 0.7);
+          } else if (m.k === "touch") {
+            if (state.shields === 1) sfx("pastlives.lastShield", "arc_lose_life", 0.95, 0.85);
+            else sfx("pastlives.touch", "arc_lose_life", 0.85);
+            feel("impact");
+          }
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("pastlives.lived", "arc_retro_pickup", 0.9);
+        else {
+          sfx("pastlives.over", "arc_retro_explode", 0.85);
+          if (state.ended === 2) feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Return to Sender (Action, 27 Dec 2026; docs/sound-cues/sender.md): a ship's shot, the well opening, its hum while it holds, a
+ * missile caught and one that has become yours, the lift, a snap, a missile blowing the well up, a hit, armour, a ship going down
+ * (by its own missile it has its own), a dome cracking and falling, a wave and the run's end. Every slot is silent until it has a
+ * file; the library sound stands in.
+ */
+export function senderSounds(): GameSounds<SenderState> {
+  let prev: SenderState | null = null;
+  const yours = (s: SenderState) => s.missiles.reduce((n, m) => n + (m.yours ? 1 : 0), 0);
+  return {
+    frame(state, running) {
+      beginFrame("sender", state);
+      loopCue("sender.hold", running && state.well !== null && state.ended === 0, SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick && running) {
+        for (const m of state.moments) {
+          if (m.t <= prev.tick) continue;
+          if (m.k === "fire") sfx("sender.fire", "arc_retro_blip", 0.3, 0.7);
+          else if (m.k === "well") sfx("sender.open", "arc_retro_note", 0.45, 0.8);
+          else if (m.k === "catch") sfx("sender.catch", "arc_pickup", 0.6, 0.9);
+          else if (m.k === "lift") sfx("sender.lift", "arc_thruster", 0.6, 1.2);
+          else if (m.k === "snap") sfx("sender.snap", "arc_lose_life", 0.6, 1.1);
+          else if (m.k === "burst") {
+            sfx("sender.burst", "arc_retro_explode", 0.7, 1.1);
+            feel("impact");
+          } else if (m.k === "hit") sfx("sender.hit", "arc_retro_hit", 0.7);
+          else if (m.k === "armour") sfx("sender.armour", "arc_wood_knock", 0.6, 1.3);
+          else if (m.k === "sunk") {
+            if (m.own) sfx("sender.returnedSunk", "arc_retro_explode", 0.95);
+            else sfx("sender.sunk", "arc_retro_explode", 0.75, 1.15);
+          } else if (m.k === "crack") {
+            sfx("sender.dome", "arc_retro_hit", 0.85, 0.8);
+            feel("impact");
+          } else if (m.k === "dome") {
+            sfx("sender.domeDown", "arc_retro_explode", 1, 0.8);
+            feel("impact");
+          } else if (m.k === "wave") sfx("sender.wave", "arc_retro_note", 0.55, 1.2);
+        }
+        if (yours(state) > yours(prev)) sfx("sender.yours", "arc_retro_coin", 0.45);
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("sender.saved", "arc_retro_pickup", 0.95);
+        else sfx("sender.lost", "arc_retro_explode", 0.9, 0.85);
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("sender.hold", false);
+      prev = null;
+    },
+  };
+}

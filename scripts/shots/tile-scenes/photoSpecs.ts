@@ -163,7 +163,9 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   cups: { size: WIDE, settleMs: 200, cut: [130, 130, 600] },
   landing: { cut: [0, 436, 390] },
+  onematch: { at: 112, cut: [0, 222, 390] },
   // Pattern
+  tightfit: { at: 130, cut: [0, 320, 390] },
   unblock: { shot: "expert", cut: [58, 318, 325] },
   blockparty: {
     shot: "expert",
@@ -243,6 +245,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   touchdown: { shot: "win", at: 1600, cut: [40, 512, 220] },
   fragile: { shot: "tile", cut: [25, 112, 340] },
   bringdown: { shot: "expert", cut: [138, 404, 252] },
+  swallow: { shot: "win", at: 2640, cut: [98, 316, 278] },
+  flail: { shot: "win", at: 1175, cut: [84, 408, 252], patch: { "src/lib/arcade/flail.renderer.ts": [['spaceLabel(c, "Big swing",', 'spaceLabel(c, "",']] } },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
   beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
   snake: { shot: "win", at: 1400, cut: [128, 470, 250] },
@@ -253,6 +257,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   // Action
   swerve: { cut: [90, 420, 300] },
   skyline: { shot: "win", at: 900, cut: [48, 338, 290] },
+  pastlives: { shot: "win", at: 1700, cut: [40, 400, 330] },
+  sender: { shot: "win", at: 1500, cut: [60, 130, 330] },
   vertigo: { shot: "win", at: 420, size: SHORT, wide: true, cut: [0, 98, 562] },
   // The squad astride the line between two gates, a step from them.
   stampede: { shot: "win", at: 1130, size: SHORT, wide: true, cut: [140, 92, 356] },
@@ -287,6 +293,9 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [0, 0, 390], glow: "light",
   },
   divide: { shot: "win", at: 362, cut: [0, 440, 390] },
+  // One Bolt: the bolt about to strike a dome, its chain of robots behind it. Hit Me: a 21 going up a full lane, the guns and the cards under it.
+  onebolt: { shot: "win", at: 862, cut: [88, 200, 262] },
+  hitme: { shot: "tile", at: 2138, cut: [0, 262, 390] },
   // Sports
   bintoss: { shot: "win", at: 600, size: SHORT, cut: [215, 192, 240] },
   bullseye: { shot: "win", at: 600, size: TALL, cut: [70, 120, 560] },

@@ -24,6 +24,8 @@ import { GAME_GUIDE, GAME_GUIDE_LEVELS } from "../src/components/games/gameGuide
 import { chargebankGameOf } from "../src/lib/arcade/chargebank2";
 import { circuitGameFor } from "../src/lib/arcade/circuit";
 import { divideGameFor } from "../src/lib/arcade/divide";
+import { hitmeGameFor } from "../src/lib/arcade/hitme";
+import { oneboltGameFor } from "../src/lib/arcade/onebolt";
 import { downhillGameFor } from "../src/lib/arcade/downhill";
 import { dualGame } from "../src/lib/arcade/dual";
 import { goldrush2GameFor } from "../src/lib/arcade/goldrush2";
@@ -35,6 +37,10 @@ import { slipstreamGameFor } from "../src/lib/arcade/slipstream";
 import { stampedeGameFor } from "../src/lib/arcade/stampede";
 import { steadyGame } from "../src/lib/arcade/steady";
 import { touchdownGameFor } from "../src/lib/arcade/touchdown";
+import { pastGameFor } from "../src/lib/arcade/pastlives";
+import { senderGameFor } from "../src/lib/arcade/sender";
+import { swallowGameFor } from "../src/lib/arcade/swallow";
+import { flailGameFor } from "../src/lib/arcade/flail";
 import {
   isPlayable,
   isRetired,
@@ -103,6 +109,8 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   chargebank: (p) => chargebankGameOf(levelOfPuzzle(p), num(p, "bankRev")),
   circuit: (p) => circuitGameFor(levelOfPuzzle(p), num(p, "circuitRev")),
   divide: (p) => divideGameFor(levelOfPuzzle(p), num(p, "divideRev")),
+  onebolt: (p) => oneboltGameFor(levelOfPuzzle(p), num(p, "boltRev")),
+  hitme: (p) => hitmeGameFor(levelOfPuzzle(p), num(p, "hitRev")),
   downhill: (p) => downhillGameFor(levelOfPuzzle(p), num(p, "downhillRev")),
   dual: () => dualGame,
   goldrush: (p) => goldrush2GameFor(levelOfPuzzle(p), num(p, "goldrushRev") as 2 | 3),
@@ -118,6 +126,10 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   stampede: (p) => stampedeGameFor(levelOfPuzzle(p), num(p, "stampedeRev")),
   steady: () => steadyGame,
   touchdown: (p) => touchdownGameFor(levelOfPuzzle(p), num(p, "touchdownRev") as 1 | 2),
+  pastlives: (p) => pastGameFor(levelOfPuzzle(p)),
+  sender: (p) => senderGameFor(levelOfPuzzle(p)),
+  swallow: (p) => swallowGameFor(levelOfPuzzle(p)),
+  flail: (p) => flailGameFor(levelOfPuzzle(p)),
 };
 
 /** The round's start state, or null where no sim is known for it. */
