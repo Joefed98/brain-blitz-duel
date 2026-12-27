@@ -4,6 +4,8 @@ Mockups only, for Joe's view (27 Dec 2026). No app code; never merge. Open `inde
 
 Round two, one design for each feature from Joe's picks, is in `round-2/`. Joe passed it on 27 Dec 2026; the list of games under Career is the part to build first.
 
+**The final set is in `final/`**: round two with the parts Joe chose from Codex's second opinion, and the facts for the build. Start there.
+
 | Feature | A | B | Suggested |
 |---|---|---|---|
 | Seasons | The emblem: a season plate, a stud for every ten Ranked wins, struck on the last day | The story: the season as a climb, then five recap cards | A, with B's last card behind Share |

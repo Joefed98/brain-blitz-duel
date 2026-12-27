@@ -1,5 +1,7 @@
 # Ranked features, round two
 
+> Replaced by [`final/`](../final/README.md) where the two differ. The daily trial is undecided again, and a shared clip hides the opponent by default.
+
 Joe's picks from round one, drawn as one design for each feature. **Passed by Joe on 27 Dec 2026**, with three Mastery changes since made (below). Mockups only; never merge. Open `index.html`.
 
 **Build first: the list of games under Career** (the career page's Games tab, pictures `3d` and `3b`). It needs no new table.

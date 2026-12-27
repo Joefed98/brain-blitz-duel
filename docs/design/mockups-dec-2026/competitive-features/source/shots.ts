@@ -1,5 +1,5 @@
 /**
- * Draws the pictures: bun shots.ts <origin> <out dir> [filter…] [--round=2] [--at=390x844,375x667] [--scale=2]
+ * Draws the pictures: bun shots.ts <origin> <out dir> [filter…] [--round=2|final] [--at=390x844,375x667] [--scale=2]
  * Each job opens the app's own page (Home, Compete or You from the tabs build, or a bare one), then mounts a mockup page.
  * Reports text under 10 px, cut text, "…" and anything wider than the screen.
  */
@@ -9,8 +9,8 @@ import { fixThemeClock, openThemeScreen, type ThemeScreen } from "../../../../..
 import { BASES, JOBS as ONE } from "./jobs";
 const args = process.argv.slice(2), opt = (k: string) => args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const [origin, out, ...filters] = args.filter((a) => !a.startsWith("--")) as [string, string, ...string[]];
-const two = opt("round") === "2", MOUNT = `/docs/design/mockups-dec-2026/competitive-features/${two ? "round-2/" : ""}source/mount.tsx`;
-const JOBS = two ? (await import("../round-2/source/jobs")).JOBS : ONE;
+const set = ({ "2": "round-2/", final: "final/" } as Record<string, string>)[opt("round") ?? ""] ?? "", MOUNT = `/docs/design/mockups-dec-2026/competitive-features/${set}source/mount.tsx`;
+const JOBS: typeof ONE = set ? (await import(`../${set}source/jobs`)).JOBS : ONE;
 const sizes = (opt("at") ?? "390x844").split(","), scale = Number(opt("scale") ?? 2);
 mkdirSync(out, { recursive: true }); fixThemeClock();
 const b = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
