@@ -325,7 +325,7 @@ function gearIntroLine(puzzle: PuzzleData): string | null {
   if (!deal || deal.level === "normal") return null;
   const t = gearTrainOf(deal);
   const pins = t.rings.filter(([k]) => k === "P").length;
-  return `${t.rings.length} rings${pins ? `, ${pins} pinion${pins === 1 ? "" : "s"}` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
+  return `${t.rings.length} rings${pins ? `, ${pins} small` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
 }
 
 /** Stage 12's puzzle finish (ringsRev 5): jewels placed on their marks, "3 of 4 jewels placed" (24 characters at most). Display only. */
