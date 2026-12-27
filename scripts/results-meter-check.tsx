@@ -406,7 +406,7 @@ for (const [args, want] of lines) check(meterLine(...args) === want, `meterLine(
   const css = readFileSync("src/components/results/results.css", "utf8");
   check(/\.jz-reel \{[^}]*white-space: nowrap/.test(css) && !/\.jz-reel[^{]*\{[^}]*text-overflow/.test(css), "one line, never cut with …");
   check(/function TierReel[\s\S]*REEL_MIN_PX = 10|REEL_MIN_PX = 10/.test(readFileSync("src/components/results/TierReel.tsx", "utf8")), "never under 10 px");
-  check(REEL_TICK_SLOT in SOUND_MANIFEST && (SOUND_MANIFEST as Record<string, { url: string | null }>)[REEL_TICK_SLOT]!.url === null, "the reel's tick is a silent slot until Joe records it");
+  check(REEL_TICK_SLOT in SOUND_MANIFEST && (SOUND_MANIFEST as Record<string, { url: string | null }>)[REEL_TICK_SLOT]!.url === "/sounds/shared.tier.reel.mp3", "the reel's tick plays the file Joe picked (26 Dec 2026)");
 }
 
 if (failures.length) {
