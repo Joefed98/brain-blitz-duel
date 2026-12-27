@@ -13,7 +13,7 @@ and frosted glass. The mock-up's dark navy steel hall is replaced in every pictu
    arches hung with icicles, and shafts of daylight. The fans are round windows with a snowflake.
 2. **The globes are jewel glass** (cobalt, violet, magenta, emerald) with a deep rim, a white body and a shadow behind each, because
    added light does not show on a pale ground. A gold one is solid amber with a gold haze.
-3. **The spikes are deep blue ice over snow,** with the red line under them; the stand and the crates are white.
+3. **The spikes are deep blue ice over snow,** with the red line under them; the stand is white and the crates below it lie in blue shade.
 4. The ring is still gold, held by dark blue clamps on a blue rail.
 5. The top row sits on a band of deep ice, so its marks are as plain as they were on the dark hall.
 

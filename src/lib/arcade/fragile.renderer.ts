@@ -94,6 +94,17 @@ function drawHall(ctx: CanvasRenderingContext2D, v: FragileView): void {
       ctx.restore();
     }
   }
+  // Below the play area the crates stand in the trough's blue shade, deeper towards the bottom: nothing down there competes with
+  // the globes, and no slat makes a hard step where the play area's canvas ends (arcade-fill-check).
+  if (v.bottom > FR_H) {
+    const shade = ctx.createLinearGradient(0, FR_H - 6, 0, FR_H + 134);
+    shade.addColorStop(0, "rgba(28,104,154,0)");
+    shade.addColorStop(6 / 140, "rgba(28,104,154,0.62)");
+    shade.addColorStop(0.3, "rgba(26,98,148,0.54)");
+    shade.addColorStop(1, "rgba(18,78,124,0.8)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(v.left, FR_H - 6, v.right - v.left, v.bottom - FR_H + 6);
+  }
 }
 
 /** The rail across the hall, open where the ring is. */
