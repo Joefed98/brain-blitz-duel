@@ -62,8 +62,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     label: "Cards & Board",
     colour: "#FF5C93",
     glow: false,
-    // Minefield moved to Logic on 13 Nov 2026 (Joe's decision).
-    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins", "rummy"],
+    // Minefield moved to Logic on 13 Nov 2026 (Joe's decision). Hit Me (hitRev 1) joined on 27 Dec 2026.
+    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins", "rummy", "hitme"],
   },
   {
     id: "action",
@@ -74,7 +74,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // (bastionRev 2, 1 Nov 2026), High Rise (back from Strategy, 3 Nov 2026), Orbit (from Retro, 3 Nov 2026: its HUD
     // takes Action's pills, not the pixel font).
     // takes Action's pills, not the pixel font). Swerve came back here on swerveRev 2 (18 Dec 2026, the rock field).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve", "stampede"],
+    // One Bolt (boltRev 1) joined on 27 Dec 2026.
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve", "stampede", "onebolt"],
   },
   {
     id: "strategy",

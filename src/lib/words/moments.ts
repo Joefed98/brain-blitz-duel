@@ -87,6 +87,8 @@ export const PERFECT_MOMENTS = {
   touchdown: { name: "Soft & central", kept: false },
   bringdown: { name: "One charge each", kept: false },
   divide: { name: "Chain ×3", kept: true },
+  onebolt: { name: "First bolt", kept: true },
+  hitme: { name: "Two-card 21", kept: true },
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },
   snake: { name: "Full circle", kept: false },

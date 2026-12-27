@@ -490,6 +490,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("divide", "Land grab", "Reach the land target without a cut trail.", "C", "clean", false, all(f("won", "eq", 1), f("cuts", "eq", 0))),
   ch("divide", "Beacon hill", "Enclose all three gold beacons.", "C", "fullset", false, all(f("beacons", "gte", 3))),
   ch("divide", "Divide and conquer", "Reach the land target on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
+  // One Bolt (27 Dec 2026): robots 130, first bolt 40, speed 30.
+  ch("onebolt", "Short circuit", "Blow up every hall.", "C", "finish", false, all(f("cleared", "eq", 1))),
+  ch("onebolt", "First strike", "Clear 4 halls with their first bolt.", "C", "clean", false, all(f("first", "gte", 4))),
+  ch("onebolt", "Live wire", "Blow up every hall on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
   // The Reactor (24 Dec 2026): electricity 100, systems 60, emergencies 25, no meltdown 15.
   ch("reactor", "Cool running", "Reach the buzzer without a meltdown.", "C", "finish", false, all(f("finished", "eq", 1), f("meltdown", "lt", 1))),
   ch("reactor", "All quiet", "Clear every alarm first try.", "C", "clean", false, all(f("cleanAlarms", "gte", "@alarms"), f("alarms", "gte", 1))),
@@ -667,6 +671,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("rummy", "Down and out", "Go out with all seven cards combined.", "C", "finish", false, all(f("out", "eq", 1), f("melded", "gte", 7))),
   ch("rummy", "Beat the deal", "Go out within the deal’s par in turns.", "C", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
   ch("rummy", "Melding mind", "Go out within par on Hard.", "H", "par", false, all(f("out", "eq", 1), f("turns", "lte", "@par"))),
+  // Hit Me (27 Dec 2026): ships 90, twenty-ones 90, unhurt 20.
+  ch("hitme", "Hold the table", "Deal with every ship and keep all 3 lives.", "C", "clean", false, all(f("cleared", "eq", 1), f("lives", "gte", 3))),
+  ch("hitme", "Card counter", "Shoot down 26 ships with hands of 21.", "C", "maxout", false, all(f("part_goals", "gte", 90))),
+  ch("hitme", "Last card standing", "Deal with every ship on Expert.", "E", "finish", false, all(f("cleared", "eq", 1))),
 
   /* ================================================================ Strategy */
   // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade

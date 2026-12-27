@@ -172,6 +172,8 @@ import {
   STAMPEDE_TIME_MS,
   TOUCHDOWN_TIME_MS,
   DIVIDE_TIME_MS,
+  HITME_TIME_MS,
+  ONEBOLT_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
 } from "./types";
@@ -232,6 +234,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   fragile: FRAGILE_TIME_MS,
   bringdown: BRINGDOWN_TIME_MS,
   divide: DIVIDE_TIME_MS,
+  onebolt: ONEBOLT_TIME_MS,
+  hitme: HITME_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
@@ -1551,6 +1555,22 @@ const circuitSummary: SummaryBuilder = (result) => {
     detail: [`${n("circuitRev") >= 2 ? "" : `${n("odFresh")} in overdrive, `}${burns ? `${burns} burn-out${burns === 1 ? "" : "s"}` : "no burn-outs"}`],
   };
 };
+const oneboltSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("robots")} of ${n("total")} robots, ${n("halls")} of ${n("hallCount")} halls blown`,
+    detail: [`${n("first")} hall${n("first") === 1 ? "" : "s"} on the first bolt`],
+  };
+};
+
+const hitmeSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("killed")} of ${n("total")} ships, ${n("by21")} by a 21`,
+    detail: [`${n("lives")} ${n("lives") === 1 ? "life" : "lives"} left, ${n("busts")} jam${n("busts") === 1 ? "" : "s"}`],
+  };
+};
+
 const divideSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   const cuts = n("cuts");
@@ -2671,6 +2691,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fragile: fragileSummary,
   bringdown: bringdownSummary,
   divide: divideSummary,
+  onebolt: oneboltSummary,
+  hitme: hitmeSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
   minigolf: minigolfSummary,
@@ -2819,6 +2841,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fragile: () => null,
   bringdown: () => null,
   divide: () => null,
+  onebolt: () => null,
+  hitme: () => null,
   reactor: () => null,
   outpost: () => null,
   minigolf: () => null,

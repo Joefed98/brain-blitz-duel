@@ -84,6 +84,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `divide.finish.win` | The Divide: its win finish begins | silent until recorded | 3 s |
 | `divide.finish.loss` | The Divide: its loss finish begins | silent until recorded | 3 s |
 | `divide.box` | The Divide: its performance box arrives | silent until recorded | 0.6 s |
+| `onebolt.finish.win` | One Bolt: its win finish begins | silent until recorded | 3 s |
+| `onebolt.finish.loss` | One Bolt: its loss finish begins | silent until recorded | 3 s |
+| `onebolt.box` | One Bolt: its performance box arrives | silent until recorded | 0.6 s |
+| `hitme.finish.win` | Hit Me: its win finish begins | silent until recorded | 3 s |
+| `hitme.finish.loss` | Hit Me: its loss finish begins | silent until recorded | 3 s |
+| `hitme.box` | Hit Me: its performance box arrives | silent until recorded | 0.6 s |
 | `downhill.finish.win` | Downhill: its win finish begins | silent until recorded | 3 s |
 | `downhill.finish.loss` | Downhill: its loss finish begins | silent until recorded | 3 s |
 | `downhill.box` | Downhill: its performance box arrives | silent until recorded | 0.6 s |

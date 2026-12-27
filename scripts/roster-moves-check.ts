@@ -40,6 +40,7 @@ ok(["blowfirst", "stampede"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleTyp
 // Fragile and Bring It Down (Joe, 27 Dec 2026): new games, practice only for now.
 ok(["fragile", "bringdown"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Fragile and Bring It Down are practice only");
 ok(["onematch", "tightfit"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Match and Tight Fit, new on 27 Dec 2026, start practice only");
+ok(["onebolt", "hitme"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "One Bolt and Hit Me are practice only (27 Dec 2026)");
 ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
 
 const seen = new Set<PuzzleType>();

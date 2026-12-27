@@ -129,6 +129,8 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   slipstream: "none",
   stampede: "none",
   storm: "none",
+  onebolt: "none",
+  hitme: "none",
   swerve: "none",
   touchdown: "none",
   fragile: "none",

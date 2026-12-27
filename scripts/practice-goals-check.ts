@@ -145,17 +145,18 @@ check(!/STAR_THRESHOLDS|function starsFor|function starsOf|function starTotal|fu
 // active games with 2 to 4 each.
 // 27 Dec 2026 (standing pre-approval, counts that follow from adding a game): three each for Who Blows First and Stampede, 341 → 347.
 // Joe, 24 Dec 2026: 68 challenges for the 23 December games, the four held games back in the pool, Flash retired (its three Classic ones hidden).
+// 27 Dec 2026: One Bolt's and Hit Me's three each (two Classic, one Expert, no coins), 359 → 365 challenges, 126 → 128 games.
 // 27 Dec 2026: One Match's and Tight Fit's three each (two Classic, one Expert, no coins), 353 → 359 challenges, 124 → 126 games.
 // 27 Dec 2026: Fragile's and Bring It Down's three each (two Classic, one Hard), 341 → 347 challenges, 120 → 122 games.
-check(PRACTICE_CHALLENGES.length === 359, `359 challenges (got ${PRACTICE_CHALLENGES.length})`);
-check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 295, "295 Classic challenges");
+check(PRACTICE_CHALLENGES.length === 365, `365 challenges (got ${PRACTICE_CHALLENGES.length})`);
+check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 299, "299 Classic challenges");
 // Changed with Joe's approval, 13 Nov 2026: the 22 Classic challenges on the nine retired games are hidden (217 → 195 live).
-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 266 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 266 Classic ones on live games are live; Hard and Expert wait");
-check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 45 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 19, "45 Hard and 19 Expert");
+check(PRACTICE_CHALLENGES.filter(challengeLive).length === 270 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 270 Classic ones on live games are live; Hard and Expert wait");
+check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 45 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 21, "45 Hard and 21 Expert");
 const games = [...new Set(PRACTICE_CHALLENGES.map((c) => c.type))];
 // Changed with Joe's approval, 13 Nov 2026: retired games' challenges are kept hidden, not deleted (Joe's rule, 13 Nov), so the catalogue still covers the
 // same 92 games; every live game has its challenges.
-check(games.length === 126, `the catalogue's 126 games (got ${games.length})`);
+check(games.length === 128, `the catalogue's 128 games (got ${games.length})`);
 check(ACTIVE_PUZZLE_TYPES.every((t) => games.includes(t)), "every live game has challenges");
 check(new Set(PRACTICE_CHALLENGES.map((c) => c.id)).size === PRACTICE_CHALLENGES.length, "challenge ids are unique");
 check(new Set(PRACTICE_CHALLENGES.map((c) => c.name)).size === PRACTICE_CHALLENGES.length, "challenge names are unique");
@@ -276,8 +277,8 @@ const coinsOf = (level: string, coins: number) => PRACTICE_CHALLENGES.filter((c)
 check(coinsOf("classic", 100) === 18 && coinsOf("classic", 250) === 0, `18 Classic challenges at 100 coins (got ${coinsOf("classic", 100)})`);
 check(coinsOf("hard", 100) === 20 && coinsOf("hard", 250) === 0, `20 Hard challenges at 100 coins (got ${coinsOf("hard", 100)})`);
 check(coinsOf("expert", 250) === 11 && coinsOf("expert", 100) === 0, `11 Expert challenges at 250 coins (got ${coinsOf("expert", 250)})`);
-check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).length === 359 - 18 - 20 - 11, "no coins on the other 310");
-check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).every((c) => c.reward === ""), "no reward on the other 310");
+check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).length === 365 - 18 - 20 - 11, "no coins on the other 316");
+check(PRACTICE_CHALLENGES.filter((c) => c.coins === 0).every((c) => c.reward === ""), "no reward on the other 316");
 
 /* ------------------------------------------------------------------ 4. progress from recorded results */
 /** An arcade run's stored extra: its parts through the real reveal-line writer. */
@@ -439,7 +440,7 @@ for (const file of walk("src")) {
 /* ------------------------------------------------------------------ 7. the full catalogue's numbers */
 const report = await numbersReport();
 for (const r of report.results) check(r.ok, r.label);
-check(report.challenges === 359, `the numbers check covers all 359 challenges (got ${report.challenges})`);
+check(report.challenges === 365, `the numbers check covers all 365 challenges (got ${report.challenges})`);
 
 if (failures.length) {
   for (const m of failures) console.log(`FAIL ${m}`);

@@ -33,6 +33,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   // 27 Dec 2026 (follows from adding the games).
   fragile: "fragile", bringdown: "bringdown",
   onematch: "onematch", tightfit: "tightfit",
+  onebolt: "onebolt", hitme: "hitme",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   landing: "the night field runs on past the airfield",
@@ -45,6 +46,8 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   fragile: "the world fills its slot; the ice hall and the crates run on past it",
   bringdown: "the world fills its slot; the dusk city runs on past it",
   divide: "the board's night and ghost circuitry run on past its frame",
+  onebolt: "the hall's deck and its cables run on past the hall",
+  hitme: "the card table runs on to the screen's edges",
   storm: "its own scene, painted past the world (stormScene)",
   chargebank: "its own scene, painted past the world (chargeBankScene)",
   circuit: "its own scene, painted past the world (circuitScene)",

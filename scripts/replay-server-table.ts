@@ -70,6 +70,8 @@ import { replayCircuitRun } from "../src/lib/duel/circuit";
 import { replayDivideRun } from "../src/lib/duel/divide";
 import { replayOneMatchRun } from "../src/lib/duel/onematch";
 import { replayTightFitRun } from "../src/lib/duel/tightfit";
+import { replayHitmeRun } from "../src/lib/duel/hitme";
+import { replayOneboltRun } from "../src/lib/duel/onebolt";
 import { replayLandingRun } from "../src/lib/duel/landing";
 import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 import { replayVertigoRun } from "../src/lib/duel/vertigo";
@@ -123,6 +125,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   chargebank: (p, a) => replayChargebankRun(p.seed, a, p.level, undefined, p.bankRev),
   circuit: (p, a) => replayCircuitRun(p.seed, a, p.level, undefined, p.circuitRev),
   divide: (p, a) => replayDivideRun(p.seed, a, p.level, undefined, p.divideRev),
+  onebolt: (p, a) => replayOneboltRun(p.seed, a, p.level, undefined, p.boltRev),
+  hitme: (p, a) => replayHitmeRun(p.seed, a, p.level, undefined, p.hitRev),
   landing: (p, a) => replayLandingRun(p, a),
   onematch: (p, a) => replayOneMatchRun(p, a),
   tightfit: (p, a) => replayTightFitRun(p, a),

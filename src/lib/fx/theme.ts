@@ -140,6 +140,9 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   circuit: "music_circuit",
   divide: "music_divide",
   reactor: "music_reactor",
+  // One Bolt and Hit Me (27 Dec 2026): borrowed beds until their own slots (music_onebolt, music_hitme, silent) have files.
+  onebolt: "music_bastion",
+  hitme: "music_wavefront",
   freekick: "music_cross",
   // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
   puckrush: "music_cross",

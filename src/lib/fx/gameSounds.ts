@@ -113,6 +113,8 @@ import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
+import { HM_EV, type HmState } from "@/lib/arcade/hitme";
+import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
 import type { OpState } from "@/lib/arcade/outpost";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -3447,6 +3449,90 @@ export function touchdownSounds(): GameSounds<TouchdownState> {
     },
     stop() {
       loopCue("touchdown.burn", false);
+      prev = null;
+    },
+  };
+}
+
+/** One Bolt (Action, 27 Dec 2026): the sim's own event list. Library sounds stand in until its slots have files. */
+export function oneboltSounds(): GameSounds<ObState> {
+  let prev: ObState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("onebolt", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const e of state.ev) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === OB_EV.launch) sfx("onebolt.launch", "arc_laser_beam", 0.5, 1.2);
+          else if (e.k === OB_EV.zap) sfx("onebolt.zap", "arc_marble_clink", 0.7, Math.min(1.7, 0.9 + e.n * 0.06), false, true);
+          else if (e.k === OB_EV.crack) sfx("onebolt.crack", "arc_crash", 0.6, 1.4);
+          else if (e.k === OB_EV.wall) sfx("onebolt.wall", "arc_bounce", 0.4, 0.8);
+          else if (e.k === OB_EV.post || e.k === OB_EV.glass) sfx("onebolt.post", "arc_bounce", 0.5, 1.25);
+          else if (e.k === OB_EV.steel) sfx("onebolt.steel", "arc_clank", 0.6);
+          else if (e.k === OB_EV.strike) sfx("onebolt.strike", "arc_blaster", 0.3, 1.3);
+          else if (e.k === OB_EV.fizzle && !state.ended) {
+            sfx("onebolt.fizzle", "arc_lose_life", 0.8);
+            feel("impact");
+          } else if (e.k === OB_EV.wired) {
+            sfx("onebolt.wired", "arc_fair_sting", 0.8);
+            feel("success");
+          } else if (e.k === OB_EV.blow) sfx("onebolt.blow", "arc_big_explode", 0.5, Math.min(1.5, 0.9 + e.n * 0.04), false, true);
+          else if (e.k === OB_EV.hall) sfx("onebolt.hall", "arc_fair_bell", 0.4);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("onebolt.won", "arc_retro_pickup", 0.9);
+        else {
+          sfx("onebolt.lost", "arc_lose_life", 0.9);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
+  };
+}
+
+/** Hit Me (Cards & Board, 27 Dec 2026): the sim's own event list. Library sounds stand in until its slots have files. */
+export function hitmeSounds(): GameSounds<HmState> {
+  let prev: HmState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("hitme", state);
+      if (prev && state.tick > prev.tick && running) {
+        for (const e of state.ev) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === HM_EV.deal) sfx("hitme.deal", "arc_wood_knock", 0.45, 1.3);
+          else if (e.k === HM_EV.jam) {
+            sfx("hitme.jam", "arc_clank", 0.8, 0.8);
+            feel("error");
+          } else if (e.k === HM_EV.beam && e.n >= 4) sfx("hitme.twentyOne", "arc_gem_bomb", 0.8);
+          else if (e.k === HM_EV.beam && !state.ev.some((q) => q.t === e.t && q.k === HM_EV.natural)) sfx("hitme.fire", "arc_laser_beam", 0.6, 0.9 + e.n * 0.1);
+          else if (e.k === HM_EV.natural) {
+            sfx("hitme.allGuns", "arc_multiball", 0.9);
+            feel("success");
+          } else if (e.k === HM_EV.kill) sfx("hitme.kill", "arc_retro_explode", 0.55, 1.2 - e.n * 0.12, false, true);
+          else if (e.k === HM_EV.dent) sfx("hitme.dent", "arc_retro_hit", 0.5);
+          else if (e.k === HM_EV.shield) sfx("hitme.shield", "arc_shape_pop", 0.7);
+          else if (e.k === HM_EV.block) sfx("hitme.block", "arc_clank", 0.5, 1.3);
+          else if (e.k === HM_EV.land && !state.ended) {
+            sfx("hitme.land", "arc_lose_life", 0.9);
+            feel("impact");
+          } else if (e.k === HM_EV.pack) sfx("hitme.pack", "arc_marble_roll", 0.4);
+        }
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 1) sfx("hitme.won", "arc_retro_pickup", 0.9);
+        else {
+          sfx("hitme.lost", "arc_big_explode", 0.9);
+          feel("impact");
+        }
+      }
+      prev = state;
+    },
+    stop() {
       prev = null;
     },
   };
