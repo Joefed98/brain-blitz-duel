@@ -27,6 +27,7 @@ import { FIXED_NOW } from "../fixed-clock";
 import { oneMatchLog, oneMatchPhoneRun } from "../onematch-run";
 import { startSafeAreaServer } from "../safe-area-server";
 import { CHROMIUM_PATHS, openThemeScreen } from "../theme-screens";
+import { tightFitGameFor } from "../../src/lib/arcade/tightfit";
 import { tightFitLog, tightFitPhoneRun } from "../tightfit-run";
 
 const args = process.argv.slice(2);
@@ -56,6 +57,14 @@ const tf = (state: string, level: Level, more: Partial<Shot> = {}): Shot => ({ g
 const waits = (p: never) => tightFitLog(p as TightFitPuzzleData, 100);
 /** The tick the first board is lit. */
 const lit = (add: number) => (_p: never, log: ArcadeInputEvent[]) => log.find((e) => e.c === 0)!.t + add;
+/** The tick a pair's first or second wall has been coming for `add` ticks. */
+const atPair = (add: number, half: 1 | 2 = 1) => (p: never, log: ArcadeInputEvent[]) => {
+  const { level = "normal", seed, walls } = p as TightFitPuzzleData;
+  const g = tightFitGameFor(level, walls);
+  let s = g.init(seed);
+  while (s.pause > 0 || walls[s.i]!.pair !== half) s = g.step(s, (log.find((e) => e.t === s.tick + 1) ?? null) as never);
+  return s.tick + (add || 40);
+};
 const SHOTS: Shot[] = [
   om("easy", "easy"),
   om("normal", "normal"),
@@ -74,7 +83,10 @@ const SHOTS: Shot[] = [
   tf("expert", "expert", { tick: 39 }),
   tf("turning", "expert", { tick: (_p: never, log: ArcadeInputEvent[]) => log[0]!.t + 4 } as Partial<Shot>),
   tf("neat", "normal", { tick: (_p: never, log: ArcadeInputEvent[]) => log[0]!.t + 66 } as Partial<Shot>),
+  tf("pair", "normal", { tick: atPair(70), log: waits }),
+  tf("second", "expert", { tick: atPair(0, 2) }),
   tf("crash", "normal", { tick: 272, log: () => [] }),
+  tf("late", "normal", { tick: 272, log: () => [{ t: 260, k: 7, a: 0, b: 0, c: 0, d: 0 }] }),
   tf("win", "expert", { tick: "end", afterMs: 1500 }),
   tf("box", "expert", { tick: "end", afterMs: 7000 }),
   tf("loss", "normal", { tick: "end", afterMs: 1300, log: (p: never) => tightFitLog(p, 12, some(p)) }),

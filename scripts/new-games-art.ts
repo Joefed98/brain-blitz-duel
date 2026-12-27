@@ -20,12 +20,14 @@ const pack = (canvas: Canvas, out: string, quality: number): void => {
   writeFileSync(join(ROOT, "public", `${out}.webp`), data);
   console.log(out, canvas.width, canvas.height, `${(data.length / 1024).toFixed(1)} kB`);
 };
-async function cut(raw: string, name: string, out: string, width: number, quality: number, finish?: (ctx: SKRSContext2D) => void): Promise<void> {
+async function cut(raw: string, name: string, out: string, width: number, quality: number, finish?: (ctx: SKRSContext2D) => void, filter = "none"): Promise<void> {
   const image = await loadImage(readFileSync(join(raw, `${name}.png`)));
   const canvas = createCanvas(width, Math.round((image.height * width) / image.width));
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingQuality = "high";
+  ctx.filter = filter;
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  ctx.filter = "none";
   finish?.(ctx);
   pack(canvas, out, quality);
 }
@@ -113,7 +115,8 @@ function sky(name: string, wide: number, tall: number): void {
 mkdirSync(join(ROOT, "public/onematch"), { recursive: true });
 mkdirSync(join(ROOT, "public/tightfit"), { recursive: true });
 await cut(oneRaw, "deck", "onematch/deck", 1000, 78);
-for (const board of ["4x4", "5x5", "5x6", "5x7"]) await cut(oneRaw, `board-${board}`, `onematch/board-${board}`, 780, 84);
+// The board a step lighter than the bench it lies on, so the black iron stands out on it.
+for (const board of ["4x4", "5x5", "5x6", "5x7"]) await cut(oneRaw, `board-${board}`, `onematch/board-${board}`, 780, 84, undefined, "brightness(1.45) saturate(0.92)");
 for (const part of ["body", "arm-0", "arm-1", "arm-2", "arm-3", "loose", "slow", "scorch-0", "scorch-1", "scorch-2", "scorch-3"]) await cut(oneRaw, part, `onematch/${part}`, 256, 88);
 for (const part of ["match", "match-out"]) await cut(oneRaw, part, `onematch/${part}`, 112, 88);
 await cut(oneRaw, "box", "onematch/box", 780, 84, (ctx) => {

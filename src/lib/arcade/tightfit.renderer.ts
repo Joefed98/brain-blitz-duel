@@ -138,7 +138,7 @@ function paintCave(c: CanvasRenderingContext2D, v: TightFitView, mood: Mood): vo
 }
 
 /** Where an arch's picture has rock, as shares of it: its two sides with their crystals, the roof between them and the sill. */
-const ARCH_PARTS = [[0, 0, 0.24, 1], [0.76, 0, 0.24, 1], [0.24, 0, 0.52, 0.27], [0.24, 0.92, 0.52, 0.08]] as const;
+const ARCH_PARTS = [[0, 0, 0.27, 1], [0.73, 0, 0.27, 1], [0.27, 0, 0.46, 0.27], [0.27, 0.92, 0.46, 0.08]] as const;
 
 /** The arches, the light in their crystals and the studs of the path, `run` units further along than at the start; only those nearer than `from`. */
 function drawArches(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
@@ -316,6 +316,9 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
   ctx.beginPath();
   outline(front);
   ctx.clip();
+  // Shade in the hole while it is far off, so its shape stands clear of the cave's light behind it.
+  ctx.fillStyle = `rgba(0,14,13,${0.62 * clamp01(o.z / 30)})`;
+  ctx.fillRect(x0, y0, wide, high);
   for (const loop of tightFitHoleLoops(wall.hole))
     loop.forEach(([x, y], i) => {
       const [p, q] = loop[(i + 1) % loop.length]!;
