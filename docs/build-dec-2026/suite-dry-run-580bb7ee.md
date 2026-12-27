@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 36 of 53 parts complete. So far 1112 check entries: 953 pass, 154 fail, 5 timeout.**
+**Progress: 38 of 53 parts complete. So far 1142 check entries: 982 pass, 155 fail, 5 timeout.**
 
 ## This pass
 
@@ -12,11 +12,11 @@ Order: first the entries that failed on `cc1efa80` and the checks that are new o
 
 The first page, for `cc1efa80`, is [suite-dry-run.md](suite-dry-run.md).
 
-The head has since moved again, to `1a21739f`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
+The head has since moved again, to `0ad13d2b`. This pass stays on `580bb7ee`, so a failure here may already be fixed there.
 
 ## Early answer
 
-Of 1112 entries re-run so far, 159 fail or time out and 953 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 1142 entries re-run so far, 160 fail or time out and 982 pass. All the earlier failures, new checks and `play` parts have re-run; the theme and no-wrap parts are running now. The container restarted once during `play14`, which was run again. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -184,6 +184,7 @@ Of 1112 entries re-run so far, 159 fail or time out and 953 pass. All the earlie
 | play28 | puzzle-frame-check.ts | fail | 245 s | FAIL: puzzle-frame-check: 28 problem(s) | 29 problems; only the summary read. Not confirmed. | still failing there | same first line |
 | play29 | answer-board-size-check.ts | fail | 837 s | FAIL tilegrid 375x667: answer board below 280.29×280.29 (board 0×0, stage 343×504, main board 280.29×280.29 r 5.395–5.395, stage 343×427) | Only dev-server log lines read, including Minesweeper client/server desync messages; worth reading. Not confirmed. | still failing there | same first line |
 | play-page-1 | hud-contrast-check.ts | fail | 197 s | FAIL hud-contrast-check: 1 problem(s) in 2 texts | 1 contrast problem in 2 texts; only the summary read. Not confirmed. | no | same first line |
+| play-theme-1 | theme-check.tsx@33/96 | fail | 228 s | FAIL lobby, dealing the rounds (guest) (tablet 820x1180): 1 problem(s), first: contrast 4.41:1 under 4.5 for "Guest" <span.rs-sub.jz-text-caption.leading-tight> (rgba(143, 155, 191, 1.000)) | On the light theme the tablet "Guest" label in the guest's lobby while rounds are dealt measures 4.41:1, under 4.5. Reads as the same tablet "Guest" contrast fault seen on cc1efa80; a real, small fault. | no | not seen |
 
 ## Ten slowest checks
 
@@ -1494,11 +1495,50 @@ Of 1112 entries re-run so far, 159 fail or time out and 953 pass. All the earlie
 | intro-category-line-check.ts | pass | 96.1 s |
 | winner-name-fit-check.ts | pass | 76.8 s |
 
-### play-theme-1 (0 of 12 run)
+### play-theme-1 (complete, 12 entries, 47.5 min)
 
-### play-theme-2 (0 of 12 run)
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@1/96 | pass | 315.0 s |
+| theme-check.tsx@9/96 | pass | 264.2 s |
+| theme-check.tsx@17/96 | pass | 238.6 s |
+| theme-check.tsx@25/96 | pass | 234.6 s |
+| theme-check.tsx@33/96 | fail | 227.7 s |
+| theme-check.tsx@41/96 | pass | 228.4 s |
+| theme-check.tsx@49/96 | pass | 220.4 s |
+| theme-check.tsx@57/96 | pass | 228.6 s |
+| theme-check.tsx@65/96 | pass | 218.9 s |
+| theme-check.tsx@73/96 | pass | 231.7 s |
+| theme-check.tsx@81/96 | pass | 229.7 s |
+| theme-check.tsx@89/96 | pass | 211.8 s |
 
-### play-theme-3 (0 of 12 run)
+### play-theme-2 (complete, 12 entries, 47.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@2/96 | pass | 225.5 s |
+| theme-check.tsx@10/96 | pass | 243.7 s |
+| theme-check.tsx@18/96 | pass | 238.2 s |
+| theme-check.tsx@26/96 | pass | 253.0 s |
+| theme-check.tsx@34/96 | pass | 235.6 s |
+| theme-check.tsx@42/96 | pass | 259.4 s |
+| theme-check.tsx@50/96 | pass | 248.6 s |
+| theme-check.tsx@58/96 | pass | 239.2 s |
+| theme-check.tsx@66/96 | pass | 222.9 s |
+| theme-check.tsx@74/96 | pass | 238.6 s |
+| theme-check.tsx@82/96 | pass | 254.1 s |
+| theme-check.tsx@90/96 | pass | 212.4 s |
+
+### play-theme-3 (6 of 12 run, 6 entries, 23.9 min)
+
+| Check | Result | Time |
+| --- | --- | --- |
+| theme-check.tsx@3/96 | pass | 231.4 s |
+| theme-check.tsx@11/96 | pass | 247.0 s |
+| theme-check.tsx@19/96 | pass | 240.8 s |
+| theme-check.tsx@27/96 | pass | 241.3 s |
+| theme-check.tsx@35/96 | pass | 231.7 s |
+| theme-check.tsx@43/96 | pass | 243.6 s |
 
 ### play-theme-4 (0 of 12 run)
 
