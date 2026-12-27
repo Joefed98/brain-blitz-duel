@@ -6,7 +6,8 @@
 import { gameIconImages } from "@/components/share/gameIconImages";
 import { podiumRender } from "@/design/art/podiumArt";
 import { emblemRender } from "@/design/art/rewardArt";
-import { MEDAL_BOX, TROPHY_BOX, defs, medal, resolved, svgDocument, trophy, type MedalMetal } from "@/design/art/markup";
+import { trophyRender, medalRender } from "@/design/art/trophyArt";
+import type { MedalMetal } from "@/design/art/markup";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import type { ShareCard } from "./index";
@@ -22,15 +23,6 @@ async function image(src: string, w?: number, h?: number): Promise<Img> {
   } catch {
     return null;
   }
-}
-
-/** One piece of the approved art (src/design/art/markup.ts) as an image, the tokens read from the page. */
-function artImage(box: { x: number; y: number; w: number; h: number }, w: number, inside: string): Promise<Img> {
-  if (typeof document === "undefined") return Promise.resolve(null);
-  const style = getComputedStyle(document.documentElement);
-  const h = Math.round((w * box.h) / box.w);
-  const svg = resolved(svgDocument(box, w, h, inside), (name) => style.getPropertyValue(name));
-  return image(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, w, h);
 }
 
 const METALS: [number, MedalMetal][] = [
@@ -56,14 +48,14 @@ export async function loadCardArt(card: ShareCard): Promise<CardAssets> {
     out.medals = medals;
     out.podium = podium;
     for (const [place, metal] of METALS) {
-      jobs.push(artImage(MEDAL_BOX, 160, defs("m") + medal("m", metal)).then((img) => void medals.set(place, img)));
+      jobs.push(image(medalRender(metal)!).then((img) => void medals.set(place, img)));
       const render = podiumRender(place);
       if (render) jobs.push(image(render.href).then((img) => void podium.set(place, img)));
     }
   }
-  if (card.kind === "series") jobs.push(artImage(TROPHY_BOX.gold, 460, defs("t") + trophy("t", "gold", 2)).then((img) => void (out.trophy = img)));
+  if (card.kind === "series") jobs.push(image(trophyRender("gold")!).then((img) => void (out.trophy = img)));
   if (card.kind === "weekly" && card.tier) {
-    const src = emblemRender(card.tier);
+    const src = emblemRender(card.tier === "top500" ? "top500-large" : card.tier);
     if (src) jobs.push(image(src).then((img) => void (out.emblem = img)));
   }
   await Promise.all(jobs);

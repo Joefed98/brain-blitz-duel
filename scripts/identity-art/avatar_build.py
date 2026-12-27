@@ -935,8 +935,9 @@ def diamond_glass(name, abbe=16.0):
     p.inputs["Roughness"].default_value = 0.0
     p.inputs["Transmission Weight"].default_value = 1.0
     p.inputs["IOR"].default_value = 2.42
-    p.inputs["Transmission Dispersion Scale"].default_value = 1.0
-    p.inputs["Transmission Dispersion Abbe Number"].default_value = abbe
+    if "Transmission Dispersion Scale" in p.inputs:
+        p.inputs["Transmission Dispersion Scale"].default_value = 1.0
+        p.inputs["Transmission Dispersion Abbe Number"].default_value = abbe
     return m
 
 
@@ -1183,8 +1184,9 @@ def cut_material(gid, stops):
     p.inputs["Roughness"].default_value = 0.0
     p.inputs["Transmission Weight"].default_value = 1.0
     p.inputs["IOR"].default_value = CUT[gid]["ior"]
-    p.inputs["Transmission Dispersion Scale"].default_value = 0.6
-    p.inputs["Transmission Dispersion Abbe Number"].default_value = 30.0
+    if "Transmission Dispersion Scale" in p.inputs:
+        p.inputs["Transmission Dispersion Scale"].default_value = 0.6
+        p.inputs["Transmission Dispersion Abbe Number"].default_value = 30.0
     return m
 
 

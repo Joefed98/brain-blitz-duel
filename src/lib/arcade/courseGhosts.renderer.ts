@@ -8,12 +8,16 @@
  * Absent by default: with no source set (practice, a replay, a reveal, a tile, an intro demo, any test) the list is empty and
  * a renderer draws exactly what it drew before (skins-default-check).
  */
+import { characterOf, withCharacter } from "./cast/cast";
+
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 export interface CourseGhostView {
   key: string;
   name: string;
   colour: string;
+  /** Who the player plays as in the Captain's place (a catalogue item id; absent: him). */
+  character?: string | null;
   gx: number;
   gy: number;
   recorded: boolean;
@@ -85,13 +89,15 @@ function tintLayer(w: number, h: number): { canvas: HTMLCanvasElement | Offscree
 }
 
 /**
- * One ghost: `figure` draws the game's own figure (the same rig the player is drawn with) in the renderer's current
+ * One ghost: `paint` draws the game's own figure (the same rig the player is drawn with) in the renderer's current
  * transform, inside `box`. It is drawn on a small layer, washed in the ghost's colour (silver for a recorded run) and laid
  * on the frame at GHOST_ALPHA; its name goes above `box`, kept between 0 and `worldW`. `scale` is the transform's screen
  * pixels per unit where the renderer draws in other units, so the tag stays GHOST_TAG_PX tall on screen. Where there is no
  * offscreen canvas (a Node check without one) the figure is drawn faded with no tint.
  */
-export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox, figure: (c: CanvasRenderingContext2D) => void, worldW = Infinity, scale = 1): void {
+export function drawGhostFigure(ctx: Ctx, ghost: CourseGhostView, box: GhostBox, paint: (c: CanvasRenderingContext2D) => void, worldW = Infinity, scale = 1): void {
+  // Theirs, never the player's own character, whose frame this is.
+  const figure = (c: CanvasRenderingContext2D): void => withCharacter(characterOf(ghost.character), () => paint(c));
   if (![box.x, box.y, box.w, box.h].every(Number.isFinite)) return;
   const colour = ghost.recorded ? RECORDED_GHOST_COLOUR : ghost.colour;
   const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;

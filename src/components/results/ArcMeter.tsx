@@ -1,3 +1,4 @@
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
 import { createContext, useId, type CSSProperties, type ReactNode } from "react";
 
 import { arcStepFor } from "@/lib/results/arcColour";
@@ -113,7 +114,11 @@ export function ArcMeter({
               return (
                 <g key={m.at} data-arc-mark={m.at} data-passed={passed ? "" : undefined}>
                   {m.star && stars ? (
-                    <path data-arc-star={m.at} d={STAR_PATH} transform={`translate(${p.x - 7} ${p.y - 7}) scale(0.5833)`} className="arc-meter-band-star" />
+                    passed ? (
+                      <image data-arc-star={m.at} href={SHOP_KIT_ART.star.urls[1]} x={p.x - 7} y={p.y - 7} width="14" height="14" />
+                    ) : (
+                      <path data-arc-star={m.at} d={STAR_PATH} transform={`translate(${p.x - 7} ${p.y - 7}) scale(0.5833)`} className="arc-meter-band-star" />
+                    )
                   ) : (
                     <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="arc-meter-mark arc-meter-band-mark" />
                   )}
@@ -128,7 +133,11 @@ export function ArcMeter({
                 {m.star && stars ? (
                   (() => {
                     const p = meterPoint(size, m.at, g.r + 21);
-                    return <path data-arc-star={m.at} d={STAR_PATH} transform={`translate(${p.x - 6} ${p.y - 6}) scale(0.5)`} className="arc-meter-star" />;
+                    return passed ? (
+                      <image data-arc-star={m.at} href={SHOP_KIT_ART.star.urls[1]} x={p.x - 6} y={p.y - 6} width="12" height="12" />
+                    ) : (
+                      <path data-arc-star={m.at} d={STAR_PATH} transform={`translate(${p.x - 6} ${p.y - 6}) scale(0.5)`} className="arc-meter-star" />
+                    );
                   })()
                 ) : null}
               </g>

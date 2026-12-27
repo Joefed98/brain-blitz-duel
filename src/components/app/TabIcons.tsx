@@ -1,3 +1,4 @@
+import { prizeUrl } from "@/design/art/prizes";
 /**
  * The Play tab's own icon tiles (tab pages refresh, 26 Oct 2026; drawn on the design canvas's T-Play):
  * 44 px flat tiles in their category colour (`.jz-tile44`, app-pages.css) with inline SVG art, no text but the
@@ -92,7 +93,7 @@ export function ChallengeTile() {
  */
 export function PlaceDisc({ place, label }: { place: number; label: string }) {
   return (
-    <span role="img" aria-label={label} data-place-disc={place <= 3 ? place : "n"} className="jz-place">
+    <span role="img" aria-label={label} data-place-disc={place <= 3 ? place : "n"} className="jz-place" style={place >= 1 && place <= 3 ? { backgroundImage: `url(${prizeUrl(`place-${place}`)})` } : undefined}>
       <span aria-hidden="true">{place}</span>
     </span>
   );

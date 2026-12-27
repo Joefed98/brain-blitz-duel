@@ -98,6 +98,8 @@ import { drawTenDrop } from "@/lib/arcade/tenDrop.renderer";
 import { wordfallArtGame } from "@/lib/arcade/wordfall.renderer";
 import { clashVariantOf } from "@/lib/arcade/colourClash";
 import { colourClashArtGameFor } from "@/lib/arcade/colourClash.renderer";
+import { characterIn, characterOf, withCharacter } from "@/lib/arcade/cast/cast";
+import { loadSuits } from "@/lib/arcade/cast/castSuit.renderer";
 import { canvasRatio } from "@/lib/battery";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -215,10 +217,18 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
 }
 
 /**
- * `look` (wave 2 skins, display only): the replayed player's own skin and card back with the viewer's world theme
- * (useRoundAnalysis builds it from the stored result's look); the default for everything else.
+ * `look` (wave 2 skins, display only): the replayed player's own skin, card back and character with the viewer's world
+ * theme (useRoundAnalysis builds it from the stored result's look); the default for everything else.
  */
 export function makePlaybackDrawer(puzzle: PuzzleData, look: GameLook = NO_LOOK): PlaybackDrawer | null {
+  const drawer = playbackDrawer(puzzle, look);
+  const who = characterIn(puzzle.type, characterOf(look.character));
+  if (!drawer || !who) return drawer;
+  loadSuits(puzzle.type, who);
+  return { ...drawer, draw: (...frame) => withCharacter(who, () => drawer.draw(...frame)) };
+}
+
+function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | null {
   // The Storm (stormRev 2) keeps its own run picture for the reveal, so it has no arcade reveal entry: Follow and the
   // highlights draw it through its own renderer.
   if (puzzle.type === "storm") {

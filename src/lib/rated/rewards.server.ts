@@ -35,6 +35,7 @@ export async function awardRatedBadges(client: Db, userId: string, nowMs: number
     const { evaluateBadges } = await import("@/lib/badges/badges.server");
     const { awarded } = await evaluateBadges(client, userId, nowMs);
     await grantTop500Frame(client, userId);
+    await grantPlacementCharacter(client, userId);
     return awarded.filter((s) => RATED_BADGES.includes(s));
   } catch {
     return [];
@@ -57,6 +58,26 @@ export async function grantTop500Frame(client: Db, userId: string): Promise<stri
     if (badges.error || !badges.data.some((b) => b.badge === "top-500")) return "no_badge";
     const { grantItem } = await import("@/lib/economy/economy.server");
     return await grantItem(client, { userId, itemId: TOP_500_FRAME, how: "earned" });
+  } catch {
+    return "error";
+  }
+}
+
+/** The character earned by finishing placement (27 Dec 2026, Joe; docs/cast/README.md). */
+export const PLACEMENT_CHARACTER = "character.switch";
+
+/**
+ * Gives Switch to a player who holds the Placed badge (5 placement matches finished; the badge outlives a season's fresh
+ * placement, so he is earned once and kept): as the badge is awarded, and when the player opens You, for anyone placed
+ * before he existed. Idempotent: an owner answers owned. Never fails the match.
+ */
+export async function grantPlacementCharacter(client: Db, userId: string): Promise<string> {
+  try {
+    const { readPlayerBadges } = await import("@/lib/data/badges.server");
+    const badges = await readPlayerBadges(client, userId);
+    if (badges.error || !badges.data.some((b) => b.badge === "placed")) return "no_badge";
+    const { grantItem } = await import("@/lib/economy/economy.server");
+    return await grantItem(client, { userId, itemId: PLACEMENT_CHARACTER, how: "earned" });
   } catch {
     return "error";
   }

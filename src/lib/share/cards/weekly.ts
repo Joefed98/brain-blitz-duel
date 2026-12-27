@@ -24,13 +24,12 @@ export function drawWeeklyCard(c: Ctx, card: WeeklyCard, assets: CardAssets = {}
   drawHeadline(c, 256, `#${fmt(card.rank)} · ${fmt(card.rating)}`, null, 96);
   drawSub(c, card.ratingLine, 370);
   drawPlayerCard(c, card.player, 450);
-  // The emblem fills the space under the card down to the foot. Its render carries clear space round the shield, so it
-  // is drawn larger, centred in that space and clipped above the foot (the clear edge only is cut).
+  // Keep the glow and wings inside the 600 px opening above the foot.
   const img = assets.emblem;
   if (img) {
     const iw = (img as { width?: number }).width || 200;
     const ih = (img as { height?: number }).height || 230;
-    const w = 820;
+    const w = Math.min(820, (580 * iw) / ih);
     const h = (w * ih) / iw;
     c.save();
     c.beginPath();

@@ -540,7 +540,22 @@
   gap: var(--jz-space-12);
   padding: var(--jz-space-12) var(--jz-space-16);
 }
+.tn-shelf-piece .sn-emblem svg {
+  width: auto;
+  height: 30px;
+}
+.tn-shelf-piece .sn-mark {
+  margin-top: 0;
+  font-size: 10px;
+  line-height: 12px;
+}
+.tn-shelf-piece [data-jz="trophy"] svg {
+  max-height: 46px;
+}
 .tn-shelf-row {
+  background-position: center bottom;
+  background-size: 100% 9px;
+  background-repeat: no-repeat;
   display: flex;
   min-width: 0;
   flex: 1;
