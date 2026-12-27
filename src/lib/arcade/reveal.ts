@@ -228,6 +228,8 @@ const BUILDERS: Record<string, Builder> = {
   // Slipstream (Dec 2026): slipstreamRev 2 the race on the axis, its finish time as a tile; slipstreamRev 1 rivals beaten
   // on the axis, slipstream, slingshots and speed as tiles.
   slipstream: (r, s) => sportsBuilder((r["state"] as { rev?: number } | undefined)?.rev === 1 ? "Rival points" : "Distance points", (q) => b(q, "finished"))(r, s),
+  // Stampede (27 Dec 2026): the gates core on the axis; three walls beaten finish it, anything else ends it early.
+  stampede: (r, s) => ({ ...sportsBuilder("Gate points", (q) => (q["state"] as { ended?: number } | undefined)?.ended === 1)(r, s), outcome: ((e) => (e === 1 ? "finish" : e === 2 || e === 3 ? "crash" : "time"))((r["state"] as { ended?: number } | undefined)?.ended) }),
   // Puck Rush (Dec 2026): the goals core on the axis, the parts from the standard.
   puckrush: sportsBuilder("Goal points", (r) => b(r, "finished")),
   // Vertigo (Dec 2026): the course core on the axis, the parts from the standard.

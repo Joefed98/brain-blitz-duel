@@ -11,6 +11,7 @@ import { downhillGameFor } from "../../src/lib/arcade/downhill";
 import { goldrush2GameFor } from "../../src/lib/arcade/goldrush2";
 import { landingGameFor } from "../../src/lib/arcade/landing";
 import { slipstreamGameFor } from "../../src/lib/arcade/slipstream";
+import { stampedeGameFor } from "../../src/lib/arcade/stampede";
 import { touchdownGameFor } from "../../src/lib/arcade/touchdown";
 import type { PuzzleData } from "../../src/lib/duel/types";
 import { puzzleLevel } from "../../src/lib/levels/levels";
@@ -22,6 +23,7 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   divide: (p) => divideGameFor(puzzleLevel(p), p.divideRev),
   downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev),
   slipstream: (p) => slipstreamGameFor(p.level ?? null, p.slipstreamRev),
+  stampede: (p) => stampedeGameFor(p.level ?? null, p.stampedeRev),
   goldrush: (p) => goldrush2GameFor(p.level ?? null, p.goldrushRev),
   touchdown: (p) => touchdownGameFor(p.level ?? null, p.touchdownRev),
   landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 148 | 0 | 1283 | 1431 |
-| music | 7 | 0 | 136 | 143 |
-| success sting | 431 | 0 | 111 | 542 |
+| game event | 165 | 0 | 1283 | 1448 |
+| music | 8 | 0 | 137 | 145 |
+| success sting | 440 | 0 | 111 | 551 |
+| fail sting | 3 | 0 | 104 | 107 |
 | UI tap | 3 | 0 | 73 | 76 |
-| fail sting | 2 | 0 | 104 | 106 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 85 | 85 |
-| replay | 0 | 0 | 201 | 201 |
-| **all** | 591 | 1 | 2020 | 2612 |
+| replay | 0 | 0 | 204 | 204 |
+| **all** | 619 | 1 | 2024 | 2644 |
 
 ## Silent and placeholder cues
 
@@ -208,6 +208,23 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `equation.advance` | the next stage slides in [number.md] |  | 1–5 | silent | none | 240 | game event | `equation.advance` |
 | `equation.signature` | Operator: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `equation.signature` |
 | `equation.finish` | Operator: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `equation.finish` |
+
+### Who Blows First
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `blowfirst.beat` | Who Blows First: Each beat of the rack: a dry, soft tick, the same every second [blowfirst.md] |  | 5–40 (per move) | silent | none | 90 | game event | `blowfirst.beat` |
+| `blowfirst.cut` | Who Blows First: A bomb cut in time: a clean snip and a falling hiss, pitched up the later the cut [blowfirst.md] |  | 5–40 (per move) | silent | none | 180 | game event | `blowfirst.cut` |
+| `blowfirst.call` | Who Blows First: Two bombs are ringed: a short two-note alarm, a question [blowfirst.md] |  | 5–40 (per move) | silent | none | 260 | game event | `blowfirst.call` |
+| `blowfirst.named` | Who Blows First: The right one is named: a latch snapping shut [blowfirst.md] |  | 5–40 (per move) | silent | none | 240 | game event | `blowfirst.named` |
+| `blowfirst.wrong` | Who Blows First: The wrong bomb cut or named, or a call missed: a dull clunk, a lamp going out [blowfirst.md] |  | 5–40 (per move) | silent | none | 240 | fail sting | `blowfirst.wrong` |
+| `blowfirst.blast` | Who Blows First: A bomb blows: a short, chesty bang inside the wooden crate [blowfirst.md] |  | 5–40 (per move) | silent | none | 620 | game event | `blowfirst.blast` |
+| `blowfirst.finish` | Who Blows First: The rack is clear with a lamp lit: the lamps ring up one after another [blowfirst.md] |  | 0–1 | silent | none | 900 | success sting | `blowfirst.finish` |
+| `blowfirst.fail` | Who Blows First: The last lamp goes out: the rack powers down [blowfirst.md] |  | 5–40 (per move) | silent | none | 900 | game event | `blowfirst.fail` |
+| `blowfirst.signature` | Who Blows First: The game’s own short signature (identity slot) [blowfirst.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `blowfirst.signature` |
+| `blowfirst.finish.win` | Who Blows First: The round-end finish, a win: the rack cools and the lamps glow (background slot) [blowfirst.md] |  | 0–1 | silent | none | 3000 | success sting | `blowfirst.finish.win` |
+| `blowfirst.finish.loss` | Who Blows First: The round-end finish, a loss: smoke and settling metal (background slot) [blowfirst.md] |  | 0–1 | silent | none | 3000 | success sting | `blowfirst.finish.loss` |
+| `blowfirst.box` | Who Blows First: The performance box opens [blowfirst.md] |  | 5–40 (per move) | silent | none | 600 | game event | `blowfirst.box` |
 
 ### Ascend
 
@@ -1102,6 +1119,27 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `cross.signature` | Spacewalk: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `cross.signature` |
 | `cross.finish` | Spacewalk: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `cross.finish` |
 
+### Stampede
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.stampede` | Stampede (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_stampede` |
+| `stampede.gate` | Stampede: The squad runs through a row of gates: a quick whoosh and a patter of feet [stampede.md] |  | 5–40 (per move) | silent | none | 220 | game event | `stampede.gate` |
+| `stampede.perfect` | Stampede: A split at the best there was: a bright double chime [stampede.md] |  | 5–40 (per move) | silent | none | 420 | success sting | `stampede.perfect` |
+| `stampede.men` | Stampede: A waiting man joins the squad: a light pop and a cheer [stampede.md] |  | 5–40 (per move) | silent | none | 160 | game event | `stampede.men` |
+| `stampede.saw` | Stampede: A saw takes men: a short metal rasp [stampede.md] |  | 5–40 (per move) | silent | none | 380 | game event | `stampede.saw` |
+| `stampede.mob` | Stampede: A red mob collides with the squad: a scuffle [stampede.md] |  | 5–40 (per move) | silent | none | 420 | game event | `stampede.mob` |
+| `stampede.climb` | Stampede: The squad piles over a wall: a rising rumble of boots [stampede.md] |  | 5–40 (per move) | silent | none | 1100 | game event | `stampede.climb` |
+| `stampede.fan` | Stampede: The thumb lifts and the squad fans out: a soft spread of steps [stampede.md] |  | 5–40 (per move) | silent | none | 140 | game event | `stampede.fan` |
+| `stampede.pack` | Stampede: The thumb goes down and the squad packs tight: the steps close up [stampede.md] |  | 5–40 (per move) | silent | none | 140 | game event | `stampede.pack` |
+| `stampede.win` | Stampede: Over the last wall: the crowd roars [stampede.md] |  | 5–40 (per move) | silent | none | 1500 | game event | `stampede.win` |
+| `stampede.short` | Stampede: Short at a wall, or nobody left: the feet stop [stampede.md] |  | 5–40 (per move) | silent | none | 1200 | game event | `stampede.short` |
+| `stampede.signature` | Stampede: The game’s own short signature (identity slot) [stampede.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `stampede.signature` |
+| `stampede.finish` | Stampede: The run ends: the last cheer or the last footfall [stampede.md] |  | 0–1 | silent | none | 1200 | success sting | `stampede.finish` |
+| `stampede.finish.win` | Stampede: The round-end finish, a win (background slot) [stampede.md] |  | 0–1 | silent | none | 3000 | success sting | `stampede.finish.win` |
+| `stampede.finish.loss` | Stampede: The round-end finish, a loss (background slot) [stampede.md] |  | 0–1 | silent | none | 3000 | success sting | `stampede.finish.loss` |
+| `stampede.box` | Stampede: The performance box opens [stampede.md] |  | 5–40 (per move) | silent | none | 600 | game event | `stampede.box` |
+
 ### Steady
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1293,6 +1331,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Integer Pyramid | number | yes | music_number_2 (shared) | `music_number_numpyramid` |
 | Kakuro | number | yes | music_number_2 (shared) | `music_number_kakuro` |
 | Operator | number | practice only | music_number_1 (shared) | `music_number_equation` |
+| Who Blows First | number | yes | music_number_3 (shared) | `music_number_blowfirst` |
 | Ascend | speed | yes | music_speed_2 (shared) | `music_speed_numhunt` |
 | Bang On | speed | practice only | music_speed_1 (shared) | `music_speed_stopwatch` |
 | Bonk | speed | yes | music_speed_3 (shared) | `music_speed_whack` |
@@ -1391,6 +1430,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Slice | arcade | practice only | music_slice | `music_slice` |
 | Slipstream | arcade | yes | music_slipstream | `music_slipstream` |
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
+| Stampede | arcade | yes | **none** | `music_stampede` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
 | Swerve | arcade | yes | **none** | `music_swerve` |
@@ -1669,6 +1709,9 @@ Grouped by game or screen.
 | `vertigo.gem-taken` | A gem: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.gem-taken` | 250 | replay | `vertigo.gem-taken` |
 | `vertigo.boost-fired` | A boost fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.boost-fired` | 250 | replay | `vertigo.boost-fired` |
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.through-the-gate` | 250 | replay | `vertigo.through-the-gate` |
+| `stampede.perfect-split` | A perfect split: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `stampede.perfect-split` | 250 | replay | `stampede.perfect-split` |
+| `stampede.wall-down` | Over a wall: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `stampede.wall-down` | 250 | replay | `stampede.wall-down` |
+| `stampede.last-wall` | Over the last wall: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `stampede.last-wall` | 250 | replay | `stampede.last-wall` |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.pad-landed` | 250 | replay | `touchdown.pad-landed` |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.every-pad` | 250 | replay | `touchdown.every-pad` |
 | `swerve.near-miss` | A near miss: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.near-miss` | 250 | replay | `swerve.near-miss` |
@@ -2107,6 +2150,12 @@ Grouped by game or screen.
 | `equation.clearGap` | a filled gap is tapped and empties [number.md] |  | 5–40 (per move) | recorded sound | `equation.clearGap` | 120 | game event | `equation.clearGap` |
 | `equation.goBack` | gapsRev 2: an earlier equation's chip is tapped to go back to it [number.md] |  | 5–40 (per move) | recorded sound | `equation.goBack` | 300 | game event | `equation.goBack` |
 | `music.equation` | Operator round bed (retired, practice): music_number_1 (number bed shared with other games) |  | loop | recorded sound | `music_number_1` (shared) | 60000 | music | `music_number_equation` |
+
+### Who Blows First
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.blowfirst` | Who Blows First round bed: music_number_3 (number bed shared with other games) |  | loop | recorded sound | `music_number_3` (shared) | 60000 | music | `music_number_blowfirst` |
 
 ### Ascend
 
@@ -4325,7 +4374,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_word_3` | music | `music.tilegrid`, `music.wordslide`, `music.swapword` | loop |
 | `music_number_1` | music | `music.measure`, `music.target`, `music.equation` | loop |
 | `music_number_2` | music | `music.checkout`, `music.balance`, `music.numpyramid`, `music.kakuro` | loop |
-| `music_number_3` | music | `music.numline`, `music.tendrop` | loop |
+| `music_number_3` | music | `music.numline`, `music.blowfirst`, `music.tendrop` | loop |
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction`, `music.truecolours` | loop |
 | `music_speed_2` | music | `music.numhunt`, `music.chain`, `music.sprint`, `music.snap` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
@@ -4560,6 +4609,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swerve.lance` | effects | `swerve.lance` | 409 |
 | `swerve.full-shards` | effects | `swerve.full-shards` | 409 |
 | `swerve.clean-run` | effects | `swerve.clean-run` | 409 |
+| `stampede.perfect-split` | effects | `stampede.perfect-split` | 409 |
+| `stampede.wall-down` | effects | `stampede.wall-down` | 409 |
+| `stampede.last-wall` | effects | `stampede.last-wall` | 409 |
 | `touchdown.pad-landed` | effects | `touchdown.pad-landed` | 409 |
 | `touchdown.every-pad` | effects | `touchdown.every-pad` | 409 |
 | `outpost.wave-held` | effects | `outpost.wave-held` | 409 |

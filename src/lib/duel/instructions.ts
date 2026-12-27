@@ -242,6 +242,7 @@ import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, 
 import { fillMax, liveRecord } from "./roundMax";
 import { withLogicDec22Help } from "./logicDec22/text";
 import { snapScoreHelp } from "./standard/snapRules";
+import { blowScoreHelp } from "./standard/blowFirstRules";
 import { prePatternDec22Pinned } from "./patternDec22";
 import { trioScoreHelp } from "./standard/trioRules";
 import { thiefScoreHelp } from "./standard/wordThiefRules";
@@ -2097,6 +2098,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("vertigo"),
     },
+    // Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): steer, fan out, pack tight, three walls.
+    stampede: {
+      goal: "Build a crowd big enough to get over three walls.",
+      how: [
+        { action: "Drag to steer.", detail: "Lift your thumb and the squad fans out across the road." },
+        { action: "Split them at the gates:", detail: "fill a gate up to its limit, then send the rest through the other." },
+        { action: "Hold to pack tight", detail: "past the saws and red mobs. Each wall needs its number of men." },
+        { action: "Each man takes the gate he runs through:", detail: "+10 gives ten men however few go through, and ×2 doubles only the ones who do.", helpOnly: true },
+        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count under each gate is how many are heading for it.", helpOnly: true },
+        { action: "A gate scores", detail: "on the men you have left after the saw or mob past it, and only if you steered to it.", helpOnly: true },
+        { action: "Saws and red mobs", detail: "take the men who touch them. Pass one without losing anyone for points.", helpOnly: true },
+        { action: "Green men", detail: "wait at the side of the road. A fanned squad reaches them from further off.", helpOnly: true },
+        { action: "At a wall", detail: "you need at least the number on it. One in five of the squad runs on; the rest hold the wall.", helpOnly: true },
+        { action: "Fall short at a wall", detail: "or lose everyone, and the run ends there with the points you have.", helpOnly: true },
+      ],
+      score: liveStdHelp("stampede"),
+    },
     // Gold Rush (Retro, Dec 2026, goldrushRev 3; docs/arcade-standard/goldrush.md): dig deep, bank at the depot, TNT, rocks, recovery.
     goldrush: {
       goal: "Bring the most valuable haul back to the depot before time runs out.",
@@ -3193,6 +3211,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
+    // Who Blows First (Number, blowRev 1, 27 Dec 2026): Easy, Normal, Hard and Expert (levels/number.ts names what each changes).
+    blowfirst: {
+      goal: "Always cut the bomb that blows next.",
+      how: [
+        { action: "Every number moves on each beat.", detail: "The plate under it says by how much." },
+        { action: "Cut the one with the fewest beats left:", detail: "a big number falling fast can blow before a small one." },
+        { action: "Cut late to score:", detail: "a cut on the last beat pays 3, two beats left pays 2, three pays 1." },
+        { action: "Two bombs ringed?", detail: "Tap the one that blows first. Your first tap is locked." },
+        { action: "Name it before the bar runs out.", detail: "Naming the wrong one, or neither, puts out a lamp and costs 5 nerve points. Neither can be cut until then.", helpOnly: true },
+        { action: "Yellow bombs lose the same each beat", detail: "and blow at 0. Orange bombs climb and blow at 100.", helpOnly: true },
+        { action: "Green bombs halve", detail: "each beat and blow when they drop under 1 (Hard and Expert).", helpOnly: true },
+        { action: "A wrong cut", detail: "puts out one of your five lamps, jams that bomb for a second and costs 5 nerve points.", helpOnly: true },
+        { action: "A bomb that blows", detail: "puts out a lamp and costs 5 nerve points too. Lose all five and the run ends.", helpOnly: true },
+      ],
+      score: blowScoreHelp("{max}" as unknown as number),
+    },
     // Snap (Speed, snapRev 2, 22 Dec 2026): Easy, Normal, Hard and Expert (speedLevels.ts rewrites the lines a level changes).
     snap: {
       goal: "Tap when the new card matches the one before.",
@@ -3285,6 +3319,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
   slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },
   goldrush: { goal: "Dig out gems and bring them back to the depot.", how: "Flick and hold to dig; tap TNT to blast rock." },
+  stampede: { goal: "Get enough men over all three walls.", how: "Drag to steer. Lift your thumb to fan out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: dealPinned("fivehandsPreDraft") ? { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." } : { goal: "Fill the grid with poker hands, then pick a column.", how: "Take one of the two cards. Put it in any square." },

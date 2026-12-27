@@ -124,7 +124,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.)
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede"]);
 
 /** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);

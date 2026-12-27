@@ -64,6 +64,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   snake: [["← → ↑ ↓", "turn"]],
   // Swerve (swerveRev 5, 26 Dec 2026): free steering and the Lance; the gun fires by itself.
   swerve: [["← → ↑ ↓", "steer"], ["Space", "Lance"], ["Shift", "Lance"]],
+  stampede: [["← → / A D", "steer"], ["Space (hold)", "pack tight"], ["Let go", "fan out"], ["Mouse", "drag to steer, let go to fan out"]],
   swing: [["Space (hold)", "catch a vine, let go to fly"], ["↑ ↓", "shorter / longer vine"]],
   tilt: [["← → ↑ ↓", "lean the table"]],
   wavefront: [["← →", "move"], ["Space", "hold, let go: blast"]],
@@ -81,6 +82,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   // Joe, 21 Nov 2026: Pull!'s crosshair, Bonk's key a hole, Tenfall's key a column.
   clayshoot: [["← → ↑ ↓", "move the sight"], ["Space", "shoot"], ["R", "reload"]],
   sprint: [["F / J or ← →", "left, right"], ["Space / ↑", "jump"], ["S / ↓", "dip"]],
+  blowfirst: [["1–6", "cut that bomb"]],
   whack: [["12345 QWERT ASDFG", "rows 1–3 from the top"], ["ZXCVB 67890 YUIOP", "rows 4–6 where shown"]],
   tendrop: [["1234 QWER ASDF ZXCV", "rows 1–4 from the bottom of each lane"], ["5678 TYUI GHJK BNM,", "rows 5–8"], ["Backspace", "clear the total"]],
   wordfall: [["Mouse", "tiles"], ["Enter", "enter word"]],

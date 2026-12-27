@@ -73,6 +73,7 @@ import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
 import { downhillCheckpoint } from "./downhill";
 import { slipstreamCheckpoint } from "./slipstream";
+import { stCheckpoint } from "./stampede";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
@@ -151,6 +152,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   balltrack: btCheckpoint,
   downhill: downhillCheckpoint,
   slipstream: slipstreamCheckpoint,
+  stampede: stCheckpoint,
   storm: stormCheckpoint, // Joulz, 18 Dec 2026
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026

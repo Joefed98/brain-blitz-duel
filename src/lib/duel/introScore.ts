@@ -104,6 +104,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     kakuro: gridStandardIntro("kakuro"),
     trio: `Find the goal’s trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
     snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
+    blowfirst: `Clear the rack for 150, up to 50 more for late cuts and right calls. Up to ${roundMaxFor("blowfirst")}.`,
     roundtrip: "Close the loop for 150, more for a short loop and a quick close. Up to {max}.",
     // Codebreaker (Dec 2026): standard/codebreakerRules.ts.
     codebreaker: CODEBREAKER_INTRO_SCORE,
@@ -209,6 +210,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     vertigo: "Score the distance you roll: 150 at the gate, plus up to 50 for a quick finish. Up to {max}.",
     alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
+    stampede: "Gates, walls, clean passes and men picked up. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",

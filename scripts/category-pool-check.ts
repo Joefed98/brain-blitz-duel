@@ -80,7 +80,7 @@ expect("roundtrip", "logic", false);
 // Changed with Joe's approval, 18 Dec 2026: Crowns joins Logic, Common Ground and Three Cups join Attention, Snap joins Speed and Trio joins Pattern (the captain's batch).
 // 24 Dec 2026 (Joe): Flash is retired, so Speed loses one (9 → 8) and the active games are 108.
 // 26 Dec 2026 (Joe): Slider is retired, so Word loses one (9 → 8) and the active games are 107 (docs/roster-moves-dec26.md).
-const POOL: Record<string, number> = { word: 8, number: 6, speed: 8, attention: 7, pattern: 12, logic: 18, arcade: ACTIVE_ARCADE_GAMES.length };
+const POOL: Record<string, number> = { word: 8, number: 7, speed: 8, attention: 7, pattern: 12, logic: 18, arcade: ACTIVE_ARCADE_GAMES.length };
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
@@ -100,6 +100,9 @@ for (const type of ["symscan", "countup"] as const) expect(type, "attention", tr
 for (const type of ["equation", "measure"] as const) expect(type, "number", true);
 expect("codeword", "word", true);
 expect("snap", "speed", false);
+// Who Blows First (Number) and Stampede (Action), 27 Dec 2026 (Joe's standing pre-approval, 18 Dec 2026: counts that follow from adding a game).
+expect("blowfirst", "number", false);
+expect("stampede", "arcade", false);
 expect("reaction", "speed", true);
 expect("wordslide", "word", true);
 expect("trio", "pattern", false);
@@ -116,8 +119,8 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-if (ACTIVE_ARCADE_GAMES.length !== 48) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 48`);
-if (ACTIVE_PUZZLE_TYPES.length !== 107) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 107`);
+if (ACTIVE_ARCADE_GAMES.length !== 49) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 49`);
+if (ACTIVE_PUZZLE_TYPES.length !== 109) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 109`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

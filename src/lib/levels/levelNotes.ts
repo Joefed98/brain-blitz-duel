@@ -21,6 +21,11 @@ export const LEVEL_NOTES: Partial<Record<string, Partial<Record<Exclude<Level, "
     hard: "Hard: ten waves on both roads, with armour and flyers that ignore the road.",
     expert: "Expert: twelve faster waves, shielded raiders, and a branch that misses the junction.",
   },
+  stampede: {
+    easy: "Easy: the count over your squad shows what each split would make, and the walls ask for less.",
+    hard: "Hard: lines that slide, some rows of three gates, traps right behind a gate and taller walls.",
+    expert: "Expert: gates up to ×4, more sliding lines and rows of three, more traps right behind a gate and the tallest walls.",
+  },
   curling: {
     easy: "Easy: the three red stones, two in the house and one thrown, stop further from the centre, and your stone’s whole path is shown.",
     hard: "Hard: the three red stones, two in the house and one thrown, stop closer to the centre.",

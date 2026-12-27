@@ -24,6 +24,8 @@ import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
 import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
+import { stampedeBest } from "./stampede-players";
+import { STAMPEDE_DEAL } from "../src/lib/duel/stampedeDeal.server";
 import { planOf, readWitness } from "./slipstream-witness-v2";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { steadyRun } from "./chargebank2-lib";
@@ -52,6 +54,10 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
       if (r.result.score === 200) return { seed, raw: r.raw, label: "proved run" };
     }
     throw new Error("downhill: no proved run");
+  },
+  stampede: () => {
+    const seed = STAMPEDE_DEAL.normal[7]!;
+    return { seed, raw: stampedeBest(seed).raw, label: "proved run" };
   },
   slipstream: () => {
     const plan = readWitness().normal[7]!;

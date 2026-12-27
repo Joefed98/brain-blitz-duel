@@ -13,6 +13,7 @@ import { CHECKOUT_WEDGES_LEVELS } from "@/lib/duel/checkoutWedges";
 import { KAKURO_NORMAL, type KakuroLevelSettings } from "@/lib/duel/numberLevels";
 import { MEASURE_NORMAL, type MeasureLevelSettings } from "@/lib/duel/measureLevels";
 import { BALLPARK_LINES_LEVELS } from "@/lib/duel/ballparkLines";
+import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 
 export interface LeverPictureProps {
   level: Level;
@@ -183,6 +184,26 @@ const numline: Picture = ({ level, size }) => {
   );
 };
 
+/** Who Blows First: the sockets in the rack, a plate under each while the level shows them. */
+const blowfirst: Picture = ({ level, size }) => {
+  const s = BLOW_LEVELS[level];
+  const rows = Math.ceil(s.live / 2);
+  const step = 92 / rows;
+  return (
+    <Frame size={size} label={`${s.live} bombs at a time${s.plates ? "" : ", no plates"}${s.tell ? ", the last beat burns hot" : ""}`}>
+      {Array.from({ length: s.live }, (_, i) => {
+        const x = i === s.live - 1 && s.live % 2 ? 50 : i % 2 ? 72 : 28;
+        const y = 4 + Math.floor(i / 2) * step + step * 0.4;
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y} r={step * 0.32} fill={s.tell && i === 0 ? RED : INK} />
+            {s.plates ? <rect x={x - 9} y={y + step * 0.38} width={18} height={step * 0.14} rx={1.5} fill={GOLD} /> : null}
+          </g>
+        );
+      })}
+    </Frame>
+  );
+};
 /** Kakuro: the grid's squares across and down, the clue row and column dark. */
 const kakuro: Picture = ({ level, size }) => {
   const s = (level === "normal" ? KAKURO_NORMAL : gameLevelSettings<KakuroLevelSettings>("kakuro", level)) ?? KAKURO_NORMAL;
@@ -200,4 +221,4 @@ const kakuro: Picture = ({ level, size }) => {
   );
 };
 
-export const LEVER_PICTURES: Readonly<Record<string, Picture>> = { balance, target, equation, numpyramid, measure, checkout, numline, kakuro };
+export const LEVER_PICTURES: Readonly<Record<string, Picture>> = { balance, target, equation, numpyramid, measure, checkout, numline, kakuro, blowfirst };
