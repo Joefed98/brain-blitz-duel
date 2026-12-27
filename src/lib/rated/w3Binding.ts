@@ -362,7 +362,8 @@ export async function bindW3(): Promise<RatedBackend> {
         if (!view) return null;
         const me = await myId();
         const match = await toMatch(view);
-        return abortedOf(settled.leavers.map((l) => l.playerId), match, me);
+        const aborted = abortedOf(settled.leavers.map((l) => l.playerId), match, me);
+        return aborted.youLeft && settled.youDropped ? { ...aborted, youLeft: "dropped" } : aborted;
       }
       if (settled.state !== "settled") return null;
       const s = settled.result;
