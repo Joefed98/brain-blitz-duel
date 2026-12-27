@@ -11,7 +11,7 @@
  */
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import { deviceLayer } from "./cache.renderer";
+import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import { clamp01, easeStep, gameSheet, scatter, sheetsReady, softGlow, throwSparks, darkFoot, dimForBox, sinkFoot } from "./gameSheets.renderer";
 import { HUD_PILL_FONT } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
@@ -139,6 +139,9 @@ function paintTunnel(c: CanvasRenderingContext2D, v: TightFitView, mood: TightFi
   softGlow(c, v.x, v.y + 40, 170, STRIP[mood], 0.5);
 }
 
+/** Where the rib's picture has steel, as shares of it: the two posts and the sleeper (which runs under them a little way). */
+const RIB_PARTS = [[0, 0, 0.16, 1], [0.84, 0, 0.16, 1], [0.15, 0.9, 0.7, 0.075]] as const;
+
 /** The ribs, their lit strips and the lane's dashes, `run` units further along than at the start; only those nearer than `from`. */
 function drawRibs(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, rgb: string, from: number, to: number): void {
   const rib = gameSheet("tightfit/rib");
@@ -165,8 +168,12 @@ function drawRibs(ctx: CanvasRenderingContext2D, v: TightFitView, run: number, r
       if (z < 60) softGlow(ctx, v.x + a * 90 * k, v.y + (FLOOR - 9) * k - 14 * k, 34 * k, rgb, 0.5);
     }
     if (rib) {
-      // 60 by 54 units about the middle of the walls (9.5 units over the crystal).
-      ctx.drawImage(rib, v.x - 300 * k, v.y + (DROP - 95 - 270) * k, 600 * k, 540 * k);
+      // 60 by 54 units about the middle of the walls (9.5 units over the crystal). Only the posts and the sleeper are drawn: the
+      // picture is clear between them, and a near rib would lay that over the whole screen.
+      const x = v.x - 300 * k;
+      const y = v.y + (DROP - 95 - 270) * k;
+      const { naturalWidth: rw, naturalHeight: rh } = rib;
+      for (const [px, py, pw, ph] of RIB_PARTS) ctx.drawImage(rib, px * rw, py * rh, pw * rw, ph * rh, x + px * 600 * k, y + py * 540 * k, pw * 600 * k, ph * 540 * k);
     } else {
       ctx.strokeStyle = "#2a355c";
       ctx.lineWidth = 20 * k;
@@ -250,6 +257,43 @@ interface WallLook {
   hotRgb: string;
 }
 
+/** The wall's steel at the picture's corner: night on it, then the strips' colour from either side. */
+function paintSteel(c: CanvasRenderingContext2D, wide: number, high: number, rgb: string): void {
+  const steel = gameSheet("tightfit/wall");
+  if (steel) c.drawImage(steel, 0, 0, wide, high);
+  else {
+    const g = c.createLinearGradient(0, 0, 0, high);
+    g.addColorStop(0, "#9aa6c8");
+    g.addColorStop(1, "#28345e");
+    c.fillStyle = g;
+    c.fillRect(0, 0, wide, high);
+  }
+  c.fillStyle = "rgba(4,6,30,0.26)";
+  c.fillRect(0, 0, wide, high);
+  c.globalCompositeOperation = "lighter";
+  for (const a of [0, 1]) {
+    const g = c.createLinearGradient(a ? wide : 0, 0, a ? wide * 0.68 : wide * 0.32, 0);
+    g.addColorStop(0, `rgba(${rgb},0.5)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = g;
+    c.fillRect(0, 0, wide, high);
+  }
+  c.globalCompositeOperation = "source-over";
+}
+const steels = new Map<string, ArtCanvas>();
+/** The same, painted once a colour and kept; null until the picture is in, or where there is no canvas to keep it on. */
+function litSteel(rgb: string): ArtCanvas | null {
+  const known = steels.get(rgb);
+  if (known) return known;
+  const steel = gameSheet("tightfit/wall");
+  const canvas = steel && artCanvas(steel.naturalWidth, steel.naturalHeight);
+  const c = canvas && artContext(canvas);
+  if (!c) return null;
+  paintSteel(c as CanvasRenderingContext2D, canvas.width, canvas.height, rgb);
+  steels.set(rgb, canvas);
+  return canvas;
+}
+
 function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFitWall, o: WallLook): void {
   if (o.alpha <= 0) return;
   const { w, h } = holeSize(wall.hole);
@@ -299,27 +343,13 @@ function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFit
   ctx.rect(x0, y0, wide, high);
   outline(front);
   ctx.clip("evenodd");
-  const steel = gameSheet("tightfit/wall");
-  if (steel) ctx.drawImage(steel, x0, y0, wide, high);
+  const lit = litSteel(o.rgb);
+  if (lit) ctx.drawImage(lit, x0, y0, wide, high);
   else {
-    const g = ctx.createLinearGradient(0, y0, 0, y0 + high);
-    g.addColorStop(0, "#9aa6c8");
-    g.addColorStop(1, "#28345e");
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, y0, wide, high);
+    ctx.translate(x0, y0);
+    paintSteel(ctx, wide, high, o.rgb);
+    ctx.translate(-x0, -y0);
   }
-  // Night on the steel, then the strips' colour from either side.
-  ctx.fillStyle = "rgba(4,6,30,0.26)";
-  ctx.fillRect(x0, y0, wide, high);
-  ctx.globalCompositeOperation = "lighter";
-  for (const a of [0, 1]) {
-    const g = ctx.createLinearGradient(x0 + (a ? wide : 0), 0, x0 + (a ? wide * 0.68 : wide * 0.32), 0);
-    g.addColorStop(0, `rgba(${o.rgb},0.5)`);
-    g.addColorStop(1, `rgba(${o.rgb},0)`);
-    ctx.fillStyle = g;
-    ctx.fillRect(x0, y0, wide, high);
-  }
-  ctx.globalCompositeOperation = "source-over";
   // The seams of the squares left in, so a hole's size can be counted.
   ctx.strokeStyle = "rgba(4,8,24,0.75)";
   ctx.lineWidth = Math.max(0.8, 1.6 * k);
