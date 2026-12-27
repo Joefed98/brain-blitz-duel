@@ -471,92 +471,92 @@ export function drawFlail(c: Ctx, s: FlailState, size: CanvasSize): void {
   const knock = still || s.ended ? null : jolt(s);
   /** The fight itself, painted again on the strip under the play canvas, so a ship coming in from the foot isn't cut at a line. */
   const world = (c: Ctx, under: boolean) => {
-  c.save();
-  c.translate(ox, oy);
-  c.scale(k, k);
-  c.save();
-  if (knock) c.translate(knock.x, knock.y);
-  if (FLAIL_LEVELS[s.plan.level].bossHp === 3) {
-    // Easy shows how far a mine reaches.
-    for (const e of s.enemies) {
-      if (e.kind !== MINE) continue;
-      dash(c, [3, 8]);
-      c.strokeStyle = "rgba(255,110,120,0.5)";
-      c.lineWidth = 1.2;
-      c.beginPath();
-      c.arc(e.x / 256, e.y / 256, FLAIL_BLAST, 0, TAU);
-      c.stroke();
-      dash(c, []);
+    c.save();
+    c.translate(ox, oy);
+    c.scale(k, k);
+    c.save();
+    if (knock) c.translate(knock.x, knock.y);
+    if (FLAIL_LEVELS[s.plan.level].bossHp === 3) {
+      // Easy shows how far a mine reaches.
+      for (const e of s.enemies) {
+        if (e.kind !== MINE) continue;
+        dash(c, [3, 8]);
+        c.strokeStyle = "rgba(255,110,120,0.5)";
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(e.x / 256, e.y / 256, FLAIL_BLAST, 0, TAU);
+        c.stroke();
+        dash(c, []);
+      }
     }
-  }
-  // Where the arena ends, once the ship is near a side that isn't the screen's own.
-  if (!s.ended) {
-    const near = (gap: number, room: number) => (room > 3 ? clamp01(1 - (gap - 13) / 60) * 0.4 : 0);
-    const sides: readonly (readonly [number, number, number, number, number])[] = [
-      [near(s.sx / 256, ox), 0, 0, 0, FLAIL_H], [near(FLAIL_W - s.sx / 256, ox), FLAIL_W, 0, FLAIL_W, FLAIL_H],
-      [near(s.sy / 256, oy), 0, 0, FLAIL_W, 0], [near(FLAIL_H - s.sy / 256, oy), 0, FLAIL_H, FLAIL_W, FLAIL_H],
-    ];
-    for (const [a, x0, y0, x1, y1] of sides) {
-      if (a <= 0) continue;
-      dash(c, [3, 9]);
-      c.strokeStyle = `rgba(150,170,255,${a.toFixed(2)})`;
-      c.lineWidth = 1.4;
-      c.beginPath();
-      c.moveTo(x0, y0);
-      c.lineTo(x1, y1);
-      c.stroke();
-      dash(c, []);
+    // Where the arena ends, once the ship is near a side that isn't the screen's own.
+    if (!s.ended) {
+      const near = (gap: number, room: number) => (room > 3 ? clamp01(1 - (gap - 13) / 60) * 0.4 : 0);
+      const sides: readonly (readonly [number, number, number, number, number])[] = [
+        [near(s.sx / 256, ox), 0, 0, 0, FLAIL_H], [near(FLAIL_W - s.sx / 256, ox), FLAIL_W, 0, FLAIL_W, FLAIL_H],
+        [near(s.sy / 256, oy), 0, 0, FLAIL_W, 0], [near(FLAIL_H - s.sy / 256, oy), 0, FLAIL_H, FLAIL_W, FLAIL_H],
+      ];
+      for (const [a, x0, y0, x1, y1] of sides) {
+        if (a <= 0) continue;
+        dash(c, [3, 9]);
+        c.strokeStyle = `rgba(150,170,255,${a.toFixed(2)})`;
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.lineTo(x1, y1);
+        c.stroke();
+        dash(c, []);
+      }
     }
-  }
-  drawTies(c, s);
-  if (!s.ended || won) drawRibbon(c, s, low);
-  for (const e of s.enemies) drawEnemy(c, s, e, t, low);
-  if (won) drawWin(c, s, end, low);
+    drawTies(c, s);
+    if (!s.ended || won) drawRibbon(c, s, low);
+    for (const e of s.enemies) drawEnemy(c, s, e, t, low);
+    if (won) drawWin(c, s, end, low);
 
-  const sx = s.sx / 256;
-  const sy = s.sy / 256;
-  const bx = s.bx / 256;
-  const by = s.by / 256;
-  const lost = s.ended === 2;
-  const timed = s.ended === 3;
-  const hot = span(s.speed, FLAIL_LEVELS[s.plan.level].hot * 0.9, FLAIL_LEVELS[s.plan.level].hot);
-  const shipGone = lost ? span(end, 0.02, 0.12) : 0;
-  if (shipGone < 1) {
-    const was = c.globalAlpha;
-    const blink = !still && !s.ended && s.inv > 0 && Math.floor(s.inv / 5) % 2 === 1 ? 0.35 : 1;
-    drawChain(c, sx, sy, bx, by, hot);
-    const heading = shipHeading(c, s);
-    additive(c, true);
-    glow(c, sx, sy, 46, [30, 120, 255], timed ? 0.15 : 0.5);
-    const v = Math.hypot(s.svx, s.svy) / 256;
-    if (v > 0.6 && !timed) streak(c, sx - Math.cos(heading) * 8, sy - Math.sin(heading) * 8, Math.cos(heading), Math.sin(heading), 14 + v * 3, 5, CYAN, 0.9);
-    additive(c, false);
-    c.globalAlpha = was * blink * (1 - shipGone) * (timed ? 0.55 : 1);
-    drawSpriteAt(c, "ship", sx, sy, heading, 13, "#EEF2FF");
-    c.globalAlpha = was;
-  }
-  // The ball, its spikes lit once it can open armour. A lost ship's ball drifts on alone.
-  const drift = lost || timed ? end * 26 : 0;
-  const ballX = bx + (s.bvx / 256) * drift * 0.4;
-  const ballY = by + (s.bvy / 256) * drift * 0.4;
-  if (hot > 0) {
-    additive(c, true);
-    glow(c, ballX, ballY, FLAIL_BALL_R * 3, FIRE, 0.75 * hot * (lost || timed ? 1 - end : 1));
-    additive(c, false);
-  }
-  drawSpriteAt(c, hot > 0.5 && !timed ? "hot" : "ball", ballX, ballY, Math.atan2(by - sy, bx - sx), FLAIL_BALL_R, "#4A4E60");
-  drawMoments(c, s, low, still, s.ended !== 0);
-  if (!s.ended) drawComing(c, s);
-  if (!s.ended && s.combo >= 2 && s.combo < FLAIL_SWING_KILLS) spaceLabel(c, String(s.combo), clamp(bx, 24, FLAIL_W - 24), clamp(by - 34, 56, FLAIL_H - 24), 20, "#FFC890", Math.min(1, s.comboLeft / 12));
-  if (lost) drawLost(c, sx, sy, end, low);
-  if (timed) {
-    additive(c, true);
-    neonRing(c, sx, sy, 150 * (1 - easeIn(span(end, 0, 0.6))) + 20, 2, CYAN, 0.9 * (1 - span(end, 0.55, 0.75)));
-    additive(c, false);
-  }
-  c.restore();
-  if (!under && !s.ended && s.tick < 260 && !(s.acted && s.tick > 100)) spaceLabel(c, "Drag anywhere, swing the ball", FLAIL_W / 2, FLAIL_H - 60, 16, "#FFE3A0", Math.min(1, (260 - s.tick) / 30));
-  c.restore();
+    const sx = s.sx / 256;
+    const sy = s.sy / 256;
+    const bx = s.bx / 256;
+    const by = s.by / 256;
+    const lost = s.ended === 2;
+    const timed = s.ended === 3;
+    const hot = span(s.speed, FLAIL_LEVELS[s.plan.level].hot * 0.9, FLAIL_LEVELS[s.plan.level].hot);
+    const shipGone = lost ? span(end, 0.02, 0.12) : 0;
+    if (shipGone < 1) {
+      const was = c.globalAlpha;
+      const blink = !still && !s.ended && s.inv > 0 && Math.floor(s.inv / 5) % 2 === 1 ? 0.35 : 1;
+      drawChain(c, sx, sy, bx, by, hot);
+      const heading = shipHeading(c, s);
+      additive(c, true);
+      glow(c, sx, sy, 46, [30, 120, 255], timed ? 0.15 : 0.5);
+      const v = Math.hypot(s.svx, s.svy) / 256;
+      if (v > 0.6 && !timed) streak(c, sx - Math.cos(heading) * 8, sy - Math.sin(heading) * 8, Math.cos(heading), Math.sin(heading), 14 + v * 3, 5, CYAN, 0.9);
+      additive(c, false);
+      c.globalAlpha = was * blink * (1 - shipGone) * (timed ? 0.55 : 1);
+      drawSpriteAt(c, "ship", sx, sy, heading, 13, "#EEF2FF");
+      c.globalAlpha = was;
+    }
+    // The ball, its spikes lit once it can open armour. A lost ship's ball drifts on alone.
+    const drift = lost || timed ? end * 26 : 0;
+    const ballX = bx + (s.bvx / 256) * drift * 0.4;
+    const ballY = by + (s.bvy / 256) * drift * 0.4;
+    if (hot > 0) {
+      additive(c, true);
+      glow(c, ballX, ballY, FLAIL_BALL_R * 3, FIRE, 0.75 * hot * (lost || timed ? 1 - end : 1));
+      additive(c, false);
+    }
+    drawSpriteAt(c, hot > 0.5 && !timed ? "hot" : "ball", ballX, ballY, Math.atan2(by - sy, bx - sx), FLAIL_BALL_R, "#4A4E60");
+    drawMoments(c, s, low, still, s.ended !== 0);
+    if (!s.ended) drawComing(c, s);
+    if (!s.ended && s.combo >= 2 && s.combo < FLAIL_SWING_KILLS) spaceLabel(c, String(s.combo), clamp(bx, 24, FLAIL_W - 24), clamp(by - 34, 56, FLAIL_H - 24), 20, "#FFC890", Math.min(1, s.comboLeft / 12));
+    if (lost) drawLost(c, sx, sy, end, low);
+    if (timed) {
+      additive(c, true);
+      neonRing(c, sx, sy, 150 * (1 - easeIn(span(end, 0, 0.6))) + 20, 2, CYAN, 0.9 * (1 - span(end, 0.55, 0.75)));
+      additive(c, false);
+    }
+    c.restore();
+    if (!under && !s.ended && s.tick < 260 && !(s.acted && s.tick > 100)) spaceLabel(c, "Drag anywhere, swing the ball", FLAIL_W / 2, FLAIL_H - 60, 16, "#FFE3A0", Math.min(1, (260 - s.tick) / 30));
+    c.restore();
   };
   world(c, false);
   actionFoot(c, size.width, size.height, (g, foot) => {

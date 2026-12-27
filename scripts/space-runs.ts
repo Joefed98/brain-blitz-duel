@@ -49,7 +49,7 @@ export function flailCrash(seed: number, level: Level = "normal", until = 2400):
 }
 /** The proof's run to a point, then only kept out of the way until the clock runs out; null if the ships get it first. */
 export function flailWaited(seed: number, level: Level = "normal"): Log | null {
-  for (let until = 3000; until > 300; until -= 60) {
+  for (const ahead of [0, 24, 48]) for (let until = 3000; until > 300; until -= 30) {
     const run = playedOut<FlailState>(flailGameFor(level), seed, flailProof(seed, level), until, (s, t) => {
       if (t % 6) return null;
       let to = { x: s.tx, y: s.ty };
@@ -58,7 +58,7 @@ export function flailWaited(seed: number, level: Level = "normal"): Log | null {
         const a = (i / 24) * Math.PI * 2;
         const p = flailClampTarget(Math.round((s.sx >> 8) + Math.cos(a) * 70), Math.round((s.sy >> 8) + Math.sin(a) * 70));
         let room = -Math.hypot(p.x - 195, p.y - 380) * 0.25;
-        for (const e of s.enemies) room -= 9000 / (20 + Math.hypot((e.x >> 8) - p.x, (e.y >> 8) - p.y));
+        for (const e of s.enemies) room -= 9000 / (20 + Math.hypot(((e.x + e.vx * ahead) >> 8) - p.x, ((e.y + e.vy * ahead) >> 8) - p.y));
         if (room > most) [most, to] = [room, p];
       }
       return drag(t, to.x, to.y);

@@ -287,91 +287,91 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
   const gone = s.ended === 2 || s.ended === 3;
   /** Everything but the counters. Painted again, cut to size, on the strip under the play canvas, so nothing ends at a line. */
   const world = (c: Ctx, under: boolean) => {
-  paintSky(c, w, foot, hx, hy);
-  c.save();
-  if (kick) c.translate(kick.x, kick.y);
+    paintSky(c, w, foot, hx, hy);
+    c.save();
+    if (kick) c.translate(kick.x, kick.y);
 
-  // The edge of the world, where the hole can go no further.
-  const edge = SWALLOW_EDGE * z;
-  const out = Math.hypot(hx, hy) * z;
-  if (edge - out < Math.max(w, h)) {
-    dash(c, [3, 9]);
-    c.strokeStyle = "rgba(150,140,255,0.4)";
-    c.lineWidth = 1.4;
-    c.beginPath();
-    c.arc(X(0), Y(0), edge + R, 0, TAU);
-    c.stroke();
-    dash(c, []);
-  }
-
-  // Everything on the screen, the biggest first.
-  const seen: { i: number; x: number; y: number; r: number }[] = [];
-  s.plan.bodies.forEach((b, i) => {
-    const m = s.size[i]!;
-    if (!m) return;
-    const at = swallowAt(s, i);
-    const r = (Math.sqrt(m) / 256) * z;
-    const x = X(at.x);
-    const y = Y(at.y);
-    const reach = b.kind === SUN ? r * 4.5 + (lv.flares ? FLARE_LEN * z : 0) : r + 4;
-    if (x < -reach || y < -reach || x > w + reach || y > foot + reach || (under && y < h - reach)) return;
-    seen.push({ i, x, y, r });
-  });
-  seen.sort((a, b) => b.r - a.r);
-  const finishing = won ? easeInOut(span(end, 0, 0.42)) : 0;
-  const grown = won ? lerp(R, 74, finishing) : R;
-  const spin = t * (0.9 + finishing * 1.6);
-  const feeding = s.skimming >= 0 && !s.ended;
-
-  for (const q of seen) {
-    const b = s.plan.bodies[q.i]!;
-    const to = Math.atan2(cy - q.y, cx - q.x);
-    if (won) {
-      // The sun gone, what is left falls in after it.
-      const pull = easeIn(span(end, 0.05 + hash(q.i, 1) * 0.1, 0.55 + hash(q.i, 2) * 0.3));
-      if (pull >= 0.99) continue;
-      const d = Math.hypot(q.x - cx, q.y - cy) * (1 - pull);
-      const a = to + Math.PI + pull * 2.2;
-      q.x = cx + Math.cos(a) * d;
-      q.y = cy + Math.sin(a) * d;
-      q.r *= 1 - pull * 0.8;
+    // The edge of the world, where the hole can go no further.
+    const edge = SWALLOW_EDGE * z;
+    const out = Math.hypot(hx, hy) * z;
+    if (edge - out < Math.max(w, h)) {
+      dash(c, [3, 9]);
+      c.strokeStyle = "rgba(150,140,255,0.4)";
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.arc(X(0), Y(0), edge + R, 0, TAU);
+      c.stroke();
+      dash(c, []);
     }
-    if (b.kind === SUN) {
-      drawCorona(c, q.x, q.y, q.r, t * 0.05, 1);
-      if (lv.flares && !s.ended) {
-        const a = (flareAngle(s.plan, s.tick) / 65536) * TAU;
-        for (let f = 0; f < SWALLOW_FLARES; f++) drawFlare(c, q.x, q.y, a + (f * TAU) / 2, q.r, z, t);
-      }
-    }
-    const inside = (s.mark[q.i]! & 1) === 1;
-    const light = b.kind === SUN ? t * 0.06 : b.kind === DUST ? 0 : Math.atan2(Y(0) - q.y, X(0) - q.x);
-    drawWorld(c, b.kind, b.hue, q.x, q.y, q.r, light, inside && !s.ended ? clamp01(1 - (Math.hypot(q.x - cx, q.y - cy) - R * 0.6) / Math.max(1, R + q.r)) : 0, to);
-    if (lv.rings && !s.ended && b.kind !== DUST && q.r >= R) neonRing(c, q.x, q.y, q.r + 1.5, 1.3, HOT, 0.8);
-  }
 
-  // Light off what is being skimmed, and off what is small enough to go in.
-  if (!s.ended) {
-    additive(c, true);
+    // Everything on the screen, the biggest first.
+    const seen: { i: number; x: number; y: number; r: number }[] = [];
+    s.plan.bodies.forEach((b, i) => {
+      const m = s.size[i]!;
+      if (!m) return;
+      const at = swallowAt(s, i);
+      const r = (Math.sqrt(m) / 256) * z;
+      const x = X(at.x);
+      const y = Y(at.y);
+      const reach = b.kind === SUN ? r * 4.5 + (lv.flares ? FLARE_LEN * z : 0) : r + 4;
+      if (x < -reach || y < -reach || x > w + reach || y > foot + reach || (under && y < h - reach)) return;
+      seen.push({ i, x, y, r });
+    });
+    seen.sort((a, b) => b.r - a.r);
+    const finishing = won ? easeInOut(span(end, 0, 0.42)) : 0;
+    const grown = won ? lerp(R, 74, finishing) : R;
+    const spin = t * (0.9 + finishing * 1.6);
+    const feeding = s.skimming >= 0 && !s.ended;
+
     for (const q of seen) {
       const b = s.plan.bodies[q.i]!;
-      if (b.kind === DUST) continue;
-      const gap = Math.hypot(q.x - cx, q.y - cy) - q.r - R;
-      if (q.i === s.skimming) {
-        drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, 1.35, low);
-        glow(c, q.x + (cx - q.x) * (q.r / Math.max(1, q.r + R + gap)), q.y + (cy - q.y) * (q.r / Math.max(1, q.r + R + gap)), Math.max(12, R * 0.9), STREAM[b.kind], 0.75);
-      } else if (q.r < R && gap < R * 1.5 && !low) drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, 0.45 * (1 - clamp01(gap / (R * 1.5))), true);
+      const to = Math.atan2(cy - q.y, cx - q.x);
+      if (won) {
+        // The sun gone, what is left falls in after it.
+        const pull = easeIn(span(end, 0.05 + hash(q.i, 1) * 0.1, 0.55 + hash(q.i, 2) * 0.3));
+        if (pull >= 0.99) continue;
+        const d = Math.hypot(q.x - cx, q.y - cy) * (1 - pull);
+        const a = to + Math.PI + pull * 2.2;
+        q.x = cx + Math.cos(a) * d;
+        q.y = cy + Math.sin(a) * d;
+        q.r *= 1 - pull * 0.8;
+      }
+      if (b.kind === SUN) {
+        drawCorona(c, q.x, q.y, q.r, t * 0.05, 1);
+        if (lv.flares && !s.ended) {
+          const a = (flareAngle(s.plan, s.tick) / 65536) * TAU;
+          for (let f = 0; f < SWALLOW_FLARES; f++) drawFlare(c, q.x, q.y, a + (f * TAU) / 2, q.r, z, t);
+        }
+      }
+      const inside = (s.mark[q.i]! & 1) === 1;
+      const light = b.kind === SUN ? t * 0.06 : b.kind === DUST ? 0 : Math.atan2(Y(0) - q.y, X(0) - q.x);
+      drawWorld(c, b.kind, b.hue, q.x, q.y, q.r, light, inside && !s.ended ? clamp01(1 - (Math.hypot(q.x - cx, q.y - cy) - R * 0.6) / Math.max(1, R + q.r)) : 0, to);
+      if (lv.rings && !s.ended && b.kind !== DUST && q.r >= R) neonRing(c, q.x, q.y, q.r + 1.5, 1.3, HOT, 0.8);
     }
-    additive(c, false);
-  }
 
-  if (won) drawWin(c, cx, cy, grown, end, t, low);
-  // Torn: it flickers for as long as nothing can tear it again.
-  const blink = !still && !s.ended && s.inv > 0 && Math.floor(s.inv / 5) % 2 === 1 ? 0.45 : 1;
-  if (gone) drawLoss(c, s, cx, cy, R, end, spin, X(0), Y(0), (Math.sqrt(s.size[0]!) / 256) * z);
-  else drawHole(c, cx, cy, grown, spin, feeding ? 1 : finishing, blink);
+    // Light off what is being skimmed, and off what is small enough to go in.
+    if (!s.ended) {
+      additive(c, true);
+      for (const q of seen) {
+        const b = s.plan.bodies[q.i]!;
+        if (b.kind === DUST) continue;
+        const gap = Math.hypot(q.x - cx, q.y - cy) - q.r - R;
+        if (q.i === s.skimming) {
+          drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, 1.35, low);
+          glow(c, q.x + (cx - q.x) * (q.r / Math.max(1, q.r + R + gap)), q.y + (cy - q.y) * (q.r / Math.max(1, q.r + R + gap)), Math.max(12, R * 0.9), STREAM[b.kind], 0.75);
+        } else if (q.r < R && gap < R * 1.5 && !low) drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, 0.45 * (1 - clamp01(gap / (R * 1.5))), true);
+      }
+      additive(c, false);
+    }
 
-  if (!s.ended && !under) drawMoments(c, s, X, Y, z, cx, cy, R, still);
-  c.restore();
+    if (won) drawWin(c, cx, cy, grown, end, t, low);
+    // Torn: it flickers for as long as nothing can tear it again.
+    const blink = !still && !s.ended && s.inv > 0 && Math.floor(s.inv / 5) % 2 === 1 ? 0.45 : 1;
+    if (gone) drawLoss(c, s, cx, cy, R, end, spin, X(0), Y(0), (Math.sqrt(s.size[0]!) / 256) * z);
+    else drawHole(c, cx, cy, grown, spin, feeding ? 1 : finishing, blink);
+
+    if (!s.ended && !under) drawMoments(c, s, X, Y, z, cx, cy, R, still);
+    c.restore();
   };
   world(c, false);
   actionFoot(c, size.width, size.height, (g) => {
