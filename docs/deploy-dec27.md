@@ -3,19 +3,30 @@
 For Joe. Work from the top down. Everything you need is on this page.
 
 > **Not the final page yet. Don't start the suite or the deploy from it while this box is here.**
-> Twelve new games, four small pull requests and the Joulz cast are still going into the batch. Everything below was checked at commit `2827902c2`.
-> When the captain gives the last commit, Claude updates these and takes the box away: the commit, the **37** migrations, the **107** games, the **321** stars, the list of checks that may fail, and the phone checklist.
+> Twelve new games and the Joulz cast are still going into the batch. Everything below was checked at commit `7f8192d7a`.
+> When the captain gives the last commit, Claude updates these and takes the box away: the commit, the **38** migrations, the **107** games, the **321** stars, the list of checks that may fail, and the phone checklist.
 
 **In short**
 
-- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `2827902c2`.
+- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `7f8192d7a`.
 - Live now is build `591e720f81`. **That is the version to go back to.**
-- It carries **37 database migrations**.
+- It carries **38 database migrations**.
 - 107 games are playable after it. All 107 differ from live. Slider and Flash are retired.
 - Merging puts nothing live. Only the deploy command does.
 - Old and new versions don't mix. The steps marked **Check** keep them apart. Don't skip one.
 
-**Contents:** [Part 1: the commands](#part-1-the-commands-in-order) · [Part 2: the 37 migrations](#part-2-the-37-migrations-in-order) · [Part 3: the switches](#part-3-the-switches) · [Part 4: if something fails](#part-4-if-something-fails-part-way) · [Part 5: going back](#part-5-going-back-to-the-last-version) · [Part 6: the phone checklist](#part-6-the-phone-checklist)
+**Contents:** [Part 1: the commands](#part-1-the-commands-in-order) · [Part 2: the migrations](#part-2-the-migrations-in-order) · [Part 3: the switches](#part-3-the-switches) · [Part 4: if something fails](#part-4-if-something-fails-part-way) · [Part 5: going back](#part-5-going-back-to-the-last-version) · [Part 6: the phone checklist](#part-6-the-phone-checklist)
+
+<!-- For the last update. Every number that moves with the batch's head, and where it stands:
+     head commit       7f8192d7a   "In short" and the box above
+     new migrations    38          the box, "In short", step 3, step 5, Part 2's table and "What was tested", Part 5
+     all migrations    193         Part 2 "What was tested"
+     playable games    107         the box, "In short"
+     star total        321         the box; check B's second-try row; check D's right answer and its fix; Part 2's Slider row
+     retired games     24          check B's second-try row, check D
+     offline pack      65 MB       Part 6 "Offline"
+     may-fail lists                step 1 (browser), and the fast checks under it
+     live before       591e720f81, 22 retired, 327 stars: these do not move. -->
 
 ---
 
@@ -74,14 +85,13 @@ cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
 **Some lines may well fail.** These were failing, or waiting for your word, when the batch's reports were written. Some have been fixed since. A name on this list is not a surprise. It still needs your yes before you go on.
 
 - **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `no-clock-ui`, `three-switch`, `three-tilt-browser`, `arcade-lowend` (Tilt)
-- **Fit on the screen:** `arcade-room-practice`, `arcade-device-bottom` (parts 1 to 4), `arcade-play` (parts 1 to 4), `fission-repeat`, `moments-intro` (The Reactor), `desktop-layout` (Touchdown), `answer-board-size`, `arena-world`
+- **Fit on the screen:** `arcade-room-practice`, `arcade-device-bottom` (parts 1 to 4), `arcade-play` (parts 1 to 4), `fission-repeat`, `moments-intro` (The Reactor), `desktop-fairness` (Cue Ball, until you say yes to its new line), `answer-board-size`, `arena-world`
 - **Old pictures or old words:** `celebrations`, `score-row-other`, `captain-joulz`, `beat-hold-browser`, `reveal-beat` (Box Six), `countdown-preview`
 - **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro)
-- **Size:** `offline-check` (part 1: the offline pack is 65.4 MB against a 64 MB limit)
 
 A failing name that is **not** on this list is news. Stop and send it to Claude.
 
-**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit. These fast ones were failing in the captain's report: `room-settings`, `deal-identity` (part 4), `practice-challenges`, `round-engine-parity`, `cards-levels-order` (Summit), `depth-topup` (part 1), `logic-1-steps`, `strategy-overhaul` (Coral Pop).
+**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit. These fast ones were failing in the captain's report: `room-settings`, `deal-identity` (part 4), `practice-challenges`, `round-engine-parity`, `cards-levels-order` (Summit), `depth-topup` (part 1), `logic-1-steps`.
 
 ## Step 2: merge
 
@@ -119,7 +129,7 @@ bash scripts/deploy-local.sh ~/.joulz/deploy.env --rehearse
 
 Look for three things.
 
-- `Would apply 37:` and then the names, in the order in Part 2. If the number isn't 37, stop and ask Claude.
+- `Would apply 38:` and then the names, in the order in Part 2. If the number isn't 38, stop and ask Claude.
 - No line that says `Refused`.
 - `Total Upload` under `65536 KiB`. It was about 36,900. Ignore the gzip figure and the line that says `10 MB gzip`: that was Cloudflare's old limit, and today only the full size counts.
 - The end: `Rehearsal passed for … Nothing was applied to the database and nothing was deployed.`
@@ -200,7 +210,7 @@ It lists the migrations again and stops at `Type DEPLOY to continue:`. Type `DEP
 
 **It worked if you see all of these:**
 
-- `Applied 37:` and the names
+- `Applied 38:` and the names
 - `Total Upload`, `Worker Startup Time` and `Current Version ID`
 - four `schedule:` lines: `*/5 * * * *`, `41 * * * *`, `23 * * * *`, `37 4 * * *`
 - `The Worker still has its secrets`
@@ -299,7 +309,7 @@ It should end with `All scripts passed (save)`.
 
 ---
 
-# Part 2: the 37 migrations, in order
+# Part 2: the migrations, in order
 
 **None of them changes a stored round, result, rating or coin.** They add to the database, or change its rules. They delete nothing players have.
 
@@ -349,10 +359,11 @@ It should end with `All scripts passed (save)`.
 | 35 | `20261227100000_round_play_record` | The server keeps its own record of when a Ranked round was played. | Leave it |
 | 36 | `20261227110000_round_deal_at_countdown` | A Ranked board can't be read before the 3-2-1. | Leave it |
 | 37 | `20261227120000_seen_puzzles` | Ranked avoids boards the players have met before. | Leave it |
+| 38 | `20261228100000_hill_one_try` | King of the Hill: opening a week's puzzle or card deal uses your one try. | Leave it |
 
 **Why 31 is the one to watch.** It takes away access that phones had, across the whole database. Numbers 34 and 36 do the same for chat and for Ranked boards only. If one went wrong you would see it straight after the deploy: a room that won't load, empty chat, or an intro with no demo. Lines 6 and 7 of the first five minutes test it.
 
-**What was tested.** All 192 migrations, these 37 included, were applied to an empty test database here, and they went through cleanly. They were **not** tried on the live one. The rehearsal in step 3 lists them against live. It doesn't run them there.
+**What was tested.** All 193 migrations, these 38 included, were applied to an empty test database here, and they went through cleanly. They were **not** tried on the live one. The rehearsal in step 3 lists them against live. It doesn't run them there.
 
 ---
 
@@ -485,7 +496,7 @@ curl -s https://joulz.uk/health
 
 **What happens next**
 
-- The 37 migrations stay. Don't try to take them out.
+- The 38 migrations stay. Don't try to take them out.
 - Flash and Slider come back by themselves. Check D goes back to `22` and `327`. For the old version that is right, so don't run the fix.
 - **Everyone stays out of Ranked** until the new version is back.
 - **Everyone refreshes again** before they play.
@@ -709,6 +720,11 @@ These changed too. One line each, by group.
 - [ ] **Circuit Duel.** Most of the score is new wire. Streaks and sparks add to it.
 - [ ] **The Divide.** A capture needs three clear cells. Each claim is worth 34.
 
+**On a computer**
+
+- [ ] **Apex and Cue Ball, with Battery saver on.** Apex shows the whole picture, sharp. Cue Ball's table stands upright.
+- [ ] **Touchdown and Gold Rush.** The little pictures of keys are sharp.
+
 **Known already, no need to report**
 
 - A 3D game may freeze for a moment just after GO in a room.
@@ -734,6 +750,7 @@ These changed too. One line each, by group.
 - [ ] **The board** stays hidden until the 3-2-1.
 - [ ] **The result.** Its own sound for a win, a loss and a draw. Moving up a rank has its own moment.
 - [ ] **Rematch.** Both players go in, or neither does.
+- [ ] **One phone loses its signal for over 20 seconds.** It reads "Your connection was gone too long. It counts as a loss." Pressing Leave still says you left.
 - [ ] **Both leave.** The match ends with no result.
 - [ ] **Your career page and match report** open and match what you played.
 - [ ] **Never dealt:** Rummy Rush, Hanoi, Ringer, True Colours.
@@ -744,7 +761,8 @@ These changed too. One line each, by group.
 - [ ] **The new result card.** Share it, and open the link it prints. The arcade card opens the arcade Daily.
 - [ ] **No signal.** It says it couldn't load and offers "Try again".
 - [ ] **Tomorrow.** Open it again after midnight. That one is on the new rules. Slider and Flash don't appear.
-- [ ] **King of the Hill.** The answer stays hidden until the week closes.
+- [ ] **King of the Hill, puzzle or card week.** It says "One try: opening it uses it". Open it, leave after the board shows, and open it again. It should say you've used this week's try. The answer stays hidden until the week closes.
+- [ ] **King of the Hill, arcade week.** You can still play it as often as you like.
 
 ## Shop (tester accounts only)
 
@@ -755,7 +773,7 @@ These changed too. One line each, by group.
 
 ## Offline
 
-First, on Wi-Fi and with battery saver off: finish one Practice round, then leave the app open on Home for two minutes. It saves about 64 MB. Then turn on airplane mode.
+First, on Wi-Fi and with battery saver off: finish one Practice round, then leave the app open on Home for two minutes. It saves about 65 MB. Then turn on airplane mode.
 
 - [ ] **Open the app.** It opens, and Practice works.
 - [ ] **Play an arcade game and a puzzle.** The puzzle may say "Score pending".
