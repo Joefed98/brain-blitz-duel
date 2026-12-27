@@ -98,7 +98,7 @@ import {
   awaySinceMs,
   DEPARTURE_GRACE_MS,
   departureVerdict,
-  forfeitEnding,
+  droppedOut,
   type Departure,
   type DeparturePlayer,
   FORMAT_PLAYERS,
@@ -1299,7 +1299,7 @@ export function buildMatchResult(input: {
     ...(!many && leavers.length === 0 && level ? { tiebreak: outcome.winner } : {}),
     // 4 and 8 players settle through W3d's multiSettlement (its placings and W3b's leaver rule), never here.
     placings: null,
-    ending: forfeitEnding(match, players, leavers),
+    ending: leavers.length > 0 ? { kind: "forfeit", leavers: leavers.map((l) => l.userId) } : null,
     recorded:
       recorded && match.recorded_owner && match.recorded_key && match.recorded_source
         ? {
@@ -1358,6 +1358,13 @@ async function nowNamed(client: Db, matchId: string, result: Pick<RatedSettlemen
   return (id) => moved.get(id) ?? id;
 }
 
+/** Whether a match this player lost by leaving went to their connection: never said when it can't be read. */
+async function viewerDropped(client: Db, matchId: string, viewerId: string): Promise<boolean> {
+  const [rows, match] = await Promise.all([readMatchPlayers(client, matchId), readRatedMatch(client, matchId)]);
+  const me = (rows.data ?? []).find((p) => p.user_id === viewerId);
+  return !!me && !!match.data && droppedOut(match.data, me);
+}
+
 /** `viewerId`: who asked. Their own Joules are what the pass credited them, not what the match pays (rewards.server.ts). */
 export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, viewerId?: string): Promise<PublicSettleOutcome> {
   if (outcome.state === "aborted") {
@@ -1388,7 +1395,7 @@ export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, vi
       players: players.map(({ extras: _extras, userId, ...p }) => ({ ...p, playerId: pub(userId) })),
       recorded: recorded ? (({ extras: _extras, key: _key, ownerId, ...r }) => ({ ...r, ownerId: pub(ownerId) }))(recorded) : null,
       ...(placings !== undefined ? { placings: placings ? Object.fromEntries(Object.entries(placings).map(([id, place]) => [pub(id), place])) : null } : {}),
-      ...(ending !== undefined ? { ending: ending ? { kind: ending.kind, leavers: ending.leavers.map(pub), youDropped: !!viewerId && (ending.dropped ?? []).some((id) => now(id) === viewerId) } : null } : {}),
+      ...(ending !== undefined ? { ending: ending ? { kind: ending.kind, leavers: ending.leavers.map(pub), youDropped: !!viewerId && ending.leavers.some((id) => now(id) === viewerId) && (await viewerDropped(client, rest.matchId, viewerId)) } : null } : {}),
       ratings: ratings?.ok ? { ...ratings, players: ratings.players.map((p) => ({ ...p, ...(credited && p === mine ? { joules: credited.amount, joulesOwed: credited.owed } : {}), playerId: pub(p.playerId) })) } : ratings,
     },
   };

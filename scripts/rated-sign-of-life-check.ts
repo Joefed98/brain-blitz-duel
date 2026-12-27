@@ -26,7 +26,7 @@ import { accountToken, callServerFn } from "./server-fn-harness";
 await runReliability("rated-sign-of-life-check", "a player whose calls get through is there, and one who is gone is gone.", async ({ check, section, q }) => {
   const rated = await import("../src/lib/rated/rated.server");
   const { setRatingsBackend } = await import("../src/lib/rated/ratingsAdapter.server");
-  const { forfeitEnding } = await import("../src/lib/rated/matchmaking");
+  const { droppedOut } = await import("../src/lib/rated/matchmaking");
   const { adminDb } = await import("../src/lib/data/db.server");
   const duel = await import("../src/lib/duel/duel.functions");
   const chat = await import("../src/lib/duel/chat.functions");
@@ -202,16 +202,13 @@ await runReliability("rated-sign-of-life-check", "a player whose calls get throu
     const s = await rated.settleMatch(client, m.id, Date.now());
     const [mine, theirs] = [await rated.publicSettleOutcome(client, s, m.a), await rated.publicSettleOutcome(client, s, m.b)];
     check(mine.state === "settled" && mine.result.ending?.youDropped === true, "a dropped player is told their connection was gone");
-    check(theirs.state === "settled" && theirs.result.ending?.youDropped === false && !JSON.stringify(theirs.result.ending).includes('"dropped"'), "their opponent isn't told which it was");
-    const old = s.state === "settled" ? { state: "settled" as const, result: { ...s.result, ending: { kind: "forfeit" as const, leavers: [m.a] } } } : s;
-    const before = await rated.publicSettleOutcome(client, old, m.a);
-    check(before.state === "settled" && before.result.ending?.youDropped === false, "a result stored before this keeps the words it had");
+    check(theirs.state === "settled" && theirs.result.ending?.youDropped === false && !/drop/i.test(q(`SELECT result::text FROM public.mm_matches WHERE id = '${m.id}'`)), "their opponent isn't told which it was, and nothing new is stored in the result");
     const four = [
       { user_id: "went", left_at: null, gone_at: "2026-12-27T10:00:00.000Z" },
       { user_id: "left", left_at: "2026-12-27T10:01:00.000Z", gone_at: "2026-12-27T10:01:00.000Z" },
       { user_id: "went, then left", left_at: "2026-12-27T10:05:00.000Z", gone_at: "2026-12-27T10:02:00.000Z" },
     ];
-    check(forfeitEnding({ ended_at: null }, four, four.map((p) => ({ userId: p.user_id })))?.dropped.join() === "went,went, then left", "4 and 8 players: only a Leave pressed before they were gone is one");
+    check(four.filter((p) => droppedOut({ ended_at: null }, p)).map((p) => p.user_id).join() === "went,went, then left", "4 and 8 players: only a Leave pressed before they were gone is one");
   });
 
   /* ------------------------------------------------------------ and it costs nothing */

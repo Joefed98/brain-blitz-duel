@@ -13,7 +13,7 @@ import { claimQueue, readWaitingNear, type RatedMatchPlayerRow, type RatedMatchR
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
 import { orThrow } from "@/lib/duel/dbError";
-import { BAND_MAX, FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, forfeitEnding, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
+import { BAND_MAX, FORMAT_PLAYERS, RATED_GAME_MODE, bandFor, gameVersionOf, isRatedChoice, isRatedFormat, placeWithLeavers, type QueueEntry } from "@/lib/rated/matchmaking";
 import type { RatedSettlement } from "@/lib/rated/ratingsAdapter.server";
 import { placeFactOf } from "@/lib/duel/placeRule";
 import { liveVerdict } from "@/lib/duel/roundRank";
@@ -110,7 +110,7 @@ export function multiSettlement(input: {
     recorded: null,
     ratings: null,
     placings: Object.fromEntries(input.players.map((p) => [p.user_id, placings[p.user_id] ?? input.players.length])),
-    ending: forfeitEnding(input.match, input.players, leavers),
+    ending: leavers.length > 0 ? { kind: "forfeit", leavers: leavers.map((l) => l.userId) } : null,
   };
 }
 
