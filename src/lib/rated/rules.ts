@@ -177,8 +177,9 @@ export function abortLine(leaverNames: readonly string[], youLeft: boolean): str
     : `Match cancelled: ${namesText(leaverNames)} left before it started. No rating change.`;
 }
 
-/** A forfeit: the line on the result, for the player who stayed or the one who left. */
-export function forfeitLine(leaverNames: readonly string[], youLeft: boolean): string {
+/** A forfeit: the line on the result, for the player who stayed, the one who left or the one whose connection went (Joe, 27 Dec 2026). */
+export function forfeitLine(leaverNames: readonly string[], youLeft: boolean, youDropped = false): string {
+  if (youLeft && youDropped) return "Your connection was gone too long. It counts as a loss.";
   return youLeft ? "You left the match. It counts as a loss." : `${namesText(leaverNames)} left the match. You win.`;
 }
 

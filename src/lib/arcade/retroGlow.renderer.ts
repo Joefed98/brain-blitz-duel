@@ -7,6 +7,7 @@
  * not have), so a frame costs image copies. Display only: never imported by a sim, a grader or the server.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { lightRails } from "./marqueeLights.renderer";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { RETRO_FONT } from "./retro.renderer";
@@ -443,6 +444,7 @@ export function runBanked(ctx: Ctx, x: number, y: number, age: number, accent: s
     ctx.fillRect(bx, h / 2 + 1.6, 1.4, 1.4);
   }
   ctx.globalAlpha = 1;
+  lightRails(ctx, 0, 0, w, h, t, accent, still);
   const said = t - 160;
   if (said > 0) {
     const pop = still ? 1 : 1 + 0.35 * (1 - easeOut(said / 200));

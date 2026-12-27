@@ -3444,6 +3444,13 @@ export type Database = {
       }
       hill_board: { Args: { p_viewer: string; p_game: string; p_week: string; p_top?: number }; Returns: Json }
       hill_kings: { Args: { p_viewer: string; p_week: string }; Returns: Json }
+      hill_open_try: {
+        Args: { p_game: string; p_week: string; p_user: string; p_deal_key: string; p_shown: boolean; p_now: string }
+        Returns: string
+      }
+      hill_start_try: { Args: { p_game: string; p_week: string; p_user: string; p_deal_key: string; p_now: string }; Returns: undefined }
+      hill_record_try: { Args: { p_play_id: number; p_game: string; p_week: string; p_deal_key: string; p_now?: string }; Returns: Json }
+      hill_try_used: { Args: { p_game: string; p_week: string; p_user: string; p_now?: string }; Returns: boolean }
       hill_purge: { Args: { p_now?: string }; Returns: number }
       daily_board_badge_facts: {
         Args: { p_user: string; p_champion_field: number; p_top100_field: number }
