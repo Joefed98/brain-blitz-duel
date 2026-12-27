@@ -99,5 +99,6 @@ export function useArenaThreeView<S>(game: string | undefined, active: boolean, 
     };
   }, [wanted, game, fallback, state]);
 
-  return { canvas: wanted ? canvas : null, shown, view, settled, fallback };
+  // No game, no canvas: a view asked for again (Crazy Golf turned to the landscape board and back) is built on a fresh one.
+  return { canvas: wanted && game ? canvas : null, shown, view, settled, fallback };
 }
