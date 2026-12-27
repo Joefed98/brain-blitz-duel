@@ -20,14 +20,14 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
 | game event | 151 | 0 | 1304 | 1455 |
-| music | 12 | 0 | 131 | 143 |
+| music | 7 | 0 | 138 | 145 |
 | success sting | 439 | 0 | 111 | 550 |
 | UI tap | 3 | 0 | 74 | 77 |
 | fail sting | 2 | 0 | 105 | 107 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 205 | 205 |
-| **all** | 607 | 1 | 2042 | 2650 |
+| **all** | 602 | 1 | 2049 | 2652 |
 
 ## Silent and placeholder cues
 
@@ -813,7 +813,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.downhill` | Downhill (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_downhill` |
 | `downhill.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `downhill.finish.win` |
 | `downhill.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `downhill.finish.loss` |
 | `downhill.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `downhill.box` |
@@ -1010,7 +1009,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.pastlives` | Past Lives (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_pastlives` |
 | `pastlives.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pastlives.finish.win` |
 | `pastlives.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `pastlives.finish.loss` |
 | `pastlives.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `pastlives.box` |
@@ -1062,7 +1060,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.sender` | Return to Sender (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_sender` |
 | `sender.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `sender.finish.win` |
 | `sender.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `sender.finish.loss` |
 | `sender.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sender.box` |
@@ -1110,7 +1107,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.slipstream` | Slipstream (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_slipstream` |
 | `slipstream.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `slipstream.finish.win` |
 | `slipstream.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `slipstream.finish.loss` |
 | `slipstream.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `slipstream.box` |
@@ -1237,7 +1233,6 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `music.touchdown` | Touchdown (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_touchdown` |
 | `touchdown.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `touchdown.finish.win` |
 | `touchdown.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `touchdown.finish.loss` |
 | `touchdown.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `touchdown.box` |
@@ -1375,13 +1370,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Apex | arcade | yes | music_racing | `music_racing` |
 | Blockzone | arcade | yes | music_blockfall | `music_blockfall` |
 | Breaker | arcade | yes | music_breaker | `music_breaker` |
-| Charge & Bank | arcade | yes | music_blockfall (shared) | `music_chargebank` |
-| Circuit Duel | arcade | yes | music_blockfall (shared) | `music_circuit` |
+| Charge & Bank | arcade | yes | music_chargebank | `music_chargebank` |
+| Circuit Duel | arcade | yes | music_circuit | `music_circuit` |
 | Coral Pop | arcade | yes | music_bubble | `music_bubble` |
 | Crazy Golf | arcade | yes | music_minigolf | `music_minigolf` |
 | Cue Ball | arcade | yes | music_pool | `music_pool` |
 | Curl Champ | arcade | yes | music_curling | `music_curling` |
-| Downhill | arcade | yes | **none** | `music_downhill` |
+| Downhill | arcade | yes | music_downhill | `music_downhill` |
 | Dual | arcade | practice only | **none** | `music_dual` |
 | Fission | arcade | yes | music_burst | `music_burst` |
 | Five Hands | arcade | yes | music_fivehands | `music_fivehands` |
@@ -1404,33 +1399,33 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Muggins | arcade | practice only | music_muggins | `music_muggins` |
 | Night Shift | arcade | yes | music_nightshift | `music_nightshift` |
 | Orbit | arcade | yes | music_orbit | `music_orbit` |
-| Outpost | arcade | yes | **none** | `music_outpost` |
-| Past Lives | arcade | yes | **none** | `music_pastlives` |
+| Outpost | arcade | yes | music_outpost | `music_outpost` |
+| Past Lives | arcade | yes | music_orbit (shared) | `music_pastlives` |
 | Pinball | arcade | yes | music_pinball | `music_pinball` |
 | Puck Rush | arcade | yes | **none** | `music_puckrush` |
 | Rainbow Bridge | arcade | yes | music_inkbridge | `music_inkbridge` |
 | Rally | arcade | yes | music_rally | `music_rally` |
-| Return to Sender | arcade | yes | **none** | `music_sender` |
+| Return to Sender | arcade | yes | music_bastion (shared) | `music_sender` |
 | Ringer | arcade | yes | music_alleyroll | `music_alleyroll` |
 | Roofbound | arcade | yes | music_flip | `music_flip` |
 | Rooftop Run | arcade | practice only | **none** | `music_rooftop` |
 | Rummy Rush | arcade | yes | **none** | `music_rummy` |
 | Scrumper | arcade | practice only | music_snip | `music_snip` |
 | Slice | arcade | practice only | music_slice | `music_slice` |
-| Slipstream | arcade | yes | **none** | `music_slipstream` |
+| Slipstream | arcade | yes | music_slipstream | `music_slipstream` |
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
 | Swerve | arcade | yes | **none** | `music_swerve` |
 | Swish | arcade | yes | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
-| The Divide | arcade | yes | music_bastion (shared) | `music_divide` |
-| The Reactor | arcade | yes | **none** | `music_reactor` |
-| The Storm | arcade | yes | music_bastion (shared) | `music_storm` |
+| The Divide | arcade | yes | music_divide | `music_divide` |
+| The Reactor | arcade | yes | music_reactor | `music_reactor` |
+| The Storm | arcade | yes | music_storm | `music_storm` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
 | Top Bins | arcade | yes | music_freekick | `music_freekick` |
-| Touchdown | arcade | yes | **none** | `music_touchdown` |
+| Touchdown | arcade | yes | music_touchdown | `music_touchdown` |
 | Vertigo | arcade | yes | **none** | `music_vertigo` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 
@@ -2975,7 +2970,7 @@ Grouped by game or screen.
 | `chargebank.surge` | Charge & Bank: A surge hits with nothing held [arcade.md] |  | per event | recorded sound | `chargebank.surge` | 500 | game event | `chargebank.surge` |
 | `chargebank.wipe` | Charge & Bank: A surge wipes held charge (haptic impact) [arcade.md] |  | per event | recorded sound | `chargebank.wipe` | 900 | game event | `chargebank.wipe` |
 | `chargebank.buzzer` | Charge & Bank: The run's end [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1200 | game event | `chargebank.buzzer` |
-| `music.chargebank` | Charge & Bank (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_chargebank` |
+| `music.chargebank` | Charge & Bank (arcade, Joulz): music_chargebank (music_chargebank.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_chargebank` | 60000 | music | `music_chargebank` |
 
 ### Circuit Duel
 
@@ -2989,7 +2984,7 @@ Grouped by game or screen.
 | `circuit.dead` | Circuit Duel: The last spark burns out (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `circuit.dead` |
 | `circuit.stillLive` | Circuit Duel: The buzzer with the pulse still live [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `circuit.stillLive` |
 | `circuit.overdrive` |  [circuit.md] |  | 5–40 (per move) | recorded sound | `circuit.overdrive` | 200 | game event | `circuit.overdrive` |
-| `music.circuit` | Circuit Duel (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_circuit` |
+| `music.circuit` | Circuit Duel (arcade, Joulz): music_circuit (shared with Charge & Bank, music_chargebank.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_circuit` | 60000 | music | `music_circuit` |
 
 ### Coral Pop
 
@@ -3093,6 +3088,7 @@ Grouped by game or screen.
 | `downhill.finish` | Downhill: Across the finish line (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.finish` | 1357 | success sting | `downhill.finish` |
 | `downhill.underPar` | Downhill: The win finish: down under par (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.underPar` | 1995 | game event | `downhill.underPar` |
 | `downhill.lightsOut` | Downhill: The loss finish: the clock runs out on the hill (a library stand-in until Joe's recording) [downhill.md] |  | 0–1 | recorded sound | `downhill.lightsOut` | 1995 | game event | `downhill.lightsOut` |
+| `music.downhill` | Downhill: music_downhill (music_downhill.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_downhill` | 57600 | music | `music_downhill` |
 
 ### Fission
 
@@ -3526,6 +3522,7 @@ Grouped by game or screen.
 | `outpost.send` | Outpost: Send early calls the next wave [arcade.md] |  | 0–11 | recorded sound | `outpost.send` | 400 | game event | `outpost.send` |
 | `outpost.heart` | Outpost: An orb reaches the outpost (a heart lost, with an impact haptic) [arcade.md] |  | 0–4 | recorded sound | `outpost.heart` | 600 | game event | `outpost.heart` |
 | `outpost.fall` | Outpost: The outpost falls (the core snaps) [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 1200 | game event | `outpost.fall` |
+| `music.outpost` | Outpost (arcade, Strategy): music_outpost (music_outpost.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_outpost` | 54200 | music | `music_outpost` |
 
 ### Past Lives
 
@@ -3538,6 +3535,7 @@ Grouped by game or screen.
 | `pastlives.lastShield` | Past Lives: The touch that leaves one shield [arcade.md] |  | 0–1 | recorded sound | `arc_lose_life` (shared) | 500 | game event | `pastlives.lastShield` |
 | `pastlives.lived` | Past Lives: Every life lived [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 900 | game event | `pastlives.lived` |
 | `pastlives.over` | Past Lives: The shields gone (with an impact haptic), or the clock [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 900 | game event | `pastlives.over` |
+| `music.pastlives` | Past Lives (Orbit's bed until its own file): music_orbit |  | loop | recorded sound | `music_orbit` (shared) | 60000 | music | `music_pastlives` |
 
 ### Pinball
 
@@ -3646,6 +3644,7 @@ Grouped by game or screen.
 | `sender.wave` | Return to Sender: A new wave arrives [arcade.md] |  | 1–6 | recorded sound | `arc_retro_note` (shared) | 800 | game event | `sender.wave` |
 | `sender.saved` | Return to Sender: The flagship down, the city saved [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 900 | game event | `sender.saved` |
 | `sender.lost` | Return to Sender: The city lost, or the clock [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 1000 | fail sting | `sender.lost` |
+| `music.sender` | Return to Sender (Iron Wall's bed until its own file): music_bastion |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_sender` |
 
 ### Ringer
 
@@ -3743,6 +3742,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `music.slipstream` | Slipstream: music_slipstream (music_slipstream.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_slipstream` | 57600 | music | `music_slipstream` |
 | `slipstream.draftIn` | Slipstream: Into a rival's slipstream (a library stand-in until Joe's recording) [slipstream.md] |  | 0–30 | recorded sound | `slipstream.draftIn` | 836 | game event | `slipstream.draftIn` |
 | `slipstream.pass` | Slipstream: Past a rival (a library stand-in until Joe's recording) [slipstream.md] |  | 0–15 | recorded sound | `slipstream.pass` | 528 | game event | `slipstream.pass` |
 | `slipstream.slingshot` | Slipstream: A slingshot pass, straight out of a slipstream or a swoop (a library stand-in until Joe's recording) [slipstream.md] |  | 0–5 | recorded sound | `slipstream.slingshot` | 474 | game event | `slipstream.slingshot` |
@@ -3861,7 +3861,7 @@ Grouped by game or screen.
 | `divide.patrol` | The Divide: Expert: the edge patrol comes out for the last 15 s [arcade.md] |  | 0–1 | recorded sound | `divide.patrol` | 700 | game event | `divide.patrol` |
 | `divide.won` | The Divide: The run ends with the target reached (the gold finish) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `divide.won` |
 | `divide.lost` | The Divide: The last life is lost (the red finish, with the impact haptic) [arcade.md] |  | 0–1 | recorded sound | `arc_retro_explode` (shared) | 1200 | fail sting | `divide.lost` |
-| `music.divide` | The Divide (arcade, Joulz; Action for now): music_bastion (borrowed from Iron Wall) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_divide` |
+| `music.divide` | The Divide (arcade, Joulz): music_divide (shared with Charge & Bank, music_chargebank.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_divide` | 60000 | music | `music_divide` |
 
 ### The Reactor
 
@@ -3876,6 +3876,7 @@ Grouped by game or screen.
 | `reactor.restart` | The Reactor: Expert: Start let go inside the window, the backup restarts [arcade.md] |  | 0–4 | recorded sound | `reactor.restart` | 380 | game event | `reactor.restart` |
 | `reactor.meltdown` | The Reactor: Heat hits the top of its gauge: the run ends [arcade.md] |  | 0–1 | recorded sound | `arc_crash` (shared) | 600 | game event | `reactor.meltdown` |
 | `reactor.held` | The Reactor: The buzzer with the reactor held (no meltdown) [arcade.md] |  | 0–1 | recorded sound | `stage_complete` (shared) | 607 | game event | `reactor.held` |
+| `music.reactor` | The Reactor (arcade, Joulz): music_reactor (shared with The Storm, music_storm.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_reactor` | 60000 | music | `music_reactor` |
 
 ### The Storm
 
@@ -3892,7 +3893,7 @@ Grouped by game or screen.
 | `storm.rise` | The Storm: The storm rises a stage (every 18 s); stormRev 3: the next storm starts and everyone returns [arcade.md] |  | per event | recorded sound | `storm.rise` | 700 | game event | `storm.rise` |
 | `storm.struck` | The Storm: Struck down (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 1200 | game event | `storm.struck` |
 | `storm.outlasted` | The Storm: The buzzer: outlasted the storm [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `storm.outlasted` |
-| `music.storm` | The Storm (arcade, Joulz): music_bastion (borrowed from Iron Wall until its own file) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_storm` |
+| `music.storm` | The Storm (arcade, Joulz): music_storm (music_storm.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_storm` | 60000 | music | `music_storm` |
 
 ### Thirteen
 
@@ -3964,6 +3965,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `music.touchdown` | Touchdown: music_touchdown (music_touchdown.mp3, Joe's pick, 27 Dec 2026) |  | loop | recorded sound | `music_touchdown` | 54200 | music | `music_touchdown` |
 | `touchdown.burn` | Touchdown: THRUST held with fuel in the tank (loop) (a library stand-in until Joe's recording) [touchdown.md] |  | loop | recorded sound | `touchdown.burn` | loop | ambience | `touchdown.burn` |
 | `touchdown.land` | Touchdown: A pad landed, not both soft and in the gold band (a library stand-in until Joe's recording) [touchdown.md] |  | 0–6 | recorded sound | `touchdown.land` | 168 | game event | `touchdown.land` |
 | `touchdown.clean` | Touchdown: A pad landed soft and in the gold band (a library stand-in until Joe's recording) [touchdown.md] |  | 0–6 | recorded sound | `touchdown.clean` | 388 | game event | `touchdown.clean` |
@@ -4414,7 +4416,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_tilt` | music | `music.tilt` | loop |
 | `music_inkbridge` | music | `music.inkbridge` | loop |
 | `music_junction` | music | `music.junction` | loop |
-| `music_orbit` | music | `music.orbit` | loop |
+| `music_orbit` | music | `music.orbit`, `music.pastlives` | loop |
 | `music_rally` | music | `music.rally` | loop |
 | `music_skyline` | music | `music.skyline` | loop |
 | `music_slice` | music | `music.slice` | loop |
@@ -5244,7 +5246,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.grass` | effects | `tents.grass` | 200 |
 | `tents.clear` | effects | `tents.clear` | 528 |
 | `tents.solve` | effects | `tents.solve` | 1188 |
-| `music_bastion` | music | `music.bastion`, `music.divide`, `music.storm` | loop |
+| `music_bastion` | music | `music.bastion`, `music.sender` | loop |
 | `bastion.cannon` | effects | `bastion.cannon` | 800 |
 | `bastion.dry` | effects | `bastion.dry` | 180 |
 | `bastion.reload` | effects | `bastion.reload` | 590 |
@@ -5872,6 +5874,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_homerun` | music | `music.homerun` | loop |
 | `music_freekick` | music | `music.freekick` | loop |
 | `music_racing` | music | `music.racing` | loop |
+| `music_downhill` | music | `music.downhill` | loop |
+| `music_slipstream` | music | `music.slipstream` | loop |
 | `music_minesweeper` | music | `music.minesweeper` | loop |
 | `music_freecell` | music | `music.freecell` | loop |
 | `music_mahjong` | music | `music.mahjong` | loop |
@@ -6001,7 +6005,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `outpost.wave` | effects | `outpost.wave` | 661 |
 | `outpost.send` | effects | `outpost.send` | 438 |
 | `outpost.heart` | effects | `outpost.heart` | 510 |
-| `music_blockfall` | music | `music.blockfall`, `music.chargebank`, `music.circuit` | loop |
+| `music_blockfall` | music | `music.blockfall` | loop |
 | `storm.warn` | effects | `storm.warn` | 238 |
 | `storm.bolt` | effects | `storm.bolt` | 555 |
 | `storm.lanes` | effects | `storm.lanes` | 696 |
@@ -6011,6 +6015,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `storm.hit` | effects | `storm.hit` | 388 |
 | `storm.cell` | effects | `storm.cell` | 288 |
 | `storm.rise` | effects | `storm.rise` | 662 |
+| `music_storm` | music | `music.storm` | loop |
+| `music_reactor` | music | `music.reactor` | loop |
 | `chargebank.charge` | effects | `chargebank.charge` | 238 |
 | `chargebank.bank` | effects | `chargebank.bank` | 668 |
 | `chargebank.clutch` | effects | `chargebank.clutch` | 742 |
@@ -6018,12 +6024,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `chargebank.fizzle` | effects | `chargebank.fizzle` | 388 |
 | `chargebank.surge` | effects | `chargebank.surge` | 468 |
 | `chargebank.wipe` | effects | `chargebank.wipe` | 773 |
+| `music_chargebank` | music | `music.chargebank` | loop |
 | `circuit.turn` | effects | `circuit.turn` | 238 |
 | `circuit.refused` | effects | `circuit.refused` | 238 |
 | `circuit.fresh` | effects | `circuit.fresh` | 438 |
 | `circuit.overdrive` | effects | `circuit.overdrive` | 1988 |
 | `circuit.burn` | effects | `circuit.burn` | 543 |
 | `circuit.launch` | effects | `circuit.launch` | 388 |
+| `music_circuit` | music | `music.circuit` | loop |
 | `divide.turn` | effects | `divide.turn` | 238 |
 | `divide.leave` | effects | `divide.leave` | 238 |
 | `divide.claim` | effects | `divide.claim` | 668 |
@@ -6033,7 +6041,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `divide.cut` | effects | `divide.cut` | 570 |
 | `divide.target` | effects | `divide.target` | 700 |
 | `divide.patrol` | effects | `divide.patrol` | 648 |
+| `music_divide` | music | `music.divide` | loop |
 | `music_alleyroll` | music | `music.alleyroll` | loop |
+| `music_touchdown` | music | `music.touchdown` | loop |
+| `music_outpost` | music | `music.outpost` | loop |
 | `cross.closeCall` | effects | `cross.closeCall` | 223 |
 | `cross.streakUp` | effects | `cross.streakUp` | 607 |
 | `cross.freighter` | effects | `cross.freighter` | 1350 |

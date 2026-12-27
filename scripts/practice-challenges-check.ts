@@ -327,7 +327,7 @@ await section("speed against the grader", async () => {
     if (!kit && !own) continue;
     let done = false;
     for (const seed of [6100, 6107, 6114, 6121]) {
-      const puzzle = withSeededRandom(seed, () => generatePuzzle(c.type, { bankSeed: seed } as any));
+      const puzzle = withSeededRandom(seed, () => generatePuzzle(c.type, { bankSeed: seed } as any, c.type === "trail" ? { pins: [], puzzleScoreRev: null } : undefined)); // Trail as dealt today (trailRev 2)
       const limit = puzzleTimeLimitMs(puzzle);
       const withinS = c.goal.withinS;
       const steps = own ? [] : asPhoneSends(puzzle, kit.play(puzzle, makeRng(hashText(`speed:${c.type}:${seed}`)), SKILLS.near, limit).steps);
@@ -338,7 +338,7 @@ await section("speed against the grader", async () => {
       const at = gradeAnswer(puzzle, onTime.answer, onTime.left);
       if (!at.isCorrect) continue;
       const late = gradeAnswer(puzzle, lateBy2.answer, lateBy2.left);
-      const sp = (g: any) => Number(g.extra?.parts?.speed ?? -1);
+      const sp = (g: any) => Math.floor((Number(g.extra?.parts?.speed ?? -1) * c.goal.max) / Number(g.extra?.speedOf ?? c.goal.max)); // on the goal's own scale, as the app reads it
       check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
       check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);
       done = true;

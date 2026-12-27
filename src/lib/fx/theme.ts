@@ -132,16 +132,12 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   homerun: "music_skyline",
   // Iron Wall (id bastion, Action): its own slot, on Wavefront's driving bed until its own recording is set (manifest.ts).
   bastion: "music_bastion",
-  // The Storm (Joulz, 18 Dec 2026): Iron Wall's driving bed until its own slot (music_storm, silent) has a file.
-  storm: "music_bastion",
-  // Charge & Bank (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_chargebank, silent) has a file.
-  chargebank: "music_blockfall",
-  // Circuit Duel (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_circuit, silent) has a file.
-  circuit: "music_blockfall",
-  // The Divide (Joulz, 19 Dec 2026): Iron Wall's driving bed until its own slot (music_divide, silent) has a file.
-  divide: "music_bastion",
-  // The Reactor (19 Dec 2026): no track of its own yet; it borrows Iron Wall's driving bed.
-  reactor: "music_bastion",
+  // The Joulz games (27 Dec 2026): their own slots, on two shared tracks (manifest.ts).
+  storm: "music_storm",
+  chargebank: "music_chargebank",
+  circuit: "music_circuit",
+  divide: "music_divide",
+  reactor: "music_reactor",
   freekick: "music_cross",
   // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
   puckrush: "music_cross",
@@ -158,22 +154,20 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",
-  // Full-suite fallout (21 Dec 2026): these five had no round music at all (sound-controls-check needs a bed under every live game).
-  // Each borrows an existing bed until its own slot has a file, like Puck Rush and Vertigo above; the picks are a stopgap for Codex/Joe to change.
-  // Swerve (back from retirement) and Touchdown fly: Orbit's bed. Downhill and Slipstream race: Junction's bed. Gold Rush: Blockzone's bed.
+  // Swerve borrows Orbit's bed and Gold Rush Blockzone's until their own slots have a file (sound-controls-check needs a bed
+  // under every live game). Touchdown, Downhill and Slipstream have their own (27 Dec 2026).
   swerve: "music_orbit",
-  touchdown: "music_orbit",
   // Past Lives and Return to Sender (27 Dec 2026): Orbit's and Iron Wall's beds until their own slots have files.
   pastlives: "music_orbit",
   sender: "music_bastion",
-  downhill: "music_junction",
-  slipstream: "music_junction",
+  touchdown: "music_touchdown",
+  downhill: "music_downhill",
+  slipstream: "music_slipstream",
   goldrush: "music_blockfall",
   bintoss: "music_bintoss",
   bullseye: "music_bullseye",
   inkbridge: "music_inkbridge",
-  // Outpost (Dec 2026): no track of its own yet; it borrows Rainbow Bridge’s Strategy bed.
-  outpost: "music_inkbridge",
+  outpost: "music_outpost",
   snip: "music_snip",
   flip: "music_flip",
   swing: "music_swing",
