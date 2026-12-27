@@ -1809,7 +1809,7 @@ turning to peach.
 
 Two new Retro games Joe chose from the December idea rounds (#986, pitches 4 and 7). Both 75 s, both born on the standard, both on
 120 proved seeds a level with the winning log kept beside each (`scripts/proved-deal-lib.ts`). Names and category are
-proposals until Joe and his adviser agree them. The star total goes from 321 to 327 (109 live games).
+proposals until Joe and his adviser agree them. The star total goes from 333 to 339 (113 live games).
 
 - **Swallow the Sun** (`docs/arcade-standard/swallow.md`): eat what is smaller, skim what is bigger, then the sun. Worlds 80, Skims
   40, The sun 50, Speed 30. The pitch's 90 / 70 / 40 had nothing for the skim, which is the game's one real skill, so it got its
