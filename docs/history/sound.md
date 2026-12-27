@@ -78,3 +78,8 @@
   came from and what is still silent, `docs/sound-cues/gaps-wired-dec27.md`. New slots: `rated.search` (a loop),
   `rated.match.won` / `lost` / `draw` and a promotion for each of six tiers. `playGameCue` (sound.ts) plays a puzzle's cue at its
   own volume in place of the shared sounds it names. Lightbender's gem is one sound (`laser.gem`, rising), no longer two.
+- **The promotion bursts on its sound** (27 Dec 2026; presentation only, no stamps): `components/moments/stage/promotion.ts` holds
+  how far into each tier's sound its hit is; the forge (`forgeSceneFor(tier)`) and its cues are timed from it, so the sound builds
+  first (Top 500's moment is 0.72 s longer; a repeat promotion is 0.15 s longer for Volt, 0.19 s for Lightning, 1.24 s for Top 500). The old emblem
+  shakes harder up to the hit, the new one lands and settles; Reduce Motion and Battery saver show two still pictures
+  (`stillOnSaver`). A new file for a tier needs its hit measured again: promotion-hit-check.

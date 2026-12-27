@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { MomentStage } from "@/components/moments/stage/MomentStage";
 import { forgeCues, useStageCues, type StageCue } from "@/components/moments/stage/cues";
 import { TIER_LIGHT } from "@/components/moments/stage/engine";
-import { demotionScene, divisionUpScene, forgeScene, type ForgeData, type StepData } from "@/components/moments/stage/scenes/rank";
+import { promotionTimes } from "@/components/moments/stage/promotion";
+import { demotionScene, divisionUpScene, forgeSceneFor, type ForgeData, type StepData } from "@/components/moments/stage/scenes/rank";
 import { Button } from "@/design/components";
 import type { TierId } from "@/lib/data/ratings";
 import { serverNow } from "@/lib/duel/clock";
@@ -60,9 +61,6 @@ function markShown(matchId: string): void {
   }
 }
 
-/** Longest a finished moment lets Continue wait for its last frame. */
-const MOMENT_MS = { full: 3_600, short: 1_600 } as const;
-
 /**
  * The promotion for `matchId`, when `move` is a new tier and it hasn't shown on this device; nothing otherwise. Marked
  * as shown as soon as it appears, so a reload goes straight to the result.
@@ -112,7 +110,7 @@ export function TierMoment({ matchId, move, rank, player, again = false }: { mat
     };
   if (!open || move?.kind !== "promoted" || !seats.current) return null;
   const close = () => setOpenedAt(null);
-  const length = again ? MOMENT_MS.short : MOMENT_MS.full;
+  const length = promotionTimes(move.after.tier, again).end;
   return (
     <div
       className="rt-moment"
@@ -147,7 +145,7 @@ const NO_CUES: readonly StageCue[] = [];
 function ForgeStage({ tier, startedAt, again, data, skipped, onEnd }: { tier: TierId; startedAt: number; again: boolean; data: ForgeData; skipped: boolean; onEnd: () => void }) {
   const cues = useMemo(() => forgeCues(again, tier), [again, tier]);
   useStageCues(skipped ? NO_CUES : cues, startedAt);
-  return <MomentStage scene={forgeScene} data={data} startedAt={startedAt} short={again} label={`Promoted. ${data.line}`} onEnd={onEnd} />;
+  return <MomentStage scene={forgeSceneFor(tier)} data={data} startedAt={startedAt} short={again} label={`Promoted. ${data.line}`} onEnd={onEnd} />;
 }
 
 /** The two small ones, at the top of the result page: up a division, or down a tier (told plainly, never "demoted"). */

@@ -7,9 +7,10 @@ import { useEffect } from "react";
 import type { TierId } from "@/lib/data/ratings";
 import { ROOM_CUE_LATE_MS } from "@/lib/fx/roomMoments";
 import { soundCue } from "@/lib/fx/soundCues";
-import { playVoice, stopMusic, stopSound, voiceBusy, type VoiceId } from "@/lib/sound";
+import { cueHasFile, playVoice, stopMusic, stopSound, voiceBusy, type VoiceId } from "@/lib/sound";
 
 import { stageClock } from "./MomentStage";
+import { CRACKS, CRACK_FROM, PROMOTE_SOUNDS, crackStep, promotionTimes } from "./promotion";
 import { SEAL_FIRST_MS, sealGap, sealLastMs } from "./scenes/seal";
 import { walkOns } from "./scenes/prepare";
 import { FINAL_VOICE_MS, LEAD_SHORT_VOICE_MS, LEAD_VOICE_MS } from "./voiceTimes";
@@ -21,6 +22,8 @@ export interface StageCue {
   voice?: VoiceId;
   /** Not while a voice is speaking ("Time's up" has already said it). */
   unlessVoice?: true;
+  /** Not if this cue has already been heard in this moment. */
+  unlessHeard?: string;
   /** Whatever is under it fades. */
   hush?: true;
   /** How late it may still play. */
@@ -102,27 +105,25 @@ export function sealCues(n: number): StageCue[] {
 }
 export const foundCues = (rematch: boolean): StageCue[] =>
   rematch ? [{ at: 133, cue: "shared.celebrate.vs" }] : [{ at: 260, cue: "rated.found.echo" }, { at: 600, cue: "shared.celebrate.vs" }];
-/** Each tier's own promotion, a step grander than the one below (Joe's picks, 26 Dec 2026). */
-const PROMOTE_CUES: Partial<Record<TierId, string>> = {
-  charge: "rated.promote.charge",
-  volt: "rated.promote.volt",
-  surge: "rated.promote.surge",
-  storm: "rated.promote.storm",
-  lightning: "rated.promote.lightning",
-  top500: "rated.promote.top500",
+/**
+ * The promotion: the tier's own sound starts early, so its hit is on the burst (promotion.ts). `rated.promote`, on the
+ * burst itself, is only heard when the tier's sound wasn't.
+ */
+export const forgeCues = (again: boolean, tier?: TierId): StageCue[] => {
+  const { burst, sound } = promotionTimes(tier, again), own = tier && PROMOTE_SOUNDS[tier]?.cue;
+  return [
+    ...(again ? [] : Array.from({ length: CRACKS }, (_, i) => ({ at: CRACK_FROM + i * crackStep(burst), cue: "rated.forge.crack" }))),
+    ...(own ? [{ at: sound, cue: own }] : []),
+    { at: burst, cue: "rated.promote", ...(own ? { unlessHeard: own } : {}) },
+    { at: burst + (again ? 95 : 120), cue: "rated.promoteSweep" },
+  ];
 };
-/** The tier's own sound goes first: `rated.promote` is only heard when it has no file here (wiredSoundReplaces.ts). */
-export const forgeCues = (again: boolean, tier?: TierId): StageCue[] => [
-  ...(again ? [] : Array.from({ length: 7 }, (_, i) => ({ at: 420 + i * 110, cue: "rated.forge.crack" }))),
-  ...(tier && PROMOTE_CUES[tier] ? [{ at: again ? 450 : 1330, cue: PROMOTE_CUES[tier] }] : []),
-  { at: again ? 450 : 1330, cue: "rated.promote" },
-  { at: again ? 545 : 1450, cue: "rated.promoteSweep" },
-];
 
 /** Plays them on the moment's clock. `cues` must keep its identity while the moment runs. */
 export function useStageCues(cues: readonly StageCue[], startedAt: number): void {
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = [];
+    const heard = new Set<string>();
     for (const c of cues) {
       const late = c.late ?? ROOM_CUE_LATE_MS;
       const left = () => startedAt + c.at - stageClock.now();
@@ -136,7 +137,10 @@ export function useStageCues(cues: readonly StageCue[], startedAt: number): void
           stopSound("room.prepare");
         }
         if (c.voice) playVoice(c.voice);
-        else if (c.cue && !(c.unlessVoice && voiceBusy())) soundCue(c.cue, c.rate);
+        else if (c.cue && !(c.unlessVoice && voiceBusy()) && !(c.unlessHeard && heard.has(c.unlessHeard))) {
+          if (cueHasFile(c.cue)) heard.add(c.cue);
+          soundCue(c.cue, c.rate);
+        }
       };
       timers.push(setTimeout(fire, Math.max(0, left())));
     }

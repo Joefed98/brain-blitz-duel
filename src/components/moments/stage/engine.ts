@@ -583,6 +583,8 @@ export interface Scene<D> {
   short?: readonly (readonly [number, number])[];
   /** The short form's held states: [from in the short form, the full form's time whose picture shows]. */
   shortHolds?: readonly (readonly [number, number])[];
+  /** Battery saver shows the held states too, as Reduce Motion does: nothing in this moment moves. */
+  stillOnSaver?: true;
   /** Black stands behind the light: over a live screen, a phone that can't draw the light still goes dark. */
   dark?: boolean;
   /** Held pictures that are the live screen itself (nothing of the moment's own): faded away to, not over. */

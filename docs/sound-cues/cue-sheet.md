@@ -4135,8 +4135,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `rated.promote` | The same moment, only while the tier's own file isn't loaded. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote` | 1200 | game event | `rated.promote` |
-| `rated.promote.charge` | Promoted to Charge: the forge bursts (1.33 s in; 0.45 s for a tier already held this season). The first of six, each a step grander. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote.charge` | 800 | game event | `rated.promote.charge` |
+| `rated.promote` | On the burst itself, only when the tier's own sound wasn't heard. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote` | 1200 | game event | `rated.promote` |
+| `rated.promote.charge` | Promoted to Charge. Each tier's sound starts early, so its hit is on the forge's burst (1.33 s in, 2.05 s for Top 500; components/moments/stage/promotion.ts). The first of six, each a step grander. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote.charge` | 800 | game event | `rated.promote.charge` |
 | `rated.promote.volt` | Promoted to Volt, at the same moment. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote.volt` | 1300 | game event | `rated.promote.volt` |
 | `rated.promote.surge` | Promoted to Surge. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote.surge` | 1400 | game event | `rated.promote.surge` |
 | `rated.promote.storm` | Promoted to Storm: electric, stormy. [shared.md] |  | 5–40 (per move) | recorded sound | `rated.promote.storm` | 1800 | game event | `rated.promote.storm` |

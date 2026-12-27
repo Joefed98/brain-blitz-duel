@@ -66,8 +66,8 @@ which plays the moment card's file.
 
 | Cue | Trigger | Length | Until recorded |
 |---|---|---|---|
-| `rated.promote` | The same moment, only while the tier's own file isn't loaded. | about 1.2 s | its own file |
-| `rated.promote.charge` | Promoted to Charge: the forge bursts (1.33 s in; 0.45 s for a tier already held this season). The first of six, each a step grander. | 0.8 s | `rated.promote` |
+| `rated.promote` | On the burst itself, only when the tier's own sound wasn't heard. | about 1.2 s | its own file |
+| `rated.promote.charge` | Promoted to Charge. Each tier's sound starts early, so its hit is on the forge's burst (1.33 s in, 2.05 s for Top 500; `components/moments/stage/promotion.ts`). The first of six, each a step grander. | 0.8 s | `rated.promote` |
 | `rated.promote.volt` | Promoted to Volt, at the same moment. | 1.3 s | `rated.promote` |
 | `rated.promote.surge` | Promoted to Surge. | 1.4 s | `rated.promote` |
 | `rated.promote.storm` | Promoted to Storm: electric, stormy. | 1.8 s | `rated.promote` |
