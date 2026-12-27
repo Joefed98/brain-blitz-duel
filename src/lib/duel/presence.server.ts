@@ -149,6 +149,23 @@ export async function recordHeartbeat(
   return toSeen(rows ?? []);
 }
 
+/**
+ * A sign of life other than a heartbeat (Joe, 27 Dec 2026; rated.server.ts noteSignOfLife): stored where a heartbeat is,
+ * so everything that asks who is still connected reads it. Throws when it couldn't be stored; an outsider's is nothing.
+ */
+export async function recordSeen(client: Db, roomId: string, userId: string, atIso: string): Promise<void> {
+  const now = Date.now();
+  if (!presenceKnownMissing(now)) {
+    const { error } = await upsertPresence(client, roomId, userId, atIso);
+    if (!error) presenceFound = true;
+    if (!error || error.code === "23503") return;
+    if (!isMissingTable(error)) throw dbError(error, "presence");
+    notePresenceMissing(now);
+  }
+  const { error } = await touchPlayerSeen(client, roomId, userId, atIso);
+  if (error) throw dbError(error, "presence");
+}
+
 function toSeen(rows: { user_id: string; last_seen_at: string }[]): RoomSeen {
   const seen: RoomSeen = {};
   for (const r of rows) if (r.user_id && r.last_seen_at) seen[r.user_id] = r.last_seen_at;

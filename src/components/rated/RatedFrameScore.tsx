@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatedScore } from "@/components/duel/AnimatedScore";
 import type { CardLook } from "@/design/identity";
 import { PlayerDisc } from "@/design/identity/card";
+import { usePageHidden } from "@/lib/battery";
 import { backendNow } from "@/lib/rated/ratedApi";
 import { readLiveScore, wantLiveScore } from "@/lib/rated/liveScore";
 import { tickerRival } from "@/lib/live/ticker/store";
@@ -99,6 +100,7 @@ export function RatedRoomScore({
   const [theirs, setTheirs] = useState<{ round: number; score: number | null; hidden: boolean } | null>(null);
   const [live, setLive] = useState<number | null>(null);
   const sent = useRef<number | null>(null);
+  const hidden = usePageHidden();
 
   useEffect(() => {
     let on = true;
@@ -124,7 +126,9 @@ export function RatedRoomScore({
   }, [active, round]);
 
   // W3b's opponent score about once a second, and our own live score to a live opponent (display only).
+  // Not while the app is hidden, as the heartbeat: asking counts as being there, and a hidden app's player isn't.
   useEffect(() => {
+    if (hidden) return;
     let on = true;
     const tick = async () => {
       const b = await backendNow();
@@ -145,7 +149,7 @@ export function RatedRoomScore({
       on = false;
       clearInterval(id);
     };
-  }, [matchId, round, active, match?.source.kind]);
+  }, [matchId, round, active, match?.source.kind, hidden]);
 
   const sameRound = theirs?.round === round;
   return (

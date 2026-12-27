@@ -1966,6 +1966,32 @@ export async function reviewRatedRoom(client: Db, roomId: string, nowMs: number)
   }
 }
 
+/** A sign of life this fresh isn't stored again: the header's score alone asks once a second. */
+const SIGN_OF_LIFE_EVERY_MS = 2_000;
+
+/**
+ * Any call the server accepts from a phone is its player being there (Joe, 27 Dec 2026): in a live match being played it
+ * is stored as a heartbeat is, so a player whose answers get through is never taken for gone because their heartbeats
+ * don't. Asked once the server has taken the call, never for one it refused; ordinary rooms: nothing. As with a
+ * heartbeat, who has left is looked at before a player silent past the grace counts as back: coming back first never wins
+ * a match both had gone from. It never fails the call it came with.
+ */
+export async function noteSignOfLife(client: Db, where: { roomId: string } | { matchId: string }, userId: string): Promise<void> {
+  try {
+    const match = "matchId" in where ? orThrow(await readRatedMatch(client, where.matchId), "rated match") : await matchOfRoom(client, where.roomId);
+    if (!match || match.kind !== "live" || match.status !== "playing" || match.ended || !match.duel_id) return;
+    const me = (await seenPlayers(client, match.duel_id)).find((p) => p.user_id === userId);
+    if (!me || me.status === "left") return;
+    const silentMs = Date.now() - Math.max(msOf(me.last_seen_at), msOf(me.joined_at));
+    if (silentMs < SIGN_OF_LIFE_EVERY_MS) return;
+    if (silentMs > DEPARTURE_GRACE_MS) await reviewDepartures(client, match.id, Date.now());
+    const { recordSeen } = await import("@/lib/duel/presence.server");
+    await recordSeen(client, match.duel_id, userId, nowIso(Date.now()));
+  } catch (error) {
+    console.error("[rated] sign of life failed", error instanceof Error ? error.message : error);
+  }
+}
+
 /** A player's own Leave in a rated room: noted (it starts their grace, or aborts during set-up), never a disband. */
 export async function leaveRatedRoom(client: Db, roomId: string, userId: string, nowMs: number): Promise<boolean> {
   const match = await matchOfRoom(client, roomId);

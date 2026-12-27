@@ -10,38 +10,38 @@
 - **Each phone telling its player the other had left.** Each phone judged the other by its own stale news. Fixed: a phone
   whose own connection has stalled says so, and says nothing about the other player.
 
-## For Joe: three things, none built
+## Decided by Joe, 27 Dec 2026, and built
 
-### 1. A phone that is plainly playing can still be "away"
+### 1. Any call the server accepts is a sign of life
 
-Only a heartbeat, or joining, counts as being there. Tapping Ready, sending an answer or moving the room on doesn't. So a
-player whose heartbeats fail for 20 s while their answers get through loses a 1v1 to a player who was heard.
+Only a heartbeat, or joining, used to count as being there, so a player whose heartbeats failed for 20 s while their answers
+got through lost a 1v1. Now any call about the match or its room that the server accepts from a player counts
+(`noteSignOfLife` in `rated.server.ts`).
 
-| | What changes |
-| --- | --- |
-| A | Any call the server accepts from a player also counts as a sign of life. |
-| B | Leave it: only heartbeats count. |
+- The 20 s grace is unchanged. It runs from the last accepted call instead of the last heartbeat.
+- A refused call, a stranger's call or one from somebody who pressed Leave counts for nothing.
+- If both had gone, the first one back still doesn't win by being first, with an answer as with a heartbeat.
+- The game header asks for the opponent's score once a second. It now stops while the app is hidden, as the heartbeat does:
+  without that, a player who had switched away would have counted as there.
 
-**My pick: A.** It changes when a match is forfeited, so it waits for a yes.
+`scripts/rated-sign-of-life-check.ts` proves it, and lists every server function with whether it counts.
 
 ### 2. The words on the result
 
-A player whose connection dropped reads "You left the match. It counts as a loss." They didn't leave. Suggested, for a
-player who never tapped Leave: "Your connection was gone too long. It counts as a loss."
+A player who never pressed Leave reads "Your connection was gone too long. It counts as a loss." One who pressed Leave still
+reads "You left the match. It counts as a loss." Their opponent isn't told which it was. Results stored before this keep the
+words they had. The notice for a match cancelled before it began ("you left before it started") is unchanged.
 
-Check line this would add to, in `scripts/rated-screens-check.tsx` (the old line stays, for a real Leave):
+Added to `scripts/rated-screens-check.tsx`; the old line stays:
 
 ```
-old: check(text("[data-rated-ending='you-left']") === "You left the match. It counts as a loss.", ...)
-new: the same, plus
-     check(text("[data-rated-ending='you-dropped']") === "Your connection was gone too long. It counts as a loss.", ...)
+check(text("[data-rated-ending='you-dropped']") === "Your connection was gone too long. It counts as a loss.", ...)
 ```
 
-### 3. One check line
+### 3. "Left" on the final screens
 
-The final screens tag a player "Left" by this phone's clock, so a phone with its own bad connection can tag the other player
-wrongly for a moment (display only; the result is never affected). The fix is one word, but `scripts/rooms-tv-fixes-check.ts`
-holds the exact source line:
+Judged by when this phone last heard from the server, not by its clock, so a phone with its own bad connection doesn't tag
+the other player. In `scripts/rooms-tv-fixes-check.ts`:
 
 ```
 old: /return slot !== mySlot && !!p && goneAtEnd\(p, now\);/
