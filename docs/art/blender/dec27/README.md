@@ -1,4 +1,6 @@
 # Joulz small art • Joe’s review
+**[Round two • Joe’s latest review](second/README.md)**
+
 
 Stage 1 on gameplay batch 1a7d8c327. For the update after the batch deploys. Only the review files live here. The Blender scene builder makes 30 Cycles studies in pairs. No changes to app assets, builders, UI, rewards, prices, saved data, tests or lockfile.
 

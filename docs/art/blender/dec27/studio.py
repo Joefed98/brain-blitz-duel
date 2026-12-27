@@ -237,21 +237,22 @@ def prize(id,B):
   ridge(radial(4,.336),.167,.187,ice if B else red)
   for k in [-1,1]:disc(.087,.192,.09,m,x=k*.485,y=-.07)
 ids=['coin','joules','star']+slugs+['captain-joulz','moon-climb','coral-pop','spacewalk','ticket','freeze','title']
-only=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-for id in ids:
- for B in [False,True]:
-  key=('B' if B else 'A')+id
-  if only and key not in only:continue
-  for o in list(s.objects):
-   if o.type in ['MESH','EMPTY']:b.data.objects.remove(o,do_unlink=True)
-  if id in ids[:3]:money(id,B)
-  elif id in slugs:insignia(slugs.index(id),B)
-  elif id in ids[-3:]:prize(id,B)
-  else:portrait(id,B)
-  b.ops.object.empty_add()
-  root=b.context.object
-  for o in list(s.objects):
-   if o.type=='MESH':o.parent=root
-  root.rotation_euler=(.12,-.3 if id=='coin' else .105 if B else -.105,0)
-  s.render.filepath='/tmp/new/'+key+'.png'
-  b.ops.render.render(write_still=True)
+if __name__ == "__main__":
+ only=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+ for id in ids:
+  for B in [False,True]:
+   key=('B' if B else 'A')+id
+   if only and key not in only:continue
+   for o in list(s.objects):
+    if o.type in ['MESH','EMPTY']:b.data.objects.remove(o,do_unlink=True)
+   if id in ids[:3]:money(id,B)
+   elif id in slugs:insignia(slugs.index(id),B)
+   elif id in ids[-3:]:prize(id,B)
+   else:portrait(id,B)
+   b.ops.object.empty_add()
+   root=b.context.object
+   for o in list(s.objects):
+    if o.type=='MESH':o.parent=root
+   root.rotation_euler=(.12,-.3 if id=='coin' else .105 if B else -.105,0)
+   s.render.filepath='/tmp/new/'+key+'.png'
+   b.ops.render.render(write_still=True)
