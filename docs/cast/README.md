@@ -7,7 +7,7 @@ The signed designs are Codex's final round, `docs/design/mockups-dec-2026/party-
 ## The fair play rule
 
 1. **The Captain's outline, to the pixel.** Nothing draws a character: the game draws the Captain, and each pixel then takes the suit's colour. Every pixel keeps its opacity, so size, pose, edge and collision box can't differ. The rule allows 2 px; the build has none.
-2. **The Captain's brightness.** Each pixel keeps its brightness and takes only the hue and strength of the suit (`suited()` in `src/lib/arcade/cast/cast.ts`, the one sum; the 3D model's shader writes the same sum). No character is easier or harder to see than another, by the player or by an opponent. The exceptions are added light. One is the soft glow at the 3D Captain's visor and bolt: his suit allows for it, and at its edge a few pixels (under 1% of him) can differ by up to 12 of 255. The other is Roofbound's lava, whose light over him fills one colour sooner than another: under 8% of what he wears, by up to 16.
+2. **The Captain's brightness.** Each pixel keeps its brightness and takes only the hue and strength of the suit (`suited()` in `src/lib/arcade/cast/cast.ts`, the one sum; the 3D model's shader writes the same sum). Luna's has a tint of its own in play, as signed, or pearl would read as grey. No character is easier or harder to see than another, by the player or by an opponent. The exceptions are added light. One is the soft glow at the 3D Captain's visor and bolt: his suit allows for it, and at its edge a few pixels (under 1% of him) can differ by up to 12 of 255. The other is Roofbound's lava, whose light over him fills one colour sooner than another: under 8% of what he wears, by up to 16.
 3. **The shine is polish, not light.** In the 3D views strips of light lie on the plates and slide as he turns. What a strip adds is taken from the plate round it, so he is no brighter as a whole; it fades out at his edge, and on a figure as small as 40 px it is all but gone. The outline is still his to the pixel. Dark matter (Veil) also has light moving inside the armour, in colour alone. On the Squad page the armour glows and shines freely, inside the figure's own outline: nothing is played there.
 4. **Nothing reads it.** No sim, deal, grade or server replay imports the cast. A stored round scores the same whoever played it.
 
@@ -58,9 +58,9 @@ The scripts are in `scripts/three-art/cast/`; each says how to run it at its top
 5. `studio.py`: the Squad page's pictures, finished as the signed sheet was.
 6. `bun scripts/shots/flat-cuts.ts downhill --cast`: flat Downhill's sheet. Each cut is laid by its anchor where the Captain's lies; it stops if his scale or place there is not the Captain's.
 
-The build beside the signed pictures: `docs/cast/sheets/` (27 December 2026).
+The build beside the signed pictures: `docs/cast/sheets/` (27 December 2026). `6-places-and-prices.webp` there is a proposal; nothing in it is fixed until Joe says yes.
 
-Review pictures: `bun scripts/shots/squad-shots.ts` and `bun scripts/shots/cast-shots.ts`.
+Review pictures: `bun scripts/shots/squad-shots.ts`, `bun scripts/shots/cast-shots.ts` and `bun scripts/shots/cast-stills.ts`.
 
 ## Adding a character
 

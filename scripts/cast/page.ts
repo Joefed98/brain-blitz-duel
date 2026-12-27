@@ -319,10 +319,16 @@ async function sweepStills(who: CharacterId, puzzle: PuzzleData, answer: string,
 
 /** Hundred Metres' runner for the build sheets. */
 async function runnerStill(who: CharacterId | null, tall: number, w: number, h: number): Promise<string> {
-  await sprinter(who ?? "switch");
+  await new Promise<void>((done) => loadSprintCaptain(done));
+  const pose = Object.keys(SPRINT_CAPTAIN).find((p) => /run/i.test(p)) as SprintPose;
   const [c, g] = canvas(w * 2, h * 2);
   g.scale(2, 2);
-  withCharacter(who, () => drawSprintCaptain(g, Object.keys(SPRINT_CAPTAIN).find((p) => /run/i.test(p)) as SprintPose, w / 2, h * 0.92, tall, { shadow: true }));
+  // The first draw asks for his dressed picture, and the second shows it.
+  for (const wait of [1500, 0]) {
+    g.clearRect(0, 0, w, h);
+    withCharacter(who, () => drawSprintCaptain(g, pose, w / 2, h * 0.92, tall, { shadow: true }));
+    await new Promise((r) => setTimeout(r, wait));
+  }
   return c.toDataURL("image/png");
 }
 
