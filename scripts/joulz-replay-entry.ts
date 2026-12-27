@@ -38,6 +38,10 @@ import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { steadyRun } from "./chargebank2-lib";
 import { pacedRun } from "./circuit2-lib";
 import { deepRun } from "./divide2-lib";
+import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveBolt } from "./onebolt-lib";
+import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
+import { ONEBOLT_DEALS } from "../src/lib/duel/oneboltDeal.server";
 import { landingPhoneRun } from "./landing-run";
 import { oneMatchLog, oneMatchPhoneRun } from "./onematch-run";
 import { tightFitLog, tightFitPhoneRun } from "./tightfit-run";
@@ -108,6 +112,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   divide: () => {
     const seed = DIVIDE_DEALS.normal[7]!;
     return { seed, raw: deepRun(seed, "normal").raw, label: "deep run" };
+  },
+  onebolt: () => {
+    const seed = ONEBOLT_DEALS.normal[7]!;
+    return { seed, raw: proveBolt(seed, "normal")!.raw, label: "proved run" };
+  },
+  hitme: () => {
+    const seed = HITME_DEALS.normal[7]!;
+    return { seed, raw: proveHit(seed, "normal").raw, label: "proved run" };
   },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;

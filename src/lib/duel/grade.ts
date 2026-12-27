@@ -142,6 +142,8 @@ import { decodeFragileRun, replayFragileRun } from "./fragile";
 import { decodeFlailRun, replayFlailRun } from "./flail";
 import { decodeSwallowRun, replaySwallowRun } from "./swallow";
 import { decodeDivideRun, replayDivideRun } from "./divide";
+import { decodeHitmeRun, replayHitmeRun } from "./hitme";
+import { decodeOneboltRun, replayOneboltRun } from "./onebolt";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
@@ -2098,6 +2100,64 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeStormRun(answer).events.length,
         claimedScore: decodeStormRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // One Bolt (boltRev 1, Action, 27 Dec 2026): the steering log replayed on the stored seed at the stored level.
+    case "onebolt": {
+      const replayStart = performance.now();
+      const run = replayOneboltRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.boltRev);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.robots;
+      score = run.score;
+      extraDetail = {
+        boltRev: puzzle.boltRev,
+        cleared: run.cleared,
+        robots: run.robots,
+        total: run.total,
+        halls: run.halls,
+        hallCount: run.hallCount,
+        first: run.first,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeOneboltRun(answer).events.length,
+        claimedScore: decodeOneboltRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026): the deals and shots replayed on the stored seed at the stored level.
+    case "hitme": {
+      const replayStart = performance.now();
+      const run = replayHitmeRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.hitRev);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.killed;
+      score = run.score;
+      extraDetail = {
+        hitRev: puzzle.hitRev,
+        cleared: run.cleared,
+        killed: run.killed,
+        total: run.total,
+        goals: run.goals,
+        busts: run.busts,
+        lives: run.lives,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeHitmeRun(answer).events.length,
+        claimedScore: decodeHitmeRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

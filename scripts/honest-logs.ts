@@ -24,6 +24,8 @@ import { CLAY_CHECKPOINT_INTERVAL, clayCheckpoint } from "@/lib/arcade/clayShoot
 import { CROSS_CHECKPOINT_INTERVAL, crossCheckpoint } from "@/lib/arcade/cross";
 import { curlingCheckpoint } from "@/lib/arcade/curling";
 import { DIVIDE_CHECKPOINT_INTERVAL, divideCheckpoint } from "@/lib/arcade/divide";
+import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint } from "@/lib/arcade/hitme";
+import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint } from "@/lib/arcade/onebolt";
 import { DH_CHECKPOINT_INTERVAL, downhillCheckpoint } from "@/lib/arcade/downhill";
 import { FP_CHECKPOINT_INTERVAL, fpCheckpoint } from "@/lib/arcade/flight10";
 import { FLIP_CHECKPOINT_INTERVAL, flipCheckpoint } from "@/lib/arcade/flip";
@@ -83,6 +85,8 @@ import { encodeClayRun } from "@/lib/duel/clayShoot";
 import { encodeCrossRun } from "@/lib/duel/cross";
 import { encodeCurlingRun } from "@/lib/duel/curling";
 import { encodeDivideRun } from "@/lib/duel/divide";
+import { encodeHitmeRun } from "@/lib/duel/hitme";
+import { encodeOneboltRun } from "@/lib/duel/onebolt";
 import { encodeDownhillRun } from "@/lib/duel/downhill";
 import { encodeFlight10Run } from "@/lib/duel/flight10";
 import { encodeFlipRun } from "@/lib/duel/flip";
@@ -203,6 +207,8 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   onematch: { stage: "onematch", names: ["oneMatchCheckpoint", "OM_CHECKPOINT_INTERVAL", "encodeOneMatchRun"], checkpoint: oneMatchCheckpoint, interval: OM_CHECKPOINT_INTERVAL, encode: (run) => encodeOneMatchRun(run) },
   tightfit: { stage: "tightfit", names: ["tightFitCheckpoint", "TF_CHECKPOINT_INTERVAL", "encodeTightFitRun"], checkpoint: tightFitCheckpoint, interval: TF_CHECKPOINT_INTERVAL, encode: (run) => encodeTightFitRun(run) },
   divide: { stage: "divide", names: ["divideCheckpoint", "DIVIDE_CHECKPOINT_INTERVAL", "encodeDivideRun"], checkpoint: divideCheckpoint, interval: DIVIDE_CHECKPOINT_INTERVAL, encode: (run) => encodeDivideRun(run) },
+  onebolt: { stage: "onebolt", names: ["oneboltCheckpoint", "OB_CHECKPOINT_INTERVAL", "encodeOneboltRun"], checkpoint: oneboltCheckpoint, interval: OB_CHECKPOINT_INTERVAL, encode: (run) => encodeOneboltRun(run) },
+  hitme: { stage: "hitme", names: ["hitmeCheckpoint", "HM_CHECKPOINT_INTERVAL", "encodeHitmeRun"], checkpoint: hitmeCheckpoint, interval: HM_CHECKPOINT_INTERVAL, encode: (run) => encodeHitmeRun(run) },
 };
 
 /** A finger's next input: any the game takes, its values a little past the edge now and then. */

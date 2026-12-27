@@ -1788,6 +1788,24 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
 
+## One Bolt and Hit Me (27 Dec 2026)
+
+Two new games from the December idea rounds, on their own stamps, in the 27 December batch as **Practice only** (`PRACTICE_ONLY_TYPES`;
+`docs/roster-moves-dec26.md`).
+
+- **One Bolt** (`onebolt`, **`boltRev` 1**, Action; pitch and mockup PR 1005): wire every robot in a hall with one bolt that never stops;
+  letting go strikes straight, and only a strike breaks a glass dome. Robots 130, First bolt 40, Speed 30. Hard makes half of each
+  dome steel, Expert turns it. The first hall has a robot on the launch line and a level's lesson on its long diagonal; a hall that
+  clears itself after a straight launch is redrawn (Codex's review, PR 1015). `docs/arcade-standard/onebolt.md`.
+- **Hit Me** (`hitme`, **`hitRev` 1**, Cards & Board; pitch and mockup PR 986): flick cards to four guns; 21 clears the lane, over 21
+  jams it, two cards to 21 fire all four. Ships 90, Twenty-ones 90 (each ship a 21 takes), Unhurt 20. A shoe of two whole packs, so counting
+  pays; when it is empty and no gun can fire, the ships left land at once. Hard adds shields,
+  Expert ships that change lane. `docs/arcade-standard/hitme.md`.
+- 120 proved seeds a level each (`scripts/dec27-deal.ts`), all 200 through the server replay. Checks: onebolt-check, hitme-check (both also play the lazy ways Codex found). The
+  star total goes up by 6 (`20261228110000_new_games_star_total.sql`, one migration for all of that day's new games).
+- Look (Joe, 27 Dec 2026: every new game its own setting): One Bolt steel grey and electric yellow, Hit Me green felt and gold.
+- Art: Blender source in `docs/design/new-games-dec27/source/`, packed to `public/action/{onebolt,hitme}/`. Names wait for Joe's adviser.
+
 ## Stampede (27 Dec 2026)
 
 - **Stampede `stampedeRev` 1** (Action, new): a squad runs at pairs of gates, each gate works only on the men who go through it,
@@ -1823,7 +1841,7 @@ turning to peach.
 
 Two new Retro games Joe chose from the December idea rounds (#986, pitches 4 and 7). Both 75 s, both born on the standard, both on
 120 proved seeds a level with the winning log kept beside each (`scripts/proved-deal-lib.ts`). Names and category are
-proposals until Joe and his adviser agree them. The star total goes from 339 to 345 (115 live games).
+proposals until Joe and his adviser agree them. The star total goes from 345 to 351 (117 live games).
 
 - **Swallow the Sun** (`docs/arcade-standard/swallow.md`): eat what is smaller, skim what is bigger, then the sun. Worlds 80, Skims
   40, The sun 50, Speed 30. The pitch's 90 / 70 / 40 had nothing for the skim, which is the game's one real skill, so it got its

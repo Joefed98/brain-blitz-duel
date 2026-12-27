@@ -62,6 +62,16 @@ What follows from the moves:
 - A practice only game can still be the game of the day or week, a King of the Hill game, or a one-game challenge sent from
   a Practice result. Those come from Practice, not from a deal.
 
+### 27 Dec 2026: One Bolt and Hit Me
+
+| Game | Shelf | What a player notices |
+|---|---|---|
+| One Bolt | Practice only | New in Practice, with its stars, bests, challenges and levels. No room, Ranked match, Daily or tournament deals it. |
+| Hit Me | Practice only | The same. |
+
+Joe's decision for the 27 December batch: both ids are in `PRACTICE_ONLY_TYPES`. Neither has ever been dealt. Room deals are what they were
+without them; the star total goes up by 6 (345 with the six games merged before them) because practice only games count.
+
 ## 4. Dealing is otherwise what the batch does
 
 How a room is dealt has not changed: only the lists of games it draws from. No era, stamp, rule, generator or grader changed,
@@ -235,8 +245,8 @@ To deal one later, take its id out of the list.
 
 Swallow the Sun and Flail (Retro) are new games that go live as practice only: both ids are in `PRACTICE_ONLY_TYPES` from their first
 day. They are in Practice with stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them, so
-every deal draws from the same games as before they were added. With them the shelf holds 11 games. Two playable games more take the star total from
-339 to 345 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
+every deal draws from the same games as before they were added. With them the shelf holds 13 games. Two playable games more take the star total from
+345 to 351 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
 
 ```diff
 # scripts/roster-moves-check.ts

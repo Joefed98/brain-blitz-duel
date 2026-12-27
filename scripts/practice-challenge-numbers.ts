@@ -1,5 +1,5 @@
 /**
- * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 365
+ * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 371
  * challenges, every number in its goal's text and every threshold its check reads, against the live game.
  *
  *  - Each number in the text ("Tap all 24", "within 40 s", "five times", "seventh") must be either a threshold its
@@ -20,6 +20,7 @@ import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+import { HITME_LEVELS, HITME_STD_SPEC } from "../src/lib/arcade/hitme";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { CVP, PAIRS_STD_SPEC } from "../src/lib/arcade/flipCave";
 import { SV5 } from "../src/lib/arcade/swerve2";
@@ -362,6 +363,7 @@ function expectations(): Record<string, Expect> {
     "fragile.handle-with-care": { say: [[1, 1]] },
     "fragile.juggling-act": { say: [[5, FR_JUGGLE_OF]] },
     "bringdown.demolition-expert": { say: [[1, 1]] }, // one charge a block
+    "hitme.card-counter": { say: [[26, HITME_LEVELS.normal.goal], [21, 21]], th: [[90, HITME_STD_SPEC.parts.find((p) => p.key === "goals")!.max]] },
     "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
     "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
     "flail.bowled-over": { say: [[1, 1]] }, // one swing

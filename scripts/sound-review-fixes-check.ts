@@ -164,6 +164,12 @@ const NEW_PUZZLE_CUES = [
   "storm.outlasted", "storm.struck",
 ];
 const NEW_PUZZLE_CUES_PENDING = "a new puzzle game's cue waits for its recording (url null: silent until its file is set)";
+// One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): every cue url null, a library sound in its place.
+const DEC27_CUES = [
+  ...["launch", "zap", "crack", "wall", "post", "steel", "strike", "fizzle", "wired", "blow", "hall", "won", "lost"].map((c) => `onebolt.${c}`),
+  ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
+];
+const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
 const EXEMPT: Record<string, string> = {
   // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
   // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
@@ -221,6 +227,7 @@ const EXEMPT: Record<string, string> = {
   // now fired, wait for Joe's files the same way.
   "ricochet.scrollTally": ACTION_ELEVENLABS,
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
+  ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
 };
 const needed: string[] = [];
 for (const [id, e] of Object.entries(manifest)) {

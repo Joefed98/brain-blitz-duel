@@ -128,6 +128,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Swallow the Sun | `swallow` | `swallowRev` 1 (27 Dec 2026, born on the standard) | Retro | [swallow.md](swallow.md) |
 | Flail | `flail` | `flailRev` 1 (27 Dec 2026, born on the standard) | Retro | [flail.md](flail.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
+| One Bolt (new 27 Dec 2026) | `onebolt` | `boltRev` 1 (born on the standard) | Action | [onebolt.md](onebolt.md) |
+| Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 1 (born on the standard) | Cards & Board | [hitme.md](hitme.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
