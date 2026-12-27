@@ -172,7 +172,7 @@ if (!CHROMIUM) {
   process.exit(1);
 }
 const ALL_GAMES = [
-  { type: "pool", name: "Cue Ball (rotate)", mode: "rotate", part: 1 },
+  { type: "pool", name: "Cue Ball (tall)", mode: "tall", part: 1 },
   { type: "racing", name: "Apex (tall)", mode: "tall", part: 2 },
   { type: "freecell", name: "Free Cell (wide)", mode: "wide", part: 2 },
 ] as const;

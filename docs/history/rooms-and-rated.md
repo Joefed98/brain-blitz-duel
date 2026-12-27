@@ -805,7 +805,8 @@
 - **Who has gone from a rated match** (Joe, 27 Dec 2026; for the update after the deploy; no stamps, no stored result changed).
   Any call the server accepts from a player counts as a heartbeat does (`noteSignOfLife`; the 20 s grace is unchanged), and the
   header's score poll stops while the app is hidden. A player who never pressed Leave reads "Your connection was gone too long.
-  It counts as a loss." (`youDropped`, worked out when they ask, never stored). "Left" on the final
+  It counts as a loss." (`youDropped`, worked out when they ask, never stored), or, before the first game,
+  "Match cancelled: your connection was gone too long. No rating change." "Left" on the final
   screens is judged by when the phone last heard from the server. Checks: rated-sign-of-life-check, rated-screens-check,
   rooms-tv-fixes-check. `docs/audit-dec26/rated-departures-options.md`.
 
