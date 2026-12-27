@@ -12,8 +12,9 @@ from waves import EARLIER, LOOPS, WAVES  # noqa: E402
 ROOT = os.path.join(HERE, "..", "..")
 REVIEW = os.path.join(ROOT, "docs", "sound-cues", "review-gaps")
 FAULTS = {"quiet": "quiet", "blip": "very short", "chopped": "cut off at the end", "boomy": "low, so it may be weak on a phone speaker", "off key": "out of key"}  # "crackle" in the csv is no fault: those sounds are meant to be electric
-INTRO = "<b>One sound left:</b> Moon Climb's fall, made again as a light breath of wind. Everything else in waves 1 to 6 is picked."
-SHOW = ["6b"]  # earlier waves are picked (docs/sound-cues/review-gaps/picks.md)
+INTRO = "<b>Three music tracks, two takes each.</b> They are set to the loudness of the app's other music and play round and round until you tap again, so listen for the join. Every sound effect in waves 1 to 6 is already picked."
+SHOW = []  # every wave is picked (docs/sound-cues/review-gaps/picks.md)
+MUSIC = json.load(open(os.path.join(HERE, "music.json")))  # the takes music.py made, in review-gaps/music/
 
 
 def group(wave, name):
@@ -80,7 +81,7 @@ textarea { width:100%; height:200px; margin-top:12px; font:13px/1.4 ui-monospace
 <h1>Sound gaps</h1>
 <p>Play each take, then choose one or Neither. Your picks and notes are saved in this browser as you go. When you are done, press Copy picks and paste the list back to Claude.</p>
 <p>__INTRO__</p>
-<p>None of these sounds is in the app yet.</p>
+<p>None of this music is in the app yet.</p>
 <label>Show <select id="filter"></select></label>
 <div id="list"></div>
 <textarea id="out" hidden readonly aria-label="Your picks"></textarea>
@@ -230,6 +231,16 @@ def build(share=None):
                            "takes": [{"n": 1, "src": source(os.path.join(ROOT, "public", "sounds", file), slot), "quiet": False, "flag": ""}]})
         if share:
             json.dump(pack, open(os.path.join(share, f"wave{wave}.json"), "w"), indent=0)
+    for m in MUSIC:
+        pack, takes = {}, []
+        for n in (1, 2):
+            key, path = f"{m['track']}.take{n}", os.path.join(REVIEW, "music", f"{m['track']}.take{n}.mp3")
+            pack[key] = base64.b64encode(open(path, "rb").read()).decode()
+            takes.append({"n": n, "src": f"music-{m['track']}.json#{key}" if share else os.path.relpath(path, REVIEW), "quiet": False, "flag": ""})
+        sounds.append({"id": f"music.{m['track']}", "slot": "", "name": m["name"], "what": m["what"], "group": "Music", "loop": True,
+                       "prompts": [{"takes": "The", "text": m["prompt"]}], "takes": takes})
+        if share:
+            json.dump(pack, open(os.path.join(share, f"music-{m['track']}.json"), "w"), indent=0)
     order = list(dict.fromkeys(s["group"] for s in sounds))
     sounds.sort(key=lambda s: order.index(s["group"]))
     return PAGE.replace("__INTRO__", INTRO).replace("__DATA__", json.dumps(sounds, ensure_ascii=False).replace("</", "<\\/")), sounds

@@ -1,6 +1,7 @@
 # Music: which tracks are worth making (25 Dec 2026)
 
-For Joe to choose from. Nothing is made. No game is silent today: each game here borrows another game's track.
+For Joe to choose from. **Made 27 Dec 2026:** tracks 1 to 3, two takes each, 2,700 credits in all (about 450 a take, half the estimate
+below). They are on the review page, in `review-gaps/music/`; nothing is wired. No game is silent today: each game here borrows another game's track.
 
 A 60-second track costs about 900 credits a take, from what the 5 December tracks cost. After waves 1 to 6 there will be at
 least 24,300 credits left, until the reset on 6 January 2027.
