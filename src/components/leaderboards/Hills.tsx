@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 
 import { SaveProgressOffer } from "@/components/account/SaveProgress";
 import { Button, LevelCrown, LevelMark, LoadingLine } from "@/design/components";
+import { useAccount } from "@/lib/account/accountApi";
 import { HILL_TEXT, hillEndsIn, type HillBoardPage, type HillRunOutcome } from "@/lib/leaderboards/hills";
 import { hillsApi } from "@/lib/leaderboards/hillsApi";
 
@@ -38,6 +39,8 @@ export function HillPanel({
   const [failed, setFailed] = useState<string | null>(null);
   const [openCard, openRow, closeCard] = useOpenCard();
   const [now] = useState(() => Date.now());
+  // Read again when a guest saves their progress: the server puts the run they played on the hill then.
+  const signedUp = useAccount().kind === "account";
   useEffect(() => {
     let live = true;
     setPage(null);
@@ -50,7 +53,7 @@ export function HillPanel({
     return () => {
       live = false;
     };
-  }, [game]);
+  }, [game, signedUp]);
   const king = page?.top[0] ?? null;
   const meOutside = page?.me && !page.top.some((r) => r.isMe) ? page.me : null;
   const headingId = `hill-${game}`;
@@ -63,14 +66,14 @@ export function HillPanel({
         </h2>
         <LevelMark level="expert" label />
       </div>
-      <HillRunLine hill={lastRun} />
+      <HillRunLine hill={signedUp && lastRun?.reason === "guest" ? null : lastRun} />
       <p className="hl-sub" data-hill-sub="">
         {HILL_TEXT.deal}
         {page ? ` · ends in ${hillEndsIn(page.closesAt, now)}` : ""}
       </p>
       {page ? (
-        <p className="hl-rule" data-hill-rule-line={page.rule}>
-          {HILL_TEXT.rule[page.rule]}
+        <p className="hl-rule" data-hill-rule-line={page.rule} data-hill-tried={page.tried || undefined}>
+          {page.tried ? HILL_TEXT.used : HILL_TEXT.rule[page.rule]}
         </p>
       ) : null}
       {failed ? (

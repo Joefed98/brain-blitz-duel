@@ -26,6 +26,7 @@ const RECORDS = [
   "duelz-shop-seen:v1",
   "duelz-challenge-moments:v1",
   "duelz-left-guests:v1",
+  "duelz-hill-shown:v1",
 ];
 const RECORD_PREFIXES = ["duelz-practice-best:", "duelz-arcade-room-best:", "duelz_downhill_best_"];
 
