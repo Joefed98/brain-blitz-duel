@@ -1,3 +1,4 @@
+import type { MedalFamily } from "../art/prizes";
 import { MedalArt } from "@/design/art/Art";
 
 /** The medal art's widths: S 22, M 36, L 64 (DESIGN.md section 5, docs/art/README.md). */
@@ -12,11 +13,13 @@ const ORDINAL = { 1: "1st", 2: "2nd", 3: "3rd" } as const;
  * medal with a small "=" tag on it, and reads "Joint 1st".
  */
 export function Medal({
+  family,
   place,
   shared = false,
   size = "s",
   className,
 }: {
+  family?: MedalFamily;
   place: number;
   shared?: boolean | undefined;
   size?: "s" | "m" | "l";
@@ -35,7 +38,7 @@ export function Medal({
         aria-label={shared ? `Joint ${ordinal}` : ordinal}
         className={`jz-medal${className ? ` ${className}` : ""}`}
       >
-        <MedalArt metal={METAL[place]} size={MEDAL_PX[size]} />
+        <MedalArt family={family} metal={METAL[place]} size={MEDAL_PX[size]} />
         {shared && (
           <span className="jz-medal-tie" aria-hidden="true">
             =

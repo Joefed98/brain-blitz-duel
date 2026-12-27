@@ -1,3 +1,6 @@
+import { PlaceDisc } from "@/components/app/TabIcons";
+import { eventArt } from "@/design/art/prizes";
+import { PodiumBlock } from "@/design/art";
 import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
@@ -220,7 +223,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
       </Panel>
       <section aria-label="Leaderboard" className="jz-page-section">
         <SectionHeader title="Points" right={board ? <span className="jz-meta-line">{`${board.players} playing`}</span> : undefined} />
-        <PlatePodium
+        <PlatePodium kind={ev.kind}
           rows={(board?.rows ?? []).map((r) => ({ place: r.place, plate: r.plate, isMe: r.isMe, value: `${r.points}`, valueLabel: `${r.points} points` }))}
           onOpen={openRow}
         />
@@ -298,7 +301,7 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
       {board?.open && board.rows.length ? (
         <section aria-label="Leaderboard" className="jz-page-section">
           <SectionHeader title="Leaderboard" right={<span className="jz-meta-line">{`${board.count} played · Max ${maximum}`}</span>} />
-          <PlatePodium
+          <PlatePodium kind={ev.kind}
             rows={board.rows.map((r) => ({ place: r.place, plate: r.plate, isMe: r.isMe, value: r.total.toLocaleString("en-GB"), valueLabel: r.total.toLocaleString("en-GB") }))}
             onOpen={openRow}
           />
@@ -481,7 +484,7 @@ export function TournamentEventScreen({
               <Row
                 key={p.from}
                 icon="44"
-                leading={<span className="tn-prize-place">{p.from <= 3 ? <Medal place={p.from} /> : <span aria-hidden="true">{p.from}</span>}</span>}
+                leading={<span className="tn-prize-place">{p.from <= 3 ? <Medal family={eventArt[ev.kind].medal} place={p.from} /> : <span aria-hidden="true">{p.from}</span>}</span>}
                 title={prizeText(p.coins, p.trophy)}
                 sub={p.minEntrants > 1 ? `${placeLabel(p.from, p.to)} · with ${p.minEntrants}+ entrants` : placeLabel(p.from, p.to)}
               />
@@ -562,7 +565,7 @@ export function PlateRow({
       data-has-card={plate.kind === "card" ? "" : undefined}
       className={isMe ? "tn-me" : undefined}
     >
-      <span className="tn-place">{place}</span>
+      <span className="tn-place">{place <= 3 ? <PlaceDisc place={place} label={ordinal(place)} /> : place}</span>
       {nameplateOpens(plate) ? (
         <button
           type="button"
@@ -615,7 +618,7 @@ function PodiumFace({ player: plate }: { player: PlateView }) {
  * it). A hidden player keeps "Hidden player" on a plain disc and opens nothing; a guest keeps colour and initial. With
  * fewer than three on the board, only those show. The rows below start after them (`splitPodium`).
  */
-export function PlatePodium({ rows, onOpen }: { rows: readonly PodiumRow[]; onOpen: (row: OpenRow) => void }) {
+export function PlatePodium({ rows, onOpen, kind = "arena" }: { kind?: TournamentEventView["kind"]; rows: readonly PodiumRow[]; onOpen: (row: OpenRow) => void }) {
   const top = splitPodium(rows).podium;
   if (top.length === 0) return null;
   return (
@@ -632,8 +635,12 @@ export function PlatePodium({ rows, onOpen }: { rows: readonly PodiumRow[]; onOp
               {name}
             </FitText>
             <span className="tn-pod-foot">
-              <Medal place={r.place} />
-              <span className="tn-pod-value">{r.value}</span>
+              <Medal family={eventArt[kind].medal} place={r.place} />
+              <PodiumBlock
+                family={eventArt[kind].podium}
+                place={r.place as 1 | 2 | 3}
+                panel={<FitText className="tn-pod-value">{r.value}</FitText>}
+              />
             </span>
           </>
         );
