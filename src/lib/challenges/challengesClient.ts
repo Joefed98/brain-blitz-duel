@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 
 import { checkOverride } from "@/lib/checkOverride";
+import { coinsMoved, rewardsMoved } from "@/lib/identity/identityApi";
 
 /** One challenge's state from the server (getMyChallengesFn's row). */
 export interface ServerChallengeRow {
@@ -55,6 +56,8 @@ function cleanMoments(raw: unknown): ChallengeMoment[] {
 export function queueChallengeMoments(list: unknown): void {
   const add = cleanMoments(list);
   if (!add.length) return;
+  // Paid with the run's grade (online or a synced offline run): the shared balance shows it at once.
+  if (add.some((m) => m.paid && m.coins > 0)) void coinsMoved();
   try {
     const now = cleanMoments(JSON.parse(window.localStorage.getItem(CHALLENGE_MOMENTS_KEY) ?? "[]"));
     const ids = new Set(now.map((m) => m.id));
@@ -75,6 +78,9 @@ export function takeChallengeMoments(): ChallengeMoment[] {
   }
 }
 
+/** Coin challenges the last answer had as paid. */
+let paidKnown = 0;
+
 function serverAllowed(): boolean {
   if (typeof window === "undefined") return false;
   if (navigator.webdriver && !checkOverride("__DUELZ_ALLOW_CHALLENGES__")) return false;
@@ -90,6 +96,10 @@ export async function fetchServerChallenges(): Promise<ServerChallenges | null> 
     const { getMyChallengesFn } = await import("./challenges.functions");
     const answer = await getMyChallengesFn();
     if (!answer || "busy" in answer) return null;
+    // Asking pays any coins still due (a guest's, now an account): more paid than this phone knew, and the balance moved.
+    const paid = answer.account ? answer.rows.filter((r) => r.paid && r.coins > 0).length : 0;
+    if (paid > paidKnown) rewardsMoved();
+    paidKnown = paid;
     return answer;
   } catch {
     return null;

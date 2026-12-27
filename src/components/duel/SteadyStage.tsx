@@ -58,7 +58,12 @@ export function SteadyStage({ Stage, ...props }: PuzzleStageProps & { Stage: Com
  * answer stored, so an arcade loop may park), and with the battery saver on caps a puzzle's animation
  * frames at 30 a second (never an arcade screen or a Speed puzzle, whose stimulus timing is measured).
  */
-export function SteadyOrPlain({ Stage, steady, ...props }: PuzzleStageProps & { Stage: ComponentType<PuzzleStageProps>; steady: boolean }) {
+export function SteadyOrPlain({ Stage, steady, closed = false, ...props }: PuzzleStageProps & {
+  Stage: ComponentType<PuzzleStageProps>;
+  steady: boolean;
+  /** A puzzle whose answer the clock has sent: it takes no more moves, though its score isn't back yet. An arcade run ends by its own clock. */
+  closed?: boolean;
+}) {
   const { locked } = props;
   useEffect(() => {
     setArenaLocked(locked);
@@ -70,5 +75,5 @@ export function SteadyOrPlain({ Stage, steady, ...props }: PuzzleStageProps & { 
     capPuzzleFrames(capped);
     return () => capPuzzleFrames(false);
   }, [capped]);
-  return steady ? <SteadyStage Stage={Stage} {...props} /> : <Stage {...props} />;
+  return steady ? <SteadyStage Stage={Stage} {...props} /> : <Stage {...props} locked={locked || closed} />;
 }

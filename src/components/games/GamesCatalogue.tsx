@@ -402,7 +402,7 @@ export function tileDescriptionId(type: string): string {
 
 /**
  * The hero: the game of the week, lit in its family's colour: the name and category, its tile beside them, and a full-width
- * gold Play (its round, straight in). The card itself opens the game's page.
+ * gold "Play Hanoi" (its round, straight in). The card itself opens the game's page.
  */
 function HeroCard({ type, progress, onOpen, onPlay }: { type: PuzzleType; progress: PracticeProgressView | null; onOpen: (type: PuzzleType) => void; onPlay?: ((type: PuzzleType) => void) | undefined }) {
   const tag = gameTag(type);
@@ -416,7 +416,9 @@ function HeroCard({ type, progress, onOpen, onPlay }: { type: PuzzleType; progre
           <span className="gm-hero-name" data-wrap-ok="">
             {softBreaks(name)}
           </span>
-          <span className="gm-hero-family">{tag.label}</span>
+          {/* One game for both sides of the switch, so it says which it is of, and is ruled off from the side's own (games.css;
+              the whole-app audit's finding 11, 26 Dec 2026: a Logic game's bare "Play" headed the Arcade tab). */}
+          <FitText className="gm-hero-family">{`${tag.label} ${shelfSide(tag.id) === "arcade" ? "arcade" : "puzzle"}`}</FitText>
         </span>
         <span aria-hidden="true" className="gm-hero-art">
           <GameTile
@@ -433,7 +435,7 @@ function HeroCard({ type, progress, onOpen, onPlay }: { type: PuzzleType; progre
         </span>
       </button>
       <Button variant="gold" size={52} block onClick={() => (onPlay ? onPlay(type) : onOpen(type))} data-games-hero-play={type} className="gm-hero-play">
-        Play
+        <FitText className="gm-hero-play-text">{`Play ${name}`}</FitText>
         <Icon name="play" size={20} />
       </Button>
     </div>

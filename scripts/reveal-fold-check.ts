@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 import { revealSummary } from "../src/components/duel/ArcadeReveal";
 import { stdLines, type StdPart } from "../src/lib/arcade/arcadeStandard";
-import { breakdownRows, foldedLine, plainText, puzzlePartRows, realFullClear, rowText, statRepeatsPart } from "../src/lib/duel/revealBreakdown";
+import { breakdownRows, foldedLine, plainText, puzzlePartRows, realFullClear, rowText, statRepeatsPart, stripLine } from "../src/lib/duel/revealBreakdown";
 import { engineScoreLines } from "../src/lib/duel/engineBreakdown";
 import { nearMiss } from "../src/lib/duel/nearMiss";
 
@@ -155,6 +155,22 @@ const sum = (ls: string[] | null, score: number) => {
   const gem = ["Gems: 112 gems cleared → 100 of 108", "Treasure: 4 of 6 found → 24 of 36", "Goals: 6 of 6 met → 36 of 36", "Ice: 10 of 10 broken → 10 of 10", "Big lines: 3 big lines → 6 of 10", "Total → 176 of 200"];
   check(foldedLine(breakdownRows(gem, 176)) === "Gems 100 + treasure 24 + goals 36 + ice 10 + big lines 6", `the folded line names every part ("${foldedLine(breakdownRows(gem, 176))}")`);
   const meteor = ["Stars: 34 stars (6 in Overcharge) → 156 of 140", "Combos: 9 combos → 38 of 40", "Warps: 4 of 4 → 20 of 20", "Total → 200 of 200"];
+  // The strip's own line (the whole-app audit's finding 5, 26 Dec 2026): the count and the points, each named.
+  for (const [line, score, want] of [
+    ["Cards home: 3 of 40 home → 9 of 130", 9, "3 of 40 cards home · 9 points"],
+    ["Floors: 3 floors → 15 of 200", 15, "3 floors · 15 points"],
+    ["Bricks: 1 of 57 bricks, 1 of 80 hits → 2 of 180", 2, "1 of 57 bricks · 2 points"],
+    ["Combined cards: 3 of 7 combined → 60 of 140", 60, "3 of 7 combined cards · 60 points"],
+    ["Goals: 8 of 10 scored → 100 of 100", 100, "Goals: 8 of 10 scored · 100 points"],
+    ["Clean gates: 39 of 40 → 156 of 160", 156, "Clean gates 39 of 40 · 156 points"],
+    ["Shared notes: 4 % of 68 notes → 7 of 150", 7, "Shared notes: 4 % · 7 points"],
+    ["Course: finished → 150 of 150", 150, "Course: finished · 150 points"],
+    ["Pairs: 1 of 36 pairs (1 more in Overcharge) → 1 of 160", 1, "1 of 36 pairs · 1 point"],
+    ["Hand points: 70 from the rows + 15 from column 1 = 85 of 112 hand points → 151 of 200", 151, "Hand points · 151 points"],
+    ["General table: 26 bumper hits, 11 slingshot hits, 57 spins, 3 locks → 40 of 40", 40, "General table · 40 points"],
+  ] as const)
+    check(stripLine(breakdownRows([line], score)) === want, `the strip names both units: "${want}" (${JSON.stringify(stripLine(breakdownRows([line], score)))})`);
+  check(!/(?:^|\s)\D*[a-z] \d+$/i.test(stripLine(breakdownRows(gem, 176))), `the strip never ends on a bare figure ("${stripLine(breakdownRows(gem, 176))}")`);
   const capped = foldedLine(breakdownRows(meteor, 200));
   check(/^Stars \d+ \+ Overcharge \d+ \+ combos 38 \+ warps 20, capped at 200$/.test(capped), `Overcharge as its own term and the cap written out ("${capped}")`);
   const pen = foldedLine(breakdownRows(["Holes: 5 of 5 → 120 of 140", "Pars: 3 of 5 → 18 of 30", "Penalty: 2 out of bounds → −10", "Total → 128 of 200"], 128));

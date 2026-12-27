@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
 import { checkOverride } from "@/lib/checkOverride";
+import { refreshIdentity } from "@/lib/identity/identityApi";
 
 import type { RoundResultRow } from "@/lib/duel/types";
 
@@ -133,14 +134,24 @@ export function usePass(ask: boolean = true): PhonePass {
 }
 
 /**
+ * A claim or the premium track paid out (coins, an item): the shared balance and the owned items are read again. The answer
+ * is put in place of the shared pass, unless it is an `earlier` season's (only the pass screen shows that one).
+ */
+function paidOut(out: PassActionResult, earlier = false): PassActionResult {
+  if (out.ok) {
+    if (!earlier) showView(out.view);
+    void refreshIdentity();
+  }
+  return out;
+}
+
+/**
  * Claims a reward in the season on the screen. The answer is that season's pass: put in place of the shared one only when
  * it is the season shown now (`earlier`: a season before it, still open for claiming, which only the pass screen shows).
  */
 export async function claimReward(track: "free" | "premium", level: number, season: PassSeasonRef, earlier = false): Promise<PassActionResult> {
   const { claimPassRewardFn } = await import("./pass.functions");
-  const out = (await claimPassRewardFn({ data: { track, level, season } })) as PassActionResult;
-  if (out.ok && !earlier) showView(out.view);
-  return out;
+  return paidOut((await claimPassRewardFn({ data: { track, level, season } })) as PassActionResult, earlier);
 }
 
 /** An earlier season's pass, while it can still be claimed in (null: closed since, or not reached). */
@@ -156,9 +167,7 @@ export async function earlierPass(season: PassSeasonRef): Promise<PassView | nul
 
 export async function testPremium(): Promise<PassActionResult> {
   const { testPremiumFn } = await import("./pass.functions");
-  const out = (await testPremiumFn()) as PassActionResult;
-  if (out.ok) showView(out.view);
-  return out;
+  return paidOut((await testPremiumFn()) as PassActionResult);
 }
 
 export async function markLevelSeen(level: number): Promise<void> {

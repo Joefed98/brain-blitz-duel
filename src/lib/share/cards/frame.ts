@@ -9,6 +9,7 @@
  * proves them): background --jz-bg, gold --jz-gold, text on gold --jz-on-gold, gold fills the ring-gold metal.
  */
 import { APP_NAME } from "@/lib/brand";
+import { DAILY_DEFAULT_KIND } from "@/lib/duel/daily";
 import {
   BRAND_GOLD,
   BRAND_INK,
@@ -366,11 +367,15 @@ export function drawArt(c: Ctx, img: Img, x: number, y: number, w: number): numb
   return h;
 }
 
-/** "joulz.uk/duel/KQ7D": the link as the foot shows it (host and path, no query). */
+/**
+ * "joulz.uk/duel/KQ7D": the link as the foot shows it, to be typed in: host and path, and of the query only what leads
+ * somewhere else ("joulz.uk/daily?kind=arcade"; a bare /daily opens the Puzzle: the whole-app audit's finding 7, 26 Dec 2026).
+ */
 export function shortLink(link: string): string {
   try {
     const url = new URL(link);
-    return `${url.host}${url.pathname === "/" ? "" : url.pathname}`;
+    const kind = url.searchParams.get("kind");
+    return `${url.host}${url.pathname === "/" ? "" : url.pathname}${kind && kind !== DAILY_DEFAULT_KIND ? `?kind=${kind}` : ""}`;
   } catch {
     return link;
   }

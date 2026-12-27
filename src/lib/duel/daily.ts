@@ -17,6 +17,8 @@ import { placesOf } from "./ranking";
 
 export type DailyKind = "puzzle" | "arcade";
 export const DAILY_KINDS: readonly DailyKind[] = ["puzzle", "arcade"];
+/** What a bare /daily opens. */
+export const DAILY_DEFAULT_KIND: DailyKind = "puzzle";
 
 /** The async room kind stored for each daily (async_rooms.kind). */
 export const DAILY_ROOM_KIND: Record<DailyKind, "daily_puzzle" | "daily_arcade"> = {

@@ -21,6 +21,7 @@ import { asyncAttempt, dailyBoard, dailyStatus, startDaily } from "@/lib/duel/as
 import type { AsyncAttemptView } from "@/lib/duel/asyncRoom";
 import { serverNow } from "@/lib/duel/clock";
 import {
+  DAILY_DEFAULT_KIND,
   DAILY_KINDS,
   DAILY_ROUNDS,
   DAILY_TITLE,
@@ -166,7 +167,7 @@ function DailySegmented<T extends string>({
 function DailyScreen() {
   const router = useRouter();
   const search = Route.useSearch() as { kind?: DailyKind };
-  const [kind, setKind] = useState<DailyKind>(search.kind ?? "puzzle");
+  const [kind, setKind] = useState<DailyKind>(search.kind ?? DAILY_DEFAULT_KIND);
   // Your own line is today's; earlier days are on the Daily top 100.
   const day: Day = "today";
   const [status, setStatus] = useState<DailyStatus | null>(null);
@@ -218,7 +219,7 @@ function DailyScreen() {
   // Beta: a device's first arrival from a shared daily link (?ref=daily), with its source.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("ref") === DAILY_REF)
-      noteLinkArrival({ source: "daily", dailyKind: search.kind ?? "puzzle" });
+      noteLinkArrival({ source: "daily", dailyKind: search.kind ?? DAILY_DEFAULT_KIND });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {

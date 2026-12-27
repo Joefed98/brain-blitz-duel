@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MoreLink } from "@/components/app/MoreLink";
 import { EmptyState, Icon, SectionHeader, Skeleton } from "@/design/components";
+import { useMyIdentity } from "@/lib/identity/identityApi";
 import { buyBundle, buyItem, loadShop, newRequestId, setWish, testPack } from "@/lib/shop/shopApi";
 import { playCueSlot } from "@/lib/sound";
 import { markShopOpened } from "@/lib/shop/shopStatus";
@@ -73,6 +74,9 @@ export function ShopFront({ section }: { section: Section }) {
   }, [section, reload]);
 
   const open = view !== "loading" && view !== null && view.open ? view : null;
+  // The one shared balance (the header's and the rail's); the shop's own answer only until that is known.
+  const coins = useMyIdentity().coins;
+  const balance = coins ?? open?.balance ?? 0;
   const closed = view !== "loading" && view !== null && !view.open ? view.reason : null;
 
   const show = useCallback((next: Shown) => {
@@ -213,7 +217,7 @@ export function ShopFront({ section }: { section: Section }) {
               />
               <div className="shop-grid">
                 {open.today.map((item, i) => (
-                  <ItemCard key={item.id} item={item} turn={i} balance={open.balance} onBuy={(it) => setTrying(it)} onWish={(it) => void wish(it)} onGetCoins={toCoins} />
+                  <ItemCard key={item.id} item={item} turn={i} balance={balance} onBuy={(it) => setTrying(it)} onWish={(it) => void wish(it)} onGetCoins={toCoins} />
                 ))}
               </div>
             </section>
@@ -254,7 +258,7 @@ export function ShopFront({ section }: { section: Section }) {
           {bundleOpen && open.bundle ? (
             <BundleSheet
               bundle={open.bundle}
-              balance={open.balance}
+              balance={balance}
               onBuyBundle={confirmBundle}
               onBuyItem={(it) => {
                 setBundleOpen(false);
@@ -271,7 +275,7 @@ export function ShopFront({ section }: { section: Section }) {
             <BundleSheet
               bundle={themed}
               themed
-              balance={open.balance}
+              balance={balance}
               onBuyBundle={async () => null}
               onBuyItem={(it) => {
                 setThemed(null);
@@ -287,7 +291,7 @@ export function ShopFront({ section }: { section: Section }) {
           {trying ? (
             <TryOnSheet
               item={current(open, trying)}
-              balance={open.balance}
+              balance={balance}
               alsoIn={setOf(open, trying.id)}
               onBuy={(it) => {
                 setTrying(null);

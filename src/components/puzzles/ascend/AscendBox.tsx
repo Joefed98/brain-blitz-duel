@@ -3,11 +3,17 @@
  * score. Every figure is usePerformanceBox()'s.
  */
 import { useBoxCounting } from "@/components/puzzles/boxCounting";
-import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
+import { usePerformanceBox, type BoxPart } from "@/components/roundEnd/performanceBox";
+import { pointsWord } from "@/lib/duel/revealBreakdown";
 
-/** The stored parts in the signed picture's words, and its order. */
-const PARTS: readonly (readonly [stored: string, shown: string])[] = [["Finish", "Completion"], ["Progress", "Numbers found"], ["Speed", "Speed"], ["Clean", "Accuracy"]];
-const placeOf = (name: string) => { const at = PARTS.findIndex(([stored]) => stored === name); return at < 0 ? PARTS.length : at; };
+/**
+ * The parts in the signed picture's order, by the names the breakdown gives them. They had words of their own here ("Completion",
+ * "Accuracy", and "Numbers found 41" for 41 points), so one round read two ways (the whole-app audit's finding 9, 26 Dec 2026).
+ */
+const PARTS: readonly string[] = ["Finish", "Progress", "Speed", "Clean"];
+const placeOf = (name: string) => { const at = PARTS.indexOf(name); return at < 0 ? PARTS.length : at; };
+/** A round not finished: its one figure stands beside "5 of 16 numbers found", so it says it is points. */
+const figureOf = (part: BoxPart) => (part.name === "Progress" && part.shown !== null ? pointsWord(part.shown) : part.text);
 
 /** Three chevrons, on each stone while it climbs. */
 const Climb = () => (
@@ -34,7 +40,7 @@ export function AscendBox() {
       <div className="ascend-stone s1"><Climb /><strong className="ascend-box-score" data-words={box.score.shown === null ? "" : undefined}>{box.score.text}</strong></div>
       <div className="ascend-stone s2">
         <Climb />
-        {parts.map((part) => <span key={part.name} className="ascend-box-row">{PARTS[placeOf(part.name)]?.[1] ?? part.name}<b data-words={part.value === null ? "" : undefined}>{part.text}</b></span>)}
+        {parts.map((part) => <span key={part.name} className="ascend-box-row">{part.name}<b data-words={part.value === null ? "" : undefined}>{figureOf(part)}</b></span>)}
       </div>
       <div className="ascend-stone s3"><Climb /><p className="ascend-box-line">{box.line}</p></div>
       <div className="ascend-stone s4"><Climb /><button type="button" className="ascend-box-button" onClick={box.button.onPress}>{box.button.label}</button></div>
