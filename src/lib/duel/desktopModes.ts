@@ -152,6 +152,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   kakuro: WIDE_PUZZLE,
   cups: WIDE_PUZZLE,
   snap: WIDE_PUZZLE,
+  blowfirst: WIDE_PUZZLE,
   trio: WIDE_PUZZLE,
   roundtrip: WIDE_PUZZLE,
   codebreaker: WIDE_PUZZLE,
@@ -188,6 +189,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   chargebank: { mode: "tall", why: "two meters over two pads (Charge & Bank), kept upright at full height" },
   circuit: { mode: "tall", why: "a 6 × 8 board of wire tiles (Circuit Duel), kept upright at full height" },
   goldrush: { mode: "tall", why: "a tall cave seen side-on, the camera following the digger down: kept upright at full height" },
+  stampede: { ...BEHIND, why: "a road seen from behind the squad, running away up the screen: kept upright at full height" },
   touchdown: { mode: "tall", why: "a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides" },
   reactor: { mode: "tall", why: "a control room seen face on (the core, its machines, the gauges and the key band): kept upright at full height" },
   // Arcade: side-on and behind-camera worlds, kept upright at full height

@@ -37,6 +37,7 @@ import * as blockfall from "./blockfall";
 import * as alleyroll from "./alleyroll";
 import * as downhill from "./downhill";
 import * as slipstream from "./slipstream";
+import * as stampede from "./stampede";
 import * as puckrush from "./puckrush";
 import * as vertigo from "./vertigo";
 import * as goldrush from "./goldrush";
@@ -95,6 +96,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   bastion,
   downhill,
   slipstream,
+  stampede,
   storm,
   chargebank,
   circuit,

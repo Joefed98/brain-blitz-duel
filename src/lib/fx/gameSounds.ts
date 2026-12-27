@@ -23,6 +23,7 @@ import { SWING_CHASE_REACH, SWING_REV, SWING_ROCK_WARN, SWING_ROCK_WARN_V6, SWIN
 import { WAV_CELL, WAV_COLS, WAV_SHIP_H, wavDropPx, wavForm, wavShipY, wavStreakMult, type WavState } from "@/lib/arcade/wavefront";
 import { CROSS_CYCLE_FROM, CROSS_CYCLE_TWO_FROM, CROSS_KIND_BUS, CROSS_REV2, CROSS_ROADWORKS_FROM, CROSS_ROADWORKS_TWO_FROM, CROSS_X_BUS_FROM, CROSS_X_BUS_TWO_FROM, crossKindCrossed, type CrossState } from "@/lib/arcade/cross";
 import { FLIP_CRUMBLE_TICKS, flipCrackTick, flipSpeed, type FlipState } from "@/lib/arcade/flip";
+import type { StState } from "@/lib/arcade/stampede";
 import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
@@ -3263,6 +3264,45 @@ export function swerve2Sounds(): GameSounds<SvState> {
       prev = state;
     },
     stop: () => {},
+  };
+}
+
+/**
+ * Stampede (Action, 27 Dec 2026): the squad packing and fanning, a gate (a perfect split its own), a waiting man picked up,
+ * men lost to a saw or a mob, the climb over a wall, and the end. Every slot is silent until Joe's recordings.
+ */
+export function stampedeSounds(): GameSounds<StState> {
+  let prev: StState | null = null;
+  return {
+    frame(state) {
+      beginFrame("stampede", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.acted && prev.acted && state.held !== prev.held) effectCue(state.held ? "stampede.pack" : "stampede.fan", 120);
+        if (state.passed > prev.passed) {
+          effectCue("stampede.gate");
+          feel("impact");
+        }
+        // The best split is known once the squad is past the saw or mob after the gate.
+        if (state.gate && state.gate.pay >= 100 && !(prev.gate?.row === state.gate.row && prev.gate.pay >= 0)) {
+          effectCue("stampede.perfect");
+          feel("success");
+        }
+        if (state.men > prev.men) effectCue("stampede.men", 80);
+        if (state.traps > prev.traps && state.clean === prev.clean) {
+          effectCue(state.lostAt >= 0 && state.lost > 5 ? "stampede.mob" : "stampede.saw");
+          feel("error");
+        }
+        if (state.climb && !prev.climb) effectCue("stampede.climb");
+        if (state.ended && !prev.ended) {
+          effectCue(state.ended === 1 ? "stampede.win" : "stampede.short");
+          feel(state.ended === 1 ? "celebrate" : "error");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+    },
   };
 }
 

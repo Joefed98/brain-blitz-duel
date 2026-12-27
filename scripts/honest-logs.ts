@@ -50,6 +50,7 @@ import { RC_CHECKPOINT_INTERVAL, rcCheckpoint } from "@/lib/arcade/reactor";
 import { NINJA_CHECKPOINT_INTERVAL, moonCheckpoint } from "@/lib/arcade/ricochetNinja";
 import { SKYLINE_CHECKPOINT_INTERVAL, skylineCheckpoint } from "@/lib/arcade/skyline";
 import { SS_CHECKPOINT_INTERVAL, slipstreamCheckpoint } from "@/lib/arcade/slipstream";
+import { ST_CHECKPOINT_INTERVAL, stCheckpoint } from "@/lib/arcade/stampede";
 import { SNAKE_CHECKPOINT_INTERVAL, snakeCheckpoint } from "@/lib/arcade/snake";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { STORM_CHECKPOINT_INTERVAL, stormCheckpoint } from "@/lib/arcade/storm";
@@ -102,6 +103,7 @@ import { encodeMoonRun } from "@/lib/duel/ricochet";
 import { encodeRummyRunAt } from "@/lib/duel/rummy";
 import { encodeSkylineRun } from "@/lib/duel/skyline";
 import { encodeSlipstreamRun } from "@/lib/duel/slipstream";
+import { encodeStampedeRun } from "@/lib/duel/stampede";
 import { encodeSnakeRun } from "@/lib/duel/snake";
 import { encodeStormRun } from "@/lib/duel/storm";
 import { encodeSwerve2Run } from "@/lib/duel/swerve2";
@@ -180,6 +182,7 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   clayshoot: { stage: "clayShoot", names: ["clayCheckpoint", "CLAY_CHECKPOINT_INTERVAL", "encodeClayRun"], checkpoint: clayCheckpoint, interval: CLAY_CHECKPOINT_INTERVAL, encode: (run, p) => encodeClayRun(run, p.clayRev) },
   downhill: { stage: "downhill", names: ["downhillCheckpoint", "DH_CHECKPOINT_INTERVAL", "encodeDownhillRun"], checkpoint: downhillCheckpoint, interval: DH_CHECKPOINT_INTERVAL, encode: (run) => encodeDownhillRun(run) },
   slipstream: { stage: "slipstream", names: ["slipstreamCheckpoint", "SS_CHECKPOINT_INTERVAL", "encodeSlipstreamRun"], checkpoint: slipstreamCheckpoint, interval: SS_CHECKPOINT_INTERVAL, encode: (run) => encodeSlipstreamRun(run) },
+  stampede: { stage: "stampede", names: ["stCheckpoint", "ST_CHECKPOINT_INTERVAL", "encodeStampedeRun"], checkpoint: stCheckpoint, interval: ST_CHECKPOINT_INTERVAL, encode: (run) => encodeStampedeRun(run) },
   goldrush: { stage: "goldrush2", names: ["goldrush2Checkpoint", "GR2_CHECKPOINT_INTERVAL", "encodeGoldrush2Run"], checkpoint: goldrush2Checkpoint, interval: GR2_CHECKPOINT_INTERVAL, encode: (run) => encodeGoldrush2Run(run) },
   rummy: { stage: "rummy", names: ["rummyCheckpoint", "RUMMY_CHECKPOINT_INTERVAL", "encodeRummyRunAt"], checkpoint: rummyCheckpoint, interval: RUMMY_CHECKPOINT_INTERVAL, encode: (run, p) => encodeRummyRunAt(p.level ?? "normal", p.rummyRev)(run) },
   nightshift: { stage: "nightshift", names: ["nsCheckpoint", "NS_CHECKPOINT_INTERVAL", "encodeNightshiftRun"], checkpoint: nsCheckpoint, interval: NS_CHECKPOINT_INTERVAL, encode: (run) => encodeNightshiftRun(run) },

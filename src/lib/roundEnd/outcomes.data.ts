@@ -42,6 +42,7 @@ export const OUTCOMES = {
     losses: ["clock"],
   },
   checkout: { win: "every target is checked out", losses: ["clock"] },
+  blowfirst: { win: "every bomb is made safe or has blown with a lamp still lit", losses: ["answer"] },
   kakuro: { win: "every square is filled with every sum met", losses: ["clock"] },
   numline: {
     win: "the run scores 150 or more",
@@ -240,6 +241,7 @@ export const OUTCOMES = {
     setback:
       "penalty: the last gate missed. slower: the last split behind par. Whichever is further down the hill, the penalty on a tie",
   },
+  stampede: { win: "the squad gets over all three walls", losses: ["clock", "crash"] },
   slipstream: {
     win: "the run scores 150 or more",
     losses: ["clock", "outsprinted"],

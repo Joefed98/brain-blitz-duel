@@ -36,6 +36,7 @@ const YOURS = new Set([
   "sprint",
   "tendrop",
   "snap",
+  "blowfirst",
   "trio",
   "tower",
   "whack",

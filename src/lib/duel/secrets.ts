@@ -101,6 +101,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   vertigo: [],
   // Gold Rush: the seed lays out the caves; every run is replayed on the server.
   goldrush: [],
+  stampede: [],
   // Touchdown: the seed deals the pads, wind and gusts; every run is replayed on the server.
   touchdown: [],
   // Past Lives: the seed lays out the deck and every life; Return to Sender: the waves and their shots. Every run is replayed on the server.
@@ -138,6 +139,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   cups: [],
   // Snap: the whole run is public (the phone draws every card); the grade is the server's replay of the tap log.
   snap: [],
+  // Every bomb is on the phone (the rack is drawn from it); the server walks the taps itself.
+  blowfirst: [],
   // Trio: the whole deck is public (the phone draws every card as it lands); the grade is the server's replay of the claim log.
   trio: [],
   sprint: [],

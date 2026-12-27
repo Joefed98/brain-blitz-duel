@@ -92,6 +92,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   // Three Cups (Dec 2026, cupsRev 1), born on the scoring standard.
   cups: 200,
   snap: 200,
+  blowfirst: 200,
   trio: 200,
   sprint: 200,
   // Round Trip (Dec 2026), born on 200.
@@ -151,6 +152,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   swerve: 200,
   // Gold Rush (Retro, Dec 2026): born on the standard.
   goldrush: 200,
+  stampede: 200,
   // Touchdown (Retro, Dec 2026): born on the standard.
   touchdown: 200,
   // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard.

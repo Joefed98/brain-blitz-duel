@@ -1785,3 +1785,12 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   to Sender pays "to sender" only for a missile let go, keeps the well below the ships (y 340) and shows a short line on a held
   missile (`scripts/sender-lazy.ts` plays the dragging that used to score 190). New colours: a navy deck with cyan ghosts and
   warm cells, and an emerald and yellow nebula.
+
+## Stampede (27 Dec 2026)
+
+- **Stampede `stampedeRev` 1** (Action, new): a squad runs at pairs of gates, each gate works only on the men who go through it,
+  and three walls ask for their numbers. Gates 100, Walls 50, Clean passes 30, Men picked up 20. Changed from the pitch: falling
+  short of a wall ends the run, one in five runs on over a wall, Hard and Expert put three gates side by side, the help on the
+  counts on the gates show how many go each way, and the men waiting on the road score. After Codex's review (PR 1015): most rows have
+  a gate with a limit, a gate pays on who is left past the trap after it, and nothing pays on a stretch nobody steered (one tap then
+  nothing: 5 at most). Set in a sunlit canyon (Joe, 27 Dec 2026). **Practice only** for now (`PRACTICE_ONLY_TYPES`). `docs/arcade-standard/stampede.md`; check `stampede-check`.

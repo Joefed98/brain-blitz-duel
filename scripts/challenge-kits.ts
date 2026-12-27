@@ -30,6 +30,10 @@ import { puckRushOracleRun } from "./puckrush-oracle";
 import { provedRun } from "./reactor2-lib";
 import { playRummyKit } from "./rummy-kits";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
+import { blowPlayer } from "./blowfirst-players";
+import { stampedeBest } from "./stampede-players";
+import { encodeBlowTaps } from "../src/lib/duel/blowFirst";
+import { patientRun } from "../src/lib/duel/blowFirst.server";
 import { planOf, readWitness } from "./slipstream-witness-v2";
 import { snapKitLog, trioKitLog } from "./snap-trio-kits";
 import { phoneAnswer, type GameplayProof } from "./sports-gameplay/proof";
@@ -74,6 +78,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
     return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
   },
   downhill: (p) => sports("downhill", p),
+  stampede: (p) => run(stampedeBest(p.seed).raw),
   slipstream: (p) => {
     const row = readWitness().normal.find((r) => r[0] === p.seed);
     if (!row) throw new Error(`slipstream: no stored plan for seed ${p.seed}`);
@@ -92,6 +97,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   /* puzzles: the best player, and a careful one with a slip */
   wordthief: (p, by, seed) => run(thiefKitLog(p, named(by), seed)),
   snap: (p, by, seed) => run(snapKitLog(p, named(by), seed)),
+  blowfirst: (p, by, seed) => run(encodeBlowTaps(by === "best" ? patientRun(p).taps : blowPlayer(p, "good", seed))),
   trio: (p, by, seed) => run(trioKitLog(p, named(by), seed)),
   sprint: (p, by, seed) => run(sprintKitLog(p, named(by), seed)),
   cups: (p, by, seed) => run(cupsKitLog(p, named(by), seed)),
@@ -179,7 +185,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
 };
 
 /** The puzzles, which also have a careful player. */
-export const KIT_PUZZLES: ReadonlySet<string> = new Set(["wordthief", "snap", "trio", "sprint", "cups", "queens", "commonground", "roundtrip", "truecolours", "balltrack", "rings"]);
+export const KIT_PUZZLES: ReadonlySet<string> = new Set(["wordthief", "blowfirst", "snap", "trio", "sprint", "cups", "queens", "commonground", "roundtrip", "truecolours", "balltrack", "rings"]);
 
 /** A kit's answer on a live deal, or null for a game with none here. */
 export async function kitAnswer(puzzle: PuzzleData, by: KitPlayer, seed: number): Promise<KitAnswer | null> {

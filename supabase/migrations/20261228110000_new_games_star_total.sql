@@ -1,7 +1,9 @@
--- Past Lives and Return to Sender (Action, 27 Dec 2026): two new games, so the star total is every playable game x 3 = 327 (109
--- games). The retired list is unchanged. Every stored round, star, best and completed challenge stays as it is, and an unlocked
--- gem stays unlocked. The server syncs the same values through public.game_retirement_sync on start; this seeds them so the
--- database agrees before then.
+-- The new games of 27 Dec 2026 join the live games, all Practice only: one migration for all of them, in place of each game
+-- PR's own (Joe, 27 Dec 2026). The star total is every playable game x 3 = 333 (111 games: Who Blows First,
+-- Stampede, Past Lives and Return to Sender).
+-- The retired list is unchanged. Every stored round, star, best and completed challenge stays as it is, and an unlocked gem
+-- stays unlocked. The server syncs the same values through public.game_retirement_sync on start; this seeds them so the
+-- database agrees before then. retirement-check compares both with the catalogue.
 -- Fail on an unexpected retirement instead of silently restoring a game.
 DO $$
 DECLARE
@@ -11,7 +13,7 @@ BEGIN
     RAISE EXCEPTION 'Reconcile additional retired games before updating the catalogue';
   END IF;
   INSERT INTO public.game_retirement AS g (id, retired, star_total)
-  VALUES (true, target_ids, 327)
+  VALUES (true, target_ids, 333)
   ON CONFLICT (id) DO UPDATE
     SET retired = EXCLUDED.retired, star_total = EXCLUDED.star_total, updated_at = now()
     WHERE (g.retired, g.star_total) IS DISTINCT FROM (EXCLUDED.retired, EXCLUDED.star_total);

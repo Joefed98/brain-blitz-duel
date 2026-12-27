@@ -104,7 +104,7 @@ const WHOLE: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["mahjong"]);
  * the band its HUD is cut by, plus the row of buttons under it), or a puzzle's stage.
  */
 const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
-  [390 / 792, "freecell tripeaks mahjong fivehands rummy alleyroll swerve bullseye bintoss"],
+  [390 / 792, "freecell tripeaks mahjong fivehands rummy alleyroll swerve stampede bullseye bintoss"],
   [390 / 790, "blockfall"],
   [390 / 780, "storm pastlives sender"],
   [390 / 735, "skyline"],
@@ -135,7 +135,7 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [340 / 634, "racing"],
   // Interlock's tall board, as signed.
   [560 / 1040, "tilegrid"],
-  [PUZZLE, "tendrop whack minesweeper wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack"],
+  [PUZZLE, "tendrop whack minesweeper wordslide wordhunt wordsearch letterwheel strikeout swapword wordthief balance target numpyramid checkout numline blowfirst sprint numhunt chain truecolours spotdiff maze pairmatch commonground unblock blockparty pipes flow iceslide push laser gravity rings sudoku tower safe bomb nonogram flood tents shikaku fences queens fillomino bridges kakuro cups snap trio roundtrip codebreaker blueprint untangle lightup trail balltrack"],
 ];
 
 /** The family whose frame a game wears: its category, or an arcade game's group (a Joulz game keeps its old group's: Joulz has no frame art). */

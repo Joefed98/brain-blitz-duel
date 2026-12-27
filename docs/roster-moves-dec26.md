@@ -28,7 +28,7 @@ never touches one.
 | Shelf | Where it is now |
 |---|---|
 | Full | Playable and on neither list below: 104 games, of which Ranked deals 103. |
-| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games. |
+| Practice only | New: `PRACTICE_ONLY_TYPES` in `src/lib/duel/catalogue.ts`. 3 games, and since 27 Dec 2026 also the new Who Blows First and Stampede. |
 | Dealt, but not in Ranked | New: `RANKED_OUT_TYPES`, next to it. 1 game. |
 | Retired | `RETIRED_TYPES`, as before. 24 games. |
 

@@ -32,6 +32,7 @@ import { landingGameFor } from "../src/lib/arcade/landing";
 import { OC_TICKS } from "../src/lib/arcade/overcharge";
 import { rooftopGame } from "../src/lib/arcade/rooftop";
 import { slipstreamGameFor } from "../src/lib/arcade/slipstream";
+import { stampedeGameFor } from "../src/lib/arcade/stampede";
 import { steadyGame } from "../src/lib/arcade/steady";
 import { touchdownGameFor } from "../src/lib/arcade/touchdown";
 import { pastGameFor } from "../src/lib/arcade/pastlives";
@@ -116,6 +117,7 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
     ),
   rooftop: () => rooftopGame,
   slipstream: (p) => slipstreamGameFor(levelOfPuzzle(p), num(p, "slipstreamRev")),
+  stampede: (p) => stampedeGameFor(levelOfPuzzle(p), num(p, "stampedeRev")),
   steady: () => steadyGame,
   touchdown: (p) => touchdownGameFor(levelOfPuzzle(p), num(p, "touchdownRev") as 1 | 2),
   pastlives: (p) => pastGameFor(levelOfPuzzle(p)),

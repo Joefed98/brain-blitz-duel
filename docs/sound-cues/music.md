@@ -94,6 +94,7 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.freekick` | Top Bins | `music_freekick` | `music_freekick` | 53.7 s loop |
 | `music.racing` | Apex | `music_racing` | `music_racing` | 56.0 s loop |
 | `music.slipstream` | Slipstream | `music_slipstream` (`music_slipstream.mp3`, Joe's pick, 27 Dec 2026) | `music_slipstream` | 57.6 s loop |
+| `music.stampede` | Stampede (silent until Joe records it) | none | `music_stampede` | 60 s loop |
 | `music.freecell` | Free Cell | `music_freecell` | `music_freecell` | 47.4 s loop |
 | `music.mahjong` | Mahjong Solitaire | `music_mahjong` | `music_mahjong` | 48.0 s loop |
 | `music.tripeaks` | Summit | `music_tripeaks` | `music_tripeaks` | 55.7 s loop |

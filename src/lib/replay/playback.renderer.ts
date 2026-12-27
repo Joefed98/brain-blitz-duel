@@ -76,6 +76,7 @@ import { senderArtGame } from "@/lib/arcade/sender.renderer";
 import { touchdownRevOf } from "@/lib/arcade/touchdown";
 import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
 import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
+import { stampedeArtGame } from "@/lib/arcade/stampede.renderer";
 import { goldrushArtGame } from "@/lib/arcade/goldrush.renderer";
 import { isGoldrush2 } from "@/lib/arcade/goldrush2";
 import { drawGoldrush2 } from "@/lib/arcade/goldrush2.renderer";
@@ -158,6 +159,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   sender: (p) => senderArtGame(levelOfPuzzle(p)).draw as Draw,
   downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
+  stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,
   goldrush: (p) => {
     const first = goldrushArtGame(levelOfPuzzle(p)).draw as Draw;
     return (ctx, state, size) => (isGoldrush2(state) ? drawGoldrush2(ctx, state, size) : first(ctx, state, size));

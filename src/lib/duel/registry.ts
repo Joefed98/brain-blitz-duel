@@ -1,4 +1,5 @@
 import { wordsmithPuzzle } from "@/puzzles/wordsmith";
+import { blowFirstPuzzle } from "@/puzzles/blowFirst";
 import { snapPuzzle } from "@/puzzles/snap";
 import { trioPuzzle } from "@/puzzles/trio";
 import { wordHuntPuzzle } from "@/puzzles/wordHunt";
@@ -67,6 +68,7 @@ import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
+import { stampedePuzzle } from "@/puzzles/stampede";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { pastlivesPuzzle } from "@/puzzles/pastlives";
 import { senderPuzzle } from "@/puzzles/sender";
@@ -271,6 +273,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   slipstream: slipstreamPuzzle,
   // Gold Rush (Retro, Dec 2026): a seeded dig born on the arcade standard (docs/arcade-standard/goldrush.md).
   goldrush: goldrushPuzzle,
+  // Stampede (Action, stampedeRev 1, 27 Dec 2026): born on the arcade standard (docs/arcade-standard/stampede.md).
+  stampede: stampedePuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,
@@ -289,6 +293,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   cups: cupsPuzzle,
   // Snap (Speed, snapRev 1, Dec 2026), born on the scoring standard.
   snap: snapPuzzle,
+  // Who Blows First (Number, blowRev 1, 27 Dec 2026): born on the scoring standard (standard/blowFirstRules.ts).
+  blowfirst: blowFirstPuzzle,
   // Trio (Pattern, trioRev 1, Dec 2026), born on the scoring standard.
   trio: trioPuzzle,
   // Rummy Rush (Dec 2026, Cards & Board, rummyRev 1): born on the arcade scoring standard (docs/arcade-standard/rummy.md).

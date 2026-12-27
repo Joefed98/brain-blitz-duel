@@ -33,7 +33,7 @@ export const MOODS: readonly Mood[] = [
     id: "numbers",
     title: "Numbers on your mind",
     line: "Number puzzles",
-    games: ["kakuro", "target", "balance", "numpyramid", "checkout", "numline"],
+    games: ["kakuro", "target", "balance", "numpyramid", "checkout", "numline", "blowfirst"],
   },
   {
     id: "shapes",
@@ -79,6 +79,7 @@ export const MOODS: readonly Mood[] = [
       "divide",
       "reactor",
       "swerve",
+      "stampede",
     ],
   },
   {

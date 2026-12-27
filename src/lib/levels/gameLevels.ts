@@ -67,6 +67,8 @@ import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
+import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
@@ -532,6 +534,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { towns: 14, gapKm: 15, timeMs: 90_000, river: true }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
     },
   },
+  // Who Blows First (blowFirstLevels.ts, blowRev 1): the rack, the bombs, the rates and the help. The beat is one second at
+  // every level. The next bomb to blow is fixed by the numbers, and blowfirst-check proves every deal has one patient run.
+  blowfirst: {
+    levels: {
+      easy: { settings: { ...BLOW_LEVELS.easy }, oneSolution: { proof: "scripts/blowfirst-check.ts" } },
+      hard: { settings: { ...BLOW_LEVELS.hard }, oneSolution: { proof: "scripts/blowfirst-check.ts" } },
+      expert: { settings: { ...BLOW_LEVELS.expert }, oneSolution: { proof: "scripts/blowfirst-check.ts" } },
+    },
+  },
   // Ballpark (numlineLevels.server.ts): Normal is today's game; three lines of five numbers at every level.
   numline: {
     levels: {
@@ -979,6 +990,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1 } },
       hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1 } },
       expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 } },
+    },
+  },
+  // Stampede (stampedeLevels.ts, stampedeRev 1; docs/arcade-standard/stampede.md "Levels"): the help on the gates, the lines
+  // that sit off centre or slide, three gates side by side and how much of the best split each wall asks for. Each level deals
+  // from its own proved list (stampedeDeal.server.ts).
+  stampede: {
+    levels: {
+      easy: { settings: { ...STAMPEDE_LEVELS.easy } },
+      hard: { settings: { ...STAMPEDE_LEVELS.hard } },
+      expert: { settings: { ...STAMPEDE_LEVELS.expert } },
     },
   },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),

@@ -15,6 +15,7 @@ import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { DOWNHILL_FX, FREEKICK_FX, HOMERUN_FX, RACING_FX, SLIPSTREAM_FX } from "./sportsFx.renderer";
+import { STAMPEDE_FX } from "./stampede.renderer";
 import { FK8_H, FK8_W } from "./freekickV8.view";
 import { HR7_VIEW_H } from "./homerunInnings";
 import { GOLDRUSH_FX } from "./goldrush.renderer";
@@ -349,6 +350,8 @@ export const ARCADE_GAME_WORLDS = {
   puckrush: "realworld",
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
   swerve: "space",
+  // Stampede (Action, 27 Dec 2026): a city road at night over the water.
+  stampede: "realworld",
   // Gold Rush (Retro, Dec 2026): a pixel dig under a dusk sky.
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
@@ -2075,6 +2078,7 @@ export const ARCADE_FX_SPECS = {
   alleyroll: ALLEYROLL_FX,
   downhill: DOWNHILL_FX,
   slipstream: SLIPSTREAM_FX,
+  stampede: STAMPEDE_FX,
   storm: STORM_FX,
   chargebank: CHARGEBANK_FX,
   circuit: CIRCUIT_FX,

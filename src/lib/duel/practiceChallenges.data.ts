@@ -391,6 +391,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("checkout", "Fewest darts", "Check out all five in the fewest darts.", "C", "par", false, all(FIN, f("darts", "lte", "@fewestDarts"))),
   ch("checkout", "Big fish", "Finish the round with a target checked out on the inner bull.", "C", "maxout", false, all(FIN, f("bigFinishes", "gte", "@bigBoards"), f("bigBoards", "gte", 1))),
   // Ballpark (numline, ballparkRev 3): accuracy 150 + speed 30 (45 s) + 20 for the share inside the full-credit band.
+  // Who Blows First (blowfirst, blowRev 1, 27 Dec 2026): 150 + nerve 50 (30 for late cuts, 20 for calls named right, 5 off a slip).
+  ch("blowfirst", "Not one lamp", "Clear the rack without losing a lamp.", "C", "clean", false, all(FIN, f("wrong", "eq", 0), f("blasts", "eq", 0), f("miscalled", "eq", 0))),
+  ch("blowfirst", "Hold your nerve", "Clear the rack with 20 cuts on the last beat.", "C", "target", false, all(FIN, f("last", "gte", 20))),
+  ch("blowfirst", "Ice cold", "Score 190 on a Hard rack.", "H", "maxout", false, score(190)),
   ch("numline", "In the ballpark", "Mark all 15 with no number wildly off.", "C", "clean", false, all(FIN, f("wild", "eq", 0))),
   ch("numline", "Bullseye", "Get eight marks close enough to score in full.", "C", "target", false, all(f("withinFull", "gte", 8))),
   ch("numline", "Fifteen bulls", "Get all 15 marks close enough to score in full.", "C", "maxout", true, all(f("withinFull", "gte", 15))),
@@ -506,6 +510,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("hover", "Tight squeeze", "Fly the narrow lane of all four forks.", "C", "fullset", false, all(hoverRace(f("narrows", "gte", 4), f("tightGates", "gte", 5)))),
   ch("hover", "Chain gang", "Cross ten barriers in a row with the right motion.", "C", "streak", false, all(hoverRace(f("bestRun", "gte", 10), f("starChains", "gte", 5)))),
   ch("hover", "All the way", "Cross the finish line.", "C", "finish", true, all(hoverRace(f("finished", "eq", 1), f("gates", "gte", "@totalGates")), hoverRace(f("finished", "eq", 1), f("totalGates", "gte", 1)))),
+  // Stampede (stampede; stampedeRev 1, 27 Dec 2026): gates 100 + walls 50 + clean passes 30 + men picked up 20.
+  ch("stampede", "Over the top", "Get over all three walls.", "C", "finish", false, part("Walls", 50)),
+  ch("stampede", "All present", "Pass every saw and mob without losing a man.", "C", "clean", false, part("Clean passes", 30)),
+  ch("stampede", "Strength in numbers", "Score 175 on Hard.", "H", "maxout", false, score(175)),
   // Swerve (swerve; swerveRev 5, 26 Dec 2026): shards 80 + near misses 50 + Lance breaks 50 + untouched 20.
   ch("swerve", "Close shave", "Make 50 near misses.", "C", "maxout", false, part("Near misses", 50)),
   ch("swerve", "Lance through", "Break 20 teal rocks with the Lance.", "C", "fullset", false, all(f("lanceBreaks", "gte", 20))),

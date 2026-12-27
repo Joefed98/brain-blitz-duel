@@ -8,6 +8,7 @@ export type { QueensPuzzleData, CommonGroundPuzzleData };
 import type { CupsPuzzleData } from "./cups";
 
 export type { CupsPuzzleData };
+import type { BlowFirstPuzzleData } from "./blowFirst";
 import type { SnapPuzzleData } from "./snap";
 import type { TrioPuzzleData } from "./trio";
 import type { WordThiefPuzzleData } from "./wordThief";
@@ -106,6 +107,7 @@ export type PuzzleType =
   | "letterwheel"
   | "strikeout"
   | "snap"
+  | "blowfirst"
   | "trio"
   | "codeword"
   | "swapword"
@@ -159,6 +161,7 @@ export type PuzzleType =
   | "blueprint"
   | "untangle"
   | "goldrush"
+  | "stampede"
   | "touchdown"
   | "pastlives"
   | "sender"
@@ -566,6 +569,7 @@ export type PuzzleData =
   | WhackPuzzleData
   | TenDropPuzzleData
   | SnapPuzzleData
+  | BlowFirstPuzzleData
   | TrioPuzzleData
   | ClayShootPuzzleData
   | WordfallPuzzleData
@@ -641,6 +645,7 @@ export type PuzzleData =
   | PuckRushPuzzleData
   | VertigoPuzzleData
   | GoldrushPuzzleData
+  | StampedePuzzleData
   | TouchdownPuzzleData
   | DividePuzzleData
   | ReactorPuzzleData
@@ -4058,6 +4063,21 @@ export interface GoldrushPuzzleData {
   type: "goldrush";
   seed: number;
   goldrushRev: 1 | 2 | 3;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+/** Stampede's round clock: the 75 s run + 3 s. */
+export const STAMPEDE_TIME_MS = 78_000;
+
+/**
+ * Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
+ * three walls, born on the arcade standard. The seed is one of the level's proved deals (stampedeDeal.server.ts); the server
+ * replays the steering log on it.
+ */
+export interface StampedePuzzleData {
+  type: "stampede";
+  seed: number;
+  stampedeRev: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

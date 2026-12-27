@@ -75,7 +75,7 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // takes Action's pills, not the pixel font).
     // takes Action's pills, not the pixel font). Swerve came back here on swerveRev 2 (18 Dec 2026, the rock field).
     // Past Lives and Return to Sender (27 Dec 2026, new).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve", "pastlives", "sender"],
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "nightshift", "vertigo", "swerve", "stampede", "pastlives", "sender"],
   },
   {
     id: "strategy",
