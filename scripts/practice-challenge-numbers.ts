@@ -1,5 +1,5 @@
 /**
- * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 347
+ * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 359
  * challenges, every number in its goal's text and every threshold its check reads, against the live game.
  *
  *  - Each number in the text ("Tap all 24", "within 40 s", "five times", "seventh") must be either a threshold its
