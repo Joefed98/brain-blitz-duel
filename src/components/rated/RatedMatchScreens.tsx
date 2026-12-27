@@ -44,7 +44,7 @@ import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { DivisionBarView, GameRow, JoulesLine, matchesText, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
-import { RankStep, TierMoment } from "./TierMoment";
+import { promotionDue, RankStep, TierMoment } from "./TierMoment";
 import { VsFace } from "./VsFace";
 
 export { SearchFailed, Searching } from "./SearchRadar";
@@ -73,6 +73,8 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
 }
 
 /* ------------------------------------------------------------------ the result (mockups 07 and 12) */
+
+const RESULT_CUES = { won: "rated.match.won", lost: "rated.match.lost", drawn: "rated.match.draw" } as const;
 
 export function MatchResult({
   result,
@@ -114,6 +116,13 @@ export function MatchResult({
   // Stage 7 PR 3: how this match moved the tier (W3a's before and after), once placed.
   const move = !placing && result.rating ? (result.tierMove ?? null) : null;
   const graceLine = !placing && result.rating ? lastGraceLine(result.rating.after) : null;
+  // How it ended, once as the page opens. A new tier has the forge's own sound, and a tier down only its soft one.
+  const [ending] = useState(() =>
+    move?.kind === "demoted" || (move?.kind === "promoted" && promotionDue(match.id)) ? null : RESULT_CUES[result.outcome],
+  );
+  useEffect(() => {
+    if (ending) soundCue(ending);
+  }, [ending]);
   const moveSound = useRef(false);
   useEffect(() => {
     if (moveSound.current || !move) return undefined;

@@ -11,6 +11,7 @@ import { forgeCues, useStageCues, type StageCue } from "@/components/moments/sta
 import { TIER_LIGHT } from "@/components/moments/stage/engine";
 import { demotionScene, divisionUpScene, forgeScene, type ForgeData, type StepData } from "@/components/moments/stage/scenes/rank";
 import { Button } from "@/design/components";
+import type { TierId } from "@/lib/data/ratings";
 import { serverNow } from "@/lib/duel/clock";
 import type { RatedPlayer } from "@/lib/rated/backend";
 import { ratedSeat, tierEmblem } from "@/lib/rated/momentSeat";
@@ -122,7 +123,7 @@ export function TierMoment({ matchId, move, rank, player, again = false }: { mat
       // A tap before its end goes to its end; the next one closes it.
       onClick={() => (done ? close() : (setDone(true), setOpenedAt(serverNow() - length)))}
     >
-      <ForgeStage startedAt={openedAt} again={again} data={seats.current} skipped={done} onEnd={() => setDone(true)} />
+      <ForgeStage tier={move.after.tier} startedAt={openedAt} again={again} data={seats.current} skipped={done} onEnd={() => setDone(true)} />
       <div className="rt-moment-actions" data-shown={done ? "" : undefined}>
         <Button
           ref={button}
@@ -143,8 +144,8 @@ export function TierMoment({ matchId, move, rank, player, again = false }: { mat
 }
 
 const NO_CUES: readonly StageCue[] = [];
-function ForgeStage({ startedAt, again, data, skipped, onEnd }: { startedAt: number; again: boolean; data: ForgeData; skipped: boolean; onEnd: () => void }) {
-  const cues = useMemo(() => forgeCues(again), [again]);
+function ForgeStage({ tier, startedAt, again, data, skipped, onEnd }: { tier: TierId; startedAt: number; again: boolean; data: ForgeData; skipped: boolean; onEnd: () => void }) {
+  const cues = useMemo(() => forgeCues(again, tier), [again, tier]);
   useStageCues(skipped ? NO_CUES : cues, startedAt);
   return <MomentStage scene={forgeScene} data={data} startedAt={startedAt} short={again} label={`Promoted. ${data.line}`} onEnd={onEnd} />;
 }

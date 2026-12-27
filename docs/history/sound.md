@@ -73,3 +73,8 @@
   file re-encoded. The settings sheet and the game menu draw "Sound effects" and "Music" sliders (`VolumeSliders`,
   `src/components/app/VolumeSliders.tsx`, the shared Slider) under the unchanged on/off switches, in place of the one
   Volume slider that set both; the stored per-channel values are the ones that slider wrote.
+- **Joe's picks from six sound waves** (27 Dec 2026; sound only, no stamps): 183 slots play a sound (168 new files in
+  `public/sounds/`, 15 on a file the app had), `scripts/sound-wiring-dec27/` (`picks.json`, `wire.ts --check`); where each
+  came from and what is still silent, `docs/sound-cues/gaps-wired-dec27.md`. New slots: `rated.search` (a loop),
+  `rated.match.won` / `lost` / `draw` and a promotion for each of six tiers. `playGameCue` (sound.ts) plays a puzzle's cue at its
+  own volume in place of the shared sounds it names. Lightbender's gem is one sound (`laser.gem`, rising), no longer two.

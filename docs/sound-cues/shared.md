@@ -48,7 +48,7 @@ target length with a 15 ms fade, mono 44.1 kHz 112 kbps, levelled to sfx_joulz_z
 ## Reveal tiers (stage 4 PR 4.3, 1 Dec 2026)
 
 A sting as each win tier arrives on the reveal's arc (`src/lib/results/timings.ts`, played by `useRevealSequence` and,
-for the top tier only, the puzzle reveal's opening beat). Silent until Joe's recordings: each slot is `url: null`.
+for the top tier only, the puzzle reveal's opening beat). Joe's sounds since 27 Dec 2026.
 
 | Cue | Trigger | Length |
 |---|---|---|
@@ -61,16 +61,27 @@ for the top tier only, the puzzle reveal's opening beat). Silent until Joe's rec
 ## Rating tier moments (Stage 7 PR 3, 4 Dec 2026)
 
 The rated result's tier moments (`src/components/rated/TierMoment.tsx`, `RatedMatchScreens.tsx`), from W3a's tier
-before and after the match. Silent until Joe's recordings, except a division up, which plays the moment card's file.
+before and after the match, and the search and result around them. Joe's picks (26 Dec 2026), but for a division up,
+which plays the moment card's file.
 
 | Cue | Trigger | Length | Until recorded |
 |---|---|---|---|
-| `rated.promote` | The full-screen promotion opens (a new tier only, once per match): the emblem settles. Warm, rising, never a fanfare. | about 1.2 s | silent |
-| `rated.promoteSweep` | The light opens round the new emblem, 1.45 s in (0.55 s for a tier already held this season). | about 0.9 s | silent |
-| `rated.forge.crack` | The old emblem cracks, seven times from 0.42 s, 0.11 s apart (not for a tier already held this season). | 0.16 s | silent |
-| `rated.found.echo` | A rated 1v1 is found: the search's last ring comes back, 0.26 s in (not in a rematch). | 0.4 s | silent |
+| `rated.promote` | The same moment, only while the tier's own file isn't loaded. | about 1.2 s | its own file |
+| `rated.promote.charge` | Promoted to Charge: the forge bursts (1.33 s in; 0.45 s for a tier already held this season). The first of six, each a step grander. | 0.8 s | `rated.promote` |
+| `rated.promote.volt` | Promoted to Volt, at the same moment. | 1.3 s | `rated.promote` |
+| `rated.promote.surge` | Promoted to Surge. | 1.4 s | `rated.promote` |
+| `rated.promote.storm` | Promoted to Storm: electric, stormy. | 1.8 s | `rated.promote` |
+| `rated.promote.lightning` | Promoted to Lightning: one great electric strike. | 2.4 s | `rated.promote` |
+| `rated.promote.top500` | Promoted to Top 500: the biggest moment in the app. | 2.9 s | `rated.promote` |
+| `rated.search` | Searching for a ranked 1v1: one ring of the radar, quietly on repeat until a match is made or Cancel. | 2.4 s, looped | its own file |
+| `rated.match.won` | The ranked result opens on a win (not over a new tier, which has its own). | 1.2 s | its own file |
+| `rated.match.lost` | The ranked result opens on a loss (not with a tier down, which has its own soft sound). | 0.8 s | its own file |
+| `rated.match.draw` | The ranked result opens on a draw. | 0.9 s | its own file |
+| `rated.promoteSweep` | The light opens round the new emblem, 1.45 s in (0.55 s for a tier already held this season). | about 0.9 s | its own file |
+| `rated.forge.crack` | The old emblem cracks, seven times from 0.42 s, 0.11 s apart (not for a tier already held this season). | 0.16 s | its own file |
+| `rated.found.echo` | A rated 1v1 is found: the search's last ring comes back, 0.26 s in (not in a rematch). | 0.4 s | its own file |
 | `rated.divisionUp` | A division up within a tier: the quiet "Up from …" line on the result. | about 0.5 s | `shared.momentcard.mp3` |
-| `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. | about 0.7 s | silent |
+| `rated.demote` | The kind demotion line on the result. Soft, low and short; never a fail sound. | about 0.7 s | its own file |
 
 ## Race lanes (stage 4 PR 4.8, 3 Dec 2026)
 
@@ -93,7 +104,7 @@ until Joe's recording (`url: null`).
 ## The player card (stage 6 PR 8, 5 Dec 2026)
 
 The full card opening from a row, a chip or a podium card (`OpenedCard` in `src/design/identity/card/PlayerPlate.tsx`),
-and the card's moments that stage 6 PRs 5 and 6 bring. Silent until Joe's recordings (`url: null`).
+and the card's moments that stage 6 PRs 5 and 6 bring. Joe's sounds since 27 Dec 2026.
 
 | Cue | Trigger | Length |
 |---|---|---|

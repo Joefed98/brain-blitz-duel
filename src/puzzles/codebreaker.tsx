@@ -49,7 +49,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { SoundId } from "@/lib/fx/manifest";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
-import { playSound } from "@/lib/sound";
+import { playGameCue } from "@/lib/sound";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./codebreaker.css";
 
@@ -63,7 +63,7 @@ const MAX_W = 520;
 type Note = "out" | "in";
 
 function cbSound(cue: SoundId, volume = 0.6): void {
-  playSound(cue, volume);
+  playGameCue(cue, volume);
 }
 
 /* ================================ The tray ================================ */

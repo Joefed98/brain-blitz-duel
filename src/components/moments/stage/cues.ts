@@ -4,6 +4,7 @@
  */
 import { useEffect } from "react";
 
+import type { TierId } from "@/lib/data/ratings";
 import { ROOM_CUE_LATE_MS } from "@/lib/fx/roomMoments";
 import { soundCue } from "@/lib/fx/soundCues";
 import { playVoice, stopMusic, stopSound, voiceBusy, type VoiceId } from "@/lib/sound";
@@ -101,8 +102,19 @@ export function sealCues(n: number): StageCue[] {
 }
 export const foundCues = (rematch: boolean): StageCue[] =>
   rematch ? [{ at: 133, cue: "shared.celebrate.vs" }] : [{ at: 260, cue: "rated.found.echo" }, { at: 600, cue: "shared.celebrate.vs" }];
-export const forgeCues = (again: boolean): StageCue[] => [
+/** Each tier's own promotion, a step grander than the one below (Joe's picks, 26 Dec 2026). */
+const PROMOTE_CUES: Partial<Record<TierId, string>> = {
+  charge: "rated.promote.charge",
+  volt: "rated.promote.volt",
+  surge: "rated.promote.surge",
+  storm: "rated.promote.storm",
+  lightning: "rated.promote.lightning",
+  top500: "rated.promote.top500",
+};
+/** The tier's own sound goes first: `rated.promote` is only heard when it has no file here (wiredSoundReplaces.ts). */
+export const forgeCues = (again: boolean, tier?: TierId): StageCue[] => [
   ...(again ? [] : Array.from({ length: 7 }, (_, i) => ({ at: 420 + i * 110, cue: "rated.forge.crack" }))),
+  ...(tier && PROMOTE_CUES[tier] ? [{ at: again ? 450 : 1330, cue: PROMOTE_CUES[tier] }] : []),
   { at: again ? 450 : 1330, cue: "rated.promote" },
   { at: again ? 545 : 1450, cue: "rated.promoteSweep" },
 ];

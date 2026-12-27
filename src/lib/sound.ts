@@ -1123,6 +1123,13 @@ export function playSlotOr(
   else capNote(cue, playSound(fallback, volume, rate, overlap));
 }
 
+/** A puzzle's own cue at its own level: silent until its file is here, and then in place of the shared sounds it names. */
+export function playGameCue(cue: SoundId, volume = 1): void {
+  if (demoHushed() || !slotReady(cue)) return;
+  playSound(cue, volume);
+  holdMomentSounds(ownMomentReplaces(cue));
+}
+
 /** Quiet ambient and sustain loops on a named cue's own file (gameSounds `loopCue`); silent without one. */
 export const CUE_LOOP_FADE_MS = 500;
 export function ensureCueLoop(cue: string, volume = 0.3): void {
