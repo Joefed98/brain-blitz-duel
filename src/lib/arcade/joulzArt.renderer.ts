@@ -323,3 +323,21 @@ export function boltMark(c: Ctx, x: number, y: number, s: number): void {
   c.lineTo(x + 0.9 * k, y - 2.2 * k);
   c.closePath();
 }
+
+/** Two short discharges peel away from the contact, leaving the centre legible.
+ * Only the event's age arrives here. No retained particles or second clock. */
+export function discharge(c: Ctx, x: number, y: number, radius: number, age: number, rgb: Rgb): void {
+  if (age < 0 || age >= 15) return;
+  const p = age / 15;
+  const reach = radius * easeOut(p);
+  const light = (1 - p) ** 2;
+  c.save();
+  for (const side of [-1, 1]) {
+    const tip = x + side * (radius * 0.4 + reach);
+    const line = boltPath(x + side * radius * 0.32, y, tip, y - side * reach * 0.24, radius * 0.21, side * 23 + Math.floor(age / 3), 3);
+    trace(c, line, p, 1);
+    strokeLight(c, rgb, "white", 1.1, light, 3);
+    glow(c, tip, y - side * reach * 0.24, radius * 0.52, rgb, light);
+  }
+  c.restore();
+}

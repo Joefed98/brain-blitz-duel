@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { PixelPicture } from "@/components/puzzles/PixelPicture";
 import { useLayoutMode } from "@/lib/layoutMode";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { TOUCHDOWN_REV2, touchdownRevOf, TD_CHECKPOINT_INTERVAL, TD_INPUT, TD_SLIDER_LEVEL, TD_SLIDER_STEPS, touchdownCheckpoint, touchdownGameFor, type TouchdownState } from "@/lib/arcade/touchdown";
@@ -281,20 +282,6 @@ function ControlBand({ live, finished, push, held }: { live: { current: Touchdow
 
 /* ───────────────────────── touchdownRev 2's keys ───────────────────────── */
 
-/** One of the cockpit's own pixel pictures, at the picture's size on a 390 px screen. */
-function Pixels({ make, art }: { make: () => HTMLCanvasElement | null; art: number }) {
-  const node = useRef<HTMLCanvasElement | null>(null);
-  useEffect(() => {
-    const c = node.current;
-    const from = make();
-    const x = c?.getContext("2d");
-    if (!c || !from || !x) return;
-    c.width = from.width;
-    c.height = from.height;
-    x.drawImage(from, 0, 0);
-  }, [make]);
-  return <canvas ref={node} aria-hidden="true" style={{ display: "block", width: art * PX, height: art * PX, imageRendering: "pixelated", pointerEvents: "none" }} />;
-}
 const KEY_ART = {
   left: [() => turnKey(false, false), () => turnKey(false, true)],
   right: [() => turnKey(true, false), () => turnKey(true, true)],
@@ -377,7 +364,7 @@ function Keys({ live, finished, push, held }: { live: { current: TouchdownState 
       >
         {(["left", "right"] as const).map((k, i) => (
           <span key={k} data-touchdown-turn={k} style={{ position: "absolute", left: TURN_AT[i]! - key / 2, bottom: 0, filter: "drop-shadow(0 -4px 6px rgba(142,124,236,0.4))" }}>
-            <Pixels make={KEY_ART[k][view.turn === (i ? 1 : -1) ? 1 : 0]} art={TURN_KEY} />
+            <PixelPicture make={KEY_ART[k][view.turn === (i ? 1 : -1) ? 1 : 0]} size={key} />
           </span>
         ))}
       </div>
@@ -397,7 +384,7 @@ function Keys({ live, finished, push, held }: { live: { current: TouchdownState 
         onContextMenu={(e) => e.preventDefault()}
         style={{ position: "absolute", right: 50 - burn / 2 - REACH, bottom: 0, width: burn + REACH * 2, height: burn + REACH, padding: 0, display: "flex", alignItems: "flex-end", justifyContent: "center", border: 0, background: "transparent", touchAction: "none", filter: view.dry ? "grayscale(0.85) brightness(0.7)" : view.burn ? "drop-shadow(0 -6px 8px rgba(255,154,60,0.75))" : "drop-shadow(0 -4px 6px rgba(255,154,60,0.35))" }}
       >
-        <Pixels make={KEY_ART.burn[view.burn && !view.dry ? 1 : 0]} art={BURN_KEY} />
+        <PixelPicture make={KEY_ART.burn[view.burn && !view.dry ? 1 : 0]} size={burn} />
       </button>
     </div>
   );

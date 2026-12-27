@@ -331,8 +331,10 @@ function bumper(c: Ctx, x: number, y: number, R: number, hit: number): void {
   c.fill();
 }
 
-function flipper(c: Ctx, x: number, y: number, tx: number, ty: number, flash: number): void {
-  const body = (r: number, dx = 0, dy = 0) => flipperPath(c, x + dx, y + dy, tx + dx, ty + dy, PIN_FLIP_R + r + 1.4, PIN_FLIP_R + r);
+function flipper(c: Ctx, x: number, y: number, tx: number, ty: number, flash: number, unit: number): void {
+  // The bright rim is solid too. Only its glow may extend past the two CSS pixel allowance.
+  const radius = (extra: number) => PIN_FLIP_R + Math.min(extra, 2 * unit);
+  const body = (r: number) => flipperPath(c, x, y, tx, ty, radius(r + 1.4), radius(r));
   light(c, "#FFC02E", 15 + 12 * flash);
   c.fillStyle = "#FFFBEA";
   body(1.6);
@@ -935,7 +937,7 @@ function paint(c: Ctx, s: Pin4State, h: number, cab: SignedCabinet, extra: (c: C
     const a = (pinFlipAngle(side, s.flips[side] ?? 0) * Math.PI) / 32768;
     const len = pinFlipLenOf(s);
     const flash = fx.latest(`flip${side}`, 5);
-    flipper(c, x, y(v), x + len * Math.cos(a), y(v + len * Math.sin(a)), flash ? 1 - flash.age : 0);
+    flipper(c, x, y(v), x + len * Math.cos(a), y(v + len * Math.sin(a)), flash ? 1 - flash.age : 0, unit);
   }
   // The plunger.
   const dip = quiet ? 0 : cab.twitch;

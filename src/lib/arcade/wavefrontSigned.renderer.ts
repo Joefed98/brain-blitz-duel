@@ -216,7 +216,8 @@ function hero(c: Ctx, g: number, s: WavState, x: number, y: number, t: number): 
   halo(c, x, y + 26, 30, "#FF8A2C", 0.45);
   flame(c, x, y + 18, 13, 26 + beat, ["#E8702A", "#FFB03C", "#FFF6CC"]);
   for (const d of [-1, 1]) flame(c, x + d * 23, y + 9, 5, 12 + beat * 0.6, ["#2A7CB8", "#5CE0FF", "#D8FFFF"]);
-  ship(c, g, "hero", x, y - 1);
+  // Centre the 54 × 42 sprite on the 52 × 40 hull. Allow one pixel for grid snapping.
+  ship(c, g, "hero", x, y);
   c.globalAlpha = 1;
   if (s.spread && !s.ended) for (const d of [-1, 1]) box(c, x + d * 15 - 1, y - 14, 2, 8, CYAN);
 }
