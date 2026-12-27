@@ -48,6 +48,7 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { SIGNATURE_DELAY_MS, SIGNATURE_HOLD_MAX_MS, SIGNATURE_MS } from "../src/lib/fx/signature";
 import { FINISH_MS } from "../src/lib/fx/finishMoment";
 import { gotoRetried, warmUp } from "./browser-load";
+import { playFromCatalogue } from "./practice-side-lib";
 
 const failures: string[] = [];
 const ok = (cond: boolean, message: string) => {
@@ -334,8 +335,8 @@ async function play(opts: {
 
   if (opts.mode === "practice") {
     // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): the tile opens the game's page and its Play starts the round (the intro counts down, no Ready).
-    await page.getByRole("button", { name: puzzleDef(type).name, exact: true }).click();
-    await page.locator(`[data-game-page-play="${type}"]`).first().click({ timeout: 20_000 });
+    // Changed 27 Dec 2026 (the same routine consequence): the Games page opens on its shelves, so the shared step opens All first; before: a click on the game's tile, then its page's Play.
+    await playFromCatalogue(page, type);
   }
   await page.waitForSelector("[data-game-stage]", { timeout: 30_000 });
   await page.waitForTimeout(700);
