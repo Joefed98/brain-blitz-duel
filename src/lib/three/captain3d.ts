@@ -110,7 +110,7 @@ const POLISHED: Partial<Record<Surface, number>> = { armour: 1, heavy: 0.8, boot
  */
 const SHINE = `float shine_(vec3 n, vec3 e, float l) { float f = dot(n, e); vec3 r = reflect(-e, n); float s = r.y * 0.86 + r.x * 0.5, w = fwidth(s);
   float strip = exp(-pow((s - 0.66) / 0.07, 2.0)) + 0.6 * exp(-pow((s - 0.38) / 0.03, 2.0)), round_ = exp(-pow((s - 0.55) / 0.36, 2.0));
-  return smoothstep(0.4, 0.75, f) * (1.0 - smoothstep(0.06, 0.2, w)) * (0.3 * strip - min(0.16 * round_, l * 0.55)); }`;
+  return smoothstep(0.52, 0.82, f) * (1.0 - smoothstep(0.06, 0.2, w)) * (0.3 * strip - min(0.16 * round_, l * 0.55)); }`;
 const vec = (v: readonly number[]) => `vec3(${v.map(f).join(", ")})`;
 /** A glow's colour as a suit wears it, at the brightness it has on the screen: half as strong as the suit's own, so it stays a light. */
 const tint = (who: CharacterId) => `vec3 worn_(vec3 c) { const vec3 Y = vec3(0.299, 0.587, 0.114); float l = dot(c, Y); vec3 q = ${vec(CAST[who].light.map((v) => (v / 255) * (SUIT_MIX.suit / 2 + SUIT_MIX.light)))}; q -= dot(q, Y);
@@ -182,19 +182,21 @@ function surface(kind: Surface, glow: number, lite: boolean, span: Vector2, worn
       const each = (line: (i: number, k: number) => string) => worn.glows.map((v, i) => line(i, v.k)).join("\n");
       if (n) Object.assign(g.uniforms, { uGlowAt: { value: worn.glows.map((v) => v.at) }, uGlowHis: { value: worn.glows.map((v) => v.his) }, uGlowMap: { value: halo() } });
       g.vertexShader = g.vertexShader
-        .replace("attribute vec4 color;", `attribute vec4 color; attribute vec3 suit; varying vec3 vSuit;${n ? ` uniform vec3 uGlowAt[${n}]; varying vec4 vGlow[${n}]; centroid varying vec3 vOn;` : ""}`)
+        .replace("attribute vec4 color;", `attribute vec4 color; attribute vec3 suit; varying vec3 vSuit;${n ? ` uniform vec3 uGlowAt[${n}]; varying vec4 vGlow[${n}]; centroid varying vec3 vOn; varying float vDeep;` : ""}`)
         .replace("vBake = color;", `vBake = color; vSuit = suit; ${worn.glows.map((v, i) => `vGlow[${i}] = vec4((modelViewMatrix * vec4(uGlowAt[${i}], 1.0)).xyz, length(modelViewMatrix[0].xyz) * ${f(v.size)});`).join(" ")}`)
         // Read inside the shape even on its very edge, where a pixel's middle can lie off it.
-        .replace("#include <project_vertex>", `#include <project_vertex>\n${n ? "vOn = mvPosition.xyz;" : ""}`);
-      const glowing = `uniform vec3 uGlowHis[${n}]; uniform sampler2D uGlowMap; varying vec4 vGlow[${n}]; centroid varying vec3 vOn;
+        .replace("#include <project_vertex>", `#include <project_vertex>\n${n ? "vOn = mvPosition.xyz; vDeep = mvPosition.z;" : ""}`);
+      const glowing = `uniform vec3 uGlowHis[${n}]; uniform sampler2D uGlowMap; varying vec4 vGlow[${n}]; centroid varying vec3 vOn; varying float vDeep;
         ${tint(worn.who)}
         vec3 shown(vec3 c) {
           #ifdef TONE_MAPPING
           c = toneMapping(c);
           #endif
           return linearToOutputTexel(vec4(c, 1.0)).rgb; }
-        // How strong the glow is here, and how much of the pixel lies behind it.
-        vec2 glowAt(vec4 g, vec3 at, float k) { vec2 on = isOrthographic ? at.xy : at.xy * (g.z / at.z); return vec2(texture2D(uGlowMap, clamp((on - g.xy) / g.w + 0.5, 0.0, 1.0)).a * k, clamp((g.z - at.z) / max(fwidth(at.z) * 0.5, 1e-5) + 0.6, 0.0, 1.0)); }`;
+        // How strong the glow is here, and how much of the pixel lies behind it: a depth is tested at four points of the
+        // pixel, a hair softened for a screen whose points lie elsewhere.
+        float front(float z, vec2 on) { float d = z - vDeep - dot(vec2(dFdx(vDeep), dFdy(vDeep)), on); return clamp(d / max(fwidth(vDeep) * 0.1, 1e-5) + 0.5, 0.0, 1.0); }
+        vec2 glowAt(vec4 g, vec3 at, float k) { vec2 on = isOrthographic ? at.xy : at.xy * (g.z / at.z); return vec2(texture2D(uGlowMap, clamp((on - g.xy) / g.w + 0.5, 0.0, 1.0)).a * k, 0.25 * (front(g.z, vec2(-0.125, 0.375)) + front(g.z, vec2(0.375, 0.125)) + front(g.z, vec2(-0.375, -0.125)) + front(g.z, vec2(0.125, -0.375)))); }`;
       const polish = lite || !CAST_SHINE.on ? 0 : (POLISHED[kind] ?? 0);
       g.uniforms["uFlow"] = worn.flow;
       frag = `varying vec3 vSuit; uniform float uFlow;\n${polish ? SHINE : ""}\n${n ? glowing : ""}\n${frag.replace(

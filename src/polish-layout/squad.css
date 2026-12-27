@@ -104,6 +104,10 @@
     radial-gradient(34% 17% at 57% 25%, color-mix(in srgb, var(--lit) 62%, transparent), transparent);
   opacity: 0.6;
 }
+/* Light moving in the plates: laid so that what is dark under it stays dark. */
+.sq-flow {
+  mix-blend-mode: overlay;
+}
 .sq-flow::before {
   position: absolute;
   inset: 10% -40% -60%;

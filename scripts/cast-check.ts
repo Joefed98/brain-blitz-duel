@@ -154,7 +154,8 @@ if (PART === 1) {
 }
 
 /* 2, 3 and 5: drawn */
-const { server, origin } = await startHarnessServer({ name: "cast-check", entry: "scripts/cast/page.ts" });
+// Its own ports, clear of the few a browser won't open (6666 and its neighbours).
+const { server, origin } = await startHarnessServer({ name: "cast-check", entry: "scripts/cast/page.ts", port: 7100 + (process.pid % 800) });
 const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const worst: Record<string, { alpha: number; luma: number; mean: number; n: number; off: number }> = {};
 /** `dressed`: he must wear it, at his outline and brightness; else not a pixel may differ. */

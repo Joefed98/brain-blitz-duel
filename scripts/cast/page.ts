@@ -196,8 +196,8 @@ const VIEWS: Record<string, () => Promise<{ threeView: unknown }>> = {
   minigolf: () => import("../../src/lib/three/games/minigolf3d"),
 };
 /** Another game's own 3D view through a stored run, exactly as the stage makes it: the world with him in it, and with one of the cast. */
-async function view3d(who: CharacterId, puzzle: PuzzleData, answer: string, ats: number[]): Promise<Seen[]> {
-  CAST_SHINE.on = false;
+async function view3d(who: CharacterId, puzzle: PuzzleData, answer: string, ats: number[], pictures?: string[]): Promise<Seen[]> {
+  CAST_SHINE.on = Boolean(pictures);
   await preloadGameArt(puzzle.type as never).catch(() => undefined);
   await loadModelColours(who);
   const { timeline } = analyseRound(puzzle, answer)!;
@@ -223,7 +223,9 @@ async function view3d(who: CharacterId, puzzle: PuzzleData, answer: string, ats:
     if (sweep) shot(null, 1);
     for (let i = 0; i < 3; i++) shot(null);
     const plain = shot(null);
+    pictures?.push(el.toDataURL("image/png"));
     const worn = shot(who);
+    pictures?.push(el.toDataURL("image/png"));
     out.push(compare(`${puzzle.type} 3D, ${sweep ? `${at} s into the sweep` : `tick ${t}`}`, el.width, plain, worn));
   }
   view.dispose();
@@ -308,6 +310,22 @@ async function ghost(who: CharacterId, puzzle: PuzzleData, answer: string): Prom
   return { theirs: compare("their ghost", w, base, shot(null, `character.${who}`)), mine: compare("their ghost", w, base, shot(who, null)) };
 }
 
+/** Crazy Golf's sweep for the build sheets, as the Captain and as `who`, polished as a player sees it. */
+async function sweepStills(who: CharacterId, puzzle: PuzzleData, answer: string, at: number): Promise<string[]> {
+  const out: string[] = [];
+  await view3d(who, puzzle, answer, [at], out);
+  return out;
+}
+
+/** Hundred Metres' runner for the build sheets. */
+async function runnerStill(who: CharacterId | null, tall: number, w: number, h: number): Promise<string> {
+  await sprinter(who ?? "switch");
+  const [c, g] = canvas(w * 2, h * 2);
+  g.scale(2, 2);
+  withCharacter(who, () => drawSprintCaptain(g, Object.keys(SPRINT_CAPTAIN).find((p) => /run/i.test(p)) as SprintPose, w / 2, h * 0.92, tall, { shadow: true }));
+  return c.toDataURL("image/png");
+}
+
 /** One drawing of him for the build sheets (scripts/shots/cast-stills.ts), two pixels to a point. */
 async function still(who: CharacterId | null, view: string, height: number, w: number, h: number): Promise<string> {
   const d = (await DRAWINGS[`../../src/lib/arcade/captain2d/${view}.data.ts`]!())[view]!;
@@ -341,4 +359,4 @@ async function still3d(who: CharacterId | null, pose: string, turn: number, size
   return out;
 }
 
-Object.assign(window, { castCheck: { still, still3d, poses: Object.keys(CAPTAIN_POSES), ids: CHARACTER_IDS, drawings, model, downhill3d, view3d, sprinter, run, ghost } });
+Object.assign(window, { castCheck: { still, still3d, sweepStills, runnerStill, poses: Object.keys(CAPTAIN_POSES), ids: CHARACTER_IDS, drawings, model, downhill3d, view3d, sprinter, run, ghost } });
