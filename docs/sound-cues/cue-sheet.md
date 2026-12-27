@@ -20,14 +20,14 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
 | game event | 150 | 0 | 1298 | 1448 |
-| music | 7 | 0 | 136 | 143 |
+| music | 9 | 0 | 136 | 145 |
 | success sting | 439 | 0 | 111 | 550 |
 | UI tap | 3 | 0 | 73 | 76 |
 | fail sting | 2 | 0 | 105 | 107 |
 | ambience | 0 | 1 | 29 | 30 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 207 | 207 |
-| **all** | 601 | 1 | 2044 | 2646 |
+| **all** | 603 | 1 | 2044 | 2648 |
 
 ## Silent and placeholder cues
 
@@ -849,6 +849,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `music.flail` | Flail (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_flail` |
 | `flail.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flail.finish.win` |
 | `flail.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flail.finish.loss` |
 | `flail.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `flail.box` |
@@ -1132,6 +1133,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `music.swallow` | Swallow the Sun (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_swallow` |
 | `swallow.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swallow.finish.win` |
 | `swallow.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swallow.finish.loss` |
 | `swallow.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `swallow.box` |
