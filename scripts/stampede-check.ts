@@ -18,6 +18,7 @@
 import { TICKS_PER_SECOND } from "../src/lib/arcade/engine";
 import { ST_EDGE, ST_FAN, ST_GATE, ST_MAN, ST_MOB, ST_RUN_TICKS, ST_SAW, ST_START, ST_STD_SPEC, ST_STEER, ST_TURN, ST_WALL, STAMPEDE_REV, stBest, stCuts, stGateOut, stGatePay, stInit, stOut, stPast, stRoad, stSplit, stStdParts, stStep, stampedeGameFor, type StState } from "../src/lib/arcade/stampede";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
+import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { replayStampedeRun } from "../src/lib/duel/stampede";
@@ -208,6 +209,9 @@ for (const level of LEVELS) {
   ok(least > cross, `${level}: time to cross the whole road between gates (${least} ticks, ${cross} needed)`);
 }
 ok([ST_SAW, ST_MOB, ST_MAN].every((k) => LEVELS.every((l) => STAMPEDE_DEAL[l].slice(0, 12).some((s) => stRoad(s, l).rows.some((r) => r.t === k)))), "every level has saws, mobs and waiting men");
+
+// Practice only (Joe, 27 Dec 2026); roster-moves-check deals every kind of match and looks for it.
+ok(isPlayable("stampede") && !isDealt("stampede") && !isRanked("stampede"), "Stampede is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 
 console.log(failures ? `${failures} of ${assertions} assertions FAILED` : `stampede-check: all ${assertions} assertions passed`);
 process.exit(failures ? 1 : 0);

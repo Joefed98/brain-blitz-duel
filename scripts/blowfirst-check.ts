@@ -19,6 +19,7 @@
 import { BLOW_BEATS, BLOW_BEAT_MS, BLOW_LEAD_IN_MS, BLOW_LOG_MAX, BLOW_SHIELDS, BLOW_TIME_MS, blowAdvance, blowBeatAt, blowStart, blowTap, blowTimeLimitMs, bombFuse, decodeBlowTaps, encodeBlowTaps, replayBlow, type BlowFirstPuzzleData, type BlowTap } from "../src/lib/duel/blowFirst";
 import { PATIENT_ACTS, blowDealProblems, callMoments, generateBlowFirst, patientRun } from "../src/lib/duel/blowFirst.server";
 import { BLOW_LEVELS, BLOW_LEVEL_NAMES, type BlowLevelName } from "../src/lib/duel/blowFirstLevels";
+import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { BLOW_CALLS_MAX, BLOW_NERVE_MAX, BLOW_SLIP, BLOW_UNFINISHED_MAX } from "../src/lib/duel/standard/blowFirstRules";
@@ -213,6 +214,9 @@ for (const level of BLOW_LEVEL_NAMES) {
   }
   ok(BLOW_LEVELS.easy.tell && !BLOW_LEVELS.normal.tell && BLOW_LEVELS.hard.plates && !BLOW_LEVELS.expert.plates, "the help goes a step at a time: Easy's hot bomb, then Expert's plates");
 }
+
+// Practice only (Joe, 27 Dec 2026); roster-moves-check deals every kind of match and looks for it.
+ok(isPlayable("blowfirst") && !isDealt("blowfirst") && !isRanked("blowfirst"), "Who Blows First is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 
 console.log(failures ? `${failures} of ${assertions} assertions FAILED` : `blowfirst-check: all ${assertions} assertions passed`);
 process.exit(failures ? 1 : 0);
