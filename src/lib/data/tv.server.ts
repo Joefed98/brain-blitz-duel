@@ -14,6 +14,9 @@ export interface TvCodeRow {
   sound_on?: boolean | null;
   /** The device that last polled the code (20261205110000_room_tv_live.sql): the one the live topic's rule lets read. */
   watcher_user_id?: string | null;
+  /** The players the code was given to, and the one screen it still answers once one of them has left (20261226200200). */
+  given_to?: string[] | null;
+  only_watcher?: string | null;
 }
 
 /** The room's TV code, if one was made. */
@@ -29,14 +32,21 @@ export async function readTvCode(client: Db, code: string): Promise<Result<TvCod
 }
 
 /** Stores a new code for the room. Fails on a code or room already holding one (the unique indexes). */
-export async function insertTvCode(client: Db, row: { code: string; duel_id: string; created_by: string }): Promise<Result<TvCodeRow | null>> {
+export async function insertTvCode(client: Db, row: { code: string; duel_id: string; created_by: string; given_to: string[] }): Promise<Result<TvCodeRow | null>> {
   const { data, error } = await client.from("room_tv_codes").insert(row).select("*").maybeSingle();
   return { data: (data as TvCodeRow | null) ?? null, error };
 }
 
-/** Removes the room's code (an old one, before a new one is made). */
-export async function deleteTvCodeForRoom(client: Db, roomId: string): Promise<void> {
-  await client.from("room_tv_codes").delete().eq("duel_id", roomId);
+/** Removes the room's code: an old one before a new one is made, a removal's, a closed room's. */
+export async function deleteTvCodeForRoom(client: Db, roomId: string): Promise<Result<null>> {
+  const { error } = await client.from("room_tv_codes").delete().eq("duel_id", roomId);
+  return { data: null, error };
+}
+
+/** Notes who has been given the code, or the one screen it still answers (26 Dec 2026, 20261226200200_room_door.sql). */
+export async function updateTvCode(client: Db, code: string, change: { given_to?: string[]; only_watcher?: string }): Promise<Result<null>> {
+  const { error } = await client.from("room_tv_codes").update(change).eq("code", code);
+  return { data: null, error };
 }
 
 /** Notes the TV's poll and its sound (the TV as the show, 5 Dec 2026). A database without the columns fails quietly. */

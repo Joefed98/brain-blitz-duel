@@ -404,6 +404,7 @@ export type EmailCodeOutcome =
   | { ok: false; reason: "existing-account" | "no-account" | "rate-limited" | "invalid" | "expired" | "bad-code" | "off" | "error"; message: string };
 
 const TOO_MANY = "Too many tries. Wait a few minutes and try again.";
+const MAIL_DAY_SPENT = "We can’t send any more emails today. Try again tomorrow.";
 
 /**
  * Sends a sign-in email (`kind` "sign-in": an existing account only; "no-account" tells the screens it's a new player)
@@ -425,8 +426,11 @@ export async function requestEmailCode(
   const { EMAIL_CODE_LIMIT, IP_ACCOUNT_EMAIL_LIMIT, withinEmailRateLimit, withinIpRateLimit } = await import(
     "@/lib/duel/rateLimit.server"
   );
+  const { withinMailDay } = await import("@/lib/duel/rateLimit.server");
   if (!(await withinIpRateLimit(IP_ACCOUNT_EMAIL_LIMIT, client))) return { ok: false, reason: "rate-limited", message: TOO_MANY };
   if (!(await withinEmailRateLimit(client, email, EMAIL_CODE_LIMIT))) return { ok: false, reason: "rate-limited", message: TOO_MANY };
+  // The day's ceilings, for the whole app and this network (26 Dec 2026).
+  if (!(await withinMailDay(client))) return { ok: false, reason: "rate-limited", message: MAIL_DAY_SPENT };
   const { AUTH_REDIRECT_URL, authOutcome } = await import("./auth");
   const { sendEmailChangeCode, sendSignInCode } = await import("@/lib/data/authEmail.server");
   if (kind === "sign-up") {

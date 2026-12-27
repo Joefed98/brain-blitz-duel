@@ -59,6 +59,9 @@ interface RoomLobbyProps {
   dealing?: boolean;
   onStart: () => void;
   onRemove: (slot: number) => void;
+  /** The room is locked to new players (26 Dec 2026): everyone sees it, the host can open it here. */
+  locked?: boolean;
+  onUnlock?: () => void;
   /** Host only: mute or unmute a player's chat and reactions for everyone. */
   onMuteForEveryone: (slot: number, muted: boolean) => void;
   /** Host only: disband (the header's "⋯" menu, drawn by the room route). */
@@ -236,6 +239,8 @@ export function RoomLobby({
   dealing = false,
   onStart,
   onRemove,
+  locked = false,
+  onUnlock,
   onMuteForEveryone,
   tournamentHistory,
   looks,
@@ -506,7 +511,22 @@ export function RoomLobby({
             {lookError}
           </p>
         ) : null}
-        {inviting ? (
+        {locked ? (
+          <div className="jz-lit rs-invite-row" data-lobby-locked role="status">
+            <span className="cp-row-icon">
+              <Icon name="lock" size={20} />
+            </span>
+            <span className="cp-row-text">
+              <span className="cp-row-title">Room locked</span>
+              <span className="cp-row-sub">Nobody new can join</span>
+            </span>
+            {isHost && onUnlock ? (
+              <Button variant="secondary" onClick={onUnlock} data-lobby-unlock="">
+                Unlock
+              </Button>
+            ) : null}
+          </div>
+        ) : inviting ? (
           <div className="jz-lit rs-invite-row" data-lobby-waiting role="status">
             <span className="cp-row-icon">
               <Icon name="friends" size={20} />
@@ -551,7 +571,7 @@ export function RoomLobby({
       {removingPlayer && (
         <ConfirmDialog
           title={`Remove ${removingPlayer.display_name}?`}
-          body="They leave the lobby and can join again with the link."
+          body="They leave, and the room locks. Nobody new can join until you unlock it or play again."
           confirmLabel="Remove"
           onCancel={() => setRemoving(null)}
           onConfirm={() => {

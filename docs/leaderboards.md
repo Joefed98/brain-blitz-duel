@@ -255,11 +255,17 @@ Checks: leaderboards-around-ui-check section 7; screens `scripts/screens/leaderb
 One hill per live game with an Expert level (83 today), each week: UK Monday 00:00 to the next Monday 00:00. Accounts
 only. Joe's order: the highest score, then the fastest finish, then whoever got there first.
 
-**The deal.** Every player plays the same hill deal that week. The server deals it once at Expert from the seed
-`hill:<game>:<week>` (`hillSeed`), stores both halves (`public.hill_deals`) and hands the phone the public half with the
-private half sealed, the hill mark (`<game>@<week>`) inside the seal (`practiceGenerateFn({ type, hill: true })`,
+**The deal.** Every player plays the same hill deal that week. The server deals it once at Expert from a secret seed
+(`hillSeed` with a random salt: the code can be read, so the game and week alone would give it away), stores both halves
+(`public.hill_deals`) and hands the phone the public half with the private half sealed, the hill mark (`<game>@<week>`) inside the seal (`practiceGenerateFn({ type, hill: true })`,
 `weekHillDeal` in `src/lib/leaderboards/hills.server.ts`). The mark can't be made or changed outside the seal; one
 written into the public half makes the deal unreadable.
+
+**The answer stays hidden while the week is open** (26 Dec 2026; `lockedHillAnswer` in `hills.server.ts`). Everyone plays the
+same deal until Monday, so no grade (live, queued or sent again) returns its solution to anyone, the player who has just
+finished it included: the reveal shows the score and "The solution stays hidden until this week's hill closes". Its run's
+deal isn't kept for Challenge a friend or a recorded ranked opponent, Codebreaker's code stays shut on a loss and Word
+Thief's best words aren't shown. Games with nothing private (arcade) are as before. Proof: security-hill-answer-check.
 
 **What counts** (`hillRule`, `src/lib/leaderboards/hills.ts`):
 
@@ -292,7 +298,7 @@ player" (score and time kept, no card); everyone sees their own row. Tables `hil
 through the functions. A removed account takes its rows with it. `public.hill_purge()` (pg_cron `hills-purge`, daily)
 removes weeks older than 8.
 
-Checks: hills-check (PostgreSQL, shard `e`), hills-ui-check (happy-dom); screens
+Checks: hills-check (PostgreSQL, shard `e`), security-hill-answer-check, hills-ui-check (happy-dom); screens
 `scripts/screens/leaderboards-s7-hills.ts`.
 
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)

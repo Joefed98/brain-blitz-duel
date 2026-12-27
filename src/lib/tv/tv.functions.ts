@@ -78,7 +78,7 @@ export const tvCardsFn = createServerFn({ method: "POST" })
       return {};
     const { tvCardsFor } = await import("./tv.server");
     try {
-      return await tvCardsFor(client, code, Date.now());
+      return await tvCardsFor(client, code, Date.now(), context.userId);
     } catch {
       return {};
     }
@@ -104,7 +104,7 @@ export const tvReplayFn = createServerFn({ method: "POST" })
       return null;
     const { tvReplayFor } = await import("./tv.server");
     try {
-      return await tvReplayFor(client, code, data.round, Date.now());
+      return await tvReplayFor(client, code, data.round, Date.now(), context.userId);
     } catch {
       return null;
     }

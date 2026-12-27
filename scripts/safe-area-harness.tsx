@@ -53,7 +53,7 @@ import { DailyBoardScreen, RatingBoardsScreen } from "@/components/leaderboards/
 import { ukDayKey } from "@/lib/duel/daily";
 import type { HarnessBoards } from "./leaderboards-fixture";
 import type { HarnessHills } from "./hills-fixture";
-import { hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
+import { HILL_TEXT, hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
 import { CareerHarnessScreen } from "./career-fixture";
@@ -225,6 +225,8 @@ function useRoomChat() {
     reactions: [],
     unread: 0,
     sheetOpen: !!(window as unknown as { __harnessChatOpen?: boolean }).__harnessChatOpen,
+    // Whether this player types or picks quick phrases (scripts/screens/security-rooms.ts); typing if unset.
+    mode: (window as unknown as { __harnessChatMode?: "type" | "quick_phrases" }).__harnessChatMode ?? "type",
     setSheetOpen: () => undefined,
     sending: false,
     error: null,
@@ -469,6 +471,7 @@ async function dailyTopBoardFn({ data }: { data: { day?: string } }) {
  * King of the Hill (Stage 7 PR 6): a game's hill and the week's kings from window.__harnessHills
  * (scripts/hills-fixture.ts); absent, an empty hill and no kings.
  */
+const hillLocked = () => (window as unknown as { __harnessHillLocked?: boolean }).__harnessHillLocked === true;
 const hills = () => (window as unknown as { __harnessHills?: HarnessHills }).__harnessHills;
 async function hillBoardFn({ data }: { data: { game: string } }) {
   const page = hills()?.boards[data.game];
@@ -1007,7 +1010,9 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
         now={0}
         onPlayAgain={() => undefined}
         onBack={() => undefined}
-        challenge={<ChallengeAFriendButton source={{ kind: "practice", ref: "7" }} type="sudoku" score={132} short />}
+        // __harnessHillLocked: this week's hill, its solution held until Monday (nothing to send as a challenge either).
+        solutionLock={hillLocked() ? HILL_TEXT.locked : null}
+        challenge={hillLocked() ? undefined : <ChallengeAFriendButton source={{ kind: "practice", ref: "7" }} type="sudoku" score={132} short />}
       />
     </PhoneShell>
   ),

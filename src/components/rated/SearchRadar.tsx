@@ -22,6 +22,7 @@ import { BAND_START, RECORDED_AFTER_MS } from "@/lib/rated/matchmaking";
 import { ratedSeat } from "@/lib/rated/momentSeat";
 import { armTurn, blipAt, makeRadar, mix, out, type Places, type RadarFrame, RING, ringsAway, seg, STOP_MS, TURN_MS } from "@/lib/rated/radar";
 import { clockText } from "@/lib/rated/rules";
+import { ensureCueLoop, onSoundsLoaded, stopCueLoop } from "@/lib/sound";
 import { ratingText } from "@/lib/rated/tierDisplay";
 
 import { VsFace } from "./VsFace";
@@ -235,6 +236,18 @@ export function Searching({
   useRadar(root, canvas, { from: elapsed, open: range / RING, landing, stoppedAt, off: false, still, distance, colour });
   const cues = useMemo(() => (landing ? foundCues(landing.ms < FOUND_MS) : NO_CUES), [landing]);
   useStageCues(cues, landing?.startedAt ?? 0);
+  // One ring of the radar, quietly on repeat while the search is on: gone as a match is made or on Cancel.
+  const searching = landing === null && stoppedAt === null;
+  useEffect(() => {
+    if (!searching) return undefined;
+    const play = () => ensureCueLoop("rated.search");
+    play();
+    const off = onSoundsLoaded(play);
+    return () => {
+      off();
+      stopCueLoop("rated.search", 240);
+    };
+  }, [searching]);
   useEffect(() => holdDarkStatusBar(), []);
   const until = clockText(progress?.recordedAfterMs ?? RECORDED_AFTER_MS);
   return (

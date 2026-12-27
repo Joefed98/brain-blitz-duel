@@ -24,7 +24,8 @@ export const roomGameLooksFn = createServerFn({ method: "POST" })
     const { readRoomGameLooks } = await import("@/lib/data/looks.server");
     const client = await adminDb();
     const { data: me } = await readPlayer(client, data.roomId, context.userId);
-    if (!me) return {};
+    // Ghosts are drawn during play: a player who left has none to draw.
+    if (!me || me.status === "left") return {};
     const { data: rows, error } = await readRoomGameLooks(client, data.roomId, data.game);
     if (error || !rows) return {};
     const out: Record<string, GameLook> = {};

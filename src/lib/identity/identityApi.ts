@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
 import { forgetGameLooks } from "@/lib/skins/equipped";
+import { onPaidOut } from "./paidOut";
 
 import {
   identityBackend,
@@ -135,6 +136,9 @@ export function refreshIdentity(): Promise<MyIdentity> {
   })();
   return loading;
 }
+
+// The pass paid something out (passApi.ts): the shared balance and the owned items are read again.
+onPaidOut(() => void refreshIdentity());
 
 /** The identity of a signed-in device (EMPTY for a guest or before the account is known). */
 export function useMyIdentity(): MyIdentity {

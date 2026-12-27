@@ -35,6 +35,7 @@ import {
   roomPreviewFn,
   readyUpFn,
   rematchFn,
+  lockRoomFn,
   removePlayerFn,
   revealAnswerFn,
   setPlayerLookFn,
@@ -218,6 +219,12 @@ export async function removePlayer(roomId: string, slot: number): Promise<void> 
   if (!result.ok) throw new DuelError(result.message);
 }
 
+/** Host only: locks the room to new players, or opens it. */
+export async function lockRoom(roomId: string, locked: boolean): Promise<void> {
+  const result = await lockRoomFn({ data: { roomId, locked } });
+  if (!result.ok) throw new DuelError(result.message);
+}
+
 export async function leaveRoom(roomId: string): Promise<void> {
   await leaveRoomFn({ data: { roomId } });
 }
@@ -307,7 +314,8 @@ export async function heartbeat(roomId: string): Promise<Record<string, string> 
   // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
   // The show channel says so itself, and sooner, while this phone has a line to it (live/show/phoneShow.ts).
   if (!showKnowsTv()) setRoomSoundsOnTv(reply?.tv === true);
-  if (reply?.show) void showWantedFor(roomId);
+  if (reply?.show)
+    void showWantedFor(roomId, () => import("@/lib/live/show/show.functions").then(({ showTicketFn }) => () => showTicketFn({ data: { roomId } })));
   return reply?.seen ?? null;
 }
 
@@ -364,6 +372,8 @@ export type RoomPreview =
       found: true;
       roomCode: string;
       state: LinkRoomState;
+      /** No new player joins until the host opens it. */
+      locked?: true;
       playerCount: number;
       maxPlayers: number;
     };
