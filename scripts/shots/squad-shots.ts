@@ -35,7 +35,7 @@ const draw = async () => {
     const file = screen.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
     const cut = await page.evaluate(() =>
       [...document.querySelectorAll(".sq-page *")]
-        .filter((el) => el.children.length === 0 && !el.closest(".sr-only, svg") && ((el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 0.5 || /…/.test(el.textContent ?? "")))
+        .filter((el) => el.children.length === 0 && el.textContent?.trim() && !el.closest(".sr-only, svg") && ((el as HTMLElement).scrollWidth > (el as HTMLElement).clientWidth + 0.5 || /…/.test(el.textContent ?? "")))
         .map((el) => el.textContent),
     );
     await page.evaluate(() => window.scrollTo(0, 0));

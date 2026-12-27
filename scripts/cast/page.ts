@@ -218,4 +218,14 @@ async function ghost(who: CharacterId, puzzle: PuzzleData, answer: string): Prom
   return { theirs: compare("their ghost", w, base, shot(null, `character.${who}`)), mine: compare("their ghost", w, base, shot(who, null)) };
 }
 
-Object.assign(window, { castCheck: { ids: CHARACTER_IDS, drawings, model, downhill3d, run, ghost } });
+/** One drawing of him for the build sheets (scripts/shots/cast-stills.ts), two pixels to a point. */
+async function still(who: CharacterId | null, view: string, height: number, w: number, h: number): Promise<string> {
+  const d = (await DRAWINGS[`../../src/lib/arcade/captain2d/${view}.data.ts`]!())[view]!;
+  if (who) await until(() => suitFor(view, who), `${who}'s ${view}`);
+  const [c, g] = canvas(w * 2, h * 2);
+  g.scale(2, 2);
+  withCharacter(who, () => drawCaptain2D(g, d, w / 2, h / 2, { height, hold: "hip" } as never));
+  return c.toDataURL("image/png");
+}
+
+Object.assign(window, { castCheck: { still, ids: CHARACTER_IDS, drawings, model, downhill3d, run, ghost } });

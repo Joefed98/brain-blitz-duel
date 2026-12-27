@@ -129,7 +129,9 @@ if (PART === 1) {
       const spec = (m[1] ?? m[2])!;
       const base = spec.startsWith("@/") ? join("src", spec.slice(2)) : spec.startsWith(".") ? join(dirname(f), spec) : null;
       const at = base && [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")].find((p) => /\.tsx?$/.test(p) && existsSync(p));
-      if (at && !seen.has(at)) (seen.set(at, f), queue.push(at));
+      if (!at || seen.has(at)) continue;
+      seen.set(at, f);
+      queue.push(at);
     }
   }
   // The look a stored result keeps is read by name (lookFromStored), so the list of names is reached; nothing that draws is.
