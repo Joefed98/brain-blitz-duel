@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="hud.css"><body><script src="data.cjs"></script><script>
+const q = new URLSearchParams(location.search), k = q.get("g"), dir = q.get("dir"), W = +q.get("w"), Hh = +q.get("h"), p = PHONES[k], g = GAMES[p.of || k], [who, col] = SEATS[p.who], sm = Hh < 700, i = NAMES.indexOf(p.who);
+const img = (n, w, x = "") => `<img src="${dir}/${n}.png" style="width:${w}px;${x}">`, at = (l, t, w, inner) => `<div class="ctl" style="left:${l}px;top:${t}px;width:${w}px">${inner}</div>`;
+let h = `<div class="ph ${sm ? "sm" : ""} ${p.fire ? "fire" : ""} ${i > 6 ? "dash" : ""}" style="--c:#${col};width:${W}px;height:${Hh}px"><div class="time">${g.name}</div><div class="me plate"><img src="${dir}/face-${who}.png"><div><b>${p.who}</b><span>${CAST[who]}</span></div><strong>${p.say === "Pick a lift" ? "13 floors" : p.say}</strong></div>`;
+const say = (a, b) => `<div class="say"><h2>${a}</h2>${b ? `<p>${b}</p>` : ""}${p.bar ? `<div class="bar" ${p.hot ? 'style="--c:#ff5a2a"' : ""}><i style="width:${p.bar}%"></i></div>` : ""}${p.pips ? `<div class="pips">${Array.from({ length: p.pips[1] }, (_, j) => `<i class="${j < p.pips[0] ? "on" : ""}"></i>`).join("")}</div>` : ""}${p.levels ? `<div class="levels">${p.levels.map(x => `<i class="${x ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>`;
+if (p.kind === "pad") { const w = sm ? 340 : 402, t = sm ? 176 : 248; h += say(p.a, p.b) + at((W - w) / 2, t, w, img(p.art, w)); }
+if (p.kind === "keys") { const w = sm ? 166 : 184, t = sm ? 196 : 262, m = (W - 2 * w) / 2; h += say(p.say, p.a); "ABCD".split("").forEach((c, j) => h += at(m + (j % 2) * w, t + (j >> 1) * w, w, img(`key-${c}${c === "B" ? "-on" : ""}`, w))); h += at(0, t + 2 * w + (sm ? 14 : 34), W, `<span style="font-size:${sm ? 22 : 26}px">Doors shut in ${p.b}</span>`); }
+if (p.kind === "duo") { const a = sm ? 206 : 226, b = sm ? 164 : 174, y = sm ? 372 : 478; h += say(p.big, p.sub) + at(-4, y, a, img("stick-" + p.stick, a) + `<span>${p.a}</span>`) + at(W - b + 4, y + (a - b) - (sm ? 26 : 40), b, img("button-" + p.btn, b) + `<span>${p.b}</span>`); }
+if (p.kind === "solo") { const a = sm ? 330 : 372, y = sm ? 256 : 330; h += say(p.big, p.sub) + at((W - a) / 2, y, a, img("stick-" + p.stick, a) + `<span>${p.a}</span>`); }
+if (p.kind === "dial") { const a = sm ? 334 : 372, y = sm ? 246 : 346; h += say(p.big, p.sub) + at((W - a) / 2, y, a, img("dial-eye", a) + `<span>${p.a}</span>`); }
+if (p.kind === "slide") { const a = W + 6; h += say(p.big, p.sub) + at(0, sm ? 350 : 460, W, img(p.art, W) + `<span style="margin-top:${sm ? 8 : 18}px">${p.a}</span>`); }
+document.body.innerHTML = h + `<div class="home"></div></div>`; document.body.dataset.ok = 1;
+</script>

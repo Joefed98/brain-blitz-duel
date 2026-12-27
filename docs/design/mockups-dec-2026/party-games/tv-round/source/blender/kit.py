@@ -1,0 +1,219 @@
+"""The Joulz arena kit: black metal, glass, jewels, light and electricity, with the signed cast standing in it.
+x to the right of the TV, y into the picture, z up. A figure is 2 units tall and faces +x at yaw 0."""
+import os, sys, json, math, random
+from math import sin, cos, pi, radians as rad
+from pathlib import Path
+os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"
+import bpy, bmesh
+import numpy as np
+from mathutils import Vector as V, Matrix, Euler
+from bpy_extras.object_utils import world_to_camera_view
+
+FIG, OUT = Path(os.environ["FIG"]), Path(os.environ["OUT"])
+DRAFT = os.environ.get("DRAFT")
+FONT = os.environ.get("FONT")
+# who sits where: the first seven seats are the seven signed characters, then they go round again
+SEATS = [("Sam", "captain", "ffc23d"), ("Priya", "switch", "ff4d4d"), ("Jo", "relay", "2ee6a0"), ("Kit", "surge", "3d9bff"), ("Nkechi", "luna", "e8f4ff"), ("Rowan", "veil", "b46bff"), ("Dev", "bank", "ff9a1f"),
+         ("Hana", "luna", "8fe9ff"), ("Bilal", "switch", "ff8f7a"), ("Freya", "veil", "f07bff"), ("Lu", "relay", "b6f23a"), ("Oskar", "captain", "fff0a8"), ("Ali", "surge", "6f7dff"), ("Tamsin", "bank", "d9a441"), ("Marcus", "switch", "ff5fa8"), ("Bart", "relay", "1fc4b4")]
+NAMES = [s[0] for s in SEATS]
+WHO = {n: w for n, w, _ in SEATS}
+COL = {n: c for n, _, c in SEATS}
+RND = random.Random(7)
+def lin(h): return tuple((int(h[i:i + 2], 16) / 255) ** 2.2 for i in (0, 2, 4))
+
+class Stage:
+    def __init__(s, seed=7):
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        s.sc = bpy.context.scene; s.mats = {}; s.figs = {}; s.tags = []; s.pts = {}; s.cast = []; s.lit = 1.; RND.seed(seed)
+        w = bpy.data.worlds.new("w"); s.sc.world = w; w.use_nodes = True; s.bg = w.node_tree.nodes["Background"]; s.world("05070d", 1)
+    def world(s, col, k=1): s.bg.inputs[0].default_value = (*lin(col), 1); s.bg.inputs[1].default_value = k
+    # ------------------------------------------------------------------ surfaces
+    def mat(s, key, col="10141d", metal=.9, rough=.32, coat=0., lit=0., litcol=None, noise=.10, scale=6., bump=0., trans=0., ior=1.45, alpha=1.):
+        if key in s.mats: return s.mats[key]
+        m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; q = nt.nodes["Principled BSDF"].inputs
+        q["Base Color"].default_value = (*lin(col), 1); q["Metallic"].default_value = metal; q["Roughness"].default_value = rough; q["Coat Weight"].default_value = coat; q["Coat Roughness"].default_value = .06
+        q["Emission Color"].default_value = (*lin(litcol or col), 1); q["Emission Strength"].default_value = lit; q["Transmission Weight"].default_value = trans; q["IOR"].default_value = ior; q["Alpha"].default_value = alpha
+        if noise and not trans:
+            tc = nt.nodes.new("ShaderNodeNewGeometry"); n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = 6; n.inputs["Roughness"].default_value = .65; nt.links.new(tc.outputs["Position"], n.inputs["Vector"])
+            r = nt.nodes.new("ShaderNodeMapRange"); r.inputs[1].default_value = .3; r.inputs[2].default_value = .7; r.inputs[3].default_value = max(.03, rough - noise); r.inputs[4].default_value = rough + noise; nt.links.new(n.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], q["Roughness"])
+            if bump: b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = bump; b.inputs["Distance"].default_value = .02; nt.links.new(n.outputs[0], b.inputs["Height"]); nt.links.new(b.outputs[0], q["Normal"])
+        s.mats[key] = m; return m
+    def glow(s, col, k=8.):
+        key = f"glow{col}{k}"
+        if key in s.mats: return s.mats[key]
+        m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new("ShaderNodeEmission"); o = nt.nodes.new("ShaderNodeOutputMaterial"); e.inputs[0].default_value = (*lin(col), 1); e.inputs[1].default_value = k; nt.links.new(e.outputs[0], o.inputs[0]); s.mats[key] = m; return m
+    def beam(s, col, k=1., power=1.6, axis=2):
+        """Light you can see in the air: brightest at the source, gone at the far end. Object space 0..1 along the axis."""
+        key = f"beam{col}{k}{power}{axis}"
+        if key in s.mats: return s.mats[key]
+        m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new("ShaderNode" + t); L = nt.links.new
+        tc = N("TexCoord"); sp = N("SeparateXYZ"); L(tc.outputs["Object"], sp.inputs[0]); p = N("Math"); p.operation = "POWER"; p.use_clamp = True; L(sp.outputs[axis], p.inputs[0]); p.inputs[1].default_value = power
+        lw = N("LayerWeight"); lw.inputs[0].default_value = .35; inv = N("Math"); inv.operation = "SUBTRACT"; inv.inputs[0].default_value = 1; L(lw.outputs["Facing"], inv.inputs[1]); f2 = N("Math"); f2.operation = "POWER"; L(inv.outputs[0], f2.inputs[0]); f2.inputs[1].default_value = 1.5
+        mu = N("Math"); mu.operation = "MULTIPLY"; L(p.outputs[0], mu.inputs[0]); L(f2.outputs[0], mu.inputs[1]); mk = N("Math"); mk.operation = "MULTIPLY"; L(mu.outputs[0], mk.inputs[0]); mk.inputs[1].default_value = k
+        e = N("Emission"); e.inputs[0].default_value = (*lin(col), 1); L(mk.outputs[0], e.inputs[1]); t = N("BsdfTransparent"); a = N("AddShader"); L(e.outputs[0], a.inputs[0]); L(t.outputs[0], a.inputs[1]); o = N("OutputMaterial"); L(a.outputs[0], o.inputs[0]); s.mats[key] = m; return m
+    def veil(s, col, k=.5, thin=.35):
+        """A see-through sheet of light: shields, holograms, glass with a charge in it."""
+        key = f"veil{col}{k}{thin}"
+        if key in s.mats: return s.mats[key]
+        m = bpy.data.materials.new(key); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = lambda t: nt.nodes.new("ShaderNode" + t); L = nt.links.new
+        lw = N("LayerWeight"); lw.inputs[0].default_value = thin; r = N("MapRange"); L(lw.outputs["Facing"], r.inputs[0]); r.inputs[3].default_value = k * .35; r.inputs[4].default_value = k * 3
+        e = N("Emission"); e.inputs[0].default_value = (*lin(col), 1); L(r.outputs[0], e.inputs[1]); t = N("BsdfTransparent"); g = N("BsdfGlossy"); g.inputs["Roughness"].default_value = .08; mx = N("MixShader"); mx.inputs[0].default_value = .10; L(t.outputs[0], mx.inputs[1]); L(g.outputs[0], mx.inputs[2])
+        a = N("AddShader"); L(e.outputs[0], a.inputs[0]); L(mx.outputs[0], a.inputs[1]); o = N("OutputMaterial"); L(a.outputs[0], o.inputs[0]); s.mats[key] = m; return m
+    # the house set
+    @property
+    def black(s): return s.mat("black", "0b0e15", .85, .28, .5, noise=.06, scale=2.5)
+    @property
+    def gun(s): return s.mat("gun", "232a36", .95, .34, .2, noise=.07, scale=2.5)
+    @property
+    def steel(s): return s.mat("steel", "7d8794", 1, .30, 0, noise=.07, scale=2)
+    @property
+    def gold(s): return s.mat("gold", "f0a020", 1, .20, .4, noise=.08)
+    @property
+    def copper(s): return s.mat("copper", "b8562a", 1, .26, .2, noise=.10)
+    @property
+    def wet(s): return s.mat("wet", "0a0d16", .2, .10, 1, noise=.09, scale=.8, bump=.10)
+    @property
+    def glass(s): return s.mat("glass", "cfe6ff", 0, .02, 0, trans=1, noise=0)
+    def jewel(s, col, lit=.6): return s.mat(f"jewel{col}{lit}", col, 0, .03, .6, lit=lit, trans=.75, ior=1.9, noise=0)
+    # ------------------------------------------------------------------ shapes
+    def obj(s, me, mat, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), bevel=0, smooth=False, seg=2):
+        o = bpy.data.objects.new("o", me); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = rot; o.scale = scale
+        if mat: o.data.materials.append(mat) if not len(o.data.materials) else None
+        if smooth: me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        if bevel: m = o.modifiers.new("b", "BEVEL"); m.width = bevel; m.segments = seg; m.limit_method = "ANGLE"
+        return o
+    def bm(s, fn):
+        b = bmesh.new(); fn(b); me = bpy.data.meshes.new("m"); b.to_mesh(me); b.free(); return me
+    def box(s, at, size, mat, rot=(0, 0, 0), bevel=.03):
+        me = s.bm(lambda b: bmesh.ops.create_cube(b, size=1)); x, y, z = size
+        for v in me.vertices: v.co = (v.co.x * x, v.co.y * y, v.co.z * z)
+        return s.obj(me, mat, at, rot, bevel=min(bevel, min(size) * .3))
+    def cyl(s, at, r, h, mat, r2=None, n=64, rot=(0, 0, 0), bevel=.03, smooth=True):
+        me = s.bm(lambda b: bmesh.ops.create_cone(b, cap_ends=True, segments=n, radius1=r, radius2=r if r2 is None else r2, depth=h)); o = s.obj(me, mat, at, rot, bevel=bevel, smooth=False)
+        if smooth and n > 12:
+            for p in me.polygons: p.use_smooth = len(p.vertices) == 4
+        return o
+    def ball(s, at, r, mat, n=3): return s.obj(s.bm(lambda b: bmesh.ops.create_icosphere(b, subdivisions=n, radius=r)), mat, at, smooth=n > 1)
+    def poly(s, pts, h, mat, at=(0, 0, 0), rot=(0, 0, 0), bevel=.03):
+        """A flat shape cut from plate: pts (x, y), h thick, its top at z = 0."""
+        n = len(pts); vs = [(x, y, z) for z in (-h, 0) for x, y in pts]; fs = [tuple(range(n))[::-1], tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+        me = bpy.data.meshes.new("p"); me.from_pydata(vs, [], fs); me.update(); return s.obj(me, mat, at, rot, bevel=bevel)
+    def ringseg(s, r0, r1, a0, a1, h, mat, at=(0, 0, 0), rot=(0, 0, 0), bevel=.03, n=None):
+        n = n or max(2, int(abs(a1 - a0) / .06)); A = np.linspace(a0, a1, n + 1); return s.poly([(r1 * cos(a), r1 * sin(a)) for a in A] + [(r0 * cos(a), r0 * sin(a)) for a in A[::-1]], h, mat, at, rot, bevel)
+    def tube(s, pts, r, mat, closed=False, radii=None):
+        c = bpy.data.curves.new("c", "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; c.bevel_resolution = 2; c.use_fill_caps = True; sp = c.splines.new("POLY"); sp.points.add(len(pts) - 1); sp.use_cyclic_u = closed
+        for i, (p, q) in enumerate(zip(sp.points, pts)): p.co = (*q, 1); p.radius = radii[i] if radii else 1
+        o = bpy.data.objects.new("t", c); s.sc.collection.objects.link(o); c.materials.append(mat); return o
+    def ring(s, at, r, t, mat, n=72, a0=0, a1=2 * pi, tilt=None):
+        full = bool(abs(a1 - a0) > 6.28); P = [V((r * cos(a), r * sin(a), 0)) for a in np.linspace(a0, a1, n, endpoint=not full)]
+        if tilt: M = Euler(tilt).to_matrix(); P = [M @ p for p in P]
+        return s.tube([tuple(V(at) + p) for p in P], t, mat, full)
+    def gem(s, at, r, mat, h=1.25, n=8, rot=(0, 0, 0), flat=.55):
+        """A cut stone: table, crown, girdle, point."""
+        a = lambda k, o=0: [(k * cos(2 * pi * (i + o) / n), k * sin(2 * pi * (i + o) / n)) for i in range(n)]
+        vs = [(x, y, r * .42) for x, y in a(r * flat)] + [(x, y, r * .22) for x, y in a(r * .86, .5)] + [(x, y, 0) for x, y in a(r)] + [(x, y, -r * .45 * h) for x, y in a(r * .60, .5)] + [(0, 0, -r * h)]
+        fs = [tuple(range(n))]
+        for k in range(3):
+            for i in range(n):
+                p, q = k * n, (k + 1) * n; j = (i + 1) % n
+                if k % 2 == 0: fs += [(p + i, q + i, p + j), (p + j, q + i, q + j)]
+                else: fs += [(p + i, q + i, q + j), (p + i, q + j, p + j)]
+        fs += [(3 * n + i, 4 * n, 3 * n + (i + 1) % n) for i in range(n)]
+        me = bpy.data.meshes.new("g"); me.from_pydata(vs, [], fs); me.update(); b = bmesh.new(); b.from_mesh(me); bmesh.ops.recalc_face_normals(b, faces=b.faces); b.to_mesh(me); b.free(); return s.obj(me, mat, at, rot)
+    def cone(s, a, b, r0, r1, mat, n=48):
+        """A shaft of light from a to b (r0 at a, r1 at b), for beam()."""
+        a, b = V(a), V(b); d = b - a; me = s.bm(lambda q: bmesh.ops.create_cone(q, cap_ends=False, segments=n, radius1=r1, radius2=r0, depth=1)); 
+        for v in me.vertices: v.co.z += .5
+        o = s.obj(me, mat, b, smooth=True); o.rotation_mode = "QUATERNION"; o.rotation_quaternion = (-d).to_track_quat("Z", "Y"); o.scale = (1, 1, d.length); o.visible_shadow = False; return o
+    def bolt(s, a, b, col="9fd8ff", r=.035, k=40, jag=.10, forks=3, n=None, seed=None, core=True):
+        """Lightning. A white core inside a coloured sheath, with forks."""
+        R = random.Random(seed if seed is not None else RND.random()); a, b = V(a), V(b); L = (b - a).length; n = n or max(6, int(L * 3.2)); d = (b - a).normalized(); u = d.orthogonal().normalized(); w = d.cross(u); pts = []; ox = oy = 0
+        for i in range(n + 1):
+            t = i / n; e = min(1, 4 * t * (1 - t) * 1.6); ox = ox * .55 + R.gauss(0, 1) * jag * L * .30; oy = oy * .55 + R.gauss(0, 1) * jag * L * .30; pts.append(tuple(a.lerp(b, t) + (u * ox + w * oy) * e))
+        if core: s.tube(pts, r * .55, s.glow("ffffff", k * 1.4))
+        o = s.tube(pts, r, s.glow(col, k * (.5 if core else 1)))
+        if core: o.data.materials[0] = s.veil(col, k * .28, .5); s.tube(pts, r * .8, s.veil(col, k * .4, .5))
+        for _ in range(forks):
+            i = R.randrange(1, n); p = V(pts[i]); q = p + (d * R.uniform(.12, .3) + u * R.uniform(-.25, .25) + w * R.uniform(-.25, .25)) * L; s.bolt(p, q, col, r * .5, k * .7, jag * 1.2, 0, seed=R.random(), core=core)
+        return pts
+    def text(s, t, at, size, mat, rot=(pi / 2, 0, 0), ext=.02):
+        c = bpy.data.curves.new("t", "FONT"); c.body = t; c.size = size; c.extrude = ext; c.align_x = "CENTER"; c.align_y = "CENTER"
+        if FONT: c.font = bpy.data.fonts.load(FONT, check_existing=True)
+        o = bpy.data.objects.new("t", c); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = rot; c.materials.append(mat); return o
+    def sparks(s, at, n, reach, col="ffd27a", k=30, up=.5, r=.009, seed=None):
+        R = random.Random(seed or RND.random())
+        for _ in range(n):
+            d = V((R.gauss(0, 1), R.gauss(0, 1), R.gauss(0, 1) + up)).normalized(); a = V(at) + d * R.uniform(.1, .6) * reach; l = R.uniform(.05, .28) * reach; m = a + d * l * .5 - V((0, 0, l * .06)); s.tube([tuple(a), tuple(m), tuple(a + d * l - V((0, 0, l * .25)))], r * R.uniform(.5, 1.3), s.glow(col, k * .36))
+    # ------------------------------------------------------------------ light
+    def area(s, at, look, power, col="ffffff", w=2., h=None):
+        d = bpy.data.lights.new("a", "AREA"); d.energy = power; d.color = lin(col); d.shape = "RECTANGLE"; d.size = w; d.size_y = h or w; o = bpy.data.objects.new("a", d); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = (V(look) - V(at)).to_track_quat("-Z", "Y").to_euler(); o.visible_camera = False; return o
+    def point(s, at, power, col="ffffff", r=.2): d = bpy.data.lights.new("p", "POINT"); d.energy = power; d.color = lin(col); d.shadow_soft_size = r; o = bpy.data.objects.new("p", d); s.sc.collection.objects.link(o); o.location = at; o.visible_camera = False; return o
+    def spot(s, at, look, power, col="ffffff", ang=40, blend=.5, r=.2):
+        d = bpy.data.lights.new("s", "SPOT"); d.energy = power; d.color = lin(col); d.spot_size = rad(ang); d.spot_blend = blend; d.shadow_soft_size = r; o = bpy.data.objects.new("s", d); s.sc.collection.objects.link(o); o.location = at; o.rotation_euler = (V(look) - V(at)).to_track_quat("-Z", "Y").to_euler(); return o
+    # ------------------------------------------------------------------ people
+    def fig(s, who, pose, at, yaw=0, scale=1., tilt=(0, 0), z=0):
+        """A signed figure. yaw in degrees: 0 faces right, -90 faces us."""
+        key = f"{who}-{pose}"
+        if key not in s.figs:
+            with bpy.data.libraries.load(str(FIG / (key + ".blend"))) as (a, b): b.objects = [key]
+            s.figs[key] = b.objects[0].data
+        o = bpy.data.objects.new(key, s.figs[key]); s.sc.collection.objects.link(o); x, y, *q = at; o.location = (x, y, q[0] if q else z); o.scale = (scale,) * 3; o.rotation_mode = "XYZ"
+        o.matrix_world = Matrix.Translation(o.location) @ Matrix.Rotation(rad(yaw), 4, "Z") @ Matrix.Rotation(rad(tilt[0]), 4, "Y") @ Matrix.Rotation(rad(tilt[1]), 4, "X") @ Matrix.Scale(scale, 4); s.cast.append(o); return o
+    def footlights(s):
+        """A key and two rims that fall on the players and nothing else, so the room can stay dark."""
+        if not s.cast or not s.lit: return
+        col = bpy.data.collections.new("cast"); s.sc.collection.children.link(col); [col.objects.link(o) for o in s.cast]
+        c = sum((o.matrix_world.translation for o in s.cast), V()) / len(s.cast) + V((0, 0, 1)); R = max(4, max((o.matrix_world.translation - c).length for o in s.cast)); e = s.sc.camera.matrix_world.translation; f = (c - e); f.z = 0; f.normalize(); side = V((f.y, -f.x, 0))
+        for d, k, cc in ((-f * 1.5 + side * -1.0 + V((0, 0, 1.3)), 34, "fff4e6"), (-f * 1.4 + side * 1.3 + V((0, 0, .5)), 13, "cfe0ff"), (f * 1.3 + side * 1.2 + V((0, 0, 1.2)), 50, "d6e8ff"), (f * 1.3 - side * 1.3 + V((0, 0, 1.0)), 40, "ffe2c0")):
+            D = R * 1.5; o = s.area(tuple(c + d * D), tuple(c), k * D * D * s.lit, cc, R * .7, R * .7); o.light_linking.receiver_collection = col; o.visible_glossy = True
+    def player(s, name, pose, at, yaw=-90, scale=1., tilt=(0, 0), ring=True, floor=0., top=2.25, tag=True, r=.62, k=5):
+        """Somebody in the room: their character, their ring on the floor, and where their name goes."""
+        o = s.fig(WHO[name], pose, at, yaw, scale, tilt); i = NAMES.index(name); m = s.glow(COL[name], k); x, y = at[:2]
+        if ring:
+            if i < 7: s.ring((x, y, floor + .03), r * scale, .035 * scale, m)
+            else:  # the second in the same suit has a broken ring, the third a double one
+                if i < 14: [s.ring((x, y, floor + .03), r * scale, .040 * scale, m, 9, a, a + 2 * pi / 6 * .62) for a in np.arange(6) * 2 * pi / 6]
+                else: s.ring((x, y, floor + .03), r * scale, .030 * scale, m); s.ring((x, y, floor + .03), r * .80 * scale, .024 * scale, m)
+        if tag: s.tags.append((name, (x, y, (at[2] if len(at) > 2 else 0) + top * scale)))
+        return o
+    # ------------------------------------------------------------------ the room behind it all
+    def greeble(s, x0, x1, y, z0, z1, n=60, depth=1., cols=("2fb8ff",), seed=1, k=6, mat=None, lit=.35):
+        """A wall of machinery: plates, ribs and a few small lights."""
+        R = random.Random(seed); s.box(((x0 + x1) / 2, y + depth, (z0 + z1) / 2), (x1 - x0, .3, z1 - z0), s.black)
+        for _ in range(n):
+            w, h, d = R.uniform(.3, 2.2), R.uniform(.3, 2.6), R.uniform(.1, depth); x, z = R.uniform(x0, x1), R.uniform(z0, z1); s.box((x, y + depth - d / 2, z), (w, d, h), mat or R.choice([s.black, s.gun, s.gun]), bevel=.04)
+            if R.random() < lit: c = R.choice(cols); v = R.random() < .5; s.box((x, y + depth - d - .02, z), (.035 if v else w * .6, .03, h * .6 if v else .035), s.glow(c, k * R.uniform(.4, 1.2)), bevel=0)
+    def hexes(s, R_, size, gap=.06):
+        """Hexagon centres that fit in a circle of radius R_."""
+        o = []; w = size * math.sqrt(3); m = int(R_ / size) + 2
+        for q in range(-m, m + 1):
+            for r in range(-m, m + 1):
+                x, y = w * (q + r / 2), size * 1.5 * r
+                if math.hypot(x, y) < R_: o.append((x, y))
+        return o
+    def hexpts(s, size): return [(size * sin(pi / 3 * i), size * cos(pi / 3 * i)) for i in range(6)]
+    # ------------------------------------------------------------------ the picture
+    def cam(s, at, look, lens=35, dof=None, fstop=2.8, roll=0):
+        c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); s.sc.collection.objects.link(o); o.location = at; q = (V(look) - V(at)).to_track_quat("-Z", "Y"); o.rotation_euler = (q.to_matrix() @ Matrix.Rotation(rad(roll), 3, "Z")).to_euler(); c.lens = lens; c.clip_end = 500; s.sc.camera = o
+        if dof is not None: c.dof.use_dof = True; c.dof.focus_distance = (V(dof) - V(at)).length; c.dof.aperture_fstop = fstop
+        return o
+    def mark(s, key, p): s.pts[key] = p
+    def shoot(s, name, size=(1920, 1080), samples=40, exposure=1., bloom=.5, thresh=1.2, sat=1.06, vig=.35, film=False, haze=None):
+        sc = s.sc; r = sc.render; f = .5 if DRAFT else 1; r.engine = "CYCLES"; r.resolution_x, r.resolution_y = int(size[0] * f), int(size[1] * f); r.resolution_percentage = 100; c = sc.cycles; c.samples = 20 if DRAFT else samples; c.use_adaptive_sampling = True; c.adaptive_threshold = .06 if DRAFT else .03; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"
+        c.max_bounces = 7; c.diffuse_bounces = 2; c.glossy_bounces = 4; c.transmission_bounces = 6; c.transparent_max_bounces = 24; c.caustics_reflective = c.caustics_refractive = False; c.sample_clamp_indirect = 6; r.film_transparent = film; r.threads_mode = "FIXED"; r.threads = int(os.environ.get("THREADS", 4)); r.use_persistent_data = False
+        r.image_settings.file_format = "OPEN_EXR"; r.image_settings.color_mode = "RGBA" if film else "RGB"; r.image_settings.color_depth = "16"; sc.view_settings.view_transform = "Raw"; p = str(OUT / (name + ".exr")); r.filepath = p; bpy.context.view_layer.update(); s.footlights()
+        J = {k: [round(q.x * size[0], 1), round((1 - q.y) * size[1], 1), round(q.z, 2)] for k, q in [(k, world_to_camera_view(sc, sc.camera, V(v))) for k, v in [*s.tags, *s.pts.items()]]}; (OUT / (name + ".json")).write_text(json.dumps(J)); bpy.ops.render.render(write_still=True); grade(p, str(OUT / (name + ".png")), exposure, bloom, thresh, sat, vig, film); os.remove(p)
+
+def grade(src, dst, exposure=1., bloom=.5, thresh=1.2, sat=1.06, vig=.35, film=False):
+    """Bloom in linear light, a filmic curve that keeps colour in the bright parts, then a vignette."""
+    import cv2
+    g = bpy.data.images.load(src); w, h = g.size; g.colorspace_settings.name = "Non-Color"; im = np.empty(w * h * g.channels, np.float32); g.pixels.foreach_get(im); im = im.reshape(h, w, -1)[::-1]; bpy.data.images.remove(g); im = np.concatenate([im[..., 2::-1], im[..., 3:]], -1); a = im[..., 3:] if film else None; im = np.clip(np.nan_to_num(im[..., :3]), 0, 60) * exposure; h, w = im.shape[:2]
+    lum = im.max(-1, keepdims=True); hot = im * np.clip((lum - thresh) / (lum + 1e-4), 0, 1); hot = np.minimum(hot, 12); acc = np.zeros_like(im)
+    for i, (k, g) in enumerate([(.0025, .50), (.007, .30), (.020, .16), (.055, .07)]):
+        q = 2 ** min(i + 1, 3); sm = cv2.resize(hot, (w // q, h // q), interpolation=cv2.INTER_AREA); sm = cv2.GaussianBlur(sm, (0, 0), k * w / q); acc += g * cv2.resize(sm, (w, h), interpolation=cv2.INTER_CUBIC)
+    x = im + acc * bloom * 1.6
+    m = x.max(-1, keepdims=True); f = lambda v: v * (2.51 * v + .03) / (v * (2.43 * v + .59) + .14); t = f(np.maximum(m, 1e-5) * .72); ratio = x / np.maximum(m, 1e-5); white = np.clip((m - 2.2) / 14, 0, 1) ** .8; y = t * (ratio * (1 - white) + white); y = .65 * y + .35 * f(x * .72); g = y.mean(-1, keepdims=True); y = g + (y - g) * sat
+    if vig and not film: yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot((xx - w / 2) / (w / 2), (yy - h / 2) / (h / 2)); y *= (1 - vig * np.clip(d - .55, 0, 1) ** 1.6)[..., None]
+    y = np.clip(y, 0, 1) ** (1 / 2.2)
+    if a is not None: y = np.concatenate([y, np.clip(np.maximum(a, (acc.max(-1, keepdims=True) * bloom)), 0, 1)], -1)
+    cv2.imwrite(dst, (y * 255 + .5).astype(np.uint8))
