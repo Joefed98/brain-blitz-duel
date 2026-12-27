@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-359 challenges over 126 games. 36 of them, on the 13 retired games, are
+365 challenges over 128 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-266 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+270 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -382,6 +382,22 @@ challenges never count. How the checks read a run:
 | Cleared to land | Land 20 planes. | Classic | Target | `landed` ≥ 20 |  | `landing.cleared-to-land` |
 | Eyes on the radar | Keep every plane apart to the end, with no close calls. | Classic | Clean | `survived` = 1, `close` = 0, `landed` ≥ 1 |  | `landing.eyes-on-the-radar` |
 | Running on fumes | Land every low-fuel plane. | Classic | Full set | `survived` = 1, `diverted` = 0, `fuelLanded` ≥ 1 |  | `landing.running-on-fumes` |
+
+#### One Match (`onematch`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Not one left standing | Clear all five boards. | Classic | Full set | `sweeps` ≥ 5 |  | `onematch.not-one-left-standing` |
+| Matches to spare | Clear all five boards with half of every match left. | Classic | Speed | line “Match left” = 40 of 40 |  | `onematch.matches-to-spare` |
+| Playing with fire | Clear all five boards on Expert. | Expert | Max-out | `sweeps` ≥ 5 |  | `onematch.playing-with-fire` |
+
+#### Tight Fit (`tightfit`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Straight through the wall | Fit through every wall. | Classic | Clean | `passed` ≥ `wallCount`, `wallCount` ≥ 1 |  | `tightfit.straight-through-the-wall` |
+| Neat fit | Fit ten walls in the fewest turns. | Classic | Par | `neat` ≥ 10 |  | `tightfit.neat-fit` |
+| Light at the end | Reach the end of the tunnel on Expert. | Expert | Finish | `won` = 1 |  | `tightfit.light-at-the-end` |
 
 #### Nucleus (`wordsmith`)
 

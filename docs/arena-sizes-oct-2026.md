@@ -151,6 +151,8 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Downhill | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the piste's snow, its fences and the mountain beyond run on below and beside the world; with 3D on, the 3D frame's own edge carried out |
 | Slipstream | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out |
 | Landing Lights | - | the night field runs on past the airfield |
+| One Match | - | the steel deck runs on past the board |
+| Tight Fit | - | the tunnel and its sky run on past the walls |
 | Puck Rush | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the arena floor runs on below the table |
 | Vertigo | 375x591 → 316x591 | 390x624 → 333x624 | 390x768 → 390x730 | 414x772 → 412x772 | 430x856 → 430x805 | 1280x724 → 387x724 | the dusk sky and the sea of cloud run on past the course |
 | Gold Rush | 375x591 → 375x587 | 390x624 → 390x610 | 390x768 → 390x610 | 414x772 → 414x648 | 430x856 → 430x673 | 1280x724 → 463x724 | the bedrock and the night run on past the cave |

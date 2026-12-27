@@ -357,8 +357,15 @@ import { rummyCheckpoint, rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { fiveHandsDraftGame } from "../src/lib/arcade/cards/fiveHandsDraft";
 import { FH_DRAFT_DECKS } from "../src/lib/duel/fiveHandsDraftDecks.server";
 import { encodeRummyRunAt, replayRummyRun } from "@/lib/duel/rummy";
+import { ONE_MATCH_LEVELS, OM_CHECKPOINT_INTERVAL, oneMatchCheckpoint, oneMatchGameFor, type OneMatchBoard } from "@/lib/arcade/onematch";
+import { dealOneMatch } from "@/lib/arcade/onematchDeal";
+import { ONE_MATCH_BANK } from "@/lib/duel/onematchBank.server";
+import { TF_CHECKPOINT_INTERVAL, TIGHT_FIT_LEVELS, tightFitCheckpoint, tightFitGameFor, type TightFitWall } from "@/lib/arcade/tightfit";
+import { dealTightFit } from "@/lib/arcade/tightfitDeal";
 import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
 import { dealLanding } from "@/lib/arcade/landingDeal";
+import { encodeOneMatchRun, replayOneMatchRun } from "@/lib/duel/onematch";
+import { encodeTightFitRun, replayTightFitRun } from "@/lib/duel/tightfit";
 import { encodeLandingRun, replayLandingRun } from "@/lib/duel/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -1876,6 +1883,9 @@ const GAMES: Game[] = [
   // Fragile fragileRev 1 and Bring It Down bringdownRev 1 (27 Dec 2026) at every level: random touches and swipes, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `fragile/${lv}`, game: fragileGameFor(lv), checkpoint: fragileCheckpoint, mode: "events" as const, rate: 300, encode: encodeFragileRun, replay: (seed: number, raw: string) => replayFragileRun(seed, raw, lv) })),
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `bringdown/${lv}`, game: bringdownGameFor(lv), checkpoint: bringdownCheckpoint, mode: "events" as const, rate: 300, encode: encodeBringdownRun, replay: (seed: number, raw: string) => replayBringdownRun(seed, raw, lv) })),
+  // One Match oneMatchRev 1 and Tight Fit tightFitRev 1 (27 Dec 2026): their own dealt boards and walls, every level (appended last).
+  ...ONE_MATCH_LEVELS.map((lv) => ({ key: `onematch/${lv}`, game: oneMatchGameFor(lv, []), gameFor: (seed: number) => oneMatchGameFor(lv, omSelf(seed, lv)), checkpoint: oneMatchCheckpoint, mode: "events" as const, rate: 30, interval: OM_CHECKPOINT_INTERVAL, encode: encodeOneMatchRun, replay: (seed: number, raw: string) => replayOneMatchRun({ level: lv, boards: omSelf(seed, lv), seed }, raw) })),
+  ...TIGHT_FIT_LEVELS.map((lv) => ({ key: `tightfit/${lv}`, game: tightFitGameFor(lv, []), gameFor: (seed: number) => tightFitGameFor(lv, tfSelf(seed, lv)), checkpoint: tightFitCheckpoint, mode: "events" as const, rate: 60, interval: TF_CHECKPOINT_INTERVAL, encode: encodeTightFitRun, replay: (seed: number, raw: string) => replayTightFitRun({ level: lv, walls: tfSelf(seed, lv), seed }, raw) })),
   // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),
@@ -1891,6 +1901,20 @@ function orbitCraftPuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed:
 function orbitRacePuzzleFor(level: "easy" | "normal" | "hard" | "expert", seed: number) {
   const row = orbitRaceCourseForSeed(seed, level);
   return { orbitRev: 20 as const, planets: row.p, holes: row.h, extras: row.x, seed, ...(level === "normal" ? {} : { level }) };
+}
+
+/** One Match's boards and Tight Fit's walls for a self-replay seed (dealt once a seed and level). */
+const omSelfDeals = new Map<string, OneMatchBoard[]>();
+function omSelf(seed: number, level: (typeof ONE_MATCH_LEVELS)[number]): OneMatchBoard[] {
+  const key = `${level}:${seed}`;
+  if (!omSelfDeals.has(key)) omSelfDeals.set(key, dealOneMatch(seed, level, ONE_MATCH_BANK));
+  return omSelfDeals.get(key)!;
+}
+const tfSelfDeals = new Map<string, TightFitWall[]>();
+function tfSelf(seed: number, level: (typeof TIGHT_FIT_LEVELS)[number]): TightFitWall[] {
+  const key = `${level}:${seed}`;
+  if (!tfSelfDeals.has(key)) tfSelfDeals.set(key, dealTightFit(seed, level));
+  return tfSelfDeals.get(key)!;
 }
 
 /** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */

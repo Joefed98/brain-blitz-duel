@@ -224,12 +224,19 @@ They are in Practice with their stars, bests, challenges and levels, and no room
 playable games go from 107 to 109 and the star total from 321 to 327. Nothing a room offers changes: its lists and its most rounds
 are as in part 3. To deal one of them everywhere later, take its id out of the list.
 
+## 7. New games that start on the practice only shelf (27 Dec 2026)
+
+**One Match** and **Tight Fit** (`docs/arcade-standard/onematch.md`, `tightfit.md`) join `PRACTICE_ONLY_TYPES` as they arrive (Joe,
+27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
+match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 333 to 339.
+To deal one later, take its id out of the list.
+
 ## 7. Swallow the Sun and Flail on the practice only shelf (27 Dec 2026)
 
 Swallow the Sun and Flail (Retro) are new games that go live as practice only: both ids are in `PRACTICE_ONLY_TYPES` from their first
 day. They are in Practice with stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them, so
-every deal draws from the same games as before they were added. With them the shelf holds 9 games. Two playable games more take the star total from
-333 to 339 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
+every deal draws from the same games as before they were added. With them the shelf holds 11 games. Two playable games more take the star total from
+339 to 345 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
 
 ```diff
 # scripts/roster-moves-check.ts

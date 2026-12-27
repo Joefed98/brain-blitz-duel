@@ -191,6 +191,11 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
   own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
   own("divide", "land-target", 85, "The land target reached", "finish"),
+  own("onematch", "clean-board", 45, "Every bomb on a board gone"),
+  own("onematch", "all-five", 90, "Five boards, nothing left standing", "finish"),
+  own("tightfit", "wall-passed", 12, "Five more walls fitted"),
+  own("tightfit", "late-turn", 30, "Turned at the very last moment", "near-miss"),
+  own("tightfit", "tunnel-end", 90, "The end of the tunnel", "finish"),
   own("landing", "low-fuel-down", 40, "A low-fuel plane landed"),
   own("landing", "five-down", 15, "Five more planes landed"),
   own("landing", "shift-over", 90, "Every plane kept apart to the end", "finish"),
@@ -566,6 +571,17 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
         { row: row("long-chain"), count: (s) => (s.best >= 8 ? 1 : 0), label: () => "EIGHT IN A CHAIN!" },
         { row: row("one-charge"), count: (s) => s.ones, label: () => "ONE CHARGE!" },
         { row: row("city-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "ALL DOWN!" },
+      ];
+    case "onematch":
+      return [
+        { row: row("clean-board"), count: (s) => s.done.filter((d: { blown: number; of: number }) => d.blown === d.of).length, label: () => "THE LOT!" },
+        { row: row("all-five"), count: (s) => (s.done.length === s.boards.length && s.done.every((d: { blown: number; of: number }) => d.blown === d.of) ? 1 : 0), label: () => "ALL FIVE!" },
+      ];
+    case "tightfit":
+      return [
+        { row: row("wall-passed"), count: (s) => s.passed, every: 5, label: (_s, n) => `${n} WALLS` },
+        { row: row("late-turn"), count: (s) => s.late, label: () => "JUST IN TIME!" },
+        { row: row("tunnel-end"), count: (s) => (s.shields > 0 && s.done.length === s.walls.length ? 1 : 0), label: () => "THROUGH!" },
       ];
     case "landing":
       return [

@@ -1192,6 +1192,20 @@ landing-200-check, its arcade-standard-check entry and the `landing/v1` self-rep
 - **Group and theme.** Action, effects world `"space"` and the borrowed `music_bastion` until Joe sets the Joulz group.
 - Rules, bots and the Hard chain-farming findings are in `docs/arcade-standard/divide.md`.
 
+## One Match and Tight Fit (new, 27 Dec 2026)
+
+Two games Joe chose from the idea rounds (PR 1003, PR 986), both on the arcade engine and born on the arcade standard.
+One Match (`onematch`, Logic, `oneMatchRev` 1): five boards, one match each, one bomb that clears each board. Tight Fit (`tightfit`,
+Pattern, `tightFitRev` 1): turn a crystal to the hole in each wall. Rules, parts and levels: `docs/arcade-standard/onematch.md` and
+`tightfit.md`. Both draw canvas 2D over Blender pictures (`scripts/new-games-art.ts`). Names not searched yet.
+
+Before either was ever dealt live, on Joe's word and still on revision 1: both are Practice only (`docs/roster-moves-dec26.md`,
+section 7). One Match's Expert deals only boards where a slow fuse decides the answer, from a proved bank
+(`src/lib/duel/onematchBank.server.ts`). Tight Fit gained pairs of walls with one par, one waiting swipe while a turn plays, and the
+parts Walls 120, No wasted turns 60, Speed 20. Each game has a setting of its own: One Match dark wood and ember, Tight Fit a jade
+crystal cave. The cave's arches, walls and standing crystal are painted once into fixed bitmaps: drawn from live canvases they
+cost 28.7 ms a frame on the desktop layout, and 16.9 ms now.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**
@@ -1809,7 +1823,7 @@ turning to peach.
 
 Two new Retro games Joe chose from the December idea rounds (#986, pitches 4 and 7). Both 75 s, both born on the standard, both on
 120 proved seeds a level with the winning log kept beside each (`scripts/proved-deal-lib.ts`). Names and category are
-proposals until Joe and his adviser agree them. The star total goes from 333 to 339 (113 live games).
+proposals until Joe and his adviser agree them. The star total goes from 339 to 345 (115 live games).
 
 - **Swallow the Sun** (`docs/arcade-standard/swallow.md`): eat what is smaller, skim what is bigger, then the sun. Worlds 80, Skims
   40, The sun 50, Speed 30. The pitch's 90 / 70 / 40 had nothing for the skim, which is the game's one real skill, so it got its

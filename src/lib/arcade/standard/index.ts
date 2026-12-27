@@ -49,6 +49,8 @@ import * as swallow from "./swallow";
 import * as outpost from "./outpost";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
+import * as onematch from "./onematch";
+import * as tightfit from "./tightfit";
 import * as swerve from "./swerve";
 import * as divide from "./divide";
 import * as reactor from "./reactor";
@@ -103,6 +105,8 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   chargebank,
   circuit,
   landing,
+  onematch,
+  tightfit,
   puckrush,
   vertigo,
   swerve,
