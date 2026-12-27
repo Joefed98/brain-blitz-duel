@@ -27,6 +27,45 @@ export function notePracticePlayed(type: string): void {
   notePracticeOpened(type);
 }
 
+/**
+ * Whether a game opened here was ever finished (27 Dec 2026): Home says a game was completed only when it was. 0 from the
+ * moment a round of it is asked for, 1 once one has been played to its end; a game with neither was played before this was kept.
+ */
+const ENDED_KEY = "duelz-practice-ended:v1";
+
+function readEnded(): Record<string, unknown> {
+  try {
+    const raw = JSON.parse(window.localStorage.getItem(ENDED_KEY) ?? "{}") as unknown;
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+function writeEnded(type: string, ended: 0 | 1): void {
+  const all = readEnded();
+  if (all[type] === 1 || all[type] === ended) return;
+  try {
+    window.localStorage.setItem(ENDED_KEY, JSON.stringify({ ...all, [type]: ended }));
+  } catch {
+    /* storage blocked: Home says nothing about it */
+  }
+}
+
+/** A round of it has been asked for: it leads the recent list, not finished yet (its deal may never come). */
+export function notePracticeStarted(type: string): void {
+  notePracticeOpened(type);
+  writeEnded(type, 0);
+}
+/** A round of it has been played to its end. */
+export function notePracticeFinished(type: string): void {
+  writeEnded(type, 1);
+}
+/** True: finished here; false: opened and never finished; null: not known (played before this was kept). */
+export function practiceFinishedHere(type: string): boolean | null {
+  const ended = readEnded()[type];
+  return ended === 1 ? true : ended === 0 ? false : null;
+}
+
 /** The recent list alone: a round with no clock is remembered there (the tile opens the timed game) and counts towards nothing. */
 export function notePracticeOpened(type: string): void {
   memory = [type, ...recentPracticeTypes().filter((t) => t !== type)].slice(0, KEEP);

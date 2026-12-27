@@ -19,9 +19,9 @@ export const Route = createFileRoute("/terms")({
   component: TermsPage,
 });
 
-/** /terms: the beta terms (Profile → settings links here); I AGREE until this device has agreed. */
+/** /terms: the beta terms (Profile → settings links here); as at every other entrance, I agree and Not now until this device has agreed. */
 function TermsPage() {
   const router = useRouter();
   const back = () => backOrHome(router as never, "/profile");
-  return <TermsScreen onAgree={back} onBack={back} />;
+  return <TermsScreen onAgree={back} onDecline={back} />;
 }

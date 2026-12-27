@@ -27,6 +27,8 @@ import { whenStarted } from "@/components/moments/startGate";
 import { CatalogueHeaderTools, GamesCatalogue, tileDescriptionId } from "@/components/games/GamesCatalogue";
 import type { GamesView } from "@/components/games/gamesView";
 import { useWelcome, type WelcomeStep } from "@/components/welcome/useWelcome";
+import { useTermsFirst } from "@/components/beta/useTermsFirst";
+import { practiceTermsDue } from "@/lib/beta/terms";
 import { markWelcomeDone, welcomeOwed } from "@/lib/firstOpen";
 import { GamePage } from "@/components/games/GamePage";
 import { TrackRow } from "@/components/games/TrackRow";
@@ -110,7 +112,7 @@ import { APP_NAME } from "@/lib/brand";
 import { boardWinHoldUntil, finishHoldUntil, noteSignatureSubmit, signatureHoldUntil } from "@/lib/fx/signature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
 import { useSignatureVerdict } from "@/lib/fx/useSignature";
-import { notePracticeOpened, notePracticePlayed } from "@/lib/duel/practiceRecent";
+import { notePracticeDay, notePracticeFinished, notePracticeOpened, notePracticeStarted } from "@/lib/duel/practiceRecent";
 import { inputTypeField } from "@/lib/inputType";
 import { PageAside } from "@/components/app/PageAside";
 
@@ -541,6 +543,9 @@ function PracticeScreen() {
   useHomeBed(stage === "list", screenMusic("music_practice"));
   useScreenMusic("music_reveal", stage === "reveal");
 
+  // The beta terms (18 or over) before a device's first game, as every other entrance asks them (27 Dec 2026).
+  const { ask: askTerms, screen: termsScreen } = useTermsFirst();
+
   const load = useCallback(
     /**
      * Deals a round of `next` and opens its intro. `quick` (Play on a game's page, or Play again): the intro opens
@@ -549,6 +554,7 @@ function PracticeScreen() {
      */
     async (next: PuzzleType, quick = false, levelOverride?: Level, hill = false, again?: { puzzle: PuzzleData; sealed: string }) => {
       unlockAudio();
+      if (!exampleMode && practiceTermsDue()) return askTerms(() => void load(next, quick, levelOverride, hill, again));
       const id = ++loadId.current;
       const stale = () => id !== loadId.current;
       reload.current = () => void load(next, quick, levelOverride, hill, again);
@@ -576,7 +582,7 @@ function PracticeScreen() {
         return count + 1;
       });
       setType(next);
-      if (!exampleMode) notePracticePlayed(next);
+      if (!exampleMode) notePracticeStarted(next);
       hillRun.current = hillDeal;
       setDeviceBest(bestOf(practiceProgressNow(), next, storedLevelKey(level)));
       setNewBest(false);
@@ -667,6 +673,7 @@ function PracticeScreen() {
       // Back while the deal was coming ended this round already (journeys B14).
       if (introCancelled.current) return;
       setPuzzle(made.puzzle as PuzzleData);
+      if (!exampleMode) notePracticeDay();
       packSeed.current = pack;
       // The account's best on the level this puzzle was dealt on (Classic until wave 3.5).
       setDeviceBest(bestOf(practiceProgressNow(), next, levelOf((made.puzzle as { level?: unknown }).level)));
@@ -679,7 +686,7 @@ function PracticeScreen() {
       else beginIntro(quick);
       setStage("intro");
     },
-    [exampleMode, beginIntro],
+    [exampleMode, beginIntro, askTerms],
   );
 
   /**
@@ -692,6 +699,7 @@ function PracticeScreen() {
   const NoClockRound = useRef<NoClockScreen | null>(null);
   const openNoClock = useCallback(async (next: PuzzleType, button: HTMLElement) => {
     unlockAudio();
+    if (practiceTermsDue()) return askTerms(() => void openNoClock(next, button));
     const name = PUZZLE_REGISTRY[next].name;
     setNoticeRetry(null);
     if (!isOnline()) return setNotice(`${name} with no clock needs a connection.`);
@@ -699,7 +707,8 @@ function PracticeScreen() {
     const id = ++loadId.current;
     const level = playLevel(next);
     const deal = dealNoClock(next, level);
-    const lights = prefersReducedMotion() ? null : spreadLights(button);
+    // (Asked for the terms first, the button has gone with its page: the round opens with no spread.)
+    const lights = prefersReducedMotion() || !button.isConnected ? null : spreadLights(button);
     const [screen] = await Promise.all([loadTwice(loadNoClockRound), lights?.up]);
     if (!screen || id !== loadId.current) {
       lights?.release();
@@ -711,9 +720,10 @@ function PracticeScreen() {
     }
     NoClockRound.current = screen;
     notePracticeOpened(next);
+    markWelcomeDone();
     setNoClock({ id, type: next, level, deal, release: () => lights?.release() });
     setStage("noclock");
-  }, []);
+  }, [askTerms]);
   const leaveNoClock = useCallback(() => {
     loadId.current++;
     setNoClock(null);
@@ -809,6 +819,7 @@ function PracticeScreen() {
         return;
       }
       playLock();
+      if (!exampleRun.current) notePracticeFinished(puzzle.type);
       const remaining =
         clockDeadline === null ? timeLimitMs : Math.max(0, clockDeadline - Date.now());
       // The same deal again (practiceSameDeal.ts) counts for nothing, as an intro example: never queued, never recorded.
@@ -1117,6 +1128,7 @@ function PracticeScreen() {
     beginRound,
     endRound: cancelIntro,
   });
+  if (termsScreen) return termsScreen;
   if (welcomeView.screen) return welcomeView.screen;
 
   if (stage === "list") {

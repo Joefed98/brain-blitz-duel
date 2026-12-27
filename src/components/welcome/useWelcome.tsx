@@ -10,7 +10,8 @@ import { loadPracticeRound } from "@/components/practice/practiceRound";
 import { loadBox } from "@/components/roundEnd/useRoundEndSequence";
 import { loadGameDef } from "@/lib/duel/gameLoader";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
-import { WELCOME_GAMES, WELCOME_LEVEL, welcomeDrawn, type WelcomeKind } from "@/lib/firstOpen";
+import { agreeByPlaying } from "@/components/beta/TermsGate";
+import { markWelcomeDone, WELCOME_GAMES, WELCOME_LEVEL, welcomeAtDoor, welcomeDrawn, welcomePutOff, type WelcomeKind } from "@/lib/firstOpen";
 import type { Level } from "@/lib/levels/levels";
 import { playCueSlot } from "@/lib/sound";
 
@@ -63,6 +64,7 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
       () => {
         if (!here) return;
         welcomeDrawn();
+        welcomePutOff();
         setStep(null);
         home();
       },
@@ -74,10 +76,11 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
 
   // Only a device that is owed the choice sees it: the address on its own opens Home.
   useEffect(() => {
-    if (asked && step === null) home();
+    if (asked && step === null && welcomeAtDoor({ pathname: "/", search: "" })) setStep("choice");
+    else if (asked && step === null) home();
     // Dealt: the address is Practice's own again, so a reload is an ordinary one.
     else if (asked && step !== "choice") void navigate({ to: "/practice", search: {}, replace: true });
-  }, [asked, step, home, navigate]);
+  }, [asked, step, setStep, home, navigate]);
 
   // A round with no finish of its own to hold up behind the name (its box never came): the name on a plain screen.
   const past = step === "play" && (stage === "reveal" || stage === "offline");
@@ -111,9 +114,18 @@ export function useWelcome(w: WelcomeInput): { screen: ReactNode; over: ReactNod
           onPick={(picked) => {
             playCueSlot("moment.onboarding.swipe");
             setKind(picked);
+            // The line under the cards is the terms: the tap agrees (a phone refused for its age is told so by Practice).
+            agreeByPlaying();
             void w.load(WELCOME_GAMES[picked], true, WELCOME_LEVEL);
           }}
           onAgain={w.again}
+          // Still owed: a code that doesn't work, or a room that never starts, brings them back to this choice.
+          onRoom={() => void navigate({ to: "/rooms" })}
+          onSkip={() => {
+            markWelcomeDone();
+            setStep(null);
+            home();
+          }}
           onSignIn={() => void navigate({ to: "/account", search: { from: "/practice?first=1" } as never })}
           onDrawn={drawn}
         />

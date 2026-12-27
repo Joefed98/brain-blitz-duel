@@ -6,7 +6,9 @@ Signed by Joe, 25 December 2026. The design: branch `claude/rooms-practice-mocku
 
 ## What a brand new player gets
 
-1. **Puzzle or arcade?** Two big cards. Puzzle is Ascend, Arcade is Blockzone, both on Easy.
+1. **Puzzle or arcade?** Two big cards. Puzzle is Ascend, Arcade is Blockzone, both on Easy. Under them (27 Dec 2026):
+   "Got a room code? Join a room" (Rooms; the welcome is still owed), Skip (Home; it is over), and the line that playing means
+   being 18 or over and agreeing to the beta terms.
 2. **Your go.** The picked game's own play screen with one move lit: tap the lowest number, or drag the bar over the gap. No
    clock, nothing counted, and it waits for the player.
 3. **That's it**, with what the round asks, its time, and Go.
@@ -17,8 +19,10 @@ Signed by Joe, 25 December 2026. The design: branch `claude/rooms-practice-mocku
 ## Who gets it (`src/lib/firstOpen.ts`)
 
 A device with no history here (Home never opened, no practice played, no name, no account, no player session), opening the
-app's front door (`/`) with nothing in the address but advertising tags. A first open through any other address (a room, an
-invite, a challenge, the Daily, a game, a shared `?ref=`) goes where it points, and that device never sees the welcome.
+app's front door (`/`) with nothing in the address but advertising tags. A first open through any other address goes where it
+points. An invitation (a room, `/c/`, a challenge, a shared `?ref=`) uses nothing up: until its game is really played, the
+front door still shows the welcome (27 Dec 2026; a dead link or a full room used to cost it). The Daily or a game's own link
+ends it, as before.
 With no connection at that moment the app opens as usual and the welcome waits for the next open. It is over the moment a
 practice game is dealt. `FIRST_GAME_ON_OPEN` (`src/config/betaConfig.ts`) switches the whole of it off.
 

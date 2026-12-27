@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 
 import { HomeScreenHint } from "@/components/beta/HomeScreenHint";
@@ -19,6 +19,7 @@ import { PlayerBanner, useHero } from "@/components/home/PlayerBanner";
 import { FeedWire } from "@/components/feed/FeedWire";
 import { RivalLine } from "@/components/home/RivalLine";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
+import { welcomeAtDoor } from "@/lib/firstOpen";
 import { markOnboardingSeen, onboardingSeen } from "@/lib/onboarding";
 import { isShareRef } from "@/lib/share/shareRef";
 import { isPlayable } from "@/lib/duel/catalogue";
@@ -48,6 +49,10 @@ import { usePracticeProgress } from "@/lib/practice/useProgress";
 import { cachedPass } from "@/lib/pass/passApi";
 
 export const Route = createFileRoute("/")({
+  // A new player back at the front door from a link that came to nothing: the first-time welcome is still theirs (docs/welcome.md).
+  beforeLoad: ({ location }) => {
+    if (welcomeAtDoor({ pathname: location.pathname, search: location.searchStr })) throw redirect({ to: "/practice", search: { first: "1" } as never, replace: true });
+  },
   head: () => ({
     meta: [
       { title: APP_TITLE },
@@ -176,7 +181,7 @@ function Home() {
   const name = accountName ?? guestName;
   const recentShown = recent.filter((t) => !(hero?.state === "back" && hero.type === t)).slice(0, layoutMode === "desktop" ? RECENT_MAX_DESKTOP : RECENT_MAX);
 
-  if (room.termsFor) return <TermsScreen onAgree={room.agree} />;
+  if (room.termsFor) return <TermsScreen onAgree={room.agree} onDecline={room.decline} />;
 
   const practiceFirst = () => {
     unlockAudio();

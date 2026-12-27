@@ -1,3 +1,4 @@
+import { linkHead } from "@/lib/share/linkHead";
 import { dailyResultRef } from "@/lib/duel/oneGameChallenge";
 import { FitText } from "@/components/app/FitText";
 import { LoadFailed } from "@/components/app/LoadFailed";
@@ -89,10 +90,7 @@ export const Route = createFileRoute("/daily")({
   head: () => ({
     meta: [
       { title: `${APP_NAME} daily challenge` },
-      {
-        name: "description",
-        content: `Today’s ${APP_NAME} Daily Puzzle and Daily Arcade: the same games for everyone, one go each, and the leaderboards.`,
-      },
+      ...linkHead("daily", "/daily"),
       { name: "robots", content: "noindex" },
     ],
   }),

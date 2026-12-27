@@ -29,6 +29,8 @@ export interface RoomStart {
   /** Starts a room with this name (and the code, to join); `needName` runs when the name is empty. */
   start: (mode: RoomStartMode, name: string, code?: string, needName?: () => void) => Promise<void>;
   agree: () => void;
+  /** Not now: the page as it was, with nothing agreed and no room. */
+  decline: () => void;
   clearError: () => void;
   clearSuggestions: () => void;
 }
@@ -91,6 +93,7 @@ export function useRoomStart(): RoomStart {
       setPending(null);
       if (p) void start(p.mode, p.name, p.code);
     },
+    decline: () => setPending(null),
     clearError: () => setError(null),
     clearSuggestions: () => setSuggestions([]),
   };

@@ -301,6 +301,45 @@
 .tm-section-body p {
   margin: 0;
 }
+button.tm-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* The privacy page (/privacy): longer sections, with lists. */
+.tm-section-long {
+  gap: var(--jz-space-8);
+}
+.tm-section-long ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-4);
+  margin: 0;
+  padding: 0 0 0 var(--jz-space-20);
+  list-style: disc;
+}
+.tm-section-long b {
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-bold);
+}
+.tm-section-long .tm-link {
+  position: relative;
+  display: inline;
+}
+.tm-section-long .tm-link::after {
+  content: "";
+  position: absolute;
+  inset: -13px -6px;
+}
+.tm-draft {
+  margin: 0;
+  padding: var(--jz-space-12) var(--jz-space-16);
+  border-radius: var(--jz-radius-md);
+  box-shadow: inset 0 0 0 1px var(--jz-line);
+  color: var(--jz-text);
+  font: var(--jz-type-label);
+}
 .tm-link {
   display: inline-flex;
   min-height: 44px;

@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend";
+import { markWelcomeDone } from "@/lib/firstOpen";
+import { LINK_WORDS, linkHead } from "@/lib/share/linkHead";
 import { roomResultRef, roundAnswersIn } from "@/lib/duel/oneGameChallenge";
 import { levelOfPuzzle, puzzleLevel } from "@/lib/levels/levels";
 import { useCrashContext } from "@/lib/useCrashContext";
@@ -235,7 +237,7 @@ import { APP_URL } from "@/config/appUrl";
 import { noteSignatureSubmit } from "@/lib/fx/signature";
 import { useSignatureHold, useSignatureVerdict } from "@/lib/fx/useSignature";
 import { playTimeoutFinish } from "@/lib/fx/finishMoment";
-import { APP_NAME, APP_TAGLINE } from "@/lib/brand";
+import { APP_NAME } from "@/lib/brand";
 import { roomUpdateGate, useUpdateGate } from "@/lib/appUpdate";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { Button, Icon, SkeletonPage } from "@/design/components";
@@ -258,8 +260,6 @@ import { isKnockedOut, knockoutDropsFor, knockoutOutMap, knockoutStateOf, knocko
 import { WHEEL_REVEAL_MS, WHEEL_SPIN_MS, mysteryStateOf, underdogDue, underdogStateOf } from "@/lib/duel/roomFormats/extras";
 import { vetoDue, vetoRevealMs, vetoStateOf } from "@/lib/duel/roomFormats/veto";
 
-const ROOM_TITLE = `Join a ${APP_NAME} room`;
-const ROOM_DESCRIPTION = `You’re invited to a live ${APP_NAME} room. ${APP_TAGLINE}`;
 
 /** A phase still due this long after it fell due reads the room again (a lost realtime event)… */
 const CATCH_UP_AFTER_MS = 3_000;
@@ -280,25 +280,8 @@ const REVEAL_RETRY_MS = [600, 1_200, 2_400] as const;
 
 export const Route = createFileRoute("/duel/$code")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: ROOM_TITLE },
-      {
-        name: "description",
-        content: ROOM_DESCRIPTION,
-      },
-      { property: "og:title", content: ROOM_TITLE },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      {
-        property: "og:description",
-        content: ROOM_DESCRIPTION,
-      },
-      {
-        name: "twitter:description",
-        content: ROOM_DESCRIPTION,
-      },
-    ],
+  head: ({ params }) => ({
+    meta: [{ title: LINK_WORDS.room.title }, ...linkHead("room", `/duel/${params.code}`)],
   }),
   component: OfflineDuel,
 });
@@ -694,6 +677,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   const playing = duel?.status === "in_progress" && !!me;
   useEffect(() => {
     if (!playing) return;
+    markWelcomeDone();
     void import("@/lib/duel/challengeRecord").then(({ takeChallengeFollowup }) => {
       const code = takeChallengeFollowup("room");
       if (code) void import("@/lib/duel/challengeApi").then(({ sendChallengeFollowup }) => sendChallengeFollowup("room", code));

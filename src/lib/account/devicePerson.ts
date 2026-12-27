@@ -14,6 +14,7 @@ const RECORDS = [
   "duelz-challenges:v1",
   "duelz.dailyRecord.v1",
   "duelz-practice-days:v1",
+  "duelz-practice-ended:v1",
   "duelz-practice-goals:v1",
   "duelz-practice-recent:v1",
   "duelz-practice-view:v1",

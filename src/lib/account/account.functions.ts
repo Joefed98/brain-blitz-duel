@@ -53,7 +53,7 @@ export const checkUsernameFn = createServerFn({ method: "POST" })
     return account.checkUsername(client, context.userId, data?.username);
   });
 
-/** Sign-up's first step, before any email: the method, the age rule (under 13 refused, nothing stored), the name. */
+/** Sign-up's first step, before any email: the method, the age rule (under 18 refused, nothing stored), the name. */
 export const startSignUpFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { method: string; dateOfBirth: string; username?: string }) => {

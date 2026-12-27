@@ -4,7 +4,7 @@
  *
  *   S2 Sign in ─ email ─▶ S3 email ─ Send ─▶ requestSignInEmailFn (never creates a user)
  *      ├ an account exists: the guest-progress warning when this phone has some (Cancel / Continue) ─▶ S3b inbox
- *      └ no account: a new player ─▶ S4 username and colour ─▶ S5 birthday ─▶ startSignUpFn (the age gate: under 13
+ *      └ no account: a new player ─▶ S4 username and colour ─▶ S5 birthday ─▶ startSignUpFn (the age gate: under 18
  *        refused with nothing stored, remembered on the phone) ─▶ requestSignUpEmailFn (links the email to this guest)
  *        ─▶ S3b inbox (link or 6-digit code) ─▶ completeSignUpFn ─▶ S6 welcome
  *
@@ -20,10 +20,11 @@ import { Button, Icon, Input, Panel, Row } from "@/design/components";
 import { APPLE_SIGN_IN_ENABLED, GOOGLE_SIGN_IN_ENABLED } from "@/config/accountConfig";
 import { refreshAccount, setAccount, type PhoneAccount } from "@/lib/account/accountApi";
 import type { AccountView } from "@/lib/account/account.server";
-import { parseDateOfBirth, UNDER_13_MESSAGE } from "@/lib/account/age";
+import { parseDateOfBirth, UNDER_AGE_MESSAGE } from "@/lib/account/age";
 import { ageRefusalActive, rememberAgeRefusal } from "@/lib/account/ageGate";
 import { regionCountry } from "@/lib/account/country";
 import { clearSignUpDraft, readSignUpDraft, writeSignUpDraft } from "@/lib/account/signUpDraft";
+import { betaValue } from "@/lib/beta/betaValues";
 import { APP_NAME } from "@/lib/brand";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { rememberedLook } from "@/lib/duel/playerLook";
@@ -53,6 +54,7 @@ export type FlowStep =
   | "inbox"
   | "username"
   | "birthday"
+  /** Refused for age: under 18 since 27 Dec 2026 (the id is from when it was under 13). */
   | "under13"
   | "welcome"
   | "deleting";
@@ -136,6 +138,7 @@ export function SignUpFlow({
   onDone: () => void;
 }) {
   const incomplete = account.kind === "incomplete";
+  const contact = betaValue("CONTACT_EMAIL");
   // Leaving the flow forgets where it was (journeys B12).
   const onDone = () => {
     clearSignUpDraft();
@@ -467,7 +470,7 @@ export function SignUpFlow({
           </Button>
           {error ? <p className="acct-error" role="alert">{error}</p> : null}
           <p className="acct-small">
-            By continuing you agree to the <a href="/terms" className="acct-inline-link">terms</a>. New or returning, the same
+            By continuing you say you’re 18 or over and agree to the <a href="/terms" className="acct-inline-link">terms</a>. New or returning, the same
             buttons work.
           </p>
         </div>
@@ -610,6 +613,11 @@ export function SignUpFlow({
             options={range(1900, new Date().getFullYear()).reverse().map((n) => [String(n), String(n)])}
           />
         </div>
+        {dateOfBirth ? (
+          <p className="acct-hint" data-account-dob-said>
+            Your birthday: <b>{dayText(`${dateOfBirth}T12:00:00Z`)}</b>
+          </p>
+        ) : null}
         {error ? <p className="acct-error" role="alert">{error}</p> : null}
         <div className="acct-centre">
           <Captain pose="ready" size={64} />
@@ -625,16 +633,25 @@ export function SignUpFlow({
   if (step === "under13")
     return page(
       <>
-        <AccountHead onBack={onDone} backLabel="Back to playing" />
+        <AccountHead onBack={onDone} backLabel="Back to Joulz" />
         <div className="acct-grow" />
         <div className="acct-centre" data-account-under13>
           <Captain pose="ready" size={110} />
           <h1 className="acct-h1" data-wrap-ok>Thanks for telling us</h1>
-          <p className="acct-lede">{UNDER_13_MESSAGE}</p>
+          <p className="acct-lede">{UNDER_AGE_MESSAGE} No account was made and your birthday wasn’t kept.</p>
+          {contact ? (
+            <p className="acct-hint">
+              Picked the wrong date? Email{" "}
+              <a className="acct-inline-link" href={`mailto:${contact}`}>
+                {contact}
+              </a>
+              .
+            </p>
+          ) : null}
         </div>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block onClick={onDone}>
-          Keep playing
+        <Button variant="secondary" size={58} block onClick={onDone}>
+          Back
         </Button>
       </>,
       { screen: "under13" },

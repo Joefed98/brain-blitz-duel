@@ -17,6 +17,7 @@ const STUBBED = [
   /\/src\/integrations\/supabase\/client\.ts$/,
 ];
 const ROUTER_STUB = `
+export const redirect = (to) => to;
 export const createFileRoute = () => (options) => ({
   options,
   // Stage 8 PR 8: a screen may set the route's params (the challenge link's /c/<CODE>); else as before.

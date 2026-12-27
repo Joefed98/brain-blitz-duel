@@ -44,7 +44,7 @@ import { MiniCard, type CardLook } from "@/design/identity";
 import { useAccount } from "@/lib/account/accountApi";
 import { isPlayable, puzzleName } from "@/lib/duel/catalogue";
 import { gameOfTheDayAt } from "@/lib/duel/gameOfTheDay";
-import { recentPracticeTypes } from "@/lib/duel/practiceRecent";
+import { practiceFinishedHere, recentPracticeTypes } from "@/lib/duel/practiceRecent";
 import type { PuzzleType } from "@/lib/duel/types";
 import { useFriendsOverview } from "@/lib/home/homeData";
 import { backOf, challengeOf, closesIn, eventOf, firstGameFor, leftIn, pickHero, roomOf, type HeroEvent } from "@/lib/home/heroPriority";
@@ -474,23 +474,27 @@ export function PlayerBanner({ hero, status, firstGame = false }: { hero: Cached
   if (hero.state === "back" || hero.state === "new") {
     const back = hero.state === "back";
     const { best, level } = bestShown(progress, hero.type);
+    // A game opened and never finished (its deal never came, or the player left) is not a completed one.
+    const ended = best !== null ? true : practiceFinishedHere(hero.type);
+    const unfinished = back && ended === false;
+    const eyebrow = !back ? "New here" : unfinished ? "Not finished yet" : firstGame && ended === true ? "First game complete" : "Return to practice";
     return (
-      <section aria-label={back ? "Pick up where you left off" : "Your first game"} className="hp-banner jz-cut-lg" data-hp-banner={hero.state} data-hp-game={hero.type}>
+      <section aria-label={back ? "Pick up where you left off" : "Your first game"} className="hp-banner jz-cut-lg" data-hp-banner={hero.state} data-hp-game={hero.type} data-hp-unfinished={unfinished ? "" : undefined}>
         <div className="hp-banner-top">
           <div className="hp-banner-text">
-            <p className="hp-banner-eyebrow">{back ? (firstGame ? "First game complete" : "Return to practice") : "New here"}</p>
+            <p className="hp-banner-eyebrow">{eyebrow}</p>
             <FitText as="h2" className="hp-banner-title hp-banner-game" data-wrap-ok="">
               {puzzleName(hero.type)}
             </FitText>
             <FitText as="p" className="hp-banner-sub" data-hp-best={best ?? undefined}>
-              {best !== null ? `${level} · Best ${best}` : back ? "No best yet" : "A quick first game"}
+              {best !== null ? `${level} · Best ${best}` : unfinished ? "No score yet" : back ? "No best yet" : "A quick first game"}
             </FitText>
           </div>
           <span className="hp-banner-tile">
             <GameIcon type={hero.type} size={96} />
           </span>
         </div>
-        <HeroButton label={back ? "Play again" : "Play"} onClick={start} data={{ "data-hp-hero": "play" }} />
+        <HeroButton label={unfinished ? "Try again" : back ? "Play again" : "Play"} onClick={start} data={{ "data-hp-hero": "play" }} />
       </section>
     );
   }
