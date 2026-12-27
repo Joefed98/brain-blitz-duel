@@ -436,7 +436,7 @@ for (const file of walk("src")) {
 /* ------------------------------------------------------------------ 7. the full catalogue's numbers */
 const report = await numbersReport();
 for (const r of report.results) check(r.ok, r.label);
-check(report.challenges === 341, `the numbers check covers all 341 challenges (got ${report.challenges})`);
+check(report.challenges === 347, `the numbers check covers all 347 challenges (got ${report.challenges})`);
 
 if (failures.length) {
   for (const m of failures) console.log(`FAIL ${m}`);

@@ -532,7 +532,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The hole is the crystal’s outline", detail: "from the front. A cube right behind another one does not show.", helpOnly: true },
         { action: "Fewest turns:", detail: "every wall can be fitted in one, two or three turns. A spin counts as a turn.", helpOnly: true },
         { action: "On a keyboard,", detail: "arrows turn it, Q and E spin it, and holding Space charges.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has 12 walls and 4 shields, with 3 or 4 cubes; Normal 15 walls and 3 shields, with 4 or 5; Hard 17 walls, with 5 or 6; Expert 19 walls, with 6 or 7, one of them hidden, and a crystal that arrives nearly right.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 12 walls and 4 shields, with 3 to 5 cubes; Normal 15 walls and 3 shields, with 4 or 5; Hard 17 walls, with 5 or 6; Expert 19 walls, with 6 or 7, one of them hidden, and a crystal that arrives nearly right.", helpOnly: true },
       ],
       score: liveStdHelp("tightfit"),
     },

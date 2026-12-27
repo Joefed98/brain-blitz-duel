@@ -52,6 +52,8 @@ interface Shot {
 }
 const om = (state: string, level: Level, more: Partial<Shot> = {}): Shot => ({ game: "onematch", state, level, log: (p: OneMatchPuzzleData) => oneMatchLog(p, 90), tick: 60, ...more }) as Shot;
 const tf = (state: string, level: Level, more: Partial<Shot> = {}): Shot => ({ game: "tightfit", state, level, log: (p: TightFitPuzzleData) => tightFitLog(p, 40), tick: 110, ...more }) as Shot;
+/** A player still looking: the first wall well on its way, the crystal as it arrived. */
+const waits = (p: never) => tightFitLog(p as TightFitPuzzleData, 100);
 /** The tick the first board is lit. */
 const lit = (add: number) => (_p: never, log: ArcadeInputEvent[]) => log.find((e) => e.c === 0)!.t + add;
 const SHOTS: Shot[] = [
@@ -60,15 +62,15 @@ const SHOTS: Shot[] = [
   om("hard", "hard"),
   om("expert", "expert"),
   om("drag", "expert", { tick: (_p: never, log: ArcadeInputEvent[]) => log.findLast((e) => e.c === 1 && e.t < log.find((q) => q.c === 0)!.t)!.t } as Partial<Shot>),
-  om("chain", "expert", { tick: lit(70) } as Partial<Shot>),
+  om("chain", "expert", { tick: lit(100) } as Partial<Shot>),
   om("win", "normal", { tick: "end", afterMs: 1500 }),
   om("box", "normal", { tick: "end", afterMs: 7000 }),
   om("loss", "normal", { tick: "end", afterMs: 1500, log: (p: never) => oneMatchLog(p, 300, nearly) }),
   om("lossbox", "normal", { tick: "end", afterMs: 7000, log: (p: never) => oneMatchLog(p, 300, nearly) }),
   om("reveal", "expert", { tick: "end", reveal: true, log: (p: never) => oneMatchLog(p, 300, nearly) }),
-  tf("easy", "easy"),
-  tf("normal", "normal"),
-  tf("hard", "hard"),
+  tf("easy", "easy", { tick: 80, log: waits }),
+  tf("normal", "normal", { tick: 80, log: waits }),
+  tf("hard", "hard", { tick: 80, log: waits }),
   tf("expert", "expert", { tick: 39 }),
   tf("turning", "expert", { tick: (_p: never, log: ArcadeInputEvent[]) => log[0]!.t + 4 } as Partial<Shot>),
   tf("neat", "normal", { tick: (_p: never, log: ArcadeInputEvent[]) => log[0]!.t + 66 } as Partial<Shot>),

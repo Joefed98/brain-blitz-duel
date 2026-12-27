@@ -283,7 +283,7 @@ export function oneMatchStep(prev: OneMatchState, input: ArcadeInputEvent | null
 
 const PARTS = [
   { key: "core", label: "Blown", max: OM_BLOWN_MAX, how: "an equal share for every bomb you blow, over all five boards" },
-  { key: "clean", label: "Clean sweeps", max: OM_CLEAN_MAX, of: OM_BOARDS, item: "board", items: "boards", how: "8 for each board with nothing left standing" },
+  { key: "clean", label: "Clean sweeps", max: OM_CLEAN_MAX, how: "8 for each board with nothing left standing" },
   { key: "left", label: "Match left", max: OM_LEFT_MAX, how: "up to 8 on each clean board, full if you light it with half the match left" },
 ] as const;
 export const OM_STD_SPEC: StdSpec = { field: "oneMatchRev", rev: ONE_MATCH_REV, parts: PARTS.map((p) => ({ ...p })) };

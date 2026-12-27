@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 148 | 0 | 1283 | 1431 |
+| game event | 160 | 0 | 1283 | 1443 |
 | music | 10 | 0 | 133 | 143 |
-| success sting | 431 | 0 | 111 | 542 |
+| success sting | 439 | 0 | 111 | 550 |
 | UI tap | 3 | 0 | 73 | 76 |
-| fail sting | 2 | 0 | 104 | 106 |
+| fail sting | 3 | 0 | 104 | 107 |
 | ambience | 0 | 1 | 27 | 28 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 201 | 201 |
-| **all** | 594 | 1 | 2017 | 2612 |
+| **all** | 615 | 1 | 2017 | 2633 |
 
 ## Silent and placeholder cues
 
@@ -484,6 +484,21 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `blockparty.signature` | Tessellate: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blockparty.signature` |
 | `blockparty.finish` | Tessellate: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blockparty.finish` |
 
+### Tight Fit
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `tightfit.turn` | The crystal turns or spins a quarter turn [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 130 | game event | `tightfit.turn` |
+| `tightfit.charge` | The finger holds and the wall comes faster [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tightfit.charge` |
+| `tightfit.pass` | A wall is fitted [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 400 | game event | `tightfit.pass` |
+| `tightfit.neat` | A wall is fitted in its fewest turns [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 500 | game event | `tightfit.neat` |
+| `tightfit.crash` | The crystal hits the wall and a shield goes [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 800 | fail sting | `tightfit.crash` |
+| `tightfit.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tightfit.finish.win` |
+| `tightfit.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `tightfit.finish.loss` |
+| `tightfit.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `tightfit.box` |
+| `tightfit.signature` | Tight Fit: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tightfit.signature` |
+| `tightfit.finish` | Tight Fit: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tightfit.finish` |
+
 ### Topsy-Turvy
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -645,6 +660,22 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `nonogram.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `nonogram.box` |
 | `nonogram.signature` | Mosaic: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `nonogram.signature` |
 | `nonogram.finish` | Mosaic: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `nonogram.finish` |
+
+### One Match
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `onematch.turn` | The loose bomb turns a quarter turn [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 150 | game event | `onematch.turn` |
+| `onematch.light` | The match lights a bomb [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 250 | game event | `onematch.light` |
+| `onematch.blast` | Bombs go off (each beat of the chain, higher as it grows) [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 250 | game event | `onematch.blast` |
+| `onematch.lot` | The chain took the whole board [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 750 | game event | `onematch.lot` |
+| `onematch.short` | The chain stopped with bombs left [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 750 | game event | `onematch.short` |
+| `onematch.out` | The match burnt out unused [one-match-tight-fit.md] |  | 5–40 (per move) | silent | none | 750 | game event | `onematch.out` |
+| `onematch.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `onematch.finish.win` |
+| `onematch.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `onematch.finish.loss` |
+| `onematch.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `onematch.box` |
+| `onematch.signature` | One Match: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `onematch.signature` |
+| `onematch.finish` | One Match: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `onematch.finish` |
 
 ### Polypotions
 

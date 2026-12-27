@@ -80,16 +80,19 @@ export interface TightFitLevelSpec {
   near: number;
   /** At most this many of the crystal's 24 ways round fit the hole. */
   fits: number;
+  /** The fewest squares a hole has, and the most walls of a run whose holes are one shape. */
+  squares: number;
+  same: number;
   /** Speed pays in full at this many seconds, and nothing at the second figure. */
   speed: readonly [number, number];
 }
 
 /** Each level asks for more thought: more cubes and turns, then no flat crystals, then hidden cubes and near misses. */
 export const TIGHT_FIT_LEVEL_SPECS: Readonly<Record<TightFitLevel, TightFitLevelSpec>> = {
-  easy: { walls: 12, arrive: 312, shields: 4, cubes: [3, 4], pars: [1, 1, 1, 2], solid: false, hidden: false, near: 0, fits: 8, speed: [32, 62] },
-  normal: { walls: 15, arrive: 264, shields: 3, cubes: [4, 5], pars: [1, 1, 2, 2], solid: false, hidden: false, near: 0, fits: 6, speed: [38, 66] },
-  hard: { walls: 17, arrive: 240, shields: 3, cubes: [5, 6], pars: [1, 2, 2, 3], solid: true, hidden: false, near: 0, fits: 4, speed: [43, 68] },
-  expert: { walls: 19, arrive: 216, shields: 3, cubes: [6, 7], pars: [2, 2, 3, 3], solid: true, hidden: true, near: 4, fits: 3, speed: [48, 68] },
+  easy: { walls: 12, arrive: 312, shields: 4, cubes: [3, 4, 4, 5], pars: [1, 1, 1, 2], solid: false, hidden: false, near: 0, fits: 8, squares: 2, same: 3, speed: [32, 62] },
+  normal: { walls: 15, arrive: 264, shields: 3, cubes: [4, 5], pars: [1, 1, 2, 2], solid: false, hidden: false, near: 0, fits: 6, squares: 3, same: 3, speed: [38, 66] },
+  hard: { walls: 17, arrive: 240, shields: 3, cubes: [5, 6], pars: [1, 2, 2, 3], solid: true, hidden: false, near: 0, fits: 4, squares: 4, same: 2, speed: [43, 68] },
+  expert: { walls: 19, arrive: 216, shields: 3, cubes: [6, 7], pars: [2, 2, 3, 3], solid: true, hidden: true, near: 4, fits: 3, squares: 4, same: 2, speed: [48, 68] },
 };
 
 /* ---- The 24 ways round ---- */

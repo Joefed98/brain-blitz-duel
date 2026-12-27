@@ -149,6 +149,24 @@ await cut(fitRaw, "box", "tightfit/box", 780, 84, (ctx) => {
   ctx.strokeStyle = "rgba(226,192,122,0.5)";
   ctx.lineWidth = 2;
   ctx.strokeRect(76, 296, 628, 668);
+  // The mockup's lit edge: the shape less itself drawn 7 px in, in warm white.
+  const { width, height } = ctx.canvas;
+  const shape = createCanvas(width, height);
+  const inner = createCanvas(width, height);
+  shape.getContext("2d").drawImage(ctx.canvas, 0, 0);
+  const cutIn = inner.getContext("2d");
+  cutIn.drawImage(shape, 0, 0);
+  cutIn.globalCompositeOperation = "destination-in";
+  for (const [dx, dy] of [[-7, -7], [7, -7], [-7, 7], [7, 7]] as const) cutIn.drawImage(shape, dx, dy);
+  const edge = shape.getContext("2d");
+  edge.globalCompositeOperation = "destination-out";
+  edge.drawImage(inner, 0, 0);
+  edge.globalCompositeOperation = "source-in";
+  edge.fillStyle = "#fff6e2";
+  edge.fillRect(0, 0, width, height);
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(shape, 0, 0);
+  ctx.globalAlpha = 1;
 });
 await cut(fitRaw, "rib", "tightfit/rib", 1000, 84);
 await cut(fitRaw, "wall", "tightfit/wall", 828, 84);

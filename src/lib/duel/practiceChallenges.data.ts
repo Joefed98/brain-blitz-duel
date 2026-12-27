@@ -328,7 +328,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("onematch", "Matches to spare", "Clear all five boards with half of every match left.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),
   ch("onematch", "Playing with fire", "Clear all five boards on Expert.", "E", "maxout", false, all(f("sweeps", "gte", 5))),
   // Tight Fit (27 Dec 2026): walls 140, no wasted turns 40, speed 20.
-  ch("tightfit", "Not a scratch", "Fit through every wall.", "C", "clean", false, all(f("passed", "gte", "@wallCount"), f("wallCount", "gte", 1))),
+  ch("tightfit", "Straight through the wall", "Fit through every wall.", "C", "clean", false, all(f("passed", "gte", "@wallCount"), f("wallCount", "gte", 1))),
   ch("tightfit", "Neat fit", "Fit ten walls in the fewest turns.", "C", "par", false, all(f("neat", "gte", 10))),
   ch("tightfit", "Light at the end", "Reach the end of the tunnel on Expert.", "E", "finish", false, all(f("won", "eq", 1))),
 

@@ -4,7 +4,8 @@
  *  1. The turns: 24 ways round, each turn undone by its opposite and by four of itself, left/right/up/down the way a thumb rolls it.
  *  2. The run: an outline that is not exactly the hole crashes and costs a shield; a turn while a wall goes by does nothing; a charge
  *     carries on into the next wall and turns go on working in it; the last shield ends the run.
- *  3. The deal: every wall keeps its level's rules, no way round slips through a hole it does not fill, no wall asks for a turn it
+ *  3. The deal: every wall keeps its level's rules, no way round slips through a hole it does not fill, the holes
+ *     keep changing shape, no wall asks for a turn it
  *     does not need, and each level asks for more thought than the one before.
  *  4. Skill: turning at random, and never turning, stay well below a win.
  *  5. The picture: a crystal that fits is drawn inside the hole, reaching its edges, within 2 px, on every wall.
@@ -16,7 +17,7 @@ import { readFileSync } from "node:fs";
 
 import { rngBelow, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { TF_CCW, TF_CHARGE, TF_CRASH_PAUSE, TF_CW, TF_DOWN, TF_EASE, TF_LEFT, TF_NEXT, TF_PASS_PAUSE, TF_RIGHT, TF_TURNS, TF_UP, TF_WAYS, tfCubes, tfHoleSquares, tfOutline, tfRunTicks, tfSolve, TIGHT_FIT_LEVEL_SPECS, TIGHT_FIT_LEVELS, tightFitGameFor, tightFitScoreParts, type TightFitCube, type TightFitState } from "../src/lib/arcade/tightfit";
-import { dealTightFit, tfSlips, tfWallFault, tfWinEvents } from "../src/lib/arcade/tightfitDeal";
+import { dealTightFit, tfShape, tfSlips, tfWallFault, tfWinEvents } from "../src/lib/arcade/tightfitDeal";
 import { drawCrystal, tightFitHoleLoops } from "../src/lib/arcade/tightfit.renderer";
 import { TIGHTFIT_TIME_MS } from "../src/lib/duel/tightfit";
 
@@ -52,7 +53,8 @@ function ok(cond: boolean, msg: string): void {
     return [c[1]![0] - c[0]![0], c[1]![1] - c[0]![1], c[1]![2] - c[0]![2]].join();
   };
   ok(tip(TF_UP) === "0,0,1" && tip(TF_DOWN) === "0,0,-1", "a swipe up rolls the top away, a swipe down brings it to the front");
-  ok(tfSlips(1, 3) && !tfSlips(3, 3) && !tfSlips(7, 3), "a smaller outline slips through a hole, the hole itself and a bigger one do not");
+  ok(tfSlips(1, 11) === false && tfSlips(16, 511) && !tfSlips(3, 3) && !tfSlips(7, 3), "drawn on the hole's middle, a crystal inside it slips through; one that clips it, the hole itself and a bigger one do not");
+  ok(tfShape(19) === tfShape(25) && tfShape(19) !== tfShape(7), "a hole turned on the spot is the same shape, another hole is not");
 }
 
 /* 2. The run. */
@@ -93,10 +95,14 @@ for (const level of TIGHT_FIT_LEVELS) {
   let pars = 0;
   let count = 0;
   let near = 0;
+  let kinds = 0;
   for (const [i, seed] of SEEDS.entries()) {
     const deal = dealTightFit(seed, level);
     ok(deal.length === spec.walls, `${level} deal ${i}: ${spec.walls} walls`);
     if (i < 6) ok(JSON.stringify(dealTightFit(seed, level)) === JSON.stringify(deal), `${level} deal ${i}: the same seed deals the same walls`);
+    const shapes = deal.map((wall) => tfShape(wall.hole));
+    ok(shapes.every((v, n) => v !== shapes[n - 1] && shapes.filter((o) => o === v).length <= spec.same), `${level} deal ${i}: no hole's shape twice running, or more than ${spec.same} times`);
+    kinds += new Set(shapes).size;
     deal.forEach((wall, n) => {
       const fault = tfWallFault(wall, spec);
       ok(fault === null, `${level} deal ${i} wall ${n + 1}: ${fault}`);
@@ -106,7 +112,7 @@ for (const level of TIGHT_FIT_LEVELS) {
       near += TF_WAYS.filter((_, w) => tfOutline(wall.cubes, w) === wall.hole).length;
     });
   }
-  console.log(`  tightfit ${level}: ${(pars / count).toFixed(2)} turns a wall, ${(near / count).toFixed(1)} of 24 ways fit`);
+  console.log(`  tightfit ${level}: ${(pars / count).toFixed(2)} turns a wall, ${(near / count).toFixed(1)} of 24 ways fit, ${(kinds / SEEDS.length).toFixed(1)} shapes of hole a run`);
   ok(tfRunTicks(level) * (1000 / 60) <= TIGHTFIT_TIME_MS, `${level}: the round's clock holds the longest run`);
 }
 {

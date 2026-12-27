@@ -82,10 +82,9 @@ import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.ren
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
 import { LL_H, LL_W } from "@/lib/arcade/landing";
-import { OM_H, OM_W } from "@/lib/arcade/onematch";
+import { OM_H, OM_W } from "@/lib/arcade/onematchView";
 import { drawOneMatch } from "@/lib/arcade/onematch.renderer";
-import { TF_H, TF_W } from "@/lib/arcade/tightfit";
-import { drawTightFit } from "@/lib/arcade/tightfit.renderer";
+import { drawTightFit, TF_H, TF_W } from "@/lib/arcade/tightfit.renderer";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
 import { whackArtGame } from "@/lib/arcade/whack.renderer";

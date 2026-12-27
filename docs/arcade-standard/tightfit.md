@@ -28,18 +28,20 @@ Walls keep coming and a run ends when the shields do, so it is on the **arcade s
   A finger held still for 14 ticks charges, and can go on swiping. Keys: arrows, Q and E, Space.
 - A charge brings the wall 4.5 times as fast and carries on into the next wall until the finger lifts.
 - The outline must be exactly the hole. No wall is dealt whose crystal has a way round that would slip through the hole without
-  filling it, so what looks as if it fits does fit.
+  filling it (both are drawn on the same middle, so that is where it is read), so what looks as if it fits does fit.
+- The holes keep changing: never the same shape twice running, whichever way round, and at most 3 times a run (2 from Hard up).
+  A run has about 6 shapes on Easy and Normal, 10 on Hard and 12 on Expert.
 
 ## Levels: more to turn over in your head
 
 | Level | Walls | A wall arrives in | Shields | Cubes | Fewest turns | New here | Speed full / none |
 |---|---|---|---|---|---|---|---|
-| Easy | 12 | 5.2 s | 4 | 3 to 4 | 1 to 2 | | 32 / 62 s |
+| Easy | 12 | 5.2 s | 4 | 3 to 5 | 1 to 2 | | 32 / 62 s |
 | Normal | 15 | 4.4 s | 3 | 4 to 5 | 1 to 2 | | 38 / 66 s |
 | Hard | 17 | 4.0 s | 3 | 5 to 6 | 1 to 3 | never flat | 43 / 68 s |
 | Expert | 19 | 3.6 s | 3 | 6 to 7 | 2 to 3 | a cube hidden behind the outline; arrives nearly right | 48 / 68 s |
 
-Fewer of the 24 ways round fit at each level (about 6.5, 4.6, 2.6 and 1.8 on average). Turning at random scores 13 or less on
+Fewer of the 24 ways round fit at each level (about 4.3, 2.8, 1.8 and 1.6 on average). Turning at random scores 14 or less on
 average and never reaches the end (tightfit-check, 40 deals a level).
 
 ## Proof

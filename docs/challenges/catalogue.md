@@ -6,15 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-<<<<<<< HEAD
 347 challenges over 122 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
 258 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
-=======
-341 challenges over 120 games. 36 of them, on the 13 retired games, are
-kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-254 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
->>>>>>> 5591eb6203a6d6c1973d6fe23c48ddc1af8be866
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 18 Hard pay 100 and 9 Expert pay 250 once
@@ -393,7 +387,7 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Not a scratch | Fit through every wall. | Classic | Clean | `passed` ≥ `wallCount`, `wallCount` ≥ 1 |  | `tightfit.not-a-scratch` |
+| Straight through the wall | Fit through every wall. | Classic | Clean | `passed` ≥ `wallCount`, `wallCount` ≥ 1 |  | `tightfit.straight-through-the-wall` |
 | Neat fit | Fit ten walls in the fewest turns. | Classic | Par | `neat` ≥ 10 |  | `tightfit.neat-fit` |
 | Light at the end | Reach the end of the tunnel on Expert. | Expert | Finish | `won` = 1 |  | `tightfit.light-at-the-end` |
 

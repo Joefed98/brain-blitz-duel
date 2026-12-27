@@ -32,21 +32,52 @@ const count = (bits: number): number => {
   return n;
 };
 
-/** A smaller outline slides about inside the hole: whether `bits` fits `hole` somewhere without being it. */
+/** An outline's box, in squares. */
+const boxOf = (bits: number): { w: number; h: number } => {
+  let w = 0;
+  let h = 0;
+  for (let i = 0; i < TF_SIDE * TF_SIDE; i++) {
+    if (!(bits & (1 << i))) continue;
+    w = Math.max(w, (i % TF_SIDE) + 1);
+    h = Math.max(h, Math.trunc(i / TF_SIDE) + 1);
+  }
+  return { w, h };
+};
+
+/**
+ * Whether a crystal with outline `bits` would go through `hole` without filling it. Both are drawn centred on the same point, so
+ * this is read there, in half squares: an outline that would clip the wall is a plain crash, one inside the hole is not dealt.
+ */
 export function tfSlips(bits: number, hole: number): boolean {
   if (bits === hole) return false;
-  for (let dy = 0; dy < TF_SIDE; dy++)
-    for (let dx = 0; dx < TF_SIDE; dx++) {
-      let inside = true;
-      for (let i = 0; i < TF_SIDE * TF_SIDE && inside; i++) {
-        if (!(bits & (1 << i))) continue;
-        const x = (i % TF_SIDE) + dx;
-        const y = Math.trunc(i / TF_SIDE) + dy;
-        inside = x < TF_SIDE && y < TF_SIDE && (hole & (1 << (y * TF_SIDE + x))) !== 0;
-      }
-      if (inside) return true;
+  const mine = boxOf(bits);
+  const its = boxOf(hole);
+  const dx = its.w - mine.w;
+  const dy = its.h - mine.h;
+  if (dx < 0 || dy < 0) return false;
+  for (let i = 0; i < TF_SIDE * TF_SIDE; i++) {
+    if (!(bits & (1 << i))) continue;
+    for (let half = 0; half < 4; half++) {
+      const x = Math.trunc(((i % TF_SIDE) * 2 + (half & 1) + dx) / 2);
+      const y = Math.trunc((Math.trunc(i / TF_SIDE) * 2 + (half >> 1) + dy) / 2);
+      if (!(hole & (1 << (y * TF_SIDE + x)))) return false;
     }
-  return false;
+  }
+  return true;
+}
+
+/** An outline's shape whichever way round it is: the least of its four quarter turns, each in the top left corner. */
+export function tfShape(hole: number): number {
+  let bits = hole;
+  let least = hole;
+  for (let r = 0; r < 3; r++) {
+    const { h } = boxOf(bits);
+    let next = 0;
+    for (let i = 0; i < TF_SIDE * TF_SIDE; i++) if (bits & (1 << i)) next |= 1 << ((i % TF_SIDE) * TF_SIDE + (h - 1 - Math.trunc(i / TF_SIDE)));
+    bits = next;
+    least = Math.min(least, bits);
+  }
+  return least;
 }
 
 /** The number of ways the crystal is long: 1 a bar, 2 flat, 3 solid. */
@@ -61,6 +92,7 @@ export function tfWallFault(wall: TightFitWall, spec: TightFitLevelSpec): string
   if (fits === 0) return "nothing fits";
   if (fits > spec.fits) return "too many ways fit";
   if (views.some((v) => tfSlips(v, wall.hole))) return "a way round slips through the hole";
+  if (count(wall.hole) < spec.squares) return "too small a hole";
   if (spec.hidden && count(wall.hole) >= wall.cubes.length) return "no cube is hidden";
   if (spec.near && count(views[0]! ^ wall.hole) > spec.near) return "the start is not a near miss";
   if (tfSolve(wall.cubes, wall.hole)?.length !== wall.par) return "the par is wrong";
@@ -78,6 +110,8 @@ export function dealTightFit(seed: number, level: TightFitLevel): TightFitWall[]
   };
   const walls: TightFitWall[] = [];
   const names = new Set<string>();
+  // No outline twice running, nor more often than the level allows, whichever way round it is.
+  const shapes: number[] = [];
   while (walls.length < spec.walls) {
     // The run builds up: cubes and pars climb through the level's lists, a step either way at random.
     const at = (list: readonly number[]) => {
@@ -89,8 +123,10 @@ export function dealTightFit(seed: number, level: TightFitLevel): TightFitWall[]
     const wall = tryWall(draw, spec, size, par);
     if (!wall) continue;
     const name = `${wall.hole}:${[...wall.cubes].map((c) => c.join("")).sort().join("-")}`;
-    if (names.has(name) || walls.at(-1)?.hole === wall.hole) continue;
+    const shape = tfShape(wall.hole);
+    if (names.has(name) || shape === shapes.at(-1) || shapes.filter((v) => v === shape).length >= spec.same) continue;
     names.add(name);
+    shapes.push(shape);
     walls.push(wall);
   }
   return walls;
@@ -109,7 +145,7 @@ function tryWall(draw: (bound: number) => number, spec: TightFitLevelSpec, size:
   const views = TF_WAYS.map((_, w) => tfOutline(cubes, w));
   const hole = views[draw(views.length)]!;
   if (views.filter((v) => v === hole).length > spec.fits || views.some((v) => tfSlips(v, hole))) return null;
-  if (spec.hidden && count(hole) >= size) return null;
+  if (count(hole) < spec.squares || (spec.hidden && count(hole) >= size)) return null;
   // The turns from every way round to the nearest that fits, worked outwards from those that do.
   const far: number[] = views.map((v) => (v === hole ? 0 : 99));
   for (let d = 0; d < 5; d++) for (let w = 0; w < far.length; w++) for (let k = 0; k < TF_TURNS; k++) if (far[TF_NEXT[w]![k]!]! + 1 < far[w]!) far[w] = far[TF_NEXT[w]![k]!]! + 1;
