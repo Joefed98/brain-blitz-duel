@@ -1786,3 +1786,14 @@ proposals until Joe and his adviser agree them. The star total goes from 321 to 
 - **Flail** (`docs/arcade-standard/flail.md`): Wrecked 130, Big swings 30, Shields 20, Speed 20. The pitch's own weak point was balance: the
   ball now only hurts you while it burns, and chargers, guards and twins (new, not in the pitch) carry Hard and Expert in place of
   more speed.
+
+Changed before either was ever dealt (Joe, after Codex's review of the sketches, #1015), so both keep their first stamp:
+
+- **Swallow the Sun**: a bigger world peels at the full rate only while you travel round fresh rim, and at a quarter of it while you
+  hang still or go back over used rim, which is drawn dark. A skim needs an eighth of the rim. Worlds is full at 34 of the 37.
+- **Flail**: every fourth ship in a run is a big swing (it was once a run), five swings fill the part, one shield may be lost at full
+  marks. A ball that goes round one way too long goes cold until it is swung back, and drones hang back from a fast one, so swinging a
+  fixed circle no longer scores.
+- **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
+- **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
+  wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.

@@ -165,7 +165,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("swallow", "world-skimmed", 50, "A bigger world skimmed and eaten"),
   own("swallow", "sun-eaten", 90, "The sun swallowed", "finish"),
   own("flail", "ship-wrecked", 10, "A ship wrecked"),
-  own("flail", "big-swing", 55, "Four or more wrecked in one swing"),
+  own("flail", "big-swing", 55, "Four wrecked in one swing"),
   own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),

@@ -323,15 +323,15 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#1A0E3A"], [1, "#03021A"]]);
     cloud(c, T / 2, T * 0.65, 50, "#3DFFE0", 0.12);
   }, { fade: 0.15, spot: 0.25 }),
-  // Swallow the Sun (Retro, 27 Dec 2026): deep violet space, the sun's gold behind the hole.
+  // Swallow the Sun (Retro, 27 Dec 2026): a sky on fire, the sun's gold behind the hole.
   swallow: bg((c) => {
-    vgrad(c, [[0, "#1A0D33"], [1, "#070414"]]);
-    cloud(c, T / 2, T * 0.45, 52, "#FFB43A", 0.18);
+    vgrad(c, [[0, "#5A2208"], [1, "#1A0703"]]);
+    cloud(c, T / 2, T * 0.45, 52, "#FFB43A", 0.24);
   }, { fade: 0.15, spot: 0.25 }),
-  // Flail (Retro, 27 Dec 2026): the blue nebula, the burning ball's orange glow.
+  // Flail (Retro, 27 Dec 2026): the scorched arena's crimson and black, the burning ball's glow.
   flail: bg((c) => {
-    vgrad(c, [[0, "#0C1240"], [1, "#04061A"]]);
-    cloud(c, T / 2, T * 0.45, 52, "#FF7A20", 0.18);
+    vgrad(c, [[0, "#3E0710"], [1, "#0B0304"]]);
+    cloud(c, T / 2, T * 0.45, 52, "#FF3A20", 0.2);
   }, { fade: 0.15, spot: 0.25 }),
   // Alley Roll (Sports, 1 Nov 2026): the alley's warm dark room, a glow behind the board.
   alleyroll: bg((c) => {

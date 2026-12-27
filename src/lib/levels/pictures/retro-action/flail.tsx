@@ -39,9 +39,9 @@ export function FlailPicture({ level, size }: { level: Level; size: "l" | "s" })
   );
 }
 
-/** The lever in a few words: what the level sends, and your shields. */
+/** The lever in a few words: what the level sends, and how long the ball may go round one way. */
 export function flailWords(level: Level): string {
   const s = settingsAt(level);
-  const what = s.twins ? "Chargers, guards and twins" : s.guards ? "Chargers and guards" : s.ownBall ? "Armour, and your own ball bites" : "Your own ball is safe";
-  return `${what}, ${s.shields} shields`;
+  const what = s.twins ? "Chargers, guards and twins" : s.guards ? "Chargers and guards" : s.ownBall ? "Armour, your own ball bites" : "Your own ball is safe";
+  return `${what}, cold in ${s.turns} turns`;
 }

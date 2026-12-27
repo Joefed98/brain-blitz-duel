@@ -36,6 +36,8 @@ ok([...RETIRED_TYPES].every((t) => !isPlayable(t) && !isDealt(t)), `${RETIRED_TY
 ok([...RANKED_OUT_TYPES].every((t) => isDealt(t) && !isRanked(t)), `dealt, but not in Ranked: ${names(RANKED_OUT_TYPES)}`);
 ok(!isPlayable("wordslide"), "Slider is retired");
 ok(["tower", "alleyroll", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi, Ringer and True Colours are practice only");
+// Joined the shelf when they were added (Joe, 27 Dec 2026).
+ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
 ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
 
 const seen = new Set<PuzzleType>();

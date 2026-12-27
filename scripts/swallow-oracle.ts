@@ -4,7 +4,7 @@
  * few and goes on. Nothing here is in the app: the check replays the log on the server's own replay.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { DUST, SUN, SWALLOW_SKIMS, SWALLOW_SPEED, swallowAt, swallowGameFor, swallowScore, type SwallowState } from "../src/lib/arcade/swallow";
+import { DUST, rimUsed, SUN, SWALLOW_SKIMS, SWALLOW_SPEED, SWALLOW_WORLDS, swallowAt, swallowGameFor, swallowScore, type SwallowState } from "../src/lib/arcade/swallow";
 import type { Level } from "../src/lib/levels/levels";
 import { hunt, mindOf, rndOf, type Hunter, type Mind, type Rnd } from "./swallow-bots";
 
@@ -24,7 +24,7 @@ export function anyHunter(r: Rnd, s: SwallowState): Hunter {
       const br = Math.sqrt(s.size[i]!);
       if (br > hr * 2.2) continue;
       if (want && br < hr) continue;
-      if (b.kind === SUN && s.eaten < s.plan.worlds && r() < 0.8) continue;
+      if (b.kind === SUN && s.eaten < SWALLOW_WORLDS && r() < 0.8) continue;
       const a = swallowAt(s, i);
       list.push([i, Math.hypot(a.x - s.x, a.y - s.y) - hr - br]);
     }
@@ -33,14 +33,24 @@ export function anyHunter(r: Rnd, s: SwallowState): Hunter {
   }
   return {
     look: 3, blind: 0, noise: 0, skim: r() < 0.7 ? 1.2 + r() * 0.9 : 0, ride: 0.25 + r() * 0.55, dir: r() < 0.5 ? 1 : -1, world: 0.2 + r() * 3, far: 6 + r() * 30, room: 0.3 + r() * 0.8,
-    sunFrom: s.eaten >= s.plan.worlds ? 0 : 9999, only,
+    sunFrom: s.eaten >= SWALLOW_WORLDS ? 0 : 9999, only,
   };
 }
 
 export function worth(s: SwallowState): number {
   if (s.ended === 2 || s.ended === 3) return -1e9 + s.eaten;
-  let v = s.eaten * 100 + Math.min(SWALLOW_SKIMS, s.skims) * 260 + Math.log(s.r / 2304) * 260 - s.tick * 0.9 - s.bumps * 60;
-  if (s.ended === 1) return v + (s.eaten >= s.plan.worlds ? 6000 : -4000) + (s.skims >= SWALLOW_SKIMS ? 2000 : 0);
+  let v = Math.min(s.eaten, SWALLOW_WORLDS) * 100 + Math.min(SWALLOW_SKIMS, s.skims) * 520 + Math.log(s.r / 2304) * 260 - s.tick * 0.9 - s.bumps * 60;
+  if (s.ended === 1) return v + (s.eaten >= SWALLOW_WORLDS ? 6000 : -4000) + (s.skims >= SWALLOW_SKIMS ? 2000 : 0);
+  // A skim under way: the rim flown so far, and more once it counts.
+  if (s.skims < SWALLOW_SKIMS) {
+    let open = 0;
+    for (let i = 0; i < s.size.length; i++) {
+      if (!s.size[i] || !s.rim[i] || s.plan.bodies[i]!.kind === SUN) continue;
+      if (s.mark[i]! & 2) open += 400;
+      else if (s.size[i]! > s.mass) open += 90 * rimUsed(s.rim[i]!);
+    }
+    v += Math.min(open, (SWALLOW_SKIMS - s.skims) * 400);
+  }
   // Worlds left behind cost by how far off they are.
   let left = 0;
   let near = 1e9;
@@ -50,7 +60,7 @@ export function worth(s: SwallowState): number {
     const d = Math.hypot(b.hx - s.x, b.hy - s.y) / 256;
     if (b.kind === SUN) {
       const br = Math.sqrt(s.size[i]!) / 256;
-      if (s.eaten >= s.plan.worlds) v += (b.r / 256 - br) * 14 - Math.max(0, d - br - s.r / 256) * 0.5;
+      if (s.eaten >= SWALLOW_WORLDS) v += (b.r / 256 - br) * 14 - Math.max(0, d - br - s.r / 256) * 0.5;
       continue;
     }
     near = Math.min(near, d);

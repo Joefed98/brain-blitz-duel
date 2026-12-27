@@ -1,10 +1,10 @@
 /**
  * arcade-standard-check's entry for `swallow` (Swallow the Sun, swallowRev 1, Retro, Dec 2026; docs/arcade-standard/swallow.md):
  * born on the standard. Perfect runs are the deal's own proofs on Normal through the server replay (swallow-check replays every
- * one at every level). The core is the worlds eaten on a straight line, full at every world; skims 40 at six; the sun 50 and
+ * one at every level). The core is the worlds eaten on a straight line, full at 34 of the 37; skims 40 at six; the sun 50 and
  * speed 30 only for eating it.
  */
-import { SWALLOW_SKIMS, SWALLOW_SPEED, SWALLOW_STD_SPEC, swallowGame, swallowInit, swallowStdParts, type SwallowState } from "../../src/lib/arcade/swallow";
+import { SWALLOW_SKIMS, SWALLOW_SPEED, SWALLOW_STD_SPEC, SWALLOW_WORLDS, swallowGame, swallowInit, swallowStdParts, type SwallowState } from "../../src/lib/arcade/swallow";
 import { SWALLOW_DEALS } from "../../src/lib/duel/swallowDeal.server";
 import { swallowProof } from "../space-runs";
 import { swallowThroughServer } from "../swallow-deal";
@@ -38,7 +38,7 @@ export const entry: StdEntry = {
     { label: "no input, out of time", score: swallowGame.score({ ...swallowInit(12, "normal"), ended: 3, tick: 4500 }) },
   ],
   help: { terms: ["Worlds", "Skims", "sun"] },
-  core: { fullAt: base.plan.worlds, at: coreOnly, parts: swallowStdParts },
+  core: { fullAt: SWALLOW_WORLDS, at: coreOnly, parts: swallowStdParts },
   older: () => swallowStdParts({ ...base, rev: 0, acted: 1 }) === null,
   extra(ok) {
     const part = (st: SwallowState, key: string) => swallowStdParts(st)!.find((p) => p.key === key)!.points;
@@ -47,6 +47,6 @@ export const entry: StdEntry = {
     ok(part(won, "sun") === 50 && part({ ...won, ended: 2, cause: 1 }, "sun") === 0, "swallow: the sun is 50 for eating it, nothing for burning in it");
     ok(part(won, "speed") === 30 && part({ ...won, tick: SWALLOW_SPEED.zeroAt }, "speed") === 0 && part({ ...won, ended: 3 }, "speed") === 0, "swallow: speed full at 52 s, nothing at 72 s, nothing unless the sun is eaten");
     ok(swallowGame.score({ ...won, eaten: 0, skims: 0 }) === 80, "swallow: the sun alone, at full speed, is 80");
-    ok(base.plan.worlds === SWALLOW_STD_SPEC.parts[0]!.of, "swallow: the spec's count of worlds is the plan's");
+    ok(base.plan.worlds === SWALLOW_WORLDS + 3 && SWALLOW_WORLDS === SWALLOW_STD_SPEC.parts[0]!.of && part(won, "core") === 80 && part({ ...won, eaten: SWALLOW_WORLDS }, "core") === 80, "swallow: worlds are full at three fewer than the plan's");
   },
 };

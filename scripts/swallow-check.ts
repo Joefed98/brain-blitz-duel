@@ -9,7 +9,7 @@
  *
  *   bun scripts/swallow-check.ts
  */
-import { CAUSE_FADED, CAUSE_SUN, CAUSE_TORN, DUST, FLARE_LEN, flareAngle, MOON, ROCK, SUN, SWALLOW_EDGE, SWALLOW_LADDER, SWALLOW_LEVELS, SWALLOW_STICK, swallowAt, swallowBand, swallowChecksum, swallowClampStick, swallowGameFor, swallowInit, swallowPlan, swallowSpeed, swallowStep, type SwallowBody, type SwallowState } from "../src/lib/arcade/swallow";
+import { CAUSE_FADED, CAUSE_SUN, CAUSE_TORN, DUST, FLARE_LEN, flareAngle, MOON, ROCK, SUN, SWALLOW_EDGE, SWALLOW_HOVER, SWALLOW_LADDER, SWALLOW_LEVELS, SWALLOW_SKIM_PARTS, SWALLOW_STICK, SWALLOW_WORLDS, rimUsed, swallowAt, swallowBand, swallowChecksum, swallowClampStick, swallowGameFor, swallowInit, swallowPlan, swallowSpeed, swallowStdParts, swallowStep, type SwallowBody, type SwallowState } from "../src/lib/arcade/swallow";
 import { icos, isin } from "../src/lib/arcade/trig";
 import { encodeSwallowRun, replaySwallowRun, swallowDealOf } from "../src/lib/duel/swallow";
 import { generateSwallow } from "../src/lib/duel/swallow.server";
@@ -19,6 +19,7 @@ import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { entry } from "./arcade-standard/swallow";
 import { common, drag, finish, ok } from "./space-check-lib";
 import { SWALLOW_WITNESS, swallowThroughServer } from "./swallow-deal";
+import { hoverSwallow } from "./swallow-skill";
 
 await common({
   type: "swallow", field: "swallowRev", source: "src/lib/arcade/swallow.ts", gameFor: swallowGameFor, checksum: swallowChecksum, through: swallowThroughServer, replay: replaySwallowRun, encode: encodeSwallowRun as never,
@@ -58,7 +59,7 @@ const world = (x: number, y: number, r: number, over: Partial<SwallowBody> = {})
 const scene = (bodies: SwallowBody[], level: Level = "normal", over: Partial<SwallowState> = {}): SwallowState => {
   const s = swallowInit(1, level);
   const plan = { ...s.plan, bodies, worlds: bodies.filter((b) => b.kind !== DUST && b.kind !== SUN).length };
-  return { ...s, plan, acted: 1, tick: 1200, x: 400 * 256, y: 0, r: R, mass: R * R, size: bodies.map((b) => b.r * b.r), px: bodies.map(() => 0), py: bodies.map(() => 0), mark: bodies.map(() => 0), ...over };
+  return { ...s, plan, acted: 1, tick: 1200, x: 400 * 256, y: 0, r: R, mass: R * R, size: bodies.map((b) => b.r * b.r), px: bodies.map(() => 0), py: bodies.map(() => 0), mark: bodies.map(() => 0), rim: bodies.map(() => 0), fresh: 0, freshOn: -1, ...over };
 };
 const steps = (s: SwallowState, n: number): SwallowState => {
   for (let i = 0; i < n && !s.ended; i++) s = swallowStep(s, null);
@@ -98,14 +99,34 @@ const steps = (s: SwallowState, n: number): SwallowState => {
   ok(gapAt(band + 1).skimming === -1 && gapAt(band + 1).size[0] === 900 * 65536, "skim: outside it, nothing");
   ok(gapAt(1).size[0] === gapAt(band - 1).size[0], "skim: closer peels no faster");
   ok(swallowBand("easy", R) > swallowBand("normal", R) && swallowBand("normal", R) > swallowBand("hard", R) && swallowBand("hard", R) > swallowBand("expert", R), "skim: each level asks for a closer one");
-  // Hold beside it until it is the smaller, then let it be drawn in.
-  let s = scene([world(400 + 20 + 26, 0, 24)]);
-  for (let i = 0; i < 900 && !s.eaten && !s.ended; i++) {
-    const br = Math.sqrt(s.size[0]!);
-    if (br >= s.r) s = { ...s, x: (446 * 256 - br - s.r - 3 * 256) | 0, vx: 0, vy: 0 };
-    s = swallowStep(s, null);
-  }
-  ok(s.eaten === 1 && s.skims === 1 && s.bumps === 0, "skim: peeled down while it was the bigger, then eaten, it counts");
+  // Round a world at a rate (1/65536 of a turn a tick; 0 hangs still), a little off its edge, for so many ticks or until it is the smaller.
+  const round = (rate: number, ticks: number, over: Partial<SwallowState> = {}) => {
+    let s = scene([world(300, 0, 26)], "normal", over);
+    let a = 0;
+    for (let i = 0; i < ticks && !s.ended && s.size[0]! >= s.mass; i++) {
+      const d = Math.sqrt(s.size[0]!) + s.r + 3 * 256;
+      const v = Math.trunc((d * rate * 6.2832) / 65536);
+      s = { ...s, x: Math.trunc(300 * 256 + (d * icos(a)) / 16384), y: Math.trunc((d * isin(a)) / 16384), vx: Math.trunc((-v * isin(a)) / 16384), vy: Math.trunc((v * icos(a)) / 16384) };
+      s = swallowStep(s, null);
+      a = (a + rate) & 65535;
+    }
+    return s;
+  };
+  const start = 26 * 26 * 65536;
+  const quick = 700;
+  const flown = round(quick, 14);
+  const hung = round(0, 14);
+  const used = round(quick, 14, { rim: [0xffffff] });
+  const took = (s: SwallowState) => start - s.size[0]!;
+  ok(flown.full === 1 && hung.full === 0 && used.full === 0, "skim: the full rate is only for flying round fresh rim");
+  ok(took(flown) > took(hung) * (SWALLOW_HOVER - 0.6) && took(hung) > 0, `skim: hanging still beside it peels at about a quarter of the rate (${(took(flown) / took(hung)).toFixed(1)} times less)`);
+  ok(took(used) < took(flown) / (SWALLOW_HOVER - 0.6), "skim: and so does going back over rim already used");
+  ok(rimUsed(flown.rim[0]!) > rimUsed(hung.rim[0]!) && rimUsed(hung.rim[0]!) <= 1, "skim: the rim remembers where you have been");
+  // Peeled until it is the smaller, then drawn in.
+  const peeled = (rate: number) => steps({ ...round(rate, 2400), vx: 0, vy: 0 }, 200);
+  ok(peeled(quick).eaten === 1 && peeled(quick).skims === 1 && peeled(quick).bumps === 0, "skim: flown round while it was the bigger, then eaten, it counts");
+  const lazy = round(0, 2400);
+  ok((lazy.mark[0]! & 2) === 0 && rimUsed(lazy.rim[0]!) < SWALLOW_SKIM_PARTS, "skim: a world only hung beside never counts as one");
   ok(steps(scene([world(400 + 24, 0, 8)]), 40).skims === 0, "skim: a world that was always smaller does not");
 }
 {
@@ -144,4 +165,20 @@ for (const level of LEVELS) {
 }
 ok(!SWALLOW_LEVELS.normal.pairs.length && SWALLOW_LEVELS.hard.pairs.length === 2 && SWALLOW_LEVELS.expert.pairs.length === 3 && SWALLOW_LEVELS.expert.flares && !SWALLOW_LEVELS.hard.flares, "levels: Hard brings pairs that swing round each other, Expert more of them and the flares");
 ok(SWALLOW_LEVELS.easy.rings && !SWALLOW_LEVELS.normal.rings, "levels: only Easy rings what is too big to eat");
+
+/* 5. The score's route, and lazy play (27 Dec 2026, Codex's review of the sketch). */
+{
+  const s = swallowInit(1, "normal");
+  const worlds = (eaten: number) => swallowStdParts({ ...s, acted: 1, tick: 4500, ended: 3, eaten })![0]!.points;
+  ok(SWALLOW_WORLDS === 34 && worlds(34) === 80 && worlds(37) === 80 && worlds(33) < 80, "score: any 34 of the 37 worlds are full marks, so three may be left behind");
+}
+/** Most a player who only hangs beside a bigger world may average on a level, of 200 (measured: LAZYNOTE). */
+const HOVER_MOST = 100;
+for (const level of LEVELS) {
+  const runs = SWALLOW_DEALS[level].slice(0, 20).map((seed) => hoverSwallow(seed, level));
+  const mean = runs.reduce((a, s) => a + swallowGameFor(level).score(s), 0) / runs.length;
+  const skims = runs.reduce((a, s) => a + s.skims, 0) / runs.length;
+  const suns = runs.filter((s) => s.ended === 1).length;
+  ok(mean <= HOVER_MOST && suns <= 5 && skims < 4, `lazy ${level}: stopping beside every bigger world averages ${mean.toFixed(0)} of 200 (at most ${HOVER_MOST}), ${skims.toFixed(1)} skims, the sun in ${suns} of ${runs.length}`);
+}
 finish("swallow-check");

@@ -41,7 +41,7 @@ function introInput(s: FlailState): ArcadeInputEvent {
 }
 function FlailIntroExample() {
   const game = useMemo(() => flailArtGame(), []);
-  return <SpaceStill name="flail-intro" game={game} seed={7} ticks={286} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Drag to fly. Swing the spiked ball into everything before it reaches you." />;
+  return <SpaceStill name="flail-intro" game={game} seed={7} ticks={286} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Drag to fly. Swing the spiked ball into them, and swing it back before it goes cold." />;
 }
 
 function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -216,10 +216,11 @@ export const flailPuzzleParts = {
     how: [
       { action: "Drag anywhere", detail: "to fly. The ball swings behind you on its chain: circle to build speed, turn hard to whip it." },
       { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
+      { action: "Swing back", detail: "before the ring round the ball runs out. Too long one way and it goes cold: it only shoves until you swing it the other way." },
+      { action: "Big swings", detail: "every four ships wrecked in one swing count. They hang back from a fast ball, so go and get them." },
       { action: "Keep clear", detail: "of the ships, of mines, and of your own burning ball. Each hit costs a shield." },
-      { action: "Big swings", detail: "wreck four or more at once. Let them bunch up, then hit them." },
     ],
-    score: "Wrecks 130, six big swings 30, shields kept 20, speed 20. Total 200.",
+    score: "Wrecks 130, five big swings 30, shields 20 (one to spare), speed 20. Total 200.",
   } satisfies PuzzleInstructions,
   roundEnd: flailRoundEnd,
   IntroExample: FlailIntroExample,

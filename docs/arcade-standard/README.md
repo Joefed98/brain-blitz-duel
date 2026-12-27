@@ -489,13 +489,13 @@ replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has t
 ## Swallow the Sun (Retro): `swallowRev` 1 (27 Dec 2026)
 
 A small black hole eats its way up a solar system, peels what is still too big by skimming past it, and swallows the sun:
-Worlds 80 (all 37), Skims 40 (six worlds that were bigger than you), The sun 50, Speed 30 (full at 52 s, 0 at 72 s), at Easy,
+Worlds 80 (34 of the 37), Skims 40 (six worlds that were bigger than you), The sun 50, Speed 30 (full at 52 s, 0 at 72 s), at Easy,
 Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySwallowRun` (swallow-check).
 [swallow.md](swallow.md) has the rules, the levels and the skill bands.
 
 ## Flail (Retro): `flailRev` 1 (27 Dec 2026)
 
-A small ship swings a spiked ball on a chain through six waves: Wrecked 130 (every ship), Big swings 30 (six swings that wreck
-four or more), Shields 20 and Speed 20 (full at 52 s, 0 at 75 s; both need the last wave cleared), at Easy, Normal, Hard and
+A small ship swings a spiked ball on a chain through six waves: Wrecked 130 (every ship), Big swings 30 (five; every fourth
+ship in one swing), Shields 20 (full with one lost) and Speed 20 (full at 55 s, 0 at 75 s; both need the last wave cleared), at Easy, Normal, Hard and
 Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayFlailRun` (flail-check). [flail.md](flail.md) has the
 rules, the levels and the skill bands.

@@ -22,7 +22,9 @@ Files: sim `src/lib/arcade/swallow.ts`; art `src/lib/arcade/swallow.renderer.ts`
 - **Eating**: a world smaller than you is drawn in and goes. You gain 35% of its area.
 - **Torn**: touch one that is bigger and you lose a share of yourself and are thrown clear, with a moment's cover.
 - **Skimming**: with a gap smaller than the band between your edge and a bigger world's, area flows from it to you. Closer peels
-  no faster, so the skill is holding the line round a moving world. Eat what you peeled and the skim counts.
+  no faster. Its rim is 24 parts, each good for one pass: flying round over fresh rim peels at the full rate, hanging still beside it
+  or going back over used rim at a quarter of it. The rim is drawn on the world: fresh parts bright, used ones dark. So the skill is
+  the line round a moving world. Fly over three parts or more while it is the bigger, then eat it, and the skim counts.
 - **Fading**: from your first move you lose a little all the time, more the bigger you are, so nobody can wait.
 - **The sun** gives a third of the share a world its size would, and nothing gives more a tick than you are big enough to
   take in. Touch it while it is bigger and the run is over.
@@ -36,25 +38,26 @@ Each level adds something to learn, not only speed.
 
 | Level | Skim band | The big worlds | Worlds move | A bump leaves | What is new |
 | --- | --- | --- | --- | --- | --- |
-| Easy | 70% of your radius | 0.92 of the ladder | 0.6 | 64% | red rings round what is too big |
+| Easy | 70% of your radius | 1.3 of the ladder | 0.6 | 64% | red rings round what is too big |
 | Normal | 48% | 1.03 | 1.05 | 52% | you judge sizes yourself |
 | Hard | 45% | 1.03 | 1.2 | 48% | big worlds in pairs, swinging round each other |
-| Expert | 39% | 1.04 | 1.3 | 50% | three pairs, and two flares that sweep out from the sun |
+| Expert | 43% | 1.04 | 1.3 | 60% | three pairs, and two flares that sweep out from the sun |
 
 ## Scoring
 
-Worlds 80 (a straight line, all 37), Skims 40 (a straight line, full at six), The sun 50, Speed 30 (full when the sun is eaten in
-52 s, 0 at 72 s; only for eating it). A played run scores at least 1, a round never touched 0.
+Worlds 80 (a straight line, full at 34 of the 37: three may be left behind, and which three is the route), Skims 40 (a straight
+line, full at six), The sun 50, Speed 30 (full when the sun is eaten in 52 s, 0 at 72 s; only for eating it). A played run scores at least 1, a round never touched 0.
 
-Medians of scripted players over 16 deals (`scripts/swallow-skill.ts`; not people):
+Medians of scripted players over 40 deals (`scripts/swallow-skill.ts`; not people):
 
 | | Easy | Normal | Hard | Expert |
 | --- | --- | --- | --- | --- |
-| Careless | 113 | 67 | 56 | 56 |
-| Good | 190 | 179 | 106 | 108 |
-| Great | 175 | 193 | 184 | 169 |
+| Careless | 113 | 69 | 55 | 63 |
+| Good | 188 | 176 | 96 | 100 |
+| Great | 180 | 183 | 173 | 106 |
 
-On Easy the great player waits for skims it doesn't need, so it is a little behind the good one.
+On Easy the great player waits for skims it doesn't need, so it is a little behind the good one. A player who stops beside every
+bigger world and hangs there averages under 100 on every level and hardly ever reaches the sun (swallow-check holds it there).
 
 ## The deal and the proof
 

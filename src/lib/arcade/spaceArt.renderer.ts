@@ -6,7 +6,7 @@
  */
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { FLAIL_ART } from "./flailArt.data";
-import { additive, clamp01, glow, hash, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
+import { additive, clamp01, glow, hash, linear, rgba, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
 import { SWALLOW_ART } from "./swallowArt.data";
 
 const VERSIONS = { flail: FLAIL_ART, swallow: SWALLOW_ART } as const;
@@ -67,27 +67,13 @@ export function keptLayer(): (key: string, w: number, h: number, ratio: number, 
   };
 }
 
-/** Stars as the mockups have them: many faint points and a few with a four-point sparkle. */
-export function paintStars(c: Ctx, w: number, h: number, n: number, seed: number, sparkles: number): void {
+/** Fine points of light in one colour: dust lit by the star, embers over the floor. Most are faint, a few bright. */
+export function paintDust(c: Ctx, w: number, h: number, n: number, seed: number, rgb: Rgb, size = 1): void {
   for (let i = 0; i < n; i++) {
     const s = hash(seed, i * 3 + 2);
-    c.fillStyle = `rgba(205,215,255,${(0.2 + 0.7 * s ** 3).toFixed(2)})`;
-    const d = 0.7 + s * s * 1.1;
+    c.fillStyle = rgba(rgb, 0.16 + 0.74 * s ** 3);
+    const d = (0.7 + s * s * 1.1) * size;
     c.fillRect(hash(seed, i * 3) * w, hash(seed, i * 3 + 1) * h, d, d);
-  }
-  for (let i = 0; i < sparkles; i++) {
-    const x = hash(seed + 5, i * 2) * w;
-    const y = hash(seed + 5, i * 2 + 1) * h;
-    c.strokeStyle = "rgba(225,232,255,0.6)";
-    c.lineWidth = 0.7;
-    c.beginPath();
-    c.moveTo(x - 5, y);
-    c.lineTo(x + 5, y);
-    c.moveTo(x, y - 5);
-    c.lineTo(x, y + 5);
-    c.stroke();
-    c.fillStyle = "#FFFFFF";
-    c.fillRect(x - 0.9, y - 0.9, 1.8, 1.8);
   }
 }
 
@@ -144,11 +130,17 @@ export function dotRow(c: Ctx, right: number, y: number, n: number, max: number,
       glow(c, x, y, r * 3, rgb, 0.6);
       additive(c, false);
     }
-    c.fillStyle = on ? `rgb(${rgb.join(",")})` : "rgba(120,135,180,0.4)";
+    c.fillStyle = on ? `rgb(${rgb.join(",")})` : "rgba(214,186,170,0.34)";
     c.beginPath();
     c.arc(x, y, r, 0, TAU);
     c.fill();
   }
+}
+
+/** The top of the play area darkened, softly, so the counters read over a sun or a fire. */
+export function hudShade(c: Ctx, w: number): void {
+  c.fillStyle = linear(c, 0, 0, 0, 58, [[0, "rgba(14,4,2,0.72)"], [0.5, "rgba(14,4,2,0.5)"], [1, "rgba(14,4,2,0)"]]);
+  c.fillRect(0, 0, w, 58);
 }
 
 /** Words in the play area, dark-edged so they read over anything. 12 px at the least. */
@@ -160,7 +152,7 @@ export function spaceLabel(c: Ctx, text: string, x: number, y: number, size: num
   c.textAlign = "center";
   c.textBaseline = "middle";
   c.lineJoin = "round";
-  c.strokeStyle = "rgba(4,5,20,0.85)";
+  c.strokeStyle = "rgba(14,4,4,0.88)";
   c.lineWidth = Math.max(3, size * 0.24);
   c.strokeText?.(text, x, y);
   c.fillStyle = colour;

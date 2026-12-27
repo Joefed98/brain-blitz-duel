@@ -49,7 +49,7 @@ function introInput(s: SwallowState): ArcadeInputEvent {
 }
 function SwallowIntroExample() {
   const game = useMemo(() => swallowArtGame(), []);
-  return <SpaceStill name="swallow-intro" game={game} seed={7} ticks={760} input={introInput} width={SWALLOW_W} height={SWALLOW_H} caption="Drag to steer. Eat what is smaller, skim what is bigger, then swallow the sun." />;
+  return <SpaceStill name="swallow-intro" game={game} seed={7} ticks={760} input={introInput} width={SWALLOW_W} height={SWALLOW_H} caption="Drag to steer. Eat what is smaller, fly round what is bigger, then swallow the sun." />;
 }
 
 function SwallowStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -220,10 +220,10 @@ export const swallowPuzzleParts = {
     how: [
       { action: "Drag anywhere", detail: "to steer. The further you drag, the faster you go." },
       { action: "Eat", detail: "any world smaller than you, and you grow. A bigger one tears a piece off you." },
-      { action: "Skim", detail: "a bigger world: fly close without touching and you peel it down until you can eat it. Each one counts." },
-      { action: "You fade", detail: "all the time, so keep eating. The sun comes last." },
+      { action: "Skim", detail: "a bigger world: fly round it, close, and its bright rim peels away fast until you can eat it. Hang still or go back over dark rim and it barely gives." },
+      { action: "You fade", detail: "all the time, so keep eating. You can leave three worlds behind. The sun comes last." },
     ],
-    score: "Worlds 80, six skims 40, the sun 50, speed 30. Total 200.",
+    score: "Worlds 80 (34 of the 37), six skims 40, the sun 50, speed 30. Total 200.",
   } satisfies PuzzleInstructions,
   roundEnd: swallowRoundEnd,
   IntroExample: SwallowIntroExample,

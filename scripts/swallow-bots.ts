@@ -3,7 +3,7 @@
  * `Hunter` is the one set of knobs; the oracle searches over it, the skill table names three of them.
  */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { DUST, FLARE_HALF, FLARE_LEN, flareAngle, SUN, SWALLOW_LEVELS, swallowAt, swallowClampStick, type SwallowState } from "../src/lib/arcade/swallow";
+import { DUST, FLARE_HALF, FLARE_LEN, flareAngle, SUN, SWALLOW_LEVELS, SWALLOW_WORLDS, swallowAt, swallowClampStick, type SwallowState } from "../src/lib/arcade/swallow";
 import { gauss, rndOf, type Rnd } from "./flail-bots";
 export { rndOf, type Rnd };
 
@@ -62,7 +62,7 @@ export function hunt(s: SwallowState, m: Mind, p: Hunter, r: Rnd): ArcadeInputEv
   for (const b of bodies) {
     const d = Math.max(1, Math.hypot(b.x - hx, b.y - hy) - hr - b.r);
     let v: number;
-    if (b.k === SUN && s.tick < p.sunFrom && (s.eaten < s.plan.worlds || p.sunFrom > 9000)) continue;
+    if (b.k === SUN && s.tick < p.sunFrom && (s.eaten < SWALLOW_WORLDS || p.sunFrom > 9000)) continue;
     if (b.r < hr * 0.999 || b.got) v = (b.r * b.r * 0.62 + 8 + (b.k === SUN ? 9e5 : b.k !== DUST ? hr * hr * p.world + 60 * p.world : 0)) / (d + p.far / zoom);
     else if (p.skim && b.r < hr * p.skim * (b.k === SUN ? 1.25 : 1)) v = (b.r * b.r * 0.8 + hr * hr * p.world) / (d + 60 / zoom);
     else continue;
@@ -87,7 +87,9 @@ export function hunt(s: SwallowState, m: Mind, p: Hunter, r: Rnd): ArcadeInputEv
       const gap = d - hr - tg.r;
       const w = ((hr * lv.band) / 1000 + 3) * p.ride;
       const t = Math.max(-1, Math.min(1, (gap - w) / (hr * 0.45)));
-      const round = p.dir * 0.6;
+      // Round the way it is already going, or its own way from a standstill.
+      const swing = s.vx * -ay + s.vy * ax;
+      const round = Math.abs(swing) > 60 ? Math.sign(swing) : p.dir;
       const rx = ax;
       const ry = ay;
       ax = rx * t - ry * round;
@@ -98,7 +100,7 @@ export function hunt(s: SwallowState, m: Mind, p: Hunter, r: Rnd): ArcadeInputEv
     let near = Infinity;
     for (let i = 0; i < s.size.length; i++) {
       const b = s.plan.bodies[i]!;
-      if (!s.size[i] || b.kind === DUST || (b.kind === SUN && s.eaten < s.plan.worlds) || b.r > s.r * 2.6) continue;
+      if (!s.size[i] || b.kind === DUST || (b.kind === SUN && s.eaten < SWALLOW_WORLDS) || b.r > s.r * 2.6) continue;
       const d = Math.hypot(b.hx - s.x, b.hy - s.y) - b.r;
       if (d < near) {
         near = d;

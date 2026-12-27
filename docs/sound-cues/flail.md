@@ -16,6 +16,6 @@ recording drops in by changing that entry's url alone. `flail.signature`, `flail
 | `flail.blast` | Flail | A mine goes off (a library stand-in until Joe's recording) | `arc_retro_explode.mp3` | 0–4 | 260 ms |
 | `flail.bossHit` | Flail | The boss takes a hit (a library stand-in until Joe's recording) | `arc_crash.mp3` (0.8) | 0–6 | 200 ms |
 | `flail.big` | Flail | Four wrecked in one swing (a library stand-in until Joe's recording) | `skyline.goldChime.mp3` | 0–9 | 382 ms |
-| `flail.wave` | Flail | A new wave comes in (a library stand-in until Joe's recording) | `arc_retro_note.mp3` (0.7) | 0–6 | 90 ms |
+| `flail.wave` | Flail | A new wave comes in, or a cold ball is lit again (a library stand-in until Joe's recording) | `arc_retro_note.mp3` (0.7) | 0–6 | 90 ms |
 | `flail.win` | Flail | The last wave cleared: the win finish begins (a library stand-in until Joe's recording) | `podium_fanfare.mp3` | 0–1 | 1368 ms |
 | `flail.lost` | Flail | The last shield gone, or out of time (a library stand-in until Joe's recording) | `moment.stage.fail.mp3` | 0–1 | 800 ms |

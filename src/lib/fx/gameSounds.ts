@@ -3315,7 +3315,7 @@ export function swallowSounds(): GameSounds<SwallowState> {
   return {
     frame(state, running) {
       beginFrame("swallow", state);
-      loopCue("swallow.peel", running && !state.ended && state.skimming >= 0, SURFACE_VOLUME);
+      loopCue("swallow.peel", running && !state.ended && state.skimming >= 0, state.full ? SURFACE_VOLUME : SURFACE_VOLUME * 0.5);
       if (prev && state.tick > prev.tick) {
         for (const e of state.events) {
           if (e.t <= prev.tick) continue;
@@ -3337,7 +3337,7 @@ export function swallowSounds(): GameSounds<SwallowState> {
 
 /**
  * Flail (Retro, 27 Dec 2026): the ball burning (a loop while it does), a wreck, a hit armour or a plate shrugs off, a twin
- * going down and getting up, a mine, a hit on the boss, a big swing, a shield lost, a new wave and the end. Library
+ * going down and getting up, a mine, a hit on the boss, a big swing, a shield lost, a new wave (and a cold ball lit again) and the end. Library
  * stand-ins until Joe's recordings (manifest.ts).
  */
 export function flailSounds(): GameSounds<FlailState> {
@@ -3357,7 +3357,7 @@ export function flailSounds(): GameSounds<FlailState> {
           else if (e.k === "bossHit") { effectCue("flail.bossHit"); feel("impact"); }
           else if (e.k === "big") { effectCue("flail.big"); feel("success"); }
           else if (e.k === "hurt") { effectCue("flail.hurt", 200); feel("error"); }
-          else if (e.k === "wave") effectCue("flail.wave");
+          else if (e.k === "wave" || e.k === "relit") effectCue("flail.wave");
           else if (e.k === "win") { effectCue("flail.win"); feel("celebrate"); }
           else if (e.k === "lost") effectCue("flail.lost");
         }

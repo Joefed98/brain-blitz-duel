@@ -790,7 +790,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Wrecking ball | Clear all six waves. | Classic | Finish | `cleared` = 1 |  | `flail.wrecking-ball` |
 | Bowled over | Wreck six ships in one swing. | Classic | Target | `bestSwing` ≥ 6 |  | `flail.bowled-over` |
-| Shields up | Clear Hard with every shield. | Hard | Clean | `cleared` = 1, `shields` ≥ 4 |  | `flail.shields-up` |
+| Shields up | Clear Hard with three shields left. | Hard | Clean | `cleared` = 1, `shields` ≥ 3 |  | `flail.shields-up` |
 
 #### Ringer (`alleyroll`)
 

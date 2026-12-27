@@ -41,6 +41,6 @@ export function SwallowPicture({ level, size }: { level: Level; size: "l" | "s" 
 /** The lever in a few words: how close a skim must be, the pairs and the flares. */
 export function swallowWords(level: Level): string {
   const s = settingsAt(level);
-  const skim = s.band >= 600 ? "Wide skims" : s.band >= 460 ? "Close skims" : s.band >= 420 ? "Closer skims" : "The closest skims";
+  const skim = s.band >= 600 ? "Wide skims" : s.band >= 460 ? "Close skims" : s.band >= 440 ? "Closer skims" : "The closest skims";
   return `${skim}${s.pairs ? ", worlds in pairs" : ""}${s.flares ? ", solar flares" : ""}${s.fade < 500 ? ", you fade slowly" : ""}`;
 }

@@ -10,13 +10,14 @@ export function paintSwallowBox(c: Ctx): void {
   const m = SWALLOW_BOX_ART / 2;
   c.save();
   additive(c, true);
-  glow(c, m, m, m, [255, 138, 42], 0.8);
+  glow(c, m, m, m, [255, 150, 30], 1);
+  glow(c, m, m, m * 0.86, [255, 206, 110], 0.7);
   c.lineCap = "round";
   for (let q = 0; q < 240; q++) {
     const a = hash(q, 1) * TAU;
     const r = R + 6 + hash(q, 2) ** 2 * 62;
     const long = 0.4 + hash(q, 3) * 1.3;
-    c.strokeStyle = ["rgba(255,176,64,", "rgba(255,122,42,", "rgba(255,240,176,", "rgba(255,90,138,"][q % 4] + (0.12 + hash(q, 4) * 0.34).toFixed(3) + ")";
+    c.strokeStyle = ["rgba(255,176,64,", "rgba(255,122,42,", "rgba(255,240,176,", "rgba(255,84,30,"][q % 4] + (0.12 + hash(q, 4) * 0.34).toFixed(3) + ")";
     c.lineWidth = 0.8 + hash(q, 5) * 5;
     c.beginPath();
     for (let i = 0; i <= 16; i++) {
@@ -29,10 +30,10 @@ export function paintSwallowBox(c: Ctx): void {
     }
     c.stroke();
   }
-  neonRing(c, m, m, R + 4, 5, [255, 176, 64], 1);
+  neonRing(c, m, m, R + 4, 5, [255, 206, 110], 1);
   neonRing(c, m, m, R + 24, 2, [255, 122, 42], 0.6);
   additive(c, false);
-  c.fillStyle = "#000000";
+  c.fillStyle = "#0A0301";
   c.beginPath();
   c.arc(m, m, R, 0, TAU);
   c.fill();

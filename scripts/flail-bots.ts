@@ -28,14 +28,19 @@ export interface Pilot {
   noise: number;
   /** Goes after mines with ships near. */
   mines: number;
+  /** Swings back the other way once this share of the ball's turns is used (over 1: only once it has gone cold). */
+  turn: number;
+  /** How fast it flies round to a plate's back, as a share of `go` (0.55 when absent). */
+  slide?: number;
   /** Sends the target only every so many ticks (the search's: a shorter log). */
   every?: number;
 }
 
 export const SKILLS: Readonly<Record<"careless" | "good" | "great", Pilot>> = {
-  careless: { c: 12, lead: 0.8, go: 2.2, want: 70, keep: 60, push: 1, dir: 1, crowd: 0, look: 30, noise: 0.75, mines: 0 },
-  good: { c: 15, lead: 1.0, go: 2.2, want: 86, keep: 66, push: 1.2, dir: 1, crowd: 0.4, look: 16, noise: 0.32, mines: 0 },
-  great: { c: 19, lead: 1.25, go: 3.2, want: 92, keep: 80, push: 1.8, dir: 1, crowd: 1, look: 8, noise: 0.1, mines: 0.5 },
+  careless: { c: 12, lead: 0.8, go: 2.2, want: 70, keep: 60, push: 1, dir: 1, crowd: 0, look: 30, noise: 0.75, mines: 0, turn: 1.25 },
+  good: { c: 38, lead: 1.4, go: 4.2, want: 88, keep: 92, push: 2, dir: 1, crowd: 0.9, look: 20, noise: 0.4, mines: 0, turn: 0.95, slide: 0.8 },
+  // The best steady style found over a few hundred: 200 ms between looks, a shaky aim, nothing planned.
+  great: { c: 42.36, lead: 1.49, go: 4.83, want: 85.14, keep: 98.25, push: 2.2, dir: 1, crowd: 1.3, look: 12, noise: 0.15, mines: 0.6, turn: 0.88, slide: 1.09 },
 };
 
 export type Rnd = () => number;
@@ -59,8 +64,11 @@ export interface Mind {
   seen: number;
   lastX: number;
   lastY: number;
+  /** Which way round it is swinging now (0: the pilot's own way), and since when it has been cold. */
+  way: number;
+  chill: number;
 }
-export const mindOf = (s: FlailState): Mind => ({ cx: s.sx / 256, cy: s.sy / 256, target: 0, seen: -99, lastX: s.tx, lastY: s.ty });
+export const mindOf = (s: FlailState): Mind => ({ cx: s.sx / 256, cy: s.sy / 256, target: 0, seen: -99, lastX: s.tx, lastY: s.ty, way: 0, chill: 0 });
 
 /** One tick of play: the target the thumb sends, or null when it hasn't moved a whole pixel. */
 export function fly(s: FlailState, m: Mind, p: Pilot, r: Rnd): ArcadeInputEvent | null {
@@ -108,8 +116,8 @@ export function fly(s: FlailState, m: Mind, p: Pilot, r: Rnd): ArcadeInputEvent 
     if (plate) {
       // Slide round towards its back.
       const back = Math.sign(t.fx * dy - t.fy * dx) || 1;
-      mx += (-dy / d) * back * p.go * 0.55;
-      my += (dx / d) * back * p.go * 0.55;
+      mx += (-dy / d) * back * p.go * (p.slide ?? 0.55);
+      my += (dx / d) * back * p.go * (p.slide ?? 0.55);
     }
   }
   for (const q of s.enemies) {
@@ -144,7 +152,15 @@ export function fly(s: FlailState, m: Mind, p: Pilot, r: Rnd): ArcadeInputEvent 
   m.cx = clamp(m.cx + mx, 40, 350);
   m.cy = clamp(m.cy + my, 60, 690);
   const ph = Math.atan2(s.by / 256 - sy, s.bx / 256 - sx);
-  const a = ph + p.dir * p.lead + gauss(r) * p.noise;
+  if (!m.way) m.way = p.dir;
+  // Swing back before the ball goes cold, or a moment after it has.
+  const used = (s.wind * m.way) / (lv.turns * 65536);
+  m.chill = used >= 1 ? m.chill + 1 : 0;
+  if (p.turn <= 1 ? used >= p.turn : m.chill > (p.turn - 1) * 160) {
+    m.way = -m.way;
+    m.chill = 0;
+  }
+  const a = ph + m.way * p.lead + gauss(r) * p.noise;
   if (p.every && s.tick % p.every) return null;
   const g = flailClampTarget(Math.round(m.cx + Math.cos(a) * p.c), Math.round(m.cy + Math.sin(a) * p.c));
   if (g.x === m.lastX && g.y === m.lastY) return null;

@@ -1,5 +1,5 @@
 /** Written by docs/design/new-games-dec27/pack.py: flail's images in public/retro/flail/ and where each frame lies. Do not edit. */
-export const FLAIL_ART = {"kit": "8081fa2f", "boss": "bb1a6d40", "box": "32cf5bcb", "fire": "b0f90096", "sky": "9298fa47"} as const;
+export const FLAIL_ART = {"kit": "c2ed1de3", "boss": "872a2c36", "box": "abe20c1d", "fire": "b0f90096", "sky": "423c2b5c"} as const;
 
 /** Sprite pixels to a world pixel. */
 export const FLAIL_SPRITE_SCALE = 3;

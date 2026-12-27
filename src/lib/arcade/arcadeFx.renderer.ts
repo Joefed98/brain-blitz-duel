@@ -305,8 +305,8 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   // Touchdown (Retro, Dec 2026): pad-lamp gold on the pixel night.
   touchdown: { fill: "#FFD84A", outline: "#03021A" },
   // Swallow the Sun and Flail (Retro, Dec 2026): star gold on violet space, ember on blue.
-  swallow: { fill: "#FFE3A0", outline: "#070414" },
-  flail: { fill: "#FFC890", outline: "#04061A" },
+  swallow: { fill: "#FFE3A0", outline: "#1A0703" },
+  flail: { fill: "#FFC890", outline: "#120507" },
   // The Divide (Joulz, Dec 2026): pale gold on the smoked glass.
   divide: { fill: "#F6E2AB", outline: "#06080F" },
 };

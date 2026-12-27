@@ -76,7 +76,7 @@ import { OP_X_EARLY_MAX } from "../src/lib/arcade/outpostCrossing";
 import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
-import { FLAIL_LEVELS, FLAIL_WAVES } from "../src/lib/arcade/flail";
+import { FLAIL_LEVELS, FLAIL_SPARE, FLAIL_WAVES } from "../src/lib/arcade/flail";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -351,7 +351,7 @@ function expectations(): Record<string, Expect> {
     "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
     "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
     "flail.bowled-over": { say: [[1, 1]] }, // one swing
-    "flail.shields-up": { th: [[4, FLAIL_LEVELS.hard.shields]] },
+    "flail.shields-up": { say: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]], th: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]] }, // every one the score asks for
     // stormRev 3 (26 Dec 2026): the three storms.
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },

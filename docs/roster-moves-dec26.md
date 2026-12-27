@@ -216,3 +216,15 @@ lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is reco
 -  "ratingCategories": "74832b8c9b719dab812954ff28c5353e5b54db2e9f436b80d6fd39579f6b49f5"
 +  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
 ```
+
+## 7. Added to the practice only shelf (27 Dec 2026)
+
+Swallow the Sun and Flail (Retro) are new games that go live as practice only: both ids are in `PRACTICE_ONLY_TYPES` from their first
+day. They are in Practice with stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them, so
+every deal draws from the same games as before they were added. The shelf holds 5 games. Two playable games more take the star total from
+321 to 327 (`supabase/migrations/20261227130000_space_games_star_total.sql`). To deal one later, take its id off the list.
+
+```diff
+# scripts/roster-moves-check.ts
++ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
+```

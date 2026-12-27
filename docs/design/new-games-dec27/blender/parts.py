@@ -1,8 +1,8 @@
 """Ships, missiles, chain and guns shared by several games. Noses point down the screen."""
 from lib import *
 import bpy
-def dress(col):
-    return dict(st=mat("st", "#8d97b4", 1, .30, wear=.12), dk=mat("dk", "#2b3148", .9, .42, wear=.1), pt=mat("pt" + col, col, .55, .30, coat=.6, wear=.08), em=mat("em" + col, "#000000", 0, .4, col, 7), bk=mat("bk", "#0b0e18", .8, .5), wh=mat("wh", "#000000", 0, .4, "#ffffff", 6), gd=mat("gd", "#d9a441", 1, .26))
+def dress(col, lit=None):
+    return dict(st=mat("st", "#a59c9a", 1, .30, wear=.12), dk=mat("dk", "#33262a", .9, .42, wear=.1), pt=mat("pt" + col, col, .55, .30, coat=.6, wear=.08), em=mat("em" + (lit or col), "#000000", 0, .4, lit or col, 7), bk=mat("bk", "#120a0b", .8, .5), wh=mat("wh", "#000000", 0, .4, "#ffffff", 6), gd=mat("gd", "#d9a441", 1, .26))
 def barrel(g, x, y, L, r, m, glow=None):
     cyl((x, y, .3), (x, y - L, .3), r, m["dk"], g); cyl((x, y - L * .62, .3), (x, y - L * .74, .3), r * 1.35, m["st"], g); cyl((x, y - L, .3), (x, y - L - .28, .3), r * 1.5, m["st"], g); cyl((x, y - L - .20, .3), (x, y - L - .32, .3), r * .8, glow or m["bk"], g)
 def jet(g, x, y, r, m): cyl((x, y, 0), (x, y + r * 1.7, 0), r, m["dk"], g, r2=r * .8); torus(r * .8, r * .14, m["st"], (x, y + r * 1.7, 0), (math.pi / 2, 0, 0), g, 28, 8); cyl((x, y + r * 1.55, 0), (x, y + r * 1.66, 0), r * .68, m["em"], g)
@@ -44,5 +44,5 @@ def chain(a, b, m, n=None, w=.34, sag=0):
     a, b = Vector(a), Vector(b); L = (b - a).length; n = n or max(3, int(L / .72)); q = (b - a).to_track_quat("X", "Z")
     for i in range(n):
         t = (i + .5) / n; o = torus(w * .8, .11, m, a.lerp(b, t) + Vector((0, 0, 0)) + (q @ Vector((0, 1, 0))) * sag * math.sin(math.pi * t), n=24, k=8); o.scale = (1.5, 1, 1); o.rotation_mode = "QUATERNION"; from mathutils import Quaternion; o.rotation_quaternion = q @ Quaternion((1, 0, 0), .35 if i % 2 else 1.5)
-def studio(warm=(1, .86, .72), cool=(.45, .62, 1), k=1.0):
-    sun((.45, -.62, -.8), 3.2 * k, warm, .08); area((-26, 26, 16), (0, 5, 0), 22, 5200 * k, cool); area((28, -26, 14), (0, -8, 0), 18, 3000 * k, (.9, .35, .9))
+def studio(warm=(1, .92, .84), cool=(1, .46, .30), k=1.0):
+    sun((.45, -.62, -.8), 3.2 * k, warm, .08); area((-26, 26, 16), (0, 5, 0), 22, 5200 * k, cool); area((28, -26, 14), (0, -8, 0), 18, 3000 * k, (1, .22, .14))

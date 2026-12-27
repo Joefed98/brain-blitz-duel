@@ -1,6 +1,6 @@
 /**
  * The performance boxes of Flail and Swallow the Sun (Retro, Dec 2026), after the mockups Joe chose (PR 986): a spiked iron
- * ring let down on its chain, and the black hole itself with the light it has swallowed winding round it. The words lie the
+ * ring let down on its chain with its face still hot, and the black hole itself with the light it has swallowed winding round it. The words lie the
  * same way in both: the score, a row for each stored part, the result line, the one gold button. Every figure is
  * `usePerformanceBox()`'s; nothing here works one out.
  */
@@ -30,11 +30,11 @@ function Words({ box, step, top, width, colour }: { box: PerformanceBox; step: n
           <span className="whitespace-nowrap" style={{ fontSize: 15, fontWeight: 600 }}>{part.name}</span>
           <span className="whitespace-nowrap tabular-nums" style={{ fontSize: part.shown === null ? 14 : 18, fontWeight: 750, color: colour }}>
             {part.text}
-            {part.shown !== null && part.max ? <small style={{ fontSize: 12, fontWeight: 600, color: "#A9B3CF" }}> of {part.max}</small> : null}
+            {part.shown !== null && part.max ? <small style={{ fontSize: 12, fontWeight: 600, color: "#D2BEB2" }}> of {part.max}</small> : null}
           </span>
         </div>
       ))}
-      <div className="flex items-center justify-center text-center" style={{ height: 34, fontSize: 14, fontWeight: 650, lineHeight: 1.1, color: "#EEF2FF", ...settle(step >= 6, still, "none", 220) }}>
+      <div className="flex items-center justify-center text-center" style={{ height: 34, fontSize: 14, fontWeight: 650, lineHeight: 1.1, color: "#FFF4EA", ...settle(step >= 6, still, "none", 220) }}>
         <FitText px={14}>{line}</FitText>
       </div>
       <button
@@ -61,7 +61,7 @@ function Behind({ on, still }: { on: boolean; still: boolean }) {
     if (high > 0.5 && high < 80) setFoot({ host, high });
   }, []);
   const blur = arcadeReducedEffects() ? undefined : "blur(5px)";
-  const look: CSSProperties = { background: "rgba(4,4,16,0.5)", backdropFilter: blur, WebkitBackdropFilter: blur, opacity: on ? 1 : 0, ...(still ? {} : { transition: "opacity 320ms ease-out" }) };
+  const look: CSSProperties = { background: "rgba(16,4,2,0.5)", backdropFilter: blur, WebkitBackdropFilter: blur, opacity: on ? 1 : 0, ...(still ? {} : { transition: "opacity 320ms ease-out" }) };
   return (
     <>
       <div ref={node} aria-hidden="true" className="pointer-events-none absolute inset-0" style={look} />
@@ -81,9 +81,9 @@ function Chain() {
         const edge = i % 2 === 0;
         return (
           <g key={i} fill="none">
-            <ellipse cx={24} cy={y} rx={edge ? 1.6 : 18} ry={edge ? 32 : 29} stroke="#1B2140" strokeWidth={4} />
-            <ellipse cx={24} cy={y} rx={edge ? 1.6 : 18} ry={edge ? 32 : 29} stroke="#7F8BB5" strokeWidth={2.4} />
-            <ellipse cx={23.4} cy={y - 0.6} rx={edge ? 1 : 18} ry={edge ? 31 : 29} stroke="#C9D3F2" strokeWidth={0.9} />
+            <ellipse cx={24} cy={y} rx={edge ? 1.6 : 18} ry={edge ? 32 : 29} stroke="#1A0B0B" strokeWidth={4} />
+            <ellipse cx={24} cy={y} rx={edge ? 1.6 : 18} ry={edge ? 32 : 29} stroke="#8F7F7A" strokeWidth={2.4} />
+            <ellipse cx={23.4} cy={y - 0.6} rx={edge ? 1 : 18} ry={edge ? 31 : 29} stroke="#EDE0D8" strokeWidth={0.9} />
           </g>
         );
       })}
@@ -118,11 +118,11 @@ export function FlailBox() {
           <Chain />
           {/* The picture is 432 × 540 px with the ring's middle at (216, 322). */}
           <img src={`/retro/flail/box.webp?v=${FLAIL_ART.box}`} alt="" aria-hidden="true" draggable={false} className="pointer-events-none absolute block" style={{ left: FACE / 2 - 216, top: FACE / 2 - 322, width: 432, height: 540, maxWidth: "none" }} />
-          <span aria-hidden="true" className="pointer-events-none absolute inset-0 block rounded-full" style={{ background: "rgba(9,11,21,0.86)" }} />
+          <span aria-hidden="true" className="pointer-events-none absolute inset-0 block rounded-full" style={{ background: "radial-gradient(circle at 50% 42%, rgba(46,10,12,0.92), rgba(16,4,5,0.94) 72%)" }} />
         </>
       }
     >
-      <Words box={box} step={step} top={6} width={236} colour="#FFC890" />
+      <Words box={box} step={step} top={6} width={236} colour="#FFB48C" />
     </Ring>
   );
 }
@@ -151,7 +151,7 @@ export function SwallowBox() {
       from="scale(0.4)"
       art={<canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute block" style={{ left: off, top: off, width: SWALLOW_BOX_ART, height: SWALLOW_BOX_ART, maxWidth: "none" }} />}
     >
-      <Words box={box} step={step} top={14} width={212} colour="#FFF0C0" />
+      <Words box={box} step={step} top={14} width={212} colour="#FFE08A" />
     </Ring>
   );
 }

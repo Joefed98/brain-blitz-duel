@@ -10,6 +10,9 @@
  * than you, peeled down and eaten, is a skim, and skims are the only way to be big enough in time. The sun is one, and
  * touching it while it is the bigger ends the run.
  *
+ * It pays to travel: a bigger world's rim is SWALLOW_RIM parts, each good for one pass. Flying round over fresh rim peels at the
+ * full rate; hanging still beside it, or going back over rim already used, peels at a quarter of it.
+ *
  *   Easy: a small sun, a wide band to skim in, gentle bumps.
  *   Normal: you evaporate all the time, and the sun must be skimmed.
  *   Hard: the big worlds come in pairs that swing round each other, so a skim has to be timed; a narrower band.
@@ -25,7 +28,7 @@ import type { Level } from "@/lib/levels/levels";
 import { ARCADE_INPUT_DRAG, inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdLine, stdPart, stdScore, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
-import { icos, isin } from "./trig";
+import { iatan2, icos, isin } from "./trig";
 
 export const SWALLOW_REV = 1;
 
@@ -48,6 +51,18 @@ const FLOOR_TICKS = 480;
 const INV_TICKS = 55;
 /** What a world gives when it goes in whole (×1/100 of its area); peeled off it first, all of it crosses. */
 export const SWALLOW_FEED = 35;
+
+/** A world's rim, in this many parts; a part peels at the full rate once. */
+export const SWALLOW_RIM = 24;
+const RIM_ARC = Math.trunc(65536 / SWALLOW_RIM);
+/** Over used rim, or hanging still: the full rate over this. */
+export const SWALLOW_HOVER = 4;
+/** A skim counts once this many parts of the rim have been flown over (an eighth of the way round). */
+export const SWALLOW_SKIM_PARTS = 3;
+/** Slower than its top speed over this and the hole is hanging still. */
+const TRAVEL = 3;
+/** How long a fresh part lasts: its arc at the top speed × 1024 ÷ this. */
+const RIM_PACE = 614;
 
 /** The camera's zoom ×4096 for a hole of radius 0, 4, 8 … 112 px (24 ÷ r^0.86, held to 0.42…3); a hole's speed is 2.05 screen px a tick, so it follows the same table. */
 const ZOOM: readonly number[] = [12288, 12288, 12288, 11600, 9058, 7476, 6391, 5598, 4990, 4510, 4119, 3795, 3521, 3287, 3084, 2906, 2750, 2610, 2485, 2372, 2269, 2176, 2091, 2012, 1940, 1873, 1811, 1753, 1720];
@@ -91,10 +106,10 @@ export interface SwallowLevel {
   rings: boolean;
 }
 export const SWALLOW_LEVELS: Readonly<Record<Level, SwallowLevel>> = {
-  easy: { band: 700, strip: 1100, ladder: 92, move: 60, tear: 640, sun: 112, fade: 200, pairs: [], flares: false, rings: true },
-  normal: { band: 480, strip: 860, ladder: 103, move: 105, tear: 520, sun: 150, fade: 800, pairs: [], flares: false, rings: false },
-  hard: { band: 450, strip: 850, ladder: 103, move: 120, tear: 480, sun: 150, fade: 800, pairs: [3, 5], flares: false, rings: false },
-  expert: { band: 390, strip: 830, ladder: 104, move: 130, tear: 500, sun: 154, fade: 800, pairs: [1, 3, 5], flares: true, rings: false },
+  easy: { band: 700, strip: 700, ladder: 130, move: 60, tear: 640, sun: 112, fade: 400, pairs: [], flares: false, rings: true },
+  normal: { band: 480, strip: 950, ladder: 103, move: 105, tear: 520, sun: 150, fade: 800, pairs: [], flares: false, rings: false },
+  hard: { band: 450, strip: 950, ladder: 103, move: 120, tear: 480, sun: 150, fade: 800, pairs: [3, 5], flares: false, rings: false },
+  expert: { band: 430, strip: 1000, ladder: 104, move: 130, tear: 600, sun: 154, fade: 600, pairs: [1, 3, 5], flares: true, rings: false },
 };
 export function swallowLevelOf(level?: Level | null): Level {
   return level && level in SWALLOW_LEVELS ? level : "normal";
@@ -277,11 +292,17 @@ export interface SwallowState {
   px: readonly number[];
   py: readonly number[];
   mark: readonly number[];
+  /** Each world's used rim: bit k for the part of it from k ÷ SWALLOW_RIM of a turn. */
+  rim: readonly number[];
+  /** Ticks of the full rate left from the last fresh part, and the world it is on (−1: none). */
+  fresh: number;
+  freshOn: number;
   eaten: number;
   skims: number;
   bumps: number;
-  /** The world being skimmed this tick (−1: none). */
+  /** The world being skimmed this tick (−1: none), and whether at the full rate. */
   skimming: number;
+  full: 0 | 1;
   /** 0 playing, 1 the sun eaten, 2 gone (burned, torn or faded), 3 out of time. */
   ended: 0 | 1 | 2 | 3;
   cause: number;
@@ -295,8 +316,8 @@ export function swallowInit(seed: number, level?: Level | null): SwallowState {
   const r = SWALLOW_START_R * FP;
   return {
     rev: SWALLOW_REV, plan, tick: 0, acted: 0, ax: 0, ay: 0, x: plan.startX, y: plan.startY, vx: 0, vy: 0, mass: r * r, r, inv: 0,
-    size: plan.bodies.map((b) => b.r * b.r), px: plan.bodies.map(() => 0), py: plan.bodies.map(() => 0), mark: plan.bodies.map(() => 0),
-    eaten: 0, skims: 0, bumps: 0, skimming: -1, ended: 0, cause: 0, zoom: 10650, events: [],
+    size: plan.bodies.map((b) => b.r * b.r), px: plan.bodies.map(() => 0), py: plan.bodies.map(() => 0), mark: plan.bodies.map(() => 0), rim: plan.bodies.map(() => 0), fresh: 0, freshOn: -1,
+    eaten: 0, skims: 0, bumps: 0, skimming: -1, full: 0, ended: 0, cause: 0, zoom: 10650, events: [],
   };
 }
 
@@ -309,6 +330,14 @@ export function swallowAt(s: SwallowState, i: number, tick = s.tick): { x: numbe
   if (!b.or) return { x: b.hx, y: b.hy };
   const a = (b.oa + b.os * tick) & 65535;
   return { x: b.hx + div(b.or * icos(a), 16384) + s.px[i]!, y: b.hy + div(b.or * isin(a), 16384) + s.py[i]! };
+}
+/** The part of world `i`'s rim the hole is over, from the line between them. */
+export const swallowRimPart = (dx: number, dy: number): number => Math.trunc(iatan2(dy, dx) / RIM_ARC) % SWALLOW_RIM;
+/** How many parts of a rim are used. */
+export function rimUsed(rim: number): number {
+  let n = 0;
+  for (let b = rim; b; b &= b - 1) n++;
+  return n;
 }
 /** How far out a skim still peels (1/256 px from edge to edge). */
 export const swallowBand = (level: Level, r: number): number => div(r * SWALLOW_LEVELS[level].band, 1000) + 3 * FP;
@@ -323,7 +352,7 @@ export function swallowClampStick(x: number, y: number): { x: number; y: number 
 
 export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null): SwallowState {
   if (prev.ended) return prev;
-  const s: SwallowState = { ...prev, tick: prev.tick + 1, skimming: -1 };
+  const s: SwallowState = { ...prev, tick: prev.tick + 1, skimming: -1, full: 0 };
   const { plan } = s;
   const lv = SWALLOW_LEVELS[plan.level];
   const cutoff = s.tick - EVENT_KEEP;
@@ -365,6 +394,7 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
   let px = prev.px as number[];
   let py = prev.py as number[];
   let mark = prev.mark as number[];
+  let rim = prev.rim as number[];
   let own = false;
   const write = () => {
     if (own) return;
@@ -372,7 +402,10 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
     px = px.slice();
     py = py.slice();
     mark = mark.slice();
+    rim = rim.slice();
   };
+  const moving = len(s.vx, s.vy) * TRAVEL >= top;
+  if (s.fresh > 0) s.fresh--;
   const grow = (area: number) => {
     mass += area;
     r = isqrt(mass);
@@ -458,11 +491,21 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
     } else if (gap < band) {
       // The skim: a share of its area crosses over.
       // never faster than the hole can take in (so a giant is no quicker a meal than the next world up).
-      const q = Math.min(div(m * (sun ? Math.trunc(lv.strip / 3) : lv.strip), 100_000), div(mass * lv.strip * 14, 1_000_000));
+      const part = swallowRimPart(dx, dy);
+      if (moving && !((rim[i]! >> part) & 1)) {
+        write();
+        rim[i] = rim[i]! | (1 << part);
+        s.freshOn = i;
+        s.fresh = 1 + div(div(d * 402, SWALLOW_RIM * 64) * 1024, top * RIM_PACE);
+      }
+      const full = moving && s.freshOn === i && s.fresh > 0;
+      const most = Math.min(div(m * (sun ? Math.trunc(lv.strip / 3) : lv.strip), 100_000), div(mass * lv.strip * 14, 1_000_000));
+      const q = full ? most : div(most, SWALLOW_HOVER);
       size[i] = m - q;
       grow(q);
       s.skimming = i;
-      if (b.kind !== DUST && !(mark[i]! & 2)) {
+      s.full = full ? 1 : 0;
+      if (b.kind !== DUST && !(mark[i]! & 2) && rimUsed(rim[i]!) >= SWALLOW_SKIM_PARTS) {
         write();
         mark[i] = mark[i]! | 2;
       }
@@ -490,6 +533,7 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
   s.px = px;
   s.py = py;
   s.mark = mark;
+  s.rim = rim;
   s.mass = mass;
   s.r = r;
   if (!s.ended && s.tick >= SWALLOW_RUN_TICKS) {
@@ -501,14 +545,15 @@ export function swallowStep(prev: SwallowState, input: ArcadeInputEvent | null):
 
 /* ================================ Score ================================ */
 
-/** Worlds 80 + Skims 40 + The sun 50 + Speed 30 = 200. */
+/** Worlds 80 + Skims 40 + The sun 50 + Speed 30 = 200. Three worlds may be left behind at full marks: which three is the route. */
+export const SWALLOW_WORLDS = 34;
 export const SWALLOW_SKIMS = 6;
 export const SWALLOW_SPEED = { fullAt: 52 * 60, zeroAt: 72 * 60 } as const;
 export const SWALLOW_STD_SPEC: StdSpec = {
   field: "swallowRev",
   rev: SWALLOW_REV,
   parts: [
-    { key: "core", label: "Worlds", max: 80, of: 37, item: "world", how: "every world you eat counts the same" },
+    { key: "core", label: "Worlds", max: 80, of: SWALLOW_WORLDS, item: "world", how: `full at ${SWALLOW_WORLDS} of the 37 worlds, so three can be left behind` },
     { key: "skims", label: "Skims", max: 40, of: SWALLOW_SKIMS, item: "skim", how: `full at ${SWALLOW_SKIMS} worlds that were bigger than you, peeled down and eaten` },
     { key: "sun", label: "The sun", max: 50, of: 1, item: "sun", how: "all of it when you eat the sun" },
     { key: "speed", label: "Speed", max: 30, of: 1, item: "finish", how: `full when the sun is eaten in ${SWALLOW_SPEED.fullAt / 60} seconds` },
@@ -518,7 +563,7 @@ export function swallowStdParts(s: SwallowState): StdPart[] | null {
   if (!s || s.rev !== SWALLOW_REV) return null;
   const won = s.ended === 1;
   return [
-    stdPart(SWALLOW_STD_SPEC, "core", stdLine(80, s.eaten, s.plan.worlds), `${s.eaten} of ${s.plan.worlds}`),
+    stdPart(SWALLOW_STD_SPEC, "core", stdLine(80, Math.min(s.eaten, SWALLOW_WORLDS), SWALLOW_WORLDS), `${Math.min(s.eaten, SWALLOW_WORLDS)} of ${SWALLOW_WORLDS}`),
     stdPart(SWALLOW_STD_SPEC, "skims", stdLine(40, s.skims, SWALLOW_SKIMS), `${Math.min(s.skims, SWALLOW_SKIMS)} of ${SWALLOW_SKIMS}`),
     stdPart(SWALLOW_STD_SPEC, "sun", won ? 50 : 0, won ? "eaten" : "not eaten"),
     stdPart(SWALLOW_STD_SPEC, "speed", won ? stdSpeedInt(30, s.tick, SWALLOW_SPEED.fullAt, SWALLOW_SPEED.zeroAt) : 0, won ? `${Math.floor(s.tick / 6) / 10} s` : "not finished"),
@@ -539,7 +584,7 @@ export interface SwallowCheckpoint {
   checksum: number;
 }
 export function swallowChecksum(s: SwallowState): number {
-  return hashInts([s.tick, s.acted, s.ax, s.ay, s.x, s.y, s.vx, s.vy, s.r, s.inv, s.eaten, s.skims, s.bumps, s.ended, ...s.size.map(isqrt), ...s.px, ...s.py, ...s.mark]);
+  return hashInts([s.tick, s.acted, s.ax, s.ay, s.x, s.y, s.vx, s.vy, s.r, s.inv, s.eaten, s.skims, s.bumps, s.ended, ...s.size.map(isqrt), ...s.px, ...s.py, ...s.mark, ...s.rim, s.fresh, s.freshOn]);
 }
 export function swallowCheckpoint(s: SwallowState): SwallowCheckpoint {
   return { tick: s.tick, eaten: s.eaten, ended: s.ended, checksum: swallowChecksum(s) };

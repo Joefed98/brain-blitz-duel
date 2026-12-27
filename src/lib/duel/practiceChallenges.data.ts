@@ -548,7 +548,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Flail (27 Dec 2026): wrecked 130, big swings 30, shields 20, speed 20.
   ch("flail", "Wrecking ball", "Clear all six waves.", "C", "finish", false, all(f("cleared", "eq", 1))),
   ch("flail", "Bowled over", "Wreck six ships in one swing.", "C", "target", false, all(f("bestSwing", "gte", 6))),
-  ch("flail", "Shields up", "Clear Hard with every shield.", "H", "clean", false, all(f("cleared", "eq", 1), f("shields", "gte", 4))),
+  ch("flail", "Shields up", "Clear Hard with three shields left.", "H", "clean", false, all(f("cleared", "eq", 1), f("shields", "gte", 3))),
 
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +

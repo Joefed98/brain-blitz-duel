@@ -1,7 +1,8 @@
 /**
  * Swallow the Sun's picture (Retro, Dec 2026; display only), after the mockup Joe chose (PR 986): a black hole with its
  * bright rim and tilted disc in the middle of the screen, worlds lit by the sun, light streaming off whatever is being
- * skimmed. The worlds, the sun, the disc and the sky are pictures baked once from the mockup's own shader
+ * skimmed. The setting is its own (27 Dec 2026): a sky on fire in gold and orange, lit from wherever the sun lies, with the
+ * hole the one dark thing in it. The worlds, the sun, the disc and the sky are pictures baked once from the mockup's own shader
  * (docs/design/new-games-dec27/swallow_art.cjs), so a frame is a few dozen drawImage calls.
  *
  * Drawn = collides: the black disc is the hole's radius and a world's edge is its radius. The rim, the disc of light and
@@ -17,16 +18,16 @@ import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { hudInWorld } from "./hudPlacement";
 import { additive, clamp, clamp01, dash, easeIn, easeInOut, easeOut, glow, hash, lerp, linear, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
-import { dotRow, edgeFlush, keptLayer, neonRing, paintStars, preloadSpaceArt, spaceImage, spaceLabel, sparks } from "./spaceArt.renderer";
+import { dotRow, edgeFlush, hudShade, keptLayer, neonRing, paintDust, preloadSpaceArt, spaceImage, spaceLabel, sparks } from "./spaceArt.renderer";
 import {
-  CAUSE_SUN, DUST, flareAngle, FLARE_HALF, FLARE_LEN, SUN, swallowAt, swallowGameFor, SWALLOW_EDGE, SWALLOW_FLARES, SWALLOW_H, SWALLOW_LEVELS, SWALLOW_SKIMS, SWALLOW_STICK, SWALLOW_W, type SwallowKind, type SwallowState,
+  CAUSE_SUN, DUST, flareAngle, FLARE_HALF, FLARE_LEN, SUN, swallowAt, swallowGameFor, SWALLOW_EDGE, SWALLOW_FLARES, SWALLOW_H, SWALLOW_LEVELS, SWALLOW_RIM, SWALLOW_SKIMS, SWALLOW_STICK, SWALLOW_W, SWALLOW_WORLDS, type SwallowKind, type SwallowState,
 } from "./swallow";
 import { SWALLOW_CELLS } from "./swallowArt.data";
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { Level } from "@/lib/levels/levels";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 
-export const SWALLOW_BG = "#070414";
+export const SWALLOW_BG = "#1A0703";
 export const SWALLOW_FINISH_MS = { win: 3600, loss: 2800 } as const;
 
 /** The disc's lean and how flat it is seen (the mockup's). */
@@ -41,10 +42,11 @@ const SUN_REACH = 1.02;
 
 const GOLD: Rgb = [255, 201, 74];
 const EMBER: Rgb = [255, 138, 42];
-const HOT: Rgb = [255, 90, 60];
+const HOT: Rgb = [255, 72, 48];
+const SHADE: Rgb = [16, 4, 2];
 /** The light that streams off each kind of world, and a plain colour for it before its picture has come. */
-const STREAM: Readonly<Record<SwallowKind, Rgb>> = { 0: [200, 208, 255], 1: [216, 208, 255], 2: [95, 216, 255], 3: [255, 176, 96], 4: [224, 112, 255], 5: [255, 208, 96] };
-const PLAIN: Readonly<Record<SwallowKind, string>> = { 0: "#8F96B4", 1: "#A9A3B8", 2: "#2C8FC4", 3: "#C97B3E", 4: "#8A3FB4", 5: "#FFB52E" };
+const STREAM: Readonly<Record<SwallowKind, Rgb>> = { 0: [255, 226, 170], 1: [255, 238, 214], 2: [150, 240, 220], 3: [255, 214, 150], 4: [255, 122, 76], 5: [255, 208, 96] };
+const PLAIN: Readonly<Record<SwallowKind, string>> = { 0: "#C9A46A", 1: "#CFC3B4", 2: "#2E9A92", 3: "#CDA878", 4: "#A32A22", 5: "#FFB52E" };
 
 /** The play area as the picture is laid out: `k` screen px to a view px, `w` × `h` view px showing (390 × 730 at the least). */
 export function swallowFit(width: number, height: number): { k: number; w: number; h: number } {
@@ -57,9 +59,9 @@ export function swallowFit(width: number, height: number): { k: number; w: numbe
 const skyLayer = keptLayer();
 const NEAR_TILE = 260;
 const NEAR_SLIDE = 0.16;
-const NEAR_STARS = Array.from({ length: 40 }, (_, i) => {
+const NEAR_DUST = Array.from({ length: 40 }, (_, i) => {
   const lit = hash(32, i * 3 + 2);
-  return { x: hash(32, i * 3) * NEAR_TILE, y: hash(32, i * 3 + 1) * NEAR_TILE, d: 0.7 + lit * lit * 1.1, colour: `rgba(205,215,255,${(0.2 + 0.7 * lit ** 3).toFixed(2)})` };
+  return { x: hash(32, i * 3) * NEAR_TILE, y: hash(32, i * 3 + 1) * NEAR_TILE, d: 0.7 + lit * lit * 1.1, colour: `rgba(255,226,160,${(0.2 + 0.7 * lit ** 3).toFixed(2)})` };
 });
 
 /** The baked sky covers 468 × 936 view px or more; the hole's place in the world slides it, slowly, behind everything. `h` is down to
@@ -70,15 +72,15 @@ function paintSky(c: Ctx, k: number, w: number, h: number, x: number, y: number)
   const wide = Math.max(468, w + 40);
   const sx = -(wide - w) / 2 - clamp(x / SWALLOW_EDGE, -1, 1) * ((wide - w) / 2);
   const sy = -(tall - h) / 2 - clamp(y / SWALLOW_EDGE, -1, 1) * ((tall - h) / 2);
-  // The sky and its far stars are one kept layer, laid down pixel for pixel: scaling the picture every frame was half the cost.
+  // The sky and its far dust are one kept layer, laid down pixel for pixel: scaling the picture every frame was half the cost.
   const ratio = Math.min(3, k * arcadeCanvasRatio());
   const paint = (g: Ctx): void => {
     if (sky) g.drawImage(sky, 0, 0, wide, tall);
     else {
-      g.fillStyle = linear(g, 0, 0, wide, tall, [[0, "#0A1230"], [0.5, "#1A0B3C"], [1, "#2A0E4A"]]);
+      g.fillStyle = linear(g, 0, 0, wide, tall, [[0, "#2A0A04"], [0.5, "#8A3206"], [1, "#3A0E04"]]);
       g.fillRect(0, 0, wide, tall);
     }
-    paintStars(g, wide, tall, Math.round((wide * tall) / 750), 31, 0);
+    paintDust(g, wide, tall, Math.round((wide * tall) / 900), 31, [255, 214, 140]);
   };
   const layer = k ? skyLayer("sky", wide, tall, ratio, paint) : null;
   if (layer) c.drawImage(layer, Math.round(sx * ratio) / ratio, Math.round(sy * ratio) / ratio, layer.width / ratio, layer.height / ratio);
@@ -88,13 +90,30 @@ function paintSky(c: Ctx, k: number, w: number, h: number, x: number, y: number)
     paint(c);
     c.restore();
   }
-  // The nearer stars slide faster.
+  // The nearer dust slides faster.
   const ox = ((((-x * NEAR_SLIDE) % NEAR_TILE) + NEAR_TILE) % NEAR_TILE) - NEAR_TILE;
   const oy = ((((-y * NEAR_SLIDE) % NEAR_TILE) + NEAR_TILE) % NEAR_TILE) - NEAR_TILE;
-  for (const star of NEAR_STARS) {
+  for (const star of NEAR_DUST) {
     c.fillStyle = star.colour;
     for (let py = oy + star.y; py < h; py += NEAR_TILE) for (let px = ox + star.x; px < w; px += NEAR_TILE) c.fillRect(px, py, star.d, star.d);
   }
+}
+
+/** The star lights the scene: gold off the sky all round where it lies, or in from the screen's edge on that side while it is away. */
+function drawStarlight(c: Ctx, w: number, h: number, sx: number, sy: number, a: number): void {
+  if (a <= 0) return;
+  const cx = w / 2;
+  const cy = h / 2;
+  const far = Math.hypot(sx - cx, sy - cy);
+  const reach = Math.hypot(w, h) * 0.56;
+  const k = far > reach ? reach / far : 1;
+  const x = cx + (sx - cx) * k;
+  const y = cy + (sy - cy) * k;
+  const near = 1 - clamp01((far - reach) / 1400) * 0.45;
+  additive(c, true);
+  glow(c, x, y, h * 0.95, [255, 106, 26], 0.5 * a * near);
+  glow(c, x, y, h * 0.5, [255, 176, 108], 0.42 * a * near);
+  additive(c, false);
 }
 
 /* ============================== Bodies ============================== */
@@ -161,7 +180,7 @@ function drawDisc(c: Ctx, x: number, y: number, r: number, spin: number, near: b
     c.rotate(spin);
     c.drawImage(image, -d, -d, d * 2, d * 2);
   } else {
-    c.strokeStyle = "rgba(255,176,70,0.8)";
+    c.strokeStyle = "rgba(255,206,120,0.85)";
     c.lineWidth = r * 0.7;
     c.beginPath();
     c.arc(0, 0, r * 1.8, 0, TAU);
@@ -175,9 +194,10 @@ export function drawHole(c: Ctx, x: number, y: number, r: number, spin: number, 
   if (r <= 0.2) return;
   const was = c.globalAlpha;
   c.globalAlpha = was * a;
+  // It drinks the light round it, so its disc and rim burn against the dark.
+  glow(c, x, y, r * 5.2, SHADE, 0.86);
   additive(c, true);
-  glow(c, x, y, r * (6.4 + heat), EMBER, 0.34 + heat * 0.16);
-  glow(c, x, y, r * 3.4, [255, 90, 190], 0.16 + heat * 0.06);
+  glow(c, x, y, r * (6.4 + heat), EMBER, 0.2 + heat * 0.2);
   additive(c, false);
   drawDisc(c, x, y, r, spin, false, 0.8 - heat * 0.12);
   c.fillStyle = "#000000";
@@ -193,7 +213,7 @@ export function drawHole(c: Ctx, x: number, y: number, r: number, spin: number, 
     const d = r * RIM_REACH;
     c.drawImage(rim, -d, -d, d * 2, d * 2);
     c.restore();
-  } else neonRing(c, x, y, r * 1.08, Math.max(1, r * 0.09), [255, 190, 90], 1);
+  } else neonRing(c, x, y, r * 1.08, Math.max(1, r * 0.09), [255, 206, 120], 1);
   additive(c, false);
   drawDisc(c, x, y, r, spin, true, 0.85 - heat * 0.22);
   c.globalAlpha = was;
@@ -228,6 +248,33 @@ function drawStream(c: Ctx, x: number, y: number, r: number, hx: number, hy: num
     c.stroke();
     c.strokeStyle = `rgba(255,244,220,${(0.34 * a * beat).toFixed(3)})`;
     c.lineWidth = 1.1 * wide;
+    c.stroke();
+  }
+}
+
+/**
+ * A bigger world's rim, just inside its edge: what is still fresh burns bright, what has been peeled is dark. Fresh rim peels
+ * at the full rate as you fly round it, so this is the way to go.
+ */
+function drawRim(c: Ctx, x: number, y: number, r: number, used: number, a: number): void {
+  const wide = clamp(r * 0.07, 2, 4.5);
+  const at = r - wide / 2;
+  const part = TAU / SWALLOW_RIM;
+  const gap = Math.min(0.05, 1.2 / r);
+  c.lineCap = "butt";
+  for (const fresh of [false, true]) {
+    c.beginPath();
+    let any = false;
+    for (let i = 0; i < SWALLOW_RIM; i++) {
+      if ((((used >> i) & 1) === 0) !== fresh) continue;
+      const from = i * part + gap;
+      c.moveTo(x + Math.cos(from) * at, y + Math.sin(from) * at);
+      c.arc(x, y, at, from, (i + 1) * part - gap);
+      any = true;
+    }
+    if (!any) continue;
+    c.strokeStyle = fresh ? `rgba(255,232,150,${(0.95 * a).toFixed(2)})` : `rgba(28,8,4,${(0.86 * a).toFixed(2)})`;
+    c.lineWidth = wide;
     c.stroke();
   }
 }
@@ -307,15 +354,22 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
   /** Everything but the counters. Painted again, cut to size, on the strip under the play canvas, so nothing ends at a line. */
   const world = (c: Ctx, under: boolean) => {
     paintSky(c, k, w, foot, hx, hy);
+    // Its light goes in with it: after the win the sky is dark but for what winds round the hole.
+    const out = won ? easeInOut(span(end, 0.05, 0.45)) : 0;
+    drawStarlight(c, w, foot, X(0), Y(0), 1 - out);
+    if (out > 0) {
+      c.fillStyle = `rgba(18,4,2,${(0.72 * out).toFixed(3)})`;
+      c.fillRect(0, 0, w, foot);
+    }
     c.save();
     if (kick) c.translate(kick.x, kick.y);
 
     // The edge of the world, where the hole can go no further.
     const edge = SWALLOW_EDGE * z;
-    const out = Math.hypot(hx, hy) * z;
-    if (edge - out < Math.max(w, h)) {
+    const from = Math.hypot(hx, hy) * z;
+    if (edge - from < Math.max(w, h)) {
       dash(c, [3, 9]);
-      c.strokeStyle = "rgba(150,140,255,0.4)";
+      c.strokeStyle = "rgba(255,236,190,0.6)";
       c.lineWidth = 1.4;
       c.beginPath();
       c.arc(X(0), Y(0), edge + R, 0, TAU);
@@ -362,10 +416,16 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
           for (let f = 0; f < SWALLOW_FLARES; f++) drawFlare(c, q.x, q.y, a + (f * TAU) / 2, q.r, z, t);
         }
       }
+      if (b.kind !== SUN && b.kind !== DUST) glow(c, q.x, q.y, q.r * 1.5 + 5, SHADE, 0.75);
       const inside = (s.mark[q.i]! & 1) === 1;
       const light = b.kind === SUN ? t * 0.06 : b.kind === DUST ? 0 : Math.atan2(Y(0) - q.y, X(0) - q.x);
       drawWorld(c, b.kind, b.hue, q.x, q.y, q.r, light, inside && !s.ended ? clamp01(1 - (Math.hypot(q.x - cx, q.y - cy) - R * 0.6) / Math.max(1, R + q.r)) : 0, to);
-      if (lv.rings && !s.ended && b.kind !== DUST && q.r >= R) neonRing(c, q.x, q.y, q.r + 1.5, 1.3, HOT, 0.8);
+      if (lv.rings && !s.ended && b.kind !== DUST && q.r >= R) neonRing(c, q.x, q.y, q.r + 1.5, 1.3, HOT, 0.9);
+      // The rim shows once the hole is near enough to use it, and for as long as any of it is used.
+      if (!s.ended && b.kind !== DUST && q.r >= R) {
+        const near = 1 - clamp01((Math.hypot(q.x - cx, q.y - cy) - q.r - R * 2.2) / (R * 1.6));
+        if (near > 0.02) drawRim(c, q.x, q.y, q.r, s.rim[q.i]!, near);
+      }
     }
 
     // Light off what is being skimmed, and off what is small enough to go in.
@@ -376,8 +436,8 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
         if (b.kind === DUST) continue;
         const gap = Math.hypot(q.x - cx, q.y - cy) - q.r - R;
         if (q.i === s.skimming) {
-          drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, 1.35, low);
-          glow(c, q.x + (cx - q.x) * (q.r / Math.max(1, q.r + R + gap)), q.y + (cy - q.y) * (q.r / Math.max(1, q.r + R + gap)), Math.max(12, R * 0.9), STREAM[b.kind], 0.75);
+          drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, s.full ? 1.6 : 0.5, low);
+          glow(c, q.x + (cx - q.x) * (q.r / Math.max(1, q.r + R + gap)), q.y + (cy - q.y) * (q.r / Math.max(1, q.r + R + gap)), Math.max(12, R * 0.9), STREAM[b.kind], s.full ? 0.9 : 0.25);
         } else if (q.r < R && gap < R * 1.5 && !low) drawStream(c, q.x, q.y, q.r, cx, cy, R, STREAM[b.kind], t, 0.45 * (1 - clamp01(gap / (R * 1.5))), true);
       }
       additive(c, false);
@@ -387,7 +447,7 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
     // Torn: it flickers for as long as nothing can tear it again.
     const blink = !still && !s.ended && s.inv > 0 && Math.floor(s.inv / 5) % 2 === 1 ? 0.45 : 1;
     if (gone) drawLoss(c, s, cx, cy, R, end, spin, X(0), Y(0), (Math.sqrt(s.size[0]!) / 256) * z);
-    else drawHole(c, cx, cy, grown, spin, feeding ? 1 : finishing, blink);
+    else drawHole(c, cx, cy, grown, spin, feeding ? (s.full ? 1 : 0.35) : finishing, blink);
 
     if (!s.ended && !under) drawMoments(c, s, X, Y, z, cx, cy, R, still);
     c.restore();
@@ -418,6 +478,8 @@ function jolt(s: SwallowState): { x: number; y: number } | null {
 }
 
 function drawMoments(c: Ctx, s: SwallowState, X: (v: number) => number, Y: (v: number) => number, z: number, cx: number, cy: number, R: number, still: boolean): void {
+  // Hanging beside the first world: say how a skim is flown.
+  if (s.skims === 0 && s.skimming >= 0 && !s.full && s.plan.bodies[s.skimming]?.kind !== DUST) spaceLabel(c, "Fly round it", cx, cy + Math.max(44, R * 1.9) + 14, 16, "#FFF0C8");
   for (const e of s.events) {
     const age = s.tick - e.t;
     if (age < 0) continue;
@@ -436,7 +498,7 @@ function drawMoments(c: Ctx, s: SwallowState, X: (v: number) => number, Y: (v: n
     } else if ((e.k === "tear" || e.k === "burn") && age < 30) {
       additive(c, true);
       glow(c, X(e.x), Y(e.y), Math.max(40, (e.r / 256) * z * 3), HOT, 0.8 * (1 - age / 30));
-      sparks(c, X(e.x), Y(e.y), 26, 130, (age + 1) / 31, e.t, ["#FFD27A", "#FF8A3A", "#FF4F7A"], 1.8);
+      sparks(c, X(e.x), Y(e.y), 26, 130, (age + 1) / 31, e.t, ["#FFD27A", "#FF8A3A", "#FFFFFF"], 1.8);
       additive(c, false);
     }
   }
@@ -456,25 +518,29 @@ function drawWay(c: Ctx, s: SwallowState, w: number, h: number, cx: number, cy: 
   c.save();
   c.translate(x, y);
   c.rotate(a);
-  c.fillStyle = "#FFC94A";
+  c.fillStyle = "#FFF0B8";
+  c.strokeStyle = "rgba(30,8,2,0.9)";
+  c.lineWidth = 3;
+  c.lineJoin = "round";
   c.beginPath();
   c.moveTo(8, 0);
   c.lineTo(-4, -7);
   c.lineTo(-1, 0);
   c.lineTo(-4, 7);
   c.closePath();
+  c.stroke();
   c.fill();
   c.restore();
 }
 
 function drawStick(c: Ctx, s: SwallowState, h: number): void {
   if (stick) {
-    c.strokeStyle = "rgba(214,206,255,0.4)";
+    c.strokeStyle = "rgba(255,240,206,0.5)";
     c.lineWidth = 1.6;
     c.beginPath();
     c.arc(stick.x, stick.y, SWALLOW_STICK, 0, TAU);
     c.stroke();
-    c.fillStyle = "rgba(214,206,255,0.32)";
+    c.fillStyle = "rgba(255,240,206,0.36)";
     c.beginPath();
     c.arc(stick.x + s.ax, stick.y + s.ay, 15, 0, TAU);
     c.fill();
@@ -483,7 +549,8 @@ function drawStick(c: Ctx, s: SwallowState, h: number): void {
 }
 
 function drawHud(c: Ctx, s: SwallowState, w: number): void {
-  dotRow(c, w - 14, 20, s.eaten, s.plan.worlds, GOLD);
+  hudShade(c, w);
+  dotRow(c, w - 14, 20, Math.min(s.eaten, SWALLOW_WORLDS), SWALLOW_WORLDS, [255, 224, 130]);
   // The skims: a small ringed world for each of the six that count.
   for (let i = 0; i < SWALLOW_SKIMS; i++) {
     const x = 18 + i * 17;
@@ -493,11 +560,11 @@ function drawHud(c: Ctx, s: SwallowState, w: number): void {
       glow(c, x, 20, 13, EMBER, 0.6);
       additive(c, false);
     }
-    c.fillStyle = on ? "#FFC94A" : "rgba(120,135,180,0.4)";
+    c.fillStyle = on ? "#FFC94A" : "rgba(40,14,6,0.6)";
     c.beginPath();
     c.arc(x, 20, 3, 0, TAU);
     c.fill();
-    c.strokeStyle = on ? "#FFE3A0" : "rgba(150,165,205,0.55)";
+    c.strokeStyle = on ? "#FFE3A0" : "rgba(255,226,180,0.6)";
     c.lineWidth = 1.2;
     c.beginPath();
     if (typeof c.ellipse === "function") c.ellipse(x, 20, 6.6, 2.4, TILT, 0, TAU);
@@ -507,12 +574,12 @@ function drawHud(c: Ctx, s: SwallowState, w: number): void {
 
 /* ============================== The finishes ============================== */
 
-/** The sun is in: two jets break out along the hole's axis and the light of a whole system winds round it. */
+/** The sun is in: two white-gold jets break out along the hole's axis and the light of a whole system winds round it. */
 function drawWin(c: Ctx, x: number, y: number, r: number, end: number, t: number, low: boolean): void {
   additive(c, true);
-  // The whole sky catches its light.
+  // What is left of its light, close in.
   const lit = easeOut(span(end, 0.1, 0.5));
-  glow(c, x - 60, y + 20, 330, [255, 70, 200], 0.34 * lit);
+  glow(c, x - 60, y + 20, 330, [255, 60, 20], 0.42 * lit);
   glow(c, x + 110, y + 40, 300, EMBER, 0.42 * lit);
   const jets = easeOut(span(end, 0.3, 0.55));
   if (jets > 0) {
@@ -527,7 +594,7 @@ function drawWin(c: Ctx, x: number, y: number, r: number, end: number, t: number
         const p = q / (sheets - 1);
         const wide = r * lerp(1.02, 0.16, p);
         const a = (p > 0.55 ? 0.3 : 0.055 + p * 0.12) * (low ? 1.9 : 1);
-        c.fillStyle = linear(c, 0, r * 0.6, 0, r * 0.6 + long, [[0, `rgba(${p > 0.55 ? "255,255,255" : "150,205,255"},${a.toFixed(3)})`], [0.5, `rgba(150,205,255,${(a * 0.6).toFixed(3)})`], [1, "rgba(110,170,255,0)"]]);
+        c.fillStyle = linear(c, 0, r * 0.6, 0, r * 0.6 + long, [[0, `rgba(${p > 0.55 ? "255,255,255" : "255,214,130"},${a.toFixed(3)})`], [0.5, `rgba(255,196,96,${(a * 0.6).toFixed(3)})`], [1, "rgba(255,140,40,0)"]]);
         c.beginPath();
         c.moveTo(-wide * 0.35, r * 0.5);
         c.lineTo(wide * 0.35, r * 0.5);
@@ -584,7 +651,7 @@ function drawLoss(c: Ctx, s: SwallowState, x: number, y: number, r: number, end:
       const a0 = a + side * (1.05 + hash(q, 21));
       const long = (60 + hash(q, 22) * 260) * k;
       const bend = (hash(q, 23) - 0.5) * 1.5;
-      c.strokeStyle = ["rgba(255,210,122,", "rgba(255,138,58,", "rgba(255,79,122,", "rgba(192,144,255,"][q % 4] + ((0.18 + hash(q, 24) * 0.4) * fade).toFixed(3) + ")";
+      c.strokeStyle = ["rgba(255,210,122,", "rgba(255,138,58,", "rgba(255,70,40,", "rgba(255,244,214,"][q % 4] + ((0.18 + hash(q, 24) * 0.4) * fade).toFixed(3) + ")";
       c.lineWidth = 0.7 + hash(q, 25) * 2.2;
       c.beginPath();
       for (let i = 0; i <= 8; i++) {
@@ -598,7 +665,7 @@ function drawLoss(c: Ctx, s: SwallowState, x: number, y: number, r: number, end:
     }
     sparks(c, bx, by, 50, 230, clamp(0.12 + end * 0.6, 0.01, 0.7), 5, ["#FFE0B0"], 1.7, a + 1, a + 5.2);
   } else {
-    sparks(c, x, y, 60, 210, clamp(end * 1.1, 0.01, 0.62), 9, ["#FFD27A", "#FF8A3A", "#C090FF", "#FF5A8A"], 1.8);
+    sparks(c, x, y, 60, 210, clamp(end * 1.1, 0.01, 0.62), 9, ["#FFD27A", "#FF8A3A", "#FFFFFF", "#FF5A3A"], 1.8);
     glow(c, x, y, 150, EMBER, 0.6 * (1 - end * 0.5));
     neonRing(c, x, y, r + easeOut(span(end, 0.6, 1)) * 120, 2, [255, 160, 90], span(end, 0.6, 0.66) * (1 - span(end, 0.7, 1) * 0.6));
   }
@@ -612,6 +679,7 @@ export function swallowScene(c: CanvasRenderingContext2D, view: ArenaSceneView):
   c.save();
   c.translate(view.left, view.top);
   paintSky(c, 0, view.right - view.left, view.bottom - view.top, 0, 0);
+  drawStarlight(c, view.right - view.left, view.bottom - view.top, (view.right - view.left) / 2, 0, 0.6);
   c.restore();
 }
 
@@ -644,7 +712,7 @@ export function swallowPlayGame(level?: Level | null): ArcadeGame<SwallowState, 
 
 /* ============================== The reveal's run picture ============================== */
 
-export const SWALLOW_RUN_COLOURS = { path: "#FFC94A", skim: "#FFE3A0", missed: "#7C86AE", torn: "#FF5A6E" } as const;
+export const SWALLOW_RUN_COLOURS = { path: "#FFC94A", skim: "#FFF3D0", missed: "#9A7C62", torn: "#FF4A3A" } as const;
 export interface SwallowRunPictureData {
   path: readonly (readonly [number, number, number])[];
   marks: readonly { x: number; y: number; r: number; kind: number; eaten: boolean; skimmed: boolean }[];
@@ -657,7 +725,7 @@ export function drawSwallowRunPicture(c: Ctx, d: SwallowRunPictureData, size: { 
   c.save();
   c.fillStyle = SWALLOW_BG;
   c.fillRect(0, 0, w, h);
-  c.globalAlpha = 0.75;
+  c.globalAlpha = 0.7;
   paintSky(c, 0, w, h, 0, 0);
   c.globalAlpha = 1;
   const k = Math.min(w, h) / 2 / 1010;
@@ -669,7 +737,7 @@ export function drawSwallowRunPicture(c: Ctx, d: SwallowRunPictureData, size: { 
     if (kind === SUN) drawCorona(c, 0, 0, r, 0, d.sun ? 0.5 : 1);
     drawWorld(c, kind, Math.round(Math.abs(m.x)), m.x * k, m.y * k, r, Math.atan2(-m.y, -m.x));
     c.globalAlpha = 1;
-    if (m.skimmed) neonRing(c, m.x * k, m.y * k, r + 3, 1.3, [255, 227, 160], 0.95);
+    if (m.skimmed) neonRing(c, m.x * k, m.y * k, r + 3, 1.3, [255, 243, 208], 0.95);
   }
   c.lineCap = "round";
   c.lineJoin = "round";

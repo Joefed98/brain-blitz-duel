@@ -1,5 +1,6 @@
 /** Swallow the Sun's skill table: three scripted players over `deals` deals a level (a tool). bun scripts/swallow-skill.ts [deals] [level] */
-import { swallowGameFor, SWALLOW_LEVELS, swallowStdParts, type SwallowState } from "../src/lib/arcade/swallow";
+import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { DUST, SUN, SWALLOW_LEVELS, swallowAt, swallowBand, swallowClampStick, swallowGameFor, swallowStdParts, type SwallowState } from "../src/lib/arcade/swallow";
 import type { Level } from "../src/lib/levels/levels";
 import { HUNTERS, hunt, mindOf, rndOf, type Hunter } from "./swallow-bots";
 
@@ -9,6 +10,43 @@ export function playSwallow(seed: number, level: Level, p: Hunter, salt: number)
   const m = mindOf();
   const r = rndOf(salt);
   while (!s.ended) s = g.step(s, hunt(s, m, p, r));
+  return s;
+}
+/**
+ * The lazy player Codex found in the sketch: straight to the best world near it, and beside a bigger one it stops in the band and
+ * hangs there until that is the smaller. swallow-check holds its score down.
+ */
+export function hoverSwallow(seed: number, level: Level): SwallowState {
+  const g = swallowGameFor(level);
+  let s = g.init(seed);
+  let lean = { x: 0, y: 0 };
+  while (!s.ended) {
+    let e: ArcadeInputEvent | null = null;
+    if (s.tick % 6 === 0) {
+      let best = -1;
+      let to = { x: 0, y: 0 };
+      s.plan.bodies.forEach((b, i) => {
+        if (!s.size[i]) return;
+        const br = Math.sqrt(s.size[i]!);
+        if ((b.kind === DUST && br > s.r) || br > s.r * 1.9 || (b.kind === SUN && s.eaten < 33 && s.tick < 2600)) return;
+        const at = swallowAt(s, i);
+        const [dx, dy] = [at.x - s.x, at.y - s.y];
+        const d = Math.max(1, Math.hypot(dx, dy));
+        const worth = ((b.kind === DUST ? 0.05 : 1) * (br * br + s.r * s.r * 0.4)) / (Math.max(1, d - s.r - br) + s.r);
+        if (worth <= best) return;
+        best = worth;
+        const off = swallowBand(level, s.r) * 0.55;
+        const more = br >= s.r ? d - (s.r + br + off) : d * 9;
+        to = br >= s.r && Math.abs(more) < off * 0.4 ? { x: 0, y: 0 } : { x: (dx / d) * more, y: (dy / d) * more };
+      });
+      const now = swallowClampStick(Math.trunc(to.x / 16), Math.trunc(to.y / 16));
+      if (now.x !== lean.x || now.y !== lean.y) {
+        lean = now;
+        e = { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: lean.x, b: lean.y, c: 0, d: 0 };
+      }
+    }
+    s = g.step(s, e);
+  }
   return s;
 }
 if (import.meta.main) {
