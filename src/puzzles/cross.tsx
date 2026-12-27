@@ -263,6 +263,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeArenaSlot portraitFill={isCrossDockRev(data.crossRev)} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={isCrossCargoRev(data.crossRev) ? spacewalkSides(crossArenaScene) : crossArenaScene}>
       <div
         ref={wrap}
+        data-fill-slot={isCrossDockRev(data.crossRev) ? "" : undefined}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         style={NO_SCROLL_STYLE}
       >

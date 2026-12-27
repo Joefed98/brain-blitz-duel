@@ -1081,6 +1081,9 @@ const profileUi = () =>
   root = await render(el(result({ outcome: "lost", myGames: 0, theirGames: 1, ending: { kind: "forfeit", leaverNames: [], youLeft: true }, rematchUntil: null, friend: false })));
   check(text("[data-rated-ending='you-left']") === "You left the match. It counts as a loss.", "forfeit result, the player who left (when they return): 'You left the match. It counts as a loss.'");
   root.unmount();
+  root = await render(el(result({ outcome: "lost", myGames: 0, theirGames: 1, ending: { kind: "forfeit", leaverNames: [], youLeft: true, youDropped: true }, rematchUntil: null, friend: false })));
+  check(text("[data-rated-ending='you-dropped']") === "Your connection was gone too long. It counts as a loss.", "forfeit result, the player who never pressed Leave: 'Your connection was gone too long. It counts as a loss.'");
+  root.unmount();
   root = await render(el(result({ ending: null })));
   check(!$("[data-rated-ending]"), "a match played out: no leaving line");
   root.unmount();

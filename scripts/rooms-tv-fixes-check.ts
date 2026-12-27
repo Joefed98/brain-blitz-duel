@@ -169,7 +169,7 @@ function check(ok: boolean, label: string): void {
   const gone = standings([player(1, 0), player(2, 60_000), player(3, 0)], results, 1);
   check(JSON.stringify(here.map((r) => [r.slot, r.position])) === JSON.stringify(gone.map((r) => [r.slot, r.position])), "F10: a gone player keeps their place (standings read no presence)");
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
-  check(/return slot !== mySlot && !!p && goneAtEnd\(p, now\);/.test(route), "F10: phones mark gone players on the final screens, never their own row");
+  check(/return slot !== mySlot && !!p && goneAtEnd\(p, seenAt\);/.test(route), "F10: phones mark gone players on the final screens, never their own row");
   check(/goneSlot\(r\.slot\) \? \{ \.\.\.r, status: "inactive" as const \} : r/.test(route) && /opponentLeft=\{goneSlot\(opponentSlot\)\}/.test(route), "F10: the podium's rows and the two-player final carry the mark");
   const podium = readFileSync("src/components/duel/Podium.tsx", "utf8");
   check(/left: r\.status === "inactive"/.test(podium), "F10: the podium's top cards carry the mark");
