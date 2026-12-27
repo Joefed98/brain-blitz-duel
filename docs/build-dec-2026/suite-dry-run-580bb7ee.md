@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `580bb7ee`. Quick (normal) depth, one part at a time, each part as CI runs it (`bun .github/ci/run-shard.ts <part>`, which calls `scripts/run-checks.ts --json` with the lines of `.github/ci/shards.ts`).
 
-**Progress: 8 of 53 parts complete. So far 386 check entries: 228 pass, 153 fail, 5 timeout.**
+**Progress: 8 of 53 parts complete. So far 387 check entries: 229 pass, 153 fail, 5 timeout.**
 
 ## This pass
 
@@ -16,7 +16,7 @@ The head has since moved again, to `8bbfab94`. This pass stays on `580bb7ee`, so
 
 ## Early answer
 
-Of 385 entries re-run so far, 158 fail or time out and 227 pass. All the earlier failures and new checks have re-run; the other parts are running now, in order, and their checks passed on `cc1efa80`. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
+Of 386 entries re-run so far, 158 fail or time out and 228 pass. All the earlier failures and new checks have re-run; the other parts are running now, in order, and their checks passed on `cc1efa80`. Fission's play controls no longer sit 16px above the bottom (`arcade-device-bottom-check` 3 of 8). Roofbound shows a 3 row black strip at the bottom at 390x844 (`arcade-fill-check` 3 of 3).
 
 
 ## Failures and timeouts
@@ -438,7 +438,7 @@ Of 385 entries re-run so far, 158 fail or time out and 227 pass. All the earlier
 | number-levels-ladder-check.ts@1/3 | pass | 59.4 s |
 | daily-tournaments-play-check.ts@2/4 | pass | 22.1 s |
 
-### e (24 of 116 run, 24 entries, 4.6 min)
+### e (25 of 116 run, 25 entries, 4.7 min)
 
 | Check | Result | Time |
 | --- | --- | --- |
@@ -448,6 +448,7 @@ Of 385 entries re-run so far, 158 fail or time out and 227 pass. All the earlier
 | accounts-check.ts | pass | 8.1 s |
 | security-trials-check.ts | pass | 3.6 s |
 | final-hold-check.ts | pass | 5.0 s |
+| customise-looks-db-check.ts | pass | 6.8 s |
 | badges-check.ts | pass | 11.4 s |
 | cosmetics-withdrawn-check.ts | pass | 5.0 s |
 | plus-check.ts | fail | 6.3 s |
