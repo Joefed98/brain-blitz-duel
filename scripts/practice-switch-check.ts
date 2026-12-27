@@ -99,7 +99,8 @@ const BRIEF: Record<string, string[]> = {
   // Pyramid and Golf Solitaire joined on 2 Nov 2026; Muggins registered but practice only (Joe's decision). Pyramid shown
   // as Thirteen and Golf Solitaire retired to practice on 3 Nov 2026 (the Cards & Board batch).
   // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic.
-  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands", "Rummy Rush"],
+  // 27 Dec 2026 (pre-approved: follows from adding the games): Hit Me here and One Bolt in Action.
+  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands", "Rummy Rush", "Hit Me"],
   // Strategy split from Action on 1 Nov 2026 (Coral Pop, Gemstone, Ball Tracker, Tilt, Rainbow Bridge, High Rise moved).
   // Ricochet back from retirement as the ninja wall-climb (ricoRev 2, 1 Nov 2026), and Bastion back in rooms (bastionRev 2), in Action.
   // Ricochet is shown as Moon Climb since 3 Nov 2026 (ricoRev 3), and Bastion as Iron Wall.
@@ -107,7 +108,7 @@ const BRIEF: Record<string, string[]> = {
   // Orbit moved from Retro to Action on 3 Nov 2026 (Joe's audit); Jaywalk is shown as Spacewalk.
   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
   // Night Shift (Dec 2026) and The Reactor (reactorRev 1, 19 Dec 2026) join Action.
-  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "Vertigo", "Swerve"],
+  action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit", "Night Shift", "Vertigo", "Swerve", "One Bolt"],
   // Circuit Duel joined Strategy on 18 Dec 2026.
   // Outpost joined Strategy on 19 Dec 2026.
   strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Outpost"],
