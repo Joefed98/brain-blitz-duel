@@ -13,6 +13,7 @@
  *   bun scripts/flail-check.ts
  */
 import { ARMOUR, BOSS, CHARGE, CHARGER, DRONE, FLAIL_BALL_MAX, FLAIL_BALL_R, FLAIL_BOUNDS, FLAIL_CHAIN, FLAIL_KILL, FLAIL_LEVELS, FLAIL_R, FLAIL_SHIP_MAX, FLAIL_SHIP_R, FLAIL_SWING_TICKS, FLAIL_SWINGS, FLAIL_TWIN_TICKS, FLAIL_UNWIND, FLAIL_WARY, FLAIL_WAVE_TICKS, flailChecksum, flailClampTarget, flailCold, flailGameFor, flailHot, flailInit, flailPlan, flailStdParts, flailStep, GUARD, HURT_BALL, HURT_CHARGER, HURT_TOUCH, MINE, TWIN, type FlailEnemy, type FlailKind, type FlailState } from "../src/lib/arcade/flail";
+import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { encodeFlailRun, flailDealOf, replayFlailRun } from "../src/lib/duel/flail";
 import { generateFlail } from "../src/lib/duel/flail.server";
 import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
@@ -246,4 +247,5 @@ for (const level of LEVELS) {
   const cleared = runs.filter((s) => s.ended === 1).length;
   ok(top >= 3 && cleared >= 36, `a real thumb: slow looks and a shaky aim, no planning, it clears ${cleared} of 60 Normal runs and reaches 200 on ${top}`);
 }
+ok(isPlayable("flail") && !isDealt("flail") && !isRanked("flail"), "Flail is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 finish("flail-check");

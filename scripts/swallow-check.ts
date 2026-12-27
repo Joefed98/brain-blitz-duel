@@ -11,6 +11,7 @@
  */
 import { CAUSE_FADED, CAUSE_SUN, CAUSE_TORN, DUST, FLARE_LEN, flareAngle, MOON, ROCK, SUN, SWALLOW_EDGE, SWALLOW_HOVER, SWALLOW_LADDER, SWALLOW_LEVELS, SWALLOW_SKIM_PARTS, SWALLOW_STICK, SWALLOW_WORLDS, rimUsed, swallowAt, swallowBand, swallowChecksum, swallowClampStick, swallowGameFor, swallowInit, swallowPlan, swallowSpeed, swallowStdParts, swallowStep, type SwallowBody, type SwallowState } from "../src/lib/arcade/swallow";
 import { icos, isin } from "../src/lib/arcade/trig";
+import { isDealt, isPlayable, isRanked } from "../src/lib/duel/catalogue";
 import { encodeSwallowRun, replaySwallowRun, swallowDealOf } from "../src/lib/duel/swallow";
 import { generateSwallow } from "../src/lib/duel/swallow.server";
 import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
@@ -181,4 +182,5 @@ for (const level of LEVELS) {
   const suns = runs.filter((s) => s.ended === 1).length;
   ok(mean <= HOVER_MOST && suns <= 5 && skims < 4, `lazy ${level}: stopping beside every bigger world averages ${mean.toFixed(0)} of 200 (at most ${HOVER_MOST}), ${skims.toFixed(1)} skims, the sun in ${suns} of ${runs.length}`);
 }
+ok(isPlayable("swallow") && !isDealt("swallow") && !isRanked("swallow"), "Swallow the Sun is in Practice, and never dealt in rooms, the Daily, tournaments or Ranked");
 finish("swallow-check");
