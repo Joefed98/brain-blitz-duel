@@ -1340,7 +1340,8 @@ export type PublicSettleOutcome =
   | { state: "playing" }
   | { state: "settled"; result: PublicSettlement }
   | { state: "missing" }
-  | { state: "aborted"; leavers: PhoneLeaver[] };
+  /** `youDropped`: the caller is one of its leavers and never pressed Leave. Said to nobody else. */
+  | { state: "aborted"; leavers: PhoneLeaver[]; youDropped?: true };
 
 /**
  * The account ids stored inside a settlement, as the match's own rows name them now (E11, 26 Dec 2026). A deleted
@@ -1358,18 +1359,20 @@ async function nowNamed(client: Db, matchId: string, result: Pick<RatedSettlemen
   return (id) => moved.get(id) ?? id;
 }
 
-/** Whether a match this player lost by leaving went to their connection: never said when it can't be read. */
+/** Whether a match this player lost, or cancelled, by going was their connection's doing: never said when it can't be read. */
 async function viewerDropped(client: Db, matchId: string, viewerId: string): Promise<boolean> {
   const [rows, match] = await Promise.all([readMatchPlayers(client, matchId), readRatedMatch(client, matchId)]);
   const me = (rows.data ?? []).find((p) => p.user_id === viewerId);
   return !!me && !!match.data && droppedOut(match.data, me);
 }
 
-/** `viewerId`: who asked. Their own Joules are what the pass credited them, not what the match pays (rewards.server.ts). */
-export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, viewerId?: string): Promise<PublicSettleOutcome> {
+/** `matchId`: which match, for an abort (it carries no result to say). `viewerId`: who asked. Their own Joules are what the pass credited them, not what the match pays (rewards.server.ts). */
+export async function publicSettleOutcome(client: Db, outcome: SettleOutcome, viewerId?: string, matchId?: string): Promise<PublicSettleOutcome> {
   if (outcome.state === "aborted") {
     const ids = await toPublic(client, outcome.leavers.map((l) => l.userId));
-    return { state: "aborted", leavers: phoneLeavers(outcome.leavers, ids) };
+    const mine = viewerId ? outcome.leavers.find((l) => l.userId === viewerId) : undefined;
+    const dropped = !!mine && !!matchId && (await viewerDropped(client, matchId, mine.userId));
+    return { state: "aborted", leavers: phoneLeavers(outcome.leavers, ids), ...(dropped ? { youDropped: true as const } : {}) };
   }
   if (outcome.state !== "settled") return outcome;
   const { players, recorded, placings, ending, ratings, ...rest } = outcome.result;

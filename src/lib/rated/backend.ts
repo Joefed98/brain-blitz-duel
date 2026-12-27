@@ -259,8 +259,8 @@ export interface RatedAborted {
   format: RatedFormat;
   /** The players who left, by name (W3b's leavers, other than you). */
   leaverNames: string[];
-  /** You were the one who left (no new search for you). */
-  youLeft: boolean;
+  /** You were the one who left (no new search for you): "dropped" when you never pressed Leave and your connection went. */
+  youLeft: boolean | "dropped";
 }
 
 export function isAborted(r: RatedResult | RatedAborted | null): r is RatedAborted {

@@ -30,7 +30,9 @@ got through lost a 1v1. Now any call about the match or its room that the server
 
 A player who never pressed Leave reads "Your connection was gone too long. It counts as a loss." One who pressed Leave still
 reads "You left the match. It counts as a loss." Their opponent isn't told which it was. It is worked out when a player
-asks, from the Leave time each match has always kept, so nothing new is stored and older matches read right too. The notice for a match cancelled before it began ("you left before it started") is unchanged.
+asks, from the Leave time each match has always kept, so nothing new is stored and older matches read right too.
+A match cancelled before its first game goes the same way: "Match cancelled: your connection was gone too long. No rating
+change." for a player who never pressed Leave, "Match cancelled: you left before it started. No rating change." for one who did.
 
 Added to `scripts/rated-screens-check.tsx`; the old line stays:
 
