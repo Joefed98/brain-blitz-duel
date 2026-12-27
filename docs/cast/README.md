@@ -56,6 +56,7 @@ Joe settled the other five on 27 December 2026 (`20261227140000_cast_shop_and_pa
 
 - The two rewards that stood on those levels moved down one: 100 coins to level 29, the Neon Skyline card art to 59. The migration moves a claim already made with its reward, so nothing is offered twice and the character is still there to claim.
 - The Shop's three are on the Characters shelf every day. They are not in the daily four: an eighth Legendary there would take each one up to 31 days to return, past the four weeks `shop-check` holds.
+- Bank's gleam is bright on the Squad page. In play it is colour alone, at the Captain's own brightness (rule 2 above), so it hardly shows on his dark armour.
 - Buying, claiming and equipping go through the economy's own functions, so there is no new economy reason.
 - The Squad page says each one's way (`CHARACTER_ROUTES` in `src/lib/squad/squad.ts`; `cast-check` holds it to the catalogue and the pass) and opens it. A player the Shop and pass are not open to yet reads "coming soon".
 
