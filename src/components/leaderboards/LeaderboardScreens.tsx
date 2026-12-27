@@ -81,6 +81,18 @@ function Notice({ text }: { text: string }) {
   );
 }
 
+/** A board that couldn't be read: why, and the button that asks again (27 Dec 2026). */
+function BoardFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <div className="cp-board-failed">
+      <Notice text={text} />
+      <Button variant="secondary" size={44} onClick={onRetry} data-board-retry>
+        Try again
+      </Button>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ the board picker (phase 2 step 3) */
 
 /** Each main board's art-kit icon; the categories take their colour dot. */
@@ -203,6 +215,7 @@ export function RatingBoardsScreen({
   const [page, setPage] = useState<RatingBoardPage | null>(null);
   const [rows, setRows] = useState<BoardRow[]>([]);
   const [failed, setFailed] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [more, setMore] = useState(false);
   const [openCard, openRow, closeCard] = useOpenCard();
   const ask = useRef(0);
@@ -236,7 +249,7 @@ export function RatingBoardsScreen({
       setPage(a.page);
       setRows(a.page.rows);
     });
-  }, [board, scope, period, isAccount, view]);
+  }, [board, scope, period, isAccount, view, again]);
 
   const loadMore = async () => {
     setMore(true);
@@ -355,7 +368,7 @@ export function RatingBoardsScreen({
           body="Save your progress to add friends and see where you stand among them."
         />
       ) : failed ? (
-        <Notice text={failed} />
+        <BoardFailed text={failed} onRetry={() => setAgain((n) => n + 1)} />
       ) : opened && around ? (
         <>
           <AroundList
@@ -497,6 +510,7 @@ export function CategoryBoards({
   const [category, setCategory] = useState<RatedCategory>(initial);
   const [page, setPage] = useState<RatingBoardPage | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const [openCard, openRow, closeCard] = useOpenCard();
   const ask = useRef(0);
   useEffect(() => {
@@ -510,7 +524,7 @@ export function CategoryBoards({
         if (a.ok) setPage({ ...a.page, rows: a.page.rows.slice(0, 5) });
         else setFailed(a.message);
       });
-  }, [category]);
+  }, [category, again]);
   return (
     <div className="lb-categories" data-category-boards={category}>
       <div className="lb-chips lb-chips-scroll" role="group" aria-label="Category" data-scroll-x>
@@ -531,7 +545,7 @@ export function CategoryBoards({
         {`Top ${CATEGORY_BOARD_LABEL[category]} players`}
       </p>
       {failed ? (
-        <Notice text={failed} />
+        <BoardFailed text={failed} onRetry={() => setAgain((n) => n + 1)} />
       ) : !page ? (
         <SkeletonPage label="Loading the board" rows={3} />
       ) : page.rows.length === 0 ? (
@@ -594,6 +608,7 @@ export function DailyBoardScreen({
   const [openCard, openRow, closeCard] = useOpenCard();
   const [winnersOpen, setWinnersOpen] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const [again, setAgain] = useState(0);
   const ask = useRef(0);
 
   const choose = (v: DailyView) => {
@@ -633,7 +648,7 @@ export function DailyBoardScreen({
       else setFailed(a.message);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, day, view, isAccount]);
+  }, [kind, day, view, isAccount, again]);
 
   const shown = view === "around" ? around : page;
   const me = shown?.me ?? null;
@@ -720,7 +735,7 @@ export function DailyBoardScreen({
           body="Save your progress to add friends and see where you stand among them."
         />
       ) : failed ? (
-        <Notice text={failed} />
+        <BoardFailed text={failed} onRetry={() => setAgain((n) => n + 1)} />
       ) : !shown ? (
         <SkeletonPage label="Loading the board" rows={6} />
       ) : !shown.exists ? (
