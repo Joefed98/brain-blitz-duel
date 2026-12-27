@@ -160,13 +160,13 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
-  // Swallow the Sun and Flail (27 Dec 2026): SWALLOW_FX and FLAIL_FX in their renderers.
-  fx("swallow", 0, "pop", "world-eaten", 10, "A world eaten"),
-  fx("swallow", 1, "streak", "world-skimmed", 50, "A bigger world skimmed and eaten"),
-  fx("swallow", 2, "clear", "sun-eaten", 90, "The sun swallowed", "finish"),
-  fx("flail", 0, "pop", "ship-wrecked", 10, "A ship wrecked"),
-  fx("flail", 1, "streak", "big-swing", 55, "Four or more wrecked in one swing"),
-  fx("flail", 2, "clear", "boss-down", 90, "The last wave cleared", "finish"),
+  // Swallow the Sun and Flail (27 Dec 2026): each draws its own successes, so its moments are its own counters (ownCounters).
+  own("swallow", "world-eaten", 10, "A world eaten"),
+  own("swallow", "world-skimmed", 50, "A bigger world skimmed and eaten"),
+  own("swallow", "sun-eaten", 90, "The sun swallowed", "finish"),
+  own("flail", "ship-wrecked", 10, "A ship wrecked"),
+  own("flail", "big-swing", 55, "Four or more wrecked in one swing"),
+  own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
   fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
@@ -451,6 +451,18 @@ export interface Counter {
 function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
   const row = (id: string) => rows.find((r) => r.id === id)!;
   switch (game) {
+    case "swallow":
+      return [
+        { row: row("world-eaten"), count: (s) => s.eaten, label: () => "WORLD EATEN" },
+        { row: row("world-skimmed"), count: (s) => s.skims, label: () => "SKIMMED!" },
+        { row: row("sun-eaten"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "SUN SWALLOWED!" },
+      ];
+    case "flail":
+      return [
+        { row: row("ship-wrecked"), count: (s) => s.killed, label: () => "WRECKED" },
+        { row: row("big-swing"), count: (s) => s.bigs, label: () => "BIG SWING!" },
+        { row: row("boss-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "BOSS DOWN!" },
+      ];
     case "whack":
       return [
         { row: row("bonks"), count: (s) => s.hits, every: 10, label: (_s, n) => `${n} BONKS` },

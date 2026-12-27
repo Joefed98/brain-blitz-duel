@@ -16,13 +16,13 @@ import { actionFoot, sceneBottom } from "./actionFoot.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { hudInWorld } from "./hudPlacement";
-import { additive, clamp, clamp01, dash, drawSprite, easeIn, easeInOut, easeOut, glow, hash, lerp, linear, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
-import { dotRow, edgeFlush, neonRing, paintStars, preloadSpaceArt, spaceImage, spaceLabel, sparks } from "./spaceArt.renderer";
+import { additive, clamp, clamp01, dash, easeIn, easeInOut, easeOut, glow, hash, lerp, linear, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
+import { dotRow, edgeFlush, keptLayer, neonRing, paintStars, preloadSpaceArt, spaceImage, spaceLabel, sparks } from "./spaceArt.renderer";
 import {
   CAUSE_SUN, DUST, flareAngle, FLARE_HALF, FLARE_LEN, SUN, swallowAt, swallowGameFor, SWALLOW_EDGE, SWALLOW_FLARES, SWALLOW_H, SWALLOW_LEVELS, SWALLOW_SKIMS, SWALLOW_STICK, SWALLOW_W, type SwallowKind, type SwallowState,
 } from "./swallow";
 import { SWALLOW_CELLS } from "./swallowArt.data";
-import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { Level } from "@/lib/levels/levels";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 
@@ -54,27 +54,46 @@ export function swallowFit(width: number, height: number): { k: number; w: numbe
 
 /* ============================== The sky ============================== */
 
-/** The baked sky covers 468 × 936 view px or more; the hole's place in the world slides it, slowly, behind everything. `h` is down to the screen's foot. */
-function paintSky(c: Ctx, w: number, h: number, x: number, y: number): void {
+const skyLayer = keptLayer();
+const NEAR_TILE = 260;
+const NEAR_SLIDE = 0.16;
+const NEAR_STARS = Array.from({ length: 40 }, (_, i) => {
+  const lit = hash(32, i * 3 + 2);
+  return { x: hash(32, i * 3) * NEAR_TILE, y: hash(32, i * 3 + 1) * NEAR_TILE, d: 0.7 + lit * lit * 1.1, colour: `rgba(205,215,255,${(0.2 + 0.7 * lit ** 3).toFixed(2)})` };
+});
+
+/** The baked sky covers 468 × 936 view px or more; the hole's place in the world slides it, slowly, behind everything. `h` is down to
+ * the screen's foot; `k` the play canvas's scale, or 0 for a picture painted once. */
+function paintSky(c: Ctx, k: number, w: number, h: number, x: number, y: number): void {
   const sky = spaceImage("swallow", "sky");
   const tall = Math.max(936, h + 60);
   const wide = Math.max(468, w + 40);
   const sx = -(wide - w) / 2 - clamp(x / SWALLOW_EDGE, -1, 1) * ((wide - w) / 2);
   const sy = -(tall - h) / 2 - clamp(y / SWALLOW_EDGE, -1, 1) * ((tall - h) / 2);
-  if (sky) c.drawImage(sky, sx, sy, wide, tall);
-  else {
-    c.fillStyle = linear(c, 0, 0, w, h, [[0, "#0A1230"], [0.5, "#1A0B3C"], [1, "#2A0E4A"]]);
-    c.fillRect(0, 0, w, h);
-  }
-  // Two sheets of stars, the nearer sliding faster.
-  for (let sheet = 0; sheet < 2; sheet++) {
-    const size = 260;
-    const slide = sheet ? 0.16 : 0.07;
-    const ox = ((((-x * slide) % size) + size) % size) - size;
-    const oy = ((((-y * slide) % size) + size) % size) - size;
-    for (let ty = oy; ty < h; ty += size) {
-      for (let tx = ox; tx < w; tx += size) drawSprite(c, `swallow-stars-${sheet}`, tx, ty, size, size, (g) => paintStars(g, size, size, sheet ? 40 : 90, 31 + sheet, 0));
+  // The sky and its far stars are one kept layer, laid down pixel for pixel: scaling the picture every frame was half the cost.
+  const ratio = Math.min(3, k * arcadeCanvasRatio());
+  const paint = (g: Ctx): void => {
+    if (sky) g.drawImage(sky, 0, 0, wide, tall);
+    else {
+      g.fillStyle = linear(g, 0, 0, wide, tall, [[0, "#0A1230"], [0.5, "#1A0B3C"], [1, "#2A0E4A"]]);
+      g.fillRect(0, 0, wide, tall);
     }
+    paintStars(g, wide, tall, Math.round((wide * tall) / 750), 31, 0);
+  };
+  const layer = k ? skyLayer("sky", wide, tall, ratio, paint) : null;
+  if (layer) c.drawImage(layer, Math.round(sx * ratio) / ratio, Math.round(sy * ratio) / ratio, layer.width / ratio, layer.height / ratio);
+  else {
+    c.save();
+    c.translate(sx, sy);
+    paint(c);
+    c.restore();
+  }
+  // The nearer stars slide faster.
+  const ox = ((((-x * NEAR_SLIDE) % NEAR_TILE) + NEAR_TILE) % NEAR_TILE) - NEAR_TILE;
+  const oy = ((((-y * NEAR_SLIDE) % NEAR_TILE) + NEAR_TILE) % NEAR_TILE) - NEAR_TILE;
+  for (const star of NEAR_STARS) {
+    c.fillStyle = star.colour;
+    for (let py = oy + star.y; py < h; py += NEAR_TILE) for (let px = ox + star.x; px < w; px += NEAR_TILE) c.fillRect(px, py, star.d, star.d);
   }
 }
 
@@ -287,7 +306,7 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
   const gone = s.ended === 2 || s.ended === 3;
   /** Everything but the counters. Painted again, cut to size, on the strip under the play canvas, so nothing ends at a line. */
   const world = (c: Ctx, under: boolean) => {
-    paintSky(c, w, foot, hx, hy);
+    paintSky(c, k, w, foot, hx, hy);
     c.save();
     if (kick) c.translate(kick.x, kick.y);
 
@@ -592,7 +611,7 @@ function drawLoss(c: Ctx, s: SwallowState, x: number, y: number, r: number, end:
 export function swallowScene(c: CanvasRenderingContext2D, view: ArenaSceneView): void {
   c.save();
   c.translate(view.left, view.top);
-  paintSky(c, view.right - view.left, view.bottom - view.top, 0, 0);
+  paintSky(c, 0, view.right - view.left, view.bottom - view.top, 0, 0);
   c.restore();
 }
 
@@ -639,7 +658,7 @@ export function drawSwallowRunPicture(c: Ctx, d: SwallowRunPictureData, size: { 
   c.fillStyle = SWALLOW_BG;
   c.fillRect(0, 0, w, h);
   c.globalAlpha = 0.75;
-  paintSky(c, w, h, 0, 0);
+  paintSky(c, 0, w, h, 0, 0);
   c.globalAlpha = 1;
   const k = Math.min(w, h) / 2 / 1010;
   c.translate(w / 2, h / 2);
