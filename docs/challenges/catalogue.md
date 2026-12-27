@@ -656,6 +656,14 @@ challenges never count. How the checks read a run:
 | Beacon hill | Enclose all three gold beacons. | Classic | Full set | `beacons` ≥ 3 |  | `divide.beacon-hill` |
 | Divide and conquer | Reach the land target on Expert. | Expert | Finish | `won` = 1 |  | `divide.divide-and-conquer` |
 
+#### One Bolt (`onebolt`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Short circuit | Blow up every hall. | Classic | Finish | `cleared` = 1 |  | `onebolt.short-circuit` |
+| First strike | Clear 4 halls with their first bolt. | Classic | Clean | `first` ≥ 4 |  | `onebolt.first-strike` |
+| Live wire | Blow up every hall on Expert. | Expert | Finish | `cleared` = 1 |  | `onebolt.live-wire` |
+
 #### The Reactor (`reactor`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -928,6 +936,14 @@ challenges never count. How the checks read a run:
 | Down and out | Go out with all seven cards combined. | Classic | Finish | `out` = 1, `melded` ≥ 7 |  | `rummy.down-and-out` |
 | Beat the deal | Go out within the deal’s par in turns. | Classic | Par | `out` = 1, `turns` ≤ `par` |  | `rummy.beat-the-deal` |
 | Melding mind | Go out within par on Hard. | Hard | Par | `out` = 1, `turns` ≤ `par` |  | `rummy.melding-mind` |
+
+#### Hit Me (`hitme`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Hold the table | Deal with every ship and keep all 3 lives. | Classic | Clean | `cleared` = 1, `lives` ≥ 3 |  | `hitme.hold-the-table` |
+| Card counter | Shoot down ships with 14 twenty-ones. | Classic | Max-out | line “Twenty-ones” = 50 of 50 |  | `hitme.card-counter` |
+| Last card standing | Deal with every ship on Expert. | Expert | Finish | `cleared` = 1 |  | `hitme.last-card-standing` |
 
 #### Coral Pop (`bubble`)
 

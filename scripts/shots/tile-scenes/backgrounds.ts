@@ -660,6 +660,15 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#0B1020"], [0.55, "#080B16"], [1, "#06080F"]]);
     cloud(c, T / 2, T * 0.7, 44, "#F2C75C", 0.12);
   }, { fade: 0.15, spot: 0.3 }),
+  // One Bolt (Action, 27 Dec 2026): the hall's night-blue floor with the bolt's gold on it.
+  onebolt: bg((c) => {
+    vgrad(c, [[0, "#142450"], [0.6, "#0B1432"], [1, "#060A18"]]);
+    cloud(c, T / 2, T * 0.4, 42, "#FFD45E", 0.12);
+  }, { fade: 0.15, spot: 0.3 }),
+  // Hit Me (Cards & Board, 27 Dec 2026): the sky over the card table.
+  hitme: bg((c) => {
+    vgrad(c, [[0, "#0A1A34"], [0.52, "#123A4A"], [0.56, "#0F5A41"], [1, "#0A4030"]]);
+  }, { fade: 0.15, spot: 0.3 }),
   rooftop: bg((c) => {
     vgrad(c, [[0, "#05050A"], [1, "#1B1530"]]);
     c.strokeStyle = "rgba(245,184,46,0.25)";

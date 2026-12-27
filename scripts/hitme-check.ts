@@ -1,0 +1,167 @@
+/**
+ * Hit Me (hitRev 1, 27 Dec 2026; docs/arcade-standard/hitme.md).
+ *
+ *  1. Every dealt seed is proved to exactly 200 through the phone's encode and the server replay: a sample of each
+ *     level's 120, all of them with CHECKS_FULL=1 (`bun scripts/dec27-deal.ts hitme --check` rebuilds the lists).
+ *  2. The same log replays to the same state; a broken, borrowed or empty log never scores 200.
+ *  3. The sim holds whole numbers only.
+ *  4. The deals: whole 52-card packs, no two ships ever overlapping in a lane, every ship landed before the buzzer.
+ *  5. The levels raise the skill: what each adds, and the scripted players' order on every level.
+ *  6. The rules: hand totals, what each total fires, 21 through everything, shields, busts and jams.
+ *  7. The controls: a flick's lane from the way it points, a tap is not a flick.
+ */
+import {
+  HITME_LEVELS, HM_EV, HM_JAM, HM_LANES, HM_LINE, HM_PACKS, HM_RUN_TICKS, HM_SWING_FROM, HM_TOP, hitmeAdvance, hitmeDeal, hitmeGameFor, hitmeInit, hitmeStep, hmLaneAt, hmPower, hmTotal, type HmShip, type HmState,
+} from "../src/lib/arcade/hitme";
+import { HITME_DEALS, hitmeDealSeed } from "../src/lib/duel/hitmeDeal.server";
+import { replayHitmeRun } from "../src/lib/duel/hitme";
+import { hitmeFlickLane } from "../src/puzzles/hitme";
+import { playAs, proveRun } from "./hitme-lib";
+
+/** The sim's units in a pixel. */
+const P = 256;
+let checks = 0;
+const failures: string[] = [];
+const ok = (cond: boolean, label: string) => {
+  checks++;
+  if (!cond) failures.push(label);
+};
+const LEVELS = ["easy", "normal", "hard", "expert"] as const;
+const FULL = process.env["CHECKS_FULL"] === "1";
+const median = (xs: number[]) => xs.sort((a, b) => a - b)[Math.trunc(xs.length / 2)]!;
+
+/* 1 and 2 */
+for (const level of LEVELS) {
+  const list = HITME_DEALS[level];
+  ok(list.length === 120 && new Set(list).size === 120, `${level}: 120 different seeds`);
+  ok(list.includes(hitmeDealSeed(123456789, level)), `${level}: a room deals a proved seed`);
+  let proved = 0;
+  for (let i = 0; i < list.length; i += FULL ? 1 : 12) {
+    const run = proveRun(list[i]!, level);
+    ok(!run.result.flagged && run.result.score === 200, `${level} seed ${list[i]}: 200 through the server replay (got ${run.result.score})`);
+    proved++;
+    if (i) continue;
+    ok(JSON.stringify(replayHitmeRun(list[i]!, run.raw, level).state) === JSON.stringify(run.result.state), `${level}: the same log replays to the same state`);
+    ok(replayHitmeRun(list[i]!, run.raw.slice(0, Math.trunc(run.raw.length / 2)), level).score < 200, `${level}: half a log never scores 200`);
+    ok(replayHitmeRun(list[1]!, run.raw, level).score < 200, `${level}: another deal's log never scores 200`);
+  }
+  console.log(`  ${level}: ${proved} of ${list.length} dealt seeds proved to 200`);
+}
+ok(replayHitmeRun(HITME_DEALS.normal[0]!, "", "normal").score === 0, "an empty answer scores 0");
+
+/* 3. Whole numbers. */
+const whole = (v: unknown): boolean => (typeof v === "number" ? Number.isInteger(v) : Array.isArray(v) ? v.every(whole) : v && typeof v === "object" ? Object.values(v).every(whole) : true);
+for (const level of LEVELS) {
+  const log: NonNullable<Parameters<typeof hitmeAdvance>[1]>[] = [];
+  playAs("good", 41, level, 3, log);
+  const at = new Map(log.map((e) => [e.t, e]));
+  let s = hitmeGameFor(level).init(41);
+  let ints = true;
+  while (!s.ended) {
+    s = hitmeStep(s, at.get(s.tick) ?? null);
+    if (s.tick % 20 === 0 && !whole(s)) ints = false;
+  }
+  ok(ints, `${level}: the state holds whole numbers only`);
+}
+
+/* 4. The deals. */
+for (const level of LEVELS) {
+  const lv = HITME_LEVELS[level];
+  for (const seed of HITME_DEALS[level].slice(0, FULL ? 120 : 40)) {
+    const d = hitmeDeal(seed, level);
+    const packs = Array.from({ length: d.cards.length / 52 }, (_, k) => d.cards.slice(k * 52, k * 52 + 52));
+    ok(d.cards.length === HM_PACKS * 52 && packs.every((p) => new Set(p).size === 52), `${level} ${seed}: whole packs, every card once in each`);
+    ok(d.ships.length === lv.ships && d.ships.every((s) => s.lane >= 0 && s.lane < HM_LANES && Math.abs(s.to - s.lane) <= (lv.swing ? 1 : 0)), `${level} ${seed}: the level's ships, in its lanes`);
+    ok(d.ships.every((s) => lv.shield > 0 || !s.shield), `${level} ${seed}: shields on Hard and Expert only`);
+    // Left alone, a whole round: does any pair in a lane touch, and does the last land before the buzzer?
+    const s = { ...hitmeInit(seed, level), lives: 999 } as HmState;
+    let apart = true;
+    while (!s.ended && s.tick < HM_RUN_TICKS + 10) {
+      hitmeAdvance(s, null);
+      if (s.tick % 5) continue;
+      for (let lane = 0; lane < HM_LANES; lane++) {
+        const ys = d.ships.flatMap((ship, i) => (s.hp[i]! > 0 && ship.at <= s.tick + s.skip && hmLaneAt(ship, s.y[i]! / P) === lane ? [s.y[i]! / P] : [])).sort((a, b) => a - b);
+        for (let i = 1; i < ys.length; i++) if (ys[i]! - ys[i - 1]! < 48) apart = false;
+      }
+    }
+    ok(apart, `${level} ${seed}: no two ships overlap in a lane`);
+    ok(s.ended === 1 && s.endTick < HM_RUN_TICKS, `${level} ${seed}: every ship is down the sky before the buzzer`);
+  }
+}
+
+/* 5. The levels. */
+const L = LEVELS.map((l) => HITME_LEVELS[l]);
+ok(L.every((l, i) => !i || (l.ships > L[i - 1]!.ships && l.goal > L[i - 1]!.goal)), "more ships and more twenty-ones each level");
+ok(L[0]!.ahead > L[1]!.ahead && L[0]!.warn && !L[1]!.warn, "Easy sees two cards on and warns of a bust; the others see one and don't");
+ok(!L[1]!.shield && L[2]!.shield > 0 && !L[2]!.swing && L[3]!.swing > 0, "shields on Hard, swinging ships on Expert");
+for (const level of LEVELS) {
+  const n = FULL ? 40 : 16;
+  const m = (hands: "masher" | "beginner" | "good" | "great") => median(HITME_DEALS[level].slice(0, n).map((seed, i) => hitmeGameFor(level).score(playAs(hands, seed, level, i + 1))));
+  const [masher, beginner, good, great] = [m("masher"), m("beginner"), m("good"), m("great")];
+  ok(masher < beginner && beginner < good && good < great, `${level}: masher ${masher}, beginner ${beginner}, good ${good}, great ${great} in that order`);
+  console.log(`  ${level}: scripted medians masher ${masher}, beginner ${beginner}, good ${good}, great ${great}`);
+}
+
+/* 6. The rules. Cards by rank: the app's own card numbers, found by what they count for. */
+const pack = hitmeDeal(1, "normal").cards.slice(0, 52);
+const worth = (n: number) => pack.find((c) => hmTotal([c]) === n)!;
+const ace = worth(11);
+ok(hmTotal([ace, worth(10)]) === 21 && hmTotal([ace, ace]) === 12 && hmTotal([ace, worth(9), worth(5)]) === 15 && hmTotal([worth(10), worth(10), worth(2)]) === 22, "totals: an ace is 11 until that would go over, then 1");
+ok([11, 12, 16, 17, 19, 20, 21].map(hmPower).join() === "0,1,1,2,2,3,3", "12 to 16 fires one hit, 17 to 19 two, 20 three, 11 nothing");
+const ship = (lane: number, hp: number, shield = false): HmShip => ({ lane, to: lane, hp, shield, at: 0, v: 1 });
+/** A sky set by hand: ships from the nearest down, the cards to come. */
+const sky = (ships: HmShip[], cards: number[]): HmState => {
+  const s = hitmeInit(1, "normal");
+  return { ...s, ships, cards, y: ships.map((_, i) => (HM_LINE - 80 - i * 90) * P), hp: ships.map((x) => x.hp), sh: ships.map((x) => (x.shield ? 1 : 0)) };
+};
+const play = (s: HmState, moves: [lane: number, fire?: 1][]) => {
+  for (const [lane, b] of moves) {
+    hitmeAdvance(s, { t: s.tick, k: 1, a: lane, b: b ?? 0 });
+    for (let i = 0; i < 9; i++) hitmeAdvance(s, null);
+  }
+  return s;
+};
+const ten = worth(10);
+{
+  const s = play(sky([ship(0, 3, true), ship(0, 3), ship(0, 2)], [ten, worth(5), worth(6), ten]), [[0], [0], [0]]);
+  ok(s.killed === 3 && s.goals === 1 && s.naturals === 0, "a 21 goes through every ship in its lane, shields and all, and counts once");
+}
+{
+  const s = play(sky([ship(0, 3, true)], [ten, ten, ten]), [[0], [0], [0, 1]]);
+  ok(s.killed === 0 && s.sh[0] === 1 && s.early === 1, "a 20 never breaks a shield");
+}
+{
+  const s = play(sky([ship(0, 3), ship(0, 1)], [ten, worth(7), ten]), [[0], [0], [0, 1]]);
+  ok(s.killed === 0 && s.hp[0] === 1, "a 17 does two hits to the nearest ship");
+}
+{
+  const s = play(sky([ship(1, 1), ship(2, 1), ship(3, 1, true), ship(0, 1)], [ace, ten, ten]), [[0], [0]]);
+  ok(s.naturals === 1 && s.killed === 3 && s.sh[2] === 0, "a two-card 21 fires every gun: one hit in each other lane, and it takes a shield off");
+}
+{
+  const s = play(sky([ship(0, 1)], [ten, ten, ten, ten]), [[0], [0], [0]]);
+  ok(s.busts === 1 && s.jam[0]! > HM_JAM - 20 && s.hands[0]!.length === 0, "over 21 jams the gun and loses the hand");
+  const before = s.at;
+  play(s, [[0]]);
+  ok(s.at === before && s.ev.some((e) => e.k === HM_EV.refuse), "a jammed gun takes no card, and the card is kept");
+}
+{
+  const s = play(sky([ship(0, 1)], [worth(5), worth(6), ten]), [[0], [0], [0, 1]]);
+  ok(s.killed === 0 && s.hands[0]!.length === 2, "eleven cannot fire, and the hand is kept");
+}
+{
+  const swing: HmShip = { ...ship(1, 1), to: 2 };
+  ok(hmLaneAt(swing, HM_TOP) === 1 && hmLaneAt(swing, HM_SWING_FROM - 1) === 1 && hmLaneAt(swing, HM_LINE) === 2, "a swinging ship starts in one lane and lands in the next");
+}
+
+/* 7. The controls. */
+const from = { x: 195, y: 640 };
+const lanes = [40, 145, 245, 350].map((x) => hitmeFlickLane(from, { x, y: 500 }));
+ok(lanes.join() === "0,1,2,3", `a flick at each gun goes to that gun (${lanes.join()})`);
+
+if (failures.length) {
+  for (const f of failures.slice(0, 30)) console.log(`  - ${f}`);
+  console.log(`FAIL hitme-check: ${failures.length} of ${checks} checks failed`);
+  process.exit(1);
+}
+console.log(`PASS hitme-check: ${checks} checks`);

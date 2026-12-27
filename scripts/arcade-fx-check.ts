@@ -101,6 +101,9 @@ const { orbitArtGame } = await import("../src/lib/arcade/orbit.renderer");
 const { skylineArtGame } = await import("../src/lib/arcade/skyline.renderer");
 // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game).
 const { divideArtGame } = await import("../src/lib/arcade/divide.renderer");
+// One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games).
+const { oneboltArtGame } = await import("../src/lib/arcade/onebolt.renderer");
+const { hitmeArtGame } = await import("../src/lib/arcade/hitme.renderer");
 const { skylineRev2Game } = await import("../src/lib/arcade/skyline");
 const { crossArtGameFor } = await import("../src/lib/arcade/cross.renderer");
 const { junctionRev2ArtGame: junctionArtGame } = await import("../src/lib/arcade/junction.renderer");
@@ -259,6 +262,9 @@ const GAMES: Record<string, AnyGame> = {
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   divide: divideArtGame("normal") as AnyGame,
+  // One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): their own art, which draws its own effects.
+  onebolt: oneboltArtGame("normal") as AnyGame,
+  hitme: hitmeArtGame("normal") as AnyGame,
   // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
   reactor: { ...reactorGameFor("normal"), ...reactorArtGame } as AnyGame,
   // Outpost (Dec 2026): the defence's 2D renderer through its success layer, at Normal.
@@ -771,6 +777,9 @@ if (FIRST_PART) {
     ],
     // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     divide: [],
+    // One Bolt and Hit Me (27 Dec 2026): their own art draws its effects, no shared events.
+    onebolt: [],
+    hitme: [],
     // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.
     outpost: [
       (s) => ({ ...s, st: s.st.map((v: number, i: number) => (opDealOf(s).orbs[i]!.wave === 0 ? 2 : v)) }),

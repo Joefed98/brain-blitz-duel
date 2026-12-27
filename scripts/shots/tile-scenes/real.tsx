@@ -49,6 +49,8 @@ export const REAL_SCENES: SceneSet = {
   cups: domScene(photo("cups")),
   curling: domScene(photo("curling")),
   divide: domScene(photo("divide")),
+  onebolt: domScene(photo("onebolt")),
+  hitme: domScene(photo("hitme")),
   downhill: domScene(photo("downhill")),
   fences: domScene(photo("fences")),
   fillomino: domScene(photo("fillomino")),

@@ -74,6 +74,8 @@ import { goldrush2GameFor, GOLDRUSH_REV_DEEP, GOLDRUSH_REV_DEPOT } from "@/lib/a
 import { chargebankGameOf } from "@/lib/arcade/chargebank2";
 import { circuitGameFor } from "@/lib/arcade/circuit";
 import { divideGameFor } from "@/lib/arcade/divide";
+import { hitmeGameFor } from "@/lib/arcade/hitme";
+import { oneboltGameFor } from "@/lib/arcade/onebolt";
 import { landingGameFor } from "@/lib/arcade/landing";
 import { bubbleGameFor } from "@/lib/arcade/bubble";
 import { beatGameFor } from "@/lib/arcade/beat";
@@ -274,6 +276,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   chargebank: (p) => ({ game: chargebankGameOf(levelOfPuzzle(p), rev(p, "bankRev") ?? 1) as AnyGame }),
   circuit: (p) => ({ game: circuitGameFor(levelOfPuzzle(p), rev(p, "circuitRev")) as AnyGame }),
   divide: (p) => ({ game: divideGameFor(levelOfPuzzle(p), rev(p, "divideRev")) as AnyGame }),
+  onebolt: (p) => ({ game: oneboltGameFor(levelOfPuzzle(p), rev(p, "boltRev")) as AnyGame }),
+  hitme: (p) => ({ game: hitmeGameFor(levelOfPuzzle(p), rev(p, "hitRev")) as AnyGame }),
   landing: (p) => (p.type === "landing" ? { game: landingGameFor(p.level ?? "normal", p.arrivals, p.landingRev) as AnyGame, rejectInvalidInputs: true } : null),
   reactor: (p) => ({ game: reactorGameFor(levelOfPuzzle(p), rev(p, "reactorRev")) as AnyGame }),
   bubble: (p) => ({ game: bubbleGameFor(rev(p, "bubbleRev"), (p as { level?: unknown }).level) as AnyGame }),

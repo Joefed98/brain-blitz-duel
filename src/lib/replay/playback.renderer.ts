@@ -80,6 +80,10 @@ import { drawGoldrush2 } from "@/lib/arcade/goldrush2.renderer";
 import { CB_WORLD_H, CB_WORLD_W, chargebankArtGame } from "@/lib/arcade/chargebank.renderer";
 import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.renderer";
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
+import { HM_H, HM_W } from "@/lib/arcade/hitme";
+import { hitmeArtGame } from "@/lib/arcade/hitme.renderer";
+import { OB_H, OB_W } from "@/lib/arcade/onebolt";
+import { oneboltArtGame } from "@/lib/arcade/onebolt.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
 import { LL_H, LL_W } from "@/lib/arcade/landing";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
@@ -195,6 +199,8 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
   const gold = "#F2C75C";
   if (puzzle.type === "chargebank") return at(CB_WORLD_W, CB_WORLD_H, gold, chargebankArtGame(levelOfPuzzle(puzzle), puzzle.bankRev).draw as Draw);
   if (puzzle.type === "circuit") return at(CT_WORLD_W, CT_WORLD_H, gold, circuitArtGame(undefined, levelOfPuzzle(puzzle), puzzle.circuitRev).draw as Draw);
+  if (puzzle.type === "onebolt") return at(OB_W, OB_H, gold, oneboltArtGame(levelOfPuzzle(puzzle), puzzle.boltRev).draw as Draw);
+  if (puzzle.type === "hitme") return at(HM_W, HM_H, gold, hitmeArtGame(levelOfPuzzle(puzzle), puzzle.hitRev).draw as Draw);
   if (puzzle.type === "divide") {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);

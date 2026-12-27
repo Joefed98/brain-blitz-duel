@@ -46,6 +46,8 @@ import * as bastion from "./bastion";
 import * as landing from "./landing";
 import * as swerve from "./swerve";
 import * as divide from "./divide";
+import * as hitme from "./hitme";
+import * as onebolt from "./onebolt";
 import * as reactor from "./reactor";
 import * as breaker from "./breaker";
 import * as hover from "./hover";
@@ -103,6 +105,8 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   goldrush,
   touchdown,
   divide,
+  onebolt,
+  hitme,
   reactor,
   breaker,
   hover,

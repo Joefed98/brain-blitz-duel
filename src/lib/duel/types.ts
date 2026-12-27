@@ -160,7 +160,9 @@ export type PuzzleType =
   | "untangle"
   | "goldrush"
   | "touchdown"
-  | "divide";
+  | "divide"
+  | "onebolt"
+  | "hitme";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -639,6 +641,8 @@ export type PuzzleData =
   | GoldrushPuzzleData
   | TouchdownPuzzleData
   | DividePuzzleData
+  | OneboltPuzzleData
+  | HitmePuzzleData
   | ReactorPuzzleData
   | OutpostPuzzleData;
 
@@ -2806,6 +2810,30 @@ export interface VertigoPuzzleData {
   vertigoRev?: number;
   /** The level it was dealt at (none: Normal); the sim plays this level's course (src/lib/arcade/vertigo.ts VG_LEVELS). */
   level?: "easy" | "hard" | "expert";
+}
+
+/** One Bolt's round clock: the 75 s run + 3 s (boltRev 1). */
+export const ONEBOLT_TIME_MS = 78_000;
+/** One Bolt (27 Dec 2026; docs/arcade-standard/onebolt.md): a seed from the level's proved deal (oneboltDeal.server.ts). */
+export interface OneboltPuzzleData {
+  type: "onebolt";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  boltRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
+}
+
+/** Hit Me's round clock: the 75 s run + 3 s (hitRev 1). */
+export const HITME_TIME_MS = 78_000;
+/** Hit Me (27 Dec 2026; docs/arcade-standard/hitme.md): a seed from the level's proved deal (hitmeDeal.server.ts). */
+export interface HitmePuzzleData {
+  type: "hitme";
+  seed: number;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
+  hitRev: 1;
+  /** Absent = Normal. */
+  level?: Level;
 }
 
 /** The Divide (Joulz, Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal (divideDeal.server.ts). */

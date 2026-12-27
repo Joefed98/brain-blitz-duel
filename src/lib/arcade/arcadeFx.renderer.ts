@@ -306,6 +306,9 @@ export const ARCADE_FX_TEXT_COLOURS: Record<string, { fill: string; outline: str
   touchdown: { fill: "#FFD84A", outline: "#03021A" },
   // The Divide (Joulz, Dec 2026): pale gold on the smoked glass.
   divide: { fill: "#F6E2AB", outline: "#06080F" },
+  // One Bolt and Hit Me (27 Dec 2026): the bolt's gold on the hall's night, the guns' gold on the felt.
+  onebolt: { fill: "#FFD45E", outline: "#060A18" },
+  hitme: { fill: "#FFD45E", outline: "#04140D" },
 };
 
 /**

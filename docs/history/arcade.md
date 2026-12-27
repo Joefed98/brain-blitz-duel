@@ -1773,3 +1773,17 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
+
+## One Bolt and Hit Me (27 Dec 2026)
+
+Two new games from the December idea rounds, on their own stamps, for an update after the 27 December deploy.
+
+- **One Bolt** (`onebolt`, **`boltRev` 1**, Action; pitch and mockup PR 1005): wire every robot in a hall with one bolt that never stops;
+  letting go strikes straight, and only a strike breaks a glass dome. Robots 130, First bolt 40, Speed 30. Hard makes half of each
+  dome steel, Expert turns it. `docs/arcade-standard/onebolt.md`.
+- **Hit Me** (`hitme`, **`hitRev` 1**, Cards & Board; pitch and mockup PR 986): flick cards to four guns; 21 clears the lane, over 21
+  jams it, two cards to 21 fire all four. Ships 130, Twenty-ones 50, Unhurt 20. Whole packs, so counting pays. Hard adds shields,
+  Expert ships that change lane. `docs/arcade-standard/hitme.md`.
+- 120 proved seeds a level each (`scripts/dec27-deal.ts`), all 200 through the server replay. Checks: onebolt-check, hitme-check. The
+  star total is 327 (109 games, `20261227130000_one_bolt_hit_me.sql`).
+- Art: Blender source in `docs/design/new-games-dec27/source/`, packed to `public/action/{onebolt,hitme}/`. Names wait for Joe's adviser.

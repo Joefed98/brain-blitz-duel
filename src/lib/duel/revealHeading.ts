@@ -59,6 +59,9 @@ const YOURS = new Set([
   "circuit",
   // Joulz (19 Dec 2026): the reveal is the player's own run.
   "divide",
+  // One Bolt and Hit Me (27 Dec 2026): the reveal is the player's own run.
+  "onebolt",
+  "hitme",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

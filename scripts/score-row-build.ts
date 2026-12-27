@@ -33,6 +33,7 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   "divide:Gold beacons": { short: "Gold" },
   "divide:Clean captures": { short: "Clean" },
   "divide:Deep capture chains": { short: "Deep" },
+  "hitme:Twenty-ones": { short: "21s" },
   "storm:Gold cells": { short: "Gold" },
   "storm:Close calls": { short: "Close" },
   "homerun:Hits and walks": { short: "Hits" },

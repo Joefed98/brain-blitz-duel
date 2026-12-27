@@ -77,6 +77,8 @@ export const MOODS: readonly Mood[] = [
       "divide",
       "reactor",
       "swerve",
+      "onebolt",
+      "hitme",
     ],
   },
   {

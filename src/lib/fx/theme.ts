@@ -140,6 +140,9 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   circuit: "music_blockfall",
   // The Divide (Joulz, 19 Dec 2026): Iron Wall's driving bed until its own slot (music_divide, silent) has a file.
   divide: "music_bastion",
+  // One Bolt and Hit Me (27 Dec 2026): borrowed beds until their own slots (music_onebolt, music_hitme, silent) have files.
+  onebolt: "music_bastion",
+  hitme: "music_wavefront",
   // The Reactor (19 Dec 2026): no track of its own yet; it borrows Iron Wall's driving bed.
   reactor: "music_bastion",
   freekick: "music_cross",

@@ -274,6 +274,9 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [0, 0, 390], glow: "light",
   },
   divide: { shot: "win", at: 362, cut: [0, 440, 390] },
+  // One Bolt: the bolt about to strike a dome, its chain of robots behind it. Hit Me: a 21 going up a full lane, the guns and the cards under it.
+  onebolt: { shot: "win", at: 1496, cut: [96, 96, 248] },
+  hitme: { shot: "tile", at: 1719, cut: [0, 340, 390] },
   // Sports
   bintoss: { shot: "win", at: 600, size: SHORT, cut: [215, 192, 240] },
   bullseye: { shot: "win", at: 600, size: TALL, cut: [70, 120, 560] },

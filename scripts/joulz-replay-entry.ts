@@ -29,6 +29,10 @@ import { goldrush2OracleRun } from "./goldrush2-oracle";
 import { steadyRun } from "./chargebank2-lib";
 import { pacedRun } from "./circuit2-lib";
 import { deepRun } from "./divide2-lib";
+import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveBolt } from "./onebolt-lib";
+import { HITME_DEALS } from "../src/lib/duel/hitmeDeal.server";
+import { ONEBOLT_DEALS } from "../src/lib/duel/oneboltDeal.server";
 import { landingPhoneRun } from "./landing-run";
 import { stormThreeRun } from "./storm-oracle";
 
@@ -74,6 +78,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
     const seed = DIVIDE_DEALS.normal[7]!;
     return { seed, raw: deepRun(seed, "normal").raw, label: "deep run" };
   },
+  onebolt: () => {
+    const seed = ONEBOLT_DEALS.normal[7]!;
+    return { seed, raw: proveBolt(seed, "normal")!.raw, label: "proved run" };
+  },
+  hitme: () => {
+    const seed = HITME_DEALS.normal[7]!;
+    return { seed, raw: proveHit(seed, "normal").raw, label: "proved run" };
+  },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;
     return { seed: dealt.seed, raw: landingPhoneRun(dealt, dealLanding(dealt.seed, "normal", LANDING_REV).events).answer, label: "planner's run", puzzle: dealt as PuzzleData };
@@ -86,7 +98,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2026-12-26)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2026-12-27)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");

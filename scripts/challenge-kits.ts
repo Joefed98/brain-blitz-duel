@@ -21,6 +21,8 @@ import { pacedRun } from "./circuit2-lib";
 import { cupsKitLog } from "./cups-kits";
 import { deepRun } from "./divide2-lib";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
+import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveBolt } from "./onebolt-lib";
 import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
 import { nightshiftOracleRun } from "./nightshift-oracle";
@@ -83,6 +85,8 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   circuit: (p) => run(pacedRun(p.seed).raw),
   landing: (p) => run(landingPhoneRun(p, dealLanding(p.seed, "normal", p.landingRev).events).answer),
   divide: (p) => run(deepRun(p.seed, "normal").raw),
+  onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
+  hitme: (p) => run(proveHit(p.seed, "normal").raw),
   freekick: (p) => sports("freekick", p),
 
   /* puzzles: the best player, and a careful one with a slip */

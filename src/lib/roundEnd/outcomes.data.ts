@@ -142,6 +142,9 @@ export const OUTCOMES = {
     losses: ["burnout"],
     unreachable: "time: a round that reaches the buzzer still has a spark, so it is the win",
   },
+  onebolt: { win: "every hall is blown", losses: ["clock", "bolts"] },
+  // The last ship is down or landed well before the buzzer, so a round never ends on the clock.
+  hitme: { win: "every ship is dealt with and a life is left", losses: ["lives"] },
   divide: {
     win: "the run scores 150 or more",
     losses: ["clock", "lives"],

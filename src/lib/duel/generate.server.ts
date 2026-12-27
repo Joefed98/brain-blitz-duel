@@ -13,6 +13,8 @@ import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf,
 import { generateGoldrush } from "./goldrush.server";
 import { generateTouchdown } from "./touchdown.server";
 import { generateDivide } from "./divide.server";
+import { generateHitme } from "./hitme.server";
+import { generateOnebolt } from "./onebolt.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
 import { PUZZLE_SCORE_REV_DEALT, dealtPuzzleScoreRev, puzzleScoreRevOf } from "./puzzleScoreRev";
@@ -551,6 +553,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);
+  // One Bolt and Hit Me (27 Dec 2026): a seed from the level's proved deal (oneboltDeal.server.ts, hitmeDeal.server.ts), each proved at 200.
+  if (type === "onebolt") return generateOnebolt(gameSeed("onebolt", context), context.level);
+  if (type === "hitme") return generateHitme(gameSeed("hitme", context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();

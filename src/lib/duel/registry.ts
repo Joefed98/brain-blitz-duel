@@ -69,6 +69,8 @@ import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { dividePuzzle } from "@/puzzles/divide";
+import { hitmePuzzle } from "@/puzzles/hitme";
+import { oneboltPuzzle } from "@/puzzles/onebolt";
 import { reactorPuzzle } from "@/puzzles/reactor";
 import { outpostPuzzle } from "@/puzzles/outpost";
 import { removedGameDefinition } from "@/puzzles/removedGame";
@@ -312,6 +314,9 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   untangle: untanglePuzzle,
   // The Divide (Joulz, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/divide.md).
   divide: dividePuzzle,
+  // One Bolt (Action) and Hit Me (Cards & Board), 27 Dec 2026: born on the arcade standard, one page each in docs/arcade-standard/.
+  onebolt: oneboltPuzzle,
+  hitme: hitmePuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

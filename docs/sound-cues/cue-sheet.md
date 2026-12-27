@@ -1370,6 +1370,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Golf Solitaire | arcade | practice only | music_golfsol | `music_golfsol` |
 | Grappler | arcade | yes | music_swing | `music_swing` |
 | High Rise | arcade | yes | music_skyline | `music_skyline` |
+| Hit Me | arcade | yes | **none** | `music_hitme` |
 | Home Run | arcade | yes | music_homerun | `music_homerun` |
 | Hot Floor | arcade | practice only | **none** | `music_hotfloor` |
 | Hover | arcade | yes | music_hover | `music_hover` |
@@ -1380,6 +1381,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Moon Climb | arcade | yes | music_ricochet | `music_ricochet` |
 | Muggins | arcade | practice only | music_muggins | `music_muggins` |
 | Night Shift | arcade | yes | music_nightshift | `music_nightshift` |
+| One Bolt | arcade | yes | **none** | `music_onebolt` |
 | Orbit | arcade | yes | music_orbit | `music_orbit` |
 | Outpost | arcade | yes | **none** | `music_outpost` |
 | Pinball | arcade | yes | music_pinball | `music_pinball` |
