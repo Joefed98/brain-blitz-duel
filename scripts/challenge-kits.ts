@@ -21,6 +21,8 @@ import { pacedRun } from "./circuit2-lib";
 import { cupsKitLog } from "./cups-kits";
 import { deepRun } from "./divide2-lib";
 import { goldrush2OracleRun } from "./goldrush2-oracle";
+import { proveRun as proveHit } from "./hitme-lib";
+import { proveRun as proveBolt } from "./onebolt-lib";
 import { landingPhoneRun } from "./landing-run";
 import { timed } from "./logic-agreed-b-kit";
 import { nightshiftOracleRun } from "./nightshift-oracle";
@@ -100,6 +102,8 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   onematch: (p) => run(oneMatchPhoneRun(p, oneMatchLog(p, 90)).answer),
   tightfit: (p) => run(tightFitPhoneRun(p, tightFitLog(p, 12)).answer),
   divide: (p) => run(deepRun(p.seed, "normal").raw),
+  onebolt: (p) => run(proveBolt(p.seed, "normal")!.raw),
+  hitme: (p) => run(proveHit(p.seed, "normal").raw),
   freekick: (p) => sports("freekick", p),
 
   /* puzzles: the best player, and a careful one with a slip */

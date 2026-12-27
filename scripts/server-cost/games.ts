@@ -7,6 +7,8 @@ import type { ArcadeGame } from "../../src/lib/arcade/engine";
 import { chargebankGameOf } from "../../src/lib/arcade/chargebank2";
 import { circuitGameFor } from "../../src/lib/arcade/circuit";
 import { divideGameFor } from "../../src/lib/arcade/divide";
+import { hitmeGameFor } from "../../src/lib/arcade/hitme";
+import { oneboltGameFor } from "../../src/lib/arcade/onebolt";
 import { downhillGameFor } from "../../src/lib/arcade/downhill";
 import { goldrush2GameFor } from "../../src/lib/arcade/goldrush2";
 import { landingGameFor } from "../../src/lib/arcade/landing";
@@ -23,6 +25,8 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   chargebank: (p) => chargebankGameOf(puzzleLevel(p), p.bankRev),
   circuit: (p) => circuitGameFor(puzzleLevel(p), p.circuitRev),
   divide: (p) => divideGameFor(puzzleLevel(p), p.divideRev),
+  onebolt: (p) => oneboltGameFor(puzzleLevel(p), p.boltRev),
+  hitme: (p) => hitmeGameFor(puzzleLevel(p), p.hitRev),
   downhill: (p) => downhillGameFor(p.level ?? null, p.downhillRev),
   slipstream: (p) => slipstreamGameFor(p.level ?? null, p.slipstreamRev),
   stampede: (p) => stampedeGameFor(p.level ?? null, p.stampedeRev),

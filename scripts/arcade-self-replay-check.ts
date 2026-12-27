@@ -82,6 +82,13 @@ import { CIRCUIT_DEALS } from "@/lib/duel/circuitDeal.server";
 import { DIVIDE_REV_DEEP, divideGameFor, divideCheckpoint } from "@/lib/arcade/divide";
 import { encodeDivideRun, replayDivideRun } from "@/lib/duel/divide";
 import { DIVIDE_DEALS } from "@/lib/duel/divideDeal.server";
+// One Bolt and Hit Me (27 Dec 2026): their level entries are appended at the end of the list (pre-approved: follows from adding the games).
+import { HM_CHECKPOINT_INTERVAL, hitmeCheckpoint, hitmeGameFor } from "@/lib/arcade/hitme";
+import { OB_CHECKPOINT_INTERVAL, oneboltCheckpoint, oneboltGameFor } from "@/lib/arcade/onebolt";
+import { encodeHitmeRun, replayHitmeRun } from "@/lib/duel/hitme";
+import { HITME_DEALS } from "@/lib/duel/hitmeDeal.server";
+import { encodeOneboltRun, replayOneboltRun } from "@/lib/duel/onebolt";
+import { ONEBOLT_DEALS } from "@/lib/duel/oneboltDeal.server";
 import { beatCheckpoint, beatGame, beatGameFor, BEAT_REV } from "@/lib/arcade/beat";
 import { binTossCheckpoint, binTossGame } from "@/lib/arcade/binToss";
 import { brkCheckpoint, breakerGame, breakerGameFor, BRK_REV } from "@/lib/arcade/breaker";
@@ -1886,6 +1893,9 @@ const GAMES: Game[] = [
   // One Match oneMatchRev 1 and Tight Fit tightFitRev 1 (27 Dec 2026): their own dealt boards and walls, every level (appended last).
   ...ONE_MATCH_LEVELS.map((lv) => ({ key: `onematch/${lv}`, game: oneMatchGameFor(lv, []), gameFor: (seed: number) => oneMatchGameFor(lv, omSelf(seed, lv)), checkpoint: oneMatchCheckpoint, mode: "events" as const, rate: 30, interval: OM_CHECKPOINT_INTERVAL, encode: encodeOneMatchRun, replay: (seed: number, raw: string) => replayOneMatchRun({ level: lv, boards: omSelf(seed, lv), seed }, raw) })),
   ...TIGHT_FIT_LEVELS.map((lv) => ({ key: `tightfit/${lv}`, game: tightFitGameFor(lv, []), gameFor: (seed: number) => tightFitGameFor(lv, tfSelf(seed, lv)), checkpoint: tightFitCheckpoint, mode: "events" as const, rate: 60, interval: TF_CHECKPOINT_INTERVAL, encode: encodeTightFitRun, replay: (seed: number, raw: string) => replayTightFitRun({ level: lv, walls: tfSelf(seed, lv), seed }, raw) })),
+  // One Bolt and Hit Me (boltRev 1, hitRev 1; 27 Dec 2026): each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `onebolt/${lv}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(lv), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 8, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, lv), seedFor: (n: number) => ONEBOLT_DEALS[lv][n % ONEBOLT_DEALS[lv].length]! })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hitme/${lv}`, interval: HM_CHECKPOINT_INTERVAL, game: hitmeGameFor(lv), checkpoint: hitmeCheckpoint, mode: "events" as const, rate: 30, encode: encodeHitmeRun, replay: (seed: number, raw: string) => replayHitmeRun(seed, raw, lv), seedFor: (n: number) => HITME_DEALS[lv][n % HITME_DEALS[lv].length]! })),
   // Past Lives pastRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `pastlives/${level}`, interval: PAST_CHECKPOINT_INTERVAL, game: pastGameFor(level), checkpoint: pastCheckpoint, mode: "events" as const, rate: 60, encode: encodePastRun, replay: (seed: number, raw: string) => replayPastRun(seed, raw, level), seedFor: (n: number) => PAST_DEALS[level][n % PAST_DEALS[level].length]! })),
   // Return to Sender senderRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.

@@ -1984,6 +1984,41 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("circuit"),
     },
+    // One Bolt (boltRev 1, Action, 27 Dec 2026; docs/arcade-standard/onebolt.md).
+    onebolt: {
+      goal: "Wire up every robot with one bolt and blow the hall.",
+      how: [
+        { action: "Hold and drag anywhere", detail: "to bend the bolt. It never stops." },
+        { action: "Let go", detail: "and it strikes: dead straight and faster, until you touch again. Only a strike breaks a glass dome." },
+        { action: "Every robot you touch", detail: "tops up the charge, and the bolt gets faster." },
+        { action: "Every wall you hit", detail: "costs charge. At nothing the bolt dies and the hall starts again with a spare one." },
+        { action: "Wire up all of them", detail: "and the hall blows. Six halls, 75 seconds." },
+        { action: "Black and yellow posts", detail: "throw the bolt off like a wall.", helpOnly: true },
+        { action: "Steel", detail: "covers half of some domes on Hard and Expert: strike the glass side. On Expert the steel turns.", helpOnly: true },
+        { action: "On a keyboard:", detail: "the arrows steer and letting go strikes.", helpOnly: true },
+        { action: "The same halls", detail: "for everyone, and a hall you try again is laid out the same.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has five halls of three to seven robots; Normal six halls with patrols, posts and two domes; Hard three domes half in steel; Expert four, turning, and thirteen robots in the last hall.", helpOnly: true },
+      ],
+      score: liveStdHelp("onebolt"),
+    },
+    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026; docs/arcade-standard/hitme.md).
+    hitme: {
+      goal: "Make 21 to fire your guns before the ships land.",
+      how: [
+        { action: "Flick the card up", detail: "to one of the four guns." },
+        { action: "21 fires it by itself", detail: "and clears its whole lane. Each ship it takes scores twice. Over 21 jams that gun for 5 seconds." },
+        { action: "Tap a gun to fire early:", detail: "12 to 16 is one hit, 17 to 19 two, 20 three." },
+        { action: "21 with two cards", detail: "fires all four guns." },
+        { action: "Red ships take one hit,", detail: "orange two, purple three. Three get past and it is over." },
+        { action: "An ace is 1 or 11,", detail: "whichever is better. A jack, queen or king is 10.", helpOnly: true },
+        { action: "A gold shield", detail: "(Hard and Expert) breaks only to a 21, and it stops every other shot behind it.", helpOnly: true },
+        { action: "A leaning ship", detail: "(Expert) swings into the next lane halfway down: the dots show where.", helpOnly: true },
+        { action: "Two packs of 52,", detail: "one after the other: every card comes once in each, so what has gone tells you what is left. When both are gone, only the guns already loaded can fire.", helpOnly: true },
+        { action: "On a keyboard:", detail: "1 to 4 deal to a gun, Q W E R fire it.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead and turns a tray red when the card would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
+      ],
+      score: liveStdHelp("hitme"),
+    },
     // The Divide (divideRev 2, Joulz, 22 Dec 2026; docs/arcade-standard/divide.md).
     divide: {
       goal: "Loop out from your land and claim the ground inside.",
@@ -3482,6 +3517,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bubble: { goal: "Cut the coral roots to free the treasure.", how: "Drag to aim, let go to shoot." },
   bullseye: { how: "Pull down to draw, lift to shoot." },
   divide: { how: "Swipe to steer. Loop back to your land." },
+  onebolt: { how: "Hold and drag to steer. Let go to strike." },
+  hitme: { how: "Flick a card to a gun. Tap a gun to fire." },
   flood: { how: "Tap paints to spread colour from both corners." },
   inkbridge: { goal: "Draw a bridge that rolls the coin into the pot.", how: "Draw a line, then drop the coin." },
   laser: { how: "Place mirrors, then tap Fire." },

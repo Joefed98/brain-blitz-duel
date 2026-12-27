@@ -44,6 +44,8 @@ import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { CIRCUIT_FX } from "./circuit.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { DIVIDE_FX } from "./divide.renderer";
+import { HITME_FX } from "./hitme.renderer";
+import { ONEBOLT_FX } from "./onebolt.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
@@ -364,6 +366,9 @@ export const ARCADE_GAME_WORLDS = {
   sender: "space",
   // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
   divide: "space",
+  // One Bolt (Action, 27 Dec 2026): a robot hall at night; Hit Me (Cards & Board): the card table.
+  onebolt: "space",
+  hitme: "cards",
   // The Reactor (19 Dec 2026, Action): a control room.
   reactor: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
@@ -2095,6 +2100,8 @@ export const ARCADE_FX_SPECS = {
   pastlives: PAST_FX,
   sender: SENDER_FX,
   divide: DIVIDE_FX,
+  onebolt: ONEBOLT_FX,
+  hitme: HITME_FX,
   outpost: OUTPOST_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 

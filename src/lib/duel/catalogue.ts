@@ -124,7 +124,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.) One Match, Tight Fit, Past Lives and Return to Sender start here (Joe, 27 Dec 2026).
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede", "fragile", "bringdown", "onematch", "tightfit", "pastlives", "sender"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede", "fragile", "bringdown", "onematch", "tightfit", "onebolt", "hitme", "pastlives", "sender"]);
 
 /** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);

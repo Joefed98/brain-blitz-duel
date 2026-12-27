@@ -58,6 +58,8 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.ricochet` | Moon Climb (Ricochet's id) | `music_ricochet` (`music_ricochet.mp3`, Joe's recording, 3 Nov 2026) | `music_ricochet` | 60.0 s loop |
 | `music.bastion` | Iron Wall (arcade, Action) | `music_bastion` (`music_bastion.mp3`, Joe's recording, 3 Nov 2026) | `music_bastion` | 60.0 s loop |
 | `music.divide` | The Divide (arcade, Joulz) | `music_divide` (shared with Charge & Bank, `music_chargebank.mp3`, Joe's pick, 27 Dec 2026) | `music_divide` | 60.0 s loop |
+| `music.onebolt` | One Bolt (arcade, Action) | `music_bastion` (borrowed from Iron Wall) | `music_onebolt` | 75 s loop |
+| `music.hitme` | Hit Me (arcade, Cards & Board) | `music_wavefront` (borrowed from Wavefront) | `music_hitme` | 75 s loop |
 | `music.rooftop` | Rooftop Run (retired, practice) | none | `music_rooftop` | 60 s loop |
 | `music.hotfloor` | Hot Floor (retired, practice) | none | `music_hotfloor` | 60 s loop |
 | `music.balltrack-arcade` | Ball Tracker (its old arcade bed; Logic round bed is music_logic_balltrack) | `music_balltrack` | `music_balltrack` | loop |

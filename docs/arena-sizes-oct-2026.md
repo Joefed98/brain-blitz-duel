@@ -83,6 +83,8 @@ revisions keep their own world in reveals and replays.
 | Past Lives | 390x780 | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | 0.985x | 60px | 0px | 0px | 6px | - |
 | Return to Sender | 390x780 | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | 0.985x | 60px | 0px | 0px | 6px | - |
 | The Divide | 496x832 | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | 0.786x | 60px | 0px | 114px | 0px | - |
+| One Bolt | 390x735 | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | 1.000x | 60px | 0px | 33px | 0px | - |
+| Hit Me | 390x720 | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | 1.000x | 60px | 0px | 48px | 0px | - |
 | Outpost | 359x471 | 375x591 → 375x492 | 390x624 → 390x512 | 390x768 → 390x512 | 414x772 → 414x543 | 430x856 → 430x564 | 1280x724 → 552x724 | 1.086x | 60px | 0px | 256px | 0px | - |
 | Letterfall | 390x700 | 375x591 → 329x591 | 390x624 → 348x624 | 390x768 → 390x700 | 414x772 → 414x743 | 430x856 → 430x772 | 1280x724 → 403x724 | 1.000x | 60px | 0px | 68px | 0px | - |
 | Tenfall | 360x520 | 375x535 → 370x535 | 390x568 → 390x563 | 390x712 → 390x563 | 414x716 → 414x598 | 430x800 → 430x621 | 1280x668 → 462x668 | 1.083x | 116px | 0px | 149px | 0px | - |
@@ -162,6 +164,8 @@ stars, walkers, lava, reactions) that holds still under reduced motion or reduce
 | Past Lives | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | the deck runs on past the world, darker (pastScene) |
 | Return to Sender | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | the sky, the skyline and the ground run on past the world (senderScene) |
 | The Divide | 375x591 → 352x591 | 390x624 → 372x624 | 390x768 → 390x654 | 414x772 → 414x694 | 430x856 → 430x721 | 1280x724 → 432x724 | the board's night and ghost circuitry run on past its frame |
+| One Bolt | 375x591 → 314x591 | 390x624 → 331x624 | 390x768 → 390x735 | 414x772 → 410x772 | 430x856 → 430x810 | 1280x724 → 384x724 | the hall's deck and its cables run on past the hall |
+| Hit Me | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | the card table runs on to the screen's edges |
 | The Storm | 375x591 → 296x591 | 390x624 → 312x624 | 390x768 → 384x768 | 414x772 → 386x772 | 430x856 → 428x856 | 1280x724 → 362x724 | its own scene, painted past the world (stormScene) |
 | Charge & Bank | 375x591 → 320x591 | 390x624 → 338x624 | 390x768 → 390x720 | 414x772 → 414x764 | 430x856 → 430x794 | 1280x724 → 392x724 | its own scene, painted past the world (chargeBankScene) |
 | Circuit Duel | 375x591 → 355x591 | 390x624 → 374x624 | 390x768 → 390x650 | 414x772 → 414x690 | 430x856 → 430x717 | 1280x724 → 434x724 | its own scene, painted past the world (circuitScene) |
@@ -238,6 +242,8 @@ than half hidden; Hover's world is cut the same way, its disc at the top).
 | Past Lives | 414x724 → 362x724, 64px | 414x772 → 386x772, 16px | world 32px |
 | Return to Sender | 414x724 → 362x724, 64px | 414x772 → 386x772, 16px | world 32px |
 | The Divide | 414x724 → 414x694, 64px | 414x772 → 414x694, 16px | world none |
+| One Bolt | 414x724 → 384x724, 64px | 414x772 → 410x772, 16px | world 32px |
+| Hit Me | 414x724 → 392x724, 64px | 414x772 → 414x764, 16px | world 24px |
 | Outpost | 414x724 → 414x543, 64px | 414x772 → 414x543, 16px | world none |
 | Letterfall | 414x724 → 403x724, 64px | 414x772 → 414x743, 16px | world 3px |
 | Tenfall | 414x668 → 414x598, 64px | 414x716 → 414x598, 16px | world none |
@@ -311,4 +317,6 @@ bottom; the spare space was the game's arena fill or the page colour. Same arith
 | Past Lives | 367x543 → 272x543 | 382x576 → 288x576 | 382x720 → 360x720 | 422x808 → 404x808 | 1272x676 → 338x676 |
 | Return to Sender | 367x543 → 272x543 | 382x576 → 288x576 | 382x720 → 360x720 | 422x808 → 404x808 | 1272x676 → 338x676 |
 | The Divide | 367x543 → 324x543 | 382x576 → 343x576 | 382x720 → 382x641 | 422x808 → 422x708 | 1272x676 → 403x676 |
+| One Bolt | 367x543 → 288x543 | 382x576 → 306x576 | 382x720 → 382x720 | 422x808 → 422x795 | 1272x676 → 359x676 |
+| Hit Me | 367x543 → 294x543 | 382x576 → 312x576 | 382x720 → 382x705 | 422x808 → 422x779 | 1272x676 → 366x676 |
 | Outpost | 367x543 → 367x481 | 382x576 → 382x501 | 382x720 → 382x501 | 422x808 → 422x554 | 1272x676 → 515x676 |

@@ -72,6 +72,8 @@ import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
 import { BLOW_LEVELS } from "@/lib/duel/blowFirstLevels";
 import { STAMPEDE_LEVELS } from "@/lib/arcade/stampedeLevels";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
+import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
+import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
 import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
@@ -813,6 +815,9 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   sender: retroGameLevels(SENDER_LEVELS),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS_V2),
+  // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): the tables the sims read, each level dealt from its own proved deal.
+  onebolt: retroGameLevels(ONEBOLT_LEVELS),
+  hitme: retroGameLevels(HITME_LEVELS),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written
   // for each level.
   beat: retroGameLevels(SONG_LEVELS),

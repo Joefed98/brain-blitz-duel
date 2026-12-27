@@ -19,6 +19,8 @@ import { stormCheckpoint } from "./storm";
 import { cbCheckpoint } from "./chargebank";
 import { ctCheckpoint } from "./circuit";
 import { divideCheckpoint } from "./divide";
+import { hitmeCheckpoint } from "./hitme";
+import { oneboltCheckpoint } from "./onebolt";
 import { fcCheckpoint } from "./cards/freecell";
 import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
@@ -172,6 +174,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   pastlives: pastCheckpoint,
   sender: senderCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
+  onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
+  hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

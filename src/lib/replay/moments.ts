@@ -186,6 +186,12 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
   own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
   own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
+  own("onebolt", "hall-blown", 45, "A whole hall blown on one bolt"),
+  own("onebolt", "dome-broken", 20, "A glass dome broken by a strike"),
+  own("onebolt", "every-hall", 90, "Every hall blown", "finish"),
+  own("hitme", "lane-cleared", 25, "A 21 that shot down a ship"),
+  own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
+  own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
   own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
   own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
   own("divide", "land-target", 85, "The land target reached", "finish"),
@@ -549,6 +555,18 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
       return [
         { row: row("wire-streak"), count: (s) => s.best, every: 10, label: (_s, n) => `${n} IN A ROW` },
         { row: row("no-burn-out"), count: (s) => (s.ended === 1 && s.acted === 1 && s.burns === 0 ? 1 : 0), label: () => "STILL LIVE!" },
+      ];
+    case "onebolt":
+      return [
+        { row: row("hall-blown"), count: (s) => Math.min(s.hall, s.halls.length), label: (_s, n) => `HALL ${n} BLOWN` },
+        { row: row("dome-broken"), count: (s) => s.domes, label: () => "DOME BROKEN!" },
+        { row: row("every-hall"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "EVERY HALL!" },
+      ];
+    case "hitme":
+      return [
+        { row: row("lane-cleared"), count: (s) => s.goals, label: () => "TWENTY-ONE!" },
+        { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
+        { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
       ];
     case "divide":
       return [

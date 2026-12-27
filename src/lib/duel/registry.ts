@@ -75,6 +75,8 @@ import { fragilePuzzle } from "@/puzzles/fragile";
 import { pastlivesPuzzle } from "@/puzzles/pastlives";
 import { senderPuzzle } from "@/puzzles/sender";
 import { dividePuzzle } from "@/puzzles/divide";
+import { hitmePuzzle } from "@/puzzles/hitme";
+import { oneboltPuzzle } from "@/puzzles/onebolt";
 import { reactorPuzzle } from "@/puzzles/reactor";
 import { outpostPuzzle } from "@/puzzles/outpost";
 import { removedGameDefinition } from "@/puzzles/removedGame";
@@ -335,6 +337,9 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   // arcade standard (docs/arcade-standard/onematch.md, tightfit.md).
   onematch: oneMatchPuzzle,
   tightfit: tightFitPuzzle,
+  // One Bolt (Action) and Hit Me (Cards & Board), 27 Dec 2026: born on the arcade standard, one page each in docs/arcade-standard/.
+  onebolt: oneboltPuzzle,
+  hitme: hitmePuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(
