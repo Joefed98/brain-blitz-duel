@@ -400,7 +400,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
           {lost ? (
             <>
               <div className="nbp-foot" style={{ top: look.top + look.height + 5, opacity: span(clock.p, 0, 0.3) }} />
-              <p className="nbp-placed" style={{ left: Math.max(16, look.left - 22), top: placeTop + 13 }}>{placements.length} placed</p>
+              <p className="nbp-placed" style={{ left: Math.max(16, look.left - 22), top: placeTop + 13 }}>{placements.length} {ballparkNamesDealt(data) ? "marked" : "placed"}</p>
             </>
           ) : null}
           <NoInstructions />
@@ -410,7 +410,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
             )) : <PlayButton tone="amber" className="nbp-place" style={look.place} disabled={busy || marker === null} onClick={place}>Place</PlayButton>}
           </PlayActions>
           <p className="sr-only" role="status" data-numline-count="">
-            Line {shownStage + 1} of {NUMLINE_STAGES}, {placedHere.length} of {NUMLINE_ITEMS} placed
+            Line {shownStage + 1} of {NUMLINE_STAGES}, {placedHere.length} of {NUMLINE_ITEMS} {ballparkNamesDealt(data) ? "marked" : "placed"}
           </p>
         </div>
       </div>

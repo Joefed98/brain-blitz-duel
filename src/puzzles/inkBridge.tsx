@@ -45,8 +45,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 
 /** Fixed intro shares the rainbow sprites without changing demo inputs. */
 function IntroExample() {
-  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
-  return <FrameStill type="inkbridge" src="/intro/inkbridge-v18.webp" ratio={730 / 390} caption="Draw a rainbow round the birds so the coin rolls into the pot." />;
+  // A fixed frame of today's recording (scripts/fixtures/staged-demos/inkbridge.json), exported by scripts/shots/strategy-intros.ts.
+  return <FrameStill type="inkbridge" src="/intro/inkbridge-v20.webp" ratio={730 / 390} caption="Draw a long line: it bends and bounces the coin into the pot." />;
 }
 
 const artGames = new Map<string, ReturnType<typeof inkBridgeArtGameFor>>();

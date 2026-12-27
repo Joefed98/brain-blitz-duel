@@ -42,7 +42,7 @@ for (const l of LV) {
   text.mahjong[l] = {
     goal: `Lift both bridges and clear all ${MAHJONG_TWO_TILES} tiles in ${MAHJONG_TWO_SECONDS} seconds.`,
     how: [
-      l === "easy" ? "All four gold-capped tiles are free from the start: lift the bridge whose tiles you can match." : l === "hard" ? "All four gold-capped tiles have something in their way, so choose which bridge to dig for first." : "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck.",
+      l === "easy" ? "All four gold-capped tiles are free from the start: lift the bridge whose tiles you can match." : l === "hard" ? "All four gold-capped tiles have something in their way, so choose which bridge to dig for first." : "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck until you undo.",
       `${mj.quads} faces appear four times, so pick which pair to take carefully.`,
       mj.hints ? hintLine(0, -1, true).replace("move", "pair").replace("a move", "a pair") : "No hints. Undo and Reset are free.",
     ],

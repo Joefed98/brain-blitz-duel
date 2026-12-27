@@ -1,6 +1,6 @@
 /**
  * Rainbow Bridge's performance box (December 2026; signed: finishes/strategy/inkbridge/performance-box, v3): a gold medal hung
- * on a rainbow strap between two anchors. Ten studs round its rim, one for each level, hold a coin for each one potted; the
+ * on a rainbow strap between two anchors. Studs round its rim, one for each level (ten, or inkRev 20's six), hold a coin for each one potted; the
  * dial shows what each part of the score came to, the middle the score, and the plaque under it the closing line. The same
  * medal for a win and a loss. Every figure comes from the shared hook.
  */
@@ -13,8 +13,8 @@ import "./inkBridgeBox.css";
 
 /** The stored parts, in the dial's order, left to right. */
 export const INKBRIDGE_BOX_PARTS = ["Coins potted", "Ink efficiency", "Completion speed"] as const;
-/** What one level's coin is worth, and how many there are: the studs that are filled. */
-const COIN = 12, LEVELS = 10;
+/** The levels in a round that stored no count of its own (inkRev 20 has six, every round before it ten). */
+const LEVELS = 10;
 
 const at = (deg: number, r: number): string => `${(Math.sin((deg * Math.PI) / 180) * r).toFixed(1)} ${(-Math.cos((deg * Math.PI) / 180) * r).toFixed(1)}`;
 const DIAL = `M${at(-99, 128)}A128 128 0 1 1 ${at(99, 128)}L${at(97, 67)}A67 67 0 0 0 ${at(-97, 67)}Z`;
@@ -45,7 +45,9 @@ const FIGURE_K = 0.527, FIGURE_STEP = 38.9;
 export function InkBridgeBox() {
   const box = usePerformanceBox();
   const id = `bow${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const coins = Math.max(0, Math.min(LEVELS, Math.round((box.parts[0]?.value ?? 0) / COIN)));
+  // How many coins there are, and how many of them the first part (all potted at its maximum) says went in.
+  const stored = box.stored["total"], levels = typeof stored === "number" && stored > 0 && stored <= LEVELS ? stored : LEVELS;
+  const potted = box.parts[0], coins = Math.max(0, Math.min(levels, Math.round(((potted?.value ?? 0) * levels) / (potted?.max || 120))));
   const figure = /^\d{1,3}$/.test(box.score.text);
   const cut = figure ? [...box.score.text].map((d, k, all) => (
     <path key={k} transform={`translate(${((k - all.length / 2) * FIGURE_STEP).toFixed(2)} 0) scale(${FIGURE_K})`} d={FIGURES[Number(d)]} vectorEffect="non-scaling-stroke" />
@@ -140,9 +142,9 @@ export function InkBridgeBox() {
           <circle r="63.4" fill={`url(#${id}-face)`} stroke="#C67A1A" strokeWidth="1.6" />
           {/* The face runs on under the plaque: the middle disc stands behind it. */}
           <path d={`M-117 36.5H117L109 69A129 129 0 0 1 -109 69Z`} fill={`url(#${id}-face)`} />
-          {Array.from({ length: LEVELS }, (_, k) => {
-            // The first coin sits right of the top; the tenth closes the ring at the top.
-            const deg = ((k + 1) * 360) / LEVELS, [x, y] = at(deg, 145).split(" ").map(Number) as [number, number];
+          {Array.from({ length: levels }, (_, k) => {
+            // The first coin sits right of the top; the last closes the ring at the top.
+            const deg = ((k + 1) * 360) / levels, [x, y] = at(deg, 145).split(" ").map(Number) as [number, number];
             return (
               <g key={k} transform={`translate(${x} ${y})`}>
                 <circle r="15.4" fill="#FFE59A" />
