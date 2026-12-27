@@ -64,7 +64,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
     "expert": {
       "goal": "Lift both bridges and clear all 48 tiles in 75 seconds.",
       "how": [
-        "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck.",
+        "The gold-capped tiles are buried deepest, and lifting the wrong bridge first can leave you stuck until you undo.",
         "9 faces appear four times, so pick which pair to take carefully.",
         "No hints. Undo and Reset are free."
       ],
