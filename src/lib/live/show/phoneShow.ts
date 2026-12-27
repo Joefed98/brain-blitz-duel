@@ -5,6 +5,10 @@
 import type { PhoneShow, RoomSeen } from "./phoneLine";
 import type { ShowMoment } from "./protocol";
 
+/** Asks the server for this phone's ticket (show.functions.ts, showTicketFn). Handed in by the heartbeat (duel/api.ts), so the game frame, which
+ * only says how far a puzzle has got, never leads to the server's code (economy-neutral-check). */
+type AskTicket = Parameters<typeof import("./phoneLine").startPhoneShow>[1];
+
 let room: string | null = null;
 let show: PhoneShow | null = null;
 let seen: RoomSeen | null = null;
@@ -19,14 +23,14 @@ export const onRoomTv = (fn: () => void): (() => void) => {
 };
 
 /** From the heartbeat: a TV has asked for this room lately. Opens the line once; it stays until the phone leaves the room. */
-export async function showWantedFor(roomId: string): Promise<void> {
+export async function showWantedFor(roomId: string, ticketAsker: () => Promise<AskTicket>): Promise<void> {
   if (room === roomId) return;
   leaveShow();
   room = roomId;
   try {
-    const [{ startPhoneShow }, { openBrowserLine }, { showTicketFn }] = await Promise.all([import("./phoneLine"), import("./browserLine"), import("./show.functions")]);
+    const [{ startPhoneShow }, { openBrowserLine }, ask] = await Promise.all([import("./phoneLine"), import("./browserLine"), ticketAsker()]);
     if (room !== roomId) return;
-    show = startPhoneShow(openBrowserLine, () => showTicketFn({ data: { roomId } }), (now) => {
+    show = startPhoneShow(openBrowserLine, ask, (now) => {
       tv = now;
       for (const fn of listeners) fn();
     });
