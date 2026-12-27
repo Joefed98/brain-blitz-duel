@@ -161,6 +161,13 @@ const parts: Record<string, () => Promise<void>> = {
     await hydrated(p.page, NO_CLOCK("numline"));
     await openRound(p.page, "numline");
     for (let i = 0; i < 24 && !(await p.page.locator("[data-no-clock-end]").count()); i++) {
+      // Ballpark takes turns since ballparkRev 3 (26 Dec 2026): place a number, then name a marked one.
+      const name = p.page.locator("[data-numline-name]").first();
+      if (await name.count()) {
+        await name.click({ timeout: 2_000 }).catch(() => undefined);
+        await p.page.waitForTimeout(900);
+        continue;
+      }
       const box = (await p.page.locator("[data-round-layout]").boundingBox())!;
       await p.page.mouse.click(box.x + box.width / 2, box.y + box.height * (0.3 + 0.02 * i));
       await p.page.getByRole("button", { name: "Place", exact: true }).click({ timeout: 2_000 }).catch(() => undefined);
