@@ -1,3 +1,4 @@
+import { earnedStar } from "@/design/components/Stars";
 import { FitText } from "@/components/app/FitText";
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -320,5 +321,5 @@ export function GamePage({
 function LevelResult({ level, best }: { level: Level; best: number | null }) {
   const on = best !== null && best >= STAR_SCORE;
   if (level === "expert") return <LevelCrown on={on} size={16} />;
-  return <span data-level-star={on ? "on" : "off"} className="gm-level-star" />;
+  return <span data-level-star={on ? "on" : "off"} className="gm-level-star" style={on ? earnedStar : undefined} />;
 }

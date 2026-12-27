@@ -1,3 +1,4 @@
+import { KitArt } from "@/components/shop/KitArt";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState } from "react";
 
@@ -7,13 +8,7 @@ import { useShopOn } from "@/lib/identity/shopSwitch";
 
 /** The coin: a gold disc with the bolt (the coin art on the Shop mockup), decorative. */
 export function Coin({ size = 18 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 20 20" className="jz-coin">
-      <circle cx="10" cy="10" r="9" className="jz-coin-face" />
-      <circle cx="10" cy="10" r="6.6" className="jz-coin-ring" />
-      <path d="M11.2 4.6 6.9 10.8h2.8l-1 4.6 4.4-6.4h-2.8z" className="jz-coin-bolt" />
-    </svg>
-  );
+  return <KitArt name="coin" size={size} className="jz-coin" />;
 }
 
 /**

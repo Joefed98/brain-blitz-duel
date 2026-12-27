@@ -8,6 +8,7 @@ import { useState, type CSSProperties } from "react";
 import { FitText } from "@/components/app/FitText";
 import { CareerHead } from "@/components/career/CareerParts";
 import { Button, Icon, Progress } from "@/design/components";
+import { rgbToHex } from "@/lib/duel/revealPalette";
 import { squadArt, type SquadMember } from "@/lib/squad/squad";
 
 export interface SquadScreenProps {
@@ -44,7 +45,7 @@ export function SquadScreen({ members, games, guest, onBack, onPlayAs, onRanked,
     <div className="sq-page" data-squad={shown.id} data-squad-playing={members.find((m) => m.playing)?.id}>
       <CareerHead title="Squad" onBack={onBack} />
 
-      <section key={shown.id} className="sq-stage jz-lit" data-lit="own" data-skin-off="" aria-label={shown.name} style={{ "--lit": `rgb(${shown.light.join(" ")})`, "--sq-art": `url("${squadArt(shown.id, "full")}")` } as CSSProperties}>
+      <section key={shown.id} className="sq-stage jz-lit" data-lit="own" data-skin-off="" aria-label={shown.name} style={{ "--lit": rgbToHex(shown.light), "--sq-art": `url("${squadArt(shown.id, "full")}")` } as CSSProperties}>
         <div className="sq-words">
           <h2 className="sq-name">{shown.name}</h2>
           <p className="sq-finish">{shown.finish}</p>
