@@ -797,6 +797,12 @@
   have met. Rules, limits and what is not closed: `docs/rated/fair-play.md`. Migrations `20261227100000_round_play_record.sql`,
   `20261227110000_round_deal_at_countdown.sql`, `20261227120000_seen_puzzles.sql`. Checks: ranked-fairness-check,
   fair-commits-check, fair-intro-check. Every room, Daily, challenge and match without the stamp is unchanged.
+- **Who has gone from a rated match** (Joe, 27 Dec 2026; for the update after the deploy; no stamps, no stored result changed).
+  Any call the server accepts from a player counts as a heartbeat does (`noteSignOfLife`; the 20 s grace is unchanged), and the
+  header's score poll stops while the app is hidden. A player who never pressed Leave reads "Your connection was gone too long.
+  It counts as a loss." (`youDropped`, worked out when they ask, never stored). "Left" on the final
+  screens is judged by when the phone last heard from the server. Checks: rated-sign-of-life-check, rated-screens-check,
+  rooms-tv-fixes-check. `docs/audit-dec26/rated-departures-options.md`.
 
 ## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
 
