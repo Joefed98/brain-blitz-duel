@@ -4,7 +4,7 @@ For Joe. Work from the top down. Everything you need is on this page.
 
 **In short**
 
-- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). When this page was written its newest commit was `1ab3f9983`.
+- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). When this page was written its newest commit was `ef82be091`.
 - Live now is build `591e720f81`. **That is the version to go back to.**
 - It carries **37 database migrations**. The pull request's text says fourteen. That text is old. Thirty-seven is right.
 - 107 games are playable after it. All 107 differ from live. Slider and Flash are retired.
@@ -16,7 +16,7 @@ For Joe. Work from the top down. Everything you need is on this page.
 
 # Part 1: the commands, in order
 
-Use the **Ubuntu** window, not PowerShell. Paste one box at a time.
+Use the **Ubuntu** window, not PowerShell. Paste one box at a time. If you open a new window part way, paste `cd ~/joulz` first.
 
 ## Before you start
 
@@ -24,7 +24,6 @@ Use the **Ubuntu** window, not PowerShell. Paste one box at a time.
 - Make sure Lovable is not editing. It stays closed until you have finished.
 - Don't let anything else be merged into the batch once the suite starts. One new commit means a new suite run.
 - That includes this page's own pull request. Merge it before the suite starts, or leave it until after the deploy.
-- [Pull request 1012](https://github.com/joefed98/brain-blitz-duel/pull/1012) (new help words and tiles for the 22 games) is **not** in the batch. If you want it in this deploy, it goes in before the suite.
 
 ## Step 1: the full suite
 
@@ -380,11 +379,10 @@ curl -s https://joulz.uk/health
 
 Nothing below was tried on a phone when this page was written. Shortest list first.
 
-**Three things that will save you time**
+**Two things that will save you time**
 
 - **Make a new room.** A room opened before the deploy keeps the old rules.
 - **Today's Daily may still be the old one.** If anyone opened it before the deploy, it stays as it was. Tomorrow's is dealt on the new rules.
-- **Some help words are out of date** for the 22 newest games, until pull request 1012 goes in. For example, Swerve still tells you to hold a red button to fire. Trust this page.
 
 If something is wrong, write down the game, the level, the score and what you did. A screenshot helps.
 
@@ -405,7 +403,7 @@ If something is wrong, write down the game, the level, the score and what you di
 
 ## The 22 games on the newest rules
 
-Try these first. Play each on Normal unless it says otherwise. One time means Normal. Four times mean Easy, Normal, Hard, Expert.
+Try these first. Their How to play pages are new too, and should match what you see. Play each on Normal unless it says otherwise. One time means Normal. Four times mean Easy, Normal, Hard, Expert.
 
 **Puzzles**
 
@@ -570,6 +568,7 @@ These changed too. One line each, by group.
 
 - A 3D game may freeze for a moment just after GO in a room.
 - A phone that is stuck for more than about 1.5 seconds as a round opens may show the board before GO.
+- Trail's "Trailblazer" challenge says 60 s but really needs about 40 s. The fix is waiting for your yes in pull request 1012.
 
 ## Rooms
 
