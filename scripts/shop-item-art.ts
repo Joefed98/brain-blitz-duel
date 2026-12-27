@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { createCanvas, loadImage, type Canvas, type SKRSContext2D } from "@napi-rs/canvas";
 import { chromium } from "playwright";
 
+import { CAST, CHARACTER_IDS } from "../src/lib/arcade/cast/cast";
 import { avatarMarkup, type AvatarLook } from "../src/design/identity/avatars";
 import { celebrationScene, reactionEmotes } from "../src/design/identity/cosmetics";
 import { CARD_ARTS, CARD_CHROME_CSS, CARD_MOTION_CSS, COSMETICS_MOTION_CSS, FRAMES, NAME_COLOURS, TILE_STYLES } from "../src/design/identity/liveArt";
@@ -267,6 +268,13 @@ function identityHtml(id: string, kind: string, k: number): string | null {
     const h = 84 * (ART_H / ART_W);
     return `<svg class="jzc tile" viewBox="3 ${45 - h / 2} 84 ${h}">${fill(t.back, p)}${fill(t.sample || PLAIN_GLYPH, p)}${fill(t.front, p)}</svg>`;
   }
+  if (kind === "character") {
+    // The Squad page's own studio picture, from the knee up on the slate ground, lit in his light.
+    const who = CHARACTER_IDS.find((c) => CAST[c].item === id);
+    if (!who) return null;
+    const lit = CAST[who].light.join(" ");
+    return `<div class="bg cast" style="--lit: rgb(${lit})"><img src="/captain/cast/${who}/full.webp"></div>`;
+  }
   if (kind === "card-back") return `<img class="cover" src="/cosmetics/redrawn/${id}.webp">`;
   return null;
 }
@@ -291,6 +299,8 @@ body { background: #000; font-family: Archivo, sans-serif; }
 .emotes { position: relative; display: grid; width: 100%; height: 100%; padding: 18px 24px; grid-template-rows: minmax(0, 1fr); place-items: center; }
 .emotes[data-n="4"], .emotes[data-n="3"] { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
 .emotes > span { position: relative; display: block; width: 100%; height: 100%; min-height: 0; place-items: center; }
+.cast { place-items: start center; background: radial-gradient(46% 74% at 50% 40%, color-mix(in srgb, var(--lit) 52%, transparent), transparent 100%), linear-gradient(180deg, #2A3354, #10152A); }
+.cast img { height: 470px; margin-top: 12px; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
 .emotes svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
 `;
 

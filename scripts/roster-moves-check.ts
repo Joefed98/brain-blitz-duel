@@ -37,6 +37,8 @@ ok([...RANKED_OUT_TYPES].every((t) => isDealt(t) && !isRanked(t)), `dealt, but n
 ok(!isPlayable("wordslide"), "Slider is retired");
 ok(["tower", "alleyroll", "truecolours"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Hanoi, Ringer and True Colours are practice only");
 ok(["blowfirst", "stampede"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Who Blows First and Stampede start as practice only (Joe, 27 Dec 2026)");
+// Fragile and Bring It Down (Joe, 27 Dec 2026): new games, practice only for now.
+ok(["fragile", "bringdown"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Fragile and Bring It Down are practice only");
 ok(["pastlives", "sender"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType)), "Past Lives and Return to Sender are practice only"); // Joe, 27 Dec 2026
 ok(isRanked("sprint"), "Hundred Metres is dealt everywhere");
 

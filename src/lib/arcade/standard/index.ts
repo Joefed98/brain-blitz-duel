@@ -42,6 +42,8 @@ import * as puckrush from "./puckrush";
 import * as vertigo from "./vertigo";
 import * as goldrush from "./goldrush";
 import * as touchdown from "./touchdown";
+import * as bringdown from "./bringdown";
+import * as fragile from "./fragile";
 import * as pastlives from "./pastlives";
 import * as sender from "./sender";
 import * as outpost from "./outpost";
@@ -106,6 +108,8 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   swerve,
   goldrush,
   touchdown,
+  fragile,
+  bringdown,
   pastlives,
   sender,
   divide,

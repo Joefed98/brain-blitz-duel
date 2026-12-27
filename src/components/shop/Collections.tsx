@@ -9,10 +9,11 @@ import { Heart, ShopArt } from "./ShopArt";
  * four. Each row leads with a picture of something in it and says how many it holds; a tap opens it in the page
  * (ShopFront's view). A row with nothing behind it isn't drawn, except Favourites and Get coins.
  */
-export type ShopCollection = "legendary" | "sets" | "cards" | "finishes" | "skins" | "favourites" | "coins";
+export type ShopCollection = "legendary" | "characters" | "sets" | "cards" | "finishes" | "skins" | "favourites" | "coins";
 
 /** The kind shelves (src/lib/shop/shelves.ts) each collection holds. */
 export const COLLECTION_SHELVES: Readonly<Partial<Record<ShopCollection, readonly string[]>>> = {
+  characters: ["characters"],
   cards: ["card-art", "frames"],
   finishes: ["finishes", "moments"],
   skins: ["skins", "backs", "more"],
@@ -20,6 +21,7 @@ export const COLLECTION_SHELVES: Readonly<Partial<Record<ShopCollection, readonl
 
 export const COLLECTION_TITLES: Readonly<Record<ShopCollection, string>> = {
   legendary: "Legendary",
+  characters: "Characters",
   sets: "Themed sets",
   cards: "Card art, frames and names",
   finishes: "Finishes and celebrations",
@@ -31,12 +33,13 @@ export const COLLECTION_TITLES: Readonly<Record<ShopCollection, string>> = {
 /** The item whose picture stands for a collection while it is on sale; else the collection's first. */
 const FACE: Readonly<Partial<Record<ShopCollection, string>>> = {
   legendary: "frame.diamond",
+  characters: "character.bank",
   cards: "card-art.royal",
   finishes: "celebration.gold-rush",
   skins: "game-skin.cue-ball.galaxy-set",
 };
 
-const ORDER: readonly ShopCollection[] = ["legendary", "sets", "cards", "finishes", "skins", "favourites", "coins"];
+const ORDER: readonly ShopCollection[] = ["legendary", "characters", "sets", "cards", "finishes", "skins", "favourites", "coins"];
 
 /** What a collection holds: how many, and the item whose picture stands for it. */
 function contents(view: ShopView, id: ShopCollection): { line: string; count: number; picture: string | null } {

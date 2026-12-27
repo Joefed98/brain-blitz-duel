@@ -40,6 +40,8 @@ import { phoneAnswer, type GameplayProof } from "./sports-gameplay/proof";
 import { sprintKitLog } from "./sprint-kits";
 import { stormThreeRun } from "./storm-oracle";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
+import { bringdownOracle } from "./bringdown-player";
+import { fragileOracle } from "./fragile-player";
 import { pastOracleRun } from "./pastlives-oracle";
 import { senderOracleRun } from "./sender-oracle";
 import { vertigoDragProof } from "./vertigo-drag-deal";
@@ -68,6 +70,8 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   /* arcade: one run each, the deal's own proof player */
   puckrush: (p) => run(puckRushOracleRun(p.seed, "normal", p.puckRev).raw),
   vertigo: (p) => run(vertigoDragProof(p.seed, "normal", "drag").raw),
+  fragile: (p) => run(fragileOracle(p.seed, "normal")!.raw),
+  bringdown: (p) => run(bringdownOracle(p.seed, "normal")!.raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
   pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal").answer),
   sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal").answer),

@@ -23,7 +23,7 @@ export const OPEN_DEAL_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "alleyroll", "puckrush", "vertigo", "touchdown", "pastlives", "sender", "reactor", "outpost", "rally", "bubble", "beat", "snake", "cross",
   "ricochet", "whack", "wavefront", "bastion", "flip", "inkbridge", "burst", "orbit", "swing", "tilt", "tendrop",
   "clayshoot", "downhill", "slipstream", "goldrush", "stampede", "rummy", "nightshift", "storm", "chargebank", "circuit", "landing",
-  "divide",
+  "divide", "fragile", "bringdown",
   // Puzzles with nothing hidden.
   "numhunt", "chain", "pairmatch", "commonground", "cups", "snap", "trio", "sprint", "blowfirst",
 ]);

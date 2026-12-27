@@ -79,6 +79,8 @@ import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
 import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
+import { bringdownCheckpoint } from "./bringdown";
+import { fragileCheckpoint } from "./fragile";
 import { pastCheckpoint } from "./pastlives";
 import { senderCheckpoint } from "./sender";
 import { opCheckpoint } from "./outpost";
@@ -161,6 +163,8 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   landing: landingCheckpoint,
   goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
+  fragile: fragileCheckpoint,
+  bringdown: bringdownCheckpoint,
   pastlives: pastCheckpoint,
   sender: senderCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026

@@ -5,7 +5,7 @@
 import { ordinal } from "@/lib/duel/ordinal";
 import { ptsLabel } from "@/lib/duel/resultPresentation";
 
-import { type CardAssets, type Ctx, type SharePlayer, drawArt, drawBrag, drawFrame, drawHeadline, drawPlayerCard, drawSub, drawTileRow, fitFont, fmt, goldFill, INK, PODIUM_METAL as METAL, roundRect } from "./frame";
+import { type CardAssets, type Ctx, type SharePlayer, drawArt, drawBrag, drawFrame, drawHeadline, drawPlayerCard, drawSub, drawTileRow, fmt, goldFill, INK, PODIUM_METAL as METAL, roundRect } from "./frame";
 
 export interface RoomCardTop {
   place: number;
@@ -67,9 +67,10 @@ export function drawRoomCard(c: Ctx, card: RoomCard, assets: CardAssets = {}): v
     c.fillStyle = INK;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = `800 52px "Archivo", system-ui, sans-serif`;
-    c.fillText(fmt(row.points ?? row.total), x + cw * 0.43, y + blockH * 0.36);
-    c.fillText(fitFont(c, row.name, cw * 0.66, 700, 26, 20), x + cw * 0.43, y + blockH * 0.62);
+    c.font = `800 ${Math.round(blockH * 0.35)}px "Archivo", system-ui, sans-serif`;
+    c.fillText(fmt(row.points ?? row.total), x + cw * 0.43, y + blockH * 0.34, cw * 0.60);
+    c.font = `700 ${Math.round(blockH * 0.20)}px "Archivo", system-ui, sans-serif`;
+    c.fillText(row.name, x + cw * 0.43, y + blockH * 0.61, cw * 0.60);
     c.restore();
     const medal = assets.medals?.get(pi + 1);
     if (medal) drawArt(c, medal, x + cw / 2 - 40, y - 100, 80);

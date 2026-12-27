@@ -167,6 +167,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   slipstream: "music_slipstream",
   // Stampede (27 Dec 2026): Junction's bed until its own (music_stampede) is recorded.
   stampede: "music_junction",
+  // Bring It Down (27 Dec 2026): no track of its own yet; it borrows Iron Wall’s bed.
+  bringdown: "music_bastion",
   goldrush: "music_blockfall",
   bintoss: "music_bintoss",
   bullseye: "music_bullseye",

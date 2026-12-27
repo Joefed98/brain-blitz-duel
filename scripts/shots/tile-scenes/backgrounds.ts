@@ -719,6 +719,16 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     radial(c, T * 0.55, T * 0.45, 80, [[0, "rgba(13,26,38,0.95)"], [1, "rgba(3,6,11,0)"]]);
     radial(c, T * 0.8, T * 0.85, 30, [[0, "rgba(255,180,94,0.18)"], [1, "rgba(255,180,94,0)"]]);
   }),
+  // Fragile: the pale hall of frosted glass under the ring's gold light.
+  fragile: bg((c) => {
+    vgrad(c, [[0, "#dcedf7"], [0.6, "#9cc6df"], [1, "#4d8fba"]]);
+    radial(c, T * 0.6, T * 0.15, 40, [[0, "rgba(255,186,60,0.45)"], [1, "rgba(255,186,60,0)"]]);
+  }),
+  // Bring It Down: the city at dusk, teal turning to peach.
+  bringdown: bg((c) => {
+    vgrad(c, [[0, "#12616b"], [0.5, "#6f8a80"], [1, "#e08a5e"]]);
+    radial(c, T * 0.45, T * 0.5, 36, [[0, "rgba(255,170,90,0.35)"], [1, "rgba(255,170,90,0)"]]);
+  }),
   // Mixed Signals: the dark stage, its dot grid and lane wells.
   stroop: bg((c) => {
     fill(c, "#07070D");

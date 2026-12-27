@@ -22,7 +22,7 @@ DATA = ROOT / "src/design/art/rewardArt.data.ts"
 
 def encode(png):
     buf = io.BytesIO()
-    Image.open(png).convert("RGBA").save(buf, "WEBP", quality=88, method=6)
+    Image.open(png).convert("RGBA").save(buf, "WEBP", quality=72 if "--emblems-only" in sys.argv else 88, method=6)
     return buf.getvalue()
 
 
@@ -31,6 +31,11 @@ def main():
     check = "--check" in sys.argv
     files, tables = {}, {"badges": {}, "emblems": {}}
     for kind in ("badges", "emblems"):
+        if kind == "badges" and "--emblems-only" in sys.argv:
+            for path in sorted((OUT / kind).glob("*.webp")):
+                files[path] = data = path.read_bytes()
+                tables[kind][path.stem] = hashlib.sha256(data).hexdigest()[:10]
+            continue
         for png in sorted((src / kind).glob("*.png")):
             data = encode(png)
             files[OUT / kind / f"{png.stem}.webp"] = data

@@ -29,7 +29,10 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   // Changed 24 Dec 2026 (Joe's standing rule): the nine games given their own arena scene since the September to December builds;
   // before: missing here, so the check stopped at the first of them. Asserted the same way as the rest.
   landing: "landing", puckrush: "puckrush", vertigo: "vertigo", goldrush: "goldrush", touchdown: "touchdown", divide: "divide",
-  storm: "storm", chargebank: "chargebank", circuit: "circuit", pastlives: "pastlives", sender: "sender",
+  storm: "storm", chargebank: "chargebank", circuit: "circuit",
+  // 27 Dec 2026 (follows from adding the games).
+  fragile: "fragile", bringdown: "bringdown",
+  pastlives: "pastlives", sender: "sender",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   landing: "the night field runs on past the airfield",
@@ -37,6 +40,8 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   vertigo: "the dusk sky and the sea of cloud run on past the course",
   goldrush: "the bedrock and the night run on past the cave",
   touchdown: "the world fills its slot; the ground's strata run on under the controls",
+  fragile: "the world fills its slot; the ice hall and the crates run on past it",
+  bringdown: "the world fills its slot; the dusk city runs on past it",
   divide: "the board's night and ghost circuitry run on past its frame",
   storm: "its own scene, painted past the world (stormScene)",
   pastlives: "the deck runs on past the world, darker (pastScene)",

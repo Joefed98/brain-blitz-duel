@@ -20,6 +20,7 @@ import { FK8_H, FK8_W } from "./freekickV8.view";
 import { HR7_VIEW_H } from "./homerunInnings";
 import { GOLDRUSH_FX } from "./goldrush.renderer";
 import { TOUCHDOWN_FX } from "./touchdown.renderer";
+import { BRINGDOWN_FX } from "./bringdown.renderer";
 import { PAST_FX } from "./pastlives.renderer";
 import { SENDER_FX } from "./sender.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
@@ -356,6 +357,8 @@ export const ARCADE_GAME_WORLDS = {
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
   touchdown: "retro",
+  // Bring It Down (Strategy, 27 Dec 2026): a city block at night, from straight above.
+  bringdown: "realworld",
   // Past Lives and Return to Sender (Action, 27 Dec 2026): a neon deck in space, and a city under a night sky.
   pastlives: "space",
   sender: "space",
@@ -2088,6 +2091,7 @@ export const ARCADE_FX_SPECS = {
   swerve: SWERVE_FX,
   goldrush: GOLDRUSH_FX,
   touchdown: TOUCHDOWN_FX,
+  bringdown: BRINGDOWN_FX,
   pastlives: PAST_FX,
   sender: SENDER_FX,
   divide: DIVIDE_FX,

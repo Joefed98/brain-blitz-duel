@@ -84,6 +84,9 @@ import { CB_WORLD_H, CB_WORLD_W, chargebankArtGame } from "@/lib/arcade/chargeba
 import { circuitArtGame, CT_WORLD_H, CT_WORLD_W } from "@/lib/arcade/circuit.renderer";
 import { divideArtGame, divideWorldAt } from "@/lib/arcade/divide.renderer";
 import { drawLanding } from "@/lib/arcade/landing.renderer";
+import { bringdownRevealArt } from "@/lib/arcade/bringdown.renderer";
+import { FR_H, FR_W } from "@/lib/arcade/fragile";
+import { drawFragile } from "@/lib/arcade/fragile.renderer";
 import { LL_H, LL_W } from "@/lib/arcade/landing";
 import { tiltArtGame } from "@/lib/arcade/tiltArt.renderer";
 import { btArtDraw } from "@/lib/arcade/ballTrackArt.renderer";
@@ -95,6 +98,8 @@ import { drawTenDrop } from "@/lib/arcade/tenDrop.renderer";
 import { wordfallArtGame } from "@/lib/arcade/wordfall.renderer";
 import { clashVariantOf } from "@/lib/arcade/colourClash";
 import { colourClashArtGameFor } from "@/lib/arcade/colourClash.renderer";
+import { characterIn, characterOf, withCharacter } from "@/lib/arcade/cast/cast";
+import { loadSuits } from "@/lib/arcade/cast/castSuit.renderer";
 import { canvasRatio } from "@/lib/battery";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -148,6 +153,7 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   alleyroll: () => alleyRollArt.draw as Draw,
   puckrush: () => puckRushRevealArt.draw as Draw,
   vertigo: () => vertigoRevealArt.draw as Draw,
+  bringdown: () => bringdownRevealArt.draw as Draw,
   outpost: () => outpostRevealArt.draw as Draw,
   pool: (_p, look) => ((ctx, s) => drawPool(ctx, s, null, false, look)) as Draw,
   minigolf: (_p, look) => ((ctx, s) => drawMinigolf(ctx, s, null, look)) as Draw,
@@ -205,15 +211,24 @@ function ownWorldDrawer(puzzle: PuzzleData): PlaybackDrawer | null {
     const world = divideWorldAt(puzzle.divideRev);
     return at(world.w, world.h, gold, divideArtGame(levelOfPuzzle(puzzle), puzzle.divideRev).draw as Draw);
   }
+  if (puzzle.type === "fragile") return at(FR_W, FR_H, gold, (ctx, state, size) => drawFragile(ctx, state, size));
   if (puzzle.type === "landing") return at(LL_W, LL_H, gold, (ctx, state) => drawLanding(ctx, state));
   return null;
 }
 
 /**
- * `look` (wave 2 skins, display only): the replayed player's own skin and card back with the viewer's world theme
- * (useRoundAnalysis builds it from the stored result's look); the default for everything else.
+ * `look` (wave 2 skins, display only): the replayed player's own skin, card back and character with the viewer's world
+ * theme (useRoundAnalysis builds it from the stored result's look); the default for everything else.
  */
 export function makePlaybackDrawer(puzzle: PuzzleData, look: GameLook = NO_LOOK): PlaybackDrawer | null {
+  const drawer = playbackDrawer(puzzle, look);
+  const who = characterIn(puzzle.type, characterOf(look.character));
+  if (!drawer || !who) return drawer;
+  loadSuits(puzzle.type, who);
+  return { ...drawer, draw: (...frame) => withCharacter(who, () => drawer.draw(...frame)) };
+}
+
+function playbackDrawer(puzzle: PuzzleData, look: GameLook): PlaybackDrawer | null {
   // The Storm (stormRev 2) keeps its own run picture for the reveal, so it has no arcade reveal entry: Follow and the
   // highlights draw it through its own renderer.
   if (puzzle.type === "storm") {

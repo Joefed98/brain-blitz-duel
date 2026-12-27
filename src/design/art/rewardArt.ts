@@ -1,3 +1,4 @@
+import { prizeUrl } from "./prizes";
 /**
  * The badge and emblem renders (S5 step 2, PR B): Blender renders of the approved art in public/identity/, each URL
  * carrying its file's content hash. A piece without a render answers null, and its caller draws the approved SVG.
@@ -7,11 +8,10 @@ import { BADGE_ART, EMBLEM_ART } from "./rewardArt.data";
 export const BADGE_ART_DIR = "/identity/badges";
 export const EMBLEM_ART_DIR = "/identity/emblems";
 
-/**
- * The emblem render's box in the shield's units (EMBLEM_BOX is -10 -14 140 164): room round the shield for the
- * glow, rays and wings, drawn with overflow visible so the layout box stays the shield's.
- */
-export const EMBLEM_ART_BOX = { x: -40, y: -40, w: 200, h: 230 } as const;
+/** Compact shields have fewer facets and thicker edges for chips and rows. */
+export function compactEmblemUrl(tier: string): string | null {
+  return tier === "top500" ? top500EmblemUrl() : prizeUrl(`compact-${tier}`) ?? emblemRender(tier);
+}
 
 /** A badge's render, or null. */
 export function badgeRender(slug: string): string | null {

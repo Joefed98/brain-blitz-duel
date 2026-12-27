@@ -38,6 +38,7 @@ import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
 import { CLAY_AGREED_NORMAL, CLAY_QUICK_FULL_TICKS } from "../src/lib/arcade/clayShoot";
 import { SKY15, SKYLINE_V9_STREAK_MAX } from "../src/lib/arcade/skyline";
 import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
+import { FR_JUGGLE_OF } from "../src/lib/arcade/fragile";
 import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS } from "../src/lib/arcade/snake";
 import { LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "../src/lib/arcade/snakeLoopsTuning";
 import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
@@ -352,6 +353,9 @@ function expectations(): Record<string, Expect> {
     "wordthief.daylight-robbery": { say: [[55, THIEF_PLAY.normal.fullByMs / 1000]], th: [[55000, THIEF_PLAY.normal.fullByMs]] },
     "reactor.steady-state": { say: [[48, RC_SYS_FULL / TICKS_PER_SECOND], [4, Number(/15 on Normal's (\d)/.exec(help("reactor"))?.[1])]] },
     "touchdown.small-steps": { say: [[5, of("touchdown", "Landings")]] },
+    "fragile.handle-with-care": { say: [[1, 1]] },
+    "fragile.juggling-act": { say: [[5, FR_JUGGLE_OF]] },
+    "bringdown.demolition-expert": { say: [[1, 1]] }, // one charge a block
     // Past Lives and Return to Sender (27 Dec 2026).
     "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
     // stormRev 3 (26 Dec 2026): the three storms.

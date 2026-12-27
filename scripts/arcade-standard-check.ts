@@ -226,6 +226,9 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "circuit", field: "circuitRev", rev: 2, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).
   { type: "landing", field: "landingRev", rev: 2, batch: "Attention" },
+  // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the standard at revision 1.
+  { type: "fragile", field: "fragileRev", rev: 1, batch: "Speed" },
+  { type: "bringdown", field: "bringdownRev", rev: 1, batch: "Strategy" },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   // swerveRev 4 (22 Dec 2026, the agreed gameplay changes, docs/gameplay/games/swerve.md): the same parts on new targets.

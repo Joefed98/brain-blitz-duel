@@ -1,0 +1,7 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const S='/tmp/claude-0/s/227414863376/scratchpad/mock/docs/design/new-games-dec26/stage-2c/';
+const b=await chromium.launch();const p=await b.newPage();await p.setContent('<body></body>');
+await p.addScriptTag({content:fs.readFileSync(S+'play/kit.js','utf8')});await p.addScriptTag({content:fs.readFileSync(S+'source/art.js','utf8')});
+const out=await p.evaluate(()=>{const r=[];for(const [n,seed,h] of [['fire0',3,1.05],['fire1',7,1],['fire2',12,.95]]){const c=A.cv(220,220);c.getContext('2d').drawImage(A.fire(seed,h),0,0,220,220);r.push([n,c.toDataURL('image/png')]);}
+for(const [n,seed] of [['smoke0',4],['smoke1',9]]){const N=200,c=A.cv(N,N),x=c.getContext('2d'),d=x.createImageData(N,N),f=A.noise(seed);for(let j=0;j<N;j++)for(let i=0;i<N;i++){const u=(i-N/2)/(N/2),v=(j-N/2)/(N/2),rr=Math.hypot(u,v),w=f(u*2.2+9,v*2.2+9,6),w2=f(u*5+30,v*5+40,4);const e=1-rr*1.15+(w-.5)*1.3;const q=(j*N+i)*4;const l=.55+.9*(w2-.4)-.25*(v+u*.4);d.data[q]=Math.max(0,Math.min(255,208*l));d.data[q+1]=Math.max(0,Math.min(255,182*l));d.data[q+2]=Math.max(0,Math.min(255,164*l));d.data[q+3]=255*K.clamp(e*1.6,0,1)*K.clamp((1-rr)*4,0,1)*.9;}x.putImageData(d,0,0);r.push([n,c.toDataURL('image/png')]);}return r;});
+for(const [n,u] of out)fs.writeFileSync('bake/bringdown-'+n+'.png',Buffer.from(u.split(',')[1],'base64'));await b.close();})();

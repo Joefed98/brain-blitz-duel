@@ -44,6 +44,8 @@ export function sourceLine(item: CatalogueItem, shopOn: boolean): string | null 
       return "Founding Players";
     case "earned-top-500":
       return "Top 500 players";
+    case "earned-placement":
+      return "Finish your 5 placement matches";
     case "tournament":
       // The Championship frame (W4c): shown once the Joulz Championship is on.
       return item.id === CHAMPIONSHIP_FRAME && TOURNAMENT_KINDS_ON.championship ? "Joulz Championship winners" : null;

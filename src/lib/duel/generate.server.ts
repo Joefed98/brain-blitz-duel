@@ -13,6 +13,8 @@ import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf,
 import { generateGoldrush } from "./goldrush.server";
 import { generateStampede } from "./stampedeDeal.server";
 import { generateTouchdown } from "./touchdown.server";
+import { generateBringdown } from "./bringdownDeal.server";
+import { generateFragile } from "./fragileDeal.server";
 import { generatePastLives } from "./pastlives.server";
 import { generateSender } from "./sender.server";
 import { generateDivide } from "./divide.server";
@@ -554,6 +556,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "stampede") return generateStampede(gameSeed(type, context), context.level) as PuzzleData;
   // Touchdown (Retro, Dec 2026): a seed from the level's proved deal (touchdownDeal.server.ts), each proved at 200.
   if (type === "touchdown") return generateTouchdown(gameSeed(type, context), context.level);
+  // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "fragile") return generateFragile(gameSeed(type, context), context.level);
+  if (type === "bringdown") return generateBringdown(gameSeed(type, context), context.level);
   // Past Lives and Return to Sender (Action, 27 Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
   if (type === "sender") return generateSender(gameSeed(type, context), context.level);

@@ -283,6 +283,8 @@ import { encodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "@/li
 import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
 import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { touchdownCheckpoint, touchdownGameFor } from "@/lib/arcade/touchdown";
+import { bringdownCheckpoint, bringdownGameFor } from "@/lib/arcade/bringdown";
+import { fragileCheckpoint, fragileGameFor } from "@/lib/arcade/fragile";
 import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint, pastGameFor } from "@/lib/arcade/pastlives";
 import { encodePastRun, replayPastRun } from "@/lib/duel/pastlives";
 import { PAST_DEALS } from "@/lib/duel/pastlivesDeal.server";
@@ -290,6 +292,8 @@ import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint, senderGameFor } from "@/l
 import { encodeSenderRun, replaySenderRun } from "@/lib/duel/sender";
 import { SENDER_DEALS } from "@/lib/duel/senderDeal.server";
 import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
+import { encodeBringdownRun, replayBringdownRun } from "@/lib/duel/bringdown";
+import { encodeFragileRun, replayFragileRun } from "@/lib/duel/fragile";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1869,6 +1873,9 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `inkbridge/anchors-${lv}`, game: inkBridgeGameFor(INK_REV_ANCHORS, lv), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, INK_REV_ANCHORS, lv), seedFor: (n: number) => (n % INK_ANCHOR_DEALS) + 1 })),
   // Stampede stampedeRev 1 (27 Dec 2026): steering logs at each level, appended last so every earlier entry keeps its stream.
   ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `stampede/${lv}`, game: stampedeGameFor(lv), checkpoint: stCheckpoint, mode: "events" as const, rate: 40, encode: encodeStampedeRun, replay: (seed: number, raw: string) => replayStampedeRun(seed, raw, lv) })),
+  // Fragile fragileRev 1 and Bring It Down bringdownRev 1 (27 Dec 2026) at every level: random touches and swipes, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `fragile/${lv}`, game: fragileGameFor(lv), checkpoint: fragileCheckpoint, mode: "events" as const, rate: 300, encode: encodeFragileRun, replay: (seed: number, raw: string) => replayFragileRun(seed, raw, lv) })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `bringdown/${lv}`, game: bringdownGameFor(lv), checkpoint: bringdownCheckpoint, mode: "events" as const, rate: 300, encode: encodeBringdownRun, replay: (seed: number, raw: string) => replayBringdownRun(seed, raw, lv) })),
   // Past Lives pastRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `pastlives/${level}`, interval: PAST_CHECKPOINT_INTERVAL, game: pastGameFor(level), checkpoint: pastCheckpoint, mode: "events" as const, rate: 60, encode: encodePastRun, replay: (seed: number, raw: string) => replayPastRun(seed, raw, level), seedFor: (n: number) => PAST_DEALS[level][n % PAST_DEALS[level].length]! })),
   // Return to Sender senderRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.

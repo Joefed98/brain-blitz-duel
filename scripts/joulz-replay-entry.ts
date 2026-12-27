@@ -37,6 +37,10 @@ import { pacedRun } from "./circuit2-lib";
 import { deepRun } from "./divide2-lib";
 import { landingPhoneRun } from "./landing-run";
 import { stormThreeRun } from "./storm-oracle";
+import { bringdownOracle } from "./bringdown-player";
+import { fragileOracle } from "./fragile-player";
+import { BRINGDOWN_DEAL } from "../src/lib/duel/bringdownDeal.server";
+import { FRAGILE_DEAL } from "../src/lib/duel/fragileDeal.server";
 
 const SOURCES: Record<string, () => { seed: number; raw: string; label: string; puzzle?: PuzzleData }> = {
   storm: () => {
@@ -46,6 +50,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   reactor: () => {
     const [seed, pc] = REACTOR_PROOFS.normal[7] as [number, number[]];
     return { seed, raw: proofOf(seed, "normal", pc, 3).raw, label: "two-thumb run" };
+  },
+  fragile: () => {
+    const seed = FRAGILE_DEAL.normal[7]!;
+    return { seed, raw: fragileOracle(seed, "normal")!.raw, label: "proved run" };
+  },
+  bringdown: () => {
+    const seed = BRINGDOWN_DEAL.normal[7]!;
+    return { seed, raw: bringdownOracle(seed, "normal")!.raw, label: "proved run" };
   },
   pastlives: () => {
     const seed = PAST_DEALS.normal[7]!;
@@ -104,7 +116,7 @@ if (!source) throw new Error(`no entry for "${type}": ${Object.keys(SOURCES).joi
 const live = generatePuzzle(type as "storm") as unknown as Record<string, unknown>;
 const { seed, raw, label, puzzle: dealt } = source();
 const puzzle = { ...(dealt ?? live), seed } as unknown as Parameters<typeof gradeAnswer>[0];
-const entry = { type, label: `${label}, today's revision (added 2026-12-26)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
+const entry = { type, label: `${label}, today's revision (added 2026-12-27)`, puzzle, answer: raw, score: gradeAnswer(puzzle, raw, 0).score };
 if (process.argv.includes("--append")) {
   const file = new URL("./fixtures/replay-runs.json", import.meta.url).pathname;
   const text = readFileSync(file, "utf8");

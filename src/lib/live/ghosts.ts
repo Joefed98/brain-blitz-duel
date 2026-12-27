@@ -19,12 +19,15 @@ export interface GhostSeat {
   key: string;
   name: string;
   colour: string;
+  /** Who they play as in the Captain's place (a catalogue item id; absent: him). */
+  character?: string | null;
 }
 
 export interface GhostNow {
   key: string;
   name: string;
   colour: string;
+  character?: string | null;
   gx: number;
   gy: number;
   /** A recorded run's ghost (labelled "Ghost"), not a live player. */
@@ -88,7 +91,7 @@ export class GhostBook {
     for (const h of this.held.values()) {
       if (nowMs - h.heardAt >= GHOST_DRAW_STALE_MS) continue;
       const p = glideAt(h, nowMs);
-      out.push({ key: h.seat.key, name: h.seat.name, colour: h.seat.colour, gx: p.gx, gy: p.gy, recorded: false });
+      out.push({ key: h.seat.key, name: h.seat.name, colour: h.seat.colour, character: h.seat.character ?? null, gx: p.gx, gy: p.gy, recorded: false });
     }
     return out;
   }

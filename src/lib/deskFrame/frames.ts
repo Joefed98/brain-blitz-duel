@@ -114,6 +114,7 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 660, "reactor"],
   [390 / 656, "homerun"],
   [390 / 610, "goldrush touchdown"],
+  [390 / 700, "fragile bringdown"],
   [390 / 682, "freekick"],
   [360 / 680, "clayshoot"],
   [360 / 640, "landing"],

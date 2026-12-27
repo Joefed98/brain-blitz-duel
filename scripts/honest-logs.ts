@@ -59,6 +59,8 @@ import { SWING_CHECKPOINT_INTERVAL, swingCheckpoint } from "@/lib/arcade/swing";
 import { TD_CHECKPOINT_INTERVAL as TD_TEN, tenDropCheckpoint } from "@/lib/arcade/tenDrop";
 import { TILT_CHECKPOINT_INTERVAL, tiltCheckpoint } from "@/lib/arcade/tilt";
 import { TD_CHECKPOINT_INTERVAL as TD_TOUCH, touchdownCheckpoint } from "@/lib/arcade/touchdown";
+import { BD_CHECKPOINT_INTERVAL, bringdownCheckpoint } from "@/lib/arcade/bringdown";
+import { FR_CHECKPOINT_INTERVAL, fragileCheckpoint } from "@/lib/arcade/fragile";
 import { VG_CHECKPOINT_INTERVAL, vgCheckpoint } from "@/lib/arcade/vertigo";
 import { WAV_CHECKPOINT_INTERVAL, wavCheckpoint } from "@/lib/arcade/wavefront";
 import { WHACK_CHECKPOINT_INTERVAL, whackCheckpoint } from "@/lib/arcade/whack";
@@ -111,6 +113,8 @@ import { encodeSwingRun } from "@/lib/duel/swing";
 import { encodeTenDropRun } from "@/lib/duel/tenDrop";
 import { encodeTiltRun } from "@/lib/duel/tilt";
 import { encodeTouchdownRun } from "@/lib/duel/touchdown";
+import { encodeBringdownRun } from "@/lib/duel/bringdown";
+import { encodeFragileRun } from "@/lib/duel/fragile";
 import { PAST_CHECKPOINT_INTERVAL, pastCheckpoint } from "@/lib/arcade/pastlives";
 import { encodePastRun } from "@/lib/duel/pastlives";
 import { SENDER_CHECKPOINT_INTERVAL, senderCheckpoint } from "@/lib/arcade/sender";
@@ -158,6 +162,8 @@ export const PHONE_LOGS: Readonly<Record<string, PhoneLog>> = {
   alleyroll: { stage: "alleyroll", names: ["arCheckpoint", "AR_CHECKPOINT_INTERVAL", "encodeAlleyRollRun"], checkpoint: arCheckpoint, interval: AR_CHECKPOINT_INTERVAL, encode: (run) => encodeAlleyRollRun(run) },
   puckrush: { stage: "puckrush", names: ["prCheckpoint", "PR_CHECKPOINT_INTERVAL", "encodePuckRushRun"], checkpoint: prCheckpoint, interval: PR_CHECKPOINT_INTERVAL, encode: (run) => encodePuckRushRun(run) },
   vertigo: { stage: "vertigo", names: ["vgCheckpoint", "VG_CHECKPOINT_INTERVAL", "encodeVertigoRun"], checkpoint: vgCheckpoint, interval: VG_CHECKPOINT_INTERVAL, encode: (run) => encodeVertigoRun(run) },
+  fragile: { stage: "fragile", names: ["fragileCheckpoint", "FR_CHECKPOINT_INTERVAL", "encodeFragileRun"], checkpoint: fragileCheckpoint, interval: FR_CHECKPOINT_INTERVAL, encode: (run) => encodeFragileRun(run) },
+  bringdown: { stage: "bringdown", names: ["bringdownCheckpoint", "BD_CHECKPOINT_INTERVAL", "encodeBringdownRun"], checkpoint: bringdownCheckpoint, interval: BD_CHECKPOINT_INTERVAL, encode: (run) => encodeBringdownRun(run) },
   touchdown: { stage: "touchdown", names: ["touchdownCheckpoint", "TD_CHECKPOINT_INTERVAL", "encodeTouchdownRun"], checkpoint: touchdownCheckpoint, interval: TD_TOUCH, encode: (run) => encodeTouchdownRun(run) },
   pastlives: { stage: "pastlives", names: ["pastCheckpoint", "PAST_CHECKPOINT_INTERVAL", "encodePastRun"], checkpoint: pastCheckpoint, interval: PAST_CHECKPOINT_INTERVAL, encode: (run) => encodePastRun(run) },
   sender: { stage: "sender", names: ["senderCheckpoint", "SENDER_CHECKPOINT_INTERVAL", "encodeSenderRun"], checkpoint: senderCheckpoint, interval: SENDER_CHECKPOINT_INTERVAL, encode: (run) => encodeSenderRun(run) },

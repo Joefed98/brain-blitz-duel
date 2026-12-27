@@ -2,7 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { PodiumBlock } from "@/design/art";
-import { emblemRender, top500EmblemUrl } from "@/design/art/rewardArt";
+import { compactEmblemUrl, top500EmblemUrl } from "@/design/art/rewardArt";
 import { Button, Medal, Sheet } from "@/design/components";
 import {
   FitName,
@@ -67,7 +67,7 @@ export function rowColour(row: BoardRow): CSSProperties | undefined {
 function Place({ rank, shared }: { rank: number; shared: boolean }) {
   return (
     <span className="lb-place">
-      <Medal place={rank} shared={shared} />
+      <Medal family="flight" place={rank} shared={shared} />
     </span>
   );
 }
@@ -324,6 +324,7 @@ export function BoardPodium({
             {/* S5 PR C (Joe, 29 Nov 2026): the foot is the place's podium block, the value (and time) in its panel. */}
             <span className="lb-podium-foot">
               <PodiumBlock
+                family="flight"
                 place={Math.min(3, Math.max(1, row.rank)) as 1 | 2 | 3}
                 panel={
                   <>
@@ -334,7 +335,7 @@ export function BoardPodium({
                   </>
                 }
               >
-                <Medal place={row.rank} shared={shared} size="m" />
+                <Medal family="flight" place={row.rank} shared={shared} size="m" />
               </PodiumBlock>
             </span>
           </li>
@@ -428,7 +429,7 @@ function SlimPlace({ rank, shared }: { rank: number; shared: boolean }) {
 
 /** A row's tier emblem, small, beside the name (visible, placed players only). */
 function RowTier({ tier, ref }: { tier: string | null | undefined; ref?: RefObject<HTMLImageElement | null> }) {
-  const src = tier ? emblemRender(tier) : null;
+  const src = tier ? compactEmblemUrl(tier) : null;
   return src ? <img ref={ref} className="lb-slim-tier" src={src} alt="" aria-hidden="true" width={20} height={20} data-row-tier={tier ?? ""} /> : null;
 }
 
@@ -661,7 +662,7 @@ export function TopThree({ rows, onOpen }: { rows: readonly BoardRow[]; onOpen?:
             <RowChip row={row} />
             <FitName className="lb-top3-name" text={name} />
             <span className="lb-top3-value">
-              <Medal place={row.rank} shared={shared} />
+              <Medal family="flight" place={row.rank} shared={shared} />
               <span className="lb-value">{row.value.toLocaleString("en-GB")}</span>
             </span>
           </>

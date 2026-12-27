@@ -9,5 +9,5 @@ export const INTRO_DEMO_TYPES: ReadonlySet<string> = new Set([
   "skyline", "bintoss", "bullseye", "swerve", "matchup", "breaker", "minigolf", "slipstream", "downhill", "goldrush",
   "touchdown", "pastlives", "sender", "curling", "pool", "pinball", "minesweeper", "mahjong", "rally", "slice", "bubble", "beat",
   "snake", "cross", "wavefront", "flip", "reactor", "junction", "inkbridge", "burst", "orbit", "swing",
-  "snip", "tilt", "balltrack", "whack", "clayshoot", "tendrop", "wordfall", "stroop", "stampede",
+  "snip", "tilt", "balltrack", "whack", "clayshoot", "tendrop", "wordfall", "stroop", "stampede", "bringdown",
 ]);

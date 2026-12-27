@@ -155,6 +155,9 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   stampede: 200,
   // Touchdown (Retro, Dec 2026): born on the standard.
   touchdown: 200,
+  // Fragile and Bring It Down (27 Dec 2026): born on the standard.
+  fragile: 200,
+  bringdown: 200,
   // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard.
   pastlives: 200,
   sender: 200,

@@ -43,6 +43,8 @@ const YOURS = new Set([
   "stroop",
   // Landing Lights (Dec 2026): the run's own traffic map.
   "landing",
+  // Fragile (27 Dec 2026): the run's own count.
+  "fragile",
   "swerve",
   "dual",
   "steady",

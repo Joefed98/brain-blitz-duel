@@ -629,6 +629,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...LANDING_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
     },
   },
+  // Fragile (fragileRev 1, 27 Dec 2026; docs/arcade-standard/fragile.md "Levels"): plain data mirroring the sim's
+  // FRAGILE_LEVELS (fragile-check proves they agree): globes, how many up at once, gravity, the ring's half width and travel,
+  // the ticks a gold globe stays gold (0 for good) and the heavy globes. Every dealt seed is proved at 200.
+  fragile: {
+    levels: {
+      easy: { settings: { globes: 14, up: 3, gravity: 26, ring: 64, travel: 30, gold: 0, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      hard: { settings: { globes: 22, up: 5, gravity: 34, ring: 48, travel: 105, gold: 300, heavy: 0 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+      expert: { settings: { globes: 25, up: 5, gravity: 36, ring: 44, travel: 125, gold: 270, heavy: 5 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
+    },
+  },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and
   // the long ones), turns and junctions on the route, the carving's branch share, Expert's hidden exit, the clock and
   // speed's full-by; mazeRev 8 (duel/attentionPlay/labyrinth.ts) adds the gates, their bypasses and their timing.
@@ -1108,6 +1118,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { waves: 6, gates: 2, pads: 7, hp: 100, ramp: 60, pace: 130, gap: 840, spacing: 40, coins: 150, pay: 5 } },
       hard: { settings: { waves: 10, gates: 2, pads: 8, hp: 70, ramp: 45, pace: 160, gap: 510, spacing: 30, coins: 210, pay: 4 } },
       expert: { settings: { waves: 12, gates: 2, pads: 8, hp: 62, ramp: 34, pace: 168, gap: 400, spacing: 26, coins: 220, pay: 4 } },
+    },
+  },
+  // Bring It Down (bringdownRev 1, 27 Dec 2026; docs/arcade-standard/bringdown.md "Levels"): plain data mirroring the sim's
+  // BRINGDOWN_LEVELS (bringdown-check proves they agree): towers in the city, homes, steel towers, gaps only a lean
+  // crosses, falls that rock two (forks), charges a block, a rocking tower's ticks and its lean's ticks to go round. Every dealt seed is proved at 200.
+  bringdown: {
+    levels: {
+      easy: { settings: { towers: 30, homes: 2, steel: 0, gaps: 2, forks: 0, charges: 3, rock: 156, turn: 78 } },
+      hard: { settings: { towers: 50, homes: 8, steel: 4, gaps: 5, forks: 4, charges: 2, rock: 108, turn: 64 } },
+      expert: { settings: { towers: 54, homes: 8, steel: 8, gaps: 5, forks: 4, charges: 2, rock: 96, turn: 58 } },
     },
   },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): where the reds stop and the aids (curlRev 6: two in the

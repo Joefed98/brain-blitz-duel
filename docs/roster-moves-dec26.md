@@ -47,8 +47,8 @@ To move a game later, add or remove its id in one of those lists. Every deal rea
 | Hundred Metres | Unchanged | Nothing. |
 
 **27 Dec 2026:** Past Lives and Return to Sender, two new Action games, start on the practice only shelf (Joe), beside Who Blows
-First and Stampede, so it holds 7 games: playable in Practice, where their stars, bests and challenges count, and dealt nowhere else.
-These two take the star total from 327 to 333 (`20261228110000_new_games_star_total.sql`, shared by all the new games).
+First, Stampede, Fragile and Bring It Down, so it holds 9 games: playable in Practice, where their stars, bests and challenges count, and dealt nowhere else.
+These two take the star total from 333 to 339 (`20261228110000_new_games_star_total.sql`, shared by all the new games).
 
 What follows from the moves:
 
@@ -220,3 +220,10 @@ lines until the fixture (`scripts/fixtures/joulz-finale-old-deals.json`) is reco
 -  "ratingCategories": "74832b8c9b719dab812954ff28c5353e5b54db2e9f436b80d6fd39579f6b49f5"
 +  "ratingCategories": "851935461d95b220512b71f2442cacc45f339176d17ec7151be504bf7cb498b4"
 ```
+
+## 4. Fragile and Bring It Down (27 Dec 2026)
+
+Two new games join the practice only shelf (Joe, 27 Dec 2026): their ids are in `PRACTICE_ONLY_TYPES`, so that list holds five games.
+They are in Practice with their stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them. The
+playable games go from 107 to 109 and the star total from 321 to 327. Nothing a room offers changes: its lists and its most rounds
+are as in part 3. To deal one of them everywhere later, take its id out of the list.

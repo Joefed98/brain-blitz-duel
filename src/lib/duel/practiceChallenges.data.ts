@@ -319,6 +319,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("truecolours", "Colour perfect", "Get all 20 cards right.", "C", "fullset", false, all(FIN, f("right", "gte", 20))),
   ch("truecolours", "Quick on the uptake", "Finish, averaging under 700 ms a card.", "C", "speed", false, all(FIN, { c: "avgMs", op: "lt", v: 700 })),
   ch("truecolours", "True to type", "Get all 20 cards right on Hard.", "H", "clean", true, all(FIN, f("right", "gte", 20))),
+  // Fragile (27 Dec 2026): banked 140, all up at once 40, unbroken 20.
+  ch("fragile", "Full house of glass", "Send every globe through the ring.", "C", "finish", false, all(f("won", "eq", 1), f("banked", "gte", "@globes"))),
+  ch("fragile", "Handle with care", "Bank every globe without breaking one.", "C", "clean", false, all(f("banked", "gte", "@globes"), f("broken", "eq", 0))),
+  ch("fragile", "Juggling act", "Bank five juggled globes on Hard.", "H", "maxout", false, part("Juggled", 40)),
   // Landing Lights (24 Dec 2026): landings 120, survive 50, clean 30.
   ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
   ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),
@@ -685,6 +689,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tilt", "Par four", "Beat par time in all three mazes.", "C", "par", false, all(full("Par times", 30))),
   ch("tilt", "Marble madness", "Finish all four Hard mazes within 58 s.", "H", "speed", true, all(full("Mazes", 170), f("endedSeconds", "lte", 58))),
   // Outpost (24 Dec 2026): enemies destroyed 120, hearts kept 40, early waves defended 40.
+  // Bring It Down (27 Dec 2026): towers 110, one charge 50, homes safe 20, speed 20.
+  ch("bringdown", "Falling into place", "Bring down every tower.", "C", "finish", false, all(f("won", "eq", 1))),
+  ch("bringdown", "Demolition expert", "Take all five blocks with one charge each.", "C", "maxout", false, all(f("oneCharge", "gte", 5))),
+  ch("bringdown", "Good neighbours", "Bring down every tower on Hard and hit no homes.", "H", "clean", false, all(f("won", "eq", 1), f("homesHit", "eq", 0))),
   ch("outpost", "Not on my watch", "Hold the outpost through every wave.", "C", "finish", false, all(f("finished", "eq", 1), f("held", "gte", "@waves"))),
   ch("outpost", "Bring it on", "Defend four waves called early.", "C", "maxout", false, part("Early waves defended", 40)),
   ch("outpost", "All heart", "Hold every wave with all four hearts left.", "C", "clean", false, all(f("finished", "eq", 1), f("hearts", "gte", 4))),

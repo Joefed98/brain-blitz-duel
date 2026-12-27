@@ -136,6 +136,9 @@ export const ARENA_SCENE_GAMES = [
   "goldrush",
   // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
   "touchdown",
+  // Fragile and Bring It Down (27 Dec 2026): each world fills its slot, the hall and the city running on past it.
+  "fragile",
+  "bringdown",
   // Past Lives and Return to Sender (27 Dec 2026): the deck, and the sky and ground, run on past the world.
   "pastlives",
   "sender",

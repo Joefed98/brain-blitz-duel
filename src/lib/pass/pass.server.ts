@@ -541,6 +541,7 @@ const KIND_WORDS: Record<string, string> = {
   "avatar-accessory": "Avatar accessory",
   reaction: "Reaction",
   celebration: "Celebration",
+  character: "Character",
   "game-skin": "Game skin",
   "world-theme": "World theme",
   "tile-style": "Tile style",
