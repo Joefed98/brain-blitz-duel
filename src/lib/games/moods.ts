@@ -67,6 +67,8 @@ export const MOODS: readonly Mood[] = [
       "pinball",
       "blockfall",
       "touchdown",
+      "swallow",
+      "flail",
       "ricochet",
       "bastion",
       "nightshift",

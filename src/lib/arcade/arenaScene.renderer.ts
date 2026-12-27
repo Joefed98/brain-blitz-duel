@@ -136,6 +136,9 @@ export const ARENA_SCENE_GAMES = [
   "goldrush",
   // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
   "touchdown",
+  // Swallow the Sun and Flail (Dec 2026): each fills its slot; the sky runs on past it (swallow.renderer.ts, flail.renderer.ts).
+  "swallow",
+  "flail",
   // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
   "divide",
   // Wave C (Dec 2026): each paints its own scene past the world (stormScene, chargeBankScene, circuitScene), so each is listed

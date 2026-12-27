@@ -58,6 +58,8 @@ import { replayRummyRun } from "../src/lib/duel/rummy";
 import { replayReactorRun } from "../src/lib/duel/reactor";
 import { replayStormRun } from "../src/lib/duel/storm";
 import { replayTouchdownRun } from "../src/lib/duel/touchdown";
+import { replaySwallowRun } from "../src/lib/duel/swallow";
+import { replayFlailRun } from "../src/lib/duel/flail";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import { replayGoldrushRun } from "../src/lib/duel/goldrush";
@@ -109,6 +111,9 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   storm: (p, a) => replayStormRun(p.seed, a, (p as { level?: Level | null }).level, undefined, (p as { stormRev?: number | null }).stormRev),
   // Follow's eight more (24 Dec 2026): on the stored level and stamp.
   touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
+  // Swallow the Sun and Flail (27 Dec 2026): on the stored level.
+  swallow: (p, a) => replaySwallowRun(p.seed, a, p.level),
+  flail: (p, a) => replayFlailRun(p.seed, a, p.level),
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
   goldrush: (p, a) => (p.goldrushRev === 3 ? replayGoldrush3Run(p.seed, a, p.level) : p.goldrushRev === 2 ? replayGoldrush2Run(p.seed, a, p.level) : replayGoldrushRun(p.seed, a, p.level)),

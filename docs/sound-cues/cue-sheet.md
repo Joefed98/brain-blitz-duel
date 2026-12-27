@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 148 | 0 | 1283 | 1431 |
-| music | 10 | 0 | 131 | 141 |
-| success sting | 431 | 0 | 111 | 542 |
+| game event | 150 | 0 | 1298 | 1448 |
+| music | 12 | 0 | 131 | 143 |
+| success sting | 439 | 0 | 111 | 550 |
 | UI tap | 3 | 0 | 73 | 76 |
-| fail sting | 2 | 0 | 104 | 106 |
-| ambience | 0 | 1 | 27 | 28 |
+| fail sting | 2 | 0 | 105 | 107 |
+| ambience | 0 | 1 | 29 | 30 |
 | room moment | 0 | 0 | 85 | 85 |
-| replay | 0 | 0 | 201 | 201 |
-| **all** | 594 | 1 | 2015 | 2610 |
+| replay | 0 | 0 | 207 | 207 |
+| **all** | 606 | 1 | 2039 | 2646 |
 
 ## Silent and placeholder cues
 
@@ -846,6 +846,17 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `fivehands.signature` | Five Hands: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `fivehands.signature` |
 | `fivehands.finish` | Five Hands: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `fivehands.finish` |
 
+### Flail
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.flail` | Flail (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_flail` |
+| `flail.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flail.finish.win` |
+| `flail.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `flail.finish.loss` |
+| `flail.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `flail.box` |
+| `flail.signature` | Flail: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `flail.signature` |
+| `flail.finish` | Flail: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `flail.finish` |
+
 ### Flightpath
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1120,6 +1131,17 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `tripeaks.signature` | Summit: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `tripeaks.signature` |
 | `tripeaks.finish` | Summit: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `tripeaks.finish` |
 
+### Swallow the Sun
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.swallow` | Swallow the Sun (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_swallow` |
+| `swallow.finish.win` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swallow.finish.win` |
+| `swallow.finish.loss` |  [round-end.md] |  | 0–1 | silent | none | 1000 | success sting | `swallow.finish.loss` |
+| `swallow.box` |  [round-end.md] |  | 5–40 (per move) | silent | none | 200 | game event | `swallow.box` |
+| `swallow.signature` | Swallow the Sun: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `swallow.signature` |
+| `swallow.finish` | Swallow the Sun: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `swallow.finish` |
+
 ### Swerve
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1362,6 +1384,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Dual | arcade | practice only | **none** | `music_dual` |
 | Fission | arcade | yes | music_burst | `music_burst` |
 | Five Hands | arcade | yes | music_fivehands | `music_fivehands` |
+| Flail | arcade | yes | **none** | `music_flail` |
 | Flightpath | arcade | yes | music_bullseye | `music_bullseye` |
 | Free Cell | arcade | yes | music_freecell | `music_freecell` |
 | Full House | arcade | practice only | music_pokersquares | `music_pokersquares` |
@@ -1396,6 +1419,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
+| Swallow the Sun | arcade | yes | **none** | `music_swallow` |
 | Swerve | arcade | yes | **none** | `music_swerve` |
 | Swish | arcade | yes | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
@@ -1674,6 +1698,12 @@ Grouped by game or screen.
 | `vertigo.through-the-gate` | Through the gate: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `vertigo.through-the-gate` | 250 | replay | `vertigo.through-the-gate` |
 | `touchdown.pad-landed` | A pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.pad-landed` | 250 | replay | `touchdown.pad-landed` |
 | `touchdown.every-pad` | Every pad landed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `touchdown.every-pad` | 250 | replay | `touchdown.every-pad` |
+| `swallow.world-eaten` | A world eaten: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swallow.world-eaten` | 250 | replay | `swallow.world-eaten` |
+| `swallow.world-skimmed` | A bigger world skimmed and eaten: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swallow.world-skimmed` | 250 | replay | `swallow.world-skimmed` |
+| `swallow.sun-eaten` | The sun swallowed: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swallow.sun-eaten` | 250 | replay | `swallow.sun-eaten` |
+| `flail.ship-wrecked` | A ship wrecked: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flail.ship-wrecked` | 250 | replay | `flail.ship-wrecked` |
+| `flail.big-swing` | Four or more wrecked in one swing: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flail.big-swing` | 250 | replay | `flail.big-swing` |
+| `flail.boss-down` | The last wave cleared: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `flail.boss-down` | 250 | replay | `flail.boss-down` |
 | `swerve.near-miss` | A near miss: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.near-miss` | 250 | replay | `swerve.near-miss` |
 | `swerve.lance` | The Lance fired: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.lance` | 250 | replay | `swerve.lance` |
 | `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick [replays.md] |  | 0–2 per highlight | recorded sound | `swerve.full-shards` | 250 | replay | `swerve.full-shards` |
@@ -3108,6 +3138,23 @@ Grouped by game or screen.
 | `fivehands.countUp` | Five Hands [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `fivehands.countUp` | 200 | game event | `fivehands.countUp` |
 | `music.fivehands` | Five Hands: music_fivehands (Full House's bed, music_pokersquares.mp3) |  | loop | recorded sound | `music_fivehands` | 55200 | music | `music_fivehands` |
 
+### Flail
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `flail.burn` | Flail: The ball is burning (loop while it is) (a library stand-in until Joe's recording) [flail.md] |  | loop | recorded sound | `flail.burn` | loop | ambience | `flail.burn` |
+| `flail.kill` | Flail: A ship wrecked (a library stand-in until Joe's recording) [flail.md] |  | 0–45 | recorded sound | `arc_retro_hit` (shared) | 120 | game event | `flail.kill` |
+| `flail.clang` | Flail: Armour or a plate turns the ball (a library stand-in until Joe's recording) [flail.md] |  | 0–20 | recorded sound | `arc_clank` (shared) | 150 | game event | `flail.clang` |
+| `flail.down` | Flail: One of a pair of twins knocked down (a library stand-in until Joe's recording) [flail.md] |  | 0–8 | recorded sound | `arc_shape_pop` (shared) | 150 | game event | `flail.down` |
+| `flail.up` | Flail: A twin gets up again (a library stand-in until Joe's recording) [flail.md] |  | 0–8 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `flail.up` |
+| `flail.hurt` | Flail: A shield lost (a library stand-in until Joe's recording) [flail.md] |  | 0–5 | recorded sound | `arc_lose_life` (shared) | 220 | game event | `flail.hurt` |
+| `flail.blast` | Flail: A mine goes off (a library stand-in until Joe's recording) [flail.md] |  | 0–4 | recorded sound | `arc_retro_explode` (shared) | 260 | game event | `flail.blast` |
+| `flail.bossHit` | Flail: The boss takes a hit (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_crash` (shared) | 200 | game event | `flail.bossHit` |
+| `flail.big` | Flail: Four wrecked in one swing (a library stand-in until Joe's recording) [flail.md] |  | 0–9 | recorded sound | `flail.big` | 382 | game event | `flail.big` |
+| `flail.wave` | Flail: A new wave comes in (a library stand-in until Joe's recording) [flail.md] |  | 0–6 | recorded sound | `arc_retro_note` (shared) | 90 | game event | `flail.wave` |
+| `flail.win` | Flail: The last wave cleared: the win finish begins (a library stand-in until Joe's recording) [flail.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `flail.win` |
+| `flail.lost` | Flail: The last shield gone, or out of time (a library stand-in until Joe's recording) [flail.md] |  | 0–1 | recorded sound | `flail.lost` | 800 | fail sting | `flail.lost` |
+
 ### Flightpath
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3733,6 +3780,17 @@ Grouped by game or screen.
 | `tripeaks.peaksLight` | Summit [cards-board-elevenlabs.md] |  | 5–40 (per move) | recorded sound | `tripeaks.peaksLight` | 200 | game event | `tripeaks.peaksLight` |
 | `music.tripeaks` | Summit: music_tripeaks |  | loop | recorded sound | `music_tripeaks` | 55700 | music | `music_tripeaks` |
 
+### Swallow the Sun
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `swallow.eat` | Swallow the Sun: A world or a pinch of dust eaten (a library stand-in until Joe's recording) [swallow.md] |  | 0–60 | recorded sound | `arc_pickup` (shared) | 100 | game event | `swallow.eat` |
+| `swallow.peel` | Swallow the Sun: A skim peeling a bigger world (loop while it does) (a library stand-in until Joe's recording) [swallow.md] |  | loop | recorded sound | `swallow.peel` | loop | ambience | `swallow.peel` |
+| `swallow.skim` | Swallow the Sun: A world peeled down and eaten: a skim counts (a library stand-in until Joe's recording) [swallow.md] |  | 0–11 | recorded sound | `swallow.skim` | 382 | game event | `swallow.skim` |
+| `swallow.tear` | Swallow the Sun: Torn by a bigger world or a flare (a library stand-in until Joe's recording) [swallow.md] |  | 0–8 | recorded sound | `arc_lose_life` (shared) | 220 | game event | `swallow.tear` |
+| `swallow.sun` | Swallow the Sun: The sun eaten: the win finish begins (a library stand-in until Joe's recording) [swallow.md] |  | 0–1 | recorded sound | `podium_fanfare` (shared) | 1368 | game event | `swallow.sun` |
+| `swallow.gone` | Swallow the Sun: Burned, torn away, faded or out of time (a library stand-in until Joe's recording) [swallow.md] |  | 0–1 | recorded sound | `swallow.gone` | 800 | game event | `swallow.gone` |
+
 ### Swerve
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -4225,7 +4283,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wrong` | effects | `wrong` | 335 |
 | `lock` | effects | `lock` | 460 |
 | `round_won` | effects | `round_won` | 1183 |
-| `podium_fanfare` | effects | `podium_fanfare`, `goldrush.escape`, `touchdown.win` | 1368 |
+| `podium_fanfare` | effects | `podium_fanfare`, `flail.win`, `goldrush.escape`, `swallow.sun`, `touchdown.win` | 1368 |
 | `stage_complete` | effects | `stage_complete`, `junction.complete`, `reactor.held` | 250 |
 | `complete` | effects | `complete` | 833 |
 | `combo` | effects | `combo` | 90 |
@@ -4236,18 +4294,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `time_up` | effects | `time_up` | 1200 |
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
-| `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `swerve.hullBreached`, `reactor.meltdown`, `tilt.pitFall` | 200 |
-| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
+| `arc_crash` | effects | `flail.bossHit`, `swing.crash`, `junction.crash`, `orbit.crash`, `outpost.fall`, `flip.crash`, `slice.bomb`, `swerve.hullBreached`, `reactor.meltdown`, `tilt.pitFall` | 200 |
+| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `swallow.eat` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `goldrush.hurt`, `touchdown.dry` | 220 |
+| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `flail.hurt`, `goldrush.hurt`, `swallow.tear`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook` | 80 |
-| `arc_retro_note` | effects | `arc_retro_note` | 90 |
+| `arc_retro_note` | effects | `flail.wave`, `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `chargebank.buzzer`, `circuit.stillLive`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `flail.up` | 50 |
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `circuit.dead`, `goldrush.tnt`, `divide.lost`, `storm.struck`, `touchdown.crash` | 260 |
-| `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `circuit.dead`, `flail.blast`, `goldrush.tnt`, `divide.lost`, `storm.struck`, `touchdown.crash` | 260 |
+| `arc_retro_hit` | effects | `breaker.brickHit`, `flail.kill`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `goldrush.rockLand`, `puckrush.buzzer`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `arc_fair_bucket` | 200 |
@@ -4255,7 +4313,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
 | `arc_siren` | effects | `junction.siren` | 600 |
 | `arc_wood_knock` | effects | `balltrack.stray`, `downhill.pole`, `goldrush.prop`, `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
-| `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
+| `arc_clank` | effects | `flail.clang`, `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
 | `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `rings.gearPick`, `balltrack.flip`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `rings.jewelOn`, `balltrack.marbleHome`, `balltrack.marbleIn`, `inkbridge.coinLand`, `tilt.cup` | 120 |
@@ -4293,7 +4351,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `gg` | voice | `gg` | 1265 |
 | `roundTaken` | voice | `roundTaken` | 1412 |
 | `roundLost` | voice | `roundLost` | 1635 |
-| `arc_shape_pop` | effects | `arc_shape_pop` | 150 |
+| `arc_shape_pop` | effects | `flail.down`, `arc_shape_pop` | 150 |
 | `arc_rainbow_pot` | effects | `inkbridge.pot`, `arc_rainbow_pot` | 1000 |
 | `arc_rainbow_bump` | effects | `inkbridge.bump`, `arc_rainbow_bump` | 200 |
 | `arc_orchard_basket` | effects | `snip.basket` | 399 |
@@ -4560,6 +4618,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `swerve.clean-run` | effects | `swerve.clean-run` | 409 |
 | `touchdown.pad-landed` | effects | `touchdown.pad-landed` | 409 |
 | `touchdown.every-pad` | effects | `touchdown.every-pad` | 409 |
+| `swallow.world-eaten` | effects | `swallow.world-eaten` | 409 |
+| `swallow.world-skimmed` | effects | `swallow.world-skimmed` | 409 |
+| `swallow.sun-eaten` | effects | `swallow.sun-eaten` | 409 |
+| `flail.ship-wrecked` | effects | `flail.ship-wrecked` | 409 |
+| `flail.big-swing` | effects | `flail.big-swing` | 409 |
+| `flail.boss-down` | effects | `flail.boss-down` | 409 |
 | `outpost.wave-held` | effects | `outpost.wave-held` | 409 |
 | `outpost.special-fired` | effects | `outpost.special-fired` | 409 |
 | `outpost.outpost-held` | effects | `outpost.outpost-held` | 409 |
@@ -5909,6 +5973,24 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `touchdown.gust` | effects | `touchdown.gust` | 800 |
 | `touchdown.nextPad` | effects | `touchdown.nextPad` | 38 |
 | `touchdown.win` | effects | `touchdown.win` | 1368 |
+| `swallow.eat` | effects | `swallow.eat` | 100 |
+| `swallow.peel` | effects | `swallow.peel` | 588 |
+| `swallow.skim` | effects | `swallow.skim` | 382 |
+| `swallow.tear` | effects | `swallow.tear` | 220 |
+| `swallow.sun` | effects | `swallow.sun` | 1368 |
+| `swallow.gone` | effects | `swallow.gone` | 800 |
+| `flail.burn` | effects | `flail.burn` | 1332 |
+| `flail.kill` | effects | `flail.kill` | 120 |
+| `flail.clang` | effects | `flail.clang` | 150 |
+| `flail.down` | effects | `flail.down` | 150 |
+| `flail.up` | effects | `flail.up` | 50 |
+| `flail.hurt` | effects | `flail.hurt` | 220 |
+| `flail.blast` | effects | `flail.blast` | 260 |
+| `flail.bossHit` | effects | `flail.bossHit` | 200 |
+| `flail.big` | effects | `flail.big` | 382 |
+| `flail.wave` | effects | `flail.wave` | 90 |
+| `flail.win` | effects | `flail.win` | 1368 |
+| `flail.lost` | effects | `flail.lost` | 800 |
 | `alleyroll.streak` | effects | `alleyroll.streak` | 679 |
 | `puckrush.shot` | effects | `puckrush.shot` | 238 |
 | `puckrush.glide` | effects | `puckrush.glide` | 1988 |

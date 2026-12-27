@@ -22,6 +22,11 @@ import { CHARGEBANK2_DEALS } from "../src/lib/duel/chargebank2Deal.server";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import { DIVIDE_DEALS } from "../src/lib/duel/divideDeal.server";
 import { touchdown2OracleRun } from "./touchdown2-oracle";
+import { FLAIL_DEALS } from "../src/lib/duel/flailDeal.server";
+import { SWALLOW_DEALS } from "../src/lib/duel/swallowDeal.server";
+import { flailThroughServer } from "./flail-deal";
+import { swallowThroughServer } from "./swallow-deal";
+import { flailProof, swallowProof } from "./space-runs";
 import { downhillEncodeAndReplay, downhillOracleEvents, ORACLE_MOVES } from "./downhill-oracle";
 import { slipstreamEncodeAndReplay, slipstreamRideEvents } from "./slipstream-oracle";
 import { planOf, readWitness } from "./slipstream-witness-v2";
@@ -40,6 +45,14 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   reactor: () => {
     const [seed, pc] = REACTOR_PROOFS.normal[7] as [number, number[]];
     return { seed, raw: proofOf(seed, "normal", pc, 3).raw, label: "two-thumb run" };
+  },
+  swallow: () => {
+    const seed = SWALLOW_DEALS.normal[7]!;
+    return { seed, raw: swallowThroughServer(seed, "normal", swallowProof(seed)).raw, label: "proved run" };
+  },
+  flail: () => {
+    const seed = FLAIL_DEALS.normal[7]!;
+    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed)).raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;

@@ -163,6 +163,9 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // Swerve (back from retirement) and Touchdown fly: Orbit's bed. Downhill and Slipstream race: Junction's bed. Gold Rush: Blockzone's bed.
   swerve: "music_orbit",
   touchdown: "music_orbit",
+  // Swallow the Sun and Flail (27 Dec 2026): Orbit's and Wavefront's beds until their own slots have files.
+  swallow: "music_orbit",
+  flail: "music_wavefront",
   downhill: "music_junction",
   slipstream: "music_junction",
   goldrush: "music_blockfall",

@@ -120,6 +120,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
+| Swallow the Sun | `swallow` | `swallowRev` 1 (27 Dec 2026, born on the standard) | Retro | [swallow.md](swallow.md) |
+| Flail | `flail` | `flailRev` 1 (27 Dec 2026, born on the standard) | Retro | [flail.md](flail.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
@@ -483,3 +485,17 @@ Land five lunar pads in order on one tank: Landings 100, Precision 60 (centring,
 20 and Speed 20 (both need all five pads), at Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly
 200 through `replayTouchdownRun` (touchdown2-check). `touchdownRev` 1 (Pads landed 120, Softness 30, Centre 30, Fuel 20)
 replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has the rules, the grades and the levels.
+
+## Swallow the Sun (Retro): `swallowRev` 1 (27 Dec 2026)
+
+A small black hole eats its way up a solar system, peels what is still too big by skimming past it, and swallows the sun:
+Worlds 80 (all 37), Skims 40 (six worlds that were bigger than you), The sun 50, Speed 30 (full at 52 s, 0 at 72 s), at Easy,
+Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySwallowRun` (swallow-check).
+[swallow.md](swallow.md) has the rules, the levels and the skill bands.
+
+## Flail (Retro): `flailRev` 1 (27 Dec 2026)
+
+A small ship swings a spiked ball on a chain through six waves: Wrecked 130 (every ship), Big swings 30 (six swings that wreck
+four or more), Shields 20 and Speed 20 (full at 52 s, 0 at 75 s; both need the last wave cleared), at Easy, Normal, Hard and
+Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayFlailRun` (flail-check). [flail.md](flail.md) has the
+rules, the levels and the skill bands.

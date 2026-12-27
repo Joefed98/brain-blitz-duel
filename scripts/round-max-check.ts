@@ -160,6 +160,9 @@ const RAISED: PuzzleType[] = [
   "goldrush",
   // Touchdown (19 Dec 2026, docs/arcade-standard/touchdown.md): the lander, born on the standard.
   "touchdown",
+  // Swallow the Sun and Flail (27 Dec 2026, docs/arcade-standard/swallow.md and flail.md), born on the standard.
+  "swallow",
+  "flail",
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game), born on the arcade standard at 200.
   "divide",
 ];

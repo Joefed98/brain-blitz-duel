@@ -19,6 +19,8 @@ import { FK8_H, FK8_W } from "./freekickV8.view";
 import { HR7_VIEW_H } from "./homerunInnings";
 import { GOLDRUSH_FX } from "./goldrush.renderer";
 import { TOUCHDOWN_FX } from "./touchdown.renderer";
+import { FLAIL_FX } from "./flail.renderer";
+import { SWALLOW_FX } from "./swallow.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -350,6 +352,9 @@ export const ARCADE_GAME_WORLDS = {
   goldrush: "retro",
   // Touchdown (Retro, Dec 2026): a pixel lander under a ringed planet.
   touchdown: "retro",
+  // Swallow the Sun and Flail (Retro, Dec 2026): a star system from above; a nebula arena.
+  swallow: "retro",
+  flail: "retro",
   // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
   divide: "space",
   // The Reactor (19 Dec 2026, Action): a control room.
@@ -2078,6 +2083,8 @@ export const ARCADE_FX_SPECS = {
   swerve: SWERVE_FX,
   goldrush: GOLDRUSH_FX,
   touchdown: TOUCHDOWN_FX,
+  swallow: SWALLOW_FX,
+  flail: FLAIL_FX,
   divide: DIVIDE_FX,
   outpost: OUTPOST_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;

@@ -65,6 +65,7 @@ import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
 import { TOUCHDOWN2_LEVELS_PLAIN } from "./touchdownLevels.data";
+import { FLAIL_LEVELS_PLAIN, SWALLOW_LEVELS_PLAIN } from "./spaceLevels.data";
 import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
 import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
@@ -758,6 +759,11 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // (the pad's width, hills, rock stacks, towers, the wind) and the fuel a pad puts back. Plain data mirroring the sim's
   // TOUCHDOWN2_LEVELS (touchdown2-check proves they agree); each level deals its own proved list (touchdownDealV2.server.ts).
   touchdown: retroGameLevels(TOUCHDOWN2_LEVELS_PLAIN),
+  // Swallow the Sun and Flail (swallowRev 1, flailRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md and flail.md "Levels"):
+  // each level adds a thing to master (pairs, flares; armour, chargers, guards, twins). Plain data mirroring the sims' tables
+  // (swallow-check and flail-check prove they agree); each level deals its own proved list.
+  swallow: retroGameLevels(SWALLOW_LEVELS_PLAIN),
+  flail: retroGameLevels(FLAIL_LEVELS_PLAIN),
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): divideRev 1's levels, each dealt from its own proved deal.
   divide: retroGameLevels(DIVIDE_LEVELS_V2),
   // beatRev 16 (22 Dec 2026): the tracks' lanes, windows and fall (beatSongTuning.ts); the charts themselves are written

@@ -167,6 +167,8 @@ import {
   VERTIGO_TIME_MS,
   GOLDRUSH_TIME_MS,
   TOUCHDOWN_TIME_MS,
+  SWALLOW_TIME_MS,
+  FLAIL_TIME_MS,
   DIVIDE_TIME_MS,
   REACTOR_TIME_MS,
   OUTPOST_TIME_MS,
@@ -220,6 +222,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   vertigo: VERTIGO_TIME_MS,
   goldrush: GOLDRUSH_TIME_MS,
   touchdown: TOUCHDOWN_TIME_MS,
+  swallow: SWALLOW_TIME_MS,
+  flail: FLAIL_TIME_MS,
   divide: DIVIDE_TIME_MS,
   reactor: REACTOR_TIME_MS,
   outpost: OUTPOST_TIME_MS,
@@ -1642,6 +1646,23 @@ const touchdownSummary: SummaryBuilder = (result) => {
     detail: [how],
   };
 };
+/** Swallow the Sun (Dec 2026): what was eaten and how the run ended, as the grader stored it. */
+const swallowSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const how = result.extra?.["sun"] ? "Ate the sun" : n("cause") === 1 ? "Burned on the sun" : n("cause") === 2 ? "Torn apart" : n("cause") === 3 ? "Faded away" : "Out of time";
+  return {
+    summary: `${how}, ${n("eaten")} of ${n("worlds")} worlds`,
+    detail: [`${n("skims")} skimmed`, n("bumps") ? `Torn ${n("bumps")} ${n("bumps") === 1 ? "time" : "times"}` : "Never torn"],
+  };
+};
+/** Flail (Dec 2026): the ships wrecked, the swings and the shields, as the grader stored them. */
+const flailSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("killed")} of ${n("total")} wrecked${result.extra?.["cleared"] ? "" : `, wave ${n("wave")} of 6`}`,
+    detail: [`${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
+  };
+};
 const reactorSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2590,6 +2611,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   vertigo: vertigoSummary,
   goldrush: goldrushSummary,
   touchdown: touchdownSummary,
+  swallow: swallowSummary,
+  flail: flailSummary,
   divide: divideSummary,
   reactor: reactorSummary,
   outpost: outpostSummary,
@@ -2732,6 +2755,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   vertigo: () => null,
   goldrush: () => null,
   touchdown: () => null,
+  swallow: () => null,
+  flail: () => null,
   divide: () => null,
   reactor: () => null,
   outpost: () => null,

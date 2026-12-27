@@ -538,6 +538,14 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("touchdown", "Small steps", "Land on all five pads.", "C", "finish", false, all(f("landedAll", "eq", 1))),
   ch("touchdown", "Feather touch", "Make three perfect landings.", "C", "target", false, all(f("perfects", "gte", 3))),
   ch("touchdown", "The right stuff", "Make five perfect landings on Hard.", "H", "maxout", true, all(f("perfects", "gte", 5))),
+  // Swallow the Sun (27 Dec 2026): worlds 80, skims 40, the sun 50, speed 30.
+  ch("swallow", "Star supper", "Eat the sun.", "C", "finish", false, all(f("sun", "eq", 1))),
+  ch("swallow", "Thin slices", "Skim and eat six worlds bigger than you.", "C", "target", false, all(f("skims", "gte", 6))),
+  ch("swallow", "Whole in one piece", "Eat the sun on Hard and never be torn.", "H", "clean", true, all(f("sun", "eq", 1), f("bumps", "eq", 0))),
+  // Flail (27 Dec 2026): wrecked 130, big swings 30, shields 20, speed 20.
+  ch("flail", "Wrecking ball", "Clear all six waves.", "C", "finish", false, all(f("cleared", "eq", 1))),
+  ch("flail", "Bowled over", "Wreck six ships in one swing.", "C", "target", false, all(f("bestSwing", "gte", 6))),
+  ch("flail", "Shields up", "Clear Hard with every shield.", "H", "clean", true, all(f("cleared", "eq", 1), f("shields", "gte", 4))),
 
   /* ================================================================ Sports */
   // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +

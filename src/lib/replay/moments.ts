@@ -160,6 +160,13 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
+  // Swallow the Sun and Flail (27 Dec 2026): SWALLOW_FX and FLAIL_FX in their renderers.
+  fx("swallow", 0, "pop", "world-eaten", 10, "A world eaten"),
+  fx("swallow", 1, "streak", "world-skimmed", 50, "A bigger world skimmed and eaten"),
+  fx("swallow", 2, "clear", "sun-eaten", 90, "The sun swallowed", "finish"),
+  fx("flail", 0, "pop", "ship-wrecked", 10, "A ship wrecked"),
+  fx("flail", 1, "streak", "big-swing", 55, "Four or more wrecked in one swing"),
+  fx("flail", 2, "clear", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
   fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),

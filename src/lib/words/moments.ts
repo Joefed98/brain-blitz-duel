@@ -81,6 +81,8 @@ export const PERFECT_MOMENTS = {
   circuit: { name: "Still live", kept: false },
   goldrush: { name: "Safe home", kept: false },
   touchdown: { name: "Soft & central", kept: false },
+  swallow: { name: "Skimmed", kept: false },
+  flail: { name: "Big swing", kept: false },
   divide: { name: "Chain ×3", kept: true },
   rally: { name: "Spin return", kept: false },
   beat: { name: "Perfect", kept: true },

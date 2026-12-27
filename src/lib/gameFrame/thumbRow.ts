@@ -127,6 +127,9 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   storm: "none",
   swerve: "none",
   touchdown: "none",
+  // Swallow the Sun and Flail (27 Dec 2026): a drag anywhere in the play area.
+  swallow: "none",
+  flail: "none",
 };
 
 export function thumbRowKindOf(type: PuzzleType | string | undefined): ThumbRowKind {

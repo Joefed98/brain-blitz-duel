@@ -594,7 +594,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
  */
 // New-games batch (19 Dec 2026; pre-approved: follows from adding games): the sound observers' feel() moments of every game joined since the 13 Dec run, added once: success 16 → 24, error 3 → 6, impact 24 → 33, tick 5 → 8, celebrate 2 → 4.
 // Touchdown (Dec 2026): a landing (success), a crash (error), the last pad (celebrate).
-const FEEL = { success: 27, error: 9, impact: 40, tick: 8, go: 1, celebrate: 6 };
+// Swallow the Sun and Flail (Retro, 27 Dec 2026; pre-approved: follows from adding games): Swallow torn (error) and the sun eaten (celebrate); Flail's mine and boss hit (impact), big swing (success), shield lost (error) and win (celebrate): success 27 → 28, error 9 → 11, impact 40 → 42, celebrate 6 → 8.
+const FEEL = { success: 28, error: 11, impact: 42, tick: 8, go: 1, celebrate: 8 };
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.

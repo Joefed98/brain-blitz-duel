@@ -34,6 +34,8 @@ import { rooftopGame } from "../src/lib/arcade/rooftop";
 import { slipstreamGameFor } from "../src/lib/arcade/slipstream";
 import { steadyGame } from "../src/lib/arcade/steady";
 import { touchdownGameFor } from "../src/lib/arcade/touchdown";
+import { swallowGameFor } from "../src/lib/arcade/swallow";
+import { flailGameFor } from "../src/lib/arcade/flail";
 import {
   isPlayable,
   isRetired,
@@ -116,6 +118,8 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   slipstream: (p) => slipstreamGameFor(levelOfPuzzle(p), num(p, "slipstreamRev")),
   steady: () => steadyGame,
   touchdown: (p) => touchdownGameFor(levelOfPuzzle(p), num(p, "touchdownRev") as 1 | 2),
+  swallow: (p) => swallowGameFor(levelOfPuzzle(p)),
+  flail: (p) => flailGameFor(levelOfPuzzle(p)),
 };
 
 /** The round's start state, or null where no sim is known for it. */

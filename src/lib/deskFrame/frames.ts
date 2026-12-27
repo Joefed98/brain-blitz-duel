@@ -108,7 +108,7 @@ const FAMILY_FRAMES: readonly (readonly [ratio: number, games: string])[] = [
   [390 / 790, "blockfall"],
   [390 / 780, "storm"],
   [390 / 735, "skyline"],
-  [390 / 730, "puckrush flip beat vertigo"],
+  [390 / 730, "puckrush flip beat vertigo swallow flail"],
   [390 / 727, "cross hover"],
   [390 / 720, "nightshift curling chargebank downhill slipstream bastion"],
   [390 / 660, "reactor"],

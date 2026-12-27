@@ -30,6 +30,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   // before: missing here, so the check stopped at the first of them. Asserted the same way as the rest.
   landing: "landing", puckrush: "puckrush", vertigo: "vertigo", goldrush: "goldrush", touchdown: "touchdown", divide: "divide",
   storm: "storm", chargebank: "chargebank", circuit: "circuit",
+  swallow: "swallow", flail: "flail",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   landing: "the night field runs on past the airfield",
@@ -41,6 +42,8 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   storm: "its own scene, painted past the world (stormScene)",
   chargebank: "its own scene, painted past the world (chargeBankScene)",
   circuit: "its own scene, painted past the world (circuitScene)",
+  swallow: "the starfield and its nebula run on past the view (swallowScene)",
+  flail: "the nebula runs on past the arena (flailScene)",
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
   tilt: "the walnut bench under the table runs on to the screen's edges, darker away from the pad's light (older stamps: the board's wood)",
   whack: "the meadow below the 4x4 field starts in the field's green, then soft tufts, a few faded flowers and small stones on a faint band of soil (static); the field centred, the meadow above it too",

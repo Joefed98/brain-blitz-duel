@@ -210,6 +210,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     alleyroll: "Every ball scores where it lands: gold cup 24, pocket 20. Up to {max}.",
     goldrush: "A point for every point of gem value you bring back to the depot. Up to {max}.",
     touchdown: "Land all five pads, slow, level and central; then save fuel and time. Up to {max}.",
+    swallow: "Eat worlds, skim six bigger than you, then swallow the sun, fast. Up to {max}.",
+    flail: "Wreck every ship; bonuses for big swings, shields kept and speed. Up to {max}.",
     divide: "Claim land to the target; bonuses for beacons, no cuts, deep loops and speed. Up to {max}.",
     reactor: "Make power, most in the gold; steady systems, clean alarms, no meltdown. Up to {max}.",
     // Changed 22 Dec 2026 (outpostRev 2): enemies, hearts and early waves.

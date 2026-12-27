@@ -67,6 +67,8 @@ import { circuitPuzzle } from "@/puzzles/circuit";
 import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
+import { flailPuzzle } from "@/puzzles/flail";
+import { swallowPuzzle } from "@/puzzles/swallow";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { dividePuzzle } from "@/puzzles/divide";
 import { reactorPuzzle } from "@/puzzles/reactor";
@@ -220,6 +222,9 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   vertigo: vertigoPuzzle,
   // Touchdown (Retro, Dec 2026): a seeded lander born on the arcade standard (docs/arcade-standard/touchdown.md).
   touchdown: touchdownPuzzle,
+  // Swallow the Sun and Flail (Retro, Dec 2026): born on the arcade standard (docs/arcade-standard/swallow.md, flail.md).
+  swallow: swallowPuzzle,
+  flail: flailPuzzle,
   // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
   reactor: reactorPuzzle,
   // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).

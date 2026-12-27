@@ -72,6 +72,8 @@ import { snipCamera, snipWorldH, SNIP_CONFIG, type SnipState } from "@/lib/arcad
 import { drawStormWatched, STORM_WORLD_H, STORM_WORLD_W } from "@/lib/arcade/storm.renderer";
 import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame } from "@/lib/arcade/touchdown.renderer";
 import { touchdownRevOf } from "@/lib/arcade/touchdown";
+import { flailArtGame } from "@/lib/arcade/flail.renderer";
+import { swallowArtGame } from "@/lib/arcade/swallow.renderer";
 import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
 import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
 import { goldrushArtGame } from "@/lib/arcade/goldrush.renderer";
@@ -152,6 +154,8 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   slice: () => sliceArtGame.draw as Draw,
   reactor: () => reactorArtGame.draw as Draw,
   touchdown: (p) => touchdownArtGame(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))).draw as Draw,
+  swallow: (p) => swallowArtGame(levelOfPuzzle(p)).draw as Draw,
+  flail: (p) => flailArtGame(levelOfPuzzle(p)).draw as Draw,
   downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
   goldrush: (p) => {

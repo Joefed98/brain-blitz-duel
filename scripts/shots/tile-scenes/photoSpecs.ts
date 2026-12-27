@@ -232,6 +232,8 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   blockfall: { shot: "win", at: 2000, cut: [5, 520, 300] },
   touchdown: { shot: "win", at: 1600, cut: [40, 512, 220] },
+  swallow: { shot: "win", at: 1300, cut: [65, 367, 255] },
+  flail: { shot: "win", at: 1370, cut: [60, 218, 232] },
   rally: { shot: "win", at: 850, size: TALL, cut: [50, 52, 540] },
   beat: { shot: "win", at: 1900, size: [640, 610], cut: [85, 52, 470] },
   snake: { shot: "win", at: 1400, cut: [128, 470, 250] },

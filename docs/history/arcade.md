@@ -1773,3 +1773,16 @@ build), and `scripts/shots/sports-controls-clip.ts` (films a stage played by rea
   80 deals a level with a stored run each (`scripts/ink-anchor-courses.ts`, ink-anchor-check); the dealt seed is 1 to 80.
   The live entry of arcade-standard-check is `scripts/ink-anchor-entry.ts`; inkRev 19's runs on as a historical one. The pin
   `arcadePreB` deals inkRev 19. Details: `docs/arcade-standard/inkbridge.md`, "inkRev 20".
+
+## Swallow the Sun and Flail (Retro, 27 Dec 2026): `swallowRev` 1, `flailRev` 1
+
+Two new Retro games Joe chose from the December idea rounds (#986, pitches 4 and 7). Both 75 s, both born on the standard, both on
+120 proved seeds a level with the winning log kept beside each (`scripts/proved-deal-lib.ts`). Names and category are
+proposals until Joe and his adviser agree them. The star total goes from 321 to 327 (109 live games).
+
+- **Swallow the Sun** (`docs/arcade-standard/swallow.md`): eat what is smaller, skim what is bigger, then the sun. Worlds 80, Skims
+  40, The sun 50, Speed 30. The pitch's 90 / 70 / 40 had nothing for the skim, which is the game's one real skill, so it got its
+  own part. Hard sends pairs that swing round each other, Expert flares off the sun.
+- **Flail** (`docs/arcade-standard/flail.md`): Wrecked 130, Big swings 30, Shields 20, Speed 20. The pitch's own weak point was balance: the
+  ball now only hurts you while it burns, and chargers, guards and twins (new, not in the pitch) carry Hard and Expert in place of
+  more speed.

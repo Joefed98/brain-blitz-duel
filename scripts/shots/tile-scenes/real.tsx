@@ -115,6 +115,8 @@ export const REAL_SCENES: SceneSet = {
   tilegrid: domScene(photo("tilegrid")),
   tilt: domScene(photo("tilt")),
   touchdown: domScene(photo("touchdown")),
+  swallow: domScene(photo("swallow")),
+  flail: domScene(photo("flail")),
   tower: domScene(photo("tower")),
   trail: domScene(photo("trail")),
   trio: domScene(photo("trio")),

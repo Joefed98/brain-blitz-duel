@@ -133,6 +133,8 @@ import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./go
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
+import { decodeFlailRun, replayFlailRun } from "./flail";
+import { decodeSwallowRun, replaySwallowRun } from "./swallow";
 import { decodeDivideRun, replayDivideRun } from "./divide";
 import { decodeReactorRun, replayReactorRun } from "./reactor";
 import { decodeOutpostRun, replayOutpostRun } from "./outpost";
@@ -2425,6 +2427,69 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeTouchdownRun(answer).events.length,
         claimedScore: decodeTouchdownRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Swallow the Sun (Retro, Dec 2026, swallowRev 1): the stick's log replayed on the stored seed and level.
+    case "swallow": {
+      const replayStart = performance.now();
+      const run = replaySwallowRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.sun;
+      correctCount = run.eaten;
+      score = run.score;
+      extraDetail = {
+        swallowRev: puzzle.swallowRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        sun: run.sun,
+        eaten: run.eaten,
+        worlds: run.worlds,
+        skims: run.skims,
+        bumps: run.bumps,
+        cause: run.cause,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeSwallowRun(answer).events.length,
+        claimedScore: decodeSwallowRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Flail (Retro, Dec 2026, flailRev 1): the drag log replayed on the stored seed and level.
+    case "flail": {
+      const replayStart = performance.now();
+      const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.cleared;
+      correctCount = run.killed;
+      score = run.score;
+      extraDetail = {
+        flailRev: puzzle.flailRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        cleared: run.cleared,
+        killed: run.killed,
+        total: run.total,
+        bigs: run.bigs,
+        bestSwing: run.bestSwing,
+        shields: run.shields,
+        maxShields: run.maxShields,
+        wave: run.wave,
+        cause: run.cause,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeFlailRun(answer).events.length,
+        claimedScore: decodeFlailRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

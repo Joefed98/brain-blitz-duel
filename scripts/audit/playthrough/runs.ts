@@ -64,6 +64,8 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   blockfall: async (_p, l, s) => { const r: any = (await import("../../blockzone6-oracle")).blockzone6OracleRun(s, l); return { events: full(r.events) }; },
   goldrush: async (_p, l, s) => { const r: any = (await import("../../goldrush2-oracle")).goldrush2OracleRun(s, l, 3 as never); return { events: full(r.events) }; },
   touchdown: async (_p, l, s) => { const r: any = (await import("../../touchdown2-oracle")).touchdown2OracleRun(s, l); return { events: full(r.events) }; },
+  swallow: async (_p, l, s) => ({ events: full((await import("../../space-runs")).swallowProof(s, l)) }),
+  flail: async (_p, l, s) => ({ events: full((await import("../../space-runs")).flailProof(s, l)) }),
   bullseye: (_p, l, s) => gameplay("sports-gameplay", "bullseye", l, s),
   bintoss: (_p, l, s) => gameplay("sports-controls", "bintoss", l, s),
   alleyroll: (_p, l, s) => gameplay("sports-gameplay", "alleyroll", l, s),

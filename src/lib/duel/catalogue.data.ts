@@ -67,6 +67,8 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   puckrush: { name: "Puck Rush", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Score your goals past the keeper before time runs out." },
   vertigo: { name: "Vertigo", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your run", goal: "Race the ball to the finish gate." },
   touchdown: { name: "Touchdown", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Land on every lunar pad in order with fuel to spare." },
+  swallow: { name: "Swallow the Sun", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Eat your way up until you can swallow the sun." },
+  flail: { name: "Flail", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Swing the spiked ball and wreck all six waves." },
   reactor: { name: "The Reactor", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep every gauge in its range and clear the alarms." },
   outpost: { name: "Outpost", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your defence", goal: "Hold the outpost through every wave." },
   rally: { name: "Rally", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Attack with gold, keep blue alive." },

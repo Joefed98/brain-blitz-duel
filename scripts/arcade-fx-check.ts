@@ -147,6 +147,8 @@ const { chargebankArtGame } = await import("../src/lib/arcade/chargebank.rendere
 const { circuitArtGame } = await import("../src/lib/arcade/circuit.renderer");
 const { goldrushArtGame, GOLDRUSH_FX } = await import("../src/lib/arcade/goldrush.renderer");
 const { touchdownArtGame, TOUCHDOWN_FX } = await import("../src/lib/arcade/touchdown.renderer");
+const { swallowArtGame, SWALLOW_FX } = await import("../src/lib/arcade/swallow.renderer");
+const { flailArtGame, FLAIL_FX } = await import("../src/lib/arcade/flail.renderer");
 const { BF_ZONE_CORE_FULL } = await import("../src/lib/arcade/blockfall");
 const { AR2_CORE_FULL, AR2_GOLD_Y, AR_SHOW } = await import("../src/lib/arcade/alleyroll");
 
@@ -257,6 +259,9 @@ const GAMES: Record<string, AnyGame> = {
   goldrush: { ...goldrushArtGame(), draw: withArcadeFx(GOLDRUSH_FX, goldrushArtGame().draw) } as AnyGame,
   // Touchdown (Retro, Dec 2026): its pixel art on seed 5's Normal pads, through its success layer.
   touchdown: { ...touchdownArtGame(), draw: withArcadeFx(TOUCHDOWN_FX, touchdownArtGame().draw) } as AnyGame,
+  // Swallow the Sun and Flail (Retro, 27 Dec 2026): Normal on seed 5, each through its success layer.
+  swallow: { ...swallowArtGame(), draw: withArcadeFx(SWALLOW_FX, swallowArtGame().draw) } as AnyGame,
+  flail: { ...flailArtGame(), draw: withArcadeFx(FLAIL_FX, flailArtGame().draw) } as AnyGame,
   // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art, which draws its own juice words.
   divide: divideArtGame("normal") as AnyGame,
   // The Reactor (reactorRev 1, 19 Dec 2026, Action): its sim (Normal) with its own art through its success layer.
@@ -769,6 +774,9 @@ if (FIRST_PART) {
       (s) => ({ ...s, landings: [...s.landings, { vy: 0, off: 0, soft: 1000, centre: 1000, fuel: 200, tilt: 0 }] }),
       (s) => ({ ...s, ended: 1, endTick: s.tick }),
     ],
+    // Swallow the Sun and Flail (Retro, 27 Dec 2026): each draws its own moments, no shared events.
+    swallow: [],
+    flail: [],
     // The Divide (Joulz, 19 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
     divide: [],
     // Outpost: the first wave held (its every orb destroyed), a special fired, the outpost held.

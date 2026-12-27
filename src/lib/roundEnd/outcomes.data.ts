@@ -193,6 +193,8 @@ export const OUTCOMES = {
     readFrom: "phone score",
   },
   touchdown: { win: "all five pads are landed", losses: ["clock", "fuel"] },
+  swallow: { win: "the sun is eaten", losses: ["clock", "burned", "torn", "faded"] },
+  flail: { win: "all six waves are wrecked, the boss with them", losses: ["clock", "shields"] },
   blockfall: {
     win: "the run scores 150 or more",
     losses: ["clock", "entry"],
