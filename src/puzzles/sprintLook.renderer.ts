@@ -450,9 +450,13 @@ export function drawSprintCaptain(ctx: Ctx, pose: SprintPose, x: number, ground:
     ctx.transform(far, 0, -0.35, 0.1, 0, 0);
     ctx.drawImage(captainShade(img), sx / 2, sy / 2, w / 2, h / 2, -ax * k, -ay * k, w * k, h * k);
     ctx.restore();
-    if (air < 2) {
+    // Keep the contact patch on the lane, fading smoothly through take-off and landing.
+    if (air < tall * 0.25) {
+      ctx.save();
+      ctx.globalAlpha *= (1 - air / (tall * 0.25)) ** 2;
       glow(ctx, x + tall * 0.13, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.5)"], [1, "rgba(24,6,5,0)"]], 0.17);
       glow(ctx, x - tall * 0.42, ground + 1, tall * 0.17, [[0, "rgba(24,6,5,0.42)"], [1, "rgba(24,6,5,0)"]], 0.17);
+      ctx.restore();
     }
   }
   ctx.save();
