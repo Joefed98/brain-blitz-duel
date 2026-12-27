@@ -263,6 +263,9 @@ const BUILDERS: Record<string, Builder> = {
     const data = sportsBuilder("Ship points", (q) => b(q, "cleared"))(r, s);
     return n(r, "domes") === 0 ? { ...data, outcome: "crash" } : data;
   },
+  // Swallow the Sun and Flail (Dec 2026): the core on the axis, the other parts as tiles.
+  swallow: sportsBuilder("World points", (r) => b(r, "sun")),
+  flail: sportsBuilder("Wreck points", (r) => b(r, "cleared")),
   // The Reactor (19 Dec 2026): the Output core on the axis, a tile for each feature; a meltdown is a crash.
   reactor: (r, s) => {
     const data = sportsBuilder("Output points", (q) => b(q, "finished"))(r, s);

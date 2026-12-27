@@ -85,6 +85,8 @@ const STAGES: Record<string, () => Promise<ComponentType<PuzzleStageProps>>> = {
   touchdown: async () => (await import("../../src/puzzles/touchdown")).touchdownPuzzle.Stage,
   pastlives: async () => (await import("../../src/puzzles/pastlives")).pastlivesPuzzle.Stage,
   sender: async () => (await import("../../src/puzzles/sender")).senderPuzzle.Stage,
+  swallow: async () => (await import("../../src/puzzles/swallow")).swallowPuzzle.Stage,
+  flail: async () => (await import("../../src/puzzles/flail")).flailPuzzle.Stage,
 };
 
 void STAGES[H.type]!().then((Stage) =>

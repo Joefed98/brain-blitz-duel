@@ -74,6 +74,8 @@ import { TOUCHDOWN_WORLD_H, TOUCHDOWN_WORLD_W, touchdownArtGame } from "@/lib/ar
 import { pastArtGame } from "@/lib/arcade/pastlives.renderer";
 import { senderArtGame } from "@/lib/arcade/sender.renderer";
 import { touchdownRevOf } from "@/lib/arcade/touchdown";
+import { flailArtGame } from "@/lib/arcade/flail.renderer";
+import { swallowArtGame } from "@/lib/arcade/swallow.renderer";
 import { downhillArtGame } from "@/lib/arcade/downhill.renderer";
 import { slipstreamArtGame } from "@/lib/arcade/slipstream.renderer";
 import { stampedeArtGame } from "@/lib/arcade/stampede.renderer";
@@ -170,6 +172,8 @@ const SIMPLE: Record<string, (p: PuzzleData, look: GameLook) => Draw> = {
   touchdown: (p) => touchdownArtGame(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))).draw as Draw,
   pastlives: (p) => pastArtGame(levelOfPuzzle(p)).draw as Draw,
   sender: (p) => senderArtGame(levelOfPuzzle(p)).draw as Draw,
+  swallow: (p) => swallowArtGame(levelOfPuzzle(p)).draw as Draw,
+  flail: (p) => flailArtGame(levelOfPuzzle(p)).draw as Draw,
   downhill: (p) => downhillArtGame(levelOfPuzzle(p), rev(p, "downhillRev")).draw as Draw,
   slipstream: (p) => slipstreamArtGame(levelOfPuzzle(p), rev(p, "slipstreamRev")).draw as Draw,
   stampede: (p) => stampedeArtGame(levelOfPuzzle(p), rev(p, "stampedeRev"), {}).draw as Draw,

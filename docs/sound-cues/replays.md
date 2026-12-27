@@ -118,6 +118,12 @@ game the round was.
 | `pastlives.every-life` | Every life lived: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `sender.returned` | A ship sunk by its own missile: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `sender.city-saved` | Every wave cleared: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swallow.world-eaten` | A world eaten: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swallow.world-skimmed` | A bigger world skimmed and eaten: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `swallow.sun-eaten` | The sun swallowed: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flail.ship-wrecked` | A ship wrecked: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flail.big-swing` | Four or more wrecked in one swing: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
+| `flail.boss-down` | The last wave cleared: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.near-miss` | A near miss: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.lance` | The Lance fired: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |
 | `swerve.full-shards` | The core's shards reached: the clip reaches the moment's key tick | instant (the moment lands; about 0.5 s of half-speed play follows) |

@@ -92,6 +92,8 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.outpost` | Outpost (arcade, Strategy) | `music_outpost` (`music_outpost.mp3`, Joe's pick, 27 Dec 2026) | `music_outpost` | 54.2 s loop |
 | `music.pastlives` | Past Lives (Orbit's bed until its own file) | `music_orbit` | `music_pastlives` | 60 s loop |
 | `music.sender` | Return to Sender (Iron Wall's bed until its own file) | `music_bastion` | `music_sender` | 60 s loop |
+| `music.swallow` | Swallow the Sun (silent until Joe records it) | none | `music_swallow` | 60 s loop |
+| `music.flail` | Flail (silent until Joe records it) | none | `music_flail` | 60 s loop |
 | `music.homerun` | Home Run | `music_homerun` | `music_homerun` | 52.0 s loop |
 | `music.freekick` | Top Bins | `music_freekick` | `music_freekick` | 53.7 s loop |
 | `music.racing` | Apex | `music_racing` | `music_racing` | 56.0 s loop |

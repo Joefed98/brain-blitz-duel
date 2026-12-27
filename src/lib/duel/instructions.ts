@@ -2299,6 +2299,43 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("sender"),
     },
+    // Swallow the Sun (Retro, swallowRev 1, 27 Dec 2026; docs/arcade-standard/swallow.md): steer, eat, skim, the sun; the levels.
+    swallow: {
+      goal: "Eat your way up until you can swallow the sun.",
+      how: [
+        { action: "Drag anywhere", detail: "to steer. The further you drag, the faster you go." },
+        { action: "Eat", detail: "any world smaller than you, and you grow. A bigger one tears a piece off you." },
+        { action: "Skim", detail: "a bigger world: fly close without touching and you peel it down until you can eat it." },
+        { action: "The sun", detail: "comes last. Skim it down to your size, then swallow it to win." },
+        { action: "You fade", detail: "all the time, faster the bigger you are, so keep eating.", helpOnly: true },
+        { action: "The gold light", detail: "streaming to you means a skim is working. Closer peels no faster, but too close touches.", helpOnly: true },
+        { action: "The arrow", detail: "at the edge of the screen points to the sun.", helpOnly: true },
+        { action: "Touching the sun", detail: "before you are big enough ends the run.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD steer.", helpOnly: true },
+        { action: "The same system", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has wide skims and rings what is too big; Normal needs closer skims; Hard sends big worlds in pairs that swing round each other; Expert has the closest skims, more pairs and flares off the sun.", helpOnly: true },
+      ],
+      score: liveStdHelp("swallow"),
+    },
+    // Flail (Retro, flailRev 1, 27 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
+    flail: {
+      goal: "Swing the spiked ball and wreck all six waves.",
+      how: [
+        { action: "Drag anywhere", detail: "to fly. The ball swings behind you: circle to build speed, turn hard to whip it." },
+        { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
+        { action: "Keep clear", detail: "of the ships and mines. From Normal, your own burning ball costs a shield too." },
+        { action: "Big swings", detail: "wreck four or more at once. Let them bunch up, then hit them." },
+        { action: "Mines", detail: "blow up when the ball hits them and take everything near with them, you too.", helpOnly: true },
+        { action: "Chargers", detail: "line up on you, then dash straight. Step aside once the line stops moving.", helpOnly: true },
+        { action: "Guards", detail: "carry a plate. Hit them from behind it.", helpOnly: true },
+        { action: "Twins", detail: "get up again unless both go down almost together.", helpOnly: true },
+        { action: "The boss", detail: "comes last and takes several burning hits.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD fly the ship.", helpOnly: true },
+        { action: "The same waves", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins, with three shields.", helpOnly: true },
+      ],
+      score: liveStdHelp("flail"),
+    },
     reactor: {
       goal: "Keep every gauge in its range and clear the alarms.",
       how: [
@@ -3478,6 +3515,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   touchdown: { goal: "Land all five pads, slow, level and central.", how: "Left thumb turns. Hold the flame to burn." },
   pastlives: { goal: "Collect every cell, and dodge your own past lives.", how: "Drag to run. Don’t touch a ghost." },
   sender: { goal: "Fling the ships’ own missiles back at them.", how: "Hold to catch, lift to let go." },
+  swallow: { goal: "Eat your way up until you can swallow the sun.", how: "Drag to steer. Eat smaller worlds, fly round bigger ones." },
+  flail: { goal: "Swing the spiked ball and wreck all six waves.", how: "Drag to fly. Swing the ball back before it goes cold." },
   outpost: { goal: "Hold the outpost through every wave.", how: "Tap a socket, then pick a tower." },
   cross: { goal: "Deliver five cargoes before time runs out.", how: "Swipe to hop. Board a ship to take its cargo." },
   ricochet: { goal: "Climb the temple. First to the summit wins.", how: "Tap to leap to the other wall." },

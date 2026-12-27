@@ -48,6 +48,9 @@ import { bringdownOracle } from "./bringdown-player";
 import { fragileOracle } from "./fragile-player";
 import { pastOracleRun } from "./pastlives-oracle";
 import { senderOracleRun } from "./sender-oracle";
+import { flailProof, swallowProof } from "./space-runs";
+import { flailThroughServer } from "./flail-deal";
+import { swallowThroughServer } from "./swallow-deal";
 import { vertigoDragProof } from "./vertigo-drag-deal";
 import { thiefKitLog } from "./wordthief-kits";
 
@@ -79,6 +82,8 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
   pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal").answer),
   sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal").answer),
+  swallow: (p) => run(swallowThroughServer(p.seed, "normal", swallowProof(p.seed)).raw),
+  flail: (p) => run(flailThroughServer(p.seed, "normal", flailProof(p.seed)).raw),
   reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
   outpost: (p) => {
     const deal = opCrossingDeal(p.seed, "normal");

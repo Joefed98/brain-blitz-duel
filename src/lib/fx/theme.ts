@@ -166,6 +166,9 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   pastlives: "music_orbit",
   sender: "music_bastion",
   touchdown: "music_touchdown",
+  // Swallow the Sun and Flail (27 Dec 2026): Orbit's and Wavefront's beds until their own slots have files.
+  swallow: "music_orbit",
+  flail: "music_wavefront",
   downhill: "music_downhill",
   slipstream: "music_slipstream",
   // Stampede (27 Dec 2026): Junction's bed until its own (music_stampede) is recorded.

@@ -301,6 +301,12 @@ import { SENDER_DEALS } from "@/lib/duel/senderDeal.server";
 import { encodeTouchdownRun, replayTouchdownRun } from "@/lib/duel/touchdown";
 import { encodeBringdownRun, replayBringdownRun } from "@/lib/duel/bringdown";
 import { encodeFragileRun, replayFragileRun } from "@/lib/duel/fragile";
+import { swallowCheckpoint, swallowGameFor } from "@/lib/arcade/swallow";
+import { encodeSwallowRun, replaySwallowRun } from "@/lib/duel/swallow";
+import { SWALLOW_DEALS } from "@/lib/duel/swallowDeal.server";
+import { flailCheckpoint, flailGameFor } from "@/lib/arcade/flail";
+import { encodeFlailRun, replayFlailRun } from "@/lib/duel/flail";
+import { FLAIL_DEALS } from "@/lib/duel/flailDeal.server";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1900,6 +1906,9 @@ const GAMES: Game[] = [
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `pastlives/${level}`, interval: PAST_CHECKPOINT_INTERVAL, game: pastGameFor(level), checkpoint: pastCheckpoint, mode: "events" as const, rate: 60, encode: encodePastRun, replay: (seed: number, raw: string) => replayPastRun(seed, raw, level), seedFor: (n: number) => PAST_DEALS[level][n % PAST_DEALS[level].length]! })),
   // Return to Sender senderRev 1 (Action, 27 Dec 2026) at every level on its proved deal, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `sender/${level}`, interval: SENDER_CHECKPOINT_INTERVAL, game: senderGameFor(level), checkpoint: senderCheckpoint, mode: "events" as const, rate: 60, encode: encodeSenderRun, replay: (seed: number, raw: string) => replaySenderRun(seed, raw, level), seedFor: (n: number) => SENDER_DEALS[level][n % SENDER_DEALS[level].length]! })),
+  // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

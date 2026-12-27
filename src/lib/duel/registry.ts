@@ -69,6 +69,8 @@ import { puckRushPuzzle } from "@/puzzles/puckrush";
 import { vertigoPuzzle } from "@/puzzles/vertigo";
 import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { stampedePuzzle } from "@/puzzles/stampede";
+import { flailPuzzle } from "@/puzzles/flail";
+import { swallowPuzzle } from "@/puzzles/swallow";
 import { touchdownPuzzle } from "@/puzzles/touchdown";
 import { bringdownPuzzle } from "@/puzzles/bringdown";
 import { fragilePuzzle } from "@/puzzles/fragile";
@@ -233,6 +235,9 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the arcade standard (docs/arcade-standard/pastlives.md, sender.md).
   pastlives: pastlivesPuzzle,
   sender: senderPuzzle,
+  // Swallow the Sun and Flail (Retro, Dec 2026): born on the arcade standard (docs/arcade-standard/swallow.md, flail.md).
+  swallow: swallowPuzzle,
+  flail: flailPuzzle,
   // The Reactor (Action, 19 Dec 2026): born on the arcade standard (docs/arcade-standard/reactor.md).
   reactor: reactorPuzzle,
   // Outpost (Strategy, Dec 2026): born on the arcade standard with four levels (docs/arcade-standard/outpost.md).

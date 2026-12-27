@@ -173,7 +173,9 @@ export type PuzzleType =
   | "onebolt"
   | "hitme"
   | "pastlives"
-  | "sender";
+  | "sender"
+  | "swallow"
+  | "flail";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -663,7 +665,9 @@ export type PuzzleData =
   | OneboltPuzzleData
   | HitmePuzzleData
   | ReactorPuzzleData
-  | OutpostPuzzleData;
+  | OutpostPuzzleData
+  | SwallowPuzzleData
+  | FlailPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**
@@ -4162,6 +4166,34 @@ export interface TouchdownPuzzleData {
   type: "touchdown";
   seed: number;
   touchdownRev: 1 | 2;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/** Swallow the Sun's and Flail's round clocks: the 75 s run + 3 s. */
+export const SWALLOW_TIME_MS = 78_000;
+export const FLAIL_TIME_MS = 78_000;
+
+/**
+ * Swallow the Sun (Retro, Dec 2026; docs/arcade-standard/swallow.md): a seeded spiral of worlds round a sun, on the arcade
+ * standard. The seed is one of the level's proved deal seeds (swallowDeal.server.ts); the server replays the stick on it.
+ */
+export interface SwallowPuzzleData {
+  type: "swallow";
+  seed: number;
+  swallowRev: 1;
+  /** Absent = Normal. */
+  level?: "easy" | "hard" | "expert";
+}
+
+/**
+ * Flail (Retro, Dec 2026; docs/arcade-standard/flail.md): six seeded waves on the arcade standard. The seed is one of the
+ * level's proved deal seeds (flailDeal.server.ts); the server replays the drag on it.
+ */
+export interface FlailPuzzleData {
+  type: "flail";
+  seed: number;
+  flailRev: 1;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

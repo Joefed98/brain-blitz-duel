@@ -123,6 +123,8 @@ export const REAL_SCENES: SceneSet = {
   touchdown: domScene(photo("touchdown")),
   fragile: domScene(photo("fragile")),
   bringdown: domScene(photo("bringdown")),
+  swallow: domScene(photo("swallow")),
+  flail: domScene(photo("flail")),
   tower: domScene(photo("tower")),
   trail: domScene(photo("trail")),
   trio: domScene(photo("trio")),

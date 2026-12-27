@@ -86,6 +86,8 @@ export const PERFECT_MOMENTS = {
   goldrush: { name: "Safe home", kept: false },
   touchdown: { name: "Soft & central", kept: false },
   bringdown: { name: "One charge each", kept: false },
+  swallow: { name: "Skimmed", kept: false },
+  flail: { name: "Big swing", kept: false },
   divide: { name: "Chain ×3", kept: true },
   onebolt: { name: "First bolt", kept: true },
   hitme: { name: "Two-card 21", kept: true },

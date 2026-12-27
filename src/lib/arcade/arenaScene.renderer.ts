@@ -145,6 +145,9 @@ export const ARENA_SCENE_GAMES = [
   // Past Lives and Return to Sender (27 Dec 2026): the deck, and the sky and ground, run on past the world.
   "pastlives",
   "sender",
+  // Swallow the Sun and Flail (Dec 2026): each fills its slot; the sky runs on past it (swallow.renderer.ts, flail.renderer.ts).
+  "swallow",
+  "flail",
   // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
   "divide",
   // One Bolt and Hit Me (27 Dec 2026): the hall's deck and the card table run on past the world.

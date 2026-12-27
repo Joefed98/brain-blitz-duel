@@ -244,3 +244,15 @@ are as in part 3. To deal one of them everywhere later, take its id out of the l
 27 Dec 2026). Players find them in Practice and on the Games page, with stars, bests, challenges and levels; no room, Ranked
 match, Daily, tournament or friend challenge of several games deals them, so no deal changes. Each adds three stars: 333 to 339.
 To deal one later, take its id out of the list.
+
+## 7. Swallow the Sun and Flail on the practice only shelf (27 Dec 2026)
+
+Swallow the Sun and Flail (Retro) are new games that go live as practice only: both ids are in `PRACTICE_ONLY_TYPES` from their first
+day. They are in Practice with stars, bests, challenges and levels, and no room, Ranked match, Daily or tournament deals them, so
+every deal draws from the same games as before they were added. With them the shelf holds 13 games. Two playable games more take the star total from
+345 to 351 (`supabase/migrations/20261228110000_new_games_star_total.sql`, the batch's one file for all the new games). To deal one later, take its id off the list.
+
+```diff
+# scripts/roster-moves-check.ts
++ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
+```

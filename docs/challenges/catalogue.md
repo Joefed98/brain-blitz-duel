@@ -6,9 +6,9 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-371 challenges over 130 games. 36 of them, on the 13 retired games, are
+377 challenges over 132 games. 36 of them, on the 13 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-274 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+278 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
 Coins (● in the table): 18 Classic pay 100 (live), 20 Hard pay 100 and 9 Expert pay 250 once
@@ -839,6 +839,22 @@ challenges never count. How the checks read a run:
 | Wrong address | Sink six ships with their own missiles. | Classic | Target | `returned` ≥ 6 |  | `sender.wrong-address` |
 | City limits | Clear every wave with all three domes up. | Classic | Clean | `cleared` = 1, `domes` ≥ 3 |  | `sender.city-limits` |
 | Sunk by sender | Clear every wave on Hard. | Hard | Finish | `cleared` = 1 | ● | `sender.sunk-by-sender` |
+
+#### Swallow the Sun (`swallow`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Star supper | Eat the sun. | Classic | Finish | `sun` = 1 |  | `swallow.star-supper` |
+| Thin slices | Skim and eat six worlds bigger than you. | Classic | Target | `skims` ≥ 6 |  | `swallow.thin-slices` |
+| Whole in one piece | Eat the sun on Hard and never be torn. | Hard | Clean | `sun` = 1, `bumps` = 0 |  | `swallow.whole-in-one-piece` |
+
+#### Flail (`flail`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Wrecking ball | Clear all six waves. | Classic | Finish | `cleared` = 1 |  | `flail.wrecking-ball` |
+| Bowled over | Wreck six ships in one swing. | Classic | Target | `bestSwing` ≥ 6 |  | `flail.bowled-over` |
+| Shields up | Clear Hard with three shields left. | Hard | Clean | `cleared` = 1, `shields` ≥ 3 |  | `flail.shields-up` |
 
 #### Ringer (`alleyroll`)
 

@@ -203,6 +203,8 @@ export const OUTCOMES = {
   bringdown: { win: "every tower of all five blocks is down", losses: ["clock", "charges"] },
   pastlives: { win: "every life's cells are picked up", losses: ["clock", "touched"] },
   sender: { win: "all six waves are cleared", losses: ["clock", "city"] },
+  swallow: { win: "the sun is eaten", losses: ["clock", "burned", "torn", "faded"] },
+  flail: { win: "all six waves are wrecked, the boss with them", losses: ["clock", "shields"] },
   blockfall: {
     win: "the run scores 150 or more",
     losses: ["clock", "entry"],

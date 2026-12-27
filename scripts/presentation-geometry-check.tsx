@@ -35,6 +35,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   onematch: "onematch", tightfit: "tightfit",
   onebolt: "onebolt", hitme: "hitme",
   pastlives: "pastlives", sender: "sender",
+  swallow: "swallow", flail: "flail",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   landing: "the night field runs on past the airfield",
@@ -54,6 +55,8 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   sender: "the sky, the skyline and the ground run on past the world (senderScene)",
   chargebank: "its own scene, painted past the world (chargeBankScene)",
   circuit: "its own scene, painted past the world (circuitScene)",
+  swallow: "the starfield and its nebula run on past the view (swallowScene)",
+  flail: "the nebula runs on past the arena (flailScene)",
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
   tilt: "the walnut bench under the table runs on to the screen's edges, darker away from the pad's light (older stamps: the board's wood)",
   whack: "the meadow below the 4x4 field starts in the field's green, then soft tufts, a few faded flowers and small stones on a faint band of soil (static); the field centred, the meadow above it too",

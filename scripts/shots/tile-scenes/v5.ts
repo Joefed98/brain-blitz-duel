@@ -208,6 +208,8 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   goldrush: { top: 4, zoom: 1 },
   touchdown: { top: 4, zoom: 1 },
   bringdown: { top: 4, zoom: 1 },
+  swallow: { top: 4, zoom: 1 },
+  flail: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
   bubble: { top: 4, zoom: 1 },
   beat: { top: 4, zoom: 1 },

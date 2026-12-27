@@ -300,6 +300,12 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 | `bringdown.finish.win` | Bring It Down: its win finish begins | silent until recorded | 3 s |
 | `bringdown.finish.loss` | Bring It Down: its loss finish begins | silent until recorded | 3 s |
 | `bringdown.box` | Bring It Down: its performance box arrives | silent until recorded | 0.6 s |
+| `swallow.finish.win` | Swallow the Sun: its win finish begins | silent until recorded | 3.6 s |
+| `swallow.finish.loss` | Swallow the Sun: its loss finish begins | silent until recorded | 2.8 s |
+| `swallow.box` | Swallow the Sun: its performance box arrives | silent until recorded | 0.6 s |
+| `flail.finish.win` | Flail: its win finish begins | silent until recorded | 3.4 s |
+| `flail.finish.loss` | Flail: its loss finish begins | silent until recorded | 2.8 s |
+| `flail.box` | Flail: its performance box arrives | silent until recorded | 0.6 s |
 | `tower.finish.win` | Hanoi: its win finish begins | silent until recorded | 3 s |
 | `tower.finish.loss` | Hanoi: its loss finish begins | silent until recorded | 3 s |
 | `tower.box` | Hanoi: its performance box arrives | silent until recorded | 0.6 s |

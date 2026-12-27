@@ -1,5 +1,5 @@
 /**
- * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 347
+ * Numbers in goals match their checks (wave 2 C1b; practice-goals-check section 7): for every one of the 371
  * challenges, every number in its goal's text and every threshold its check reads, against the live game.
  *
  *  - Each number in the text ("Tap all 24", "within 40 s", "five times", "seventh") must be either a threshold its
@@ -81,6 +81,7 @@ import { RC_SYS_FULL } from "../src/lib/arcade/reactor";
 import { STAMPEDE_LEVELS } from "../src/lib/arcade/stampedeLevels";
 import { SS_RIVALS } from "../src/lib/arcade/slipstream";
 import { STORM_THREE_STORMS } from "../src/lib/arcade/storm";
+import { FLAIL_LEVELS, FLAIL_SPARE, FLAIL_WAVES } from "../src/lib/arcade/flail";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { PRACTICE_CHALLENGES, type ChallengeCond, type PracticeChallenge } from "../src/lib/duel/practiceChallenges";
 
@@ -366,6 +367,10 @@ function expectations(): Record<string, Expect> {
     "hitme.card-counter": { say: [[26, HITME_LEVELS.normal.goal], [21, 21]], th: [[90, HITME_STD_SPEC.parts.find((p) => p.key === "goals")!.max]] },
     // Past Lives and Return to Sender (27 Dec 2026).
     "pastlives.standing-room-only": { say: [[12, PAST_LEVELS.hard.lives.length]] },
+    "swallow.star-supper": { th: [[1, 1]] }, // the sun eaten: a yes / no
+    "flail.wrecking-ball": { say: [[6, FLAIL_WAVES]] },
+    "flail.bowled-over": { say: [[1, 1]] }, // one swing
+    "flail.shields-up": { say: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]], th: [[3, FLAIL_LEVELS.hard.shields - FLAIL_SPARE]] }, // every one the score asks for
     // stormRev 3 (26 Dec 2026): the three storms.
     "storm.weathered": { say: [[3, STORM_THREE_STORMS]] },
     "storm.dry-as-a-bone": { say: [[3, STORM_THREE_STORMS]] },

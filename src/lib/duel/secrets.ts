@@ -114,6 +114,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // Past Lives: the seed lays out the deck and every life; Return to Sender: the waves and their shots. Every run is replayed on the server.
   pastlives: [],
   sender: [],
+  // Swallow the Sun and Flail: the seed deals the system or the waves; every run is replayed on the server.
+  swallow: [],
+  flail: [],
   reactor: [],
   outpost: [],
   rally: [],

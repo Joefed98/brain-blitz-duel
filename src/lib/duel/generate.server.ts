@@ -17,6 +17,8 @@ import { generateBringdown } from "./bringdownDeal.server";
 import { generateFragile } from "./fragileDeal.server";
 import { generatePastLives } from "./pastlives.server";
 import { generateSender } from "./sender.server";
+import { generateFlail } from "./flail.server";
+import { generateSwallow } from "./swallow.server";
 import { generateDivide } from "./divide.server";
 import { generateHitme } from "./hitme.server";
 import { generateOnebolt } from "./onebolt.server";
@@ -566,6 +568,9 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Past Lives and Return to Sender (Action, 27 Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
   if (type === "sender") return generateSender(gameSeed(type, context), context.level);
+  // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
+  if (type === "swallow") return generateSwallow(gameSeed(type, context), context.level);
+  if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.
   if (type === "divide") return generateDivide(gameSeed("divide", context), context.level);

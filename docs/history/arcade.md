@@ -1848,3 +1848,27 @@ that only one boosted fall joins, Hard and Expert blocks have a fork (one fall t
 clear of homes; `scripts/bringdown-solve.ts` proves it by a complete search on all 800 deals. Both are practice only for now
 (`docs/roster-moves-dec26.md` part 4). **Looks:** Fragile is a pale hall of frosted glass; Bring It Down is a concrete city at dusk, teal
 turning to peach.
+
+## Swallow the Sun and Flail (Retro, 27 Dec 2026): `swallowRev` 1, `flailRev` 1
+
+Two new Retro games Joe chose from the December idea rounds (#986, pitches 4 and 7). Both 75 s, both born on the standard, both on
+120 proved seeds a level with the winning log kept beside each (`scripts/proved-deal-lib.ts`). Names and category are
+proposals until Joe and his adviser agree them. The star total goes from 345 to 351 (117 live games).
+
+- **Swallow the Sun** (`docs/arcade-standard/swallow.md`): eat what is smaller, skim what is bigger, then the sun. Worlds 80, Skims
+  40, The sun 50, Speed 30. The pitch's 90 / 70 / 40 had nothing for the skim, which is the game's one real skill, so it got its
+  own part. Hard sends pairs that swing round each other, Expert flares off the sun.
+- **Flail** (`docs/arcade-standard/flail.md`): Wrecked 130, Big swings 30, Shields 20, Speed 20. The pitch's own weak point was balance: the
+  ball now only hurts you while it burns, and chargers, guards and twins (new, not in the pitch) carry Hard and Expert in place of
+  more speed.
+
+Changed before either was ever dealt (Joe, after Codex's review of the sketches, #1015), so both keep their first stamp:
+
+- **Swallow the Sun**: a bigger world peels at the full rate only while you travel round fresh rim, and at a quarter of it while you
+  hang still or go back over used rim, which is drawn dark. A skim needs an eighth of the rim. Worlds is full at 34 of the 37.
+- **Flail**: every fourth ship in a run is a big swing (it was once a run), five swings fill the part, one shield may be lost at full
+  marks. A ball that goes round one way too long goes cold until it is swung back, and drones hang back from a fast one, so swinging a
+  fixed circle no longer scores.
+- **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
+- **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
+  wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.

@@ -166,6 +166,9 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard.
   pastlives: 200,
   sender: 200,
+  // Swallow the Sun and Flail (Retro, Dec 2026): born on the standard.
+  swallow: 200,
+  flail: 200,
   // The Reactor (19 Dec 2026): born on the arcade scoring standard.
   reactor: 200,
   outpost: 200, // Dec 2026, outpostRev 1: born on the standard; outpostRev 2 keeps it

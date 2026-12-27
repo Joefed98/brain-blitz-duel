@@ -23,6 +23,8 @@ import { TOUCHDOWN_FX } from "./touchdown.renderer";
 import { BRINGDOWN_FX } from "./bringdown.renderer";
 import { PAST_FX } from "./pastlives.renderer";
 import { SENDER_FX } from "./sender.renderer";
+import { FLAIL_FX } from "./flail.renderer";
+import { SWALLOW_FX } from "./swallow.renderer";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -364,6 +366,9 @@ export const ARCADE_GAME_WORLDS = {
   // Past Lives and Return to Sender (Action, 27 Dec 2026): a neon deck in space, and a city under a night sky.
   pastlives: "space",
   sender: "space",
+  // Swallow the Sun and Flail (Retro, Dec 2026): a star system from above; a nebula arena.
+  swallow: "retro",
+  flail: "retro",
   // The Divide (Joulz, Dec 2026): the smoked-glass field, a space world as The Storm's until Joe sets the Joulz world.
   divide: "space",
   // One Bolt (Action, 27 Dec 2026): a robot hall at night; Hit Me (Cards & Board): the card table.
@@ -2099,6 +2104,8 @@ export const ARCADE_FX_SPECS = {
   bringdown: BRINGDOWN_FX,
   pastlives: PAST_FX,
   sender: SENDER_FX,
+  swallow: SWALLOW_FX,
+  flail: FLAIL_FX,
   divide: DIVIDE_FX,
   onebolt: ONEBOLT_FX,
   hitme: HITME_FX,

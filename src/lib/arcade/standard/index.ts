@@ -46,6 +46,8 @@ import * as bringdown from "./bringdown";
 import * as fragile from "./fragile";
 import * as pastlives from "./pastlives";
 import * as sender from "./sender";
+import * as flail from "./flail";
+import * as swallow from "./swallow";
 import * as outpost from "./outpost";
 import * as bastion from "./bastion";
 import * as landing from "./landing";
@@ -118,6 +120,8 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   bringdown,
   pastlives,
   sender,
+  swallow,
+  flail,
   divide,
   onebolt,
   hitme,

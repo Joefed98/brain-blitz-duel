@@ -72,6 +72,8 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   touchdown: () => import("@/puzzles/touchdown").then((m) => m.touchdownPuzzle),
   pastlives: () => import("@/puzzles/pastlives").then((m) => m.pastlivesPuzzle),
   sender: () => import("@/puzzles/sender").then((m) => m.senderPuzzle),
+  swallow: () => import("@/puzzles/swallow").then((m) => m.swallowPuzzle),
+  flail: () => import("@/puzzles/flail").then((m) => m.flailPuzzle),
   reactor: () => import("@/puzzles/reactor").then((m) => m.reactorPuzzle),
   outpost: () => import("@/puzzles/outpost").then((m) => m.outpostPuzzle),
   bringdown: () => import("@/puzzles/bringdown").then((m) => m.bringdownPuzzle),

@@ -205,6 +205,10 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard at revision 1.
   { type: "pastlives", field: "pastRev", rev: 1, batch: "Action" },
   { type: "sender", field: "senderRev", rev: 1, batch: "Action" },
+  // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the standard at swallowRev 1 (worlds 80, skims 40, the sun 50, speed 30)
+  // and flailRev 1 (wrecked 130, big swings 30, shields 20, speed 20).
+  { type: "swallow", field: "swallowRev", rev: 1, batch: "Retro" },
+  { type: "flail", field: "flailRev", rev: 1, batch: "Retro" },
   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
   // Outpost (Dec 2026): born on the standard at outpostRev 1, four parts at every level.

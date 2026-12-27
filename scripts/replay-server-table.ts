@@ -62,6 +62,8 @@ import { replayBringdownRun } from "../src/lib/duel/bringdown";
 import { replayFragileRun } from "../src/lib/duel/fragile";
 import { replayPastRun } from "../src/lib/duel/pastlives";
 import { replaySenderRun } from "../src/lib/duel/sender";
+import { replaySwallowRun } from "../src/lib/duel/swallow";
+import { replayFlailRun } from "../src/lib/duel/flail";
 import { replayDownhillRun } from "../src/lib/duel/downhill";
 import { replaySlipstreamRun } from "../src/lib/duel/slipstream";
 import { replayStampedeRun } from "../src/lib/duel/stampede";
@@ -122,6 +124,9 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
   pastlives: (p, a) => replayPastRun(p.seed, a, p.level),
   sender: (p, a) => replaySenderRun(p.seed, a, p.level),
+  // Swallow the Sun and Flail (27 Dec 2026): on the stored level.
+  swallow: (p, a) => replaySwallowRun(p.seed, a, p.level),
+  flail: (p, a) => replayFlailRun(p.seed, a, p.level),
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),
   stampede: (p, a) => replayStampedeRun(p.seed, a, p.level, p.stampedeRev),

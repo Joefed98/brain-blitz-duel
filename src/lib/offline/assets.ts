@@ -43,6 +43,7 @@ export const MEDIA_DIRS = [
   "pattern-art",
   "profile-art",
   "pull",
+  "retro",
   "rooms",
   "settings-art",
   "shop",

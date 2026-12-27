@@ -114,6 +114,8 @@ import { SWERVE_REV_AUTO, type SvState } from "@/lib/arcade/swerve2";
 import type { GoldrushState } from "@/lib/arcade/goldrush";
 import type { Goldrush2State } from "@/lib/arcade/goldrush2";
 import type { TouchdownState } from "@/lib/arcade/touchdown";
+import { flailHot, type FlailState } from "@/lib/arcade/flail";
+import type { SwallowState } from "@/lib/arcade/swallow";
 import { DIVIDE_PATROL, type DivideState } from "@/lib/arcade/divide";
 import { HM_EV, type HmState } from "@/lib/arcade/hitme";
 import { OB_EV, type ObState } from "@/lib/arcade/onebolt";
@@ -3412,6 +3414,71 @@ export function bringdownSounds(): GameSounds<BringdownState> {
       prev = state;
     },
     stop() {
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Swallow the Sun (Retro, 27 Dec 2026): each world eaten, a rumble while a bigger one is peeled, a skim made good, a tear,
+ * and the end (the sun swallowed, or the hole gone). Library stand-ins until Joe's recordings (manifest.ts).
+ */
+export function swallowSounds(): GameSounds<SwallowState> {
+  let prev: SwallowState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("swallow", state);
+      loopCue("swallow.peel", running && !state.ended && state.skimming >= 0, state.full ? SURFACE_VOLUME : SURFACE_VOLUME * 0.5);
+      if (prev && state.tick > prev.tick) {
+        for (const e of state.events) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === "eat") effectCue("swallow.eat", 70);
+          else if (e.k === "skim") effectCue("swallow.skim");
+          else if (e.k === "tear" || e.k === "burn") { effectCue("swallow.tear", 200); feel("error"); }
+          else if (e.k === "sun") { effectCue("swallow.sun"); feel("celebrate"); }
+          else if (e.k === "gone") effectCue("swallow.gone");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("swallow.peel", false);
+      prev = null;
+    },
+  };
+}
+
+/**
+ * Flail (Retro, 27 Dec 2026): the ball burning (a loop while it does), a wreck, a hit armour or a plate shrugs off, a twin
+ * going down and getting up, a mine, a hit on the boss, a big swing, a shield lost, a new wave (and a cold ball lit again) and the end. Library
+ * stand-ins until Joe's recordings (manifest.ts).
+ */
+export function flailSounds(): GameSounds<FlailState> {
+  let prev: FlailState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("flail", state);
+      loopCue("flail.burn", running && !state.ended && flailHot(state), SURFACE_VOLUME);
+      if (prev && state.tick > prev.tick) {
+        for (const e of state.events) {
+          if (e.t <= prev.tick) continue;
+          if (e.k === "kill") effectCue("flail.kill", 50);
+          else if (e.k === "clang" || e.k === "plate") effectCue("flail.clang", 120);
+          else if (e.k === "down") effectCue("flail.down");
+          else if (e.k === "up") effectCue("flail.up", 120);
+          else if (e.k === "blast") { effectCue("flail.blast"); feel("impact"); }
+          else if (e.k === "bossHit") { effectCue("flail.bossHit"); feel("impact"); }
+          else if (e.k === "big") { effectCue("flail.big"); feel("success"); }
+          else if (e.k === "hurt") { effectCue("flail.hurt", 200); feel("error"); }
+          else if (e.k === "wave" || e.k === "relit") effectCue("flail.wave");
+          else if (e.k === "win") { effectCue("flail.win"); feel("celebrate"); }
+          else if (e.k === "lost") effectCue("flail.lost");
+        }
+      }
+      prev = state;
+    },
+    stop() {
+      loopCue("flail.burn", false);
       prev = null;
     },
   };

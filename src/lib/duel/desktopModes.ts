@@ -198,6 +198,8 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   touchdown: { mode: "tall", why: "a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides" },
   fragile: { mode: "tall", why: "globes flicked from the floor up to a ring at the top: kept upright at full height, the hall carried to the sides" },
   bringdown: { mode: "tall", why: "a tall street plan seen from above: kept upright at full height, the city carried to the sides" },
+  swallow: { mode: "tall", why: "a top-down star system, the camera on the hole: kept upright at full height, the sky carried to the sides" },
+  flail: { mode: "tall", why: "a top-down arena, enemies in from every edge: kept upright at full height, the nebula carried to the sides" },
   reactor: { mode: "tall", why: "a control room seen face on (the core, its machines, the gauges and the key band): kept upright at full height" },
   // Arcade: side-on and behind-camera worlds, kept upright at full height
   racing: { ...BEHIND, maxWorldWidth: APEX_DESKTOP_WORLD_W, why: "behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps" },

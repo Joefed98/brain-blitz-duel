@@ -173,6 +173,8 @@ import {
   TOUCHDOWN_TIME_MS,
   PASTLIVES_TIME_MS,
   SENDER_TIME_MS,
+  SWALLOW_TIME_MS,
+  FLAIL_TIME_MS,
   DIVIDE_TIME_MS,
   HITME_TIME_MS,
   ONEBOLT_TIME_MS,
@@ -237,6 +239,8 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   bringdown: BRINGDOWN_TIME_MS,
   pastlives: PASTLIVES_TIME_MS,
   sender: SENDER_TIME_MS,
+  swallow: SWALLOW_TIME_MS,
+  flail: FLAIL_TIME_MS,
   divide: DIVIDE_TIME_MS,
   onebolt: ONEBOLT_TIME_MS,
   hitme: HITME_TIME_MS,
@@ -1728,6 +1732,23 @@ const senderSummary: SummaryBuilder = (result) => {
     detail: [result.extra?.["cleared"] ? "Every wave cleared" : up === 0 ? "The city fell" : "Out of time", `${up} of 3 domes standing`],
   };
 };
+/** Swallow the Sun (Dec 2026): what was eaten and how the run ended, as the grader stored it. */
+const swallowSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const how = result.extra?.["sun"] ? "Ate the sun" : n("cause") === 1 ? "Burned on the sun" : n("cause") === 2 ? "Torn apart" : n("cause") === 3 ? "Faded away" : "Out of time";
+  return {
+    summary: `${how}, ${n("eaten")} of ${n("worlds")} worlds`,
+    detail: [`${n("skims")} skimmed`, n("bumps") ? `Torn ${n("bumps")} ${n("bumps") === 1 ? "time" : "times"}` : "Never torn"],
+  };
+};
+/** Flail (Dec 2026): the ships wrecked, the swings and the shields, as the grader stored them. */
+const flailSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  return {
+    summary: `${n("killed")} of ${n("total")} wrecked${result.extra?.["cleared"] ? "" : `, wave ${n("wave")} of 6`}`,
+    detail: [`${n("bigs")} big ${n("bigs") === 1 ? "swing" : "swings"}, best ${n("bestSwing")}`, `${n("shields")} of ${n("maxShields")} shields left`],
+  };
+};
 const reactorSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -2712,6 +2733,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   bringdown: bringdownSummary,
   pastlives: pastlivesSummary,
   sender: senderSummary,
+  swallow: swallowSummary,
+  flail: flailSummary,
   divide: divideSummary,
   onebolt: oneboltSummary,
   hitme: hitmeSummary,
@@ -2864,6 +2887,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   bringdown: () => null,
   pastlives: () => null,
   sender: () => null,
+  swallow: () => null,
+  flail: () => null,
   divide: () => null,
   onebolt: () => null,
   hitme: () => null,
