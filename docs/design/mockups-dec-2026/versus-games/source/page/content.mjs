@@ -44,7 +44,7 @@ export const GAMES = [
     room: { title: "Bluff with a room", lead: "The same game, with fewer dice each as the table grows. There are always 10 to 18 dice in play, so the guess stays the same size and the reveal stays quick.",
       table: [["Players", "2", "3 or 4", "5 or 6", "7 to 9", "10 to 16"], ["Dice each", "5", "4", "3", "2", "1"], ["On the table", "10", "12 to 16", "15 to 18", "14 to 18", "10 to 16"]],
       phones: [["bluff-play", "Two players. One rival, five dice each"], ["bluff-p6", "Six players. Jo has bid and it’s your turn"], ["bluff-p6b", "Six players. Ali has called Rowan, so you pick a side"], ["bluff-p16", "Sixteen players, one die each. Everybody backs a side"]],
-      tvs: [["bluff-tv6", "Six on the TV. The lamp is on the player who called"], ["bluff-tv16", "Sixteen on the TV. Rings show who backed the bid in blue and who said lie in red, and the 4s light up"]],
+      tvs: [["bluff-tv6", "Six on the TV. Nkechi has called Sam’s bid, and everyone else picks a side on their phone"], ["bluff-tv16", "Sixteen on the TV. Rings show who backed the bid in blue and who said lie in red, and the 4s light up"]],
       notes: [["How it goes round", "The first bid is one player’s, then it carries on round the table: raise it or call it, four seconds each. The next hand starts with whoever sits after the last one."],
         ["Nobody just watches", "When somebody calls, everyone else has three seconds to back True or Lie! in secret. The TV shows the sides as the cups come off."],
         ["Winning", "Whoever was right in the call takes three cells. Everyone who backed the right side takes one. No new hand starts after 88 seconds, and most cells wins. Level players share the place."],
