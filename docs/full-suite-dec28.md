@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 307 of 436 checks have a first result. 7 failures still need a verdict.
+**Still running.** 350 of 436 checks have a first result. 12 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 307 ran, 275 passed, 30 failed, 2 timed out.
+- First run: 350 ran, 313 passed, 35 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -129,12 +129,12 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@8/8` | not run yet |  |  |
-| `arcade-fill-check.ts@3/6` | not run yet |  |  |
-| `arcade-fill-check.ts@6/6` | not run yet |  |  |
-| `play-tab-shift-check.ts` | not run yet |  |  |
-| `celebrations-check.tsx` | not run yet |  |  |
-| `countdown-frames-check.ts@7/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@8/8` | fail | 4 min 18 s |  |
+| `arcade-fill-check.ts@3/6` | fail | 1 min 25 s |  |
+| `arcade-fill-check.ts@6/6` | pass | 1 min 08 s |  |
+| `play-tab-shift-check.ts` | pass | 1 min 32 s |  |
+| `celebrations-check.tsx` | fail | 3 min 15 s |  |
+| `countdown-frames-check.ts@7/12` | pass | 1 min 15 s |  |
 
 ### play14
 
@@ -152,63 +152,63 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-room-practice-check.ts@1/3` | not run yet |  |  |
-| `fission-repeat-check.ts` | not run yet |  |  |
-| `app-shell-check.ts` | not run yet |  |  |
-| `demo-intro-check.ts@6/6` | not run yet |  |  |
-| `practice-flow-check.ts@1/5` | not run yet |  |  |
-| `practice-flow-check.ts@4/5` | not run yet |  |  |
-| `room-go-check.ts@1/3` | not run yet |  |  |
-| `welcome-check.ts@1/3` | not run yet |  |  |
+| `arcade-room-practice-check.ts@1/3` | pass | 1 min 35 s |  |
+| `fission-repeat-check.ts` | fail | 1 min 01 s |  |
+| `app-shell-check.ts` | pass | 2 min 51 s |  |
+| `demo-intro-check.ts@6/6` | pass | 46 s |  |
+| `practice-flow-check.ts@1/5` | pass | 2 min 46 s |  |
+| `practice-flow-check.ts@4/5` | pass | 2 min 46 s |  |
+| `room-go-check.ts@1/3` | pass | 2 min 28 s |  |
+| `welcome-check.ts@1/3` | pass | 2 min 27 s |  |
 
 ### play17
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `share-check.ts` | not run yet |  |  |
-| `number-demos-check.ts@1/2` | not run yet |  |  |
-| `goal-line-check.ts@1/3` | not run yet |  |  |
-| `goal-line-check.ts@2/3` | not run yet |  |  |
-| `goal-line-check.ts@3/3` | not run yet |  |  |
-| `countdown-frames-check.ts@9/12` | not run yet |  |  |
-| `practice-flow-check.ts@3/5` | not run yet |  |  |
-| `room-go-check.ts@3/3` | not run yet |  |  |
-| `signed-finish-check.ts@1/2` | not run yet |  |  |
-| `welcome-check.ts@2/3` | not run yet |  |  |
+| `share-check.ts` | pass | 56 s |  |
+| `number-demos-check.ts@1/2` | pass | 1 min 13 s |  |
+| `goal-line-check.ts@1/3` | pass | 12 s |  |
+| `goal-line-check.ts@2/3` | pass | 12 s |  |
+| `goal-line-check.ts@3/3` | pass | 12 s |  |
+| `countdown-frames-check.ts@9/12` | pass | 1 min 15 s |  |
+| `practice-flow-check.ts@3/5` | pass | 2 min 46 s |  |
+| `room-go-check.ts@3/3` | pass | 1 min 48 s |  |
+| `signed-finish-check.ts@1/2` | pass | 2 min 25 s |  |
+| `welcome-check.ts@2/3` | pass | 2 min 05 s |  |
 
 ### play18
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `demo-intro-check.ts@1/6` | not run yet |  |  |
-| `demo-intro-check.ts@2/6` | not run yet |  |  |
-| `demo-intro-check.ts@3/6` | not run yet |  |  |
-| `demo-intro-check.ts@4/6` | not run yet |  |  |
-| `room-e2e-check.ts` | not run yet |  |  |
-| `countdown-frames-check.ts@10/12` | not run yet |  |  |
+| `demo-intro-check.ts@1/6` | pass | 48 s |  |
+| `demo-intro-check.ts@2/6` | pass | 48 s |  |
+| `demo-intro-check.ts@3/6` | pass | 53 s |  |
+| `demo-intro-check.ts@4/6` | pass | 47 s |  |
+| `room-e2e-check.ts` | pass | 1 min 21 s |  |
+| `countdown-frames-check.ts@10/12` | pass | 1 min 14 s |  |
 
 ### play19
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `demo-intro-check.ts@5/6` | not run yet |  |  |
-| `replay-board-check.ts` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@4/8` | not run yet |  |  |
-| `countdown-frames-check.ts@11/12` | not run yet |  |  |
-| `signed-finish-check.ts@2/2` | not run yet |  |  |
+| `demo-intro-check.ts@5/6` | pass | 47 s |  |
+| `replay-board-check.ts` | pass | 2 min 54 s |  |
+| `arcade-device-bottom-check.ts@4/8` | pass | 4 min 04 s |  |
+| `countdown-frames-check.ts@11/12` | pass | 1 min 16 s |  |
+| `signed-finish-check.ts@2/2` | pass | 1 min 50 s |  |
 
 ### play20
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `offline-check.ts@1/2` | not run yet |  |  |
-| `offline-check.ts@2/2` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@5/8` | not run yet |  |  |
-| `number-demos-check.ts@2/2` | not run yet |  |  |
-| `practice-flow-check.ts@2/5` | not run yet |  |  |
-| `practice-flow-check.ts@5/5` | not run yet |  |  |
-| `room-go-check.ts@2/3` | not run yet |  |  |
-| `welcome-check.ts@3/3` | not run yet |  |  |
+| `offline-check.ts@1/2` | pass | 8 min 01 s |  |
+| `offline-check.ts@2/2` | pass | 4 min 27 s |  |
+| `arcade-device-bottom-check.ts@5/8` | pass | 3 min 53 s |  |
+| `number-demos-check.ts@2/2` | fail | 1 min 18 s |  |
+| `practice-flow-check.ts@2/5` | pass | 2 min 41 s |  |
+| `practice-flow-check.ts@5/5` | pass | 24 s |  |
+| `room-go-check.ts@2/3` | pass | 1 min 45 s |  |
+| `welcome-check.ts@3/3` | pass | 2 min 11 s |  |
 
 ### play21
 
@@ -742,6 +742,11 @@ None.
 
 ### Not sorted yet
 
+- `fission-repeat-check.ts`: fail, alone: waiting
+- `number-demos-check.ts@2/2`: fail, alone: waiting
+- `bottom-clearance-check.ts@8/8`: fail, alone: waiting
+- `arcade-fill-check.ts@3/6`: fail, alone: waiting
+- `celebrations-check.tsx`: fail, alone: waiting
 - `arcade-play-check.ts@3/5`: fail, alone: waiting
 - `beat-hold-browser-check.tsx`: fail, alone: waiting
 - `countdown-preview-check.ts@1/2`: fail, alone: waiting
