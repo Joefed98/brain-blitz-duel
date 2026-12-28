@@ -74,8 +74,8 @@ cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
 - **Speed on a computer:** `arcade-play-desktop` (Racing, Vertigo, Stampede), `arcade-lowend` (Tilt)
 - **Fit on the screen:** `answer-board-size`, `arena-world` (parts 1, 2, 5 and 7), `bottom-clearance` (part 8, Swapword), `fission-repeat`, `no-wrap` (part 64)
 - **Old pictures or old words:** `celebrations`, `beat-hold-browser`, `reveal-beat` (Box Six), `pattern-redesign-gravity-browser` (Topsy-Turvy's old 3D board)
-- **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro), `no-clock-ui` (its list of what a phone may save is older than the welcome)
-- **Comes and goes:** `offline-practice` (slow), `countdown-preview`, `card-art-fit` (it ran out of time taking a picture)
+- **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro)
+- **Comes and goes:** `no-clock-ui` (it can stop waiting before a cold test server deals its first puzzle), `offline-practice` (slow), `countdown-preview`, `card-art-fit` (it ran out of time taking a picture)
 
 A failing name that is **not** on this list is news. Stop and send it to Claude.
 
