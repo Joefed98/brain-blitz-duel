@@ -2,7 +2,7 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 206 of 436 checks have a first result. 4 failures still need a verdict.
+**Still running.** 206 of 436 checks have a first result. 2 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
@@ -700,9 +700,9 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
-| `no-wrap-check.tsx@64/126` | fail | waiting | not run | Final round reveal, 10 players, 375x667: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
-| `no-wrap-check.tsx@61/126` | fail | waiting | not run | Final round reveal, 10 players, 820x1180: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
-| `no-wrap-check.tsx@9/126` | fail | waiting | not run | Final round reveal, 10 players, 414x896: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@64/126` | fail | waiting | not run | Final round reveal, 10 players, 375x667: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@61/126` | fail | waiting | not run | Final round reveal, 10 players, 820x1180: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@9/126` | fail | waiting | not run | Final round reveal, 10 players, 414x896: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
 | `arena-world-check.ts@1/8` | fail | waiting | not run | Minefield shows a different amount of its world on each device | 367.5 x 678.5 phone, 401.25 x 469 sideways tablet, 366.375 x 468.375 computer | Expected. |
 | `arena-world-check.ts@2/8` | fail | waiting | not run | Rainbow Bridge shows a different amount of its world on each device | 390 x 776 phone, 400 x 748 sideways tablet | Expected. |
 
@@ -716,7 +716,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 None.
 
-### Group d: new on this batch (10)
+### Group d: new on this batch (12)
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
@@ -726,6 +726,8 @@ None.
 | `theme-check.tsx@49/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 820x1180: text contrast | 2.50 and 3.89, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@50/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1366x768: text contrast | 1.99 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@51/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1920x1080: text contrast | 3.48 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@46/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 1366x768: text contrast | 3.73 to 4.39, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@94/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), light, 414x896: text contrast | 1.07 to 2.82 seen, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@7/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@47/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 1920x1080: text contrast | 3.46 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@8/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
@@ -735,5 +737,3 @@ None.
 
 - `strip-fit-check.ts@1/4`: timeout, alone: waiting
 - `strip-fit-check.ts@2/4`: timeout, alone: waiting
-- `theme-check.tsx@46/104`: fail, alone: waiting
-- `theme-check.tsx@94/104`: fail, alone: waiting
