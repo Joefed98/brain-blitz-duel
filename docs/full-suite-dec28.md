@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 98 of 436 checks have a first result. 8 failures still need a verdict.
+**Still running.** 193 of 436 checks have a first result. 18 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 98 ran, 90 passed, 6 failed, 2 timed out.
+- First run: 193 ran, 175 passed, 16 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -37,8 +37,18 @@ None.
 - `strip-fit-check.ts@1/4`: timeout, alone: waiting
 - `strip-fit-check.ts@2/4`: timeout, alone: waiting
 - `no-wrap-check.tsx@64/126`: fail, alone: waiting
+- `no-wrap-check.tsx@85/126`: fail, alone: waiting
+- `no-wrap-check.tsx@103/126`: fail, alone: waiting
+- `no-wrap-check.tsx@61/126`: fail, alone: waiting
+- `no-wrap-check.tsx@89/126`: fail, alone: waiting
+- `no-wrap-check.tsx@9/126`: fail, alone: waiting
 - `theme-check.tsx@49/104`: fail, alone: waiting
 - `theme-check.tsx@50/104`: fail, alone: waiting
+- `theme-check.tsx@51/104`: fail, alone: waiting
+- `theme-check.tsx@7/104`: fail, alone: waiting
+- `theme-check.tsx@47/104`: fail, alone: waiting
+- `theme-check.tsx@8/104`: fail, alone: waiting
+- `theme-check.tsx@48/104`: fail, alone: waiting
 - `arena-world-check.ts@1/8`: fail, alone: waiting
 - `arena-world-check.ts@2/8`: fail, alone: waiting
 - `arena-world-check.ts@6/8`: fail, alone: waiting
@@ -458,20 +468,20 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `no-wrap-check.tsx@4/126` | not run yet |  |  |
-| `no-wrap-check.tsx@13/126` | not run yet |  |  |
-| `no-wrap-check.tsx@22/126` | not run yet |  |  |
-| `no-wrap-check.tsx@31/126` | not run yet |  |  |
-| `no-wrap-check.tsx@40/126` | not run yet |  |  |
-| `no-wrap-check.tsx@49/126` | not run yet |  |  |
-| `no-wrap-check.tsx@58/126` | not run yet |  |  |
-| `no-wrap-check.tsx@67/126` | not run yet |  |  |
-| `no-wrap-check.tsx@76/126` | not run yet |  |  |
-| `no-wrap-check.tsx@85/126` | not run yet |  |  |
-| `no-wrap-check.tsx@94/126` | not run yet |  |  |
-| `no-wrap-check.tsx@103/126` | not run yet |  |  |
-| `no-wrap-check.tsx@112/126` | not run yet |  |  |
-| `no-wrap-check.tsx@121/126` | not run yet |  |  |
+| `no-wrap-check.tsx@4/126` | pass | 2 min 34 s |  |
+| `no-wrap-check.tsx@13/126` | pass | 2 min 33 s |  |
+| `no-wrap-check.tsx@22/126` | pass | 2 min 38 s |  |
+| `no-wrap-check.tsx@31/126` | pass | 2 min 50 s |  |
+| `no-wrap-check.tsx@40/126` | pass | 2 min 40 s |  |
+| `no-wrap-check.tsx@49/126` | pass | 2 min 44 s |  |
+| `no-wrap-check.tsx@58/126` | pass | 2 min 42 s |  |
+| `no-wrap-check.tsx@67/126` | pass | 2 min 29 s |  |
+| `no-wrap-check.tsx@76/126` | pass | 2 min 44 s |  |
+| `no-wrap-check.tsx@85/126` | fail | 2 min 42 s |  |
+| `no-wrap-check.tsx@94/126` | pass | 2 min 35 s |  |
+| `no-wrap-check.tsx@103/126` | fail | 2 min 51 s |  |
+| `no-wrap-check.tsx@112/126` | pass | 2 min 40 s |  |
+| `no-wrap-check.tsx@121/126` | pass | 2 min 44 s |  |
 
 ### play-nowrap-5
 
@@ -515,58 +525,58 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `no-wrap-check.tsx@7/126` | not run yet |  |  |
-| `no-wrap-check.tsx@16/126` | not run yet |  |  |
-| `no-wrap-check.tsx@25/126` | not run yet |  |  |
-| `no-wrap-check.tsx@34/126` | not run yet |  |  |
-| `no-wrap-check.tsx@43/126` | not run yet |  |  |
-| `no-wrap-check.tsx@52/126` | not run yet |  |  |
-| `no-wrap-check.tsx@61/126` | not run yet |  |  |
-| `no-wrap-check.tsx@70/126` | not run yet |  |  |
-| `no-wrap-check.tsx@79/126` | not run yet |  |  |
-| `no-wrap-check.tsx@88/126` | not run yet |  |  |
-| `no-wrap-check.tsx@97/126` | not run yet |  |  |
-| `no-wrap-check.tsx@106/126` | not run yet |  |  |
-| `no-wrap-check.tsx@115/126` | not run yet |  |  |
-| `no-wrap-check.tsx@124/126` | not run yet |  |  |
+| `no-wrap-check.tsx@7/126` | pass | 2 min 40 s |  |
+| `no-wrap-check.tsx@16/126` | pass | 2 min 43 s |  |
+| `no-wrap-check.tsx@25/126` | pass | 2 min 55 s |  |
+| `no-wrap-check.tsx@34/126` | pass | 2 min 56 s |  |
+| `no-wrap-check.tsx@43/126` | pass | 2 min 44 s |  |
+| `no-wrap-check.tsx@52/126` | pass | 2 min 36 s |  |
+| `no-wrap-check.tsx@61/126` | fail | 2 min 37 s |  |
+| `no-wrap-check.tsx@70/126` | pass | 2 min 38 s |  |
+| `no-wrap-check.tsx@79/126` | pass | 2 min 37 s |  |
+| `no-wrap-check.tsx@88/126` | pass | 2 min 43 s |  |
+| `no-wrap-check.tsx@97/126` | pass | 2 min 48 s |  |
+| `no-wrap-check.tsx@106/126` | pass | 2 min 47 s |  |
+| `no-wrap-check.tsx@115/126` | pass | 2 min 26 s |  |
+| `no-wrap-check.tsx@124/126` | pass | 2 min 35 s |  |
 
 ### play-nowrap-8
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `no-wrap-check.tsx@8/126` | not run yet |  |  |
-| `no-wrap-check.tsx@17/126` | not run yet |  |  |
-| `no-wrap-check.tsx@26/126` | not run yet |  |  |
-| `no-wrap-check.tsx@35/126` | not run yet |  |  |
-| `no-wrap-check.tsx@44/126` | not run yet |  |  |
-| `no-wrap-check.tsx@53/126` | not run yet |  |  |
-| `no-wrap-check.tsx@62/126` | not run yet |  |  |
-| `no-wrap-check.tsx@71/126` | not run yet |  |  |
-| `no-wrap-check.tsx@80/126` | not run yet |  |  |
-| `no-wrap-check.tsx@89/126` | not run yet |  |  |
-| `no-wrap-check.tsx@98/126` | not run yet |  |  |
-| `no-wrap-check.tsx@107/126` | not run yet |  |  |
-| `no-wrap-check.tsx@116/126` | not run yet |  |  |
-| `no-wrap-check.tsx@125/126` | not run yet |  |  |
+| `no-wrap-check.tsx@8/126` | pass | 2 min 54 s |  |
+| `no-wrap-check.tsx@17/126` | pass | 2 min 48 s |  |
+| `no-wrap-check.tsx@26/126` | pass | 2 min 55 s |  |
+| `no-wrap-check.tsx@35/126` | pass | 2 min 56 s |  |
+| `no-wrap-check.tsx@44/126` | pass | 2 min 33 s |  |
+| `no-wrap-check.tsx@53/126` | pass | 2 min 40 s |  |
+| `no-wrap-check.tsx@62/126` | pass | 2 min 29 s |  |
+| `no-wrap-check.tsx@71/126` | pass | 2 min 24 s |  |
+| `no-wrap-check.tsx@80/126` | pass | 2 min 37 s |  |
+| `no-wrap-check.tsx@89/126` | fail | 2 min 41 s |  |
+| `no-wrap-check.tsx@98/126` | pass | 2 min 44 s |  |
+| `no-wrap-check.tsx@107/126` | pass | 2 min 43 s |  |
+| `no-wrap-check.tsx@116/126` | pass | 2 min 47 s |  |
+| `no-wrap-check.tsx@125/126` | pass | 2 min 41 s |  |
 
 ### play-nowrap-9
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `no-wrap-check.tsx@9/126` | not run yet |  |  |
-| `no-wrap-check.tsx@18/126` | not run yet |  |  |
-| `no-wrap-check.tsx@27/126` | not run yet |  |  |
-| `no-wrap-check.tsx@36/126` | not run yet |  |  |
-| `no-wrap-check.tsx@45/126` | not run yet |  |  |
-| `no-wrap-check.tsx@54/126` | not run yet |  |  |
-| `no-wrap-check.tsx@63/126` | not run yet |  |  |
-| `no-wrap-check.tsx@72/126` | not run yet |  |  |
-| `no-wrap-check.tsx@81/126` | not run yet |  |  |
-| `no-wrap-check.tsx@90/126` | not run yet |  |  |
-| `no-wrap-check.tsx@99/126` | not run yet |  |  |
-| `no-wrap-check.tsx@108/126` | not run yet |  |  |
-| `no-wrap-check.tsx@117/126` | not run yet |  |  |
-| `no-wrap-check.tsx@126/126` | not run yet |  |  |
+| `no-wrap-check.tsx@9/126` | fail | 2 min 51 s |  |
+| `no-wrap-check.tsx@18/126` | pass | 2 min 47 s |  |
+| `no-wrap-check.tsx@27/126` | pass | 2 min 35 s |  |
+| `no-wrap-check.tsx@36/126` | pass | 2 min 29 s |  |
+| `no-wrap-check.tsx@45/126` | pass | 2 min 21 s |  |
+| `no-wrap-check.tsx@54/126` | pass | 2 min 29 s |  |
+| `no-wrap-check.tsx@63/126` | pass | 2 min 20 s |  |
+| `no-wrap-check.tsx@72/126` | pass | 2 min 13 s |  |
+| `no-wrap-check.tsx@81/126` | pass | 2 min 22 s |  |
+| `no-wrap-check.tsx@90/126` | pass | 2 min 27 s |  |
+| `no-wrap-check.tsx@99/126` | pass | 2 min 26 s |  |
+| `no-wrap-check.tsx@108/126` | pass | 2 min 32 s |  |
+| `no-wrap-check.tsx@117/126` | pass | 2 min 36 s |  |
+| `no-wrap-check.tsx@126/126` | pass | 2 min 35 s |  |
 
 ### play-page-1
 
@@ -619,19 +629,19 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@3/104` | not run yet |  |  |
-| `theme-check.tsx@11/104` | not run yet |  |  |
-| `theme-check.tsx@19/104` | not run yet |  |  |
-| `theme-check.tsx@27/104` | not run yet |  |  |
-| `theme-check.tsx@35/104` | not run yet |  |  |
-| `theme-check.tsx@43/104` | not run yet |  |  |
-| `theme-check.tsx@51/104` | not run yet |  |  |
-| `theme-check.tsx@59/104` | not run yet |  |  |
-| `theme-check.tsx@67/104` | not run yet |  |  |
-| `theme-check.tsx@75/104` | not run yet |  |  |
-| `theme-check.tsx@83/104` | not run yet |  |  |
-| `theme-check.tsx@91/104` | not run yet |  |  |
-| `theme-check.tsx@99/104` | not run yet |  |  |
+| `theme-check.tsx@3/104` | pass | 3 min 10 s |  |
+| `theme-check.tsx@11/104` | pass | 3 min 04 s |  |
+| `theme-check.tsx@19/104` | pass | 3 min 09 s |  |
+| `theme-check.tsx@27/104` | pass | 3 min 06 s |  |
+| `theme-check.tsx@35/104` | pass | 3 min 02 s |  |
+| `theme-check.tsx@43/104` | pass | 3 min 05 s |  |
+| `theme-check.tsx@51/104` | fail | 3 min 03 s |  |
+| `theme-check.tsx@59/104` | pass | 3 min 17 s |  |
+| `theme-check.tsx@67/104` | pass | 3 min 19 s |  |
+| `theme-check.tsx@75/104` | pass | 3 min 07 s |  |
+| `theme-check.tsx@83/104` | pass | 3 min 07 s |  |
+| `theme-check.tsx@91/104` | pass | 3 min 14 s |  |
+| `theme-check.tsx@99/104` | pass | 2 min 55 s |  |
 
 ### play-theme-4
 
@@ -691,34 +701,34 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@7/104` | not run yet |  |  |
-| `theme-check.tsx@15/104` | not run yet |  |  |
-| `theme-check.tsx@23/104` | not run yet |  |  |
-| `theme-check.tsx@31/104` | not run yet |  |  |
-| `theme-check.tsx@39/104` | not run yet |  |  |
-| `theme-check.tsx@47/104` | not run yet |  |  |
-| `theme-check.tsx@55/104` | not run yet |  |  |
-| `theme-check.tsx@63/104` | not run yet |  |  |
-| `theme-check.tsx@71/104` | not run yet |  |  |
-| `theme-check.tsx@79/104` | not run yet |  |  |
-| `theme-check.tsx@87/104` | not run yet |  |  |
-| `theme-check.tsx@95/104` | not run yet |  |  |
-| `theme-check.tsx@103/104` | not run yet |  |  |
+| `theme-check.tsx@7/104` | fail | 3 min 06 s |  |
+| `theme-check.tsx@15/104` | pass | 3 min 12 s |  |
+| `theme-check.tsx@23/104` | pass | 3 min 09 s |  |
+| `theme-check.tsx@31/104` | pass | 3 min 12 s |  |
+| `theme-check.tsx@39/104` | pass | 2 min 59 s |  |
+| `theme-check.tsx@47/104` | fail | 3 min 01 s |  |
+| `theme-check.tsx@55/104` | pass | 2 min 59 s |  |
+| `theme-check.tsx@63/104` | pass | 3 min 02 s |  |
+| `theme-check.tsx@71/104` | pass | 3 min 03 s |  |
+| `theme-check.tsx@79/104` | pass | 2 min 59 s |  |
+| `theme-check.tsx@87/104` | pass | 3 min 10 s |  |
+| `theme-check.tsx@95/104` | pass | 3 min 24 s |  |
+| `theme-check.tsx@103/104` | pass | 3 min 00 s |  |
 
 ### play-theme-8
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@8/104` | not run yet |  |  |
-| `theme-check.tsx@16/104` | not run yet |  |  |
-| `theme-check.tsx@24/104` | not run yet |  |  |
-| `theme-check.tsx@32/104` | not run yet |  |  |
-| `theme-check.tsx@40/104` | not run yet |  |  |
-| `theme-check.tsx@48/104` | not run yet |  |  |
-| `theme-check.tsx@56/104` | not run yet |  |  |
-| `theme-check.tsx@64/104` | not run yet |  |  |
-| `theme-check.tsx@72/104` | not run yet |  |  |
-| `theme-check.tsx@80/104` | not run yet |  |  |
-| `theme-check.tsx@88/104` | not run yet |  |  |
-| `theme-check.tsx@96/104` | not run yet |  |  |
-| `theme-check.tsx@104/104` | not run yet |  |  |
+| `theme-check.tsx@8/104` | fail | 3 min 11 s |  |
+| `theme-check.tsx@16/104` | pass | 3 min 02 s |  |
+| `theme-check.tsx@24/104` | pass | 3 min 06 s |  |
+| `theme-check.tsx@32/104` | pass | 2 min 38 s |  |
+| `theme-check.tsx@40/104` | pass | 2 min 40 s |  |
+| `theme-check.tsx@48/104` | fail | 2 min 36 s |  |
+| `theme-check.tsx@56/104` | pass | 2 min 43 s |  |
+| `theme-check.tsx@64/104` | pass | 2 min 49 s |  |
+| `theme-check.tsx@72/104` | pass | 2 min 53 s |  |
+| `theme-check.tsx@80/104` | pass | 2 min 49 s |  |
+| `theme-check.tsx@88/104` | pass | 2 min 54 s |  |
+| `theme-check.tsx@96/104` | pass | 2 min 59 s |  |
+| `theme-check.tsx@104/104` | pass | 3 min 05 s |  |
