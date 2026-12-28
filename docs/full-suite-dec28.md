@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 206 of 436 checks have a first result. 2 failures still need a verdict.
+**Still running.** 219 of 436 checks have a first result. 3 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 206 ran, 186 passed, 18 failed, 2 timed out.
+- First run: 219 ran, 198 passed, 19 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -608,19 +608,19 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@4/104` | not run yet |  |  |
-| `theme-check.tsx@12/104` | not run yet |  |  |
-| `theme-check.tsx@20/104` | not run yet |  |  |
-| `theme-check.tsx@28/104` | not run yet |  |  |
-| `theme-check.tsx@36/104` | not run yet |  |  |
-| `theme-check.tsx@44/104` | not run yet |  |  |
-| `theme-check.tsx@52/104` | not run yet |  |  |
-| `theme-check.tsx@60/104` | not run yet |  |  |
-| `theme-check.tsx@68/104` | not run yet |  |  |
-| `theme-check.tsx@76/104` | not run yet |  |  |
-| `theme-check.tsx@84/104` | not run yet |  |  |
-| `theme-check.tsx@92/104` | not run yet |  |  |
-| `theme-check.tsx@100/104` | not run yet |  |  |
+| `theme-check.tsx@4/104` | pass | 2 min 51 s |  |
+| `theme-check.tsx@12/104` | pass | 2 min 50 s |  |
+| `theme-check.tsx@20/104` | pass | 3 min 26 s |  |
+| `theme-check.tsx@28/104` | pass | 3 min 15 s |  |
+| `theme-check.tsx@36/104` | pass | 3 min 07 s |  |
+| `theme-check.tsx@44/104` | fail | 2 min 50 s |  |
+| `theme-check.tsx@52/104` | pass | 2 min 48 s |  |
+| `theme-check.tsx@60/104` | pass | 2 min 56 s |  |
+| `theme-check.tsx@68/104` | pass | 2 min 48 s |  |
+| `theme-check.tsx@76/104` | pass | 2 min 55 s |  |
+| `theme-check.tsx@84/104` | pass | 2 min 50 s |  |
+| `theme-check.tsx@92/104` | pass | 3 min 00 s |  |
+| `theme-check.tsx@100/104` | pass | 2 min 42 s |  |
 
 ### play-theme-5
 
@@ -737,3 +737,4 @@ None.
 
 - `strip-fit-check.ts@1/4`: timeout, alone: waiting
 - `strip-fit-check.ts@2/4`: timeout, alone: waiting
+- `theme-check.tsx@44/104`: fail, alone: waiting
