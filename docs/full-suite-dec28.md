@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 274 of 436 checks have a first result. 6 failures still need a verdict.
+**Still running.** 307 of 436 checks have a first result. 7 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 274 ran, 243 passed, 29 failed, 2 timed out.
+- First run: 307 ran, 275 passed, 30 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -61,69 +61,69 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@1/8` | not run yet |  |  |
-| `screen-bottom-check.tsx` | not run yet |  |  |
-| `touch-highlight-check.tsx` | not run yet |  |  |
-| `desktop-no-cut-check.ts@1/2` | not run yet |  |  |
-| `desktop-no-cut-check.ts@2/2` | not run yet |  |  |
+| `bottom-clearance-check.ts@1/8` | pass | 5 min 42 s |  |
+| `screen-bottom-check.tsx` | pass | 1 min 42 s |  |
+| `touch-highlight-check.tsx` | pass | 45 s |  |
+| `desktop-no-cut-check.ts@1/2` | pass | 1 min 44 s |  |
+| `desktop-no-cut-check.ts@2/2` | pass | 1 min 40 s |  |
 
 ### play7
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@2/8` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@6/8` | not run yet |  |  |
-| `arcade-room-practice-check.ts@2/3` | not run yet |  |  |
-| `countdown-frames-check.ts@1/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@2/8` | pass | 5 min 43 s |  |
+| `arcade-device-bottom-check.ts@6/8` | pass | 49 s |  |
+| `arcade-room-practice-check.ts@2/3` | pass | 1 min 40 s |  |
+| `countdown-frames-check.ts@1/12` | pass | 1 min 44 s |  |
 
 ### play8
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@3/8` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@7/8` | not run yet |  |  |
-| `arcade-room-practice-check.ts@3/3` | not run yet |  |  |
-| `countdown-frames-check.ts@2/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@3/8` | pass | 4 min 55 s |  |
+| `arcade-device-bottom-check.ts@7/8` | pass | 42 s |  |
+| `arcade-room-practice-check.ts@3/3` | pass | 1 min 23 s |  |
+| `countdown-frames-check.ts@2/12` | pass | 1 min 36 s |  |
 
 ### play9
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@4/8` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@8/8` | not run yet |  |  |
-| `standard-live-check.ts@1/3` | not run yet |  |  |
-| `standard-live-check.ts@2/3` | not run yet |  |  |
-| `standard-live-check.ts@3/3` | not run yet |  |  |
-| `countdown-frames-check.ts@3/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@4/8` | pass | 5 min 07 s |  |
+| `arcade-device-bottom-check.ts@8/8` | pass | 29 s |  |
+| `standard-live-check.ts@1/3` | pass | 2 min 25 s |  |
+| `standard-live-check.ts@2/3` | pass | 2 min 56 s |  |
+| `standard-live-check.ts@3/3` | pass | 2 min 56 s |  |
+| `countdown-frames-check.ts@3/12` | pass | 1 min 51 s |  |
 
 ### play10
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@5/8` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@3/8` | not run yet |  |  |
-| `countdown-preview-check.ts@1/2` | not run yet |  |  |
-| `countdown-frames-check.ts@4/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@5/8` | pass | 5 min 44 s |  |
+| `arcade-device-bottom-check.ts@3/8` | pass | 2 min 33 s |  |
+| `countdown-preview-check.ts@1/2` | fail | 2 min 10 s |  |
+| `countdown-frames-check.ts@4/12` | pass | 1 min 47 s |  |
 
 ### play11
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@6/8` | not run yet |  |  |
-| `arcade-fill-check.ts@1/6` | not run yet |  |  |
-| `arcade-fill-check.ts@4/6` | not run yet |  |  |
-| `beta-extras-check.ts` | not run yet |  |  |
-| `countdown-frames-check.ts@5/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@6/8` | pass | 5 min 14 s |  |
+| `arcade-fill-check.ts@1/6` | pass | 1 min 23 s |  |
+| `arcade-fill-check.ts@4/6` | pass | 1 min 24 s |  |
+| `beta-extras-check.ts` | pass | 2 min 39 s |  |
+| `countdown-frames-check.ts@5/12` | pass | 1 min 32 s |  |
 
 ### play12
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `bottom-clearance-check.ts@7/8` | not run yet |  |  |
-| `arcade-fill-check.ts@2/6` | not run yet |  |  |
-| `arcade-fill-check.ts@5/6` | not run yet |  |  |
-| `chat-notice-check.tsx` | not run yet |  |  |
-| `countdown-frames-check.ts@6/12` | not run yet |  |  |
+| `bottom-clearance-check.ts@7/8` | pass | 4 min 52 s |  |
+| `arcade-fill-check.ts@2/6` | pass | 1 min 16 s |  |
+| `arcade-fill-check.ts@5/6` | pass | 1 min 15 s |  |
+| `chat-notice-check.tsx` | pass | 2 min 08 s |  |
+| `countdown-frames-check.ts@6/12` | pass | 1 min 24 s |  |
 
 ### play13
 
@@ -744,6 +744,7 @@ None.
 
 - `arcade-play-check.ts@3/5`: fail, alone: waiting
 - `beat-hold-browser-check.tsx`: fail, alone: waiting
+- `countdown-preview-check.ts@1/2`: fail, alone: waiting
 - `strip-fit-check.ts@1/4`: timeout, alone: waiting
 - `strip-fit-check.ts@2/4`: timeout, alone: waiting
 - `arcade-lowend-check.ts`: fail, alone: waiting
