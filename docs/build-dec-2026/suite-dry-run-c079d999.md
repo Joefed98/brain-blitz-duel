@@ -2,13 +2,26 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `c079d999`. Quick (normal) depth, `bun scripts/run-checks.ts --json`, 20 entries at a time.
 
-**So far 240 of 311 entries: 204 pass, 33 fail, 3 timeout.**
+**So far 311 of 311 entries: 274 pass, 34 fail, 3 timeout.**
 
 ## This pass
 
 The second pass ([suite-dry-run-580bb7ee.md](suite-dry-run-580bb7ee.md)) is finished. The head then moved to `c079d999`, which changed 2539 files outside `docs/`. No dependency changes.
 
 So this pass runs the 159 entries that failed before and still exist under the same name, every part of the checks whose split changed, and 125 entries that are new on this head: 311 in all. It does not re-run the entries that passed on `580bb7ee`, although many of the files they read have changed, so it is not a full run of this head. The theme check is now split into 104 parts, not 96, so the 4 theme failures from the second pass are not re-run.
+
+## This pass is finished
+
+All 311 entries ran: 274 pass, 34 fail and 3 time out, in 30 check files. Against `580bb7ee`, 20 of the 37 fail with the same first line, 11 fail differently and 6 are new on this head. 16 are in `docs/batch-health-dec24.md` (14 as still failing, 2 as fixed).
+
+Worth looking at first (none confirmed on a phone):
+
+- Fission's control is not between the arena and the bottom edge at three phone sizes (`arcade-play-check` 4 of 5).
+- Whack and Tendrop: the check finds no drawn world on phone, tablet or computer (`arena-world-check`).
+- The reveal beat is not drawn over a still, bright board in any of four cases (`beat-hold-browser-check`).
+- A touch tap on Report stores no row, and other carried-over failures are in the table below.
+
+The batch head has since moved to `9789dc48`; this pass stays on `c079d999`.
 
 
 ## Failures and timeouts
@@ -22,7 +35,7 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | round-engine-parity-check.ts | fail | 43 s | FAIL deals: room\|1\|8 deals differently | Deals differ from the frozen copy at git da93f5d; expected if this batch re-stamps games, but not confirmed. | still failing there | same first line |
 | practice-challenges-check.ts | fail | 8 s | FAIL sudoku.speed: 2 s later it isn't (40) | Sudoku and Target speed parts do not match the check (clock change likely); 2 of 2753. Not confirmed. | still failing there | same first line |
 | skyline-overhaul-check.ts | fail | 28 s | FAIL: 3 of 1902 High Rise overhaul checks | 1 of 1895; only the summary read. Not confirmed. | listed there as fixed | same first line |
-| room-settings-check.tsx | fail | 12 s | FAIL older rooms deal exactly as before (digest 1c2936398f67, recorded d613740eaf5d) | A pinned digest of what older rooms deal no longer matches (got 1c2936398f67, recorded d613740eaf5d). Either a new game changed the digest or older deals changed; CLAUDE.md rule 2 makes this worth checking first. Not settled. | no | failed, differently |
+| room-settings-check.tsx | fail | 12 s | FAIL older rooms deal exactly as before (digest 1c2936398f67, recorded d613740eaf5d) | The digest of the round order for older room settings no longer matches (got 1c2936398f67, recorded d613740eaf5d). The check works it out from today's game pool (pickRoundOrder), so newly added games most likely explain it, and started rooms keep their stored order. Not proved. | no | failed, differently |
 | score-row-other-check.tsx | fail | 1 s | FAIL the games with more than four parts all go through "Other" (3) | 1 of 506: the list of games with an "Other" chip differs. Not confirmed. | still failing there | same first line |
 | arcade-device-bottom-check.ts@1/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: onebolt's layout pass); stopping its browser and dev server | Last step: One Bolt. The part did not finish inside its 270 s limit. Three parts of this check did the same, each at a different game, so it reads as the parts now being too big for this container (more games) rather than one hung screen. Not settled. | still failing there | failed, differently |
 | arcade-device-bottom-check.ts@2/8 | fail | 271 s | FAIL: arcade-device-bottom-check stalled: no result after 270 s (last step: downhill's layout pass); stopping its browser and dev server | Last step: Downhill. The part did not finish inside its 270 s limit. Three parts of this check did the same, each at a different game, so it reads as the parts now being too big for this container (more games) rather than one hung screen. Not settled. | still failing there | failed, differently |
@@ -51,6 +64,7 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | arena-world-check.ts@2/8 | fail | 153 s | FAIL: arena-world-check (part 2/8): 1 problem(s) | Orbit draws a different world size on the phone than on tablet and computer. Same kind of finding as Minesweeper. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
 | arena-world-check.ts@4/8 | fail | 150 s | FAIL: arena-world-check (part 4/8): 3 problem(s) | Whack: no world found to measure on all three devices (NaN). Likely a new look the check does not know how to read; if not, the arena is blank. Worth a look. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
 | arena-world-check.ts@8/8 | fail | 133 s | FAIL: arena-world-check (part 8/8): 1 problem(s) | Inkbridge is drawn smaller on the sideways tablet (400x748) than on the phone (390x776). A small real layout shortfall by the check's rule. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
+| no-clock-ui-check.ts | fail | 146 s | ✗ round: TimeoutError: waitForSelector: Timeout 90000ms exceeded. | A new check on this head: its round and ends screens never appeared within 90 s (21 of 23). Real fault or this container being slow; not settled. | no | new on this head |
 
 ## Ten slowest checks
 
@@ -311,3 +325,74 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | live-show-app-check.ts | pass | 7.1 s |
 | live-show-check.ts | pass | 0.7 s |
 | live-show-line-check.ts | pass | 4.0 s |
+| live-show-worker-check.ts | pass | 71.7 s |
+| live-silence-check.ts | pass | 0.2 s |
+| live-sprint-check.ts | pass | 6.9 s |
+| live-verdict-check.ts | pass | 4.8 s |
+| live-wake-check.ts | pass | 0.1 s |
+| live-worker-check.ts | pass | 39.4 s |
+| mahjong-two-check.ts | pass | 4.4 s |
+| no-clock-grade-check.ts | pass | 19.6 s |
+| no-clock-server-check.ts | pass | 7.1 s |
+| onebolt-check.ts | pass | 11.6 s |
+| onematch-200-check.ts | pass | 7.2 s |
+| onematch-check.ts | pass | 3.8 s |
+| pastlives-check.ts | pass | 33.3 s |
+| pipeline-auto-check.ts | pass | 2.6 s |
+| promotion-hit-check.tsx | pass | 0.1 s |
+| push-walk-check.ts | pass | 4.3 s |
+| puzzles-a-check.ts | pass | 10.4 s |
+| puzzles-b-legacy-check.ts | pass | 5.3 s |
+| reactor3-check.ts | pass | 13.3 s |
+| rival-away-check.tsx | pass | 1.5 s |
+| roster-moves-check.ts | pass | 4.3 s |
+| round-waiting-check.tsx | pass | 1.1 s |
+| security-authority-check.ts | pass | 7.2 s |
+| security-door-check.ts | pass | 6.7 s |
+| security-hill-answer-check.ts | pass | 24.1 s |
+| security-logout-check.ts | pass | 25.5 s |
+| security-outage-check.ts | pass | 6.0 s |
+| security-room-audience-check.ts | pass | 6.1 s |
+| security-table-access-check.ts | pass | 8.3 s |
+| sender-check.ts | pass | 26.7 s |
+| stampede-check.ts | pass | 26.2 s |
+| storm-three-check.ts | pass | 6.9 s |
+| swerve-auto-check.ts | pass | 11.0 s |
+| tightfit-200-check.ts | pass | 13.5 s |
+| tightfit-check.ts | pass | 18.6 s |
+| trail-excursion-check.ts | pass | 8.5 s |
+| turntable-trains-check.ts | pass | 22.3 s |
+| welcome-check.ts@1/3 | pass | 170.8 s |
+| signed-finish-check.ts@1/2 | pass | 157.2 s |
+| welcome-check.ts@2/3 | pass | 161.6 s |
+| signed-finish-check.ts@2/2 | pass | 118.5 s |
+| welcome-check.ts@3/3 | pass | 148.4 s |
+| event-ticker-room-check.ts@1/6 | pass | 94.5 s |
+| event-ticker-room-check.ts@2/6 | pass | 91.3 s |
+| event-ticker-room-check.ts@3/6 | pass | 98.5 s |
+| event-ticker-room-check.ts@4/6 | pass | 95.4 s |
+| event-ticker-room-check.ts@5/6 | pass | 97.0 s |
+| event-ticker-room-check.ts@6/6 | pass | 98.8 s |
+| event-ticker-frames-check.ts@1/3 | pass | 72.5 s |
+| event-ticker-frames-check.ts@2/3 | pass | 72.8 s |
+| event-ticker-frames-check.ts@3/3 | pass | 79.2 s |
+| live-show-tv-check.ts | pass | 55.5 s |
+| no-clock-ui-check.ts | fail | 146.4 s |
+| cast-check.ts@1/10 | pass | 66.2 s |
+| cast-check.ts@2/10 | pass | 58.8 s |
+| cast-check.ts@3/10 | pass | 45.9 s |
+| cast-check.ts@4/10 | pass | 42.6 s |
+| cast-check.ts@5/10 | pass | 40.7 s |
+| cast-check.ts@6/10 | pass | 34.0 s |
+| cast-check.ts@7/10 | pass | 41.2 s |
+| cast-check.ts@8/10 | pass | 44.1 s |
+| cast-check.ts@9/10 | pass | 44.5 s |
+| cast-check.ts@10/10 | pass | 46.2 s |
+| offline-practice-check.ts@1/8 | pass | 223.2 s |
+| offline-practice-check.ts@2/8 | pass | 225.8 s |
+| offline-practice-check.ts@3/8 | pass | 262.7 s |
+| offline-practice-check.ts@4/8 | pass | 264.2 s |
+| offline-practice-check.ts@5/8 | pass | 228.3 s |
+| offline-practice-check.ts@6/8 | pass | 244.8 s |
+| offline-practice-check.ts@7/8 | pass | 241.1 s |
+| offline-practice-check.ts@8/8 | pass | 252.8 s |
