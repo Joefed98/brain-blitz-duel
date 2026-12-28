@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 27 of 436 checks have a first result. 4 failures still need a verdict.
+**Still running.** 47 of 436 checks have a first result. 5 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 27 ran, 23 passed, 4 failed, 0 timed out.
+- First run: 47 ran, 42 passed, 5 failed, 0 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -35,6 +35,7 @@ None.
 ### Not sorted yet
 
 - `no-wrap-check.tsx@64/126`: fail, alone: waiting
+- `theme-check.tsx@49/104`: fail, alone: waiting
 - `arena-world-check.ts@1/8`: fail, alone: waiting
 - `arena-world-check.ts@2/8`: fail, alone: waiting
 - `arena-world-check.ts@6/8`: fail, alone: waiting
@@ -165,13 +166,13 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `room-extras-check.ts` | not run yet |  |  |
-| `desktop-geometry-check.tsx@1/3` | not run yet |  |  |
-| `desktop-geometry-check.tsx@2/3` | not run yet |  |  |
-| `desktop-geometry-check.tsx@3/3` | not run yet |  |  |
-| `room-16-check.ts` | not run yet |  |  |
-| `countdown-preview-check.ts@2/2` | not run yet |  |  |
-| `countdown-frames-check.ts@8/12` | not run yet |  |  |
+| `room-extras-check.ts` | pass | 2 min 19 s |  |
+| `desktop-geometry-check.tsx@1/3` | pass | 1 min 07 s |  |
+| `desktop-geometry-check.tsx@2/3` | pass | 1 min 12 s |  |
+| `desktop-geometry-check.tsx@3/3` | pass | 43 s |  |
+| `room-16-check.ts` | pass | 1 min 50 s |  |
+| `countdown-preview-check.ts@2/2` | pass | 2 min 33 s |  |
+| `countdown-frames-check.ts@8/12` | pass | 1 min 23 s |  |
 
 ### play15
 
@@ -579,19 +580,19 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@1/104` | not run yet |  |  |
-| `theme-check.tsx@9/104` | not run yet |  |  |
-| `theme-check.tsx@17/104` | not run yet |  |  |
-| `theme-check.tsx@25/104` | not run yet |  |  |
-| `theme-check.tsx@33/104` | not run yet |  |  |
-| `theme-check.tsx@41/104` | not run yet |  |  |
-| `theme-check.tsx@49/104` | not run yet |  |  |
-| `theme-check.tsx@57/104` | not run yet |  |  |
-| `theme-check.tsx@65/104` | not run yet |  |  |
-| `theme-check.tsx@73/104` | not run yet |  |  |
-| `theme-check.tsx@81/104` | not run yet |  |  |
-| `theme-check.tsx@89/104` | not run yet |  |  |
-| `theme-check.tsx@97/104` | not run yet |  |  |
+| `theme-check.tsx@1/104` | pass | 3 min 44 s |  |
+| `theme-check.tsx@9/104` | pass | 3 min 07 s |  |
+| `theme-check.tsx@17/104` | pass | 2 min 48 s |  |
+| `theme-check.tsx@25/104` | pass | 3 min 07 s |  |
+| `theme-check.tsx@33/104` | pass | 2 min 55 s |  |
+| `theme-check.tsx@41/104` | pass | 3 min 00 s |  |
+| `theme-check.tsx@49/104` | fail | 2 min 39 s |  |
+| `theme-check.tsx@57/104` | pass | 2 min 50 s |  |
+| `theme-check.tsx@65/104` | pass | 2 min 56 s |  |
+| `theme-check.tsx@73/104` | pass | 2 min 52 s |  |
+| `theme-check.tsx@81/104` | pass | 2 min 51 s |  |
+| `theme-check.tsx@89/104` | pass | 3 min 03 s |  |
+| `theme-check.tsx@97/104` | pass | 3 min 08 s |  |
 
 ### play-theme-2
 
