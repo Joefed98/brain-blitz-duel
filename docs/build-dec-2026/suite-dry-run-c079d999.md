@@ -2,7 +2,7 @@
 
 Report only: no code changed. Branch tested: `claude/gameplay-batch-dec22` at `c079d999`. Quick (normal) depth, `bun scripts/run-checks.ts --json`, 20 entries at a time.
 
-**So far 155 of 311 entries: 124 pass, 28 fail, 3 timeout.**
+**So far 240 of 311 entries: 204 pass, 33 fail, 3 timeout.**
 
 ## This pass
 
@@ -46,6 +46,11 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | account-flow-check.ts | fail | 187 s | FAIL 1. sign-up: threw waitForFunction: Timeout 60000ms exceeded. \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.ts:168:16) \|     at <anonymous> (/home/user/bbd-suite/scripts/account-flow-check.t [more] | The dev server stopped answering (connection refused) partway; likely this machine. Not confirmed. | no | same first line |
 | chat-report-check.ts | fail | 270 s | FAIL 390x844 touch tap: the report is stored with its reason, the reporter, the sender, the message and the name (no row) | A touch tap on Report at 390x844 stores no row. Differs from cc1efa80's failure; reads as a possible real fault, worth a phone test. Not settled. | no | same first line |
 | answer-board-size-check.ts | fail | 964 s | FAIL tilegrid 375x667: cell radius null below reference 5.395 (main 5.395) | Tile Grid at 375x667: the answer board's cell radius cannot be read (null). Differs from the Nonogram failure before; a new board the check does not know, or a missing radius. Not settled. | still failing there | failed, differently |
+| arena-world-check.ts@1/8 | fail | 151 s | FAIL: arena-world-check (part 1/8): 1 problem(s) | Minesweeper draws a different world size on phone, sideways tablet and computer, which the check does not allow. A layout rule the game does not follow, or one it should be excused from. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
+| arena-world-check.ts@5/8 | fail | 152 s | FAIL: arena-world-check (part 5/8): 3 problem(s) | Tendrop: no world found to measure on all three devices (NaN). Same as Whack. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
+| arena-world-check.ts@2/8 | fail | 153 s | FAIL: arena-world-check (part 2/8): 1 problem(s) | Orbit draws a different world size on the phone than on tablet and computer. Same kind of finding as Minesweeper. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
+| arena-world-check.ts@4/8 | fail | 150 s | FAIL: arena-world-check (part 4/8): 3 problem(s) | Whack: no world found to measure on all three devices (NaN). Likely a new look the check does not know how to read; if not, the arena is blank. Worth a look. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
+| arena-world-check.ts@8/8 | fail | 133 s | FAIL: arena-world-check (part 8/8): 1 problem(s) | Inkbridge is drawn smaller on the sideways tablet (400x748) than on the phone (390x776). A small real layout shortfall by the check's rule. The split changed here, so parts do not compare with 580bb7ee. | still failing there | new on this head |
 
 ## Ten slowest checks
 
@@ -221,3 +226,88 @@ So this pass runs the 159 entries that failed before and still exist under the s
 | no-wrap-check.tsx@42/126 | pass | 239.2 s |
 | no-wrap-check.tsx@43/126 | pass | 228.9 s |
 | no-wrap-check.tsx@97/126 | pass | 222.5 s |
+| no-wrap-check.tsx@106/126 | pass | 228.8 s |
+| no-wrap-check.tsx@107/126 | pass | 225.5 s |
+| no-wrap-check.tsx@81/126 | pass | 233.2 s |
+| no-wrap-check.tsx@99/126 | pass | 224.8 s |
+| arcade-self-replay-check.ts@1/8 | pass | 114.9 s |
+| arcade-self-replay-check.ts@5/8 | pass | 128.5 s |
+| arcade-self-replay-check.ts@2/8 | pass | 109.5 s |
+| arcade-self-replay-check.ts@6/8 | pass | 99.6 s |
+| arcade-self-replay-check.ts@3/8 | pass | 126.7 s |
+| arcade-self-replay-check.ts@7/8 | pass | 131.4 s |
+| arcade-self-replay-check.ts@4/8 | pass | 141.6 s |
+| arcade-self-replay-check.ts@8/8 | pass | 144.2 s |
+| arcade-fill-check.ts@1/6 | pass | 233.9 s |
+| arcade-fill-check.ts@4/6 | pass | 219.0 s |
+| arcade-fill-check.ts@2/6 | pass | 209.5 s |
+| arcade-fill-check.ts@5/6 | pass | 200.8 s |
+| arcade-fill-check.ts@3/6 | pass | 213.0 s |
+| arcade-fill-check.ts@6/6 | pass | 196.6 s |
+| desktop-geometry-check.tsx@1/3 | pass | 92.8 s |
+| desktop-geometry-check.tsx@2/3 | pass | 97.8 s |
+| desktop-geometry-check.tsx@3/3 | pass | 63.9 s |
+| desktop-fairness-check.ts@1/2 | pass | 68.4 s |
+| desktop-fairness-check.ts@2/2 | pass | 106.6 s |
+| arena-world-check.ts@1/8 | fail | 151.0 s |
+| arena-world-check.ts@5/8 | fail | 152.3 s |
+| arena-world-check.ts@2/8 | fail | 152.5 s |
+| arena-world-check.ts@6/8 | pass | 152.9 s |
+| arena-world-check.ts@3/8 | pass | 152.5 s |
+| arena-world-check.ts@7/8 | pass | 139.4 s |
+| arena-world-check.ts@4/8 | fail | 150.3 s |
+| arena-world-check.ts@8/8 | fail | 133.5 s |
+| ranked-fairness-check.ts@1/2 | pass | 18.1 s |
+| ranked-fairness-check.ts@2/2 | pass | 31.9 s |
+| reliability-tournaments-check.ts | pass | 11.2 s |
+| reliability-ranked-check.ts | pass | 19.8 s |
+| rated-sign-of-life-check.ts | pass | 13.4 s |
+| reliability-practice-check.ts | pass | 7.6 s |
+| reliability-rewards-check.ts | pass | 7.1 s |
+| guest-unsent-check.ts | pass | 1.2 s |
+| arcade-b-check.ts | pass | 99.5 s |
+| arcade-b-legacy-check.ts | pass | 3.9 s |
+| blowfirst-check.ts | pass | 14.2 s |
+| blueprint-kept-check.ts | pass | 5.2 s |
+| box-figures-check.tsx | pass | 0.1 s |
+| breaker-launch-check.ts | pass | 6.4 s |
+| bringdown-check.ts | pass | 20.5 s |
+| cast-db-check.ts | pass | 4.2 s |
+| closed-board-check.tsx | pass | 8.9 s |
+| codebreaker-probes-check.ts | pass | 27.0 s |
+| coin-balance-check.tsx | pass | 2.9 s |
+| cross19-check.ts | pass | 4.1 s |
+| event-ticker-check.ts | pass | 0.6 s |
+| fair-commits-check.ts | pass | 0.9 s |
+| fair-intro-check.tsx | pass | 12.9 s |
+| flip-pairs-check.ts | pass | 2.5 s |
+| fragile-check.ts | pass | 13.0 s |
+| hill-one-try-check.ts | pass | 6.6 s |
+| hitme-check.ts | pass | 22.0 s |
+| ink-anchor-check.ts | pass | 15.7 s |
+| joulz-finale-check.ts | pass | 10.9 s |
+| joulz-finale-sheet-check.tsx | pass | 0.3 s |
+| live-attempt-check.ts | pass | 7.7 s |
+| live-blockzone-check.ts | pass | 12.2 s |
+| live-bundle-check.ts | pass | 8.3 s |
+| live-crowd-check.ts | pass | 11.1 s |
+| live-crowd-settle-check.ts | pass | 14.2 s |
+| live-crowd-worker-check.ts | pass | 51.7 s |
+| live-cueball-check.ts | pass | 25.3 s |
+| live-curlchamp-check.ts | pass | 10.2 s |
+| live-field-check.ts | pass | 2.5 s |
+| live-field-worker-check.ts | pass | 61.0 s |
+| live-gate-check.ts | pass | 3.2 s |
+| live-host-check.ts | pass | 6.8 s |
+| live-judge-check.ts | pass | 0.9 s |
+| live-legal-check.ts | pass | 0.1 s |
+| live-log-check.ts | pass | 8.0 s |
+| live-protocol-check.ts | pass | 0.1 s |
+| live-puck-rush-check.ts | pass | 5.2 s |
+| live-rally-check.ts | pass | 3.1 s |
+| live-rules-check.ts | pass | 12.0 s |
+| live-secret-check.ts | pass | 0.2 s |
+| live-settle-check.ts | pass | 14.3 s |
+| live-show-app-check.ts | pass | 7.1 s |
+| live-show-check.ts | pass | 0.7 s |
+| live-show-line-check.ts | pass | 4.0 s |
