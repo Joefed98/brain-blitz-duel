@@ -2,56 +2,17 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 193 of 436 checks have a first result. 18 failures still need a verdict.
+**Still running.** 206 of 436 checks have a first result. 4 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 193 ran, 175 passed, 16 failed, 2 timed out.
+- First run: 206 ran, 186 passed, 18 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
 ## How it was run
 
 On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. The batch's own runner was used, one shard at a time in each lane, each lane in its own copy of the batch with its own private network. The page shards and the other small shards ran three at a time. Every shard that measures frame time or runs a big test server ran with nothing beside it. The browser is Chromium 1243, already on this machine. The project's Playwright asks for 1248, which this machine doesn't have. The type check, the production build and the fast checks were not repeated.
-
-## The failures, in four groups
-
-### Group a: on the expected list (0)
-
-None.
-
-### Group b: not on the list, fails the same way on `main` (0)
-
-None.
-
-### Group c: the machine (0)
-
-None.
-
-### Group d: new on this batch (0)
-
-None.
-
-### Not sorted yet
-
-- `strip-fit-check.ts@1/4`: timeout, alone: waiting
-- `strip-fit-check.ts@2/4`: timeout, alone: waiting
-- `no-wrap-check.tsx@64/126`: fail, alone: waiting
-- `no-wrap-check.tsx@85/126`: fail, alone: waiting
-- `no-wrap-check.tsx@103/126`: fail, alone: waiting
-- `no-wrap-check.tsx@61/126`: fail, alone: waiting
-- `no-wrap-check.tsx@89/126`: fail, alone: waiting
-- `no-wrap-check.tsx@9/126`: fail, alone: waiting
-- `theme-check.tsx@49/104`: fail, alone: waiting
-- `theme-check.tsx@50/104`: fail, alone: waiting
-- `theme-check.tsx@51/104`: fail, alone: waiting
-- `theme-check.tsx@7/104`: fail, alone: waiting
-- `theme-check.tsx@47/104`: fail, alone: waiting
-- `theme-check.tsx@8/104`: fail, alone: waiting
-- `theme-check.tsx@48/104`: fail, alone: waiting
-- `arena-world-check.ts@1/8`: fail, alone: waiting
-- `arena-world-check.ts@2/8`: fail, alone: waiting
-- `arena-world-check.ts@6/8`: fail, alone: waiting
 
 ## Every check, shard by shard
 
@@ -683,19 +644,19 @@ None.
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@6/104` | not run yet |  |  |
-| `theme-check.tsx@14/104` | not run yet |  |  |
-| `theme-check.tsx@22/104` | not run yet |  |  |
-| `theme-check.tsx@30/104` | not run yet |  |  |
-| `theme-check.tsx@38/104` | not run yet |  |  |
-| `theme-check.tsx@46/104` | not run yet |  |  |
-| `theme-check.tsx@54/104` | not run yet |  |  |
-| `theme-check.tsx@62/104` | not run yet |  |  |
-| `theme-check.tsx@70/104` | not run yet |  |  |
-| `theme-check.tsx@78/104` | not run yet |  |  |
-| `theme-check.tsx@86/104` | not run yet |  |  |
-| `theme-check.tsx@94/104` | not run yet |  |  |
-| `theme-check.tsx@102/104` | not run yet |  |  |
+| `theme-check.tsx@6/104` | pass | 3 min 05 s |  |
+| `theme-check.tsx@14/104` | pass | 3 min 11 s |  |
+| `theme-check.tsx@22/104` | pass | 3 min 12 s |  |
+| `theme-check.tsx@30/104` | pass | 3 min 16 s |  |
+| `theme-check.tsx@38/104` | pass | 3 min 15 s |  |
+| `theme-check.tsx@46/104` | fail | 3 min 02 s |  |
+| `theme-check.tsx@54/104` | pass | 3 min 05 s |  |
+| `theme-check.tsx@62/104` | pass | 3 min 04 s |  |
+| `theme-check.tsx@70/104` | pass | 3 min 07 s |  |
+| `theme-check.tsx@78/104` | pass | 2 min 52 s |  |
+| `theme-check.tsx@86/104` | pass | 2 min 51 s |  |
+| `theme-check.tsx@94/104` | fail | 3 min 35 s |  |
+| `theme-check.tsx@102/104` | pass | 3 min 12 s |  |
 
 ### play-theme-7
 
@@ -732,3 +693,47 @@ None.
 | `theme-check.tsx@88/104` | pass | 2 min 54 s |  |
 | `theme-check.tsx@96/104` | pass | 2 min 59 s |  |
 | `theme-check.tsx@104/104` | pass | 3 min 05 s |  |
+
+## The failures, in four groups
+
+### Group a: on the expected list (5)
+
+| Check | First run | Alone | On `main` | What failed | Figures | Verdict |
+|---|---|---|---|---|---|---|
+| `no-wrap-check.tsx@64/126` | fail | waiting | not run | Final round reveal, 10 players, 375x667: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@61/126` | fail | waiting | not run | Final round reveal, 10 players, 820x1180: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@9/126` | fail | waiting | not run | Final round reveal, 10 players, 414x896: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `arena-world-check.ts@1/8` | fail | waiting | not run | Minefield shows a different amount of its world on each device | 367.5 x 678.5 phone, 401.25 x 469 sideways tablet, 366.375 x 468.375 computer | Expected. |
+| `arena-world-check.ts@2/8` | fail | waiting | not run | Rainbow Bridge shows a different amount of its world on each device | 390 x 776 phone, 400 x 748 sideways tablet | Expected. |
+
+### Group b: not on the list, fails the same way on `main` (1)
+
+| Check | First run | Alone | On `main` | What failed | Figures | Verdict |
+|---|---|---|---|---|---|---|
+| `arena-world-check.ts@6/8` | fail | waiting | not run | Bonk: no world drawn on the phone, sideways tablet and computer | NaN x NaN, the same on main | Bonk reports no size to the check. The pull request already says so. |
+
+### Group c: the machine (0)
+
+None.
+
+### Group d: new on this batch (10)
+
+| Check | First run | Alone | On `main` | What failed | Figures | Verdict |
+|---|---|---|---|---|---|---|
+| `no-wrap-check.tsx@85/126` | fail | waiting | not run | Challenge a friend, room reveal, dark, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@103/126` | fail | waiting | not run | Challenge a friend, room reveal, dark, 414x896: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@89/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `theme-check.tsx@49/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 820x1180: text contrast | 2.50 and 3.89, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@50/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1366x768: text contrast | 1.99 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@51/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1920x1080: text contrast | 3.48 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@7/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@47/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 1920x1080: text contrast | 3.46 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@8/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@48/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 390x844: text contrast | 1.94 to 4.16, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+
+### Not sorted yet
+
+- `strip-fit-check.ts@1/4`: timeout, alone: waiting
+- `strip-fit-check.ts@2/4`: timeout, alone: waiting
+- `theme-check.tsx@46/104`: fail, alone: waiting
+- `theme-check.tsx@94/104`: fail, alone: waiting
