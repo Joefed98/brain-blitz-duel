@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 260 of 436 checks have a first result. 2 failures still need a verdict.
+**Still running.** 274 of 436 checks have a first result. 6 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 260 ran, 233 passed, 25 failed, 2 timed out.
+- First run: 274 ran, 243 passed, 29 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -22,40 +22,40 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@1/5` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@1/8` | not run yet |  |  |
+| `arcade-play-check.ts@1/5` | pass | 8 min 52 s |  |
+| `arcade-device-bottom-check.ts@1/8` | pass | 2 min 38 s |  |
 
 ### play2
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@2/5` | not run yet |  |  |
-| `arcade-device-bottom-check.ts@2/8` | not run yet |  |  |
+| `arcade-play-check.ts@2/5` | pass | 8 min 30 s |  |
+| `arcade-device-bottom-check.ts@2/8` | pass | 2 min 39 s |  |
 
 ### play3
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@3/5` | not run yet |  |  |
-| `beat-hold-browser-check.tsx` | not run yet |  |  |
-| `onboarding-check.ts` | not run yet |  |  |
-| `first-paint-check.ts@1/2` | not run yet |  |  |
-| `first-paint-check.ts@2/2` | not run yet |  |  |
+| `arcade-play-check.ts@3/5` | fail | 8 min 49 s |  |
+| `beat-hold-browser-check.tsx` | fail | 50 s |  |
+| `onboarding-check.ts` | pass | 51 s |  |
+| `first-paint-check.ts@1/2` | pass | 1 min 54 s |  |
+| `first-paint-check.ts@2/2` | pass | 1 min 54 s |  |
 
 ### play4
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@4/5` | not run yet |  |  |
-| `safe-area-screens-check.tsx` | not run yet |  |  |
+| `arcade-play-check.ts@4/5` | fail | 8 min 37 s |  |
+| `safe-area-screens-check.tsx` | pass | 3 min 42 s |  |
 
 ### play5
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@5/5` | not run yet |  |  |
-| `replay-play-check.ts` | not run yet |  |  |
-| `arcade-lowend-check.ts` | not run yet |  |  |
+| `arcade-play-check.ts@5/5` | pass | 7 min 07 s |  |
+| `replay-play-check.ts` | pass | 1 min 26 s |  |
+| `arcade-lowend-check.ts` | fail | 3 min 46 s |  |
 
 ### play6
 
@@ -742,5 +742,9 @@ None.
 
 ### Not sorted yet
 
+- `arcade-play-check.ts@3/5`: fail, alone: waiting
+- `beat-hold-browser-check.tsx`: fail, alone: waiting
 - `strip-fit-check.ts@1/4`: timeout, alone: waiting
 - `strip-fit-check.ts@2/4`: timeout, alone: waiting
+- `arcade-lowend-check.ts`: fail, alone: waiting
+- `arcade-play-check.ts@4/5`: fail, alone: waiting
