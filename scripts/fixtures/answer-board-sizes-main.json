@@ -107,6 +107,42 @@
   "rMin": null,
   "rMax": null
  },
+ "blowfirst 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "blowfirst 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "blowfirst 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "blowfirst 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
  "blueprint 375x667": {
   "sw": 343,
   "sh": 504,
@@ -683,6 +719,42 @@
   "rMin": 4.946,
   "rMax": 4.948
  },
+ "fragile 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "fragile 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "fragile 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "fragile 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
  "gravity 375x667": {
   "sw": 343,
   "sh": 427,
@@ -1184,6 +1256,42 @@
   "w": 334,
   "h": 502,
   "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 375x667": {
+  "sw": 343,
+  "sh": 500,
+  "w": 100.98,
+  "h": 106.02,
+  "boards": 5,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 375x667 low": {
+  "sw": 343,
+  "sh": 500,
+  "w": 100.98,
+  "h": 106.02,
+  "boards": 5,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 390x844": {
+  "sw": 358,
+  "sh": 644,
+  "w": 105.98,
+  "h": 111.25,
+  "boards": 5,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 390x844 low": {
+  "sw": 358,
+  "sh": 644,
+  "w": 105.98,
+  "h": 111.25,
+  "boards": 5,
   "rMin": null,
   "rMax": null
  },
@@ -1870,6 +1978,42 @@
   "boards": 1,
   "rMin": 5.18,
   "rMax": 5.18
+ },
+ "tightfit 375x667": {
+  "sw": 343,
+  "sh": 500,
+  "w": 319,
+  "h": 133.3,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "tightfit 375x667 low": {
+  "sw": 343,
+  "sh": 500,
+  "w": 319,
+  "h": 133.3,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "tightfit 390x844": {
+  "sw": 358,
+  "sh": 644,
+  "w": 334,
+  "h": 139.72,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "tightfit 390x844 low": {
+  "sw": 358,
+  "sh": 644,
+  "w": 334,
+  "h": 139.72,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
  },
  "tilegrid 375x667": {
   "sw": 343,
