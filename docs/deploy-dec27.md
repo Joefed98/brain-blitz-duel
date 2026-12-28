@@ -4,7 +4,7 @@ For Joe. Work from the top down. Everything you need is on this page.
 
 **In short**
 
-- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `5de719af2`. After that one, only check lines and this page itself should go in.
+- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `5de719af2`. Since then only check lines, one stored list of board sizes, a few words of Swallow the Sun's help and this page have changed.
 - Live now is build `591e720f81`. **That is the version to go back to.**
 - It carries **41 database migrations**.
 - 119 games are playable after it: the 107 from before, which all differ from live, and 12 new ones in Practice only. Slider and Flash are retired.
@@ -68,22 +68,21 @@ To print the newest saved table again:
 cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
 ```
 
-**Some lines may well fail.** These were failing, or waiting for your word, when the batch's reports were written. Some have been fixed since. A name on this list is not a surprise. It still needs your yes before you go on.
+**Some lines will fail.** These failed, or came and went, when the checks were run on 27 and 28 December. A name on this list is not a surprise. It still needs your yes before you go on. The reason for each is in pull request 813.
 
-- **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `no-clock-ui`, `three-switch`, `three-tilt-browser`, `arcade-lowend` (Tilt)
-- **Fit on the screen:** `arcade-room-practice`, `arcade-device-bottom` (parts 1 to 4), `arcade-play` (parts 1 to 4), `fission-repeat`, `moments-intro` (The Reactor), `answer-board-size`, `arena-world`
-- **Old pictures or old words:** `celebrations`, `beat-hold-browser`, `reveal-beat` (Box Six)
-- **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro)
-- **Comes and goes:** `offline-practice`, `countdown-preview`, `card-art-fit` (it ran out of time taking a picture)
+- **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `three-switch`, `three-tilt-browser`, `arcade-lowend` (Tilt), `arcade-device-bottom` (it passes when it runs alone)
+- **Speed on a computer:** `arcade-play-desktop` (Racing, Vertigo, Stampede)
+- **Fit on the screen:** `answer-board-size`, `arena-world` (parts 1, 2, 5 and 7), `bottom-clearance` (part 8, Swapword), `fission-repeat`, `no-wrap` (part 64)
+- **Old pictures or old words:** `celebrations`, `beat-hold-browser`, `reveal-beat` (Box Six), `pattern-redesign-gravity-browser` (Topsy-Turvy's old 3D board)
+- **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro), `no-clock-ui` (its list of what a phone may save is older than the welcome)
+- **Comes and goes:** `offline-practice` (slow), `countdown-preview`, `card-art-fit` (it ran out of time taking a picture)
 
 A failing name that is **not** on this list is news. Stop and send it to Claude.
 
 **The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit.
 
-These fast ones may fail:
+Claude ran all 1,061 on the finished batch. Nine failed, and each is explained in pull request 813: `captain-joulz` (the cape), `cards-levels-order` (Summit), `deal-identity` (part 4), `depth-topup` (part 1), `logic-1-steps`, `practice-challenges`, `room-settings`, `round-engine-parity` and `score-row-other`.
 
-- Seen failing at `5de719af2`: `skyline-overhaul` (four new games aren't on its list until you say yes), `room-settings`, `round-engine-parity`, `captain-joulz` (the cape), `score-row-other`, `link-join` (it expects an older line of code).
-- Failing in the reports, not run again: `deal-identity` (part 4), `practice-challenges`, `cards-levels-order` (Summit), `depth-topup` (part 1), `logic-1-steps`.
 - Failed once in six runs: `ranked-fairness`.
 
 ## Step 2: merge
