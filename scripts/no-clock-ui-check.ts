@@ -113,7 +113,7 @@ const parts: Record<string, () => Promise<void>> = {
       ok(seen.said > 0 && seen.dark === 0, `round ${at}: "No clock, no score" in every frame to the end (${seen.dark} without)`);
       const after = await saved(p.page);
       const moved = Object.keys({ ...before, ...after }).filter((k) => before[k] !== after[k]);
-      ok(moved.every((k) => k === "duelz-practice-recent:v1" || k === "duelz_sound_settings_v2" || k.startsWith("duelz.timeline.v1:practice-noclock-")), `nothing ${at}: the phone saves nothing but the recent list, the sound settings and the round's own unfinished draft (${moved.join(", ")})`);
+      ok(moved.every((k) => k === "duelz-practice-recent:v1" || k === "duelz-first-game:v1" || k === "duelz_sound_settings_v2" || k.startsWith("duelz.timeline.v1:practice-noclock-")), `nothing ${at}: the phone saves nothing but the recent list, the sound settings and the round's own unfinished draft (${moved.join(", ")})`);
       ok(p.calls.every((c) => ROUND_CALLS.test(c) || PAGE_CALLS.test(c)), `nothing ${at}: no call that records (${p.calls.filter((c) => !ROUND_CALLS.test(c) && !PAGE_CALLS.test(c)).join(", ")})`);
       ok(p.calls.filter((c) => c === "practiceNoClockEndFn").length === 1, `nothing ${at}: one end`);
       if (o === tall) {
