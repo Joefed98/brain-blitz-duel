@@ -1,0 +1,720 @@
+# The full suite on the December batch, 28 December 2026
+
+Report only. This branch is never merged. No app code, check, fixture or limit was changed.
+
+**Still running.** 27 of 436 checks have a first result. 4 failures still need a verdict.
+
+- Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
+- Checks in the suite: 436, in 48 shards, at normal depth.
+- First run: 27 ran, 23 passed, 4 failed, 0 timed out.
+- Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
+- Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
+
+## How it was run
+
+On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. The batch's own runner was used, one shard at a time in each lane, each lane in its own copy of the batch with its own private network. The page shards and the other small shards ran three at a time. Every shard that measures frame time or runs a big test server ran with nothing beside it. The browser is Chromium 1243, already on this machine. The project's Playwright asks for 1248, which this machine doesn't have. The type check, the production build and the fast checks were not repeated.
+
+## The failures, in four groups
+
+### Group a: on the expected list (0)
+
+None.
+
+### Group b: not on the list, fails the same way on `main` (0)
+
+None.
+
+### Group c: the machine (0)
+
+None.
+
+### Group d: new on this batch (0)
+
+None.
+
+### Not sorted yet
+
+- `no-wrap-check.tsx@64/126`: fail, alone: waiting
+- `arena-world-check.ts@1/8`: fail, alone: waiting
+- `arena-world-check.ts@2/8`: fail, alone: waiting
+- `arena-world-check.ts@6/8`: fail, alone: waiting
+
+## Every check, shard by shard
+
+"Alone" is the second run, by itself. It is only filled in for a check that did not pass the first time.
+
+### play1
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-check.ts@1/5` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@1/8` | not run yet |  |  |
+
+### play2
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-check.ts@2/5` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@2/8` | not run yet |  |  |
+
+### play3
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-check.ts@3/5` | not run yet |  |  |
+| `beat-hold-browser-check.tsx` | not run yet |  |  |
+| `onboarding-check.ts` | not run yet |  |  |
+| `first-paint-check.ts@1/2` | not run yet |  |  |
+| `first-paint-check.ts@2/2` | not run yet |  |  |
+
+### play4
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-check.ts@4/5` | not run yet |  |  |
+| `safe-area-screens-check.tsx` | not run yet |  |  |
+
+### play5
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-check.ts@5/5` | not run yet |  |  |
+| `replay-play-check.ts` | not run yet |  |  |
+| `arcade-lowend-check.ts` | not run yet |  |  |
+
+### play6
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@1/8` | not run yet |  |  |
+| `screen-bottom-check.tsx` | not run yet |  |  |
+| `touch-highlight-check.tsx` | not run yet |  |  |
+| `desktop-no-cut-check.ts@1/2` | not run yet |  |  |
+| `desktop-no-cut-check.ts@2/2` | not run yet |  |  |
+
+### play7
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@2/8` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@6/8` | not run yet |  |  |
+| `arcade-room-practice-check.ts@2/3` | not run yet |  |  |
+| `countdown-frames-check.ts@1/12` | not run yet |  |  |
+
+### play8
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@3/8` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@7/8` | not run yet |  |  |
+| `arcade-room-practice-check.ts@3/3` | not run yet |  |  |
+| `countdown-frames-check.ts@2/12` | not run yet |  |  |
+
+### play9
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@4/8` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@8/8` | not run yet |  |  |
+| `standard-live-check.ts@1/3` | not run yet |  |  |
+| `standard-live-check.ts@2/3` | not run yet |  |  |
+| `standard-live-check.ts@3/3` | not run yet |  |  |
+| `countdown-frames-check.ts@3/12` | not run yet |  |  |
+
+### play10
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@5/8` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@3/8` | not run yet |  |  |
+| `countdown-preview-check.ts@1/2` | not run yet |  |  |
+| `countdown-frames-check.ts@4/12` | not run yet |  |  |
+
+### play11
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@6/8` | not run yet |  |  |
+| `arcade-fill-check.ts@1/6` | not run yet |  |  |
+| `arcade-fill-check.ts@4/6` | not run yet |  |  |
+| `beta-extras-check.ts` | not run yet |  |  |
+| `countdown-frames-check.ts@5/12` | not run yet |  |  |
+
+### play12
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@7/8` | not run yet |  |  |
+| `arcade-fill-check.ts@2/6` | not run yet |  |  |
+| `arcade-fill-check.ts@5/6` | not run yet |  |  |
+| `chat-notice-check.tsx` | not run yet |  |  |
+| `countdown-frames-check.ts@6/12` | not run yet |  |  |
+
+### play13
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `bottom-clearance-check.ts@8/8` | not run yet |  |  |
+| `arcade-fill-check.ts@3/6` | not run yet |  |  |
+| `arcade-fill-check.ts@6/6` | not run yet |  |  |
+| `play-tab-shift-check.ts` | not run yet |  |  |
+| `celebrations-check.tsx` | not run yet |  |  |
+| `countdown-frames-check.ts@7/12` | not run yet |  |  |
+
+### play14
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `room-extras-check.ts` | not run yet |  |  |
+| `desktop-geometry-check.tsx@1/3` | not run yet |  |  |
+| `desktop-geometry-check.tsx@2/3` | not run yet |  |  |
+| `desktop-geometry-check.tsx@3/3` | not run yet |  |  |
+| `room-16-check.ts` | not run yet |  |  |
+| `countdown-preview-check.ts@2/2` | not run yet |  |  |
+| `countdown-frames-check.ts@8/12` | not run yet |  |  |
+
+### play15
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-room-practice-check.ts@1/3` | not run yet |  |  |
+| `fission-repeat-check.ts` | not run yet |  |  |
+| `app-shell-check.ts` | not run yet |  |  |
+| `demo-intro-check.ts@6/6` | not run yet |  |  |
+| `practice-flow-check.ts@1/5` | not run yet |  |  |
+| `practice-flow-check.ts@4/5` | not run yet |  |  |
+| `room-go-check.ts@1/3` | not run yet |  |  |
+| `welcome-check.ts@1/3` | not run yet |  |  |
+
+### play17
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `share-check.ts` | not run yet |  |  |
+| `number-demos-check.ts@1/2` | not run yet |  |  |
+| `goal-line-check.ts@1/3` | not run yet |  |  |
+| `goal-line-check.ts@2/3` | not run yet |  |  |
+| `goal-line-check.ts@3/3` | not run yet |  |  |
+| `countdown-frames-check.ts@9/12` | not run yet |  |  |
+| `practice-flow-check.ts@3/5` | not run yet |  |  |
+| `room-go-check.ts@3/3` | not run yet |  |  |
+| `signed-finish-check.ts@1/2` | not run yet |  |  |
+| `welcome-check.ts@2/3` | not run yet |  |  |
+
+### play18
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `demo-intro-check.ts@1/6` | not run yet |  |  |
+| `demo-intro-check.ts@2/6` | not run yet |  |  |
+| `demo-intro-check.ts@3/6` | not run yet |  |  |
+| `demo-intro-check.ts@4/6` | not run yet |  |  |
+| `room-e2e-check.ts` | not run yet |  |  |
+| `countdown-frames-check.ts@10/12` | not run yet |  |  |
+
+### play19
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `demo-intro-check.ts@5/6` | not run yet |  |  |
+| `replay-board-check.ts` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@4/8` | not run yet |  |  |
+| `countdown-frames-check.ts@11/12` | not run yet |  |  |
+| `signed-finish-check.ts@2/2` | not run yet |  |  |
+
+### play20
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `offline-check.ts@1/2` | not run yet |  |  |
+| `offline-check.ts@2/2` | not run yet |  |  |
+| `arcade-device-bottom-check.ts@5/8` | not run yet |  |  |
+| `number-demos-check.ts@2/2` | not run yet |  |  |
+| `practice-flow-check.ts@2/5` | not run yet |  |  |
+| `practice-flow-check.ts@5/5` | not run yet |  |  |
+| `room-go-check.ts@2/3` | not run yet |  |  |
+| `welcome-check.ts@3/3` | not run yet |  |  |
+
+### play21
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `help-scroll-check.tsx` | not run yet |  |  |
+| `moments-intro-check.ts` | not run yet |  |  |
+| `event-ticker-room-check.ts@1/6` | not run yet |  |  |
+| `event-ticker-room-check.ts@2/6` | not run yet |  |  |
+| `event-ticker-room-check.ts@3/6` | not run yet |  |  |
+| `event-ticker-room-check.ts@4/6` | not run yet |  |  |
+| `event-ticker-room-check.ts@5/6` | not run yet |  |  |
+| `event-ticker-room-check.ts@6/6` | not run yet |  |  |
+| `event-ticker-frames-check.ts@1/3` | not run yet |  |  |
+| `event-ticker-frames-check.ts@2/3` | not run yet |  |  |
+| `event-ticker-frames-check.ts@3/3` | not run yet |  |  |
+| `appearance-check.tsx` | not run yet |  |  |
+| `ascend-discs-check.ts` | not run yet |  |  |
+| `balance-nudge-check.ts` | not run yet |  |  |
+| `brand-icons-check.ts` | not run yet |  |  |
+| `cards-offline-stamps-check.ts` | not run yet |  |  |
+| `cosmetics-motion-check.tsx` | not run yet |  |  |
+| `crash-reporting-live-check.ts` | not run yet |  |  |
+| `identity-motion-check.tsx` | not run yet |  |  |
+| `landscape-check.ts` | not run yet |  |  |
+| `live-show-tv-check.ts` | not run yet |  |  |
+| `logic-room-deadline-check.ts` | not run yet |  |  |
+| `minigolf-sync-check.ts` | not run yet |  |  |
+| `moon-browser-check.ts` | not run yet |  |  |
+| `no-clock-ui-check.ts` | not run yet |  |  |
+| `number-input-check.ts` | not run yet |  |  |
+| `offline-start-check.ts` | not run yet |  |  |
+| `page-motion-check.ts` | not run yet |  |  |
+| `practice-challenge-fit-check.ts` | not run yet |  |  |
+| `retro-demos-check.ts` | not run yet |  |  |
+| `reveal-beat-check.ts` | not run yet |  |  |
+| `score-chips-fit-check.ts` | not run yet |  |  |
+| `showpiece-motion-check.tsx` | not run yet |  |  |
+| `staged-demos-check.ts` | not run yet |  |  |
+| `strategy-bounds-check.ts` | not run yet |  |  |
+| `three-switch-check.ts` | not run yet |  |  |
+| `trophy-shelf-fit-check.ts` | not run yet |  |  |
+| `tv-connect-check.ts` | not run yet |  |  |
+| `word-demos-check.ts` | not run yet |  |  |
+| `shop-check.ts` | not run yet |  |  |
+| `seasons-check.ts` | not run yet |  |  |
+
+### play22
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `desktop-layout-check.ts@1/3` | pass | 7 min 24 s |  |
+| `desktop-fairness-check.ts@1/2` | pass | 47 s |  |
+| `desktop-fairness-check.ts@2/2` | pass | 1 min 18 s |  |
+| `arena-world-check.ts@1/8` | fail | 1 min 45 s |  |
+| `arena-world-check.ts@5/8` | pass | 1 min 45 s |  |
+| `names-fit-check.ts@1/6` | pass | 1 min 54 s |  |
+| `names-fit-check.ts@5/6` | pass | 1 min 22 s |  |
+
+### play23
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `desktop-layout-check.ts@2/3` | pass | 3 min 54 s |  |
+| `desktop-layout-check.ts@3/3` | pass | 3 min 39 s |  |
+| `arena-world-check.ts@2/8` | fail | 1 min 42 s |  |
+| `arena-world-check.ts@6/8` | fail | 1 min 49 s |  |
+| `names-fit-check.ts@2/6` | pass | 1 min 50 s |  |
+| `names-fit-check.ts@6/6` | pass | 1 min 09 s |  |
+
+### play24
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-desktop-check.ts@1/2` | not run yet |  |  |
+| `arena-world-check.ts@3/8` | not run yet |  |  |
+| `arena-world-check.ts@7/8` | not run yet |  |  |
+| `card-art-fit-check.tsx@1/2` | not run yet |  |  |
+| `names-fit-check.ts@3/6` | not run yet |  |  |
+| `countdown-frames-check.ts@12/12` | not run yet |  |  |
+
+### play25
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `arcade-play-desktop-check.ts@2/2` | not run yet |  |  |
+| `arena-world-check.ts@4/8` | not run yet |  |  |
+| `arena-world-check.ts@8/8` | not run yet |  |  |
+| `card-art-fit-check.tsx@2/2` | not run yet |  |  |
+| `names-fit-check.ts@4/6` | not run yet |  |  |
+
+### play26
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `games-back-check.ts` | not run yet |  |  |
+| `home-join-double-tap-check.ts` | not run yet |  |  |
+| `pattern-overhaul-iceslide-levels-check.ts` | not run yet |  |  |
+| `pattern-redesign-gravity-browser-check.ts` | not run yet |  |  |
+| `three-tilt-browser-check.ts` | not run yet |  |  |
+| `transitions-check.tsx` | not run yet |  |  |
+| `nav-check.ts` | not run yet |  |  |
+| `account-flow-check.ts` | not run yet |  |  |
+| `chat-report-check.ts` | not run yet |  |  |
+
+### play27
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `strip-fit-check.ts@1/4` | not run yet |  |  |
+| `strip-fit-check.ts@2/4` | not run yet |  |  |
+| `strip-fit-check.ts@3/4` | not run yet |  |  |
+| `strip-fit-check.ts@4/4` | not run yet |  |  |
+
+### play28
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `battery-check.ts` | not run yet |  |  |
+| `practice-switch-check.ts` | not run yet |  |  |
+| `phone-gap-check.ts` | not run yet |  |  |
+| `small-text-check.ts` | not run yet |  |  |
+| `puzzle-frame-check.ts` | not run yet |  |  |
+| `live-art-motion-check.tsx` | not run yet |  |  |
+
+### play29
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `answer-board-size-check.ts` | not run yet |  |  |
+| `cast-check.ts@1/10` | not run yet |  |  |
+| `cast-check.ts@2/10` | not run yet |  |  |
+| `cast-check.ts@3/10` | not run yet |  |  |
+| `cast-check.ts@4/10` | not run yet |  |  |
+| `cast-check.ts@5/10` | not run yet |  |  |
+| `cast-check.ts@6/10` | not run yet |  |  |
+| `cast-check.ts@7/10` | not run yet |  |  |
+| `cast-check.ts@8/10` | not run yet |  |  |
+| `cast-check.ts@9/10` | not run yet |  |  |
+| `cast-check.ts@10/10` | not run yet |  |  |
+
+### play30
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `offline-practice-check.ts@1/8` | not run yet |  |  |
+| `offline-practice-check.ts@2/8` | not run yet |  |  |
+| `offline-practice-check.ts@3/8` | not run yet |  |  |
+| `offline-practice-check.ts@4/8` | not run yet |  |  |
+
+### play31
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `offline-practice-check.ts@5/8` | not run yet |  |  |
+| `offline-practice-check.ts@6/8` | not run yet |  |  |
+| `offline-practice-check.ts@7/8` | not run yet |  |  |
+| `offline-practice-check.ts@8/8` | not run yet |  |  |
+
+### play-nowrap-1
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@1/126` | pass | 2 min 29 s |  |
+| `no-wrap-check.tsx@10/126` | pass | 2 min 28 s |  |
+| `no-wrap-check.tsx@19/126` | pass | 2 min 39 s |  |
+| `no-wrap-check.tsx@28/126` | pass | 2 min 28 s |  |
+| `no-wrap-check.tsx@37/126` | pass | 2 min 48 s |  |
+| `no-wrap-check.tsx@46/126` | pass | 2 min 36 s |  |
+| `no-wrap-check.tsx@55/126` | pass | 2 min 49 s |  |
+| `no-wrap-check.tsx@64/126` | fail | 2 min 33 s |  |
+| `no-wrap-check.tsx@73/126` | pass | 2 min 18 s |  |
+| `no-wrap-check.tsx@82/126` | pass | 2 min 19 s |  |
+| `no-wrap-check.tsx@91/126` | pass | 2 min 31 s |  |
+| `no-wrap-check.tsx@100/126` | pass | 2 min 24 s |  |
+| `no-wrap-check.tsx@109/126` | pass | 2 min 28 s |  |
+| `no-wrap-check.tsx@118/126` | pass | 2 min 35 s |  |
+
+### play-nowrap-2
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@2/126` | not run yet |  |  |
+| `no-wrap-check.tsx@11/126` | not run yet |  |  |
+| `no-wrap-check.tsx@20/126` | not run yet |  |  |
+| `no-wrap-check.tsx@29/126` | not run yet |  |  |
+| `no-wrap-check.tsx@38/126` | not run yet |  |  |
+| `no-wrap-check.tsx@47/126` | not run yet |  |  |
+| `no-wrap-check.tsx@56/126` | not run yet |  |  |
+| `no-wrap-check.tsx@65/126` | not run yet |  |  |
+| `no-wrap-check.tsx@74/126` | not run yet |  |  |
+| `no-wrap-check.tsx@83/126` | not run yet |  |  |
+| `no-wrap-check.tsx@92/126` | not run yet |  |  |
+| `no-wrap-check.tsx@101/126` | not run yet |  |  |
+| `no-wrap-check.tsx@110/126` | not run yet |  |  |
+| `no-wrap-check.tsx@119/126` | not run yet |  |  |
+
+### play-nowrap-3
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@3/126` | not run yet |  |  |
+| `no-wrap-check.tsx@12/126` | not run yet |  |  |
+| `no-wrap-check.tsx@21/126` | not run yet |  |  |
+| `no-wrap-check.tsx@30/126` | not run yet |  |  |
+| `no-wrap-check.tsx@39/126` | not run yet |  |  |
+| `no-wrap-check.tsx@48/126` | not run yet |  |  |
+| `no-wrap-check.tsx@57/126` | not run yet |  |  |
+| `no-wrap-check.tsx@66/126` | not run yet |  |  |
+| `no-wrap-check.tsx@75/126` | not run yet |  |  |
+| `no-wrap-check.tsx@84/126` | not run yet |  |  |
+| `no-wrap-check.tsx@93/126` | not run yet |  |  |
+| `no-wrap-check.tsx@102/126` | not run yet |  |  |
+| `no-wrap-check.tsx@111/126` | not run yet |  |  |
+| `no-wrap-check.tsx@120/126` | not run yet |  |  |
+
+### play-nowrap-4
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@4/126` | not run yet |  |  |
+| `no-wrap-check.tsx@13/126` | not run yet |  |  |
+| `no-wrap-check.tsx@22/126` | not run yet |  |  |
+| `no-wrap-check.tsx@31/126` | not run yet |  |  |
+| `no-wrap-check.tsx@40/126` | not run yet |  |  |
+| `no-wrap-check.tsx@49/126` | not run yet |  |  |
+| `no-wrap-check.tsx@58/126` | not run yet |  |  |
+| `no-wrap-check.tsx@67/126` | not run yet |  |  |
+| `no-wrap-check.tsx@76/126` | not run yet |  |  |
+| `no-wrap-check.tsx@85/126` | not run yet |  |  |
+| `no-wrap-check.tsx@94/126` | not run yet |  |  |
+| `no-wrap-check.tsx@103/126` | not run yet |  |  |
+| `no-wrap-check.tsx@112/126` | not run yet |  |  |
+| `no-wrap-check.tsx@121/126` | not run yet |  |  |
+
+### play-nowrap-5
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@5/126` | not run yet |  |  |
+| `no-wrap-check.tsx@14/126` | not run yet |  |  |
+| `no-wrap-check.tsx@23/126` | not run yet |  |  |
+| `no-wrap-check.tsx@32/126` | not run yet |  |  |
+| `no-wrap-check.tsx@41/126` | not run yet |  |  |
+| `no-wrap-check.tsx@50/126` | not run yet |  |  |
+| `no-wrap-check.tsx@59/126` | not run yet |  |  |
+| `no-wrap-check.tsx@68/126` | not run yet |  |  |
+| `no-wrap-check.tsx@77/126` | not run yet |  |  |
+| `no-wrap-check.tsx@86/126` | not run yet |  |  |
+| `no-wrap-check.tsx@95/126` | not run yet |  |  |
+| `no-wrap-check.tsx@104/126` | not run yet |  |  |
+| `no-wrap-check.tsx@113/126` | not run yet |  |  |
+| `no-wrap-check.tsx@122/126` | not run yet |  |  |
+
+### play-nowrap-6
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@6/126` | not run yet |  |  |
+| `no-wrap-check.tsx@15/126` | not run yet |  |  |
+| `no-wrap-check.tsx@24/126` | not run yet |  |  |
+| `no-wrap-check.tsx@33/126` | not run yet |  |  |
+| `no-wrap-check.tsx@42/126` | not run yet |  |  |
+| `no-wrap-check.tsx@51/126` | not run yet |  |  |
+| `no-wrap-check.tsx@60/126` | not run yet |  |  |
+| `no-wrap-check.tsx@69/126` | not run yet |  |  |
+| `no-wrap-check.tsx@78/126` | not run yet |  |  |
+| `no-wrap-check.tsx@87/126` | not run yet |  |  |
+| `no-wrap-check.tsx@96/126` | not run yet |  |  |
+| `no-wrap-check.tsx@105/126` | not run yet |  |  |
+| `no-wrap-check.tsx@114/126` | not run yet |  |  |
+| `no-wrap-check.tsx@123/126` | not run yet |  |  |
+
+### play-nowrap-7
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@7/126` | not run yet |  |  |
+| `no-wrap-check.tsx@16/126` | not run yet |  |  |
+| `no-wrap-check.tsx@25/126` | not run yet |  |  |
+| `no-wrap-check.tsx@34/126` | not run yet |  |  |
+| `no-wrap-check.tsx@43/126` | not run yet |  |  |
+| `no-wrap-check.tsx@52/126` | not run yet |  |  |
+| `no-wrap-check.tsx@61/126` | not run yet |  |  |
+| `no-wrap-check.tsx@70/126` | not run yet |  |  |
+| `no-wrap-check.tsx@79/126` | not run yet |  |  |
+| `no-wrap-check.tsx@88/126` | not run yet |  |  |
+| `no-wrap-check.tsx@97/126` | not run yet |  |  |
+| `no-wrap-check.tsx@106/126` | not run yet |  |  |
+| `no-wrap-check.tsx@115/126` | not run yet |  |  |
+| `no-wrap-check.tsx@124/126` | not run yet |  |  |
+
+### play-nowrap-8
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@8/126` | not run yet |  |  |
+| `no-wrap-check.tsx@17/126` | not run yet |  |  |
+| `no-wrap-check.tsx@26/126` | not run yet |  |  |
+| `no-wrap-check.tsx@35/126` | not run yet |  |  |
+| `no-wrap-check.tsx@44/126` | not run yet |  |  |
+| `no-wrap-check.tsx@53/126` | not run yet |  |  |
+| `no-wrap-check.tsx@62/126` | not run yet |  |  |
+| `no-wrap-check.tsx@71/126` | not run yet |  |  |
+| `no-wrap-check.tsx@80/126` | not run yet |  |  |
+| `no-wrap-check.tsx@89/126` | not run yet |  |  |
+| `no-wrap-check.tsx@98/126` | not run yet |  |  |
+| `no-wrap-check.tsx@107/126` | not run yet |  |  |
+| `no-wrap-check.tsx@116/126` | not run yet |  |  |
+| `no-wrap-check.tsx@125/126` | not run yet |  |  |
+
+### play-nowrap-9
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `no-wrap-check.tsx@9/126` | not run yet |  |  |
+| `no-wrap-check.tsx@18/126` | not run yet |  |  |
+| `no-wrap-check.tsx@27/126` | not run yet |  |  |
+| `no-wrap-check.tsx@36/126` | not run yet |  |  |
+| `no-wrap-check.tsx@45/126` | not run yet |  |  |
+| `no-wrap-check.tsx@54/126` | not run yet |  |  |
+| `no-wrap-check.tsx@63/126` | not run yet |  |  |
+| `no-wrap-check.tsx@72/126` | not run yet |  |  |
+| `no-wrap-check.tsx@81/126` | not run yet |  |  |
+| `no-wrap-check.tsx@90/126` | not run yet |  |  |
+| `no-wrap-check.tsx@99/126` | not run yet |  |  |
+| `no-wrap-check.tsx@108/126` | not run yet |  |  |
+| `no-wrap-check.tsx@117/126` | not run yet |  |  |
+| `no-wrap-check.tsx@126/126` | not run yet |  |  |
+
+### play-page-1
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `hud-contrast-check.ts` | not run yet |  |  |
+| `first-impressions-screens-check.ts` | not run yet |  |  |
+| `reveal-reduced-fit-check.ts` | not run yet |  |  |
+| `leaderboards-daily-fit-check.ts` | not run yet |  |  |
+| `intro-category-line-check.ts` | not run yet |  |  |
+| `winner-name-fit-check.ts` | not run yet |  |  |
+
+### play-theme-1
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@1/104` | not run yet |  |  |
+| `theme-check.tsx@9/104` | not run yet |  |  |
+| `theme-check.tsx@17/104` | not run yet |  |  |
+| `theme-check.tsx@25/104` | not run yet |  |  |
+| `theme-check.tsx@33/104` | not run yet |  |  |
+| `theme-check.tsx@41/104` | not run yet |  |  |
+| `theme-check.tsx@49/104` | not run yet |  |  |
+| `theme-check.tsx@57/104` | not run yet |  |  |
+| `theme-check.tsx@65/104` | not run yet |  |  |
+| `theme-check.tsx@73/104` | not run yet |  |  |
+| `theme-check.tsx@81/104` | not run yet |  |  |
+| `theme-check.tsx@89/104` | not run yet |  |  |
+| `theme-check.tsx@97/104` | not run yet |  |  |
+
+### play-theme-2
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@2/104` | not run yet |  |  |
+| `theme-check.tsx@10/104` | not run yet |  |  |
+| `theme-check.tsx@18/104` | not run yet |  |  |
+| `theme-check.tsx@26/104` | not run yet |  |  |
+| `theme-check.tsx@34/104` | not run yet |  |  |
+| `theme-check.tsx@42/104` | not run yet |  |  |
+| `theme-check.tsx@50/104` | not run yet |  |  |
+| `theme-check.tsx@58/104` | not run yet |  |  |
+| `theme-check.tsx@66/104` | not run yet |  |  |
+| `theme-check.tsx@74/104` | not run yet |  |  |
+| `theme-check.tsx@82/104` | not run yet |  |  |
+| `theme-check.tsx@90/104` | not run yet |  |  |
+| `theme-check.tsx@98/104` | not run yet |  |  |
+
+### play-theme-3
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@3/104` | not run yet |  |  |
+| `theme-check.tsx@11/104` | not run yet |  |  |
+| `theme-check.tsx@19/104` | not run yet |  |  |
+| `theme-check.tsx@27/104` | not run yet |  |  |
+| `theme-check.tsx@35/104` | not run yet |  |  |
+| `theme-check.tsx@43/104` | not run yet |  |  |
+| `theme-check.tsx@51/104` | not run yet |  |  |
+| `theme-check.tsx@59/104` | not run yet |  |  |
+| `theme-check.tsx@67/104` | not run yet |  |  |
+| `theme-check.tsx@75/104` | not run yet |  |  |
+| `theme-check.tsx@83/104` | not run yet |  |  |
+| `theme-check.tsx@91/104` | not run yet |  |  |
+| `theme-check.tsx@99/104` | not run yet |  |  |
+
+### play-theme-4
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@4/104` | not run yet |  |  |
+| `theme-check.tsx@12/104` | not run yet |  |  |
+| `theme-check.tsx@20/104` | not run yet |  |  |
+| `theme-check.tsx@28/104` | not run yet |  |  |
+| `theme-check.tsx@36/104` | not run yet |  |  |
+| `theme-check.tsx@44/104` | not run yet |  |  |
+| `theme-check.tsx@52/104` | not run yet |  |  |
+| `theme-check.tsx@60/104` | not run yet |  |  |
+| `theme-check.tsx@68/104` | not run yet |  |  |
+| `theme-check.tsx@76/104` | not run yet |  |  |
+| `theme-check.tsx@84/104` | not run yet |  |  |
+| `theme-check.tsx@92/104` | not run yet |  |  |
+| `theme-check.tsx@100/104` | not run yet |  |  |
+
+### play-theme-5
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@5/104` | not run yet |  |  |
+| `theme-check.tsx@13/104` | not run yet |  |  |
+| `theme-check.tsx@21/104` | not run yet |  |  |
+| `theme-check.tsx@29/104` | not run yet |  |  |
+| `theme-check.tsx@37/104` | not run yet |  |  |
+| `theme-check.tsx@45/104` | not run yet |  |  |
+| `theme-check.tsx@53/104` | not run yet |  |  |
+| `theme-check.tsx@61/104` | not run yet |  |  |
+| `theme-check.tsx@69/104` | not run yet |  |  |
+| `theme-check.tsx@77/104` | not run yet |  |  |
+| `theme-check.tsx@85/104` | not run yet |  |  |
+| `theme-check.tsx@93/104` | not run yet |  |  |
+| `theme-check.tsx@101/104` | not run yet |  |  |
+
+### play-theme-6
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@6/104` | not run yet |  |  |
+| `theme-check.tsx@14/104` | not run yet |  |  |
+| `theme-check.tsx@22/104` | not run yet |  |  |
+| `theme-check.tsx@30/104` | not run yet |  |  |
+| `theme-check.tsx@38/104` | not run yet |  |  |
+| `theme-check.tsx@46/104` | not run yet |  |  |
+| `theme-check.tsx@54/104` | not run yet |  |  |
+| `theme-check.tsx@62/104` | not run yet |  |  |
+| `theme-check.tsx@70/104` | not run yet |  |  |
+| `theme-check.tsx@78/104` | not run yet |  |  |
+| `theme-check.tsx@86/104` | not run yet |  |  |
+| `theme-check.tsx@94/104` | not run yet |  |  |
+| `theme-check.tsx@102/104` | not run yet |  |  |
+
+### play-theme-7
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@7/104` | not run yet |  |  |
+| `theme-check.tsx@15/104` | not run yet |  |  |
+| `theme-check.tsx@23/104` | not run yet |  |  |
+| `theme-check.tsx@31/104` | not run yet |  |  |
+| `theme-check.tsx@39/104` | not run yet |  |  |
+| `theme-check.tsx@47/104` | not run yet |  |  |
+| `theme-check.tsx@55/104` | not run yet |  |  |
+| `theme-check.tsx@63/104` | not run yet |  |  |
+| `theme-check.tsx@71/104` | not run yet |  |  |
+| `theme-check.tsx@79/104` | not run yet |  |  |
+| `theme-check.tsx@87/104` | not run yet |  |  |
+| `theme-check.tsx@95/104` | not run yet |  |  |
+| `theme-check.tsx@103/104` | not run yet |  |  |
+
+### play-theme-8
+
+| Check | Result | Time | Alone |
+|---|---|---|---|
+| `theme-check.tsx@8/104` | not run yet |  |  |
+| `theme-check.tsx@16/104` | not run yet |  |  |
+| `theme-check.tsx@24/104` | not run yet |  |  |
+| `theme-check.tsx@32/104` | not run yet |  |  |
+| `theme-check.tsx@40/104` | not run yet |  |  |
+| `theme-check.tsx@48/104` | not run yet |  |  |
+| `theme-check.tsx@56/104` | not run yet |  |  |
+| `theme-check.tsx@64/104` | not run yet |  |  |
+| `theme-check.tsx@72/104` | not run yet |  |  |
+| `theme-check.tsx@80/104` | not run yet |  |  |
+| `theme-check.tsx@88/104` | not run yet |  |  |
+| `theme-check.tsx@96/104` | not run yet |  |  |
+| `theme-check.tsx@104/104` | not run yet |  |  |
