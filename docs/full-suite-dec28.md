@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 233 of 436 checks have a first result. 2 failures still need a verdict.
+**Still running.** 247 of 436 checks have a first result. 2 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 233 ran, 210 passed, 21 failed, 2 timed out.
+- First run: 247 ran, 222 passed, 23 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -448,20 +448,20 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `no-wrap-check.tsx@5/126` | not run yet |  |  |
-| `no-wrap-check.tsx@14/126` | not run yet |  |  |
-| `no-wrap-check.tsx@23/126` | not run yet |  |  |
-| `no-wrap-check.tsx@32/126` | not run yet |  |  |
-| `no-wrap-check.tsx@41/126` | not run yet |  |  |
-| `no-wrap-check.tsx@50/126` | not run yet |  |  |
-| `no-wrap-check.tsx@59/126` | not run yet |  |  |
-| `no-wrap-check.tsx@68/126` | not run yet |  |  |
-| `no-wrap-check.tsx@77/126` | not run yet |  |  |
-| `no-wrap-check.tsx@86/126` | not run yet |  |  |
-| `no-wrap-check.tsx@95/126` | not run yet |  |  |
-| `no-wrap-check.tsx@104/126` | not run yet |  |  |
-| `no-wrap-check.tsx@113/126` | not run yet |  |  |
-| `no-wrap-check.tsx@122/126` | not run yet |  |  |
+| `no-wrap-check.tsx@5/126` | pass | 2 min 52 s |  |
+| `no-wrap-check.tsx@14/126` | pass | 2 min 37 s |  |
+| `no-wrap-check.tsx@23/126` | pass | 2 min 28 s |  |
+| `no-wrap-check.tsx@32/126` | fail | 2 min 47 s |  |
+| `no-wrap-check.tsx@41/126` | pass | 2 min 26 s |  |
+| `no-wrap-check.tsx@50/126` | pass | 2 min 30 s |  |
+| `no-wrap-check.tsx@59/126` | pass | 2 min 29 s |  |
+| `no-wrap-check.tsx@68/126` | pass | 2 min 22 s |  |
+| `no-wrap-check.tsx@77/126` | pass | 2 min 20 s |  |
+| `no-wrap-check.tsx@86/126` | pass | 2 min 24 s |  |
+| `no-wrap-check.tsx@95/126` | pass | 2 min 24 s |  |
+| `no-wrap-check.tsx@104/126` | fail | 2 min 31 s |  |
+| `no-wrap-check.tsx@113/126` | pass | 2 min 27 s |  |
+| `no-wrap-check.tsx@122/126` | pass | 2 min 28 s |  |
 
 ### play-nowrap-6
 
@@ -717,12 +717,14 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 None.
 
-### Group d: new on this batch (14)
+### Group d: new on this batch (16)
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
 | `no-wrap-check.tsx@85/126` | fail | waiting | not run | Challenge a friend, room reveal, dark, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
 | `no-wrap-check.tsx@103/126` | fail | waiting | not run | Challenge a friend, room reveal, dark, 414x896: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@32/126` | fail | waiting | not run | Challenge a friend, room reveal, 375x667: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@104/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 414x896 home-screen app: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
 | `no-wrap-check.tsx@33/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 375x667: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
 | `no-wrap-check.tsx@89/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
 | `theme-check.tsx@49/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 820x1180: text contrast | 2.50 and 3.89, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
