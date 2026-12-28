@@ -70,8 +70,8 @@ cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
 
 **Some lines will fail.** These failed, or came and went, when the checks were run on 27 and 28 December. A name on this list is not a surprise. It still needs your yes before you go on. The reason for each is in pull request 813.
 
-- **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `three-switch`, `three-tilt-browser`, `arcade-lowend` (Tilt), `arcade-device-bottom` (it passes when it runs alone)
-- **Speed on a computer:** `arcade-play-desktop` (Racing, Vertigo, Stampede)
+- **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `three-switch`, `three-tilt-browser`, `arcade-device-bottom` (it passes when it runs alone)
+- **Speed on a computer:** `arcade-play-desktop` (Racing, Vertigo, Stampede), `arcade-lowend` (Tilt)
 - **Fit on the screen:** `answer-board-size`, `arena-world` (parts 1, 2, 5 and 7), `bottom-clearance` (part 8, Swapword), `fission-repeat`, `no-wrap` (part 64)
 - **Old pictures or old words:** `celebrations`, `beat-hold-browser`, `reveal-beat` (Box Six), `pattern-redesign-gravity-browser` (Topsy-Turvy's old 3D board)
 - **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro), `no-clock-ui` (its list of what a phone may save is older than the welcome)
