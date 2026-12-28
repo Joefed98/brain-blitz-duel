@@ -134,9 +134,9 @@ function build(): void {
 async function startServer(): Promise<ChildProcess> {
   const proc = spawn("node", [`${OUT}/server/index.mjs`], {
     stdio: "ignore",
-    // A sealing secret, as the deployed server has (practice seals the private half with it). No Supabase URL: the
-    // beta recording is skipped quietly and nothing else needs the database.
-    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SEAL_SECRET, SUPABASE_URL: "" },
+    // Practice's own sealing key (it seals the private half), and no database at all: with a service key and no database
+    // a round can't be saved, so it stays "Score pending" (#999). Changed with Joe's approval, 28 Dec 2026.
+    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", PRACTICE_SEAL_KEY: SEAL_SECRET, SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_URL: "" },
   });
   for (let i = 0; i < 60; i++) {
     try {
@@ -245,9 +245,9 @@ function decodeNode(node: any): unknown {
 /** The practice deal's response → the whole puzzle: its public half and its sealed half opened with the secret. */
 async function openDeal(text: string): Promise<PuzzleData> {
   const out = decodeNode(JSON.parse(text)) as { result: { puzzle: Record<string, unknown>; sealed: string } };
-  const [iv, cipher] = out.result.sealed.split(".");
+  const [iv, cipher] = out.result.sealed.replace(/^k2\./, "").split(".");
   const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(SEAL_SECRET)), "AES-GCM", false, ["decrypt"]);
+  const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`practice-seal:${SEAL_SECRET}`)), "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(iv!) }, key, bytes(cipher!));
   const { __example: _example, ...priv } = JSON.parse(new TextDecoder().decode(plain)) as Record<string, unknown>;
   return { ...out.result.puzzle, ...priv } as unknown as PuzzleData;
