@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 350 of 436 checks have a first result. 12 failures still need a verdict.
+**Still running.** 402 of 436 checks have a first result. 16 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 350 ran, 313 passed, 35 failed, 2 timed out.
+- First run: 402 ran, 361 passed, 39 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -214,47 +214,47 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `help-scroll-check.tsx` | not run yet |  |  |
-| `moments-intro-check.ts` | not run yet |  |  |
-| `event-ticker-room-check.ts@1/6` | not run yet |  |  |
-| `event-ticker-room-check.ts@2/6` | not run yet |  |  |
-| `event-ticker-room-check.ts@3/6` | not run yet |  |  |
-| `event-ticker-room-check.ts@4/6` | not run yet |  |  |
-| `event-ticker-room-check.ts@5/6` | not run yet |  |  |
-| `event-ticker-room-check.ts@6/6` | not run yet |  |  |
-| `event-ticker-frames-check.ts@1/3` | not run yet |  |  |
-| `event-ticker-frames-check.ts@2/3` | not run yet |  |  |
-| `event-ticker-frames-check.ts@3/3` | not run yet |  |  |
-| `appearance-check.tsx` | not run yet |  |  |
-| `ascend-discs-check.ts` | not run yet |  |  |
-| `balance-nudge-check.ts` | not run yet |  |  |
-| `brand-icons-check.ts` | not run yet |  |  |
-| `cards-offline-stamps-check.ts` | not run yet |  |  |
-| `cosmetics-motion-check.tsx` | not run yet |  |  |
-| `crash-reporting-live-check.ts` | not run yet |  |  |
-| `identity-motion-check.tsx` | not run yet |  |  |
-| `landscape-check.ts` | not run yet |  |  |
-| `live-show-tv-check.ts` | not run yet |  |  |
-| `logic-room-deadline-check.ts` | not run yet |  |  |
-| `minigolf-sync-check.ts` | not run yet |  |  |
-| `moon-browser-check.ts` | not run yet |  |  |
-| `no-clock-ui-check.ts` | not run yet |  |  |
-| `number-input-check.ts` | not run yet |  |  |
-| `offline-start-check.ts` | not run yet |  |  |
-| `page-motion-check.ts` | not run yet |  |  |
-| `practice-challenge-fit-check.ts` | not run yet |  |  |
-| `retro-demos-check.ts` | not run yet |  |  |
-| `reveal-beat-check.ts` | not run yet |  |  |
-| `score-chips-fit-check.ts` | not run yet |  |  |
-| `showpiece-motion-check.tsx` | not run yet |  |  |
-| `staged-demos-check.ts` | not run yet |  |  |
-| `strategy-bounds-check.ts` | not run yet |  |  |
-| `three-switch-check.ts` | not run yet |  |  |
-| `trophy-shelf-fit-check.ts` | not run yet |  |  |
-| `tv-connect-check.ts` | not run yet |  |  |
-| `word-demos-check.ts` | not run yet |  |  |
-| `shop-check.ts` | not run yet |  |  |
-| `seasons-check.ts` | not run yet |  |  |
+| `help-scroll-check.tsx` | pass | 1 min 55 s |  |
+| `moments-intro-check.ts` | pass | 2 min 16 s |  |
+| `event-ticker-room-check.ts@1/6` | pass | 1 min 28 s |  |
+| `event-ticker-room-check.ts@2/6` | pass | 1 min 33 s |  |
+| `event-ticker-room-check.ts@3/6` | pass | 1 min 24 s |  |
+| `event-ticker-room-check.ts@4/6` | pass | 1 min 22 s |  |
+| `event-ticker-room-check.ts@5/6` | pass | 1 min 27 s |  |
+| `event-ticker-room-check.ts@6/6` | pass | 1 min 21 s |  |
+| `event-ticker-frames-check.ts@1/3` | pass | 1 min 06 s |  |
+| `event-ticker-frames-check.ts@2/3` | pass | 1 min 06 s |  |
+| `event-ticker-frames-check.ts@3/3` | pass | 1 min 12 s |  |
+| `appearance-check.tsx` | pass | 35 s |  |
+| `ascend-discs-check.ts` | pass | 25 s |  |
+| `balance-nudge-check.ts` | pass | 23 s |  |
+| `brand-icons-check.ts` | pass | 10 s |  |
+| `cards-offline-stamps-check.ts` | pass | 4 s |  |
+| `cosmetics-motion-check.tsx` | pass | 35 s |  |
+| `crash-reporting-live-check.ts` | pass | 58 s |  |
+| `identity-motion-check.tsx` | pass | 1 min 06 s |  |
+| `landscape-check.ts` | pass | 4 min 04 s |  |
+| `live-show-tv-check.ts` | pass | 49 s |  |
+| `logic-room-deadline-check.ts` | pass | 48 s |  |
+| `minigolf-sync-check.ts` | pass | 25 s |  |
+| `moon-browser-check.ts` | pass | 12 s |  |
+| `no-clock-ui-check.ts` | pass | 2 min 17 s |  |
+| `number-input-check.ts` | pass | 40 s |  |
+| `offline-start-check.ts` | pass | 3 s |  |
+| `page-motion-check.ts` | pass | 13 s |  |
+| `practice-challenge-fit-check.ts` | pass | 1 s |  |
+| `retro-demos-check.ts` | pass | 2 s |  |
+| `reveal-beat-check.ts` | fail | 50 s |  |
+| `score-chips-fit-check.ts` | pass | 2 min 06 s |  |
+| `showpiece-motion-check.tsx` | pass | 16 s |  |
+| `staged-demos-check.ts` | pass | 2 s |  |
+| `strategy-bounds-check.ts` | pass | 1 s |  |
+| `three-switch-check.ts` | pass | 10 min 02 s |  |
+| `trophy-shelf-fit-check.ts` | pass | 1 s |  |
+| `tv-connect-check.ts` | pass | 36 s |  |
+| `word-demos-check.ts` | pass | 3 s |  |
+| `shop-check.ts` | pass | 4 s |  |
+| `seasons-check.ts` | pass | 6 s |  |
 
 ### play22
 
@@ -283,22 +283,22 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-desktop-check.ts@1/2` | not run yet |  |  |
-| `arena-world-check.ts@3/8` | not run yet |  |  |
-| `arena-world-check.ts@7/8` | not run yet |  |  |
-| `card-art-fit-check.tsx@1/2` | not run yet |  |  |
-| `names-fit-check.ts@3/6` | not run yet |  |  |
-| `countdown-frames-check.ts@12/12` | not run yet |  |  |
+| `arcade-play-desktop-check.ts@1/2` | pass | 12 min 31 s |  |
+| `arena-world-check.ts@3/8` | pass | 1 min 35 s |  |
+| `arena-world-check.ts@7/8` | fail | 1 min 31 s |  |
+| `card-art-fit-check.tsx@1/2` | pass | 2 min 38 s |  |
+| `names-fit-check.ts@3/6` | pass | 1 min 20 s |  |
+| `countdown-frames-check.ts@12/12` | pass | 1 min 12 s |  |
 
 ### play25
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-desktop-check.ts@2/2` | not run yet |  |  |
-| `arena-world-check.ts@4/8` | not run yet |  |  |
-| `arena-world-check.ts@8/8` | not run yet |  |  |
-| `card-art-fit-check.tsx@2/2` | not run yet |  |  |
-| `names-fit-check.ts@4/6` | not run yet |  |  |
+| `arcade-play-desktop-check.ts@2/2` | fail | 13 min 01 s |  |
+| `arena-world-check.ts@4/8` | fail | 1 min 40 s |  |
+| `arena-world-check.ts@8/8` | pass | 1 min 36 s |  |
+| `card-art-fit-check.tsx@2/2` | pass | 2 min 54 s |  |
+| `names-fit-check.ts@4/6` | pass | 1 min 12 s |  |
 
 ### play26
 
@@ -742,13 +742,17 @@ None.
 
 ### Not sorted yet
 
+- `reveal-beat-check.ts`: fail, alone: waiting
 - `fission-repeat-check.ts`: fail, alone: waiting
 - `number-demos-check.ts@2/2`: fail, alone: waiting
 - `bottom-clearance-check.ts@8/8`: fail, alone: waiting
 - `arcade-fill-check.ts@3/6`: fail, alone: waiting
 - `celebrations-check.tsx`: fail, alone: waiting
+- `arena-world-check.ts@7/8`: fail, alone: waiting
 - `arcade-play-check.ts@3/5`: fail, alone: waiting
 - `beat-hold-browser-check.tsx`: fail, alone: waiting
+- `arcade-play-desktop-check.ts@2/2`: fail, alone: waiting
+- `arena-world-check.ts@4/8`: fail, alone: waiting
 - `countdown-preview-check.ts@1/2`: fail, alone: waiting
 - `strip-fit-check.ts@1/4`: timeout, alone: waiting
 - `strip-fit-check.ts@2/4`: timeout, alone: waiting
