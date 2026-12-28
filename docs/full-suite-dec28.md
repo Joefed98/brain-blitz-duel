@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 247 of 436 checks have a first result. 2 failures still need a verdict.
+**Still running.** 260 of 436 checks have a first result. 2 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 247 ran, 222 passed, 23 failed, 2 timed out.
+- First run: 260 ran, 233 passed, 25 failed, 2 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -626,19 +626,19 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `theme-check.tsx@5/104` | not run yet |  |  |
-| `theme-check.tsx@13/104` | not run yet |  |  |
-| `theme-check.tsx@21/104` | not run yet |  |  |
-| `theme-check.tsx@29/104` | not run yet |  |  |
-| `theme-check.tsx@37/104` | not run yet |  |  |
-| `theme-check.tsx@45/104` | not run yet |  |  |
-| `theme-check.tsx@53/104` | not run yet |  |  |
-| `theme-check.tsx@61/104` | not run yet |  |  |
-| `theme-check.tsx@69/104` | not run yet |  |  |
-| `theme-check.tsx@77/104` | not run yet |  |  |
-| `theme-check.tsx@85/104` | not run yet |  |  |
-| `theme-check.tsx@93/104` | not run yet |  |  |
-| `theme-check.tsx@101/104` | not run yet |  |  |
+| `theme-check.tsx@5/104` | pass | 2 min 49 s |  |
+| `theme-check.tsx@13/104` | pass | 2 min 49 s |  |
+| `theme-check.tsx@21/104` | pass | 2 min 54 s |  |
+| `theme-check.tsx@29/104` | pass | 3 min 02 s |  |
+| `theme-check.tsx@37/104` | pass | 2 min 53 s |  |
+| `theme-check.tsx@45/104` | fail | 2 min 36 s |  |
+| `theme-check.tsx@53/104` | pass | 2 min 48 s |  |
+| `theme-check.tsx@61/104` | pass | 2 min 53 s |  |
+| `theme-check.tsx@69/104` | pass | 2 min 50 s |  |
+| `theme-check.tsx@77/104` | pass | 2 min 37 s |  |
+| `theme-check.tsx@85/104` | pass | 2 min 34 s |  |
+| `theme-check.tsx@93/104` | fail | 2 min 43 s |  |
+| `theme-check.tsx@101/104` | pass | 2 min 46 s |  |
 
 ### play-theme-6
 
@@ -717,7 +717,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 None.
 
-### Group d: new on this batch (16)
+### Group d: new on this batch (18)
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
@@ -731,6 +731,8 @@ None.
 | `theme-check.tsx@50/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1366x768: text contrast | 1.99 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@51/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1920x1080: text contrast | 3.48 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@44/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 390x844: text contrast | 4.16 is the first of 6, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@45/104` | fail | waiting | not run | Lobby, dealing the rounds (host), host) (tablet 820x1180: text contrast | 2.43 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@93/104` | fail | waiting | not run | Lobby, dealing the rounds (host), light, host) (414x896 home-screen app: text contrast | 1.00 to 2.93, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@46/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 1366x768: text contrast | 3.73 to 4.39, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@94/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), light, 414x896: text contrast | 1.07 to 2.82 seen, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@7/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
