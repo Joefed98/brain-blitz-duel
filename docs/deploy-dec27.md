@@ -4,7 +4,8 @@ For Joe. Work from the top down. Everything you need is on this page.
 
 **In short**
 
-- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). This page was checked at commit `5de719af2`. Since then only check lines, one stored list of board sizes, a few words of Swallow the Sun's help and this page have changed.
+- The batch is [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813). Its final code is commit `f98f11298`. The only commit after that is this page.
+- What changed since the full suite ran (`6cc679d0f`): Tenfall's tiles can't break on a very narrow board, the "Dealing six rounds" message takes the taps so they don't reach the lobby behind it, a soft shade makes its words easier to read, and one check line. No rule or score changed.
 - Live now is build `591e720f81`. **That is the version to go back to.**
 - It carries **41 database migrations**.
 - 119 games are playable after it: the 107 from before, which all differ from live, and 12 new ones in Practice only. Slider and Flash are retired.
@@ -24,74 +25,53 @@ Use the **Ubuntu** window, not PowerShell. Paste one box at a time. If you open 
 
 - Keep the laptop plugged in and awake. Windows: Settings → System → Power → Screen and sleep → Never.
 - Make sure Lovable is not editing. It stays closed until you have finished.
-- Don't let anything else be merged into the batch once the suite starts. One new commit means a new suite run.
-- That includes this page's own pull request. Merge it before the suite starts, or leave it until after the deploy.
+- Don't let anything else be merged into the batch. New code means the checks and the build check have to be done again.
 
-## Step 1: the full suite
+## Step 1: the full suite (done, nothing to run)
 
-Get the batch. You use the batch's own copy of the suite, because it can carry on after a crash and the one on `main` can't.
+The full suite ran in the cloud on 28 December, in place of your laptop.
 
-```bash
-cd ~/joulz
-```
+- **Commit:** `6cc679d0f`.
+- **Result:** 436 checks. 390 passed first time and 4 more passed when run again. 42 did not pass.
+- **Report:** [docs/full-suite-dec28.md](https://github.com/joefed98/brain-blitz-duel/blob/claude/full-suite-cloud-dec28/docs/full-suite-dec28.md) on the branch `claude/full-suite-cloud-dec28`.
 
-```bash
-git fetch origin && git checkout --detach origin/claude/gameplay-batch-dec22
-```
+18 of those 42 had new causes, and so did a Tenfall fault inside a 19th. All of that is fixed. The merge captain ran the affected checks again, each by itself:
 
-See what will run. This takes about 20 seconds and runs nothing.
+| Check | Run again on | Result |
+| --- | --- | --- |
+| `theme-check` parts 21, 50, 92, 93, 94, 95 | `f98f11298` | pass |
+| `design-lint`, `room-moments`, the type check | `f98f11298` | pass |
+| `theme-check` parts 7, 8, 44, 45, 46, 47, 48, 49, 51 | `d2c3c9509` | pass |
+| `no-wrap` parts 32, 33, 85, 89, 103, 104 | `d2c3c9509` | pass |
+| `arcade-play` part 4 | `d2c3c9509` | Tenfall passes. Minefield fails, as it does on `main` today |
+| `tendrop`, `tendrop-agreed`, `tendrop-depth`, `replay`, `standard-legacy` | `d2c3c9509` | pass |
 
-```bash
-bash scripts/full-suite-local.sh 813 --dry-run
-```
+`d2c3c9509` is one commit before the final code. The only difference is the soft shade behind "Dealing six rounds".
 
-Run it.
+**Expected to fail: 24 parts of 16 checks.** All 24 failed in the cloud run, and each has a known reason, in pull request 813 or in the report.
 
-```bash
-bash scripts/full-suite-local.sh 813
-```
+- **The test machine's memory:** `account-flow`, `chat-report`
+- **Speed, on a machine with no graphics chip:** `arcade-lowend` (Tilt)
+- **Fit on the screen:** `answer-board-size`, `arcade-play` (part 3 Fission, part 4 Minefield), `arena-world` (parts 1, 2, 4, 6 and 7), `bottom-clearance` (part 8, Swapword), `fission-repeat`, `no-wrap` (parts 9, 60, 61 and 64)
+- **Old pictures or old words:** `beat-hold-browser`, `celebrations`, `pattern-redesign-gravity-browser` (Topsy-Turvy's old 3D board), `reveal-beat` (Box Six)
+- **Games:** `number-demos` (part 2, Kakuro), `pattern-overhaul-iceslide-levels` (Skid)
+- **Comes and goes:** `countdown-preview` (part 1)
 
-- It takes hours. Leave the window open.
-- If it stops with a line that starts with `sudo`, paste that line, then give the same command again.
-- If the window closes or the laptop restarts, give the same command again. It carries on where it stopped.
+**Failed once, then passed alone:** `arcade-play-desktop` (part 2, Vertigo), `arcade-fill` (part 3, Slipstream), `strip-fit` (parts 1 and 2).
 
-**When it ends, read the last line.**
+**Failed in earlier runs, passed in the cloud run:** `app-shell`, `three-switch`, `three-tilt-browser`, `arcade-device-bottom`, `no-clock-ui`, `offline-practice`, `card-art-fit`.
 
-| Last line | What to do |
-| --- | --- |
-| `FULL SUITE PASSED at …` | Write down the commit. Get the fast checks' result (below), then go to step 2. |
-| `FAILED: …` | Copy the whole table to Claude. **Don't merge until each line has an answer.** |
+**The fast checks** are not part of the suite. Claude ran all 1,061 on this batch, most of them a few commits before the final code. Nine are expected to fail: `captain-joulz` (the cape), `cards-levels-order` (Summit), `deal-identity` (part 4), `depth-topup` (part 1), `logic-1-steps`, `practice-challenges`, `room-settings`, `round-engine-parity` and `score-row-other`. `ranked-fairness` failed once in six runs.
 
-To print the newest saved table again:
-
-```bash
-cat "$(ls -t ~/.joulz/full-suite/*.txt | head -1)"
-```
-
-**Some lines will fail.** These failed, or came and went, when the checks were run on 27 and 28 December. A name on this list is not a surprise. It still needs your yes before you go on. The reason for each is in pull request 813.
-
-- **The laptop's memory:** `app-shell`, `account-flow`, `chat-report`, `three-switch`, `three-tilt-browser`, `arcade-device-bottom` (it passes when it runs alone)
-- **Speed on a computer:** `arcade-play-desktop` (Racing, Vertigo, Stampede), `arcade-lowend` (Tilt)
-- **Fit on the screen:** `answer-board-size`, `arena-world` (parts 1, 2, 5 and 7), `bottom-clearance` (part 8, Swapword), `fission-repeat`, `no-wrap` (part 64)
-- **Old pictures or old words:** `celebrations`, `beat-hold-browser`, `reveal-beat` (Box Six), `pattern-redesign-gravity-browser` (Topsy-Turvy's old 3D board)
-- **Games:** `pattern-overhaul-iceslide-levels` (Skid), `number-demos` (part 2, Kakuro)
-- **Comes and goes:** `no-clock-ui` (it can stop waiting before a cold test server deals its first puzzle), `offline-practice` (slow), `countdown-preview`, `card-art-fit` (it ran out of time taking a picture)
-
-A failing name that is **not** on this list is news. Stop and send it to Claude.
-
-**The suite leaves out the fast checks.** It runs the browser checks only. The fast ones, such as scoring, replays and security, normally run on GitHub, which is locked. Before you merge, ask Claude for their result on the same commit.
-
-Claude ran all 1,061 on the finished batch. Nine failed, and each is explained in pull request 813: `captain-joulz` (the cape), `cards-levels-order` (Summit), `deal-identity` (part 4), `depth-topup` (part 1), `logic-1-steps`, `practice-challenges`, `room-settings`, `round-engine-parity` and `score-row-other`.
-
-- Failed once in six runs: `ranked-fairness`.
+**Check by playing after the deploy:** how smoothly **Vertigo**, **Racing** (called Apex in the app), **Stampede** and **Tilt** draw. No test machine could settle that. The list is in Part 6.
 
 ## Step 2: merge
 
 On GitHub, open [pull request 813](https://github.com/joefed98/brain-blitz-duel/pull/813).
 
-1. Check the newest commit is the one the suite ran on.
+1. Look at the last two commits. The newest is this page. The one before it is `f98f11298`. If there is any other, stop and ask Claude.
 2. Press **Ready for review**.
-3. GitHub shows its own checks in red. They fail within seconds because Actions is locked for billing. Your laptop's suite and Claude's fast checks stand in for them.
+3. GitHub shows its own checks in red. They fail within seconds because Actions is locked for billing. The cloud suite, the captain's runs and Claude's fast checks stand in for them.
 4. Tick **Merge without waiting for requirements to be met**. The words may differ a little. You are offered it because the repository is yours.
 5. Open the arrow beside the green button. Choose **Create a merge commit**. Never "Squash" and never "Rebase".
 6. Press it, then confirm.
@@ -102,14 +82,14 @@ Get the merged `main`.
 cd ~/joulz && git checkout main && git pull --ff-only
 ```
 
-Prove that `main` is exactly what the suite tested.
+Prove that `main` is the final code plus this page, and nothing else.
 
 ```bash
-git rev-parse --short=10 HEAD^2 && git diff --stat HEAD^2 HEAD
+git diff --stat f98f11298 HEAD
 ```
 
-- It should print **one line only**: the commit the suite ran on.
-- If it prints a list of files, or another commit, stop and ask Claude.
+- **Right:** one file, `docs/deploy-dec27.md`, and the line `1 file changed`.
+- If it lists any other file, stop and ask Claude.
 
 ## Step 3: rehearse
 
@@ -126,9 +106,89 @@ Look for three things.
 - `Total Upload` under `65536 KiB`. It was about 37,600 here. Ignore the gzip figure and the line that says `10 MB gzip`: that was Cloudflare's old limit, and today only the full size counts.
 - The end: `Rehearsal passed for … Nothing was applied to the database and nothing was deployed.`
 
-## Step 4: three checks just before you deploy
+## Step 4: the build check
 
-Do these in one go, right before step 5. The three questions to the database only look. They change nothing. For the database ones: Supabase → the London project → SQL Editor → paste → Run.
+Your laptop sometimes misreads a file. A bad read can go into a build with no error. This builds the app twice, from two new copies, and compares them. A misread would have to happen twice in exactly the same way to get past it.
+
+It changes nothing live. It took 3 to 4 minutes here. Allow 10 on the laptop, and 6 GB of free space.
+
+**Make the compare command.** This only writes a small file.
+
+```bash
+rm -rf ~/joulz-check && git -C ~/joulz worktree prune && mkdir -p ~/joulz-check && cat > ~/joulz-check/compare.mjs <<'END'
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, relative } from "node:path";
+const ASSET = /"\/[^"]+":\{[^{}]*\}/g;
+function clean(path, bytes) {
+  if (path === "nitro.json") return bytes.toString("utf8").replace(/"date": "[^"]*"/, "");
+  if (path !== "server/index.mjs") return bytes;
+  const text = bytes.toString("utf8").replace(/mtime:`[^`]*`/g, "");
+  return text.replace(ASSET, "") + (text.match(ASSET) ?? []).sort().join("\n");
+}
+function read(dir) {
+  const files = new Map();
+  for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!e.isFile()) continue;
+    const full = join(e.parentPath, e.name), path = relative(dir, full);
+    files.set(path, createHash("sha256").update(clean(path, readFileSync(full))).digest("hex"));
+  }
+  if (files.size < 1000) throw new Error(`only ${files.size} files in ${dir}`);
+  return files;
+}
+const list = [];
+try {
+  const [a, b] = process.argv.slice(2).map(read);
+  for (const f of new Set([...a.keys(), ...b.keys()])) if (a.get(f) !== b.get(f)) list.push(f);
+} catch (e) { list.push(String(e)); }
+writeFileSync(join(homedir(), "joulz-check/different.txt"), list.join("\n") + "\n");
+console.log(list.length ? "different" : "same");
+END
+```
+
+**Build twice.** Wait for `ready to compare`.
+
+```bash
+(
+cd ~/joulz || exit
+echo "$(git rev-parse --short=10 HEAD)-$(node -p 'Date.now().toString(36)')" > ~/joulz-check/stamp
+value() { sed -n "s/^$1=//p" ~/.joulz/deploy.env | tr -d '\r'; }
+export DUELZ_BUILD_ID="$(cat ~/joulz-check/stamp)"
+export VITE_SUPABASE_URL="$(value SUPABASE_URL)" VITE_SUPABASE_PUBLISHABLE_KEY="$(value SUPABASE_PUBLISHABLE_KEY)" VITE_SUPABASE_PROJECT_ID="$(value SUPABASE_PROJECT_REF)"
+for n in 1 2; do
+  git worktree add -q --force --detach ~/joulz-check/code HEAD && cd ~/joulz-check/code &&
+  sed -i -E 's#https://europe-west[0-9]+-npm\.pkg\.dev/lovable-core-prod/[^/]+/#https://registry.npmjs.org/#g' bun.lock &&
+  BUN_INSTALL_CACHE_DIR=~/joulz-check/packages bun install --frozen-lockfile > ~/joulz-check/log-$n.txt 2>&1 && git checkout -q bun.lock &&
+  bun run build >> ~/joulz-check/log-$n.txt 2>&1 && mv .output ~/joulz-check/build-$n && echo "build $n finished" || echo "build $n did not finish"
+  cd ~/joulz && git worktree remove --force ~/joulz-check/code; rm -rf ~/joulz-check/packages
+done
+git worktree add -q --force --detach ~/joulz-check/code HEAD && echo "ready to compare"
+)
+```
+
+**Compare them.**
+
+```bash
+node ~/joulz-check/compare.mjs ~/joulz-check/build-1 ~/joulz-check/build-2
+```
+
+| It prints | Do this |
+| --- | --- |
+| `same` | Go to step 5. |
+| `different` | **Stop. Don't build again.** See [If the laptop can't build](#if-the-laptop-cant-build). |
+
+A build that did not finish also gives `different`.
+
+**What it leaves out.** Two good builds always differ in three small things. Everything else is compared, byte for byte.
+
+- The time of the build, written in `nitro.json`. That file is not sent to Cloudflare.
+- The time each file was copied, written in the server's list of files (`server/index.mjs`).
+- The order of that list. It changes from one build to the next. Each line in it is still compared.
+
+## Step 5: three checks just before you deploy
+
+Do these in one go, right before step 6. The three questions to the database only look. They change nothing. For the database ones: Supabase → the London project → SQL Editor → paste → Run.
 
 ### Check A: the live games server is not on the public site
 
@@ -187,18 +247,27 @@ SELECT (SELECT count(*) FROM public.duels WHERE status IN ('waiting', 'countdown
 | Wrong answer | Do this |
 | --- | --- |
 | `rooms` is not 0 | Wait for the game to end and look again. An empty room drops off after 30 minutes. |
-| `ranked_searches` is not 0 | Someone is searching, or closed the app during a search. Ask them to press Cancel. If nobody is searching, it is a leftover. Go on, but be strict about step 7: the update makes a leftover look fresh for ten seconds. |
+| `ranked_searches` is not 0 | Someone is searching, or closed the app during a search. Ask them to press Cancel. If nobody is searching, it is a leftover. Go on, but be strict about step 8: the update makes a leftover look fresh for ten seconds. |
 | `ranked_matches` is not 0 | Someone may be in a match. Wait. If everyone says they have stopped and it hasn't changed in 30 minutes, it is a stuck one. Go on. |
 
-**From now until step 7, nobody plays Ranked. That includes you.** Ranked has no off switch that works without a deploy, so this is a promise between the few of you who have it.
+**From now until step 8, nobody plays Ranked. That includes you.** Ranked has no off switch that works without a deploy, so this is a promise between the few of you who have it.
 
-## Step 5: deploy
+## Step 6: deploy
+
+The deploy makes a build of its own. So it runs in the build check's folder, and you compare that build too before anything goes live.
 
 ```bash
-bash scripts/deploy-local.sh ~/.joulz/deploy.env
+(cd ~/joulz-check/code && DUELZ_BUILD_ID="$(cat ~/joulz-check/stamp)" bash scripts/deploy-local.sh ~/.joulz/deploy.env)
 ```
 
-It lists the migrations again and stops at `Type DEPLOY to continue:`. Type `DEPLOY` in capitals and press Enter. Anything else stops it with nothing changed.
+It lists the migrations again and stops at `Type DEPLOY to continue:`. **Leave it there.** Nothing has changed yet. Open a second Ubuntu window and paste this:
+
+```bash
+node ~/joulz-check/compare.mjs ~/joulz-check/build-1 ~/joulz-check/code/.output
+```
+
+- `same`: go back to the first window, type `DEPLOY` in capitals and press Enter.
+- `different`: go back to the first window and press Enter without typing. It stops with nothing changed. Don't build again. See [If the laptop can't build](#if-the-laptop-cant-build).
 
 **It worked if you see all of these:**
 
@@ -208,9 +277,9 @@ It lists the migrations again and stops at `Type DEPLOY to continue:`. Type `DEP
 - `The Worker still has its secrets`
 - `Deployed …` as the last line
 
-**Write down the time.** You need it in step 7.
+**Write down the time.** You need it in step 8.
 
-## Step 6: check that only the new version answers
+## Step 7: check that only the new version answers
 
 ```bash
 curl -s https://joulz.uk/health
@@ -231,7 +300,7 @@ for i in $(seq 1 20); do curl -s https://joulz.uk/health | grep -o '"build":"[^"
 
 Now do **the first five minutes** in Part 6 on your own phones, all but the Ranked line. Refresh each phone first.
 
-## Step 7: ten minutes later, open the doors
+## Step 8: ten minutes later, open the doors
 
 Wait until **ten minutes** after the last time you saw the old commit. If you never saw it, count from the time you wrote down.
 
@@ -270,13 +339,13 @@ It answers `true`. Wait ten minutes and run check D again.
 
 ### Open Ranked
 
-Ranked is safe once step 6 was right, ten minutes have passed, and both phones show the new build.
+Ranked is safe once step 7 was right, ten minutes have passed, and both phones show the new build.
 
 Now do the **Ranked** line of the first five minutes, with two tester accounts. Press search on both within a few seconds, or one of you gets a recorded run. **Right:** you find each other, both see Ready, and both see the same board.
 
 **Wrong** (you are matched with someone who isn't there, or one phone sticks on the title with no Ready): both press Leave. Check the build on both phones. Try once more. If it happens again, everyone stays out of Ranked, and you send Claude the time and both names. The rest of the app can stay up.
 
-## Step 8: save the new intro demos
+## Step 9: save the new intro demos
 
 Do this only after the deploy, and only when you are happy to stay on the new version. The old version may not be able to use the new demos.
 
@@ -293,6 +362,12 @@ bash scripts/save-demos-local.sh ~/joulz-demos.env --save staged
 ```
 
 It should end with `All scripts passed (save)`.
+
+Now you can delete the build check's folder.
+
+```bash
+cd ~/joulz && git worktree remove --force ~/joulz-check/code; rm -rf ~/joulz-check
+```
 
 - Keep the word `staged`. Without it, every older demo is saved again too.
 - This replaces each game's stored demo. The one before is not kept.
@@ -408,7 +483,7 @@ Leave all of these alone. Each needs a code change and a deploy, so none can com
 | Google and Apple sign-in | `GOOGLE_SIGN_IN_ENABLED`, `APPLE_SIGN_IN_ENABLED` |
 | The bell on Home | `HOME_BELL` |
 
-- **Don't deploy the live games Worker** (the `workers/live` folder). It has never been deployed, and nothing uses it yet. Check A in step 4 makes sure.
+- **Don't deploy the live games Worker** (the `workers/live` folder). It has never been deployed, and nothing uses it yet. Check A in step 5 makes sure.
 - Ranked, tournaments, the shop, the pass and Plus still show for **tester accounts only**. Use your own account (#0001) to try them. A friend without a tester account won't see them. That is right.
 
 ---
@@ -423,13 +498,23 @@ The script stops at the first problem and prints `FAILED:` with a reason. Find w
 
 | It says | Do this |
 | --- | --- |
-| `check out main first` or `main is not origin/main` | `git checkout main && git pull --ff-only` |
+| `check out main first` or `main is not origin/main` | `cd ~/joulz && git checkout main && git pull --ff-only`. Then start again at step 3. |
 | `the working tree has changes` | Run `git status` and send Claude the list. Don't delete anything. |
 | `bun 1.4.2 is needed` | `curl -fsSL https://bun.sh/install \| bash -s "bun-v1.4.2"`, then open a new Ubuntu window |
 | `the secrets file is readable by others` | `chmod 600 ~/.joulz/deploy.env` |
-| `the build` | It already retries a crash by itself once. Run it once more. If it fails again, send Claude the lines above it. |
+| `the build` | It already retries a crash by itself once. Don't run it again. See "If the laptop can't build", below. |
 | `the live migration dry run`, with 401 | The Supabase token has run out. Make a new one: Supabase → your picture → Account preferences → Access Tokens. Put it in `~/.joulz/deploy.env` as `SUPABASE_ACCESS_TOKEN`. |
 | `could not list the Worker's secrets` | The Cloudflare token has run out. Make a new one: Cloudflare → My Profile → API Tokens → Create Token → Edit Cloudflare Workers. Put it in the file as `CLOUDFLARE_API_TOKEN`. |
+
+## If the laptop can't build
+
+This is for a build check that says `different`, or a build that fails.
+
+- **Stop there.** Don't build again and don't deploy.
+- **Go back to your adviser.** Together you set up a separate Claude Code environment for the deploy. The steps for that are not on this page yet.
+- **GitHub's deploy button is locked, and it is not to be unlocked for this.** Leave the Actions bill as it is.
+
+If this is your first try, players are still on the old version and nothing has changed. If a try before this one put migrations in, everyone also stays out of Ranked until the new version is live.
 
 ## A migration failed
 
@@ -446,7 +531,7 @@ What to do:
 1. Copy the file name and the message to Claude.
 2. Don't edit the database by hand. Don't delete anything from its list of migrations.
 3. Claude fixes that file in a pull request. You merge it.
-4. Update `main`, rehearse, do step 4's checks again, then run the deploy again. It skips what is already in and carries on from the failed one.
+4. Update `main`, then start again at step 3, build check included. It skips what is already in and carries on from the failed one.
 
 **If it says the request timed out or got no answer**, the file may have gone in anyway. Run the rehearsal and see how many it `Would apply`. That number is what is really left.
 
@@ -460,7 +545,7 @@ It says `wrangler deploy (the migrations above were applied; the Worker is uncha
 
 - Players are still on the old version, now on the newer database. Rooms and Practice should keep working for a while. **Everyone stays out of Ranked.**
 - Check D will say `24` and `357`, then may go back to `22` and `327`. That is the old server doing its job. Leave it until the new version is live.
-- Run the same deploy command again. This time it says `Nothing pending.` and goes on to the deploy.
+- Run the same deploy command again, and compare its build again. This time it says `Nothing pending.` and goes on to the deploy.
 - If it mentions `10000` or `403`, the Cloudflare token is the problem. Make a new one as in the table above.
 
 ## It says a secret "is gone after the deploy"
@@ -533,10 +618,21 @@ If something is wrong, write down the game, the level, the score and what you di
 6. **Make a room and join it from a second phone.** Send a chat message each way. Both phones see both.
 7. **Play that room to the end.** Three rounds is enough. Both phones get the same games, the scores agree, and the final screen shows.
 8. **Open the Daily and finish it.** The result shows and can be shared.
-9. **Find a Ranked match** with two tester accounts. **Not before step 7.** You see the search, "Match found", then the round.
+9. **Find a Ranked match** with two tester accounts. **Not before step 8.** You see the search, "Match found", then the round.
 10. **Open a private browser window at joulz.uk.** You get the first-time welcome: Puzzle or Arcade, an easy first game, your name, then "What next?". It says 18 or over, and has "Join a room" and Skip.
 
 **If 1, 3, 4, 6 or 7 fails, go back (Part 5).** The others can wait for a fix.
+
+## Check by playing after the deploy: drawing speed
+
+No test machine could settle these four. Play each once on your phone and once on a computer, with Battery saver off.
+
+- [ ] **Vertigo** (Action). Watch the fastest stretch.
+- [ ] **Racing**, called **Apex** in the app (Sports). Watch the corners with other cars near you.
+- [ ] **Stampede** (Action). Watch the biggest crowds.
+- [ ] **Tilt** (Strategy). Watch if the shadows or effects drop away while you play.
+
+**Right:** it moves smoothly all the way. **Wrong:** it stutters or lags behind your finger. Send Claude the game, the level, and which phone or computer.
 
 ## The 22 games on the newest rules
 
