@@ -175,14 +175,14 @@ function tile(label: string, face: Face, w: number, h: number, ledge: number, r:
   c.beginPath();
   c.moveTo(r * 0.62, fh - 3.6);
   c.quadraticCurveTo(r * 0.8, fh - 2.9, r * 1.1, fh - 2.9);
-  c.arcTo(w - 2.5, fh - 2.9, w - 2.5, fh * 0.72, r - 2);
+  c.arcTo(w - 2.5, fh - 2.9, w - 2.5, fh * 0.72, Math.max(0, r - 2));
   c.lineTo(w - 2.5, fh * 0.8);
   c.stroke();
   c.lineWidth = 1.2;
   c.strokeStyle = "rgba(255,255,255,0.55)";
   c.beginPath();
   c.moveTo(3.2, fh * 0.3);
-  c.arcTo(3.2, 3, w * 0.66, 3, r - 3);
+  c.arcTo(3.2, 3, w * 0.66, 3, Math.max(0, r - 3));
   c.lineTo(w * 0.66, 3);
   c.stroke();
   write(c, label, w / 2, fh / 2, lerp(26.5, 32.5, tall) * (w / lerp(76, 86, tall)), lerp(1.17, 1.01, tall), w * 0.86, look.ink);

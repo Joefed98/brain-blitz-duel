@@ -63,7 +63,7 @@ function wrapProbe() {
     if (r.width < 1 || r.height < 1) return false;
     for (let n: Element | null = el; n; n = n.parentElement) {
       const cs = getComputedStyle(n);
-      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0)
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) === 0 || cs.clipPath === "inset(50%)")
         return false;
     }
     return true;

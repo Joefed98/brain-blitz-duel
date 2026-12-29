@@ -13,6 +13,8 @@
   contain: strict;
 }
 .mstage[data-overlay] { background: none; pointer-events: none; }
+/* Room starting covers the lobby whole, so it takes the touches: nothing hidden behind it can be pressed. */
+.mstage[data-overlay][data-moment="start"] { pointer-events: auto; }
 .mstage *, .mstage *::before, .mstage *::after { animation: none !important; transition: none !important; }
 .mstage-layer, .mstage-rig, .mstage-rig > canvas, .mstage-light, .mstage-front { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mstage-front { pointer-events: none; }
