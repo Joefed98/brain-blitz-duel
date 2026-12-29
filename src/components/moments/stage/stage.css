@@ -25,6 +25,8 @@
 .mstage-p { position: absolute; visibility: hidden; will-change: transform, opacity; }
 .mstage-t { color: var(--jz-text); font-family: var(--jz-font); font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .mstage-quiet { color: var(--jz-text-2); }
+/* "Dealing six rounds" stands where the hall is brightest: a soft shade behind the words, so they read on every phone (Joe, 29 Dec 2026). */
+.mstage-t[data-k="deal"]::before { content: ""; position: absolute; z-index: -1; inset: -44px 10px; background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-bg) 46%, transparent), color-mix(in srgb, var(--jz-bg) 34%, transparent) 55%, transparent); }
 .mstage-dk, .mstage-lt { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .mstage-dk { background: var(--jz-bg); }
 /* Dodging by a grey g is times 1 / (1 - g): a card's third is times 1.5, a plate's or an emblem's 60 % is times 2.5 (pieces.tsx MOST).
