@@ -7,7 +7,7 @@ Report only. This branch is never merged. No app code, check, fixture or limit w
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
 - First run: 436 ran, 390 passed, 43 failed, 3 timed out.
-- Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
+- Each one that failed or timed out ran again by itself, once. 3 passed the second time and 28 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
 ## How it was run
@@ -36,8 +36,8 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@3/5` | fail | 8 min 49 s |  |
-| `beat-hold-browser-check.tsx` | fail | 50 s |  |
+| `arcade-play-check.ts@3/5` | fail | 8 min 49 s | fail, 8 min 40 s |
+| `beat-hold-browser-check.tsx` | fail | 50 s | fail, 42 s |
 | `onboarding-check.ts` | pass | 51 s |  |
 | `first-paint-check.ts@1/2` | pass | 1 min 54 s |  |
 | `first-paint-check.ts@2/2` | pass | 1 min 54 s |  |
@@ -46,7 +46,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `arcade-play-check.ts@4/5` | fail | 8 min 37 s |  |
+| `arcade-play-check.ts@4/5` | fail | 8 min 37 s | fail, 8 min 30 s |
 | `safe-area-screens-check.tsx` | pass | 3 min 42 s |  |
 
 ### play5
@@ -102,7 +102,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 |---|---|---|---|
 | `bottom-clearance-check.ts@5/8` | pass | 5 min 44 s |  |
 | `arcade-device-bottom-check.ts@3/8` | pass | 2 min 33 s |  |
-| `countdown-preview-check.ts@1/2` | fail | 2 min 10 s |  |
+| `countdown-preview-check.ts@1/2` | fail | 2 min 10 s | fail, 2 min 08 s |
 | `countdown-frames-check.ts@4/12` | pass | 1 min 47 s |  |
 
 ### play11
@@ -130,7 +130,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | Check | Result | Time | Alone |
 |---|---|---|---|
 | `bottom-clearance-check.ts@8/8` | fail | 4 min 18 s |  |
-| `arcade-fill-check.ts@3/6` | fail | 1 min 25 s |  |
+| `arcade-fill-check.ts@3/6` | fail | 1 min 25 s | pass, 3 min 03 s |
 | `arcade-fill-check.ts@6/6` | pass | 1 min 08 s |  |
 | `play-tab-shift-check.ts` | pass | 1 min 32 s |  |
 | `celebrations-check.tsx` | fail | 3 min 15 s |  |
@@ -153,7 +153,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | Check | Result | Time | Alone |
 |---|---|---|---|
 | `arcade-room-practice-check.ts@1/3` | pass | 1 min 35 s |  |
-| `fission-repeat-check.ts` | fail | 1 min 01 s |  |
+| `fission-repeat-check.ts` | fail | 1 min 01 s | fail, 56 s |
 | `app-shell-check.ts` | pass | 2 min 51 s |  |
 | `demo-intro-check.ts@6/6` | pass | 46 s |  |
 | `practice-flow-check.ts@1/5` | pass | 2 min 46 s |  |
@@ -204,7 +204,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `offline-check.ts@1/2` | pass | 8 min 01 s |  |
 | `offline-check.ts@2/2` | pass | 4 min 27 s |  |
 | `arcade-device-bottom-check.ts@5/8` | pass | 3 min 53 s |  |
-| `number-demos-check.ts@2/2` | fail | 1 min 18 s |  |
+| `number-demos-check.ts@2/2` | fail | 1 min 18 s | fail, 1 min 17 s |
 | `practice-flow-check.ts@2/5` | pass | 2 min 41 s |  |
 | `practice-flow-check.ts@5/5` | pass | 24 s |  |
 | `room-go-check.ts@2/3` | pass | 1 min 45 s |  |
@@ -244,7 +244,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `page-motion-check.ts` | pass | 13 s |  |
 | `practice-challenge-fit-check.ts` | pass | 1 s |  |
 | `retro-demos-check.ts` | pass | 2 s |  |
-| `reveal-beat-check.ts` | fail | 50 s |  |
+| `reveal-beat-check.ts` | fail | 50 s | fail, 46 s |
 | `score-chips-fit-check.ts` | pass | 2 min 06 s |  |
 | `showpiece-motion-check.tsx` | pass | 16 s |  |
 | `staged-demos-check.ts` | pass | 2 s |  |
@@ -263,7 +263,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `desktop-layout-check.ts@1/3` | pass | 7 min 24 s |  |
 | `desktop-fairness-check.ts@1/2` | pass | 47 s |  |
 | `desktop-fairness-check.ts@2/2` | pass | 1 min 18 s |  |
-| `arena-world-check.ts@1/8` | fail | 1 min 45 s |  |
+| `arena-world-check.ts@1/8` | fail | 1 min 45 s | fail, 2 min 26 s |
 | `arena-world-check.ts@5/8` | pass | 1 min 45 s |  |
 | `names-fit-check.ts@1/6` | pass | 1 min 54 s |  |
 | `names-fit-check.ts@5/6` | pass | 1 min 22 s |  |
@@ -274,8 +274,8 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 |---|---|---|---|
 | `desktop-layout-check.ts@2/3` | pass | 3 min 54 s |  |
 | `desktop-layout-check.ts@3/3` | pass | 3 min 39 s |  |
-| `arena-world-check.ts@2/8` | fail | 1 min 42 s |  |
-| `arena-world-check.ts@6/8` | fail | 1 min 49 s |  |
+| `arena-world-check.ts@2/8` | fail | 1 min 42 s | fail, 2 min 12 s |
+| `arena-world-check.ts@6/8` | fail | 1 min 49 s | fail, 2 min 18 s |
 | `names-fit-check.ts@2/6` | pass | 1 min 50 s |  |
 | `names-fit-check.ts@6/6` | pass | 1 min 09 s |  |
 
@@ -285,7 +285,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 |---|---|---|---|
 | `arcade-play-desktop-check.ts@1/2` | pass | 12 min 31 s |  |
 | `arena-world-check.ts@3/8` | pass | 1 min 35 s |  |
-| `arena-world-check.ts@7/8` | fail | 1 min 31 s |  |
+| `arena-world-check.ts@7/8` | fail | 1 min 31 s | fail, 2 min 19 s |
 | `card-art-fit-check.tsx@1/2` | pass | 2 min 38 s |  |
 | `names-fit-check.ts@3/6` | pass | 1 min 20 s |  |
 | `countdown-frames-check.ts@12/12` | pass | 1 min 12 s |  |
@@ -295,7 +295,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | Check | Result | Time | Alone |
 |---|---|---|---|
 | `arcade-play-desktop-check.ts@2/2` | fail | 13 min 01 s |  |
-| `arena-world-check.ts@4/8` | fail | 1 min 40 s |  |
+| `arena-world-check.ts@4/8` | fail | 1 min 40 s | fail, 2 min 13 s |
 | `arena-world-check.ts@8/8` | pass | 1 min 36 s |  |
 | `card-art-fit-check.tsx@2/2` | pass | 2 min 54 s |  |
 | `names-fit-check.ts@4/6` | pass | 1 min 12 s |  |
@@ -306,20 +306,20 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 |---|---|---|---|
 | `games-back-check.ts` | pass | 45 s |  |
 | `home-join-double-tap-check.ts` | pass | 19 s |  |
-| `pattern-overhaul-iceslide-levels-check.ts` | timeout | 5 min 00 s |  |
-| `pattern-redesign-gravity-browser-check.ts` | fail | 2 min 10 s |  |
+| `pattern-overhaul-iceslide-levels-check.ts` | timeout | 5 min 00 s | timeout, 5 min 00 s |
+| `pattern-redesign-gravity-browser-check.ts` | fail | 2 min 10 s | timeout, 5 min 00 s |
 | `three-tilt-browser-check.ts` | pass | 1 min 56 s |  |
 | `transitions-check.tsx` | pass | 53 s |  |
 | `nav-check.ts` | pass | 1 min 50 s |  |
-| `account-flow-check.ts` | fail | 2 min 40 s |  |
-| `chat-report-check.ts` | fail | 4 min 01 s |  |
+| `account-flow-check.ts` | fail | 2 min 40 s | fail, 2 min 34 s |
+| `chat-report-check.ts` | fail | 4 min 01 s | fail, 3 min 51 s |
 
 ### play27
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `strip-fit-check.ts@1/4` | timeout | 5 min 00 s |  |
-| `strip-fit-check.ts@2/4` | timeout | 5 min 00 s |  |
+| `strip-fit-check.ts@1/4` | timeout | 5 min 00 s | pass, 3 min 10 s |
+| `strip-fit-check.ts@2/4` | timeout | 5 min 00 s | pass, 3 min 18 s |
 | `strip-fit-check.ts@3/4` | pass | 4 min 44 s |  |
 | `strip-fit-check.ts@4/4` | pass | 4 min 22 s |  |
 
@@ -379,7 +379,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@37/126` | pass | 2 min 48 s |  |
 | `no-wrap-check.tsx@46/126` | pass | 2 min 36 s |  |
 | `no-wrap-check.tsx@55/126` | pass | 2 min 49 s |  |
-| `no-wrap-check.tsx@64/126` | fail | 2 min 33 s |  |
+| `no-wrap-check.tsx@64/126` | fail | 2 min 33 s | fail, 3 min 09 s |
 | `no-wrap-check.tsx@73/126` | pass | 2 min 18 s |  |
 | `no-wrap-check.tsx@82/126` | pass | 2 min 19 s |  |
 | `no-wrap-check.tsx@91/126` | pass | 2 min 31 s |  |
@@ -438,7 +438,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@58/126` | pass | 2 min 42 s |  |
 | `no-wrap-check.tsx@67/126` | pass | 2 min 29 s |  |
 | `no-wrap-check.tsx@76/126` | pass | 2 min 44 s |  |
-| `no-wrap-check.tsx@85/126` | fail | 2 min 42 s |  |
+| `no-wrap-check.tsx@85/126` | fail | 2 min 42 s | fail, 3 min 09 s |
 | `no-wrap-check.tsx@94/126` | pass | 2 min 35 s |  |
 | `no-wrap-check.tsx@103/126` | fail | 2 min 51 s |  |
 | `no-wrap-check.tsx@112/126` | pass | 2 min 40 s |  |
@@ -451,7 +451,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@5/126` | pass | 2 min 52 s |  |
 | `no-wrap-check.tsx@14/126` | pass | 2 min 37 s |  |
 | `no-wrap-check.tsx@23/126` | pass | 2 min 28 s |  |
-| `no-wrap-check.tsx@32/126` | fail | 2 min 47 s |  |
+| `no-wrap-check.tsx@32/126` | fail | 2 min 47 s | fail, 3 min 40 s |
 | `no-wrap-check.tsx@41/126` | pass | 2 min 26 s |  |
 | `no-wrap-check.tsx@50/126` | pass | 2 min 30 s |  |
 | `no-wrap-check.tsx@59/126` | pass | 2 min 29 s |  |
@@ -459,7 +459,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@77/126` | pass | 2 min 20 s |  |
 | `no-wrap-check.tsx@86/126` | pass | 2 min 24 s |  |
 | `no-wrap-check.tsx@95/126` | pass | 2 min 24 s |  |
-| `no-wrap-check.tsx@104/126` | fail | 2 min 31 s |  |
+| `no-wrap-check.tsx@104/126` | fail | 2 min 31 s | fail, 3 min 21 s |
 | `no-wrap-check.tsx@113/126` | pass | 2 min 27 s |  |
 | `no-wrap-check.tsx@122/126` | pass | 2 min 28 s |  |
 
@@ -473,7 +473,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@33/126` | fail | 2 min 55 s |  |
 | `no-wrap-check.tsx@42/126` | pass | 2 min 35 s |  |
 | `no-wrap-check.tsx@51/126` | pass | 2 min 22 s |  |
-| `no-wrap-check.tsx@60/126` | fail | 2 min 24 s |  |
+| `no-wrap-check.tsx@60/126` | fail | 2 min 24 s | fail, 3 min 28 s |
 | `no-wrap-check.tsx@69/126` | pass | 2 min 21 s |  |
 | `no-wrap-check.tsx@78/126` | pass | 2 min 30 s |  |
 | `no-wrap-check.tsx@87/126` | pass | 2 min 35 s |  |
@@ -492,7 +492,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@34/126` | pass | 2 min 56 s |  |
 | `no-wrap-check.tsx@43/126` | pass | 2 min 44 s |  |
 | `no-wrap-check.tsx@52/126` | pass | 2 min 36 s |  |
-| `no-wrap-check.tsx@61/126` | fail | 2 min 37 s |  |
+| `no-wrap-check.tsx@61/126` | fail | 2 min 37 s | fail, 3 min 02 s |
 | `no-wrap-check.tsx@70/126` | pass | 2 min 38 s |  |
 | `no-wrap-check.tsx@79/126` | pass | 2 min 37 s |  |
 | `no-wrap-check.tsx@88/126` | pass | 2 min 43 s |  |
@@ -514,7 +514,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `no-wrap-check.tsx@62/126` | pass | 2 min 29 s |  |
 | `no-wrap-check.tsx@71/126` | pass | 2 min 24 s |  |
 | `no-wrap-check.tsx@80/126` | pass | 2 min 37 s |  |
-| `no-wrap-check.tsx@89/126` | fail | 2 min 41 s |  |
+| `no-wrap-check.tsx@89/126` | fail | 2 min 41 s | fail, 3 min 10 s |
 | `no-wrap-check.tsx@98/126` | pass | 2 min 44 s |  |
 | `no-wrap-check.tsx@107/126` | pass | 2 min 43 s |  |
 | `no-wrap-check.tsx@116/126` | pass | 2 min 47 s |  |
@@ -560,7 +560,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `theme-check.tsx@25/104` | pass | 3 min 07 s |  |
 | `theme-check.tsx@33/104` | pass | 2 min 55 s |  |
 | `theme-check.tsx@41/104` | pass | 3 min 00 s |  |
-| `theme-check.tsx@49/104` | fail | 2 min 39 s |  |
+| `theme-check.tsx@49/104` | fail | 2 min 39 s | fail, 3 min 23 s |
 | `theme-check.tsx@57/104` | pass | 2 min 50 s |  |
 | `theme-check.tsx@65/104` | pass | 2 min 56 s |  |
 | `theme-check.tsx@73/104` | pass | 2 min 52 s |  |
@@ -613,7 +613,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `theme-check.tsx@20/104` | pass | 3 min 26 s |  |
 | `theme-check.tsx@28/104` | pass | 3 min 15 s |  |
 | `theme-check.tsx@36/104` | pass | 3 min 07 s |  |
-| `theme-check.tsx@44/104` | fail | 2 min 50 s |  |
+| `theme-check.tsx@44/104` | fail | 2 min 50 s | fail, 3 min 31 s |
 | `theme-check.tsx@52/104` | pass | 2 min 48 s |  |
 | `theme-check.tsx@60/104` | pass | 2 min 56 s |  |
 | `theme-check.tsx@68/104` | pass | 2 min 48 s |  |
@@ -631,13 +631,13 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `theme-check.tsx@21/104` | pass | 2 min 54 s |  |
 | `theme-check.tsx@29/104` | pass | 3 min 02 s |  |
 | `theme-check.tsx@37/104` | pass | 2 min 53 s |  |
-| `theme-check.tsx@45/104` | fail | 2 min 36 s |  |
+| `theme-check.tsx@45/104` | fail | 2 min 36 s | fail, 3 min 23 s |
 | `theme-check.tsx@53/104` | pass | 2 min 48 s |  |
 | `theme-check.tsx@61/104` | pass | 2 min 53 s |  |
 | `theme-check.tsx@69/104` | pass | 2 min 50 s |  |
 | `theme-check.tsx@77/104` | pass | 2 min 37 s |  |
 | `theme-check.tsx@85/104` | pass | 2 min 34 s |  |
-| `theme-check.tsx@93/104` | fail | 2 min 43 s |  |
+| `theme-check.tsx@93/104` | fail | 2 min 43 s | fail, 3 min 40 s |
 | `theme-check.tsx@101/104` | pass | 2 min 46 s |  |
 
 ### play-theme-6
@@ -685,7 +685,7 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 | `theme-check.tsx@24/104` | pass | 3 min 06 s |  |
 | `theme-check.tsx@32/104` | pass | 2 min 38 s |  |
 | `theme-check.tsx@40/104` | pass | 2 min 40 s |  |
-| `theme-check.tsx@48/104` | fail | 2 min 36 s |  |
+| `theme-check.tsx@48/104` | fail | 2 min 36 s | fail, 3 min 18 s |
 | `theme-check.tsx@56/104` | pass | 2 min 43 s |  |
 | `theme-check.tsx@64/104` | pass | 2 min 49 s |  |
 | `theme-check.tsx@72/104` | pass | 2 min 53 s |  |
@@ -700,18 +700,18 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
-| `no-wrap-check.tsx@64/126` | fail | waiting | not run | Final round reveal, 10 players, 375x667: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
-| `no-wrap-check.tsx@60/126` | fail | waiting | not run | Final round reveal, 10 players, 390x844: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
-| `no-wrap-check.tsx@61/126` | fail | waiting | not run | Final round reveal, 10 players, 820x1180: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@64/126` | fail | fail | not run | Final round reveal, 10 players, 375x667: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@60/126` | fail | fail | not run | Final round reveal, 10 players, 390x844: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
+| `no-wrap-check.tsx@61/126` | fail | fail | not run | Final round reveal, 10 players, 820x1180: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
 | `no-wrap-check.tsx@9/126` | fail | waiting | not run | Final round reveal, 10 players, 414x896: no text to judge | 0 texts found, 2 on main | Expected. Only part 64 is on the list, but this is the same screen and the same cause at another size. The final round's reveal shows only your own score, so commit 56c1e18f2 (pull request 890) took away its Room button, which had nobody else to show. No text is left there for the check to measure. A player loses nothing useful. |
-| `arena-world-check.ts@1/8` | fail | waiting | not run | Minefield shows a different amount of its world on each device | 367.5 x 678.5 phone, 401.25 x 469 sideways tablet, 366.375 x 468.375 computer | Expected. |
-| `arena-world-check.ts@2/8` | fail | waiting | not run | Rainbow Bridge shows a different amount of its world on each device | 390 x 776 phone, 400 x 748 sideways tablet | Expected. |
+| `arena-world-check.ts@1/8` | fail | fail | not run | Minefield shows a different amount of its world on each device | 367.5 x 678.5 phone, 401.25 x 469 sideways tablet, 366.375 x 468.375 computer | Expected. |
+| `arena-world-check.ts@2/8` | fail | fail | not run | Rainbow Bridge shows a different amount of its world on each device | 390 x 776 phone, 400 x 748 sideways tablet | Expected. |
 
 ### Group b: not on the list, fails the same way on `main` (1)
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
-| `arena-world-check.ts@6/8` | fail | waiting | not run | Bonk: no world drawn on the phone, sideways tablet and computer | NaN x NaN, the same on main | Bonk reports no size to the check. The pull request already says so. |
+| `arena-world-check.ts@6/8` | fail | fail | not run | Bonk: no world drawn on the phone, sideways tablet and computer | NaN x NaN, the same on main | Bonk reports no size to the check. The pull request already says so. |
 
 ### Group c: the machine (0)
 
@@ -721,45 +721,45 @@ None.
 
 | Check | First run | Alone | On `main` | What failed | Figures | Verdict |
 |---|---|---|---|---|---|---|
-| `no-wrap-check.tsx@85/126` | fail | waiting | not run | Challenge a friend, room reveal, dark, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@85/126` | fail | fail | not run | Challenge a friend, room reveal, dark, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
 | `no-wrap-check.tsx@103/126` | fail | waiting | not run | Challenge a friend, room reveal, dark, 414x896: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
-| `no-wrap-check.tsx@32/126` | fail | waiting | not run | Challenge a friend, room reveal, 375x667: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
-| `no-wrap-check.tsx@104/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 414x896 home-screen app: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@32/126` | fail | fail | not run | Challenge a friend, room reveal, 375x667: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `no-wrap-check.tsx@104/126` | fail | fail | not run | Challenge a friend, room reveal, light, 414x896 home-screen app: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
 | `no-wrap-check.tsx@33/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 375x667: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
-| `no-wrap-check.tsx@89/126` | fail | waiting | not run | Challenge a friend, room reveal, light, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
-| `theme-check.tsx@49/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 820x1180: text contrast | 2.50 and 3.89, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `no-wrap-check.tsx@89/126` | fail | fail | not run | Challenge a friend, room reveal, light, 390x844: "Challenge" is cut off | 73 px of text in 1 px. Passes on main | Out of date check, new fault 2. The words are hidden on purpose on a phone and the button shows its icon. |
+| `theme-check.tsx@49/104` | fail | fail | not run | Lobby, dealing the rounds (guest), 820x1180: text contrast | 2.50 and 3.89, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@50/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1366x768: text contrast | 1.99 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@51/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 1920x1080: text contrast | 3.48 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
-| `theme-check.tsx@44/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 390x844: text contrast | 4.16 is the first of 6, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
-| `theme-check.tsx@45/104` | fail | waiting | not run | Lobby, dealing the rounds (host), host) (tablet 820x1180: text contrast | 2.43 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
-| `theme-check.tsx@93/104` | fail | waiting | not run | Lobby, dealing the rounds (host), light, host) (414x896 home-screen app: text contrast | 1.00 to 2.93, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@44/104` | fail | fail | not run | Lobby, dealing the rounds (host), 390x844: text contrast | 4.16 is the first of 6, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@45/104` | fail | fail | not run | Lobby, dealing the rounds (host), host) (tablet 820x1180: text contrast | 2.43 to 4.47, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@93/104` | fail | fail | not run | Lobby, dealing the rounds (host), light, host) (414x896 home-screen app: text contrast | 1.00 to 2.93, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@46/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 1366x768: text contrast | 3.73 to 4.39, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@94/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), light, 414x896: text contrast | 1.07 to 2.82 seen, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@7/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@47/104` | fail | waiting | not run | Lobby, dealing the rounds (host), 1920x1080: text contrast | 3.46 to 4.31, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 | `theme-check.tsx@8/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 414x896: text contrast | 1.92 to 3.90, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
-| `theme-check.tsx@48/104` | fail | waiting | not run | Lobby, dealing the rounds (guest), 390x844: text contrast | 1.94 to 4.16, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
+| `theme-check.tsx@48/104` | fail | fail | not run | Lobby, dealing the rounds (guest), 390x844: text contrast | 1.94 to 4.16, limit 4.5. Passes on main | Out of date check, new fault 1. The new full screen message "Dealing six rounds" covers the lobby. The check still measures the hidden lobby text. |
 
 ### Not sorted yet
 
-- `reveal-beat-check.ts`: fail, alone: waiting
+- `reveal-beat-check.ts`: fail, alone: fail
 - `answer-board-size-check.ts`: fail, alone: waiting
-- `pattern-overhaul-iceslide-levels-check.ts`: timeout, alone: waiting
-- `pattern-redesign-gravity-browser-check.ts`: fail, alone: waiting
-- `account-flow-check.ts`: fail, alone: waiting
-- `chat-report-check.ts`: fail, alone: waiting
-- `fission-repeat-check.ts`: fail, alone: waiting
-- `number-demos-check.ts@2/2`: fail, alone: waiting
+- `pattern-overhaul-iceslide-levels-check.ts`: timeout, alone: timeout
+- `pattern-redesign-gravity-browser-check.ts`: fail, alone: timeout
+- `account-flow-check.ts`: fail, alone: fail
+- `chat-report-check.ts`: fail, alone: fail
+- `fission-repeat-check.ts`: fail, alone: fail
+- `number-demos-check.ts@2/2`: fail, alone: fail
 - `bottom-clearance-check.ts@8/8`: fail, alone: waiting
-- `arcade-fill-check.ts@3/6`: fail, alone: waiting
+- `arcade-fill-check.ts@3/6`: fail, alone: pass
 - `celebrations-check.tsx`: fail, alone: waiting
-- `arena-world-check.ts@7/8`: fail, alone: waiting
-- `arcade-play-check.ts@3/5`: fail, alone: waiting
-- `beat-hold-browser-check.tsx`: fail, alone: waiting
+- `arena-world-check.ts@7/8`: fail, alone: fail
+- `arcade-play-check.ts@3/5`: fail, alone: fail
+- `beat-hold-browser-check.tsx`: fail, alone: fail
 - `arcade-play-desktop-check.ts@2/2`: fail, alone: waiting
-- `arena-world-check.ts@4/8`: fail, alone: waiting
-- `countdown-preview-check.ts@1/2`: fail, alone: waiting
-- `strip-fit-check.ts@1/4`: timeout, alone: waiting
-- `strip-fit-check.ts@2/4`: timeout, alone: waiting
+- `arena-world-check.ts@4/8`: fail, alone: fail
+- `countdown-preview-check.ts@1/2`: fail, alone: fail
+- `strip-fit-check.ts@1/4`: timeout, alone: pass
+- `strip-fit-check.ts@2/4`: timeout, alone: pass
 - `arcade-lowend-check.ts`: fail, alone: waiting
-- `arcade-play-check.ts@4/5`: fail, alone: waiting
+- `arcade-play-check.ts@4/5`: fail, alone: fail
