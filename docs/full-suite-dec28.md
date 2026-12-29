@@ -2,11 +2,11 @@
 
 Report only. This branch is never merged. No app code, check, fixture or limit was changed.
 
-**Still running.** 402 of 436 checks have a first result. 16 failures still need a verdict.
+**Still running.** 436 of 436 checks have a first result. 21 failures still need a verdict.
 
 - Commit: `6cc679d0ff302e48623c6c55dc7abb5dcdc1b3ee`, the head of `claude/gameplay-batch-dec22`, pull request 813.
 - Checks in the suite: 436, in 48 shards, at normal depth.
-- First run: 402 ran, 361 passed, 39 failed, 2 timed out.
+- First run: 436 ran, 390 passed, 43 failed, 3 timed out.
 - Each one that failed or timed out ran again by itself, once. 0 passed the second time and 0 did not.
 - Nothing was tested on a phone. Nothing was merged. Nothing was deployed.
 
@@ -304,15 +304,15 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `games-back-check.ts` | not run yet |  |  |
-| `home-join-double-tap-check.ts` | not run yet |  |  |
-| `pattern-overhaul-iceslide-levels-check.ts` | not run yet |  |  |
-| `pattern-redesign-gravity-browser-check.ts` | not run yet |  |  |
-| `three-tilt-browser-check.ts` | not run yet |  |  |
-| `transitions-check.tsx` | not run yet |  |  |
-| `nav-check.ts` | not run yet |  |  |
-| `account-flow-check.ts` | not run yet |  |  |
-| `chat-report-check.ts` | not run yet |  |  |
+| `games-back-check.ts` | pass | 45 s |  |
+| `home-join-double-tap-check.ts` | pass | 19 s |  |
+| `pattern-overhaul-iceslide-levels-check.ts` | timeout | 5 min 00 s |  |
+| `pattern-redesign-gravity-browser-check.ts` | fail | 2 min 10 s |  |
+| `three-tilt-browser-check.ts` | pass | 1 min 56 s |  |
+| `transitions-check.tsx` | pass | 53 s |  |
+| `nav-check.ts` | pass | 1 min 50 s |  |
+| `account-flow-check.ts` | fail | 2 min 40 s |  |
+| `chat-report-check.ts` | fail | 4 min 01 s |  |
 
 ### play27
 
@@ -327,46 +327,46 @@ On a cloud machine with 4 cores, 13.4 GB of usable memory and no graphics chip. 
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `battery-check.ts` | not run yet |  |  |
-| `practice-switch-check.ts` | not run yet |  |  |
-| `phone-gap-check.ts` | not run yet |  |  |
-| `small-text-check.ts` | not run yet |  |  |
-| `puzzle-frame-check.ts` | not run yet |  |  |
-| `live-art-motion-check.tsx` | not run yet |  |  |
+| `battery-check.ts` | pass | 2 min 47 s |  |
+| `practice-switch-check.ts` | pass | 1 min 29 s |  |
+| `phone-gap-check.ts` | pass | 3 min 07 s |  |
+| `small-text-check.ts` | pass | 1 min 26 s |  |
+| `puzzle-frame-check.ts` | pass | 3 min 27 s |  |
+| `live-art-motion-check.tsx` | pass | 1 min 30 s |  |
 
 ### play29
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `answer-board-size-check.ts` | not run yet |  |  |
-| `cast-check.ts@1/10` | not run yet |  |  |
-| `cast-check.ts@2/10` | not run yet |  |  |
-| `cast-check.ts@3/10` | not run yet |  |  |
-| `cast-check.ts@4/10` | not run yet |  |  |
-| `cast-check.ts@5/10` | not run yet |  |  |
-| `cast-check.ts@6/10` | not run yet |  |  |
-| `cast-check.ts@7/10` | not run yet |  |  |
-| `cast-check.ts@8/10` | not run yet |  |  |
-| `cast-check.ts@9/10` | not run yet |  |  |
-| `cast-check.ts@10/10` | not run yet |  |  |
+| `answer-board-size-check.ts` | fail | 13 min 07 s |  |
+| `cast-check.ts@1/10` | pass | 52 s |  |
+| `cast-check.ts@2/10` | pass | 46 s |  |
+| `cast-check.ts@3/10` | pass | 37 s |  |
+| `cast-check.ts@4/10` | pass | 35 s |  |
+| `cast-check.ts@5/10` | pass | 32 s |  |
+| `cast-check.ts@6/10` | pass | 28 s |  |
+| `cast-check.ts@7/10` | pass | 34 s |  |
+| `cast-check.ts@8/10` | pass | 36 s |  |
+| `cast-check.ts@9/10` | pass | 39 s |  |
+| `cast-check.ts@10/10` | pass | 40 s |  |
 
 ### play30
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `offline-practice-check.ts@1/8` | not run yet |  |  |
-| `offline-practice-check.ts@2/8` | not run yet |  |  |
-| `offline-practice-check.ts@3/8` | not run yet |  |  |
-| `offline-practice-check.ts@4/8` | not run yet |  |  |
+| `offline-practice-check.ts@1/8` | pass | 3 min 21 s |  |
+| `offline-practice-check.ts@2/8` | pass | 3 min 59 s |  |
+| `offline-practice-check.ts@3/8` | pass | 3 min 15 s |  |
+| `offline-practice-check.ts@4/8` | pass | 3 min 17 s |  |
 
 ### play31
 
 | Check | Result | Time | Alone |
 |---|---|---|---|
-| `offline-practice-check.ts@5/8` | not run yet |  |  |
-| `offline-practice-check.ts@6/8` | not run yet |  |  |
-| `offline-practice-check.ts@7/8` | not run yet |  |  |
-| `offline-practice-check.ts@8/8` | not run yet |  |  |
+| `offline-practice-check.ts@5/8` | pass | 3 min 51 s |  |
+| `offline-practice-check.ts@6/8` | pass | 3 min 26 s |  |
+| `offline-practice-check.ts@7/8` | pass | 3 min 20 s |  |
+| `offline-practice-check.ts@8/8` | pass | 4 min 31 s |  |
 
 ### play-nowrap-1
 
@@ -743,6 +743,11 @@ None.
 ### Not sorted yet
 
 - `reveal-beat-check.ts`: fail, alone: waiting
+- `answer-board-size-check.ts`: fail, alone: waiting
+- `pattern-overhaul-iceslide-levels-check.ts`: timeout, alone: waiting
+- `pattern-redesign-gravity-browser-check.ts`: fail, alone: waiting
+- `account-flow-check.ts`: fail, alone: waiting
+- `chat-report-check.ts`: fail, alone: waiting
 - `fission-repeat-check.ts`: fail, alone: waiting
 - `number-demos-check.ts@2/2`: fail, alone: waiting
 - `bottom-clearance-check.ts@8/8`: fail, alone: waiting
