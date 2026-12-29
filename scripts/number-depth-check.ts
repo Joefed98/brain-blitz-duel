@@ -55,6 +55,10 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { gradeEntry, type Rev3Game } from "./scoring-rev3-record";
 import { NUMBER_DEPTH_FIXTURE, NUMBER_DEPTH_GAMES as GAMES } from "./number-depth-record";
 import { gradeRev1Entry, NUMBER_DEPTH_REV1_FIXTURE, type Rev1Game } from "./number-depth-rev1-record";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 // Written for the depth stamps (depthRev 1, the feature games' 2): new deals keep them, not the scoring standard's
 // (standard/stamps.ts; scripts/standard-number-check.ts proves those).
@@ -316,7 +320,8 @@ for (const type of GAMES) {
   ok(/\b200\b/.test(intro) && intro.length <= 90, `${type}: the intro states 200 within two lines ("${intro}")`);
   ok(/\b200\b/.test(help), `${type}: the help states 200`);
 }
-ok(/Elegance bonus/.test(DEPTH_HELP.target) && PUZZLE_INSTRUCTIONS.target.how.some((h) => /Elegance/.test(h.action)), "Exact: the elegance bonus is explained");
+// Changed 24 Dec 2026 (Joe's standing rule): Exact pays a par bonus since exactParRev 1 (14 Dec 2026), so the live help explains the par and its bonus (words as the 25 Dec sweep left them); before: /Elegance/ in both.
+ok(/Elegance bonus/.test(DEPTH_HELP.target) && PUZZLE_INSTRUCTIONS.target.how.some((h) => /^Par$/.test(h.action) && /fewest steps/.test(h.detail) && /bonus/.test(h.detail)), "Exact: the elegance bonus (older stamps) and the par bonus are explained");
 ok(/Par pours/.test(DEPTH_HELP.measure) && PUZZLE_INSTRUCTIONS.measure.how.some((h) => /Par pours/.test(h.action)), "Brimful: par pours are explained");
 ok(/Big finish/.test(DEPTH_HELP.checkout) && PUZZLE_INSTRUCTIONS.checkout.how.some((h) => /Big finish/.test(h.action)), "Checkout: the big finish is explained");
 ok(/Bullseye streak/.test(DEPTH_HELP.numline) && PUZZLE_INSTRUCTIONS.numline.how.some((h) => /Bullseye/.test(h.action)), "Ballpark: the bullseye streak is explained");

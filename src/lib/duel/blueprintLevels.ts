@@ -45,6 +45,6 @@ export function blueprintLevelOf(level: string | null | undefined): BlueprintLev
 /** One plain line a level, for the intro and the "?" help (levelAbout.ts). */
 export const BLUEPRINT_LEVEL_ABOUT: Readonly<Record<Exclude<BlueprintLevelName, "normal">, string>> = {
   easy: "A 3 × 3 base, up to 2 high, shadows drawn live.",
-  hard: "A 4 × 4 base, up to 4 high, shadows on Check, one lamp.",
+  hard: "A 4 × 4 base, up to 4 high, two peaks a side, shadows on Check, one lamp.",
   expert: "A 5 × 5 base, up to 5 high, front and side only.",
 };

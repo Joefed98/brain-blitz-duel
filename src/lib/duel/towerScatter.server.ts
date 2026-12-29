@@ -23,7 +23,7 @@ const POSTS = TOWER_SCATTER_PEGS;
 
 /** The spreads with no ring on gold in a band, per rings and band (cached: at most a million codes are scanned once). */
 const BANDS = new Map<string, Int32Array>();
-function bandCodes(level: TowerScatterLevel): Int32Array {
+export function bandCodes(level: TowerScatterLevel): Int32Array {
   const id = `${level.discs}:${level.minMoves[0]}:${level.minMoves[1]}`;
   const found = BANDS.get(id);
   if (found) return found;
@@ -51,7 +51,7 @@ export function scatteredCode(code: number, discs: number): boolean {
 }
 
 /** A shortest route in the gold post's frame, walking a table downhill (frame moves, the first that steps down). */
-function downhill(code: number, discs: number): TowerMove[] {
+export function scatterDownhill(code: number, discs: number): TowerMove[] {
   const table = scatterTable(discs);
   const route: TowerMove[] = [];
   let at = code;
@@ -87,14 +87,14 @@ export function readScatterBankEntry(entry: string): { code: number; minMoves: n
  * A spread and its route out of the gold post's frame onto real posts: the gold post is `targetPeg`, and the three
  * plain posts take the frame's 1–3 in the order `order` (a permutation of [1, 2, 3]).
  */
-function toReal(code: number, discs: number, route: TowerMove[], targetPeg: number, order: readonly number[]) {
+export function scatterOntoPosts(code: number, discs: number, route: TowerMove[], targetPeg: number, order: readonly number[]) {
   const real = (f: number) => (f === 0 ? targetPeg : (order[f - 1]! + targetPeg) % POSTS);
   const start: number[][] = Array.from({ length: POSTS }, () => []);
   for (let d = discs; d >= 1; d--) start[real(Math.floor(code / POSTS ** (d - 1)) % POSTS)]!.push(d);
   return { start, solution: route.map((m) => ({ from: real(m.from), to: real(m.to) })) };
 }
 
-const ORDERS = [
+export const SCATTER_ORDERS = [
   [1, 2, 3],
   [1, 3, 2],
   [2, 1, 3],
@@ -115,9 +115,9 @@ export function generateTowerScatter(level: TowerScatterLevel, timeLimitMs: numb
     if (!codes.length) throw new Error(`Hanoi: no ${level.discs}-ring start in ${level.minMoves.join("–")}`);
     code = codes[Math.floor(Math.random() * codes.length)]!;
     minMoves = scatterTable(level.discs)[code]!;
-    route = downhill(code, level.discs);
+    route = scatterDownhill(code, level.discs);
     // The table's own frame already covers every arrangement of the plain posts.
-    order = ORDERS[0];
+    order = SCATTER_ORDERS[0];
   } else {
     const pool = TOWER_SCATTER_EXPERT.filter((e) => {
       const m = Number(e.split(":")[1]);
@@ -127,9 +127,9 @@ export function generateTowerScatter(level: TowerScatterLevel, timeLimitMs: numb
     code = entry.code;
     minMoves = entry.minMoves;
     route = entry.route;
-    order = ORDERS[Math.floor(Math.random() * ORDERS.length)]!;
+    order = SCATTER_ORDERS[Math.floor(Math.random() * SCATTER_ORDERS.length)]!;
   }
-  const { start, solution } = toReal(code, level.discs, route, targetPeg, order);
+  const { start, solution } = scatterOntoPosts(code, level.discs, route, targetPeg, order);
   return {
     type: "tower",
     discs: level.discs,

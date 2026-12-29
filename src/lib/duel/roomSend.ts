@@ -10,6 +10,9 @@
  * never retried: only a send that threw. The server keeps the first answer it stores, so a retry
  * of an answer that did land (its reply lost) changes nothing.
  *
+ * One reply is not an ending (27 Dec 2026, a match dealt with the fair-play rule, fairRule.ts): "that run isn't over yet",
+ * with the ms left, comes back from the transport as a RunNotOverError, and the same answer goes again once they have passed.
+ *
  * Pure and clock-free (the caller passes "now"), so room-send-check drives it with a failing send.
  */
 
@@ -17,6 +20,17 @@ import type { SubmitExtra } from "./grade";
 
 /** Waits before each retry, ms (the last repeats); the round's answer is given up only when the round closes. */
 export const ROOM_SEND_RETRY_MS = [400, 800, 1600, 3200, 5000, 5000] as const;
+
+/** The server hasn't seen the arcade run's own length pass yet: the answer is right, only early. */
+export class RunNotOverError extends Error {
+  constructor(readonly waitMs: number) {
+    super("run not over yet");
+    this.name = "RunNotOverError";
+  }
+}
+
+/** Added to that wait, so the next send isn't a hair early. */
+const RUN_NOT_OVER_SLACK_MS = 100;
 
 export interface RoomSendPayload {
   duelId: string;
@@ -43,6 +57,9 @@ export function createRoomSender(transport: (payload: RoomSendPayload) => Promis
   let current: { key: string; payload: RoomSendPayload; status: Status; attempts: number; retryAt: number } | null =
     null;
 
+  /** The latest "now" the caller gave (it ticks while a send is out). */
+  let lastNow = 0;
+
   const attempt = (key: string, now: number) => {
     const entry = current;
     if (!entry || entry.key !== key) return;
@@ -53,8 +70,14 @@ export function createRoomSender(transport: (payload: RoomSendPayload) => Promis
       () => {
         if (current === entry) entry.status = "landed";
       },
-      () => {
+      (error: unknown) => {
         if (current !== entry) return;
+        if (error instanceof RunNotOverError) {
+          // From now, not from when it was sent: the server measured what is left as it answered.
+          entry.status = "waiting";
+          entry.retryAt = lastNow + error.waitMs + RUN_NOT_OVER_SLACK_MS;
+          return;
+        }
         const wait = ROOM_SEND_RETRY_MS[Math.min(entry.attempts, ROOM_SEND_RETRY_MS.length) - 1]!;
         entry.status = "waiting";
         entry.retryAt = startedAt + wait;
@@ -68,11 +91,13 @@ export function createRoomSender(transport: (payload: RoomSendPayload) => Promis
     },
     send(key, payload, now) {
       if (current?.key === key && current.status !== "idle") return false;
+      lastNow = now;
       current = { key, payload, status: "idle", attempts: 0, retryAt: 0 };
       attempt(key, now);
       return true;
     },
     tick(key, now, open) {
+      lastNow = now;
       const entry = current;
       if (!entry || entry.key !== key || entry.status !== "waiting") return;
       if (!open) {

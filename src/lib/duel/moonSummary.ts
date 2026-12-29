@@ -19,6 +19,7 @@ import {
   NINJA_RUN_TICKS,
   type MoonState,
 } from "@/lib/arcade/ricochetNinja";
+import { moonAnyGameFor } from "@/lib/arcade/moonRace";
 import { decodeMoonRun } from "./ricochet";
 
 /** The route is sampled every this many ticks. */
@@ -44,11 +45,13 @@ export interface MoonSummary {
   rideTotal: number;
   scrollTotal: number;
   fullM: number;
+  /** The race (ricoRev 9): the tick the summit was reached, 0 short of it. Absent before. */
+  finishTick?: number;
 }
 
 export function moonRunSummary(seed: number, raw: string, rev?: number | null, level?: unknown): MoonSummary {
   // (ricoRev 4's levels: the stored level's tower and rules, as replayMoonRun.)
-  const game = moonGameFor(rev ?? MOON_REV, level);
+  const game = moonAnyGameFor(rev ?? MOON_REV, level) as unknown as ReturnType<typeof moonGameFor>;
   const run = decodeMoonRun(raw);
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, NINJA_RUN_TICKS) : 0;
   const lastTick = endTick > 0 && endTick < NINJA_RUN_TICKS ? endTick : NINJA_RUN_TICKS;
@@ -100,5 +103,6 @@ export function moonRunSummary(seed: number, raw: string, rev?: number | null, l
     rideTotal: moonSkyCount(state),
     scrollTotal: MOON_SCROLLS,
     fullM: moonFullM(state),
+    ...(state.race ? { finishTick: state.ended === 2 ? state.tick : 0 } : {}),
   };
 }

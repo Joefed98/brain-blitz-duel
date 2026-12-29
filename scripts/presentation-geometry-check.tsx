@@ -25,10 +25,40 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   minigolf: "minigolf", pool: "pool", curling: "curling", blockfall: "blockfall", alleyroll: "alleyroll", ricochet: "ricochet", bastion: "bastion",
   downhill: "downhill",
   slipstream: "slipstream",
+  outpost: "outpost",
+  // Changed 24 Dec 2026 (Joe's standing rule): the nine games given their own arena scene since the September to December builds;
+  // before: missing here, so the check stopped at the first of them. Asserted the same way as the rest.
+  landing: "landing", puckrush: "puckrush", vertigo: "vertigo", goldrush: "goldrush", touchdown: "touchdown", divide: "divide",
+  storm: "storm", chargebank: "chargebank", circuit: "circuit",
+  // 27 Dec 2026 (follows from adding the games).
+  fragile: "fragile", bringdown: "bringdown",
+  onematch: "onematch", tightfit: "tightfit",
+  onebolt: "onebolt", hitme: "hitme",
+  pastlives: "pastlives", sender: "sender",
+  swallow: "swallow", flail: "flail",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
+  landing: "the night field runs on past the airfield",
+  onematch: "the steel deck runs on past the board",
+  tightfit: "the tunnel and its sky run on past the walls",
+  puckrush: "the arena floor runs on below the table",
+  vertigo: "the dusk sky and the sea of cloud run on past the course",
+  goldrush: "the bedrock and the night run on past the cave",
+  touchdown: "the world fills its slot; the ground's strata run on under the controls",
+  fragile: "the world fills its slot; the ice hall and the crates run on past it",
+  bringdown: "the world fills its slot; the dusk city runs on past it",
+  divide: "the board's night and ghost circuitry run on past its frame",
+  onebolt: "the hall's deck and its cables run on past the hall",
+  hitme: "the card table runs on to the screen's edges",
+  storm: "its own scene, painted past the world (stormScene)",
+  pastlives: "the deck runs on past the world, darker (pastScene)",
+  sender: "the sky, the skyline and the ground run on past the world (senderScene)",
+  chargebank: "its own scene, painted past the world (chargeBankScene)",
+  circuit: "its own scene, painted past the world (circuitScene)",
+  swallow: "the starfield and its nebula run on past the view (swallowScene)",
+  flail: "the nebula runs on past the arena (flailScene)",
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
-  tilt: "the board's oak runs on to the screen's edges, settling darker (no rim)",
+  tilt: "the walnut bench under the table runs on to the screen's edges, darker away from the pad's light (older stamps: the board's wood)",
   whack: "the meadow below the 4x4 field starts in the field's green, then soft tufts, a few faded flowers and small stones on a faint band of soil (static); the field centred, the meadow above it too",
   tendrop: "a sill closing the columns, then the frame's rails and a shaded backing to a foot rail",
   bullseye: "the counter's front, a kick board and the fairground floor",
@@ -75,6 +105,7 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   bastion: "the dusk sky, the field and the stone wall carried out to the sides, the wall settling darker below",
   downhill: "the piste's snow, its fences and the mountain beyond run on below and beside the world; with 3D on, the 3D frame's own edge carried out",
   slipstream: "the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out",
+  outpost: "the valley's meadow runs on to the foot of the screen; on a computer the river and the roads run on to its sides",
 };
 
 // Markup and analytic geometry only: no browser and no simulated layout engine.
@@ -137,6 +168,14 @@ for (const [width, height] of [[390, 700], [375, 667]]) {
       : renderToStaticMarkup(<miniSudokuPuzzle.Reveal puzzle={sudoku} myAnswer={null} myCorrect={false} myReactionAvgMs={null} timeLimitMs={90000} />);
     // The reveal shows two boards, Solution and Yours (the Logic overhaul's reveal, 15 Nov 2026); each is checked.
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul).
+    // Changed 24 Dec 2026 (Joe's standing rule): the intro's example is Killer Sudoku's board since 14 Dec 2026 (its box edges are one line drawing);
+    // an unstamped board, live and on the reveal, keeps the cells' own borders. Before: .sudoku-grid in all three.
+    if (phase === "intro") {
+      assert.equal(root.querySelectorAll(".killer-board > .killer-cell").length, 36);
+      assert.equal(root.querySelector(".killer-box-line")?.getAttribute("d"), "M300 0V600M0 200H600M0 400H600");
+      checks++;
+      continue;
+    }
     const grids = [...root.querySelectorAll(".sudoku-grid")];
     assert.equal(grids.length, phase === "reveal" ? 2 : 1);
     for (const grid of grids) {
@@ -297,7 +336,8 @@ assert.match(shell, /\{tabs && !gameScreen \? <AppHeader title=\{title\} action=
 // The live "finished" ping (17 Oct 2026) is laid over the header's left half (relative, the ping absolute), never in its flow.
 assert.match(shell, /<div data-header-left className="game-frame-left">[\s\S]*?\{ping\}\s*<\/div>/, "the ping lies over the left half");
 assert.match(frameCss, /\.game-frame-left \{\s*position: relative;/, "the left half holds the ping");
-assert.match(shell, /useStandaloneShortfall\(arcadePlay && constrained\);/, "the play screen measures an iOS home-screen app's shortfall");
+// Changed 24 Dec 2026 (Joe's standing rule): never inside a still picture of a stage; before: (arcadePlay && constrained).
+assert.match(shell, /useStandaloneShortfall\(arcadePlay && constrained && !still\);/, "the play screen measures an iOS home-screen app's shortfall");
 assert.match(shell, /\(navigator as Navigator & \{ standalone\?: boolean \}\)\.standalone !== true\) return null;/, "only in an iOS home-screen app");
 assert.match(shell, /shortfall\.px = geometry && shortfall\.screen > 0 \? Math\.round\(geometry\.inset\) : 0;/, "the growth is the top inset, capped by the screen's height (18 Oct 2026)");
 assert.match(shell, /setRootVar\("--standalone-screen", want \? `\$\{shortfall\.screen\}px` : ""\);/, "the screen's height caps the grown play screen");
@@ -330,7 +370,9 @@ const ABOVE: Record<string, number> = {
 // Orbit: none since 27 Oct 2026 (orbitRev 12's SET CHECKPOINT sits in the world's reserved top-right corner; its 450 x 862
 // view reaches the bottom; play-control-clearance-check proves the corner).
 // Ball Tracker: none since 3 Nov 2026 (its 28px status line became the 36px HUD strip above the box, ABOVE).
-const BELOW: Record<string, number> = { burst: 8 + 76, inkbridge: 8 + 48, bintoss: 72, stroop: 8 + 52 };
+// Changed 24 Dec 2026 (Joe's standing rule): the signed Rainbow Bridge draws its buttons in the picture and Swish has no cancel
+// strip, so neither takes height below its slot (room-practice-parity-check). Before: inkbridge: 8 + 48, bintoss: 72.
+const BELOW: Record<string, number> = { burst: 8 + 76, stroop: 8 + 52 };
 const BELOW_CONTROLS: Record<string, string> = {
   burst: "Fission's two 76px arrows", inkbridge: "Rainbow Bridge's Undo / Reset / Release / Drop again (48px)", orbit: "Orbit's SET CHECKPOINT (44px row)",
   bintoss: "Swish's cancel strip (72px)", stroop: "Mixed Signals' arrows (44px) and joystick (52px), top-aligned",

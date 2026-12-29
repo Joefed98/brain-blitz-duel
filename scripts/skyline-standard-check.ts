@@ -35,6 +35,10 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeSubmission } from "../src/lib/duel/grade";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { fnv, SKYLINE_LEGACY_REVS, type SkylineLegacyRun } from "./skyline-standard-legacy";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
 
 let checks = 0;
 const failures: string[] = [];

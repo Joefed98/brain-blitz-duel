@@ -1,5 +1,7 @@
 import { drawFleet } from "./wavefrontRetro.renderer";
+import { drawSignedFleet } from "./wavefrontSigned.renderer";
 import { WAV_REV_RETRO } from "./wavefront";
+import { WAV_REV_FLEET } from "./wavefrontFleet";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import type { Level } from "@/lib/levels/levels";
 import { drawStarLayers } from "./retroSpace.renderer";
@@ -68,6 +70,7 @@ import {
 } from "./wavefront";
 import { artHash, reducedMotion } from "./art.renderer";
 import { retroHud, type RetroHudItem } from "./retro.renderer";
+import { noteHud } from "./hudPlacement";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 
@@ -1153,7 +1156,12 @@ const motion = { tick: -1, shipX: 0, movedTick: -100 };
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawWavefrontArt(ctx: CanvasRenderingContext2D, state: WavState, size: CanvasSize): void {
-  if (state.retro) return drawFleet(ctx,state,size);
+  if (state.fleet) return drawSignedFleet(ctx, state, size);
+  if (state.retro) {
+    noteHud({ label: "Wave", value: state.boss?.mid ? "Gunship" : state.boss ? "Mothership" : `${Math.max(1, state.wave)} of ${wavWaves(state)}`, main: true });
+    noteHud({ label: "Lives", value: String(state.lives) });
+    return drawFleet(ctx,state,size);
+  }
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
   withRetroTextFloor(WAV_WORLD_W, wavWorldH(state), () => arcadeFx(ctx, wavefrontFxFor(state), state, () => drawWavefrontArtWorld(ctx, state, size), size));
 }
@@ -1362,7 +1370,7 @@ const wavefrontArtGameWide = new Map<string, typeof wavefrontArtGame>();
 export function wavefrontArtGameFor(rev?: number | null, level?: Level | null): typeof wavefrontArtGame {
   // wavRev 16 (the wider formation): drawn by the same art (every ship from the state's own boxes).
   // wavRev 17 (Overcharge, stage 12 O1): wavRev 16 drawn as it is, the window's edge from the shared feel layer.
-  if (rev === WAV_REV_RETRO) return { ...wavefrontGameFor(rev, level), draw: drawWavefrontArt };
+  if (rev === WAV_REV_RETRO || rev === WAV_REV_FLEET) return { ...wavefrontGameFor(rev, level), draw: drawWavefrontArt };
   if (rev === WAV_REV_OVERCHARGE) {
     const key = `oc:${level ?? "normal"}`;
     let game = wavefrontArtGameWide.get(key);

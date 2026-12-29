@@ -1,0 +1,152 @@
+/* Outpost's tray and upgrade bubble (outpostTray.tsx), over the foot of the valley. */
+.op-tray {
+  position: absolute;
+  inset: auto 0 0;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 430px;
+  height: 58px;
+  padding-inline: min(10px, 2.4vw);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  pointer-events: none;
+  font-family: Archivo, sans-serif;
+  color: #fff;
+}
+.op-tray > button {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.op-tray__coins {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: min(64px, 17vw);
+  height: 36px;
+  padding-inline: 7px;
+  border-radius: 16px;
+  border: 1.2px solid rgb(150 150 118 / 0.6);
+  background: rgb(24 34 26 / 0.93);
+  color: #f8e2ae;
+  font-size: 15.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.op-tray__tower {
+  position: relative;
+  width: min(55px, 14.8vw);
+  height: 57px;
+  border-radius: 25px;
+  border: 1.6px solid var(--rim);
+  background: linear-gradient(180deg, #24322a, #161f1a);
+  box-shadow: 0 2px 5px rgb(8 18 8 / 0.45);
+}
+.op-tray__tower[data-kind="0"] { --rim: #d9ae3c; }
+.op-tray__tower[data-kind="1"] { --rim: #3fc6de; }
+.op-tray__tower[data-kind="2"] { --rim: #d97a34; }
+.op-tray__tower[data-short] > * { opacity: 0.72; }
+.op-tray__tower[data-ready] {
+  border-color: #fff3c4;
+  box-shadow: 0 0 0 2.5px var(--rim), 0 0 13px 3px var(--rim);
+}
+.op-tray__pic {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+  translate: -50% 0;
+}
+.op-tray__tower > span {
+  position: absolute;
+  inset: auto 0 2.5px;
+  color: #f8e2ae;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 16px;
+  text-shadow: 0 1px 2px #0b140d, 0 0 3px #0b140d;
+}
+.op-tray__send {
+  flex: 0 1 108px;
+  min-width: 86px;
+  height: 46px;
+  padding: 0 6px;
+  border-radius: 17px;
+  border: 1px solid #ffe9a6;
+  background: linear-gradient(180deg, #fff0a6, #f6c04a 55%, #dd9430);
+  box-shadow: inset 0 -3px 0 rgb(150 84 14 / 0.45), 0 2px 5px rgb(8 18 8 / 0.45);
+  color: #2a1e0a;
+  font-size: 15px;
+  font-stretch: 108%;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.op-tray__send:disabled {
+  border-color: #dcc684;
+  background: linear-gradient(180deg, #e0ca7c, #dcae4e 55%, #c98f38);
+  color: #664c18;
+}
+/* The run is over: the towers stay lit in the finish and Send early rests, as signed. */
+.op-tray[data-over] .op-tray__tower[data-short] > * { opacity: 1; }
+.op-tray > button:not(:disabled):active { translate: 0 1px; }
+.op-tray > button:focus-visible,
+.op-paths > button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.op-paths {
+  position: absolute;
+  display: flex;
+  gap: 4px;
+}
+.op-paths > button {
+  flex: 1 1 0;
+  height: 52px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  border: 1.6px solid #e8c98c;
+  background: linear-gradient(180deg, #2f3f33, #16211b);
+  box-shadow: 0 3px 8px rgb(8 18 8 / 0.5);
+  color: #fff;
+  font-family: Archivo, sans-serif;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 15px;
+  touch-action: manipulation;
+}
+.op-paths > button:disabled { border-color: #7d7560; color: #a9ab9c; }
+.op-paths > button:disabled > svg { opacity: 0.5; }
+/* The bubble's point, down to its tower (or up, for a tower near the top). */
+.op-paths::after {
+  content: "";
+  position: absolute;
+  left: var(--tail);
+  top: 100%;
+  translate: -50% -1px;
+  border: 8px solid transparent;
+  border-top-color: #e8c98c;
+  border-bottom: 0;
+}
+.op-paths[data-under]::after {
+  top: auto;
+  bottom: 100%;
+  translate: -50% 1px;
+  border: 8px solid transparent;
+  border-bottom-color: #e8c98c;
+  border-top: 0;
+}
+/* A computer's key cap sits on the button's corner: the words keep clear of it. */
+@media (min-width: 900px) {
+  .op-tray__send { padding-top: 10px; }
+}

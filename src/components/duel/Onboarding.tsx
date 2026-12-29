@@ -21,7 +21,7 @@ interface Panel {
 const PANELS: Panel[] = [
   {
     title: "Quick games. Real rivals.",
-    body: "Puzzles and arcade games, two minutes each, against friends.",
+    body: "Puzzles and arcade games, two minutes at most, against friends.",
     art: <KitArt name="games" />,
   },
   {
@@ -32,7 +32,7 @@ const PANELS: Panel[] = [
   {
     title: "Score big, win the room.",
     // The top is the games' own maximums (roundMax.ts): "Every game" while they all share it.
-    body: `${topRoundMax().shared ? "Every game scores" : "Games score"} up to ${topRoundMax().top}. Most points wins the room.`,
+    body: `${topRoundMax().shared ? "Every game scores" : "Games score"} up to ${topRoundMax().top}. Place high each round to win the room.`,
     art: <KitArt name="trophy" />,
   },
 ];

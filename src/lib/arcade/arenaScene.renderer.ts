@@ -47,6 +47,21 @@ export interface ArenaAmbient {
   /** Where it moves: the band below the world (full width) or the whole screen. */
   region: "below" | "all";
   draw: (ctx: CanvasRenderingContext2D, view: ArenaSceneView, t: number, still: boolean) => void;
+  /**
+   * True while the world's own frames repaint this layer (Apex, Downhill, Slipstream: the world's view carried on past
+   * its box). The slot then only sizes it and hands it over, once a size: its own timed repaint would paint the same
+   * picture a second time (the frame rate pass, 24 Dec 2026).
+   */
+  kept?: () => boolean;
+}
+
+/**
+ * True when only the strip under the world shows round it, as on every phone held upright: nothing past its sides or
+ * its top. A world's view carried on past its box then paints that strip alone, not the whole screen again.
+ */
+export function onlyBelowShows(view: ArenaSceneView, worldW: number): boolean {
+  const hair = 0.25 / view.scale;
+  return view.left > -hair && view.right < worldW + hair && Math.max(view.top, view.boxTop ?? 0) > -hair;
 }
 
 /**
@@ -113,6 +128,9 @@ export const ARENA_SCENE_GAMES = [
   "slipstream",
   // Landing Lights (Attention, 18 Dec 2026): the night field runs on past the airfield (landing.renderer.ts).
   "landing",
+  // One Match and Tight Fit (Dec 2026): the deck and the tunnel run on past the world (onematch.renderer.ts, tightfit.renderer.ts).
+  "onematch",
+  "tightfit",
   // Puck Rush (18 Dec 2026): the arena floor runs on below the table (puckrush.renderer.ts prArenaScene).
   "puckrush",
   // Vertigo (18 Dec 2026): the dusk sky and the sea of cloud run on past the course (vertigoScene.renderer.ts).
@@ -121,13 +139,27 @@ export const ARENA_SCENE_GAMES = [
   "goldrush",
   // Touchdown (Dec 2026): the world fills its slot; the ground's strata run on under the controls (touchdown.renderer.ts).
   "touchdown",
+  // Fragile and Bring It Down (27 Dec 2026): each world fills its slot, the hall and the city running on past it.
+  "fragile",
+  "bringdown",
+  // Past Lives and Return to Sender (27 Dec 2026): the deck, and the sky and ground, run on past the world.
+  "pastlives",
+  "sender",
+  // Swallow the Sun and Flail (Dec 2026): each fills its slot; the sky runs on past it (swallow.renderer.ts, flail.renderer.ts).
+  "swallow",
+  "flail",
   // The Divide (Joulz, 19 Dec 2026): the board's night and ghost circuitry run on past its frame (divide.renderer.ts).
   "divide",
+  // One Bolt and Hit Me (27 Dec 2026): the hall's deck and the card table run on past the world.
+  "onebolt",
+  "hitme",
   // Wave C (Dec 2026): each paints its own scene past the world (stormScene, chargeBankScene, circuitScene), so each is listed
   // (arcade-play-check: "arena scene on a game not in ARENA_SCENE_GAMES").
   "storm",
   "chargebank",
   "circuit",
+  // Outpost (outpostRev 2, Dec 2026): the valley's grass, river and roads run on past the field (outpostValley.renderer.ts).
+  "outpost",
 ] as const;
 
 /**

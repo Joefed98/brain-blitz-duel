@@ -12,9 +12,11 @@
  */
 import type { PlayerRatings, RatedGame, RatedMatchOutcome, RatedMatchResult, RatedPool } from "@/lib/data/ratings";
 import { RATED_CATEGORIES, type RatedCategory } from "@/lib/data/ratings";
-import { arcadeGroupOf, isRegisteredType } from "@/lib/duel/arcadeGroups";
+import { roomGroupOf, isRegisteredType } from "@/lib/duel/arcadeGroups";
 import { puzzleDef } from "@/lib/duel/catalogue";
 import type { Db } from "@/lib/data/db.server";
+import type { PlaceFact } from "@/lib/duel/placeRule";
+import type { LiveVerdict } from "@/lib/duel/roundRank";
 import type { PuzzleType } from "@/lib/duel/types";
 
 import { FORMAT_GAMES, singlePickOf, type RatedChoice, type RatedFormat, type RatedGameMode, type RecordedSource, type Side } from "./matchmaking";
@@ -38,6 +40,10 @@ export interface SettledPlayer {
   timesMs: number[];
   /** The server's stored grade `extra` in each game (null for no stored result): W3a's gradeExtras. */
   extras: (Record<string, unknown> | null)[];
+  /** 4 and 8 players, when a game was live: how each game's own match ended for them (the phone's places need it). */
+  matches?: (LiveVerdict | null)[];
+  /** 4 and 8 players on games dealt with the placing rule: each game's placing fact (duel/placeRule.ts), for the phones. */
+  places?: (PlaceFact | null)[];
   gamesWon: number;
   total: number;
 }
@@ -54,7 +60,10 @@ export interface RatedSettlement {
   players: SettledPlayer[];
   /** Each game: its type, its dealt version (gameVersionOf) and its winner (a: slot 1; b: slot 2 or the recorded run). */
   games: { type: string; signature: string; winner: Side }[];
+  /** Who won, as it is rated: level on games won is a draw. (A match from before 26 Dec 2026 broke it on points here.) */
   winner: Side;
+  /** Level on games won: who the points, then the time used, put ahead. Shown, never rated. */
+  tiebreak?: Side;
   /** A recorded match: the run played against. */
   recorded: {
     ownerId: string;
@@ -138,7 +147,7 @@ export function poolAndCategory(type: string): { pool: RatedPool; category: Rate
   } catch {
     return null;
   }
-  const category = def.category === "arcade" ? arcadeGroupOf(type as PuzzleType) : def.category;
+  const category = def.category === "arcade" ? roomGroupOf(type as PuzzleType) : def.category;
   if (!category || !(RATED_CATEGORIES as readonly string[]).includes(category)) return null;
   return { pool: def.category === "arcade" ? "arcade" : "puzzles", category: category as RatedCategory };
 }

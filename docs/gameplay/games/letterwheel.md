@@ -28,11 +28,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show the number of other unsolved slots crossed on selection. A five-letter answer with three crossings can open three fresh clues. Show rivals’ completed slots only.
+**Agreed** · Selecting a slot lights its squares; no count of crossed slots is shown. A five-letter answer with three crossings can open three fresh clues. Show rivals’ completed slots only.
 
 ## Controls
 
-**Trial** · 100 seconds on Normal. Trace the wheel with a finger or mouse, or select letters and submit. Cancel off the wheel.
+**Trial** · 100 seconds on Normal. Trace the wheel with a finger or mouse, or tap letters and then the middle of the wheel to send them. Lift off the wheel to cancel a trace; × clears tapped letters.
 
 ## Levels
 

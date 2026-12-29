@@ -109,7 +109,8 @@ export const MOMENT_CUES: readonly MomentCue[] = [
   row("flip", "star-trail", "flip.trailDone", ["flip.trailStar"]),
   row("flip", "double-flip", "flip.doubleFlip", ["combo"]),
   row("flip", "checkpoint", "flip.checkpointPassed"),
-  row("flip", "saved", "flip.crashSaved"),
+  // The cave (flipRev 16 on) loses the gate at a crash: nothing was saved, and the crash has its own sound.
+  row("flip", "saved", "flip.crashSaved", [], undefined, (s) => !s["cave"]),
   row("flip", "speed-zone", "flip.speedZone"),
   row("flip", "sweet-spot", "flip.sweetLanding"),
   row("swing", "distance", "swing.distanceStreak"),

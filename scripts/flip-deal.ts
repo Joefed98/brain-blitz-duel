@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { FLIP_REV_DEAL, FLIP_REV_GRACE, flipSweetsTaken, FLIP_V13_SWEETS_FULL, FLIP_V11_DOUBLES, FLIP_V11_STREAK_FULL, type FlipState } from "../src/lib/arcade/flip";
 import { replayFlipRun } from "../src/lib/duel/flip";
-import { flipTakesAll } from "./arcade-standard/flip";
+import { flipTakesAll } from "./arcade-standard-archive/flip";
 import { encodeFlipLog, FLIP_WITNESS_FIXTURE, type FlipWitness } from "./flip-x200-record";
 import { flipTap } from "./flip-x200-plan";
 

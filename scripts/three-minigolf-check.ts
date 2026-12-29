@@ -14,7 +14,7 @@
  *        boxes (the view's source: radius r, the box's own width and depth, the pad's own radius).
  *  2. Observe only (rule 1): the cameras read a state and never write it (byte-identical before and after), and the
  *     view's source never assigns to the state it is given.
- *  3. The switch and loading: Crazy Golf's view is a dynamic import from the engine's gate, off by default
+ *  3. The switch and loading: Crazy Golf's view is a dynamic import from the engine's gate, on for everyone
  *     (THREE_ENGINE_GAMES), drawn for golfRev 5 only (older stamps keep the 2D renderer), the layout module never
  *     imports three.js, and three.js is imported only under src/lib/three/.
  *  4. The ball is never hidden (Joe's review of #764): on every aiming state of the proven runs (Putt and Chip aim from
@@ -295,7 +295,7 @@ ok(aimWorst3d < 0 && aimWorst2d < 0, `the ball's foot stays above the tip's top 
 // ---------------------------------------------------------------- 3. the switch and loading
 {
   ok(typeof THREE_VIEWS["minigolf"] === "function" && /minigolf: \(\) => import\("@\/lib\/three\/games\/minigolf3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "Crazy Golf's view is a dynamic import from the engine's gate");
-  ok(!THREE_ENGINE_GAMES.includes("minigolf"), "Crazy Golf's 3D is off by default (THREE_ENGINE_GAMES)");
+  ok(THREE_ENGINE_GAMES.includes("minigolf"), "Crazy Golf's 3D is on for everyone (THREE_ENGINE_GAMES, Joe, 24 Dec 2026)");
   const layout = readFileSync("src/lib/three/games/minigolf3dLayout.ts", "utf8");
   ok(!/from "three/.test(layout), "the layout module never imports three.js");
   const stage = readFileSync("src/puzzles/minigolf.tsx", "utf8");

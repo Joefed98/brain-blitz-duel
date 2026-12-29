@@ -19,6 +19,9 @@
 import type { PuzzleType } from "../src/lib/duel/types";
 import type { Level } from "../src/lib/levels/levels";
 import { reportLevel } from "./cards-levels-tune";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// 22 Dec 2026 (docs/gameplay/): written for the stamps before Five Hands' draft (fiveHandsRev 5; fivehands-draft-check proves it).
+setDealPin("fivehandsPreDraft", true); setDealPin("freecellPreCosts", true); setDealPin("tripeaksPrePark", true); setDealPin("mahjongPreBridges", true);
 
 export const ORDER_DEALS = 24;
 export const ORDER_STEP = 5;

@@ -56,7 +56,7 @@ secret. When it finishes it prints one table and saves it, so you can paste it t
 
 Run it for a pull request that changes **migrations**, or the logic of **accounts, ratings, payments or scoring**.
 The fast checks (the **Checks** workflow) are not affected by the lock on your side: the captain knows how those are
-run. The full browser suite is the slow one: 41 jobs of headless Chromium.
+run. The full browser suite is the slow one: 46 shards of headless Chromium.
 
 ## What you need (one time)
 
@@ -145,7 +145,23 @@ Nothing else is ever re-run: a check that failed, or that timed out after printi
 table says which checks were re-run and what the re-run gave ("timed out first (5.0 min), re-run alone: pass"). A check
 that fails again on its re-run stays failed.
 
+## Carrying on after a crash or a restart
+
+*Added 24 Dec 2026.* Every shard that passes is written down at once, for the exact commit it ran on
+(`~/.joulz/full-suite/<commit>/passed/<shard>.quick.json`). If the run stops (window closed, WSL out of memory, power cut),
+**give the same command again**: the shards that already passed on that commit are not run again, the run goes on with the
+one that was cut short, and the table shows the carried-over ones with the time they passed. A crash costs one shard, not
+the night.
+
+* It counts only for the **same commit**, the same depth (quick or `--full`) and exactly the same checks in the shard.
+  One new commit on the branch and everything runs again: a pass is a pass for that commit only.
+* Only a shard whose checks **all** passed is kept. A failed or timed-out one runs again, whole.
+* `--fresh` runs every shard, whatever passed before.
+* When nothing is left to run, the command prints the full table and `FULL SUITE PASSED at <commit>` in a few seconds.
+
 ## Known failures (pre-existing; not caused by the runner)
+
+*24 Dec 2026: the list found on `096165ac` is in `docs/checks/suite-speed-dec24.md`.*
 
 *Recorded 1 Dec 2026, for the merge captain's reading of Wednesday's run.* These two checks fail on the base commit
 `e295fed3` itself, with and without the small-machine settings and with the same numbers each time, so a `FAILED:` line
@@ -176,6 +192,8 @@ A shard with only these two failing is not a reason to re-run it: the standing r
 | Option | What it does |
 | --- | --- |
 | `--dry-run` | Lists the shards and checks that would run. Installs and runs nothing. |
+| `--fresh` | Runs every shard again, also the ones that already passed on this commit ("Carrying on after a crash"). |
+| `--page-jobs N` | How many of the **page shards** (`play-theme-*`, `play-nowrap-*`, `play-page-*`: every check in them draws the bundled test page) run at once. They need no dev server and little memory, so the default is higher than `--jobs`: one per 2 cores and per 1.25 GB (after 1 GB kept free), at most 8. |
 | `--jobs N` | How many shards run at once. The default is chosen from the computer's cores and memory (one per 2 cores and 4 GB). More is faster but may fail the frame-rate checks from load. |
 | `--only play5,play6` | Runs only those shards (to re-try one that failed). The result then says SUBSET, never FULL SUITE. |
 | `--full` | Full depth for the slow checks, as the workflow's manual "full" box (much slower). |
@@ -201,8 +219,8 @@ Linux can use. **That is the number that counts, not your PC's RAM**: WSL by def
 
 | Linux sees | `--jobs` | Roughly |
 | --- | --- | --- |
-| 4 cores, 8 GB | 2 | about 5 to 6 hours for everything |
-| 8 cores, 16 GB | 4 | about 3 hours |
+| 4 cores, 8 GB | 2 | about 7 hours for everything |
+| 8 cores, 16 GB | 4 | about 3.5 hours |
 | 12 cores, 32 GB | 6 | about 2 hours |
 | 16 cores, 32 GB | 8 | about 1.5 hours (the most it will run) |
 
@@ -279,6 +297,7 @@ heap limit and the guard saved it.
 | `JOULZ_VITE_GUARD=off` | No guard and no lean config (the heap limit still applies). `on` forces them on a big machine. The default, `auto`, is on under 12 GB. |
 | `JOULZ_VITE_LEAN=off` | Keep the import-protection plugins, with the rest of the guard. |
 | `JOULZ_TIMEOUT_SCALE=2` | Factor on run-checks' default 300 s limit per check (checks with their own limit keep it). Default: 2 under 12 GB, 1 otherwise. |
+| `JOULZ_SHARE_SERVERS=off` | Every check starts its own server, as before 24 Dec 2026. |
 | `JOULZ_VITE_RESTARTS=6` | Restarts the guard allows one server. |
 | `JOULZ_VITE_WARM_GAME=off` | Game whose intro warms each server (default `wordsmith`); `off` = no warm-up. |
 | `JOULZ_VITE_WARM_S=420` | The most seconds a warm-up may take; after that the check is let in cold. |
@@ -287,6 +306,21 @@ heap limit and the guard saved it.
 `C:\Users\<you>\.wslconfig` put `[wsl2]`, `memory=8GB` and `swap=8GB`, then `wsl --shutdown` in PowerShell and open
 Ubuntu again. Swap is a safety net (a server that spills into it gets slow, and the checks' own timeouts then apply), not
 a plan. Only one shard runs at a time on a machine this size (`--jobs 1`, which the script chooses itself).
+
+## What the checks of a shard share
+
+*Added 24 Dec 2026; the measurements are in `docs/checks/suite-speed-dec24.md`.* A shard now runs under
+`scripts/full-suite-local/share.ts`, which starts these at most once and hands them to the shard's checks:
+
+| Shared | For | How it stays the same check |
+| --- | --- | --- |
+| **One dev server of the app** (`npx vite dev`) | the checks that start a plain one (`bottom-clearance-check`, `arcade-play-check` and so on) | The check's own command, port and stop work as before; its connections go to the shard's server. A check that starts its server with other settings (its own database, for one) always gets its own. |
+| **One bundled copy of the test page** (`scripts/safe-area-harness.tsx`) | the checks on the list `SHARED_HARNESS` in `scripts/harness-bundle.ts`, each proved there first | The same source, stubs, development React and CSS (rule for rule, in the same order), built once per commit instead of being served as 2,000 separate files on every page load. |
+
+Every check still launches **its own Chromium** and opens its own clean contexts, as it always did, so no page, storage or
+cookie passes from one check to another. A production build inside a check (`standard-live-check`, `crash-reporting-live-check`)
+runs with fewer threads and a 1.5 GB heap on a small machine (`JOULZ_BUILD_HEAP_MB` sets it): the same files, 3.3 GB instead of
+4.5. A check that fails in a shard is never re-run on a shared server: the standing re-run uses the check's own. `JOULZ_SHARE_SERVERS=off` turns all sharing off. CI never uses it.
 
 **To try a small machine on a bigger one**: run the script under any memory cgroup limit (a container started with
 `--memory=6g --memory-swap=6g`, or `systemd-run --scope -p MemoryMax=6G -p MemorySwapMax=0` on a systemd Linux). The script
@@ -315,7 +349,7 @@ one. If it fails, the table names the checks, and the captain decides which PR t
 
 On the "Private network for each shard" step the script tests that it can give each shard its own network. If it can't,
 it prints `not available here: <the reason>`, runs **one shard at a time** and carries on. That is safe, only slow
-(about 11 hours for everything, so use `--only` for the shards that matter, or start it overnight). To get the faster
+(about 10 to 13 hours for everything, so use `--only` for the shards that matter, or start it overnight). To get the faster
 parallel run, go through these in order, running the script again after each:
 
 1. **`ip` or `unshare` missing**: the script's first sudo line (`sudo apt-get update && sudo apt-get install -y …`)
@@ -365,21 +399,20 @@ I could not try these on a WSL machine, so if one of them doesn't clear the mess
 | Several things timed out and the computer was slow | Run with fewer at once: `--jobs 1` (see "Choosing `--jobs`"). |
 | `Target crashed`, then `ERR_CONNECTION_REFUSED` for every game of a check | The check's dev server was killed (memory). See "Small machines". Look in `~/.joulz/full-suite/<commit>/logs/<shard>/dev-server/` : `guard.log` says whether the guard restarted it, `vite-*.log` ends with its last memory samples. Then run with a lower heap: `JOULZ_DEV_HEAP_MB=2560 bash scripts/full-suite-local.sh <commit> --only play6`. |
 | `not available here` under "Private network" | It runs one shard at a time (slow). See "If WSL refuses the private networks" above. |
-| The run stopped (window closed, power cut) | Run it again; a leftover worktree is harmless (`git worktree prune` clears it). |
+| The run stopped (window closed, power cut) | Give the same command again: it goes on from the shard that was cut short ("Carrying on after a crash"). A leftover worktree is harmless (`git worktree prune` clears it). |
 
 ## How long it takes
 
-Measured on 30 Nov 2026 on a 4-core, 16 GB Linux machine, two shards at a time (the default there), on main 98a3e81a:
+*Updated 24 Dec 2026; the measurements and how the estimate was made are in `docs/checks/suite-speed-dec24.md`.*
 
-| Shard | Checks | Wall time |
+About a third of the suite was timed before and after the shared servers, on 2 cores and 5 GB a shard:
+
+| | Before | After |
 | --- | --- | --- |
-| `play6` | 3 | 8 min |
-| `play17` | 5 | 9 min |
-| `play-nowrap-1` (the 9 `play-nowrap-*` shards are alike) | 7 | 23 min |
-| `play21` (the big catch-all) | 20 | 37 min |
+| A page shard (`play-theme-*`, `play-nowrap-*`; 17 of them) | 41 to 50 min, one at a time | 24 to 26 min, two at a time |
+| `play21` | 115 min | 20 min, and four new shards of 15 to 19 min |
+| Other shards | 9 to 23 min | 7 to 22 min |
+| The whole suite, **estimated** | about 20 hours | **about 10 hours** on a laptop with 8 GB of memory and 4 cores |
 
-All of these passed. The `play-theme-*` shards are about the size of the `play-nowrap-*` ones, and the other
-shards are mostly 8 to 15 minutes. That adds up to roughly **11 hours of shard time for all 41 shards**: about
-**5 to 6 hours at two at a time** on a 4-core machine, and roughly half that on an 8-core one (`--jobs 4`). So start it
-in the evening, or run only the shards that matter with `--only` (a subset result is labelled as such). This is an
-estimate from the shards measured above, not a complete run.
+On a machine with more memory more ordinary shards run side by side too ("Choosing `--jobs`"). These are estimates from the
+shards measured, not a complete run.

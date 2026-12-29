@@ -3,6 +3,13 @@
  * public/strategy/ and its content hash.
  */
 export const STRATEGY_ART = {
+  "bow-anchor": "9e529d1702",
+  "bow-bird-down": "7750fd9238",
+  "bow-bird-up": "6aa787422c",
+  "bow-coin": "2f96f2dad3",
+  "bow-island": "6f4161007d",
+  "bow-pot": "bea383219f",
+  "bow-spout": "17b63f3af8",
   "bt-board": "eb82a9e15d",
   "bt-walnut": "5e016b91af",
   "bubble-blue": "57d774bab7",
@@ -16,8 +23,19 @@ export const STRATEGY_ART = {
   "inkbridge-coin": "cce25bdda3",
   "marble-gloss": "916fecda4f",
   "matchup-chest": "df8685849d",
+  "reef-balls": "fe2114b3a7",
+  "reef-chest-open": "e24388fc99",
+  "reef-chest": "dca0e2147b",
+  "reef-floor": "f58d5ad789",
+  "reef-gun": "b5c287ef0b",
+  "reef-root": "429d1d9b6f",
+  "reef-water": "e30fdde229",
+  "tilt-bench": "b0dc980b9f",
   "tilt-disc-gloss": "65817e75ac",
   "tilt-disc": "1779f34767",
+  "tilt-knob": "40cf9dc016",
   "tilt-marble-amber": "e2839ad96c",
   "tilt-marble-blue": "0bed510efb",
+  "tilt-pad": "224cc94003",
+  "tilt-table": "438934a31b",
 } as const;

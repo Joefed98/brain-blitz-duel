@@ -4,12 +4,13 @@
  * score, grade, ranking or stored row changes.
  *
  * - Players: the standings' rows (players still in the room; `standings()` leaves out those who left), 2 to 16.
- * - A close finish: the top two within the photo-finish margin (roomVoices.ts, the same rule as the voice line), on
- *   the figure the room ranks by (placing points on a Placings room, else the total).
+ * - A close finish: the photo-finish rule (roomVoices.ts, as the voice line) on the figure the room ranks by (placing
+ *   points on a Placings room, else the total). It reads the figures alone, so the length never depends on `order`.
  */
-import { closeFinish, scenePlan, winnerRevealMs, type ScenePlan } from "@/lib/fx/showTimings";
+import { photoFinishRows } from "@/lib/fx/roomVoices";
+import { scenePlan, winnerRevealMs, type ScenePlan } from "@/lib/fx/showTimings";
 
-import { standings, type Standing } from "./scoring";
+import { standings, type Standing, type TieRounds } from "./scoring";
 import type { ScoringMode } from "./scoringMode";
 import type { DuelPlayerRow, RoundResultRow } from "./types";
 
@@ -28,9 +29,14 @@ export function winnerScene(
   results: RoundResultRow[],
   roundCount: number,
   mode: ScoringMode = "total",
+  /**
+   * The podium's own tie-break clocks and knockout stages, so the scene names the podium's order. Only rooms dealt with
+   * the placing rule pass them (placeRule.ts roomUsesPlaceRev): an older room's scene reads as it did.
+   */
+  order: { tie?: TieRounds; knockout?: ReadonlyMap<number, number> | undefined } = {},
 ): WinnerScene {
-  const rows = standings(players, results, roundCount, undefined, undefined, mode);
-  const close = closeFinish(rows.map((r) => r.points ?? r.total));
+  const rows = standings(players, results, roundCount, undefined, order.tie, mode, order.knockout);
+  const close = photoFinishRows(rows);
   const n = Math.max(2, rows.length);
   return { rows, plan: scenePlan(n, close), close, ms: winnerRevealMs(n, close) };
 }
@@ -41,8 +47,10 @@ export function winnerRevealMsFor(
   results: RoundResultRow[],
   roundCount: number,
   mode: ScoringMode = "total",
+  /** The room's roomTieRounds: a `placeRev: 2` room's points read it (placeRule.ts); older rooms' lengths don't. */
+  tie?: TieRounds,
 ): number {
-  return winnerScene(players, results, roundCount, mode).ms;
+  return winnerScene(players, results, roundCount, mode, { tie }).ms;
 }
 
 /**

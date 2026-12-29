@@ -41,7 +41,8 @@ import { ALL_LEVELS } from "./arcade-skill-bands/human";
 import { chargebankBotRun } from "./chargebank-bots";
 import { chargebankOracleRun } from "./chargebank-oracle";
 import { ev, phoneRun } from "./chargebank-lib";
-import { entry } from "./arcade-standard/chargebank";
+// 22 Dec 2026: bankRev 1's entry kept its assertions as entryV1; bankRev 2 has its own check, chargebank2-check.
+import { entryV1 as entry } from "./arcade-standard/chargebank";
 
 console.error = () => {};
 console.warn = () => {};

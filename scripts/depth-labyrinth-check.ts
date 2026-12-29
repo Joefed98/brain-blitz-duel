@@ -42,11 +42,14 @@ import {
   mazeTrailWalk,
 } from "../src/lib/duel/depth/labyrinth";
 import { makeRng, hashText, type Rng } from "./puzzle-fairness/kit";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { pinPrePhoneNotes } from "../src/lib/duel/phoneNotes";
 
 // Written for the stamps before Joe's phone notes (27 Oct 2026): new deals stay on them here; phone-notes-check proves
 // the stamps rooms deal now.
 pinPrePhoneNotes(true);
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
 
 let checks = 0;
 const failures: string[] = [];

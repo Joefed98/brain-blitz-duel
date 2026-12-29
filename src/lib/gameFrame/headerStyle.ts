@@ -61,7 +61,8 @@ export type TimerPlace = "header" | "panel";
  * player's stored choice (Bar, Ring or Chip) now applies to the computer's side panel only (Settings → Appearance → Panel timer).
  */
 export interface TimerLook {
-  kind: GameTimer | "hybrid";
+  /** "groove" is the framed game screen's (lib/deskFrame/): the charge standing in the groove left of the board. */
+  kind: GameTimer | "hybrid" | "groove";
   place: TimerPlace;
   /** The hybrid ring's centre above ten seconds: the game's motif (GameLayout passes it). */
   motif?: ReactNode;

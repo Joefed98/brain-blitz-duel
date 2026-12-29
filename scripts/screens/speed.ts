@@ -7,8 +7,8 @@ import type { Page } from "playwright";
 
 import type { ThemeScreen } from "../theme-screens";
 
-/** The six Speed games (Tenfall since 13 Nov 2026), by id. */
-export const SPEED_PAGE_GAMES = ["reaction", "numhunt", "chain", "whack", "tendrop", "clayshoot"] as const;
+/** Six Speed games (Tenfall since 13 Nov 2026; Snap in the place of Flash, retired 24 Dec 2026), by id. */
+export const SPEED_PAGE_GAMES = ["snap", "numhunt", "chain", "whack", "tendrop", "clayshoot"] as const;
 
 const SPEED_SCREENS = (): ThemeScreen[] =>
   SPEED_PAGE_GAMES.map((type) => ({ name: `speed: game page, ${type}`, mode: "practice", plain: true, search: { page: type }, waitMs: 900 }));

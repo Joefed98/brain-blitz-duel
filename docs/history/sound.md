@@ -73,3 +73,18 @@
   file re-encoded. The settings sheet and the game menu draw "Sound effects" and "Music" sliders (`VolumeSliders`,
   `src/components/app/VolumeSliders.tsx`, the shared Slider) under the unchanged on/off switches, in place of the one
   Volume slider that set both; the stored per-channel values are the ones that slider wrote.
+- **Joe's picks from six sound waves** (27 Dec 2026; sound only, no stamps): 183 slots play a sound (168 new files in
+  `public/sounds/`, 15 on a file the app had), `scripts/sound-wiring-dec27/` (`picks.json`, `wire.ts --check`); where each
+  came from and what is still silent, `docs/sound-cues/gaps-wired-dec27.md`. New slots: `rated.search` (a loop),
+  `rated.match.won` / `lost` / `draw` and a promotion for each of six tiers. `playGameCue` (sound.ts) plays a puzzle's cue at its
+  own volume in place of the shared sounds it names. Lightbender's gem is one sound (`laser.gem`, rising), no longer two.
+- **The promotion bursts on its sound** (27 Dec 2026; presentation only, no stamps): `components/moments/stage/promotion.ts` holds
+  how far into each tier's sound its hit is; the forge (`forgeSceneFor(tier)`) and its cues are timed from it, so the sound builds
+  first (Top 500's moment is 0.72 s longer; a repeat promotion is 0.15 s longer for Volt, 0.19 s for Lightning, 1.24 s for Top 500). The old emblem
+  shakes harder up to the hit, the new one lands and settles; Reduce Motion and Battery saver show two still pictures
+  (`stillOnSaver`). A new file for a tier needs its hit measured again: promotion-hit-check.
+- **Thirteen games have their own music** (27 Dec 2026; no stamps): Joe's picks, ten files for The Storm and The Reactor (shared),
+  Charge & Bank, Circuit Duel and The Divide (shared), Touchdown, Outpost, Downhill, Slipstream, Swerve,
+  Vertigo, Puck Rush and Gold Rush. New slots `music_reactor`, `music_outpost`, `music_vertigo` and `music_puckrush`. Before, they
+  borrowed Iron Wall's, Blockzone's, Orbit's, Rainbow Bridge's, Junction's and Spacewalk's. Table in
+  `docs/sound-cues/gaps-wired-dec27.md`.

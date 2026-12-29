@@ -59,6 +59,10 @@ const { clearStageState } = await import("../src/lib/duel/stageState");
 const { LASER_OVERHAUL_FIXTURE } = await import("./pattern-overhaul-laser-record");
 import type { LegacyCase } from "./pattern-overhaul-laser-record";
 import type { LaserPuzzleData, MirrorPlacement } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before laserRev 5 (22 Dec 2026), which has lightbender-glass-check.ts.
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let passes = 0;

@@ -4,8 +4,9 @@
  * scores it.
  */
 import { recordInput, inputAt, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
-import { FC_CHECKPOINT_INTERVAL, FC_INPUT_MOVE, fcCheckpoint, freecellGameFor, type FcState } from "../../src/lib/arcade/cards/freecell";
-import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, tpCheckpoint, tripeaksGameFor, type TpState } from "../../src/lib/arcade/cards/tripeaks";
+import { FC_CHECKPOINT_INTERVAL, FC_INPUT_MOVE, fcCheckpoint, freecellGameAt, type FcState } from "../../src/lib/arcade/cards/freecell";
+import { TP_REV_PARK, TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, tpCheckpoint, tripeaksGameFor, type TpState } from "../../src/lib/arcade/cards/tripeaks";
+import { summitLineAct, summitParkLine } from "./summitParkBots";
 import { PS_CHECKPOINT_INTERVAL, PS_INPUT_PLACE, psCheckpoint, psTargetGrid, pokerSquaresGameFor, type PsState } from "../../src/lib/arcade/cards/pokerSquares";
 import { FH_CHECKPOINT_INTERVAL, FH_INPUT_PICK, FH_INPUT_PLACE, fhCheckpoint, fhDeal, fiveHandsGameFor, type FhState } from "../../src/lib/arcade/cards/fiveHands";
 import { encodeFiveHandsRun, encodeFreecellRun, encodePokerSquaresRun, encodeTripeaksRun } from "../../src/lib/duel/cards";
@@ -39,7 +40,7 @@ function play<S extends { tick: number }>(
 
 /** FreeCell bank deal `seed`: its par line, a move every `gap` ticks, on freecellRev `rev` (1 unless named). */
 export function freecellFlawless(seed: number, gap = 20, rev = 1): { raw: string; state: FcState } {
-  const game = freecellGameFor(rev);
+  const game = freecellGameAt(rev, null);
   const deal = game.init(seed).deal;
   const moves = freecellSolution(deal, rev).map((m) => ({ k: FC_INPUT_MOVE, a: m[0], b: m[1], c: m[2], d: 0 }));
   return play(game, seed, moves, gap, fcCheckpoint, FC_CHECKPOINT_INTERVAL, encodeFreecellRun);
@@ -49,6 +50,7 @@ export function freecellFlawless(seed: number, gap = 20, rev = 1): { raw: string
 export function tripeaksFlawless(seed: number, gap = 15, rev = 1): { raw: string; state: TpState } {
   const game = tripeaksGameFor(rev);
   const deal = game.init(seed).deal;
+  if (rev === TP_REV_PARK) return play(game, seed, summitParkLine("normal", deal).map((a) => ({ ...summitLineAct(a), b: 0, c: 0, d: 0 })), gap, tpCheckpoint, TP_CHECKPOINT_INTERVAL, encodeTripeaksRun);
   const taps = (rev >= 2 ? tripeaksParSolution(deal, rev) : tripeaksSolution(deal)).map((a) => ({ k: TP_INPUT_TAP, a, b: 0, c: 0, d: 0 }));
   return play(game, seed, taps, gap, tpCheckpoint, TP_CHECKPOINT_INTERVAL, encodeTripeaksRun);
 }

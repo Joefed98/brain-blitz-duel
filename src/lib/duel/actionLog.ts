@@ -21,6 +21,8 @@
  * replay then ignores, and counts, any action the board does not allow.
  */
 
+import { roomFor } from "./longRound";
+
 /** The action-log answer format revision stamped on a puzzle (`alogRev`). */
 export const ACTION_LOG_REV = 1;
 /** Every action-log answer starts with this, so an older answer is never misread as a log. */
@@ -60,7 +62,7 @@ export function encodeActionLog(actions: readonly LoggedAction[]): string {
   return (
     ACTION_LOG_PREFIX +
     actions
-      .slice(0, ACTION_LOG_MAX)
+      .slice(0, roomFor(ACTION_LOG_MAX))
       .map((x) => `${x.a}@${Math.max(0, Math.round(x.t))}`)
       .join(",")
   );
@@ -68,7 +70,7 @@ export function encodeActionLog(actions: readonly LoggedAction[]): string {
 
 /** Appends one action on the phone, keeping times strictly rising so an honest log is always in order. */
 export function appendAction(log: readonly LoggedAction[], a: string, t: number): LoggedAction[] {
-  if (log.length >= ACTION_LOG_MAX) return [...log];
+  if (log.length >= roomFor(ACTION_LOG_MAX)) return [...log];
   const previous = log.length ? log[log.length - 1]!.t : -1;
   return [...log, { a, t: Math.max(0, Math.round(t), previous + 1) }];
 }
@@ -101,12 +103,12 @@ export function decodeActionLog(
     }
     return { actions: [], diag };
   }
-  const body = raw.slice(ACTION_LOG_PREFIX.length, ACTION_LOG_ANSWER_CAP);
+  const body = raw.slice(ACTION_LOG_PREFIX.length, roomFor(ACTION_LOG_ANSWER_CAP));
   const items = body.length ? body.split(",") : [];
   diag.received = items.length;
   const kept: LoggedAction[] = [];
   items.forEach((item, index) => {
-    if (index >= ACTION_LOG_MAX) return noteRepair(diag, "dropped", "beyond the action cap");
+    if (index >= roomFor(ACTION_LOG_MAX)) return noteRepair(diag, "dropped", "beyond the action cap");
     const at = item.lastIndexOf("@");
     const a = at > 0 ? item.slice(0, at) : "";
     const tRaw = at > 0 ? item.slice(at + 1) : "";

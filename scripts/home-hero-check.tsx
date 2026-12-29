@@ -120,7 +120,7 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
   check(/const recorded = readPlayCards\(\)\.hero;[\s\S]*?heroAction\(router, recorded, status, null\)/.test(banner), "the rail's Play starts what the banner last showed");
   for (const state of ["room", "challenge", "event", "placed", "placement"]) check(banner.includes(`data-hp-banner="${state}"`), `the ${state} state is drawn`);
   check(/hero\.state === "back" \|\| hero\.state === "new"[\s\S]*?data-hp-banner=\{hero\.state\}/.test(banner), "the back and new states are drawn");
-  check((css.match(/height: var\(--hp-banner-h\)/g) ?? []).length === 1 && /--hp-banner-h: 244px/.test(css), "one height for every state (244 px)");
+  check((css.match(/height: var\(--hp-banner-h\)/g) ?? []).length === 1 && /--hp-banner-h: 208px/.test(css), "one height for every state (208 px)");
   check(!/\.hp-banner\[data-hp-banner="(room|challenge|event|back|new)"\]\s*\{[^}]*height/.test(css), "no state sets its own height");
   check(/recent\.filter\(\(t\) => !\(hero\?\.state === "back" && hero\.type === t\)\)/.test(home), "Jump back in never repeats the hero's game");
   check(/import \{ useLastOpenRoom \} from "@\/lib\/home\/lastRoom"/.test(rooms) && !/function useLastOpenRoom/.test(rooms), "the Rooms page's Rejoin reads the same last-room lookup");
@@ -197,8 +197,8 @@ const all: HeroInputs = { room: ROOM, challenge: CHALLENGE, event: EVENT, rated:
   check(event.gold.join() === "Back to the event" && event.went[0]?.["to"] === "/tournament" && (event.went[0]?.["search"] as { id?: string })?.id === EVENT.id, "Back to the event opens its page");
 
   const back = await draw({ state: "back", type: "unblock" });
-  check(back.state === "back" && back.label === "Pick up where you left off" && /Last played/.test(back.text) && back.text.includes(puzzleName("unblock")), `pick up where you left off: the game by name (${back.text})`);
-  check(back.gold.join() === "Play" && back.went[0]?.["to"] === "/practice" && (back.went[0]?.["search"] as { game?: string })?.game === "unblock", "Play opens that game's round");
+  check(back.state === "back" && back.label === "Pick up where you left off" && /Return to practice/.test(back.text) && back.text.includes(puzzleName("unblock")), `pick up where you left off: the game by name (${back.text})`);
+  check(back.gold.join() === "Play again" && back.went[0]?.["to"] === "/practice" && (back.went[0]?.["search"] as { game?: string })?.game === "unblock", "Play opens that game's round");
 
   const fresh = await draw({ state: "new", type: "hover" });
   check(fresh.state === "new" && /New here/.test(fresh.text) && fresh.text.includes(puzzleName("hover")) && /A quick first game/.test(fresh.text), `a new player's first game (${fresh.text})`);

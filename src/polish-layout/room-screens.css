@@ -156,6 +156,8 @@
 [data-category]:has(.round-intro[data-intro-accent="action"]) { --category-accent: var(--group-action); }
 .round-intro[data-intro-accent="strategy"],
 [data-category]:has(.round-intro[data-intro-accent="strategy"]) { --category-accent: var(--group-strategy); }
+.round-intro[data-intro-accent="joulz"],
+[data-category]:has(.round-intro[data-intro-accent="joulz"]) { --category-accent: var(--group-joulz); }
 /* The title in the accent lifted a fifth towards white: the large name stays clear of the gradient's tinted top
    (theme-check: 4.5:1 or more for every category and group, Action's red included). */
 .round-intro {
@@ -311,6 +313,151 @@
     font-size: var(--jz-size-caption);
     font-weight: 550;
     text-align: center;
+  }
+
+  /* ------------------------------------------------------------------ the invite moment (24 Dec 2026) */
+  [data-inviting] {
+    gap: 14px;
+  }
+  [data-inviting] .room-footer {
+    margin-top: auto;
+    background: none;
+  }
+  [data-inviting] .room-footer::before {
+    content: none;
+  }
+  [data-inviting] .room-footer-main {
+    display: none;
+  }
+  [data-inviting] .rs-chat-btn {
+    width: 100%;
+    gap: 8px;
+    border: 0;
+    background: linear-gradient(180deg, var(--jz-navy-edge), var(--jz-navy));
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge), 0 6px 14px -6px var(--jz-lit-drop);
+    color: var(--jz-art-sheen);
+    font: var(--jz-type-label);
+    font-weight: 700;
+  }
+  /* The wide button's word (its label is already the button's accessible name). */
+  [data-inviting] .rs-chat-btn::after {
+    content: "Room chat";
+  }
+  .rs-room-title {
+    margin: 0;
+    color: var(--jz-text);
+    font: var(--jz-type-title);
+    font-stretch: var(--jz-width-title);
+    font-weight: var(--jz-weight-black);
+    white-space: nowrap;
+  }
+  .rs-leave {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    color: var(--jz-text);
+    font: var(--jz-type-label);
+    font-weight: 700;
+  }
+  /* The code on the galaxy: always dark art, so its words keep the art's own light ink in both themes. */
+  .rs-invite {
+    position: relative;
+    display: flex;
+    overflow: hidden;
+    min-height: min(236px, 30dvh);
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding: var(--jz-space-16);
+    border-radius: var(--jz-radius-lg);
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--jz-art-edge) 62%, transparent), transparent 70%),
+      url("/shop/card-art.galaxy.webp") center / cover;
+    box-shadow:
+      inset 0 1px 0 var(--jz-lit-edge),
+      inset 0 0 0 1px color-mix(in srgb, var(--jz-rarity-epic) 45%, transparent),
+      0 12px 26px -8px var(--jz-lit-drop);
+    color: var(--jz-art-sheen);
+  }
+  .rs-invite > :not(.rs-invite-captain) {
+    position: relative;
+  }
+  .rs-invite-captain {
+    position: absolute;
+    top: 6px;
+    right: 12px;
+    filter: drop-shadow(0 8px 14px var(--jz-lit-drop));
+  }
+  .rs-invite::before {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(70% 90% at 96% 0, color-mix(in srgb, var(--jz-gold) 26%, transparent), transparent 70%);
+    content: "";
+  }
+  .rs-invite-kicker {
+    color: var(--jz-cyan);
+    font: var(--jz-type-label);
+    font-weight: 700;
+  }
+  .rs-invite-code {
+    margin-top: 6px;
+    color: inherit;
+    letter-spacing: 0.04em;
+  }
+  .rs-invite-line {
+    margin-top: 8px;
+    font: var(--jz-type-label);
+  }
+  .rs-invite-actions {
+    display: flex;
+    width: 100%;
+    gap: var(--jz-space-8);
+    margin-top: var(--jz-space-16);
+  }
+  .rs-invite-actions > .jz-btn::before {
+    background:
+      var(--jz-gold-metal) top / 100% calc(100% - var(--jz-ledge)) no-repeat,
+      var(--jz-gold-ledge);
+  }
+  .rs-invite-actions > .jz-btn {
+    min-width: 0;
+    height: 52px;
+    flex: 1;
+  }
+  .rs-invite-copy {
+    display: inline-flex;
+    width: 52px;
+    height: 52px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--jz-radius-md);
+    background: linear-gradient(180deg, var(--jz-navy-edge), var(--jz-navy));
+    box-shadow: inset 0 1px 0 var(--jz-lit-edge);
+    color: var(--jz-art-sheen);
+  }
+  [data-inviting] [data-look-hint] {
+    display: none;
+  }
+  .rs-invite-row {
+    display: flex;
+    width: 100%;
+    min-height: 64px;
+    align-items: center;
+    gap: var(--jz-space-12);
+    padding: var(--jz-space-8) var(--jz-space-12);
+    border-radius: var(--jz-radius-lg);
+    color: var(--jz-text);
+    text-align: left;
+  }
+  [data-inviting] .rs-cell {
+    grid-column: 1 / -1;
+    background: linear-gradient(168deg, var(--jz-lit-1), var(--jz-lit-2));
+    box-shadow:
+      inset 3px 0 0 var(--you, var(--jz-text-3)),
+      inset 0 1px 0 var(--jz-lit-edge);
   }
 
   /* ------------------------------------------------------------------ the header menu (⋯) */
@@ -768,6 +915,16 @@
   padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
 }
 
+/* The quick phrases in place of the message box when not everyone in the room is a friend (26 Dec 2026): three rows and
+   a part of the next, so it reads as a list that scrolls. */
+.chat-phrases {
+  display: flex;
+  max-height: 156px;
+  flex-wrap: wrap;
+  gap: var(--jz-space-8);
+  padding-block: 4px;
+}
+
 /* The broadcast reveal (7 Nov 2026; Standings with celebrations on, useStandingsReveal): a row still
    waiting to land keeps its name and the total before the round, its medal, movement arrow and round
    points held back (the grid's 1st, 2nd and 4th cells); they fade in as the row lands. 1st place lands
@@ -1065,4 +1222,9 @@
   grid-row: 3;
   align-self: center;
   line-height: 1;
+}
+
+/* The invite moment, one player: no meter to fill yet (out of the layer: the charge meter's own rule is). */
+[data-inviting] :is(.rs-meter, .charge-meter) {
+  display: none;
 }

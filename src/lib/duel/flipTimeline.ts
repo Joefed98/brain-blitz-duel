@@ -14,6 +14,7 @@ import {
   flipCrashCost,
   type FlipState,
 } from "@/lib/arcade/flip";
+import { CV, isCave } from "@/lib/arcade/flipCave";
 import { decodeFlipRun } from "./flip";
 
 export interface FlipTimeline {
@@ -30,6 +31,8 @@ export interface FlipTimeline {
   /** Clean time (whole seconds, the score's clean half seconds ÷ 2) and the seconds each crash cost. */
   cleanSeconds: number;
   crashCostSeconds: number;
+  /** flipRev 16 (the cave of gates): the clean gates and gold landings; `perfects` are its gold landings. */
+  cave?: { clean: number; gates: number; golds: number };
 }
 
 /** The stored run's moments, or null for a run on an earlier revision (no flow streak) or one that does not decode. */
@@ -42,7 +45,7 @@ export function flipRunTimeline(seed: number, raw: string, rev?: number | null, 
     return null;
   }
   let s = game.init(seed) as FlipState;
-  if (!s.flow) return null;
+  if (!s.flow && !isCave(s)) return null;
   const runTicks = game.runTicks;
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, runTicks) : 0;
   const lastTick = endTick > 0 && endTick < runTicks ? endTick : runTicks;
@@ -69,6 +72,11 @@ export function flipRunTimeline(seed: number, raw: string, rev?: number | null, 
     }
     if (game.isOver(s)) break;
   }
+  if (isCave(s))
+    return {
+      runTicks: FLIP_RUN_TICKS, endTick: s.tick, survived: s.ended !== 2, crashes, perfects, doubles, best, cleanSeconds: 0, crashCostSeconds: 0,
+      cave: { clean: s.cave.clean, gates: CV.gates, golds: s.cave.golds },
+    };
   const grace = Boolean(s.grace);
   return {
     runTicks: FLIP_RUN_TICKS,

@@ -34,7 +34,7 @@ import {
   shownSizes,
   wonLostText,
 } from "@/lib/rated/rules";
-import { PLACEMENT_MATCHES, ratingText } from "@/lib/rated/tierDisplay";
+import { PLACEMENT_MATCHES, divisionBar, ratingText } from "@/lib/rated/tierDisplay";
 import { usePass } from "@/lib/pass/passApi";
 
 import { DivisionBarView, PickMark, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
@@ -162,7 +162,7 @@ function RankPanel({ status }: { status: RatedStatus }) {
       <div className="rt-rank-head">
         <span className="rt-rank-who">
           <FitText className="rt-ladder-eyebrow">
-            {s.rank.label}
+            {s.rank.label} · Joulz Rating
             {guestTag}
           </FitText>
           <span className="rt-ladder-rating" data-joulz-rating>
@@ -187,12 +187,17 @@ function RankPanel({ status }: { status: RatedStatus }) {
           <RankEmblem rank={s.rank} size={76} />
         </button>
       </div>
-      <DivisionBarView rank={s.rank} />
-      {week !== null ? (
-        <p className={week > 0 ? "rt-ladder-week rt-ladder-up" : "rt-ladder-week rt-ladder-down"} data-rated-week-change={week}>
-          {week > 0 ? "▲" : "▼"} {Math.abs(week)} this week
-        </p>
-      ) : null}
+      <DivisionBarView rank={s.rank} labels={false} />
+      <p className="rt-ladder-line">
+        <span className="rt-ladder-next" data-bar-next>
+          {divisionBar(s.rank).next}
+        </span>
+        {week !== null ? (
+          <span className={week > 0 ? "rt-ladder-week rt-ladder-up" : "rt-ladder-week rt-ladder-down"} data-rated-week-change={week}>
+            {week > 0 ? "↑" : "↓"} {Math.abs(week)} this week
+          </span>
+        ) : null}
+      </p>
       <div className="rt-sides">
         <SideTile side="puzzles" rating={s.puzzles} />
         <SideTile side="arcade" rating={s.arcade} />
@@ -267,20 +272,19 @@ function PlayCard({ status }: { status: RatedStatus }) {
         disabled={picks.length < 2}
         onClick={() => setPicker(true)}
       >
-        <PickMark pick={pick} />
-        <span className="rt-pick-text">
-          <span className="rt-pick-name" data-current-pick={pick}>
-            {pickLabel(pick)}
-          </span>
-          <span className="rt-pick-note" data-wrap-ok>
-            {pickNote(pick)}
-          </span>
+        {pick === "mixed" ? <Icon name="shuffle" size={20} /> : <PickMark pick={pick} />}
+        <span className="rt-pick-name" data-current-pick={pick}>
+          {pickLabel(pick)}
         </span>
-        {picks.length > 1 ? <Icon name="chevron-down" size={20} tone="text-3" /> : null}
+        <span className="rt-pick-note" data-wrap-ok>
+          {pick === "mixed" ? "Any category" : pickNote(pick)}
+        </span>
+        {picks.length > 1 ? <Icon name="chevron-down" size={20} /> : null}
       </button>
       <CooldownNote line={cooldown} />
       <Button variant="gold" size={60} block onClick={play} disabled={cooldown !== null} data-rated-play-button>
         {placing ? `Play placement ${nextPlacement}` : "Find a match"}
+        <Icon name="match" size={22} />
       </Button>
       {picker ? (
         <RatedPicker

@@ -4,6 +4,7 @@ import { useEffect, type MouseEvent } from "react";
 import { TabBar, TAB_PATHS, tabShown, type AppTab } from "@/design/components/TabBar";
 
 import { useShopOn } from "@/lib/identity/shopSwitch";
+import { prefersReducedMotion } from "@/lib/motion";
 import { markLevelSeen, usePass } from "@/lib/pass/passApi";
 import { shopDotFor, useShopStatus } from "@/lib/shop/shopStatus";
 import { unlockAudio } from "@/lib/sound";
@@ -84,7 +85,7 @@ export function AppTabBar({ current: own }: { current: AppTab }) {
     event.preventDefault();
     unlockAudio();
     if (tab === current) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;
     }
     goToTab(router, current, tab);

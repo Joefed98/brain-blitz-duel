@@ -30,7 +30,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show matching symbols, a visible equality and a red conflict when equality or separation becomes impossible. Gold means the local size fits. Rivals see completed region counts only.
+**Agreed** · Show a matching badge on linked squares, "=" with one link and a shape for each link with several, and turn it red when equality or separation becomes impossible. A gold line means the local size fits. Rivals see completed region counts only.
 
 ## Controls
 

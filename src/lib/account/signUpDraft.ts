@@ -9,7 +9,7 @@ export const SIGN_UP_DRAFT_KEY = "duelz-signup-draft:v1";
 export const SIGN_UP_DRAFT_MAX_AGE_MS = 30 * 60_000;
 
 /** The steps a reload may come back to: the ones that are a place in the middle of signing up or in. */
-export const RESTORABLE_STEPS = ["email", "warn", "inbox", "username", "birthday"] as const;
+export const RESTORABLE_STEPS = ["email", "noplayer", "warn", "inbox", "username", "birthday"] as const;
 export type RestorableStep = (typeof RESTORABLE_STEPS)[number];
 
 export interface SignUpDraft {

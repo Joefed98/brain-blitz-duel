@@ -1,6 +1,6 @@
 /**
- * The hero game icons for review (Prompt H2, 23 Oct 2026; a design tool, not a check): Practice's
- * Arcade shelf at 414×896 as an iPhone 11 home-screen app, scrolled to each of Grappler, Jaywalk
+ * The hero game icons for review (Prompt H2, 23 Oct 2026; a design tool, not a check): the
+ * Games catalogue at 414×896 as an iPhone 11 home-screen app, scrolled to each of Grappler, Jaywalk
  * and Roofbound, a close-up of the three 104 px tiles side by side, and a room's share card whose
  * rounds include all three (the real share cards and gameIconImages in the browser), shown at
  * 414 px wide and saved at its full 1080×1350. JPEG at 2× unless noted.
@@ -34,26 +34,17 @@ try {
   const { context, page } = await openThemeScreen(browser, server.origin, practice, viewport);
   try {
     const order = await page.evaluate(() =>
-      [...document.querySelectorAll("[data-practice-shelf='arcade'] [data-game-icon]")].map((el) =>
+      [...document.querySelectorAll("[data-games-catalogue] [data-game-icon]")].map((el) =>
         el.getAttribute("data-game-icon"),
       ),
     );
-    console.log(`arcade shelf: ${order.join(", ")}`);
+    console.log(`games catalogue: ${order.join(", ")}`);
     for (const type of HERO_GAMES) {
-      await page.evaluate((t) => {
-        const icon = document.querySelector(
-          `[data-practice-shelf='arcade'] [data-game-icon='${t}']`,
-        );
-        const shelf = icon?.closest("[data-practice-shelf]") as HTMLElement | null;
-        if (!icon || !shelf) return;
-        const tile = icon.getBoundingClientRect();
-        const box = shelf.getBoundingClientRect();
-        shelf.scrollLeft += tile.left - box.left - (box.width - tile.width) / 2;
-        window.scrollTo(0, box.top + window.scrollY - 300);
-      }, type);
+      // The Games catalogue (Stage 10) replaced Practice's shelves: a game can sit in several groups, so the first tile.
+      const tile = page.locator(`[data-games-catalogue] [data-game-icon='${type}']`).first();
+      await tile.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(400);
       await page.screenshot({ path: join(OUT, `practice-shelf-${type}-414x896.jpg`), ...jpeg });
-      const tile = page.locator(`[data-practice-shelf='arcade'] [data-game-icon='${type}']`);
       await tile.screenshot({ path: join(OUT, `tile-${type}-104.png`) });
     }
   } finally {

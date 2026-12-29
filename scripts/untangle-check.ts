@@ -45,7 +45,11 @@ import { pickRoundOrder } from "../src/lib/duel/selection";
 import { gradeUntangleAnswer } from "../src/lib/duel/standard/untangle.server";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { seededRng } from "../src/lib/duel/seededRng";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 import { UT_TOUCH, untangleLayout, untanglePick, utToPx, utToUnits } from "../src/puzzles/untangleScene";
+
+// These are untangleRev 1's own rules; untangleRev 2 (22 Dec 2026) has untangle-legal-check.ts.
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let assertions = 0;

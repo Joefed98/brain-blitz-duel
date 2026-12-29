@@ -3,6 +3,31 @@
 29–30 Oct 2026, batch B of the arcade scoring standard (`src/lib/arcade/arcadeStandard.ts`). Rooms deal **bullRev 9**
 (was bullRev 8). Every older stamp replays and scores exactly as before.
 
+## The agreed gameplay (bullRev 11, 22 Dec 2026)
+
+From `docs/gameplay/games/bullseye.md`. Rooms deal bullRev 11 at every level; bullRev 10 and older rounds replay and score
+as before (`sports-gameplay-legacy-check`, `comebacks-legacy-check`). The same range, bow and flight as bullRev 10
+(`src/lib/arcade/flight10.ts`, `rev` 11), replay `replayFlight10Run(seed, raw, level, 11)`.
+
+- Twelve arrows in four sets of three, 60 s. No hoops, no calm-end award, no heartbeat.
+- **Steady, then let go**: held still at full draw the sway drops to a third for the level's window (2.5 / 2 / 1.5 / 1 s).
+  Held on past it the sway grows from half again its size to three times it over `FP11_OVERHOLD_TICKS` (2 s).
+- **Levels** (`FP11_LEVELS`): Easy has no wind and a still boss. Normal brings in wind on set 2, gusts on set 3 and the
+  sliding boss on set 4. Hard has a wind an arrow, slides on sets 2 and 4, gusts on 3 and 4, set 4 from 22 m. Expert has
+  gusts throughout, slides and bobs from set 2, and shoots sets 3 and 4 from 22 m.
+- An arrow already shot when the clock runs out is flown out and counts.
+- After each set a line shows its rings out of 30, its X count and its grouping (the distance between its two furthest
+  arrows, `fpSets`); the reveal lists all four.
+- **Half points**: rings × 1.5 is worked out once, on the twelve arrows' total, and rounded down (99 rings are 148).
+- The same deal is always the same four sets. Practice's "Play again" still deals a new range.
+- Proved deal: `src/lib/duel/flightDealV11.server.ts` (`bun scripts/sports-gameplay-deal.ts bullseye`), 260 of 260 seeds
+  at every level; the oracle pulls over six inputs, holds one aim still and lets go inside the steady window.
+
+| Part        | Max | How it pays                                             |
+| ----------- | --: | ------------------------------------------------------- |
+| Arrow total | 180 | the twelve arrows' rings (0 to 10) × 1.5                |
+| Inner tens  |  20 | 2 for each X                                            |
+
 ## Flightpath's comeback (bullRev 10, 18 Dec 2026)
 
 Flightpath came back to rooms on 18 Dec 2026 as archery (comebacks build 1, Joe's signed gallery round 2,

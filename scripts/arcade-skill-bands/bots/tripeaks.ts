@@ -5,7 +5,8 @@
  * uncovers, blurred by the level's judgement; near-perfect and elite players also search the whole deal when it is
  * small enough to see through. Slips: now and then a hasty pick, or turning the stock with a play still showing.
  */
-import { TP_CARDS, TP_INPUT_TAP, TP_STOCK_PILE, tpApply, tpFree, tpGlows, tpPlayable, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
+import { TP_CARDS, TP_INPUT_TAP, TP_STOCK_PILE, TP_REV_PARK, tpApply, tpFree, tpGlows, tpPlayable, type TpState } from "../../../src/lib/arcade/cards/tripeaks";
+import { SUMMIT_PLAYERS, summitChoice, summitLineAct, summitParkLine, summitRandom } from "../../cards/summitParkBots";
 import { driveEvents, type SkillBot } from "../bot";
 import { tripeaksParSolution, tripeaksSolution } from "../../cards/solutions";
 import { tpSolve } from "../../cards/tripeaksSolver";
@@ -39,6 +40,22 @@ function uncovers(s: TpState, i: number): number {
 export const bot: SkillBot = ({ game, seed, human }) => {
   const level = human.level;
   const init = game.init(seed) as TpState;
+  // tripeaksRev 8 (the park): players who read the covered ranks and the next stock card (cards/summitParkBots.ts); flawless
+  // plays the deal's stored line.
+  if (init.rev === TP_REV_PARK) {
+    const line = level === "perfect" ? summitParkLine("normal", init.deal) : null;
+    const player = SUMMIT_PLAYERS[level === "weak" ? "weak" : level === "average" ? "average" : level === "good" ? "good" : "great"];
+    const rnd = summitRandom(seed);
+    let due = human.thinkTicks(THINK_MS * 1.5);
+    return {
+      events: driveEvents<TpState>(game, (s, t) => {
+        if (t < due) return null;
+        due = t + human.thinkTicks(THINK_MS * (tpGlows(s) ? 1 : NO_GLOW_SCAN));
+        const act = line ? (line.length ? summitLineAct(line.shift()!) : null) : human.slip(0.4) ? { k: TP_INPUT_TAP, a: TP_STOCK_PILE } : summitChoice(s, player, rnd);
+        return act ? { ...act, b: 0, c: 0, d: 0 } : null;
+      }, init).events,
+    };
+  }
   // tripeaksRev 2: flawless plays the deal's stock-par line (a clear with a run of ten at par).
   let plan: number[] | null = level === "perfect" ? (init.rev >= 2 ? tripeaksParSolution(init.deal, init.rev) : tripeaksSolution(init.deal)).slice() : null;
   const depth = level === "weak" ? 1 : level === "average" ? 2 : level === "good" ? 3 : 4;

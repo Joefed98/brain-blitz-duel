@@ -7,13 +7,14 @@
  * otherwise, so a switched-off feature leaves no gap.
  */
 import { FitText } from "@/components/app/FitText";
+import { MoreLink } from "@/components/app/MoreLink";
 import { useRouter } from "@tanstack/react-router";
 import type { CSSProperties, ReactNode } from "react";
 
 import { GameIcon } from "@/components/app/GameIcon";
 import { JoulesBolt } from "@/components/pass/JoulesBolt";
 import { PlayerBadge } from "@/components/duel/PlayerBadge";
-import { Button, Icon, Progress, SectionHeader } from "@/design/components";
+import { Button, GameTile, Icon, Progress, SectionHeader, type IconName } from "@/design/components";
 import { MiniCard, type CardLook } from "@/design/identity";
 import type { OverviewFriend } from "@/lib/data/friends.server";
 import { PUZZLE_REGISTRY, puzzleInfo, puzzleName } from "@/lib/duel/catalogue";
@@ -23,7 +24,10 @@ import { streakFlame, streakLabel, todayCards, type TodayCard } from "@/lib/home
 import type { PuzzleType } from "@/lib/duel/types";
 import { statusText } from "@/lib/friends/friends";
 import { gamePageHref } from "@/lib/nav/gamePage";
+import { bestOf, levelStarsOf, type PracticeProgressView } from "@/lib/practice/progress";
 import { usePass } from "@/lib/pass/passApi";
+import type { RatedPick } from "@/lib/rated/backend";
+import { pickLabel } from "@/lib/rated/rules";
 import { unlockAudio } from "@/lib/sound";
 import { useClock } from "@/components/app/useClock";
 
@@ -51,6 +55,11 @@ const nf = new Intl.NumberFormat("en-GB");
 function featuredLight(type: PuzzleType): string {
   const group = arcadeGroupOf(type);
   return group ? `var(--group-${group})` : `var(--category-${puzzleInfo(type).category})`;
+}
+
+/** A game's family by name: its puzzle category or its arcade group. */
+function familyOf(type: PuzzleType): string {
+  return pickLabel((arcadeGroupOf(type) ?? puzzleInfo(type).category) as RatedPick);
 }
 
 function TodayCardView({ card, art, light, onOpen }: { card: TodayCard; art: ReactNode; light?: string | undefined; onOpen: () => void }) {
@@ -89,8 +98,8 @@ function TodayCardView({ card, art, light, onOpen }: { card: TodayCard; art: Rea
 /**
  * Today's three (stage 10 PR 10.1, Joe 3 Dec 2026): Daily Puzzle, Daily Arcade and Featured (the game of the day),
  * always in that order, each a card keeping the dailies' soft gradient and glow (Featured's in its game's colour),
- * with a cyan tick once done today; the Daily streak's flame on the Today line (lit once a Daily counts today,
- * outlined while the streak is alive). A Daily opens the Daily (its results once played); Featured opens its game's
+ * with a cyan tick once done today; the Daily streak on the Today line in words (the Final, 24 Dec 2026), its flame lit
+ * once a Daily counts today. A Daily opens the Daily (its results once played); Featured opens its game's
  * page. Rules: lib/home/todayThree.ts.
  */
 export function DailyHero({
@@ -120,24 +129,25 @@ export function DailyHero({
           flame === "none" ? null : (
             <button
               type="button"
-              className="hp-streak press"
+              className="hp-streak jz-more-link press"
               data-hp-streak={streak}
               data-hp-flame={flame}
               onClick={() => openFromHome(router, "/daily")}
               aria-label={streakLabel(streak, flame)}
             >
-              <Icon name="streak" size={20} tone={flame === "lit" ? "gold" : "text-3"} />
-              <span>{streak}</span>
+              {flame === "lit" ? <Icon name="streak" size={18} tone="gold" /> : null}
+              <span>{streak}-day streak</span>
+              <Icon name="chevron-right" size={18} />
             </button>
           )
         }
       />
       <div className="hp-dailies">
-        <TodayCardView card={puzzle!} art={<HomeArt name="dailyPuzzle" width={96} />} onOpen={() => onOpen("puzzle")} />
-        <TodayCardView card={arcade!} art={<HomeArt name="dailyArcade" width={60} />} onOpen={() => onOpen("arcade")} />
+        <TodayCardView card={puzzle!} art={<HomeArt name="dailyPuzzle" width={64} />} onOpen={() => onOpen("puzzle")} />
+        <TodayCardView card={arcade!} art={<HomeArt name="dailyArcade" width={64} />} onOpen={() => onOpen("arcade")} />
         <TodayCardView
           card={feature!}
-          art={featured.type ? <GameIcon type={featured.type} size={60} /> : null}
+          art={featured.type ? <GameIcon type={featured.type} size={68} /> : null}
           light={featured.type ? featuredLight(featured.type) : undefined}
           onOpen={() => (featured.type ? openGame(router, featured.type) : undefined)}
         />
@@ -148,20 +158,23 @@ export function DailyHero({
 
 /* ------------------------------------------------------------------ play friends */
 
-/** Play friends (H1's): a room with friends, Create (one tap) and Join (the code, one tap). */
+/** Rooms (the Final, 24 Dec 2026; Play friends before): a room with friends, Create (one tap) and Join (the code). */
 export function PlayFriends({ onCreate, onJoin, busy, error }: { onCreate: () => void; onJoin: () => void; busy: boolean; error: string | null }) {
   return (
     <section aria-label="Play friends" className="hp-friends-play jz-panel" data-hp-play-friends>
       <HomeArt name="rooms" width={32} className="hp-friends-play-art" />
       <FitText as="h2" className="hp-friends-play-title">
-        Play friends
+        Rooms
       </FitText>
+      <span className="hp-friends-play-note">Play with friends</span>
       <div className="hp-friends-play-actions">
         <Button variant="secondary" size={48} onClick={onCreate} loading={busy} data-hp-create>
-          Create
+          {busy ? null : <Icon name="add" size={20} />}
+          Create room
         </Button>
         <Button variant="secondary" size={48} onClick={onJoin} data-hp-join>
-          Join
+          <Icon name="hash" size={20} />
+          Join room
         </Button>
       </div>
       {error ? (
@@ -175,21 +188,30 @@ export function PlayFriends({ onCreate, onJoin, busy, error }: { onCreate: () =>
 
 /* ------------------------------------------------------------------ jump back in */
 
-/** Jump back in (H2's bottom): the last four games this device played, each opening its page. */
-export function RecentlyPlayed({ types }: { types: readonly PuzzleType[] }) {
+/**
+ * Jump back in: this device's last games, each a card with the game's own tile, its name and your best on it, opening
+ * its page. `explore` (nothing played yet but the game the banner shows): the same row of games to try, with their
+ * category in place of a best.
+ */
+export function RecentlyPlayed({ types, bests = null, explore = false }: { types: readonly PuzzleType[]; bests?: PracticeProgressView | null; explore?: boolean }) {
   const router = useRouter();
   if (!types.length) return null;
+  const title = explore ? "Explore games" : "Jump back in";
+  const lineOf = (type: PuzzleType) => {
+    const best = explore ? null : bestOf(bests, type);
+    return best !== null ? `Best ${best}` : familyOf(type);
+  };
   return (
-    <section aria-label="Jump back in" className="jz-page-section" data-hp-recent>
+    <section aria-label={title} className="jz-page-section" data-hp-recent={explore ? "explore" : ""}>
       <SectionHeader
-        title="Jump back in"
+        title={title}
         right={
-          <button type="button" onClick={() => openFromHome(router, "/practice")} className="jz-link press -my-2.5 -mr-1 h-11 px-1">
-            All games
-          </button>
+          <MoreLink label="All games" onClick={() => openFromHome(router, "/practice")}>
+            Games
+          </MoreLink>
         }
       />
-      <ul className="hp-recent" data-scroll-x>
+      <ul className="hp-recent">
         {types.map((type) => (
           <li key={type}>
             <a
@@ -200,17 +222,42 @@ export function RecentlyPlayed({ types }: { types: readonly PuzzleType[] }) {
                 e.preventDefault();
                 openGame(router, type);
               }}
+              aria-label={`${PUZZLE_REGISTRY[type].name}, ${lineOf(type)}`}
               className="hp-recent-game press"
             >
-              <GameIcon type={type} size={112} />
-              <FitText className="hp-recent-name">
-                {PUZZLE_REGISTRY[type].name}
-              </FitText>
+              <GameTile
+                type={type}
+                size="card"
+                name={
+                  // Two lines where a name needs them (Joe's tile rule), as on the Games tab's tiles.
+                  <span aria-hidden="true" data-wrap-ok="">
+                    {PUZZLE_REGISTRY[type].name}
+                  </span>
+                }
+                stars={levelStarsOf(bests, type)}
+              />
+              <FitText className="hp-recent-line">{lineOf(type)}</FitText>
             </a>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+/* ------------------------------------------------------------------ the closing row */
+
+/** One quiet row under the games: Friends for an account, Save your progress for a guest. */
+export function HomeRow({ icon, title, line, onClick, ...data }: { icon: IconName; title: string; line: string; onClick: () => void } & Record<`data-${string}`, string>) {
+  return (
+    <button type="button" className="hp-row jz-panel press" onClick={onClick} {...data}>
+      <Icon name={icon} size={24} />
+      <span className="hp-row-text">
+        <FitText className="hp-row-title">{title}</FitText>
+        <FitText className="hp-row-sub">{line}</FitText>
+      </span>
+      <Icon name="chevron-right" size={20} />
+    </button>
   );
 }
 

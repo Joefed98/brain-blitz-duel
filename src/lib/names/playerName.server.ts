@@ -6,6 +6,15 @@
  */
 import type { Db } from "@/lib/data/db.server";
 import { readProfile } from "@/lib/data/profiles.server";
+import { dbError, isMissingRelation } from "@/lib/duel/dbError";
+
+/** As accountNameOf, but a failed read throws: for a caller that would drop the player on a null (the Championship's field). */
+export async function accountNameRead(client: Db, userId: string): Promise<string | null> {
+  const { data, error } = await readProfile(client, userId);
+  if (error && !isMissingRelation(error)) throw dbError(error, "account name");
+  if (error || !data || data.deletion_requested_at) return null;
+  return data.username || null;
+}
 
 /** The caller's username when they have an account, else null (a guest, or a database without profiles). */
 export async function accountNameOf(client: Db, userId: string): Promise<string | null> {

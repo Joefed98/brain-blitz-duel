@@ -37,6 +37,11 @@
  * 25. Rev 5 moves half the speed onto the cards and the core rises to the last card: cards 105 on a straight line full
  * at 80 units (all 40 home; a card home 2, a card in a sorted run 1; an unfinished position holds 78 at most), par 50
  * and speed 45, both finished only, in whole-number maths (stdSpeedInt). Rev 1–4 runs play and score as before.
+ *
+ * freecellRev 8 (22 Dec 2026, docs/gameplay/games/freecell.md): the same deals and play at every level with one set of
+ * costs: a move of a card or a group, an Undo and a Reset are one move each, earlier moves staying counted; moves home by
+ * themselves and refused taps cost nothing; no hint is an input (Practice draws its own). Cards home 130, Efficiency 50
+ * and Speed 20, the last two for a finish only ("freecellRev 8" below).
  */
 import { inputRange, type ArcadeGame, type ArcadeInputEvent } from "../engine";
 import { stdLine, stdPart, stdScore, stdSpeed, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "../arcadeStandard";
@@ -672,6 +677,7 @@ export function fcCoreUnits(state: FcState): number {
 /** The parts: the core (full at all 52 home on revs 1–2, FC_CORE_UNITS_V3 on rev 3), par (finished) and speed (finished). */
 export function freecellStdParts(state: FcState): StdPart[] | null {
   if (!state || !state.std) return null;
+  if (state.rev === FC_REV_COSTS) return fcV8Parts(state);
   if (state.lv) return fcLevelParts(state);
   const home = fcHomeCount(state);
   const sorted = fcSortedCards(state.cols);
@@ -1008,7 +1014,126 @@ export function freecellLevelGame(level: FcLevelName, rev: number | null = FC_RE
   return g;
 }
 
+/* ================================ freecellRev 8 (22 Dec 2026) ================================ */
+
+/** The stamp rooms deal (FC_REV is the one before it, which freecellPreCosts deals). */
+export const FC_REV_COSTS = 8;
+export type FcPlayLevel = "easy" | "normal" | "hard" | "expert";
+export const FC_PLAY_LEVELS: readonly FcPlayLevel[] = ["easy", "normal", "hard", "expert"];
+/** The parts (docs/gameplay/games/freecell.md): cards home on a straight line, then a finish's moves and time. */
+export const FC_V8_HOME_MAX = 130;
+export const FC_V8_EFFICIENCY_MAX = 50;
+export const FC_V8_SPEED_MAX = 20;
+/** Each level's cards (Ace to `topRank`) and free cells. */
+export const FC_V8_TABLE: Readonly<Record<FcPlayLevel, { topRank: number; cells: number }>> = {
+  easy: { topRank: 8, cells: 5 },
+  normal: { topRank: 10, cells: 4 },
+  hard: { topRank: 10, cells: 3 },
+  expert: { topRank: 12, cells: 2 },
+};
+/** Trial (Joe tunes these): Speed is full by this many seconds, falling to nothing at the buzzer. freecellRev 7's figures. */
+export const FC_V8_SPEED_FULL_S: Readonly<Record<FcPlayLevel, number>> = { easy: 60, normal: 32, hard: 33, expert: 40 };
+
+export function fcPlayLevelOf(level: string | null | undefined): FcPlayLevel {
+  return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+}
+/** A freecellRev 8 state's level, by its free cells (one count a level). */
+function fcV8LevelOf(state: Pick<FcState, "cells">): FcPlayLevel {
+  return FC_PLAY_LEVELS.find((l) => FC_V8_TABLE[l].cells === state.cells.length) ?? "normal";
+}
+
+/** A level's deals on freecellRev 8 ([deal seed, par]): freecellRev 7's banks. */
+export function fcV8Bank(level: FcPlayLevel): readonly (readonly [number, number])[] {
+  return level === "normal" ? FC_DEALS_V4 : FC_LEVEL_BANKS_V6[level];
+}
+
+const FC_V8_SPECS = new Map<FcPlayLevel, StdSpec>();
+export function fcV8Spec(level: FcPlayLevel): StdSpec {
+  let spec = FC_V8_SPECS.get(level);
+  if (!spec) {
+    const cards = 4 * FC_V8_TABLE[level].topRank;
+    spec = {
+      field: "freecellRev",
+      rev: FC_REV_COSTS,
+      parts: [
+        { key: "core", label: "Cards home", max: FC_V8_HOME_MAX, of: cards, how: `every card home scores; all ${cards} for all of it` },
+        { key: "efficiency", label: "Efficiency", max: FC_V8_EFFICIENCY_MAX, of: 1, how: "for a finish: all of it in the deal’s fewest moves (par) or under, falling to nothing at one and a half times par" },
+        { key: "speed", label: "Speed", max: FC_V8_SPEED_MAX, of: 1, how: `for a finish: all of it within ${FC_V8_SPEED_FULL_S[level]} s, falling to nothing at the buzzer` },
+      ],
+    };
+    FC_V8_SPECS.set(level, spec);
+  }
+  return spec;
+}
+export const FC_STD_SPEC_V8: StdSpec = fcV8Spec("normal");
+
+function fcV8Parts(state: FcState): StdPart[] {
+  const level = fcV8LevelOf(state);
+  const spec = fcV8Spec(level);
+  const home = fcHomeCount(state);
+  const cards = fcCardsOf(state);
+  const done = state.ended === 1;
+  // In halves of par, so one and a half times par is a whole number.
+  const efficiency = done ? stdSpeedInt(FC_V8_EFFICIENCY_MAX, 2 * state.moves, 2 * state.par, 3 * state.par) : 0;
+  const speed = done ? stdSpeedInt(FC_V8_SPEED_MAX, state.finishTick, FC_V8_SPEED_FULL_S[level] * 60, FC_RUN_TICKS) : 0;
+  return [
+    stdPart(spec, "core", stdLine(FC_V8_HOME_MAX, home, cards), `${home} of ${cards} home`),
+    stdPart(spec, "efficiency", efficiency, done ? `${state.moves} moves, par ${state.par}` : "not finished"),
+    stdPart(spec, "speed", speed, done ? `finished in ${(state.finishTick / 60).toFixed(1)} s` : "not finished"),
+  ];
+}
+
+/** A freecellRev 8 state from a deal seed and par. */
+export function fcV8InitFrom(level: FcPlayLevel, dealSeed: number, par: number, deal = 0): FcState {
+  const { topRank, cells } = FC_V8_TABLE[level];
+  const state: FcState = {
+    ...fcInitFrom(dealSeed, par, deal, FC_REV_COSTS, topRank, cells), cards: 4 * topRank,
+    hist: [], undos: 0, resets: 0, note: 0, noteNeed: 0, noteCells: 0, noteTick: 0,
+  };
+  return { ...state, start: fcPack(state) };
+}
+
+const V8_GAMES = new Map<FcPlayLevel, ArcadeGame<FcState, ArcadeInputEvent | null>>();
+export function freecellV8Game(level: string | null | undefined): ArcadeGame<FcState, ArcadeInputEvent | null> {
+  const name = fcPlayLevelOf(level);
+  let g = V8_GAMES.get(name);
+  if (!g) {
+    g = {
+      ...freecellGameV2,
+      init: (seed) => {
+        const bank = fcV8Bank(name);
+        const index = ((Math.trunc(seed) % bank.length) + bank.length) % bank.length;
+        return fcV8InitFrom(name, bank[index]![0], bank[index]![1], index);
+      },
+      inputRanges: [
+        inputRange(FC_INPUT_TAP, [0, 13], [0, 51]),
+        inputRange(FC_INPUT_MOVE, [0, 13], [0, 51], [0, 13]),
+        inputRange(FC_INPUT_UNDO),
+        inputRange(FC_INPUT_RESET),
+      ],
+    };
+    V8_GAMES.set(name, g);
+  }
+  return g;
+}
+
+/** What moving `count` cards at once needs now: the free cells it takes and those there are (null for a single card). Display only. */
+export function fcStorage(state: FcState, count: number): { need: number; free: number } | null {
+  if (count < 2) return null;
+  const free = state.cells.filter((c) => c === NO_CARD).length;
+  const empty = state.cols.filter((c) => c.length === 0).length;
+  return { need: Math.ceil(count / (1 << empty)) - 1, free };
+}
+
+/** The storage preview's words while a run is held (freecellRev 8). */
+export function fcStorageText(state: FcState, count: number): string {
+  const s = fcStorage(state, count);
+  if (!s) return "";
+  return s.need <= 0 ? `${count} cards: no free cell needed` : `${count} cards need ${s.need} free cell${s.need === 1 ? "" : "s"}: you have ${s.free}`;
+}
+
 /** The game a puzzle plays: its level's (a level deal) or its revision's (Normal). */
 export function freecellGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<FcState, ArcadeInputEvent | null> {
+  if (rev === FC_REV_COSTS) return freecellV8Game(level);
   return level === "easy" || level === "hard" || level === "expert" ? freecellLevelGame(level, rev ?? null) : freecellGameFor(rev);
 }

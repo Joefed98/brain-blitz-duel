@@ -9,6 +9,9 @@
  * line's end leads the finger), one point a tick, and lets go on the runway of the plane's colour. It holds one plane at
  * a time. Routes tried: straight to the runway's approach point and in, then by way of one of a grid of points, the
  * shortest first.
+ *
+ * landingRev 2 (22 Dec 2026, docs/gameplay/games/landing.md): its own stream; each plane comes in away from the one
+ * before it, and Expert's deal is kept only if the clean run has two separate peaks of seven planes (landingPeaks).
  */
 import { saltSeed, seededRng, type SeededRng } from "@/lib/duel/seededRng";
 import type { ArcadeInputEvent } from "./engine";
@@ -26,11 +29,16 @@ import {
   LL_OFF_RAMP,
   LL_RUN_TICKS,
   LL_W,
+  LANDING_REV,
+  LANDING_REV_FIRST,
+  LL_PEAKS,
+  LL_STAGGER,
   landingAdvance,
   landingApproach,
   landingClone,
   landingInit,
   landingIsOver,
+  landingPeaks,
   landingRunways,
   landingScoreParts,
   type LandingArrival,
@@ -140,13 +148,15 @@ function holdsClear(s: LandingState, events: Map<number, ArcadeInputEvent>, id: 
   return s.tick >= LL_RUN_TICKS || s.landings.some((l) => l.id === id);
 }
 
-function tryDeal(seed: number, level: LandingLevel, attempt: number): LandingDeal | null {
+function tryDeal(seed: number, level: LandingLevel, attempt: number, rev: number): LandingDeal | null {
   const spec = LANDING_LEVEL_SPECS[level];
-  const rng = seededRng(saltSeed(seed, `landing:${level}:${attempt}`));
+  const rng = seededRng(saltSeed(seed, `landing${rev >= LANDING_REV ? rev : ""}:${level}:${attempt}`));
   const rws = landingRunways(level);
   const arrivals: LandingArrival[] = [];
   const events = new Map<number, ArcadeInputEvent>();
-  let base = landingInit(level, arrivals);
+  let base = landingInit(level, arrivals, rev);
+  /** Where the last plane came in (landingRev 2 keeps the next one away from it). */
+  let entered: Point | null = null;
   let pointerFree = 1;
   let slot = 60;
   const stepBaseTo = (tick: number) => {
@@ -165,7 +175,8 @@ function tryDeal(seed: number, level: LandingLevel, attempt: number): LandingDea
       const heli = spec.heliEvery > 0 && index % spec.heliEvery === spec.heliEvery - 2;
       const jet = !heli && spec.jetEvery > 0 && index % spec.jetEvery === 1;
       const kind = heli ? LL_KIND_HELI : jet ? LL_KIND_JET : LL_KIND_PROP;
-      const e = entryPoint(rng);
+      let e = entryPoint(rng);
+      if (rev >= LANDING_REV) for (let k = 0; k < 20 && entered && dist(e, entered) < LL_STAGGER; k++) e = entryPoint(rng);
       // Most planes are for the runway nearest where they come in (three in five), the rest for any runway.
       const nearest = rws.reduce((a, b) => (dist(e, landingApproach(b)) < dist(e, landingApproach(a)) ? b : a));
       const c = heli ? LL_HELI_C : rng.next() < 0.6 ? nearest.c : rws[rng.below(rws.length)]!.c;
@@ -203,6 +214,7 @@ function tryDeal(seed: number, level: LandingLevel, attempt: number): LandingDea
           for (const ev of drag) events.set(ev.t, ev);
           pointerFree = drag[drag.length - 1]!.t + 1;
           placed = true;
+          entered = e;
           break;
         }
       }
@@ -213,17 +225,19 @@ function tryDeal(seed: number, level: LandingLevel, attempt: number): LandingDea
   }
   // The whole round, from the start, with the planner's log: it must be clean to the end and reach the goal.
   const list = [...events.values()].sort((a, b) => a.t - b.t);
-  let s = landingInit(level, arrivals);
+  let s = landingInit(level, arrivals, rev);
   while (!landingIsOver(s)) s = landingAdvance(s, events.get(s.tick + 1) ?? null);
   const parts = landingScoreParts(s);
   if (s.crash || s.close || s.diverts.length || s.pts < spec.goal || parts.score !== 200) return null;
+  // landingRev 2, Expert: the clean run has its separate traffic peaks.
+  if (level === "expert" && s.rec && landingPeaks(s.rec.spells) < LL_PEAKS) return null;
   return { arrivals, events: list, pts: s.pts };
 }
 
 /** The deal for a room seed and level; the same seed and level always give the same schedule. */
-export function dealLanding(seed: number, level: LandingLevel): LandingDeal {
+export function dealLanding(seed: number, level: LandingLevel, rev: number = LANDING_REV_FIRST): LandingDeal {
   for (let attempt = 0; attempt < DEAL_TRIES; attempt++) {
-    const deal = tryDeal(seed, level, attempt);
+    const deal = tryDeal(seed, level, attempt, rev);
     if (deal) return deal;
   }
   throw new Error(`landing: no deal for seed ${seed} at ${level}`);

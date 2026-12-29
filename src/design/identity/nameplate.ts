@@ -14,6 +14,10 @@ export interface NameplateCard {
   /** The avatar's colour (the account's colour). */
   colour: number;
   gem: string | null;
+  /** The avatar's equipped finish, accessory and special edition (wave 2 E2), only when it wears one. */
+  finish?: string;
+  accessory?: string;
+  special?: string;
   cardArt: string | null;
   frame: string | null;
   nameColour: string | null;
@@ -55,6 +59,13 @@ export function nameplateLook(card: NameplateCard): CardLook {
     cardArt: card.cardArt,
     frame: card.frame,
     nameColour: card.nameColour,
-    avatar: { id: card.avatarId, colour: card.colour, gem: card.gem },
+    avatar: {
+      id: card.avatarId,
+      colour: card.colour,
+      gem: card.gem,
+      ...(card.finish ? { finish: card.finish } : {}),
+      ...(card.accessory ? { accessory: card.accessory } : {}),
+      ...(card.special ? { special: card.special } : {}),
+    },
   };
 }

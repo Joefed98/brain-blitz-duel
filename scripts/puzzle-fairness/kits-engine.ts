@@ -14,8 +14,9 @@ import { inputAt, recordInput, TICK_MS, type ArcadeGame, type ArcadeInputEvent }
 import {
   tenDropCheckpoint, tenDropGame, tenDropHolding, tenDropInit, tdApply, tdStagesOf, tdTargetsOf, TEN_DROP_RESET_REV,
   TD_CHECKPOINT_INTERVAL, TD_CONFIG, TD_H, TD_INPUT_TAP, type TenDropState,
+  TD_INPUT_TAP_TILE, tdZoneAt,
 } from "../../src/lib/arcade/tenDrop";
-import { encodeTenDropRun } from "../../src/lib/duel/tenDrop";
+import { encodeTenDropRun, tenStagesOf } from "../../src/lib/duel/tenDrop";
 import {
   clashCheckpoint, clashDropFp, clashGateYFp, clashGatesAt, clashLaneCount, clashRuleAt, clashVariantOf, colourClashGameFor, CLASH_START_Y_FP,
   CLASH_CHECKPOINT_INTERVAL, CLASH_DROP, CLASH_INPUT_LANE, CLASH_LANE_EXPAND_TICK, CLASH_SET_LANE, CLASH_WORLD_W, type ClashState,
@@ -36,7 +37,7 @@ import {
 } from "../../src/lib/arcade/whack";
 import { encodeWhackRun } from "../../src/lib/duel/whack";
 import {
-  clayBarrelOf, CLAY_INPUT_RELOAD, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
+  clayBarrelOf, clayNextGroup, CLAY_INPUT_RELOAD, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
   type ClayState,
 } from "../../src/lib/arcade/clayShoot";
 import { encodeClayRun } from "../../src/lib/duel/clayShoot";
@@ -108,7 +109,7 @@ function tenDropDrive(p: PuzzleData, pick: Pick<TenDropState> | null): Driven<Te
   // From tenRev 6 (the Speed overhaul, 15 Nov 2026) the kit plays the stamp's own board and score (tenDropInit with the
   // stamp, as the server's replay does), so its runs replay unflagged; older stamps keep the plain board they always drove.
   const rev = p.type === "tendrop" ? (p.tenRev ?? 0) : 0;
-  const stages = p.type === "tendrop" ? p.tenLevel?.stages : undefined;
+  const stages = p.type === "tendrop" ? tenStagesOf(p) : undefined;
   const game = rev >= TEN_DROP_RESET_REV ? { ...tenDropGame, init: (seed: number) => tenDropInit(seed, rev, stages) } : tenDropGame;
   return drive(game, p.type === "tendrop" ? p.seed : 1, "tendrop", tenDropCheckpoint, TD_CHECKPOINT_INTERVAL, encodeTenDropRun, pick);
 }
@@ -116,6 +117,12 @@ function tenDropDrive(p: PuzzleData, pick: Pick<TenDropState> | null): Driven<Te
 /** A tap aimed at a tile's centre `dt` ticks from now (where it will be when the finger lands). */
 function tdTapAt(s: TenDropState, tileIdx: number, dt: number, jitterPx: number): Ev | null {
   const tile = s.tiles[tileIdx]!;
+  // tenRev 9: a tap names its tile, and the fall's speed follows the clock.
+  if (s.plan.stream) {
+    const stages = tdStagesOf(s);
+    if ((tile.y + stages[tdZoneAt(Math.max(1, s.tick), stages)]!.speed * dt) / 256 > TD_H - 8) return null;
+    return { k: TD_INPUT_TAP_TILE, a: tile.col, b: tile.id, c: 0, d: 0 };
+  }
   // The run's own stages (a level's, else today's ten: the same speeds as before).
   const speed = tdStagesOf(s)[s.stage]!.speed;
   const top = (tile.y + speed * dt) / 256;
@@ -152,15 +159,46 @@ function tdQueueValue(stage: number, queue: readonly number[], target: number): 
   return V;
 }
 
+/**
+ * tenRev 9: the first tile of the fewest that make the target from the tiles in view, in any order. When none do, the
+ * first towards the best total to wait on: up to half the target where ×2 falls, else within ten of it (-1: wait).
+ */
+function tdBoardFirst(tiles: readonly number[], total: number, target: number, doubles: boolean, rng: Rng, blur: number): number {
+  const buildTo = doubles ? target >> 1 : target - 10;
+  let build = { rate: 0, first: -1 };
+  let level = [{ total, used: 0, first: -1 }];
+  for (let depth = 0; depth < 6 && level.length; depth++) {
+    const next = new Map<string, { total: number; used: number; first: number }>();
+    for (const node of level) {
+      tiles.forEach((tile, i) => {
+        if (node.used & (1 << i)) return;
+        const res = tdApply(tile, node.total);
+        if (res === null || res > target) return;
+        const first = node.first < 0 ? i : node.first;
+        next.set(`${res}:${node.used | (1 << i)}`, { total: res, used: node.used | (1 << i), first });
+        const rate = (res - total) / (depth + 1);
+        if (res <= buildTo && rate > build.rate) build = { rate, first };
+      });
+    }
+    level = [...next.values()];
+    const made = level.filter((n) => n.total === target);
+    // A longer sum is easier to miss: the slower the player, the likelier they look past it.
+    if (made.length && !rng.chance(Math.min(0.9, blur * depth))) return rng.pick(made).first;
+    if (level.length > 400) level = level.slice(0, 400);
+  }
+  return build.first;
+}
+
 const tenDropKit: PuzzleKit = {
   type: "tendrop",
   nothing: (p) => tenDropDrive(p, null).raw,
   spam(p, rng) {
     // Random column + height at ~6 taps a second.
     let nextTap = 1;
-    const random = tenDropDrive(p, (_s, t) => {
+    const random = tenDropDrive(p, (s, t) => {
       if (t < nextTap) return null;
       nextTap = t + rng.int(8, 13);
+      if (s.plan.stream) return s.tiles.length ? tdTapAt(s, rng.below(s.tiles.length), 1, 0) : null;
       return { k: TD_INPUT_TAP, a: rng.below(4), b: rng.int(0, TD_H), c: 0, d: 0 };
     }).raw;
     // Tap every tile that appears (the lowest on screen), ~5 a second, never thinking about the total.
@@ -183,8 +221,8 @@ const tenDropKit: PuzzleKit = {
     const run = tenDropDrive(p, (s, t) => {
       if (s.cleared >= tdTargetsOf(s) && !finishTick) finishTick = s.clearTick;
       if (pending && pending.tick <= t) { const ev = pending.ev; pending = null; nextLook = t + 1; return ev; }
-      if (pending || t < nextLook || tenDropHolding(s) || s.cleared > s.stage) return null;
-      const target = s.plan.targets[s.stage]!;
+      if (pending || t < nextLook || tenDropHolding(s) || s.cleared > (s.plan.stream ? tdTargetsOf(s) - 1 : s.stage)) return null;
+      const target = s.plan.targets[s.plan.stream ? s.cleared : s.stage]!;
       const dt = ticks(react(rng, skill) + thinkMs(rng, BASE, skill));
       const reachable = s.tiles.map((tile, i) => ({ tile, i, ev: tdTapAt(s, i, dt, rng.normal(0, 6)) })).filter((x) => x.ev && x.tile.y > -TD_CONFIG.tileH * 128);
       if (reachable.length === 0) { nextLook = t + 6; return null; }
@@ -196,15 +234,17 @@ const tenDropKit: PuzzleKit = {
         // Plans like a player reading the tiles on screen (about one pass of the repeating queue is in view):
         // fewest tiles to the target from each
         // (total, queue position) over the stage's repeating queue, with judgement blur growing with pace.
-        const queue = s.plan.queues[s.stage]!;
-        const V = tdQueueValue(s.stage, queue, target);
+        const queue = s.plan.stream ? [0] : s.plan.queues[s.stage]!;
+        const V = s.plan.stream ? [] : tdQueueValue(s.stage, queue, target);
         const n = queue.length;
         const base = s.nextId - s.queueIndex;
         const at = (pos: number, total: number) => V[((pos % n) + n) % n]![total]!;
-        let best = at(s.queueIndex, s.total);
-        for (const x of reachable) best = Math.min(best, at(x.tile.id - base, s.total));
+        let best = s.plan.stream ? 1e6 : at(s.queueIndex, s.total);
+        const first = s.plan.stream ? tdBoardFirst(reachable.map((x) => x.tile.tile), s.total, target, tdStagesOf(s)[tdZoneAt(Math.max(1, s.tick), tdStagesOf(s))]!.mul2 > 0, rng, 0.12 * skill.pace) : -1;
+        if (first >= 0) choice = reachable[first];
+        if (!s.plan.stream) for (const x of reachable) best = Math.min(best, at(x.tile.id - base, s.total));
         best -= 0.01;
-        for (const x of reachable) {
+        for (const x of s.plan.stream ? [] : reachable) {
           const r = tdApply(x.tile.tile, s.total);
           if (r === null) continue;
           const q = x.tile.id - base;
@@ -499,7 +539,8 @@ function whackDrive(p: PuzzleData, pick: Pick<WhackState> | null): Driven<WhackS
   // revision plays the same board.
   // Changed with Joe's approval, 22 Nov 2026 (D3): whackRev 5 (the wider quick window) plays its own game too.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): the kit plays whackRev 6 (whackRev 5 with one Overcharge window) on its own game too.
-  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
+  // whackRev 8 (the agreed gameplay, 22 Dec 2026) plays its own game as well: its lawn, its switches.
+  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6 || p.whackRev === 8) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
 }
 const whackTap = (hole: number): Ev => ({ k: WHACK_INPUT_TAP, a: hole, b: 0, c: 0 });
 
@@ -543,7 +584,9 @@ const whackKit: PuzzleKit = {
       for (let i = 0; i < s.next; i++) {
         if (s.status[i] !== WHACK_STATUS_UP || seen.has(i)) continue;
         seen.add(i);
-        const rule = whackRule(sch.flips, sch.at[i]!);
+        // whackRev 8: a gopher in the announced colour is left until its switch, then tapped like one that has just risen.
+        const waits = sch.from && sch.from[i]! > sch.at[i]! ? sch.from[i]! - sch.at[i]! : 0;
+        const rule = whackRule(sch.flips, sch.at[i]! + waits);
         const lastFlip = Math.max(-1e9, ...sch.flips.filter((f) => f <= sch.at[i]!));
         // Just after a flip the old rule still pulls (often for weaker players, rarely for the best).
         const stale = sch.at[i]! - lastFlip < ticks(skill.reactionMs * 2.5) && rng.chance(Math.min(0.6, 3 * skill.err));
@@ -551,9 +594,9 @@ const whackKit: PuzzleKit = {
         let tap = sch.kind[i] === believed;
         if (rng.chance(skill.err)) tap = !tap; // a slip: taps the wrong colour / a bomb, or freezes on a target
         if (!tap) continue;
-        const when = Math.max(t + ticks(react(rng, skill) + Math.max(40, rng.normal(100, 30)) * skill.pace), fingerFree + ticks(Math.max(90, rng.normal(140, 30)) * skill.pace));
+        const when = Math.max(t + waits + ticks(react(rng, skill) + Math.max(40, rng.normal(100, 30)) * skill.pace), fingerFree + ticks(Math.max(90, rng.normal(140, 30)) * skill.pace));
         // Too late: the ball is gone before the finger lands; usually the player still taps (an empty-hole tap).
-        if (when >= sch.at[i]! + sch.life[i]! && !rng.chance(0.6)) continue;
+        if (when >= (sch.to?.[i] || sch.at[i]! + sch.life[i]!) && !rng.chance(0.6)) continue;
         fingerFree = sched.at(when, whackTap(sch.hole[i]!));
       }
       // whackRev 3: a diamond is always worth a tap; it is quick, so slower players often arrive too late.
@@ -608,6 +651,8 @@ function birdAt(s: ClayState, i: number, dt: number): { x: number; y: number } {
 /** A shot at (x, y), clamped to the sky (clayRev 6: the taller one). */
 const shotIn = (s: ClayState, x: number, y: number): Ev => ({ k: CLAY_INPUT_SHOT, a: Math.round(Math.max(0, Math.min(CLAY_W, x))), b: Math.round(Math.max(0, Math.min(clayWorldH(s), y))), c: 0 });
 
+/** `eager`: the player reloads after every single, whatever is next (a measure of that habit; off in every check). */
+export const CLAY_KIT = { eager: false };
 const clayKit: PuzzleKit = {
   type: "clayshoot",
   nothing: (p) => clayDrive(p, null).raw,
@@ -651,6 +696,10 @@ const clayKit: PuzzleKit = {
       const barrel = clayBarrelOf(s);
       if (barrel && barrel.rl >= 0 && t < barrel.rl) return null;
       if (barrel && barrel.rl < 0 && barrel.sh === 0) {
+        return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
+      }
+      // clayRev 14: with nothing in the air, a reload for what the next-group sign shows.
+      if (s.ag && barrel && barrel.rl < 0 && barrel.sh === 1 && !s.status.includes(CLAY_FLYING) && ((clayNextGroup(s)?.size ?? 0) > 1 || CLAY_KIT.eager)) {
         return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
       }
       // The clay that leaves soonest among those in flight (oldest launch first).

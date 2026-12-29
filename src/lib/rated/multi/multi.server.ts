@@ -20,7 +20,7 @@ import { ratedMultiBackend, type RatedMultiBackend } from "./contracts";
 import { fillPlan, finalPlacings, isMultiSize, type FillPlan, type MultiSeat, type MultiSize, type StandingRow } from "./rules";
 
 export const RATED_MULTI_OFF_MESSAGE = "4- and 8-player matches aren’t open yet.";
-export const RATED_MULTI_NOT_READY_MESSAGE = "Rated matches aren’t ready yet.";
+export const RATED_MULTI_NOT_READY_MESSAGE = "Ranked matches aren’t ready yet.";
 
 export class RatedMultiOffError extends Error {
   readonly reason = "off" as const;

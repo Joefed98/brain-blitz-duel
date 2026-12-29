@@ -1,4 +1,43 @@
-# Rally on the arcade scoring standard (rallyRev 12, 29 Oct 2026)
+# Rally on the arcade scoring standard (rallyRev 12, 29 Oct 2026; rallyRev 17, 22 Dec 2026)
+
+## rallyRev 17 (setups and finishes, 22 Dec 2026)
+
+Every level deals **`rallyRev 17`** (`RALLY_REV_ATTACK`, `src/lib/arcade/rallyAttack.ts`), built from
+`docs/gameplay/games/rally.md`: use gold for attacks and keep the blue ball alive. The court, the paddle, the bumpers, the
+swipe's spin and the drawing are rallyRev 16's; the rules are its own (`rallyPreAttack` deals 16).
+
+- **Angles.** Nothing is random. A wall or a bumper mirrors the ball; the place on the paddle alone sets a return's angle, the
+  edges the widest; a swipe spins it. Spin never scores.
+- **A setup:** a gold ball the paddle has returned strikes one of the two pink pads. That ball is lit (a white ring) and its next
+  return is a finish.
+- **A finish:** the lit ball strikes the wide standard panel (15) or the narrow difficult one (20), straight or off a side wall.
+  Anything else loses the chance and keeps the setup; striking pink then is a new setup. Gold plays on. The pads and panels
+  take new seeded places after each attack, never while a returned gold ball is on its way to them.
+- **Two gold balls** (Hard and Expert, from 15 s): each has its own chance, on the same two panels.
+- **A lost gold ball** comes back after 2 s and costs no life. **A lost blue ball** costs a life and every lit chance; it
+  serves again after 1.5 s while gold and the clock carry on.
+- **The end:** the last life, 200 points or 60 s.
+
+| Part | Points |
+| --- | --- |
+| Finishes (the core) | 15 standard, 20 difficult, up to 80 |
+| Gold returns | 5 each, up to 50 |
+| Setups | 10 each, up to 40 |
+| Blue returns | 2 each, up to 30 |
+
+No Overcharge, corner pads, gold targets, streak, survival or spin points.
+
+**Trial numbers** are all in `src/lib/arcade/rallyAttackTuning.ts` (`RALLY_ATTACK_LEVELS`, `RALLY_ATTACK_TUNING`): lives
+4/3/2/1, paddles, speeds, the widths of the panels, when gold balls and bumpers come, and the waits.
+
+**The proof** (`scripts/rally17-deal.ts`, `rally17-check`). Rooms deal 60 seeds a level. On each, a player that begins no slide
+until 250 ms after the last contact, and slides for at least 150 ms, scores exactly 200 through the server's replay with no life
+lost, in 58.3 s at the slowest. Four difficult finishes, ten gold returns and fifteen blue returns fit in one minute at every
+level, which answers the page's open detail. Seeds the player could not finish with 1.5 s to spare are left out (283 tried
+for the 240 dealt).
+
+**States** add `atk` and each gold ball's `id`, `lit` and `fin`, folded into the checkpoint checksum last. The intro demo needs
+a new recording (older demos play the older rules).
 
 ## rallyRev 16 (the Retro redesign, 18 Dec 2026; Joe's gallery #711, signed 14 Dec 2026)
 

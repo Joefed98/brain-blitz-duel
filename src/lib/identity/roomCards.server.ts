@@ -8,6 +8,7 @@
 import type { Db } from "@/lib/data/db.server";
 import { readHiddenOutside } from "@/lib/data/plates.server";
 import { readPlayers } from "@/lib/data/players.server";
+import { readRoom } from "@/lib/data/rooms.server";
 import type { DuelPlayerRow } from "@/lib/duel/types";
 
 import { platesFor } from "./plates.server";
@@ -29,7 +30,13 @@ export function cardIdOf(seat: Pick<DuelPlayerRow, "user_id">): string {
 export async function roomCardsFor(client: Db, roomId: string, callerId: string, nowMs: number): Promise<RoomCardsAnswer | null> {
   const { data: seats, error } = await readPlayers(client, roomId);
   if (error || !seats) return null;
-  if (!seats.some((s) => s.user_id === callerId)) return null;
+  const me = seats.find((s) => s.user_id === callerId);
+  if (!me) return null;
+  // A player who left sees no one's card while the game goes on without them (its results still draw them).
+  if (me.status === "left") {
+    const { data: room, error: roomError } = await readRoom(client, roomId);
+    if (roomError || room?.status !== "finished") return null;
+  }
   const rows = seats.map((s) => ({ userId: cardIdOf(s), name: s.display_name, ...(s.colour === null ? {} : { colour: s.colour }) }));
   // One batched read for the whole room (never one per player). A failure draws every seat on its room look.
   const ids = seats.map(cardIdOf);

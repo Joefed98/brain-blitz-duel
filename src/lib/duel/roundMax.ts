@@ -59,6 +59,9 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   pairmatch: 200,
   // Landing Lights (Dec 2026), born on the arcade standard (landingRev 1).
   landing: 200,
+  // One Match and Tight Fit (Dec 2026), born on the arcade standard (oneMatchRev 1, tightFitRev 1).
+  onematch: 200,
+  tightfit: 200,
   tendrop: 200,
   trail: 200,
   // Pattern
@@ -92,6 +95,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   // Three Cups (Dec 2026, cupsRev 1), born on the scoring standard.
   cups: 200,
   snap: 200,
+  blowfirst: 200,
   trio: 200,
   sprint: 200,
   // Round Trip (Dec 2026), born on 200.
@@ -140,6 +144,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   chargebank: 200,
   circuit: 200,
   divide: 200,
+  onebolt: 200,
+  hitme: 200,
   alleyroll: 200,
   // Downhill (Sports, Dec 2026): born on the standard.
   downhill: 200,
@@ -151,11 +157,21 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   swerve: 200,
   // Gold Rush (Retro, Dec 2026): born on the standard.
   goldrush: 200,
+  stampede: 200,
   // Touchdown (Retro, Dec 2026): born on the standard.
   touchdown: 200,
+  // Fragile and Bring It Down (27 Dec 2026): born on the standard.
+  fragile: 200,
+  bringdown: 200,
+  // Past Lives and Return to Sender (Action, 27 Dec 2026): born on the standard.
+  pastlives: 200,
+  sender: 200,
+  // Swallow the Sun and Flail (Retro, Dec 2026): born on the standard.
+  swallow: 200,
+  flail: 200,
   // The Reactor (19 Dec 2026): born on the arcade scoring standard.
   reactor: 200,
-  outpost: 200, // Dec 2026, outpostRev 1: born on the standard
+  outpost: 200, // Dec 2026, outpostRev 1: born on the standard; outpostRev 2 keeps it
   bubble: 200, // expansion E6, bubbleRev 8 (bubbleRev 9: burst credit; bubbleRev 10: the mine's bigger blast)
   bullseye: 200, // expansion E9, bullRev 8
   burst: 200, // expansion E9, burstRev 8
@@ -172,7 +188,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   slice: 200, // expansion E5, sliceRev 9 (sliceRev 10: bigger onions and golden fruit)
   snake: 200, // expansion E2, snakeRev 9 (snakeRev 10, Joe's phone notes, keeps 200)
   snip: 200, // expansion X200, snipRev 11
-  swing: 200, // expansion x200, swingRev 13; the assault course, swingRev 14; the swinging course, swingRev 15; its dark ledge runs, swingRev 16; the sliding hooks and the streak, swingRev 17
+  swing: 200, // expansion x200, swingRev 13; the assault course, swingRev 14; the swinging course, swingRev 15; its dark ledge runs, swingRev 16; the sliding hooks and the streak, swingRev 17; the race, swingRev 21
   tilt: 200, // x200, tiltRev 8 (tiltRev 9: lifted curves; tiltRev 10: the arcade scoring standard)
   wavefront: 200,
   // bastionRev 2 (1 Nov 2026): the tank-defence shooter, born on the arcade scoring standard (the original Bastion's

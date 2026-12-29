@@ -24,6 +24,7 @@ import { prefersReducedMotion } from "@/lib/motion";
 import { demoHushed } from "@/lib/sound";
 import { SOUND_MANIFEST } from "./manifest";
 import { soundCue } from "./soundCues";
+import { roundEndArmed } from "@/lib/roundEnd/run";
 
 export type FinishKind = "timeout" | "run";
 
@@ -199,7 +200,7 @@ export interface FinishMomentOptions {
 }
 
 /** Puzzle-category games whose run ends itself (the engine games and Flash): their end is a final tally, not the buzzer. */
-export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline", "snap"]);
+export const RUN_ENDS_ITSELF: ReadonlySet<string> = new Set(["reaction", "whack", "tendrop", "clayshoot", "stroop", "numline", "snap", "blowfirst"]);
 
 /**
  * Joe's rule (5 Dec 2026): a game's own moment always plays first and in full; the shared finish never overlaps it.
@@ -475,7 +476,7 @@ export function resetFinishFigure(): void {
  * round's draft (never an arcade game, whose run has its own end). Plays "At the buzzer" with the draft's figure.
  */
 export function playTimeoutFinish(type: string, answer?: string, roundKey?: string, options: { sequence?: boolean } = {}): boolean {
-  if (puzzleInfo(type as PuzzleType).category === "arcade") return false;
+  if (puzzleInfo(type as PuzzleType).category === "arcade" || roundEndArmed(type)) return false;
   // Once a round: a send that is retried (or a clock effect that runs on) never plays it twice.
   if (roundKey !== undefined) {
     if (timeoutRound === roundKey) return false;

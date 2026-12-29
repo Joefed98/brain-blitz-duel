@@ -26,9 +26,12 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { doubleTakeDepthIntro, doubleTakeDepthHelp } from "../src/lib/duel/depth/attentionTexts";
 import { TABLE_SEEDS, checkTexts, finish, median, ok, printTable, replayLegacy, scoreTable, top10 } from "./depth-attention-lib";
 import { pinPreStandard } from "../src/lib/duel/standard/stamps";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 
 // The scoring standard (27 Oct 2026) deals Double Take spotRev 3: this check proves spotRev 2, the stamp it was written for.
 pinPreStandard(true);
+// The texts are read on the stamps before the Attention gameplay build (22 Dec 2026, attention-play-check).
+pinPreAttentionPlay(true);
 const legacy = replayLegacy("spotdiff");
 
 const unshrink = (shapes: SpotShape[]) => shapes.map(({ small: _small, ...rest }) => rest);

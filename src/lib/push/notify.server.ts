@@ -17,12 +17,14 @@
 
 import type { Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
+import { readModerationStatus } from "@/lib/data/moderation.server";
 import { readPublicProfiles } from "@/lib/data/profiles.server";
 import {
   claimFriendEvents,
   deleteGoneSubscription,
   readNotificationSettings,
   readPushSubscriptions,
+  releaseNotification,
   reserveNotification,
   type FriendEventRow,
 } from "@/lib/data/push.server";
@@ -40,7 +42,7 @@ import {
 } from "./rules";
 import { sendPush, vapidKeys, type PushOutcome, type PushTarget } from "./webPush.server";
 
-export type NotifyOutcome = "sent" | "disabled" | "not_in_audience" | "no_device" | "off" | "quiet" | "capped" | "duplicate" | "failed";
+export type NotifyOutcome = "sent" | "disabled" | "not_in_audience" | "no_device" | "banned" | "off" | "quiet" | "capped" | "duplicate" | "failed";
 
 export interface NotifyOptions {
   /** When the friend did what this is about (a room invite: quiet hours let a fresh one through). */
@@ -93,6 +95,13 @@ export async function notify(
       return "failed";
     }
     if (!allowed) return "not_in_audience";
+    // A banned player can't join, answer or enter what these open (docs/moderation.md): nothing is sent until it ends.
+    const moderation = await readModerationStatus(client, userId);
+    if (moderation.error) {
+      warn(`${event}: moderation: ${moderation.error.message}`);
+      return "failed";
+    }
+    if (moderation.data?.banned) return "banned";
     const settingsRow = await readNotificationSettings(client, userId);
     if (settingsRow.error) {
       warn(`${event}: settings: ${settingsRow.error.message}`);
@@ -132,7 +141,12 @@ export async function notify(
       if (outcome === "sent") sent++;
       if (outcome === "gone") await removeGone(client, device.id, event);
     }
-    if (sent === 0) return "failed";
+    if (sent === 0) {
+      // Nobody was told: the place it took is given back, so a later try (the reminder's next run) can still send it.
+      const released = await releaseNotification(client, { userId, event, dedupeKey: opts.dedupeKey ?? null, nowIso: new Date(nowMs).toISOString() });
+      if (released.error) warn(`${event}: release: ${released.error.message}`);
+      return "failed";
+    }
     recordEvents({ event: "notification_sent", playerId: userId, props: { event, devices: sent } });
     return "sent";
   } catch (err) {

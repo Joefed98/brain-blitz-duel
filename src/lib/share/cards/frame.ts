@@ -9,6 +9,7 @@
  * proves them): background --jz-bg, gold --jz-gold, text on gold --jz-on-gold, gold fills the ring-gold metal.
  */
 import { APP_NAME } from "@/lib/brand";
+import { DAILY_DEFAULT_KIND } from "@/lib/duel/daily";
 import {
   BRAND_GOLD,
   BRAND_INK,
@@ -99,13 +100,26 @@ export interface SharePlayer {
 /** The name a hidden player shares under (the challenge link's rule). */
 export const HIDDEN_SHARER = `A ${APP_NAME} player`;
 
+/** Archivo 900 at 122 % width for a canvas, which can't set a width axis (the Daily Puzzle's total and its JOULZ). */
+const WIDE_FAMILY = "Joulz Wide";
+let wide: Promise<void> | null = null;
+function loadWideFace(): Promise<void> {
+  if (typeof document === "undefined" || typeof FontFace === "undefined" || !document.fonts) return Promise.resolve();
+  wide ??= new FontFace(WIDE_FAMILY, `url(/fonts/archivo-var-latin.woff2) format("woff2")`, { weight: "900", stretch: "122%" }).load().then(
+    (face) => void document.fonts.add(face),
+    () => void (wide = null),
+  );
+  return wide;
+}
+export const wideFont = (px: number): string => `900 ${px}px "${WIDE_FAMILY}", "Archivo", system-ui, sans-serif`;
+
 /** The card's fonts, loaded before drawing (self-hosted, so this is quick once the app has shown them). */
 export async function loadCardFonts(): Promise<void> {
   if (typeof document === "undefined" || !document.fonts?.load) return;
   await Promise.all(
     [`800 100px "Archivo"`, `700 100px "Archivo"`, `700 40px "Archivo"`, `600 40px "Archivo"`].map((f) => document.fonts.load(f).catch(() => [])),
   );
-  await loadWordmarkFace();
+  await Promise.all([loadWordmarkFace(), loadWideFace()]);
 }
 
 export function roundRect(c: Ctx, x: number, y: number, w: number, h: number, r: number): void {
@@ -144,6 +158,8 @@ export function goldFill(c: Ctx, x: number, y: number, w: number, h: number): Ca
   for (const [offset, colour] of RING_GOLD.stops) g.addColorStop(offset, colour);
   return g;
 }
+
+export const categoryColour = (category: string): string => CATEGORY[category] ?? GOLD;
 
 /** The colour of a game's tile border and grid diamond: its arcade group's, else its category's. */
 export function gameColour(type: string): string {
@@ -351,11 +367,15 @@ export function drawArt(c: Ctx, img: Img, x: number, y: number, w: number): numb
   return h;
 }
 
-/** "joulz.uk/duel/KQ7D": the link as the foot shows it (host and path, no query). */
+/**
+ * "joulz.uk/duel/KQ7D": the link as the foot shows it, to be typed in: host and path, and of the query only what leads
+ * somewhere else ("joulz.uk/daily?kind=arcade"; a bare /daily opens the Puzzle: the whole-app audit's finding 7, 26 Dec 2026).
+ */
 export function shortLink(link: string): string {
   try {
     const url = new URL(link);
-    return `${url.host}${url.pathname === "/" ? "" : url.pathname}`;
+    const kind = url.searchParams.get("kind");
+    return `${url.host}${url.pathname === "/" ? "" : url.pathname}${kind && kind !== DAILY_DEFAULT_KIND ? `?kind=${kind}` : ""}`;
   } catch {
     return link;
   }

@@ -7,22 +7,18 @@
  * is drawn at the sim's own radius (STONE_R, 14.5 cm; the gallery drew it 1.35 times larger, which would break the
  * bounds rule), its lathe profile never wider than that radius.
  *
- * The cameras follow the gallery's (curlPage.js), chosen from the sim's state alone (observe only):
- *  - aim: low behind the waiting stone, looking down the sheet past the house;
- *  - throw: from the thrower's side, easing in behind the running stone (curlPage's 0.9 … 2.3 s ease);
- *  - house: the overhead house camera, cut to as the stone passes the far hog line or after CURL3D_CUT_TICKS (4.2 s),
- *    and held for the red team's turn and the end.
+ * The cameras (aim, throw, house) are the 2D view's own (src/lib/arcade/curlingView.ts), chosen from the sim's state
+ * alone (observe only).
  */
 import {
   CU,
-  CURL_AIM,
-  CURL_TRAVEL,
   HOG_FAR,
   HOG_NEAR,
   SHEET_HALF_W,
   STONE_R,
   type CurlingState,
 } from "@/lib/arcade/curling";
+import { curlPose } from "@/lib/arcade/curlingView";
 import { cameraMatrices, project, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 
 /** The far tee's z (m): 28.35, the gallery's TEE. */
@@ -34,9 +30,6 @@ export const CURL3D_W = (SHEET_HALF_W * 2) / 100;
 /** The drawn stone's radius (m): the sim's collision radius exactly. */
 export const CURL3D_STONE_R = STONE_R / 100;
 export const CURL3D_STONE_H = 0.114;
-/** The throw camera cuts to the house camera after this long (ticks; the gallery's 4.2 s), or at the far hog line. */
-export const CURL3D_CUT_TICKS = 252;
-
 /**
  * The stone's lathe profile (radius, height) in metres: a puck with rounded edges, its widest point (the running
  * band's line) at exactly CURL3D_STONE_R.
@@ -63,53 +56,17 @@ export function curl3dStoneAt(s: Pick<CurlingState, "x" | "y">, i: number): Vec3
   return curl3dPoint(s.x[i]! / CU, s.y[i]! / CU);
 }
 
-export type Curl3dShot = "aim" | "throw" | "house";
+export { curlShot as curl3dShot, type CurlShot as Curl3dShot } from "@/lib/arcade/curlingView";
 
-/** Which camera a state is seen through. */
-export function curl3dShot(s: Pick<CurlingState, "phase" | "active" | "live" | "travelTicks" | "y" | "over">): Curl3dShot {
-  if (s.over) return "house";
-  if (s.phase === CURL_AIM) return "aim";
-  if (s.phase === CURL_TRAVEL && s.active >= 0 && s.live[s.active] && s.travelTicks < CURL3D_CUT_TICKS && s.y[s.active]! / CU > HOG_FAR) return "throw";
-  return "house";
-}
-
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const smooth = (k: number) => {
-  const t = clamp01(k);
-  return t * t * (3 - 2 * t);
-};
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-
-/** The camera's pose for a state (world box aspect `aspect` = width ÷ height); `startX` the waiting stone's start (cm). */
-export function curl3dPose(s: CurlingState, aspect: number, startX: number): CameraPose {
-  const shot = curl3dShot(s);
-  const near = 0.08;
-  const far = 140;
-  if (shot === "aim") {
-    const p = curl3dPoint(startX, HOG_NEAR);
-    return { eye: [p[0] - 0.3, 2.2, p[2] - 4.2], target: [p[0] + 0.1, 0, p[2] + 4.6], up: [0, 1, 0], fovY: aspect < 0.6 ? 52 : 44, near, far };
-  }
-  if (shot === "throw") {
-    const p = curl3dStoneAt(s, s.active);
-    const k = smooth((s.travelTicks / 60 - 0.9) / (2.3 - 0.9));
-    return {
-      eye: [p[0] + lerp(2.5, 0.2, k), lerp(1.45, 1.0, k), p[2] - lerp(3.3, 2.6, k)],
-      // Aimed 0.4 m to the stone's far side (the gallery's 0.25) so Captain Joulz's trailing boot stays inside the
-      // frame through the slide (Joe's review of #764); the ease behind the stone after the release is the gallery's.
-      target: [p[0] - lerp(0.4, 0.1, k), lerp(0.25, 0.1, k), p[2] + lerp(-0.35, 5, k)],
-      up: [0, 1, 0],
-      fovY: aspect < 0.6 ? 54 : 46,
-      near,
-      far,
-    };
-  }
-  const zoom = aspect < 0.5 ? 1.08 : 1;
-  return { eye: [0, 5.3 * zoom, CURL3D_TEE - 4.3 * zoom], target: [0, 0, CURL3D_TEE + 0.35], up: [0, 1, 0], fovY: 44, near, far };
+/** The camera's pose for a state, in the scene (its x runs the other way). */
+export function curl3dPose(s: CurlingState): CameraPose {
+  const p = curlPose(s);
+  return { eye: [-p.eye.x, p.eye.h, p.eye.z], target: [-p.at.x, p.at.h, p.at.z], up: [0, 1, 0], fovY: p.fovY, near: 0.08, far: 140 };
 }
 
 /** The camera's matrices for a state on a world box of `width` × `height` px. */
-export function curl3dCamera(s: CurlingState, width: number, height: number, startX: number): CameraMatrices {
-  return cameraMatrices(curl3dPose(s, width / height, startX), width, height);
+export function curl3dCamera(s: CurlingState, width: number, height: number, _startX = 0): CameraMatrices {
+  return cameraMatrices(curl3dPose(s), width, height);
 }
 
 /**

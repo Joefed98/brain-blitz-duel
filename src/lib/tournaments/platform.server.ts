@@ -12,6 +12,7 @@
  * production build (`import.meta.env.PROD`).
  */
 import type { Db } from "@/lib/data/db.server";
+import { orThrow } from "@/lib/duel/dbError";
 
 import { monthStandings } from "./eventRules";
 
@@ -25,8 +26,8 @@ export interface TournamentPlatform {
 const WIRED: TournamentPlatform = {
   async scoreAttackTop(client, month, limit) {
     const { readMonthScoreAttackResults } = await import("@/lib/data/tournamentEvents.server");
-    const { data } = await readMonthScoreAttackResults(client, month);
-    return monthStandings(data).slice(0, limit);
+    // Read or refused, never empty: a Championship with no qualifiers is called off.
+    return monthStandings(orThrow(await readMonthScoreAttackResults(client, month), "month results")).slice(0, limit);
   },
   async awardJoules(client, input) {
     const { creditTournamentJoules } = await import("@/lib/pass/pass.server");

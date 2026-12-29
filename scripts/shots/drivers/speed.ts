@@ -114,7 +114,8 @@ function chainPath(p: FullPuzzle): number[] {
   const length = chainRules(p).length;
   const taps: { node: number; t: number }[] = [];
   for (let k = 0; k < length; k++) {
-    const replay = replayChain(p, { taps, reason: "timer" });
+    // Up to the last tap: a recovering chain (chainDepthRev 5) breaks again if it is read on to the buzzer.
+    const replay = replayChain(p, { taps, reason: "timer" }, taps.at(-1)?.t ?? 0);
     const board = (p.boards as unknown[][])[chainBoardIndex(replay.links, p)] ?? [];
     const need = chainRequiredAt(p, replay.links);
     const node = board.findIndex((_, i) => chainTapVerdict(p, replay, { node: i, t: (k + 1) * 150 }) === "ok");
@@ -138,21 +139,20 @@ async function pressCharm(page: Page, node: number) {
   );
 }
 
-/** Presses the charms for links [from, to); waits for each link to land (the "n / 40" counter) before the next. */
+/** Presses the charms for links [from, to); waits for each link to land (the stage's link count) before the next. */
 async function playChain(page: Page, path: number[], from: number, to: number, last = false) {
-  const counter = page.locator(`${STAGE} [data-polish="chain"] p.font-mono.text-3xl > span`).first();
+  const links = () => page.evaluate((stage) => Number(document.querySelector<HTMLElement>(`${stage} [data-chain-count]`)?.dataset.chainCount ?? -1), STAGE);
   for (let k = from; k < to; k++) {
     await pressCharm(page, path[k]!);
     if (last && k === to - 1) return;
     await page
       .waitForFunction(
-        ({ stage, want }) =>
-          Number(document.querySelector(`${stage} [data-polish="chain"] p.font-mono.text-3xl > span`)?.textContent ?? -1) >= want,
+        ({ stage, want }) => Number(document.querySelector<HTMLElement>(`${stage} [data-chain-count]`)?.dataset.chainCount ?? -1) >= want,
         { stage: STAGE, want: k + 1 },
         { timeout: 2_000, polling: 16 },
       )
       .catch(async () => {
-        throw new Error(`chain: link ${k + 1} did not land (shows ${await counter.textContent()})`);
+        throw new Error(`chain: link ${k + 1} did not land (shows ${await links()})`);
       });
     await page.waitForTimeout(110);
   }

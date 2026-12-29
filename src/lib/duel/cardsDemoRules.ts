@@ -1,3 +1,5 @@
+import { dealPinned, type DealPin } from "./dealEra";
+
 /**
  * Base stamps of the archived Normal recordings. Keep reading those demos on
  * their own rules. New recordings can also use the explicit revisions below.
@@ -19,10 +21,32 @@ export const CARDS_DEMO_OVERCHARGE: Readonly<Record<string, number>> = { mahjong
 
 // Current Normal table deals. A recording carries its own seed, scoring and layout.
 export const CARDS_DEMO_TABLE: Readonly<Partial<Record<string, number>>> = {
-  freecell: 7,
-  mahjong: 5,
-  tripeaks: 7,
+  freecell: 8,
+  mahjong: 7,
+  tripeaks: 8,
+  fivehands: 5,
 };
+
+/** A recording on a stamp before today's still plays, on its own rules (Free Cell: only the points moved). */
+const CARDS_DEMO_BEFORE: Readonly<Partial<Record<string, readonly number[]>>> = { freecell: [7], tripeaks: [7], mahjong: [5, 6] };
+/** The stamp the intro taught under the arcadePreB pin (mahjongRev 6, before the two bridges of 26 Dec 2026). */
+const CARDS_DEMO_PRE_B: Readonly<Partial<Record<string, number>>> = { mahjong: 6 };
+
+/**
+ * Games whose rules have changed since their archived recording (22 Dec 2026, docs/gameplay/): the recording still
+ * plays on its own stamp (cardsDemoPlays), but it would teach another game, so the intro shows its still until one is
+ * recorded on today's stamp (CARDS_DEMO_TABLE). Under the pin named, the rules before are the ones dealt.
+ */
+const CARDS_DEMO_CHANGED: Readonly<Partial<Record<string, DealPin>>> = { fivehands: "fivehandsPreDraft", tripeaks: "tripeaksPrePark", mahjong: "mahjongPreBridges" };
+
+/** Whether the intro may show a saved demo for `type`: one the rule plays, on the game as it is now. */
+export function cardsDemoTeaches(type: string, puzzle: unknown): boolean {
+  if (!cardsDemoPlays(type, puzzle)) return false;
+  const pin = CARDS_DEMO_CHANGED[type];
+  if (!pin || dealPinned(pin)) return true;
+  const today = (dealPinned("arcadePreB") ? CARDS_DEMO_PRE_B[type] : undefined) ?? CARDS_DEMO_TABLE[type];
+  return (puzzle as Record<string, unknown>)[CARDS_DEMO_STAMPS[type]!.field] === today;
+}
 
 /** Whether a saved demo's puzzle may play for `type` (always true for any other game). */
 export function cardsDemoPlays(type: string, puzzle: unknown): boolean {
@@ -32,5 +56,5 @@ export function cardsDemoPlays(type: string, puzzle: unknown): boolean {
   const p = puzzle as Record<string, unknown>;
   const rev = p[stamp.field];
   return p["type"] === type && p["level"] === undefined && typeof rev === "number" &&
-    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type]);
+    (rev === stamp.rev || rev === CARDS_DEMO_OVERCHARGE[type] || rev === CARDS_DEMO_TABLE[type] || Boolean(CARDS_DEMO_BEFORE[type]?.includes(rev)));
 }

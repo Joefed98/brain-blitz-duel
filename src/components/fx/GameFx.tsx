@@ -1,3 +1,4 @@
+import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { countUpText, gameFx, type GameFxKind, type GameFxOptions } from "@/lib/fx/kit";
@@ -25,7 +26,7 @@ export function useGameFxOnce(kind: GameFxKind, ref: { current: Element | null }
  * A number that counts up to `value` (the kit's count-up: textContent only, ticking, a pop when it lands). The markup
  * holds the final number; the count starts before the first paint, so the starting number is the first one drawn.
  */
-export function FxCountUp({ value, from = 0, className, silent = false, cue, ...rest }: { value: number; from?: number; className?: string; silent?: boolean; cue?: string } & Record<`data-${string}`, unknown>) {
+export function FxCountUp({ value, from = 0, className, silent = false, cue, format, ...rest }: { value: number; from?: number; className?: string; silent?: boolean; cue?: string; format?: (n: number) => string } & Record<`data-${string}`, unknown>) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef<number | null>(null);
   useIsoLayoutEffect(() => {
@@ -37,11 +38,11 @@ export function FxCountUp({ value, from = 0, className, silent = false, cue, ...
     // in place of the kit's ticks and landing pop; until its file has decoded the kit's own sounds play as before.
     const own = cue !== undefined && start !== value && cueHasFile(cue);
     if (own) playCueSlot(cue);
-    return countUpText(el, start, value, { silent: silent || own });
+    return countUpText(el, start, value, { silent: silent || own, ...(format ? { format } : null) });
   }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <span ref={ref} className={className} {...rest}>
-      {value}
+      {format ? format(value) : value}
     </span>
   );
 }
@@ -62,7 +63,7 @@ export function FxStars({ earned, total = 3, stepMs = 160, label }: { earned: nu
       {Array.from({ length: total }, (_, i) => (
         <span key={i} ref={(el) => void (refs.current[i] = el)} className="fx-star" data-earned={i < earned ? "" : undefined}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={STAR_PATH} fill="currentColor" />
+            {i < earned ? <image href={SHOP_KIT_ART.star.urls[2]} width="24" height="24" /> : <path d={STAR_PATH} fill="currentColor" />}
           </svg>
         </span>
       ))}

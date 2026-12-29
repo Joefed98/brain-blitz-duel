@@ -8,13 +8,16 @@
  * clock to show the card that is up, exactly as the server will replay them. It never scores: the stored score is the
  * server's.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
+import { NoInstructions } from "@/components/frame/Placement";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { serverNow } from "@/lib/duel/clock";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
+  TC_AGREED_GOAL,
+  TC_AGREED_MISS_COST,
   TC_CARDS,
   TC_FIRST_MS,
   TC_FLIP_MS,
@@ -23,14 +26,17 @@ import {
   TC_LOG_PREFIX,
   TC_MIN_REACTION_MS,
   TC_OBJECTS,
+  TC_OBJECTS_FIRST,
   TC_STRIKES,
   TC_TIME_MS,
   TC_WRONG_COST,
   TRUE_COLOURS_LEVEL_RULES,
+  TRUE_COLOURS_REV_AGREED,
   dealTrueColours,
   decodeTrueColours,
   encodeTrueColours,
   replayTrueColours,
+  tcAgreed,
   tcAnswers,
   tcMultiplier,
   trueColoursLevelOf,
@@ -46,7 +52,11 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { BOARD_FINISH_REDUCED_MS, BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { useRoundEnd } from "@/lib/roundEnd/moment";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { TcPaints, TcPlaced } from "./trueColoursObjects";
+import { TcBox, TcRoundEnd, TcStill, TcTable, tcDiscs, tcView, type TcEnd, type TcMark, type TcPlay } from "./trueColoursLook";
 import "./trueColours.css";
 
 /* -------------------------------------------------------------------------- */
@@ -81,7 +91,7 @@ const secs = (ms: number) => `${(ms / 1000).toFixed(2)} s`;
 function Defs({ uid }: { uid: string }) {
   return (
     <defs>
-      {TC_OBJECTS.map((o, ci) => {
+      {TC_OBJECTS_FIRST.map((o, ci) => {
         const T = tone(COL[ci]!);
         return (
           <g key={o.id}>
@@ -302,8 +312,18 @@ function ObjArt({ i, ci, uid }: { i: number; ci: number; uid: string }) {
   }
 }
 
+/** The paint id of the signed set (trueColoursObjects.tsx) where a picture is drawn with it: the reveal of a trueColoursRev 2 round. */
+const SignedSet = createContext<string | null>(null);
+
 /** An object centred at (cx, cy), `sz` across, turned `rot` degrees. */
 function Obj({ i, ci, cx, cy, sz, rot = 0, op = 1, uid }: { i: number; ci: number; cx: number; cy: number; sz: number; rot?: number; op?: number; uid: string }) {
+  const signed = useContext(SignedSet);
+  if (signed)
+    return (
+      <g opacity={op}>
+        <TcPlaced o={i} c={ci} x={cx} y={cy} size={sz} turn={rot} id={signed} flat />
+      </g>
+    );
   return (
     <g transform={`translate(${cx - sz / 2} ${cy - sz / 2}) scale(${sz / 100})${rot ? ` rotate(${rot} 50 50)` : ""}`} opacity={op}>
       <ObjArt i={i} ci={ci} uid={uid} />
@@ -312,16 +332,32 @@ function Obj({ i, ci, cx, cy, sz, rot = 0, op = 1, uid }: { i: number; ci: numbe
 }
 
 /** A card item: the object in its ink colour, upside down, or written as its name. */
-function CardItem({ it, cx, cy, sz, slot, uid }: { it: TrueColoursItem; cx: number; cy: number; sz: number; slot: number; uid: string }) {
+function CardItem({ it, cx, cy, sz, slot, uid, narrow }: { it: TrueColoursItem; cx: number; cy: number; sz: number; slot: number; uid: string; narrow?: boolean }) {
+  const names = useContext(SignedSet) ? TC_OBJECTS : TC_OBJECTS_FIRST;
   if (it.word) {
-    const t = TC_OBJECTS[it.o]!.name.toUpperCase();
+    const t = names[it.o]!.name.toUpperCase();
     return (
-      <text x={cx} y={cy + 7} textAnchor="middle" fontSize={Math.min(20, slot / (t.length * 0.74))} fontWeight={900} fill={COL[it.c]} letterSpacing={0.5} stroke={INK} strokeWidth={0.6}>
+      <text x={cx} y={cy + 7} textAnchor="middle" fontSize={Math.min(20, slot / (t.length * 0.74))} fontWeight={900} fill={COL[it.c]} letterSpacing={narrow ? 0 : 0.5} {...(narrow ? { textLength: slot - 3, lengthAdjust: "spacingAndGlyphs" as const } : {})} stroke={INK} strokeWidth={0.6}>
         {t}
       </text>
     );
   }
   return <Obj i={it.o} ci={it.c} cx={cx} cy={cy} sz={sz} rot={it.flip ? 180 : 0} uid={uid} />;
+}
+
+/**
+ * Each colour's own pattern (trueColoursRev 2): the same small badge on the object in its true colour and on anything
+ * painted that colour, so a match never rests on colour alone. By colour index: bars across, bars down, dots, a cross, a
+ * ring, slants, a zigzag.
+ */
+const CUES = ["M-4 -3H4M-4 0H4M-4 3H4", "M-3 -4V4M0 -4V4M3 -4V4", "M-3 -3h.01M3 -3h.01M-3 3h.01M3 3h.01M0 0h.01", "M-4 0H4M0 -4V4", "M0 -3.6A3.6 3.6 0 1 1 -.01 -3.6Z", "M-4 1 1 -4M-3 4 4 -3", "M-4.5 2 -1.5 -2.5 1.5 2.5 4.5 -2"] as const;
+function ColourCue({ c, x, y, k = 1 }: { c: number; x: number; y: number; k?: number }) {
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k})`} pointerEvents="none" data-tc-cue={c}>
+      <circle r={8} fill={INK} stroke={COL[c]} strokeWidth={1.4} />
+      <path d={CUES[c]} fill="none" stroke="#fff" strokeWidth={c === 2 ? 2.4 : 1.5} strokeLinecap="round" strokeLinejoin="round" />
+    </g>
+  );
 }
 
 /** The game's motif on the card back (the gallery's: a card and a diamond). */
@@ -370,6 +406,12 @@ export interface TableView {
   lock?: boolean;
   lockDim?: boolean;
   grab?: { i: number; ok: boolean; k: number } | null;
+  /** The lost card's right object, marked until the next card (trueColoursRev 2). */
+  answer?: number | null;
+  /** Draw each colour's pattern badge (trueColoursRev 2). */
+  cues?: boolean;
+  /** Cards grabbed right, for the win card (trueColoursRev 2; absent: twenty and the streak). */
+  right?: number;
   /** Show each object's "what it shares with the card" tag (an odd-one-out card, after the grab). */
   why?: boolean;
   win?: { streak: number; mult: number } | null;
@@ -408,10 +450,11 @@ export function TrueColoursTable({ view: v, w, h, uid, onGrab, label }: { view: 
   const tokens: ReactNode[] = [];
   pos.forEach(([x, y], i) => {
     const isGrab = v.grab?.i === i;
-    const lit = v.win ? 1 : isGrab && v.grab!.ok ? v.grab!.k : 0;
+    const answer = v.answer === i;
+    const lit = v.win ? 1 : isGrab && v.grab!.ok ? v.grab!.k : answer ? 1 : 0;
     const bad = (isGrab && !v.grab!.ok) || v.loss?.i === i;
     const R = S * 0.5;
-    const ring = bad ? BAD : lit > 0 ? (isGrab && !v.win ? OK : COL[i]!) : "rgb(255 255 255 / 0.06)";
+    const ring = bad ? BAD : lit > 0 ? ((isGrab || answer) && !v.win ? OK : COL[i]!) : "rgb(255 255 255 / 0.06)";
     tokens.push(
       <g
         key={i}
@@ -433,7 +476,8 @@ export function TrueColoursTable({ view: v, w, h, uid, onGrab, label }: { view: 
         <circle cx={x} cy={y} r={R - 2.5} fill={u("Token")} />
         <circle cx={x} cy={y} r={R - 2.5} fill="none" stroke={ring} strokeWidth={bad || lit > 0 ? 4 : 1} />
         <path d={`M${x - R * 0.7} ${y - R * 0.35}A${R * 0.8} ${R * 0.8} 0 0 1 ${x + R * 0.35} ${y - R * 0.72}`} fill="none" stroke="#fff" strokeWidth={2} opacity={0.12} strokeLinecap="round" />
-        <Obj i={i} ci={i} cx={x} cy={y + 1} sz={S * 0.84} op={v.lockDim && !isGrab ? 0.5 : 1} uid={uid} />
+        <Obj i={i} ci={i} cx={x} cy={y + 1} sz={S * 0.84} op={v.lockDim && !isGrab && !answer ? 0.5 : 1} uid={uid} />
+        {v.cues ? <ColourCue c={i} x={x + R * 0.68} y={y - R * 0.68} k={Math.min(1.1, S / 80)} /> : null}
         {bad && v.loss ? (
           <>
             <path
@@ -505,12 +549,13 @@ export function TrueColoursTable({ view: v, w, h, uid, onGrab, label }: { view: 
                 <g key={j}>
                   <ellipse cx={ix} cy={iy + isz * 0.42} rx={isz * 0.36} ry={isz * 0.07} fill="#000" opacity={0.45} filter={u("Soft")} />
                   <CardItem it={it} cx={ix} cy={iy} sz={isz} slot={slot - 4} uid={uid} />
+                  {v.cues ? <ColourCue c={it.c} x={ix + Math.min(isz, slot) * 0.36} y={iy - isz * 0.38} k={Math.min(1.1, isz / 60)} /> : null}
                 </g>
               );
             })}
             {v.lock ? (
               <text x={cx} y={y0 + ch - 9} textAnchor="middle" fontSize={12} fontWeight={800} fill="#ff8a9a">
-                {`Locked ${TC_LOCK_MS / 1000} s`}
+                {v.answer !== null && v.answer !== undefined ? "Next card" : `Locked ${TC_LOCK_MS / 1000} s`}
               </text>
             ) : v.bar !== null ? (
               <>
@@ -549,10 +594,10 @@ export function TrueColoursTable({ view: v, w, h, uid, onGrab, label }: { view: 
       <rect x={x0} y={y0} width={cw} height={ch} rx={14} fill={u("Gold")} />
       <rect x={x0 + 7} y={y0 + 7} width={cw - 14} height={ch - 14} rx={9} fill="none" stroke="#7a5a22" strokeWidth={1.2} opacity={0.6} />
       <text x={cx} y={cy + 6} textAnchor="middle" fontSize={Math.min(46, ch * 0.42)} fontWeight={900} fill="#3a2408" style={{ fontStretch: "120%" }}>
-        {String(TC_CARDS)}
+        {String(v.right ?? TC_CARDS)}
       </text>
       <text x={cx} y={cy + Math.min(28, ch * 0.3)} textAnchor="middle" fontSize={12} fontWeight={800} fill="#5a3c12" letterSpacing={1.2}>
-        {`RIGHT  ·  STREAK ×${v.win.mult}`}
+        {v.right !== undefined ? `OF ${TC_CARDS} RIGHT` : `RIGHT  ·  STREAK ×${v.win.mult}`}
       </text>
       <rect x={x0} y={y0} width={cw} height={ch} rx={14} fill={u("Sheen")} />
       {SPARKS.map((p, i) => {
@@ -676,14 +721,27 @@ const ARENA_TO_DOCK = 12;
 const SLACK = 2;
 
 /** The dock: the round's cards as pips (green right, amber a slip, red a card lost), and the three wrong marks. */
-function Dock({ replay, cur, dockRef }: { replay: TrueColoursReplay | null; cur: number; dockRef?: React.Ref<HTMLDivElement> }) {
+function Dock({ replay, cur, dockRef, agreed }: { replay: TrueColoursReplay | null; cur: number; dockRef?: React.Ref<HTMLDivElement>; agreed: boolean }) {
   const pips: ReactNode[] = [];
   for (let i = 0; i < TC_CARDS; i++) {
     const c = replay?.cards[i];
-    const st = c ? (c.at !== null ? (c.wrong.length ? "slip" : "ok") : c.timedOut || (replay!.out && i === cur) ? "bad" : i === cur ? "cur" : "") : i === cur ? "cur" : "";
+    const st = c ? (c.at !== null ? (c.wrong.length ? "slip" : "ok") : c.timedOut || (agreed && c.wrong.length > 0) || (replay!.out && i === cur) ? "bad" : i === cur ? "cur" : "") : i === cur ? "cur" : "";
     pips.push(<i key={i} data-st={st || undefined} />);
   }
   const strikes = replay?.strikes ?? 0;
+  if (agreed) {
+    const wrong = replay?.cards.reduce((a, c) => a + c.wrong.length, 0) ?? 0;
+    return (
+      <div ref={dockRef} data-game-controls="status" className="tc-dock">
+        <div className="tc-pips" aria-label={`${replay?.right ?? 0} of ${TC_CARDS} cards right`}>
+          {pips}
+        </div>
+        <div className="tc-strk" data-tc-errors="" aria-label={`${wrong} wrong, ${strikes - wrong} too slow`}>
+          <span>{`Wrong ${wrong} · Slow ${strikes - wrong}`}</span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div ref={dockRef} data-game-controls="status" className="tc-dock">
       <div className="tc-pips" aria-label={`${replay?.right ?? 0} of ${TC_CARDS} cards right`}>
@@ -701,7 +759,8 @@ function Dock({ replay, cur, dockRef }: { replay: TrueColoursReplay | null; cur:
   );
 }
 
-function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/** The table of a round dealt before trueColoursRev 2: streaks, strikes and the first seven objects, as it was dealt. */
+function FirstStage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: TrueColoursPuzzleData | null = puzzle.type === "truecolours" ? puzzle : null;
   const [taps, setTaps] = useStageState<TrueColoursTap[]>(stateKey ?? "truecolours", "trueColoursLog", () => []);
   const sent = useRef(false);
@@ -732,6 +791,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
     return () => ro.disconnect();
   }, [live]);
 
+  const agreed = data ? tcAgreed(data) : true;
   const replay = useMemo(() => (data ? replayTrueColours(data, taps, Math.min(now, data.timeLimitMs)) : null), [data, taps, now]);
   const over = Boolean(replay?.done);
 
@@ -806,11 +866,12 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
     },
   });
 
+  const missCost = agreed ? TC_AGREED_MISS_COST : TC_WRONG_COST;
   const kind = finish?.kind ?? (replay?.finished ? "win" : replay?.done ? "loss" : null);
   const cur = replay?.current ?? 0;
   // Between a right grab and the next face the grabbed card is still the one shown (and counted).
   const tNow = data ? Math.min(now, data.timeLimitMs) : 0;
-  const inGap = Boolean(replay && cur > 0 && cur < TC_CARDS && replay.lastRight && replay.cards[cur - 1]?.at === replay.lastRight.t && tNow < (replay.cards[cur]?.start ?? 0));
+  const inGap = Boolean(replay && cur > 0 && cur < TC_CARDS && (agreed || (replay.lastRight && replay.cards[cur - 1]?.at === replay.lastRight.t)) && tNow < (replay.cards[cur]?.start ?? 0));
   const shownCard = kind === "win" ? TC_CARDS : inGap ? cur : Math.min(TC_CARDS, cur + 1);
   const lastMs = replay?.lastRight ? secs(replay.lastRight.reaction) : "none yet";
   const figureShown = useFrameFigure(
@@ -820,7 +881,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
           unit: "right",
           cols: [
             { label: "Card", value: `${shownCard} / ${TC_CARDS}` },
-            { label: "Last grab", value: replay.lastWrong && (!replay.lastRight || replay.lastWrong.t > replay.lastRight.t) && kind === "loss" ? `−${TC_WRONG_COST}` : lastMs },
+            { label: "Last grab", value: replay.lastWrong && (!replay.lastRight || replay.lastWrong.t > replay.lastRight.t) && kind === "loss" ? `−${missCost}` : lastMs },
           ],
           ...(kind === "win" ? { tone: "gold" as const } : kind === "loss" ? { tone: "warn" as const } : {}),
         }
@@ -871,24 +932,36 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   const sinceTimeout = replay.lastTimeout ? t - replay.lastTimeout.t : Infinity;
   // Between a right grab and the next face: the last card stays up, its grab lit (and its reasons on an odd-one-out card).
   const showPrev = lr !== null && !faceUp && cur > 0 && replay.cards[cur - 1]?.at === lr.t;
+  // trueColoursRev 2: a lost card stays up, its right object marked, until the next face lands.
+  const missed = agreed && !showPrev && cur > 0 && (kind !== null ? cur >= TC_CARDS : !faceUp) && replay.cards[cur - 1]?.at === null ? cur - 1 : -1;
+  const missedFacts = missed >= 0 ? cardFacts(data, missed) : null;
   const prevFacts = showPrev ? cardFacts(data, cur - 1) : null;
-  const face = faceUp || showPrev ? 1 : clamp((t - (start - TC_FLIP_MS)) / TC_FLIP_MS, 0, 1);
-  const lossI = kind === "loss" ? (lw && replay.strikes >= TC_STRIKES && replay.endedAt === lw.t ? lw.o : null) : null;
+  const face = faceUp || showPrev || missed >= 0 ? 1 : clamp((t - (start - TC_FLIP_MS)) / TC_FLIP_MS, 0, 1);
+  const lossI = kind === "loss" && !agreed ? (lw && replay.strikes >= TC_STRIKES && replay.endedAt === lw.t ? lw.o : null) : null;
   const firstFlip = data.cards.findIndex((c) => c.items.some((x) => x.flip));
   const firstWord = data.cards.findIndex((c) => c.items.some((x) => x.word));
   let note: string[] | null = null;
   if (!kind) {
     if (cur === 0 && !faceUp) note = ["True colour on the card? Grab it.", "None? Grab the one that shares nothing."];
     else if (showPrev && prevFacts?.kind === "none") note = ["Nothing in its true colour"];
-    else if (sinceTimeout < BROKE_MS) note = [`Too slow: −${TC_WRONG_COST}`];
+    else if (missedFacts) {
+      const name = TC_OBJECTS_FIRST[missedFacts.ans]!.name;
+      note = [missedFacts.kind === "true" ? `The ${name} was in its true colour` : `None was true: the ${name} was absent`];
+    } else if (!agreed && sinceTimeout < BROKE_MS) note = [`Too slow: −${missCost}`];
     else if (faceUp && cur === firstFlip) note = ["Upside down? It does not count."];
     else if (faceUp && cur === firstWord) note = ["A word is the thing it names,", "in the colour of its ink."];
   }
   let float: TableView["float"] = null;
-  if (lw && sinceWrong < TC_LOCK_MS + 400 && (!lr || lw.t > lr.t)) {
+  if (agreed && lw && sinceWrong < TC_LOCK_MS && missed >= 0) {
+    float = { i: lw.o, text: `Wrong −${missCost}`, col: BAD, o: 1 };
+  } else if (agreed && missedFacts && !kind) {
+    float = { i: missedFacts.ans, text: `Too slow −${missCost}`, col: BAD, o: 1 };
+  } else if (agreed && lr && sinceRight < FLOAT_MS && !(showPrev && prevFacts?.kind === "none")) {
+    float = { i: lr.o, text: secs(lr.reaction), col: OK, o: clamp(1 - (sinceRight - (FLOAT_MS - 300)) / 300, 0, 1) };
+  } else if (!agreed && lw && sinceWrong < TC_LOCK_MS + 400 && (!lr || lw.t > lr.t)) {
     const third = replay.strikes >= TC_STRIKES && replay.endedAt === lw.t;
     float = { i: lw.o, text: third ? `−${TC_WRONG_COST}, streak lost` : lw.lost > 1 ? `−${TC_WRONG_COST}, ×${lw.lost} lost` : `−${TC_WRONG_COST}`, col: BAD, o: third ? 1 : clamp(1 - (sinceWrong - TC_LOCK_MS) / 400, 0, 1) };
-  } else if (lr && sinceRight < FLOAT_MS && !(showPrev && prevFacts?.kind === "none")) {
+  } else if (!agreed && lr && sinceRight < FLOAT_MS && !(showPrev && prevFacts?.kind === "none")) {
     // (On an odd-one-out card the reasons' tags say it; the float would sit over them.)
     float = { i: lr.o, text: `+${lr.mult * 5} ×${lr.mult} · ${secs(lr.reaction)}`, col: lr.mult === 3 ? GOLD_TEXT : OK, o: clamp(1 - (sinceRight - (FLOAT_MS - 300)) / 300, 0, 1) };
   }
@@ -897,20 +970,23 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   const view: TableView = {
     n: rule.n,
     k: rule.k,
-    card: kind === "win" ? null : showPrev ? data.cards[cur - 1]!.items : cur < TC_CARDS ? data.cards[cur]!.items : null,
+    card: kind === "win" ? null : showPrev || missed >= 0 ? data.cards[cur - 1]!.items : cur < TC_CARDS ? data.cards[cur]!.items : null,
     face: kind === "loss" ? 1 : face,
     bar: showPrev ? clamp(1 - (lr!.reaction) / rule.windowMs, 0, 1) : faceUp ? clamp(1 - (t - start) / rule.windowMs, 0, 1) : null,
     cardOk: showPrev,
-    lock: (lock && faceUp && !kind) || kind === "loss",
-    lockDim: lock && faceUp && !kind,
-    grab: showPrev && lr ? { i: lr.o, ok: true, k: 1 } : lw && (lock || kind === "loss") ? { i: lw.o, ok: false, k: 1 } : null,
+    lock: (lock && faceUp && !kind) || missed >= 0 || kind === "loss",
+    lockDim: (lock && faceUp && !kind) || missed >= 0,
+    answer: missedFacts ? missedFacts.ans : null,
+    cues: agreed,
+    ...(agreed ? { right: replay.right } : {}),
+    grab: showPrev && lr ? { i: lr.o, ok: true, k: 1 } : lw && (lock || kind === "loss") && (!agreed || lw.card === missed) ? { i: lw.o, ok: false, k: 1 } : null,
     why: Boolean(showPrev && prevFacts?.kind === "none"),
     win: kind === "win" ? { streak: replay.streak, mult: tcMultiplier(replay.streak) } : null,
     loss: kind === "loss" ? { i: lossI } : null,
     float: kind === "win" ? null : float,
     note,
     // The meter from the first grab on (the gallery's start has none).
-    streak: replay.right > 0 || replay.strikes > 0 ? replay.streak : null,
+    streak: !agreed && (replay.right > 0 || replay.strikes > 0) ? replay.streak : null,
     broke,
     thumb: cur === 0 && !faceUp && replay.strikes === 0 && !kind,
     sparkle: kind === "win" ? clamp(ft / WIN_SECONDS, 0, 1) : 1,
@@ -922,9 +998,178 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
         {twin}
         <TrueColoursTable view={view} w={w} h={h} uid="tcl" onGrab={active ? grab : undefined} label={`Card ${Math.min(TC_CARDS, cur + 1)} of ${TC_CARDS}`} />
       </div>
-      <Dock replay={replay} cur={kind || inGap ? -1 : cur} dockRef={dockRef} />
+      <Dock agreed={agreed} replay={replay} cur={kind || inGap ? -1 : cur} dockRef={dockRef} />
     </div>
   );
+}
+
+/** What the round is now, as the table, the finish and the box show it. */
+function markOf(r: TrueColoursReplay): TcMark[] {
+  return Array.from({ length: TC_CARDS }, (_, i) => (r.cards[i]?.at != null ? "right" : ""));
+}
+/** The finish's facts, from the same replay the server runs: the last card, or on a loss the last one that got away. */
+function endOf(p: TrueColoursPuzzleData, r: TrueColoursReplay): TcEnd {
+  let k = Math.min(r.current, TC_CARDS - 1);
+  if (!r.finished) while (k > 0 && r.cards[k]?.at != null) k--;
+  const answers = p.cards.map((_, i) => cardFacts(p, i).ans);
+  return { win: r.finished, n: trueColoursRule(p).n, marks: markOf(r), answers, card: p.cards[k]!.items, answer: answers[k]! };
+}
+
+/** The signed December 2026 stage (trueColoursRev 2): the tray, the marks, the card, its time and the answer discs. */
+function TrayStage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnswer }: PuzzleStageProps & { puzzle: TrueColoursPuzzleData }) {
+  const [taps, setTaps] = useStageState<TrueColoursTap[]>(stateKey ?? "truecolours", "trueColoursLog", () => []);
+  const sent = useRef(false);
+  const logRef = useRef(taps);
+  logRef.current = taps;
+  const clock = () => Math.max(0, Math.round((roundNow ? roundNow() : serverNow()) - phaseStartedAt));
+  const [now, setNow] = useState(() => clock());
+
+  const play = useRef<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ w: 390, h: 792 });
+  useLayoutEffect(() => {
+    const el = play.current;
+    if (!el) return;
+    const measure = () => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) setSize((s) => (s.w === el.clientWidth && s.h === el.clientHeight ? s : { w: el.clientWidth, h: el.clientHeight }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const v = useMemo(() => tcView(size.w, size.h), [size]);
+
+  const replay = useMemo(() => replayTrueColours(puzzle, taps, Math.min(now, puzzle.timeLimitMs)), [puzzle, taps, now]);
+  const over = replay.done;
+  const send = () => {
+    if (sent.current) return;
+    sent.current = true;
+    onSubmit(encodeTrueColours(logRef.current));
+  };
+  // The round ends on the board (twenty cards dealt with) or on the clock: sent at once.
+  useEffect(() => {
+    if (locked || over) send();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locked, over]);
+
+  // The clock: one frame loop while the round is live (the card's bar, its window, the flip).
+  useEffect(() => {
+    if (locked || over || typeof requestAnimationFrame === "undefined") return;
+    let frame = 0;
+    const loop = () => {
+      setNow(clock());
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locked, over]);
+
+  // Sounds on what the replay finds (a grab, a slip, a card lost), then the end.
+  const heard = useRef({ right: 0, wrong: 0, timeout: 0 });
+  useEffect(() => {
+    const h = heard.current;
+    const wrong = replay.cards.reduce((a, c) => a + c.wrong.length, 0);
+    const timeout = replay.cards.filter((c) => c.timedOut).length;
+    if (replay.right > h.right) soundCue("truecolours.right");
+    if (wrong > h.wrong) soundCue("truecolours.wrong");
+    if (timeout > h.timeout) soundCue("truecolours.timeout");
+    heard.current = { right: replay.right, wrong, timeout };
+  }, [replay]);
+  const end = useRoundEnd("truecolours");
+  const ending = end?.phase === "finish" ? end.outcome.result : null;
+  useEffect(() => {
+    if (ending) soundCue(ending === "win" ? "truecolours.win" : "truecolours.loss");
+  }, [ending]);
+
+  // 1–7 grab the objects in order (desktop).
+  const grabRef = useRef<((i: number) => void) | null>(null);
+  useGameKeys((k, key, event) => {
+    const d = /^[1-7]$/.test(key) ? Number(key) - 1 : -1;
+    if (d < 0) return false;
+    if (k !== "down" || event.repeat) return true;
+    grabRef.current?.(d);
+    return true;
+  });
+
+  const rule = trueColoursRule(puzzle);
+  const active = !locked && !sent.current && !over;
+  const grab = (i: number) => {
+    if (!active || i < 0 || i >= rule.n) return;
+    const at = clock();
+    // Taps the server would throw out are not sent: before the face lands, in the lock, or impossibly fast.
+    const r = replayTrueColours(puzzle, logRef.current, at);
+    const c = r.cards[r.current];
+    if (r.done || !c || at < c.start + TC_MIN_REACTION_MS || at < r.lockUntil) return;
+    const next = [...logRef.current, { o: i, t: Math.max(at, logRef.current[logRef.current.length - 1]?.t ?? 0) }];
+    logRef.current = next;
+    setTaps(next);
+    setNow(at);
+    onDraftAnswer?.(encodeTrueColours(next));
+  };
+  grabRef.current = grab;
+
+  // What the table shows now: the card up, or until the next face lands the one just answered.
+  const t = Math.min(now, puzzle.timeLimitMs);
+  const cur = replay.current;
+  const start = replay.cards[cur]?.start ?? TC_FIRST_MS;
+  const faceUp = cur < TC_CARDS && t >= start;
+  const shown = !faceUp && cur > 0 ? cur - 1 : Math.min(cur, TC_CARDS - 1);
+  const done = !faceUp && cur > 0 ? replay.cards[shown] : undefined;
+  const found = done?.at != null;
+  const tones: Record<number, "right" | "wrong"> = {};
+  if (done) {
+    for (const o of done.wrong) tones[o] = "wrong";
+    tones[cardFacts(puzzle, shown).ans] = "right";
+  }
+  const table: TcPlay = {
+    n: rule.n,
+    marks: markOf(replay),
+    card: puzzle.cards[shown]!.items,
+    face: faceUp || done ? 1 : clamp((t - (start - TC_FLIP_MS)) / TC_FLIP_MS, 0, 1),
+    bar: done ? (found ? clamp(1 - done.reaction! / rule.windowMs, 0, 1) : 0) : faceUp ? clamp(1 - (t - start) / rule.windowMs, 0, 1) : 1,
+    line: done ? (found ? "right" : "wrong") : null,
+    tones,
+  };
+  const discs = tcDiscs(v, rule.n);
+  const wrong = replay.cards.reduce((a, c) => a + c.wrong.length, 0);
+  return (
+    <div data-true-colours-stage="" data-tc-card={cur} data-tc-face={faceUp ? "up" : "down"} data-stage-column="2" data-result={over ? (replay.finished ? "win" : "loss") : undefined} className="tcl-stage">
+      <NoInstructions />
+      <div ref={play} data-game-arena="tall" className="tcl-play">
+        {end ? <TcRoundEnd moment={end} v={v} end={endOf(puzzle, replay)} /> : <TcTable v={v} play={table} label={`Card ${shown + 1} of ${TC_CARDS}`} />}
+        {TC_OBJECTS.slice(0, rule.n).map((o, i) => {
+          const [x, y] = discs.at[i]!;
+          const top = v.Y(642);
+          // The tray runs to the foot of the screen; the thumbs' areas end above the 16 px every control keeps clear.
+          return (
+            <button
+              key={o.id}
+              type="button"
+              className="tcl-disc"
+              data-tc-token={i}
+              aria-label={`${o.name}, ${o.colName}`}
+              disabled={!active}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                grab(i);
+              }}
+              style={{ left: x - discs.pitch / 2, width: discs.pitch, top, height: Math.min((y - top) * 2, v.h - 16 - top) }}
+            />
+          );
+        })}
+        <span data-board-finished={over ? "" : undefined} hidden />
+        <span className="tcl-words" data-tc-errors="" aria-live="polite">{`${replay.right} right, ${wrong} wrong, ${replay.strikes - wrong} too slow`}</span>
+      </div>
+    </div>
+  );
+}
+
+function Stage(props: PuzzleStageProps) {
+  const { puzzle } = props;
+  if (puzzle.type !== "truecolours") return null;
+  return tcAgreed(puzzle) ? <TrayStage {...props} puzzle={puzzle} /> : <FirstStage {...props} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -940,11 +1185,14 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
   const gh = (h - keyH - 8) / rows;
   const u = (id: string) => `url(#${uid}${id})`;
   const times = replay.cards.flatMap((c) => (c.reaction === null ? [] : [c.reaction]));
+  const agreed = tcAgreed(puzzle);
   const fastest = times.length ? Math.min(...times) : -1;
   const ky = h - keyH / 2 - 2;
   return (
+    <SignedSet.Provider value={agreed ? `${uid}o` : null}>
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="tc-svg tc-reveal-svg" role="img" aria-label="Every card of the round">
       <Defs uid={uid} />
+      {agreed ? <defs><TcPaints id={`${uid}o`} /></defs> : null}
       <rect x={0} y={0} width={w} height={h} rx={16} fill={u("Felt")} />
       <rect width={w} height={h} rx={16} filter={u("Noise")} opacity={0.06} />
       <rect width={w} height={h} rx={16} fill={u("Vig")} />
@@ -955,29 +1203,35 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
         const y = 4 + Math.floor(i / cols) * gh;
         const slip = Boolean(r && r.wrong.length);
         const lost = Boolean(r && r.at === null && (r.timedOut || r.wrong.length));
-        const m = r?.mult ?? 0;
+        const m = agreed ? 0 : (r?.mult ?? 0);
         const cw = gw - 8;
         const chh = Math.min(gh - 30, cw * 0.72);
         const k = c.items.length;
         const isz = Math.min(chh - 6, cw / k - 6);
         const ry = y + 3 + chh + (gh - chh - 3) / 2;
-        const isz2 = Math.min(22, gh - chh - 8);
         const wrongPick = r?.wrong[0];
+        const isz2 = Math.min(agreed && wrongPick !== undefined ? 17 : 22, gh - chh - 8);
+        // A word takes the room its letters need at 10 px on the page (the narrowest panel draws the grid at 0.93), drawn narrow so
+        // none runs over its neighbour; the objects beside it share the rest (trueColoursRev 2).
+        const word = agreed && k > 2 ? c.items.find((it) => it.word) : undefined;
+        const wide = word ? TC_OBJECTS[word.o]!.name.length * 8 : 0;
+        const slots = c.items.map((it) => (!wide ? cw / k : it.word ? wide : (cw - wide - 2) / (k - 1)));
+        const mid = (j: number) => slots.slice(0, j).reduce((sum, s) => sum + s, wide ? 1 : 0) + slots[j]! / 2;
         const time = r?.reaction ?? null;
         return (
           <g key={i} opacity={r ? 1 : 0.45}>
             <rect x={x + 5} y={y + 6} width={cw} height={chh} rx={7} fill="#000" opacity={0.4} filter={u("Soft")} />
             <rect x={x + 4} y={y + 3} width={cw} height={chh} rx={7} fill={u("Face")} stroke={lost ? BAD : slip ? "#ffb547" : f.kind === "none" ? AMBER : u("Gold")} strokeWidth={1.5} strokeDasharray={f.kind === "none" ? "4 3" : undefined} />
-            <text x={x + 10} y={y + 15} fontSize={10} fontWeight={800} fill="#a99cbf">
+            <text x={x + 10} y={y + 15} fontSize={11} fontWeight={800} fill="#a99cbf">
               {String(i + 1)}
             </text>
             {m > 1 ? (
-              <text x={x + cw - 1} y={y + 15} textAnchor="end" fontSize={10} fontWeight={900} fill={m === 3 ? GOLD_TEXT : AMBER}>
+              <text x={x + cw - 1} y={y + 15} textAnchor="end" fontSize={11} fontWeight={900} fill={m === 3 ? GOLD_TEXT : AMBER}>
                 {`×${m}`}
               </text>
             ) : null}
             {c.items.map((it, j) => (
-              <CardItem key={j} it={it} cx={x + 4 + cw * ((j + 0.5) / k)} cy={y + 5 + chh / 2} sz={isz} slot={cw / k - 4} uid={uid} />
+              <CardItem key={j} it={it} cx={x + 4 + mid(j)} cy={y + 5 + chh / 2} sz={wide ? Math.min(isz, slots[j]! + 1) : isz} slot={wide ? wide : cw / k - 4} narrow={wide > 0} uid={uid} />
             ))}
             {wrongPick !== undefined ? (
               <>
@@ -992,7 +1246,7 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
               </>
             )}
             <text x={x + gw - 4} y={ry + 4} textAnchor="end" fontSize={11} fontWeight={800} fill={time === null ? (r ? BAD : "#a99cbf") : slip ? "#ffb547" : time === fastest ? "#e2c07a" : "#d8dcef"}>
-              {time !== null ? (time / 1000).toFixed(2) : r ? (r.timedOut ? "time" : "out") : "–"}
+              {time !== null ? (time / 1000).toFixed(2) : r ? (r.timedOut ? (agreed ? "slow" : "time") : agreed ? (r.wrong.length ? "wrong" : "–") : "out") : "–"}
             </text>
           </g>
         );
@@ -1007,9 +1261,10 @@ export function TrueColoursRevealGrid({ puzzle, replay, w, h, uid }: { puzzle: T
         odd one out
       </text>
       <text x={w - 10} y={ky + 4} textAnchor="end" fontSize={11} fontWeight={700} fill="#c9cfe4">
-        ×n streak, s to grab
+        {agreed ? "s to grab" : "×n streak, s to grab"}
       </text>
     </svg>
+    </SignedSet.Provider>
   );
 }
 
@@ -1017,28 +1272,28 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "truecolours") return null;
   const r = replayFor(puzzle, myAnswer);
   const x3 = r.cards.filter((c) => c.mult === 3).length;
+  const wrong = r.cards.reduce((a, c) => a + c.wrong.length, 0);
   const slips = r.cards.flatMap((c, i) => (c.wrong.length || c.timedOut ? [i + 1] : []));
   return (
     <div data-true-colours-reveal="" className="tc-reveal">
       <p className="tc-reveal-line">
-        <span>{`Best streak ${r.bestStreak}${x3 ? ` · ×3 on ${x3} card${x3 === 1 ? "" : "s"}` : ""}`}</span>
-        <span className="tc-reveal-slip">{slips.length ? `${slips.length === 1 ? "Slip on card" : "Slips on cards"} ${slips.join(", ")}` : "No slips"}</span>
+        <span>{tcAgreed(puzzle) ? `${r.right} of ${TC_CARDS} right (${TC_AGREED_GOAL} to finish)` : `Best streak ${r.bestStreak}${x3 ? ` · ×3 on ${x3} card${x3 === 1 ? "" : "s"}` : ""}`}</span>
+        <span className="tc-reveal-slip">{tcAgreed(puzzle) ? `${wrong} wrong, ${r.strikes - wrong} too slow` : slips.length ? `${slips.length === 1 ? "Slip on card" : "Slips on cards"} ${slips.join(", ")}` : "No slips"}</span>
       </p>
       <TrueColoursRevealGrid puzzle={puzzle} replay={r} w={340} h={420} uid="tcr" />
     </div>
   );
 }
 
-const INTRO = dealTrueColours(TC_INTRO_SEED, "normal");
+const INTRO = dealTrueColours(TC_INTRO_SEED, "normal", TRUE_COLOURS_REV_AGREED);
 
 /** The intro's still: a true-colour card up and its object lit on the table. */
 export function TrueColoursIntroExample() {
   const i = Math.max(0, INTRO.cards.findIndex((_, j) => cardFacts(INTRO, j).kind === "true"));
   const f = cardFacts(INTRO, i);
-  const L = trueColoursRule(INTRO);
   return (
-    <div className="tc-intro" data-true-colours-intro="">
-      <TrueColoursTable view={{ n: L.n, k: L.k, card: INTRO.cards[i]!.items, face: 1, bar: 0.7, cardOk: true, grab: { i: f.ans, ok: true, k: 1 }, cardTop: 16 }} w={200} h={250} uid="tci" label="Example: grab the object in its true colour" />
+    <div className="tc-intro">
+      <TcStill items={INTRO.cards[i]!.items} n={trueColoursRule(INTRO).n} answer={f.ans} />
     </div>
   );
 }
@@ -1068,4 +1323,23 @@ export const trueColoursPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({
+    // The finish rule read from the run's own replay (the server grades the same log). A round before trueColoursRev 2
+    // waits for the server's verdict and keeps the table it was dealt with.
+    outcome: ({ puzzle, answer }) => {
+      if (puzzle.type !== "truecolours" || !tcAgreed(puzzle)) return null;
+      const r = replayFor(puzzle, answer);
+      if (r.finished) return { result: "win" };
+      // The last card grabbed wrongly ends it; otherwise a card, or the round, ran out of time.
+      return { result: "loss", cause: r.done && r.cards[TC_CARDS - 1]?.wrong.length ? "answer" : "clock" };
+    },
+    line: ({ correct, extra: { right, total, wrong, timeouts } }) =>
+      typeof right !== "number" || typeof total !== "number"
+        ? null
+        : correct
+          ? `${right} of ${total} colours found`
+          : [`${right} correct`, wrong ? `${wrong} wrong` : "", timeouts ? `${timeouts} expired` : ""].filter(Boolean).join(", "),
+    finishMs: { win: 3_800, loss: 3_300 },
+    Box: TcBox,
+  }),
 };

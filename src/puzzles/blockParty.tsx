@@ -6,8 +6,15 @@ import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { BlockBoard, BlockPartyPuzzle } from "@/components/puzzles/BlockPartyPuzzle";
 import { blockGeometry, decodePlacements, verifyPlacements } from "@/lib/duel/blockParty";
+import { boardConnectors, joinState } from "@/lib/duel/blockJoins";
 import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
 import { BLOCK_TIME_MS, type BlockPartyPuzzleData, type BlockPlacement } from "@/lib/duel/types";
+
+import { TessellateBox } from "@/components/puzzles/pattern/looks/tessellateBox";
+import { tessellateLine } from "@/components/puzzles/pattern/looks/boxLines";
+import { TESSELLATE_FINISH_MS } from "@/components/puzzles/pattern/looks/tessellateLook";
+import { clockOutcome } from "@/components/puzzles/pattern/looks/lookKit";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -25,17 +32,17 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Fit every piece around the pegs. Tap to turn, double-tap to flip.
+        Fit every piece around the pegs, each stud in its socket. Tap to turn, double-tap to flip.
       </p>
       <BlockBoard blockers={EXAMPLE_BLOCKERS} placements={EXAMPLE_PLACED} size={150} />
       <p className="text-xs text-muted-foreground">
-        Fill every free square to finish. You have 60 seconds.
+        Fill every free square to finish. You have 60 seconds (70 on Hard and Expert).
       </p>
     </div>
   );
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   if (puzzle.type !== "blockparty") return null;
   return (
     <BlockPartyPuzzle
@@ -45,6 +52,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
       locked={locked}
       onSubmit={onSubmit}
       onDraftAnswer={onDraftAnswer}
+      stateKey={stateKey}
     />
   );
 }
@@ -60,6 +68,8 @@ export interface BlockRevealFacts {
   covered: number;
   illegalDrops: number | null;
   rightFirstTime: number | null;
+  /** blockRev 5: the drops that made a clash. */
+  clashDrops: number | null;
 }
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -69,7 +79,7 @@ export function blockRevealFacts(puzzle: BlockPartyPuzzleData, answer: string | 
   const stored = typeof extra?.["placements"] === "string" ? decodePlacements(extra["placements"] as string) : null;
   const placements = stored ?? verifyPlacements(puzzle.blockers, decodePlacements(answer ?? ""), geo).legal;
   const covered = num(extra?.["covered"]) ?? placements.reduce((sum, p) => sum + p.cells.length, 0);
-  return { placements, covered, illegalDrops: num(extra?.["illegalDrops"]), rightFirstTime: num(extra?.["rightFirstTime"]) };
+  return { placements, covered, illegalDrops: num(extra?.["illegalDrops"]), rightFirstTime: num(extra?.["rightFirstTime"]), clashDrops: num(extra?.["clashDrops"]) };
 }
 
 const cellsKey = (cells: readonly number[]) => [...cells].sort((a, b) => a - b).join(",");
@@ -129,9 +139,13 @@ function RevealBoard({
 }) {
   const n = blockGeometry(puzzle).cols;
   const wrong = new Set(marks?.wrong ?? []);
+  const joined = puzzle.connectors ? joinState(puzzle.connectors, placements, puzzle.blockers, blockGeometry(puzzle)) : null;
+  const joins = puzzle.connectors
+    ? { on: boardConnectors(puzzle.connectors, placements, blockGeometry(puzzle)), clashing: new Set(joined!.clashes.map((k) => k.id)), joined: joined!.joined }
+    : null;
   return (
     <div ref={boardRef} className="bp-reveal-board" data-reveal-board="" style={width ? { width } : undefined}>
-      <BlockBoard blockers={puzzle.blockers} placements={placements} cols={n}>
+      <BlockBoard blockers={puzzle.blockers} placements={placements} cols={n} joins={joins} lit={puzzle.connectors ? { cell: (width ?? 340) / n, jewel: true } : null}>
         {placements
           .filter((p) => wrong.has(p.piece))
           .flatMap((p) =>
@@ -198,7 +212,8 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleR
     { id: "pieces", label: "Pieces placed", value: `${facts.placements.length}/${pieces}`, tone: facts.placements.length === pieces ? "good" : undefined },
     marks.wrong.length ? { id: "wrong", label: "Off the solution", value: `${marks.wrong.length}`, tone: "warn" } : null,
     !myCorrect ? { id: "gaps", label: "Squares empty", value: `${Math.max(0, geo.free - facts.covered)}` } : null,
-    facts.illegalDrops !== null
+    facts.clashDrops !== null ? { id: "clashes", label: facts.clashDrops === 1 ? "Clash" : "Clashes", value: `${facts.clashDrops}`, tone: facts.clashDrops > 0 ? "warn" : "good" } : null,
+    facts.clashDrops !== null ? null : facts.illegalDrops !== null
       ? { id: "illegal", label: facts.illegalDrops === 1 ? "Illegal drop" : "Illegal drops", value: `${facts.illegalDrops}`, tone: facts.illegalDrops > 0 ? "warn" : "good" }
       : facts.rightFirstTime !== null
         ? { id: "first", label: "Right first time", value: `${facts.rightFirstTime}/${pieces}` }
@@ -218,7 +233,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra }: PuzzleR
                 {/* A line under the solution (the switch hides the label): with only a board in the shown view the
                     reveal's fit drew it at half size (the stage-1 finding), so the solution keeps a caption of its own. */}
                 <p className="bp-reveal-caption" data-solution-caption="">
-                  One way to fill every square
+                  {puzzle.connectors ? "The one way every stud meets its socket" : "One way to fill every square"}
                 </p>
               </RevealResult>
             </div>
@@ -255,4 +270,6 @@ export const blockPartyPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The December 2026 looks build: the wave of pieces (or the lamp over the gap), then the mosaic drawer.
+  roundEnd: puzzleRoundEnd({ finishMs: TESSELLATE_FINISH_MS, outcome: clockOutcome, Box: TessellateBox, line: tessellateLine, boxParts: ["Finish", "Speed", "Clean"] }),
 };

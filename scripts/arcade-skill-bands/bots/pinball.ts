@@ -18,8 +18,8 @@
  * plan needing half a reaction time (the falling ball was already in view).
  */
 import { type ArcadeGame, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { PIN_INPUT_FLIPPERS, PIN_MID_X, type PinState } from "../../../src/lib/arcade/pinball";
-import { p4PlungeLane, p4PowerAt, P4_LANE_COUNT, P4_RAIL, P4_SHIFT, type Pin4State } from "../../../src/lib/arcade/pinball4";
+import { PIN_INPUT_FLIPPERS, PIN_INPUT_PLUNGER, PIN_MID_X, PIN_PULL_MAX, type PinState } from "../../../src/lib/arcade/pinball";
+import { p4PlungeLane, p4PowerAt, P4_LANE_COUNT, P4_RAIL, P4_SHIFT, P4_TABLE, p4TableOf, type Pin4State } from "../../../src/lib/arcade/pinball4";
 
 /** pinRev 4: left presses that put a dark J-O-U-L-Z letter on `lane` (each left press shifts the lit letters left one). */
 function presses(joulz: number, lane: number): number {
@@ -40,7 +40,7 @@ const PROTECT = 8000;
 const WEAK_REFLEX = 0.7;
 /** The ball counts as reaching the flippers below this line (world px; pinRev 4's lower table sits P4_SHIFT lower). */
 const ARRIVE_PX = 566;
-const shiftOf = (s: PinState) => ((s as Partial<Pin4State>).rev4 ? P4_SHIFT : 0);
+const shiftOf = (s: PinState) => ((s as Partial<Pin4State>).rev4 ? P4_SHIFT + (p4TableOf(s as Pin4State).pivots[0]![1] - P4_TABLE.pivots[0]![1]) : 0);
 /** pinRev 4: every ball in play (multiball's extras too). */
 const ballsOf = (s: PinState): { x: number; y: number; vy: number }[] => [...(s.live ? [s] : []), ...((s as Partial<Pin4State>).extras ?? [])];
 
@@ -105,6 +105,8 @@ export const bot: SkillBot = ({ game, seed, human }) => {
   let surpriseUntil = 0;
   /** pinRev 4's plunge: the press and release ticks the player aims at the flashing lane's zone of the meter. */
   let plunge: { press: number; release: number } | null = null;
+  /** pinRev 13's plunger: the tick this player lets go and how far they will have pulled it. */
+  let pull: { at: number; to: number } | null = null;
   /**
    * pinRev 4: while a ball rides the plunge rail or the left ramp to a known lane, the player taps the left
    * flipper to shift a dark letter onto it (when they think of it: more often the better they are).
@@ -209,6 +211,18 @@ export const bot: SkillBot = ({ game, seed, human }) => {
           if (!riding) shift = null;
         }
         if (!riding && shift && shift.left <= 0) shift = null;
+      }
+      if (p4.plunge && !s.live && mask === 0) {
+        // pinRev 13: aim at the middle of the flashing lane, out by the player's own error (a weak one just pulls).
+        if (!pull && (p4.charge ?? -1) >= 0) {
+          const middle = Math.round(((P4_LANE_COUNT - 0.5 - (p4.skillLane ?? 0)) * PIN_PULL_MAX) / P4_LANE_COUNT);
+          const to = weak ? human.int(1, PIN_PULL_MAX) : middle + human.timingTicks() + (human.slip() ? human.int(-12, 12) : 0);
+          pull = { at: t + human.reactTicks() + 15, to: Math.max(1, Math.min(PIN_PULL_MAX, to)) };
+        }
+        if (!pull || t < pull.at) return null;
+        const to = pull.to;
+        pull = null;
+        return { k: PIN_INPUT_PLUNGER, a: to, b: 1 + human.int(0, 1), c: 1, d: 0 };
       }
       if (p4.rev4 && !s.live) {
         // pinRev 4: the ball waits on the plunger. Aim the press at the flashing lane's zone of the meter

@@ -14,7 +14,8 @@
  *   1. guestProgressFn()            what stays behind on the guest id, for the warning (rememberLeftGuest keeps the id)
  *   2. sendSignInEmail(email)       never creates a user
  *   3. verifyEmailCode(email, code, "sign-in"), then noteSignInFn({ method: "email" })
- *   The guest's rows stay on the guest id and nothing moves.
+ *   The guest's rows stay on the guest id and nothing moves; the guest's sign-in is kept on the phone (keptGuest.ts),
+ *   so signing out makes the phone that guest again.
  *
  * Google (behind GOOGLE_SIGN_IN_ENABLED) links to the guest with linkIdentity, or signs in with signInWithOAuth.
  * Apple (APPLE_SIGN_IN_ENABLED) the same. Both switches are off.
@@ -126,13 +127,19 @@ export async function verifyEmailCode(
   const c = client ?? (await browserClient());
   const token = code.replace(/\s+/g, "");
   if (!/^\d{6}$/.test(token)) return fail("bad-code");
+  // Signing in replaces the guest on this phone: who they were is read first, and kept once it has worked (keptGuest.ts).
+  const { guestSignedIn, keepGuest } = await import("./keptGuest");
+  const guest = mode === "sign-in" ? guestSignedIn() : null;
   const { data, error } = await c.auth.verifyOtp({
     email: email.trim(),
     token,
     type: mode === "sign-up" ? "email_change" : "email",
   });
   const outcome = authOutcome(error);
-  return outcome.ok ? { ok: true, userId: data.user?.id ?? data.session?.user?.id } : outcome;
+  if (!outcome.ok) return outcome;
+  const userId = data.user?.id ?? data.session?.user?.id;
+  if (guest && userId && guest.id !== userId) keepGuest(guest);
+  return { ok: true, userId };
 }
 
 /** Google: links to the guest ("sign-up", same id) or signs in to an existing account. Off until switched on. */
@@ -155,11 +162,41 @@ async function startOAuth(provider: "google" | "apple", mode: "sign-up" | "sign-
   return authOutcome(error);
 }
 
-/** Signs this device out (the next call makes it a fresh guest, session.ts ensureSession). */
+/** How long the server has to end the session before the phone removes it anyway. */
+const SIGN_OUT_MS = 5000;
+
+/**
+ * Signs this device out (the next call makes it a fresh guest, session.ts ensureSession). Done only once the session is
+ * gone from the phone (26 Dec 2026): Supabase's own sign-out leaves an expired session stored when it can't be
+ * refreshed (no signal), and the next open would sign the player in again. Only this device: the player's other phones
+ * stay signed in.
+ */
 export async function signOutDevice(client?: Client): Promise<AuthOutcome> {
   const c = client ?? (await browserClient());
-  const { error } = await c.auth.signOut({ scope: "local" });
-  return authOutcome(error);
+  const end = async () => (await c.auth.signOut({ scope: "local" })).error;
+  const key = (c.auth as unknown as { storageKey?: string }).storageKey;
+  const stored = (): string | null => {
+    try {
+      return key && typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+    } catch {
+      return null;
+    }
+  };
+  const offline = typeof window !== "undefined" && window.navigator?.onLine === false;
+  let error: Awaited<ReturnType<typeof end>> = null;
+  if (!offline || !stored()) {
+    const late = new Promise<null>((done) => setTimeout(() => done(null), SIGN_OUT_MS));
+    error = await Promise.race([end().catch(() => null), late]);
+  }
+  if (!stored()) return client ? authOutcome(error) : { ok: true };
+  try {
+    // The phone's copy, then the client's: with nothing stored it needs no network, and tells the other tabs.
+    window.localStorage.removeItem(key!);
+    if (!stored()) await end();
+  } catch {
+    /* storage blocked: still signed in */
+  }
+  return stored() ? fail("error") : { ok: true };
 }
 
 /* ------------------------------------------------------------------ guests left behind */

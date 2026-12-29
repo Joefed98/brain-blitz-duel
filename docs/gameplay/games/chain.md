@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Deal a fresh board and sequence after each completed cycle. Warn players before a reversed board and show the direction clearly while they play it.
+**Agreed** · Deal a fresh board and sequence after each completed cycle. The arrow under the sequence pulses before a reversed board and points back while it is played.
 
 **Agreed** · Shorten the time allowed between taps as the chain grows. Retain the level progression below. Everyone plays the same boards in the same order.
 

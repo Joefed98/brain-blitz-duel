@@ -4,7 +4,8 @@
  * Unstamped puzzles are the original Bastion (the shapes turret, src/lib/arcade/bastion.ts) and replay exactly as
  * before through `replayBastionRun`; `bastionRev 2` (1 Nov 2026) is the tank-defence shooter
  * (src/lib/arcade/bastionTank.ts) through `replayBastionTankRun`; `bastionRev 3` (3 Nov 2026, Iron Wall: eased waves 4–5,
- * a wider green zone, the drones) through the same call with the stored stamp.
+ * a wider green zone, the drones) through the same call with the stored stamp; `bastionRev 8` (22 Dec 2026, River Valley)
+ * is its own sim (src/lib/arcade/bastionValley.ts) through `replayBastionValleyRun`.
  */
 
 import {
@@ -38,6 +39,19 @@ import {
   type BastionTankState,
   type Bt2Checkpoint,
 } from "@/lib/arcade/bastionTank";
+import {
+  bastionValleyGames,
+  valleyArmour,
+  valleyCheckpoint,
+  valleyParts,
+  valleyTankCount,
+  valleyWave,
+  BASTION_REV_VALLEY,
+  VALLEY_CHECKPOINT_INTERVAL,
+  VALLEY_CHECKPOINT_KEYS,
+  type ValleyCheckpoint,
+  type ValleyState,
+} from "@/lib/arcade/bastionValley";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatRun, type FlatReplay } from "./arcadeRun";
 
@@ -135,6 +149,63 @@ export interface BastionTankResult extends FlatReplay<BastionTankState, Bt2Check
 
 export const encodeBastionTankRun = tankRun.encode;
 export const decodeBastionTankRun = tankRun.decode;
+
+/* ------------------------------------------------------------ bastionRev 8 */
+
+const valleyRun = (level: keyof typeof bastionValleyGames) => makeArcadeRun<ValleyState, ValleyCheckpoint>({ tag: "bastion", game: bastionValleyGames[level], checkpoint: valleyCheckpoint, keys: VALLEY_CHECKPOINT_KEYS, interval: VALLEY_CHECKPOINT_INTERVAL });
+/** bastionRev 8's runs, one a level (River Valley, 22 Dec 2026). */
+const valleyRuns = { easy: valleyRun("easy"), normal: valleyRun("normal"), hard: valleyRun("hard"), expert: valleyRun("expert") };
+
+export interface BastionValleyResult extends FlatReplay<ValleyState, ValleyCheckpoint> {
+  destroyedHp: number;
+  armour: number;
+  kills: number;
+  tanks: number;
+  /** Tracks cut, turrets knocked out, fast reloads, shots and hits. */
+  cut: number;
+  silenced: number;
+  fast: number;
+  shots: number;
+  hits: number;
+  /** The base's health left (0–100) and whether it fell. */
+  health: number;
+  fell: boolean;
+  /** The wave reached (1–5). */
+  wave: number;
+  std: true;
+  parts: StdPart[];
+}
+
+export const encodeBastionValleyRun = valleyRuns.normal.encode;
+export const decodeBastionValleyRun = valleyRuns.normal.decode;
+
+/** Is this puzzle the River Valley defence (bastionRev 8)? Ask before `isBastionTank`. */
+export function isBastionValley(rev?: number | null): boolean {
+  return (rev ?? 1) >= BASTION_REV_VALLEY;
+}
+
+/** The single place a bastionRev 8 score is worked out (`level` the stored puzzle's; none is Normal). */
+export function replayBastionValleyRun(seed: number, raw: string, level?: unknown): BastionValleyResult {
+  const result = valleyRuns[bastionLadderLevelOf(level)].replay(seed, raw);
+  const s = result.state;
+  return {
+    ...result,
+    destroyedHp: s.destroyedHp,
+    armour: valleyArmour(s.lvl),
+    kills: s.kills,
+    tanks: valleyTankCount(s.lvl),
+    cut: s.cut,
+    silenced: s.silenced,
+    fast: s.fast,
+    shots: s.shots,
+    hits: s.hits,
+    health: s.health,
+    fell: s.ended === 2,
+    wave: valleyWave(s) + 1,
+    std: true,
+    parts: valleyParts(s),
+  };
+}
 
 /** Is this puzzle the tank game (bastionRev 2)? */
 export function isBastionTank(rev?: number | null): boolean {

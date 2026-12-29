@@ -62,7 +62,7 @@ export const WORDSEARCH_LEVELS: GameLevels | null = {
 
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const WORDSEARCH_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
-  easy: "A smaller 8 by 8 grid with five words, all reading across or down.",
-  hard: "A taller grid with eight words running any way, backwards too.",
-  expert: "Ten words in the tall grid, no letter counts on the chips, and 90 seconds.",
+  easy: "Five words, all reading across or down, and most of the message’s spaces set for you.",
+  hard: "Eight words that share letters, and fewer of the message’s spaces set for you.",
+  expert: "Ten words, no letter counts on the chips, misleading starts, and few of the message’s spaces set.",
 };

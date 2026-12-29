@@ -75,3 +75,38 @@ export const LEVELS_ICESLIDE: GameLevels<IceSlideLevelSettings> = {
     },
   },
 };
+
+/**
+ * slideRev 6 (22 Dec 2026, docs/gameplay/games/iceslide.md; every number a trial): Normal and above each hold a key
+ * decision, a slide over thin ice that looks shorter but spends the ice the way out needs later. Easy keeps its rocks-only
+ * boards above. Boards: scripts/iceslide-save-bank.ts.
+ */
+export type SlideSaveLevel = "normal" | "hard" | "expert";
+export type SlideSaveSettings = {
+  cols: number;
+  rows: number;
+  /** The fewest slides, [lowest, highest]. */
+  minMoves: readonly [number, number];
+  walls: readonly [number, number];
+  holes: readonly [number, number];
+  arrows: readonly [number, number];
+  portals: readonly [number, number];
+  thin: readonly [number, number];
+  /** Slides the tempting crossing costs at least, when any way out is left at all without a fall. */
+  trapCost: number;
+  /** Opening slides that still get out, without a fall, within `openingOver` of par. */
+  openings: number;
+  openingOver: number;
+  /** The shortest route takes a forced turn / goes through a portal / crosses this many thin squares. */
+  turn: boolean;
+  portal: boolean;
+  crossings: number;
+  /** Other ways out, longer, at the key decision. */
+  detours: number;
+  bank: number;
+};
+export const SLIDE_SAVE_LEVELS: Record<SlideSaveLevel, SlideSaveSettings> = {
+  normal: { cols: 12, rows: 12, minMoves: [10, 15], walls: [26, 36], holes: [2, 3], arrows: [1, 1], portals: [1, 1], thin: [1, 1], trapCost: 3, openings: 1, openingOver: 3, turn: false, portal: false, crossings: 1, detours: 0, bank: 240 },
+  hard: { cols: 12, rows: 12, minMoves: [14, 20], walls: [28, 40], holes: [3, 5], arrows: [2, 3], portals: [1, 1], thin: [2, 3], trapCost: 3, openings: 2, openingOver: 3, turn: true, portal: false, crossings: 1, detours: 1, bank: 200 },
+  expert: { cols: 11, rows: 13, minMoves: [18, 26], walls: [28, 40], holes: [4, 6], arrows: [2, 3], portals: [2, 2], thin: [3, 4], trapCost: 4, openings: 2, openingOver: 3, turn: false, portal: true, crossings: 2, detours: 1, bank: 160 },
+};

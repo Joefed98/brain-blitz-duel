@@ -12,6 +12,7 @@ import {
   canFinishNow,
   endedByForfeit,
   forfeitOutcome,
+  standingsSeats,
 } from "../src/lib/duel/roomFlow";
 import {
   FINISH_NOW_MATCH_MESSAGE,
@@ -20,7 +21,7 @@ import {
   forfeitRecord,
   recordForfeitInHistory,
 } from "../src/lib/duel/roomPhase.server";
-import { duelOutcome, totalScore, totalScoreThrough } from "../src/lib/duel/scoring";
+import { duelOutcome, standings, totalScore, totalScoreThrough } from "../src/lib/duel/scoring";
 import { DISCONNECT_MS, FINISH_NOW_AWAY_MS, type DuelPlayerRow, type RoundResultRow } from "../src/lib/duel/types";
 import { memoryDb } from "./fixtures/memoryDb";
 
@@ -64,6 +65,17 @@ assert.equal(
   "rival tapped Leave",
 );
 assert.equal(canFinishNow([player(1, { status: "left" }), player(2)], "u1", NOW), false, "I left");
+// The standings between rounds keep a two-player room's rival after they leave, as the banner over them does
+// (docs/audit-dec24/room-playthrough.md finding 2b); bigger rooms list whoever is still in.
+{
+  const left = [player(1), player(2, { status: "left" })];
+  const won = [{ player_slot: 1, round_number: 1, score: 200, is_correct: true, ms_remaining: 1000, answer: "x", extra: null }] as unknown as RoundResultRow[];
+  const table = standings(standingsSeats(left, 1), won, 1, new Map(), undefined, "placings");
+  assert.deepEqual(table.map((r) => [r.name, r.points, r.position]), [["Ana", 1, 1], ["Ben", 0, 2]], "the rival who left is still in the head to head");
+  assert.deepEqual(standingsSeats([player(1), player(2)], 1).length, 2, "both here: both listed");
+  assert.deepEqual(standingsSeats([player(1), player(2, { status: "left" }), player(3)], 1).map((p) => p.player_slot), [1, 3], "a bigger room lists whoever is still in");
+  assert.deepEqual(standingsSeats([player(1), player(2, { status: "left" }), player(3, { status: "left" })], 1).map((p) => p.player_slot), [1], "and still does with one left");
+}
 assert.equal(canFinishNow([player(1)], "u1", NOW), false, "never had a rival");
 assert.equal(
   canFinishNow([player(1), player(2, { last_seen_at: gone }), player(3)], "u1", NOW),

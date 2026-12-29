@@ -1,8 +1,9 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { useGameKeys, horizontalOf } from "@/lib/desktop";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -39,11 +40,16 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
-import { CardStill } from "@/components/puzzles/CardStill";
+import { ActionStill } from "@/components/puzzles/ActionStill";
+import { preloadActionArt } from "@/lib/arcade/actionArt";
+import { swerveOutcome, SWERVE_LOSS_MS, SWERVE_WIN_MS } from "@/lib/arcade/swerve4End.renderer";
+import { SV4_FIRE_AT, SV4_LANCE_AT, SV5_LANCE_AT } from "@/lib/arcade/swerve4Look.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { SwerveBox } from "./boxes/swerveBox";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { SV_BOX_X, SV_BOX_Y, SV_CHECKPOINT_INTERVAL, SV_INPUT_STEER, SWERVE_REV_COMEBACK, SWERVE_REV_LATEST, svCheckpoint, svInit, svLevelOf, type SvState } from "@/lib/arcade/swerve2";
-import { drawSwerveWorld, svBarHeight, svNewView, swerveArtGame, SV_FIRE_D, SV_FIRE_RIGHT } from "@/lib/arcade/swerve2.renderer";
+import { SV_BOX_X, SV_BOX_Y, SV_CHECKPOINT_INTERVAL, SV_INPUT_LANCE, SV_INPUT_STEER, SWERVE_REV_AUTO, SWERVE_REV_COMEBACK, SWERVE_REV_LANCE, SWERVE_REV_LATEST, svCheckpoint, svInit, svLevelOf, type SvState } from "@/lib/arcade/swerve2";
+import { drawSwerve4, svBarHeight, svNewView, swerveArtGame, SV_FIRE_D, SV_FIRE_RIGHT, SV_LANCE_LEFT } from "@/lib/arcade/swerve2.renderer";
 import { SV_DRAG_DEADZONE, SV_DRAG_GAIN, SV_KEY_STEP } from "@/lib/arcade/swerveLayout";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
 import { swerve2Sounds } from "@/lib/fx/gameSounds";
@@ -52,37 +58,50 @@ import { swerve2Sounds } from "@/lib/fx/gameSounds";
 const SV_BOX_W = 390;
 const SV_BOX_H = 792;
 
-/** The comeback's intro still: the mouth of a Normal field, the ship and the first rocks (the world alone at card size). */
+/** The intro still: the mouth of a Normal field, the ship and the first rocks, as the round draws them. */
 function IntroExample() {
   const view = useRef(svNewView("normal", SWERVE_REV_LATEST)).current;
   return (
-    <CardStill
+    <ActionStill
+      game="swerve"
       width={SV_BOX_W}
       height={SV_BOX_H}
       draw={(ctx, size) => {
-        const full = { width: size.width, height: size.height + svBarHeight(size.height) };
-        const s = { ...svInit(3, "normal", SWERVE_REV_LATEST), tick: 150, acted: 1 };
-        drawSwerveWorld(ctx, s, full, view);
+        drawSwerve4(ctx, { ...svInit(3, "normal", SWERVE_REV_LATEST), tick: 150, acted: 1 }, size, view);
       }}
-      caption="Drag to steer through the rock field, Fire to break teal rocks, fly close to iron to charge the Lance."
+      caption="Drag to steer: the gun fires by itself. Fly close to rocks to charge the Lance, then tap the blue button to cut a line of teal rocks."
     />
   );
 }
 
 /** The Fire button's touch target (px, square). */
 const SV_FIRE_TOUCH = 72;
+/** swerveRev 4's Lance button's touch target (px wide; as tall as Fire's), its edge against Fire's. */
+const SV_LANCE_TOUCH = 64;
+/** The signed look's targets (swerveRev 4): square, centred on the drawn discs, not overlapping on their circles. */
+const SV4_FIRE_TOUCH = 66;
+const SV4_LANCE_TOUCH = 62;
+/** swerveRev 5: the Lance is the second thumb's only button. */
+const SV5_LANCE_TOUCH = 84;
 
 const clampSteer = (v: number, max: number) => Math.max(-max, Math.min(max, Math.round(v)));
 
 /**
  * Swerve swerveRev 2 (the comeback): drag anywhere in the world to steer (relative: the ship's target moves with the
  * finger, so the thumb never covers the ship) and hold Fire (a button of its own, so a second thumb can fire while the
- * first steers). Every change sends what the controls hold: the target and whether Fire is down.
+ * first steers). Every change sends what the controls hold: the target and whether Fire is down. swerveRev 5 has no Fire (the
+ * gun fires by itself): the second thumb has the Lance alone.
  */
 function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: SwervePuzzleData | null = puzzle.type === "swerve" ? puzzle : null;
   const level = svLevelOf(puzzleLevel(puzzle));
   const view = useRef(svNewView(level, data?.swerveRev ?? SWERVE_REV_COMEBACK)).current;
+  // swerveRev 4's signed look (December 2026): drawn over the whole play area, with no bar under it.
+  const signed = (data?.swerveRev ?? 0) >= SWERVE_REV_LANCE;
+  view.live = true;
+  useEffect(() => {
+    if (signed) preloadActionArt("swerve");
+  }, [signed]);
   const game = useRef(swerveArtGame(view)).current;
   const held = useRef({ a: 0, b: 0, c: 0 });
   const drag = useRef<{ from: { x: number; y: number }; baseA: number; baseB: number; sent: { x: number; y: number } } | null>(null);
@@ -92,7 +111,7 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const p = toScreen(x, y);
     const s = view.last;
-    const wh = view.size.height - svBarHeight(view.size.height);
+    const wh = signed ? view.size.height : view.size.height - svBarHeight(view.size.height);
     if (kind === "down") {
       drag.current = null;
       view.finger = null;
@@ -116,8 +135,11 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
     return payload();
   };
 
+  // swerveRev 5: the gun fires by itself, so there is no Fire button, key or held value.
+  const auto = (data?.swerveRev ?? 0) >= SWERVE_REV_AUTO;
   const fire = (send: (p: PointerPayload) => void, on: boolean) => {
     const s = view.last;
+    if (auto) return;
     if (on && (!s || s.ended)) return;
     if ((held.current.c === 1) === on) return;
     held.current.c = on ? 1 : 0;
@@ -125,23 +147,33 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
     send(payload());
   };
 
+  // swerveRev 4: the Lance has its own press, one event; before the charge is full it does nothing.
+  const lanceOn = (data?.swerveRev ?? 0) >= SWERVE_REV_LANCE;
+  const lance = (send: (p: PointerPayload) => void) => {
+    const s = view.last;
+    if (!lanceOn || !s || s.ended) return;
+    send({ k: SV_INPUT_LANCE, a: 0, b: 0, c: 0 });
+  };
+
   return (
     <ArcadeCanvasStage
       diagKey="swerve"
       // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
-      endHoldMs={() => ACTION_HOLD}
-      label={`${gameDisplayName("swerve")}: drag to steer, hold Fire to shoot`}
+      endHoldMs={(state) => (!signed ? ACTION_HOLD : (state as unknown as SvState).ended === 1 ? SWERVE_WIN_MS : SWERVE_LOSS_MS)}
+      label={`${gameDisplayName("swerve")}: drag to steer${auto ? ", the gun fires by itself" : ", hold Fire to shoot"}${lanceOn ? ", tap Lance when it is charged" : ""}`}
       background="#140b34"
       fitWorld
-      portraitFill
+      portraitFill={!signed}
       fillSlot
+      renderAtCanvasSize={signed}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
       worldW={SV_BOX_W}
       worldH={SV_BOX_H}
       game={game as never}
-      view3d="swerve"
+      // The signed look is drawn in 2D (rendered sprites); the 3D view is swerveRev 2 and 3's.
+      view3d={signed ? undefined : "swerve"}
       sounds={swerve2Sounds as never}
       checkpoint={svCheckpoint as never}
       interval={SV_CHECKPOINT_INTERVAL}
@@ -153,13 +185,28 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
         view.finger = null;
       }}
       overlay={(send) => (
-        <button
+        <>
+        {signed && <ActionEdge />}
+        {lanceOn && (
+          <button
+            type="button"
+            aria-label="Lance"
+            data-swerve-lance=""
+            className="absolute rounded-full"
+            style={{ ...(auto ? { right: SV5_LANCE_AT.right - SV5_LANCE_TOUCH / 2, bottom: SV5_LANCE_AT.bottom - SV5_LANCE_TOUCH / 2, width: SV5_LANCE_TOUCH, height: SV5_LANCE_TOUCH } : signed ? { right: SV4_LANCE_AT.right - SV4_LANCE_TOUCH / 2, bottom: SV4_LANCE_AT.bottom - SV4_LANCE_TOUCH / 2, width: SV4_LANCE_TOUCH, height: SV4_LANCE_TOUCH } : { right: SV_FIRE_RIGHT + SV_FIRE_D / 2 + SV_LANCE_LEFT - SV_LANCE_TOUCH / 2, bottom: 16, width: SV_LANCE_TOUCH, height: SV_FIRE_TOUCH }), background: "transparent", touchAction: "none", WebkitTapHighlightColor: "transparent" }}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              lance(send);
+            }}
+          />
+        )}
+        {!auto && <button
           type="button"
           aria-label="Fire"
           data-swerve-fire=""
           className="absolute rounded-full"
           // A 72 px target 16 px off the bottom covers the drawn button on both bar heights (92 and 104 px).
-          style={{ right: SV_FIRE_RIGHT - (SV_FIRE_TOUCH - SV_FIRE_D) / 2, bottom: 16, width: SV_FIRE_TOUCH, height: SV_FIRE_TOUCH, background: "transparent", touchAction: "none", WebkitTapHighlightColor: "transparent" }}
+          style={{ ...(signed ? { right: SV4_FIRE_AT.right - SV4_FIRE_TOUCH / 2, bottom: SV4_FIRE_AT.bottom - SV4_FIRE_TOUCH / 2, width: SV4_FIRE_TOUCH, height: SV4_FIRE_TOUCH } : { right: SV_FIRE_RIGHT - (SV_FIRE_TOUCH - SV_FIRE_D) / 2, bottom: 16, width: SV_FIRE_TOUCH, height: SV_FIRE_TOUCH }), background: "transparent", touchAction: "none", WebkitTapHighlightColor: "transparent" }}
           onPointerDown={(event) => {
             event.preventDefault();
             event.currentTarget.setPointerCapture(event.pointerId);
@@ -168,10 +215,11 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
           onPointerUp={() => fire(send, false)}
           onPointerCancel={() => fire(send, false)}
           onLostPointerCapture={() => fire(send, false)}
-        />
+        />}
+        </>
       )}
-      keys={(kind, key, send, state) => {
-        // The arrows move the steering target, Space holds Fire.
+      keys={(kind, key, send, state, event) => {
+        // The arrows move the steering target, Shift (or L) fires the Lance, Space holds Fire (on swerveRev 5 it fires the Lance too).
         const s = state as unknown as SvState;
         const step = { ArrowLeft: [-SV_KEY_STEP, 0], ArrowRight: [SV_KEY_STEP, 0], ArrowUp: [0, SV_KEY_STEP], ArrowDown: [0, -SV_KEY_STEP] }[key as "ArrowLeft"];
         if (step) {
@@ -180,6 +228,10 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
             held.current.b = clampSteer(held.current.b + step[1]!, SV_BOX_Y);
             send(payload());
           }
+          return true;
+        }
+        if (lanceOn && (key === "Shift" || key === "l" || key === "L" || (auto && key === " "))) {
+          if (kind === "down" && !event.repeat) lance(send);
           return true;
         }
         if (key !== " ") return false;
@@ -273,7 +325,7 @@ function LegacyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!swerveGame.isOver(state.current) && !lockedRef.current) {
@@ -436,4 +488,10 @@ export const swervePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: arcadeRoundEnd<SvState>({
+    // An older deal ends as it did.
+    outcome: (s) => (s.rev >= SWERVE_REV_LANCE ? swerveOutcome(s) : null),
+    finishMs: { win: SWERVE_WIN_MS, loss: SWERVE_LOSS_MS },
+    Box: SwerveBox,
+  }),
 };

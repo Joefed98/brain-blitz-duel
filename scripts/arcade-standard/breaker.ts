@@ -16,34 +16,82 @@
  * stamp, brkRev 14 (brkRev 13's play with one seeded 8 s window where bricks count twice), its perfect run
  * scripts/fixtures/breaker-overcharge-perfect.json (breaker-ladder-perfect.json's run with brkRev 14's checkpoints,
  * scripts/breaker-overcharge-perfect-record.ts).
+ * brkRev 16 (22 Dec 2026, the gameplay record) is `earlier` below: bricks 180 on the wall's hits, the clear 10, speed 10;
+ * brkRev 14's entry moved to archive/breaker.ts (release-standard.ts).
+ * brkRev 17 (26 Dec 2026, the last launch) is `entry`: bricks 100 on the wall's hits, those made by a charged ball 60, the
+ * clear 20, speed 20.
  */
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
-import { BRK_REV_OVERCHARGE, BRK_V11_CLEAR_POINTS, BRK_V11_CORE_MAX, BRK_V11_GOLD_MAX, BRK_V11_SPEED_MAX, breakerStdParts } from "../../src/lib/arcade/breaker";
-import { replayBreakerRun } from "../../src/lib/duel/breaker";
-import type { StdEntry, StdRun } from "./entry";
+import { BRK16_DOUBLE, BRK16_SPEC, BRK17_SPEC, BRK_REV_CHARGE, BRK_REV_LAUNCH, BRK_RUN_TICKS, brk16Parts, brk17Parts, brk17RodeFull, breakerGameFor, type BrkState } from "../../src/lib/arcade/breaker";
+import { BREAKER16_DEAL_NORMAL } from "../../src/lib/duel/breakerDealV16.server";
+import { BREAKER17_DEAL_NORMAL } from "../../src/lib/duel/breakerDealV17.server";
+import { breaker16Oracle } from "../breaker16-oracle";
+import { breaker17Oracle } from "../breaker17-oracle";
+import type { StdEntry } from "./entry";
 
-const FIXTURE = new URL("../fixtures/breaker-overcharge-perfect.json", import.meta.url); // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
+const live = breakerGameFor(BRK_REV_CHARGE);
+const rec = (s: BrkState) => Object.fromEntries(brk16Parts(s).map((p) => [p.key, p.points]));
+const maxes = (s: BrkState) => Object.fromEntries(brk16Parts(s).map((p) => [p.key, p.max]));
+/** A wall of 180 one-hit bricks with `n` of them gone: the core's line, a point a brick. */
+const broken = (n: number): BrkState => ({ ...live.init(1), acted: 1, gild: new Array(180).fill(0), maxHp: new Array(180).fill(1), bricks: Array.from({ length: 180 }, (_, i) => (i < n ? 0 : 1)) });
+
+/** brkRev 16's entry: its proofs still run as an archived one. */
+export const earlier: StdEntry = {
+  type: "breaker",
+  field: "brkRev",
+  rev: BRK_REV_CHARGE,
+  before: 15,
+  parts: BRK16_SPEC.parts,
+  spec: BRK16_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    [0, 1, 77, 119].map((i) => {
+      const seed = BREAKER16_DEAL_NORMAL[i]!;
+      const r = breaker16Oracle(seed, "normal").result;
+      return { label: `deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+    }),
+  played: () => [{ label: "a launch and nothing hit", score: live.score({ ...live.init(4), acted: 1 }), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: live.score(live.init(12)) }],
+  core: { fullAt: 180, at: broken, parts: brk16Parts },
+  extra(ok) {
+    const speed = (t: number) => rec({ ...broken(180), cleared: true, endedTick: t })["speed"];
+    ok(speed(75 * 60) === 10 && speed(BRK_RUN_TICKS) === 0 && speed(75 * 60 + 1) === 9 && speed(0) === 10, "breaker: speed 10 by 75 s, 0 at the buzzer");
+    ok(rec({ ...broken(180), endedTick: 10 })["speed"] === 0 && rec({ ...broken(180), endedTick: 10 })["clear"] === 0, "breaker: no clear or speed points without the clear");
+    ok(live.score({ ...broken(60), charged: 40, powerUps: 4, queue: [BRK16_DOUBLE], goldBroken: 3, bestChain: 30 }) === 60, "breaker: charges, powers, gold and chains pay nothing of their own");
+  },
+};
+
+const next = breakerGameFor(BRK_REV_LAUNCH);
+const rec17 = (s: BrkState) => Object.fromEntries(brk17Parts(s).map((p) => [p.key, p.points]));
+/** A wall of 100 one-hit bricks with `n` of them gone and `rode` of the hits made by a charged ball. */
+const broken17 = (n: number, rode = 0): BrkState => ({ ...next.init(1), acted: 1, gild: new Array(100).fill(0), maxHp: new Array(100).fill(1), bricks: Array.from({ length: 100 }, (_, i) => (i < n ? 0 : 1)), rode });
 
 export const entry: StdEntry = {
   type: "breaker",
   field: "brkRev",
-  rev: BRK_REV_OVERCHARGE, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
-  parts: [
-    // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13): the three labels below state its lines.
-    // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): the core's label names Overcharge.
-    { key: "core", label: "Bricks destroyed (full at 79 of 81, gold included, twice in Overcharge)", max: BRK_V11_CORE_MAX },
-    { key: "clear", label: "Wall cleared", max: BRK_V11_CLEAR_POINTS },
-    { key: "speed", label: "Speed (cleared by 80 s: full)", max: BRK_V11_SPEED_MAX },
-    { key: "gold", label: "Gold bricks (15 each, 2 of 3 fill it)", max: BRK_V11_GOLD_MAX },
-  ],
-  /** A perfect run through the real scoring path: the stored flawless run replayed by the server. */
-  perfect(): StdRun[] {
-    const fixture = JSON.parse(readFileSync(FIXTURE, "utf8")) as { rev: number; seed: number; raw: string };
-    const raw = gunzipSync(Buffer.from(fixture.raw, "base64")).toString("utf8");
-    const run = replayBreakerRun(fixture.seed, raw, fixture.rev);
-    if (run.flagged) throw new Error(`breaker perfect run flagged: ${run.reason ?? ""}`);
-    const p = breakerStdParts(run.state);
-    return [{ label: "the stored flawless bot run, server replay", score: run.score, parts: { core: p.core, clear: p.clear, speed: p.speed, gold: p.gold } }];
+  rev: BRK_REV_LAUNCH,
+  before: BRK_REV_CHARGE,
+  parts: BRK17_SPEC.parts,
+  spec: BRK17_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    [0, 1, 77, 119].map((i) => {
+      const seed = BREAKER17_DEAL_NORMAL[i]!;
+      const r = breaker17Oracle(seed, "normal").result;
+      return { label: `deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec17(r.state), partMaxes: Object.fromEntries(brk17Parts(r.state).map((p) => [p.key, p.max])) };
+    }),
+  played: () => [{ label: "a launch and nothing hit", score: next.score({ ...next.init(4), acted: 1 }), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: next.score(next.init(12)) }],
+  help: { terms: ["the wall’s hits", "charged ball", "every brick gone", "75 s"] },
+  core: { fullAt: 100, at: (v: number) => broken17(v), parts: brk17Parts },
+  extra(ok) {
+    const full = brk17RodeFull(broken17(0));
+    const charge = (n: number) => rec17(broken17(80, n))["charge"]!;
+    ok(charge(0) === 0 && charge(full) === 60 && charge(full + 9) === 60 && charge(full - 1) < 60, `breaker: the charged hits fill at ${full} of a wall of 100`);
+    ok(Array.from({ length: full }, (_, n) => charge(n)).every((v, n) => v === Math.trunc((60 * n) / full)), "breaker: the charged hits pay on a straight line");
+    const speed = (t: number) => rec17({ ...broken17(100), cleared: true, endedTick: t })["speed"];
+    ok(speed(75 * 60) === 20 && speed(BRK_RUN_TICKS) === 0 && speed(75 * 60 + 1) === 19 && speed(0) === 20, "breaker: speed 20 by 75 s, 0 at the buzzer");
+    ok(rec17({ ...broken17(100), endedTick: 10 })["speed"] === 0 && rec17({ ...broken17(100), endedTick: 10 })["clear"] === 0, "breaker: no clear or speed points without the clear");
+    ok(next.score({ ...broken17(100), cleared: true, endedTick: 60 * 60 }) === 140, "breaker: the whole wall by plain returns is 140 at most");
+    ok(next.score({ ...broken17(60), charged: 40, shots: 6, powerUps: 4, queue: [BRK16_DOUBLE], goldBroken: 3, bestChain: 30 }) === 60, "breaker: charged returns, launches, powers, gold and chains pay nothing of their own");
   },
 };

@@ -10,9 +10,9 @@ import { JoulesBolt } from "./JoulesBolt";
  * The small Joules line on results (wave 2, session D2): "+170 Joules" in electric lime with the bolt mark, for what
  * this game earned (the server's Joules from `sinceMs` on, after it has credited the stored results). Drawn only for an
  * account this device has seen a pass for (testers until Season 1); nothing at all otherwise, so other screens' markup
- * is unchanged. Never placed next to a rating.
+ * is unchanged. Never placed next to a rating. `sinceMs` is a stored (server) time, or this device's with `deviceClock`.
  */
-export function JoulesLine({ sinceMs }: { sinceMs: number | null }) {
+export function JoulesLine({ sinceMs, deviceClock = false }: { sinceMs: number | null; deviceClock?: boolean }) {
   const account = useAccount();
   const playerNumber = account.kind === "account" ? account.playerNumber : null;
   const [joules, setJoules] = useState<number | null>(null);
@@ -21,7 +21,7 @@ export function JoulesLine({ sinceMs }: { sinceMs: number | null }) {
     if (sinceMs === null || !playerNumber) return;
     // The server stores the result first; ask a moment later.
     const timer = setTimeout(() => {
-      void joulesSince(sinceMs, playerNumber).then((j) => {
+      void joulesSince(sinceMs, playerNumber, deviceClock).then((j) => {
         if (live) setJoules(j);
       });
     }, 800);
@@ -29,7 +29,7 @@ export function JoulesLine({ sinceMs }: { sinceMs: number | null }) {
       live = false;
       clearTimeout(timer);
     };
-  }, [sinceMs, playerNumber]);
+  }, [sinceMs, playerNumber, deviceClock]);
   // N123 (Lane D, group 3): the line appearing, once per result (it is drawn only when there are Joules to show).
   const shown = joules !== null && joules > 0;
   useEffect(() => {

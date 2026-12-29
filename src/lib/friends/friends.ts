@@ -60,7 +60,7 @@ export interface FriendLook {
   cardArt: string;
   frame: string;
   nameColour: string | null;
-  avatar: { id: string; colour: number; gem: string | null };
+  avatar: { id: string; colour: number; gem: string | null; finish?: string; accessory?: string; special?: string };
   title: string;
   badges: string[];
 }

@@ -100,6 +100,71 @@ export interface TentsBoard {
   trees: readonly number[];
   rowCounts: readonly number[];
   colCounts: readonly number[];
+  /** The campsite's gates (tentsRev 1): every tent needs open ground all the way to one. Absent = the older rules. */
+  gates?: readonly TentsGate[] | undefined;
+  /** Edges between two squares a hedge closes to walking (tentsRev 1, Expert). */
+  hedges?: readonly (readonly [number, number])[] | undefined;
+}
+
+/** A gate: the edge square it opens onto and the side of the field it stands on. */
+export interface TentsGate {
+  cell: number;
+  side: "n" | "e" | "s" | "w";
+}
+
+const edgeKey = (a: number, b: number) => (a < b ? a * 1000 + b : b * 1000 + a);
+
+/**
+ * tentsRev 1: the ground reachable from a gate, walking side by side over squares with no tree and no tent (grass is
+ * open) and through no hedge. A gate whose own square is blocked opens onto nothing.
+ */
+export function tentsOpenGround(board: TentsBoard, tents: Iterable<number>): Set<number> {
+  const height = tentsHeightOf(board);
+  const blocked = new Set<number>([...board.trees, ...tents]);
+  const hedges = new Set((board.hedges ?? []).map(([a, b]) => edgeKey(a, b)));
+  const seen = new Set<number>();
+  const stack: number[] = [];
+  for (const gate of board.gates ?? [])
+    if (!blocked.has(gate.cell) && !seen.has(gate.cell)) {
+      seen.add(gate.cell);
+      stack.push(gate.cell);
+    }
+  while (stack.length) {
+    const cell = stack.pop()!;
+    for (const next of orthNeighbours(cell, board.size, height)) {
+      if (blocked.has(next) || seen.has(next) || hedges.has(edgeKey(cell, next))) continue;
+      seen.add(next);
+      stack.push(next);
+    }
+  }
+  return seen;
+}
+
+/** tentsRev 1: the tents with a way out (their lanterns are lit): beside reachable ground with no hedge between. */
+export function tentsLit(board: TentsBoard, tents: readonly number[]): Set<number> {
+  const height = tentsHeightOf(board);
+  const ground = tentsOpenGround(board, tents);
+  const hedges = new Set((board.hedges ?? []).map(([a, b]) => edgeKey(a, b)));
+  return new Set(tents.filter((t) => orthNeighbours(t, board.size, height).some((n) => ground.has(n) && !hedges.has(edgeKey(t, n)))));
+}
+
+/** True when every tent has a way to a gate (always, on a board without gates). */
+export function tentsAllReach(board: TentsBoard, tents: readonly number[]): boolean {
+  return !board.gates?.length || tentsLit(board, tents).size === new Set(tents).size;
+}
+
+/** tentsRev 1's draft: the tents, then ";" and the grass squares (notes; they tell a tent turned to grass from one undone). */
+export function encodeTentsCamp(tents: readonly number[], grass: readonly number[]): string {
+  const notes = [...new Set(grass)].sort((a, b) => a - b).join(".");
+  return notes ? `${encodeTents(tents)};${notes}` : encodeTents(tents);
+}
+
+/** The grass squares of a tentsRev 1 draft (decodeTents reads its tents). */
+export function decodeTentsGrass(raw: string, size = TENTS_SIZE, height = size): number[] {
+  const at = String(raw ?? "").indexOf(";");
+  if (at < 0) return [];
+  const cells = raw.slice(at + 1).split(".").map((part) => Number.parseInt(part, 10));
+  return [...new Set(cells.filter((c) => Number.isInteger(c) && c >= 0 && c < size * height))];
 }
 
 export function tentsLayoutValid(board: TentsBoard, tents: readonly number[]): boolean {
@@ -116,7 +181,7 @@ export function tentsLayoutValid(board: TentsBoard, tents: readonly number[]): b
   const { rows, cols } = lineCounts(tents, size, height);
   for (let i = 0; i < height; i++) if ((board.rowCounts[i] ?? -1) >= 0 && rows[i] !== board.rowCounts[i]) return false;
   for (let i = 0; i < size; i++) if ((board.colCounts[i] ?? -1) >= 0 && cols[i] !== board.colCounts[i]) return false;
-  return tentsMatchTrees(trees, tents, size, height);
+  return tentsMatchTrees(trees, tents, size, height) && tentsAllReach(board, tents);
 }
 
 /**
@@ -149,7 +214,7 @@ export function countTentSolutions(board: TentsBoard, limit = 2, onSolution?: (t
     if (index === candidates.length) {
       for (let i = 0; i < height; i++) if ((rowCounts[i] ?? -1) >= 0 && rowUsed[i] !== rowCounts[i]) return;
       for (let i = 0; i < size; i++) if ((colCounts[i] ?? -1) >= 0 && colUsed[i] !== colCounts[i]) return;
-      if (tentsMatchTrees(trees, chosen, size, height)) {
+      if (tentsMatchTrees(trees, chosen, size, height) && tentsAllReach(board, chosen)) {
         found += 1;
         onSolution?.([...chosen]);
       }

@@ -1,5 +1,9 @@
 import { generateIceSlide, routeUsesFeatures } from "../src/lib/duel/slide.server";
 import { decodeSlideMoves, replaySlide, slideBoard, slideSearch } from "../src/lib/duel/slide";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before slideRev 6 (22 Dec 2026), which has skid-save-check.ts.
+pinPrePatternDec22(true);
 
 const n = Number(process.argv[2] ?? 30);
 let total = 0;

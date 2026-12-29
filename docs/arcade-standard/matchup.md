@@ -5,6 +5,46 @@ before). Every older stamp replays and scores exactly as before. gemstone-standa
 on main before the change (`scripts/fixtures/gemstone-standard-legacy.json`, from `scripts/gemstone-standard-legacy.ts`),
 covering unstamped rounds and `matchupRev 2`–`10`, and gets the same score and final state for each.
 
+## matchupRev 16 (planned refills, Stage 1, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`matchupRev 16`** (`MATCHUP_REV_REFILL`, `matchupRefillGameFor(level)`),
+Stage 1 of [docs/gameplay/games/matchup.md](../gameplay/games/matchup.md). A new board and rules in the 90 s run:
+
+- **Board:** 7 columns by 8 rows. The next gems above each column are drawn (3 at Easy and Normal, 2 at Hard and Expert)
+  and fall in as shown, lowest first. The queue is the room seed's.
+- **Specials** come only from the swap's own shape: a line of 4 a Bomb, 5 a Cross, an L or T a Star (5 long, a Jackpot).
+  A cascade never makes one.
+- **Chests:** one on the board at a time, six a run, placed in row 3; a chest swaps with a gem that then makes a line and
+  is collected on the bottom row. **Ice** takes two clears. **Stones** (Hard and Expert) never swap or match, fall with
+  their column and break when a line clears beside them.
+- **Refill credit:** a gem that stood in the preview before the swap, fell in and then made a line of its own during that
+  swap's cascade counts once. A blast's clear does not count.
+- **Removed:** Overcharge, the cascade multiplier's points, points for ice and for big lines.
+
+| Part | Max | Full at (Easy / Normal / Hard / Expert, trial) |
+|---|---|---|
+| Colour goals | 65 | 5 of 5 / 5 of 6 / 4 of 7 / 4 of 8 goals |
+| Treasure | 65 | 2 chests at every level |
+| Gems cleared (core) | 40 | 260 / 240 / 200 / 180 gems |
+| Refills | 30 | 32 / 24 / 12 / 8 gems |
+
+The score is rounded once from the exact sum (`stdRoundOnce`). Meeting all four targets ends the run once its cascade has
+settled; a swap on the last tick keeps its whole cascade. Every value is in `MATCHUP_V16_LEVELS` and the
+`MATCHUP_V16_*` constants beside it. The page's trial start for Normal (320 gems, 60 refills) could not be proved on
+every deal inside 90 s, so those two figures were lowered.
+
+**The proof.** Rooms deal from 120 proved seeds a level (`src/lib/duel/matchupDealV16.server.ts`). Each has a stored run
+(`scripts/fixtures/gemstone-queue-witness.json.gz`, from `scripts/gemstone-queue-oracle.ts`, a planner that sees no more
+than the seed's queue) that the server's replay grades exactly 200, swapping no sooner than 30 ticks after the board
+settles (HUMAN_LIMITS allow 24). `bun scripts/gemstone-queue-deal.ts --check` replays all 480; gemstone-queue-check a
+sample, and all with `--full`.
+
+**Measured** with a planning bot held to HUMAN_LIMITS (24 deals a level), the median score: weak 123 / 87 / 39 / 30,
+near-perfect 200 / 167 / 166 / 135, elite 200 / 198 / 135 / 156 (Easy / Normal / Hard / Expert). A guide for Joe's tuning,
+not a target.
+
+The pin `matchupPreRefill` deals matchupRev 15 as before. The intro demo is stopped until one is recorded on 16.
+
 ## matchupRev 15 (Overcharge, 29 Nov 2026)
 
 Rooms, rated play and the Daily deal **`matchupRev 15`** (`MATCHUP_REV_OVERCHARGE`, `matchupOverchargeGameFor`), Joe's

@@ -16,6 +16,7 @@ import type { RatedFormat } from "@/lib/rated/matchmaking";
 
 import { MultiBetween, MultiResult, MultiSearch } from "./multi/MultiFormat";
 import { MatchResult, Searching } from "./RatedMatchScreens";
+import type { SearchLanding } from "./SearchRadar";
 
 export type FormatKind = "duel" | "placings";
 
@@ -33,7 +34,10 @@ export interface SearchScreenProps {
   /** For display only: "Mixed, 8 players". */
   pickText: string;
   progress: SearchProgress | null;
-  onCancel: () => void;
+  /** A 1v1's match, once made: the radar lands it (SearchRadar.tsx). */
+  landing?: SearchLanding | null;
+  /** Leaves the queue; false once the match is made. */
+  onCancel: () => boolean | void;
 }
 
 /** What every result screen is given (MatchResult's props). */
@@ -47,6 +51,8 @@ export interface ResultScreenProps {
   onReveal: () => void;
   /** Home (P3, 22 Nov 2026): the result's way home. */
   onHome?: () => void;
+  /** The match report, game by game (25 Dec 2026; a 1v1's only). */
+  onReport?: () => void;
 }
 
 /** What the Between screen is given: the room route draws it after each game of a 4- or 8-player match. */

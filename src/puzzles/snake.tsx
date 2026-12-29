@@ -2,15 +2,20 @@ import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.rendere
 import { useGameKeys, directionOf } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
-import { SNAKE_REV_GRACE } from "@/lib/arcade/snake";
+import { isSnakeLoops, SNAKE_REV_LOOPS, snakeLoopsScore } from "@/lib/arcade/snakeLoops";
+import { drawMeteorLoops, METEOR_FINISH_MS } from "@/lib/arcade/meteorLoops.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
+import { arcadeRoundEnd, scoreOutcome } from "@/lib/roundEnd/types";
+import { SnakeBox } from "./snakeBox";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useRef, useState, useMemo } from "react";
 
 import {
@@ -53,6 +58,7 @@ import { arenaDelta, arenaSize } from "@/components/puzzles/tapMapping";
 import { snakeTurnOfDirection, snakeTurnOfSwipe, type SnakeTurn } from "@/lib/arcade/snakeTurns";
 import { UPRIGHT_ON_TURNED, withUprightText } from "@/lib/arcade/uprightText";
 import { withUprightSprites } from "@/lib/arcade/uprightSprites";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still: a short trail about to reach the star, and a rock's shadow. */
 /**
@@ -60,15 +66,15 @@ import { withUprightSprites } from "@/lib/arcade/uprightSprites";
  * stamp's own renderer a few seconds into a fixed seed's run, with no input, the comet heading off.
  */
 function IntroExample() {
-  const game = { ...snakeGameFor(SNAKE_REV_GRACE), draw: snakeArtGame.draw };
+  const game = { ...snakeGameFor(SNAKE_REV_LOOPS), draw: snakeArtGame.draw };
   return (
     <ArtStill
       game={game}
-      worldW={snakeWorldWForRev(SNAKE_REV_GRACE)}
-      worldH={snakeWorldHForRev(SNAKE_REV_GRACE)}
+      worldW={snakeWorldWForRev(SNAKE_REV_LOOPS)}
+      worldH={snakeWorldHForRev(SNAKE_REV_LOOPS)}
       ticks={140}
       input={null}
-      caption="Swipe to turn. Eat the stars; the edges wrap, but rocks and your own tail don't."
+      caption="Swipe to turn. Cross your bright tail to circle stars; the dark tail and rocks crash you."
     />
   );
 }
@@ -96,6 +102,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
+  // snakeRev 18: the picture runs on to the foot of the screen.
+  const foot = useMemo(() => retroFoot<SnakeState>(drawMeteorLoops), []);
   useNoTouchScroll(wrap);
 
   const lockedRef = useRef(locked);
@@ -177,8 +185,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as SnakeState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!snakeGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -214,7 +229,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
       if (size && context)
-        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => snakeArtGame.draw(context, state.current, size))));
+        hudDraw(() => withUprightSprites(turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => withUprightText(context, turnedRef.current ? UPRIGHT_ON_TURNED : 0, () => (isSnakeLoops(state.current) && !turnedRef.current ? foot : snakeArtGame).draw(context, state.current, size))));
 
       frameTiming.rendered();
 
@@ -228,7 +243,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (snakeGame.isOver(state.current) && !submitted.current) {
         if (deadAt.current === null) {
           deadAt.current = time;
-          endHold = retroFinishHoldMs("snake");
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("snake"));
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
           finish();
@@ -282,10 +297,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={snakeWorldWForRev(data.snakeRev)} height={snakeWorldHForRev(data.snakeRev)} scene={snakeScene(state.current)} playCentre={data.snakeRev !== 17}>
+    <ArcadeArenaSlot width={snakeWorldWForRev(data.snakeRev)} height={snakeWorldHForRev(data.snakeRev)} scene={(ctx, view) => {
+        snakeScene(state.current)(ctx, view);
+        foot.attach(ctx, view);
+      }} playCentre={(data.snakeRev ?? 1) < 17}>
       <div
         ref={wrap}
-        data-retro-view={data.snakeRev === 17 ? "snake" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
+        data-retro-view={(data.snakeRev ?? 1) >= 17 ? "snake" : undefined} data-fill-slot={isSnakeLoops(state.current) ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
         // The canvas is whole CSS pixels inside this box (#101); the sub-pixel strip under it stays the screen
         // edge's black over the fill-ins' starfield (17 Oct 2026), as arcade-device-bottom-check expects.
         style={{ ...NO_SCROLL_STYLE, background: "var(--screen-edge)" }}
@@ -328,7 +346,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "snake") return null;
-  const result = replaySnakeRun(puzzle.seed, myAnswer ?? "", puzzle.snakeRev);
+  const result = replaySnakeRun(puzzle.seed, myAnswer ?? "", puzzle.snakeRev, puzzleLevel(puzzle));
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
@@ -339,6 +357,11 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       <p className="shrink-0 text-center font-mono text-base text-muted-foreground">
         {puzzle.snakeRev ? `Same stars and rocks for everyone${result.rocks > 0 ? ` · ${result.rocks} rock${result.rocks === 1 ? "" : "s"} landed` : ""}` : "Same stars for everyone"}
       </p>
+      {result.state.lp ? (
+        <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
+          {`${result.state.goldsEaten ?? 0} gold · ${result.state.lp.enclosed} circled in ${result.state.lp.captures} loop${result.state.lp.captures === 1 ? "" : "s"}`}
+        </p>
+      ) : null}
       {result.state.exp ? (
         <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">
           {`${result.state.goldsEaten ?? 0} gold · best combo ${result.state.maxCombo ?? 0} · ${result.state.warpsUsed ?? 0} warps · bonus +${snakeV9Bonus(result.state).total}`}
@@ -347,6 +370,23 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     </div>
   );
 }
+
+/**
+ * How a run ended (docs/build-dec-2026/README.md): won on 150 or more, crashed or not (Joe, 24 Dec 2026); below that lost by
+ * what it hit, else by the clock. A deal older than snakeRev 18 keeps its own end.
+ */
+export const snakeRoundEnd = arcadeRoundEnd<SnakeState>({
+  outcome: (s) =>
+    isSnakeLoops(s) ? scoreOutcome(snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : null,
+  finishMs: { win: METEOR_FINISH_MS, loss: METEOR_FINISH_MS },
+  marquee: true,
+  // The signed result lines. A win short of the last star keeps the reveal's own line, the stars taken.
+  line: ({ extra, score }) =>
+    extra["allIn"] === true ? "Last star captured"
+    : score >= 150 || typeof extra["survived"] !== "boolean" ? null
+    : extra["survived"] ? "Time ran out" : extra["rockHit"] ? "Meteor hit a rock" : "Tail collision",
+  Box: SnakeBox,
+});
 
 /** The seed is generated on the server; every run is replayed there for scoring. */
 export const snakePuzzle: PuzzleDefinition = {
@@ -361,4 +401,5 @@ export const snakePuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: snakeRoundEnd,
 };

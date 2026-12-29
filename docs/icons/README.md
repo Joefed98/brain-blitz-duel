@@ -16,4 +16,6 @@ Approved on the "Joulz – competitive layer" design canvas. 36 icons plus fille
 - Emoji stay in chat reactions only.
 
 ## Names
+Nine icons joined for the tab pages' Final layout (24 Dec 2026): add, hash, match, shuffle, sparkles, medal, brain, history and shirt.
+
 `names.json` maps each file to its label. `icons-source.py` is the code that drew them.

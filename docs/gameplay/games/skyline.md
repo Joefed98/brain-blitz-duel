@@ -42,7 +42,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Tap or click once to drop, or press Space. Start with three lives. Floors slide faster as the tower grows. Preview upcoming floors and forecast wind. Trim unsupported overhangs. Pull the camera back for the final tower reveal.
+**Agreed** · Tap or click once to drop, or press Space, Down or S. Start with three lives, shown as the crane’s three red lamps. Floors slide faster as the tower grows. The next two floors hang small under the crane, and its windsock fills a second before each gust. Trim unsupported overhangs. Pull the camera back for the final tower reveal.
 
 ## Levels
 

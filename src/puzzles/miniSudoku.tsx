@@ -21,7 +21,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { isKillerSudoku, killerSolved, preKillerPinned } from "@/lib/duel/killerSudoku";
-import { KillerIntroExample, KillerReveal, KillerStage } from "./killerSudoku";
+import { KillerIntroExample, KillerReveal, KillerStage, killerRoundEnd } from "./killerSudoku";
 
 const DIGITS = [1, 2, 3, 4, 5, 6];
 
@@ -518,4 +518,5 @@ export const miniSudokuPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: killerRoundEnd,
 };

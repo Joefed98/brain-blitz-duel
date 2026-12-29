@@ -3,6 +3,7 @@ import { courseGhostsNow, drawGhostFigure, ghostHeading, nearestCourseGhosts } f
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueHoldMs } from "./finishPlaque.renderer";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
+import { drawOrbitSun } from "./orbitSun.renderer";
 import { ORBIT_FX, orbit3FxFor } from "./arcadeFxGames.renderer";
 /**
  * Orbit art pass. Render only: reads OrbitState and never mutates it. Every
@@ -503,7 +504,7 @@ function drawBelt(ctx: CanvasRenderingContext2D, p: Planet, tick: number, camX: 
  * dashed one (the current orbit brighter, its dashes drifting the way the rocket goes round).
  * The same traced path as before; the glow pass is skipped with reduced effects.
  */
-function drawOrbitPaths(ctx: CanvasRenderingContext2D, state: { planets: Planet[]; cur: number }, visible: number[], camX: number, camY: number, t: number): void {
+function drawOrbitPaths(ctx: CanvasRenderingContext2D, state: { planets: Planet[]; cur: number; flying: number; race?: OrbitRaceFields }, visible: number[], camX: number, camY: number, t: number): void {
   // The polish plan's C1.10 (Joe, 20 Nov 2026): every orbit path one thin solid line, no dashes, drift or glow
   // (the release guide and the reveal's dotted course keep their dashes).
   void t;
@@ -511,7 +512,8 @@ function drawOrbitPaths(ctx: CanvasRenderingContext2D, state: { planets: Planet[
   ctx.lineCap = "round";
   ctx.setLineDash([]);
   for (const i of visible) {
-    const p = state.planets[i]!;
+    // orbitRev 20: the planet being circled shows the orbit the catch gave.
+    const p = orbitShown(state, i);
     const sun = i === ORBIT_TOTAL;
     const cur = i === state.cur;
     ctx.strokeStyle = sun ? ORBIT_GOLD : planetLook(p, i, 0).colour;
@@ -611,11 +613,12 @@ function drawAmbientShootingStar(ctx: CanvasRenderingContext2D, tick: number, w:
  * The rocket's flame, in its frame (nose to +x): a small steady flame while it is alive, longer in
  * flight and longest just after a release, with a warm glow at the nozzle. Behind the body.
  */
-export function drawRocketFlame(ctx: CanvasRenderingContext2D, flying: number, since: number, tick: number, still: boolean, sling = false): void {
+export function drawRocketFlame(ctx: CanvasRenderingContext2D, flying: number, since: number, tick: number, still: boolean, sling = false, power?: number): void {
   const flicker = still ? 1 : 0.8 + 0.2 * Math.sin(tick * 2.3);
   // orbitRev 12: a slingshot flight burns longest, with a teal glow round the gold.
   const boost = sling ? 9 : flying > 0 && since >= 0 && since < 24 ? (24 - since) * 0.35 : 0;
-  const flame = ((flying > 0 ? 13 : 9) + boost) * flicker;
+  // orbitRev 20: the exhaust is the charge.
+  const flame = ((power !== undefined ? 6 + 18 * power : flying > 0 ? 13 : 9) + boost) * flicker;
   if (!arcadeReducedEffects()) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
@@ -853,6 +856,8 @@ function orbitCheckpointPill(state: { checkpoint: number; respawns: number }): H
   if (state.checkpoint < 0) return [];
   return [state.respawns > 0 ? { text: `Checkpoint ${state.checkpoint}`, colour: ORBIT_GOLD } : { text: "Checkpoint used", colour: "rgba(255,255,255,0.5)" }];
 }
+import { isRaceState, orbitShown, OR, type OrbitRaceFields } from "./orbitRace";
+import { drawRaceTrail, racePower } from "./orbitRace.renderer";
 import { orbitRewardObserve, drawOrbitShootingStar } from './orbitRewards.renderer';
 import { drawPlanetRing, drawRenderedPlanet, drawSunWarmth, orbitPlanetTurn } from "./orbitPlanets.renderer";
 import { drawHudPill, hudPillWidth, HUD_PILL_GAP } from "./hudPill.renderer";
@@ -861,13 +866,15 @@ import { orbitCrossingSegments, orbitLostDrift, orbitSlipCause, orbitSlipObserve
 import { drawCatchLock, drawHoldRing, drawLaunchPuff, drawSunBloom, orbitFlameOn, orbitLowFuel, orbitLowFuelWash, ORBIT_SUN_HOLD_MS } from "./orbitEffects.renderer";
 
 /** The run's slips so far (display only): checkpoint respawns used plus orbitRev 15's automatic respawns; never falls. */
-export function orbitSlips(state: { respawns: number; autoRespawns?: number; cpAuto?: number; cpUsed?: number }): number {
+export function orbitSlips(state: { respawns: number; autoRespawns?: number; cpAuto?: number; cpUsed?: number; race?: unknown }): number {
   // Easy's automatic checkpoints re-arm the respawn, so they count their uses (cpUsed) instead.
   return (state.cpAuto ? (state.cpUsed ?? 0) : Math.max(0, 1 - state.respawns)) + (state.autoRespawns ?? 0);
 }
 
 /** The Action overhaul's HUD labels and values on the expansion's view (display only): at most two rows. */
 export function orbitXpHudRows(state: OrbitRev3State): { label: string; value: string; gold?: boolean; faded?: boolean }[][] {
+  // orbitRev 20 (the race to the sun): how far, and the checkpoint a slip goes back to.
+  if (isRaceState(state)) return [[{ label: "PLANETS", value: `${state.best}/${ORBIT_TOTAL}` }, ...(state.checkpoint > 0 ? [{ label: "CP", value: `${state.checkpoint}`, gold: true }] : [])]];
   const c = orbitXpCounts(state);
   const first: { label: string; value: string; gold?: boolean; faded?: boolean }[] = [{ label: "PLANETS", value: `${state.best}/${ORBIT_TOTAL}` }];
   if (state.checkpoint >= 0) first.push(state.respawns > 0 ? { label: "CP", value: `${state.checkpoint}`, gold: true } : { label: "CP", value: "used", faded: true });
@@ -916,7 +923,8 @@ export function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3Sta
   const secs = Math.ceil(left / 60);
   const cause = orbitSlipCause(state);
   const dry = cause === "dry";
-  const fade = Math.min(1, (ORBIT_GRACE_HOLD_TICKS - left) / 10, left / 10);
+  const race = isRaceState(state);
+  const fade = Math.min(1, ((race ? OR.recover : ORBIT_GRACE_HOLD_TICKS) - left) / (race ? 4 : 10), left / (race ? 4 : 10));
   ctx.save();
   ctx.globalAlpha = fade;
   ctx.textAlign = "center";
@@ -935,8 +943,8 @@ export function drawGraceHold(ctx: CanvasRenderingContext2D, state: OrbitRev3Sta
   ctx.font = "800 18px 'Archivo', system-ui, sans-serif";
   ctx.fillText(ORBIT_SLIP_LABELS[cause], w / 2, by + 26);
   ctx.fillStyle = ORBIT_GOLD;
-  ctx.font = "800 24px 'Archivo', system-ui, sans-serif";
-  ctx.fillText(`BACK IN ${secs}`, w / 2, by + 54);
+  ctx.font = `800 ${race ? 20 : 24}px 'Archivo', system-ui, sans-serif`;
+  ctx.fillText(race ? (state.cur ? `BACK AT PLANET ${state.cur}` : "BACK AT THE START") : `BACK IN ${secs}`, w / 2, by + 54);
   ctx.restore();
 }
 
@@ -1039,6 +1047,8 @@ function rev3GlowLayer(ctx: CanvasRenderingContext2D, state: OrbitRev3State, vis
 }
 
 function drawOrbitRev3Art(ctx: CanvasRenderingContext2D, state: OrbitRev3State, size: CanvasSize): void {
+  // orbitRev 20 (the race to the sun) wears the signed look of December 2026, from above the course, with nothing written on it.
+  if (isRaceState(state)) return drawOrbitSun(ctx, state, size);
   arcadeFx(ctx, orbit3FxFor(state), state, () => drawOrbitRev3ArtWorld(ctx, state, size), size);
 }
 
@@ -1225,7 +1235,8 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
     ctx.globalAlpha = 1;
   }
 
-  const here = state.planets[state.cur]!;
+  const here = orbitShown(state, state.cur);
+  const race = isRaceState(state) ? state : null;
   let hx = state.vx;
   let hy = state.vy;
   if (state.flying === 0) {
@@ -1240,6 +1251,7 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
   const sx = state.x / FP - cam.x;
   const sy = state.y / FP - cam.y;
   const ship = observeShip(ctx, state);
+  if (race) drawRaceTrail(ctx, race, cam);
   const hereColour = state.cur === ORBIT_TOTAL ? ORBIT_GOLD : planetLook(here, state.cur, 0).colour;
   // Stage 2 (15 Nov 2026, display only): on the expansion's view every catch is a lock ring closing with four clamps (no
   // glow), the launch leaves a thruster puff, and a respawn's hold drains a gold arc round its planet, then GO.
@@ -1291,7 +1303,7 @@ function drawOrbitRev3ArtWorld(ctx: CanvasRenderingContext2D, state: OrbitRev3St
     ctx.rotate(Math.atan2(uy, ux));
     // Stage 2: on low fuel the flame stutters (a seeded skip on the round tick; steady under reduced motion).
     const flameOn = !state.xp || orbitFlameOn(state.tick, orbitLowFuel(state), still);
-    if (!dead && flameOn) drawRocketFlame(ctx, state.flying, since, state.tick, still, Boolean(state.boost && state.flying > 0));
+    if (!dead && flameOn) drawRocketFlame(ctx, state.flying, since, state.tick, still, Boolean(state.boost && state.flying > 0), race ? racePower(race) : undefined);
     drawRev3RocketBody(ctx, dead, Boolean(state.xp));
     ctx.restore();
   }
@@ -1545,7 +1557,8 @@ const XP_TRAIL_SPECKS = 10;
  * standard (orbitRev 13+, the state's `std`) a slingshot is 3 and a perfect orbit 11/21 of a point, so that pop shows
  * no number (it is never a whole one).
  */
-export function orbitSlingPopText(s: Pick<OrbitRev3State, "std">): string {
+export function orbitSlingPopText(s: Pick<OrbitRev3State, "std"> & { race?: unknown }): string {
+  if (s.race) return "SLINGSHOT!";
   return s.std ? "SLINGSHOT! +3" : "SLINGSHOT! +4";
 }
 export function orbitPerfectPopText(s: Pick<OrbitRev3State, "std">, n: number): string {

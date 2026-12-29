@@ -14,7 +14,9 @@ import {
   SKYLINE_GUST_SPEED,
   SKYLINE_SPEED_START,
   SKYLINE_WORLD_RIGHT,
+  skylineAimOf,
   skylineGustAt,
+  skylinePairRulesOf,
   skylineKindAt,
   SKYLINE_KIND_NARROW,
   SKYLINE_KIND_WIDE,
@@ -30,9 +32,10 @@ function alignTick(seen: SkylineState, from: number): number | null {
   const below = seen.blocks[seen.blocks.length - 1]!;
   // skylineRev 7: a narrow or wide block is perfect centred on the top (the preview showed it coming).
   const kind = skylineKindAt(seen, seen.placed);
-  const target = kind === SKYLINE_KIND_NARROW || kind === SKYLINE_KIND_WIDE ? below.x + (below.w >> 1) - (seen.w >> 1) : below.x;
+  // skylineRev 15: a narrow floor is aimed flush to the edge away from its steel, a wide one square on roof and steel.
+  const target = seen.pairs ? skylineAimOf(seen) : kind === SKYLINE_KIND_NARROW || kind === SKYLINE_KIND_WIDE ? below.x + (below.w >> 1) - (seen.w >> 1) : below.x;
   const v0 = skylineSpeedOf(seen);
-  const gust = skylineGustAt(seen, seen.tick) * SKYLINE_GUST_SPEED;
+  const gust = skylineGustAt(seen, seen.tick) * (skylinePairRulesOf(seen)?.gust ?? SKYLINE_GUST_SPEED);
   let x = seen.x;
   let dir = seen.dir;
   for (let j = 1; j < 600; j++) {

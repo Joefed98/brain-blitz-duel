@@ -139,7 +139,7 @@ export const CLAY_BIRD_OVERLAP_OFFSET_SPAN = 60;
 export const CLAY_BIRD_VARIETY_ROLL = 5;
 
 export function clayHasBirds(rev?: number | null): boolean {
-  return rev === CLAY_REV2 || rev === CLAY_REV3 || rev === CLAY_REV4 || rev === CLAY_REV5 || rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC;
+  return rev === CLAY_REV2 || rev === CLAY_REV3 || rev === CLAY_REV4 || rev === CLAY_REV5 || rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC || clayIsAgreed(rev);
 }
 
 /** rev 4 and later: shots that hit nothing cost points beyond the free allowance. */
@@ -197,6 +197,8 @@ export interface ClaySchedule {
   launchY: number[];
   vx: number[];
   vy: number[];
+  /** clayRev 14 only: the tick up to which a hit on each clay is worth its full reaction credit, fixed at the deal. */
+  full?: number[];
 }
 
 export interface ClayBirdSchedule {
@@ -430,9 +432,36 @@ export interface ClayLevel {
    * can hold (absent: CLAY_FULL_QUICK_PCT, Normal's 85).
    */
   quickFullPct?: number;
+  /** clayRev 14 only: how the level's pairs fly (absent: CLAY_AGREED_NORMAL's). */
+  fly?: ClayFly;
+}
+
+/** clayRev 14: how a level's groups fly. */
+export interface ClayFly {
+  /** The second clay of a pair leaves this many ticks after the first: at least `offset`, up to `offsetSpan` − 1 more. */
+  offset: number;
+  offsetSpan: number;
+  /** Every pair crosses, one clay from each side (otherwise the sides are drawn). */
+  cross: boolean;
+  /** The least difference between a pair's launch heights, px of the 680 px sky. */
+  heightGap: number;
+}
+
+export interface ClayAgreed {
+  groups: number[][];
+  quick: number;
+}
+
+/** clayRev 15: what a shot is judged against, px: a clay's radius, and a gull's half width and half height. */
+export interface ClayBody {
+  r: number;
+  rx: number;
+  ry: number;
 }
 
 export interface ClayState {
+  /** clayRev 15 only: the bigger clays and gulls (absent: CLAY_CONFIG's radii and CLAY_BIRD_RX × CLAY_BIRD_RY). */
+  body?: ClayBody;
   /** The Speed overhaul's levels: the level's clays (absent: today's 25). */
   lv?: ClayLevel;
   /**
@@ -486,6 +515,8 @@ export interface ClayState {
   birdHits?: number;
   /** clayRev 6 only (taller worlds batch 2): the sky's height in px (CLAY_TALL_H). Absent = CLAY_H. */
   worldH?: number;
+  /** clayRev 14 only (the agreed gameplay, 22 Dec 2026): the groups in launch order and the reaction credit so far, in ticks. */
+  ag?: ClayAgreed;
   /** clayRev 12 (Overcharge, stage 12 O4): the run's seeded window and the clay points it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
@@ -590,12 +621,14 @@ function step(state: ClayState, input: ArcadeInputEvent | null): ClayState {
     ...(birdX && birdY && birdStatus && birdDoneTick ? { birdX, birdY, birdStatus, birdDoneTick } : {}),
   };
   const { launch, side, vx } = state.schedule;
+  const wider = clayWider(state.body);
+  const birdRx = state.body?.rx ?? CLAY_BIRD_RX;
 
   const clayN = clayCountOf(state);
   while (next.next < clayN && launch[next.next]! <= tick) {
     const i = next.next;
     status[i] = CLAY_FLYING;
-    x[i] = (side[i] === 0 ? -c.launchInset : c.worldW + c.launchInset) * 256;
+    x[i] = (side[i] === 0 ? -c.launchInset - wider : c.worldW + c.launchInset + wider) * 256;
     y[i] = state.schedule.launchY[i]! * 256;
     vy[i] = state.schedule.vy[i]!;
     next.next = i + 1;
@@ -614,7 +647,7 @@ function step(state: ClayState, input: ArcadeInputEvent | null): ClayState {
     let birdNext = state.birdNext ?? 0;
     while (birdNext < birds.launch.length && birds.launch[birdNext]! <= tick) {
       birdStatus[birdNext] = CLAY_BIRD_FLYING;
-      birdX[birdNext] = (birds.side[birdNext] === 0 ? -CLAY_BIRD_RX : c.worldW + CLAY_BIRD_RX) * 256;
+      birdX[birdNext] = (birds.side[birdNext] === 0 ? -birdRx : c.worldW + birdRx) * 256;
       birdY[birdNext] = birds.launchY[birdNext]! * 256;
       birdNext += 1;
     }
@@ -642,7 +675,7 @@ function step(state: ClayState, input: ArcadeInputEvent | null): ClayState {
     let bestD = Number.MAX_SAFE_INTEGER;
     for (let i = 0; i < clayN; i++) {
       if (status[i] !== CLAY_FLYING) continue;
-      const radius = (state.schedule.kind[i] === CLAY_KIND_GOLD ? c.goldHitRadius : c.orangeHitRadius) * 256;
+      const radius = (state.schedule.kind[i] === CLAY_KIND_GOLD ? c.goldHitRadius : (state.body?.r ?? c.orangeHitRadius)) * 256;
       const dx = x[i]! - sx;
       const dy = y[i]! - sy;
       const d = dx * dx + dy * dy;
@@ -668,8 +701,8 @@ function step(state: ClayState, input: ArcadeInputEvent | null): ClayState {
     if (best < 0 && birds && birdX && birdY && birdStatus && birdDoneTick) {
       let birdBest = -1;
       let birdBestD = Number.MAX_SAFE_INTEGER;
-      const rx = CLAY_BIRD_RX * 256;
-      const ry = CLAY_BIRD_RY * 256;
+      const rx = birdRx * 256;
+      const ry = (state.body?.ry ?? CLAY_BIRD_RY) * 256;
       for (let i = 0; i < birds.launch.length; i++) {
         if (birdStatus[i] !== CLAY_BIRD_FLYING) continue;
         const dx = birdX[i]! - sx;
@@ -691,7 +724,7 @@ function step(state: ClayState, input: ArcadeInputEvent | null): ClayState {
     }
   }
 
-  const m = c.exitMargin * 256;
+  const m = (c.exitMargin + wider) * 256;
   const skyH = clayWorldH(state) * 256;
   for (let i = 0; i < clayN; i++) {
     if (status[i] !== CLAY_FLYING) continue;
@@ -709,7 +742,7 @@ function step(state: ClayState, input: ArcadeInputEvent | null): ClayState {
     }
   }
   if (birds && birdX && birdY && birdStatus) {
-    const margin = (CLAY_BIRD_RX + 4) * 256;
+    const margin = (birdRx + 4) * 256;
     for (let i = 0; i < birds.launch.length; i++) {
       if (birdStatus[i] !== CLAY_BIRD_FLYING) continue;
       if (birdX[i]! < -margin || birdX[i]! > c.worldW * 256 + margin || birdY[i]! < -margin || birdY[i]! > skyH + margin) {
@@ -729,7 +762,8 @@ export function clayCountOf(state: { lv?: ClayLevel | undefined }): number {
  * The clays flown together, in launch order (each a double or a triple): today's seven pairs after the eleven singles,
  * or a level's groups.
  */
-export function clayGroupsOf(state: { lv?: ClayLevel | undefined }): number[][] {
+export function clayGroupsOf(state: { lv?: ClayLevel | undefined; ag?: ClayAgreed | undefined }): number[][] {
+  if (state.ag) return state.ag.groups;
   const singles = state.lv?.singles ?? CLAY_CONFIG.singles;
   const sizes = state.lv?.groups ?? Array.from({ length: CLAY_DOUBLES }, () => 2);
   const out: number[][] = [];
@@ -773,6 +807,7 @@ export function clayScore(orangeHits: number, goldHits: number, birdHits = 0, re
 
 function score(state: ClayState): number {
   const birdHits = state.birdHits ?? 0;
+  if (state.ag) return clayAgreedScore(state).score;
   if (state.dp) return clayDepthScore(state).score;
   if (state.sb === CLAY_SB_QUICK) return clayQuickScore(clayScore(state.orangeHits, state.goldHits, birdHits, state.rev, clayEmptyShots(state.shots, state.hits, birdHits)), state.qk ?? 0);
   if (state.sb) return bandMapTotal(CLAY_BANDS_MAP, clayScore(state.orangeHits, state.goldHits, birdHits, state.rev, clayEmptyShots(state.shots, state.hits, birdHits)));
@@ -830,7 +865,7 @@ export function clayCheckpoint(state: ClayState): ClayCheckpoint {
   let checksum = 0x811c9dc5;
   // clayRev 6 (taller worlds): the sky's height, last (it is in no encoded field); clayRev 9: the streak after it.
   // clayRev 12 (Overcharge, stage 12 O4): the window and its extra, last (earlier states never carry `oc`).
-  for (const value of [...Object.values(snapshot), ...(state.worldH ? [state.worldH] : []), ...(state.dp ? [state.dp.streak, state.dp.best, state.dp.pips] : []), ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : [])]) {
+  for (const value of [...Object.values(snapshot), ...(state.worldH ? [state.worldH] : []), ...(state.dp ? [state.dp.streak, state.dp.best, state.dp.pips] : []), ...(state.oc ? [state.oc.from, state.ocExtra ?? 0] : []), ...agreedChecks(state), ...(state.body ? [state.body.r, state.body.rx, state.body.ry] : [])]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -958,6 +993,8 @@ export const clayRev4Game: ArcadeGame<ClayState, ArcadeInputEvent | null> = { ..
 export const clayRev5Game: ArcadeGame<ClayState, ArcadeInputEvent | null> = { ...clayGame, init: (seed) => initRev3(seed, CLAY_REV5) };
 
 export function clayGameFor(rev?: number | null, level?: ClayLevel | null): ArcadeGame<ClayState, ArcadeInputEvent | null> {
+  if (rev === CLAY_REV_BODY) return clayAgreedGame(level ?? null, CLAY_BODY);
+  if (rev === CLAY_REV_AGREED) return clayAgreedGame(level ?? null);
   if (rev === CLAY_REV_BARREL) return clayBarrelGame(level ?? null);
   if (rev === CLAY_REV_OC) return clayOcGame(level ?? null);
   if (rev === CLAY_REV_FULL) return level ? clayLevelGame(level, true) : clayFullGame;
@@ -1021,7 +1058,7 @@ export const clayTallGame: ArcadeGame<ClayState, ArcadeInputEvent | null> = {
 
 /** The sky's height (px) a stored round's clayRev plays in. */
 export function clayWorldHFor(rev?: number | null): number {
-  return rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC || rev === CLAY_REV_BARREL ? CLAY_TALL_H : CLAY_H;
+  return rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC || rev === CLAY_REV_BARREL || clayIsAgreed(rev) ? CLAY_TALL_H : CLAY_H;
 }
 
 /* ================= Score bands (clayRev 7, 19 Oct 2026) ================= */
@@ -1129,7 +1166,8 @@ export function clayPairOf(clay: number): number {
 }
 
 /** Pairs whose two clays were both hit. */
-export function clayDoublesHit(state: { status: readonly number[]; lv?: ClayLevel | undefined }): number {
+export function clayDoublesHit(state: { status: readonly number[]; lv?: ClayLevel | undefined; ag?: ClayAgreed | undefined }): number {
+  if (state.ag) return state.ag.groups.filter((group) => group.length > 1 && group.every((i) => state.status[i] === CLAY_HIT)).length;
   // A level's groups: a double (or triple) counts when every clay in it was hit.
   if (state.lv) return clayGroupsOf(state).filter((group) => group.every((i) => state.status[i] === CLAY_HIT)).length;
   let n = 0;
@@ -1492,5 +1530,326 @@ export function clayBarrelGame(level: ClayLevel | null): ArcadeGame<ClayState, A
     inputRanges: [...(shot ? [shot] : []), inputRange(CLAY_INPUT_RELOAD, [0, 0])],
   };
   clayBarrelGames.set(key, game);
+  return game;
+}
+
+/* ================= The agreed gameplay (clayRev 14, 22 Dec 2026) ================= */
+
+/**
+ * clayRev 14 (docs/gameplay/games/clayshoot.md): clayRev 13's gun and birds under the same sky, with the singles, pairs
+ * and triples mixed through the minute, no gold clays, and no streak, pair bonus or Overcharge. Every clay's reaction
+ * window is fixed when the schedule is built: nothing the player does moves it. Both clays of a pair share one, counted
+ * from the later launch, so either can be shot first. The score is 150 for the share of clays hit, 30 for the mean
+ * reaction credit over every clay (a clay not hit counts 0) and 20 for accuracy. States add `ag`, `sh`, `rl` and `dry`.
+ */
+export const CLAY_REV_AGREED = 14;
+
+/**
+ * clayRev 15 (24 Dec 2026): clayRev 14 with bigger clays and gulls, so the drawn ones can be nearer the signed pictures'
+ * and still be exactly what a shot is judged against. What is measured from a clay's edge keeps its distance: how far off
+ * the side it launches, how far past it is gone, and the height between a pair kept apart. Nothing else changes.
+ */
+export const CLAY_REV_BODY = 15;
+export const CLAY_BODY: ClayBody = { r: 32, rx: 39, ry: 23 };
+
+/** clayRev 14's rules: its own stamp and clayRev 15's. */
+export function clayIsAgreed(rev?: number | null): boolean {
+  return rev === CLAY_REV_AGREED || rev === CLAY_REV_BODY;
+}
+/** How much further a clay's edge is from its middle than before clayRev 15, px. */
+function clayWider(body?: ClayBody): number {
+  return body ? body.r - CLAY_CONFIG.orangeHitRadius : 0;
+}
+
+/** Trial values, for tuning. Ticks are sixtieths of a second. */
+export const CLAY_AGREED = {
+  hits: 150,
+  quick: 30,
+  accuracy: 20,
+  /** Off the accuracy points: a shot that hits nothing or a pull on an empty gun, and a bird. */
+  offCost: 4,
+  birdCost: 8,
+  /** Full reaction credit up to this long after a single's launch, a pair's later launch, a triple's third launch. */
+  singleFullTicks: 30,
+  pairFullTicks: 38,
+  thirdFullTicks: 30,
+  /** From there the credit falls evenly to nothing over this long. */
+  fadeTicks: 24,
+  /** A person's pace, which the schedule leaves room for: to react, between two shots. */
+  reactTicks: 20,
+  moveTicks: 12,
+  /**
+   * Between two groups: straight on with the shell left (reloading there costs credit), just time to reload, or longer,
+   * never past `longestGap`.
+   */
+  quickGap: [20, 30],
+  longestGap: 360,
+  tightSpare: [0, 14],
+  quickPct: 30,
+  tightPct: 20,
+  /** A triple's third clay leaves this long after its second. */
+  thirdGap: [50, 62],
+  firstLaunch: [75, 98],
+  /** The last launch leaves at least this long before the end. */
+  lastSpare: 170,
+} as const;
+
+/** Normal: 25 clays, 11 singles and seven pairs. The levels' own are PULL_AGREED_LEVELS (levels/speedLevels.ts). */
+export const CLAY_AGREED_NORMAL: ClayLevel & { fly: ClayFly } = {
+  clays: 25,
+  singles: 11,
+  groups: [2, 2, 2, 2, 2, 2, 2],
+  golds: 0,
+  birds: 15,
+  speedPct: 100,
+  overlap: false,
+  fly: { offset: 10, offsetSpan: 19, cross: false, heightGap: 0 },
+};
+
+/** Ticks of flight, from its launch, in which a clay can be seen and tapped: [from, to), 8 px inside the sky's edges. */
+export function clayTallFlight(side: number, launchY: number, vx: number, vy0: number, body?: ClayBody): { from: number; to: number; coverage: number } {
+  const c = CLAY_CONFIG;
+  const inset = c.launchInset + clayWider(body);
+  let x = (side === 0 ? -inset : c.worldW + inset) * 256;
+  let y = launchY * 256;
+  let vy = vy0;
+  let from = -1;
+  const edge = 8 * 256;
+  const gravity = clayGravity({ worldH: CLAY_TALL_H });
+  for (let t = 0; t < 1200; t++) {
+    x += vx;
+    vy += gravity;
+    y += vy;
+    const seen = x >= edge && x <= c.worldW * 256 - edge && y >= edge && y <= CLAY_TALL_H * 256 - edge;
+    if (seen && from < 0) from = t;
+    if ((!seen && from >= 0) || (from < 0 && t > 40)) {
+      const at = Math.max(0, Math.min(c.worldW, x >> 8));
+      return { from, to: t, coverage: from < 0 ? 0 : side === 0 ? at : c.worldW - at };
+    }
+  }
+  return { from: -1, to: 0, coverage: 0 };
+}
+
+function buildAgreedClays(seed: number, lv: ClayLevel, body?: ClayBody): { rng: number; schedule: ClaySchedule; groups: number[][] } {
+  const c = CLAY_CONFIG;
+  const A = CLAY_AGREED;
+  const fly = lv.fly ?? CLAY_AGREED_NORMAL.fly;
+  // clayRev 15: a pair kept apart in height stays as far apart edge to edge.
+  const apart = fly.heightGap ? fly.heightGap + 2 * clayWider(body) : 0;
+  let rng = seed | 0;
+  const draw = (bound: number): number => {
+    const r = rngBelow(rng, bound);
+    rng = r.state;
+    return r.value;
+  };
+  const between = ([lo, hi]: readonly [number, number]) => lo + draw(hi - lo + 1);
+
+  // The order: singles and groups mixed, a single first where the level has one.
+  const sizes = [...new Array<number>(lv.singles).fill(1), ...lv.groups];
+  for (let i = sizes.length - 1; i > 0; i--) {
+    const j = draw(i + 1);
+    [sizes[i], sizes[j]] = [sizes[j]!, sizes[i]!];
+  }
+  const single = sizes.indexOf(1);
+  if (single > 0) [sizes[0], sizes[single]] = [sizes[single]!, sizes[0]!];
+
+  // Within a group, then the gaps: `shells` is what a person who reloads only for what is shown next has left.
+  const inside = sizes.map((size) => Array.from({ length: size - 1 }, (_, k) => (k === 0 ? fly.offset + draw(fly.offsetSpan) : between(A.thirdGap))));
+  const gaps: number[] = [between(A.firstLaunch)];
+  const open: number[] = [];
+  let shells: number = CLAY_SHELLS;
+  for (let g = 1; g < sizes.length; g++) {
+    const full = shells === CLAY_SHELLS;
+    shells = sizes[g - 1] === 3 ? CLAY_SHELLS - 1 : shells - sizes[g - 1]!;
+    const reload = shells < Math.min(CLAY_SHELLS, sizes[g]!);
+    if (reload) shells = CLAY_SHELLS;
+    const done = A.reactTicks + (sizes[g - 1] === 2 ? A.moveTicks : 0);
+    const need = done + CLAY_RELOAD_TICKS - A.moveTicks;
+    const roll = draw(100);
+    if (!reload && full && sizes[g - 1] === 1 && roll < A.quickPct) gaps.push(between(A.quickGap));
+    else {
+      gaps.push(need + between(A.tightSpare));
+      if (roll >= A.quickPct + A.tightPct || draw(2) === 0) open.push(g);
+    }
+  }
+  if (!open.length) open.push(sizes.length - 1);
+  const used = gaps.reduce((a, b) => a + b, 0) + inside.flat().reduce((a, b) => a + b, 0);
+  let spare = Math.max(0, CLAY_RUN_TICKS - A.lastSpare - used);
+  const give = (g: number, ticks: number) => {
+    const add = Math.max(0, Math.min(spare, ticks, A.longestGap - gaps[g]!));
+    gaps[g] = gaps[g]! + add;
+    spare -= add;
+  };
+  const weights = open.map(() => 2 + draw(4));
+  const share = Math.floor(spare / weights.reduce((a, b) => a + b, 0));
+  open.forEach((g, k) => give(g, share * weights[k]!));
+  // What the longest gap turned away goes to the open gaps with room, then to one tight gap after another.
+  const tight = gaps.map((_, g) => g).filter((g) => g > 0 && !open.includes(g) && gaps[g]! > A.quickGap[1]);
+  while (spare > 0) {
+    const room = open.filter((g) => gaps[g]! < A.longestGap);
+    if (room.length) give(room[draw(room.length)]!, 20 + draw(40));
+    else if (tight.length) open.push(tight.splice(draw(tight.length), 1)[0]!);
+    else break;
+  }
+
+  const launch: number[] = [];
+  const side: number[] = [];
+  const full: number[] = [];
+  const groups: number[][] = [];
+  const launchY: number[] = [];
+  const vx: number[] = [];
+  const vy: number[] = [];
+  let t = 0;
+  sizes.forEach((size, g) => {
+    t += gaps[g]!;
+    const at = [t];
+    for (const step of inside[g]!) at.push((t += step));
+    const s0 = draw(2);
+    const pairEnd = at[1] ?? 0;
+    const group: number[] = [];
+    let y0 = -1;
+    for (let k = 0; k < size; k++) {
+      const from = k === 1 ? (fly.cross || draw(3) > 0 ? 1 - s0 : s0) : k === 2 ? draw(2) : s0;
+      const until = size === 1 ? at[0]! + A.singleFullTicks : k === 2 ? at[2]! + A.thirdFullTicks : pairEnd + A.pairFullTicks;
+      // It must be there to hit, whichever of a pair is shot first, for all of a person's pace and some more.
+      const need = until - at[k]!;
+      let found: [number, number, number] | null = null;
+      let best = -1;
+      for (let tries = 0; tries < 160 && best < need; tries++) {
+        // After 80 tries the clay flies slower, a step at a time, so that one always fits.
+        const slow = Math.max(40, 100 - Math.max(0, tries - 80));
+        const raw = draw(2) === 0 ? c.middleYMin + draw(c.middleYSpan) : c.lowerYMin + draw(c.lowerYSpan);
+        const y = stretch(raw);
+        const speed = Math.floor(((c.orangeSpeedMin + draw(c.orangeSpeedSpan)) * lv.speedPct * slow) / 10_000);
+        const angle = c.orangeAngleMin + draw(c.orangeAngleSpan);
+        if (k === 1 && Math.abs(y - y0) < apart) continue;
+        const h = (speed * icos(angle)) >> 14;
+        const hx = from === 0 ? h : -h;
+        const hy = stretch(-((speed * isin(angle)) >> 14));
+        const f = clayTallFlight(from, y, hx, hy, body);
+        if (f.from < 0 || f.from > 12 || f.coverage < c.minCoverage) continue;
+        if (f.to > best) {
+          best = f.to;
+          found = [y, hx, hy];
+        }
+      }
+      const [y, hx, hy] = found ?? [stretch(300), from === 0 ? 900 : -900, stretch(-1500)];
+      if (k === 0) y0 = y;
+      group.push(launch.length);
+      launch.push(at[k]!);
+      side.push(from);
+      full.push(until);
+      launchY.push(y);
+      vx.push(hx);
+      vy.push(hy);
+    }
+    groups.push(group);
+  });
+  return { rng, groups, schedule: { launch, side, kind: new Array<number>(launch.length).fill(CLAY_KIND_ORANGE), launchY, vx, vy, full } };
+}
+
+/** clayRev 14: shots that hit nothing, pulls on an empty gun included (never one during a reload). */
+export function clayOffShots(state: ClayState): number {
+  return clayEmptyShots(state.shots, state.hits, state.birdHits ?? 0) + (clayBarrelOf(state)?.dry ?? 0);
+}
+
+/** clayRev 14: a hit's reaction credit in ticks, 0 to CLAY_AGREED.fadeTicks, at `tick` on a clay full until `full`. */
+export function clayAgreedCredit(tick: number, full: number): number {
+  return clampInt(full + CLAY_AGREED.fadeTicks - tick, 0, CLAY_AGREED.fadeTicks);
+}
+
+/** clayRev 14: the score's parts (whole points that add up to it; only the total is rounded). */
+export function clayAgreedScore(state: ClayState): { hits: number; quick: number; accuracy: number; score: number } {
+  const A = CLAY_AGREED;
+  const n = state.status.length;
+  const h = state.hits;
+  if (!h) return { hits: 0, quick: 0, accuracy: 0, score: 0 };
+  const round = (num: number, den: number) => Math.floor((2 * num + den) / (2 * den));
+  const accuracy = Math.max(0, A.accuracy - A.offCost * clayOffShots(state) - A.birdCost * (state.birdHits ?? 0));
+  const flown = round(A.hits * h * A.fadeTicks + A.quick * (state.ag?.quick ?? 0), n * A.fadeTicks);
+  const hits = Math.min(flown, round(A.hits * h, n));
+  return { hits, quick: flown - hits, accuracy, score: flown + accuracy };
+}
+
+function agreedChecks(state: ClayState): number[] {
+  if (!state.ag) return [];
+  const b = clayBarrelOf(state);
+  return [state.ag.quick, b?.sh ?? 0, b?.rl ?? -1, b?.dry ?? 0];
+}
+
+/** clayRev 14: the next group to launch, as shown beside the shells: how many, and the side each comes from (0 = left). */
+export function clayNextGroup(state: Pick<ClayState, "ag" | "next" | "schedule">): { size: number; sides: number[] } | null {
+  const group = state.ag?.groups.find((g) => g[0]! >= state.next);
+  return group ? { size: group.length, sides: group.map((i) => state.schedule.side[i]!) } : null;
+}
+
+const clayAgreedGames = new Map<string, ArcadeGame<ClayState, ArcadeInputEvent | null>>();
+export function clayAgreedGame(level: ClayLevel | null, body?: ClayBody): ArcadeGame<ClayState, ArcadeInputEvent | null> {
+  const key = `${level ? JSON.stringify(level) : "normal"}${body ? `:${body.r},${body.rx},${body.ry}` : ""}`;
+  let game = clayAgreedGames.get(key);
+  if (game) return game;
+  const lv = level ?? CLAY_AGREED_NORMAL;
+  game = {
+    ...clayTallGame,
+    init: (seed) => {
+      const base = init(seed);
+      const built = buildAgreedClays(seed, lv, body);
+      const birds = buildBirdScheduleV3(built.rng, lv.birds, lv.birds, lv.overlap);
+      const n = built.schedule.launch.length;
+      const count = birds.schedule.launch.length;
+      return {
+        ...base,
+        ...(level ? { lv: { ...level, groups: [...level.groups] } } : {}),
+        rev: CLAY_REV_TALL,
+        rng: birds.rng,
+        schedule: built.schedule,
+        x: new Array(n).fill(0),
+        y: new Array(n).fill(0),
+        vy: new Array(n).fill(0),
+        status: new Array(n).fill(CLAY_WAITING),
+        doneTick: new Array(n).fill(0),
+        birds: { ...birds.schedule, launchY: birds.schedule.launchY.map(stretch), vy: birds.schedule.vy.map(stretch) },
+        birdX: new Array(count).fill(0),
+        birdY: new Array(count).fill(0),
+        birdStatus: new Array(count).fill(CLAY_BIRD_WAITING),
+        birdDoneTick: new Array(count).fill(0),
+        birdNext: 0,
+        birdHits: 0,
+        worldH: CLAY_TALL_H,
+        ag: { groups: built.groups, quick: 0 },
+        ...(body ? { body: { ...body } } : {}),
+        sh: CLAY_SHELLS,
+        rl: -1,
+        dry: 0,
+      } as ClayState;
+    },
+    step: (state, input) => {
+      if (isOver(state)) return state;
+      const tick = state.tick + 1;
+      let { sh, rl, dry } = clayBarrelOf(state)!;
+      if (rl >= 0 && tick >= rl) {
+        sh = CLAY_SHELLS;
+        rl = -1;
+      }
+      let pass: ArcadeInputEvent | null = null;
+      if (input?.k === CLAY_INPUT_RELOAD) {
+        if (rl < 0 && sh < CLAY_SHELLS) rl = tick + CLAY_RELOAD_TICKS;
+      } else if (input?.k === CLAY_INPUT_SHOT && rl < 0) {
+        if (sh > 0) {
+          sh--;
+          pass = input;
+        } else dry++;
+      }
+      const next = step(state, pass);
+      let ag = state.ag!;
+      if (next.hits > state.hits) {
+        const hit = next.status.findIndex((st, i) => st === CLAY_HIT && state.status[i] !== CLAY_HIT);
+        ag = { ...ag, quick: ag.quick + clayAgreedCredit(tick, state.schedule.full![hit]!) };
+      }
+      return { ...next, ag, sh, rl, dry } as ClayState;
+    },
+    inputRanges: [...CLAY_TALL_INPUT_RANGES, inputRange(CLAY_INPUT_RELOAD, [0, 0])],
+  };
+  clayAgreedGames.set(key, game);
   return game;
 }

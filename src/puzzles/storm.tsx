@@ -1,7 +1,5 @@
 /**
- * The Storm's stage, reveal and intro example (stormRev 1, Joulz, Dec 2026; docs/arcade-standard/storm.md), the first
- * half: written, unregistered. Nothing imports this file yet; the second half adds the registry entry from
- * `stormPuzzleParts` (everything a PuzzleDefinition needs but key, category and generate).
+ * The Storm's stage, reveal and intro example (stormRev 1 to 3, Joulz, Dec 2026; docs/arcade-standard/storm.md).
  *
  * The control: a relative drag. Wherever the finger goes down, the spark's target moves by the finger's movement × 1.35
  * from where the target was, so the thumb never covers the spark; the stage sends the target (kind 7, whole world px)
@@ -13,16 +11,23 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  stormClampTarget, stormSeconds, stormStage, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
+  stormClampTarget, stormSeconds, stormStage, stormCellsDealt, stormIsOut, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_REV_SURVIVAL, STORM_REV_THREE, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
 } from "@/lib/arcade/storm";
 import {
   drawStormRunPicture, drawStormTimeline, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_STAGE_PATH, STORM_TIMELINE_H, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormEndHoldMs, stormScene,
   stormSceneKey,
 } from "@/lib/arcade/storm.renderer";
+import { STORM_FINISH_LOSS_MS, STORM_FINISH_WIN_MS } from "@/lib/arcade/storm2.renderer";
+import { StormBox } from "@/components/joulz/StormBox";
+import { stormBoxLine } from "@/components/joulz/lines";
+import { StormFoot } from "@/components/joulz/StormFoot";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { columnOver, scrollerOf } from "@/components/duel/fitPicture";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { stormSounds } from "@/lib/fx/gameSounds";
 import { encodeStormRun, stormDealOf, stormRunSummary, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import type { StormPuzzleData } from "@/lib/duel/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 
@@ -57,7 +62,7 @@ function introInput(state: StormState): ArcadeInputEvent | null {
 }
 
 function StormIntroExample() {
-  const game = useMemo(() => stormArtGame(), []);
+  const game = useMemo(() => stormArtGame(null, STORM_REV_THREE), []);
   return (
     <ArtStill
       game={game}
@@ -66,7 +71,7 @@ function StormIntroExample() {
       seed={7}
       ticks={455}
       input={introInput}
-      caption="Drag anywhere to move your spark. Dodge the storm, grab the gold, step out of its way at the last moment."
+      caption="Drag anywhere to move your spark. Dodge the storm, grab the gold and outlast three storms."
     />
   );
 }
@@ -74,15 +79,19 @@ function StormIntroExample() {
 function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = stormDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => stormArtGame(level), [level]);
+  const rev = data?.stormRev ?? STORM_REV_THREE;
+  const game = useMemo(() => stormArtGame(level, rev), [level, rev]);
   const latest = useRef<StormState | null>(null);
   const target = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ fx: number; fy: number; bx: number; by: number } | null>(null);
+  const finger = useRef({ x: 0, y: 0 });
+  const wasOut = useRef(false);
   const held = useRef(new Set<string>());
 
   const currentTarget = () => target.current ?? (latest.current ? { x: latest.current.tx, y: latest.current.ty } : { x: STORM_START_X, y: STORM_START_Y });
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    finger.current = { x, y };
     if (kind === "down") {
       const base = currentTarget();
       drag.current = { fx: x, fy: y, bx: base.x, by: base.y };
@@ -103,6 +112,14 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
 
   const tickInput = (state: StormState): PointerPayload | null => {
     latest.current = state;
+    // stormRev 3's return: the spark stands at the start place again, so the drag goes on from there, wherever the finger is.
+    const back = wasOut.current && !stormIsOut(state);
+    wasOut.current = stormIsOut(state);
+    if (back) {
+      target.current = null;
+      if (drag.current) drag.current = { fx: finger.current.x, fy: finger.current.y, bx: state.tx, by: state.ty };
+      return { k: STORM_INPUT_TARGET, a: state.tx, b: state.ty, c: 0 };
+    }
     if (!held.current.size) return null;
     const base = currentTarget();
     const dx = (held.current.has("ArrowRight") ? KEY_STEP : 0) - (held.current.has("ArrowLeft") ? KEY_STEP : 0);
@@ -119,6 +136,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       label={`${STORM_NAME}: drag anywhere to move your spark; dodge the bolts, sparks, rings and walls`}
       background={STORM_BG}
       fitWorld
+      fillSlot={rev >= STORM_REV_SURVIVAL}
       scene={stormScene}
       sceneKey={stormSceneKey}
       seed={data?.seed ?? 1}
@@ -127,6 +145,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       worldW={STORM_WORLD_W}
       worldH={STORM_WORLD_H}
       game={game}
+      ghost={COURSE_GHOSTS.storm.read}
       checkpoint={stormCheckpoint}
       interval={STORM_CHECKPOINT_INTERVAL}
       encodeRun={encodeStormRun}
@@ -141,14 +160,19 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
       endHoldMs={stormEndHoldMs}
+      overlay={rev >= STORM_REV_SURVIVAL ? <StormFoot /> : undefined}
     />
   );
 }
 
 /** The reveal's headline for a replayed run. */
-export function stormLine(r: Pick<StormResult, "outlasted" | "survived" | "hits" | "cells" | "closes">): string {
+export function stormLine(r: Pick<StormResult, "outlasted" | "survived" | "storms" | "hits" | "cells" | "cellsDealt" | "closes" | "state">): string {
   const how = r.outlasted ? (r.hits ? `Outlasted it · ${r.hits} hit${r.hits === 1 ? "" : "s"}` : "Outlasted it untouched") : `Struck down at ${stormSeconds(r.survived)}`;
-  return `${how} · ${r.cells} of ${STORM_CELLS} gold · ${r.closes} close call${r.closes === 1 ? "" : "s"}`;
+  // stormRev 2: close calls earn nothing, so they leave the headline.
+  // stormRev 3: how many of the three storms were lasted.
+  if (r.state.rev >= STORM_REV_THREE) return `${r.outlasted ? how : `Outlasted ${r.storms ?? 0} of 3 storms`} · ${r.cells} of ${r.cellsDealt} gold`;
+  if (r.state.rev >= STORM_REV_SURVIVAL) return `${how} · ${r.cells} of ${r.cellsDealt} gold`;
+  return `${how} · ${r.cells} of ${r.cellsDealt} gold · ${r.closes} close call${r.closes === 1 ? "" : "s"}`;
 }
 
 /* ============================ The reveal: the run's picture ============================ */
@@ -179,21 +203,12 @@ function StormLegend({ name, label, children }: { name: string; label: string; c
   );
 }
 
-/** The nearest ancestor that scrolls (the reveal's body column), else the page. */
-function scrollerOf(node: HTMLElement | null): HTMLElement | null {
-  for (let el = node?.parentElement ?? null; el; el = el.parentElement) {
-    const o = getComputedStyle(el).overflowY;
-    if (o === "auto" || o === "scroll") return el;
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? null;
-}
-
 /** The picture's smallest height (CSS px): below this it would stop reading, so the reveal scrolls instead. */
 const PICTURE_MIN_H = 150;
 
 /**
  * The reveal's picture of the run (PuzzleDefinition.RunPicture, the Action and Strategy reveals' pattern; display only),
- * as the signed gallery: the stored log replayed through the real sim (stormRunSummary), drawn on the game's own plain
+ * as the signed gallery (stormRev 3: its three storms in place of the five stages): the stored log replayed through the real sim (stormRunSummary), drawn on the game's own plain
  * (the path coloured by the storm stage it was run in, the start ringed, an outlasted run's end lit, gold taken and
  * missed, close calls as cyan rings, numbered red hits; drawStormRunPicture) beside the four numbers that explain the
  * score, then the 90 s as a timeline of its five storm stages with every gold cell, close call and hit
@@ -207,7 +222,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const timeline = useRef<HTMLCanvasElement | null>(null);
   const [box, setBox] = useState<{ w: number; h: number; tw: number } | null>(null);
   const [fit, setFit] = useState(0);
-  const summary = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const summary = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.stormRev) : null), [data?.seed, data?.level, data?.stormRev, myAnswer]);
 
   // Start at the largest picture the width allows; then shrink it by whatever the reveal overflows its column.
   useLayoutEffect(() => {
@@ -221,7 +236,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     if (!box) return;
     const scroller = scrollerOf(card.current);
     if (!scroller) return;
-    const over = scroller.scrollHeight - scroller.clientHeight;
+    const over = columnOver(picture.current);
     if (over > 0 && box.h > PICTURE_MIN_H) {
       const h = Math.max(PICTURE_MIN_H, box.h - over - 1);
       setBox({ ...box, h, w: Math.round((h * STORM_WORLD_W) / STORM_ARENA_H) });
@@ -266,11 +281,13 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   }, [summary, box]);
   if (!summary) return null;
   const survived = stormSeconds(summary.survived);
-  const hitsLabel = summary.outlasted ? (summary.hits ? "Hits · outlasted" : "Hits · untouched") : "Hits · struck down";
+  const three = summary.state.rev >= STORM_REV_THREE;
+  const hitsLabel = three ? (summary.hits || !summary.outlasted ? "Hits" : "Hits · untouched") : summary.outlasted ? (summary.hits ? "Hits · outlasted" : "Hits · untouched") : "Hits · struck down";
   const compact = (box?.h ?? 400) < 250;
   return (
     <div
       ref={card}
+      data-fits-itself=""
       data-storm-run-picture=""
       className="flex w-full shrink-0 flex-col rounded-2xl p-2.5 ring-1 ring-primary/20"
       style={{ background: "color-mix(in srgb, var(--jz-bg) 72%, transparent)" }}
@@ -282,12 +299,12 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           data-storm-arena
           className="block shrink-0"
           style={box ? { width: box.w, height: box.h } : { width: 180, height: 332 }}
-          aria-label={`Your run: ${summary.outlasted ? "outlasted the storm" : `struck down at ${stormSeconds(summary.survived)}, in STORM ${stormStage(Math.max(0, summary.survived - 1))}`}, ${summary.hits} ${summary.hits === 1 ? "hit" : "hits"}, ${summary.cells} of ${STORM_CELLS} gold cells, ${summary.closes} close ${summary.closes === 1 ? "call" : "calls"}`}
+          aria-label={`Your run: ${summary.outlasted ? "outlasted the storm" : three ? `outlasted ${summary.storms ?? 0} of 3 storms` : `struck down at ${stormSeconds(summary.survived)}, in STORM ${stormStage(Math.max(0, summary.survived - 1))}`}, ${summary.hits} ${summary.hits === 1 ? "hit" : "hits"}, ${summary.cells} of ${summary.cellsDealt} gold cells, ${summary.closes} close ${summary.closes === 1 ? "call" : "calls"}`}
         />
         <div className="flex min-w-0 flex-1 flex-col justify-around gap-2">
-          <StormStat name="survived" value={survived} label={summary.outlasted ? "Outlasted" : "Survived"} mark={STORM_RUN_COLOURS.spark} compact={compact} />
-          <StormStat name="gold" value={`${summary.cells}/${STORM_CELLS}`} label="Gold cells" mark={STORM_RUN_COLOURS.cell} compact={compact} />
-          <StormStat name="close" value={String(summary.closes)} label="Close calls" mark={STORM_RUN_COLOURS.close} compact={compact} />
+          <StormStat name="survived" value={survived} label={three && !summary.outlasted ? `Outlasted ${summary.storms ?? 0} of 3` : summary.outlasted ? "Outlasted" : "Survived"} mark={STORM_RUN_COLOURS.spark} compact={compact} />
+          <StormStat name="gold" value={`${summary.cells}/${summary.cellsDealt}`} label="Gold cells" mark={STORM_RUN_COLOURS.cell} compact={compact} />
+          {summary.state.rev >= STORM_REV_SURVIVAL ? null : <StormStat name="close" value={String(summary.closes)} label="Close calls" mark={STORM_RUN_COLOURS.close} compact={compact} />}
           <StormStat name="hits" value={String(summary.hits)} label={hitsLabel} mark={STORM_RUN_COLOURS.hit} compact={compact} />
         </div>
       </div>
@@ -324,7 +341,7 @@ export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
 /** The game's own reveal: the run's picture and numbers, then the score's parts, small. */
 function StormReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = stormDealOf(puzzle);
-  const result = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const result = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.stormRev) : null), [data?.seed, data?.level, data?.stormRev, myAnswer]);
   if (!data || !result) return null;
   return (
     <div data-storm-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
@@ -353,6 +370,13 @@ export const stormPuzzleParts = {
   /** Graded by the server's replay, never by the phone. */
   check: () => false,
   revealHeading: "Your run",
+  /** The finish is drawn by storm2.renderer.ts on the round end's moment; stormRev 1's rounds end as they did. */
+  roundEnd: arcadeRoundEnd<StormState>({
+    outcome: (s) => (s.rev < STORM_REV_SURVIVAL ? null : s.ended === 1 ? { result: "win" } : { result: "loss", cause: s.ended === 2 ? "struck" : "clock" }),
+    finishMs: { win: STORM_FINISH_WIN_MS, loss: STORM_FINISH_LOSS_MS },
+    Box: StormBox,
+    line: stormBoxLine,
+  }),
   IntroExample: StormIntroExample,
   Stage: StormStage,
   Reveal: StormReveal,
@@ -365,7 +389,7 @@ export const stormPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...stormPuzzleParts,
   name: gameDisplayName("storm"),
-  generate: () => ({ type: "storm", seed: 1, stormRev: 1 }) satisfies StormPuzzleData,
+  generate: () => ({ type: "storm", seed: 1, stormRev: STORM_REV_THREE }) satisfies StormPuzzleData,
 };
 
 export { StormStage, StormReveal, StormIntroExample };

@@ -72,3 +72,94 @@ export const CB_LEVELS: Readonly<Record<Level, CbLevel>> = {
     multTicks: 600, bankFull: 24_000, depositFull: 3_700, pressureFull: 10,
   },
 };
+
+/* ================================ bankRev 2 (22 Dec 2026): Joe's tuning table ================================ */
+
+/**
+ * Every Trial figure of bankRev 2 lives here (docs/gameplay/games/chargebank.md; docs/arcade-standard/chargebank.md):
+ * the figures every level shares in CB2_TUNE, a level's own in CB2_LEVELS. Changing one changes the deal, so it needs a
+ * new stamp once rounds have been dealt on it. Ticks are 60 a second; charge runs 0 to 10,000.
+ */
+export const CB2_TUNE = {
+  /** The round's three parts: the opening ends, then the middle ends (the last 15 s run to the buzzer). */
+  openEnd: 15 * 60,
+  middleEnd: 45 * 60,
+  /** Ticks of holding for the multiplier to reach ×6 (×2.25 halfway, with the square of the time held). */
+  multTicks: 10 * 60,
+  /** A pulse's charge: on the mark, and slightly early or late. */
+  gainOn: 600,
+  gainNear: 300,
+  /** The first pulse comes this long after the start and after each surge's pause (the ring needs time to close). */
+  pulseLead: 45,
+  /** No two pulses come closer than about this. */
+  beatLeast: 20,
+  /** Real surges in the opening (the rest of its warnings are false alarms), and at most this many alike in a row. */
+  openReal: 1,
+  alikeMost: 2,
+  /** The run always has a hold at least this long between two real surges (×6 needs 10 s of holding). */
+  longHold: 11 * 60,
+} as const;
+
+/** A bankRev 2 level (Trial figures; the …0 value at the start runs to the …1 value at the buzzer on a straight line). */
+export interface Cb2Level {
+  /** Ticks between CHARGE pulses, and how far a stretch's own pace may differ from it (per cent either way). */
+  pulse0: number;
+  pulse1: number;
+  pulseVary: number;
+  /** A press this many ticks from the mark is on it; this many, near it. */
+  onTicks: number;
+  nearTicks: number;
+  /** Charge leaked a tick while any is held. */
+  leak: number;
+  /** Ticks between warning lights, varied by this much either way (per cent). */
+  pip0: number;
+  pip1: number;
+  pipVary: number;
+  /** Ticks after the third light in which a bank before a real surge is a clutch bank (false alarms show the same). */
+  window0: number;
+  window1: number;
+  /** Warnings in the opening, the middle and the last 15 seconds; real ones in the middle, and in the last stretch besides the buzzer's. */
+  openWarnings: number;
+  middleWarnings: number;
+  lastWarnings: number;
+  middleReal: CbRange;
+  lastReal: CbRange;
+  /** The shortest calm before a warning, in the opening and middle, and in the last stretch. */
+  calmLeast: number;
+  calmLeastLast: number;
+  /** Warnings linked to the one before (only `calmLeastLast` between them), per cent. */
+  linkPct: number;
+  /** A pulse lands this many ticks after the third light, close to the banking decision (null: wherever the beat falls). */
+  temptAt: number | null;
+  /** The warning lights say which way they point in words. */
+  labelled: boolean;
+  /** The target (200 points): this share, per cent, of what the reference run banks on the deal. */
+  targetPct: number;
+}
+
+export const CB2_LEVELS: Readonly<Record<Level, Cb2Level>> = {
+  easy: {
+    pulse0: 40, pulse1: 33, pulseVary: 0, onTicks: 7, nearTicks: 13, leak: 1,
+    pip0: 66, pip1: 54, pipVary: 0, window0: 48, window1: 42,
+    openWarnings: 2, middleWarnings: 5, lastWarnings: 3, middleReal: [2, 3], lastReal: [0, 1],
+    calmLeast: 110, calmLeastLast: 70, linkPct: 0, temptAt: null, labelled: true, targetPct: 80,
+  },
+  normal: {
+    pulse0: 34, pulse1: 27, pulseVary: 6, onTicks: 5, nearTicks: 10, leak: 2,
+    pip0: 54, pip1: 42, pipVary: 5, window0: 36, window1: 30,
+    openWarnings: 2, middleWarnings: 6, lastWarnings: 4, middleReal: [2, 4], lastReal: [1, 2],
+    calmLeast: 90, calmLeastLast: 50, linkPct: 0, temptAt: null, labelled: false, targetPct: 86,
+  },
+  hard: {
+    pulse0: 31, pulse1: 24, pulseVary: 14, onTicks: 4, nearTicks: 9, leak: 3,
+    pip0: 48, pip1: 36, pipVary: 10, window0: 30, window1: 25,
+    openWarnings: 2, middleWarnings: 7, lastWarnings: 5, middleReal: [3, 4], lastReal: [1, 3],
+    calmLeast: 70, calmLeastLast: 36, linkPct: 15, temptAt: 4, labelled: false, targetPct: 88,
+  },
+  expert: {
+    pulse0: 29, pulse1: 22, pulseVary: 18, onTicks: 4, nearTicks: 8, leak: 3,
+    pip0: 44, pip1: 32, pipVary: 16, window0: 26, window1: 21,
+    openWarnings: 2, middleWarnings: 8, lastWarnings: 5, middleReal: [3, 5], lastReal: [1, 3],
+    calmLeast: 60, calmLeastLast: 30, linkPct: 35, temptAt: 4, labelled: false, targetPct: 90,
+  },
+};

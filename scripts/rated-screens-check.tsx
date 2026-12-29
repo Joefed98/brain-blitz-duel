@@ -12,7 +12,7 @@
  *     tier, rating, Puzzles and Arcade and the bar.
  *  3. The picker shows only what is switched on (the launch set: Mixed, All puzzles, All arcade; best of 3 draws no
  *     control); a wider switch draws exactly its options; Play records play_card_tapped and opens /rated.
- *  4. Searching (your card pulsing, the clock, the range), VS (live and recorded with its real age, both cards, the
+ *  4. Searching (the radar, 25 Dec 2026: your card, the clock, the range, its long wait, Cancel, found and failed), VS (live and recorded with its real age, both cards, the
  *     tier emblems, the record, vs_shown), the live header (the opponent's "?" from exactly 20 % left; the existing
  *     score box), the result (won and lost; rating change, bar, Puzzles and Arcade, each game won or lost with a tick
  *     or a cross, Joules, the star, the near miss, Next match, Rematch's 8 s, Challenge for friends only), placement
@@ -76,10 +76,10 @@ const ratedApi = await import("../src/lib/rated/ratedApi");
 const rules = await import("../src/lib/rated/rules");
 const tiers = await import("../src/lib/rated/tierDisplay");
 const { RatedHome } = await import("../src/components/rated/RatedHome");
-const { Searching, VsScreen, MatchResult, PlacementReveal } = await import("../src/components/rated/RatedMatchScreens");
+const { SearchFailed, Searching, VsScreen, MatchResult, PlacementReveal } = await import("../src/components/rated/RatedMatchScreens");
 const { RatedFrameScore } = await import("../src/components/rated/RatedFrameScore");
 const { TierLadder } = await import("../src/components/rated/TierLadder");
-const { ProfileCard, ProfileRatings } = await import("../src/components/identity/ProfileCard");
+const { ProfileCard, ProfileRatings, ProfileStrongest } = await import("../src/components/identity/ProfileCard");
 const { PlayerCard } = await import("../src/design/identity");
 
 type RatedStatus = import("../src/lib/rated/backend").RatedStatus;
@@ -441,12 +441,59 @@ async function render(el: React.ReactElement) {
 }
 {
   const root = await render(React.createElement(Searching, { me: ME_PLACED, pickText: "Mixed, best of 3", progress: { elapsedMs: 4200, range: 60, recordedAfterMs: 8000 }, onCancel: () => calls.push("cancel") }));
-  check(!!$("[data-pulse] [data-player-card]"), "searching: your player card, pulsing");
-  check(text("[data-search-clock]") === "0:04" && text("[data-search-range]") === "±60", "searching: the clock and the range");
-  check(/Mixed, best of 3, near your 1,278/.test(document.body.textContent ?? ""), "searching: what and near what");
+  // Changed 25 Dec 2026 (Joe's pick B, the radar): your card stands in its place on the match found page.
+  check($$("[data-player-card]").length === 1 && !!$("[data-vs-side='me'] [data-player-card]"), "searching: your player card, and nobody else's");
+  check(text("[data-search-clock]") === "0:04" && text("[data-search-range]") === "Rated 1,218 to 1,338", "searching: the clock and the range");
+  check(/SearchingMixed, best of 3/.test(document.body.textContent ?? ""), "searching: what for");
   await click($("[data-search-cancel]"));
   check(calls.includes("cancel"), "searching: Cancel");
+  check($("[data-search-state]")?.getAttribute("data-search-state") === "stopping" && !!$("[data-search-cancel][disabled]"), "searching: after Cancel the radar shuts down, and Cancel can't be tapped twice");
   root.unmount();
+}
+{
+  // The radar's other states (25 Dec 2026).
+  const search = (extra: object) => render(React.createElement(Searching, { me: ME_PLACED, pickText: "Mixed, Best of 3", progress: { elapsedMs: 12_000, range: 200, recordedAfterMs: 8000 }, onCancel: () => false, ...extra } as never));
+  const state = () => $("[data-search-state]")?.getAttribute("data-search-state");
+  let root = await search({ progress: null });
+  check(text("[data-search-clock]") === "0:00" && text("[data-search-range]") === "Rated 1,228 to 1,328" && /free by 0:08, you play a recorded run/.test(document.body.textContent ?? ""), "searching: before the first answer, the range every search starts at and when a recorded run comes");
+  await click($("[data-search-cancel]"));
+  check(state() === "searching", "searching: a Cancel the route refuses (the match is made) leaves the radar on");
+  root.unmount();
+  root = await search({ progress: { elapsedMs: 12_000, range: 200, recordedAfterMs: 8000, noRecorded: true } });
+  check(/no recorded run in range. Still looking/.test(text("[data-no-recorded]") ?? ""), "searching: a long wait says so once the server has no recorded run");
+  root.unmount();
+  root = await search({ me: { ...ME_PLACED, rank: null } });
+  check(text("[data-search-range]") === "Within 200 of your rating", "searching: in placement there is no rating to show");
+  root.unmount();
+  root = await search({ landing: { match: { ...MATCH, source: { kind: "live" } }, startedAt: Date.now() + 60_000, ms: 1500 } });
+  check($$("[data-player-card]").length === 2 && state() === "found" && !!$("[data-search-cancel][disabled]"), "found: the opponent's card is on the page only once there is a match, and Cancel is off");
+  root.unmount();
+  root = await search({ progress: { elapsedMs: 3_900, range: 100, recordedAfterMs: 8000 }, landing: { match: MATCH, startedAt: Date.now() + 60_000, ms: 1500 } });
+  await settle(400);
+  check(text("[data-search-clock]") === "0:04", "found: the clock counts on until the moment both players see it");
+  root.unmount();
+  root = await search({ progress: { elapsedMs: 3_900, range: 100, recordedAfterMs: 8000 }, landing: { match: MATCH, startedAt: Date.now() - 50, ms: 1500 } });
+  await settle(400);
+  check(text("[data-search-clock]") === "0:03", "found: then it stops");
+  root.unmount();
+  const done: string[] = [];
+  root = await render(React.createElement(SearchFailed, { me: ME_PLACED, message: "Couldn’t find a match. Try again.", onRetry: () => done.push("retry"), onHome: () => done.push("home") }));
+  check(!!$("[data-rated-screen='error']") && /No match this time/.test(document.body.textContent ?? "") && /Couldn’t find a match/.test(document.body.textContent ?? "") && !$("[data-search-clock]"), "failed: says so, with no clock running");
+  await click($("[data-search-retry]"));
+  await click($("[data-search-home]"));
+  check(done.join() === "retry,home", "failed: Try again and Back home");
+  root.unmount();
+  const radar = await import("../src/lib/rated/radar");
+  check(radar.ringsAway(1482, 1559, 3) === 1.54 && radar.ringsAway(1482, 1405, 3) === 1.54 && radar.ringsAway(1482, 1482, 3) === 0.35 && radar.ringsAway(1482, 1900, 4) === 4 && radar.ringsAway(null, 1559, 3) === 3, "the blip is the opponent's real distance, 50 rating a ring");
+  const full = Math.PI * 2;
+  const meets = [0, 1, 2.5, 4, 6].every((from) =>
+    [220, 700, 1220].every((ms) => {
+      const by = radar.armTurn(from, ms);
+      const past = (((from + by + 1.05) % full) + full) % full;
+      return by > 0 && Math.min(past, full - past) < 1e-6;
+    }),
+  );
+  check(meets, "the arm turns forwards onto the opponent wherever it was");
 }
 for (const source of [{ kind: "live" }, { kind: "recorded", label: "Recorded run · 2 h ago" }] as const) {
   sent.length = 0;
@@ -634,7 +681,7 @@ const resultEl = (r: RatedResult, extra: Record<string, unknown> = {}) =>
 // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Profile redesign, phase 2 step 3: Profile's
 // Ratings moved out of ProfileCard into its own section, ProfileRatings): Profile's top is the card and the Ratings.
 const profileUi = () =>
-  React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings));
+  React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings), React.createElement(ProfileStrongest));
 {
   status = placedStatus();
   await signIn(5);
@@ -1000,6 +1047,7 @@ const profileUi = () =>
   // The words, exactly as Joe gave them.
   check(rules.abortLine(["Sam"], false) === "Match cancelled: Sam left before it started. No rating change.", "abort, for the player who stayed: Joe's words");
   check(rules.abortLine([], true) === "Match cancelled: you left before it started. No rating change.", "abort, for the player who left: said to them as you");
+  check(rules.abortLine([], "dropped") === "Match cancelled: your connection was gone too long. No rating change.", "abort, for the player who never pressed Leave: that their connection went (Joe, 27 Dec 2026)");
   check(rules.forfeitLine(["Sam"], false) === "Sam left the match. You win.", "forfeit, for the player who stayed: Joe's words");
   check(rules.forfeitLine([], true) === "You left the match. It counts as a loss.", "forfeit, for the player who left: Joe's words");
   check(rules.namesText(["Sam", "Jo"]) === "Sam and Jo" && rules.namesText(["Sam", "Jo", "Ali"]) === "Sam, Jo and Ali", "several leavers named in one line");
@@ -1033,6 +1081,9 @@ const profileUi = () =>
   root.unmount();
   root = await render(el(result({ outcome: "lost", myGames: 0, theirGames: 1, ending: { kind: "forfeit", leaverNames: [], youLeft: true }, rematchUntil: null, friend: false })));
   check(text("[data-rated-ending='you-left']") === "You left the match. It counts as a loss.", "forfeit result, the player who left (when they return): 'You left the match. It counts as a loss.'");
+  root.unmount();
+  root = await render(el(result({ outcome: "lost", myGames: 0, theirGames: 1, ending: { kind: "forfeit", leaverNames: [], youLeft: true, youDropped: true }, rematchUntil: null, friend: false })));
+  check(text("[data-rated-ending='you-dropped']") === "Your connection was gone too long. It counts as a loss.", "forfeit result, the player who never pressed Leave: 'Your connection was gone too long. It counts as a loss.'");
   root.unmount();
   root = await render(el(result({ ending: null })));
   check(!$("[data-rated-ending]"), "a match played out: no leaving line");
@@ -1081,11 +1132,14 @@ const profileUi = () =>
   window.localStorage.removeItem("duelz-tier-moment:v1");
   cues.length = 0;
   let root = await render(resultEl(moved("m-up-1", 1490, 1512)));
-  await settle(40);
+  await settle(1_500); // the forge bursts at 1.33 s (signed 24 Dec 2026)
   const moment = $("[data-tier-moment='promoted']");
-  check(!!moment && moment.getAttribute("role") === "dialog" && text("[data-moment-tier]") === "Surge", `promotion: the full screen, "Surge" (${text("[data-moment-tier]")})`);
-  check(text(".rt-moment-sub") === "Surge III, Joulz Rating 1,512" && text(".rt-moment-next") === tiers.divisionBar(rankAt(1512)).next, `promotion: the division and rating, then the next step (${text(".rt-moment-sub")} | ${text(".rt-moment-next")})`);
-  check(!!moment?.querySelector("[data-jz='stage-backdrop']") && !moment?.querySelector("canvas"), "promotion: StageBackdrop behind, no sparks");
+  check(!!moment && moment.getAttribute("role") === "dialog" && text("[data-moment='forge'] [data-k='tier']") === "Surge", `promotion: the full screen, "Surge" (${text("[data-moment='forge'] [data-k='tier']")})`);
+  const underForge = text("[data-rated-screen='result']");
+  check(text("[data-moment='forge'] [data-k='sub']") === "Surge III, Joulz Rating 1,512" && underForge.includes(tiers.divisionBar(rankAt(1512)).next), `promotion: the division and rating, the next step on the result under it (${text("[data-moment='forge'] [data-k='sub']")} | ${underForge})`);
+  // The signed forge (24 Dec 2026) has its own stage and its sparks: both emblems on it, behind Continue.
+  const forged = [...(moment?.querySelectorAll("[data-k='old'] img, [data-k='new'] img") ?? [])].map((i) => i.getAttribute("src") ?? "");
+  check(forged.some((s) => s.includes("/volt.webp")) && forged.some((s) => s.includes("/surge.webp")), `promotion: the forge, the old emblem and the new (${forged.join()})`);
   check(cues.includes("rated.promote"), `promotion: its sound slot (${cues.join()})`);
   await click($("[data-tier-moment-continue]"));
   check(!$("[data-tier-moment]") && text("[data-tier-move='promoted']") === "Up from Volt I", "promotion: Continue closes onto the result, which says 'Up from Volt I'");
@@ -1104,6 +1158,7 @@ const profileUi = () =>
   root = await render(resultEl(moved("m-div", 1395, 1402)));
   await settle(40);
   check(!$("[data-tier-moment]") && text("[data-tier-move='divisionUp']") === "Up from Volt II", "division up: the quiet line, no full screen");
+  await settle(560); // it lands at half a second
   check(cues.includes("rated.divisionUp"), "division up: its sound slot");
   root.unmount();
 
@@ -1111,8 +1166,9 @@ const profileUi = () =>
   cues.length = 0;
   root = await render(resultEl(moved("m-down", 1505, 1488, "lost")));
   await settle(40);
-  const kind = $(".rt-kind[data-tier-move='demoted']");
-  check(!!kind && text(".rt-kind-title") === "You’re in Volt I" && text(".rt-kind-body") === "12 points from Surge again. Your season peak stays on your profile.", `demotion: the kind words (${text(".rt-kind")})`);
+  const kind = $("[data-rank-step='down']");
+  const kindBack = text("[data-moment='rank-down'] [data-k='su']"), kindKeep = text(".rt-kind-body[data-tier-move='demoted']");
+  check(!!kind && text("[data-moment='rank-down'] [data-k='ti']") === "You’re in Volt I" && `${kindBack}. ${kindKeep}` === "12 points from Surge again. Your season peak stays on your profile.", `demotion: the kind words (${text("[data-rank-step='down']")})`);
   check(!/demot/i.test(document.body.textContent ?? "") && !kind?.querySelector("[data-change], [data-verdict='lost']") && !$("[data-tier-moment]"), "demotion: never 'demoted', no loss colour in the line, no full screen");
   check(cues.includes("rated.demote"), "demotion: its sound slot");
   root.unmount();

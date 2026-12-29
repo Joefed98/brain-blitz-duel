@@ -18,7 +18,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Numbers** — Easy uses 1 through 16. On Normal, Hard and Expert, the [number generator](https://github.com/Joefed98/brain-blitz-duel/blob/591e720f8125e1834546bd2dae8d347b817a8e2f/src/puzzles/numberHunt.tsx) selects distinct numbers from 10 to 99. Follow the order of the values present. Gaps between numbers are expected.
 
-**Agreed** · **Shuffles** — Keep the countdown ring. The same numbers move to new positions at fixed intervals. All players get the same numbers, starting positions, subsequent layouts and shuffle timings.
+**Agreed** · **Shuffles** — Show the countdown as a dial at the top, with an arrow for the order: up for lowest first, down for highest first. The same numbers move to new positions at fixed intervals. All players get the same numbers, starting positions, subsequent layouts and shuffle timings.
 
 ## Cut
 
@@ -65,6 +65,23 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Open details
 
 **Agreed** · **Validation** — Check that “Highest to Lowest” appears before play on Expert and that no conflicting ascending example is shown. Test taps spanning shuffles, ignored taps on completed numbers, and identical grading on phone and desktop. Use a fresh scoring version, preserve older replays and verify a human-feasible 200 on every deal.
+
+## Next batch: lit rows (`ascendRev` 3)
+
+> **Next batch** · 26 December 2026 · Joe agreed the direction after the roster review (branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`); the numbers below are Trial until Joe has played them on his phone. Older rounds keep their own stamp's rules (`scripts/puzzles-a-check.ts`).
+
+**Trial** · **What moves** — The board never reshuffles as a whole. From the moment one slide lands, the rows that go next are lit with arrows. On the slide each unclaimed number in a lit row takes the place of the next unclaimed number along the arrows; the last goes round to the other end. Gold numbers stand still, so what has been found changes where the rest land.
+
+**Trial** · **A tap on a number that has only just moved** counts for nothing for 0.35 s, right or wrong. Every other rule, and the 150 + 30 + 20, is `ascendRev` 2's.
+
+| Status | Level | Numbers | Rows that slide | Every | Clock | Full speed by |
+|---|---|---:|---|---:|---:|---:|
+| **Trial** | Easy | 16 | None | – | 40 s (was 60) | 15 s |
+| **Trial** | Normal | 24 | 2 of 6, then 3 | 5 s | 45 s (was 60) | 30 s (was 40) |
+| **Trial** | Hard | 32 | 3 of 7, then 4 | 4 s | 42 s | 33 s (was 34) |
+| **Trial** | Expert | 40 | 4 of 8, then 5 | 4 s | 55 s | 51 s (was 52) |
+
+Numbers in `src/lib/duel/ascendRows.ts`.
 
 ## Mode fit
 

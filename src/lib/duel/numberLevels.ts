@@ -10,7 +10,8 @@
  * the stored puzzle. The level settings live in gameLevels.ts (`checkout`, `kakuro`); Normal's here. The check-only pins
  * `preCheckoutLevels` / `preKakuroLevels` (and any older era pinned) deal today's game at Normal. Shared and plain.
  */
-import { activeDealPins, dealPinned } from "./dealEra";
+import { dealPinned } from "./dealEra";
+import { olderEraPinned } from "./numberGameplay";
 
 /** Checkout's levels stamp (Normal, Easy, Expert since 15 Nov 2026; Hard is checkoutRev 3, today's game). */
 export const CHECKOUT_REV_LEVELS = 4;
@@ -109,11 +110,11 @@ export const KAKURO_NORMAL: KakuroLevelSettings = {
 
 /** True when a check asks for the world before these levels: a Normal deal is then today's game. */
 export function checkoutLevelsPinned(): boolean {
-  return dealPinned("preCheckoutLevels") || activeDealPins().length > 0;
+  return dealPinned("preCheckoutLevels") || olderEraPinned();
 }
 
 export function kakuroLevelsPinned(): boolean {
-  return dealPinned("preKakuroLevels") || activeDealPins().length > 0;
+  return dealPinned("preKakuroLevels") || olderEraPinned();
 }
 
 /** True on a board dealt with the levels (kakuroRev 3 / checkoutRev 4): the kits and the stage read it. */

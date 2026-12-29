@@ -10,17 +10,20 @@
 import { seededRng, saltSeed } from "./seededRng";
 import {
   TRIO_REV,
+  TRIO_REV_SHORT,
   TRIO_TIME_MS,
   findTrios,
   hasTrio,
   trioClaim,
   trioDeckCards,
   trioDims,
+  trioFailedFeatures,
   trioStart,
   type TrioLevel,
   type TrioPuzzleData,
   type TrioState,
 } from "./trio";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { trioRule } from "./standard/trioRules";
 
 export interface TrioProof {
@@ -31,7 +34,7 @@ export interface TrioProof {
 }
 
 /** Walks every claim sequence up to `depth` claims; `ok` unless some table dealt holds no trio. */
-export function proveTrioDeal(puzzle: Pick<TrioPuzzleData, "deck" | "level">, depth: number, nodeCap = 3_000_000): TrioProof {
+export function proveTrioDeal(puzzle: Pick<TrioPuzzleData, "deck" | "level" | "trioRev">, depth: number, nodeCap = 3_000_000): TrioProof {
   const dims = trioDims(puzzle);
   let nodes = 0;
   // A table reached again by another order of the same claims has the same future: visit it once.
@@ -54,8 +57,46 @@ export function proveTrioDeal(puzzle: Pick<TrioPuzzleData, "deck" | "level">, de
   return { ok, nodes, depth };
 }
 
+/** TRIAL (Joe tunes): Hard and Expert deal the best of this many shuffles on trioRev 2 (see `trioTemptation`). */
+export const TRIO_DECK_TRIES = 12;
+
+/**
+ * How well a deck suits its level over a straight run to the goal and its extras (the first trio on each table taken):
+ * Hard wants tempting near matches (three cards failing on one feature only), Expert few trios on the table at once.
+ */
+export function trioTemptation(puzzle: TrioPuzzleData): number {
+  const rule = trioRule(puzzle.level);
+  let state = trioStart(puzzle);
+  let total = 0;
+  for (let i = 0; i < rule.goal + rule.extrasFullAt; i++) {
+    const trios = findTrios(state.table);
+    if (puzzle.level === "expert") total -= trios.length;
+    else {
+      const t = state.table as number[];
+      for (let a = 0; a < t.length; a++) for (let b = a + 1; b < t.length; b++) for (let c = b + 1; c < t.length; c++) if (trioFailedFeatures([t[a]!, t[b]!, t[c]!]).length === 1) total++;
+    }
+    state = trioClaim(state, trios[0]!)!;
+  }
+  return total;
+}
+
+/** trioRev 2's deal: its tables always hold a trio by the refill rule itself (trio.ts), so only the level's taste picks. */
+function generateTrioShort(seed: number, level?: TrioLevel): TrioPuzzleData {
+  const all = trioDeckCards(level);
+  let best: TrioPuzzleData | null = null;
+  let most = -Infinity;
+  for (let attempt = 0; attempt < (level === "hard" || level === "expert" ? TRIO_DECK_TRIES : 1); attempt++) {
+    const deck = seededRng(saltSeed(seed, `trio${attempt}`)).shuffle(all);
+    const puzzle: TrioPuzzleData = { type: "trio", trioRev: TRIO_REV_SHORT, timeLimitMs: TRIO_TIME_MS, ...(level ? { level } : {}), goal: trioRule(level).goal, deck };
+    const taste = trioTemptation(puzzle);
+    if (taste > most) [best, most] = [puzzle, taste];
+  }
+  return best!;
+}
+
 /** The deal: a shuffled deck whose tables are all proved. Deterministic in (seed, level). */
 export function generateTrio(seed: number, level?: TrioLevel): TrioPuzzleData {
+  if (!prePatternDec22Pinned()) return generateTrioShort(seed, level);
   const rule = trioRule(level);
   const all = trioDeckCards(level);
   for (let attempt = 0; attempt < 200; attempt++) {

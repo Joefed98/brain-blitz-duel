@@ -34,7 +34,7 @@ export function shikakuEqualAdjacentPairs(rects: readonly ShikakuRect[]): number
   return pairs;
 }
 
-function tryPartition(height = SHIKAKU_SIZE, maxArea = MAX_AREA): ShikakuRect[] | null {
+export function tryPartition(height = SHIKAKU_SIZE, maxArea = MAX_AREA): ShikakuRect[] | null {
   const size = SHIKAKU_SIZE;
   const used = new Array<boolean>(size * height).fill(false);
   const rects: ShikakuRect[] = [];
@@ -74,7 +74,7 @@ function tryPartition(height = SHIKAKU_SIZE, maxArea = MAX_AREA): ShikakuRect[] 
 }
 
 /** Clue cell: for area 6+, any cell except the central one(s). */
-function clueCell(rect: ShikakuRect): number {
+export function clueCell(rect: ShikakuRect): number {
   const cells = rectCells(rect);
   if (rectArea(rect) < 6) return pick(cells);
   const cr = (rect.r0 + rect.r1) / 2;

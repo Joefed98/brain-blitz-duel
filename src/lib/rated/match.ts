@@ -27,9 +27,12 @@ import type {
   TierView,
 } from "@/lib/data/ratings";
 import { RATED_CATEGORIES, RATED_CHOICES, RATED_POOLS, RATED_VERSIONS, RATING_KEYS, RUN_SOURCES } from "@/lib/data/ratings";
-import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
+import { roomGroupOf } from "@/lib/duel/arcadeGroups";
+import { scoredZeroForLog } from "@/lib/duel/brokenLog";
 import { ARCADE_CATEGORY, isLiveType, isRetired, puzzleInfo } from "@/lib/duel/catalogue";
 import { ukDayKey } from "@/lib/duel/daily";
+import { placeAhead, placeFactOf, placeRound } from "@/lib/duel/placeRule";
+import { liveSide } from "@/lib/duel/roundRank";
 
 import {
   GAME_WEIGHT,
@@ -59,7 +62,7 @@ export function gamePool(type: string): RatedPool | null {
 export function gameCategory(type: string): RatedCategory | null {
   if (!isLiveType(type)) return null;
   const cat = puzzleInfo(type).category;
-  const key = cat === ARCADE_CATEGORY ? arcadeGroupOf(type) : cat;
+  const key = cat === ARCADE_CATEGORY ? roomGroupOf(type) : cat;
   return key && (RATED_CATEGORIES as readonly string[]).includes(key) ? (key as RatedCategory) : null;
 }
 
@@ -68,12 +71,18 @@ export function gameCategory(type: string): RatedCategory | null {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
 
-export type Checked = { ok: true; match: RatedMatchResult; finishedMs: number } | { ok: false; reason: RatedRefusal };
+export type Checked =
+  | { ok: true; match: RatedMatchResult; finishedMs: number }
+  /** `oldFinishMs`: refused only for a finish time more than a day old, which the server's own record can vouch for. */
+  | { ok: false; reason: RatedRefusal; oldFinishMs?: number };
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 
-/** Checks a match result's shape and that every game's pool and category are the server's own. */
-export function checkMatch(input: unknown, nowMs: number): Checked {
+/**
+ * Checks a match result's shape and that every game's pool and category are the server's own. `storedFinishMs`: when the
+ * match engine's own row says the match finished; a finish time more than a day old is taken only if it is that one.
+ */
+export function checkMatch(input: unknown, nowMs: number, storedFinishMs: number | null = null): Checked {
   if (!input || typeof input !== "object") return { ok: false, reason: "bad_match" };
   const m = input as Partial<RatedMatchResult>;
   if (!isUuid(m.matchId)) return { ok: false, reason: "bad_match" };
@@ -142,8 +151,9 @@ export function checkMatch(input: unknown, nowMs: number): Checked {
     for (let i = 0; i < games.length; i++) {
       if (wa >= need || wb >= need) return { ok: false, reason: "bad_games" };
       const g = (games as RatedGame[])[i]!;
-      if (g.scores[a]! > g.scores[b]!) wa++;
-      else if (g.scores[a]! < g.scores[b]!) wb++;
+      const won = gameScore(g, a, b);
+      if (won === 1) wa++;
+      else if (won === 0) wb++;
     }
     if (wa < need && wb < need && games.length < f.bestOf && !forfeitIds) return { ok: false, reason: "bad_games" };
   }
@@ -165,8 +175,9 @@ export function checkMatch(input: unknown, nowMs: number): Checked {
   let finishedMs = nowMs;
   if (m.finishedAt !== undefined) {
     const t = Date.parse(String(m.finishedAt));
-    // The match engine's own time, held near the server's (never in the future, never more than a day old).
-    if (!Number.isFinite(t) || t > nowMs + 60_000 || t < nowMs - 86_400_000) return { ok: false, reason: "bad_match" };
+    // The match engine's own time, held near the server's (never in the future; more than a day old only as stored).
+    if (!Number.isFinite(t) || t > nowMs + 60_000) return { ok: false, reason: "bad_match" };
+    if (t < nowMs - 86_400_000 && t !== storedFinishMs) return { ok: false, reason: "bad_match", oldFinishMs: t };
     finishedMs = Math.min(t, nowMs);
   }
   return { ok: true, match: m as RatedMatchResult, finishedMs };
@@ -304,7 +315,7 @@ export interface MatchAfter {
   pairs: string[];
   /** Recorded runs used, and whether each moved its owner. */
   runUses: { runId: string; ownerId: string; moved: boolean }[];
-  /** The server's flags in this match (logged for Joe's review); any one moves nobody's rating. */
+  /** The server's flags in this match (logged for Joe's review), whether or not they froze it (applyMatch). */
   flags: RatedFlag[];
 }
 
@@ -371,8 +382,19 @@ interface Side {
   frozenWhy: FrozenReason | null;
 }
 
-/** A game's result for a against b: 1, ½ or 0 from the stored scores. */
-const gameScore = (g: RatedGame, a: string, b: string) => (g.scores[a]! > g.scores[b]! ? 1 : g.scores[a]! < g.scores[b]! ? 0 : 0.5);
+/**
+ * A game's result for a against b: 1, ½ or 0 from the match itself when it was played live, by the placing rule where the
+ * stored grades carry its fact (duel/placeRule.ts), else from the stored scores, exactly as matchmaking.ts gameWinner
+ * decides it.
+ */
+function gameScore(g: RatedGame, a: string, b: string): 1 | 0.5 | 0 {
+  const live = liveSide(g.gradeExtras?.[a], g.gradeExtras?.[b]);
+  if (live) return live === "a" ? 1 : live === "b" ? 0 : 0.5;
+  const row = (id: string) => ({ score: g.scores[id]!, place: placeFactOf(g.gradeExtras?.[id]) });
+  const [ra, rb] = [row(a), row(b)];
+  const lead = placeRound([ra, rb]) ? placeAhead(ra, rb) : ra.score - rb.score;
+  return lead > 0 ? 1 : lead < 0 ? 0 : 0.5;
+}
 
 /** Works out the whole match (see the file's comment). `checked` comes from checkMatch. */
 export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Record<string, PlayerPre>, ctx: MatchContext): MatchAfter {
@@ -381,10 +403,12 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
   const duel = match.format.kind === "duel";
   const sides: Record<string, Side> = {};
   const runUses: MatchAfter["runUses"] = [];
-  // Any run flagged by the server, live or recorded: the match moves nobody's rating, counts for nobody's placement,
-  // streaks or badges, and the flagged player earns no Joules (Joe, 11 Nov 2026).
+  // A flagged run, live or recorded: the flagged player earns no Joules. In a match made from 25 Dec 2026 a broken log
+  // has already scored 0 for its game (duel/brokenLog.ts) and the match counts as any other (Joe, 25 Dec 2026). In an
+  // older match (or against a recorded run flagged as a whole) it moves nobody's rating and counts for nobody's
+  // placement, streaks or badges (Joe, 11 Nov 2026).
   const flags = matchFlags(match);
-  const flagged = flags.length > 0;
+  const flagged = flags.some((f) => f.gameIdx === null || !scoredZeroForLog(match.games[f.gameIdx]!.gradeExtras?.[f.playerId]));
   const flaggedIds = new Set(flags.map((f) => f.playerId));
   for (const p of match.players) {
     if (p.side === "live") sides[p.playerId] = { p, live: true, factor: flagged ? 0 : 1, frozenWhy: flagged ? "flagged_run" : null };
@@ -561,7 +585,8 @@ export function applyMatch(match: RatedMatchResult, finishedMs: number, pre: Rec
       tier: { before: tierBefore, after: tierAfter },
       result,
       place,
-      joules: side.live && !flaggedIds.has(id) && !leavers.has(id) ? ratedMatchJoules(match.format, result) : 0,
+      // The 4th match or later of a pair in a UK day pays nothing, as it moves nothing (Joe, 26 Dec 2026).
+      joules: side.live && !frozenAll && !flaggedIds.has(id) && !leavers.has(id) ? ratedMatchJoules(match.format, result) : 0,
       flagged: flaggedIds.has(id),
       badges: [],
     };

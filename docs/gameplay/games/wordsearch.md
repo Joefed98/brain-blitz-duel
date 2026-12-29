@@ -43,6 +43,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Trial** | Hard | Eight words, shared letters and no spacing guide, 100 s |
 | **Trial** | Expert | Ten words, no length chips and misleading starts, 90 s |
 
+**Agreed** · Boards are 7 × 7 on Easy, 7 × 8 on Normal, 8 × 9 on Hard and 9 × 9 on Expert (columns × rows), because every spare letter is part of the message.
+
 ## Scoring
 
 **Trial** · 150 for all listed words and up to 30 for time to the last one. Award 20 for the correct message less 5 per failed Check. No message credit until correct. Free gap edits.
@@ -54,6 +56,20 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Open details
 
 **Agreed** · Curate phrases for a single natural reading. Accept every defensible spacing or drop the line. Ensure every highlighted word occurrence yields the same leftover message.
+
+## Next batch: the message beside the search (`wordSearchRev` 9)
+
+> **Next batch** · 26 December 2026 · Joe agreed the direction after the roster review (branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`); the numbers below are Trial until Joe has played them on his phone. Older rounds keep their own stamp's rules (`scripts/puzzles-a-check.ts`).
+
+**Trial** · The message stands under the board as blanks from the start. Each word found lights some of its letters, gold on the board too, and sets one of its spaces (every word on Easy and Normal, every second on Hard, every third on Expert). One space on Easy, two above it, are always left to the player.
+
+**Trial** · It can be spaced and Checked at any time. A right Check before the last word lights the whole message and **uncovers the shortest word still to find**. A wrong one costs 5 of the message's 20, as before.
+
+**Trial** · 90 seconds at every level (it was 120, 120, 100 and 90). Easy and Normal show how many words the message has. Boards, words, finish and the 150 + 30 + 20 are `wordSearchRev` 8's; full speed is still the last word within 40 s (45 on Hard, 60 on Expert).
+
+**Agreed** · Which letters and spaces come next, and every word still to find, stay on the server until they are earned.
+
+Numbers in `src/lib/duel/wordPlay/lookoutClues.ts`.
 
 ## Mode fit
 

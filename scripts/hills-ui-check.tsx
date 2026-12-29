@@ -147,6 +147,11 @@ setHillFunctionsForChecks({
   check(!$("[data-hill-yours]") && !!$("[data-hill-panel] li[data-me]"), "you inside the top 5: no separate best");
   root.unmount();
 
+  mode = { page: { ...hillPageFixture("tubes"), tried: true } };
+  root = await mount(React.createElement(hills.HillPanel, { game: "tubes", onPlay: () => {} }));
+  check(text("[data-hill-rule-line]") === HILL_TEXT.used && !!$("[data-hill-play]"), "the try used: the page says so, and the deal can still be played for practice");
+  root.unmount();
+
   mode = { page: hillPageFixture("tilt", { empty: true }) };
   root = await mount(React.createElement(hills.HillPanel, { game: "tilt", onPlay: () => {} }));
   check(text("[data-hill-empty]") === HILL_TEXT.none && !$("[data-hill-crown]") && !!$("[data-hill-play]"), "an empty hill: nobody yet, and the play button");
@@ -193,6 +198,25 @@ setHillFunctionsForChecks({
   }
 }
 
+/* ------------------------------------------------------------------ 3b. the one try (Joe, 27 Dec 2026) */
+{
+  const { hillShown, noteHillShown } = await import("../src/lib/leaderboards/hillShown");
+  noteHillShown("sudoku", "2026-12-21");
+  noteHillShown("tubes", "2026-12-21");
+  check(hillShown("sudoku", "2026-12-21") && hillShown("tubes", "2026-12-21") && !hillShown("kakuro", "2026-12-21"), "the phone remembers which of this week's deals it has shown");
+  check(!hillShown("sudoku", "2026-12-28"), "and starts again with the week");
+  const { accountNow, setAccount } = await import("../src/lib/account/accountApi");
+  mode = { page: hillPageFixture("tubes") };
+  const guestRun = { counted: false, reason: "guest" as const, wouldTake: true };
+  const root = await mount(React.createElement(hills.HillPanel, { game: "tubes", onPlay: () => {}, lastRun: guestRun }));
+  const reads = calls.length;
+  check(accountNow().kind !== "account" && !!$("[data-hill-run='guest']"), "a guest's run offers to save their progress");
+  await act(async () => setAccount({ kind: "account", userId: "00000000-0000-4000-8000-000000000001", username: "Saved", colour: 1, playerNumber: 1, founding: false, country: null } as never, "saved@example.test"));
+  await settle(60);
+  check(calls.length === reads + 1 && !$("[data-hill-run='guest']"), "once it is saved the hill is read again, with their run on it, and the offer goes");
+  root.unmount();
+}
+
 /* ------------------------------------------------------------------ 4. wiring and styles */
 {
   const fs = await import("node:fs");
@@ -200,9 +224,13 @@ setHillFunctionsForChecks({
   check(/hill=\{\s*hasHill\(pageType\) \? \(\s*<HillPanel\s+game=\{pageType\}\s+lastRun=\{lastHill\?\.game === pageType \? lastHill\.outcome : null\}\s+onPlay=\{\(\) => void load\(pageType, true, HILL_LEVEL, true\)\}\s*\/>\s*\) : null\s*\}/.test(practice), "the game page draws the panel only for a game with a hill, with the last run's line; its Play deals the hill");
   check(/if \(hill\) setLastHill\(\{ game: \(rest as Graded\)\.puzzle\.type, outcome: hill \}\)/.test(practice) && /setLastHill\(null\)/.test(practice), "a graded hill run's outcome is kept for its page, cleared when the page closes");
   check(/\{ hill: true \}/.test(practice) && /hillRun\.current/.test(practice), "a hill run asks for the hill deal");
+  check(/startClock\.current = \(\) => \{[\s\S]{0,700}noteHillShown\(type, ukWeekKey\(Date\.now\(\)\)\);\s*setStartedAt/.test(practice) && /hillDeal && hillShown\(next, ukWeekKey\(Date\.now\(\)\)\) \? \{ shown: true \}/.test(practice), "a one-try deal is noted as shown when its clock starts, and the phone says so when it asks for it again");
   check(/hillRun\.current && hillRule\(type\) === "best" \? load\(type, true, HILL_LEVEL, true\) : load\(type, true\)/.test(practice), "Play again plays the hill again only on arcade hills");
-  const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const StageComponent"));
-  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "")), "nothing hill-related on the reveal but Play again");
+  const revealBlock = practice.slice(practice.indexOf('if (stage === "reveal" && graded)'), practice.indexOf("const clockActive = clockStart"));
+  // Changed 24 Dec 2026 (Joe's standing rule): Five Hands' "same deal" button (fiveHandsRev 5, 22 Dec 2026) names the hill run
+  // only to stay off it, so that one condition is allowed too (with #932's "no offline result still waiting" in it, 25 Dec 2026); the reveal's part ends where the live round's clock line starts
+  // (before: at "const StageComponent", which practice.tsx no longer has).
+  check(revealBlock.length > 100 && !/[Hh]ill/.test(revealBlock.replace('hillRun.current && hillRule(type) === "best" ? load(type, true, HILL_LEVEL, true) : load(type, true)', "").replace("SAME_DEAL_TYPES.has(type) && waitingRun === null && !hillRun.current", "")), "nothing hill-related on the reveal but Play again and the same-deal button staying off a hill run");
   // Changed with Joe's approval, 4 Dec 2026 (stage 7 PR 6: King of the Hill off the tiles).
   const gamePage = fs.readFileSync("src/components/games/GamePage.tsx", "utf8");
   check(gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-challenges className") && gamePage.indexOf("{hill}") > gamePage.indexOf("data-game-page-play="), "the hill sits at the bottom of the game's page, after Play and the challenges");

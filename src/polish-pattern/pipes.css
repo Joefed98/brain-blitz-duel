@@ -255,3 +255,6 @@
 [data-round-layout]:has(.pattern-counter) .game-column [data-polish="pipes"] .pipes-play-board[data-pipes-small] {
   --pipes-w: calc(100cqw + 4px);
 }
+/* pipesRev 6 (22 Dec 2026): dry pipes joined to the source, and the pipes the water fills next. */
+.pipe-tile[data-pipe-mark="joined"] { box-shadow: inset 0 0 0 1px var(--jz-text-3); }
+.pipe-tile[data-pipe-mark="next"] { box-shadow: inset 0 0 0 2px var(--jz-white); }

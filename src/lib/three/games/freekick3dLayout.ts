@@ -58,6 +58,8 @@ export interface Fk3dFigure {
 export interface Fk3dLayout {
   ball: { x: number; y: number; z: number; r: number };
   hoop: { x: number; y: number; r: number; tube: number };
+  /** freekickRev 9: a target in both upper corners (the other one is this one mirrored). */
+  both: boolean;
   wall: Fk3dFigure[];
   /** The wall's jump (0…1) for the knees, and whether it is the late jumper's kick. */
   jump: number;
@@ -113,5 +115,5 @@ export function fk3dLayout(s: Readonly<Fk8State>, ppmAtBall: number): Fk3dLayout
   const defender = pose.defender ? { x: pose.defender.x / 1000, z: pose.defender.z / 1000, lift: 0, sx: wsx, sy: wsy, yaw: face(pose.defender.x / 1000, pose.defender.z / 1000) } : null;
   const flags = s.flags[kk] ?? 0;
   const goal = cross && out === FK8_OUT_GOAL ? { x: cross.x, y: cross.y, topBin: (flags & 1) === 1 } : null;
-  return { ball, hoop, wall, jump, keeper, ghost, runner, defender, goal, saved: !!cross && out === FK8_OUT_SAVED };
+  return { ball, hoop, both: k.both === true, wall, jump, keeper, ghost, runner, defender, goal, saved: !!cross && out === FK8_OUT_SAVED };
 }

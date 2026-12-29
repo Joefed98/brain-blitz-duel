@@ -1,0 +1,249 @@
+diff --git a/scripts/arcade-standard-check.ts b/scripts/arcade-standard-check.ts
+index 5981d9bc7..349747f4e 100644
+--- a/scripts/arcade-standard-check.ts
++++ b/scripts/arcade-standard-check.ts
+@@ -115,7 +115,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
+   { type: "balltrack", field: "btRev", rev: 10, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal on Normal's own figures; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is 18.
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the live stamp is 19 (the ladder).
+-  { type: "swing", field: "swingRev", rev: 21, batch: "D" }, // swingRev 21 (22 Dec 2026): the race through the jungle; swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
++  { type: "swing", field: "swingRev", rev: 22, batch: "D" }, // swingRev 21 (22 Dec 2026): the race through the jungle; swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
+   // Cards & Board (30 Oct 2026): born on the standard (their first revision).
+   // Changed with Joe's approval, 13 Nov 2026: Minefield deals minesRev 2 (a Logic game with 20 mines).
+   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live stamp is minesRev 3.
+@@ -209,7 +209,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
+   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine
+   // consequence of the Action overhaul).
+   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
+-  { type: "ricochet", field: "ricoRev", rev: 9, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  { type: "ricochet", field: "ricoRev", rev: 10, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   // The Storm (Joulz, 18 Dec 2026): born on the standard at stormRev 1 (pre-approved: follows from adding the game).
+   // stormRev 2 (22 Dec 2026, the agreed gameplay changes: survival 140, no close-call points).
+   { type: "storm", field: "stormRev", rev: 2, batch: "Joulz" },
+diff --git a/scripts/arcade-standard/ricochet.ts b/scripts/arcade-standard/ricochet.ts
+index c5901ea79..58360c53b 100644
+--- a/scripts/arcade-standard/ricochet.ts
++++ b/scripts/arcade-standard/ricochet.ts
+@@ -6,9 +6,9 @@
+  * beside it (scripts/arcade-standard-archive/ricochet.ts, release-standard.ts).
+  */
+ import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
+-import { MOON_RACE_LEVELS, MOON_RACE_LEVELS_LIST, moonRaceGames, moonRaceInit, moonRaceStdParts, type MoonRaceState } from "../../src/lib/arcade/moonRace";
++import { MOON_RACE_LEVELS, MOON_RACE_LEVELS_LIST, MOON_REV_HERO, moonHeroGames, moonRaceInit, moonRaceStdParts, type MoonRaceState } from "../../src/lib/arcade/moonRace";
+ import { moonDeal, moonGameFor, MOON_GESTURE_REV, NINJA_RUN_TICKS } from "../../src/lib/arcade/ricochetNinja";
+-import { MOON_V9_DEAL } from "../../src/lib/duel/moonDealV9.server";
++import { MOON_V10_DEAL } from "../../src/lib/duel/moonDealV10.server";
+ import { moonRaceProof } from "../moon-race-deal";
+ import { moonRacePlan } from "../moon-race-oracle";
+ import type { StdEntry } from "./entry";
+@@ -19,7 +19,7 @@ const maxes = (s: MoonRaceState) => Object.fromEntries(moonRaceStdParts(s).map((
+ const cfg = MOON_RACE_LEVELS.normal;
+ /** Normal's tower climbed to `px`, or (the whole summit) topped at `tick`. */
+ const climbed = (px: number, tick = NINJA_RUN_TICKS): MoonRaceState => {
+-  const s = moonRaceInit(1, "normal");
++  const s = moonRaceInit(1, "normal", MOON_REV_HERO);
+   const at = Math.min(px, cfg.summit);
+   return { ...s, acted: 1, best: s.best + at * 256, tick, ended: at === cfg.summit ? 2 : 1 };
+ };
+@@ -27,20 +27,20 @@ const climbed = (px: number, tick = NINJA_RUN_TICKS): MoonRaceState => {
+ export const entry: StdEntry = {
+   type: "ricochet",
+   field: "ricoRev",
+-  rev: 9,
+-  before: MOON_GESTURE_REV,
++  rev: MOON_REV_HERO,
++  before: 9,
+   parts: spec.parts,
+   spec,
+   liveSpec: true,
+   perfect: () =>
+     MOON_RACE_LEVELS_LIST.flatMap((level) =>
+-      MOON_V9_DEAL[level].slice(0, 3).map((seed) => {
+-        const r = moonRaceProof(seed, level, moonRacePlan(seed, level, 40).events);
++      MOON_V10_DEAL[level].slice(0, 3).map((seed) => {
++        const r = moonRaceProof(seed, level, moonRacePlan(seed, level, 40, 12, MOON_REV_HERO).events, MOON_REV_HERO);
+         return { label: `${level} seed ${seed}'s planned climb through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state as MoonRaceState), partMaxes: maxes(r.state as MoonRaceState) };
+       }),
+     ),
+-  played: () => [{ label: "a tap that won nothing", score: moonRaceGames.normal.score(climbed(0)), want: 1 }],
+-  idle: () => [{ label: "an untouched init(12)", score: moonRaceGames.normal.score(moonRaceInit(12, "normal")) }],
++  played: () => [{ label: "a tap that won nothing", score: moonHeroGames.normal.score(climbed(0)), want: 1 }],
++  idle: () => [{ label: "an untouched init(12)", score: moonHeroGames.normal.score(moonRaceInit(12, "normal", MOON_REV_HERO)) }],
+   help: { terms: ["summit", "highest point"] },
+   core: { fullAt: cfg.summit, at: (v: number) => climbed(v), parts: (s: MoonRaceState) => moonRaceStdParts(s) },
+   extra(ok) {
+diff --git a/scripts/arcade-standard/swing.ts b/scripts/arcade-standard/swing.ts
+index f923aa983..7374adf72 100644
+--- a/scripts/arcade-standard/swing.ts
++++ b/scripts/arcade-standard/swing.ts
+@@ -6,21 +6,21 @@
+  * release-standard.ts).
+  */
+ import { swingGameFor, type SwingState } from "../../src/lib/arcade/swing";
+-import { SR, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_RACE_STD_SPEC, SWING_REV_RACE, swingRaceInit, type SwingRaceState } from "../../src/lib/arcade/swingRace";
++import { SR, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_HERO_STD_SPEC, SWING_REV_HERO, swingRaceInit, type SwingRaceState } from "../../src/lib/arcade/swingRace";
+ import { revealStdParts } from "../../src/lib/arcade/revealStdParts";
+-import { SWING_V21_DEAL } from "../../src/lib/duel/swingDealV21.server";
++import { SWING_V22_DEAL } from "../../src/lib/duel/swingDealV22.server";
+ import { ACTION_LEVELS } from "../action-gameplay-lib";
+ import { swingRaceProof } from "../swing-race-deal";
+ import { swingRacePlan } from "../swing-race-oracle";
+ import type { StdEntry } from "./entry";
+ 
+-const game = swingGameFor(SWING_REV_RACE);
++const game = swingGameFor(SWING_REV_HERO);
+ const parts = (s: SwingRaceState) => revealStdParts("swing", s)!;
+ const rec = (s: SwingRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.points]));
+ const maxes = (s: SwingRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.max]));
+ /** Normal's race with so many thousandths of the course held, or the line at a tick. */
+ const at = (units: number, tick: number = SR.runTicks): SwingRaceState => {
+-  const s = swingRaceInit(SWING_V21_DEAL.normal[0]!, "normal");
++  const s = swingRaceInit(SWING_V22_DEAL.normal[0]!, "normal", SWING_REV_HERO);
+   const { startX, finishX } = s.race;
+   const over = units >= SWING_RACE_OF;
+   return { ...s, acted: 1, tick, ended: 1, endedTick: tick, race: { ...s.race, best: over ? finishX : startX + Math.ceil(((finishX - startX) * units) / SWING_RACE_OF), finishTick: over ? tick : null } };
+@@ -30,20 +30,20 @@ const target = SWING_RACE_LEVELS.normal.target;
+ export const entry: StdEntry = {
+   type: "swing",
+   field: "swingRev",
+-  rev: SWING_REV_RACE,
+-  before: 20,
+-  parts: SWING_RACE_STD_SPEC.parts,
+-  spec: SWING_RACE_STD_SPEC,
++  rev: SWING_REV_HERO,
++  before: 21,
++  parts: SWING_HERO_STD_SPEC.parts,
++  spec: SWING_HERO_STD_SPEC,
+   liveSpec: true,
+   perfect: () =>
+     ACTION_LEVELS.flatMap((level) =>
+-      SWING_V21_DEAL[level].slice(0, 2).map((seed) => {
+-        const r = swingRaceProof(seed, level, swingRacePlan(swingRaceInit(seed, level)).events);
++      SWING_V22_DEAL[level].slice(0, 2).map((seed) => {
++        const r = swingRaceProof(seed, level, swingRacePlan(swingRaceInit(seed, level, SWING_REV_HERO)).events, SWING_REV_HERO);
+         return { label: `${level} course ${seed}'s planned run through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+       }),
+     ),
+   played: () => [{ label: "a swing that got nowhere", score: game.score(at(0) as SwingState), want: 1 }],
+-  idle: () => [{ label: "a hero nobody moved", score: swingRaceProof(SWING_V21_DEAL.normal[0]!, "normal", []).score }],
++  idle: () => [{ label: "a hero nobody moved", score: swingRaceProof(SWING_V22_DEAL.normal[0]!, "normal", [], SWING_REV_HERO).score }],
+   help: { terms: ["over the line", "sooner"] },
+   core: { fullAt: SWING_RACE_OF, at: (v: number) => at(v), parts: (s: SwingRaceState) => parts(s) },
+   extra(ok) {
+diff --git a/scripts/deal-identity-check.ts b/scripts/deal-identity-check.ts
+index d9411b950..fa919a09e 100644
+--- a/scripts/deal-identity-check.ts
++++ b/scripts/deal-identity-check.ts
+@@ -181,7 +181,7 @@ tasks.push({
+     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
+     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoPreOvercharge, bastionPreOvercharge, orbitPreOvercharge, bubblePreOvercharge, balltrackPreOvercharge, 101.
+     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongPreOvercharge, tripeaksPreOvercharge, pyramidPreOvercharge, clayPreOvercharge, whackPreOvercharge, 106.
+-    ok(names.size === 215, `215 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106)
++    ok(names.size === 217, `217 era switches (${names.size})`); // Changed under Joe's rule of 24 Dec 2026 (was 106)
+   },
+ });
+ 
+diff --git a/scripts/deal-identity-lib.ts b/scripts/deal-identity-lib.ts
+index 8ae1a79bd..a4d791fed 100644
+--- a/scripts/deal-identity-lib.ts
++++ b/scripts/deal-identity-lib.ts
+@@ -154,7 +154,7 @@ export function digest(value: unknown): string {
+ // Changed with Joe's approval, 19 Dec 2026 (the redesign build's orbitPreChase, tiltPreLean and bastionPreBig are newer than main's recording).
+ // Added 22 Dec 2026 (the Word gameplay build Joe asked for, src/lib/duel/wordPlay/): preWordPlay, newer than main's recording.
+ // Added at the merge, 22 Dec 2026: the eight pins of this batch their branches had left out, and joulzPreDec22 (last nine below).
+-export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "rallyPreRedesign", "beatPreRedesign", "orbitPreChase", "tiltPreLean", "bastionPreBig", "alleyRollPreComeback", "binTossPreComeback", "bullseyePreComeback", "swervePreComeback", "balltrackPreLogic", "ringsPreGears", "freekickPreV8", "homerunPreV7", "minigolfPreSig", "poolPreZones", "poolPreBigBall", "curlingPreRedesign", "preAttentionPlay", "preNumberDec22", "preWordPlay", "speedPreAgreed", "prePatternDec22", "queensPreAgreed", "roundtripPreAgreed", "codebreakerPreAgreed", "towerPreAgreed", "fillominoPreAgreed", "fencesPreAgreed", "tubesPreAgreed", "floodPreAgreed", "balltrackPreAgreed", "rummyPrePar", "fivehandsPreDraft", "freecellPreCosts", "tripeaksPrePark", "mahjongPreBridges", "matchupPreRefill", "bubblePreRoots", "inkPreFlex", "tiltPrePlates", "outpostPreCrossing", "goldrushPreDepot", "touchdownPreOneTank", "blockfallPreCascade", "breakerPreCharge", "hoverPreRace", "sportsPreGameplay", "puckrushPreAgreed", "racingPreAgreed", "slipstreamPreAgreed", "swervePreLance", "vertigoPreRace", "shiftPreHeist", "skylinePrePairs", "bastionPreValley", "ricoPreRace", "flipPreCave", "orbitPreRace", "swingPreRace", "preLogicDec22", "burstPreFusion", "pinballPreCalls", "beatPreSong", "crossPreCargo", "homerunPreV8", "minigolfPreAgreed", "poolPreAgreed", "joulzPreDec22", "snakePreLoops", "rallyPreAttack", "wavPreFleet", "pinballPreTall", "goldrushPreDeep", "vertigoPreDrag", "pinballPrePlunger", "puckrushPreStick", "homerunPreSwipe", "minigolfPreClub", "poolPreCue", "sportsPreControls"]; // Changed 22 Dec 2026 (routine consequence of matchupRev 16) (matchupPreRefill, appended); // "preAttentionPlay" appended, 22 Dec 2026 (the Attention gameplay build is newer than the recording); Changed 22 Dec 2026 (listed for Joe in the PR; the agreed gameplay decisions, puckRev 2) (puckrushPreAgreed, appended); Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (the two, appended); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
++export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "rallyPreRedesign", "beatPreRedesign", "orbitPreChase", "tiltPreLean", "bastionPreBig", "alleyRollPreComeback", "binTossPreComeback", "bullseyePreComeback", "swervePreComeback", "balltrackPreLogic", "ringsPreGears", "freekickPreV8", "homerunPreV7", "minigolfPreSig", "poolPreZones", "poolPreBigBall", "curlingPreRedesign", "preAttentionPlay", "preNumberDec22", "preWordPlay", "speedPreAgreed", "prePatternDec22", "queensPreAgreed", "roundtripPreAgreed", "codebreakerPreAgreed", "towerPreAgreed", "fillominoPreAgreed", "fencesPreAgreed", "tubesPreAgreed", "floodPreAgreed", "balltrackPreAgreed", "rummyPrePar", "fivehandsPreDraft", "freecellPreCosts", "tripeaksPrePark", "mahjongPreBridges", "matchupPreRefill", "bubblePreRoots", "inkPreFlex", "tiltPrePlates", "outpostPreCrossing", "goldrushPreDepot", "touchdownPreOneTank", "blockfallPreCascade", "breakerPreCharge", "hoverPreRace", "sportsPreGameplay", "puckrushPreAgreed", "racingPreAgreed", "slipstreamPreAgreed", "swervePreLance", "vertigoPreRace", "shiftPreHeist", "skylinePrePairs", "bastionPreValley", "ricoPreRace", "flipPreCave", "orbitPreRace", "swingPreRace", "preLogicDec22", "burstPreFusion", "pinballPreCalls", "beatPreSong", "crossPreCargo", "homerunPreV8", "minigolfPreAgreed", "poolPreAgreed", "joulzPreDec22", "snakePreLoops", "rallyPreAttack", "wavPreFleet", "pinballPreTall", "goldrushPreDeep", "vertigoPreDrag", "pinballPrePlunger", "puckrushPreStick", "homerunPreSwipe", "minigolfPreClub", "poolPreCue", "sportsPreControls", "swingPreHero", "ricoPreHero"]; // Changed 22 Dec 2026 (routine consequence of matchupRev 16) (matchupPreRefill, appended); // "preAttentionPlay" appended, 22 Dec 2026 (the Attention gameplay build is newer than the recording); Changed 22 Dec 2026 (listed for Joe in the PR; the agreed gameplay decisions, puckRev 2) (puckrushPreAgreed, appended); Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15) (the two, appended); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
+ 
+ /** Runs `fn` with every POST_RECORDING_PINS era pinned, restoring each after. */
+ export function withPostRecordingPins<T>(fn: () => T, pins: readonly DealPin[] = POST_RECORDING_PINS): T {
+diff --git a/scripts/moon-gestures-check.ts b/scripts/moon-gestures-check.ts
+index 98b3619e4..5bc6505b2 100644
+--- a/scripts/moon-gestures-check.ts
++++ b/scripts/moon-gestures-check.ts
+@@ -96,7 +96,8 @@ for (const level of ["easy", null, "hard", "expert"] as const) {
+     [["ricoPreGestures"], 7],
+     [["ricoPreVines"], 6],
+     [["ricoPreRace"], 8],
+-    [[], 9],
++    [["ricoPreHero"], 9],
++    [[], 10],
+   ] as const) {
+     const p = generatePuzzle("ricochet", context, { pins });
+     ok(p.type === "ricochet");
+diff --git a/scripts/moon-race-check.ts b/scripts/moon-race-check.ts
+index 4d799a920..c58b6b06a 100644
+--- a/scripts/moon-race-check.ts
++++ b/scripts/moon-race-check.ts
+@@ -24,6 +24,7 @@ import {
+ } from "../src/lib/arcade/moonRace";
+ import { generateRicochet, pinRicoPreRace } from "../src/lib/duel/arcade.server";
+ import { MOON_V9_DEAL } from "../src/lib/duel/moonDealV9.server";
++import { MOON_V10_DEAL } from "../src/lib/duel/moonDealV10.server";
+ import { decodeMoonRun, replayMoonRun } from "../src/lib/duel/ricochet";
+ import { moonRunSummary } from "../src/lib/duel/moonSummary";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+@@ -65,7 +66,7 @@ const px = (v: number) => v / 256;
+ ok(MOON_REV_RACE === 9, "stamp: the race is ricoRev 9");
+ for (const level of ACTION_LEVELS) {
+   const p = generateRicochet(level === "normal" ? undefined : level);
+-  ok(p.ricoRev === 9 && MOON_V9_DEAL[level].includes(p.seed), `rooms: ${level} deals ricoRev 9 from its proved deal`);
++  ok(p.ricoRev === 10 && MOON_V10_DEAL[level].includes(p.seed), `rooms: ${level} deals ricoRev 10 from its proved deal`);
+   ok(MOON_V9_DEAL[level].length >= 100 && new Set(MOON_V9_DEAL[level]).size === MOON_V9_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${MOON_V9_DEAL[level].length})`);
+   const cfg = MOON_RACE_LEVELS[level];
+   const shown = gameLevelSettings<Record<string, number>>("ricochet", level) ?? { ...RICOCHET_NORMAL, targetS: 34, knockM: 4.5 };
+diff --git a/scripts/ricochet-overhaul-check.ts b/scripts/ricochet-overhaul-check.ts
+index 47359d2e3..8abcef279 100644
+--- a/scripts/ricochet-overhaul-check.ts
++++ b/scripts/ricochet-overhaul-check.ts
+@@ -52,7 +52,7 @@ import {
+   ninjaCamera, ninjaDrawPoint, ninjaScreenY, wallRake,
+ } from "../src/lib/arcade/ricochetNinja.renderer";
+ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+-import { MOON_RACE_STD_SPEC } from "../src/lib/arcade/moonRace";
++import { MOON_HERO_STD_SPEC } from "../src/lib/arcade/moonRace";
+ import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+ import { generateRicochet, pinRicoPreBig, pinRicoPreMid } from "../src/lib/duel/arcade.server"; // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5: pinRicoPreMid)
+ import { DEAL_PIN_NAMES } from "../src/lib/duel/dealEra";
+@@ -387,7 +387,7 @@ if (process.argv.includes("--record")) {
+ 
+   // b. The deal.
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5, the 30 × 60 ninja, plan row C3.5): rooms deal ricoRev 5; ricoRev 4 is dealt under the ricoPreMid pin, and the live bands, spec and stamps are rev 5's.
+-  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 9, "ricoRev 4 b: rooms deal ricoRev 9 (the race to the summit)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 10, "ricoRev 4 b: rooms deal ricoRev 10 (the race, the bigger Captain)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   const wasMid = pinRicoPreMid(true);
+   ok(generateRicochet().ricoRev === MOON_BIG_REV, "ricoRev 4 b: the ricoPreMid pin deals ricoRev 4");
+   pinRicoPreMid(wasMid);
+@@ -396,9 +396,9 @@ if (process.argv.includes("--record")) {
+   pinRicoPreBig(was);
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5): the next three lines read ricoRev 5's bands, spec and stamps.
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play and parts with Overcharge.
+-  ok(LIVE_BANDS.ricochet!.rev === 9 && LIVE_BANDS.ricochet!.std === MOON_RACE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 9's spec (ricoRev 8's keeps ricoRev 5's parts)");
+-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_RACE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "ricoRev 4 b: the standard's spec is ricoRev 9's");
+-  ok(/ricochet": "[^"]*ricoRev=9/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=9");
++  ok(LIVE_BANDS.ricochet!.rev === 10 && LIVE_BANDS.ricochet!.std === MOON_HERO_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 10's spec (ricoRev 8's keeps ricoRev 5's parts)");
++  ok(ARCADE_STANDARD.ricochet!.spec === MOON_HERO_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "ricoRev 4 b: the standard's spec is ricoRev 10's");
++  ok(/ricochet": "[^"]*ricoRev=10/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=10");
+   ok(DEAL_PIN_NAMES.includes("ricoPreBig") && POST_RECORDING_PINS.includes("ricoPreBig"), "ricoRev 4 b: ricoPreBig is an era switch, pinned by deal-identity's recording");
+   ok(DEAL_PIN_NAMES.includes("ricoPreMid") && POST_RECORDING_PINS.includes("ricoPreMid"), "ricoRev 5 b: ricoPreMid is an era switch, pinned by deal-identity's recording"); // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
+ 
+diff --git a/scripts/swing-race-check.ts b/scripts/swing-race-check.ts
+index c93c5353d..33b2df83e 100644
+--- a/scripts/swing-race-check.ts
++++ b/scripts/swing-race-check.ts
+@@ -27,6 +27,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+ import { INTRO_SCORE } from "../src/lib/duel/introScore";
+ import { decodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
+ import { SWING_V21_DEAL } from "../src/lib/duel/swingDealV21.server";
++import { SWING_V22_DEAL } from "../src/lib/duel/swingDealV22.server";
+ import { traceSwingRun } from "../src/lib/duel/swingRunTrace";
+ import { SWING_TIME_MS } from "../src/lib/duel/types";
+ import { gameLevelSettings } from "../src/lib/levels/gameLevels";
+@@ -73,7 +74,7 @@ const hung = (s: SwingRaceState, i: number): SwingRaceState => {
+ ok(SWING_REV_RACE === 21, "stamp: the race is swingRev 21");
+ for (const level of ACTION_LEVELS) {
+   const p = generateSwing(level === "normal" ? undefined : level);
+-  ok(p.swingRev === 21 && SWING_V21_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 21 from its proved deal`);
++  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 22 from its proved deal`);
+   ok(SWING_V21_DEAL[level].length >= 100 && new Set(SWING_V21_DEAL[level]).size === SWING_V21_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${SWING_V21_DEAL[level].length})`);
+   const cfg = SWING_RACE_LEVELS[level];
+   const shown = gameLevelSettings<Record<string, unknown>>("swing", level) ?? { ...SWING_NORMAL, reachPx: 135, movingVines: 2, narrowPx: 56, targetS: 50 };

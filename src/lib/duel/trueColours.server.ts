@@ -8,9 +8,13 @@
  * Taps are bounded by the round: none after the clock, or after the server received the log plus the 1.5 s network
  * allowance (as tapLog.ts); out-of-order taps are moved up, unreadable ones dropped and counted.
  */
+import { speedPreAgreedPinned } from "./speedGameplay";
 import {
   TC_CARDS,
   TC_TOLERANCE_MS,
+  TRUE_COLOURS_REV,
+  TRUE_COLOURS_REV_AGREED,
+  tcAgreed,
   dealTrueColours,
   decodeTrueColours,
   replayTrueColours,
@@ -20,7 +24,8 @@ import {
 } from "./trueColours";
 
 export function generateTrueColours(seed: number, level: TrueColoursLevel = "normal"): TrueColoursPuzzleData {
-  return dealTrueColours(seed, level);
+  // trueColoursRev 2 (22 Dec 2026) unless a check pins the era before it.
+  return dealTrueColours(seed, level, speedPreAgreedPinned() ? TRUE_COLOURS_REV : TRUE_COLOURS_REV_AGREED);
 }
 
 /** The last round-clock ms a tap may carry: the clock's end, or the receipt time plus the network allowance. */
@@ -69,10 +74,7 @@ export function gradeTrueColours(args: { puzzle: TrueColoursPuzzleData; answer: 
       strikes: r.strikes,
       wrong: r.cards.reduce((a, c) => a + c.wrong.length, 0),
       timeouts: r.cards.filter((c) => c.timedOut).length,
-      bestStreak: r.bestStreak,
-      multSum: r.multSum,
-      reaction: s.reaction,
-      streakPoints: s.streakPoints,
+      ...(tcAgreed(puzzle) ? { reaction: s.reaction } : { bestStreak: r.bestStreak, multSum: r.multSum, reaction: s.reaction, streakPoints: s.streakPoints }),
       ...(avg !== null ? { avgMs: avg } : {}),
       ignored: r.ignored,
       tooFast: r.tooFast,

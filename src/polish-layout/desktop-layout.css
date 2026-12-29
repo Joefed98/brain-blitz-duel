@@ -500,6 +500,82 @@
     flex: 0 0 0;
   }
 
+  /* The framed game screen (24 Dec 2026, signed; lib/deskFrame/, components/deskFrame/): the game's column is exactly the
+     board's box, 96 % of the height, between the frame's grooves. The game inside is laid out as it always is in a column of
+     that size; an arcade world is still the largest even scale that fits. */
+  [data-layout="desktop"][data-desk-frame].game-screen {
+    padding: 0;
+  }
+  [data-layout="desktop"][data-desk-frame].game-screen > [data-shell-column="game"][data-game-column] {
+    position: absolute;
+    left: var(--df-x);
+    top: var(--df-y);
+    z-index: 1;
+    width: var(--df-w);
+    height: var(--df-h);
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    background: var(--screen-edge);
+  }
+  /* A 3D view that fills the board (Crazy Golf) and an arcade game's own scenery (ArcadeArenaSlot) are drawn behind the
+     column, in the same box and nothing past it. */
+  [data-layout="desktop"][data-desk-frame].game-screen:has(> :is(canvas[data-three-fill], [data-arena-scene])) > [data-shell-column="game"][data-game-column] {
+    background: none;
+  }
+  [data-layout="desktop"][data-desk-frame][data-arcade-play].game-screen > :is([data-arena-scene], [data-arena-ambient]) {
+    left: var(--df-x);
+    top: var(--df-y);
+    width: var(--df-w);
+    height: var(--df-h);
+  }
+  /* The app's own background: an arcade world has none beside it; a puzzle's stage colours fill the board's box, with the
+     column's usual margins round the puzzle. */
+  [data-layout="desktop"][data-desk-frame].game-screen > .screen-background {
+    display: none;
+  }
+  [data-layout="desktop"][data-desk-frame][data-puzzle-play].game-screen > .screen-background {
+    display: block;
+    inset: var(--df-y) auto auto var(--df-x);
+    width: var(--df-w);
+    height: var(--df-h);
+  }
+  [data-layout="desktop"][data-desk-frame][data-puzzle-play].game-screen > [data-shell-column="game"][data-game-column] {
+    padding: 8px 8px 16px;
+    background: none;
+  }
+  /* A world held to a smaller size (Apex, for its frame rate) is drawn at that size and the finished picture scaled up, evenly,
+     to the board's box. */
+  [data-layout="desktop"][data-desk-frame][data-desktop-cap] [data-arena-slot] {
+    flex: none;
+    height: calc(var(--df-h) / var(--df-scale));
+    transform: scale(var(--df-scale));
+    transform-origin: 50% 0;
+  }
+  /* The goal is on the side board (as in the arena), so its hidden line gives its height back to the board. */
+  /* The Pattern looks (looks/looks.css) and the Logic looks (looks-logic-c.css) both name their button row `.look-actions`, and once both
+     are loaded each takes the other's rules: Pattern's row sat over the board's bottom squares, Logic's Undo shrank to 44 px. */
+  [data-layout="desktop"][data-desk-frame] .look-actions:not(.look-stage > *) {
+    position: relative;
+    inset: auto;
+    height: auto;
+  }
+  [data-layout="desktop"][data-desk-frame] .look-stage > .look-actions .play-button.look-btn {
+    width: var(--look-btn-w, 108px);
+    height: 100%;
+  }
+  /* Interlock's wooden board style (interlock-look.css `.il-board`) also catches Island Link's drawing once both are loaded. */
+  [data-layout="desktop"][data-desk-frame] svg.il-board {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  [data-layout="desktop"][data-desk-frame] .game-goal-line {
+    display: none;
+  }
+
   /* The rotor (rotate mode): the world's own box, W·s × H·s on whole pixels, turned 90° clockwise about
      its top-left corner and moved so its turned footprint (H·s × W·s) is centred in the slot. */
   [data-arena-slot][data-arena-rotate] {
@@ -543,12 +619,9 @@
   .dk-rp-label,
   .dk-rp-meta {
     min-width: 0;
-    overflow: hidden;
     font-size: var(--jz-size-caption);
     font-weight: 600;
     color: var(--jz-text-3);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .dk-rp-code {
     font-family: var(--jz-font);
@@ -608,8 +681,9 @@
   .dk-rp-player {
     display: flex;
     min-width: 0;
-    /* The shared nameplate strip (13 Nov 2026, one identity everywhere): 44 px rows, was 34. */
-    height: 44px;
+    /* The shared nameplate strip (13 Nov 2026, one identity everywhere): 44 px rows, was 34; taller where a long name wraps
+       beside "finished" (24 Dec 2026), which cut its first line. */
+    min-height: 44px;
     flex: none;
     align-items: center;
     gap: 10px;
@@ -732,4 +806,11 @@
   line-height: var(--jz-line-caption);
   text-align: center;
   color: var(--jz-text);
+}
+
+/* True Colours (24 Dec 2026): its finish darkens the table in one wide band, drawn past the board on both sides. A phone's
+   screen cuts it at the edges; here the narrower game column did, leaving a box with hard sides. The play screen cuts it
+   instead, under the rail and the room panel. */
+[data-layout="desktop"][data-puzzle-surface="truecolours"] [data-game-column][data-shell-column] {
+  overflow: visible;
 }

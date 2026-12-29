@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 
 import { useOfflineVersion } from "@/lib/offline/events";
 import { packCounts } from "@/lib/offline/packs";
-import { readRuns, type QueuedRun } from "@/lib/offline/queue";
+import { readMyRuns, readRuns, type QueuedRun } from "@/lib/offline/queue";
 import type { PuzzleType } from "@/lib/duel/types";
 
-/** The offline store as the Practice tab shows it: deals left per game and the runs played away from the server. */
+/** The offline store as the Practice tab shows it: deals left per game and this player's runs played away from the server. */
 export function useOfflinePractice(): { counts: Partial<Record<PuzzleType, number>>; runs: QueuedRun[]; loaded: boolean } {
   const version = useOfflineVersion();
   const [state, setState] = useState<{ counts: Partial<Record<PuzzleType, number>>; runs: QueuedRun[]; loaded: boolean }>({
@@ -15,7 +15,7 @@ export function useOfflinePractice(): { counts: Partial<Record<PuzzleType, numbe
   });
   useEffect(() => {
     let live = true;
-    void Promise.all([packCounts(), readRuns()]).then(([counts, runs]) => {
+    void Promise.all([packCounts(), readMyRuns()]).then(([counts, runs]) => {
       if (live) setState({ counts, runs, loaded: true });
     });
     return () => {

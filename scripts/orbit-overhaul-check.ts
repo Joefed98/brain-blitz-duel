@@ -41,7 +41,7 @@ import { readFileSync } from "node:fs";
 import { createCanvas } from "@napi-rs/canvas";
 
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_TOTAL, innerLobe } from "../src/lib/arcade/orbit"; // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on): ORBIT_REV_CHASE; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): ORBIT_REV_LOST
+import { orbitCheckpoint, ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT, ORBIT_TOTAL, innerLobe } from "../src/lib/arcade/orbit"; // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on): ORBIT_REV_CHASE; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ORBIT_REV_OC; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): ORBIT_REV_LOST
 import {
   decodeOrbitExtras,
   decodeOrbitHoles,
@@ -63,7 +63,7 @@ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { encodeOrbitRun, replayOrbitRun } from "../src/lib/duel/orbit";
 import { ORBIT_FUEL_BANK, type OrbitFuelBankEntry } from "../src/lib/duel/orbitFuelBank.server";
 import { ORBIT_LADDER_BANKS } from "../src/lib/duel/orbitRev3Course.server"; // Changed with Joe's approval, 27 Nov 2026 (D5's orbitRev 17: its ladder banks)
-import { generateOrbit, pinOrbitPreBig, pinOrbitPreGrace } from "../src/lib/duel/arcade.server";
+import { generateOrbit, pinOrbitPreBig, pinOrbitPreGrace, pinOrbitPreRace } from "../src/lib/duel/arcade.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { PRACTICE_CHALLENGES, goalMet } from "../src/lib/duel/practiceChallenges";
 import { PRACTICE_STAMPS } from "../src/lib/duel/practiceStamps.data";
@@ -262,8 +262,8 @@ const course = ORBIT_FUEL_BANK[0]!;
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's orbitRev 17, the lost flight): the next two lines read orbitRev 17.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's orbitRev 17: ORBIT_STD keeps orbitRev 13–16's lines; orbitRev 17's are ORBIT_STD_V17).
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the next two lines read orbitRev 18, orbitRev 17's play and parts with Overcharge.
-  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_CHASE && ORBIT_STD_V18.rev === ORBIT_REV_OC && JSON.stringify(ORBIT_STD_V18.parts) === JSON.stringify(ORBIT_STD_V17.parts) && ORBIT_STD_V17.rev === ORBIT_REV_LOST, "LIVE_BANDS carries orbitRev 19 and ORBIT_STD_V18 orbitRev 18 (orbitRev 17's lines, orbitRev 15's parts)"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
-  ok(String((PRACTICE_STAMPS as Record<string, string>).orbit).split(" ").includes(`orbitRev=${ORBIT_REV_CHASE}`), "PRACTICE_STAMPS carry orbitRev 19"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_CRAFT && ORBIT_STD_V18.rev === ORBIT_REV_OC && JSON.stringify(ORBIT_STD_V18.parts) === JSON.stringify(ORBIT_STD_V17.parts) && ORBIT_STD_V17.rev === ORBIT_REV_LOST, "LIVE_BANDS carries orbitRev 21 and ORBIT_STD_V18 orbitRev 18 (orbitRev 17's lines, orbitRev 15's parts)"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+  ok(String((PRACTICE_STAMPS as Record<string, string>).orbit).split(" ").includes(`orbitRev=${ORBIT_REV_CRAFT}`), "PRACTICE_STAMPS carry orbitRev 21"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
 }
 
 /* 5. The checkpoint guard. */
@@ -734,20 +734,22 @@ const popcount = (n: number) => { let c = 0; for (let v = n >>> 0; v; v &= v - 1
   // d. Dealing and stamps.
   {
     let dealt = 0;
+    const wasRace = pinOrbitPreRace(true); // orbitRev 20 (22 Dec 2026): rooms deal the race now; orbitRev 19's deal behind its pin.
     for (let k = 0; k < 40; k++) {
       const p = generateOrbit();
       // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17): this line and the label below.
       // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's orbitRev 17: rooms deal its Normal ladder bank): the same two.
       if (p.orbitRev === ORBIT_REV_CHASE && ORBIT_LADDER_BANKS.normal.some((e) => JSON.stringify(e.planets) === JSON.stringify(p.planets))) dealt++; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
     }
-    ok(dealt === 40, `rooms deal orbitRev 19 on a Normal ladder-bank course (${dealt} / 40)`); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17); 27 Nov 2026 (its ladder bank); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+    pinOrbitPreRace(wasRace);
+    ok(dealt === 40, `rooms deal orbitRev 19 (orbitPreRace) on a Normal ladder-bank course (${dealt} / 40)`); // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17); 27 Nov 2026 (its ladder bank); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
     const was = pinOrbitPreBig(true);
     const old = generateOrbit();
     pinOrbitPreBig(was);
     ok(old.orbitRev === ORBIT_REV_GRACE && "orbitPreBig" in DEAL_PINS, "pinOrbitPreBig (DEAL_PINS orbitPreBig) deals orbitRev 15");
     // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17).
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): orbitRev 18 (orbitRev 17's play with Overcharge) keeps them too.
-    ok(big.orbitXpRev(ORBIT_REV_BIG) && big.orbitXpRev(ORBIT_REV_LOST) && big.orbitXpRev(ORBIT_REV_OC) && big.orbitXpRev(ORBIT_REV_CHASE) && !big.orbitXpRev(ORBIT_REV_CHASE + 1), "orbitRev 16, 17, 18 and 19 keep the expansion's view, features and corner"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
+    ok(big.orbitXpRev(ORBIT_REV_BIG) && big.orbitXpRev(ORBIT_REV_LOST) && big.orbitXpRev(ORBIT_REV_OC) && big.orbitXpRev(ORBIT_REV_CHASE) && big.orbitXpRev(ORBIT_REV_RACE) && big.orbitXpRev(ORBIT_REV_CRAFT) && !big.orbitXpRev(ORBIT_REV_CRAFT + 1), "orbitRev 16 to 21 keep the expansion's view, features and corner"); // Changed with Joe's approval, 19 Dec 2026 (routine consequence of the Action build's orbitRev 19: the live stamp moves on)
     const lib = readFileSync("scripts/deal-identity-lib.ts", "utf8");
     ok(/POST_RECORDING_PINS[^\n]*"orbitPreBig"/.test(lib) && /roomDigestsNow\(seeds\), \[[^\]]*"orbitPreBig"/.test(lib), "the deal-identity recording pins orbitPreBig (whole puzzles and rooms)");
   }

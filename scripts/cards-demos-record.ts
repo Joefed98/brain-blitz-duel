@@ -5,9 +5,9 @@
  * on the stamps rooms deal today, encoded as the phone sends it, with the score the server's grade gives it.
  * cards-demos-check proves the fixture; scripts/cards-demos-save.ts saves it through the app.
  *
- *   bun scripts/cards-demos-record.ts
+ *   bun scripts/cards-demos-record.ts [games…]   (games not named keep their stored entries)
  */
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { appendClientCounters, arcadeCounters } from "../src/lib/arcade/diagnostics";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
@@ -17,6 +17,7 @@ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { GAME_BY_TYPE } from "./arcade-skill-bands/games";
 import { Human } from "./arcade-skill-bands/human";
 import type { SkillBot } from "./arcade-skill-bands/bot";
+import { proofDemoRun } from "./gameplay-demos-lib";
 
 export const CARDS_DEMO_GAMES: PuzzleType[] = ["freecell", "mahjong", "tripeaks", "fivehands", "pyramid"];
 export const CARDS_DEMOS_FILE = "scripts/fixtures/cards-demos.json";
@@ -39,6 +40,9 @@ export function exampleDeal(type: PuzzleType): PuzzleData {
 async function record(type: PuzzleType): Promise<CardsDemo> {
   const made = exampleDeal(type);
   const pub = splitPuzzle(made).pub as PuzzleData;
+  // Five Hands drafts since fiveHandsRev 5 (22 Dec 2026), which the skill-band bot can't: the deal's own proof line.
+  const proof = await proofDemoRun(type, pub);
+  if (proof) return { type, puzzle: pub, run: proof, score: gradeAnswer(made, proof, 0).score };
   const spec = GAME_BY_TYPE.get(type)!;
   const bot = ((await import(new URL(`./arcade-skill-bands/bots/${type}.ts`, import.meta.url).href)) as { bot: SkillBot }).bot;
   const p = made as unknown as Record<string, unknown>;
@@ -63,7 +67,14 @@ async function record(type: PuzzleType): Promise<CardsDemo> {
 
 if (import.meta.main) {
   const demos: CardsDemo[] = [];
+  const only = process.argv.slice(2);
+  const prior = only.length ? (JSON.parse(readFileSync(CARDS_DEMOS_FILE, "utf8")) as CardsDemo[]) : [];
   for (const t of CARDS_DEMO_GAMES) {
+    const kept = only.includes(t) ? undefined : prior.find((p) => p.type === t);
+    if (kept) {
+      demos.push(kept);
+      continue;
+    }
     const d = await record(t);
     demos.push(d);
     console.log(`${t}: ${d.run.length} characters, scores ${d.score}`);

@@ -21,7 +21,7 @@ import { inputAt, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   tiltCheckpoint, tiltGameFor, tiltGameForLevel, tiltLeanEvent, tiltLeanOf, tiltMazesL13, tiltMazesLean, tiltMazesT, tiltParT,
   TILT_INPUT_DRAG, TILT_INPUT_LEAN, TILT_INPUT_RANGES, TILT_LEAN_INPUT_RANGES, TILT_LEAN_R, TILT_LEVELS_V13, TILT_LEVEL_NAMES, TILT_L_BALL, TILT_L_PAR_PCT,
-  TILT_REV_LEAN, TILT_REV_THREE, TILT_T_PAR_SCALE, type TiltLevel, type TiltState,
+  TILT_REV_LEAN, TILT_REV_PLATES, TILT_REV_THREE, TILT_T_PAR_SCALE, type TiltLevel, type TiltState,
 } from "../src/lib/arcade/tilt";
 import { replayTiltRun } from "../src/lib/duel/tilt";
 import { TILT_DEAL_LEAN } from "../src/lib/duel/tiltDealLean.server";
@@ -134,6 +134,7 @@ function TILT_LEAN_DEAL_OF(deal: (typeof TILT_LEAN_DEALS)[number]): readonly num
 // ------------------------------------------------------------------------------------------------ 5. the plumbing
 {
   const levels: Level[] = ["normal", "easy", "hard", "expert"];
+  setDealPin("tiltPrePlates", true); // Changed 22 Dec 2026 (routine consequence of tiltRev 15): the pin deals tiltRev 14 as rooms did
   for (const level of levels) {
     const ps = Array.from({ length: 6 }, (_, n) => dealAt("tilt", level, n) as { tiltRev?: number; seed: number; level?: string });
     const list = TILT_DEAL_LEAN[level as "normal"];
@@ -142,12 +143,15 @@ function TILT_LEAN_DEAL_OF(deal: (typeof TILT_LEAN_DEALS)[number]): readonly num
     const g = tiltGameForLevel(TILT_REV_LEAN, level === "normal" ? undefined : level);
     ok(!!g.init(ps[0]!.seed).lean && (level === "normal" || g.init(ps[0]!.seed).lvl === level), `deal: a ${level} tiltRev 14 puzzle plays the leaned game at its level`);
   }
+  setDealPin("tiltPrePlates", false);
   setDealPin("tiltPreLean", true);
   const pinned = levels.map((l) => dealAt("tilt", l, 3) as { tiltRev?: number });
   setDealPin("tiltPreLean", false);
   ok(pinned.every((p) => p.tiltRev === TILT_REV_THREE), "deal: the pin tiltPreLean deals tiltRev 13 at every level as before");
-  ok(LIVE_BANDS.tilt?.rev === TILT_REV_LEAN, "plumbing: LIVE_BANDS carries tiltRev 14");
-  ok(/tiltRev=14\b/.test(json(PRACTICE_STAMPS)), "plumbing: the practice stamps carry tiltRev 14");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(LIVE_BANDS.tilt?.rev === TILT_REV_PLATES, "plumbing: LIVE_BANDS carries tiltRev 15");
+  // Changed 22 Dec 2026 (routine consequence of tiltRev 15).
+  ok(/tiltRev=15\b/.test(json(PRACTICE_STAMPS)), "plumbing: the practice stamps carry tiltRev 15");
   void TILT_LEVEL_NAMES;
 }
 

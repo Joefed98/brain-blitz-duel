@@ -21,7 +21,7 @@
 import type { ArcadeGame } from "../src/lib/arcade/engine";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
-import { PIN_CHECKPOINT_INTERVAL, PIN_REV_OVERCHARGE } from "../src/lib/arcade/pinball";
+import { PIN_CHECKPOINT_INTERVAL, PIN_REV_OVERCHARGE, PIN_REV_PLUNGER } from "../src/lib/arcade/pinball";
 import { pinballGameForAny, pinballStdParts, pinCheckpointAny } from "../src/lib/arcade/pinball4";
 import { rallyCheckpoint, rallyGameFor, rallyStdParts, RALLY_CHECKPOINT_INTERVAL, RALLY_REV_OVERCHARGE } from "../src/lib/arcade/rally";
 import { beatCheckpoint, beatGameFor, beatQuarters, beatStdParts, BEAT_CHECKPOINT_INTERVAL, BEAT_REV_OVERCHARGE } from "../src/lib/arcade/beat";
@@ -42,6 +42,9 @@ import { bot as rallyBot } from "./arcade-skill-bands/bots/rally";
 import { bot as beatBot } from "./arcade-skill-bands/bots/beat";
 import { bot as crossBot } from "./arcade-skill-bands/bots/cross";
 import { Human } from "./arcade-skill-bands/human";
+
+/** Games whose dealt stamp has no Overcharge any more. */
+const OVERCHARGE_GONE = new Set<string>(["cross", "rally", "beat", "pinball"]);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string): void {
@@ -110,6 +113,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayPinballRun(seed, encodePinballRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [7, 8, 9],
+    later: { pin: "pinballPreCalls", rev: PIN_REV_PLUNGER, demos: false }, // pinRev 13 since 23 Dec 2026 (was PIN_REV_TALL)
   },
   {
     type: "rally",
@@ -130,7 +134,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayRallyRun(seed, encodeRallyRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [12, 13, 14],
-    later: { pin: "rallyPreRedesign", rev: 16, demos: false }, // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
+    later: { pin: "rallyPreRedesign", rev: 17, demos: false }, // rallyRev 17 since 22 Dec 2026 (was rev: 16); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   },
   {
     type: "beat",
@@ -151,7 +155,7 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayBeatRun(seed, encodeBeatRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [11, 12, 13],
-    later: { pin: "beatPreRedesign", rev: 15, demos: true }, // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
+    later: { pin: "beatPreRedesign", rev: 16, demos: false }, // beatRev 16 since 22 Dec 2026 (was rev: 15, demos: true); // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15)
   },
   {
     type: "cross",
@@ -172,10 +176,21 @@ const CASES: Case[] = [
     replay: (seed, events, score, endTick, cps, rev, level) =>
       replayCrossRun(seed, encodeCrossRun({ seed, claimedScore: score, events: events as never, endTick, checkpoints: cps as never }), rev, level),
     older: [12, 13, 14],
+    later: { pin: "crossPreRedesign", rev: 19, demos: false }, // crossRev 19 since 26 Dec 2026 (was rev: 18); Changed under Joe's rule of 24 Dec 2026 (crossRev 18 is dealt, on its own rules; had no later stamp)
   },
 ];
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("-"));
+/**
+ * --part=k/n (24 Dec 2026): Spacewalk's 200 opening states are 800 full courses to generate (~4.5 min whole). Part 1 runs
+ * every check but those of the seeds it does not own; each other part starts only its own seeds' states, on every game.
+ * Together the n parts start exactly the 200 seeds a whole run does.
+ */
+const [PART, PARTS] = (process.argv.find((a) => a.startsWith("--part="))?.slice(7) ?? "1/1").split("/").map(Number) as [number, number];
+if (!(PARTS >= 1 && PART >= 1 && PART <= PARTS)) {
+  console.log(`FAIL: bad --part=${PART}/${PARTS}`);
+  process.exit(1);
+}
 for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type))) {
   const t0 = Date.now();
   const n0 = checks;
@@ -204,11 +219,13 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
     const runTicks = c.gameFor(c.rev).runTicks;
     let inside = 0;
     const starts = new Set<number>();
+    let begun = 0;
     for (let k = 1; k <= 200; k++) {
       const seed = k * 7919;
       const w = ocWindow(seed, runTicks);
       starts.add(w.from);
       if (w.to - w.from === OC_TICKS && w.from >= runTicks / 4 && w.to <= (runTicks * 65) / 100) inside++;
+      if (k % PARTS !== PART - 1) continue;
       for (const l of LEVELS) {
         const s = c.gameFor(c.rev, levelOf(l)).init(seed);
         if (JSON.stringify(s.oc) !== JSON.stringify(w) || s.ocExtra !== 0) {
@@ -216,9 +233,15 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
           break;
         }
       }
+      begun++;
     }
     ok(inside === 200, `${T}: 200 of 200 windows are 8 s, inside 25 %–65 % of the ${runTicks / 60} s run (${inside})`);
     ok(starts.size > 80, `${T}: the start moves with the seed (${starts.size} different starts over 200 seeds)`);
+    ok(begun === Math.floor((200 - (PART - 1)) / PARTS) + (PART > 1 ? 1 : 0), `${T}: ${begun} seeds' states started in part ${PART}/${PARTS}`);
+  }
+  if (PART > 1) {
+    console.log(`  ${T}: part ${PART}/${PARTS}'s opening states, ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
+    continue;
   }
 
   /* 3. The same play */
@@ -295,7 +318,9 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
 
   /* 6. The words */
   const help = PUZZLE_INSTRUCTIONS[c.type]!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
+  // The gameplay build (22 Dec 2026) takes Overcharge out of these games with their next stamp (crossRev 18): their help must not name it.
+  if (OVERCHARGE_GONE.has(c.type)) ok(!help.how.some((h) => /Overcharge/.test(h.action + h.detail)) && !/Overcharge/.test(help.score), `${T}: the help no longer names Overcharge`);
+  else ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly && /twice/.test(h.detail)), `${T}: the help says what Overcharge is`);
 
   console.log(`  ${T} ${c.field} ${c.rev}: ${checks - n0} checks, ${failures.length - f0} failed (${Date.now() - t0} ms)`);
 }

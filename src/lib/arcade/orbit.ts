@@ -111,13 +111,24 @@ export const ORBIT_REV_OC = 18;
  * checkpoints (they never had a button). Parts, lines and maxima are orbitRev 18's.
  */
 export const ORBIT_REV_CHASE = 19;
+/**
+ * orbitRev 20 (the race to the sun, 22 Dec 2026; docs/gameplay/games/orbit.md, orbitRace.ts): new rules, courses and
+ * scoring on the same state fields, so the older stamps' views draw it.
+ */
+export const ORBIT_REV_RACE = 20;
+/**
+ * orbitRev 21 (the bigger craft, 24 Dec 2026; docs/arcade-standard/orbit.md "orbitRev 21"): orbitRev 20's race with a body
+ * half as big again, on its own proved courses. Everything the body has to clear stands that much further off
+ * (orbitRace.ts raceGrow), so the same line is as safe as before. orbitRev 20 rounds play exactly as they did.
+ */
+export const ORBIT_REV_CRAFT = 21;
 /** orbitRev 16's body size, % of orbitRev 15's (the sun's too). */
 export const ORBIT_BIG_PCT = 140;
 /** orbitRev 16: the space kept between a body and its own orbit path: the rocket's radius (10 px) and 3 px. */
 export const ORBIT_BIG_AIR = 13 * FP;
 /** The expansion's features and view: orbitRev 12, its score-only successor 13, the fuel revision 14, grace 15, the bigger planets 16 and the lost flight 17 (display, layout). */
 export function orbitXpRev(rev: number | null | undefined): boolean {
-  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE;
+  return rev === ORBIT_REV_XP || rev === ORBIT_REV_STD || rev === ORBIT_REV_FUEL || rev === ORBIT_REV_GRACE || rev === ORBIT_REV_BIG || rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC || rev === ORBIT_REV_CHASE || rev === ORBIT_REV_RACE || rev === ORBIT_REV_CRAFT;
 }
 const FLIGHT_MAX = 150;
 export const ORBIT_FLIGHT_MAX = FLIGHT_MAX;
@@ -254,19 +265,21 @@ export function orbitSweepSteps(x0: number, y0: number, x1: number, y1: number):
  * belt test itself is unchanged; orbitRev 7 also uses the index to order a
  * belt against a black hole on the same tick.
  */
-export function orbitFlightBeltK(p: Planet, x0: number, y0: number, x1: number, y1: number, tick: number): number {
-  const start = orbitBeltStart(p, tick);
-  if (start < 0) return -1;
+export function orbitFlightBeltK(p: Planet, x0: number, y0: number, x1: number, y1: number, tick: number, body: number = ORBIT_ROCKET_DIAMETER / 2, cut = 0): number {
+  const from = orbitBeltStart(p, tick);
+  if (from < 0) return -1;
+  // orbitRev 21: a bigger body on a belt shorter at each end (`cut`, an angle), so the way past it is as wide as it was.
+  const start = (from + cut) & 65535, span = HAZARD_SPAN - 2 * cut;
   const radius = orbitBeltRadius(p);
-  const pad = ORBIT_ROCKET_DIAMETER / 2 + ORBIT_BELT_HALF_WIDTH + FP / 2;
+  const pad = body + ORBIT_BELT_HALF_WIDTH + FP / 2;
   const steps = Math.max(1, Math.trunc((Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) + FP - 1) / FP));
-  const first = orbitBeltOffset(p, start), last = orbitBeltOffset(p, (start + HAZARD_SPAN) & 65535);
+  const first = orbitBeltOffset(p, start), last = orbitBeltOffset(p, (start + span) & 65535);
   for (let k = 0; k <= steps; k++) {
     const dx = x0 + Math.trunc((x1 - x0) * k / steps) - p.x;
     const dy = y0 + Math.trunc((y1 - y0) * k / steps) - p.y;
     const d2 = dx * dx + dy * dy;
     if (d2 < (radius - pad) ** 2 || d2 > (radius + pad) ** 2) continue;
-    if (((iatan2(dy, dx) - start) & 65535) < HAZARD_SPAN) return k;
+    if (((iatan2(dy, dx) - start) & 65535) < span) return k;
     if ((dx - first.u) ** 2 + (dy - first.v) ** 2 <= pad * pad ||
         (dx - last.u) ** 2 + (dy - last.v) ** 2 <= pad * pad) return k;
   }
@@ -840,6 +853,9 @@ export function orbitCheckpoint(state: OrbitState): OrbitCheckpoint {
   // orbitRev 19 (no SET CHECKPOINT): its marker, last (earlier states never carry `noCp`).
   const nocp = state as { noCp?: number };
   if (nocp.noCp) values.push(nocp.noCp);
+  // orbitRev 20 (the race to the sun): the catch, the charge and the slips, last (earlier states never carry `race`).
+  const race = (state as { race?: { charge: number; depth: number; crashes: number; misses: number; skips: number } }).race;
+  if (race) values.push(race.charge, race.depth, race.crashes, race.misses, race.skips, (state as { hold?: number }).hold ?? 0);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;

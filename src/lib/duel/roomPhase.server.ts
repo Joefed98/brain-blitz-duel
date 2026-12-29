@@ -17,6 +17,7 @@ import {
 } from "@/lib/data/rooms.server";
 
 import { gameIndexOf, recordRoomEvent } from "./betaRecord.server";
+import { dbError, orThrow } from "./dbError";
 import { recordEvents } from "@/lib/data/events.server";
 import { canFinishNow, continueMark, forfeitOutcome, type ContinuePhase } from "./roomFlow";
 import { totalScore } from "./scoring";
@@ -46,7 +47,8 @@ export async function setPhase(
   to: DuelPhase,
 ): Promise<string | null> {
   const at = nowIso();
-  const { data } = await movePhase(client, roomId, round, from, to, at);
+  // A failed move is said as one: null means another call moved the room, never that this one couldn't.
+  const data = orThrow(await movePhase(client, roomId, round, from, to, at), `phase ${from} to ${to}`);
   return Array.isArray(data) && data.length > 0 ? at : null;
 }
 
@@ -85,7 +87,7 @@ export async function leaveBetweenRoundScreen(
   if (room.phase !== "standings") return;
 
   if (lastRound) {
-    const { data: ended } = await finishFromStandings(client, room.id, round);
+    const ended = orThrow(await finishFromStandings(client, room.id, round), "finish from standings");
     // Older rooms end on the last round's standings.
     if (Array.isArray(ended) && ended.length > 0)
       await recordRoomEvent(client, {
@@ -105,7 +107,7 @@ export async function leaveBetweenRoundScreen(
     const { formatStepFromStandings } = await import("./roomFormats/extras.server");
     if (await formatStepFromStandings(client, room.id, round, startedAt)) return;
   }
-  await startNextRound(client, room.id, round, startedAt);
+  orThrow(await startNextRound(client, room.id, round, startedAt), "next round");
 }
 
 /** Stores a player's Continue tap; the mark only ever rises. */
@@ -116,7 +118,7 @@ export async function recordContinue(
   phase: ContinuePhase,
 ): Promise<void> {
   const mark = continueMark(round, phase);
-  await markContinued(client, playerId, mark, nowIso());
+  orThrow(await markContinued(client, playerId, mark, nowIso()), "continue");
 }
 
 /**
@@ -153,10 +155,10 @@ export async function finishGame(
   if (!canFinishNow(players, userId, now))
     return { ok: false, message: "Other players are still here." };
 
-  const { data: claimed } = await claimFinishNow(client, room.id, room.current_round, room.phase);
+  const claimed = orThrow(await claimFinishNow(client, room.id, room.current_round, room.phase), "finish now");
   if (!claimed) return { ok: true, finished: false };
   for (const gone of players.filter((p) => p.user_id !== userId && p.status !== "left"))
-    await setPlayerStatus(client, gone.id, "left");
+    await markGone(client, gone.id);
   await recordRoomEvent(client, {
     duel_id: room.id,
     game_index: gameIndexOf(room),
@@ -166,6 +168,18 @@ export async function finishGame(
   });
   recordEvents({ event: "room_finished", mode: "room", roomId: room.id, props: { reason: "finish_now", game_index: gameIndexOf(room) } });
   return { ok: true, finished: true };
+}
+
+/**
+ * Stores a player as left once Finish now has ended the game: those marks are what make it the stayer's win
+ * (roomFlow.forfeitOutcome), and the claim above can't be made twice, so a refused write is tried again here.
+ */
+async function markGone(client: Db, playerId: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const { error } = await setPlayerStatus(client, playerId, "left");
+    if (!error) return;
+    if (attempt === 3) throw dbError(error, "finish now: left player");
+  }
 }
 
 /** What a forfeited game's history entry must say, read before the room resets. */
@@ -193,6 +207,11 @@ export function forfeitRecord(
   };
 }
 
+/** The keys of a history entry a forfeit sets: the player who stayed, their score and who had gone. */
+export function forfeitEntry(record: ForfeitRecord): Pick<TournamentEntry, "winner" | "score" | "forfeit" | "forfeited_by"> {
+  return { winner: record.winner, score: record.score, forfeit: true, forfeited_by: record.forfeitedBy };
+}
+
 /**
  * Play again's reset (the restart_duel_room RPC) appends this game's history
  * entry with the points leader as winner. For a forfeited game that entry is
@@ -211,10 +230,7 @@ export async function recordForfeitInHistory(
   if (history.length !== record.historyIndex + 1) return false;
   const entry: TournamentEntry = {
     ...history[record.historyIndex]!,
-    winner: record.winner,
-    score: record.score,
-    forfeit: true,
-    forfeited_by: record.forfeitedBy,
+    ...forfeitEntry(record),
   };
   const { data: written } = await writeRoomHistory(client, roomId, [
     ...history.slice(0, record.historyIndex),

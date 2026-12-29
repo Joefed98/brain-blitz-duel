@@ -72,7 +72,7 @@ const CY = uid(3);
   check(ticks.length === 2 && /Finished/.test(ticks[0]!) && ticks[1] === "No answer", `a held rival who finished reads Finished, one who didn't No answer (${JSON.stringify(ticks)})`);
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
   check(/const finishedSlots = new Set\(players\.filter\(\(p\) => p\.submitted_round === round\)/.test(route) && /<ScoresAreIn [^>]*finished=\{finishedSlots\}/.test(route), "the room passes who finished (submitted_round) to Scores are in");
-  check(/const finalHeld = duel\.status === "in_progress" && phase === "result" && round >= \(duel\.round_count \?\? TOTAL_ROUNDS\)/.test(route) && /finalHeld \? standings\(roomPlayers, results, round - 1/.test(route), "the computer's room panel keeps the standings after the round before until the winner reveal");
+  check(/const finalHeld = duel\.status === "in_progress" && phase === "result" && round >= \(duel\.round_count \?\? TOTAL_ROUNDS\)/.test(route) && /finalHeld\s*\? standings\(shownPlayers, shownResults, round - 1/.test(route), "the computer's room panel keeps the standings after the round before until the winner reveal");
 }
 
 await withRoomHarness(t, "final-hold-check", [ALI, BO, CY], async (h) => {

@@ -11,6 +11,7 @@ import { gunzipSync } from "node:zlib";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
+import { pinSpeedPreAgreed } from "../src/lib/duel/speedGameplay";
 import { encodeTapTimes, replayFlash } from "../src/lib/duel/tapLog";
 import { ASCEND_LAYOUT_REV, ASCEND_V1_REF, FLASH_V9_GOLD_LIKE, FLASH_V9_NORMAL, FLASH_V9_PLAIN, TAP_REV_FLASH_GALLERY, ascendLayoutClear, ascendMinPx, ascendRefDistance, pinSpeedPreRedesign } from "../src/lib/duel/speedRedesign";
 import { encodeNumberTaps } from "../src/lib/duel/tapLog";
@@ -52,6 +53,8 @@ import { playBonk } from "./d3-speed-players";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { clayCamera, clayScreenAt } from "../src/lib/three/games/clayshoot3d";
 
+// This check proves the Speed redesign's stamps (14 Dec 2026); the agreed gameplay's (22 Dec 2026) have their own checks.
+pinSpeedPreAgreed(true);
 let checks = 0;
 const failures: string[] = [];
 function ok(cond: unknown, label: string) {

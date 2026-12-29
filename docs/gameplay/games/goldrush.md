@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Start at the surface depot. Dig through soil, leave permanent faster tunnels, collect deeper valuables and return physically to auto-bank and repair. **Trial** 90 seconds. No fuel, enemies, fog, inventory limits, weight, random hazards, depth multipliers or chamber buttons.
 
+**Agreed** · 23 December 2026 · **The hero** is a digger with a spiral drill, not a person.
+
 ## Cut
 
 **Agreed** · No reward for digging or surviving.
@@ -26,17 +28,29 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Choose when to return. A deeper haul puts more unbanked treasure at risk.
 
+**Agreed** · 23 December 2026 · **The deep dig** (`goldrushRev` 3). How deep to go is the main decision. The numbers below are the starting point; Joe tunes them on his phone play, the value in the top half first. On Easy the bottom may always pay best. If Normal needs a harder choice of depth, slower digging in the bottom layer (40 ticks now) is the first thing to try.
+
+| | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Rows | 60 | 80 | 90 | 100 |
+| Loose finds worth 2 / 6 / 15 / 30 | 7 / 7 / 6 / 4 | 7 / 7 / 6 / 4 | 7 / 7 / 6 / 3 | 7 / 7 / 6 / 3 |
+| Walled pockets, two finds worth 30 each (double walled) | 1 (0) | 2 (0) | 3 (1) | 3 (1) |
+| Value in the top half | 56 | 56 | 56 | 56 |
+
+- Finds are kept apart; only a pocket holds two together.
+- Four layers of ground, a quarter of the depth each. A tile takes 12, 18, 28 and 40 ticks to dig, top to bottom (60 ticks a second). Driving a tunnel takes 6 at every depth. Time is the cost of depth: there is no fuel.
+
 ## Add
 
 **Agreed** · **Physics.** Limited TNT at the current tile, **Trial** three-second fuse and visible radius. Chain nearby charges and release unsupported rocks. Soil and breakable rock go, bedrock, gems and supply crates survive. Falling gems retain value and can stack, be collected on contact or be covered by rocks.
 
 ## Controls
 
-**Agreed** · Four-way left D-pad, tap one tile or hold for continuous movement and auto-dig. Release to stop after the current tile. Queue turns. Tap the right-thumb TNT button once to place a charge. Hold emergency recovery **Trial** two seconds. Desktop arrows or WASD, Space and R.
+**Agreed** · 22–23 December 2026 · Swipe. A flick anywhere digs one tile in that direction. Flick and hold keeps digging that way until released or blocked. A flick during a move is the queued turn. The TNT button is bottom right, a dot for each charge: tap once to place one. The small recover button is bottom left: hold it **Trial** two seconds. A four-way pad stays as a choice in Settings, off by default, until Joe has played it. Desktop arrows or WASD, Space and R.
 
 ## Levels
 
-**Agreed** · **Difficulty and feedback.** Easy gives open routes and abundant TNT. Normal adds branching and unstable formations. Hard asks players to plan around chain reactions. Expert links hazards with scarce TNT. Show banked score, carried value and depth. **Trial** Try gem values of 1/3/5/10. Test shallow routes and deliberate recovery shortcuts. No excavation, TNT or survival bonuses.
+**Agreed** · **Difficulty and feedback.** Easy gives open routes and abundant TNT. Normal adds branching and unstable formations. Hard asks players to plan around chain reactions. Expert links hazards with scarce TNT. Show banked score, carried value and depth. **Agreed** · 23 December 2026 · Gem values are 2/6/15/30. Depth reads at a glance: "Depth 43 of 80", each layer visibly different earth, and a slim gauge at the side marks the layers and the digger, never where finds are. **Trial** Test shallow routes and deliberate recovery shortcuts. No excavation, TNT or survival bonuses.
 
 ## Scoring
 

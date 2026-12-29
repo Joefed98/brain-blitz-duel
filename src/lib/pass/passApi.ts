@@ -12,10 +12,11 @@ import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
 import { checkOverride } from "@/lib/checkOverride";
+import { notePaidOut } from "@/lib/identity/paidOut";
 
 import type { RoundResultRow } from "@/lib/duel/types";
 
-import type { PassActionResult, PassClosed, PassView } from "./types";
+import type { PassActionResult, PassClosed, PassSeasonRef, PassView } from "./types";
 
 const PASS_KEY = "duelz-pass:v1";
 
@@ -132,18 +133,41 @@ export function usePass(ask: boolean = true): PhonePass {
   return currentFor === userId ? state : { state: "none" };
 }
 
-export async function claimReward(track: "free" | "premium", level: number): Promise<PassActionResult> {
-  const { claimPassRewardFn } = await import("./pass.functions");
-  const out = (await claimPassRewardFn({ data: { track, level } })) as PassActionResult;
-  if (out.ok) showView(out.view);
+/**
+ * A claim or the premium track paid out (coins, an item): the shared balance and the owned items are read again. The answer
+ * is put in place of the shared pass, unless it is an `earlier` season's (only the pass screen shows that one).
+ */
+function paidOut(out: PassActionResult, earlier = false): PassActionResult {
+  if (out.ok) {
+    if (!earlier) showView(out.view);
+    notePaidOut();
+  }
   return out;
+}
+
+/**
+ * Claims a reward in the season on the screen. The answer is that season's pass: put in place of the shared one only when
+ * it is the season shown now (`earlier`: a season before it, still open for claiming, which only the pass screen shows).
+ */
+export async function claimReward(track: "free" | "premium", level: number, season: PassSeasonRef, earlier = false): Promise<PassActionResult> {
+  const { claimPassRewardFn } = await import("./pass.functions");
+  return paidOut((await claimPassRewardFn({ data: { track, level, season } })) as PassActionResult, earlier);
+}
+
+/** An earlier season's pass, while it can still be claimed in (null: closed since, or not reached). */
+export async function earlierPass(season: PassSeasonRef): Promise<PassView | null> {
+  try {
+    const { earlierPassFn } = await import("./pass.functions");
+    const answer = (await earlierPassFn({ data: { season } })) as PassView | PassClosed;
+    return answer.open ? answer : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function testPremium(): Promise<PassActionResult> {
   const { testPremiumFn } = await import("./pass.functions");
-  const out = (await testPremiumFn()) as PassActionResult;
-  if (out.ok) showView(out.view);
-  return out;
+  return paidOut((await testPremiumFn()) as PassActionResult);
 }
 
 export async function markLevelSeen(level: number): Promise<void> {
@@ -157,12 +181,23 @@ export async function markLevelSeen(level: number): Promise<void> {
   }
 }
 
-/** The Joules this account earned from `sinceMs` on (null: no pass, or not asked). */
-export async function joulesSince(sinceMs: number, playerNumber: number | null): Promise<number | null> {
+/** Taken off a device time moved to the server's clock (ms): a clock sample's error is up to half its round trip. */
+const CLOCK_SLACK_MS = 1_000;
+
+/** The Joules this account earned from `sinceMs` on (null: no pass, or not asked). `deviceClock`:
+ *  `sinceMs` is this device's time, moved to the server's before it is sent. */
+export async function joulesSince(sinceMs: number, playerNumber: number | null, deviceClock = false): Promise<number | null> {
   if (typeof window === "undefined" || automationBlocked() || !cachedPass(playerNumber)) return null;
   try {
+    let from = sinceMs;
+    if (deviceClock) {
+      // The server compares it with its own times, and a phone's clock can be minutes out (the slack: the measure's error).
+      const { clockOffsetMs, initServerClock } = await import("@/lib/duel/clock");
+      await initServerClock();
+      from += clockOffsetMs() - CLOCK_SLACK_MS;
+    }
     const { passJoulesSinceFn } = await import("./pass.functions");
-    const out = (await passJoulesSinceFn({ data: { sinceMs } })) as { joules: number } | null;
+    const out = (await passJoulesSinceFn({ data: { sinceMs: from } })) as { joules: number } | null;
     return out ? out.joules : null;
   } catch {
     return null;

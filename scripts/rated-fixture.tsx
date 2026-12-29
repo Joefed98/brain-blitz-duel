@@ -4,17 +4,20 @@
  * (PhoneShell skin "profile", `.rt-page`), from real W3a tier views (tierFor, tierLadder). The longest names on purpose
  * (16-character usernames, the longest title), so a line that would wrap or be cut shows here.
  */
-import type { JSX } from "react";
+import { useEffect, useMemo, useRef, useState, type JSX } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
+import { FoundMoment } from "@/components/moments/stage/moments";
+import { foundLine, ratedSeat } from "@/lib/rated/momentSeat";
 import { RatedHomeView } from "@/components/rated/RatedHome";
 import { DropoutBanner } from "@/components/duel/DropoutBanner";
-import { MatchResult, PlacementReveal, Searching, VsScreen } from "@/components/rated/RatedMatchScreens";
+import { MatchResult, PlacementReveal, SearchFailed, Searching, VsScreen } from "@/components/rated/RatedMatchScreens";
 import { RatedFrameScore } from "@/components/rated/RatedFrameScore";
 import { TierLadder } from "@/components/rated/TierLadder";
 import { ProfileRating } from "@/components/rated/ProfileRating";
 import type { RatedMatch, RatedPlayer, RatedResult, RatedStatus } from "@/lib/rated/backend";
 import { tierMove, type RankView } from "@/lib/rated/tierDisplay";
+import { bandFor } from "@/lib/rated/matchmaking";
 import { tierFor, tierLadder } from "@/lib/rated/tiers";
 import { ABORT_WAIT_LINE, abortLine, graceLine } from "@/lib/rated/rules";
 import { EmptyState } from "@/design/components";
@@ -26,8 +29,12 @@ export type RatedScreenKey =
   | "home"
   | "home-placement"
   | "searching"
+  // The signed "Opponent found" (24 Dec 2026).
+  | "found"
   | "vs-live"
   | "vs-recorded"
+  // Rooms and lobby build (24 Dec 2026): two bright card arts and a first meeting, as in the mockup.
+  | "vs-art"
   | "header"
   | "result-won"
   | "result-lost"
@@ -53,15 +60,25 @@ export type RatedScreenKey =
   | "result-promoted"
   | "result-division-up"
   | "result-demoted"
-  | "result-grace-last";
+  | "result-grace-last"
+  // The rated audit (24 Dec 2026): no recorded run to play while searching, and a match the ratings engine refused.
+  | "searching-no-recorded"
+  | "result-not-rated"
+  // The radar (25 Dec 2026): a search played through (window.__harnessRadar), and one the server couldn't finish.
+  | "radar"
+  | "radar-failed"
+  // A search that found nobody (27 Dec 2026).
+  | "radar-nobody";
 
 const rankAt = (r: number): RankView => ({ ...tierFor(r, null), rating: r });
 const LOOK = { cardArt: "card-art.joulz-navy", frame: "frame.plain", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } };
+/** The cosmetics audit (24 Dec 2026): dressed looks for the two players (window.__harnessRatedLooks); the plain look when unset. */
+const DRESSED = (globalThis as unknown as { __harnessRatedLooks?: { me: RatedPlayer["look"]; them: RatedPlayer["look"] } }).__harnessRatedLooks;
 const ME: RatedPlayer = {
   userId: "u-5",
   username: "TheInventor_2026",
   playerNumber: 42,
-  look: LOOK,
+  look: DRESSED?.me ?? LOOK,
   title: "Founding Player",
   badges: ["founding-player"],
   rank: rankAt(1278),
@@ -72,7 +89,7 @@ const SAM: RatedPlayer = {
   userId: "u-7",
   username: "Sam_Speedrunner1",
   playerNumber: 7,
-  look: { ...LOOK, avatar: { id: "captain-joulz", colour: 1, gem: null } },
+  look: DRESSED?.them ?? { ...LOOK, avatar: { id: "captain-joulz", colour: 1, gem: null } },
   title: "Arena Champion",
   badges: [],
   rank: rankAt(1296),
@@ -165,12 +182,107 @@ const SEATS: SeatView[] = [
 const SEAT_IDS = SEATS.map((x) => x.seatId);
 const MULTI_GAMES: GameScore[][] = [SEAT_IDS.map((seatId, i) => ({ seatId, score: 200 - i * 20 })), SEAT_IDS.map((seatId, i) => ({ seatId, score: i * 20 }))];
 
+/** So long from now that the moment stands at its start; a screen entry moves the clock into it. */
+const FOUND_AT = Date.now() + 60_000;
+
+/** The signed search sheets' two players (docs/design/daily-card-search/README.md). */
+const SHEET_ME: RatedPlayer = {
+  ...ME,
+  username: "TheInventor_2026",
+  title: "Founding Player",
+  badges: ["hot-streak", "comeback-kid"],
+  look: { cardArt: "card-art.neon-skyline", frame: "frame.gold", nameColour: null, avatar: { id: "captain-joulz", colour: 4, gem: null } },
+  rank: rankAt(1482),
+};
+const SHEET_THEM: RatedPlayer = {
+  ...SAM,
+  username: "Marlowe",
+  badges: ["century"],
+  look: { cardArt: "card-art.galaxy", frame: "frame.diamond", nameColour: null, avatar: { id: "flightpath", colour: 16, gem: null } },
+  rank: rankAt(1559),
+};
+export interface HarnessRadar {
+  /** Where the search starts from (ms). */
+  from?: number;
+  /** When the opponent lights up (ms into the search); never, when absent. */
+  foundAt?: number;
+  /** What the server matched: a live player, a recorded run, or a placement match. */
+  as?: "live" | "recorded" | "placement";
+  /** Your rating is not set yet (placement). */
+  unplaced?: boolean;
+  /** Waits for window.__radarGo, so a shot can start the clock itself. */
+  hold?: boolean;
+  /** The found moment starts this long after the page (theme-check holds the clock inside it). */
+  farFound?: boolean;
+}
+/** A search as the server would answer it, a poll a second: its own range rule, a recorded run from 8 s or none. */
+function RadarFixture() {
+  const opts = (window as unknown as { __harnessRadar?: HarnessRadar }).__harnessRadar ?? {};
+  const [, wake] = useState(0);
+  const start = useRef<number | null>(null);
+  const go = !opts.hold || !!(window as unknown as { __radarGo?: boolean }).__radarGo;
+  if (go) start.current ??= Date.now() - (opts.from ?? 0);
+  useEffect(() => {
+    const id = window.setInterval(() => wake((n) => n + 1), opts.hold ? 40 : 250);
+    return () => window.clearInterval(id);
+  }, [opts.hold]);
+  const elapsed = start.current === null ? 0 : Date.now() - start.current;
+  // The server answers no more once it has made the match.
+  const second = Math.floor((opts.foundAt === undefined ? elapsed : Math.min(elapsed, opts.foundAt - 1)) / 1000);
+  const progress = useMemo(() => ({ elapsedMs: second * 1000, range: bandFor(second * 1000), recordedAfterMs: 8000, noRecorded: second >= 8 }), [second]);
+  const heard = opts.farFound || (opts.foundAt !== undefined && elapsed >= opts.foundAt - 1_000);
+  const landing = useMemo(() => {
+    if (!heard || start.current === null) return null;
+    const me = opts.unplaced ? { ...SHEET_ME, rank: null } : SHEET_ME;
+    const match: RatedMatch = {
+      ...MATCH,
+      me,
+      them: SHEET_THEM,
+      headToHead: { won: 0, lost: 0, drawn: 0 },
+      stakes: { win: 8, loss: -7 },
+      ...(opts.as === "recorded" ? { source: { kind: "recorded" as const, label: "Recorded run · 2 h ago" }, headToHead: null } : {}),
+      ...(opts.as === "placement" ? { placement: 4, stakes: null } : {}),
+    };
+    return { match, startedAt: opts.farFound ? FOUND_AT : start.current + opts.foundAt!, ms: 1_500 };
+  }, [heard, opts]);
+  if (start.current === null) return <i hidden data-radar-ready />;
+  return (
+    <>
+      <Searching me={opts.unplaced ? { ...SHEET_ME, rank: null } : SHEET_ME} pickText="Mixed, Best of 3" progress={progress} landing={landing} onCancel={noop} />
+      {opts.farFound ? <i hidden data-found-from={FOUND_AT} /> : null}
+    </>
+  );
+}
+
 const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
   home: () => <RatedHomeView status={PLACED} />,
   "home-placement": () => <RatedHomeView status={PLACING} />,
   searching: () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />,
+  "searching-no-recorded": () => <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 12_000, range: 80, recordedAfterMs: 8000, noRecorded: true }} onCancel={noop} />,
+  radar: () => <RadarFixture />,
+  "radar-failed": () => <SearchFailed me={SHEET_ME} message="Couldn’t find a match. Try again." onRetry={noop} onHome={noop} />,
+  "radar-nobody": () => <SearchFailed me={SHEET_ME} message="Nobody your level is searching at the moment." onRetry={noop} onHome={noop} nobody={{ onDaily: noop, onPractice: noop }} />,
+  found: () => (
+    <>
+      <Searching me={ME} pickText="Mixed, best of 3" progress={{ elapsedMs: 4000, range: 60, recordedAfterMs: 8000 }} onCancel={noop} />
+      <FoundMoment startedAt={FOUND_AT} rematch={false} me={ratedSeat(1, ME)} them={ratedSeat(2, SAM)} line={foundLine(MATCH)} />
+      <i hidden data-found-from={FOUND_AT} />
+    </>
+  ),
   "vs-live": () => <VsScreen match={{ ...MATCH, stakes: { win: 8, loss: -8 } }} nowMs={Date.now()} />,
   "vs-recorded": () => <VsScreen match={{ ...MATCH, headToHead: null, source: { kind: "recorded", label: "Recorded run · 2 h ago" } }} nowMs={Date.now()} />,
+  "vs-art": () => (
+    <VsScreen
+      match={{
+        ...MATCH,
+        headToHead: { won: 0, lost: 0, drawn: 0 },
+        stakes: { win: 8, loss: -8 },
+        me: { ...ME, username: "Maya", badges: [], look: { ...LOOK, cardArt: "card-art.neon-skyline", frame: "frame.neon-circuit", avatar: { id: "hover", colour: 23, gem: null } } },
+        them: { ...SAM, username: "AlexandriaRiver1", look: { ...LOOK, cardArt: "card-art.galaxy", frame: "frame.plain", avatar: { id: "flightpath", colour: 16, gem: null } } },
+      }}
+      nowMs={Date.now()}
+    />
+  ),
   header: () => (
     <div className="game-frame-header" style={{ display: "flex", flexDirection: "column", gap: 24, padding: 20 }}>
       <RatedFrameScore me={{ look: LOOK }} them={{ name: SAM.username, look: SAM.look }} myScore={96} theirScore={88} leftMs={30_000} limitMs={60_000} />
@@ -198,6 +310,7 @@ const SCREENS: Record<RatedScreenKey, () => JSX.Element> = {
       match: { ...MATCH, placement: 4 },
     }),
   "result-frozen": () => result({ ...RESULT, rating: null, frozen: "same_opponent_today", moved: [], friend: false }),
+  "result-not-rated": () => result({ ...RESULT, rating: null, frozen: "not_rated", moved: [], friend: false }),
   reveal: () => (
     <PlacementReveal
       reveal={{ rank: rankAt(1214), betterThan: 62, puzzles: { rating: 1236, matches: 3 }, arcade: { rating: 1180, matches: 2 }, won: 4, lost: 1 }}
@@ -370,7 +483,7 @@ export function RatedHarnessScreen(): JSX.Element {
   const key = (window as unknown as { __harnessRated?: { screen?: RatedScreenKey } }).__harnessRated?.screen ?? "home";
   const Screen = SCREENS[key] ?? SCREENS.home;
   return (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results={key.startsWith("vs-")}>
       <div className="rt-page" data-rated-harness={key}>
         <Screen />
       </div>

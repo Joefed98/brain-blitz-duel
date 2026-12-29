@@ -19,8 +19,10 @@ import { FLOW_EASY_BANK } from "./flowEasyBank.server";
 import { FLOW_EXPERT_BANK } from "./flowExpertBank.server";
 import { FLOW_HARD_BANK } from "./flowHardBank.server";
 import { solveFlowLikeAPerson } from "./flowHuman.server";
-import { withSeededRandom } from "./random";
-import { FLOW_TIME_MS, type FlowPuzzleData } from "./types";
+import { FLOW_LANE_BANK } from "./flowLaneBank.server";
+import { randInt, withSeededRandom } from "./random";
+import { saltSeed, seededRng } from "./seededRng";
+import { FLOW_TIME_MS, type FlowOneWay, type FlowPair, type FlowPuzzleData } from "./types";
 
 export type FlowLevel = Exclude<Level, "normal">;
 export const FLOW_LEVELS: readonly FlowLevel[] = ["easy", "hard", "expert"];
@@ -140,4 +142,30 @@ export function drawFlowLevel(level: FlowLevel, seed: number | undefined, avoid?
     }
   }
   return withClock(JSON.parse(JSON.stringify(chosen)) as FlowPuzzleData, level);
+}
+
+/** One entry of flowRev 5's bank as a puzzle's own fields. */
+export function readLaneBoard(entry: string): Pick<FlowPuzzleData, "pairs" | "walls" | "bridges" | "oneways" | "solution"> {
+  const [pairs, walls, bridges, oneways, lines] = entry.split("|") as [string, string, string, string, string];
+  const nums = (s: string, by: string) => (s ? s.split(by).map(Number) : []);
+  return {
+    pairs: pairs.split(",").map((p) => {
+      const [colour, ends] = p.split(":") as [FlowPair["colour"], string];
+      const [a, b] = nums(ends, "-");
+      return { colour, a: a!, b: b! };
+    }),
+    walls: nums(walls, ","),
+    bridges: nums(bridges, ","),
+    oneways: oneways.split(",").map((o) => ({ cell: Number(o.slice(0, -1)), dir: o.slice(-1) as FlowOneWay["dir"] })),
+    solution: lines.split(",").map((l) => nums(l, ".")),
+  };
+}
+
+/** flowRev 5 (22 Dec 2026): Normal, Hard and Expert from the contested-lane bank by the deal's seed; Easy keeps its board. */
+export function dealFlowLanes(puzzle: FlowPuzzleData, levelName: string | undefined, bankSeed: number | undefined): FlowPuzzleData {
+  if (levelName === "easy") return { ...puzzle, flowRev: 5 };
+  const level = levelName === "hard" || levelName === "expert" ? levelName : "normal";
+  const bank = FLOW_LANE_BANK[level];
+  const at = bankSeed === undefined ? randInt(0, bank.length - 1) : seededRng(saltSeed(bankSeed, `flow-lanes:${level}`)).below(bank.length);
+  return { ...puzzle, ...readLaneBoard(bank[at]!), flowRev: 5 };
 }

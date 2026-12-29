@@ -1,4 +1,158 @@
-# Pinball on the arcade scoring standard (pinRev 6, 29 Oct 2026)
+# Pinball on the arcade scoring standard (`pinRev 6`, 29 Oct 2026; `pinRev 11` and `pinRev 12`, 22 Dec 2026; `pinRev 13`, 23 Dec 2026)
+
+## pinRev 13 (the plunger, 23 Dec 2026)
+
+Every level deals **`pinRev 13`** (`PIN_REV_PLUNGER`): pinRev 12's table, physics, levels, rules and parts, launched by a plunger
+that is pulled down and let go, not by a press on a moving meter. `pinballPrePlunger` deals pinRev 12, which keeps the meter.
+
+**Why not 12.** The taller table already has its own proved deal, stored runs and approved check lines at `pinRev 12`, so the
+plunger takes the next number and leaves them alone.
+
+**The pull.** While a ball waits, a thumb anywhere on the table pulls the plunger down as it goes down.
+
+- Only the distance counts. The first 10 table px do nothing (`PLUNGER_CANCEL_PX`); the next 100 are the full pull
+  (`PLUNGER_PULL_PX`), 20 for each letter: a short pull drops the ball into Z, a full one into J. Holding still changes nothing.
+- Letting go launches. Back inside the first 10 px it does not, and neither does a touch the phone takes away.
+- **Nothing launches by itself.** The ball waits as long as it is left, and the 90 seconds run on.
+- While a ball waits the flippers stay down. A thumb still down from flipping has to lift before it can pull.
+- Keys: down and up move the pull a letter at a time; a flipper key then names its ramp and launches as it lifts.
+
+**The call.** The half of the table the first thumb lands on names that ramp, wherever it goes after. A thumb on each half names
+neither. After a lock or a ball save the sequence that was running goes on, so the landing names nothing. Naming is one input with
+the launch, so the first flips after it can no longer cancel the call as pinRev 11's second press within 0.1 s could.
+
+**On screen, with no words.** As the thumb lands, before any pull, its half of the table glows softly and its ramp's lamp lights;
+until then both lamps blink. The meter reads the way the plunger goes, Z at the top and J at the bottom, with a line at the pull now.
+An idle plunger dips twice every 3 seconds. That twitch and the glow are drawn from the state and write nothing to it: the ball the
+simulation holds stays still. With reduced motion the spring lights up instead of moving.
+
+**Trial** numbers are all in `src/lib/arcade/pinballPlungerTuning.ts`. The pull length, the cancel distance, the twitch and the glow
+live on the phone only, so they can be tuned with no new stamp. How far the waiting ball sinks (14 px) is part of the stamp.
+
+**The replay.** One event a tick (`PIN_INPUT_PLUNGER`): the pull (0, or its power + 1), the halves the thumbs landed on, and whether
+it was let go. The server launches from those, and a replay shows the plunger moving.
+
+**The proof** (`scripts/pinball13-deal.ts`, `pinball13-check`). Rooms deal 60 seeds a level. On each, the
+proof's player (250 ms to answer, 150 ms between a thumb's presses, at least 250 ms for a full pull) scores exactly 200 through the
+server's replay, in 88.4 / 87.5 / 88.1 / 85.6 seconds at most (Easy to Expert). Seeds on which the search found no such run are left out
+of the deal (10 of 70 on Expert, none on the other levels). The check also flies every power of the old meter's as pinRev 12 does,
+tick for tick, proves that an untouched ball waits for the whole run, replays pinRev 1 to 11 as recorded and pinRev 12's 240 proof
+runs at 200, and holds the drawing to changing no state.
+
+**To watch when it is played.** The meter no longer moves, so a skill shot tests distance and not timing, and is easier. If it is too
+easy, the pull length is the number to change.
+
+The intro demo needs a pinRev 13 recording.
+
+## pinRev 12 (the taller table, 22 Dec 2026)
+
+Every level dealt **`pinRev 12`** (`PIN_REV_TALL`): pinRev 11's game, rules, parts and Trial numbers on a taller table.
+Nothing about the ball, gravity, the flippers, the plunger or the scoring changes; only positions do. `pinballPreTall` deals
+pinRev 11, which keeps its own table.
+
+**The size.** The play box on a 390 × 844 phone is 390 × 776: the screen less the 52 px game header (the signed one of 18
+December) and the 16 px at the foot. That is shorter than the 780 asked for, so the table is **390 × 776** and is drawn there at its own size, edge to edge.
+
+| Stamp | Table | Drawn on a 390 × 844 phone |
+| --- | --- | --- |
+| pinRev 1 to 3 | 390 × 700 | whole, at one scale |
+| pinRev 4 to 9 | 390 × 820 | whole, at one scale |
+| pinRev 10, 11 | 390 × 820 | full width, squashed to 776 px; two rows of counts over the top 56 px |
+| pinRev 12 | 390 × 776 | full width, not squashed; nothing over the top |
+
+On a computer the top 20 px used to be cut off (`src/lib/gameFrame/hudBands.ts`), where the counts sat. Nothing is cut from this table.
+The check lines Joe approved for it are in [pinball-rev12-check-lines.md](pinball-rev12-check-lines.md).
+
+So 776 is a smaller number than 820 and the playfield is still longer: pinRev 11 left the top of its table to the counts and
+more of its foot empty.
+
+| Distance | pinRev 11, table px | pinRev 11, drawn at 390 × 844 | pinRev 12, both |
+| --- | --- | --- | --- |
+| Drops to the slingshots (the open middle) | 90 | 85 | 150 |
+| Flippers to the drops | 270 | 256 | 330 |
+| Flippers to the low bumper | 358 | 339 | 418 |
+| Flippers to the ramp mouths | 440 | 416 | 488 |
+
+Drawn size, and the gap from a resting bat (Normal's, 56 px) to the table's foot:
+
+| Phone | Play box, filled by both | Gap, pinRev 11 | Gap, pinRev 12 |
+| --- | --- | --- | --- |
+| 375 × 667 | 375 × 599 | 31 px | 9 px |
+| 390 × 844 | 390 × 776 | 43 px | 14 px |
+| 430 × 932 | 430 × 864 | 48 px | 16 px |
+
+**How it is built.** Each group of parts is moved whole (`src/lib/arcade/pinballTallTuning.ts`, all **Trial**): the arch, lanes,
+lock and plunger 30 px up, the ramp mouths and spinner 60 up, the bumpers, drops and jackpot target 72 up, the slingshots,
+guides and flippers 12 up. The arch keeps its shape. A launched ball climbs the same distance to the gate, so the power meter
+reads the same. A launch's path depends on its power alone, so a few px decide whether its first fall can be answered: the
+shifts were picked from about 800 sets by how many launches can be on Hard and Expert, then by how many seeds the
+proof's player takes to 200 there. A state says which table it is on (`tall: 1`, folded into the checkpoint checksum last);
+`p4TableOf(state)` gives it.
+
+**On screen.** The eight objectives are lit inserts in the open middle, two rows of four: TABLE, DROP, COMBO, JOULZ, CALL,
+SKILL, MULTI, JACK, each filling as it goes and gold when full. A ball rolls over them. The rest is pinRev 11's art moved with
+its parts.
+
+**The proof** (`scripts/pinball12-deal.ts`, `pinball12-check`). Rooms deal 60 seeds a level. On each, pinRev 11's player (250 ms
+to answer, 150 ms between a thumb's presses) scores exactly 200 through the server's replay, in 89 / 85 / 88 / 88 seconds at most (Easy
+to Expert). Seeds on which the search found no such run are left out of the deal (1 of 61 on Hard, none on the
+other levels). The check also holds launches and
+the flippers to pinRev 11's tick for tick, and pinRev 1 to 11 to runs recorded before this stamp.
+
+**To watch when it is played.** The same player with one try at each choice (no second thoughts) averages, on pinRev 11 and then
+on pinRev 12: Easy 199 and 199, Normal 200 and 195 (24 and 20 seeds), Hard 193 and 152, Expert 148 and 149 (36 seeds). So Hard may play
+nearer to Expert than it did. If it does on a phone, the levels' own Trial numbers (ball save, gravity, flipper length) are the
+place to ease it; moving the table's parts means proving the deal again.
+
+The intro demo needs a new recording on this table.
+
+
+## pinRev 11 (the calls, 22 Dec 2026)
+
+Every level dealt **`pinRev 11`** (`PIN_REV_CALLS`, `src/lib/arcade/pinballCalls.ts`), built from
+`docs/gameplay/games/pinball.md`: light every table objective through controlled launches, calls and combinations. The table,
+the ball, the plunger, the ramps, the locks and multiball are pinRev 10's; the calls and the scoring are new, so pinRev 10
+and older are untouched (`pinballPreCalls` deals 10).
+
+- **The call.** The flipper that launches the ball names its ramp: left the left one, right the right one, and that ramp
+  lights. Both flippers together (the second within 0.1 s of the first) or a launch by itself calls nothing.
+- **Combinations.** After any ramp the other one lights. Making the lit ramp is a called ramp; making it within the level's
+  time after the ramp before is a combination. Left then right pays once, right then left pays once.
+- **Interruptions.** Locking a ball keeps the call, and its time waits until the next ball is loose on the table; that launch
+  names nothing. A ball save does the same. A drained ball ends the sequence. Calls rest in multiball.
+- **General table.** Bumpers, slingshots, the spinner and locks each fill at most 14 of its 40 points, so no single toy can
+  be farmed.
+- **The end:** every objective made (200), the last ball or 90 seconds.
+
+| Part | Points |
+| --- | --- |
+| General table (the core) | 40: a point for 2 bumper hits, 2 slingshot hits or 4 spins, 4 a lock |
+| Letters | 25: 5 for each of J-O-U-L-Z |
+| Drop targets | 20: 5 for each of the four, once |
+| Skill shots | 15: 5 each |
+| Called ramps | 30: 10 each |
+| Combinations | 30: 15 each way |
+| Multiball | 15 for starting it |
+| Jackpots | 25: 5, then 10, then 10 |
+
+No table score, multiplier or Overcharge.
+
+**Trial numbers** are all in `src/lib/arcade/pinballCallTuning.ts` (`PIN_CALL_LEVELS`, `PIN_CALL_TUNING`): balls 4/3/3/2, ball
+save 10/5/0/0 s, gravity 100/100/110/115 %, multiball 20 s, flippers 62/56/52/50 px, the combination time 15/12/9/7 s, and
+every rate in the table above.
+
+**The proof** (`scripts/pinball11-deal.ts`, `pinball11-check`). Rooms deal 60 seeds a level. On each, a player that answers a
+ball only 250 ms after its last bounce and presses a thumb again no sooner than 150 ms scores exactly 200 through the
+server's replay, in 76 / 88 / 88 / 88 seconds at most (Easy to Expert). Seeds on which the search found no such run are left out of the deal
+(8 of 68 on Easy, 9 of 69 on Normal, 11 of 71 on
+Hard, 9 of 69 on Expert).
+
+**On screen.** A strip of eight counts at the top (gold when full), a green lamp by the lit ramp, both lamps blinking before a
+launch that will name one, and a time bar while a combination waits. The game header shows the live score (the table no longer
+prints one).
+
+**States** add `call` and `comboTicks`; `call` is folded into the checkpoint checksum last. The intro demo needs a new
+recording (older demos play the older rules).
 
 ## pinRev 10 (Overcharge, stage 12 O2, 4 Dec 2026)
 

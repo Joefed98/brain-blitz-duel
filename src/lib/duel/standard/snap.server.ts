@@ -10,7 +10,7 @@
  */
 import { latestTapMs, type Graded } from "../grade";
 import { decodeTapTimes } from "../tapLog";
-import { isSnapPuzzle, replaySnap, snapMatches, snapRunEndMs, snapTimeLimitMs, type SnapPuzzleData } from "../snap";
+import { SNAP_REV_AGREED, isSnapPuzzle, replaySnap, snapMatches, snapRunEndMs, snapTimeLimitMs, type SnapPuzzleData } from "../snap";
 import { cleanPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import {
   SNAP_CLEAN_MAX,
@@ -18,6 +18,7 @@ import {
   SNAP_FINISH_MAX_MISSES,
   SNAP_FINISH_MAX_WRONG,
   SNAP_SPEED_ZERO_MS,
+  snapAgreedSpeedPoints,
   snapSpeedPoints,
   snapUnfinishedCredit,
 } from "./snapRules";
@@ -50,8 +51,10 @@ export function gradeSnapLog(puzzle: SnapPuzzleData, answer: string, latestMs = 
   const avgReactionMs = caught ? Math.round(replay.reactions.reduce((a, b) => a + b, 0) / caught) : null;
   const speedAvgMs = total ? (replay.reactions.reduce((a, b) => a + b, 0) + misses * SNAP_SPEED_ZERO_MS) / total : SNAP_SPEED_ZERO_MS;
   const finished = total > 0 && misses <= SNAP_FINISH_MAX_MISSES && wrong <= SNAP_FINISH_MAX_WRONG;
+  // snapRev 2: full speed at 450 ms, held to the share of the matches caught.
+  const speed = (puzzle.snapRev ?? 1) >= SNAP_REV_AGREED ? snapAgreedSpeedPoints(speedAvgMs, caught, total) : snapSpeedPoints(speedAvgMs);
   const s: StandardScore = finished
-    ? standardFinish({ speed: snapSpeedPoints(speedAvgMs), bonus: cleanPoints(SNAP_CLEAN_MAX, SNAP_CLEAN_PER_WRONG, wrong), measure: "clean" })
+    ? standardFinish({ speed, bonus: cleanPoints(SNAP_CLEAN_MAX, SNAP_CLEAN_PER_WRONG, wrong), measure: "clean" })
     : standardUnfinished(snapUnfinishedCredit(caught, wrong, total));
   const match = snapMatches(puzzle);
   // A caught match's reaction, -1 for a match nobody caught, null for a card that is no match.

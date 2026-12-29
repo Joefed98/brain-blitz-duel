@@ -2,7 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { ShareResultButton } from "@/components/share/ShareResultButton";
 import { APP_URL } from "@/config/appUrl";
-import { Button, Segmented } from "@/design/components";
+import { Button, LoadingMark, Segmented } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import { answerSeries, nextSeriesGame, offerSeries } from "@/lib/duel/api";
 import type { PlayerLook } from "@/lib/duel/playerLook";
@@ -23,7 +23,6 @@ import {
 import type { ShareCard } from "@/lib/share/cards";
 import { roomShareLink, seatColour, sharePlayer } from "@/lib/share/roomShare";
 
-import { Dots } from "./Dots";
 import { PlayerBadge } from "./PlayerBadge";
 
 type Choice = "one" | "bo3";
@@ -80,7 +79,7 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
       {line}
     </p>
   ) : null;
-  const busyLabel = (word: string) => (sending ? <Dots className="bg-primary-foreground" /> : word);
+  const busyLabel = (word: string) => (sending ? <LoadingMark label="Loading" /> : word);
 
   // A player left: no series can go on.
   if (!input.bothHere) {
@@ -217,7 +216,7 @@ export function useSeriesPanel(given: SeriesPanelInput | null | undefined): { pa
       </Button>
     ) : input.isHost ? (
       <Button variant="gold" size={52} disabled={input.busy} onClick={input.onPlayAgain}>
-        {input.busy ? <Dots className="bg-primary-foreground" /> : "Rematch"}
+        {input.busy ? <LoadingMark label="Loading" /> : "Rematch"}
       </Button>
     ) : (
       <p className="rs-status jz-series-wait">Waiting for the host</p>

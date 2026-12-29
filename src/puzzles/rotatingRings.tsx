@@ -20,6 +20,7 @@ import {
   RINGS_TIME_MS,
   type RingsPuzzleData,
 } from "@/lib/duel/types";
+import { lastMoment } from "@/lib/duel/longRound";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
@@ -27,13 +28,21 @@ import { playLock } from "@/lib/sound";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 
 import { dealPinned } from "@/lib/duel/dealEra";
-import { GEAR_TIME_MS, RINGS_REV_GEARS, gearDealOf, gearTrain, replayGear } from "@/lib/duel/ringsGear";
+import { prePuzzlesBPinned, usesPuzzlesB } from "@/lib/duel/puzzlesB";
+import { GEAR_TIME_MS, RINGS_REV_GEARS, gearDealOf, gearTrain, gearTrainOf, gearTurn, replayGear } from "@/lib/duel/ringsGear";
 import { gearPlateLayout, gearPose } from "@/lib/three/ringsGearBoard";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { RingsGearPlate } from "@/components/puzzles/rings/RingsGearPlate";
 import { RingsGearStage } from "@/components/puzzles/rings/RingsGearStage";
 import { RingsGearReveal } from "@/components/puzzles/rings/RingsGearReveal";
+import { TurntableBoard } from "@/components/puzzles/pattern/looks/TurntableBoard";
+import { TurntableBox } from "@/components/puzzles/pattern/looks/TurntableBox";
+import { TurntableReveal } from "@/components/puzzles/pattern/looks/TurntableReveal";
+import { useLookFinish } from "@/components/puzzles/pattern/looks/useLookFinish";
+import { TURNTABLE_FINISH_MS, TurntableStage } from "@/components/puzzles/pattern/looks/TurntableStage";
+import { prePatternDec22Pinned, usesPatternDec22 } from "@/lib/duel/patternDec22";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import "@/polish-pattern/rings-gear.css";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -92,14 +101,27 @@ const EXAMPLE_SEGMENTS = [0, 1, 0, 7, 0].map((offset) =>
  */
 const GEAR_EXAMPLE_TRAIN = gearTrain("easy");
 const GEAR_EXAMPLE_LAYOUT = gearPlateLayout(GEAR_EXAMPLE_TRAIN, 300, 260, 0);
-const GEAR_EXAMPLE_POSE = gearPose(GEAR_EXAMPLE_TRAIN, [1, 7, 0], { picked: 1 });
+const GEAR_EXAMPLE_POS = [1, 7, 0];
+/** ringsRev 7: the middle ring held to the right. */
+const GEAR_EXAMPLE_GHOST = gearTurn(GEAR_EXAMPLE_TRAIN, GEAR_EXAMPLE_POS, 1, 1);
+const GEAR_EXAMPLE_POSE = gearPose(GEAR_EXAMPLE_TRAIN, GEAR_EXAMPLE_POS, { picked: 1 });
 
 function IntroExample() {
   if (dealPinned("ringsPreGears")) return <LegacyIntroExample />;
+  // ringsRev 6 (the December 2026 looks build): the same three wheels as they are played.
+  if (!prePatternDec22Pinned())
+    return (
+      <div className="rg-example" data-rg-example="">
+        <div className="tt-example">
+          <TurntableBoard train={GEAR_EXAMPLE_TRAIN} level="easy" pos={GEAR_EXAMPLE_POS} picked={1} ghost={prePuzzlesBPinned() ? null : GEAR_EXAMPLE_GHOST} />
+        </div>
+        <p className="rg-example-caption">{prePuzzlesBPinned() ? "Tap a ring, then turn it." : "Tap a ring, then hold an arrow to see where the jewels land. Let go to turn."} Only the rings it touches (lit blue) turn, the other way.</p>
+      </div>
+    );
   return (
     <div className="rg-example" data-rg-example="">
       <RingsGearPlate train={GEAR_EXAMPLE_TRAIN} layout={GEAR_EXAMPLE_LAYOUT} pose={GEAR_EXAMPLE_POSE} artHidden={false} tags={[]} ids="rg-example" />
-      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (dashed) turn, the other way.</p>
+      <p className="rg-example-caption">Tap a ring, then turn it. Only the rings it touches (lit blue) turn, the other way.</p>
     </div>
   );
 }
@@ -127,6 +149,9 @@ function LegacyIntroExample() {
  */
 function Stage(props: PuzzleStageProps) {
   const deal = useMemo(() => gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null), [props.puzzle]);
+  const looks = !!deal && usesPatternDec22(props.puzzle, "rings");
+  useLookFinish("rings", !looks);
+  if (looks) return <TurntableStage {...props} deal={deal} holds={usesPuzzlesB(props.puzzle, "rings")} />;
   if (deal) return <RingsGearStage {...props} deal={deal} />;
   return <LegacyStage {...props} />;
 }
@@ -154,7 +179,7 @@ function LegacyStage({
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + RINGS_TIME_MS - 400) return;
+    if (now < phaseStartedAt + lastMoment(RINGS_TIME_MS) - 400) return;
     submitted.current = true;
     onSubmit(encodeRingTaps(taps));
   }, [now, phaseStartedAt, locked, data, taps, onSubmit]);
@@ -248,6 +273,7 @@ function LegacyStage({
 
 function Reveal(props: PuzzleRevealProps) {
   const deal = gearDealOf(props.puzzle.type === "rings" ? props.puzzle : null);
+  if (deal && usesPatternDec22(props.puzzle, "rings")) return <TurntableReveal deal={deal} answer={props.myAnswer ?? ""} turns={props.myExtra?.["answerTurns"]} />;
   if (deal) return <RingsGearReveal deal={deal} answer={props.myAnswer ?? ""} />;
   return <LegacyReveal {...props} />;
 }
@@ -297,9 +323,9 @@ function LegacyReveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining,
 function gearIntroLine(puzzle: PuzzleData): string | null {
   const deal = gearDealOf(puzzle.type === "rings" ? puzzle : null);
   if (!deal || deal.level === "normal") return null;
-  const t = gearTrain(deal.level);
+  const t = gearTrainOf(deal);
   const pins = t.rings.filter(([k]) => k === "P").length;
-  return `${t.rings.length} rings${pins ? `, ${pins} pinion${pins === 1 ? "" : "s"}` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
+  return `${t.rings.length} rings${pins ? `, ${pins} small` : ""}${t.locked >= 0 ? ", one locked" : ""}, par ${deal.par}`;
 }
 
 /** Stage 12's puzzle finish (ringsRev 5): jewels placed on their marks, "3 of 4 jewels placed" (24 characters at most). Display only. */
@@ -331,4 +357,5 @@ export const rotatingRingsPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ finishMs: TURNTABLE_FINISH_MS, Box: TurntableBox }),
 };

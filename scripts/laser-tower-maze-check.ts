@@ -61,6 +61,10 @@ for (const dir of ["U", "D", "L", "R"] as const) {
 
 // Laser's current exact-piece and timing proof is shared with the focused runner.
 import "./laser-check";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before laserRev 5 (22 Dec 2026), which has lightbender-glass-check.ts.
+pinPrePatternDec22(true);
 
 /* -------------------------------- Tower ---------------------------------- */
 

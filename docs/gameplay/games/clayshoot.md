@@ -30,7 +30,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show the next group’s size and entry sides beside the shell counter. Hide the exact arcs. Show opponents’ hits only. Offer the same Speed game through Sports in Practice and Rooms, subject to category sign-off.
+**Agreed** · Show the next group’s size and entry sides as marks at the sides of the range, one for each clay. Hide the exact arcs. Show opponents’ hits only. Offer the same Speed game through Sports in Practice and Rooms, subject to category sign-off.
 
 ## Controls
 

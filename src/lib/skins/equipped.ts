@@ -14,7 +14,7 @@ import { backLookFor, isCardBackGame, isSkinnableGame, lookFor, NO_LOOK, type Ga
 /** A game that draws something from the account: a skinnable game, or a card game with face-down cards (its back). */
 export type LookedGame = SkinnableGame | "tripeaks" | "pyramid" | "fivehands";
 
-/** The account's look slots (`game-skin:<game>`, `world-theme:<game>`, `card-back` → an item id or null), or null (a guest). */
+/** The account's look slots (`game-skin:<game>`, `world-theme:<game>`, `card-back`, `character` → an item id or null), or null (a guest). */
 export type GameLookSlots = Readonly<Record<string, string | null>>;
 type Source = () => Promise<GameLookSlots | null>;
 
@@ -48,6 +48,11 @@ export async function gameLookOf(game: LookedGame): Promise<GameLook> {
   if (!slots) return NO_LOOK;
   if (!isSkinnableGame(game)) return isCardBackGame(game) ? backLookFor(slots["card-back"]) : NO_LOOK;
   return lookFor(game, slots[`game-skin:${game}`], slots[`world-theme:${game}`], slots["card-back"]);
+}
+
+/** The character this player has equipped (a `character.<name>` item id), or null: Captain Joulz (src/lib/arcade/cast). */
+export async function characterEquipped(): Promise<string | null> {
+  return (await readSlots())?.["character"] ?? null;
 }
 
 /** The viewer's own look for any game type (the default for games without skins, or before the read answers). */

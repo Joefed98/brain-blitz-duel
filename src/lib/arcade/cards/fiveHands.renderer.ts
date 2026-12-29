@@ -20,8 +20,12 @@ import {
   fhScoreV3,
   fhScoreV4,
   FH_REV_128,
+  FH_HANDS_V3,
   fhHintButtonOn, fhIdleHintOn, fhHintRow, fhHintsLeft, fhLevelRulesOf, fhLevelScore, fiveHandsGameAt, fhCoreFullFor, FH_ROWS, FH_SEEN, FH_SLOTS, FH_TURNS, fhPickedHand, fhPicking, fhTotalV3, fhDiscard, fhDiscardsShown, fhOpenRows, fhRowHand, fhTotals, fhYours, fiveHandsGameFor, type FhState,
 } from "./fiveHands";
+import { FH_REV_DRAFT, FH_SQUARES, fiveHandsDraftGame, isFhDraft } from "./fiveHandsDraft";
+
+import { drawFiveHandsSigned, type FiveHandsTable } from "./fiveHandsSigned.renderer";
 
 export const FH_WORLD_W = 414;
 export const FH_WORLD_H = 772;
@@ -94,6 +98,15 @@ export interface FhView {
   seen?: { made: number; pick: number; points: number; tick: number };
   /** The difficulty levels' Hint button held. */
   hintHeld?: boolean;
+  /** fiveHandsRev 5: the pair's card in hand (−1 none) and the turn it was taken up on, the square under the finger, the hands table open. */
+  held?: number;
+  heldTurn?: number;
+  square?: number;
+  table?: boolean;
+  /** The signed table (fiveHandsSigned.renderer.ts): where everything stood last frame, and what its timed changes run from. */
+  layout?: FiveHandsTable;
+  marks?: Map<string, { value: number; at: number }>;
+  drawn?: boolean;
 }
 
 export function fhNewView(): FhView {
@@ -107,6 +120,7 @@ export function fhNewView(): FhView {
 export function fhPointsShown(state: FhState): number {
   if (state.lv) return fhLevelScore(state, fhTotalV3(state));
   if (state.rev === FH_REV_128) return fhScoreV4(fhTotalV3(state));
+  if (isFhDraft(state)) return Math.min(200, fhTotalV3(state));
   return (state.rev ?? 1) >= 3 ? fhScoreV3(fhTotalV3(state)) : fhTotals(state.rows, state.rev).total;
 }
 
@@ -210,6 +224,8 @@ export const FIVEHANDS_FX: ArcadeFxSpec<FhState> = {
 };
 
 export function drawFiveHands(ctx: CanvasRenderingContext2D, state: FhState, size: CanvasSize, view?: FhView): void {
+  // fiveHandsRev 5 is the signed table (24 Dec 2026).
+  if (isFhDraft(state)) return drawFiveHandsSigned(ctx, state, size, view);
   arcadeFx(ctx, FIVEHANDS_FX, state, () => drawFiveHandsWorld(ctx, state, size, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
   if (view && fiveHandsShowsFinish(state)) drawFiveHandsFinish(ctx, state, size);
@@ -439,7 +455,7 @@ function noticeFiveHands(state: FhState, view?: FhView): void {
     fx.start("column", 700, pick);
     fx.start("columnPoints", 650, { column: pick, points: col.points }, 450);
     // D6 (22 Nov 2026, display only): rev 4 scores the column's points on the 128 line, not × 1.4.
-    if ((state.rev ?? 1) >= 3) fx.start("sum", 1600, state.rev === FH_REV_128 ? `+${col.points}` : `+${col.points} × 1.4`, 600);
+    if ((state.rev ?? 1) >= 3) fx.start("sum", 1600, (state.rev ?? 1) >= FH_REV_128 ? `+${col.points}` : `+${col.points} × 1.4`, 600);
   }
   // The chip counts from the old score to the new (slower after the pick, while its points fly over).
   if (points !== seen.points) fx.start("count", pick >= 0 && seen.pick < 0 ? 1500 : 450, [seen.points, points]);
@@ -516,8 +532,41 @@ function columnPanel(ctx: CanvasRenderingContext2D, W: number, picked: { points:
   ctx.fillText(picked.points > 0 ? `${SHORT[picked.name] ?? picked.name.toUpperCase()} +${picked.points}` : "NO HAND +0", W / 2, y + h / 2 + 10);
 }
 
+/* ================================ fiveHandsRev 5: the draft (22 Dec 2026) ================================ */
+
+/** A square's box on the draft's grid. */
+export function fhSquareBox(square: number): { x: number; y: number; w: number; h: number } {
+  return { x: ROW_INSET + (square % FH_SLOTS) * (ROW_CARD_W + ROW_GAP), y: fhSlotBox(Math.floor(square / FH_SLOTS), 0).y - GAP / 2 + 1, w: ROW_CARD_W, h: ROW_CARD_H };
+}
+
+/** The square under a point, or -1. */
+export function fhHitSquare(x: number, y: number): number {
+  for (let sq = 0; sq < FH_SQUARES; sq++) {
+    const b = fhSquareBox(sq);
+    if (x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 1 && y <= b.y + b.h + 1) return sq;
+  }
+  return -1;
+}
+
+const PAIR_X = [136, 220] as const;
+/** The pair's card under a point (0 left, 1 right), or -1. */
+export function fhHitPair(x: number, y: number): number {
+  if (y < FH_NEXT_Y - 12 || y > FH_NEXT_Y + FH_NEXT_H + 12) return -1;
+  return PAIR_X.findIndex((left) => x >= left - 5 && x <= left + FH_NEXT_W + 5);
+}
+
+/** The hands table's button: what each hand is worth, one tap away at every level. */
+export const FH_TABLE_BOX = { x: 306, y: FH_NEXT_Y + 62, w: 100, h: 48 };
+export const fhOnTableButton = (x: number, y: number): boolean => inButton(FH_TABLE_BOX, x, y);
+
+/** The held card of the pair, or -1 (a card taken up on an earlier turn is let go). */
+export function fhHeld(state: FhState, view?: FhView): number {
+  return view && state.ended === 0 && state.turn < FH_TURNS && view.heldTurn === state.turn ? view.held ?? -1 : -1;
+}
+
 /** The art game for a stage: the revision's sim with this draw (no stamp: fiveHandsRev 1). */
 export function fiveHandsArtGame(view?: FhView, rev?: number | null, level?: string | null): ArcadeGame<FhState, ArcadeInputEvent | null> {
+  if (rev === FH_REV_DRAFT) return { ...fiveHandsDraftGame(level), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
   if (level) return { ...fiveHandsGameAt(rev, level), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
   return { ...fiveHandsGameFor(rev), draw: (ctx, state, size) => drawFiveHands(ctx, state, size, view) };
 }

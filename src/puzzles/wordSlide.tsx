@@ -1,6 +1,6 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
-import { Lock, LockOpen, RotateCcw, Undo2 } from "lucide-react";
+import { Link2, Lock, LockOpen, RotateCcw, Undo2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { gridCellAt } from "@/components/puzzles/GridDrag";
@@ -30,6 +30,8 @@ import {
   wordSlideRevOf,
   sliderParLine,
 } from "@/lib/duel/wordSlide";
+import { decodeSliderActions, parseSliderAction, replaySlider, sliderColumns, sliderSwapToken } from "@/lib/duel/wordPlay/slider";
+import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
 import { playSound } from "@/lib/sound";
 import { fx } from "@/lib/fx";
 
@@ -52,6 +54,12 @@ import { BoardPair, RevealKey, RevealNumbers, cellCss, cellFont, stageCell, type
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import "@/polish-layout/polish-nov3-word.css";
 import { HudPills } from "@/components/puzzles/HudPills";
+import { PlayActions, WordButton } from "@/components/frame/Placement";
+import { easyDeal, SceneCount, WordScene } from "@/components/puzzles/wordScene/WordScene";
+import { useSceneEnd, wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
+import { sliderLine } from "@/components/puzzles/wordScene/lines";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { DrumBoard, DrumFinish, DrumLocks, PadlockArt, ParIcon, SLIDER_FINISH_MS, SliderTokenBox, SlidesIcon, drumGeometry, drumPlace, sagOf, RevealDrum } from "./wordSlideLook";
 
 // The Word overhaul: tiles as large as the width allows down to 44 px, so the board and its padlock column fit a
 // 375 px phone (a 56 px floor ran past its edge).
@@ -64,6 +72,13 @@ const cellFor = (width: number, size: number = WS_SIZE) =>
     : // D1 (21 Nov 2026): a level grid's tiles share the same width (one gap more or less a size), never under 36 px.
       Math.max(36, Math.min(MAX_CELL, Math.floor((width - 84 - GAP * (size - WS_SIZE)) / size)));
 const GAP = 4;
+
+/** A stored puzzle's replay on its own stamp's rules (wordSlideRev 8: wordPlay/slider.ts), without the dictionary. */
+function replayOf(puzzle: WordSlidePuzzleData, tokens: string[]): { grid: string[]; moves: number; locked: number[]; spent: number } {
+  if (usesWordPlay(puzzle)) return replaySlider(puzzle, tokens);
+  const size = wordSlideSize(puzzle);
+  return { ...replayWordSlide(puzzle.grid, tokens, { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }), spent: 0 };
+}
 
 export function Board({
   grid,
@@ -78,6 +93,8 @@ export function Board({
   shut = false,
   swapRow = null,
   picked = null,
+  canLock = true,
+  links,
 }: {
   grid: string[];
   cell: CellSize;
@@ -93,8 +110,12 @@ export function Board({
   /** wordSlideRev 4: the last unlocked row, whose tiles swap, and the tile picked to swap (display only). */
   swapRow?: number | null;
   picked?: number | null;
+  /** wordSlideRev 8: false once the round's padlocks are spent (a locked row still unlocks). */
+  canLock?: boolean;
+  /** wordSlideRev 8, Expert: the pairs of columns that slide together, marked under the board. */
+  links?: readonly (readonly [number, number])[] | undefined;
 }) {
-  const board = (
+  const tiles = (
     <div
       ref={boardRef}
       onPointerDown={onPointerDown}
@@ -141,6 +162,20 @@ export function Board({
       })}
     </div>
   );
+  const board = links?.length ? (
+    <div className="flex shrink-0 flex-col gap-1">
+      {tiles}
+      <div className="grid px-2" style={{ gridTemplateColumns: `repeat(${slideGridSide(grid)}, ${cellCss(cell)})`, columnGap: GAP }}>
+        {links.map(([a, b]) => (
+          <span key={a} data-slide-link={`${a}-${b}`} role="img" aria-label={`Columns ${a + 1} and ${b + 1} slide together`} className="flex h-4 items-center justify-center rounded-b-lg border-2 border-t-0 border-primary text-primary" style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: 1 }}>
+            <Link2 className="h-3 w-3" aria-hidden="true" />
+          </span>
+        ))}
+      </div>
+    </div>
+  ) : (
+    tiles
+  );
   if (!onLock) return board;
   return (
     <div data-game-arena="fixed" data-word-first="" className="flex shrink-0 items-start gap-1">
@@ -148,7 +183,7 @@ export function Board({
       <div className="flex flex-col py-1.5" style={{ gap: rowGap }}>
         {Array.from({ length: slideGridSide(grid) }, (_, row) => {
           const isLocked = locked?.has(row) ?? false;
-          const can = isLocked || good.has(row);
+          const can = isLocked || (canLock && good.has(row));
           const drawnShut = isLocked || shut;
           return (
             <button
@@ -216,6 +251,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const root = useRef<HTMLDivElement | null>(null);
   const lastShift = useRef<SlideShift | null>(null);
   const lastSwap = useRef<[number, number, number] | null>(null);
+  // The December 2026 look (wordSlideRev 8): the drum's own step from tile to tile, for the slide animations.
+  const drumStep = useRef<{ x: number; y: number } | null>(null);
   // wordSlideRev 4: the tile picked in the last row, waiting for the tile to swap with (display state only).
   const [picked, setPicked] = useState<number | null>(null);
   // The Word overhaul: Reset asks first. The first tap arms it ("Reset?") for 3 s; a second tap resets.
@@ -239,7 +276,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       const tile = cellFor(node.clientWidth, size);
       setCell(tile);
       // Spend spare vertical space on the cylinder rims. Keep the grid and locks aligned.
-      const available = node.clientHeight - (node.clientHeight < 550 ? 122 : 108);
+      const available = node.clientHeight - (node.clientHeight < 550 ? 122 : 108) - (data?.links?.length ? 20 : 0);
       const gap = Math.max(GAP, Math.min(26, Math.floor((available - size * tile) / (size - 1))));
       setRowGap(gap);
       setTileHeight(Math.max(tile, Math.min(Math.round(tile * 1.37), Math.floor((available - gap * (size - 1)) / size))));
@@ -251,14 +288,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   }, []);
 
   const swapsOn = slideSwapsOn(data);
-  const replay = useMemo(() => (data ? replayWordSlide(data.grid, tokens, { swaps: slideSwapsOn(data), ...(wordSlideSize(data) !== WS_SIZE ? { size: wordSlideSize(data) } : {}) }) : null), [data, tokens]);
+  // The Word gameplay build (wordSlideRev 8): no Undo, limited padlocks, Expert's linked columns, the last row's swaps.
+  const play = usesWordPlay(data);
+  const replay = useMemo(() => (data ? replayOf(data, tokens) : null), [data, tokens]);
   const encoded = tokens.join(",");
   const lockedRows = new Set(replay?.locked ?? []);
-  // Four rows locked as words: the last row's tiles can be swapped (the server checks the locked rows are words).
-  const swapRow = swapsOn ? slideSwapRow(lockedRows, wordSlideSize(data)) : null;
-  useEffect(() => {
-    if (swapRow === null) setPicked(null);
-  }, [swapRow]);
   // Par moves (word depth d1): the phone shows the public par beside the moves; the server scores the bonus.
   const parOn = wordSlideRevOf(data) >= WORD_SLIDE_REV_PAR;
   const withinPar = !!data && !!replay && replay.moves <= sliderParLine(data).full;
@@ -269,6 +303,14 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   const rowWords = replay ? wsRows(wordSlideSize(data)).map((r) => markedRowWord(replay.grid, r, wordSlideSize(data))) : [];
   const rowKey = rowWords.join("|");
+  // Four rows locked as words: the last row's tiles can be swapped (the server checks the locked rows are words).
+  // wordSlideRev 8: the one row left that is not a word, once every row is checked, whether the others are locked or not.
+  const openRows = rowWords.flatMap((w, r) => (verdicts[w] === true ? [] : [r]));
+  const lastRow = openRows.length === 1 && verdicts[rowWords[openRows[0]!]!] === false ? openRows[0]! : null;
+  const swapRow = play ? lastRow : swapsOn ? slideSwapRow(lockedRows, wordSlideSize(data)) : null;
+  useEffect(() => {
+    if (swapRow === null) setPicked(null);
+  }, [swapRow]);
 
   // Rows that already read as words when the stage opened (a reload) get no "correct" (display only).
   const openingWords = useRef<Set<string> | null>(null);
@@ -287,6 +329,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       if (word in verdicts) continue;
       void checkWord(word, [])
         .then((v) => {
+          if (v.valid) serverWords.add(word);
           if (lockedNow.current || submitted.current) return;
           setVerdicts((c) => ({ ...c, [word]: v.valid }));
           // Game review fix (15 Nov 2026): a row that already read as a word when the stage opened (a reload) is not
@@ -334,20 +377,22 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     lastSwap.current = null;
     if (swap && board.current && !prefersReducedMotion()) {
       const [row, a, b] = swap;
-      const step = (cell + GAP) * (b - a);
+      const step = (drumStep.current?.x ?? cell + GAP) * (b - a);
       board.current.querySelector<HTMLElement>(`[data-cell="${row * wordSlideSize(data) + a}"]`)?.animate([{ transform: `translateX(${step}px)` }, { transform: "none" }], { duration: WS_SHIFT_MS + 60, easing: "ease-out" });
       board.current.querySelector<HTMLElement>(`[data-cell="${row * wordSlideSize(data) + b}"]`)?.animate([{ transform: `translateX(${-step}px)` }, { transform: "none" }], { duration: WS_SHIFT_MS + 60, easing: "ease-out" });
     }
     const shift = lastShift.current;
     lastShift.current = null;
     if (!shift || !board.current || prefersReducedMotion()) return;
-    const offset = -(shift.axis === "c" ? tileHeight + rowGap : cell + GAP) * shift.dir;
+    const offset = -(shift.axis === "c" ? (drumStep.current?.y ?? tileHeight + rowGap) : (drumStep.current?.x ?? cell + GAP)) * shift.dir;
     for (let k = 0; k < wordSlideSize(data); k++) {
       if (shift.axis === "c" && lockedRows.has(k)) continue;
-      const index = shift.axis === "r" ? shift.index * wordSlideSize(data) + k : k * wordSlideSize(data) + shift.index;
-      const el = board.current.querySelector<HTMLElement>(`[data-cell="${index}"]`);
       const from = shift.axis === "r" ? `translateX(${offset}px)` : `translateY(${offset}px)`;
-      el?.animate([{ transform: from }, { transform: "none" }], { duration: WS_SHIFT_MS, easing: "ease-out" });
+      for (const line of shift.axis === "r" ? [shift.index] : sliderColumns(data?.links, shift.index)) {
+        const index = shift.axis === "r" ? line * wordSlideSize(data) + k : k * wordSlideSize(data) + line;
+        const el = board.current.querySelector<HTMLElement>(`[data-cell="${index}"]`);
+        el?.animate([{ transform: from }, { transform: "none" }], { duration: WS_SHIFT_MS, easing: "ease-out" });
+      }
     }
   }, [tokens]);
 
@@ -395,7 +440,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const frameOn = usePuzzleFrameOn();
   useFrameFigure(
     // The figure row (Joe's Word gallery, round 3): moves at the left, par big on the right (red once past it).
-    data && replay
+    // The December 2026 look draws its own count row over the drum.
+    data && replay && !play
       ? {
           layout: "row",
           value: replay.moves,
@@ -424,27 +470,31 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const rowEls = (row: number) => [board.current?.querySelector(`[data-drum="${row}"]`), ...Array.from({ length: wordSlideSize(data) }, (_, c) => board.current?.querySelector(`[data-cell="${row * wordSlideSize(data) + c}"]`))];
   const latestGood = useRef(goodKey);
   latestGood.current = goodKey;
-  useWordBoardFinish({
+  // The December 2026 look ends with its own signed finish (its roundEnd), which plays in place of these.
+  useWordBoardFinish(play ? {} : {
     win: () => wsRows(wordSlideSize(data)).map((_, row) => rowEls(row)),
     loss: () => wsRows(wordSlideSize(data)).flatMap((_, row) => (latestGood.current[row] === "1" ? [] : [rowEls(row)])),
   });
 
-  // Desktop keys: Z or Backspace = Undo, R = Reset.
+  // Desktop keys: R = Reset; before wordSlideRev 8 also Z or Backspace = Undo.
   useGameKeys((kind, key, event) => {
     if (!data || !replay) return false;
-    const used = key === "z" || key === "Backspace" || key === "r";
+    const used = key === "r" || (!play && (key === "z" || key === "Backspace"));
     if (!used || kind !== "down" || event.repeat) return used;
     if (frozen || !canUndo) return true;
     push(key === "r" ? "X" : "U");
     return true;
   });
 
+  const scene = useSceneEnd("wordslide");
   const cancelDrag = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelDrag.current?.(), [locked, tokens]);
   if (!data || !replay) return null;
   const frozen = locked || submitted.current;
   const good = new Set(wsRows(wordSlideSize(data)).filter((r, i) => verdicts[rowWords[i]!] === true));
-  const canUndo = tokens.reduce((depth, token) => token.startsWith("L") ? depth : token === "X" ? 0 : token === "U" ? Math.max(0, depth - 1) : depth + 1, 0) > 0;
+  const canUndo = play ? replay.moves > 0 : tokens.reduce((depth, token) => token.startsWith("L") ? depth : token === "X" ? 0 : token === "U" ? Math.max(0, depth - 1) : depth + 1, 0) > 0;
+
+  const locksLeft = play && data.padlocks !== undefined ? Math.max(0, data.padlocks - replay.spent) : Infinity;
 
   const push = (token: string) => {
     if (lockedNow.current || submitted.current) return;
@@ -458,13 +508,17 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     resetArmedRef.current = false;
     setResetArmed(false);
     if (frozen) return;
-    const parsed = parseToken(token, wordSlideSize(data));
+    const parsed = play ? parseSliderAction(token, wordSlideSize(data)) : parseToken(token, wordSlideSize(data));
     if (parsed && typeof parsed === "object" && "swap" in parsed) {
       if (swapRow === null) return puzzleReject(board.current);
+      // wordSlideRev 8: two copies of one letter change nothing, so the swap is refused and costs nothing.
+      if (play && replay.grid[swapRow * wordSlideSize(data) + parsed.swap[0]] === replay.grid[swapRow * wordSlideSize(data) + parsed.swap[1]]) return puzzleReject(board.current);
       lastSwap.current = [swapRow, parsed.swap[0], parsed.swap[1]];
       effectCue("wordslide.swap");
     } else if (parsed && typeof parsed === "object" && !("lock" in parsed)) {
       if (parsed.axis === "r" && lockedRows.has(parsed.index)) return puzzleReject(board.current);
+      // wordSlideRev 8: a column with one free row has nowhere to go, so the slide is refused and costs nothing.
+      if (play && parsed.axis === "c" && lockedRows.size >= wordSlideSize(data) - 1) return puzzleReject(board.current);
       lastShift.current = parsed;
       // Stage 2: the swipe slides its line with a tile rattle (the line's own slide is the layout effect above).
       effectCue("wordslide.slide");
@@ -506,7 +560,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         }
         if (picked === col) return setPicked(null);
         setPicked(null);
-        push(swapToken(picked, col));
+        push(play ? sliderSwapToken(swapRow, picked, col) : swapToken(picked, col));
         return;
       }
       setPicked(null);
@@ -523,9 +577,62 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     window.addEventListener("pointercancel", up);
   };
 
+  if (play) {
+    return (
+      <WordScene game="wordslide" rootRef={root} attrs={scene.attrs} style={{ ...NO_SCROLL_STYLE, ...scene.style }}>
+        {({ w, h }) => {
+          const place = drumPlace(w, h, !!data.links?.length, easyDeal(data) ? wordSlideSize(data) : 0);
+          const g = drumGeometry(wordSlideSize(data), place.frameW, place.frameH);
+          drumStep.current = { x: g.tileW + g.gapX, y: g.tileH + g.gapY };
+          return (
+            <>
+              <SceneCount
+                y={26}
+                className="slider-count"
+                end={scene.end}
+                items={[
+                  { id: "moves", label: "Moves", icon: <SlidesIcon />, value: replay.moves },
+                  { id: "par", label: "Par", icon: <ParIcon />, value: sliderParLine(data).full },
+                  { id: "locks", label: "Padlocks left", icon: <PadlockArt shut size={20} />, value: Number.isFinite(locksLeft) ? locksLeft : <span className="font-medium">∞</span> },
+                ]}
+              />
+              <div data-game-arena="fixed" data-word-first="" className="absolute" style={{ left: place.x, top: place.y, width: place.frameW, height: place.frameH }}>
+                <DrumBoard grid={replay.grid} g={g} good={good} locked={lockedRows} boardRef={board} onPointerDown={onPointerDown} swapRow={frozen ? null : swapRow} picked={picked} links={data.links} sag={scene.end?.result === "loss" ? sagOf(g.n, good) : undefined} />
+                <DrumLocks won={scene.end?.result === "win"} g={g} good={good} locked={lockedRows} canLock={locksLeft > 0} disabled={frozen} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
+                {scene.end ? <DrumFinish end={scene.end} grid={replay.grid} g={g} lit={good} place={place} scene={{ w, h }} /> : null}
+              </div>
+              <div className="absolute inset-x-0" style={{ top: h - 64 }}>
+                {/* The word just made, between the drums and Reset, never over the button; with no room there the row's own
+                    green says it. Nothing once the round is over. */}
+                <div className={h - 64 - (place.y + place.frameH) >= 34 ? "word-moment-float" : "sr-only"} style={{ top: -34 }}>
+                  <FoundWordMoment value={scene.end ? null : accepted} />
+                </div>
+                <PlayActions>
+                <WordButton
+                  tone="teal"
+                  data-slide-action="reset"
+                  data-slide-reset-armed={resetArmed ? "" : undefined}
+                  aria-label={resetArmed ? "Tap again to reset the board" : "Reset the board for one move"}
+                  title="Reset the board"
+                  disabled={frozen || !canUndo}
+                  onClick={() => push("X")}
+                  data-puzzle-label=""
+                  className="slider-reset"
+                >
+                  {resetArmed ? "Reset?" : "Reset"}
+                </WordButton>
+                </PlayActions>
+              </div>
+            </>
+          );
+        }}
+      </WordScene>
+    );
+  }
+
   return (
     <div ref={root} data-polish="wordslide" data-word-polish="wordslide" data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3" style={NO_SCROLL_STYLE}>
-      <Board grid={replay.grid} cell={cell} tileHeight={tileHeight} rowGap={rowGap} good={good} boardRef={board} onPointerDown={onPointerDown} locked={lockedRows} shut={finished} swapRow={frozen ? null : swapRow} picked={picked} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
+      <Board grid={replay.grid} cell={cell} tileHeight={tileHeight} rowGap={rowGap} good={good} boardRef={board} onPointerDown={onPointerDown} locked={lockedRows} shut={finished} swapRow={frozen ? null : swapRow} picked={picked} canLock={locksLeft > 0} links={data.links} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
       <div data-game-controls="status" data-word-controls-first="" style={{ display: frameOn ? "none" : undefined }} className="relative flex h-8 shrink-0 items-center justify-center">
         {/* Live summary (display only) as separate pills (3 Nov 2026): rows reading as words, rows locked, moves and,
             on wordSlideRev 1+, the par: gold while the moves are within it, red once past. */}
@@ -545,7 +652,12 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         <div className="word-moment-float top-0">
           <FoundWordMoment value={accepted} />
         </div>
-        <Button
+        {play ? (
+          <p data-slide-locks={Number.isFinite(locksLeft) ? locksLeft : "all"} aria-live="polite" className="flex h-11 w-28 items-center justify-center gap-1 text-center text-sm font-bold text-foreground">
+            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {Number.isFinite(locksLeft) ? `${locksLeft} padlock${locksLeft === 1 ? "" : "s"}` : "No limit"}
+          </p>
+        ) : <Button
           type="button"
           data-slide-action="undo"
           aria-label="Undo last move"
@@ -557,20 +669,25 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         >
           <Undo2 className="h-4 w-4" aria-hidden="true" />
           Undo
-        </Button>
+        </Button>}
         <Button
           type="button"
           data-slide-action="reset"
           data-slide-reset-armed={resetArmed ? "" : undefined}
-          aria-label={resetArmed ? "Tap again to reset the board" : "Reset the board"}
+          aria-label={resetArmed ? "Tap again to reset the board" : play ? "Reset the board for one move" : "Reset the board"}
           title="Reset the board"
           disabled={frozen || !canUndo}
           onClick={() => push("X")}
           data-wa-btn={resetArmed ? "gold" : "navy"}
-          className="h-11 w-28 rounded-xl font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40"
+          className={`h-11 ${play ? "w-36" : "w-28"} rounded-xl font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40`}
         >
           <RotateCcw className="h-4 w-4" aria-hidden="true" />
-          {resetArmed ? "Reset?" : "Reset"}
+          {play ? (
+            <span className="flex flex-col leading-tight">
+              {resetArmed ? "Reset?" : "Reset"}
+              <span className="text-xs normal-case tracking-normal">costs 1 move</span>
+            </span>
+          ) : resetArmed ? "Reset?" : "Reset"}
         </Button>
       </div>
     </div>
@@ -579,8 +696,12 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
 /** The player's final grid for an answer, as both reveals replay it. */
 function replayMine(puzzle: WordSlidePuzzleData, answer: string | null | undefined) {
-  return replayWordSlide(puzzle.grid, decodeSlideTokens(answer ?? "", wordSlideSize(puzzle)), { swaps: slideSwapsOn(puzzle), ...(wordSlideSize(puzzle) !== WS_SIZE ? { size: wordSlideSize(puzzle) } : {}) });
+  const size = wordSlideSize(puzzle);
+  return replayOf(puzzle, usesWordPlay(puzzle) ? decodeSliderActions(answer ?? "", size) : decodeSlideTokens(answer ?? "", size));
 }
+
+/** Row words the server has called words on this phone (its dictionary never ships): what a rev 8 result line may count. */
+const serverWords = new Set<string>();
 
 /**
  * Stage 12's shared finish: rows made into the dealt words ("3 of 5 rows"). Without the words (the public half at the
@@ -597,7 +718,11 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   let made = 0;
   for (const r of rows) {
     const at = left.indexOf(markedRowWord(replay.grid, r, size));
-    if (at < 0) continue;
+    if (at < 0) {
+      // wordSlideRev 8 pays any row that is a word, so the line counts the ones the server called words too.
+      if (usesWordPlay(puzzle) && serverWords.has(markedRowWord(replay.grid, r, size))) made++;
+      continue;
+    }
     left.splice(at, 1);
     made++;
   }
@@ -627,7 +752,21 @@ function RevealOverhaul({ puzzle, myAnswer, myCorrect, validRows }: PuzzleReveal
           { id: "par", label: "Par (fewest)", value: puzzle.par },
         ]}
       />
-      <BoardPair
+      {usesWordPlay(puzzle) ? (
+        // The December 2026 look carried into the reveal: the same drum, words mint.
+        <BoardPair
+          solution={<RevealDrum grid={[...words.join("")]} n={wordSlideSize(puzzle)} good={new Set(wsRows(wordSlideSize(puzzle)).map((_, i) => i))} links={puzzle.links} />}
+          yours={
+            <>
+              <RevealDrum grid={replay.grid} n={wordSlideSize(puzzle)} good={good} links={puzzle.links} />
+              <div data-wr-key="" className="wr-key">
+                <span className="wr-key-item"><span className="reel-tile reveal-drum-key" data-reel-tone="mint" />A real word</span>
+                <span className="wr-key-item"><span className="reel-tile reveal-drum-key" data-reel-tone="cream" />Not a word</span>
+              </div>
+            </>
+          }
+        />
+      ) : <BoardPair
         solution={<Board grid={[...words.join("")]} cell={cell} good={new Set()} shut />}
         // Joe (15 Nov 2026): the key belongs to Yours only (the solution is all locked gold).
         yours={
@@ -636,7 +775,7 @@ function RevealOverhaul({ puzzle, myAnswer, myCorrect, validRows }: PuzzleReveal
             <RevealKey items={[{ tone: "teal", label: "A real word" }, { tone: "black", label: "Not a word" }]} />
           </>
         }
-      />
+      />}
     </div>
   );
 }
@@ -688,5 +827,7 @@ export const wordSlidePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The December 2026 looks build: the drum's own finish (wordSlideLook.tsx) and its brass token. The stored verdict decides.
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome(), line: sliderLine, finishMs: SLIDER_FINISH_MS, Box: SliderTokenBox }),
 };
 (Stage as { silentWordChecks?: boolean }).silentWordChecks = SILENT_CHECKS;

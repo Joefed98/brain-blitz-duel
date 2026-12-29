@@ -27,6 +27,8 @@ export interface CoinOutcome {
     | "no_account"
     | "bad_reason"
     | "not_a_spend"
+    // The entry to an event that is still on: only calling the event off gives it back.
+    | "event_on"
     | "not_for_sale"
     | "owned";
   line_id?: number;
@@ -195,6 +197,12 @@ export async function purchaseItemRpc(
     p_key: input.key,
   });
   return { data: (data as unknown as CoinOutcome | null) ?? null, error };
+}
+
+/** Whether a coin movement with this key was made (a purchase whose answer never arrived). */
+export async function readCoinLineByKey(client: Db, userId: string, key: string): Promise<Result<boolean>> {
+  const { data, error } = await client.from("coin_ledger").select("id").eq("user_id", userId).eq("idempotency_key", key).limit(1);
+  return { data: (data?.length ?? 0) > 0, error };
 }
 
 /** Grants an item without coins (pass, earned, grant, starter). */

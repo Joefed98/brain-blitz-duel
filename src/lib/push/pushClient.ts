@@ -16,6 +16,7 @@ import { pushForPlayer, pushPublicKey } from "@/config/pushConfig";
 import { iphoneSafari } from "@/lib/iphoneSafari";
 
 import {
+  finishStopping,
   forgetPushOnSignOut,
   pushOn,
   pushSupported,
@@ -174,7 +175,9 @@ export async function deviceSubscribed(): Promise<boolean> {
  * the app (?notif=<event>).
  */
 export async function syncPushOnOpen(playerNumber: number | null): Promise<void> {
-  if (!pushOn() || !pushForPlayer(playerNumber)) return;
+  if (!pushOn()) return;
+  // The last player's, still on this phone: stopped first, and never handed to this one.
+  if (!(await finishStopping()) || !pushForPlayer(playerNumber)) return;
   await noteOpenedFromUrl();
   if (!pushSupported() || Notification.permission !== "granted") return;
   const reg = await registration();
@@ -185,6 +188,27 @@ export async function syncPushOnOpen(playerNumber: number | null): Promise<void>
   } catch {
     /* next open */
   }
+}
+
+/**
+ * A tap on a notification with Joulz already open, in a browser whose worker can't move an open window (sw.push.js
+ * posts NOTIFICATION_OPEN instead): the page goes to the link itself. Same-site links only. Returns its clean-up.
+ */
+export function listenForNotificationOpen(): () => void {
+  const worker = typeof navigator !== "undefined" ? navigator.serviceWorker : undefined;
+  if (typeof worker?.addEventListener !== "function") return () => {};
+  const onMessage = (event: MessageEvent) => {
+    const data = event.data as { type?: unknown; link?: unknown } | null;
+    if (data?.type !== "NOTIFICATION_OPEN" || typeof data.link !== "string") return;
+    try {
+      const link = new URL(data.link, window.location.origin);
+      if (link.origin === window.location.origin) window.location.assign(link.href);
+    } catch {
+      /* not a link */
+    }
+  };
+  worker.addEventListener("message", onMessage);
+  return () => worker.removeEventListener("message", onMessage);
 }
 
 /** notification_opened: the page was opened from a notification (?notif=<event>); the marker is then removed. */

@@ -22,12 +22,28 @@ export async function showPracticeSide(page: Page, game: string, timeout = 60_00
   const side = puzzleDef(game as PuzzleType).category === "arcade" ? "arcade" : "puzzles";
   const toggle = page.locator(`[data-practice-side="${side}"]`).first();
   if ((await toggle.count()) > 0 && (await toggle.getAttribute("aria-pressed")) !== "true") await toggle.click({ timeout });
+  // The Games front (24 Dec 2026, the platform Final): the switch, then All; every game's tile is on its side of All.
+  const option = page.locator(`[data-games-side-option="${side}"]`).first();
+  if ((await option.count()) > 0 && (await option.getAttribute("aria-pressed")) !== "true") await option.click({ timeout });
+  const all = page.locator("[data-games-all]").first();
+  if ((await all.count()) > 0) await all.click({ timeout });
   await page.locator(`[data-practice-game="${game}"]`).first().waitFor({ timeout });
 }
 
 /** The link that opens a game's round with its full intro (Goal, How, Ready), as the list's tile did until 14 Nov 2026. */
 export function practiceGameUrl(origin: string, game: string): string {
   return `${origin}/practice?game=${encodeURIComponent(game)}`;
+}
+
+/**
+ * For a warm-up (browser-load.ts warmUp, on practiceGameUrl): the round dealt, its Ready pressed and its play screen up, so the
+ * dev server has compiled what the first measured load needs (the dealing code too, not just the catalogue).
+ */
+export async function warmRound(page: Page, timeout = 180_000): Promise<void> {
+  const ready = page.getByRole("button", { name: /^Ready/ }).first();
+  await ready.waitFor({ timeout });
+  await ready.click();
+  await page.locator("[data-game-stage]").first().waitFor({ timeout });
 }
 
 /** From the catalogue: the game's tile, then its page's Play; the intro opens counting down (no Ready). */

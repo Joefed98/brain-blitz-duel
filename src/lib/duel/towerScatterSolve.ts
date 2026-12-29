@@ -118,13 +118,20 @@ export function scatterDistance(code: number, n: number, budget?: ScatterBudget)
   return scatterSearch(code, n, budget);
 }
 
-function scatterSearch(start: number, n: number, budget?: ScatterBudget): number | null {
+/**
+ * Every spread's best move count so far, plus one (0 = not reached): a byte each, 16 MB for twelve rings. A Map held the
+ * same counts in up to 150 MB on a far spread, more than a whole Worker isolate has (docs/build-dec-2026/server-cost-size.md).
+ */
+function scatterSeen(n: number): Uint8Array {
+  return new Uint8Array(POSTS ** n);
+}
+
+function scatterSearch(start: number, n: number, budget?: ScatterBudget, seen: Uint8Array = scatterSeen(n)): number | null {
   const h = boundFor(n);
-  const g = new Map<number, number>();
   // Buckets by f = g + h; within a bucket the newest first, which leans deeper.
   const buckets: number[][] = [];
   const f0 = h(start);
-  g.set(start, 0);
+  seen[start] = 1;
   buckets[f0] = [start];
   const top = new Int8Array(POSTS);
   const cap = Math.min(SCATTER_SEARCH_BUDGET, budget ? budget.left : SCATTER_SEARCH_BUDGET);
@@ -134,7 +141,7 @@ function scatterSearch(start: number, n: number, budget?: ScatterBudget): number
     if (!bucket) continue;
     while (bucket.length) {
       const code = bucket.pop()!;
-      const gc = g.get(code)!;
+      const gc = seen[code]! - 1;
       if (gc + h(code) !== f) continue;
       if (code === 0) {
         if (budget) budget.left -= expanded;
@@ -155,9 +162,9 @@ function scatterSearch(start: number, n: number, budget?: ScatterBudget): number
           if (onTop && onTop < disc) continue;
           const moved = code + (to - from) * step;
           const ng = gc + 1;
-          const og = g.get(moved);
-          if (og !== undefined && og <= ng) continue;
-          g.set(moved, ng);
+          const og = seen[moved]!;
+          if (og !== 0 && og <= ng + 1) continue;
+          seen[moved] = ng + 1;
           const nf = ng + h(moved);
           (buckets[nf] ??= []).push(moved);
         }
@@ -222,6 +229,8 @@ export function scatterNearest(path: readonly number[], discs: number, startDist
   const known = new Map<number, number>([[0, startDistance]]);
   const failed = new Set<number>();
   let best = startDistance;
+  // One table for all of this grade's searches, cleared between them.
+  let seen: Uint8Array | null = null;
   const lower = (i: number): number => {
     let lb = h(path[i]!);
     for (const [j, d] of known) lb = Math.max(lb, d - Math.abs(i - j));
@@ -239,7 +248,9 @@ export function scatterNearest(path: readonly number[], discs: number, startDist
       }
     }
     if (pick < 0 || budget.left <= 0) return best;
-    const d = scatterSearch(path[pick]!, discs, budget);
+    if (seen) seen.fill(0);
+    else seen = scatterSeen(discs);
+    const d = scatterSearch(path[pick]!, discs, budget, seen);
     // Out of budget: the spread is left unknown and counts as no nearer (the credit can only be lower, never higher).
     if (d === null) failed.add(pick);
     else {

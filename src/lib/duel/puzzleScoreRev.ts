@@ -142,6 +142,8 @@ export interface ScoreParts {
   speed?: number;
   /** What the efficiency part measures, for the reveal line ("moves", "tries", "strikes", "darts"). */
   measure?: string;
+  /** A round the room ran together: what the finishing order added or took (lib/live/crowd/scores.ts). */
+  order?: number;
 }
 
 /** The stored breakdown on a round's extra, if it has one. */
@@ -152,10 +154,11 @@ export function storedScoreParts(extra: Record<string, unknown> | null | undefin
 
 /** "120 + 11 moves + 15 speed" for a stored finish. */
 export function scorePartsText(parts: ScoreParts): string {
-  if (parts.kind === "partial") return `${parts.base} for progress`;
+  const order = parts.order ? ` ${parts.order < 0 ? "−" : "+"} ${Math.abs(parts.order)} finishing order` : "";
+  if (parts.kind === "partial") return `${parts.base} for progress${order}`;
   const terms = [`${parts.base}`];
   // A measure naming two things reads "25 gold crate and par" (4 Nov 2026: "25 gold crate + par" read as a missing number).
   if (parts.efficiency !== undefined) terms.push(`${parts.efficiency} ${(parts.measure ?? "efficiency").replace(/ \+ /g, " and ")}`);
   if (parts.speed !== undefined) terms.push(`${parts.speed} speed`);
-  return terms.join(" + ");
+  return terms.join(" + ") + order;
 }

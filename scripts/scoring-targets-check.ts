@@ -131,7 +131,8 @@ section("The lift: 70 / 100 / 125 → 100 / 120 / 135; 0, 140 and 150 kept");
 section("Rooms deal the revisions after the target ones (score bands); older revisions untouched");
 for (const [type, live] of Object.entries(LIVE_BANDS) as [LiveBandGame, (typeof LIVE_BANDS)[LiveBandGame]][]) {
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker's live band is the arcade run's, dealt with `balltrackPreLogic`.
-  const dealt = (generatePuzzle(type as PuzzleType, {}, type === "balltrack" ? { pins: ["balltrackPreLogic"] } : undefined) as unknown as Record<string, unknown>)[live.field];
+  const dealt = (generatePuzzle(type as PuzzleType, {}, /* Changed 24 Dec 2026 (Joe's standing rule): Minefield's minesRev 9 (22 Dec 2026) is dealt only with no
+    older era pinned (logicDec22/live.ts), and this file pins the word games' preDepth, so it is dealt without that pin. */ type === "balltrack" || type === "minesweeper" ? { pins: ["balltrackPreLogic"] } : undefined) as unknown as Record<string, unknown>)[live.field];
   ok(dealt === live.rev, `${type}: rooms deal ${live.field} ${live.rev} (got ${String(dealt)})`);
   // Junction keeps its old bands; the Cards & Board and Sports games were born on the arcade scoring standard (no band history).
   if (type === "junction" || liveBornOnStandard(type)) continue;
@@ -283,8 +284,11 @@ section("Bonk whackRev 1: the same play, the score lifted");
 /* ============================== 6. Hanoi ============================== */
 section("Hanoi: the posts are the tap targets");
 {
-  const src = readFileSync("src/puzzles/tower.tsx", "utf8");
-  ok(/<button[\s\S]{0,200}onClick=\{\(\) => onPeg\?\.\(peg\)\}[\s\S]{0,200}className=\{`relative flex h-full flex-1 flex-col/.test(src), "each post is a full-height, equal-width button (whatever the ring thickness)");
+  const src = readFileSync("src/puzzles/logicC/TowerBoard.tsx", "utf8");
+  // Changed 24 Dec 2026 (Joe's standing rule): the signed Hanoi draws its posts in TowerBoard.tsx, their box in tower-dec24.css.
+  // Before: read in tower.tsx, className={`relative flex h-full flex-1 flex-col.
+  const css = readFileSync("src/polish-logic/tower-dec24.css", "utf8");
+  ok(/<button[\s\S]{0,200}onClick=\{\(\) => onPeg\?\.\(peg\)\}[\s\S]{0,200}className="tw-peg"/.test(src) && /\[data-puzzle-surface\] \.tw-peg \{[^}]*flex: 1 1 0;[^}]*height: 100%;/.test(css), "each post is a full-height, equal-width button (whatever the ring thickness)");
 }
 
 if (failures.length) {

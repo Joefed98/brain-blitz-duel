@@ -32,10 +32,17 @@ import {
   poolStdParts,
   POOL_AIM,
   POOL_BLACK,
+  POOL_CB,
+  POOL_CL,
+  POOL_CR,
+  POOL_CT,
   POOL_CUE,
   POOL_H,
   POOL_INPUT_SHOT,
   POOL_REV,
+  POOL_REV_AGREED,
+  POOL_REV_CUE,
+  POOL_V8_TRIAL,
   POOL_REV_ZONES,
   POOL_RUN_TICKS_V4,
   poolSetName,
@@ -44,14 +51,20 @@ import {
   POOL_W,
   type PoolState,
 } from "@/lib/arcade/pool";
-import { drawPool, drawPoolFinish, drawPoolHud, poolShowsFinish, drawPoolPowerPanel, poolBallColour, poolSceneFor, POOL_BG, type PoolAim } from "@/lib/arcade/pool.renderer";
+import { drawPool, drawPoolBallAt, drawPoolCueStick, drawPoolFinish, drawPoolHud, poolShowsFinish, drawPoolPowerPanel, poolSceneFor, POOL_BG, type PoolAim } from "@/lib/arcade/pool.renderer";
+import { paintPoolHallTable } from "@/lib/arcade/poolHall.renderer";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
 import { preloadSportsSprites } from "@/lib/arcade/sportsSprites";
 import { poolSounds } from "@/lib/fx/gameSounds";
 import { encodePoolRun, replayPoolRun } from "@/lib/duel/pool";
+import { usePoolCue } from "@/puzzles/poolCueStage";
 import { poolKey } from "@/lib/gameFrame/stageKeys";
 import type { PoolPuzzleData } from "@/lib/duel/types";
 
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import type { StoredRun } from "@/lib/roundEnd/storedRun";
+import { POOL_FINISH_MS, poolEndCause } from "@/lib/arcade/poolEnd";
+import { PoolBox } from "@/puzzles/poolBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 /** A pull shorter than this share of the meter is a cancel. */
@@ -74,54 +87,65 @@ interface Spin {
 /**
  * Fixed intro still (the Sports overhaul: concept C): the walnut table with brass pockets on the green felt, the cue
  * behind the cue ball lined up through the ghost ball, the black dimmed with its lock (not yet: pot your seven first),
- * and the walnut-and-brass meter.
+ * pulled back, and under it the gauge and the tip's spot.
  */
+/** The intro's still: the table on its side (CSS px). */
+const POOL_INTRO = { w: 216, h: 122 } as const;
+function paintPoolIntro(c: HTMLCanvasElement): void {
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  const pad = 30;
+  const k = c.width / (POOL_CB - POOL_CT + pad * 2);
+  ctx.setTransform(0, k, -k, 0, (POOL_CB + pad) * k, (c.height - (POOL_CR - POOL_CL) * k) / 2 - POOL_CL * k);
+  paintPoolHallTable(ctx);
+  // World px: the white to the left-hand red, the red to the corner; the cue behind the white.
+  const white = { x: 262, y: 600 };
+  const ghost = { x: 118, y: 262 };
+  const red = { x: 106, y: 234 };
+  const pocket = { x: POOL_CL + 4, y: POOL_CT + 4 };
+  const line = (from: { x: number; y: number }, to: { x: number; y: number }, colour: string) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+  };
+  line(white, ghost, "#FFFFFF");
+  line(red, pocket, "#F2C75C");
+  const d = Math.hypot(ghost.x - white.x, ghost.y - white.y);
+  drawPoolCueStick(ctx, white.x, white.y, (ghost.x - white.x) / d, (ghost.y - white.y) / d, 0.4);
+  for (const [id, at] of [
+    [3, red],
+    [10, { x: 290, y: 330 }],
+    [13, { x: 230, y: 150 }],
+    [POOL_BLACK, { x: 180, y: 470 }],
+    [POOL_CUE, white],
+  ] as const)
+    drawPoolBallAt(ctx, id, at.x, at.y, 17);
+}
+
 function IntroExample() {
-  // The table loads while the intro is up (no Captain's arm since the polish plan's C4.4, 20 Nov 2026).
+  // Today's table (poolRev 9's), painted by the game's own renderer, turned on its side as the reveal shows it.
+  const table = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     preloadSportsSprites("pool", ["table"]);
+    const c = table.current;
+    if (c) paintPoolIntro(c);
   }, []);
   const segs = Array.from({ length: 12 }, (_, i) => i);
-  const segColour = (k: number) => ["#3FB25A", "#8FC93E", "#E9D23A", "#EFA52C", "#E8692A", "#D8322E"][Math.min(5, Math.floor((k / 12) * 6))]!;
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 196 120" width={196} height={120} aria-hidden="true" style={{ background: POOL_BG, borderRadius: 10 }}>
-        <rect x={4} y={4} width={188} height={112} rx={10} fill="#3E2010" />
-        <rect x={16} y={16} width={164} height={88} fill="#1B6342" />
-        <circle cx={18} cy={18} r={9} fill="#000" stroke="#C99A4E" strokeWidth={2} />
-        <circle cx={178} cy={18} r={9} fill="#000" stroke="#C99A4E" strokeWidth={2} />
-        <line x1={150} y1={16} x2={150} y2={104} stroke="rgba(240,240,230,0.3)" />
-        <line x1={46} y1={46} x2={22} y2={22} stroke="#fff" strokeOpacity={0.8} strokeWidth={1.4} />
-        <circle cx={52} cy={52} r={6} fill={poolBallColour(3)} />
-        <circle cx={60} cy={60} r={6} fill="none" stroke="#fff" strokeOpacity={0.7} />
-        <line x1={66} y1={66} x2={140} y2={84} stroke="#fff" strokeOpacity={0.75} strokeDasharray="2 4" strokeWidth={1.4} />
-        <circle cx={96} cy={36} r={6} fill="#F4F1E8" />
-        <rect x={90} y={33} width={12} height={6} fill={poolBallColour(10)} />
-        {/* The black, dimmed and locked until the seven are down. */}
-        <circle cx={120} cy={60} r={6} fill="#111114" opacity={0.5} />
-        <circle cx={126} cy={54} r={4.6} fill="#0C0906" stroke="#F2C75C" strokeWidth={0.8} />
-        <path d="M124.6 54 v-1 a1.4 1.4 0 0 1 2.8 0 v1" fill="none" stroke="#F2C75C" strokeWidth={0.8} />
-        <rect x={124} y={54} width={4} height={2.8} fill="#F2C75C" />
-        {/* The cue behind the cue ball, along the aim. */}
-        <g transform="translate(146 86) rotate(16.4)">
-          <rect x={10} y={-1.4} width={60} height={2.8} fill="#E6D1A8" />
-          <rect x={70} y={-1.8} width={2} height={3.6} fill="#E3B341" />
-          <rect x={72} y={-2} width={40} height={4} fill="#3B1D0E" />
-          <rect x={8.6} y={-1.4} width={1.4} height={2.8} fill="#2E6FD8" />
-        </g>
-        <circle cx={146} cy={86} r={6} fill="#F4F1E8" />
-      </svg>
-      <svg viewBox="0 0 196 26" width={196} height={26} aria-hidden="true">
-        <rect x={0} y={0} width={160} height={26} rx={8} fill="#C99A4E" />
-        <rect x={1.5} y={1.5} width={157} height={23} rx={7} fill="#2A1508" />
+      <canvas ref={table} width={POOL_INTRO.w * 3} height={POOL_INTRO.h * 3} aria-hidden="true" style={{ width: POOL_INTRO.w, height: POOL_INTRO.h }} />
+      {/* poolRev 9: the gauge the pull fills, and the cue ball the tip's spot is set on. */}
+      <svg viewBox="0 0 196 34" width={196} height={34} aria-hidden="true">
+        <rect x={34} y={9} width={82} height={16} rx={8} fill="#120C0A" stroke="#C99A4E" />
         {segs.map((k) => (
-          <rect key={k} x={148 - (k + 1) * 11.5 + 1} y={7} width={9.5} height={12} fill={segColour(k)} opacity={k < 8 ? 1 : 0.22} />
+          <rect key={k} x={41 + k * 5.8} y={12.5} width={3.6} height={9} rx={1} fill="#F2C75C" opacity={k < 7 ? 1 : 0.22} />
         ))}
-        <rect x={6} y={11.5} width={50} height={3} fill="#E6D1A8" />
-        <rect x={56} y={11.5} width={1.4} height={3} fill="#2E6FD8" />
-        <circle cx={180} cy={13} r={11} fill="#F4F1E8" />
-        <circle cx={180} cy={13} r={8} fill="none" stroke="rgba(0,0,0,0.25)" strokeDasharray="2 2" />
-        <circle cx={183} cy={8} r={2.6} fill="#D22B2B" />
+        <circle cx={146} cy={17} r={15} fill="#F6EFDD" stroke="#B98A4A" />
+        <path d="M146 6v22M135 17h22" stroke="rgba(0,0,0,0.14)" />
+        <circle cx={150} cy={11} r={2.8} fill="#D8262C" />
       </svg>
     </div>
   );
@@ -237,6 +261,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // poolRev 6 (the signed Sports redesign): Easy long, every other level the line to the first ball and its ghost ball.
   const preview = poolPreviewFor(rev, poolLevelOf((data as { level?: unknown } | null)?.level) ?? "normal");
   const v6 = rev >= POOL_REV_ZONES;
+  // poolRev 9: the one cue action, from behind the white or from above (poolCueStage.tsx).
+  const v9 = rev >= POOL_REV_CUE;
   useEffect(() => {
     if (!v6) return;
     poolV6Reset();
@@ -268,6 +294,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return a;
   };
 
+  const rig = usePoolCue({
+    on: v9,
+    state: () => last.current,
+    ready: () => ready(),
+    angle: (s) => currentAngle(s),
+    setAngle: (s, angle) => {
+      aim.current = { shots: s.shots, angle };
+    },
+    keyPull: pull,
+    tip: spin,
+    setTip: setSpin,
+    shoot: (angle, power) => {
+      const payload = shotPayload(angle, power);
+      // The tip goes back to the middle for the next shot.
+      setSpin({ x: 0, y: 0 });
+      return payload;
+    },
+  });
+
   /**
    * poolRev 6: the aim to draw for a state (the cue's angle, the pull, the spin and the level's preview), noting the state
    * for the controls. The 2D draw calls it; the 3D view, which draws without the game's draw, calls it through
@@ -277,7 +322,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     last.current = s;
     const a = s.phase === POOL_AIM && !s.over ? currentAngle(s) : null;
     const sp = spinRef.current;
-    const view: PoolAim | null = a !== null ? { dx: Math.cos(a), dy: Math.sin(a), power: pull.current, spinX: sp.x, spinY: sp.y, ...(preview !== "normal" ? { preview } : {}) } : null;
+    const held = v9 ? rig.pull() : { power: pull.current };
+    const view: PoolAim | null = a !== null ? { dx: Math.cos(a), dy: Math.sin(a), ...held, spinX: sp.x, spinY: sp.y, ...(preview !== "normal" ? { preview } : {}) } : null;
     POOL_PRESENT.aim = view;
     return view;
   };
@@ -285,7 +331,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   // The player's own equipped skin and world theme (wave 2; display only, src/lib/skins/equipped.ts).
   const [look, lookRef] = useGameLookRef("pool");
-  const scene = useMemo(() => poolSceneFor(look), [look]);
+  const scene = useMemo(() => poolSceneFor(look, rev), [look, rev]);
   const turnedRef = useRef(false);
   turnedRef.current = useDesktopPresentation().rotate;
   // The sim, with a draw that paints the table, the cue and the aim the player is lining up (presentation only).
@@ -370,7 +416,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return { k: POOL_INPUT_SHOT, a, b, c: poolShotC(p, poolSpinCode(Math.round(sp.y / 50), Math.round(sp.x / 50))) };
   };
 
-  const footer = (send: (payload: PointerPayload) => void) => (
+  const footer = (send: (payload: PointerPayload) => void) => v9 ? rig.footer() : (
     <div data-home-bar-clear="32" data-game-controls="power" className="flex h-[76px] w-full shrink-0 touch-none select-none items-stretch gap-3 px-1">
       <canvas role="img"
         ref={panel}
@@ -452,7 +498,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   );
 
   return (
-    <div data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col gap-2">
+    <div ref={rig.root} data-stage-column="2" className={v9 ? "flex min-h-0 w-full flex-1 flex-col" : "flex min-h-0 w-full flex-1 flex-col gap-2"}>
       <ArcadeCanvasStage
         diagKey="pool"
         label={gameDisplayName("pool")}
@@ -468,7 +514,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         worldH={POOL_H}
         game={game}
         view3d={v6 ? "pool" : undefined}
+        look3d={lookRef}
         overlayBelowWorld={v6}
+        wholeSlot={v9}
+        {...(v9 ? { secondPointer: rig.second, cancelPointer: rig.cancel, discreteTick: rig.tick, overlay: rig.overlay } : {})}
         endHoldMs={(s) => (v6 ? poolV6HoldMs(s as PoolState) : finishPlaqueHoldMs("pool"))}
         sounds={poolSounds}
         checkpoint={poolCheckpoint}
@@ -476,7 +525,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         encodeRun={encodePoolRun}
         discrete
         inputKind={POOL_INPUT_SHOT}
-        pointer={(kind, x, y) => {
+        pointer={(kind, x, y, stamp) => {
+          if (v9) return rig.pointer(kind, x, y, stamp);
           // Dragging anywhere on the table turns the cue round the cue ball by the finger's own turn round it, scaled
           // down further out (finer); a quick tap points it straight at the tapped spot. Nothing is sent. The angle is
           // a continuous float (no step, no rounding) and turns from the first pixel of a drag (1 Nov 2026: it used to
@@ -525,7 +575,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           return null;
         }}
         footer={footer}
-        keys={(kind, key, send, s, event) => ready() && poolKey(kind, key, event.shiftKey, { angle: () => currentAngle(s), setAngle: (angle) => { aim.current = { shots: s.shots, angle }; }, pull, repaint: paintPanel, spin: () => spinRef.current, setSpin, shoot: (angle, power) => send(shotPayload(angle, power)), minPull: MIN_PULL })}
+        keys={(kind, key, send, s, event) => v9 && key.toLowerCase() === "v" ? (kind === "down" && !event.repeat && rig.toggleView(), true) : ready() && poolKey(kind, key, event.shiftKey, { angle: () => currentAngle(s), setAngle: (angle) => { aim.current = { shots: s.shots, angle }; }, pull, repaint: paintPanel, spin: () => spinRef.current, setSpin, shoot: (angle, power) => { send(shotPayload(angle, power)); if (v9) setSpin({ x: 0, y: 0 }); }, minPull: MIN_PULL })}
         onSubmit={(answer) => onSubmit(answer)}
         onDraftAnswer={onDraftAnswer}
       />
@@ -563,6 +613,14 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
  */
 export function poolLevelLine(level: unknown, rev?: unknown): string | null {
   const lv = poolLevelOf(level);
+  if (poolRevOf(typeof rev === "number" ? rev : undefined) >= POOL_REV_AGREED) {
+    const at = lv ?? "normal";
+    const cost = POOL_V8_TRIAL[at].foul;
+    if (at === "easy") return `Easy: ${POOL_V8_TRIAL.easy.need} of your 7 before the black, a full-length preview; a foul costs ${cost}.`;
+    if (at === "normal") return `Normal: all 7 before the black, a shorter preview; a foul costs ${cost}.`;
+    if (at === "hard") return `Hard: the balls lie closer and the preview is shorter again; a foul costs ${cost}.`;
+    return `Expert: the tightest table, only the line to the first ball, and a foul costs ${cost}.`;
+  }
   if (poolRevOf(typeof rev === "number" ? rev : undefined) >= POOL_REV_ZONES) {
     const at = lv ?? "normal";
     const cost = poolFoulPts(lv ? { level: lv, rev: POOL_REV_ZONES } : { rev: POOL_REV_ZONES });
@@ -573,6 +631,18 @@ export function poolLevelLine(level: unknown, rev?: unknown): string | null {
   if (lv === "hard") return `Hard: the preview shows less of the object ball's line; a foul costs ${POOL_LEVEL_FOUL.hard}.`;
   if (lv === "expert") return `Expert: only the ghost ball shows, no lines past it, and a foul costs ${POOL_LEVEL_FOUL.expert}.`;
   return null;
+}
+
+/**
+ * The box's line, from the stored counts: which pocket, and how a black was lost, are not stored. Fouls take points off
+ * the parts and are no part of their own, so the line counts them: the parts and the score then agree.
+ */
+function poolResultLine({ extra, line }: StoredRun): string | null {
+  // Easy opens the black at five of the seven, so the count is the stored one.
+  const down = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven"][Number(extra["spots"])];
+  const own = extra["black"] === 1 ? (down ? `${down} down, then the black` : null) : extra["spots"] === POOL_SPOTS ? "Seven down, but not the black" : null;
+  const fouls = Number(extra["fouls"]) || 0;
+  return fouls > 0 ? `${own ?? line}, less ${fouls} ${fouls === 1 ? "foul" : "fouls"}` : own;
 }
 
 /** The seed is dealt on the server from the proven bank; every run is replayed there for scoring. */
@@ -591,4 +661,17 @@ export const poolPuzzle: PuzzleDefinition = {
   IntroExample,
   Stage,
   Reveal,
+  // The round's end (December 2026): the finish plays on the table itself, then the scoreboard. Older rounds end as before.
+  roundEnd: arcadeRoundEnd<PoolState>({
+    outcome: (s) => {
+      if (s.rev < POOL_REV_CUE) return null;
+      const cause = poolEndCause(s);
+      // The black potted too soon has no signed finish of its own: the plain loss, at the pocket it fell in.
+      return cause === "win" ? { result: "win" } : { result: "loss", cause: cause === "soon" ? "clock" : cause };
+    },
+    finishMs: POOL_FINISH_MS,
+    Box: PoolBox,
+    boxParts: ["Your balls", "Position", "Black"],
+    line: poolResultLine,
+  }),
 };

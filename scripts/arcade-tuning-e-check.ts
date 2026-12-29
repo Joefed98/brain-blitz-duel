@@ -176,7 +176,7 @@ section("New rounds carry the Tuning E stamps; one world per stored revision");
   // The scoring audit (Nov 2026): skylineRev 10, skylineRev 9's play with perfect drops counted (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal skylineRev 11 (lives).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
-  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 4, `skyline: rooms deal skylineRev ${SKYLINE_REV_STD + 4} (skylineRev ${SKYLINE_REV_STD}'s play, the arcade scoring standard, after skylineRev ${SKYLINE_REV_LIFT} and ${SKYLINE_REV_TALL})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(generateSkyline().skylineRev === SKYLINE_REV_STD + 6, `skyline: rooms deal skylineRev ${SKYLINE_REV_STD + 6} (the steel pairs, after skylineRev ${SKYLINE_REV_STD}'s arcade scoring standard, ${SKYLINE_REV_LIFT} and ${SKYLINE_REV_TALL})`); // Changed 24 Dec 2026 (Joe's standing rule): skylineRev 15 (22 Dec 2026) is dealt; before: + 4, skylineRev 13
   ok(puzzleUsesBands({ type: "skyline", skylineRev: SKYLINE_REV_TALL } as never), `skyline ${SKYLINE_REV_TALL} scores on the bands`);
   for (const [type, field, got, rev] of stamps) {
     ok(got === rev, `${type}: new rounds stamped ${rev} (got ${got})`);
@@ -472,7 +472,8 @@ if (want("snip")) {
 /* ============================== 4. Intro and help ============================== */
 section("Intro and \"?\" help");
 // The help line that explains each game's world size (text pass, Nov 2026: Hover's and Meteor's labels dropped "Taller").
-const WORLD_LINE = { skyline: /^Taller view/, snake: /^Field:/, snip: /^Taller courses/, hover: /^Sky:/ } as const;
+// Changed 24 Dec 2026 (Joe's standing rule): High Rise's help is skylineRev 15's: it says how high the tower goes ("The end: the run ends at 40 floors") where it said "Taller view".
+const WORLD_LINE = { skyline: /^The end/, snake: /^Field:/, snip: /^Taller courses/, hover: /^Sky:/ } as const;
 for (const type of ["skyline", "snake", "snip", "hover"] as const) {
   if (!want(type)) continue;
   const help = PUZZLE_INSTRUCTIONS[type];
@@ -488,13 +489,13 @@ if (want("snip")) {
 // Screen audit Oct 2026: a plain line and a good run from the curve rooms deal (arcade-help-bands-check).
 // Hover: the curve rooms deal since the arcade scoring standard (hoverRev 10, barriers on one line to 120; hover-standard-check).
 // Text pass (4 Nov 2026): the help lists the parts ("A good run (100 points)" was internal wording, now gone).
-if (want("hover")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.hover.score, "Barriers", 120), "Hover's help states the barriers part rooms deal (hoverRev 10 since the arcade scoring standard)");
+if (want("hover")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.hover.score, "Distance", 150), "Hover's help states the distance part rooms deal (hoverRev 16)");
 // The arcade scoring standard (29 Oct 2026) moved Meteor on to snakeRev 11: stars on a straight line to 120 at 27, then the
 // feature parts to 200 (snake-standard-check). snakeRev 12 (1 Nov 2026): the core full at 28 stars, a gold star counting 2
 // (snake-rev12-check), so a good run counts 24 (snakeRev 11: eats 23).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal snakeRev 14 (15 since stage 3), whose stars
 // line is full at 36 (snakeRev 13's), and the help describes the dealt game.
-if (want("snake")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.snake.score, "Stars", 120) && PUZZLE_INSTRUCTIONS.snake.score.includes("all of it at 36 stars") && PUZZLE_INSTRUCTIONS.snake.score.endsWith("Total 200."), "Meteor's help states the stars part and the total rooms deal (snakeRev 12 since 1 Nov 2026, snake-rev12-check)");
+if (want("snake")) ok(hasScorePart(PUZZLE_INSTRUCTIONS.snake.score, "Stars", 140) && PUZZLE_INSTRUCTIONS.snake.score.endsWith("Total 200."), "Meteor's help states the stars part and the total rooms deal (snakeRev 18, meteor-loops-check)");
 
 if (failures.length) {
   console.log(failures.slice(0, 60).join("\n"));

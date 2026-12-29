@@ -14,6 +14,7 @@ import { BOMB_EASY_BANK, BOMB_EXPERT_BANK, BOMB_HARD_BANK } from "./bombLevelsBa
 import { generateMazeLevel } from "./maze.server";
 import { usesPaintedSpot } from "./doubleTakePainted";
 import { dealPaintedSpot } from "./doubleTakePainted.server";
+import { attentionPlayDealt } from "./attentionPlay/pin";
 import { usesMazeGates } from "./mazeGates";
 import { mazeTourSteps } from "./mazeKeys";
 import { GATE_COUNTS } from "./mazeGates.server";
@@ -60,6 +61,8 @@ function pairSweepAt200(p: PairPuzzleData, row: PairLevel): boolean {
  * stored `par`, the route's steps), no stars, its clock.
  */
 function dealMazeLevel(p: MazePuzzleData, level: OffNormal): MazePuzzleData {
+  // mazeRev 8 (attentionPlay/deal.server.ts) builds its own board at every level, so none is built here for it.
+  if (usesMazeGates(p) && attentionPlayDealt()) return p;
   // mazeRev 7 (the redesign): the bigger Hard and Expert boards, with the level's gates (a board with no room for them
   // is built again).
   if (usesMazeGates(p)) {

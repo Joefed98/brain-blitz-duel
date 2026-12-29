@@ -3,13 +3,16 @@
  * docs/arcade-standard/blockfall.md): born on the standard at blockfallRev 1, re-fitted on blockfallRev 2 (90 s, no
  * hold). Perfect runs are the oracle's logs on the stamp's own deal seeds through the server's replay; the core is
  * lines on a straight line, full at BF_ZONE_CORE_FULL; 1 for every piece placed up to 65; multi-line clears 4 / 8 / 12
- * up to 24; a low stack 16 at 4 rows or lower, 0 from 10 up. blockfallRev 1's three parts still score its states.
+ * up to 24; a low stack 16 at 4 rows or lower, 0 from 10 up. blockfallRev 1's three parts still score its states. That is
+ * `earlier`. Since 22 Dec 2026 rooms deal blockfallRev 6 (cascades): `entry`, one part, the rows cleared.
  */
 import {
-  BF_ROWS, BF_W, BF_ZONE_CORE_FULL, BF_ZONE_LOW_MAX, BF_ZONE_MULTI_MAX, BF_ZONE_PIECES_MAX, bfInit, blockfallStdParts, blockzoneGame, bzInit, type BfState,
+  BF6_EXTRA_CAP, BF_CASCADE_SPEC, bf6ChainPoints, bf6Init, blockfallGameFor, BF_ROWS, BF_W, BF_ZONE_CORE_FULL, BF_ZONE_LOW_MAX, BF_ZONE_MULTI_MAX, BF_ZONE_PIECES_MAX, bfInit, blockfallStdParts, blockzoneGame, bzInit, type BfState,
 } from "../../src/lib/arcade/blockfall";
 import { BLOCKFALL_DEAL_V2 } from "../../src/lib/duel/blockfallDealV2.server";
+import { BLOCKFALL6_DEAL_NORMAL } from "../../src/lib/duel/blockfallDealV6.server";
 import { blockfallOracleRun } from "../blockfall-oracle";
+import { blockzone6OracleRun } from "../blockzone6-oracle";
 import type { StdEntry } from "./entry";
 
 import { BF_ZONE_STD_SPEC_OC as spec } from "../../src/lib/arcade/blockfall";
@@ -24,7 +27,8 @@ function coreOnly(lines: number): BfState {
   return { ...s, board, lines, pieces: 0, acted: 1, ended: 1 };
 }
 
-export const entry: StdEntry = {
+/** blockfallRev 4's entry (release-standard.ts wraps it for blockfallRev 5's): still proved, as an archive. */
+export const earlier: StdEntry = {
   type: "blockfall",
   field: "blockfallRev",
   rev: 4, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): Normal's play is blockfallRev 2's, the levels' 3's
@@ -55,5 +59,34 @@ export const entry: StdEntry = {
     };
     ok([0, 1, 4].every((h) => low(h) === BF_ZONE_LOW_MAX) && low(10) === 0 && low(14) === 0 && low(7) === 8, "blockfall: a low stack 16 at 4 rows or lower, 0 from 10, a straight line between");
     ok(part({ ...s, ended: 2 }, "low") === 0, "blockfall: a topped-out run earns no low-stack points");
+  },
+};
+
+const six = blockfallGameFor(6);
+/** A blockfallRev 6 state with these points and nothing else. */
+const scored = (pts: number): BfState => ({ ...bf6Init(3), acted: 1, ended: 1, pts });
+
+export const entry: StdEntry = {
+  type: "blockfall",
+  field: "blockfallRev",
+  rev: 6,
+  before: 5,
+  parts: BF_CASCADE_SPEC.parts,
+  spec: BF_CASCADE_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    [0, 1, 77, 119].map((i) => {
+      const seed = BLOCKFALL6_DEAL_NORMAL[i]!;
+      const r = blockzone6OracleRun(seed, "normal").result;
+      return { label: `deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+    }),
+  played: () => [{ label: "a turn and nothing cleared, the way in blocked", score: six.score({ ...bf6Init(4), acted: 1, ended: 2 }), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: six.score(bf6Init(12)) }],
+  help: { terms: ["1, 2, 3 or 4", "3, 7, 12 or 18", "cascade"] },
+  core: { fullAt: 200, at: scored, parts: blockfallStdParts },
+  older: () => (blockfallStdParts({ ...bzInit(5), acted: 1 }) ?? []).length === 4,
+  extra(ok) {
+    ok(bf6ChainPoints(0, 1) === 4 && bf6ChainPoints(0, 2) === 8 && bf6ChainPoints(14, 2) === 7 && bf6ChainPoints(BF6_EXTRA_CAP, 3) === 9, "blockfall: a cascade row pays 3, and 1 more for the first 15");
+    ok(six.score({ ...scored(0), pts: 260 }) === 200, "blockfall: held to 200");
   },
 };

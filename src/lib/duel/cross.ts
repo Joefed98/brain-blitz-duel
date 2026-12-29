@@ -20,6 +20,7 @@ import {
   type CrossCheckpoint,
   type CrossState,
 } from "@/lib/arcade/cross";
+import { CROSS_CARGO_RUN_TICKS } from "@/lib/arcade/crossCargo";
 import {
   checkInputEvents,
   decodeInputEvents,
@@ -73,7 +74,7 @@ export function decodeCrossRun(raw: string): CrossRun {
   const checkpoints = checkpointPart
     .split(",")
     .filter(Boolean)
-    .slice(0, Math.ceil(CROSS_RUN_TICKS / CROSS_CHECKPOINT_INTERVAL))
+    .slice(0, Math.ceil(CROSS_CARGO_RUN_TICKS / CROSS_CHECKPOINT_INTERVAL))
     .map((encoded) => encoded.split(":").map((part) => Number.parseInt(part, 10)))
     .filter((values) => values.length === 14 && values.every(Number.isInteger))
     .map(
@@ -140,13 +141,14 @@ export interface CrossResult {
 /** The single place a Cross score is worked out. */
 export function replayCrossRun(seed: number, raw: string, rev?: number | null, level?: Level | null): CrossResult {
   const crossGame = crossGameFor(rev, level);
+  const runTicks = crossGame.runTicks;
   const run = decodeCrossRun(raw);
-  const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, CROSS_RUN_TICKS) : 0;
-  const clientLag = endTick > 0 && endTick < CROSS_RUN_TICKS;
-  const check = checkInputEvents(run.events, CROSS_RUN_TICKS, CROSS_INPUT_RANGES);
+  const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, runTicks) : 0;
+  const clientLag = endTick > 0 && endTick < runTicks;
+  const check = checkInputEvents(run.events, runTicks, CROSS_INPUT_RANGES);
   const events = new Map<number, ArcadeInputEvent>();
   for (const event of check.events) events.set(event.t, event);
-  const lastTick = clientLag ? endTick : CROSS_RUN_TICKS;
+  const lastTick = clientLag ? endTick : runTicks;
   const clientCheckpoints = new Map((run.checkpoints ?? []).map((item) => [item.tick, item]));
 
   let state = crossGame.init(seed);

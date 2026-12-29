@@ -34,6 +34,7 @@ import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { pinRev1Shape, roomPuzzle } from "./puzzle-fairness/run";
 import { pinPreDepth } from "../src/lib/duel/wordDepth";
 import { pinPreStandard } from "../src/lib/duel/standard/stamps";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 // This check proves the rev-1 shape (rooms deal rev 2 since 19 Oct 2026: scoring-bands-check); room puzzles carry rev-1 stamps.
 pinRev1Shape(true);
@@ -41,6 +42,7 @@ pinRev1Shape(true);
 pinPreDepth(true);
 // The scoring standard (27 Oct 2026) deals its own stamps (standard-*-check); this check keeps the stamps before it.
 pinPreStandard(true);
+setDealPin("preAttentionPlay", true);
 import { clashCheckpoint, clashGatesAt, clashLaneCount, clashRev4Finished, clashRuleAt, colourClashGameFor, CLASH_CHECKPOINT_INTERVAL, CLASH_DROP, CLASH_INPUT_LANE, CLASH_SET_LANE, CLASH_WORLD_W } from "../src/lib/arcade/colourClash";
 import { encodeColourClashRun, replayColourClashRun } from "../src/lib/duel/colourClash";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";

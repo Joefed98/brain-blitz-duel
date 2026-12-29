@@ -1,13 +1,11 @@
 /**
- * Blockzone's lever picture (D5's ladder, 23 Nov 2026; docs/arcade-standard/blockfall.md "Levels (D5, 23 Nov 2026)"): how
- * fast the pieces fall, the level's headline lever. Drawn from the level's own row of BLOCKFALL_LEVELS_V3
+ * Blockzone's lever picture (blockfallRev 6, 22 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 6"): how fast the
+ * pieces fall and the board they fall on. Drawn from the level's own row of BLOCKFALL6_LEVELS
  * (src/lib/arcade/retroLevels.ts, the table the sim reads): the well, a piece at its top and the drop it makes in its
- * first second at the level's starting gravity (a row every 72, 48, 12 or 7 ticks), and the previews the level shows
- * beside it. Normal is blockfallRev 2 as rooms deal it: a row every 48 ticks at the start (blockfall.ts BF_ZONE_GRAVITY)
- * and three previews (BF_PREVIEW), mirrored here so the Games page never loads the sim. Colours only through the design
- * tokens.
+ * first second at the level's starting gravity (a row every 72, 48, 29 or 17 ticks), the three previews beside it, and the
+ * starting blocks Hard and Expert put in it (an example at the level's height). Colours only through the design tokens.
  */
-import { BLOCKFALL_LEVELS_V3 } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL6_LEVELS } from "@/lib/arcade/retroLevels";
 import type { Level } from "@/lib/levels/levels";
 
 /** The lever picture's props (P2's slot, src/lib/levels/leverPicture.tsx, declares the same shape). */
@@ -16,17 +14,17 @@ export interface BlockfallPictureProps {
   size: "l" | "s";
 }
 
-/** blockfallRev 2's Normal: a row every 48 ticks at the start, three previews; the well 10 × 20. */
+/** Normal's ticks a row at the start (blockfall.ts BF_ZONE_GRAVITY[0]); the well 10 × 20. */
 const NORMAL_TICKS_A_ROW = 48;
-const NORMAL_PREVIEWS = 3;
 const ROWS = 20;
 const COLS = 10;
+/** An example starting board, as shares of the level's highest column. */
+const START_SHAPE = [0.5, 0.25, 1, 0.75, 0, 0.5, 0.25, 0, 0.75, 0.5];
 
-/** The level's starting ticks a row and previews (Normal's when the table has none). */
-function settingsAt(level: Level): { ticks: number; previews: number } {
-  if (level === "normal") return { ticks: NORMAL_TICKS_A_ROW, previews: NORMAL_PREVIEWS };
-  const lv = BLOCKFALL_LEVELS_V3[level];
-  return { ticks: Math.max(1, Math.round((NORMAL_TICKS_A_ROW * lv.gravityPct) / 100)), previews: lv.previews };
+/** The level's starting ticks a row, previews and highest starting column. */
+function settingsAt(level: Level): { ticks: number; previews: number; start: number } {
+  const lv = BLOCKFALL6_LEVELS[level];
+  return { ticks: Math.max(1, Math.round((NORMAL_TICKS_A_ROW * lv.gravityPct) / 100)), previews: lv.previews, start: lv.startMax };
 }
 
 export function BlockfallPicture({ level, size }: BlockfallPictureProps) {
@@ -38,11 +36,15 @@ export function BlockfallPicture({ level, size }: BlockfallPictureProps) {
   const wellW = cell * COLS;
   const wellX = (W - wellW) / 2 - 18;
   // The rows the piece falls in its first second (60 ticks), up to the well's floor.
-  const rows = Math.min(ROWS - 3, 60 / s.ticks);
+  const rows = Math.min(ROWS - 3 - s.start, 60 / s.ticks);
   const pieceCol = 4;
   const top = pad + cell;
   const parts = [];
   parts.push(<rect key="well" x={wellX} y={pad} width={wellW} height={ROWS * cell} fill="var(--jz-well)" stroke="var(--jz-cyan)" strokeWidth={1} rx={1} />);
+  START_SHAPE.forEach((share, x) => {
+    const h = Math.round(share * s.start);
+    if (h > 0) parts.push(<rect key={`start-${x}`} x={wellX + x * cell} y={pad + (ROWS - h) * cell} width={cell - 0.5} height={h * cell} fill="var(--jz-surface)" stroke="var(--jz-cyan)" strokeWidth={0.5} />);
+  });
   // The piece (a tee) at the top, and where it is a second later, faint, with the drop between.
   const tee = (y: number, key: string, opacity: number) =>
     [[0, 1], [1, 1], [2, 1], [1, 0]].map(([dx, dy]) => (
@@ -67,5 +69,5 @@ export function blockfallWords(level: Level): string {
   const s = settingsAt(level);
   const secs = (ROWS * s.ticks) / 60;
   const shown = Number.isInteger(secs) ? `${secs}` : secs.toFixed(1);
-  return `Falls the well in ${shown} s, ${s.previews} next`;
+  return `Falls in ${shown} s, ${s.start ? `blocks up to ${s.start} high` : "starts empty"}`;
 }

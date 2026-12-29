@@ -16,6 +16,7 @@
  * covers a lane or a shot; on bastionRev 3 the drones (paintDrone, exactly on bastionDroneRect), their flak and
  * wreckage, and a Drones pill between the Wave and Base pills.
  */
+import { cutSince } from "./demoFeed";
 import { reducedMotion } from "./art.renderer";
 import { drawActionHud, type ActionChip } from "./actionHud.renderer";
 import { BT_VIEW_HORIZON, BT_VIEW_SKY_SHIFT, btViewMatrix, btViewS, btViewTransform, btViewX, btViewY } from "./bastionView";
@@ -71,6 +72,7 @@ export {
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
+import { isValley } from "./bastionValley";
 import {
   bastionDronePos,
   bastionDroneRect,
@@ -2171,7 +2173,9 @@ function paintHud(ctx: CanvasRenderingContext2D, state: BastionTankState, memory
  * side of the gun's mount. SHELLS: its label, the count and five brass cartridges. RELOAD: its label, "Ready" or the
  * seconds left, and the bar with its green zone and needle. The hint and the one-time tip sit above them on dark chips.
  */
-function paintBigPanel(ctx: CanvasRenderingContext2D, state: BastionTankState, memory: BtMemory | null, still: boolean): void {
+export type BastionPanelState = Pick<BastionTankState, "tick" | "mag" | "reloadAt" | "reloadEnd" | "reloadTap" | "reloads" | "zone"> & Partial<Pick<BastionTankState, "rev" | "lvl">>;
+/** `own`: bastionRev 8's green zone (‰) and its words for a missed tap (no jams); absent, the state's revision's. */
+export function paintBigPanel(ctx: CanvasRenderingContext2D, state: BastionPanelState, memory: Pick<BtMemory, "jamAt"> | null, still: boolean, own?: { zoneW: number; missed: string }): void {
   const [sx0, sx1] = BT7_SHELLS_PILL;
   const [rx0, rx1] = BT7_RELOAD_PILL;
   const top = BT7_PILL_Y;
@@ -2240,7 +2244,7 @@ function paintBigPanel(ctx: CanvasRenderingContext2D, state: BastionTankState, m
     ctx.fill();
     if (state.reloadTap !== 1) {
       ctx.fillStyle = state.reloadTap === 2 ? "rgba(255,107,91,0.55)" : "#9BE3AE";
-      ctx.fillRect(bx + (bw * state.zone) / 1000, by - 7, (bw * bastionZoneW(state.rev, state.lvl)) / 1000, 14);
+      ctx.fillRect(bx + (bw * state.zone) / 1000, by - 7, (bw * (own?.zoneW ?? bastionZoneW(state.rev ?? 0, state.lvl))) / 1000, 14);
     }
     const jamAge = memory && state.reloadTap === 2 && memory.jamAt >= 0 ? state.tick - memory.jamAt : -1;
     const shake = !still && jamAge >= 0 && jamAge < BT_JAM_SHAKE_TICKS ? Math.sin(jamAge * 1.9) * 2.6 * (1 - jamAge / BT_JAM_SHAKE_TICKS) : 0;
@@ -2250,7 +2254,7 @@ function paintBigPanel(ctx: CanvasRenderingContext2D, state: BastionTankState, m
     paintNeedle(ctx, bx + (bw * needle) / 1000 + shake, 0, state.reloadTap === 1 ? "fast" : state.reloadTap === 2 ? "jam" : "steel", 1);
     ctx.restore();
     status = `${(Math.max(0, state.reloadEnd - state.tick) / 60).toFixed(1)} s`;
-    hint = state.reloadTap === 2 ? "Jammed!" : state.reloadTap === 1 ? "Fast reload!" : "Tap while the needle is in the green";
+    hint = state.reloadTap === 2 ? (own?.missed ?? "Jammed!") : state.reloadTap === 1 ? "Fast reload!" : "Tap while the needle is in the green";
     hintColour = state.reloadTap === 2 ? RED : state.reloadTap === 1 ? GREEN : "#F3F1EC";
   } else {
     const full = ctx.createLinearGradient(0, by - 5, 0, by + 5);
@@ -2722,7 +2726,7 @@ const impactKey = (m: Bt2Impact) => `${m.t}:${m.x}:${m.y}`;
 
 export function observeRun(ctx: object, state: BastionTankState): BtMemory {
   let m = memories.get(ctx);
-  if (!m || m.seed !== state.seed || state.tick < m.tick) {
+  if (!m || cutSince(m) || m.seed !== state.seed || state.tick < m.tick) {
     m = { seed: state.seed, tick: state.tick, prev: state, ledger: bastionLedgerStart(state.seed, bastionTankCount(state.rev, state.lvl), BT3_DRONES), whole: state.tick <= 1, jams: state.jams, jamAt: -1, near: new Map(), breachLanes: [], endAt: state.ended !== 0 ? endClock() - BT_END_HOLD_MS : null };
     m.ledger.tick = state.tick;
     memories.set(ctx, m);
@@ -3005,10 +3009,15 @@ export function paintBastionSummary(ctx: CanvasRenderingContext2D, d: BtSummaryD
 
 /** The miss moments: base hits and jams. */
 function bastionMisses(s: BastionTankState): number {
-  return s.breached + s.jams;
+  return s.breached + (s.jams ?? 0);
 }
 
 function lastImpact(s: BastionTankState, kill: boolean): { x: number; y: number } | null {
+  // bastionRev 8's landings are view points already (bastionValley.ts).
+  if (isValley(s)) {
+    const m = kill ? [...s.marks].reverse().find((q) => q.r === 4) : undefined;
+    return m ? { x: m.x, y: m.y } : null;
+  }
   for (let i = s.impacts.length - 1; i >= 0; i--) {
     const m = s.impacts[i]!;
     if (kill ? m.r >= 3 : m.r === 2 || m.r === 4) return { x: btViewX(m.x, m.y), y: btViewY(m.y) };
@@ -3026,7 +3035,8 @@ export const BASTION_FX: ArcadeFxSpec<BastionTankState> = {
   textInset: 40,
   events: [
     { kind: "pop", count: (s) => s.kills, at: (s) => lastImpact(s, true), label: () => null },
-    { kind: "streak", count: (s) => s.weak, at: (s) => lastImpact(s, false), label: () => "WEAK SPOT", every: 5 },
+    // bastionRev 8 has no weak spots and no jams (its states carry neither count).
+    { kind: "streak", count: (s) => s.weak ?? 0, at: (s) => lastImpact(s, false), label: () => "WEAK SPOT", every: 5 },
     { kind: "combo", count: (s) => s.fast, at: () => ({ x: W / 2, y: 600 }), label: () => "FAST RELOAD" },
   ],
   misses: [{ count: bastionMisses }],

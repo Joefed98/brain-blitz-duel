@@ -199,12 +199,38 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `divide.patrol` | The Divide | Expert: the edge patrol comes out for the last 15 s | `arc_siren` (0.5) | 0–1 | 700 ms |
 | `divide.won` | The Divide | The run ends with the target reached (the gold finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
 | `divide.lost` | The Divide | The last life is lost (the red finish, with the impact haptic) | `arc_retro_explode` (0.9) | 0–1 | 1200 ms |
+| `onebolt.launch` | One Bolt | The bolt sets off | `arc_laser_beam` (0.5, rate 1.2) | 5–12 | 350 ms |
+| `onebolt.zap` | One Bolt | A robot is wired (each one higher) | `arc_marble_clink` (0.7, rate 0.96 to 1.7) | 20–70 | 240 ms |
+| `onebolt.crack` | One Bolt | A strike breaks a dome and wires the robot in it | `arc_crash` (0.6, rate 1.4) | 2–15 | 450 ms |
+| `onebolt.wall` | One Bolt | The bolt bounces off a wall | `arc_bounce` (0.4, rate 0.8) | 5–40 | 200 ms |
+| `onebolt.post` | One Bolt | Off a rubber post, or a glass dome | `arc_bounce` (0.5, rate 1.25) | 0–20 | 240 ms |
+| `onebolt.steel` | One Bolt | Off a dome's steel half | `arc_clank` (0.6) | 0–10 | 300 ms |
+| `onebolt.strike` | One Bolt | The thumb lets go: the strike | `arc_blaster` (0.3, rate 1.3) | 5–30 | 260 ms |
+| `onebolt.fizzle` | One Bolt | The charge runs out and the bolt dies (with the impact haptic) | `arc_lose_life` (0.8) | 0–5 | 700 ms |
+| `onebolt.wired` | One Bolt | Every robot is wired (with the success haptic) | `arc_fair_sting` (0.8) | 1–6 | 600 ms |
+| `onebolt.blow` | One Bolt | Each robot blows, in the order it was wired (each one higher) | `arc_big_explode` (0.5, rate 0.94 to 1.5) | 20–54 | 380 ms |
+| `onebolt.hall` | One Bolt | The next hall opens | `arc_fair_bell` (0.4) | 0–5 | 500 ms |
+| `onebolt.won` | One Bolt | The last hall is gone (the win finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
+| `onebolt.lost` | One Bolt | The last bolt dies or the buzzer goes (with the impact haptic) | `arc_lose_life` (0.9) | 0–1 | 1200 ms |
+| `hitme.deal` | Hit Me | A card lands in a tray | `arc_wood_knock` (0.45, rate 1.3) | 50–110 | 180 ms |
+| `hitme.jam` | Hit Me | Over 21: the gun jams (with the error haptic) | `arc_clank` (0.8, rate 0.8) | 0–6 | 600 ms |
+| `hitme.fire` | Hit Me | A gun fired early (more hits, higher) | `arc_laser_beam` (0.6, rate 1 to 1.2) | 0–25 | 420 ms |
+| `hitme.twentyOne` | Hit Me | 21: the lane is cleared | `arc_gem_bomb` (0.8) | 5–25 | 700 ms |
+| `hitme.allGuns` | Hit Me | 21 with two cards: all four guns (with the success haptic) | `arc_multiball` (0.9) | 0–5 | 1100 ms |
+| `hitme.kill` | Hit Me | A ship is shot down (a bigger ship, lower) | `arc_retro_explode` (0.55, rate 0.84 to 1.08) | 15–38 | 420 ms |
+| `hitme.dent` | Hit Me | A ship takes a hit and stays up | `arc_retro_hit` (0.5) | 0–20 | 240 ms |
+| `hitme.shield` | Hit Me | A two-card 21 takes a shield off | `arc_shape_pop` (0.7) | 0–4 | 450 ms |
+| `hitme.block` | Hit Me | A shot stops on a shield | `arc_clank` (0.5, rate 1.3) | 0–6 | 260 ms |
+| `hitme.land` | Hit Me | A ship lands: a life lost (with the impact haptic) | `arc_lose_life` (0.9) | 0–2 | 700 ms |
+| `hitme.pack` | Hit Me | The next pack of 52 is opened | `arc_marble_roll` (0.4) | 0–2 | 500 ms |
+| `hitme.won` | Hit Me | Every ship is dealt with (the win finish) | `arc_retro_pickup` (0.9) | 0–1 | 1500 ms |
+| `hitme.lost` | Hit Me | The last life goes (with the impact haptic) | `arc_big_explode` (0.9) | 0–1 | 1200 ms |
 | `reactor.alarm` | The Reactor | An alarm sounds (its sequence and timer appear) | `arc_siren` (0.5) | 0–9 | 600 ms |
 | `reactor.step` | The Reactor | A step of the alarm sequence tapped in order | `arc_retro_pickup` (0.6) | 0–54 | 120 ms |
 | `reactor.slip` | The Reactor | A wrong step: the sequence restarts | `arc_clank` (0.6) | 0–20 | 200 ms |
 | `reactor.cleared` | The Reactor | An alarm cleared (every step in order, inside its time) | `arc_fair_bell` (0.6) | 0–9 | 380 ms |
 | `reactor.missed` | The Reactor | An alarm's time runs out | `arc_lose_life` (0.7) | 0–9 | 350 ms |
-| `reactor.trip` | The Reactor | Expert: the backup generator trips | `arc_clank` (0.7) | 0–2 | 300 ms |
+| `reactor.trip` | The Reactor | Expert: the backup generator trips; reactorRev 3: power over the top cuts the output | `arc_clank` (0.7) | 0–2 | 300 ms |
 | `reactor.restart` | The Reactor | Expert: Start let go inside the window, the backup restarts | `arc_fair_bell` (0.5) | 0–4 | 380 ms |
 | `reactor.meltdown` | The Reactor | Heat hits the top of its gauge: the run ends | `arc_crash` | 0–1 | 600 ms |
 | `reactor.held` | The Reactor | The buzzer with the reactor held (no meltdown) | `stage_complete` | 0–1 | 607 ms |
@@ -264,8 +290,8 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `muggins.invalid` | Muggins | A play or draw refused | `wrong` (0.5) | 0–10 | 300 ms |
 | `muggins.clear` | Muggins | The hand emptied | `complete` | 0–1 | 1806 ms |
 | `nightshift.step` | Night Shift | A step onto the next tile (spaced 60 ms or more; library: maze.step) | `move` (0.35) | 30–120 | 38 ms |
-| `nightshift.battery` | Night Shift | The floor's battery picked up (library: arc_pickup) | `correct` | 0–3 | 100 ms |
-| `nightshift.spotted` | Night Shift | Seen by a guard: back to the floor's start (library: alert.newHazard) | `wrong` (0.6) | 0–40 | 648 ms |
+| `nightshift.battery` | Night Shift | The floor's gold taken (library: arc_pickup) | `correct` | 0–3 | 100 ms |
+| `nightshift.spotted` | Night Shift | Spotted: back to the floor's start (library: alert.newHazard) | `wrong` (0.6) | 0–40 | 648 ms |
 | `nightshift.floor` | Night Shift | A floor cleared through its exit (library: banner.clear) | `correct` | 0–2 | 720 ms |
 | `nightshift.clear` | Night Shift | All three floors cleared (library: banner.fullClear) | `complete` | 0–1 | 840 ms |
 | `nightshift.buzzer` | Night Shift | The buzzer, short of the third exit (library: moment.stage.fail) | `wrong` (0.6) | 0–1 | 800 ms |
@@ -284,18 +310,18 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `alleyroll.goldCup` | Ringer | The ball drops into the moving gold cup, 150 (with a `success` haptic; rev 2) | `arc_fair_bell` (0.9) | 0–9 | 400 ms |
 | `alleyroll.gutter` | Ringer | The ball misses every cup | `arc_fair_thud` (0.7) | 0–9 | 160 ms |
 | `alleyroll.streak` | Ringer | A ball keeps the roll streak going (30 or more after 30 or more; 40 on rev 1) | `combo` (0.6) | 0–8 | 300 ms |
-| `puckrush.shot` | Puck Rush | A shot leaves the mallet | `arc_wood_knock` (0.9, rate 1.2) | 10–25 | 300 ms |
+| `puckrush.shot` | Puck Rush | A shot leaves the mallet; on `puckRev` 3 every hit, louder the harder it is | `arc_wood_knock` (0.9, rate 1.2; `puckRev` 3 0.25–0.9, rate 1–1.2) | 10–25 | 300 ms |
 | `puckrush.rail` | Puck Rush | The puck banks off a side rail (at most one per frame) | `arc_bounce` (0.7, rate 1.1, overlapping) | 0–25 | 200 ms |
 | `puckrush.save` | Puck Rush | The keeper stops the puck (with an `impact` haptic) | `arc_clank` (0.85) | 0–15 | 300 ms |
 | `puckrush.goal` | Puck Rush | A goal (with a `success` haptic) | `arc_fair_sting` (0.95) | 0–12 | 700 ms |
 | `puckrush.beat` | Puck Rush | The goal beat the keeper's read (off a bank or a curl) | `combo` (0.7, overlapping) | 0–12 | 600 ms |
 | `puckrush.buzzer` | Puck Rush | Time up before the target | `arc_fair_thud` (0.8) | 0–1 | 600 ms |
-| `vertigo.hop` | Vertigo | The Dart hops | `arc_hover_tap` (0.8, rate 1.2) | 2–8 | 200 ms |
-| `vertigo.land` | Vertigo | The Dart lands back on the deck from a hop (overlapping) | `arc_wood_knock` (0.6, rate 1.1) | 2–8 | 200 ms |
+| `vertigo.hop` | Vertigo | The ball hops | `arc_hover_tap` (0.8, rate 1.2) | 2–8 | 200 ms |
+| `vertigo.land` | Vertigo | The ball lands back on the deck from a hop (overlapping) | `arc_wood_knock` (0.6, rate 1.1) | 2–8 | 200 ms |
 | `vertigo.gem` | Vertigo | A gem taken (overlapping) | `arc_pickup` (0.8, rate 1.1) | 0–51 | 300 ms |
 | `vertigo.cell` | Vertigo | A boost cell filled on an edge strip | `combo` (0.7) | 0–3 | 300 ms |
 | `vertigo.boost` | Vertigo | A boost fired (with a `success` haptic) | `arc_thruster` (0.85) | 0–4 | 600 ms |
-| `vertigo.fall` | Vertigo | The Dart goes over the edge (with an `impact` haptic) | `arc_fair_thud` (0.85) | 0–1 | 700 ms |
+| `vertigo.fall` | Vertigo | The ball goes over the edge (with an `impact` haptic) | `arc_fair_thud` (0.85) | 0–1 | 700 ms |
 | `outpost.build` | Outpost | A tower built on a socket | `place` (0.8) | 3–10 | 300 ms |
 | `outpost.upgrade` | Outpost | A tower upgraded down a path | `arc_fair_bell` (0.8) | 0–10 | 500 ms |
 | `outpost.bolt` | Outpost | A Bolt fires (overlapping) | `arc_laser_beam` (0.35, rate 1.2) | 100–400 | 150 ms |
@@ -307,7 +333,7 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `outpost.ready` | Outpost | A tower's cooldown ring fills | `arc_retro_note` (0.5) | 0–30 | 300 ms |
 | `outpost.wave` | Outpost | A wave marches on its own | `arc_horn` (0.6) | 1–12 | 600 ms |
 | `outpost.send` | Outpost | Send early calls the next wave | `arc_horn` (0.6) | 0–11 | 400 ms |
-| `swerve.fire` | Swerve | A bolt fired (overlapping; the comeback, Dec 2026) | `arc_blaster` (0.5) | 0–120 | 150 ms |
+| `swerve.fire` | Swerve | A bolt fired (overlapping; four a second all round and quieter, 0.2, since swerveRev 5) | `arc_blaster` (0.5) | 0–240 | 150 ms |
 | `swerve.lanceFire` | Swerve | The Lance fired | `arc_laser_beam` | 0–6 | 600 ms |
 | `swerve.split` | Swerve | A rock split in two | `arc_retro_explode` (0.8) | 0–60 | 300 ms |
 | `swerve.break` | Swerve | A rock cloud broken (overlapping) | `arc_shape_pop` (0.7) | 0–120 | 220 ms |
@@ -342,32 +368,55 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `stroop.lane` | Mixed Signals | The word changes lane | `pz_clash_lane` (0.8, overlapping) | 30–80 | 100 ms |
 | `stroop.right` | Mixed Signals | A word lands in the right gate | `pz_clash_right` | 15–40 | 301 ms |
 | `stroop.wrong` | Mixed Signals | A word lands in a wrong gate | `pz_clash_wrong` | 0–10 | 250 ms |
-| `storm.warn` | The Storm | A threat's warning starts (any kind) | `arc_retro_blip` (slot silent until recorded) | per event | 0.3 s |
-| `storm.bolt` | The Storm | A bolt strikes | `arc_retro_hit` (slot silent until recorded) | per event | 0.4 s |
-| `storm.lanes` | The Storm | A lane pattern strikes | `arc_retro_explode` (slot silent until recorded) | per event | 0.6 s |
-| `storm.closingRing` | The Storm | A closing ring starts closing | `arc_retro_note` (slot silent until recorded) | per event | 0.6 s |
-| `storm.sweep` | The Storm | A sweep starts across | `arc_retro_hit` (slot silent until recorded) | per event | 0.5 s |
-| `storm.close` | The Storm | A close call counts | `arc_pickup` (slot silent until recorded) | per event | 0.3 s |
-| `storm.cell` | The Storm | A gold cell is taken | `arc_retro_coin` (slot silent until recorded) | per event | 0.25 s |
-| `storm.hit` | The Storm | A hit that doesn't end the run (haptic `impact`) | `arc_lose_life` (slot silent until recorded) | per event | 0.4 s |
-| `storm.rise` | The Storm | The storm rises a stage (every 18 s) | `arc_retro_note` (slot silent until recorded) | per event | 0.7 s |
+| `storm.warn` | The Storm | A threat's warning starts (any kind) | `arc_retro_blip` (only until its file loads) | per event | 0.3 s |
+| `storm.bolt` | The Storm | A bolt strikes | `arc_retro_hit` (only until its file loads) | per event | 0.4 s |
+| `storm.lanes` | The Storm | A lane pattern strikes | `arc_retro_explode` (only until its file loads) | per event | 0.6 s |
+| `storm.closingRing` | The Storm | A closing ring starts closing | `arc_retro_note` (only until its file loads) | per event | 0.6 s |
+| `storm.sweep` | The Storm | A sweep starts across | `arc_retro_hit` (only until its file loads) | per event | 0.5 s |
+| `storm.close` | The Storm | A close call counts | `arc_pickup` (only until its file loads) | per event | 0.3 s |
+| `storm.cell` | The Storm | A gold cell is taken | `arc_retro_coin` (only until its file loads) | per event | 0.25 s |
+| `storm.hit` | The Storm | A hit that doesn't end the run (haptic `impact`) | `arc_lose_life` (only until its file loads) | per event | 0.4 s |
+| `storm.rise` | The Storm | The storm rises a stage (every 18 s); stormRev 3: the next storm starts and everyone returns | `arc_retro_note` (only until its file loads) | per event | 0.7 s |
 | `storm.struck` | The Storm | Struck down (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 1.2 s |
 | `storm.outlasted` | The Storm | The buzzer: outlasted the storm | `arc_retro_pickup` (slot silent until recorded) | per event | 1.5 s |
-| `chargebank.charge` | Charge & Bank | A counted CHARGE tap (pitch rises with the charge held) | `arc_retro_blip` (slot silent until recorded) | per event | 0.12 s |
-| `chargebank.bank` | Charge & Bank | A deposit | `arc_retro_coin` (slot silent until recorded) | per event | 0.4 s |
-| `chargebank.clutch` | Charge & Bank | A clutch bank (haptic `success`) | `arc_retro_pickup` (slot silent until recorded) | per event | 0.8 s |
-| `chargebank.light` | Charge & Bank | A warning light comes on (pitch rises with each) | `arc_retro_note` (slot silent until recorded) | per event | 0.3 s |
-| `chargebank.fizzle` | Charge & Bank | A warning fizzles | `arc_retro_blip` (slot silent until recorded) | per event | 0.4 s |
-| `chargebank.surge` | Charge & Bank | A surge hits with nothing held | `arc_retro_hit` (slot silent until recorded) | per event | 0.5 s |
-| `chargebank.wipe` | Charge & Bank | A surge wipes held charge (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 0.9 s |
+| `chargebank.charge` | Charge & Bank | A counted CHARGE tap (pitch rises with the charge held) | `arc_retro_blip` (only until its file loads) | per event | 0.12 s |
+| `chargebank.bank` | Charge & Bank | A deposit | `arc_retro_coin` (only until its file loads) | per event | 0.4 s |
+| `chargebank.clutch` | Charge & Bank | A clutch bank (haptic `success`) | `arc_retro_pickup` (only until its file loads) | per event | 0.8 s |
+| `chargebank.light` | Charge & Bank | A warning light comes on (pitch rises with each) | `arc_retro_note` (only until its file loads) | per event | 0.3 s |
+| `chargebank.fizzle` | Charge & Bank | A warning fizzles | `arc_retro_blip` (only until its file loads) | per event | 0.4 s |
+| `chargebank.surge` | Charge & Bank | A surge hits with nothing held | `arc_retro_hit` (only until its file loads) | per event | 0.5 s |
+| `chargebank.wipe` | Charge & Bank | A surge wipes held charge (haptic `impact`) | `arc_retro_explode` (only until its file loads) | per event | 0.9 s |
 | `chargebank.buzzer` | Charge & Bank | The run's end | `arc_retro_pickup` (slot silent until recorded) | per event | 1.2 s |
-| `circuit.turn` | Circuit Duel | A tile is turned | `arc_retro_blip` (slot silent until recorded) | per event | 0.15 s |
-| `circuit.refused` | Circuit Duel | A turn is refused (the pulse's own tile) | `arc_retro_hit` (slot silent until recorded) | per event | 0.2 s |
-| `circuit.fresh` | Circuit Duel | The pulse runs a fresh tile (pitch rises with the streak) | `arc_retro_coin` (slot silent until recorded) | per event | 0.2 s |
-| `circuit.burn` | Circuit Duel | A burn-out with sparks left (haptic `impact`) | `arc_lose_life` (slot silent until recorded) | per event | 0.6 s |
-| `circuit.launch` | Circuit Duel | A source releases the pulse | `arc_retro_note` (slot silent until recorded) | per event | 0.4 s |
+| `circuit.turn` | Circuit Duel | A tile is turned | `arc_retro_blip` (only until its file loads) | per event | 0.15 s |
+| `circuit.refused` | Circuit Duel | A turn is refused (the pulse's own tile) | `arc_retro_hit` (only until its file loads) | per event | 0.2 s |
+| `circuit.fresh` | Circuit Duel | The pulse runs a fresh tile (pitch rises with the streak) | `arc_retro_coin` (only until its file loads) | per event | 0.2 s |
+| `circuit.burn` | Circuit Duel | A burn-out with sparks left (haptic `impact`) | `arc_lose_life` (only until its file loads) | per event | 0.6 s |
+| `circuit.launch` | Circuit Duel | A source releases the pulse | `arc_retro_note` (only until its file loads) | per event | 0.4 s |
 | `circuit.dead` | Circuit Duel | The last spark burns out (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 1.2 s |
 | `circuit.stillLive` | Circuit Duel | The buzzer with the pulse still live | `arc_retro_pickup` (slot silent until recorded) | per event | 1.5 s |
+| `pastlives.cell` | Past Lives | A power cell taken, a step higher for each one of the life | `arc_pickup` (0.7) | 0–68 | 260 ms |
+| `pastlives.life` | Past Lives | A life lived: the deck starts again | `combo` (0.75) | 0–11 | 700 ms |
+| `pastlives.ghost` | Past Lives | The ghosts set off with it | `arc_retro_blip` (0.4, rate 0.7) | 0–11 | 400 ms |
+| `pastlives.touch` | Past Lives | A ghost's touch costs a shield | `arc_lose_life` (0.85) | 0–2 | 500 ms |
+| `pastlives.lastShield` | Past Lives | The touch that leaves one shield | `arc_lose_life` (0.95, rate 0.85) | 0–1 | 500 ms |
+| `pastlives.lived` | Past Lives | Every life lived | `arc_retro_pickup` (0.9) | 0–1 | 900 ms |
+| `pastlives.over` | Past Lives | The shields gone (with an `impact` haptic), or the clock | `arc_retro_explode` (0.85) | 0–1 | 900 ms |
+| `sender.fire` | Return to Sender | A ship fires | `arc_retro_blip` (0.3, rate 0.7) | 20–60 | 300 ms |
+| `sender.open` | Return to Sender | The well opens | `arc_retro_note` (0.45, rate 0.8) | 10–40 | 260 ms |
+| `sender.catch` | Return to Sender | A missile is caught | `arc_pickup` (0.6, rate 0.9) | 10–40 | 220 ms |
+| `sender.yours` | Return to Sender | It has swung far enough to be yours | `arc_retro_coin` (0.45) | 10–40 | 260 ms |
+| `sender.lift` | Return to Sender | The lift lets go | `arc_thruster` (0.6, rate 1.2) | 10–40 | 300 ms |
+| `sender.snap` | Return to Sender | The hold runs out | `arc_lose_life` (0.6, rate 1.1) | 0–8 | 500 ms |
+| `sender.burst` | Return to Sender | A missile bursts the well, or lands between the domes | `arc_retro_explode` (0.7, rate 1.1) | 0–20 | 600 ms |
+| `sender.hit` | Return to Sender | A hit that wears a ship down | `arc_retro_hit` (0.7) | 0–12 | 400 ms |
+| `sender.armour` | Return to Sender | Another ship's missile stops at the armour | `arc_wood_knock` (0.6, rate 1.3) | 0–10 | 300 ms |
+| `sender.sunk` | Return to Sender | A ship goes down | `arc_retro_explode` (0.75, rate 1.15) | 0–15 | 700 ms |
+| `sender.returnedSunk` | Return to Sender | A ship goes down by its own missile | `arc_retro_explode` (0.95) | 0–15 | 900 ms |
+| `sender.dome` | Return to Sender | A dome cracks | `arc_retro_hit` (0.85, rate 0.8) | 0–3 | 700 ms |
+| `sender.domeDown` | Return to Sender | A dome falls | `arc_retro_explode` (1, rate 0.8) | 0–3 | 1 s |
+| `sender.wave` | Return to Sender | A new wave arrives | `arc_retro_note` (0.55, rate 1.2) | 1–6 | 800 ms |
+| `sender.saved` | Return to Sender | The flagship down, the city saved | `arc_retro_pickup` (0.95) | 0–1 | 900 ms |
+| `sender.lost` | Return to Sender | The city lost, or the clock | `arc_retro_explode` (0.9, rate 0.85) | 0–1 | 1 s |
 
 Gemstone (`matchup`) plays `arc_gem_match` (pitched by cascade depth), `arc_gem_zap`, `arc_gem_bomb`,
 `arc_gem_star` and `matchup.jackpotBlast` straight from its stage (`src/puzzles/matchup.tsx`); those files are
@@ -378,3 +427,7 @@ Tempo's backing (`music_beat`, sound batch 4) is a recorded 120 BPM track locked
 (`syncBeatTrack` in `src/lib/sound.ts`): it starts at tick 120 on its first downbeat, is jumped back
 into place past 40 ms of drift and stops when the run ends or the player locks in. The synthesised beat
 (`beat.backing`) plays until the file has decoded, or if it fails.
+
+beatRev 16's two tracks (`music_beat_pixelrush`, `music_beat_neonhighway`, 22 Dec 2026) play the same way from tick 0
+(`syncSongTrack`): one file each, the band on the left channel and the lead on the right, mixed in the middle. The lead drops
+when a note is missed. A better recording can replace either file if it keeps the tempo, the bars and the two layers.

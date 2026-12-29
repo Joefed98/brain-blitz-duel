@@ -345,6 +345,8 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
  */
 {
   const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+  // sprintRev 1's own check: rooms before sprintRev 2 (sprint-agreed-check).
+  (await import("../src/lib/duel/speedGameplay")).pinSpeedPreAgreed(true);
   const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
   const { sprintDealProblems } = await import("../src/lib/duel/sprint");
   const serverScore = (p: SprintPuzzleData, log: string) => gradeAnswer(p as never, log, SPRINT_TIME_MS);

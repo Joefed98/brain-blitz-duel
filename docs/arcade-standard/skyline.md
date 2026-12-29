@@ -7,6 +7,105 @@ Joe's row: "High Rise: core up to 140 = floors built, full at the near-flawless 
 folded into core). Perfect drops 30 (by share of drops that are perfect). Perfect streak 10 (full for a streak of
 10+). Gold blocks landed perfectly 20, split. Replaces the 1,100-point scale."
 
+## skylineRev 15: the planned pairs (22 Dec 2026)
+
+Joe's agreed gameplay of 21 December 2026 (`docs/gameplay/games/skyline.md`). Rooms deal **`skylineRev 15`**
+(`SKYLINE_REV_PAIRS`, `skylinePairsGameFor(level)`, at the end of `src/lib/arcade/skyline.ts`). Every older stamp plays and
+scores exactly as before (action-gameplay-legacy-check).
+
+**The rules.** 60 seconds, three lives, one tap to drop.
+
+- A run is 40 planned floors: ordinary ones, and **pairs**. A pair is a narrow floor (three quarters of the roof) with folded
+  steel supports on one side, then a wide floor as wide as the roof was. The first side is drawn from the seed and the
+  sides then take turns.
+- When the narrow floor lands, its steel unfolds over the bare roof on its marked side only, at most as far as an accurate
+  drop leaves bare. The wide floor lands on the narrow floor and the steel together, and becomes the new roof.
+
+| The narrow floor (steel on the left, eight windows of roof) | Steel | The wide floor can keep |
+|---|---|---|
+| Flush right | both bare windows | eight windows |
+| Centred | the left window | seven |
+| Past the right edge | two windows, inside the lost offset | what is left of them; the overhang is gone |
+| Flush left | none | six |
+
+- An edge within the level's `snap` of the edge under it is flush, the same distance on a wide roof and a thin one.
+- A perfect ordinary floor gives back an eighth of the lost width (never less than 1/32 of the first roof), up to the first
+  roof's width.
+- A miss costs a life: the roof and any open steel stay, the same floor comes again, and a tap in the next half second is
+  ignored.
+- The run ends at 40 floors, on the last life or at the buzzer. A drop on the last tick counts.
+- Gone: lean, streak points, gold blocks, rescue floors, Overcharge.
+
+**The score** (`SKYLINE_STD_SPEC_V15`): one part, Floors, 200: five for every floor that lands, trimmed or not.
+
+**Trial numbers** (for Joe's tuning) are `SKY15` (what holds at every level) and `SKYLINE_PAIR_RULES`:
+
+| Level | First roof | Slide, px a tick | Snap | Wind | Ordinary floors before the first pair / between pairs |
+|---|---|---|---|---|---|
+| Easy | 240 px | 2.0 + 0.05 a floor, to 4.0 | 4 px | none | 3–4 / 4–5 |
+| Normal | 200 px | 2.75 + 0.08, to 5.75 | 3.5 px | from floor 12 | 3–5 / 2–4 |
+| Hard | 160 px | 3.0 + 0.09, to 6.0 | 3.5 px | from floor 8 | 2–3 / 1–2 |
+| Expert | 140 px | 3.25 + 0.09, to 6.5 | 3.5 px | from floor 2, stronger | 1–2 / 0–1 |
+
+**On screen** (drawn plainly, for the later look pass): NEXT shows three floors to come with the side their steel is on; a dashed line
+on the roof shows the steel's reach; the open steel is drawn on its exact place and stays under the wide floor; WIND SOON
+names a gust's side a second ahead; the end pulls back over the tower.
+
+**The deal.** `src/lib/duel/skylineDealV15.server.ts` (`bun scripts/skyline-pairs-deal.ts`): 300 seeds a level, each taken to
+exactly 200 through the server's grade by a run that never taps sooner than 0.25 s after its floor comes in. Deal pin
+`skylinePrePairs` deals skylineRev 14.
+
+**Does rushing pay?** `bun scripts/skyline-pairs-bands.ts` plays the skill-band bot, and the same hands rushing (a drop as
+soon as a third of the floor is over the tower), on 40 dealt seeds a level. Careful play scores more at every skill and
+level, so width does not score. A flawless run takes about 20 of the 60 seconds, an average one 15–35 (58 on Easy):
+lives and width are the limit, not the clock.
+
+| Level | Player | Min | P25 | Median | P75 | Max | 40 floors | Median run, s |
+|---|---|---|---|---|---|---|---|---|
+| easy | weak | 125 | 140 | 150 | 155 | 195 | 0 % | 60 |
+| easy | average | 165 | 185 | 190 | 200 | 200 | 40 % | 58 |
+| easy | good | 200 | 200 | 200 | 200 | 200 | 100 % | 30 |
+| easy | great | 200 | 200 | 200 | 200 | 200 | 100 % | 21 |
+| easy | near | 200 | 200 | 200 | 200 | 200 | 100 % | 19 |
+| easy | elite | 200 | 200 | 200 | 200 | 200 | 100 % | 19 |
+| easy | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 19 |
+| easy | rushing average | 55 | 140 | 180 | 200 | 200 | 43 % | 39 |
+| easy | rushing great | 140 | 200 | 200 | 200 | 200 | 95 % | 39 |
+| easy | rushing elite | 200 | 200 | 200 | 200 | 200 | 100 % | 39 |
+| normal | weak | 60 | 80 | 90 | 105 | 150 | 0 % | 35 |
+| normal | average | 85 | 115 | 125 | 150 | 200 | 3 % | 33 |
+| normal | good | 120 | 150 | 175 | 195 | 200 | 23 % | 24 |
+| normal | great | 190 | 200 | 200 | 200 | 200 | 95 % | 21 |
+| normal | near | 200 | 200 | 200 | 200 | 200 | 100 % | 19 |
+| normal | elite | 200 | 200 | 200 | 200 | 200 | 100 % | 18 |
+| normal | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 17 |
+| normal | rushing average | 30 | 65 | 95 | 135 | 175 | 0 % | 20 |
+| normal | rushing great | 40 | 155 | 185 | 200 | 200 | 50 % | 29 |
+| normal | rushing elite | 120 | 200 | 200 | 200 | 200 | 83 % | 30 |
+| hard | weak | 40 | 60 | 65 | 80 | 120 | 0 % | 28 |
+| hard | average | 55 | 75 | 90 | 105 | 135 | 0 % | 19 |
+| hard | good | 100 | 120 | 135 | 155 | 165 | 0 % | 20 |
+| hard | great | 150 | 175 | 190 | 200 | 200 | 45 % | 23 |
+| hard | near | 200 | 200 | 200 | 200 | 200 | 100 % | 21 |
+| hard | elite | 200 | 200 | 200 | 200 | 200 | 100 % | 20 |
+| hard | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 19 |
+| hard | rushing average | 30 | 65 | 85 | 120 | 195 | 0 % | 17 |
+| hard | rushing great | 45 | 120 | 160 | 200 | 200 | 35 % | 25 |
+| hard | rushing elite | 70 | 160 | 200 | 200 | 200 | 68 % | 28 |
+| expert | weak | 30 | 45 | 55 | 65 | 95 | 0 % | 22 |
+| expert | average | 35 | 60 | 70 | 80 | 110 | 0 % | 15 |
+| expert | good | 70 | 95 | 110 | 120 | 150 | 0 % | 17 |
+| expert | great | 110 | 135 | 145 | 165 | 200 | 3 % | 21 |
+| expert | near | 170 | 200 | 200 | 200 | 200 | 83 % | 22 |
+| expert | elite | 200 | 200 | 200 | 200 | 200 | 100 % | 22 |
+| expert | perfect | 200 | 200 | 200 | 200 | 200 | 100 % | 20 |
+| expert | rushing average | 15 | 40 | 55 | 85 | 150 | 0 % | 13 |
+| expert | rushing great | 20 | 60 | 100 | 145 | 200 | 10 % | 17 |
+| expert | rushing elite | 90 | 185 | 200 | 200 | 200 | 68 % | 30 |
+
+Checks: `skyline-pairs-check` (the rules, the deal, the replay, the drawing, the words), `arcade-standard-check skyline`,
+`arcade-self-replay-check` (`skyline/pairs-<level>`), `action-gameplay-legacy-check`.
+
 ## skylineRev 13 (Overcharge, 29 Nov 2026)
 
 Rooms, rated play and the Daily deal **`skylineRev 13`** (`SKYLINE_REV_OVERCHARGE`, `skylineOverchargeGameFor`), Joe's

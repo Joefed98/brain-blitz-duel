@@ -1,11 +1,16 @@
 /**
  * Age rules (10 Nov 2026, accounts), shared by the phone and the server; the server decides. The full date of birth
- * is stored on the profile (never for an under-13, who gets no account) and the age is worked out when needed, on the
- * UK calendar day, so it rises on the birthday itself (a 29 February birthday counts from 1 March in other years).
+ * is stored on the profile (never for a player who is refused, who gets no account) and the age is worked out when needed,
+ * on the UK calendar day, so it rises on the birthday itself (a 29 February birthday counts from 1 March in other years).
+ *
+ * The beta is for 18 and over (Joe, 27 Dec 2026): one rule for the terms, the first game, links and new accounts. Accounts
+ * made at 13 to 17 before that day are left as they are, under the under-18 rules below, until Joe decides about them.
  */
 
-/** Under this age no account is created and no date of birth is stored. */
-export const MIN_ACCOUNT_AGE = 13;
+/** From this age anyone may play the beta and make an account; under it no account is created and no date is stored. */
+export const MIN_PLAY_AGE = 18;
+/** Under this age a refusal is counted as `under_thirteen_refused`; it was the account age until 27 Dec 2026. */
+const CHILD_AGE = 13;
 /** From this age the under-18 rules (chat with strangers, purchases) no longer apply. */
 export const ADULT_AGE = 18;
 
@@ -42,10 +47,10 @@ export function ageOn(dateOfBirth: string, todayIso: string): number {
 
 export type AgeBand = "under13" | "teen" | "adult";
 
-/** Under 13 (no account), 13–17 (the under-18 rules) or 18 and over. */
+/** Under 13, 13–17 (the under-18 rules, for accounts made before the beta was 18 and over) or 18 and over. */
 export function ageBand(dateOfBirth: string, nowMs: number): AgeBand {
   const age = ageOn(dateOfBirth, ukToday(nowMs));
-  if (age < MIN_ACCOUNT_AGE) return "under13";
+  if (age < CHILD_AGE) return "under13";
   return age < ADULT_AGE ? "teen" : "adult";
 }
 
@@ -54,5 +59,10 @@ export function isUnder18(dateOfBirth: string, nowMs: number): boolean {
   return ageOn(dateOfBirth, ukToday(nowMs)) < ADULT_AGE;
 }
 
-/** The refusal the screens show to an under-13 (kindly; nothing was stored). */
-export const UNDER_13_MESSAGE = "You need to be 13 or over to make an account. You can keep playing as a guest.";
+/** Old enough for the beta: 18 and over. */
+export function oldEnough(dateOfBirth: string, nowMs: number): boolean {
+  return ageOn(dateOfBirth, ukToday(nowMs)) >= MIN_PLAY_AGE;
+}
+
+/** The one refusal the server and every screen give (kindly; nothing was stored). */
+export const UNDER_AGE_MESSAGE = "You need to be 18 or over to play the Joulz beta.";

@@ -3,13 +3,16 @@
  * the player card, the podium (the top three's totals and names on the podium art, medals above), and the round games.
  */
 import { ordinal } from "@/lib/duel/ordinal";
+import { ptsLabel } from "@/lib/duel/resultPresentation";
 
-import { type CardAssets, type Ctx, type SharePlayer, drawArt, drawBrag, drawFrame, drawHeadline, drawPlayerCard, drawSub, drawTileRow, fitFont, fmt, goldFill, INK, PODIUM_METAL as METAL, roundRect } from "./frame";
+import { type CardAssets, type Ctx, type SharePlayer, drawArt, drawBrag, drawFrame, drawHeadline, drawPlayerCard, drawSub, drawTileRow, fmt, goldFill, INK, PODIUM_METAL as METAL, roundRect } from "./frame";
 
 export interface RoomCardTop {
   place: number;
   name: string;
   total: number;
+  /** Position points rooms: the placing points, drawn in the total's place. */
+  points?: number;
 }
 
 export interface RoomCard {
@@ -20,6 +23,8 @@ export interface RoomCard {
   place: number | null;
   players: number;
   total: number;
+  /** Position points rooms: the sharer's placing points, the big figure (the total then sits in the room line). */
+  points?: number;
   /** "Room KQ7D · 6 rounds". */
   roomLine: string;
   top: RoomCardTop[];
@@ -27,10 +32,10 @@ export interface RoomCard {
   foot: string;
 }
 
-export function roomHeadline(card: Pick<RoomCard, "place" | "players" | "total">): string {
+export function roomHeadline(card: Pick<RoomCard, "place" | "players" | "total" | "points">): string {
+  if (card.points !== undefined) return card.place ? `${ordinal(card.place)} of ${card.players} · ${ptsLabel(card.points)}` : ptsLabel(card.points);
   return card.place ? `${ordinal(card.place)} of ${card.players} · ${fmt(card.total)}` : `${fmt(card.total)} points`;
 }
-
 
 export function drawRoomCard(c: Ctx, card: RoomCard, assets: CardAssets = {}): void {
   drawFrame(c, card.foot);
@@ -62,9 +67,10 @@ export function drawRoomCard(c: Ctx, card: RoomCard, assets: CardAssets = {}): v
     c.fillStyle = INK;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = `800 52px "Archivo", system-ui, sans-serif`;
-    c.fillText(fmt(row.total), x + cw * 0.43, y + blockH * 0.36);
-    c.fillText(fitFont(c, row.name, cw * 0.66, 700, 26, 20), x + cw * 0.43, y + blockH * 0.62);
+    c.font = `800 ${Math.round(blockH * 0.35)}px "Archivo", system-ui, sans-serif`;
+    c.fillText(fmt(row.points ?? row.total), x + cw * 0.43, y + blockH * 0.34, cw * 0.60);
+    c.font = `700 ${Math.round(blockH * 0.20)}px "Archivo", system-ui, sans-serif`;
+    c.fillText(row.name, x + cw * 0.43, y + blockH * 0.61, cw * 0.60);
     c.restore();
     const medal = assets.medals?.get(pi + 1);
     if (medal) drawArt(c, medal, x + cw / 2 - 40, y - 100, 80);

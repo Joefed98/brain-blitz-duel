@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
+import { whenSportsSprites } from "@/lib/arcade/sportsSprites";
 import { canvasRatio } from "@/lib/battery";
 
 /**
  * A Cards & Board intro still: the game's own renderer draws one frame of a deal into a small canvas (display only),
  * with a one-line caption under it.
  */
-export function CardStill({ width, height, draw, caption, shownW = 150 }: { width: number; height: number; draw: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => void; caption: string; shownW?: number }) {
+export function CardStill({ width, height, draw, caption, art, shownW = 150 }: { /** The Sports sprites it draws: painted again once they are in. */ art?: { game: string; names: readonly string[] }; width: number; height: number; draw: (ctx: CanvasRenderingContext2D, size: { width: number; height: number }) => void; caption: string; shownW?: number }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const shownH = Math.round((shownW * height) / width);
   useEffect(() => {
@@ -22,6 +23,12 @@ export function CardStill({ width, height, draw, caption, shownW = 150 }: { widt
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       draw(ctx, { width: shownW, height: shownH });
     });
+    if (art)
+      void whenSportsSprites(art.game, art.names).then(() => {
+        if (!ref.current) return;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        draw(ctx, { width: shownW, height: shownH });
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (

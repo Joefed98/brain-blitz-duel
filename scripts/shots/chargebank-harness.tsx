@@ -18,11 +18,13 @@ interface CbHarness {
   mode: "stage" | "reveal" | "intro";
   seed: number;
   answer?: string;
+  /** The stamp to play (bankRev 2 when absent). */
+  rev?: number;
 }
 const q = new URLSearchParams(location.search);
 const w = window as unknown as { __cb?: CbHarness; __cbSubmitted: string[]; __cbTick: () => number };
 const H: CbHarness = w.__cb ?? { mode: (q.get("view") as CbHarness["mode"] | null) ?? "stage", seed: Number(q.get("seed") ?? 1), answer: q.get("answer") ?? "" };
-const puzzle = { type: "chargebank", seed: H.seed, bankRev: 1 } as unknown as PuzzleData;
+const puzzle = { type: "chargebank", seed: H.seed, bankRev: H.rev ?? 2 } as unknown as PuzzleData;
 w.__cbSubmitted = [];
 // The sim tick the stage has reached (from the run clock it reports every frame), for the tool's frame timing.
 w.__cbTick = () => (arcadeClockEnded() ? -1 : Math.round((CB_RUN_TICKS * TICK_MS - arcadeMsRemaining(CB_RUN_TICKS * TICK_MS)) / TICK_MS));

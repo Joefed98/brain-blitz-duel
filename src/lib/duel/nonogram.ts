@@ -136,6 +136,20 @@ export function encodeNonoCells(marks: NonoMarks): string {
     .join(",");
 }
 
+/**
+ * mosaicRev 1: a draft also names the square the last tap turned from a fill into a cross ("x12"), so the server can tell
+ * that note from an undo. Readers of the filled squares skip it.
+ */
+export function encodeNonoDraft(marks: NonoMarks, crossed: number | null): string {
+  const cells = encodeNonoCells(marks);
+  return crossed === null || marks[crossed] !== 2 ? cells : `${cells}${cells ? "," : ""}x${crossed}`;
+}
+/** The square a draft says was just crossed, or null. */
+export function decodeNonoCrossed(draft: string): number | null {
+  const m = /(?:^|,)x(\d{1,3})$/.exec(String(draft ?? ""));
+  return m ? Number(m[1]) : null;
+}
+
 export type NonoMarks = (0 | 1 | 2)[];
 
 export function decodeNonoCells(raw: string, size = NONO_SIZE, cells = size * size): number[] {

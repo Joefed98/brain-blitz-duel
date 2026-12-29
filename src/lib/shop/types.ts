@@ -3,6 +3,8 @@
  * the item labels.
  */
 import type { PackId } from "./packs";
+import { CAST_GAMES } from "@/lib/arcade/cast/cast";
+import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { ShopRarity } from "./dailyShop";
 
 export interface ShopCard {
@@ -111,6 +113,7 @@ const KIND_LABELS: Readonly<Record<string, string>> = {
   "avatar-special-edition": "Avatar",
   reaction: "Reaction pack",
   celebration: "Celebration",
+  character: "Character",
   "tile-style": "Tile style",
   "world-theme": "World theme",
 };
@@ -120,6 +123,18 @@ export function itemLabel(item: { kind: string; game: string | null; animated: b
   const base = item.kind === "game-skin" ? `${item.game ?? "Game"} skin` : (KIND_LABELS[item.kind] ?? "Item");
   return item.animated ? `${base}, animated` : base;
 }
+
+/**
+ * Where a kind shows, said before any buy when it is not everywhere its name suggests (Joe, 25 Dec 2026): card backs only
+ * on Summit's face-down cards (Five Hands draws none for now), and world themes only in the games' 2D view until their
+ * 3D art exists. Take a line out when that changes.
+ */
+const KIND_SHOWS_IN: Readonly<Record<string, string>> = {
+  "card-back": `Shows in ${gameDisplayName("tripeaks")}.`,
+  "world-theme": "Shows in the 2D game, not yet in 3D.",
+  character: `Play as this character in ${Object.keys(CAST_GAMES).length} games. Every character plays exactly the same.`,
+};
+export const showsInLine = (kind: string | null | undefined): string | null => (kind && KIND_SHOWS_IN[kind]) || null;
 
 export const BUY_MESSAGES: Readonly<Record<BuyRefusal, string>> = {
   guest: "Make an account to buy items.",

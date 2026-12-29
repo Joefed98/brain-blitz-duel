@@ -6,18 +6,21 @@
  * against an in-memory duels table.
  */
 import {
+  clampRounds,
   encodeRoomSettings,
   readRoomSettings,
   roomSettingsUnlocked,
+  storedJoulz,
   validateRoomSettings,
+  withParty,
   withRoomFormat,
   type RoomSettings,
 } from "./roomSettings";
 import { roomFormatsOn } from "./roomFormats/format";
-import { isScoringMode, readScoringMode, type ScoringMode } from "./scoringMode";
-import { dbError } from "./dbError";
+import { isScoringMode, type ScoringMode } from "./scoringMode";
+import { dbError, orThrow } from "./dbError";
 import type { Db } from "@/lib/data/db.server";
-import { readHostLastScoring, readRoomForSettings, writeRoomSettings } from "@/lib/data/rooms.server";
+import { readRoomForSettings, writeRoomSettings } from "@/lib/data/rooms.server";
 import { DEALING_MESSAGE, dealClaimFresh } from "./dealClaim";
 
 export type SettingsChange = { ok: true; settings: RoomSettings } | { ok: false; message: string };
@@ -40,7 +43,8 @@ export async function changeRoomSettings(
   if (dealClaimFresh(room.start_claimed_at, Date.now())) return { ok: false, message: DEALING_MESSAGE };
   if (!roomSettingsUnlocked())
     return { ok: false, message: "Room settings are part of Joulz Plus." };
-  const valid = validateRoomSettings(input);
+  // A phone that doesn't send the Joulz switch (an older build) leaves the room's as it is.
+  const valid = validateRoomSettings(input, storedJoulz(Array.isArray(room.selected_categories) ? room.selected_categories : []));
   if (!valid.ok) return valid;
   // Scoring (scoringMode.ts) is optional: a phone that doesn't send it (the column is missing, or an older
   // build) leaves the room's scoring as it is.
@@ -60,7 +64,7 @@ export async function changeRoomSettings(
   if (writeError) throw dbError(writeError, "roomSettings");
   if (!written) {
     // A claim taken since the read holds the room; otherwise it has started.
-    const { data: now } = await readRoomForSettings(client, roomId);
+    const now = orThrow(await readRoomForSettings(client, roomId), "roomSettings");
     return { ok: false, message: now?.status === "waiting" && !now.disbanded_at ? DEALING_MESSAGE : "This game’s already started." };
   }
   console.log(
@@ -79,28 +83,15 @@ function isMissingScoringColumn(error: { code?: string; message?: string }): boo
 }
 
 /**
- * A new room's scoring, from the host's last room (as its other settings are); Total score for a first room
- * or before the migration (the query's error is ignored: the column is missing).
- */
-export async function rememberedScoring(
-  client: Db,
-  userId: string,
-): Promise<ScoringMode> {
-  try {
-    const { data, error } = await readHostLastScoring(client, userId);
-    if (error) return "total";
-    return readScoringMode(data?.scoring_mode);
-  } catch {
-    return "total";
-  }
-}
-
-/**
  * A new room's stored settings, from the host's last room: settings as saved there, a legacy room's
  * categories read as settings (Arcade as its five groups, its 6 or 7 rounds), the defaults for a first room.
  */
 export function rememberedSettings(previous: unknown): string[] {
-  const settings = readRoomSettings(previous ?? null).settings;
-  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse.
-  return encodeRoomSettings(roomFormatsOn() ? settings : withRoomFormat(settings, undefined));
+  const last = readRoomSettings(previous ?? null).settings;
+  // A new room always carries the Joulz switch: the last room's, or on after a room from before it.
+  const joulz = last.joulz ?? true;
+  const settings = { ...last, joulz, rounds: clampRounds(last.rounds, last.picks, joulz) };
+  // A format carries over only while formats are on (stage 9), so a room never inherits one the server would refuse. A party
+  // room's choice never does: its host makes it each time.
+  return encodeRoomSettings(withParty(roomFormatsOn() ? settings : withRoomFormat(settings, undefined), undefined));
 }

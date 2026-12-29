@@ -4,8 +4,7 @@ import { useCelebrationsOn } from "@/components/fx/useCelebration";
  * The rated match from search to result (wave 3, session W3c; mockups 03, 04, 07, 12 and 13 in docs/mockups/wave-3/).
  * Every figure comes from the server's answer (backend.ts); nothing here works out a result, a rating or a tier.
  *
- * - Searching (03): your player card pulsing over widening rings, the clock and the range, the recorded-run note,
- *   Cancel.
+ * - Searching: the radar (SearchRadar.tsx), on the face-off's own page (VsFace.tsx).
  * - VS (04): both player cards slam in from opposite sides (theirs from the right, yours from the left), each pill
  *   with tier and rating (or the player number during placement), the tier emblems, your record against each other,
  *   and the Live tag or W3b's "Recorded run · 2 h ago" from the run's real time. The slam plays the room's flash sound.
@@ -23,7 +22,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChallengeShareButton } from "@/components/challenge/ChallengeShare";
 import { Button, Icon, LiveTag, Panel } from "@/design/components";
 import { soundCue } from "@/lib/fx/soundCues";
-import { FitName, PlayerCard } from "@/design/identity";
+import { FitName } from "@/design/identity";
 import { puzzleName } from "@/lib/duel/catalogue";
 import { cueHasFile, loadSoundGroup, playCueSlot } from "@/lib/sound";
 import { celebrationsOn, goStrike } from "@/lib/fx/celebrations";
@@ -40,85 +39,16 @@ import {
   wonLostText,
 } from "@/lib/rated/rules";
 import { changeText, demotionLines, divisionBar, lastGraceLine, PLACEMENT_MATCHES, ratingText, upFromLine } from "@/lib/rated/tierDisplay";
-import { FROZEN_LINES, forfeitLine } from "@/lib/rated/rules";
+import { FROZEN_LINES, forfeitLine, REPEAT_NO_JOULES } from "@/lib/rated/rules";
 import { usePass } from "@/lib/pass/passApi";
 import type { PuzzleType } from "@/lib/duel/types";
 
-import { stakesText } from "./RatedMatchHeader";
-import { DivisionBarView, GameRow, JoulesLine, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
-import { TierMoment } from "./TierMoment";
+import { DivisionBarView, GameRow, JoulesLine, matchesText, MatchChips, PlacementBoxes, RankEmblem, SideTile, UnplacedEmblem } from "./RatedParts";
+import { promotionDue, RankStep, TierMoment } from "./TierMoment";
+import { VsFace } from "./VsFace";
 
-/** A player's card as the rated screens draw it: their look, title and, once placed, tier and rating in the pill. */
-export function RatedCard({ player, label }: { player: RatedPlayer; label?: string }) {
-  return (
-    <PlayerCard
-      look={player.look}
-      name={player.username}
-      playerNumber={player.playerNumber}
-      title={player.title}
-      badges={player.badges}
-      rank={player.guest || player.deleted ? null : player.rank}
-      guest={player.guest}
-      label={label}
-    />
-  );
-}
-
-/* ------------------------------------------------------------------ searching (mockup 03) */
-
-export function Searching({
-  me,
-  pickText,
-  progress,
-  onCancel,
-}: {
-  me: RatedPlayer;
-  /** "Mixed, best of 3". */
-  pickText: string;
-  progress: SearchProgress | null;
-  onCancel: () => void;
-}) {
-  const elapsed = progress?.elapsedMs ?? 0;
-  const until = progress?.recordedAfterMs ?? 8000;
-  const fraction = Math.max(0, Math.min(1, elapsed / Math.max(1, until)));
-  return (
-    <div className="rt-screen rt-search" data-rated-screen="searching">
-      <div className="rt-search-stage" aria-hidden="true">
-        <span className="rt-ring rt-ring-1" />
-        <span className="rt-ring rt-ring-2" />
-        <span className="rt-ring rt-ring-3" />
-      </div>
-      <div className="rt-search-card rt-pulse" data-pulse>
-        <RatedCard player={me} label="Your card" />
-      </div>
-      <div className="rt-search-text" role="status" aria-live="polite">
-        <h1 className="jz-title rt-search-title">Finding an opponent</h1>
-        <p className="rt-search-sub">
-          {pickText}
-          {me.rank ? `, near your ${ratingText(me.rank.rating)}` : ""}
-        </p>
-      </div>
-      <div className="rt-search-clock">
-        <span className="rt-search-time" data-search-clock>
-          {clockText(elapsed)}
-        </span>
-        <span className="rt-search-bar" aria-hidden="true">
-          <span style={{ width: `${Math.round(fraction * 100)}%` }} />
-        </span>
-        {progress ? <span className="rt-search-range" data-search-range>±{progress.range}</span> : null}
-      </div>
-      <Panel pad className="rt-note">
-        <Icon name="info" size={22} tone="cyan" />
-        <p>Nobody free after {Math.round(until / 1000)} seconds? You’ll play a recorded run by a real player near your rating. It’s always labelled.</p>
-      </Panel>
-      <div className="rt-foot">
-        <Button variant="secondary" size={52} block onClick={onCancel} data-search-cancel>
-          Cancel
-        </Button>
-      </div>
-    </div>
-  );
-}
+export { SearchFailed, Searching } from "./SearchRadar";
+export { RatedCard } from "./VsFace";
 
 /* ------------------------------------------------------------------ VS (mockup 04) */
 
@@ -138,83 +68,13 @@ export function VsScreen({ match, nowMs }: { match: RatedMatch; nowMs: number })
     }, 750);
     return () => window.clearTimeout(t);
   }, [match.source.kind]);
-  // W3b's own label from the run's real time ("Recorded run · 2 h ago", recordedAgeLabel).
-  const recorded = match.source.kind === "recorded" ? match.source.label : null;
   void nowMs;
-  const record = headToHeadLine(match.headToHead, match.them.username);
-  return (
-    <div className="rt-screen rt-vs" data-rated-screen="vs" data-source={match.source.kind}>
-      <div className="rt-vs-top">
-        <MatchChips items={[pickLabel(match.pick), bestOfLabel(match.bestOf)].concat(match.placement ? [`Placement ${match.placement} of ${PLACEMENT_MATCHES}`] : [])} />
-        {recorded ? (
-          <span className="rt-recorded" data-vs-tag="recorded">
-            {recorded}
-          </span>
-        ) : (
-          <span data-vs-tag="live">
-            <LiveTag />
-          </span>
-        )}
-      </div>
-      <VsSide
-        player={match.them}
-        side="them"
-        under={
-          record ? (
-            <p className="rt-vs-record" data-head-to-head data-one-line>
-              {record}
-            </p>
-          ) : null
-        }
-      />
-      <div className="rt-vs-rail" aria-hidden="true">
-        <span className="rt-vs-line" />
-        <span className="rt-vs-mark jz-cut-sm" data-one-line>
-          VS
-        </span>
-        <span className="rt-vs-line" />
-      </div>
-      <VsSide player={match.me} side="me" under={<StakesChips stakes={match.stakes} />} />
-    </div>
-  );
-}
-
-/** Each half is lit in its player's colour (their avatar's colour; the player wheel, tokens --jz-player-N). */
-function vsTint(player: RatedPlayer): Record<string, string> {
-  const colour = player.look.avatar?.colour;
-  return { ["--vs-tint" as string]: typeof colour === "number" && colour >= 0 && colour < 32 ? `var(--jz-player-${colour})` : "var(--jz-surface-3)" };
-}
-
-/**
- * The 26 Nov canvas's stakes under your card (stage 8 PR 2): "+14 win" and "−11 loss" as two chips, the same figures as
- * the line they replace (the server's stakes; none in placement).
- */
-function StakesChips({ stakes }: { stakes: RatedMatch["stakes"] }) {
-  if (!stakes) return null;
-  return (
-    <span className="rt-vs-stakes" data-stakes-line aria-label={`Rated. ${stakesText(stakes)}`}>
-      <span className="jz-show-chip" data-win>+{stakes.win} win</span>
-      <span className="jz-show-chip" data-loss>−{Math.abs(stakes.loss)} loss</span>
-    </span>
-  );
-}
-
-function VsSide({ player, side, under }: { player: RatedPlayer; side: "me" | "them"; under?: ReactNode }) {
-  return (
-    <div className={`rt-vs-side rt-vs-${side}`} data-vs-side={side} style={vsTint(player)}>
-      <div className="rt-vs-card">
-        <RatedCard player={player} label={side === "me" ? "Your card" : `${player.username}’s card`} />
-      </div>
-      <span className="rt-vs-emblem">
-        {player.rank ? <RankEmblem rank={player.rank} size={48} /> : <UnplacedEmblem />}
-        <span className="rt-vs-tier" data-one-line>{player.deleted ? "" : player.guest ? "Guest" : player.rank ? player.rank.label : "Placement"}</span>
-      </span>
-      {under ? <div className="rt-vs-under">{under}</div> : null}
-    </div>
-  );
+  return <VsFace me={match.me} match={match} screen="vs" />;
 }
 
 /* ------------------------------------------------------------------ the result (mockups 07 and 12) */
+
+const RESULT_CUES = { won: "rated.match.won", lost: "rated.match.lost", drawn: "rated.match.draw" } as const;
 
 export function MatchResult({
   result,
@@ -225,10 +85,13 @@ export function MatchResult({
   onChallenge,
   onReveal,
   onHome,
+  onReport,
 }: {
   result: RatedResult;
   nowMs: number;
   onNext: () => void;
+  /** The match report (25 Dec 2026; docs/rated/career.md). */
+  onReport?: () => void;
   /** Home (P3, 22 Nov 2026; plan section 3.6: the rated result gains a way home). */
   onHome?: () => void;
   /** After the 5th placement match: on to the reveal (mockup 13). */
@@ -253,16 +116,39 @@ export function MatchResult({
   // Stage 7 PR 3: how this match moved the tier (W3a's before and after), once placed.
   const move = !placing && result.rating ? (result.tierMove ?? null) : null;
   const graceLine = !placing && result.rating ? lastGraceLine(result.rating.after) : null;
+  // How it ended, once as the page opens. A new tier has the forge's own sound, and a tier down only its soft one.
+  const [ending] = useState(() =>
+    move?.kind === "demoted" || (move?.kind === "promoted" && promotionDue(match.id)) ? null : RESULT_CUES[result.outcome],
+  );
+  useEffect(() => {
+    if (ending) soundCue(ending);
+  }, [ending]);
   const moveSound = useRef(false);
   useEffect(() => {
-    if (moveSound.current || !move) return;
+    if (moveSound.current || !move) return undefined;
     moveSound.current = true;
-    if (move.kind === "divisionUp") soundCue("rated.divisionUp");
-    else if (move.kind === "demoted") soundCue("rated.demote");
+    // It lands half a second in (scenes/rank.tsx).
+    if (move.kind === "divisionUp") {
+      const id = window.setTimeout(() => soundCue("rated.divisionUp"), 500);
+      return () => window.clearTimeout(id);
+    }
+    if (move.kind === "demoted") soundCue("rated.demote");
+    return undefined;
   }, [move]);
 
   return (
     <div className="rt-screen rt-result" data-rated-screen={placing ? "placement-result" : "result"} data-outcome={result.outcome}>
+      {/* The signed small steps (24 Dec 2026), at the top of the page. A tier down: where you are and how far back it is,
+          with what you keep under it; no loss colour and never "demoted". */}
+      {move && result.rating && (move.kind === "divisionUp" || move.kind === "demoted") ? (
+        <RankStep move={move} rank={result.rating.after}>
+          {move.kind === "demoted" ? (
+            <p className="rt-kind-body" data-tier-move="demoted">
+              {demotionLines(move, result.rating.after.rating).keep}
+            </p>
+          ) : null}
+        </RankStep>
+      ) : null}
       <header className="rt-result-head jz-stripes">
         <MatchChips items={[pickLabel(match.pick), bestOfLabel(match.bestOf), `v ${them}`]} />
         <h1 className="jz-display rt-result-title">
@@ -285,8 +171,8 @@ export function MatchResult({
         </h1>
         {result.ending ? (
           // W3b's forfeit (a player away past the 20 s grace): said plainly, for the player who stayed or the one who left.
-          <p className="rt-ending" data-rated-ending={result.ending.youLeft ? "you-left" : "they-left"} data-wrap-ok>
-            {forfeitLine(result.ending.leaverNames, result.ending.youLeft)}
+          <p className="rt-ending" data-rated-ending={!result.ending.youLeft ? "they-left" : result.ending.youDropped ? "you-dropped" : "you-left"} data-wrap-ok>
+            {forfeitLine(result.ending.leaverNames, result.ending.youLeft, result.ending.youDropped)}
           </p>
         ) : null}
         <p className="rt-result-score" aria-label={`${result.myGames} games to ${result.theirGames}`} data-match-score>
@@ -347,11 +233,14 @@ export function MatchResult({
         </Panel>
       ) : null}
 
-      {move?.kind === "demoted" && result.rating ? <KindDemotion rank={result.rating.after} lines={demotionLines(move, result.rating.after.rating)} /> : null}
-
       {result.frozen ? (
         <p className="rt-frozen" data-frozen={result.frozen}>
           {FROZEN_LINES[result.frozen]}
+        </p>
+      ) : null}
+      {result.frozen === "same_opponent_today" && !result.joules ? (
+        <p className="rt-frozen" data-repeat-no-joules>
+          {REPEAT_NO_JOULES}
         </p>
       ) : null}
 
@@ -370,12 +259,12 @@ export function MatchResult({
       </Panel>
 
       {placing ? (
-        result.joules ? <JoulesLine amount={result.joules.amount} passLevel={null} /> : null
+        result.joules ? <JoulesLine amount={result.joules.amount} owed={result.joules.owed} passLevel={null} /> : null
       ) : result.joules || result.star ? (
         <div className="rt-earned">
           {result.joules ? (
             <Panel pad className="rt-earned-tile" data-earned="joules">
-              <JoulesLine amount={result.joules.amount} passLevel={result.joules.passLevel ?? passLevel} tile />
+              <JoulesLine amount={result.joules.amount} owed={result.joules.owed} passLevel={result.joules.passLevel ?? passLevel} tile />
             </Panel>
           ) : null}
           {result.star ? (
@@ -421,32 +310,23 @@ export function MatchResult({
             <ChallengeButton them={them} total={result.games.reduce((t, g) => t + g.myScore, 0)} rounds={result.games.length} make={onChallenge} />
           </div>
         ) : null}
-        {!placing ? (
-          <Button variant="quiet" size={44} block onClick={onTiers} data-open-tiers>
-            See the tiers
-          </Button>
+        {onReport || !placing ? (
+          <div className="rt-action-row">
+            {onReport ? (
+              <Button variant="quiet" size={44} block onClick={onReport} data-open-report>
+                Match report
+              </Button>
+            ) : null}
+            {!placing ? (
+              <Button variant="quiet" size={44} block onClick={onTiers} data-open-tiers>
+                See the tiers
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
-      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} /> : null}
+      {result.rating ? <TierMoment matchId={match.id} move={move} rank={result.rating.after} player={match.me} again={!!result.tierHeld} /> : null}
     </div>
-  );
-}
-
-/**
- * The kind demotion (Stage 7 PR 3): no red and never "demoted". Where you are, how close the way back is, and that your
- * season peak stays; the tier's own emblem beside it.
- */
-function KindDemotion({ rank, lines }: { rank: NonNullable<RatedResult["rating"]>["after"]; lines: { title: string; body: string } }) {
-  return (
-    <Panel pad className="rt-kind" data-tier-move="demoted">
-      <RankEmblem rank={rank} size={44} />
-      <span className="rt-kind-text">
-        <span className="rt-kind-title" data-one-line>
-          {lines.title}
-        </span>
-        <span className="rt-kind-body">{lines.body}</span>
-      </span>
-    </Panel>
   );
 }
 
@@ -554,8 +434,8 @@ export function PlacementReveal({
           {ratingText(reveal.rank.rating)}
         </span>
         <div className="rt-sides">
-          <SideTile side="puzzles" rating={reveal.puzzles} sub={`${reveal.puzzles.matches} ${reveal.puzzles.matches === 1 ? "match" : "matches"}`} />
-          <SideTile side="arcade" rating={reveal.arcade} sub={`${reveal.arcade.matches} ${reveal.arcade.matches === 1 ? "match" : "matches"}`} />
+          {reveal.puzzles ? <SideTile side="puzzles" rating={reveal.puzzles} sub={reveal.puzzles.matches === null ? null : matchesText(reveal.puzzles.matches)} /> : null}
+          {reveal.arcade ? <SideTile side="arcade" rating={reveal.arcade} sub={reveal.arcade.matches === null ? null : matchesText(reveal.arcade.matches)} /> : null}
         </div>
       </Panel>
       <div className="rt-actions">

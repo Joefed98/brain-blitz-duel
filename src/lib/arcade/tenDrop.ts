@@ -48,6 +48,8 @@ export interface TenDropStage {
    * by the sum of every stage's par (absent on any stage: TD_V7_FULL_BY_TICKS). Never read before tenRev 7.
    */
   parTicks?: number;
+  /** tenRev 9: the tiles the deal's proved route applies for this target (the efficiency par is their sum). */
+  parTiles?: number;
 }
 
 /**
@@ -106,9 +108,12 @@ export const TD_INPUT_TAP = 11;
 export const TD_INPUT_TAP_TILE = 12;
 /** The largest tile id a tap may name (a 90 s run spawns a few hundred). */
 export const TD_TILE_ID_MAX = 4_095;
+/** tenRev 9: Clear, the current total back to 0 (one action; nothing at 0). Ignored on every earlier revision. */
+export const TD_INPUT_CLEAR = 13;
 export const TD_INPUT_RANGES: readonly InputRange[] = [
   inputRange(TD_INPUT_TAP, [0, TD_CONFIG.cols - 1], [0, TD_H]),
   inputRange(TD_INPUT_TAP_TILE, [0, TD_CONFIG.cols - 1], [0, TD_TILE_ID_MAX]),
+  inputRange(TD_INPUT_CLEAR, [0, 0], [0, 0]),
 ];
 
 export const TD_DIGIT = 0;
@@ -226,6 +231,63 @@ export interface TenDropPlan {
    * one of the digits the proof solver takes, so a ten made with the gold tile is always reachable.
    */
   gold?: number[];
+  /** tenRev 9 only: the one run of tiles for the whole round, in the order they fall (`queues` is empty). */
+  stream?: number[];
+}
+
+/* ========== One schedule (tenRev 9, the agreed gameplay of 22 Dec 2026, docs/gameplay/games/tendrop.md) ========== */
+
+/** The stage whose speed, gap and tiles are falling at `tick`: the run split evenly over the stages, whoever plays. */
+export function tdZoneAt(tick: number, stages: readonly TenDropStage[]): number {
+  return Math.min(stages.length - 1, Math.floor((Math.max(0, tick - 1) * stages.length) / TD_RUN_TICKS));
+}
+
+/** The tick each of tenRev 9's tiles arrives on, and three more for the preview at the very end. */
+export function tdSpawnTicks(stages: readonly TenDropStage[]): number[] {
+  const out: number[] = [];
+  for (let t = 1, extra = 0; extra < TD_PREVIEW_TILES; t += stages[tdZoneAt(t, stages)]!.gap) {
+    out.push(t);
+    if (t > TD_RUN_TICKS) extra++;
+  }
+  return out;
+}
+/** The incoming tiles shown above the board. */
+export const TD_PREVIEW_TILES = 3;
+
+function drawTile(stage: TenDropStage, last: { digit: number }, draw: (bound: number) => number): number {
+  const roll = draw(100);
+  if (roll < stage.mul2) return pack(TD_MUL2, 0);
+  if (roll < stage.mul2 + stage.div2) return pack(TD_DIV2, 0);
+  if (roll < stage.mul2 + stage.div2 + stage.div3) return pack(TD_DIV3, 0);
+  if (roll < stage.mul2 + stage.div2 + stage.div3 + stage.minus) return pack(TD_MINUS, stage.minusLo + draw(stage.minusHi - stage.minusLo + 1));
+  let v = stage.digitLo + draw(stage.digitHi - stage.digitLo + (last.digit < 0 ? 1 : 0));
+  if (last.digit >= 0 && v >= last.digit) v++;
+  last.digit = v;
+  return pack(TD_DIGIT, v);
+}
+
+/** tenRev 9's targets (one a stage, never the same twice running) and its one run of tiles. The deal proves the route. */
+function buildStreamPlan(seed: number, stages: readonly TenDropStage[]): { rng: number; plan: TenDropPlan } {
+  let rng = seed | 0;
+  const draw = (bound: number): number => {
+    const r = rngBelow(rng, bound);
+    rng = r.state;
+    return r.value;
+  };
+  const targets: number[] = [];
+  for (const stage of stages) {
+    let target = stage.lo + draw(stage.hi - stage.lo + 1);
+    if (target === targets.at(-1)) target = target < stage.hi ? target + 1 : target - 1;
+    targets.push(target);
+  }
+  const last = { digit: -1 };
+  const stream = tdSpawnTicks(stages).map((t) => drawTile(stages[tdZoneAt(t, stages)]!, last, draw));
+  return { rng, plan: { targets, queues: [], proof: [], tries: [], stream } };
+}
+
+/** tenRev 9: the next tiles to fall, first the next one. */
+export function tdIncoming(state: Pick<TenDropState, "plan" | "queueIndex">, count = TD_PREVIEW_TILES): number[] {
+  return state.plan.stream?.slice(state.queueIndex, state.queueIndex + count) ?? [];
 }
 
 function buildPlan(seed: number, stages: readonly TenDropStage[] = TD_CONFIG.stages): { rng: number; plan: TenDropPlan } {
@@ -320,6 +382,9 @@ export interface TenDropState {
    * cleared (TD_RUN_TICKS − clear tick), for the unfinished score's "how early" extras. Scoring only.
    */
   earlyTicks?: number;
+  /** tenRev 9 (absent before): tiles applied (an overshoot too) plus clears, and the clears alone. */
+  actions?: number;
+  clears?: number;
   /**
    * The Speed overhaul's levels (15 Nov 2026): the level's stages (targets, speeds, operator shares), from the
    * puzzle's `tenLevel`. Absent: today's ten (every older round and Normal).
@@ -337,8 +402,8 @@ export function tdTargetsOf(state: Pick<TenDropState, "lv">): number {
   return state.lv?.length ?? TD_TARGETS;
 }
 
-function init(seed: number, stages?: readonly TenDropStage[]): TenDropState {
-  const built = buildPlan(seed, stages);
+function init(seed: number, stages?: readonly TenDropStage[], stream = false): TenDropState {
+  const built = stream && stages ? buildStreamPlan(seed, stages) : buildPlan(seed, stages);
   const base = {
     tick: 0,
     rng: built.rng,
@@ -368,6 +433,7 @@ function isOver(state: TenDropState): boolean {
 
 /** Completion holds are gameplay time, not a paused client clock. */
 export function tenDropHolding(state: TenDropState): boolean {
+  if (state.actions !== undefined) return state.cleared > 0 && state.tick - state.clearTick <= TD_CONFIG.clearHoldTicks;
   return state.cleared > state.stage && state.tick - state.clearTick <= TD_CONFIG.clearHoldTicks;
 }
 
@@ -380,8 +446,81 @@ export function unpackTdLog(entry: number): { tick: number; code: number; extra:
   return { tick: Math.floor(entry / 64), code: Math.floor(entry / 8) % 8, extra: entry % 8 };
 }
 
+/**
+ * tenRev 9's tick: the tiles fall on one schedule for everyone, whatever has been cleared (their speed, gap and lane come
+ * from the tick alone). A target made banks at once and the next starts from 0 with the same tiles still falling. Taps
+ * name their tile; a tile that can't apply stays; Clear puts the total back to 0.
+ */
+function stepStream(state: TenDropState, input: ArcadeInputEvent | null): TenDropState {
+  const c = TD_CONFIG;
+  const stages = tdStagesOf(state);
+  const tick = state.tick + 1;
+  const zone = stages[tdZoneAt(tick, stages)]!;
+  const next: TenDropState = { ...state, tick };
+  let tiles = state.tiles.map((t) => ({ ...t, y: t.y + zone.speed })).filter((t) => t.y < c.worldH * 256);
+  let spawnIn = state.spawnIn - 1;
+  if (spawnIn <= 0) {
+    const free: number[] = [];
+    for (let col = 0; col < c.cols; col++) if (!state.recentCols.includes(col)) free.push(col);
+    const pick = rngBelow(state.rng, free.length);
+    next.rng = pick.state;
+    const col = free[pick.value]!;
+    tiles = [...tiles, { id: state.nextId, col, y: -c.tileH * 256, tile: state.plan.stream![state.queueIndex]!, shakeUntil: 0 }];
+    next.nextId = state.nextId + 1;
+    next.queueIndex = state.queueIndex + 1;
+    next.recentCols = [...state.recentCols, col].slice(-c.avoidRecentCols);
+    spawnIn = zone.gap;
+  }
+  next.spawnIn = spawnIn;
+  next.tiles = tiles;
+  if (!input || state.cleared >= tdTargetsOf(state)) return next;
+  if (input.k === TD_INPUT_CLEAR) {
+    if (state.total === 0) return next;
+    next.total = 0;
+    next.actions = state.actions! + 1;
+    next.clears = state.clears! + 1;
+    return next;
+  }
+  if (input.k !== TD_INPUT_TAP_TILE) return next;
+  next.taps += 1;
+  const col = clampInt(input.a, 0, c.cols - 1);
+  const hit = tiles.findIndex((t) => t.col === col && t.id === input.b);
+  if (hit < 0) {
+    next.log = pushLog(next.log, tick, TD_LOG_EMPTY, col);
+    return next;
+  }
+  const result = tdApply(tiles[hit]!.tile, state.total);
+  if (result === null) {
+    next.refused += 1;
+    next.tiles = tiles.map((x, i) => (i === hit ? { ...x, shakeUntil: tick + c.shakeTicks } : x));
+    next.log = pushLog(next.log, tick, TD_LOG_REFUSED, col);
+    return next;
+  }
+  next.actions = state.actions! + 1;
+  next.tiles = tiles.filter((_, i) => i !== hit);
+  const target = state.plan.targets[state.stage]!;
+  if (result > target) {
+    next.total = 0;
+    next.resets += 1;
+    next.resetTick = tick;
+    next.log = pushLog(next.log, tick, TD_LOG_RESET, col);
+  } else if (result === target) {
+    next.cleared += 1;
+    next.clearTick = tick;
+    next.log = pushLog(next.log, tick, TD_LOG_CLEAR, col);
+    const more = next.cleared < tdTargetsOf(state);
+    next.stage = more ? state.stage + 1 : state.stage;
+    next.total = more ? 0 : result;
+  } else {
+    next.total = result;
+    next.log = pushLog(next.log, tick, TD_LOG_APPLIED, col);
+  }
+  return next;
+}
+
 function step(state: TenDropState, input: ArcadeInputEvent | null): TenDropState {
   if (isOver(state)) return state;
+  if (state.actions !== undefined) return stepStream(state, input);
   const c = TD_CONFIG;
   const tick = state.tick + 1;
   if (state.cleared > state.stage) {
@@ -481,6 +620,8 @@ export const TD_REV1_FREE_RESETS = 5;
 
 /** The run's starting state under a score revision (0 / absent = the original 13 per target). */
 export function tenDropInit(seed: number, scoreRev?: number, stages?: readonly TenDropStage[] | null): TenDropState {
+  // tenRev 9: every deal carries its stages (Normal too), one run of tiles and the two counters.
+  if ((scoreRev ?? 0) >= TEN_DROP_STREAM_REV) return { ...init(seed, stages ?? TD_NORMAL_STREAM_STAGES, true), scoreRev: scoreRev!, actions: 0, clears: 0 };
   // A level's stages (the puzzle's `tenLevel`, tenRev 6 rounds only); absent, today's ten exactly.
   // tenRev 7 (D3) reads the level's stages as tenRev 6 does.
   const state = init(seed, stages && (scoreRev === TEN_DROP_RESET_REV || scoreRev === TEN_DROP_REACH_REV || scoreRev === TEN_DROP_LANE_REV) ? stages : undefined);
@@ -611,6 +752,7 @@ export function tenDropScore(cleared: number, clearTick = TD_RUN_TICKS, scoreRev
 }
 
 function score(state: TenDropState): number {
+  if (state.actions !== undefined) return tdStreamScore(state).score;
   const raw = tenDropScore(state.cleared, state.clearTick, state.scoreRev ?? 0, state.resets, state.goldTens ?? 0, state.earlyTicks ?? 0, tdTargetsOf(state), tdReachOf(state));
   return state.scoreRev === TEN_DROP_BANDS_REV ? bandMapTotal(TEN_DROP_BANDS_MAP, raw) : raw;
 }
@@ -748,6 +890,41 @@ export function tdReachOf(state: Pick<TenDropState, "scoreRev" | "lv">): TdReach
   const fullByTicks = pars && pars.length && pars.every((t) => typeof t === "number" && t > 0) ? Math.min(TD_RUN_TICKS, pars.reduce((a, b) => a! + b!, 0)!) : TD_V7_FULL_BY_TICKS;
   return { fullByTicks, goldFull: tdV7GoldFull(targets) };
 }
+/**
+ * tenRev 9 (the agreed gameplay, 22 Dec 2026, docs/gameplay/games/tendrop.md): one schedule of tiles for everyone
+ * (stepStream), a target made banks at once, Clear, no gold tiles and no reset cost. Scored in whole numbers:
+ *   all targets = 150 + speed (30 to the stages' summed `parTicks`, then evenly to 0 at the buzzer) + efficiency (20 at
+ *                 the stages' summed `parTiles` or fewer, evenly to 0 at twice as many; an overshoot's tile and a Clear
+ *                 each count as one, refused tiles are free);
+ *   unfinished  = 130 by the share of the targets made; the running total is worth nothing.
+ * Trial values: these points, TD_STREAM_FULL_BY_S and the levels (levels/speedLevels.ts TENFALL_LEVELS).
+ */
+export const TEN_DROP_STREAM_REV = 9;
+export const TD_STREAM_POINTS = { finish: 150, speed: 30, efficiency: 20, unfinished: 130 } as const;
+/** Normal's stages on tenRev 9: today's targets and speeds, with ×2 and ÷2 (÷3 is Expert's). */
+export const TD_NORMAL_STREAM_STAGES: readonly TenDropStage[] = TD_CONFIG.stages.map((stage) => ({ ...stage, div3: 0 }));
+
+export interface TdStreamScore {
+  score: number;
+  finished: boolean;
+  speed: number;
+  efficiency: number;
+  parTiles: number;
+  fullByTicks: number;
+}
+export function tdStreamScore(state: Pick<TenDropState, "cleared" | "clearTick" | "actions" | "lv">): TdStreamScore {
+  const stages = state.lv ?? TD_NORMAL_STREAM_STAGES;
+  const p = TD_STREAM_POINTS;
+  const parTiles = stages.reduce((sum, s) => sum + (s.parTiles ?? 0), 0);
+  const fullByTicks = Math.min(TD_RUN_TICKS - 1, stages.reduce((sum, s) => sum + (s.parTicks ?? 0), 0));
+  const finished = state.cleared >= stages.length;
+  if (!finished) return { score: Math.floor((p.unfinished * clampInt(state.cleared, 0, stages.length)) / stages.length), finished, speed: 0, efficiency: 0, parTiles, fullByTicks };
+  const window = TD_RUN_TICKS - fullByTicks;
+  const speed = Math.floor((p.speed * clampInt(TD_RUN_TICKS - state.clearTick, 0, window)) / window);
+  const efficiency = parTiles > 0 ? Math.floor((p.efficiency * clampInt(2 * parTiles - (state.actions ?? 0), 0, parTiles)) / parTiles) : 0;
+  return { score: p.finish + speed + efficiency, finished, speed, efficiency, parTiles, fullByTicks };
+}
+
 function tdReachSpeed(left: number, fullByTicks: number): number {
   const window = TD_RUN_TICKS - clampInt(fullByTicks, 0, TD_RUN_TICKS);
   if (window <= 0) return left > 0 ? TD_STD_SPEED_POINTS : 0;

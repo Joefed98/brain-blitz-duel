@@ -92,7 +92,7 @@ const { AppHeader } = await import("../src/components/app/AppHeader");
 const { TabBar } = await import("../src/design/components/TabBar");
 const { PlayerCard } = await import("../src/design/identity");
 const art = await import("../src/design/identity/playerCardArt.data");
-const { ProfileCard, ProfileRatings } = await import("../src/components/identity/ProfileCard");
+const { ProfileCard, ProfileRatings, ProfileStrongest } = await import("../src/components/identity/ProfileCard");
 const { Route: CustomiseRoute } = await import("../src/routes/customise");
 const customiseRules = await import("../src/lib/identity/customise");
 
@@ -378,15 +378,15 @@ for (const [who, n, shows] of [
   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the components step: page headers show only the
   // avatar and the title, the wordmark and the sound controls gone; the counter keeps its place on the right).
   // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
-  if (shows) check(!!header?.querySelector(".jz-header-tools [data-coin-counter]"), `header, ${who}: the counter on the header's right`);
+  if (shows) check(!!header?.querySelector(".hp-topbar-player [data-coin-counter]"), `header, ${who}: the counter on the header's right`);
   else
     check(
       // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
-      !!header && header.children.length === 1 && !header.querySelector(".jz-header-tools, [data-coin-counter]"),
-      `header, ${who}: the avatar and title only, no counter (${children.join(" | ")})`,
+      !!header && header.children.length === 2 && !!header.querySelector(".hp-topbar-player") && !header.querySelector("[data-coin-counter]"),
+      `header, ${who}: the wordmark and the player only, no counter (${children.join(" | ")})`,
     );
   // Changed with Joe's approval, 28 Nov 2026 (S1: the th-* / ap-* classes renamed to jz-*)
-  check(!!header && !header.querySelector("[data-sound-controls], .jz-wordmark-text"), `header, ${who}: no wordmark or sound controls`);
+  check(!!header && !header.querySelector("[data-sound-controls]") && !!header.querySelector(".jz-wordmark-text"), `header, ${who}: the wordmark, no sound controls`);
   act(() => root.unmount());
 }
 
@@ -541,7 +541,9 @@ for (const [who, n, shows] of [
   // "the 10 gems show locked, with no star counts".
   {
     // Changed with Joe's approval, 13 Nov 2026: Diamond is every live star (249 with 83 live games).
-    const NEEDS: Record<string, number> = { amber: 10, "rose-quartz": 20, ruby: 30, jade: 50, amethyst: 75, aquamarine: 100, sapphire: 125, pearl: 150, obsidian: 200, diamond: 249 };
+    // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 324 with 108 live games; before: 249.
+    // Changed 27 Dec 2026 (the same pre-approval): 321 with 107 live games, Slider retired; before: 324. Then 357 with 119 live games: the new games of 27 Dec 2026. Then 345 with 115: One Bolt and Hit Me. Then 351 with 117: Past Lives and Return to Sender.
+    const NEEDS: Record<string, number> = { amber: 10, "rose-quartz": 20, ruby: 30, jade: 50, amethyst: 75, aquamarine: 100, sapphire: 125, pearl: 150, obsidian: 200, diamond: 357 };
     const gems = $$("[data-gems-locked] [data-gem]");
     check(
       gems.length === 10 &&
@@ -733,11 +735,14 @@ for (const [who, n, shows] of [
     const { starTotalLine } = await import("../src/lib/practice/progress");
     const view = { games: {}, stars: 21, gems: [], noteSeen: true, freshStartAt: null };
     check(
-      /\{progress \? \(\s*<section aria-label="Mastery stars"/.test(source) &&
-        /\{starTotalLine\(progress\)\}/.test(source) && /const progress = usePracticeProgress\(\);/.test(source) &&
+      // Changed 25 Dec 2026 (Joe's standing rule): the signed You page shows the stars on a dial, "21 /324"; before: a "{starTotalLine(progress)}" line.
+      /<section aria-label="Mastery stars" data-profile-mastery=\{progress\?\.stars\}/.test(source) &&
+        /\{progress\?\.stars \?\? 0\}\s*<small>\/\{STAR_TOTAL_MAX\}<\/small>/.test(source) &&
+        /ariaLabel=\{progress \? `\$\{starTotalLine\(progress\)\}/.test(source) && /const progress = usePracticeProgress\(\);/.test(source) &&
         // Changed with Joe's approval, 13 Nov 2026: the total is every live game's three stars (83 × 3 = 249).
-        starTotalLine(view) === "21 / 249 stars",
-      "Profile's Mastery stars section shows the server's star total out of 249",
+        // Changed 25 Dec 2026 (Joe's standing pre-approval of 18 Dec for star totals): 108 × 3 = 324; before: 249. Changed 27 Dec 2026 (the same): 107 × 3 = 321, Slider retired; before: 324. Then 119 × 3 = 357: the new games of 27 Dec 2026. Then 115 × 3 = 345: One Bolt and Hit Me. Then 351 with 117: Past Lives and Return to Sender.
+        starTotalLine(view) === "21 / 357 stars",
+      "Profile's Mastery stars section shows the server's star total out of 357",
     );
   }
   await signIn(1);
@@ -788,7 +793,7 @@ for (const [who, n, shows] of [
   });
   ratedApi.resetRated();
   // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Profile redesign): the card and ProfileRatings.
-  const placed = await mount(() => React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings)), "/profile");
+  const placed = await mount(() => React.createElement("div", null, React.createElement(ProfileCard, { guestName: "Player", guestColour: 0 }), React.createElement(ProfileRatings), React.createElement(ProfileStrongest)), "/profile");
   await settle(80);
   const shown = (sel: string) => ($(sel)?.textContent ?? "").replace(/\s+/g, " ").trim();
   check(shown("[data-profile-rating] [data-joulz-rating]") === "1,278", "placed: the Joulz Rating is the server's");

@@ -9,6 +9,7 @@ import type { Level } from "@/lib/levels/levels";
 import type { InputDiag } from "@/lib/arcade/engine";
 
 import { pinballGameForAny, pinCheckpointAny, type Pin4State } from "@/lib/arcade/pinball4";
+import { pinCallTally } from "@/lib/arcade/pinballCalls";
 import {
   pinBallsLeft,
   PIN_CHECKPOINT_INTERVAL,
@@ -81,6 +82,8 @@ export interface PinballResult {
   skills: number;
   /** pinRev 6 (0 on older rounds): back-to-back ramp shots (the standard's ramp combos). */
   combos: number;
+  /** pinRev 11 (absent on older rounds): the calls and the objectives made. */
+  calls?: { called: number; combinations: number; letters: number; dropTargets: number; done: boolean };
   /** Balls drained, and balls the run still had when it ended. */
   lost: number;
   ballsLeft: number;
@@ -105,7 +108,7 @@ export function replayPinballRun(seed: number, raw: string, rev?: number | null,
   const runTicks = game.runTicks;
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, runTicks) : 0;
   const clientLag = endTick > 0 && endTick < runTicks;
-  const check = checkInputEvents(run.events, runTicks, PIN_INPUT_RANGES);
+  const check = checkInputEvents(run.events, runTicks, game.inputRanges ?? PIN_INPUT_RANGES);
   const events = new Map<number, ArcadeInputEvent>();
   for (const event of check.events) events.set(event.t, event);
   const lastTick = clientLag ? endTick : runTicks;
@@ -146,6 +149,7 @@ export function replayPinballRun(seed: number, raw: string, rev?: number | null,
     jackpots: (state as Partial<Pin4State>).jackpots ?? 0,
     skills: (state as Partial<Pin4State>).skills ?? 0,
     combos: (state as Partial<Pin4State>).combos ?? 0,
+    ...((state as Partial<Pin4State>).call ? { calls: pinCallTally(state as Pin4State) } : {}),
     lost: state.lost,
     ballsLeft: pinBallsLeft(state),
     endedSeconds: Math.round((reached / TICKS_PER_SECOND) * 10) / 10,

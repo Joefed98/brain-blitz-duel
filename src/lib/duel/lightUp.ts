@@ -18,6 +18,54 @@ export interface LightUpBoard {
   walls: readonly number[];
   /** Parallel to walls: the number, or -1 for a plain wall. */
   wallNumbers: readonly number[];
+  /** lampRev 1: the bracket squares, where a lamp is a corner lamp (it lights two sides). Absent = the older rules. */
+  brackets?: readonly number[] | undefined;
+}
+
+/*
+ * Corner lamps (lampRev 1, docs/gameplay/games/lightup.md). Wherever a lamp is a number, an ordinary bulb is its square
+ * and a corner lamp is its square + LAMP_CODE × (1 + facing), so lists of lamps compare with their facings included.
+ */
+export const LAMP_CODE = 1000;
+/** Tap order: up and left, up and right, down and right, down and left. */
+export const LAMP_FACINGS = ["up and left", "up and right", "down and right", "down and left"] as const;
+/** Down, up, right, left. */
+export const LAMP_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+const FACING_DIRS: readonly (readonly number[])[] = [[1, 3], [1, 2], [0, 2], [0, 3]];
+
+export const lampCell = (lamp: number): number => lamp % LAMP_CODE;
+/** 0 to 3, or -1 for an ordinary bulb. */
+export const lampFacing = (lamp: number): number => Math.floor(lamp / LAMP_CODE) - 1;
+export const cornerLamp = (cell: number, facing: number): number => cell + LAMP_CODE * (facing + 1);
+/** Whether a lamp shines in direction `dir` (an index of LAMP_DIRS); a corner lamp's hood covers its other two sides. */
+export function lampShines(facing: number, dir: number): boolean {
+  return facing < 0 || FACING_DIRS[facing]!.includes(dir);
+}
+export const oppositeDir = (dir: number): number => dir ^ 1;
+
+/** Every lamp's light, a run of squares (the lamp's own first) for each side it shines on, up to a wall or a hood. */
+export function lampRays(board: LightUpBoard, lamps: readonly number[]): { lamp: number; dir: number; cells: number[] }[] {
+  const { size } = board;
+  const height = lightUpHeightOf(board);
+  const walls = new Set(board.walls);
+  const facing = new Map(lamps.filter((l) => l >= LAMP_CODE).map((l) => [lampCell(l), lampFacing(l)]));
+  const out: { lamp: number; dir: number; cells: number[] }[] = [];
+  for (const lamp of lamps) {
+    const from = lampCell(lamp);
+    LAMP_DIRS.forEach(([dr, dc], dir) => {
+      if (!lampShines(lampFacing(lamp), dir)) return;
+      const cells = [from];
+      for (let r = Math.floor(from / size) + dr, c = (from % size) + dc; r >= 0 && c >= 0 && r < height && c < size; r += dr, c += dc) {
+        const cell = r * size + c;
+        if (walls.has(cell)) break;
+        const hood = facing.get(cell);
+        if (hood !== undefined && !lampShines(hood, oppositeDir(dir))) break;
+        cells.push(cell);
+      }
+      out.push({ lamp, dir, cells });
+    });
+  }
+  return out;
 }
 
 /** A stored board's rows: its `height` (the depth revision's taller grid) or its `size` (square, every older board). */
@@ -65,22 +113,22 @@ export function whiteCells(board: LightUpBoard): number[] {
 
 export interface LightUpStatus {
   lit: Set<number>;
-  /** Bulbs lit by another bulb. */
+  /** The squares of bulbs lit by another bulb. */
   clashing: Set<number>;
   whites: number;
   numbersOk: boolean;
 }
 
 export function lightUpStatus(board: LightUpBoard, bulbs: readonly number[]): LightUpStatus {
-  const wallSet = new Set(board.walls);
   const height = lightUpHeightOf(board);
-  const bulbSet = new Set(bulbs);
-  const lit = new Set<number>();
+  const bulbSet = new Set(bulbs.map(lampCell));
+  const lit = new Set<number>(bulbSet);
   const clashing = new Set<number>();
-  for (const bulb of bulbs) {
-    for (const cell of sightLine(bulb, board.size, wallSet, height)) {
+  for (const { lamp, cells } of lampRays(board, bulbs)) {
+    const from = lampCell(lamp);
+    for (const cell of cells) {
       lit.add(cell);
-      if (cell !== bulb && bulbSet.has(cell)) clashing.add(bulb);
+      if (cell !== from && bulbSet.has(cell)) clashing.add(from);
     }
   }
   const numbersOk = board.walls.every((wall, i) => {
@@ -99,7 +147,36 @@ export function encodeBulbs(bulbs: readonly number[]): string {
   return [...new Set(bulbs)].sort((a, b) => a - b).join(",");
 }
 
+/** lampRev 1's draft: the lamps (a corner lamp as square:facing), then ";" and the dots (notes, for the free note rule). */
+export function encodeLamps(lamps: readonly number[], dots: readonly number[]): string {
+  const list = [...new Set(lamps)].sort((a, b) => lampCell(a) - lampCell(b)).map((l) => (l < LAMP_CODE ? `${l}` : `${lampCell(l)}:${lampFacing(l)}`));
+  const notes = [...new Set(dots)].sort((a, b) => a - b).join(".");
+  return notes ? `${list.join(",")};${notes}` : list.join(",");
+}
+
+/** The dotted squares of a lampRev 1 draft. */
+export function decodeLampDots(raw: string): number[] {
+  const at = String(raw ?? "").indexOf(";");
+  return at < 0 ? [] : raw.slice(at + 1).split(".").map((x) => Number.parseInt(x, 10)).filter((x) => Number.isInteger(x) && x >= 0);
+}
+
+function decodeCornerLamps(raw: string, board: LightUpBoard, brackets: ReadonlySet<number>): number[] {
+  const walls = new Set(board.walls);
+  const cells = board.size * lightUpHeightOf(board);
+  const out = new Map<number, number>();
+  for (const part of String(raw ?? "").split(";")[0]!.split(",")) {
+    const m = /^(\d{1,3})(?::([0-3]))?$/.exec(part);
+    if (!m) continue;
+    const cell = Number(m[1]);
+    // A bracket's lamp always has a facing and no other lamp does.
+    if (cell >= cells || walls.has(cell) || out.has(cell) || brackets.has(cell) !== (m[2] !== undefined)) continue;
+    out.set(cell, m[2] === undefined ? cell : cornerLamp(cell, Number(m[2])));
+  }
+  return [...out.values()];
+}
+
 export function decodeBulbs(raw: string, board: LightUpBoard): number[] {
+  if (board.brackets) return decodeCornerLamps(raw, board, new Set(board.brackets));
   const wallSet = new Set(board.walls);
   const cells = String(raw ?? "")
     .split(",")
@@ -113,10 +190,39 @@ export function decodeBulbs(raw: string, board: LightUpBoard): number[] {
  * only) is told each layout found, as its bulbs; the count is the same with or without it.
  */
 export function countLightUpSolutions(board: LightUpBoard, limit = 2, onSolution?: (bulbs: number[]) => void): number {
+  if (board.brackets?.length) return countLampSolutions(board, limit, onSolution);
+  return countPlainSolutions(board, limit, onSolution, []);
+}
+
+/**
+ * lampRev 1: every choice for the brackets (left without a lamp, or a corner lamp facing one of four ways), then the
+ * ordinary bulbs round it.
+ */
+function countLampSolutions(board: LightUpBoard, limit: number, onSolution?: (bulbs: number[]) => void): number {
+  const brackets = board.brackets!;
+  let found = 0;
+  const choose = (i: number, lamps: number[]): void => {
+    if (found >= limit) return;
+    if (i === brackets.length) {
+      if (lightUpStatus(board, lamps).clashing.size) return;
+      found += countPlainSolutions(board, limit - found, onSolution, lamps);
+      return;
+    }
+    for (let f = 0; f < 4; f++) choose(i + 1, [...lamps, cornerLamp(brackets[i]!, f)]);
+    choose(i + 1, lamps);
+  };
+  choose(0, []);
+  return found;
+}
+
+/** `corner`: the corner lamps standing; a bracket without one stays empty. */
+function countPlainSolutions(board: LightUpBoard, limit: number, onSolution: ((bulbs: number[]) => void) | undefined, corner: readonly number[]): number {
   const { size } = board;
   const height = lightUpHeightOf(board);
-  const wallSet = new Set(board.walls);
-  const whites = whiteCells(board);
+  // A corner lamp stops light as a wall does (its hood, or a clash refused below), and lights its two sides from the start.
+  const wallSet = new Set([...board.walls, ...corner.map(lampCell)]);
+  const noBulb = new Set(board.brackets ?? []);
+  const whites = whiteCells(board).filter((cell) => !wallSet.has(cell));
   const order = new Map(whites.map((cell, i) => [cell, i]));
   const sight = new Map(whites.map((cell) => [cell, sightLine(cell, size, wallSet, height)]));
   // After deciding index i, these cells must already be lit / these walls complete.
@@ -132,15 +238,17 @@ export function countLightUpSolutions(board: LightUpBoard, limit = 2, onSolution
   const wallsBeside = new Map<number, number[]>();
   for (const [index, w] of numbered.entries()) {
     const around = orth(w.wall, size, height).filter((cell) => !wallSet.has(cell));
+    const held = corner.filter((l) => orth(w.wall, size, height).includes(lampCell(l))).length;
     if (!around.length) {
-      if (w.n > 0) return 0;
+      if (w.n !== held) return 0;
       continue;
     }
     wallDue[Math.max(...around.map((cell) => order.get(cell)!))]!.push(index);
     for (const cell of around) wallsBeside.set(cell, [...(wallsBeside.get(cell) ?? []), index]);
   }
-  const wallCount = new Array<number>(numbered.length).fill(0);
+  const wallCount = numbered.map((w) => corner.filter((l) => orth(w.wall, size, height).includes(lampCell(l))).length);
   const litCount = new Array<number>(size * height).fill(0);
+  for (const ray of lampRays(board, corner)) for (const cell of ray.cells) litCount[cell]! += 1;
   let found = 0;
   const placed: number[] = [];
 
@@ -148,14 +256,14 @@ export function countLightUpSolutions(board: LightUpBoard, limit = 2, onSolution
     if (found >= limit) return;
     if (i === whites.length) {
       found += 1;
-      onSolution?.([...placed]);
+      onSolution?.([...placed, ...corner]);
       return;
     }
     const cell = whites[i]!;
     const tryState = (bulb: boolean) => {
       const line = sight.get(cell)!;
       if (bulb) {
-        if (litCount[cell]! > 0) return;
+        if (litCount[cell]! > 0 || noBulb.has(cell)) return;
         for (const w of wallsBeside.get(cell) ?? []) if (wallCount[w]! >= numbered[w]!.n) return;
         for (const other of line) litCount[other]! += 1;
         for (const w of wallsBeside.get(cell) ?? []) wallCount[w]! += 1;

@@ -514,3 +514,8 @@
 body:has([data-independent] [data-ascend-finish]) .feel-callout { visibility: hidden; }
 [data-polish]:has([data-finish-tally="speed"]) .speed-verdict { visibility: hidden; }
 [data-polish="clayshoot"] [data-finish-tally-head] { font-size: min(8vw, 34px); }
+
+/* Reduce Motion: what has gone is gone from the first frame. */
+@media (prefers-reduced-motion: reduce) {
+  .td-last-burst { animation: none; }
+}

@@ -32,6 +32,8 @@ import { glassPill, glossSpot } from "./sportsGlass.renderer";
 import { HOMERUN_FX, HOMERUN_FX_V2 } from "./sportsFx.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import type { CanvasSize } from "./engine";
+import type { HrSwipe } from "./homerunSwipe";
+import { drawHomerunPark } from "./homerunPark.renderer";
 import {
   homerunBallAt,
   homerunCurrent,
@@ -108,6 +110,8 @@ import {
   HR7_PITCH_SPIN,
   HR7_SHIFT_NAMES,
   HR7_CROP,
+  HR8_ON_BASE_FULL,
+  HR8_RUNS_FULL,
   HR7_VIEW_H,
 } from "./homerunInnings";
 
@@ -1010,10 +1014,11 @@ export function paintPitcher(ctx: CanvasRenderingContext2D, x: number, y: number
 
 /* ------------------------------------------------------------- the tell */
 
-/** homerunRev 3: each pitch kind's tell colour (fastball red, curve blue, drop purple, changeup green). */
-export const TELL_COLOUR: Record<number, string> = { 0: "#FF5A4E", [PITCH_CURVE]: "#4EA8FF", [PITCH_DROP]: "#B784FF", [PITCH_CHANGEUP]: "#5BE38A" };
+/** homerunRev 3: each pitch kind's tell colour (fastball red, curve blue, drop purple, changeup
+ * green; homerunRev 7's slider cyan and splitter gold, their wakes' colours: without them the frame could not be drawn). */
+export const TELL_COLOUR: Record<number, string> = { 0: "#FF5A4E", [PITCH_CURVE]: "#4EA8FF", [PITCH_DROP]: "#B784FF", [PITCH_CHANGEUP]: "#5BE38A", 4: "#60DEFF", 5: "#F2C75C" };
 /** The arm's slot while the tell shows (radians, as paintPitcher's arm): high for the fastball, low for the changeup. */
-const TELL_ARM: Record<number, number> = { 0: -1.85, [PITCH_CURVE]: -2.35, [PITCH_DROP]: -2.25, [PITCH_CHANGEUP]: -2.85 };
+const TELL_ARM: Record<number, number> = { 0: -1.85, [PITCH_CURVE]: -2.35, [PITCH_DROP]: -2.25, [PITCH_CHANGEUP]: -2.85, 4: -2.15, 5: -2.05 };
 /** Where the grip bubble sits (beside the pitcher, clear of the pitch's path to the plate). */
 export const TELL_BUBBLE = { x: 158, y: 212, r: 26 } as const;
 
@@ -1820,6 +1825,8 @@ export function drawHomerunArt(ctx: CanvasRenderingContext2D, state: HomerunStat
   // Its view is the world's bottom rows, 390 wide (HR7_CROP down at 390 × HR7_VIEW_H): the world drawn whole, shifted
   // up. On the play screen the stage draws at the canvas's own size (renderAtCanvasSize, portraitFill), so the view is
   // 390 wide and as tall as the slot: the plate stays at the bottom and the top of the park is cut to fit (display only).
+  // homerunRev 9 (December 2026's signed look): the night park (homerunPark.renderer.ts), drawn at the canvas's own size.
+  if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v9 && !hr7Layer.overlay) return drawHomerunPark(ctx, state, size);
   if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v7) {
     const scale = size.width > 0 ? size.width / W : 1;
     const viewH = size.height > 0 ? size.height / scale : HR7_VIEW_H;
@@ -2106,8 +2113,8 @@ export function paintHomerunTile(ctx: CanvasRenderingContext2D, size: number, se
 
 /* ============================================================ homerunRev 5: the innings */
 
-/** The UI's live swipe (the stage sets it while a finger drags, display only): the aim it would send, or null. */
-export const homerunV5Ui: { aim: number | null; at: number } = { aim: null, at: 0 };
+/** The UI's live swipe (the stage sets it while a finger drags, display only): the aim it would send, or null; homerunRev 9 also hands over the swipe itself. */
+export const homerunV5Ui: { aim: number | null; at: number; swipe: HrSwipe | null } = { aim: null, at: 0, swipe: null };
 
 /** One font for every word on homerunRev 5's screen (Archivo, the app's), sized to be read at a glance. */
 const UI = ARCADE_FX_DISPLAY_FONT;
@@ -2749,6 +2756,30 @@ function paintCoach7(ctx: CanvasRenderingContext2D, viewH: number, k: number): v
 }
 
 const NUM7 = ["no", "one", "two", "three", "four"];
+/** The finish's word, line and edge. */
+function paintFinishWord7(ctx: CanvasRenderingContext2D, word: string, line: string, win: boolean, viewH: number, a: number): void {
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const y = hr7Crop + (viewH - hr7Crop) * 0.42;
+  ctx.font = `italic 900 40px ${UI}`;
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "rgba(4,6,12,0.85)";
+  ctx.strokeText(word, W / 2, y);
+  ctx.fillStyle = win ? "#F2C75C" : "#FF8A96";
+  ctx.fillText(word, W / 2, y);
+  ctx.font = `800 14px ${UI}`;
+  ctx.lineWidth = 4;
+  ctx.strokeText(line, W / 2, y + 30);
+  ctx.fillStyle = "#F3F1EC";
+  ctx.fillText(line, W / 2, y + 30);
+  ctx.strokeStyle = win ? "#F2C75C" : "#E5484D";
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 1;
+  ctx.strokeRect(1.5, hr7Crop + 1.5, W - 3, viewH - hr7Crop - 3);
+  ctx.restore();
+}
 /** The finish (the innings over): its big word and line, gold for a win (the last pitch a hit), red for a loss. */
 function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number, k: number, tick: number): void {
   const last = inn.hits[inn.hits.length - 1];
@@ -2781,6 +2812,15 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
   const homers = inn.hits.filter((h) => h.out === HR5_HOMER).length;
   let word = `${inn.runs} run${inn.runs === 1 ? "" : "s"}!`;
   let line = `${homers} home run${homers === 1 ? "" : "s"}, ${inn.gaps ?? 0} gap hit${inn.gaps === 1 ? "" : "s"}, the clock beaten`;
+  // homerunRev 8: runs, hits and walks are the whole score; both full ends the innings.
+  if (HR_LEVEL_SETTINGS[inn.level].v8) {
+    line = `${inn.onBase ?? 0} hit${inn.onBase === 1 ? " or walk" : "s and walks"}, the clock beaten`;
+    if (inn.runs >= HR8_RUNS_FULL && (inn.onBase ?? 0) >= HR8_ON_BASE_FULL) {
+      ctx.restore();
+      paintFinishWord7(ctx, "Full innings!", `${inn.runs} runs on ${inn.onBase} hits and walks`, true, viewH, a);
+      return;
+    }
+  }
   if (last) {
     const runs = last.runs;
     const runsIn = runs ? `${NUM7[runs] ?? runs} run${runs === 1 ? "" : "s"} in` : "nobody home";
@@ -2799,27 +2839,9 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
       line = inn.outs >= 3 ? `${on}, ${how}. Three out.` : `${on}, ${how}.`;
     }
   }
-  ctx.globalAlpha = a;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const y = hr7Crop + (viewH - hr7Crop) * 0.42;
-  ctx.font = `italic 900 40px ${UI}`;
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = "rgba(4,6,12,0.85)";
-  ctx.strokeText(word, W / 2, y);
-  ctx.fillStyle = win ? "#F2C75C" : "#FF8A96";
-  ctx.fillText(word, W / 2, y);
-  ctx.font = `800 14px ${UI}`;
-  ctx.lineWidth = 4;
-  ctx.strokeText(line, W / 2, y + 30);
-  ctx.fillStyle = "#F3F1EC";
-  ctx.fillText(line, W / 2, y + 30);
-  ctx.strokeStyle = win ? "#F2C75C" : "#E5484D";
-  ctx.lineWidth = 3;
-  ctx.globalAlpha = 1;
-  ctx.strokeRect(1.5, hr7Crop + 1.5, W - 3, viewH - hr7Crop - 3);
-  void tick;
   ctx.restore();
+  paintFinishWord7(ctx, word, line, win, viewH, a);
+  void tick;
 }
 
 function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: number): void {
@@ -3083,6 +3105,11 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
       ctx.globalAlpha = since < 90 ? 1 : Math.max(0, (110 - since) / 20);
       chip7(ctx, W / 2, 300, text, c.gold ? "#F2C75C" : c.ump ? "#FF8A6B" : "#F3F1EC");
       if (last.perfect && last.st >= 0) chip7(ctx, W / 2, 326, "Perfect contact", HR7_CYAN);
+      // homerunRev 9: what the swipe did, so the hit has its cause: how hard it was, and how far off the ball.
+      if (last.sp !== undefined && last.st >= 0) {
+        const swing = last.sp >= 667 ? "Full swing" : last.sp <= 333 ? "Smooth swing" : "Firm swing";
+        chip7(ctx, W / 2, last.perfect ? 352 : 326, last.perfect ? swing : `${swing}, ${Math.round((Math.abs(last.dt) * 1000) / 60)} ms ${last.dt < 0 ? "early" : "late"}`, "#F3F1EC");
+      }
       ctx.restore();
     } else if (since < 110) {
       const c = v5Call(inn, last);
@@ -3119,7 +3146,9 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     // The count board and the shift radar; the swing choice is the footer's switch.
     paintScorebug7(ctx, inn);
     paintRadar7(ctx, walk >= 1 ? now : before, plan.shift?.[walk >= 1 ? (inn.b ?? 0) : (last?.fb ?? inn.b ?? 0)] ?? 0);
-    if (inn.streak > 0) pill(ctx, 8, 62 + hr7Crop, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
+    // homerunRev 8: the hits and walks that score, in place of the perfect streak that no longer does.
+    if (L7.v8) pill(ctx, 8, 62 + hr7Crop, `HITS AND WALKS ${Math.min(HR8_ON_BASE_FULL, inn.onBase ?? 0)}/${HR8_ON_BASE_FULL}`, { gold: (inn.onBase ?? 0) >= HR8_ON_BASE_FULL, size: 12, h: 22 });
+    else if (inn.streak > 0) pill(ctx, 8, 62 + hr7Crop, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
   } else {
     paintScorebug(ctx, inn);
     const locked = cur && state.tick >= inn.release;
@@ -3170,7 +3199,8 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     pill(ctx, W / 2, 64, `${name} · ${cur.mph} MPH`, { align: "center", size: 12, h: 22 });
   }
   if (over) {
-    if (v7) paintFinish7(ctx, inn, viewH, state.tick - inn.endAt, state.tick);
+    // homerunRev 9's round end is its finish and box (src/lib/roundEnd): no words over the 3D view.
+    if (v7 && !L7.v9) paintFinish7(ctx, inn, viewH, state.tick - inn.endAt, state.tick);
     else paintInningsSummary(ctx, inn, state.tick - inn.endAt);
   }
 }

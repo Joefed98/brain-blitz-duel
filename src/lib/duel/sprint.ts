@@ -32,6 +32,23 @@
 import { SPRINT_LEVELS, type SprintLevel } from "./sprintLevels";
 
 export const SPRINT_REV = 1;
+/**
+ * The agreed gameplay (22 Dec 2026, docs/gameplay/games/sprint.md): the same race, with
+ *  - a knocked hurdle starting a fresh rhythm, so the impact is never also an off-beat step;
+ *  - the clean-run points lost to rhythm stumbles and mistimed dips (a missed jump costs its hurdle's share only);
+ *  - the unfinished credit counted on the distance run.
+ */
+export const SPRINT_REV_AGREED = 2;
+
+/** The agreed rules (sprintRev 2 on). */
+export function sprintAgreed(puzzle: Pick<SprintPuzzleData, "sprintRev">): boolean {
+  return (puzzle.sprintRev ?? 1) >= SPRINT_REV_AGREED;
+}
+
+/** What the clean-run points are docked for: stumbles and mistimed dips (sprintRev 1: stumbles and mistimed jumps). */
+export function sprintSlips(puzzle: Pick<SprintPuzzleData, "sprintRev">, r: { stumbles: number; mistimed: number; badDips: number }): number {
+  return r.stumbles + (sprintAgreed(puzzle) ? r.badDips : r.mistimed);
+}
 
 /** The race: 100 m, in millimetres. */
 export const SPRINT_DISTANCE_MM = 100_000;
@@ -75,7 +92,7 @@ export const SPRINT_LOG_MAX = 1_000;
 
 export interface SprintPuzzleData {
   type: "sprint";
-  /** 1: the first rules, born on the puzzle scoring standard. */
+  /** 1: the first rules, born on the puzzle scoring standard. 2: the agreed gameplay (SPRINT_REV_AGREED). */
   sprintRev?: number;
   timeLimitMs?: number;
   /** The round-clock ms of the starter's GO. */
@@ -259,6 +276,7 @@ export interface SprintReplay {
  */
 export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintInput[], upTo = sprintTimeLimitMs(puzzle)): SprintReplay {
   const limit = Math.min(upTo, sprintTimeLimitMs(puzzle));
+  const agreed = sprintAgreed(puzzle);
   const hurdleState: (boolean | null)[] = puzzle.hurdles.map(() => null);
   const outcomes: SprintStepOutcome[] = inputs.map(() => "ignored");
   const splits: (number | null)[] = Array.from({ length: 10 }, () => null);
@@ -448,6 +466,15 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
         hurdleState[k] = false;
         knocks++;
         v = Math.floor((v * SPRINT_KNOCK_KEEP) / 100);
+        if (agreed && t >= airUntil) {
+          // The impact costs the hurdle and the speed; the next step may be either thumb, its gap not judged.
+          inRhythm = false;
+          accruing = true;
+          lastSide = null;
+          lastStepT = -1;
+          prevGap = -1;
+          groundFrom = t;
+        }
       }
     }
     if (pos100 >= goal) {

@@ -71,9 +71,9 @@ export function orbitStillPanTicks(dist: number, reducedMotion = false): number 
   const hi = reducedMotion ? ORBIT_STILL_REDUCED_PAN_MAX_TICKS : ORBIT_STILL_PAN_MAX_TICKS;
   return Math.min(hi, Math.max(lo, Math.ceil((1.5 * dist) / ORBIT_STILL_PAN_TOP_SPEED)));
 }
-/** Does this state use the still camera (orbitRev 14's fuel states)? */
-export function orbitStillCamera(state: { fuel?: number } | null | undefined): boolean {
-  return state?.fuel !== undefined;
+/** Does this state use the still camera (orbitRev 14's fuel states, and orbitRev 20's race)? */
+export function orbitStillCamera(state: { fuel?: number; race?: unknown } | null | undefined): boolean {
+  return state?.fuel !== undefined || !!state?.race;
 }
 /** Margin keeping the rocket fully on screen during a pan. */
 export const ORBIT_ROCKET_ON_SCREEN = 14;

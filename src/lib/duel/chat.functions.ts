@@ -3,11 +3,13 @@
  * their room's messages but never insert them.
  */
 
+import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { CHAT_MAX, COUNT_MAX, ID_MAX, SHORT_MAX } from "./inputLimits";
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Db } from "@/lib/data/db.server";
+import type { ChatMode } from "@/lib/safety/chatPolicy";
 import { bool, compact, optional, record, text, uuid, whole } from "@/lib/validate";
 
 import {
@@ -46,6 +48,12 @@ async function senderRow(_client: Db, roomId: string, userId: string): Promise<S
   return data ?? null;
 }
 
+/** The server has taken this call: in a rated match it counts as its player being there (rated.server.ts). */
+async function signOfLife(roomId: string, userId: string): Promise<void> {
+  const { noteSignOfLife } = await import("@/lib/rated/rated.server");
+  await noteSignOfLife(await admin(), { roomId }, userId);
+}
+
 /** The service-role client for the writes (src/lib/data/db.server.ts). */
 async function admin(): Promise<Db> {
   const { adminDb } = await import("@/lib/data/db.server");
@@ -76,21 +84,16 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
     const { cleanChatText, censorChat } = await import("./displayName.server");
     let text = cleanChatText(data.text, MESSAGE_MAX_LENGTH);
     if (!text) return { ok: false as const, message: "Type a message first." };
-    // Rated rooms (wave 3, W3b): strangers meet, so wave 1's stranger rules apply (ratedChat.server.ts); null for
-    // every ordinary room, which sends exactly as before.
-    const { ratedChatText } = await import("@/lib/rated/ratedChat.server");
-    const rated = await ratedChatText(await admin(), data.roomId, context.userId, text, Date.now());
-    if (rated && !rated.ok) return { ok: false as const, message: rated.message };
-    if (rated) text = rated.text;
-    // Tournament rooms (wave 4, W4b: an Arena duel): the same stranger rules (tournamentChat.server.ts); null elsewhere.
-    const { tournamentChatText } = await import("@/lib/tournaments/tournamentChat.server");
-    const tournament = await tournamentChatText(await admin(), data.roomId, context.userId, text, Date.now());
-    if (tournament && !tournament.ok) return { ok: false as const, message: tournament.message };
-    if (tournament) text = tournament.text;
+    // The kind of room decides what may be sent (chatAudience.server.ts): a private room types; strangers matched together may not.
+    const { roomChatText } = await import("./chatAudience.server");
+    const allowed = await roomChatText(await admin(), data.roomId, context.userId, text, Date.now());
+    if (!allowed.ok) return { ok: false as const, message: allowed.message, phrases: true as const };
+    text = allowed.text;
 
     const { insertRoomMessage, readOwnRecentMessages } = await import("@/lib/data/chat.server");
     // The caller's own messages (the service role, as senderRow; a player still in the room reads their room's chat).
-    const { data: mine } = await readOwnRecentMessages(await admin(), data.roomId, context.userId, MESSAGE_MAX_PER_PLAYER);
+    const { orThrow } = await import("./dbError");
+    const mine = orThrow(await readOwnRecentMessages(await admin(), data.roomId, context.userId, MESSAGE_MAX_PER_PLAYER), "own messages");
     const sent = mine ?? [];
 
     if (sent.length >= MESSAGE_MAX_PER_PLAYER) {
@@ -115,9 +118,26 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
       sender_user_id: context.userId,
       sender_name: sender.display_name,
       text: censorChat(text),
+      audience: allowed.audience,
     });
     if (error) return { ok: false as const, message: "Message didn’t send. Try again." };
+    await signOfLife(data.roomId, context.userId);
     return { ok: true as const };
+  });
+
+/** Whether the caller types or picks quick phrases in this room now (the composer's view; every send asks again). */
+export const roomChatModeFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { roomId: string }) => ({ roomId: text(record(input)["roomId"], ID_MAX, "roomId") }))
+  .handler(async ({ data, context }): Promise<{ mode: ChatMode } | null> => {
+    const sender = await senderRow(context.supabase, data.roomId, context.userId);
+    if (!sender || sender.status === "left") return null;
+    const { CHAT_MODE_LIMIT, withinRateLimit } = await import("./rateLimit.server");
+    if (!(await withinRateLimit(await admin(), context.userId, CHAT_MODE_LIMIT))) return null;
+    await signOfLife(data.roomId, context.userId);
+    const { roomChatAudience } = await import("./chatAudience.server");
+    const { mode } = await roomChatAudience(await admin(), data.roomId, context.userId, Date.now());
+    return { mode };
   });
 
 type ReactionSender = Sender & { player_slot: number };
@@ -164,6 +184,7 @@ async function approveReaction(
 
   const { updatePlayer } = await import("@/lib/data/players.server");
   await updatePlayer(await admin(), sender.id, { last_reaction_at: new Date().toISOString() });
+  await signOfLife(roomId, userId);
   return { ok: true, sender };
 }
 
@@ -206,10 +227,16 @@ export const sendReactionFn = createServerFn({ method: "POST" })
     const watch = await sendWatchReaction(await admin(), data.roomId, approved.sender.player_slot, payload);
     if (watch.error || watch.data === null) return { ok: false as const, message: "That reaction didn’t send." };
     if (watch.data === "playing") return { ok: false as const, message: WATCH_REACTION_PLAYING };
-    if (watch.data === "watch") return { ok: true as const };
+    // The show channel: a receipt the phone may show the room's TV, now that the reaction is through. Off: nothing more is said.
+    const receipt = async () => {
+      if (!SHOW_CHANNEL_ENABLED) return {};
+      const { showReceipt } = await import("@/lib/live/show/app.server");
+      return showReceipt(data.roomId, approved.sender.player_slot, data.emoji, Date.now()).catch(() => ({}));
+    };
+    if (watch.data === "watch") return { ok: true as const, ...(await receipt()) };
     const { error } = await broadcastRoomReaction(await admin(), data.roomId, payload);
     if (error) return { ok: false as const, message: "That reaction didn’t send." };
-    return { ok: true as const };
+    return { ok: true as const, ...(await receipt()) };
   });
 
 /**
@@ -225,6 +252,7 @@ export const watchReactionsSentFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const sender = (await senderRow(context.supabase, data.roomId, context.userId)) as ReactionSender | null;
     if (!sender || sender.status === "left") return { sent: 0 };
+    await signOfLife(data.roomId, context.userId);
     const supabaseAdmin = await admin();
     const { readStoredResultId } = await import("@/lib/data/results.server");
     const { data: own } = await readStoredResultId(supabaseAdmin, data.roomId, sender.player_slot, data.round);
@@ -254,13 +282,15 @@ export const reportMessageFn = createServerFn({ method: "POST" })
     const { insertRoomReport, readRoomMessageForReport } = await import("@/lib/data/chat.server");
     // The reported message must be one of this room's, readable by the caller: a player still in the room reads its
     // chat (public.can_read_room_chat). Read with the service role (Security C1b), the caller's reading rule checked here.
-    const { data: message } =
-      sender.status === "left" ? { data: null } : await readRoomMessageForReport(supabaseAdmin, data.roomId, String(data.messageId ?? ""));
+    const { orThrow } = await import("./dbError");
+    const message =
+      sender.status === "left" ? null : orThrow(await readRoomMessageForReport(supabaseAdmin, data.roomId, String(data.messageId ?? "")), "reported message");
     if (!message) return { ok: false as const, message: "That message isn’t in this room." };
     const { IP_REPORT_LIMIT, REPORT_LIMIT, withinUserAndNetwork } = await import("./rateLimit.server");
     if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
-    const { data: filed } = await insertRoomReport(supabaseAdmin, {
+    // Thanked only once it is stored: a report the database refused is said as an error, so it can be sent again.
+    const filed = orThrow(await insertRoomReport(supabaseAdmin, {
       duel_id: data.roomId,
       message_id: message.id,
       reporter_user_id: context.userId,
@@ -268,8 +298,9 @@ export const reportMessageFn = createServerFn({ method: "POST" })
       reason,
       message_text: message.text,
       reported_name: message.sender_name,
-    });
+    }), "report");
     await noteReport(data.roomId, context.userId, message.sender_user_id, reason, filed?.muted === true);
+    await signOfLife(data.roomId, context.userId);
     return { ok: true as const, message: REPORT_THANKS };
   });
 
@@ -290,7 +321,8 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
     if (!isReportReason(data.reason)) return { ok: false as const, message: "Pick a reason." };
     const supabaseAdmin = await admin();
     const { readPlayers } = await import("@/lib/data/players.server");
-    const { data: players } = await readPlayers(supabaseAdmin, data.roomId);
+    const { orThrow } = await import("./dbError");
+    const players = orThrow(await readPlayers(supabaseAdmin, data.roomId), "reported player");
     const reported = (players ?? []).find((p) => p.player_slot === Number(data.slot));
     if (!reported) return { ok: false as const, message: "That player isn’t in this room." };
     if (reported.user_id === context.userId) return { ok: false as const, message: "You can’t report yourself." };
@@ -298,15 +330,17 @@ export const reportPlayerFn = createServerFn({ method: "POST" })
     if (!(await withinUserAndNetwork(supabaseAdmin, context.userId, REPORT_LIMIT, IP_REPORT_LIMIT)))
       return { ok: false as const, message: REPORT_THANKS };
     const { insertRoomReport } = await import("@/lib/data/chat.server");
-    const { data: filed } = await insertRoomReport(supabaseAdmin, {
+    // Thanked only once it is stored: a report the database refused is said as an error, so it can be sent again.
+    const filed = orThrow(await insertRoomReport(supabaseAdmin, {
       duel_id: data.roomId,
       message_id: null,
       reporter_user_id: context.userId,
       reported_user_id: reported.user_id,
       reason: data.reason,
       reported_name: reported.display_name,
-    });
+    }), "report");
     await noteReport(data.roomId, context.userId, reported.user_id, data.reason, filed?.muted === true);
+    await signOfLife(data.roomId, context.userId);
     return { ok: true as const, message: REPORT_THANKS };
   });
 
@@ -328,12 +362,13 @@ export const setPlayerMutedFn = createServerFn({ method: "POST" })
     // A room's players read its row (public.is_duel_participant: any seat); read with the service role (Security C1b).
     const seat = await senderRow(context.supabase, data.roomId, context.userId);
     const { readRoomHost } = await import("@/lib/data/rooms.server");
-    const { data: room } = seat ? await readRoomHost(await admin(), data.roomId) : { data: null };
+    const { orThrow } = await import("./dbError");
+    const room = seat ? orThrow(await readRoomHost(await admin(), data.roomId), "room host") : null;
     if (!room) return { ok: false as const, message: "Room not found." };
     if (room.host_user_id !== context.userId) {
       return { ok: false as const, message: "Only the host can do that." };
     }
     const { updatePlayerAtSlot } = await import("@/lib/data/players.server");
-    await updatePlayerAtSlot(await admin(), data.roomId, data.slot, { muted_by_host: data.muted === true });
+    orThrow(await updatePlayerAtSlot(await admin(), data.roomId, data.slot, { muted_by_host: data.muted === true }), "mute player");
     return { ok: true as const };
   });

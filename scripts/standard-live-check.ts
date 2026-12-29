@@ -42,10 +42,13 @@ import { resolve } from "node:path";
 
 import type { Browser, Page } from "playwright";
 
+import { usesPatternDec22 } from "../src/lib/duel/patternDec22";
+import { encodePipesLog, quarterTurns, runPipes, type PipesEvent } from "../src/lib/duel/pipesValve";
 import { decodeSides, rotateMask, tileOpenings } from "../src/lib/duel/logic";
 import { encodePipesTapAnswer, pipesAfterTaps } from "../src/lib/duel/depth4/pipesTaps";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
+import { encodeLamps } from "../src/lib/duel/lightUp";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { encodeGradient } from "../src/lib/duel/jumbled";
 import { gradientRoute } from "../src/lib/duel/jumbled.server";
@@ -60,9 +63,29 @@ import type { Driver } from "./shots/driver";
 import { DRIVERS } from "./shots/drivers";
 import { wordAnswer } from "./shots/word-answers";
 import { playTenDropPerfect } from "./tendrop-depth-player";
+import { tenStagesOf } from "../src/lib/duel/tenDrop";
 import { playFromCatalogue } from "./practice-side-lib";
+import { pressBoxContinue, waitThroughBox } from "./round-end-lib";
 
 const args = process.argv.slice(2);
+/**
+ * In thirds since 25 Dec 2026 (~7.5 min whole against run-checks' 300 s limit: Pipeline and Maze wait out their real clocks).
+ * Each part builds and serves the app, then plays its share of the practice rounds, dealt out longest first (SECONDS), so
+ * together the parts play every one; the room rounds and the stored arcade runs are graded once, in the last part.
+ */
+const PART = args.find((a) => a.startsWith("--part="))?.slice(7).split("/").map(Number);
+if (PART && !(PART[0]! >= 1 && PART[0]! <= PART[1]!)) throw new Error("standard-live-check: --part=k/n with k from 1 to n");
+const SECONDS: Partial<Record<PuzzleType, number>> = { pipes: 130, maze: 72, flood: 47, tower: 23 };
+function share(list: PuzzleType[]): PuzzleType[] {
+  if (!PART) return list;
+  const parts = Array.from({ length: PART[1]! }, (_, i) => ({ games: [] as PuzzleType[], seconds: i === PART[1]! - 1 ? 40 : 0 }));
+  for (const game of [...list].sort((a, b) => (SECONDS[b] ?? 13) - (SECONDS[a] ?? 13))) {
+    const lightest = parts.reduce((a, b) => (b.seconds < a.seconds ? b : a));
+    lightest.games.push(game);
+    lightest.seconds += SECONDS[game] ?? 13;
+  }
+  return parts[PART[0]! - 1]!.games;
+}
 const ALL = args.includes("--all");
 /** `--shots=<dir>`: a screenshot of any round that fails. */
 const SHOTS = args.find((a) => a.startsWith("--shots="))?.slice(8);
@@ -75,13 +98,13 @@ const NEW_GRID_GAMES: PuzzleType[] = ["fences", "fillomino", "bridges", "kakuro"
 // Changed with Joe's approval, 13 Nov 2026: Blackout and Gradient retired (Practice refuses them), so Hanoi (Logic) and Pipeline (Pattern) stand in.
 for (const old of ["equation", "codeword", "symscan"] as const)
   if (isPlayable(old)) throw new Error(`${old} unexpectedly selectable`);
-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
+const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
-const games: PuzzleType[] = named.length
+const games: PuzzleType[] = share(named.length
   ? named
   : ALL
     ? (Object.keys(STANDARD_STAMPS) as PuzzleType[]).filter((t) => !SIM_SCORED.has(t) && isPlayable(t)) // Changed with Joe's approval, 13 Nov 2026: live games only
-    : DEFAULT_GAMES;
+    : DEFAULT_GAMES);
 
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p) => p && existsSync(p));
 /** The build's own output folder (gitignored); the Nitro node-server preset writes here. */
@@ -111,9 +134,9 @@ function build(): void {
 async function startServer(): Promise<ChildProcess> {
   const proc = spawn("node", [`${OUT}/server/index.mjs`], {
     stdio: "ignore",
-    // A sealing secret, as the deployed server has (practice seals the private half with it). No Supabase URL: the
-    // beta recording is skipped quietly and nothing else needs the database.
-    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SEAL_SECRET, SUPABASE_URL: "" },
+    // Practice's own sealing key (it seals the private half), and no database at all: with a service key and no database
+    // a round can't be saved, so it stays "Score pending" (#999). Changed with Joe's approval, 28 Dec 2026.
+    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", PRACTICE_SEAL_KEY: SEAL_SECRET, SUPABASE_SERVICE_ROLE_KEY: "", SUPABASE_URL: "" },
   });
   for (let i = 0; i < 60; i++) {
     try {
@@ -142,6 +165,18 @@ function pipesTapAnswer(p: Extract<PuzzleData, { type: "pipes" }>, sidesAnswer: 
   return encodePipesTapAnswer(pipesAfterTaps(p.tiles, taps), taps);
 }
 
+/** Pipeline on pipesRev 6: every turn of the solution, one each 100 ms, then the valve. */
+function pipesValveAnswer(p: Extract<PuzzleData, { type: "pipes" }>): string {
+  const log: PipesEvent[] = [];
+  let t = 0;
+  p.tiles.forEach((tile, cell) => {
+    const from = tileOpenings(tile), q = quarterTurns(from, p.solution![cell]!), dir = rotateMask(from, q) === p.solution![cell] ? 1 : -1;
+    for (let k = 0; k < q; k++) log.push({ t: (t += 100), k: "turn", cell, dir });
+  });
+  log.push({ t: t + 100, k: "open" });
+  return encodePipesLog(runPipes(p, log, Infinity).sides, log);
+}
+
 /** Topsy-Turvy (gravityRev 3+): each board's shortest tilt route, boards one after another (as standard-pattern-check). */
 function topsyAnswer(p: Extract<PuzzleData, { type: "gravity" }>): string {
   const tokens: string[] = [];
@@ -163,7 +198,12 @@ function fullAnswer(type: PuzzleType, p: PuzzleData): string | null {
   if (word) return word;
   // The D5 remodels: the kits play the legacy boards, so today's Gradient and Topsy-Turvy answers are built here.
   if (p.type === "tiles" && p.frame) return encodeGradient(gradientRoute(p.frame).map((n) => ({ a: Math.floor(n / 100), b: n % 100 })));
+  // The Pattern games' 22 Dec 2026 stamps: switch cups play par's stored routes; the released water plays its timed log.
+  if (p.type === "gravity" && usesPatternDec22(p, "gravity")) return (p.boardSolutions ?? []).join("");
+  if (p.type === "pipes" && usesPatternDec22(p, "pipes")) return pipesValveAnswer(p);
   if (p.type === "gravity" && p.boards) return topsyAnswer(p);
+  // Lamplighter lampRev 1 (22 Dec 2026): a corner lamp is sent with its facing, as the stage sends it.
+  if (p.type === "lightup" && p.brackets) return encodeLamps(p.solution ?? [], []);
   const kit = KITS[type];
   if (!kit) return null;
   const steps = kit.play(p, makeRng(1), PERFECT, puzzleTimeLimitMs(p)).steps;
@@ -205,9 +245,9 @@ function decodeNode(node: any): unknown {
 /** The practice deal's response → the whole puzzle: its public half and its sealed half opened with the secret. */
 async function openDeal(text: string): Promise<PuzzleData> {
   const out = decodeNode(JSON.parse(text)) as { result: { puzzle: Record<string, unknown>; sealed: string } };
-  const [iv, cipher] = out.result.sealed.split(".");
+  const [iv, cipher] = out.result.sealed.replace(/^k2\./, "").split(".");
   const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(SEAL_SECRET)), "AES-GCM", false, ["decrypt"]);
+  const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`practice-seal:${SEAL_SECRET}`)), "AES-GCM", false, ["decrypt"]);
   const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(iv!) }, key, bytes(cipher!));
   const { __example: _example, ...priv } = JSON.parse(new TextDecoder().decode(plain)) as Record<string, unknown>;
   return { ...out.result.puzzle, ...priv } as unknown as PuzzleData;
@@ -276,7 +316,10 @@ const REVEAL_SCORE = "[data-reveal-score]:not([data-reveal-score='pending'])";
 /** The buzzer: jump the page clock past the round, stepping it for games whose loop needs frames. */
 async function timeUp(page: Page) {
   await page.clock.fastForward(300_000);
-  for (let i = 0; i < 400 && !(await page.locator(REVEAL_SCORE).count()); i++) await page.clock.runFor(500);
+  for (let i = 0; i < 400 && !(await page.locator(REVEAL_SCORE).count()); i++) {
+    await pressBoxContinue(page);
+    await page.clock.runFor(500);
+  }
 }
 
 /** The stored parts in a grade response (the result's extraJson, escaped inside the seroval body): kind, base, standard. */
@@ -298,7 +341,7 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
   let answer: string | null = null;
   // A page clock jump cannot advance a trusted server receipt. Keep the normal
   // round duration and the original 30 s reveal wait for these live deals.
-  const realRound = ["maze", "target", "wordsearch"].includes(game);
+  const realRound = ["maze", "target", "wordsearch", "pipes"].includes(game);
   const run = await openRound(browser, game, !ui && !realRound, ui ? null : () => answer);
   const full = run.deal;
   if (!ui) {
@@ -341,7 +384,7 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
     }
     step = "reveal";
     const scoreEl = run.page.locator(REVEAL_SCORE).first();
-    await scoreEl.waitFor({ timeout: 30_000 });
+    await waitThroughBox(run.page, REVEAL_SCORE, 30_000);
     await run.page.waitForTimeout(600);
     const score = Number(await scoreEl.getAttribute("data-reveal-score"));
     const text = ((await run.page.locator("body").innerText()) || "").replace(/\s+/g, " ");
@@ -406,7 +449,7 @@ async function roomRounds(): Promise<number> {
   // graded by the built room grader, must be a finish of 150 or more and match the source.
   for (const type of ["stroop", "tendrop"] as const) {
     const p = withSeededRandom(6100, () => generatePuzzle(type, { bankSeed: 6100 }));
-    const answer = type === "tendrop" ? playTenDropPerfect((p as unknown as { seed: number }).seed, (p as unknown as { tenRev: number }).tenRev).raw : fullAnswer(type, p);
+    const answer = type === "tendrop" ? playTenDropPerfect((p as unknown as { seed: number }).seed, (p as unknown as { tenRev: number }).tenRev, undefined, tenStagesOf(p as never)).raw : fullAnswer(type, p);
     if (answer === null) {
       failures.push(`${type}: no finished run to grade`);
       continue;
@@ -479,7 +522,7 @@ try {
 }
 let roomCount = 0;
 try {
-  roomCount = await roomRounds();
+  if (!PART || PART[0] === PART[1]) roomCount = await roomRounds();
 } catch (e) {
   failures.push(`room rounds: ${(e as Error).message.split("\n")[0]}`);
 }

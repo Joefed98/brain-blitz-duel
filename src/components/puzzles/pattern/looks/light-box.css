@@ -1,0 +1,23 @@
+/* Lightbender's box: a cut glass plate. */
+.light-box-host { --light-ink: #7dfdf8; position: relative; width: 300px; height: 268px; }
+.light-box-host[data-loss] { --light-ink: #ffbf66; }
+.light-box-rays { position: absolute; inset: 0; z-index: 1; overflow: visible; opacity: 0; pointer-events: none; animation: light-box-rays 620ms ease-out; }
+.light-box-host[data-still] .light-box-rays { animation: none; }
+.light-box { position: relative; display: grid; grid-template-rows: 78px 94px 1fr 41px; justify-items: center; width: 300px; height: 268px; padding-bottom: 21px; box-sizing: border-box; font-family: var(--jz-font); color: #fff; filter: drop-shadow(0 5px 7px rgba(1, 8, 18, 0.55)); transform-origin: 50% 0; animation: light-box-open 620ms cubic-bezier(0.3, 0.5, 0.3, 1) both; }
+.light-box p { margin: 0; }
+.light-box svg { position: absolute; inset: 0; }
+.light-box > :not(svg) { position: relative; }
+.light-box-score { align-self: end; font-size: 48px; font-weight: 900; line-height: 58px; font-variant-numeric: tabular-nums; }
+.light-box-score[data-words] { font-size: 27px; }
+.light-box-parts { display: grid; }
+.light-box-parts p { display: grid; grid-template-rows: 68px auto; justify-items: center; text-align: center; }
+.light-box-parts b { align-self: center; font-size: 20px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.light-box-parts span { max-width: 74px; font-weight: 600; line-height: 14px; }
+.light-box-line { align-self: center; padding: 0 30px; font-weight: 700; line-height: 1.1; text-align: center; }
+.light-box button { width: 188px; border: 0; background: var(--light-ink); color: #0b1f3c; clip-path: polygon(10% 0, 90% 0, 100% 50%, 90% 100%, 10% 100%, 0 50%); font: 800 17px var(--jz-font); touch-action: manipulation; }
+.light-box button:active { filter: brightness(0.9); }
+.light-box button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: -4px; }
+@keyframes light-box-open { 0%, 42% { clip-path: polygon(-5% -5%, 105% -5%, 105% 22.500%, 50% 38%, -5% 22.500%); } 100% { clip-path: polygon(-5% -5%, 105% -5%, 105% 105%, 50% 118%, -5% 105%); } }
+@keyframes light-box-rays { 0% { opacity: 0; } 10%, 42% { opacity: 1; } 62%, 100% { opacity: 0; } }
+.light-box-parts b:has(.box-words) { width: 46px;  text-wrap: balance; }
+.light-box-parts .box-words { display: block; white-space: normal; }

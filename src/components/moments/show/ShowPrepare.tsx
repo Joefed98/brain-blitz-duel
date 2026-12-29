@@ -146,7 +146,7 @@ function ShowVersus({ startedAt, seats, roomCode, rounds, picks, firstGame, rate
   const line = (ms: number) => ({ "--show-delay": `${at(ms)}ms` }) as CSSProperties;
   const category = firstGame ? `var(--category-${puzzleInfo(firstGame).category})` : undefined;
   const head = rated
-    ? [match ? `Rated duel · ${bestOfLabel(match.bestOf)}` : "Rated duel", categoryLine(firstGame)]
+    ? [match ? `Ranked duel · ${bestOfLabel(match.bestOf)}` : "Ranked duel", categoryLine(firstGame)]
     : [seriesLine ? `Friendly best of 3 · ${seriesLine}` : `Room ${roomCode}`, `${rounds} ${rounds === 1 ? "round" : "rounds"} · ${picks}`];
   const record = match ? headToHeadLine(match.headToHead, match.them.username) : null;
   const stakes = match?.stakes ?? null;

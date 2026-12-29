@@ -3,6 +3,10 @@
  * same board) and a played answer for its reveal. Helpers only (scripts/area-screens.ts skips `-fixture.ts` files);
  * scripts/screens/number.ts draws them.
  */
+import { numberDec22Dealt } from "../../src/lib/duel/numberGameplay";
+import { puzzleTimeLimitMs } from "../../src/lib/duel/registry";
+import { KITS } from "../puzzle-fairness/kits";
+import { SKILLS, makeRng } from "../puzzle-fairness/kit";
 import { generatePuzzle } from "../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
 import { splitPuzzle } from "../../src/lib/duel/secrets";
@@ -102,6 +106,20 @@ NUMBER_REVEAL_ANSWERS.kakuro = (full) => {
   if (odd !== undefined) cells[odd] = String(((full.solution?.[odd] ?? 1) % 9) + 1);
   return cells.join("");
 };
+
+/**
+ * The six games of the agreed gameplay (22 Dec 2026): what the simulated player's stage has sent a little past half-way
+ * through its round (scripts/puzzle-fairness/kits-number.ts), so the answer is in the new deal's own form. The entries
+ * above are for the older deals.
+ */
+for (const type of ["balance", "target", "numpyramid", "checkout", "numline", "kakuro"] as const) {
+  const older = NUMBER_REVEAL_ANSWERS[type]!;
+  NUMBER_REVEAL_ANSWERS[type] = (full) => {
+    if (!numberDec22Dealt()) return older(full);
+    const steps = KITS[type]!.play(full, makeRng(41), SKILLS.good, puzzleTimeLimitMs(full)).steps;
+    return steps[Math.floor(steps.length * 0.6)]?.answer ?? "";
+  };
+}
 
 /** The game's live deal at a fixed seed: its public half for the room, and the answer for my stored result. */
 export function numberRevealFixture(type: NumberGame, seed = 41): { pub: PuzzleData; answer: string } {

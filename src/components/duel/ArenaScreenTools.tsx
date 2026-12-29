@@ -14,7 +14,7 @@ import {
   useFullscreen,
 } from "@/lib/gameFrame/screenMode";
 import { gameKey, KEYS_QUERY } from "@/lib/desktop";
-import { readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
+import { panelHud, readLiveHud, subscribeLiveHud, type LiveHudItem } from "@/lib/rated/liveHud";
 
 import { HudRows } from "./ArenaGamePanel";
 
@@ -25,7 +25,7 @@ const NO_HUD: readonly LiveHudItem[] = [];
  * world (its text would lie on its side), so the values the stage notes (liveHud.ts) show here, under the corner tools.
  */
 function FocusHud() {
-  const items = useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD);
+  const items = panelHud(useSyncExternalStore(subscribeLiveHud, readLiveHud, () => NO_HUD));
   if (!items.length) return null;
   return (
     <div data-arena-focus-hud className="arena-tools-hud">
@@ -52,7 +52,8 @@ function typing(target: EventTarget | null): boolean {
  * Full screen is remembered on this device: a player who left it on is put back by their next click or key here.
  * Presentation only: nothing here reaches the game's input, its clock or its score.
  */
-export function ArenaScreenTools({ turned = false }: { turned?: boolean } = {}) {
+/** `keysOnly` (the framed game screen): F and H still work; the full-screen button is the right side board's. */
+export function ArenaScreenTools({ turned = false, keysOnly = false }: { turned?: boolean; keysOnly?: boolean } = {}) {
   const hidden = useArenaPanelsHidden();
   const full = useFullscreen();
   const [canFull, setCanFull] = useState(false);
@@ -93,6 +94,7 @@ export function ArenaScreenTools({ turned = false }: { turned?: boolean } = {}) 
     return cleanup;
   }, []);
 
+  if (keysOnly) return null;
   return (
     <>
     {hidden && turned ? <FocusHud /> : null}

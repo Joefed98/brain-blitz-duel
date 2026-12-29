@@ -37,7 +37,7 @@ import {
   type CanvasSize,
   type InputRange,
 } from "./engine";
-import { stdFinal } from "./arcadeStandard";
+import { stdFinal, stdRoundOnce } from "./arcadeStandard";
 import { ocBonus, ocWindow, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandTop, bandScoreOf, bandStep, bandTotal, type BandCurve, type BandFields, type BandParts } from "./scoreBands";
 
@@ -362,6 +362,8 @@ export interface MatchupAnimStep {
   specialKind: number;
   moves: MatchupAnimMove[];
   ticks: number;
+  /** matchupRev 16: the cells of this step's lines whose gems earned refill credit. */
+  refills?: number[];
 }
 
 export interface MatchupState extends BandFields {
@@ -462,6 +464,19 @@ export interface MatchupState extends BandFields {
   colours?: number;
   hintTicks?: number;
   iceCracked?: number;
+  /**
+   * matchupRev 16 only (planned refills, Stage 1; absent on every earlier round): the mark, the queued gems shown above
+   * each column, the preview gems that fell in and made a line in the same swap's cascade (`refills`), the stones broken,
+   * each column's queue head before the last swap and the previewed gems it earned credit for (`lastRefills`, column × 10
+   * + place in the preview, 0 the next to fall), and `full` once every target is met.
+   */
+  queue16?: number;
+  preview?: number;
+  refills?: number;
+  stonesBroken?: number;
+  prevHeads?: number[];
+  lastRefills?: number[];
+  full?: number;
 }
 
 /** matchupRev 9: the run's seeded levels (goal colours and counts, ice cells) and treasure columns, drawn at init. */
@@ -800,6 +815,8 @@ function reshuffle(cells: number[], rng: number): { state: number; cells: number
 }
 
 function isOver(state: MatchupState): boolean {
+  // matchupRev 16: a run that has met every target ends once its last cascade has settled (`full`, on no earlier state).
+  if (state.full && state.tick >= (state.busyUntil ?? 0)) return true;
   return state.tick >= matchupRunTicksOf(state);
 }
 
@@ -1081,6 +1098,8 @@ export function matchupCheckpoint(state: MatchupState): MatchupCheckpoint {
   if (state.ice2) extra.push(state.ice2, state.lv ?? 0, state.colours ?? 0, state.hintTicks ?? 0, state.iceCracked ?? 0);
   // matchupRev 15 (Overcharge): the window's start and the gems counted twice, last.
   if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
+  // matchupRev 16 (planned refills): its mark, preview, refill credit, stones broken and the full-credit end, last.
+  if (state.queue16) extra.push(state.queue16, state.preview ?? 0, state.refills ?? 0, state.stonesBroken ?? 0, state.full ?? 0);
   return { ...snapshot, checksum: fnv([...Object.values(snapshot), ...extra]) };
 }
 
@@ -1153,6 +1172,23 @@ function roundedRect(
 }
 
 /** One symbol, centred on (cx, cy), at the given radius. */
+/** matchupRev 16: a stone, a plain grey block inside its gem's circle. */
+export function matchupDrawStone(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number): void {
+  const s = radius * 0.82;
+  ctx.fillStyle = "#6E7280";
+  ctx.strokeStyle = "#B9BECB";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.rect(cx - s, cy - s, s * 2, s * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.6, cy - s * 0.2);
+  ctx.lineTo(cx + s * 0.1, cy - s * 0.45);
+  ctx.moveTo(cx - s * 0.1, cy + s * 0.5);
+  ctx.lineTo(cx + s * 0.6, cy + s * 0.2);
+  ctx.stroke();
+}
 export function matchupDrawSymbol(
   ctx: CanvasRenderingContext2D,
   kind: number,
@@ -1160,6 +1196,7 @@ export function matchupDrawSymbol(
   cy: number,
   radius: number,
 ): void {
+  if (kind === MATCHUP_STONE) return matchupDrawStone(ctx, cx, cy, radius);
   if (kind === MATCHUP_BOMB) {
     ctx.save();
     ctx.fillStyle = "#000000";
@@ -1536,6 +1573,8 @@ export const matchupRev3Game: ArcadeGame<MatchupState, ArcadeInputEvent | null> 
 
 /** The game for a stored round: its matchupRev picks the rules (absent = original). */
 export function matchupGameFor(rev?: number | null, level?: string | null): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  // Planned refills, Stage 1 (22 Dec 2026): matchupRev 16 at the stored puzzle's level.
+  if (rev === MATCHUP_REV_REFILL) return matchupRefillGameFor(level);
   // Overcharge (29 Nov 2026): matchupRev 15, matchupRev 14's play at every level with one seeded 8 s window of double gems.
   if (rev === MATCHUP_REV_OVERCHARGE) return matchupOverchargeGameFor(level);
   // matchupRev 14 (D6): MATCHUP_V14_LEVELS at the stored puzzle's level.
@@ -1794,10 +1833,13 @@ export function matchupWorldH(state: { goals?: number }): number {
 }
 /** The world height (px) a stored round's matchupRev plays in. */
 export function matchupWorldHFor(rev?: number | null): number {
+  if (rev === MATCHUP_REV_REFILL) return MATCHUP_V9_WORLD_H;
   return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 || rev === MATCHUP_REV_OVERCHARGE ? MATCHUP_V9_WORLD_H : MATCHUP_WORLD_H;
 }
 /** The board rows a stored round's matchupRev plays on. */
 export function matchupRowsFor(rev?: number | null): number {
+  // matchupRev 16 plays on the 7 × 8 board, in the taller world (its previews stand where the two rows were).
+  if (rev === MATCHUP_REV_REFILL) return MATCHUP_ROWS;
   return rev === MATCHUP_REV_GOALS || rev === MATCHUP_REV_ICE || rev === MATCHUP_REV_STD || rev === MATCHUP_REV_SIX || rev === MATCHUP_REV_ICE2 || rev === MATCHUP_REV_D6 || rev === MATCHUP_REV_OVERCHARGE ? MATCHUP_V9_ROWS : MATCHUP_ROWS;
 }
 
@@ -1930,6 +1972,7 @@ function findSwapFor(state: Pick<MatchupState, "iceSwap" | "std">): (cells: read
 
 /** The hint a state shows (the shared first-swap scan, minding ice and treasure on matchupRev 9 and 10). */
 export function matchupHintSwap(state: MatchupState): MatchupSwap | null {
+  if (state.queue16) return matchupFindSwapV16(state.cells, state.ice ?? []);
   return state.goals ? findSwapFor(state)(state.cells, state.ice ?? []) : matchupFindSwap(state.cells);
 }
 
@@ -2383,10 +2426,13 @@ export interface MatchupStdParts {
   goals: number;
   ice: number;
   big: number;
+  /** matchupRev 16 only: visible refill cascades (its ice and big lines score nothing and stay 0). */
+  refills?: number;
 }
 
 /** matchupRev 11's parts (each capped at its maximum; they total at most 200). matchupRev 12 has its own amounts. */
 export function matchupStdParts(state: MatchupState): MatchupStdParts {
+  if (state.queue16) return matchupV16Parts(state);
   if (state.six) return matchupSixParts(state);
   return {
     core: bandPoints(MATCHUP_V11_BAND_CURVE, state.gemsCleared ?? 0),
@@ -2400,7 +2446,7 @@ export function matchupStdParts(state: MatchupState): MatchupStdParts {
 /** matchupRev 11's score: the parts' sum; a run with any input scores at least 1, one with none 0. */
 export function matchupStdScore(state: MatchupState): number {
   const p = matchupStdParts(state);
-  return stdFinal(p.core + p.treasure + p.goals + p.ice + p.big, Boolean(state.acted));
+  return stdFinal(p.core + p.treasure + p.goals + p.ice + p.big + (p.refills ?? 0), Boolean(state.acted));
 }
 
 /** matchupRev 11 as a band breakdown (the reveal's lines): the core, then the features as one bonus line. */
@@ -2408,6 +2454,17 @@ export function matchupStdBandParts(state: MatchupState): BandParts {
   const p = matchupStdParts(state);
   const gems = state.gemsCleared ?? 0;
   const treasures = state.treasures ?? 0;
+  if (state.queue16) {
+    return {
+      units: gems,
+      points: p.core,
+      bonus: p.treasure + p.goals + (p.refills ?? 0),
+      penalty: 0,
+      finished: Boolean(state.full),
+      text: `${gems.toLocaleString("en-GB")} gems cleared`,
+      bonusText: `Goals ${matchupGoalsMet(state)}/${matchupGoalsOf(state)} +${p.goals} · chests ${treasures} +${p.treasure} · refills ${state.refills ?? 0} +${p.refills ?? 0}`,
+    };
+  }
   return {
     units: gems,
     points: p.core,
@@ -2486,7 +2543,8 @@ export function matchupGoalsOf(state: Pick<MatchupState, "six" | "ice2" | "goalN
 }
 
 /** The gems cleared that fill a standard run's core. */
-export function matchupCoreGemsOf(state: Pick<MatchupState, "six" | "ice2" | "lv">): number {
+export function matchupCoreGemsOf(state: Pick<MatchupState, "six" | "ice2" | "lv" | "queue16">): number {
+  if (state.queue16) return matchupV16RulesOf(state).full.gems;
   if (state.ice2) return matchupV13RulesOf(state).full.gems;
   return state.six ? MATCHUP_V12_CORE_GEMS : MATCHUP_V11_CORE_GEMS;
 }
@@ -2754,6 +2812,439 @@ export function matchupOverchargeGameFor(level?: string | null): ArcadeGame<Matc
   if (!game) {
     game = withMatchupOvercharge(matchupD6GameFor(name));
     overchargeGames.set(name, game);
+  }
+  return game;
+}
+
+/* ================= Planned refills, Stage 1 (matchupRev 16, 22 Dec 2026) ================= */
+
+/**
+ * matchupRev 16 (docs/gameplay/games/matchup.md, Stage 1; docs/arcade-standard/matchup.md "matchupRev 16"). 90 s on the
+ * 7 × 8 board, no Overcharge. What changes from matchupRev 14:
+ *  - each column shows the next gems of its queue (3 on Easy and Normal, 2 on Hard and Expert); the lowest falls first;
+ *  - only a shape the player's own swap makes creates a special: a line of 4 a Bomb, a line of 5 a Cross, an L or T a
+ *    Star, an L or T with a line of 5 or more a Jackpot. A cascade never creates one (specials still set each other off);
+ *  - stones on Hard and Expert, on the board and in the queues: a stone cannot be swapped or matched and falls with its
+ *    column; a line cleared directly beside one (up, down, left or right) breaks it. A blast passes over a stone and a
+ *    chest. A stone is not a gem: it counts for nothing;
+ *  - refill credit: a gem that stood in a preview before the swap, fell in, and then made a natural line during that
+ *    swap's cascade counts once. One cleared only by a blast does not;
+ *  - ice and big lines score nothing (ice still blocks); no cascade multiplier.
+ * Scored on the arcade standard, rounded once (stdRoundOnce): goals 65, chests 65, gems 40, refills 30 = 200. A swap is
+ * resolved whole on the tick it is made, so the last swap before the buzzer keeps its cascade. A run that meets all four
+ * targets ends when its cascade has settled.
+ *
+ * Everything Joe may tune is in the constants below (the parts' maximums and each level's colours, preview, ice cells and
+ * hint are agreed; the rest are trial values).
+ */
+export const MATCHUP_REV_REFILL = 16;
+/** A stone (kinds 0–20 are gems, specials, Jackpots and the chest). */
+export const MATCHUP_STONE = 21;
+/** The parts (agreed). */
+export const MATCHUP_V16_GOALS_MAX = 65;
+export const MATCHUP_V16_TREASURE_MAX = 65;
+export const MATCHUP_V16_CORE_MAX = 40;
+export const MATCHUP_V16_REFILL_MAX = 30;
+/** Trial: the row a chest is placed in (0 the top), the first row ice may lie on, and the first a stone may start on. */
+export const MATCHUP_V16_CHEST_ROW = 2;
+export const MATCHUP_V16_ICE_FROM_ROW = 3;
+export const MATCHUP_V16_STONE_FROM_ROW = 3;
+
+export interface MatchupV16Rules {
+  index: number;
+  /** Agreed: gem colours, preview gems a column, ice cells, and seconds to the hint (0 = none). */
+  colours: number;
+  preview: number;
+  ice: number;
+  hintS: number;
+  /** Trial: each colour's goal, dealt to the colours in a seeded order. */
+  ladder: readonly number[];
+  /** Trial: stones on the opening board, and one queued place in this many a stone (0 = none). */
+  stones: number;
+  queueStoneOneIn: number;
+  /** Trial: where each part is full. */
+  full: { goals: number; treasure: number; gems: number; refills: number };
+}
+export const MATCHUP_V16_LEVELS: Readonly<Record<MatchupLevelName, MatchupV16Rules>> = {
+  easy: { index: 0, colours: 5, preview: 3, ice: 5, hintS: 3, ladder: [12, 18, 24, 30, 36], stones: 0, queueStoneOneIn: 0, full: { goals: 5, treasure: 2, gems: 260, refills: 32 } },
+  normal: { index: 1, colours: 6, preview: 3, ice: 10, hintS: 5, ladder: [20, 24, 28, 32, 36, 40], stones: 0, queueStoneOneIn: 0, full: { goals: 5, treasure: 2, gems: 240, refills: 24 } },
+  hard: { index: 2, colours: 7, preview: 2, ice: 18, hintS: 0, ladder: [18, 21, 24, 27, 30, 33, 36], stones: 3, queueStoneOneIn: 20, full: { goals: 4, treasure: 2, gems: 200, refills: 12 } },
+  expert: { index: 3, colours: 8, preview: 2, ice: 18, hintS: 0, ladder: [16, 18, 20, 22, 24, 26, 28, 30], stones: 5, queueStoneOneIn: 14, full: { goals: 4, treasure: 2, gems: 180, refills: 8 } },
+};
+export function matchupV16RulesOf(state: Pick<MatchupState, "lv">): MatchupV16Rules {
+  return MATCHUP_V16_LEVELS[MATCHUP_V13_LEVEL_ORDER[state.lv ?? 1] ?? "normal"];
+}
+
+/** Whether a swap of two neighbours is allowed: it makes a line with one of the two, or moves a special off the ice. */
+export function matchupSwapOkV16(cells: readonly number[], ice: readonly number[], a: number, b: number): boolean {
+  const av = cells[a] ?? -1;
+  const bv = cells[b] ?? -1;
+  if (av === MATCHUP_STONE || bv === MATCHUP_STONE || av === bv && !isSpecial(av)) return false;
+  const chest = av === MATCHUP_TREASURE || bv === MATCHUP_TREASURE;
+  if (chest && !isNormal(av === MATCHUP_TREASURE ? bv : av)) return false;
+  if (!chest && !ice[a] && !ice[b] && (isSpecial(av) || isSpecial(bv))) return true;
+  const at = (index: number) => (index === a ? bv : index === b ? av : (cells[index] ?? -1));
+  return lineThrough(at, a, matchupRowsOf(cells)) || lineThrough(at, b, matchupRowsOf(cells));
+}
+/** Whether a line of three or more runs through a cell. */
+function lineThrough(at: (index: number) => number, index: number, rows: number): boolean {
+  const kind = at(index);
+  if (!isNormal(kind)) return false;
+  const row = Math.trunc(index / MATCHUP_SIZE);
+  const col = index % MATCHUP_SIZE;
+  let across = 1;
+  for (let c = col - 1; c >= 0 && at(matchupIndex(row, c)) === kind; c--) across++;
+  for (let c = col + 1; c < MATCHUP_SIZE && at(matchupIndex(row, c)) === kind; c++) across++;
+  let down = 1;
+  for (let r = row - 1; r >= 0 && at(matchupIndex(r, col)) === kind; r--) down++;
+  for (let r = row + 1; r < rows && at(matchupIndex(r, col)) === kind; r++) down++;
+  return across >= 3 || down >= 3;
+}
+export function matchupFindSwapV16(cells: readonly number[], ice: readonly number[]): MatchupSwap | null {
+  const rows = matchupRowsOf(cells);
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < MATCHUP_SIZE; col++) {
+      const a = matchupIndex(row, col);
+      if (col + 1 < MATCHUP_SIZE && matchupSwapOkV16(cells, ice, a, a + 1)) return { row1: row, col1: col, row2: row, col2: col + 1 };
+      if (row + 1 < rows && matchupSwapOkV16(cells, ice, a, a + MATCHUP_SIZE)) return { row1: row, col1: col, row2: row + 1, col2: col };
+    }
+  return null;
+}
+
+/** Each part's items and full figure at the state's level, in the parts' order (gems, chests, goals, refills). */
+function exactV16(state: MatchupState) {
+  const full = matchupV16RulesOf(state).full;
+  return [
+    { max: MATCHUP_V16_CORE_MAX, got: state.gemsCleared ?? 0, of: full.gems },
+    { max: MATCHUP_V16_TREASURE_MAX, got: state.treasures ?? 0, of: full.treasure },
+    { max: MATCHUP_V16_GOALS_MAX, got: matchupGoalsMet(state), of: full.goals },
+    { max: MATCHUP_V16_REFILL_MAX, got: state.refills ?? 0, of: full.refills },
+  ];
+}
+export function matchupV16Parts(state: MatchupState): MatchupStdParts {
+  const [core, treasure, goals, refills] = stdRoundOnce(exactV16(state)).points as [number, number, number, number];
+  return { core, treasure, goals, ice: 0, big: 0, refills };
+}
+function isFullV16(state: MatchupState): boolean {
+  return exactV16(state).every((p) => p.got >= p.of);
+}
+
+/** The core's line at a level (gems cleared, 0 → 40; the help reads Normal's). */
+export function matchupV16BandCurve(level?: string | null): BandCurve {
+  return bandCurve([0, MATCHUP_V16_LEVELS[matchupLevelName(level)].full.gems], [0, MATCHUP_V16_CORE_MAX]);
+}
+export const MATCHUP_V16_BAND_CURVE = matchupV16BandCurve("normal");
+
+/** Shuffles the gems among the cells that hold no chest or stone until no line stands and a swap is open. */
+function reshuffleV16(cells: readonly number[], ice: readonly number[], rng: number): { state: number; cells: number[] } {
+  let state = rng;
+  const free = cells.flatMap((kind, index) => (kind === MATCHUP_TREASURE || kind === MATCHUP_STONE ? [] : [index]));
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const next = [...cells];
+    for (let i = free.length - 1; i > 0; i--) {
+      const drawn = rngBelow(state, i + 1);
+      state = drawn.state;
+      const a = free[i]!;
+      const b = free[drawn.value]!;
+      const av = next[a]!;
+      next[a] = next[b]!;
+      next[b] = av;
+    }
+    if (!matchupHasLine(next) && matchupFindSwapV16(next, ice)) return { state, cells: next };
+  }
+  return { state, cells: [...cells] };
+}
+
+/** Places the next chest when none is on the board: the seeded column, or the next one along whose cell holds a plain gem. */
+function placeChestV16(cells: number[], placed: number, cols: readonly number[]): number {
+  if (placed >= MATCHUP_V12_TREASURES || cells.includes(MATCHUP_TREASURE)) return placed;
+  for (let k = 0; k < MATCHUP_SIZE; k++) {
+    const index = matchupIndex(MATCHUP_V16_CHEST_ROW, ((cols[placed] ?? 0) + k) % MATCHUP_SIZE);
+    if (!isNormal(cells[index] ?? -1)) continue;
+    cells[index] = MATCHUP_TREASURE;
+    return placed + 1;
+  }
+  return placed;
+}
+
+/** `want` different cells from row `from` down, off every cell in `taken`, from a stream of their own. */
+function scatterV16(seed: number, salt: number, from: number, want: number, taken: (index: number) => boolean): number[] {
+  let rng = (seed ^ salt) | 0;
+  const free: number[] = [];
+  for (let i = from * MATCHUP_SIZE; i < MATCHUP_CELLS; i++) if (!taken(i)) free.push(i);
+  const out: number[] = [];
+  while (out.length < want && free.length) {
+    const drawn = rngBelow(rng, free.length);
+    rng = drawn.state;
+    out.push(free.splice(drawn.value, 1)[0]!);
+  }
+  return out;
+}
+
+function initV16(seed: number, lv: MatchupV16Rules): MatchupState {
+  const rolled = rollBoard(seed | 0, MATCHUP_CELLS, lv.colours);
+  let rng = rolled.state;
+  const draw = (n: number) => {
+    const d = rngBelow(rng, n);
+    rng = d.state;
+    return d.value;
+  };
+  const queues: number[][] = [];
+  for (let col = 0; col < MATCHUP_SIZE; col++) {
+    const queue: number[] = [];
+    for (let slot = 0; slot < MATCHUP_QUEUE_LEN; slot++) {
+      const gem = matchupKindOfColour(draw(lv.colours));
+      queue.push(lv.queueStoneOneIn && draw(lv.queueStoneOneIn) === 0 ? MATCHUP_STONE : gem);
+    }
+    queues.push(queue);
+  }
+  const cols: number[] = [];
+  for (let k = 0; k < MATCHUP_V12_TREASURES; k++) cols.push(draw(MATCHUP_SIZE));
+  const cells = [...rolled.cells];
+  const placed = placeChestV16(cells, 0, cols);
+  for (const index of scatterV16(seed, 0x5708e16, MATCHUP_V16_STONE_FROM_ROW, lv.stones, (i) => cells[i] === MATCHUP_TREASURE)) cells[index] = MATCHUP_STONE;
+  const ice = new Array<number>(MATCHUP_CELLS).fill(0);
+  for (const index of scatterV16(seed, 0x1ce2b10c, MATCHUP_V16_ICE_FROM_ROW, lv.ice, (i) => cells[i] === MATCHUP_TREASURE || cells[i] === MATCHUP_STONE)) ice[index] = 2;
+  const need = matchupV13GoalNeed(seed, lv.ladder);
+  const state: MatchupState = {
+    ...init(seed),
+    rng,
+    cells,
+    queues,
+    rev: MATCHUP_REV_WAIT,
+    busyUntil: 0,
+    jackpots: 0,
+    jackpotsFired: 0,
+    goals: 1,
+    level: 0,
+    levels: 0,
+    goalNeed: need,
+    goalLeft: [...need],
+    ice,
+    iceBroken: 0,
+    iceCracked: 0,
+    treasures: 0,
+    treasurePlaced: placed,
+    lastMult: 0,
+    plan: { colours: [], need: [], ice: [], treasureCols: cols },
+    iceSwap: 1,
+    std: 1,
+    six: 1,
+    ice2: 1,
+    lv: lv.index,
+    colours: lv.colours,
+    hintTicks: lv.hintS * TICKS_PER_SECOND,
+    gemsCleared: 0,
+    queue16: 1,
+    preview: lv.preview,
+    refills: 0,
+    stonesBroken: 0,
+    prevHeads: new Array<number>(MATCHUP_SIZE).fill(0),
+    lastRefills: [],
+    full: 0,
+  };
+  if (!matchupFindSwapV16(cells, ice) || matchupHasLine(cells)) {
+    const shuffled = reshuffleV16(cells, ice, state.rng);
+    state.rng = shuffled.state;
+    state.cells = shuffled.cells;
+  }
+  return bandInit(state);
+}
+
+/** One swap resolved whole: every clear, fall and refill until the board settles. Mutates `cells` and `heads`. */
+function resolveV16(cells: number[], queues: readonly number[][], heads: number[], preview: number, a: number, b: number) {
+  const before0 = [...heads];
+  /** Beside each cell: the preview gem standing there (column × 10 + place + 1), 0 for any other. */
+  let tags = new Array<number>(cells.length).fill(0);
+  const animation: MatchupAnimStep[] = [];
+  const credited: number[] = [];
+  const cleared: number[] = [];
+  let best = 0;
+  let jackpots = 0;
+  let fired = 0;
+  let treasures = 0;
+  let stones = 0;
+  let detonate = [a, b].filter((index) => isSpecial(cells[index] ?? -1));
+  // Bounded: every step but a chest's takes gems off finite queues' order; 64 is far past any real cascade.
+  for (let steps = 0; steps < 64; steps++) {
+    const runs = matchupRuns(cells);
+    const home = bottomTreasures(cells);
+    if (!runs.length && !home.length && !detonate.length) break;
+    const before = [...cells];
+    const lines = new Set(runs.flatMap((run) => run.cells));
+    const created = new Map<number, number>();
+    for (const run of runs) best = Math.max(best, run.length);
+    if (steps === 0) {
+      // Only the swap's own shapes: an L or T first (the swapped cells before the rest), then straight lines.
+      const used = new Set<MatchupRun>();
+      for (const cell of new Set([b, a, ...lines])) {
+        const across = runs.find((run) => !used.has(run) && isHorizontal(run) && run.cells.includes(cell));
+        const down = runs.find((run) => !used.has(run) && !isHorizontal(run) && run.cells.includes(cell));
+        if (!across || !down) continue;
+        used.add(across).add(down);
+        const jackpot = across.length >= 5 || down.length >= 5;
+        created.set(cell, jackpot ? MATCHUP_JACKPOT + Math.max(0, matchupColourIndex(cells[cell]!)) : MATCHUP_STAR);
+        if (jackpot) jackpots += 1;
+      }
+      for (const run of runs) {
+        if (used.has(run) || run.length < 4) continue;
+        const at = run.cells.includes(b) ? b : run.cells.includes(a) ? a : middleCell(run);
+        if (!created.has(at)) created.set(at, run.length >= 5 ? MATCHUP_CROSS : MATCHUP_BOMB);
+      }
+    }
+    const refills = [...lines].filter((index) => tags[index]);
+    for (const index of refills) credited.push(tags[index]! - 1);
+    const gone = new Set([...lines].filter((index) => !created.has(index)));
+    for (const [index, kind] of created) cells[index] = kind;
+    const blast = expandSpecials(cells, gone, detonate);
+    detonate = [];
+    for (const index of blast.detonated) {
+      gone.add(index);
+      if (matchupIsJackpot(cells[index]!)) fired += 1;
+    }
+    for (const index of [...gone]) if (cells[index] === MATCHUP_TREASURE || cells[index] === MATCHUP_STONE) gone.delete(index);
+    // A line directly beside a stone breaks it.
+    for (const index of lines)
+      for (const next of [index - MATCHUP_SIZE, index + MATCHUP_SIZE, ...(index % MATCHUP_SIZE ? [index - 1] : []), ...((index + 1) % MATCHUP_SIZE ? [index + 1] : [])])
+        if (cells[next] === MATCHUP_STONE && !gone.has(next)) {
+          gone.add(next);
+          stones += 1;
+        }
+    for (const index of home) gone.add(index);
+    treasures += home.length;
+    if (!gone.size) break;
+    const stepCleared = [...gone].sort((x, y) => x - y);
+    cleared.push(...stepCleared);
+    // The tags fall exactly as the gems do.
+    const nextTags = new Array<number>(cells.length).fill(0);
+    const rows = matchupRowsOf(cells);
+    for (let col = 0; col < MATCHUP_SIZE; col++) {
+      let row = rows - 1;
+      for (let from = rows - 1; from >= 0; from--) {
+        const index = matchupIndex(from, col);
+        if (!gone.has(index)) nextTags[matchupIndex(row--, col)] = tags[index]!;
+      }
+      for (let place = heads[col]! - before0[col]!; row >= 0; row--, place++) if (place < preview) nextTags[matchupIndex(row, col)] = col * 10 + place + 1;
+    }
+    tags = nextTags;
+    const { moves } = fallAndRefill(cells, queues, heads, gone);
+    const first = [...created.entries()][0];
+    animation.push({
+      before,
+      after: [...cells],
+      cleared: stepCleared,
+      detonated: blast.detonated,
+      created: [...created.entries()].map(([index, kind]) => ({ index, kind })),
+      specialIndex: first?.[0] ?? -1,
+      specialKind: first?.[1] ?? -1,
+      moves,
+      ticks: moves.reduce((max, move) => Math.max(max, move.toRow - move.fromRow), 1),
+      refills,
+    });
+  }
+  return { animation, credited, cleared, best, jackpots, fired, treasures, stones };
+}
+
+function stepV16(state: MatchupState, input: ArcadeInputEvent | null): MatchupState {
+  if (isOver(state)) return state;
+  const tick = state.tick + 1;
+  const done = (next: MatchupState) => (isOver(next) ? { ...next, endedTick: tick } : next);
+  if (!input || input.k !== MATCHUP_INPUT_SWAP || tick < (state.busyUntil ?? 0) || state.full) return done({ ...state, tick });
+  const row1 = clampInt(input.a, 0, MATCHUP_ROWS - 1);
+  const col1 = clampInt(input.b, 0, MATCHUP_SIZE - 1);
+  const row2 = clampInt(input.c, 0, MATCHUP_ROWS - 1);
+  const col2 = clampInt(input.d, 0, MATCHUP_SIZE - 1);
+  if (!adjacent(row1, col1, row2, col2)) return done({ ...state, tick });
+  const a = matchupIndex(row1, col1);
+  const b = matchupIndex(row2, col2);
+  const ice = [...(state.ice ?? [])];
+  if (!matchupSwapOkV16(state.cells, ice, a, b)) {
+    return done({
+      ...state, tick, lastInvalidA: a, lastInvalidB: b, lastInvalidTick: tick, lastGain: 0, lastSteps: 0, lastCleared: [], lastAnimation: [],
+      lastAnimTicks: 0, lastMult: 0, lastRefills: [], busyUntil: tick + MATCHUP_V5_INVALID_TICKS,
+    });
+  }
+  const cells = [...state.cells];
+  cells[a] = state.cells[b]!;
+  cells[b] = state.cells[a]!;
+  const heads = [...state.heads];
+  const out = resolveV16(cells, state.queues, heads, state.preview ?? 0, a, b);
+  const goalLeft = [...(state.goalLeft ?? [])];
+  let gems = 0;
+  let broken = 0;
+  let cracked = 0;
+  for (const anim of out.animation)
+    for (const index of anim.cleared) {
+      const kind = anim.before[index]!;
+      if (kind === MATCHUP_TREASURE || kind === MATCHUP_STONE) continue;
+      gems += 1;
+      const colour = matchupColourIndex(kind);
+      if (colour >= 0) goalLeft[colour] = Math.max(0, (goalLeft[colour] ?? 0) - 1);
+      if (ice[index]) {
+        ice[index]! -= 1;
+        if (ice[index]) cracked += 1;
+        else broken += 1;
+      }
+    }
+  const treasurePlaced = placeChestV16(cells, state.treasurePlaced ?? 0, state.plan?.treasureCols ?? []);
+  let rng = state.rng;
+  let board = cells;
+  let reshuffles = state.reshuffles;
+  if (!matchupFindSwapV16(board, ice) || matchupHasLine(board)) {
+    const shuffled = reshuffleV16(board, ice, rng);
+    rng = shuffled.state;
+    board = shuffled.cells;
+    reshuffles += 1;
+  }
+  const wait = matchupWaitTicks(out.animation);
+  const next: MatchupState = {
+    ...state,
+    tick,
+    rng,
+    cells: board,
+    heads,
+    swaps: state.swaps + 1,
+    bestLine: Math.max(state.bestLine, out.best),
+    cascades: state.cascades + Math.max(0, out.animation.length - 1),
+    reshuffles,
+    lastScoreTick: tick,
+    lastGain: 0,
+    lastSteps: out.animation.length,
+    lastCleared: out.cleared,
+    lastAnimation: out.animation,
+    lastAnimTicks: wait,
+    lastInvalidA: -1,
+    lastInvalidB: -1,
+    busyUntil: tick + wait,
+    jackpots: (state.jackpots ?? 0) + out.jackpots,
+    jackpotsFired: (state.jackpotsFired ?? 0) + out.fired,
+    levels: goalLeft.reduce((n, left) => n + (left === 0 ? 1 : 0), 0),
+    goalLeft,
+    ice,
+    iceBroken: (state.iceBroken ?? 0) + broken,
+    iceCracked: (state.iceCracked ?? 0) + cracked,
+    treasures: (state.treasures ?? 0) + out.treasures,
+    treasurePlaced,
+    lastMult: out.animation.length,
+    raw: state.raw + gems,
+    gemsCleared: (state.gemsCleared ?? 0) + gems,
+    refills: (state.refills ?? 0) + out.credited.length,
+    stonesBroken: (state.stonesBroken ?? 0) + out.stones,
+    prevHeads: [...state.heads],
+    lastRefills: out.credited,
+  };
+  next.full = isFullV16(next) ? 1 : 0;
+  return done(next);
+}
+
+const refillGames = new Map<MatchupLevelName, ArcadeGame<MatchupState, ArcadeInputEvent | null>>();
+/** matchupRev 16 at a level (anything else is Normal). */
+export function matchupRefillGameFor(level?: string | null): ArcadeGame<MatchupState, ArcadeInputEvent | null> {
+  const name = matchupLevelName(level);
+  let game = refillGames.get(name);
+  if (!game) {
+    game = { ...matchupSixGame, init: (seed) => initV16(seed, MATCHUP_V16_LEVELS[name]), step: bandStep(stepV16) };
+    refillGames.set(name, game);
   }
   return game;
 }

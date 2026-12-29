@@ -15,7 +15,7 @@
  */
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_CHASE, ORBIT_REV_OC, orbitXpRev } from "../src/lib/arcade/orbit";
+import { ORBIT_INPUT_CHECKPOINT, ORBIT_INPUT_TAP, ORBIT_REV_CHASE, ORBIT_REV_RACE, ORBIT_REV_CRAFT, ORBIT_REV_OC, orbitXpRev } from "../src/lib/arcade/orbit";
 import { orbitRev3CanSetCheckpoint, orbitStartForPuzzle, ORBIT_STD_V18, ORBIT_STD_V19, orbitStdSpecOf, type OrbitRev3State } from "../src/lib/arcade/orbitRev3";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { decodeOrbitRun } from "../src/lib/duel/orbit";
@@ -59,6 +59,8 @@ const fx = JSON.parse(gunzipSync(readFileSync(ORBIT_CHASE_LEGACY)).toString()) a
 }
 
 /* 2. The deal. */
+// orbitRev 20 (22 Dec 2026, the race to the sun) is dealt now: orbitRev 19's deal is proved behind its pin.
+setDealPin("orbitPreRace", true);
 {
   const bad: string[] = [];
   for (const l of LEVELS) {
@@ -128,9 +130,9 @@ const fx = JSON.parse(gunzipSync(readFileSync(ORBIT_CHASE_LEGACY)).toString()) a
 /* 5. Plumbing. */
 {
   ok(json(ORBIT_STD_V19.parts) === json(ORBIT_STD_V18.parts) && ORBIT_STD_V19.rev === ORBIT_REV_CHASE && orbitStdSpecOf({ lost: 1, oc: { from: 0, to: 1 } as never, noCp: 1 }).rev === ORBIT_REV_CHASE, "5a: orbitRev 19 scores on orbitRev 18's parts under its own stamp");
-  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_CHASE, "5b: LIVE_BANDS lists orbitRev 19");
-  ok(String((PRACTICE_STAMPS as Record<string, string>).orbit).split(" ").includes(`orbitRev=${ORBIT_REV_CHASE}`), "5c: PRACTICE_STAMPS carry orbitRev 19");
-  ok(orbitXpRev(ORBIT_REV_CHASE) && !orbitXpRev(ORBIT_REV_CHASE + 1), "5d: orbitRev 19 keeps the expansion's view and features");
+  ok((LIVE_BANDS as Record<string, { rev: number }>).orbit!.rev === ORBIT_REV_CRAFT, "5b: LIVE_BANDS lists orbitRev 21");
+  ok(String((PRACTICE_STAMPS as Record<string, string>).orbit).split(" ").includes(`orbitRev=${ORBIT_REV_CRAFT}`), "5c: PRACTICE_STAMPS carry orbitRev 21");
+  ok(orbitXpRev(ORBIT_REV_CHASE) && orbitXpRev(ORBIT_REV_RACE) && orbitXpRev(ORBIT_REV_CRAFT) && !orbitXpRev(ORBIT_REV_CRAFT + 1), "5d: orbitRev 19 (and 20 and 21) keeps the expansion's view and features");
 }
 
 console.log(failed ? `FAIL ${failed} failed` : "PASS orbit-chase-check");

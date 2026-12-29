@@ -58,7 +58,7 @@ interface Spec {
   rings?: string;
 }
 const SPECS: Record<string, Spec> = {
-  unblock: { board: { sel: ".unblock-grid", cols: 7 } },
+  unblock: { board: { sel: "[data-unblock-grid], .unblock-grid", cols: 7 } },
   blockparty: {
     taps: '[aria-label^="Piece"], button',
     board: { sel: '[data-game-arena="fixed"] > div', cols: 6 },

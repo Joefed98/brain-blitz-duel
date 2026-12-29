@@ -8,7 +8,7 @@
  *   3. Each run scores exactly what the server's replay says: gradeAnswer's stored score equals the fixture's figure and
  *      the run's own claimed score, and the replay flags nothing (no desync, no bad input).
  *   4. Each run shows play inside the intro's window (taps before length_ticks) and fits the save's size limit.
- *   5. The demo rules (introDemo.functions.ts) play only demos on the dealt stamps (whackRev 4, tenRev 6, clayRev 10), so
+ *   5. The demo rules (introDemo.functions.ts) play only demos on the dealt stamps (whackRev 8, tenRev 9, clayRev 15), so
  *      older demos stop where the stamp changed.
  *   6. The fixture rebuilds byte for byte from the bots (scripts/speed-demos-record.ts), so it follows the stamps.
  *
@@ -20,17 +20,13 @@ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { DEMO_LENGTH_TICKS, DEMO_MAX_CHARS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
 import { decodeInputEvents } from "../src/lib/arcade/engine";
-import { WHACK_REV_NOTES, WHACK_REV_OC } from "../src/lib/arcade/whack"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): WHACK_REV_OC
-import { TEN_DROP_RESET_REV } from "../src/lib/arcade/tenDrop";
-import { CLAY_REV_OC, CLAY_REV_WIDE } from "../src/lib/arcade/clayShoot"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): CLAY_REV_OC
+import { WHACK_REV_AGREED } from "../src/lib/arcade/whack";
+import { TEN_DROP_STREAM_REV } from "../src/lib/arcade/tenDrop";
+import { CLAY_REV_BODY } from "../src/lib/arcade/clayShoot";
 import { SPEED_DEMO_FIXTURE, SPEED_DEMO_GAMES, demoPuzzle, recordSpeedDemos, speedDemoText, type SpeedDemoFixture } from "./speed-demos-record";
 import type { PuzzleData } from "../src/lib/duel/types";
-import { pinPreD3Speed } from "../src/lib/duel/d3Normal";
 
-// Changed with Joe's approval, 22 Nov 2026 (D3): D3's Normal scoring stamps (d3Normal.ts) deal Flash tapRev 8, Bonk
-// whackRev 5, the Chain chainDepthRev 4, Tenfall tenRev 7 and Pull! clayRev 11; this check was written for the stamps
-// before, so it deals them (d3-speed-ladder-check proves the new ones).
-pinPreD3Speed(true);
+// 22 Dec 2026: the demos were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026), so the check deals today's games, no pin.
 
 let checks = 0;
 const failures: string[] = [];
@@ -46,9 +42,11 @@ const section = (name: string) => console.log(`\n${name}`);
 const text = readFileSync(SPEED_DEMO_FIXTURE, "utf8");
 const fixture = JSON.parse(text) as SpeedDemoFixture;
 const COLUMNS = ["game_type", "seed", "puzzle", "input_log", "start_tick", "length_ticks"].sort().join(",");
-const STAMP: Record<string, [string, number]> = { whack: ["whackRev", WHACK_REV_NOTES], tendrop: ["tenRev", TEN_DROP_RESET_REV], clayshoot: ["clayRev", CLAY_REV_WIDE] };
+const STAMP: Record<string, [string, number]> = { whack: ["whackRev", WHACK_REV_AGREED], tendrop: ["tenRev", TEN_DROP_STREAM_REV], clayshoot: ["clayRev", CLAY_REV_BODY] };
 const withoutSeed = (p: unknown) => {
-  const { seed: _seed, ...rest } = p as Record<string, unknown>;
+  // Tenfall's stages are drawn per deal since tenRev 9 (section 2 compares the example's exactly), so only their count is a stamp.
+  const { seed: _seed, tenStages, ...rest } = p as Record<string, unknown>;
+  if (tenStages) rest["tenStages"] = (tenStages as unknown[]).length;
   return JSON.stringify(Object.keys(rest).sort().map((k) => [k, rest[k]]));
 };
 
@@ -95,11 +93,11 @@ for (const row of fixture.rows) {
 section("5. The demo rules play only the dealt stamps");
 {
   const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): whackRev 6 and clayRev 12 play whackRev 5 and clayRev 11 (whose demos are the whackRev 4 and clayRev 10 ones) with one Overcharge window, so each rule names both.
-  ok(/data\.type === "whack" && demo\?\.puzzle\.type === "whack" && demo\.puzzle\.whackRev !== WHACK_REV_NOTES && demo\.puzzle\.whackRev !== WHACK_REV_OC\) return null/.test(src) && WHACK_REV_OC === 6, "Bonk's demo plays only on whackRev 4 and 6");
-  ok(/data\.type === "tendrop" && demo\?\.puzzle\.type === "tendrop" && demo\.puzzle\.tenRev !== TEN_DROP_RESET_REV\) return null/.test(src), "Tenfall's demo plays only on tenRev 6 (older demos stop)");
-  ok(/data\.type === "clayshoot" && demo\?\.puzzle\.type === "clayshoot" && demo\.puzzle\.clayRev !== CLAY_REV_WIDE && demo\.puzzle\.clayRev !== CLAY_REV_OC\) return null/.test(src) && CLAY_REV_OC === 12, "Pull!'s demo plays only on clayRev 10 and 12 (older demos stop)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
-  ok(WHACK_REV_NOTES === 4 && TEN_DROP_RESET_REV === 6 && CLAY_REV_WIDE === 10, "the rules' stamps are 4, 6 and 10");
+  // 22 Dec 2026: the demos were re-recorded on the stamps rooms deal (Joe, 22 Dec 2026), and each rule names only that stamp.
+  ok(/p\.type === "whack" && p\.whackRev !== WHACK_REV_AGREED\) return null/.test(src), "Bonk's demo plays only on whackRev 8");
+  ok(/p\.type === "tendrop" && p\.tenRev !== TEN_DROP_STREAM_REV\) return null/.test(src), "Tenfall's demo plays only on tenRev 9 (older demos stop)");
+  ok(/p\.type === "clayshoot" && p\.clayRev !== CLAY_REV_BODY\) return null/.test(src), "Pull!'s demo plays only on clayRev 15 (older demos stop)");
+  ok(WHACK_REV_AGREED === 8 && TEN_DROP_STREAM_REV === 9 && CLAY_REV_BODY === 15, "the rules' stamps are 8, 9 and 15");
   for (const row of fixture.rows) {
     const [field, rev] = STAMP[row.game_type]!;
     ok((generatePuzzle(row.game_type as PuzzleData["type"], {}) as unknown as Record<string, unknown>)[field] === rev, `${row.game_type}: rooms deal the stamp the rule plays`);
@@ -113,4 +111,4 @@ if (failures.length) {
   console.log(`\nFAIL speed-demos: ${failures.length} of ${checks} checks failed`);
   process.exit(1);
 }
-console.log(`\nspeed-demos: ${checks} checks passed — Bonk, Tenfall and Pull! demos on whackRev 4, tenRev 6 and clayRev 10, each scoring exactly the server's replay`);
+console.log(`\nspeed-demos: ${checks} checks passed — Bonk, Tenfall and Pull! demos on whackRev 8, tenRev 9 and clayRev 15, each scoring exactly the server's replay`);

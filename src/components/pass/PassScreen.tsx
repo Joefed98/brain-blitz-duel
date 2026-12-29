@@ -7,9 +7,10 @@ import { CardPiece, NamePiece } from "@/design/identity";
 import { useAccount } from "@/lib/account/accountApi";
 import { Button, EmptyState, Icon, SectionHeader, Skeleton } from "@/design/components";
 import { KitArt } from "@/components/shop/KitArt";
-import { claimReward, testPremium, usePass } from "@/lib/pass/passApi";
+import { claimReward, earlierPass, refreshPass, testPremium, usePass } from "@/lib/pass/passApi";
 import { playCueSlot } from "@/lib/sound";
-import type { PassCell, PassView, PassWeekly } from "@/lib/pass/types";
+import type { PassCell, PassOtherSeason, PassView, PassWeekly } from "@/lib/pass/types";
+import { showsInLine } from "@/lib/shop/types";
 
 import { JoulesBolt } from "./JoulesBolt";
 
@@ -29,6 +30,8 @@ export function PassScreen() {
   const [claimed, setClaimed] = useState<string | null>(null);
   useAppMoment("win", `[data-pass-cell="${claimed ?? ""}"]`, claimed);
   const [said, setSaid] = useState<string | null>(null);
+  // An earlier season with rewards still to claim, opened from its card (26 Dec 2026); null: the season shown now.
+  const [earlier, setEarlier] = useState<PassView | null>(null);
 
   if (pass.state === "none" || pass.state === "loading")
     return (
@@ -55,16 +58,31 @@ export function PassScreen() {
       </div>
     );
 
-  const view = pass.view;
+  const view = earlier ?? pass.view;
   const days = view.season.ended ? "Season over" : view.season.daysLeft === null ? "" : `${view.season.daysLeft} ${view.season.daysLeft === 1 ? "day" : "days"} left`;
   const claim = async (cell: PassCell) => {
     setBusy(`${cell.track}:${cell.level}`);
-    const out = await claimReward(cell.track, cell.level);
+    const out = await claimReward(cell.track, cell.level, { id: view.season.id, epoch: view.season.epoch }, earlier !== null);
     setBusy(null);
     setSaid(out.ok ? `${cell.title}: claimed.` : out.message);
     // N108 (Lane D, group 3): a refused claim's message appearing (a claim that works has the kit's win moment).
     if (!out.ok) playCueSlot("moment.ui.error");
     if (out.ok) setClaimed(`${cell.track}:${cell.level}`);
+    if (out.ok && earlier) setEarlier(out.view);
+  };
+  const openEarlier = async (season: PassOtherSeason) => {
+    setBusy(`season:${season.id}`);
+    const found = await earlierPass({ id: season.id, epoch: season.epoch });
+    setBusy(null);
+    setSaid(found ? null : "Couldn’t open that season. Try again.");
+    if (found) setEarlier(found);
+    else playCueSlot("moment.ui.error");
+  };
+  const backToNow = () => {
+    setEarlier(null);
+    setSaid(null);
+    // What was claimed there leaves its card, or takes it away.
+    if (account.kind === "account" && account.playerNumber) void refreshPass(account.userId, account.playerNumber);
   };
   const buyTest = async () => {
     setBusy("premium");
@@ -80,13 +98,23 @@ export function PassScreen() {
       <header className="pass-head">
         <FitText as="h2" className="pass-season-name">{view.season.test ? "Test season" : view.season.name}</FitText>
         <p className="pass-kicker">
-          <span className="pass-title">{view.season.test ? "Testers only" : "Season 1 pass"}</span>
+          <span className="pass-title">{view.season.test ? "Testers only" : `${seasonWords(view.season.id)} pass`}</span>
           {days ? " · " : null}
           <span className="pass-days" data-pass-days>
             {days}
           </span>
         </p>
       </header>
+
+      {earlier ? (
+        <Button variant="secondary" size={52} block onClick={backToNow} data-pass-back>
+          Back to this season
+        </Button>
+      ) : (
+        (view.others ?? []).map((season) => (
+          <EarlierSeason key={season.id} season={season} busy={busy === `season:${season.id}`} onOpen={() => void openEarlier(season)} />
+        ))
+      )}
 
       <LevelCard view={view} />
 
@@ -123,6 +151,27 @@ export function PassScreen() {
   );
 }
 
+/** "Season 1" for s1. */
+function seasonWords(id: string): string {
+  const n = /^s(\d+)$/.exec(id)?.[1];
+  return n ? `Season ${n}` : "Season";
+}
+
+const claimByFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** A season that has ended with rewards still to claim: how many, until when, and the way to them. */
+function EarlierSeason({ season, busy, onOpen }: { season: PassOtherSeason; busy: boolean; onOpen: () => void }) {
+  return (
+    <div className="pass-level-card" data-pass-earlier={season.id}>
+      <FitText className="pass-level-now">{`${season.name}: ${season.claimable} to claim`}</FitText>
+      {season.claimBy ? <p className="pass-note">Claim by {claimByFormat.format(new Date(season.claimBy))}, UK time.</p> : null}
+      <Button variant="secondary" size={52} block disabled={busy} onClick={onOpen} data-pass-open-earlier={season.id}>
+        Open last season’s rewards
+      </Button>
+    </div>
+  );
+}
+
 function LevelCard({ view }: { view: PassView }) {
   const pct = Math.round((view.into / view.of) * 100);
   return (
@@ -145,7 +194,7 @@ function LevelCard({ view }: { view: PassView }) {
       >
         <span style={{ width: `${pct}%` }} />
       </span>
-      <p className="pass-note">Earn Joules from Dailies, rated matches, tournaments and challenges.</p>
+      <p className="pass-note">Earn Joules from Dailies, ranked matches, tournaments and challenges.</p>
     </div>
   );
 }
@@ -183,10 +232,8 @@ function RewardArt({ cell, name }: { cell: PassCell; name: string }) {
 
 function RewardGlyph({ cell }: { cell: PassCell }) {
   if (cell.kind === "coins") return <KitArt name="coin" size={40} />;
-  if (cell.kind === "ticket") return <Icon name="tournaments" size={22} />;
-  if (cell.kind === "freeze") return <Icon name="streak" size={22} />;
-  if (cell.kind === "title") return <Icon name="rewards" size={22} />;
-  return <Icon name="star" size={22} />;
+  if (cell.kind === "ticket" || cell.kind === "freeze" || cell.kind === "title") return <KitArt name={cell.kind} />;
+  return <KitArt name="star" size={22} />;
 }
 
 function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy: string | null; name: string; onClaim: (cell: PassCell) => void }) {
@@ -213,6 +260,11 @@ function RewardCell({ cell, busy, name, onClaim }: { cell: PassCell | null; busy
           ) : null}
           <span className="pass-cell-detail">{cell.detail}</span>
         </FitText>
+        {showsInLine(cell.itemKind) ? (
+          <FitText className="pass-cell-meta" data-shop-shows-in="">
+            {showsInLine(cell.itemKind)}
+          </FitText>
+        ) : null}
       </span>
       {cell.state === "claimed" ? (
         <span className="pass-cell-mark" aria-label="Claimed">
@@ -262,7 +314,7 @@ function Tracks({ view, busy, name, onClaim }: { view: PassView; busy: string | 
       <p className="pass-note">
         {view.season.test
           ? "Test season: what you claim here is yours to try out."
-          : "Season 1 only: never sold, and gone when the season ends."}
+          : `${seasonWords(view.season.id)} only: never sold, and gone when the season ends.`}
       </p>
     </section>
   );

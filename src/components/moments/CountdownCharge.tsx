@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { CHARGE_BOLT } from "@/components/brand/logoGeometry";
 import { Charge } from "@/design/motifs";
 import { ChargeRings } from "./ChargeRing";
 import { noteGoAnchor } from "./goRelease";
@@ -21,8 +22,9 @@ export function countdownLevel(secondsLeft: number): number {
  * RoundIntro's and unchanged; nothing here is timed on its own. Where the bolt and the number are is noted for GO!,
  * which takes the number's place as the bolt bursts (goRelease.ts).
  *
- * The final round (`final`, PR 4) is bigger: the bolt crackles from the first second, not only on 1, the rings are heavier
- * and the halo wider. The same markup otherwise; nothing moves, nothing is timed here.
+ * The final round (`final`, PR 4) is bigger: the dial grows from 86 % to 90 % of the screen's width, the bolt crackles from the
+ * first second, not only on 1, and the rings are heavier. The same markup otherwise; nothing moves, nothing is timed here.
+ * Behind it the round's opening board shows at a tenth of its strength (CountdownPreview.tsx).
  */
 export function CountdownCharge({ secondsLeft, rich, final = false }: { secondsLeft: number; rich: boolean; final?: boolean }) {
   const target = countdownLevel(secondsLeft);
@@ -61,10 +63,34 @@ export function CountdownCharge({ secondsLeft, rich, final = false }: { secondsL
         data-final={final ? "" : undefined}
         style={{ "--countdown-level": level } as React.CSSProperties}
       >
+        <span className="countdown-shade" aria-hidden="true" />
         <ChargeRings secondsLeft={secondsLeft} />
-        <span className="countdown-halo" aria-hidden="true" />
+        <svg className="countdown-halo" viewBox="0 0 24 34" aria-hidden="true">
+          <path d={CHARGE_BOLT} />
+        </svg>
         <span className="countdown-bolt" aria-hidden="true">
+          {/* The smooth gold (signed Dec 2026): the fill takes this metal, a bright line rides its top. */}
+          <svg className="countdown-face" viewBox="0 0 24 34">
+            <defs>
+              <linearGradient id="countdown-gold" x1="0.2" y1="0" x2="0.8" y2="1">
+                <stop offset="0" className="countdown-gold-1" />
+                <stop offset="0.3" className="countdown-gold-2" />
+                <stop offset="0.52" className="countdown-gold-1" />
+                <stop offset="0.76" className="countdown-gold-3" />
+                <stop offset="1" className="countdown-gold-2" />
+              </linearGradient>
+              <clipPath id="countdown-bolt-clip">
+                <path d={CHARGE_BOLT} />
+              </clipPath>
+            </defs>
+            <path className="countdown-edge" d={CHARGE_BOLT} />
+          </svg>
           <Charge level={level} crackle={final || secondsLeft <= 1} />
+          <svg className="countdown-face" viewBox="0 0 24 34">
+            <g clipPath="url(#countdown-bolt-clip)">
+              <rect className="countdown-line" width="24" height="0.7" />
+            </g>
+          </svg>
         </span>
       </div>
       <p ref={digit} key={secondsLeft} className="intro-countdown-number animate-countdown-number countdown-digit">

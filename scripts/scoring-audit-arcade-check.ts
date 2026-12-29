@@ -40,9 +40,12 @@ import {
   BURST_V11_MISS_COST,
   type BurstState,
 } from "../src/lib/arcade/burst";
-import { skylineGameFor, skylineStdParts, SKYLINE_REV_COUNT, SKYLINE_REV_STD, SKYLINE_V9_FULL_AT, type SkylineState } from "../src/lib/arcade/skyline";
+import { skylineGameFor, skylineStdParts, SKYLINE_REV_COUNT, SKYLINE_REV_PAIRS, SKYLINE_REV_STD, SKYLINE_V9_FULL_AT, type SkylineState } from "../src/lib/arcade/skyline";
 import { sliceGameFor, sliceV11Parts, SLICE_REV_FOOD, SLICE_REV_LINE, SLICE_V11_COMBO_CAP, SLICE_V11_CORE, SLICE_V12_COMBO_FULL, type SliceState } from "../src/lib/arcade/slice";
 import { stdSum } from "../src/lib/arcade/arcadeStandard";
+import { BURST_REV_FUSION } from "../src/lib/arcade/burstFusion";
+import { CROSS_REV_TIMETABLE } from "../src/lib/arcade/crossCargo";
+import { WAV_REV_FLEET } from "../src/lib/arcade/wavefrontFleet";
 import { pinPreRetro } from "../src/lib/duel/arcade.server";
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal the overhaul's stamps
@@ -53,7 +56,9 @@ pinPreRetro(true);
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): stage 3 deals Wavefront wavRev 15
 // and Spacewalk crossRev 13 (one above the stamps named here).
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16 and burstRev 14): Wavefront two above, Fission burstRev 14.
-const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_CHARGE + 3, burst: BURST_REV_SMALL + 1, cross: CROSS_REV_KEEP + 3 }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
+// Changed 25 Dec 2026 (Joe's standing rule): the 22 Dec 2026 gameplay build deals wavRev 19, burstRev 18 and crossRev 18; before: { wavefront: WAV_REV_CHARGE + 3, burst: BURST_REV_SMALL + 1, cross: CROSS_REV_KEEP + 3 }.
+// Changed 27 Dec 2026 (Joe's standing rule): crossRev 19, the timetable; before: cross: CROSS_REV_CARGO.
+const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_FLEET, burst: BURST_REV_FUSION, cross: CROSS_REV_TIMETABLE }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
 
 let checks = 0;
 const failures: string[] = [];
@@ -71,7 +76,8 @@ section("1. rooms deal the new stamps; each keeps the previous stamp's play");
 // (lives, skyline-overhaul-check), so rooms and LIVE_BANDS now carry the stamp after the audit's; the audit's stamp still
 // replays and scores as proved below.
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): High Rise deals skylineRev 12.
-const LATER_DEALT: Partial<Record<string, number>> = { skyline: 13 }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+// Changed 25 Dec 2026 (Joe's standing rule): High Rise deals skylineRev 15 (the planned pairs, 22 Dec 2026); before: { skyline: 13 }.
+const LATER_DEALT: Partial<Record<string, number>> = { skyline: SKYLINE_REV_PAIRS }; // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 for (const g of AUDIT_GAMES) {
   const want = LATER_DEALT[g.type] ?? g.rev;
   for (let k = 0; k < 5; k++) {
@@ -240,13 +246,14 @@ for (const r of newRuns) {
 {
   const help = (t: string) => PUZZLE_INSTRUCTIONS[t as keyof typeof PUZZLE_INSTRUCTIONS]!;
   const all = (t: string) => help(t).score + " " + help(t).how.map((h) => `${h.action} ${h.detail}`).join(" ");
-  ok(/last one just ends the run/.test(help("cross").score) && /half your rows and crossings points/.test(help("cross").score), "Spacewalk's help: the last hit is free; hits take at most half");
-  ok(/losing the last just ends the run/.test(help("wavefront").score) && /half your ships, hits and waves points/.test(help("wavefront").score), "Wavefront's help: the last life is free; lives take at most half");
-  ok(/before your last costs/.test(help("burst").score) && /Wasted shots beyond one for each atom popped/.test(help("burst").score) && /half your atom points/.test(help("burst").score) && /wasted/.test(all("burst")), "Fission's help: the last life is free, wasted shots, the half cap");
-  ok(/wasted shots/.test(INTRO_SCORE.burst) && INTRO_SCORE.burst.length <= 90, `Fission's intro names wasted shots: ${INTRO_SCORE.burst}`);
+  ok(!/hit costs|at most half|more than half/.test(help("cross").score) && /costs a life/.test(all("cross")), "Spacewalk's help: a hit costs a life, never points (crossRev 18, 22 Dec 2026)");
+  ok(!/life lost costs|more than half/.test(help("wavefront").score) && /costs a life, never points/.test(all("wavefront")), "Wavefront's help: a hit costs a life, never points (wavRev 19, 22 Dec 2026)");
+  ok(!/life lost costs|before your last costs|half your atom points/.test(help("burst").score) && /costs a life, never points/.test(all("burst")) && /few missed beams/.test(help("burst").score), "Fission's help: a touch costs a life, never points; missed beams cost accuracy (burstRev 18, 22 Dec 2026)");
+  ok(/accuracy/.test(INTRO_SCORE.burst) && INTRO_SCORE.burst.length <= 90, `Fission's intro names accuracy: ${INTRO_SCORE.burst}`);
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the help states 30 perfect drops.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's skylineRev 12 refit of 27 Nov 2026): the help states 24 perfect drops.
-  ok(/every perfect drop counts the same, all of it at 24 perfect drops/.test(help("skyline").score) && !/share of your drops/.test(help("skyline").score), "High Rise's help: perfect drops counted, not a share");
+  // Changed 25 Dec 2026 (Joe's standing rule): skylineRev 15 scores floors alone (5 each, 200 at 40), perfect drops win width back; before: /every perfect drop counts the same, all of it at 24 perfect drops/.
+  ok(/5 for every floor that lands, trimmed or not, all of it at 40 floors/.test(help("skyline").score) && /They don’t score on their own/.test(all("skyline")) && !/share of your drops/.test(help("skyline").score), "High Rise's help: every landed floor counts the same, all of it at 40, and perfect drops don't score on their own");
   ok(!/first half of it scores nothing/.test(all("slice")) && !/Past the first/.test(all("slice")) && /every piece counts the same/.test(help("slice").score), "Slice's help: every piece and every combo food counts from the first");
 }
 

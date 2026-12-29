@@ -1,4 +1,91 @@
-# Swerve (`swerve`) on the arcade scoring standard — swerveRev 3
+# Swerve (`swerve`) on the arcade scoring standard — swerveRev 5
+
+## swerveRev 5, the gun fires by itself (26 Dec 2026)
+
+From the outside review (“Dodging clicks, firing crowds it”): the second thumb had two buttons and the best use of one of them was to
+hold it down for a minute, while a player who never went near a rock could still make 135 of 200. Rooms deal swerveRev 5 at every level
+from its own proved deal (`src/lib/duel/swerveDealV5.server.ts`, `bun scripts/swerve5-deal.ts`: 258 of the 260 candidates on Normal, 260
+on Easy, 255 on Hard and 255 on Expert reach exactly 200 through the server's grade, unflagged). Deal pin `swervePreAuto`. Rev 2 to 4
+rounds replay, score and draw as before. The values are in one object, `SV5` in `src/lib/arcade/swerve2.ts`.
+
+- **The gun fires by itself** from the first tick, one bolt every 15 ticks (four a second), straight ahead (on Easy at the rock under the
+  sight, as before), 1200 u out. There is no Fire button, key or held value: the steer event's third value is still in range, so an old
+  log is not flagged, and nothing reads it.
+- **One button, the Lance**: 60 px across (44 before) on an 84 px touch area where the thumb held Fire. Space, Shift or L on a keyboard.
+- **A beam pays for what it cuts at once**: 1, 3, 6 or 10 points for one, two, three, or four or more teal rocks. Five full beams fill
+  the part; seven columns pass. With the ring full the rocks the beam would cut are lit, with a thin line out to the last of them
+  (`svLanceLine`: the sim's own line, drawn only).
+- **When to fire is the choice.** Every column is six rocks 60 u apart (nine at 40 u on Easy, which has no iron in front). The iron
+  still crosses in front of it, and once it is clear the gun eats the column a rock at a time: about 0.4 s with four or more left, then
+  three, then two. Charges come faster than columns, so a spare one on a pair is a real choice too.
+- **Touching a rock empties the charge** as well as costing a shield.
+- **Near misses come in pairs**: every near-miss wave has an iron rock either side of the way through (one before the storm on rev 4;
+  teal on Easy, which the gun would now shoot).
+- **Every fragment counts whole.** The review said fragments pay half. Nothing in the sim did: a big rock spills three shards and a small
+  one or a split half two, each worth the same. What was half was the whole Shards part, 100 of 200 for the thing the gun now does by
+  itself. It is 80 now, full at 100 shards.
+
+| Part         | Max | How it pays                                                       |
+| ------------ | --: | ----------------------------------------------------------------- |
+| Shards       |  80 | a straight line on shards collected, full at 100                  |
+| Near misses  |  50 | 1 each, full at 50                                                |
+| Lance breaks |  50 | 1, 3, 6 or 10 a beam for one, two, three, four or more rocks cut  |
+| Untouched    |  20 | a straight line on shields still up when you fly out the field    |
+
+Bots: the reader (`scripts/arcade-skill-bands/bots/swerveReader.ts`) sees only what is on screen; “only dodging” is the same player keeping
+clear of everything and never pressing the Lance. 40 dealt seeds a cell, `bun scripts/swerve-auto-bands.ts --rev=4|5 --seeds=40`: medians on rev 4 → rev 5
+(rev 5's highest in brackets).
+
+| Player | Easy 4 → 5 | Normal 4 → 5 | Hard 4 → 5 | Expert 4 → 5 |
+| --- | --: | --: | --: | --: |
+| weak | 143 → 124 (159) | 87 → 63 (115) | 77 → 51 (106) | 70 → 48 (106) |
+| average | 171 → 158 (191) | 125 → 117 (173) | 115 → 95 (172) | 94 → 76 (112) |
+| good | 180 → 184 (200) | 155 → 157 (196) | 144 → 145 (196) | 141 → 117 (168) |
+| great | 180 → 184 (200) | 166 → 180 (200) | 157 → 157 (193) | 141 → 143 (182) |
+| elite | 181 → 193 (200) | 174 → 182 (200) | 164 → 176 (200) | 165 → 162 (200) |
+| weak, only dodging | 114 → 77 (104) | 73 → 51 (98) | 67 → 47 (98) | 73 → 48 (105) |
+| average, only dodging | 130 → 96 (103) | 84 → 56 (107) | 90 → 75 (107) | 91 → 67 (103) |
+| good, only dodging | 130 → 100 (102) | 103 → 86 (105) | 107 → 86 (105) | 120 → 94 (104) |
+| elite, only dodging | 130 → 100 (101) | 127 → 100 (102) | 116 → 100 (102) | 130 → 100 (102) |
+| one touch, then nothing | 6 → 18 (85) | 2 → 4 (22) | 2 → 4 (24) | 1 → 3 (28) |
+| waving about, mashing | 30 → 12 (49) | 7 → 5 (17) | 7 → 5 (16) | 6 → 4 (15) |
+
+A sure pair of hands that only dodges tops out at 100 and a few stray near misses; on rev 4 it made 130 and more. Weak players score less
+than on rev 4 (the points moved to risk). A new player who presses nothing but the steering still scores.
+
+Check: `swerve-auto-check` (rooms and pins, a sample of the proved deal and its escape paths, the gun and old Fire logs, the Lance's pay,
+the lit rocks, the safe way's cap, the parts and words, and rev 2 to 4's recorded runs; every seed with `CHECKS_FULL=1`); `swerve4-check`
+keeps rev 4 with the deal pin `swervePreAuto`.
+
+## swerveRev 4, the Lance's own input and the final storm (22 Dec 2026)
+
+The agreed gameplay changes (`docs/gameplay/games/swerve.md`). Rooms deal swerveRev 4 at every level from its own proved
+deal (`src/lib/duel/swerveDealV4.server.ts`, `bun scripts/swerve4-deal.ts`: 260 of 260 candidates on Easy, Normal and
+Hard and 235 on Expert reach exactly 200 through the server's grade, unflagged). Rev 2 and 3 rounds replay, score and
+draw as before. Every trial value is in one object, `SV4` in `src/lib/arcade/swerve2.ts`.
+
+- **The Lance has its own press** (input k2; a second button beside Fire, Shift or L on a keyboard). Fire never spends
+  the charge. A press before the charge is full does nothing. The beam's own breaks are decided first; orange rocks it
+  hits go off after it, and what they break isn't a Lance break. From Normal up an iron rock crosses in front of each
+  Lance column, so the beam has to wait for it.
+- **Orange rocks** (radius 14, a star mark as well as the colour) explode when shot: every teal rock within 46 u of the
+  blast (132 u along the track) shatters whole and spills its shards, other orange rocks in reach go off on the same
+  tick, iron and the ship are untouched. Touching one costs a shield. The blast itself pays nothing.
+- **The final storm** from 45 s to the end: more decoys, more drifting rocks and longer Lance columns, harder level by
+  level. The safe way through is always kept: `scripts/swerve4-escape.ts` searches every ship position a tick at a time
+  for a path that never fires, on every dealt seed.
+- Same four parts and weights, new targets, so the storm still has points to give: the reference run has about two
+  thirds of each target at 45 s.
+
+| Part         | Max | How it pays                                             |
+| ------------ | --: | ------------------------------------------------------- |
+| Shards       | 100 | a straight line on shards collected, full at 150        |
+| Near misses  |  40 | a straight line, full at 30                             |
+| Lance breaks |  30 | a straight line on rocks the beam itself breaks, to 24  |
+| Untouched    |  30 | 10 for each shield still up when you fly out the field  |
+
+Check: `swerve4-check` (rooms, a sample of the proved deal and its escape paths, the Lance, blasts and chains, the storm;
+every seed with `CHECKS_FULL=1`); `swerve2-check` keeps rev 2 and 3 with the deal pin `swervePreLance`.
 
 ## swerveRev 3, the busy field (19 Dec 2026)
 

@@ -1,0 +1,273 @@
+{
+ "folder": "puckrush",
+ "sheet": "kit",
+ "data": "puckrushLook.data.ts",
+ "const": "PUCKRUSH_KIT",
+ "dpr": 4,
+ "width": 900,
+ "quality": 86,
+ "alpha": 90,
+ "pieces": [
+  {
+   "name": "puck0",
+   "at": [
+    195,
+    644.85
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "puck1",
+   "at": [
+    195,
+    539.62
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "puck2",
+   "at": [
+    195,
+    450.31
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "puck3",
+   "at": [
+    195,
+    368.64
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "puck4",
+   "at": [
+    195,
+    296.63
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "puck5",
+   "at": [
+    195,
+    227.85
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "hot0",
+   "at": [
+    195,
+    644.85
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "hot1",
+   "at": [
+    195,
+    539.62
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "hot2",
+   "at": [
+    195,
+    450.31
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "hot3",
+   "at": [
+    195,
+    368.64
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "hot4",
+   "at": [
+    195,
+    296.63
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "hot5",
+   "at": [
+    195,
+    227.85
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "dish0",
+   "at": [
+    195,
+    644.85
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "dish1",
+   "at": [
+    195,
+    560.61
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "dish2",
+   "at": [
+    195,
+    492.0
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "dish3",
+   "at": [
+    195,
+    435.05
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "dish4",
+   "at": [
+    195,
+    384.48
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "knob0",
+   "at": [
+    195,
+    644.85
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "knob1",
+   "at": [
+    195,
+    560.61
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "knob2",
+   "at": [
+    195,
+    492.0
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "knob3",
+   "at": [
+    195,
+    435.05
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "knob4",
+   "at": [
+    195,
+    384.48
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "keep0",
+   "at": [
+    195,
+    222.69
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "keep1",
+   "at": [
+    195,
+    222.69
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "pill0",
+   "at": [
+    195,
+    286.14
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "pill1",
+   "at": [
+    265.24,
+    287.86
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "bar0",
+   "at": [
+    195,
+    362.78
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "bar1",
+   "at": [
+    195,
+    362.78
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "bar2",
+   "at": [
+    195,
+    362.78
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "lamp0",
+   "at": [
+    195,
+    143.62
+   ],
+   "scale": 0.5
+  },
+  {
+   "name": "lamp1",
+   "at": [
+    195,
+    143.62
+   ],
+   "scale": 0.5
+  }
+ ],
+ "plates": [
+  {
+   "src": "stick",
+   "name": "table",
+   "quality": 80
+  },
+  {
+   "src": "reveal",
+   "name": "whole",
+   "width": 720,
+   "quality": 68
+  }
+ ]
+}

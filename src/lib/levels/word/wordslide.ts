@@ -56,7 +56,7 @@ export const WORDSLIDE_LEVELS: GameLevels | null = {
 
 /** One plain line per level beyond Normal: what changes (the game page, the intro and the help say it). */
 export const WORDSLIDE_LEVEL_ABOUT: Partial<Record<Exclude<Level, "normal">, string>> = {
-  easy: "A small 4 by 4 grid of four-letter words, only 2 or 3 slides away.",
-  hard: "A 6 by 6 grid of six-letter words, 6 or 7 slides away.",
-  expert: "A 7 by 7 grid of seven-letter words, 6 slides away, and a looser move bonus.",
+  easy: "A small 4 by 4 grid of four-letter words, with as many padlocks as you like.",
+  hard: "A 6 by 6 grid of six-letter words, with only one padlock.",
+  expert: "A 7 by 7 grid of seven-letter words, one padlock and two pairs of linked columns.",
 };

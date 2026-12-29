@@ -393,9 +393,11 @@ export function useDragSnap<T>(options: {
   onDrop: (info: DragInfo<T>) => boolean;
   onStart?: (item: T) => void;
   onMove?: (info: DragInfo<T>) => void;
+  /** Turned off mid-drag (the round ended with a piece in hand), the drag ends there: nothing is dropped, `onAbandon` tidies. */
   disabled?: boolean;
+  onAbandon?: (item: T) => void;
 }): DragSnap<T> {
-  const { onDrop, onStart, onMove, disabled } = options;
+  const { onDrop, onStart, onMove, disabled, onAbandon } = options;
   const [drag, setDrag] = useState<DragInfo<T> | null>(null);
   const [rejected, setRejected] = useState<T | null>(null);
   const [snapped, setSnapped] = useState(0);
@@ -407,6 +409,16 @@ export function useDragSnap<T>(options: {
     live.current = null;
     setDrag(null);
   }, []);
+
+  // A piece let go after the answer went in would change the board the finish plays over.
+  const abandon = useRef(onAbandon);
+  abandon.current = onAbandon;
+  useEffect(() => {
+    const item = live.current;
+    if (!disabled || !item) return;
+    cancel();
+    abandon.current?.(item.item);
+  }, [disabled, cancel]);
 
   const start = useCallback(
     (item: T) => (event: React.PointerEvent) => {
@@ -556,6 +568,7 @@ export function ArrowPad({
   onPress,
   disabled = false,
   repeatMs,
+  stickRepeatMs = 180,
   directions = ["L", "U", "D", "R"],
   expanded = false,
   modeSwitch = true,
@@ -567,6 +580,8 @@ export function ArrowPad({
   arrowGlyphs?: boolean;
   disabled?: boolean;
   repeatMs?: number | undefined;
+  /** The joystick's own repeat (Labyrinth mazeRev 8 gives both controls one pace). Default unchanged. */
+  stickRepeatMs?: number;
   directions?: readonly ("U" | "D" | "L" | "R")[];
   expanded?: boolean;
   /**
@@ -691,8 +706,8 @@ export function ArrowPad({
     stickDirection.current = direction;
     stop();
     press.current(direction);
-    if (repeatMs) timer.current = setInterval(() => press.current(direction), 180);
-  }, [disabled, expanded, repeatMs, stop]);
+    if (repeatMs) timer.current = setInterval(() => press.current(direction), stickRepeatMs);
+  }, [disabled, expanded, repeatMs, stickRepeatMs, stop]);
 
   const releaseStick = useCallback(() => {
     stickOrigin.current = null;

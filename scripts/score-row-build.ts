@@ -25,10 +25,22 @@ const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
   // first word, the chip only), so each game's four chips fit a 230 px row (moments-intro-check).
   "alleyroll:Called cups": { short: "Called" },
   "alleyroll:Bank shots": { short: "Bank" },
-  "circuit:Sparks kept": { short: "Sparks" },
+  "pinball:Called ramps": { short: "Called" },
+  "circuit:Sparks retained": { short: "Sparks" },
   "chargebank:Clutch banks": { short: "Clutch" },
+  "stampede:Clean passes": { short: "Clean" },
+  "stampede:Men picked up": { short: "Men" },
+  "reactor:Electricity generated": { short: "Electricity" },
+  "reactor:Systems maintained": { short: "Systems" },
+  "divide:Gold beacons": { short: "Gold" },
+  "divide:Clean captures": { short: "Clean" },
+  "divide:Deep capture chains": { short: "Deep" },
   "storm:Gold cells": { short: "Gold" },
   "storm:Close calls": { short: "Close" },
+  "homerun:Hits and walks": { short: "Hits" },
+  // The signed Swerve box's own short names (src/puzzles/boxes/swerveBox.tsx), so its four chips fit one line.
+  "swerve:Lance breaks": { short: "Lance" },
+  "swerve:Near misses": { short: "Near miss" },
 };
 
 export function buildRow(type: string): RowEntry {

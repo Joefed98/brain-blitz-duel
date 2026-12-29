@@ -21,6 +21,15 @@ async function setup(userId: string, poll: boolean) {
   return { client, allowed, rated: await import("./rated.server") };
 }
 
+/**
+ * A match's own answer to one of its players: asking counts as that player being there (rated.server.ts noteSignOfLife).
+ * An answer that names nothing (null: not in the match) counts for nobody.
+ */
+async function answered<T>(from: Awaited<ReturnType<typeof setup>>, where: { roomId: string } | { matchId: string }, userId: string, answer: T): Promise<T> {
+  if (answer) await from.rated.noteSignOfLife(from.client, where, userId);
+  return answer;
+}
+
 const idOf = (value: unknown): string => {
   const id = String(value ?? "");
   return /^[0-9a-f-]{36}$/i.test(id) ? id : "";
@@ -76,8 +85,8 @@ export const ratedMatchFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<RatedMatchView | null> => {
     const id = idOf(data.matchId);
     if (!id) return null;
-    const { client, rated } = await setup(context.userId, false);
-    return rated.matchView(client, id, context.userId, Date.now());
+    const from = await setup(context.userId, false);
+    return answered(from, { matchId: id }, context.userId, await from.rated.matchView(from.client, id, context.userId, Date.now()));
   });
 
 export const ratedOpponentScoreFn = createServerFn({ method: "POST" })
@@ -86,9 +95,9 @@ export const ratedOpponentScoreFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<OpponentScore | null | { busy: true }> => {
     const id = idOf(data.matchId);
     if (!id) return null;
-    const { client, allowed, rated } = await setup(context.userId, true);
-    if (!allowed) return { busy: true };
-    return rated.opponentScore(client, context.userId, id, Date.now());
+    const from = await setup(context.userId, true);
+    if (!from.allowed) return { busy: true };
+    return answered(from, { matchId: id }, context.userId, await from.rated.opponentScore(from.client, context.userId, id, Date.now()));
   });
 
 /**
@@ -115,9 +124,10 @@ export const ratedProgressFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<{ ok: boolean }> => {
     const id = idOf(data.matchId);
     if (!id) return { ok: false };
-    const { client, allowed, rated } = await setup(context.userId, true);
-    if (!allowed) return { ok: false };
-    return { ok: await rated.reportProgress(client, context.userId, { matchId: id, round: Number(data.round), score: Number(data.score) }) };
+    const from = await setup(context.userId, true);
+    if (!from.allowed) return { ok: false };
+    const ok = await from.rated.reportProgress(from.client, context.userId, { matchId: id, round: Number(data.round), score: Number(data.score) });
+    return { ok: await answered(from, { matchId: id }, context.userId, ok) };
   });
 
 export const ratedSettleFn = createServerFn({ method: "POST" })
@@ -126,11 +136,12 @@ export const ratedSettleFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<PublicSettleOutcome> => {
     const id = idOf(data.matchId);
     if (!id) return { state: "missing" };
-    const { client, rated } = await setup(context.userId, false);
-    const view = await rated.matchView(client, id, context.userId, Date.now());
+    const from = await setup(context.userId, false);
+    const { client, rated } = from;
+    const view = await answered(from, { matchId: id }, context.userId, await rated.matchView(client, id, context.userId, Date.now()));
     if (!view) return { state: "missing" };
     // The phone never gets the stored grades the ratings engine was handed.
-    return rated.publicSettleOutcome(client, await rated.settleMatch(client, id, Date.now()));
+    return rated.publicSettleOutcome(client, await rated.settleMatch(client, id, Date.now()), context.userId, id);
   });
 
 export const ratedRematchFn = createServerFn({ method: "POST" })
@@ -164,8 +175,8 @@ export const ratedRoomFn = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<RatedRoomInfo | null> => {
     const id = idOf(data.roomId);
     if (!id) return null;
-    const { client, rated } = await setup(context.userId, false);
-    return rated.ratedRoomInfo(client, id, context.userId);
+    const from = await setup(context.userId, false);
+    return answered(from, { roomId: id }, context.userId, await from.rated.ratedRoomInfo(from.client, id, context.userId));
   });
 
 /**
@@ -177,9 +188,9 @@ export const ratedStakesFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { matchId: string }) => ({ matchId: uuid(record(input)["matchId"], "matchId") }))
   .handler(async ({ data, context }): Promise<Stakes | null> => {
-    const { client } = await setup(context.userId, false);
+    const from = await setup(context.userId, false);
     const { matchStakes } = await import("./stakes.server");
-    return matchStakes(client, data.matchId, context.userId, Date.now());
+    return answered(from, { matchId: data.matchId }, context.userId, await matchStakes(from.client, data.matchId, context.userId, Date.now()));
   });
 
 /**

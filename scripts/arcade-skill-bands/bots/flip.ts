@@ -48,6 +48,8 @@ import {
   flipSpeed,
   type FlipState,
 } from "../../../src/lib/arcade/flip";
+import { FLIP_REV_CAVE } from "../../../src/lib/arcade/flipCave";
+import { flipCaveBot } from "./flipCave";
 import type { SkillLevel } from "../human";
 import { driveEvents, type SkillBot } from "../bot";
 
@@ -64,7 +66,10 @@ const SWEET_TRY: Record<SkillLevel, number> = { weak: 0.12, average: 0.25, good:
 const FULL_TRAIL = 31;
 const TAP = { k: FLIP_INPUT_TAP, a: 0, b: 0, c: 0, d: 0 };
 
-export const bot: SkillBot = ({ game, seed, human, fixes }) => {
+/** flipRev 16 has its own player (flipCave.ts); every older stamp the one below. */
+export const bot: SkillBot = (args) => ((args.rev ?? 0) >= FLIP_REV_CAVE ? flipCaveBot(args) : caveRunnerBot(args));
+
+const caveRunnerBot: SkillBot = ({ game, seed, human, fixes }) => {
   const level = human.level as SkillLevel;
   const starTry = STAR_TRY[level] ?? 0.5;
   const comboTry = COMBO_TRY[level] ?? 0.1;

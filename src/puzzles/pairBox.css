@@ -1,0 +1,212 @@
+/* Matchmaker's performance box: the enamel tile (pairBox.tsx). */
+.pair-tile {
+  position: relative;
+  width: 262px;
+  max-width: 100%;
+  font-family: var(--jz-font);
+  color: var(--jz-white);
+}
+.pair-tile-body,
+.pair-tile-card {
+  --cell: 12.4px;
+  isolation: isolate;
+  background:
+    repeating-linear-gradient(45deg, rgba(214, 150, 208, 0.55) 0 1.1px, rgba(48, 10, 48, 0.62) 1.1px 2.2px, transparent 2.2px var(--cell)) padding-box,
+    radial-gradient(70% 48% at 22% 8%, rgba(232, 134, 192, 0.85), rgba(214, 100, 168, 0.4) 46%, rgba(200, 80, 150, 0) 100%) padding-box,
+    linear-gradient(141deg, #b04488 0%, #93256a 36%, #5a1250 66%, #a83a7e 100%) padding-box,
+    linear-gradient(72deg, #f79cca 0%, #e573b4 34%, #b04f86 66%, #7f335f 100%) border-box;
+  border: 4px solid transparent;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1.5px rgba(74, 16, 64, 0.85), 0 6px 0 #571640, 0 12px 15px rgba(14, 0, 14, 0.6);
+}
+.pair-tile-body {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  min-height: 312px;
+  flex-direction: column;
+  padding: 16px 19px 11px;
+}
+.pair-tile-body::before,
+.pair-tile-card::before {
+  position: absolute;
+  inset: 4px;
+  border: 1.5px solid #ffc78a;
+  border-radius: 16px;
+  content: "";
+  pointer-events: none;
+}
+/* The lattice's other half, fading out where the enamel darkens. */
+.pair-tile-body::after,
+.pair-tile-card::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 18px;
+  background: repeating-linear-gradient(-45deg, rgba(214, 150, 208, 0.45) 0 1.1px, rgba(48, 10, 48, 0.62) 1.1px 2.2px, transparent 2.2px var(--cell));
+  -webkit-mask-image: linear-gradient(132deg, #000 50%, transparent 66%);
+  mask-image: linear-gradient(132deg, #000 50%, transparent 66%);
+  content: "";
+  pointer-events: none;
+}
+.pair-tile-head {
+  display: flex;
+  height: 72px;
+  align-items: center;
+  justify-content: space-between;
+}
+.pair-tile-medal {
+  display: grid;
+  box-sizing: border-box;
+  width: 72px;
+  height: 72px;
+  flex: none;
+  place-items: center;
+  border: 2px solid #ffc98e;
+  border-radius: 50%;
+  background: #3b1138;
+}
+.pair-tile-medal > * {
+  width: 56px !important;
+  height: 56px !important;
+}
+.pair-tile-head strong {
+  padding-right: 6px;
+  font-size: 49px;
+  font-stretch: 125%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #fff8ec;
+  text-shadow: 0 2px 3px rgba(40, 0, 34, 0.55);
+}
+.pair-tile-head strong[data-words] {
+  font-size: 19px;
+  letter-spacing: 0;
+  text-align: right;
+}
+.pair-tile ul {
+  /* Two rows stand in the middle of the three rows' place. */
+  display: grid;
+  min-height: 85px;
+  align-content: center;
+  gap: 5px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pair-tile li {
+  display: flex;
+  height: 25px;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  border-radius: 9px;
+  background: #4b133d;
+  color: #fdeaf6;
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+}
+.pair-tile li b {
+  display: grid;
+  width: 61px;
+  height: 25px;
+  place-items: center;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #ffb09a, #fdd773);
+  font-size: 17px;
+  font-stretch: 114%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  color: #4b133d;
+}
+.pair-tile li[data-empty] > * {
+  visibility: hidden;
+}
+/* A stored fact in words ("53 s of 90"): a wider tab, smaller letters. */
+.pair-tile li[data-fact] b {
+  width: auto;
+  padding: 0 10px;
+  font-size: 14px;
+  font-stretch: 100%;
+  white-space: nowrap;
+}
+.pair-tile p {
+  display: grid;
+  min-height: 28px;
+  margin: auto 3px 0;
+  padding: 3px 12px;
+  place-items: center;
+  border-radius: 10px;
+  background: #57163f;
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 17px;
+  text-align: center;
+  color: #fff3cf;
+}
+.pair-tile button {
+  height: 44px;
+  margin: 6px 7px 4px;
+  padding: 3px 0 0;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(180deg, #ffd494 0%, #ffb574 52%, #ff9c6a 100%);
+  box-shadow: inset 0 0 0 3px #ffbd80, inset 0 0 0 4.2px #ffe9c0, 0 4px 0 #3a0d30;
+  color: #4b133d;
+  font: inherit;
+  font-size: 17px;
+  font-stretch: 114%;
+  font-weight: var(--jz-weight-black);
+}
+.pair-tile button:active {
+  transform: translateY(2px);
+}
+.pair-tile button:focus-visible {
+  outline: 2px solid var(--jz-white);
+  outline-offset: 2px;
+}
+/* The arrival: the card lifts off the table, turned a little, and grows into the tile. */
+.pair-tile-card {
+  position: absolute;
+  top: 58px;
+  left: 0;
+  display: none;
+  box-sizing: border-box;
+  width: 137px;
+  height: 186px;
+  place-items: center;
+  border-width: 2.5px;
+  border-radius: 14px;
+}
+.pair-tile-card::before {
+  inset: 2px;
+  border-width: 1px;
+  border-radius: 11px;
+}
+.pair-tile-card .pair-tile-medal {
+  width: 80px;
+  height: 90px;
+}
+.pair-tile[data-arriving] .pair-tile-card {
+  display: grid;
+  animation: pair-card-lift 860ms cubic-bezier(0.35, 0, 0.3, 1) both;
+}
+.pair-tile[data-arriving] .pair-tile-body {
+  opacity: 0;
+}
+.pair-tile:not([data-arriving], [data-still]) .pair-tile-body {
+  animation: pair-tile-stand 260ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes pair-card-lift {
+  0% { opacity: 0; transform: translate(-34px, 40px) rotate(-3deg) scale(0.66); }
+  18% { opacity: 1; }
+  50% { transform: translate(-30px, -4px) rotate(-13deg); }
+  64% { transform: translate(-30px, -4px) rotate(-13deg); }
+  100% { opacity: 1; transform: translate(62px, 2px) rotate(0deg) scale(1.72, 1.55); }
+}
+@keyframes pair-tile-stand {
+  0% { transform: scale(0.96); }
+  100% { transform: none; }
+}

@@ -38,6 +38,11 @@ pass module.
   Joe starts the test season or sets Season 1's dates, a tester sees "The pass is coming".
 - Test purchases are testers only, always (checked by the server and again by the database).
 
+- **Claiming after a season** (26 Dec 2026): a season's unclaimed rewards stay claimable for its 14 days even when the
+  next season has begun; the pass page lists them. A claim names its season, so a late tap never claims the new season's.
+- **A claim is recorded before it is paid**, in one transaction: a second tap pays nothing, even if the reward was since
+  taken back. The Joules shown after a ranked match are the ones the pass really credited.
+
 ## Seasons (Joe's functions; the app never writes a season)
 
 In the `pass` schema, unreachable from the app and the API. Every change writes a `pass.admin_log` line (who, what,
@@ -127,7 +132,7 @@ game brought back pays again (nothing was written for it).
 
 ## The two tracks (`economy-design.md`, level by level; `rewards.ts`)
 
-- Free: 30 rewards, every second level. Premium: 60 rewards, every level. Items are catalogue.json's pass items at
+- Free: 32 rewards, every second level and levels 29 and 59 (Relay at 30 and Veil at 60 moved those two rewards down one, 27 December 2026). Premium: 60 rewards, every level. Items are catalogue.json's pass items at
   their levels (pass-check proves both tracks against the doc's tables and the catalogue).
 - Rewards are paid through A1's functions under the claim's own key (`pass:<season>:<epoch>:<track>:<level>`): items
   by `grantItem` (how `pass`), coins by `creditCoins` (reason `pass_reward`), streak freezes and tournament tickets by

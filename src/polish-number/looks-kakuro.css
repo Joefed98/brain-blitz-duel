@@ -1,0 +1,133 @@
+/* Kakuro's signed look (December 2026): loaded by src/components/puzzles/number/kakuroLook.tsx, so only with Kakuro. */
+[data-puzzle-play]:has([data-kakuro-stage]) { --nl-foot: #042a29; }
+.nkk-felt { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#277d6e, #206b60 24%, #145b51 50%, #0a3d38 80%, #052f2d); }
+/* Round a square board: the clue blocks' own slanted lines, faint, over the whole green. */
+.nkk-felt[data-open]::before {
+  content: ""; position: absolute; inset: 0; background-size: 76px 76px; background-position: 50% 8px;
+  background-image: linear-gradient(to top right, transparent calc(50% - 1px), rgb(4 42 38 / 0.34) calc(50% - 1px) 50%, rgb(150 235 205 / 0.13) 50% calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(rgb(4 42 38 / 0.3) 1.5px, transparent 1.5px), linear-gradient(90deg, rgb(4 42 38 / 0.3) 1.5px, transparent 1.5px);
+}
+
+/* The board. */
+.nkk-board {
+  position: relative; display: grid; box-sizing: border-box; gap: 2px; padding: 4px; border: 0; border-radius: 9px; container-type: inline-size; user-select: none; -webkit-user-select: none;
+  background: #092c24; box-shadow: 0 2px 4px rgb(2 22 19 / 0.6), inset 0 0 0 1px #07241d; font-family: var(--jz-font); font-variant-numeric: tabular-nums;
+  --cw: calc(100cqw / var(--n));
+}
+.nkk-block { position: relative; isolation: isolate; min-width: 0; min-height: 0; }
+/* What is drawn stands a little short of its square, on the board's dark edge. */
+.nkk-block::before { content: ""; position: absolute; z-index: -1; inset: 0 0 2.5px; border-radius: 3px; background: #365a4c; box-shadow: inset 0 2px 0 rgb(200 230 215 / 0.24), 0 1.5px 0 #14392d; }
+.nkk-clue::before {
+  background: linear-gradient(to top right, transparent calc(50% - 1.4px), #174730 calc(50% - 0.9px) calc(50% + 0.2px), #5f9f80 calc(50% + 0.4px) calc(50% + 1px), transparent calc(50% + 1.6px)), #297d57;
+  box-shadow: inset 0 2px 0 rgb(200 245 220 / 0.3), 0 1.5px 0 #13412d;
+}
+.nkk-clue[role="button"] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.nkk-sum { position: absolute; left: 69%; top: 24%; translate: -50% -50%; font-size: max(12px, calc(var(--cw) * 0.355)); line-height: 1; font-weight: 800; color: #fffbea; }
+.nkk-sum.nkk-down { left: 29%; top: 76%; }
+.nkk-sum[data-state="lit"] { color: #62ffb8; text-shadow: 0 0 5px rgb(98 255 184 / 0.7); }
+.nkk-sum[data-state="bad"] { color: #ffb0a0; }
+.nkk-sum[data-tapped] { color: #ffd65e; text-shadow: 0 0 7px rgb(255 214 94 / 0.6); }
+.nkk-cell { position: relative; display: block; min-width: 0; min-height: 0; padding: 0; margin: 0; border: 0; border-radius: 4px; background: none; font: inherit; color: #14302a; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.nkk-cell:disabled { opacity: 1; }
+.nkk-tile { position: absolute; inset: 0 0 2.5px; display: grid; place-items: center; border-radius: 4px; background: #faf3cf; box-shadow: inset 0 -2.5px 0 #bab5a0, inset 0 0 0 0.6px rgb(120 118 92 / 0.45); }
+.nkk-cell:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: -2px; z-index: 2; }
+.nkk-cell[data-state="lit"] .nkk-tile { background: #aaedc8; box-shadow: inset 0 -2.5px 0 #6aa58a, inset 0 0 0 0.6px rgb(40 110 80 / 0.45); }
+.nkk-cell[data-state="selected"] .nkk-tile { background: #fcf9df; box-shadow: inset 0 -2.5px 0 #7fbfa2; }
+.nkk-cell[data-state="selected"] .nkk-tile::after { content: ""; position: absolute; inset: 0.8px 0.8px 2.2px; border: 3.6px solid #10d69d; border-radius: 5px; }
+.nkk-cell[data-state="bad"] .nkk-tile { background: #ffd0c4; box-shadow: inset 0 0 0 2px #c8364a; }
+.nkk-board .nkk-tile .nkk-digit { display: block; font-family: var(--jz-font); font-size: calc(var(--cw) * 0.735); line-height: 1; font-weight: 800; color: inherit; margin-top: 1.5px; }
+.nkk-marks { position: absolute; inset: 4px 3px 5px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-family: var(--jz-font); font-size: clamp(11px, calc(var(--cw) * 0.24), 18px); line-height: 1; font-weight: 700; color: #14302a; }
+.nkk-ring { position: absolute; left: 50%; top: 49%; width: 88%; max-height: 90%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #23805a; pointer-events: none; }
+.nkk-cell[data-tone="wrong"] .nkk-tile { background: #ffd0c4; box-shadow: inset 0 0 0 2px #c8364a; color: #a51530; }
+.nkk-cell[data-tone="wrong"] .nkk-digit { text-decoration: line-through; text-decoration-thickness: 2px; }
+.nkk-cell[data-tone="missed"] .nkk-tile { background: #cfe0cc; box-shadow: none; outline: 1.5px dashed #2f7f5c; outline-offset: -3px; color: #2c6a50; }
+
+/* The win: every tile turns gold as it pops off its square and drops back. */
+.nkk-board[data-finish="win"] .nkk-clue::before { filter: brightness(calc(1 + 0.17 * var(--lift))); }
+.nkk-board[data-finish="win"] .nkk-block:not(.nkk-clue)::before { filter: brightness(calc(1 + 0.16 * var(--lift))); }
+.nkk-board[data-finish="win"] .nkk-sum { color: color-mix(in srgb, #fbf97e calc(var(--gold) * 100%), #7dffc4); text-shadow: 0 0 5px color-mix(in srgb, rgb(160 255 120 / 0.55) calc(var(--gold) * 100%), rgb(98 255 184 / 0.6)); }
+.nkk-board[data-finish="win"] .nkk-cell { background: linear-gradient(#1d7a5f, #1d7a5f) 0 0 / 100% calc(100% - 2.5px) no-repeat; }
+.nkk-board[data-finish="win"] .nkk-cell:has([data-up])::before { content: ""; position: absolute; inset: 0 0 1px; border-radius: 4px; background: linear-gradient(#ffb02c, #ffc53e); box-shadow: inset 0 0 0 1.6px #fff28a; }
+.nkk-board[data-finish="win"] .nkk-tile { inset: 1px 1px 5.5px 0.8px; border-radius: 5px; color: color-mix(in srgb, #59310c calc(var(--g) * 100%), #14442f); background: #fffef6; box-shadow: inset 0 0 0 1px #ffffff, 0 2px 0 #d8d2b6, 0 3.6px 0 #a9a58c; }
+.nkk-board[data-finish="win"] .nkk-tile::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: var(--g); background: linear-gradient(166deg, #ffffec 3%, #ffffb4 20%, #ffff94 40%, #ffee70 58%, #ffe05a 68%, #fff684 82%, #ffffb0); box-shadow: inset 0 0 0 1px #fffee0, 0 2px 0 #f9a93a, 0 3.8px 0 #b9661a; }
+.nkk-board[data-finish="win"] .nkk-tile > * { position: relative; }
+.nkk-board[data-finish="win"] .nkk-tile .nkk-digit { font-size: calc(var(--cw) * (0.735 + 0.24 * var(--up, 0))); margin-top: 0; }
+.nkk-board[data-finish="loss"] .nkk-ring { border-width: 2.5px; border-color: #0b946e; box-shadow: 0 0 10px rgb(10 150 112 / 0.95), inset 0 0 8px rgb(10 150 112 / 0.55); }
+.nkk-board[data-finish="win"] .nkk-tile > .nkk-ring { position: absolute; width: 90%; border-width: 1.6px; border-color: #c9731f; background: radial-gradient(rgb(255 166 60 / 0.75), rgb(255 180 80 / 0.4)); box-shadow: 0 0 9px rgb(255 160 60 / 0.6); z-index: 0; }
+.nkk-board[data-finish="win"] .nkk-tile > .nkk-digit { z-index: 1; }
+/* Up, it stands shorter, tilted, on two gold edges. */
+.nkk-board[data-finish="win"] .nkk-tile[data-up] { z-index: 3; bottom: calc(5.5px + 19% * var(--up)); }
+.nkk-board[data-finish="win"] .nkk-tile[data-up]::before { box-shadow: inset 0 0 0 1.4px #fffee0, 0 4.5px 0 #f9a636, 0 8.5px 0 #b9651c, 0 11px 9px rgb(70 36 0 / 0.35); }
+.nkk-board[data-finish="win"] .nkk-tile[data-up] .nkk-digit { font-weight: 900; text-shadow: 0 1.5px 0 #e07c1a, 0 3px 0 #e07c1a, 0 4.4px 0 #d9741a; }
+.nkk-sparks { position: absolute; z-index: 3; overflow: visible; pointer-events: none; }
+
+/* The loss: filled runs stay lit, the gaps go grey. */
+.nkk-board[data-finish="loss"] .nkk-cell[data-state="done"] .nkk-tile { background: #a4f8d0; box-shadow: inset 0 -2px 0 #c2b2a0; }
+.nkk-board[data-finish="loss"] .nkk-cell[data-state="gap"] .nkk-tile { background: color-mix(in srgb, #3a3a3b calc(var(--grey) * 100%), #faf3cf); box-shadow: inset 0 0 0 0.6px rgb(0 0 0 / 0.4); }
+.nkk-open { position: absolute; left: 6px; right: 6px; bottom: 4px; height: 4px; background: #17b48e; box-shadow: 0 -0.8px 0 #8ff0d0; }
+.nkk-open[data-down] { left: 4px; right: auto; top: 5px; bottom: 8px; width: 4px; height: auto; box-shadow: -0.8px 0 0 #8ff0d0; }
+.nkk-dusk { position: absolute; z-index: 3; left: 0; right: 0; top: 0; pointer-events: none; background: linear-gradient(122deg, rgb(120 255 215 / 0.08), transparent 32%, rgb(0 0 0 / 0.38) 58%, rgb(0 4 8 / 0.42)); }
+/* Three shafts of the light that leaves. */
+.nkk-beam { position: absolute; z-index: 6; inset: 0 -20%; pointer-events: none; background: linear-gradient(90deg, transparent 6%, rgb(100 245 205 / 0.26) 22%, rgb(110 250 212 / 0.42) 40%, rgb(110 250 212 / 0.14) 43%, transparent 46%, rgb(130 255 225 / 0.26) 50%, transparent 53%); }
+.nkk-pad-off { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; pointer-events: none; background: linear-gradient(rgb(5 9 17 / 0.9), rgb(4 6 14 / 0.94)); }
+
+/* The keys. */
+.nkk-pad { position: absolute; z-index: 2; left: 50%; translate: -50% 0; display: grid; grid-template: 56px 56px / repeat(6, minmax(0, 1fr)); gap: 10px 6px; }
+.nkk-key { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; margin: 0; border: 0; border-radius: 11px; background: linear-gradient(#21806f, #186759 50%, #104f49); box-shadow: 0 3px 0 #041f20, inset 0 0 0 0.5px rgb(120 220 190 / 0.12); font: 800 26px/1 var(--jz-font); font-variant-numeric: tabular-nums; color: #fffffc; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* The light on a key's top edge, between its corners. */
+.nkk-key::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, rgb(170 240 215 / 0.42) 3px calc(100% - 3px), transparent); pointer-events: none; }
+.nkk-key:active:not(:disabled) { translate: 0 2px; box-shadow: 0 1px 0 #041f20, inset 0 0 0 0.5px rgb(120 220 190 / 0.12); }
+.nkk-key:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 1px; }
+.kakuro-pad > .nkk-wide { grid-column: span 2; border: 0 !important; color: #fffef6 !important; background-color: #186759 !important; box-shadow: 0 3px 0 #041f20, inset 0 0 0 0.5px rgb(120 220 190 / 0.12) !important; }
+.kakuro-pencil.nkk-key[aria-pressed="true"] { background: linear-gradient(#c9ffe4, #8ff0c4); box-shadow: 0 3px 0 #041f20, inset 0 0 0 2px #fffef6; color: #0b4238; }
+.nkk-loop { position: absolute; left: 50%; top: 50%; width: 43.5px; height: 43.5px; translate: -50% -50%; border-radius: 50%; border: 1.5px solid #f8dc7c; pointer-events: none; }
+.nkk-key em { position: absolute; right: 3px; top: 2.5px; min-width: 19px; height: 19px; border-radius: 10px; display: grid; place-items: center; font-style: normal; font-size: 13px; line-height: 19px; font-weight: 800; color: #15291f; background: #ffcb44; }
+.nkk-key[data-supply="used"] { background: #446962; color: #a9c0b8; }
+.nkk-key[data-supply="none"] { background: #08201f; color: #9db4ad; box-shadow: 0 3px 0 #041f20, inset 0 1.5px 0 rgb(170 220 205 / 0.16); }
+.nkk-key:is([data-supply="used"], [data-supply="none"]) .nkk-loop { border-color: #a5bfb6; }
+.nkk-key:is([data-supply="used"], [data-supply="none"]) em { background: #cfdcd6; }
+.nkk-key[data-supply="none"] .nkk-loop::after { content: ""; position: absolute; left: 50%; top: 50%; width: 112%; height: 3px; border-radius: 2px; background: #dbe6e1; transform: translate(-50%, -50%) rotate(45deg); }
+.nkk-key[aria-pressed="true"][data-supply="used"] { box-shadow: 0 3px 0 #041f20, inset 0 0 0 2px #f6d072; }
+
+/* A tapped clue's digit sets, over the edge of the board that is farther from it. */
+.nkk-sets { position: absolute; z-index: 5; left: 8px; right: 8px; display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 10px; border-radius: 10px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; background: rgb(6 34 30 / 0.95); box-shadow: 0 3px 10px rgb(0 18 16 / 0.6), inset 0 0 0 1.5px #2f8a68; font: 800 17px/1 var(--jz-font); color: #fffbea; }
+.nkk-sets::before, .nkk-sets::after { content: ""; margin: auto; }
+.nkk-sets span { flex: none; padding: 7px 10px; border-radius: 7px; background: #1a5a4a; white-space: nowrap; letter-spacing: 0.02em; }
+.nkk-sets span[data-out] { opacity: 0.55; text-decoration: line-through; background: #123a33; }
+
+/* ---- The box: a clue block and its gold tiles ---- */
+.nkb { position: relative; width: 297px; display: flex; flex-direction: column; align-items: center; font-family: var(--jz-font); font-variant-numeric: tabular-nums; }
+.nkb-total { position: relative; width: 256px; height: 93px; border-radius: 4px; box-shadow: 0 2px 0 #06332a, 0 8px 16px rgb(2 20 14 / 0.55), inset 0 1.5px 0 #5cc496; background: repeating-linear-gradient(rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px), linear-gradient(166deg, #37a072, #1a7558 45%, #075445 74%, #03453c); }
+.nkb-total::before { content: ""; position: absolute; left: 25px; top: 0; width: 95px; height: 93px; background: linear-gradient(to top right, transparent calc(50% - 1.6px), #0a2f22 calc(50% - 1.6px) calc(50% + 0.4px), #7fd0a8 calc(50% + 0.4px) calc(50% + 1.4px), transparent calc(50% + 1.4px)); }
+.nkb-total span { position: absolute; left: 28px; bottom: 9.5px; font-size: 17.5px; line-height: 20px; font-weight: 800; color: #fdf79c; }
+.nkb-total b { position: absolute; left: 100px; right: 16px; top: 14px; height: 56px; display: grid; place-items: center; font-size: 56px; line-height: 1; font-weight: 900; color: #fdf79c; text-shadow: 0 1px 2px rgb(3 50 38 / 0.7); }
+.nkb-total b[data-long] { font-size: 23px; }
+.nkb ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; width: 295px; margin: 2px 0 0; padding: 0; list-style: none; }
+.nkb li { position: relative; flex: 1 1 0; min-width: 0; height: 90px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 9px 0 5px; border-radius: 5px; border: 0; background: linear-gradient(#fffff0, #fffbb8 22%, #ffe57a 42%, #ffc745 60%, #ffdc72 78%, #fff3b0) 0 0 / 100% calc(100% - 5px) no-repeat, #a2560f; box-shadow: inset 0 -5px 0 rgb(162 86 15 / 0.99), 0 0 0 2px #0c4032, 0 7px 12px rgb(2 20 14 / 0.5); color: #4d2407; }
+.nkb li::before { content: ""; position: absolute; inset: 0 0 5px; border-radius: 5px; box-shadow: inset 0 0 0 1.4px #fffbd4; }
+.nkb ul[data-count="4"] li { flex: 0 0 147px; height: 62px; }
+.nkb li b { min-height: 35px; font-size: 35px; line-height: 35px; font-weight: 900; }
+.nkb ul[data-count="4"] li b { min-height: 26px; font-size: 26px; line-height: 26px; }
+.nkb li b[data-words] { font-size: 21px; white-space: nowrap; }
+.nkb li em { font-style: normal; font-size: 14px; line-height: 16px; font-weight: 800; white-space: nowrap; }
+.nkb p { width: 274px; height: 44px; margin: 3px 0 0; display: grid; place-items: center; border-radius: 4px; background: linear-gradient(#2f9068, #1f7255 50%, #145646); box-shadow: 0 5px 10px rgb(2 20 14 / 0.45), inset 0 1.5px 0 #4fae86; font-size: 15px; line-height: 20px; font-weight: 800; color: #fbf6a8; white-space: nowrap; }
+.nkb button { position: relative; width: 184px; height: 52px; margin-top: 1px; border: 0; border-radius: 8px; background: repeating-linear-gradient(rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px), linear-gradient(#2dae9c, #137469 45%, #055049 78%, #033f3b); box-shadow: 0 2px 0 #052d2b, 0 6px 12px rgb(2 20 14 / 0.5), inset 0 1.5px 0 #6fe0c8; font: 800 18px/1 var(--jz-font); color: #fffef6; }
+.nkb button:active { translate: 0 1px; }
+.nkb button:focus-visible { outline: 3px solid var(--jz-focus-ring); outline-offset: 2px; }
+.nkb-total { animation: nkb-lift 520ms cubic-bezier(0.25, 1.35, 0.5, 1) both; }
+.nkb li { animation: nkb-snap 560ms calc(120ms + var(--i) * 70ms) cubic-bezier(0.25, 1.3, 0.5, 1) both; }
+.nkb li:nth-child(odd) { --x: -30px; }
+.nkb li:nth-child(even) { --x: 24px; }
+.nkb p { animation: nkb-rise 520ms 200ms cubic-bezier(0.25, 1.2, 0.5, 1) both; }
+.nkb button { animation: nkb-rise 520ms 260ms cubic-bezier(0.25, 1.2, 0.5, 1) both; }
+@keyframes nkb-lift { from { transform: translateY(-40px) scale(0.86); opacity: 0; } }
+@keyframes nkb-snap { from { transform: translate(var(--x, 0), 46px) rotate(-3deg); opacity: 0; } }
+@keyframes nkb-rise { from { transform: translateY(66px); opacity: 0; } }
+.nkb[data-still] :is(.nkb-total, li, p, button) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .nkb :is(.nkb-total, li, p, button), .nkk-cell .nkk-tile { animation: none !important; } }
+/* The phone's Increase Contrast: the words on it read at 4.5:1 or better. */
+:root[data-contrast="more"] .nkk-board .nkk-sum[data-state="lit"],
+:root[data-contrast="more"] .nkk-board[data-finish="win"] .nkk-sum {
+  color: #ffffff; /* design-lint-ignore: game art */
+  text-decoration: underline;
+  text-shadow: 0 0 3px #06281a, 0 0 3px #06281a; /* design-lint-ignore: game art */
+}

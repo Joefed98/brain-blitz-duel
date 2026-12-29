@@ -5,7 +5,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { drawSliceArt, drawSliceKitchenExample } from "@/lib/arcade/slice.renderer";
 import { sliceSounds } from "@/lib/fx/gameSounds";
 import { sliceExtraSounds } from "@/lib/arcade/e5Sounds";
@@ -136,7 +136,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!sliceGame.isOver(state.current) && !lockedRef.current) {

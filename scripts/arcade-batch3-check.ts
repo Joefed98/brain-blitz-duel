@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { legacyDigest } from "./arcade-batch3-legacy";
 import { playBreaker, playBurst, playWavefront } from "./arcade-batch3-bots";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { puzzleDef } from "../src/lib/duel/registry";
 import { WAVEFRONT_TIME_MS } from "../src/lib/duel/types";
@@ -100,6 +100,7 @@ import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
 import { SWING_V4_BANK } from "../src/lib/duel/swingBankV4.server";
 import { generateBreaker, generateBurst, generateSwing, generateWavefront, pinPreRetro } from "../src/lib/duel/arcade.server";
 import { playRevOf } from "./scoring-targets-revs";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal the overhaul's stamps
 // (Breaker brkRev 12, Rally rallyRev 13, Meteor snakeRev 13…); this check was written for the deal before it, so it pins
@@ -133,7 +134,8 @@ section("legacy identity");
 // The phone notes (27 Oct 2026) moved Breaker on to brkRev 10 (expansion-e3-check section 5).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
 // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
-ok(playRevOf("wavefront", generateWavefront().wavRev) === WAV_REV_TUNEC + 6 && playRevOf("breaker", generateBreaker().brkRev) === BRK_REV_TUNEF + 5 && playRevOf("burst", generateBurst().burstRev) === BURST_REV_BAND + 7 && playRevOf("swing", generateSwing().swingRev) === SWING_REV_TUNEC + 12, "new rounds are stamped with the score-band revisions (the batch-3 rules plus the Oct 2026 bands; Tuning A then Tuning C for Wavefront and Grappler, Wavefront's wavRev 11, Fission's burstRev 9 and Breaker's brkRev 10 after the phone notes, Tuning F's spread stars, taller worlds batch 3's taller cavern, the 200 expansion's swingRev 13 and the assault course's swingRev 14, the swinging course's swingRev 15 its dark ledge runs' swingRev 16 and its sliding hooks' swingRev 17 and the bigger hero's swingRev 18, then D5's ladder's swingRev 19, for Grappler, swing-x200-check, swing-assault-check, swing-rework-check, swing-dark-check and swing-slide-check; Breaker brkRev 4 adds Tuning B's 3.5 s Fireball, brkRev 5 Tuning F's 2.5 s one, arcade-tuning-f-check)");
+// Changed 24 Dec 2026 (Joe's standing rule): rooms deal swingRev 22, the race with the bigger Captain (swing-race-check, action-hero-check).
+ok(playRevOf("wavefront", generateWavefront().wavRev) === WAV_REV_TUNEC + 6 && playRevOf("breaker", generateBreaker().brkRev) === BRK_REV_TUNEF + 5 && playRevOf("burst", generateBurst().burstRev) === BURST_REV_BAND + 7 && playRevOf("swing", generateSwing().swingRev) === SWING_REV_TUNEC + 15, "new rounds are stamped with the score-band revisions (the batch-3 rules plus the Oct 2026 bands; Tuning A then Tuning C for Wavefront and Grappler, Wavefront's wavRev 11, Fission's burstRev 9 and Breaker's brkRev 10 after the phone notes, Tuning F's spread stars, taller worlds batch 3's taller cavern, the 200 expansion's swingRev 13 and the assault course's swingRev 14, the swinging course's swingRev 15 its dark ledge runs' swingRev 16 and its sliding hooks' swingRev 17 and the bigger hero's swingRev 18, then D5's ladder's swingRev 19 and the race's swingRev 22, for Grappler, swing-x200-check, swing-assault-check, swing-rework-check, swing-dark-check and swing-slide-check; Breaker brkRev 4 adds Tuning B's 3.5 s Fireball, brkRev 5 Tuning F's 2.5 s one, arcade-tuning-f-check)");
 
 /* ================================ 2a. Wavefront ================================ */
 if (want("wavefront")) {
@@ -229,11 +231,14 @@ if (want("wavefront")) {
   const reveal = buildArcadeReveal("wavefront", { wavRev: 2, wavesCleared: 5, shapesDown: 150, armourHits: 40, saucers: 2, lives: 3, bossHits: WAV_BOSS_HP, bossKilled: 1 }, 150);
   ok(reveal?.tiles[0]?.value === "Destroyed" && reveal.outcome === "finish", "reveal: boss destroyed is a finish");
   const text = JSON.stringify(PUZZLE_INSTRUCTIONS.wavefront) + INTRO_SCORE.wavefront;
-  ok(!/block/i.test(text) && /armoured ship/.test(text), "Wavefront text says armoured ships, never blocks");
-  ok(/90 s/.test(PUZZLE_INSTRUCTIONS.wavefront.goal), "the intro says 90 seconds");
+  // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19's help names the armour as "a plate that takes one more hit"; before: /armoured ship/.
+  ok(!/block/i.test(text) && /armour/.test(text) && /plate that takes one more hit/.test(text), "Wavefront text says what armour is, never blocks");
+  // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19 says it with the ways a run ends; before: in the goal line.
+  ok(/90 seconds are up/.test(text), "the help says 90 seconds");
   // Tuning C (wavRev 5) times the kill: up to 10, sooner scores more.
   // The 200 expansion (wavRev 10) words it as one clause of the intro score: "… a fast boss kill; …".
-  ok(/Destroy the boss fast for up to 10 more|a fast boss kill/.test(INTRO_SCORE.wavefront), "intro: destroying the boss fast scores more (Tuning C)");
+  // Changed 24 Dec 2026 (Joe's standing rule): wavRev 19's line gives the mothership and the speed their own points; before: /Destroy the boss fast for up to 10 more|a fast boss kill/.
+  ok(/mothership 20, speed 10/.test(INTRO_SCORE.wavefront), "intro: destroying the mothership, and fast, scores more");
 }
 
 /* ================================ 2b. Breaker ================================ */
@@ -297,7 +302,8 @@ if (want("breaker")) {
   ok(best === 150, `150 is reachable on brkRev 2 through the server replay (best ${best})`);
   ok(game.score({ ...game.init(1), bricks: game.init(1).bricks.map((_, i) => (i === 0 ? 1 : 0)) }) === 128 && !INTRO_SCORE.breaker.includes("otherwise up to"), "stored rounds keep the 128 partial maximum; the band intro states none");
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.breaker);
-  ok(/×3/.test(help) && /shots/.test(help) && !/×5 balls/.test(help), "help names ×3 shots, not ×5 balls");
+  // Changed 24 Dec 2026 (Joe's standing rule): brkRev 16's multi-balls are the Double Ball and the Triple Ball; before: "×3" and "shots".
+  ok(/Triple Ball \(up to 3 balls\)/.test(help) && !/×5 balls/.test(help) && !/5 balls/.test(help), "help names a Triple Ball of up to 3 balls, not ×5 balls");
 }
 
 /* ================================ 2c. Fission ================================ */
@@ -350,7 +356,8 @@ if (want("burst")) {
   ok(best === 150, `150 is reachable on burstRev 2 through the server replay (best ${best})`);
   // The arcade scoring standard (burstRev 10, 29 Oct 2026): the intro states the parts in place of "10 more for the 90 s" (burst-standard-check).
   // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence (no internal figures).
-  ok(/atoms/.test(INTRO_SCORE.burst) && /fast wave clears and golden atoms/.test(INTRO_SCORE.burst) && /lives cost/.test(INTRO_SCORE.burst), "intro: atoms, lives and the burstRev 10 parts (score bands, then the standard)");
+  // Changed 24 Dec 2026 (Joe's standing rule): burstRev 18 scores the five waves, clear speed and accuracy, and a touch costs no points; before: atoms, golden atoms, "lives cost".
+  ok(/five waves/.test(INTRO_SCORE.burst) && /clear speed adds 30/.test(INTRO_SCORE.burst) && /accuracy 20/.test(INTRO_SCORE.burst) && /A touch costs a life, never points/.test(PUZZLE_INSTRUCTIONS.burst.how.map((h) => h.action).join(" ")), "intro: the five waves, clear speed and accuracy, and the help says a touch costs no points");
 }
 
 /* ================================ 2d. Grappler ================================ */
@@ -407,7 +414,7 @@ if (want("swing")) {
   // The intro is the dealt revision's: since the swinging course (swingRev 15) it states the three parts (swing-rework-check).
   // swingRev 17 (3 Nov 2026, the sliding hooks; swing-slide-check): gates and the streak in place of gems and stars.
   // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence.
-  ok(/pars, gates and clean-swing streaks/.test(INTRO_SCORE.swing) && !INTRO_SCORE.swing.includes("otherwise"), "intro states the course and features (the swinging course's sliding hooks) and no partial cap (score bands)");
+  ok(/pars, gates and clean-swing streaks/.test(SWING_V20_HELP.intro) && !SWING_V20_HELP.intro.includes("otherwise"), "intro states the course and features (the swinging course's sliding hooks) and no partial cap (score bands)");
   // The bank: every entry has 10 stars; sampled entries reach 150 through the server replay.
   ok(SWING_V4_BANK.length >= 200 && SWING_V4_BANK.every((e) => e.stars === SWING_STARS), `${SWING_V4_BANK.length} banked courses, each proved with all 10 stars`);
   let reached = 0;
@@ -427,10 +434,10 @@ if (want("swing")) {
     if (replay.score === 150 && swingMetres(replay.state) >= 500) reached++;
   }
   ok(reached > 0, `150 is reachable on swingRev 4 through the server replay (${reached} of 3 sampled bank courses)`);
-  const text = JSON.stringify(PUZZLE_INSTRUCTIONS.swing) + INTRO_SCORE.swing + readFileSync(new URL("../src/puzzles/swing.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/components/duel/IntroDemo.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/lib/arcade/reveal.ts", import.meta.url), "utf8");
+  const text = JSON.stringify(SWING_V20_HELP) + SWING_V20_HELP.intro + readFileSync(new URL("../src/puzzles/swing.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/components/duel/IntroDemo.tsx", import.meta.url), "utf8") + readFileSync(new URL("../src/lib/arcade/reveal.ts", import.meta.url), "utf8");
   ok(!/dragons near the end/i.test(text), "no 'Watch out for dragons near the end' anywhere (intro, HOW, demo, help, reveal)");
   // The chaser is a pterodactyl in the jungle canopy since 3 Nov 2026 (swingRev 17's look; the same chase).
-  ok(/pterodactyl swoops in behind you/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.swing)), "the intro describes the chaser (the chasing dragon, a pterodactyl in the jungle)");
+  ok(/pterodactyl swoops in behind you/i.test(JSON.stringify(SWING_V20_HELP)), "the intro describes the chaser (the chasing dragon, a pterodactyl in the jungle)");
 }
 
 /* ============================ 3. Intro text rules ============================ */
@@ -440,8 +447,12 @@ for (const type of (["wavefront", "swing", "breaker", "burst"] as const).filter(
   const intro = help.how.filter((line) => !line.helpOnly);
   ok(intro.length <= 3, `${type}: intro HOW has at most three lines (${intro.length})`);
   // One phone line each at 375 px, as batch 2 measured in Chromium (READY visible at 375×667).
-  for (const line of intro) ok(`${line.action} ${line.detail}`.length <= 46, `${type}: intro HOW line fits one line: ${line.action} ${line.detail}`);
-  ok(help.goal.length <= 34, `${type}: intro GOAL fits one line: ${help.goal}`);
+  // Changed 24 Dec 2026 (Joe's standing rule): the intro shows one short HOW line and the short goal (PuzzleInstructions.tsx), so those are measured at the same limits; before: every help HOW line <= 46 and help.goal <= 34.
+  const first = intro[0]!;
+  const shownHow = INTRO_SHORT[type]?.how ?? `${first.action} ${first.detail}`;
+  const shownGoal = INTRO_SHORT[type]?.goal ?? help.goal;
+  ok(shownHow.length > 0 && shownHow.length <= 46, `${type}: intro HOW line fits one line: ${shownHow}`);
+  ok(shownGoal.length > 0 && shownGoal.length <= 34, `${type}: intro GOAL fits one line: ${shownGoal}`);
   ok(INTRO_SCORE[type].length <= 90, `${type}: intro SCORE within 90 characters (${INTRO_SCORE[type].length})`);
 }
 

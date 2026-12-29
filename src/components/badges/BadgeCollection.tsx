@@ -1,7 +1,8 @@
 /**
- * The Badges page's collection (/badges since the Profile session, phase 2 step 3, 14 Nov 2026; was on Profile). Profile's badge collection (wave 2, train C, session C2): all 54 badges in their six groups, earned ones lit with
+ * The Badges page's collection (/badges since the Profile session, phase 2 step 3, 14 Nov 2026; was on Profile). Profile's badge collection (wave 2, train C, session C2): the badges in their six groups, earned ones lit with
  * their rarity (and the Founding Player's number), locked ones dimmed with their rule and, for a counted badge the
- * server checks, progress ("4 of 7 days"). No hidden badges.
+ * server checks, progress ("4 of 7 days"). A badge nobody could earn today is
+ * left out until it can be (shownBadges.ts, Joe, 25 Dec 2026).
  * Accounts only, once the server has answered (a guest has no badges; nothing is drawn until there is data).
  */
 import { FitText } from "@/components/app/FitText";
@@ -9,16 +10,19 @@ import {
   BADGE_GROUP_LABEL,
   BADGE_GROUPS,
   BADGE_RARITY_LABEL,
-  BADGES,
   badgeArtUrl,
   badgeHowLine,
   badgeProgressLine,
 } from "@/lib/badges/catalogue";
+import { useShownBadges } from "./shownBadges";
 import { useMyBadges } from "@/lib/badges/badgesApi";
 import { SectionHeader } from "@/design/components";
 
+const NONE: readonly { slug: string }[] = [];
+
 export function BadgeCollection() {
   const { live, badges } = useMyBadges();
+  const all = useShownBadges(badges?.account ? badges.earned : NONE);
   if (!live || !badges?.account) return null;
   const earned = new Map(badges.earned.map((b) => [b.slug, b]));
   return (
@@ -28,21 +32,21 @@ export function BadgeCollection() {
         right={
           <>
             <span className="jz-meta-line" data-badge-count>
-              {earned.size} of {BADGES.length}
+              {all.filter((b) => earned.has(b.slug)).length} of {all.length}
             </span>
           </>
         }
       />
-      {BADGE_GROUPS.map((group) => (
+      {BADGE_GROUPS.filter((group) => all.some((b) => b.group === group)).map((group) => (
         <div key={group} className="bd-group" data-badge-group={group}>
           <h3 className="bd-group-title">
             <FitText>{BADGE_GROUP_LABEL[group]}</FitText>
             <span className="bd-group-count">
-              {BADGES.filter((b) => b.group === group && earned.has(b.slug)).length} of {BADGES.filter((b) => b.group === group).length}
+              {all.filter((b) => b.group === group && earned.has(b.slug)).length} of {all.filter((b) => b.group === group).length}
             </span>
           </h3>
           <ul className="bd-grid">
-            {BADGES.filter((b) => b.group === group).map((b) => {
+            {all.filter((b) => b.group === group).map((b) => {
               const mine = earned.get(b.slug);
               return (
                 <li key={b.slug} className="bd-tile" data-badge={b.slug} data-locked={mine ? undefined : ""} data-status={b.status}>

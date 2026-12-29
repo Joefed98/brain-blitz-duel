@@ -8,6 +8,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { Button, Input } from "@/design/components";
+import { DialogScrim } from "@/design/motion";
 import { currentUserId, setStoredName } from "@/lib/duel/session";
 import { noticesWanted } from "@/lib/safety/notices";
 import type { SafetyNotices as Notices } from "@/lib/safety/notices";
@@ -128,7 +129,8 @@ export function SafetyNotices() {
     );
 
   return (
-    <div
+    <DialogScrim
+      motion="middle"
       role="alertdialog"
       aria-label={current.kind === "rename" ? "Pick a new name" : current.kind === "banned" ? "Rooms and chat are off" : "A note from Joulz"}
       data-skin="room"
@@ -137,6 +139,6 @@ export function SafetyNotices() {
       style={{ zIndex: 70 }}
     >
       <div className="jz-dialog w-full max-w-sm space-y-4 rounded-2xl border border-border bg-card p-5 text-center">{body}</div>
-    </div>
+    </DialogScrim>
   );
 }

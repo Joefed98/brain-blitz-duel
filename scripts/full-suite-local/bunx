@@ -1,0 +1,16 @@
+#!/bin/sh
+# First on PATH for the checks of a small machine's shard (scripts/full-suite-local.ts), beside npx: `bunx vite build` (the
+# production build that standard-live-check, offline-check and crash-reporting-live-check make) runs with fewer native
+# threads, a smaller heap and memory handed back as it is freed: 3.4 GB at its peak instead of 4.6 GB, in the same time,
+# and the same files (docs/checks/suite-speed-dec24.md). Any other bunx call is the real bunx.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+clean=
+old=$IFS; IFS=:
+for p in $PATH; do [ "$p" = "$here" ] || clean=${clean:+$clean:}$p; done
+IFS=$old
+PATH=$clean; export PATH
+if [ "$1 $2" = "vite build" ] && [ "${JOULZ_GUARD:-off}" = on ]; then
+  export ROLLDOWN_WORKER_THREADS=1 ROLLDOWN_MAX_BLOCKING_THREADS=1 MIMALLOC_PURGE_DELAY=0 MIMALLOC_ALLOW_THP=0 MALLOC_ARENA_MAX=1
+  export NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=${JOULZ_BUILD_HEAP_MB:-1536}"
+fi
+exec bunx "$@"

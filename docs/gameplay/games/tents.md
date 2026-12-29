@@ -18,7 +18,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · **Placement** — Each tent must pair with its own tree immediately above, below, left or right. Every tree gets exactly one tent. No two tents can touch, even diagonally. A tree square cannot hold a tent.
 
-**Agreed** · **Clues** — Keep the field, pine trees, canvas tents and wooden signposts. Each visible sign gives the required number of tents in that row or column and turns gold when met. A question mark hides a count for the player to deduce.
+**Agreed** · **Clues** — Keep the field, pine and round trees, canvas tents and wooden count plaques along the top and left edges. Each visible plaque gives the required number of tents in that row or column and turns dull gold when met. A question mark hides a count for the player to deduce.
 
 ## Cut
 
@@ -40,7 +40,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Tap or click an available square to pitch a tent, tap again for grass and a third time to clear it. Grass is a player note. A tent without an adjacent tree gets a red ring.
+**Agreed** · Tap or click an available square to pitch a tent, tap again for grass and a third time to clear it. Grass is a player note. A tent without an adjacent tree, or touching another tent, gets a red ring.
 
 ## Levels
 
@@ -56,7 +56,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | Status | Component | Maximum | Rule |
 |---|---|---:|---|
 | **Agreed** | Completion | 150 | Meet every rule before time expires. |
-| **Agreed** | Speed | 30 | Full credit within **Trial** 45 seconds under the gallery plan. Validate across levels. |
+| **Agreed** | Speed | 30 | Full credit within **Trial** 45 seconds on Easy and Normal, 69 on Hard and 85 on Expert. |
 | **Agreed** | Clean camp | 20 | Deduct 5 per distinct wrong tent square used during the round, down to zero. Cycling a tent to grass on the very next tap is free. |
 | **Agreed** | **Total** | **200** | Solve within the full speed target without a chargeable wrong placement. |
 

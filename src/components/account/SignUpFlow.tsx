@@ -4,7 +4,7 @@
  *
  *   S2 Sign in ─ email ─▶ S3 email ─ Send ─▶ requestSignInEmailFn (never creates a user)
  *      ├ an account exists: the guest-progress warning when this phone has some (Cancel / Continue) ─▶ S3b inbox
- *      └ no account: a new player ─▶ S4 username and colour ─▶ S5 birthday ─▶ startSignUpFn (the age gate: under 13
+ *      └ no account: a new player ─▶ S4 username and colour ─▶ S5 birthday ─▶ startSignUpFn (the age gate: under 18
  *        refused with nothing stored, remembered on the phone) ─▶ requestSignUpEmailFn (links the email to this guest)
  *        ─▶ S3b inbox (link or 6-digit code) ─▶ completeSignUpFn ─▶ S6 welcome
  *
@@ -18,12 +18,14 @@ import { PhoneShell } from "@/components/duel/PhoneShell";
 import { Captain } from "@/design/art";
 import { Button, Icon, Input, Panel, Row } from "@/design/components";
 import { APPLE_SIGN_IN_ENABLED, GOOGLE_SIGN_IN_ENABLED } from "@/config/accountConfig";
-import { refreshAccount, setAccount, type PhoneAccount } from "@/lib/account/accountApi";
+import { keepAccount, NOT_KEPT, refreshAccount, setAccount, type PhoneAccount } from "@/lib/account/accountApi";
 import type { AccountView } from "@/lib/account/account.server";
-import { parseDateOfBirth, UNDER_13_MESSAGE } from "@/lib/account/age";
+import { parseDateOfBirth, UNDER_AGE_MESSAGE } from "@/lib/account/age";
 import { ageRefusalActive, rememberAgeRefusal } from "@/lib/account/ageGate";
 import { regionCountry } from "@/lib/account/country";
 import { clearSignUpDraft, readSignUpDraft, writeSignUpDraft } from "@/lib/account/signUpDraft";
+import { betaValue } from "@/lib/beta/betaValues";
+import { PrivacyScreen } from "@/components/beta/PrivacyScreen";
 import { APP_NAME } from "@/lib/brand";
 import { PLAYER_COLOURS } from "@/lib/duel/playerLook";
 import { rememberedLook } from "@/lib/duel/playerLook";
@@ -53,9 +55,12 @@ export type FlowStep =
   | "inbox"
   | "username"
   | "birthday"
+  /** Refused for age: under 18 since 27 Dec 2026 (the id is from when it was under 13). */
   | "under13"
   | "welcome"
-  | "deleting";
+  | "deleting"
+  /** No player uses the email typed: another one, or a new player (27 Dec 2026). */
+  | "noplayer";
 
 type Mode = "sign-up" | "sign-in";
 
@@ -64,6 +69,8 @@ interface GuestProgressView {
   dailies: number;
   challenges: number;
   practice: number;
+  /** Rounds played on this phone that the server hasn't got yet (E10, 26 Dec 2026). */
+  unsent?: number;
 }
 
 const RESEND_AFTER_S = 60;
@@ -99,6 +106,7 @@ export function stayBehindLines(p: GuestProgressView): string[] {
   if (p.dailies) lines.push(plural(p.dailies, "Daily", "Dailies"));
   if (p.challenges) lines.push(plural(p.challenges, "challenge", "challenges"));
   if (p.practice) lines.push(plural(p.practice, "practice game", "practice games"));
+  if (p.unsent) lines.push(plural(p.unsent, "practice round not saved yet", "practice rounds not saved yet"));
   return lines;
 }
 
@@ -116,6 +124,7 @@ interface FlowFixture {
   progress?: GuestProgressView;
   done?: AccountView;
   welcomeBack?: boolean;
+  keptAccount?: boolean;
 }
 function flowFixture(): FlowFixture {
   return checkOverride<FlowFixture>("__DUELZ_ACCOUNT_FIXTURE__") ?? {};
@@ -133,6 +142,7 @@ export function SignUpFlow({
   onDone: () => void;
 }) {
   const incomplete = account.kind === "incomplete";
+  const contact = betaValue("CONTACT_EMAIL");
   // Leaving the flow forgets where it was (journeys B12).
   const onDone = () => {
     clearSignUpDraft();
@@ -157,6 +167,12 @@ export function SignUpFlow({
   const [done, setDone] = useState<AccountView | null>(fixture.done ?? null);
   const [deletion, setDeletion] = useState<{ purgeAt: string } | null>(null);
   const [welcomeBack, setWelcomeBack] = useState(fixture.welcomeBack ?? false);
+  // A reload on the warning asks again what stays behind.
+  const [checking, setChecking] = useState(saved?.step === "warn");
+  // An account that was set to be deleted and has just been kept.
+  const [keptAccount, setKeptAccount] = useState(fixture.keptAccount ?? false);
+  // The privacy page, opened in place so nothing typed is lost.
+  const [privacy, setPrivacy] = useState(false);
 
   // The brand sounds (Lane D): the sonic logo for a new account's "You’re in", its small chime for signing back in.
   const welcomed = step === "welcome" && !!done;
@@ -184,11 +200,18 @@ export function SignUpFlow({
   useEffect(() => {
     if (saved?.step !== "warn") return;
     void loadProgress().then((shown) => {
-      if (!shown) setStep("inbox");
+      setChecking(false);
+      if (shown === "none") setStep("inbox");
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Back to the email box, to type another. */
+  const otherEmail = () => {
+    setHistory([]);
+    setStep("email");
+    setError(null);
+  };
   const go = (next: FlowStep) => {
     setError(null);
     setHistory((h) => [...h, step]);
@@ -219,14 +242,13 @@ export function SignUpFlow({
       if (sent.ok) {
         // An account already has this email: signing in. Warn first when this phone's guest has progress.
         setMode("sign-in");
-        const shown = await loadProgress();
-        go(shown ? "warn" : "inbox");
+        go((await loadProgress()) === "none" ? "inbox" : "warn");
         return;
       }
       if (sent.reason === "no-account") {
-        // A new player: the name and the birthday first (the age gate comes before any email is sent).
+        // Said before anything new is made: a returning player's mistyped or other email never becomes a second account.
         setMode("sign-up");
-        go(ageRefusalActive() ? "under13" : "username");
+        go(ageRefusalActive() ? "under13" : "noplayer");
         return;
       }
       setError(sent.message);
@@ -237,21 +259,29 @@ export function SignUpFlow({
     }
   };
 
-  const loadProgress = async (): Promise<boolean> => {
+  /** What this guest would leave behind: some of it, none, or not known (never taken for none: the warning says so). */
+  const loadProgress = async (): Promise<"some" | "none" | "unknown"> => {
+    setProgress(null);
     try {
       const { ensureSession } = await import("@/lib/duel/session");
       const id = await ensureSession();
       setGuestId(id);
+      const { unsentRounds } = await import("@/lib/account/unsent");
+      const unsent = await unsentRounds();
       const { guestProgressFn } = await import("@/lib/account/account.functions");
       const res = (await guestProgressFn()) as { ok: true; progress: GuestProgressView; hasProgress: boolean } | { ok: false };
-      if (res.ok && res.hasProgress) {
-        setProgress(res.progress);
-        return true;
+      if (res.ok && (res.hasProgress || unsent > 0)) {
+        setProgress({ ...res.progress, unsent });
+        return "some";
       }
+      if (unsent > 0) {
+        setProgress({ rooms: 0, dailies: 0, challenges: 0, practice: 0, unsent });
+        return "some";
+      }
+      return res.ok ? "none" : "unknown";
     } catch {
-      /* no warning is better than no sign-in */
+      return "unknown";
     }
-    return false;
   };
 
   /* ---------------------------------------------------------------- the sign-up's own steps */
@@ -293,8 +323,7 @@ export function SignUpFlow({
         const again = await sendSignInEmail(email.trim());
         if (!again.ok) return setError(again.message);
         setMode("sign-in");
-        const shown = await loadProgress();
-        go(shown ? "warn" : "inbox");
+        go((await loadProgress()) === "none" ? "inbox" : "warn");
         return;
       }
       setError(sent.message);
@@ -356,7 +385,7 @@ export function SignUpFlow({
         return;
       }
       const { noteSignInFn } = await import("@/lib/account/account.functions");
-      if (guestId && progress) {
+      if (guestId) {
         const { rememberLeftGuest } = await import("@/lib/account/auth");
         rememberLeftGuest(guestId);
       }
@@ -424,6 +453,14 @@ export function SignUpFlow({
 
   /* ---------------------------------------------------------------- screens */
 
+  // Every step that takes something typed says where to read what happens to it.
+  const privacyLink = (
+    <button type="button" className="acct-inline-link acct-privacy" data-open-privacy onClick={() => setPrivacy(true)}>
+      How we use this
+    </button>
+  );
+  if (privacy) return <PrivacyScreen onBack={() => setPrivacy(false)} />;
+
   const page = (body: React.ReactNode, opts: { striped?: boolean; screen: string }) => (
     <PhoneShell bare skin="profile">
       <div className="acct-page" data-account-flow data-account-screen={opts.screen} data-striped={opts.striped ? "" : undefined}>
@@ -439,7 +476,7 @@ export function SignUpFlow({
         <div className="acct-centre">
           <Captain pose="ready" size={96} />
           <h1 className="acct-h1" data-wrap-ok>Sign in to {APP_NAME}</h1>
-          <p className="acct-lede">Keep your games, bests, stars and challenges on every phone.</p>
+          <p className="acct-lede">Your account keeps your games, bests, stars and challenges, on any phone you sign in on.</p>
         </div>
         <div className="acct-grow" />
         <div className="acct-actions">
@@ -458,8 +495,8 @@ export function SignUpFlow({
           </Button>
           {error ? <p className="acct-error" role="alert">{error}</p> : null}
           <p className="acct-small">
-            By continuing you agree to the <a href="/terms" className="acct-inline-link">terms</a>. New or returning, the same
-            buttons work.
+            By continuing you say you’re 18 or over and agree to the <a href="/terms" className="acct-inline-link">terms</a>. Played before? Use the
+            same email as last time.
           </p>
         </div>
       </>,
@@ -478,7 +515,7 @@ export function SignUpFlow({
       <>
         <AccountHead title="Continue with email" onBack={back} />
         <h1 className="acct-h1" data-wrap-ok>What’s your email?</h1>
-        <p className="acct-lede">We’ll send a link and a code to sign in. No password to remember.</p>
+        <p className="acct-lede">We’ll send a link and a code to sign in. No password to remember. Played before? Use the email you signed up with.</p>
         <form
           className="acct-field"
           onSubmit={(e) => {
@@ -505,35 +542,96 @@ export function SignUpFlow({
             }}
           />
           {error ? <p className="acct-error" role="alert">{error}</p> : null}
-          <Button variant="gold" size={52} block type="submit" disabled={busy} data-account-send>
+          <Button variant="gold" size={52} block type="submit" loading={busy} data-account-send>
             {busy ? "Sending" : "Send link"}
           </Button>
+          <p className="acct-small">{privacyLink}</p>
         </form>
       </>,
       { screen: "email" },
     );
 
-  if (step === "warn" && progress)
+  if (step === "noplayer")
+    return page(
+      <>
+        <AccountHead title="Continue with email" onBack={back} />
+        <h1 className="acct-h1" data-wrap-ok>No player uses this email</h1>
+        <p className="acct-lede" data-account-no-player>
+          We looked for <b className="acct-number">{email.trim()}</b>. New here? Make a player with it.
+        </p>
+        <Panel pad>
+          <p className="acct-hint">
+            Played before? Your player is on another email. Search your inboxes for one from Joulz, then use the address it was sent to. {contact ? <>Stuck? Email {contactLink(contact)} with your username.</> : null}
+          </p>
+        </Panel>
+        <div className="acct-grow" />
+        <div className="acct-actions">
+          <Button variant="gold" size={52} block data-account-new-player onClick={() => go("username")}>
+            Make a new player
+          </Button>
+          <Button variant="secondary" size={52} block data-account-other-email onClick={otherEmail}>
+            Try another email
+          </Button>
+        </div>
+      </>,
+      { screen: "noplayer" },
+    );
+
+  if (step === "warn" && checking)
     return page(
       <>
         <AccountHead title="Sign in" onBack={back} />
-        <h1 className="acct-h1" data-wrap-ok>This phone’s guest games stay here</h1>
-        <p className="acct-lede">
-          This phone’s guest progress stays with the guest, not your account:
+        <p className="acct-lede" role="status">Checking this phone’s games</p>
+      </>,
+      { screen: "warn" },
+    );
+
+  if (step === "warn")
+    return page(
+      <>
+        <AccountHead title="Sign in" onBack={back} />
+        <h1 className="acct-h1" data-wrap-ok>{progress ? "This phone’s guest games stay here" : "We couldn’t check this phone’s games"}</h1>
+        <p className="acct-lede" data-account-unchecked={progress ? undefined : ""}>
+          {progress
+            ? "That email already has a player. This phone’s guest progress stays with the guest, not your account:"
+            : "That email already has a player. Anything you’ve played here as a guest stays with the guest, not your account."}
         </p>
-        <Panel>
-          {stayBehindLines(progress).map((line) => (
-            <Row key={line} title={line} />
-          ))}
-        </Panel>
+        {progress ? (
+          <Panel>
+            {stayBehindLines(progress).map((line) => (
+              <Row key={line} title={line} />
+            ))}
+          </Panel>
+        ) : null}
         <p className="acct-hint">Stars and practice bests belong to the account you sign in to, so this guest’s won’t show while you’re signed in.</p>
+        <p className="acct-hint" data-account-guest-back>Nothing is lost: sign out on this phone and you’re the guest again, with all of it. To give these games a player of their own, use an email that has no player yet.</p>
         <div className="acct-grow" />
         <div className="acct-actions">
           <Button variant="gold" size={52} block data-account-warn-continue onClick={() => go("inbox")}>
             Continue
           </Button>
+          {progress ? null : (
+            <Button
+              variant="secondary"
+              size={48}
+              block
+              loading={busy}
+              data-account-warn-retry
+              onClick={async () => {
+                setBusy(true);
+                const shown = await loadProgress();
+                setBusy(false);
+                if (shown === "none") go("inbox");
+              }}
+            >
+              Check again
+            </Button>
+          )}
+          <Button variant="secondary" size={48} block data-account-warn-other onClick={otherEmail}>
+            Use a different email
+          </Button>
           <Button variant="quiet" size={48} block data-account-warn-cancel onClick={onDone}>
-            Cancel
+            Stay a guest
           </Button>
         </div>
       </>,
@@ -554,11 +652,8 @@ export function SignUpFlow({
             const res = mode === "sign-up" ? await sendSignUpEmail(email.trim()) : await sendSignInEmail(email.trim());
             if (!res.ok) setError(res.message);
           }}
-          onDifferent={() => {
-            setHistory([]);
-            setStep("email");
-            setError(null);
-          }}
+          onDifferent={otherEmail}
+          help={mode === "sign-in" && contact ? <>Can’t open this inbox? Codes only go there. Email {contactLink(contact)} with your username.</> : null}
         />
       </>,
       { screen: "inbox" },
@@ -589,7 +684,9 @@ export function SignUpFlow({
         <AccountHead title="Create your player" onBack={back} />
         <StepBar step={2} />
         <h1 className="acct-h1" data-wrap-ok>When’s your birthday?</h1>
-        <p className="acct-lede">It’s never shown to other players.</p>
+        <p className="acct-lede">
+          It’s never shown to other players. {privacyLink}
+        </p>
         <div className="acct-dob">
           <DobSelect id="dob-day" label="Day" value={dob.d} onChange={(d) => setDob((x) => ({ ...x, d }))} options={range(1, 31).map((n) => [String(n), String(n)])} />
           <DobSelect id="dob-month" label="Month" value={dob.m} onChange={(m) => setDob((x) => ({ ...x, m }))} options={MONTHS.map((name, i) => [String(i + 1), name.slice(0, 3)])} />
@@ -601,12 +698,17 @@ export function SignUpFlow({
             options={range(1900, new Date().getFullYear()).reverse().map((n) => [String(n), String(n)])}
           />
         </div>
+        {dateOfBirth ? (
+          <p className="acct-hint" data-account-dob-said>
+            Your birthday: <b>{dayText(`${dateOfBirth}T12:00:00Z`)}</b>
+          </p>
+        ) : null}
         {error ? <p className="acct-error" role="alert">{error}</p> : null}
         <div className="acct-centre">
           <Captain pose="ready" size={64} />
         </div>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block disabled={busy || !dateOfBirth} data-account-dob-continue onClick={() => void submitBirthday()}>
+        <Button variant="gold" size={58} block loading={busy} disabled={!dateOfBirth} data-account-dob-continue onClick={() => void submitBirthday()}>
           {busy ? "Saving" : "Continue"}
         </Button>
       </>,
@@ -616,16 +718,25 @@ export function SignUpFlow({
   if (step === "under13")
     return page(
       <>
-        <AccountHead onBack={onDone} backLabel="Back to playing" />
+        <AccountHead onBack={onDone} backLabel="Back to Joulz" />
         <div className="acct-grow" />
         <div className="acct-centre" data-account-under13>
           <Captain pose="ready" size={110} />
           <h1 className="acct-h1" data-wrap-ok>Thanks for telling us</h1>
-          <p className="acct-lede">{UNDER_13_MESSAGE}</p>
+          <p className="acct-lede">{UNDER_AGE_MESSAGE} No account was made and your birthday wasn’t kept.</p>
+          {contact ? (
+            <p className="acct-hint">
+              Picked the wrong date? Email{" "}
+              <a className="acct-inline-link" href={`mailto:${contact}`}>
+                {contact}
+              </a>
+              .
+            </p>
+          ) : null}
         </div>
         <div className="acct-grow" />
-        <Button variant="gold" size={58} block onClick={onDone}>
-          Keep playing
+        <Button variant="secondary" size={58} block onClick={onDone}>
+          Back
         </Button>
       </>,
       { screen: "under13" },
@@ -640,7 +751,7 @@ export function SignUpFlow({
           <Captain pose="ready" size={96} />
           <h1 className="acct-h1" data-wrap-ok>Your account is set to be deleted</h1>
           <p className="acct-lede">
-            {`${done.username} will be removed on ${dayText(deletion?.purgeAt ?? done.deletion?.purgeAt ?? "")}. Keep it, and nothing is removed.`}
+            {`You’re signed in, but ${done.username} will still be deleted on ${dayText(deletion?.purgeAt ?? done.deletion?.purgeAt ?? "")}. To stop that, tap Keep my account.`}
           </p>
         </div>
         {error ? <p className="acct-error" role="alert">{error}</p> : null}
@@ -654,17 +765,14 @@ export function SignUpFlow({
             data-account-cancel-deletion
             onClick={async () => {
               setBusy(true);
-              try {
-                const { cancelAccountDeletionFn } = await import("@/lib/account/account.functions");
-                const res = (await cancelAccountDeletionFn()) as AccountView | { ok: false; message: string };
-                if ("ok" in res) return setError(res.message);
-                setAccount(res, email.trim() || null);
-                setDone(res);
-                setWelcomeBack(true);
-                setStep("welcome");
-              } finally {
-                setBusy(false);
-              }
+              setError(null);
+              const res = await keepAccount();
+              setBusy(false);
+              if (!res) return setError(NOT_KEPT);
+              setDone(res);
+              setWelcomeBack(true);
+              setKeptAccount(true);
+              setStep("welcome");
             }}
           >
             Keep my account
@@ -675,11 +783,11 @@ export function SignUpFlow({
             block
             onClick={async () => {
               const { signOutAccount } = await import("@/lib/account/accountApi");
-              await signOutAccount();
-              onDone();
+              if (await signOutAccount()) onDone();
+              else setError("Couldn’t sign out. Try again.");
             }}
           >
-            Sign out
+            Sign out and let it go
           </Button>
         </div>
       </>,
@@ -691,12 +799,17 @@ export function SignUpFlow({
       <>
         {welcomeBack ? null : <StepBar step={3} />}
         <div className="acct-centre">
-          <p className="acct-kicker">{welcomeBack ? "Signed in" : "You’re in"}</p>
+          <p className="acct-kicker">{keptAccount ? "Account kept" : welcomeBack ? "Signed in" : "You’re in"}</p>
           <h1 className="acct-h1" data-wrap-ok>
             {welcomeBack ? "Welcome back," : "Welcome,"}
             <br />
             {done.username}
           </h1>
+          {keptAccount ? (
+            <p className="acct-lede" role="status" data-account-kept>
+              Your account won’t be deleted. Nothing was removed.
+            </p>
+          ) : null}
         </div>
         {/* The new card opening (stage 6 PR 8): Captain Joulz in their colour on the default card, with their number. */}
         <OpenedCard player={{ kind: "card", name: done.username, look: lookFromLoadout(null, done.colour), playerNumber: done.playerNumber ?? null, title: "Rookie" }} />
@@ -718,6 +831,15 @@ export function SignUpFlow({
     );
 
   return page(<AccountHead onBack={onDone} />, { screen: "loading" });
+}
+
+/** The support address as a link. */
+function contactLink(contact: string) {
+  return (
+    <a className="acct-inline-link" href={`mailto:${contact}`}>
+      {contact}
+    </a>
+  );
 }
 
 function range(a: number, b: number): number[] {
@@ -771,6 +893,7 @@ function InboxPanel({
   onCode,
   onResend,
   onDifferent,
+  help,
 }: {
   email: string;
   busy: boolean;
@@ -778,6 +901,8 @@ function InboxPanel({
   onCode: (code: string) => void;
   onResend: () => Promise<void>;
   onDifferent: () => void;
+  /** What to do when the inbox itself is out of reach. */
+  help?: React.ReactNode;
 }) {
   const [code, setCode] = useState("");
   const [left, setLeft] = useState(RESEND_AFTER_S);
@@ -824,7 +949,7 @@ function InboxPanel({
           }}
         />
         {error ? <p className="acct-error" role="alert">{error}</p> : null}
-        <Button variant="gold" size={52} block type="submit" disabled={busy || digits.length !== 6} data-account-verify>
+        <Button variant="gold" size={52} block type="submit" loading={busy} disabled={digits.length !== 6} data-account-verify>
           {busy ? "Checking" : "Continue"}
         </Button>
       </form>
@@ -845,6 +970,11 @@ function InboxPanel({
           Use a different email
         </Button>
       </div>
+      {help ? (
+        <p className="acct-small" data-account-inbox-help>
+          {help}
+        </p>
+      ) : null}
     </>
   );
 }

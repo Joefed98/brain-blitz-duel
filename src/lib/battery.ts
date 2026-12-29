@@ -119,6 +119,8 @@ export const PARK_AFTER_MS = 2000;
 export const PARKED_FRAME_MS = 1000;
 
 let arenaLocked = false;
+/** A game's own finish is playing (lib/roundEnd/moment.ts): its arena draws at full rate until it ends. */
+let arenaAwake = false;
 /** Each live loop's parking: since when it has been over or locked (-1: playing). */
 const parking = new WeakMap<FrameRequestCallback, { since: number }>();
 /**
@@ -151,6 +153,15 @@ let gateBound = false;
 /** The live stage's `locked` (SteadyOrPlain): its answer is stored and nothing more is recorded. */
 export function setArenaLocked(locked: boolean): void {
   arenaLocked = locked;
+}
+
+/** The round end's finish began or ended: a loop that has already parked draws again at once. */
+export function setArenaAwake(awake: boolean): void {
+  arenaAwake = awake;
+  if (!awake || parked.size === 0) return;
+  const loops = [...parked];
+  parked.clear();
+  for (const loop of loops) frameFor(loop);
 }
 
 /** A frame for `loop` that never runs it once the loop was stopped. */
@@ -191,7 +202,7 @@ export function arenaFrame(loop: FrameRequestCallback, keepMs = PARK_AFTER_MS): 
   if (arenaLocked || arcadeClockEnded()) {
     if (park.since < 0) park.since = now;
   } else park.since = -1;
-  if (park.since >= 0 && now - park.since >= Math.max(PARK_AFTER_MS, keepMs)) {
+  if (park.since >= 0 && !arenaAwake && now - park.since >= Math.max(PARK_AFTER_MS, keepMs)) {
     parkForTick(loop);
     return 0;
   }

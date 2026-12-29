@@ -7,7 +7,7 @@
  * order: the highest score, then the fastest finish, then whoever got there first. Accounts only.
  *
  * What counts (HILL_RULE): arcade games, unlimited tries, your best run on the deal; puzzles and the card games, your
- * first try on the deal (a second try would replay a known board). Only a run on the sealed hill deal counts; it still
+ * first try on the deal (a second try would replay a known board), which opening the deal uses (Joe, 27 Dec 2026). Only a run on the sealed hill deal counts; it still
  * counts as an ordinary Expert Practice run for stars and bests.
  */
 import { isLiveType, isPlayable, puzzleInfo } from "@/lib/duel/catalogue";
@@ -77,10 +77,13 @@ export function parseHillMark(mark: unknown): { game: string; week: string } | n
   return isWeekKey(week) ? { game, week } : null;
 }
 
-/** The hill deal's seed: a 31-bit number from `hill:<game>:<week>` (FNV-1a), the same on every server. */
-export function hillSeed(game: string, week: string): number {
+/**
+ * The hill deal's seed: a 31-bit number from `hill:<game>:<week>` (FNV-1a). `salt` is the dealing server's own secret
+ * (26 Dec 2026): without one, anyone with this code could deal the week's hill, answer and all, before it opens.
+ */
+export function hillSeed(game: string, week: string, salt = ""): number {
   let h = 0x811c9dc5;
-  for (const ch of `hill:${game}:${week}`) {
+  for (const ch of `hill:${game}:${week}${salt}`) {
     h ^= ch.codePointAt(0)!;
     h = Math.imul(h, 0x01000193) >>> 0;
   }
@@ -109,7 +112,7 @@ export const HILL_TEXT = {
   title: "King of the Hill",
   deal: "This week’s hill deal",
   play: "Play this week’s hill deal",
-  rule: { best: "Unlimited tries, your best run counts", first: "Your first try counts" } as Record<HillRule, string>,
+  rule: { best: "Unlimited tries, your best run counts", first: "One try: opening it uses it" } as Record<HillRule, string>,
   ties: "Ties go to the faster finish, then to whoever got there first.",
   none: "Nobody has climbed this hill yet this week.",
   you: "You",
@@ -118,7 +121,9 @@ export const HILL_TEXT = {
   crowned: "You’re King of the Hill",
   counted: "Counted for this week’s hill",
   notFirst: "Only your first try on this week’s deal counts.",
+  used: "You’ve used this week’s try. Playing it again is just for practice.",
   weekOver: "That hill’s week is over. This run counts as Practice.",
+  locked: "The solution stays hidden until this week’s hill closes",
 } as const;
 
 /** A hill row: a board row whose value is the score, with the finish time. */
@@ -131,6 +136,8 @@ export interface HillBoardPage {
   /** When the week's hill closes (UTC ms). */
   closesAt: number;
   rule: HillRule;
+  /** The viewer's one try is used (never on an arcade hill, whose tries are unlimited). */
+  tried?: boolean;
   /** The top 5 in the hill's order (1st is the king). */
   top: HillRow[];
   /** The viewer's own place (null without a counted run, and always for a guest). */

@@ -22,8 +22,9 @@ import {
   AR_RING_CX, AR_RING_CY, AR_ROLL, AR_SHOW, AR_SHOW_TICKS, AR_STREAK_AT, AR_WAIT, alleyRollGameFor, arGoldX256, arInitV2, arScored, type ArCup, type ArState,
 } from "./alleyroll";
 import { AR_NEAR_SCALE, AR_SWIPE_CX, AR_SWIPE_WORLD_W } from "./alleyrollSwipe";
-import { ALLEYROLL_REV_COMEBACK, AR3_LEVEL_NAMES, type Ar3State } from "./ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, AR3_CALLED_POINTS, AR3_LEVEL_NAMES, AR4_FULL, arBoardPoints, type Ar3State } from "./ringer3";
 import { drawRinger3, r3NewView } from "./ringer3.renderer";
+import { drawRingerLook, rlSignedLook } from "./ringerLook.renderer";
 
 export const AR_WORLD_W = AR_SWIPE_WORLD_W;
 export const AR_WORLD_H = 800;
@@ -133,18 +134,18 @@ export const ALLEYROLL_FX: ArcadeFxSpec<ArState> = {
       },
       label: (s) => {
         const b = arScored(s).at(-1);
-        return b ? (b.points >= AR_POCKET_POINTS ? `${b.points}!` : `+${b.points}`) : null;
+        return b ? (b.points >= arBoardPoints(s.rev, AR_POCKET_POINTS) ? `${b.points}!` : `+${b.points}`) : null;
       },
     },
     {
       kind: "streak",
-      count: (s) => arScored(s).filter((b) => b.points >= AR_POCKET_POINTS).length,
-      label: (s) => (arScored(s).at(-1)?.points === AR2_GOLD_POINTS ? "GOLD CUP!" : "POCKET!"),
+      count: (s) => arScored(s).filter((b) => b.points >= arBoardPoints(s.rev, AR_POCKET_POINTS)).length,
+      label: (s) => (arScored(s).at(-1)?.points === (s.rev >= ALLEYROLL_REV_SUM ? arBoardPoints(s.rev, AR3_CALLED_POINTS) : AR2_GOLD_POINTS) ? "GOLD CUP!" : "POCKET!"),
       neon: true,
     },
     {
       kind: "final",
-      count: (s) => (arScored(s).reduce((t, b) => t + b.points, 0) >= (s.rev >= ALLEYROLL_REV_RINGER ? AR2_CORE_FULL : AR_CORE_FULL) ? 1 : 0),
+      count: (s) => (arScored(s).reduce((t, b) => t + b.points, 0) >= (s.rev >= ALLEYROLL_REV_SUM ? AR4_FULL : s.rev >= ALLEYROLL_REV_RINGER ? AR2_CORE_FULL : AR_CORE_FULL) ? 1 : 0),
       label: () => "FULL POINTS!",
     },
   ],
@@ -154,8 +155,10 @@ export const ALLEYROLL_FX: ArcadeFxSpec<ArState> = {
 export function drawAlleyRoll(ctx: CanvasRenderingContext2D, state: ArState, size: CanvasSize, view?: ArView): void {
   // The comeback (alleyRollRev 3) has its own machine (ringer3.renderer.ts): reveal pictures and demos draw it.
   if (state.rev >= ALLEYROLL_REV_COMEBACK) {
+    // The run's picture on today's stamp: the signed cabinet, settled.
+    if (rlSignedLook(state)) return drawRingerLook(ctx, state, size, r3NewView("normal", state.rev), true);
     const r3 = (state as Ar3State).r3;
-    drawRinger3(ctx, state, size, r3NewView(AR3_LEVEL_NAMES[r3?.level ?? 1] ?? "normal"));
+    drawRinger3(ctx, state, size, r3NewView(AR3_LEVEL_NAMES[r3?.level ?? 1] ?? "normal", state.rev));
     return;
   }
   arcadeFx(ctx, ALLEYROLL_FX, state, () => drawAlleyRollWorld(ctx, state, size, view), size);

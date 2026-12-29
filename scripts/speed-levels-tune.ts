@@ -21,7 +21,8 @@ import { levelsOf } from "../src/lib/levels/gameLevels";
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import type { ChainPuzzleData, NumberHuntPuzzleData, PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import type { Play, Rng, Step } from "./puzzle-fairness/kit";
-import { ascendLayoutAt, encodeNumberTaps, encodeTapTimes, replayFlash, TAP_LOG_MAX, type NumberTap } from "../src/lib/duel/tapLog";
+import { ascendLayoutAt, ascendMoveMs, ascendShuffling, encodeNumberTaps, encodeTapTimes, replayAscend, replayFlash, TAP_LOG_MAX, type NumberTap } from "../src/lib/duel/tapLog";
+import { ascendJustMoved, ascendRowsOf } from "../src/lib/duel/ascendRows";
 import { flashWindowMs, type ReactionPuzzleData } from "../src/lib/duel/types";
 import { chainBoardIndex, chainCycleAt, chainReversedAt, chainRequiredAt, chainRules, chainTimeLimitMs, chainWindowMs, encodeChainAnswer, type ChainTap } from "../src/lib/duel/chain";
 import { CHAIN_BLOCK, type ChainBreak } from "../src/lib/duel/types";
@@ -66,6 +67,18 @@ export function playAscend(h: NumberHuntPuzzleData, rng: Rng, skill: Skill, limi
     }
     const left = total - reached;
     t += actionMs(rng, skill, 35 * left * (h.descending ? 1.1 : 1));
+    // ascendRev 2 (22 Dec 2026): the board takes no taps just after a shuffle, so the tap waits for it (older boards: never).
+    while (ascendShuffling(h, t)) t += 10;
+    // ascendRev 3 (26 Dec 2026): only the lit rows slide. If the next number is one that did, the eye follows it (a
+    // player who read the arrows is already there: 0.25 s), and its short guard is waited out; the rest costs nothing.
+    if (ascendRowsOf(h)) {
+      const board = replayAscend(h, taps, t).rows!;
+      if (board.landed > lastLayout) {
+        lastLayout = board.landed;
+        if (board.movedOn[reached] === board.landed) t += spread(rng, 250);
+      }
+      while (ascendJustMoved(replayAscend(h, taps, t).rows!, ascendMoveMs(h), reached, t)) t += 10;
+    }
     const layout = ascendLayoutAt(h, t);
     if (rng.chance(skill.err) && reached + 1 < total) {
       taps.push({ n: layout[Math.min(total - 1, reached + 1 + rng.below(3))]!.n, t: Math.round(t) });

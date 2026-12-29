@@ -15,6 +15,11 @@
 import { appUpdater } from "@/lib/appUpdate";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 
+import { KEPT_ONCE_OPENED } from "./assets";
+import { isOnline } from "./online";
+import { lightTopUpBlocked } from "./packGrowth";
+import { meteredConnection, offlineDownloadsOn } from "./settings";
+
 export const SW_URL = "/sw.js";
 /** The worker whose install waits for the page's FILL (sw.template.js fillDeferred). */
 export const SW_LATER_URL = "/sw.js?fill=later";
@@ -141,6 +146,17 @@ export function installOfflineWorker(fillNow: () => boolean = () => true): () =>
   // A controller change whose worker hasn't told us its build yet (it can be slow to answer while it activates):
   // asked again on each handover tick until it answers, so the page still reloads onto a newer build.
   let versionUnknown = false;
+  // The handover poll runs only while there is something to hand over (24 Dec 2026, speed audit F20: it was the one
+  // timer left on an idle page). An update found, a new controller or a return to the page starts it again.
+  let timer: number | null = null;
+  const wake = () => {
+    if (!stopped && timer === null) timer = window.setInterval(() => void tick(), HANDOVER_POLL_MS);
+  };
+  const rest = () => {
+    if (timer !== null) window.clearInterval(timer);
+    timer = null;
+  };
+  const watched = new WeakSet<ServiceWorkerRegistration>();
   void (async () => {
     const existing = await api.getRegistration().catch(() => undefined);
     const script = (existing?.active ?? existing?.waiting ?? existing?.installing)?.scriptURL;
@@ -153,7 +169,14 @@ export function installOfflineWorker(fillNow: () => boolean = () => true): () =>
     versionUnknown = version === null && !!api.controller;
     if (version && version !== APP_BUILD_ID) reloadWanted = true;
   };
-  const onControllerChange = () => void askVersion();
+  const onControllerChange = () => {
+    wake();
+    void askVersion();
+  };
+  const onVisible = () => {
+    if (document.visibilityState === "visible") wake();
+  };
+  document.addEventListener("visibilitychange", onVisible);
   api.addEventListener("controllerchange", onControllerChange);
   // The waiting worker this page has asked to take over, and when.
   let asked: ServiceWorker | null = null;
@@ -162,6 +185,10 @@ export function installOfflineWorker(fillNow: () => boolean = () => true): () =>
     if (stopped) return;
     try {
       const reg = await api.getRegistration();
+      if (reg && !watched.has(reg)) {
+        watched.add(reg);
+        reg.addEventListener("updatefound", wake);
+      }
       if (reg?.waiting && safeNow()) {
         if (asked !== reg.waiting) {
           asked = reg.waiting;
@@ -176,14 +203,17 @@ export function installOfflineWorker(fillNow: () => boolean = () => true): () =>
         reloadWanted = false;
         window.location.reload();
       }
+      // Rest only on a registration whose worker is in place and whose next update will wake us.
+      if (reg?.active && !reg.installing && !reg.waiting && !versionUnknown && !reloadWanted) rest();
     } catch {
       /* next tick */
     }
   };
-  const timer = window.setInterval(() => void tick(), HANDOVER_POLL_MS);
+  wake();
   return () => {
     stopped = true;
-    window.clearInterval(timer);
+    rest();
+    document.removeEventListener("visibilitychange", onVisible);
     api.removeEventListener("controllerchange", onControllerChange);
   };
 }
@@ -249,4 +279,12 @@ export async function requestWorkerFill(timeoutMs = 120_000): Promise<boolean | 
       resolve(null);
     }
   });
+}
+
+/** Tells the worker a game was opened, so its files are kept for playing with no signal (assets.ts KEPT_ONCE_OPENED). */
+export function keepOpenedGame(game: string): void {
+  if (!(KEPT_ONCE_OPENED as readonly string[]).includes(game)) return;
+  const api = workerApi();
+  if (!api || !import.meta.env.PROD || !isOnline() || !offlineDownloadsOn() || meteredConnection() || lightTopUpBlocked()) return;
+  void api.ready.then((reg) => reg.active?.postMessage({ type: "KEEP_GAME", game })).catch(() => {});
 }

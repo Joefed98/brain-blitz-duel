@@ -116,9 +116,12 @@ export function useStandingsReveal(rows: Standing[], { on, scope, pinned }: { on
     const drawn = order.map((row) => nodes.current.get(row.slot)).filter((node): node is HTMLElement => !!node);
     if (!drawn.length) return;
     let y = Math.min(...drawn.map((node) => node.offsetTop));
+    // The space between rows (24 Dec 2026: the rows are separate cards), so a slid row lands exactly on its place.
+    const [one, two] = rows.map((row) => nodes.current.get(row.slot));
+    const space = one && two ? Math.max(0, two.offsetTop - one.offsetTop - one.offsetHeight) : 0;
     for (const node of drawn) {
       const delta = y - node.offsetTop;
-      y += node.offsetHeight;
+      y += node.offsetHeight + space;
       move(node, delta);
     }
     placed.current = true;

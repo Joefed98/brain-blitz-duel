@@ -29,6 +29,7 @@ export const REVEAL_ARCADE_HUES: Readonly<Record<string, number>> = {
   puckrush: 214, // the arena table's deep blue
   vertigo: 268, // the dusk sky's violet
   outpost: 250, // the outpost's violet rock
+  bringdown: 186, // the dusk city's teal
   balltrack: 28, // orange marble run
   bastion: 14, // Iron Wall's fire
   beat: 288, // Tempo's violet stage
@@ -52,12 +53,14 @@ export const REVEAL_ARCADE_HUES: Readonly<Record<string, number>> = {
   minesweeper: 150, // Minefield's grass
   minigolf: 112, // course green
   orbit: 244, // black space, blue
+  pastlives: 212, // the navy deck
   pinball: 285, // purple table
   pool: 148, // table felt
   pyramid: 44, // Thirteen's gold sand
   racing: 22, // Apex's sunset
   rally: 218, // blue court
   ricochet: 250, // Moon Climb's night
+  sender: 152, // the emerald nebula
   skyline: 32, // High Rise's dusk
   slice: 24, // fruit orange
   snake: 168, // Meteor's retro teal

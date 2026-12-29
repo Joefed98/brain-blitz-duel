@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 100 metres within 25 seconds. Alternate left and right taps, swipe up to hurdle and down to dip. Desktop uses F and J or arrows, Space or Up to jump and S or Down to dip.
+**Trial** · 100 metres within 25 seconds. Tap the left and right halves of the play area in turn, swipe up to hurdle and down to dip. No pads or instructions are drawn; the intro demo teaches the controls. Desktop uses F and J or arrows, Space or Up to jump and S or Down to dip.
 
 ## Levels
 

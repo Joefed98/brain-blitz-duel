@@ -26,6 +26,7 @@ export type ItemSource =
   | "earned-season-peak-tier"
   | "earned-founding-player"
   | "earned-top-500"
+  | "earned-placement"
   | string;
 
 export interface CatalogueItem {
@@ -79,11 +80,12 @@ export const LOADOUT_SLOTS: readonly LoadoutSlot[] = [
  * `game-skin:<game>` and `world-theme:<game>` (src/lib/economy/slots.ts LOADOUT_SLOTS). A1's equip() takes them as it
  * takes the card slots; the server checks the item is owned and belongs in that slot.
  */
-export type LookSlot = "card-back" | `game-skin:${string}` | `world-theme:${string}`;
-export const isLookSlot = (slot: string): slot is LookSlot => /^(game-skin|world-theme):[a-z]+$|^card-back$/.test(slot);
-/** Every game-look slot: the card back, then each skinnable game's skin and world theme. */
+export type LookSlot = "card-back" | "character" | `game-skin:${string}` | `world-theme:${string}`;
+export const isLookSlot = (slot: string): slot is LookSlot => /^(game-skin|world-theme):[a-z]+$|^(card-back|character)$/.test(slot);
+/** Every game-look slot: the card back, the character (the Squad page's), then each skinnable game's skin and world theme. */
 export const LOOK_SLOTS: readonly LookSlot[] = [
   "card-back",
+  "character",
   ...(Object.keys(SKIN_GAME_NAMES) as SkinnableGame[]).flatMap((g): LookSlot[] => [`game-skin:${g}`, `world-theme:${g}`]),
 ];
 /** Any slot Customise saves through equip(). */
@@ -227,7 +229,7 @@ export function normaliseLoadout(raw: unknown): Loadout | null {
 
 /**
  * Another player's card, from A1's getPublicCard: its flat shape (`username`, `playerNumber`, `founding`, `avatarId`,
- * `colour`, `gem`, `avatar` choices, `cardArt`, `frame`, `nameColour`) read into a loadout. Until 11 Nov 2026 this
+ * `colour`, `gem`, `avatar` choices, `cardArt`, `frame`, `nameColour`, and the avatar's items when it wears any) read into a loadout. Until 11 Nov 2026 this
  * answer was passed on as it came, so `loadout` was missing and a friend's profile drew the default card (Joe's phone
  * check). A guest's default card (`account: false`) reads as null: guests show their colour and initial.
  */
@@ -236,7 +238,14 @@ export function normalisePublicCard(raw: unknown): PublicCard | null {
   const r = raw as Record<string, unknown>;
   if (r["account"] === false || typeof r["username"] !== "string") return null;
   const loadout = normaliseLoadout({
-    slots: { "card-art": r["cardArt"] ?? null, frame: r["frame"] ?? null, "name-colour": r["nameColour"] ?? null },
+    slots: {
+      "card-art": r["cardArt"] ?? null,
+      frame: r["frame"] ?? null,
+      "name-colour": r["nameColour"] ?? null,
+      "avatar-finish": r["finish"] ?? null,
+      "avatar-accessory": r["avatarAccessory"] ?? null,
+      "avatar-special-edition": r["special"] ?? null,
+    },
     avatarId: r["avatarId"],
     colour: r["colour"],
     gem: r["gem"],

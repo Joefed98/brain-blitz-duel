@@ -100,10 +100,13 @@ export function NameplateSheet({
   onClose,
   children,
   fitName = false,
+  action,
 }: {
   player: NameplatePlayer | null;
   onClose: () => void;
   children?: ReactNode;
+  /** A button under the card's line (a leaderboard's Career). */
+  action?: ReactNode;
   /** The card's name whole, shrunk to fit, never "…" (PlayerCard's `fitName`). */
   fitName?: boolean;
 }) {
@@ -113,6 +116,7 @@ export function NameplateSheet({
       <div className="nameplate-sheet" data-names="">
         <NameplateFullCard player={player} fitName={fitName} />
         {children ? <p className="nameplate-sheet-line">{children}</p> : null}
+        {action ?? null}
       </div>
     </Sheet>
   );

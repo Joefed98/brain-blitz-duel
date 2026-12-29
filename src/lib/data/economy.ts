@@ -142,4 +142,8 @@ export interface PublicCard {
   cardArt: string;
   frame: string;
   nameColour: string | null;
+  /** The avatar's equipped finish, accessory and special edition (wave 2 E2), only when it wears one. */
+  finish?: string;
+  avatarAccessory?: string;
+  special?: string;
 }

@@ -107,7 +107,7 @@ const badge = (slug: string, day: number) => ({ slug, earnedAt: `2026-11-${Strin
   check(order.every((n) => at(n) > 0) && order.every((n, i) => i === 0 || at(order[i - 1]!) < at(n)), "You: the gauges, then badges, then stars by game, then the ratings");
   check(/\{accountName \? \(/.test(src.slice(0, at("<YouBadges />"))), "badges and stars are an account's");
   const card = readFileSync("src/components/identity/ProfileCard.tsx", "utf8");
-  check(/<Button variant="quiet" size=\{44\} className="pf-customise"[^>]*data-customise-open>/.test(card), "Customise is quiet under the card");
+  check(/<Button variant="secondary" size=\{44\} className="pf-customise"[^>]*data-customise-open>/.test(card), "Customise is navy, never gold, under the card");
   const css = readFileSync("src/polish-layout/you.css", "utf8");
   check(/\.pf-page \.tn-shelf::after/.test(css) && /\.pf-card-block \.pf-customise/.test(css), "the lit shelf and the centred Customise");
   check(/repeat\(4, minmax\(0, 1fr\)\)/.test(css), "badges four across");

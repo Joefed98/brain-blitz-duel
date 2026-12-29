@@ -10,10 +10,11 @@
  * scaled by the level) before its first tap. Players can't know which tile will replace a used one, so their plan ends
  * at a tile that will be replaced before the pulse gets there. Overdrive (the other thumb, so it costs no tap time) is held by
  * good players and better while the next few tiles need no turning, until the Overdrive part is full; weak and average
- * players never hold it. The perfect level is the oracle (scripts/circuit-oracle.ts).
+ * players never hold it. The perfect level is the oracle (scripts/circuit-oracle.ts). On circuitRev 2 (22 Dec 2026)
+ * Overdrive has no part to fill, so they go on holding it whenever the route ahead is clear.
  */
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { CT_COLS, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OD_MAX, CT_OPP, CT_ROWS, circuitGameFor, ctAhead, ctIndex, type CtState } from "../src/lib/arcade/circuit";
+import { CIRCUIT_REV, CIRCUIT_REV_WIRE, CT_COLS, CT_INPUT_OVERDRIVE, CT_INPUT_TURN, CT_OD_MAX, CT_OPP, CT_ROWS, circuitGameFor, ctAhead, ctIndex, type CtState } from "../src/lib/arcade/circuit";
 import type { Level } from "../src/lib/levels/levels";
 import { driveEvents } from "./arcade-skill-bands/bot";
 import { Human, HUMAN_LIMITS, type SkillLevel } from "./arcade-skill-bands/human";
@@ -41,9 +42,9 @@ const STYLE: Record<Exclude<SkillLevel, "perfect">, Style> = {
 };
 
 /** A bot's log on a seed at a game level and skill level. */
-export function circuitBotEvents(seed: number, level: Level, skill: SkillLevel): ArcadeInputEvent[] {
+export function circuitBotEvents(seed: number, level: Level, skill: SkillLevel, rev: number = CIRCUIT_REV): ArcadeInputEvent[] {
   if (skill === "perfect") return circuitOracleEvents(seed, level).events;
-  const game = circuitGameFor(level);
+  const game = circuitGameFor(level, rev);
   const human = new Human("circuit", seed * 4 + ["easy", "normal", "hard", "expert"].indexOf(level), skill, HUMAN_LIMITS);
   const st = STYLE[skill];
   const tapTicks = () => Math.max(human.moveTicks(), Math.round((st.tapMs + human.timingMs(2)) / (1000 / 60)));
@@ -81,7 +82,7 @@ export function circuitBotEvents(seed: number, level: Level, skill: SkillLevel):
     if (st.odClear > 0 && s.pulse && s.tick >= odNext) {
       const fast = s.od === 1 ? plan : planAt(true);
       const clear = fast.length >= st.depth && fast.slice(0, st.odClear).every((p) => p.swap || s.grid[ctIndex(p.x, p.y)] === p.mask);
-      const want = clear && s.odFresh < CT_OD_MAX + 2;
+      const want = clear && (rev >= CIRCUIT_REV_WIRE || s.odFresh < CT_OD_MAX + 2);
       if (want !== (s.od === 1)) {
         odNext = s.tick + 20;
         return { k: CT_INPUT_OVERDRIVE, a: want ? 1 : 0, b: 0, c: 0, d: 0 };

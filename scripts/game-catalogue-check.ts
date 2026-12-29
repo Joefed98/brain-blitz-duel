@@ -108,7 +108,7 @@ function staticImports(file: string): string[] {
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    return statSync(path).isDirectory() ? walk(path) : /\.tsx?$/.test(name) ? [path] : [];
+    return statSync(path).isDirectory() ? walk(path) : /(?<!\.d)\.tsx?$/.test(name) ? [path] : [];
   });
 }
 const REGISTRY = resolve("src/lib/duel/registry.ts");

@@ -371,7 +371,8 @@ const { LiveStandings } = await import("../src/components/live/LiveStandings");
 
 /* ------------------------------------------------------------ 5. the wiring */
 {
-  const scoreStages = readdirSync("src/puzzles").filter((f) => /useLiveScorePublisher\(/.test(readFileSync(`src/puzzles/${f}`, "utf8")));
+  // Changed under Joe's rule of 24 Dec 2026: the signed looks' folders inside src/puzzles are read too (a folder's name alone crashed it).
+  const scoreStages = (readdirSync("src/puzzles", { recursive: true }) as string[]).filter((f) => /\.\w+$/.test(f) && /useLiveScorePublisher\(/.test(readFileSync(`src/puzzles/${f}`, "utf8")));
   const missing = scoreStages.filter((f) => !/useFollowLog\(/.test(readFileSync(`src/puzzles/${f}`, "utf8")));
   check(missing.length === 0 && scoreStages.length >= 14, `every live-score stage registers its log (${scoreStages.length}; missing ${missing.join(", ") || "none"})`);
   const canvasStage = readFileSync("src/components/puzzles/ArcadeCanvasStage.tsx", "utf8");

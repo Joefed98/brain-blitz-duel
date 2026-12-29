@@ -15,6 +15,7 @@ import { decodeTubeLog, decodeTubeMoves, replayTubeLog, replayTubes, sortedTubeC
 import { tubesPourLimit, tubesRefundsUndo, tubesSendsUndo, floodMoveLimit } from "../moveLimits";
 import { decodeSafePending, decodeSafeTries, dialsCorrect, safeOpenedOn, safeShapeOf } from "../safe";
 import { checkBombPlan, decodeBombActions, decodeBombConstraints } from "../bomb";
+import { BOMB_PLAY_STD, bombPlay, replayBombPlay } from "../attentionPlay/bombDefusal";
 import { bombLevel, leveled } from "../attentionLevels";
 import { decodeNonoCells, nonoCellsOf, nonoSizeOf, replayNonogram } from "../nonogram";
 import { decodeFloodMoves, floodColoursOf, floodColsOf, floodPlayable, replayFlood } from "../flood";
@@ -32,6 +33,13 @@ import { leftWrongKeys, listLessOne, usesNotesFree } from "../notesFree";
 import { LOGIC_EARLY_POINTS, LOGIC_SHARE_POINTS, LOGIC_STANDARD, type LogicStandardType, floodSpareMoves } from "./logicRules";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { killerFullByS } from "../killerSudoku";
+import { byStamp, lampGame, tentsCampGame, boxVariedGame, mosaicDrawnGame, safeSlipsGame, shikakuDeeperGame } from "../logicDec22/grade.server";
+import { SUDOKU_REV_VARIED } from "../logicDec22/boxRules";
+import { SAFE_REV_SLIPS } from "../logicDec22/safeRules";
+import { MOSAIC_REV_DRAWN } from "../logicDec22/mosaicRules";
+import { SHIKAKU_REV_DEEPER } from "../logicDec22/shikakuRules";
+import { LAMP_REV_CORNER } from "../logicDec22/lampRules";
+import { TENTS_REV_CAMP } from "../logicDec22/tentsRules";
 
 type Of<T extends PuzzleData["type"]> = Extract<PuzzleData, { type: T }>;
 
@@ -235,9 +243,15 @@ function bombPrefix(p: Of<"bomb">, answer: string): { prefix: number; steps: num
 }
 
 const bomb: StandardGame = {
-  parts: (p, a) => bombPrefix(p as Of<"bomb">, a).prefix,
+  parts: (p, a) => (bombPlay(p) ? replayBombPlay(p as Of<"bomb">, a, decodeBombActions((p as Of<"bomb">).sequence ?? "")).best : bombPrefix(p as Of<"bomb">, a).prefix),
   grade(input, ctx) {
     const p = input.puzzle as Of<"bomb">;
+    const play = bombPlay(p);
+    if (play) {
+      const run = replayBombPlay(p, input.answer, decodeBombActions(p.sequence ?? ""));
+      if (input.graded.isCorrect) return { finished: true, speed: speedPoints(BOMB_PLAY_STD.speed, input.msLeft, input.limitMs, play.fullByS * 1000), bonus: Math.max(0, BOMB_PLAY_STD.accuracy - BOMB_PLAY_STD.perFail * run.fails), measure: "bonus" };
+      return { finished: false, credit: (BOMB_PLAY_STD.share * Math.max(0, run.best - run.fails)) / p.stepCount };
+    }
     // A level's panel (the Attention overhaul, stage 3): speed full by the level's own time.
     if (input.graded.isCorrect) {
       if (leveled(p)) return { finished: true, speed: speedPoints(LOGIC_STANDARD.bomb.speed, input.msLeft, input.limitMs, bombLevel(p).fullByS * 1000), bonus: 0, measure: "bonus" };
@@ -380,4 +394,10 @@ const lightup: StandardGame = {
 };
 
 /** This category's standard games, read by the grader (games.server.ts). */
-export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, sudoku, tower, tubes, safe, bomb, nonogram, flood, tents, shikaku, lightup };
+export const LOGIC_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = { lightsout, tower, tubes, bomb, flood,
+  safe: byStamp((p) => p.type === "safe" && p.safeRev === SAFE_REV_SLIPS, safeSlipsGame, safe),
+  sudoku: byStamp((p) => p.type === "sudoku" && p.sudokuRev === SUDOKU_REV_VARIED, boxVariedGame, sudoku),
+  nonogram: byStamp((p) => p.type === "nonogram" && p.mosaicRev === MOSAIC_REV_DRAWN, mosaicDrawnGame, nonogram),
+  tents: byStamp((p) => (p as Of<"tents">).tentsRev === TENTS_REV_CAMP, tentsCampGame, tents),
+  shikaku: byStamp((p) => p.type === "shikaku" && p.shikakuRev === SHIKAKU_REV_DEEPER, shikakuDeeperGame(shikaku), shikaku),
+  lightup: byStamp((p) => (p as Of<"lightup">).lampRev === LAMP_REV_CORNER, lampGame, lightup) };

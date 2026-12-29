@@ -5,18 +5,18 @@
  * swap (two taps: select, then the neighbour) and waits for the board to settle before the next.
  */
 import type { Driver, DriverCtx } from "../driver";
-import { matchupGameFor, matchupHintSwap, matchupTransform, matchupWorldH, MATCHUP_BOARD_X, MATCHUP_BOARD_Y, MATCHUP_CELL_PX, MATCHUP_INPUT_SWAP, type MatchupState } from "../../../src/lib/arcade/matchup";
+import { matchupGameFor, matchupHintSwap, matchupRowsOf, matchupTransform, matchupWorldH, MATCHUP_BOARD_X, MATCHUP_BOARD_Y, MATCHUP_CELL_PX, MATCHUP_INPUT_SWAP, type MatchupState } from "../../../src/lib/arcade/matchup";
 import { gemLayout } from "../../../src/lib/arcade/matchup.renderer";
 
 const CANVAS = "[data-game-arena='canvas'] canvas";
 /** Swaps played before the mid-play frame. */
 const SWAPS = 26;
 
-async function tapCell(ctx: DriverCtx, row: number, col: number, worldH: number, six: boolean): Promise<void> {
+async function tapCell(ctx: DriverCtx, row: number, col: number, worldH: number, six: boolean, rows: number): Promise<void> {
   const box = await ctx.page.locator(CANVAS).first().boundingBox();
   if (!box) throw new Error("no arena canvas");
   const t = matchupTransform({ width: box.width, height: box.height }, worldH);
-  const g=gemLayout(box);
+  const g=gemLayout(box, rows);
   const x=box.x+(six ? g.x+(col+.5)*g.w : t.offsetX+(MATCHUP_BOARD_X+(col+.5)*MATCHUP_CELL_PX)*t.scale);
   const y=box.y+(six ? g.y+(row+.5)*g.h : t.offsetY+(MATCHUP_BOARD_Y+(row+.5)*MATCHUP_CELL_PX)*t.scale);
   await ctx.page.mouse.click(x, y);
@@ -32,8 +32,8 @@ export const matchupDriver: Driver = {
     for (let k = 0; k < SWAPS; k++) {
       const h = matchupHintSwap(s);
       if (!h) break;
-      await tapCell(ctx, h.row1, h.col1, worldH, Boolean(s.six));
-      await tapCell(ctx, h.row2, h.col2, worldH, Boolean(s.six));
+      await tapCell(ctx, h.row1, h.col1, worldH, Boolean(s.six), matchupRowsOf(s.cells));
+      await tapCell(ctx, h.row2, h.col2, worldH, Boolean(s.six), matchupRowsOf(s.cells));
       s = game.step(s, { t: s.tick + 1, k: MATCHUP_INPUT_SWAP, a: h.row1, b: h.col1, c: h.row2, d: h.col2 }) as MatchupState;
       const wait = Math.max(0, (s.busyUntil ?? s.tick) - s.tick);
       s = { ...s, tick: s.tick + wait };

@@ -1,6 +1,8 @@
 import { WORDSMITH_REV_STAR } from "./wordStar";
 import { outcomeOf, placesOf, type Outcome, type RankRow } from "./ranking";
-import { roundPlacings, type RoundPlacing, type ScoringMode } from "./scoringMode";
+import { placeFactOf, type PlaceFact } from "./placeRule";
+import { liveSide, liveVerdict, roundAhead, survivalRank, type LiveVerdict } from "./roundRank";
+import { placingPoints, roundPlacings, type RoundPlacing, type ScoringMode } from "./scoringMode";
 import { speedBonusCurve } from "./speedPar";
 import { bandCurve, bandOpen } from "../arcade/scoreBands";
 import { finishParts, partialParts, scoreRev1, tryEfficiency, wasteFactor, PUZZLE_SPEED_POINTS, type ScoreParts } from "./puzzleScoreRev";
@@ -309,14 +311,36 @@ export interface TieRound {
   limitMs: number;
   phaseLimitMs: number;
   flash: boolean;
+  /** Rooms dealt with `placeRev: 2` (placeRule.ts): the players the game was dealt to. Read through seatsDealt. */
+  seats?: number;
+  /** Matches dealt with the fair-play rule (fairRule.ts `fairRev`): only a verified time counts, never the phone's. */
+  verified?: true;
 }
 
 /** A room's tie-break rounds, or null for rooms played before the tie-break stamp. */
 export type TieRounds = readonly TieRound[] | null | undefined;
 
-/** Stamped rooms: the time one player used on one round. No answer used the whole round. */
+/**
+ * The players a `placeRev: 2` room's game was dealt to, or undefined for an older room, whose rounds are placed among the
+ * players in the list as they always were. Every round of a game carries the same number, so any round a phone holds does
+ * (it reads a game's rounds one at a time).
+ */
+const seatsDealt = (tie: TieRounds): number | undefined => tie?.find((round) => round?.seats !== undefined)?.seats;
+
+/**
+ * Stamped rooms: the time one player used on one round. No answer used the whole round.
+ *
+ * A match dealt with the fair-play rule (`verified`) reads the time the server itself worked out as it graded (the stored
+ * placing fact, placeRule.ts: a 200's moment, a timed finish, a race's line). A round with none (unfinished, empty, a game
+ * that scores no time, a broken log) used the whole clock for everybody, so nothing is won by sending it early.
+ */
 export function roundTimeUsedMs(row: RoundResultRow | undefined, round: TieRound): number {
   if (!row) return round.limitMs;
+  if (round.verified) {
+    if (round.flash && row.reaction_avg_ms !== null && row.score > 0) return row.reaction_avg_ms;
+    const fact = placeFactOf(row.extra);
+    return fact && fact.by !== "survival" && fact.at !== null ? Math.min(round.limitMs, Math.max(0, fact.at)) : round.limitMs;
+  }
   if (round.flash && row.reaction_avg_ms !== null) return row.reaction_avg_ms;
   return Math.min(round.limitMs, Math.max(0, round.phaseLimitMs - row.ms_remaining));
 }
@@ -344,7 +368,7 @@ export function duelOutcome(
 ): Outcome {
   // Placings (scoringMode.ts): round wins first (1 point each, a level round 1 each), then the total, then the time.
   const through = mode === "placings" ? (rounds ?? Math.max(0, ...results.map((r) => r.round_number))) : 0;
-  const pointsOf = mode === "placings" ? placingPointsThrough(results, [{ slot: mySlot }, { slot: opponentSlot }], through) : null;
+  const pointsOf = mode === "placings" ? placingPointsThrough(results, [{ slot: mySlot }, { slot: opponentSlot }], through, tie) : null;
   const rowOf = (slot: number): RankRow => ({
     total: totalScore(results, slot),
     timeMs: totalAnswerMs(results, slot, tie),
@@ -359,10 +383,11 @@ export function duelPlacings(
   mySlot: number,
   opponentSlot: number,
   rounds: number,
+  tie?: TieRounds,
 ): { mine: number; theirs: number; lastMine: number; lastTheirs: number } {
   const players = [{ slot: mySlot }, { slot: opponentSlot }];
-  const points = placingPointsThrough(results, players, rounds);
-  const last = rounds >= 1 ? roundPlacingsOf(results, players, rounds) : new Map<number, RoundPlacing>();
+  const points = placingPointsThrough(results, players, rounds, tie);
+  const last = rounds >= 1 ? roundPlacingsOf(results, players, rounds, tie) : new Map<number, RoundPlacing>();
   return {
     mine: points.get(mySlot) ?? 0,
     theirs: points.get(opponentSlot) ?? 0,
@@ -371,13 +396,29 @@ export function duelPlacings(
   };
 }
 
+/**
+ * The two players' places in one round of a Placings room ("2nd +0" on the final screen; level players share 1st); null
+ * for a player who scored 0 in a `placeRev: 2` room, who has no place.
+ */
+export function duelRoundPlaces(results: readonly RoundResultRow[], mySlot: number, opponentSlot: number, round: number, tie?: TieRounds): { mine: number | null; theirs: number | null } {
+  const places = roundPlacingsOf(results, [{ slot: mySlot }, { slot: opponentSlot }], round, tie);
+  const of = (slot: number) => (places.get(slot)?.none ? null : (places.get(slot)?.place ?? 1));
+  return { mine: of(mySlot), theirs: of(opponentSlot) };
+}
+
 export function roundBreakdown(results: RoundResultRow[], mySlot: number, opponentSlot: number, rounds = TOTAL_ROUNDS) {
   return Array.from({ length: rounds }, (_, i) => {
     const round = i + 1;
+    const [mine, theirs] = [resultFor(results, mySlot, round), resultFor(results, opponentSlot, round)];
+    const [a, b] = [mine, theirs].map((row) => ({ score: row?.score ?? 0, place: placeFactOf(row?.extra) }));
+    const live = liveSide(mine?.extra, theirs?.extra);
     return {
       round,
-      mine: resultFor(results, mySlot, round)?.score ?? 0,
-      theirs: resultFor(results, opponentSlot, round)?.score ?? 0,
+      mine: a!.score,
+      theirs: b!.score,
+      // Rooms dealt with the placing rule (placeRule.ts): who took the round, which a level score alone can't say.
+      // A live round goes to its match's winner, for the same reason.
+      ...(live ? { lead: { a: 1, b: -1, draw: 0 }[live] } : a!.place || b!.place ? { lead: Math.sign(roundAhead([a!, b!])(a!, b!)) } : {}),
     };
   });
 }
@@ -395,6 +436,11 @@ export interface Standing {
   points?: number;
   roundPoints?: number;
   roundPlace?: number;
+  /**
+   * Placings rooms dealt with `placeRev: 2` only (placeRule.ts): the round was placed among everyone who scored in it,
+   * anyone who has left since included, so `roundPlace` is the place to show. No `roundPlace` with it: a score of 0.
+   */
+  roundSeats?: number;
   /** Knockout rooms only: the round this player went out in (absent while still in). */
   outRound?: number;
   name: string;
@@ -404,6 +450,10 @@ export interface Standing {
   /** Points from that round, and whether the answer was right. */
   roundScore: number;
   roundCorrect: boolean | null;
+  /** Ticks survived in that round, only where survival places it (The Storm; roundRank.ts). */
+  roundSurvived?: number;
+  /** That round's placing fact, only in rooms dealt with the placing rule (placeRule.ts). */
+  roundFact?: PlaceFact;
   answerMs: number;
   position: number;
   /** Where they stood after the previous round, or null for round one. */
@@ -414,7 +464,7 @@ export interface Standing {
 
 /** A room's places (ranking.ts: points on Placings rooms, then the total, then less time; level rows share a place). */
 function rank(
-  rows: { slot: number; total: number; answerMs: number; points?: number; stage?: number; stageScore?: number }[],
+  rows: { slot: number; total: number; answerMs: number; points?: number; stage?: number; stageScore?: number; stageMatch?: LiveVerdict | null }[],
 ): { slot: number; position: number }[] {
   // Placings rows rank by points first; Total score rows carry no points, so this is the old order exactly.
   return placesOf(rows.map((row) => ({ ...row, timeMs: row.answerMs }))).map(({ row, place }) => ({
@@ -423,13 +473,37 @@ function rank(
   }));
 }
 
-/** One round's placings among `players` (scoringMode.ts); a player with no answer scored 0. */
+/**
+ * One round's placings among `players` (scoringMode.ts); a player with no answer scored 0. In a room dealt with
+ * `placeRev: 2` (`tie` from roomTieRounds carries it) the round is placed among everyone who scored in it, on the points
+ * table of the players dealt in, so `players` only picks whose placing is read: who has left since changes nothing. A
+ * score of 0 takes no place and earns nothing, as no answer does.
+ */
 export function roundPlacingsOf(
   results: readonly RoundResultRow[],
   players: readonly { slot: number }[],
   round: number,
+  tie?: TieRounds,
 ): Map<number, RoundPlacing> {
-  const scores = players.map((p) => ({ slot: p.slot, score: resultFor([...results], p.slot, round)?.score ?? 0 }));
+  const seats = seatsDealt(tie);
+  if (seats !== undefined) {
+    const scored = results
+      .filter((row) => row.round_number === round && row.score > 0)
+      .map((row) => ({ slot: row.player_slot, score: row.score, survived: survivalRank(row), place: placeFactOf(row.extra) }));
+    const ahead = roundAhead(scored);
+    return new Map(
+      players.map(({ slot }) => {
+        const mine = scored.find((row) => row.slot === slot);
+        if (!mine) return [slot, { slot, place: scored.length + 1, points: 0, none: true as const }];
+        const place = 1 + scored.filter((other) => ahead(other, mine) > 0).length;
+        return [slot, { slot, place, points: placingPoints(seats, place) }];
+      }),
+    );
+  }
+  const scores = players.map((p) => {
+    const row = resultFor([...results], p.slot, round);
+    return { slot: p.slot, score: row?.score ?? 0, survived: survivalRank(row), place: placeFactOf(row?.extra) };
+  });
   return new Map(roundPlacings(scores).map((r) => [r.slot, r]));
 }
 
@@ -438,10 +512,11 @@ export function placingPointsThrough(
   results: readonly RoundResultRow[],
   players: readonly { slot: number }[],
   lastRound: number,
+  tie?: TieRounds,
 ): Map<number, number> {
   const out = new Map(players.map((p) => [p.slot, 0]));
   for (let round = 1; round <= lastRound; round++) {
-    for (const [slot, placing] of roundPlacingsOf(results, players, round)) {
+    for (const [slot, placing] of roundPlacingsOf(results, players, round, tie)) {
       out.set(slot, (out.get(slot) ?? 0) + placing.points);
     }
   }
@@ -489,14 +564,15 @@ export function standings(
     if (!knockout) return {};
     const out = knockout.get(slot);
     return out !== undefined && out <= through
-      ? { stage: out, stageScore: resultFor(results, slot, out)?.score ?? 0 }
+      ? { stage: out, stageScore: resultFor(results, slot, out)?.score ?? 0, stageMatch: liveVerdict(resultFor(results, slot, out)?.extra) }
       : { stage: through + 1, stageScore: 0 };
   };
   const placings = mode === "placings";
   const slots = inRoom.map((p) => ({ slot: p.player_slot }));
-  const pointsNow = placings ? placingPointsThrough(results, slots, throughRound) : null;
-  const pointsBefore = placings ? placingPointsThrough(results, slots, throughRound - 1) : null;
-  const roundPlace = placings && throughRound >= 1 ? roundPlacingsOf(results, slots, throughRound) : null;
+  const pointsNow = placings ? placingPointsThrough(results, slots, throughRound, tie) : null;
+  const pointsBefore = placings ? placingPointsThrough(results, slots, throughRound - 1, tie) : null;
+  const roundPlace = placings && throughRound >= 1 ? roundPlacingsOf(results, slots, throughRound, tie) : null;
+  const seats = placings ? seatsDealt(tie) : undefined;
   const rows = inRoom.map((p) => ({
     slot: p.player_slot,
     total: totalScoreThrough(results, p.player_slot, throughRound),
@@ -525,6 +601,8 @@ export function standings(
         total: totalScoreThrough(results, p.player_slot, throughRound),
         roundScore: row?.score ?? 0,
         roundCorrect: row ? row.is_correct : null,
+        ...(survivalRank(row) !== undefined ? { roundSurvived: survivalRank(row)! } : {}),
+        ...(placeFactOf(row?.extra) ? { roundFact: placeFactOf(row?.extra)! } : {}),
         answerMs: answerMsThrough(results, p.player_slot, throughRound, tie),
         position: positions.get(p.player_slot) ?? inRoom.length,
         ...(knockout && (knockout.get(p.player_slot) ?? Infinity) <= throughRound ? { outRound: knockout.get(p.player_slot)! } : {}),
@@ -535,7 +613,8 @@ export function standings(
           ? {
               points: pointsNow.get(p.player_slot) ?? 0,
               roundPoints: roundPlace?.get(p.player_slot)?.points ?? 0,
-              roundPlace: roundPlace?.get(p.player_slot)?.place ?? inRoom.length,
+              ...(roundPlace?.get(p.player_slot)?.none ? {} : { roundPlace: roundPlace?.get(p.player_slot)?.place ?? inRoom.length }),
+              ...(seats !== undefined ? { roundSeats: seats } : {}),
             }
           : {}),
       } satisfies Standing;

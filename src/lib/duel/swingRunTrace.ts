@@ -6,6 +6,7 @@
  * Nothing here grades or scores: the numbers are the replay's own state and swingSlideParts of it.
  */
 import { SWING_KIND_SWING, swingAssaultCounts, swingAssaultPar, swingSlideParts, type SwingState } from "@/lib/arcade/swing";
+import { isSwingRaceState, swingRaceCount, swingRaceShare, swingRaceWon } from "@/lib/arcade/swingRace";
 import { replaySwingRun, type SwingResult } from "./swing";
 
 export interface SwingStretchTrace {
@@ -33,7 +34,11 @@ export interface SwingRunTrace {
   caught: number;
   bestStreak: number;
   finished: boolean;
+  /** swingRev 21 (the race): the shortcuts flown past, of all of them. */
+  race?: { skips: number; skipTotal: number };
 }
+/** swingRev 21: the course's equal parts the picture draws (it has no stretches of its own). */
+const RACE_PARTS = 24;
 
 /** The summary of a stored jungle run (swingRev 17+), or null for an older stamp. */
 export function traceSwingRun(seed: number, answer: string, rev?: number, level?: unknown): SwingRunTrace | null {
@@ -44,12 +49,12 @@ export function traceSwingRun(seed: number, answer: string, rev?: number, level?
   const observe = (s: SwingState) => {
     if (!s.slide) return;
     if (falls.length === 0) {
-      falls = new Array(s.sections?.length ?? 0).fill(0);
-      caught = new Array(s.sections?.length ?? 0).fill(0);
+      falls = new Array(s.race ? RACE_PARTS : (s.sections?.length ?? 0)).fill(0);
+      caught = [...falls];
     }
     bestStreak = Math.max(bestStreak, s.streak ?? 0);
     if (prev && (s.restarts ?? 0) > (prev.restarts ?? 0)) {
-      const k = Math.min(prev.sec ?? 0, falls.length - 1);
+      const k = Math.min(isSwingRaceState(prev) ? swingRaceShare(prev, RACE_PARTS) : (prev.sec ?? 0), falls.length - 1);
       if ((s.caught ?? 0) > (prev.caught ?? 0)) caught[k]! += 1;
       else falls[k]! += 1;
     }
@@ -57,6 +62,19 @@ export function traceSwingRun(seed: number, answer: string, rev?: number, level?
   };
   const result = replaySwingRun(seed, answer, rev, observe, level);
   const end = result.state;
+  if (isSwingRaceState(end)) {
+    const c = swingRaceCount(end);
+    const won = swingRaceWon(end);
+    const done = won ? RACE_PARTS : Math.min(RACE_PARTS - 1, swingRaceShare(end, RACE_PARTS));
+    const { startX, finishX } = end.race;
+    const platforms = new Set(end.ledges!.map((l) => Math.min(RACE_PARTS - 1, Math.max(0, Math.trunc((RACE_PARTS * (l.x - startX)) / (finishX - startX))))));
+    return {
+      result,
+      stretches: Array.from({ length: RACE_PARTS }, (_, k): SwingStretchTrace => ({ swinging: !platforms.has(k), state: k < done ? "cleared" : k === done ? "current" : "ahead", falls: falls[k] ?? 0, caught: caught[k] ?? 0, gates: [] })),
+      cleared: done, total: RACE_PARTS, percent: Math.trunc(c.permille / 10), underPar: 0, gates: 0, gateTotal: 0, falls: c.falls, caught: c.caught, bestStreak: c.bestStreak, finished: won,
+      race: { skips: c.skips, skipTotal: c.skipTotal },
+    };
+  }
   if (!end.slide || !end.sections) return null;
   const c = swingAssaultCounts(end);
   const parts = swingSlideParts(end);

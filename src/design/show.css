@@ -381,108 +381,210 @@
 .jz-scene {
   cursor: pointer; /* a tap skips to the settled frame */
 }
-/* The scene fills the safe area and its group sits centred in the screen's height (every part is drawn from the start,
-   so the group's height, and its place, never change while it plays). */
+/* The signed reveal (24 Dec 2026): the results' slate behind the whole page, the cup, the heading, the steps, the
+   places under them and the skip bar at the foot. Every part is drawn from the start, so nothing moves as it plays. */
+.jz-scene-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .jz-scene-col {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  justify-content: safe center;
-  gap: var(--jz-space-12);
-  padding: var(--jz-space-16);
+  gap: 0;
   max-width: 552px;
   margin: 0 auto;
+  padding: 14px var(--jz-space-16) 0;
 }
-.jz-scene-col[data-tall] {
-  gap: var(--jz-space-24);
-}
-.jz-scene-top {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  min-height: 64px;
+.jz-scene-kicker {
+  flex: none;
+  margin: 0;
+  color: var(--jz-cyan);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  line-height: 20px;
   text-align: center;
 }
-.jz-scene-col[data-tall] .jz-scene-top {
-  min-height: 84px;
+.jz-scene-top {
+  position: relative;
+  display: flex;
+  min-height: 34px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
-.jz-scene-top .jz-show-note {
+.jz-scene-who,
+.jz-scene-wins {
   max-width: 100%;
-  font-size: 15px;
-  line-height: 20px;
-  color: var(--jz-text-2);
-}
-.jz-scene-col[data-tall] .jz-scene-top .jz-show-note {
-  font-size: 18px;
-  line-height: 24px;
-}
-.jz-scene-top p {
   margin: 0;
+  font-size: 26px; /* off the scale: the signed mockup's heading */
+  font-weight: 800;
+  font-stretch: var(--jz-width-title);
+  line-height: 34px;
 }
-.jz-scene-photo {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--jz-gold-ink);
-}
-.jz-scene-and {
-  font-size: 17px;
-  font-weight: 700;
+.jz-scene-who {
   color: var(--jz-text-2);
 }
 .jz-scene-wins {
-  margin: 0;
-  max-width: 100%;
-  height: 38px;
-  font-size: 32px;
-  line-height: 38px;
-  font-weight: 800;
-  font-stretch: 120%;
-  color: var(--jz-text);
+  height: 34px;
+  color: var(--jz-gold-ink);
 }
 /* A name too long for one line at 10 px takes two (FitText's data-fit-wrap): the heading grows, its light follows. */
 .jz-scene-wins[data-fit-wrap] {
   height: auto;
-  min-height: 38px;
+  min-height: 34px;
   line-height: 1.15;
 }
 .jz-scene-wins[data-fit-wrap] :is(.jz-liveword, .jz-liveword-light, .jz-liveword-pulse) {
   white-space: normal;
 }
-.jz-scene-col[data-tall] .jz-scene-and {
-  font-size: 20px;
+.jz-scene-col[data-tall] .jz-scene-top {
+  min-height: 42px;
 }
-.jz-scene-col[data-tall] .jz-scene-wins {
-  height: 46px;
-  font-size: 40px;
-  line-height: 46px;
+.jz-scene-col[data-tall] :is(.jz-scene-who, .jz-scene-wins) {
+  font-size: 32px;
+  line-height: 42px;
 }
-.jz-scene-podium {
+.jz-scene-col[data-tall] .jz-scene-wins:not([data-fit-wrap]) {
+  height: 42px;
+}
+
+/* ---- the cup and its light: low, dark for a beat, then lit; it watches the scene's clock and holds nothing up */
+.jz-scene-trophy {
+  --cup-h: 146px;
+  position: relative;
   display: flex;
+  min-height: 0;
+  flex: 0 1 auto;
+  align-items: center;
   justify-content: center;
+  padding: 6px 0 4px;
+}
+.jz-scene-col[data-tall] .jz-scene-trophy {
+  --cup-h: 196px;
+  padding: 14px 0 10px;
+}
+.jz-scene-cup {
+  position: relative;
+  display: block;
+  height: var(--cup-h);
+  filter: brightness(0.5) saturate(0.7);
+  transition: filter 160ms linear;
+}
+.jz-scene-cup svg {
+  display: block;
+  width: auto;
+  height: var(--cup-h);
+}
+.jz-scene-trophy[data-lamp="dark"] .jz-scene-cup {
+  filter: brightness(0.24) saturate(0.4);
+}
+.jz-scene-trophy[data-lamp="lit"] .jz-scene-cup {
+  filter: none;
+}
+.jz-scene-rays,
+.jz-scene-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.jz-scene-rays {
+  width: calc(var(--cup-h) * 1.9);
+  background: repeating-conic-gradient(from 4deg, color-mix(in srgb, var(--jz-gold) 42%, transparent) 0deg 3deg, transparent 5deg 14deg, color-mix(in srgb, var(--jz-gold) 26%, transparent) 16deg 18deg, transparent 20deg 31deg);
+  -webkit-mask-image: radial-gradient(closest-side, var(--jz-bg) 30%, transparent 96%);
+  mask-image: radial-gradient(closest-side, var(--jz-bg) 30%, transparent 96%);
+}
+.jz-scene-glow {
+  width: calc(var(--cup-h) * 1.5);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-gold) 40%, transparent), transparent);
+}
+.jz-scene-trophy[data-lamp="lit"] .jz-scene-rays {
+  opacity: 0.55;
+  animation: jz-scene-rays 1600ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+.jz-scene-trophy[data-lamp="lit"] .jz-scene-glow {
+  opacity: 0.7;
+  animation: jz-scene-glow 1600ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+@keyframes jz-scene-rays {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55) rotate(-10deg); }
+  30% { opacity: 1; }
+  100% { opacity: 0.55; transform: translate(-50%, -50%); }
+}
+@keyframes jz-scene-glow {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  100% { opacity: 0.7; }
+}
+/* The sweep: a band of light crossing the cup, cut to the cup's own shape. */
+.jz-scene-cup-light {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+.jz-scene-cup-light > span,
+.jz-scene-col-pod[data-wins][data-landed] .jzcard-step-window::after {
+  content: "";
+  position: absolute;
+  inset: -10% auto -10% 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--jz-glow) 85%, transparent) 50%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.jz-scene-trophy[data-lamp="lit"] .jz-scene-cup-light > span {
+  animation: jz-scene-sweep 700ms ease-in-out var(--show-delay, 0ms) both;
+}
+.jz-scene-col-pod[data-wins][data-landed] .jzcard-step-window::after {
+  animation: jz-scene-sweep 760ms ease-in-out 260ms both;
+}
+@keyframes jz-scene-sweep {
+  0% { opacity: 0; transform: translateX(-140%) skewX(-12deg); }
+  20% { opacity: 1; }
+  100% { opacity: 1; transform: translateX(340%) skewX(-12deg); }
+}
+
+/* ---- the steps */
+.jz-scene-podium {
+  position: relative;
+  display: flex;
+  flex: none;
   align-items: flex-end;
+  justify-content: center;
   gap: var(--jz-space-8);
+  margin-top: auto;
 }
 .jz-scene-col[data-two] .jz-scene-podium {
   gap: var(--jz-space-16);
 }
 .jz-scene-col-pod {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+}
+.jz-scene-col-pod[data-wins] {
+  z-index: 1;
 }
 .jz-scene-col-pod > .jz-card-slot {
   margin-inline: auto;
 }
-.jz-scene-medal {
-  height: 28px;
-}
-.jz-scene-col[data-tall] .jz-scene-medal {
-  height: 40px;
-}
 .jz-scene-rise {
+  position: relative;
   width: 100%;
   animation: jz-scene-rise 360ms var(--jz-ease) var(--show-delay, 0ms) both;
 }
@@ -490,58 +592,122 @@
   from { transform: translateY(30px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+/* The winner's card lands with its weight: 6 px down onto the step and back. */
+.jz-scene-col-pod[data-landed] > .jz-card-slot {
+  animation: jz-scene-land 420ms var(--jz-ease) both;
+}
+@keyframes jz-scene-land {
+  0% { transform: translateY(-16px); }
+  45% { transform: translateY(6px); }
+  100% { transform: none; }
+}
+/* One cyan burst behind the card as it lands, then the glow that stays. */
+.jz-scene-win-light {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  width: 230%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--jz-cyan) 26%, transparent) 30%, transparent);
+  opacity: 0.6;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  animation: jz-scene-settle 1300ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+.jz-scene-win-light:not([data-calm])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 3deg, color-mix(in srgb, var(--jz-cyan) 60%, transparent) 0deg 1.5deg, transparent 3deg 9deg);
+  -webkit-mask-image: radial-gradient(closest-side, var(--jz-bg) 35%, transparent 95%);
+  mask-image: radial-gradient(closest-side, var(--jz-bg) 35%, transparent 95%);
+  opacity: 0;
+  animation: jz-scene-burst 900ms var(--jz-ease) var(--show-delay, 0ms) both;
+}
+@keyframes jz-scene-settle {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+@keyframes jz-scene-burst {
+  0% { opacity: 0; transform: scale(0.4); }
+  25% { opacity: 1; }
+  100% { opacity: 0.16; transform: scale(1.06); }
+}
 .jz-scene-total {
-  font-size: 22px;
-  line-height: 1;
-  font-weight: 800;
-  font-stretch: 120%;
-  font-variant-numeric: tabular-nums;
-  color: var(--jz-on-gold);
-}
-.jz-scene-col[data-two] .jz-scene-total {
-  font-size: 30px;
-}
-.jz-scene-rows {
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--jz-radius-md);
-  overflow: hidden;
-}
-.jz-scene-row {
   display: flex;
   align-items: center;
-  gap: var(--jz-space-12);
-  min-height: 44px;
-  padding: 0 var(--jz-space-12);
-  background: var(--jz-surface);
-  border-bottom: 1px solid var(--jz-line);
-}
-.jz-scene-place {
-  width: 18px;
+  font-size: 20px;
   font-weight: 800;
-  color: var(--jz-text-3);
+  font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
-.jz-scene-name {
-  flex: 1;
-  min-width: 0;
+.jz-scene-col-pod[data-landed] .jz-scene-total {
+  animation: jz-scene-total 420ms var(--jz-ease) both;
 }
-.jz-scene-row-total {
-  min-width: 44px;
-  text-align: right;
-  font-size: 17px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+@keyframes jz-scene-total {
+  from { transform: scale(1.45); }
+  to { transform: none; }
+}
+.jz-scene-bolt {
+  width: 22px;
+  height: 22px;
+}
+.jz-scene-col[data-two] .jz-scene-total {
+  font-size: 28px;
+}
+
+/* ---- the places under the steps, and the skip bar */
+.jz-scene-rows {
+  flex: none;
+  margin-top: 8px;
 }
 .jz-scene-more {
+  margin: 0;
   padding-top: var(--jz-space-8);
   text-align: center;
 }
-.jz-scene-col[data-tall] .jz-scene-row {
-  min-height: 52px;
+.jz-scene-skip {
+  min-height: 48px;
+  flex: none;
+  margin: auto 0 0;
+  border: 1px solid var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: transparent;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  font-size: var(--jz-size-label);
+  font-weight: 700;
 }
-.jz-scene-col[data-tall] :is(.jz-scene-place, .jz-scene-row-total) {
-  font-size: 20px;
+/* Its place is held when there is nothing left to skip. */
+.jz-scene-skip[data-done] {
+  visibility: hidden;
+}
+
+/* Reduced motion and Battery saver: the same light, already settled. */
+@media (prefers-reduced-motion: reduce) {
+  .jz-scene-cup,
+  .jz-scene-rays,
+  .jz-scene-glow,
+  .jz-scene-cup-light > span,
+  .jz-scene-win-light,
+  .jz-scene-win-light::before,
+  .jz-scene-total,
+  .jz-scene-col-pod > .jz-card-slot,
+  .jz-scene-col-pod .jzcard-step-window::after {
+    animation: none !important;
+    transition: none;
+  }
+}
+[data-battery-saver] :is(.jz-scene-cup, .jz-scene-rays, .jz-scene-glow, .jz-scene-cup-light > span, .jz-scene-win-light, .jz-scene-total),
+[data-battery-saver] .jz-scene-win-light::before,
+[data-battery-saver] .jz-scene-col-pod > .jz-card-slot,
+[data-battery-saver] .jz-scene-col-pod .jzcard-step-window::after {
+  animation: none !important;
+  transition: none;
 }
 
 /* ------------------------------------------------------------------ the share sheet (PR 6) */

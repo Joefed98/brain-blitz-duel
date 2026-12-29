@@ -1,12 +1,11 @@
 /**
- * Rally's lever pictures (D5's ladder, 23 Nov 2026; the lever is the paddle's width): drawn from the level's own settings
- * (RALLY_LEVELS_V14 in src/lib/arcade/retroLevels.ts, the table the sim reads): the court (420 × 784 on rallyRev 14), the
- * paddle at its starting width and, inside it, the narrowest it shrinks to, both bumpers when they are on court from the
- * first serve (faint when they arrive later, none when the level has none) and the lives as small balls. Normal is
- * rallyRev 14 as rooms deal it (rally.ts: a 120 px paddle shrinking to 40, two lives, bumpers at 30 s and 45 s); its
- * numbers are mirrored here so the Games page never loads the sim.
+ * Rally's lever pictures (rallyRev 17, 22 Dec 2026; the lever is the paddle's width): drawn from the level's own settings
+ * (RALLY_ATTACK_LEVELS in src/lib/arcade/rallyAttackTuning.ts, the table the sim reads): the court, the two finish
+ * panels at their widths, the paddle at its starting width and, inside it, the narrowest it shrinks to, both bumpers when
+ * they are on court from the first serve (faint when they arrive later, none when the level has none), a gold ball for
+ * each in play at once and the lives as small balls.
  */
-import { RALLY_LEVELS_V14, type RallyLv14 } from "@/lib/arcade/retroLevels";
+import { RALLY_ATTACK_LEVELS } from "@/lib/arcade/rallyAttackTuning";
 import type { Level } from "@/lib/levels/levels";
 
 /** The picture slot's props (P2's LeverPictureProps, declared here until that slot is on main). */
@@ -15,17 +14,11 @@ interface LeverPictureProps {
   size: "l" | "s";
 }
 
-/** rallyRev 14's Normal (rally.ts RALLY_PADDLE_START_W, RALLY_PADDLE_MIN_W, RALLY_V13_LIVES, RALLY_BUMPER_FROM / 2_FROM, RALLY_V10_W). */
-const NORMAL: RallyLv14 = { lives: 2, fullAt: 23, paddleStart: 120, paddleMin: 40, capPct: 100, bumper1S: 30, bumper2S: 45, padsFull: 0, targetsFull: 0, spinFull: 0 };
 const COURT_W = 420;
 const RUN_S = 60;
 
-function settingsAt(level: Level): RallyLv14 {
-  return level === "normal" ? NORMAL : RALLY_LEVELS_V14[level];
-}
-
 export function RallyPicture({ level, size }: LeverPictureProps) {
-  const lv = settingsAt(level);
+  const lv = RALLY_ATTACK_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 6;
@@ -43,7 +36,11 @@ export function RallyPicture({ level, size }: LeverPictureProps) {
       {lives}
       {bumper(lv.bumper1S, W * 0.38, H * 0.42, "b1")}
       {bumper(lv.bumper2S, W * 0.64, H * 0.36, "b2")}
-      <circle cx={W * 0.55} cy={H * 0.58} r={3.5} fill="var(--jz-gold)" />
+      {lv.goldAtS.map((s, i) => (
+        <circle key={`g${s}`} cx={W * (0.55 - i * 0.2)} cy={H * 0.58} r={3.5} fill="var(--jz-gold)" />
+      ))}
+      <rect x={W * 0.38} y={pad} width={lv.standardW * scale} height={4} fill="var(--jz-cyan)" />
+      <rect x={W * 0.7} y={pad} width={lv.difficultW * scale} height={4} fill="var(--jz-gold)" />
       <rect x={(W - start) / 2} y={py} width={start} height={5} rx={2.5} fill="var(--jz-text-3)" />
       <rect x={(W - min) / 2} y={py} width={min} height={5} rx={2.5} fill="var(--jz-white)" />
     </svg>
@@ -52,9 +49,8 @@ export function RallyPicture({ level, size }: LeverPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function rallyWords(level: Level): string {
-  const lv = settingsAt(level);
+  const lv = RALLY_ATTACK_LEVELS[level];
   const share = Math.round((100 * lv.paddleStart) / COURT_W);
   if (level === "normal") return `A paddle ${share} % of the court`;
-  const bumpers = lv.bumper1S >= RUN_S ? "no bumpers" : lv.bumper1S === 0 ? "bumpers from the start" : "bumpers later";
-  return `A ${share} % paddle, ${bumpers}`;
+  return `A ${share} % paddle, ${lv.goldAtS.length > 1 ? "two gold balls" : "no bumpers"}`;
 }

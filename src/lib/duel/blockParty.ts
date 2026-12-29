@@ -353,7 +353,7 @@ export function verifyPlacements(blockers: number[], placements: BlockPlacement[
     if (!fitsOn(cells, taken, geo.cells)) continue;
     for (const cell of cells) taken.add(cell);
     used.add(piece);
-    legal.push({ piece, cells });
+    legal.push(placement.pose === undefined ? { piece, cells } : { piece, cells, pose: placement.pose });
   }
 
   const covered = legal.reduce((sum, p) => sum + p.cells.length, 0);
@@ -371,7 +371,7 @@ export function matchesShape(piece: number, cells: number[], geo: BlockGeometry 
 }
 
 export function encodePlacements(placements: BlockPlacement[]): string {
-  return placements.map((p) => `${p.piece}:${p.cells.join("-")}`).join(";");
+  return placements.map((p) => `${p.piece}:${p.cells.join("-")}${p.pose === undefined ? "" : `@${p.pose}`}`).join(";");
 }
 
 export function decodePlacements(raw: string): BlockPlacement[] {
@@ -379,8 +379,11 @@ export function decodePlacements(raw: string): BlockPlacement[] {
     .split(";")
     .filter(Boolean)
     .map((part) => {
-      const [piece, cells] = part.split(":");
+      const [piece, body] = part.split(":");
+      // blockRev 5: "@" and the piece's pose end the entry.
+      const [cells, pose] = (body ?? "").split("@");
       return {
+        ...(pose !== undefined && /^[0-7]$/.test(pose) ? { pose: Number(pose) } : {}),
         piece: Number.parseInt(piece ?? "", 10),
         cells: (cells ?? "")
           .split("-")

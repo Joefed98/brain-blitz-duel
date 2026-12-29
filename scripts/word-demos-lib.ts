@@ -21,6 +21,9 @@ import { SKILLS, hashText, makeRng, type Step } from "./puzzle-fairness/kit";
 import { KITS } from "./puzzle-fairness/kits";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { splitPuzzle } from "../src/lib/duel/secrets";
+import { NUCLEUS_PLAY } from "../src/lib/duel/wordPlay/nucleus";
+import { cheapest, familiarIn } from "./nucleus-play-bank";
+import { usesWordPlay, wordPlayDealt } from "../src/lib/duel/wordPlay/stamps";
 
 /** The digest of a public half as the phone holds it (keys in the order served). */
 export function publicDigestOf(pub: PuzzleData): number {
@@ -60,7 +63,7 @@ export interface WordDemoRun {
 
 /** The intro example exactly as practiceDealFn deals it for a Word game (src/lib/duel/practice.functions.ts). */
 export function wordIntroExample(type: WordDemoType): PuzzleData {
-  return bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, {}));
+  return bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" && !wordPlayDealt("wordsmith") ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, {}));
 }
 
 export function exampleStamps(puzzle: PuzzleData): Record<string, number> {
@@ -71,13 +74,24 @@ export function exampleStamps(puzzle: PuzzleData): Record<string, number> {
   return Object.fromEntries(Object.entries(out).sort(([a], [b]) => a.localeCompare(b)));
 }
 
+/**
+ * Nucleus on the Word gameplay build (wordsmithRev 8, 22 Dec 2026): the kit player reads the scoring before it, so the
+ * demo makes the everyday words of a cheapest route to the target, one every five seconds.
+ */
+function nucleusPlay(puzzle: PuzzleData): { steps: Step[]; timed: boolean } | null {
+  if (puzzle.type !== "wordsmith" || !usesWordPlay(puzzle, "wordsmith")) return null;
+  const words = cheapest(puzzle, familiarIn(puzzle.letters, NUCLEUS_PLAY.normal.minLength), 1);
+  if (!words) throw new Error("wordsmith: no everyday route to the target");
+  return { steps: words.map((_, i) => ({ atMs: 4_000 + i * 5_000, answer: words.slice(0, i + 1).join(",") })), timed: false };
+}
+
 /** Plays and grades one game's demo run. */
 export function playWordDemo(type: WordDemoType): WordDemoRun {
   const kit = KITS[type];
   if (!kit) throw new Error(`no kit for ${type}`);
   const puzzle = wordIntroExample(type);
   const limit = puzzleTimeLimitMs(puzzle);
-  const play = kit.play(puzzle, makeRng(hashText(`word-demo:${type}:${INTRO_EXAMPLE_ID}`)), SKILLS[WORD_DEMO_LEVEL], limit);
+  const play = nucleusPlay(puzzle) ?? kit.play(puzzle, makeRng(hashText(`word-demo:${type}:${INTRO_EXAMPLE_ID}`)), SKILLS[WORD_DEMO_LEVEL], limit);
   const all = asPhoneSends(puzzle, play.steps);
   const steps = DEMO_OPEN_TYPES.has(type) ? all.filter((s) => s.atMs <= DEMO_OPEN_CAP_MS) : all;
   const run = gradeSteps(puzzle, steps, play.timed);

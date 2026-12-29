@@ -29,8 +29,10 @@
  * and the reveal can replay that list without a dictionary.
  */
 
+import { roomFor } from "./longRound";
 import { finishParts, partialParts, scoreRev1, PUZZLE_SPEED_POINTS } from "./puzzleScoreRev";
 import { speedBonusCurve } from "./speedPar";
+import type { StrikePlayView } from "./wordPlay/strikeout";
 
 export const STRIKEOUT_REV = 1;
 export const SO_ROWS = 5;
@@ -53,7 +55,7 @@ export function encodeStrikeout(actions: readonly SoAction[]): string {
 
 export function decodeStrikeout(answer: string): SoAction[] {
   const out: SoAction[] = [];
-  for (const raw of String(answer ?? "").split(",").slice(0, SO_MAX_ACTIONS)) {
+  for (const raw of String(answer ?? "").split(",").slice(0, roomFor(SO_MAX_ACTIONS))) {
     const token = raw.trim().toUpperCase();
     if (/^[A-Z]$/.test(token)) out.push({ kind: "guess", letter: token });
     else if (/^[0-4][A-Z]{5}$/.test(token)) out.push({ kind: "solve", row: Number(token[0]), word: token.slice(1) });
@@ -213,6 +215,8 @@ export interface SoView {
   word?: number;
   /** Rev 2 only: vowel guesses left on the current word. */
   vowelsLeft?: number;
+  /** Rev 10 (the Word gameplay build, wordPlay/strikeout.ts): the words in any order, each with its own letters and vowels. */
+  play?: StrikePlayView;
 }
 
 export function soView(words: readonly string[], state: SoState, count: number): SoView {
@@ -325,7 +329,7 @@ export function encodeStrikeout2(actions: readonly So2Action[]): string {
 
 export function decodeStrikeout2(answer: string): So2Action[] {
   const out: So2Action[] = [];
-  for (const raw of String(answer ?? "").split(",").slice(0, SO2_MAX_ACTIONS)) {
+  for (const raw of String(answer ?? "").split(",").slice(0, roomFor(SO2_MAX_ACTIONS))) {
     const token = raw.trim().toUpperCase();
     if (/^[0-4][A-Z]$/.test(token)) out.push({ kind: "guess", word: Number(token[0]), letter: token[1]! });
     else if (/^[0-4][A-Z]{7,8}$/.test(token)) out.push({ kind: "solve", word: Number(token[0]), guess: token.slice(1) });

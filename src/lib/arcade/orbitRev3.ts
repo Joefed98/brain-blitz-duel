@@ -23,6 +23,7 @@ import { BAND_STRICT_MARK, bandStrict, bandRetarget, bandCurveOf, BAND_TARGET_MA
 import { speedBonusCurve } from "../duel/speedPar";
 import { stdBandParts, stdCore, stdLine, stdPartLine, stdSpecPart, stdSpeed, stdTotal, type StdBreakdown, type StdSpec } from "./arcadeStandard";
 import { ANG_QUARTER } from "./trig";
+import { isOrbitRace, isRaceState, ORBIT_CRAFT_BODY, orbitRaceLevelOf, ORBIT_RACE_STD_SPEC, raceBreakdown, raceCourseFrom, raceInit, raceStep, type OrbitRaceFields } from "./orbitRace";
 import { ocBonus, ocExtraOf, ocWindow, type OcWindow } from "./overcharge";
 import {
   FP,
@@ -35,6 +36,7 @@ import {
   ORBIT_INPUT_CHECKPOINT,
   ORBIT_INPUT_TAP,
   ORBIT_LOOKAHEAD,
+  ORBIT_REV_CRAFT,
   ORBIT_ROCKET_DIAMETER,
   ORBIT_SAFE_RUN,
   ORBIT_TOTAL,
@@ -628,6 +630,8 @@ export interface OrbitRev3State extends BandFields {
    * lines, ORBIT_V17_LEVEL_LINES); absent on every Normal round and every older one; outside the checkpoint checksum.
    */
   lvl?: OrbitLevelName;
+  /** orbitRev 20 only (the race to the sun, orbitRace.ts): its own fields; absent on every older round. */
+  race?: OrbitRaceFields;
   /**
    * Levels only (docs/arcade-standard/orbit.md "Levels"; set only by orbitLevelFields from a puzzle's stored `level`,
    * absent on every Normal round and every older one): `tank` = the full tank, ticks of free flight (ORBIT_FUEL_MAX
@@ -964,6 +968,8 @@ export function orbitOcUnits(s: Pick<OrbitRev3State, "finished" | "best">): numb
 }
 
 function step(state: OrbitRev3State, input: ArcadeInputEvent | null): OrbitRev3State {
+  // orbitRev 20: the race has its own rules (orbitRace.ts).
+  if (isRaceState(state)) return raceStep(state, input);
   const next = stepRev3(state, state.worldW, input);
   // orbitRev 18 (Overcharge): every planet reached inside the window counts once more (withOvercharge's rule; the start
   // carries the window, so every earlier state steps exactly as before).
@@ -1720,6 +1726,13 @@ export function initXpFrom(planets: Planet[], worldW: number, holes: OrbitHole[]
 
 /** A stored round's start from its puzzle fields (every bank-course revision, 4–13), or null for rev 3 and earlier. */
 export function orbitStartForPuzzle(p: { orbitRev?: number | undefined; planets?: OrbitRev3CompactPlanet[] | undefined; holes?: OrbitHoleRow[] | undefined; extras?: OrbitExtrasRow | undefined; level?: unknown; seed?: number | undefined }): ((seed?: number) => OrbitRev3State) | null {
+  if (isOrbitRace(p.orbitRev)) {
+    if (!p.planets || p.planets.length === 0) return null;
+    const level = orbitRaceLevelOf(p.level);
+    const extras = decodeOrbitExtras(p.extras);
+    const course = raceCourseFrom(p.planets, decodeOrbitHoles(p.holes ?? []), extras.moons, extras.fields, level, (p.orbitRev ?? 0) >= ORBIT_REV_CRAFT ? ORBIT_CRAFT_BODY : undefined);
+    return () => raceInit(course, level);
+  }
   const start = orbitRev3StartFor(p.orbitRev, orbitXpRev(p.orbitRev) ? decodeOrbitExtras(p.extras) : null, p.level);
   if (!start || !p.planets || p.planets.length === 0) return null;
   const planets = decodeRev3Planets(p.planets);
@@ -1827,7 +1840,8 @@ export function orbitLinesSpec(L: Readonly<OrbitLines>): StdSpec {
 /** orbitRev 17's parts at Normal: the stamp rooms, the Daily and rated play deal. */
 export const ORBIT_STD_V17: StdSpec = orbitLinesSpec(ORBIT_V17_LINES);
 /** A state's spec: its orbitRev 17 lines' (the level's), else ORBIT_STD. */
-export function orbitStdSpecOf(state: Pick<OrbitRev3State, "lost" | "lvl" | "oc" | "noCp">): StdSpec {
+export function orbitStdSpecOf(state: Pick<OrbitRev3State, "lost" | "lvl" | "oc" | "noCp" | "race">): StdSpec {
+  if (state.race) return ORBIT_RACE_STD_SPEC;
   const L = orbitLinesOf(state);
   if (!L) return ORBIT_STD;
   const spec = L === ORBIT_V17_LINES ? ORBIT_STD_V17 : orbitLinesSpec(L);
@@ -1849,6 +1863,7 @@ export function orbitOcText(state: Pick<OrbitRev3State, "oc" | "ocExtra">): stri
 
 /** orbitRev 13's breakdown on the standard (no penalty: a crash costs only the planets it leaves unreached). */
 export function orbitStdScore(state: OrbitRev3State): StdBreakdown {
+  if (isRaceState(state)) return raceBreakdown(state);
   const finished = Boolean(state.finished);
   const best = clampInt(state.best, 0, ORBIT_TOTAL);
   const sixteenths = finished || best >= ORBIT_TOTAL ? ORBIT_STD_CORE_OF : best * 16 + clampInt(state.reach ?? 0, 0, 15);

@@ -10,6 +10,20 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Puzzles · Pattern**  
 **Agreed** · 21 December 2026 · gameplay decision
 
+## Later decision · 26 December 2026 (`pushRev` 6)
+
+**Agreed** · Joe, from the roster review: the crates are the puzzle, so walking must not be the work. This replaces the walking in Controls, "Undo reverses the last step" and the 120-second clock below; the boards, shutters, par and scoring stand.
+
+**Agreed** · Tap an empty square and the worker walks there by the shortest open way. Swipes push. A swipe with no crate beside the worker still walks one square, and the arrow keys work as before.
+
+**Agreed** · A tapped walk is stored as its plain steps, so the server replays it like any other. It never pushes a crate and never passes a shut shutter. A tap on a wall, a crate or a square that can't be reached does nothing.
+
+**Trial** · Undo takes back the last push with the walking after it, for one move. Walking alone has nothing to undo: it is free, and any walk can be walked back.
+
+**Agreed** · Normal runs 90 seconds. **Trial** · Easy 75, Hard 100, Expert 110. Full speed stays at 45 seconds.
+
+**Agreed** · The boards are the ones already proved for `pushRev` 5, dealt by the same seed. Every one is proved again with taps and swipes (`scripts/push-walk-check.ts`): 200 in a room and in practice, and a finish inside the clock at an ordinary pace.
+
 ## Objective
 
 **Agreed** · Within 120 seconds, push every crate onto a marked square. The gold crate holds a shutter open until the player has finished moving other crates through. Decide which crates to park temporarily, which destinations to leave empty and when it is safe to close a route. The [approved pressure-plate rules](https://github.com/Joefed98/brain-blitz-duel/blob/6e0f8b9454ac0a0b2fa64b2839ab62542859aaa9/docs/mockups/puzzle-twists-dec-2026/push/README.md) guide gameplay. The example warehouse illustrates the idea and still needs a proved solution before use.
@@ -46,7 +60,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Board and controls** — Keep the brick warehouse, worker, wooden crates with steel corners, gold crate and diamond destination marks. Swipe or use arrows to walk one square at a time. Walk into a crate to push it one square into clear space. Push only one crate at a time. No pulling.
+**Agreed** · **Board and controls** — Keep the brick warehouse, worker, wooden crates with steel corners, gold crate and diamond destination marks. Swipe to walk one square at a time, or use the arrow keys on a computer. No arrows are drawn. Walk into a crate to push it one square into clear space. Push only one crate at a time. No pulling.
 
 **Agreed** · Show counted moves and par. Walking is free. Undo reverses the last step. Count surviving pushes plus successful Undos plus surviving pushes banked by previous resets. One push followed by Undo counts as one, because that push leaves the surviving count. Reset banks surviving pushes and restores the deal. It adds no extra charge.
 

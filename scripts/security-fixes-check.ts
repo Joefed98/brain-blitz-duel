@@ -336,7 +336,7 @@ function fnText(file: string, name: string): string {
   check(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(k1) && k1 === (await rl.addressKey("203.0.113.9")) && k1 !== (await rl.addressKey("203.0.113.10")) && !k1.includes("203"), "rate limits: an address keys its bucket by a stable uuid-shaped hash (the address is never stored)");
   check(await rl.withinIpRateLimit(rl.IP_PRACTICE_DEAL_LIMIT, answering(null, false)), "rate limits: with no request (no address) the per-address limit allows the call");
   const pf = "src/lib/duel/practice.functions.ts";
-  for (const [name, kind] of [["practiceGenerateFn", "deal"], ["practicePackFn", "pack"], ["practiceGradeFn", "grade"], ["practiceGradeQueuedFn", "grade"], ["practiceCheckWordFn", "check"], ["practiceCheckMovesFn", "check"]] as const)
+  for (const [name, kind] of [["practiceGenerateFn", "deal"], ["practiceSameDealFn", "deal"], ["practicePackFn", "pack"], ["practiceGradeFn", "grade"], ["practiceGradeQueuedFn", "grade"], ["practiceCheckWordFn", "check"], ["practiceCheckMovesFn", "check"]] as const)
     check(fnText(pf, name).includes(`practiceLimit("${kind}")`), `rate limits: ${name} is limited per address (${kind})`);
   check(/withinIpRateLimit\(IP_CREATE_ROOM_LIMIT/.test(fnText("src/lib/duel/duel.functions.ts", "createRoomFn")), "rate limits: making a room is limited per address too");
   const cf = "src/lib/duel/challenge.functions.ts";

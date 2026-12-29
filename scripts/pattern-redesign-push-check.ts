@@ -70,6 +70,10 @@ const { PUSH_SPRITES } = await import("../src/components/puzzles/pattern/pushArt
 const { SOUND_MANIFEST } = await import("../src/lib/fx/manifest");
 const { dealPushAt, PUSH_REDESIGN_LEVELS } = await import("./pattern-redesign-push-record");
 import type { PushPuzzleData } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // pushRev 5 (22 Dec 2026) deals plates and shutters; this check pins the stamps before it (push-plate-check proves the new one).
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 let passes = 0;

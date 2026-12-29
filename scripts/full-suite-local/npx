@@ -11,10 +11,17 @@ if [ "${1:-}" = "vite" ] && [ "${2:-}" = "dev" ]; then
   while [ "$dir" != "/" ] && [ ! -e "$dir/node_modules/.bin/vite" ]; do dir="$(dirname "$dir")"; done
   if [ -e "$dir/node_modules/.bin/vite" ]; then
     shift
+    # room-e2e-check keeps two phones open beside a server of its own: 4.6 to 4.9 GB in all at the usual heap limit,
+    # 4.3 to 4.5 GB at 2048 MB, of which it uses 1.4 GB (24 Dec 2026, docs/checks/suite-speed-dec24.md). A lower limit set by hand stands.
+    if tr '\0' ' ' 2>/dev/null < "/proc/$PPID/cmdline" | grep -q "scripts/room-e2e-check\.ts" && [ "${JOULZ_VITE_HEAP_MB:-0}" -gt 2048 ]; then
+      export JOULZ_VITE_HEAP_MB=2048
+    fi
     # The guard starts without the check's NODE_OPTIONS (so the dev-server capture does not log the guard as a vite
     # server); vite gets them back, with the heap limit capped.
     export JOULZ_GUARD_NODE_OPTIONS="${NODE_OPTIONS:-}"
     unset NODE_OPTIONS
+    # In a shared shard (24 Dec 2026, share.ts) the check's port is passed on to the shard's one app server.
+    if [ -n "${JOULZ_SHARE:-}" ]; then exec node "$here/share-forward.cjs" "$dir/node_modules/.bin/vite" "$@"; fi
     exec node "$here/vite-guard.cjs" "$dir/node_modules/.bin/vite" "$@"
   fi
 fi

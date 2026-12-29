@@ -1,0 +1,200 @@
+/* Top Bins' scoreboard box: the signed picture's own colours and sizes. */
+.fk-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 314px;
+  max-width: calc(100vw - 24px);
+  font-family: Archivo, system-ui, sans-serif;
+  animation: fk-box-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.fk-box-masts {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 6px;
+}
+.fk-box-lights {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 10px);
+  gap: 3px 4px;
+  padding: 4px 5px;
+  margin-bottom: 20px;
+  border-radius: 2px;
+  background: #132247; /* design-lint-ignore: game art (scoreboard) */
+  box-shadow: 0 0 16px rgba(185, 215, 255, 0.45);
+}
+/* The two struts under each bank. */
+.fk-box-lights::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 24px;
+  height: 21px;
+  transform: translateX(-50%);
+  border-inline: 4px solid #5a6691; /* design-lint-ignore: game art (scoreboard) */
+  background: linear-gradient(24deg, transparent 44%, #46517a 45% 55%, transparent 56%); /* design-lint-ignore: game art (scoreboard) */
+}
+.fk-box-lights > i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffffff; /* design-lint-ignore: game art (scoreboard) */
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.75);
+}
+.fk-box[data-lost] .fk-box-lights > i {
+  background: #bcd9ea; /* design-lint-ignore: game art (scoreboard) */
+  box-shadow: 0 0 4px rgba(188, 217, 234, 0.5);
+}
+.fk-box-board {
+  position: relative;
+  width: 100%;
+  min-height: 144px;
+  padding: 8px 10px 12px;
+  border: 7px solid #56628f; /* design-lint-ignore: game art (scoreboard) */
+  border-color: #6b77a3 #4c5784 #46527f #5b6795; /* design-lint-ignore: game art (scoreboard) */
+  border-radius: 2px;
+  background:
+    radial-gradient(circle, rgba(78, 104, 190, 0.34) 0.8px, transparent 1.1px) 0 0 / 5px 5px,
+    #050a26; /* design-lint-ignore: game art (scoreboard) */
+  box-shadow:
+    0 0 0 1px rgba(8, 12, 34, 0.7),
+    0 12px 26px rgba(0, 0, 0, 0.5);
+}
+.fk-box-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 7px;
+}
+.fk-box-score {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 66px;
+  min-width: 0;
+}
+.fk-box-figure {
+  width: 42px;
+  height: 66px;
+  overflow: visible;
+  filter: drop-shadow(0 0 3px rgba(255, 142, 32, 0.65));
+}
+.fk-box-figure path {
+  fill: rgba(150, 44, 52, 0.38);
+}
+.fk-box-figure path[data-on] {
+  fill: #ffcf5c; /* design-lint-ignore: game art (scoreboard) */
+}
+.fk-box-wait {
+  color: #ffcf5c; /* design-lint-ignore: game art (scoreboard) */
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  text-shadow: 0 0 8px rgba(255, 142, 32, 0.65);
+}
+.fk-box-part {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 61px;
+  min-height: 68px;
+  margin: 4px 0 0;
+  padding: 9px 3px 5px;
+  border-top: 2px solid #5fe3fb; /* design-lint-ignore: game art (scoreboard) */
+  background: #15386b; /* design-lint-ignore: game art (scoreboard) */
+  text-align: center;
+}
+.fk-box-part > b {
+  height: 24px;
+  color: #ffffff; /* design-lint-ignore: game art (scoreboard) */
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+/* A stored fact in words, where a figure would stand. */
+.fk-box-part > b[data-words] {
+  height: auto;
+  min-height: 24px;
+  font-size: 13px;
+  line-height: 13px;
+  text-wrap: balance;
+}
+.fk-box-part > span {
+  color: #ffe9a8; /* design-lint-ignore: game art (scoreboard) */
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 13px;
+  margin-top: 4px;
+}
+.fk-box-line {
+  min-height: 20px;
+  margin: 18px 0 0;
+  color: #ffffff; /* design-lint-ignore: game art (scoreboard) */
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+  text-wrap: balance;
+}
+/* The button hangs under the board on two short posts. */
+.fk-box-go {
+  position: relative;
+  min-width: 190px;
+  height: 46px;
+  margin-top: 10px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ffe08a, #ffb52e); /* design-lint-ignore: game art (scoreboard) */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 2px 0 #7a4e08; /* design-lint-ignore: game art (scoreboard) */
+  color: #0d1b2e; /* design-lint-ignore: game art (scoreboard) */
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
+  font-stretch: 112%;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.fk-box-go::before {
+  content: "";
+  position: absolute;
+  inset: -10px 20px auto;
+  height: 10px;
+  border-inline: 6px solid #56628f; /* design-lint-ignore: game art (scoreboard) */
+}
+.fk-box-go:focus-visible {
+  outline: 3px solid #ffffff; /* design-lint-ignore: game art (scoreboard) */
+  outline-offset: 2px;
+}
+.fk-box[data-still] {
+  animation: none;
+}
+@keyframes fk-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-box {
+    animation: none;
+  }
+}
+/* The signed picture's size on a narrow phone: the same screen, 5% smaller. */
+@media (max-width: 380px) {
+  .fk-box {
+    zoom: 0.95;
+  }
+}

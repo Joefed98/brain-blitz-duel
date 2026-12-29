@@ -1,0 +1,294 @@
+/* Bomb Defusal's performance box: the timer module (bombBox.tsx). */
+.timer-module {
+  --lamp: #74ffc0;
+  --lamp-glow: rgba(70, 255, 165, 0.55);
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+  font-family: var(--jz-font);
+}
+.timer-module[data-result="loss"] {
+  --lamp: #7ef0ff;
+  --lamp-glow: rgba(90, 226, 255, 0.5);
+}
+.module-case {
+  position: relative;
+  transition: height 380ms cubic-bezier(0.3, 1.1, 0.5, 1);
+  animation: module-drop 520ms cubic-bezier(0.25, 1.2, 0.5, 1) both;
+  filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.55));
+}
+@keyframes module-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-46px);
+  }
+}
+/* The rim: cut corners, a lit top edge. */
+.module-case::before,
+.module-case::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(11px 0, calc(100% - 11px) 0, 100% 11px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 11px);
+  background: linear-gradient(180deg, #b9c4cc, #8b97a1 6px, #66707b 22px, #30343e 62%, #17191f);
+}
+.module-case::after {
+  inset: 2.5px;
+  background: linear-gradient(180deg, #34323c, #26242d 30%, #1a1920);
+}
+.module-clip {
+  position: absolute;
+  top: -7px;
+  width: 19px;
+  height: 13px;
+  border: 1px solid #14181e;
+  border-radius: 2.5px;
+  background: linear-gradient(180deg, #5d6873, #333b45 3px, #1c2128);
+}
+.module-clip[data-side="left"] {
+  left: 24px;
+}
+.module-clip[data-side="right"] {
+  right: 24px;
+}
+.module-face {
+  position: absolute;
+  z-index: 2;
+  inset: 13px 16px 16px;
+  clip-path: inset(0 -22px);
+}
+.module-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+  background: radial-gradient(150px 74px at 50% 24px, rgba(74, 108, 100, 0.42), transparent), linear-gradient(180deg, #152024, #0a1217 40%, #0b1518);
+}
+/* The dark gutter the board is let into. */
+.module-gutter {
+  position: absolute;
+  z-index: 1;
+  inset: 8px 10.5px 11px;
+  clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px), 0 7px);
+  background: #121118;
+}
+.module-head {
+  position: relative;
+  height: 62px;
+}
+.module-head strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--lamp);
+  font-size: 54px;
+  font-stretch: 108%;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  text-shadow: 0 0 14px var(--lamp-glow);
+}
+.module-head strong[data-words] {
+  padding: 0 48px;
+  font-size: 23px;
+  font-stretch: 100%;
+  letter-spacing: 0;
+  text-align: center;
+}
+.module-tracks {
+  position: absolute;
+  top: 0;
+  color: var(--lamp);
+}
+.module-tracks[data-side="left"] {
+  left: -2.5px;
+}
+.module-tracks[data-side="right"] {
+  right: -2.5px;
+}
+.module-face ul {
+  position: relative;
+  box-sizing: border-box;
+  margin: 0.5px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.module-pad {
+  filter: drop-shadow(0 0 3px var(--lamp)) drop-shadow(0 0 5px var(--lamp-glow));
+}
+/* A part is a wire through the module: its name and its figure sit on it. */
+.module-face li {
+  --wire: #ff7d77;
+  position: relative;
+  display: grid;
+  height: 27px;
+  align-items: center;
+  grid-template-columns: 30px 145px 12px 50px 1fr;
+}
+.module-face li[data-wire="1"] {
+  --wire: #78bbff;
+}
+.module-face li[data-wire="2"] {
+  --wire: #ffe05e;
+}
+.module-face li[data-wire="3"] {
+  --wire: #57dc92;
+}
+.module-wire {
+  position: absolute;
+  top: 3.5px;
+  left: -21px;
+}
+/* The spark running in along it. */
+.module-face li > i {
+  position: absolute;
+  top: 1.5px;
+  left: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f2fffb 0 1.8px, var(--lamp) 3px, var(--lamp-glow) 3.6px, transparent 11px);
+  transition: opacity 160ms ease-out;
+}
+.module-face li span {
+  position: relative;
+  display: grid;
+  height: 19px;
+  grid-column: 2;
+  place-items: center;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+  background: linear-gradient(180deg, #2c374b, #232d3f);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.module-face li em {
+  font-style: normal;
+  transition: opacity 160ms ease-out;
+}
+.module-face li[data-empty] > i,
+.module-face li[data-empty] em {
+  opacity: 0;
+}
+/* A stored fact in words ("53 s of 90"): a wider slot, smaller letters. */
+.module-face li[data-fact] {
+  grid-template-columns: 30px 96px 10px 104px 1fr;
+}
+.module-face li[data-fact] b {
+  font-size: 14px;
+  font-stretch: 100%;
+  white-space: nowrap;
+}
+.module-face li b {
+  position: relative;
+  display: grid;
+  height: 19px;
+  grid-column: 4;
+  place-items: center;
+  border-radius: 4px;
+  background: #05080b;
+  color: var(--lamp);
+  font-size: 15.5px;
+  font-stretch: 118%;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.module-face p {
+  position: relative;
+  display: grid;
+  height: 47.5px;
+  margin: 0 4px;
+  place-items: center;
+  color: var(--lamp);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+}
+.module-face button {
+  position: relative;
+  display: block;
+  width: 204px;
+  height: 44px;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #04160f;
+  font: 800 17.5px/1 var(--jz-font);
+  font-stretch: 112%;
+  cursor: pointer;
+}
+.module-face button span {
+  position: absolute;
+  inset: 2px 3px;
+  display: grid;
+  padding-top: 2px;
+  place-items: center;
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+  background: linear-gradient(180deg, #8df6cc, #35d3a0 48%, #1b9f7c);
+}
+/* The dark seat it is let into. */
+.module-face button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(5px 0, calc(100% - 5px) 0, 100% 5px, 100% calc(100% - 5px), calc(100% - 5px) 100%, 5px 100%, 0 calc(100% - 5px), 0 5px);
+  background: #05070a;
+}
+.module-face button:active span {
+  filter: brightness(0.92);
+}
+.module-face button:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: 2px;
+}
+.module-hazard {
+  position: absolute;
+  z-index: 2;
+  right: 28px;
+  bottom: 1.5px;
+  left: 28px;
+  height: 6px;
+  background: repeating-linear-gradient(135deg, #ffd23f 0 5.6px, #121118 6px 11.8px, #ffd23f 12px);
+}
+.module-screw {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, transparent 42%, #070b0f 44% 56%, transparent 58%), radial-gradient(circle at 35% 30%, #45525e, #1c2730 75%);
+  box-shadow: 0 0 0 1px #0a0d12;
+}
+.module-screw[data-at="tl"] {
+  top: 8px;
+  left: 5px;
+}
+.module-screw[data-at="tr"] {
+  top: 8px;
+  right: 5px;
+}
+.module-screw[data-at="bl"] {
+  bottom: 10px;
+  left: 6px;
+}
+.module-screw[data-at="br"] {
+  right: 6px;
+  bottom: 10px;
+}
+.timer-module[data-still] .module-case {
+  animation: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-case {
+    animation: none;
+    transition: none;
+  }
+}

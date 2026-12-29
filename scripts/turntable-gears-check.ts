@@ -36,10 +36,14 @@ import {
   type GearAction,
   type GearLevel,
 } from "../src/lib/duel/ringsGear";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
 import { RINGS_NORMAL_SETTINGS, type RingsLevelSettings } from "../src/lib/levels/pattern/rings.levels";
+
+// These are ringsRev 5's own rules; ringsRev 6 (22 Dec 2026) has turntable-turns-check.ts.
+pinPrePatternDec22(true);
 
 const failures: string[] = [];
 const fail = (msg: string) => {

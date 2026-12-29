@@ -12,12 +12,16 @@
  * - a round with no answer: the whole limit.
  *
  * Every player in a room plays the same rounds, so a plain sum is fair; no
- * normalising by limit. Rooms are stamped per round (`tieRev` on every puzzle
+ * normalising by limit. A match dealt with `fairRev` (fairRule.ts, 27 Dec 2026)
+ * counts only a time the server verified (scoring.ts roundTimeUsedMs).
+ * Rooms are stamped per round (`tieRev` on every puzzle
  * buildRoomPuzzles makes); a room whose rounds are not all stamped keeps the
  * original tie-break (30 s minus time left per answered round), so rooms
  * played before rank exactly as they did.
  */
 import { puzzleRunMs, puzzleTimeLimitMs } from "./catalogue";
+import { puzzleUsesFairRev } from "./fairRule";
+import { placeSeatsOf } from "./placeRule";
 import type { TieRound } from "./scoring";
 import type { PuzzleData } from "./types";
 
@@ -35,7 +39,8 @@ export function stampTieRev<T extends PuzzleData>(puzzle: T): T {
 export function tieRoundFor(puzzle: PuzzleData): TieRound {
   const phaseLimitMs = puzzleTimeLimitMs(puzzle);
   const runMs = puzzleRunMs(puzzle);
-  return { limitMs: runMs ?? phaseLimitMs, phaseLimitMs, flash: puzzle.type === "reaction" };
+  const seats = placeSeatsOf(puzzle);
+  return { limitMs: runMs ?? phaseLimitMs, phaseLimitMs, flash: puzzle.type === "reaction", ...(seats !== undefined ? { seats } : {}), ...(puzzleUsesFairRev(puzzle) ? { verified: true as const } : {}) };
 }
 
 /** The room's tie-break rounds, or null when the room predates the stamp. */

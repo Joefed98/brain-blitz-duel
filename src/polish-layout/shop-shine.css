@@ -1,0 +1,499 @@
+/*
+ * The Shop's front as the platform Final draws it, in colour and light (Joe, 24 Dec 2026: the richest screen in the app).
+ * Tokens only. An item's picture fills its space (public/shop, scripts/shop-item-art.ts); its rarity's colour lights the
+ * card round it. Motion: one sweep of light and one slow glow per item as it comes into view (useShopLights sets
+ * data-shine), both finite, transform and opacity alone, off under Reduce Motion and Battery saver.
+ */
+.shop-front [hidden] {
+  display: none;
+}
+.shop-front-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-24);
+}
+.shop-to-front {
+  align-self: flex-start;
+  margin-block: -8px;
+}
+.shop-tile,
+.shop-shelf-card,
+.shop-set-tile,
+.shop-lit-art,
+.shop-set {
+  --rim: var(--jz-rarity-epic);
+}
+.shop-tile[data-rarity="elite"],
+.shop-shelf-card[data-rarity="elite"],
+.shop-lit-art[data-rarity="elite"] {
+  --rim: var(--jz-rarity-elite);
+}
+.shop-tile[data-rarity="legendary"],
+.shop-shelf-card[data-rarity="legendary"],
+.shop-lit-art[data-rarity="legendary"],
+.shop-set-tile {
+  --rim: var(--jz-rarity-legendary);
+}
+
+/* ------------------------------------------------------------------ an item's picture, lit */
+.shop-lit-art {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  aspect-ratio: 8 / 5;
+  isolation: isolate;
+}
+.shop-lit-art > .shop-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The glass over it: a light top edge and the rim in the rarity's colour, brighter while the glow plays. */
+.shop-lit-art::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--jz-art-sheen) 26%, transparent), transparent 34%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--jz-art-sheen) 55%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--rim) 55%, transparent),
+    inset 0 -18px 26px -14px color-mix(in srgb, var(--rim) 60%, transparent);
+  content: "";
+  opacity: 0.75;
+  pointer-events: none;
+}
+/* The sweep: a slanted band of light, parked off the left edge until it plays. */
+.shop-lit-art::after {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  z-index: 2;
+  width: 46%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--jz-art-sheen) 16%, transparent) 28%,
+    color-mix(in srgb, var(--jz-art-sheen) 62%, transparent) 50%,
+    color-mix(in srgb, var(--rim) 34%, transparent) 70%,
+    transparent
+  );
+  content: "";
+  mix-blend-mode: screen;
+  pointer-events: none;
+  transform: translateX(-140%) skewX(-18deg);
+}
+@keyframes shop-sweep {
+  from { transform: translateX(-140%) skewX(-18deg); }
+  55%, to { transform: translateX(330%) skewX(-18deg); }
+}
+@keyframes shop-glow {
+  0%, to { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-battery-saver]) .shop-lit-art[data-shine]::after {
+    animation: shop-sweep 2.6s cubic-bezier(0.4, 0, 0.3, 1) var(--turn, 0ms) 2 both;
+  }
+  :root:not([data-battery-saver]) .shop-lit-art[data-shine]::before {
+    animation: shop-glow 2.6s ease-in-out var(--turn, 0ms) 2 both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-lit-art::before,
+  .shop-lit-art::after {
+    animation: none;
+  }
+}
+.shop-lit-art[data-turn="1"] { --turn: 140ms; }
+.shop-lit-art[data-turn="2"] { --turn: 280ms; }
+.shop-lit-art[data-turn="3"] { --turn: 420ms; }
+.shop-lit-art[data-turn="4"] { --turn: 560ms; }
+.shop-lit-art[data-turn="5"] { --turn: 700ms; }
+
+/* ------------------------------------------------------------------ this week's set */
+.shop-set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-12);
+  padding: var(--jz-space-16);
+  background:
+    radial-gradient(70% 46% at 100% 0, color-mix(in srgb, var(--jz-cyan) 34%, transparent), transparent 74%),
+    radial-gradient(90% 62% at 0 100%, color-mix(in srgb, var(--jz-rarity-elite) 46%, transparent), transparent 76%),
+    linear-gradient(165deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow: inset 0 1px 0 var(--jz-lit-edge);
+}
+.shop-set-head {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.shop-set-kicker {
+  color: var(--jz-cyan);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+}
+.shop-set-title {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: 27px;
+  font-stretch: var(--jz-width-title);
+  font-weight: var(--jz-weight-black);
+  line-height: 32px;
+}
+.shop-set-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--jz-space-12) var(--jz-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Three across; two larger ones first where the count would leave a gap. */
+.shop-set-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  grid-column: span 2;
+  gap: var(--jz-space-4);
+}
+.shop-set-grid:is([data-count="2"], [data-count="4"]) > .shop-set-item,
+.shop-set-grid[data-count="5"] > .shop-set-item:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.shop-set-item-name {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  color: var(--jz-text);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: var(--jz-weight-bold);
+}
+.shop-set-foot {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jz-space-12);
+  color: var(--jz-text);
+  font-size: var(--jz-size-label);
+  line-height: var(--jz-line-label);
+  font-weight: var(--jz-weight-bold);
+}
+.shop-set-prices {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-12);
+}
+.shop-set-price {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--jz-space-8);
+  color: var(--jz-text);
+  font-size: var(--jz-size-heading);
+  line-height: var(--jz-line-heading);
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.shop-set-full {
+  color: var(--jz-text-2);
+  text-decoration-thickness: 1.5px;
+  font-variant-numeric: tabular-nums;
+}
+.shop-set .jz-btn {
+  font-size: 18px;
+}
+
+/* ------------------------------------------------------------------ an item's card (Today, the shelves, a themed set) */
+.shop-tile,
+.shop-shelf-card,
+.shop-set-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--jz-radius-lg);
+  background:
+    radial-gradient(120% 80% at 50% 0, color-mix(in srgb, var(--rim) 34%, transparent), transparent 78%),
+    linear-gradient(175deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--rim) 48%, var(--jz-lit-line)),
+    0 10px 22px -8px var(--jz-lit-drop);
+  color: var(--jz-text);
+}
+.shop-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+.shop-tile-open {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 6px 6px var(--jz-space-12);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.shop-tile-open:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: -3px;
+}
+.shop-tile-art,
+.shop-shelf-art {
+  width: 100%;
+  border-radius: calc(var(--jz-radius-lg) - 5px);
+}
+/* The words keep clear of the heart on their right. */
+.shop-tile-name,
+.shop-tile-kind,
+.shop-tile-price {
+  margin-right: 40px;
+  margin-left: 6px;
+}
+.shop-tile-name {
+  display: block;
+  overflow: hidden;
+  margin-top: var(--jz-space-8);
+  font-size: var(--jz-size-body);
+  line-height: 20px;
+  font-weight: var(--jz-weight-bold);
+}
+.shop-tile-kind {
+  display: block;
+  overflow: hidden;
+  color: color-mix(in srgb, var(--rim) 55%, var(--jz-text));
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+}
+.shop-tile-price {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: var(--jz-space-4);
+  margin-top: 6px;
+  font-size: var(--jz-size-label);
+  line-height: 20px;
+  font-weight: var(--jz-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.shop-heart {
+  position: absolute;
+  right: 0;
+  bottom: 24px;
+  z-index: 3;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jz-text);
+  cursor: pointer;
+  place-items: center;
+}
+.shop-tile-get {
+  min-height: 44px;
+  margin: -6px 0 0;
+  padding: 0 var(--jz-space-12) 4px;
+  border: 0;
+  background: none;
+  color: var(--jz-cyan);
+  font: inherit;
+  font-size: var(--jz-size-label);
+  font-weight: var(--jz-weight-bold);
+  text-align: left;
+  cursor: pointer;
+}
+.shop-tile:has(.shop-tile-get) .shop-heart {
+  bottom: 62px;
+}
+
+/* ------------------------------------------------------------------ the shelves */
+.shop-shelf-card,
+.shop-set-tile {
+  display: flex;
+  width: 148px;
+  min-width: 0;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 6px 6px var(--jz-space-12);
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.shop-shelf-card > :not(.shop-lit-art),
+.shop-set-tile > :not(.shop-lit-art) {
+  width: auto;
+  align-self: stretch;
+  margin-right: 6px;
+  margin-left: 6px;
+}
+.shop-shelf-card > .shop-shelf-name,
+.shop-set-tile > .shop-shelf-name {
+  margin-top: var(--jz-space-8);
+}
+.shop-shelf-card[data-size="l"] {
+  width: 176px;
+}
+.shop-set-tile {
+  width: 236px;
+}
+/* Three of a set's pictures, edge to edge: one large, two beside it. */
+.shop-set-tile-art {
+  display: grid;
+  width: 100%;
+  border-radius: calc(var(--jz-radius-lg) - 5px);
+  grid-template-columns: 1.9fr 1fr;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+.shop-set-tile-art > .shop-art {
+  min-height: 0;
+}
+.shop-set-tile-art > .shop-art:first-child {
+  grid-row: span 2;
+}
+/* One collection open: its items in a grid, two across. */
+.shop-front:not([data-shop-shown="all"], [data-shop-shown="front"]) .shop-shelf-row {
+  display: grid;
+  overflow: visible;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--jz-space-12);
+}
+.shop-front:not([data-shop-shown="all"], [data-shop-shown="front"]) .shop-shelf-row > * {
+  width: auto;
+}
+.shop-front[data-shop-shown="sets"] .shop-shelf-row.shop-shelf-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The rows' cards keep their shadow inside the sideways scroller. */
+.shop-front[data-shop-shown="all"] .shop-shelf-row {
+  margin-inline: calc(-1 * var(--jz-page-pad));
+  padding: 0 var(--jz-page-pad) 14px;
+  scroll-padding-inline: var(--jz-page-pad);
+}
+
+/* ------------------------------------------------------------------ Collections */
+.shop-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 var(--jz-space-12);
+  overflow: hidden;
+  list-style: none;
+}
+.shop-rows > li + li {
+  border-top: 1px solid var(--jz-lit-line);
+}
+.shop-row {
+  display: flex;
+  width: 100%;
+  min-height: 60px;
+  align-items: center;
+  gap: var(--jz-space-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jz-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.shop-row > svg {
+  flex: none;
+}
+.shop-row-art {
+  display: grid;
+  width: 64px;
+  height: 40px;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--jz-radius-sm);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--row-lit, var(--jz-gold)) 58%, var(--jz-lit-2)), var(--jz-lit-2));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--row-lit, var(--jz-art-sheen)) 40%, transparent);
+  place-items: center;
+}
+.shop-row-art[data-kind="favourites"] { --row-lit: var(--jz-red); }
+.shop-row-art[data-kind="favourites"] .shop-heart-icon {
+  fill: var(--jz-art-sheen);
+  stroke: var(--jz-art-sheen);
+}
+.shop-row-art[data-kind="coins"] { --row-lit: var(--jz-gold); }
+.shop-row-art > .shop-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shop-row-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.shop-row-name {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: var(--jz-weight-bold);
+}
+.shop-row-line {
+  color: var(--jz-text-2);
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-medium);
+}
+
+/* ------------------------------------------------------------------ the coin packs: each brighter than the one before */
+.shop-pack {
+  --shine: 14%;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  padding: var(--jz-space-16) var(--jz-space-12) var(--jz-space-12);
+  border-radius: var(--jz-radius-lg);
+  background:
+    radial-gradient(80% 62% at 50% 22%, color-mix(in srgb, var(--jz-gold) var(--shine), transparent), transparent 82%),
+    linear-gradient(175deg, var(--jz-lit-1), var(--jz-lit-2));
+  box-shadow:
+    inset 0 1px 0 var(--jz-lit-edge),
+    inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) var(--shine), var(--jz-lit-line)),
+    0 10px 22px -8px var(--jz-lit-drop);
+  text-align: center;
+}
+.shop-pack:nth-child(2) { --shine: 24%; }
+.shop-pack:nth-child(3) { --shine: 36%; }
+.shop-pack:nth-child(4) { --shine: 50%; }
+
+/* ------------------------------------------------------------------ wider pages */
+@container shop (min-width: 600px) {
+  .shop-set-grid > .shop-set-item.shop-set-item {
+    grid-column: span 1;
+  }
+  .shop-front:not([data-shop-shown="all"], [data-shop-shown="front"]) .shop-shelf-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .shop-front[data-shop-shown="sets"] .shop-shelf-row.shop-shelf-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .shop-shelf-card {
+    width: 168px;
+  }
+}

@@ -922,6 +922,18 @@ export const MOON_MID_STD_SPEC: StdSpec = moonLinesSpec(MOON_MID_REV, MOON_MID_L
 export const MOON_V5_BAND_CURVE = bandCurve([0, MOON_MID_LINES.fullM], [0, MOON_MID_LINES.coreMax]);
 
 export const MOON_GESTURE_REV = 8;
+/** 22 Dec 2026: the race to the summit (its own sim, moonRace.ts, on this file's state, boxes and hazards). */
+export const MOON_REV_RACE = 9;
+/**
+ * ricoRev 10 (the bigger Captain, 24 Dec 2026; docs/arcade-standard/ricochet.md "ricoRev 10"): the race with a body box
+ * 44 × 52 (ricoRev 9: 26 × 52), so he braces on the wall as signed and is drawn over a third bigger. He is no taller, so
+ * every blade, ledge and leap passes him exactly as before; the shurikens, which cross from the side, stand further
+ * apart by as much as he is wider (moonRace.ts). Nothing else changed.
+ */
+export const MOON_REV_HERO = 10;
+export const MOON_HERO_HW = 22;
+export const MOON_HERO_HH = NINJA_HH;
+export const MOON_HERO_BODY: NinjaBody = makeBody(MOON_HERO_HW, MOON_HERO_HH);
 export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
   return rev === 7 || rev === MOON_GESTURE_REV;
 }
@@ -929,7 +941,8 @@ export function moonHasVines(rev: number | null | undefined): rev is 7 | 8 {
 /** Both vine stamps use the original 26 × 52 body. */
 export function ninjaBodyFor(rev: number | null | undefined): NinjaBody {
   const r = rev ?? 0;
-  return moonHasVines(r) ? NINJA_BODY : r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
+  if (r >= MOON_REV_HERO) return MOON_HERO_BODY;
+  return moonHasVines(r) || r === MOON_REV_RACE ? NINJA_BODY : r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
 }
 /** The Moon Climb stamp a revision's towers and states are built on: 5 from ricoRev 5, 4 on ricoRev 4, else 3. */
 export function moonRevOf(rev: number | null | undefined): number {
@@ -1006,7 +1019,9 @@ export function moonLinesFor(rev: number | null | undefined, level: MoonLevel | 
   return level ? MOON_MID_LEVELS[level].lines : MOON_MID_LINES;
 }
 /** A state's full height (metres), sky lanterns, knock-down (px) and height part's maximum. */
-export function moonFullM(s: { lvl?: MoonLevel | null; rev?: number }): number {
+export function moonFullM(s: { lvl?: MoonLevel | null; rev?: number; race?: MoonRaceFields }): number {
+  // (The race: its summit.)
+  if (s.race) return Math.trunc((s.race.top - ninjaBodyFor(s.rev).start) / 256 / NINJA_PX_PER_M);
   return moonLinesFor(s.rev, s.lvl)?.fullM ?? moonLevelCfg(s)?.fullM ?? MOON_CORE_FULL_M;
 }
 export function moonSkyCount(s: { lvl?: MoonLevel | null; rev?: number }): number {
@@ -1050,10 +1065,19 @@ export interface MoonSky {
   t0: number;
   /** A level's float speed (1/256 px a tick; ricoRev 4 Easy and Expert); absent: MOON_SKY_VY. */
   vy?: number;
+  /** The race's lanterns stay in the sky and bob this many px up and down, once a period from a seeded phase. */
+  bob?: number;
+  period?: number;
+  phase?: number;
 }
 
 /** Where a sky lantern is on a tick (px), or null while it is not in the sky. */
 export function moonSkyAt(l: MoonSky, tick: number): NinjaPoint | null {
+  if (l.period) {
+    const p = (tick + (l.phase ?? 0)) % l.period;
+    const u = Math.min(p, l.period - p);
+    return { x: l.x, y: l.y0 - l.bob! + Math.trunc((4 * l.bob! * u) / l.period) };
+  }
   const dt = tick - l.t0;
   if (dt < 0 || dt >= MOON_SKY_LIFE) return null;
   return { x: l.x, y: l.y0 + ((dt * (l.vy ?? MOON_SKY_VY)) >> 8) };
@@ -1093,6 +1117,17 @@ export interface MoonFields {
   grabTick: number;
   /** ricoRev 4 and 5's level (absent: Normal, so every Normal state is exactly today's). */
   lvl?: MoonLevel;
+  /** ricoRev 9 only (moonRace.ts). */
+  race?: MoonRaceFields;
+}
+/** What the race adds to a state. */
+export interface MoonRaceFields {
+  /** The crouch: 0 to a full one (MR.full). */
+  crouch: number;
+  /** The tick each lantern is back at its place (0: it is there). */
+  back: number[];
+  /** The summit (1/256 px, the climber's centre). */
+  top: number;
 }
 export type MoonState = NinjaState & MoonFields & OcFields & { tower: NinjaTower & { ledges: MoonLedge[]; sky: MoonSky[] } };
 
@@ -1893,7 +1928,7 @@ export function moonInit(seed: number, rev = MOON_REV, level: MoonLevel | null =
 
 /** True for a Moon Climb state (ricoRev 3, 4 or 5). */
 export function isMoonState(state: Pick<NinjaState, "rev"> | null | undefined): boolean {
-  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV || moonHasVines(state.rev));
+  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV || (state.rev ?? 0) >= MOON_REV_RACE || moonHasVines(state.rev));
 }
 
 export function moonStdParts(state: MoonState): StdPart[] | null {
@@ -1976,7 +2011,7 @@ export function moonCheckpoint(s: MoonState): MoonCheckpoint {
   const snap = { tick: s.tick, mode: s.mode, wall: s.wall, x: s.x, y: s.y, best: s.best, hits: s.hits, rides: s.rides, flow: s.flow, scrolls: s.scrolls };
   let checksum = 0x811c9dc5;
   // ricoRev 6 (Overcharge, stage 12 O3) folds its window and extra in last, so every earlier checksum is unchanged.
-  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : []), ...(moonHasVines(s.rev) ? [s.rev, s.pressTick ?? 0] : [])]) {
+  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : []), ...(moonHasVines(s.rev) ? [s.rev, s.pressTick ?? 0] : []), ...(s.race ? [s.rev, s.pressTick ?? 0, s.race.crouch, ...s.race.back] : [])]) {
     checksum ^= v | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -2010,6 +2045,7 @@ export const moonMidGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
 const MOON_LEVEL_GAMES = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
 /** Moon Climb's game for a stamp (rev 3, 4 or 5) and, on rev 4 and 5, a stored level (absent or Normal: that stamp's Normal game). */
 export function moonGameFor(rev: number | null | undefined, level?: unknown): ArcadeGame<MoonState, ArcadeInputEvent | null> {
+  if ((rev ?? 0) >= MOON_REV_RACE) throw new Error("the race's game is moonRaceGameFor (moonRace.ts)");
   if (moonHasVines(rev)) {
     const lvl = moonLevelOf(rev, level);
     const key = "vine:" + rev + ":" + lvl;

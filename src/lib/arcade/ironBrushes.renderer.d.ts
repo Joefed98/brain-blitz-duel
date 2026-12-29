@@ -8,7 +8,7 @@ export type IronNear = {
   muzzle(aimX: number, aimY: number): { X: number; Y: number };
 };
 type View = { W: number; H: number; sc: number; ox: number; x0: number; x1: number; y1: number };
-export const ironBrushes: {
+export declare const ironBrushes: {
   iron3: { HY: number; view(W: number, H: number): View; sky(ctx: Context, v: View, t: number): void; ranges(ctx: Context, v: View): void };
   fin4: { MOMENT: number; iron(frame: Frame, time: number, win: boolean, near?: IronNear): void };
 };

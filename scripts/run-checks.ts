@@ -46,6 +46,8 @@ const TIMEOUT_OVERRIDES: Record<string, number> = {
   // The 3D engine's pilot (14 Dec 2026): eight practice rounds of Tilt in headless Chromium (two played to the end by
   // the oracle's log), plus starting a dev server; ~4 min on a 4-core machine.
   "three-tilt-browser-check.ts": 900_000,
+  // The seven games switched on in 3D (24 Dec 2026), five practice rounds each in headless Chromium, plus starting a dev server.
+  "three-switch-check.ts": 900_000,
   // 74 active games × ~10 s each in headless Chromium (4 viewports each), plus starting a dev server.
   "bottom-clearance-check.ts": 1_200_000,
   // 14 screens at two sizes, then 36 room play-header cases (16 Oct 2026), ~3–4 min on a 2-core runner.

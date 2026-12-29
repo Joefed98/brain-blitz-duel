@@ -25,6 +25,39 @@
   catalogue's modules import the help text, bandParts or the practice round again). `signature.ts` reads the band specs
   through `bandSpecsRef.ts`. The catalogue's tile names are fitted in one batch (all tiles' writes, then reads, per step;
   settled fits cached by name and width), the same results as before.
+- **App speed and flow** (24 Dec 2026, `claude/app-speed-flow-dec24`; loading, drawing and hand-overs only: no rule,
+  score, grade, stamp, stored row or sound file changes). Measured on production builds with `scripts/speed/flow-timing.ts`
+  (a tool, not a check: a local database and Realtime stand-in, HTTP/2 and brotli, CPU 4x, 100 ms, 750 KB/s).
+  *One game without the others*: the phone build splits the shared files every game reads (`src/lib/build/splitShared.ts`:
+  the sims' constants, the sound list, the renderers' helpers) into one part per declaration, so a game fetches the parts it
+  reads; tables with a row per game (`KEYED_TABLES`) are read through the loaded games' rows (`src/lib/duel/gameRows.ts`,
+  awaited by `gameLoader.ts`); `src/lib/build/fileLayout.ts` then puts small files where they are always loaded together,
+  and Vite's preload helper looks its links up once instead of once a file (`quickPreload`: the build stops if Vite's own
+  changes). The intro's demo art, a practice round's reveal (`practiceRevealParts.ts`) and a room's reveal, podium and
+  highlights (`roomReveal.tsx`) load after the round's own code. **Never import `AnswerReveal`, `revealRenderers` or the
+  replay steppers from what a round starts with** (game-code-split-check). *Music last*: `src/lib/loadLane.ts`; a music file
+  asked for while a game's code or first sounds are on their way waits for them (10 s at most), is fetched at low priority,
+  and fades in over 1.2 s when it arrives mid-round; a game's many small start sounds come 16 at a time once its intro is up
+  (5, as they decode, before that). *The Daily*: its page loads the round's screens alone, the results screen (every game's
+  art) during the run, and a first intro no longer waits for a second clock measurement. *Tabs*: the other tabs' code is fetched in idle moments and as a finger
+  goes down (`src/lib/nav/tabPreload.ts`); the Games tab's tiles draw the names and stars in view first and the rest just
+  after the paint, and a name drawn before starts on its known fit (`GameTile.tsx`; never read `window.innerWidth` per tile:
+  it lays the page out); Compete's hub and trophies keep their last answer for 10 minutes while a fresh one comes. *Words*:
+  a sent word shows at once as sent and settles on the server's answer (`PendingWords.tsx`, drawn by FeedbackStage; the
+  server still judges every word). *Rooms* (`src/lib/duel/roomHandover.ts`): the results screen opens with everyone's scores
+  read, a player's own score comes with its event, the other phones step in after 1.2 to 2.1 s instead of 2.5 s, a step taken
+  whose event was lost is noticed 0.7 s later instead of 3 s, a reveal that failed to load is asked for again, and a phone
+  back on the network reads the room at once. *Audit findings*: 6 (a Daily that failed to load says so, with Try again:
+  `DailyStatus.failed`), 8 (the launch cover holds, 2.5 s at most, while Home's Play has no game), 9 (Games tab, above),
+  14 (one sound per dropout), 15 (room-e2e-check's stalled Start). It ran Vite's dev server, whose first Start compiles
+  the generator and so every game: 132 s after the tap on this branch, against the check's 60 s; on the batch before it,
+  the dev server ran out of memory. Since 25 Dec 2026 (Joe) it builds the app for production first and plays on that,
+  with every deadline and assertion as it was. **Its build is held to a small memory** (one bundler thread, a 1.5 GB
+  heap): left to itself `vite build` peaks at 5.0 GB, held, the whole check peaks at 4.0 to 4.3 GB and takes about 10 s longer. The
+  production server ignores SIGTERM: a check that starts one must kill it (SIGKILL), or each run leaves about 500 MB
+  behind. A Start that deals nothing in time is reported with the calls it was waiting for. What was left in other
+  sessions' files is listed for a follow-up in `docs/build-dec-2026/app-speed-flow.md`. Numbers for every game:
+  `docs/build-dec-2026/app-speed-flow.md`. Checks: game-code-split-check, room-handover-check.
 - **Speed fixes, PR 2** (Dec 2026, the same audit; loading, drawing and network timing only, no stamps). *L1*: a Cron
   Trigger task that needs the app's code hands its work to the app bundle (`src/lib/serverTask.ts`: the task makes a
   Request, the app answers only that exact object, `serverTaskAnswer.ts`), so the tournaments tick no longer builds a
@@ -170,3 +203,12 @@ What remains client-side is the tap timing (the phone's synced clock, held to th
 and the 1.5 s receipt check) and which taps the phone chooses to send; fully server-timed
 taps would need live streaming before money play. Unstamped rounds keep the old summary
 grading. See `docs/duelz-scoring-reference.md` section 14.
+- **Offline practice, the phone's own score** (24 Dec 2026, `docs/audit-dec24/offline-install.md`; behind
+  `src/config/offlineScoresConfig.ts`, off; no rule, score, stamp or look changed). The phone marks an offline round with the
+  server's own code (`src/lib/offline/phoneGradePlugin.ts`) and shows it as normal; the server's result replaces it once the round syncs.
+  73 of 96 offline games covered. With no switch: one bad round no longer holds up the queue, one tab sends at a time, and
+  a full phone no longer loses the round. Hover's Continue button, covered by an invisible layer, can be tapped again. An app whose start-up files failed (the browser stopped the worker mid-load) opens itself again once (`offline-start-check`). *25 Dec 2026, on the
+  new batch*: Practice asks once more for a game's files that were cut off on their way; the room finale's Captain, retired games'
+  effects and the sounds of screens that need a signal wait until used (the download was 65.6 MB with the batch's art, 63.6 MB after). *Later that day, on Joe's
+  answers*: a round is sent only while the player who played it is signed in; the marking's searches for how far a board is from
+  solved, for puzzles the phone doesn't mark, are taken out of its copy (`SOLVERS`); the check lines Joe approved are made.

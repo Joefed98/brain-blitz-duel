@@ -2,7 +2,7 @@
  * practice-challenge-fit-check (wave 2 C1b; Joe's condition on the 64-character goals, 11 Nov 2026): every challenge's
  * goal fits the narrowest supported phone without truncation.
  *
- * Headless Chromium draws one Practice challenge row per challenge (all 261, longest first) with the app's own
+ * Headless Chromium draws one Practice challenge row per challenge (all 341, longest first) with the app's own
  * stylesheets (tokens, components, app pages, practice goals) and its Archivo font, in a page column as wide as a
  * 320 px and a 375 px phone's (16 px gutters, as the tab pages), and fails unless every goal is shown whole: no
  * horizontal overflow, no ellipsis or clipping, at most three lines, and the row's reward never overlaps it. The

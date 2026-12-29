@@ -3,13 +3,17 @@
  * seeds, each run encoded as the phone sends it and scored by the server replay. Prints min / p25 / median / p75 / max
  * of the score and the median of each part.
  *
- *   bun scripts/circuit-bands.ts [--seeds=24] [--levels=easy,normal] [--skills=weak,good] [--json]
+ *   bun scripts/circuit-bands.ts [--seeds=24] [--levels=easy,normal] [--skills=weak,good] [--rev=1] [--json]
+ *
+ * circuitRev 2 (the dealt stamp) unless --rev=1; its perfect level is the paced player (circuit2-lib.ts).
  */
+import { CIRCUIT_REV_DEALT } from "../src/lib/arcade/circuit";
 import { CIRCUIT_DEALS } from "../src/lib/duel/circuitDeal.server";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, LEVEL_LABEL, type SkillLevel } from "./arcade-skill-bands/human";
 import { circuitBotEvents } from "./circuit-bots";
 import { circuitRunThroughServer } from "./circuit-oracle";
+import { circuitRun2, pacedEvents } from "./circuit2-lib";
 
 const GAME_LEVELS: Level[] = ["easy", "normal", "hard", "expert"];
 
@@ -28,7 +32,7 @@ const q = (v: readonly number[], p: number) => {
   return s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))]!;
 };
 
-export function circuitBands(seeds: number, levels = GAME_LEVELS, skills: readonly SkillLevel[] = ALL_LEVELS): BandRow[] {
+export function circuitBands(seeds: number, levels = GAME_LEVELS, skills: readonly SkillLevel[] = ALL_LEVELS, rev: number = CIRCUIT_REV_DEALT): BandRow[] {
   const rows: BandRow[] = [];
   for (const level of levels) {
     const deal = CIRCUIT_DEALS[level];
@@ -40,8 +44,10 @@ export function circuitBands(seeds: number, levels = GAME_LEVELS, skills: readon
       let flagged = 0;
       for (let i = 0; i < seeds; i++) {
         const seed = deal[i % deal.length]!;
-        const events = circuitBotEvents(seed, level, skill);
-        const { result: r } = circuitRunThroughServer(seed, events, level);
+        const r =
+          rev < 2
+            ? circuitRunThroughServer(seed, circuitBotEvents(seed, level, skill), level).result
+            : circuitRun2(seed, skill === "perfect" ? pacedEvents(seed, level) : circuitBotEvents(seed, level, skill, rev), level).result;
         if (r.flagged) flagged++;
         scores.push(r.score);
         fresh.push(r.fresh);
@@ -66,7 +72,7 @@ if (import.meta.main) {
   const levels = (arg("levels")?.split(",") ?? GAME_LEVELS) as Level[];
   const skills = (arg("skills")?.split(",") ?? ALL_LEVELS) as SkillLevel[];
   console.log(`Circuit Duel bands, ${seeds} dealt seeds a cell: min / p25 / median / p75 / max`);
-  const rows = circuitBands(seeds, levels, skills);
+  const rows = circuitBands(seeds, levels, skills, Number(arg("rev") ?? CIRCUIT_REV_DEALT));
   for (const r of rows) console.log(bandLine(r));
   if (process.argv.includes("--json")) console.log(JSON.stringify(rows));
 }

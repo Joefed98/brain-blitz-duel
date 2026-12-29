@@ -16,6 +16,7 @@ import { isTopsy, topsyCleared, topsyGivesTiltsBack, topsyStart, topsyTilt, type
 import { topsySearch } from "../../src/lib/duel/topsy.server";
 import type { GravityDir } from "../../src/lib/duel/types";
 import { TOPSY_READ_S, TOPSY_SKILLS, TOPSY_TILT_S } from "../d5-remodels/bots";
+import { usesPatternDec22 } from "../../src/lib/duel/patternDec22";
 import { BLOCK_ORIENTATIONS, BLOCK_PIECES, absoluteCells, blockGeometry, encodePlacements, fitsOn, orientationsFor, type BlockGeometry } from "../../src/lib/duel/blockParty";
 import { solveBlockBoard } from "../../src/lib/duel/blockPartyLevels.server";
 import { encodeLaserAnswer, laserShotsOf } from "../../src/lib/duel/laser";
@@ -371,10 +372,35 @@ function playTopsyKit(p: PuzzleData, rng: Rng, skill: Skill, limitMs: number): P
   }
   return { steps };
 }
+/** gravityRev 10 (22 Dec 2026, switch cups): par's stored route at the same pace; a mistake is an Undone tilt's time and tilt. */
+function playTopsySwitchKit(p: PuzzleData, rng: Rng, skill: Skill, limitMs: number): Play {
+  const q = p as Of<"gravity"> & { boards: TopsyBoard[]; boardSolutions?: string[] };
+  const ts = TOPSY_SKILLS[skill.level];
+  const tokens: string[] = [], steps: Step[] = [];
+  let at = 0;
+  const think = (s: number) => Math.round(s * ts.pace * (0.65 + 0.7 * rng.next()) * 1000);
+  for (const [b, board] of q.boards.entries()) {
+    const load = board.starts.length / 6;
+    at += think(TOPSY_READ_S * load);
+    for (const d of q.boardSolutions?.[b] ?? "") {
+      if (rng.next() < ts.err * load) {
+        at += think(TOPSY_TILT_S * 1.6 * Math.sqrt(load));
+        if (at >= limitMs) return { steps };
+        tokens.push(d, "X");
+        steps.push({ answer: tokens.join(""), atMs: at });
+      }
+      at += think(TOPSY_TILT_S * Math.sqrt(load));
+      if (at >= limitMs) return { steps };
+      tokens.push(d);
+      steps.push({ answer: tokens.join(""), atMs: at });
+    }
+  }
+  return { steps };
+}
 const TOPSY_DIRS: GravityDir[] = ["U", "D", "L", "R"];
 const gravityKit: PuzzleKit = {
   ...gravityOldKit,
-  play: (p, rng, skill, limitMs) => (isTopsy(p as never) && topsyGivesTiltsBack(p) ? playTopsyKit(p, rng, skill, limitMs) : gravityOldKit.play(p, rng, skill, limitMs)),
+  play: (p, rng, skill, limitMs) => (usesPatternDec22(p, "gravity") ? playTopsySwitchKit(p, rng, skill, limitMs) : isTopsy(p as never) && topsyGivesTiltsBack(p) ? playTopsyKit(p, rng, skill, limitMs) : gravityOldKit.play(p, rng, skill, limitMs)),
 };
 
 /* ------------------------------------------------------------------------ */
@@ -636,11 +662,22 @@ const blockpartyLevelKit: PuzzleKit = {
   },
 };
 
+/** blockRev 5 (22 Dec 2026): each piece carries its pose; a mistake is the time of a drop taken back to the tray. */
+function playJoined(p: PuzzleData, rng: Rng, skill: Skill): Play {
+  const done: BlockPlacement[] = [], steps: Step[] = [];
+  let at = 0;
+  for (const piece of (p as Of<"blockparty">).solution ?? []) {
+    at += thinkMs(rng, BLOCK_BASE, skill) + (rng.chance(skill.err) ? thinkMs(rng, BLOCK_BASE * 0.6, skill) : 0);
+    done.push(piece);
+    steps.push({ answer: encodePlacements(done), atMs: at });
+  }
+  return { steps };
+}
 const blockpartyKit: PuzzleKit = {
   type: "blockparty",
   nothing: () => "",
   spam: (p, rng, limitMs) => (levelled(p) ? blockpartyLevelKit : blockpartyNormalKit).spam(p, rng, limitMs),
-  play: (p, rng, skill, limitMs) => (levelled(p) ? blockpartyLevelKit : blockpartyNormalKit).play(p, rng, skill, limitMs),
+  play: (p, rng, skill, limitMs) => usesPatternDec22(p, "blockparty") ? playJoined(p, rng, skill) : (levelled(p) ? blockpartyLevelKit : blockpartyNormalKit).play(p, rng, skill, limitMs),
 };
 
 /* ------------------------------------------------------------------------ */

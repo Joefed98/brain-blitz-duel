@@ -1,4 +1,6 @@
-# Crowns and Common Ground: sound slots (silent until recorded)
+# Crowns and Common Ground: sound slots
+
+> Joe's picks of 26 Dec 2026 are in (scripts/sound-wiring-dec27/); a slot in the table with `url: null` in the manifest is still silent.
 
 Crowns (Logic) and Common Ground (Attention) joined the app on 17 Dec 2026. Each moment has its own slot in
 `src/lib/fx/manifest.ts` with `url: null`, so it plays nothing until Joe's file arrives; then save it as

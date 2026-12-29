@@ -12,11 +12,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Repair six interlocking words in as few exchanges as possible. Read the crossing before disturbing a correct letter.
+**Agreed** · Repair every interlocking word (six, or eight on Hard) in as few exchanges as possible. Read the crossing before disturbing a correct letter.
 
 ## Keep
 
-**Agreed** · Keep gold for correct letters, teal for misplaced letters, the swap allowance and a visible minimum.
+**Agreed** · Keep gold for correct letters, mint for letters that belong elsewhere in their word, cream for letters in neither word, the swap allowance and a visible minimum.
 
 ## Cut
 
@@ -45,7 +45,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Trial** · 150 for six correct words, 30 for speed and 20 for par swaps. Reduce the last component linearly from par to zero at the displayed move limit. A deliberate reverse swap counts.
+**Trial** · 150 for every word correct, 30 for speed and 20 for par swaps. Reduce the last component linearly from par to zero at the displayed move limit. A deliberate reverse swap counts.
 
 ## At time or failure
 

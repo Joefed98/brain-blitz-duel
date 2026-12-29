@@ -8,7 +8,7 @@ import type { RoomMessageRow } from "@/lib/duel/chatConstants";
 import type { Db } from "./db";
 
 /** The chat columns a phone reads (Security C1b: every column but the sender's account id). */
-export const PHONE_MESSAGE_COLUMNS = "id, duel_id, sender_name, text, created_at, sender_public_id";
+export const PHONE_MESSAGE_COLUMNS = "id, duel_id, sender_name, text, created_at, sender_public_id, audience";
 
 /** The room's latest `limit` messages, newest first. */
 export async function readRoomMessages(

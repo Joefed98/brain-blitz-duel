@@ -8,6 +8,8 @@
 
 import { beatCheckpoint } from "./beat";
 import { landingCheckpoint } from "./landing";
+import { oneMatchCheckpoint } from "./onematch";
+import { tightFitCheckpoint } from "./tightfit";
 import { binTossCheckpoint } from "./binToss";
 import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
@@ -17,6 +19,8 @@ import { stormCheckpoint } from "./storm";
 import { cbCheckpoint } from "./chargebank";
 import { ctCheckpoint } from "./circuit";
 import { divideCheckpoint } from "./divide";
+import { hitmeCheckpoint } from "./hitme";
+import { oneboltCheckpoint } from "./onebolt";
 import { fcCheckpoint } from "./cards/freecell";
 import { nsCheckpoint } from "./nightshift";
 import { tpCheckpoint } from "./cards/tripeaks";
@@ -32,6 +36,7 @@ import { FP_MARK, fpCheckpoint, type FpState } from "./flight10";
 import { crossCheckpoint } from "./cross";
 import { dualCheckpoint } from "./dual";
 import { hoverCheckpoint } from "./hover";
+import { hoverRaceCheckpoint, isHoverRace } from "./hoverRace";
 import { matchupCheckpoint } from "./matchup";
 import { rallyCheckpoint } from "./rally";
 import { ricoCheckpoint } from "./ricochet";
@@ -50,6 +55,7 @@ import { clayCheckpoint } from "./clayShoot";
 import { wavCheckpoint } from "./wavefront";
 import { basCheckpoint } from "./bastion";
 import { bastionTankCheckpoint, BASTION_REV_TANK } from "./bastionTank";
+import { isValley, valleyCheckpoint } from "./bastionValley";
 import { roofCheckpoint } from "./rooftop";
 import { flipCheckpoint } from "./flip";
 import { juncCheckpoint } from "./junction";
@@ -71,10 +77,18 @@ import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
 import { downhillCheckpoint } from "./downhill";
 import { slipstreamCheckpoint } from "./slipstream";
+import { stCheckpoint } from "./stampede";
 import { prCheckpoint } from "./puckrush";
 import { vgCheckpoint } from "./vertigo";
 import { goldrushCheckpoint } from "./goldrush";
+import { goldrush2Checkpoint, isGoldrush2 } from "./goldrush2";
 import { touchdownCheckpoint } from "./touchdown";
+import { bringdownCheckpoint } from "./bringdown";
+import { fragileCheckpoint } from "./fragile";
+import { pastCheckpoint } from "./pastlives";
+import { senderCheckpoint } from "./sender";
+import { flailCheckpoint } from "./flail";
+import { swallowCheckpoint } from "./swallow";
 import { opCheckpoint } from "./outpost";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
@@ -117,7 +131,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   bullseye: (s: any) => (s && (s as FpState).fp === FP_MARK ? fpCheckpoint(s) : bullseyeCheckpoint(s)),
   cross: crossCheckpoint,
   dual: dualCheckpoint,
-  hover: hoverCheckpoint,
+  hover: (s: any) => (isHoverRace(s) ? hoverRaceCheckpoint(s) : hoverCheckpoint(s)),
   matchup: matchupCheckpoint,
   rally: rallyCheckpoint,
   // Ricochet: Moon Climb (ricoRev 3), the ninja wall-climb (ricoRev 2) or the original shaft.
@@ -134,7 +148,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   clayshoot: clayCheckpoint,
   wavefront: wavCheckpoint,
   // bastionRev 2's state carries `rev`; the original Bastion's has none.
-  bastion: (state: { rev?: number }) => ((state.rev ?? 0) >= BASTION_REV_TANK ? bastionTankCheckpoint(state as never) : basCheckpoint(state as never)),
+  bastion: (state: { rev?: number }) => (isValley(state) ? valleyCheckpoint(state) : (state.rev ?? 0) >= BASTION_REV_TANK ? bastionTankCheckpoint(state as never) : basCheckpoint(state as never)),
   rooftop: roofCheckpoint,
   flip: flipCheckpoint,
   junction: juncCheckpoint,
@@ -148,13 +162,24 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   balltrack: btCheckpoint,
   downhill: downhillCheckpoint,
   slipstream: slipstreamCheckpoint,
+  stampede: stCheckpoint,
   storm: stormCheckpoint, // Joulz, 18 Dec 2026
   chargebank: cbCheckpoint, // Joulz, 18 Dec 2026
   circuit: ctCheckpoint, // Joulz, 18 Dec 2026
   landing: landingCheckpoint,
-  goldrush: goldrushCheckpoint,
+  onematch: oneMatchCheckpoint,
+  tightfit: tightFitCheckpoint,
+  goldrush: (s: any) => (isGoldrush2(s) ? goldrush2Checkpoint(s) : goldrushCheckpoint(s)),
   touchdown: touchdownCheckpoint,
+  fragile: fragileCheckpoint,
+  bringdown: bringdownCheckpoint,
+  pastlives: pastCheckpoint,
+  sender: senderCheckpoint,
+  swallow: swallowCheckpoint,
+  flail: flailCheckpoint,
   divide: divideCheckpoint, // Joulz, 19 Dec 2026
+  onebolt: oneboltCheckpoint, // Action, 27 Dec 2026
+  hitme: hitmeCheckpoint, // Cards & Board, 27 Dec 2026
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

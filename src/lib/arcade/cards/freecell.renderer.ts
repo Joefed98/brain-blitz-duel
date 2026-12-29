@@ -20,8 +20,9 @@ import { CardLayer, CardMotion, drawTableFelt, drawRealCard } from "./realArt.re
 import { drawStamp, FxTimeline, shakeX } from "./cardsFx.renderer";
 import {
   FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_INPUT_MOVE, FC_INPUT_TAP, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
-  fcHintButtonOn, fcLevelRulesFor, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
+  FC_REV_COSTS, FC_V8_TABLE, fcStorageText, fcHintButtonOn, fcLevelRulesFor, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
 import { fcHintMove } from "./freecellSolver";
+import { drawFreecellSigned } from "./freecellSigned.renderer";
 import { cardOf, rankOf, suitOf } from "./cards";
 
 export const FC_WORLD_W = 414;
@@ -47,7 +48,9 @@ export const FC_BTN_ROW_H = 46;
 export const FC_COL_BOTTOM = FC_BTN_ROW_Y - 16;
 const COL_GAP = (FC_WORLD_W - FC_COLS * FC_COL_W) / (FC_COLS + 1);
 /** The top slots keep the original grid. The tableau fans across the same table. */
-interface FcLayout {
+export interface FcLayout {
+  /** The signed table (freecellRev 8): its own top row, column grid, step and floor (freecellSigned.renderer.ts). */
+  signed?: { cellY: number; colX: (c: number) => number; step: number; bottom: number; worldW: number; tableH: number; unit: number };
   w: number;
   h: number;
   top: number;
@@ -62,7 +65,7 @@ export function fcLayout(state: FcState, canvasWidth = FC_WORLD_W): FcLayout {
   const row = fcTopRow(state.cells.length, Math.round(46 + Math.max(0, Math.min(9, (390 - canvasWidth) * 0.12))));
   const top = FC_CELL_Y + row.h + 8;
   const layout: FcLayout = { row, w, h: Math.round(w * 1.47), top, dealt: Math.ceil(fcCardsOf(state) / FC_COLS) };
-  if (state.lv === FC_LV_EASY) {
+  if (state.lv === FC_LV_EASY || (state.rev === FC_REV_COSTS && state.cells.length === FC_V8_TABLE.easy.cells)) {
     // Match Expert's pitch even on short piles. On tall stages that pitch can exceed
     // the natural card height, so extend Easy's face and hit rectangle together.
     const dealt = Math.ceil(4 * fcLevelRulesFor(state.rev, "expert").topRank / FC_COLS);
@@ -110,26 +113,31 @@ export function fcColX(c: number, w = FC_COL_W): number {
 }
 
 /** Keep the deal's pitch until an individual column grows beyond its initial capacity. */
-export function fcColStep(n: number, layout: Pick<FcLayout, "h" | "top" | "dealt" | "maxStep"> = { h: 93, top: FC_COL_Y, dealt: 5 }): number {
+export function fcColStep(n: number, layout: Pick<FcLayout, "h" | "top" | "dealt" | "maxStep" | "signed"> = { h: 93, top: FC_COL_Y, dealt: 5 }): number {
+  if (layout.signed) return layout.signed.step;
   const fit = (FC_COL_BOTTOM - layout.top - layout.h) / (Math.max(n, layout.dealt) - 1);
   return Math.min(layout.maxStep ?? fit, fit);
 }
 
-function columnBox(layout: FcLayout, pile: number, index: number, count: number) {
-  return { x: fcColX(pile, layout.w), y: layout.top + index * fcColStep(count, layout), w: layout.w, h: layout.h };
+const cellYOf = (layout: FcLayout): number => layout.signed?.cellY ?? FC_CELL_Y;
+const colXOf = (layout: FcLayout, c: number): number => layout.signed?.colX(c) ?? fcColX(c, layout.w);
+
+export function columnBox(layout: FcLayout, pile: number, index: number, count: number) {
+  return { x: colXOf(layout, pile), y: layout.top + index * fcColStep(count, layout), w: layout.w, h: layout.h };
 }
 
 /** The card under a point: its pile and index (cells index 0), or null. */
 export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(state), lifted?: FcView["pressed"]): { pile: number; index: number } | null {
   const row = layout.row;
+  const cellY = cellYOf(layout);
   for (let i = state.cells.length - 1; i >= 0; i--) {
     const cx = row.cellX(i);
-    if (x >= cx && x <= cx + row.w && y >= FC_CELL_Y && y <= FC_CELL_Y + row.h && state.cells[i] !== NO_CARD && lifted?.pile !== fcCellPile(i)) return { pile: fcCellPile(i), index: 0 };
+    if (x >= cx && x <= cx + row.w && y >= cellY && y <= cellY + row.h && state.cells[i] !== NO_CARD && lifted?.pile !== fcCellPile(i)) return { pile: fcCellPile(i), index: 0 };
   }
   // Rightmost and lowest cards paint last. Test their visible portions first.
   for (let c = FC_COLS - 1; c >= 0; c--) {
     const n = state.cols[c]!.length;
-    const x0 = fcColX(c, layout.w);
+    const x0 = colXOf(layout, c);
     if (x < x0 || x >= x0 + layout.w) continue;
     if (!n && y >= layout.top && y < layout.top + layout.h) return null;
     // Keep the original pitch. Only the lifted suffix disappears from the painted pile.
@@ -146,13 +154,14 @@ export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(st
 export function fcDropPile(state: FcState, x: number, y: number, layout = fcLayout(state), lifted?: FcView["pressed"]): number {
   const cells = state.cells.length;
   const row = layout.row;
-  if (y >= FC_CELL_Y && y <= FC_CELL_Y + row.h) {
+  const cellY = cellYOf(layout);
+  if (y >= cellY && y <= cellY + row.h) {
     const occupied = fcHit(state, x, y, layout, lifted);
     if (occupied) return occupied.pile;
     for (let i = cells - 1; i >= 0; i--) if (x >= row.cellX(i) && x <= row.cellX(i) + row.w) return fcCellPile(i);
     for (let k = 0; k < 4; k++) if (x >= row.homeX(k) && x <= row.homeX(k) + row.w) return FC_PILE_HOME;
   }
-  if (y < layout.top || y > FC_COL_BOTTOM || x < 0 || x > FC_WORLD_W) return -1;
+  if (y < layout.top || y > (layout.signed?.bottom ?? FC_COL_BOTTOM) || x < 0 || x > (layout.signed?.worldW ?? FC_WORLD_W)) return -1;
   const hit = fcHit(state, x, y, layout, lifted);
   if (hit) return hit.pile;
   const w = layout.w;
@@ -160,8 +169,8 @@ export function fcDropPile(state: FcState, x: number, y: number, layout = fcLayo
     const b = columnBox(layout, c, 0, 0);
     if (!state.cols[c]!.length && x >= b.x && x < b.x + b.w && y < b.y + b.h) return c;
   }
-  const pitch = fcColX(1, w) - fcColX(0, w);
-  return Math.max(0, Math.min(FC_COLS - 1, Math.round((x - fcColX(0, w) - w / 2) / pitch)));
+  const pitch = colXOf(layout, 1) - colXOf(layout, 0);
+  return Math.max(0, Math.min(FC_COLS - 1, Math.round((x - colXOf(layout, 0) - w / 2) / pitch)));
 }
 
 /* ---- freecellRev 2's Undo and Reset: labelled buttons in a thumb row under the columns (the overhaul) ---- */
@@ -176,16 +185,24 @@ export const FC_LEVEL_BUTTONS: readonly { kind: number; box: CardButtonBox }[] =
   { kind: FC_INPUT_HINT, box: { x: FC_WORLD_W / 2 - 55, y: FC_BTN_ROW_Y, w: 110, h: FC_BTN_ROW_H } },
   { kind: FC_INPUT_RESET, box: { x: FC_WORLD_W - 16 - 118, y: FC_BTN_ROW_Y, w: 118, h: FC_BTN_ROW_H } },
 ];
-export function fcButtonsOf(state: Pick<FcState, "lv"> & { rev?: number }): readonly { kind: number; box: CardButtonBox }[] {
+/** freecellRev 8's row in Practice: the same three, Undo and Reset wide enough to say what they cost. */
+export const FC_PRACTICE_BUTTONS: readonly { kind: number; box: CardButtonBox }[] = [
+  { kind: FC_INPUT_UNDO, box: { x: 12, y: FC_BTN_ROW_Y, w: 146, h: FC_BTN_ROW_H } },
+  { kind: FC_INPUT_HINT, box: { x: FC_WORLD_W / 2 - 42, y: FC_BTN_ROW_Y, w: 84, h: FC_BTN_ROW_H } },
+  { kind: FC_INPUT_RESET, box: { x: FC_WORLD_W - 12 - 146, y: FC_BTN_ROW_Y, w: 146, h: FC_BTN_ROW_H } },
+];
+export function fcButtonsOf(state: Pick<FcState, "lv"> & { rev?: number }, practice = false): readonly { kind: number; box: CardButtonBox }[] {
+  // freecellRev 8 (22 Dec 2026): hints are Practice's alone, at every level.
+  if (state.rev === FC_REV_COSTS) return practice ? FC_PRACTICE_BUTTONS : FC_BUTTONS;
   // D6 (23 Nov 2026): a level with no hints (freecellRev 6's Hard and Expert) has Normal's Undo and Reset only.
   return state.lv && fcHintButtonOn(state) ? FC_LEVEL_BUTTONS : FC_BUTTONS;
 }
 /** How long a refused move's toast shows, ticks. */
-const NOTE_TICKS = 96;
+export const NOTE_TICKS = 96;
 
 /** The button under a point (its input kind), with a few world units of slop round each; 0 for none. */
-export function fcButtonHit(x: number, y: number, state?: Pick<FcState, "lv"> & { rev?: number }): number {
-  for (const b of state ? fcButtonsOf(state) : FC_BUTTONS) if (inButton(b.box, x, y)) return b.kind;
+export function fcButtonHit(x: number, y: number, state?: Pick<FcState, "lv"> & { rev?: number }, practice = false): number {
+  for (const b of state ? fcButtonsOf(state, practice) : FC_BUTTONS) if (inButton(b.box, x, y)) return b.kind;
   return 0;
 }
 
@@ -206,6 +223,9 @@ export interface FcView {
   fx?: FxTimeline;
   lastTry?: { pile: number; index: number } | null;
   seen?: { rejects: number; flyTick: number; ended: number; tick: number };
+  /** freecellRev 8 in Practice: the Hint button is offered (never an input), and the tick it was last pressed on. */
+  practice?: boolean;
+  hintAt?: number;
 }
 
 export function fcNewView(): FcView {
@@ -256,7 +276,11 @@ export function fcCardPointer(state: FcState, view: FcView, kind: "down" | "move
 
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FcState, view?: FcView): void {
-  for (const b of fcButtonsOf(state)) {
+  for (const b of fcButtonsOf(state, view?.practice)) {
+    if (b.kind === FC_INPUT_HINT && state.rev === FC_REV_COSTS) {
+      drawCardButton(ctx, b.box, "hint", "Hint", { wood: true, live: state.ended === 0, held: view?.button === b.kind });
+      continue;
+    }
     if (b.kind === FC_INPUT_HINT) {
       const left = fcHintsLeft(state);
       drawCardButton(ctx, b.box, "hint", left === Infinity || left > 1 ? "Hint" : left === 1 ? "Hint (1)" : "No hints", { wood: true, live: state.ended === 0 && left > 0, held: view?.button === b.kind });
@@ -266,6 +290,11 @@ function drawButtons(ctx: CanvasRenderingContext2D, state: FcState, view?: FcVie
     const undos = fcUndosLeft(state);
     const live = state.ended === 0 && (isUndo ? (state.hist?.length ?? 0) > 0 && undos > 0 : state.moves > 0);
     const label = isUndo ? (undos === Infinity ? "Undo" : `Undo (${undos})`) : "Reset";
+    if (state.rev === FC_REV_COSTS) {
+      // What it costs, on the control.
+      drawCardButton(ctx, b.box, isUndo ? "undo" : "reset", `${label}: 1 move`, { wood: true, live, held: view?.button === b.kind });
+      continue;
+    }
     drawCardButton(ctx, b.box, isUndo ? "undo" : "reset", label, { wood: true, live, held: view?.button === b.kind });
   }
 }
@@ -366,7 +395,7 @@ export function fcCardBox(state: FcState, pile: number, index: number, layout = 
   const cell = fcCellIndex(pile, state.cells.length);
   if (cell >= 0) {
     const row = layout.row;
-    return { x: row.cellX(cell), y: FC_CELL_Y, w: row.w, h: row.h };
+    return { x: row.cellX(cell), y: cellYOf(layout), w: row.w, h: row.h };
   }
   const col = state.cols[pile] ?? [];
   return columnBox(layout, pile, index, col.length);
@@ -407,8 +436,8 @@ export function fcFlights(state: FcState, layout = fcLayout(state)): { flights: 
     homeShown[s] = Math.min(homeShown[s]!, rankOf(card) - 1);
     const row = layout.row;
     const cell = fcCellIndex(pile, state.cells.length);
-    const from = cell >= 0 ? { x: row.cellX(cell), y: FC_CELL_Y } : columnBox(layout, pile, index, index + 1);
-    const to = { x: row.homeX(s), y: FC_HOME_Y };
+    const from = cell >= 0 ? { x: row.cellX(cell), y: cellYOf(layout) } : columnBox(layout, pile, index, index + 1);
+    const to = { x: row.homeX(s), y: cellYOf(layout) };
     const e = t <= 0 ? 0 : 1 - (1 - t) * (1 - t);
     flights.push({ card, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
   }
@@ -432,6 +461,8 @@ export const FREECELL_FX: ArcadeFxSpec<FcState> = {
 
 /** Draws a frame of FreeCell with the shared success layer (`view`: the phone's press and drag; the reveal passes none). */
 export function drawFreecell(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize, view?: FcView): void {
+  // freecellRev 8 is drawn to the signed look (24 Dec 2026); every older stamp keeps the table below.
+  if (state.rev === FC_REV_COSTS) return drawFreecellSigned(ctx, state, size, view);
   arcadeFx(ctx, FREECELL_FX, state, () => drawFreecellWorld(ctx, state, size, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
   if (view && freecellShowsFinish(state)) drawFreecellFinish(ctx, state, size);
@@ -587,15 +618,19 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   } else if (state.ended === 0) {
     const text = fcNoteText(state);
     const age = state.tick - (state.noteTick ?? 0);
-    if (text && age >= 0 && age < NOTE_TICKS) drawNote(ctx, text, Math.min(1, (NOTE_TICKS - age) / (NOTE_TICKS * 0.34)));
+    // freecellRev 8: what the run under the finger needs, before it is let go.
+    const grip = state.rev === FC_REV_COSTS ? view?.pressed ?? null : null;
+    const storage = grip && grip.pile < FC_COLS && grip.index >= fcRunStart(state.cols[grip.pile]!) ? fcStorageText(state, state.cols[grip.pile]!.length - grip.index) : "";
+    if (storage) drawNote(ctx, storage, 1);
+    else if (text && age >= 0 && age < NOTE_TICKS) drawNote(ctx, text, Math.min(1, (NOTE_TICKS - age) / (NOTE_TICKS * 0.34)));
     else drawNoMoves(ctx, state);
   }
-  if (view?.confirm && state.ended === 0) drawResetConfirm(ctx, W, H, "Every card goes back. It counts as a move.", view.confirmHeld ?? null);
+  if (view?.confirm && state.ended === 0) drawResetConfirm(ctx, W, H, state.rev === FC_REV_COSTS ? "Costs a move; your earlier moves still count." : "Every card goes back. It counts as a move.", view.confirmHeld ?? null);
   ctx.restore();
 }
 
 /** Starts stage 2's effects from what changed since the last frame (display only; the live stage's view alone). */
-function noticeFreecell(state: FcState, view?: FcView): void {
+export function noticeFreecell(state: FcState, view?: FcView): void {
   const fx = view?.fx;
   if (!view || !fx) return;
   const seen = view.seen;
@@ -676,7 +711,13 @@ function fcPackKey(state: FcState): string {
  * the player has made no move for 8 s. The glow fades in and out softly.
  */
 export function fcHintShown(state: FcState, view?: FcView): { move: readonly [number, number, number]; glow: number } | null {
-  if (!view || !state.lv || state.ended !== 0) return null;
+  if (!view || state.ended !== 0) return null;
+  if (state.rev === FC_REV_COSTS) {
+    const since = view.practice && view.hintAt !== undefined && view.hintAt >= state.lastTick ? state.tick - view.hintAt : Infinity;
+    const move = since < HINT_TICKS ? hintFor(state) : null;
+    return move ? { move, glow: Math.min(1, (HINT_TICKS - since) / 30) * (0.55 + 0.35 * Math.sin((state.tick / 60) * Math.PI * 1.4)) } : null;
+  }
+  if (!state.lv) return null;
   const asked = (state.hints ?? 0) > 0 ? state.tick - (state.hintTick ?? 0) : Infinity;
   const quietSince = Math.max(state.lastTick, state.hintTick ?? 0, state.noteTick ?? 0);
   const idle = state.lv === FC_LV_EASY && state.tick - quietSince >= IDLE_HINT_TICKS;

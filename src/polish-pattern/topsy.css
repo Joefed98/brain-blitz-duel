@@ -576,3 +576,20 @@ html[data-reduced-effects] .topsy-ball.is-home { transition: none; }
   .topsy-ring .topsy-mark { fill: #0b0928bf; width: 46%; height: 46%; }
   .topsy-ring.is-home::before { border: 3px solid white; box-shadow: 0 0 8px var(--ball); }
 }
+
+/* gravityRev 10 (22 Dec 2026): switch cups, the striped wall and its next place. Plain; the look comes later. */
+.topsy-switch { position: absolute; inset: -28%; width: 156%; height: 156%; color: #fff; overflow: visible; pointer-events: none; } /* design-lint-ignore: game art */
+.topsy-switch[data-spent] { opacity: 0.25; }
+.topsy-hole .topsy-mark, .topsy-ball .topsy-mark { rotate: var(--topsy-turn, 0deg); }
+.topsy-bar, .topsy-bar-ghost { position: absolute; border-radius: 6px; pointer-events: none; }
+.topsy-bar { background: radial-gradient(circle, #fff 0 5px, transparent 6px), repeating-linear-gradient(-45deg, #ffd166 0 7px, #2a2f3d 7px 14px); } /* design-lint-ignore: game art */
+.topsy-bar[data-topsy-bar="waits"] { animation: topsy-bar-waits 500ms ease-in-out infinite alternate; }
+.topsy-bar-ghost { border: 2px dashed #ffd166; } /* design-lint-ignore: game art */
+@keyframes topsy-bar-waits { to { opacity: 0.45; } }
+button.topsy-chip { padding: 0; cursor: pointer; }
+.topsy-chip[data-auto] { outline: 1.5px dashed var(--jz-text-3); outline-offset: 1px; }
+.topsy-chip[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--jz-text); }
+@media (prefers-reduced-motion: reduce) {
+  .topsy-bar, .grav-well[data-topsy-turns] { transition: none !important; }
+  .topsy-bar[data-topsy-bar="waits"] { animation: none; opacity: 0.6; }
+}

@@ -15,7 +15,12 @@ const SIZES: { name: string; w: number; h: number }[] = [
   { name: "390x844", w: 390, h: 844 },
 ];
 const app = await startRealApp();
-const open = (viewport: { w: number; h: number }) => app.open("/practice", viewport, "[data-practice-game] button");
+/** All of the side's games: the long list these lines are about (the front holds a few). */
+const openAll = async (page: import("playwright").Page) => {
+  await page.locator("[data-games-all]").first().click();
+  await page.waitForSelector("[data-games-group]", { timeout: 20_000 });
+};
+const open = (viewport: { w: number; h: number }) => app.open("/practice", viewport, "[data-games-all]");
 const failures: string[] = [];
 let checks = 0;
 const check = (ok: boolean, message: string) => {
@@ -32,6 +37,7 @@ try {
       try {
         const marks = await page.evaluate(() => Boolean((window as unknown as { __DUELZ_ALLOW_TRANSITIONS__?: boolean }).__DUELZ_ALLOW_TRANSITIONS__ && document.startViewTransition));
         check(marks, `${label}: the view transition is on in this browser`);
+        await openAll(page);
         await page.locator("[data-practice-game] button").first().click();
         await page.waitForSelector("[data-game-page]", { timeout: 20_000 });
         await page.waitForTimeout(100);
@@ -48,6 +54,7 @@ try {
     {
       const { context, page } = await open(viewport);
       try {
+        await openAll(page);
         const tall = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
         const target = Math.min(1200, Math.max(300, Math.floor(tall / 2)));
         await page.evaluate((y) => window.scrollTo(0, y), target);

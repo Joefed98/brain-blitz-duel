@@ -161,8 +161,14 @@ await withRoomHarness(t, "round-release-check", [ALI, BO, OUT, CY, DEE], async (
     const made = await createDealtMatchRoom(admin, { format: "bo3", choice: "mixed", userIds: [CY, DEE] }, Date.now());
     check((await released(CY, made.id)).length === 0 && same(await rowPuzzles(CY, made.id), []), "a match room starts with nothing readable");
     await advanceRoom(h, made.id, CY);
+    // Changed 27 Dec 2026 (the fairness audit's finding 5): a match's board is read from the 3-2-1, 30 s into the intro or when all are
+    // ready; the seven a phone builds during the intro still land with it. Before: "a match room's round 1 lands with its intro".
+    const built = ["beat", "swing", "flip", "ricochet", "muggins", "pyramid", "inkbridge"].includes((held(made.id)[0] as { type: string }).type);
+    h.q(`UPDATE public.duels SET phase_started_at = now() WHERE id = '${made.id}'`);
+    check((await released(CY, made.id)).length === (built ? 1 : 0), "a match room's round 1 stays unread while its intro waits");
+    h.q(`UPDATE public.duels SET phase_started_at = now() - interval '30.5 seconds' WHERE id = '${made.id}'`);
     const got = await released(CY, made.id);
-    check(got.length === 1 && same(got[0]!.puzzle, held(made.id)[0]), "a match room's round 1 lands with its intro");
+    check(got.length === 1 && same(got[0]!.puzzle, held(made.id)[0]), "a match room's round 1 lands with its intro's countdown");
     check((await released(ALI, made.id)).length === 0, "a player outside the match reads nothing");
   });
 });

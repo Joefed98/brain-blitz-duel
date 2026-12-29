@@ -31,7 +31,6 @@ export const PLUS_PERKS: readonly { icon: IconName; title: string; sub: string }
   { icon: "shop", title: `${PLUS_MONTHLY_COINS} coins every month`, sub: "Spend them in the shop" },
   { icon: "streak", title: `${PLUS_MONTHLY_FREEZES} streak freezes a month`, sub: "Keep your Daily streak on busy days" },
   { icon: "calendar", title: "Daily archive", sub: "Play any past Daily, just for fun" },
-  { icon: "star", title: "Early access", sub: "New games in Practice before everyone else" },
 ];
 
 function Perks() {
@@ -109,8 +108,8 @@ function Offer({ status }: { status: PlusStatus }) {
         ) : null}
         {status.tester ? (
           <>
-            <Button variant="gold" size={52} block disabled={busy} onClick={() => void buy()} data-plus-test-purchase={plan}>
-              {busy ? "Starting…" : "Test purchase"}
+            <Button variant="gold" size={52} block loading={busy} onClick={() => void buy()} data-plus-test-purchase={plan}>
+              {busy ? "Starting" : "Test purchase"}
             </Button>
             <p className="plus-note" data-plus-test-note>
               A test purchase for testers: no payment is taken, and it’s marked as a test.
@@ -148,7 +147,7 @@ function Member({ status }: { status: PlusStatus }) {
           <Row as="button" onClick={() => void router.navigate({ to: "/daily-archive" })} data-plus-archive-open>
             <span className="jz-row-text items-start text-left">
               <span className="jz-row-title">Daily archive</span>
-              <span className="jz-row-sub">Play any past Daily, unrated</span>
+              <span className="jz-row-sub">Play any past Daily, unranked</span>
             </span>
             <Icon name="chevron-right" size={20} tone="text-3" />
           </Row>

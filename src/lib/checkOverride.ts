@@ -14,6 +14,7 @@ export type CheckOverrideName =
   | "__DUELZ_ACCOUNT_FIXTURE__"
   | "__DUELZ_ALLOW_ANALYTICS__"
   | "__DUELZ_ALLOW_CHALLENGES__"
+  | "__DUELZ_ALLOW_COUNTDOWN_PREVIEW__"
   | "__DUELZ_ALLOW_PASS__"
   | "__DUELZ_ALLOW_PRESENCE__"
   | "__DUELZ_ALLOW_LIVE__"
@@ -32,19 +33,25 @@ export type CheckOverrideName =
   | "__DUELZ_GAME_TIMER__"
   | "__DUELZ_ARENA__"
   | "__DUELZ_CABINET__"
+  | "__DUELZ_DESK_FRAME__"
   | "__DUELZ_CELEBRATION_LOG__"
+  | "__DUELZ_EVENT_TICKER__"
   | "__DUELZ_FAIL_ROOM_DEAL__"
+  | "__DUELZ_CAREER__"
   | "__DUELZ_CHALLENGES__"
-  | "__DUELZ_FIRST_OPEN__"
   | "__DUELZ_FIRST_GAME__"
   | "__DUELZ_GAME_LEVELS__"
   | "__DUELZ_IDENTITY_EVENTS__"
   | "__DUELZ_MINES_PRE_LOGIC__"
   | "__DUELZ_RACING_PRE_CIRCUITS__"
+  | "__DUELZ_PRACTICE_TERMS__"
   | "__DUELZ_PUBLIC_GAMES__"
   | "__DUELZ_RATED_BACKEND__"
   | "__DUELZ_RATED_EVENTS__"
   | "__DUELZ_ROOM_FORMATS__"
+  | "__DUELZ_ROUND_END__"
+  | "__DUELZ_PARTY_ROOMS__"
+  | "__DUELZ_SHOW_CHANNEL__"
   | "__DUELZ_VETO_AT__"
   | "__DUELZ_PUSH_PUBLIC_KEY__"
   | "__DUELZ_TURNSTILE_SITE_KEY__";
@@ -59,6 +66,23 @@ export function checkOverride<T = unknown>(name: CheckOverrideName): T | undefin
   } catch {
     return undefined;
   }
+}
+
+/** What the stages show (scripts/shots/drivers/, scripts/shots/round-ends/). */
+export type CheckShownName =
+  | "__DUELZ_DOWNHILL_STATE__"
+  | "__DUELZ_FK8_STATE__"
+  | "__DUELZ_HR_STATE__"
+  | "__DUELZ_RACING_STATE__"
+  | "__DUELZ_SLIPSTREAM_STATE__";
+
+/**
+ * The other way round: a stage shows its live state to a screenshot driver, which waits on the sim and not the wall
+ * clock (scripts/shots/drivers/). A production build sets nothing.
+ */
+export function showToChecks(name: CheckShownName, value: unknown): void {
+  if (import.meta.env.PROD || typeof window === "undefined") return;
+  (window as unknown as Record<string, unknown>)[name] = value;
 }
 
 /** Where a server-side check's stand-ins live (bun only; a production build never reads it). */

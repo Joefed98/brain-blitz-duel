@@ -64,9 +64,19 @@ pinPreDepthTapRev(true);
 pinPreStandard(true);
 
 import { setDealPin } from "../src/lib/duel/dealEra";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// // The Pattern games' agreed gameplay (22 Dec 2026, patternDec22.ts) has its own checks; this one pins the stamps before it.
+pinPrePatternDec22(true);
+// Defuse's agreed gameplay (22 Dec 2026, attentionPlay/) has its own checks too, and its own help and clocks.
+setDealPin("preAttentionPlay", true);
 // Changed with Joe's approval, 21 Dec 2026 (routine consequence of Rings' gears, #767): Rings' help and intro now state the gears' own text
 // (ringsGearText.ts); this check proves the standard's text, so it deals Rings as rooms did before.
 setDealPin("ringsPreGears", true);
+// Changed 24 Dec 2026 (Joe's standing rule): Box Six became Killer Sudoku on 14 Dec 2026 (120 s) and Heave's text and stamps changed the same
+// day; both have their own checks, so this one deals them as rooms did before. No assertion changed.
+setDealPin("preKiller", true);
+setDealPin("prePatternDec14", true);
 
 let checks = 0;
 const failures: string[] = [];

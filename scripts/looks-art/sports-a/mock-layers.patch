@@ -1,0 +1,1839 @@
+Binary files orig/blender/__pycache__/bk.cpython-313.pyc and mock/source-a/blender/__pycache__/bk.cpython-313.pyc differ
+Binary files orig/blender/__pycache__/tx.cpython-313.pyc and mock/source-a/blender/__pycache__/tx.cpython-313.pyc differ
+--- a/blender/fonts.py
++++ b/blender/fonts.py
+@@ -5,7 +5,7 @@
+ from fontTools.varLib.instancer import instantiateVariableFont
+ 
+ OUT = os.path.join(os.environ["WORK"], "assets")
+-SRC = os.path.abspath(
++SRC = ("/home/user/brain-blitz-duel/public/fonts/archivo-var-latin.woff2") or (
+     os.path.join(os.path.dirname(__file__), *[".."] * 7, "public/fonts/archivo-var-latin.woff2")
+ )
+ os.makedirs(OUT, exist_ok=True)
+--- a/blender/puckapp.py
++++ b/blender/puckapp.py
+@@ -0,0 +1,217 @@
++import sys
++from bk import *
++import json
++from PIL import Image, ImageDraw
++
++Q = len(sys.argv) > 1 and sys.argv[1] == "draft"
++reset()
++world("#0b0a20", 1)
++mt = dict(
++    surf=M("surf", "#1550d8", 0.10, coat=1.0, coatr=0.03),
++    rail=M("rail", "#151a4d", 0.28, coat=1.0, coatr=0.03),
++    hood=M("hood", "#1c1f63", 0.26, coat=1.0, coatr=0.03),
++    chrome=M("chrome", "#e8ecf4", 0.14, 1.0),
++    gold=M("gold", "#ffb93c", 0.2, 1.0),
++    black=M("black", "#04040a", 0.5),
++    dark=M("dark", "#0a0b1c", 0.35, coat=0.6),
++    floor=M("floor", "#0d0c22", 0.18, coat=1.0),
++    mint=M("mint", emit="#5dffa6", power=7),
++    mg=M("mg", emit="#ff3fa0", power=8),
++    cy=M("cy", emit="#2fd8ff", power=7),
++    am=M("am", emit="#ffb04a", power=6),
++    vio=M("vio", emit="#8a5bff", power=6),
++    dcy=M("dcy", emit="#1c8fb8", power=1.1),
++    dmg=M("dmg", emit="#b8307a", power=1.1),
++    dam=M("dam", emit="#b87430", power=1.1),
++    dvio=M("dvio", emit="#5a3fc0", power=1.2),
++)
++HW, HL, RH = 1.0, 1.8, 0.13
++GH = 0.3575  # the sim: a puck scores when its centre crosses inside this
++st = []
++A = st.append
++
++
++def rr(hx_, hy, r, n=8):
++    out = []
++    for cx, cy, a0 in (
++        (hx_ - r, hy - r, 0),
++        (-hx_ + r, hy - r, 90),
++        (-hx_ + r, -hy + r, 180),
++        (hx_ - r, -hy + r, 270),
++    ):
++        for i in range(n + 1):
++            a = D(a0 + 90 * i / n)
++            out.append((cx + r * math.cos(a), cy + r * math.sin(a)))
++    return out
++
++
++sf = grid(
++    "surf",
++    2,
++    2,
++    lambda u, v: ((u - 0.5) * 2 * HW, (v - 0.5) * 2 * HL, 0),
++    mt["surf"],
++    uv=lambda u, v: (u, v),
++)
++A(sf)
++# rails: a fat rounded lacquer frame, a chrome cap line, a neon tube tucked under its inner lip
++W = 0.20
++for s in (-1, 1):
++    A(
++        box(
++            "r",
++            (W, 2 * HL + 2 * W, RH + 0.2),
++            (s * (HW + W / 2), 0, RH / 2 - 0.1),
++            mt["rail"],
++            0.045,
++            seg=5,
++        )
++    )
++    A(
++        box(
++            "rc",
++            (0.030, 2 * HL + 0.1, 0.012),
++            (s * (HW + W * 0.52), 0, RH + 0.002),
++            mt["chrome"],
++            0.005,
++        )
++    )
++    A(box("rs", (0.55, 2 * HL + 0.9, 0.5), (s * (HW + W + 0.2), 0, -0.34), mt["hood"], 0.06))
++    A(
++        tube(
++            "sn",
++            [(s * (HW + W + 0.12), -2.3, -0.055), (s * (HW + W + 0.12), 2.1, -0.055)],
++            0.018,
++            mt["mg"],
++            smooth=False,
++        )
++    )
++A(
++    box(
++        "rn",
++        (2 * HW + 2 * W, W, RH + 0.2),
++        (0, -HL - W / 2, RH / 2 - 0.1),
++        mt["rail"],
++        0.045,
++        seg=5,
++    )
++)
++A(box("rnc", (2 * HW, 0.03, 0.012), (0, -HL - W * 0.52, RH + 0.002), mt["chrome"], 0.005))
++for s in (-1, 1):
++    A(
++        box(
++            "rf",
++            (HW - GH + 0.0, W, RH + 0.2),
++            (s * (GH + (HW - GH) / 2), HL + W / 2, RH / 2 - 0.1),
++            mt["rail"],
++            0.03,
++            seg=4,
++        )
++    )
++nz = RH * 0.60
++ne = []
++for s in (-1, 1):
++    ne.append(
++        tube(
++            "neon",
++            [(s * (HW - 0.004), -HL, nz), (s * (HW - 0.004), HL, nz)],
++            0.017,
++            mt["mint"],
++            smooth=False,
++        )
++    )
++    ne.append(
++        tube(
++            "neon",
++            [(s * HW, HL - 0.004, nz), (s * (GH + 0.03), HL - 0.004, nz)],
++            0.017,
++            mt["mint"],
++            smooth=False,
++        )
++    )
++ne.append(
++    tube("neon", [(-HW, -HL + 0.004, nz), (HW, -HL + 0.004, nz)], 0.017, mt["mint"], smooth=False)
++)
++for o in ne:
++    A(o)
++# the goal hood: a curved lacquer housing across the far end, the mouth cut in it, a lamp bar above
++hw = 1.30
++pr = (
++    [(-hw, 0)]
++    + [(hw, 0)]
++    + [(hw - 0.02, 0.50)]
++    + [(hw * math.cos(D(a)) * 0.985, 0.50 + 0.30 * math.sin(D(a))) for a in range(12, 169, 6)]
++    + [(-hw + 0.02, 0.50)]
++)
++hole = (
++    [(-GH, 0.0005), (GH, 0.0005), (GH, 0.17)]
++    + [(GH - 0.05 + 0.05 * math.cos(D(a)), 0.17 + 0.05 * math.sin(D(a))) for a in range(15, 91, 15)]
++    + [(-GH + 0.05 - 0.05 * math.sin(D(a)), 0.17 + 0.05 * math.cos(D(a))) for a in range(0, 91, 15)]
++)
++hy = HL + W
++A(poly("hood", pr, 0.34, mt["hood"], 0.035, (0, hy + 0.34, 0), (D(90), 0, 0), (hole,), seg=5))
++fr = (
++    [(-GH - 0.012, 0.0), (-GH - 0.012, 0.19)]
++    + [
++        (-GH + 0.03 - 0.042 * math.sin(D(a)), 0.19 + 0.042 * math.cos(D(a)))
++        for a in range(75, -1, -15)
++    ][::1]
++    + [
++        (GH - 0.03 + 0.042 * math.sin(D(a)), 0.19 + 0.042 * math.cos(D(a)))
++        for a in range(0, 91, 15)
++    ]
++    + [(GH + 0.012, 0.0)]
++)
++A(tube("goaln", [(x, hy - 0.006, z) for x, z in fr], 0.022, mt["mg"], smooth=False))
++A(box("gin", (2 * GH - 0.004, 0.7, 0.004), (0, hy + 0.2, -0.02), mt["dark"], 0))
++A(box("gbk", (2 * GH + 0.1, 0.02, 0.4), (0, hy + 0.52, 0.1), mt["dark"], 0))
++A(box("gmid", (2 * GH, W + 0.02, 0.02), (0, HL + W / 2, -0.01), mt["surf"], 0))
++for s in (-1, 1):
++    A(box("gs", (0.02, 0.62, 0.3), (s * (GH + 0.012), hy + 0.2, 0.1), mt["dark"], 0))
++top = [(hw * math.cos(D(a)) * 0.93, 0.50 + 0.255 * math.sin(D(a))) for a in range(6, 175, 4)]
++A(tube("hoodn", [(x, hy - 0.008, z) for x, z in top], 0.014, mt["cy"], smooth=False))
++A(
++    poly(
++        "lb",
++        [(-1.12, 0.335), (1.12, 0.335), (1.12, 0.545), (-1.12, 0.545)],
++        0.03,
++        mt["black"],
++        0.012,
++        (0, hy + 0.005, 0),
++        (D(90), 0, 0),
++    )
++)
++LX = [(i - 4.5) * 0.216 for i in range(10)]
++# the hall behind: glossy floor, a line of machines, long ceiling tubes seen in the floor
++A(box("fl", (16, 16, 0.02), (0, 4, -0.95), mt["floor"], 0))
++cols = ["cy", "mg", "am", "vio", "cy", "mg"]
++for i in range(6):
++    x = (i - 2.5) * 1.30
++    m = mt[cols[i]]
++    A(box("ac", (1.0, 0.8, 2.3), (x, 5.2, 0.2), mt["hood"], 0.05))
++    A(box("acb", (0.86, 0.03, 0.62), (x, 4.785, 0.60), mt["black"], 0.02))
++    A(box("acs", (0.70, 0.02, 0.44), (x, 4.762, 0.60), mt["d" + cols[i]], 0.03))
++    A(box("acd", (0.92, 0.3, 0.10), (x, 4.68, 0.10), mt["dark"], 0.02))
++    A(tube("acn", [(x - 0.5, 4.78, -0.9), (x - 0.5, 4.78, 1.3)], 0.012, m, smooth=False))
++# lights
++area((0, -0.2, 3.6), 2.2, 70, "#eef4ff", (0, 0.2, 0))
++area((-2.8, 0.6, 2.2), 1.0, 34, "#ff5fb0", (0, 0.8, 0))
++area((2.8, 0.6, 2.2), 1.0, 34, "#3fd0ff", (0, 0.8, 0))
++area((0, 0.2, 2.3), 1.0, 26, "#fff2e0", (0, hy, 0.4), spread=110)
++json.dump(
++    dict(lamps=[[x, hy - 0.036, 0.44] for x in LX], hy=hy, GH=GH), open(OUT + "/puckapp.json", "w")
++)
++CAMS = ((0, -2, 1.4), (0, -0.30, 0))
++if Q:
++    shot(S + "/out/puck-bl.png", (0, -2.0, 1.42), (0, -0.26, 0), 72, 390, 792, 20)
++    sys.exit()
++probe("puckapp", (0, -0.2, 0.35), 512, 64)
++lightmap("puckapp", st, 1536, 20)
++nn = [o for o in st if o.name.startswith("neon")]
++s0 = [sf]
++gn = [o for o in st if o.name.startswith(("goaln", "hoodn"))]
++rest = [o for o in st if o not in nn + s0 + gn]
++S1 = join("table", rest)
++S2 = join("neon", nn)
++S3 = join("goaln", gn)
++export("puckapp", [S1, S2, S3, sf])
+--- a/blender/ringerapp.py
++++ b/blender/ringerapp.py
+@@ -0,0 +1,440 @@
++import sys
++from bk import *
++import tx, json
++from PIL import Image, ImageDraw
++
++Q = len(sys.argv) > 1 and sys.argv[1] == "draft"
++tx.wood("r_maple.png", 1024, 2048, 14, "#ffdfae", "#dba164", 3, grain=0.8, gap=0.3, tone=0.05)
++
++
++# the board's enamel: a sunburst of two creams from under the ring, with fine gold rules
++def sun(n, s, c0, c1, rays, cx, cy, rule=None):
++    im = Image.new("RGB", (s * 2, s * 2), c0)
++    d = ImageDraw.Draw(im)
++    for i in range(rays):
++        a0 = 2 * math.pi * i / rays
++        a1 = a0 + math.pi / rays
++        R = s * 4
++        d.polygon(
++            [
++                (cx * s * 2, cy * s * 2),
++                (cx * s * 2 + R * math.cos(a0), cy * s * 2 + R * math.sin(a0)),
++                (cx * s * 2 + R * math.cos(a1), cy * s * 2 + R * math.sin(a1)),
++            ],
++            fill=c1,
++        )
++        if rule:
++            for a in (a0, a1):
++                d.line(
++                    [
++                        (cx * s * 2, cy * s * 2),
++                        (cx * s * 2 + R * math.cos(a), cy * s * 2 + R * math.sin(a)),
++                    ],
++                    fill=rule,
++                    width=5,
++                )
++    im.resize((s, s), Image.LANCZOS).save(tx.OUT + n)
++
++
++P = 132.0  # the sim's px to a scene unit
++V = 300 / P + 0.07
++LH = 100 / P  # the lane's half width
++UP = 0.10  # the lamp bar and the marquee stand this much higher, clear of the wheel
++WC = 254 / P  # the wheel's centre up the board
++HW = 0.985
++sun("ra_face.png", 1024, "#fff1d2", "#f7d9a4", 20, 0.5, 1 - WC / V, "#d79a34")
++sun("ra_dais.png", 1024, "#c4102f", "#8a0a2a", 12, 0.5, 0.5, "#ffc45a")
++reset()
++world("#0a0614", 1)
++mt = dict(
++    maple=M("maple", rough=0.22, coat=0.6, coatr=0.08, tex="r_maple.png"),
++    lac=M("lac", "#b0102e", 0.32, 0.0, coat=1.0, coatr=0.04),
++    lacd=M("lacd", "#4a0818", 0.35, 0.0, coat=1.0),
++    face=M("face", rough=0.25, coat=0.7, tex="ra_face.png"),
++    cream=M("cream", "#ffeccb", 0.28, coat=0.6),
++    gold=M("gold", "#ffb93c", 0.18, 1.0),
++    chrome=M("chrome", "#e8ecf4", 0.12, 1.0),
++    dais=M("dais", rough=0.25, coat=1.0, tex="ra_dais.png"),
++    black=M("black", "#050308", 0.6),
++    pink=M("pink", "#ff5f86", 0.5, coat=0.3),
++    navy=M("navy", "#141034", 0.35, coat=0.8),
++    step1=M("s1", "#ffdc9a", 0.3, coat=0.6),
++    step2=M("s2", "#ffb03a", 0.3, coat=0.6),
++    step3=M("s3", "#ff7030", 0.3, coat=0.6),
++    step4=M("s4", "#e51f48", 0.3, coat=0.6),
++    warm=M("warm", emit="#ffc878", power=7),
++    cy=M("cy", emit="#2fe2ff", power=7),
++    mg=M("mg", emit="#ff3fa0", power=7),
++    wht=M("wht", emit="#fff3dc", power=6),
++    signglow=M("signglow", emit="#ff7a3c", power=5),
++)
++TH = D(52)
++O = Vector((0, 1.22, 0.10))
++RX = Matrix.Rotation(TH, 4, "X")
++
++
++def bd(o):  # an object built in board space (x, up the board, off the board) → the world
++    o.matrix_world = Matrix.Translation(O) @ RX @ o.matrix_basis
++    return o
++
++
++st = []
++A = st.append
++# lane, gutter rails
++A(
++    boxuv(
++        box("lane", (2 * LH, 4.4, 0.08), (0, -1.14, -0.04), mt["maple"], 0), 1 / (2 * LH), 2, off=(0.5, 0)
++    )
++)
++for s in (-1, 1):
++    A(box("rail", (0.13, 4.5, 0.20), (s * (LH + 0.065), -1.15, 0.06), mt["lac"], 0.025))
++    A(box("ledge", (0.15, 4.5, 0.12), (s * (LH + 0.2), -1.15, 0.05), mt["lacd"], 0.02))
++    A(tube("rt2", [(s * (LH + 0.2), -3.4, 0.115), (s * (LH + 0.2), 1.05, 0.115)], 0.018, mt["gold"], smooth=False))
++    A(
++        tube(
++            "rt",
++            [(s * (LH + 0.065), -3.4, 0.175), (s * (LH + 0.065), 1.05, 0.175)],
++            0.022,
++            mt["chrome"],
++            smooth=False,
++        )
++    )
++    A(box("wall", (0.16, 7.0, 0.9), (s * 1.10, -0.2, -0.28), mt["lac"], 0.03))
++    A(box("wt", (0.05, 4.5, 0.03), (s * 1.10, -1.2, 0.18), mt["gold"], 0.008))
++hump = lathe(
++    "hump",
++    [(0, -LH), (0.13, -LH), (0.13, LH), (0, LH)],
++    (0, 1.06, -0.03),
++    mt["lac"],
++    48,
++    (0, D(90), 0),
++)
++A(hump)
++A(box("slot", (2 * LH, 0.34, 0.05), (0, 1.19, 0.0), mt["lacd"], 0.01))
++A(box("lip", (2 * LH, 0.03, 0.03), (0, 0.925, 0.03), mt["gold"], 0.008))
++
++
++# board and its steps
++def bx(n, s, l, m, b=0.01):
++    return A(bd(box(n, s, l, m, b))) or st[-1]
++
++
++f = grid("face", 2, 2, lambda u, v: ((u - 0.5) * 2 * HW, v * V, 0), mt["face"])
++bd(f)
++A(f)
++
++
++def step(n, r, cv, h0, h1, m, lip):
++    A(
++        bd(
++            lathe(
++                n,
++                [(r + 0.004, h0), (r + 0.004, h1 - 0.012), (r - 0.012, h1), (0, h1)],
++                (0, cv, 0),
++                m,
++                96,
++            )
++        )
++    )
++    A(bd(torus(n + "l", r, 0.011, (0, cv, h1 - 0.002), lip, seg=96)))
++
++
++KR, KC = 108 / P, 168 / P
++A(
++    bd(
++        lathe(
++            "curb",
++            [(KR + 0.027, 0), (KR + 0.027, 0.045), (KR + 0.014, 0.058), (KR - 0.014, 0.058), (KR - 0.027, 0.045), (KR - 0.027, 0)],
++            (0, KC, 0),
++            mt["lac"],
++            96,
++        )
++    )
++)
++A(bd(torus("curbl", KR, 0.011, (0, KC, 0.06), mt["gold"], seg=96)))
++for i, (r, c, m) in enumerate(
++    [(66 / P, 172 / P, "step1"), (46 / P, 184 / P, "step2"), (29 / P, 196 / P, "step3"), (17 / P, 206 / P, "step4")]
++):
++    step(f"st{i}", r, c, [0, 3, 5, 7][i] * 3 / P, [3, 5, 7, 9][i] * 3 / P, mt[m], mt["gold"])
++# pockets: a well with a fat chrome and gold mouth
++for s in (-1, 1):
++    A(
++        bd(
++            lathe(
++                "pk",
++                [(0.144, 0.03), (0.140, -0.10), (0.13, -0.22), (0, -0.22)],
++                (s * 114 / P, 252 / P, 0.004),
++                mt["black"],
++                64,
++            )
++        )
++    )
++    A(
++        bd(
++            lathe(
++                "pkm",
++                [
++                    (0.178, 0),
++                    (0.176, 0.03),
++                    (0.17, 0.045),
++                    (0.158, 0.045),
++                    (0.146, 0.03),
++                    (0.144, 0.0),
++                ],
++                (s * 114 / P, 252 / P, 0),
++                mt["gold"],
++                72,
++            )
++        )
++    )
++for s in (-1, 1):
++    A(
++        bd(
++            lathe(
++                "pkd",
++                [(0.146, 0.012), (0.12, 0.008), (0, 0.006)],
++                (s * 114 / P, 252 / P, 0),
++                mt["black"],
++                48,
++            )
++        )
++    )
++# back cushion, cabinet sides up the board
++A(bd(box("cush", (1.96, 0.13, 0.16), (0, 300 / P + 0.065, 0.08), mt["pink"], 0.05)))
++A(bd(box("cushb", (2.02, 0.06, 0.22), (0, V + 0.09, 0.09), mt["gold"], 0.015)))
++for s in (-1, 1):
++    A(bd(box("side", (0.15, 2.95 + UP, 0.62), (s * 1.075, 1.28 + UP / 2, 0.02), mt["lac"], 0.035)))
++    A(bd(box("sidet", (0.055, 2.9 + UP, 0.03), (s * 1.075, 1.28 + UP / 2, 0.335), mt["gold"], 0.01)))
++    A(
++        bd(
++            tube(
++                "neon",
++                [(s * 1.0, 0.05, 0.27), (s * 1.0, 2.26, 0.27)],
++                0.020,
++                mt["cy"],
++                smooth=False,
++            )
++        )
++    )
++    A(
++        tube(
++            "neonl",
++            [(s * (LH - 0.008), -3.3, 0.05), (s * (LH - 0.008), 0.9, 0.05)],
++            0.016,
++            mt["mg"],
++            smooth=False,
++        )
++    )
++# the lamp bar (nine balls) and the marquee
++A(bd(box("bar", (2.3, 0.27, 0.16), (0, 2.56 + UP, 0.12), mt["navy"], 0.04)))
++A(bd(box("barl", (2.3, 0.02, 0.02), (0, 2.43 + UP, 0.21), mt["gold"], 0.006)))
++A(bd(box("barl2", (2.3, 0.02, 0.02), (0, 2.69 + UP, 0.21), mt["gold"], 0.006)))
++LX = [(i - 4) * 0.222 for i in range(9)]
++for x in LX:
++    A(
++        bd(
++            lathe(
++                "soc",
++                [
++                    (0.098, 0),
++                    (0.098, 0.02),
++                    (0.088, 0.035),
++                    (0.078, 0.035),
++                    (0.074, 0.01),
++                    (0.06, -0.01),
++                    (0, -0.012),
++                ],
++                (x, 2.56 + UP, 0.20),
++                mt["chrome"],
++                40,
++            )
++        )
++    )
++
++
++def arch(w, h, r, n=28, lift=0.16):
++    p = [(-w, 0), (w, 0), (w, h)]
++    for i in range(1, n):
++        t = i / n
++        x = w - 2 * w * t
++        p.append((x, h + lift * math.sin(math.pi * t)))
++    p.append((-w, h))
++    return p
++
++
++mq = lambda o: (
++    setattr(
++        o,
++        "matrix_world",
++        Matrix.Translation(O)
++        @ RX
++        @ Matrix.Translation((0, 2.72 + UP, 0.02))
++        @ Matrix.Rotation(D(8), 4, "X")
++        @ o.matrix_basis,
++    ),
++    o,
++)[1]
++A(mq(poly("mqb", arch(1.15, 0.337, 0, lift=0.10), 0.22, mt["lac"], 0.03)))
++A(mq(poly("mqg", arch(1.09, 0.302, 0, lift=0.094), 0.03, mt["gold"], 0.01, loc=(0, 0.02, 0.205))))
++A(mq(poly("mqf", arch(1.0, 0.237, 0, lift=0.085), 0.03, mt["navy"], 0.01, loc=(0, 0.055, 0.222))))
++WORD = 1.732  # the lettering, edge to edge, in a panel 2.0 wide
++sign = mq(
++    glyph_text(
++        "sign",
++        "RINGER",
++        0.157,
++        0.05,
++        mt["wht"],
++        0.005,
++        (0.006, 0.162, 0.27),
++        shear=0.14,
++        grow=-0.003,
++        width=WORD - 0.028,
++    )
++)
++signb = mq(
++    glyph_text(
++        "signb",
++        "RINGER",
++        0.157,
++        0.03,
++        mt["mg"],
++        0.005,
++        (0.006, 0.162, 0.252),
++        shear=0.14,
++        grow=0.011,
++        width=WORD,
++    )
++)
++for o in (sign, signb):
++    o["angle"] = 50
++A(sign)
++A(signb)
++# bulbs (drawn live; here as soft emitters so their light is in the bake)
++bulbs = []
++
++
++def bulb(M4, grp):
++    p = (M4) @ Vector((0, 0, 0))
++    bulbs.append([round(p.x, 4), round(p.y, 4), round(p.z, 4), grp])
++
++
++B = Matrix.Translation(O) @ RX
++MQ = B @ Matrix.Translation((0, 2.72 + UP, 0.02)) @ Matrix.Rotation(D(8), 4, "X")
++ar = arch(1.045, 0.269, 0, n=60, lift=0.090)
++per = [Vector((x, y)) for x, y in [(-1.045, 0.0)] + [(1.045, 0.0)] + ar[2:]]
++per = per + [per[0]]
++L = [0]
++[L.append(L[-1] + (per[i + 1] - per[i]).length) for i in range(len(per) - 1)]
++n = 40
++for k in range(n):
++    s = L[-1] * k / n
++    i = max(j for j in range(len(L)) if L[j] <= s + 1e-9)
++    i = min(i, len(per) - 2)
++    t = (s - L[i]) / max(1e-9, L[i + 1] - L[i])
++    p = per[i].lerp(per[i + 1], t)
++    bulb(MQ @ Matrix.Translation((p.x, p.y + 0.02, 0.245)), "m")
++for s in (-1, 1):
++    for k in range(17):
++        bulb(B @ Matrix.Translation((s * 1.075, 0.0 + k * 0.16, 0.365)), "s")
++    for k in range(18):
++        bulb(Matrix.Translation((s * 1.10, 0.75 - k * 0.2, 0.215)), "l")
++em = []
++for x, y, z, g in bulbs:
++    em.append(sph("b", 0.024, (x, y, z), mt["warm"], 8))
++json.dump(
++    dict(
++        bulbs=bulbs,
++        O=list(O),
++        th=TH,
++        lamps=[list(B @ Vector((x, 2.56 + UP, 0.232))) for x in LX],
++        pk=[list(B @ Vector((s * 114 / P, 252 / P, 0))) for s in (-1, 1)],
++        dais=[0, WC], P=P,
++    ),
++    open(OUT + "/ringerapp.json", "w"),
++)
++# surroundings: floor and dim neighbours
++A(box("fl", (14, 14, 0.02), (0, 0, -0.75), M("carpet", "#1a1030", 0.9), 0))
++for s in (-1, 1):
++    A(box("nb", (1.7, 4.2, 2.6), (s * 2.35, 1.6, 0.5), mt["navy"], 0.05))
++    A(
++        tube(
++            "nbn",
++            [(s * 1.45, -0.5, 0.5), (s * 1.45, -0.5, 1.82), (s * 1.45, 3.6, 1.82)],
++            0.02,
++            mt["mg"],
++            smooth=False,
++        )
++    )
++    A(
++        tube(
++            "nbc",
++            [(s * 1.62, -0.52, 0.5), (s * 1.62, -0.52, 1.70), (s * 3.0, -0.52, 1.70)],
++            0.02,
++            mt["cy"],
++            smooth=False,
++        )
++    )
++# room lights: a soft top light so the enamel reads, cool kicks from the sides
++area((0, 1.2, 5.2), 2.4, 105, "#fff0dc", (0, 1.7, 1.0))
++area((0, -1.6, 2.2), 1.2, 42, "#ffe9cc", (0, -0.6, 0), spread=100)
++area((-3, -1, 3.4), 1.2, 60, "#ff5fb0", (0, 1.5, 1))
++area((3, -1, 3.4), 1.2, 60, "#3fd0ff", (0, 1.5, 1))
++if Q:
++    shot(S + "/out/ringer-bl.png", (0, -3.75, 5.75), (0, 1.70, 1.28), 35.5, 390, 792, 24)
++    shot(S + "/out/ringer-bl2.png", (0, -3.75, 5.75), (0, 1.72, 1.32), 30, 375, 615, 24)
++    sys.exit()
++probe("ringerapp", (0, 0.35, 1.15), 512, 64)
++lightmap("ringerapp", st, 2048, 26, extra_uv_scale={"fl": 0.12})
++# the wheel's parts: the outer wheel, the inner one, the hub, a cup and a gold cup, in board space about its centre
++DC = B @ Matrix.Translation((0, WC, 0))
++ring = []
++
++
++def rg(o):
++    o.matrix_world = DC @ o.matrix_basis
++    ring.append(o)
++    return o
++
++
++def disc(n, R, z, zb):
++    rg(lathe(n + "s", [(R, zb), (R, z - 0.02), (R - 0.02, z), (R - 0.05, z)], (0, 0, 0), mt["lac"], 96)).name = n + "rim1"
++    rg(torus(n + "l", R - 0.03, 0.02, (0, 0, z + 0.001), mt["gold"], seg=96)).name = n + "rim2"
++    q = R - 0.045
++    rg(grid(n + "t", 48, 1, lambda u, v: (q * (1 - v) * math.cos(2 * math.pi * u), q * (1 - v) * math.sin(2 * math.pi * u), z + 0.0025), mt["dais"],
++            uv=lambda u, v: (0.5 + 0.5 * (1 - v) * math.cos(2 * math.pi * u), 0.5 + 0.5 * (1 - v) * math.sin(2 * math.pi * u)))).name = n + "top"
++
++
++disc("a", 79 / P, 0.27, 0.0)
++disc("b", 38 / P, 0.305, 0.25)
++rg(lathe("hub", [(0.15, 0.30), (0.15, 0.33), (0.12, 0.352), (0.06, 0.362), (0, 0.364)], (0, 0, 0), mt["gold"], 64)).name = "hub"
++r = 17 / P / 1.05
++CZ = 60 / P - 0.15
++gin = M("goldin", "#ffb52e", 0.3, 0.35, coat=0.5)
++cin = M("cupin", "#fff4e0", 0.4, coat=0.4)
++for n, a in (("gold", D(90)), ("plain", D(210))):
++    g = n == "gold"
++    c = (58 / P * math.cos(a), 58 / P * math.sin(a), CZ)
++    k = 0.15 / 0.202
++    z = lambda l: [(q * r, h * k) for q, h in l]
++    rg(lathe(n + "o", z([(0.80, 0), (0.86, 0.07), (0.97, 0.15), (1.0, 0.165)]), c, mt["gold"] if g else mt["cream"], 56)).name = n + "cup1"
++    rg(lathe(n + "l", z([(1.0, 0.160), (1.05, 0.172), (1.05, 0.190), (1.0, 0.202), (0.92, 0.202), (0.88, 0.188), (0.88, 0.165)]), c, mt["gold"] if g else mt["chrome"], 64)).name = n + "cup2"
++    rg(lathe(n + "i", z([(0.885, 0.185), (0.80, 0.09), (0.70, 0.025), (0.4, 0.014), (0, 0.012)]), c, gin if g else cin, 56)).name = n + "cup3"
++lightmap("ringerapp-ring", ring, 1024, 40)
++
++
++def named(name, obs):
++    return join(name, obs)
++
++
++sg = [o for o in st if o.name.startswith("sign")]
++rest = [o for o in st if o not in sg]
++nb = [o for o in rest if o.name.startswith("neon")]
++rest = [o for o in rest if o not in nb]
++S1 = join("cab", rest)
++S2 = join("sign", sg)
++S3 = join("neon", nb)
++NM = ("arim", "atop", "brim", "btop", "hub", "goldcup", "plaincup")
++GR = {n: [o for o in ring if o.name.split(".")[0].rstrip("123") == n] for n in NM}
++W = [join(n, GR[n]) for n in NM]
++export("ringerapp", [S1, S2, S3] + W)
+--- a/blender/swishapp.py
++++ b/blender/swishapp.py
+@@ -0,0 +1,203 @@
++import sys
++from bk import *
++import tx, json, numpy as np
++from PIL import Image, ImageDraw, ImageFilter
++
++# Round 4: the after-hours office. The floor in front of you is the playing field; the bin stands on the raised level
++# under the window, so a throw climbs most of the screen.
++U = 0.46 / 24
++Q = "draft" in sys.argv
++tx.wood("w_floor.png", 2048, 2048, 10, "#8a5a36", "#4b2c18", 11, grain=0.8, gap=0.4, tone=0.07)
++tx.wood("w_desk.png", 1024, 1024, 1, "#8f5630", "#4a2712", 21, grain=0.9, joints=False, tone=0.03)
++
++
++def view(n, w, h):  # the city at dusk outside the glass: soft layers, lit windows
++    R = np.random.default_rng(4)
++    a = np.zeros((h, w, 3))
++    t = np.linspace(0, 1, h)[:, None]
++    stops = [
++        (0, "#0d1b45"),
++        (0.34, "#27408a"),
++        (0.55, "#7d5a9c"),
++        (0.68, "#e8835c"),
++        (0.76, "#ffbe6e"),
++        (1, "#ffcf8a"),
++    ]
++    for i in range(3):
++        a[..., i] = np.interp(t[:, 0], [s[0] for s in stops], [tx.rgb(s[1])[i] for s in stops])[
++            :, None
++        ]
++    cl = np.clip(tx.noise(h, w, 20, 130, 8) * 0.6 + tx.noise(h, w, 8, 40, 9) * 0.25 - 0.36, 0, 1)
++    glow = np.exp(-((t - 0.62) ** 2) / 0.03)
++    a += (tx.rgb("#ff9a72") - a) * (cl * glow * 1.3).clip(0, 1)[..., None]
++    im = Image.fromarray(a.clip(0, 255).astype(np.uint8))
++    for lay, (col, win, y0, hm, step, on) in enumerate(
++        [
++            ("#8a6a9a", "#ffcf96", 0.78, 0.20, 70, 0.25),
++            ("#4a4a86", "#ffc67c", 0.86, 0.30, 104, 0.4),
++            ("#1c2650", "#ffd38a", 0.98, 0.40, 150, 0.5),
++        ]
++    ):
++        d = ImageDraw.Draw(im)
++        x = -20
++        while x < w:
++            bw = int(step * (0.55 + R.random() * 0.7))
++            top = int(h * y0 - h * hm * (0.35 + R.random() * 0.65))
++            d.rectangle((x, top, x + bw, h), fill=col)
++            s = 9 + lay * 5
++            for yy in range(top + 12, h, s + 7):
++                for xx in range(x + 7, x + bw - s, s + 4):
++                    if R.random() < on:
++                        d.rectangle((xx, yy, xx + s * 0.62, yy + s * 0.7), fill=win)
++            x += bw + int(R.random() * step * 0.3)
++        im = im.filter(ImageFilter.GaussianBlur(2.2 - lay * 0.4))
++    im.save(tx.OUT + n)
++
++
++view("w_view.png", 2048, 1024)
++reset()
++world("#35406e", 0.35)
++mt = dict(
++    floor=M("floor", rough=0.32, coat=0.4, coatr=0.16, tex="w_floor.png"),
++    desk=M("desk", rough=0.36, coat=0.45, coatr=0.12, tex="w_desk.png"),
++    wall=M("wall", "#16403f", 0.82),
++    white=M("white", "#d9d2c4", 0.45, coat=0.3),
++    navy=M("navy", "#1a2f5c", 0.8),
++    rug=M("rug", "#143564", 0.95),
++    rugl=M("rugl", "#e0a850", 0.85),
++    frame=M("frame", "#14161c", 0.4, 0.3),
++    leaf=M("leaf", "#2c7a44", 0.5, coat=0.25),
++    leafd=M("leafd", "#1b5732", 0.5, coat=0.25),
++    pot=M("pot", "#b9793f", 0.45, coat=0.4),
++    soil=M("soil", "#24170f", 0.95),
++    coral=M("coral", "#c1452c", 0.7),
++    teal=M("teal", "#14746c", 0.7),
++    scr=M("scr", emit="#6fc0ff", power=0.9),
++    view=M("view", emit="#ffffff", power=0.8, tex="w_view.png"),
++    lamp=M("lamp", emit="#ffdca0", power=5.0),
++    led=M("led", emit="#ffbf66", power=3.2),
++    ceil=M("ceil", "#1b2c33", 0.9),
++    brass=M("brass", "#d69a45", 0.25, 1.0),
++    chrome=M("chrome", "#c8ccd4", 0.2, 1.0),
++    black=M("black", "#101218", 0.4, coat=0.4),
++)
++st = []
++A = st.append
++# Swish in the app: the signed office round the game's own booth. 1 unit = 24/0.46 px of the sim: the hand is y 0, the bin
++# stands 4.6 to 5.56 up the floor, the ball leaves the hand 1.15 up.
++HW, BY = 3.0, 8.0
++A(grid("floor", 2, 2, lambda u, v: ((u - 0.5) * 9, -1 + v * 9.4, 0), mt["floor"], uv=lambda u, v: (u * 2.5, v * 2.7)))
++A(grid("view", 2, 2, lambda u, v: ((u - 0.5) * 20, BY + 3.2, -3.2 + v * 10.4), mt["view"], uv=lambda u, v: (u, v)))
++SL = 0.80
++for x in (-HW, -1.05, 1.05, HW):
++    A(box("mul", (0.10, 0.16, 7.2), (x, BY, 3.6), mt["frame"], 0.01))
++A(box("sill", (2 * HW, 0.42, 0.06), (0, BY - 0.14, SL), mt["desk"], 0.014))
++A(box("dado", (2 * HW, 0.06, SL), (0, BY - 0.03, SL / 2), mt["wall"], 0))
++for i in range(60):
++    A(box("slat", (0.05, 0.035, SL - 0.14), (-HW + 0.05 + i * 0.1, BY - 0.07, SL / 2 + 0.03), mt["desk"], 0.006))
++A(box("skb", (2 * HW, 0.05, 0.12), (0, BY - 0.09, 0.06), mt["desk"], 0.006))
++A(box("mulh", (2 * HW, 0.12, 0.08), (0, BY, 4.05), mt["frame"], 0.01))
++A(box("head", (2 * HW, 0.3, 0.5), (0, BY, 7.2), mt["wall"], 0.02))
++for s in (-1, 1):
++    A(box("sw", (0.12, 10, 7.4), (s * (HW + 0.06), 3.2, 3.7), mt["wall"], 0))
++    A(box("sk", (0.03, 9, 0.12), (s * (HW - 0.01), 3.6, 0.06), mt["desk"], 0.005))
++A(box("ceil", (6.3, 10, 0.1), (0, 3.2, 7.45), mt["ceil"], 0))
++# the rug in front of the bin: deep blue, one brass line
++RX, RY, RC = 3.0, 2.5, 1.95
++el = lambda k, n=128: [(math.cos(2 * math.pi * i / n) * RX * k, math.sin(2 * math.pi * i / n) * RY * k) for i in range(n)]
++A(poly("rug", el(1), 0.018, mt["rug"], 0.006, (0, RC, 0.0)))
++A(tube("rugl", [(x, RC + y, 0.018) for x, y in el(0.955)], 0.018, mt["rugl"], cyc=True, bev=3))
++
++
++def plant(x, y, z0, s, seed):
++    R = np.random.default_rng(seed)
++    A(
++        lathe(
++            "pot",
++            [
++                (0, 0),
++                (0.17 * s, 0),
++                (0.21 * s, 0.36 * s),
++                (0.22 * s, 0.38 * s),
++                (0.19 * s, 0.38 * s),
++                (0.185 * s, 0.33 * s),
++            ],
++            (x, y, z0),
++            mt["pot"],
++            40,
++        )
++    )
++    A(cyl("soil", 0.186 * s, 0.01, (x, y, z0 + 0.335 * s), mt["soil"], 0))
++    for i in range(24):
++        a = i * 2.4 + R.random() * 0.5
++        L = (0.50 + R.random() * 0.50) * s
++        w = (0.085 + R.random() * 0.05) * s
++        tilt = 0.2 + R.random() * 0.75
++        up = z0 + 0.62 * s * (1 - tilt * 0.35)
++
++        def f(u, v, a=a, L=L, w=w, tilt=tilt, up=up):
++            r = L * v * math.sin(tilt)
++            z = up + L * (v * math.cos(tilt) - 0.42 * v * v * tilt)
++            ww = w * math.sin(math.pi * min(1, v * 0.94 + 0.05)) ** 0.8 * (2 * u - 1)
++            return (
++                x + r * math.cos(a) - ww * math.sin(a),
++                y + r * math.sin(a) + ww * math.cos(a),
++                z + abs(2 * u - 1) * 0.03 * s,
++            )
++
++        A(grid("lf", 4, 9, f, mt["leaf"] if i % 3 else mt["leafd"]))
++        A(
++            tube(
++                "stem",
++                [(x, y, z0 + 0.33 * s), (x + 0.02 * math.cos(a), y + 0.02 * math.sin(a), up)],
++                0.007 * s,
++                mt["leafd"],
++                bev=2,
++                res=2,
++            )
++        )
++
++
++plant(-2.25, 6.95, 0, 1.85, 3)
++X, Y, Z = 2.2, 7.5, 0.0
++A(box("sb", (1.35, 0.55, 0.72), (X, Y, 0.42), mt["desk"], 0.015))
++A(box("sbt", (1.42, 0.60, 0.04), (X, Y, 0.80), mt["black"], 0.008))
++R = np.random.default_rng(9)
++x = X - 0.52
++while x < X + 0.08:
++    w, h = 0.05 + R.random() * 0.05, 0.31 + R.random() * 0.14
++    A(box("bk", (w, 0.25, h), (x, Y - 0.04, 0.82 + h / 2), mt[["coral", "teal", "navy", "white", "rugl"][R.integers(5)]], 0.004))
++    x += w + 0.004
++lx = X + 0.34
++A(cyl("lb", 0.10, 0.03, (lx, Y, 0.835), mt["brass"], 0.004))
++A(cyl("ls", 0.017, 0.31, (lx, Y, 0.98), mt["brass"], 0.002))
++A(cyl("lsh", 0.18, 0.24, (lx, Y, 1.22), mt["lamp"], 0.01, r2=0.125))
++lamps = []
++k = 1.5
++for i, x in enumerate((-1.72, 0, 1.72)):
++    z, y = 5.22, 6.4
++    A(lathe(f"shade{i}", [(r * k, h * k) for r, h in [(0.03, 0.20), (0.07, 0.19), (0.17, 0.12), (0.235, 0.0), (0.228, 0.0), (0.162, 0.112), (0.06, 0.178), (0.0, 0.18)]], (x, y, z), mt["brass"], 56))
++    A(sph(f"lamp{i}", 0.085 * k, (x, y, z + 0.055 * k), mt["lamp"], 24))
++    A(tube("pw", [(x, y, z + 0.2 * k), (x, y, 7.4)], 0.010, mt["black"], bev=2, smooth=False))
++    lamps.append([x, y, z])
++    l = area((x, y - 0.02, z - 0.02), 0.48, 190, "#ffce8c", (x, y - 0.6, 0), spread=150)
++# the desk you throw from: the ball rests at its far edge
++dk = box("mydesk", (4.2, 1.6, 0.07), (0, 0.07 - 0.8, 1.035 - 0.035), mt["desk"], 0.022, seg=4)
++boxuv(dk, 0.55, 2, swap=True)
++A(dk)
++area((0, BY - 0.35, 2.9), 5.4, 190, "#ffb487", (0, 3.0, 0.2), sy=3.6)
++area((-0.7, 2.6, 6.0), 1.5, 210, "#ffdcae", (-0.1, 4.0, 0), sy=2.0, spread=120)
++area((0.8, -3.6, 4.6), 2.8, 170, "#cfe0ff", (0, 4.4, 0.4))
++json.dump(dict(lamps=lamps), open(OUT + "/swishapp.json", "w"))
++if Q:
++    shot(S + "/out/swishapp-bl.png", (0, -156*U, 114.5*U), (0, 340.5*U, 55.7*U), 55.0, 390, 792, 24)
++    sys.exit()
++probe("swishapp", (0, 4.2, 1.1), 512, 48)
++lightmap("swishapp", st, 1536, 20)
++lp = [o for o in st if o.name.startswith("lamp")]
++vw = [o for o in st if o.name.startswith("view")]
++rest = [o for o in st if o not in lp + vw]
++export(
++    "swishapp",
++    [join("room", rest), join("view", vw)] + [join(f"lamp{i}", [o]) for i, o in enumerate(lp)],
++)
+--- a/cut.ts
++++ b/cut.ts
+@@ -0,0 +1,17 @@
++// WORK=<folder> bun cut.ts <scene> <frame> <W>x<H> <dpr> <outdir> [query]
++import { chromium } from "playwright";
++import { mkdirSync, writeFileSync } from "node:fs";
++const [game, frame, size, dpr, out, q = ""] = process.argv.slice(2);
++const [w, h] = size!.split("x").map(Number) as [number, number];
++mkdirSync(out!, { recursive: true });
++const br = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
++const p = await br.newPage({ viewport: { width: w, height: h } });
++p.on("console", (m) => { if (!/404/.test(m.text()) && ["error", "log"].includes(m.type())) console.log(m.text().slice(0, 900)); });
++p.on("pageerror", (e) => console.log("ERR", e.message));
++await p.goto(`http://127.0.0.1:5300/?game=${game}&frame=${frame}&w=${w}&h=${h}&dpr=${dpr}${q}`);
++await p.waitForFunction(() => document.title === "done" || document.title === "fail", null, { timeout: 280000 });
++const r = await p.evaluate(() => (window as unknown as { __out: { pics: Record<string, string>; meta: unknown } }).__out);
++for (const [n, d] of Object.entries(r.pics)) writeFileSync(`${out}/${n}.png`, Buffer.from(d.split(",")[1]!, "base64"));
++writeFileSync(`${out}/${frame}${q.replace(/\W+/g, "_").slice(0, 30)}.json`, JSON.stringify(r.meta));
++console.log(frame, Object.keys(r.pics).join(" "));
++await br.close();
+--- a/scenes/flight.ts
++++ b/scenes/flight.ts
+@@ -266,7 +266,7 @@
+   }
+   const P = await K.kitOf("flightprops"),
+     B = await K.kitOf("bow");
+-  const wind = (
++  const wind = c.q.get("flag") ? [-1, c.q.get("flag") === "hi" ? "flaghi" : "flaglo"] as [number, string] : (
+     {
+       start: [1, "flaglo"],
+       near: [-1, "flaghi"],
+@@ -562,10 +562,10 @@
+   }
+   if (mid) {
+     // the same moment each time: two away in the third set, the last of the set on the string
+-    quiver(3, qx, qy, qs);
+-    stuck(-0.1, 0.07, 0);
+-    stuck(0.13, -0.05, 1);
+-    bow(1, 0.55);
++    quiver(+(c.q.get("left") ?? 3), qx, qy, qs);
++    if (c.q.get("five")) for (let i = 0; i < 5; i++) stuck(0, 0, i);
++    else { stuck(-0.1, 0.07, 0); stuck(0.13, -0.05, 1); }
++    bow(1, +(c.q.get("breath") ?? 0.55));
+     sight(0.03, 0.05);
+   }
+   if (frame === "recap") {
+@@ -686,6 +686,7 @@
+     fov = v[4]!;
+   }
+   c.setPose(K.pose(eye, at, fov, { near: 0.05, far: 260 }));
++  (globalThis as any).__fpm = { c: c.at(tp(0,0,0.128)), r: c.at(tp(F,0,0.128)), l: c.at(tp(-F,0,0.128)), u: c.at(tp(0,F,0.128)), d: c.at(tp(0,-F,0.128)), tip: c.at(tp(0,0,0.115)), sight: c.at(tp(0,0,0.2)), TY };
+   // the lens is on the target: hills, trees and hedge are soft, and the lawn melts into them behind the stand
+   const lawn = st.get("ground")!,
+     hills = st.get("hills")!;
+--- a/scenes/flightlayers.ts
++++ b/scenes/flightlayers.ts
+@@ -0,0 +1,78 @@
++import * as K from "./kit";
++import { T, b } from "./kit";
++import { draw as drawFlight } from "./flight";
++import { Cutter } from "./layers";
++const part = (o: T.Object3D | null): string => { for (; o; o = o.parent) if (o.userData["part"]) return o.userData["part"] as string; return ""; };
++const named = (n: string) => (o: T.Object3D) => o.name === n;
++export async function draw(c: K.Ctx, what: string) {
++  const mode = what.split("-")[0]!;
++  await drawFlight(c, what.split("-")[1] ?? "near");
++  c.render();
++  const bg = c.scene.background, k = new Cutter(c);
++  const l = k.drawables();
++  // softBack leaves what is behind the lens hidden and in the background picture
++  const sprites = new Set(l.filter((o) => ["target", "pole", "flaghi", "flaglo", "arrow", "quiver", "bowplay"].includes(o.name) || part(o) === "bow" || part(o) === "quiver" || o.renderOrder >= 20));
++  const scenery = (o: T.Object3D) => o.visible && !sprites.has(o);
++  const vis = new Map(l.map((o) => [o, o.visible]));
++  const show = (o: T.Object3D) => !!vis.get(o);
++  const target = l.find(named("target")) as T.Mesh;
++  const mats = target.material as T.Material[];
++  k.meta["face"] = (globalThis as any).__fpm;
++  if (mode === "plate") {
++    k.only((o) => show(o) && (scenery(o) || o.name === "pole"), undefined, () => k.put("plate", k.frame(bg)));
++  }
++  if (mode === "target") {
++    const split = (names: string[], f: () => void) => { const w = mats.map((m) => m.visible); mats.forEach((m) => (m.visible = names.includes(m.name))); f(); mats.forEach((m, i) => (m.visible = w[i]!)); };
++    split(["wood"], () => k.alpha("frame", (o) => o === target));
++    split(["straw", "face", "brass"], () => k.alpha("butt", (o) => o === target));
++    k.shade("ground", (o) => show(o) && scenery(o), (o) => o === target, bg as never);
++    const stuck = l.filter((o) => o.name === "arrow" && part(o) === "");
++    k.meta["stuck"] = stuck.length;
++    stuck.forEach((s, i) => {
++      k.alpha("stuck" + i, (o) => o === s);
++      k.shade("stucksh" + i, (o) => o === target, (o) => o === s);
++    });
++  }
++  if (mode === "quiver") {
++    const q = l.find(named("quiver"))!;
++    k.alpha("quiver", (o) => o === q);
++    k.shade("quiversh", (o) => show(o) && scenery(o), (o) => o === q, bg as never);
++    const ar = l.filter((o) => o.name === "arrow" && part(o) === "quiver");
++    k.meta["arrows"] = ar.map((a) => { const p = new T.Vector3(); a.getWorldPosition(p); return [...k.px(p), c.at(p.clone().add(new T.Vector3(0, 0.1, 0))).y]; });
++    const a = ar[1]!, w = new T.Vector3(); a.getWorldPosition(w);
++    const d = new T.Vector3(); q.getWorldPosition(d);
++    k.meta["disc"] = k.px(d);
++    k.alpha("qarrow", (o) => o === a);
++    k.alpha("quiverfull", (o) => o === q || ar.includes(o as T.Mesh));
++  }
++  if (mode === "bow") {
++    const isBow = (o: T.Object3D) => part(o) === "bow";
++    const lit = (o: T.Object3D) => isBow(o) && ((o as T.Mesh).material as T.Material).type === "MeshBasicMaterial";
++    const halo = l.filter((o) => ((o as T.Mesh).material as T.Material).type === "ShaderMaterial" && o.renderOrder === 20);
++    k.alpha("bow", (o) => isBow(o) && !lit(o) && o.name !== "arrow" && !((o as T.Mesh).geometry.type === "CylinderGeometry"));
++    k.alpha("strips", (o) => lit(o));
++    k.light("halos", (o) => halo.includes(o as T.Mesh));
++    k.alpha("nocked", (o) => isBow(o) && o.name === "arrow");
++    k.meta["halo"] = halo.length;
++  }
++  if (mode === "flags") {
++    const fl = l.filter((o) => o.name === "flaghi" || o.name === "flaglo");
++    const f = fl[0] as T.Mesh;
++    const base = (f.geometry.getAttribute("position") as T.BufferAttribute).array.slice() as Float32Array;
++    const pole = new T.Vector3(); f.getWorldPosition(pole); k.meta["at"] = k.px(pole);
++    const N = 8, hi = c.q.get("flag") ?? "hi", amp = { hi: 0.05, lo: 0.06, no: 0.05 }[hi]!, sq = hi === "no" ? 0.42 : 1;
++    for (let n = 0; n < N; n++) {
++      const g = f.geometry.clone(), p = g.getAttribute("position") as T.BufferAttribute;
++      for (let i = 0; i < p.count; i++) {
++        const x = base[i * 3]!, y = base[i * 3 + 1]!, z = base[i * 3 + 2]!;
++        const u = Math.min(1, Math.max(0, x / 0.7)), ph = (n / N) * Math.PI * 2;
++        const w = Math.sin(u * 7 - ph), v = Math.sin(u * 5 - ph + 1.1);
++        p.setXYZ(i, x * sq + (hi === "no" ? 0.02 * u * v : 0), y + (hi === "no" ? -0.62 * u - 0.1 * u * u : 0) + amp * 0.55 * u * v, z + amp * 1.5 * u * w);
++      }
++      g.computeVertexNormals();
++      f.geometry = g;
++      k.alpha(`flag-${hi}-${n}`, (o) => o === f);
++    }
++  }
++  (window as unknown as { __out: unknown }).__out = { pics: k.out, meta: k.meta };
++}
+--- a/scenes/layers.ts
++++ b/scenes/layers.ts
+@@ -0,0 +1,74 @@
++import * as K from "./kit";
++import { T } from "./kit";
++/** Cuts a built scene into layers: straight-alpha pictures of some objects, and the shade they throw. */
++export class Cutter {
++  out: Record<string, string> = {};
++  meta: Record<string, unknown> = {};
++  ghosts = new Set<T.Material>();
++  constructor(public c: K.Ctx) {}
++  drawables() {
++    const l: T.Object3D[] = [];
++    this.c.scene.traverse((o) => { if ((o as T.Mesh).isMesh || (o as T.Sprite).isSprite) l.push(o); });
++    return l;
++  }
++  frame(bg: T.Color | T.Texture | null): ImageData {
++    const c = this.c, r = c.host.renderer;
++    r.shadowMap.autoUpdate = true;
++    c.scene.background = bg as never;
++    c.host.setCamera(c.cam);
++    c.host.render(c.W, c.H, r.getPixelRatio());
++    const s = r.domElement, k = document.createElement("canvas");
++    k.width = s.width; k.height = s.height;
++    const g = k.getContext("2d", { willReadFrequently: true })!;
++    g.drawImage(s, 0, 0);
++    return g.getImageData(0, 0, k.width, k.height);
++  }
++  /** Shows only what `keep` says; the rest still casts its shadow when `ghost` says so. */
++  only(keep: (o: T.Object3D) => boolean, ghost: (o: T.Object3D) => boolean = () => false, f: () => void) {
++    const l = this.drawables(), was = l.map((o) => [o.visible, (o as T.Mesh).material] as const);
++    const g = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
++    l.forEach((o) => {
++      if (keep(o)) return;
++      if (ghost(o)) (o as T.Mesh).material = Array.isArray((o as T.Mesh).material) ? ((o as T.Mesh).material as T.Material[]).map(() => g) : g;
++      else o.visible = false;
++    });
++    f();
++    l.forEach((o, i) => { o.visible = was[i]![0]; (o as T.Mesh).material = was[i]![1]; });
++  }
++  put(name: string, im: ImageData) {
++    const k = document.createElement("canvas");
++    k.width = im.width; k.height = im.height;
++    k.getContext("2d")!.putImageData(im, 0, 0);
++    this.out[name] = k.toDataURL("image/png");
++  }
++  /** Straight alpha from the same picture over black and over white. */
++  alpha(name: string, keep: (o: T.Object3D) => boolean, ghost?: (o: T.Object3D) => boolean) {
++    this.only(keep, ghost, () => {
++      const a = this.frame(new T.Color(0)), w = this.frame(new T.Color("#ffffff"));
++      for (let i = 0; i < a.data.length; i += 4) {
++        const al = 255 - Math.max(0, Math.max(w.data[i]! - a.data[i]!, w.data[i + 1]! - a.data[i + 1]!, w.data[i + 2]! - a.data[i + 2]!));
++        for (let j = 0; j < 3; j++) a.data[i + j] = al ? Math.min(255, Math.round((a.data[i + j]! * 255) / al)) : 0;
++        a.data[i + 3] = al;
++      }
++      this.put(name, a);
++    });
++  }
++  /** The light some objects add, on black (drawn with "lighter"). */
++  light(name: string, keep: (o: T.Object3D) => boolean) {
++    this.only(keep, undefined, () => this.put(name, this.frame(new T.Color(0))));
++  }
++  /** The shade `casters` throw on `on`, as black with alpha. */
++  shade(name: string, on: (o: T.Object3D) => boolean, casters: (o: T.Object3D) => boolean, bg: T.Color | T.Texture | null = new T.Color("#808080")) {
++    let a!: ImageData, b!: ImageData;
++    this.only(on, casters, () => (a = this.frame(bg)));
++    this.only(on, undefined, () => (b = this.frame(bg)));
++    for (let i = 0; i < a.data.length; i += 4) {
++      const s = a.data[i]! + a.data[i + 1]! + a.data[i + 2]!, t = b.data[i]! + b.data[i + 1]! + b.data[i + 2]!;
++      a.data[i] = a.data[i + 1] = a.data[i + 2] = 0;
++      const al = t ? 1 - s / t : 0;
++      a.data[i + 3] = al < 0.03 ? 0 : Math.round(255 * Math.min(1, al));
++    }
++    this.put(name, a);
++  }
++  px(v: T.Vector3) { const p = this.c.at(v); return [p.x, p.y]; }
++}
+--- a/scenes/puckapp.ts
++++ b/scenes/puckapp.ts
+@@ -0,0 +1,307 @@
++import * as K from "./kit";
++import { T, b, D } from "./kit";
++import { Cutter } from "./layers";
++/** Puck Rush's signed table for the app: seen by the game's own cameras, its pieces at the sim's sizes. */
++const MINT = "#5dffa6",
++  GOLD = "#ffb93a",
++  MG = "#ff3fa0",
++  CY = "#2fd8ff",
++  HW = 1,
++  HL = 1.8,
++  RH = 0.13;
++type St = {
++  lamps: number;
++  puck?: [number, number, number?];
++  keep: [number, number?, number?];
++  strk: [number, number];
++  pow: number;
++  eye?: string;
++};
++export async function draw(c: K.Ctx, what: string) {
++  const G = await (await fetch("/puckapp.json")).json();
++  const win = false, loss = false, k = 0 as number;
++  const gain = { value: win ? [1, 1.1, 1.45, 1.25][k]! : 1 },
++    tint = { value: new T.Color(win && k > 1 ? "#ffe2b0" : "#ffffff") };
++  await K.env(c, "puckapp", 1);
++  const s = await K.stage(c, "puckapp", {
++    gain,
++    tint,
++    dyn: 0.6,
++    fix: (m) => {
++      if (m.emissiveIntensity > 1)
++        m.emissiveIntensity = Math.min(m.emissiveIntensity, m.emissiveIntensity < 1.5 ? 0.75 : 1.5);
++      if (m.name === "floor") { m.color.set("#04040c"); m.envMapIntensity = 0; }
++      if (m.name === "hood") m.envMapIntensity = 0.45;
++    },
++  });
++  // ------- the playing surface: polished cobalt, air holes, inlaid light lines
++  const PX = 512,
++    cw = 2 * HW * PX,
++    ch = 2 * HL * PX,
++    X = (x: number) => (x + HW) * PX,
++    Y = (y: number) => (HL - y) * PX;
++  const lines = (g: CanvasRenderingContext2D) => {
++    const L = (w: number, col: string, f: () => void) => {
++      g.lineWidth = w;
++      g.strokeStyle = col;
++      g.beginPath();
++      f();
++      g.stroke();
++    };
++    L(11, MINT, () => {
++      g.moveTo(X(-HW), Y(0));
++      g.lineTo(X(HW), Y(0));
++    });
++    L(9, "#bfeaff", () => g.arc(X(0), Y(0), 0.36 * PX, 0, 7));
++    L(9, "#ff7fc0", () => g.arc(X(0), Y(HL), 0.6 * PX, 0, Math.PI));
++    L(9, "#bfeaff", () => g.arc(X(0), Y(-HL), 0.62 * PX, Math.PI, 2 * Math.PI));
++    g.fillStyle = "#bfeaff";
++    g.beginPath();
++    g.arc(X(0), Y(0), 0.035 * PX, 0, 7);
++    g.fill();
++  };
++  const map = K.canvas(cw, ch, (g) => {
++    const gr = g.createRadialGradient(cw / 2, ch * 0.5, 40, cw / 2, ch * 0.5, ch * 0.62);
++    gr.addColorStop(0, "#1f6bff");
++    gr.addColorStop(0.6, "#1452e0");
++    gr.addColorStop(1, "#0b32a8");
++    g.fillStyle = gr;
++    g.fillRect(0, 0, cw, ch);
++    for (let y = -HL + 0.05; y < HL; y += 0.1)
++      for (let x = -HW + 0.05; x < HW; x += 0.1) {
++        g.fillStyle = "rgba(150,200,255,.30)";
++        g.beginPath();
++        g.arc(X(x), Y(y) + 1.6, 5.4, 0, 7);
++        g.fill();
++        g.fillStyle = "#04123c";
++        g.beginPath();
++        g.arc(X(x), Y(y), 4.8, 0, 7);
++        g.fill();
++      }
++    lines(g);
++  });
++  const em = K.canvas(cw, ch, (g) => {
++    g.fillStyle = "#000";
++    g.fillRect(0, 0, cw, ch);
++    if (win && k > 1) {
++      // light runs out from the goal in rings under the table
++      for (let i = 0; i < 9; i++) {
++        const r = (0.45 + i * 0.4) * PX;
++        g.lineWidth = 0.16 * PX;
++        const a = (
++          k === 2
++            ? [0.95, 0.8, 0.62, 0.42, 0.22, 0.1, 0, 0, 0][i]
++            : [0.62, 0.58, 0.54, 0.5, 0.46, 0.42, 0.38, 0.34, 0.3][i]
++        )!;
++        const gg = g.createRadialGradient(X(0), Y(HL), r - 0.1 * PX, X(0), Y(HL), r + 0.1 * PX);
++        gg.addColorStop(0, "rgba(255,140,10,0)");
++        gg.addColorStop(0.75, `rgba(255,150,20,${a})`);
++        gg.addColorStop(1, "rgba(255,190,70,0)");
++        g.strokeStyle = gg;
++        g.beginPath();
++        g.arc(X(0), Y(HL), r, 0, 7);
++        g.stroke();
++      }
++    }
++    if (loss && k > 1) g.globalAlpha = 0.75;
++    lines(g);
++  });
++  const surf = s.get("surf")!;
++  const sm = surf.material as T.MeshPhysicalMaterial;
++  sm.map = map;
++  sm.color.set("#ffffff");
++  sm.emissive.set("#ffffff");
++  sm.emissiveMap = em;
++  sm.emissiveIntensity = win && k > 1 ? 1.9 : 0.55;
++  if (win && k > 1) sm.color.set(k === 2 ? "#4f64b8" : "#6f7fc4");
++  sm.envMapIntensity = 0.0;
++  sm.roughness = 0.35;
++  sm.clearcoat = 0;
++  map.flipY = em.flipY = false;
++  const mir = new K.Mirror(c, 0, { strength: 0.75, blur: 1.6, fres: 0.2 });
++  mir.on(sm);
++  mir.hide.push(surf);
++  // neon: mint in play; gold once it is won
++  const railCol = win && k > 1 ? "#ffc24a" : MINT;
++  (s.get("neon")!.material as T.MeshStandardMaterial).emissive.set(railCol);
++  (s.get("neon")!.material as T.MeshStandardMaterial).emissiveIntensity =
++    loss && k > 1 ? 0.85 : 1.4;
++  const hz = RH * 0.6,
++    ho = loss && k > 1 ? 0.45 : 0.85;
++  for (const x of [-1, 1]) {
++    c.scene.add(K.halo(c, b(x * HW, -HL, hz), b(x * HW, HL, hz), 0.12, railCol, ho));
++    c.scene.add(K.halo(c, b(x * HW, HL, hz), b(x * (G.GH + 0.03), HL, hz), 0.1, railCol, ho * 0.8));
++  }
++  c.scene.add(K.halo(c, b(-HW, -HL, hz), b(HW, -HL, hz), 0.12, railCol, ho));
++  const gy = G.hy - 0.02;
++  for (const [p, q] of [
++    [b(-G.GH, gy, 0), b(-G.GH, gy, 0.2)],
++    [b(G.GH, gy, 0), b(G.GH, gy, 0.2)],
++    [b(-G.GH, gy, 0.23), b(G.GH, gy, 0.23)],
++  ] as const)
++    c.scene.add(K.halo(c, p, q, 0.12, win && k > 1 ? GOLD : MG, 0.7));
++  // the hall behind: a deep wall, long ceiling tubes, small lit screens
++  {
++    const w = new T.Mesh(
++      new T.PlaneGeometry(22, 9),
++      new T.MeshBasicMaterial({
++        map: K.canvas(512, 256, (g) => {
++          const q = g.createLinearGradient(0, 0, 0, 256);
++          q.addColorStop(0, "#120a30");
++          q.addColorStop(0.45, "#3a1a78");
++          q.addColorStop(0.75, "#241458");
++          q.addColorStop(1, "#0a0820");
++          g.fillStyle = q;
++          g.fillRect(0, 0, 512, 256);
++        }),
++        toneMapped: false,
++      }),
++    );
++    w.position.copy(b(0, 8.4, 2.2));
++    c.scene.add(w);
++    for (const [x, col] of [
++      [-3.3, MG],
++      [-1.15, CY],
++      [1.15, MG],
++      [3.3, CY],
++    ] as const) {
++      c.scene.add(K.halo(c, b(x * 1.3, 8.2, 3.5), b(x * 1.1, 3.2, 3.1), 0.16, col, 1));
++      c.scene.add(K.halo(c, b(x * 1.3, 8.2, 3.5), b(x * 1.1, 3.2, 3.1), 0.035, "#ffffff", 1));
++    }
++    const kinds = [MG, "#ffb04a", "#9a7bff", CY];
++    for (let i = 0; i < 6; i++) {
++      const col = ["#2fd8ff", MG, "#ffb04a", "#9a7bff", "#2fd8ff", MG][i]!;
++      const t = K.canvas(224, 140, (g) => {
++        const q = g.createLinearGradient(0, 0, 0, 140);
++        q.addColorStop(0, "#140a34");
++        q.addColorStop(1, col);
++        g.fillStyle = q;
++        g.fillRect(0, 0, 224, 140);
++        g.fillStyle = "#fff";
++        if (i % 3 === 0) {
++          for (let r = 0; r < 3; r++)
++            for (let k = 0; k < 7; k++) {
++              g.globalAlpha = 0.55;
++              g.fillRect(24 + k * 26, 18 + r * 16, 20, 9);
++            }
++          g.globalAlpha = 0.95;
++          g.fillRect(84, 118, 52, 8);
++          g.beginPath();
++          g.arc(128, 92, 6, 0, 7);
++          g.fill();
++        } else if (i % 3 === 1) {
++          g.globalAlpha = 0.9;
++          g.beginPath();
++          g.arc(112, 72, 34, 0, 7);
++          g.fill();
++          g.globalAlpha = 0.5;
++          for (let k = 0; k < 5; k++) g.fillRect(0, 96 + k * 10, 224, 2.5);
++        } else {
++          g.globalAlpha = 0.85;
++          g.fillRect(20, 44, 9, 46);
++          g.fillRect(195, 60, 9, 46);
++          g.fillRect(150, 66, 11, 11);
++          g.globalAlpha = 0.35;
++          for (let k = 0; k < 8; k++) g.fillRect(110, 6 + k * 18, 4, 10);
++        }
++      });
++      const m = new T.Mesh(
++        new T.PlaneGeometry(0.7, 0.44),
++        new T.MeshBasicMaterial({ map: t, toneMapped: false }),
++      );
++      m.position.copy(b((i - 2.5) * 1.3, 4.735, 0.6));
++      c.scene.add(m);
++    }
++    void kinds;
++  }
++
++  const P = await K.kitOf("puckprops");
++  const sets: Record<string, T.Object3D[]> = {};
++  const put = (n: string, ...o: T.Object3D[]) => { for (const q of o) { (sets[n] ??= []).push(q); c.scene.add(q); } };
++  const cloneMat = (m: T.Mesh, f: (q: T.MeshPhysicalMaterial) => void) => {
++    const one = (z: T.Material) => { const q = (z as T.MeshPhysicalMaterial).clone(); f(q); return q; };
++    m.material = (Array.isArray(m.material) ? m.material.map(one) : one(m.material)) as never;
++  };
++  // a lamp in its chrome socket, dark and lit (the bar holds as many as the level's goals)
++  const LP = b(0, G.hy - 0.02, 0.44);
++  {
++    const pr: [number, number][] = [[0.094, 0], [0.094, 0.018], [0.084, 0.032], [0.074, 0.032], [0.07, 0.008], [0, -0.004]];
++    const soc = () => { const m = new T.Mesh(new T.LatheGeometry(pr.map(([r, z]) => new T.Vector2(r, z)), 48), K.std("#e8ecf4", 0.14, 1)); m.rotation.x = Math.PI / 2; m.position.copy(LP); return m; };
++    for (const on of [false, true]) {
++      const m = new T.Mesh(new T.SphereGeometry(0.07, 28, 20), on ? K.std("#4a2600", 0.25, 0, { emissive: "#ffa414", emissiveIntensity: 1.25 }) : K.std("#191d46", 0.1, 0, { clearcoat: 1 }));
++      m.position.copy(LP).add(new T.Vector3(0, 0, 0.016));
++      put(on ? "lamp1" : "lamp0", soc(), m);
++    }
++  }
++  // the pieces, each at the places on the table it is seen from
++  const YS = { puck: [-1.65, -1.2, -0.7, -0.1, 0.6, 1.5], striker: [-1.65, -1.3, -0.95, -0.6, -0.23] };
++  const anchor: Record<string, number[]> = {};
++  const place = (n: string, x: number, y: number) => { const p = c.at(b(x, y, 0)), q = c.at(b(x + 0.05, y, 0)), r = c.at(b(x - 0.05, y, 0)); anchor[n] = [p.x, p.y, (q.x - r.x) / 0.1]; };
++  const todo: [string, number, number][] = [];
++  const PR = 0.085, SR = 0.15, KR = 0.15;
++  YS.puck.forEach((y, i) => {
++    for (const lit of [false, true]) {
++      const m = P("puck"); m.scale.setScalar(PR); m.position.copy(b(0, y, 0));
++      if (lit) cloneMat(m, (q) => { const w = q.name === "wh" || q.name === "chrome"; q.emissive.set(w ? "#fff0c4" : "#ff2a3a"); q.emissiveIntensity = w ? 1.3 : 0.75; });
++      put((lit ? "hot" : "puck") + i, m); todo.push([(lit ? "hot" : "puck") + i, 0, y]);
++    }
++  });
++  YS.striker.forEach((y, i) => {
++    // the dish and the knob apart: off the middle of the table the knob leans out as the dish turns in
++    for (const [n, knob] of [["dish", false], ["knob", true]] as const) {
++      const m = P("striker"), g0 = m.geometry as T.BufferGeometry, pos = g0.getAttribute("position"), ix: number[] = [];
++      const g = g0.clone(); g.clearGroups();
++      const groups = g0.groups.length ? g0.groups : [{ start: 0, count: g0.index!.count, materialIndex: 0 }];
++      for (const gr of groups) {
++        const from = ix.length;
++        for (let t = gr.start; t < gr.start + gr.count; t += 3) {
++          const v = [0, 1, 2].map((q) => g0.index!.getX(t + q));
++          const core = v.every((q) => Math.hypot(pos.getX(q), pos.getZ(q)) <= 0.41 && pos.getY(q) > 0.145);
++          if (core === knob) ix.push(...v);
++        }
++        g.addGroup(from, ix.length - from, gr.materialIndex);
++      }
++      g.setIndex(ix); m.geometry = g;
++      m.scale.setScalar(SR); m.position.copy(b(0, y, 0)); put(n + i, m); todo.push([n + i, 0, y]);
++      if (!knob) { const f = new T.Mesh(new T.CircleGeometry(0.4 * SR, 40), K.std("#7a4a08", 0.3, 1)); f.rotation.x = -Math.PI / 2; f.position.copy(b(0, y, 0.148 * SR)); put(n + i, f); }
++    }
++  });
++  for (const [n, t] of [["keep0", 0], ["keep1", 0.35]] as const) {
++    const g = new T.Group(), kp = P("keeper"), ey = P("eyes"); g.add(kp, ey); g.scale.setScalar(KR); g.rotation.y = t * 0.9; g.position.copy(b(0, 1.58, 0)); put(n, g); todo.push([n, 0, 1.58]);
++  }
++  for (const [n, x, y] of [["pill0", 0, 0.72], ["pill1", 0.46, 0.7]] as const) {
++    const pl = P("pillar"); pl.scale.set(0.07 / 1.03, 0.105, 0.07 / 1.03); pl.position.copy(b(x, y, 0));
++    cloneMat(pl, (q) => { if (q.name === "cap") { q.emissive.set(CY); q.emissiveIntensity = 1.5; } });
++    put(n, pl); todo.push([n, x, y]);
++  }
++  // the sliding bar: the rails' own lacquer and chrome, a cyan strip like the pillars' under its lip
++  for (const [i, h] of [0.22, 0.24, 0.28].entries()) {
++    const g = new T.Group(), lac = K.std("#2c36b4", 0.28, 0, { clearcoat: 1, clearcoatRoughness: 0.03 }), ch = K.lit("#cfe2ff", 0.85);
++    const bx = (w: number, hh: number, d: number, z: number, m: T.Material, r = 0.012) => { const q = new T.Mesh(new T.BoxGeometry(w, hh, d), m); q.position.y = z; g.add(q); };
++    bx(2 * h, 0.03, 0.06, 0.015, lac); bx(2 * h - 0.012, 0.022, 0.05, 0.04, K.lit(CY, 1.5)); bx(2 * h, 0.028, 0.06, 0.063, lac); bx(2 * h - 0.05, 0.004, 0.016, 0.079, ch);
++    g.position.copy(b(0, -0.05, 0)); put("bar" + i, g); todo.push(["bar" + i, 0, -0.05]);
++  }
++  const key = new T.DirectionalLight("#eef4ff", 1.6); key.position.set(-0.6, 3.4, 0.9); c.scene.add(key);
++  const pl1 = new T.PointLight(MG, 1.2, 2.2, 1.6); pl1.position.copy(b(0, 1.75, 0.3)); c.scene.add(pl1);
++  // the game's own cameras (puckrushView.ts), on a wider and taller sheet: a lens of `lens` across `base` css px
++  const cam = c.q.get("cam") ?? "stick", base = 390;
++  const [ey, ez, ay, lens] = ({ stick: [-2.6, 2.2, -0.32, 55], reveal: [-2.9, 3.6, -0.1, 42] } as Record<string, number[]>)[cam]!;
++  const f = (lens! / 36) * base;
++  c.setPose(K.pose([0, ey!, ez!], [0, ay!, 0], (Math.atan(c.H / 2 / f) * 2) / D));
++  if (what !== "kit") for (const l of Object.values(sets)) for (const o of l) o.visible = false; // no ghosts in the table's shine
++  c.render();
++  const inSet = (o: T.Object3D, names: string[]) => names.some((n) => (sets[n] ?? []).some((q) => { let h = false; q.traverse((z) => { if (z === o) h = true; }); return h; }));
++  const all = Object.keys(sets), kk = new Cutter(c);
++  for (const [n, x, y] of todo) place(n, x, y);
++  { const p = c.at(LP), q = c.at(LP.clone().add(new T.Vector3(0.1, 0, 0))); anchor["lamp0"] = anchor["lamp1"] = [p.x, p.y, (q.x - p.x) / 0.1]; }
++  kk.meta["at"] = anchor;
++  if (what === "all") {
++    const hide = (c.q.get("hide") ?? all.join(",")).split(",");
++    kk.only((o) => o.visible && !inSet(o, hide), undefined, () => kk.put("all", kk.frame(null)));
++  } else if (what === "plate") {
++    kk.only((o) => o.visible && !inSet(o, all), undefined, () => kk.put(cam, kk.frame(null)));
++  } else {
++    for (const n of c.q.get("only")?.split(",") ?? all) kk.alpha(n, (o) => inSet(o, [n]));
++  }
++  (window as unknown as { __out: unknown }).__out = { pics: kk.out, meta: kk.meta };
++}
+--- a/scenes/ringerapp.ts
++++ b/scenes/ringerapp.ts
+@@ -0,0 +1,266 @@
++import * as K from "./kit";
++import { T, b, D } from "./kit";
++import { Cutter } from "./layers";
++/** Ringer's signed cabinet for the app, its board, wheel, cups, lanes and ball at the sim's own sizes (P sim px to a unit). */
++const BLUE = "#1257ff", GOLD = "#ffb52e", WARM = "#ffcf87", CY = "#2fe2ff", MG = "#ff3fa0";
++const F = 396 / Math.tan(16.9 * D); // the signed 390 x 792 frame's focal length, css px
++export async function draw(c: K.Ctx, what: string) {
++  const G = await (await fetch("/ringerapp.json")).json();
++  const th = G.th as number, P = G.P as number, WC = 254 / P;
++  const bd = (x: number, v: number, n: number) => b(x, G.O[1] + v * Math.cos(th) - n * Math.sin(th), G.O[2] + v * Math.sin(th) + n * Math.cos(th));
++  const N = bd(0, 0, 1).sub(bd(0, 0, 0)), VV = bd(0, 1, 0).sub(bd(0, 0, 0));
++  await K.env(c, "ringerapp", 1.05);
++  const gain = { value: 1.02 }, tint = { value: new T.Color("#ffffff") };
++  const fix = (m: T.MeshStandardMaterial, node: string) => {
++    const p = m as T.MeshPhysicalMaterial;
++    const e: { [k: string]: number } = { dais: 0.3, face: 0.45, navy: 0.35, s1: 0.45, s2: 0.45, s3: 0.45, s4: 0.45, maple: 0.6 };
++    if (e[m.name] !== undefined) p.envMapIntensity = e[m.name]!;
++    if (m.name === "cupin") m.userData.floor = 1.5;
++    if (m.name === "signglow" || node === "sign") m.emissiveIntensity = Math.min(m.emissiveIntensity, 1.05);
++    if (m.emissiveIntensity > 1) m.emissiveIntensity = Math.min(m.emissiveIntensity, 1.6);
++    return p;
++  };
++  const s = await K.stage(c, "ringerapp", { gain, tint, fix, dyn: 1 });
++  const rl = await K.tex("ringerapp-ring-lm.png", { flip: false });
++  rl.channel = 1;
++  const sets: Record<string, T.Object3D[]> = {};
++  const put = (n: string, ...o: T.Object3D[]) => { for (const q of o) { (sets[n] ??= []).push(q); c.scene.add(q); } };
++  for (const n of ["arim", "atop", "brim", "btop", "hub", "goldcup", "plaincup"]) {
++    const m = s.get(n)!;
++    const one = (z: T.Material) => { const q = (z as T.MeshStandardMaterial).clone(); q.onBeforeCompile = () => {}; K.baked(q, rl, { gain, tint }); return q; };
++    m.material = Array.isArray(m.material) ? m.material.map(one) : one(m.material);
++    put(n, m);
++  }
++  // the cups come off the wheel's edge to its centre, so one picture of each serves every place
++  const mid: Record<string, number> = { goldcup: 90, plaincup: 210 };
++  for (const [n, a] of Object.entries(mid)) sets[n]![0]!.position.copy(bd(0, 0, 0).sub(bd((58 / P) * Math.cos(a * D), (58 / P) * Math.sin(a * D), 0)));
++  const RIM = 60 / P;
++  const at = (n: number) => bd(0, WC, n);
++  // bulbs: plain ones in the plate, one lit
++  const bg = new T.SphereGeometry(0.027, 16, 12);
++  (G.bulbs as [number, number, number, string][]).forEach(([x, y, z]) => {
++    const m = new T.Mesh(bg, K.lit(new T.Color("#ffd694").multiplyScalar(0.42)));
++    m.position.copy(b(x, y, z)); c.scene.add(m);
++  });
++  const BP = b(...((G.bulbs as [number, number, number, string][]).find((q) => q[3] === "m" && Math.abs(q[0]) < 0.06)!.slice(0, 3) as [number, number, number]));
++  { const m = new T.Mesh(bg, K.lit(new T.Color("#ffd694").multiplyScalar(1.23))); m.position.copy(BP); put("bulb", m); put("bulbglow", K.glow(BP, 0.27, WARM, 0.8)); }
++  // the nine ball lamps
++  const lampMat = (k: number) => k === 2 ? K.std("#ff9d12", 0.1, 0, { emissive: "#ff8a00", emissiveIntensity: 1.0, clearcoat: 1 }) : k ? K.std("#1050ff", 0.08, 0, { emissive: "#1a62ff", emissiveIntensity: 1.25, clearcoat: 1 }) : K.std("#0b1230", 0.1, 0, { clearcoat: 1 });
++  const lp = (l: number[]) => b(l[0]!, l[1]!, l[2]!);
++  const L4 = lp(G.lamps[4]);
++  const lamp = (k: number, p: T.Vector3) => { const m = new T.Mesh(new T.SphereGeometry(0.071, 32, 24), lampMat(k)); m.position.copy(p); return m; };
++  (G.lamps as number[][]).forEach((l) => put("lamps0", lamp(0, lp(l))));
++  put("lamp1", lamp(1, L4)); put("lamp1glow", K.glow(L4.clone().addScaledVector(N, 0.05), 0.42, "#3a7bff", 0.75));
++  put("lamp2", lamp(2, L4)); put("lamp2glow", K.glow(L4.clone().addScaledVector(N, 0.05), 0.42, GOLD, 0.4));
++  // neon halos
++  const LH = 100 / P;
++  for (const x of [-1, 1]) {
++    c.scene.add(K.halo(c, bd(x, 0.05, 0.27), bd(x, 2.26, 0.27), 0.11, CY, 0.75));
++    c.scene.add(K.halo(c, b(x * (LH - 0.008), -3.3, 0.05), b(x * (LH - 0.008), 0.9, 0.05), 0.13, MG, 0.7));
++  }
++  c.scene.add(K.glow(b(0, G.O[1] + 3.08 * Math.cos(th), G.O[2] + 3.1 * Math.sin(th) + 0.18), 2.3, "#ff4f9a", 0.32, false));
++  // the speed lanes, where the sim has them
++  const Y0 = -0.5, KY = (0.93 - Y0) / 590, ly = (y: number) => Y0 + y * KY;
++  const chev = (lit: boolean) => K.canvas(256, 768, (g) => {
++    g.fillStyle = "#04161f"; g.fillRect(0, 0, 256, 768); g.lineJoin = "miter";
++    for (let i = 0; i < 5; i++) {
++      const y = 768 - 82 - i * 151, a = lit ? 0.45 + 0.55 * (i / 4) : 0.22;
++      g.strokeStyle = lit ? `rgba(${70 + 80 * (i / 4)},235,255,${a})` : `rgba(40,160,190,${a})`;
++      g.lineWidth = 46; g.beginPath(); g.moveTo(26, y + 52); g.lineTo(128, y - 38); g.lineTo(230, y + 52); g.stroke();
++    }
++  });
++  for (const x of [-50 / P, 50 / P]) {
++    const y0 = ly(200), y1 = ly(470), w = 32 / P;
++    for (const lit of [false, true]) {
++      const mt = new T.MeshPhysicalMaterial({ color: "#02080c", roughness: 0.25, emissive: "#ffffff", emissiveMap: chev(lit), emissiveIntensity: lit ? 1.35 : 0.85 });
++      K.dim(c, mt, 0.12);
++      const p = new T.Mesh(new T.PlaneGeometry(w, y1 - y0), mt);
++      p.rotation.x = -Math.PI / 2; p.position.copy(b(x, (y0 + y1) / 2, lit ? 0.0035 : 0.003));
++      if (lit) put(x < 0 ? "stripl" : "stripr", p); else c.scene.add(p);
++    }
++    const fr = K.std("#ffb93c", 0.2, 1);
++    for (const [fw, h, dx, dy] of [[0.018, y1 - y0 + 0.036, -w / 2 - 0.009, 0], [0.018, y1 - y0 + 0.036, w / 2 + 0.009, 0], [w + 0.036, 0.018, 0, (y1 - y0) / 2 + 0.009], [w + 0.036, 0.018, 0, -(y1 - y0) / 2 - 0.009]] as const) {
++      const e = new T.Mesh(new T.BoxGeometry(fw, 0.012, h), fr); e.position.copy(b(x + dx, (y0 + y1) / 2 + dy, 0.005)); c.scene.add(e);
++    }
++    const g = K.pool(b(x, (y0 + y1) / 2 + 0.06, 0.012), 0.62, CY, 0.42); g.scale.y = 1.7;
++    put(x < 0 ? "stripl" : "stripr", g);
++  }
++  // lit cups and pockets
++  const k17 = 0.129 / 0.198;
++  for (const [n, g] of [["litgold", true], ["litplain", false]] as const) {
++    const p = at(RIM - 0.13);
++    put(n, K.pool(p, 0.36 * k17, g ? "#ffb020" : "#ffcf6a", 1, N), K.pool(p, 0.3 * k17, g ? GOLD : "#ffd98a", 0.6, N), K.glow(at(RIM + 0.02), 0.62 * k17, g ? GOLD : "#ffcf6a", 0.42));
++  }
++  for (const i of [0, 1]) { const x = ((i ? 1 : -1) * 114) / P, v = 252 / P; put(i ? "pockr" : "pockl", K.pool(bd(x, v, 0.02), 0.4, "#23ffb0", 1, N), K.glow(bd(x, v, 0.12), 0.58, "#23ffb0", 0.5)); }
++  // the ball, big, to be drawn at the sim's size
++  const prop = await K.kitOf("ringer-props");
++  const ball = prop("ball"); ball.material = K.std(BLUE, 0.07, 0, { clearcoat: 1, clearcoatRoughness: 0.02, emissive: "#0a3cff", emissiveIntensity: 0.22, envMapIntensity: 1.5 });
++  ball.scale.setScalar(0.172); ball.position.copy(b(0, ly(120), 0.172)); put("ball", ball);
++  // Expert's brass pin
++  const pin = new T.Group(), brass = K.std("#ffb93c", 0.16, 1), pb = K.std("#ffe6ae", 0.2, 1);
++  { const r = 5 / P, h = 0.17; const q = new T.Mesh(new T.CylinderGeometry(r, r, h, 32), pb); q.position.y = h / 2; const t = new T.Mesh(new T.SphereGeometry(r * 1.02, 32, 20), pb); t.position.y = h; pin.add(q, t); pin.position.copy(b(0, ly(380), 0)); put("pin", pin); }
++  // the shutter
++  { const h = 0.44, g = new T.Group(), ch = K.std("#eef2fa", 0.12, 1), lac = K.std("#c01034", 0.25, 0, { clearcoat: 1 }), go = brass, sp = (2 * LH - 0.1) / 8;
++    for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.CylinderGeometry(0.019, 0.019, h, 20), ch); m.position.set(-LH + 0.05 + i * sp, h / 2, 0); g.add(m); }
++    const top = new T.Mesh(new T.CapsuleGeometry(0.05, 2 * LH - 0.1, 12, 32), lac); top.rotation.z = Math.PI / 2; top.position.y = h + 0.02; g.add(top);
++    for (const x of [-LH + 0.05, LH - 0.05]) { const e = new T.Mesh(new T.TorusGeometry(0.053, 0.011, 12, 32), go); e.rotation.y = Math.PI / 2; e.position.set(x, h + 0.02, 0); g.add(e); }
++    g.position.copy(b(0, 0.8, 0)); put("gate", g); }
++  // the ticket slot, and the long ribbon folding down the lane
++  for (const [w, h, d, m] of [[0.42, 0.13, 0.1, brass], [0.32, 0.045, 0.102, K.std("#120408", 0.6)]] as const) { const q = new T.Mesh(new T.BoxGeometry(w, h, d), m); q.position.copy(b(-0.05, 1.36, 0.335)); put("slot", q); }
++  const tk = await tickets(c); tk.made.forEach((m) => (sets["tickets"] ??= []).push(m));
++  const single = tk.made[0]!.clone() as T.Mesh; single.geometry = new T.PlaneGeometry(0.25, 0.25); { const uv = single.geometry.getAttribute("uv") as T.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.25); } single.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), N); single.position.copy(bd(0, 0.5, 0.2)); put("ticket", single);
++  const H = c.H, eye: K.V3 = [0, -5.1, 4.6], aim: K.V3 = [0, 1.36, 0.94];
++  c.setPose(K.pose(eye, aim, (Math.atan(H / 2 / F) * 2) / D));
++  c.render();
++  const inSet = (o: T.Object3D, names: string[]) => names.some((n) => (sets[n] ?? []).some((q) => { let h = false; q.traverse((z) => { if (z === o) h = true; }); return h; }));
++  const all = Object.keys(sets), k = new Cutter(c);
++  const px = (p: T.Vector3) => { const q = c.at(p); return [q.x, q.y]; };
++  k.meta["at"] = { wheel: px(at(0)), rim: px(at(RIM)), hub: px(at(0.3)), bulb: px(BP), lamp: px(L4), ball: px(b(0, ly(120), 0.172)), pin: px(b(0, ly(380), 0)), gate: px(b(0, 0.8, 0)), slot: px(b(-0.05, 1.36, 0.335)), ticket: px(bd(0, 0.5, 0.2)), top: px(bd(0, WC, 0.2725)), topx: px(bd(0.3, WC, 0.2725)), topy: px(bd(0, WC + 0.3, 0.2725)), pl: px(bd(-114 / P, 252 / P, 0)), sl: px(b(-50 / P, ly(200), 0)), ballr: 0.172 };
++  if (what === "all") {
++    const hide = (c.q.get("hide") ?? "brim,btop,lamp1,lamp1glow,lamp2,lamp2glow,litgold,litplain,pockl,gate,slot,tickets,ticket,ball").split(",");
++    k.only((o) => o.visible && !inSet(o, hide), undefined, () => k.put("all", k.frame(null)));
++  } else if (what === "plate") {
++    const keep = all.filter((n) => n !== "lamps0");
++    k.only((o) => o.visible && !inSet(o, keep), undefined, () => k.put("plate", k.frame(null)));
++  } else if (what === "tops") {
++    // the wheel's faces square on, to be turned and laid back on the board
++    const cen = at(0.3), e = cen.clone().addScaledVector(N, 40);
++    c.setPose({ eye: [e.x, e.y, e.z], target: [cen.x, cen.y, cen.z], up: [VV.x, VV.y, VV.z], fovY: (2 * Math.atan(0.65 / 40)) / D, near: 1, far: 80 } as never);
++    // square on they would mirror the ceiling: only their own lacquer is wanted
++    for (const n of ["atop", "btop"]) for (const q of [(sets[n]![0]! as T.Mesh).material].flat() as T.MeshPhysicalMaterial[]) { q.envMapIntensity = 0; q.clearcoat = 0; q.roughness = 1; }
++    for (const n of ["atop", "btop"]) k.alpha(n, (o) => inSet(o, [n]));
++    k.meta["at"] = { c: px(at(0.2725)), x: px(bd(0.3, WC, 0.2725)) };
++  } else {
++    const want = c.q.get("only")?.split(",") ?? ["arim", "brim", "hub", "goldcup", "plaincup", "bulb", "lamp1", "lamp2", "ball", "pin", "gate", "slot", "tickets", "ticket", "stripl", "stripr"];
++    const light = c.q.get("light")?.split(",") ?? ["bulbglow", "lamp1glow", "lamp2glow", "litgold", "litplain", "pockl", "pockr"];
++    for (const n of want) {
++      if (n === "tickets") {
++        const g = tk.g, tot = g.index!.count, st = [0.12, 0.26, 0.42, 0.6, 0.8, 1];
++        st.forEach((f, i) => { g.setDrawRange(0, Math.round((tot / 6) * f) * 6); k.alpha("tickets" + i, (o) => inSet(o, ["tickets"])); });
++        g.setDrawRange(0, tot);
++      } else k.alpha(n, (o) => inSet(o, [n]));
++    }
++    for (const n of light) k.light(n, (o) => inSet(o, [n]));
++  }
++  (window as unknown as { __out: unknown }).__out = { pics: k.out, meta: k.meta };
++}
++async function tickets(c: K.Ctx) {
++  const made: T.Object3D[] = [];
++  const tx = K.canvas(1024, 256, (g) => {
++    const n = 4;
++    for (let i = 0; i < n; i++) {
++      const x = i * 256;
++      g.fillStyle = "#ffb21e";
++      g.fillRect(x, 0, 256, 256);
++      g.strokeStyle = "#c2182e";
++      g.lineWidth = 9;
++      g.strokeRect(x + 20, 22, 216, 212);
++      g.fillStyle = "#c2182e";
++      g.beginPath();
++      for (let k = 0; k < 10; k++) {
++        const r = k % 2 ? 34 : 78,
++          a = -Math.PI / 2 + (k * Math.PI) / 5;
++        g.lineTo(x + 128 + r * Math.cos(a), 128 + r * Math.sin(a));
++      }
++      g.fill();
++      g.fillStyle = "#8a5200";
++      for (let k = 0; k < 12; k++) g.fillRect(x - 2, 6 + k * 21, 4, 12);
++    }
++  });
++  tx.wrapS = T.RepeatWrapping;
++  // falls from the slot under the board, over the hump, and folds down the lane
++  const P: T.Vector3[] = [];
++  const add = (x: number, y: number, z: number) => P.push(b(x, y, z));
++  add(-0.05, 1.36, 0.3);
++  add(-0.05, 1.2, 0.36);
++  add(-0.05, 1.02, 0.22);
++  add(-0.04, 0.86, 0.09);
++  add(-0.02, 0.62, 0.03);
++  const folds = 9;
++  for (let i = 0; i < folds; i++) {
++    const d = i % 2 ? -1 : 1;
++    const y = 0.42 - i * 0.11;
++    const z = 0.035 + i * 0.012;
++    const w = 0.4 + 0.06 * Math.sin(i * 2.1);
++    const cx = 0.04 * Math.sin(i * 1.7);
++    add(cx + d * w * 0.55, y + 0.05, z + 0.05);
++    add(cx + d * w, y - 0.01, z + 0.13 + 0.03 * Math.cos(i));
++    add(cx + d * w * 0.8, y - 0.08, z + 0.2);
++    add(cx + d * w * 0.1, y - 0.09, z + 0.07);
++  }
++  add(-0.25, -0.72, 0.12);
++  add(-0.42, -0.98, 0.05);
++  add(-0.38, -1.3, 0.03);
++  const cu = new T.CatmullRomCurve3(P, false, "centripetal");
++  const n = 900,
++    L = cu.getLength(),
++    hw = 0.125;
++  const pos: number[] = [],
++    uv: number[] = [],
++    ix: number[] = [];
++  const side = new T.Vector3(1, 0, 0);
++  for (let i = 0; i <= n; i++) {
++    const t = i / n;
++    const p = cu.getPointAt(t),
++      tan = cu.getTangentAt(t);
++    // the ribbon's width stays near level: across the lane while it falls, up the lane where it folds
++    const hor = Math.abs(tan.x);
++    const want = new T.Vector3(1 - hor, 0, -hor * Math.sign(tan.x || 1)).normalize();
++    const w = want.sub(tan.clone().multiplyScalar(want.dot(tan))).normalize();
++    if (w.dot(side) < 0) w.negate();
++    side.lerp(w, 0.1).normalize();
++    const sd = side
++      .clone()
++      .sub(tan.clone().multiplyScalar(side.dot(tan)))
++      .normalize();
++    for (const q of [-1, 1]) {
++      const v = p.clone().addScaledVector(sd, q * hw);
++      v.y = Math.max(v.y, 0.012);
++      pos.push(v.x, v.y, v.z);
++      uv.push((t * L) / (hw * 2) / 4, q < 0 ? 0 : 1);
++    }
++    if (i < n) {
++      const a = i * 2;
++      ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
++    }
++  }
++  const g = new T.BufferGeometry();
++  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
++  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
++  g.setIndex(ix);
++  g.computeVertexNormals();
++  const m = new T.Mesh(
++    g,
++    new T.MeshPhysicalMaterial({ map: tx, side: T.DoubleSide, roughness: 0.45, clearcoat: 0.3 }),
++  );
++  m.castShadow = m.receiveShadow = true;
++  m.name = "tickets";
++  c.scene.add(m);
++  made.push(m);
++  const l = new T.DirectionalLight("#fff0d8", 2.0);
++  l.position.copy(b(-0.9, -0.6, 3));
++  l.target.position.copy(b(0, 0, 0));
++  l.castShadow = true;
++  l.shadow.mapSize.set(2048, 2048);
++  Object.assign(l.shadow.camera, {
++    left: -1.6,
++    right: 1.6,
++    top: 1.6,
++    bottom: -1.6,
++    near: 0.1,
++    far: 6,
++  });
++  l.shadow.radius = 5;
++  l.shadow.bias = -0.0008;
++  l.shadow.normalBias = 0.01;
++  c.scene.add(l, l.target);
++  const f = new T.Mesh(new T.PlaneGeometry(1.74, 3), new T.ShadowMaterial({ opacity: 0.42 }));
++  f.rotation.x = -Math.PI / 2;
++  f.position.copy(b(0, -0.5, 0.01));
++  f.receiveShadow = true;
++  f.renderOrder = 5;
++  f.name = "ticketsh";
++  c.scene.add(f);
++  made.push(f);
++  return { made, g, L, n };
++}
+--- a/scenes/swishapp.ts
++++ b/scenes/swishapp.ts
+@@ -0,0 +1,152 @@
++import * as K from "./kit";
++import { T, b } from "./kit";
++import { Cutter } from "./layers";
++/** Swish's signed office for the app, seen through the sim's own booth camera: `plate`, `kit` and `all` (a test picture). */
++const U = 0.46 / 24; // one sim px
++const F = 760.4; // the app camera's focal length, css px, on the signed 390 px screen
++export const s2 = (x: number, z: number, h: number) => b(x * U, z * U, h * U);
++const REF: Record<string, { x: number; z: number; ang: number }> = JSON.parse(new URLSearchParams(location.search).get("ref") ?? "{}");
++export async function draw(c: K.Ctx, what: string) {
++  await K.env(c, "swishapp", 0.8);
++  const st = await K.stage(c, "swishapp", {
++    gain: { value: 0.62 }, dyn: 0.85,
++    fix: (m) => {
++      const e: Record<string, number> = { floor: 0.14, desk: 0.3, rug: 0.1, wall: 0.2, ceil: 0.1 };
++      if (e[m.name] !== undefined) m.envMapIntensity = e[m.name]!;
++      if (m.name === "floor") m.color.set("#6b5247");
++    },
++  });
++  st.forEach((m) => (m.receiveShadow = true));
++  st.get("view")!.visible = false;
++  const t = await K.tex("w_view.png");
++  const q = new T.Mesh(new T.PlaneGeometry(25, 12.5), new T.MeshBasicMaterial({ map: t, toneMapped: false }));
++  q.position.copy(b(0.6, 11.2, 5.55));
++  c.scene.add(q);
++  { // the desk nearest you sits back in the shade, as in the signed picture
++    const m = new T.Mesh(new T.PlaneGeometry(4.2, 1.62), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: T.MultiplyBlending, premultipliedAlpha: true, map: K.canvas(8, 256, (g) => { const l = g.createLinearGradient(0, 0, 0, 256); l.addColorStop(0, "rgb(176,122,66)"); l.addColorStop(1, "rgb(146,96,44)"); g.fillStyle = l; g.fillRect(0, 0, 8, 256); }) }));
++    m.rotation.x = -Math.PI / 2; m.position.copy(b(0, 0.07 - 0.81, 1.0365)); c.scene.add(m);
++  }
++  const halos: T.Object3D[] = [];
++  [-1.72, 0, 1.72].forEach((x, i) => {
++    st.get("lamp" + i)!.material = K.lit("#ffe2ae", 1);
++    const g = K.glow(b(x, 6.3, 5.24), 1.35, "#ffb45a", 0.5);
++    halos.push(g); c.scene.add(g);
++  });
++  const light = (col: string, k: number, from: K.V3, r: number) => {
++    const l = new T.DirectionalLight(col, k);
++    l.position.copy(b(from[0], 5 + from[1], from[2] + 0.3)); l.target.position.copy(b(0, 5, 0.3));
++    l.castShadow = true; l.shadow.mapSize.set(4096, 4096);
++    Object.assign(l.shadow.camera, { left: -3.4, right: 3.4, top: 5, bottom: -5, near: 0.5, far: 20 });
++    l.shadow.radius = r; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.012;
++    c.scene.add(l, l.target);
++  };
++  light("#ff9f63", 0.95, [-2.2, 6.7, 3.8], 4);
++  light("#fff4e6", 2.15, [-2.0, -3.6, 4.9], 5);
++  const P = await K.kitOf("swishprops");
++  const items: Record<string, T.Object3D> = {};
++  const add = (n: string, o: T.Object3D, x: number, z: number, rot = 0) => {
++    o.position.copy(s2(x, z, 0)); o.rotation.y = rot;
++    o.traverse((m) => { m.castShadow = m.receiveShadow = true; });
++    items[n] = o; c.scene.add(o); return o;
++  };
++  /** A model fitted to a box in sim px: w across, d deep, from h0 to h1. */
++  const fit = (n: string, w: number, d: number, h0: number, h1: number, turn = 0) => {
++    const m = P(n), g = new T.Group(); m.rotation.y = turn; m.updateMatrixWorld(true);
++    const B = new T.Box3().setFromObject(m, true), sz = B.getSize(new T.Vector3());
++    g.add(m); g.scale.set((w * U) / sz.x, ((h1 - h0) * U) / sz.y, (d * U) / sz.z);
++    g.position.set(-((B.min.x + B.max.x) / 2) * g.scale.x, h0 * U - B.min.y * g.scale.y, -((B.min.z + B.max.z) / 2) * g.scale.z);
++    return g;
++  };
++  const group = (...o: T.Object3D[]) => { const g = new T.Group(); g.add(...o); return g; };
++  const bin = P("bin"); bin.scale.set(0.455, 0.843 / 1.955, 0.455); add("bin", group(bin), 0, 265);
++  const teal = K.std("#12a594", 0.45, 0, { clearcoat: 0.4 }), chrome = K.std("#e8ecf4", 0.16, 1), dark = K.std("#16181e", 0.4, 0.1);
++  { // the dolly the bin rides when it moves
++    const g = new T.Group(), ring = new T.Mesh(new T.CylinderGeometry(25 * U, 25 * U, 1.6 * U, 64), K.std("#23262e", 0.5, 0.2));
++    ring.position.y = 4 * U; g.add(ring);
++    const lip = new T.Mesh(new T.TorusGeometry(25 * U, 0.7 * U, 10, 72), chrome); lip.rotation.x = Math.PI / 2; lip.position.y = 4.6 * U; g.add(lip);
++    for (let i = 0; i < 6; i++) { const w = new T.Mesh(new T.CylinderGeometry(2 * U, 2 * U, 1.6 * U, 20), dark), a = 0.3 + (i * Math.PI) / 3; w.rotation.z = Math.PI / 2; w.position.set(22 * U * Math.cos(a), 2 * U, 22 * U * Math.sin(a)); g.add(w); }
++    add("dolly", g, 0, 265);
++  }
++  const boxes = () => group(fit("box", 40.4, 32.4, 0, 46), fit("box", 39.8, 31.8, 46, 84.2));
++  /** The signed stool, its legs set to the four corners of the sim's block. */
++  const books = () => {
++    const g = group(fit("books", 37, 25, 45, 88.4)), st = P("stool"), mat = (Array.isArray(st.material) ? st.material[0] : st.material) as T.Material;
++    const seat = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 72), mat); seat.scale.set(18 * U, 4 * U, 12.4 * U); seat.position.y = 43 * U; g.add(seat);
++    for (const x of [-1, 1]) for (const z of [-1, 1]) { const p = new T.Vector3(x * 11.5 * U, 42 * U, z * 7.6 * U), q = new T.Vector3(x * 17.2 * U, 0, z * 11.2 * U); const m = new T.Mesh(new T.CylinderGeometry(0.95 * U, 0.95 * U, p.distanceTo(q), 14), chrome); m.position.copy(p).add(q).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p.clone().sub(q).normalize()); g.add(m); }
++    return g;
++  };
++  /** The springy pad, stood on its edge: the signed trampoline's frame, springs and mat at the sim's own size. */
++  const pad = () => {
++    const g = new T.Group(), w = 24.4, h0 = 1.6, h1 = 96.4, r = 5;
++    const round = (k: number) => { const s = new T.Shape(), x = w - k, a = h0 + k, e = h1 - k, q = Math.max(1, r - k * 0.55); s.moveTo(-x + q, a); s.lineTo(x - q, a); s.quadraticCurveTo(x, a, x, a + q); s.lineTo(x, e - q); s.quadraticCurveTo(x, e, x - q, e); s.lineTo(-x + q, e); s.quadraticCurveTo(-x, e, -x, e - q); s.lineTo(-x, a + q); s.quadraticCurveTo(-x, a, -x + q, a); return s; };
++    const path = (k: number, n = 200) => new T.CatmullRomCurve3(round(k).getSpacedPoints(n).slice(0, -1).map((p) => new T.Vector3(p.x * U, p.y * U, 0)), true);
++    const tube = new T.Mesh(new T.TubeGeometry(path(1.9), 260, 1.9 * U, 14, true), teal); tube.scale.z = 2.1; g.add(tube);
++    const o = path(3.4), i = path(7.6), N = 34;
++    for (let k = 0; k < N; k++) {
++      const a = o.getPointAt((k + 0.5) / N), e = i.getPointAt((k + 0.5) / N), d = e.clone().sub(a), L = d.length(), n = new T.Vector3(0, 0, 1), s = new T.Vector3().crossVectors(d, n).normalize();
++      const pts: T.Vector3[] = []; for (let t = 0; t <= 40; t++) { const f = t / 40, an = f * Math.PI * 2 * 5; pts.push(a.clone().addScaledVector(d, f).addScaledVector(s, Math.cos(an) * 0.75 * U).addScaledVector(n, Math.sin(an) * 0.75 * U)); }
++      void L; g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 60, 0.22 * U, 5), chrome));
++    }
++    const mat = new T.Mesh(new T.ExtrudeGeometry(round(7.4), { depth: 1.1 * U / U, bevelEnabled: false, curveSegments: 12 }), K.std("#4a3225", 0.6, 0, { clearcoat: 0.3 }));
++    mat.scale.setScalar(U); mat.position.z = -0.55 * U; g.add(mat);
++    for (const sd of [1, -1]) { // the mat's cream line
++      const s = round(13), hole = round(15.2); s.holes.push(new T.Path(hole.getPoints(12)));
++      const m = new T.Mesh(new T.ShapeGeometry(s, 12), K.std("#f3e2c8", 0.6)); m.scale.set(U, U, U * sd); m.position.z = 0.66 * U * sd; if (sd < 0) { (m.material as T.Material).side = T.DoubleSide; } g.add(m);
++    }
++    for (const x of [-15, 15]) for (const z of [-3, 3]) { const p = [new T.Vector3(x * U, 3 * U, z * U), new T.Vector3(x * U, 0.2 * U, z * U)]; const m = new T.Mesh(new T.CylinderGeometry(1.1 * U, 1.1 * U, p[0]!.distanceTo(p[1]!), 12), chrome); m.position.copy(p[0]!).add(p[1]!).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), p[0]!.clone().sub(p[1]!).normalize()); g.add(m); }
++    return g;
++  };
++  /** The glass shelf: the signed pane's glass and brass, tilted on its post as the sim has it. */
++  const glass = () => {
++    const g = new T.Group(), a = Math.atan2(14, 28), L = Math.hypot(28, 14) * 2, brass = K.std("#d8a55a", 0.25, 1);
++    const slab = new T.Group(); slab.position.y = 86 * U; slab.rotation.z = a; g.add(slab);
++    // sheared, not turned: the sim's slab stands square on its ends
++    slab.rotation.z = 0; slab.matrixAutoUpdate = false; slab.matrix.set(1, 0, 0, 0, 0.5, 1, 0, 86 * U, 0, 0, 1, 0, 0, 0, 0, 1); void L;
++    const pane = new T.Mesh(new T.BoxGeometry(55 * U, 7 * U, 11 * U), new T.MeshPhysicalMaterial({ color: "#a9d6ea", roughness: 0.03, transparent: true, opacity: 0.34, envMapIntensity: 1.6, clearcoat: 1, side: T.DoubleSide, depthWrite: false })); slab.add(pane);
++    const sh = new T.Mesh(new T.PlaneGeometry(55 * U, 7 * U), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: K.canvas(256, 40, (q) => { const l = q.createLinearGradient(0, 40, 256, 0); for (const [at, v] of [[0.2, 0], [0.26, 0.5], [0.44, 0.25], [0.45, 0], [0.55, 0], [0.56, 0.4], [0.62, 0.2], [0.63, 0]] as const) l.addColorStop(at, `rgba(255,255,255,${v})`); q.fillStyle = l; q.fillRect(0, 0, 256, 40); }) })); sh.position.z = 5.6 * U; slab.add(sh);
++    const top = sh.clone(); top.material = new T.MeshBasicMaterial({ color: "#d9f4ff", transparent: true, opacity: 0.28, depthWrite: false }); top.scale.y = 11 / 7; top.rotation.x = -Math.PI / 2; top.position.set(0, 3.6 * U, 0); slab.add(top);
++    const rod = (w: number, h: number, d: number, x: number, y: number, z: number) => { const m = new T.Mesh(new T.BoxGeometry(w * U, h * U, d * U), brass); m.position.set(x * U, y * U, z * U); slab.add(m); };
++    for (const z of [-5.4, 5.4]) for (const y of [-3.4, 3.4]) rod(56, 1.2, 1.2, 0, y, z);
++    for (const x of [-27.4, 27.4]) { for (const z of [-5.4, 5.4]) rod(1.2, 8, 1.2, x, 0, z); for (const y of [-3.4, 3.4]) rod(1.2, 1.2, 12, x, y, 0); }
++    const post = new T.Mesh(new T.CylinderGeometry(2 * U, 2 * U, 82 * U, 24), brass); post.position.y = 41 * U; g.add(post);
++    const foot = new T.Mesh(new T.CylinderGeometry(3.6 * U, 4 * U, 1.4 * U, 32), brass); foot.position.y = 0.7 * U; g.add(foot);
++    return g;
++  };
++  const fan = (part: "head" | "stand", yaw: number) => {
++    const g = new T.Group(), s = (8.1 / 0.95) * U, hub = new T.Group(); hub.position.y = 51 * U; hub.rotation.y = yaw; hub.scale.setScalar(s);
++    if (part === "head") { for (let i = 0; i < 5; i++) { const q = P("fanblades"); const m = (q.material as T.MeshPhysicalMaterial).clone(); m.transparent = true; m.opacity = 0.26; m.depthWrite = false; q.material = m; q.rotation.z = i * 0.21; hub.add(q); } hub.add(P("fancage")); }
++    else { hub.add(P("fanstand")); const sc = fit("stool", 15.6, 15.6, 0, 51 - 1.62 * (8.1 / 0.95)); g.add(sc); }
++    g.add(hub); return g;
++  };
++  const mk: Record<string, () => T.Object3D> = { crate: boxes, books, pad, glass };
++  for (const [n, r] of Object.entries(REF)) add(n, mk[n.split("-")[0]!]!(), r.x, r.z, (r.ang / 65536) * Math.PI * 2);
++  const fans: string[] = [];
++  if (what !== "all" || c.q.get("fan")) for (const side of [1, -1]) { // side: where it stands, facing across the bin
++    add(`fanstand${side > 0 ? "r" : "l"}`, fan("stand", side * -1.0), side * 74, 241); 
++    for (let i = 0; i < 5; i++) { const swing = ((i - 2) / 2) * 0.364, n = `fan${side > 0 ? "r" : "l"}${i}`; fans.push(n);
++      // the signed fan turns a little to you, so its cage reads; its wind still runs across
++      add(n, fan("head", side * -1.12 + swing), side * 74, 241); } }
++  const paper = (n: number, r: number, rot: [number, number, number]) => {
++    const m = P("paper" + n), pm = (m.material as T.MeshPhysicalMaterial).clone(); pm.vertexColors = true; pm.color.set("#e9f1ff"); pm.envMapIntensity = 0.45; pm.emissive = new T.Color("#8fa6d8"); pm.emissiveIntensity = 0.16; m.material = pm;
++    m.scale.setScalar(r * U); m.rotation.set(...rot); return m;
++  };
++  const N = 10, balls: string[] = [];
++  for (let i = 0; i < N; i++) { const m = paper(1, 6, [1.7 - (i / N) * Math.PI * 2, 2.3, 0.9]), g = group(m); g.position.copy(s2(0, 0, 60)); items["ball" + i] = g; balls.push("ball" + i); c.scene.add(g); m.castShadow = false; }
++  for (let i = 0; i < 3; i++) { const m = paper(i, 6, [i * 1.7 + 0.4, i * 2.3, i * 0.9]), g = group(m); g.position.copy(s2(0, 0, 60)); items["left" + i] = g; c.scene.add(g); m.castShadow = false; }
++  const H = c.H, W = c.W; void W;
++  c.setPose(K.pose([0, -156 * U, 114.5 * U], [0, 340.5 * U, 55.7 * U], (Math.atan(H / 2 / F) * 360) / Math.PI));
++  c.render();
++  const of = (n: string) => { const s = new Set<T.Object3D>(); items[n]!.traverse((o) => s.add(o)); return s; };
++  const all = new Set(Object.keys(items).flatMap((n) => [...of(n)]));
++  const k = new Cutter(c);
++  if (what === "all") {
++    const hide = (c.q.get("hide") ?? "").split(",").concat(balls.slice(1), ["left0", "left1", "left2", "dolly"]); hide.forEach((n) => { if (items[n]) items[n]!.visible = false; });
++    c.render(); k.put("all", k.frame(null));
++  } else if (what === "plate") {
++    k.only((o) => o.visible && !all.has(o), undefined, () => k.put("plate", k.frame(null)));
++  } else {
++    const want = c.q.get("only")?.split(",") ?? Object.keys(items);
++    for (const n of want) { const s = of(n); k.alpha(n, (o) => s.has(o)); }
++  }
++  (window as unknown as { __out: unknown }).__out = { pics: k.out, meta: k.meta };
++}
+--- a/scenes/vite.config.mjs
++++ b/scenes/vite.config.mjs
+@@ -2,7 +2,7 @@
+ import { defineConfig } from "vite";
+ // Serves one scene at a time; the built models come from $WORK/assets.
+ const here = fileURLToPath(new URL(".", import.meta.url));
+-const repo = fileURLToPath(new URL("../../../../../../../", import.meta.url));
++const repo = "/home/user/brain-blitz-duel/";
+ const work = process.env.WORK;
+ if (!work) throw new Error("set WORK to the folder build.sh wrote to");
+ export default defineConfig({

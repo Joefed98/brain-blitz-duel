@@ -7,8 +7,9 @@
 import { useState } from "react";
 
 import { Button } from "@/design/components";
+import { useDialogMotion } from "@/design/motion";
 import type { NameplatePlayer } from "@/design/identity";
-import { REPORT_REASON_LABELS, REPORT_REASONS, REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
+import { REPORT_REASON_LABELS, REPORT_HELP, REPORT_REASONS, REPORT_THANKS, type ReportReason } from "@/lib/safety/reports";
 
 import { RoomFullCard } from "./RoomPlayer";
 
@@ -47,6 +48,7 @@ export function ReportReasons({ onPick }: { onPick: (reason: ReportReason) => vo
 
 export function ReportSheet({ name, onReport, onClose, player }: ReportSheetProps) {
   const [done, setDone] = useState<string | null>(null);
+  const motion = useDialogMotion("rise");
   const pick = (reason: ReportReason) => {
     setDone(REPORT_THANKS);
     void onReport(reason)
@@ -58,6 +60,7 @@ export function ReportSheet({ name, onReport, onClose, player }: ReportSheetProp
   };
   return (
     <div
+      {...motion}
       data-report-sheet
       className="fixed inset-0 flex items-end justify-center bg-background/70 p-4"
       style={{ zIndex: 60 }}
@@ -84,6 +87,7 @@ export function ReportSheet({ name, onReport, onClose, player }: ReportSheetProp
         ) : (
           <>
             <ReportReasons onPick={pick} />
+            <p className="px-3 py-2 text-xs text-muted-foreground">{REPORT_HELP}</p>
             <Button variant="quiet" block data-report-cancel onClick={onClose} className="justify-start">
               Cancel
             </Button>

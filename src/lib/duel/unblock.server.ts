@@ -16,7 +16,8 @@ import { occupancy, parseLayout, serialiseLayout } from "./unblock";
 import { UNBLOCK_BANK } from "./unblockBank.server";
 import { UNBLOCK_LEVEL_BANK } from "./unblockLevelsBank.server";
 import { UNBLOCK_TALL_BANK } from "./unblockTallBank.server";
-import { UNBLOCK_TALL_LEVELS } from "@/lib/levels/pattern/unblock.levels";
+import { UNBLOCK_JOINT_LEVELS, UNBLOCK_TALL_LEVELS, type UnblockJointLevel } from "@/lib/levels/pattern/unblock.levels";
+import { UNBLOCK_JOINT_BANK } from "./unblockJointBank.server";
 import type { PuzzleData } from "./types";
 import { UNBLOCK_COLS, UNBLOCK_TIME_MS, lotOf, type UnblockLotArg, type UnblockPuzzleData, type UnblockVehicle } from "./types";
 
@@ -100,6 +101,32 @@ export function withTallLot(puzzle: PuzzleData): PuzzleData {
     };
   }
   return puzzle;
+}
+
+/** One entry of the joint bank as a puzzle's own fields. */
+export function readJointBoard(entry: string, level: UnblockJointLevel): Pick<UnblockPuzzleData, "vehicles" | "gates" | "minMoves" | "par" | "solution"> & { rows?: number; exitRow?: number } {
+  const [layout, gates, min, solution] = entry.split("|");
+  const s = UNBLOCK_JOINT_LEVELS[level];
+  return {
+    vehicles: parseLayout(layout ?? ""),
+    gates: [...(gates ?? "").matchAll(/(\d)([+-])/g)].map((m) => ({ id: Number(m[1]), side: m[2] === "+" ? (1 as const) : (-1 as const) })),
+    minMoves: Number(min),
+    par: Number(min),
+    solution: (solution ?? "").split(";").join(","),
+    ...(s.rows !== s.cols ? { rows: s.rows, exitRow: s.exit } : {}),
+  };
+}
+
+/**
+ * unblockRev 6 (22 Dec 2026, docs/gameplay/games/unblock.md): Normal, Hard and Expert from the joint bank, every marked
+ * vehicle at its gate at once, picked by the deal's seed; Easy keeps its lot, the gold car alone.
+ */
+export function dealUnblockJoint(puzzle: UnblockPuzzleData, levelName: string | undefined, bankSeed: number | undefined): UnblockPuzzleData {
+  if (levelName === "easy") return { ...puzzle, unblockRev: 6 };
+  const level: UnblockJointLevel = levelName === "hard" || levelName === "expert" ? levelName : "normal";
+  const bank = UNBLOCK_JOINT_BANK[level];
+  const entry = bankSeed === undefined ? pick(bank) : bank[seededRng(saltSeed(bankSeed, `unblock-joint:${level}`)).below(bank.length)]!;
+  return { ...puzzle, ...readJointBoard(entry, level), unblockRev: 6 };
 }
 
 /** How many of the least recently used layouts a draw chooses from. */

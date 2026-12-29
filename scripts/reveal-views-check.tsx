@@ -9,11 +9,12 @@
  *  3. A game that drops its views leaves no row behind; a single view draws no control.
  *  4. The heading follows a game's Solution / Yours view (gameViewsHeading); any other view leaves it to the game.
  *  5. The real Attention reveals (Tally, Eagle Eye, Double Take) open on the first one wrong, mark each right or wrong,
- *     and Double Take's panel is a second row.
+ *     and Double Take's panel is a second row (one row of scenes once it is painted, spotRev 5).
  *
  *   bun scripts/reveal-views-check.tsx
  */
 import { Window } from "happy-dom";
+import { setDealPin } from "../src/lib/duel/dealEra";
 
 const failures: string[] = [];
 let passes = 0;
@@ -189,7 +190,23 @@ check(gameViewsHeading("1") === null && gameViewsHeading(null) === null && gameV
       return null;
     },
   });
+  // Approved by Joe, 24 Dec 2026: the painted Double Take (spotRev 5) shows both pictures together, so one row, its scenes.
+  const painted = deal("spotdiff", 3) as unknown as import("../src/lib/duel/types").SpotPuzzleData;
+  const { PAINT_SCENES } = await import("../src/lib/duel/doubleTakePainted");
+  runs.push({
+    name: "Double Take, painted",
+    el: React.createElement(spotDifferencePuzzle.Reveal, { puzzle: painted, myAnswer: "", myCorrect: false, timeLimitMs: 60_000 } as never),
+    expect: (r) => {
+      if (!painted.painted?.length || r.length !== 1) return `${r.length} rows`;
+      const opts = [...r[0]!.querySelectorAll("[data-view-tone]")];
+      if (opts.length !== painted.painted.length || !opts.every((o) => o.getAttribute("data-view-tone") === "bad")) return "an empty answer isn't wrong on every picture";
+      return checked(r[0]!).startsWith(PAINT_SCENES[painted.painted[0]!.scene].title) ? null : `opens on ${checked(r[0]!)}`;
+    },
+  });
+  // spotRev 4, dealt before it, keeps its two rows.
+  setDealPin("preAttentionRedesign", true);
   const dp = deal("spotdiff", 3) as unknown as import("../src/lib/duel/types").SpotPuzzleData;
+  setDealPin("preAttentionRedesign", false);
   const { spotScenes } = await import("../src/lib/duel/attentionRev");
   const two = spotScenes(dp).length > 1;
   runs.push({

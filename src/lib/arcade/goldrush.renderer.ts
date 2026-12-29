@@ -11,6 +11,7 @@
  * is drawn on its own 10 × 10 tile (the sprites fill their cell), so what the player sees is what the sim collides.
  */
 import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { drawHudPill, HUD_PILL_GAP, HUD_PILL_H, hudPillWidth } from "./hudPill.renderer";
 import { hudInWorld } from "./hudPlacement";
@@ -39,6 +40,7 @@ import {
   GR_WOBBLE_TICKS,
   type GoldrushState,
 } from "./goldrush";
+import { isGoldrush2, type Goldrush2State } from "./goldrush2";
 import type { Level } from "@/lib/levels/levels";
 
 /** The world the stage maps pointers in (the art itself draws at the canvas's own size: portraitFill). */
@@ -936,7 +938,7 @@ export function drawGoldrush(ctx: CanvasRenderingContext2D, s: GoldrushState, si
     surf.ctx.putImageData(im, 0, 0);
     ctx.imageSmoothingEnabled = false;
     // Shake (display only): a TNT blast and a crush jolt the view a pixel.
-    const shake = (blast && tick - blast.t < 8) || (crushed && since < 250) ? K * ((tick + Math.floor(since / 40)) % 2 ? 1 : -1) : 0;
+    const shake = !reducedMotion() && ((blast && tick - blast.t < 8) || (crushed && since < 250)) ? K * ((tick + Math.floor(since / 40)) % 2 ? 1 : -1) : 0;
     ctx.drawImage(surf.canvas as CanvasImageSource, v.ox + shake, v.oy, aw * K, ah * K);
   }
   ctx.restore();
@@ -1271,11 +1273,12 @@ export const GOLDRUSH_FX: ArcadeFxSpec<GoldrushState> = {
   shake: false,
   textInset: 40,
   events: [
-    { kind: "pop", count: (s) => s.pack, label: () => "+GEM", textOnly: true },
-    { kind: "streak", count: (s) => s.propsUsed, label: () => "BRACED", neon: true },
+    // goldrushRev 2 (the surface depot) runs on its own sim: gems taken, then each load banked.
+    { kind: "pop", count: (s) => (isGoldrush2(s) ? (s as unknown as Goldrush2State).gems : s.pack), label: () => "+GEM", textOnly: true },
+    { kind: "streak", count: (s) => (isGoldrush2(s) ? (s as unknown as Goldrush2State).trips : s.propsUsed), label: (s) => (isGoldrush2(s) ? "BANKED" : "BRACED"), neon: true },
     { kind: "clear", count: (s) => (s.ended === 1 ? 1 : 0), label: () => null, sweep: true },
   ],
-  misses: [{ count: (s) => s.touches }],
+  misses: [{ count: (s) => (isGoldrush2(s) ? (s as unknown as Goldrush2State).damages + (s as unknown as Goldrush2State).lost : s.touches) }],
 };
 
 /** The play art wrapped in the shared success layer (the stage draws this). */

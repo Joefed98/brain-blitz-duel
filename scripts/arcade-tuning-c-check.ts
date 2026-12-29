@@ -53,7 +53,9 @@ import { swingGameFor, SWING_BAND_CURVE, SWING_REV_TUNED, SWING_REV_TUNEC, SWING
 import { hoverGameFor, HOVER_BAND_CURVE, HOVER_REV_BAND, HOVER_REV_TALL, HOVER_REV_TUNEC, HOVER_V4_BAND_CURVE } from "../src/lib/arcade/hover";
 import { inkBridgeGameFor, INK_BAND_CURVE, INK_REV_BAND, INK_REV_SPREAD, INK_REV_STRICT, INK_REV_TUNEC, INK_V6_BAND_CURVE } from "../src/lib/arcade/inkBridge";
 import { flipGameFor, flipWarpAmp, FLIP_BAND_CURVE, FLIP_REV, FLIP_REV_BAND, FLIP_REV_TUNEC, FLIP_V4_BAND_CURVE, FLIP_WARP_FROM_V4 } from "../src/lib/arcade/flip";
-import { beatGameFor, BEAT_BAND_CURVE, BEAT_REV_BAND, BEAT_REV_TUNEC, BEAT_REV_TUNEF, BEAT_STD_SPEC, BEAT_V4_BAND_CURVE, BEAT_STD_SPEC_V13 } from "../src/lib/arcade/beat";
+import { beatGameFor, BEAT_BAND_CURVE, BEAT_REV_BAND, BEAT_REV_TUNEC, BEAT_REV_TUNEF, BEAT_STD_SPEC, BEAT_V4_BAND_CURVE } from "../src/lib/arcade/beat";
+import { BEAT_SONG_STD } from "../src/lib/arcade/beatSong";
+import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import {
   wavDropPx,
@@ -80,7 +82,7 @@ import {
   TILT_REV_BAND,
   TILT_REV_EXPAND,
   TILT_REV_BIG,
-  TILT_REV_THREE,
+  TILT_REV_PLATES,
   TILT_REV_TUNEC,
   TILT_STARS_PER_MAZE,
   TILT_STAR_MOUTH,
@@ -95,6 +97,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { encodeTiltRun, replayTiltRun } from "../src/lib/duel/tilt";
 import { playTilt } from "./tilt-bot";
 import { playRevOf } from "./scoring-targets-revs";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help"; // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
 
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal the overhaul's stamps
 // (Wavefront wavRev 14's charged shot, Fission burstRev 12…); this check was written for the deal before it, so it pins
@@ -188,7 +191,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // Two-hit ice and levels (the Strategy overhaul stage 3, 15 Nov 2026) moved it on to matchupRev 13; gemstone-levels-check
     // covers it. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul).
     // Changed with Joe's approval, 27 Nov 2026 (D6): matchupRev 14.
-    ["matchup", playRevOf("matchup", generateMatchup().matchupRev), MATCHUP_REV_PAR + 8],
+    // Changed 22 Dec 2026 (routine consequence of matchupRev 16): PAR + 8 → PAR + 10; gemstone-queue-check covers it.
+    ["matchup", playRevOf("matchup", generateMatchup().matchupRev), MATCHUP_REV_PAR + 10],
     // Taller worlds batch 3 (16 Oct 2026) then moved Grappler on to its taller cavern (swingRev 9); arcade-tuning-g3-check covers it.
     // Grappler's 200 expansion (26 Oct 2026) moved Grappler on to swingRev 13 (after swingRev 9's taller cavern); swing-x200-check covers it.
     // The assault course (27 Oct 2026) moved it on to swingRev 14 (swing-assault-check), the swinging course (29 Oct 2026)
@@ -196,7 +200,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // The sliding hooks and the streak (3 Nov 2026) moved it on to swingRev 17; swing-slide-check covers it.
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
     // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
-    ["swing", playRevOf("swing", generateSwing().swingRev), SWING_REV_TUNEC + 12],
+    // Changed 25 Dec 2026 (Joe's standing rule): rooms deal swingRev 22 (the race with the bigger Captain, 24 Dec 2026); before: SWING_REV_TUNEC + 12.
+    ["swing", playRevOf("swing", generateSwing().swingRev), SWING_REV_HERO],
     // Tuning E (Oct 2026) moved Hover on to its taller world (hoverRev 5); arcade-tuning-e-check covers it.
     // The 200 expansion (26 Oct 2026) then moved Hover on to hoverRev 9; hover-x200-check covers it.
     ["hover", playRevOf("hover", generateHover().hoverRev), HOVER_REV_TALL + 4],
@@ -221,7 +226,8 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // tiltRev 11 (3 Nov 2026) then took the gold stars away and added par times and a clean run; tilt-rev11-check covers it.
     // tiltRev 12 (3 Nov 2026) then made the marbles and keys bigger (its own play); tilt-rev12-check covers it.
     // Changed with Joe's approval, 27 Nov 2026 (D6's Normal scoring stamp): tiltRev 13, three mazes; d6-normal-stamps-check covers it.
-    ["tilt", playRevOf("tilt", generateTilt().tiltRev), TILT_REV_THREE],
+    // Changed 22 Dec 2026 (routine consequence of tiltRev 15): pressure plates; tilt-plates-check covers it.
+    ["tilt", playRevOf("tilt", generateTilt().tiltRev), TILT_REV_PLATES],
     // World expansion E5 (25 Oct 2026) moved Slice on to its larger board (sliceRev 9); expansion-e5-check covers it.
     // sliceRev 10 (27 Oct 2026, Joe's phone notes): sliceRev 9 with bigger onions and golden fruit; expansion-e5-check covers it.
     // sliceRev 12 (3 Nov 2026, bigger food; slice-food-check) plays on its own (bigger hit sizes), so it is not lifted to 10.
@@ -287,7 +293,9 @@ section("Grappler, Hover, Rainbow Bridge and Tempo: same play, new curves");
   // Text pass (4 Nov 2026): the help is a list of parts ("A good run (100 points)" was internal wording, now gone).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): Tempo's help reads beatRev 12's spec.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's beatRev 13): Tempo's help reads beatRev 13's spec.
-  ok(hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Levels", 120) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_STD_SPEC_V13)), "the \"?\" help states the parts rooms deal");
+  // Changed 22 Dec 2026 (routine consequence of inkRev 19): Rainbow Bridge's core reads "Coins potted" (was "Levels"), still 120.
+  // Changed 25 Dec 2026 (Joe's standing rule): Tempo's help reads beatRev 16's spec and Grappler's live help is the race's (Course 150, Speed 50), both read here beside the archived swingRev 20 help; before: beat.score.includes(stdHelpLines(BEAT_STD_SPEC_V13)).
+  ok(hasScorePart(SWING_V20_HELP.score, "Course", 110) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Course", 150) && hasScorePart(PUZZLE_INSTRUCTIONS.swing.score, "Speed", 50) && hasScorePart(PUZZLE_INSTRUCTIONS.inkbridge.score, "Coins potted", 120) && PUZZLE_INSTRUCTIONS.beat.score.includes(stdHelpLines(BEAT_SONG_STD)), "the \"?\" help states the parts rooms deal");
 }
 
 /* ================================ 4a. Gemstone ================================ */
@@ -298,7 +306,8 @@ if (want("matchup")) {
   // The live help shows the curve rooms deal today (Tuning F: 150 at 2,800; expansion E6: 150 at 3,200, e6-check;
   // matchupRev 10: 150 at 4,200, gemstone-rev10-check; matchupRev 11: gems cleared to 110, then fixed parts to 200,
   // gemstone-standard-check).
-  ok(hasScorePart(PUZZLE_INSTRUCTIONS.matchup.score, "Gems", 108) && PUZZLE_INSTRUCTIONS.matchup.how.some((h) => h.detail.includes("wait")), "the \"?\" help and intro say so");
+  // Changed 22 Dec 2026 (routine consequence of matchupRev 16): Gems 108 → 40.
+  ok(hasScorePart(PUZZLE_INSTRUCTIONS.matchup.score, "Gems", 40) && PUZZLE_INSTRUCTIONS.matchup.how.some((h) => h.detail.includes("wait")), "the \"?\" help and intro say so");
   // Find a valid swap on a fresh board, make it, then check the wait.
   const swaps: [number, number, number, number][] = [];
   for (let r = 0; r < MATCHUP_ROWS; r++)
@@ -380,7 +389,8 @@ if (want("flip")) {
   const b = band.init(9) as any;
   ok(JSON.stringify({ ...a, tunec: undefined }) === JSON.stringify(b), "same course, stars and crumbles as flipRev 3");
   for (let u = 1; u < bandTop(FLIP_BAND_CURVE); u++) if (bandPoints(FLIP_V4_BAND_CURVE, u) < bandPoints(FLIP_BAND_CURVE, u)) ok(false, `flip ${u} units score less`);
-  ok(PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("From 10 seconds")), "the intro says the corridor bends from 10 seconds");
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal flipRev 16, the cave of 40 gates (no bending corridor), so the words say its gates and landings; before: h.detail.includes("From 10 seconds").
+  ok(/the cave.s 40 gates/.test(PUZZLE_INSTRUCTIONS.flip.goal) && PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.action === "Gates:" && h.detail.includes("each one leaves a way through")) && !PUZZLE_INSTRUCTIONS.flip.how.some((h) => h.detail.includes("From 10 seconds")), "the intro and help say the cave's 40 gates, each with a way through, and no bending corridor");
   let best = 0;
   for (let n = 0; n < 6 && best < 150; n++) {
     const run = await botRun("flip", FLIP_REV_TUNEC, "near", n);
@@ -429,7 +439,7 @@ if (want("wavefront")) {
   ok(kill(WAV_KILL_WINDOW_V5 / 2) === 10 && kill(WAV_KILL_WINDOW_V5) === 0 && kill((WAV_KILL_WINDOW_V5 * 3) / 4) === 5, "the kill's bonus: 10 within half the window, 5 at three quarters, 0 at the end");
   for (let f = 0; f < WAV_KILL_WINDOW_V5; f += 30) if (kill(f + 30) > kill(f)) ok(false, `a slower kill scores more at ${f} ticks`);
   // The 200 expansion (wavRev 10) made saucers skill points ("3 a saucer") instead of base units.
-  ok(PUZZLE_INSTRUCTIONS.wavefront.goal.startsWith("Five waves") && (PUZZLE_INSTRUCTIONS.wavefront.score.includes("saucers count 1") || /\d+ (a|for each) saucer/.test(PUZZLE_INSTRUCTIONS.wavefront.score)) && PUZZLE_INSTRUCTIONS.wavefront.score.includes("within 20 s"), "the intro and help say five waves and the timed kill");
+  ok(PUZZLE_INSTRUCTIONS.wavefront.score.includes("for the five waves") && PUZZLE_INSTRUCTIONS.wavefront.score.includes("defeating the mothership, less the longer you take"), "the intro and help say five waves and the timed kill"); // The gameplay build, 22 Dec 2026: wavRev 19's words, and its saucers score nothing (was goal.startsWith("Five waves"), a score for saucers and "within 20 s")
   // 150 through the server replay: the skill-band player with a perfect profile (no lapses, no aim or timing error).
   let best = 0;
   for (let n = 0; n < 12 && best < 150; n++) {
@@ -526,7 +536,7 @@ if (want("tilt")) {
   // tiltRev 8 (x200) moved the gold stars a step or two off the route; the help names them ("Gold stars:").
   // tiltRev 11 (3 Nov 2026, tilt-rev11-check) deals no gold stars: the help (for the dealt stamp) names par and the clean
   // run in their place, and no gold stars.
-  ok(PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Par:")) && !PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Gold stars")), "the intro names what the dealt stamp has (tiltRev 11: par, no gold stars)");
+  ok(PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Maze time:")) && !PUZZLE_INSTRUCTIONS.tilt.how.some((h) => h.action.includes("Gold stars")), "the intro names what the dealt stamp has (tiltRev 11: par, no gold stars)");
   // 150 through the server replay: the checks' scripted Tilt player (scripts/tilt-bot.ts, real-sim lookahead,
   // brisk 4° a tick drags) takes all four mazes and all eight stars fast enough for the full speed bonus.
   let best = 0;

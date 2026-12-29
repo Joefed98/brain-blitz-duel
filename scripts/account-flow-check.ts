@@ -247,6 +247,9 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     await screen(page, "sign-up email (390x844)", "email");
     await page.fill("#account-email", "flow@example.com");
     await page.click("[data-account-send]");
+    // 27 Dec 2026, a new screen: "No player uses this email" (a returning player's way back) comes first.
+    await screen(page, "no player uses this email (390x844)", "noplayer");
+    await page.click("[data-account-new-player]");
     await screen(page, "sign-up username (390x844)", "username");
     check((await page.locator("[data-account-colours] [role='radio']").count()) === 32, "all 32 colours to choose from");
     await page.fill("#account-username", "admin");
@@ -317,6 +320,7 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     await screen(page, "under-13 email (375x667)", "email");
     await page.fill("#account-email", "kid@example.com");
     await page.click("[data-account-send]");
+    await page.click("[data-account-new-player]");
     await ready(page, "#account-username");
     await page.fill("#account-username", "Kiddo_1");
     await page.locator("[data-username-state='ok']").waitFor({ timeout: 30_000 });
@@ -329,7 +333,7 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     await page.click("[data-account-dob-continue]");
     await screen(page, "under-13 refused (375x667)", "under13");
     const text = await page.locator("[data-account-under13]").innerText();
-    check(text.includes("You can keep playing as a guest"), "refused kindly: you can keep playing as a guest");
+    check(text.includes("You need to be 18 or over to play the Joulz beta"), "refused kindly: 18 or over");
     check(!lastMail("kid@example.com"), "no email sent");
     check(q(`SELECT count(*) FROM public.profiles WHERE username = 'Kiddo_1'`) === "0", "no account made");
     const stored = await page.evaluate(() => localStorage.getItem("duelz-age-refused:v1"));
@@ -341,9 +345,9 @@ async function flows(browser: Browser, origin: string, db: LocalDb, rest: RestSe
     }
     const props = q(`SELECT coalesce(string_agg(coalesce(props::text, ''), ' '), '') FROM analytics.events WHERE event = 'under_thirteen_refused'`);
     check(refusals === "1" && !props.includes(year), `the refusal recorded once, with no date of birth (${refusals}, ${props})`);
-    await page.getByRole("button", { name: "Keep playing" }).click();
+    await page.getByRole("button", { name: "Back" }).last().click();
     await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 });
-    check(true, "back to playing as a guest");
+    check(true, "back to the app");
     await page.goto(`${origin}/account?start=email`, { waitUntil: "load" });
     await ready(page, "#account-email");
     await page.fill("#account-email", "kid2@example.com");

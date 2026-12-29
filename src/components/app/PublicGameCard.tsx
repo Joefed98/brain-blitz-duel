@@ -116,16 +116,16 @@ export function PublicGameNext({
       {open && game ? (
         <p data-public-status data-open="" className="jz-next-status">
           <LiveTag kind="live" className="shrink-0" />
-          <span>
+          <FitText>
             Lobby open
             {waiting !== null ? `, ${waiting} ${waiting === 1 ? "player" : "players"} waiting` : ""}, starts in{" "}
             {untilText(game.startsAt, now)}
-          </span>
+          </FitText>
         </p>
       ) : (
         <p data-public-status className="jz-next-status">
           <Icon name="timer" size={18} className="-m-px" />
-          <span>{game ? `Lobby opens in ${untilText(game.lobbyAt, now)}` : "Lobby opens ····"}</span>
+          <FitText>{game ? `Lobby opens in ${untilText(game.lobbyAt, now)}` : "Lobby opens ····"}</FitText>
         </p>
       )}
       <div className="jz-next-actions">

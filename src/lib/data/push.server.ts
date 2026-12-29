@@ -133,6 +133,19 @@ export async function reserveNotification(
   return { data: data === "ok" || data === "capped" || data === "duplicate" ? data : null, error };
 }
 
+/**
+ * Gives back a place reserveNotification took ("ok") for a notification no device was sent, so it uses up neither the
+ * day's cap nor its once-only key. Only the row that call wrote: the same send time, event and key.
+ */
+export async function releaseNotification(
+  client: Db,
+  input: { userId: string; event: string; dedupeKey: string | null; nowIso: string },
+): Promise<Result<null>> {
+  const row = client.from("notification_log").delete().eq("user_id", input.userId).eq("event", input.event).eq("sent_at", input.nowIso);
+  const { error } = await (input.dedupeKey === null ? row.is("dedupe_key", null) : row.eq("dedupe_key", input.dedupeKey));
+  return { data: null, error };
+}
+
 /** The Daily streak reminder's candidates for a UK day ("2026-11-11"). */
 export async function readStreakCandidates(client: Db, day: string): Promise<Result<{ user_id: string; time_zone: string | null }[]>> {
   const { data, error } = await client.rpc("push_streak_candidates", { p_day: day });

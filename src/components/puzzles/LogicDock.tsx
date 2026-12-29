@@ -31,6 +31,7 @@ export function LogicDock({
   onUndo,
   onReset,
   middle,
+  undoCost,
 }: {
   canUndo: boolean;
   canReset: boolean;
@@ -38,12 +39,23 @@ export function LogicDock({
   onReset: () => void;
   /** The quiet counter between the buttons (or another control). */
   middle?: ReactNode;
+  /** What an Undo costs ("free", "keeps the pour"), said on the button in small print. */
+  undoCost?: string | undefined;
 }) {
   return (
     <>
       <button type="button" className="ldock-btn" disabled={!canUndo} onClick={onUndo}>
         <UndoIcon />
-        Undo
+        {undoCost ? (
+          <span className="ldock-two">
+            <span>Undo</span>
+            <span className="ldock-cost" data-undo-cost="">
+              {undoCost}
+            </span>
+          </span>
+        ) : (
+          "Undo"
+        )}
       </button>
       {middle ? (
         <span className="ldock-quiet" aria-live="polite">
@@ -55,5 +67,20 @@ export function LogicDock({
         Reset
       </button>
     </>
+  );
+}
+
+/**
+ * A plain line of facts above Undo and Reset, on the dock's own row (the dock wraps for it: LOGIC_DOCK_NOTED_CLASS).
+ * `children` may add a small control at its end.
+ */
+export const LOGIC_DOCK_NOTED_CLASS = `${LOGIC_DOCK_CLASS} flex-wrap`;
+
+export function LogicNote({ text, tone, children }: { text: string; tone?: "warn" | undefined; children?: ReactNode }) {
+  return (
+    <div className="ldock-note" data-logic-note="" data-tone={tone}>
+      <span className="ldock-note-text">{text}</span>
+      {children}
+    </div>
   );
 }

@@ -56,14 +56,15 @@ for (const level of LEVELS) {
   let same = 0;
   for (let n = 0; n < 12; n++) {
     const opts = level === "normal" ? undefined : { level };
-    const now = withSeededRandom(9300 + n, () => generatePuzzle("matchup", opts as never)) as unknown as { seed: number; matchupRev: number; level?: string };
+    const now = withSeededRandom(9300 + n, () => withDealOptions({ pins: ["matchupPreRefill"] }, () => generatePuzzle("matchup", opts as never))) as unknown as { seed: number; matchupRev: number; level?: string };
     const before = withSeededRandom(9300 + n, () => withDealOptions({ pins: ["matchupPreOvercharge"] }, () => generatePuzzle("matchup", opts as never))) as unknown as { seed: number; matchupRev: number; level?: string };
     if (now.matchupRev === MATCHUP_REV_OVERCHARGE && before.matchupRev === MATCHUP_REV_D6 && now.seed === before.seed && now.level === before.level) same++;
   }
+  // Changed 22 Dec 2026 (routine consequence of matchupRev 16): matchupPreRefill deals matchupRev 15 as rooms did.
   ok(same === 12, `${level}: 12 of 12 deals are matchupRev 15 on matchupRev 14's seed; matchupPreOvercharge deals matchupRev 14 (${same})`);
 }
-ok(LIVE_BANDS.matchup!.rev === MATCHUP_REV_OVERCHARGE, "LIVE_BANDS lists matchupRev 15");
-ok(/matchupRev=15\b/.test(PRACTICE_STAMPS.matchup ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.matchup})`);
+ok(LIVE_BANDS.matchup!.rev === MATCHUP_REV_OVERCHARGE + 1, "LIVE_BANDS lists matchupRev 16, matchupRev 15's successor"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md)
+ok(/matchupRev=16\b/.test(PRACTICE_STAMPS.matchup ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.matchup})`);
 
 /* 2. The window */
 {
@@ -146,19 +147,22 @@ for (const rev of [12, 13, 14]) {
 }
 ok(matchupCheckpoint(matchupGameFor(MATCHUP_REV_OVERCHARGE).init(4242)).checksum !== matchupCheckpoint(matchupGameFor(MATCHUP_REV_D6).init(4242)).checksum, "matchupRev 15's checksum carries the window");
 
-/* 5. The intro demo keeps playing */
+/* 5. The intro demo */
 {
   const puzzle = { type: "matchup", seed: 7, matchupRev: MATCHUP_REV_D6 } as unknown as PuzzleData;
-  ok(acceptIntroDemo("matchup", { puzzle, input_log: { run: "7|0|" } } as never) !== null, "a demo recorded on matchupRev 14 plays (on its own stamp, with no window)");
+  // Changed 22 Dec 2026 (routine consequence of matchupRev 16: another board and rules): only a demo on matchupRev 16 plays.
+  ok(acceptIntroDemo("matchup", { puzzle: { ...puzzle, matchupRev: 16 }, input_log: { run: "7|0|" } } as never) !== null, "a demo recorded on matchupRev 16 plays");
+  ok(acceptIntroDemo("matchup", { puzzle, input_log: { run: "7|0|" } } as never) === null, "a demo recorded on matchupRev 14 is stopped (the old board and rules)");
   ok(acceptIntroDemo("matchup", { puzzle: { ...puzzle, matchupRev: 13 }, input_log: { run: "7|0|" } } as never) === null, "a demo on matchupRev 13 stays stopped, as before");
 }
 
 /* 6. The words */
 {
   const help = PUZZLE_INSTRUCTIONS.matchup!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly), "the help says what Overcharge is");
+  // Changed 22 Dec 2026: matchupRev 16 removes Overcharge from the live game, so its help and score list no longer name it.
+  ok(!help.how.some((h) => /Overcharge/.test(`${h.action} ${h.detail}`)), "the live help (matchupRev 16) no longer mentions Overcharge");
   ok(help.how.filter((h) => !h.helpOnly).length <= 3, "the intro keeps its three HOW lines");
-  ok(/twice in Overcharge/.test(JSON.stringify(help.score)), "the score list says the gems count twice in Overcharge");
+  ok(!/Overcharge/.test(JSON.stringify(help.score)), "the live score list (matchupRev 16) no longer mentions Overcharge");
 }
 
 if (failures.length) {

@@ -398,6 +398,9 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
     type SkillBot = import("./arcade-skill-bands/bot").SkillBot;
     const botAnswer = async (puzzle: Record<string, unknown>): Promise<string> => {
       const type = String(puzzle["type"]);
+      // Approved 24 Dec 2026: the band bots can't play these three as rooms deal them now, so each plays its own proof run.
+      if (type === "hover") return (await import("./hoverRace-oracle")).hoverRaceOracleRun(Number(puzzle["seed"]), "normal")?.raw ?? "";
+      if (type === "goldrush" || type === "touchdown" || type === "swallow" || type === "flail") return (await (await import("./challenge-kits")).kitAnswer(puzzle as never, "best", Number(puzzle["seed"])))?.answer ?? "";
       const spec = GAMES.find((g) => g.type === type);
       const botFile = new URL(`./arcade-skill-bands/bots/${type}.ts`, import.meta.url);
       if (!spec || !existsSync(botFile)) return "";
@@ -437,6 +440,9 @@ async function runDb(db: LocalDb, rest: RestServer): Promise<void> {
         const pub = JSON.parse(q(`SELECT (puzzles_public -> ${round - 1})::text FROM public.duel_secrets WHERE duel_id = '${room.id}'`));
         const priv = JSON.parse(q(`SELECT (puzzles_private -> ${round - 1})::text FROM public.duel_secrets WHERE duel_id = '${room.id}'`));
         const answer = await botAnswer(mergePuzzle(pub, priv) as unknown as Record<string, unknown>);
+        // Changed 27 Dec 2026 (the fairness audit's finding 2): the run is sent when it could have been played, two seconds before its time is up.
+        const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+        q(`UPDATE public.duels SET phase_started_at = now() - interval '${puzzleTimeLimitMs(pub) / 1000 - 2} seconds' WHERE id = '${room.id}'`);
         await call(duel.submitAnswerFn, { roomId: room.id, roundNumber: round, answer, msRemaining: 1000, inputType: "touch" }, tok(A1));
         continue;
       }

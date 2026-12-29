@@ -34,6 +34,10 @@ import { SPEED_PIPES_NOV7_FIXTURE, type Nov7Fixture } from "./speed-pipes-nov7-r
 import { bangOnRun, flashRun, pipesIndexOrder } from "./speed-pipes-nov7-bands";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 import { pinPreD3Speed } from "../src/lib/duel/d3Normal";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// pipesRev 6 (22 Dec 2026) lets the water in by hand; this check pins the stamps before it (pipeline-valve-check proves the new one).
+pinPrePatternDec22(true);
 
 // Changed with Joe's approval, 22 Nov 2026 (D3): D3's Normal scoring stamps (d3Normal.ts) deal Flash tapRev 8, Bonk
 // whackRev 5, the Chain chainDepthRev 4, Tenfall tenRev 7 and Pull! clayRev 11; this check was written for the stamps

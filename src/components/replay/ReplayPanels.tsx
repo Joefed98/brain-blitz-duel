@@ -306,13 +306,19 @@ const BOARD_H = 520;
  * and height and centred. `grow` keeps the largest drawn area seen, so a time-lapse never resizes as
  * pieces move.
  */
-function FitHeight({
+export function FitHeight({
   height,
   grow = false,
+  maxScale = 1,
+  pictures = false,
   children,
 }: {
   height: number;
   grow?: boolean;
+  /** Count a box drawn with a gradient or a picture as drawn too (the TV intro's example: its frame was cut at the sides). */
+  pictures?: boolean;
+  /** How far the board may be scaled up: 1 on a phone (never up); the room TV, read from a sofa, fills its panel. */
+  maxScale?: number;
   children: ReactNode;
 }) {
   const outer = useRef<HTMLDivElement | null>(null);
@@ -339,6 +345,7 @@ function FitHeight({
           el.children.length === 0 ||
           style.backgroundColor !== "rgba(0, 0, 0, 0)" ||
           style.borderTopWidth !== "0px" ||
+          (pictures && style.backgroundImage !== "none") ||
           el.tagName === "svg" ||
           el.tagName === "CANVAS";
         if (!painted) continue;
@@ -360,7 +367,7 @@ function FitHeight({
       seen.current = area;
       const w = Math.max(1, area.x1 - area.x0);
       const h = Math.max(1, area.y1 - area.y0);
-      const scale = Math.min(1, box.clientWidth / w, height / h);
+      const scale = Math.min(maxScale, box.clientWidth / w, height / h);
       const x = (box.clientWidth - w * scale) / 2 - area.x0 * scale;
       const y = (height - h * scale) / 2 - area.y0 * scale;
       setFit((f) =>
@@ -403,7 +410,7 @@ function FitHeight({
       observer?.disconnect();
       mutations?.disconnect();
     };
-  }, [height, grow]);
+  }, [height, grow, maxScale, pictures]);
   return (
     // w-full: inside the time-lapse's centred flex column a box with only an absolute child has no
     // width of its own, so it measured 0 and every board was scaled to nothing (fixed 23 Oct 2026).
@@ -439,6 +446,7 @@ function PuzzleTimelapseBoard({
   height,
   onEnd,
   score,
+  maxScale = 1,
 }: {
   puzzle: PuzzleData;
   plan: TimelapsePlan;
@@ -447,6 +455,8 @@ function PuzzleTimelapseBoard({
   onEnd: () => void;
   /** The round's stored score, shown once the last move is on the board (only AnswerReveal's stored figure). */
   score?: number;
+  /** FitHeight's: above 1 on the room TV only. */
+  maxScale?: number;
 }) {
   const [frame, setFrame] = useState(0);
   const Reveal = GameReveal;
@@ -464,7 +474,7 @@ function PuzzleTimelapseBoard({
     timers.push(window.setTimeout(onEnd, last + plan.frameMs));
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [plan]); // eslint-disable-line react-hooks/exhaustive-deps
-  const done = plan.spec.moves(frame);
+  const done = plan.spec.moves(frame, plan.tokens);
   const finished = frame >= plan.frames.length - 1;
   return (
     <div
@@ -480,7 +490,7 @@ function PuzzleTimelapseBoard({
         {plan.min !== null ? `, ${plan.spec.minLabel} ${plan.min}` : ""}
         {finished && score !== undefined ? `, ${score} ${score === 1 ? "pt" : "pts"}` : ""}
       </span>
-      <FitHeight height={height} grow>
+      <FitHeight height={height} grow maxScale={maxScale}>
         <div
           inert
           className="replay-board replay-board-lapse flex min-h-0 w-full flex-1 select-none flex-col items-center"
@@ -510,12 +520,15 @@ function PuzzleFinalBoardView({
   isCorrect,
   height,
   score,
+  maxScale = 1,
 }: {
   puzzle: PuzzleData;
   answer: string;
   isCorrect: boolean;
   height: number;
   score: number;
+  /** FitHeight's: above 1 on the room TV only. */
+  maxScale?: number;
 }) {
   const Reveal = GameReveal;
   useLayoutEffect(() => {
@@ -533,7 +546,7 @@ function PuzzleFinalBoardView({
       >
         No replay for this game yet, {score} {score === 1 ? "pt" : "pts"}
       </span>
-      <FitHeight height={height}>
+      <FitHeight height={height} maxScale={maxScale}>
         <div
           inert
           className="replay-board flex min-h-0 w-full flex-1 select-none flex-col items-center"

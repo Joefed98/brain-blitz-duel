@@ -14,8 +14,10 @@
 import type { Level } from "@/lib/levels/levels";
 
 export interface DivideLevel {
-  /** The land target, percent of the open field (the field inside the two-cell border). */
+  /** The land target, percent of the open field. */
   target: number;
+  /** The open field's cells, when they aren't divideRev 1's 480. */
+  field?: number;
   /** Sparks on seeded rectangular loops. */
   loops: number;
   /** Their speed range (1/256 px a tick). */
@@ -36,5 +38,26 @@ export const DIVIDE_LEVELS: Readonly<Record<Level, DivideLevel>> = {
   hard: { target: 72, loops: 0, loopSpeed: [0, 0], bouncers: 3, bounceSpeed: [330, 380], patrolSpeed: 0, patrolFrom: 0, par: 42 * 60 },
   expert: { target: 78, loops: 2, loopSpeed: [400, 460], bouncers: 2, bounceSpeed: [420, 470], patrolSpeed: 512, patrolFrom: 45 * 60, par: 45 * 60 },
 };
+
+/* ================================ divideRev 2 (22 Dec 2026) ================================ */
+
+/**
+ * divideRev 2's own table (docs/gameplay/games/divide.md; every figure on that page is agreed). It starts as divideRev 1's,
+ * but on its own, so tuning it never touches a stored round. `field`: every percentage is of its 680 open cells (20 × 34).
+ */
+export const DIVIDE_LEVELS_V2: Readonly<Record<Level, DivideLevel>> = {
+  easy: { target: 55, field: 680, loops: 1, loopSpeed: [250, 290], bouncers: 0, bounceSpeed: [0, 0], patrolSpeed: 0, patrolFrom: 0, par: 40 * 60 },
+  normal: { target: 65, field: 680, loops: 2, loopSpeed: [290, 380], bouncers: 0, bounceSpeed: [0, 0], patrolSpeed: 0, patrolFrom: 0, par: 40 * 60 },
+  hard: { target: 72, field: 680, loops: 0, loopSpeed: [0, 0], bouncers: 3, bounceSpeed: [330, 380], patrolSpeed: 0, patrolFrom: 0, par: 42 * 60 },
+  expert: { target: 78, field: 680, loops: 2, loopSpeed: [400, 460], bouncers: 2, bounceSpeed: [420, 470], patrolSpeed: 512, patrolFrom: 45 * 60, par: 45 * 60 },
+};
+
+/**
+ * What a deep capture is on divideRev 2, and the chain's window. `depth` is counted in cells from the nearest land owned when
+ * the spark left, corners included (the larger of the rows and the columns between them), so neither running alongside your
+ * land nor rounding a corner of it ever counts as deep. The rail counts as land one cell from the first open cell. `cells` is 5 %
+ * of the 680 open cells.
+ */
+export const DIVIDE_DEEP = { depth: 3, cells: 34, window: 6 * 60 } as const;
 
 export const DIVIDE_LEVEL_NAMES: Readonly<Record<Level, string>> = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };

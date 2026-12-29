@@ -25,6 +25,8 @@
  *   bun scripts/swing-overhaul-check.ts
  */
 import { readFileSync } from "node:fs";
+import { SWING_REV_HERO } from "../src/lib/arcade/swingRace";
+import { SWING_V20_HELP } from "./arcade-standard-archive/swing-help";
 import { gunzipSync } from "node:zlib";
 import { createCanvas, GlobalFonts, Path2D as NapiPath2D } from "@napi-rs/canvas";
 
@@ -103,7 +105,7 @@ ok(game.runTicks <= 120 * 60 && SWING_TIME_MS <= 120_000, `the run is ${game.run
   ok(nearMissInfo("swing", { ...extra, swingRev: 16 })?.line === `${c.sectionTotal - c.sections} stretches left to clear`, "swingRev 15 and 16 keep their \"stretches left to clear\" line");
   const hud = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
   ok(/label: "STRETCH", value: `\$\{shown\} \/ \$\{c\.sectionTotal\}`/.test(hud), "the HUD counts the stretch in play out of the same total");
-  const help = readFileSync("src/lib/duel/instructions.ts", "utf8");
+  const help = JSON.stringify(SWING_V20_HELP); // swingRev 21 (22 Dec 2026): the live help is the race's (swing-race-check)
   ok(help.includes("The course is 51 stretches:") && help.includes("“Stretch 23 / 51”"), "the help names the same count, 51 stretches, as the HUD and the reveal");
   const doc = readFileSync("docs/arcade-standard/swing.md", "utf8");
   ok(doc.includes("**51 stretches**") && doc.includes("n of 51 stretches cleared"), "swing.md names the one count, 51");
@@ -217,7 +219,7 @@ for (const w of sample.slice(0, 3)) {
 {
   const src = readFileSync("src/puzzles/swing.tsx", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is now 18.
-  ok(/<ArtStill\s+game=\{swingArtGameFor\(SWING_REV_BIG\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 18");
+  ok(/<ArtStill\s+game=\{swingArtGameFor\(SWING_REV_HERO\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 22");
 }
 
 /*
@@ -677,7 +679,7 @@ for (const w of sample.slice(0, 3)) {
   ok(/@utility pad-game-safe \{[\s\S]*?padding-left: max\(0\.25rem, env\(safe-area-inset-left\)\);[\s\S]*?padding-right: max\(0\.25rem, env\(safe-area-inset-right\)\);/.test(styles) && /gameScreen \? "pad-game-safe"/.test(shell), "the reveal screen's column: pad-game-safe, 4 px a side");
   ok(/data-answer-reveal[^>]*className="[^"]*\bpx-3\b/.test(answerReveal) && /data-reveal-column className="[^"]*\bpx-3\b/.test(arcadeReveal), "AnswerReveal and the reveal column: px-3 (12 px) each a side");
   ok(/data-reveal-run-picture="" className="mt-2 w-full"/.test(arcadeReveal) && /<div ref=\{wrap\} className="w-full">/.test(src), "the picture fills the column's width (w-full)");
-  ok(/node\.style\.width = `\$\{width\}px`/.test(src) && /node\.width = Math\.round\(width \* ratio\)/.test(src) && /ctx\.setTransform\(ratio, 0, 0, ratio, 0, 0\)/.test(src) && /swingRunPictureHeight\(width\)/.test(src), "the canvas is drawn at its CSS size (its pixels are on-screen pixels)");
+  ok(/node\.style\.width = `\$\{width\}px`/.test(src) && /node\.width = Math\.round\(width \* ratio\)/.test(src) && /ctx\.setTransform\(ratio, 0, 0, ratio, 0, 0\)/.test(src) && /swingRunPictureHeight\(width, trace\.total\)/.test(src), "the canvas is drawn at its CSS size (its pixels are on-screen pixels)");
   const pictureW = (viewport: number) => viewport - 2 * (4 + 12 + 12);
   // A course of 51 with every mark: ledge and swinging stretches in every state, falls (one and many), catches, gates.
   const stretches = Array.from({ length: 51 }, (_, k) => ({

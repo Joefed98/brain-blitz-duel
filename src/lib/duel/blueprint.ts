@@ -19,9 +19,16 @@
  * only for the reveal.
  */
 
+import { roomFor, timeDigits } from "./longRound";
 import { blueprintLevelOf, type BlueprintLevel } from "./blueprintLevels";
+import { blueprintKeepsRules, replayBlueprintKept } from "./puzzlesB/blueprint";
 
 export const BLUEPRINT_REV = 1;
+/**
+ * blueprintRev 2 (22 Dec 2026, docs/gameplay/games/blueprint.md): a missed Check costs only time, an unfinished round
+ * scores the last checked build, view by view, and Hard's front and side each stand in two peaks.
+ */
+export const BLUEPRINT_REV_CHECKED = 2;
 export const BLUEPRINT_MAX_N = 5;
 export const BLUEPRINT_MAX_H = 5;
 export const BLUEPRINT_LOG_PREFIX = "bp1:";
@@ -33,7 +40,7 @@ export const BLUEPRINT_VIEW_NAMES = ["Front", "Side", "Top"] as const;
 
 export interface BlueprintPuzzleData {
   type: "blueprint";
-  /** 1: the first rules, born on the puzzle scoring standard. */
+  /** 1: the first rules, born on the puzzle scoring standard. 2: free Checks, the checked build scores (BLUEPRINT_REV_CHECKED). 3: matches are kept (puzzlesB/blueprint.ts). */
   blueprintRev?: number;
   n: number;
   hm: number;
@@ -151,6 +158,35 @@ export function blueprintShare(heights: readonly number[], p: Pick<BlueprintPuzz
   return goal > 0 ? Math.max(0, Math.min(1, got / goal)) : 0;
 }
 
+/** True on blueprintRev 2's rules. */
+export function blueprintCheckedRules(p: Pick<BlueprintPuzzleData, "blueprintRev">): boolean {
+  return (p.blueprintRev ?? 1) >= BLUEPRINT_REV_CHECKED;
+}
+
+/** blueprintRev 2's unfinished share (0 … 1): in each shown view, its squares filled less wrong extras over its goal's; the mean. */
+export function blueprintViewShare(heights: readonly number[], p: Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top">): number {
+  const mine = blueprintShadows(heights, p.n);
+  const shares = blueprintViewsShown(p).map((v) => {
+    const got = blueprintViewGrid(v, mine, p.n, p.hm).flat();
+    const want = blueprintViewGrid(v, p, p.n, p.hm).flat();
+    const net = got.reduce((sum, on, i) => sum + (on ? (want[i] ? 1 : -1) : 0), 0);
+    return Math.max(0, net) / want.filter(Boolean).length;
+  });
+  return shares.reduce((a, b) => a + b, 0) / shares.length;
+}
+
+/** Peaks in a skyline: flat tops with lower ground (or the edge) on both sides. */
+export function blueprintPeaks(line: readonly number[]): number {
+  let peaks = 0;
+  for (let i = 0; i < line.length; ) {
+    let j = i;
+    while (j + 1 < line.length && line[j + 1] === line[i]) j++;
+    if (line[i]! > 0 && (line[i - 1] ?? 0) < line[i]! && (line[j + 1] ?? 0) < line[i]!) peaks++;
+    i = j + 1;
+  }
+  return peaks;
+}
+
 /* ================================ The fewest cubes ================================ */
 
 /** Largest matching between `rows` and `cols` where allowed(x, y): Kuhn's augmenting paths (n ≤ 5). */
@@ -260,17 +296,17 @@ export function decodeBlueprintLog(answer: string, p: Pick<BlueprintPuzzleData, 
   const note = (why: string) => {
     diag.first ??= why;
   };
-  const re = /^(?:([+-])(\d{1,2})|(c)|l([0-2]))@(\d{1,7})$/;
+  const re = /^(?:([+-])(\d{1,2})|(c)|l([0-2]))@(\d{1,8})$/;
   let last = 0;
   for (const raw of body.split(",")) {
     diag.received++;
-    if (events.length >= BLUEPRINT_MAX_EVENTS) {
+    if (events.length >= roomFor(BLUEPRINT_MAX_EVENTS)) {
       diag.dropped++;
       note("too many moves");
       continue;
     }
     const m = re.exec(raw);
-    if (!m) {
+    if (!m || m[5]!.length > timeDigits()) {
       diag.dropped++;
       note(`unreadable move "${raw.slice(0, 12)}"`);
       continue;
@@ -315,6 +351,7 @@ export interface BlueprintCheck {
   t: number;
   match: boolean[];
   cubes: number;
+  heights: number[];
 }
 
 export interface BlueprintReplay {
@@ -336,7 +373,8 @@ export interface BlueprintReplay {
 }
 
 /** Walks the log: the stack, every Check, the lamp, stopping at the first Check that matches every shown view. */
-export function replayBlueprint(p: Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top">, events: readonly BlueprintEvent[]): BlueprintReplay {
+export function replayBlueprint(p: Pick<BlueprintPuzzleData, "n" | "hm" | "views" | "front" | "side" | "top"> & { blueprintRev?: number; par?: number }, events: readonly BlueprintEvent[]): BlueprintReplay {
+  if (blueprintKeepsRules(p)) return replayBlueprintKept({ ...p, par: p.par ?? 0 }, events);
   const heights = new Array<number>(p.n * p.n).fill(0);
   const checks: BlueprintCheck[] = [];
   let lamp: BlueprintView | null = null;
@@ -362,7 +400,7 @@ export function replayBlueprint(p: Pick<BlueprintPuzzleData, "n" | "hm" | "views
     } else {
       const match = blueprintMatches(heights, p);
       const cubes = heights.reduce((a, b) => a + b, 0);
-      checks.push({ t: e.t, match, cubes });
+      checks.push({ t: e.t, match, cubes, heights: heights.slice() });
       if (cubes > 0 && match.every(Boolean)) return { heights, checks, finished: true, finishMs: e.t, missed, lamp, bestShare: 1, bestMs: bestMs ?? e.t, refused };
       missed++;
     }

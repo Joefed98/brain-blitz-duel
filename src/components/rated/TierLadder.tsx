@@ -109,7 +109,7 @@ export function TierLadder({ rank, rungs }: { rank: RankView | null; rungs: read
         ) : null}
         <li>
           <Icon name="rewards" size={22} tone="text-3" />
-          <span>Season rewards follow your peak tier: an emblem, a frame and a title.</span>
+          <span>Season rewards follow your peak tier: an emblem, a frame, card art and a title.</span>
         </li>
       </ul>
     </div>

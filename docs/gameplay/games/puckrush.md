@@ -12,11 +12,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Objective
 
-**Agreed** · Beat the keeper through controlled releases and rebounds.
+**Agreed** · Beat the keeper through controlled strikes and rebounds.
 
 ## Keep
 
-**Agreed** · **Parallel.** 60 seconds. Pull back to aim and release, distance sets power, sideways flick adds spin. Rails, deflections and moving rebound attempts. Highlight when playable. Keeper reacts after release. No deception bonus.
+**Agreed** · **Parallel.** 60 seconds. The stick follows the thumb and strikes the puck (23 December 2026, `puckRev` 3; pull back and release before it). Rails, deflections and moving rebound attempts. Highlight when playable. Keeper reacts after the hit. No deception bonus.
 
 ## Cut
 
@@ -24,7 +24,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · The keeper responds after release.
+**Agreed** · The keeper responds after the hit.
+
+**Agreed** · 23 December 2026 · Joe: no curl. The speed and angle of the strike set the shot.
 
 ## Add
 
@@ -32,15 +34,23 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Pull back and release. Use distance for power and a sideways flick for spin.
+**Agreed** · 23 December 2026 · Joe. The stick follows the thumb inside your own half, felt on the same tick, and stays where it is when the thumb lifts. It strikes when it meets the puck: the puck leaves along the line from the stick's centre through its own, as fast as the stick was moving into it. A soft touch nudges the puck or stops it. Touch and mouse alike; on a keyboard the arrows move the stick and Space drives it forward.
+
+**Agreed** · Only a strike that sends the puck over halfway counts as a shot.
+
+**Trial** · The stick sits 0.2 table units ahead of the thumb, so the thumb never covers it. Its top speed is 0.115 table units a tick, the puck's 0.15.
 
 ## Levels
+
+**Trial** · 23 December 2026 · One goal width, 0.8 table units, at every level (it was 0.72/0.60/0.56/0.54). Without curl a straight shot could not get round the keeper on every serve at the old widths. The keeper, quotas and obstacles are unchanged.
 
 **Trial** · Try goal quotas of 8/10/10/12. Teach pillars and the moving bar separately on Normal before combining them.
 
 ## Scoring
 
 **Agreed** · Goals 150, accuracy weighted by progress 30 and completion speed 20. End at quota or time.
+
+**Trial** · Full speed is still 3 seconds a goal: every deal is proved inside it, so it did not need to rise.
 
 ## At time or failure
 

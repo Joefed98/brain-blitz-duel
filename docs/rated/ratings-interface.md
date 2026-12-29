@@ -31,7 +31,7 @@ matchmaking that imports `recordRatedMatch` stays clear of economy-neutral-check
 | `choice` | `"mixed"`, `"puzzles"` (All puzzles) or `"arcade"` (All arcade) |
 | `players` | `{ playerId, side: "live" }` or `{ playerId, side: "recorded", run: { runId, ownerId, source, flagged? } }`; `ownerId` must be `playerId`; `source` is `"rated" \| "room" \| "daily" \| "practice"`; `flagged: true` is a backstop (a run flagged as a whole) |
 | `games` | in the order played; a 1v1 stops once decided (2–0, 2–1 in a best of 3; a game after the decision or an undecided short match is `bad_games`): `{ type, pool, category, version: "classic", signature, scores: { [playerId]: number } }`; `pool` and `category` must be what the server works out from `type` (else `pool_mismatch`); every player has a score |
-| `games[].gradeExtras` | optional, **the server's stored grade `extra` for each player in this game** (keyed by playerId), passed as stored: the engine reads the server's flag from it (`extra.flagged === true`, reason `extra.flagReason` or `server_replay`). Any flag: nobody's rating moves, nothing counts for placement, streaks or badges, the flagged player gets no Joules, and the flag is logged in `moderation.rated_flags` for Joe (`moderation.rated_flag_queue()`) |
+| `games[].gradeExtras` | optional, **the server's stored grade `extra` for each player in this game** (keyed by playerId), passed as stored: the engine reads the server's flag from it (`extra.flagged === true`, reason `extra.flagReason` or `server_replay`). A flag on a grade that already scored 0 for it (`extra.brokenLog`, every match made from 25 Dec 2026): the match is rated as any other, the flagged player gets no Joules, and the flag is logged. Any other flag: nobody's rating moves, nothing counts for placement, streaks or badges, the flagged player gets no Joules, and the flag is logged in `moderation.rated_flags` for Joe (`moderation.rated_flag_queue()`) |
 | `placings` | 4 and 8 players only: `{ [playerId]: place }`, 1 = first, level players share a place |
 | `rematchOf` | optional: the match this one is a rematch of (Revenge) |
 | `finishedAt` | optional ISO time; the server's now when left out (the UK day of the 4th-match rule is taken from it) |
@@ -49,7 +49,7 @@ What it does, in one transaction per match (retried on a concurrent change to an
    run came from a rated game, and not past `RUN_USES_PER_DAY` (5) uses of that run in a UK day (W3b enforces the 5;
    every use is recorded here, in `rated_run_uses`, read back by `rated_state`'s `runs`). Room, Daily and Practice runs never move their owner. From the
    4th rated match between the same two live players in a UK day, the match plays but neither moves against the other
-   (`frozen: "same_opponent_today"`).
+   (`frozen: "same_opponent_today"`), and neither earns Joules (Joe, 26 Dec 2026).
 4. **Glicko-2** per rating (`src/lib/rated/glicko2.ts`), with the match as the rating period, the RD floor schedule,
    idle time and the 100 floor (README).
 5. **Placement, Joulz Rating, tier, history, events, Joules, badges** (below).

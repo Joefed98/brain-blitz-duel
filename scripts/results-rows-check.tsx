@@ -92,10 +92,11 @@ function check(ok: boolean, message: string): void {
   check(/The winner is next/.test(src), "says what comes next");
 }
 
-/* 4. Wiring (Changed with Joe's approval, 1 Dec 2026: the room's final round wired with the harness's finalRound). */
+/* 4. Wiring (Changed with Joe's approval, 1 Dec 2026: the room's final round wired with the harness's finalRound;
+   25 Dec 2026: the last round's sealing moment (SealMoment) may stand between the two lines). */
 {
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
-  check(/const scoresAreIn = round >= duel\.round_count && !ratedBetween;\s*if \(isMulti \|\| ratedBetween \|\| scoresAreIn\) \{[\s\S]{0,800}\{scoresAreIn \? <ScoresAreIn /.test(route), "the room's final round draws Scores are in, in the results layout (its shell and dropout banner)");
+  check(/const scoresAreIn = round >= duel\.round_count && !ratedBetween;\s*(?:if \(sealUp && scoresAreIn && phaseStart !== null\)\s*return \(\s*<>\s*<SealMoment [\s\S]{0,600}?<\/>\s*\);\s*)?if \(isMulti \|\| ratedBetween \|\| scoresAreIn\) \{[\s\S]{0,800}\{scoresAreIn \? <ScoresAreIn /.test(route), "the room's final round draws Scores are in, in the results layout (its shell and dropout banner)");
   check(/round < \(duel\.round_count \?\? TOTAL_ROUNDS\) \|\| p\.player_slot === mySlot/.test(route), "the final round's reveal shows only my own player");
   check(/finalRound=\{round >= \(duel\.round_count \?\? TOTAL_ROUNDS\)\}/.test(route), "the final reveal is told it is the final round");
   const table = readFileSync("src/components/duel/RoundResultsTable.tsx", "utf8");

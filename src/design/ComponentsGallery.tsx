@@ -6,6 +6,8 @@ import {
   GameTile,
   Icon,
   LiveWord,
+  LoadingLine,
+  LoadingMark,
   Input,
   ModeButton,
   Panel,
@@ -116,6 +118,12 @@ export function ComponentsGallery() {
             </Button>
           </Cell>
         </div>
+      </Block>
+
+      <Block title="Loading mark">
+        <LoadingLine label="Loading scores" />
+        <LoadingLine label="Saving" size={24} />
+        <LoadingMark size={20} label="Checking" />
       </Block>
 
       <Block title="Mode button">

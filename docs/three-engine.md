@@ -5,13 +5,13 @@ lighting; three.js draws them live in the browser, so cameras can move. **Displa
 deterministic (CLAUDE.md rule 1). The 3D view reads the sim's state and never writes to it; the input log, the pointer
 mapping, the score and the timings are the same whether the 3D view or the 2D renderer draws. No stamp changed.
 
-Pilot: **Tilt** on today's stamp (tiltRev 13, Normal and its levels), behind a switch that is **off by default**.
+Pilot: **Tilt** on today's stamp (tiltRev 13, Normal and its levels), behind a switch, on for everyone since 24 Dec 2026.
 
 ## How it fits together
 
 | Part | File | What it does |
 | --- | --- | --- |
-| Switch | `src/config/threeConfig.ts` | `THREE_ENGINE_GAMES`, empty. Its own file so the first screen's chunks are unchanged. |
+| Switch | `src/config/threeConfig.ts` | `THREE_ENGINE_GAMES`: the games drawn in 3D for everyone. Its own file so the first screen's chunks are unchanged. |
 | Gate (light) | `src/lib/three/gate.ts` | Whether a game's 3D view draws; loads the view (and three.js) by dynamic import. No three.js import. |
 | Contract (light) | `src/lib/three/view.ts` | `ThreeView` / `ThreeViewModule`: what a game's 3D module exports. |
 | Projection (light) | `src/lib/three/projection.ts` | The camera's matrices, `project` (scene → screen px) and `unproject` (screen px → scene point on a plane, the exact inverse, as Iron Wall's `bastionView.ts`). Pure arithmetic; the host copies these into three.js. |
@@ -30,7 +30,8 @@ finish plaque, through `drawTiltOverlay` in `tiltArt.renderer.ts`). Frames come 
 
 ### Turning it on
 
-- For everyone: add the game id to `THREE_ENGINE_GAMES`.
+- For everyone: add the game id to `THREE_ENGINE_GAMES`. Since 24 Dec 2026 (Joe) it lists Tilt, Crazy Golf, Cue Ball,
+  Downhill, Top Bins, Apex and Slipstream: the views that draw the signed December look. Add a game only when its view does.
 - For one visit, by link (Joe's phone test, round 3): open the app with `?3d=tilt` (e.g. `/practice?game=tilt&3d=tilt`);
   it is kept in session storage for that visit (`duelz-3d-url:v1`) and `?3d=off` clears it. A development build always
   honours it; a production build only for the games in `THREE_URL_FLAG_GAMES` (`src/config/threeConfig.ts`, empty, so
@@ -250,7 +251,7 @@ In both, the 2D renderer draws the overlay pass (`fk8Layer.overlay`, `hr7Layer.o
 `three-sports-check`, proves the bounds rule and observe-only for both.
 ## The Action and Strategy redesign build (18 Dec 2026)
 
-Three more views on the same engine, each off until Joe turns it on in `THREE_ENGINE_GAMES` (the 2D renderer draws
+Three more views on the same engine, each off until it is listed in `THREE_ENGINE_GAMES` (the 2D renderer draws
 otherwise, and on any fault): `THREE_VIEWS` order is tilt, bomb, gravity, clayshoot, orbit, bastion.
 
 - **Orbit** (`games/orbit3d.ts`, orbitRev 19 on): the gallery's chase camera behind and above the rocket

@@ -11,7 +11,12 @@
  * scored 0 or close to it where practice gave the same play its points. An answer received in the
  * reveal phase arrived after the clock: 0 ms left. No game's scoring changes.
  */
+import { gradeUnderLogRule, puzzleUsesLogRev } from "./brokenLog";
 import { gradeAnswer } from "./gradeAnswer.server";
+import { heldToSeen, type SeenAnswer } from "./fairHistory.server";
+import type { Commit } from "./fairRule";
+import { placeFactFor } from "./placeFact.server";
+import { puzzleUsesPlaceRev } from "./placeRule";
 import type { SubmitExtra } from "./grade";
 import { puzzleTimeLimitMs } from "./catalogue";
 import type { PuzzleData } from "./types";
@@ -45,7 +50,13 @@ export function gradeRound(
   // The player's own measurement stands unless it is impossible for the clock.
   const { ms, clamped } = trustedClaim(puzzle, msRemaining, received, rule);
   // msLeft: the time left the grade used (display and pings only: buzzer.ts).
-  return { graded: gradeAnswer(puzzle, answer, ms, extra, received), clamped, serverMs: received ?? limitMs, msLeft: ms };
+  const replayed = gradeAnswer(puzzle, answer, ms, extra, received);
+  // A rated match dealt with the broken-log rule (brokenLog.ts): a log the server's replay flagged scores 0.
+  const grade = puzzleUsesLogRev(puzzle) ? gradeUnderLogRule(answer, replayed) : replayed;
+  // Rooms dealt with the placing rule (placeRule.ts) store the time that places the round; the score never changes. A run
+  // the log rule scored 0 has no time: it is placed as a player with no answer is.
+  const graded = puzzleUsesPlaceRev(puzzle) && grade === replayed ? { ...grade, extra: { ...(grade.extra ?? {}), placeFact: placeFactFor(puzzle, answer, grade) } } : grade;
+  return { graded, clamped, serverMs: received ?? limitMs, msLeft: ms };
 }
 
 export function gradeRoomAnswer(
@@ -56,4 +67,12 @@ export function gradeRoomAnswer(
   extra?: SubmitExtra,
 ) {
   return gradeRound(puzzle, { mode: "phase", phase: receipt.phase, phaseStartedAt: receipt.phaseStartedAt, nowMs: receipt.nowMs }, answer, msRemaining, extra);
+}
+
+/** A fair-play round's grade (fairRule.ts): the same grade, of the answer as the play the server saw bears it out. */
+export function gradeSeen(puzzle: PuzzleData, given: SeenAnswer, commits: readonly Commit[], asked: readonly Commit[] = []): ReturnType<typeof gradeRoomAnswer> {
+  const held = heldToSeen(puzzle, given, commits, asked);
+  const gradeOf = (answer: string) => gradeRoomAnswer(puzzle, given.receipt, answer, held.msRemaining, given.extra);
+  const grade = gradeOf(held.answer);
+  return held.unseenFinish !== null && grade.graded.isCorrect ? gradeOf(held.unseenFinish) : grade;
 }

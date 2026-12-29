@@ -5,7 +5,7 @@
  *
  *   Account        an account's username, email, country, leaderboards, sign out and delete (AccountSection, the
  *                  same rules as /account); a guest's one "Sign in or create an account" row
- *   Appearance     Dark (default), Light, Match my device (lib/appearance.ts)
+ *   Appearance     Dark (default), Light, Match my device (lib/appearance.ts); the panel timer; Increase contrast (lib/motion.ts)
  *   Sound          the effects and music switches and their volumes (lib/sound.ts, VolumeSliders)
  *   Game controls  direction controls (GridDrag's own key), haptics (lib/haptics.ts), battery saver (lib/battery.ts)
  *   Notifications  NotificationSettings (renders nothing where notifications are off for this player)
@@ -28,11 +28,13 @@ import { Button, Icon, Panel, Row, Segmented, SwitchKnob } from "@/design/compon
 import { useAccount } from "@/lib/account/accountApi";
 import { APP_BUILD_ID, buildLabel } from "@/lib/appVersion";
 import { APPEARANCE_OPTIONS, setAppearance, useAppearance } from "@/lib/appearance";
+import { VertigoSteerRow } from "@/components/duel/VertigoSteerChoice";
 import { setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import { GAME_TIMERS, GAME_TIMER_LABEL } from "@/config/gameFrameConfig";
 import { setGameTimer, useGameTimer } from "@/lib/gameFrame/headerStyle";
 import { setBatterySaver, useBatterySaver } from "@/lib/battery";
-import { setFissionThumb, useFissionThumb } from "@/lib/arcade/fissionThumb";
+import { setMoreContrast, useMoreContrast, usePhoneMoreContrast } from "@/lib/motion";
+import { setGoldrushPad, useGoldrushPad } from "@/lib/arcade/goldrushSwipe";
 import { useDesktop } from "@/lib/desktop";
 import { setPreferredScheme, usePreferredScheme } from "@/lib/gameControls";
 import { betaValue } from "@/lib/beta/betaValues";
@@ -48,6 +50,8 @@ export interface SettingsActions {
   onHowItWorks: () => void;
   /** Opens the beta terms (/terms). */
   onTerms?: () => void;
+  /** Opens the privacy page (/privacy). */
+  onPrivacy?: () => void;
   /** Opens the sign-in and sign-up flow (/account) for a guest. */
   onSignIn?: () => void;
   /** After Sign out. */
@@ -73,18 +77,20 @@ export function SettingsHead({ title = "Settings", onBack }: { title?: string; o
 }
 
 /** Everything under the header (drawn on its own by checks that need no router). */
-export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onDeleted }: SettingsActions) {
+export function SettingsBody({ onHowItWorks, onTerms, onPrivacy, onSignIn, onSignedOut, onDeleted }: SettingsActions) {
   const desktop = useDesktop();
   const preferred = usePreferredScheme();
   const account = useAccount();
   // The direction-controls choice (lib/arrowControl.ts), shared with the game menu and the arrow pad.
   const arrows = useArrowControl();
-  const fissionThumb = useFissionThumb();
+  const goldrushPad = useGoldrushPad();
   const choose = (value: "arrows" | "joystick") => setArrowControl(value);
   const sound = useSoundSettings();
   const appearance = useAppearance();
   const gameTimer = useGameTimer();
   const saver = useBatterySaver();
+  const contrast = useMoreContrast();
+  const phoneContrast = usePhoneMoreContrast();
   const haptics = useHapticsOn();
   const hapticsSupported = useHapticsSupported();
   const server = useServerBuild();
@@ -137,6 +143,18 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
               On a computer or a sideways tablet. Phone games show a ring round the game’s icon, with the last ten seconds in red.
             </p>
           </div>
+          {/* Increase contrast (25 Dec 2026; off by default, lib/motion.ts): marks on coloured pieces, stronger faint words. Held
+              on while the phone's own setting is on. */}
+          <Panel>
+            <SwitchRow
+              label="Increase contrast"
+              note={phoneContrast ? "On in your phone’s own settings." : "Shapes on coloured pieces, stronger words."}
+              on={contrast}
+              onChange={setMoreContrast}
+              data="contrast"
+              disabled={phoneContrast}
+            />
+          </Panel>
         </Group>
 
         {/* The two sound switches, then a volume slider for each (the same settings as each game's menu). */}
@@ -179,14 +197,16 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
                 ]}
               />
             </div>
+            {/* Vertigo's steering (22 Dec 2026; lib/arcade/vertigoSteer.ts): a phone's or tablet's row only. */}
+            <VertigoSteerRow settings />
             {/* Haptics (on by default): main moments only. Drawn only where the device can vibrate (Joe, 15 Nov 2026). */}
             {hapticsSupported ? <SwitchRow label="Haptics" on={haptics} onChange={setHapticsOn} data="haptics" /> : null}
             {/* Battery saver (off by default): fewer particles and glows, puzzles at 30 fps. */}
             <SwitchRow label="Battery saver" on={saver} onChange={setBatterySaver} data="battery" />
           </Panel>
-          {/* Fission one thumb (the Retro overhaul, stage 3, lib/arcade/fissionThumb.ts): its own panel, input mapping only. */}
+          {/* Gold Rush's four-way pad (23 Dec 2026, lib/arcade/goldrushSwipe.ts): in place of flicks, input mapping only. */}
           <Panel className="mt-3">
-            <SwitchRow label="Fission: one thumb" note="Earlier rounds only. New rounds use hold to move and tap to fire." on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
+            <SwitchRow label="Gold Rush: four-way pad" note="Dig with arrow buttons instead of flicks." on={goldrushPad} onChange={setGoldrushPad} data="goldrush-pad" />
           </Panel>
           {/* On a computer (phase 2 step 4 pass 2, lib/gameControls.ts): its own panel under the device's controls. */}
           {desktop ? (
@@ -224,6 +244,12 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
           </Panel>
         </Group>
 
+        <Group title="Shared phone" data="shared">
+          <Panel>
+            <ClearPhoneRow onCleared={onSignedOut ?? (() => undefined)} />
+          </Panel>
+        </Group>
+
         <Group title="Help" data="help">
           <Panel>
             <Row as="button" data-open-intro title="How it works" onClick={onHowItWorks}>
@@ -247,6 +273,11 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
                 <Icon name="chevron-right" size={20} className="st-chevron" />
               </Row>
             ) : null}
+            {onPrivacy ? (
+              <Row as="button" data-open-privacy title="Your privacy" onClick={onPrivacy}>
+                <Icon name="chevron-right" size={20} className="st-chevron" />
+              </Row>
+            ) : null}
           </Panel>
         </Group>
 
@@ -266,6 +297,45 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
             ) : null}
           </Panel>
         </Group>
+      </div>
+    </div>
+  );
+}
+
+/** Clear this phone (26 Dec 2026, for a phone more than one person uses): asks once, then nothing of any player is left. */
+function ClearPhoneRow({ onCleared }: { onCleared: () => void }) {
+  const [step, setStep] = useState<"row" | "ask" | "busy" | "failed">("row");
+  if (step === "row")
+    return <Row as="button" data-clear-phone className="st-danger" title="Clear this phone" sub="Signs out and removes everyone’s games from it" onClick={() => setStep("ask")} />;
+  return (
+    <div className="jz-row st-edit" data-clear-phone-confirm={step}>
+      <div className="acct-field w-full">
+        <p className="jz-row-title">Clear this phone?</p>
+        <p className="jz-row-sub" data-wrap-ok>
+          {step === "failed"
+            ? "Couldn’t clear it. Try again."
+            : "Accounts are safe and can sign back in. A guest’s progress, and offline games not sent yet, can’t be brought back."}
+        </p>
+        <div className="acct-popup-row">
+          <Button variant="secondary" size={48} disabled={step === "busy"} onClick={() => setStep("row")}>
+            Cancel
+          </Button>
+          <Button
+            variant="secondary"
+            size={48}
+            className="acct-danger"
+            disabled={step === "busy"}
+            data-clear-phone-yes
+            onClick={async () => {
+              setStep("busy");
+              const { clearThisPhone } = await import("@/lib/account/accountApi");
+              if (await clearThisPhone().catch(() => false)) onCleared();
+              else setStep("failed");
+            }}
+          >
+            {step === "busy" ? "Clearing" : "Clear"}
+          </Button>
+        </div>
       </div>
     </div>
   );

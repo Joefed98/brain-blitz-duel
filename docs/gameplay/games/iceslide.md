@@ -24,7 +24,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Change
 
-**Agreed** · Generate routes where the immediate shortcut across cracked ice removes the only good return. Use holes to send the player back to the start with the board restored. Allow Undo of the complete failed slide.
+**Agreed** · Generate routes where the immediate shortcut across thin ice removes the only good return. Use holes to send the player back to the start with the board restored. Allow Undo of the complete failed slide.
 
 ## Add
 
@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 90 seconds on Normal. Swipe, click directions or use arrow keys. A slide continues until stopped.
+**Trial** · 90 seconds on Normal. Swipe, or use the arrow keys on a computer. No direction buttons are drawn. A slide continues until stopped.
 
 **Agreed** · Undo restores the slide, move count and broken ice. Reset restores the current board, including its ice.
 
@@ -42,8 +42,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 |---|---|---|
 | **Trial** | Easy | Fixed walls and obvious stopping places |
 | **Trial** | Normal | One fragile crossing with a reason to save it |
-| **Trial** | Hard | A forced turn and competing return routes |
-| **Trial** | Expert | A portal and fragile corridor whose order matters |
+| **Trial** | Hard | A forced turn and competing return routes, 100 s |
+| **Trial** | Expert | A portal and fragile corridor whose order matters, 100 s |
 
 ## Scoring
 

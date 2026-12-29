@@ -1,3 +1,4 @@
+import { FitText } from "@/components/app/FitText";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import type { FloatingReaction } from "@/lib/duel/chatConstants";
@@ -45,7 +46,7 @@ function Float({ reaction, slot, name }: { reaction: FloatingReaction; slot: num
   return (
     <span ref={self} data-reaction-float={reaction.emoji} className="live-reaction-float" style={style}>
       <ReactionFace code={reaction.emoji} size={26} />
-      <span className="live-reaction-name">{name}</span>
+      <FitText className="live-reaction-name">{name}</FitText>
     </span>
   );
 }

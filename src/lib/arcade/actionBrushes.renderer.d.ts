@@ -11,7 +11,7 @@ type Patch = (
   held?: boolean,
   camera?: number,
 ) => void;
-export const brushes: {
+export declare const brushes: {
   pop(ctx: Context, label: string, x: number, y: number, k: number, opts: { size: number }): void;
   fin: Record<"moon" | "grap" | "rise", Finish>;
   fin4: { roof: Finish };

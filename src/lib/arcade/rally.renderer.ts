@@ -2,6 +2,7 @@ import { reducedMotion } from "./art.renderer";
 import { fxFlash, fxRing, fxSparks, retroFx, retroRunBanked } from "./retroFx.renderer";
 import { rallyEdgeSave } from "./retroMoments";
 import { drawRallyCourt } from "./rallyCourt.renderer";
+import { drawRallyTable } from "./rallyTable.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { arcadeFx, drawFxGlow } from "./arcadeFx.renderer";
 import { rallyFxFor } from "./arcadeFxGames.renderer";
@@ -72,10 +73,12 @@ const HEAT_RED = "#FF3A24";
 
 function draw(ctx: CanvasRenderingContext2D, state: RallyState, size: CanvasSize): void {
   // rallyRev 16 (the Retro redesign): the neon table through its own camera, fitted to the box (rallyCourt.renderer.ts).
+  if (state.atk) return drawRallyTable(ctx, state, size);
   if (state.place) return drawRallyCourt(ctx, state, size);
   retroScreen(ctx, size, rallyWorldW(state), rallyWorldH(state), "stretch", (c) => arcadeFx(c, rallyFxFor(state), state, () => drawWorld(c, state, ctx)));
 }
 function drawReveal(ctx: CanvasRenderingContext2D, state: RallyState, size: CanvasSize): void {
+  if (state.atk) return drawRallyTable(ctx, state, size);
   if (state.place) return drawRallyCourt(ctx, state, size);
   retroScreen(ctx, size, rallyWorldW(state), rallyWorldH(state), "stretch", (c) => arcadeFx(c, rallyFxFor(state), state, () => drawWorld(c, state, ctx, false)));
 }

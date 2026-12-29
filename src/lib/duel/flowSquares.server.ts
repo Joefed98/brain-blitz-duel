@@ -397,12 +397,12 @@ const BRIDGE_TRIES = 48;
  * flowRev 4's deal (PATTERN_DEC14_VARY): the stamped board with its bridges and one-ways, proved. Easy (6 × 6), and any
  * board without its solution (never dealt), stay as they are.
  */
-export function addFlowSquares(puzzle: FlowPuzzleData): FlowPuzzleData {
+export function addFlowSquares(puzzle: FlowPuzzleData, salt = 0, bridgeTries = BRIDGE_TRIES): FlowPuzzleData {
   const grid = flowGrid(puzzle);
   const counts = flowSquareCounts(grid);
   const solution = puzzle.solution;
   if (!counts || !solution || solution.length !== puzzle.pairs.length) return puzzle;
-  const rnd = stream(boardSeed(puzzle));
+  const rnd = stream(boardSeed(puzzle) ^ salt);
   // Every line read from its start dot `a`.
   const base: Lines = {
     pairs: puzzle.pairs.map((p) => ({ ...p })),
@@ -427,7 +427,7 @@ export function addFlowSquares(puzzle: FlowPuzzleData): FlowPuzzleData {
         return flowSquaresProved(made, counts) ? made : null;
       }
       for (const next of bridgeOptions(lines, grid, rnd)) {
-        if (tries >= BRIDGE_TRIES) return null;
+        if (tries >= bridgeTries) return null;
         // A line may not cross itself on a bridge: skip a join that would make one.
         if (next.paths.some((path) => new Set(path).size !== path.length)) continue;
         const made = search(next);

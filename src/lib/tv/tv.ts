@@ -40,6 +40,11 @@ export const TV_FAILS_BEFORE_LINE = 3;
 export const TV_SIGN_IN_WAIT_MS = 3000;
 /** How long after a failed sign-in the TV tries it again (ms): a TV browser that can't sign in is not asked every poll. */
 export const TV_SIGN_IN_RETRY_MS = 60_000;
+/**
+ * A room already on screen whose polls stop being answered (24 Dec 2026): after the same TV_FAILS_BEFORE_LINE the header shows
+ * this in place of LIVE, so old scores never pass for the room's. It goes with the next answer.
+ */
+export const TV_LOST_LINE = "Connection lost, trying again";
 export const TV_CONNECT_LINE = "This screen couldn’t connect. Try a laptop or another browser.";
 /** Where the TV is opened. */
 export const TV_PATH = "/tv";
@@ -85,6 +90,8 @@ export interface TvRoundScore {
   place: number;
   /** The place is shared ("=2"). */
   shared: boolean;
+  /** A race the room ran together: the final time, or how far they got ("11.24 s", "82 m"). */
+  mark?: string;
 }
 
 export interface TvView {
@@ -108,7 +115,9 @@ export interface TvView {
   /** Standings through `standingsThrough` (0: none yet). */
   standings: TvStanding[];
   standingsThrough: number;
-  /** The current round's scores, only once everyone may read them (the final round: from the winner reveal). */
+  /** A position points room: the standings' totals are placing points (absent on a Total score room). */
+  placings?: true;
+  /** The current round's scores, only once everyone may read them (the final round: from the winner reveal, or its results screen in a party room that shows it). */
   roundScores: TvRoundScore[] | null;
   /** The final round's results are held (its results screen, before the winner reveal). */
   finalHeld: boolean;

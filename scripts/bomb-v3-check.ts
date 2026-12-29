@@ -24,11 +24,15 @@ import { BOMB_V3_BANK } from "../src/lib/duel/bombBankV3.server";
 import { BOMB_V2_BANK } from "../src/lib/duel/bombBank.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { BOMB_V2_TIME_MS, BOMB_V3_MAX_RULES, BOMB_V3_MIN_RULES, type BombPuzzleData } from "../src/lib/duel/types";
+import { bombPlan } from "../src/puzzles/bombLook";
 import { BOMB_V3_SEED } from "./bomb-bank";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { pinDealtPuzzleScoreRev } from "../src/lib/duel/puzzleScoreRev";
 
 // Written for the rev-1 puzzle shape: new puzzles here carry puzzleScoreRev 1 (rooms deal rev 2 since 19 Oct 2026, scoring-bands-check).
 pinDealtPuzzleScoreRev(1);
+// 22 Dec 2026: the Attention gameplay build deals Bomb Defusal one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
 
 let failures = 0;
 const fail = (msg: string) => {
@@ -187,6 +191,16 @@ const v2 = { ...BOMB_V2_BANK[0]!, puzzleScoreRev: 1, speedPar: 1 } as BombPuzzle
 const v2plan = v2.sequence!.split(",");
 const v2three = gradeAnswer(v2, [...v2plan.slice(0, 3), v2plan[0]!].join(","), 0);
 if (v2three.score !== 66 || gradeAnswer(v2, v2.sequence!, BOMB_V2_TIME_MS / 2).score !== 150) fail(`stored v2 card graded ${v2three.score}`);
+
+// Reset and Defuse end 16 px up, the app's bottom gap (the whole-app audit's finding 10, 26 Dec 2026: 12 before), on a phone of
+// any height and in the computer's frame, and the case still ends above them.
+for (const [w, h] of [[375, 535], [375, 615], [390, 712], [390, 792], [414, 814], [1000, 800], [1000, 540]] as const)
+  for (let cards = BOMB_V3_MIN_RULES; cards <= BOMB_V3_MAX_RULES; cards++) {
+    const plan = bombPlan(w, h, cards, 5);
+    const gap = plan.h - plan.bar.y - plan.bar.h;
+    if (gap < 16) fail(`${w}x${h}, ${cards} cards: the buttons end ${gap} px up`);
+    if (plan.case.y + plan.case.h > plan.bar.y || plan.case.h < 200) fail(`${w}x${h}, ${cards} cards: the case is ${plan.case.h} px, ending at ${plan.case.y + plan.case.h} of ${plan.bar.y}`);
+  }
 
 console.log(failures ? `FAIL: ${failures} bomb-v3 failure(s)` : "All Bomb Defusal v3 checks passed");
 process.exit(failures ? 1 : 0);

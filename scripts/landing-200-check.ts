@@ -1,5 +1,5 @@
 /**
- * Landing Lights (Dec 2026, landingRev 1): every dealt deal reaches 200 through the server's own path, at every level.
+ * Landing Lights (Dec 2026, landingRev 1; landingRev 2 since 22 Dec 2026): every dealt deal reaches 200 through the server's own path, at every level.
  *
  * Each deal is the room's (generate.server.ts `generatePuzzle` from a room seed at the level: the stored puzzle); its
  * public half (secrets.ts `splitPuzzle`) is what the phone gets. The deal is built with its planner's drag log
@@ -45,7 +45,7 @@ for (const level of LANDING_LEVELS) {
     ok(JSON.stringify(pub.arrivals) === JSON.stringify(stored.arrivals), `${level} ${roomSeed}: the phone gets the whole schedule`);
     const again = generatePuzzle("landing", { bankSeed: roomSeed, ...(level !== "normal" ? { level } : {}) }) as LandingPuzzleData;
     ok(JSON.stringify(again) === JSON.stringify(stored), `${level} ${roomSeed}: the same room seed deals the same round`);
-    const deal = dealLanding(stored.seed, level);
+    const deal = dealLanding(stored.seed, level, LANDING_REV);
     ok(JSON.stringify(deal.arrivals) === JSON.stringify(stored.arrivals), `${level} ${roomSeed}: the planner's deal is the stored schedule`);
     const run = landingPhoneRun(pub, deal.events);
     const g = gradeAnswer(stored as PuzzleData, run.answer, left);
@@ -74,7 +74,7 @@ for (const level of LANDING_LEVELS) {
 // An input out of range is refused (rejectInvalidInputs): the run is flagged and earns nothing.
 {
   const stored = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;
-  const deal = dealLanding(stored.seed, "normal");
+  const deal = dealLanding(stored.seed, "normal", LANDING_REV);
   const bad = deal.events.map((e, i) => (i === 3 ? { ...e, a: 9999 } : e));
   const run = landingPhoneRun(stored, bad);
   const g = gradeAnswer(stored as PuzzleData, run.answer, left);

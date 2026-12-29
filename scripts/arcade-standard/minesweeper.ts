@@ -4,20 +4,24 @@
  * Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live (Normal) stamp is minesRev 3, 16 mines,
  * full speed by 29 s; minesRev 2 (20 mines, 37 s) is the Hard level, proved in minefield-logic-check and
  * logic-1-levels-check.
- * Safe squares 150 (a straight line on the safe squares revealed beyond the opening), No mines hit 20 (the same line,
+ * 22 Dec 2026 (docs/gameplay/games/minesweeper.md): the live (Normal) stamp is minesRev 9, minesRev 3's board on the
+ * accuracy score: the entry's perfect, played and idle runs, spec and help are its own; every minesRev 3 line below stays,
+ * read on minesRev 3's own states (its stored rounds still score that way).
+ * minesRev 3: Safe squares 150 (a straight line on the safe squares revealed beyond the opening), No mines hit 20 (the same line,
  * only while no mine has been hit), Speed 30 (cleared only: full by 29 s on minesRev 3, 0 at the buzzer); −5 a mine hit. Total 200.
  *
  * perfect(): the oracle (the deal's own logic-solver order, scripts/cards-board-oracles.ts) on room seeds 0–39, each
  * replayed through the server's replayMinesweeperRun and split into parts by minesStdParts (what the reveal reads).
  */
-import { minesGeoFor, minesParts, minesSafeFor, minesStdParts, minesweeperGameFor, MINES_CLEAN_MAX, MINES_HIT_COST, MINES_INPUT_TAP, MINES_MODE_FLAG, MINES_REV_NORMAL, MINES_SPEED_MAX, MINES_STD_SPEC_V3, MINES_HIDDEN, type MinesState } from "../../src/lib/arcade/minesweeper";
+import { minesGeoFor, minesParts, minesSafeFor, minesStdParts, minesweeperGameFor, MINES_CLEAN_MAX, MINES_HIT_COST, MINES_INPUT_TAP, MINES_MODE_FLAG, MINES_REV_NORMAL, MINES_REV_NORMAL_ACC, MINES_SPEED_MAX, MINES_STD_SPEC_ACC, MINES_UNCLEARED_MAX, MINES_HIDDEN, type MinesState } from "../../src/lib/arcade/minesweeper";
 
-const REV = MINES_REV_NORMAL;
+const REV = MINES_REV_NORMAL_ACC;
 const MINES_REV_STD = REV;
 const MINES_SAFE = minesSafeFor(REV);
 const MINES_SPEED_FULL_TICKS = minesGeoFor(REV).speedFullTicks;
-const MINES_STD_SPEC = MINES_STD_SPEC_V3;
-const minesweeperGame = minesweeperGameFor(REV);
+const MINES_STD_SPEC = MINES_STD_SPEC_ACC;
+// minesRev 3 states: the older score's straight line and all-or-nothing clean part.
+const minesweeperGame = minesweeperGameFor(MINES_REV_NORMAL);
 import { LIVE_BANDS } from "../../src/lib/arcade/liveBands";
 import { replayMinesweeperRun } from "../../src/lib/duel/minesweeper";
 import { PUZZLE_INSTRUCTIONS } from "../../src/lib/duel/instructions";
@@ -67,6 +71,14 @@ export const entry: StdEntry = {
       ok(clean.clean === Math.floor((MINES_CLEAN_MAX * v) / of), `minesweeper: no mines hit at ${v} of ${of} pays ${Math.floor((MINES_CLEAN_MAX * v) / of)} (${clean.clean})`);
       const hit = minesParts({ ...base, acted: 1, revealed: base.opening + v, hits: 2 });
       ok(hit.clean === 0 && hit.penalty === 2 * MINES_HIT_COST && hit.total === hit.core - 2 * MINES_HIT_COST, `minesweeper: two mines hit cost ${2 * MINES_HIT_COST} and the clean part (${v})`);
+    }
+    // minesRev 9: a clear pays 150 and 20 less 5 a mine hit, nothing else off; an uncleared board never passes 130.
+    const live = minesweeperGameFor(REV).init(SEED);
+    for (const hits of [0, 1, 3, 4, 9]) {
+      const p = minesParts({ ...live, acted: 1, revealed: MINES_SAFE, clearedTick: 60, hits });
+      ok(p.core === 150 && p.clean === Math.max(0, MINES_CLEAN_MAX - MINES_HIT_COST * hits) && p.speed === MINES_SPEED_MAX && p.penalty === 0, `minesweeper: a clear with ${hits} mines hit loses only accuracy (${p.total})`);
+      const open = minesParts({ ...live, acted: 1, revealed: MINES_SAFE - 1, hits, early: (of - 1) * minesweeperGame.runTicks });
+      ok(open.clean === 0 && open.speed === 0 && open.core <= MINES_UNCLEARED_MAX && open.total === open.core - MINES_HIT_COST * hits, `minesweeper: uncleared with ${hits} mines hit stays under ${MINES_UNCLEARED_MAX} (${open.total})`);
     }
     // Speed only on a cleared board: full by the full-by time, 0 at the buzzer, a straight line between.
     const cleared = (tick: number) => minesParts({ ...base, acted: 1, revealed: MINES_SAFE, clearedTick: tick }).speed;

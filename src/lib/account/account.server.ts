@@ -28,7 +28,7 @@ import {
 import { PLAYER_COLOUR_COUNT } from "@/lib/duel/playerLook";
 import { checkUsernameRules, refusalWithSuggestions, type RefusalReason } from "@/lib/names/names.server";
 
-import { ageBand, isUnder18, parseDateOfBirth, UNDER_13_MESSAGE } from "./age";
+import { ageBand, isUnder18, oldEnough, parseDateOfBirth, UNDER_AGE_MESSAGE } from "./age";
 import { countryCode } from "./country";
 import { renameAllowance, renameWaitMessage, type RenameAllowance } from "./usernameRules";
 
@@ -41,6 +41,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export type AccountRefusalReason =
   | RefusalReason
+  /** Under 18 since 27 Dec 2026 (under 13 before); the id is the one the screens have always been sent. */
   | "under13"
   | "date"
   | "colour"
@@ -141,13 +142,13 @@ export async function accountStatus(client: Db, userId: string, nowMs: number): 
   return { kind: "guest", userId };
 }
 
-/** A date of birth's verdict: the parsed date, or a refusal (under 13 is recorded, with no date and no age). */
+/** A date of birth's verdict: the parsed date, or a refusal (under 18; under 13 is recorded, with no date and no age). */
 function checkDateOfBirth(raw: unknown, userId: string, nowMs: number): { dateOfBirth: string } | AccountRefusal {
   const dateOfBirth = parseDateOfBirth(raw, nowMs);
   if (!dateOfBirth) return refuse("date", "Enter your date of birth.");
-  if (ageBand(dateOfBirth, nowMs) === "under13") {
-    recordEvents({ event: "under_thirteen_refused", playerId: userId });
-    return refuse("under13", UNDER_13_MESSAGE);
+  if (!oldEnough(dateOfBirth, nowMs)) {
+    if (ageBand(dateOfBirth, nowMs) === "under13") recordEvents({ event: "under_thirteen_refused", playerId: userId });
+    return refuse("under13", UNDER_AGE_MESSAGE);
   }
   return { dateOfBirth };
 }
@@ -174,8 +175,8 @@ export async function checkUsername(
 }
 
 /**
- * The sign-up's first step, before any email is sent: the method is on, the date of birth is 13 or over (an
- * under-13 is refused here, with nothing stored), and the username (when given) is allowed and free.
+ * The sign-up's first step, before any email is sent: the method is on, the date of birth is 18 or over (anyone younger
+ * is refused here, with nothing stored), and the username (when given) is allowed and free.
  */
 export async function startSignUp(
   client: Db,
@@ -198,7 +199,8 @@ export async function startSignUp(
 
 /**
  * Completes sign-up on a confirmed (no longer anonymous) auth user: the profile is created with the username, colour,
- * date of birth and country. Under 13: refused, nothing stored. Idempotent: a second call returns the account.
+ * date of birth and country. Under 18: refused, nothing stored. Idempotent: a second call returns the account, whatever the
+ * age on it (an account made at 13 to 17 before the beta was 18 and over is not touched here).
  */
 export async function completeSignUp(
   client: Db,
@@ -404,6 +406,7 @@ export type EmailCodeOutcome =
   | { ok: false; reason: "existing-account" | "no-account" | "rate-limited" | "invalid" | "expired" | "bad-code" | "off" | "error"; message: string };
 
 const TOO_MANY = "Too many tries. Wait a few minutes and try again.";
+const MAIL_DAY_SPENT = "We can’t send any more emails today. Try again tomorrow.";
 
 /**
  * Sends a sign-in email (`kind` "sign-in": an existing account only; "no-account" tells the screens it's a new player)
@@ -425,8 +428,11 @@ export async function requestEmailCode(
   const { EMAIL_CODE_LIMIT, IP_ACCOUNT_EMAIL_LIMIT, withinEmailRateLimit, withinIpRateLimit } = await import(
     "@/lib/duel/rateLimit.server"
   );
+  const { withinMailDay } = await import("@/lib/duel/rateLimit.server");
   if (!(await withinIpRateLimit(IP_ACCOUNT_EMAIL_LIMIT, client))) return { ok: false, reason: "rate-limited", message: TOO_MANY };
   if (!(await withinEmailRateLimit(client, email, EMAIL_CODE_LIMIT))) return { ok: false, reason: "rate-limited", message: TOO_MANY };
+  // The day's ceilings, for the whole app and this network (26 Dec 2026).
+  if (!(await withinMailDay(client))) return { ok: false, reason: "rate-limited", message: MAIL_DAY_SPENT };
   const { AUTH_REDIRECT_URL, authOutcome } = await import("./auth");
   const { sendEmailChangeCode, sendSignInCode } = await import("@/lib/data/authEmail.server");
   if (kind === "sign-up") {

@@ -2,8 +2,8 @@
 
 > **31 Oct 2026:** the layout described here is superseded by the computer layout (`docs/desktop-layout.md`): the
 > desktop layout now starts at 1024 px wide (a mouse or trackpad still required), with a left rail, page columns,
-> a room panel and each game's desktop mode. The control map below still holds (only Cue Ball is drawn rotated, and
-> it has no direction keys).
+> a room panel and each game's desktop mode. The control map below still holds (no game is drawn rotated by itself since
+> 27 Dec 2026, when Cue Ball's flat table was stood upright).
 
 Joulz now works in PC and laptop browsers with a mouse, trackpad and keyboard. **Phones and tablets
 are unchanged.** All of this is presentation and input only: no version stamps, no sim, scoring or
@@ -158,7 +158,7 @@ reason given. "Practice" marks games retired to practice.
 
 | Game (id) | Mouse | Keys |
 | --- | --- | --- |
-| Ballpark (`numline`) | Drag or click the line; Place | ← → / A D move the marker 1 % of the line (Shift: 0.1 %); the first press centres it; Enter = Place |
+| Ballpark (`numline`) | Drag or click the line; Place | ← → / A D move the marker 1 % of the line (Shift: 0.1 %); the first press centres it; Enter = Place; 1–4 pick a mark’s name (ballparkRev 3) |
 | Brimful (`measure`) | Click jugs; Fill/Empty; Reset | 1–9 pick jug n; F = Fill, E = Empty; R = Reset |
 | Checkout (`checkout`) | Click wedges and ring buttons; Undo; Throw | Z or Backspace = Undo; Enter = Throw (wedges and rings by mouse) |
 | Counterweight (`balance`) | Click a weight, then a notch | ← → ↑ ↓ / WASD move between the weights and the notches; Space picks, Space places |
@@ -202,7 +202,7 @@ reason given. "Practice" marks games retired to practice.
 | Skid (`iceslide`) | Drag-flick, or the arrow pad | ← → ↑ ↓ / WASD the pad's arrows; Z or Backspace = Undo; R = Reset |
 | Tessellate (`blockparty`) | Drag pieces; click rotates; double-click flips | ← → ↑ ↓ / WASD move between the tray's pieces and the board's squares; Space turns (twice quickly: flips); hold Space and move to carry a piece, let go to drop it; Z undo, R reset |
 | Topsy-Turvy (`gravity`) | The arrow pad | ← → ↑ ↓ / WASD the pad's arrows; Z or Backspace = Undo; R = Reset |
-| Turntable (`rings`) | Click a ring; ↺ ↻ | ↑ ↓ / W S select a ring; ← → / A D turn it |
+| Turntable (`rings`) | Click a ring; ↺ ↻ (hold to look, let go to turn) | 1–6 or ↑ ↓ / W S select a ring; hold ← → / A D to look, let go to turn it |
 
 ### Logic
 
@@ -234,7 +234,7 @@ big score (this run's own running score, the sim's, read through `src/lib/rated/
 timer, the best and stars, and "This run" (the board's DOM status pills, where it has them). Right (`[data-arena-panel]`,
 320 px): the goal, the next challenges (practice) and the controls as key chips with the Keyboard / Mouse choice. Navy
 cards (`.cab-card`) with one edge in the game's arcade group colour (`--cab-edge`; cyan for the engine games). Sideways
-tablets, rooms (the room panel is the right panel there) and Cue Ball's turned table keep the one panel, and so does
+tablets, rooms (the room panel is the right panel there) and a turned board keep the one panel, and so does
 any window where the left panel would draw the world smaller than the single panel does (`cabinetFits`, Joe 22 Nov
 2026: the Cabinet never draws a game smaller than before; read before paint and on every resize). Nothing here
 reaches a sim, an input or a score.
@@ -318,7 +318,7 @@ for a foot band).
 |---|---|---|---|
 | Meteor | 20 | | a star's pop (23.9); the board from 44 |
 | Breaker | 28 | | the ball's glow and a brick's burst (31.1) |
-| Pinball | 20 | | a bumper's glow (23.1) |
+| Pinball | none since `pinRev 12` (was 20) | | the taller table's arch starts at 10 |
 | Gemstone | | 88 | the PAR SMASHED! banner (91.7 from the foot); its goals panel goes to the side panel |
 | Tilt | 75 | 175 | a marble's success burst (78.6); the table under the disc (190.2 from the foot) |
 | Mahjong | 39 | | a matched pair's lift (42.3) |

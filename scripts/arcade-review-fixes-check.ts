@@ -31,7 +31,6 @@ import { pyDeadEndLines } from "../src/lib/arcade/cards/pyramid.renderer";
 import { tpStuckLines } from "../src/lib/arcade/cards/tripeaks.renderer";
 import { bubMineBlastCells } from "../src/lib/arcade/bubble.renderer";
 import { bubCellX, bubCellY, bubMineNearest, BUB_COLS, BUB_V11_MINE_POPS } from "../src/lib/arcade/bubble";
-import { hoverGoldHudText } from "../src/lib/arcade/hover.renderer";
 import { swingGameFor, SWING_V17_PAR_STRETCHES } from "../src/lib/arcade/swing";
 import { SWING_SLIDE_DEAL } from "../src/lib/duel/swingSlideDeal.server";
 import { replayPyramidRun } from "../src/lib/duel/cards";
@@ -191,11 +190,12 @@ check(tpStuckLines({ ended: 3 })?.join(" ") === "NO PLAYS LEFT" && tpStuckLines(
 /* Pinball */
 {
   const how = PUZZLE_INSTRUCTIONS.pinball.how.map((l) => l.detail).join(" ");
-  check(!/tap to plunge/.test(how) && /any press/.test(how), "Pinball: the help says any press launches the ball, not a tap");
+  check(!/tap to plunge/.test(how) && /pull down and let go/.test(how), "Pinball: the help says a pull let go launches the ball, not a tap");
 }
 
 /* Hover */
-check(hoverGoldHudText({ stars: 4, totalStars: 10 }) === "GOLD STARS 4/10" && /text: hoverGoldHudText\(state\)/.test(read("src/lib/arcade/hover.renderer.ts")), "Hover: the HUD names the gold stars it counts");
+// Changed 24 Dec 2026 (Joe's standing rule): the signed Retro HUD writes the count in its right column, "GOLD" over "4/10" (hoverRev 16 has no stars and no row).
+check(/if\(state\.totalStars\) right\.push\(\["GOLD", \(state\.stars \?\? 0\)\+"\/"\+state\.totalStars, STAR_GOLD\]\)/.test(read("src/lib/arcade/hover.renderer.ts")), "Hover: the HUD names the gold stars it counts");
 
 /* Grappler */
 {
@@ -229,7 +229,7 @@ check(!/W\/S the power/.test(read("src/puzzles/minigolf.tsx")), "Crazy Golf: the
     // Normal play (14 is dealt only at the levels), so its list is 13 and 15, and 12 and 14 stay stopped; Rally's rallyRev 15
     // and Tempo's beatRev 14 keep the play of the two stamps before (each played the one before it exactly at Normal), so
     // theirs are the dealt stamp and the two before.
-    const want = game === "blockfall" ? [2, rev] : game === "cross" ? [13, rev] : game === "rally" ? [rev] : game === "beat" ? [(rev ?? 0) - 2, (rev ?? 0) - 1, rev] : [(rev ?? 0) - 1, rev]; // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15): Rally's rallyRev 16 (a bigger ball, every return placed) accepts only its own demos
+    const want = game === "blockfall" || game === "skyline" /* Changed under Joe's rule of 24 Dec 2026 (blockfallRev 6 and skylineRev 15 have their own rules; were [2, rev] and [rev - 1, rev]) */ || game === "cross" || game === "wavefront" || game === "burst" || game === "rally" || game === "beat" ? [rev] : /* The gameplay build, 22 Dec 2026: crossRev 18, wavRev 19 and burstRev 18 have their own rules (were [13, rev] for cross, [rev - 1, rev] for the other two) */ /* beatRev 16 too (was [rev - 2, rev - 1, rev] for beat) */ [(rev ?? 0) - 1, rev]; // Changed with Joe's approval, 18 Dec 2026 (the Rally and Tempo redesign: rallyRev 16, beatRev 15): Rally's rallyRev 16 (a bigger ball, every return placed) accepts only its own demos
     check(pair.length === want.length && want.every((r, i) => pair[i] === r), `${game}: the accepted stamps are exactly ${want.join(" and ")} (${pair})`);
     check(!demoRevAccepted(game, game === "blockfall" ? 3 : game === "cross" ? 14 : game === "rally" ? (rev ?? 0) - 1 : game === "beat" ? (rev ?? 0) - 3 : (rev ?? 0) - 2) && !demoRevAccepted(game, game === "blockfall" ? 1 : game === "cross" ? 12 : undefined) && !demoRevAccepted(game, undefined) && !demoRevAccepted(game, (rev ?? 0) + 1), `${game}: an older (or unstamped) demo stays stopped`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   }

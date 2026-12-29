@@ -169,14 +169,19 @@ export function namesText(names: readonly string[]): string {
 }
 
 /** An abort (someone left before the first game's intro): the notice before the search starts again. */
-export function abortLine(leaverNames: readonly string[], youLeft: boolean): string {
+export function abortLine(leaverNames: readonly string[], youLeft: boolean | "dropped"): string {
+  // Never pressed Leave: their connection went (Joe, 27 Dec 2026).
+  if (youLeft === "dropped") return "Match cancelled: your connection was gone too long. No rating change.";
+  // Both phones dropped out (Joe, 26 Dec 2026): nobody left, nobody is named.
+  if (!youLeft && leaverNames.length === 0) return "Match cancelled: you both lost connection. No result, and no rating change.";
   return youLeft
     ? "Match cancelled: you left before it started. No rating change."
     : `Match cancelled: ${namesText(leaverNames)} left before it started. No rating change.`;
 }
 
-/** A forfeit: the line on the result, for the player who stayed or the one who left. */
-export function forfeitLine(leaverNames: readonly string[], youLeft: boolean): string {
+/** A forfeit: the line on the result, for the player who stayed, the one who left or the one whose connection went (Joe, 27 Dec 2026). */
+export function forfeitLine(leaverNames: readonly string[], youLeft: boolean, youDropped = false): string {
+  if (youLeft && youDropped) return "Your connection was gone too long. It counts as a loss.";
   return youLeft ? "You left the match. It counts as a loss." : `${namesText(leaverNames)} left the match. You win.`;
 }
 
@@ -222,4 +227,8 @@ export function graceLine(secondsLeft: number): string {
 export const FROZEN_LINES = {
   under_review: "This match is under review, so ratings didn’t change.",
   same_opponent_today: "Ratings don’t change from your 4th match against the same player in a day.",
+  not_rated: "This match couldn’t be rated, so ratings didn’t change.",
 } as const;
+
+/** Under the same-opponent line, on a match that paid nothing (Joe, 26 Dec 2026: no Joules from the 4th either). */
+export const REPEAT_NO_JOULES = "Those matches earn no Joules either.";

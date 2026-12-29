@@ -20,7 +20,8 @@ import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   stormCheckpoint, stormClampTarget, stormClear, stormDodged, stormGameFor, stormLive, stormMove, stormWindowFrom, STORM_DODGE_TICKS,
   STORM_CELL_R, STORM_CHECKPOINT_INTERVAL, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_F_DONE, STORM_F_SPENT, STORM_F_TOUCH, STORM_INPUT_TARGET,
-  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat,
+  STORM_SPARK_R, STORM_TOP, STORM_W, STORM_H, STORM_BOLT, STORM_CLOSE, STORM_LANES, STORM_LANE_COUNT, STORM_SWEEP, STORM_WALL, stormLaneBand, type StormState, type StormThreat, STORM_REV, STORM_REV_SURVIVAL, STORM_REV_THREE,
+  STORM_THREE_CELLS, STORM_THREE_STORMS, STORM_THREE_TICKS, type StormRev,
 } from "../src/lib/arcade/storm";
 import { encodeStormRun, replayStormRun } from "../src/lib/duel/storm";
 import type { Level } from "../src/lib/levels/levels";
@@ -34,6 +35,8 @@ export interface PlanOpts {
   grazes: boolean;
   /** Seek gold cells. */
   cells: boolean;
+  /** stormRev 3's players: which gold cells they have noticed at `tick` (absent: every cell, ahead of time). */
+  seesCell?: (index: number, tick: number) => boolean;
   /** Clearance (px) the planner treats as a touch. */
   safe: number;
   /** Fan directions and radii. */
@@ -70,9 +73,27 @@ interface Rolled {
   touch: boolean;
 }
 
+/** The threats a decision's rollouts can meet (known to the player, dangerous within the horizon), worked out once a state. */
+let nearFor: StormState | null = null;
+let nearOpts: PlanOpts | null = null;
+let nearList: number[] = [];
+function nearThreats(s: StormState, o: PlanOpts): readonly number[] {
+  if (nearFor === s && nearOpts === o) return nearList;
+  nearFor = s;
+  nearOpts = o;
+  nearList = [];
+  for (let i = stormWindowFrom(s.plan, s.tick + 1); i < s.plan.threats.length; i++) {
+    const th = s.plan.threats[i]!;
+    if (th.t0 > s.tick + o.horizon) break;
+    if (th.end > s.tick && th.go <= s.tick + o.horizon && o.sees(th, i, s.tick)) nearList.push(i);
+  }
+  return nearList;
+}
+
 /** Rolls the spark toward (tx, ty) for the horizon and values the outcome. */
-function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: number; y: number; ticks: number }): Rolled {
+function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: number; y: number; ticks: number }, leg2?: { x: number; y: number; ticks: number }): Rolled {
   const plan = s.plan;
+  const near = nearThreats(s, o);
   let px = s.px;
   let py = s.py;
   const T = tx * 256;
@@ -90,7 +111,7 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
   const rolled: number[] = [];
   for (let k = 1; k <= o.horizon; k++) {
     const tick = s.tick + k;
-    const m = leg && k <= leg.ticks ? stormMove(px, py, leg.x * 256, leg.y * 256, s.lv.speed) : stormMove(px, py, T, Ty, s.lv.speed);
+    const m = leg && k <= leg.ticks ? stormMove(px, py, leg.x * 256, leg.y * 256, s.lv.speed) : leg2 && k <= leg2.ticks ? stormMove(px, py, leg2.x * 256, leg2.y * 256, s.lv.speed) : stormMove(px, py, T, Ty, s.lv.speed);
     px = m.x;
     py = m.y;
     rolled.push(px, py);
@@ -98,10 +119,9 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
     const fromTrail = back <= s.tick;
     const ox = fromTrail ? s.trail[(back % STORM_DODGE_TICKS) * 2]! : rolled[(back - s.tick - 1) * 2]!;
     const oy = fromTrail ? s.trail[(back % STORM_DODGE_TICKS) * 2 + 1]! : rolled[(back - s.tick - 1) * 2 + 1]!;
-    for (let i = stormWindowFrom(plan, tick); i < plan.threats.length; i++) {
+    for (const i of near) {
       const th = plan.threats[i]!;
-      if (th.t0 > tick) break;
-      if (!stormLive(th, tick) || !o.sees(th, i, s.tick)) continue;
+      if (!stormLive(th, tick)) continue;
       let f = local.get(i) ?? s.tf[i]!;
       if (f & STORM_F_SPENT) continue;
       const c = stormClear(th, tick, px, py);
@@ -117,7 +137,7 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
       const reach = (STORM_CELL_R + STORM_SPARK_R - 1) * 256;
       for (let c = 0; c < plan.cells.length; c++) {
         const cell = plan.cells[c]!;
-        if (tick < cell.t0 || tick > cell.end || got & (1 << c)) continue;
+        if (tick < cell.t0 || tick > cell.end || got & (1 << c) || (o.seesCell && !o.seesCell(c, s.tick))) continue;
         const dx = px - cell.x;
         const dy = py - cell.y;
         if (dx * dx + dy * dy < reach * reach) {
@@ -132,7 +152,7 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
   if (wantClose) value += Math.min(closes, CLOSE_NEED - s.closes) * 3e8;
   if (o.cells) {
     // Head for the next gold cell (alive or the next to appear) when none was reached.
-    const next = nextCell(s, got, s.tick + o.horizon);
+    const next = nextCell(s, got, s.tick + o.horizon, o);
     if (next) {
       const dx = px - next.x;
       const dy = py - next.y;
@@ -146,12 +166,12 @@ function rollout(s: StormState, tx: number, ty: number, o: PlanOpts, leg?: { x: 
   return { value, touch: false };
 }
 
-function nextCell(s: StormState, got: number, by: number): { x: number; y: number; live: boolean } | null {
+function nextCell(s: StormState, got: number, by: number, o: PlanOpts): { x: number; y: number; live: boolean } | null {
   let best: { x: number; y: number; live: boolean } | null = null;
   let bestT = Infinity;
   for (let c = 0; c < s.plan.cells.length; c++) {
     const cell = s.plan.cells[c]!;
-    if (got & (1 << c) || cell.end < s.tick + 1) continue;
+    if (got & (1 << c) || cell.end < s.tick + 1 || (o.seesCell && !o.seesCell(c, s.tick))) continue;
     if (cell.t0 < bestT && cell.t0 <= by + 240) {
       bestT = cell.t0;
       best = { x: cell.x, y: cell.y, live: cell.t0 <= by };
@@ -160,15 +180,39 @@ function nextCell(s: StormState, got: number, by: number): { x: number; y: numbe
   return best;
 }
 
+/** A stop that takes gold: where, how near counts, when it can and how many ticks away it is. */
+interface Grab {
+  x: number;
+  y: number;
+  near: number;
+  t0: number;
+  end: number;
+  ticks: number;
+}
+
 /** The best target (whole px) for the state, or null to keep the current one. */
 export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: number; touch: boolean } {
   const cands: [number, number][] = [[s.tx, s.ty], [s.px >> 8, s.py >> 8]];
   for (const [ux, uy] of fan(o.dirs)) for (const r of o.radii) cands.push([(s.px >> 8) + Math.round((ux * r) / 1000), (s.py >> 8) + Math.round((uy * r) / 1000)]);
+  /** stormRev 3's strike cells: go in for the cell, then out again before the strike (a first leg to it, then a way out). */
+  const grabs: Grab[] = [];
+  const reachable: { x: number; y: number; t0: number; end: number }[] = [];
   if (o.cells) {
     for (let c = 0; c < s.plan.cells.length; c++) {
       const cell = s.plan.cells[c]!;
-      if (s.got & (1 << c) || cell.end <= s.tick || cell.t0 > s.tick + o.horizon) continue;
+      if (s.got & (1 << c) || cell.end <= s.tick || cell.t0 > s.tick + o.horizon || (o.seesCell && !o.seesCell(c, s.tick))) continue;
       cands.push([cell.x >> 8, cell.y >> 8]);
+      if (s.rev !== STORM_REV_THREE) continue;
+      const at = { x: cell.x >> 8, y: cell.y >> 8, t0: cell.t0, end: cell.end };
+      // Between a pair's two cells one stop takes both.
+      for (const o2 of reachable) if (Math.hypot(o2.x - at.x, o2.y - at.y) < 2 * (STORM_CELL_R + STORM_SPARK_R - 1)) grabs.push({ x: (o2.x + at.x) >> 1, y: (o2.y + at.y) >> 1, t0: Math.max(o2.t0, at.t0), end: Math.min(o2.end, at.end), near: 0, ticks: 0 });
+      reachable.push(at);
+      grabs.push({ ...at, near: STORM_CELL_R + STORM_SPARK_R - 2, ticks: 0 });
+    }
+    for (let i = grabs.length - 1; i >= 0; i--) {
+      const g = grabs[i]!;
+      g.ticks = Math.max(1, Math.ceil((Math.hypot(g.x - s.px / 256, g.y - s.py / 256) - g.near) / s.lv.speed), g.t0 - s.tick);
+      if (s.tick + g.ticks > g.end || g.ticks >= o.horizon) grabs.splice(i, 1);
     }
   }
   /** Last-moment dodges: hold a point in the strike's way (`l`, for `ticks`), then step just out of it (`g`). */
@@ -210,6 +254,7 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
       }
     }
   }
+  const plain = cands.length;
   {
     // The big threats' safe places: each safe lane (its middle, and just inside its edges for a close call), a closing
     // ring's pocket, a sweep's or wall's gap.
@@ -268,6 +313,34 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
       touch = r.touch;
     }
   }
+  for (const g of grabs) {
+    const l = stormClampTarget(g.x, g.y);
+    const leave = cands.slice(plain);
+    const outs: [number, number][] = [...leave];
+    for (const [ux, uy] of fan(Math.min(8, o.dirs))) for (const r of [60, 130, 220]) outs.push([l.x + Math.round((ux * r) / 1000), l.y + Math.round((uy * r) / 1000)]);
+    const leg = { x: l.x, y: l.y, ticks: g.ticks };
+    const tryOut = (x: number, y: number, leg2?: { x: number; y: number; ticks: number }) => {
+      const t = stormClampTarget(x, y);
+      const r = rollout(s, t.x, t.y, o, leg, leg2);
+      if (r.value > bestV) {
+        bestV = r.value;
+        dodgeBest = l;
+        touch = r.touch;
+      }
+    };
+    for (const [x, y] of outs) tryOut(x, y);
+    // Two places at once: this one, the other, then out.
+    for (const h of grabs) {
+      const far = Math.hypot(h.x - g.x, h.y - g.y);
+      if (far < 60) continue;
+      const ticks = Math.max(g.ticks + Math.max(1, Math.ceil((far - h.near + 2) / s.lv.speed)), h.t0 - s.tick);
+      if (s.tick + ticks > h.end || ticks >= o.horizon) continue;
+      const leg2 = { x: h.x, y: h.y, ticks };
+      tryOut(h.x, h.y, leg2);
+      for (const [x, y] of leave) tryOut(x, y, leg2);
+      for (const [ux, uy] of fan(6)) for (const r of [90, 200]) tryOut(h.x + Math.round((ux * r) / 1000), h.y + Math.round((uy * r) / 1000), leg2);
+    }
+  }
   if (dodgeBest) return { x: dodgeBest.x, y: dodgeBest.y, touch };
   if (touch) {
     // Every straight line touches something: try a dog-leg (a short first leg, then a second target).
@@ -295,8 +368,8 @@ export function stormPlanTarget(s: StormState, o: PlanOpts): { x: number; y: num
 }
 
 /** The oracle's run: its event log (what a phone sends) and the final state. */
-export function stormOracleEvents(seed: number, level?: Level | null, opts: PlanOpts = ORACLE_OPTS, every = 2): { events: ArcadeInputEvent[]; state: StormState } {
-  const game = stormGameFor(level);
+export function stormOracleEvents(seed: number, level?: Level | null, opts: PlanOpts = ORACLE_OPTS, every = 2, rev: StormRev = STORM_REV): { events: ArcadeInputEvent[]; state: StormState } {
+  const game = stormGameFor(level, rev);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   let sent = `${s.tx},${s.ty}`;
@@ -317,8 +390,8 @@ export function stormOracleEvents(seed: number, level?: Level | null, opts: Plan
 }
 
 /** A log played on the phone's own sim and encoded as the phone sends it (checkpoints included), then the server's replay. */
-export function stormEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null) {
-  const game = stormGameFor(level);
+export function stormEncodeAndReplay(seed: number, events: ArcadeInputEvent[], level?: Level | null, rev: StormRev = STORM_REV) {
+  const game = stormGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s = game.init(seed);
   const checkpoints = [];
@@ -327,23 +400,95 @@ export function stormEncodeAndReplay(seed: number, events: ArcadeInputEvent[], l
     if (s.tick % STORM_CHECKPOINT_INTERVAL === 0) checkpoints.push(stormCheckpoint(s));
   }
   const raw = encodeStormRun({ seed, claimedScore: game.score(s), events, endTick: s.tick, checkpoints });
-  return { raw, live: s, result: replayStormRun(seed, raw, level) };
+  return { raw, live: s, result: replayStormRun(seed, raw, level, undefined, rev) };
 }
 
-/** The oracle's log as the phone encodes it and its server replay. */
-export function stormOracleRun(seed: number, level?: Level | null) {
-  const { events } = stormOracleEvents(seed, level);
-  return { events, ...stormEncodeAndReplay(seed, events, level) };
+/** stormRev 3's plans, quickest first: each storm is played by the first that takes it untouched with all its gold. */
+export const THREE_PLANS: readonly (readonly [PlanOpts, number])[] = [
+  [{ ...ORACLE_OPTS, grazes: false, horizon: 48, dirs: 8, radii: [24, 60, 120, 200] }, 4],
+  [{ ...ORACLE_OPTS, grazes: false }, 2],
+  [{ ...ORACLE_OPTS, grazes: false, horizon: 70, dirs: 16, radii: [14, 30, 52, 80, 120, 170, 240] }, 2],
+  [{ ...ORACLE_OPTS, grazes: false, horizon: 84, dirs: 12, radii: [10, 24, 50, 90, 150, 230, 320] }, 3],
+];
+
+/**
+ * stormRev 3's proof run: the three storms one after another, each from where the last one left the spark. A storm no plan
+ * takes cleanly keeps its best (fewest hits, then most gold), and the run falls short of 200.
+ */
+export function stormThreeEvents(seed: number, level?: Level | null): { events: ArcadeInputEvent[]; state: StormState } {
+  const game = stormGameFor(level, STORM_REV_THREE);
+  const need = STORM_THREE_CELLS / STORM_THREE_STORMS;
+  let s = game.init(seed);
+  const events: ArcadeInputEvent[] = [];
+  for (let storm = 0; storm < STORM_THREE_STORMS; storm++) {
+    let best: { events: ArcadeInputEvent[]; state: StormState; worth: number } | null = null;
+    for (const [opts, every] of THREE_PLANS) {
+      let n = s;
+      const mine: ArcadeInputEvent[] = [];
+      let sent = `${n.tx},${n.ty}`;
+      while (!game.isOver(n) && n.tick < (storm + 1) * STORM_THREE_TICKS && n.hits === s.hits) {
+        const t = n.tick + 1;
+        let ev: ArcadeInputEvent | null = null;
+        if (n.tick % every === 0) {
+          const p = stormPlanTarget(n, opts);
+          const key = `${p.x},${p.y}`;
+          if (key !== sent) {
+            sent = key;
+            ev = recordInput(mine, { t, k: STORM_INPUT_TARGET, a: p.x, b: p.y, c: 0, d: 0 }, game.inputRanges);
+          }
+        }
+        n = game.step(n, ev);
+      }
+      const gold = n.cells - s.cells;
+      const clean = n.hits === s.hits;
+      const worth = (clean ? 1000 : 0) + gold;
+      if (!best || worth > best.worth) best = { events: mine, state: n, worth };
+      if (clean && gold >= need) break;
+    }
+    if (best!.worth < 1000 + need) return { events: [...events, ...best!.events], state: best!.state };
+    events.push(...best!.events);
+    s = best!.state;
+  }
+  return { events, state: s };
+}
+
+/** stormRev 3's proof of a deal: the run above as the phone encodes it and its server replay. */
+export function stormThreeRun(seed: number, level?: Level | null) {
+  const { events } = stormThreeEvents(seed, level);
+  return { events, ...stormEncodeAndReplay(seed, events, level, STORM_REV_THREE) };
+}
+
+/** The oracle's log as the phone encodes it and its server replay. stormRev 2 pays nothing for a close call, so there it seeks none. */
+export function stormOracleRun(seed: number, level?: Level | null, rev: StormRev = STORM_REV) {
+  const { events } = stormOracleEvents(seed, level, rev === STORM_REV ? ORACLE_OPTS : { ...ORACLE_OPTS, grazes: false }, 2, rev);
+  return { events, ...stormEncodeAndReplay(seed, events, level, rev) };
+}
+
+/** A quicker plan (a coarser fan, a decision every 4 ticks); where it falls short of 200 the full oracle plays the deal. */
+const QUICK_OPTS: PlanOpts = { ...ORACLE_OPTS, grazes: false, horizon: 48, dirs: 8, radii: [24, 60, 120, 200] };
+
+/** stormRev 2's proof of a deal: a log that the server replay scores, 200 on every dealt seed. */
+export function stormProveV2(seed: number, level: Level) {
+  // Last, the very plan that proved the seed for stormRev 1: the storm is the same, so that run is too.
+  const plans: [PlanOpts, number][] = [[QUICK_OPTS, 4], [{ ...ORACLE_OPTS, grazes: false }, 2], [ORACLE_OPTS, 2]];
+  let r = stormEncodeAndReplay(seed, [], level, STORM_REV_SURVIVAL).result;
+  for (const [opts, every] of plans) {
+    r = stormEncodeAndReplay(seed, stormOracleEvents(seed, level, opts, every, STORM_REV_SURVIVAL).events, level, STORM_REV_SURVIVAL).result;
+    if (r.score === 200 && !r.flagged) return r;
+  }
+  return r;
 }
 
 if (import.meta.main) {
   const level = (process.argv.find((a) => a.startsWith("--level="))?.slice(8) ?? "normal") as Level;
   const seeds = process.argv.slice(2).filter((a) => !a.startsWith("--")).map(Number);
+  /** --rev=1 for the first rules; today's by default. */
+  const REV: StormRev = process.argv.includes("--rev=1") ? STORM_REV : STORM_REV_SURVIVAL;
   let full = 0;
   const list = seeds.length ? seeds : [1, 2, 3, 4, 5, 6, 7, 8];
   for (const seed of list) {
     const t0 = Date.now();
-    const { result: r } = stormOracleRun(seed, level);
+    const { result: r } = stormOracleRun(seed, level, REV);
     if (r.score === 200 && !r.flagged) full++;
     console.log(`${level} seed ${seed}: ${r.score} · survived ${r.survived}, hits ${r.hits}, cells ${r.cells}/${r.cellsDealt}, closes ${r.closes}, flagged ${r.flagged} (${Date.now() - t0} ms)`);
   }

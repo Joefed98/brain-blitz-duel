@@ -20,6 +20,8 @@
  *
  *   bun scripts/cross-ladder-check.ts
  */
+import { CROSS_REV_TIMETABLE } from "../src/lib/arcade/crossCargo";
+import { CROSS_CARGO_LEVELS } from "../src/lib/arcade/crossCargoTuning";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -91,7 +93,8 @@ section("2. The stamp");
   const was = pinPreRetro(true);
   ok(deal("hard", 11).crossRev === CROSS_REV_KEEP && deal(null, 11).crossRev === CROSS_REV_KEEP, "preRetro pinned: every level deals crossRev 12");
   pinPreRetro(was);
-  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2, "LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+  // Changed 25 Dec 2026 (Joe's standing rule): rooms deal crossRev 18 (the cargo run, 22 Dec 2026); before: LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2. Changed 27 Dec 2026 (the same): crossRev 19, the timetable; before: CROSS_REV_CARGO.
+  ok(LIVE_BANDS.cross.rev === CROSS_REV_TIMETABLE, "LIVE_BANDS names crossRev 19, the timetable"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
   for (const level of CROSS_DEAL_LEVELS) {
     ok(CROSS_LEVEL_DEALS[level].length >= 60, `${level}: ${CROSS_LEVEL_DEALS[level].length} proved seeds (at least 60)`);
     const list = CROSS_LEVEL_DEALS[level];
@@ -103,7 +106,8 @@ section("3. The levels as dealt");
 {
   for (const level of CROSS_DEAL_LEVELS) {
     const reg = GAME_LEVELS.cross?.levels[level]?.settings;
-    ok(JSON.stringify(reg) === JSON.stringify(CROSS_LEVELS_V14[level]), `${level}: the registry is CROSS_LEVELS_V14's row (${JSON.stringify(reg)})`);
+    // The gameplay build, 22 Dec 2026: rooms deal crossRev 18, so the registry shows its table (crossCargoTuning.ts).
+    ok(JSON.stringify(reg) === JSON.stringify(CROSS_CARGO_LEVELS[level]), `${level}: the registry is CROSS_CARGO_LEVELS's row (${JSON.stringify(reg)})`);
   }
   ok(
     JSON.stringify(CROSS_LEVELS) ===

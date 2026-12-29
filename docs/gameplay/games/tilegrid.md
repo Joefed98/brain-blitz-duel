@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 100 seconds on Normal. Select a tile and a cell, or drag. Return tiles to the tray, clear the board or press Done.
+**Trial** · 100 seconds on Normal. Select a tile and a square, or drag. Return tiles to the rack, clear the board or press Done.
 
 ## Levels
 

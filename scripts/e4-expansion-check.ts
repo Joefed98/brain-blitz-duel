@@ -21,6 +21,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { replaySkylineRun } from "../src/lib/duel/skyline";
 import { replayPinballRun } from "../src/lib/duel/pinball";
 import { makeStepper, replayToEnd } from "../src/lib/replay/steppers";
@@ -53,7 +54,7 @@ import {
   SKYLINE_V7_BAND_CURVE,
   SKYLINE_V8_BAND_CURVE,
   SKYLINE_V9_BAND_CURVE,
-  SKYLINE_V12_BAND_CURVE, // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12)
+  SKYLINE_V15_BAND_CURVE, // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12)
   SKYLINE_REV_STD,
   SKYLINE_WIDE_GROW,
   SKYLINE_WORLD_RIGHT,
@@ -180,13 +181,14 @@ section("Old rounds replay exactly as before (runs recorded on main before E4)")
 section("Rooms deal the expansions; recorded runs replay; 200 is the top");
 {
   const sky = generatePuzzle("skyline") as any;
-  const pin = generatePuzzle("pinball") as any;
+  // pinRev 11, the gameplay build, 22 Dec 2026: rooms deal the calls (pinball11-check); this stamp's deal is pinned with pinballPreCalls.
+  const pin = withDealOptions({ pins: ["pinballPreCalls"] }, () => generatePuzzle("pinball")) as any;
   // skylineRev 8 (27 Oct 2026, Joe's phone notes): skylineRev 7's play on a gentler curve (section 3b).
   // skylineRev 9 (29 Oct 2026, the arcade scoring standard): rev 8's play on the standard (skyline-standard-check).
   // The scoring audit (Nov 2026): skylineRev 10, skylineRev 9's play with perfect drops counted (scoring-audit-arcade-check).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal skylineRev 11 (lives).
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
-  ok(sky.skylineRev === SKYLINE_REV_STD + 4 && SKYLINE_REV_STD === 9 && SKYLINE_REV_LIFT === 8 && SKYLINE_REV_EXPAND === 7, `rooms deal skylineRev 13, skylineRev 9's play with lives (${sky.skylineRev})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(sky.skylineRev === SKYLINE_REV_STD + 6 && SKYLINE_REV_STD === 9 && SKYLINE_REV_LIFT === 8 && SKYLINE_REV_EXPAND === 7, `rooms deal skylineRev 15, the planned floors (${sky.skylineRev})`); // Changed under Joe's rule of 24 Dec 2026 (skylineRev 15 is dealt; was + 4) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
   // Since 27 Oct 2026 rooms deal pinRev 5: this table for 90 s (scripts/pinball-90-check.ts proves it plays as pinRev 4).
   // Since 29 Oct 2026 rooms deal pinRev 6: pinRev 5's play on the arcade scoring standard (scripts/pinball-standard-check.ts).
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal pinRev 7, pinRev 6's
@@ -194,8 +196,8 @@ section("Rooms deal the expansions; recorded runs replay; 200 is the top");
   ok(playRevOf("pinball", pin.pinRev) === PIN_REV_STD && PIN_REV_EXPAND === 4 && PIN_REV_LONG === 5 && pinIsExpanded(pin.pinRev), `rooms deal pinRev 6, pinRev 4's table for 90 s (${pin.pinRev})`);
   ok(roundMaxFor("skyline") === 200 && roundMaxFor("pinball") === 200, "both games' round maximum is 200");
   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
-  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_STD + 4 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE, "the High Rise help reads skylineRev 12's core line, dealt as skylineRev 13 (the arcade scoring standard, with lives)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-  ok(playRevOf("pinball", LIVE_BANDS.pinball.rev) === PIN_REV_STD && (LIVE_BANDS.pinball as { std?: unknown }).std !== undefined, "the Pinball help reads the dealt pinRev 6's standard");
+  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_STD + 6 && LIVE_BANDS.skyline.curve === SKYLINE_V15_BAND_CURVE, "the High Rise help reads skylineRev 15's own core line"); // Changed under Joe's rule of 24 Dec 2026 (was + 4 and SKYLINE_V12_BAND_CURVE) // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+  ok(LIVE_BANDS.pinball.rev === 13 && (generatePuzzle("pinball") as any).pinRev === 13 && (LIVE_BANDS.pinball as { std?: unknown }).std !== undefined, "the Pinball help reads the dealt pinRev 13's standard"); // pinRev 11, 22 Dec 2026 (was playRevOf("pinball", LIVE_BANDS.pinball.rev) === PIN_REV_STD)
   for (const curve of [SKYLINE_V7_BAND_CURVE, SKYLINE_V8_BAND_CURVE, PIN_V4_BAND_CURVE, PIN_V5_BAND_CURVE]) {
     ok(curve.points.at(-1) === 200 && curve.units[0] === 0 && curve.points[0] === 0, "the curve runs from (0, 0) to 200");
     for (let i = 1; i < curve.units.length; i++) ok(curve.units[i]! > curve.units[i - 1]! && curve.points[i]! > curve.points[i - 1]!, "the knots rise");

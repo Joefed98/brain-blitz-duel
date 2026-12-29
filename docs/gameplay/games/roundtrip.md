@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Keep real map distances, the offset pen, crossing warnings and Expert’s visible river charges. Any complete tour is valid. Keep Round Trip in Logic.
+**Agreed** · Keep real distances in km on every leg, the offset pen, crossing warnings and Expert’s visible river charges. The map is stretched to fill the screen, so the km decide and a line's drawn length does not. Any complete tour is valid. Keep Round Trip in Logic.
 
 ## Cut
 

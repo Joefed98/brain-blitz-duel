@@ -1,5 +1,54 @@
 # Coral Pop (`bubbleRev 12`, 15 Nov 2026: the fast shot and a clearable reef)
 
+## bubbleRev 16 (coral roots, Stage 1, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`bubbleRev 16`** (`BUB_REV_ROOTS`, `bubbleRootsGame(level)`), Stage 1 of
+[docs/gameplay/games/bubble.md](../gameplay/games/bubble.md), on bubbleRev 15's tank, gun, danger line and fast shots:
+
+- **Roots:** three sections hang side by side, a gap one bubble wide between them, each from a coral root on the ceiling.
+  Only a standing root holds: any bubble not joined to one by touching bubbles falls at once. Popping the bubble at a root
+  cuts it for good. A shot that sticks where no root holds it falls away too.
+- **Links:** at Hard and Expert a bubble joins some neighbouring sections, so one can hold another up; at Expert one
+  section has no root of its own.
+- **Swap** (input kind 3): while no shot is in the air, the loaded bubble and the next change places, as often as wanted.
+  Tap either bubble, or press X.
+- **The aim preview** rings the bubbles the shot would pop and those that would fall with them, from the sim's own landing.
+- **The end:** a shot in the air at the buzzer flies on to its landing on the last tick. A clear reef ends the run; the
+  reef at the danger line ends it with everything earned kept.
+- **Removed:** Overcharge, the Joker, mine and torpedo, bank-shot and combo points, and the clear and speed awards.
+- **Left for Stage 2:** double roots that swing, and the special bubbles as rewards.
+
+| Part | Max | How |
+|---|---|---|
+| Bubbles cleared (core) | 120 | an equal share for each of the reef's own bubbles, popped or dropped, once each; shots fired never add |
+| Treasure | 60 | 10 for each of the six chests that falls |
+| Shots | 20 | on a clear reef only: all of it at the level's `par`, falling in a straight line to 0 at `none` |
+
+| Trial value (`BUB_V16_LEVELS`) | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Colours (agreed) | 3 | 5 | 5 | 6 |
+| Rows of the reef | 10 | 10 | 11 | 11 |
+| Links / sections with no root | 0 / 0 | 0 / 0 | 2 / 0 | 3 / 1 |
+| Shots between steps down | 10 | 8 | 7 | 7 |
+| Aim line | two bounces | two bounces | one bounce | short |
+| Shots for all 20 / for none | 16 / 40 | 20 / 45 | 24 / 48 | 26 / 48 |
+
+The score is rounded once from the exact sum (`stdRoundOnce`). The reefs hold about 65 to 80 bubbles, not the page's
+comparison values (75 / 86 / 110 / 110), and Hard steps down every 7 shots, not 5: the page asks for both to be retuned to
+the new reef.
+
+**The proof.** Rooms deal from 120 proved seeds a level (`src/lib/duel/bubbleDealV16.server.ts`). Each has a stored run
+(`scripts/fixtures/coral-roots-witness.json.gz`, from `scripts/coral-roots-oracle.ts`) that the server's replay grades
+exactly 200, with at least two shots to spare under par, 36 ticks before every input (HUMAN_LIMITS allow 24), and every
+angle one whose half-degree neighbours land in the same cell. `bun scripts/coral-roots-deal.ts --check` replays all 480;
+coral-roots-check a sample, and all with `--full`.
+
+**Measured** with a planning bot that looks one shot ahead with an unsteady hand (24 deals a level), the median score:
+weak 188 / 84 / 89 / 56, near-perfect 198 / 187 / 190 / 194, elite 200 / 194 / 197 / 198 (Easy / Normal / Hard / Expert).
+A guide for Joe's tuning, not a target.
+
+The pin `bubblePreRoots` deals bubbleRev 15 as before. The intro demo is stopped until one is recorded on 16.
+
 ## bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`bubbleRev 13`** (`BUB_REV_OC`), Joe's rule for Overcharge (a new stamp

@@ -376,6 +376,15 @@
   font-weight: 700;
   color: var(--jz-text-2, #b5c6dd);
 }
+/* 44 px to press, the pill as drawn. */
+.logic2-reveal-switch > button {
+  position: relative;
+}
+.logic2-reveal-switch > button::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
 .logic2-reveal-switch > button[data-on] {
   background: var(--jz-surface-3, #28335a);
   color: var(--jz-gold, #e2c07a);
@@ -390,11 +399,13 @@
 }
 .logic2-reveal-board {
   display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
 }
+/* The board's own height is kept: a tall Expert board was drawn over the bar below it. The reveal's fit shrinks it to the
+   screen while its signs can still be read, and past that the reveal scrolls. */
+.logic-reveal.logic2-reveal { flex-shrink: 0; }
+.logic-reveal-board.logic2-reveal-board { flex: 1 0 auto; container-type: inline-size; }
 .logic2-reveal-board > * {
   width: 100%;
   max-width: 100%;

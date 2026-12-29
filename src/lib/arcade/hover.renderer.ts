@@ -371,11 +371,6 @@ const STAR_GOLD = "#FFD84A";
 const STAR_DRAW_SCALE = 1.2;
 const CHAIN_STAR_DRAW_SCALE = 1;
 
-/** The HUD's gold-star count (display only): taken of the course's gold stars. */
-export function hoverGoldHudText(state: Pick<HoverState, "stars" | "totalStars">): string {
-  return `GOLD STARS ${state.stars ?? 0}/${state.totalStars ?? 0}`;
-}
-
 /** A gold star (hoverRev 2) drawn in 2 px blocks inside its collection circle; gone once taken. */
 export function drawStar(ctx: CanvasRenderingContext2D, state: HoverState, pillar: HoverState["pillars"][number], index: number, cx: number): void {
   const starY = hoverStarY(pillar, state.tick);
@@ -1057,7 +1052,7 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
 }
 
 // Round 3 nebula and seeded parallax layers.
-function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number, bottom:number) {
+export function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number, bottom:number) {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, "#0B0F2A");
   sky.addColorStop(1, "#06081A");

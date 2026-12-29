@@ -20,6 +20,7 @@ import {
   type CanvasSize,
   type InputRange,
 } from "./engine";
+import { burstFusionBandParts, burstFusionFor, burstFusionSums, BURST_REV_FUSION, type BurstFusion } from "./burstFusion";
 import { stdCappedPenalty, stdFinal, stdLine, stdLivesCharged } from "./arcadeStandard";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, BAND_FINISH_BONUS, type BandFields, type BandParts } from "./scoreBands";
@@ -215,6 +216,10 @@ export interface BurstBall {
   vy: number;
   /** burstRev 9 only: the atom's identity (wave, spawn and split path; burstAtomId), the same for every player. */
   id?: number;
+  /** burstRev 18 only (burstFusion.ts): its bounce, 1 if it can fuse, and the boss's unbroken rings. */
+  bounce?: number;
+  unstable?: number;
+  ring?: number;
 }
 
 export interface BurstShot {
@@ -255,6 +260,8 @@ export interface BurstState extends BandFields {
   heldDir?: BurstDirection;
   fireBit?: number;
   invalidInput?: boolean;
+  /** burstRev 18 only (splits and fusions, 22 Dec 2026): its own state (burstFusion.ts). */
+  fu?: BurstFusion;
   /** burstRev 15 (Overcharge, stage 12 O1): the run's seeded window and the atoms it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
@@ -760,6 +767,8 @@ export function burstCheckpoint(state: BurstState): BurstCheckpoint {
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   if(state.retro) values.push(state.retro,state.miss?.tick??0,state.miss?.x??0,state.miss?.y??0);
   if (state.heldDir !== undefined) values.push(BURST_REV_DIRECTIONAL, state.heldDir, state.fireBit ?? 0);
+  // burstRev 18 (splits and fusions): its own state, last.
+  if (state.fu) values.push(...burstFusionSums(state));
   let checksum = 0x811c9dc5;
   for (const value of values) {
     checksum ^= value | 0;
@@ -916,7 +925,9 @@ const burstGameV2: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...burstG
 export function burstGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
   // burstRev 14 (D5): burstRev 13 with the middle atoms; at a level (D5, 23 Nov 2026) BURST_LEVELS_SMALL's waves, lives,
   // atom size, quick time, free misses and full lines (burstSmallLevelGame).
-  if (rev === BURST_REV_DIRECTIONAL) return directionalGame(level);
+  // burstRev 18 (22 Dec 2026): splits and fusions (burstFusion.ts) on burstRev 17's inputs.
+  if (rev === BURST_REV_FUSION) return directionalGame(burstFusionFor(burstGame, level ?? "normal"));
+  if (rev === BURST_REV_DIRECTIONAL) return directionalGame(burstGameFor(BURST_REV_RETRO, level));
   if (rev === BURST_REV_RETRO) {
     const base = burstOverchargeFor(level);
     return { ...base, init: (seed) => ({ ...base.init(seed), retro: 1 }) };
@@ -944,6 +955,7 @@ export const BURST_REV_BAND = 3;
 /** Atoms hit, minus 5 a life lost; 140 at 100; lasting the 90 s adds 10 (no 130 cap, no 150 shortcut). */
 export const BURST_BAND_CURVE = bandCurve([0, 55, 76, 88, 100], [0, 70, 100, 125, 140]);
 export function burstBandParts(state: BurstState): BandParts {
+  if (state.fu) return burstFusionBandParts(state);
   if (state.std) return burstStdBandParts(state);
   if (state.carry) return burstCarryParts(state);
   if (state.exp) return burstCleanParts(state);
@@ -1986,7 +1998,12 @@ function burstOverchargeFor(level?: Level | null): ArcadeGame<BurstState, Arcade
 export const BURST_REV_RETRO = 16;
 export const BURST_REV_DIRECTIONAL = 17;
 export function isBurstRetro(rev?: number | null) {
-  return rev === BURST_REV_RETRO || rev === BURST_REV_DIRECTIONAL;
+  return rev === BURST_REV_RETRO || rev === BURST_REV_DIRECTIONAL || rev === BURST_REV_FUSION;
+}
+
+/** Whether a stamp takes burstRev 17's hold-and-tap inputs. */
+export function burstDirectional(rev?: number | null): boolean {
+  return rev === BURST_REV_DIRECTIONAL || rev === BURST_REV_FUSION;
 }
 
 export type BurstDirection = -1 | 0 | 1;
@@ -2005,8 +2022,8 @@ export function burstEdge(
   return fire ? { t, k: BURST_INPUT_FIRE, a: 0, b: (s.fireBit ?? 0) ^ 1, c: 0, d: 0 } : null;
 }
 
-function directionalGame(level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
-  const base = burstGameFor(BURST_REV_RETRO, level);
+/** burstRev 17 and 18: the inputs a run on `base` may send, each checked against the state it is applied to. */
+function directionalGame(base: ArcadeGame<BurstState, ArcadeInputEvent | null>): ArcadeGame<BurstState, ArcadeInputEvent | null> {
   return {
     ...base,
     inputRanges: [

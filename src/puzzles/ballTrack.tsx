@@ -9,7 +9,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { inputAt, MAX_CATCH_UP_TICKS, recordInput, TICK_MS, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
   btCheckpoint,
@@ -38,8 +38,12 @@ import { encodeBallTrackRun, replayBallTrackRun } from "@/lib/duel/ballTrack";
 import { BALLTRACK_TIME_MS, isBallTrackArcade, type BallTrackArcadePuzzleData, type BallTrackPuzzleData } from "@/lib/duel/types";
 import { BT_REV_LOGIC, BTL_TIME_MS, btlBoard, btlDealOf, replayBtl } from "@/lib/duel/ballTrackLogic";
 import { BallTrackLogicStage } from "@/components/puzzles/balltrack/BallTrackLogicStage";
+import { usesBallTrackAgreed } from "@/lib/duel/agreed/ballTrack";
 import { BallTrackLogicReveal } from "@/components/puzzles/balltrack/BallTrackLogicReveal";
+import { ballTrackLine } from "@/components/puzzles/looksA/lines";
+import { BallTrackBox } from "@/components/puzzles/balltrack/BallTrackBox";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { puzzleRoundEnd, verdictOutcome } from "@/lib/roundEnd/types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { BallTrackBoard } from "@/components/puzzles/balltrack/BallTrackBoard";
 import { btBoardLayout, btPose } from "@/lib/three/ballTrackBoard";
@@ -78,7 +82,7 @@ function IntroExample() {
   return (
     <div className="bt-example" data-bt-example="">
       <BallTrackBoard board={btlBoard("easy")} layout={EXAMPLE_LAYOUT} pose={EXAMPLE_POSE} ids="bt-example" />
-      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips after every marble.</p>
+      <p className="bt-example-caption">Tap a paddle to set its start, then press Go. Each paddle flips when a marble passes it.</p>
     </div>
   );
 }
@@ -179,7 +183,7 @@ function ArcadeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     let plaqueHold = 0;
     const loop = (time: number) => {
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -424,7 +428,7 @@ function btSwitchUpIn(course: BtCourse, tick: number): number | null {
 function Reveal(props: PuzzleRevealProps) {
   const { puzzle, myAnswer } = props;
   const deal = btlDealOf(puzzle.type === "balltrack" ? puzzle : null);
-  if (deal && puzzle.type === "balltrack") return <BallTrackLogicReveal deal={deal} answer={myAnswer ?? ""} solution={"solution" in puzzle && Array.isArray(puzzle.solution) ? puzzle.solution : null} />;
+  if (deal && puzzle.type === "balltrack") return <BallTrackLogicReveal deal={deal} answer={myAnswer ?? ""} solution={"solution" in puzzle && Array.isArray(puzzle.solution) ? puzzle.solution : null} agreed={usesBallTrackAgreed(puzzle)} />;
   return <ArcadeRevealView {...props} />;
 }
 
@@ -506,4 +510,15 @@ export const ballTrackPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  // The round's end (December 2026 looks): the last drop and the light over the cups (BallTrackBoard.tsx), then the
+  // marble tray. The board knows a solve at the Go; anything else waits for the stored verdict.
+  roundEnd: puzzleRoundEnd({
+    outcome: (end) => {
+      const deal = btlDealOf(end.puzzle.type === "balltrack" ? end.puzzle : null);
+      return deal && replayBtl(deal, end.answer).solvedAt >= 0 ? { result: "win" } : verdictOutcome(end);
+    },
+    finishMs: { win: 3_800, loss: 3_800 },
+    Box: BallTrackBox,
+    line: ballTrackLine,
+  }),
 };

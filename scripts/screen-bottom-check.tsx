@@ -435,7 +435,7 @@ try {
       // Changed with Joe's approval, 14 Nov 2026 (routine consequence of the Games catalogue: check steps following the moved entry point): a ?game= screen may be on its intro (Ready) by then.
       if (screen.mode === "practice")
         await page
-          .getByRole("button", { name: "Box Six", exact: true })
+          .locator("[data-games-catalogue][data-hydrated]")
           .or(page.getByRole("button", { name: /^Ready/ }))
           .first()
           .waitFor({ timeout: 60_000 });

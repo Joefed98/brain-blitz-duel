@@ -7,8 +7,13 @@
  *
  * Changed on 18 Dec 2026 (comebacks build 2, listed for Joe in the PR): the entry follows the dealt stamp, freekickRev 8.
  * Rev 6's entry (the layered kick) is in git history; rev 1–7 rounds replay as before (comebacks2-legacy-check).
+ *
+ * Changed on 22 Dec 2026 (the agreed gameplay, docs/gameplay/games/freekick.md): the entry follows the dealt stamp,
+ * freekickRev 9; everything asserted about freekickRev 8 is still asserted on it (gameplayEntry).
+ *
+ * Since 23 Dec 2026 the entry follows freekickRev 10, the flick (scripts/sports-controls/freekick.ts); freekickRev 9's own
+ * assertions below it still hold the same way.
  */
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { recordInput, type ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { freekickStdParts, FREEKICK_REV_7 } from "../../src/lib/arcade/freekick";
 import {
@@ -26,6 +31,9 @@ import { FREEKICK_DEAL_V8 } from "../../src/lib/duel/freekickDealV8.server";
 import { fk8OracleRun } from "../freekick-v8-oracle";
 import { storedScoreFk8 } from "../freekick-v8-deal";
 import type { StdEntry, StdRun } from "./entry";
+import { gameplayEntry } from "../sports-gameplay/entry";
+import { proof as drawn } from "../sports-gameplay/freekick";
+import { proof } from "../sports-controls/freekick";
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const normal = FREEKICK_DEAL_V8.normal;
@@ -46,13 +54,13 @@ function replayed(seed: number, events: ArcadeInputEvent[], label: string, level
 
 const base = (over: Partial<Fk8State>): Fk8State => ({ ...game.init(normal[0]!), acted: 1, ...over });
 
-export const entry: StdEntry = {
+const before: StdEntry = {
   type: "freekick",
   field: "freekickRev",
   rev: FREEKICK_REV_8,
   before: FREEKICK_REV_7,
   parts: FREEKICK_V8_STD_SPEC.parts,
-  spec: ARCADE_STANDARD.freekick.spec!,
+  spec: FREEKICK_V8_STD_SPEC,
   liveSpec: true,
   perfect: () => [
     ...seeds.map((seed) => replayed(seed, fk8OracleRun(seed, "normal").events, `the oracle on freekickRev 8 Normal deal seed ${seed}`)),
@@ -77,3 +85,5 @@ export const entry: StdEntry = {
     ok(p(base({ goals: 6, units: 6, curled: 3, targets: 3, passGoals: 4, best: 6 }), "core") === p(base({ goals: 6, units: 6 }), "core"), "the features never cost core");
   },
 };
+
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(drawn, before));

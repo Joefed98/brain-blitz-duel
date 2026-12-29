@@ -1,3 +1,6 @@
+import { PlaceDisc } from "@/components/app/TabIcons";
+import { eventArt } from "@/design/art/prizes";
+import { PodiumBlock } from "@/design/art";
 import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
@@ -17,9 +20,10 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { ukTime } from "@/lib/publicSchedule";
 import { playCueSlot } from "@/lib/sound";
-import { SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
-import { KIND_LABEL, placeLabel, scoreAttackMaximum, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
-import { countdown, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
+import { ARENA_PAIR_DUELS, SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
+import { KIND_LABEL, placeLabel, scoreAttackMaximum, smallestPaidField, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
+import { noteTournamentRoom } from "@/lib/tournaments/tournamentRoom";
+import { countdown, enterTournament, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
 import type { ArenaBoard, ArenaPoll, EntryOption, ScoreAttackBoard, TournamentEventView } from "@/lib/tournaments/types";
 
 import { dayLabel, inMinutes } from "./TournamentHub";
@@ -35,14 +39,16 @@ export function howItWorks(ev: Pick<TournamentEventView, "kind" | "rounds" | "pi
     return [
       "For 45 minutes, play back-to-back best-of-3 duels against other entrants near your level.",
       "Win 2 points a duel. After two wins in a row, each win counts double until the streak breaks.",
-      "Most points takes it. It starts with 4 or more entrants.",
+      `Your first ${ARENA_PAIR_DUELS} duels against the same player count.`,
+      "Most points takes it. It starts with 4 or more entrants, and prizes need 4 who play.",
       "Doesn’t change your rating.",
     ];
   const rounds = ev.rounds ?? SCORE_ATTACK_ROUNDS;
   return [
     `Everyone plays the same ${rounds} ${ev.pickLabel} games once each. The maximum is ${scoreAttackMaximum(rounds)} points.`,
     "Highest total wins; the faster total time breaks a tie.",
-    "Any number of players. Doesn’t change your rating.",
+    `Any number of players, but with fewer than ${smallestPaidField("score_attack")} there are no prizes and every entry is given back.`,
+    "Doesn’t change your rating.",
   ];
 }
 
@@ -109,6 +115,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
       if (!poll) return;
       if (poll.state === "duel" && poll.duel.roomCode) {
         searching.current = false;
+        noteTournamentRoom(poll.duel.roomCode, ev.id);
         void navigate({ to: "/duel/$code", params: { code: poll.duel.roomCode } });
       } else if (poll.state === "closed") {
         searching.current = false;
@@ -119,7 +126,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
         setState("idle");
       }
     },
-    [navigate],
+    [navigate, ev.id],
   );
 
   useEffect(() => {
@@ -188,6 +195,11 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
           </span>
         </div>
         <p className="tn-rule">Win 2 points a duel. After two wins in a row, each win counts double.</p>
+        {board?.uncounted ? (
+          <p className="tn-rule" data-arena-uncounted={board.uncounted}>
+            {`${board.uncounted} ${board.uncounted === 1 ? "duel" : "duels"} didn’t count: only your first ${ARENA_PAIR_DUELS} against the same player do.`}
+          </p>
+        ) : null}
         {board?.underReview ? (
           <p className="tn-rule" data-under-review>
             {UNDER_REVIEW_LINE}
@@ -211,7 +223,7 @@ export function ArenaLive({ ev, now }: { ev: TournamentEventView; now: number })
       </Panel>
       <section aria-label="Leaderboard" className="jz-page-section">
         <SectionHeader title="Points" right={board ? <span className="jz-meta-line">{`${board.players} playing`}</span> : undefined} />
-        <PlatePodium
+        <PlatePodium kind={ev.kind}
           rows={(board?.rows ?? []).map((r) => ({ place: r.place, plate: r.plate, isMe: r.isMe, value: `${r.points}`, valueLabel: `${r.points} points` }))}
           onOpen={openRow}
         />
@@ -273,7 +285,7 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
         ) : done ? (
           <>
             <h3 className="tn-card-title" data-tournament-result>{`Your total: ${me!.total.toLocaleString("en-GB")} / ${maximum}`}</h3>
-            <p className="tn-meta">{me!.place ? `${ordinal(me!.place)} of ${board!.count} so far` : "Places show once the board opens."}</p>
+            <p className="tn-meta">{me!.place ? `${ordinal(me!.place)} of ${board!.count}${ev.status === "finished" ? "" : " so far"}` : "Places show once the board opens."}</p>
           </>
         ) : ev.status === "live" ? (
           <>
@@ -289,7 +301,7 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
       {board?.open && board.rows.length ? (
         <section aria-label="Leaderboard" className="jz-page-section">
           <SectionHeader title="Leaderboard" right={<span className="jz-meta-line">{`${board.count} played · Max ${maximum}`}</span>} />
-          <PlatePodium
+          <PlatePodium kind={ev.kind}
             rows={board.rows.map((r) => ({ place: r.place, plate: r.plate, isMe: r.isMe, value: r.total.toLocaleString("en-GB"), valueLabel: r.total.toLocaleString("en-GB") }))}
             onOpen={openRow}
           />
@@ -366,7 +378,7 @@ export function TournamentEventScreen({
     setBusy(true);
     setMessage(null);
     try {
-      const out = await b.enter(ev.id, o.entry);
+      const out = await enterTournament(b, ev.id, o.entry);
       if (!out.ok) setMessage(out.message);
       // N129 (Lane D, group 3): entered. (A prize paid shows as the trophy moment, which has its own sound.)
       else playCueSlot("moment.tournament.entered");
@@ -472,7 +484,7 @@ export function TournamentEventScreen({
               <Row
                 key={p.from}
                 icon="44"
-                leading={<span className="tn-prize-place">{p.from <= 3 ? <Medal place={p.from} /> : <span aria-hidden="true">{p.from}</span>}</span>}
+                leading={<span className="tn-prize-place">{p.from <= 3 ? <Medal family={eventArt[ev.kind].medal} place={p.from} /> : <span aria-hidden="true">{p.from}</span>}</span>}
                 title={prizeText(p.coins, p.trophy)}
                 sub={p.minEntrants > 1 ? `${placeLabel(p.from, p.to)} · with ${p.minEntrants}+ entrants` : placeLabel(p.from, p.to)}
               />
@@ -553,7 +565,7 @@ export function PlateRow({
       data-has-card={plate.kind === "card" ? "" : undefined}
       className={isMe ? "tn-me" : undefined}
     >
-      <span className="tn-place">{place}</span>
+      <span className="tn-place">{place <= 3 ? <PlaceDisc place={place} label={ordinal(place)} /> : place}</span>
       {nameplateOpens(plate) ? (
         <button
           type="button"
@@ -606,7 +618,7 @@ function PodiumFace({ player: plate }: { player: PlateView }) {
  * it). A hidden player keeps "Hidden player" on a plain disc and opens nothing; a guest keeps colour and initial. With
  * fewer than three on the board, only those show. The rows below start after them (`splitPodium`).
  */
-export function PlatePodium({ rows, onOpen }: { rows: readonly PodiumRow[]; onOpen: (row: OpenRow) => void }) {
+export function PlatePodium({ rows, onOpen, kind = "arena" }: { kind?: TournamentEventView["kind"]; rows: readonly PodiumRow[]; onOpen: (row: OpenRow) => void }) {
   const top = splitPodium(rows).podium;
   if (top.length === 0) return null;
   return (
@@ -623,8 +635,12 @@ export function PlatePodium({ rows, onOpen }: { rows: readonly PodiumRow[]; onOp
               {name}
             </FitText>
             <span className="tn-pod-foot">
-              <Medal place={r.place} />
-              <span className="tn-pod-value">{r.value}</span>
+              <Medal family={eventArt[kind].medal} place={r.place} />
+              <PodiumBlock
+                family={eventArt[kind].podium}
+                place={r.place as 1 | 2 | 3}
+                panel={<FitText className="tn-pod-value">{r.value}</FitText>}
+              />
             </span>
           </>
         );

@@ -19,7 +19,7 @@ const ok = (cond: unknown, msg: string) => {
 
 ok(LINK_PREVIEW.title === "Joulz", `title "Joulz" (${LINK_PREVIEW.title})`);
 ok(
-  LINK_PREVIEW.description === "Live brain games with friends. Same games, same moment, highest score wins.",
+  LINK_PREVIEW.description === "Live skill games with friends. Same games, same moment, most points wins.",
   "the description line",
 );
 ok(/^https:\/\/[^/]+$/.test(APP_URL), `APP_URL is an https origin (${APP_URL})`);

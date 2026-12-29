@@ -231,13 +231,10 @@
 }
 .game-frame-score-note {
   max-width: 88px;
-  overflow: hidden;
   font-size: 12px;
   font-weight: var(--jz-weight-medium);
   line-height: 14px;
   color: var(--jz-text-3);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* "?" and sound: 36 × 44, the meta grey, no chip. Since 6 Nov 2026 the game menu's ⋮ (GameMenu) takes the sound
    button's place (in the intro header too, below), and the "?" button's 36px stays empty (.game-frame-slot). */

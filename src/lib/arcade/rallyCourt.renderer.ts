@@ -19,6 +19,7 @@ import { reducedMotion } from "./art.renderer";
 import { RETRO_WHITE, retroBall, retroText, withRetroTextFloor } from "./retro.renderer";
 import { bank, chips, finishProgress } from "./retroRound.renderer";
 import {
+  RALLY_BALL,
   RALLY_BALL_R,
   RALLY_BUMPER_R,
   RALLY_PADDLE_H,
@@ -46,6 +47,7 @@ import {
   rallyWorldW,
   type RallyState,
 } from "./rally";
+import { RALLY_FINISH_PTS, RALLY_KIND_DIFFICULT, RALLY_KIND_MISSED, RALLY_KIND_SETUP, RALLY_KIND_STANDARD, RALLY_SETUP_PTS, rallyAttackLit } from "./rallyAttack";
 import { RALLY_FAR_WALL_H, RALLY_RAIL_H, courtAt, rallyCourtCam, type RallyCourtCam } from "./rallyCourt";
 
 type Ctx = CanvasRenderingContext2D;
@@ -71,9 +73,22 @@ const PLACE_SHOW = 54;
 
 /** Whether the run is over and how: `won` when it lasted the minute (balls left), else the last ball was lost. */
 export function rallyCourtEnd(state: RallyState): { ended: boolean; won: boolean } {
-  const ended = state.dead || state.tick >= RALLY_RUN_TICKS;
+  const ended = state.dead || state.tick >= RALLY_RUN_TICKS || Boolean(state.atk?.doneAt);
   return { ended, won: ended && !state.dead };
 }
+
+/** rallyRev 17's two finish panels on the far wall, at the sim's own places and widths. */
+export function rallyFinishPanels(state: RallyState): { left: number; w: number; pts: number; colour: string }[] {
+  const a = state.atk;
+  if (!a) return [];
+  return [
+    { left: a.standard, w: a.lv.standardW, pts: RALLY_FINISH_PTS.standard, colour: RC_EDGE },
+    { left: a.difficult, w: a.lv.difficultW, pts: RALLY_FINISH_PTS.difficult, colour: RC_GOLD },
+  ];
+}
+
+/** The main ball's colour: rallyRev 17's blue (gold attacks, blue is kept alive), the older rounds' orange. */
+export const rallyMainBall = (state: RallyState): { colour: string; core: string } => (state.atk ? { colour: RALLY_BALL, core: "#E3EEFF" } : { colour: RC_BALL, core: "#FFE2C0" });
 
 /** The camera for a state's court in a box. */
 export function rallyCamFor(state: RallyState, size: CanvasSize): RallyCourtCam {
@@ -173,7 +188,7 @@ function drawWorld(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canvas
   // The corner pads: the sim's own boxes (the far quarter's outer edges).
   const corner = rallyV16Corner(W);
   const last = latestPlace(state);
-  for (const side of [0, 1]) {
+  for (const side of state.atk ? [] : [0, 1]) {
     const x0 = side ? W - corner.w : 0;
     const x1 = side ? W : corner.w;
     const lit = !!last && last.kind === RALLY_V16_KIND_CORNER && (side ? last.x >= W / 2 : last.x < W / 2);
@@ -260,6 +275,17 @@ function drawWorld(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canvas
     wallRect(ctx, cam, left, left + RALLY_TARGET_W, 8, RALLY_FAR_WALL_H - 10);
     ctx.fill();
   }
+  // rallyRev 17's finish panels: an outline while no chance is lit, filled while one is.
+  const lit = !!state.atk && rallyAttackLit(state);
+  for (const p of rallyFinishPanels(state)) {
+    wallRect(ctx, cam, p.left, p.left + p.w, 4, RALLY_FAR_WALL_H - 4);
+    ctx.globalAlpha = lit ? 1 : 0.5;
+    ctx.strokeStyle = ctx.fillStyle = p.colour;
+    ctx.lineWidth = 2;
+    if (lit) ctx.fill();
+    else ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
   if (struck !== undefined && !reducedMotion()) {
     ctx.fillStyle = "rgba(255,255,255,0.6)";
     wallRect(ctx, cam, struck, struck + RALLY_TARGET_W, 8, RALLY_FAR_WALL_H - 10);
@@ -335,11 +361,12 @@ function drawWorld(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canvas
   };
   for (const g of state.golds) ball(g.x / 256, g.y / 256, RC_GOLD, "#FFF6C8");
   const serveLeft = (state.relaunch ?? 0) > state.tick ? (state.relaunch ?? 0) - state.tick : 0;
+  const main = rallyMainBall(state);
   if (ended && !won && k > 0) {
     // The loss: the last ball skips on past the paddle.
-    ball(state.x / 256 + 30 * k, Math.min(cam.yN - R, state.y / 256 + 50 * k), RC_BALL, "#FFE2C0");
+    ball(state.x / 256 + 30 * k, Math.min(cam.yN - R, state.y / 256 + 50 * k), main.colour, main.core);
   } else if (!(ended && won) && (serveLeft === 0 || Math.floor(serveLeft / 8) % 2 === 0)) {
-    ball(state.x / 256, state.y / 256, RC_BALL, "#FFE2C0");
+    ball(state.x / 256, state.y / 256, main.colour, main.core);
   }
   if (ended && !won) {
     ctx.fillStyle = RC_LOST_DIM;
@@ -358,7 +385,7 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   const corner = rallyV16Corner(W);
   const last = latestPlace(state);
   // The corner plates (+3 CORNER), upright at each pad's middle; gold while just struck.
-  for (const side of [0, 1]) {
+  for (const side of state.atk ? [] : [0, 1]) {
     const c = courtAt(cam, side ? W - corner.w / 2 : corner.w / 2, (cam.yF + corner.y) / 2);
     const lit = !!last && last.kind === RALLY_V16_KIND_CORNER && (side ? last.x >= W / 2 : last.x < W / 2);
     const pw = Math.max(44, corner.w * c.s * 0.62);
@@ -370,7 +397,22 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   for (const spot of state.live ?? []) {
     const left = rallyTargetLeft(state.spots ?? [], spot);
     const c = courtAt(cam, left + RALLY_TARGET_W / 2, cam.yF, RALLY_FAR_WALL_H / 2 - 1);
-    retroText(ctx, `+${RALLY_V16_PAD_PTS}`, c.x, c.y, 12, RETRO_WHITE, "center");
+    retroText(ctx, `+${state.atk ? RALLY_SETUP_PTS : RALLY_V16_PAD_PTS}`, c.x, c.y, 12, RETRO_WHITE, "center");
+  }
+  // rallyRev 17: each finish's points on its panel, and a white ring on a gold ball whose chance is lit.
+  const lit = !!state.atk && rallyAttackLit(state);
+  for (const p of rallyFinishPanels(state)) {
+    const c = courtAt(cam, p.left + p.w / 2, cam.yF, RALLY_FAR_WALL_H / 2 - 1);
+    retroText(ctx, `+${p.pts}`, c.x, c.y, 12, lit ? RETRO_WHITE : p.colour, "center", 3);
+  }
+  if (state.atk) for (const g of state.golds) {
+    if (!g.lit) continue;
+    const s = rallyBallOnScreen(cam, g.x / 256, g.y / 256, RALLY_V16_BALL_R);
+    ctx.strokeStyle = RETRO_WHITE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.stroke();
   }
   // The live gold targets' +5 over them.
   (state.bonus ?? []).forEach((t, n) => {
@@ -380,7 +422,15 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   });
 
   // The landing word beside the latest placement (CORNER +3, PAD +2, TARGET +5, +1).
-  if (last && !ended) {
+  if (last && !ended && state.atk) {
+    const [word, colour] =
+      last.kind === RALLY_KIND_SETUP ? [`SETUP +${RALLY_SETUP_PTS}`, "#FF8BE6"]
+      : last.kind === RALLY_KIND_STANDARD ? [`FINISH +${RALLY_FINISH_PTS.standard}`, RC_EDGE]
+      : last.kind === RALLY_KIND_DIFFICULT ? [`FINISH +${RALLY_FINISH_PTS.difficult}`, RC_GOLD]
+      : last.kind === RALLY_KIND_MISSED ? ["MISSED", RETRO_WHITE] : ["", RETRO_WHITE];
+    const at = courtAt(cam, Math.max(110, Math.min(W - 110, last.x)), corner.y + 70);
+    retroText(ctx, word!, at.x, at.y - (reducedMotion() ? 0 : last.age * 0.3), 15, colour!, "center", 3);
+  } else if (last && !ended) {
     const word = last.kind === RALLY_V16_KIND_CORNER ? `CORNER +${RALLY_V16_CORNER_PTS}` : last.kind === RALLY_V16_KIND_PAD ? `PAD +${RALLY_V16_PAD_PTS}` : last.kind === RALLY_V16_KIND_TARGET ? `TARGET +${RALLY_V16_TARGET_PTS}` : `+${RALLY_V16_PLAIN_PTS}`;
     const colour = last.kind === RALLY_V16_KIND_PAD ? "#FF8BE6" : last.kind === RALLY_V16_KIND_TARGET ? RC_GOLD : RC_EDGE;
     const at = courtAt(cam, Math.max(110, Math.min(W - 110, last.x)), corner.y + 70);
@@ -398,12 +448,21 @@ function drawOverlay(ctx: Ctx, state: RallyState, cam: RallyCourtCam, size: Canv
   }
   const lives = state.lives ?? 0;
   const near = courtAt(cam, 24, cam.yN - 22);
-  for (let i = 0; i < lives; i++) retroBall(ctx, near.x + i * 16, near.y, 5, RC_BALL, "#FFE2C0");
+  for (let i = 0; i < lives; i++) retroBall(ctx, near.x + i * 16, near.y, 5, rallyMainBall(state).colour, rallyMainBall(state).core);
 
-  // The HUD strip over the far wall: only what scores, POINTS and STREAK (gold from 5). Joe's review of #761 (18 Dec
-  // 2026): no GOLD count, since gold-ball returns no longer score (a gold target's +5 is in POINTS).
+  // The HUD strip over the far wall: STREAK (gold from 5); the points are the header's own count. Joe's review of #761 (18 Dec
+  // 2026): no GOLD count, since gold-ball returns no longer score.
   const streak = state.streak ?? 0;
-  chips(ctx, size.width, [["POINTS", rallyV16Points(state), RC_EDGE]], [["STREAK", streak, streak >= 5 ? RC_GOLD : RETRO_WHITE]]);
+  if (state.atk) {
+    const finishes = state.atk.standards + state.atk.difficults;
+    chips(ctx, size.width, [["FINISHES", finishes, lit ? RC_GOLD : RETRO_WHITE]], []);
+    bank(ctx, ctx, "rally", state.tick, ended, size.width, size.height, state.atk.doneAt ? "ALL 200" : won ? "MINUTE PLAYED" : "", [
+      { label: "FINISHES", value: finishes },
+      { label: "SETUPS", value: state.atk.setups },
+    ], RC_EDGE);
+    return;
+  }
+  chips(ctx, size.width, [["STREAK", streak, streak >= 5 ? RC_GOLD : RETRO_WHITE]], []);
 
   // The finishes.
   if (ended && won) {

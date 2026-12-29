@@ -32,12 +32,27 @@ export function tvLiveScores(
   return out;
 }
 
+/** The points each of those seats is holding at risk, where its game sends them (Charge & Bank): slot → points. Pure. */
+export function tvLiveRisks(
+  heard: ReadonlyMap<string, { packet: LivePacket; at: number }>,
+  playing: ReadonlySet<number>,
+  nowMs: number,
+): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const [key, got] of heard) {
+    const slot = Number(key);
+    if (!playing.has(slot) || got.packet.rk === undefined || nowMs - got.at >= STALE_MS) continue;
+    out[slot] = got.packet.rk;
+  }
+  return out;
+}
+
 /** Starts the read-only feed for one round; returns the stop. `publish` gets every tick's scores (none after the stop). */
 export function startTvLive(
   live: NonNullable<TvView["live"]>,
   seats: readonly number[],
   playing: () => ReadonlySet<number>,
-  deps: { opener: ChannelOpener; clock: LiveClock; publish(scores: Record<number, number>): void },
+  deps: { opener: ChannelOpener; clock: LiveClock; publish(scores: Record<number, number>): void; publishRisks?(risks: Record<number, number>): void },
 ): () => void {
   const heard = new Map<string, { packet: LivePacket; at: number }>();
   const ctx: PacketContext = {
@@ -67,6 +82,7 @@ export function startTvLive(
     timer = null;
     if (stopped) return;
     deps.publish(tvLiveScores(heard, playing(), deps.clock.now()));
+    deps.publishRisks?.(tvLiveRisks(heard, playing(), deps.clock.now()));
     timer = deps.clock.setTimeout(tick, TV_LIVE_TICK_MS);
   };
   tick();
@@ -78,5 +94,6 @@ export function startTvLive(
     channel = null;
     heard.clear();
     deps.publish({});
+    deps.publishRisks?.({});
   };
 }

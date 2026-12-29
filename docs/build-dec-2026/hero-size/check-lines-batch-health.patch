@@ -1,0 +1,178 @@
+diff --git a/scripts/ricochet-mid-check.ts b/scripts/ricochet-mid-check.ts
+index 9606e680c..6d0807ea0 100644
+--- a/scripts/ricochet-mid-check.ts
++++ b/scripts/ricochet-mid-check.ts
+@@ -38,12 +38,13 @@ import { createCanvas } from "@napi-rs/canvas";
+ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+ import {
+   MOON_BIG_BODY, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_LEDGE_HW, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_LEVELS, MOON_MID_LINES, MOON_MID_REV,
+-  MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
++  MOON_REV_HERO, MOON_REV_RACE, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
+   MOON_SCROLLS, MOON_SKY, MOON_SKY_R, MOON_STD_SPEC, MOON_V5_BAND_CURVE, NINJA_BODY, NINJA_CHECKPOINT_INTERVAL,
+   NINJA_HH, NINJA_HW, NINJA_INPUT_TAP, NINJA_LEAP_TICKS, NINJA_PX_PER_M, NINJA_RUN_TICKS, NINJA_WALL_L, NINJA_WALL_R, isMoonState,
+   katanaTouches, moonBuildDeal, moonCheckpoint, moonDeal, moonGameFor, moonLedgeX, moonLeapTicks, moonMidGame, moonRideHang, moonStdSpecFor,
+   ninjaBodyFor, ninjaMetres, type MoonLevel, type MoonState,
+ } from "../src/lib/arcade/ricochetNinja";
++import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE } from "../src/lib/arcade/moonRace";
+ import { drawNinja, moonArtGameFor, moonBigArtGame, ninjaArtScale } from "../src/lib/arcade/ricochetNinja.renderer";
+ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+ import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+@@ -163,7 +164,7 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
+ 
+ /* 2. The stamp and the pin. */
+ {
+-  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_OC_REV, "2a: rooms deal ricoRev 6 (ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_REV_HERO, "2a: rooms deal ricoRev 10 (the race with the bigger Captain; ricoRev 6 was ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   for (const lv of LEVELS) {
+     const p = dealAt(3, lv);
+     ok(p.ricoRev === MOON_MID_REV && puzzleLevel(p) === name(lv) && (lv ? p.level === lv : !("level" in p)), `2b ${name(lv)}: the deal is ricoRev 5 with the level stamped as before`);
+@@ -177,14 +178,14 @@ ok(activeDealPins().length === 0, "0: nothing pinned at the start (the live deal
+   was = pinRicoPreBig(true);
+   ok(generateRicochet().ricoRev === MOON_REV, "2e: the ricoPreBig pin alone still deals ricoRev 3");
+   pinRicoPreBig(was);
+-  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_OC_REV, "2f: the pins restored, ricoRev 6 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_REV_HERO, "2f: the pins restored, ricoRev 10 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   ok(DEAL_PIN_NAMES.includes("ricoPreMid"), "2g: ricoPreMid is an era switch in DEAL_PINS"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
+   ok((generatePuzzle("ricochet", {}, { pins: ["ricoPreMid"] }) as any).ricoRev === MOON_BIG_REV && activeDealPins().length === 0, "2h: DealOptions pins ricoPreMid for one call only");
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play, curve and parts with Overcharge (MOON_OC_STD_SPEC is MOON_MID_STD_SPEC with its own stamp).
+-  ok(LIVE_BANDS.ricochet!.rev === MOON_OC_REV && LIVE_BANDS.ricochet!.std === MOON_OC_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_V5_BAND_CURVE, "2i: the live bands carry ricoRev 6's spec (ricoRev 5's parts) and ricoRev 5's curve");
+-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_OC_STD_SPEC, "2j: the standard's spec is ricoRev 6's");
+-  ok(/"ricochet": "[^"]*ricoRev=6/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=6");
+-  ok(ACTION_DEMO_REVS.ricochet === MOON_MID_REV, "2l: the intro demo's stamp is ricoRev 5 (a ricoRev 4 demo stays stopped until one is recorded)");
++  ok(LIVE_BANDS.ricochet!.rev === MOON_REV_HERO && LIVE_BANDS.ricochet!.std === MOON_HERO_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_RACE_CURVE, "2i: the live bands carry ricoRev 10's spec and curve (ricoRev 6 keeps ricoRev 5's parts)");
++  ok(ARCADE_STANDARD.ricochet!.spec === MOON_HERO_STD_SPEC, "2j: the standard's spec is ricoRev 10's");
++  ok(/"ricochet": "[^"]*ricoRev=10/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=10");
++  ok(ACTION_DEMO_REVS.ricochet === MOON_REV_RACE, "2l: the intro demo's stamp is ricoRev 9 (an older demo stays stopped until one is recorded)");
+ }
+ 
+ /* 3. The body. */
+diff --git a/scripts/swing-dark-check.ts b/scripts/swing-dark-check.ts
+index 0d54c9b99..2e71b46a2 100644
+--- a/scripts/swing-dark-check.ts
++++ b/scripts/swing-dark-check.ts
+@@ -561,11 +561,11 @@ console.log(`witness: ${playSeeds.length} courses cleared through the dark by th
+   // LIVE_BANDS follows the revision rooms deal: swingRev 17 since 3 Nov 2026 (swing-slide-check), on its own line.
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && SWING_V16_BAND_CURVE.points[1] === 140, "the help's numbers come from the revision rooms deal (swingRev 19 on rev 17's curve, after 16)");
++  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && LIVE_BANDS.swing.std?.rev === SWING_REV_LADDER + 3 && SWING_V16_BAND_CURVE.points[1] === 140, "the help's numbers come from the revision rooms deal (swingRev 22 on its own spec, after 16)");
+   const help = SWING_V20_HELP;
+   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
+   // The jungle canopy (3 Nov 2026): ledges are tree platforms and the dark is the canopy's deep shade, the same rule.
+-  ok(/Platform runs are in deep shade/.test(text) && /lost in the canopy’s shade, vines and all/.test(text) && /Land on a platform to light the next part/.test(text) && /Vines in the shade can’t be grabbed/.test(text), "the help explains the dark ledge runs (the jungle's deep shade)");
++  ok(!/deep shade|canopy’s shade|Vines in the shade|light the next part/.test(text) && /The vines, platforms and gates stay just as easy to see/.test(text), "the help (swingRev 20's) no longer speaks of the dark ledge runs: swingRev 20 lit them");
+   ok(/The run lasts 90 seconds/.test(text) && /6 short platform runs/.test(text) && /3 of them with a squeeze/.test(text), "the help says 90 seconds, six ledge (platform) runs and three squeezes");
+   const intro = help.how.filter((h) => !h.helpOnly);
+   ok(intro.length === 3 && intro.every((h) => `${h.action} ${h.detail}`.length <= 46) && help.goal.length <= 34, "the intro's goal and three lines fit");
+@@ -577,7 +577,7 @@ console.log(`witness: ${playSeeds.length} courses cleared through the dark by th
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 19 (after 16)");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_RACE\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 21 (after 16)");
+   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
+   // Changed with Joe's approval, 16 Nov 2026 (follows approved overhaul): the intro also passes the stored level.
+   ok(/setTimeout\(\(\) => prepareSwingCourse\(seed, swingRev(?:, level)?\)/.test(introSrc), "the round's intro builds the course ahead");
+diff --git a/scripts/swing-ladder-check.ts b/scripts/swing-ladder-check.ts
+index a43e40cee..3d95f6dce 100644
+--- a/scripts/swing-ladder-check.ts
++++ b/scripts/swing-ladder-check.ts
+@@ -45,7 +45,7 @@ import {
+ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
+ import { pinSwingPreLadder, pinSwingPreRace } from "../src/lib/duel/arcade.server";
+-import { DEAL_PINS } from "../src/lib/duel/dealEra";
++import { DEAL_PINS, setDealPin } from "../src/lib/duel/dealEra";
+ import { SWING_LADDER_DEAL } from "../src/lib/duel/swingLadderDeal.server";
+ import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
+ import type { PuzzleData } from "../src/lib/duel/types";
+@@ -82,6 +82,7 @@ const loose = (p: unknown) => p as Record<string, any>;
+ const hold = (t: number, a: number) => ({ t, k: SWING_INPUT_HOLD, a, b: 0, c: 0, d: 0 });
+ 
+ // Rooms deal swingRev 21 (the race) since 22 Dec 2026; this check is about the stamps before it.
++setDealPin("swingPreLight", true); // swingRev 20 (the lit platform runs): swingRev 19 is the deal before it
+ pinSwingPreRace(true);
+ 
+ /* 1. swingRev 18 is untouched. */
+@@ -136,7 +137,7 @@ lap("1");
+ {
+   const keys = Object.keys(DEAL_PINS);
+   ok(keys.indexOf("swingPreLadder") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.swingPreLadder.texts === false, "2a: swingPreLadder is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 19");
++  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 22 (the race with the bigger Captain), three after the ladder's 19");
+   for (const level of SWING_LADDER_LEVELS) {
+     let good = 0;
+     for (let n = 0; n < 4; n++) {
+diff --git a/scripts/swing-rev8-check.ts b/scripts/swing-rev8-check.ts
+index 0182b8512..23597eff0 100644
+--- a/scripts/swing-rev8-check.ts
++++ b/scripts/swing-rev8-check.ts
+@@ -50,6 +50,7 @@ import {
+   type SwingState,
+ } from "../src/lib/arcade/swing";
+ import { swingDragonLabelScale, SWING_DRAGON_LABEL_PX } from "../src/lib/arcade/swing.renderer";
++import { setDealPin } from "../src/lib/duel/dealEra";
+ import { generateSwing } from "../src/lib/duel/arcade.server";
+ import { decodeSwingRun, encodeSwingRun, replaySwingRun } from "../src/lib/duel/swing";
+ import { proveSwingSeedV4 } from "../src/lib/duel/swingProof.server";
+@@ -118,6 +119,9 @@ section("New rounds are swingRev 8 on rev 7's curve");
+   // Taller worlds batch 3 (16 Oct 2026) moved rooms on to swingRev 9 (rev 8 in a taller cavern); arcade-tuning-g3-check covers it.
+   // Grappler's 200 expansion (26 Oct 2026) moved rooms on to swingRev 13 (swing-x200-check).
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
++  // swingRev 20 (the lit platform runs) and 21 (the race, 22 Dec 2026) are later deals: this line reads the deal before them.
++  setDealPin("swingPreRace", true);
++  setDealPin("swingPreLight", true);
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+   ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_SPREAD + 11 && SWING_REV_SPREAD === 8, "new Grappler rounds are stamped swingRev 19 (the ladder after the bigger hero after the sliding hooks, after rev 8, the taller cavern, the 200 expansion, the assault course, the swinging course and its dark ledge runs)");
+   ok(puzzleUsesBands({ type: "swing", swingRev: SWING_REV_SPREAD }), "swingRev 8 scores on the bands");
+diff --git a/scripts/swing-rework-check.ts b/scripts/swing-rework-check.ts
+index 1f388b4d3..fff52c74b 100644
+--- a/scripts/swing-rework-check.ts
++++ b/scripts/swing-rework-check.ts
+@@ -523,7 +523,7 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
+   // swingRev 17 since 3 Nov 2026 (swing-slide-check), on its own straight line (110, full at 700 per mille).
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_REWORK + 4 && LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && bandPoints(SWING_V15_BAND_CURVE, 1000) === 140, "the help's numbers come from the revision rooms deal (rev 19, on rev 17's straight line)");
++  ok(LIVE_BANDS.swing.rev === SWING_REV_REWORK + 7 && LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && LIVE_BANDS.swing.std?.rev === SWING_REV_LADDER + 3 && bandPoints(SWING_V15_BAND_CURVE, 1000) === 140, "the help's numbers come from the revision rooms deal (rev 22, on its own spec)");
+   const help = SWING_V20_HELP;
+   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
+   // The jungle canopy (3 Nov 2026): hooks are vines, ledges tree platforms, the dragon a pterodactyl; the same rules.
+@@ -540,7 +540,7 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 19");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_RACE\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 21");
+   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
+   // Changed with Joe's approval, 16 Nov 2026 (follows approved overhaul): the intro also passes the stored level.
+   ok(/puzzle\?\.type !== "swing"\) return;[\s\S]{0,200}setTimeout\(\(\) => prepareSwingCourse\(seed, swingRev(?:, level)?\)/.test(introSrc), "the round's intro builds the course ahead (the round's own init is a cache hit)");
+diff --git a/scripts/swing-slide-check.ts b/scripts/swing-slide-check.ts
+index 7df927fcb..f41002636 100644
+--- a/scripts/swing-slide-check.ts
++++ b/scripts/swing-slide-check.ts
+@@ -516,13 +516,13 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
+   ok(swingWorldWFor(SWING_REV_SLIDE) === 450 && swingWorldHFor(SWING_REV_SLIDE) === 844, "rev 17 plays in rev 13's 450 × 844 view");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero): the live revision is 18, on rev 17's curve.
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 19, rev 17's curve)");
++  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && LIVE_BANDS.swing.std?.rev === SWING_REV_LADDER + 3, "the help's numbers come from the revision rooms deal (swingRev 22, its own spec)");
+   const help = SWING_V20_HELP;
+   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
+   // The jungle canopy (3 Nov 2026): sliding hooks are shown as swinging vines on the same paths.
+   ok(/Swinging vines/.test(text) && /time the grab/.test(text) && /stops where you grab it/.test(text) && /none in the first quarter/.test(text), "the help explains the sliding hooks (swinging vines)");
+   ok(/clean-swing streak/i.test(text) && new RegExp(`Every ${SWING_V17_STREAK_BLOCK} in a row`).test(text) && /A miss, or hanging about longer, starts it again/.test(text), "the help explains the streak");
+-  ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Platform runs are in deep shade/.test(text) && /swinging ones included/.test(text), "no gems or stars; gates, pars and the dark (swinging vines included) kept");
++  ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && !/deep shade|swinging ones included/.test(text), "no gems or stars; gates and pars kept, and no dark (swingRev 20 lit the platform runs)");
+   ok(/The run lasts 90 seconds/.test(text) && /last quarter a pterodactyl/.test(text) && /same course, vines, swinging vines, gates and par times/.test(text) && !/lava|dragon/i.test(text), "90 seconds, the pterodactyl's last quarter, the same course for everyone; no lava or dragon left in the help");
+   const intro = help.how.filter((h) => !h.helpOnly);
+   ok(intro.length === 3 && intro.every((h) => `${h.action} ${h.detail}`.length <= 46) && help.goal.length <= 34, "the intro's goal and three lines fit");
+@@ -533,7 +533,7 @@ console.log(`witness: ${playSeeds.length} courses cleared by their own planned r
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 19");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_RACE\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 21");
+   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the call also passes the
+   // puzzle's level (swingRev 18's difficulty levels).

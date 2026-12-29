@@ -26,7 +26,29 @@ import { clampInt, isqrt, setLength, inputRange, type ArcadeGame, type ArcadeInp
 import { STD_MAX, stdFinal, stdLine, stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 
-export const LANDING_REV = 1;
+/** The first stamp's rules (rounds dealt before 22 Dec 2026 replay on them). */
+export const LANDING_REV_FIRST = 1;
+/**
+ * The Attention gameplay build (22 Dec 2026, docs/gameplay/games/landing.md): Expert's traffic peaks, staggered
+ * arrivals, contacts resolved before a landing on the same tick, a touched run at most 199, a run with no landing 0, and
+ * the run's busiest moments and near misses recorded.
+ */
+export const LANDING_REV = 2;
+
+/* ---- landingRev 2's numbers (docs/gameplay/games/landing.md; Trial, for Joe's tuning) ---- */
+/** Agreed: a traffic peak is this many planes in the air at once (Expert's reference run has two). */
+export const LL_PEAK_PLANES = 7;
+/** Agreed: this many separate peaks on Expert's clean reference run. */
+export const LL_PEAKS = 2;
+/** Trial: each peak holds at least this long without a break (2 s). */
+export const LL_PEAK_TICKS = 120;
+/** Trial: two peaks are separate once fewer than LL_PEAK_PLANES have been in the air this long between them (1 s; the
+ * page asks only that the count drops). */
+export const LL_LULL_TICKS = 60;
+/** Trial: a plane comes in at least this far from where the one before it came in (px), so approaches are staggered. */
+export const LL_STAGGER = 120;
+/** Trial: a run that ends in a touch scores at most this, on the last tick as well. */
+export const LL_TOUCH_CAP = 199;
 export type LandingLevel = "easy" | "normal" | "hard" | "expert";
 export const LANDING_LEVELS: readonly LandingLevel[] = ["easy", "normal", "hard", "expert"];
 
@@ -208,6 +230,35 @@ export interface LandingState {
   /** Any input at all (a run with none scores 0). */
   acted: number;
   grabs: number;
+  /** landingRev 2 on: the rules' stamp and what the run records (absent on a landingRev 1 state). */
+  rev?: number;
+  rec?: LandingRecord;
+}
+
+/** What a landingRev 2 run records: its busiest moments and every near miss (display; no part of the score). */
+export interface LandingRecord {
+  /** The most planes in the air at once. */
+  peak: number;
+  /** Ticks with LL_PEAK_PLANES or more in the air. */
+  busy: number;
+  /** Each unbroken spell at LL_PEAK_PLANES or more: [first tick, ticks]. */
+  spells: [number, number][];
+  /** Each time two planes came inside the warning distance: who, when, how long and how close (px); `counted` once it
+   * lasted over a second (a close call). */
+  near: { a: number; b: number; from: number; ticks: number; px: number; counted: number }[];
+}
+
+/** The separate traffic peaks of a run: spells of at least LL_PEAK_TICKS, LL_LULL_TICKS or more after the one before. */
+export function landingPeaks(spells: readonly (readonly [number, number])[]): number {
+  let peaks = 0;
+  let end = -LL_RUN_TICKS;
+  for (const [from, ticks] of spells) {
+    if (ticks >= LL_PEAK_TICKS && from - end >= LL_LULL_TICKS) {
+      peaks += 1;
+      end = from + ticks;
+    } else if (from - end < LL_LULL_TICKS) end = from + ticks;
+  }
+  return peaks;
 }
 
 export function landingLevelSpec(level: LandingLevel): LandingLevelSpec {
@@ -281,7 +332,7 @@ function clearToLand(level: LandingLevel, p: LandingPlane): number {
   return 1;
 }
 
-export function landingInit(level: LandingLevel, arrivals: readonly LandingArrival[]): LandingState {
+export function landingInit(level: LandingLevel, arrivals: readonly LandingArrival[], rev: number = LANDING_REV_FIRST): LandingState {
   return {
     tick: 0,
     level,
@@ -302,6 +353,7 @@ export function landingInit(level: LandingLevel, arrivals: readonly LandingArriv
     sel: -1,
     acted: 0,
     grabs: 0,
+    ...(rev >= LANDING_REV ? { rev, rec: { peak: 0, busy: 0, spells: [], near: [] } } : {}),
   };
 }
 
@@ -314,6 +366,7 @@ export function landingClone(s: LandingState): LandingState {
     diverts: s.diverts.slice(),
     warns: s.warns.map((w) => ({ ...w })),
     crash: s.crash ? { ...s.crash } : null,
+    ...(s.rec ? { rec: { ...s.rec, spells: s.rec.spells.map((w): [number, number] => [w[0], w[1]]), near: s.rec.near.map((n) => ({ ...n })) } } : {}),
   };
 }
 
@@ -435,6 +488,7 @@ export function landingAdvance(s: LandingState, input: ArcadeInputEvent | null):
   s.tick += 1;
   if (input) applyInput(s, input);
   spawn(s);
+  if (s.rec) return advancePlay(s, s.rec);
   const keep: LandingPlane[] = [];
   for (const p of s.planes) {
     if (fly(s, p)) {
@@ -489,6 +543,84 @@ export function landingAdvance(s: LandingState, input: ArcadeInputEvent | null):
   return s;
 }
 
+/**
+ * landingRev 2's tick after the arrivals: every plane flies, then contacts are resolved with every plane still in the
+ * air (one reaching its runway on this tick included), and only then do landings and empty tanks count.
+ */
+function advancePlay(s: LandingState, rec: LandingRecord): LandingState {
+  const landed = new Set<number>();
+  for (const p of s.planes) if (fly(s, p)) landed.add(p.id);
+  const touch = LL_TOUCH * LL_FP;
+  const warn = LL_WARN * LL_FP;
+  const warns: LandingWarn[] = [];
+  for (let i = 0; i < s.planes.length; i++) {
+    const a = s.planes[i]!;
+    for (let j = i + 1; j < s.planes.length; j++) {
+      const b = s.planes[j]!;
+      const dx = a.x - b.x;
+      const dy = a.y - b.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= warn * warn) continue;
+      if (d2 < touch * touch && !s.crash) {
+        s.crash = { tick: s.tick, a: a.id, b: b.id, x: Math.trunc((a.x + b.x) / 2), y: Math.trunc((a.y + b.y) / 2) };
+      }
+      const lo = Math.min(a.id, b.id);
+      const hi = Math.max(a.id, b.id);
+      const old = s.warns.find((w) => w.a === lo && w.b === hi);
+      const w = old ? { ...old } : { a: lo, b: hi, since: s.tick, counted: 0 };
+      if (!w.counted && s.tick - w.since >= LL_CLOSE_TICKS) {
+        w.counted = 1;
+        s.close += 1;
+      }
+      warns.push(w);
+      // The near miss's own line: one for each time the pair came this close.
+      const px = Math.trunc(isqrt(d2) / LL_FP);
+      const line = old ? rec.near.find((n) => n.a === lo && n.b === hi && n.from === w.since) : undefined;
+      if (line) {
+        line.ticks += 1;
+        line.px = Math.min(line.px, px);
+        line.counted = w.counted;
+      } else rec.near.push({ a: lo, b: hi, from: s.tick, ticks: 1, px, counted: 0 });
+    }
+  }
+  if (s.crash) {
+    // The run ends here: a plane at its runway on this tick has not landed.
+    s.warns = warns;
+    s.held = 0;
+    s.sel = -1;
+  } else {
+    const keep: LandingPlane[] = [];
+    for (const p of s.planes) {
+      if (landed.has(p.id)) {
+        const fuel = p.fuel >= 0 ? 1 : 0;
+        s.landings.push({ id: p.id, c: p.c, kind: p.kind, tick: s.tick, fuel });
+        s.pts += fuel ? 2 : 1;
+      } else {
+        if (p.fuel >= 0) p.fuel -= 1;
+        if (p.fuel !== 0) {
+          keep.push(p);
+          continue;
+        }
+        s.diverts.push({ id: p.id, c: p.c, kind: p.kind, tick: s.tick, x: p.x, y: p.y, vx: p.vx, vy: p.vy });
+      }
+      if (s.sel === p.id) s.sel = -1;
+    }
+    s.planes = keep;
+    const up = new Set(keep.map((p) => p.id));
+    s.warns = warns.filter((w) => up.has(w.a) && up.has(w.b));
+  }
+  // The run's busiest moments.
+  const n = s.planes.length;
+  rec.peak = Math.max(rec.peak, n);
+  if (n >= LL_PEAK_PLANES) {
+    rec.busy += 1;
+    const last = rec.spells[rec.spells.length - 1];
+    if (last && last[0] + last[1] === s.tick) last[1] += 1;
+    else rec.spells.push([s.tick, 1]);
+  }
+  return s;
+}
+
 export function landingStep(s: LandingState, input: ArcadeInputEvent | null): LandingState {
   if (landingIsOver(s)) return s;
   return landingAdvance(landingClone(s), input);
@@ -496,23 +628,27 @@ export function landingStep(s: LandingState, input: ArcadeInputEvent | null): La
 
 /* ---- Scoring: the arcade standard ---- */
 
-const SPECS = new Map<LandingLevel, StdSpec>();
+/** "Easy 18, Normal 26, Hard 32, Expert 38": each level's goal, for the Landings line. */
+const LANDING_GOALS = (["easy", "normal", "hard", "expert"] as const).map((l) => `${l[0]!.toUpperCase()}${l.slice(1)} ${landingLevelSpec(l).goal}`).join(", ");
+
+const SPECS = new Map<string, StdSpec>();
 
 /** The spec for a level (the core's full count is the level's goal); one object a level. */
-export function landingStdSpec(level: LandingLevel): StdSpec {
-  const have = SPECS.get(level);
+export function landingStdSpec(level: LandingLevel, rev: number = LANDING_REV): StdSpec {
+  const key = `${level}:${rev}`;
+  const have = SPECS.get(key);
   if (have) return have;
   const goal = landingLevelSpec(level).goal;
   const spec: StdSpec = {
     field: "landingRev",
-    rev: LANDING_REV,
+    rev,
     parts: [
-      { key: "core", label: "Landings", max: LL_CORE_MAX, of: goal, item: "landing", how: `all of it at ${goal} landed (a low-fuel landing counts 2)` },
+      { key: "core", label: "Landings", max: LL_CORE_MAX, of: goal, item: "landing", how: `all of it at the goal for your level (${LANDING_GOALS}), a low-fuel landing counts 2` },
       { key: "survive", label: "Survive", max: LL_SURVIVE_MAX, of: LL_RUN_TICKS, item: "tick", how: "the share of the 75 s flown without a touch" },
       { key: "clean", label: "Clean", max: LL_CLEAN_MAX, of: 1, how: "less 5 for each close call over 1 s and each low-fuel diversion" },
     ],
   };
-  SPECS.set(level, spec);
+  SPECS.set(key, spec);
   return spec;
 }
 
@@ -537,9 +673,16 @@ export interface LandingScore {
 export function landingScoreParts(s: LandingState): LandingScore {
   const spec = landingLevelSpec(s.level);
   const core = stdLine(LL_CORE_MAX, s.pts, spec.goal);
-  const survive = stdLine(LL_SURVIVE_MAX, landingSurvived(s), LL_RUN_TICKS);
+  // landingRev 2: a touch on the very last tick still costs a point, so a touched run never reaches 200 (LL_TOUCH_CAP).
+  const full = s.rec && s.crash ? STD_MAX - LL_TOUCH_CAP : 0;
+  const survive = Math.min(LL_SURVIVE_MAX - full, stdLine(LL_SURVIVE_MAX, landingSurvived(s), LL_RUN_TICKS));
   const clean = clampInt(LL_CLEAN_MAX - LL_CLOSE_COST * s.close - LL_DIVERT_COST * s.diverts.length, 0, LL_CLEAN_MAX);
   const sum = core + survive + clean;
+  if (s.rec) {
+    // landingRev 2: no landing, no score; a touch (on the last tick as well) keeps the run below 200.
+    if (s.landings.length === 0) return { core: 0, survive: 0, clean: 0, sum: 0, score: 0 };
+    return { core, survive, clean, sum, score: stdFinal(sum, true) };
+  }
   return { core, survive, clean, sum, score: stdFinal(sum, s.acted === 1) };
 }
 
@@ -549,7 +692,7 @@ export function landingScore(s: LandingState): number {
 
 /** The run's parts for the reveal (arcadeStandard's list; they add up to the stored score). */
 export function landingStdParts(s: LandingState): StdPart[] {
-  const spec = landingStdSpec(s.level);
+  const spec = landingStdSpec(s.level, s.rev ?? LANDING_REV_FIRST);
   const p = landingScoreParts(s);
   const secs = Math.floor(landingSurvived(s) / LL_TICKS_PER_SECOND);
   const fuel = s.landings.filter((l) => l.fuel).length;
@@ -588,6 +731,8 @@ export function landingCheckpoint(s: LandingState): LandingCheckpoint {
     hash = (Math.imul(hash, 31) + p.y) | 0;
     hash = (Math.imul(hash, 31) + p.path.length + p.ok * 1000 + p.fuel * 7) | 0;
   }
+  // landingRev 2's own counts go into the hash, so the fields sent keep their shape.
+  if (s.rec) for (const v of [s.rec.peak, s.rec.busy, s.rec.spells.length, s.rec.near.length]) hash = (Math.imul(hash, 31) + v) | 0;
   const snap = { tick: s.tick, pts: s.pts, close: s.close, diverts: s.diverts.length, planes: s.planes.length, next: s.next, hash };
   let checksum = 0x811c9dc5;
   for (const value of Object.values(snap)) {
@@ -598,11 +743,11 @@ export function landingCheckpoint(s: LandingState): LandingCheckpoint {
 }
 
 /** The game for a dealt round (draw is the renderer's; the sim and the server replay never draw). */
-export function landingGameFor(level: LandingLevel, arrivals: readonly LandingArrival[]): ArcadeGame<LandingState, ArcadeInputEvent | null> {
+export function landingGameFor(level: LandingLevel, arrivals: readonly LandingArrival[], rev: number = LANDING_REV_FIRST): ArcadeGame<LandingState, ArcadeInputEvent | null> {
   return {
     key: "landing",
     runTicks: LL_RUN_TICKS,
-    init: () => landingInit(level, arrivals),
+    init: () => landingInit(level, arrivals, rev),
     step: landingStep,
     isOver: landingIsOver,
     score: landingScore,

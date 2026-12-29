@@ -454,11 +454,15 @@ export function outfieldReach(path: RacingPath, i: number, side: 1 | -1, from: n
   // The ground's edge eases in and out at REACH_SLOPE_M a node where another part cuts it short (a min-filter on the
   // raw reach, so never past it): a sharp step would fold the ribbon's quad back over itself.
   const w = Math.ceil(groundCapM(path, side) / REACH_SLOPE_M);
+  const raw = rawReaches(path, side, from);
   let m = Infinity;
   for (let k = -w; k <= w; k++) {
     const j = i + k;
     if (j < -NODES_BEFORE || j > NODE_LAST) continue;
-    m = Math.min(m, rawReach(path, j, side, from) * LAT_M + Math.abs(k) * REACH_SLOPE_M);
+    const n = j + NODES_BEFORE;
+    let r = raw[n]!;
+    if (Number.isNaN(r)) raw[n] = r = rawReachOf(path, j, side, from);
+    m = Math.min(m, r * LAT_M + Math.abs(k) * REACH_SLOPE_M);
   }
   return Math.max(from, m / LAT_M);
 }
@@ -467,20 +471,26 @@ export function outfieldReach(path: RacingPath, i: number, side: 1 | -1, from: n
 const REACH_SLOPE_M = 1.5;
 const reachMemo = new WeakMap<RacingPath, Map<string, Float64Array>>();
 
-function rawReach(path: RacingPath, i: number, side: 1 | -1, from: number): number {
+/** The raw reaches known so far of one side of a path from one wall, by node (NaN: not worked out yet). */
+function rawReaches(path: RacingPath, side: 1 | -1, from: number): Float64Array {
   let byKey = reachMemo.get(path);
   if (!byKey) reachMemo.set(path, (byKey = new Map()));
   const key = `${side}:${from}`;
   let arr = byKey.get(key);
   if (!arr) byKey.set(key, (arr = new Float64Array(path.px.length).fill(Number.NaN)));
-  const k = i + NODES_BEFORE;
-  const got = arr[k]!;
-  if (!Number.isNaN(got)) return got;
-  const r = rawReachOf(path, i, side, from);
-  arr[k] = r;
-  return r;
+  return arr;
 }
-
+/** The longest way between two neighbouring nodes of a path, on the ground (m). */
+const stepMemo = new WeakMap<RacingPath, number>();
+function longestStep(path: RacingPath): number {
+  let m = stepMemo.get(path);
+  if (m === undefined) {
+    m = 1e-6;
+    for (let k = 1; k < path.px.length; k++) m = Math.max(m, Math.hypot(path.px[k]! - path.px[k - 1]!, path.pz[k]! - path.pz[k - 1]!));
+    stepMemo.set(path, m);
+  }
+  return m;
+}
 function rawReachOf(path: RacingPath, i: number, side: 1 | -1, from: number): number {
   const fromM = from * LAT_M;
   // On a corner's inside the edge stops short of the centre of the turn (where an offset curve folds back): at most
@@ -501,14 +511,22 @@ function rawReachOf(path: RacingPath, i: number, side: 1 | -1, from: number): nu
   const nx = side * Math.cos(h);
   const nz = side * Math.sin(h);
   const [a, b] = placeNodes(path);
+  const step = longestStep(path);
   for (let j = a; j <= b; j++) {
-    if (nodeGap(path, i, j) <= SELF_NODES) continue;
     const k = j + NODES_BEFORE;
     const qx = path.px[k]! - cx;
     const qz = path.pz[k]! - cz;
+    const far2 = qx * qx + qz * qz;
+    // A node over twice the reach away can't shorten it, nor can the next ones on until the road has had the length to
+    // come back that near: they are passed over.
+    if (far2 > 4 * reach * reach) {
+      j += Math.max(0, Math.ceil((Math.sqrt(far2) - 2 * reach) / step) - 1);
+      continue;
+    }
+    if (nodeGap(path, i, j) <= SELF_NODES) continue;
     const along = nx * qx + nz * qz;
     if (along <= 0) continue;
-    const r = (qx * qx + qz * qz) / (2 * along);
+    const r = far2 / (2 * along);
     if (r < reach) reach = r;
   }
   return Math.max(from, reach / LAT_M, fromM / LAT_M);

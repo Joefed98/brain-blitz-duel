@@ -1,4 +1,10 @@
 /**
+ * Since 23 Dec 2026 the entry follows binRev 12, the flick (scripts/sports-controls/bintoss.ts); binRev 11's own assertions
+ * below it still hold the same way.
+ *
+ * binRev 11 (22 Dec 2026, the agreed gameplay) is the dealt stamp (scripts/sports-gameplay/bintoss.ts); everything below
+ * about binRev 10 and 9 is still asserted on them. What it said:
+ *
  * arcade-standard-check's entry for `bintoss` (Swish). Since 18 Dec 2026 the standard revision is the comeback,
  * binRev 10 (docs/arcade-standard/bintoss.md): perfect runs are the oracle's ten banked baskets with a call on every
  * throw, on dealt seeds at every level, through the server's grade; Baskets 10 each up to 100; Bank points on a straight
@@ -27,11 +33,14 @@ import {
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import { caseEntry, type StdCase, type StdEntry } from "./entry";
 import {
-  SW_BANK_FULL, SW_BANK_MAX, SW_CALLED_EACH, SW_CALLED_MAX, SW_FINISH, SW_LEVEL_NAMES, SW_THROWS, swInit, swishGame, swStdParts,
+  SW_STD_SPEC, SW_BANK_FULL, SW_BANK_MAX, SW_CALLED_EACH, SW_CALLED_MAX, SW_FINISH, SW_LEVEL_NAMES, SW_THROWS, swInit, swishGame, swStdParts,
   type SwState, type SwThrow,
 } from "../../src/lib/arcade/swish10";
 import { SWISH_V10_DEAL } from "../../src/lib/duel/swishDealV10.server";
 import { swish10ProofRun } from "../swish10-deal";
+import { proof as routes } from "../sports-gameplay/bintoss";
+import { proof } from "../sports-controls/bintoss";
+import { gameplayEntry } from "../sports-gameplay/entry";
 import { swOracleRun } from "../swish10-oracle";
 
 const game = binTossGameFor(BINTOSS_REV_STD);
@@ -91,7 +100,7 @@ export const stdCase: StdCase = {
 };
 
 /** binRev 9's entry (stored rounds), run whole inside binRev 10's `extra`. */
-const v9 = caseEntry("bintoss", { ...ARCADE_STANDARD.bintoss.spec!, rev: BINTOSS_REV_STD }, binTossStdParts, stdCase);
+const v9 = caseEntry("bintoss", { ...SW_STD_SPEC, rev: BINTOSS_REV_STD }, binTossStdParts, stdCase);
 
 /* binRev 10 (the comeback). */
 const t10 = (over: Partial<SwThrow>): SwThrow => ({ in: 1, bank: 0, called: 0, call: 0, order: [], out: 0, crack: 0, rim: 0, ...over });
@@ -101,13 +110,13 @@ function final10(throws: SwThrow[]): SwState {
 const rec10 = (s: SwState) => Object.fromEntries(swStdParts(s).map((p) => [p.key, p.points]));
 const max10 = (s: SwState) => Object.fromEntries(swStdParts(s).map((p) => [p.key, p.max]));
 
-export const entry: StdEntry = {
+const before: StdEntry = {
   type: "bintoss",
   field: "binRev",
   rev: 10,
   before: 9,
-  parts: ARCADE_STANDARD.bintoss.spec!.parts,
-  spec: ARCADE_STANDARD.bintoss.spec!,
+  parts: SW_STD_SPEC.parts,
+  spec: SW_STD_SPEC,
   liveSpec: true,
   perfect: () =>
     SW_LEVEL_NAMES.flatMap((level) =>
@@ -153,3 +162,5 @@ export const entry: StdEntry = {
     await stdCase.extra!(ok);
   },
 };
+
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(routes, before));

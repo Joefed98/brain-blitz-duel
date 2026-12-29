@@ -69,6 +69,22 @@ export function preloadSportsSprites(game: string, names: readonly string[], cap
   for (const n of names) sportsSprite(game, n, captain);
 }
 
+/** Resolves once every one of a set has arrived or failed (a still or a reveal that is painted once waits for its art). */
+export function whenSportsSprites(game: string, names: readonly string[]): Promise<void> {
+  return Promise.all(
+    names.map(
+      (n) =>
+        new Promise<void>((done) => {
+          if (sportsSprite(game, n)) return done();
+          const img = images.get(urlOf(game, n, false));
+          if (!img) return done();
+          img.addEventListener("load", () => done(), { once: true });
+          img.addEventListener("error", () => done(), { once: true });
+        }),
+    ),
+  ).then(() => undefined);
+}
+
 /** Changes whenever a sprite arrives (a cached layer keyed on it repaints once). */
 export function sportsSpritesVersion(): number {
   return version;

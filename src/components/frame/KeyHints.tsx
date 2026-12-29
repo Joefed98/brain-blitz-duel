@@ -20,7 +20,8 @@ export function applyKeyHints(root: ParentNode, type: string | undefined): numbe
     const buttons = row.matches("button, [role=button]") ? [row] : [...row.querySelectorAll<HTMLElement>("button, [role=button]")];
     buttons.forEach((button, index) => {
       const text = (button.textContent ?? "").trim() || button.getAttribute("aria-label") || "";
-      const key = hintFor(type, text, name, index);
+      // A button that names its own key (Colour Flood's second row) says it; the rest are hinted by the game's table.
+      const key = button.getAttribute("data-own-key") ?? hintFor(type, text, name, index);
       if (key) {
         if (button.getAttribute("data-key-hint") !== key) button.setAttribute("data-key-hint", key);
         count++;

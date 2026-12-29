@@ -1,5 +1,87 @@
 # Roofbound on the arcade scoring standard
 
+## flipRev 17 (the paired gates, 26 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`flipRev 17`** (`FLIP_REV_PAIRS`, `src/lib/arcade/flipCave.ts`): flipRev 16's
+cave, controls, surfaces, crashes and minute, with the twelve gold landings tied to the gate behind each. The outside review
+(`docs/design/roster-review-dec26/`, Joe's call: "pair gates so taking gold changes the next approach wall") found that one safe
+cadence cleared all forty gates and the ten paying gold landings hardly mattered. flipRev 16 and before deal (`flipPrePairs` and
+the earlier pins), replay and score exactly as they did. The new values are in `CVP` and `CAVE_LEVELS` (`pairMix`, `turnRows`).
+
+- **The pair:** each gate with a gold landing is followed by a gate tied to it. Left alone, that gate is one long wall open from end
+  to end. Touch the gold and it turns at once: the open wall shuts, another opens in each of its rows (two; three on Expert), and
+  the last row opens on a second gold landing.
+- **A crash** at the first gate, before he is clear of it, turns the next one back, so nobody is carried into a gate he can't read.
+- **Score:** Clean gates 120 (3 each) and Gold landings 80 (4 each in a clean gate; twenty of the twenty-four pay). The safe way
+  through is worth 120 and no more.
+
+| Level | Plain gates (16): row, lava, two rows, three rows, bed, crumbling | A turned gate |
+|---|---|---|
+| Easy | 9, 5, 2, 0, 0, 0 | two rows |
+| Normal | 3, 2, 5, 0, 3, 3 | two rows |
+| Hard | 1, 2, 4, 4, 3, 2 | two rows |
+| Expert | 0, 1, 3, 6, 3, 3 | three rows |
+
+- **The deal** (`scripts/flip-pairs-deal.ts`, `src/lib/duel/flipDealV17.server.ts`, 200 seeds a level): courses a planned run clears with
+  every gate clean and all twenty-four golds for exactly 200 through the server's grade, on flipRev 16's room and spacing, which
+  can also be run clean leaving every gold alone, and which can still be run clean after a crash at any gate.
+- **On screen:** the signed cave. The renderers read the turned gate from the state, so its spikes, ways and gold are drawn where they
+  hurt and pay, on the 2D and the 3D cave.
+- **Checks:** flip-pairs-check (flip-cave-check keeps flipRev 16). Bands: `bun scripts/flip-cave-bands.ts --rev=17`.
+
+Median scores of the simulated players (24 courses a level; clean gates and gold landings in brackets):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless | Good, never gold | A tap every 0.2 s |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | 121 (37, 2) | 146 (38, 8) | 176 (39, 16) | 200 (40, 22) | 200 (40, 24) | 200 (40, 24) | 200 (40, 24) | 120 (40, 0) | 28 (8, 1) |
+| Normal | 108 (35, 2) | 135 (36, 7) | 162 (38, 14) | 197 (40, 22) | 200 (40, 24) | 200 (40, 24) | 200 (40, 24) | 117 (39, 0) | 22 (5, 1) |
+| Hard | 103 (33, 2) | 123 (35, 6) | 168 (38, 14) | 194 (39, 20) | 197 (39, 24) | 200 (40, 24) | 200 (40, 24) | 117 (39, 0) | 10 (2, 1) |
+| Expert | 93 (30, 1) | 118 (33, 5) | 158 (36, 13) | 188 (38, 20) | 197 (39, 24) | 200 (40, 24) | 200 (40, 24) | 114 (38, 0) | 13 (3, 1) |
+
+## flipRev 16 (the cave of forty gates, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily dealt **`flipRev 16`** until 26 Dec 2026 (`FLIP_REV_CAVE`, `src/lib/arcade/flipCave.ts`), built from
+`docs/gameplay/games/flip.md`. Perfect landings, double flips, the paid flow streak and clean time are gone. Older stamps
+deal (`flipPreCave` and the earlier pins), replay and score exactly as before. All the trial values are in `CV` and
+`CAVE_LEVELS`.
+
+- **The course:** one steady speed, so a place along the cave is a tick and everyone meets every gate on the same one. Forty
+  gates, drawn from the seed: rows of spikes, lava on the floor, two or three rows with a change of wall inside, beds of
+  spikes on every wall, and crumbling stretches. Every ten gates hold three with a **gold landing**: a second, harder way
+  through between two rows of spikes, beside a wall that is open all the way.
+- **The controls:** a tap crosses to the opposite wall, a swipe to the next one round. A press in the last 8 ticks of a
+  crossing is used on the landing.
+- **The surface he jumps from** sets the crossing: stone 19 ticks, crystal 10, rough rock 38. Crumbling rock breaks on the
+  46th tick underfoot. In the air everything passes under him; he touches a wall for the first and last 4 ticks of a
+  crossing (2 on crystal).
+- **A crash** loses that gate, breaks the streak (feedback only) and carries him for 24 ticks to a wall that is open at the
+  next gate. Nobody is out. A gate settles on its last tick; the fortieth ends the run, always before the buzzer.
+- **Score:** Clean gates 160 (4 each) and Gold landings 40 (4 each in a clean gate; ten of the twelve pay).
+
+| Level | A row | Two walls clear | Plain gates: row, lava, two rows, three rows, bed, crumbling | A gold landing (stone, crystal) |
+|---|---|---|---|---|
+| Easy | 10 ticks | every gate | 16, 6, 6, 0, 0, 0 | 44, 32 ticks |
+| Normal | 12 | 20 % | 8, 4, 8, 0, 4, 4 | 34, 24 |
+| Hard | 13 | never | 3, 3, 7, 7, 4, 4 | 30, 21 |
+| Expert | 14 | never | 0, 2, 6, 12, 4, 4 | 27, 19 |
+
+- **The deal** (`scripts/flip-cave-deal.ts`, `src/lib/duel/flipDealV16.server.ts`): courses on which a planned run
+  (`scripts/flip-cave-oracle.ts`) clears every gate and all twelve gold landings for exactly 200 through the server's grade,
+  each crossing with at least 11, 9, 7 or 5 ticks in a row to start on (Easy to Expert) and 10 ticks or more between
+  presses, and which can still be run clean after a crash on any tick of any gate.
+- **On screen:** the shipped cave with the surfaces and gold painted plainly until the look is built. Three to four gates
+  are in view. Other players’ ghosts are not shown on this stamp: their place on the walls would give the way through away.
+- **Checks:** flip-cave-check. Bands: `scripts/flip-cave-bands.ts`.
+
+Median scores of the simulated players (24 courses a level; clean gates and gold landings in brackets):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless | A tap every 0.2 s |
+|---|---|---|---|---|---|---|---|---|
+| Easy | 156 (38, 1) | 172 (39, 5) | 188 (39, 8) | 200 (40, 11) | 200 (40, 12) | 200 (40, 12) | 200 (40, 12) | 56 (13, 1) |
+| Normal | 136 (34, 1) | 160 (36, 4) | 180 (37, 7) | 196 (39, 10) | 200 (40, 12) | 200 (40, 12) | 200 (40, 12) | 48 (10, 1) |
+| Hard | 120 (29, 1) | 144 (33, 3) | 172 (37, 7) | 192 (39, 10) | 200 (40, 12) | 200 (40, 12) | 200 (40, 12) | 20 (5, 1) |
+| Expert | 112 (27, 1) | 132 (31, 2) | 164 (35, 6) | 188 (38, 10) | 196 (39, 12) | 200 (40, 12) | 200 (40, 12) | 24 (4, 1) |
+
 ## Levels (D5, 23 Nov 2026): flipRev 14, the running speed
 
 Normal stays **flipRev 13** exactly (no refit: the realistic elite already reaches 200 on 59 % of Normal runs). Easy, Hard

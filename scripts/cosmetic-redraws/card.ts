@@ -13,7 +13,7 @@
 import { TIER } from "../../docs/design/cosmetics-redraws/source/scenes";
 import { STRIP_CSS, v2ArtCss, v2ArtMarkup, v2FrameCss, v2FrameMarkup } from "./v2/compose";
 import { V2_CARD_ARTS, V2_FRAMES } from "./v2/registry";
-import { V3_FRAMES, v3FrameCss, v3FrameMarkup, v3FramePiece } from "./v3/frames";
+import { V3_FRAMES, v3FrameCss, v3FrameLayers, v3FrameMarkup, v3FramePiece } from "./v3/frames";
 import { V3_CARD_ARTS, V3_NAME_COLOURS, V3_NAME_CSS, v3ArtCss, v3ArtPiece, v3NamePiece } from "./v3/card-arts";
 import { liveSpec, showpiecePieces, v3ShowpieceCss, v3ShowpieceMarkup } from "./v3/showpieces";
 import { V2_NAME_COLOURS } from "./v2/cosmetics";
@@ -111,8 +111,6 @@ function cardArtMarkup(id: string, d: ArtDef): string {
 
 interface Metal { hi: string; mid: string; lo: string }
 const METALS: Record<string, Metal> = {
-  bronze: { hi: "#FFD9AE", mid: "#C98B4E", lo: "#5E3418" },
-  silver: { hi: "#FFFFFF", mid: "#C9D3EA", lo: "#55617D" },
   gold: { hi: "#FFF3C4", mid: "#EDB43E", lo: "#7A4E10" },
   obsidian: { hi: "#C9B4FF", mid: "#33265A", lo: "#0A0614" },
 };
@@ -131,9 +129,6 @@ interface FrameDef {
 }
 
 export const FRAME_DEFS: Record<string, FrameDef> = {
-  "frame.bronze": { metal: METALS.bronze!, stud: "orn.stud-bronze" },
-  "frame.silver": { metal: METALS.silver!, stud: "orn.stud-silver" },
-  "frame.obsidian": { metal: METALS.obsidian!, stud: "orn.stud-obsidian", double: true },
   "frame.founding": { metal: METALS.gold!, stud: "orn.stud-gold", crest: "orn.bolt-gold", double: true, glint: true },
   "frame.top-500": { metal: METALS.gold!, stud: "orn.gem-top-500", crest: "orn.crown", double: true, glint: true },
   "frame.championship": { metal: METALS.gold!, stud: "orn.stud-gold", crest: "orn.trophy", double: true, glint: true },
@@ -247,7 +242,8 @@ export function buildCardPieces(): {
     frames[id] = { markup: v3FrameMarkup(id, d), style: { overflow: "visible" } };
     images.delete(id);
     images.add(v3FramePiece(id));
-    css[id] = v3FrameCss(d);
+    for (const l of v3FrameLayers(id)) images.add(l);
+    css[id] = v3FrameCss(id, d);
   }
   // The third pass's card arts (stage 12 A3, v3/card-arts.ts) in place of the earlier passes' for the same items.
   for (const [id, d] of Object.entries(V3_CARD_ARTS)) {

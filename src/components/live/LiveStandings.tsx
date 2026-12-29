@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 
-import { LiveTag } from "@/design/components";
+import { Icon, LiveTag } from "@/design/components";
 import { useFlipRows } from "@/components/fx/useFlipRows";
 import { RoomPlate, RoomPlayerName, useRoomNameplate } from "@/components/duel/RoomPlayer";
 import { youStyle } from "@/components/duel/Standings";
@@ -58,30 +58,41 @@ export function LiveStandings({
   const rows = liveStandingRows({ players, round, mySlot, myScore, seats });
   const flip = useFlipRows(rows, { from: rows, slideMs: 300 });
   const playing = stillPlayingNames(players, round, mySlot);
+  const done = rows.filter((row) => row.state !== "playing").length;
   const plateOf = useRoomNameplate();
   return (
-    <div data-live-standings data-skin="room" className="live-standings" aria-hidden={covered || undefined} inert={covered || undefined}>
+    <div data-live-standings data-skin="room" className="live-standings jz-results-bg" aria-hidden={covered || undefined} inert={covered || undefined}>
+      {/* The roll call (24 Dec 2026, Joe's pick A): the answer is in, who the room waits for, then everyone with a tick. */}
       <header className="live-standings-head">
-        <span className="live-standings-stamp animate-stamp-in rounded-lg border-2 border-primary px-3 py-1 font-display text-sm font-bold uppercase text-primary">
-          Locked
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span data-live-finished className="rs-name">
-            {myScore === null ? "You finished" : `You finished on ${myScore}`}
-          </span>
-          {msLeft !== null && playing.length > 0 ? (
-            <span data-live-closes className="rs-meta">
-              {closesInText(msLeft)}
-            </span>
-          ) : null}
-        </span>
+        <p className="live-standings-stamp">
+          <Icon name="check" size={20} />
+          <span className="animate-stamp-in">Locked</span>
+          <span>answer received</span>
+        </p>
+        <h2 className="live-standings-done">You’re done</h2>
+        <p className="live-standings-facts">
+          <span data-live-finished>{myScore === null ? "You finished" : `You finished on ${myScore}`}</span>
+          {msLeft !== null && playing.length > 0 ? <span data-live-closes>{closesInText(msLeft)}</span> : null}
+        </p>
+        <p data-live-waiting className="live-standings-waiting">
+          {playing.length === 0 ? "Everyone’s finished" : playing.length === 1 ? `Waiting for ${playing[0]}` : `Waiting for ${playing.length} players`}
+        </p>
       </header>
       {reactionsLine ? (
         <p data-live-reactions-line className="live-standings-note">
           {reactionsLine}
         </p>
       ) : null}
-      <h2 className="live-standings-title">Standings this round</h2>
+      <section aria-label="Finished" className="live-standings-panel">
+      <div className="live-standings-count">
+        <h3 className="live-standings-title">Finished</h3>
+        <span data-live-count>
+          {done} of {rows.length}
+        </span>
+      </div>
+      <div className="rl-strip" aria-hidden="true" style={{ ["--rl-seats" as string]: rows.length }}>
+        <span style={{ transform: `scaleX(${rows.length ? done / rows.length : 0})` }} />
+      </div>
       <div className="live-standings-rows">
       <ul data-live-rows className="rs-list rs-scroll relative min-h-0 shrink">
         {flip.displayRows.map((row) => (
@@ -120,18 +131,24 @@ export function LiveStandings({
       </ul>
       {floats}
       </div>
+      </section>
+      {playing.length > 0 ? <p className="live-standings-note live-standings-next">The reveal starts when everyone finishes or time runs out.</p> : null}
       {playing.length > 0 ? (
         <p data-live-note className="live-standings-note">
           {playing.length === 1 ? "They" : "Players still playing"} won’t see chat until they finish.
         </p>
       ) : null}
-      {tray}
       {onFollow && playing.length > 0 && !seats?.hidden ? (
         <p data-live-follow-note className="live-standings-note">
           Tap a player still playing to watch their screen.
         </p>
       ) : null}
-      {chatButton ? <footer className="live-standings-foot">{chatButton}</footer> : null}
+      {tray || chatButton ? (
+        <footer className="live-standings-foot">
+          {chatButton}
+          {tray}
+        </footer>
+      ) : null}
     </div>
   );
 }
@@ -153,7 +170,8 @@ function RowEnd({ row }: { row: LiveRow }) {
   if (row.state === "finished")
     return (
       <span className="live-standings-end">
-        <span className="rs-meta">Finished</span>
+        {/* The tick says it; the word is for a screen reader. */}
+        <span className="sr-only">Finished</span>
       </span>
     );
   if (row.hidden) return <span className="live-standings-end rs-meta">Hidden till the end</span>;

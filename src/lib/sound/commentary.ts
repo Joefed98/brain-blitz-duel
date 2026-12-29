@@ -19,6 +19,9 @@
 import { SOUND_MANIFEST } from "../fx/manifest";
 import { soundCue } from "../fx/soundCues";
 import { SCORE_CEILING } from "../duel/roundMax";
+import { placingPointsThrough } from "../duel/scoring";
+import type { RoundResultRow } from "../duel/types";
+import { placingTable } from "../duel/scoringMode";
 import { isCommentatorOn, queueVoice } from "../sound";
 import { captionFor, showCommentaryCaption, type CaptionPart, type CaptionRow } from "./commentaryCaption";
 import { COMMENTARY_LINES, type CommentaryMoment, type CommentaryVoiceId } from "./commentaryLines";
@@ -33,22 +36,35 @@ export interface MomentRow {
   position: number;
   previousPosition: number | null;
   total: number;
+  /** Placings rooms: the placing points, which order the room (scoringMode.ts); absent on Total score rooms. */
+  points?: number;
   /** This round's score (the standings' rows carry it): another player's perfect round. */
   roundScore?: number;
 }
 
-const sortedTotals = (rows: readonly { total: number }[]) => rows.map((r) => r.total).sort((a, b) => b - a);
+/**
+ * How far first is ahead of second, and what counts as close or clear, in what orders the room (Joe, 25 Dec 2026: the lines
+ * were picked from the total scores in Placings rooms too). On total scores the figures are as they always were. On placing
+ * points: `final` is one place's worth in a round, `tight` a point, and `pull` and `clear` more than one round can give back.
+ */
+function leadOf(rows: readonly MomentRow[]): { gap: number; final: number; tight: number; pull: number; clear: number } {
+  const byPoints = rows.some((r) => r.points !== undefined);
+  const best = rows.map((r) => (byPoints ? (r.points ?? 0) : r.total)).sort((a, b) => b - a);
+  const gap = best[0]! - best[1]!;
+  if (!byPoints) return { gap, final: 40, tight: 8, pull: 120, clear: 150 };
+  const [first = 1, second = 0] = placingTable(rows.length);
+  return { gap, final: first - second, tight: 1, pull: first, clear: first + 1 };
+}
 
 /** Standings between rounds (3 or more players): the moment to comment on, or null. */
 export function standingsMoment(rows: readonly MomentRow[], mySlot: number, round: number, totalRounds: number): CommentaryMoment | null {
   if (rows.length < 3 || totalRounds < 3) return null;
   // Another player's perfect round comes first (stage 9 PR 6): this player's own 200 is the announcer's moment.
   if (rows.some((r) => r.slot !== mySlot && (r.roundScore ?? 0) >= SCORE_CEILING)) return "standingsPerfect";
-  const totals = sortedTotals(rows);
-  const gap = totals[0]! - totals[1]!;
-  if (round === totalRounds - 1 && gap <= 40) return "standingsFinal";
-  if (round >= 2 && round < totalRounds && gap <= 8) return "standingsTight";
-  if (round >= 3 && round < totalRounds && gap >= 120) return "standingsPull";
+  const { gap, final, tight, pull } = leadOf(rows);
+  if (round === totalRounds - 1 && gap <= final) return "standingsFinal";
+  if (round >= 2 && round < totalRounds && gap <= tight) return "standingsTight";
+  if (round >= 3 && round < totalRounds && gap >= pull) return "standingsPull";
   const me = rows.find((r) => r.slot === mySlot);
   if (me && me.previousPosition !== null) {
     if (me.previousPosition - me.position >= 2) return "standingsClimb";
@@ -70,6 +86,13 @@ export function rankThrough(results: readonly RoundScore[], slots: readonly numb
   return 1 + slots.filter((s) => s !== slot && total(s) > mine).length;
 }
 
+/** A player's place after `round` by what orders the room: placing points on a Placings room, else the total. */
+export function roomRankAfter(rows: readonly MomentRow[], results: readonly RoundScore[], slot: number, round: number): number {
+  if (!rows.some((r) => r.points !== undefined)) return rankThrough(results, rows.map((r) => r.slot), slot, round);
+  const points = placingPointsThrough(results as readonly RoundResultRow[], rows, round);
+  return 1 + rows.filter((r) => (points.get(r.slot) ?? 0) > (points.get(slot) ?? 0)).length;
+}
+
 /**
  * The room's podium (3 or more players, a sole winner): comeback, then a last-round win, then a dominant one. The
  * existing end lines (draw, photo finish, clean sweep) come first at the call site.
@@ -79,11 +102,10 @@ export function podiumMoment(rows: readonly MomentRow[], results: readonly Round
   const winners = rows.filter((r) => r.position === 1);
   if (winners.length !== 1) return null;
   const winner = winners[0]!;
-  const slots = rows.map((r) => r.slot);
-  if (totalRounds >= 4 && rows.length >= 4 && rankThrough(results, slots, winner.slot, 2) > rows.length / 2) return "podiumComeback";
-  if (rankThrough(results, slots, winner.slot, totalRounds - 1) > 1) return "podiumLastRound";
-  const totals = sortedTotals(rows);
-  if (totals[0]! - totals[1]! >= 150) return "podiumDominant";
+  if (totalRounds >= 4 && rows.length >= 4 && roomRankAfter(rows, results, winner.slot, 2) > rows.length / 2) return "podiumComeback";
+  if (roomRankAfter(rows, results, winner.slot, totalRounds - 1) > 1) return "podiumLastRound";
+  const { gap, clear } = leadOf(rows);
+  if (gap >= clear) return "podiumDominant";
   return null;
 }
 

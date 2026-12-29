@@ -1,63 +1,33 @@
 /**
- * You's three ring gauges (P3, 22 Nov 2026; Joe's mix of Y2 and Y3, plan section 2.1, mockup you-mixed-phone), in place
- * of stat tiles: wins, stars and the Daily streak. Each is a ring drawn as one SVG arc over its track, the figure in
- * the middle and two quiet lines under it. Presentation only: every figure is passed in from what Profile already
- * reads (the server's rated win count, the account's star total, the Daily record).
+ * You's three figures (24 Dec 2026, the platform Final; they were ring gauges from 22 Nov 2026): rated wins, stars and
+ * the Daily streak, side by side on one lit panel, each a large figure over its label. Presentation only: every figure
+ * is passed in from what Profile already reads (the server's rated win count, the account's star total, the Daily record).
  */
-import { FitText } from "@/components/app/FitText";
 import type { ReactNode } from "react";
 
-/** One ring: `share` 0–1 of the ring filled, in `tone` (a CSS colour from the tokens). */
+import { FitText } from "@/components/app/FitText";
+
+/** One figure over its label; a button when it opens something. */
 export function Gauge({
-  share,
-  tone,
   figure,
   label,
-  sub,
   data,
   onClick,
   ariaLabel,
 }: {
-  share: number;
-  tone: string;
-  figure: string;
+  figure: ReactNode;
   label: string;
-  sub: string;
   data?: Record<string, string | number | undefined>;
   onClick?: () => void;
   ariaLabel?: string;
 }) {
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  const filled = Math.max(0, Math.min(1, Number.isFinite(share) ? share : 0));
-  const ring: ReactNode = (
-    <svg viewBox="0 0 76 76" width="76" height="76" aria-hidden="true" className="pf-gauge-ring">
-      <circle cx="38" cy="38" r={r} className="pf-gauge-track" />
-      {filled > 0 ? (
-      <circle
-        cx="38"
-        cy="38"
-        r={r}
-        className="pf-gauge-arc"
-        style={{ stroke: tone, strokeDasharray: `${(c * filled).toFixed(2)} ${c.toFixed(2)}` }}
-        transform="rotate(-90 38 38)"
-      />
-      ) : null}
-    </svg>
-  );
   const body = (
     <>
-      <span className="pf-gauge-dial">
-        {ring}
-        <FitText className="pf-gauge-figure" data-one-line="">
-          {figure}
-        </FitText>
-      </span>
+      <FitText className="pf-gauge-figure" data-one-line="">
+        {figure}
+      </FitText>
       <FitText className="pf-gauge-label" data-one-line="">
         {label}
-      </FitText>
-      <FitText className="pf-gauge-sub" data-one-line="">
-        {sub}
       </FitText>
     </>
   );

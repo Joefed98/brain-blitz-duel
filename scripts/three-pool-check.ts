@@ -14,7 +14,7 @@
  *     after), and neither the view's source nor poolRev 6's presentation module assigns to the state it is given.
  *  3. The finger: a point on the screen taken back through the play camera lands on the table point drawn there
  *     (within 0.05 px), so a tap on a ball aims at that ball.
- *  4. The switch and loading: Cue Ball's view is a dynamic import from the engine's gate, off by default
+ *  4. The switch and loading: Cue Ball's view is a dynamic import from the engine's gate, on for everyone
  *     (THREE_ENGINE_GAMES), drawn for poolRev 6 and 7 only (older stamps keep the 2D renderer), the layout module never imports
  *     three.js, and three.js is imported only under src/lib/three/.
  *
@@ -27,6 +27,8 @@ import { decodeSportsRun } from "../src/lib/arcade/sportsKit";
 import { POOL_BALL_R, POOL_CUSHIONS, POOL_JAWS, POOL_REV_BIG_BALL, POOL_REV_FIFTH, POOL_REV_ZONES, POOL_SET_SPOTS, POOL_SET_STRIPES, poolBallRFor, poolGameFor, type PoolState } from "../src/lib/arcade/pool";
 import { POOL_BANK_V6 } from "../src/lib/duel/poolBankV6.server";
 import { POOL_BANK_V7 } from "../src/lib/duel/poolBankV7.server";
+import { POOL_BANK_V8 } from "../src/lib/duel/poolBankV8.server";
+import { playV8, POOL_V8_LEVELS, POOL_WITNESS_V8 } from "./pool-bank-v8";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { project, type CameraMatrices } from "../src/lib/three/projection";
 import {
@@ -81,17 +83,22 @@ let worst = 0;
 let least = Infinity;
 let measured = 0;
 let runs = 0;
-const RUNS = [
+const W8 = JSON.parse(readFileSync(POOL_WITNESS_V8, "utf8")) as Record<string, number[][]>;
+const RUNS: { seed: number; rev: number; raw: string; only?: string }[] = [
   ...POOL_BANK_V6.map((seed) => ({ seed, rev: POOL_REV_ZONES, raw: W[String(seed)]! })),
   ...POOL_BANK_V7.map((seed) => ({ seed, rev: POOL_REV_BIG_BALL, raw: W7[String(seed)]! })),
+  // poolRev 8 (22 Dec 2026): ten layouts of each level's own bank.
+  ...POOL_V8_LEVELS.flatMap((level) =>
+    POOL_BANK_V8[level].slice(0, 10).map((seed) => ({ seed, rev: 8, only: level, raw: playV8(seed, W8[`${level}:${seed}`]!.map(([a, b, c, d]) => ({ a: a!, b: b!, c: c!, d: d! })), level).raw })),
+  ),
 ];
 let runs7 = 0;
-for (const { seed, rev, raw } of RUNS) {
+for (const { seed, rev, raw, only } of RUNS) {
   const events = decodeSportsRun(raw, 99999).events;
   const simR = pool3dBallR(rev);
   const drawR = pool3dDrawR(rev);
   for (const lv of LEVELS) {
-    if (lv !== null && seed % 4 !== LEVELS.indexOf(lv)) continue;
+    if (only ? (lv ?? "normal") !== only : lv !== null && seed % 4 !== LEVELS.indexOf(lv)) continue;
     const set = seed % 2 ? POOL_SET_STRIPES : POOL_SET_SPOTS;
     const game = poolGameFor(rev, set, lv);
     if (rev === POOL_REV_BIG_BALL) runs7++;
@@ -181,7 +188,7 @@ ok(/const zr = POOL_ZONE_R \* M;/.test(view) && /new RingGeometry\(zr - 1\.6 \* 
 // ---------------------------------------------------------------- 4. the switch and loading
 {
   ok(typeof THREE_VIEWS["pool"] === "function" && /pool: \(\) => import\("@\/lib\/three\/games\/pool3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "Cue Ball's view is a dynamic import from the engine's gate");
-  ok(!THREE_ENGINE_GAMES.includes("pool"), "Cue Ball's 3D is off by default (THREE_ENGINE_GAMES)");
+  ok(THREE_ENGINE_GAMES.includes("pool"), "Cue Ball's 3D is on for everyone (THREE_ENGINE_GAMES, Joe, 24 Dec 2026)");
   ok(!/from "three/.test(readFileSync("src/lib/three/games/pool3dLayout.ts", "utf8")), "the layout module never imports three.js");
   ok(!/from "three/.test(present), "poolRev 6's presentation module never imports three.js");
   const stage = readFileSync("src/puzzles/pool.tsx", "utf8");

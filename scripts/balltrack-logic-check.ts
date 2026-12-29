@@ -16,11 +16,13 @@
  * Run: bun scripts/balltrack-logic-check.ts
  */
 import { BTL_BOARDS, BTL_LEVELS, BT_REV_LOGIC, btlGroups, btlHome, btlSimulate, btlSolve, btlTap, encodeBtl, type BtlAction, type BtlLevel } from "../src/lib/duel/ballTrackLogic";
-import { dealPinned } from "../src/lib/duel/dealEra";
+import { setDealPin, dealPinned } from "../src/lib/duel/dealEra";
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData } from "../src/lib/duel/types";
+
+setDealPin("balltrackPreAgreed", true); // Ball Tracker btRev 12 (22 Dec 2026) is balltrack-agreed-check's
 
 const failures: string[] = [];
 const fail = (msg: string) => {

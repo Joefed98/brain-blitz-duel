@@ -195,7 +195,7 @@ async function pureChecks(): Promise<void> {
     check(QUICK_REACTIONS === ROOM_EMOJI && ROOM_EMOJI.length === 6, "quick phrases: the six existing reactions");
     check(quickPhraseText("gg") === "Good game!" && quickPhraseText("hello there") === null, "quick phrases: looked up by id only");
     const room = readFileSync("src/components/duel/RoomChat.tsx", "utf8");
-    check(!/quickPhrases/.test(room), "quick phrases: not shown in rooms");
+    check(/quickPhrases/.test(room) && /const phrasesOnly = chat\.mode === "quick_phrases";/.test(room), "quick phrases: shown in rooms only where the server says to pick one");
   });
 
   await section("new-guest limit numbers", async () => {
@@ -618,7 +618,7 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(join.ok === false && join.message === BANNED_MESSAGE, "ban: can't join a room");
     const notices = await call(safety.safetyStatusFn, null, tok["jay"]!);
     check(notices.banned === true && notices.bannedMessage === BANNED_MESSAGE && !!notices.bannedUntil, "ban: the notice on open");
-    const deal = await call(practice.practiceGenerateFn, { type: "reaction" }, tok["jay"]!);
+    const deal = await call(practice.practiceGenerateFn, { type: "numhunt" }, tok["jay"]!);
     check(!!deal?.puzzle && !!deal.sealed, "ban: Practice still deals");
     // A banned player already in a room can't chat.
     q(`SELECT moderation.ban('${GUS}', NULL)`);

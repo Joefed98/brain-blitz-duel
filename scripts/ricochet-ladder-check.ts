@@ -42,6 +42,7 @@ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
 import { gameLevelSettings } from "../src/lib/levels/gameLevels";
+import { MOON_RACE_LEVELS } from "../src/lib/arcade/moonRace";
 import { puzzleLevel } from "../src/lib/levels/levels";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { playDealt, replaySample } from "./d5-ladder-lib";
@@ -117,8 +118,10 @@ function encode(rev: number, level: MoonLevel | null, seed: number, events: read
     ok(l.coreMax + l.flowMax + l.ridesMax + l.scrollsMax === 200 && l.ridesFull <= c.sky && l.scrollsFull <= MOON_SCROLLS && c.fullM === l.fullM && c.coreMax === l.coreMax, `3d ${lv}: the parts sum to 200 (height ${l.coreMax} full at ${l.fullM} m, flow 30 at ${l.flowFull}, rides ${l.ridesMax} at ${l.ridesFull} of ${c.sky}, scrolls 15 at ${l.scrollsFull})`);
     const spec = moonStdSpecFor(MOON_MID_REV, lv);
     ok(spec.parts.reduce((a, q) => a + q.max, 0) === 200 && spec.parts[0]!.of === l.fullM && spec.parts[2]!.of === c.sky, `3e ${lv}: the level's spec carries its lines`);
-    const reg = gameLevelSettings<{ blades: number; ice: number; knockM: number; lanterns: number; fullM: number; flowFull: number; ridesFull: number; scrollsFull: number }>("ricochet", lv)!;
-    ok(Math.round(reg.blades * 1000) === c.blades && Math.round(reg.ice * 1000) === c.ice && reg.knockM * NINJA_PX_PER_M === c.knock && reg.lanterns === c.sky && reg.fullM === l.fullM && reg.flowFull === l.flowFull && reg.ridesFull === l.ridesFull && reg.scrollsFull === l.scrollsFull, `3f ${lv}: GAME_LEVELS.ricochet mirrors the sim's table`);
+    // 22 Dec 2026 (ricoRev 9, the race): the registry states the dealt stamp's levels, MOON_RACE_LEVELS.
+    const reg = gameLevelSettings<{ summitM: number; targetS: number; bladeGapPx: number; ice: number; knockM: number; lanterns: number }>("ricochet", lv)!;
+    const d = MOON_RACE_LEVELS[lv];
+    ok(reg.summitM * NINJA_PX_PER_M === d.summit && reg.targetS * 60 === d.target && reg.bladeGapPx === d.blade[0] && Math.abs(reg.ice - d.mix[1] / (d.mix[1] + d.mix[2] + d.mix[3])) < 0.01 && reg.knockM * NINJA_PX_PER_M === d.knock && reg.lanterns === d.chain, `3f ${lv}: GAME_LEVELS.ricochet mirrors the dealt sim's table`);
   }
   ok(MOON_MID_LEVELS.easy.blades < 1000 && MOON_MID_LEVELS.hard.blades > 1000 && MOON_MID_LEVELS.expert.blades > MOON_MID_LEVELS.hard.blades, "3g: the lever: blades ×0.5 / ×1 / ×1.3 / ×1.6");
   ok(MOON_MID_LEVELS.hard.lines.fullM < MOON_MID_LINES.fullM && MOON_MID_LEVELS.expert.lines.fullM < MOON_MID_LEVELS.hard.lines.fullM, "3h: the lines step down with the blades (200 stays within reach on the harder towers)");
@@ -209,9 +212,9 @@ function encode(rev: number, level: MoonLevel | null, seed: number, events: read
 {
   const ch = Object.fromEntries(challengesFor("ricochet").map((c) => [c.name, c]));
   const met = (n: string, extra: Record<string, number>, score = 150) => goalMet(ch[n]!.goal, { score, extra: { ricoRev: 5, ...extra } as never });
-  ok(Boolean(ch["Scroll keeper"]) && met("Scroll keeper", { scrolls: 3, rides: 0, metres: 100, flow: 0 }) && !met("Scroll keeper", { scrolls: 2, rides: 6, metres: 300, flow: 10 }), "6a: Scroll keeper needs all three scrolls (two fill the part on ricoRev 5)");
-  ok(Boolean(ch["Lantern lift"]) && met("Lantern lift", { rides: 6, scrolls: 0, metres: 100, flow: 0 }) && !met("Lantern lift", { rides: 5, scrolls: 3, metres: 300, flow: 10 }), "6b: Lantern lift needs all six rides (three fill the part)");
-  ok(Boolean(ch["Moonwalker"]) && met("Moonwalker", { metres: 245, rides: 0, scrolls: 0, flow: 0 }) && !met("Moonwalker", { metres: 244, rides: 6, scrolls: 3, flow: 10 }), "6c: Moonwalker needs 245 m on Hard (Joe, 27 Nov 2026: ricoRev 3–4's full height, past Hard's 190 m)");
+  ok(Boolean(ch["Moonlit summit"]) && met("Moonlit summit", { rides: 0, metres: 190 }) && !met("Moonlit summit", { rides: 6, metres: 189 }), "6a: Moonlit summit (Scroll keeper's place on ricoRev 9) needs Normal's whole 190 m");
+  ok(Boolean(ch["Lantern lift"]) && met("Lantern lift", { rides: 3, metres: 100 }) && !met("Lantern lift", { rides: 2, metres: 300 }), "6b: Lantern lift needs three rides");
+  ok(Boolean(ch["Moonwalker"]) && met("Moonwalker", { metres: 200, rides: 0 }) && !met("Moonwalker", { metres: 199, rides: 6 }), "6c: Moonwalker needs Hard's whole 200 m");
 }
 
 if (failures.length) {

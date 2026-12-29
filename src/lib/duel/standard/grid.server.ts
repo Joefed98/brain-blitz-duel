@@ -6,13 +6,17 @@
  * wrong item the board ever held, read from the draft timeline; no timeline, no clean bonus). Unfinished is up to 120
  * by (items on the solution − items off it) ÷ the solution's items, plus up to 10 for how early those items were placed.
  */
-import type { PuzzleData, PuzzleType } from "../types";
+import type { KakuroPuzzleData, PuzzleData, PuzzleType } from "../types";
 import { FENCES_CROSS, FENCES_LINE, decodeFences, fencesProgress, fencesWrongKeys } from "../fences";
 import { fillominoProgress, fillominoWrongKeys } from "../fillomino";
 import { fillominoStrokes } from "../logicOverhaul2";
+import { byStamp, reefsGame } from "../logicDec22/grade.server";
+import { BRIDGES_REV_REEFS } from "../logicDec22/bridgesRules";
 import { bridgePairs, bridgesProgress, bridgesWrongKeys, decodeBridges } from "../bridges";
 import { leftWrongKeys, usesNotesFree } from "../notesFree";
 import { kakuroProgress, kakuroRuleMistakeKeys, kakuroWrongKeys } from "../kakuro";
+import { KAKURO_SUPPLY_CLEAN, KAKURO_SUPPLY_CLEAN_PER, KAKURO_SUPPLY_SPEED, kakuroBrokenEntries, kakuroSupplyDealt } from "../kakuroSupply";
+import { roundFinishOnce } from "../numberGameplay";
 import { kakuroRuleMistakes } from "../numberOverhaul";
 import { queensProgress, queensWrongKeys } from "../queens";
 import { cleanPoints, speedPoints } from "./shape";
@@ -129,6 +133,13 @@ function gridGame(type: GridStandardType): StandardGame {
       return gridNetPlaced(g.right, g.wrong);
     },
     grade(input, ctx) {
+      if (input.graded.isCorrect && kakuroSupplyDealt(input.puzzle)) {
+        // kakuroRev 4 (kakuroSupply.ts): 30 for speed, 20 less 5 a rule-breaking digit entered, rounded once.
+        const mistakes = input.drafts ? kakuroBrokenEntries(input.puzzle as KakuroPuzzleData, input.drafts.map((d) => d.draft)) : null;
+        const time = speedPoints(KAKURO_SUPPLY_SPEED, input.msLeft, input.limitMs, storedFullByS(input.puzzle)! * 1000);
+        const clean = mistakes === null ? 0 : cleanPoints(KAKURO_SUPPLY_CLEAN, KAKURO_SUPPLY_CLEAN_PER, mistakes);
+        return { finished: true, ...roundFinishOnce({ speed: time, bonus: clean }, mistakes === 0 && time >= KAKURO_SUPPLY_SPEED), measure: "clean", facts: { mistakes, speedMax: KAKURO_SUPPLY_SPEED } };
+      }
       if (input.graded.isCorrect) {
         const mistakes = fillominoStrokes(input.puzzle) ? wrongChanges(game, input) : everWrong(game, input);
         // Kakuro's level deals may carry their own "full by" time (D2, 22 Nov 2026, `speedFullByS`); a D4 level deal of
@@ -153,7 +164,7 @@ function gridGame(type: GridStandardType): StandardGame {
 export const GRID_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
   fences: gridGame("fences"),
   fillomino: gridGame("fillomino"),
-  bridges: gridGame("bridges"),
+  bridges: byStamp((p) => p.type === "bridges" && p.bridgesRev === BRIDGES_REV_REEFS, reefsGame, gridGame("bridges")),
   kakuro: gridGame("kakuro"),
   queens: gridGame("queens"),
 };

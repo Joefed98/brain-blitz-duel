@@ -7,6 +7,8 @@ import { answerWords, isWord } from "./dictionary.server";
 import { SO2_MAX_LEN, SO2_MIN_LEN, SO2_VOWELS, SO2_WORDS, SO_LEN, SO_ROWS, STRIKEOUT_REV, STRIKEOUT_REV2, STRIKEOUT_REV3, STRIKEOUT_REV4, STRIKEOUT_REV5, STRIKEOUT_REV_TOPUP, decodeStrikeout, decodeStrikeout2, replayStrikeout, replayStrikeout2, so2Rules, so2View, so3ExtraGivens, soView, strikeoutRevOf, type SoView, so2RulesFor } from "./strikeout";
 import { STRIKEOUT_WORDS_8_RAW } from "./strikeoutWords.server";
 import type { StrikeoutPuzzleData } from "./types";
+import { usesWordPlay } from "./wordPlay/stamps";
+import { strikeoutPlayView } from "./wordPlay/strikeout.server";
 import { rngBelow, rngShuffle, seededRng } from "./wordSeed.server";
 
 /** At least one row carries one of these. */
@@ -204,6 +206,7 @@ export function generateStrikeout(seed: number, rev: number = STRIKEOUT_REV4, ex
 
 /** Live check: replays the whole list and returns only what the player has earned. */
 export function checkStrikeoutMoves(puzzle: StrikeoutPuzzleData, moves: string): SoView {
+  if (usesWordPlay(puzzle, "strikeout")) return strikeoutPlayView(puzzle, moves);
   const words = puzzle.words ?? [];
   if (strikeoutRevOf(puzzle) >= STRIKEOUT_REV2) {
     const actions = decodeStrikeout2(moves);

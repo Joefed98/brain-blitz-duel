@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { Coin } from "@/components/app/CoinCounter";
 import { liveChallengeStates, type ChallengeState } from "@/components/app/PracticeChallenges";
@@ -8,6 +8,7 @@ import type { ServerChallenges } from "@/lib/challenges/challengesClient";
 import type { PuzzleType } from "@/lib/duel/types";
 import { JOULES } from "@/lib/pass/joules";
 import { usePass } from "@/lib/pass/passApi";
+import { onProvisionalRuns, provisionalRuns } from "@/lib/practice/provisionalRuns";
 
 /**
  * The challenge rows of the Games session (phase 2 step 3, 14 Nov 2026; style guide "Challenge row"): a tick (done) or
@@ -22,7 +23,10 @@ export function useChallengeStates(
   server: ServerChallenges | null,
   type?: PuzzleType,
 ): ChallengeState[] {
-  return useMemo(() => liveChallengeStates(server, type), [server, type]);
+  // Offline rounds waiting for the server move the bars too (shownGoals); nothing else about them changes.
+  const waiting = useSyncExternalStore(onProvisionalRuns, provisionalRuns, provisionalRuns);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `waiting` is read inside liveChallengeStates
+  return useMemo(() => liveChallengeStates(server, type), [server, type, waiting]);
 }
 
 /** The Joules a completed Practice challenge earns, shown only where the pass is on for this player. */

@@ -2,7 +2,7 @@ import { completeFx, fx, visualFx } from "./index";
 import { haptic } from "@/lib/haptics";
 import { momentFrame } from "./momentCues";
 import { signatureArcadeRunOver } from "./signature";
-import { BAND_SPECS } from "@/lib/arcade/bandParts";
+import { BAND_SPECS } from "@/lib/arcade/bandTable";
 import { setBandSpecs } from "@/lib/arcade/bandSpecsRef";
 import { isFeelPilot } from "@/lib/feel/pilot";
 import { noteRunEnd } from "@/lib/feel/runEnd";

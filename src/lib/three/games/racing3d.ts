@@ -64,6 +64,12 @@ import {
   RACING_LAP_SEGS,
   RACING_LAPS,
   RACING_REV_5,
+  RACING_REV_6,
+  RACING_V6_TRIAL,
+  racingAltAhead,
+  racingAltMouth,
+  racingAltOf,
+  racingAltZone,
   RACING_RUN_TICKS,
   RACING_SECTOR_LEN,
   RACING_SECTORS,
@@ -85,10 +91,13 @@ import {
 import { nearestRacingGhosts, racingGhostsNow } from "@/lib/arcade/racing.renderer";
 import { drawRacing3dHud, type HudBox, type Racing3dHud } from "@/lib/arcade/racing3dHud.renderer";
 import { setRacingSteerLive } from "@/lib/arcade/racingSteer";
+import type { GameLook } from "@/lib/arcade/skins/look";
 import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
+import { loadProps } from "../loader";
 import { project } from "../projection";
 import { ease as rigEase, rigMemory, type RigMemory } from "../rig";
+import { cutSince } from "@/lib/arcade/demoFeed";
 import type { ThreeView, ThreeViewModule } from "../view";
 import {
   CHUNK,
@@ -139,10 +148,14 @@ import {
   type Ribbon,
   WHEEL_STEER_MAX,
 } from "./racing3dLayout";
+import { Racing6View } from "./racing6View";
+import { RACING_CAR_URL } from "./racingCar3d.data";
+import { isMoltenGold, isNeonPaint, isRacingStripes, moltenCar, neonCar, stripedCar } from "./skins3d";
+import type { Owned } from "./sportsLiveKit";
 
-/** The stamps with the 3D look: today's dealt stamp (racingRev 5, every level). */
+/** The stamps with the 3D look: racingRev 5 and racingRev 6 (every level). */
 export function racing3dSupports(state: Readonly<Pick<RacingState, "rev">>): boolean {
-  return state.rev === RACING_REV_5;
+  return state.rev === RACING_REV_5 || state.rev === RACING_REV_6;
 }
 
 // 3D game art: the colours below are the gallery's scene, never page chrome (a canvas-drawing file, outside design-lint).
@@ -473,6 +486,8 @@ interface Car {
   lamp: Mesh;
   bloom: Sprite;
   rain: PointLight;
+  paint: Material;
+  trim: Material;
 }
 
 function buildCar(paint = 0xc8102e, accent = 0xe2c07a, ghost = false): Car {
@@ -549,7 +564,7 @@ function buildCar(paint = 0xc8102e, accent = 0xe2c07a, ghost = false): Car {
     wheels.push(wg);
   }
   for (const z of [1.55, -1.35]) for (const s of [-1, 1]) add(new BoxGeometry(0.75, 0.04, 0.06), carbon, s * 0.55, 0.38, z);
-  return { root, body, wheels, lamp, bloom, rain };
+  return { root, body, wheels, lamp, bloom, rain, paint: paintM, trim: gold };
 }
 
 /** Places a car at (s, x) with its drawn yaw: the width fitted (carFit) so its extremes are the sim's ±CAR_HALF. */
@@ -723,6 +738,48 @@ function spans(i0: number, i1: number, on: (i: number) => boolean): [number, num
   return out;
 }
 
+/** racingRev 6's plain signpost to the lane ahead (null: none near). */
+function laneSign(state: Readonly<RacingState>): string | null {
+  const a = racingAltAhead(state);
+  if (!a) return null;
+  const name = a.plan.name.toUpperCase();
+  return a.plan.side > 0 ? `${name} \u25B6` : `\u25C0 ${name}`;
+}
+/** racingRev 6's lane on this circuit, and its mouth's length (segments). */
+interface AltLane {
+  plan: NonNullable<ReturnType<typeof racingAltOf>>;
+  mouth: number;
+}
+/**
+ * racingRev 6's lane, drawn plainly: tarmac from the kerb to the tyre wall on its side, and between its mouth and its exit
+ * a barrier of tyres whose two faces stand at the sim's own edges (the road's kerb line, and RACING_V6_TRIAL.divider in).
+ */
+function buildAltLane(g: Group, i0: number, i1: number, path: RacingPath, lanes: RacingLanes, kit: Kit, alt: AltLane): void {
+  const { plan, mouth } = alt;
+  const zone = (i: number) => racingAltZone(plan, mouth, ((i % RACING_LAP_SEGS) + RACING_LAP_SEGS) % RACING_LAP_SEGS);
+  const inner = lanes.kerb + RACING_V6_TRIAL.divider;
+  // The edges are nodes: a stretch runs to the node after its last segment.
+  const stretch = (on: (i: number) => boolean) => spans(i0, i1, (i) => on(i) || on(i - 1));
+  for (const [a, b] of stretch((i) => zone(i) > 0)) {
+    g.add(meshOf(ribbon(path, a, b, () => plan.side * lanes.kerb, () => plan.side * lanes.wall, 0.02, 14), kit.apron, 1));
+  }
+  for (const [a, b] of stretch((i) => zone(i) === 2)) {
+    for (const face of [wallRibbon(path, a, b, plan.side, lanes.kerb), wallRibbon(path, a, b, plan.side > 0 ? -1 : 1, -inner)]) {
+      const m = meshOf(face, kit.wall);
+      m.castShadow = true;
+      g.add(m);
+    }
+    // Its end, square to the road.
+    if (zone(a - 1) !== 2 && zone(a) === 2) {
+      const p = pointAt(path, a * RACING_SEG, (plan.side * (lanes.kerb + inner)) / 2);
+      const end = new Mesh(new BoxGeometry(RACING_V6_TRIAL.divider * LAT_M, WALL_H_M, 0.05), kit.wall);
+      end.position.set(p[0], p[1] + WALL_H_M / 2, p[2]);
+      end.rotation.y = -headingAt(path, a * RACING_SEG);
+      g.add(end);
+    }
+  }
+}
+
 /** How far the ground's curtain hangs (m): below the low ground (y −12) from the highest hill. */
 const SKIRT_M = 24;
 
@@ -731,10 +788,11 @@ const SKIRT_M = 24;
  * (the road with its kerb band, the grass with its curtain, both walls), drawn where no near chunk stands, so the rest
  * of the circuit shows across the infield into the fog.
  */
-function buildFarPiece(p: number, path: RacingPath, lanes: RacingLanes, kit: Kit): Group {
+function buildFarPiece(p: number, path: RacingPath, lanes: RacingLanes, kit: Kit, alt: AltLane | null): Group {
   const g = new Group();
   const i0 = p * FAR_PIECE;
   const i1 = Math.min(RACING_LAP_SEGS, (p + 1) * FAR_PIECE);
+  if (alt) buildAltLane(g, i0, i1, path, lanes, kit, alt);
   const { road, kerb, wall } = lanes;
   const wallBack = wall + 0.45 / LAT_M;
   const roads: Ribbon[] = [ribbon(path, i0, i1, () => kerb, () => -kerb, 0.012, 14)];
@@ -754,7 +812,7 @@ function buildFarPiece(p: number, path: RacingPath, lanes: RacingLanes, kit: Kit
   return g;
 }
 
-function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: CornerFurniture[], kit: Kit, opts: { easy: boolean; aids: number }): Group {
+function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: CornerFurniture[], kit: Kit, opts: { easy: boolean; aids: number; alt: AltLane | null }): Group {
   const g = new Group();
   const i0 = Math.max(-NODES_BEFORE, c * CHUNK);
   const i1 = Math.min(NODE_LAST, (c + 1) * CHUNK);
@@ -764,6 +822,7 @@ function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: 
   const kerb = lanes.kerb;
   const wall = lanes.wall;
   const wallBack = wall + 0.45 / LAT_M;
+  if (opts.alt) buildAltLane(g, i0, i1, path, lanes, kit, opts.alt);
   g.add(meshOf(ribbon(path, i0, i1, () => road, () => -road, 0.012, 14), kit.road));
   // The band from the road's edge to the kerb's outer edge (where a wheel goes off): kerbs round the corners, an apron elsewhere.
   const corner = (i: number) => cornerSideAt(track, i);
@@ -1048,7 +1107,10 @@ export class RacingView implements ThreeView<RacingState> {
   private readonly far: Group[] = [];
   private smokeDue = 0;
   private trap: Mesh | null = null;
-  private readonly car: Car;
+  private car: Car;
+  /** The skin on the car (skins3d.ts), and what it made. */
+  private worn: string | null = null;
+  private readonly wornParts: Owned = [];
   private readonly ghosts: Car[] = [];
   private readonly smoke: Smoke;
   private readonly dust: Smoke;
@@ -1057,9 +1119,9 @@ export class RacingView implements ThreeView<RacingState> {
   private readonly sun: DirectionalLight;
   private readonly gantry: Gantry;
   private readonly hud2d: HTMLCanvasElement | null;
-  private readonly mem: RigMemory = rigMemory();
+  private mem: RigMemory = rigMemory();
   private readonly sectors: SectorMemo = { cross: [], lastSector: 0, chipAt: -1e9, chip: -1 };
-  private readonly opts: { easy: boolean; aids: number };
+  private readonly opts: { easy: boolean; aids: number; alt: AltLane | null };
   private endAt: number | null = null;
   private lastNow: number | null = null;
   private hud: Racing3dHud | null = null;
@@ -1078,7 +1140,8 @@ export class RacingView implements ThreeView<RacingState> {
     this.lanes = racingLanes(state.lv);
     this.furniture = racingCornerFurniture(state);
     const aids = state.lv ? state.lv.aids : 1;
-    this.opts = { easy: aids >= 2, aids };
+    const plan = racingAltOf(state);
+    this.opts = { easy: aids >= 2, aids, alt: plan ? { plan, mouth: racingAltMouth(state) } : null };
     // The sunset: sky dome, fog, a soft environment from the sky, the low sun and a hemisphere fill.
     this.sky = skyDome("#1f2d6b", "#c9739a", "#ffb36b", "#ffb36a", 900);
     scene.add(this.sky);
@@ -1197,7 +1260,7 @@ export class RacingView implements ThreeView<RacingState> {
     if (this.path.closed) {
       if (!this.far.length)
         for (let p = 0; p * FAR_PIECE < RACING_LAP_SEGS; p++) {
-          const g = buildFarPiece(p, this.path, this.lanes, this.kit);
+          const g = buildFarPiece(p, this.path, this.lanes, this.kit, this.opts.alt);
           if (this.host.software) liteMaterials(g);
           this.scene.add(g);
           this.far.push(g);
@@ -1269,6 +1332,11 @@ export class RacingView implements ThreeView<RacingState> {
     const dt = this.lastNow === null ? 16 : Math.max(0, Math.min(100, nowMs - this.lastNow));
     this.lastNow = nowMs;
     const tNow = nowMs / 1000;
+    // The staged intro demo's cut: the camera and the sector times start afresh from the moment it cuts to.
+    if (cutSince(this.mem)) {
+      this.mem = rigMemory();
+      Object.assign(this.sectors, { cross: [], lastSector: state.sector, chip: -1 });
+    }
     this.observeSectors(state, nowMs);
     const over = racingIsOver(state);
     if (over && this.endAt === null) this.endAt = nowMs;
@@ -1427,7 +1495,7 @@ export class RacingView implements ThreeView<RacingState> {
     const hud: Racing3dHud = {
       lap: `LAP ${racingLap(state)}/${RACING_LAPS}`,
       clock: lapClock(clockTicks),
-      name: state.tick < go + 120 ? RACING_CIRCUITS[racingCircuitOf(state.seed)]!.name.toUpperCase() : null,
+      name: state.tick < go + 120 ? RACING_CIRCUITS[racingCircuitOf(state.seed)]!.name.toUpperCase() : laneSign(state),
       sector: over ? null : this.sectorChip(state, now),
       speed: Math.round(((fin ? fin.speed : speedMs(state.v)) * 3.6) as number),
       off: !over && state.off === 1,
@@ -1497,7 +1565,27 @@ export class RacingView implements ThreeView<RacingState> {
     return this.hud;
   }
 
+  /** The player's own car paint (skins3d.ts): the same car, so the same bounds; rivals' ghosts keep theirs. */
+  setLook(look: GameLook): void {
+    const skin = isRacingStripes(look.skin) || isMoltenGold(look.skin) || isNeonPaint(look.skin) ? look.skin : null;
+    if (skin === this.worn) return;
+    this.worn = skin;
+    this.scene.remove(this.car.root);
+    disposeGroup(this.car.root, this.kit);
+    for (const o of this.wornParts.splice(0)) o.dispose();
+    this.car = buildCar();
+    if (skin) {
+      const paint = this.car.paint as MeshPhysicalMaterial;
+      const trim = this.car.trim as MeshPhysicalMaterial;
+      if (isRacingStripes(skin)) stripedCar(this.car.body, this.car.wheels, paint, trim, this.wornParts, this.host.software);
+      else (isMoltenGold(skin) ? moltenCar : neonCar)(this.car.body, paint, trim, this.wornParts, this.host.software);
+    }
+    if (this.host.software) liteMaterials(this.car.root);
+    this.scene.add(this.car.root);
+  }
+
   dispose(): void {
+    for (const o of this.wornParts) o.dispose();
     for (const [, g] of this.chunks) disposeGroup(g, this.kit);
     this.chunks.clear();
     for (const g of this.far) disposeGroup(g, this.kit);
@@ -1520,12 +1608,19 @@ export function racingViewOn(host: ThreeHost, canvas: HTMLCanvasElement | null, 
 
 export const threeView: ThreeViewModule<RacingState> = {
   supports: (state) => racing3dSupports(state),
-  preload: () => Promise.resolve(),
+  preload: () => loadProps(RACING_CAR_URL).then(() => undefined),
   async create(canvas, state, onLost) {
     if (!racing3dSupports(state)) return null;
+    // racingRev 6's signed look; racingRev 5 keeps the view it was played in.
+    const props = state.rev >= RACING_REV_6 ? await loadProps(RACING_CAR_URL) : null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
-    return new RacingView(host, canvas, state);
+    try {
+      return props ? new Racing6View(host, canvas, state, props) : new RacingView(host, canvas, state);
+    } catch (e) {
+      host.dispose();
+      throw e;
+    }
   },
 };
 

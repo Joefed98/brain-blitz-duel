@@ -323,6 +323,16 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#1A0E3A"], [1, "#03021A"]]);
     cloud(c, T / 2, T * 0.65, 50, "#3DFFE0", 0.12);
   }, { fade: 0.15, spot: 0.25 }),
+  // Swallow the Sun (Retro, 27 Dec 2026): a sky on fire, the sun's gold behind the hole.
+  swallow: bg((c) => {
+    vgrad(c, [[0, "#5A2208"], [1, "#1A0703"]]);
+    cloud(c, T / 2, T * 0.45, 52, "#FFB43A", 0.24);
+  }, { fade: 0.15, spot: 0.25 }),
+  // Flail (Retro, 27 Dec 2026): the scorched arena's crimson and black, the burning ball's glow.
+  flail: bg((c) => {
+    vgrad(c, [[0, "#3E0710"], [1, "#0B0304"]]);
+    cloud(c, T / 2, T * 0.45, 52, "#FF3A20", 0.2);
+  }, { fade: 0.15, spot: 0.25 }),
   // Alley Roll (Sports, 1 Nov 2026): the alley's warm dark room, a glow behind the board.
   alleyroll: bg((c) => {
     vgrad(c, [[0, "#22090E"], [1, "#3A121A"]]);
@@ -334,9 +344,21 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     cloud(c, T / 2, T / 2, 56, "#3A8BFF", 0.16);
   }, { fade: 0.25, spot: 0.35 }),
   // Vertigo (Action, Dec 2026): the dusk sky over the clouds, violet above, the sun's warm band low.
+  // Stampede: the canyon's sky, its haze and its terracotta road.
+  stampede: bg((c) => vgrad(c, [[0, "#5AA9DA"], [0.4, "#F3CFA0"], [0.55, "#C4693A"], [1, "#6A3521"]]), { fade: 0.2 }),
   vertigo: bg((c) => {
     vgrad(c, [[0, "#121226"], [0.55, "#3A1F52"], [0.85, "#A43B6E"], [1, "#ED6B5A"]]);
     cloud(c, T / 2, T * 0.8, 60, "#FFA050", 0.18);
+  }, { fade: 0.25, spot: 0.35 }),
+  // Past Lives (Action, Dec 2026): the navy deck, a cyan glow where the ghosts light it.
+  pastlives: bg((c) => {
+    vgrad(c, [[0, "#0B2358"], [1, "#040B22"]]);
+    cloud(c, T / 2, T / 2, 56, "#2FE6FF", 0.16);
+  }, { fade: 0.25, spot: 0.35 }),
+  // Return to Sender (Action, Dec 2026): the emerald nebula over the city, a yellow glow behind the ships.
+  sender: bg((c) => {
+    vgrad(c, [[0, "#063B29"], [0.7, "#04241A"], [1, "#020F0A"]]);
+    cloud(c, T / 2, T * 0.4, 60, "#F2C62E", 0.2);
   }, { fade: 0.25, spot: 0.35 }),
   // Hover: its deep space lifting to a synthwave violet at the horizon, a faint magenta grid floor below.
   hover: bg((c) => {
@@ -660,6 +682,16 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     vgrad(c, [[0, "#0B1020"], [0.55, "#080B16"], [1, "#06080F"]]);
     cloud(c, T / 2, T * 0.7, 44, "#F2C75C", 0.12);
   }, { fade: 0.15, spot: 0.3 }),
+  // One Bolt (Action, 27 Dec 2026): the hall's steel-grey plates with the bolt's electric yellow on them.
+  onebolt: bg((c) => {
+    vgrad(c, [[0, "#6A6F75"], [0.6, "#4A4E53"], [1, "#26282B"]]);
+    cloud(c, T / 2, T * 0.4, 42, "#FFDF1A", 0.14);
+  }, { fade: 0.15, spot: 0.3 }),
+  // Hit Me (Cards & Board, 27 Dec 2026): the green felt under its lamp, a gold rule across it.
+  hitme: bg((c) => {
+    vgrad(c, [[0, "#0B5B3C"], [0.52, "#084C33"], [0.535, "#C9943A"], [0.55, "#4A1C0F"], [0.6, "#084630"], [1, "#04291C"]]);
+    cloud(c, T / 2, T * 0.3, 40, "#FFD98A", 0.14);
+  }, { fade: 0.15, spot: 0.3 }),
   rooftop: bg((c) => {
     vgrad(c, [[0, "#05050A"], [1, "#1B1530"]]);
     c.strokeStyle = "rgba(245,184,46,0.25)";
@@ -706,6 +738,27 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     fill(c, "#05090f");
     radial(c, T * 0.55, T * 0.45, 80, [[0, "rgba(13,26,38,0.95)"], [1, "rgba(3,6,11,0)"]]);
     radial(c, T * 0.8, T * 0.85, 30, [[0, "rgba(255,180,94,0.18)"], [1, "rgba(255,180,94,0)"]]);
+  }),
+  // Fragile: the pale hall of frosted glass under the ring's gold light.
+  fragile: bg((c) => {
+    vgrad(c, [[0, "#dcedf7"], [0.6, "#9cc6df"], [1, "#4d8fba"]]);
+    radial(c, T * 0.6, T * 0.15, 40, [[0, "rgba(255,186,60,0.45)"], [1, "rgba(255,186,60,0)"]]);
+  }),
+  // Bring It Down: the city at dusk, teal turning to peach.
+  bringdown: bg((c) => {
+    vgrad(c, [[0, "#12616b"], [0.5, "#6f8a80"], [1, "#e08a5e"]]);
+    radial(c, T * 0.45, T * 0.5, 36, [[0, "rgba(255,170,90,0.35)"], [1, "rgba(255,170,90,0)"]]);
+  }),
+  // One Match: dark wood under the match's glow.
+  onematch: bg((c) => {
+    fill(c, "#1a0b05");
+    radial(c, T * 0.5, T * 0.42, 74, [[0, "rgba(122,62,24,0.85)"], [1, "rgba(26,11,5,0)"]]);
+    radial(c, T * 0.5, T * 0.95, 34, [[0, "rgba(255,160,70,0.28)"], [1, "rgba(255,160,70,0)"]]);
+  }),
+  // Tight Fit: the jade cave with daylight at its far end.
+  tightfit: bg((c) => {
+    fill(c, "#04231f");
+    radial(c, T * 0.5, T * 0.4, 70, [[0, "rgba(150,255,224,0.75)"], [0.5, "rgba(24,150,124,0.5)"], [1, "rgba(4,35,31,0)"]]);
   }),
   // Mixed Signals: the dark stage, its dot grid and lane wells.
   stroop: bg((c) => {
@@ -861,6 +914,9 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   numhunt: pz("speed", (c) => {
     board(c, "#322625", "#0C0C10", "rgba(255,138,61,0.22)");
     grid(c, 14, "rgba(255,255,255,0.04)", 1, 7, 7);
+  }),
+  blowfirst: pz("number", (c) => {
+    board(c, "#4B5A26", "#14170A", "rgba(255,196,0,0.45)");
   }),
   snap: pz("speed", (c) => {
     board(c, "#3A2214", "#120B08", "rgba(255,138,61,0.45)", { inset: 6, radius: 14 });

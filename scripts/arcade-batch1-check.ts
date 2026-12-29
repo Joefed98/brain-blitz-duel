@@ -58,6 +58,7 @@ import {
   FLIP_STARS,
   type FlipState,
 } from "../src/lib/arcade/flip";
+import { FLIP_V13_HELP } from "./arcade-standard-archive/flip";
 import { encodeFlipRun, replayFlipRun } from "../src/lib/duel/flip";
 import {
   btCheckpoint,
@@ -257,7 +258,10 @@ const crossIntro = INTRO_SCORE.cross;
 // The intro follows the revision rooms deal: crossRev 9 (x200) stated rows, crossings, coins and streaks, up to its maximum;
 // crossRev 11 (3 Nov 2026, no coins) states rows, crossings and the no-stop streak.
 // Text pass (4 Nov 2026): one plain sentence, the bonuses by name, no internal targets.
-ok(crossIntro.includes(`Up to ${roundMaxFor("cross")}`) && /cross/i.test(crossIntro) && /no-stop streak/.test(crossIntro), "Spacewalk intro states crossing, the no-stop streak, up to its maximum (crossRev 11)");
+// Changed 24 Dec 2026 (Joe's standing rule): crossRev 18 (22 Dec 2026, the cargo run) states the five cargoes, the decks, clean trips and speed.
+// Changed 27 Dec 2026 (Joe's standing rule): crossRev 19 (26 Dec 2026, the timetable) states the five cargoes, a bay for each, and more for a bay that is open;
+// before: /five cargoes/, /decks/, /clean trips/ and /speed/.
+ok(crossIntro.includes(`Up to ${roundMaxFor("cross")}`) && /five cargoes/.test(crossIntro) && /each to a bay/.test(crossIntro) && /while it’s open for more/.test(crossIntro), "Spacewalk intro states the five cargoes, a bay each and the open bays that pay more, up to its maximum (crossRev 19)");
 }
 
 /* =============================== 2b. Roofbound =============================== */
@@ -339,7 +343,7 @@ console.log(`  150 reached through the server replay on ${flip150} of ${FLIP_SEE
 // Text pass (4 Nov 2026): the intro is one plain sentence; the help a list ("A good run (100 points)" is gone).
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro and help describe
 // flipRev 13 (grace: crashes cost time; clean time's 100 at 55 s clean, each crash 10 s).
-ok(/crashes cost time/.test(INTRO_SCORE.flip) && /\b200\b/.test(INTRO_SCORE.flip) && /Clean time: [^.]*less 10 s for each crash; 55 s clean for all of it, up to 100\./.test(PUZZLE_INSTRUCTIONS.flip.score), "Roofbound intro states clean time and the top (200); the help 55 s clean for clean time's 100 (flipRev 13)");
+ok(/each clean gate/.test(INTRO_SCORE.flip) && /\b200\b/.test(INTRO_SCORE.flip) && /Clean time: [^.]*less 10 s for each crash; 55 s clean for all of it, up to 100\./.test(FLIP_V13_HELP), "Roofbound intro states clean gates and the top (200); the help 55 s clean for clean time's 100 (flipRev 13)");
 }
 
 /* ============================= 2c. Ball Tracker ============================= */

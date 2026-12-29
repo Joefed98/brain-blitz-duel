@@ -16,6 +16,9 @@
  * Every row keeps the stored line it came from (`line`), so a check can prove no stored line is lost.
  */
 
+/** The row for what a room's own finishing order added to a score or took from it (lib/live/crowd/scores.ts). */
+export const ORDER_ROW = "Finishing order";
+
 export interface BreakdownRow {
   /** The stored line this row was read from (exactly as stored). */
   line: string;
@@ -59,6 +62,8 @@ export function overchargeSplit(detail: string, points: number): { detail: strin
 
 /** A standard part line (stdLines): "<label>: <detail> → <points> of <max>". */
 const STD_PART = /^([^:→]+): (.*) → (-?\d+) of (\d+)$/;
+/** A part with no detail (Tenfall tenRev 9): "Speed → 30 of 30". */
+const BARE_PART = /^(?!Total →)([^:→·]+) → (\d+) of (\d+)$/;
 const TOTAL = /^Total → (\d+)(?: of (\d+))?(?: · (.+))?$/;
 const AT_LEAST_ONE = /^At least 1 for playing → (\d+)$/;
 /** A penalty line (arcadeBandStd.ts): "Penalty: 2 lives lost → −10". */
@@ -129,6 +134,8 @@ export function plainText(text: string): string {
     // "2 lives lost × 5" (a count and its cost each): "2 lives lost, 5 each" (6 Nov 2026, Joe's review).
     .replace(/^(\d+ [A-Za-z][A-Za-z ]*?) × (\d+)$/, "$1, $2 each")
     .replace(/\s×\s/g, " times ")
+    // Tempo's shared notes are paid by their timing, so the share is credit, never notes hit (the whole-app audit's finding 12).
+    .replace(/^(\d+ %) of (\d+ notes)$/, "$1 credit across $2")
     // "12 / 40" and "12/40" between figures: "12 of 40".
     .replace(/(\d)\s*\/\s*(\d)/g, "$1 of $2")
     // An arrow left in the middle of a phrase reads as a colon.
@@ -171,6 +178,8 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
     rows.push(row);
   };
   let partSum = 0;
+  // Points on plain lines ("10 / 10 targets → 150"): already shown on their own rows, so never written out as a gap.
+  let noteSum = 0;
   let maxSum = 0;
   let parts = 0;
   let total: BreakdownRow | null = null;
@@ -209,6 +218,14 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
       push({ line, kind: "adjust", name: plainText(named[1]!), detail: plainText(named[2]!), points: -num(named[3]!), max: null });
       continue;
     }
+    const bare = BARE_PART.exec(line);
+    if (bare) {
+      parts++;
+      partSum += num(bare[2]!);
+      maxSum += num(bare[3]!);
+      push({ line, kind: "part", name: plainText(bare[1]!), detail: null, points: num(bare[2]!), max: num(bare[3]!) });
+      continue;
+    }
     const tot = TOTAL.exec(line);
     if (tot) {
       total = { line, kind: "total", name: "Total", detail: null, points: num(tot[1]!), max: tot[2] ? num(tot[2]) : null };
@@ -231,12 +248,14 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
     for (const piece of pieces(line)) {
       const arrow = ARROW_POINTS.exec(piece);
       if (arrow) {
+        noteSum += num(arrow[2]!);
         push({ line, kind: "note", name: plainText(arrow[1]!), detail: null, points: num(arrow[2]!), max: null });
         continue;
       }
       // "Board cleared → 130 · time +12": the arrow's figure and the extra as their own rows.
       const mid = /^(.*?) → ([−-]?\d+) · (.+)$/.exec(piece);
       if (mid) {
+        noteSum += num(mid[2]!);
         push({ line, kind: "note", name: plainText(mid[1]!), detail: null, points: num(mid[2]!), max: null });
         push({ line, kind: "note", name: plainText(mid[3]!), detail: null, points: null, max: null });
         continue;
@@ -246,8 +265,8 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
   }
   // The standard's parts add up to the score shown: write out any gap (penalties, the 1 for playing, or the cap: parts
   // past 200 with the score at 200 read "Capped at 200", never as a penalty).
-  if (parts >= 1 && score !== null && partSum !== score) {
-    const gap = score - partSum;
+  if (parts >= 1 && score !== null && partSum + noteSum !== score) {
+    const gap = score - partSum - noteSum;
     const adjustLine = total?.line ?? "";
     const capped = gap < 0 && partSum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
     push({
@@ -260,9 +279,9 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
     });
   }
   // Every standard total reads "N of 200" (4 Nov 2026: Cue Ball's said "145 points" where a penalty made it differ).
-  if (total && total.max === null && parts >= 2) total = { ...total, max: maxSum };
+  if (total && total.max === null && parts >= 2 && noteSum === 0) total = { ...total, max: maxSum };
   if (total) rows.push(total);
-  else if (parts >= 1 && score !== null) rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: parts >= 2 ? maxSum : null });
+  else if (parts >= 1 && score !== null) rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: parts >= 2 && noteSum === 0 ? maxSum : null });
   return rows;
 }
 
@@ -443,9 +462,46 @@ export function foldedLine(rows: readonly BreakdownRow[]): string {
   return out;
 }
 
+/** The longest count the strip's line carries before the points; a longer one gives way to the part's name. */
+const STRIP_COUNT_MAX = 30;
+const wordStem = (word: string) => word.toLowerCase().replace(/e?s$/, "");
+
+/**
+ * What the run did in the part's own words, for the strip: "3 of 40 cards home", "3 floors", "Goals: 8 of 10 scored",
+ * "Course: finished". Null when the stored detail is a sum or a list, whose points belong to no one figure in it.
+ */
+function partCount(row: BreakdownRow): string | null {
+  const clauses = (row.detail ?? "").replace(/\s*\([^)]*\)/g, "").split(/, | · |: /).map((c) => c.trim()).filter(Boolean);
+  const said = clauses[0];
+  if (!said || clauses.length > 2 || said.length > STRIP_COUNT_MAX || /[+=]/.test(said)) return null;
+  const counted = /^([\d.,]+(?: of [\d.,]+)?) ([A-Za-z]+)$/.exec(said);
+  if (counted && counted[2] !== "s") {
+    const [, figure, word] = counted;
+    const names = row.name.split(" ");
+    // One word of the part's own name ("40 home" of "Cards home"): the whole name says it better, unless it is one thing.
+    if (names.some((n) => wordStem(n) === wordStem(word!))) return figure === "1" || names.length === 1 ? said : `${figure} ${inLine(row.name)}`;
+    // Things ("88 points") speak for themselves; "8 of 10 scored" and "4 narrow" need the name in front.
+    return /s$/.test(word!) ? said : `${row.name}: ${said}`;
+  }
+  const share = /^(\d+ %) (?:of them|credit\b.*)$/.exec(said);
+  if (share) return `${row.name}: ${share[1]}`;
+  return /^\d/.test(said) && /[a-z]{3}/i.test(said) ? said : /^\d/.test(said) ? `${row.name} ${said}` : `${row.name}: ${said}`;
+}
+
+/**
+ * The score strip's line (the whole-app audit's finding 5, 26 Dec 2026): the first part's count and its points, each with
+ * its unit ("3 of 40 cards home · 9 points"). It was the folded line's first term, "Cards home 9", which read as nine
+ * cards. A run with no part rows keeps its first stored fact, which already names its points.
+ */
+export function stripLine(rows: readonly BreakdownRow[]): string {
+  const first = rows.find((r) => r.kind === "part" && r.points !== null);
+  if (!first) return (foldedLine(rows).split(/ \+ |, /)[0] ?? "").replace(/\s*\([^)]*\)/g, "").trim();
+  return `${partCount(first) ?? first.name} · ${pointsWord(first.points!)}`;
+}
+
 /** A puzzle's stored parts as sheet rows (storedScoreParts): what the stored line "150 + 22 speed + 4 par" says. */
 export function puzzlePartRows(
-  parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string },
+  parts: { kind: "finish" | "partial"; base: number; efficiency?: number; speed?: number; measure?: string; order?: number },
   score: number,
   finishMax: number | null,
 ): BreakdownRow[] {
@@ -460,7 +516,7 @@ export function puzzlePartRows(
   const sum = rows.reduce((a, r) => a + (r.points ?? 0), 0);
   if (sum !== score) {
     const capped = sum > BREAKDOWN_CAP && score === BREAKDOWN_CAP;
-    rows.push({ line: "", kind: capped ? "cap" : "adjust", name: capped ? `Capped at ${BREAKDOWN_CAP}` : "Rounding", detail: null, points: score - sum, max: null });
+    rows.push({ line: "", kind: capped ? "cap" : "adjust", name: capped ? `Capped at ${BREAKDOWN_CAP}` : parts.order ? ORDER_ROW : "Rounding", detail: null, points: score - sum, max: null });
   }
   rows.push({ line: "", kind: "total", name: "Total", detail: null, points: score, max: BREAKDOWN_CAP });
   return rows;

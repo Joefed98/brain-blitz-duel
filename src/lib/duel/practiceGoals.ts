@@ -12,6 +12,8 @@
  *
  * Presentation and device storage only: never imported by grading, rooms or the server.
  */
+import { onPlayerChange } from "@/lib/account/devicePerson";
+import { provisionalRuns } from "../practice/provisionalRuns";
 import { PRACTICE_CHALLENGES, challengeLive, challengeTarget, challengeValueOf, evaluateChallenge, type ClassicClock, type PracticeChallenge } from "./practiceChallenges";
 
 export const PRACTICE_GOALS_KEY = "duelz-practice-goals:v1";
@@ -31,6 +33,7 @@ export interface GoalsRecord {
 const empty = (): GoalsRecord => ({ v: 1, challenges: {} });
 /** Session-only copy when storage is blocked, and the last read (so a blocked write still shows this visit). */
 let volatile: GoalsRecord | null = null;
+onPlayerChange(() => (volatile = null));
 
 function clean(raw: unknown): GoalsRecord {
   const out = empty();
@@ -67,6 +70,23 @@ function writeGoals(record: GoalsRecord): void {
   } catch {
     /* Session-only fallback. */
   }
+}
+
+/**
+ * The record as the lists show it: this device's, with offline rounds still waiting for the server laid over it (never
+ * written to it). The two speed goals timed by the server's sealed clock wait for the server, as "done" always does.
+ */
+export function shownGoals(): GoalsRecord {
+  const record: GoalsRecord = { v: 1, challenges: { ...readGoals().challenges } };
+  for (const run of provisionalRuns())
+    for (const challenge of PRACTICE_CHALLENGES) {
+      if (challenge.type !== run.type || !challengeLive(challenge)) continue;
+      if (challenge.goal.kind === "speed" && (run.type === "target" || run.type === "sudoku")) continue;
+      const prev = record.challenges[challenge.id];
+      if (prev?.done) continue;
+      record.challenges[challenge.id] = { value: Math.max(prev?.value ?? 0, challengeValueOf(challenge.goal, run.score, run.extra)) };
+    }
+  return record;
 }
 
 export interface ChallengeState {

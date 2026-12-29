@@ -54,6 +54,12 @@ const SCENARIOS: { tag: string; score: number | null }[] = [
   { tag: " low", score: 92 },
 ];
 const types = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category !== "arcade" && (!only.length || only.includes(t)));
+/**
+ * The signed looks' own boards (added 25 Dec 2026, Joe's standing rule). Before, these were not known as boards, so the check read
+ * nothing (Interlock, Swapword), one car (Gridlock) or only what lies inside the board's edge (Pipeline, Box Six, Round Trip, whose
+ * legend main drew inside the measured picture). The minimum each is held to is unchanged.
+ */
+const LOOK_BOARDS = ".il-board, [data-sw-board], [data-unblock-reveal-step], .pl-board, .killer-face, [data-rt-frame]";
 const draws = partOf(
   types.flatMap((type) => SIZES.flatMap((viewport) => SCENARIOS.map((scenario) => ({ type, viewport, scenario })))),
   args,
@@ -91,7 +97,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
       // radius high).
       await page.waitForFunction(() => !document.querySelector("[data-reveal-waiting]"), null, { timeout: 15_000 }).catch(() => undefined);
       const read = () =>
-        page.evaluate(() => {
+        page.evaluate((lookBoards) => {
           const card = document.querySelector<HTMLElement>(".answer-reveal-content");
           if (!card) return null;
           const shown = (el: Element) => {
@@ -113,6 +119,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
               const big = r.width >= 56 && r.height >= 56;
               const board =
                 child.hasAttribute("data-reveal-board") ||
+                child.matches(lookBoards) ||
                 (/^(CANVAS|svg|IMG)$/i.test(child.tagName) && r.height >= 56) ||
                 (big && (cs.display === "grid" || cs.display === "inline-grid") && shortCells(child));
               if (board) boards.push(r);
@@ -135,7 +142,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
             rMax: radii.length ? Math.round(Math.max(...radii) * 1000) / 1000 : null,
             fit: `${card.getAttribute("data-fit") ?? ""}/${card.getAttribute("data-grown") ?? ""}`,
           };
-        });
+        }, LOOK_BOARDS);
       let last = await read();
       let same = 0;
       for (let i = 0; i < 20 && same < 2; i++) {
@@ -150,7 +157,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
         measured[key] = figures;
         if (type === "spotdiff" || type === "flow") {
           const error = await page.evaluate((game) => {
-            const selector = game === "spotdiff" ? "[data-dt-painted] canvas[role=img]" : "[data-flow-redesign] .puzzle-board";
+            const selector = game === "spotdiff" ? "[data-dt-painted] canvas[role=img]" : ":is([data-flow-redesign] .puzzle-board, [data-chroma-board])";
             const board = Array.from(document.querySelectorAll<HTMLElement>(".answer-reveal-content " + selector))
               .find(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.offsetWidth > 0);
             if (!board) return "missing visible redesigned answer board";
@@ -166,7 +173,7 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
                 return "painted scene missing or distorted";
             } else {
               const floor = innerWidth === 375 ? 313 : 328;
-              const cells = Array.from(board.querySelectorAll<HTMLElement>(":scope > [data-flow-cell], :scope > .flow-wall"));
+              const cells = Array.from(board.querySelectorAll<HTMLElement>(":scope > [data-flow-cell], :scope > .flow-wall, [data-chroma-cell]"));
               if (cells.length !== 81 || Math.min(r.width, r.height) < floor - 0.5 || Math.abs(r.width - r.height) > 0.5)
                 return "expected a full square 9×9 grid";
               for (const [index, cell] of cells.entries()) {

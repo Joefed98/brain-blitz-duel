@@ -8,6 +8,7 @@
  *   bun scripts/look-previews.ts            write them
  *   bun scripts/look-previews.ts --check    fail unless the data file matches the images on disk and every look item has one
  *
+ * An item rebuilt in the shop art build (24 Dec 2026) is cut from its own newer still instead (shop-art-stills.ts).
  * Re-run it after an item's approved art changes. The same bytes every run (no timestamps).
  */
 import { createHash } from "node:crypto";
@@ -15,6 +16,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 
 import { createCanvas, loadImage } from "@napi-rs/canvas";
+
+import { stillOf } from "./shop-art-stills";
 
 const PREVIEW_W = 240;
 const QUALITY = 82;
@@ -64,7 +67,7 @@ if (process.argv.includes("--check")) {
 mkdirSync(OUT_DIR, { recursive: true });
 let total = 0;
 for (const item of items) {
-  const img = await loadImage(readFileSync(join("docs/art/wave-2", item.png)));
+  const img = await loadImage(readFileSync(stillOf(item)));
   const scale = Math.min(1, PREVIEW_W / img.width);
   const w = Math.round(img.width * scale);
   const h = Math.round(img.height * scale);

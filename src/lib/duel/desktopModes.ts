@@ -8,12 +8,10 @@ import type { PuzzleType } from "./types";
  * - `wide`: puzzles and card / board games (no physics world). The board or layout gets a wider, taller
  *   column and re-flows into it (puzzles' boards size from their column; canvas card games keep their
  *   world and scale up in it).
- * - `rotate`: Cue Ball only (Joe, 31 Oct 2026). The identical table is drawn turned 90° clockwise into
- *   landscape; pointer and mouse positions go back through the inverse turn, so the sim gets identical
- *   inputs. Only the table and balls turn: its HUD chips are drawn upright on their own strip
- *   (ArcadeCanvasStage `hud`), ball numbers and effect pop-ups counter-turned, the power meter and spin
- *   button sit outside the turned table. No text is ever drawn rotated.
- * - `tall`: every other arcade game (side-on, behind-camera and the other top-down ones). The world scales to the full height of the play
+ * - `rotate`: the world drawn turned 90° clockwise into landscape; pointer and mouse positions go back through the
+ *   inverse turn, so the sim gets identical inputs, and no text is ever drawn rotated. No game's own mode since 27 Dec
+ *   2026 (Cue Ball's flat table was, from 31 Oct); the landscape board (`landscape` below) uses it when a player asks.
+ * - `tall`: every arcade game that is not `wide` (side-on, behind-camera and the other top-down ones). The world scales to the full height of the play
  *   column and the game's own scenery runs out beyond it to both sides, fading at the edges.
  *
  * Only the desktop breakpoint (1024 px wide and up, src/lib/layoutMode.ts) applies these; tablets and
@@ -39,7 +37,7 @@ export interface DesktopModeInfo {
   keys?: RotatedKeys;
   /**
    * The landscape board (P4 desktop size PR 2, 28 Nov 2026; lib/gameFrame/landscape.ts): a portrait world the player
-   * may choose to see turned 90° clockwise on a computer, as `rotate` draws Cue Ball (off by default, per game). `keys`
+   * may choose to see turned 90° clockwise on a computer, in the `rotate` mode (off by default, per game). `keys`
    * names its keys that are directions on the screen and so turn with the world; left out when none is (Crazy Golf: its
    * aim keys turn the aim the same way on any orientation and up and down set a power). Presentation and input mapping only.
    */
@@ -125,6 +123,9 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   pairmatch: WIDE_PUZZLE,
   commonground: WIDE_PUZZLE,
   landing: { mode: "tall", why: "the airfield from above: kept upright, full height" },
+  // Logic and Pattern games on the arcade engine (Dec 2026)
+  onematch: { mode: "tall", why: "the board over its match: kept upright, full height" },
+  tightfit: { mode: "tall", why: "down the tunnel: kept upright, full height" },
   // Pattern
   unblock: WIDE_PUZZLE,
   blockparty: WIDE_PUZZLE,
@@ -154,6 +155,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   kakuro: WIDE_PUZZLE,
   cups: WIDE_PUZZLE,
   snap: WIDE_PUZZLE,
+  blowfirst: WIDE_PUZZLE,
   trio: WIDE_PUZZLE,
   roundtrip: WIDE_PUZZLE,
   codebreaker: WIDE_PUZZLE,
@@ -174,9 +176,9 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   rummy: CARDS,
   muggins: CARDS,
   matchup: { mode: "wide", why: "match-three board, no physics world: scaled up in a wide column" },
-  // Arcade: Cue Ball alone is turned into landscape (Joe, 31 Oct 2026); its HUD stays upright beside the table.
-  pool: { mode: "rotate", why: "top-down table: turned to landscape, only the table and balls (HUD, power meter and spin upright)" },
-  // Top-down worlds that stay upright (Joe, 31 Oct 2026: only Cue Ball rotates).
+  // Cue Ball stands upright (Joe, 27 Dec 2026), as its 3D view does; until then its flat table was turned into landscape.
+  pool: { mode: "tall", why: "the table from behind the white or from above: kept upright at full height in both views" },
+  // Top-down worlds that stay upright (Joe, 31 Oct 2026).
   minigolf: { mode: "tall", landscape: {}, why: "top-down course, kept upright at full height; the landscape board turns it on its side (its aim and power keys do not turn)" },
   nightshift: { mode: "tall", why: "top-down sneak, the camera following the thief: kept upright at full height" },
   orbit: { mode: "tall", landscape: {}, why: "top-down space flight, kept upright at full height; the landscape board turns it on its side (Space and C do not turn)" },
@@ -184,13 +186,20 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   tilt: { mode: "tall", wideColumn: true, why: "top-down maze, kept upright at full height; its column is 960 px so the disc fills the height" },
   cross: { mode: "tall", why: "top-down space lanes (Spacewalk), kept upright at full height" },
   curling: { mode: "tall", why: "top-down sheet, kept upright at full height" },
+  onebolt: { mode: "tall", why: "a top-down hall (One Bolt), kept upright at full height, its deck carried to the sides" },
+  hitme: { mode: "tall", why: "four felt lanes down a card table (Hit Me), kept upright at full height, both carried to the sides" },
   divide: { mode: "tall", why: "a top-down field of glass and gold (The Divide), kept upright at full height" },
   blockfall: { mode: "tall", why: "a tall well of falling pieces: kept upright at full height, the cabinet glow carried to the sides" },
   storm: { mode: "tall", why: "a top-down storm plain (The Storm), kept upright at full height, the night carried to the sides" },
   chargebank: { mode: "tall", why: "two meters over two pads (Charge & Bank), kept upright at full height" },
   circuit: { mode: "tall", why: "a 6 × 8 board of wire tiles (Circuit Duel), kept upright at full height" },
   goldrush: { mode: "tall", why: "a tall cave seen side-on, the camera following the digger down: kept upright at full height" },
+  stampede: { ...BEHIND, why: "a road seen from behind the squad, running away up the screen: kept upright at full height" },
   touchdown: { mode: "tall", why: "a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides" },
+  fragile: { mode: "tall", why: "globes flicked from the floor up to a ring at the top: kept upright at full height, the hall carried to the sides" },
+  bringdown: { mode: "tall", why: "a tall street plan seen from above: kept upright at full height, the city carried to the sides" },
+  swallow: { mode: "tall", why: "a top-down star system, the camera on the hole: kept upright at full height, the sky carried to the sides" },
+  flail: { mode: "tall", why: "a top-down arena, enemies in from every edge: kept upright at full height, the nebula carried to the sides" },
   reactor: { mode: "tall", why: "a control room seen face on (the core, its machines, the gauges and the key band): kept upright at full height" },
   // Arcade: side-on and behind-camera worlds, kept upright at full height
   racing: { ...BEHIND, maxWorldWidth: APEX_DESKTOP_WORLD_W, why: "behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps" },
@@ -223,7 +232,9 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   steady: { mode: "tall", why: "practice only: kept upright" },
   dual: { mode: "tall", why: "practice only: kept upright" },
   ricochet: { mode: "tall", why: "a two-wall climb up a tall tower: upright at full height, the temple wall and night sky carried on beside it" },
-  vertigo: { mode: "tall", why: "the chase camera behind the Dart down the sky course: upright at full height, the dusk carried out to the sides" },
+  vertigo: { mode: "tall", why: "the chase camera behind the ball down the sky course: upright at full height, the dusk carried out to the sides" },
+  pastlives: { mode: "tall", why: "a deck seen from above, taller than wide: upright at full height, the deck carried out to the sides" },
+  sender: { mode: "tall", why: "ships at the top and the city at the foot, the missiles fall between: upright at full height, the emerald sky and the ground carried out to the sides" },
   bastion: { mode: "tall", why: "first person from behind the wall: upright at full height, the dusk carried out to the sides" },
   rooftop: SIDE,
   junction: { mode: "tall", why: "practice only: kept upright" },

@@ -44,7 +44,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## At time or failure
 
-**Agreed** · Only completed hands qualify. Confirm treatment of an incomplete column at time.
+**Agreed** · Only completed hands qualify. The column counts only if the grid is full and the player names it before time. Otherwise the full rows score alone.
+
+**Agreed** · A run that scores 150 points or more is a win. Under 150 is a loss, even with the grid full (Joe, 24 December 2026).
 
 ## Open details
 

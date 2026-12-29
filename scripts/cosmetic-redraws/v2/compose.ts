@@ -16,6 +16,8 @@ export interface V2Art {
   /** How dark the name side is at the far left (0–1); the falloff reaches 0 by `shadeTo` of the card's width. */
   shade?: number;
   shadeTo?: number;
+  /** The dark side held under the whole name, whatever the shade (v3/showpieces.ts HOLD). */
+  hold?: boolean;
   /** A slow light sweep across the card (prestige only). */
   sweep?: boolean;
   /** A slow flash over the whole card (a storm's lightning, prestige only), its colour. */

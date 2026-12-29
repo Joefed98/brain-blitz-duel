@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { PlayerLook } from "@/lib/duel/playerLook";
 import type { Standing } from "@/lib/duel/scoring";
 import type { TieMark } from "@/lib/duel/tieDisplay";
@@ -39,7 +41,7 @@ export function MoveArrow({ standing }: { standing: Standing }) {
 
 /**
  * One standings row's content (the grid inside the row's <li>): medal, movement, the nameplate, the round's gain and
- * the total, and the tie note. `broadcast` is the stage 4 look (celebrations on): arrows only on a move, and the gain
+ * the total, with the small lines under the name and the gain. `broadcast` is the stage 4 look (celebrations on): arrows only on a move, and the gain
  * counts up with the total as the row lands (`shown`, the broadcast reveal's state for the row). Off, the row is
  * exactly as before.
  */
@@ -52,6 +54,10 @@ export function StandingsRow({
   shown,
   skipped = false,
   broadcast = false,
+  best = false,
+  tie = null,
+  count,
+  children,
 }: {
   row: Standing;
   isMe: boolean;
@@ -61,28 +67,39 @@ export function StandingsRow({
   shown: RevealRowState | null;
   skipped?: boolean;
   broadcast?: boolean;
+  /** The round's best score (or level with it): "Best" under the gain. */
+  best?: boolean;
+  /** How a tie was settled or shared ("Faster", "Joint first"), under the name. */
+  tie?: string | null;
+  /** The match finish's count-up on the total (its own sound and length). */
+  count?: { from?: number; durationMs?: number; quiet?: boolean; skip?: boolean; countSound?: string };
+  /** The head to head's gain line, along the row's foot. */
+  children?: ReactNode;
 }) {
   const landing = shown ? { delayMs: shown.delayMs, durationMs: shown.countMs, quiet: true, skip: skipped } : null;
   return (
-    <div
-      className="grid w-full grid-cols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2" /* design-lint-ignore: moved from Standings.tsx unchanged */
-    >
+    <div className="rsx-row">
       <Medal place={row.position} shared={mark?.shared} />
       {broadcast ? <MoveArrow standing={row} /> : <Arrow standing={row} />}
-      {/* One identity everywhere (13 Nov 2026): the shared nameplate strip; a tap on the row opens the full card. */}
+      {/* One identity everywhere (13 Nov 2026): the shared nameplate; a tap on the row opens the full card. The small
+          line under the name (24 Dec 2026, the signed mockup) says you, how a tie was settled, and who has left. */}
       <RoomPlayerName
         slot={row.slot}
         name={row.name}
         look={look}
         you={isMe}
+        youNote={false}
         after={
-          row.status === "inactive" ? (
-            <span className="flex shrink-0 items-center gap-1">
-              <LeftTag />
+          isMe || tie || row.status === "inactive" ? (
+            <span className="rsx-note">
+              {isMe ? <span data-results-you-tag="">You</span> : null}
+              {tie ? <span data-tie-note="">{tie}</span> : null}
+              {row.status === "inactive" ? <LeftTag /> : null}
             </span>
           ) : undefined
         }
       />
+      <span className="rsx-gain" data-best={best ? "" : undefined}>
       {placings ? (
         <span data-round-gain className="rs-gain">
           {shownGain(row)}
@@ -101,12 +118,14 @@ export function StandingsRow({
           +{row.roundScore}
         </span>
       )}
+      {best ? <span className="rsx-best">Best</span> : null}
+      </span>
       <AnimatedScore
         value={shownTotal(row)}
-        {...(shown ? { from: shown.from, delayMs: shown.delayMs, durationMs: shown.countMs, quiet: true, skip: skipped } : {})}
+        {...(shown ? { from: shown.from, delayMs: shown.delayMs, durationMs: shown.countMs, quiet: true, skip: skipped } : (count ?? {}))}
         className="jz-score rs-total text-right"
       />
-      {mark?.note ? <span data-tie-note className="rs-sub rs-tie-note">{mark.note}</span> : null}
+      {children}
     </div>
   );
 }

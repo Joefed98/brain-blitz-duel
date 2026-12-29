@@ -21,13 +21,13 @@ const DATA = join(ROOT, "src/components/home/homeArt.data.ts");
 /** Every image: its art-kit source, the CSS size it is drawn at (w × h) and what it shows. */
 export const HOME_ART = {
   playHero: { src: "key-hero", w: 480, h: 300, alt: "The Joulz bolt on a stand with a puzzle block and a ball" },
-  dailyPuzzle: { src: "key-jigsaw", w: 200, h: 125, alt: "A finished jigsaw of the Joulz bolt" },
+  dailyPuzzle: { src: "puzzles", w: 64, h: 64, alt: "A jigsaw piece" },
   dailyArcade: { src: "arcade", w: 64, h: 64, alt: "An arcade joystick" },
   arena: { src: "arena", w: 44, h: 44, alt: "Arena" },
   rooms: { src: "rooms", w: 44, h: 44, alt: "Rooms" },
   practice: { src: "practice", w: 44, h: 44, alt: "Practice" },
   daily: { src: "daily", w: 44, h: 44, alt: "Daily" },
-  rated: { src: "rated", w: 32, h: 32, alt: "Rated" },
+  rated: { src: "rated", w: 32, h: 32, alt: "Ranked" },
   joulz: { src: "joules", w: 44, h: 44, alt: "Joulz Rating" },
   puzzles: { src: "puzzles", w: 44, h: 44, alt: "Puzzles" },
   arcade: { src: "arcade", w: 44, h: 44, alt: "Arcade" },

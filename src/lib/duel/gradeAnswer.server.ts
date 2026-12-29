@@ -21,15 +21,21 @@ import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
 import { gradeCommonGround } from "./commonGround.server";
 import { gradeSnapAnswer } from "./standard/snap.server";
+import { gradeBlowAnswer } from "./standard/blowFirst.server";
 import { gradeTrioAnswer } from "./standard/trio.server";
 import { gradeWordThiefAnswer } from "./standard/wordThief.server";
 import { gradeRoundTrip } from "./roundTrip.server";
 import { gradeTrueColours } from "./trueColours.server";
+import { gradeWordPlay } from "./wordPlay/grade.server";
+import { usesWordPlay } from "./wordPlay/stamps";
+import { gradeAgreed } from "./agreed/grade.server";
+import { isNoRun, noRunGrade } from "./noRun";
 import type { PuzzleData } from "./types";
 
 /**
  * The single place an answer is checked and scored. `receivedMsRemaining` is the
  * server's own time left when a room answer arrived (tap logs are held to it).
+ * An arcade round sent with no run is a plain 0 (noRun.ts, `noRunZero` 1); older rounds grade exactly as before.
  */
 export function gradeAnswer(
   puzzle: PuzzleData,
@@ -38,6 +44,21 @@ export function gradeAnswer(
   extra?: SubmitExtra,
   receivedMsRemaining?: number,
 ): Graded {
+  const graded = gradeSent(puzzle, sent, msRemaining, extra, receivedMsRemaining);
+  return isNoRun(puzzle, sent) ? noRunGrade(graded) : graded;
+}
+
+function gradeSent(
+  puzzle: PuzzleData,
+  sent: string,
+  msRemaining: number,
+  extra?: SubmitExtra,
+  receivedMsRemaining?: number,
+): Graded {
+  // The agreed gameplay build (22 Dec 2026, agreed/): a puzzle on its game's agreed stamp has its own grade end to end;
+  // every older stamp gets null here and is graded exactly as before.
+  const agreed = gradeAgreed(puzzle, () => standardParts(puzzle, sent), msRemaining, receivedMsRemaining);
+  if (agreed) return agreed;
   // Common Ground (commonGroundRev 1, 17 Dec 2026): its own grade end to end, a tap log replayed against the stored
   // sequence and held to the receipt (commonGround.server.ts). No older path ever graded it.
   if (puzzle.type === "commonground") return gradeCommonGround({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
@@ -47,6 +68,8 @@ export function gradeAnswer(
   // True Colours (trueColoursRev 1, Dec 2026): its own grade end to end, a tap log replayed against the stored cards and
   // held to the receipt (trueColours.server.ts), on the puzzle standard's shape. No older path ever graded it.
   if (puzzle.type === "truecolours") return gradeTrueColours({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
+  // The Word gameplay build (22 Dec 2026, wordPlay/stamps.ts): its stamps grade end to end in their own module.
+  if (usesWordPlay(puzzle)) return gradeWordPlay({ puzzle, ...standardParts(puzzle, sent), msRemaining, receivedMsRemaining });
   // On a standard stamp the phone appends a draft timeline (standard/timeline.ts): graded and stored without it.
   const std = usesStandard(puzzle);
   // On a standard stamp the body is cut to the game's answer cap before any grader reads it (and the whole text
@@ -61,6 +84,8 @@ export function gradeAnswer(
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
     // Snap (snapRev 1) grades its tap log against the stored deal on the standard shape itself.
     if (puzzle.type === "snap") return gradeSnapAnswer(puzzle, answer, receivedMsRemaining);
+    // Who Blows First (blowRev 1) walks its tap log against the stored bombs on the standard shape itself.
+    if (puzzle.type === "blowfirst") return gradeBlowAnswer(puzzle, answer, receivedMsRemaining);
     // Trio (trioRev 1) grades its claim log against the stored deck on the standard shape itself.
     if (puzzle.type === "trio") return gradeTrioAnswer(puzzle, answer, receivedMsRemaining);
     // Word Thief (thiefRev 1) replays the move list against the whole stored feed on the standard shape itself.
@@ -77,7 +102,7 @@ export function gradeAnswer(
   // Depth to 200 (depth200.server.ts, the one depth path): a puzzle stamped with its game's depth revision scores to
   // 200 through that game's grader (from the game's own grade or today's); every other puzzle keeps today's grade.
   // The scoring standard (standard/grade.server.ts): a puzzle on its game's standard stamp scores on the one shape.
-  if (std) return gradeStandard({ puzzle, answer, timeline, graded, today, receivedMsRemaining }) ?? depthOrToday();
+  if (std) return gradeStandard({ puzzle, answer, timeline, graded, today, msRemaining, receivedMsRemaining }) ?? depthOrToday();
   return depthOrToday();
 }
 

@@ -20,6 +20,7 @@ import { DEFAULT_LOOK } from "@/design/identity";
 import type { PlacementResult as W3aPlacementResult, PlayerRatings, PoolView, RatedPlayerChange, TierLadderRung } from "@/lib/data/ratings";
 import { RATED_CATEGORIES } from "@/lib/data/ratings";
 import type { Loadout } from "@/lib/identity/backend";
+import { withAvatarItems } from "@/lib/identity/cardLook";
 
 import type {
   BestOf,
@@ -35,10 +36,12 @@ import type {
   RatedPlayer,
   RatedResult,
   RatedStatus,
+  RevealSide,
   RematchAnswer,
   SideRating,
 } from "./backend";
-import { RECORDED_AFTER_MS, REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
+import { REMATCH_WINDOW_MS, type RatedFormat } from "./matchmaking";
+import { searchUntilOver } from "./searchLoop";
 import { betterThan, tierMove, type RankView } from "./tierDisplay";
 
 /** The name accounts.forget_user leaves on a removed account's seats and runs. */
@@ -63,7 +66,7 @@ export function lookOf(loadout: Loadout | null | undefined, colour: number | nul
     cardArt: loadout?.slots["card-art"] ?? DEFAULT_LOOK.cardArt,
     frame: loadout?.slots["frame"] ?? DEFAULT_LOOK.frame,
     nameColour: loadout?.slots["name-colour"] ?? null,
-    avatar: loadout?.avatar ?? (colour !== null ? { id: "captain-joulz", colour, gem: null } : null),
+    avatar: withAvatarItems(loadout?.avatar ?? (colour !== null ? { id: "captain-joulz", colour, gem: null } : null), loadout?.slots),
   };
 }
 
@@ -102,11 +105,40 @@ export function standingOf(r: PlayerRatings): RatedStatus["standing"] {
   };
 }
 
+/**
+ * The placement reveal as it was when placement ended (R11, 26 Dec 2026). A side this match moved is its stored rating
+ * after the match; today's ratings and the ladder's shares join only while the rating is still the one this match left:
+ * after another match or a standings run they would describe some other moment, so they are left out.
+ */
+export function revealOf(
+  change: RatedPlayerChange,
+  now: PlayerRatings | null,
+  rungs: TierLadderRung[] | null,
+  score: { won: number | null; lost: number | null },
+): RatedResult["reveal"] {
+  if (!change.tier.after || change.joulz.after === null) return null;
+  // The rating shown now is a whole number (ratings.server.ts).
+  const still = now?.joulz === Math.round(change.joulz.after);
+  const side = (key: "puzzles" | "arcade"): RevealSide | null => {
+    if (still) return sideOf(now?.pools?.[key]);
+    const c = change.changes.find((x) => x.key === key);
+    return c ? { rating: c.after, matches: null } : null;
+  };
+  return {
+    rank: { ...change.tier.after, rating: change.joulz.after },
+    betterThan: still && rungs ? betterThan(change.tier.after.tier, rungs) : null,
+    puzzles: side("puzzles"),
+    arcade: side("arcade"),
+    ...score,
+  };
+}
+
 /** W3a's reason a match moved nothing, as the result's line (null: it moved, or the reason isn't this player's to see). */
 export function frozenLineOf(change: Pick<RatedPlayerChange, "frozen" | "flagged" | "moved"> | null | undefined): FrozenLine | null {
   if (!change || change.moved) return null;
-  if (change.frozen === "flagged_run" || change.flagged) return "under_review";
+  if (change.frozen === "flagged_run") return "under_review";
   if (change.frozen === "same_opponent_today") return "same_opponent_today";
+  if (change.flagged) return "under_review";
   return null;
 }
 
@@ -250,6 +282,8 @@ export async function bindW3(): Promise<RatedBackend> {
       placement: mine?.placement && mineR ? Math.min(5, mineR.placement.played + 1) : null,
       // Phase 2 step 3 (Joe, 14 Nov 2026): the server's stakes for this match; none in placement.
       stakes: mine?.placement ? null : await rated.ratedStakesFn({ data: { matchId: view.matchId } }).catch(() => null),
+      ...(view.kind === "recorded" && view.recorded ? { recordedGames: view.recorded.results } : {}),
+      opens: view.startsAtMs === null || view.startsAtMs === undefined ? null : { atMs: view.startsAtMs, rematch: view.rematchOf !== null },
     };
   }
 
@@ -299,18 +333,20 @@ export async function bindW3(): Promise<RatedBackend> {
         }
         return { ok: false, message: joined.message };
       }
-      while (!signal.aborted) {
-        const poll = await rated.ratedQueuePollFn().catch(() => null);
-        if (signal.aborted) break;
-        if (poll && !busy(poll)) {
-          if (poll.state === "found") return toMatch(poll.match);
-          if (poll.state === "searching") progress({ elapsedMs: poll.waitedMs, range: poll.band, recordedAfterMs: RECORDED_AFTER_MS });
-          if (poll.state === "idle") return { ok: false, message: "The search stopped. Try again." };
-        }
-        await sleep(1000, signal);
-      }
-      await rated.ratedQueueLeaveFn().catch(() => null);
-      return null;
+      const over = await searchUntilOver(
+        {
+          poll: async () => {
+            const poll = await rated.ratedQueuePollFn();
+            return busy(poll) ? "busy" : poll;
+          },
+          leave: () => rated.ratedQueueLeaveFn(),
+          sleep: (ms) => sleep(ms, signal),
+          now: () => Date.now(),
+        },
+        progress,
+        signal,
+      );
+      return over && "match" in over ? toMatch(over.match) : over;
     },
 
     async match(matchId) {
@@ -326,7 +362,8 @@ export async function bindW3(): Promise<RatedBackend> {
         if (!view) return null;
         const me = await myId();
         const match = await toMatch(view);
-        return abortedOf(settled.leavers.map((l) => l.playerId), match, me);
+        const aborted = abortedOf(settled.leavers.map((l) => l.playerId), match, me);
+        return aborted.youLeft && settled.youDropped ? { ...aborted, youLeft: "dropped" } : aborted;
       }
       if (settled.state !== "settled") return null;
       const s = settled.result;
@@ -335,16 +372,25 @@ export async function bindW3(): Promise<RatedBackend> {
       const me = await myId();
       const match = await toMatch(view);
       // W3b's forfeit (a player away past the 20 s grace once the games began): the leavers by name, and whether it was you.
-      const ending = endingOf(s.ending?.kind === "forfeit" ? s.ending.leavers : [], match, me);
+      const left = endingOf(s.ending?.kind === "forfeit" ? s.ending.leavers : [], match, me);
+      const ending = left && { ...left, youDropped: s.ending?.youDropped === true };
       const mine = s.players.find((p) => p.playerId === me) ?? s.players[0]!;
       const other = s.players.find((p) => p.playerId !== mine.playerId) ?? null;
       const mySide = mine.slot === 1 ? "a" : "b";
       const theirScores = other?.scores ?? s.recorded?.scores ?? [];
-      const games: RatedGame[] = s.games.map((g, i) => ({ type: g.type, myScore: mine.scores[i] ?? 0, theirScore: theirScores[i] ?? 0 }));
+      const games: RatedGame[] = s.games.map((g, i) => {
+        const [myScore, theirScore] = [mine.scores[i] ?? 0, theirScores[i] ?? 0];
+        const winner = g.winner === "draw" ? "draw" : g.winner === mySide ? "me" : "them";
+        const byScore = myScore === theirScore ? "draw" : myScore > theirScore ? "me" : "them";
+        return { type: g.type, myScore, theirScore, ...(winner === byScore ? {} : { winner }), ...(mine.timesMs?.[i] ? { myTimeMs: mine.timesMs[i] } : {}) } satisfies RatedGame;
+      });
       const myGames = s.games.filter((g) => g.winner === mySide).length;
       const theirGames = s.games.filter((g) => g.winner !== mySide && g.winner !== "draw").length;
-      const outcome = s.winner === mySide ? "won" : s.winner === "draw" ? "drawn" : "lost";
       const change = s.ratings && s.ratings.ok ? (s.ratings.players.find((p) => p.playerId === me) ?? null) : null;
+      // As it was rated: level on games is a draw, where the stored winner breaks it on points (rated audit F4).
+      const outcome = change
+        ? ({ win: "won", loss: "lost", draw: "drawn" } as const)[change.result]
+        : s.winner === mySide ? "won" : s.winner === "draw" ? "drawn" : "lost";
 
       const placing = change ? !change.placement.done || change.placement.justFinished : match.placement !== null;
       // W3a's own results for every placement match so far, this one included (the same on every device).
@@ -368,15 +414,11 @@ export async function bindW3(): Promise<RatedBackend> {
       if (change?.placement.justFinished && change.tier.after && change.joulz.after !== null) {
         const [now, rungs] = await Promise.all([myRatings(), ladder().catch(() => null)]);
         const known = placementSoFar ?? [];
-        const all = known.length === 5;
-        reveal = {
-          rank: { ...change.tier.after, rating: change.joulz.after },
-          betterThan: rungs ? betterThan(change.tier.after.tier, rungs) : null,
-          puzzles: sideOf(now?.pools?.puzzles),
-          arcade: sideOf(now?.pools?.arcade),
+        const all = known.length === change.placement.of;
+        reveal = revealOf(change, now, rungs, {
           won: all ? known.filter((x) => x === "won").length : null,
           lost: all ? known.filter((x) => x === "lost").length : null,
-        };
+        });
       }
 
       const { practiceProgressNow } = await import("@/lib/practice/useProgress");
@@ -390,10 +432,11 @@ export async function bindW3(): Promise<RatedBackend> {
         theirGames,
         outcome,
         rating,
-        frozen: frozenLineOf(change),
+        frozen: s.ratings && !s.ratings.ok ? "not_rated" : frozenLineOf(change),
         placementResults: placing ? placementSoFar : null,
+        ...(placing && change ? { placementOf: change.placement.of } : {}),
         reveal,
-        joules: change && change.joules > 0 ? { amount: change.joules, passLevel: null } : null,
+        joules: change && (change.joules > 0 || change.joulesOwed) ? { amount: change.joules, passLevel: null, ...(change.joulesOwed ? { owed: true } : {}) } : null,
         // C1a's stars are earned by Practice runs only: a rated game earns none, so there is never one to show here.
         star: null,
         nearMiss,
@@ -405,6 +448,7 @@ export async function bindW3(): Promise<RatedBackend> {
         ending,
         // Stage 7 PR 3: the tier moment, from W3a's tier before and after (only once placed and a rating moved).
         tierMove: rating && change ? tierMove(change.tier.before, change.tier.after) : null,
+        ...(change?.heldBefore ? { tierHeld: true } : {}),
       } satisfies RatedResult;
     },
 

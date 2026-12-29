@@ -16,6 +16,7 @@
  * an Ascend tap on a number not on the board is kept as a wrong tap. Which taps
  * were made, and when, remain the phone's; what they earn is the server's.
  */
+import { ascendJustMoved, ascendRowsOf, ascendRowsStart, ascendRowsTo, type AscendRowState } from "./ascendRows";
 import { dealPinned, setDealPin } from "./dealEra";
 import { dealtTopupRev } from "./depthTopup";
 import { TAP_REV_PER_ITEM, preNov7Pinned } from "./speedPipesNov7";
@@ -434,25 +435,48 @@ export interface AscendReplay {
   /** Round-clock ms of the tap that cleared the last number, if it was cleared. */
   finishedAt: number | null;
   outcomes: AscendOutcome[];
+  /** ascendRev 3 (ascendRows.ts): where every number stood at the last moment asked for. */
+  rows?: AscendRowState;
+}
+
+/**
+ * ascendRev 2: for this long after each shuffle the board takes no taps, right or wrong, so a tap meant for where a
+ * number was a moment ago never picks another one. Trial value: longer than a phone takes to draw the new board and a
+ * thumb already on its way takes to land; shorter than finding the next number on it.
+ */
+export const ASCEND_SHUFFLE_GUARD_MS = 350;
+
+/** True while the board has just shuffled (ascendRev 2 ignores the tap). */
+export function ascendShuffling(puzzle: NumberHuntPuzzleData, t: number): boolean {
+  const index = ascendLayoutIndex(puzzle, t);
+  return index > 0 && t - index * ascendMoveMs(puzzle) < ASCEND_SHUFFLE_GUARD_MS;
 }
 
 /**
  * Walks an Ascend log against the layout on screen at each tap. The next
  * number in order clears it; a later number (or one not on the board) is a
  * wrong tap; a number already cleared, or any tap after the last number, is ignored.
+ * ascendRev 3 slides the lit rows between the taps (up to `until`, for the phone's own picture) and ignores a tap on a
+ * number that has only just moved; the rest of the board takes taps throughout.
  */
 export function replayAscend(
   puzzle: NumberHuntPuzzleData,
   taps: readonly NumberTap[],
+  until = 0,
 ): AscendReplay {
   const total = puzzle.spots.length;
+  const rows = ascendRowsOf(puzzle);
+  const moveMs = ascendMoveMs(puzzle);
+  const state = rows ? ascendRowsStart(rows) : undefined;
+  const guarded = (puzzle.ascendRev ?? 0) >= 2;
   let reached = 0;
   let errors = 0;
   let finishedAt: number | null = null;
   const outcomes: AscendOutcome[] = [];
   for (const tap of taps) {
     const index = ascendLayoutAt(puzzle, tap.t).findIndex((spot) => spot.n === tap.n);
-    if (reached >= total || (index >= 0 && index < reached)) {
+    if (rows && state && finishedAt === null) ascendRowsTo(rows, moveMs, state, reached, tap.t);
+    if (reached >= total || (state && index >= 0 && ascendJustMoved(state, moveMs, index, tap.t)) || (index >= 0 && index < reached) || (guarded && ascendShuffling(puzzle, tap.t))) {
       outcomes.push("ignored");
       continue;
     }
@@ -465,5 +489,6 @@ export function replayAscend(
     outcomes.push("correct");
     if (reached === total) finishedAt = tap.t;
   }
-  return { reached, errors, finishedAt, outcomes };
+  if (rows && state && finishedAt === null) ascendRowsTo(rows, moveMs, state, reached, until);
+  return { reached, errors, finishedAt, outcomes, ...(state ? { rows: state } : {}) };
 }

@@ -19,6 +19,8 @@ import { ARCADE_FX_SPECS, ENGINE_FX_SPECS, ORBIT3_FX } from "@/lib/arcade/arcade
 import type { PuzzleData } from "@/lib/duel/types";
 import { ORBIT_REV3 } from "@/lib/arcade/orbit";
 import { tdTargetsOf } from "@/lib/arcade/tenDrop";
+import { FR_JUGGLE_OF } from "@/lib/arcade/fragile";
+import { LL_RUN_TICKS } from "@/lib/arcade/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type MomentCategory = "success" | "finish" | "near-miss" | "save";
@@ -75,6 +77,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("hover", 7, "clear", "star-chain", 55, "A whole star chain"),
   fx("hover", 8, "pop", "shield", 10, "Shield picked up"),
   fx("hover", 9, "combo", "centre-line", 35, "Along a tight gate’s centre line"),
+  // hoverRev 16 (22 Dec 2026, the flight race): fire on its rounds only.
+  fx("hover", 10, "pop", "flying-start", 40, "A flying start"),
+  fx("hover", 11, "streak", "boost", 35, "A stored boost used"),
+  fx("hover", 12, "final", "finish-line", 90, "Across the finish line", "finish"),
   // Breaker
   fx("breaker", 0, "perfect", "power-up", 25, "Power-up caught"),
   fx("breaker", 1, "streak", "bricks", 20, "Bricks streak (every 10)"),
@@ -134,8 +140,8 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("blockfall", 2, "final", "full-lines", 80, "The core’s lines reached"),
   // Gold Rush (Dec 2026): GOLDRUSH_FX in goldrush.renderer.ts.
   fx("goldrush", 0, "pop", "gem", 10, "A gem into the pack"),
-  fx("goldrush", 1, "streak", "braced", 40, "A prop braced a rock"),
-  fx("goldrush", 2, "clear", "out", 80, "Climbed out with the pack", "finish"),
+  fx("goldrush", 1, "streak", "braced", 40, "A rock braced, or a load banked"),
+  fx("goldrush", 2, "clear", "out", 80, "Out with the pack, or 200 banked", "finish"),
   fx("alleyroll", 0, "pop", "ring-points", 10, "A ball in a ring"),
   fx("alleyroll", 1, "streak", "pocket-hit", 50, "A 100 pocket"),
   fx("alleyroll", 2, "final", "full-points", 80, "The core’s ring points reached"),
@@ -155,6 +161,13 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Touchdown (Dec 2026): TOUCHDOWN_FX in touchdown.renderer.ts.
   fx("touchdown", 0, "streak", "pad-landed", 40, "A pad landed"),
   fx("touchdown", 1, "clear", "every-pad", 80, "Every pad landed", "finish"),
+  // Swallow the Sun and Flail (27 Dec 2026): each draws its own successes, so its moments are its own counters (ownCounters).
+  own("swallow", "world-eaten", 10, "A world eaten"),
+  own("swallow", "world-skimmed", 50, "A bigger world skimmed and eaten"),
+  own("swallow", "sun-eaten", 90, "The sun swallowed", "finish"),
+  own("flail", "ship-wrecked", 10, "A ship wrecked"),
+  own("flail", "big-swing", 55, "Four wrecked in one swing"),
+  own("flail", "boss-down", 90, "The last wave cleared", "finish"),
   // Outpost (Dec 2026)
   fx("outpost", 0, "pop", "wave-held", 10, "A wave held"),
   fx("outpost", 1, "streak", "special-fired", 40, "A special that hits three or more"),
@@ -167,6 +180,43 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Night Shift (Dec 2026): NIGHTSHIFT_FX has no success events either; two own counters.
   own("nightshift", "floor-unseen", 50, "A floor crossed unseen", "near-miss"),
   own("nightshift", "out-of-building", 90, "Out of the building", "finish"),
+  // The Storm (22 Dec 2026): STORM_FX declares no success events; two own counters.
+  own("storm", "dodge", 20, "A last-moment dodge", "near-miss"),
+  own("storm", "outlasted", 90, "Outlasted the storm", "finish"),
+  // Past Lives and Return to Sender (27 Dec 2026): their effects declare no success events; two own counters each.
+  own("pastlives", "life-lived", 15, "A life lived with four or more ghosts about", "near-miss"),
+  own("pastlives", "every-life", 90, "Every life lived", "finish"),
+  own("sender", "returned", 40, "A ship sunk by its own missile"),
+  own("sender", "city-saved", 90, "Every wave cleared", "finish"),
+  // Follow and the highlights for eight more (24 Dec 2026): these four declare no success events, so their own counters.
+  own("chargebank", "last-light-bank", 35, "Banked on the last warning light", "near-miss"),
+  own("chargebank", "target-banked", 90, "The whole target banked", "finish"),
+  own("circuit", "wire-streak", 35, "Ten more fresh tiles without a burn-out"),
+  own("circuit", "no-burn-out", 85, "The buzzer without a burn-out", "finish"),
+  own("onebolt", "hall-blown", 45, "A whole hall blown on one bolt"),
+  own("onebolt", "dome-broken", 20, "A glass dome broken by a strike"),
+  own("onebolt", "every-hall", 90, "Every hall blown", "finish"),
+  own("hitme", "lane-cleared", 25, "A 21 that shot down a ship"),
+  own("hitme", "two-card-21", 50, "A two-card 21: all four guns"),
+  own("hitme", "sky-clear", 90, "Every ship dealt with", "finish"),
+  own("divide", "beacon-claimed", 40, "A gold beacon claimed"),
+  own("divide", "line-near", 20, "A spark past the open line", "near-miss"),
+  own("divide", "land-target", 85, "The land target reached", "finish"),
+  own("onematch", "clean-board", 45, "Every bomb on a board gone"),
+  own("onematch", "all-five", 90, "Five boards, nothing left standing", "finish"),
+  own("tightfit", "wall-passed", 12, "Five more walls fitted"),
+  own("tightfit", "late-turn", 30, "Turned at the very last moment", "near-miss"),
+  own("tightfit", "tunnel-end", 90, "The end of the tunnel", "finish"),
+  own("landing", "low-fuel-down", 40, "A low-fuel plane landed"),
+  own("landing", "five-down", 15, "Five more planes landed"),
+  own("landing", "shift-over", 90, "Every plane kept apart to the end", "finish"),
+  // Fragile and Bring It Down (27 Dec 2026).
+  own("fragile", "five-home", 20, "Five more globes home"),
+  own("fragile", "all-up", 45, "Five globes kept up together and banked"),
+  own("fragile", "last-home", 90, "Every globe home, none broken", "finish"),
+  own("bringdown", "long-chain", 25, "Eight towers in one chain"),
+  own("bringdown", "one-charge", 50, "A block down with one charge"),
+  own("bringdown", "city-down", 90, "Every tower down", "finish"),
   // Ricochet (ricoRev 2, the ninja wall-climb, 1 Nov 2026; Moon Climb, ricoRev 3: a Flow step and a sky lantern ridden)
   fx("ricochet", 0, "pop", "coin-taken", 5, "Coin taken or Flow step"),
   fx("ricochet", 1, "combo", "lantern-taken", 30, "Lantern taken or ridden"),
@@ -190,7 +240,9 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("snake", 1, "pop", "dodged", 25, "Rock dodged", "near-miss"),
   fx("snake", 2, "streak", "shower", 20, "Meteor shower incoming"),
   fx("snake", 3, "perfect", "shower-dodged", 60, "Meteor shower dodged", "near-miss"),
-  fx("snake", 4, "final", "all-eaten", 90, "Every star eaten", "finish"),
+  fx("snake", 4, "final", "all-eaten", 90, "Every star eaten, or all 200 in", "finish"),
+  // snakeRev 18 (22 Dec 2026, the bright tail and its loops).
+  fx("snake", 5, "pop", "loop", 45, "A loop closed round stars"),
   // Fission
   fx("burst", 0, "clear", "wave-cleared", 45, "Wave cleared"),
   fx("burst", 1, "perfect", "freeze", 30, "Freeze caught"),
@@ -198,6 +250,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // burstRev 8 (expansion E9): fire on burstRev 8 rounds only.
   fx("burst", 3, "perfect", "golden-atom", 45, "Golden atom taken"),
   fx("burst", 4, "clear", "clean-wave", 40, "Wave cleared without a miss"),
+  fx("burst", 5, "perfect", "fusion", 45, "Two atoms fused"),
   own("burst", "last-life-wave", 55, "Wave cleared on the last life", "near-miss"),
   // Wavefront
   fx("wavefront", 0, "perfect", "saucer", 55, "Saucer shot down"),
@@ -235,6 +288,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("downhill", 1, "streak", "all-gold", 60, "Every gold flag"),
   fx("downhill", 2, "clear", "under-par", 80, "Down under par", "finish"),
   // Slipstream (Dec 2026): SLIPSTREAM_FX in sportsFx.renderer.ts.
+  // Stampede (27 Dec 2026): STAMPEDE_FX in stampede.renderer.ts.
+  fx("stampede", 0, "pop", "perfect-split", 30, "A perfect split"),
+  fx("stampede", 1, "streak", "wall-down", 50, "Over a wall"),
+  fx("stampede", 2, "final", "last-wall", 90, "Over the last wall", "finish"),
   fx("slipstream", 0, "perfect", "slingshot", 40, "A slingshot pass"),
   fx("slipstream", 1, "streak", "swoop", 35, "A swoop off the banking"),
   fx("slipstream", 2, "combo", "cover", 30, "An attack covered"),
@@ -262,7 +319,7 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   // Rainbow Bridge
   fx("inkbridge", 0, "clear", "level", 35, "Level cleared"),
   fx("inkbridge", 1, "perfect", "gold-star", 45, "Coin through the gold star"),
-  fx("inkbridge", 2, "final", "all-levels", 95, "All 10 levels", "finish"),
+  fx("inkbridge", 2, "final", "all-levels", 95, "Every level cleared", "finish"),
   fx("inkbridge", 3, "combo", "trick-shot", 50, "Trick shot off a bounce cloud"),
   fx("inkbridge", 4, "perfect", "shamrock-moment", 60, "Coin through the shamrock"),
   // Slice
@@ -422,6 +479,18 @@ export interface Counter {
 function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
   const row = (id: string) => rows.find((r) => r.id === id)!;
   switch (game) {
+    case "swallow":
+      return [
+        { row: row("world-eaten"), count: (s) => s.eaten, label: () => "WORLD EATEN" },
+        { row: row("world-skimmed"), count: (s) => s.skims, label: () => "SKIMMED!" },
+        { row: row("sun-eaten"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "SUN SWALLOWED!" },
+      ];
+    case "flail":
+      return [
+        { row: row("ship-wrecked"), count: (s) => s.killed, label: () => "WRECKED" },
+        { row: row("big-swing"), count: (s) => s.bigs, label: () => "BIG SWING!" },
+        { row: row("boss-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "BOSS DOWN!" },
+      ];
     case "whack":
       return [
         { row: row("bonks"), count: (s) => s.hits, every: 10, label: (_s, n) => `${n} BONKS` },
@@ -479,7 +548,79 @@ function ownCounters(game: string, rows: readonly MomentRow[]): Counter[] {
     case "nightshift":
       return [
         { row: row("floor-unseen"), count: (s) => s.unseenFloors, label: () => "UNSEEN!" },
-        { row: row("out-of-building"), count: (s) => (s.ended === 1 && s.fi >= 3 ? 1 : 0), label: () => "OUT OF THE BUILDING!" },
+        { row: row("out-of-building"), count: (s) => (s.ended === 1 && s.fi >= 3 ? 1 : 0), label: (s) => ((s.rev ?? 1) >= 2 ? "AWAY WITH THE GOLD!" : "OUT OF THE BUILDING!") },
+      ];
+    case "storm":
+      return [
+        { row: row("dodge"), count: (s) => s.closes, label: () => "DODGED!" },
+        { row: row("outlasted"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "OUTLASTED!" },
+      ];
+    case "pastlives":
+      return [
+        { row: row("life-lived"), count: (s) => Math.max(0, s.ghosts.length - 4), label: () => "ANOTHER LIFE!" },
+        { row: row("every-life"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "EVERY LIFE LIVED!" },
+      ];
+    case "sender":
+      return [
+        { row: row("returned"), count: (s) => s.returned, label: () => "RETURNED TO SENDER!" },
+        { row: row("city-saved"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "CITY SAVED!" },
+      ];
+    case "chargebank":
+      return [
+        { row: row("last-light-bank"), count: (s) => s.clutches, label: () => "CLUTCH!" },
+        { row: row("target-banked"), count: (s) => (s.target > 0 && s.banked >= s.target ? 1 : 0), label: () => "TARGET BANKED!" },
+      ];
+    case "circuit":
+      return [
+        { row: row("wire-streak"), count: (s) => s.best, every: 10, label: (_s, n) => `${n} IN A ROW` },
+        { row: row("no-burn-out"), count: (s) => (s.ended === 1 && s.acted === 1 && s.burns === 0 ? 1 : 0), label: () => "STILL LIVE!" },
+      ];
+    case "onebolt":
+      return [
+        { row: row("hall-blown"), count: (s) => Math.min(s.hall, s.halls.length), label: (_s, n) => `HALL ${n} BLOWN` },
+        { row: row("dome-broken"), count: (s) => s.domes, label: () => "DOME BROKEN!" },
+        { row: row("every-hall"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "EVERY HALL!" },
+      ];
+    case "hitme":
+      return [
+        { row: row("lane-cleared"), count: (s) => s.goals, label: () => "TWENTY-ONE!" },
+        { row: row("two-card-21"), count: (s) => s.naturals, label: () => "ALL FOUR GUNS!" },
+        { row: row("sky-clear"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TABLE CLEAR!" },
+      ];
+    case "divide":
+      return [
+        { row: row("beacon-claimed"), count: (s) => s.beacons, label: () => "BEACON!" },
+        { row: row("line-near"), count: (s) => s.nears, label: () => "CLOSE!" },
+        { row: row("land-target"), count: (s) => (s.targetTick > 0 ? 1 : 0), label: () => "LAND CLAIMED!" },
+      ];
+    case "fragile":
+      return [
+        { row: row("five-home"), count: (s) => s.banked, every: 5, label: (_s, n) => `${n} HOME` },
+        { row: row("all-up"), count: (s) => (s.juggled >= FR_JUGGLE_OF ? 1 : 0), label: () => "FIVE JUGGLED!" },
+        { row: row("last-home"), count: (s) => (s.ended === 1 && s.smashed === 0 ? 1 : 0), label: () => "NOT A CRACK!" },
+      ];
+    case "bringdown":
+      return [
+        { row: row("long-chain"), count: (s) => (s.best >= 8 ? 1 : 0), label: () => "EIGHT IN A CHAIN!" },
+        { row: row("one-charge"), count: (s) => s.ones, label: () => "ONE CHARGE!" },
+        { row: row("city-down"), count: (s) => (s.ended === 1 ? 1 : 0), label: () => "ALL DOWN!" },
+      ];
+    case "onematch":
+      return [
+        { row: row("clean-board"), count: (s) => s.done.filter((d: { blown: number; of: number }) => d.blown === d.of).length, label: () => "THE LOT!" },
+        { row: row("all-five"), count: (s) => (s.done.length === s.boards.length && s.done.every((d: { blown: number; of: number }) => d.blown === d.of) ? 1 : 0), label: () => "ALL FIVE!" },
+      ];
+    case "tightfit":
+      return [
+        { row: row("wall-passed"), count: (s) => s.passed, every: 5, label: (_s, n) => `${n} WALLS` },
+        { row: row("late-turn"), count: (s) => s.late, label: () => "JUST IN TIME!" },
+        { row: row("tunnel-end"), count: (s) => (s.shields > 0 && s.done.length === s.walls.length ? 1 : 0), label: () => "THROUGH!" },
+      ];
+    case "landing":
+      return [
+        { row: row("low-fuel-down"), count: (s) => s.landings.filter((l: { fuel: number }) => l.fuel).length, label: () => "LOW FUEL, DOWN!" },
+        { row: row("five-down"), count: (s) => s.landings.length, every: 5, label: (_s, n) => `${n} DOWN` },
+        { row: row("shift-over"), count: (s) => (s.acted === 1 && s.crash === null && s.tick >= LL_RUN_TICKS ? 1 : 0), label: () => "ALL CLEAR!" },
       ];
     default:
       return [];

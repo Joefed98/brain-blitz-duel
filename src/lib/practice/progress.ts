@@ -4,7 +4,8 @@
  * here comes from the server's graded runs; nothing is worked out or stored on the device (useProgress.ts holds the
  * last answer in memory only). Presentation only: never imported by grading, scoring or replay code.
  */
-import { DEALT_LEVEL, STAR_TOTAL_MAX, type PracticeLevel } from "./progressRules";
+import type { ProvisionalRun } from "./provisionalRuns";
+import { DEALT_LEVEL, STAR_TOTAL_MAX, earnsStar, starCounts, type PracticeLevel } from "./progressRules";
 
 /** One game on one level: its best graded score and whether its star is earned. */
 export interface GameLevelProgress {
@@ -29,10 +30,14 @@ export interface PracticeProgressView {
   noteSeen: boolean;
   /** The fresh start's moment (ISO), or null on a database without it. */
   freshStartAt: string | null;
+  /** Stored runs still to be counted (absent: none), so the figures above may yet rise. */
+  pending?: number;
 }
 
-/** What one graded practice run did to progress (the grade's `progress`; null when it couldn't be counted yet). */
+/** What one graded practice run did to progress (the grade's `progress`; null when nothing was stored for a player). */
 export interface PracticeRunProgress {
+  /** The run is stored but not counted yet (the count failed): the server counts it when progress is next read. */
+  pending?: boolean;
   counted: boolean;
   level: PracticeLevel;
   /** The best on this game and level after the run, and before it (null on the first counted run). */
@@ -100,6 +105,29 @@ export function withRun(view: PracticeProgressView, type: string, run: PracticeR
     stars: Math.max(view.stars, run.starTotal),
     gems,
   };
+}
+
+/** What an offline round the phone marked itself would do to `view`, by the server's own rules; gems wait for the server. */
+export function provisionalProgress(view: PracticeProgressView | null, run: Pick<ProvisionalRun, "type" | "level" | "score">): PracticeRunProgress {
+  const previousBest = bestOf(view, run.type, run.level);
+  const had = starOf(view, run.type, run.level);
+  const starEarned = !had && earnsStar(run.score, run.level);
+  return {
+    counted: true,
+    level: run.level,
+    best: Math.max(run.score, previousBest ?? 0),
+    previousBest,
+    improved: previousBest !== null && run.score > previousBest,
+    star: had || starEarned,
+    starEarned,
+    starTotal: (view?.stars ?? 0) + (starEarned && starCounts(run.type, run.level) ? 1 : 0),
+    gemsUnlocked: [],
+  };
+}
+
+/** The view as this phone shows it: the server's, with offline rounds still waiting for the server laid over it. */
+export function withProvisional(view: PracticeProgressView | null, runs: readonly ProvisionalRun[]): PracticeProgressView | null {
+  return runs.reduce<PracticeProgressView | null>((v, run) => withRun(v ?? EMPTY_PROGRESS, run.type, provisionalProgress(v, run)), view);
 }
 
 /** The star line under the new-best moment, or null when the run earned no star. */

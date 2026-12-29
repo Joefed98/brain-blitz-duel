@@ -28,6 +28,31 @@ export async function publicCosmeticsFor(client: Db, userIds: readonly unknown[]
   }));
 }
 
+/** What an avatar wears besides its colour and gem (wave 2 E2), as a card's avatar carries it: only what is equipped. */
+export interface AvatarItems {
+  finish?: string;
+  accessory?: string;
+  special?: string;
+}
+
+/**
+ * Each player's equipped avatar finish, accessory and special edition, for a list of cards (100 ids a read, in
+ * parallel). Only players wearing one are in the answer, and a read that fails leaves the avatars plain, never the list
+ * without its cards.
+ */
+export async function avatarItemsFor(client: Db, playerIds: readonly string[]): Promise<Map<string, AvatarItems>> {
+  const ids = [...new Set(playerIds)];
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+  const rows = (await Promise.all(chunks.map((chunk) => publicCosmeticsFor(client, chunk).catch(() => [])))).flat();
+  const out = new Map<string, AvatarItems>();
+  for (const r of rows) {
+    if (!r.finish && !r.accessory && !r.special) continue;
+    out.set(r.userId, { ...(r.finish ? { finish: r.finish } : {}), ...(r.accessory ? { accessory: r.accessory } : {}), ...(r.special ? { special: r.special } : {}) });
+  }
+  return out;
+}
+
 /** Whether an emote's pack is one the caller has equipped in a reaction slot (the server's check before a send). */
 export async function canSendPack(client: Db, userId: string, pack: string): Promise<boolean> {
   const [mine] = await publicCosmeticsFor(client, [userId]);

@@ -34,7 +34,7 @@ import {
   CURL_OPP_TRAVEL,
   CURL_REDS_V5,
   CURL_TRAVEL,
-  CURLING_REV,
+  CURLING_REV_V5 as CURLING_REV,
   CURLING_REV_V4,
   CURLING_STD_SPEC_V4,
   CURLING_STD_SPEC_V5,
@@ -55,6 +55,9 @@ import { generateCurling } from "../src/lib/duel/sports.server";
 import { CURLING_BANK_V4 } from "../src/lib/duel/curlingBankV4.server";
 import { CURLING_LEVEL_BANKS } from "../src/lib/duel/curlingLevelBanks.server";
 import { setDealPin } from "../src/lib/duel/dealEra";
+
+// curlRev 6 (22 Dec 2026, scripts/sports-gameplay/curling.ts) is what rooms deal; this check stays on curlRev 5.
+setDealPin("sportsPreGameplay", true);
 
 let checks = 0;
 const failures: string[] = [];

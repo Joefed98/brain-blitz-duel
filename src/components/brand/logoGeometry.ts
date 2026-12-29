@@ -1,41 +1,45 @@
 /**
- * The logo mark (Prompt R, 23 Oct 2026): a two-part lightning bolt with two faint speed lines, in a
- * 26 × 34 box. One description for every place that draws it: LogoMark (SVG), the share card
- * (canvas, src/lib/share/cards/frame.ts) and the app icons (scripts/brand-icons.ts).
+ * The logo mark (Prompt R, 23 Oct 2026; the slim bolt, Shape 3, signed by Joe with app icon C3, Dec 2026): a two-part
+ * lightning bolt with two faint speed lines, in a 26 × 34 box. ONE outline for every bolt the app draws: LogoMark (SVG),
+ * the share cards (canvas, src/lib/share/cards/frame.ts), the drawn brand images (scripts/brand-icons.ts, og-image.ts),
+ * the opening and the loading mark (BoltDial.tsx, LoadingMark.tsx), Charge and the countdown (CHARGE_BOLT) and GO's burst.
+ * Traced from the signed icon (docs/design/app-icon/C3/master-1024.png), scaled to the height the mark always had.
  */
 export const LOGO_BOX = { w: 26, h: 34 } as const;
 
 /** The bolt's upper and lower halves as polygons (the SVG paths below, point by point). */
 export const LOGO_UPPER: readonly (readonly [number, number])[] = [
-  [19, 0.5],
-  [7, 18.5],
-  [13.5, 18.5],
-  [14.2, 13.5],
+  [19.8, 0.5],
+  [7.2, 18.1],
+  [13.3, 18.1],
+  [15.2, 15.1],
 ];
 export const LOGO_LOWER: readonly (readonly [number, number])[] = [
-  [13.5, 18.5],
-  [8, 33.5],
-  [21, 13.5],
-  [14.2, 13.5],
+  [13.3, 18.1],
+  [8.4, 33.5],
+  [20.8, 15.1],
+  [15.2, 15.1],
 ];
 /** The speed lines: from where they are strongest to where they fade out. */
-export const LOGO_TRAIL = { y: 7, from: 15.6, to: 1.5 } as const;
+export const LOGO_TRAIL = { y: 7, from: 16.1, to: 1.5 } as const;
 /**
  * The speed lines' thickness on screen, px: hairlines at every size (follow-up to #133). They are drawn
  * with a non-scaling stroke of min(LOGO_HAIRLINE_PX, px per box unit), so a header-sized mark (22 px tall,
  * 0.65 px per unit) keeps its 1-unit lines exactly and a large one never grows them into bands.
  */
 export const LOGO_HAIRLINE_PX = 1.5;
-export const LOGO_LEAD = { y: 27, from: 11.3, to: 24.5 } as const;
+export const LOGO_LEAD = { y: 27, from: 11.8, to: 24.5 } as const;
 
 export const LOGO_PATHS = {
-  upper: "M19 .5 7 18.5h6.5L14.2 13.5z",
-  lower: "M13.5 18.5 8 33.5 21 13.5h-6.8z",
-  trail: "M15.6 7H1.5",
-  lead: "M11.3 27H24.5",
-  /** Both halves as one path: the flat-coloured bolt is filled once, so their shared edge leaves no seam. */
-  bolt: "M19 .5 7 18.5h6.5L14.2 13.5zM13.5 18.5 8 33.5 21 13.5h-6.8z",
+  upper: "M19.8 .5 7.2 18.1h6.1L15.2 15.1z",
+  lower: "M13.3 18.1 8.4 33.5 20.8 15.1h-5.6z",
+  trail: "M16.1 7H1.5",
+  lead: "M11.8 27H24.5",
+  /** The whole bolt as one outline: filled once, so it has no seam, and stroked with no line across its middle. */
+  bolt: "M19.8 .5 7.2 18.1h6.1L8.4 33.5 20.8 15.1h-5.6z",
 } as const;
+/** The same outline centred in the 24 × 34 box Charge, the countdown and GO's burst draw in (2 units to the left). */
+export const CHARGE_BOLT = "M17.8 .5 5.2 18.1h6.1L6.4 33.5 18.8 15.1h-5.6z";
 
 /**
  * The brand's colours (design foundation F4, 6 Nov 2026), the values of the tokens in src/design/tokens.css:
@@ -74,8 +78,8 @@ export function cssGradientLine(angle: number, w: number, h: number): { x1: numb
 
 /**
  * The two colourings: the gold bolt on dark (the wordmark, Prepare to Duel, the share card, the link
- * preview and the splash), one flat --jz-gold since F4; and the black bolt on the ring-gold metal (the
- * app icons and the solve burst's logo).
+ * preview), one flat --jz-gold since F4; and the black bolt on the ring-gold metal (Prepare to Duel's variant; the app
+ * icons were this until C3, Dec 2026).
  */
 export const LOGO_COLOURS = {
   gold: { upper: [BRAND_GOLD], lower: [BRAND_GOLD], line: BRAND_GOLD, lineOpacity: 0.3 },

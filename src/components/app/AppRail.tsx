@@ -10,12 +10,14 @@ import type { NavArtName } from "@/components/nav/navArt.data";
 import { CoinCounter } from "@/components/app/CoinCounter";
 import { goToTab, tabShown, TAB_PATHS, useShopTabDot, type AppTab } from "@/components/app/AppTabBar";
 import { useHeroPlay } from "@/components/home/PlayerBanner";
+import { pushForPlayer, pushPublicKey } from "@/config/pushConfig";
 import { useAccount } from "@/lib/account/accountApi";
 import { useDailyRecord } from "@/lib/badges/badgesApi";
 import { ukDayKey } from "@/lib/duel/daily";
 import { dailyStreak, readDailyRecord } from "@/lib/duel/dailyRecord";
 import { useWaitingRequests } from "@/lib/friends/friendsApi";
 import { useShopOn } from "@/lib/identity/shopSwitch";
+import { prefersReducedMotion } from "@/lib/motion";
 import { unlockAudio } from "@/lib/sound";
 import { Icon, Input, TabBar, type IconName } from "@/design/components";
 
@@ -29,8 +31,8 @@ import { Icon, Input, TabBar, type IconName } from "@/design/components";
  * - `full` (240 px, the main screens): the nameplate (the avatar and name, opening You, with the Daily streak and an
  *   account's coins under it), the gold Play (it starts what Home's player banner starts: Find a match where rated
  *   play is open, else the game of the day), then Home, Games, Compete, Shop (with its switch) and You with their 3D
- *   icons and labels; under a "More" label Daily, Leaderboards, Friends, Challenges, Badges and Notifications (with
- *   its count); at the foot the search (it opens Games with the words typed), the Joulz mark (Home) and Settings.
+ *   icons and labels; under a "More" label Daily, Leaderboards, Friends, Challenges, Badges and, for a player who has
+ *   them, Notifications (friend requests are counted on it, else on Friends); at the foot the search (it opens Games with the words typed), the Joulz mark (Home) and Settings.
  *   It replaces the bottom tab bar.
  * - `compact` (76 px, rooms and games on a computer): the logo mark, the avatar, Play and the five tabs' icons with
  *   their names as tooltips. Every item is a link or button in order, so it works by keyboard, with a visible focus
@@ -57,7 +59,7 @@ export function AppRail({
     event.preventDefault();
     unlockAudio();
     if (tab === current) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
       return;
     }
     if (current) goToTab(router, current, tab);
@@ -160,7 +162,7 @@ function PlateMeta() {
 
 type MoreRow = { key: string; label: string; to: string; search?: Record<string, string>; art?: NavArtName; icon?: IconName };
 
-/** Joe's rows of 20 Nov 2026, under "More". */
+/** Joe's rows of 20 Nov 2026, under "More" (Notifications only for a player who has them: Joe, 24 Dec 2026). */
 const MORE: readonly MoreRow[] = [
   { key: "daily", label: "Daily", to: "/daily", search: { kind: "puzzle" }, art: "daily" },
   { key: "leaderboards", label: "Leaderboards", to: "/leaderboards", art: "leaderboards" },
@@ -172,7 +174,8 @@ const MORE: readonly MoreRow[] = [
 
 /**
  * The second level. Notifications has no inbox yet: it opens Settings' notifications, and its count is what is
- * waiting for the player today (friend requests). A guest's Friends offers the save-your-progress sheet, as Profile's
+ * waiting for the player today (friend requests). Where Settings has no notifications to show (NotificationSettings'
+ * rule: a guest, or an account outside the audience) the row is hidden and Friends carries the count. A guest's Friends offers the save-your-progress sheet, as Profile's
  * Friends button does.
  */
 function RailMore() {
@@ -180,11 +183,13 @@ function RailMore() {
   const account = useAccount();
   const signedIn = account.kind === "account";
   const waiting = useWaitingRequests(signedIn);
+  const notifications = signedIn && pushForPlayer(account.playerNumber) && pushPublicKey().length > 0;
+  const counted = notifications ? "notifications" : "friends";
   const [offer, setOffer] = useState(false);
   const [path, setPath] = useState("");
   useEffect(() => setPath(window.location.pathname), []);
   const row = (r: MoreRow): ReactNode => {
-    const count = r.key === "notifications" && signedIn && waiting > 0 ? waiting : 0;
+    const count = r.key === counted && signedIn && waiting > 0 ? waiting : 0;
     const href = r.search ? `${r.to}?${new URLSearchParams(r.search).toString()}` : r.to;
     return (
       <li key={r.key}>
@@ -216,7 +221,7 @@ function RailMore() {
   return (
     <div className="jz-rail-more" data-rail-more-group>
       <p className="jz-rail-more-label">More</p>
-      <ul>{MORE.map(row)}</ul>
+      <ul>{MORE.filter((r) => r.key !== "notifications" || notifications).map(row)}</ul>
       {offer ? <SaveProgressOffer onClose={() => setOffer(false)} /> : null}
     </div>
   );

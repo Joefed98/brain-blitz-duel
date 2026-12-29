@@ -4,7 +4,7 @@
  * out of ten), the pulse's starting speed as the gold run along it, and the sparks you start with. Colours only through
  * design tokens.
  */
-import { CIRCUIT_LEVELS } from "@/lib/arcade/circuitLevels";
+import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface CircuitPictureProps {
@@ -16,7 +16,7 @@ export interface CircuitPictureProps {
 const FASTEST = 1_400;
 
 export function CircuitPicture({ level, size }: CircuitPictureProps) {
-  const lv = CIRCUIT_LEVELS[level];
+  const lv = CIRCUIT_LEVELS_V2[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const n = 10;
@@ -54,6 +54,6 @@ export function CircuitPicture({ level, size }: CircuitPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function circuitWords(level: Level): string {
-  const lv = CIRCUIT_LEVELS[level];
+  const lv = CIRCUIT_LEVELS_V2[level];
   return `${(lv.speedStart / 1000).toFixed(2).replace(/0$/, "")} tiles a second at the start, ${lv.sparks} sparks`;
 }

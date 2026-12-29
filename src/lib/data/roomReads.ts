@@ -15,9 +15,9 @@ import type { Db } from "./db";
  * which phones can't read). public-ids-check proves these are exactly the columns granted to phones.
  */
 export const PHONE_DUEL_COLUMNS =
-  "id, room_code, status, round_order, current_round, round_started_at, next_duel_id, created_at, phase, phase_started_at, puzzles_public, max_players, round_count, no_maths, add_maths, add_arcade, selected_categories, tournament_history, disbanded_at, scoring_mode, start_claimed_at, deal_origin_id, host_public_id, series, format_state";
+  "id, room_code, status, round_order, current_round, round_started_at, next_duel_id, created_at, phase, phase_started_at, puzzles_public, max_players, round_count, no_maths, add_maths, add_arcade, selected_categories, tournament_history, disbanded_at, scoring_mode, start_claimed_at, deal_origin_id, host_public_id, series, format_state, join_lock";
 export const PHONE_PLAYER_COLUMNS =
-  "id, duel_id, player_slot, display_name, ready_round, last_seen_at, created_at, status, joined_at, intro_ready_round, muted_by_host, last_reaction_at, colour, icon, submitted_round, public_id";
+  "id, duel_id, player_slot, display_name, ready_round, last_seen_at, created_at, status, joined_at, intro_ready_round, muted_by_host, last_reaction_at, colour, icon, submitted_round, public_id, character_id";
 
 interface Read<T> {
   data: T;
@@ -65,6 +65,12 @@ export async function readOwnAnswers(
 ): Promise<Read<{ id: string; answer: string | null }[] | null>> {
   const { data, error } = await abortable(client.from("round_results").select("id, answer").in("id", ids), signal);
   return { data, error };
+}
+
+/** What a match's intro may say about its round before the deal is out (20261227110000_round_deal_at_countdown.sql). */
+export async function readRoundBrief(client: Db, duelId: string, round: number, signal: AbortSignal): Promise<Read<{ brief: unknown } | null>> {
+  const { data, error } = await abortable(client.from("duel_round_briefs").select("brief").eq("duel_id", duelId).eq("round_number", round), signal);
+  return { data: (data as { brief: unknown }[] | null)?.[0] ?? null, error };
 }
 
 /**

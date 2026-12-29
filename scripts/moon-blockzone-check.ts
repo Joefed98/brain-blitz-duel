@@ -41,6 +41,7 @@ import {
 import { encodeBlockfallRun, replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { BLOCKFALL_DEAL_V2 } from "../src/lib/duel/blockfallDealV2.server";
 import { generateBlockfall, generateRicochet, pinRicoPreBig } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { blockfallOracleRun } from "./blockfall-oracle";
 import { ALL_LEVELS, Human } from "./arcade-skill-bands/human";
 import { bot as ricoBot } from "./arcade-skill-bands/bots/ricochet";
@@ -229,6 +230,7 @@ function bzRaw(seed: number, events: ArcadeInputEvent[]): string {
     }
     ok(same, "zone deal: the file is what blockfall-deal.ts --rev=2 builds");
   }
+  setDealPin("blockfallPreChain", true); // blockfallRev 5 and 6 (22 Dec 2026) are later deals
   const dealt = generateBlockfall();
   ok(dealt.blockfallRev === BLOCKFALL_REV_OVERCHARGE && BLOCKFALL_DEAL_V2.includes(dealt.seed), "zone deal: rooms deal blockfallRev 4 (blockfallRev 2's play with Overcharge) from blockfallRev 2's deal"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul: rooms now deal ricoRev 4, the
@@ -267,10 +269,10 @@ function bzRaw(seed: number, events: ArcadeInputEvent[]): string {
 {
   ok(gameDisplayName("ricochet") === "Moon Climb" && gameDisplayName("blockfall") === "Blockzone", "names: Moon Climb and Blockzone");
   const bz = JSON.stringify(PUZZLE_INSTRUCTIONS.blockfall);
-  ok(/90 seconds/.test(bz) && /drag down/i.test(bz) && /flick/i.test(bz) && !/hold/i.test(bz) && !/pads?\b/i.test(bz), "help: Blockzone's 90 s, the soft drop and flick named, no hold or pads");
+  ok(/90 seconds/.test(bz) && /drag down/i.test(bz) && /flick/i.test(bz) && /"Hold:"/.test(bz) && !/pads?\b/i.test(bz), "help: Blockzone's 90 s, the soft drop, flick and Hold named, no pads");
   ok(!/tetr/i.test(bz), "help: no borrowed names");
   const mc = JSON.stringify(PUZZLE_INSTRUCTIONS.ricochet);
-  ok(/lantern/i.test(mc) && /ledge/i.test(mc) && /flow/i.test(mc) && !/coin/i.test(mc), "help: Moon Climb's lanterns, ledges and flow named, no coins");
+  ok(/lantern/i.test(mc) && /ledge/i.test(mc) && /summit/i.test(mc) && !/flow/i.test(mc) && !/coin/i.test(mc), "help: Moon Climb's lanterns, ledges and summit named, no flow (ricoRev 9) or coins");
   ok(PUZZLE_INSTRUCTIONS.ricochet.score.includes("200") && PUZZLE_INSTRUCTIONS.blockfall.score.includes("200"), "help: both SCORE texts state 200");
   for (const k of ["ricochet", "blockfall"] as const) {
     const line = INTRO_SCORE[k];

@@ -377,3 +377,29 @@
 [data-round-layout]:has(.pattern-counter) .game-column [data-polish="unblock"][data-unblock-lit] > [data-game-arena][data-unblock-cols="6"] > .unblock-lot {
   width: min(100cqw, calc(100cqh / var(--ub-ar, 1)));
 }
+
+/* ---- unblockRev 6 (22 Dec 2026): marked cars and their gates, drawn plainly ----------------------------------------- */
+.unblock-sign { display: block; width: 18px; height: 18px; fill: var(--jz-text); }
+.unblock-sign-back { fill: var(--jz-bg); stroke: var(--jz-text); stroke-width: 1; }
+.unblock-mark {
+  position: absolute;
+  inset: 5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--jz-text);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.unblock-gate { position: absolute; z-index: 3; display: flex; align-items: center; justify-content: center; background: var(--jz-text-3); pointer-events: none; }
+.unblock-gate[data-axis="h"] { width: 5px; }
+.unblock-gate[data-axis="v"] { height: 5px; }
+.unblock-gate[data-axis="h"][data-side="1"] { transform: translateX(-100%); }
+.unblock-gate[data-axis="v"][data-side="1"] { transform: translateY(-100%); }
+.unblock-gate .unblock-sign { flex: none; }
+.unblock-gate[data-axis="h"][data-side="1"] .unblock-sign { transform: translateX(-4px); }
+.unblock-gate[data-axis="h"][data-side="-1"] .unblock-sign { transform: translateX(4px); }
+.unblock-gate[data-axis="v"][data-side="1"] .unblock-sign { transform: translateY(-4px); }
+.unblock-gate[data-axis="v"][data-side="-1"] .unblock-sign { transform: translateY(4px); }
+.unblock-gate[data-home] { background: var(--jz-win); }
+.unblock-gate[data-home] .unblock-sign-back { stroke: var(--jz-win); stroke-width: 2.5; }

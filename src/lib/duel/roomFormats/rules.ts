@@ -6,6 +6,7 @@
  * Every random choice draws from its own salted stream of the room seed (never the deal's streams, roomDeal.ts),
  * so adding a format can never change a room's other rounds.
  */
+import { matchAhead, type LiveVerdict } from "../roundRank";
 import { seededRng } from "../selection";
 import type { PuzzleType } from "../types";
 import { DRAFT_POOL, UNDERDOG_OPTIONS } from "./format";
@@ -158,15 +159,17 @@ export interface KnockoutRow {
   score: number;
   /** Time used this round in ms (the round's clock when timed out). */
   timeMs: number;
+  /** A live round: how their own match ended (roundRank.ts). */
+  match?: LiveVerdict | null;
 }
 
 /**
- * Who goes out this round: the `drops` lowest scores; on the line, more time used goes first, then the seed (open
- * question 10). Returns slots, lowest first.
+ * Who goes out this round: the `drops` lowest scores; on the line, a live match's loser goes before its winner, then more
+ * time used goes first, then the seed (open question 10). Returns slots, lowest first.
  */
 export function knockoutOut(rows: readonly KnockoutRow[], drops: number, seed: number, round: number): number[] {
   const tie = seededOrder([...rows].map((r) => r.slot).sort((a, b) => a - b), seed ^ Math.imul(round, 0x9e37_79b9), SALT.knockoutTie);
-  const order = [...rows].sort((a, b) => a.score - b.score || b.timeMs - a.timeMs || tie.indexOf(a.slot) - tie.indexOf(b.slot));
+  const order = [...rows].sort((a, b) => a.score - b.score || matchAhead(a.match, b.match) || b.timeMs - a.timeMs || tie.indexOf(a.slot) - tie.indexOf(b.slot));
   return order.slice(0, Math.max(0, Math.min(drops, rows.length - 1))).map((r) => r.slot);
 }
 

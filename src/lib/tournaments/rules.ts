@@ -32,12 +32,12 @@ export type TournamentKind = (typeof TOURNAMENT_KINDS)[number];
 export const isTournamentKind = (value: unknown): value is TournamentKind =>
   typeof value === "string" && (TOURNAMENT_KINDS as readonly string[]).includes(value);
 
-/** The kind's own word on the hub ("Arena", "Score Attack", "Swiss", "Knockout"). */
+/** The kind's own word on the hub ("Arena", "Score Attack", "Category Cup", "Championship"). */
 export const KIND_LABEL: Readonly<Record<TournamentKind, string>> = {
   arena: "Arena",
   score_attack: "Score Attack",
-  category_cup: "Swiss",
-  championship: "Knockout",
+  category_cup: "Category Cup",
+  championship: "Championship",
 };
 
 export interface TournamentSwitches {
@@ -396,6 +396,19 @@ export function prizeFor(kind: TournamentKind, place: number, entrants: number):
   const line = prizeLines(kind).find((l) => place >= l.from && place <= l.to);
   if (!line || entrants < line.minEntrants) return null;
   return { coins: line.coins, trophy: MEDAL_OF[place] ?? null };
+}
+
+/**
+ * The field a finished event's prizes go by: its entrants, but an Arena with fewer than four who played a duel has none
+ * (Joe, 26 Dec 2026). `played`: stored as it finished; null on one finished before that was kept.
+ */
+export function prizeField(row: { kind: string; entrants: number; played: number | null }): number {
+  return row.kind === "arena" && row.played !== null && row.played < ARENA_MIN_ENTRANTS ? Math.min(row.played, row.entrants) : row.entrants;
+}
+
+/** The fewest entrants with anything to win: under it, a Score Attack gives its entries back (Joe, 26 Dec 2026). */
+export function smallestPaidField(kind: TournamentKind): number {
+  return Math.min(...prizeLines(kind).map((l) => l.minEntrants));
 }
 
 /** "1st", "2nd", "4th–10th". */

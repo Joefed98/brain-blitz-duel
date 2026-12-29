@@ -38,7 +38,7 @@ const who = (r: CaptionRow): CaptionPart => ({ slot: r.slot, name: r.name });
 const byPlace = (rows: readonly CaptionRow[]) => [...rows].sort((a, b) => a.position - b.position || b.total - a.total);
 /** What the room is ordered by: placing points on a Placings room, else the total. */
 const standing = (r: CaptionRow) => r.points ?? r.total;
-const unit = (rows: readonly CaptionRow[]) => (rows.some((r) => r.points !== undefined) ? " points" : "");
+const unit = (rows: readonly CaptionRow[], gap: number) => (rows.some((r) => r.points !== undefined) ? (gap === 1 ? " point" : " points") : "");
 /** "A", "A and B", "A, B and C" with every name a part. */
 function names(rows: readonly CaptionRow[]): CaptionPart[] {
   const out: CaptionPart[] = [];
@@ -69,7 +69,7 @@ export function captionFor(
   const [first, second] = sorted;
   if (!first || !second) return null;
   const gap = standing(first) - standing(second);
-  const u = unit(rows);
+  const u = unit(rows, gap);
   const me = rows.find((r) => r.slot === options.mySlot);
   switch (moment) {
     case "newLeader":
@@ -82,9 +82,9 @@ export function captionFor(
     case "standingsTight":
       return gap === 0 ? [who(first), " and ", who(second), " are level at the top"] : [who(first), " leads ", who(second), ` by ${gap}${u}`];
     case "standingsPull":
-      return [who(first), ` is ${gap}${u} clear`];
+      return gap === 0 ? [who(first), " leads on score"] : [who(first), ` is ${gap}${u} clear`];
     case "standingsFinal":
-      return ["One round left: ", who(first), " leads ", who(second), ` by ${gap}${u}`];
+      return gap === 0 ? ["One round left: ", who(first), " and ", who(second), " are level at the top"] : ["One round left: ", who(first), " leads ", who(second), ` by ${gap}${u}`];
     case "standingsClimb":
     case "standingsSlip":
       if (!me || me.previousPosition === null) return null;
@@ -96,7 +96,7 @@ export function captionFor(
     case "podiumLastRound":
       return [who(first), " takes it in the last round"];
     case "podiumDominant":
-      return [who(first), ` wins by ${gap}${u}`];
+      return gap === 0 ? [who(first), " wins on score"] : [who(first), ` wins by ${gap}${u}`];
     default:
       // The two-player final's moments have no caption (rooms of 3 or more only).
       return moment.startsWith("duel") ? null : [lineText(moment)];

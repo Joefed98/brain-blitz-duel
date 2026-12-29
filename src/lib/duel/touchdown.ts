@@ -1,5 +1,5 @@
 /**
- * Touchdown's round plumbing (touchdownRev 1, Retro, Dec 2026; docs/arcade-standard/touchdown.md): the phone sends its
+ * Touchdown's round plumbing (touchdownRev 1 and 2, Retro, Dec 2026; docs/arcade-standard/touchdown.md): the phone sends its
  * control log (the slider's step and the thrust bit, on the tick applied); the server replays it on the STORED seed
  * (one from the level's proved deal, touchdownDeal.server.ts) at the stored level and keeps its own score
  * (makeArcadeRun).
@@ -7,8 +7,8 @@
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
 import {
-  touchdownCheckpoint, touchdownGameFor, touchdownLevelOf, touchdownStdParts, touchdownTenths, TD_CHECKPOINT_INTERVAL, TD_CHECKPOINT_KEYS,
-  TOUCHDOWN_REV, type TouchdownCheckpoint, type TouchdownState,
+  touchdownCheckpoint, touchdownGameFor, touchdownLevelOf, touchdownPerfects, touchdownRevOf, touchdownStdParts, touchdownTenths, TD_CHECKPOINT_INTERVAL, TD_CHECKPOINT_KEYS,
+  TOUCHDOWN_REV, TOUCHDOWN_REV2, type TouchdownCheckpoint, type TouchdownRev, type TouchdownState,
 } from "@/lib/arcade/touchdown";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -22,18 +22,18 @@ export { TOUCHDOWN_TIME_MS } from "./types";
 export function touchdownDealOf(puzzle: unknown): TouchdownPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "touchdown" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["touchdownRev"] !== TOUCHDOWN_REV) return null;
+  if (p["type"] !== "touchdown" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["touchdownRev"] !== TOUCHDOWN_REV && p["touchdownRev"] !== TOUCHDOWN_REV2)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as TouchdownPuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<TouchdownState, TouchdownCheckpoint>>>();
-function runFor(level?: Level | null) {
-  const key = touchdownLevelOf(level);
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<TouchdownState, TouchdownCheckpoint>>>();
+function runFor(level?: Level | null, rev: TouchdownRev = 1) {
+  const key = `${touchdownLevelOf(level)}/${rev}`;
   let r = runs.get(key);
   if (!r) {
-    r = makeArcadeRun<TouchdownState, TouchdownCheckpoint>({ tag: "touchdown", game: touchdownGameFor(key), checkpoint: touchdownCheckpoint, keys: TD_CHECKPOINT_KEYS, interval: TD_CHECKPOINT_INTERVAL });
+    r = makeArcadeRun<TouchdownState, TouchdownCheckpoint>({ tag: "touchdown", game: touchdownGameFor(level, rev), checkpoint: touchdownCheckpoint, keys: TD_CHECKPOINT_KEYS, interval: TD_CHECKPOINT_INTERVAL });
     runs.set(key, r);
   }
   return r;
@@ -59,11 +59,15 @@ export interface TouchdownResult extends FlatReplay<TouchdownState, TouchdownChe
   crashVy: number;
   crashTilt: number;
   parts: StdPart[];
+  /** touchdownRev 2: perfect landings, crashes, and the fuel burnt as a percentage of one tank. */
+  perfects: number;
+  crashes: number;
+  burntPct: number;
 }
 
 /** The single place a Touchdown score is worked out. */
-export function replayTouchdownRun(seed: number, raw: string, level?: Level | null, observe?: (state: TouchdownState) => void): TouchdownResult {
-  const r = runFor(level).replay(seed, raw, observe);
+export function replayTouchdownRun(seed: number, raw: string, level?: Level | null, observe?: (state: TouchdownState) => void, rev?: number | null): TouchdownResult {
+  const r = runFor(level, touchdownRevOf(rev)).replay(seed, raw, observe);
   const s = r.state;
   const last = s.landings.at(-1) ?? null;
   const fuel = s.landings.reduce((a, l) => a + l.fuel, 0);
@@ -80,5 +84,8 @@ export function replayTouchdownRun(seed: number, raw: string, level?: Level | nu
     crashVy: s.why === 1 || (s.why === 2 && s.crashVy) ? touchdownTenths(s.crashVy) : 0,
     crashTilt: s.crashAng ? Math.round(Math.abs(s.crashAng) / 4) : 0,
     parts: touchdownStdParts(s) ?? [],
+    perfects: touchdownPerfects(s.landings),
+    crashes: s.crashes,
+    burntPct: Math.round((s.used * 100) / s.lv.tank),
   };
 }

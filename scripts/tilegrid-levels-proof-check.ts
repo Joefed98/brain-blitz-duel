@@ -26,6 +26,10 @@ import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { WORD_HUMAN_LIMITS } from "../src/lib/duel/levels/humanLimits";
 import { HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { tilegridLine } from "./word-human-solvers";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 const FULL = process.env.CHECKS_FULL === "1" || process.argv.includes("--full");
 let passes = 0;

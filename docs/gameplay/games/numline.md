@@ -56,6 +56,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 | **Agreed** | Consistency | 20 | Award the proportion of 15 estimates inside the full-credit band, including the boundary. |
 | **Agreed** | **Total** | **200** | All 15 within tolerance and full speed credit. |
 
+**Trial** · 90 seconds, or 75 on Expert. Full speed credit within 60 seconds, or 45 on Expert.
+
 ## At time or failure
 
 **Agreed** · Placing all 15 markers alone never guarantees 150. The existing accuracy curve gives full credit inside the band and falls evenly to zero at 20% error, or 25% on Easy. The gallery’s unfinished-round baseline gives up to 8 per placement according to accuracy and up to 10 for early progress, capped at 130. Confirm the unfinished-round rule and speed targets during testing. No clock change agreed.
@@ -63,6 +65,18 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Open details
 
 **Agreed** · **Validation** — Give rivals identical lines and markings. Check the dash counts, labels and locked answers on all three lines, including on small screens and across negative ranges. A zero crossing must not add a duplicate dash. Check the tolerance boundaries, zero-error placements, partially completed rounds and a human-feasible 200 at each level. Use a new gameplay version for the change (gallery proposal ballparkRev 2). Preserve old rounds and scoring. Review the outstanding Easy difficulty check separately with Joe before any change.
+
+## Next batch: place and name in turn (`ballparkRev` 3)
+
+> **Next batch** · 26 December 2026 · Joe agreed the direction after the roster review (branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`); the numbers below are Trial until Joe has played them on his phone. Older rounds keep their own stamp's rules (`scripts/puzzles-a-check.ts`).
+
+**Trial** · The same three lines of five marks, but the steps take turns: **place** a number, then **name** one already marked, from four choices. Eight to place, seven to name.
+
+**Trial** · A right name is worth a perfect mark and stays on the ruler with its value, a landmark for the numbers still to place on that line. A wrong one earns nothing and leaves no landmark.
+
+**Trial** · The four choices sit 8%, 5%, 7% and 9% of the line apart (Easy to Expert), always wider than the full-credit band. 70 seconds, full speed by 45 (Expert 65 and 42); it was 90 and 60 (Expert 75 and 45). Lines, dashes, tolerance and the 150 + 30 + 20 are `ballparkRev` 2's.
+
+Numbers in `src/lib/duel/ballparkNames.ts`.
 
 ## Mode fit
 

@@ -6,7 +6,7 @@
  * Only Minefield is an engine game (its demo is a run the server replays). The other six are coordinate demos Joe
  * records on a phone (savePuzzleDemoFn); their old ones are stopped by the new presentation (wordInput.ts).
  */
-import { minesCheckpoint, minesweeperGameFor, MINES_CHECKPOINT_INTERVAL, MINES_REV_NORMAL } from "../src/lib/arcade/minesweeper";
+import { minesCheckpoint, minesweeperGameFor, MINES_CHECKPOINT_INTERVAL, MINES_REV_NORMAL_ACC } from "../src/lib/arcade/minesweeper";
 import { encodeMinesweeperRun, replayMinesweeperRun } from "../src/lib/duel/minesweeper";
 import { DEMO_LENGTH_TICKS, runAtTick } from "../src/lib/arcade/introDemo";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
@@ -39,10 +39,10 @@ export async function exampleDeal(game: DemoGame): Promise<DemoRow["puzzle"]> {
   return splitPuzzle(made).pub as unknown as DemoRow["puzzle"];
 }
 
-/** The run string the phone sends for these inputs, on Normal's minesRev 3. */
+/** The run string the phone sends for these inputs, on Normal's minesRev 9. */
 export function encodeDemoRun(seed: number, events: ArcadeInputEvent[]): string {
   const at = new Map(events.map((e) => [e.t, e]));
-  const g = minesweeperGameFor(MINES_REV_NORMAL);
+  const g = minesweeperGameFor(MINES_REV_NORMAL_ACC);
   const checkpoints = [];
   let s = g.init(seed);
   while (!g.isOver(s)) {
@@ -53,12 +53,12 @@ export function encodeDemoRun(seed: number, events: ArcadeInputEvent[]): string 
 }
 
 export function serverReplay(seed: number, run: string): { score: number; flagged: boolean } {
-  const r = replayMinesweeperRun(seed, run, MINES_REV_NORMAL);
+  const r = replayMinesweeperRun(seed, run, MINES_REV_NORMAL_ACC);
   return { score: r.score, flagged: r.flagged };
 }
 
 /** What the demo's eight seconds show: squares opened beyond the opening, flags placed, mines hit. */
 export function demoMoments(seed: number, run: string): { opened: number; flags: number; hits: number } {
-  const r = replayMinesweeperRun(seed, runAtTick(run, DEMO_LENGTH_TICKS), MINES_REV_NORMAL);
+  const r = replayMinesweeperRun(seed, runAtTick(run, DEMO_LENGTH_TICKS), MINES_REV_NORMAL_ACC);
   return { opened: r.revealed - r.opening, flags: r.flags, hits: r.hits };
 }

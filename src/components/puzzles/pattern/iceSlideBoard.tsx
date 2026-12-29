@@ -55,14 +55,14 @@ function BrokenHole({ fresh }: { fresh: boolean }) {
     if (fresh) iceCrack(artOf(ref.current));
   }, [fresh]);
   return (
-    <span ref={ref} aria-label="Hole" className={`ice-piece ice-broken${fresh ? " is-fresh" : ""}`}>
+    <span ref={ref} aria-label="Broken ice" className={`ice-piece ice-broken${fresh ? " is-fresh" : ""}`}>
       <IceArt name="broken" />
     </span>
   );
 }
 
 /** A portal end: its ring and, behind it, the pair's coloured light, which blooms as the ball passes (icePortalFlare). */
-function Portal({ pair, flaring }: { pair: number; flaring: boolean }) {
+function Portal({ pair, flaring, sign }: { pair: number; flaring: boolean; sign?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     if (flaring) icePortalFlare(artOf(ref.current), ref.current?.querySelector(".ice-portal-glow"));
@@ -70,12 +70,17 @@ function Portal({ pair, flaring }: { pair: number; flaring: boolean }) {
   return (
     <span
       ref={ref}
-      aria-label="Portal"
+      aria-label={sign ? `Portal, ${pair === 0 ? "circle" : "diamond"} pair` : "Portal"}
       className={`ice-piece ice-portal${flaring ? " is-flaring" : ""}`}
       style={{ ["--portal" as string]: PORTAL_COLOURS[pair === 0 ? 0 : 1] }}
     >
       <span className="ice-portal-glow" aria-hidden="true" />
       <IceArt name={pair === 0 ? "portal-a" : "portal-b"} />
+      {sign ? (
+        <svg viewBox="0 0 20 20" aria-hidden="true" className="ice-portal-sign">
+          {pair === 0 ? <circle cx="10" cy="10" r="4.5" /> : <path d="M10 4 16 10 10 16 4 10Z" />}
+        </svg>
+      ) : null}
     </span>
   );
 }
@@ -160,6 +165,8 @@ export interface IceBoardProps {
   fresh?: number;
   /** Portal pair index flaring as the ball passes through; -1 = all (solve). */
   flare?: number | null;
+  /** slideRev 6: each portal pair carries its own shape, circle or diamond, as well as its colour. */
+  signs?: boolean | undefined;
   start: number;
   exit: number;
   ball: number;
@@ -282,6 +289,7 @@ export function IceBoard({
   broken = 0,
   fresh = 0,
   flare = null,
+  signs = false,
   start,
   exit,
   ball,
@@ -347,7 +355,7 @@ export function IceBoard({
           ) : brokenHole ? (
             <BrokenHole fresh={(fresh & (1 << bit!)) !== 0} />
           ) : pair !== undefined ? (
-            <Portal pair={pair} flaring={flare === pair || flare === -1} />
+            <Portal pair={pair} flaring={flare === pair || flare === -1} sign={signs} />
           ) : bit !== undefined ? null : turn ? (
             <Chevron dir={turn} />
           ) : isExit ? (

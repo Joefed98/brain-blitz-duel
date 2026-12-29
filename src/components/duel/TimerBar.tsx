@@ -132,6 +132,14 @@ export function TimerBar({ msRemaining, totalMs, active, endedEarly = false, run
       </div>
     );
   }
+  if (look.kind === "groove") {
+    // The framed game screen (24 Dec 2026): the same charge and colours, upright, filling the groove from its foot.
+    return (
+      <div ref={root} className="game-timer" data-timer-look="groove" data-timer-place={look.place} data-timer-step={step} data-timer-pulse={pulse} aria-label={label} role="timer">
+        <span aria-hidden="true" className={`game-timer-groove-fill${sliding}`} style={{ transform: `scaleY(${progress})` }} />
+      </div>
+    );
+  }
   if (look.kind === "bar") {
     return (
       <div ref={root} className="game-timer" data-timer-look="bar" data-timer-place={look.place} data-timer-step={step} data-timer-pulse={pulse} aria-label={label} role="timer">

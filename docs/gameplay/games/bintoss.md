@@ -16,7 +16,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Keep
 
-**Agreed** · Ten throws in 60 seconds. Pull back and release. Books rebound, crates block or bank, pads spring, fans push sideways, glass cracks once then breaks on second contact. Call one object or two in order. Offer only achievable routes.
+**Agreed** · Ten throws in 60 seconds. Books rebound, crates block or bank, pads spring, fans push sideways, glass cracks once then breaks on second contact. Call one object or two in order. Offer only achievable routes.
 
 ## Cut
 
@@ -32,11 +32,15 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · Select the intended objects, pull back and release.
+**Agreed** · 23 December 2026, `binRev` 12 · Tap each object in the world, in order, to call it. Then flick the ball: the flick's direction and speed are the throw, and the ball leaves as the finger lifts. No aim line and no power bar. (Replaces pull back and release.)
+
+**Agreed** · Flick speed is softened. **Trial** · A 10% faster flick throws about 4% harder. A flick at 4 screen widths a second lands about where the bucket stands.
 
 ## Levels
 
-**Agreed** · One to three objects. Normal introduces moving objects, moving bucket and simple double calls separately. Harder levels combine them and reduce aiming guidance. Ranked reserve.
+**Agreed** · One to three objects. Normal introduces moving objects, moving bucket and simple double calls separately. Harder levels combine them. With no aim line, levels get harder through movement, object count and how exact the flick must be. Ranked reserve.
+
+**Trial** · Every call offered still works when the flick is off by this much either way: Easy 4° and 10% speed, Normal 3.5° and 9%, Hard 3° and 8%, Expert 2.5° and 7%.
 
 ## Scoring
 
@@ -48,7 +52,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · Check every offered call is feasible with the current props.
+**Agreed** · Offer only calls a person can flick. Every throw was dealt again for `binRev` 12 with the margins above.
+
+**Trial** · All of these numbers are for Joe's phone tuning (`SW12_` in `src/lib/arcade/swish10.ts`).
 
 ## Mode fit
 

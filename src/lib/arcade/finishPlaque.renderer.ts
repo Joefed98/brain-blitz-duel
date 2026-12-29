@@ -12,6 +12,7 @@
  */
 import { ARCADE_FX_DISPLAY_FONT, arcadeFxMomentUntil, arcadeFxNow } from "./arcadeFx.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { roundEndRunning } from "@/lib/roundEnd/run";
 
 /** How long the plaque takes to finish (its last chip landed): the stages hold at least this long. */
 export const FINISH_PLAQUE_MS = 1500;
@@ -84,7 +85,8 @@ function plateHeight(spec: FinishPlaqueSpec): number {
 
 /** Draws the plaque `ms` after the run ended (nothing before 0). */
 export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: number, ms: number, spec: FinishPlaqueSpec, opts: FinishPlaqueOptions): void {
-  if (ms < 0) return;
+  // A game whose own finish is registered counts in its performance box, never on a plaque over the finish.
+  if (ms < 0 || roundEndRunning()) return;
   const t = opts.still ? 10_000 : ms;
   const lite = arcadeReducedEffects();
   // The finish edge (Joe, 18 Dec 2026): gold for a win, the loss red for a loss, whatever the game's family colour.
@@ -252,6 +254,10 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
     const gap = 8;
     const cw = Math.min(110, (pw - 24 - gap * (chips.length - 1)) / chips.length);
     const total = chips.length * cw + gap * (chips.length - 1);
+    // 11.2 world px: 10 px where a 390-wide world is drawn on a 375 px phone. In capitals when every label fits its chip that way.
+    const small = `700 11.2px ${ARCADE_FX_DISPLAY_FONT}`;
+    ctx.font = small;
+    const caps = typeof ctx.measureText !== "function" || chips.every((chip) => (ctx.measureText(chip.label.toUpperCase())?.width ?? 0) <= cw - 8);
     chips.forEach((chip, i) => {
       const age = opts.still ? 1 : (t - 380 - i * 170) / 260;
       if (age <= 0) return;
@@ -273,9 +279,9 @@ export function drawFinishPlaque(ctx: CanvasRenderingContext2D, W: number, H: nu
       ctx.font = `900 16px ${ARCADE_FX_DISPLAY_FONT}`;
       ctx.fillStyle = "#FFFFFF";
       ctx.fillText(value, x + cw / 2, y + 16 + lift);
-      ctx.font = `700 10px ${ARCADE_FX_DISPLAY_FONT}`;
+      ctx.font = small;
       ctx.fillStyle = SOFT;
-      ctx.fillText(chip.label.toUpperCase(), x + cw / 2, y + 32 + lift);
+      ctx.fillText(caps ? chip.label.toUpperCase() : chip.label, x + cw / 2, y + 32 + lift);
       ctx.restore();
     });
   }

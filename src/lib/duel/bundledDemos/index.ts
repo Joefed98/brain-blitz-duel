@@ -5,8 +5,8 @@
  * or refused for an older stamp or presentation; a live row recorded on today's stamp still wins, so a re-record through
  * the Save button replaces a bundled demo without a code change. Stored rows are never touched.
  *
- * patternDec14/ holds current public deals and touches mapped to their stage geometry.
- * The original files remain alongside this module for historical fixture comparisons.
+ * The Pattern games' files are recorded on the agreed gameplay's stamps (22 Dec 2026, patternDec22.ts). patternDec14/
+ * keeps the four recorded on the redesign's stamps (14 Dec 2026), for historical comparison only.
  */
 import type { IntroDemoRow } from "../introDemo.functions";
 
@@ -15,12 +15,12 @@ import { LOGIC_1_BUNDLED_DEMOS } from "./logic1";
 import coral from "./bubble-v15.json";
 import rainbow from "./inkbridge-v18.json";
 import blockparty from "./blockparty.json";
-import flow from "./patternDec14/flow.json";
-import gravity from "./patternDec14/gravity.json";
-import iceslide from "./patternDec14/iceslide.json";
+import flow from "./flow.json";
+import gravity from "./gravity.json";
+import iceslide from "./iceslide.json";
 import laser from "./laser.json";
 import pipes from "./pipes.json";
-import unblock from "./patternDec14/unblock.json";
+import unblock from "./unblock.json";
 
 /** The Pattern overhaul's bundled demos. */
 export const PATTERN_BUNDLED_INTRO_DEMOS: Readonly<Record<string, IntroDemoRow>> = {

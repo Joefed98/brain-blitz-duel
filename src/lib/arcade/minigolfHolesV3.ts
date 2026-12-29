@@ -579,13 +579,15 @@ export function buildHoleV3(
   level: MgLevel = "normal",
   /** golfRev 5 (minigolfHolesV5.ts): the template with its redundant obstacles cut; absent, the catalogue's own. */
   template?: HoleTemplate,
+  /** golfRev 6: the ground's strength in 256ths, in place of the level's own (absent on golfRev 3 to 5). */
+  slopeScale256?: number,
 ): MgHole & { swells: MgSwell[]; tall: Seg[]; pondGroups: number[]; sandGroups: number[]; holeId: number; loops: MgLoop[]; bridges: MgBridge[]; bowls: MgSwell[]; towers: MgCircle[] } {
   const d = decodeHoleId(id);
   if (!d) throw new Error(`minigolf: no hole ${id}`);
   const t0 = template ?? HOLE_TEMPLATES[d.template]!;
   const lv = V3_LEVEL_BUILD[level];
   const mill = lv.mill;
-  const scale = (k: number) => Math.trunc((k * lv.slopeScale256) / 256);
+  const scale = (k: number) => Math.trunc((k * (slopeScale256 ?? lv.slopeScale256)) / 256);
   // Hard and Expert: the template's extra hazards join its own.
   const t: HoleTemplate = lv.extras && t0.extra
     ? {

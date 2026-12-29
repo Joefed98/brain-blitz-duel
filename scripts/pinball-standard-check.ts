@@ -22,12 +22,14 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { decodePinballRun, encodePinballRun, replayPinballRun } from "../src/lib/duel/pinball";
 import { makeStepper, replayToEnd } from "../src/lib/replay/steppers";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+import { PIN_CALL_STD, PIN_CALL_STD_V13, PIN_V11_BAND_CURVE } from "../src/lib/arcade/pinballCalls";
 import { stdHelp, stdHelpLines, stdSum, stdLines } from "../src/lib/arcade/arcadeStandard";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { pinballGame, pinIsExpanded, pinRunTicksFor, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_V5_RUN_TICKS } from "../src/lib/arcade/pinball";
@@ -47,7 +49,7 @@ import {
 } from "../src/lib/arcade/pinball4";
 import { playRevOf } from "./scoring-targets-revs";
 import { PIN_STD_SPEC_V7, PIN_STD_SPEC_V8 } from "../src/lib/arcade/pinball4";
-import { PIN_STD_SPEC_V9, PIN_V9_BAND_CURVE } from "../src/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9)
+import { PIN_STD_SPEC_V9, PIN_STD_SPEC_V10, PIN_V9_BAND_CURVE } from "../src/lib/arcade/pinball4"; // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9)
 
 const RECORD = process.argv.includes("--record");
 const FIXTURE = "scripts/fixtures/pinball-standard-runs.json.gz";
@@ -184,7 +186,9 @@ section("pinRev 6 plays pinRev 5 tick for tick; only the scoring differs");
 
 section("Rooms deal pinRev 6; the help, intro line, band, maximum and run length follow it");
 {
-  const pin = generatePuzzle("pinball") as any;
+  // pinRev 11, the gameplay build, 22 Dec 2026: rooms deal the calls (pinball11-check); this stamp's deal is pinned with pinballPreCalls.
+  const pin = withDealOptions({ pins: ["pinballPreCalls"] }, () => generatePuzzle("pinball")) as any;
+  ok((generatePuzzle("pinball") as any).pinRev === 13, "rooms deal pinRev 13");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal pinRev 7, pinRev 6's
   // play with one J-O-U-L-Z set filling its part, so the dealt stamp is compared by the play it keeps.
   ok(playRevOf("pinball", pin.pinRev) === PIN_REV_STD && PIN_REV_STD === 6, `rooms deal pinRev 6 (${pin.pinRev})`);
@@ -195,14 +199,14 @@ section("Rooms deal pinRev 6; the help, intro line, band, maximum and run length
   // same parts as pinRev 7's.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's pinRev 9): its own spec and line, the same five parts.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinRev 10's spec is pinRev 9's parts with its own stamp.
-  ok(playRevOf("pinball", live.rev) === PIN_REV_STD && live.std?.rev === 10 && JSON.stringify(live.std?.parts) === JSON.stringify(PIN_STD_SPEC_V9.parts) && PIN_STD_SPEC_V9.parts.length === PIN_STD_SPEC_V7.parts.length && PIN_STD_SPEC_V7.parts.length === PIN_STD_SPEC.parts.length && live.curve === PIN_V9_BAND_CURVE, "LIVE_BANDS lists pinRev 6 and its spec");
+  ok(live.rev === 13 && live.std === PIN_CALL_STD_V13 && live.curve === PIN_V11_BAND_CURVE && playRevOf("pinball", 10) === PIN_REV_STD && PIN_STD_SPEC_V10.rev === 10 && JSON.stringify(PIN_STD_SPEC_V10.parts) === JSON.stringify(PIN_STD_SPEC_V9.parts) && PIN_STD_SPEC_V9.parts.length === PIN_STD_SPEC_V7.parts.length && PIN_STD_SPEC_V7.parts.length === PIN_STD_SPEC.parts.length, "LIVE_BANDS lists pinRev 13 and its spec; pinRev 10 keeps pinRev 9's parts"); // pinRev 11, 22 Dec 2026 (was live.std?.rev === 10 on pinRev 9's parts and curve)
   ok(PIN_V6_BAND_CURVE.units.join() === `0,${PIN_V6_FULL_AT}` && PIN_V6_BAND_CURVE.points.join() === "0,130", "the core's straight line to 130");
   const help = PUZZLE_INSTRUCTIONS.pinball;
-  ok(help.score.includes(stdHelpLines(PIN_STD_SPEC_V9)), `the help states the parts: ${help.score}`); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9)
+  ok(help.score.includes(stdHelpLines(PIN_CALL_STD)), `the help states the parts: ${help.score}`); // pinRev 11, 22 Dec 2026 (was PIN_STD_SPEC_V9); // Changed with Joe's approval, 27 Nov 2026 (D5's pinRev 9)
   const how = help.how.map((l) => `${l.action} ${l.detail}`).join(" ");
   ok(!/multiplier/i.test(how) && /90 seconds/.test(how), "the help's how lines don't promise a multiplier and say 90 seconds");
   const intro = INTRO_SCORE.pinball ?? "";
-  ok(/J-O-U-L-Z/.test(intro) && /multiball/i.test(intro) && /jackpot/i.test(intro) && /combo/i.test(intro), `the intro line names the features: ${intro}`);
+  ok(/letters/.test(intro) /* pinRev 11, 22 Dec 2026 (was /J-O-U-L-Z/) */ && /multiball/i.test(intro) && /jackpot/i.test(intro) && /comb/i.test(intro), `the intro line names the features: ${intro}`);
 }
 
 /* ============================== 4. Recorded runs ============================== */

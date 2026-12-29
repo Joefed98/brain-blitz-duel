@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { SchemeChooser } from "./ArenaGamePanel";
+import { VertigoSteerRow } from "./VertigoSteerChoice";
 import { useDesktop } from "@/lib/desktop";
 import { createPortal } from "react-dom";
 
@@ -7,7 +8,7 @@ import { VolumeSliders } from "@/components/app/VolumeSliders";
 import { Icon, Panel, Row, Segmented, Sheet, SwitchKnob, type IconName } from "@/design/components";
 import { ARROW_PAD_GAMES, setArrowControl, useArrowControl } from "@/lib/arrowControl";
 import type { PuzzleType } from "@/lib/duel/types";
-import { MENU_DIRECTION_GAMES, useDirectionControls } from "@/lib/directionControls";
+import { MENU_DIRECTION_GAMES, PADLESS_GAMES, useDirectionControls } from "@/lib/directionControls";
 import { askTiltPermission, RACING_STEER_LABEL, RACING_STEER_SCHEMES, setRacingSteerScheme, tiltAvailable, useRacingSteerScheme } from "@/lib/arcade/racingSteer";
 import { isMuted, isMusicMuted, onSoundSettingsChange, playCueSlot, setMusicMuted, setMuted } from "@/lib/sound";
 import { enterFullscreen, exitFullscreen, fullscreenSupported, useFullscreen } from "@/lib/gameFrame/screenMode";
@@ -27,13 +28,14 @@ const PuzzleHelp = lazy(() => import("./PuzzleInstructions").then((m) => ({ defa
  * `onHelp` opens the caller's own help (a live round's PuzzleHelp over the game region); without it (the intro) the
  * menu shows the game's PuzzleHelp itself, over the whole screen.
  */
-export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: PuzzleType | undefined; onHelp?: (() => void) | undefined }) {
+export const GameMenu = memo(function GameMenu({ type, onHelp, onLeave }: { type?: PuzzleType | undefined; onHelp?: (() => void) | undefined; /** A no-clock round, which never ends by itself: a way out at the foot of the menu. */ onLeave?: (() => void) | undefined }) {
   const [open, setOpen] = useState(false);
   const [ownHelp, setOwnHelp] = useState(false);
   const sound = useSoundSwitches();
   const desktop = useDesktop();
   const showHelp = onHelp ?? (type ? () => setOwnHelp(true) : undefined);
-  // The Attention overhaul: Labyrinth's arrows / joystick switch lives here (and in Settings), not beside the pad.
+  // The Attention overhaul's arrows / joystick switch lives here (and in Settings), not beside the pad; Labyrinth has no pad
+  // now (Dec 2026), so its menu leaves the choice out.
   const [direction, setDirection] = useDirectionControls();
   const full = useFullscreen();
   const [fullOk, setFullOk] = useState(false);
@@ -59,7 +61,7 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
           skin="room"
           onClose={() => setOpen(false)}
           data={{ "data-game-menu-sheet": "" }}
-          className="gap-3"
+          className={onLeave ? "gap-3 nc-menu" : "gap-3"}
           style={{ paddingBottom: "max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px))" }}
         >
           <div className="px-4">
@@ -85,13 +87,15 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
               ) : null}
               {/* Pattern overhaul (15 Nov 2026): the arrows / joystick choice for the games played with the arrow pad,
                   the same setting as Settings → Game controls (lib/arrowControl.ts); the pad has no switch of its own. */}
-              {type && !desktop && ARROW_PAD_GAMES.has(type) ? <DirectionRow /> : null}
+              {type && !desktop && ARROW_PAD_GAMES.has(type) && !PADLESS_GAMES.includes(type) ? <DirectionRow /> : null}
               {/* Apex's steering (the Sports redesign, Dec 2026; lib/arcade/racingSteer.ts): stick, tilt or two thumbs on a
                   phone, kept on this device; every scheme sends the stick's own event, so replays are unchanged. */}
               {type === "racing" && !desktop ? <SteeringRow /> : null}
+              {/* Vertigo's steering (22 Dec 2026; lib/arcade/vertigoSteer.ts): tilt or drag on a phone, the same choice as Settings'. */}
+              {type === "vertigo" ? <VertigoSteerRow /> : null}
               {/* The Attention overhaul's switch (directionControls.ts, the same store) for a menu-switch game the arrow-pad
-                  row above doesn't already cover (puzzle train combine: Labyrinth is in both lists, so it draws the row). */}
-              {type && MENU_DIRECTION_GAMES.includes(type) && !ARROW_PAD_GAMES.has(type) ? (
+                  row above doesn't already cover (puzzle train combine). A game with no pad (PADLESS_GAMES) shows neither. */}
+              {type && MENU_DIRECTION_GAMES.includes(type) && !ARROW_PAD_GAMES.has(type) && !PADLESS_GAMES.includes(type) ? (
                 <SwitchRow
                   label="Joystick"
                   icon="settings"
@@ -119,6 +123,19 @@ export const GameMenu = memo(function GameMenu({ type, onHelp }: { type?: Puzzle
                   <Icon name="help" size={20} tone="text-2" />
                   <span className="jz-row-title flex-1">How to play</span>
                   <Icon name="chevron-right" size={18} className="-m-px opacity-60" />
+                </Row>
+              ) : null}
+              {onLeave ? (
+                <Row
+                  as="button"
+                  data-game-menu-leave
+                  onClick={() => {
+                    setOpen(false);
+                    onLeave();
+                  }}
+                >
+                  <Icon name="back" size={20} tone="text-2" />
+                  <span className="jz-row-title flex-1">Leave this puzzle</span>
                 </Row>
               ) : null}
             </Panel>

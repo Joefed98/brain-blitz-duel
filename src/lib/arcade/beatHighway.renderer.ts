@@ -39,6 +39,8 @@ import {
   beatWorldH,
   type BeatState,
 } from "./beat";
+import { SONG_BLUE, SONG_GOLD, SONG_LET_GO, SONG_OPEN, SONG_TRACKS, beatSongPoints, songChart, songForkAt, songLanes, songSide, type SongNotes } from "./beatSong";
+import { SONG_ADVANCED, SONG_FEVER, SONG_STANDARD } from "./beatSongTuning";
 import { BEAT_KEYS_H, beatHighwayCam } from "./beatHighway";
 import { courtAt, type RallyCourtCam } from "./rallyCourt";
 
@@ -61,6 +63,8 @@ export function beatHighwayEnd(state: BeatState): { ended: boolean; won: boolean
 
 /** The lanes the highway shows: the next section's (the stage switches in the break before it, as before). */
 export function beatHighwayLanes(state: BeatState): number {
+  // beatRev 16 has no quiet second before its change: the lanes turn on the tick a tap reads them.
+  if (state.song) return songLanes(state.song, state.tick + 1);
   return state.exp ? beatLanesAt(state, state.tick + BEAT_V9_BREAK) : BEAT_LANES;
 }
 
@@ -380,7 +384,8 @@ function drawOverlay(ctx: Ctx, state: BeatState, cam: RallyCourtCam, size: Canva
 
   // The fever meter: a thin bar down the right edge, filling up (gold), draining in fever.
   const fever = state.fever ?? 0;
-  const share = fever > 0 ? fever / BEAT_FEVER_TICKS : (state.meter ?? 0) / BEAT_FEVER_FULL;
+  const [feverFull, feverTicks] = state.song ? [SONG_FEVER.full, SONG_FEVER.ticks] : [BEAT_FEVER_FULL, BEAT_FEVER_TICKS];
+  const share = fever > 0 ? fever / feverTicks : (state.meter ?? 0) / feverFull;
   const top = courtAt(cam, cam.W, cam.yF).y + 40;
   const bottom = lineY - 40;
   ctx.fillStyle = "rgba(255,255,255,0.1)";
@@ -390,8 +395,11 @@ function drawOverlay(ctx: Ctx, state: BeatState, cam: RallyCourtCam, size: Canva
   ctx.fillRect(bw - 4, bottom - fill, 3, fill);
 
   // The chips over the far end (the strip a tap reads as fever): COMBO left, BONUS right; TAP FEVER! between when full.
-  chips(ctx, bw, [["COMBO", state.combo, "#68F6FF"]], [["BONUS", fever > 0 ? "×2" : `+${state.std ? beatStdBonus(state) : 0}`, BH_GOLD]]);
-  if (!ended && fever === 0 && (state.meter ?? 0) >= BEAT_FEVER_FULL && (reducedMotion() || Math.floor(state.tick / 15) % 2 === 0)) {
+  if (state.song) {
+    chips(ctx, bw, [["COMBO", state.combo, "#68F6FF"]], [["CHOICES", `+${beatSongPoints(state).choices}`, BH_GOLD]]);
+    if (!ended) drawChoice(ctx, state, size, lineY, keysH);
+  } else chips(ctx, bw, [["COMBO", state.combo, "#68F6FF"]], [["BONUS", fever > 0 ? "×2" : `+${state.std ? beatStdBonus(state) : 0}`, BH_GOLD]]);
+  if (!state.song && !ended && fever === 0 && (state.meter ?? 0) >= BEAT_FEVER_FULL && (reducedMotion() || Math.floor(state.tick / 15) % 2 === 0)) {
     retroText(ctx, "TAP FEVER!", bw / 2, 19, 12, BH_GOLD, "center", 2);
   }
 
@@ -408,6 +416,89 @@ function drawOverlay(ctx: Ctx, state: BeatState, cam: RallyCourtCam, size: Canva
     { label: "PERFECT", value: state.perfect },
     { label: "BEST STREAK", value: state.maxStreak ?? 0 },
   ], BH_GOLD);
+}
+
+/** Standard's blue and Advanced's gold (beatRev 16). */
+const CHOICE_BLUE = "#5AA9FF";
+
+/** A branch in small: its lanes across, its bars from the bottom up. */
+function drawPreview(ctx: Ctx, notes: SongNotes, lanes: number, from: number, to: number, x: number, y: number, w: number, h: number, colour: string): void {
+  const laneW = w / lanes;
+  ctx.fillStyle = "rgba(255,255,255,0.07)";
+  for (let l = 0; l < lanes; l += 2) ctx.fillRect(x + l * laneW, y, laneW, h);
+  ctx.fillStyle = colour;
+  notes.ticks.forEach((tick, i) => {
+    const at = y + h - 2 - ((tick - from) / (to - from)) * (h - 3);
+    const tail = ((notes.holds[i] ?? 0) / (to - from)) * (h - 3);
+    ctx.fillRect(x + notes.lanes[i]! * laneW + 1, at - tail, Math.max(2, laneW - 2), 2 + tail);
+  });
+}
+
+/**
+ * beatRev 16's choice, drawn plainly: before it opens and until it closes, two cards at the far end (Standard in blue on
+ * the left, Advanced in gold on the right, each with its branch in small and the most it pays), and under them the lanes
+ * each side takes, marked at the line; lit while a tap counts, with the time left. Then the one taken, until it begins.
+ */
+function drawChoice(ctx: Ctx, state: BeatState, size: CanvasSize, lineY: number, keysH: number): void {
+  const song = state.song!;
+  const { width: bw, height: bh } = size;
+  const at = songForkAt(song, state.tick + 1);
+  // A section's name as it begins (and the lanes, where they change).
+  const track = SONG_TRACKS[song.track]!;
+  const section = [...track.sections].reverse().find((s) => state.tick >= s.from);
+  if (section && state.tick - section.from < 70 && !at) {
+    const changed = songLanes(song, section.from + 1) !== songLanes(song, Math.max(0, section.from - 60));
+    retroText(ctx, (section.from === 0 ? track.name : section.name).toUpperCase(), bw / 2, bh * 0.2, 15, RETRO_WHITE, "center", 3);
+    if (changed) retroText(ctx, `${songLanes(song, section.from + 1)} LANES`, bw / 2, bh * 0.2 + 22, 13, BH_GOLD, "center", 3);
+  }
+  if (!at) return;
+  const pick = song.picks[at.index]!;
+  if (pick !== SONG_OPEN) {
+    const gold = pick === SONG_GOLD;
+    retroText(ctx, pick === SONG_LET_GO ? "NO CHOICE: STANDARD" : gold ? "ADVANCED" : "STANDARD", bw / 2, bh * 0.2, 14, pick === SONG_LET_GO ? RETRO_RED : gold ? BH_GOLD : CHOICE_BLUE, "center", 3);
+    return;
+  }
+  const chart = songChart(song.track, song.level);
+  const lanes = songLanes(song, at.fork.from);
+  const now = songLanes(song, state.tick + 1);
+  const top = Math.max(42, bh * 0.075);
+  const h = bh * 0.2;
+  const gap = 6;
+  const w = (bw - gap * 3) / 2;
+  const left = Math.max(0, Math.min(1, (at.fork.close - state.tick) / (at.fork.close - at.fork.open)));
+  for (const side of [SONG_BLUE, SONG_GOLD] as const) {
+    const gold = side === SONG_GOLD;
+    const colour = gold ? BH_GOLD : CHOICE_BLUE;
+    const x = gold ? gap * 2 + w : gap;
+    ctx.fillStyle = "rgba(8,5,20,0.92)";
+    ctx.fillRect(x, top, w, h);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = at.open ? 3 : 1.5;
+    ctx.strokeRect(x + 1, top + 1, w - 2, h - 2);
+    retroText(ctx, gold ? "ADVANCED" : "STANDARD", x + w / 2, top + 8, 12, colour, "center");
+    retroText(ctx, `UP TO ${gold ? SONG_ADVANCED : SONG_STANDARD}`, x + w / 2, top + 24, 11, RETRO_WHITE, "center");
+    const forks = chart.forks[at.index]!;
+    drawPreview(ctx, gold ? forks.advanced : forks.standard, lanes, at.fork.from, at.fork.to, x + 12, top + 40, w - 24, h - 50, colour);
+    // The lanes this side takes, at the line.
+    let from = now;
+    let to = -1;
+    for (let lane = 0; lane < now; lane++)
+      if (songSide(lane, now) === side) {
+        from = Math.min(from, lane);
+        to = lane;
+      }
+    const lx = (from * bw) / now;
+    const lw = ((to + 1 - from) * bw) / now;
+    ctx.globalAlpha = at.open ? 0.55 : 0.2;
+    ctx.fillStyle = colour;
+    ctx.fillRect(lx + 4, lineY - 34, lw - 8, 34 + keysH);
+    ctx.globalAlpha = 1;
+    if (at.open) {
+      ctx.fillStyle = colour;
+      ctx.fillRect(x, top + h + 3, w * left, 4);
+      retroText(ctx, "TAP", lx + lw / 2, lineY - 24, 13, RETRO_WHITE, "center", 2);
+    }
+  }
 }
 
 /** beatRev 15's whole highway on a 2D canvas, in the box's CSS px. */

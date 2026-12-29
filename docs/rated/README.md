@@ -5,6 +5,10 @@ placement, tiers and their caps, keyed on each game's dealt signature, with noth
 contract W3b, W3c and W3d build on is **`docs/rated/ratings-interface.md`**. No gameplay, scoring, stamp or deal
 changed: the engine reads finished matches' stored scores.
 
+**The career page and the match report** (what each part reads, and what is not stored): `career.md`.
+
+**Fair play** (the server's deadline, runs in their own time, match time, boards met before; `fairRev`): `fair-play.md`.
+
 ## Files
 
 | Piece | File |
@@ -72,8 +76,20 @@ Glicko-1's c²), because Glicko-2's volatility alone doesn't reach "about 25 aft
   past 5 uses of that run in a UK day (every use is in `rated_run_uses`). Room, Daily and Practice runs never move
   their owner. A run's owner plays no placement match and earns no Joules. Two recorded runs aren't compared.
 - **The 4th-match rule:** live pairs only, counted per UK day (`rated_pair_days`, from the match's finish time, so
-  British Summer Time is followed); from the 4th, the pair's results are dropped (the match plays, pays Joules and
-  counts for the day, but moves nothing and counts for no placement, streak or badge).
+  British Summer Time is followed); from the 4th, the pair's results are dropped (the match plays and
+  counts for the day, but moves nothing, counts for no placement, streak or badge, and pays no Joules: Joe, 26 Dec 2026).
+
+## Settling with nobody there (26 Dec 2026)
+
+A Cron Trigger task (`rated:settle`, `src/lib/rated/tasks/ratedSettle.server.ts`, every 5 minutes on the shared
+`*/5 * * * *` trigger, run in the app bundle) settles up to 25 finished matches nobody's phone came back to, and ends
+live matches both phones have left (quiet for 60 s). A match is always rated as of its own finish: its UK day, and the
+pair's count that day. A match rated before is answered from its receipt, however old. When both 1v1 players are gone
+and the match isn't decided, there is **no result** (Joe, 26 Dec 2026): no rating or Joules, nobody named, nobody queued.
+If one of them pressed Leave, they lose. A match already won, or with every game played, ends on its games.
+
+A search holds only while its phone keeps asking (`mm_queue.seen_at`), and a rematch seats both players or neither
+(`mm_rematch_reserve`): only once the last match has settled, and only if both may still meet.
 
 ## Guests (Joe, 11 Nov 2026)
 
@@ -159,9 +175,16 @@ wins in a row, categories won in (games won in matches won).
   anything the phone sends: the ratings engine reads the flag itself from each game's stored grade, `gradeExtras`
   (`extra.flagged === true`, set by the server replay on a failed check, a mismatch or a desync; `extra.flagReason`
   when given, else `server_replay`). A recorded run sent with `run.flagged: true` is a backstop (W3b never records a
-  flagged run). If any run in the match is flagged, live or recorded: the match moves nobody's rating
-  (`frozen: "flagged_run"` on every row), counts for nobody's placement, streaks or badges, and the flagged player gets
-  no Joules (the others still get theirs). Each flag is logged for Joe's review in **`moderation.rated_flags`**, a
+  flagged run). **From 25 Dec 2026 (Joe) a broken log no longer freezes the match**: its sender scores 0 for that game,
+  the match settles as any other for everyone (ratings, placement, streaks, badges, the head-to-head record), and the
+  flag is kept against them, with no Joules from the match. New matches only: every puzzle of a rated match carries
+  `logRev: 1` (`src/lib/duel/brokenLog.ts`; live and recorded matches, never tournaments), and the 0 is given when the
+  game is graded, so every screen shows it (the stored `extra` keeps `flagged`, `brokenLog`, the reason and
+  `replayScore`). An answer with no run in it (the game never started on the phone) scores 0 with no flag (`noRun`); it
+  is never kept as an opponent's run. In a match without the stamp, or against a run flagged as a whole, any flag still
+  moves nobody's rating (`frozen: "flagged_run"` on every row), counts for nobody's placement, streaks or badges, and
+  pays the flagged player no Joules (the others still get theirs). rated-broken-log-check proves a broken log can't stop
+  the other player's rating; rated-honest-log-check that no honest log of any game is flagged. Each flag is logged for Joe's review in **`moderation.rated_flags`**, a
   service-only table in the moderation schema beside `report_queue` (unreachable from the API, the service role
   included), written in the match's own transaction, once per player and game: match id, player, game, reason. Joe
   lists them with `SELECT * FROM moderation.rated_flag_queue()` (open ones; `(true)` for all, with the username or

@@ -2,6 +2,9 @@
  * Drive the two real stages with independent route clocks and a stale React tick. */
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+setDealPin("floodPreAgreed", true); // Colour Flood floodRev 4 (22 Dec 2026) is flood-agreed-check's
 
 const win = new Window({ url: "http://localhost/" });
 const globals = globalThis as Record<string, unknown>;
@@ -125,10 +128,13 @@ for (const entry of easy) {
   assert.equal(JSON.stringify(rest), JSON.stringify(entry.puzzle));
 }
 const { exampleFor } = await import("./shots/examples");
-const { bundledIntroDemo } = await import("../src/lib/duel/bundledDemos");
-const example = splitPuzzle(exampleFor("nonogram")).pub;
+// 22 Dec 2026: the bundled Mosaic demo is on today's board now; the recorded one is read from its frozen copy, against the
+// example as it was dealt before the Logic gameplay build.
+const before = JSON.parse(await Bun.file(new URL("./fixtures/logic-demos-before-dec22.json", import.meta.url)).text()) as { nonogram: { puzzle: unknown } };
+const { withDealOptions } = await import("../src/lib/duel/dealEra");
+const example = splitPuzzle(withDealOptions({ pins: ["preLogicDec22"] }, () => exampleFor("nonogram"))).pub;
 assert.ok(example.type === "nonogram");
 const { nonogramDeadlineRev, ...recorded } = example;
 assert.equal(nonogramDeadlineRev, 1);
-assert.equal(JSON.stringify(recorded), JSON.stringify(bundledIntroDemo("nonogram")?.puzzle));
+assert.equal(JSON.stringify(recorded), JSON.stringify(before.nonogram.puzzle));
 console.log("PASS 16 Easy Flood deals and recorded Mosaic intro differ only by timing stamp");

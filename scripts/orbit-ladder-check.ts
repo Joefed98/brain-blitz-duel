@@ -38,8 +38,9 @@ import { pinOrbitPreLost } from "../src/lib/duel/arcade.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
-import { gameLevelSettings } from "../src/lib/levels/gameLevels";
-import { OrbitPicture, orbitPictureBelted, orbitWords } from "../src/lib/levels/pictures/retro-action/orbit";
+import { ORBIT_RACE_LEVELS } from "../src/lib/arcade/orbitRace";
+import { orbitV19LevelSettings } from "./orbit-v19-levels";
+import { OrbitPicture, orbitWords } from "../src/lib/levels/pictures/retro-action/orbit";
 import type { PuzzleData } from "../src/lib/duel/types";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -131,7 +132,7 @@ const linesOf = (l: Lv): Readonly<OrbitLines> => (l === "normal" ? ORBIT_V17_LIN
   }
   for (const l of ["easy", "hard", "expert"] as OrbitLevelName[]) {
     const c = LADDER_COURSES[l];
-    const reg = gameLevelSettings<any>("orbit", l)!;
+    const reg = orbitV19LevelSettings<any>(l)!;
     const regBelts = reg.belts === "none" ? "none" : { from: reg.belts.from - 1, every: reg.belts.every };
     ok(json(regBelts) === json(c.belts) && reg.minWindow === c.window && reg.tank === c.tank && reg.latMin === c.latMin && reg.latMax === c.latMax && reg.liftMin === c.liftMin && reg.liftSpan === c.liftSpan && reg.checkpoints === ORBIT_LEVEL_RULES[l].checkpoints, `3d ${l}: GAME_LEVELS.orbit mirrors the course (belts, narrowest window, tank, zigzag)`);
     ok(json(reg.lines) === json(ORBIT_V17_LEVEL_LINES[l]), `3e ${l}: GAME_LEVELS.orbit's lines are the sim's`);
@@ -200,22 +201,18 @@ const linesOf = (l: Lv): Readonly<OrbitLines> => (l === "normal" ? ORBIT_V17_LIN
   const ch = Object.fromEntries(challengesFor("orbit").map((c) => [c.name, c]));
   const met = (n: string, extra: Record<string, number>) => goalMet(ch[n]!.goal, { score: 150, extra: { orbitRev: 17, ...extra } as never });
   ok(Boolean(ch["Slingshot"]) && met("Slingshot", { slings: 4, slingsTotal: 4 }) && !met("Slingshot", { slings: 3, slingsTotal: 4, dust: 30, dustTotal: 30 }), "6a: Slingshot needs all four slingshots (three fill the part on orbitRev 17)");
-  ok(Boolean(ch["Stargazer"]) && met("Stargazer", { dust: 30, dustTotal: 30 }) && !met("Stargazer", { dust: 29, dustTotal: 30, slings: 4, slingsTotal: 4 }), "6b: Stargazer needs all the stardust (the part fills earlier)");
+  ok(Boolean(ch["Stargazer"]) && met("Stargazer", { jumps: 2 }) && !met("Stargazer", { jumps: 1, dust: 30, dustTotal: 30, slings: 4, slingsTotal: 4 }), "6b: Stargazer needs two black holes (orbitRev 20; all the stardust until 22 Dec 2026)");
 }
 
-/* 7. The lever picture (the Games page's) rings the planets each level's courses belt. */
+/* 7. The lever picture (the Games page's) shows the dealt stamp's belts and black holes (orbitRev 20 since 22 Dec 2026). */
 {
-  const beltedOn = (b: (typeof LADDER_COURSES)["hard"]["belts"], i: number) => b !== "none" && b !== "normal" && i >= b.from && (i - b.from) % b.every === 0;
-  for (const l of ["easy", "hard", "expert"] as OrbitLevelName[]) {
-    const b = LADDER_COURSES[l].belts;
-    const rule = b === "none" || b === "normal" ? "none" : { from: b.from + 1, every: b.every };
-    let same = 0;
-    for (let i = 0; i < ORBIT_TOTAL; i++) if (orbitPictureBelted(rule, i + 1) === beltedOn(b, i)) same++;
-    const rings = (renderToStaticMarkup(createElement(OrbitPicture, { level: l, size: "l" })).match(/stroke-dasharray/g) ?? []).length;
-    const want = Array.from({ length: ORBIT_TOTAL }, (_, i) => i).filter((i) => beltedOn(b, i)).length;
-    ok(same === ORBIT_TOTAL && rings === want, `7a ${l}: the lever picture rings the planets the level's courses belt (${rings} drawn, ${want} on the course)`);
+  for (const l of LEVELS) {
+    const cfg = ORBIT_RACE_LEVELS[l];
+    const pic = renderToStaticMarkup(createElement(OrbitPicture, { level: l, size: "l" }));
+    const rings = (pic.match(/stroke-dasharray/g) ?? []).length, holes = (pic.match(/data-hole/g) ?? []).length;
+    ok(rings === cfg.belts && holes === cfg.holes, `7a ${l}: the lever picture rings as many planets as the level's courses belt at most (${rings} drawn, ${cfg.belts}) and shows its black holes (${holes} drawn, ${cfg.holes})`);
   }
-  ok(orbitWords("easy") === "No asteroid belts" && orbitWords("hard") === "A belt round every fourth planet" && orbitWords("expert") === "A belt round every third planet" && orbitWords("normal") === "Belts near the sun", "7b: the lever's words follow the same settings");
+  ok(orbitWords("easy") === "Big orbits, no belts" && LEVELS.slice(1).every((l) => l === "easy" || orbitWords(l) === `Up to ${ORBIT_RACE_LEVELS[l].belts} belts, ${ORBIT_RACE_LEVELS[l].holes} black holes`) && orbitWords("normal") === "Up to 6 belts, 2 black holes", "7b: the lever's words follow the same settings");
 }
 
 if (failures.length) {

@@ -1034,7 +1034,7 @@
 /* `.game-frame-left` here (the rooms audit's F5, Dec 2026): header-line.css keeps the left column `position: relative` at the
    same specificity and loads later, so the strip was laid out in that ~120 px column (five wrapped lines over the timer
    bar and the goal) instead of across the header as this rule means. */
-[data-frame="puzzle"] > .game-frame-header > .game-frame-left[data-header-left]:has(> [data-finished-ping]) {
+[data-frame="puzzle"] > .game-frame-header > .game-frame-left[data-header-left]:has(> [data-finished-ping]:not([data-ping-in-header])) {
   position: static;
 }
 [data-frame="puzzle"] > .game-frame-header [data-header-left] > [data-finished-ping] {
@@ -1045,8 +1045,16 @@
 [data-frame="arcade"] > .game-frame-header [data-header-left] > [data-finished-ping] {
   bottom: 10px;
 }
+/* Where a puzzle's look hides its goal line, its strip stays in the header too (FinishedPings.tsx). */
+[data-frame="puzzle"] > .game-frame-header [data-header-left] > [data-finished-ping][data-ping-in-header] {
+  inset: 0 0 10px;
+  height: auto;
+}
 /* The lines the arcade strip covers are hidden while it shows (the round line no longer peeks out below it). */
 [data-frame="arcade"] > .game-frame-header [data-header-left]:has(> [data-finished-ping]) > :not([data-finished-ping]) {
+  visibility: hidden;
+}
+[data-frame="puzzle"] > .game-frame-header [data-header-left]:has(> [data-ping-in-header]) > :not([data-finished-ping]) {
   visibility: hidden;
 }
 
@@ -1122,6 +1130,19 @@
 }
 [data-arena]:not([data-arena-left]):not([data-room-panel]) > .arena-panel {
   padding-top: 68px;
+}
+/* In a room the panel's first line holds the room code, which stood at the right, under these tools (24 Dec 2026): during a
+   live round the code stands beside its label instead, on the tools' own line, clear of them. */
+[data-arena][data-room-panel] > .dk-room-panel .dk-rp-head {
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-start;
+}
+/* A short window (1280 × 720): the closed chat says only that it is closed, and its place holds the players instead. */
+@media (max-height: 800px) {
+  [data-arena][data-room-panel] > .dk-room-panel [data-room-panel-chat="closed"] {
+    display: none;
+  }
 }
 .game-screen[data-arena][data-panels-hidden][data-layout] {
   padding-left: 0;

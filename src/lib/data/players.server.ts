@@ -68,8 +68,8 @@ export async function readPlayersSeen(client: Db, roomId: string): Promise<Resul
 }
 
 /** Each seat's account id and public id (Security C1b): how the server answers a phone by public id. */
-export async function readPlayerPublicIds(client: Db, roomId: string): Promise<Result<{ user_id: string; public_id: string | null }[] | null>> {
-  const { data, error } = await client.from("duel_players").select("user_id, public_id").eq("duel_id", roomId);
+export async function readPlayerPublicIds(client: Db, roomId: string): Promise<Result<{ user_id: string; public_id: string | null; status: string }[] | null>> {
+  const { data, error } = await client.from("duel_players").select("user_id, public_id, status").eq("duel_id", roomId);
   return { data, error };
 }
 
@@ -101,7 +101,15 @@ export async function updatePlayer(
 
 /** A player's status by id. */
 export async function setPlayerStatus(client: Db, playerId: string, status: PlayerStatus): Promise<Result<null>> {
-  return updatePlayer(client, playerId, { status });
+  // A seat left meanwhile stays left: going quiet or answering late never brings it back (reopenPlayerSeat does).
+  const { error } = await client.from("duel_players").update({ status }).eq("id", playerId).neq("status", "left");
+  return { data: null, error };
+}
+
+/** A player taking their own seat back in a room still waiting (joinRoomFn). */
+export async function reopenPlayerSeat(client: Db, playerId: string): Promise<Result<null>> {
+  const { error } = await client.from("duel_players").update({ status: "inactive" }).eq("id", playerId).eq("status", "left");
+  return { data: null, error };
 }
 
 /** The caller's status in a room (Leave). */
@@ -193,6 +201,7 @@ export async function markIntroReady(client: Db, playerId: string, round: number
     .from("duel_players")
     .update({ intro_ready_round: round, status: "active" })
     .eq("id", playerId)
+    .neq("status", "left")
     .lt("intro_ready_round", round);
   return { data: null, error };
 }
@@ -203,6 +212,7 @@ export async function markContinued(client: Db, playerId: string, mark: number, 
     .from("duel_players")
     .update({ ready_round: mark, status: "active", last_seen_at: at })
     .eq("id", playerId)
+    .neq("status", "left")
     .lt("ready_round", mark);
   return { data: null, error };
 }

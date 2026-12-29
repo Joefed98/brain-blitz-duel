@@ -11,6 +11,7 @@
  * the order they were made in; a step into a gate with no time, a later time than the receipt, an earlier time than the
  * step before, or a time the gate was shut, ends the trail there, as a wall does.
  */
+import { roomFor } from "./longRound";
 import { decodeMazeTrail, encodeMazeTrail } from "./depth/labyrinth";
 import { mazeKeysOf, mazeKeysWalk } from "./mazeKeys";
 import type { MazePuzzleData } from "./types";
@@ -26,6 +27,8 @@ export const GATE_WARN_MS = 300;
 export const GATE_TIMES_MARK = "@";
 /** A gate time may be this much later than the answer's receipt on the round clock (the room's trust slack). */
 export const GATE_TIME_SLACK_MS = 1_500;
+/** mazeRev 8: a gate time may be this much sooner than the walking pace allows (clock rounding). */
+export const GATE_PACE_SLACK_MS = 60;
 /** The most gate times read. */
 export const GATE_TIMES_MAX = 400;
 
@@ -75,7 +78,7 @@ export function splitGateTimes(answer: string): { trail: string; times: number[]
   const times = text
     .slice(at + 1)
     .split(",")
-    .slice(0, GATE_TIMES_MAX)
+    .slice(0, roomFor(GATE_TIMES_MAX))
     .map((v) => Number.parseInt(v, 10));
   return { trail: text.slice(0, at), times };
 }
@@ -98,7 +101,13 @@ export function gatedTrailAnswer(puzzle: MazePuzzleData, answer: string, latestM
   let used = 0;
   let last = 0;
   let out = prefix;
+  // mazeRev 8 (attentionPlay/labyrinth.ts): the ball walks one cell each `stepMs`, so a trail is no longer than the
+  // clock allows and a gate is never entered before the steps to it could be walked.
+  const stepMs = puzzle.play?.stepMs ?? 0;
+  let steps = 0;
   for (const ch of trail.slice(1)) {
+    steps += 1;
+    if (stepMs && steps * stepMs > latestMs + GATE_TIME_SLACK_MS) break;
     const col = cell % cols;
     const next = ch === "U" ? cell - cols : ch === "D" ? cell + cols : ch === "L" && col > 0 ? cell - 1 : ch === "R" && col < cols - 1 ? cell + 1 : -1;
     if (next < 0 || next >= puzzle.cells.length) break;
@@ -106,6 +115,7 @@ export function gatedTrailAnswer(puzzle: MazePuzzleData, answer: string, latestM
     if (gate && next !== cell) {
       const at = times[used];
       if (at === undefined || !Number.isFinite(at) || at < last || at > latestMs + GATE_TIME_SLACK_MS || !gateOpenAt(gate, at)) break;
+      if (stepMs && at < steps * stepMs - GATE_PACE_SLACK_MS) break;
       used += 1;
       last = at;
     }

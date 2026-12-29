@@ -32,6 +32,7 @@ import { hashInts, rankOf, shuffledDeck } from "./cards";
 import { TP_DEALS } from "./tripeaksDeals.data";
 import { TP_STOCK_PARS } from "./tripeaksStockPar.data";
 import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "./tripeaksExpert.data";
+import { SUMMIT_PARK_DEALS } from "./summitParkDeals.data";
 
 /**
  * The dealt revision (rev 4: rev 3's game with the run, stock par and speed within reach; rev 3: more of the 200 on the
@@ -233,6 +234,10 @@ export interface TpState {
   oc?: OcWindow;
   ocExtra?: number;
   ocHigh?: number;
+  /** tripeaksRev 8 (the park): the parked peak card's index (-1 none), whether the park is spent, the level. */
+  parked?: number;
+  parkUsed?: number;
+  lvl?: number;
 }
 
 /** The cards that cover peak card `i` (it is face up and free once they are cleared). */
@@ -270,6 +275,7 @@ export function tpPlayable(state: TpState, i: number): boolean {
 }
 
 export function tpAnyPlay(state: TpState): boolean {
+  if (summitPark(state) && summitParkPlays(state)) return true;
   for (let i = 0; i < TP_CARDS; i++) if (tpPlayable(state, i)) return true;
   return false;
 }
@@ -359,6 +365,7 @@ function tpPartsV4(state: TpState, spec: StdSpec, runFull: number, parSlack: num
 }
 
 export function tripeaksStdParts(state: TpState): StdPart[] | null {
+  if (summitPark(state)) return summitParts(state);
   if (!state || !state.std) return null;
   if (state.lv) return tpLevelParts(state);
   const done = state.ended === 1;
@@ -425,6 +432,8 @@ export function tpCheckpoint(state: TpState): TpCheckpoint {
         : [state.tick, state.top, state.run, state.bestRun, state.peaks, state.ended, ...state.cleared]),
       // tripeaksRev 5 (Overcharge, stage 12 O4): the window, its extra and the most cleared, last (earlier states never carry `oc`).
       ...(state.oc ? [state.oc.from, state.ocExtra ?? 0, state.ocHigh ?? 0] : []),
+      // tripeaksRev 8 (the park): the parked card and whether the park is spent, last (earlier states carry neither).
+      ...(state.parked === undefined ? [] : [500 + state.parked, state.parkUsed ?? 0]),
     ]),
   };
 }
@@ -475,6 +484,7 @@ export const tripeaksGameV4: ArcadeGame<TpState, ArcadeInputEvent | null> = {
 
 export function tripeaksGameFor(rev?: number | null): ArcadeGame<TpState, ArcadeInputEvent | null> {
   const r = rev ?? 1;
+  if (r === TP_REV_PARK) return summitParkGame(null);
   if (tableScoring(r)) return tripeaksOcGame(null, r);
   if (r === TP_REV_OC) return tripeaksOcGame(null);
   return r >= TP_REV_EASE ? tripeaksGameV4 : r >= TP_REV_SHARE ? tripeaksGameV3 : r >= TP_REV_PAR ? tripeaksGameV2 : tripeaksGame;
@@ -577,7 +587,8 @@ export function tpV4Deals(level: TpLevelName): readonly number[] {
 }
 
 /** Whether playable cards glow (Normal and Easy; display only). */
-export function tpGlows(state: Pick<TpState, "lv">): boolean {
+export function tpGlows(state: Pick<TpState, "lv"> & { rev?: number; lvl?: number }): boolean {
+  if (state.rev === TP_REV_PARK) return summitLevelOfState(state) === "easy" || summitLevelOfState(state) === "normal";
   return tpLevelRulesOf(state)?.glow ?? true;
 }
 
@@ -743,6 +754,7 @@ export function tripeaksLevelGame(level: TpLevelName, rev: number | null = TP_RE
 }
 
 export function tripeaksGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<TpState, ArcadeInputEvent | null> {
+  if (rev === TP_REV_PARK) return summitParkGame(level);
   if (rev === TP_REV_OC || tableScoring(rev)) return tripeaksOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null, rev);
   return level === "easy" || level === "hard" || level === "expert" ? tripeaksLevelGame(level, rev ?? null) : tripeaksGameFor(rev);
 }
@@ -785,4 +797,174 @@ export function tripeaksOcGame(level: TpLevelName | null, rev = TP_REV_OC): Arca
 /** The words for the cards an Overcharge window added (empty with no window). */
 export function tpOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
   return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
+}
+
+/* ================= tripeaksRev 8: the park (22 Dec 2026, docs/gameplay/games/tripeaks.md) ================= */
+
+/**
+ * Three peaks of 28 cards and a stock.
+ * Play a card one higher or lower than the discard, changing direction freely; an Ace joins a King and a Two at every
+ * level. Once a game any exposed card may be parked: it leaves the peaks and opens what it covered, and neither breaks
+ * nor lengthens the run. It is not cleared until it is played from the park by the same rule. Every covered card's rank
+ * can be read, and so can the next stock card. No undo, no hints, no speed points and no Overcharge.
+ *
+ * The 200: cards cleared 140 (5 each), the longest run 30 (3 a card, full at ten) and, for a clear, the stock 30 (full at
+ * the deal's stock par or fewer draws, 3 off for each draw over). The deals come from a bank (summitParkDeals.data.ts,
+ * scripts/summit-park-deals.ts) where the fewest draws that clear the peaks at all also allow a run of ten in the same
+ * line, so all three parts can be full together.
+ *
+ * The state is TpState with `parked`, `parkUsed` and `lvl`; `cleared` marks a card gone from the peaks, so a
+ * parked card is marked there and counted in `clearedCount` only once it is played.
+ */
+export const TP_REV_PARK = 8;
+/** A tap on the parked card (beside the peak cards 0 to 27 and the stock, 28). */
+export const TP_PARK_PILE = 29;
+/** Input: park the exposed peak card `a`. */
+export const TP_INPUT_PARK = 4;
+
+export type SummitLevel = "easy" | "normal" | "hard" | "expert";
+export const SUMMIT_LEVELS: readonly SummitLevel[] = ["easy", "normal", "hard", "expert"];
+/** Trial (Joe tunes these): the clock and the stock cards that can be drawn. */
+export const SUMMIT_SECONDS: Readonly<Record<SummitLevel, number>> = { easy: 90, normal: 60, hard: 45, expert: 32 };
+export const SUMMIT_DRAWS: Readonly<Record<SummitLevel, number>> = { easy: 23, normal: 23, hard: 18, expert: 14 };
+
+/* ---- Scoring (agreed) ---- */
+export const SUMMIT_CARD_POINTS = 5;
+export const SUMMIT_CARDS_MAX = SUMMIT_CARD_POINTS * TP_CARDS;
+export const SUMMIT_RUN_EACH = 3;
+export const SUMMIT_RUN_FULL = 10;
+export const SUMMIT_RUN_MAX = SUMMIT_RUN_EACH * SUMMIT_RUN_FULL;
+export const SUMMIT_STOCK_MAX = 30;
+export const SUMMIT_STOCK_OVER = 3;
+export const SUMMIT_BAND_CURVE = bandCurve([0, TP_CARDS], [0, SUMMIT_CARDS_MAX]);
+
+export const SUMMIT_STD_SPEC: StdSpec = {
+  field: "tripeaksRev",
+  rev: TP_REV_PARK,
+  parts: [
+    { key: "core", label: "Cards cleared", max: SUMMIT_CARDS_MAX, of: TP_CARDS, item: "card", how: `${SUMMIT_CARD_POINTS} for each of the 28 peak cards; a parked card counts once you play it` },
+    { key: "run", label: "Longest run", max: SUMMIT_RUN_MAX, of: SUMMIT_RUN_FULL, item: "card", how: `${SUMMIT_RUN_EACH} for each card in your longest run, up to ten` },
+    { key: "par", label: "Stock par", max: SUMMIT_STOCK_MAX, of: 1, how: `clear all 28 in the deal’s stock par or fewer draws for all of it, ${SUMMIT_STOCK_OVER} off for each draw over` },
+  ],
+};
+
+export function summitLevelOf(level: string | null | undefined): SummitLevel {
+  return level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+}
+export function summitLevelOfState(state: { lvl?: number }): SummitLevel {
+  return SUMMIT_LEVELS[state.lvl ?? 1] ?? "normal";
+}
+export const summitPark = (state: Pick<TpState, "rev">): boolean => state.rev === TP_REV_PARK;
+
+/** A deal: its shuffle, its stock par (the fewest draws that clear it). */
+export function summitDeal(level: SummitLevel, seed: number): { index: number; dealSeed: number; par: number } {
+  const bank = SUMMIT_PARK_DEALS[level];
+  const index = ((Math.trunc(seed) % bank.length) + bank.length) % bank.length;
+  return { index, dealSeed: bank[index]![0], par: bank[index]![1] };
+}
+
+export function summitInit(level: SummitLevel, dealSeed: number, par: number, deal = 0): TpState {
+  const { deck } = shuffledDeck(dealSeed);
+  const stock = deck.slice(TP_CARDS, TP_CARDS + 1 + SUMMIT_DRAWS[level]);
+  return {
+    tick: 0, rev: TP_REV_PARK, deal, tab: deck.slice(0, TP_CARDS), cleared: new Array<number>(TP_CARDS).fill(0),
+    stock, stockPos: 1, top: stock[0]!, run: 0, bestRun: 0, peaks: 0, clearedCount: 0, plays: 0, turns: 0, rejects: 0,
+    acted: 0, ended: 0, finishTick: 0, lastPlay: -1, lastTick: 0, std: 1, stockPar: par,
+    parked: -1, parkUsed: 0, lvl: SUMMIT_LEVELS.indexOf(level),
+  };
+}
+
+/** Whether the parked card can go on the discard. */
+export function summitParkPlays(state: TpState): boolean {
+  return (state.parked ?? -1) >= 0 && tpNext(state.tab[state.parked!]!, state.top);
+}
+/** Whether peak card `i` can be parked now. */
+export function summitCanPark(state: TpState, i: number): boolean {
+  return !state.parkUsed && i >= 0 && i < TP_CARDS && tpFree(state, i);
+}
+/** Nothing left to do: no play, no stock and no card to park. */
+export function summitStuck(state: TpState): boolean {
+  return state.stockPos >= state.stock.length && !tpAnyPlay(state) && Boolean(state.parkUsed);
+}
+
+/** Applies one action (a tap on a peak card, the stock or the parked card, or parking a card), or null when it does nothing. */
+export function summitApply(state: TpState, kind: number, a: number): TpState | null {
+  if (kind === TP_INPUT_PARK) {
+    if (!summitCanPark(state, a)) return null;
+    const cleared = state.cleared.slice();
+    cleared[a] = 1;
+    return { ...state, cleared, parked: a, parkUsed: 1, lastPlay: TP_PARK_PILE, lastTick: state.tick };
+  }
+  if (a === TP_STOCK_PILE) {
+    if (state.stockPos >= state.stock.length) return null;
+    return { ...state, top: state.stock[state.stockPos]!, stockPos: state.stockPos + 1, run: 0, turns: state.turns + 1, lastPlay: TP_STOCK_PILE, lastTick: state.tick };
+  }
+  const parked = a === TP_PARK_PILE;
+  if (parked ? !summitParkPlays(state) : !(a >= 0 && a < TP_CARDS && tpFree(state, a) && tpNext(state.tab[a]!, state.top))) return null;
+  const card = parked ? state.parked! : a;
+  const cleared = state.cleared.slice();
+  cleared[card] = 1;
+  const run = state.run + 1;
+  return {
+    ...state, cleared, top: state.tab[card]!, run, bestRun: Math.max(state.bestRun, run), peaks: state.peaks + (card < 3 ? 1 : 0),
+    clearedCount: state.clearedCount + 1, plays: state.plays + 1, lastPlay: card, lastTick: state.tick, ...(parked ? { parked: -1 } : {}),
+  };
+}
+
+function summitStep(ticks: number) {
+  return (state: TpState, input: ArcadeInputEvent | null): TpState => {
+    if (state.ended) return state;
+    let next: TpState = { ...state, tick: state.tick + 1 };
+    if (input && (input.k === TP_INPUT_TAP || input.k === TP_INPUT_PARK)) {
+      next.acted = 1;
+      const done = summitApply(next, input.k, input.a);
+      if (done) next = done;
+      else next.rejects++;
+    }
+    if (next.clearedCount === TP_CARDS) {
+      next.ended = 1;
+      next.finishTick = next.tick;
+    } else if (summitStuck(next)) next.ended = 3;
+    else if (next.tick >= ticks) next.ended = 2;
+    return next;
+  };
+}
+
+/** The stock's points for a clear. */
+export function summitStockPoints(draws: number, par: number): number {
+  return Math.max(0, SUMMIT_STOCK_MAX - SUMMIT_STOCK_OVER * Math.max(0, draws - par));
+}
+
+export function summitParts(state: TpState): StdPart[] {
+  const done = state.ended === 1;
+  const par = state.stockPar ?? 0;
+  return [
+    stdPart(SUMMIT_STD_SPEC, "core", stdLine(SUMMIT_CARDS_MAX, state.clearedCount, TP_CARDS), `${state.clearedCount} / ${TP_CARDS} cleared`),
+    stdPart(SUMMIT_STD_SPEC, "run", SUMMIT_RUN_EACH * Math.min(SUMMIT_RUN_FULL, state.bestRun), `best run ${state.bestRun}`),
+    stdPart(SUMMIT_STD_SPEC, "par", done ? summitStockPoints(state.turns, par) : 0, done ? `${state.turns} draws, par ${par}` : "not cleared"),
+  ];
+}
+
+const SUMMIT_GAMES = new Map<SummitLevel, ArcadeGame<TpState, ArcadeInputEvent | null>>();
+export function summitParkGame(level: string | null | undefined): ArcadeGame<TpState, ArcadeInputEvent | null> {
+  const name = summitLevelOf(level);
+  let g = SUMMIT_GAMES.get(name);
+  if (!g) {
+    const runTicks = SUMMIT_SECONDS[name] * 60;
+    g = {
+      key: "tripeaks",
+      runTicks,
+      init: (seed) => {
+        const d = summitDeal(name, seed);
+        return summitInit(name, d.dealSeed, d.par, d.index);
+      },
+      step: summitStep(runTicks),
+      isOver: (state) => state.ended !== 0,
+      score: (state) => stdScore(summitParts(state), Boolean(state.acted)),
+      draw: () => {},
+      inputRanges: [inputRange(TP_INPUT_TAP, [0, TP_PARK_PILE]), inputRange(TP_INPUT_PARK, [0, TP_CARDS - 1])],
+    };
+    SUMMIT_GAMES.set(name, g);
+  }
+  return g;
 }

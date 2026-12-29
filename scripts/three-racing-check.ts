@@ -24,9 +24,9 @@
  *     (every hold of up to three fingers over 375- and 390-px boxes, off-screen and non-finite x included) send only the
  *     stick's own event (RACING_INPUT_STICK, steps of 5), every one inside RACING_INPUT_RANGES (checkInputEvents
  *     repairs nothing); a log built from them replays on the server exactly as the sim ran it.
- *  5. The switch and loading: THREE_ENGINE_GAMES stays empty; Apex's view is a dynamic import in gate.ts; the layout,
+ *  5. The switch and loading: THREE_ENGINE_GAMES lists Apex; Apex's view is a dynamic import in gate.ts; the layout,
  *     the HUD painter, the schemes and the stage never import three.js; the stage asks for the view only on racingRev 5
- *     and the view supports only racingRev 5; the faint racing line is on Easy only.
+ *     and 6 and the view supports only those two; the faint racing line is on Easy only.
  *
  *   bun scripts/three-racing-check.ts
  */
@@ -43,6 +43,11 @@ import {
   RACING_LAPS,
   RACING_REV_5,
   RACING_SEG,
+  RACING_V6_TRIAL,
+  racingAltBand,
+  racingAltMouth,
+  racingAltOf,
+  racingV6Level,
   racingCheckpoint,
   racingGameFor,
   racingTrackOf,
@@ -558,10 +563,42 @@ function fakeHost(): Host {
   else fail(`schemes: the scheme log replays differently (server tick ${server.state.tick}, flagged ${!!server.flagged})`);
 }
 
+// ------------------------------------------------------------------------------------------------- racingRev 6: the lanes
+{
+  // The barrier's two faces as the view builds them (buildAltLane): within 2 px of the lines the car's side meets.
+  const pxPerLat = 97 / (2 * RACING_CAR_HALF);
+  let worst = 0;
+  let nodes = 0;
+  for (const level of LEVELS) {
+    const base = lvOf(level);
+    const lv = level === "normal" ? null : racingV6Level(base!, level);
+    for (const seed of SEEDS) {
+      const st = racingGameFor(6, lv).init(seed);
+      const path = racingPath(racingTrackOf(st));
+      const lanes = racingLanes(st.lv);
+      const plan = racingAltOf(st)!;
+      const { inner, outer } = racingAltBand(st);
+      const [a, b] = [plan.from + racingAltMouth(st), plan.to - racingAltMouth(st)];
+      const road = wallRibbon(path, a, b, plan.side, lanes.kerb);
+      const lane = wallRibbon(path, a, b, plan.side > 0 ? -1 : 1, -(lanes.kerb + RACING_V6_TRIAL.divider));
+      for (const [r, at] of [[road, lanes.kerb], [lane, inner]] as const)
+        for (let j = 0; j <= b - a; j++) {
+          const want = pointAt(path, (a + j) * RACING_SEG, plan.side * at);
+          const d = Math.hypot(r.pos[j * 9]! + r.origin[0] - want[0], r.pos[j * 9 + 2]! + r.origin[2] - want[2]);
+          worst = Math.max(worst, (d / LAT_M) * pxPerLat);
+          nodes++;
+        }
+      if (outer !== lanes.wall) fail(`lanes: ${plan.name} on ${level}: the lane's outer edge is not the tyre wall`);
+    }
+  }
+  if (nodes > 1000 && worst < 2) pass(`lanes: the barrier's faces stand on the sim's own edges at ${nodes.toLocaleString("en-GB")} nodes (worst ${worst.toFixed(3)} px)`);
+  else fail(`lanes: the barrier is ${worst.toFixed(2)} px off its edges (${nodes} nodes)`);
+}
+
 // ------------------------------------------------------------------------------------------------- 5. the switch and loading
 {
-  if (THREE_ENGINE_GAMES.length === 0) pass("switch: THREE_ENGINE_GAMES is empty (Apex draws in 2D unless a device turns its 3D on)");
-  else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}`);
+  if (THREE_ENGINE_GAMES.includes("racing")) pass("switch: Apex's 3D is on for everyone (THREE_ENGINE_GAMES, Joe, 24 Dec 2026)");
+  else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, without racing`);
   if ("racing" in THREE_VIEWS && /racing: \(\) => import\("@\/lib\/three\/games\/racing3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8"))) pass("loading: Apex's view (with three.js) is a dynamic import from gate.ts");
   else fail("loading: gate.ts does not load Apex's view with a dynamic import");
   const light = ["src/lib/three/games/racing3dLayout.ts", "src/lib/arcade/racing3dHud.renderer.ts", "src/lib/arcade/racingSteer.ts", "src/puzzles/racingSteerLayer.tsx", "src/puzzles/racing.tsx", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/GameMenu.tsx"];
@@ -569,10 +606,10 @@ function fakeHost(): Host {
   if (heavy.length) fail(`loading: ${heavy.join(", ")} import three.js`);
   else pass(`loading: the light modules (${light.length}) never import three.js`);
   const stage = readFileSync("src/puzzles/racing.tsx", "utf8");
-  if (/view3d=\{data\?\.racingRev === RACING_REV_5 \? "racing" : undefined\}/.test(stage)) pass("switch: the Apex stage asks for its 3D view on today's stamp (racingRev 5) only");
-  else fail("switch: the Apex stage's view3d is not gated on racingRev 5");
-  const revs = [1, 2, 3, 4, 5, 6].filter((rev) => racing3dSupports({ rev }));
-  if (revs.join() === "5") pass("switch: the view supports racingRev 5 only");
+  if (/view3d=\{data\?\.racingRev === RACING_REV_5 \|\| data\?\.racingRev === RACING_REV_6 \? "racing" : undefined\}/.test(stage)) pass("switch: the Apex stage asks for its 3D view on racingRev 5 and today's stamp (racingRev 6) only");
+  else fail("switch: the Apex stage's view3d is not gated on racingRev 5 and 6");
+  const revs = [1, 2, 3, 4, 5, 6, 7].filter((rev) => racing3dSupports({ rev }));
+  if (revs.join() === "5,6") pass("switch: the view supports racingRev 5 and 6 only");
   else fail(`switch: the view supports racingRev ${revs.join(", ")}`);
 }
 

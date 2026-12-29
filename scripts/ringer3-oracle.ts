@@ -14,7 +14,7 @@
 import { AR2_VMAX, AR2_VMIN, AR_BALLS, AR_FLY, AR_INPUT_ROLL, AR_MAX_ANGLE_DEN, AR_MAX_ANGLE_NUM, AR_ROLL, AR_RUN_TICKS, AR_SHOW, AR_WAIT, type ArState } from "../src/lib/arcade/alleyroll";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  ALLEYROLL_REV_COMEBACK, AR3_F_BANK, AR3_F_CALLED, AR3_RING_CX, AR3_RING_CY, AR3_RING_CUPS, AR3_RING_H, ar3Cups, arInitV3, stepV3,
+  ALLEYROLL_REV_COMEBACK, arBoardPoints, AR3_F_BANK, AR3_F_CALLED, AR3_RING_CX, AR3_RING_CY, AR3_RING_CUPS, AR3_RING_H, ar3Cups, arInitV3, stepV3,
   type Ar3Level, type Ar3State,
 } from "../src/lib/arcade/ringer3";
 import { encodeAlleyRollRun, replayAlleyRollRun, type AlleyRollResult } from "../src/lib/duel/alleyroll";
@@ -62,9 +62,9 @@ function trace(base: Ar3State, a: number, b: number, c: number, d: number): R3Sh
 const libraries = new Map<string, R3Shot[]>();
 
 /** The roll library on a seed's layout (cached per layout). */
-export function ringer3Library(seed: number, level: Ar3Level): R3Shot[] {
-  const init = arInitV3(seed, level);
-  const key = `${level}:${init.r3.pinX}:${init.r3.dead}`;
+export function ringer3Library(seed: number, level: Ar3Level, rev: number = ALLEYROLL_REV_COMEBACK): R3Shot[] {
+  const init = arInitV3(seed, level, rev);
+  const key = `${rev}:${level}:${init.r3.pinX}:${init.r3.dead}`;
   const hit = libraries.get(key);
   if (hit) return hit;
   const base = { ...init, r3: { ...init.r3, rings: [], pulse: 0 } } as Ar3State;
@@ -128,20 +128,20 @@ function calledRoll(s: Ar3State, lib: R3Shot[], ahead: number): { t0: number; sh
 
 /** The earliest bank shot into a pocket from state `s`. */
 function bankRoll(s: Ar3State, lib: R3Shot[], ahead: number): { t0: number; shot: R3Shot; state: Ar3State } | null {
-  const banks = lib.filter((sh) => sh.bank && sh.points === 100);
+  const banks = lib.filter((sh) => sh.bank && sh.points === arBoardPoints(s.rev, 100));
   for (let t0 = s.tick + R3_REACT; t0 <= s.tick + ahead && t0 < AR_RUN_TICKS - 200; t0++) {
     for (const shot of banks.slice(0, 40)) {
       const r = tryRoll(s, t0, shot);
-      if (r && r.points === 100 && r.f & AR3_F_BANK) return { t0, shot, state: r.state };
+      if (r && r.points === arBoardPoints(s.rev, 100) && r.f & AR3_F_BANK) return { t0, shot, state: r.state };
     }
   }
   return null;
 }
 
 /** The oracle's events for a seed and level (null when it can't find a flawless run). */
-export function ringer3OracleEvents(seed: number, level: Ar3Level): ArcadeInputEvent[] | null {
-  const lib = ringer3Library(seed, level);
-  let s: Ar3State = { ...arInitV3(seed, level) };
+export function ringer3OracleEvents(seed: number, level: Ar3Level, rev: number = ALLEYROLL_REV_COMEBACK): ArcadeInputEvent[] | null {
+  const lib = ringer3Library(seed, level, rev);
+  let s: Ar3State = { ...arInitV3(seed, level, rev) };
   const events: ArcadeInputEvent[] = [];
   let called = 0;
   let banks = 0;
@@ -176,11 +176,11 @@ export function ringer3OracleEvents(seed: number, level: Ar3Level): ArcadeInputE
   return events;
 }
 
-export function ringer3OracleRun(seed: number, level: Ar3Level): { events: ArcadeInputEvent[] | null; result: AlleyRollResult | null } {
-  const events = ringer3OracleEvents(seed, level);
+export function ringer3OracleRun(seed: number, level: Ar3Level, rev: number = ALLEYROLL_REV_COMEBACK): { events: ArcadeInputEvent[] | null; result: AlleyRollResult | null } {
+  const events = ringer3OracleEvents(seed, level, rev);
   if (!events) return { events, result: null };
   const raw = encodeAlleyRollRun({ seed, claimedScore: 200, events, endTick: 0, checkpoints: [] });
-  return { events, result: replayAlleyRollRun(seed, raw, ALLEYROLL_REV_COMEBACK, level) };
+  return { events, result: replayAlleyRollRun(seed, raw, rev, level) };
 }
 
 export type { ArState };

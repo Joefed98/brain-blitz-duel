@@ -26,7 +26,11 @@ import { insertPracticePlay } from "@/lib/data/practice.server";
 import {
   countPracticePlay,
   insertPracticePlayWithBreakdown,
+  readPlayOutcome,
+  storePracticePlayOnce,
+  type ChallengeRunFacts,
   type PracticeRecordOutcome,
+  type StoredPlay,
 } from "@/lib/data/practiceProgress.server";
 import { writeRoundRecords } from "@/lib/data/rooms.server";
 import { normaliseInputType } from "@/lib/inputType";
@@ -226,8 +230,18 @@ export function practicePlayRow(input: {
 }
 
 /**
+ * What became of the row: `stored`, `refused` (the database will never take it) or `unsaved` (it, or the answer about
+ * it, was lost: the same run sent again under its deal's key is stored once).
+ */
+export type PracticePlayReceipt = "stored" | "refused" | "unsaved";
+
+/** A row the database will never take, however often it is sent (bad data, a broken constraint). */
+const neverStored = (error: DbError) => /^2[23]/.test(String(error.code ?? ""));
+
+/**
  * Looks up the caller's device id and writes the row, both inside one
  * best-effort window, so a slow auth lookup can't hold up the graded answer.
+ * Never throws: the receipt says whether the play is kept (practice.functions.ts sends the run back if it isn't).
  */
 export async function recordPracticePlay(
   client: Db,
@@ -235,25 +249,52 @@ export async function recordPracticePlay(
   userId?: () => Promise<string | null>,
   inputType?: unknown,
   progress?: PracticeProgressInput,
-): Promise<void> {
+): Promise<PracticePlayReceipt> {
+  let receipt: PracticePlayReceipt = "unsaved";
+  let stored = false;
+  if (progress) {
+    const { onStored } = progress;
+    progress = {
+      ...progress,
+      onStored: (...said) => {
+        stored = true;
+        onStored?.(...said);
+      },
+    };
+  }
   await bestEffort("practice_plays", async () => {
-    const row = makeRow(await (userId ?? (() => callerUserId(client)))());
-    // Practice progress (wave 2 C1a): the row carries the server's breakdown and level, and is then counted towards
-    // its player's stars and bests (practice_record_play). A database without those columns gets the plain row below.
-    if (progress) {
-      const stored = await insertWithProgress(client, row, progress, normaliseInputType(inputType));
-      if (stored) return stored;
-    }
-    // How it was played (lib/inputType.ts): a database without the column (migration
-    // 20261031170000_result_input_type.sql, written but not applied) refuses it, so the row goes again without.
-    const typed = normaliseInputType(inputType);
-    if (!typed) return insertPracticePlay(client, row);
-    const first = await insertPracticePlay(client, { ...row, input_type: typed });
-    if (first?.error && /input_type/.test(String(first.error.message ?? "") + String(first.error.details ?? ""))) {
-      return insertPracticePlay(client, row);
-    }
-    return first;
+    const written = await writePracticePlay(client, makeRow, userId, inputType, progress);
+    // A count that failed after the row was stored is made again later: the play itself is safe.
+    if (stored || !written?.error) receipt = "stored";
+    else if (neverStored(written.error)) receipt = "refused";
+    return written;
   });
+  return stored ? "stored" : receipt;
+}
+
+async function writePracticePlay(
+  client: Db,
+  makeRow: (userId: string | null) => PracticePlayRow,
+  userId: (() => Promise<string | null>) | undefined,
+  inputType: unknown,
+  progress: PracticeProgressInput | undefined,
+): Promise<{ error?: DbError | null } | null | undefined> {
+  const row = makeRow(await (userId ?? (() => callerOrThrow(client)))());
+  // Practice progress (wave 2 C1a): the row carries the server's breakdown and level, and is then counted towards
+  // its player's stars and bests (practice_record_play). A database without those columns gets the plain row below.
+  if (progress) {
+    const stored = await insertWithProgress(client, row, progress, normaliseInputType(inputType));
+    if (stored) return stored;
+  }
+  // How it was played (lib/inputType.ts): a database without the column (migration
+  // 20261031170000_result_input_type.sql, written but not applied) refuses it, so the row goes again without.
+  const typed = normaliseInputType(inputType);
+  if (!typed) return insertPracticePlay(client, row);
+  const first = await insertPracticePlay(client, { ...row, input_type: typed });
+  if (first?.error && /input_type/.test(String(first.error.message ?? "") + String(first.error.details ?? ""))) {
+    return insertPracticePlay(client, row);
+  }
+  return first;
 }
 
 /** What a practice grade adds to its row: the breakdown its grading produced, its level, and who hears the count. */
@@ -267,6 +308,27 @@ export interface PracticeProgressInput {
    * play's id (practice challenges, wave 2 C1b, read its stored breakdown by it).
    */
   onCounted?: (outcome: PracticeRecordOutcome, userId: string, playId: number) => void;
+  /** Called as soon as the row is stored, before it is counted: a play that isn't counted yet is still a stored play. */
+  onStored?: (userId: string, playId: number, stored: Omit<StoredPlay, "playId">) => void;
+  /** Who timed the run (practice_plays.timing): the server's own receipt, or the phone alone (the offline queue). */
+  timing?: "server" | "phone";
+  /** What its challenges read that the row doesn't hold; null for a run whose challenges are never checked. */
+  run?: ChallengeRunFacts | null;
+  /** The deal's key (the SHA-256 of its sealed token): its run is stored once, however often it is sent. */
+  dealKey?: string | null;
+}
+
+/**
+ * Counts a stored play, asking once more when the call fails (it counts a play once, whatever is asked). A second
+ * answer of "counted already" is the first call's own work whose reply was lost: it carries no figures, so it is
+ * answered as not known yet and the player's progress is read again. A play still uncounted is counted by the next
+ * read of its player's progress (progress.server.ts countLeftOver).
+ */
+async function countOnce(client: Db, playId: number): Promise<{ data: PracticeRecordOutcome | null; error: DbError | null }> {
+  const first = await countPracticePlay(client, playId);
+  if (!first.error) return { data: first.data, error: null };
+  const again = await countPracticePlay(client, playId);
+  return { data: again.data?.reason === "not_found_or_counted" ? null : again.data, error: again.error };
 }
 
 /**
@@ -280,13 +342,34 @@ async function insertWithProgress(
   typed: string | null,
 ): Promise<{ error?: DbError | null } | null> {
   const full = { ...row, breakdown: progress.breakdown, level: progress.level };
+  // A player's run of a deal is one play: sent again (a lost reply, the offline queue), it answers the play stored the
+  // first time and what that play earned. A database without the function stores the row as it always did (below).
+  if (row.user_id && progress.dealKey) {
+    const once = await storePracticePlayOnce(client, progress.dealKey, {
+      ...full,
+      input_type: typed,
+      timing: progress.timing ?? null,
+      run: progress.run ?? null,
+    });
+    if (once.data) {
+      const { playId, ...stored } = once.data;
+      progress.onStored?.(row.user_id, playId, stored);
+      let counted = stored.repeat ? await countPracticePlay(client, playId) : await countOnce(client, playId);
+      // Counted already, by an earlier send or by one that arrived with this one: what it did then.
+      if (counted.data?.reason === "not_found_or_counted") counted = await readPlayOutcome(client, playId);
+      if (counted.data && progress.onCounted) progress.onCounted(counted.data, row.user_id, playId);
+      return { error: counted.error };
+    }
+    if (!once.missing) return { error: once.error };
+  }
   let inserted = await insertPracticePlayWithBreakdown(client, typed ? { ...full, input_type: typed } : full);
   const said = (e: DbError | null | undefined, word: string) =>
     !!e && new RegExp(word).test(String(e.message ?? "") + String(e.details ?? ""));
   if (typed && said(inserted.error, "input_type")) inserted = await insertPracticePlayWithBreakdown(client, full);
   if (said(inserted.error, "breakdown|level")) return null;
   if (inserted.error || inserted.data === null || !row.user_id) return { error: inserted.error };
-  const counted = await countPracticePlay(client, inserted.data);
+  progress.onStored?.(row.user_id, inserted.data, { repeat: false, challenges: null, grade: null });
+  const counted = await countOnce(client, inserted.data);
   if (counted.data && progress.onCounted) progress.onCounted(counted.data, row.user_id, inserted.data);
   return { error: counted.error };
 }
@@ -297,18 +380,36 @@ async function insertWithProgress(
  * Practice stays open to callers without a session: this never throws.
  */
 export async function callerUserId(client: Db): Promise<string | null> {
+  return (await readCaller(client)).userId;
+}
+
+/** The caller for a play that is kept: one who is signed in and can't be read is an error, never "nobody". */
+export async function callerOrThrow(client: Db): Promise<string | null> {
+  const caller = await readCaller(client);
+  if (caller.unread) throw new Error("the caller's sign-in couldn't be read");
+  return caller.userId;
+}
+
+/** callerUserId's lookup, telling a call with no sign-in from one whose sign-in couldn't be read. Never throws. */
+async function readCaller(client: Db): Promise<{ userId: string | null; unread: boolean }> {
+  const nobody = { userId: null, unread: false };
+  let signedIn = false;
   try {
     const { getRequest } = await import("@tanstack/react-start/server");
     const header = getRequest()?.headers?.get("authorization") ?? "";
-    if (!header.startsWith("Bearer ")) return null;
+    if (!header.startsWith("Bearer ")) return nobody;
     const token = header.slice("Bearer ".length);
-    if (token.split(".").length !== 3) return null;
+    if (token.split(".").length !== 3) return nobody;
+    signedIn = true;
     const { data, error } = await client.auth.getClaims(token);
-    if (error || !data?.claims?.sub) return null;
-    return String(data.claims.sub);
+    if (error || !data?.claims?.sub) {
+      if (error) console.warn(`[beta-record] caller id: ${error.message}`);
+      return { userId: null, unread: true };
+    }
+    return { userId: String(data.claims.sub), unread: false };
   } catch (err) {
     console.warn(`[beta-record] caller id: ${err instanceof Error ? err.message : String(err)}`);
-    return null;
+    return { userId: null, unread: signedIn };
   }
 }
 

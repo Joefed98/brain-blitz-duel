@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { gameFx } from "@/lib/fx/kit";
+import { curlStonesFor } from "@/lib/arcade/curling";
 import { CURL_SUMMARY_RING, curlingSummary, curlSummaryAt, paintCurlingSummary } from "@/lib/arcade/curlingSummary.renderer";
 
 /** The house's drawn size in device px (the canvas is shown at the column's width, up to 360 css px). */
@@ -77,7 +78,7 @@ export default function CurlingSummary({ puzzle, myAnswer }: RunSummaryProps) {
       <div className="grid w-full max-w-sm grid-cols-3 gap-2">
         <div data-summary-stat={label} className="flex flex-col items-center gap-0.5">
           <span className="text-2xl font-extrabold tabular-nums text-foreground">
-            <FxCountUp value={sum.counting} silent /> of {sum.thrown || 8}
+            <FxCountUp value={sum.counting} silent /> of {sum.thrown || curlStonesFor(sum.rev)}
           </span>
           <span className="text-sm font-semibold text-muted-foreground">{label}</span>
         </div>

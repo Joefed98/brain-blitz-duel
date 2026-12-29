@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Match each gate to a vehicle by symbol and outline. Show the number lined up to rivals. At the reveal, show the shortest joint sequence.
+**Agreed** · Match each gate to a vehicle by colour: the vehicle glows and its gate is striped in the same colour. No signs are drawn. Show the number lined up to rivals. At the reveal, show the shortest joint sequence.
 
 ## Controls
 

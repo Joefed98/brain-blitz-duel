@@ -16,6 +16,12 @@
  * Every function is shared (phone and server): the decoders and replays it uses are the graders'.
  */
 import { usesStandard } from "./standard/stamps";
+import { decodeFloodFronts, floodFrontsPlayed, usesFloodAgreed } from "./agreed/flood";
+import { looplineNumbersMet, usesLooplineAgreed } from "./agreed/loopline";
+import { vialRulesOf } from "./agreed/potions";
+import { replayVials } from "./agreed/vials";
+import { decodeTubeLog } from "./tubes";
+import { regionsFinished, usesRegionsAgreed } from "./agreed/regions";
 import { gridProgressText } from "./gridPuzzles";
 import { swapwordBlindSwaps } from "./standard/word";
 import { blockGeometry, decodePlacements, verifyPlacements } from "./blockParty";
@@ -25,6 +31,9 @@ import { decodeBulbs } from "./lightUp";
 import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { isJumbledGradient, JUMBLED_MOVABLE, jumbledInPlace, jumbledProgress, replayGradientAnswer } from "./jumbled";
 import { decodeSwapwordFor, replaySwapword, swapwordPlaced } from "./swapword";
+import { runSwapword, swapShare } from "./wordPlay/swapword";
+import { decodeSliderActions, replaySlider } from "./wordPlay/slider";
+import { usesWordPlay } from "./wordPlay/stamps";
 import { decodeSlideTokens, markedRowWord, replayWordSlide, slideSwapsOn, wordSlideSize, wsRows, WS_MARKED_ROWS, WS_SIZE } from "./wordSlide";
 import { PUZZLE_SCORE_REV, puzzleScoreRevOf } from "./puzzleScoreRev";
 import { FLOW_PAIRS, type BlockPlacement, type PuzzleData } from "./types";
@@ -120,7 +129,29 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
   switch (puzzle.type) {
     // The four grid puzzles born on the standard (1 Nov 2026): items on the solution, and those off it.
     case "fences":
+      // Loopline fencesRev 2 (docs/gameplay/games/fences.md): others see how many numbers are met only.
+      if (usesLooplineAgreed(puzzle)) {
+        const { met, of } = looplineNumbersMet(puzzle, answer);
+        return { text: `${met}/${of} numbers met`, cost: null };
+      }
+      return gridProgressText(puzzle, answer);
+    case "tubes": {
+      // Polypotions tubesRev 4 (docs/gameplay/games/tubes.md): others see corked flasks only.
+      const rules = vialRulesOf(puzzle);
+      if (!rules) return null;
+      const { sorted } = replayVials(puzzle.tubes, rules, decodeTubeLog(answer, puzzle.tubes.length), puzzle.pourLimit ?? null);
+      return { text: `${sorted}/${new Set(puzzle.tubes.flat()).size} flasks corked`, cost: null };
+    }
+    case "flood": {
+      // Colour Flood floodRev 4 (docs/gameplay/games/flood.md): others see the share covered.
+      if (!usesFloodAgreed(puzzle)) return null;
+      const r = floodFrontsPlayed(puzzle, decodeFloodFronts(answer));
+      return { text: `${r.held}/${r.playable} squares covered`, cost: null };
+    }
     case "fillomino":
+      // Regions fillominoRev 4 (docs/gameplay/games/fillomino.md): others see finished regions only.
+      if (usesRegionsAgreed(puzzle) && puzzle.type === "fillomino") return { text: plural(regionsFinished(puzzle, answer), "region"), cost: null };
+      return gridProgressText(puzzle, answer);
     case "bridges":
     case "kakuro":
       return gridProgressText(puzzle, answer);
@@ -138,12 +169,12 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
       const height = shikakuHeightOf(puzzle);
       const accepted = acceptedRects(decodeShikaku(answer, puzzle.size, height), puzzle.clues, puzzle.size);
       const { right, wrong } = shikakuAreas(puzzle.solution, accepted);
-      return { text: `${right}/${puzzle.size * height} cells right`, cost: wrong > 0 ? `${plural(wrong, "cell")} in other rectangles` : null };
+      return { text: `${right}/${puzzle.size * height} squares right`, cost: wrong > 0 ? `${plural(wrong, "square")} in other rectangles` : null };
     }
     case "lightup": {
       if (!puzzle.solution?.length) return null;
       const { right, other } = lightUpBulbCounts(puzzle.solution, decodeBulbs(answer, puzzle));
-      return { text: `${right}/${puzzle.solution.length} bulbs right`, cost: other > 0 ? `${plural(other, "other bulb")}` : null };
+      return { text: `${right}/${puzzle.solution.length} lamps right`, cost: other > 0 ? `${plural(other, "other lamp")}` : null };
     }
     case "blockparty": {
       if (!puzzle.solution?.length) return null;
@@ -173,6 +204,11 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
     case "swapword": {
       const solution = puzzle.solution ?? "";
       if (!solution) return null;
+      if (usesWordPlay(puzzle, "swapword")) {
+        // swapwordRev 9: the letters its credit counts (put home less moved out); rivals see solved words (the game's `achieved`).
+        const { toPlace } = swapwordCounts(puzzle.start, puzzle.start, solution);
+        return { text: `${Math.round(swapShare(puzzle.start, runSwapword(puzzle, answer).board, solution) * toPlace)}/${toPlace} letters home`, cost: null };
+      }
       const run = replaySwapword(puzzle.start, decodeSwapwordFor(puzzle, answer), puzzle.maxSwaps, solution);
       const { toPlace, placed, displaced } = swapwordCounts(puzzle.start, run.board, solution);
       // The scoring standard (swapwordRev 7, standard/word.ts): blind swaps count against the tiles placed too.
@@ -187,7 +223,7 @@ export function solutionProgress(puzzle: PuzzleData, answer: string, extra?: Rec
       // wordSlideRev 7 (D1, level deals): the stored size; Normal's 5 otherwise.
       const size = wordSlideSize(puzzle);
       const rowCount = wsRows(size).length;
-      const end = replayWordSlide(puzzle.grid, decodeSlideTokens(answer, size), { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }).grid;
+      const end = usesWordPlay(puzzle) ? replaySlider(puzzle, decodeSliderActions(answer, size)).grid : replayWordSlide(puzzle.grid, decodeSlideTokens(answer, size), { swaps: slideSwapsOn(puzzle), ...(size !== WS_SIZE ? { size } : {}) }).grid;
       const made = wordSlideMadeRows(puzzle.grid, end, validRows as number[], size);
       // wordSlideRev 5 (wordNov7.ts): the credit is the slides closer to the words, or the rows made into other real
       // words, whichever counts more.

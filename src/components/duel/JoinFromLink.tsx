@@ -17,8 +17,7 @@ import { LoadFailed } from "@/components/app/LoadFailed";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { useTermsFirst } from "@/components/beta/useTermsFirst";
 
-import { Dots, WaitingLine } from "./Dots";
-import { Button, Input, SkeletonPage } from "@/design/components";
+import { Button, Input, LoadingMark, SkeletonPage } from "@/design/components";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { NameSuggestions, reasonFrom, suggestionsFrom } from "@/components/account/AccountParts";
 import { useAccountName } from "@/lib/account/accountApi";
@@ -175,6 +174,17 @@ export function JoinFromLink({
     );
   }
 
+  // The host locked the room, or removed someone (26 Dec 2026): only players with a seat come in.
+  if (preview.locked)
+    return shell(
+      <>
+        <p className="rs-code">{roomCode}</p>
+        <h1 className="jz-text-title font-extrabold">This room is locked</h1>
+        <p className="text-sm text-muted-foreground">Ask the host to open it, then reopen the link.</p>
+        {home}
+      </>,
+    );
+
   const full = preview.playerCount >= preview.maxPlayers;
   return shell(
     <form
@@ -227,7 +237,7 @@ export function JoinFromLink({
         {busy ? (
           <>
             <span>Joining</span>
-            <Dots className="bg-primary-foreground" />
+            <LoadingMark />
           </>
         ) : full ? (
           "Room’s full"

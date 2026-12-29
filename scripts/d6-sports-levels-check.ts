@@ -51,6 +51,7 @@ import { replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { encodeSportsRun } from "../src/lib/arcade/sportsKit";
 import { playCourseV3, WITNESS_FILE, type WitnessFile } from "./minigolf-holes-bank";
 import { freekickGameFor, freekickStdParts, FK_LEVEL_SETTINGS, FK_LEVEL_SETTINGS_V7, FK_V7_FULL, FREEKICK_REV_6, FREEKICK_REV_7 } from "../src/lib/arcade/freekick";
+import { FK10_LEVEL_SETTINGS } from "../src/lib/arcade/freekickV8";
 import { FREEKICK_DEAL_V7 } from "../src/lib/duel/freekickDealV7.server";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
@@ -125,7 +126,9 @@ console.log("1. Home Run homerunRev 6: pitch speed");
 /* ---------------------------------------------------------------- Apex */
 console.log("2. Apex racingRev 5 (Normal's scoring stamp) and its levels: road width");
 {
-  check(RACING_REV_DEALT === RACING_REV_5 && RACING_V5_CLEAN_FULL === 4 && RACING_V5_PACE.map((p) => p.full).join(",") === "2115,2275,1890" && RACING_V5_PACE.every((p, c) => p.full - p.zero === RACING_V4_PACE[c]!.full - RACING_V4_PACE[c]!.zero), "apex: rooms deal racingRev 5, pace full at 2,115 / 2,275 / 1,890 (rev 4's spread), clean sectors full at 4");
+  // 22 Dec 2026 (the agreed gameplay decisions): rooms deal racingRev 6 (racing-v6-check), so this part pins racingRev 5.
+  const wasAgreed = setDealPin("racingPreAgreed", true);
+  check(RACING_REV_DEALT === 6 && dealAt("racing", "normal", 0).racingRev === RACING_REV_5 && RACING_V5_CLEAN_FULL === 4 && RACING_V5_PACE.map((p) => p.full).join(",") === "2115,2275,1890" && RACING_V5_PACE.every((p, c) => p.full - p.zero === RACING_V4_PACE[c]!.full - RACING_V4_PACE[c]!.zero), "apex: racingPreAgreed deals racingRev 5 (rooms deal racingRev 6 since 22 Dec 2026), pace full at 2,115 / 2,275 / 1,890 (rev 4's spread), clean sectors full at 4");
   for (let n = 0; n < 4; n++) {
     const p = dealAt("racing", "normal", n);
     check(p.racingRev === RACING_REV_5 && !("racingLevel" in p) && !("level" in p) && RACING_DEAL_V4.includes(p.seed), `apex normal ${n}: racingRev 5 on rev 4's proved deal, no level`);
@@ -166,6 +169,7 @@ console.log("2. Apex racingRev 5 (Normal's scoring stamp) and its levels: road w
   } finally {
     pinPreD6Levels(wasL);
   }
+  setDealPin("racingPreAgreed", wasAgreed);
   // Each level's deal: the oracle takes every seed to 200 through the server replay (the builder's --check).
   for (const l of LEVELS) {
     const r = Bun.spawnSync(["bun", "scripts/racing-deal.ts", "--rev=5", `--level=${l}`, "--check"], { stdout: "pipe", stderr: "pipe" });
@@ -179,9 +183,10 @@ console.log("3. Top Bins freekickRev 7's levels: the players in the wall");
 {
   const walls: Record<L, readonly number[]> = { easy: [2, 2], hard: [5, 5], expert: [7, 7] };
   for (const l of LEVELS) {
-    const own = { ...FK_LEVEL_SETTINGS_V7[l], targetsFull: FK_V7_FULL[l].targets, skillFull: FK_V7_FULL[l].skill } as unknown as Record<string, unknown>;
+    // The agreed gameplay (22 Dec 2026): the registry mirrors the stamp rooms deal, freekickRev 9.
+    const own = { ...FK10_LEVEL_SETTINGS[l], wall: [FK10_LEVEL_SETTINGS[l].wall, FK10_LEVEL_SETTINGS[l].wall] } as unknown as Record<string, unknown>;
     const mirror = reg.freekick!.levels[l]!.settings;
-    check(Object.keys(mirror).length === Object.keys(own).length && Object.keys(mirror).every((k) => JSON.stringify(mirror[k]) === JSON.stringify(own[k])), `topbins ${l}: the registry mirrors FK_LEVEL_SETTINGS_V7 and FK_V7_FULL`);
+    check(Object.keys(mirror).length === Object.keys(own).length && Object.keys(mirror).every((k) => JSON.stringify(mirror[k]) === JSON.stringify(own[k])), `topbins ${l}: the registry mirrors FK10_LEVEL_SETTINGS`);
     check(JSON.stringify(FK_LEVEL_SETTINGS_V7[l].wall) === JSON.stringify(walls[l]), `topbins ${l}: ${walls[l][0]} in the wall`);
     for (let n = 0; n < 4; n++) {
       const p = dealAt("freekick", l, n);

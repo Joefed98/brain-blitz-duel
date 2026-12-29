@@ -14,6 +14,7 @@ import {
   nearestTarget,
   nextTarget,
   pressAt,
+  stageButton,
   type Point,
 } from "@/lib/gameFrame/boardKeys";
 
@@ -191,10 +192,7 @@ export function BoardKeys({ type, enabled }: { type: PuzzleType; enabled: boolea
     // The cursor.
     const button = spec.buttons?.[key];
     if (button) {
-      if (kind === "down" && !event.repeat) {
-        const el = stage.querySelector<HTMLElement>(button);
-        if (el && !(el as HTMLButtonElement).disabled) el.click();
-      }
+      if (kind === "down" && !event.repeat) stageButton(stage, button)?.click();
       return true;
     }
     if (dir) {

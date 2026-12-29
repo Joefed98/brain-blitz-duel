@@ -48,7 +48,8 @@ import {
   type RallyState,
 } from "@/lib/arcade/rally";
 import { RALLY_FAR_WALL_H, RALLY_RAIL_H, rallyCourtCam, rallyCourtMatrices } from "@/lib/arcade/rallyCourt";
-import { RC_BALL, RC_BUMPER, RC_EDGE, RC_FLOOR_FAR, RC_FLOOR_NEAR, RC_GOLD, RC_PAD, RC_PADDLE, drawRallyCourtOverlay, rallyCourtEnd } from "@/lib/arcade/rallyCourt.renderer";
+import { RC_BUMPER, RC_EDGE, RC_FLOOR_FAR, RC_FLOOR_NEAR, RC_GOLD, RC_PAD, RC_PADDLE, drawRallyCourtOverlay, rallyCourtEnd, rallyFinishPanels, rallyMainBall } from "@/lib/arcade/rallyCourt.renderer";
+import { rallyAttackLit } from "@/lib/arcade/rallyAttack";
 import { retroBall } from "@/lib/arcade/retro.renderer";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { createHost, type ThreeHost } from "../host";
@@ -61,7 +62,7 @@ const BG = "#050C1C"; // design-lint-ignore: 3D game art
 export const RALLY3D_PADDLE_R = RALLY_PADDLE_H / 2;
 
 /** The court floor painted top-down, far wall at the top: the gallery's blue, scan lines, the two service lines. */
-function floorTexture(W: number, yF: number, yN: number): CanvasTexture | null {
+function floorTexture(W: number, yF: number, yN: number, corners: boolean): CanvasTexture | null {
   if (typeof document === "undefined") return null;
   const k = 2;
   const c = document.createElement("canvas");
@@ -86,7 +87,7 @@ function floorTexture(W: number, yF: number, yN: number): CanvasTexture | null {
   // The corner pads: the sim's boxes, striped, cyan-edged.
   const corner = rallyV16Corner(W);
   const ch = (corner.y - yF) * k;
-  for (const x0 of [0, (W - corner.w) * k]) {
+  for (const x0 of corners ? [0, (W - corner.w) * k] : []) {
     ctx.save();
     ctx.beginPath();
     ctx.rect(x0, 0, corner.w * k, ch);
@@ -153,6 +154,7 @@ class RallyView implements ThreeView<RallyState> {
   private readonly disposeLights: () => void;
   private readonly owned: { dispose(): void }[] = [];
   private readonly pads: Mesh[] = [];
+  private readonly finishes: Mesh[] = [];
   private readonly targets: Mesh[] = [];
   private readonly bumpers: Mesh[] = [];
   private readonly golds: Sprite[] = [];
@@ -180,7 +182,7 @@ class RallyView implements ThreeView<RallyState> {
     const own = <T extends { dispose(): void }>(x: T): T => (this.owned.push(x), x);
 
     // The floor.
-    const tex = floorTexture(W, yF, yN);
+    const tex = floorTexture(W, yF, yN, !state.atk);
     if (tex) own(tex);
     const floor = new Mesh(own(new PlaneGeometry(W, L)), own(new MeshStandardMaterial({ map: tex, color: new Color("#FFFFFF"), roughness: 0.55, metalness: 0.05, emissive: new Color("#0A2244"), emissiveIntensity: 0.5 })));
     floor.rotation.x = -Math.PI / 2;
@@ -191,7 +193,7 @@ class RallyView implements ThreeView<RallyState> {
     // corner washes the court round it (light only: it draws no shape of its own).
     const corner = rallyV16Corner(W);
     const cg = own(new PlaneGeometry(corner.w, corner.y - yF));
-    for (const side of [0, 1]) {
+    for (const side of state.atk ? [] : [0, 1]) {
       const m = new Mesh(cg, own(new MeshBasicMaterial({ color: new Color("#BFF6FF"), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false })));
       m.rotation.x = -Math.PI / 2;
       m.position.set(side ? W - corner.w / 2 : corner.w / 2, 0.3, (yF + corner.y) / 2);
@@ -243,6 +245,13 @@ class RallyView implements ThreeView<RallyState> {
       p.position.set(0, 8 + (RALLY_FAR_WALL_H - 18) / 2, yF + 1.5);
       scene.add(p);
       this.pads.push(p);
+    }
+    // rallyRev 17's finish panels on the far wall (the sim's widths, moved each frame to their places).
+    for (const f of rallyFinishPanels(state)) {
+      const m = new Mesh(own(new BoxGeometry(f.w, RALLY_FAR_WALL_H - 8, 3)), own(glowMat(f.colour, 1.1)));
+      m.position.set(0, RALLY_FAR_WALL_H / 2, yF + 1.5);
+      scene.add(m);
+      this.finishes.push(m);
     }
     // The gold targets lying on the court (the sim's radius), three rings.
     const ringOuter = own(new CircleGeometry(RALLY_V10_BONUS_R, 40));
@@ -297,7 +306,7 @@ class RallyView implements ThreeView<RallyState> {
       if (map) own(map);
       return own(new SpriteMaterial({ map, color: new Color("#FFFFFF"), toneMapped: false }));
     };
-    const orange = sprite(RC_BALL, "#FFE2C0");
+    const orange = sprite(rallyMainBall(state).colour, rallyMainBall(state).core);
     const goldBall = sprite(RC_GOLD, "#FFF6C8");
     this.ball = new Sprite(orange);
     this.ball.scale.set(2 * RALLY_V16_BALL_R, 2 * RALLY_V16_BALL_R, 1);
@@ -335,6 +344,13 @@ class RallyView implements ThreeView<RallyState> {
       const spot = live[i];
       p.visible = spot !== undefined;
       if (spot !== undefined) p.position.x = rallyTargetLeft(s.spots ?? [], spot) + RALLY_TARGET_W / 2;
+    });
+    const chance = !!s.atk && rallyAttackLit(s);
+    rallyFinishPanels(s).forEach((f, i) => {
+      const m = this.finishes[i]!;
+      m.position.x = f.left + f.w / 2;
+      (m.material as MeshStandardMaterial).emissiveIntensity = chance ? 1.1 : 0.12;
+      (m.material as MeshStandardMaterial).color.set(chance ? f.colour : NAVY);
     });
     (s.bonus ?? []).forEach((t, n) => {
       const m = this.targets[n];

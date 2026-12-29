@@ -21,10 +21,12 @@ const g = globalThis as Record<string, unknown>;
 for (const key of [
   "window", "document", "navigator", "Node", "Element", "HTMLElement", "HTMLIFrameElement", "SVGElement",
   "Text", "Event", "CustomEvent", "MouseEvent", "PointerEvent", "KeyboardEvent", "FocusEvent", "getComputedStyle",
-  "MutationObserver", "ResizeObserver",
+  "MutationObserver", "ResizeObserver", "requestAnimationFrame", "cancelAnimationFrame", // the last two added 25 Dec 2026: Labyrinth's drawn garden animates
 ]) {
   if (g[key] === undefined) g[key] = key === "window" ? win : (win as unknown as Record<string, unknown>)[key];
 }
+// The maze's board draws on animation frames: the stand-in browser's own.
+g["requestAnimationFrame"] ??= win.requestAnimationFrame.bind(win); g["cancelAnimationFrame"] ??= win.cancelAnimationFrame.bind(win);
 // Bun has its own Event and CustomEvent, which happy-dom's window refuses to dispatch: use its own.
 g["Event"] = (win as unknown as Record<string, unknown>)["Event"];
 g["CustomEvent"] = (win as unknown as Record<string, unknown>)["CustomEvent"];

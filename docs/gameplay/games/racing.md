@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
-| `racing` | Arcade · Sports | `puzzleScoreRev=3` `racingRev=5` `speedPar=1` |
+| `racing` | Arcade · Sports | `puzzleScoreRev=3` `racingRev=6` `speedPar=1` |
 
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
@@ -40,7 +40,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Scoring
 
-**Agreed** · **Result.** First over the line. Progress 0–149 before finishing, 150 plus up to 50 on time. Sector times for feedback. Photo finishes. Add solid-looking non-contact rivals when supported. Later test gentle contact and anti-ram safeguards in 1v1.
+**Agreed** · **Result.** First over the line. Progress 0–149 before finishing, 150 plus up to 50 on time. A ring of four arcs shows the lap; no sector times are drawn. Photo finishes. Add solid-looking non-contact rivals when supported. Later test gentle contact and anti-ram safeguards in 1v1.
 
 ## At time or failure
 

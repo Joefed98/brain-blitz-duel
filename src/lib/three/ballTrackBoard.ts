@@ -238,7 +238,7 @@ export interface BtBoardPose {
   changed: boolean[];
   flipped: boolean[];
   /** Every marble: where it is, its colour, its radius (px) and its roll (radians); hidden marbles are left out. */
-  marbles: { at: Pt; colour: number; r: number; spin: number }[];
+  marbles: { at: Pt; colour: number; r: number; spin: number; /** Its place in the order (1 first), while it waits in the queue. */ order?: number }[];
   /** Cups lit (the win). */
   cupsLit: boolean;
   /** The finish dims the board (the loss). */
@@ -272,7 +272,7 @@ export function btPose(
   const flipped = board.s.map(() => false);
   const marbles: BtBoardPose["marbles"] = [];
   const queueAt = (from: number) => {
-    for (let k = from; k < n; k++) marbles.push({ at: l.queue[k - from]!, colour: colours[k]!, r: l.queueR, spin: 0 });
+    for (let k = from; k < n; k++) marbles.push({ at: l.queue[k - from]!, colour: colours[k]!, r: l.queueR, spin: 0, order: k + 1 });
   };
   if (!opts.clock) {
     queueAt(0);

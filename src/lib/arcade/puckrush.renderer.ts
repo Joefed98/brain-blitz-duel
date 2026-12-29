@@ -9,14 +9,16 @@
  * the words and the finish), drawn over either.
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
+import { deviceLayer } from "./cache.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 import {
   prMouth, PR_HL, PR_HW, PR_RUN_TICKS, PR_KY, PR_LEVELS, PR_LIVE, PR_OUT_GOAL, PR_OUT_MISS, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U,
-  prBarX, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
+  PR_SERVE_TICKS, PUCKRUSH_REV_STICK, prBarX, prCanShoot, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
 } from "./puckrush";
-import { prAt, prAtSim, prCamera, prRing, prScaleAt, prTableAt } from "./puckrushView";
+import { prAt, prAtSim, prBarClock, prCamera, prPuckLift, prRing, prScaleAt, prTableAt, PR_STICK_AHEAD } from "./puckrushView";
+import { drawPuckLook, plSignedLook } from "./puckrushLook.renderer";
 import type { CameraMatrices } from "@/lib/three/projection";
 import type { PrSummary } from "./puckrushSummary";
 
@@ -63,7 +65,8 @@ export function withPrRevealCamera<T>(draw: () => T): T {
     revealCam = was;
   }
 }
-const viewCam = (W: number, H: number) => prCamera(W, H, revealCam);
+const viewCam = (W: number, H: number, rev: number) => prCamera(W, H, revealCam ? "reveal" : rev >= PUCKRUSH_REV_STICK ? "stick" : "play");
+export { prBarClock, prPuckLift };
 
 /** The live stage's view (display only), so the 3D view's overlay shows the same drag as the 2D renderer. */
 let liveView: PrView | null = null;
@@ -156,7 +159,7 @@ export function drawArena(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s:
 
 function drawTable(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState, W: number, H: number): void {
   const { hw, hl, rail, railH } = PR_TABLE;
-  const level = PR_LEVELS[prLevelAt(s)];
+  const level = prDealOf(s).rules;
   const glow = railColour(s);
   // The body under the rails and its apron glow on the floor.
   const body = [prAt(cam, -hw - rail, -hl - rail, railH), prAt(cam, hw + rail, -hl - rail, railH), prAt(cam, hw + rail, hl + rail, railH), prAt(cam, -hw - rail, hl + rail, railH)];
@@ -265,9 +268,9 @@ function drawTable(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrStat
   ctx.restore();
 }
 
-function cylinder(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tx: number, ty: number, r: number, h: number, side: string, top: string, rim?: string): void {
-  const bottom = prRing(cam, tx, ty, r, 0, 32);
-  const lid = prRing(cam, tx, ty, r, h, 32);
+function cylinder(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tx: number, ty: number, r: number, h: number, side: string, top: string, rim?: string, lift = 0): void {
+  const bottom = prRing(cam, tx, ty, r, lift, 32);
+  const lid = prRing(cam, tx, ty, r, h + lift, 32);
   // The side: the band between the two ellipses' outermost points (an upright cylinder seen from above and behind).
   ctx.fillStyle = side;
   poly(ctx, bottom);
@@ -302,6 +305,8 @@ function shadow(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tx: number, 
 
 /** The mallet's place (display only): resting near you, drawn back behind the puck while aiming, following through. */
 export function prMalletAt(s: PrState, view: PrView | null): { tx: number; ty: number } {
+  // puckRev 3: the stick is the sim's own.
+  if (s.rev >= PUCKRUSH_REV_STICK) return { tx: tu(s.mx ?? 0), ty: tu(s.my ?? 0) };
   // At rest: straight below the puck (the mockup's start), on your end's arc.
   // (kept within ±0.2 of the centre line: the near end is so close to the camera that wider sits off a 375 px screen)
   const rest = { tx: Math.max(-0.2, Math.min(0.2, tu(s.x))), ty: Math.min(-1.28, tu(s.y) - 0.42) };
@@ -330,7 +335,7 @@ function drawPieces(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrSta
     cylinder(ctx, cam, tu(px), tu(py), tu(PR_PILLAR_R), 0.14, "#2A3550", "#5D6B8C", CYAN);
   }
   if (level.bar) {
-    const t = s.phase === PR_LIVE || s.phase === PR_READY ? s.tick - s.readyTick : 0;
+    const t = prBarClock(s);
     const bx = tu(prBarX(deal, t));
     const by = tu(level.bar.y);
     const hw = tu(level.bar.half);
@@ -365,19 +370,34 @@ function drawPieces(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrSta
   ctx.arc(eye.x, eye.y, Math.max(2, prScaleAt(cam, kx, ky) * 0.025), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  // puckRev 3: whichever of the stick and the puck is further up the table is drawn first.
+  if (s.rev >= PUCKRUSH_REV_STICK && s.my! > s.y) {
+    drawMallet(ctx, cam, s, view);
+    drawPuck(ctx, cam, s);
+  } else {
+    drawPuck(ctx, cam, s);
+    drawMallet(ctx, cam, s, view);
+  }
+}
+
+function drawPuck(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState): void {
   // The puck: red rubber with a chrome rim and a white ring.
+  const lift = prPuckLift(s);
   if (!(s.phase === PR_SERVE && s.tick - s.phaseTick < 2)) {
     const px = tu(s.x);
     const py = tu(s.y);
     const pr = tu(PR_PR);
     shadow(ctx, cam, px, py, pr);
-    cylinder(ctx, cam, px, py, pr, PR_TABLE.puckH, "#B8BEC8", "#E2475A", "#F1F3F7");
+    cylinder(ctx, cam, px, py, pr, PR_TABLE.puckH, "#B8BEC8", "#E2475A", "#F1F3F7", lift);
     ctx.strokeStyle = "rgba(255,255,255,0.85)";
     ctx.lineWidth = 1.5;
-    poly(ctx, prRing(cam, px, py, pr * 0.55, PR_TABLE.puckH, 24));
+    poly(ctx, prRing(cam, px, py, pr * 0.55, PR_TABLE.puckH + lift, 24));
     ctx.stroke();
   }
-  // Your gold mallet (display only; it never collides).
+}
+
+/** Your gold mallet (display only and never colliding before puckRev 3; there it is the sim's solid stick, drawn at its radius). */
+function drawMallet(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState, view: PrView | null): void {
   const m = prMalletAt(s, view);
   const mr = PR_TABLE.malletR;
   shadow(ctx, cam, m.tx, m.ty, mr);
@@ -398,9 +418,15 @@ function drawPieces(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrSta
 
 /** The world in 2D: the fallback renderer's whole picture under the overlay. */
 export function drawPuckRushWorld(ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize, view: PrView | null): void {
-  const cam = viewCam(size.width, size.height);
-  drawArena(ctx, cam, s, size.width, size.height);
-  drawTable(ctx, cam, s, size.width, size.height);
+  const cam = viewCam(size.width, size.height, s.rev);
+  // The hall and the table only change with a goal, the finish or a level's own marks: one kept picture until then (the
+  // frame rate pass, 24 Dec 2026: 524 air holes and two blurred glows a frame).
+  const level = prDealOf(s).rules;
+  const shown = revealCam ? "reveal" : s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play";
+  deviceLayer(ctx, `puckrush:${shown}:${size.width}x${size.height}:${s.ended}:${railColour(s)}:${level.reach}:${prMouth(level)}`, (c) => {
+    drawArena(c, cam, s, size.width, size.height);
+    drawTable(c, cam, s, size.width, size.height);
+  });
   drawPieces(ctx, cam, s, view);
   if (s.ended === 2) {
     ctx.fillStyle = "rgba(6,4,12,0.25)";
@@ -497,7 +523,7 @@ function drawAim(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState,
 
 /** The keeper's reach (cyan ring along its track) and the open lip of the goal (gold) the keeper can't cover now. */
 function drawReach(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState): void {
-  const level = PR_LEVELS[prLevelAt(s)];
+  const level = prDealOf(s).rules;
   const reach = tu(level.reach);
   const kr = tu(level.keeperR) + tu(PR_PR);
   const ky = tu(PR_KY);
@@ -539,6 +565,26 @@ function drawReach(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrStat
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/** puckRev 2: a rebound has just become playable: a ring on the puck (its own radius) and the word, plainly. */
+function drawPlayable(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState): void {
+  if ((s.openTick ?? -1) < 0 || !s.shots || !prCanShoot(s)) return;
+  // A fresh serve is not a rebound: only a puck still coming back, or one that has stopped in your half.
+  if (s.phase !== PR_LIVE && s.phaseTick === s.readyTick) return;
+  if (s.rev >= PUCKRUSH_REV_STICK && s.openTick === s.readyTick) return;
+  const age = s.tick - s.openTick!;
+  const pts = prRing(cam, tu(s.x), tu(s.y), tu(PR_PR), PR_TABLE.puckH, 32);
+  ctx.save();
+  ctx.strokeStyle = age < 8 ? "#FFFFFF" : GREEN;
+  ctx.lineWidth = 3;
+  poly(ctx, pts);
+  ctx.stroke();
+  ctx.restore();
+  if (age < 45) {
+    const p = prAtSim(cam, s.x, s.y, PR_TABLE.puckH);
+    juice(ctx, "Shoot", p.x, p.y - 30, GREEN, 18);
+  }
 }
 
 function drawTrail(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: PrState, view: PrView): void {
@@ -602,7 +648,7 @@ const PR_FOOT_FADE = 26;
 export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize, view: PrView | null): void {
   const W = size.width;
   const H = size.height;
-  const cam = viewCam(W, H);
+  const cam = viewCam(W, H, s.rev);
   // The play screen only (a live view): the world's foot fades into the arena floor the scene paints below it
   // (prArenaScene), so the world meets the hint row and the home bar with no seam. Display only.
   if (view) {
@@ -617,8 +663,24 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
     drawTrail(ctx, cam, s, view);
     if (s.phase === PR_READY || s.phase === PR_LIVE) drawAim(ctx, cam, s, view);
   }
+  drawPlayable(ctx, cam, s);
+  // puckRev 3's start, until the first strike: where the thumb goes, plainly.
+  if (view && s.rev >= PUCKRUSH_REV_STICK && !s.hits && !s.ended) {
+    const m = prAtSim(cam, s.mx ?? 0, s.my ?? 0);
+    ctx.save();
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 6]);
+    ctx.beginPath();
+    ctx.arc(m.x, prAt(cam, 0, tu(s.my ?? 0) - PR_STICK_AHEAD).y, 26, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    const level = PR_LEVELS[prLevelAt(s)];
+    const below = prAt(cam, 0, tu(PR_KY) - tu(level.keeperR) - tu(PR_PR) - 0.06);
+    juice(ctx, "Keeper reach", below.x, below.y, CYAN, 13);
+  }
   // The start: a ghost thumb and the touch ring in the lit zone below the puck, before the first shot.
-  if (!s.shots && s.phase === PR_READY && !view?.drag) {
+  if (s.rev < PUCKRUSH_REV_STICK && !s.shots && s.phase === PR_READY && !view?.drag) {
     const p = prAtSim(cam, s.x, s.y);
     // The touch ring beside the mallet resting under the puck, on the side with more room, clear of it.
     const m = prMalletAt(s, null);
@@ -679,7 +741,7 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
       H,
       ms,
       won
-        ? { headline: `${s.goals} goals, ${s.beats} beat the keeper`, line: `Target reached with ${Math.max(0, Math.floor((PR_RUN_TICKS - s.endTick) / 60))} s to spare`, accent: GOLD }
+        ? { headline: s.rev >= 2 ? `${s.goals} goals from ${s.shots} shots` : `${s.goals} goals, ${s.beats} beat the keeper`, line: `Target reached with ${Math.max(0, Math.floor((PR_RUN_TICKS - s.endTick) / 60))} s to spare`, accent: GOLD }
         : { headline: `Time up: ${s.goals} of ${target}`, line: `The keeper saved ${s.saves} of ${s.shots} shots`, accent: RED },
       { still: reducedMotion(), cy: H * 0.6, dim: 0 },
     );
@@ -699,12 +761,14 @@ export const PUCKRUSH_FX: ArcadeFxSpec<PrState> = {
     { kind: "final", count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TARGET!" },
   ],
   // A save is the miss: the shared miss puff where the keeper stopped the puck (the spec's 390 × 730 camera).
-  misses: [{ count: (s) => s.saves, at: (s) => prAtSim(prCamera(390, 730), s.x, s.y, PR_TABLE.puckH) }],
+  misses: [{ count: (s) => s.saves, at: (s) => prAtSim(prCamera(390, 730, s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play"), s.x, s.y, PR_TABLE.puckH) }],
 };
 
 /** The whole picture in 2D (the fallback), with the success layer. */
 export function drawPuckRush(ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize, view: PrView | null): void {
   if (view) view.size = { width: size.width, height: size.height };
+  // Today's stamp wears the signed look (December 2026); older ones keep this table, its rings, pills and words.
+  if (plSignedLook(s)) return drawPuckLook(ctx, s, size, view, revealCam);
   arcadeFx(ctx, PUCKRUSH_FX, s, () => {
     drawPuckRushWorld(ctx, s, size, view);
     drawPuckRushOverlay(ctx, s, size, view);
@@ -715,14 +779,14 @@ export function drawPuckRush(ctx: CanvasRenderingContext2D, s: PrState, size: Ca
 export const puckRushRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize) => withPrRevealCamera(() => drawPuckRush(ctx, s, size, null)) };
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
-export function puckRushArtGame(view: PrView | null, level?: unknown): ArcadeGame<PrState, ArcadeInputEvent | null> {
-  const base = puckRushGameFor(level);
+export function puckRushArtGame(view: PrView | null, level?: unknown, rev?: number | null): ArcadeGame<PrState, ArcadeInputEvent | null> {
+  const base = puckRushGameFor(level, rev);
   return { ...base, draw: (ctx, s, size) => drawPuckRush(ctx, s, size, view) };
 }
 
 /** A still of a deal after `ticks` (intro, shots): the sim stepped with no input. */
-export function prStill(seed: number, level: unknown, ticks: number): PrState {
-  const g = puckRushGameFor(level);
+export function prStill(seed: number, level: unknown, ticks: number, rev?: number | null): PrState {
+  const g = puckRushGameFor(level, rev);
   let s = g.init(seed);
   for (let i = 0; i < ticks && !g.isOver(s); i++) s = prStep(s, null);
   return s;
@@ -783,7 +847,8 @@ export function prSummaryHeight(width: number): number {
 export function drawPuckRushSummary(ctx: CanvasRenderingContext2D, width: number, height: number, sum: PrSummary): void {
   const size = { width, height };
   const final: PrState = { ...sum.state, out: 0, outTick: -999 };
-  withPrRevealCamera(() => drawPuckRushWorld(ctx, final, size, null));
+  if (plSignedLook(final)) drawPuckLook(ctx, final, size, null, true);
+  else withPrRevealCamera(() => drawPuckRushWorld(ctx, final, size, null));
   const cam = prCamera(width, height, true);
   const pts = (p: { x: number; y: number }[]) => p.map((q) => prAtSim(cam, q.x, q.y, 0.01));
   ctx.save();

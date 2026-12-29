@@ -43,6 +43,7 @@ import { blob, glow, linear } from "./polishA1.renderer";
 import { pixelRect, pixelShape, retroBloom, retroMix, retroNeon, retroHud, retroScreen, retroText, RETRO_HUD_MIN_PX, RETRO_RED, RETRO_WHITE } from "./retro.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { drawBeatHighway } from "./beatHighway.renderer";
+import { drawBeatSignal } from "./beatSignal.renderer";
 
 /** beatRev 9's fifth lane takes a hot pink (the four lanes keep their colours). */
 const FIFTH_LANE = "#FF6FAE";
@@ -58,6 +59,8 @@ const lanePulses=new WeakMap<CanvasRenderingContext2D,{tick:number;event:number;
 
 function draw(ctx: CanvasRenderingContext2D, state: BeatState, size: CanvasSize): void {
   // beatRev 15 (the Retro redesign, 18 Dec 2026): the note highway, in the box's own px (beatHighway.renderer.ts).
+  // The signed look (24 Dec 2026): rounds that play a track; beatRev 15 keeps its highway.
+  if (state.song) return drawBeatSignal(ctx, state, size);
   if (state.s25) return drawBeatHighway(ctx, state, size);
   // Stretch, exactly as the original draw, so taps map to the same lanes.
   retroScreen(ctx, size, BEAT_WORLD_W, beatWorldH(state), "stretch", (c) => arcadeFx(c, beatFxFor(state), state, () => drawWorld(c, state)));
@@ -389,7 +392,8 @@ function paintStage(c: CanvasRenderingContext2D, BEAT_WORLD_H: number, BEAT_LANE
 const stages = new WeakMap<CanvasRenderingContext2D, { key: string; layer: ArtCanvas | null }>();
 /** The lanes the stage is drawn with on this tick (the lanes ahead on beatRev 9+, four before). */
 export function beatStageLanes(state: BeatState): number {
-  return state.exp ? beatLanesAt(state, state.tick + BEAT_V9_BREAK) : BEAT_LANES;
+  // beatRev 16's lanes turn on the tick a tap reads them.
+  return state.exp ? beatLanesAt(state, state.tick + (state.song ? 1 : BEAT_V9_BREAK)) : BEAT_LANES;
 }
 
 /**

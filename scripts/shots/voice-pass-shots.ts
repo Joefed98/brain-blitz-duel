@@ -26,7 +26,7 @@ const SCREENS: [string, ThemeScreen][] = [
       go: async (page) => {
         await page.getByPlaceholder("Your name").fill("Sam");
         await page.locator("[data-jz='code-input'] input").fill("AB");
-        await page.getByRole("button", { name: "Join", exact: true }).click();
+        await page.getByRole("button", { name: "Join a room", exact: true }).click();
         await page.waitForTimeout(400);
       },
     },

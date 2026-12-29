@@ -15,46 +15,39 @@
  * draw these renders behind their switches; the withdrawn ones' switches stay off until A4 brings them back.
  */
 import { STRIP_CSS, type V2Art } from "../v2/compose";
+import { SHOP_CARD_ARTS, shopArtPiece, shopNamePiece } from "./shop-dec24";
 
 const IMG = (piece: string) => `/cosmetics/redrawn/${piece}.webp`;
 const u = (n: number) => `calc(${n} * var(--pc-u))`;
 
 export const V3_CARD_ARTS: Record<string, V2Art> = {
   "card-art.diamond-plate": { shade: 0.8, shadeTo: 0.7, sweep: true },
-  "card-art.frost": { shade: 0.6 },
   "card-art.joulz-navy": { shade: 0.5 },
   "card-art.neon-skyline": { shade: 0.6 },
   "card-art.royal": { shade: 0.6 },
-  "card-art.static": { shade: 0.6 },
   "card-art.tier.top-500": { shade: 0.75, shadeTo: 0.7, sweep: true },
   "card-art.sunset": { shade: 0.6 },
-  "card-art.neon-city": { shade: 0.6 },
   "card-art.gold-circuit": { shade: 0.5 },
   "card-art.aurora": { shade: 0.5 },
   "card-art.neon-wave": { shade: 0.5 },
   "card-art.grid-runner": { shade: 0.6 },
-  "card-art.neon-pulse": { shade: 0.5 },
   "card-art.neon-circuit": { shade: 0.5 },
-  "card-art.circuit": { shade: 0.55 },
   // Step 2 batch 4: the second pass's arts redone as live arts (scripts/identity-art/card_live.py).
   "card-art.bolt-stripes": { shade: 0.55 },
-  "card-art.grid": { shade: 0.6 },
   "card-art.waves": { shade: 0.55 },
   "card-art.hexes": { shade: 0.55 },
-  "card-art.dots": { shade: 0.5 },
   "card-art.sunburst": { shade: 0.6 },
   "card-art.crimson": { shade: 0.6 },
-  "card-art.emerald": { shade: 0.55 },
   // Step 2 batch 5: the tier arts, live (card_live.py).
   "card-art.tier.spark": { shade: 0.6 },
-  "card-art.tier.charge": { shade: 0.6 },
   "card-art.tier.volt": { shade: 0.6 },
-  "card-art.tier.surge": { shade: 0.6 },
   "card-art.tier.storm": { shade: 0.6 },
   "card-art.tier.lightning": { shade: 0.6 },
+  // The shop art build, 24 Dec 2026 (shop-dec24.ts).
+  ...Object.fromEntries(Object.keys(SHOP_CARD_ARTS).map((id) => [id, { shade: 0, hold: true }])),
 };
 
-export const v3ArtPiece = (id: string) => `card-art4.${id.replace(/^card-art\./, "")}`;
+export const v3ArtPiece = (id: string) => shopArtPiece(id) ?? `card-art4.${id.replace(/^card-art\./, "")}`;
 
 /** The second pass's art css, with Battery saver stopping the drift too. */
 export function v3ArtCss(d: V2Art): string {
@@ -69,10 +62,9 @@ export function v3ArtCss(d: V2Art): string {
 const NEON: Record<string, string> = {
   "name-colour.neon-pink": "rgba(255,60,190,0.7)",
   "name-colour.neon-cyan": "rgba(20,196,240,0.7)",
-  "name-colour.neon-red": "rgba(255,40,60,0.7)",
 };
 
-export const v3NamePiece = (id: string) => `nc4.${id.replace(/^name-colour\./, "")}`;
+export const v3NamePiece = (id: string) => shopNamePiece(id) ?? `nc4.${id.replace(/^name-colour\./, "")}`;
 
 const bar = (id: string) => ({
   backgroundImage: `url(${IMG(v3NamePiece(id))})`,
@@ -104,14 +96,35 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       },
     ]),
   ),
+  // Neon Red (25 Dec 2026): the dense dark edge between the letters and the tube's own red light, which now spills wider.
+  "name-colour.neon-red": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "800",
+      fontSize: u(19),
+      ...bar("name-colour.neon-red"),
+      filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(255,24,48,0.95))`,
+    },
+  },
+  // Electric Orange as solid lettering: a tangerine tube lit from within, a lemon light along its top, on a deep burnt
+  // edge (24 Dec 2026; it had been a pixel face, the one name that didn't look like the rest of the shop).
   "name-colour.electric-orange": {
     className: "rd2-nc",
     style: {
-      fontFamily: "Silkscreen, Archivo, monospace",
-      fontWeight: "700",
-      fontSize: u(17),
+      fontWeight: "900",
+      fontSize: u(20),
       ...bar("name-colour.electric-orange"),
-      filter: `drop-shadow(${u(1.5)} ${u(1.5)} 0 #C24E00) drop-shadow(${u(1)} ${u(1)} 0 #06080F)`,
+      filter: `${DENSE_EDGE} drop-shadow(${u(1.2)} ${u(1.4)} 0 #7A2400) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(255,120,0,0.85))`,
+    },
+  },
+  // Chrome (24 Dec 2026): a turned bar with a hard horizon, sky above and ground below, so the letters read as metal.
+  "name-colour.chrome": {
+    className: "rd2-nc",
+    style: {
+      fontWeight: "900",
+      fontSize: u(20),
+      ...bar("name-colour.chrome"),
+      filter: `${DENSE_EDGE} drop-shadow(${u(1)} ${u(1.4)} 0 #1B2438) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(8)} rgba(150,190,255,0.5))`,
     },
   },
   // A cut amethyst rod, graded through the stone's own stops (NAME_GEMS in card_arts.py) so its darkest paint stays
@@ -123,7 +136,7 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       fontWeight: "900",
       fontSize: u(20),
       ...bar("name-colour.amethyst"),
-      filter: `drop-shadow(0 0 ${u(1.2)} #06080F) drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2)} #06080F) drop-shadow(0 0 ${u(8)} rgba(150,80,255,0.75))`,
+      filter: `${DENSE_EDGE} drop-shadow(0 ${u(1)} 0 #06080F) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(150,60,255,0.9))`,
     },
   },
   // Gold leaf laid over a round rod in small beaten squares, graded through gold stops (NAME_GEMS in card_arts.py) so
@@ -155,7 +168,7 @@ export const V3_NAME_COLOURS: Record<string, { className: string; style: Record<
       fontWeight: "900",
       fontSize: u(20),
       ...bar("name-colour.sapphire"),
-      filter: `${DENSE_EDGE} drop-shadow(${u(1.5)} ${u(1.5)} 0 #0A1550) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(8)} rgba(60,130,255,0.5))`,
+      filter: `${DENSE_EDGE} drop-shadow(${u(1.5)} ${u(1.5)} 0 #0A1550) drop-shadow(0 0 ${u(2.5)} #06080F) drop-shadow(0 0 ${u(9)} rgba(40,120,255,0.85))`,
     },
   },
   // Dichroic glass (Joe's B, 5 Dec 2026): teal, blue, violet, rose and gold film on a faceted glass rod, the bar twice

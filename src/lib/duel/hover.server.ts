@@ -11,7 +11,9 @@ import { dealPinned } from "./dealEra";
 import { hoverLevelDealSeed } from "./hoverLevelDeals.server";
 
 import { randomBelow } from "./random";
-import type { HoverPuzzleData } from "./types";
+import { hover16DealSeed } from "./hoverDealV16.server";
+import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
+import { HOVER_RACE_TIME_MS, type HoverPuzzleData } from "./types";
 
 /** A fresh 32-bit seed from the platform CSPRNG. */
 export function hoverSeed(): number {
@@ -19,6 +21,10 @@ export function hoverSeed(): number {
 }
 
 export function generateHover(level?: Level): HoverPuzzleData {
+  // hoverRev 16 (22 Dec 2026, the gameplay record): the flight race, each level on its own proved seeds (hoverPreRace, or
+  // any older pin: the rounds before it).
+  if (!dealPinned("hoverPreRace") && !dealPinned("preRetro") && !dealPinned("hoverPreFit") && !dealPinned("hoverPreOvercharge") && !dealPinned("hoverPreZoom"))
+    return { type: "hover", seed: hover16DealSeed(hoverSeed(), level ?? "normal"), hoverRev: HOVER_REV_RACE, timeLimitMs: HOVER_RACE_TIME_MS };
   // hoverRev 10 (the arcade scoring standard, 29 Oct 2026): hoverRev 9's play, scored in fixed parts to 200.
   // hoverRev 11 (the Retro overhaul, stage 3, 16 Nov 2026): hoverRev 10 starting shielded (preRetro: hoverRev 10).
   if (dealPinned("preRetro")) return { type: "hover", seed: hoverSeed(), hoverRev: HOVER_REV_STANDARD };

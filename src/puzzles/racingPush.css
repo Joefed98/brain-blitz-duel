@@ -1,0 +1,61 @@
+/* Apex's push-to-pass button: a white disc while it waits, a cyan one with two rings on its straight, an empty socket once spent. */
+.apex-push {
+  position: absolute;
+  right: 16px;
+  bottom: 21px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #dfe5f2); /* design-lint-ignore: game art (push to pass) */
+  box-shadow:
+    inset 0 -2px 0 rgba(20, 30, 70, 0.22),
+    0 3px 10px rgba(0, 0, 0, 0.35);
+  color: #04121c; /* design-lint-ignore: game art (push to pass) */
+  touch-action: none;
+}
+.apex-push[data-racing-push="pulse"] {
+  background: linear-gradient(180deg, #7ceaff, #19a9dc); /* design-lint-ignore: game art (push to pass) */
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 60, 90, 0.4),
+    0 0 20px 3px rgba(53, 214, 255, 0.7);
+}
+.apex-push[data-racing-push="pulse"]::before,
+.apex-push[data-racing-push="pulse"]::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 2.5px solid rgba(95, 227, 255, 0.85);
+  border-radius: 50%;
+  animation: apex-push-ring 900ms ease-in-out infinite alternate;
+}
+.apex-push[data-racing-push="pulse"]::after {
+  inset: -12px;
+  border-width: 2px;
+  opacity: 0.45;
+}
+.apex-push[data-racing-push="used"] {
+  background: rgba(9, 14, 32, 0.5);
+  box-shadow:
+    inset 0 0 0 2px rgba(238, 242, 255, 0.2),
+    inset 0 3px 7px rgba(0, 0, 0, 0.55);
+  color: rgba(238, 242, 255, 0.3);
+}
+@keyframes apex-push-ring {
+  from {
+    transform: scale(0.95);
+  }
+  to {
+    transform: scale(1.05);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .apex-push::before,
+  .apex-push::after {
+    animation: none;
+  }
+}

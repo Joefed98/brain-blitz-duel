@@ -8,13 +8,14 @@ import type { ContrastPair, GameLook } from "./look";
 import { skinRedrawn } from "./redrawPreview";
 import { sceneImage, sceneImagesVersion } from "./sceneImages";
 
-export type CardBack = "royal-damask" | "holo-foil" | "neon";
+export type CardBack = "royal-damask" | "holo-foil" | "neon" | "twin-currents";
 export type Felt = "midnight" | "crimson" | "neon";
 
 const BACKS: Readonly<Record<string, CardBack>> = {
   "card-back.royal-damask": "royal-damask",
   "card-back.holo-foil": "holo-foil",
   "card-back.neon": "neon",
+  "card-back.twin-currents": "twin-currents",
 };
 const FELTS: Readonly<Record<string, Felt>> = {
   "game-skin.full-house.midnight-felt": "midnight",
@@ -71,7 +72,8 @@ export function paintSkinBack(ctx: CanvasRenderingContext2D, back: CardBack, w: 
   rr(ctx, 0, 0, w, h, r);
   ctx.clip();
   ctx.scale(w / 84, h / 118);
-  if (back === "royal-damask") {
+  if (back === "twin-currents") twinCurrents(ctx);
+  else if (back === "royal-damask") {
     ctx.fillStyle = "#0E1A3A";
     ctx.fillRect(0, 0, 84, 118);
     const gold = goldGradient(ctx, 84, 118);
@@ -219,7 +221,7 @@ export function cardsContrast(look: GameLook): ContrastPair[] {
   const felt = feltOf(look);
   const backgrounds = felt ? [FELT_COLOURS[felt].centre, FELT_COLOURS[felt].edge] : ["#0E2A57"];
   const back = cardBackOf(look);
-  const backColours = back && backRedrawn(back) ? BACK_COLOURS_V2[back] : back === "royal-damask" ? ["#F2C14E", "#0E1A3A"] : back === "holo-foil" ? ["#FF8FD6", "#9FE8FF", "#FFFFFF"] : back === "neon" ? ["#22E4FF", "#0A0820"] : ["#E9C46A", "#1D3270"];
+  const backColours = back && backRedrawn(back) ? BACK_COLOURS_V2[back] : back === "royal-damask" ? ["#F2C14E", "#0E1A3A"] : back === "holo-foil" ? ["#FF8FD6", "#9FE8FF", "#FFFFFF"] : back === "neon" ? ["#22E4FF", "#0A0820"] : back === "twin-currents" ? BACK_COLOURS_V2[back] : ["#E9C46A", "#1D3270"];
   return [
     { object: "card face", colours: ["#FFFFFF", "#F6F1E6"], backgrounds },
     { object: "deck's card back", colours: backColours, backgrounds },
@@ -260,12 +262,54 @@ function star8(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): 
   ctx.closePath();
 }
 
+/** Twin Currents (24 Dec 2026) painted plainly: red lacquer in a silver frame, two silver koi circling. Drawn until its
+ *  render has loaded (card-back7.twin-currents, scripts/identity-art/shop_objects.py). In the 84 x 118 card. */
+function twinCurrents(ctx: CanvasRenderingContext2D): void {
+  const bg = ctx.createRadialGradient(28, 30, 4, 42, 59, 80);
+  bg.addColorStop(0, "#B8141E");
+  bg.addColorStop(1, "#4A0208");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 84, 118);
+  const silver = metal(ctx, SILVER_METAL);
+  ctx.strokeStyle = silver;
+  ctx.lineWidth = 2.4;
+  rr(ctx, 4, 4, 76, 110, 6);
+  ctx.stroke();
+  ctx.lineWidth = 0.8;
+  rr(ctx, 7, 7, 70, 104, 4);
+  ctx.stroke();
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(42, 59, 34, 0, Math.PI * 2);
+  ctx.stroke();
+  for (const side of [0, Math.PI]) {
+    ctx.save();
+    ctx.translate(42, 59);
+    ctx.rotate(side);
+    // A fish as a tapering crescent, its tail a fan.
+    ctx.fillStyle = silver;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, -2.2, 0.9);
+    ctx.arc(2, 1, 13, 0.7, -2.4, true);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(13, 17);
+    ctx.lineTo(17, 31);
+    ctx.lineTo(9, 28);
+    ctx.lineTo(2, 31);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
 /** The redrawn backs, in the same 84 × 118 frame stretched to w × h, with the same outline after. */
 function paintSkinBackV2(ctx: CanvasRenderingContext2D, back: CardBack, w: number, h: number): void {
   const r = Math.max(3, w * 0.09);
   // The second pass: the back rendered in Blender (printed and foiled card stock, its frame and emblem modelled),
   // drawn into the card's own rounded outline; the first pass's painting while the image loads.
-  const sprite = sceneImage(`card-back.${back}`);
+  const sprite = sceneImage(back === "twin-currents" ? "card-back7.twin-currents" : `card-back.${back}`);
   if (sprite) {
     ctx.save();
     rr(ctx, 0, 0, w, h, r);
@@ -283,7 +327,8 @@ function paintSkinBackV2(ctx: CanvasRenderingContext2D, back: CardBack, w: numbe
   ctx.clip();
   ctx.scale(w / 84, h / 118);
   const BOLT = [45.5, 46, 35.5, 62, 42.5, 62, 39.5, 74, 50.5, 57, 43.5, 57];
-  if (back === "royal-damask") {
+  if (back === "twin-currents") twinCurrents(ctx);
+  else if (back === "royal-damask") {
     const bg = ctx.createRadialGradient(28, 30, 4, 42, 59, 80);
     bg.addColorStop(0, "#1E3470");
     bg.addColorStop(1, "#08102A");
@@ -583,6 +628,7 @@ const BACK_COLOURS_V2: Readonly<Record<CardBack, string[]>> = {
   "royal-damask": ["#EDB43E", "#FFF6D6", "#08102A"],
   "holo-foil": ["#FFFFFF", "#BFF4FF", "#FFC8EC"],
   neon: ["#22E4FF", "#E8FFFF", "#05040F"],
+  "twin-currents": ["#DCE4F2", "#B8141E", "#4A0208"],
 };
 
 /**

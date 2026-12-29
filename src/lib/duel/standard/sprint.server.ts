@@ -4,7 +4,7 @@
  * `gradeSprintLog` (sprintGrade.ts), as grade.ts's own case does, so every path scores a log alike.
  */
 import { latestTapMs, type Graded } from "../grade";
-import { isSprintPuzzle, sprintTimeLimitMs } from "../sprint";
+import { isSprintPuzzle, sprintSlips, sprintTimeLimitMs } from "../sprint";
 import type { StandardGame } from "./grade.server";
 import { gradeSprintLog, sprintFacts } from "./sprintGrade";
 
@@ -22,7 +22,7 @@ export function gradeSprintAnswer(puzzle: unknown, answer: string, receivedMsRem
     score: g.score,
     reactionAvgMs: null,
     correctCount: r.cleared,
-    errors: r.stumbles + r.mistimed,
+    errors: sprintSlips(puzzle, r),
     extra: { parts: g.parts, standard: 1, ...sprintFacts(puzzle, g) },
     storedMs: r.raceMs !== null ? Math.max(0, limit - (puzzle.goMs + r.raceMs)) : 0,
   };

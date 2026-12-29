@@ -2,13 +2,13 @@
 // urls: 1x, 2x and (where the source allows) 3x WebP.
 export const HOME_ART = {
   playHero: { w: 480, h: 300, alt: "The Joulz bolt on a stand with a puzzle block and a ball", urls: ["/home/playHero-1x.webp?v=29d4a3ffb8", "/home/playHero-2x.webp?v=42d4ba1487"] },
-  dailyPuzzle: { w: 200, h: 125, alt: "A finished jigsaw of the Joulz bolt", urls: ["/home/dailyPuzzle-1x.webp?v=912fa52148", "/home/dailyPuzzle-2x.webp?v=1d0221b7b8", "/home/dailyPuzzle-3x.webp?v=315397f585"] },
+  dailyPuzzle: { w: 64, h: 64, alt: "A jigsaw piece", urls: ["/home/dailyPuzzle-1x.webp?v=822c13d2c8", "/home/dailyPuzzle-2x.webp?v=935d529276", "/home/dailyPuzzle-3x.webp?v=a8a1e46926"] },
   dailyArcade: { w: 64, h: 64, alt: "An arcade joystick", urls: ["/home/dailyArcade-1x.webp?v=a5cc200dca", "/home/dailyArcade-2x.webp?v=8c91f0e7c9", "/home/dailyArcade-3x.webp?v=b421286bdd"] },
   arena: { w: 44, h: 44, alt: "Arena", urls: ["/home/arena-1x.webp?v=067b518536", "/home/arena-2x.webp?v=bbc8e9b889", "/home/arena-3x.webp?v=eea0debffa"] },
   rooms: { w: 44, h: 44, alt: "Rooms", urls: ["/home/rooms-1x.webp?v=77902e7845", "/home/rooms-2x.webp?v=8461d7647a", "/home/rooms-3x.webp?v=2d84414f1d"] },
   practice: { w: 44, h: 44, alt: "Practice", urls: ["/home/practice-1x.webp?v=ab9fb4a627", "/home/practice-2x.webp?v=1320f6b8d0", "/home/practice-3x.webp?v=71130a6455"] },
   daily: { w: 44, h: 44, alt: "Daily", urls: ["/home/daily-1x.webp?v=afd1b0fe2d", "/home/daily-2x.webp?v=02623207d1", "/home/daily-3x.webp?v=9353d42cb6"] },
-  rated: { w: 32, h: 32, alt: "Rated", urls: ["/home/rated-1x.webp?v=e28f09b155", "/home/rated-2x.webp?v=a1c35de979", "/home/rated-3x.webp?v=7f0a459dfe"] },
+  rated: { w: 32, h: 32, alt: "Ranked", urls: ["/home/rated-1x.webp?v=e28f09b155", "/home/rated-2x.webp?v=a1c35de979", "/home/rated-3x.webp?v=7f0a459dfe"] },
   joulz: { w: 44, h: 44, alt: "Joulz Rating", urls: ["/home/joulz-1x.webp?v=ae3fb48a73", "/home/joulz-2x.webp?v=022b66e7b2", "/home/joulz-3x.webp?v=a065607ecf"] },
   puzzles: { w: 44, h: 44, alt: "Puzzles", urls: ["/home/puzzles-1x.webp?v=86fd95510d", "/home/puzzles-2x.webp?v=68574ad537", "/home/puzzles-3x.webp?v=9e93d876ef"] },
   arcade: { w: 44, h: 44, alt: "Arcade", urls: ["/home/arcade-1x.webp?v=7d9f453096", "/home/arcade-2x.webp?v=4bfa29844a", "/home/arcade-3x.webp?v=83239e14e5"] },

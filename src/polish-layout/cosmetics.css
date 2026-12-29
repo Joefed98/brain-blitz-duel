@@ -43,6 +43,8 @@
   display: flex;
   justify-content: center;
   gap: var(--jz-space-8);
+  /* Clear of the heading above it. */
+  margin-top: var(--jz-space-8);
 }
 .jz-celebration {
   display: flex;
@@ -55,7 +57,8 @@
 }
 .jz-celebration-art {
   display: block;
-  width: 132px;
+  /* Its slot's width: three on a phone each take a little less than 132 px, side by side inside the margins. */
+  width: 100%;
   aspect-ratio: 240 / 150;
 }
 .jz-celebration-art > svg {

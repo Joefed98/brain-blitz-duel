@@ -1,3 +1,4 @@
+import { eventArt, prizeUrl } from "@/design/art/prizes";
 import { FitText } from "@/components/app/FitText";
 import { useAppMoment } from "@/components/fx/useMomentEnter";
 /**
@@ -14,6 +15,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Button, EmptyState, Icon, LiveTag, Medal, Panel, Row, SectionHeader, Segmented } from "@/design/components";
 import { Trophy } from "@/design/art";
 import { SeasonEmblem } from "@/components/seasons/SeasonSection";
+import { prefersReducedMotion } from "@/lib/motion";
 import { SEASON_TIER_NAMES } from "@/lib/seasons/rules";
 import { useMySeasons } from "@/lib/seasons/seasonsApi";
 import type { SeasonHistoryEntry } from "@/lib/seasons/types";
@@ -223,6 +225,8 @@ function EntryRow({ entry, now }: { entry: EntryView; now: number }) {
     ? `${when}, ${UNDER_REVIEW_LINE.toLowerCase().replace(/\.$/, "")}`
     : entry.refunded
     ? `${when}, called off, entry refunded`
+    : entry.entryBack
+    ? `${entry.place !== null ? `${ordinal(entry.place)}, ` : ""}${when}, entry given back`
     : entry.place !== null
       ? `${ordinal(entry.place)}, ${when}`
       : entry.status === "finished"
@@ -400,7 +404,7 @@ export function TrophyCabinet({ trophies, seasons }: { trophies: readonly Trophy
           ))}
           {trophies.map((t) => (
             <li key={t.eventId} className="tn-trophy" data-trophy={t.medal} data-trophy-event={t.eventId}>
-              <Trophy kind={TROPHY_KIND[t.medal]} size={56} label={`${t.medal} trophy`} />
+              <Trophy family={eventArt[t.kind].cup} kind={TROPHY_KIND[t.medal]} size={56} label={`${t.medal} trophy`} />
               <span className="tn-trophy-title">{t.title.replace(/, [0-9]+(st|nd|rd|th)$/, "")}</span>
               <span className="tn-meta">{placeLabel(t.place, t.place)}</span>
             </li>
@@ -433,16 +437,16 @@ export function TrophyShelf({
   const emblems = seasons ?? (mine.live && mine.seasons?.account ? mine.seasons.history : []);
   const pieces = [
     ...emblems.map((h, i) => ({ key: `season:${h.season}:${i}`, node: <SeasonEmblem tier={h.tier} mark={h.mark} size={44} />, kind: "season" })),
-    ...trophies.map((t) => ({ key: `trophy:${t.eventId}`, node: <Trophy kind={TROPHY_KIND[t.medal]} size={48} label={`${t.medal} trophy`} />, kind: "trophy" })),
+    ...trophies.map((t) => ({ key: `trophy:${t.eventId}`, node: <Trophy family={eventArt[t.kind].cup} kind={TROPHY_KIND[t.medal]} size={48} label={`${t.medal} trophy`} />, kind: "trophy" })),
     ...podiums.map((p) => ({ key: `medal:${p.key}`, node: <Medal place={p.place} size="m" />, kind: "medal" })),
   ];
   if (!pieces.length) return null;
   const won = emblems.length + trophies.length;
   const count = won > 0 ? `Trophies ${won}` : `Medals ${podiums.length}`;
-  const toCabinet = () => document.querySelector("[data-trophy-cabinet]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const toCabinet = () => document.querySelector("[data-trophy-cabinet]")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
   return (
     <section aria-label="Trophy shelf" className="tn-shelf jz-panel" data-trophy-shelf={pieces.length}>
-      <ul className="tn-shelf-row">
+      <ul className="tn-shelf-row" style={{ backgroundImage: `url(${prizeUrl("rail")})` }}>
         {pieces.slice(0, TROPHY_SHELF_MAX).map((p) => (
           <li key={p.key} className="tn-shelf-piece" data-shelf-piece={p.kind}>
             {p.node}

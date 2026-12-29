@@ -28,8 +28,14 @@ import "@/polish-layout/polish-nov3-word.css";
 import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { usesWordRedesign } from "@/lib/duel/wordRedesign";
+import { usesWordPlay } from "@/lib/duel/wordPlay/stamps";
+import { decodeStrikes, replayStrikes, strikeRules } from "@/lib/duel/wordPlay/strikeout";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
+import { StrikeoutPlayStage } from "./strikeoutPlay";
+import { StrikeoutPlateBox, STRIKEOUT_FINISH_MS, StrikePips, StrikeoutRevealRows } from "./strikeoutLook";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
+import { wordOutcome } from "@/components/puzzles/wordScene/sceneEnd";
 import { count, type Achieved } from "@/lib/finish/achieved";
 
 /** One strike marker per strike allowed (five, ten from rev 3 or twelve from rev 4, drawn smaller); used ones are filled red. */
@@ -57,7 +63,7 @@ export function Strikes({ used, max = SO_MAX_STRIKES, markerRef, art = false }: 
   );
 }
 
-type TileLook = "hidden" | "shown" | "given" | "solved" | "typed" | "missed";
+export type TileLook = "hidden" | "shown" | "given" | "solved" | "typed" | "missed";
 
 const TILE: Record<TileLook, string> = {
   hidden: "bg-secondary text-transparent",
@@ -450,7 +456,7 @@ function IntroExample() {
         </div>
       </div>
       <p className="max-w-[270px] text-center text-xs text-muted-foreground">
-        One word at a time; S and N were showing. E and R fill every match, Z is a strike. Three vowel guesses per word.
+        S and N were showing. E and R fill every match, Z is a strike. Three vowel guesses per word.
       </p>
     </div>
   );
@@ -899,6 +905,7 @@ function Reveal2({ puzzle, myAnswer, myMsRemaining, timeLimitMs }: PuzzleRevealP
 }
 
 function Stage(props: PuzzleStageProps) {
+  if (props.puzzle.type === "strikeout" && usesWordPlay(props.puzzle, "strikeout")) return <StrikeoutPlayStage {...props} data={props.puzzle} />;
   return props.puzzle.type === "strikeout" && strikeoutRevOf(props.puzzle) >= STRIKEOUT_REV2 ? <Stage2 {...props} /> : <StageRev1 {...props} />;
 }
 
@@ -911,7 +918,12 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "strikeout") return null;
   const words = (puzzle.words ?? []).map((w) => w.toUpperCase());
   const rules = so2RulesFor(puzzle);
-  const state = replayStrikeout2(words, puzzle.givens ?? [], decodeStrikeout2(myAnswer ?? ""), () => true, rules);
+  // strikeoutRev 10: the words in any order, so each row stands on its own.
+  const play = usesWordPlay(puzzle, "strikeout") ? replayStrikes(words, puzzle.givens ?? [], decodeStrikes(myAnswer ?? ""), () => true, strikeRules(puzzle)) : null;
+  const older = play ? null : replayStrikeout2(words, puzzle.givens ?? [], decodeStrikeout2(myAnswer ?? ""), () => true, rules);
+  const state = { strikes: (play ?? older!).strikes, solvedWords: play ? play.solved.filter(Boolean).length : older!.solvedWords, revealed: (play ?? older!).revealed };
+  const isSolved = (w: number) => (play ? !!play.solved[w] : w < state.solvedWords);
+  const isReached = (w: number) => !!play || w === older!.word;
   const early = typeof myExtra?.["earlySolvePoints"] === "number" ? (myExtra["earlySolvePoints"] as number) : null;
   const longest = Math.max(1, ...words.map((w) => w.length));
   // G2 (21 Nov 2026): the tile from the stage's width (was a fixed 330 px budget).
@@ -926,14 +938,20 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
           early !== null ? { id: "early", label: "Early-solve points", value: early, tone: early > 0 ? "gold" : undefined } : null,
         ]}
       />
-      <Strikes used={state.strikes} max={rules.maxStrikes} art />
+      {play ? (
+        // The December 2026 look carried into the reveal: the same keycaps, solved words mint.
+        <>
+          <div className="so-reveal-pips"><StrikePips left={Math.max(0, rules.maxStrikes - state.strikes)} max={rules.maxStrikes} /></div>
+          <StrikeoutRevealRows words={words} solved={isSolved} shown={(w, i) => !!state.revealed[w]?.[i]} />
+        </>
+      ) : <><Strikes used={state.strikes} max={rules.maxStrikes} art />
       <div className="flex flex-col items-center gap-1.5">
         {words.map((w, wi) => {
-          const solved = wi < state.solvedWords;
-          const tones: TileTone[] = [...w].map((_, i) => (solved ? "gold" : wi === state.word && state.revealed[wi]?.[i] ? "black" : "dim"));
+          const solved = isSolved(wi);
+          const tones: TileTone[] = [...w].map((_, i) => (solved ? "gold" : isReached(wi) && state.revealed[wi]?.[i] ? "black" : "dim"));
           return <TileRow key={wi} id={`word-${wi}`} letters={[...w]} tones={tones} size={size} />;
         })}
-      </div>
+      </div></>}
     </div>
   );
 }
@@ -948,6 +966,11 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const words = (puzzle.words ?? []).map((w) => w.toUpperCase());
   const rev2 = strikeoutRevOf(puzzle) >= STRIKEOUT_REV2;
   const total = words.length || (rev2 ? (puzzle.givens?.length || SO2_WORDS) : puzzle.rows || SO_ROWS);
+  if (usesWordPlay(puzzle, "strikeout")) {
+    const moves = decodeStrikes(answer ?? "");
+    if (!words.length) return count(new Set(moves.flatMap((a) => (a.kind === "solve" ? [a.word] : []))).size, total, "words tried", { one: "word tried" });
+    return count(replayStrikes(words, puzzle.givens ?? [], moves, () => true, strikeRules(puzzle)).solved.filter(Boolean).length, total, "words");
+  }
   if (rev2) {
     const actions = decodeStrikeout2(answer ?? "");
     // Without the words, the words played past (each one before the word in play is behind the player).
@@ -975,6 +998,7 @@ export const strikeoutPuzzle: PuzzleDefinition = {
     ({ type: "strikeout", strikeoutRev: 1, rows: SO_ROWS, length: SO_LEN }) satisfies StrikeoutPuzzleData,
   check: (answer, puzzle) => {
     if (puzzle.type !== "strikeout") return false;
+    if (usesWordPlay(puzzle, "strikeout")) return replayStrikes(puzzle.words ?? [], puzzle.givens ?? [], decodeStrikes(answer), () => true, strikeRules(puzzle)).done;
     if (strikeoutRevOf(puzzle) >= STRIKEOUT_REV2) return replayStrikeout2(puzzle.words ?? [], puzzle.givens ?? [], decodeStrikeout2(answer), () => true, so2RulesFor(puzzle)).done;
     return replayStrikeout(puzzle.words ?? [], decodeStrikeout(answer), () => true).done;
   },
@@ -983,4 +1007,5 @@ export const strikeoutPuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({ outcome: wordOutcome("strikes"), finishMs: STRIKEOUT_FINISH_MS, Box: StrikeoutPlateBox }),
 };

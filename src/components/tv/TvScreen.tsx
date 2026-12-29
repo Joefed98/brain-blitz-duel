@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { prizeUrl } from "@/design/art/prizes";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { AppWordmark } from "@/components/brand/AppWordmark";
-import { GameIntroExample } from "@/components/duel/GameParts";
 import { RoomMomentFx } from "@/components/duel/RoomMomentFx";
 import { CardSlot, GoldRule, ShowPrepare, type ShowSeat } from "@/components/moments/show";
 import { Button, LiveTag, Medal, StageBackdrop } from "@/design/components";
@@ -17,7 +17,8 @@ import { roundMomentSpec } from "@/lib/fx/roomMoments";
 import { closeFinish, scenePlan } from "@/lib/fx/showTimings";
 import { miniWidthFor } from "@/design/identity/card/rules";
 import { useReducedMotion } from "@/lib/motion";
-import type { TvCards, TvView } from "@/lib/tv/tv";
+import { TV_LOST_LINE, type TvCards, type TvView } from "@/lib/tv/tv";
+import { createTvSounds, MomentSoundsContext } from "@/lib/tv/tvOnce";
 import { TV_MOMENT_FADE_MS, tvMomentKey, tvMomentOf, type TvMoment } from "@/lib/tv/tvShow";
 import {
   TV_COL_GAP,
@@ -37,6 +38,7 @@ import {
   TV_REPLAY_UPTO,
   TV_SCORES_BESIDE_REPLAY_W,
   TV_LOBBY_BOARD_W,
+  TV_MARK_W,
   TV_QR_PX,
   tvBoardLayout,
   tvPodiumLandMs,
@@ -44,6 +46,7 @@ import {
   type TvBoardKind,
 } from "@/lib/tv/tvLayout";
 
+import { TvIntroStill } from "./TvIntroStill";
 import { TvJoinQr } from "./TvJoinQr";
 import { useTvSound } from "./useTvSound";
 import { useTvLive } from "./useTvLive";
@@ -77,6 +80,7 @@ export function TvScreen({
   onSoundOn,
   clock,
   loadReplay,
+  lost = false,
 }: {
   view: TvView;
   nowMs: number;
@@ -89,6 +93,8 @@ export function TvScreen({
   clock?: () => number;
   /** The round winner's replay for the results moment (tvReplayFn); absent: no replay (a check's still). */
   loadReplay?: (round: number) => Promise<ReplayRound | null>;
+  /** The last few polls got no answer: what's shown may be old, and the header says so (24 Dec 2026). */
+  lost?: boolean;
 }) {
   const looks = useMemo(
     () => resolvePlayerLooks(view.players.map((p) => ({ player_slot: p.slot, colour: p.colour, icon: p.icon }))),
@@ -98,8 +104,11 @@ export function TvScreen({
   const moment = tvMomentOf(view);
   const key = tvMomentKey(view, moment);
   const now = clock ?? (() => nowMs);
-  const winnerPlan = scenePlan(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total)));
-  useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName });
+  const winnerPlan = scenePlan(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
+  const [sounds] = useState(createTvSounds);
+  // Before any effect plays, so that a sound is always named for the round on the screen.
+  sounds.follow(view);
+  useTvSound(view, moment, soundOn, now, { winnerName: winnerPlan.winnerName }, sounds);
   const player = (slot: number, name: string): CardPlayer => {
     const seat = cards[String(slot)];
     const look = looks.get(slot);
@@ -109,10 +118,13 @@ export function TvScreen({
   };
   const layers = useLayers(key, view);
   const sound = onSoundOn ? <SoundButton onSoundOn={onSoundOn} /> : null;
-  const liveScores = useTvLive(view);
-  const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores });
+  const { scores: liveScores, risks: liveRisks } = useTvLive(view);
+  const draw = (v: TvView, m: TvMoment) => ({ view: v, moment: m, nowMs, now, player, looks, loadReplay, liveScores, liveRisks });
   return (
+    <MomentSoundsContext.Provider value={sounds.once}>
     <div data-tv-screen={view.phase} data-tv-many={view.players.length > 10 || undefined} data-tv-show={moment} className="game-screen tv-screen">
+      {/* The shared slate (24 Dec 2026), under the stage's own light. */}
+      <div aria-hidden="true" className="tv-slate jz-results-bg" />
       {layers.map((l) => (
         <Layer key={l.key} leaving={l.leaving} className="tv-layer-full">
           <Backdrop view={l.view} moment={tvMomentOf(l.view)} looks={looks} />
@@ -127,7 +139,7 @@ export function TvScreen({
               {m === "prepare" ? (
                 onSoundOn && !soundOn ? <div className="tv-sound-float">{sound}</div> : null
               ) : (
-                <Header view={l.view} moment={m} nowMs={nowMs} extra={onSoundOn && !soundOn ? sound : null} />
+                <Header view={l.view} moment={m} nowMs={nowMs} lost={lost} extra={onSoundOn && !soundOn ? sound : null} />
               )}
               <main className="tv-body" data-tv-body={m}>
                 <Moment {...draw(l.view, m)} landAt={winnerLanding(l.view)} />
@@ -137,6 +149,7 @@ export function TvScreen({
         })}
       </div>
     </div>
+    </MomentSoundsContext.Provider>
   );
 }
 
@@ -201,10 +214,11 @@ function Layer({ leaving, className, children }: { leaving: boolean; className: 
 
 /* ------------------------------------------------------------------ the header strip */
 
-function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment; nowMs: number; extra?: ReactNode }) {
+function Header({ view, moment, nowMs, lost, extra }: { view: TvView; moment: TvMoment; nowMs: number; lost: boolean; extra?: ReactNode }) {
   const host = APP_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const playing = view.status === "in_progress";
-  const context = view.game
+  // The game's name is the intro's own title, so the line over it gives the round alone (rooms audit F20, 24 Dec 2026).
+  const context = view.game && moment !== "intro"
     ? `${view.game.name} · Round ${view.round} of ${view.roundCount}`
     : playing && view.round >= 1
       ? `Round ${view.round} of ${view.roundCount}`
@@ -224,10 +238,19 @@ function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment
           <span className="tv-wordmark">
             <AppWordmark still />
           </span>
-          <span data-tv-context className="tv-context">
-            {context}
-          </span>
-          {playing && (view.phase === "puzzle" || view.phase === "reveal") ? <LiveTag /> : null}
+          {lost ? (
+            // In the round's own place: beside it, it squeezed the round into a column of letters.
+            <span data-tv-lost="" role="status" className="tv-lost">
+              {TV_LOST_LINE}
+            </span>
+          ) : (
+            <span data-tv-context className="tv-context">
+              {context}
+            </span>
+          )}
+          {!lost && playing && (view.phase === "puzzle" || view.phase === "reveal") ? (
+            <LiveTag />
+          ) : null}
         </div>
         <h1 className="tv-title">{titleOf(view, moment)}</h1>
       </div>
@@ -252,7 +275,8 @@ function Header({ view, moment, nowMs, extra }: { view: TvView; moment: TvMoment
 function titleOf(view: TvView, moment: TvMoment): string {
   if (moment === "lobby") return "Waiting for the host to start";
   if (moment === "prepare") return "Prepare to Duel";
-  if (moment === "title") return view.round >= view.roundCount ? "Final round" : `Round ${view.round}`;
+  // The round title says its round large in the middle, and "Round 1 of 5" is the line above (rooms audit F20).
+  if (moment === "title") return "Get ready";
   if (moment === "intro") return view.game ? view.game.name : "Get ready";
   if (moment === "podium") return "Final standings";
   if (moment === "winner") return "And the winner is";
@@ -306,6 +330,7 @@ interface DrawProps {
   loadReplay?: ((round: number) => Promise<ReplayRound | null>) | undefined;
   /** Live scores of the players still playing (useTvLive), only where the room's race strip shows them. */
   liveScores: Record<number, number>;
+  liveRisks: Record<number, number>;
 }
 
 /** Moments drawn over the whole window, as the room's own: Prepare to Duel (stage 8) and the round title's effects. */
@@ -337,7 +362,7 @@ function FullScreen({ view, moment, player, looks }: DrawProps) {
 
 /* ------------------------------------------------------------------ the stage's moments */
 
-function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
+function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScores, liveRisks }: DrawProps & { landAt: Record<1 | 2 | 3, number> }) {
   if (moment === "lobby")
     return (
       <section data-tv-moment="lobby" className="tv-moment tv-lobby">
@@ -373,6 +398,7 @@ function Moment({ view, moment, nowMs, now, player, landAt, loadReplay, liveScor
             {moment === "live" && !p.finished && liveScores[p.slot] !== undefined ? (
               <span className="tv-tick tv-live-score" data-tv-live={p.slot}>
                 <span className="tv-live-tag">LIVE</span> {liveScores[p.slot]}
+                {liveRisks[p.slot] !== undefined ? <span data-tv-risk={p.slot}> safe, {liveRisks[p.slot]} at risk</span> : null}
               </span>
             ) : (
               <span className="tv-tick">{!ticks ? "Ready" : p.finished ? "✓ Finished" : p.away ? "Away" : moment === "reveal" ? "At the buzzer" : "Playing"}</span>
@@ -400,13 +426,14 @@ function RoundTitleMoment({ view }: { view: TvView }) {
             {category.toUpperCase()}
           </p>
         ) : null}
-        <p className="tv-title-of">
-          {final ? `Round ${view.round} of ${view.roundCount} · everything on it` : `Round ${view.round} of ${view.roundCount}`}
-        </p>
+        {final ? <p className="tv-title-of">Everything on it</p> : null}
       </div>
     </section>
   );
 }
+
+/** Its own chunk: the demo brings the game's code, which only an intro needs. */
+const TvIntroPicture = lazy(() => import("./TvIntroPicture"));
 
 /** The game's intro while the phones read it: its still (or demo frame), the goal and how to play. */
 function IntroMoment({ view }: { view: TvView }) {
@@ -414,14 +441,19 @@ function IntroMoment({ view }: { view: TvView }) {
   if (!type) return <section data-tv-moment="intro" className="tv-moment" />;
   const info = PUZZLE_INSTRUCTIONS[type];
   const short = INTRO_SHORT[type];
-  const how = [short?.how, ...(info?.how ?? []).filter((l) => !l.helpOnly).map((l) => `${l.action} ${l.detail}`.trim())].filter(Boolean).slice(0, 3) as string[];
+  // The steps, or the short line that sums them up: never both (rooms audit F20).
+  const steps = (info?.how ?? []).filter((l) => !l.helpOnly).map((l) => `${l.action} ${l.detail}`.trim()).filter(Boolean);
+  const how = (steps.length >= 2 || !short?.how ? steps : [short.how]).slice(0, 3);
   const category = puzzleInfo(type).category;
   return (
     <section data-tv-moment="intro" className="tv-moment tv-intro" data-category={category}>
-      <div className="tv-intro-still" aria-hidden="true">
-        <div className="tv-intro-still-in" data-skin-off="">
-          <GameIntroExample type={type} />
-        </div>
+      <div className="tv-intro-still" data-skin-off="" aria-hidden="true">
+        {/* What the phones show: the game's demo, its still until then (or alone, if the demo can't be drawn). */}
+        <ReplayBoundary key={type} fallback={<TvIntroStill type={type} />}>
+          <Suspense fallback={<TvIntroStill type={type} />}>
+            <TvIntroPicture type={type} />
+          </Suspense>
+        </ReplayBoundary>
       </div>
       <div className="tv-intro-text">
         <p className="tv-intro-label">Goal</p>
@@ -488,7 +520,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
   const msLeft = view.phaseStartedAtMs === null ? undefined : Math.max(0, NEXT_ROUND_AUTO_MS - (now() - view.phaseStartedAtMs));
   return (
     <section data-tv-moment="round" className="tv-moment tv-round" data-replay={replay ? "" : undefined}>
-      <Board kind="scores" count={scores.length} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
+      <Board kind="scores" count={scores.length} rowExtra={scores.some((r) => r.mark) ? TV_MARK_W : 0} {...(replay ? { width: TV_SCORES_BESIDE_REPLAY_W } : {})}>
         {scores.map((r, i) => (
           <li
             key={r.slot}
@@ -499,6 +531,7 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
           >
             <span className="tv-place">{r.score > 0 ? `${r.shared ? "=" : ""}${r.place}` : ""}</span>
             <Plate player={player(r.slot, r.name)} />
+            {r.mark ? <span className="tv-mark" data-tv-mark="">{r.mark}</span> : null}
             <span className="tv-score">
               <CountUp from={0} to={r.score} delayMs={i * 60} />
             </span>
@@ -507,9 +540,6 @@ function RoundScores({ view, now, player, loadReplay }: { view: TvView; now: () 
       </Board>
       {replay ? (
         <aside className="tv-replay" data-tv-replay={replay.winner?.slot}>
-          <p className="tv-replay-head">
-            Replay · <b>{replay.winner?.name}</b>
-          </p>
           <div className="tv-replay-panel" data-skin-off="">
             <ReplayBoundary>
               <RoundHighlightView round={replay} players={scores.length} broadcast px={TV_REPLAY_PX} {...(msLeft !== undefined ? { msLeft } : {})} />
@@ -577,8 +607,8 @@ function Plate({ player }: { player: CardPlayer }) {
 }
 
 /** A board: rows laid out at the band's own size and scaled up as far as the stage allows (tvBoardLayout). */
-function Board({ kind, count, width, children }: { kind: TvBoardKind; count: number; width?: number; children: ReactNode }) {
-  const layout = tvBoardLayout(count, kind, width);
+function Board({ kind, count, width, rowExtra, children }: { kind: TvBoardKind; count: number; width?: number; rowExtra?: number; children: ReactNode }) {
+  const layout = tvBoardLayout(count, kind, width, rowExtra);
   const outerW = layout.cols * layout.colW + (layout.cols - 1) * TV_COL_GAP;
   const style = {
     width: outerW / layout.scale,
@@ -589,7 +619,7 @@ function Board({ kind, count, width, children }: { kind: TvBoardKind; count: num
     rowGap: TV_ROW_GAP,
   } as CSSProperties;
   return (
-    <div className="tv-board-box" data-tv-board={kind} data-tv-scale={layout.scale.toFixed(2)} style={{ width: outerW, height: layout.height }}>
+    <div className="tv-board-box" data-tv-board={kind} data-cols={layout.cols} data-tv-scale={layout.scale.toFixed(2)} style={{ width: outerW, height: layout.height }}>
       <ol className="tv-board" data-kind={kind} style={style}>
         {children}
       </ol>
@@ -599,7 +629,7 @@ function Board({ kind, count, width, children }: { kind: TvBoardKind; count: num
 
 /** When each podium place's name lands, ms into the winner reveal (stage 8's scene for this room's size). */
 function winnerLanding(view: TvView): Record<1 | 2 | 3, number> {
-  return tvPodiumLandMs(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total)));
+  return tvPodiumLandMs(Math.max(2, view.players.length), closeFinish(view.standings.slice(0, 2).map((s) => s.total), view.placings));
 }
 
 /**
@@ -643,7 +673,7 @@ function Podium({ view, player, landAt, now }: { view: TvView; player: (slot: nu
                   play={!still}
                   label={`${["First", "Second", "Third"][place - 1]} place, name to come`}
                 />
-                <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[place] }}>
+                <div className="tv-podium-block" data-place={s!.position} style={{ height: TV_PODIUM_BLOCK_H[place], backgroundImage: `url(${prizeUrl("rail")})` }}>
                   {/* The winner's name in 48 px gold over the medal and total, once it lands. */}
                   {winner && shown ? (
                     <span className="tv-podium-name" data-tv-winner-name="">

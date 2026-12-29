@@ -15,105 +15,19 @@
  *  - Hover: gx the distance scrolled (1/256 px), gy the disc's height (1/256 px).
  *  - Apex: gx the track distance `s`, gy the lateral `x` (raceGhosts.ts's units; Apex's live ghosts stay on their own channel
  *    in this PR, so only its recorded ghost is read here).
+ *  - The Storm (22 Dec 2026; docs/gameplay/games/storm.md): gx, gy the spark's centre (1/256 px); a struck-down spark sends
+ *    STORM_GHOST_OUT, so the others' screens burst it and take it off the count at once.
  */
-import { CROSS_GHOST_STRIDE, crossColumnCentreFp, crossGeomOf, crossLaneCentre, type CrossState } from "@/lib/arcade/cross";
-import { flipRunnerPoint, type FlipState } from "@/lib/arcade/flip";
-import { ORBIT_TOTAL } from "@/lib/arcade/orbit";
-import { isMoonState, moonFullM, ninjaMetres, type NinjaState } from "@/lib/arcade/ricochetNinja";
-import { SWING_FINISH_M, swingMetres, type SwingState } from "@/lib/arcade/swing";
+import * as COURSE_GHOSTS from "./courseGhostReads";
+import type { CourseGhost } from "./ghostRules";
 
-import type { GhostReading } from "./liveGhost";
-import { PROGRESS_MAX } from "./packet";
-
-export interface CourseGhost {
-  /** The state as a ghost, or null when it isn't one (an older revision's state of another shape, or not ready). */
-  read(state: unknown, puzzle?: unknown): GhostReading | null;
-  /** A move between two readings larger than this (in gx / gy's units) is a jump, drawn as one (ghosts.ts). */
-  snap: number;
-  /** Apex: its live ghosts keep their own channel (raceGhosts.ts) in this PR. */
-  ownChannel?: boolean;
-}
-
-/** Spacewalk: a crossing done moves gx this far, so ghosts on another crossing never line up with yours. */
-export const CROSSING_STRIDE = CROSS_GHOST_STRIDE;
-
-const FP = 256;
-const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
-const per = (done: number, total: number) => Math.round(Math.min(1, Math.max(0, total > 0 ? done / total : 0)) * PROGRESS_MAX);
-
-export const COURSE_GHOSTS = {
-  flip: {
-    snap: 200 * FP,
-    read: (raw) => {
-      const s = raw as FlipState;
-      if (!s || !num(s.x) || !num(s.warpY)) return null;
-      const p = flipRunnerPoint(s);
-      return { gx: s.x, gy: Math.round(p.y) };
-    },
-  },
-  swing: {
-    snap: 240 * FP,
-    read: (raw) => {
-      const s = raw as SwingState;
-      if (!s || !num(s.x) || !num(s.y)) return null;
-      const pr = s.sections?.length ? per(s.sec ?? 0, s.sections.length) : per(swingMetres(s), SWING_FINISH_M);
-      return { gx: s.x, gy: s.y, pr };
-    },
-  },
-  ricochet: {
-    snap: 160 * FP,
-    read: (raw) => {
-      const s = raw as NinjaState;
-      if (!s || !num(s.x) || !num(s.y) || !num(s.best) || !num(s.rev) || s.rev < 2) return null;
-      return isMoonState(s) ? { gx: s.x, gy: s.y, pr: per(ninjaMetres(s), moonFullM(s as never)) } : { gx: s.x, gy: s.y };
-    },
-  },
-  orbit: {
-    snap: 300 * FP,
-    read: (raw) => {
-      const s = raw as { x?: unknown; y?: unknown; best?: unknown };
-      if (!s || !num(s.x) || !num(s.y)) return null;
-      return num(s.best) ? { gx: s.x, gy: s.y, pr: per(s.best, ORBIT_TOTAL) } : { gx: s.x, gy: s.y };
-    },
-  },
-  cross: {
-    snap: 1_000,
-    read: (raw) => {
-      const s = raw as CrossState;
-      if (!s || !num(s.col) || !num(s.lane) || !num(s.crossings)) return null;
-      const cx = crossColumnCentreFp(s.col) / FP;
-      const cy = crossLaneCentre(s.lane, crossGeomOf(s));
-      return { gx: Math.round(cx) + s.crossings * CROSSING_STRIDE, gy: Math.round(cy) };
-    },
-  },
-  hover: {
-    snap: 120 * FP,
-    read: (raw) => {
-      const s = raw as { distance?: unknown; y?: unknown };
-      if (!s || !num(s.distance) || !num(s.y)) return null;
-      return { gx: s.distance, gy: s.y };
-    },
-  },
-  racing: {
-    snap: 4_096 * 4,
-    ownChannel: true,
-    read: (raw) => {
-      const s = raw as { s?: unknown; x?: unknown };
-      if (!s || !num(s.s) || !num(s.x)) return null;
-      return { gx: s.s, gy: s.x };
-    },
-  },
-} satisfies Record<string, CourseGhost>;
+export { COURSE_GHOSTS };
+export { CROSSING_STRIDE } from "./courseGhostStride";
+export { liveGhostGame, type CourseGhost } from "./ghostRules";
 
 const BY_TYPE: Readonly<Record<string, CourseGhost>> = COURSE_GHOSTS;
 
-/** A game's course ghost, or null for a game without one. */
+/** A game's course ghost, or null for a game without one (the server's reading; a phone's screen needs only ghostRulesOf). */
 export function courseGhostOf(type: string): CourseGhost | null {
   return BY_TYPE[type] ?? null;
-}
-
-/** The games whose live ghosts ride the room's live channel (every course game but Apex, for now). */
-export function liveGhostGame(type: string): boolean {
-  const c = BY_TYPE[type];
-  return !!c && !c.ownChannel;
 }

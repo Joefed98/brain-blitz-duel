@@ -27,6 +27,7 @@ import {
   NotEqualStencilFunc,
   Object3D,
   PlaneGeometry,
+  RingGeometry,
   LatheGeometry,
   MirroredRepeatWrapping,
   BackSide,
@@ -39,6 +40,7 @@ import {
   ReplaceStencilOp,
   SRGBColorSpace,
   TextureLoader,
+  type BufferGeometry,
   type Material,
   type Texture,
 } from "three";
@@ -53,7 +55,7 @@ import { cameraMatrices, project, topDownPose, type CameraMatrices, type CameraP
 import { ease, rigMemory } from "../rig";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { TILT_3D_URL } from "./tilt3d.data";
-import { TILT3D, cupPiece, gatePieces, icePieces, keyBasis, keyPieces, marblePiece, mazeOf, pitLipPieces, pitPieces, wallPieces, wallWidthFor, type Piece } from "./tilt3dLayout";
+import { TILT3D, cupPiece, gatePieces, icePieces, keyBasis, keyPieces, marblePiece, mazeOf, pitLipPieces, pitPieces, platePieces, wallPieces, wallWidthFor, type Piece } from "./tilt3dLayout";
 
 const FP = 256;
 const W = TILT_X_W;
@@ -338,6 +340,9 @@ interface Drop {
   to: [number, number];
   at: number;
 }
+
+/** What the pickups were built for: the keys and gates, and tiltRev 15's plates. */
+const pickupMask = (state: Readonly<TiltState>): number => (state.keysGot ?? 0) | ((state.plateLock ?? 0) << 8) | ((state.plateDown ?? 0) << 16);
 
 class TiltView implements ThreeView<TiltState> {
   private readonly host;
@@ -653,7 +658,30 @@ class TiltView implements ThreeView<TiltState> {
 
   private buildPickups(m: Maze, state: Readonly<TiltState>): void {
     this.clear(this.pickups);
-    this.keyMask = state.keysGot ?? 0;
+    this.keyMask = pickupMask(state);
+    // tiltRev 15: the pressure plates, drawn plainly (Codex builds the look): the dish at the sim's rim, its gate's marks.
+    for (const p of platePieces(m, state, this.wallW)) {
+      const colour = KEY_COLOURS[p.colour % KEY_COLOURS.length]!;
+      const flat = (geometry: BufferGeometry, tone: string, opacity: number, y: number, x: number, z: number) => {
+        const mat = new MeshBasicMaterial({ color: tone, transparent: opacity < 1, opacity });
+        const mesh = new Mesh(geometry, mat);
+        mesh.position.set(x, y, z);
+        mesh.userData["own"] = [mat];
+        mesh.userData["ownGeometry"] = true;
+        this.pickups.add(mesh);
+      };
+      const line = p.gate === "locked" ? "#8C8478" : colour.body; // design-lint-ignore: 3D game art
+      flat(new CircleGeometry(p.rim - 1.8, 32).rotateX(-Math.PI / 2), p.down && p.gate !== "locked" ? colour.body : "#140A04", p.down && p.gate !== "locked" ? 0.9 : 0.55, 0.9, p.x, p.y); // design-lint-ignore: 3D game art
+      flat(new RingGeometry(p.rim - 2, p.rim, 40).rotateX(-Math.PI / 2), line, 1, 1, p.x, p.y);
+      if (p.gate === "shut") continue;
+      const across = p.edge.scale[0] > p.edge.scale[2];
+      const len = across ? p.edge.scale[0] : p.edge.scale[2];
+      // Held open: three dashes across the gateway. Locked open: its two ends only.
+      for (const f of p.gate === "held" ? [-0.42, 0, 0.42] : [-0.44, 0.44]) {
+        const part = len * (p.gate === "held" ? 0.16 : 0.12);
+        flat(new BoxGeometry(across ? part : 2.4, 0.6, across ? 2.4 : part), colour.lit, 1, 0.8, p.edge.at[0] + (across ? f * len : 0), p.edge.at[2] + (across ? 0 : f * len));
+      }
+    }
     const key = this.props.get("key");
     if (key) {
       for (const p of keyPieces(m, state, this.rot, this.lean)) {
@@ -800,7 +828,7 @@ class TiltView implements ThreeView<TiltState> {
     if (m !== this.maze) this.buildMaze(m);
     const rot = (state.angle / 65536) * Math.PI * 2;
     this.rot = rot;
-    if ((state.keysGot ?? 0) !== this.keyMask) this.buildPickups(m, state);
+    if (pickupMask(state) !== this.keyMask) this.buildPickups(m, state);
     // Keys stay at the 2D key's slant on the screen as the disc turns, raised to face the camera (keyBasis).
     const kb = keyBasis(rot, this.lean);
     for (const child of this.pickups.children) if (child.userData["key"]) setBasis(child, kb);
@@ -865,12 +893,15 @@ export function tiltViewOn(host: NonNullable<ReturnType<typeof createHost>>, pro
 
 export const threeView: ThreeViewModule<TiltState> = {
   supports: (state) => !!state.big,
-  preload: () => loadProps(TILT_3D_URL).then(
+  // Every level deals tiltRev 15, so the table it draws is fetched ahead; an older round loads its own props in create.
+  preload: () => import("./tiltTable3d").then((table) => table.preloadTiltTable()).then(
     () => undefined,
     () => undefined,
   ),
   async create(canvas, state, onLost) {
     if (!state.big) return null;
+    // tiltRev 15: the signed walnut table (Dec 2026), its own scene and models.
+    if (state.plate) return (await import("./tiltTable3d")).createTiltTable(canvas, onLost);
     const props = await loadProps(TILT_3D_URL);
     const host = createHost(canvas, onLost);
     if (!host) return null;

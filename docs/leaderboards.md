@@ -118,6 +118,24 @@ rooms keep #600's default. names-fit-check measures the band names through `[dat
 no longer show in the row (Joe, 5 Dec 2026); they show on the card a row opens. The small top three, yesterday's
 winners and the full-card podium are unchanged.
 
+## The signed layout (24 Dec 2026)
+
+Joulz Rating, Puzzles, Arcade and the category boards follow the signed mockup (`docs/design/room-finish/final/04-boards.png`
+on PR 846); the styles are `src/polish-layout/leaderboards-final.css`, scoped to `.lbx`. Where the sections below
+disagree on looks, this one wins. No read, order, rank, rating or privacy rule changed.
+
+- The results screens' slate background (`PhoneShell results`), also behind the Daily board, whose layout is unchanged.
+- The head (back, Board picker, Friends / country / Global / period in one row, then the top three or the category's
+  panel, then "41,208 players" and the gap to pass) stays put; the rows scroll under it. The button stays at the foot.
+- The gap to the next place ("13 to pass 12,317th") moved from your row to the line above the rows.
+- Every row is its own 60 px panel: place, the player's card band edged and ringed in their player colour, value. Your
+  row has the gold edge, gold figures and "Sol (you)" in place of the You tag. A hidden player is the words alone.
+  The frame and Top 500 number show on the card a tap opens, not on the band. The board starts with your row in view.
+- A category board is headed "Top Logic players", with the 1st player's band, "1st in Logic" and their rating. The
+  selected filter takes the category's colour. The arcade groups now have a `--category-*` colour each (they had none).
+- "Top of the board" keeps the full-card podium and pages of 50; your own row, your place in words and "Back to you"
+  are held at the foot.
+
 ## Opening on you (Stage 7, PR 1, 1 Dec 2026)
 
 Plan and gallery approved by Joe on 30 Nov 2026 (https://claude.ai/artifact/LEp5NsEgTVgUcS6trHpSPx).
@@ -237,20 +255,46 @@ Checks: leaderboards-around-ui-check section 7; screens `scripts/screens/leaderb
 One hill per live game with an Expert level (83 today), each week: UK Monday 00:00 to the next Monday 00:00. Accounts
 only. Joe's order: the highest score, then the fastest finish, then whoever got there first.
 
-**The deal.** Every player plays the same hill deal that week. The server deals it once at Expert from the seed
-`hill:<game>:<week>` (`hillSeed`), stores both halves (`public.hill_deals`) and hands the phone the public half with the
-private half sealed, the hill mark (`<game>@<week>`) inside the seal (`practiceGenerateFn({ type, hill: true })`,
+**The deal.** Every player plays the same hill deal that week. The server deals it once at Expert from a secret seed
+(`hillSeed` with a random salt: the code can be read, so the game and week alone would give it away), stores both halves
+(`public.hill_deals`) and hands the phone the public half with the private half sealed, the hill mark (`<game>@<week>`) inside the seal (`practiceGenerateFn({ type, hill: true })`,
 `weekHillDeal` in `src/lib/leaderboards/hills.server.ts`). The mark can't be made or changed outside the seal; one
 written into the public half makes the deal unreadable.
+
+**The answer stays hidden while the week is open** (26 Dec 2026; `lockedHillAnswer` in `hills.server.ts`). Everyone plays the
+same deal until Monday, so no grade (live, queued or sent again) returns its solution to anyone, the player who has just
+finished it included: the reveal shows the score and "The solution stays hidden until this week's hill closes". Its run's
+deal isn't kept for Challenge a friend or a recorded ranked opponent, Codebreaker's code stays shut on a loss and Word
+Thief's best words aren't shown. Games with nothing private (arcade) are as before. Proof: security-hill-answer-check.
 
 **What counts** (`hillRule`, `src/lib/leaderboards/hills.ts`):
 
 - Arcade games (not the card games): unlimited tries on the week's deal, your best run counts.
-- Puzzles and the card games: your first try on the week's deal counts (a second try would replay a known board).
+- Puzzles and the card games: one try on the week's deal counts, and opening the deal uses it (Joe, 27 Dec 2026), so it
+  can't be opened, left and replayed. Playing it again is only practice, and the page says so.
+
+**The one try** (`public.hill_tries`, `20261228100000_hill_one_try.sql`; `openHillTryDeal`). The server writes the opening
+down before it hands the deal out. A deal whose opening can't be written, or whose player's sign-in can't be read, isn't
+handed out and uses nothing.
+
+- **The signal drops before the puzzle shows:** the try is kept. The deal opens again as the same try, with a full clock,
+  for ten minutes from the first opening; then it is used. Back during the 3-2-1 is the same.
+- **Once the puzzle has shown** the try is used. The round's start tells the server; if the signal had gone by then, the
+  phone says so when it next asks for the deal (`hillShown.ts`), and a guess the server has checked counts as a start.
+- **The signal drops after that:** the round plays on and is sent when it is back. It counts if it arrives while the
+  server's own time for the deal still allows its clock (about 20 s after it was finished), as before; later it counts for stars and
+  bests, not the hill. A round lost to a closed or reloaded app is a used try.
+- **Two tabs or phones:** the first to start is the try.
+- **Guests** have a try too. Their run isn't on the hill until they save their progress; then it is, on the
+  game's page, and there is no second go.
+- A deal opened before this rule, or a week a player had already finished, counts as it did.
+
+Not closed: someone can look at the deal as one player (a guest, a second account) and play it as another. Proof:
+hill-one-try-check.
 
 A run on the hill deal is recorded by Practice's grading from the play's stored row (`public.hill_record_run`: score,
 time used, level, flagged), never from anything the phone says. It still counts as an ordinary Expert Practice run for
-stars and bests. Never counted: a guest (told whether the run would have taken the hill, and nothing is stored), an
+stars and bests. Never counted: a guest (told whether the run would have taken the hill), an
 account waiting for deletion, the intro example, a flagged run, another game or level, a run graded after its week.
 
 **Where it shows.**
@@ -269,12 +313,12 @@ account waiting for deletion, the intro example, a flagged run, another game or 
   (see "Names never cut").
 
 **Privacy and storage.** Rows go through `leaderboards.row_json`, so a player hidden on global boards stays "Hidden
-player" (score and time kept, no card); everyone sees their own row. Tables `hill_deals`, `hill_runs`, `hill_bests`
-(migration `20261204100000_hills.sql`): anon and authenticated reach nothing; the service role reads and writes only
+player" (score and time kept, no card); everyone sees their own row. Tables `hill_deals`, `hill_runs`, `hill_bests`, `hill_tries`
+(migrations `20261204100000_hills.sql`, `20261228100000_hill_one_try.sql`): anon and authenticated reach nothing; the service role reads and writes only
 through the functions. A removed account takes its rows with it. `public.hill_purge()` (pg_cron `hills-purge`, daily)
 removes weeks older than 8.
 
-Checks: hills-check (PostgreSQL, shard `e`), hills-ui-check (happy-dom); screens
+Checks: hills-check (PostgreSQL, shard `e`), security-hill-answer-check, hill-one-try-check, hills-ui-check (happy-dom); screens
 `scripts/screens/leaderboards-s7-hills.ts`.
 
 ## Players' cards on the boards (Joe's rule, 11 Nov 2026)

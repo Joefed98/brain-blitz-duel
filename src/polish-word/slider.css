@@ -107,9 +107,9 @@
   }
   & .slide-drum[data-drum-state]::before, & .slide-drum[data-drum-state]::after { filter: brightness(1.2); }
   & .slide-lock:disabled { opacity: 0.84; }
-  & .slide-lock-art { width: 34px; height: 40px; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.6)); }
+  & .slide-lock-art { width: 34px; height: 40px; }
   & .slide-lock:not([data-slide-lock-shut]):disabled .slide-lock-art { filter: grayscale(1) brightness(1.3); }
-  & .slide-lock[data-slide-lock-shut] .slide-lock-art { filter: drop-shadow(0 0 5px var(--jz-gold)); }
+  & .slide-lock[data-slide-lock-shut] .slide-lock-art { filter: brightness(1.15); }
 }
 /* The keyhole distinguishes a secured row even without the gold colour cue. */
 [data-puzzle-play] [data-slide-lock-shut] .slide-lock-art { position: relative; }

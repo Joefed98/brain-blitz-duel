@@ -1474,7 +1474,7 @@ export function freekickGameLevel(game: object): FkLevel {
 export function freekickGameFor(rev?: number | null, level?: string | null): ArcadeGame<FreekickState, ArcadeInputEvent | null> {
   const r = rev ?? FREEKICK_REV_STD;
   // freekickRev 8 (comebacks build 2, 18 Dec 2026): the drawn path, the reading keeper and the short pass (freekickV8.ts).
-  if (r >= FREEKICK_REV_8) return freekickGameV8(level) as unknown as ArcadeGame<FreekickState, ArcadeInputEvent | null>;
+  if (r >= FREEKICK_REV_8) return freekickGameV8(level, r) as unknown as ArcadeGame<FreekickState, ArcadeInputEvent | null>;
   if (r >= FREEKICK_REV_5) return freekickGameV5(level, r);
   return r >= FREEKICK_REV_4 ? freekickGameV4 : r >= FREEKICK_REV_3 ? freekickGameV3 : r >= FREEKICK_REV_2 ? freekickGameV2 : freekickGame;
 }

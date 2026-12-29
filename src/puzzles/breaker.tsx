@@ -1,11 +1,16 @@
 import { sceneFoot } from "@/lib/arcade/gallery.renderer";
 import { breakerFoot } from "@/lib/arcade/breaker.renderer";
+import { BREAKER_FINISH_MS, drawBreakerArc } from "@/lib/arcade/breakerArc.renderer";
+import { retroFoot } from "@/lib/arcade/retroFoot.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { BreakerBox } from "./breakerBox";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { brkWorldH, brkWorldW } from "@/lib/arcade/breaker";
 import { auditEventAt } from "@/lib/arcade/auditInput";
+import { demoCut } from "@/lib/arcade/demoFeed";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -14,7 +19,7 @@ import { breakerArtGameFor, breakerScene } from "@/lib/arcade/breaker.renderer";
 import { breakerSounds } from "@/lib/fx/gameSounds";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordInput, inputAt } from "@/lib/arcade/engine";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -37,7 +42,7 @@ import {
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_SMOOTH,
+  BRK_REV_LAUNCH,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
@@ -51,6 +56,7 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** Fixed intro still (brkRev 9; text brkRev 11): the wall with its gold bricks behind armour, a shot up a cleared lane (combos pay nothing since brkRev 11). */
 /**
@@ -58,20 +64,22 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  * stamp's own renderer a few seconds into a fixed seed's run, the ball just launched at the full wall.
  */
 function IntroExample() {
-  // brkRev 14 (Overcharge) draws brkRev 13's world exactly, and the window opens after a quarter of the run.
-  const game = breakerArtGameFor(BRK_REV_SMOOTH);
+  const game = breakerArtGameFor(BRK_REV_LAUNCH);
   const start = game.init(7);
   return (
     <ArtStill
       game={game}
       worldW={brkWorldW(start)}
       worldH={brkWorldH(start)}
-      ticks={70}
+      ticks={215}
       input={null}
-      caption="Clear the 9-row wall. Each special brick shows what it fires; gold bricks take four hits."
+      caption="Clear the wall. Each special brick shows the power it drops; a brick cracks more with each hit."
     />
   );
 }
+
+/** In the presses waiting for a tick: a held ball let go, which means nothing once the hold is over. */
+const LET_GO = -1;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const hudDraw = useArenaHudDraw();
@@ -88,6 +96,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const foot = useMemo(() => sceneFoot(breakerFoot), []);
+  // brkRev 16: the picture runs on to the bottom of the screen, under the canvas.
+  const arc = useMemo(() => retroFoot(drawBreakerArc), []);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BrkState>(game.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -99,8 +109,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** The latest finger position, and the last one the sim was told about. */
   const wanted = useRef<number | null>(null);
   const sent = useRef<number>(state.current.aimX);
-  /** Button presses waiting for a tick, and the pointer holding the button. */
+  /** Button presses waiting for a tick, and the pointer holding the button. LET_GO: a held ball let go (brkRev 17). */
   const presses = useRef<number[]>([]);
+  const shots = useRef(0);
   /** The one pointer in use, where and when it went down, and whether it became a drag. */
   const dragPointer = useRef<number | null>(null);
   const downAt = useRef<{ x: number; y: number; time: number; drag: boolean } | null>(null);
@@ -116,8 +127,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Space fires a held power-up, as a still tap does.
   const keyMove = useRef(heldHorizontal());
   useGameKeys((kind, key, event) => {
-    if (key === " ") {
-      if (kind === "down" && !event.repeat && !lockedRef.current && !submitted.current && !game.isOver(state.current) && state.current.held > 0) presses.current.push(0);
+    // brkRev 16: Space launches or uses the oldest stored power, as a tap does; 2, 3 and L use a Double, a Triple or the Laser.
+    const press = key === " " ? 0 : state.current.arc ? ["", "2", "3", "l"].indexOf(key.toLowerCase()) : -1;
+    if (press >= 0) {
+      if (kind === "down" && !event.repeat && !lockedRef.current && !submitted.current && !game.isOver(state.current) && (state.current.arc || state.current.held > 0)) presses.current.push(press);
       return true;
     }
     return keyMove.current.key(kind, key);
@@ -146,6 +159,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     wanted.current = null;
     sent.current = state.current.aimX;
     presses.current = [];
+    shots.current = 0;
     dragPointer.current = null;
     submitted.current = false;
     forceRedraw((n) => n + 1);
@@ -173,8 +187,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as BrkState;
+        events.current = [];
+        submitted.current = false;
+      }
 
       if (!game.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -186,8 +207,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // and only when the position has changed.
           let applied: ArcadeInputEvent | null = null;
           const keyDir = keyMove.current.dir();
-          if (keyDir !== 0) wanted.current = Math.max(0, Math.min(BRK_WORLD_W, state.current.aimX + keyDir * 7));
-          const press = presses.current.shift();
+          // brkRev 17: with a ball held the drag turns the aim, so the keys turn it finely.
+          const holding = (state.current.hold ?? 0) > 0;
+          if (keyDir !== 0) wanted.current = Math.max(0, Math.min(BRK_WORLD_W, state.current.aimX + keyDir * (holding ? 2 : 7)));
+          // The ball goes where the finger last pointed: that drag first, then the letting go. A hold that has ended by itself
+          // leaves nothing to let go.
+          const turning = holding && wanted.current !== null && wanted.current !== sent.current;
+          const next = turning ? undefined : presses.current.shift();
+          const press = next === LET_GO ? (holding ? 0 : undefined) : next;
           if (press !== undefined) {
             applied = {
               t: state.current.tick + 1,
@@ -219,6 +246,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             state.current,
             inputAt(events.current, state.current.tick + 1),
           );
+          // A launch leaves the paddle where it stands, until the finger moves again.
+          if ((state.current.shots ?? 0) !== shots.current) {
+            shots.current = state.current.shots ?? 0;
+            wanted.current = null;
+            sent.current = state.current.aimX;
+          }
           if (state.current.tick % BRK_CHECKPOINT_INTERVAL === 0) {
             checkpoints.current.push(brkCheckpoint(state.current));
           }
@@ -239,8 +272,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       frameTiming.draw();
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
-      if (size && context) hudDraw(() => art.draw(context, state.current, size));
-      if (size && state.current.smooth) foot.draw(state.current, size);
+      if (size && context) hudDraw(() => (state.current.arc ? arc : art).draw(context, state.current, size));
+      if (size && state.current.smooth && !state.current.arc) foot.draw(state.current, size);
 
       frameTiming.rendered();
 
@@ -254,7 +287,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (game.isOver(state.current)) {
         if (endedAt === null) {
           endedAt = time;
-          endHold = retroFinishHoldMs("breaker");
+          endHold = holdRoundEnd(state.current, retroFinishHoldMs("breaker"));
           if (!submitted.current) draftRef.current?.(encode());
         }
         // Stage 12 F4: every run holds for its payoff (WALL CLEARED! on a clear, the RUN BANKED marquee otherwise).
@@ -328,8 +361,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (dragPointer.current === event.pointerId) {
       const down = downAt.current;
+      // brkRev 17: letting go of a held ball fires it, after a drag or a tap.
+      if (event.type === "pointerup" && down && (state.current.hold ?? 0) > 0 && !locked && !submitted.current) presses.current.push(LET_GO);
       // A tap (short and still) fires a held power-up; it never moves the paddle.
-      if (
+      else if (
         event.type === "pointerup" &&
         down &&
         !down.drag &&
@@ -338,7 +373,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         !locked &&
         !submitted.current &&
         !game.isOver(state.current) &&
-        state.current.held > 0
+        (state.current.arc || state.current.held > 0)
       ) {
         presses.current.push(0);
       }
@@ -354,10 +389,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={(ctx, view) => {
         breakerScene(BRK_WORLD_W, BRK_WORLD_H)(ctx, view);
         foot.attach(ctx, view);
+        arc.attach(ctx, view);
       }}>
       <div
         ref={wrap}
-        data-retro-view={data?.brkRev === BRK_REV_SMOOTH ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
+        data-retro-view={state.current.smooth ? "breaker" : undefined} data-fill-slot={state.current.arc ? "" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
         style={NO_SCROLL_STYLE}
       >
         <canvas role="img"
@@ -405,7 +441,13 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           ? `Cleared at ${result.endedSeconds.toFixed(1)}s`
           : `${result.destroyed} / ${brkWallSize(result.state)} bricks · ${result.hits} hits · ${result.powerUps} power-up${result.powerUps === 1 ? "" : "s"}`}
       </p>
-      {result.state.deep ? (
+      {result.state.arc ? (
+        <p className="shrink-0 text-center font-mono text-base text-foreground">
+          {result.state.fin
+            ? `${result.state.rode} charged hit${result.state.rode === 1 ? "" : "s"}${result.state.shots ? ` · ${result.state.shots} aimed shot${result.state.shots === 1 ? "" : "s"}` : ""}`
+            : `${result.state.charged} charged return${result.state.charged === 1 ? "" : "s"}`}
+        </p>
+      ) : result.state.deep ? (
         <p className="shrink-0 text-center font-mono text-base text-foreground">
           {`${result.state.goldBroken ?? 0} gold brick${result.state.goldBroken === 1 ? "" : "s"} · longest no-touch run ${result.state.bestChain ?? 0}`}
         </p>
@@ -417,6 +459,19 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
+/** The round end of the signed December 2026 pictures (docs/build-dec-2026/README.md): display only. */
+export const breakerRoundEnd = arcadeRoundEnd<BrkState>({
+  outcome: (s) => (!s.arc ? null : s.cleared ? { result: "win" } : { result: "loss", cause: s.out ? "drain" : "clock" }),
+  finishMs: { win: BREAKER_FINISH_MS, loss: BREAKER_FINISH_MS },
+  marquee: true,
+  // The signed result lines. A wall left standing before the time is up means the last ball went.
+  line: ({ extra }) =>
+    extra["cleared"] === true ? "Last brick shattered"
+    : extra["cleared"] !== false || typeof extra["endedSeconds"] !== "number" ? null
+    : extra["endedSeconds"] < BRK_RUN_TICKS / TICKS_PER_SECOND ? "Last ball lost" : "Time ran out",
+  Box: BreakerBox,
+});
+
 /** The seed is generated on the server; every run is replayed there for scoring. */
 export const breakerPuzzle: PuzzleDefinition = {
   key: "breaker",
@@ -424,10 +479,11 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_SMOOTH }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_LAUNCH }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
   Stage,
   Reveal,
+  roundEnd: breakerRoundEnd,
 };

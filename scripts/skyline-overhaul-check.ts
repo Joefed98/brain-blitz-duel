@@ -61,6 +61,12 @@ import { encodeSkylineRun, replaySkylineRun } from "../src/lib/duel/skyline";
 import { generateSkyline } from "../src/lib/duel/arcade.server";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
+setDealPin("skylinePreGold", true); // skylineRev 14 (gold blocks without Overcharge): skylineRev 13 is the deal before it
 
 let checks = 0;
 const failures: string[] = [];
@@ -186,8 +192,8 @@ ok(perfectDrop.trimRun === 0 && perfectDrop.perfects > 0, "a perfect drop restar
 section("4. Rooms deal skylineRev 11");
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the next three lines read skylineRev 12.
 ok(generateSkyline().skylineRev === SKYLINE_REV_FLOORS + 1 && SKYLINE_REV_FLOORS === 12, "rooms deal skylineRev 13"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 1, "LIVE_BANDS lists skylineRev 13 with its spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
-ok(ARCADE_STANDARD.skyline.spec.rev === 13 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 13's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 3 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 3, "LIVE_BANDS lists skylineRev 15 with its spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ok(ARCADE_STANDARD.skyline.spec.rev === 15 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 15's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ok(JSON.stringify(SKYLINE_STD_SPEC_V11.parts) === JSON.stringify(SKYLINE_STD_SPEC_V10.parts), "the parts are skylineRev 10's");
 ok(SKYLINE_STD_SPEC_V11.parts.reduce((a, p) => a + p.max, 0) === 200, "the parts sum to 200");
 
@@ -512,7 +518,8 @@ section("9. Stage 2: the effects (a drop, a perfect drop, a trim, a sliver, a lo
   for (const id of ["flip", "swing", "ricochet", "bastion", "orbit", "orbit3", "skyline"]) ok(SR.edgelessGame(id), `${id}: no edge glow`);
   for (const id of ["breaker", "hover", "rally", "pinball", "slice", "inkbridge", "tilt"]) ok(!SR.edgelessGame(id), `${id}: keeps its edge glow (other categories' sessions own theirs)`);
   for (const [name, spec] of Object.entries(SPECS.ARCADE_FX_SPECS as Record<string, { game: string }>)) {
-    const action = ["flip", "swing", "ricochet", "bastion", "skyline", "orbit"].includes(name);
+    // The Storm, Charge & Bank, Circuit Duel and The Divide draw their own finishes to their signed mockups, so they set edgeGlow: false.
+    const action = ["flip", "swing", "ricochet", "bastion", "skyline", "orbit", "storm", "chargebank", "circuit", "divide", "onebolt", "hitme", "bringdown", "pastlives", "sender", "swallow", "flail"].includes(name);
     ok(FX.arcadeFxEdgeless(spec) === action, `${name}: edgeless ${action}`);
   }
   // Painting: an edgeless spec's perfect moment leaves the world's edge untouched and calls its moment hook at the event's
@@ -676,7 +683,7 @@ section("11. Stage 3: the shared reveal: the score and its Breakdown tap (the st
 {
   const { Window } = await import("happy-dom");
   const win = new Window({ url: "https://joulz.uk/", width: 390, height: 844 });
-  for (const key of ["window", "document", "navigator", "HTMLElement", "HTMLCanvasElement", "Element", "Node", "Event", "MouseEvent", "PointerEvent", "getComputedStyle", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "localStorage", "sessionStorage", "MutationObserver", "CustomEvent", "location", "history"] as const) {
+  for (const key of ["window", "document", "navigator", "HTMLElement", "HTMLCanvasElement", "Element", "SVGSVGElement", "HTMLImageElement", "Node", "NodeFilter", "Event", "MouseEvent", "PointerEvent", "getComputedStyle", "matchMedia", "requestAnimationFrame", "cancelAnimationFrame", "localStorage", "sessionStorage", "MutationObserver", "CustomEvent", "location", "history"] as const) {
     const value = (win as unknown as Record<string, unknown>)[key];
     const bind = typeof value === "function" && !/^[A-Z]/.test(key);
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: bind ? (value as (...a: unknown[]) => unknown).bind(win) : value });
@@ -712,12 +719,13 @@ section("11. Stage 3: the shared reveal: the score and its Breakdown tap (the st
     if (col) walk(col);
     return names;
   };
-  const mount = async (puzzle: unknown, answer: string, score: number, reveal: unknown, practice: boolean) => {
+  // Changed 25 Dec 2026 (Joe's standing rule): the Room view (the chart) shows only with somebody beside you (journeys audit B25, 24 Dec 2026), so the room mounts two players and a run alone reads without it; before: every room mounted one player.
+  const mount = async (puzzle: unknown, answer: string, score: number, reveal: unknown, practice: boolean, beside = !practice) => {
     const host = document.createElement("div");
     document.body.appendChild(host);
     const root = createRoot(host as unknown as Element);
     await act(async () => {
-      root.render(React.createElement(ArcadeReveal, { puzzle, myAnswer: answer, myScore: score, myReveal: reveal, practice, players: [{ slot: 0, name: "You", isMe: true, score }], round: 1 } as never));
+      root.render(React.createElement(ArcadeReveal, { puzzle, myAnswer: answer, myScore: score, myReveal: reveal, practice, players: [{ slot: 0, name: "You", isMe: true, score }, ...(beside ? [{ slot: 1, name: "Ada", isMe: false, score: 90 }] : [])], round: 1 } as never));
     });
     await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     return { host, root };
@@ -748,6 +756,13 @@ section("11. Stage 3: the shared reveal: the score and its Breakdown tap (the st
     const above = host.querySelector("[data-reveal-column]")!.innerHTML.split("data-reveal-run-picture")[0]!;
     const loose = parts.filter((l) => above.includes(l.split(":")[0]! + ":") || above.includes(l));
     ok(loose.length === 0, `${where}: no breakdown line above the picture (${loose.join(" | ")})`);
+    await act(async () => root.unmount());
+    host.remove();
+  }
+  {
+    const { host, root } = await mount({ type: "skyline", seed: 13, skylineRev: SKYLINE_REV_LIVES }, s10Raw, run.score, reveal, false, false);
+    const seen = order(host);
+    ok(seen.join() === "score,see breakdown,picture", `a room run with nobody beside it has no Room view (${seen.join(" → ")})`);
     await act(async () => root.unmount());
     host.remove();
   }

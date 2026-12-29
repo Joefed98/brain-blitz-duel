@@ -1,9 +1,71 @@
-# Curling (`curling`, `curlRev` 1, 2, 3, 4 and 5; shown as Curl Champ)
+# Curling (`curling`, `curlRev` 1 to 8; shown as Curl Champ)
 
 The Sports group (30 Oct 2026). Eight stones in 120 s, a broadcast view from behind the thrower down the whole sheet
 (real proportions, perspective) to the far house; a top-down inset of the house (top right) shows exactly where every
 stone sits. Sim `src/lib/arcade/curling.ts` (1/4096 cm units), art `curling.renderer.ts`, stage `src/puzzles/curling.tsx`,
 plumbing `src/lib/duel/curling.ts` on the Sports kit.
+
+
+## Four stones (curlRev 8, 26 Dec 2026)
+
+Joe, after the outside review of every game: keep the game as it is and shorten it to four stones and about 80 seconds. Rooms deal
+curlRev 8 at every level; curlRev 7 and older rounds replay and score as before (`arcade-b-legacy-check`). The ice, the delivery,
+the brushing, the reds' places, the levels' aids and the final house are curlRev 7's: the same four throws leave the same sheet on
+the same tick (`arcade-b-check` plays 48 rounds on both). The figures are the `CURL8_*` constants in `src/lib/arcade/curling.ts`.
+
+- **Four stones.** Two reds stand in the house at the start and the red team throws once, after your 2nd stone (curlRev 6's rhythm:
+  after each pair but the last). Its path shows while you play that pair.
+- **70 s of the player's own time**, still through the red's turn and the slides out, so a round that uses all of it lasts about 80 s
+  (`pauseMs`, `timeLimitMs` 73 s with the usual 3 s of slack). curlRev 7 had 120 s, and up to about 140 s in all.
+- **Every stone counts**, up to 30 each on the same line (full on the button, nothing from the 8-foot's edge). There is no spare: best
+  six of eight let two bad stones go.
+- Proved deal: `src/lib/duel/curlingDealV8.server.ts` (`bun scripts/sports-gameplay-deal.ts curling --set=arcade-b`), from the plans in
+  `scripts/fixtures/curling-witness-v8.json` (`bun scripts/sports-gameplay-curling-plans.ts --rev=8`). Checks written for curlRev 7 pin
+  `arcadePreB`.
+
+| Part        | Max | How it pays                                             |
+| ----------- | --: | ------------------------------------------------------- |
+| Stones      | 120 | each of the four, 30 on the button                      |
+| Final house |  80 | 20 for each stone holding, up to four                   |
+
+## Natural controls (curlRev 7, 23 Dec 2026)
+
+From `docs/gameplay/games/curling.md`. Rooms dealt curlRev 7 at every level until curlRev 8; curlRev 6 and older rounds replay and score as before
+(`sports-2-controls-legacy-check`). curlRev 6's sheets, seeds, red team, levels, player's clock and scoring, thrown in one delivery.
+
+- **Log:** kind 4, the push-off: `a` how far the hero has slid out so far (cm, 0 when the finger lifts without a throw), `b` the
+  start. It moves the hero, the stone and the camera and changes no result. Kind 1, curlRev 6's throw entry exactly, on the tick
+  the finger lifts. Kind 3, one a brush stroke, exactly curlRev 6's sweep tap.
+- **The slide out** (`CURL_SLIDE`, 60 ticks, off the player's clock) runs from wherever the push took him to the near hog line,
+  arriving at the throw's own release speed. There the stone starts as it did on curlRev 6, so the same throws and strokes leave
+  the same sheet, score and clock (`sports-controls-check` plays 48 rounds on both).
+- **The finger** (`src/lib/arcade/curlingHand.ts`, input only): above row 440 it holds the target, below it the stone; sideways
+  first is the start slide, up first the push. The power is the push's speed over its last 80 ms (`curlPushWeight`), the same
+  figure the bar shows as it lifts.
+- **Deal:** curlRev 6's (`curlingDealV6.server.ts`), 56, 55, 50 and 55 seeds from Easy to Expert, its perfect plans played with push-offs.
+
+## The agreed gameplay (curlRev 6, 22 Dec 2026)
+
+From `docs/gameplay/games/curling.md`. Rooms deal curlRev 6 at every level; curlRev 5 and older rounds replay and score as
+before (`sports-gameplay-legacy-check`, `curling-v5-check`). The same ice, throw and sweep (`src/lib/arcade/curling.ts`,
+`rev` 6; the Trial figures are the `CURL6_*` constants).
+
+- Eight stones. Two reds stand on the sheet at the start, and the red team throws after your second, fourth and sixth stone
+  at every level. Before each pair the next red's path is shown as a dashed line.
+- **120 s of the player's own time**: the clock stops while a red is thrown, so a round can last up to 23 s longer
+  (`puzzlePauseMs`; the round's clock and limit stay 120 s). No ice wear.
+- **Delivery**: each stone's distance from the button where it first stops, up to 20; the best six count.
+- **Final house**: 20 for each of your stones in the house closer to the button than the nearest red, up to four. With no red
+  in the house every stone of yours in it counts; a red exactly as near as yours stops it counting. When time runs out, stones
+  still moving settle first.
+- Proved deal: `src/lib/duel/curlingDealV6.server.ts` (`bun scripts/sports-gameplay-deal.ts curling`), from the plans in
+  `scripts/fixtures/curling-witness-v6.json` (`bun scripts/sports-gameplay-curling-plans.ts`).
+- Not built: the shared-ice duel (Live).
+
+| Part        | Max | How it pays                                             |
+| ----------- | --: | ------------------------------------------------------- |
+| Delivery    | 120 | the best six of eight, 20 at the button                 |
+| Final house |  80 | 20 for each stone holding, up to four                   |
 
 ## Play (curlRev 1, 30 Oct 2026)
 
@@ -489,6 +551,26 @@ curlRev 5).
 **Bots:** `scripts/arcade-skill-bands/bots/curling.ts` plays curlRev 5 as curlRev 4 between the red team's throws, sweeping
 with taps (a burst every fourth tick while the stone runs short; no side bend). Not measured into bands yet: a quick
 probe on four sheets gave weak 25–78, average 71–98, good 89–182, great 117–165, elite 142–184, perfect 200.
+
+### The cameras (display only; 23 Dec 2026)
+
+The signed drawings in sports `review-fix/curling` replace curlRev 5 and 6's cameras in both views; no stamp, no sim change,
+no input change. One set, `src/lib/arcade/curlingView.ts`, drives the 2D renderer (`curlStateView`) and the 3D view
+(`curl3dPose`), chosen from the sim's state alone:
+
+- **Aiming**: raised 5.85 m, looking down the sheet; the house is 56.5% of the screen wide. The waiting stone is off the bottom,
+  so a blue rail across the ice shows the start's whole range and a white ring where the stone starts. The dotted aim line
+  keeps each level's share (Easy all, Normal and Hard a third, Expert none), now of the stretch this camera shows
+  (`curlAimShown`): the first third of the whole path would be out of the picture.
+- **Delivery**: behind the thrower. He slides out with the stone and lets go at 0.9 s.
+- **Sweeping**: eases in low behind the running stone and follows it, slowing to a stand short of the house, so stones hit
+  there never jerk the picture. The cut to the overhead view at the far hog line is gone.
+- **Overhead**: the red team's turn, a stone out of play and the end, as before in 3D and now in 2D too.
+
+The throw view moves every tick, so the 2D ice is painted each frame (the arena behind it is one cached picture), and the
+play screen's strip below the world is painted with it (`curlingBeyond`). `three-curling-check` part 4 proves the house's
+width, that the two views agree, that the running stone is always on the picture and that the camera never jumps.
+The text below on the cameras is curlRev 5's as first built.
 
 ### The look (display only)
 

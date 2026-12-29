@@ -10,6 +10,7 @@
  * Nothing here is read by a sim, a grader or a deal: a look never changes sizes, hit areas, motion or physics, and the
  * live stage alone passes one (the player's own equipped items; src/lib/skins/equipped.ts).
  */
+import { characterIn, characterOf } from "../cast/cast";
 
 export interface GameLook {
   /** A `game-skin.<game>.<name>` catalogue id, or null for the default. */
@@ -18,6 +19,8 @@ export interface GameLook {
   world: string | null;
   /** A `card-back.<name>` catalogue id (the account's one card back; only games with a face-down deck draw it). */
   back?: string | null;
+  /** A `character.<name>` catalogue id: who the player played as in the Captain's place (cast/cast.ts); absent: him. */
+  character?: string;
 }
 
 export const NO_LOOK: GameLook = Object.freeze({ skin: null, world: null, back: null });
@@ -51,8 +54,8 @@ export const WORLD_THEME_IDS: Readonly<Record<SkinnableGame, readonly string[]>>
   freekick: [],
 };
 
-/** The card backs (catalogue kind `card-back`, one slot for the account; 11 Nov 2026, Joe). */
-export const CARD_BACK_IDS: readonly string[] = ["card-back.royal-damask", "card-back.holo-foil", "card-back.neon"];
+/** The card backs (catalogue kind `card-back`, one slot for the account; 11 Nov 2026, Joe). Twin Currents: 24 Dec 2026. */
+export const CARD_BACK_IDS: readonly string[] = ["card-back.royal-damask", "card-back.holo-foil", "card-back.neon", "card-back.twin-currents"];
 /**
  * The games whose face-down cards draw the equipped back: Full House's deck (behind Next card) and, since 13 Nov 2026
  * (Joe, docs/cosmetics-review), Summit's covered peak cards and stock, Thirteen's stock and Five Hands' deck. Face-down
@@ -76,27 +79,31 @@ export function lookFor(game: SkinnableGame, skin: string | null | undefined, wo
   return s || w || b ? { skin: s, world: w, back: b } : NO_LOOK;
 }
 
-/** A stored result's look (round_results.look / async_results.look: `{skin, world, back}`), kept to this game's items. */
+/** A stored result's look (round_results.look / async_results.look: `{skin, world, back, character}`), kept to this game's items. */
 export function lookFromStored(game: string, stored: unknown): GameLook {
   if (!stored || typeof stored !== "object") return NO_LOOK;
   const r = stored as Record<string, unknown>;
+  const look = itemsFromStored(game, r);
+  return characterIn(game, characterOf(r["character"])) ? { ...look, character: r["character"] as string } : look;
+}
+function itemsFromStored(game: string, r: Record<string, unknown>): GameLook {
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   if (!isSkinnableGame(game)) return isCardBackGame(game) ? backLookFor(str(r["back"])) : NO_LOOK;
   return lookFor(game, str(r["skin"]), str(r["world"]), str(r["back"]));
 }
 
 /**
- * A replay's or a ghost's look: the player's own skin and card back with the viewer's own world theme (the scenery is
+ * A replay's or a ghost's look: the player's own skin, card back and character with the viewer's own world theme (the scenery is
  * always the viewer's).
  */
 export function playerLookIn(player: GameLook, viewer: GameLook): GameLook {
-  const out = { skin: player.skin, world: viewer.world, back: player.back ?? null };
-  return out.skin || out.world || out.back ? out : NO_LOOK;
+  const out = { skin: player.skin, world: viewer.world, back: player.back ?? null, ...(player.character ? { character: player.character } : {}) };
+  return out.skin || out.world || out.back || player.character ? out : NO_LOOK;
 }
 
 /** A cache key for a look ("" for the default, so default caches keep their keys). */
 export const lookKey = (look: GameLook | null | undefined): string =>
-  look && (look.skin || look.world || look.back) ? `${look.skin ?? ""}|${look.world ?? ""}${look.back ? `|${look.back}` : ""}` : "";
+  look && (look.skin || look.world || look.back || look.character) ? `${look.skin ?? ""}|${look.world ?? ""}${look.back ? `|${look.back}` : ""}${look.character ? `|${look.character}` : ""}` : "";
 
 /* --------------------------------------------------------------- the contrast check */
 

@@ -31,6 +31,10 @@ import { rowCloseness, rowClosenessScan } from "./slider-human";
 import { SLIDER_BANK_SIZE, sliderBankProof } from "./slider-level-bank";
 import { sliderParLine } from "../src/lib/duel/wordSlide";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let passes = 0;
 const failures: string[] = [];

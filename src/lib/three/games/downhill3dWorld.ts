@@ -63,14 +63,15 @@ import {
 import { downhillPoles, type DownhillLevel, type DownhillGate, type DownhillGold } from "@/lib/arcade/downhill";
 import type { PropSet } from "../loader";
 import { DOWNHILL_3D_RENDERS } from "./downhill3d.data";
-import { DH3D, DH3D_SLOPE, dh3dP, dh3dS, dh3dX } from "./downhill3dLayout";
+import { DV_FLAT, type DvHill } from "@/lib/arcade/downhillView";
+import { DH3D, dh3dP, dh3dS, dh3dWidths, dh3dX, type Dh3dWidths } from "./downhill3dLayout";
 
 /* ================================ Helpers ================================ */
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const V = (x: number, y: number, z: number) => new Vector3(x, y, z);
-export const P = (x: number, s: number, h = 0): Vector3 => {
-  const [a, b, c] = dh3dP(x, s, h);
+export const P = (x: number, s: number, h = 0, hill: DvHill = DV_FLAT): Vector3 => {
+  const [a, b, c] = dh3dP(x, s, h, hill);
   return new Vector3(a, b, c);
 };
 
@@ -278,7 +279,7 @@ function numberTex(n: number, red: boolean): Texture | null {
 /* ================================ Ribbons and tracks ================================ */
 
 /** A flat ribbon on the snow along points [x, s] (left / right of the line by `off`), for ski tracks. */
-export function ribbon(pts: readonly (readonly [number, number])[], off: number, w: number, mat: Material, lift = 0.02): Mesh {
+export function ribbon(pts: readonly (readonly [number, number])[], off: number, w: number, mat: Material, lift = 0.02, hill: DvHill = DV_FLAT): Mesh {
   const geo = new BufferGeometry();
   const pos = new Float32Array(pts.length * 6);
   const idx: number[] = [];
@@ -288,8 +289,8 @@ export function ribbon(pts: readonly (readonly [number, number])[], off: number,
     const [x0, s0] = pts[Math.max(0, i - 1)]!;
     const dx = x2 - x0, ds = s2 - s0 || 1;
     const nx = ds / Math.hypot(dx, ds);
-    const a = P(x + nx * (off - w / 2), s, lift);
-    const b = P(x + nx * (off + w / 2), s, lift);
+    const a = P(x + nx * (off - w / 2), s, lift, hill);
+    const b = P(x + nx * (off + w / 2), s, lift, hill);
     pos.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6);
     if (i < pts.length - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
@@ -301,7 +302,7 @@ export function ribbon(pts: readonly (readonly [number, number])[], off: number,
 }
 
 /** His fresh tracks: two grooves (a dark carved line with a lit lip) along his last few seconds, rebuilt as he goes. */
-export function skiTracks(scene: Scene): { update(pts: readonly (readonly [number, number])[]): void } {
+export function skiTracks(scene: Scene, hill: DvHill = DV_FLAT): { update(pts: readonly (readonly [number, number])[]): void } {
   const groove = new MeshBasicMaterial({ color: 0x7486b8, transparent: true, opacity: 0.55, depthWrite: false });
   const lip = new MeshBasicMaterial({ color: 0xffe9cf, transparent: true, opacity: 0.55, depthWrite: false });
   let meshes: Mesh[] = [];
@@ -313,7 +314,7 @@ export function skiTracks(scene: Scene): { update(pts: readonly (readonly [numbe
       }
       meshes = [];
       if (pts.length < 2) return;
-      for (const off of [-0.13, 0.13]) meshes.push(ribbon(pts, off, 0.075, groove, 0.022), ribbon(pts, off - 0.06, 0.03, lip, 0.024));
+      for (const off of [-0.13, 0.13]) meshes.push(ribbon(pts, off, 0.075, groove, 0.022, hill), ribbon(pts, off - 0.06, 0.03, lip, 0.024, hill));
       for (const m of meshes) scene.add(m);
     },
   };
@@ -479,6 +480,9 @@ export interface CourseSpec {
   gold: readonly DownhillGold[];
   finish: number;
   lv: DownhillLevel;
+  /** The hill it lies on and the stamp whose widths it has (absent: the first two stamps' even slope and width). */
+  hill?: DvHill;
+  rev?: number;
 }
 
 export interface Lamp {
@@ -524,6 +528,22 @@ export interface DownhillWorld {
   golds: GoldMesh[];
   finish: Finish;
   finishS: number;
+  /** The hill's own shape. */
+  hill: DvHill;
+  /** What stands at a place down a long hill, shown only while he is near it (cull). */
+  near: { s: number; what: Object3D[] }[];
+}
+
+/** A hill longer than this (m) shows only the gates and lamps near him: the haze hides the rest anyway. */
+const LONG_HILL = 600;
+const NEAR_BACK = 24;
+const NEAR_AHEAD = 270;
+/** Shows what is near `s` metres down a long hill, and nothing else (a short one shows it all). */
+export function cullMountain(w: DownhillWorld, s: number): void {
+  for (const n of w.near) {
+    const on = n.s > s - NEAR_BACK && n.s < s + NEAR_AHEAD;
+    for (const o of n.what) o.visible = on;
+  }
 }
 
 /** The whole mountain for one course (the sim's plan), into `scene`. */
@@ -531,8 +551,14 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
   scene.background = new Color(0x6d86b8);
   scene.fog = new Fog(HAZE, 60, 260);
   const finishS = dh3dS(course.finish);
-  const PISTE = DH3D.pisteHalf;
-  const NET = DH3D.fenceR;
+  const hill = course.hill ?? DV_FLAT;
+  const wide = dh3dWidths(course.rev ?? 1);
+  const PISTE = wide.piste;
+  const NET = wide.fence;
+  /** A long hill's meshes are cut finer (its slope bends) and its textures repeat at the short one's scale. */
+  const long = finishS > LONG_HILL;
+  const stretch = long ? (finishS + 320) / 709 : 1;
+  const near: DownhillWorld["near"] = [];
 
   // The sky: deep blue overhead to a warm band behind the range, the low sun's glow at the upper left.
   const sky = new Mesh(
@@ -616,13 +642,13 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
 
   // The ground: off-piste powder, the groomed piste on top with corduroy, both sparkling.
   const ground = (w: number, len: number, mat: Material, lift: number) => {
-    const geo = new PlaneGeometry(w, len, 40, 160);
+    const geo = long ? new PlaneGeometry(w, len, lift < 0 ? 40 : 6, Math.round(len / (lift < 0 ? 3 : 1.5))) : new PlaneGeometry(w, len, 40, 160);
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes["position"]!;
     for (let i = 0; i < p.count; i++) {
       const z = p.getZ(i) - len / 2 + 60;
       const x = p.getX(i);
-      let y = DH3D_SLOPE * z + lift;
+      let y = hill.y(-z) + (long && lift < 0 ? lift * 4 : lift);
       if (lift < 0 && Math.abs(x) > PISTE + 0.5) {
         const far = Math.abs(x) - PISTE;
         y += Math.min(far, 30) * 0.06 + Math.sin(x * 0.3 + z * 0.05) * 0.35 + Math.sin(z * 0.11 - x * 0.07) * 0.5;
@@ -637,7 +663,10 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
     return m;
   };
   const cord = corduroyMaps(6);
-  ground(260, finishS + 320, sparkleSnow(new MeshStandardMaterial({ map: snowTex(5), roughness: 0.82, color: 0xf2f4ff })), -0.02);
+  const powder = snowTex(5);
+  for (const t of [cord.colour, cord.normal, powder]) if (t && long) t.repeat.y *= stretch;
+  if (long) for (const t of [cord.colour, cord.normal]) if (t) t.repeat.x *= PISTE / DH3D.pisteHalf;
+  ground(260, finishS + 320, sparkleSnow(new MeshStandardMaterial({ map: powder, roughness: 0.82, color: 0xf2f4ff })), -0.02);
   ground(
     PISTE * 2 + 1,
     finishS + 320,
@@ -651,8 +680,8 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
   for (let k = 0; k < 7; k++) {
     const x0 = (R0() * 2 - 1) * (PISTE - 3.75), amp = 1 + R0() * 3, per = 18 + R0() * 16, ph = R0() * 6;
     const pts: [number, number][] = [];
-    for (let s = -20; s < finishS + 20; s += 1) pts.push([x0 + Math.sin(s / per + ph) * amp, s]);
-    for (const off of [-0.13, 0.13]) scene.add(ribbon(pts, off, 0.07, oldTrack, 0.015));
+    for (let s = -20; s < finishS + 20; s += long ? 2 : 1) pts.push([x0 + Math.sin(s / per + ph) * amp, s]);
+    for (const off of [-0.13, 0.13]) scene.add(ribbon(pts, off, 0.07, oldTrack, 0.015, hill));
   }
 
   // Floodlights on poles, their warm pools on the snow.
@@ -669,7 +698,7 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
     for (const side of [-1, 1]) {
       const x = side * (PISTE + 3.2);
       const ls = s + (side > 0 ? 17 : 0);
-      const base = P(x, ls);
+      const base = P(x, ls, 0, hill);
       const pole = new Mesh(lampPoleGeo, lampPoleMat);
       pole.position.copy(base).add(V(0, 5.5, 0));
       pole.castShadow = true;
@@ -682,20 +711,23 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
       glow.position.copy(head.position);
       scene.add(glow);
       const pool = new Mesh(poolGeo, poolMat.clone());
-      pool.rotation.x = -Math.PI / 2 - Math.atan(DH3D_SLOPE);
-      pool.position.copy(P(x - side * 6.5, ls, 0.04));
+      pool.rotation.x = -Math.PI / 2 - Math.atan(hill.slope(ls));
+      pool.position.copy(P(x - side * 6.5, ls, 0.04, hill));
       scene.add(pool);
       lamps.push({ s: ls, head, glow, pool });
+      if (long) near.push({ s: ls, what: [pole, head, glow, pool] });
     }
   }
 
   // Safety netting on the sim's fence line: orange A-net on posts with a padded top band, sagging between posts.
-  const nMat = new MeshStandardMaterial({ map: netTex(), transparent: true, side: DoubleSide, alphaTest: 0.08, roughness: 0.8, color: hasDom() ? 0xffffff : 0xff5c28 });
+  const mesh = netTex();
+  if (mesh && long) mesh.repeat.x *= stretch;
+  const nMat = new MeshStandardMaterial({ map: mesh, transparent: true, side: DoubleSide, alphaTest: 0.08, roughness: 0.8, color: hasDom() ? 0xffffff : 0xff5c28 });
   const postMat = new MeshStandardMaterial({ color: 0xd9dde8, roughness: 0.4, metalness: 0.5 });
   const NH = DH3D.netH;
   for (const side of [-1, 1]) {
     const len = finishS + 120;
-    const geo = new PlaneGeometry(len, NH, 480, 2);
+    const geo = new PlaneGeometry(len, NH, long ? Math.round(len / 1.2) : 480, 2);
     const p = geo.attributes["position"]!;
     for (let i = 0; i < p.count; i++) {
       const s = p.getX(i) + len / 2 - 40;
@@ -703,7 +735,7 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
       const ph = ((s % 6) + 6) % 6;
       // The net sags outwards only (away from the piste), so it never stands inside the fence line.
       const sag = Math.sin((ph / 6) * Math.PI) * 0.12 * (hgt / NH);
-      const v = P(side * (NET + sag), s, hgt - sag * 0.6);
+      const v = P(side * (NET + sag), s, hgt - sag * 0.6, hill);
       p.setXYZ(i, v.x, v.y, v.z);
     }
     geo.computeVertexNormals();
@@ -713,7 +745,7 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
     const d = new Object3D();
     let n = 0;
     for (let s = -40; s < finishS + 80; s += 6) {
-      d.position.copy(P(side * (NET + 0.05), s, (NH + 0.2) / 2));
+      d.position.copy(P(side * (NET + 0.05), s, (NH + 0.2) / 2, hill));
       d.updateMatrix();
       posts.setMatrixAt(n++, d.matrix);
     }
@@ -748,7 +780,7 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
     const im = new InstancedMesh(card, mat, list.length);
     list.forEach(([x, s, k], i) => {
       const lift = Math.abs(x) > PISTE + 0.5 ? Math.min(Math.abs(x) - PISTE, 30) * 0.06 : 0;
-      dd.position.copy(P(x, s, lift - 0.3));
+      dd.position.copy(P(x, s, lift - 0.3, hill));
       dd.scale.set(k * (RT() < 0.5 ? -1 : 1), k, k);
       dd.rotation.set(0, 0, 0);
       dd.updateMatrix();
@@ -757,15 +789,16 @@ export function buildMountain(scene: Scene, course: CourseSpec, props: PropSet |
     scene.add(im);
   });
 
-  const gates = course.gates.map((g, i) => buildGate(scene, course.lv, g, i, props));
-  const golds = course.gold.map((f) => buildGoldFlag(scene, f, props));
-  const finish = buildFinish(scene, finishS);
-  buildCrowd(scene, finishS);
-  return { sky, ridges, range, sun, warm, lamps, gates, golds, finish, finishS };
+  const gates = course.gates.map((g, i) => buildGate(scene, course.lv, g, i, props, hill));
+  const golds = course.gold.map((f) => buildGoldFlag(scene, f, props, hill));
+  const finish = buildFinish(scene, finishS, wide, hill);
+  buildCrowd(scene, finishS, wide, hill);
+  if (long) for (const g of gates) near.push({ s: g.s, what: [g.group] });
+  return { sky, ridges, range, sun, warm, lamps, gates, golds, finish, finishS, hill, near };
 }
 
 /** A slalom gate: each side an inner and an outer pole with a numbered cloth panel between, solid in the sim. */
-function buildGate(scene: Scene, lv: DownhillLevel, g: DownhillGate, i: number, props: PropSet | null): GateMesh {
+function buildGate(scene: Scene, lv: DownhillLevel, g: DownhillGate, i: number, props: PropSet | null, hill: DvHill = DV_FLAT): GateMesh {
   const grp = new Group();
   const red = i % 2 === 0;
   const poleMat = new MeshStandardMaterial({ color: red ? 0xe5303f : 0x2563eb, roughness: 0.3, metalness: 0.1 });
@@ -783,7 +816,7 @@ function buildGate(scene: Scene, lv: DownhillLevel, g: DownhillGate, i: number, 
     for (const x of [inner, outer]) {
       const pole = new Mesh(poleGeo, poleProp ? [poleMat, whiteMat] : poleMat);
       pole.scale.set(DH3D.poleR, DH3D.poleH, DH3D.poleR);
-      pole.position.copy(P(x, s));
+      pole.position.copy(P(x, s, 0, hill));
       pole.castShadow = true;
       grp.add(pole);
       solids.push(pole);
@@ -799,7 +832,7 @@ function buildGate(scene: Scene, lv: DownhillLevel, g: DownhillGate, i: number, 
     }
     pg.computeVertexNormals();
     const panel = new Mesh(pg, panelMat);
-    panel.position.copy(P((inner + outer) / 2, s, (DH3D.panelLo + DH3D.panelHi) / 2));
+    panel.position.copy(P((inner + outer) / 2, s, (DH3D.panelLo + DH3D.panelHi) / 2, hill));
     panel.castShadow = true;
     grp.add(panel);
     solids.push(panel);
@@ -811,8 +844,8 @@ function buildGate(scene: Scene, lv: DownhillLevel, g: DownhillGate, i: number, 
   const dashGeo = new PlaneGeometry(0.42, 0.09);
   for (let k = 0; k < 7; k++) {
     const d = new Mesh(dashGeo, dashMat);
-    d.rotation.x = -Math.PI / 2 - Math.atan(DH3D_SLOPE);
-    d.position.copy(P(x0 + 0.45 + k * ((gw - 0.9) / 6), s, 0.03));
+    d.rotation.x = -Math.PI / 2 - Math.atan(hill.slope(s));
+    d.position.copy(P(x0 + 0.45 + k * ((gw - 0.9) / 6), s, 0.03, hill));
     grp.add(d);
   }
   scene.add(grp);
@@ -820,13 +853,13 @@ function buildGate(scene: Scene, lv: DownhillLevel, g: DownhillGate, i: number, 
 }
 
 /** A gold flag: its pole at the pickup disc's left edge, the pennant reaching its right edge; a glow on the snow. */
-function buildGoldFlag(scene: Scene, f: DownhillGold, props: PropSet | null): GoldMesh {
+function buildGoldFlag(scene: Scene, f: DownhillGold, props: PropSet | null, hill: DvHill = DV_FLAT): GoldMesh {
   const grp = new Group();
   const s = dh3dS(f.y);
   const x = dh3dX(f.x);
   const r = DH3D.goldR;
   const poleX = x - r + DH3D.goldPoleR;
-  const base = P(poleX, s);
+  const base = P(poleX, s, 0, hill);
   const pole = new Mesh(new CylinderGeometry(DH3D.goldPoleR, DH3D.goldPoleR, DH3D.goldH, 6), new MeshStandardMaterial({ color: 0xd8d8de, metalness: 0.6, roughness: 0.3 }));
   pole.position.copy(base).add(V(0, DH3D.goldH / 2, 0));
   grp.add(pole);
@@ -850,12 +883,12 @@ function buildGoldFlag(scene: Scene, f: DownhillGold, props: PropSet | null): Go
   const dot = softDotTex();
   // The glow on the snow is the pickup's disc, exactly its width (rule 3: what is drawn is what collects).
   const glow = new Mesh(new PlaneGeometry(2 * r, 2 * r), new MeshBasicMaterial({ map: dot, color: 0xffcc55, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }));
-  glow.rotation.x = -Math.PI / 2 - Math.atan(DH3D_SLOPE);
-  glow.position.copy(P(x, s, 0.05));
+  glow.rotation.x = -Math.PI / 2 - Math.atan(hill.slope(s));
+  glow.position.copy(P(x, s, 0.05, hill));
   grp.add(glow);
   const halo = new Sprite(new SpriteMaterial({ map: dot, color: 0xffd36a, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }));
   halo.scale.set(1.2, 1.2, 1);
-  halo.position.copy(P(x, s, 1.4));
+  halo.position.copy(P(x, s, 1.4, hill));
   grp.add(halo);
   scene.add(grp);
   return { group: grp, s, flg, halo, solids: [pole, flg, glow] };
@@ -880,11 +913,11 @@ function chequer(): Texture | null {
 }
 
 /** The lit finish arch: the gold LED strip, the chequered FINISH banner both ways, its bulbs, the timing board. */
-function buildFinish(scene: Scene, finishS: number): Finish {
+function buildFinish(scene: Scene, finishS: number, wide: Dh3dWidths, hill: DvHill): Finish {
   const grp = new Group();
-  const base = P(0, finishS);
+  const base = P(0, finishS, 0, hill);
   const AH = DH3D.archH;
-  const AW = DH3D.archW;
+  const AW = wide.arch;
   const curve = new CatmullRomCurve3(Array.from({ length: 25 }, (_, i) => {
     const a = Math.PI * (i / 24);
     return base.clone().add(V(-Math.cos(a) * AW, Math.sin(a) * AH, 0));
@@ -916,7 +949,7 @@ function buildFinish(scene: Scene, finishS: number): Finish {
     grp.add(band);
   }
   const bannerTex = chequer();
-  const half = DH3D.fenceR;
+  const half = wide.fence;
   const banner = new Mesh(new PlaneGeometry(half * 2 - 0.2, 1.6), new MeshStandardMaterial({ map: bannerTex, emissive: 0xffffff, emissiveMap: bannerTex, emissiveIntensity: bannerTex ? 0.55 : 0, side: FrontSide }));
   banner.position.copy(base).add(V(0, 5.0, 0));
   grp.add(banner);
@@ -949,11 +982,11 @@ function buildFinish(scene: Scene, finishS: number): Finish {
       }),
     }),
   );
-  line.rotation.x = -Math.PI / 2 - Math.atan(DH3D_SLOPE);
+  line.rotation.x = -Math.PI / 2 - Math.atan(hill.slope(finishS));
   line.position.copy(base).add(V(0, 0.03, 0));
   grp.add(line);
   const pool = new Mesh(new PlaneGeometry(half * 2.4, 12), new MeshBasicMaterial({ map: softDotTex(), color: 0xffb860, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false }));
-  pool.rotation.x = -Math.PI / 2 - Math.atan(DH3D_SLOPE);
+  pool.rotation.x = -Math.PI / 2 - Math.atan(hill.slope(finishS));
   pool.position.copy(base).add(V(0, 0.05, 0));
   grp.add(pool);
   const archLight = new PointLight(0xffc070, 40, 26, 1.5);
@@ -1002,7 +1035,7 @@ function buildFinish(scene: Scene, finishS: number): Finish {
 }
 
 /** Spectators near the finish: rows behind the netting on both sides, in winter jackets and hats, some with flags. */
-function buildCrowd(scene: Scene, finishS: number): void {
+function buildCrowd(scene: Scene, finishS: number, wide: Dh3dWidths, hill: DvHill): void {
   const R = rng(88);
   const body = new CylinderGeometry(0.24, 0.24, 1.1, 8);
   const headG = new SphereGeometry(0.15, 10, 8);
@@ -1023,10 +1056,10 @@ function buildCrowd(scene: Scene, finishS: number): void {
     for (const side of [-1, 1]) {
       for (let row = 0; row < 3 && n < N; row++) {
         if (R() < 0.3) continue;
-        const x = side * (DH3D.fenceR + 0.7 + row * 0.85 + R() * 0.3);
+        const x = side * (wide.fence + 0.7 + row * 0.85 + R() * 0.3);
         const lift = row * 0.45;
         const h = 0.92 + R() * 0.18;
-        const base = P(x, s + R() * 0.4, lift);
+        const base = P(x, s + R() * 0.4, lift, hill);
         d.position.copy(base).add(V(0, 0.55 * h, 0));
         d.scale.set(1, h, 1);
         d.rotation.set(0, side * 0.5 + (R() - 0.5) * 0.6, 0);
@@ -1332,7 +1365,7 @@ export function buildPushRing(scene: Scene): PushRing {
 }
 
 /** One of the tuck's turn-preview arcs on the snow ahead (tucked: wide and gold; standing: tight and faint). */
-export function buildArc(scene: Scene, colour: number, opacity: number, w: number) {
+export function buildArc(scene: Scene, colour: number, opacity: number, w: number, hill: DvHill = DV_FLAT) {
   const m = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, side: DoubleSide }));
   m.frustumCulled = false;
   m.visible = false;
@@ -1361,8 +1394,8 @@ export function buildArc(scene: Scene, colour: number, opacity: number, w: numbe
         const dx = x2 - x1, ds = s2 - s1;
         const l = Math.hypot(dx, ds) || 1;
         const nx = ds / l, ns = -dx / l;
-        const a = P(x + nx * w, s + ns * w, 0.04);
-        const b = P(x - nx * w, s - ns * w, 0.04);
+        const a = P(x + nx * w, s + ns * w, 0.04, hill);
+        const b = P(x - nx * w, s - ns * w, 0.04, hill);
         pos.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6);
       }
       m.geometry.attributes["position"]!.needsUpdate = true;
@@ -1371,9 +1404,9 @@ export function buildArc(scene: Scene, colour: number, opacity: number, w: numbe
 }
 
 /** The reveal's picture: his line in gold on the snow, and a green mark by each gate he took. */
-export function buildRevealLine(scene: Scene, line: readonly (readonly [number, number])[], gates: readonly { x: number; s: number; ok: boolean }[]): void {
+export function buildRevealLine(scene: Scene, line: readonly (readonly [number, number])[], gates: readonly { x: number; s: number; ok: boolean }[], hill: DvHill = DV_FLAT): void {
   if (line.length >= 2) {
-    const curve = new CatmullRomCurve3(line.map(([x, s]) => P(x, s, 0.08)));
+    const curve = new CatmullRomCurve3(line.map(([x, s]) => P(x, s, 0.08, hill)));
     scene.add(new Mesh(new TubeGeometry(curve, Math.min(600, line.length * 4), 0.32, 6, false), new MeshBasicMaterial({ color: 0xf2c75c, fog: false })));
     scene.add(new Mesh(new TubeGeometry(curve, Math.min(600, line.length * 4), 0.9, 6, false), new MeshBasicMaterial({ color: 0xffc94a, transparent: true, opacity: 0.18, depthWrite: false, fog: false })));
   }
@@ -1382,8 +1415,8 @@ export function buildRevealLine(scene: Scene, line: readonly (readonly [number, 
   const disc = new CircleGeometry(1.0, 20);
   for (const g of gates) {
     const m = new Mesh(disc, g.ok ? ok : bad);
-    m.rotation.x = -Math.PI / 2 - Math.atan(DH3D_SLOPE);
-    m.position.copy(P(g.x + (g.x > 0 ? 3.4 : -3.4), g.s, 0.1));
+    m.rotation.x = -Math.PI / 2 - Math.atan(hill.slope(g.s));
+    m.position.copy(P(g.x + (g.x > 0 ? 3.4 : -3.4), g.s, 0.1, hill));
     scene.add(m);
   }
 }

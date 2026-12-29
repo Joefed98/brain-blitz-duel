@@ -37,11 +37,13 @@ function check(ok: boolean, label: string): void {
   console.log(`  ${ok ? "ok" : "FAIL"} ${label}`);
 }
 
-const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing"] as const;
+const COURSE = ["flip", "swing", "ricochet", "orbit", "cross", "hover", "racing", "storm"] as const;
 type Run = { type: string; label: string; answer: string; score: number; puzzle: Record<string, unknown> & { type: string } };
 const fixture = JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] };
 const latest = (type: string): Run => {
-  const all = fixture.runs.filter((r) => r.puzzle?.type === type);
+  // Spacewalk shows no route ghosts from crossRev 18 (the cargo run, 22 Dec 2026): its reading is checked on the runs before.
+  // Roofbound's flipRev 16 (22 Dec 2026) shows no ghosts (they would give the way through away): its last stamp that does.
+  const all = fixture.runs.filter((r) => r.puzzle?.type === type && !(type === "cross" && Number(r.puzzle["crossRev"]) >= 18) && !(type === "flip" && Number(r.puzzle["flipRev"]) >= 16));
   return all[all.length - 1]!;
 };
 
@@ -93,7 +95,7 @@ const { makeStepper, replayToEnd } = await import("../src/lib/replay/steppers");
 const { PROGRESS_MAX } = await import("../src/lib/live/packet");
 const finals = new Map<string, unknown>();
 {
-  check(JSON.stringify(Object.keys(COURSE_GHOSTS).sort()) === JSON.stringify([...COURSE].sort()), `the course games: Roofbound, Grappler, Moon Climb, Orbit, Spacewalk, Hover and Apex (${Object.keys(COURSE_GHOSTS).join(", ")})`);
+  check(JSON.stringify(Object.keys(COURSE_GHOSTS).sort()) === JSON.stringify([...COURSE].sort()), `the course games: Roofbound, Grappler, Moon Climb, Orbit, Spacewalk, Hover, Apex and The Storm (${Object.keys(COURSE_GHOSTS).join(", ")})`);
   check(COURSE.every((t) => (t === "racing" ? !liveGhostGame(t) : liveGhostGame(t))) && !liveGhostGame("breaker") && courseGhostOf("breaker") === null, "every course game but Apex rides the live channel; Apex keeps its own; other games have no ghost");
   for (const type of COURSE) {
     const run = latest(type);
@@ -116,6 +118,8 @@ const finals = new Map<string, unknown>();
   const cross = finals.get("cross") as { crossings: number };
   const read = courseGhostOf("cross")!.read(cross)!;
   check(Math.floor(read.gx / CROSSING_STRIDE) === cross.crossings && read.gx % CROSSING_STRIDE < 400, "Spacewalk: the crossing done is carried in x, the column centre beside it");
+  const cargo = fixture.runs.filter((r) => r.puzzle?.type === "cross" && Number(r.puzzle["crossRev"]) >= 18);
+  check(cargo.length > 0 && cargo.every((r) => courseGhostOf("cross")!.read(replayToEnd(makeStepper(r.puzzle as never, r.answer)!, () => {}).state) === null), "Spacewalk's cargo run shows no route ghost");
   check(courseGhostOf("flip")!.read({}) === null && courseGhostOf("ricochet")!.read({ x: 1, y: 1, best: 1, rev: 1 }) === null, "a state of another shape (or the old Ricochet shaft) is no ghost");
 }
 
@@ -294,6 +298,7 @@ const finals = new Map<string, unknown>();
   const { orbitRev3ArtGame } = await import("../src/lib/arcade/orbit.renderer");
   const { drawCrossArt } = await import("../src/lib/arcade/cross.renderer");
   const { hoverArtGame } = await import("../src/lib/arcade/hover.renderer");
+  const { drawHoverRace } = await import("../src/lib/arcade/hoverRace.renderer");
   const rev = (p: Record<string, unknown>, k: string) => (typeof p[k] === "number" ? (p[k] as number) : undefined);
   const draws: Record<string, (ctx: CanvasRenderingContext2D, s: never, size: { width: number; height: number }) => void> = {
     flip: (c, s, z) => flipArtGameFor(rev(latest("flip").puzzle, "flipRev")).draw(c, s, z),
@@ -301,9 +306,13 @@ const finals = new Map<string, unknown>();
     ricochet: (c, s, z) => (moonArtGameFor(rev(latest("ricochet").puzzle, "ricoRev")) as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     orbit: (c, s, z) => (orbitRev3ArtGame as unknown as { draw: (c: CanvasRenderingContext2D, s: never, z: unknown) => void }).draw(c, s, z),
     cross: (c, s, z) => drawCrossArt(c, s, z as never, true, true),
-    hover: (c, s, z) => hoverArtGame.draw!(c, s, z as never),
+    // hoverRev 16 (the flight race, 22 Dec 2026) has its own renderer.
+    hover: (c, s, z) => ((rev(latest("hover").puzzle, "hoverRev") ?? 0) >= 16 ? drawHoverRace(c, s, z as never) : hoverArtGame.draw!(c, s, z as never)),
   };
   const size = { width: 390, height: 730 };
+  // (Grappler's captain and jungle, on the stamps since swingRev 20, are drawn once onto a canvas of their own.)
+  const page = globalThis as { document?: unknown };
+  page.document ??= { createElement: () => createCanvas(1, 1), documentElement: { dataset: {} } };
   // Renderers animate on the wall clock: every frame is drawn at the same frozen moment.
   const frozen = 1_700_000_000_000;
   performance.now = () => 123_456;

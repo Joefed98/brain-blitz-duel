@@ -3,7 +3,8 @@
  * server (to replay the moves a phone sends). Pure logic, no rendering.
  */
 
-import { UNBLOCK_COLS, lotOf, type UnblockLotArg, type UnblockVehicle } from "./types";
+import { roomFor } from "./longRound";
+import { UNBLOCK_COLS, lotOf, type UnblockGate, type UnblockLotArg, type UnblockVehicle } from "./types";
 
 /*
  * Every rule takes the lot: a size `n` (columns = rows, the exit on row 2; `unblockCols(puzzle)`), 7 by default: every
@@ -84,8 +85,22 @@ export function applyMove(vehicles: UnblockVehicle[], move: UnblockMove, N: Unbl
   return vehicles.map((entry) => (entry.id === move.id ? withPosition(entry, move.to) : entry));
 }
 
-/** Solved when the gold car's nose reaches the exit gap on the right edge. */
+/** The position a gate asks of its vehicle: the end of its own lane. */
+export function gatePosition(v: UnblockVehicle, side: 1 | -1, lot: UnblockLotArg = UNBLOCK_COLS): number {
+  const { cols, rows } = lotOf(lot);
+  return side === 1 ? (v.axis === "h" ? cols : rows) - v.len : 0;
+}
+
+/** Whether a gate's vehicle stands at it. */
+export function gateHome(vehicles: readonly UnblockVehicle[], gate: UnblockGate, lot: UnblockLotArg = UNBLOCK_COLS): boolean {
+  const v = vehicles.find((x) => x.id === gate.id);
+  return !!v && position(v) === gatePosition(v, gate.side, lot);
+}
+
+/** Solved when the gold car's nose reaches the exit gap on the right edge (unblockRev 6: every marked vehicle at its gate at once). */
 export function isSolved(vehicles: UnblockVehicle[], lot: UnblockLotArg = UNBLOCK_COLS): boolean {
+  const gates = lotOf(lot).gates;
+  if (gates) return gates.every((g) => gateHome(vehicles, g, lot));
   const gold = vehicles.find((v) => v.id === 0);
   if (!gold) return false;
   const { cols, exit } = lotOf(lot);
@@ -102,7 +117,7 @@ export function decodeMoves(raw: string): UnblockMove[] {
     .map((part) => part.split(":"))
     .map(([id, to]) => ({ id: Number.parseInt(id ?? "", 10), to: Number.parseInt(to ?? "", 10) }))
     .filter((m) => Number.isInteger(m.id) && Number.isInteger(m.to))
-    .slice(0, 200);
+    .slice(0, roomFor(200));
 }
 
 /** The moves a stamp counts: unblockRev 4 (the Pattern overhaul) the slides on the board, older stamps every slide. */

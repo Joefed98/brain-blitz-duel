@@ -6,6 +6,10 @@
 import { encodeSides, pipesState, tileRotations, tileOpenings } from "../src/lib/duel/logic";
 import { generatePipes, gradePipesBoard } from "../src/lib/duel/logic.server";
 import { PIPES_CELLS } from "../src/lib/duel/types";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// pipesRev 6 (22 Dec 2026) lets the water in by hand; this check pins the stamps before it (pipeline-valve-check proves the new one).
+pinPrePatternDec22(true);
 
 let minWrong = 1;
 for (let board = 0; board < 200; board++) {

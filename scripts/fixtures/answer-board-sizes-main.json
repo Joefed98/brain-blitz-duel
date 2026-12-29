@@ -107,6 +107,42 @@
   "rMin": null,
   "rMax": null
  },
+ "blowfirst 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "blowfirst 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "blowfirst 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "blowfirst 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
  "blueprint 375x667": {
   "sw": 343,
   "sh": 504,
@@ -683,6 +719,42 @@
   "rMin": 4.946,
   "rMax": 4.948
  },
+ "fragile 375x667": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "fragile 375x667 low": {
+  "sw": 343,
+  "sh": 504,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "fragile 390x844": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
+ "fragile 390x844 low": {
+  "sw": 358,
+  "sh": 654,
+  "w": 0,
+  "h": 0,
+  "boards": 0,
+  "rMin": null,
+  "rMax": null
+ },
  "gravity 375x667": {
   "sw": 343,
   "sh": 427,
@@ -731,8 +803,8 @@
  "iceslide 375x667 low": {
   "sw": 343,
   "sh": 449,
-  "w": 345.92,
-  "h": 345.92,
+  "w": 319,
+  "h": 319,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -740,8 +812,8 @@
  "iceslide 390x844": {
   "sw": 358,
   "sh": 514,
-  "w": 371.57,
-  "h": 371.57,
+  "w": 334,
+  "h": 334,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -749,8 +821,8 @@
  "iceslide 390x844 low": {
   "sw": 358,
   "sh": 588,
-  "w": 371.57,
-  "h": 371.57,
+  "w": 334,
+  "h": 334,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -830,8 +902,8 @@
  "laser 375x667": {
   "sw": 343,
   "sh": 375,
-  "w": 348.91,
-  "h": 348.91,
+  "w": 319.89,
+  "h": 319.89,
   "boards": 2,
   "rMin": 4.608,
   "rMax": 4.61
@@ -839,8 +911,8 @@
  "laser 375x667 low": {
   "sw": 343,
   "sh": 449,
-  "w": 354.89,
-  "h": 354.89,
+  "w": 319.89,
+  "h": 319.89,
   "boards": 2,
   "rMin": 4.7,
   "rMax": 4.702
@@ -848,8 +920,8 @@
  "laser 390x844": {
   "sw": 358,
   "sh": 514,
-  "w": 371.57,
-  "h": 371.57,
+  "w": 334.81,
+  "h": 334.81,
   "boards": 2,
   "rMin": 4.921,
   "rMax": 4.923
@@ -857,8 +929,8 @@
  "laser 390x844 low": {
   "sw": 358,
   "sh": 588,
-  "w": 371.57,
-  "h": 371.57,
+  "w": 334.81,
+  "h": 334.81,
   "boards": 2,
   "rMin": 4.921,
   "rMax": 4.923
@@ -866,8 +938,8 @@
  "letterwheel 375x667": {
   "sw": 343,
   "sh": 427,
-  "w": 319,
-  "h": 261,
+  "w": 305.23,
+  "h": 373.06,
   "boards": 1,
   "rMin": 3.804,
   "rMax": 3.806
@@ -875,8 +947,8 @@
  "letterwheel 375x667 low": {
   "sw": 343,
   "sh": 501,
-  "w": 319,
-  "h": 261,
+  "w": 305.23,
+  "h": 373.06,
   "boards": 1,
   "rMin": 3.804,
   "rMax": 3.806
@@ -1184,6 +1256,42 @@
   "w": 334,
   "h": 502,
   "boards": 1,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 375x667": {
+  "sw": 343,
+  "sh": 500,
+  "w": 100.98,
+  "h": 106.02,
+  "boards": 5,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 375x667 low": {
+  "sw": 343,
+  "sh": 500,
+  "w": 100.98,
+  "h": 106.02,
+  "boards": 5,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 390x844": {
+  "sw": 358,
+  "sh": 644,
+  "w": 105.98,
+  "h": 111.25,
+  "boards": 5,
+  "rMin": null,
+  "rMax": null
+ },
+ "onematch 390x844 low": {
+  "sw": 358,
+  "sh": 644,
+  "w": 105.98,
+  "h": 111.25,
+  "boards": 5,
   "rMin": null,
   "rMax": null
  },
@@ -1871,6 +1979,42 @@
   "rMin": 5.18,
   "rMax": 5.18
  },
+ "tightfit 375x667": {
+  "sw": 343,
+  "sh": 500,
+  "w": 319,
+  "h": 133.3,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "tightfit 375x667 low": {
+  "sw": 343,
+  "sh": 500,
+  "w": 319,
+  "h": 133.3,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "tightfit 390x844": {
+  "sw": 358,
+  "sh": 644,
+  "w": 334,
+  "h": 139.72,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
+ "tightfit 390x844 low": {
+  "sw": 358,
+  "sh": 644,
+  "w": 334,
+  "h": 139.72,
+  "boards": 2,
+  "rMin": null,
+  "rMax": null
+ },
  "tilegrid 375x667": {
   "sw": 343,
   "sh": 427,
@@ -2162,8 +2306,8 @@
  "whack 375x667": {
   "sw": 343,
   "sh": 423,
-  "w": 249.02,
-  "h": 249.02,
+  "w": 243.05,
+  "h": 325.97,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -2171,8 +2315,8 @@
  "whack 375x667 low": {
   "sw": 343,
   "sh": 497,
-  "w": 319.41,
-  "h": 319.41,
+  "w": 243.05,
+  "h": 325.97,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -2180,8 +2324,8 @@
  "whack 390x844": {
   "sw": 358,
   "sh": 570,
-  "w": 340,
-  "h": 340,
+  "w": 334.69,
+  "h": 448.88,
   "boards": 1,
   "rMin": null,
   "rMax": null
@@ -2189,8 +2333,8 @@
  "whack 390x844 low": {
   "sw": 358,
   "sh": 644,
-  "w": 340,
-  "h": 340,
+  "w": 334.69,
+  "h": 448.88,
   "boards": 1,
   "rMin": null,
   "rMax": null

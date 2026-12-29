@@ -37,7 +37,8 @@ import { SWING_LEVEL_DEAL } from "../src/lib/duel/swingLevelDeal.server";
 import { gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
-import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
+import { levelsOf } from "../src/lib/levels/gameLevels";
+import { swingV19LevelSettings } from "./swing-v19-levels";
 import { MAX_ROUND_CLOCK_MS, puzzleLevel } from "../src/lib/levels/levels";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { swingLevelWitness, swingSlideSubmission, type SwingWitness } from "./swing-slide-deal";
@@ -94,7 +95,7 @@ ok(json(levelsOf("swing")) === json(["easy", "normal", "hard", "expert"]), "2a: 
 const witnesses = Object.fromEntries(LEVELS.map((lv) => [lv, (JSON.parse(gunzipSync(readFileSync(swingLevelWitness(lv))).toString()) as { witnesses: SwingWitness[] }).witnesses])) as Record<SwingLevel, SwingWitness[]>;
 for (const lv of LEVELS) {
   const c = SWING_LEVELS[lv];
-  const reg = gameLevelSettings<{ reachPx: number; slidingVines: number; stallTicks: number; pterodactyl: boolean; darkRuns: number; vineSwing: number }>("swing", lv)!;
+  const reg = swingV19LevelSettings<{ reachPx: number; slidingVines: number; stallTicks: number; pterodactyl: boolean; darkRuns: number; vineSwing: number }>(lv)!;
   ok(reg.vineSwing === c.swing && reg.reachPx * 256 === c.reach && reg.slidingVines === c.sliders.reduce((a, b) => a + b, 0) && reg.stallTicks === c.stall && reg.pterodactyl === c.chasePace > 0 && reg.darkRuns === (c.dark ? c.runs.length : 0), `2b ${lv}: the registry's settings are the sim's`);
   ok(json(witnesses[lv].map((w) => w.seed)) === json(SWING_LEVEL_DEAL[lv]) && SWING_LEVEL_DEAL[lv].length >= 20, `2c ${lv}: the level's deal is exactly its ${SWING_LEVEL_DEAL[lv].length} witnessed courses`);
   const p = dealAt(4, lv);

@@ -25,19 +25,24 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
 import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import {
-  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDealOf, type PrState,
+  PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDeal, prDealOf, prLevelAt, PUCKRUSH_REV_STICK, type PrState,
 } from "@/lib/arcade/puckrush";
 import {
-  PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prMalletAt, prRailColour,
+  PR_TABLE, PUCKRUSH_FX, drawArena, drawPuckRushOverlay, prLiveView, prBarClock, prMalletAt, prPuckLift, prRailColour,
 } from "@/lib/arcade/puckrush.renderer";
+import { plSignedLook } from "@/lib/arcade/puckrushLook.renderer";
 import { prCamera } from "@/lib/arcade/puckrushView";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps, type PropSet } from "../loader";
 import type { ThreeView, ThreeViewModule } from "../view";
+import { loadLook } from "./lookKit3d";
+import { PUCKHALL_3D } from "./puckhall3d.data";
+import { puckHallOn } from "./puckhall3d";
 import { PUCKRUSH_3D_URL } from "./puckrush3d.data";
 
 const tu = (v: number) => v / PR_U;
+const camFor = (s: Readonly<PrState>) => (s.rev >= PUCKRUSH_REV_STICK ? "stick" : "play");
 
 const SURFACE_DEEP = "#0A2A5C"; // design-lint-ignore: 3D game art
 const SURFACE_MID = "#1A57A0"; // design-lint-ignore: 3D game art
@@ -119,6 +124,7 @@ class PuckRushView implements ThreeView<PrState> {
   private readonly puck: Mesh;
   private readonly mallet: Mesh;
   private readonly bar: Mesh | null = null;
+  private readonly pillars: Mesh[] = [];
   private readonly flood: PointLight;
   private backdrop: CanvasTexture | null = null;
   private backdropCanvas: HTMLCanvasElement | null = null;
@@ -130,7 +136,8 @@ class PuckRushView implements ThreeView<PrState> {
     state: Readonly<PrState>,
   ) {
     const scene = host.scene;
-    const deal = prDealOf(state);
+    // Every obstacle of the level is built once; each frame shows its serve's own (puckRev 2; puckRev 1: all of them).
+    const deal = prDeal(state.seed, prLevelAt(state), state.rev);
     const rules = deal.rules;
     const { hw, hl, rail, railH } = PR_TABLE;
     this.disposeLights = host.renderer ? applyLighting(host.renderer, scene, "night", 10) : () => undefined;
@@ -214,6 +221,7 @@ class PuckRushView implements ThreeView<PrState> {
       p.scale.set(tu(PR_PILLAR_R), 0.07, tu(PR_PILLAR_R));
       p.position.set(tu(px), 0, -tu(py));
       scene.add(p);
+      this.pillars.push(p);
     }
     if (rules.bar) {
       const b = propMesh(props, "bar", swap);
@@ -236,7 +244,7 @@ class PuckRushView implements ThreeView<PrState> {
     const ctx = c.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    drawArena(ctx, prCamera(size.width, size.height), state as PrState, size.width, size.height);
+    drawArena(ctx, prCamera(size.width, size.height, camFor(state)), state as PrState, size.width, size.height);
     if (!this.backdrop) {
       this.backdrop = new CanvasTexture(c);
       this.backdrop.colorSpace = SRGBColorSpace;
@@ -256,15 +264,16 @@ class PuckRushView implements ThreeView<PrState> {
     this.flood.color.set(s.ended === 1 ? LAMP_GOLD : s.ended === 2 ? "#C8A0B0" : "#F2F6FF"); // design-lint-ignore: 3D game art
     this.keeper.position.set(tu(s.kx), 0, -tu(PR_KY));
     this.puck.visible = !(s.phase === PR_SERVE && s.tick - s.phaseTick < 2);
-    this.puck.position.set(tu(s.x), 0, -tu(s.y));
+    this.puck.position.set(tu(s.x), prPuckLift(s), -tu(s.y));
     this.puck.rotation.y = s.phase === PR_LIVE ? (s.tick * 0.05 * s.spin) % (Math.PI * 2) : 0;
     const m = prMalletAt(s, prLiveView());
     this.mallet.position.set(m.tx, 0, -m.ty);
+    for (const p of this.pillars) p.visible = deal.rules.pillars.length > 0;
+    if (this.bar) this.bar.visible = !!deal.rules.bar;
     if (this.bar && deal.rules.bar) {
-      const t = s.phase === PR_LIVE || s.phase === PR_READY ? s.tick - s.readyTick : 0;
-      this.bar.position.set(tu(prBarX(deal, t)), 0, -tu(deal.rules.bar.y));
+      this.bar.position.set(tu(prBarX(deal, prBarClock(s))), 0, -tu(deal.rules.bar.y));
     }
-    this.host.setCamera(prCamera(size.width, size.height));
+    this.host.setCamera(prCamera(size.width, size.height, camFor(s)));
     this.host.render(size.width, size.height, ratio);
   }
 
@@ -290,13 +299,20 @@ export function puckRushViewOn(host: NonNullable<ReturnType<typeof createHost>>,
 }
 
 export const threeView: ThreeViewModule<PrState> = {
+  // Today's stamp plays in the signed hall (puckhall3d.ts); the stamps before it keep the arena above.
   supports: () => true,
   preload: () =>
-    loadProps(PUCKRUSH_3D_URL).then(
+    loadLook(PUCKHALL_3D).then(
       () => undefined,
       () => undefined,
     ),
   async create(canvas, state, onLost) {
+    if (plSignedLook(state)) {
+      const parts = await loadLook(PUCKHALL_3D);
+      const host = createHost(canvas, onLost);
+      if (!host) return null;
+      return puckHallOn(host, parts, state);
+    }
     const props = await loadProps(PUCKRUSH_3D_URL);
     const host = createHost(canvas, onLost);
     if (!host) return null;

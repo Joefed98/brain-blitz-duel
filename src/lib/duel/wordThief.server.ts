@@ -108,9 +108,9 @@ export function thiefAfterView(p: WordThiefPuzzleData): ThiefView {
 }
 
 /** The best words the letters held (the oracle's final bank, longest first, four at most): only after the round. */
-export function thiefCouldHave(p: WordThiefPuzzleData): string[] {
+export function thiefCouldHave(p: WordThiefPuzzleData, moves: readonly ThiefMove[] = thiefDealProof(p).moves): string[] {
   const bank: string[] = [];
-  for (const m of thiefDealProof(p).moves) {
+  for (const m of moves) {
     if (m.slot === null) bank.push(m.word);
     else bank[m.slot] = m.word;
   }

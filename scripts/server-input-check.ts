@@ -173,6 +173,7 @@ const PUZZLE = { type: "reaction" };
 const BATCH_1: Spec[] = [
   /* batch 1: rooms */
   { file: DU, name: "createRoomFn", good: { displayName: "Gia", look: { colour: 3 } }, fields: { displayName: "text", look: "object" } },
+  { file: DU, name: "lockRoomFn", good: { roomId: ROOM, locked: true }, fields: { roomId: "text", locked: "bool" } },
   { file: DU, name: "roomPreviewFn", good: { roomCode: "ABCD" }, fields: { roomCode: "text" } },
   {
     file: DU,
@@ -222,6 +223,7 @@ const BATCH_1: Spec[] = [
   { file: DU, name: "checkMovesFn", good: { ...RR, moves: "a" }, fields: { ...RRF, moves: "text" } },
   /* batch 1: chat */
   { file: CH, name: "sendRoomMessageFn", good: { roomId: ROOM, text: "hi" }, fields: { roomId: "text", text: "text" } },
+  { file: CH, name: "roomChatModeFn", good: { roomId: ROOM }, fields: { roomId: "text" } },
   { file: CH, name: "allowReactionFn", good: { roomId: ROOM, emoji: "👍" }, fields: { roomId: "text", emoji: "text" } },
   { file: CH, name: "sendReactionFn", good: { roomId: ROOM, emoji: "👍" }, fields: { roomId: "text", emoji: "text" } },
   {
@@ -270,8 +272,18 @@ const BATCH_1: Spec[] = [
   { file: DA, name: "dailyBoardFn", good: { kind: "puzzle", day: "today" }, fields: { kind: "text", day: "text" } },
   /* batch 1: practice and intro demos */
   { file: "src/lib/duel/introDemo.functions.ts", name: "getIntroDemoFn", good: { type: "reaction" }, fields: { type: "text" } },
-  { file: PR, name: "practiceGenerateFn", good: { type: "reaction", example: false }, fields: { type: "text", example: "bool" } },
+  { file: PR, name: "practiceGenerateFn", good: { type: "reaction", example: false }, fields: { type: "text", example: "bool", track: "text" } },
+  { file: PR, name: "practiceSameDealFn", good: { puzzle: PUZZLE, sealed: "x" }, fields: { puzzle: "object", sealed: "text" } },
   { file: PR, name: "practiceStartFn", good: { sealed: "x" }, fields: { sealed: "text" } },
+  // Practice with no clock (25 Dec 2026, docs/build-dec-2026/no-clock/README.md).
+  { file: PR, name: "practiceNoClockDealFn", good: { type: "sudoku", level: "normal" }, fields: { type: "text", level: "text" } },
+  { file: PR, name: "practiceNoClockStartFn", good: { sealed: "x" }, fields: { sealed: "text" } },
+  {
+    file: PR,
+    name: "practiceNoClockEndFn",
+    good: { puzzle: PUZZLE, sealed: "x", answer: "a", shown: false, extra: { k: 1 }, start: "x" },
+    fields: { puzzle: "object", sealed: "text", answer: "text", shown: "bool", extra: "object", start: "text" },
+  },
   {
     file: PR,
     name: "practiceGradeFn",
@@ -308,6 +320,12 @@ const BATCH_1: Spec[] = [
     file: PR,
     name: "savePuzzleDemoFn",
     good: { puzzle: PUZZLE, sealed: "x", log: { actions: [] }, dev: false, key: "k" },
+    fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
+  },
+  {
+    file: PR,
+    name: "saveStagedDemoFn",
+    good: { puzzle: PUZZLE, sealed: "x", log: { clips: [] }, dev: false, key: "k" },
     fields: { puzzle: "object", sealed: "text", log: "object", dev: "bool", key: "text" },
   },
   /* batch 1: share, replays, room cards and looks */
@@ -459,6 +477,8 @@ const SPECS: Spec[] = [
   { file: SH, name: "wishlistFn", good: { itemId: "card-art.crimson", on: true }, fields: { itemId: "text", on: "bool" }, as: "account" },
   /* batch 3: pass */
   { file: PA, name: "claimPassRewardFn", good: { track: "free", level: 2 }, fields: { track: "text", level: "num" }, as: "account" },
+  // 26 Dec 2026 (E13): an earlier season's pass.
+  { file: PA, name: "earlierPassFn", good: { season: { id: "s1", epoch: 1_700_000_000_000 } }, fields: { "season.id": "text", "season.epoch": "num" }, as: "account" },
   { file: PA, name: "passLevelSeenFn", good: { level: 1 }, fields: { level: "num" }, as: "account" },
   { file: PA, name: "passJoulesSinceFn", good: { sinceMs: 1_700_000_000_000 }, fields: { sinceMs: "num" }, as: "account" },
   /* batch 3: plus */

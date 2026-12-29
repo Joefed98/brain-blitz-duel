@@ -4,6 +4,7 @@ import { RUN_SUMMARY_TYPES } from "@/lib/duel/runSummary";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/design/components";
 import { usePerfectBurst } from "@/lib/fx/useSignature";
+import { prefersReducedMotion } from "@/lib/motion";
 import { queueVoice } from "@/lib/sound";
 
 import { ArcadeCelebration, CelebrationHeadline, type CelebrationKind } from "@/components/duel/ArcadeCelebration";
@@ -45,7 +46,7 @@ import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
 import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine, stripLine as countAndPoints } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 import { HeroLane } from "./HeroLane";
 
@@ -283,11 +284,11 @@ function FitLine({ text, className }: { text: string; className: string }) {
   );
 }
 
-/** Counts from 0 to `target` over ~1 s; the attribute always carries the stored value. */
+/** Counts from 0 to `target` over ~1 s (Reduce Motion: there from the first frame); the attribute always carries the stored value. */
 function useCountUp(target: number | null, ms = 1000): number {
   const [value, setValue] = useState(0);
   useEffect(() => {
-    if (target === null) return;
+    if (target === null || prefersReducedMotion()) return;
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
@@ -298,7 +299,7 @@ function useCountUp(target: number | null, ms = 1000): number {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [target, ms]);
-  return value;
+  return target !== null && prefersReducedMotion() ? target : value;
 }
 
 /** The final tick drawn once with the game's renderer, dimmed and blurred. */
@@ -491,8 +492,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // arcade timeline, the tier word's reel (it rolls with the count and lands on the player's word; "Warming up" / "Nearly
   // there" under 150), the run's one-line summary under it, and Breakdown opening the same sheet. The Captain's lane runs along
   // its foot. The practice best and milestone sit in the head (AnswerReveal).
-  // The strip keeps to the folded line's first term, its bracket dropped ("0 of 28 cleared"); the rest is one tap away.
-  const foldedShort = folded ? (folded.split(/ \+ |, /)[0] ?? "").replace(/\s*\([^)]*\)/g, "").trim() : "";
+  // The strip keeps to the first part, its count and its points each named ("3 of 40 cards home · 9 points"); the rest is one tap away.
+  const foldedShort = folded ? countAndPoints(sheetRows) : "";
   const stripLine = foldedShort || nearMissLine || arcLine || null;
   const scoreCard = (
     <ScoreStrip
@@ -566,7 +567,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       <RunSummary puzzle={puzzle} myAnswer={myAnswer} myScore={myScore} practice={practice} />
     </div>
   );
-  const views = !practice ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
+  // No Room side for a run with nobody beside it (a Daily, a challenge's first player; journeys audit B25, 24 Dec 2026).
+  const views = !practice && players.length >= 2 ? [{ id: "run", label: "Your run", node: picture }, { id: "room", label: "Room", node: chart }] : undefined;
   return (
     // The breakdown's bars fill once the score has landed (PR 4.2), or at once when no sequence plays.
     <BreakdownPlay.Provider value={!seq.plan || seq.landed}>

@@ -41,6 +41,7 @@ import {
   MG_DONE,
   MG_PAUSE,
   MG_ROLL,
+  MINIGOLF_REV_CLUB,
   MINIGOLF_H,
   MINIGOLF_HOLES,
   mgStrokeLimit,
@@ -54,6 +55,7 @@ import { paintBallArt } from "./skins/ballArt";
 import { minigolfBallArt, neonCourseCacheTag, neonCourseCup, neonCourseFlag, neonCourseHole, neonCourseScene, NEON_COURSE } from "./skins/minigolf.skins";
 import { courseArt, courseArtKey, type CourseArt } from "./skins/minigolfCourse";
 import { sceneImage } from "./skins/sceneImages";
+import { drawPierFlag, drawPierWindmill, paintPierHole, pierHole, pierScene } from "./minigolfPier.renderer";
 import { paintBunkersV3, paintGroundLight, paintPlainTurf, paintPondsV3 } from "./minigolfV3Ground.renderer";
 
 /** The look this draw uses (wave 2 skins): set by the public draw calls for their length, the default otherwise. */
@@ -1011,7 +1013,7 @@ function paintFloorPieces(ctx: CanvasRenderingContext2D, h: MgHole): void {
 }
 
 /** The whole static picture of a hole (terrace, lamps, turf, slopes, rails, hazards, cup), world px. */
-export function paintMinigolfHole(ctx: CanvasRenderingContext2D, h: MgHole, salt: number): void {
+export function paintMinigolfHole(ctx: CanvasRenderingContext2D, h: MgHole, salt: number, deck = true): void {
   if (L.world) {
     neonCourseHole(ctx, h, {
       floor: () => paintFloorPieces(ctx, h),
@@ -1026,6 +1028,11 @@ export function paintMinigolfHole(ctx: CanvasRenderingContext2D, h: MgHole, salt
         h.planters.forEach((c, i) => paintPlanter(ctx, px(c.x), px(c.y), px(c.r), i + h.index));
       },
     });
+    return;
+  }
+  // golfRev 5 on: the signed pier look (December 2026).
+  if (pierHole(h)) {
+    paintPierHole(ctx, h, deck);
     return;
   }
   const art = courseArt();
@@ -1545,8 +1552,10 @@ export function withMinigolfHoleScale<T>(scale: number, fn: () => T): T {
 
 function cachedHole(ctx: CanvasRenderingContext2D, h: MgHole, seed: number): CanvasImageSource | null {
   const m = ctx.getTransform();
+  // The play view's own scene lies under a pier hole; the map's picture brings its deck with it.
+  const deck = holeScaleOverride !== null || !pierHole(h);
   const scale = holeScaleOverride ?? Math.max(0.5, Math.min(4, Math.hypot(m.a, m.b)));
-  const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}${spriteTurn() ? ":up" : ""}`;
+  const key = `${h.rev ?? 1}:${h.holeId ?? ""}:${seed}:${h.index}:${scale.toFixed(3)}${L.world ? `:${L.world}${neonCourseCacheTag()}` : courseArtKey()}${spriteTurn() ? ":up" : ""}${deck ? "" : ":open"}`;
   const at = holeCache.findIndex((e) => e.key === key);
   if (at >= 0) {
     const hit = holeCache[at]!;
@@ -1569,7 +1578,7 @@ function cachedHole(ctx: CanvasRenderingContext2D, h: MgHole, seed: number): Can
   const c2 = canvas?.getContext("2d") as CanvasRenderingContext2D | null;
   if (!canvas || !c2) return null;
   c2.scale(scale, scale);
-  paintMinigolfHole(c2, h, seed & 1023);
+  paintMinigolfHole(c2, h, seed & 1023, deck);
   holeCache.unshift({ key, canvas });
   holeCache.length = Math.min(holeCache.length, HOLE_CACHE_SIZE);
   return canvas;
@@ -1581,7 +1590,7 @@ function drawFlag(ctx: CanvasRenderingContext2D, h: MgHole, tick: number, lowere
   if (L.world) neonCourseCup(ctx, x, y);
   if (lowered) return;
   // The flag is a figure with an obvious up: on a turned world it is turned back about the cup (uprightSprites.ts).
-  uprightSprite(ctx, x, y, () => drawFlagSprite(ctx, x, y, tick));
+  uprightSprite(ctx, x, y, () => (pierHole(h) && !L.world ? drawPierFlag(ctx, x, y, tick, h.index + 1) : drawFlagSprite(ctx, x, y, tick)));
 }
 
 function drawFlagSprite(ctx: CanvasRenderingContext2D, x: number, y: number, tick: number): void {
@@ -1756,15 +1765,15 @@ export function drawMinigolfFinish(ctx: CanvasRenderingContext2D, s: MinigolfSta
   ctx.restore();
 }
 
-/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. */
-export function noteMinigolfHud(s: MinigolfState): void {
+/** The HUD chips' values for the arena's panel (hudPlacement.ts), as the chips read: the hole and par, the stroke. `desk`: for the framed side board alone. */
+export function noteMinigolfHud(s: MinigolfState, desk = false): void {
   const hole = Math.min(s.hole, MINIGOLF_HOLES - 1);
   const holedNow = s.holed[s.hole] === 1 && (s.phase === MG_PAUSE || s.phase === MG_DONE);
   const par = s.pars[hole]!;
   const strokes = holedNow ? s.taken[s.hole]! : s.strokes;
   const limit = mgStrokeLimit(s.rev, par, s.level);
-  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}` });
-  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1 });
+  noteHud({ label: "Hole", value: `${hole + 1} of ${MINIGOLF_HOLES} · Par ${par}`, desk });
+  noteHud({ label: "Stroke", value: `${Math.min(strokes + (s.phase === MG_AIM ? 1 : 0), limit)} of ${limit}`, gold: strokes >= limit - 1, desk });
 }
 
 /** How far in from the view's sides golfRev 3's fade reaches (px), and its darkness at the very edge. */
@@ -1916,8 +1925,9 @@ export function minigolfScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
   paintMinigolfScene(ctx, view, NO_LOOK);
 }
 
-/** The scene in a look (wave 2 skins): the live stage's, the player's own. */
-export function minigolfSceneFor(look: GameLook): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+/** The scene in a look (wave 2 skins): the live stage's, the player's own. `pier`: golfRev 5 on, the signed deck. */
+export function minigolfSceneFor(look: GameLook, pier = false): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
+  if (pier && !look.world) return pierScene;
   return look.world ? (ctx, view) => paintMinigolfScene(ctx, view, look) : minigolfScene;
 }
 
@@ -2207,8 +2217,11 @@ function drawCourseV3(ctx: CanvasRenderingContext2D, s: MinigolfState, aim: Mini
   const by = px(s.y);
   const t = s.tick;
 
-  // The Captain, under the ball and the aim: addressing it while aiming, following through after the strike.
-  if (!holedNow && s.phase === MG_AIM) {
+  // The Captain, under the ball and the aim: addressing it while aiming, following through after the strike. golfRev 7
+  // shows the club alone (Joe, 23 Dec 2026), drawn over the ball by its own view (minigolfV5.renderer.ts drawGolfClub2D).
+  if (s.rev >= MINIGOLF_REV_CLUB) {
+    // No golfer.
+  } else if (!holedNow && s.phase === MG_AIM) {
     let dx = aim?.dx ?? 0;
     let dy = aim?.dy ?? 0;
     if (!aim) {
@@ -2349,7 +2362,8 @@ function drawCourseV3(ctx: CanvasRenderingContext2D, s: MinigolfState, aim: Mini
       drawBall(ctx, bx + lip, by - Math.abs(lip) * 0.4);
     }
   }
-  for (const w of h.windmills ?? []) drawWindmill(ctx, w, t);
+  const mill = pierHole(h) && !L.world ? drawPierWindmill : drawWindmill;
+  for (const w of h.windmills ?? []) mill(ctx, w, t);
   // A loop gone round: a white streak running round its tube for a quarter second; stalled: a scuff at its mouth.
   if (s.loopTick > 0 && t - s.loopTick < 16 && (h.loops ?? []).length) {
     const l = (h.loops ?? []).reduce((a, b) => (Math.hypot(px(b.bx) - bx, px(b.by) - by) < Math.hypot(px(a.bx) - bx, px(a.by) - by) ? b : a));
@@ -2548,8 +2562,16 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
   ctx.rect(b.x - margin, b.y - margin, b.w + margin * 2, b.h + margin * 2);
   ctx.clip();
   paintMinigolfHole(ctx, hole, salt & 1023);
+  if (pierHole(hole)) for (const m of hole.windmills ?? []) drawPierWindmill(ctx, m, 0);
   ctx.restore();
+  // The flag stands larger on a small map, about its cup, so the number on it stays 10 px.
+  const flagK = Math.max(1, 10 / (11 * k));
+  ctx.save();
+  ctx.translate(px(hole.cup.x), px(hole.cup.y));
+  ctx.scale(flagK, flagK);
+  ctx.translate(-px(hole.cup.x), -px(hole.cup.y));
   drawFlag(ctx, hole, 0, false);
+  ctx.restore();
   const lw = 2.2 / Math.max(0.6, k) + 1.2;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
@@ -2574,7 +2596,8 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
     ctx.setLineDash([]);
   });
   // The ends on top, numbered in play order.
-  const r = 7.5 / Math.max(0.7, k) + 3;
+  // Their numbers are 10 px or more however small the map is drawn.
+  const r = Math.max(7.5 / Math.max(0.7, k) + 3, 8.4 / k);
   strokes.forEach((st, i) => {
     const { x, y } = st.end;
     if (st.holed) {
@@ -2593,7 +2616,7 @@ export function drawMinigolfRevealHole(ctx: CanvasRenderingContext2D, hole: MgHo
     ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = `800 ${Math.round(r * 1.25)}px Archivo, system-ui, sans-serif`;
+    ctx.font = `800 ${Math.ceil(r * 1.25)}px Archivo, system-ui, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(String(i + 1), x, y + 0.5);

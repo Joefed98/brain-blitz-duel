@@ -204,6 +204,7 @@ console.log("Chain clock, inclusive deadline, lock and grading passed", baseline
 
 // Compare legal targets, not just column numbers. Include partially visible tiles at both ends.
 const { tenDropGame, tenDropInit } = await import("../src/lib/arcade/tenDrop");
+const { tenStagesOf } = await import("../src/lib/duel/tenDrop");
 const { tdLaneMap, tdLaneKeyTarget, tdLaneTileAt } =
   await import("../src/lib/arcade/tenDrop.renderer");
 const { lawnLayout, lawnHoleAt } = await import("../src/lib/arcade/whackLawn.renderer");
@@ -224,7 +225,7 @@ for (const level of ["easy", "normal", "hard", "expert"] as const) {
     layout.holes.forEach((h, i) => assert.equal(lawnHoleAt(layout, h.x, h.y), i));
     const size = { width, height };
     const map = tdLaneMap(size);
-    let state = tenDropInit(td.seed, td.tenRev, td.tenLevel?.stages);
+    let state = tenDropInit(td.seed, td.tenRev, tenStagesOf(td));
     for (let tick = 0; tick < 1200; tick++) {
       state = tenDropGame.step(state, null);
       if (tick % 17 !== 0) continue;

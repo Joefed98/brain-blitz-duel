@@ -15,6 +15,8 @@ import {
   type RoundVerdict,
 } from "@/lib/duel/resultPresentation";
 
+import type { PlaceFact } from "@/lib/duel/placeRule";
+import { placedOffScore, rankKeyOf, roundAhead } from "@/lib/duel/roundRank";
 import { AnimatedScore } from "./AnimatedScore";
 import { RoundTierWord, TierBolts } from "@/components/results/RoundScoreCell";
 import { roundMargins } from "@/lib/results/margins";
@@ -64,10 +66,16 @@ interface RoundResultProps {
   opponentSlot?: number;
   opponentLook?: PlayerLook | undefined;
   myRoundScore: number;
+  /** Ticks survived, only where survival places the round (The Storm; roundRank.ts). */
+  myRoundSurvived?: number | undefined;
   myVerdict: RoundVerdict;
   mySummary: string;
   myTime: string;
   opponentRoundScore: number;
+  opponentRoundSurvived?: number | undefined;
+  /** The round's placing facts, only in rooms dealt with the placing rule (placeRule.ts). */
+  myRoundFact?: PlaceFact | undefined;
+  opponentRoundFact?: PlaceFact | undefined;
   opponentVerdict: RoundVerdict;
   opponentSummary: string;
   opponentTime: string;
@@ -90,10 +98,14 @@ export function RoundResult({
   opponentSlot,
   opponentLook,
   myRoundScore,
+  myRoundSurvived,
+  myRoundFact,
+  opponentRoundFact,
   myVerdict,
   mySummary,
   myTime,
   opponentRoundScore,
+  opponentRoundSurvived,
   opponentVerdict,
   opponentSummary,
   opponentTime,
@@ -104,15 +116,22 @@ export function RoundResult({
   gameType,
 }: RoundResultProps) {
   const enter = useMomentEnter("rise");
-  const iWon = myRoundScore > opponentRoundScore;
-  const theyWon = opponentRoundScore > myRoundScore;
+  // Who took it (roundRank.ts): the score; The Storm, the longer survival first; rooms dealt with the placing rule, that.
+  const pair = [
+    { slot: 0, roundScore: myRoundScore, roundSurvived: myRoundSurvived, roundFact: myRoundFact },
+    { slot: 1, roundScore: opponentRoundScore, roundSurvived: opponentRoundSurvived, roundFact: opponentRoundFact },
+  ];
+  const [mineKey, theirKey] = pair.map(rankKeyOf);
+  const lead = roundAhead([mineKey!, theirKey!])(mineKey!, theirKey!);
+  const iWon = lead > 0;
+  const theyWon = lead < 0;
   const cued = useRef(false);
   // Margins only within 5 (stage 4 PR 4.4, margins.ts): the winner's "by N", my own gap, "Level".
   const marginRows = [
     { slot: 0, name: myName, score: myRoundScore },
     { slot: 1, name: opponentName, score: opponentRoundScore },
   ].sort((a, b) => b.score - a.score);
-  const margins = finalRound ? new Map<number, string>() : roundMargins(marginRows, 0);
+  const margins = finalRound || placedOffScore(pair) ? new Map<number, string>() : roundMargins(marginRows, 0);
 
   // Winner: round-won cue then "round taken"; everyone else: the screen's own sting
   // (shared.roundResults), then "round lost" (two-player loser) or "tie". Never both stings.
@@ -135,7 +154,7 @@ export function RoundResult({
   useGameFxOnce("win", mine, iWon, { silent: true, noHaptic: true });
 
   return (
-    <div className="flex flex-1 flex-col justify-between gap-5 pt-1 animate-phase-in" {...enter}>
+    <div className="flex flex-1 flex-col justify-between gap-5 pt-1" data-motion-settle="" {...enter}>
       <div className="flex flex-col gap-5">
         <header className="flex flex-col gap-0.5 text-left">
           <div className="rs-head">

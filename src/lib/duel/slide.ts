@@ -7,6 +7,7 @@
  * hole for every later slide. The board state is (cell, broken-ice bitmask).
  */
 
+import { roomFor } from "./longRound";
 import { PATTERN_ACTION_LIMIT } from "./patternTiming";
 import {
   SLIDE_COLS as N,
@@ -50,10 +51,15 @@ export interface SlideBoard {
   /** The board's size (absent: 12 × 12). */
   cols?: number;
   rows?: number;
+  /** slideRev 6 (22 Dec 2026): a fall mends the ice too, the whole board back as dealt. */
+  mends?: boolean;
 }
 
+/** The stamp a fall mends the board on (slideRev 6, docs/gameplay/games/iceslide.md). */
+export const SLIDE_REV_MENDS = 6;
+
 export function slideBoard(
-  puzzle: Pick<SlidePuzzleData, "walls" | "holes" | "arrows" | "portals" | "thin" | "start" | "exit"> & { cols?: number | undefined; rows?: number | undefined },
+  puzzle: Pick<SlidePuzzleData, "walls" | "holes" | "arrows" | "portals" | "thin" | "start" | "exit"> & { cols?: number | undefined; rows?: number | undefined; slideRev?: number | undefined },
 ): SlideBoard {
   const portals = new Map<number, number>();
   for (const [a, b] of puzzle.portals ?? []) {
@@ -69,6 +75,7 @@ export function slideBoard(
     start: puzzle.start,
     exit: puzzle.exit,
     ...(puzzle.cols !== undefined || puzzle.rows !== undefined ? { cols: puzzle.cols ?? N, rows: puzzle.rows ?? N } : {}),
+    ...((puzzle.slideRev ?? 0) >= SLIDE_REV_MENDS ? { mends: true } : {}),
   };
 }
 
@@ -106,7 +113,7 @@ export function slideOutcome(board: SlideBoard, from: number, mask: number, dir:
     path.push(cell);
     const bit = board.thin.get(cell);
     if (board.holes.has(cell) || (bit !== undefined && mask & (1 << bit))) {
-      return { path, cell: board.start, mask: mask | broke, fell: true, portal, cracked: broke !== 0 };
+      return { path, cell: board.start, mask: board.mends ? 0 : mask | broke, fell: true, portal, cracked: broke !== 0 };
     }
     if (bit !== undefined) broke |= 1 << bit;
     if (cell === board.exit) break;
@@ -142,7 +149,7 @@ export function decodeSlideMoves(raw: string, timingRev?: number): SlideDir[] {
       (char): char is SlideDir =>
         (SLIDE_DIRS as string[]).includes(char) || char === "X" || char === "Y",
     )
-    .slice(0, timingRev === 1 ? PATTERN_ACTION_LIMIT : 300);
+    .slice(0, roomFor(timingRev === 1 ? PATTERN_ACTION_LIMIT : 300));
 }
 
 export function encodeSlideMoves(moves: SlideDir[]): string {
@@ -265,6 +272,32 @@ export function slideSearch(
     }
   }
   return null;
+}
+
+/**
+ * The key decision of a slideRev 6 board (shown after the round): the first place on `route` where a slide crosses thin
+ * ice the rest of the route still needs, and costs the most: the way out it leaves is longer, or gone but for a fall.
+ */
+export function slideKeyDecision(board: SlideBoard, route: readonly SlideDir[]): { at: number; from: SlideState; take: SlideDir; trap: SlideDir; path: number[]; mask: number } | null {
+  let state: SlideState = { cell: board.start, mask: 0 };
+  const steps = route.map((dir) => {
+    const from = state;
+    const out = slideOutcome(board, from.cell, from.mask, dir);
+    state = { cell: out.cell, mask: out.mask };
+    return { from, dir, broke: out.mask & ~from.mask };
+  });
+  let best: (NonNullable<ReturnType<typeof slideKeyDecision>> & { cost: number }) | null = null;
+  steps.forEach(({ from, dir }, at) => {
+    const later = steps.slice(at + 1).reduce((m, s) => m | s.broke, 0);
+    for (const trap of SLIDE_DIRS) {
+      if (trap === dir) continue;
+      const out = slideOutcome(board, from.cell, from.mask, trap);
+      if (out.fell || !(out.mask & ~from.mask & later)) continue;
+      const cost = (slideDistance(board, out) ?? Infinity) + 1 - (route.length - at);
+      if (cost > 0 && (!best || cost > best.cost)) best = { at, from, take: dir, trap, path: out.path, mask: out.mask, cost };
+    }
+  });
+  return best;
 }
 
 /** True when one slide from this resting state reaches the exit (display and sound only: the exit's near-miss glow). */

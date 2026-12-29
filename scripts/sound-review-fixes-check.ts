@@ -42,6 +42,8 @@ const manifest = SOUND_MANIFEST as unknown as Record<string, Entry>;
 const newUrls = new Set(Object.values(NEW_GAME_SOUND_FILES).map((f) => f.url));
 const prefixOf = (slot: string) => /^([a-z0-9]+)[._]/.exec(slot)?.[1] ?? "";
 const games = new Set<string>(PUZZLE_TYPES);
+/** Retired after their new sounds were made (Dec 2026): Operator, Brimful, Eagle Eye, Cryptogrid and Slider keep their files. */
+const RETIRED_WITH_SOUNDS = new Set(["equation", "measure", "symscan", "codeword", "wordslide"]);
 const live = (g: string) => games.has(g) && !RETIRED_TYPES.has(g as PuzzleType);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle now, but its arcade engine (btRev 7–10,
 // still replayed) keeps its arcade slots: a game in RETIRED_ARCADE_GAMES counts as arcade here.
@@ -63,7 +65,7 @@ for (const slot of Object.keys(NEW_GAME_SOUND_FILES)) {
   if (!NEW_GAME_SOUNDS) check(e.url === (LIVE_RECORDING[slot] ?? null), `${slot}: with NEW_GAME_SOUNDS off the manifest must keep its entry (${LIVE_RECORDING[slot] ?? "url null"}; has ${e.url})`);
   check(e.channel === "effects" && e.frequency === 0, `${slot}: an effects slot that never beeps`);
   check(Boolean(e.loop) === NEW_GAME_SOUND_FILES[slot]!.loop, `${slot}: the recording's loop flag must match the slot's`);
-  check(live(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
+  check(live(prefixOf(slot)) || RETIRED_WITH_SOUNDS.has(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
 }
 // No manifest URL names a new file unless the switch is on (one file per recording, the slot's own).
 for (const [id, e] of Object.entries(manifest))
@@ -140,43 +142,65 @@ const ATTENTION_ELEVENLABS = "waits for Joe's recording (docs/sound-cues/attenti
  * file lands, and the loop below fails if one stays after it has a file.
  */
 const NEW_PUZZLE_CUES = [
-  "blueprint.check", "blueprint.drop", "blueprint.lamp", "blueprint.lift", "blueprint.match", "blueprint.miss",
-  "codebreaker.check", "codebreaker.lift", "codebreaker.locked", "codebreaker.mark", "codebreaker.note", "codebreaker.place", "codebreaker.unlock",
-  "cups.lift", "cups.loss", "cups.pick", "cups.right", "cups.swap", "cups.win", "cups.wrong",
-  "landing.contact", "landing.divert", "landing.land", "landing.priority", "landing.warn",
-  "queens.clash", "queens.clear", "queens.cross", "queens.crown", "queens.reset", "queens.undo", "queens.loss", "queens.win",
-  "snap.deal", "snap.fail", "snap.finish", "snap.hit", "snap.miss", "snap.rule", "snap.wrong",
-  "trio.fail", "trio.finish", "trio.found", "trio.goal", "trio.pick", "trio.wrong",
-  "truecolours.loss", "truecolours.right", "truecolours.streak", "truecolours.timeout", "truecolours.win", "truecolours.wrong",
-  "untangle.clear", "untangle.drop", "untangle.lift", "untangle.pinned", "untangle.untangled",
-  "wordthief.bank", "wordthief.finish", "wordthief.goal", "wordthief.grow", "wordthief.letter", "wordthief.refused",
-  "bintoss.allBaskets", "bintoss.basket", "bintoss.hoopGlow", "bintoss.missBounce", "bintoss.perfect", "bintoss.wobble", "bintoss.finish",
-  "bullseye.bull", "bullseye.perfect", "bullseye.thud",
-  "commonground.loss", "commonground.pair", "commonground.win", "commonground.wrong",
-  "outpost.barrage", "outpost.bolt", "outpost.build", "outpost.chain", "outpost.freeze", "outpost.mortar", "outpost.pop", "outpost.upgrade", "outpost.fall", "outpost.heart", "outpost.ready", "outpost.send", "outpost.wave",
-  "puckrush.beat", "puckrush.buzzer", "puckrush.glide", "puckrush.goal", "puckrush.rail", "puckrush.save", "puckrush.shot",
-  "reactor.alarm", "reactor.cleared", "reactor.held", "reactor.meltdown", "reactor.missed", "reactor.restart", "reactor.slip", "reactor.step", "reactor.trip",
-  "roundtrip.clear", "roundtrip.close", "roundtrip.join", "roundtrip.loss", "roundtrip.undo", "roundtrip.win",
-  "swerve.break", "swerve.cleanRun", "swerve.fire", "swerve.hullBreached", "swerve.lanceFire", "swerve.nearMiss", "swerve.shards", "swerve.shieldHit", "swerve.split",
-  "vertigo.boost", "vertigo.cell", "vertigo.fall", "vertigo.gem", "vertigo.hop", "vertigo.hum", "vertigo.land",
-  "chargebank.bank", "chargebank.buzzer", "chargebank.charge", "chargebank.clutch", "chargebank.fizzle", "chargebank.light", "chargebank.surge", "chargebank.wipe",
-  "circuit.burn", "circuit.dead", "circuit.fresh", "circuit.launch", "circuit.overdrive", "circuit.refused", "circuit.stillLive", "circuit.turn",
-  "divide.beacon", "divide.chain", "divide.claim", "divide.close", "divide.cut", "divide.leave", "divide.lost", "divide.patrol", "divide.target", "divide.turn", "divide.won",
-  "storm.bolt", "storm.cell", "storm.close", "storm.closingRing", "storm.hit", "storm.lanes", "storm.outlasted", "storm.rise", "storm.struck", "storm.sweep", "storm.warn",
+  "codebreaker.locked", "codebreaker.unlock",
+  "cups.loss", "cups.win",
+  "queens.loss", "queens.win",
+  "snap.fail", "snap.finish",
+  "trio.fail", "trio.finish",
+  "truecolours.loss", "truecolours.win",
+  "untangle.untangled",
+  "wordthief.finish",
+  "bintoss.allBaskets", "bintoss.hoopGlow", "bintoss.perfect", "bintoss.finish",
+  "bullseye.perfect",
+  "commonground.loss", "commonground.win",
+  "outpost.fall",
+  "puckrush.buzzer",
+  "reactor.held", "reactor.meltdown",
+  "roundtrip.loss", "roundtrip.win",
+  "swerve.cleanRun", "swerve.hullBreached",
+  "chargebank.buzzer",
+  "circuit.dead", "circuit.stillLive",
+  "divide.lost", "divide.won",
+  "storm.outlasted", "storm.struck",
 ];
 const NEW_PUZZLE_CUES_PENDING = "a new puzzle game's cue waits for its recording (url null: silent until its file is set)";
+// One Bolt and Hit Me (27 Dec 2026; pre-approved: follows from adding the games): every cue url null, a library sound in its place.
+const DEC27_CUES = [
+  ...["launch", "zap", "crack", "wall", "post", "steel", "strike", "fizzle", "wired", "blow", "hall", "won", "lost"].map((c) => `onebolt.${c}`),
+  ...["deal", "jam", "fire", "twentyOne", "allGuns", "kill", "dent", "shield", "block", "land", "pack", "won", "lost"].map((c) => `hitme.${c}`),
+];
+const DEC27_CUES_PENDING = "waits for its recording; plays its library stand-in until then (docs/sound-cues/onebolt.md, hitme.md)";
+/** Past Lives and Return to Sender (27 Dec 2026): every slot waits for its recording and plays the library sound its cue table names
+ *  (docs/sound-cues/pastlives.md, sender.md); each entry fails here once its url is set, so it is removed with the file. */
+const PAST_SENDER_CUES = [
+  ...["cell", "life", "ghost", "touch", "lastShield", "lived", "over"].map((k) => `pastlives.${k}`),
+  ...["fire", "open", "hold", "catch", "yours", "lift", "snap", "burst", "hit", "armour", "sunk", "returnedSunk", "dome", "domeDown", "wave", "saved", "lost"].map((k) => `sender.${k}`),
+];
+/**
+ * Changed with Joe's approval, 27 Dec 2026: Who Blows First, One Match, Tight Fit and Stampede wait for their recordings. Each cue leaves
+ * this list when its file lands, and the loop below fails if one stays after it has a file.
+ */
+const DEC27_WAITING_CUES = [
+  "blowfirst.beat", "blowfirst.cut", "blowfirst.call", "blowfirst.named", "blowfirst.wrong", "blowfirst.blast", "blowfirst.finish", "blowfirst.fail",
+  "onematch.turn", "onematch.light", "onematch.blast", "onematch.lot", "onematch.short", "onematch.out",
+  "tightfit.turn", "tightfit.charge", "tightfit.pass", "tightfit.neat", "tightfit.crash",
+  "stampede.gate", "stampede.perfect", "stampede.men", "stampede.saw", "stampede.mob", "stampede.climb", "stampede.fan", "stampede.pack", "stampede.win", "stampede.short",
+];
 const EXEMPT: Record<string, string> = {
+  // The Attention and Pattern redesigns (Dec 2026): slots written up for Joe's recordings (docs/sound-cues/attention-elevenlabs.md,
+  // pattern-elevenlabs.md, stage12-elevenlabs.md); each entry fails here once its url is set, so it is removed with the file.
+  "bomb.caseSafe": "waits for its recording; plays bomb.solve until then",
+  "bomb.blast": "waits for its recording; plays pz_bomb_explode until then",
+  "blockparty.finish": "waits for its recording (silent until its file is set)",
   // Lane D sound wiring (Joe's picks, 5 Dec 2026): the thirteen slots below got files, so they leave this list (a routine
   // consequence, as gravity.tilt did on 15 Nov 2026): hover.gate, hover.star, hover.thrust, breaker.powerUp, breaker.fireballLit,
   // breaker.laser, breaker.multiball, rally.hit, rally.edgeSave, burst.shot, burst.hit, burst.powerUp and pyramid.undo.
-  "laser.gem": "Lightbender's gem plays its own pz_laser_gem recording on the same beam step",
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Pattern overhaul): gravity.tilt now has a
   // file of its own (the library's marble roll, looped while the balls move), so it no longer needs an exemption.
   "clayshoot.shatter": "Pull!'s clay plays its own pz_clay_hit recording",
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): clayshoot.goldShatter has its
   // own file now (docs/sound-cues/speed-overhaul.md), so it is no longer a played slot without one.
   "clayshoot.goldSparkle": "the tail of clayshoot.finalBurst is still sounding (silent by design)",
-  "tendrop.refused": "a wrong-move shake: the quiet wrong (job 2's rule; it played the tap tick)",
   "equation.advance": "a stage moment: keeps the shared stage_complete (one sound for every stage game, a decision for Joe)",
   // Changed with Joe's approval, 16 Nov 2026 (follows approved overhaul): numline.line is no longer
   // played; Ballpark's stage moment plays its own numline.stageClear (NumberStage), so its exemption is retired.
@@ -214,15 +238,14 @@ const EXEMPT: Record<string, string> = {
   "bastion.weakTing": ACTION_ELEVENLABS,
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the other five Action games'
   // new slots wait for Joe's ElevenLabs files the same way (docs/sound-cues/action-elevenlabs.md).
-  "ricochet.fallWhistle": ACTION_ELEVENLABS,
   "ricochet.flowBreak": ACTION_ELEVENLABS,
-  "ricochet.scuff": ACTION_ELEVENLABS,
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the stage-2 effects' slots,
   // now fired, wait for Joe's files the same way.
-  "flip.sweetGold": ACTION_ELEVENLABS,
   "ricochet.scrollTally": ACTION_ELEVENLABS,
-  "ricochet.lanternSway": ACTION_ELEVENLABS,
+  ...Object.fromEntries(PAST_SENDER_CUES.map((id) => [id, "waits for its recording; plays its library sound until then"])),
   ...Object.fromEntries(NEW_PUZZLE_CUES.map((id) => [id, NEW_PUZZLE_CUES_PENDING])),
+  ...Object.fromEntries(DEC27_CUES.map((id) => [id, DEC27_CUES_PENDING])),
+  ...Object.fromEntries(DEC27_WAITING_CUES.map((id) => [id, "a new game's cue waits for its recording (url null until its file is set)"])),
 };
 const needed: string[] = [];
 for (const [id, e] of Object.entries(manifest)) {

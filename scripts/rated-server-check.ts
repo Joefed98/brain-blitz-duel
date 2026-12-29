@@ -25,6 +25,8 @@
  *   comes first;
  * - the four analytics events.
  */
+import { stampFairRev } from "../src/lib/duel/fairRule";
+import { placeFactOf, stampPlaceRev } from "../src/lib/duel/placeRule";
 import {
   ANON_KEY,
   callServerFn,
@@ -246,6 +248,7 @@ async function runAll(db: LocalDb): Promise<void> {
     check(room === "in_progress,starting,3,3", `an ordinary room, already started, three games (${room})`);
     const seated = q(`SELECT string_agg(user_id::text || ':' || player_slot, ',' ORDER BY player_slot) FROM public.duel_players WHERE duel_id = '${liveRoomId}'`);
     check(seated === `${ALI}:1,${BO}:2`, "both players seated in the one room (the same deals)");
+    check(q(`SELECT scoring_mode FROM public.duels WHERE id = '${liveRoomId}'`) === "total", "a rated room stays on Total score, not the rooms' default (scoringMode.ts)");
     check(q(`SELECT count(*) FROM public.duel_secrets WHERE duel_id = '${liveRoomId}'`) === "1", "the answers stay server-side (duel_secrets)");
     const code = q(`SELECT room_code FROM public.duels WHERE id = '${liveRoomId}'`);
     const join = await call(duel.joinRoomFn, { roomCode: code, displayName: "Cy" }, userToken(CY));
@@ -383,7 +386,9 @@ async function runAll(db: LocalDb): Promise<void> {
     const sentRec = callFor(m.matchId)[0];
     const runGames = JSON.parse(q(`SELECT games FROM public.mm_runs WHERE key = '${key}'`)) as { extra?: unknown }[];
     check(!!sentRec && !!rec && sentRec.games.length === 3 && sentRec.games.every((g, i) => !!g.gradeExtras && CY in g.gradeExtras && rec.playerId in g.gradeExtras &&
-      JSON.stringify(g.gradeExtras[rec.playerId]) === JSON.stringify(runGames[i]?.extra ?? null)),
+      // 27 Dec 2026 (fairRule.ts): the owner's side also carries the fact that places the game; the rest is the stored grade.
+      placeFactOf(g.gradeExtras[rec.playerId]) !== undefined &&
+      Bun.deepEquals(g.gradeExtras[rec.playerId], { ...((runGames[i]?.extra ?? {}) as object), placeFact: placeFactOf(g.gradeExtras[rec.playerId]) }, true)),
       "W3a gets each game's stored server grade for the live player and for the recorded run's owner (gradeExtras)");
     const firstOwner = m.recorded!.ownerId;
     // Changed with Joe's approval, 14 Nov 2026 (the recorded-run exclusion correctly refuses Cy a run from a deal Cy played):
@@ -440,7 +445,7 @@ async function runAll(db: LocalDb): Promise<void> {
     const dealsByType = new Map((JSON.parse(q(`SELECT jsonb_agg(puzzle) FROM public.mm_practice_deals WHERE user_id = '${PRA}'`)) as { type: string }[]).map((p) => [p.type, p]));
     // Changed with Joe's approval, 13 Nov 2026: the match room's public halves from its held copy: a new room's public halves are held in duel_secrets until each round is released (Security C1a).
     const roomPubs = JSON.parse(q(`SELECT puzzles_public FROM public.duel_secrets WHERE duel_id = '${found.match.roomId}'`)) as { type: string }[];
-    check(roomPubs.length === 3 && roomPubs.every((p) => JSON.stringify(p) === JSON.stringify(splitPuzzle(dealsByType.get(p.type) as never).pub)), "the live player is dealt exactly the practice plays' puzzles");
+    check(roomPubs.length === 3 && roomPubs.every((p) => Bun.deepEquals(p, splitPuzzle(stampFairRev(stampPlaceRev(dealsByType.get(p.type) as never))).pub as never, true)), "the live player is dealt exactly the practice plays' puzzles");
     q(`UPDATE public.duels SET status = 'finished', phase = 'finished', current_round = round_count, phase_started_at = now() WHERE id = '${found.match.roomId}'`);
     const s = await rated.settleMatch(client, found.match.matchId, Date.now());
     const sent = callFor(found.match.matchId)[0]?.players[1];
@@ -465,7 +470,7 @@ async function runAll(db: LocalDb): Promise<void> {
       const fbKey = q(`SELECT recorded_key FROM public.mm_matches WHERE id = '${fb.match.matchId}'`);
       check(/^room:/.test(fbKey), `the fallback is a room run (${fbKey})`);
       // Changed with Joe's approval, 13 Nov 2026: the fallback match room's public halves from its held copy: a new room's public halves are held in duel_secrets until each round is released (Security C1a). (line 2 of this query)
-      const firstThree = q(`SELECT (a.puzzles_public = (SELECT jsonb_agg(e ORDER BY i) FROM jsonb_array_elements(b.puzzles_public) WITH ORDINALITY AS x(e, i) WHERE i <= 3))::text
+      const firstThree = q(`SELECT (a.puzzles_public = (SELECT jsonb_agg(e || '{"placeRev": 1, "fairRev": 1}' ORDER BY i) FROM jsonb_array_elements(b.puzzles_public) WITH ORDINALITY AS x(e, i) WHERE i <= 3))::text
          FROM public.duel_secrets a, public.duels b WHERE a.duel_id = '${fb.match.roomId}' AND b.id = '${made.roomId}'`);
       check(firstThree === "true", "the fallback deals exactly the room's first three games");
       // Chat in a rated room: an under-18 picks quick phrases only.

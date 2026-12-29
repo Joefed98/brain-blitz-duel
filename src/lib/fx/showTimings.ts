@@ -126,9 +126,9 @@ export function winnerRevealMs(players: number, close: boolean): number {
   return scenePlan(players, close).end;
 }
 
-/** A close finish: the top two final totals within the photo-finish margin and not level (the same rule as the voice line). */
-export function closeFinish(totals: readonly number[]): boolean {
-  return isPhotoFinish(totals);
+/** A close finish: the photo-finish rule on the top two finals (roomVoices.ts, as the voice line; `placings`: on points). */
+export function closeFinish(totals: readonly number[], placings = false): boolean {
+  return isPhotoFinish(totals, placings);
 }
 
 export const CLOSE_FINISH_POINTS = PHOTO_FINISH_POINTS;

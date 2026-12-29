@@ -46,9 +46,10 @@ import {
 } from "../src/lib/arcade/slipstream";
 import {
   rivalAt, slipstreamChecksum, slipstreamDraftOf, slipstreamGameFor, slipstreamInit, slipstreamRivals, slipstreamStdParts, slipstreamStep, SLIPSTREAM_LEVELS,
-  SLIPSTREAM_STD_SPEC, SS_DIST, SS_E_MAX, SS_INPUT_RIDE, SS_LAT_STEP, SS_M, SS_RIVALS, SS_RUN_TICKS, SS_SLING_TICKS, SS_START_GAP, SS_WHEEL,
+  SLIPSTREAM_STD_SPEC, SLIPSTREAM_V2_STD_SPEC, slipstreamLevelRules, SS_DIST, SS_E_MAX, SS_INPUT_RIDE, SS_LAT_STEP, SS_M, SS_RIVALS, SS_RUN_TICKS, SS_SLING_TICKS, SS_START_GAP, SS_WHEEL,
   type SlipstreamRivals, type SlipstreamState,
 } from "../src/lib/arcade/slipstream";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { decodeSlipstreamRun, encodeSlipstreamRun, replaySlipstreamRun, slipstreamDealOf } from "../src/lib/duel/slipstream";
 import { SLIPSTREAM_DEALS } from "../src/lib/duel/slipstreamDeal.server";
 import { generateSlipstream } from "../src/lib/duel/slipstream.server";
@@ -219,7 +220,7 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
 {
   // The registry's copy (gameLevels.ts, the Games page's levels and lever picture) is the sim's, level for level.
   const reg = GAME_LEVELS.slipstream!.levels as Record<string, { settings: unknown }>;
-  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(SLIPSTREAM_LEVELS[l]), `levels: gameLevels.ts's ${l} mirrors SLIPSTREAM_LEVELS`);
+  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(slipstreamLevelRules(l, 2)), `levels: gameLevels.ts's ${l} mirrors the sim's numbers on the dealt slipstreamRev 2`);
   const lv = SLIPSTREAM_LEVELS.normal;
   const base = slipstreamInit(1);
   const sw = (t: number, a: number): ArcadeInputEvent => ({ t, k: SS_INPUT_SWIPE, a, b: 0, c: 0, d: 0 });
@@ -367,12 +368,15 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
     }
   }
   ok(all.size === SLIPSTREAM_DEAL_LEVELS.length * SLIPSTREAM_DEAL_SIZE, "deal: no seed in two levels' lists");
+  // 22 Dec 2026: rooms deal slipstreamRev 2 (slipstream-v2-check), so slipstreamRev 1's deal is read under its pin.
+  const wasPin = setDealPin("slipstreamPreAgreed", true);
   const n = generateSlipstream(12345);
   const h = generateSlipstream(12345, "hard");
+  setDealPin("slipstreamPreAgreed", wasPin);
   ok(n.slipstreamRev === 1 && !("level" in n) && SLIPSTREAM_DEALS.normal.includes(n.seed), "deal: Normal stores no level and a seed from its list");
   ok(h.level === "hard" && SLIPSTREAM_DEALS.hard.includes(h.seed), "deal: Hard stores its level and a seed from its list");
   ok(
-    slipstreamDealOf(n) === n && slipstreamDealOf(h) === h && slipstreamDealOf({ ...n, type: "downhill" }) === null && slipstreamDealOf({ ...n, slipstreamRev: 2 }) === null && slipstreamDealOf({ ...n, level: "silly" }) === null && slipstreamDealOf(null) === null,
+    slipstreamDealOf(n) === n && slipstreamDealOf(h) === h && slipstreamDealOf({ ...n, type: "downhill" }) === null && slipstreamDealOf({ ...n, slipstreamRev: 2 }) !== null && slipstreamDealOf({ ...n, slipstreamRev: 3 }) === null && slipstreamDealOf({ ...n, level: "silly" }) === null && slipstreamDealOf(null) === null,
     "deal: slipstreamDealOf reads only a Slipstream puzzle",
   );
   if (FULL) {
@@ -406,7 +410,7 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
   const t = entry.type;
   ok(stdSpecMax(entry.parts) === STD_MAX && entry.parts[0]?.key === "core" && entry.parts.every((p) => Number.isInteger(p.max) && p.max > 0) && new Set(entry.parts.map((p) => p.key)).size === entry.parts.length, `${t}: parts sum to 200, the core first, whole and unique`);
   ok(entry.parts.every((p) => p.of !== undefined && p.of > 0), `${t}: every part has a positive item count`);
-  ok(entry.spec === SLIPSTREAM_STD_SPEC && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
+  ok(entry.spec === SLIPSTREAM_V2_STD_SPEC && entry.spec.field === entry.field && entry.spec.rev === entry.rev, `${t}: the sim's spec is the entry's`);
   ok(SLIPSTREAM_ENTRY_SEEDS.length > 0, `${t}: at least one perfect run`);
   for (const r of await entry.perfect()) {
     ok(r.score === STD_MAX, `${t}: perfect run (${r.label}) scores 200 (got ${r.score})`);

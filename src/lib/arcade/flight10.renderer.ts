@@ -17,11 +17,12 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  FP_ARROWS, FP_BOSS_HALF, FP_CH, FP_D, FP_DONE, FP_DRAW, FP_DRAW_MAX, FP_FACE_R, FP_FLY, FP_FULL, FP_HOOP_R, FP_HOOP_Z, FP_LEVELS,
+  FP_ARROWS, FP_BOSS_HALF, FP_CH, FP_D, FP_DONE, FP_DRAW, FP_DRAW_MAX, FP_FACE_R, FP_FLY, FP_FULL, FP_HOOP_R, FP_HOOP_Z, BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS,
   FP_PER_END, FP_READY, FP_RING, FP_SHOW, FP_X_R, flightGame, fpBossAt, fpFlightPoint, fpGustAt, fpHoopTick, fpLevelName, fpPreview,
-  fpSight, fpTotals, type FpArrow, type FpLevel, type FpState,
+  fpSets, fpSettings, fpSight, fpTotals, type FpArrow, type FpLevel, type FpState,
 } from "./flight10";
 import { fpCamera, fpPx, fpScene, fpScreen, FP_EYE_AT } from "./flightLayout";
+import { drawFlightLook, drawFlightLookReveal } from "./flightLook.renderer";
 import type { CameraMatrices, Vec3 } from "@/lib/three/projection";
 
 const FONT = "'Archivo', system-ui, sans-serif";
@@ -39,7 +40,9 @@ export function fpBarHeight(h: number): number {
 /** The view state the stage shares with the renderer. */
 export interface FpView {
   level: FpLevel;
-  size: { width: number; height: number };
+  size: { width: number; height: number; foot?: number };
+  /** How much of the canvas's foot lies under the phone's home bar (px; SceneFoot). */
+  foot?: number;
   /** The state last drawn (the stage reads the phase from it). */
   last: FpState | null;
   /** The finger while it holds the bow (canvas px): where it went down and where it is. */
@@ -67,11 +70,26 @@ export function fpHorizon(cam: CameraMatrices): number {
   return pt(cam, fpScene(0, 200000, FP_EYE_AT[1])).y;
 }
 
+/** bullRev 11: a finished set's recap: its rings out of 30, its X count, its grouping. */
+export function fpSetLine(s: FpState, set: number): string {
+  const r = fpSets(s)[set];
+  if (!r) return "";
+  const on = r.arrows.filter((a) => a.ring > 0).length;
+  return `Set ${set + 1}: ${r.rings} of 30, ${r.xs} X${r.xs === 1 ? "" : "s"}, ${r.group !== null ? `${r.group} cm group` : `${on} of ${FP_PER_END} on the face`}`;
+}
+
 /** The finish (null while the round runs). */
 function finishWords(s: FpState): { big: string; small: string; win: boolean } | null {
   if (!s.ended) return null;
   const t = fpTotals(s);
   const last = s.arrows.at(-1);
+  if (s.rev >= BULLSEYE_REV_SETS) {
+    // The run's rings and inner tens, then the last set's recap.
+    const sum = `${t.total} of ${FP_ARROWS * 10}, ${t.xs} X${t.xs === 1 ? "" : "s"}`;
+    if (s.ended === 2) return { big: "Out of time", small: `${sum}. ${FP_ARROWS - s.arrows.length} arrow${FP_ARROWS - s.arrows.length === 1 ? "" : "s"} not shot`, win: false };
+    const big = !last || last.ring === 0 ? "Off the boss" : last.x10 ? "Dead centre!" : last.ring >= 9 ? "In the gold!" : "Short of the gold";
+    return { big, small: `${sum}. ${fpSetLine(s, 3)}`, win: Boolean(last && last.ring >= 9) };
+  }
   const hoopWord = t.hoops === 0 ? "No hoops" : `${["One", "Two", "Three", "Four", "Five", "Six", "Seven"][t.hoops - 1] ?? t.hoops} hoop${t.hoops === 1 ? "" : "s"} through`;
   const ringWord = (a: FpArrow) => (a.x10 ? "X" : String(a.ring));
   const endNo = Math.floor((s.arrows.length - 1) / FP_PER_END);
@@ -746,10 +764,16 @@ export function drawFlightBackdrop(ctx: CanvasRenderingContext2D, size: CanvasSi
   ctx.fillRect(0, size.height - bar, size.width, bar);
 }
 
+/** Whether this arrow can meet gusts (bullRev 11: only in the level's gust sets). */
+function gustsNow(s: FpState): boolean {
+  const L = fpSettings(s);
+  return L.gusts && (!L.gustSets || L.gustSets.includes(Math.floor(Math.min(s.arrowIndex, FP_ARROWS - 1) / FP_PER_END) + 1));
+}
+
 /** The wind's lean for the flags now (−1…1): the arrow's wind, a gust on Expert. */
 export function fpLean(s: FpState): number {
   const plan = planNow(s);
-  const g = fpGustAt(s.rng, fpLevelName(s), s.tick);
+  const g = fpGustAt(s.rng, fpLevelName(s), s.tick, s.rev, s.arrowIndex);
   return Math.max(-1, Math.min(1, (plan.wind + g / 2) / 6));
 }
 
@@ -785,8 +809,8 @@ export function drawFlightNear(ctx: CanvasRenderingContext2D, s: FpState, size: 
   drawFlag(ctx, cam, 135, 1500, lean, ORANGE, s.tick);
   drawEndArrows(ctx, s, faceNow(cam, s));
   // Expert: a streamer by the boss shows the gusts as they come.
-  if (FP_LEVELS[view.level].gusts) {
-    const g = fpGustAt(s.rng, fpLevelName(s), s.tick);
+  if (gustsNow(s)) {
+    const g = fpGustAt(s.rng, fpLevelName(s), s.tick, s.rev, s.arrowIndex);
     const p = pt(cam, fpScene(-180, planNow(s).d - 60, 260));
     const base = pt(cam, fpScene(-180, planNow(s).d - 60, 0));
     ctx.strokeStyle = "#e9e3d6";
@@ -931,6 +955,15 @@ export function fpHint(s: FpState, view: FpView): string {
   if (s.ended) return "Round over";
   const plan = planNow(s);
   if (s.arrowIndex === 0 && s.phase === FP_READY) return "Pull down anywhere, hold still, let go";
+  if (s.rev >= BULLSEYE_REV_SETS) {
+    const L = fpSettings(s);
+    const secs = `${L.breath / 60} s`;
+    if (s.phase === FP_DRAW && s.breathUsed >= L.breath) return "Held too long: the sight swings wider, let go";
+    if (plan.slide) return "The boss moves: lead it and let go";
+    if (gustsNow(s)) return "Gusts: shoot between them";
+    if (plan.wind) return "Aim off for the wind";
+    return `Hold still at full draw: steady for ${secs}`;
+  }
   if (plan.hoop) return "Thread the hoop and still hit the gold";
   if (view.level === "easy") return "Breath lasts 2.5 s: plenty of time";
   if (view.level === "expert") return "Breath lasts 1 s: let go on the still beat";
@@ -947,7 +980,7 @@ export function drawFlightOverlay(ctx: CanvasRenderingContext2D, state: FpState,
   const wh = size.height - bar;
   const cam = fpWorldCamera(size);
   const W = size.width;
-  const L = FP_LEVELS[view.level];
+  const L = fpSettings(s);
   const live = s.ended === 0;
   const plan = planNow(s);
   const boss = fpBossAt(plan, s.tick);
@@ -969,13 +1002,13 @@ export function drawFlightOverlay(ctx: CanvasRenderingContext2D, state: FpState,
   // The pills.
   const endNo = Math.min(4, Math.floor(Math.min(s.arrowIndex, FP_ARROWS - 1) / FP_PER_END) + 1);
   const arrowNo = (Math.min(s.arrowIndex, FP_ARROWS - 1) % FP_PER_END) + 1;
-  const w1 = pill(ctx, 10, 10, [{ t: "End", c: "#ffffff", w: 700 }, { t: String(endNo), c: "#ffffff", w: 800 }, { t: "of 4", c: "#ffffff", w: 700 }], "left");
+  const w1 = pill(ctx, 10, 10, [{ t: s.rev >= BULLSEYE_REV_SETS ? "Set" : "End", c: "#ffffff", w: 700 }, { t: String(endNo), c: "#ffffff", w: 800 }, { t: "of 4", c: "#ffffff", w: 700 }], "left");
   if (live && s.arrowIndex > 0) pill(ctx, 16 + w1, 10, [{ t: "Arrow", c: "#ffffff", w: 700 }, { t: String(arrowNo), c: "#ffffff", w: 800 }, { t: `of ${FP_PER_END}`, c: "#ffffff", w: 700 }], "left");
   const wind = plan.wind;
-  if (L.wind === 0) pill(ctx, W - 10, 10, [{ t: "Wind", c: "#ffffff", w: 700 }, { t: "calm", c: "#ffffff", w: 800 }], "right");
+  if (L.wind === 0 || (s.rev >= BULLSEYE_REV_SETS && wind === 0)) pill(ctx, W - 10, 10, [{ t: "Wind", c: "#ffffff", w: 700 }, { t: "calm", c: "#ffffff", w: 800 }], "right");
   else {
     const word = `${wind < 0 ? "←" : "→"} ${Math.abs(wind)}`;
-    pill(ctx, W - 10, 10, [{ t: "Wind", c: "#ffffff", w: 700 }, { t: word, c: "#ffffff", w: 800 }, ...(L.wind === 2 && !L.gusts ? [{ t: "changing", c: "#ff5a6e", w: 800 }] : [])], "right");
+    pill(ctx, W - 10, 10, [{ t: "Wind", c: "#ffffff", w: 700 }, { t: word, c: "#ffffff", w: 800 }, ...(L.wind === 2 && !(s.rev >= BULLSEYE_REV_SETS ? gustsNow(s) : L.gusts) ? [{ t: "changing", c: "#ff5a6e", w: 800 }] : [])], "right");
   }
 
   if (live) {
@@ -1005,6 +1038,22 @@ export function drawFlightOverlay(ctx: CanvasRenderingContext2D, state: FpState,
       tag(ctx, faceC.x + faceR * 0.9, faceC.y - faceR * 0.55, parts, last.ring >= 9 ? "gold" : "dark");
       if (last.gust) tag(ctx, faceC.x - faceR * 1.1, faceC.y - faceR * 1.4, [{ t: "Gust", c: ORANGE }], "dark");
     }
+    // bullRev 11: a set's recap, from its third arrow until the next is drawn.
+    if (s.rev >= BULLSEYE_REV_SETS && s.arrows.length > 0 && s.arrows.length % FP_PER_END === 0 && (s.phase === FP_SHOW || s.phase === FP_READY)) {
+      const line = fpSetLine(s, s.arrows.length / FP_PER_END - 1);
+      let fs = 14;
+      ctx.font = `800 ${fs}px ${FONT}`;
+      while (ctx.measureText(line).width > W - 44 && fs > 10) ctx.font = `800 ${--fs}px ${FONT}`;
+      const w = ctx.measureText(line).width + 24;
+      ctx.fillStyle = "rgba(28,26,30,0.86)";
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - w / 2, 44, w, 28, 8);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(line, W / 2, 59);
+    }
     // Moving boss: the slide's arrows and the bob's.
     if (plan.slide && (s.phase === FP_READY || s.phase === FP_DRAW)) {
       const y = faceC.y - faceR * 1.45;
@@ -1012,7 +1061,7 @@ export function drawFlightOverlay(ctx: CanvasRenderingContext2D, state: FpState,
       tag(ctx, faceC.x, y - 17, [{ t: "Sliding" }], "orange");
       if (plan.bob) arrow2(ctx, { x: faceC.x + faceR * 1.25, y: faceC.y - faceR * 0.4 }, { x: faceC.x + faceR * 1.25, y: faceC.y + faceR * 0.4 }, ORANGE);
     }
-    if (L.gusts && fpGustAt(s.rng, fpLevelName(s), s.tick) !== 0) {
+    if (L.gusts && fpGustAt(s.rng, fpLevelName(s), s.tick, s.rev, s.arrowIndex) !== 0) {
       const p = pt(cam, fpScene(-180, plan.d - 60, 260));
       tag(ctx, p.x, p.y - 14, [{ t: "Gust", c: ORANGE }], "dark");
     }
@@ -1236,8 +1285,17 @@ export function drawFlightOverlay(ctx: CanvasRenderingContext2D, state: FpState,
   ctx.fillText(hint, W / 2, wh + (tall ? 80 : 72));
 }
 
+/** bullRev 11 wears the signed look of December 2026 (flightLook.renderer.ts); an older stamp keeps this file's world. */
+export const fpSignedLook = (state: Pick<FpState, "rev">) => state.rev >= BULLSEYE_REV_SETS;
+
 /** The whole picture in 2D (the fallback): the world and the overlay. */
 export function drawFlight(ctx: CanvasRenderingContext2D, state: FpState, size: CanvasSize, view: FpView): void {
+  if (fpSignedLook(state)) {
+    view.last = state;
+    view.size = { width: size.width, height: size.height };
+    drawFlightLook(ctx, state, size, view);
+    return;
+  }
   drawFlightWorld(ctx, state, size, view);
   drawFlightOverlay(ctx, state, size, view);
 }
@@ -1245,9 +1303,9 @@ export function drawFlight(ctx: CanvasRenderingContext2D, state: FpState, size: 
 /** The stage's live view (display only): the 3D view reads the level from it. */
 export const fpLive: { view: FpView | null } = { view: null };
 
-export function flightArtGame(view: FpView): ArcadeGame<FpState, ArcadeInputEvent | null> {
+export function flightArtGame(view: FpView, rev: number = BULLSEYE_REV_COMEBACK): ArcadeGame<FpState, ArcadeInputEvent | null> {
   fpLive.view = view;
-  return { ...flightGame(view.level), draw: (ctx, state, size) => drawFlight(ctx, state, size, view) };
+  return { ...flightGame(view.level, rev), draw: (ctx, state, size) => drawFlight(ctx, state, size, view) };
 }
 
 export { FP_D, FP_SHOW };
@@ -1257,6 +1315,7 @@ export { FP_D, FP_SHOW };
  * its sim point, scaled with the face), the lane card above, the grass below.
  */
 export function drawFlightReveal(ctx: CanvasRenderingContext2D, state: FpState, size: CanvasSize): void {
+  if (fpSignedLook(state)) return drawFlightLookReveal(ctx, state, size);
   const W = size.width;
   const H = size.height;
   const sky = ctx.createLinearGradient(0, 0, 0, H);

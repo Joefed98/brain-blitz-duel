@@ -20,7 +20,7 @@ export interface HarnessPass {
  * `withdrawn` (13 Nov 2026, docs/cosmetics-review): items drawn as the server draws a withdrawn level, a gap ("Being
  * redrawn", no item named), unless already claimed.
  */
-export function passFixture(opts: { level?: number; premium?: boolean; withdrawn?: ReadonlySet<string> } = {}): HarnessPass {
+export function passFixture(opts: { level?: number; premium?: boolean; withdrawn?: ReadonlySet<string>; others?: PassView["others"] } = {}): HarnessPass {
   // Changed with Joe's approval, 14 Nov 2026 (the Shop pages session): withdrawn items are gaps by default, as the live
   // server sends them (pass.server.ts); was no withdrawn items unless asked, so the stand-in showed e.g. the Full House
   // Neon felt (a retired game, withdrawn) as an ordinary reward.
@@ -29,7 +29,7 @@ export function passFixture(opts: { level?: number; premium?: boolean; withdrawn
   const premium = opts.premium ?? false;
   // The catalogue's names, games, kinds and rarities, as the server's pass view carries them (pass.server.ts).
   const items = new Map(
-    (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: { id: string; kind: string; name: string; game: string | null; rarity: string | null }[] }).items.map((i) => [i.id, i]),
+    ["docs/art/wave-2/catalogue.json", "docs/art/wave-6/catalogue.json"].flatMap((f) => (JSON.parse(readFileSync(f, "utf8")) as { items: { id: string; kind: string; name: string; game: string | null; rarity: string | null }[] }).items).map((i) => [i.id, i]),
   );
   const cell = (track: "free" | "premium", l: number): PassCell | null => {
     const r = rw.rewardAt(track, l);
@@ -74,6 +74,7 @@ export function passFixture(opts: { level?: number; premium?: boolean; withdrawn
     },
     view: {
       open: true,
+      ...(opts.others ? { others: opts.others } : {}),
       season: { id: "s1", name: "Neon Circuit", test: false, endsAt: null, daysLeft: 34, ended: false },
       joules: level * 1000 + 430,
       level,

@@ -35,7 +35,7 @@ for (const [type, levels] of Object.entries(LEVEL_CLOCK_MS))
   for (const level of Object.keys(levels)) check(levelsOf(type).includes(level as never), `levelClocks.data.ts: ${type} ${level} is not a level the game offers`);
 // The audit's two worst places, by name.
 check(gameSeconds("target", "expert") === 120 && gameSeconds("target", "hard") === 100, "Exact says 100 s on Hard and 120 s on Expert");
-check(gameSeconds("tripeaks", "expert") === 32 && gameSeconds("fivehands", "expert") === 30, "Summit Expert says 32 s and Five Hands Expert 30 s");
+check(gameSeconds("tripeaks", "expert") === 32 && gameSeconds("fivehands", "expert") === 60, "Summit Expert says 32 s and Five Hands Expert 60 s");
 
 if (failures.length) {
   for (const f of failures) console.log(`FAIL ${f}`);

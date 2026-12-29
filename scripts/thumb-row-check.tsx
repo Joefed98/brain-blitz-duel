@@ -35,7 +35,7 @@ const listed = new Set(Object.keys(THUMB_ROW));
 check([...active].every((t) => listed.has(t)), `every active game has a line (missing: ${[...active].filter((t) => !listed.has(t)).join(", ")})`);
 check([...listed].every((t) => active.has(t)), `only active games have a line (extra: ${[...listed].filter((t) => !active.has(t)).join(", ")})`);
 check(Object.values(THUMB_ROW).every((k) => k === "buttons" || k === "drawn" || k === "none"), "every line is buttons, drawn or none");
-check(hasThumbRow("tilt") === false && hasThumbRow("equation") === true && hasThumbRow(undefined) === false && thumbRowKindOf("freecell") === "drawn", "hasThumbRow is true only for a DOM-buttons game; an unknown game has none");
+check(hasThumbRow("tilt") === false && hasThumbRow("laser") === true /* Changed 25 Dec 2026 (Joe's standing rule): "equation" is retired, so it has no line */ && hasThumbRow(undefined) === false && thumbRowKindOf("freecell") === "drawn", "hasThumbRow is true only for a DOM-buttons game; an unknown game has none");
 
 // 2. The table against the source.
 const stageFiles = readdirSync(join(ROOT, "src/puzzles")).filter((f) => f.endsWith(".tsx"));
@@ -55,6 +55,8 @@ for (const type of active) {
   const dom = new Set<string>();
   const scan = (s: string) => {
     for (const m of s.matchAll(/data-game-controls="([a-z-]+)"/g)) if (m[1] !== "status") dom.add(m[1]!);
+    // Changed 25 Dec 2026 (Joe's standing rule): the signed looks' bottom buttons are a row too (components/frame/Placement.tsx); before: not read.
+    if (/<PlayActions/.test(s)) dom.add("play actions");
     if (/<ArrowPad/.test(s)) dom.add("arrow pad");
     if (/<LetterKeypad/.test(s)) dom.add("letter keypad");
     if (/<NumberEntry/.test(s)) dom.add("number entry");

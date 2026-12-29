@@ -44,12 +44,12 @@ import {
 } from "../src/lib/arcade/swing";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
-import { pinSwingPreLadder } from "../src/lib/duel/arcade.server";
-import { DEAL_PINS } from "../src/lib/duel/dealEra";
+import { pinSwingPreLadder, pinSwingPreRace } from "../src/lib/duel/arcade.server";
+import { DEAL_PINS, setDealPin } from "../src/lib/duel/dealEra";
 import { SWING_LADDER_DEAL } from "../src/lib/duel/swingLadderDeal.server";
 import { challengesFor, goalMet } from "../src/lib/duel/practiceChallenges";
 import type { PuzzleData } from "../src/lib/duel/types";
-import { gameLevelSettings } from "../src/lib/levels/gameLevels";
+import { swingV19LevelSettings } from "./swing-v19-levels";
 import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { SwingPicture, swingWords } from "../src/lib/levels/pictures/retro-action/swing";
 import { replaySample } from "./d5-ladder-lib";
@@ -80,6 +80,10 @@ const digest = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).di
 const json = (v: unknown) => JSON.stringify(v);
 const loose = (p: unknown) => p as Record<string, any>;
 const hold = (t: number, a: number) => ({ t, k: SWING_INPUT_HOLD, a, b: 0, c: 0, d: 0 });
+
+// Rooms deal swingRev 21 (the race) since 22 Dec 2026; this check is about the stamps before it.
+setDealPin("swingPreLight", true); // swingRev 20 (the lit platform runs): swingRev 19 is the deal before it
+pinSwingPreRace(true);
 
 /* 1. swingRev 18 is untouched. */
 {
@@ -133,7 +137,7 @@ lap("1");
 {
   const keys = Object.keys(DEAL_PINS);
   ok(keys.indexOf("swingPreLadder") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.swingPreLadder.texts === false, "2a: swingPreLadder is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 19");
+  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 22 (the race with the bigger Captain), three after the ladder's 19");
   for (const level of SWING_LADDER_LEVELS) {
     let good = 0;
     for (let n = 0; n < 4; n++) {
@@ -208,7 +212,7 @@ lap("2");
     ok(fp.core === SWING_V17_CORE && fp.par === SWING_V17_PAR_POINTS && fp.gates === 10 && fp.streak === SWING_V17_STREAK_MAX && game.score(full) === 200, `3k ${level}: the parts still sum to 200 (110 + 40 + 10 + 40)`);
     // The registry mirrors the sim (the rev-19 rows and swingRev 18's levers it builds and plays with).
     if (level !== "normal") {
-      const reg = gameLevelSettings<any>("swing", level)!;
+      const reg = swingV19LevelSettings<any>(level)!;
       const l18 = SWING_LEVELS[level];
       const chase = c[level].chasePace === 0 ? "none" : c[level].chaseFirst ? "first vine" : "last quarter";
       ok(reg.chase === chase && reg.chasePx === Math.round(c[level].chasePace / 25.6) / 10 && reg.parLaterTicks === c[level].parLater && reg.courseFullPct * 10 === c[level].full && reg.gatesFull === c[level].gatesFull && reg.streakFull === c[level].streakFull && reg.parCapTicks === c[level].parCap && reg.parFullTicks === c[level].parFull && reg.missKeepsStreak === c[level].missKeepsStreak, `3l ${level}: the registry's ladder rows are the sim's`);

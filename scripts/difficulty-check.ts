@@ -25,6 +25,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES, puzzleDef, puzzleTimeLimitMs, usesArcadeClock } from "../src/lib/duel/catalogue";
 import { buildRoomPuzzles, dealRounds, generatePuzzle } from "../src/lib/duel/generate.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
@@ -156,6 +157,8 @@ const STAND: Partial<Record<string, GameLevels>> = {
   tents: { levels: { hard: { settings: { stand: 1 }, oneSolution: { proof: "scripts/difficulty-check.ts" } } } },
   tilt: { levels: { easy: { settings: { stand: 2 } } } },
 };
+// The stand-in is Tents before it had boards for each level of its own (tentsRev 1, 22 Dec 2026).
+const standPin = setDealPin("preLogicDec22", true);
 withGameLevels(STAND, () => {
   check(json(levelsOf("tents")) === json(["normal", "hard"]) && json(levelsOf("tilt")) === json(["easy", "normal"]) && json(levelsOf("tubes")) === json(["normal"]), "a stand-in registry: each game lists exactly its levels");
   check(resolveLevel("tents", "hard") === "hard" && resolveLevel("tents", "expert") === "normal" && resolveLevel("tubes", "hard") === "normal" && resolveLevel("tents", null) === "normal", "a level a game lacks resolves to Normal");
@@ -175,6 +178,7 @@ withGameLevels(STAND, () => {
   const daily = readFileSync("src/lib/duel/daily.server.ts", "utf8");
   check(/level: modeLevel\("daily", null\)/.test(daily), "the Daily's deal names its level through modeLevel(\"daily\") (always Normal)");
 });
+setDealPin("preLogicDec22", standPin);
 
 // The generator is handed the resolved level (the one place it is read before stamping).
 const gen = readFileSync("src/lib/duel/generate.server.ts", "utf8");
@@ -264,7 +268,7 @@ check(Boolean(mine) && needs.every((f) => f !== undefined && f < mine!), `the le
 const sql = mine ? readFileSync(`supabase/migrations/${mine}`, "utf8").replace(/--.*$/gm, "") : "";
 check(!/\b(UPDATE|DELETE|DROP TABLE|DROP COLUMN|TRUNCATE)\b/i.test(sql) && /ADD COLUMN IF NOT EXISTS level/.test(sql), "the migration only adds (no row rewritten): the tournament level column and the name mapping");
 const practiceFns = readFileSync("src/lib/duel/practice.functions.ts", "utf8");
-check(/if \(level !== "classic"\) return \[\];/.test(practiceFns), "challenges stay on Normal: a run at any other level completes none");
+check(/if \(levelOf\(row\.level\) !== "classic"\) return \[\];/.test(practiceFns), "challenges stay on Normal: a run at any other level completes none"); // Changed 27 Dec 2026 (Joe's standing rule): #999 reads the level from the stored play on the same line; `level !==` before
 check(/modeLevel\("practice", data\.level \?\? null\)/.test(practiceFns) && /oneOf\(x, LEVELS, "level"\)/.test(practiceFns), "practice deals the level asked, validated as one of the four");
 
 /* ------------------------------------------------------------------ 6. the player's choice */
@@ -326,7 +330,7 @@ check(!intro.gameOnScreen() && intro.claimLevelIntro(Symbol("catalogue later")),
 (globalThis as { document?: unknown }).document = realDocument;
 for (const sel of ["[data-game-stage]", "[data-arcade-play]", "[data-puzzle-play]", "[data-reveal-screen]"])
   check(intro.GAME_ON_SCREEN.split(", ").includes(sel), `a game on screen includes ${sel}`);
-check(/Rated matches and the Daily are always Normal\./.test(intro.LEVEL_INTRO_TEXT) && /Easy, Normal, Hard or Expert/.test(intro.LEVEL_INTRO_TEXT), "it names the four levels and says rated matches and the Daily are always Normal");
+check(/Ranked matches and the Daily are always Normal\./.test(intro.LEVEL_INTRO_TEXT) && /Easy, Normal, Hard or Expert/.test(intro.LEVEL_INTRO_TEXT), "it names the four levels and says rated matches and the Daily are always Normal");
 check(intro.LEVEL_INTRO_TEXT.length <= 140, `it is short (${intro.LEVEL_INTRO_TEXT.length} characters)`);
 // Changed with Joe's approval, 22 Nov 2026 (P2: the catalogue's level switch is gone; a game's level is chosen on its page): was the three files with
 // GamesCatalogue.tsx first and "(… of 3)".

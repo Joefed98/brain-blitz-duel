@@ -1,20 +1,27 @@
 /**
- * Vertigo (vertigoRev 1, Dec 2026): the deal's own proved run (vgOracleEvents) played through the dev audit hook
- * (ArcadeCanvasStage reads it). The mid-play frame: the first nine seconds, shot about 5.5 s in; the solve: the whole run, so the Dart goes
+ * Vertigo (Dec 2026): the deal's own proved run (vertigoRev 1's vgOracleEvents; from vertigoRev 2 the race's vgRaceRun) played through the dev audit hook
+ * (ArcadeCanvasStage reads it). The mid-play frame: the first nine seconds, shot about 5.5 s in; the solve: the whole run, so the ball goes
  * through the gate, the finish plays and the run is sent to be graded. The "full" reveal swaps in the same run.
  */
 import { STAGE, isPracticeGrade, type Driver } from "../driver";
 import { vgLevelOf, vgOracleEvents } from "../../../src/lib/arcade/vertigo";
+import { vgRaceRun } from "../../../src/lib/arcade/vertigoRaceLine";
 import { vertigoOracleRun } from "../../vertigo-oracle";
+import { vertigoRaceProof } from "../../vertigo-race-deal";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const eventsOf = (puzzle: any) => vgOracleEvents(Number(puzzle.seed), vgLevelOf(puzzle.level)).map((e) => ({ ...e, d: e.d ?? 0 }));
+const races = (puzzle: any) => Number(puzzle.vertigoRev ?? 1) >= 2;
+const eventsOf = (puzzle: any) =>
+  (races(puzzle)
+    ? vgRaceRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).events
+    : vgOracleEvents(Number(puzzle.seed), vgLevelOf(puzzle.level))
+  ).map((e) => ({ ...e, d: e.d ?? 0 }));
 
 export const vertigoDriver: Driver = {
   board: `${STAGE} canvas`,
   solveFromStart: true,
   // VERTIGO_SHOT_START=1: the mid-play frame is the untouched start (the mockup's first frame), nothing played.
-  // VERTIGO_SHOT_LOSS=1: the solve plays the proved run only to tick 800, so the Dart runs wide and goes over the edge
+  // VERTIGO_SHOT_LOSS=1: the solve plays the proved run only to tick 800, so it runs wide and goes over the edge
   // (the in-world loss; on the intro example about 17 s in, 83 points).
   audit: (puzzle, part) => {
     if (part === "mid" && process.env.VERTIGO_SHOT_START) return null;
@@ -30,5 +37,8 @@ export const vertigoDriver: Driver = {
     await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 180_000 });
   },
   solveShotsMs: [150, 900, 1800],
-  answer: (puzzle) => vertigoOracleRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw,
+  answer: (puzzle) =>
+    races(puzzle)
+      ? vertigoRaceProof(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw
+      : vertigoOracleRun(Number(puzzle.seed), vgLevelOf(puzzle.level)).raw,
 };

@@ -94,6 +94,7 @@ import {
   BT3_DRONE_Y_MIN,
   BT3_WAVE_PACE,
   BT3_ZONE_W,
+  BASTION_STD_SPEC_V5,
 } from "../src/lib/arcade/bastionTank";
 import { encodeBastionTankRun, replayBastionRun, replayBastionTankRun } from "../src/lib/duel/bastion";
 import { generateBastion, pinBastionPreLevels, pinBastionPreLadder } from "../src/lib/duel/arcade.server"; // Changed with Joe's approval, 26 Nov 2026 (pinBastionPreLadder, D5's bastionRev 5)
@@ -101,7 +102,7 @@ import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { PUZZLE_REGISTRY, isRetired } from "../src/lib/duel/registry";
 import { arcadeGroupOf } from "../src/lib/duel/arcadeGroups";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
-import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { bastionPlay, bastionPlayLog } from "./bastion-oracle";
 import { bot } from "./arcade-skill-bands/bots/bastion";
 import { ALL_LEVELS, Human } from "./arcade-skill-bands/human";
@@ -145,7 +146,7 @@ const game = bastionTankGame;
   pinBastionPreLevels(was);
   ok(BASTION_REV_DEALT === 5 && BASTION_REV_IRON === 3 && BASTION_REV_TANK === 2, "the dealt stamp is 5 (rev 4, 3 and 2 still replay)"); // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5)
   const def = PUZZLE_REGISTRY.bastion;
-  ok((def.generate() as { bastionRev?: number }).bastionRev === 5, "the registry's practice puzzle is bastionRev 5"); // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5)
+  ok((def.generate() as { bastionRev?: number }).bastionRev === 8, "the registry's practice puzzle is bastionRev 8"); // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5)
   ok(!isRetired("bastion"), "Iron Wall is active (dealt in rooms)");
   ok(arcadeGroupOf("bastion") === "action", "Iron Wall is in the Action group");
   ok(roundMaxFor("bastion") === 200, "Iron Wall's round maximum is 200");
@@ -306,8 +307,8 @@ const BT2_RUN_TICKS_LOCAL = bastionTankGame.runTicks;
   ok(pts(base({ base: 3 }), "base") === 10 && pts(base({ base: 2 }), "base") === 5 && pts(base({ base: 1 }), "base") === 0, "Base intact: 10 / 5 / 0");
   ok(bastionTankScore(base({ destroyedHp: BT2_TOTAL_HP, weak: 30, fast: 10, base: 3 })) === 200 && bastionTankScore(base({ destroyedHp: BT2_TOTAL_HP - 1, weak: 30, fast: 10, base: 3 })) < 200, "everything in full → 200, one hit point short less");
   ok(bastionStdParts({ ...game.init(3), rev: 1 } as BastionTankState) === null, "a state of another revision has no standard parts");
-  const help = PUZZLE_INSTRUCTIONS.bastion?.score ?? "";
-  // The help states the dealt revision's parts (bastionRev 3's; section 9).
+  // bastionRev 5's own words (the live help states bastionRev 8's parts, 22 Dec 2026; bastion-valley-check).
+  const help = stdHelp(BASTION_STD_SPEC_V5.normal);
   for (const [label, max] of [["Armour", 110], ["Weak spots", 30], ["Fast reloads", 20], ["Drones", 30], ["Base intact", 10]] as const) ok(hasScorePart(help, label, max), `help states "${label}: …, up to ${max}."`);
   ok(help.endsWith("Total 200."), `help states "Total 200."`);
 }

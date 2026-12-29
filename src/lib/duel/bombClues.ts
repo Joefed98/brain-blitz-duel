@@ -8,7 +8,7 @@
  * `cuts:n` (cut exactly n wires), `both-buttons` (press A and B). Actions are `w0`…`w9` (a wire, from the top) and
  * `bA` / `bB`.
  */
-import { isCut, type BombAction, type WireColour } from "./bomb";
+import { isCut, type BombAction, type BombSwitch, type WireColour } from "./bomb";
 
 export type BombClue =
   | { kind: "before" | "next"; a: BombAction; b: BombAction }
@@ -16,19 +16,30 @@ export type BombClue =
   | { kind: "every" | "none"; colour: WireColour }
   | { kind: "no"; a: BombAction }
   | { kind: "cuts"; n: number }
-  | { kind: "both" };
+  | { kind: "both" }
+  // bombVersion 4 (attentionPlay/bombDefusal.ts): a cut's change to the panel (`move:w3:RIGHT`, `turn:w1:4:BLUE`), and an
+  // action that needs the panel a certain way when it is done (`when:bA:MID`, `whenwire:w2:4:BLUE`).
+  | { kind: "move"; a: BombAction; to: BombSwitch }
+  | { kind: "turn"; a: BombAction; wire: number; to: WireColour }
+  | { kind: "whenSwitch"; a: BombAction; at: BombSwitch }
+  | { kind: "whenWire"; a: BombAction; wire: number; is: WireColour };
 
 const ACTION = /^(?:w[0-9]|b[AB])$/;
+const SWITCHES = new Set(["LEFT", "MID", "RIGHT"]);
 const COLOURS = new Set(["RED", "BLUE", "GREEN", "YELLOW", "WHITE", "BLACK"]);
 
 export function parseBombClue(id: string): BombClue | null {
   const parts = String(id ?? "").split(":");
-  const [kind, x, y] = parts;
+  const [kind, x, y, z] = parts;
   if (kind === "both-buttons" && parts.length === 1) return { kind: "both" };
   if ((kind === "before" || kind === "next") && x && y && ACTION.test(x) && ACTION.test(y)) return { kind, a: x, b: y };
   if (kind === "step" && x && y && /^[1-9]$/.test(x) && ACTION.test(y)) return { kind, n: Number(x), a: y };
   if ((kind === "every" || kind === "none") && x && COLOURS.has(x)) return { kind, colour: x as WireColour };
   if (kind === "no" && x && ACTION.test(x)) return { kind, a: x };
+  if ((kind === "move" || kind === "when") && x && y && ACTION.test(x) && SWITCHES.has(y)) return kind === "move" ? { kind, a: x, to: y as BombSwitch } : { kind: "whenSwitch", a: x, at: y as BombSwitch };
+  if ((kind === "turn" || kind === "whenwire") && x && y && z && ACTION.test(x) && /^[0-9]$/.test(y) && COLOURS.has(z)) {
+    return kind === "turn" ? { kind, a: x, wire: Number(y), to: z as WireColour } : { kind: "whenWire", a: x, wire: Number(y), is: z as WireColour };
+  }
   if (kind === "cuts" && x && /^[0-9]$/.test(x)) return { kind, n: Number(x) };
   return null;
 }
@@ -51,6 +62,8 @@ export function bombClueActs(clue: BombClue, wires: readonly WireColour[]): Bomb
     case "next":
       return [clue.a, clue.b];
     case "step":
+    case "whenSwitch":
+    case "whenWire":
       return [clue.a];
     case "every":
       return wires.map((c, i) => (c === clue.colour ? `w${i}` : "")).filter(Boolean);

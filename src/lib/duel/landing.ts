@@ -1,11 +1,13 @@
 /**
- * Landing Lights' round plumbing (landingRev 1, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints"
+ * Landing Lights' round plumbing (landingRev 1, Dec 2026; landingRev 2, 22 Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints"
  * (arcadeRun.ts); the server replays the drag log on the fixed 60-tick sim (lib/arcade/landing.ts) against the STORED
  * arrival schedule and keeps its own score. Paths, landings, close calls and touches are all the replay's findings.
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 import {
   LANDING_REV,
+  LANDING_REV_FIRST,
+  landingPeaks,
   LL_CHECKPOINT_INTERVAL,
   LL_CHECKPOINT_KEYS,
   LL_RUN_TICKS,
@@ -21,7 +23,8 @@ import {
 
 export interface LandingPuzzleData {
   type: "landing";
-  /** 1: the first stamp (the arcade standard: Landings 120, Survive 50, Clean 30). */
+  /** 1: the first stamp (the arcade standard: Landings 120, Survive 50, Clean 30). 2: the Attention gameplay build (Expert's
+   * traffic peaks, contacts before landings, a touched run at most 199, no landing 0). */
   landingRev: number;
   /** The level (absent on a Normal deal, as every game's Normal deal). */
   level?: LandingLevel;
@@ -35,10 +38,12 @@ export const LANDING_TIME_MS = 78_000;
 
 const runs = new Map<string, ReturnType<typeof makeArcadeRun<LandingState, LandingCheckpoint>>>();
 
-function runFor(puzzle: Pick<LandingPuzzleData, "level" | "arrivals">) {
+type LandingRound = Pick<LandingPuzzleData, "level" | "arrivals"> & { landingRev?: number };
+
+function runFor(puzzle: LandingRound) {
   return makeArcadeRun<LandingState, LandingCheckpoint>({
     tag: "landing",
-    game: landingGameFor(puzzle.level ?? "normal", puzzle.arrivals),
+    game: landingGameFor(puzzle.level ?? "normal", puzzle.arrivals, puzzle.landingRev ?? LANDING_REV_FIRST),
     checkpoint: landingCheckpoint,
     keys: LL_CHECKPOINT_KEYS,
     interval: LL_CHECKPOINT_INTERVAL,
@@ -47,8 +52,8 @@ function runFor(puzzle: Pick<LandingPuzzleData, "level" | "arrivals">) {
 }
 
 /** The run plumbing for a round (cached by its schedule's identity). */
-export function landingRun(puzzle: Pick<LandingPuzzleData, "level" | "arrivals" | "seed">) {
-  const key = `${puzzle.level ?? "normal"}:${puzzle.seed}:${puzzle.arrivals.length}`;
+export function landingRun(puzzle: LandingRound & { seed: number }) {
+  const key = `${puzzle.landingRev ?? LANDING_REV_FIRST}:${puzzle.level ?? "normal"}:${puzzle.seed}:${puzzle.arrivals.length}`;
   let run = runs.get(key);
   if (!run) {
     if (runs.size > 32) runs.clear();
@@ -73,6 +78,9 @@ export interface LandingResult extends FlatReplay<LandingState, LandingCheckpoin
   /** Flew the whole 75 s without a touch. */
   survived: boolean;
   parts: { core: number; survive: number; clean: number };
+  /** landingRev 2 on: the most planes in the air at once, the seconds with seven or more, the separate peaks, and near
+   * misses (every time two planes came inside the warning distance). */
+  traffic?: { peak: number; busySeconds: number; peaks: number; near: { a: number; b: number; atSeconds: number; seconds: number; px: number; counted: boolean }[] };
 }
 
 /** The single place a Landing Lights score is worked out. */
@@ -91,6 +99,16 @@ export function replayLandingRun(puzzle: LandingPuzzleData, raw: string, observe
     crashed: s.crash !== null,
     survived: s.crash === null && s.tick >= LL_RUN_TICKS,
     parts: { core: p.core, survive: p.survive, clean: p.clean },
+    ...(s.rec
+      ? {
+          traffic: {
+            peak: s.rec.peak,
+            busySeconds: Math.round(s.rec.busy / 6) / 10,
+            peaks: landingPeaks(s.rec.spells),
+            near: s.rec.near.map((m) => ({ a: m.a, b: m.b, atSeconds: Math.round(m.from / 6) / 10, seconds: Math.round(m.ticks / 6) / 10, px: m.px, counted: m.counted === 1 })),
+          },
+        }
+      : {}),
   };
 }
 

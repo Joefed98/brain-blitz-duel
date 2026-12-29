@@ -28,7 +28,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show direction arrows and a ×2 mark for small gears. Allow free Undo and Reset. Show rivals aligned jewel counts, never the move sequence.
+**Agreed** · Show direction arrows and a ×2 mark for small gears. Allow free Undo and Reset. Show rivals’ aligned jewel counts, never the move sequence.
 
 ## Controls
 
@@ -60,3 +60,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Mode fit
 
 **Trial** · **Ranked** · Strong  /  **Best fit** · Knockout  /  Parallel mechanical reasoning.
+
+## Later decision: Puzzles B (26 December 2026)
+
+**Trial** · `ringsRev` 7, for Joe to play. Where it differs from the above, this is what is dealt:
+
+- Holding a turn arrow shows where every jewel it moves would land, gold where that is its mark. Letting go turns; sliding off takes nothing. On a computer, holding the arrow key does the same.
+- Each level has three trains (Easy) or four instead of one, at the same par. Easy's two new ones have one pinion.
+- The clock (60 s), the pars and the scoring are unchanged.

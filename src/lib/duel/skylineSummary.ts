@@ -9,6 +9,7 @@ import { checkInputLog } from "@/lib/arcade/engine";
 import {
   skylineGameFor,
   skylineKindAt,
+  skylineStands,
   SKYLINE_KIND_GOLD,
   SKYLINE_KIND_WIDE,
   SKYLINE_RUN_TICKS,
@@ -36,6 +37,9 @@ export interface SkylineSummary {
   livesLost: number;
   rescues: number;
   golds: number;
+  /** skylineRev 15: narrow floors landed flush, and every pair's supports ([floor, left edge, width] each). */
+  flush: number;
+  steel: readonly number[];
   survived: boolean;
   /** The floors (indices into `floors`) of the longest run of perfect drops, or null without one. */
   bestRun: { from: number; to: number } | null;
@@ -86,7 +90,10 @@ export function skylineRunSummary(seed: number, raw: string, rev?: number | null
     livesLost: state.livesLost ?? (state.missed ? 1 : 0),
     rescues: state.rescues ?? 0,
     golds: state.golds ?? 0,
-    survived: !state.missed && state.tick >= SKYLINE_RUN_TICKS,
-    bestRun,
+    flush: state.pairs?.flush ?? 0,
+    steel: state.pairs?.steel ?? [],
+    survived: skylineStands(state),
+    // skylineRev 15 has no streak: no bracket.
+    bestRun: state.pairs ? null : bestRun,
   };
 }

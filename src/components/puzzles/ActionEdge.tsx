@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { canvasRatio } from "@/lib/battery";
-import { actionEdges } from "@/lib/arcade/action.renderer";
+import { actionEdges } from "@/lib/arcade/actionFoot.renderer";
 
 // The slot's background is static. Project only the moving scenery below the
 // play canvas onto a separate, pointer-transparent surface in the clearance.

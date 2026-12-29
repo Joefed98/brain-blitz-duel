@@ -43,6 +43,17 @@
  * the whole 90 s; Gold cells 40 (2 for each of the 20 dealt); Close calls 40 (4 each, up to 10); Untouched 20 (outlast
  * the storm with no hit). Any run that played scores at least 1; no input scores 0.
  *
+ * stormRev 2 (22 Dec 2026; docs/gameplay/games/storm.md): the same storm, deals, levels and hits, on a new score. Close
+ * calls earn no points (they are still seen and heard, once a threat): Survived 140, Gold cells 40, Untouched 20. stormRev
+ * 1 rounds keep their own parts. Places put survival first (src/lib/duel/roundRank.ts).
+ *
+ * stormRev 3 (26 Dec 2026): the 90 s are three storms of 30 s (STORM_THREE_TICKS), each led by its own family of threats in a
+ * seeded order, each fiercer than the last (`stormPlan3`). Every storm has its own hits; the last one strikes you out of THAT
+ * storm only: at 0:30 and 1:00, on the same tick in every player's round, whoever is out comes back at the start place and
+ * everyone's hits are full again. Gold is a decision: of its 30 cells two a storm lie in the calm, the other eight lie in a
+ * threat's own strike zone, appear with its warning and burn as it strikes them, and come in pairs, and in two places at once,
+ * as the storm grows fierce. Survived 90, Gold cells 90 (3 each), Untouched 20. Places go by score, then the time survived.
+ *
  * Integer maths only: positions in 1/256 px, distances through the engine's isqrt, no floats, no wall clock, the
  * engine's PRNG for the deal. `step` is pure.
  */
@@ -51,8 +62,18 @@ import { ARCADE_INPUT_DRAG, clampInt, fp, inputRange, isqrt, rngBelow, type Arca
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 
-/** stormRev 1: the stamp every dealt round carries. */
+/** stormRev 1: the first rules (18 Dec 2026); a caller that names no revision plays it. */
 export const STORM_REV = 1;
+/** stormRev 2 (22 Dec 2026): survival 140, gold 40, untouched 20; close calls are feedback only. */
+export const STORM_REV_SURVIVAL = 2;
+/** stormRev 3 (26 Dec 2026): three storms of 30 s, a shared return at each, gold in the strikes' way. What rooms deal. */
+export const STORM_REV_THREE = 3;
+export type StormRev = typeof STORM_REV | typeof STORM_REV_SURVIVAL | typeof STORM_REV_THREE;
+
+/** A stored stamp as a revision the sim plays (anything unknown is stormRev 1's rules). */
+export function stormRevOf(rev?: number | null): StormRev {
+  return rev === STORM_REV_SURVIVAL || rev === STORM_REV_THREE ? rev : STORM_REV;
+}
 
 /* ================================ World ================================ */
 
@@ -93,12 +114,14 @@ export const STORM_COVER_TICKS = 78;
 export const STORM_CELLS = 20;
 
 export const STORM_INPUT_TARGET = ARCADE_INPUT_DRAG;
+/** What a struck-down spark sends the room in place of its position (display only; src/lib/live/courseGhosts.ts). */
+export const STORM_GHOST_OUT = -1_000_000;
 
 /* ================================ Levels ================================ */
 
 // The levels' plain data live in ./stormLevels (so the level selector and the levels registry never load the sim).
-import { STORM_LEVELS, type StormLevel } from "./stormLevels";
-export { STORM_LEVELS, type StormLevel };
+import { STORM_LEVELS, STORM_THREE, type StormLevel, type StormThree } from "./stormLevels";
+export { STORM_LEVELS, STORM_THREE, type StormLevel, type StormThree };
 
 /** The level a run was dealt at (absent on a deal = Normal). */
 export function stormLevelOf(level?: Level | null): Level {
@@ -389,6 +412,326 @@ export function stormPlan(seed: number, levelName: Level = "normal"): StormPlan 
   return { threats, cells, span, rng };
 }
 
+/* ============================ stormRev 3: three storms ============================ */
+
+/** A storm's length: 30 s. The return (and everyone's fresh hits) comes on the tick it ends. */
+export const STORM_THREE_TICKS = 30 * 60;
+export const STORM_THREE_STORMS = 3;
+/** Every threat of a storm is over this long before its end, so the arena is empty at the return. */
+export const STORM_THREE_CALM = 48;
+/** Gold cells dealt: ten a storm, two in the calm and eight in strikes' way. */
+export const STORM_THREE_CELLS = 30;
+export const STORM_THREE_CELLS_A_STORM = 10;
+
+/** Which of the three storms a tick belongs to: 0, 1 or 2 (tick 1,800 is the first one's last). */
+export function stormThreeOf(tick: number): number {
+  return clampInt(Math.trunc((tick - 1) / STORM_THREE_TICKS), 0, STORM_THREE_STORMS - 1);
+}
+
+/** What leads a storm: lightning (lanes and columns), rings (closing rings, shock rings) or walls (walls, sweeps). */
+export type StormLead = 0 | 1 | 2;
+export const STORM_LEAD_LIGHTNING = 0;
+export const STORM_LEAD_RINGS = 1;
+export const STORM_LEAD_WALLS = 2;
+
+/** Weights by kind (bolt, orb, ring, wall, sweep, closing ring, lanes) in a storm each family leads. */
+const LEAD_WEIGHTS: readonly (readonly number[])[] = [
+  [6, 2, 0, 0, 0, 0, 10],
+  [1, 2, 6, 0, 0, 10, 0],
+  [1, 4, 0, 6, 6, 0, 0],
+];
+/** The weight of a beat's rest while a big threat is on, so the lead shows and orange sparks don't fill every gap; it falls
+ * away as the storm grows fierce. */
+const REST_WEIGHTS: readonly number[] = [6, 6, 4];
+/** What joins it from the storm's second third. */
+const GUEST_WEIGHTS: readonly (readonly number[])[] = [
+  [0, 1, 1, 1, 1, 1, 0],
+  [2, 1, 0, 1, 1, 0, 2],
+  [2, 0, 1, 0, 0, 1, 2],
+];
+
+function lerpPower(pair: readonly [number, number], power: number): number {
+  return pair[0] + Math.trunc(((pair[1] - pair[0]) * power) / 1000);
+}
+
+/**
+ * stormRev 3's whole round from the seed and the level: three storms and their gold, identical for every player. Each
+ * storm's strength runs from its own calm start to its fierce end on the level's settings (`STORM_THREE[level].power`,
+ * 0 = STORM 1's figures of the first rules, 1000 = STORM 5's).
+ */
+export function stormPlan3(seed: number, levelName: Level = "normal"): StormPlan & { rng: number; leads: readonly StormLead[] } {
+  const level = stormLevelOf(levelName);
+  const lv = STORM_LEVELS[level];
+  const three = STORM_THREE[level];
+  let rng = (seed ^ 0x3c0e5) | 0;
+  const r = (n: number) => {
+    const d = rngBelow(rng, n);
+    rng = d.state;
+    return d.value;
+  };
+  // Which family leads which storm: one of the six orders.
+  const leads: StormLead[] = [0, 1, 2];
+  for (let i = 2; i > 0; i--) {
+    const j = r(i + 1);
+    [leads[i], leads[j]] = [leads[j]!, leads[i]!];
+  }
+  const threats: StormThreat[] = [];
+  const cells: StormCell[] = [];
+  for (let storm = 0; storm < STORM_THREE_STORMS; storm++) {
+    const from = storm * STORM_THREE_TICKS;
+    const over = from + STORM_THREE_TICKS - STORM_THREE_CALM;
+    const lead = leads[storm]!;
+    const [low, high] = three.power[storm]!;
+    const mine: StormThreat[] = [];
+    let bigEnd = from;
+    let quietEnd = from;
+    let smallEnd = from;
+    let lastBoltX = -1000;
+    let t = from + 84;
+    while (t < over - 40) {
+      const into = t - from;
+      const power = low + Math.trunc(((high - low) * Math.min(1500, into)) / 1500);
+      const quiet = t < quietEnd;
+      const big = t >= bigEnd;
+      const guests = into >= 600;
+      const w = LEAD_WEIGHTS[lead]!.map((lw, k) => {
+        if ((k === STORM_BOLT || k === STORM_RING) && quiet) return 0;
+        if (k >= STORM_WALL && !big) return 0;
+        return lw + (guests ? GUEST_WEIGHTS[lead]![k]! : 0);
+      });
+      const total = w.reduce((a, b) => a + b, 0);
+      let roll = r(total + (big ? 0 : Math.trunc((REST_WEIGHTS[lead]! * (1000 - power)) / 1000)));
+      const rest = roll >= total;
+      let k: StormKind = STORM_ORB;
+      if (!rest) {
+        k = 0;
+        while (roll >= w[k]!) {
+          roll -= w[k]!;
+          k = (k + 1) as StormKind;
+        }
+      }
+      if (rest) {
+        // Nothing new this beat.
+      } else if (k === STORM_BOLT) {
+        const warn = lerpPower(lv.boltWarn, power);
+        const count = power >= three.doubleAt && r(100) < 45 ? 2 : 1;
+        const xs: number[] = [];
+        for (let i = 0; i < count; i++) {
+          const width = lerpPower(lv.boltW, power) + r(17) - 8;
+          let x = 24 + r(STORM_W - 48);
+          for (let tries = 0; tries < 6 && (Math.abs(x - lastBoltX) < 30 || xs.some((o) => Math.abs(o - x) < width + 80)); tries++) x = 24 + r(STORM_W - 48);
+          x = clampInt(x, width >> 1, STORM_W - (width >> 1));
+          xs.push(x);
+          lastBoltX = x;
+          const end = t + warn + STORM_STRIKE_TICKS - 1;
+          if (end > over) continue;
+          mine.push({ k: STORM_BOLT, t0: t, go: t + warn, end, x: x * 256, y: 0, w: width, vx: 0, vy: 0 });
+          smallEnd = Math.max(smallEnd, end);
+        }
+      } else if (k === STORM_ORB) {
+        const count = 1 + (power >= three.orbsAt ? r(power >= three.orbsAt + 400 ? 3 : 2) : 0);
+        const speed = lerpPower(lv.orbSpeed, power);
+        for (let i = 0; i < count; i++) {
+          const side = r(4);
+          const along = side === 0 || side === 2 ? 20 + r(STORM_W - 40) : STORM_TOP + 40 + r(STORM_H - STORM_TOP - 80);
+          const sx = side === 1 ? STORM_W + 12 : side === 3 ? -12 : along;
+          const sy = side === 0 ? STORM_TOP - 12 : side === 2 ? STORM_H + 12 : along;
+          const ax = 80 + r(STORM_W - 160);
+          const ay = STORM_TOP + 160 + r(STORM_H - STORM_TOP - 300);
+          const dx = (ax - sx) * 256;
+          const dy = (ay - sy) * 256;
+          const len = Math.max(1, isqrt(dx * dx + dy * dy));
+          const vx = Math.trunc((dx * speed) / len);
+          const vy = Math.trunc((dy * speed) / len);
+          const go = t + lv.orbWarn + i * 6;
+          let x = sx * 256;
+          let y = sy * 256;
+          let n = 0;
+          while (n < 2000) {
+            x += vx;
+            y += vy;
+            n++;
+            if (x < -24 * 256 || x > (STORM_W + 24) * 256 || y < (STORM_TOP - 30) * 256 || y > (STORM_H + 24) * 256) break;
+          }
+          if (go + n > over) continue;
+          mine.push({ k: STORM_ORB, t0: t + i * 6, go, end: go + n, x: sx * 256, y: sy * 256, w: 0, vx, vy });
+        }
+      } else if (k === STORM_RING) {
+        const warn = lerpPower(lv.ringWarn, power);
+        const sp = lerpPower(lv.ringSpeed, power);
+        const reach = (lerpPower(lv.ringMax, power) + r(31)) * 256;
+        const cx = 60 + r(STORM_W - 120);
+        const cy = STORM_TOP + 90 + r(STORM_H - STORM_TOP - 180);
+        const end = t + warn + cdiv(reach, sp);
+        if (end <= over) {
+          mine.push({ k: STORM_RING, t0: t, go: t + warn, end, x: cx * 256, y: cy * 256, w: reach, vx: 0, vy: sp });
+          smallEnd = Math.max(smallEnd, end);
+        }
+      } else if (k === STORM_LANES) {
+        const rows = r(100) < 35 ? 1 : 0;
+        const warn = lerpPower(lv.lanesWarn, power) + (rows ? 16 : 0);
+        const twin = power >= three.twinAt && r(100) < 50 ? 2 : 1;
+        let start = Math.max(t, smallEnd + 1);
+        let last = -10;
+        for (let n = 0; n < twin; n++) {
+          const one = !rows && power >= three.oneAt && r(100) < 50;
+          let a = r(STORM_LANE_COUNT);
+          for (let tries = 0; tries < 6 && a === last; tries++) a = r(STORM_LANE_COUNT);
+          let safe = 1 << a;
+          if (!one) {
+            let b = r(STORM_LANE_COUNT);
+            for (let tries = 0; tries < 12 && Math.abs(b - a) < 2; tries++) b = r(STORM_LANE_COUNT);
+            if (Math.abs(b - a) < 2) b = a >= 3 ? a - 3 : a + 3;
+            safe |= 1 << b;
+          }
+          last = a;
+          const lit = ((1 << STORM_LANE_COUNT) - 1) & ~safe;
+          const go = start + (n === 0 ? warn : Math.max(30, warn - 10));
+          const end = go + STORM_LANE_STRIKE - 1;
+          if (end > over) break;
+          mine.push({ k: STORM_LANES, t0: start, go, end, x: rows, y: 0, w: lit, vx: 0, vy: 0 });
+          bigEnd = end + 24;
+          quietEnd = bigEnd;
+          start = go;
+        }
+      } else if (k === STORM_CLOSE) {
+        const warn = lerpPower(lv.closeWarn, power);
+        const sp = lerpPower(lv.closeSpeed, power);
+        const pocket = lerpPower(lv.closePocket, power) * 256;
+        const cx = 110 + r(STORM_W - 220);
+        const cy = STORM_TOP + 200 + r(STORM_H - STORM_TOP - 400);
+        const far = Math.max(cx, STORM_W - cx);
+        const farY = Math.max(cy - STORM_TOP, STORM_H - cy);
+        const r0 = Math.trunc((isqrt(far * far + farY * farY) * (74 + r(14))) / 100) * 256;
+        const t0 = Math.max(t, smallEnd + 1);
+        const go = t0 + warn;
+        const end = go + cdiv(r0 - pocket, sp) + STORM_CLOSE_HOLD;
+        if (end <= over) {
+          mine.push({ k: STORM_CLOSE, t0, go, end, x: cx * 256, y: cy * 256, w: r0, vx: pocket, vy: sp });
+          bigEnd = end + 30;
+          quietEnd = end;
+        }
+      } else {
+        const gap = lerpPower(lv.wallGap, power);
+        const sp = lerpPower(lv.wallSpeed, power);
+        const go = t + lv.wallWarn;
+        if (k === STORM_SWEEP) {
+          const gy = STORM_TOP + (gap >> 1) + 12 + r(STORM_H - STORM_TOP - gap - 24);
+          const fromLeft = r(2) === 0;
+          const end = go + cdiv((STORM_SWEEP_X1 - STORM_SWEEP_X0) * 256, sp);
+          if (end <= over) {
+            mine.push({ k: STORM_SWEEP, t0: t, go, end, x: (fromLeft ? STORM_SWEEP_X0 : STORM_SWEEP_X1) * 256, y: gy * 256, w: gap, vx: fromLeft ? sp : -sp, vy: 0 });
+            bigEnd = end + 1;
+          }
+        } else {
+          const gx = (gap >> 1) + 12 + r(STORM_W - gap - 24);
+          const end = go + cdiv((STORM_WALL_Y1 - STORM_WALL_Y0) * 256, sp);
+          if (end <= over) {
+            mine.push({ k: STORM_WALL, t0: t, go, end, x: gx * 256, y: STORM_WALL_Y0 * 256, w: gap, vx: 0, vy: sp });
+            bigEnd = end + 1;
+          }
+        }
+      }
+      t += Math.trunc((lerpPower(lv.gap, power) * three.pace * (75 + r(46))) / 10_000);
+    }
+    mine.sort((a, b) => a.t0 - b.t0 || a.k - b.k);
+    for (const c of stormGold3(mine, from, lv.cellLife, three.goldLife, r)) cells.push(c);
+    threats.push(...mine);
+  }
+  let span = 0;
+  for (const th of threats) span = Math.max(span, th.end - th.t0);
+  return { threats, cells, span, rng, leads };
+}
+
+/** The tick a threat first strikes a point (as it would a spark standing there), or 0 when it never does. */
+export function stormStrikesAt(th: StormThreat, x: number, y: number): number {
+  for (let tick = th.go; tick <= th.end; tick++) if (stormClear(th, tick, x, y) <= 0) return tick;
+  return 0;
+}
+
+/** Where a storm's eight strike cells fall: [window start, window end, cells together, a lone cell elsewhere at the same
+ * moment], in ticks into the storm. */
+const GOLD_WINDOWS: readonly (readonly [number, number, number, number])[] = [
+  [340, 660, 1, 0],
+  [660, 980, 2, 0],
+  [980, 1330, 2, 1],
+  [1330, 1700, 2, 0],
+];
+/** A strike cell is dealt at most this long before its strike: never a long wait beside a slow wall. */
+const GOLD_LIFE_MAX = 130;
+/** A pair's two cells stand this far apart, and a fork's lone cell at least this far from its pair (px). */
+const GOLD_PAIR_GAP = 34;
+const GOLD_FORK_GAP = 170;
+/** How long a cell lives where a window has no threat to put it under. */
+const GOLD_PLAIN_LIFE = 100;
+
+/**
+ * One storm's ten gold cells: two in its calm opening, then eight in strikes' way: one alone, a pair, a fork (a pair in one
+ * place and a lone cell in another at the same moment) and a pair in the fiercest part. A strike cell appears with its
+ * threat's warning, on ground that threat will strike, and burns as it does.
+ */
+function stormGold3(mine: readonly StormThreat[], from: number, calmLife: number, minLife: number, r: (n: number) => number): StormCell[] {
+  const out: StormCell[] = [];
+  const spot = (): [number, number] => [(36 + r(STORM_W - 72)) * 256, (STORM_TOP + 46 + r(STORM_H - STORM_TOP - 92)) * 256];
+  const inside = (x: number, y: number) => x >= 30 * 256 && x <= (STORM_W - 30) * 256 && y >= (STORM_TOP + 40) * 256 && y <= (STORM_H - 40) * 256;
+  /** The strike cell a threat puts on a point, or null where it would burn too soon, too late or never. */
+  const under = (th: StormThreat, x: number, y: number): StormCell | null => {
+    if (!inside(x, y)) return null;
+    const burn = stormStrikesAt(th, x, y);
+    return burn && burn - th.t0 >= minLife && burn - th.t0 <= GOLD_LIFE_MAX ? { t0: th.t0, end: burn - 1, x, y } : null;
+  };
+  const beside = (x: number, y: number, way: number): [number, number] => [x + (way === 0 ? GOLD_PAIR_GAP : way === 1 ? -GOLD_PAIR_GAP : 0) * 256, y + (way === 2 ? GOLD_PAIR_GAP : way === 3 ? -GOLD_PAIR_GAP : 0) * 256];
+  const apart = (c: StormCell, x: number, y: number) => {
+    const dx = (c.x - x) >> 8;
+    const dy = (c.y - y) >> 8;
+    return dx * dx + dy * dy >= GOLD_FORK_GAP * GOLD_FORK_GAP;
+  };
+  for (let i = 0; i < 2; i++) {
+    const [x, y] = spot();
+    const t0 = from + 50 + i * 150 + r(40);
+    out.push({ t0, end: t0 + calmLife, x, y });
+  }
+  for (const [a, b, count, lone] of GOLD_WINDOWS) {
+    const hosts = mine.filter((th) => th.k !== STORM_ORB && th.t0 >= from + a && th.t0 < from + b);
+    const put: StormCell[] = [];
+    let host: StormThreat | null = null;
+    for (let tries = 0; tries < 60 && !put.length && hosts.length; tries++) {
+      const th = hosts[r(hosts.length)]!;
+      const [x, y] = spot();
+      const one = under(th, x, y);
+      if (!one) continue;
+      if (count === 2) {
+        // A pair: a second cell beside the first, on ground the same threat strikes.
+        const turn = r(4);
+        let two: StormCell | null = null;
+        for (let d = 0; d < 4 && !two; d++) two = under(th, ...beside(x, y, (turn + d) & 3));
+        if (!two) continue;
+        put.push(one, two);
+      } else put.push(one);
+      host = th;
+    }
+    if (!put.length) {
+      const [x, y] = spot();
+      const t0 = from + a + r(b - a - GOLD_PLAIN_LIFE);
+      put.push({ t0, end: t0 + GOLD_PLAIN_LIFE, x, y });
+      if (count === 2) put.push({ t0, end: t0 + GOLD_PLAIN_LIFE, x: x + (x < (STORM_W / 2) * 256 ? GOLD_PAIR_GAP : -GOLD_PAIR_GAP) * 256, y });
+    }
+    if (lone) {
+      const first = put[0]!;
+      let other: StormCell | null = null;
+      let [x, y] = spot();
+      for (let tries = 0; tries < 40 && !other; tries++) {
+        if (apart(first, x, y)) other = host ? under(host, x, y) : null;
+        if (!other) [x, y] = spot();
+      }
+      for (let tries = 0; tries < 20 && !other && !apart(first, x, y); tries++) [x, y] = spot();
+      put.push(other ?? { t0: first.t0, end: first.end, x, y });
+    }
+    out.push(...put);
+  }
+  return out;
+}
+
 /* ================================ Geometry ================================ */
 
 /** Where a threat is at `tick` (the orb's centre, the ring's radius, the wall's row), all 1/256 px. */
@@ -553,16 +896,34 @@ export interface StormState {
   /** Where the spark was over the last STORM_DODGE_TICKS ticks (1/256 px, x then y), slot `tick % STORM_DODGE_TICKS`:
    * what a close call looks back at. */
   trail: readonly number[];
+  /** stormRev 3 only: hits taken in the storm now on (`hits` stays the whole round's), the tick that struck the spark out
+   * of it (0 while it is in), and the ticks lasted in each of the three storms. */
+  down?: number;
+  out?: number;
+  lived?: readonly number[];
 }
 
-export function stormInit(seed: number, levelName?: Level | null): StormState {
+/** The spark is out until the next storm (stormRev 3). */
+export function stormIsOut(state: StormState): boolean {
+  return (state.out ?? 0) > 0;
+}
+/** The hits it can still take: the round's, or (stormRev 3) the storm's now on. */
+export function stormHitsLeft(state: StormState): number {
+  return Math.max(0, state.lv.hits - (state.down ?? state.hits));
+}
+/** The gold cells a round deals. */
+export function stormCellsDealt(rev: number): number {
+  return rev >= STORM_REV_THREE ? STORM_THREE_CELLS : STORM_CELLS;
+}
+
+export function stormInit(seed: number, levelName?: Level | null, rev: StormRev = STORM_REV): StormState {
   const level = stormLevelOf(levelName);
-  const lv = STORM_LEVELS[level];
-  const plan = stormPlan(seed, level);
+  const lv = rev === STORM_REV_THREE ? { ...STORM_LEVELS[level], hits: STORM_THREE[level].hits } : STORM_LEVELS[level];
+  const plan = rev === STORM_REV_THREE ? stormPlan3(seed, level) : stormPlan(seed, level);
   const sx = STORM_START_X;
   const sy = STORM_START_Y;
   return {
-    rev: STORM_REV,
+    rev,
     ...(level === "normal" ? {} : { level }),
     lv,
     plan: { threats: plan.threats, cells: plan.cells, span: plan.span },
@@ -584,6 +945,7 @@ export function stormInit(seed: number, levelName?: Level | null): StormState {
     pops: [],
     hitTick: -1000,
     trail: new Array<number>(STORM_DODGE_TICKS * 2).fill(0).map((_, i) => (i & 1 ? sy * 256 : sx * 256)),
+    ...(rev === STORM_REV_THREE ? { down: 0, out: 0, lived: [0, 0, 0] } : {}),
   };
 }
 
@@ -595,6 +957,7 @@ function pushPop(pops: readonly StormPop[], pop: StormPop): StormPop[] {
 
 export function stormStep(state: StormState, input: ArcadeInputEvent | null): StormState {
   if (state.ended) return state;
+  if (state.rev === STORM_REV_THREE) return stormStep3(state, input);
   const tick = state.tick + 1;
   let tx = state.tx;
   let ty = state.ty;
@@ -683,6 +1046,105 @@ export function stormStep(state: StormState, input: ArcadeInputEvent | null): St
   return { ...state, tick, tx, ty, px, py, cover, hits, closes, got, cells, tf: tf ?? state.tf, ended, endTick, acted, pops, hitTick, trail };
 }
 
+/**
+ * One tick of stormRev 3: the same spark, hits, cover and gold, in three storms. Struck out, the spark is gone (it neither
+ * moves nor collects, and a drag does nothing) until the storm ends; on that tick everyone out stands at the start place,
+ * and everyone's hits are full. Out of the last storm the round is over.
+ */
+function stormStep3(state: StormState, input: ArcadeInputEvent | null): StormState {
+  const tick = state.tick + 1;
+  const storm = stormThreeOf(tick);
+  const acted = input && input.k === STORM_INPUT_TARGET ? 1 : state.acted;
+  const turn = tick === (storm + 1) * STORM_THREE_TICKS && tick < STORM_RUN_TICKS;
+  if (state.out) {
+    if (!turn) return { ...state, tick, acted };
+    const x = STORM_START_X * 256;
+    const y = STORM_START_Y * 256;
+    return {
+      ...state, tick, acted, out: 0, down: 0, px: x, py: y, tx: STORM_START_X, ty: STORM_START_Y, cover: STORM_COVER_TICKS, hitTick: -1000,
+      trail: state.trail.map((_, i) => (i & 1 ? y : x)),
+    };
+  }
+  let tx = state.tx;
+  let ty = state.ty;
+  if (input && input.k === STORM_INPUT_TARGET) {
+    const t = stormClampTarget(input.a, input.b);
+    tx = t.x;
+    ty = t.y;
+  }
+  const { x: px, y: py } = stormMove(state.px, state.py, tx * 256, ty * 256, state.lv.speed);
+  const slot = (tick % STORM_DODGE_TICKS) * 2;
+  const ox = state.trail[slot]!;
+  const oy = state.trail[slot + 1]!;
+  const trail = state.trail.slice();
+  trail[slot] = px;
+  trail[slot + 1] = py;
+  let cover = state.cover > 0 ? state.cover - 1 : 0;
+  let hits = state.hits;
+  let down = state.down ?? 0;
+  let closes = state.closes;
+  let pops: readonly StormPop[] = state.pops;
+  let tf: number[] | null = null;
+  let hitTick = state.hitTick;
+  const plan = state.plan;
+  let hitNow = false;
+  for (let i = stormWindowFrom(plan, tick); i < plan.threats.length; i++) {
+    const th = plan.threats[i]!;
+    if (th.t0 > tick) break;
+    if (!stormLive(th, tick)) continue;
+    const before = (tf ?? state.tf)[i]!;
+    if (before & STORM_F_SPENT) continue;
+    let f = before;
+    if (stormClear(th, tick, px, py) <= 0) {
+      f |= STORM_F_TOUCH;
+      if (cover === 0 && !hitNow) {
+        hitNow = true;
+        if (th.k === STORM_ORB) f |= STORM_F_SPENT;
+      }
+    } else if (!(f & (STORM_F_DONE | STORM_F_TOUCH)) && stormDodged(th, tick, px, py, ox, oy, state.lv.margin)) {
+      f |= STORM_F_DONE;
+      closes += 1;
+      pops = pushPop(pops, { t: tick, k: 2, x: px >> 8, y: py >> 8 });
+    }
+    if (f !== before) {
+      if (!tf) tf = state.tf.slice();
+      tf[i] = f;
+    }
+  }
+  if (hitNow) {
+    hits += 1;
+    down += 1;
+    cover = STORM_COVER_TICKS;
+    hitTick = tick;
+    pops = pushPop(pops, { t: tick, k: down >= state.lv.hits ? 4 : 1, x: px >> 8, y: py >> 8 });
+  }
+  let got = state.got;
+  let cells = state.cells;
+  const reach = (STORM_CELL_R + STORM_SPARK_R) * 256;
+  for (let c = storm * STORM_THREE_CELLS_A_STORM; c < (storm + 1) * STORM_THREE_CELLS_A_STORM; c++) {
+    const cell = plan.cells[c]!;
+    if (tick < cell.t0 || tick > cell.end || got & (1 << c)) continue;
+    const dx = px - cell.x;
+    const dy = py - cell.y;
+    if (dx * dx + dy * dy < reach * reach) {
+      got |= 1 << c;
+      cells += 1;
+      pops = pushPop(pops, { t: tick, k: 3, x: cell.x >> 8, y: cell.y >> 8 });
+    }
+  }
+  const lived = state.lived!.map((n, i) => (i === storm ? n + 1 : n));
+  let out = down >= state.lv.hits ? tick : 0;
+  let ended = 0;
+  if (out && storm === STORM_THREE_STORMS - 1) ended = 2;
+  else if (tick >= STORM_RUN_TICKS) ended = 1;
+  if (turn) {
+    // The storm is over: everyone's hits are full again.
+    down = 0;
+    out = 0;
+  }
+  return { ...state, tick, tx, ty, px, py, cover, hits, down, out, lived, closes, got, cells, tf: tf ?? state.tf, ended, endTick: ended ? tick : 0, acted, pops, hitTick, trail };
+}
+
 /* ================================ Scoring ================================ */
 
 export const STORM_CORE_MAX = 100;
@@ -702,8 +1164,36 @@ export const STORM_STD_SPEC: StdSpec = {
   ],
 };
 
+/** stormRev 2's parts (22 Dec 2026): Survived 140 + Gold cells 40 + Untouched 20 = 200. */
+export const STORM_CORE_MAX_V2 = 140;
+
+export const STORM_STD_SPEC_V2: StdSpec = {
+  field: "stormRev",
+  rev: STORM_REV_SURVIVAL,
+  parts: [
+    { key: "core", label: "Survived", max: STORM_CORE_MAX_V2, of: STORM_RUN_TICKS, item: "tick", how: "every second you last counts the same, all of it at the full 90 seconds" },
+    { key: "cells", label: "Gold cells", max: STORM_CELLS_MAX, of: STORM_CELLS, item: "gold cell", how: `${STORM_CELLS_MAX / STORM_CELLS} for each of the ${STORM_CELLS} cells` },
+    { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX, of: 1, item: "run", how: "outlast the storm without a single hit" },
+  ],
+};
+
+/** stormRev 3's parts (26 Dec 2026): Survived 90 (30 a storm) + Gold cells 90 + Untouched 20 = 200. */
+export const STORM_CORE_MAX_V3 = 90;
+export const STORM_CELLS_MAX_V3 = 90;
+
+export const STORM_STD_SPEC_V3: StdSpec = {
+  field: "stormRev",
+  rev: STORM_REV_THREE,
+  parts: [
+    { key: "core", label: "Survived", max: STORM_CORE_MAX_V3, of: STORM_RUN_TICKS, item: "tick", how: "every second you last counts the same, 30 for each of the three storms" },
+    { key: "cells", label: "Gold cells", max: STORM_CELLS_MAX_V3, of: STORM_THREE_CELLS, item: "gold cell", how: `${STORM_CELLS_MAX_V3 / STORM_THREE_CELLS} for each of the ${STORM_THREE_CELLS} cells` },
+    { key: "untouched", label: "Untouched", max: STORM_UNTOUCHED_MAX, of: 1, item: "run", how: "last all three storms without a single hit" },
+  ],
+};
+
 /** Ticks survived: the whole run once outlasted, the struck-down tick, else the tick reached. */
 export function stormSurvived(state: StormState): number {
+  if (state.lived) return state.lived.reduce((a, b) => a + b, 0);
   return state.ended ? state.endTick : state.tick;
 }
 
@@ -714,9 +1204,25 @@ export function stormSeconds(ticks: number): string {
 }
 
 export function stormStdParts(state: StormState): StdPart[] | null {
-  if (!state || state.rev !== STORM_REV) return null;
+  if (!state || (state.rev !== STORM_REV && state.rev !== STORM_REV_SURVIVAL && state.rev !== STORM_REV_THREE)) return null;
   const survived = stormSurvived(state);
   const untouched = state.ended === 1 && state.hits === 0;
+  if (state.rev === STORM_REV_THREE) {
+    const hits = state.hits ? `${state.hits} hit${state.hits === 1 ? "" : "s"}` : "not outlasted";
+    return [
+      stdPart(STORM_STD_SPEC_V3, "core", stdLine(STORM_CORE_MAX_V3, survived, STORM_RUN_TICKS), stormSeconds(survived)),
+      stdPart(STORM_STD_SPEC_V3, "cells", stdLine(STORM_CELLS_MAX_V3, state.cells, STORM_THREE_CELLS), `${state.cells} of ${STORM_THREE_CELLS}`),
+      stdPart(STORM_STD_SPEC_V3, "untouched", untouched ? STORM_UNTOUCHED_MAX : 0, untouched ? "no hits" : hits),
+    ];
+  }
+  if (state.rev === STORM_REV_SURVIVAL) {
+    const hits = state.hits ? `${state.hits} hit${state.hits === 1 ? "" : "s"}` : "not outlasted";
+    return [
+      stdPart(STORM_STD_SPEC_V2, "core", stdLine(STORM_CORE_MAX_V2, survived, STORM_RUN_TICKS), stormSeconds(survived)),
+      stdPart(STORM_STD_SPEC_V2, "cells", stdLine(STORM_CELLS_MAX, state.cells, STORM_CELLS), `${state.cells} of ${STORM_CELLS}`),
+      stdPart(STORM_STD_SPEC_V2, "untouched", untouched ? STORM_UNTOUCHED_MAX : 0, untouched ? "no hits" : hits),
+    ];
+  }
   return [
     stdPart(STORM_STD_SPEC, "core", stdLine(STORM_CORE_MAX, survived, STORM_RUN_TICKS), stormSeconds(survived)),
     stdPart(STORM_STD_SPEC, "cells", stdLine(STORM_CELLS_MAX, state.cells, STORM_CELLS), `${state.cells} of ${STORM_CELLS}`),
@@ -746,7 +1252,8 @@ export interface StormCheckpoint {
 }
 
 export function stormChecksum(state: StormState): number {
-  return hashInts([state.tick, state.px, state.py, state.tx, state.ty, state.hits, state.cover, state.closes, state.got, state.cells, state.ended, state.acted, ...state.tf]);
+  const three = state.lived ? [state.down ?? 0, state.out ?? 0, ...state.lived] : [];
+  return hashInts([state.tick, state.px, state.py, state.tx, state.ty, state.hits, state.cover, state.closes, state.got, state.cells, state.ended, state.acted, ...three, ...state.tf]);
 }
 
 export function stormCheckpoint(state: StormState): StormCheckpoint {
@@ -757,24 +1264,25 @@ export function stormCheckpoint(state: StormState): StormCheckpoint {
 
 export const STORM_INPUT_RANGES = [inputRange(STORM_INPUT_TARGET, [0, STORM_W], [0, STORM_H])] as const;
 
-const games = new Map<Level, ArcadeGame<StormState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<StormState, ArcadeInputEvent | null>>();
 
-/** The Storm at a level (Normal when absent): what the phone plays and the server replays. */
-export function stormGameFor(levelName?: Level | null): ArcadeGame<StormState, ArcadeInputEvent | null> {
+/** The Storm at a level (Normal when absent) and revision (1 when absent): what the phone plays and the server replays. */
+export function stormGameFor(levelName?: Level | null, rev: StormRev = STORM_REV): ArcadeGame<StormState, ArcadeInputEvent | null> {
   const level = stormLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${level}/${rev}`;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "storm",
       runTicks: STORM_RUN_TICKS,
-      init: (seed: number) => stormInit(seed, level),
+      init: (seed: number) => stormInit(seed, level, rev),
       step: stormStep,
       isOver: (state) => state.ended !== 0,
       score: stormScore,
       draw: () => {},
       inputRanges: STORM_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(key, g);
   }
   return g;
 }

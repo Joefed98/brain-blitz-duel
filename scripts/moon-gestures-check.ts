@@ -95,7 +95,9 @@ for (const level of ["easy", null, "hard", "expert"] as const) {
   for (const [pins, want] of [
     [["ricoPreGestures"], 7],
     [["ricoPreVines"], 6],
-    [[], 8],
+    [["ricoPreRace"], 8],
+    [["ricoPreHero"], 9],
+    [[], 10],
   ] as const) {
     const p = generatePuzzle("ricochet", context, { pins });
     ok(p.type === "ricochet");

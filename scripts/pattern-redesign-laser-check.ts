@@ -19,6 +19,10 @@
  *   bun scripts/pattern-redesign-laser-check.ts
  */
 import { readFileSync } from "node:fs";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
+
+// These are the stamps before laserRev 5 (22 Dec 2026), which has lightbender-glass-check.ts.
+pinPrePatternDec22(true);
 
 const React = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");

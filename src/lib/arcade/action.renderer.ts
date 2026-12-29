@@ -5,33 +5,15 @@ import {
   skylineKindAt,
   skylineLivesLeft,
   skylineGustAt,
+  skylineStands,
   SKYLINE_RUN_TICKS,
   type SkylineState,
 } from "./skyline";
+import { sk15View } from "./skyline15Look.renderer";
+import { actionEdges, actionFoot, sceneBottom } from "./actionFoot.renderer";
+export { actionEdges, actionFoot, sceneBottom };
 type Context = CanvasRenderingContext2D;
 type Size = { width: number; height: number };
-
-// A separate scenery-only canvas below the interactive stage. Its height
-// comes from the actual clearance, including any extra safe-area space.
-export const actionEdges = new WeakMap<HTMLCanvasElement, Context>();
-function sceneBottom(ctx: Context, W: number, H: number) {
-  const layer = actionEdges.get(ctx.canvas)?.canvas;
-  return layer ? H + (W * layer.height) / layer.width : H;
-}
-export function actionFoot(
-  ctx: Context,
-  W: number,
-  H: number,
-  paint: (c: Context, end: number) => void,
-) {
-  const c = actionEdges.get(ctx.canvas);
-  if (!c) return;
-  const scale = c.canvas.width / W;
-  c.save();
-  c.setTransform(scale, 0, 0, scale, 0, -H * scale);
-  paint(c, sceneBottom(ctx, W, H));
-  c.restore();
-}
 
 const ends = new WeakMap<Context, { state: object; start: number }>();
 export const ACTION_HOLD = 2600;
@@ -221,6 +203,8 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
  * pieces, and keep both ends of the 390 px track visible on thin towers.
  */
 export function riseView(s: SkylineState, W: number, H: number) {
+  // skylineRev 15 has its own signed look and camera (skyline15Look.renderer.ts).
+  if (s.pairs) return sk15View(s, { width: W, height: H });
   const support = s.blocks[s.placed]!;
   const track = 390 * 256;
   const k = Math.min(W / track, Math.round(W * 0.13) / support.w);
@@ -233,8 +217,9 @@ export function riseView(s: SkylineState, W: number, H: number) {
 }
 
 const drops = new WeakMap<Context, { count: number; tick: number }>();
+
 export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }: Size) {
-  if (s.missed || s.tick >= SKYLINE_RUN_TICKS) return finishAction(ctx, s, W, H, "rise", !s.missed);
+  if (s.missed || s.tick >= SKYLINE_RUN_TICKS) return finishAction(ctx, s, W, H, "rise", skylineStands(s));
   const r = art.rise2;
   const t = reducedMotion() ? 0 : s.tick / 60;
   const { project, k, top, fh, centre } = riseView(s, W, H);

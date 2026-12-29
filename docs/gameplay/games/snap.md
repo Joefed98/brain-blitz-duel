@@ -32,7 +32,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 60 cards across three 20-card phases within 70 seconds on Normal. Tap either card, click or press Space once for a match.
+**Trial** · 60 cards across three 20-card phases within 70 seconds on Normal. Tap the table, click or press Space once for a match.
 
 ## Levels
 

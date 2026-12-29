@@ -1,3 +1,5 @@
+import { PodiumBlock } from "@/design/art";
+import { PlaceDisc } from "@/components/app/TabIcons";
 /**
  * Rated 4- and 8-player matches: the three screens (wave 3, session W3d; docs/mockups/wave-3/08, 09, 10, read with
  * wave 2's identity: avatars, the five-tab bar and the Joules line win where the mockups differ). Presentational only:
@@ -72,9 +74,9 @@ function LeftTag() {
   );
 }
 
-/** A 4- or 8-player forfeit in W3c's words: yours ("You left the match. It counts as a loss."), or who left. */
-export function multiEndingLine(ending: { leaverNames: readonly string[]; youLeft: boolean }): string {
-  return ending.youLeft ? forfeitLine([], true) : `${namesText(ending.leaverNames)} left the match. Players who leave place below everyone who stayed.`;
+/** A 4- or 8-player forfeit in W3c's words: yours ("You left the match. It counts as a loss.", or that your connection was gone too long), or who left. */
+export function multiEndingLine(ending: { leaverNames: readonly string[]; youLeft: boolean; youDropped?: boolean }): string {
+  return ending.youLeft ? forfeitLine([], true, ending.youDropped) : `${namesText(ending.leaverNames)} left the match. Players who leave place below everyone who stayed.`;
 }
 
 function RecordedTag() {
@@ -275,7 +277,7 @@ export function MultiStandings({
               data-left={seat.left ? "" : undefined}
             >
               <span className="jz-score-s rm-place" data-medal-place={row.place <= 3 && !seat.left ? row.place : undefined}>
-                {seat.left ? "–" : row.place}
+                {seat.left ? "–" : row.place <= 3 ? <PlaceDisc place={row.place} label={ordinal(row.place)} /> : row.place}
               </span>
               <Move row={row} />
               <SeatDisc seat={seat} size={32} />
@@ -356,7 +358,7 @@ export function MultiFinal({
   /** Wave 2's equipped podium entrance and celebration, drawn in the podium's own layer only. */
   entrance?: ReactNode;
   /** W3b's forfeit: who left and whether it was you (null for a match everyone played out). */
-  ending?: { leaverNames: readonly string[]; youLeft: boolean } | null;
+  ending?: { leaverNames: readonly string[]; youLeft: boolean; youDropped?: boolean } | null;
   onNext: () => void;
   /** Home (P3, 22 Nov 2026): the result's way home. */
   onHome?: (() => void) | undefined;
@@ -376,7 +378,7 @@ export function MultiFinal({
         {you ? `You finished ${shared(you.place) ? "joint " : ""}${ordinal(you.place)}` : "Final placings"}
       </h1>
       {ending ? (
-        <p className="jz-body rm-text-2 rm-centre" data-rated-ending={ending.youLeft ? "you-left" : "they-left"} data-wrap-ok>
+        <p className="jz-body rm-text-2 rm-centre" data-rated-ending={!ending.youLeft ? "they-left" : ending.youDropped ? "you-dropped" : "you-left"} data-wrap-ok>
           {multiEndingLine(ending)}
         </p>
       ) : null}
@@ -401,12 +403,13 @@ export function MultiFinal({
                     <Change change={changes.get(row.seatId)!} />
                   </span>
                 ) : null}
-                <Medal place={row.place} shared={shared(row.place)} size="m" />
-                <span className="rm-block-step jz-cut-sm" data-step={row.place}>
-                  <span className="jz-score-m" data-points>
-                    {row.points}
-                  </span>
-                </span>
+                <Medal family="orbit" place={row.place} shared={shared(row.place)} size="m" />
+                <div className="rm-block-step" data-step={row.place}>
+                  <PodiumBlock
+                    place={row.place as 1 | 2 | 3}
+                    panel={<span className="pod-total" data-points>{row.points}</span>}
+                  />
+                </div>
               </li>
             );
           })}

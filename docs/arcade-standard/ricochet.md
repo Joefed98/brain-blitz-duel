@@ -1,5 +1,65 @@
 # Moon Climb: ricoRev 5's lines, limits and levels (D5, 23 Nov 2026)
 
+## ricoRev 10 (the bigger Captain, 24 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`ricoRev 10`** (`MOON_REV_HERO`, `src/lib/arcade/moonRace.ts`): ricoRev 9's
+race with a wider body, asked for by Joe so that the Captain can be drawn nearer his signed size, braced on the wall.
+
+- **The body** is a box 44 by 52 px, 26 by 52 on ricoRev 9 (`MOON_HERO_BODY`).
+- **What gives way to it, and nothing else:** the shurikens' lanes are 582 px apart, 420 on ricoRev 9, by as much as he is
+  wider to what crosses from the side. Blades, ledges, vines, lanterns, jumps, knock-downs, targets and the score are
+  ricoRev 9's.
+- **Why not taller:** a blade passes over or under him, so any height makes every blade harder. At 64 px tall the planned
+  average player lost 10 to 30 points on Normal and Expert, however far apart the blades stood.
+- **How it plays:** the practice players' mean scores (average, good, near-perfect), ricoRev 9 then ricoRev 10: Normal on 24
+  towers 150, 172, 194 then 144, 171, 196; Expert on 84 towers 88, 116, 176 then 85, 121, 172. Hits a run are within 0.5.
+- **The deal** (`scripts/moon-hero-deal.ts`, `src/lib/duel/moonDealV10.server.ts`): 739 towers (139, 200, 200, 200), each
+  proved for exactly 200 through the server's grade by ricoRev 9's own rule.
+- Pinned (`ricoPreHero`), rooms deal ricoRev 9, which replays and scores exactly as before
+  (`scripts/fixtures/action-hero-legacy.json.gz`, 96 runs recorded before the change).
+
+## ricoRev 9 (the race to the summit, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily dealt **`ricoRev 9`** until 24 Dec 2026 (`MOON_REV_RACE`, `src/lib/arcade/moonRace.ts`), built from
+`docs/gameplay/games/ricochet.md`. Every player climbs the same tower and the round ranks by the verified finish time.
+Scrolls, Flow points, paid lantern rides, warps, coins and Overcharge are gone. Older stamps deal (`ricoPreRace` and the
+earlier pins), replay and score exactly as before. All the trial values are in `MR` and `MOON_RACE_LEVELS`.
+
+- **The jump:** every landing starts a crouch that builds to full and stops there; a tap leaps with whatever has built. A
+  quick leap rises 88 px and takes 20 ticks, a full crouch 240 px in 26. All the time on a wall he slides, so waiting past
+  a full crouch only loses height. Hold isn't used for a normal jump. One second jump a leap; it never slows a rise.
+- **Surfaces:** stone; ice (a fast slide and never half a crouch); moss (grips and a full crouch in half the time); vines
+  (hold him still, hold to climb, a tap leaps); ledges in the middle (still, a full crouch, the clock running).
+- **Sky lanterns** float in place, rise steadily for 1.75 s once caught and keep him safe; a tap on either side kicks to
+  that wall at a full crouch's power. They come back 3 s after a ride.
+- **A hit** knocks him down and stuns him for a second, then protects him for 0.75 s. Nobody is out, and the highest point
+  is kept. The crouch lowers the head by 12 px: the drawing and the collision box move together.
+- **The end:** the summit on the last tick is a finish, and a blade touched on the same tick doesn't take it away.
+- **Score:** Climb 150 (highest point ÷ summit on a straight line, 149 at most short of it) and Speed 50 (all of it at the
+  level's target, none at 60 s).
+
+| Level | Summit | Target | Blades every | Shurikens in a stretch (first, second) | Knock-down |
+|---|---|---|---|---|---|
+| Easy | 150 m | 30 s | 360 to 520 px | 15 %, none | 3 m |
+| Normal | 190 m | 34 s | 230 to 360 px | 45 %, 15 % | 4.5 m |
+| Hard | 200 m | 36 s | 180 to 280 px | 70 %, 30 % | 5.5 m |
+| Expert | 210 m | 38 s | 150 to 230 px | 90 %, 50 % | 6 m |
+
+- **The deal** (`scripts/moon-race-deal.ts`, `src/lib/duel/moonDealV9.server.ts`): towers with every surface, a ledge, a
+  lantern and a shuriken, on which a planned climb at a thumb's pace (presses 4 ticks or more apart) reaches 200 through
+  the server's grade with 1.5 s or more to spare on the target.
+- **On screen:** drawn plainly until the look is built. The existing course ghosts are kept; none were added.
+- **Checks:** moon-race-check. Bands: `scripts/moon-race-bands.ts`.
+
+Median scores of the simulated players (8 seeds a level; runs that reached the summit in brackets):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+|---|---|---|---|---|---|---|---|
+| Easy | 179 (100%) | 187 (100%) | 200 (100%) | 200 (100%) | 200 (100%) | 200 (100%) | 200 (100%) |
+| Normal | 111 (13%) | 148 (38%) | 169 (100%) | 186 (100%) | 200 (100%) | 197 (100%) | 200 (88%) |
+| Hard | 90 (0%) | 110 (13%) | 147 (50%) | 165 (88%) | 193 (100%) | 193 (100%) | 200 (100%) |
+| Expert | 56 (0%) | 83 (0%) | 123 (25%) | 144 (50%) | 181 (88%) | 180 (100%) | 192 (100%) |
+
 ## ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`ricoRev 6`** (`MOON_OC_REV`), Joe's rule for Overcharge (a new stamp

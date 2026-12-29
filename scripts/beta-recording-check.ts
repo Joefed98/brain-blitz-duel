@@ -857,7 +857,7 @@ if (!bin) {
           // player colour and icon (20261017120000_player_colour_icon.sql), and the live
           // "finished" ping's round (20261017140000_player_submitted_round.sql; the archived
           // round_results already say who answered).
-          !(source === "duel_players" && ["last_reaction_at", "colour", "icon", "submitted_round"].includes(c)),
+          !(source === "duel_players" && ["last_reaction_at", "colour", "icon", "submitted_round", "character_id"].includes(c)),
       );
       check(
         missing.length === 0,

@@ -170,7 +170,7 @@ check(spotTapIgnored([12], [], [], 12) && !spotTapIgnored([12], [], [], 13), "Do
 {
   const help = helpText("bomb").how;
   check(!/One wrong step and it explodes/i.test(help), "Bomb Defusal: the help still says one wrong step explodes");
-  check(/Reset/.test(help) && /DEFUSE/.test(help), "Bomb Defusal: the help doesn't say Reset and DEFUSE");
+  check(/Tap Defuse/.test(help) && /round arrow puts the panel back/.test(help), "Bomb Defusal: the help doesn't say Defuse and the round arrow");
 }
 
 // Matchmaker: a miss plays one wrong sound (no reject cue on top of playWrong).
@@ -194,7 +194,8 @@ check(src("src/puzzles/pairMatch.tsx").includes("wrongMoveFlash(card ?? null, fa
   const done = (html.match(/data-disc="done"/g) ?? []).length;
   check(done === 3, `Ascend: the reveal draws ${done} discs gold for 3 reached`);
   const help = helpText("numhunt").how;
-  check(!/Untapped numbers/.test(help) && !/is gone/.test(help) && /All the numbers/.test(help), "Ascend: the help still says untapped numbers move and tapped ones vanish");
+  // Changed 27 Dec 2026 (Joe's standing rule): #1012's help says which numbers in a lit row slide; before: /All the numbers/.
+  check(!/Untapped numbers/.test(help) && !/is gone/.test(help) && /every number not yet gold slides/.test(help), "Ascend: the help still says untapped numbers move and tapped ones vanish");
 }
 
 // Don't Break the Chain: FASTER shows when the window actually shrinks, on every stamp's bands.

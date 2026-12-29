@@ -21,6 +21,11 @@
  * Scoring (vertigoRev 1, the arcade standard; 200 in all): Course 120 on a straight line over the distance reached,
  * full at the gate; Gems 40 on the share of the course's gems taken; Pace 40 (a finish only) full at the par, 0 at the
  * plain-speed time (no boost spent). Any played run scores at least 1; no input scores 0.
+ *
+ * vertigoRev 2 (22 Dec 2026, docs/gameplay/games/vertigo.md): a race to the gate. The course splits and rejoins (a wide,
+ * longer bend, or a short narrow route with crumbling tiles or a high bridge only a boosted hop reaches), a fall costs two
+ * seconds and returns the Dart to the last checkpoint, the gems only mark the racing line, and the score is the finish
+ * (150) and its speed (50). See "The race" below; every trial value is in VG2. Rev 1 plays exactly as before.
  */
 import { inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -28,7 +33,11 @@ import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
 
 export const VERTIGO_REV = 1;
-export const VERTIGO_REV_DEALT = VERTIGO_REV;
+/** 22 Dec 2026: the race (split routes, recovery, finish and speed). */
+export const VERTIGO_REV_RACE = 2;
+/** 23 Dec 2026: drag from anywhere on the play area (vertigoDrag.ts). The race's own rules: the sim plays and scores it as rev 2, on courses proved for drag and for tilt. */
+export const VERTIGO_REV_DRAG = 3;
+export const VERTIGO_REV_DEALT = VERTIGO_REV_DRAG;
 export const VG_RUN_TICKS = 60 * 45;
 export const VG_INPUT = 1;
 
@@ -152,6 +161,33 @@ export interface VgPiece {
   /** A sliding platform: its swing (sim units) and phase (ticks). */
   swing: number;
   phase: number;
+  /* vertigoRev 2 only (absent on rev 1). */
+  /** The pieces after this one: one, or at a fork the route left of `u` 0 and the route right of it. */
+  nx?: readonly number[];
+  /** The route it belongs to (index + 1 in `routes`; none: the shared course), and its place in the shared course's frame. */
+  route?: number;
+  /** An apron's middle (it is wider on the wide route's side). */
+  cx?: number;
+  /** A high bridge's start: its floor above the take-off's. */
+  fl?: number;
+  /** The edge strip's own number (its bit in `paid`); a checkpoint. */
+  sid?: number;
+  cp?: true;
+}
+
+/** A route between a split and its rejoin (vertigoRev 2). */
+export interface VgRoute {
+  /** Which split; "wide" (longer, safe), "narrow" (crumbling tiles) or "high" (the bridge a boosted hop reaches). */
+  split: number;
+  kind: "wide" | "narrow" | "high";
+  /** The side it leaves on (−1 left, 1 right), its middle at the split in the shared course's frame, its half width. */
+  side: number;
+  c: number;
+  hw: number;
+  s1: number;
+  s2: number;
+  /** Its road's length (÷ 100 of the direct one): the distance `s` is the same fraction of every route, so progress compares. */
+  long: number;
 }
 
 export interface VgGem {
@@ -161,6 +197,8 @@ export interface VgGem {
   h: number;
   /** The piece it belongs to. */
   piece: number;
+  /** vertigoRev 2: its route (index + 1; none: the shared course). */
+  route?: number;
 }
 
 export interface VgCourse {
@@ -173,6 +211,9 @@ export interface VgCourse {
   gate: number;
   /** The plain-speed time to the gate (no boost; ticks, launch included). */
   plain: number;
+  /** vertigoRev 2 and the routes of its splits (absent on rev 1). */
+  rev?: number;
+  routes?: readonly VgRoute[];
 }
 
 export interface VgDeal extends VgCourse {
@@ -332,6 +373,8 @@ function buildCourse(level: VgLevel, draw: (n: number) => number): VgCourse {
 export const VG_LAUNCH = 0;
 export const VG_RUN = 1;
 export const VG_FALL = 2;
+/** vertigoRev 2: back on the last checkpoint, held until the recovery's two seconds are up. */
+export const VG_BACK = 3;
 
 export interface VgState {
   tick: number;
@@ -374,6 +417,14 @@ export interface VgState {
   ended: number;
   endTick: number;
   std: number;
+  /* vertigoRev 2 only (absent on rev 1). */
+  /** The route the Dart is on (index + 1, 0 the shared course) and the hop's floor (− a high bridge's height until it lands). */
+  route?: number;
+  hb?: number;
+  /** The furthest distance reached; the last checkpoint (a piece); falls taken. */
+  best?: number;
+  cp?: number;
+  falls?: number;
 }
 
 /* ================================ The deal ================================ */
@@ -381,10 +432,16 @@ export interface VgState {
 const dealCache = new Map<string, VgDeal>();
 
 /** The deal for a seed and level: a course drawn from the seed, proved by the oracle (drawn again until it is). */
-export function vgDeal(seed: number, level: VgLevel): VgDeal {
-  const key = `${seed >>> 0}:${level}`;
+export function vgDeal(seed: number, level: VgLevel, rev: number = VERTIGO_REV): VgDeal {
+  const key = rev >= VERTIGO_REV_RACE ? `${seed >>> 0}:${level}:race` : `${seed >>> 0}:${level}`;
   const hit = dealCache.get(key);
   if (hit) return hit;
+  if (rev >= VERTIGO_REV_RACE) {
+    const race = raceDeal(seed, level);
+    if (dealCache.size > 64) dealCache.clear();
+    dealCache.set(key, race);
+    return race;
+  }
   let rng = hashInts([seed >>> 0, 0x56657274, VG_LEVEL_ORDER.indexOf(level)]) | 0;
   const draw = (n: number) => {
     const r = rngBelow(rng, n);
@@ -408,8 +465,8 @@ export function vgLevelAt(s: Pick<VgState, "lv">): VgLevel {
   return VG_LEVEL_ORDER[s.lv] ?? "normal";
 }
 
-export function vgDealOf(s: Pick<VgState, "seed" | "lv">): VgDeal {
-  return vgDeal(s.seed, vgLevelAt(s));
+export function vgDealOf(s: Pick<VgState, "seed" | "lv"> & { rev?: number }): VgDeal {
+  return vgDeal(s.seed, vgLevelAt(s), s.rev);
 }
 
 function initWith(c: VgCourse, seed: number, level: VgLevel): VgState {
@@ -421,8 +478,9 @@ function initWith(c: VgCourse, seed: number, level: VgLevel): VgState {
   };
 }
 
-export function vgInit(seed: number, level: VgLevel = "normal"): VgState {
-  return initWith(vgDeal(seed, level), seed, level);
+export function vgInit(seed: number, level: VgLevel = "normal", rev: number = VERTIGO_REV): VgState {
+  const s = initWith(vgDeal(seed, level, rev), seed, level);
+  return rev >= VERTIGO_REV_RACE ? { ...s, rev: VERTIGO_REV_RACE, route: 0, hb: 0, best: s.s, cp: 0, falls: 0 } : s;
 }
 
 /** The hop's height after `t` of VG_AIR ticks. */
@@ -563,7 +621,342 @@ function stepWith(c: VgCourse, state: VgState, input: ArcadeInputEvent | null): 
 
 export function vgStep(state: VgState, input: ArcadeInputEvent | null): VgState {
   if (state.ended) return state;
+  if (state.rev >= VERTIGO_REV_RACE) return stepRace(vgDealOf(state), state, input);
   return stepWith(vgDealOf(state), state, input);
+}
+
+/* ================================ The race (vertigoRev 2) ================================ */
+
+/**
+ * vertigoRev 2's trial values (docs/gameplay/games/vertigo.md; Joe's tuning is here). Lengths in course units ×10, widths
+ * and heights in sim units, times in ticks. The levels keep VG_LEVELS' speeds, widths, turns, tiles and platforms.
+ */
+export const VG2 = {
+  /** The direct line's plain time, launch left out: the course is drawn to about this long. */
+  plain: 1600,
+  /** Splits a course; the chance (%) that one of them offers the high bridge in place of the narrow route. */
+  splits: { easy: 2, normal: 2, hard: 2, expert: 3 },
+  high: { easy: 40, normal: 50, hard: 60, expert: 70 },
+  /** The aprons before a split and after its rejoin, and the routes between them. */
+  apron: 45,
+  route: { easy: 160, normal: 180, hard: 180, expert: 180 },
+  /** The wide route's road is this long (÷ 100 of the direct one). */
+  wideLong: { easy: 120, normal: 120, hard: 120, expert: 125 },
+  /** The short routes' half width. */
+  narrow: { easy: u(0.8), normal: u(0.65), hard: u(0.58), expert: u(0.52) },
+  /** The high bridge's height, and its gap in ticks of plain flight there (a plain hop covers 42 at that height, a boosted one 63). */
+  highUp: u(0.35),
+  highGap: { easy: 46, normal: 47, hard: 48, expert: 49 },
+  /** An edge strip's deck: long enough to land on, cross to the edge and fill a cell with a boost burning. */
+  strip: { easy: 50, normal: 50, hard: 55, expert: 70 },
+  /** A fall: this long from going over to flying again, the first VG_FALL_TICKS of it the tumble. */
+  recover: 120,
+  /** A checkpoint puts the Dart this far into its piece. A fall ends the boost burning; cells stay, a strip pays once. */
+  cpIn: u(0.4),
+  /** Speed is full at the target: the direct line with this many boosts spent, and this much slack; none at the buzzer. */
+  targetBoosts: 4,
+  targetSlack: 60,
+} as const;
+
+/** Whether a piece is laid on the shared course. */
+const shared = (p: VgPiece) => !p.route;
+
+function raceCourse(level: VgLevel, draw: (n: number) => number): VgCourse {
+  const rules = VG_LEVELS[level];
+  const nSplit = VG2.splits[level];
+  const segs: [VgCode, number][] = rules.need.map(([c, l]) => [c, l]);
+  const deckMid = (rules.deck[0] + rules.deck[1]) >> 1;
+  const splitLen = 2 * VG2.apron + VG2.route[level] + deckMid;
+  const want = Math.floor((((VG2.plain * rules.v * 11) / 10) * 10) / VG_U);
+  const lenOf = () => segs.reduce((a, [, l]) => a + l + deckMid, 0) + nSplit * splitLen;
+  while (lenOf() + 50 + 40 < want) {
+    const m = rules.menu[draw(rules.menu.length)]!;
+    segs.push([m[0], m[1]]);
+  }
+  for (let i = segs.length - 1; i > 0; i--) {
+    const j = draw(i + 1);
+    [segs[i], segs[j]] = [segs[j]!, segs[i]!];
+  }
+  for (let i = 0; i < segs.length; i++) {
+    if (segs[0]![0] !== "G" && segs[0]![0] !== "M") break;
+    segs.push(segs.shift()!);
+  }
+  const nSeg = segs.length;
+  // The three strips come early enough for every cell to be spent before the gate.
+  const stripAfter = new Set([0, Math.floor(nSeg / 3), Math.floor((nSeg * 2) / 3)]);
+  // The splits stand evenly through the course; at most one offers the high bridge.
+  const splitAfter = new Map<number, number>();
+  for (let k = 0; k < nSplit; k++) splitAfter.set(Math.max(1, Math.floor((nSeg * (k + 1)) / (nSplit + 1))), k);
+  const highAt = draw(100) < VG2.high[level] ? draw(nSplit) : -1;
+  const pieces: VgPiece[] = [];
+  const routes: VgRoute[] = [];
+  let s = 0;
+  let nStrip = 0;
+  let open: number[] = [];
+  const add = (kind: number, len: number, hw: number, turn: number, more: Partial<VgPiece> = {}): VgPiece => {
+    const p: VgPiece = {
+      kind, s1: s, s2: s + len, hw, turn, drift: turn ? rules.drift : 0, strip: 0, rows: [], safe: [], rowLen: 0, swing: 0, phase: 0, ...more,
+    };
+    const at = pieces.length;
+    for (const i of open) pieces[i]!.nx = [...(pieces[i]!.nx ?? []), at];
+    pieces.push(p);
+    open = [at];
+    s += len;
+    return p;
+  };
+  const L = (len10: number) => Math.round((len10 * VG_U) / 10);
+  const dir = () => (draw(2) ? 1 : -1);
+  const tiles = (p: VgPiece, len10: number) => {
+    const n = Math.max(2, Math.round(len10 / 8));
+    const rows: number[] = [];
+    const safe: number[] = [];
+    let sc = 1;
+    for (let r = 0; r < n; r++) {
+      if (r > 0 && draw(2)) sc = Math.max(0, Math.min(VG_TILE_COLS - 1, sc + (draw(2) ? 1 : -1)));
+      let bits = 0;
+      for (let c = 0; c < VG_TILE_COLS; c++) if (c !== sc && draw(100) < rules.weak + (r > 1 ? 25 : 0)) bits |= 1 << c;
+      rows.push(bits);
+      safe.push(sc);
+    }
+    p.rows = rows;
+    p.safe = safe;
+    p.rowLen = Math.floor((p.s2 - p.s1) / n);
+  };
+  const split = (k: number) => {
+    const side = dir();
+    const hwN = VG2.narrow[level];
+    const kind = k === highAt ? "high" : "narrow";
+    const apron = { cx: side * (rules.hw - hwN), cp: true as const };
+    add(VG_DECK, L(VG2.apron), rules.hw + hwN, 0, apron);
+    const fork = open;
+    const s1 = s;
+    const s2 = s1 + L(VG2.route[level]);
+    const wide = routes.push({ split: k, kind: "wide", side, c: side * rules.hw, hw: rules.hw, s1, s2, long: VG2.wideLong[level] });
+    const short = routes.push({ split: k, kind, side: -side, c: -side * hwN, hw: hwN, s1, s2, long: 100 });
+    const lay = {
+      wide: () => {
+        const q = Math.floor((s2 - s1) / 4);
+        add(VG_DECK, q, rules.hw, side, { route: wide });
+        add(VG_DECK, 2 * q, rules.hw, -side, { route: wide });
+        add(VG_DECK, s2 - s, rules.hw, side, { route: wide });
+      },
+      short: () => {
+        if (kind === "high") {
+          // The gap: too far for a plain hop at the speed the Dart flies here, in reach of a boosted one.
+          const v = rules.v + Math.floor((rules.v * Math.min(s, L(want))) / (VG_RAMP * L(want)));
+          add(VG_GAP, VG2.highGap[level] * v, hwN, 0, { route: short });
+          add(VG_DECK, L(50), hwN, 0, { route: short, fl: VG2.highUp });
+          add(VG_GLASS, L(40), hwN, 0, { route: short });
+          add(VG_DECK, s2 - s, hwN, 0, { route: short });
+        } else {
+          const t10 = level === "easy" ? 40 : 48;
+          add(VG_DECK, L(30), hwN, 0, { route: short });
+          tiles(add(VG_TILES, L(t10), hwN, 0, { route: short }), t10);
+          add(VG_GLASS, L(24), hwN, 0, { route: short });
+          tiles(add(VG_TILES, L(t10), hwN, 0, { route: short }), t10);
+          add(VG_DECK, s2 - s, hwN, 0, { route: short });
+        }
+      },
+    };
+    // The route left of the middle is laid first, so a fork's `nx` reads [left, right].
+    const ends: number[] = [];
+    for (const which of side < 0 ? (["wide", "short"] as const) : (["short", "wide"] as const)) {
+      s = s1;
+      open = fork;
+      lay[which]();
+      ends.push(...open);
+    }
+    open = ends;
+    s = s2;
+    add(VG_DECK, L(VG2.apron), rules.hw + hwN, 0, apron);
+    add(VG_DECK, L(deckMid), rules.hw, 0, { cp: true });
+  };
+  add(VG_START, L(50), Math.floor((rules.hw * 3) / 2), 0, { cp: true });
+  add(VG_DECK, L(40), rules.hw, 0);
+  segs.forEach(([code, len10], i) => {
+    if (code === "C") add(VG_DECK, L(len10), rules.hw, dir());
+    else if (code === "B") add(VG_GLASS, L(len10), rules.bw, 0);
+    else if (code === "BC") add(VG_GLASS, L(len10), rules.bw, dir());
+    else if (code === "G") add(VG_GAP, L(len10), rules.hw, 0);
+    else if (code === "M") add(VG_MOVER, L(len10), rules.hw, 0, { swing: Math.floor((rules.hw * rules.swing) / 100), phase: draw(VG_MOVER_PERIOD) });
+    else tiles(add(VG_TILES, L(len10), rules.hw, code === "TC" ? dir() : 0), len10);
+    const strip = stripAfter.has(i) ? (nStrip % 2 ? -1 : 1) : 0;
+    add(VG_DECK, L(strip ? VG2.strip[level] : rules.deck[0] + draw(rules.deck[1] - rules.deck[0] + 1)), rules.hw, 0, { cp: true, strip, ...(strip ? { sid: nStrip++ } : {}) });
+    const k = splitAfter.get(i);
+    if (k !== undefined) split(k);
+  });
+  const fin = add(VG_FINISH, L(120), u(2.1), 0);
+  const base = { rules, s0: u(2), gate: fin.s1 + VG_GATE_IN };
+  // The guides: an arc over every gap and platform (the boosted hop's over a high bridge's), a turn's inside line, the sound tiles, the strips.
+  const gems: VgGem[] = [];
+  pieces.forEach((p, i) => {
+    const len = p.s2 - p.s1;
+    const of = p.route ? { route: p.route } : {};
+    if (p.kind === VG_GAP || p.kind === VG_MOVER) {
+      const hw = p.route ? VG2.highUp : 0;
+      for (const o of [10, 50, 90]) gems.push({ s: p.s1 + Math.trunc((len * o) / 100), u: 0, h: o === 50 ? u(0.72) : Math.max(hw, u(0.35)) + u(0.08), piece: i, ...of });
+    } else if (p.kind === VG_TILES) {
+      p.rows.forEach((_, r) => {
+        if (r % 2 === 0 || r === p.rows.length - 1) gems.push({ s: p.s1 + r * p.rowLen + (p.rowLen >> 1), u: vgColCentre(p, p.safe[r]!), h: 0, piece: i, ...of });
+      });
+    } else if (p.turn) {
+      for (const f of [32, 50, 68]) gems.push({ s: p.s1 + Math.trunc((len * f) / 100), u: Math.trunc((p.turn * p.hw * 55) / 100), h: 0, piece: i, ...of });
+    }
+    if (p.strip) for (const f of [35, 70]) gems.push({ s: p.s1 + Math.trunc((len * f) / 100), u: Math.trunc((p.strip * p.hw * 80) / 100), h: 0, piece: i });
+  });
+  gems.sort((a, b) => a.s - b.s || a.piece - b.piece);
+  return { level, rules, pieces, gems, s0: base.s0, gate: base.gate, plain: plainTicks(base), rev: VERTIGO_REV_RACE, routes };
+}
+
+/** The race's deal. Its Speed target is worked out from the course (the check proves it on every dealt seed), so no phone runs an oracle. */
+function raceDeal(seed: number, level: VgLevel): VgDeal {
+  let rng = hashInts([seed >>> 0, 0x52616365, VG_LEVEL_ORDER.indexOf(level)]) | 0;
+  const course = raceCourse(level, (n) => {
+    const r = rngBelow(rng, n);
+    rng = r.state;
+    return r.value;
+  });
+  // A boost at ×1.5 saves half its length.
+  return { ...course, proof: [], par: course.plain - VG2.targetBoosts * (VG_BOOST_TICKS >> 1) + VG2.targetSlack, draws: 1 };
+}
+
+/** The pieces after one (two at a split), and whether the one before it is a gap or a platform, on either stamp. */
+export function vgNext(c: Pick<VgCourse, "pieces">, i: number): readonly number[] {
+  return c.pieces[i]!.nx ?? (i + 1 < c.pieces.length ? [i + 1] : []);
+}
+export function vgAfterGap(c: Pick<VgCourse, "pieces" | "rev">, i: number): boolean {
+  const p = c.rev ? c.pieces.find((q) => q.nx?.includes(i)) : c.pieces[i - 1];
+  return !!p && (p.kind === VG_GAP || p.kind === VG_MOVER);
+}
+
+/** The route a state is on (none on the shared course, and on rev 1). */
+export function vgRouteOf(c: Pick<VgCourse, "routes">, s: Pick<VgState, "route">): VgRoute | null {
+  return s.route ? (c.routes?.[s.route - 1] ?? null) : null;
+}
+
+function raceFall(s: VgState, side: number): VgState {
+  return { ...s, phase: VG_FALL, fs: s.s, fallTick: s.tick, fallSide: side, boost: 0, falls: (s.falls ?? 0) + 1, sp: -1, prog: 0, weakT: 0 };
+}
+
+const clampTu = (tu: number) => Math.max(-VG_TU_MAX, Math.min(VG_TU_MAX, tu));
+
+function stepRace(c: VgCourse, state: VgState, input: ArcadeInputEvent | null): VgState {
+  let s: VgState = { ...state, tick: state.tick + 1 };
+  const timeUp = (x: VgState): VgState => (x.tick >= VG_RUN_TICKS ? { ...x, ended: 3, endTick: x.tick } : x);
+  const asked = input && input.k === VG_INPUT ? input : null;
+  if (asked) s.acted = 1;
+  if (s.phase === VG_FALL) {
+    const k = s.tick - s.fallTick;
+    if (k < VG_FALL_TICKS) {
+      s.s += vgSpeedAt(c, s.s) >> 1;
+      s.u += s.fallSide * 12;
+      s.h -= 6 * k;
+      return timeUp(s);
+    }
+    // Back on the last checkpoint, held until the two seconds are up (counted once, from going over).
+    const p = c.pieces[s.cp!]!;
+    // Never further on than where it went over.
+    const at = shared(p) && s.cp ? Math.min(p.s1 + VG2.cpIn, Math.max(p.s1, s.fs)) : c.s0;
+    s = { ...s, phase: VG_BACK, s: at, u: 0, tu: 0, air: 0, h: 0, hb: 0, pi: s.cp!, route: 0, gi: 0 };
+  }
+  if (s.phase === VG_LAUNCH || s.phase === VG_BACK) {
+    // Steering only.
+    if (asked?.a) s.tu = clampTu(s.tu + asked.a);
+    if (asked && (asked.b || asked.c)) s.rejects++;
+    s.u += Math.max(-VG_LAT, Math.min(VG_LAT, s.tu - s.u));
+    while (s.gi < c.gems.length && c.gems[s.gi]!.s <= s.s) s.gi++;
+    if (s.phase === VG_LAUNCH ? s.tick >= VG_LAUNCH_TICKS : s.tick - s.fallTick >= VG2.recover) s.phase = VG_RUN;
+    return timeUp(s);
+  }
+  if (asked) {
+    if (asked.a) s.tu = clampTu(s.tu + asked.a);
+    if (asked.b) {
+      if (vgCanHop(s)) {
+        s.air = 1;
+        s.hops++;
+      } else s.rejects++;
+    }
+    if (asked.c) {
+      if (vgCanBoost(s)) {
+        s.boost = VG_BOOST_TICKS;
+        s.cells--;
+        s.boosts++;
+      } else s.rejects++;
+    }
+  }
+  // Forward: a longer road covers the same share of the course more slowly.
+  let v = vgSpeedAt(c, s.s);
+  if (s.boost > 0) {
+    v = Math.floor((v * 3) / 2);
+    s.boost--;
+  }
+  const on = vgRouteOf(c, s);
+  if (on) v = Math.floor((v * 100) / on.long);
+  s.s += v;
+  if (s.air > 0) {
+    s.air++;
+    s.h = vgHopH(s.air) + s.hb!;
+  }
+  // The next piece; at a fork, the route on the Dart's side of the middle, whose own middle is then `u` 0.
+  while (c.pieces[s.pi]!.nx && c.pieces[s.pi]!.s2 <= s.s) {
+    const nx = c.pieces[s.pi]!.nx!;
+    const to = nx.length > 1 && s.u >= 0 ? nx[1]! : nx[0]!;
+    const from = vgRouteOf(c, s)?.c ?? 0;
+    const p = c.pieces[to]!;
+    s.pi = to;
+    s.route = p.route ?? 0;
+    const shift = from - (vgRouteOf(c, s)?.c ?? 0);
+    s.u += shift;
+    s.tu = clampTu(s.tu + shift);
+    if (p.fl) {
+      // A high bridge: the Dart must arrive above it, or it flies into its end.
+      s.hb = -p.fl;
+      s.h = vgHopH(s.air) + s.hb;
+      if (s.h < 0 || s.air === 0) return timeUp(raceFall(s, 0));
+    }
+  }
+  const p = c.pieces[s.pi]!;
+  if (p.turn) {
+    s.tu = clampTu(s.tu - p.turn * p.drift);
+    s.u -= p.turn * p.drift;
+  }
+  s.u += Math.max(-VG_LAT, Math.min(VG_LAT, s.tu - s.u));
+  if (s.air >= VG_AIR || (s.hb! < 0 && s.air > VG_AIR >> 1 && s.h <= 0)) {
+    s.air = 0;
+    s.h = 0;
+    s.hb = 0;
+  }
+  if (s.s > s.best!) s.best = Math.min(s.s, c.gate);
+  // The gate: reached on the buzzer's own tick, or in the air, is a finish.
+  if (s.s >= c.gate) return { ...s, ended: 1, endTick: s.tick };
+  if (s.air === 0) {
+    const sup = support(c, p, s.s, s.u - (p.cx ?? 0), s.tick);
+    if (sup.ok && sup.carry) {
+      s.u += sup.carry;
+      s.tu = clampTu(s.tu + sup.carry);
+    }
+    s.weakT = sup.ok && sup.weak ? s.weakT + 1 : 0;
+    if (!sup.ok || s.weakT > VG_WEAK_GRACE) {
+      const side = p.kind === VG_GAP || p.kind === VG_MOVER || sup.ok ? 0 : s.u < (p.cx ?? 0) ? -1 : 1;
+      return timeUp(raceFall(s, side));
+    }
+    if (p.cp) s.cp = s.pi;
+    if (p.strip) {
+      if (s.sp !== s.pi) s = { ...s, sp: s.pi, prog: 0 };
+      const side = Math.trunc((p.strip * s.u * 100) / p.hw);
+      if (side >= VG_STRIP_IN && side <= VG_STRIP_OUT) {
+        s.prog++;
+        const bit = 1 << p.sid!;
+        if (s.prog >= VG_CELL_TICKS && !(s.paid & bit)) {
+          s.paid |= bit;
+          s.cellTick = s.tick;
+          if (s.cells < VG_CELLS_MAX) s.cells++;
+        }
+      }
+    }
+  } else s.weakT = 0;
+  while (s.gi < c.gems.length && c.gems[s.gi]!.s <= s.s) s.gi++;
+  return timeUp(s);
 }
 
 /* ================================ Scoring ================================ */
@@ -582,8 +975,30 @@ export const VG_STD_SPEC: StdSpec = {
   ],
 };
 
+/** vertigoRev 2: a finish and how fast it was. */
+export const VG2_FINISH = 150;
+export const VG2_SPEED = 50;
+export const VG_STD_SPEC_RACE: StdSpec = {
+  field: "vertigoRev",
+  rev: VERTIGO_REV_RACE,
+  parts: [
+    { key: "core", label: "Course", max: VG2_FINISH, how: "a straight line over the furthest point reached, 150 at the gate and never more than 149 short of it" },
+    { key: "pace", label: "Speed", max: VG2_SPEED, how: "a finish only: all of it at the course’s target time, none at the 45-second buzzer" },
+  ],
+};
+/** vertigoRev 3: the race's own two parts. */
+export const VG_STD_SPEC_DRAG: StdSpec = { ...VG_STD_SPEC_RACE, rev: VERTIGO_REV_DRAG };
+export const vgStdSpec = (rev?: number | null): StdSpec => ((rev ?? 1) >= VERTIGO_REV_DRAG ? VG_STD_SPEC_DRAG : (rev ?? 1) >= VERTIGO_REV_RACE ? VG_STD_SPEC_RACE : VG_STD_SPEC);
+
+/** The share of the course reached, in `of` parts (the race strip's progress). */
+export function vgCourseShare(s: VgState, of: number): number {
+  const c = vgDealOf(s);
+  return Math.floor((Math.max(0, Math.min(vgReached(s, c), c.gate - c.s0)) * of) / (c.gate - c.s0));
+}
+
 /** The distance reached (sim units from the start), and the whole course's. */
 export function vgReached(s: VgState, c: Pick<VgCourse, "s0" | "gate">): number {
+  if (s.rev >= VERTIGO_REV_RACE) return Math.max(0, Math.min(s.best ?? 0, c.gate) - c.s0);
   const at = s.ended === 1 ? c.gate : s.phase === VG_FALL || s.ended ? s.fs || s.s : s.s;
   return Math.max(0, Math.min(at, c.gate) - c.s0);
 }
@@ -596,6 +1011,13 @@ export function vertigoStdParts(state: VgState): StdPart[] | null {
   const won = state.ended === 1;
   const pace = won ? stdSpeedInt(VG_PACE_MAX, state.endTick, c.par, c.plain) : 0;
   const pct = Math.floor((reached * 100) / total);
+  if (state.rev >= VERTIGO_REV_RACE) {
+    const secs = (t: number) => (Math.floor((t * 100) / 60) / 100).toFixed(2);
+    return [
+      stdPart(VG_STD_SPEC_RACE, "core", stdLine(VG2_FINISH, won ? total : Math.min(reached, total - 1), total), won ? "through the gate" : `${pct}% of the course`),
+      stdPart(VG_STD_SPEC_RACE, "pace", won ? stdSpeedInt(VG2_SPEED, state.endTick, c.par, VG_RUN_TICKS) : 0, won ? `${secs(state.endTick)} s, target ${secs(c.par)} s` : "no finish"),
+    ];
+  }
   return [
     stdPart(VG_STD_SPEC, "core", stdLine(VG_COURSE_MAX, reached, total), won ? "through the gate" : `${pct}% of the course`),
     stdPart(VG_STD_SPEC, "gems", stdLine(VG_GEMS_MAX, state.gems, c.gems.length), `${state.gems} of ${c.gems.length} gems`),
@@ -608,6 +1030,8 @@ export function vertigoScore(state: VgState): number {
 }
 
 export const VG_BAND_CURVE = bandCurve([0, 1], [0, VG_COURSE_MAX]);
+/** vertigoRev 2: the share of the course (0–1), up to the finish. */
+export const VG_RACE_CURVE = bandCurve([0, 1], [0, VG2_FINISH]);
 
 export function vertigoBandParts(state: VgState): BandParts {
   const parts = vertigoStdParts(state) ?? [];
@@ -630,28 +1054,31 @@ export interface VgCheckpoint {
 
 export function vgCheckpoint(s: VgState): VgCheckpoint {
   const flat = [s.tick, s.phase, s.s, s.s >> 16, s.u, s.tu, s.air, s.pi, s.boost, s.cells, s.prog, s.paid, s.weakT, s.gems, s.hops, s.ended, s.lv];
+  if (s.rev >= VERTIGO_REV_RACE) flat.push(s.route!, s.hb!, s.best!, s.cp!, s.falls!);
   return { tick: s.tick, gems: s.gems, ended: s.ended, checksum: hashInts(flat) };
 }
 
 const INPUT_RANGES = [inputRange(VG_INPUT, [-VG_STEER_MAX, VG_STEER_MAX], [0, 1], [0, 1])];
 
-const games = new Map<VgLevel, ArcadeGame<VgState, ArcadeInputEvent | null>>();
-/** The game at a level (Normal unless the stored puzzle says otherwise). */
-export function vertigoGameFor(level?: unknown): ArcadeGame<VgState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<VgState, ArcadeInputEvent | null>>();
+/** The game at a level (Normal unless the stored puzzle says otherwise) on the round's stamp (none: 1). */
+export function vertigoGameFor(level?: unknown, rev?: number | null): ArcadeGame<VgState, ArcadeInputEvent | null> {
   const lv = vgLevelOf(level);
-  let g = games.get(lv);
+  const race = (rev ?? 1) >= VERTIGO_REV_RACE;
+  const key = race ? `${lv}:race` : lv;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "vertigo",
       runTicks: VG_RUN_TICKS,
-      init: (seed) => vgInit(seed, lv),
+      init: (seed) => vgInit(seed, lv, race ? VERTIGO_REV_RACE : VERTIGO_REV),
       step: vgStep,
       isOver: (s) => s.ended !== 0,
       score: vertigoScore,
       draw: () => {},
       inputRanges: INPUT_RANGES,
     };
-    games.set(lv, g);
+    games.set(key, g);
   }
   return g;
 }

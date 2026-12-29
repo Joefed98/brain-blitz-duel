@@ -38,7 +38,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { TOPSY_HOME, TOPSY_SIZE } from "@/lib/duel/topsy";
+import { TOPSY_HOME, TOPSY_SIZE, topsyBarCells } from "@/lib/duel/topsy";
 import { createHost, type ThreeHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import type { ThreeView, ThreeViewModule } from "../view";
@@ -49,9 +49,11 @@ import {
   TOPSY_SLAB_THICK,
   ballAt,
   boardGeometry,
+  easeAt,
   finishAt,
   tipAt,
   topsyFit,
+  topsySwitchMark,
   type Topsy3dFrame,
 } from "./topsy3dLayout";
 
@@ -219,6 +221,52 @@ function markTexture(index: number, colour: string, alpha: number): CanvasTextur
   return texture(c);
 }
 
+/** A switch cup's ring and arrow (gravityRev 10), the 2D board's own shape. */
+function switchTexture(kind: "bar" | "spin", dir: 1 | -1): CanvasTexture | null {
+  const k = canvas(128);
+  if (!k) return null;
+  const { c, ctx } = k;
+  const m = topsySwitchMark(kind, dir);
+  ctx.scale(128 / 30, 128 / 30);
+  ctx.translate(3, 3);
+  ctx.strokeStyle = ctx.fillStyle = "#ffffff";
+  ctx.lineWidth = 1.7;
+  ctx.setLineDash(m.dash);
+  ctx.stroke(new Path2D(m.ring));
+  ctx.fill(new Path2D(m.head));
+  return texture(c);
+}
+
+/** The pivoting wall's stripes, and the dashed outline of where it goes. */
+function barTexture(ghost: boolean): CanvasTexture | null {
+  const k = canvas(192, 64);
+  if (!k) return null;
+  const { c, ctx } = k;
+  if (ghost) {
+    ctx.strokeStyle = "#ffd166";
+    ctx.lineWidth = 5;
+    ctx.setLineDash([14, 9]);
+    ctx.strokeRect(6, 6, 180, 52);
+    return texture(c);
+  }
+  ctx.fillStyle = "#ffd166";
+  ctx.fillRect(0, 0, 192, 64);
+  ctx.fillStyle = "#2a2f3d";
+  for (let x = -64; x < 192; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 64);
+    ctx.lineTo(x + 64, 0);
+    ctx.lineTo(x + 80, 0);
+    ctx.lineTo(x + 16, 64);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(96, 32, 11, 0, Math.PI * 2);
+  ctx.fill();
+  return texture(c);
+}
+
 /** A soft round shadow (the balls' and the slab's), in the light tier as well as the full. */
 function blobTexture(alpha: number): CanvasTexture | null {
   const k = canvas(64);
@@ -249,7 +297,12 @@ const tmpQ = new Quaternion();
 const dummy = new Object3D();
 
 class TopsyView implements ThreeView<Topsy3dFrame> {
+  /** Tips toward a tilt; the tray in it turns (gravityRev 10) and holds every piece. */
+  private tip = new Group();
   private board = new Group();
+  private bar: { wall: Group; ghost: Mesh } | null = null;
+  /** Each switch cup's ring, by ball. */
+  private switches: { ball: number; ring: Mesh }[] = [];
   private built: { key: number; S: number; board: unknown } | null = null;
   private balls: BallParts[] = [];
   private flares: Mesh[] = [];
@@ -260,7 +313,8 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
   private disposeLights: () => void;
 
   constructor(private host: ThreeHost) {
-    host.scene.add(this.board);
+    this.tip.add(this.board);
+    host.scene.add(this.tip);
     this.disposeLights = applyLighting(host.renderer, host.scene, "studio", 1200, { centre: [0, 0, 0], half: 260, mapSize: 1024, radius: 4 });
   }
 
@@ -277,6 +331,8 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
     this.board.clear();
     this.balls = [];
     this.flares = [];
+    this.bar = null;
+    this.switches = [];
     this.dimmed = [];
     this.dimBase.clear();
   }
@@ -290,7 +346,7 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
   private build(frame: Topsy3dFrame, S: number): void {
     this.clear();
     const { zoom } = topsyFit(S);
-    this.board.scale.setScalar(zoom);
+    this.tip.scale.setScalar(zoom);
     const g = boardGeometry(S);
     const cell = g.cell;
     const thick = cell * TOPSY_SLAB_THICK;
@@ -354,6 +410,36 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
       this.dimmed.push(blocks);
     }
 
+    // gravityRev 10: the switch cups' rings, and the striped wall on its pivot over the outline of its next place.
+    const mark = (kind: "bar" | "spin", s: { ball: number; dir: 1 | -1 }) => {
+      const [x, z] = g.centre(frame.board.holes[s.ball]!);
+      const ring = new Mesh(new PlaneGeometry(cell * 1.25, cell * 1.25), this.own(new MeshBasicMaterial({ map: switchTexture(kind, s.dir), transparent: true, depthWrite: false })));
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(x, 0.8, z);
+      this.board.add(ring);
+      this.switches.push({ ball: s.ball, ring });
+    };
+    for (const s of frame.board.spins ?? []) mark("spin", s);
+    const { bar } = frame.board;
+    if (bar) {
+      mark("bar", bar);
+      const [x, z] = g.centre(bar.at);
+      const wall = new Group();
+      const side = this.own(new MeshStandardMaterial({ color: new Color("#a8842f"), roughness: 0.5, metalness: 0.08 }));
+      const top = this.own(new MeshStandardMaterial({ map: barTexture(false), roughness: 0.5, metalness: 0.08 }));
+      const box = new Mesh(new BoxGeometry(3 * cell - 3, cell * TOPSY_BLOCK_H, cell - 3), [side, side, top, side, side, side]);
+      box.position.y = (cell * TOPSY_BLOCK_H) / 2;
+      box.castShadow = true;
+      box.receiveShadow = true;
+      wall.add(box);
+      wall.position.set(x, 0, z);
+      const ghost = new Mesh(new PlaneGeometry(3 * cell - 3, cell - 3), this.own(new MeshBasicMaterial({ map: barTexture(true), transparent: true, depthWrite: false })));
+      ghost.rotation.set(-Math.PI / 2, 0, topsyBarCells(bar, true)[2]! - bar.at === 1 ? 0 : Math.PI / 2);
+      ghost.position.set(x, 0.5, z);
+      this.board.add(wall, ghost);
+      this.bar = { wall, ghost };
+    }
+
     // Balls: a glossy sphere (its band turns as it rolls), its mark facing the camera, its shadow, its loss ring.
     const r = cell * TOPSY_BALL_R;
     const sphere = new SphereGeometry(r, 32, 20);
@@ -392,12 +478,24 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
     if (!this.built || this.built.key !== frame.key || this.built.S !== S || this.built.board !== frame.board) this.build(frame as Topsy3dFrame, S);
     const { cam } = topsyFit(S);
     const tip = tipAt(frame as Topsy3dFrame, now);
-    this.board.rotation.set(tip.rx, 0, tip.rz, "XYZ");
+    this.tip.rotation.set(tip.rx, 0, tip.rz, "XYZ");
+    // A tray turn (gravityRev 10), drawn a little smaller on the way round so its corners stay on the canvas.
+    const turned = (-easeAt(frame.turns, now) * Math.PI) / 2;
+    this.board.rotation.y = turned;
+    this.board.scale.setScalar(1 / (Math.abs(Math.cos(turned)) + Math.abs(Math.sin(turned))));
+    if (this.bar && frame.board.bar) {
+      const b = frame.board.bar, at = easeAt(frame.bar, now);
+      this.bar.wall.rotation.y = -((b.across ? 0 : 1) + b.dir * at) * (Math.PI / 2);
+      (this.bar.ghost.material as MeshBasicMaterial).opacity = at > 0 ? 0 : 0.9;
+      const lift = frame.barWaits ? 0.5 + 0.5 * Math.sin(now / 130) : 0;
+      this.bar.wall.scale.set(1, 1 + 0.35 * lift, 1);
+    }
+    for (const s of this.switches) (s.ring.material as MeshBasicMaterial).opacity = frame.balls[s.ball] === TOPSY_HOME ? 0.25 : 1;
     const cell = boardGeometry(S).cell;
     const r = cell * TOPSY_BALL_R;
     const fin = finishAt(frame as Topsy3dFrame, now);
     // The mark faces the camera: the eye in the board's frame (the board tips and is zoomed; the camera doesn't move).
-    this.board.updateMatrixWorld();
+    this.tip.updateMatrixWorld();
     const inv = new Matrix4().copy(this.board.matrixWorld).invert();
     const eyeLocal = new Vector3(...(cam.pose.eye as [number, number, number])).applyMatrix4(inv);
     const toEye = new Vector3();

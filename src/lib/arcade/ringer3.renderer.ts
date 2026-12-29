@@ -14,6 +14,7 @@
  * pockets at their catch radius, each ring cup's rim at the level's catch radius plus the ball's (a cup takes a ball
  * that comes down inside it whole), the ball at its radius and height (CLAUDE.md rule 3).
  */
+import { drawRingerLook, rlSignedLook } from "./ringerLook.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
   AR2_CUPS, AR2_POCKETS, AR2_POCKET_R, AR_BALLS, AR_BALL_R, AR_BOARD_D, AR_BOARD_HALF, AR_FLY, AR_LANE_HALF, AR_RAMP_Y, AR_ROLL, AR_SHOW,
@@ -22,7 +23,7 @@ import {
 import {
   AR3_CALLED_POINTS, AR3_CORE_FULL, AR3_F_BANK, AR3_F_BOOST, AR3_F_CALLED, AR3_F_DEAD, AR3_F_PIN, AR3_LANES, AR3_LANE_Y0, AR3_LANE_Y1, AR3_LEVELS,
   AR3_LEVEL_NAMES, AR3_PANEL_EDGE, AR3_PIN_R, AR3_PIN_Y, AR3_RING_CUPS, AR3_RING_CX, AR3_RING_CY, AR3_RING_H, AR3_STREAK_AT, ar3Cups, ar3LaneLit,
-  ar3RingDir, ar3Totals, ringer3Game, type Ar3Level, type Ar3State,
+  ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, AR4_DIV, AR4_FULL, arBoardPoints, ar3RingDir, ar3Totals, ringer3Game, type Ar3Level, type Ar3State,
 } from "./ringer3";
 import { R3_LAMPS, r3Board, r3Camera, r3Lane, r3LampOn, r3Screen } from "./ringer3Layout";
 import type { CameraMatrices, Vec3 } from "@/lib/three/projection";
@@ -48,13 +49,17 @@ export interface R3View {
   /** The live swipe (world-box px), for Easy's aim guide and the coach's line. */
   swipe: { x: number; y: number }[] | null;
   /** The canvas size last drawn (px): the pointer maps through the same camera. */
-  size: { width: number; height: number };
+  size: { width: number; height: number; foot?: number };
+  /** How much of the canvas's foot lies under the phone's home bar (px; SceneFoot). */
+  foot?: number;
   /** The level the round was dealt at (display only: the aim guide). */
   level: Ar3Level;
+  /** The round's alleyRollRev (3, or 4: the values a fifth of the size). */
+  rev: number;
 }
 
-export function r3NewView(level: Ar3Level = "normal"): R3View {
-  return { release: 0, swipe: null, size: { width: 390, height: 792 }, level };
+export function r3NewView(level: Ar3Level = "normal", rev: number = ALLEYROLL_REV_COMEBACK): R3View {
+  return { release: 0, swipe: null, size: { width: 390, height: 792 }, level, rev };
 }
 
 /** The world camera for a canvas of `size` (the bar taken off the bottom). */
@@ -91,16 +96,17 @@ export function r3BallPoint(s: ArState, release: number): Vec3 | null {
   if (s.phase === AR_SHOW) {
     const last = s.balls.at(-1);
     if (!last || s.tick - s.phaseTick >= 14) return null;
-    return r3Board(last.x, last.y, restHeight(last) + AR_BALL_R / 5);
+    return r3Board(last.x, last.y, restHeight(last, s.rev) + AR_BALL_R / 5);
   }
   if (s.ended === 0 && s.balls.length < AR_BALLS) return r3Lane(release, 0, AR_BALL_R);
   return null;
 }
 
 /** The height a ball comes to rest at for its points (the ring's rim, a terrace, the board). */
-export function restHeight(b: ArBall): number {
-  if (b.points >= 60 && b.points !== 100) return AR3_RING_H;
-  return AR2_CUPS.find((c) => c.points === b.points)?.h ?? 0;
+export function restHeight(b: ArBall, rev: number = ALLEYROLL_REV_COMEBACK): number {
+  const points = b.points * (rev >= ALLEYROLL_REV_SUM ? AR4_DIV : 1);
+  if (points >= 60 && points !== 100) return AR3_RING_H;
+  return AR2_CUPS.find((c) => c.points === points)?.h ?? 0;
 }
 
 /** The ball's drawn radius on screen at a scene point. */
@@ -266,7 +272,7 @@ function drawBoard(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: Ar3Sta
     const p = pt(cam, r3Board(0, y, h));
     ctx.font = `900 ${v === 50 ? 10 : 11}px ${FONT}`;
     ctx.fillStyle = v === 50 ? R3_CREAM : "#7a1a2a";
-    ctx.fillText(String(v), p.x, p.y);
+    ctx.fillText(String(arBoardPoints(s.rev, v)), p.x, p.y);
   }
   // The pockets.
   for (const pk of AR2_POCKETS) {
@@ -279,7 +285,7 @@ function drawBoard(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: Ar3Sta
     const l = pt(cam, r3Board(pk.x, pk.y - 30, 0));
     ctx.font = `900 11px ${FONT}`;
     ctx.fillStyle = "#7a1a2a";
-    ctx.fillText("100", l.x, l.y);
+    ctx.fillText(String(arBoardPoints(s.rev, 100)), l.x, l.y);
   }
 }
 
@@ -524,6 +530,7 @@ function finishWords(s: Ar3State): { big: string; small: string; win: boolean } 
   const last = s.balls.at(-1);
   if (s.ended === 1) {
     const all = t.scoring === AR_BALLS;
+    if (s.rev >= ALLEYROLL_REV_SUM) return { big: t.rings >= AR4_FULL ? "Full score!" : all ? "All nine in!" : "Nine rolled", small: `${t.rings} ring points`, win: true };
     const lastCalled = ((last?.f ?? 0) & AR3_F_CALLED) !== 0;
     return {
       big: all ? "All nine in!" : "Nine rolled",
@@ -573,8 +580,10 @@ export function drawRinger3Overlay(ctx: CanvasRenderingContext2D, state: ArState
   // The pills: the ball and the called cup's worth (or the streak once it runs to three).
   const ballNo = Math.min(AR_BALLS, s.phase === AR_WAIT ? s.balls.length + 1 : s.balls.length);
   pill(ctx, 10, 10, [{ t: "Ball", c: "#cfc6d6", w: 700 }, { t: String(ballNo), c: "#ffffff", w: 800 }, { t: `of ${AR_BALLS}`, c: "#cfc6d6", w: 700 }], "left");
-  const streak = currentStreak(s);
-  if (streak >= 3) pill(ctx, W - 10, 10, [{ t: "Streak", c: "#cfc6d6", w: 700 }, { t: String(streak), c: CYAN, w: 800 }], "right");
+  const sum = s.rev >= ALLEYROLL_REV_SUM;
+  const streak = sum ? 0 : currentStreak(s);
+  if (sum) pill(ctx, W - 10, 10, [{ t: "Gold cup", c: "#cfc6d6", w: 700 }, { t: String(arBoardPoints(s.rev, AR3_CALLED_POINTS)), c: R3_GOLD, w: 800 }], "right");
+  else if (streak >= 3) pill(ctx, W - 10, 10, [{ t: "Streak", c: "#cfc6d6", w: 700 }, { t: String(streak), c: CYAN, w: 800 }], "right");
   else pill(ctx, W - 10, 10, [{ t: "Called", c: "#cfc6d6", w: 700 }, { t: `${AR3_CALLED_POINTS / 2} ×2`, c: R3_GOLD, w: 800 }], "right");
 
   if (live) {
@@ -584,7 +593,7 @@ export function drawRinger3Overlay(ctx: CanvasRenderingContext2D, state: ArState
     if (cup) {
       const c = pt(cam, r3Board(cup.x / 256, cup.y / 256, AR3_RING_H));
       const side = c.x > W / 2 ? 1 : -1;
-      tag(ctx, c.x + side * 30, c.y, "×2", "gold");
+      tag(ctx, c.x + side * 30, c.y, sum ? String(arBoardPoints(s.rev, AR3_CALLED_POINTS)) : "×2", "gold");
     }
     if (s.r3.dead >= 0) {
       const x = s.r3.dead === 0 ? -86 : s.r3.dead === 1 ? 0 : 86;
@@ -605,7 +614,7 @@ export function drawRinger3Overlay(ctx: CanvasRenderingContext2D, state: ArState
     const last = s.balls.at(-1);
     if (s.phase === AR_SHOW && last && last.points > 0 && (last.f ?? 0) & AR3_F_BANK) {
       const p = pt(cam, r3Board(last.x, last.y + 26, 6));
-      tag(ctx, p.x, p.y, "Bank +5", "cyan");
+      tag(ctx, p.x, p.y, sum ? `Bank ${last.points}` : "Bank +5", "cyan");
     }
     if (s.phase === AR_SHOW && last && (last.f ?? 0) & AR3_F_DEAD) {
       const p = pt(cam, r3Board(last.x, AR_BOARD_D - 20, 6));
@@ -715,12 +724,15 @@ export function r3Hint(s: Ar3State, view: R3View): string {
   if (s.balls.length === 0) return "Swipe in the lane: curve for spin, speed for power";
   if (AR3_LEVELS[view.level].guide) return "Aim guide on: the dotted line shows your curve";
   const last = s.balls.at(-1)!;
-  if (s.phase !== AR_WAIT && ((last.f ?? 0) & AR3_F_BANK || s.y > (AR_BOARD_D - 20) * 256)) return "Bank off the cushion to reach the 100s";
+  if (s.phase !== AR_WAIT && ((last.f ?? 0) & AR3_F_BANK || s.y > (AR_BOARD_D - 20) * 256)) return `Bank off the cushion to reach the ${arBoardPoints(s.rev, 100)}s`;
+  if (s.rev >= ALLEYROLL_REV_SUM) return ar3RingDir(s.r3, s.tick).warn ? "The ring is about to turn back" : "Lit speed lanes push the ball further";
   return "Curve left, hits the speed lane, ring turning";
 }
 
 /** The whole picture in 2D (the fallback): the world, the success layer and the overlay. */
 export function drawRinger3(ctx: CanvasRenderingContext2D, state: ArState, size: CanvasSize, view: R3View): void {
+  // Today's stamp wears the signed look (December 2026); alleyRollRev 3 keeps this machine.
+  if (rlSignedLook(state)) return drawRingerLook(ctx, state, size, view);
   drawRinger3World(ctx, state, size, view);
   drawRinger3Overlay(ctx, state, size, view);
 }
@@ -730,6 +742,6 @@ export const r3Live: { view: R3View | null } = { view: null };
 
 export function ringer3ArtGame(view: R3View): ArcadeGame<ArState, ArcadeInputEvent | null> {
   r3Live.view = view;
-  return { ...ringer3Game(view.level), draw: (ctx, state, size) => drawRinger3(ctx, state, size, view) };
+  return { ...ringer3Game(view.level, view.rev), draw: (ctx, state, size) => drawRinger3(ctx, state, size, view) };
 }
 

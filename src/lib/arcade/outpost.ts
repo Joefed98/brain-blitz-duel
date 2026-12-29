@@ -39,9 +39,15 @@ import { stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "
 import { bandCurve, type BandParts } from "./scoreBands";
 import { hashInts } from "./cards/cards";
 import { OP_MAP_DATA } from "./outpostMap.data";
+import {
+  crossingMapData, dealCrossing, isCrossingKey, opCrossingCooldown, opCrossingParts, opCrossingScore, opOverlap, OP_X, OP_X_KILLS_MAX, OP_X_LEVELS, OP_X_SEND_COINS, OP_X_WEIGHT, opCrossingTally,
+  type OpCrossingKey, type OpCrossingWaves,
+} from "./outpostCrossing";
 
 export const OUTPOST_REV = 1;
-export const OUTPOST_REV_DEALT = OUTPOST_REV;
+/** outpostRev 2 (22 Dec 2026, outpostCrossing.ts): The Crossing, upgrade paths that always act, scored early waves. */
+export const OUTPOST_REV_CROSSING = 2;
+export const OUTPOST_REV_DEALT = OUTPOST_REV_CROSSING;
 /** Two minutes at most; a held outpost ends the run as soon as the last orb is gone. */
 export const OP_RUN_TICKS = 60 * 120;
 export const OP_INPUT = 1;
@@ -163,19 +169,21 @@ export interface OpPath {
   flown: boolean;
   gate: number;
 }
+/** A map: outpostRev 1's by level, or The Crossing with one of its socket sets. */
+export type OpMapKey = OpLevel | OpCrossingKey;
 export interface OpMap {
-  level: OpLevel;
+  level: OpMapKey;
   paths: readonly OpPath[];
   pads: readonly (readonly [number, number])[];
   gates: readonly (readonly [number, number])[];
   core: readonly [number, number];
 }
 
-const maps = new Map<OpLevel, OpMap>();
-export function opMap(level: OpLevel): OpMap {
+const maps = new Map<OpMapKey, OpMap>();
+export function opMap(level: OpMapKey): OpMap {
   let mp = maps.get(level);
   if (mp) return mp;
-  const d = OP_MAP_DATA[level];
+  const d = isCrossingKey(level) ? crossingMapData(level) : OP_MAP_DATA[level];
   const paths: OpPath[] = d.paths.map((pts, i) => {
     const cum = [0];
     for (let k = 1; k < pts.length; k++) {
@@ -233,7 +241,11 @@ export interface OpDeal {
   par: number;
   paths: readonly string[];
   draws: number;
+  /** outpostRev 2 only: The Crossing's map key, themes and weights. */
+  x?: OpCrossingWaves;
 }
+/** The map a deal is played on. */
+export const opMapOf = (deal: Pick<OpDeal, "level" | "x">): OpMap => opMap(deal.x?.mapKey ?? deal.level);
 
 function dealWaves(level: OpLevel, draw: (n: number) => number): Pick<OpDeal, "orbs" | "strip" | "waveSpan"> {
   const R = OP_LEVEL_RULES[level];
@@ -318,6 +330,23 @@ export function opDeal(seed: number, level: OpLevel): OpDeal {
   throw new Error("outpost: no provable deal");
 }
 
+/** outpostRev 2's deal for a seed and level: The Crossing with one of its socket sets, and its waves. */
+export function opCrossingDeal(seed: number, level: OpLevel): OpDeal {
+  const key = `2:${seed >>> 0}:${level}`;
+  const hit = dealCache.get(key);
+  if (hit) return hit;
+  let rng = hashInts([seed >>> 0, 0x43726f73, OP_LEVELS.indexOf(level)]) | 0;
+  const x = dealCrossing(level, (n) => {
+    const r = rngBelow(rng, n);
+    rng = r.state;
+    return r.value;
+  }, OP_ORB_HP, OP_ORB_SHIELD);
+  const deal: OpDeal = { level, rules: OP_X_LEVELS[level], orbs: x.orbs, strip: x.strip, waveSpan: x.waveSpan, costs: OP_COSTS, proof: [], plan: "", par: 0, paths: [], draws: 1, x };
+  if (dealCache.size > 64) dealCache.clear();
+  dealCache.set(key, deal);
+  return deal;
+}
+
 /* ================================ State ================================ */
 
 export interface OpState {
@@ -369,27 +398,34 @@ export interface OpState {
   ended: number;
   endTick: number;
   std: number;
+  /** outpostRev 2 only: the waves called on a real overlap (bits), and Arc's last shots for the drawing: [tick, socket, then up to four orbs or −1] each. */
+  over?: number;
+  arcs?: number[];
 }
 
 export function opLevelAt(s: Pick<OpState, "lv">): OpLevel {
   return OP_LEVELS[s.lv] ?? "normal";
 }
-export function opDealOf(s: Pick<OpState, "seed" | "lv">): OpDeal {
-  return opDeal(s.seed, opLevelAt(s));
+export function opDealOf(s: Pick<OpState, "seed" | "lv"> & { rev?: number }): OpDeal {
+  return s.rev === OUTPOST_REV_CROSSING ? opCrossingDeal(s.seed, opLevelAt(s)) : opDeal(s.seed, opLevelAt(s));
+}
+/** The key of the map a state is played on (the drawing's caches go by it). */
+export function opMapKeyAt(s: Pick<OpState, "seed" | "lv"> & { rev?: number }): OpMapKey {
+  return s.rev === OUTPOST_REV_CROSSING ? opDealOf(s).x!.mapKey : opLevelAt(s);
 }
 
-function initWith(deal: Pick<OpDeal, "orbs" | "rules">, seed: number, level: OpLevel): OpState {
-  const pads = opMap(level).pads.length;
+export function initWith(deal: Pick<OpDeal, "orbs" | "rules" | "level" | "x">, seed: number, level: OpLevel): OpState {
+  const pads = opMapOf(deal).pads.length;
   const n = deal.orbs.length;
   const fill = (k: number, v: number) => new Array<number>(k).fill(v);
   return {
-    tick: 0, rev: OUTPOST_REV, seed: seed >>> 0, lv: OP_LEVELS.indexOf(level), coins: deal.rules.coins, hearts: OP_HEARTS,
+    tick: 0, rev: deal.x ? OUTPOST_REV_CROSSING : OUTPOST_REV, seed: seed >>> 0, lv: OP_LEVELS.indexOf(level), coins: deal.rules.coins, hearts: OP_HEARTS,
     wv: 0, wStart: [], nextAt: OP_LEAD_TICKS, early: 0,
     tw: fill(pads, -1), br: fill(pads, -1), cd: fill(pads, 0), rl: fill(pads, 0), shot: fill(pads, -999), tgt: fill(pads, -1),
     built: fill(pads, -999), upAt: fill(pads, -999),
     st: fill(n, 0), d: fill(n, 0), hp: deal.orbs.map((o) => o.hp), sh: deal.orbs.map((o) => o.shield), frz: fill(n, 0), fzx: fill(n, 0), gone: fill(n, -1),
     shells: [], fx: [], specials: 0, chainHits: 0, freezeHeld: 0, upgrades: 0, spent: 0, kills: 0, leaks: 0,
-    acted: 0, rejects: 0, ended: 0, endTick: 0, std: 1,
+    acted: 0, rejects: 0, ended: 0, endTick: 0, std: 1, ...(deal.x ? { over: 0, arcs: [] } : {}),
   };
 }
 
@@ -400,14 +436,14 @@ export function opInit(seed: number, level: OpLevel = "normal"): OpState {
 /* ================================ Rules ================================ */
 
 /** The orb's ground point (units) now. */
-export function opOrbXY(deal: Pick<OpDeal, "orbs" | "level">, s: Pick<OpState, "d">, i: number): [number, number] {
-  const p = opMap(deal.level).paths[deal.orbs[i]!.path]!;
+export function opOrbXY(deal: Pick<OpDeal, "orbs" | "level" | "x">, s: Pick<OpState, "d">, i: number): [number, number] {
+  const p = opMapOf(deal).paths[deal.orbs[i]!.path]!;
   return opPathAt(p, s.d[i]! >> 4);
 }
 
 /** Distance left to the core (units), for targeting: the nearest to the core first. */
-function left(deal: Pick<OpDeal, "orbs" | "level">, s: OpState, i: number): number {
-  return opMap(deal.level).paths[deal.orbs[i]!.path]!.len - (s.d[i]! >> 4);
+function left(deal: Pick<OpDeal, "orbs" | "level" | "x">, s: OpState, i: number): number {
+  return opMapOf(deal).paths[deal.orbs[i]!.path]!.len - (s.d[i]! >> 4);
 }
 
 /** Whether the next wave can be called now (Send early). */
@@ -420,6 +456,9 @@ export function opCanSend(deal: Pick<OpDeal, "rules" | "waveSpan">, s: OpState):
 export function opCanUpgrade(s: OpState, pad: number): boolean {
   return s.tw[pad]! >= 0 && s.br[pad]! < 0 && s.wv >= OP_UPGRADE_WAVE && !s.ended;
 }
+
+/** Whether an orb's armour counts: outpostRev 2's Shatter opens what it has frozen. */
+const armoured = (deal: OpDeal, s: OpState, i: number): boolean => deal.orbs[i]!.ty === OP_ARMOURED && !(deal.x && s.tick < s.fzx[i]!);
 
 function damage(s: OpState, i: number, amount: number, pierce: boolean): void {
   if (s.st[i] !== 1 || amount <= 0) return;
@@ -444,8 +483,9 @@ function inRange(dx: number, dy: number, r: number): boolean {
   return dx * dx + dy * dy <= r * r;
 }
 
-function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null): OpState {
-  const mp = opMap(deal.level);
+export function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null): OpState {
+  const mp = opMapOf(deal);
+  const X = deal.x ? OP_X : null;
   const s: OpState = {
     ...state, tick: state.tick + 1, wStart: [...state.wStart], tw: [...state.tw], br: [...state.br], cd: [...state.cd], rl: [...state.rl],
     shot: [...state.shot], tgt: [...state.tgt], built: [...state.built], upAt: [...state.upAt], st: [...state.st], d: [...state.d],
@@ -471,7 +511,7 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
         s.coins -= cost;
         s.spent += cost;
         s.tw[pad] = input.c;
-        s.cd[pad] = OP_COOLDOWN[input.c]!;
+        s.cd[pad] = (X ? X.cooldown : OP_COOLDOWN)[input.c]!;
         s.rl[pad] = 0;
         s.built[pad] = s.tick;
         ok = true;
@@ -490,7 +530,10 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
       fireSpecial(deal, s, pad, orbXY);
       ok = true;
     } else if (input.a === OP_SEND && opCanSend(deal, s)) {
-      s.coins += OP_SEND_COINS;
+      if (X) {
+        if (opOverlap(deal, s)) s.over = (s.over ?? 0) | (1 << s.wv);
+        s.coins += OP_X_SEND_COINS;
+      } else s.coins += OP_SEND_COINS;
       startWave(true);
       ok = true;
     }
@@ -501,11 +544,16 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
   if (s.wv < N && s.tick >= s.nextAt) startWave(false);
 
   // ---- orbs leave their gates (when the gate is clear) ----
+  // every orb on the road this tick (an orb only joins here; laneCap skips one that has since gone), so the lane rule
+  // looks at those alone and not at every orb of every wave
+  const road: number[] = [];
+  for (let i = 0; i < deal.orbs.length; i++) if (s.st[i] === 1) road.push(i);
   for (let i = 0; i < deal.orbs.length; i++) {
     if (s.st[i] !== 0) continue;
     const o = deal.orbs[i]!;
-    if (o.wave < s.wv && s.tick >= s.wStart[o.wave]! + o.at && laneCap(deal, s, mp, i, 0) >= 0) {
+    if (o.wave < s.wv && s.tick >= s.wStart[o.wave]! + o.at && laneCap(deal, s, mp, road, i, 0) >= 0) {
       s.st[i] = 1;
+      road.push(i);
       s.d[i] = 0;
     }
   }
@@ -527,7 +575,7 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
         if (s.st[i] !== 1) continue;
         const [x, y] = orbXY(i);
         if (!inRange(x - px, y - py, r)) continue;
-        damage(s, i, OP_FROST_DMG, false);
+        damage(s, i, X ? X.frost : OP_FROST_DMG, false);
         any = true;
       }
       if (any) {
@@ -554,13 +602,24 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
     s.rl[p] = OP_RELOAD[t]!;
     s.shot[p] = s.tick;
     s.tgt[p] = best;
-    if (t === OP_BOLT) {
+    if (t === OP_BOLT && X) boltShot(deal, s, p, best, orbXY);
+    else if (t === OP_BOLT) {
       const armour = deal.orbs[best]!.ty === OP_ARMOURED;
       damage(s, best, armour ? (s.br[p] === 1 ? OP_LANCE_ARMOUR_DMG : OP_BOLT_ARMOUR_DMG) : OP_BOLT_DMG, false);
     } else {
       // the shell lands where the target will be after its flight, at its pace now
       const o = deal.orbs[best]!;
       const pace = frozen(s, best) ? 0 : paceOf(deal, s, best, mp);
+      if (X) {
+        // outpostRev 2: one shell, or Cluster's bursts strung along the road round where the target will be
+        const to = (s.d[best]! + pace * OP_MORTAR_FLIGHT) >> 4;
+        const n = s.br[p] === 0 ? X.bursts : 1;
+        for (let k = 0; k < n; k++) {
+          const [x, y] = opPathAt(mp.paths[o.path]!, to + (2 * k - (n - 1)) * (X.burstStep >> 1));
+          s.shells.push(s.tick + OP_MORTAR_FLIGHT, x, y, X.splash, s.br[p] === 1 ? 1 : 0, p);
+        }
+        continue;
+      }
       const at = opPathAt(mp.paths[o.path]!, (s.d[best]! + pace * OP_MORTAR_FLIGHT) >> 4);
       s.shells.push(s.tick + OP_MORTAR_FLIGHT, at[0], at[1], OP_MORTAR_SPLASH[s.br[p] === 0 ? 1 : 0]!, s.br[p] === 1 ? 1 : 0, p);
     }
@@ -570,16 +629,24 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
   if (s.shells.length) {
     const keep: number[] = [];
     for (let k = 0; k < s.shells.length; k += 6) {
-      if (s.shells[k]! > s.tick) {
+      // outpostRev 2: a shell already in the air at the buzzer lands on the last tick
+      if (s.shells[k]! > s.tick && !(X && s.tick >= OP_RUN_TICKS)) {
         keep.push(...s.shells.slice(k, k + 6));
         continue;
       }
-      const [, sx, sy, sr, sky] = s.shells.slice(k, k + 6) as [number, number, number, number, number, number];
+      const [, sx, sy, sr, sky, from] = s.shells.slice(k, k + 6) as [number, number, number, number, number, number];
       for (let i = 0; i < deal.orbs.length; i++) {
         if (s.st[i] !== 1) continue;
         if (deal.orbs[i]!.ty === OP_FLYER && !sky) continue;
         const [x, y] = orbXY(i);
-        if (inRange(x - sx, y - sy, sr)) damage(s, i, OP_MORTAR_DMG, true);
+        if (!inRange(x - sx, y - sy, sr)) continue;
+        if (!X) damage(s, i, OP_MORTAR_DMG, true);
+        else {
+          let hit = s.br[from] === 0 ? X.burst : X.shell;
+          if (deal.orbs[i]!.ty === OP_FLYER) hit = Math.trunc((hit * X.skyPct) / 100);
+          else if (armoured(deal, s, i)) hit = Math.trunc((hit * X.shellArmourPct) / 100);
+          damage(s, i, hit, false);
+        }
       }
     }
     s.shells = keep;
@@ -591,7 +658,7 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
     if (s.hp[i]! <= 0) {
       s.st[i] = 2;
       s.gone[i] = s.tick;
-      s.coins += OP_ORB_COINS[deal.orbs[i]!.ty]!;
+      s.coins += deal.x ? OP_X_LEVELS[deal.level].pay * OP_X_WEIGHT[deal.orbs[i]!.ty]! : OP_ORB_COINS[deal.orbs[i]!.ty]!;
       s.kills += 1;
       continue;
     }
@@ -599,10 +666,10 @@ function stepWith(deal: OpDeal, state: OpState, input: ArcadeInputEvent | null):
     // never closer than OP_ORB_GAP to an orb ahead in a lane it shares (laneCap): it stops at the exact gap
     const want = s.d[i]! + paceOf(deal, s, i, mp);
     const dNow = s.d[i]! >> 4;
-    const cap = laneCap(deal, s, mp, i, dNow);
+    const cap = laneCap(deal, s, mp, road, i, dNow);
     const to = Math.max(s.d[i]!, Math.min(want, cap * 16));
     // the step is taken only if, where it lands, no orb ahead in a lane stands within the gap straight across
-    if (to > s.d[i]! && laneCap(deal, s, mp, i, dNow, to >> 4) >= to >> 4) s.d[i] = to;
+    if (to > s.d[i]! && laneCap(deal, s, mp, road, i, dNow, to >> 4) >= to >> 4) s.d[i] = to;
     if (s.d[i]! >> 4 >= mp.paths[deal.orbs[i]!.path]!.len) {
       s.st[i] = 3;
       s.gone[i] = s.tick;
@@ -630,7 +697,7 @@ interface OpLanes {
   pre: number[][];
   suf: number[][];
 }
-const laneCache = new Map<OpLevel, OpLanes>();
+const laneCache = new Map<OpMapKey, OpLanes>();
 function opLanes(mp: OpMap): OpLanes {
   let L = laneCache.get(mp.level);
   if (L) return L;
@@ -662,6 +729,34 @@ function opLanes(mp: OpMap): OpLanes {
 }
 
 /**
+ * Where an orb stands and the eight points over the next two gaps of its road, kept from the last time laneCap asked for
+ * the same path and distance (a pure function of the two: opPathAt's own points, only not worked out again for every orb
+ * behind, twice a tick). An orb's slot is [x, y] times nine; the eight ahead are filled when first needed.
+ */
+const LANE_POINTS = 9;
+const laneAt: { path: OpPath | null; d: number; ahead: boolean; xy: Int32Array }[] = [];
+function lanePoints(i: number, path: OpPath, d: number, ahead: boolean): Int32Array {
+  const e = (laneAt[i] ??= { path: null, d: -1, ahead: false, xy: new Int32Array(LANE_POINTS * 2) });
+  if (e.path !== path || e.d !== d) {
+    const p = opPathAt(path, d);
+    e.xy[0] = p[0];
+    e.xy[1] = p[1];
+    e.path = path;
+    e.d = d;
+    e.ahead = false;
+  }
+  if (ahead && !e.ahead) {
+    for (let k = 1; k < LANE_POINTS; k++) {
+      const p = opPathAt(path, d + ((k * OP_ORB_GAP) >> 2));
+      e.xy[k * 2] = p[0];
+      e.xy[k * 2 + 1] = p[1];
+    }
+    e.ahead = true;
+  }
+  return e.xy;
+}
+
+/**
  * The furthest (units) orb `j` may stand along its path if it stood at `dj`: OP_ORB_GAP behind every orb of its kind
  * ahead of it in a lane they share. On one path that is the orb ahead on it. Where paths share their first stretch (a
  * fork's stem), orbs on either keep the gap by distance from the gate while `j` is on the stem, until the orb ahead
@@ -670,14 +765,14 @@ function opLanes(mp: OpMap): OpLanes {
  * first and the other waits a gap behind. The orb furthest along a lane is never held by one behind it, so no two
  * orbs can wait on each other.
  */
-function laneCap(deal: OpDeal, s: OpState, mp: OpMap, j: number, dj: number, at: number = dj): number {
+function laneCap(deal: OpDeal, s: OpState, mp: OpMap, road: readonly number[], j: number, dj: number, at: number = dj): number {
   const pj = deal.orbs[j]!.path;
   const Pj = mp.paths[pj]!;
   const L = opLanes(mp);
   const rj = Pj.len - dj;
   const [xj, yj] = opPathAt(Pj, at);
   let lim = OP_NO_CAP;
-  for (let i = 0; i < deal.orbs.length; i++) {
+  for (const i of road) {
     if (i === j || s.st[i] !== 1) continue;
     const pi = deal.orbs[i]!.path;
     const di = s.d[i]! >> 4;
@@ -697,14 +792,14 @@ function laneCap(deal: OpDeal, s: OpState, mp: OpMap, j: number, dj: number, at:
     // an orb ahead in the lane: the gap along the road, and straight across any bend in it, where it stands and over
     // the next two gaps of its road (so an orb rounding a sharp corner ahead never swings back within the gap)
     const Pi = mp.paths[pi]!;
-    const [x0, y0] = opPathAt(Pi, di);
-    if (!inRange(x0 - xj, y0 - yj, 3 * OP_ORB_GAP)) {
+    let pts = lanePoints(i, Pi, di, false);
+    if (!inRange(pts[0]! - xj, pts[1]! - yj, 3 * OP_ORB_GAP)) {
       lim = Math.min(lim, cap);
       continue;
     }
-    for (let k = 0; k <= 8; k++) {
-      const [xi, yi] = k ? opPathAt(Pi, di + ((k * OP_ORB_GAP) >> 2)) : [x0, y0];
-      if (inRange(xi - xj, yi - yj, OP_ORB_GAP - 1)) {
+    pts = lanePoints(i, Pi, di, true);
+    for (let k = 0; k < LANE_POINTS; k++) {
+      if (inRange(pts[k * 2]! - xj, pts[k * 2 + 1]! - yj, OP_ORB_GAP - 1)) {
         cap = Math.min(cap, at - 1);
         break;
       }
@@ -719,23 +814,59 @@ function paceOf(deal: OpDeal, s: OpState, i: number, mp: OpMap): number {
   const o = deal.orbs[i]!;
   let pace = Math.trunc((OP_ORB_PACE[o.ty]! * deal.rules.pace) / 100);
   if (s.sh[i]! > 0) return pace;
+  let slow = 100;
   const [x, y] = opPathAt(mp.paths[o.path]!, s.d[i]! >> 4);
   for (let p = 0; p < s.tw.length; p++) {
     if (s.tw[p] !== OP_FROST) continue;
     const [px, py] = mp.pads[p]!;
     if (inRange(x - px, y - py, OP_RANGE[OP_FROST])) {
+      if (deal.x) {
+        // outpostRev 2: the slowest of the Frosts that reach it (Glacier holds harder)
+        slow = Math.min(slow, OP_X.slow[s.br[p] === 0 ? 1 : 0]);
+        continue;
+      }
       pace = Math.trunc((pace * OP_FROST_SLOW) / 100);
       break;
     }
   }
-  return pace;
+  return Math.trunc((pace * slow) / 100);
+}
+
+/** outpostRev 2's Bolt shot: Lance the same through armour; Arc jumping on to the nearest orbs not yet hit. */
+function boltShot(deal: OpDeal, s: OpState, pad: number, target: number, orbXY: (i: number) => [number, number]): void {
+  const hit = (i: number, pct: number) => {
+    const full = s.br[pad] === 1 ? OP_X.lance : armoured(deal, s, i) ? OP_X.boltArmour : OP_X.bolt;
+    damage(s, i, Math.max(1, Math.trunc((full * pct) / 100)), false);
+  };
+  hit(target, 100);
+  if (s.br[pad] !== 0) return;
+  const done = [target];
+  while (done.length <= OP_X.arcJumps) {
+    const [x, y] = orbXY(done[done.length - 1]!);
+    let next = -1;
+    let near = OP_X.arcReach * OP_X.arcReach + 1;
+    for (let i = 0; i < deal.orbs.length; i++) {
+      if (s.st[i] !== 1 || done.includes(i)) continue;
+      const [a, b] = orbXY(i);
+      const d2 = (a - x) * (a - x) + (b - y) * (b - y);
+      if (d2 < near) {
+        near = d2;
+        next = i;
+      }
+    }
+    if (next < 0) break;
+    hit(next, OP_X.arcPct);
+    done.push(next);
+  }
+  if (done.length > 1) s.arcs = [...(s.arcs ?? []).slice(-24), s.tick, pad, done[0]!, done[1]!, done[2] ?? -1, done[3] ?? -1];
 }
 
 function fireSpecial(deal: OpDeal, s: OpState, pad: number, orbXY: (i: number) => [number, number]): void {
-  const mp = opMap(deal.level);
+  const mp = opMapOf(deal);
+  const X = deal.x ? OP_X : null;
   const t = s.tw[pad]!;
   const [px, py] = mp.pads[pad]!;
-  s.cd[pad] = OP_COOLDOWN[t]!;
+  s.cd[pad] = X ? opCrossingCooldown(t, s.br[pad]!) : OP_COOLDOWN[t]!;
   s.specials += 1;
   const fx: number[] = [s.tick, pad, t, 0];
   if (t === OP_BOLT) {
@@ -749,10 +880,10 @@ function fireSpecial(deal: OpDeal, s: OpState, pad: number, orbXY: (i: number) =
       if (inRange(dx, dy, reach)) near.push([dx * dx + dy * dy, i]);
     }
     near.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const hits = near.slice(0, OP_CHAIN_HITS[s.br[pad] === 0 ? 1 : 0]);
+    const hits = near.slice(0, (X ? X.chainHits : OP_CHAIN_HITS)[s.br[pad] === 0 ? 1 : 0]);
     for (const [, i] of hits) {
       s.sh[i] = 0;
-      damage(s, i, OP_CHAIN_DMG, true);
+      damage(s, i, X ? (s.br[pad] === 1 ? X.lanceChain : X.chain) : OP_CHAIN_DMG, true);
       const [x, y] = orbXY(i);
       fx.push(x, y);
     }
@@ -760,8 +891,8 @@ function fireSpecial(deal: OpDeal, s: OpState, pad: number, orbXY: (i: number) =
     s.chainHits += hits.length;
   } else if (t === OP_FROST) {
     const glacier = s.br[pad] === 0;
-    const reach = Math.trunc((OP_RANGE[OP_FROST] * OP_FREEZE_REACH[glacier ? 1 : 0]) / 100);
-    const until = s.tick + OP_FREEZE_TICKS[glacier ? 1 : 0];
+    const reach = Math.trunc((OP_RANGE[OP_FROST] * (X ? X.freezeReach : OP_FREEZE_REACH)[glacier ? 1 : 0]) / 100);
+    const until = s.tick + (X ? X.freezeTicks : OP_FREEZE_TICKS)[glacier ? 1 : 0];
     let n = 0;
     for (let i = 0; i < deal.orbs.length; i++) {
       if (s.st[i] !== 1) continue;
@@ -775,7 +906,7 @@ function fireSpecial(deal: OpDeal, s: OpState, pad: number, orbXY: (i: number) =
     s.freezeHeld += n;
   } else {
     const sky = s.br[pad] === 1;
-    const R = OP_BARRAGE_R[s.br[pad] === 0 ? 1 : 0];
+    const R = (X ? X.barrageR : OP_BARRAGE_R)[s.br[pad] === 0 ? 1 : 0];
     const range = OP_RANGE[OP_MORTAR];
     let best = -1;
     let bestN = -1;
@@ -797,7 +928,8 @@ function fireSpecial(deal: OpDeal, s: OpState, pad: number, orbXY: (i: number) =
       let n = 0;
       live.forEach((i, b) => {
         if (inRange(xy[b]![0] - cx, xy[b]![1] - cy, R)) {
-          damage(s, i, OP_BARRAGE_DMG, true);
+          if (!X) damage(s, i, OP_BARRAGE_DMG, true);
+          else damage(s, i, deal.orbs[i]!.ty === OP_FLYER ? Math.trunc((X.barrage * X.skyPct) / 100) : armoured(deal, s, i) ? Math.trunc((X.barrage * X.shellArmourPct) / 100) : X.barrage, true);
           n += 1;
         }
       });
@@ -855,6 +987,7 @@ export function opHeld(deal: Pick<OpDeal, "orbs" | "rules">, s: Pick<OpState, "s
 export function outpostStdParts(state: OpState): StdPart[] | null {
   if (!state || !state.std) return null;
   const deal = opDealOf(state);
+  if (deal.x) return opCrossingParts(deal, state);
   const N = deal.rules.waves;
   const { held, earlyHeld } = opHeld(deal, state);
   const lost = OP_HEARTS - state.hearts;
@@ -870,15 +1003,22 @@ export function outpostStdParts(state: OpState): StdPart[] | null {
 }
 
 export function outpostScore(state: OpState): number {
+  if (state.rev === OUTPOST_REV_CROSSING) return opCrossingScore(outpostStdParts(state) ?? [], Boolean(state.acted));
   return stdScore(outpostStdParts(state) ?? [], Boolean(state.acted));
 }
 
 export const OP_BAND_CURVE = bandCurve([0, 1], [0, OP_WAVES_MAX]);
+/** outpostRev 2's core: the enemies destroyed, on a straight line. */
+export const OP_X_BAND_CURVE = bandCurve([0, 1], [0, OP_X_KILLS_MAX]);
 
 export function outpostBandParts(state: OpState): BandParts {
   const parts = outpostStdParts(state) ?? [];
   const core = parts[0]?.points ?? 0;
   const deal = opDealOf(state);
+  if (deal.x) {
+    const t = opCrossingTally(deal, state);
+    return { units: core, points: core, bonus: stdSum(parts) - core, penalty: 0, finished: state.ended === 1, text: `${t.held} of ${t.total} waves` };
+  }
   const { held } = opHeld(deal, state);
   return { units: held, points: core, bonus: stdSum(parts) - core, penalty: 0, finished: state.ended === 1, text: `${held} of ${deal.rules.waves} waves` };
 }
@@ -896,28 +1036,31 @@ export interface OpCheckpoint {
 
 export function opCheckpoint(s: OpState): OpCheckpoint {
   const flat = [s.tick, s.lv, s.coins, s.hearts, s.wv, s.nextAt, s.early, s.kills, s.leaks, s.ended, ...s.tw, ...s.br, ...s.cd, ...s.rl, ...s.st, ...s.d, ...s.hp, ...s.sh, ...s.frz, ...s.fzx];
+  if (s.rev === OUTPOST_REV_CROSSING) flat.push(2000, s.over ?? 0);
   return { tick: s.tick, coins: s.coins, ended: s.ended, checksum: hashInts(flat) };
 }
 
 const INPUT_RANGES = [inputRange(OP_INPUT, [1, 4], [0, 9], [0, 2])];
 
-const games = new Map<OpLevel, ArcadeGame<OpState, ArcadeInputEvent | null>>();
-/** The game at a level (Normal unless the stored puzzle says otherwise). */
-export function outpostGameFor(level?: unknown): ArcadeGame<OpState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<OpState, ArcadeInputEvent | null>>();
+/** The game at a level (Normal unless the stored puzzle says otherwise) and stamp (1 unless the puzzle's says 2). */
+export function outpostGameFor(level?: unknown, rev?: number | null): ArcadeGame<OpState, ArcadeInputEvent | null> {
   const lv = opLevelOf(level);
-  let g = games.get(lv);
+  const crossing = rev === OUTPOST_REV_CROSSING;
+  const key = crossing ? `2:${lv}` : lv;
+  let g = games.get(key);
   if (!g) {
     g = {
       key: "outpost",
       runTicks: OP_RUN_TICKS,
-      init: (seed) => opInit(seed, lv),
+      init: crossing ? (seed) => initWith(opCrossingDeal(seed, lv), seed, lv) : (seed) => opInit(seed, lv),
       step: opStep,
       isOver: (s) => s.ended !== 0,
       score: outpostScore,
       draw: () => {},
       inputRanges: INPUT_RANGES,
     };
-    games.set(lv, g);
+    games.set(key, g);
   }
   return g;
 }

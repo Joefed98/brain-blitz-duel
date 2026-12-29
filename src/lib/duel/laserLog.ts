@@ -6,7 +6,8 @@
  * log. A solve happens only on a FIRE whose layout lights all six gems without
  * a bomb; a solving layout that was never fired is not a solve.
  *
- * Verbs (cells 0–99; kinds s = "/", b = "\", v = "S|", h = "S-"):
+ * Verbs (cells 0–99; kinds s = "/", b = "\", v = "S|", h = "S-";
+ * laserRev 5: l = "GL", g = "GR", the glass splitter copying to the beam's left or right):
  *   p<cell><kind>   place a piece from the tray        p23s
  *   r<cell>         turn the piece on a cell           r23
  *   m<from>-<to>    move a piece to an empty cell      m23-45
@@ -20,7 +21,7 @@
  * are ignored and counted; nothing after the solving FIRE counts.
  */
 import { decodeActionLog, noteRepair, type ActionLogDiag, type LoggedAction } from "./actionLog";
-import { flipMirror, isSplitter, laserShotsOf, verifyLaser } from "./laser";
+import { flipMirror, isSplitter, laserKindAllowed, laserShotsOf, verifyLaser } from "./laser";
 import {
   LASER_CELLS,
   type LaserPuzzleData,
@@ -28,8 +29,8 @@ import {
   type MirrorPlacement,
 } from "./types";
 
-const KIND_CODE: Record<MirrorKind, string> = { "/": "s", "\\": "b", "S|": "v", "S-": "h" };
-const CODE_KIND: Record<string, MirrorKind> = { s: "/", b: "\\", v: "S|", h: "S-" };
+const KIND_CODE: Record<MirrorKind, string> = { "/": "s", "\\": "b", "S|": "v", "S-": "h", GL: "l", GR: "g" };
+const CODE_KIND: Record<string, MirrorKind> = { s: "/", b: "\\", v: "S|", h: "S-", l: "GL", g: "GR" };
 
 export const laserAction = {
   place: (cell: number, kind: MirrorKind) => `p${cell}${KIND_CODE[kind]}`,
@@ -52,6 +53,7 @@ type LaserBoard = Pick<
   | "mirrors"
   | "splitterPieces"
   | "shots"
+  | "laserRev"
 >;
 
 export interface LaserShot {
@@ -140,7 +142,7 @@ export function replayLaserActions(
     if (verb === "p") {
       const kind = CODE_KIND[rest.slice(-1)];
       const cell = cellOf(rest.slice(0, -1));
-      if (!kind || cell === null) {
+      if (!kind || cell === null || !laserKindAllowed(puzzle, kind)) {
         refuse("unreadable action");
         continue;
       }

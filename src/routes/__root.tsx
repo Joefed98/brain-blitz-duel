@@ -10,7 +10,7 @@ import {
   Scripts,
 } from "@tanstack/react-router";
 import { installGameLookSource } from "@/lib/identity/gameLooks";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -19,6 +19,8 @@ import { noteShareArrival } from "../lib/share/shareRef";
 import { PLAY_CARDS_BOOT } from "../lib/playCards";
 import { installSoundCueBridge, installSoundUnlock } from "../lib/sound";
 import { installPressFeel } from "../lib/pressFeel";
+import { installPageMotion } from "../design/motion";
+import { installTabPreload } from "../lib/nav/tabPreload";
 import { batterySaverOn } from "../lib/battery";
 import { BRAND_INK } from "../components/brand/logoGeometry";
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SPLASHES, APP_TITLE, canonicalUrl, LINK_PREVIEW } from "../lib/brand";
@@ -35,10 +37,9 @@ import { installOfflinePractice } from "../lib/offline/install";
 import { pushPublicKey } from "../config/pushConfig";
 import { OFFLINE_BOOT } from "../lib/offline/online";
 import { APPEARANCE_BOOT, installAppearance } from "../lib/appearance";
-import { FIRST_GAME, decideFirstGame, decideFirstOpen } from "../lib/firstOpen";
-
-/** The first-open onboarding (lib/firstOpen.ts), loaded only on the open that shows it. */
-const FirstOpen = lazy(() => import("../components/app/FirstOpen"));
+import { installContrast } from "../lib/motion";
+import { keepGuestForLink } from "../lib/account/keptGuest";
+import { decideWelcome, holdOpeningForWelcome, welcomeDrawn } from "../lib/firstOpen";
 
 /** The 404 page (wave 1, X2): AppErrorScreen.tsx's NotFoundPage on its own light page frame. */
 function NotFoundComponent() {
@@ -113,7 +114,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         crossOrigin: "anonymous" as const,
       })),
       // No Google Fonts (speed fix F16): Retro's Press Start 2P is self-hosted with the game art's fonts (gameArtFonts.css).
-      // The app's icons (Prompt R; F4): the black logo mark on the ring-gold metal (scripts/brand-icons.ts).
+      // The app's icons: E, the glowing gold bolt on black and navy (scripts/brand-icons.ts).
       ...APP_ICONS.filter((icon) => icon.use === "favicon").map((icon) => ({
         rel: "icon",
         href: icon.href,
@@ -121,7 +122,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         sizes: `${icon.size}x${icon.size}`,
       })),
       { rel: "apple-touch-icon", href: APP_ICONS.find((icon) => icon.use === "apple-touch-icon")!.href, sizes: "180x180" },
-      // The home-screen app's launch screens (F4): the gold bolt on --jz-bg, one per iPhone screen.
+      // The home-screen app's launch screens (F4): the opening's first frame, one per iPhone screen.
       ...APP_SPLASHES.map((splash) => ({ rel: "apple-touch-startup-image", href: splash.href, media: splash.media })),
       { rel: "manifest", href: "/manifest.webmanifest" },
       // The canonical address: this page's path on APP_URL (src/config/appUrl.ts), never a query
@@ -183,6 +184,11 @@ function RootComponent() {
     installAppearance();
   }, []);
 
+  // Increase contrast (lib/motion.ts): the switch in Settings, Appearance, or the phone's own setting.
+  useEffect(() => {
+    installContrast();
+  }, []);
+
   // Every device signs in anonymously so it has a real identity of its own.
   useEffect(() => {
     void ensureSession().catch(() => {
@@ -221,6 +227,12 @@ function RootComponent() {
     [router],
   );
 
+  // Page motion (design/motion): how the next page arrives, from the app's own history.
+  useEffect(() => installPageMotion(router.history), [router]);
+
+  // The other tabs' code, fetched in idle moments and as a finger goes down on a tab (lib/nav/tabPreload.ts).
+  useEffect(() => installTabPreload(router), [router]);
+
   // Offline practice (lib/offline): the service worker, the queued runs' grading and the practice packs.
   useEffect(() => installOfflinePractice(), []);
 
@@ -228,33 +240,40 @@ function RootComponent() {
   // subscription kept fresh and a tap that opened the app recorded.
   useEffect(() => {
     if (!pushPublicKey()) return;
+    let stop: (() => void) | null = null;
+    let gone = false;
     void (async () => {
-      const { syncPushOnOpen } = await import("../lib/push/pushClient");
+      const { listenForNotificationOpen, syncPushOnOpen } = await import("../lib/push/pushClient");
+      if (gone) return;
+      stop = listenForNotificationOpen();
       const { refreshAccount } = await import("../lib/account/accountApi");
       const account = await refreshAccount();
       await syncPushOnOpen(account.kind === "account" ? account.playerNumber : null);
     })().catch(() => {});
+    return () => {
+      gone = true;
+      stop?.();
+    };
   }, []);
 
   // Celebrations' shared overlay (lib/fx/celebrations.ts), only while FX_CELEBRATIONS is on.
   const [celebrate, setCelebrate] = useState(false);
   useEffect(() => setCelebrate(celebrationsOn()), []);
 
-  // The first-open onboarding (lib/firstOpen.ts; off until wave 3): decided on the first render in the
-  // browser, before any page marks the first-time intro seen, then shown after hydration.
-  const firstOpenWanted = useRef<boolean | null>(null);
-  // The first game (P2, 22 Nov 2026; lib/firstOpen.ts decideFirstGame, behind FIRST_GAME_ON_OPEN, off): a new phone's
-  // first open goes straight into Ascend on Easy. Decided first; when it goes, the three screens never show.
-  const firstGameWanted = useRef<boolean | null>(null);
-  if (firstGameWanted.current === null && typeof window !== "undefined")
-    firstGameWanted.current = decideFirstGame(window.location);
-  if (firstOpenWanted.current === null && typeof window !== "undefined")
-    firstOpenWanted.current = firstGameWanted.current ? false : decideFirstOpen(window.location);
-  const [firstOpen, setFirstOpen] = useState(false);
+  // The first-time welcome (lib/firstOpen.ts): decided on the first render in the browser, before any page marks the
+  // device as having seen the app. The opening stays up until the choice is drawn, so Home never shows under it.
+  const welcomeWanted = useRef<boolean | null>(null);
+  if (welcomeWanted.current === null && typeof window !== "undefined") {
+    // An email's sign-in link: the guest on this phone is kept before Supabase reads the link (lib/account/keptGuest.ts).
+    keepGuestForLink(window.location.hash);
+    welcomeWanted.current = decideWelcome(window.location);
+  }
   useEffect(() => {
-    if (firstGameWanted.current)
-      void router.navigate({ to: "/practice", search: { game: FIRST_GAME.type, first: "1" } as never, replace: true });
-    else if (firstOpenWanted.current) setFirstOpen(true);
+    if (!welcomeWanted.current) return;
+    welcomeWanted.current = false;
+    holdOpeningForWelcome();
+    void import("../components/welcome/welcomeScreens").then((m) => m.loadWelcome()).catch(() => undefined);
+    router.navigate({ to: "/practice", search: { first: "1" } as never, replace: true }).catch(welcomeDrawn);
   }, [router]);
 
   return (
@@ -268,21 +287,6 @@ function RootComponent() {
       {/* Safety (10 Nov 2026, docs/moderation.md): a warning, ban or forced rename on open; nothing otherwise. */}
       <SafetyNotices />
       <FriendsPresence />
-      {firstOpen ? (
-        <Suspense fallback={null}>
-          <FirstOpen
-            onDone={() => setFirstOpen(false)}
-            onPlay={() => {
-              // Until the rated match exists (wave 3): the first warm-up game in Practice.
-              void import("../lib/duel/practiceRecent").then(({ warmUpTypes }) => {
-                const first = warmUpTypes([])[0];
-                void router.navigate({ to: "/practice", search: (first ? { game: first } : {}) as never });
-              });
-            }}
-            onFriends={() => void router.navigate({ to: "/" })}
-          />
-        </Suspense>
-      ) : null}
     </QueryClientProvider>
   );
 }

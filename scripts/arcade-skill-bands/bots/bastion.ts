@@ -16,6 +16,8 @@
  * times), leading it from its motion with the level's judgement and aim; on rev 2 there are none.
  */
 import { bastionPlay, FLAWLESS, type BastionStyle } from "../../bastion-oracle";
+import { BASTION_REV_VALLEY, type ValleyState } from "../../../src/lib/arcade/bastionValley";
+import { valleyRun, VALLEY_SKILLS } from "../../bastion-valley-oracle";
 import { BASTION_REV_TANK, BT2_INPUT_AIM, BT2_INPUT_FIRE, BT2_INPUT_RANGES, BT2_INPUT_RELOAD, BT2_INPUT_TAP, BT2_RUN_TICKS } from "../../../src/lib/arcade/bastionTank";
 import { recordInput, type ArcadeInputEvent } from "../../../src/lib/arcade/engine";
 import type { SkillBot } from "../bot";
@@ -65,6 +67,8 @@ export function limitedHuman(human: Human): Human {
 
 export const bot: SkillBot = ({ game, seed, human, rev, fixes }) => {
   const r = rev ?? BASTION_REV_TANK;
+  // bastionRev 8 (River Valley, 22 Dec 2026): its own player, on the game it is given.
+  if (r >= BASTION_REV_VALLEY) return { events: valleyRun(seed, (game.init(seed) as ValleyState).lvl, VALLEY_SKILLS[human.level], () => human.u()).events };
   if (human.level === "perfect") return { events: bastionPlay(seed, undefined, FLAWLESS, r, game).events };
   if (!fixes) return { events: bastionPlay(seed, human, STYLES[human.level], r, game).events };
   return { events: bastionPlay(seed, limitedHuman(human), { ...STYLES[human.level], weakAim: Math.min(STYLES[human.level].weakAim, BASTION_HUMAN_LIMITS.weakAimMax), adaptive: BASTION_HUMAN_LIMITS.adaptiveTicks }, r, game).events };

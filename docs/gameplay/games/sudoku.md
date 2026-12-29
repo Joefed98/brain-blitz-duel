@@ -38,7 +38,9 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Agreed** · **Entry and feedback** — Select a square, then enter a digit from the number pad. Keep fixed starting digits, remaining digit counters, Pencil, Clear, dashed cage outlines, totals and current cage progress. A completed correct cage gets a gold tick. Pencil marks are free and do not count as entries.
+**Agreed** · **Entry and feedback** — Select a square, then enter a digit from the number pad. Keep fixed starting digits, remaining digit counters, Pencil, Clear, solid cage outlines, totals and current cage progress. A completed correct cage greys its total, with no tick. Pencil marks are free and do not count as entries.
+
+**Agreed** · Clashing digits and broken cages show red at once on Easy, Normal and Hard. On Expert they show only for a moment after Check is pressed.
 
 ## Levels
 

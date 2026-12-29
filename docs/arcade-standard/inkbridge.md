@@ -1,5 +1,99 @@
 # Rainbow Bridge on the arcade scoring standard (inkRev 12, 29 Oct 2026; inkRev 13, Nov 2026; inkRev 14, 3 Nov 2026)
 
+## inkRev 20 (six anchor puzzles in 75 seconds, 26 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`inkRev 20`** (`INK_REV_ANCHORS`, `src/lib/arcade/inkAnchors.ts`). The ink, its
+preview, the coin, the anchors, the drawing and undo are inkRev 19's, tick for tick. What changed is the round: ten drops in
+120 s became **six in 75 s**, and each of the six asks the ink for something else, so where to hold it is the whole game.
+
+| Level | The question | What proves it (ink-anchor-check) |
+|---|---|---|
+| 1 | **Spring**: a long free span throws the coin up into a high pot, past a bird | full give where it lands; the pot is above the ink; no rolling line in |
+| 2 | **Roll**: held stiff at an anchor under the coin | no spring at all; the same line without its anchor misses, and so do springing lines |
+| 3 | **Half**: an anchor part of the way along lets the ink give only some of its spring | between a quarter and four fifths of the give; all of it and none of it both miss |
+| 4 | **Both**: one line used twice, sprung off its free side over a bird, then rolled down its held side | two landings on one stroke, the first sprung, the second held; the same line all stiff or all free misses |
+| 5 | **Slip**: an anchor just off the good line, which must stay free of it | the ink springs; the same line moved on to the anchor misses |
+| 6 | **Two**: a second line, held at an anchor, under the first | the coin lands on both; the second alone or unheld misses; no single straight ramp |
+
+- **The steps up:** Easy's pots stand still, it draws nothing in flight and its first level marks the bridge between two
+  anchors. Normal's pot moves on level 5 and level 6 is drawn in flight. Hard and Expert move the pot on level 3, draw levels
+  5 and 6 in flight and spring the coin twice on level 6; Expert's birds sway from level 3.
+- **No drawing twice:** no level's proved drawing pots the coin on another level of its course.
+- **The pot on Easy is 88 px**, not inkRev 19's 110: at 110 almost any line on level 4 found the pot, stiff or springy.
+- **The clock:** `timeLimitMs` 78,000 on the dealt puzzle (75 s and the usual 3 s of slack). Older rounds keep 123,000.
+
+| Part | Max | How |
+|---|---|---|
+| Coins potted (core) | 120 | 20 a level |
+| Ink efficiency | 48 | 8 for each potted level within its ink target, falling in a straight line to 0 at twice the target |
+| Completion speed | 32 | all six potted only: all of it with the level's time left, falling to 0 at the buzzer |
+
+| Trial value (`INK_ANCHOR_LEVELS`) | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Pot width, px | 88 | 64 | 58 | 58 |
+| Ink, % of the target | 250 | 200 | 160 | 135 |
+| Target, % of the proved line's ink | 140 | 125 | 118 | 112 |
+| Seconds left for all the speed points | 30 | 28 | 25 | 22 |
+
+**The proof.** 80 deals a level: 40 courses found by `bun scripts/ink-anchor-courses.ts` (`src/lib/arcade/inkAnchorCourses.data.ts`)
+and each one's mirror. The dealt seed is one of 1 to 80, a deal each. Every deal has a stored run
+(`scripts/fixtures/ink-anchor-witness.json.gz`) drawn at a finger's pace, whose lines still pot when the hand shakes, and the
+server's replay grades it exactly 200. Of some 1,100 plain lines tried on each level of the wrong sort for its question, at
+most 5 pot on Normal and 4 on Hard and Expert (12 on Easy, 24 on its fourth level and 40 on its first, which only teaches the bridge).
+The proved line is also redrawn as twelve different fingers draw it, each at its own speed with a slight bow (`redraws`): at least
+8 of the 12 still pot on Easy, 6 on Normal and 5 on Hard and Expert (`HANDS`), so the right idea is not lost to a px.
+
+The pin `arcadePreB` deals inkRev 19 as before.
+
+## inkRev 19 (flexible ink, Stage 1, 22 Dec 2026)
+
+Rooms, practice, rated play and the Daily dealt **`inkRev 19`** (`INK_REV_FLEX`, `src/lib/arcade/inkFlex.ts`), Stage 1 of
+[docs/gameplay/games/inkbridge.md](../gameplay/games/inkbridge.md), on inkRev 18's sky, pot, coin and drawing:
+
+- **Flexible ink, one rule:** ink is held at both ends of a line and wherever it passes within 14 px of an anchor. What
+  counts is how far along the ink the coin lands from the nearest hold: within 40 px it is stiff and the coin rolls, from
+  there to 110 px it springs more and more, past that all it can. A stroke whose end is within 28 px of another stroke
+  carries on into it, so joining very short strokes makes one long flexible line, not a stiff one.
+- **The preview:** white dashes under the ink show where it will bend and how deep, from the same rule, before RELEASE.
+- **Anchors** stand still, stop nothing by themselves and hold any ink drawn across them.
+- **The courses:** ten levels, the same for everyone. Easy's first level marks the bridge to draw between two anchors.
+  Normal 5–10 have moving pots and 9–10 are live; Hard is live from 8, Expert from 7 with swaying birds. Hard and Expert
+  have levels that need two launches (chained).
+- **Ink par** is the ink of the level's proved line plus the level's margin. A failed drop clears the lines and gives the
+  ink back, and only the ink in the drop that pots the coin counts.
+- **The end:** a coin already falling at the buzzer finishes its drop on the last tick and counts if it lands in the pot.
+  Potting the tenth coin ends the run.
+- **Removed:** bouncing clouds (scenery now), clovers and trick shots.
+- **Left for Stage 2:** rotating paddles, one-way gates and moving platforms.
+
+| Part | Max | How |
+|---|---|---|
+| Coins potted (core) | 120 | 12 a level |
+| Ink efficiency | 50 | 5 for each potted level within its ink par, falling in a straight line to 0 at twice the par |
+| Completion speed | 30 | all ten potted only: all of it with the level's time left, falling to 0 at the buzzer |
+
+| Trial value (`INK_FLEX_LEVELS`) | Easy | Normal | Hard | Expert |
+|---|---|---|---|---|
+| Pot width, px | 110 | 64 | 58 | 58 |
+| Ink, % of the par | 250 | 200 | 160 | 135 |
+| Par, % of the proved line's ink | 140 | 125 | 118 | 112 |
+| Seconds left for all the speed points | 40 | 40 | 35 | 30 |
+
+`INK_FLEX` holds the bounce's own trial values (stiff and full spans, spring, dip, how long the coin stays on the ink). The
+score is rounded once from the exact sum (`stdRoundOnce`).
+
+**The proof.** 120 deals a level: 60 courses found by `bun scripts/ink-flex-courses.ts` (`src/lib/arcade/inkFlexCourses.data.ts`)
+and each one's mirror. Every deal has a stored run (`scripts/fixtures/ink-flex-witness.json.gz`) drawn at a finger's pace
+with HUMAN_LIMITS before each act, whose lines still pot when the hand shakes, and the server's replay grades it exactly
+200. `--check` replays all 480 in about five seconds; ink-flex-check proves the rules.
+
+**Measured** with a player that imagines drawings and draws them with a hand's error
+(`scripts/arcade-skill-bands/inkflex.ts`, 8 deals a level), the median score: weak 165 / 85 / 68 / 51, near-perfect
+200 / 194 / 153 / 118, elite 200 / 200 / 193 / 136 (Easy / Normal / Hard / Expert). A guide for Joe's tuning, not a target.
+
+The pin `inkPreFlex` deals inkRev 18 as before. The intro demo is stopped until one is recorded on 19. Not built: the
+page's side-by-side comparison of players' drawings after play, which needs a new server read of every player's run.
+
 ## Levels (stage 3)
 
 The Strategy overhaul's stage 3 (16 Nov 2026) gives Rainbow Bridge Easy, Hard and Expert on the live stamp, inkRev 15,

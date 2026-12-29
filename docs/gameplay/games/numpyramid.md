@@ -36,7 +36,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 120 seconds. Play four pyramids as two pairs. Drag stones, swap two entries or double-tap to return one. Tap the smaller pyramid to enlarge it.
+**Trial** · 120 seconds. Play four pyramids as two pairs. Drag stones, swap two entries or double-tap to return one. Both pyramids show alike; tap the arrows to enlarge one, and tap the smaller one to swap them. Check is the only button; there is no Undo.
 
 ## Levels
 
@@ -60,6 +60,25 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Agreed** · The levels and scoring describe the version under test. If the fallback is needed, review any measures that depend on the removed mechanic.
 
 **Agreed** · Prove a unique joint answer, with at least one side ambiguous alone from Normal. Check repeated tile values and both phone orientations.
+
+## Next batch: one linked pair (`depthRev` 5)
+
+> **Next batch** · 26 December 2026 · Joe agreed the direction after the roster review (branch `codex/roster-review-dec26`, `docs/design/roster-review-dec26/README.md`); the numbers below are Trial until Joe has played them on his phone. Older rounds keep their own stamp's rules (`scripts/puzzles-a-check.ts`).
+
+**Trial** · One pair of pyramids in place of two, 70 seconds in place of 120. Both stand at full size all round: there is nothing to enlarge.
+
+**Trial** · A shared stone shows in **both** pyramids the moment it is held over either one, before it is let go.
+
+**Trial** · From Normal up there are two links, and each pyramid settles the one the other needs, so the pair can't be done one pyramid at a time.
+
+| Status | Level | Links | Empty bricks besides the links | Spare stones | Full speed by |
+|---|---|---:|---:|---:|---:|
+| **Trial** | Easy | 1 | 8 | 0 | 40 s |
+| **Trial** | Normal | 2 | 12 | 2 | 45 s |
+| **Trial** | Hard | 2 | 14 | 2 | 50 s |
+| **Trial** | Expert | 2, one shared tray | 14 | 3 | 50 s |
+
+The score is `depthRev` 4's: 150, 30 for speed, 20 less 5 a failed Check. Numbers in `src/lib/duel/pyramidPairs.ts`.
 
 ## Mode fit
 

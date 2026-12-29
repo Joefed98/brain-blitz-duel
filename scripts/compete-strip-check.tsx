@@ -7,7 +7,8 @@
  *      on; at most STRIP_MAX; each card's UK time ("8:00 pm", "All day", "Tomorrow", a weekday) and line, across the
  *      clock change; the schedule's count for "All n".
  *   2. With and without tournaments: the hub (with its strip) for an open player once it answers, the public games
- *      while it loads, the calm card for everyone else; the calm card names the three.
+ *      while it loads, the calm card for everyone else; the calm card names those that run (the
+ *      Category Cup only while its switch is on).
  *   3. The wash: a placed player's tier (Top 500 as Lightning), none in placement or without ranked play.
  *   4. The markup: the strip's cards as buttons in a sideways row (live ones tagged), the calm card's words, the
  *      schedule toggle's count and state, the hub drawing the strip in place of its live cards and the schedule only
@@ -24,6 +25,7 @@ import type { TournamentEventView, TournamentHub } from "../src/lib/tournaments/
 import {
   CALM_BODY,
   CALM_TITLE,
+  calmBody,
   STRIP_MAX,
   dayWord,
   scheduleCount,
@@ -140,7 +142,11 @@ const ARENA_DONE = view("arena:2026-10-26:1300", { status: "finished" });
   check(tournamentsSection(true, false) === "public", "tournaments open, the hub loading: the public games alone");
   check(tournamentsSection(false, false) === "calm" && tournamentsSection(false, true) === "calm", "tournaments not open: the calm card");
   check(CALM_TITLE === "Tournaments open soon", `the calm card's title (${CALM_TITLE})`);
-  check(/The Arena/.test(CALM_BODY) && /Score Attack/.test(CALM_BODY) && /Category Cup/.test(CALM_BODY) && /public game/.test(CALM_BODY), "the calm card names the three and the public games");
+  check(/The Arena/.test(CALM_BODY) && /Score Attack/.test(CALM_BODY) && /public game/.test(CALM_BODY), "the calm card names the Arena, Score Attack and the public games");
+  // Joe, 25 Dec 2026: the Category Cup is named while its switch is on and absent while it is off.
+  check(/Category Cup/.test(CALM_BODY) === Boolean(TOURNAMENT_KINDS_ON.category_cup), `the calm card names the Category Cup only while its switch is on (on: ${TOURNAMENT_KINDS_ON.category_cup})`);
+  check(/Category Cup/.test(calmBody(true)) && !/Category Cup/.test(calmBody(false)), "switched on, the calm card names the Category Cup; switched off, it does not");
+  check([true, false].every((on) => /The Arena/.test(calmBody(on)) && /Score Attack/.test(calmBody(on)) && /public game/.test(calmBody(on))), "the Arena, Score Attack and the public games are named either way");
 }
 
 /* ------------------------------------------------------------------ 3. the wash */
@@ -157,7 +163,7 @@ const ARENA_DONE = view("arena:2026-10-26:1300", { status: "finished" });
 {
   const h = hub([ARENA_LIVE, SCORE_ATTACK], [ARENA_LIVE, SCORE_ATTACK, ARENA_EVENING, ARENA_TOMORROW, ARENA_CALLED_OFF]);
   const strip = renderToStaticMarkup(<TournamentsStrip hub={h} onOpen={() => undefined} />);
-  check(/data-scroll-x/.test(strip) && (strip.match(/<button/g) ?? []).length === 4, "the strip: one sideways row of four card buttons");
+  check(!/data-scroll-x/.test(strip) && (strip.match(/<button/g) ?? []).length === 3, "the strip: the next three as row buttons, none off the side (the rest are in the schedule)");
   check((strip.match(/data-live=""/g) ?? []).length === 2, "both live events tagged live");
   check(!/…|\.\.\./.test(strip), "no ellipsis in the strip's words");
   check(renderToStaticMarkup(<TournamentsStrip hub={hub([], [ARENA_CALLED_OFF])} onOpen={() => undefined} />) === "", "nothing to show: no strip at all");

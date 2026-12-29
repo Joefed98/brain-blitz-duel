@@ -6,6 +6,7 @@
  * Plain words only: no "core", "features", "full at N", "units" or "in thousandths" (score-text-check proves it).
  * Shared and pure.
  */
+import type { Level } from "../levels/levels";
 import { STANDARD_FINISH, STANDARD_UNFINISHED_CAP } from "./standard/shape";
 
 export interface ScoreLine {
@@ -44,9 +45,28 @@ export function scoreList(lines: readonly ScoreLine[], opts: { penalties?: reado
   return out.join(" ");
 }
 
-/** A speed line in plain words: "Speed: finish within 45 s for all of it, falling to 0 at the buzzer, up to 40." */
-export function speedLine(max: number, fullByS: number, what = "finish"): ScoreLine {
-  return { label: "Speed", how: `${what} within ${fullByS} s for all of it, falling to 0 at the buzzer`, max };
+/** The second that earns the whole speed bonus: one for every level, or the game's own level table. */
+export type FullBy = number | Readonly<Record<Level, { fullByS: number }>>;
+
+/** "50 s", or Normal's time with the levels that differ: "50 s (55 s on Easy, 45 s on Hard)". */
+export function fullByText(by: FullBy): string {
+  if (typeof by === "number") return `${by} s`;
+  const others = new Map<number, string[]>();
+  for (const [level, name] of [["easy", "Easy"], ["hard", "Hard"], ["expert", "Expert"]] as const) {
+    const s = by[level].fullByS;
+    if (s !== by.normal.fullByS) others.set(s, [...(others.get(s) ?? []), name]);
+  }
+  const listed = [...others].map(([s, names]) => `${s} s on ${names.join(" and ")}`);
+  return `${by.normal.fullByS} s${listed.length ? ` (${listed.join(", ")})` : ""}`;
+}
+
+/**
+ * A speed line in plain words: "Speed: finish within 45 s for all of it, falling to 0 at the buzzer, up to 40."
+ * `levels` names the other levels' times in the caller's own words, after "for all of it": "60 s on Easy, 75 s on Expert".
+ */
+export function speedLine(max: number, fullByS: FullBy, what = "finish", levels?: string): ScoreLine {
+  const by = levels && typeof fullByS !== "number" ? fullByS.normal.fullByS : fullByS;
+  return { label: "Speed", how: `${what} within ${fullByText(by)} for all of it${levels ? ` (${levels})` : ""}, falling to 0 at the buzzer`, max };
 }
 
 /**
@@ -57,7 +77,7 @@ export function puzzleScoreList(o: {
   /** What a finish is, e.g. "solve the whole grid". */
   finish: string;
   finishLabel?: string;
-  speed?: { max: number; fullByS: number; what?: string | undefined; note?: string | undefined };
+  speed?: { max: number; fullByS: number; what?: string | undefined; note?: string | undefined; levels?: string | undefined };
   bonuses?: readonly ScoreLine[];
   /** What counts when unfinished, e.g. "the share of cells right, more for filling them early". */
   unfinished: string;
@@ -66,7 +86,7 @@ export function puzzleScoreList(o: {
 }): string {
   const lines: ScoreLine[] = [{ label: o.finishLabel ?? "Finish", how: o.finish, fixed: STANDARD_FINISH }];
   if (o.speed && o.speed.max > 0) {
-    const sp = speedLine(o.speed.max, o.speed.fullByS, o.speed.what);
+    const sp = speedLine(o.speed.max, o.speed.fullByS, o.speed.what, o.speed.levels);
     lines.push(o.speed.note ? { ...sp, how: `${sp.how} (${o.speed.note})` } : sp);
   }
   lines.push(...(o.bonuses ?? []));

@@ -21,7 +21,7 @@ export interface TimelapseSpec {
   /** The answer holding the first k moves. */
   prefix: (tokens: string[], k: number) => string;
   /** How many moves k tokens make (Labyrinth: a path of k cells is k − 1 steps). */
-  moves: (k: number) => number;
+  moves: (k: number, tokens?: readonly string[]) => number;
   /** The minimum (or par) shown against the counter, when the puzzle stores one. */
   min: (puzzle: PuzzleData) => number | null;
   /** Word for the counter. */
@@ -85,7 +85,8 @@ export const TIMELAPSE: Record<string, TimelapseSpec> = {
     sep: ",",
     tokens: comma,
     prefix: joinComma,
-    moves: same,
+    // Locking a row ("L2") is not a move.
+    moves: (k, tokens) => k - (tokens ?? []).slice(0, k).filter((t) => t.startsWith("L")).length,
     min: (p) => num(p, "par"),
     unit: "move",
     minLabel: "par",
@@ -166,9 +167,10 @@ export const TIMELAPSE: Record<string, TimelapseSpec> = {
   // Lookout and Roundabout (23 Oct 2026): their stored lists are the words found, in order, and their
   // reveal boards draw the words found so far from a part of the list (found-so-far highlights, the
   // crossword filling in).
+  // Lookout wordSearchRev 8 writes its message Checks after "|": never a found word.
   wordsearch: {
     sep: ",",
-    tokens: comma,
+    tokens: (a) => comma(a.split("|")[0]!),
     prefix: joinComma,
     moves: same,
     min: () => null,
@@ -271,7 +273,7 @@ export function planTimelapse(
     spec,
     tokens,
     frames,
-    total: spec.moves(tokens.length),
+    total: spec.moves(tokens.length, tokens),
     min: spec.min(puzzle),
     frameMs,
     atMs,

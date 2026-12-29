@@ -23,13 +23,29 @@ import { Icon, SectionHeader } from "@/design/components";
  * Play or Continue pill (tap to play).
  */
 function rowState(kind: DailyKind, state: DailyState, streak: number): { sub: string; action: string; done: number | null } {
-  const size = kind === "puzzle" ? `${DAILY_ROUNDS[kind]} rounds` : `${DAILY_ROUNDS[kind]} games`;
+  const size = `${DAILY_ROUNDS[kind]} rounds`;
   if (state.state === "play") return { sub: size, action: "Play", done: null };
   if (state.state === "continue") return { sub: `${size}, started`, action: "Continue", done: null };
   return { sub: streak >= 2 ? `Done, ${streak}-day streak` : "Done", action: "Done", done: state.total };
 }
 
 const DAILY_ICON = { puzzle: DailyPuzzleTile, arcade: DailyArcadeTile } as const;
+
+/** How long a read still on its way serves another screen that asks for the same thing. */
+const SHARED_READ_MS = 10_000;
+let onItsWay: { at: number; read: Promise<DailyStatus> } | null = null;
+
+/** Home, Compete, Rooms and the side panel each ask as they open: one read answers all that ask while it is on its way. */
+export function sharedDailyStatus(ask: () => Promise<DailyStatus> = dailyStatus, now: number = Date.now()): Promise<DailyStatus> {
+  if (onItsWay && now - onItsWay.at < SHARED_READ_MS) return onItsWay.read;
+  const mine = { at: now, read: ask() };
+  onItsWay = mine;
+  const done = () => {
+    if (onItsWay === mine) onItsWay = null;
+  };
+  mine.read.then(done, done);
+  return mine.read;
+}
 
 /**
  * Today's dailies for this device, fetched after mount: `status` once the server answers (null on a
@@ -40,7 +56,7 @@ export function useDailyStatus(): { status: DailyStatus | null; settled: boolean
   const [state, setState] = useState<{ status: DailyStatus | null; settled: boolean }>({ status: null, settled: false });
   useEffect(() => {
     let live = true;
-    void dailyStatus().then(
+    void sharedDailyStatus().then(
       (next) => {
         writePlayCards({ daily: next });
         if (live) setState({ status: next, settled: true });
@@ -72,7 +88,7 @@ export function shownDailyStatus(
 }
 
 /**
- * The Play tab's "Daily challenge" card (21 Oct 2026): today's Daily Puzzle and Daily Arcade, each
+ * The Play tab's Daily card (21 Oct 2026): today's Daily Puzzle and Daily Arcade, each
  * with Play, Continue, or Done and the device's score (Challenge a friend joins its panel, app-pages.css). Hidden until the status call says the
  * dailies are available (before the async-room migration is applied it never shows).
  */
@@ -88,7 +104,7 @@ export function DailyCard({
 }) {
   if (!status?.available) return null;
   return (
-    <section aria-label="Daily challenge" data-daily-card className="jz-page-section">
+    <section aria-label="The Daily" data-daily-card className="jz-page-section">
       <SectionHeader
         title="Today"
         right={

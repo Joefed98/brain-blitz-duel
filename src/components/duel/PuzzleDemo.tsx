@@ -219,7 +219,8 @@ function PuzzleDemoPlayer({
         target.dispatchEvent(new PointerEvent(name, init));
         if (ev.kind === "up") {
           const clickTarget = inside ?? target;
-          if (ev.tap !== false) clickTarget.dispatchEvent(new MouseEvent("click", init));
+          // A finger's click carries detail 1; without it a game reads the tap as a key press (Pipeline's left half).
+          if (ev.tap !== false) clickTarget.dispatchEvent(new MouseEvent("click", { ...init, detail: 1 }));
           captured = null;
         }
       } finally {

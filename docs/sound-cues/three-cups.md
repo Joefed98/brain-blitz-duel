@@ -1,5 +1,7 @@
 # Sound cues: Three Cups (Dec 2026)
 
+> Joe's picks of 26 Dec 2026 are in (scripts/sound-wiring-dec27/); a slot in the table with `url: null` in the manifest is still silent.
+
 Three Cups' moments (the second half of draft #706). Each slot is in `src/lib/fx/manifest.ts` with no file yet
 (`url: null`), so each is silent until Joe's recording lands: the stage (`src/puzzles/cups.tsx`) plays the slot itself,
 with no library stand-in. Presentation only: none of them reads or changes an answer, a clock or a score.

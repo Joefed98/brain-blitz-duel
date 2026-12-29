@@ -26,6 +26,7 @@ import {
   type InputRange,
 } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, type StdPart, type StdSpec } from "./arcadeStandard";
+import { rallyAttackFor, rallyAttackParts, rallyAttackSums, RALLY_REV_ATTACK, type RallyAttack } from "./rallyAttack";
 import { ocExtraOf, withOvercharge, type OcWindow } from "./overcharge";
 import { bandStrictGame, bandStrict, bandRetarget, bandTargetGame, bandCurveOf, bandCurve, bandInit, bandPoints, bandScoreOf, bandStep, bandTotal, type BandFields, type BandParts } from "./scoreBands";
 
@@ -147,6 +148,10 @@ export interface RallyBall {
    * while it may score a gold target (never on the run's first return). Absent on every earlier round.
    */
   ret?: number;
+  /** rallyRev 17 only (a gold ball): which of the level's gold balls it is, 1 while its chance is lit, 1 while its finishing return is on its way. */
+  id?: number;
+  lit?: number;
+  fin?: number;
 }
 
 /** A gold ball's scheduled entry, fixed at init from the seed. */
@@ -240,6 +245,8 @@ export interface RallyState extends BandFields {
   placeX?: number;
   /** rallyRev 16 at a level: the level its lines are read from (absent at Normal). */
   v16?: Level;
+  /** rallyRev 17 only (setups and finishes, 22 Dec 2026): the attack's own state (rallyAttack.ts). */
+  atk?: RallyAttack;
 }
 
 /** rallyRev 10: one gold bonus target, fixed at init from the seed: when it appears and where (centre, whole px). */
@@ -302,7 +309,7 @@ function isOver(state: RallyState): boolean {
 }
 
 export function rallySurvived(state: RallyState): boolean {
-  return !state.dead && state.tick >= RALLY_RUN_TICKS;
+  return !state.dead && (state.tick >= RALLY_RUN_TICKS || Boolean(state.atk?.doneAt));
 }
 
 /** A bounce nudge from the seeded generator, so both sides agree exactly. */
@@ -557,6 +564,8 @@ export function rallyCheckpoint(state: RallyState): RallyCheckpoint {
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
   // rallyRev 16 (placement scoring): its counters last, so every rallyRev 15 checksum is unchanged.
   if (state.place) values.push(state.place, state.ret ?? 0, state.corners ?? 0, state.plain ?? 0, state.placePts ?? 0, state.streak ?? 0, state.bestStreak ?? 0, state.targetHits ?? 0);
+  // rallyRev 17 (setups and finishes): its counters, streams and gold balls last, so every rallyRev 16 checksum is unchanged.
+  if (state.atk) values.push(...rallyAttackSums(state));
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -675,6 +684,8 @@ export function rallyGameFor(rev?: number | null, level?: Level | null): ArcadeG
   // D5's ladder (23 Nov 2026): rallyRev 14 at a level (retroLevels.ts RALLY_LEVELS_V14: lives, paddle, cap, bumpers, lines).
   // rallyRev 15 (Overcharge, stage 12 O2): rallyRev 14 at the level, with one seeded window of double gold-ball hits.
   // rallyRev 16 (the Retro redesign, 18 Dec 2026): rallyRev 15's court at the level, placement scoring and the bigger ball.
+  // rallyRev 17 (22 Dec 2026): setups and finishes with gold while blue stays alive (rallyAttack.ts).
+  if (rev === RALLY_REV_ATTACK) return rallyAttackFor(rallyPlaceFor(null), level ?? "normal");
   if (rev === RALLY_REV_PLACE) return rallyPlaceFor(level);
   if (rev === RALLY_REV_OVERCHARGE) return rallyOverchargeFor(level);
   if (rev === RALLY_REV_LADDER) return withRetroLevel(rallyLadderGame, level && level !== "normal" ? RALLY_LEVELS_V14[level] : null, (s, lv) => ({ ...s, lives: lv.lives }));
@@ -822,13 +833,13 @@ export const rallyTallGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = {
 
 /** The court height (px) a stored round's rallyRev plays on. */
 export function rallyWorldHFor(rev?: number | null): number {
-  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE) return RALLY_V10_H;
+  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE || rev === RALLY_REV_ATTACK) return RALLY_V10_H;
   return rev === RALLY_REV_TALL || rev === RALLY_REV_TARGET || rev === RALLY_REV_STRICT ? RALLY_TALL_H : RALLY_WORLD_H;
 }
 
 /** The court width (px) a stored round's rallyRev plays on. */
 export function rallyWorldWFor(rev?: number | null): number {
-  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE ? RALLY_V10_W : RALLY_WORLD_W;
+  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE || rev === RALLY_REV_ATTACK ? RALLY_V10_W : RALLY_WORLD_W;
 }
 
 /* ================= Scoring targets (rallyRev 7, 18 Oct 2026) ================= */
@@ -1500,6 +1511,8 @@ export const RALLY_STD_SPEC: StdSpec = {
 
 /** rallyRev 12's parts (null on any other revision). */
 export function rallyStdParts(state: RallyState): StdPart[] | null {
+  // rallyRev 17: finishes, gold returns, setups and blue returns.
+  if (state.atk) return rallyAttackParts(state);
   // rallyRev 16 (the Retro redesign): placement points and the best streak.
   if (state.place) return rallyV16Parts(state);
   // rallyRev 14 (D5's ladder): rallyRev 13's parts on the level's (or Normal's) full lines.

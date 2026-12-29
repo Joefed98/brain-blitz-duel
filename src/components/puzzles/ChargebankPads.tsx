@@ -5,8 +5,10 @@
  * pointer at a time). Drawn by the canvas underneath (chargebank.renderer.ts): these are clear, placed in world
  * percentages exactly over the drawn rectangles. A press acts on the way down. Keys are the stage's own (unchanged).
  */
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { CB_TOUCH_ZONES, CB_WORLD_H, CB_WORLD_W, type CbRect } from "@/lib/arcade/chargebank.renderer";
+
+import { cbLook2Zones } from "@/lib/arcade/chargebankLook2.renderer";
 
 export type ChargebankPress = "charge" | "bank";
 
@@ -26,11 +28,33 @@ const place = (r: CbRect): CSSProperties => ({
   borderRadius: 18,
 });
 
-/** The overlay: `onPress` is called once per pointerdown on a zone (never while `locked`). */
-export function ChargebankPads({ onPress, locked }: { onPress: (press: ChargebankPress) => void; locked: boolean }) {
+/**
+ * The overlay: `onPress` is called once per pointerdown on a zone (never while `locked`). With `look2` (bankRev 2's rounds)
+ * the zones stand over the December 2026 look's controls, placed for the box's own shape by the function that draws them.
+ */
+export function ChargebankPads({ onPress, locked, look2 = false }: { onPress: (press: ChargebankPress) => void; locked: boolean; look2?: boolean }) {
+  const host = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState({ w: CB_WORLD_W, h: CB_WORLD_H });
+  useLayoutEffect(() => {
+    const node = host.current;
+    if (!node || !look2) return;
+    const read = () => {
+      const w = node.clientWidth;
+      const h = node.clientHeight;
+      if (w > 0 && h > 0) setBox((was) => (was.w === w && was.h === h ? was : { w, h }));
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [look2]);
+  const zones = look2
+    ? cbLook2Zones(box.w, box.h).map((z) => ({ ...z, rect: { x: z.rect.x * CB_WORLD_W, y: z.rect.y * CB_WORLD_H, w: z.rect.w * CB_WORLD_W, h: z.rect.h * CB_WORLD_H } }))
+    : CB_TOUCH_ZONES;
   return (
-    <div data-chargebank-pads="" className="pointer-events-none absolute inset-0">
-      {CB_TOUCH_ZONES.map((zone, i) =>
+    <div ref={host} data-chargebank-pads="" className="pointer-events-none absolute inset-0">
+      {zones.map((zone, i) =>
         zone.label ? (
           <button
             key={i}

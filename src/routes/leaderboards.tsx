@@ -48,7 +48,7 @@ function LeaderboardsScreen() {
   const account = useAccount();
   const back = () => backOrHome(router as never, "/profile");
   return (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results>
       {account.kind === "unknown" ? (
         <SkeletonPage label="Loading the leaderboards" rows={6} />
       ) : (

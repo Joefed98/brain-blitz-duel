@@ -16,6 +16,7 @@
  * frame of the shot in play), so nothing is simulated again here. The power bar (drawPoolPowerBarV6) is the footer's.
  */
 import { reducedMotion } from "./art.renderer";
+import { noteHud } from "./hudPlacement";
 import { POOL_FX_FOUL_TICKS } from "./poolFx";
 import {
   POOL_AIM,
@@ -23,7 +24,6 @@ import {
   POOL_BLACK,
   POOL_CUE,
   POOL_H,
-  POOL_LEVEL_BLACK_AT,
   POOL_POCKETS,
   POOL_ROLL,
   POOL_SET_SPOTS,
@@ -36,8 +36,15 @@ import {
   poolShownId,
   type PoolBall,
   type PoolState,
+  POOL_REV_AGREED,
+  POOL_REV_CUE,
+  poolNeedFor,
 } from "./pool";
 import { drawPool, drawPoolBallShadowed, drawPoolCueStick, type PoolAim } from "./pool.renderer";
+import { PoolCamera } from "./poolCue";
+import { POOL_TURNS } from "./poolTurn";
+import { notePoolEnd, POOL_FINISH_MS, poolEndReset, poolEndView } from "./poolEnd";
+import { drawPoolEnd, drawPoolTrail, poolTrails } from "./poolEnd.renderer";
 import type { GameLook } from "./skins/look";
 
 const FONT = (size: number, weight = 800) => `${weight} ${size}px Archivo, system-ui, sans-serif`;
@@ -71,6 +78,11 @@ export const POOL_PRESENT: {
   aim: PoolAim | null;
   /** The stage's: the aim for a state (and the stage notes the state it saw), for the 3D view, which draws without it. */
   aimFor: ((s: PoolState) => PoolAim | null) | null;
+  /** poolRev 9 (poolCue.ts): the camera between the white and the table's plan; the way it faces (radians, the aim's own). */
+  cam: PoolCamera;
+  facing: ((nowMs: number) => number | null) | null;
+  /** poolRev 9: the stage's own paint, once a drawn frame (the corner map, the tray and the gauge). */
+  painted: ((s: PoolState, nowMs: number) => void) | null;
   seed: number;
   lastTick: number;
   shot: number;
@@ -78,7 +90,7 @@ export const POOL_PRESENT: {
   start: TrackFrame | null;
   track: TrackFrame[];
   endAt: number;
-} = { three: false, toView: null, toSim: null, aim: null, aimFor: null, seed: -1, lastTick: -1, shot: -1, still: null, start: null, track: [], endAt: 0 };
+} = { three: false, toView: null, toSim: null, aim: null, aimFor: null, cam: new PoolCamera(), facing: null, painted: null, seed: -1, lastTick: -1, shot: -1, still: null, start: null, track: [], endAt: 0 };
 
 const frameOf = (s: PoolState): TrackFrame => ({ tick: s.tick, balls: s.balls.map((b) => ({ id: b.id, x: b.x, y: b.y, down: b.down, ...(b.downAt !== undefined ? { downAt: b.downAt } : {}) })) });
 
@@ -93,6 +105,9 @@ export function poolV6Reset(): void {
   p.track = [];
   p.endAt = 0;
   p.aim = null;
+  p.cam.reset();
+  poolEndReset();
+  POOL_TURNS.reset();
 }
 
 /** Notes a drawn frame (both views call it once a frame, before drawing): the shot's track and the finish's start. */
@@ -116,6 +131,7 @@ export function notePoolFrame(s: PoolState, nowMs: number): void {
     p.lastTick = s.tick;
   }
   if (s.over && !p.endAt) p.endAt = nowMs;
+  notePoolEnd(s, nowMs);
 }
 
 /* ============================== The replay ============================== */
@@ -213,6 +229,8 @@ function replayPlan(s: PoolState): ReplayPlan | null {
 
 /** How long the stage holds a finished poolRev 6 run on screen (the win's replay, or the loss) before it submits. */
 export function poolV6HoldMs(s: PoolState): number {
+  // poolRev 9 ends on the play view (poolEnd.ts); its registered finish holds the stage itself.
+  if (s.rev >= POOL_REV_CUE) return s.black === 1 ? POOL_FINISH_MS.win : POOL_FINISH_MS.loss.clock;
   if (s.black === 1) {
     const plan = replayPlan(s);
     if (reducedMotion() || !plan) return 3400;
@@ -244,7 +262,7 @@ const nearestPocket = (x: number, y: number) => {
 
 /** The win's replay at a time after the run's end (display only), or null (no replay: a loss, reduced motion, no record). */
 export function poolReplay(s: PoolState, nowMs: number): PoolReplay | null {
-  if (!s.over || s.black !== 1 || reducedMotion()) return null;
+  if (!s.over || s.black !== 1 || s.rev >= POOL_REV_CUE || reducedMotion()) return null;
   const p = POOL_PRESENT;
   const plan = replayPlan(s);
   if (!plan || !p.start || !p.endAt) return null;
@@ -339,7 +357,7 @@ export function poolReplay(s: PoolState, nowMs: number): PoolReplay | null {
 
 /** The loss's dimming (0 → 1 over its first 1.1 s), or 0. */
 export function poolLossDim(s: PoolState, nowMs: number): number {
-  if (!s.over || s.black === 1) return 0;
+  if (!s.over || s.black === 1 || s.rev >= POOL_REV_CUE) return 0;
   if (reducedMotion()) return 1;
   return clamp01((nowMs - POOL_PRESENT.endAt - 300) / 1100);
 }
@@ -353,9 +371,9 @@ export function poolLeftToPot(s: PoolState, id: number): boolean {
 /* ============================== The HUD ============================== */
 
 /** A pill's width (as pill draws it). */
-function pillW(ctx: CanvasRenderingContext2D, text: string, small: string | undefined, size = 14): number {
+function pillW(ctx: CanvasRenderingContext2D, text: string, small: string | undefined, size = 14, smallSize = 11): number {
   ctx.save();
-  ctx.font = FONT(11, 800);
+  ctx.font = FONT(smallSize, 800);
   const sw = small ? ctx.measureText(small).width + 1.2 * small.length + 6 : 0;
   ctx.font = FONT(size, 900);
   const tw = ctx.measureText(text).width;
@@ -363,13 +381,16 @@ function pillW(ctx: CanvasRenderingContext2D, text: string, small: string | unde
   return Math.ceil(sw + tw + 24);
 }
 
+/** The foul chip's small word, world px: 10 px on a 375 x 667 phone, where the table is drawn at 0.74 of its size. */
+const CHIP_SMALL = 14;
+
 /**
  * Where a centred chip under the top row goes: its place (y 44, over the far rail as the mockup has it) unless a ball
  * on the table would sit under it there; then the first band lower down the table that no ball touches (Joe, Dec 2026:
  * a ball never sits under a HUD chip). Display only.
  */
 function chipY(ctx: CanvasRenderingContext2D, s: PoolState, text: string, small: string | undefined, h = 28): number {
-  return clearBand(s, pillW(ctx, text, small), h, 44, 12, POOL_H - 120);
+  return clearBand(s, pillW(ctx, text, small, 14, CHIP_SMALL), h, 44, 12, POOL_H - 120);
 }
 
 /** The first y from `from` (stepping by `step` towards `to`) where a centred box w × h covers no ball on the table. */
@@ -389,12 +410,13 @@ function clearBand(s: PoolState, w: number, h: number, from: number, step: numbe
   return from;
 }
 
-function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, opts: { small?: string; tone?: "dark" | "bad" | "gold"; align?: "left" | "center" | "right"; alpha?: number; size?: number; h?: number } = {}): { x: number; y: number; w: number; h: number } {
+function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, opts: { small?: string; tone?: "dark" | "bad" | "gold"; align?: "left" | "center" | "right"; alpha?: number; size?: number; smallSize?: number; h?: number } = {}): { x: number; y: number; w: number; h: number } {
   const tone = opts.tone ?? "dark";
   const size = opts.size ?? 14;
+  const smallSize = opts.smallSize ?? 11;
   ctx.save();
   ctx.globalAlpha = opts.alpha ?? 1;
-  ctx.font = FONT(11, 800);
+  ctx.font = FONT(smallSize, 800);
   const sw = opts.small ? ctx.measureText(opts.small).width + 1.2 * opts.small.length + 6 : 0;
   ctx.font = FONT(size, 900);
   const tw = ctx.measureText(text).width;
@@ -411,7 +433,7 @@ function pill(ctx: CanvasRenderingContext2D, x: number, y: number, text: string,
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   if (opts.small) {
-    ctx.font = FONT(11, 800);
+    ctx.font = FONT(smallSize, 800);
     ctx.fillStyle = tone === "bad" ? "rgba(255,255,255,0.8)" : HUD_INK_2;
     let cx = left + 12;
     for (const ch of opts.small) {
@@ -495,7 +517,7 @@ export function poolFoulWords(s: PoolState): { small: string; text: string } | n
   const sAge = s.scratches > 0 ? s.tick - s.scratchTick : Infinity;
   if (fAge < POOL_FX_FOUL_TICKS + 48 && fAge >= 0) {
     const pts = poolFoulPts(s);
-    const blackAt = POOL_LEVEL_BLACK_AT[s.level ?? "normal"];
+    const blackAt = POOL_SPOTS - poolNeedFor(s.rev, s.level);
     const kind =
       s.firstHit < 0
         ? "NO BALL HIT"
@@ -514,14 +536,22 @@ export function poolFoulWords(s: PoolState): { small: string; text: string } | n
 
 /** The signed HUD over the world (world px of the table, POOL_W × POOL_H), both views. */
 export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs: number, replay: PoolReplay | null = poolReplay(s, nowMs)): void {
-  drawSetChip(ctx, s);
-  const shot = s.over ? s.shots : s.phase === POOL_AIM ? s.shots + 1 : s.shots;
-  pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
+  // poolRev 9: your set and what is down are in the tray under the table, and nothing sits over the play.
+  if (s.rev < POOL_REV_CUE) {
+    drawSetChip(ctx, s);
+    const shot = s.over ? s.shots : s.phase === POOL_AIM ? s.shots + 1 : s.shots;
+    pill(ctx, POOL_W - 10, 8, String(shot), { small: "SHOT", align: "right", size: 15 });
+  }
+  // The computer's side board (hudPlacement.ts's value channel): the tray's count and the fouls, in numbers.
+  noteHud({ label: "Potted", value: String(s.spotsDown), desk: true });
+  noteHud({ label: "Fouls", value: String(s.fouls), desk: true });
   const still = reducedMotion();
   if (!s.over) {
     // The foul chip under the top row.
     const fw = poolFoulWords(s);
-    if (fw) pill(ctx, POOL_W / 2, chipY(ctx, s, fw.text, fw.small), fw.text, { small: fw.small, tone: "bad", align: "center" });
+    if (fw) pill(ctx, POOL_W / 2, chipY(ctx, s, fw.text, fw.small), fw.text, { small: fw.small, smallSize: CHIP_SMALL, tone: "bad", align: "center" });
+    // poolRev 9: the ball dropping says the rest; no other word floats over the table.
+    if (s.rev >= POOL_REV_CUE) return;
     // POT! (n IN A ROW!) by the pocket the last ball went into; POSITION! by the cue ball.
     const potAge = s.tick - s.potTick;
     if (s.pots > 0 && potAge >= 0 && potAge < 60) {
@@ -531,7 +561,7 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
         const q = nearestPocket(lastDown.x, lastDown.y);
         const v = viewOf(q.x, q.y);
         const a = still ? 1 : clamp01(potAge / 6) * (1 - clamp01((potAge - 44) / 16));
-        juice(ctx, s.streak >= 2 ? `${s.streak} IN A ROW!` : "POT!", v.x, v.y + (q.y < POOL_H / 2 ? 46 : -40), a);
+        juice(ctx, s.streak >= 2 && s.rev < POOL_REV_AGREED ? `${s.streak} IN A ROW!` : "POT!", v.x, v.y + (q.y < POOL_H / 2 ? 46 : -40), a);
       }
     }
     const posAge = (s.positions ?? 0) > 0 ? s.tick - (s.posTick ?? 0) : -1;
@@ -545,6 +575,8 @@ export function drawPoolHudV6(ctx: CanvasRenderingContext2D, s: PoolState, nowMs
     }
     return;
   }
+  // poolRev 9 ends with no words over the table (the box says them).
+  if (s.rev >= POOL_REV_CUE) return;
   // The finishes.
   const t = nowMs - POOL_PRESENT.endAt;
   const fade = (a: number, b: number) => (still ? 1 : clamp01((t - a) / (b - a)));
@@ -634,6 +666,16 @@ function dots(ctx: CanvasRenderingContext2D, pts: readonly { x: number; y: numbe
  */
 export function drawPoolV6(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, nowMs: number, look: GameLook, turned = false): void {
   notePoolFrame(s, nowMs);
+  if (s.rev >= POOL_REV_CUE) {
+    const v = poolEndView(s, nowMs);
+    drawPool(ctx, v.s, aim, turned, look, undefined, (c) => {
+      for (const t of v.still ? [] : poolTrails(s, POOL_PRESENT.track, v.ended)) drawPoolTrail(c, t, poolBallRFor(s.rev) * 0.9);
+    });
+    drawPoolEnd(ctx, v);
+    if (!turned) drawPoolHudV6(ctx, s, nowMs, null);
+    POOL_PRESENT.painted?.(s, nowMs);
+    return;
+  }
   const replay = poolReplay(s, nowMs);
   if (replay) {
     const shown = poolReplayState(s, replay);
@@ -655,6 +697,7 @@ export function drawPoolV6(ctx: CanvasRenderingContext2D, s: PoolState, aim: Poo
     }
   }
   if (!turned) drawPoolHudV6(ctx, s, nowMs, replay);
+  POOL_PRESENT.painted?.(s, nowMs);
 }
 
 /* ============================== The power bar ============================== */

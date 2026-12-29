@@ -19,6 +19,7 @@
  *   bun scripts/gemstone-rev12-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { MATCHUP_REV_REFILL, MATCHUP_V16_BAND_CURVE, MATCHUP_V16_CORE_MAX, MATCHUP_V16_GOALS_MAX, MATCHUP_V16_LEVELS, MATCHUP_V16_REFILL_MAX, MATCHUP_V16_TREASURE_MAX } from "../src/lib/arcade/matchup";
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -122,23 +123,23 @@ pinMatchupPreIce2(true);
 for (let k = 0; k < 5; k++) ok((generatePuzzle("matchup") as any).matchupRev === MATCHUP_REV_SIX && MATCHUP_REV_SIX === 12, "rooms dealt matchupRev 12 (pinned: the deal before matchupRev 13)");
 pinMatchupPreIce2(false);
 // Changed with Joe's approval, 27 Nov 2026 (D6): rooms deal matchupRev 14, the help reads its core line; matchupRev 13 kept matchupRev 12's.
-ok(LIVE_BANDS.matchup.rev === MATCHUP_REV_D6 + 1 && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1 && JSON.stringify(MATCHUP_V13_BAND_CURVE) === JSON.stringify(MATCHUP_V12_BAND_CURVE) && LIVE_BANDS.matchup.curve === MATCHUP_V14_BAND_CURVE, "the help reads matchupRev 15, on matchupRev 14's core line; matchupRev 13 kept matchupRev 12's line at Normal"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
+ok(LIVE_BANDS.matchup.rev === MATCHUP_REV_REFILL && MATCHUP_REV_ICE2 === MATCHUP_REV_SIX + 1 && JSON.stringify(MATCHUP_V13_BAND_CURVE) === JSON.stringify(MATCHUP_V12_BAND_CURVE) && LIVE_BANDS.matchup.curve === MATCHUP_V16_BAND_CURVE, "the help reads matchupRev 16, on its own core line; matchupRev 13 kept matchupRev 12's line at Normal"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15)
 ok(MATCHUP_V12_BAND_CURVE.units.length === 2 && MATCHUP_V12_BAND_CURVE.units[1] === MATCHUP_V12_CORE_GEMS && MATCHUP_V12_BAND_CURVE.points[1] === MATCHUP_V12_CORE_MAX, "the core is one straight line (two knots), 0 → 108");
 ok(game.runTicks === 5400 && matchupWorldHFor(MATCHUP_REV_SIX) === MATCHUP_V9_WORLD_H && matchupRowsFor(MATCHUP_REV_SIX) === MATCHUP_V9_ROWS, "90 s on the 7 × 10 board in the 390 × 720 world");
 ok(roundMaxFor("matchup") === 200, "the round maximum stays 200");
-ok(entry.rev === MATCHUP_REV_D6 + 1 /* Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) */ && entry.field === "matchupRev" && entry.parts.map((p) => `${p.key} ${p.max}`).join(", ") === "core 108, treasure 36, goals 36, ice 10, big 10", `the arcade-standard entry: ${entry.parts.map((p) => `${p.key} ${p.max}`).join(", ")}`);
+ok(entry.rev === MATCHUP_REV_REFILL /* Changed 22 Dec 2026 (routine consequence of matchupRev 16): was matchupRev 15 with core 108, treasure 36, goals 36, ice 10, big 10 */ /* Changed with Joe's approval, 27 Nov 2026 (D6); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) */ && entry.field === "matchupRev" && entry.parts.map((p) => `${p.key} ${p.max}`).join(", ") === "core 40, goals 65, treasure 65, refills 30", `the arcade-standard entry: ${entry.parts.map((p) => `${p.key} ${p.max}`).join(", ")}`);
 {
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-  ok(/matchupRev !== MATCHUP_REV_D6\) return null/.test(demo), "the intro demo stays stopped until recorded on matchupRev 14"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(/matchupRev !== MATCHUP_REV_REFILL\) return null/.test(demo), "the intro demo stays stopped until recorded on matchupRev 16"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16); // Changed with Joe's approval, 27 Nov 2026 (D6)
   const help = PUZZLE_INSTRUCTIONS.matchup.score;
-  for (const text of [`Treasure: ${MATCHUP_V12_TREASURE_PTS} for each treasure brought down, up to ${MATCHUP_V12_TREASURE_MAX}.`, `Goals: ${MATCHUP_V12_GOAL_PTS} for each of the ${MATCHUP_V12_GOALS} colour goals met, up to ${MATCHUP_V12_GOALS_MAX}.`, `Ice: ${MATCHUP_V12_ICE_PTS} for each frozen cell broken, up to ${MATCHUP_V12_ICE_MAX}.`, `Big lines: ${MATCHUP_V12_BIG_PTS} for each line of 4 or 5, up to ${MATCHUP_V12_BIG_MAX}.`, "Total 200."])
+  for (const text of [`Treasure: an equal share for each chest brought down, all of it at ${MATCHUP_V16_LEVELS.normal.full.treasure} chests, up to ${MATCHUP_V16_TREASURE_MAX}.`, `Goals: an equal share for each colour goal met, all of it at ${MATCHUP_V16_LEVELS.normal.full.goals} goals, or ${MATCHUP_V16_LEVELS.hard.full.goals} on Hard and Expert, up to ${MATCHUP_V16_GOALS_MAX}.`, `Refills: every preview gem that falls in and makes a line, all of it at ${MATCHUP_V16_LEVELS.easy.full.refills} gems on Easy, ${MATCHUP_V16_LEVELS.normal.full.refills} Normal, ${MATCHUP_V16_LEVELS.hard.full.refills} Hard, ${MATCHUP_V16_LEVELS.expert.full.refills} Expert, up to ${MATCHUP_V16_REFILL_MAX}.`, "Total 200."]) // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md)
     ok(help.includes(text), `the help says "${text}": ${help}`);
   // Text pass (4 Nov 2026): the help is a list, one line a part ("More gems cleared … make 200" was the old wording).
-  ok(hasScorePart(help, "Gems", MATCHUP_V12_CORE_MAX), `the help's gems line: ${help}`);
+  ok(hasScorePart(help, "Gems", MATCHUP_V16_CORE_MAX), `the help's gems line: ${help}`); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md)
   const how = PUZZLE_INSTRUCTIONS.matchup.how.map((l) => `${l.action} ${l.detail}`).join(" ");
-  ok(/Six goals/.test(how) && /6 come a round/.test(how) && !/Four levels/.test(how), "the help's rules: six goals, six treasures, no levels");
+  ok(/Colour goals are under the board/.test(how) && /up to 6 come a round/.test(how) && !/Four levels/.test(how), "the help's rules: the goals from the start, up to six chests, no goal levels"); // Changed 22 Dec 2026 (routine consequence of matchupRev 16, docs/gameplay/games/matchup.md)
   // Text pass (4 Nov 2026): the intro names the bonuses in one plain sentence (no internal figures).
-  ok(/gems/.test(INTRO_SCORE.matchup) && /treasure, colour goals, ice and big lines/.test(INTRO_SCORE.matchup) && INTRO_SCORE.matchup.endsWith("Up to 200."), `the intro's score line: ${INTRO_SCORE.matchup}`);
+  ok(/gems/.test(INTRO_SCORE.matchup) && /colour goals, treasure chests and planned refills/.test(INTRO_SCORE.matchup) && INTRO_SCORE.matchup.endsWith("Up to 200."), `the intro's score line: ${INTRO_SCORE.matchup}`);
   const renderer = readFileSync("src/lib/arcade/matchup.renderer.ts", "utf8");
   ok(/if \(state\.six\) \{\s*drawSixGoalsPanel/.test(renderer) && /for \(let kind = 0; kind < MATCHUP_V12_GOALS; kind\+\+\)/.test(renderer), "the panel under the board draws the six goals side by side");
 }
@@ -289,7 +290,9 @@ section("Recorded matchupRev 12 runs replay unchanged; the flawless run is 200")
   ok(!ownRun.flagged, "the recorded matchupRev 12 flawless run is not flagged");
   const perfect: StdRun = { label: "matchupRev 12's flawless run", score: ownRun.score, parts: { ...matchupStdParts(ownRun.state as MatchupState) } };
   ok(perfect.score === 200, `the recorded flawless run replays to 200 (${perfect.score})`);
-  for (const part of entry.parts) ok(perfect.parts?.[part.key] === part.max, `the flawless run's ${part.key} is at its max ${part.max} (${perfect.parts?.[part.key]})`);
+  // Changed 22 Dec 2026 (routine consequence of matchupRev 16): matchupRev 12's own five parts, no longer the live entry's.
+  const parts12 = [{ key: "core", max: MATCHUP_V12_CORE_MAX }, { key: "treasure", max: MATCHUP_V12_TREASURE_MAX }, { key: "goals", max: MATCHUP_V12_GOALS_MAX }, { key: "ice", max: MATCHUP_V12_ICE_MAX }, { key: "big", max: MATCHUP_V12_BIG_MAX }];
+  for (const part of parts12) ok(perfect.parts?.[part.key] === part.max, `the flawless run's ${part.key} is at its max ${part.max} (${perfect.parts?.[part.key]})`);
 }
 
 if (failures.length) {

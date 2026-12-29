@@ -93,6 +93,8 @@ const onScreen = (q: { x: number; y: number; depth: number }, w: number, h: numb
 // ------------------------------------------------------------------------------------------------- runs
 interface Run {
   level: Level;
+  /** 1, or 2 on the last run at each level (22 Dec 2026). */
+  rev: number;
   seed: number;
   states: SlipstreamState[];
   final: SlipstreamState;
@@ -101,10 +103,13 @@ interface Run {
 const plans = [ORACLE_PLANS[0]!, ORACLE_PLANS[200]!, ORACLE_PLANS[500]!].map((p, i) => ({ ...p, swoop: 1, cover: i === 2 ? 0 : 1 }));
 const runs: Run[] = [];
 for (const level of LEVELS) {
-  const seeds = SLIPSTREAM_DEALS[level].slice(0, level === "normal" ? 6 : 3);
+  // slipstreamRev 1's runs as before, then one more deal on slipstreamRev 2 (the same race and view).
+  const old = level === "normal" ? 6 : 3;
+  const seeds = SLIPSTREAM_DEALS[level].slice(0, old + 1);
   seeds.forEach((seed, k) => {
-    const { events } = slipstreamRideEvents(seed, plans[k % plans.length]!, level);
-    const game = slipstreamGameFor(level);
+    const rev = k < old ? 1 : 2;
+    const { events } = slipstreamRideEvents(seed, plans[k % plans.length]!, level, rev);
+    const game = slipstreamGameFor(level, rev);
     const at = new Map(events.map((e) => [e.t, e]));
     let s = game.init(seed);
     const states: SlipstreamState[] = [s];
@@ -112,7 +117,7 @@ for (const level of LEVELS) {
       s = game.step(s, at.get(s.tick + 1) ?? null);
       states.push(s);
     }
-    runs.push({ level, seed, states, final: s, events });
+    runs.push({ level, rev, seed, states, final: s, events });
   });
 }
 console.log(`  ${runs.length} runs ridden (${runs.map((r) => `${r.level[0]}${r.seed}`).join(" ")})`);
@@ -321,8 +326,8 @@ const meshVerts = (root: Object3D, cam: CameraMatrices, each: (q: { x: number; y
     }
     if (snap(run.final) !== before) bad.push(`${run.level} ${run.seed}: the finish changed the state`);
     view.dispose();
-    const { result } = slipstreamEncodeAndReplay(run.seed, run.events, run.level);
-    const game = slipstreamGameFor(run.level);
+    const { result } = slipstreamEncodeAndReplay(run.seed, run.events, run.level, run.rev);
+    const game = slipstreamGameFor(run.level, run.rev);
     if (result.score !== game.score(run.final) || result.state.tick !== run.final.tick || result.flagged) bad.push(`${run.level} ${run.seed}: server ${result.score} at ${result.state.tick}${result.flagged ? " flagged" : ""}, live ${game.score(run.final)} at ${run.final.tick}`);
   }
   if (bad.length === 0) pass(`observe only: ${Math.ceil(runs.length / 2)} runs drawn ${draws} times by the 3D view (and its finishes); no state changed, the server's replay scores and ends as the live run`);

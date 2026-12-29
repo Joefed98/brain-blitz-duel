@@ -18,10 +18,11 @@
 import type { SolutionLock } from "./asyncRoom";
 import { finishedBeforeBuzzer } from "./buzzer";
 import { normaliseCategories } from "./categories";
-import { puzzlePrepMs, puzzleTimeLimitMs, typesInCategory } from "./catalogue";
+import { dealtTypesInCategory, puzzlePrepMs, puzzleTimeLimitMs } from "./catalogue";
 import { roomRoundCount } from "./selection";
 import { ordinal } from "./ordinal";
 import type { AwardRound } from "./podiumAwards";
+import { placeFactOf } from "./placeRule";
 import type { TieRound } from "./scoring";
 import type {
   PlayerRoundDetail,
@@ -171,6 +172,8 @@ export interface ChallengeFinalBoard {
   isCreator: boolean;
   creatorName: string | null;
   expiresAt: number;
+  /** No more rounds can be played in it: its week is over, or it holds a game retired since. Its link plays nothing. */
+  closed?: boolean;
 }
 
 /** A challenge on the creator's Profile: who has played it and how they did against the creator. */
@@ -211,6 +214,9 @@ export function rivalRow(row: RivalSource, slot: number, roomId: string): RoundR
   for (const [key, value] of Object.entries(row.extra ?? {}))
     if ((typeof value === "number" && Number.isFinite(value)) || typeof value === "boolean")
       extra[key] = value;
+  // What places a race or a survival round (placeRule.ts): when they finished, never how.
+  const fact = placeFactOf(row.extra);
+  if (fact) extra["placeFact"] = fact;
   const axis = (
     (row.extra ?? {}) as { reveal?: { axis?: { value?: unknown; max?: unknown; label?: unknown } } }
   ).reveal?.axis;
@@ -310,7 +316,7 @@ export function challengeCategories(value: unknown): PuzzleCategory[] {
 /** Distinct active games the categories hold: a challenge never deals one game twice. */
 export function challengePoolSize(categories: readonly PuzzleCategory[]): number {
   return normaliseCategories(categories).reduce(
-    (sum, category) => sum + typesInCategory(category).length,
+    (sum, category) => sum + dealtTypesInCategory(category).length,
     0,
   );
 }

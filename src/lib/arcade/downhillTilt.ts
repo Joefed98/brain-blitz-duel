@@ -12,6 +12,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DH_LEAN_MAX } from "./downhill";
+import { askTilt, screenAngleNow, screenTiltDeg, tiltSupported } from "./tiltSensor";
+
+// The sensor helpers are shared with Vertigo's tilt (tiltSensor.ts).
+export { askTilt, screenTiltDeg, tiltSupported };
 
 export const DH_TILT_DEAD_DEG = 2;
 export const DH_TILT_FULL_DEG = 22;
@@ -25,43 +29,6 @@ export function tiltLean(deg: number): number {
   if (a <= DH_TILT_DEAD_DEG) return 0;
   const k = Math.min(1, (a - DH_TILT_DEAD_DEG) / (DH_TILT_FULL_DEG - DH_TILT_DEAD_DEG));
   return Math.sign(deg) * Math.round(k * DH_LEAN_MAX);
-}
-
-/** The side-to-side tilt of a reading as the screen is turned (degrees, right positive), or null without one. */
-export function screenTiltDeg(e: { beta: number | null; gamma: number | null }, screenAngle: number): number | null {
-  const beta = e.beta;
-  const gamma = e.gamma;
-  if (beta === null || gamma === null) return null;
-  const turn = ((screenAngle % 360) + 360) % 360;
-  if (turn === 90) return beta;
-  if (turn === 270) return -beta;
-  if (turn === 180) return -gamma;
-  return gamma;
-}
-
-function screenAngle(): number {
-  if (typeof window === "undefined") return 0;
-  const so = window.screen?.orientation?.angle;
-  if (typeof so === "number") return so;
-  const legacy = (window as unknown as { orientation?: number }).orientation;
-  return typeof legacy === "number" ? legacy : 0;
-}
-
-/** Whether this browser has motion readings at all. */
-export function tiltSupported(): boolean {
-  return typeof window !== "undefined" && "DeviceOrientationEvent" in window;
-}
-
-/** Asks for motion readings (call it inside a tap: iPhone refuses otherwise). */
-export async function askTilt(): Promise<"granted" | "denied" | "unsupported"> {
-  if (!tiltSupported()) return "unsupported";
-  const DOE = (window as unknown as { DeviceOrientationEvent: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
-  if (typeof DOE.requestPermission !== "function") return "granted";
-  try {
-    return (await DOE.requestPermission()) === "granted" ? "granted" : "denied";
-  } catch {
-    return "denied";
-  }
 }
 
 export interface TiltReading {
@@ -101,7 +68,7 @@ export function useDownhillTilt(onLean: (lean: number) => void) {
     }
     zero.current = null;
     const h = (e: DeviceOrientationEvent) => {
-      const raw = screenTiltDeg(e, screenAngle());
+      const raw = screenTiltDeg(e, screenAngleNow());
       if (raw === null) return;
       if (zero.current === null) zero.current = raw;
       const deg = raw - zero.current;

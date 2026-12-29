@@ -1,0 +1,6 @@
+/* The compact shooting board is 293 px across, centred on the same pin line. */
+@media (max-height: 720px) {
+  [data-box="bullseye"] {
+    transform: translateY(-3px) scale(0.93);
+  }
+}

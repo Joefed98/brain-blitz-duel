@@ -10,6 +10,7 @@
  * Checks written for the stamps before pin new deals to them with `pinPreNumberRedesign(true)`. Shared by phone and
  * server, pure.
  */
+import { ballparkLinesDealt } from "./ballparkLines";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { dealPinned, setDealPin } from "./dealEra";
 import { applyOperation, decodeSteps, replayTargetSteps, solveTarget, TARGET_OPERATORS } from "./target";
@@ -170,6 +171,11 @@ export const BALLPARK_WIDE_EASY_ZERO = 0.25;
 
 export function ballparkBands(puzzle: unknown, today: { full: number; zero: number; bullseye: number }): { full: number; zero: number; bullseye: number } {
   if (!ballparkWideDealt(puzzle)) return today;
+  // ballparkRev 2 (ballparkLines.ts): the same bands with no bullseye (no error is under 0).
+  if (ballparkLinesDealt(puzzle)) {
+    const easy = puzzleLevel(puzzle as never) === "easy";
+    return { full: easy ? BALLPARK_WIDE_EASY_FULL : BALLPARK_WIDE_FULL, zero: easy ? BALLPARK_WIDE_EASY_ZERO : BALLPARK_WIDE_ZERO, bullseye: -1 };
+  }
   return puzzleLevel(puzzle) === "easy"
     ? { full: BALLPARK_WIDE_EASY_FULL, zero: BALLPARK_WIDE_EASY_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE }
     : { full: BALLPARK_WIDE_FULL, zero: BALLPARK_WIDE_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE };

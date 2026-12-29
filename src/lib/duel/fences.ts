@@ -9,6 +9,7 @@
  * The answer is one character per edge: "0" empty, "1" a line, "x" marked as no line (the cross is the player's note
  * and never counts). Pure; integers only.
  */
+import { loopTiesHold } from "./agreed/loopTies";
 import type { FencesPuzzleData } from "./types";
 
 export const FENCES_EMPTY = 0;
@@ -149,9 +150,10 @@ export function fencesCluesMet(size: number, clues: readonly number[], lines: Re
 }
 
 /** Solved by the rules alone (the phone has no solution; the board's loop is unique, so this is the solution). */
-export function fencesSolved(puzzle: Pick<FencesPuzzleData, "size" | "clues">, answer: string): boolean {
+export function fencesSolved(puzzle: Pick<FencesPuzzleData, "size" | "clues" | "ties">, answer: string): boolean {
   const lines = fencesLines(answer, puzzle.size);
-  return isSingleLoop(puzzle.size, lines) && fencesCluesMet(puzzle.size, puzzle.clues, new Set(lines));
+  const set = new Set(lines);
+  return isSingleLoop(puzzle.size, lines) && fencesCluesMet(puzzle.size, puzzle.clues, set) && loopTiesHold(puzzle.ties ?? [], set);
 }
 
 /** Progress toward the solution: loop edges drawn (right), other lines drawn (wrong), the loop's length (total). */

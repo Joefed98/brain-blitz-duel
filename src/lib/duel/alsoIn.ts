@@ -11,7 +11,8 @@
  *
  * The daily, challenges, legacy rooms (selection.ts `pickRoundOrder`) and scoring never read this.
  *
- * The first and only crossover: Pull! (`clayshoot`, Speed) is also in the Sports arcade group.
+ * Pull! (`clayshoot`, Speed) is also in the Sports arcade group; Snap and True Colours (Speed) are also in Cards & Board
+ * (22 Dec 2026, docs/gameplay/games/).
  */
 import type { ArcadeGroup } from "./arcadeGroups";
 import { PUZZLE_REGISTRY, isRetired } from "./catalogue";
@@ -23,6 +24,8 @@ export type AlsoInPick = Exclude<PuzzleCategory, "arcade"> | ArcadeGroup;
 /** Registry id → the one other pick it is listed in. */
 export const ALSO_IN: Readonly<Partial<Record<PuzzleType, AlsoInPick>>> = {
   clayshoot: "sports",
+  snap: "cards",
+  truecolours: "cards",
 };
 
 /** The extra pick a game is listed in, or null. */

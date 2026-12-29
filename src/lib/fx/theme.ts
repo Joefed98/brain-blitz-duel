@@ -66,6 +66,8 @@ const PUZZLE_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   tendrop: "music_number_3",
   // Snap (Dec 2026): a Speed bed until its own (music_speed_snap) is recorded.
   snap: "music_speed_2",
+  // Who Blows First (27 Dec 2026): a Number bed until its own (music_number_blowfirst) is recorded.
+  blowfirst: "music_number_3",
   // Trio (Dec 2026): a Pattern bed until its own (music_pattern_trio) is recorded.
   trio: "music_pattern_1",
   reaction: "music_speed_1",
@@ -132,19 +134,17 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   homerun: "music_skyline",
   // Iron Wall (id bastion, Action): its own slot, on Wavefront's driving bed until its own recording is set (manifest.ts).
   bastion: "music_bastion",
-  // The Storm (Joulz, 18 Dec 2026): Iron Wall's driving bed until its own slot (music_storm, silent) has a file.
-  storm: "music_bastion",
-  // Charge & Bank (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_chargebank, silent) has a file.
-  chargebank: "music_blockfall",
-  // Circuit Duel (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_circuit, silent) has a file.
-  circuit: "music_blockfall",
-  // The Divide (Joulz, 19 Dec 2026): Iron Wall's driving bed until its own slot (music_divide, silent) has a file.
-  divide: "music_bastion",
-  // The Reactor (19 Dec 2026): no track of its own yet; it borrows Iron Wall's driving bed.
-  reactor: "music_bastion",
+  // The Joulz games (27 Dec 2026): their own slots, on two shared tracks (manifest.ts).
+  storm: "music_storm",
+  chargebank: "music_chargebank",
+  circuit: "music_circuit",
+  divide: "music_divide",
+  reactor: "music_reactor",
+  // One Bolt and Hit Me (27 Dec 2026): borrowed beds until their own slots (music_onebolt, music_hitme, silent) have files.
+  onebolt: "music_bastion",
+  hitme: "music_wavefront",
   freekick: "music_cross",
-  // Puck Rush (Dec 2026): no track of its own yet; it borrows Free Kick's bed.
-  puckrush: "music_cross",
+  puckrush: "music_puckrush",
   racing: "music_junction",
   minigolf: "music_cross",
   pool: "music_matchup",
@@ -153,24 +153,29 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   burst: "music_burst",
   orbit: "music_orbit",
   nightshift: "music_nightshift",
-  // Vertigo (Dec 2026): no track of its own yet; it borrows Orbit's bed.
-  vertigo: "music_orbit",
+  vertigo: "music_vertigo",
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",
-  // Full-suite fallout (21 Dec 2026): these five had no round music at all (sound-controls-check needs a bed under every live game).
-  // Each borrows an existing bed until its own slot has a file, like Puck Rush and Vertigo above; the picks are a stopgap for Codex/Joe to change.
-  // Swerve (back from retirement) and Touchdown fly: Orbit's bed. Downhill and Slipstream race: Junction's bed. Gold Rush: Blockzone's bed.
-  swerve: "music_orbit",
-  touchdown: "music_orbit",
-  downhill: "music_junction",
-  slipstream: "music_junction",
-  goldrush: "music_blockfall",
+  swerve: "music_swerve",
+  // Past Lives and Return to Sender (27 Dec 2026): Orbit's and Iron Wall's beds until their own slots have files.
+  pastlives: "music_orbit",
+  sender: "music_bastion",
+  touchdown: "music_touchdown",
+  // Swallow the Sun and Flail (27 Dec 2026): Orbit's and Wavefront's beds until their own slots have files.
+  swallow: "music_orbit",
+  flail: "music_wavefront",
+  downhill: "music_downhill",
+  slipstream: "music_slipstream",
+  // Stampede (27 Dec 2026): Junction's bed until its own (music_stampede) is recorded.
+  stampede: "music_junction",
+  // Bring It Down (27 Dec 2026): no track of its own yet; it borrows Iron Wall’s bed.
+  bringdown: "music_bastion",
+  goldrush: "music_goldrush",
   bintoss: "music_bintoss",
   bullseye: "music_bullseye",
   inkbridge: "music_inkbridge",
-  // Outpost (Dec 2026): no track of its own yet; it borrows Rainbow Bridge’s Strategy bed.
-  outpost: "music_inkbridge",
+  outpost: "music_outpost",
   snip: "music_snip",
   flip: "music_flip",
   swing: "music_swing",

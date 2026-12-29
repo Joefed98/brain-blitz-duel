@@ -4,6 +4,7 @@ import { serverNow } from "@/lib/duel/clock";
 import { DUEL_START_MS, DUEL_START_VOICE_MS, duelStartFrame } from "@/lib/duel/startPresentation";
 import type { PuzzleType } from "@/lib/duel/types";
 import { roundMusicFor } from "@/lib/fx/theme";
+import { songSoundFor } from "@/lib/arcade/beatSongTuning";
 import { playVoice, prepareBeatTrack, prepareRoundMusic, stopMusicExcept } from "@/lib/sound";
 import { PREPARE_SPEC } from "@/lib/fx/roomMoments";
 import { RoomMomentFx } from "./RoomMomentFx";
@@ -55,7 +56,7 @@ export function DuelStart({
   useEffect(() => {
     stopMusicExcept("music_prepare", 0);
     if (type) prepareRoundMusic(roundMusicFor(type, puzzleDef(type).category));
-    if (type === "beat") prepareBeatTrack();
+    if (type === "beat") prepareBeatTrack(songSoundFor(null, serverNow()));
   }, [type]);
 
   useEffect(() => {

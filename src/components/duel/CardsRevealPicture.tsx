@@ -8,21 +8,25 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 
+import { useFitPicture } from "@/components/duel/fitPicture";
 import { canvasRatio } from "@/lib/battery";
 import { FxCountUp } from "@/components/fx/GameFx";
 import { replayFiveHandsRun, replayFreecellRun, replayPyramidRun, replayTripeaksRun } from "@/lib/duel/cards";
 import { replayMahjongRun } from "@/lib/duel/mahjong";
 import type { PuzzleData } from "@/lib/duel/types";
 import { drawFreecell, fcColStep, FC_BTN_ROW_Y, FC_COL_H, FC_COL_Y, FC_WORLD_W } from "@/lib/arcade/cards/freecell.renderer";
-import { fcCardsOf } from "@/lib/arcade/cards/freecell";
+import { fcSignedLayout } from "@/lib/arcade/cards/freecellSigned.renderer";
+import { SIGNED_W } from "@/lib/arcade/cards/signedDeck.renderer";
+import { FC_REV_COSTS, fcCardsOf } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
+import { TP_REV_PARK } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, TP_PILE_H, TP_PILE_Y, TP_WORLD_W } from "@/lib/arcade/cards/tripeaks.renderer";
 import { drawPyramid, PY_PILE_H, PY_PILE_Y, PY_WORLD_W } from "@/lib/arcade/cards/pyramid.renderer";
 import { pyCardsOf, pyPairsFullOf } from "@/lib/arcade/cards/pyramid";
 import { drawFiveHands, FH_DISCARD_H, FH_DISCARD_Y, FH_WORLD_W, fhPointsShown } from "@/lib/arcade/cards/fiveHands.renderer";
 import { fhLevelRulesOf, fhMultText, fhPickedHand, fhTotals } from "@/lib/arcade/cards/fiveHands";
 import { drawMahjong } from "@/lib/arcade/mahjong.renderer";
-import { MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
+import { mahjongBridgesLeft, MAHJONG_HUD_H, MAHJONG_PAIRS, MAHJONG_WORLD_H, MAHJONG_WORLD_W } from "@/lib/arcade/mahjong";
 
 /** The games this picture serves. */
 export const CARDS_REVEAL_TYPES: ReadonlySet<string> = new Set(["freecell", "mahjong", "tripeaks", "fivehands", "pyramid"]);
@@ -91,16 +95,17 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const s = r.state;
       const all = fcCardsOf(s);
       const longest = Math.max(1, ...s.cols.map((c) => c.length));
-      const bottom = Math.min(FC_BTN_ROW_Y - 4, FC_COL_Y + (longest - 1) * fcColStep(longest) + FC_COL_H + 10);
+      const signed = s.rev === FC_REV_COSTS ? fcSignedLayout(s, SIGNED_REVEAL_H, 1) : null;
+      const bottom = signed ? signed.top + (longest - 1) * signed.signed!.step + signed.h + 10 : Math.min(FC_BTN_ROW_Y - 4, FC_COL_Y + (longest - 1) * fcColStep(longest) + FC_COL_H + 10);
       return {
-        worldW: FC_WORLD_W,
-        top: 38,
+        worldW: signed ? SIGNED_W : FC_WORLD_W,
+        top: signed ? 11 : 38,
         bottom,
-        draw: (ctx) => drawFreecell(ctx, s, { width: FC_WORLD_W, height: 772 }),
+        draw: (ctx) => drawFreecell(ctx, s, signed ? { width: SIGNED_W, height: SIGNED_REVEAL_H } : { width: FC_WORLD_W, height: 772 }),
         facts: [
           { label: "Home", value: `${r.home}/${all}`, best: r.finished },
           { label: "Moves", value: `${r.moves} (par ${r.par})`, best: r.finished && r.moves <= r.par },
-          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : { label: "Sorted", value: `${r.sorted}` },
+          r.finished ? { label: "Time", value: secs(r.finishSeconds) } : puzzle.freecellRev === FC_REV_COSTS ? { label: "Left", value: `${all - r.home}` } : { label: "Sorted", value: `${r.sorted}` },
         ],
         marks: { label: "Cards home", filled: r.home, of: all },
       };
@@ -109,15 +114,20 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const r = replayTripeaksRun(seed, answer, puzzle.tripeaksRev, levelOfPuzzle(puzzle));
       const s = r.state;
       return {
-        worldW: TP_WORLD_W,
-        top: 38,
-        bottom: TP_PILE_Y + TP_PILE_H + 40,
-        draw: r.finished
-          ? (ctx) => drawClearedTable(ctx, TP_WORLD_W, (38 + TP_PILE_Y) / 2, "ALL 28 CLEARED", (c) => drawTripeaks(c, replayTripeaksRun(seed, "", puzzle.tripeaksRev, levelOfPuzzle(puzzle)).state, { width: TP_WORLD_W, height: 772 }))
-          : (ctx) => drawTripeaks(ctx, s, { width: TP_WORLD_W, height: 772 }),
+        // tripeaksRev 8 on its signed table; a clear shows the finish's three mountains.
+        ...(puzzle.tripeaksRev === TP_REV_PARK
+          ? { worldW: SIGNED_W, top: 6, bottom: SIGNED_REVEAL_H, draw: (ctx: CanvasRenderingContext2D) => drawTripeaks(ctx, s, { width: SIGNED_W, height: SIGNED_REVEAL_H }) }
+          : {
+              worldW: TP_WORLD_W,
+              top: 38,
+              bottom: TP_PILE_Y + TP_PILE_H + 40,
+              draw: r.finished
+                ? (ctx: CanvasRenderingContext2D) => drawClearedTable(ctx, TP_WORLD_W, (38 + TP_PILE_Y) / 2, "ALL 28 CLEARED", (c) => drawTripeaks(c, replayTripeaksRun(seed, "", puzzle.tripeaksRev, levelOfPuzzle(puzzle)).state, { width: TP_WORLD_W, height: 772 }))
+                : (ctx: CanvasRenderingContext2D) => drawTripeaks(ctx, s, { width: TP_WORLD_W, height: 772 }),
+            }),
         facts: [
           { label: "Cleared", value: `${r.cleared}/28`, best: r.finished },
-          { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
+          puzzle.tripeaksRev === TP_REV_PARK ? { label: "Park", value: ["Not used", "Played", "Still parked"][r.parked ?? 0]! } : { label: "Peaks", value: `${r.peaks}/3`, best: r.peaks === 3 },
           (puzzle.tripeaksRev ?? 1) >= 2 ? { label: "Stock", value: `${r.stockTurns} (par ${r.stockPar})`, best: r.finished && r.stockTurns <= r.stockPar } : { label: "Time", value: r.finished ? secs(r.finishSeconds) : "–" },
         ],
         marks: { label: `Best run ${r.bestRun}`, filled: Math.min(10, r.bestRun), of: 10 },
@@ -148,29 +158,30 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
       const picked = fhPickedHand(s);
       const v3 = (s.rev ?? 1) >= 3;
       return {
-        worldW: FH_WORLD_W,
-        top: 38,
-        bottom: FH_DISCARD_Y + FH_DISCARD_H + 6,
-        draw: (ctx) => drawFiveHands(ctx, s, { width: FH_WORLD_W, height: 772 }),
+        // fiveHandsRev 5 on its signed table, its hands named on their rows.
+        ...(s.rev === 5
+          ? { worldW: SIGNED_W, top: 0, bottom: SIGNED_REVEAL_H - 40, draw: (ctx: CanvasRenderingContext2D) => drawFiveHands(ctx, s, { width: SIGNED_W, height: SIGNED_REVEAL_H }) }
+          : { worldW: FH_WORLD_W, top: 38, bottom: FH_DISCARD_Y + FH_DISCARD_H + 6, draw: (ctx: CanvasRenderingContext2D) => drawFiveHands(ctx, s, { width: FH_WORLD_W, height: 772 }) }),
         facts: [
           { label: "Hands", value: `${rows.made}/5`, best: rows.made === 5 },
           { label: "Rows", value: `${rows.total}` },
           v3 ? { label: "Column", value: picked.column >= 0 ? `+${picked.points}` : "not picked" } : { label: "Points", value: `${rows.total}` },
         ],
-        sum: v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
+        sum: s.rev === 5 ? `${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""} = ${rows.total + picked.points}${rows.total + picked.points > 200 ? ", capped at 200" : ""}` : v3 ? `(${rows.total}${picked.column >= 0 ? ` + ${picked.points}` : ""}) × ${fhMultText(s)}${(s.hints ?? 0) && fhLevelRulesOf(s)?.hintCost ? ` − ${(s.hints ?? 0) * fhLevelRulesOf(s)!.hintCost}` : ""} = ${fhPointsShown(s)}` : undefined,
         sumTo: v3 ? fhPointsShown(s) : undefined,
       };
     }
     case "mahjong": {
       const r = replayMahjongRun(seed, answer, puzzle.mahjongRev, levelOfPuzzle(puzzle));
       return {
-        worldW: MAHJONG_WORLD_W,
-        top: MAHJONG_HUD_H,
-        bottom: MAHJONG_WORLD_H,
-        draw: (ctx) => drawMahjong(ctx, r.state, { width: MAHJONG_WORLD_W, height: MAHJONG_WORLD_H }),
+        ...(r.state.bridges
+          ? { worldW: SIGNED_W, top: 4, bottom: SIGNED_REVEAL_H - 62, draw: (ctx: CanvasRenderingContext2D) => drawMahjong(ctx, r.state, { width: SIGNED_W, height: SIGNED_REVEAL_H }) }
+          : { worldW: MAHJONG_WORLD_W, top: MAHJONG_HUD_H, bottom: MAHJONG_WORLD_H, draw: (ctx: CanvasRenderingContext2D) => drawMahjong(ctx, r.state, { width: MAHJONG_WORLD_W, height: MAHJONG_WORLD_H }) }),
         facts: [
           { label: "Pairs", value: `${r.pairs}/${r.state.face.length / 2}`, best: r.cleared },
-          { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
+          r.state.bridges
+            ? { label: "Bridges", value: `${r.state.bridges.length - mahjongBridgesLeft(r.state)}/${r.state.bridges.length}`, best: mahjongBridgesLeft(r.state) === 0 }
+            : { label: "Shuffles", value: `${r.shuffles}`, best: r.cleared && r.shuffles === 0 },
           r.cleared ? { label: "Time", value: secs(r.clearedSeconds) } : { label: "Tiles left", value: `${r.state.face.length - r.pairs * 2}` },
         ],
         marks: { label: "Pairs taken", filled: r.pairs, of: r.state.face.length / 2 },
@@ -181,10 +192,19 @@ export function cardsRevealPicture(puzzle: PuzzleData, answer: string): Picture 
   }
 }
 
+/** The signed tables are drawn at a short phone's height, so the whole table shows in the reveal's frame without a scroll. */
+const SIGNED_REVEAL_H = 640;
+
+/** The reveal's own height round the picture: its header, the score row, the facts and the buttons. The whole table shows, down to the stock and the
+ *  best run under it. Over 720 px the reveal's header stands further from its row (SHORT_REVEAL_QUERY), 32 px in all. */
+const AROUND = "clamp(286px, (100dvh - 720px) * 99, 318px)";
+
 /** The final table, cropped to the play area, filling the column's width. */
 function TableCanvas({ picture }: { picture: Picture }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const h = picture.bottom - picture.top;
+  // The marks and the sum under it stay on screen: a tall table narrows until they do.
+  useFitPicture(ref, picture.worldW / h, picture);
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext("2d");
@@ -218,7 +238,7 @@ function TableCanvas({ picture }: { picture: Picture }) {
       ro?.disconnect();
     };
   }, [picture, h]);
-  return <canvas ref={ref} aria-hidden="true" data-cards-reveal-table="" className="w-full rounded-xl" style={{ aspectRatio: `${picture.worldW} / ${h}` }} />;
+  return <canvas ref={ref} aria-hidden="true" data-cards-reveal-table="" className="mx-auto rounded-xl" style={{ aspectRatio: `${picture.worldW} / ${h}`, width: `min(100%, max(180px, calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - ${AROUND}) * ${(picture.worldW / h).toFixed(4)})))` }} />;
 }
 
 export function CardsRevealPicture({ puzzle, answer }: { puzzle: PuzzleData; answer: string | null }) {

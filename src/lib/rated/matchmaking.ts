@@ -7,7 +7,7 @@
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { RATED_CHOICES_ON, RATED_FORMATS_ON } from "@/config/matchmakingConfig";
 import { RATED_PLAY_FOR_EVERYONE } from "@/config/ratedConfig";
-import { isPlayable, puzzleInfo } from "@/lib/duel/catalogue";
+import { isPlayable, isRanked, puzzleInfo } from "@/lib/duel/catalogue";
 import { stampSignature, dealtSignature } from "@/lib/duel/dealSignature";
 import {
   ARCADE_PICKS,
@@ -18,6 +18,8 @@ import {
   type RoomPick,
   type RoomSettings,
 } from "@/lib/duel/roomSettings";
+import { placeAhead, placeFactOf, type PlaceFact } from "@/lib/duel/placeRule";
+import { liveSide } from "@/lib/duel/roundRank";
 import type { PuzzleType } from "@/lib/duel/types";
 
 /* ------------------------------------------------------------------ formats and choices */
@@ -99,10 +101,13 @@ export function choicePicks(choice: RatedChoice): RoomPick[] {
   return [choice as RoomPick];
 }
 
-/** The room settings a match deals with (roomDeal.ts `dealRoomRounds`, the room seed). */
-export function matchSettings(format: RatedFormat, choice: RatedChoice): RoomSettings {
+/**
+ * The room settings a match deals with (roomDeal.ts `dealRoomRounds`, the room seed). `ranked` false is a tournament's duel,
+ * which deals the games Ranked leaves out too (catalogue.ts RANKED_OUT_TYPES).
+ */
+export function matchSettings(format: RatedFormat, choice: RatedChoice, ranked = true): RoomSettings {
   const pool = choicePool(choice);
-  return { picks: choicePicks(choice), rounds: FORMAT_GAMES[format], ...(pool ? { pool } : {}) };
+  return { picks: choicePicks(choice), rounds: FORMAT_GAMES[format], ...(pool ? { pool } : {}), ...(ranked ? { ranked } : {}) };
 }
 
 /**
@@ -114,11 +119,12 @@ export function choicePool(choice: RatedChoice): "puzzles" | "arcade" | null {
   return choice === "puzzles" ? "puzzles" : choice === "arcade" ? "arcade" : null;
 }
 
-/** Whether a game belongs to a choice (a recorded run's games must). */
+/** Whether a game belongs to a choice and Ranked deals it (a recorded run's games must). */
 export function typeFitsChoice(type: string, choice: RatedChoice): boolean {
   const picks = choicePicks(choice);
   const pool = choicePool(choice);
   if (pool && isPlayable(type) && (puzzleInfo(type).category === "arcade") !== (pool === "arcade")) return false;
+  if (!isRanked(type as PuzzleType)) return false;
   return picks.some((pick) => (pickTypes(pick, picks) as string[]).includes(type));
 }
 
@@ -134,6 +140,10 @@ export const BAND_STEP_MS = 2_000;
 export const BAND_MAX = 200;
 /** … and at 8 s the player gets a recorded run instead. */
 export const RECORDED_AFTER_MS = 8_000;
+/** … and after a minute with neither, the phone stops looking and says so (27 Dec 2026): a search never runs for ever. */
+export const SEARCH_LIMIT_MS = 60_000;
+/** A search whose questions go unanswered this long has lost its connection. */
+export const SEARCH_LOST_MS = 20_000;
 
 /** The rating band a player waiting `waitMs` accepts: ±50, ±100 from 2 s, ±150 from 4 s, ±200 from 6 s. */
 export function bandFor(waitMs: number): number {
@@ -254,11 +264,11 @@ export interface RecordedContext {
   liveSignature?: (type: string) => string;
 }
 
-/** A game's version: its stamps with the room's tie stamp left out (a room puzzle carries tieRev, practice none). */
+/** A game's version: its stamps with the room's own left out (a room puzzle carries tieRev, placeRev, logRev and fairRev, practice none). */
 export function gameVersionOf(puzzle: object): string {
   const parts = stampSignature(puzzle)
     .split(" ")
-    .filter((part) => part && !part.startsWith("tieRev="));
+    .filter((part) => part && !part.startsWith("tieRev=") && !part.startsWith("placeRev=") && !part.startsWith("logRev=") && !part.startsWith("fairRev="));
   // A game dealt at another level is another version (difficulty framework, 15 Nov 2026): it never matches today's
   // Normal deal, so ratings never mix levels. A Normal deal's version is exactly what it was before levels.
   const level = puzzleLevel(puzzle);
@@ -397,12 +407,35 @@ export interface GameScores {
   b: number;
   aTimeMs: number;
   bTimeMs: number;
+  /** A live match's own winner (roundRank.ts liveSide): it decides the game. Absent: the scores do. */
+  decided?: Side | undefined;
+  /** Each side's placing fact, only on games dealt with the placing rule (duel/placeRule.ts). */
+  aPlace?: PlaceFact;
+  bPlace?: PlaceFact;
+}
+
+/**
+ * What the two sides' stored grades say of a game beyond its scores, for a GameScores: their placing facts, and a live
+ * match's own winner. Nothing for a game without them.
+ */
+export function gamePlaces(aExtra: unknown, bExtra: unknown): Pick<GameScores, "aPlace" | "bPlace" | "decided"> {
+  const [aPlace, bPlace] = [placeFactOf(aExtra), placeFactOf(bExtra)];
+  const decided = liveSide(aExtra, bExtra);
+  return { ...(aPlace ? { aPlace } : {}), ...(bPlace ? { bPlace } : {}), ...(decided ? { decided } : {}) };
 }
 
 export type Side = "a" | "b" | "draw";
 
-/** A game's winner: the higher score; a level score is a drawn game (W3a's rule, so the shown result and the rating agree). */
+/**
+ * A game's winner: the higher score; a level score is a drawn game (W3a's rule, so the shown result and the rating
+ * agree). A game dealt with the placing rule goes by it (duel/placeRule.ts: a race's order, the earlier 200).
+ */
 export function gameWinner(g: GameScores): Side {
+  if (g.decided) return g.decided;
+  if (g.aPlace || g.bPlace) {
+    const lead = placeAhead({ score: g.a, place: g.aPlace }, { score: g.b, place: g.bPlace });
+    return lead > 0 ? "a" : lead < 0 ? "b" : "draw";
+  }
   if (g.a !== g.b) return g.a > g.b ? "a" : "b";
   return "draw";
 }
@@ -531,6 +564,10 @@ export type DepartureVerdict =
   | { kind: "abort"; leavers: Departure[] }
   /** Away past the grace before the match was decided: the match ends now as a loss for each leaver. */
   | { kind: "forfeit"; leavers: Departure[] }
+  /** Both phones of a 1v1 went quiet past the grace, undecided: no result, nobody wins or loses (Joe, 26 Dec 2026). */
+  | { kind: "nobody" }
+  /** Both gone from a 1v1 that was already decided or played out: nobody is left to end it, so it ends on its result. */
+  | { kind: "over" }
   /** A 4- or 8-player match: these players are gone for good, the rest play on. */
   | { kind: "gone"; leavers: Departure[] };
 
@@ -544,7 +581,9 @@ export function awaySinceMs(p: DeparturePlayer): number | null {
  * everything before `introAtMs`, the first game's intro: a player who pressed Leave in it, or whose absence began in it
  * and lasted past the grace (never connected counts), aborts the match. After it, a player away for more than the
  * grace (a Leave starts the clock too) forfeits, unless the match is already decided. In a 1v1 the match then ends; in a
- * 4- or 8-player match it carries on until fewer than two players stay. If everyone is gone, the player seen last stays.
+ * 4- or 8-player match it carries on until fewer than two players stay, and if everyone is gone the player seen last stays.
+ * In a 1v1 with both gone nobody wins by having dropped out last (Joe, 26 Dec 2026): no result, unless the match was
+ * already decided, or exactly one of them pressed Leave (they chose to go: their forfeit).
  */
 export function departureVerdict(input: {
   nowMs: number;
@@ -552,6 +591,8 @@ export function departureVerdict(input: {
   players: readonly DeparturePlayer[];
   /** The match is already won (a best of N's majority): nobody forfeits; it ends on its result. */
   decided: boolean;
+  /** Every dealt game has been played, whoever won (a level match): it can still end on its result. */
+  playedOut?: boolean;
   graceMs?: number;
 }): DepartureVerdict {
   const grace = input.graceMs ?? DEPARTURE_GRACE_MS;
@@ -570,14 +611,26 @@ export function departureVerdict(input: {
     return since < input.introAtMs && input.nowMs - since > grace;
   });
   if (setupLeavers.length > 0 && input.players.every((p) => p.goneAtMs === null)) return { kind: "abort", leavers: departures(keepOne(setupLeavers)) };
-  if (input.decided) return { kind: "none" };
   const newlyGone = live.filter((p) => input.nowMs - away(p) > grace);
+  const bothGone = input.players.length === 2 && newlyGone.length === 2;
+  if (bothGone && (input.decided || input.playedOut)) return { kind: "over" };
+  if (input.decided) return { kind: "none" };
+  if (bothGone) {
+    const left = newlyGone.filter((p) => p.leftAtMs !== null);
+    return left.length === 1 ? { kind: "forfeit", leavers: departures(left) } : { kind: "nobody" };
+  }
   if (newlyGone.length === 0) return { kind: "none" };
   const before = input.players.filter((p) => p.goneAtMs !== null);
   const all = keepOne([...before, ...newlyGone]);
   const stayers = input.players.length - all.length;
   if (input.players.length <= 2 || stayers < 2) return { kind: "forfeit", leavers: departures(all) };
   return { kind: "gone", leavers: departures(newlyGone.filter((p) => all.includes(p))) };
+}
+
+/** Whether a leaver never pressed Leave before the match went on or ended without them: their connection had gone (Joe, 27 Dec 2026). */
+export function droppedOut(match: { ended_at: string | null }, player: { left_at: string | null; gone_at: string | null }): boolean {
+  const over = player.gone_at ?? match.ended_at;
+  return !player.left_at || (!!over && Date.parse(player.left_at) > Date.parse(over));
 }
 
 /**

@@ -1,0 +1,201 @@
+/* Bomb Defusal's clue cards in words (bombPhrases.tsx), the signed December 2026 look. */
+.bomb-phrase {
+  --edge: #5f7fa6;
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0 3px;
+  place-items: center;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #414668, #2c304d 60%, #232741);
+  box-shadow: 0 2px 0 rgba(4, 6, 16, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  color: #fbf8f1;
+  font: 600 13.5px/1 var(--jz-font);
+  -webkit-tap-highlight-color: transparent;
+}
+button.bomb-phrase {
+  cursor: pointer;
+}
+.bomb-phrase[data-kind="panel"] {
+  --edge: #5fa09d;
+  background: linear-gradient(180deg, #246463, #17464e 55%, #10323d);
+}
+.bomb-phrase[data-kind="order"] {
+  --edge: #a86a92;
+  background: linear-gradient(180deg, #6f4163, #4d2a4b 60%, #3c203d);
+}
+.bomb-phrase:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: 1px;
+}
+.bph-gold {
+  opacity: 0;
+}
+.bph-words {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 0.28em;
+}
+.bph-words[data-stacked] {
+  flex-direction: column;
+}
+.bph-words > span {
+  display: flex;
+  height: 21.5px;
+  align-items: center;
+  gap: 0.28em;
+  white-space: nowrap;
+}
+.bomb-phrase i,
+.bomb-phrase s,
+.bomb-phrase u,
+.bomb-phrase em {
+  font-style: normal;
+  text-decoration: none;
+}
+.bph-key {
+  display: grid;
+  box-sizing: border-box;
+  width: 21px;
+  height: 20px;
+  place-items: center;
+  border: 1px solid rgba(222, 232, 255, 0.72);
+  border-radius: 4.5px;
+  background: linear-gradient(180deg, #8ec0ff, #4a8bee 38%, #2a5fcb 62%, #1f4aa8);
+  box-shadow: 0 1.5px 0 rgba(8, 10, 24, 0.75);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+}
+.bph-key[data-key="A"] {
+  background: linear-gradient(180deg, #ff9d9a, #e8545a 38%, #c63340 62%, #a02331);
+}
+.bph-wire {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 20px;
+  place-items: center;
+}
+.bph-wire::before {
+  content: "";
+  position: absolute;
+  top: 7.5px;
+  right: 0;
+  left: 0;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wire) 82%, white), var(--wire) 45%, color-mix(in srgb, var(--wire) 62%, black));
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+.bph-wire b {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: 19px;
+  height: 19px;
+  place-items: center;
+  border: 2px solid var(--wire);
+  border-radius: 50%;
+  background: #0b1020;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.bph-gate {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  width: 40px;
+  height: 14px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  border: 1px solid rgba(176, 214, 224, 0.82);
+  border-radius: 7px;
+  background: #0d1a24;
+}
+.bph-gate s {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #76929b;
+}
+.bph-gate[data-at="LEFT"] s:nth-child(1),
+.bph-gate[data-at="MID"] s:nth-child(2),
+.bph-gate[data-at="RIGHT"] s:nth-child(3) {
+  box-sizing: border-box;
+  width: 12px;
+  height: 17px;
+  margin: 0 -5px;
+  flex: none;
+  border: 1px solid #b9d3e0;
+  border-radius: 3px;
+  background: linear-gradient(#5d6a86, #5d6a86) 50% 3px / 6px 1.5px no-repeat, linear-gradient(180deg, #e6ebf6, #c5cde0 45%, #8c9ab5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.bph-strip {
+  display: flex;
+  gap: 1.5px;
+  margin-left: 9px;
+}
+.bph-strip u {
+  display: grid;
+  box-sizing: border-box;
+  width: 13.5px;
+  height: 19px;
+  place-items: center;
+  border: 1px solid #56607c;
+  border-radius: 3px;
+  background: #0c1020;
+  color: #a9b2c8;
+  font-size: 12px;
+  font-weight: 800;
+}
+.bph-strip[data-long] {
+  gap: 1px;
+  margin-left: 2px;
+}
+.bph-strip[data-long] u {
+  width: 11.5px;
+}
+.bph-strip u[data-here] {
+  border-color: #f2c55c;
+  background: #6d4a18;
+  color: #ffe08a;
+}
+/* Three to a row on a short phone. */
+.bomb-phrase[data-tight] {
+  font-size: 12px;
+}
+.bomb-phrase[data-tight] .bph-words > span {
+  height: 20px;
+}
+.bomb-phrase[data-tight] .bph-gate {
+  width: 32px;
+  padding: 0 5px;
+}
+.bomb-phrase[data-tight] .bph-wire {
+  width: 28px;
+}
+/* Tapped: the card's rim and the parts it means share one cyan light. */
+.bomb-phrase[data-lit] {
+  border-color: #7df3f5;
+  box-shadow: 0 0 0 1px #7df3f5, 0 0 9px rgba(96, 236, 240, 0.55), inset 0 3px 10px rgba(96, 236, 240, 0.34), inset 0 0 10px rgba(96, 236, 240, 0.4);
+}
+.bomb-phrase[data-broken] {
+  border-color: #ff6f6b;
+  box-shadow: 0 0 0 1px #ff6f6b, 0 0 10px rgba(255, 96, 92, 0.6), inset 0 0 12px rgba(255, 96, 92, 0.35);
+}
+.bomb-help-key .bomb-phrase {
+  height: 52px;
+  font-size: 12px;
+}
+.bomb-help-key li {
+  grid-template-columns: 124px 1fr;
+}

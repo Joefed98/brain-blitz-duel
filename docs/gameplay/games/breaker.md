@@ -48,9 +48,15 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · Joe will sign off a mockup showing what is stored and what is next. The position, form and appearance of that display remain open.
+**Agreed** · Stored powers sit on the paddle as small orbs, in the order they were caught. The one the next tap uses is gold.
 
 **Agreed** · The old centre-hit illustration is superseded. Charge comes from settling the paddle.
+
+## The last launch (26 Dec 2026, `brkRev` 17)
+
+**Agreed** · From the outside review: once three or fewer bricks are left and five seconds pass without a break, the next ball caught standing still stays on the paddle for one steerable shot. Drag to aim, let go to fire; it goes by itself after **Trial** 2.5 seconds, and a miss starts the wait again.
+
+**Trial** · A shot that hits a brick earns the next still catch another. A charge takes a longer stand (0.6 s on Easy and Normal, 0.47 on Hard, 0.37 on Expert) and passes through five glass bricks or breaks the first tougher one outright. Scoring is Bricks 100, Charged hits 60 (full at about half the wall), Wall cleared 20 and Speed 20 in place of 180 / 10 / 10. Numbers and bot figures: `docs/arcade-standard/breaker.md`.
 
 ## Mode fit
 

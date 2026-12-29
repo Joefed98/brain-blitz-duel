@@ -11,7 +11,9 @@ session.
   only clears `is_anonymous`, so every room, result, Daily attempt, challenge, practice play and beta row stays theirs
   with nothing copied. Then `completeSignUpFn` creates the **profile** row: an account is a profile row.
 - **Signing in to an existing account** on a phone with guest progress replaces the phone's session with the account's.
-  The guest's rows stay on the guest id and nothing moves. `guestProgressFn` tells the screens what stays behind;
+  The guest's rows stay on the guest id and nothing moves. The guest's own sign-in is kept on the phone
+  (`src/lib/account/keptGuest.ts`, 27 Dec 2026), so signing out makes the phone that guest again; Clear this phone drops it.
+  `guestProgressFn` tells the screens what stays behind, and a lookup that fails warns instead of passing for nothing;
   the phone keeps the left guest's id (`rememberLeftGuest`) in case a merge is wanted later.
 - One email carries both a magic link and a 6-digit code (an iPhone home-screen app often opens links in Safari, so
   the code is the reliable path).
@@ -20,7 +22,7 @@ The order the screens will call (`src/lib/account/auth.ts` has it at the top):
 
 | Step | Sign-up (guest) | Sign-in (existing account) |
 | --- | --- | --- |
-| 1 | `startSignUpFn({ method, dateOfBirth, username })`: age gate (under 13 refused, nothing stored), name | `guestProgressFn()`: what stays behind |
+| 1 | `startSignUpFn({ method, dateOfBirth, username })`: age gate (under 18 refused for the beta, nothing stored), name | `guestProgressFn()`: what stays behind |
 | 2 | `sendSignUpEmail(email)` (`updateUser`, the "Change email address" template) | `sendSignInEmail(email)` (`signInWithOtp`, never creates a user; "Magic link" template) |
 | 3 | `verifyEmailCode(email, code, "sign-up")` (type `email_change`), or the link | `verifyEmailCode(email, code, "sign-in")` (type `email`), then `noteSignInFn` |
 | 4 | `completeSignUpFn({ username, dateOfBirth, colour, country: regionCountry() })` | |
@@ -65,9 +67,11 @@ with the stays-behind warning.
 - **Guest room names**: the same filter, reserved and look-alike checks, up to 16 code points (14 before), spaces
   allowed, not unique. Wired into room create and join; the daily's and challenges' board names use the same check
   through `nameRefusal`.
-- **Date of birth**: the full date is stored; the age is worked out on the UK calendar day. Under 13: refused, no
-  account, no date stored (`under_thirteen_refused` carries neither date nor age); the phone remembers the refusal for
-  7 days (`ageGate.ts`). 13–17: `isUnder18` (`accountAgeFlags` for other server code), lifting on the 18th birthday by
+- **Date of birth**: the full date is stored; the age is worked out on the UK calendar day. Under 18 (Joe, 27 Dec 2026, for
+  the beta; 13 before): refused, no account, no date stored (the refusal's id is still `under13`; the
+  `under_thirteen_refused` event is only for a real under-13 and carries neither date nor age); the phone remembers the
+  refusal for 7 days (`ageGate.ts`), and until then starts no game as a guest. Accounts made at 13–17 before that are
+  unchanged and still sign in: `isUnder18` (`accountAgeFlags` for other server code), lifting on the 18th birthday by
   itself. Nobody edits their own date; the admin function below corrects it.
 - **Player numbers**: from 2, never reused, assigned by the database at account creation. #1 only through the admin
   function.
@@ -89,7 +93,7 @@ call the backend above and decide nothing themselves.
 | Piece | File |
 | --- | --- |
 | The route: sign-in and sign-up for a guest, Settings → Account for an account | `src/routes/account.tsx` (`/account?from=<path>&start=email`) |
-| Sign in (S2), email (S3), inbox with the 6-digit code (S3b), username and colour (S4), birthday (S5), welcome (S6), the sign-in warning, the under-13 message, the deletion cancel offer | `src/components/account/SignUpFlow.tsx` |
+| Sign in (S2), email (S3), inbox with the 6-digit code (S3b), username and colour (S4), birthday (S5), welcome (S6), the sign-in warning, the under-18 message, the deletion cancel offer | `src/components/account/SignUpFlow.tsx` |
 | Settings → Account: username (and when it may change next), email, country picker, sign out, delete account (two steps) | `src/components/account/AccountSettings.tsx` |
 | "Save your progress": the sheet after the first finished game, the pop-up once after the third if dismissed; shown only on the tab pages | `src/components/account/SaveProgress.tsx` (`FinishedGameCounter` on result screens, `SaveProgressPrompt`), `SaveProgressSlot.tsx` (PhoneShell's tab pages), rules `src/lib/account/saveProgress.ts` |
 | The "needs an account" gate for wave 2 (friends, shop) and wave 4 (tournaments) | `src/components/account/AccountGate.tsx` (`<AccountGate what="add friends">…</AccountGate>`) |
@@ -115,8 +119,8 @@ The order of the calls:
 - **Existing account**: S3's sign-in email is sent, so it is a sign-in: when this phone's guest has progress
   (`guestProgressFn`) the warning lists what stays behind (Cancel / Continue); then the code, `noteSignInFn`,
   `rememberLeftGuest`. An account waiting for deletion is offered "Keep my account" (`cancelAccountDeletionFn`).
-- **Under 13**: the kind message ("You can keep playing as a guest"), `rememberAgeRefusal()`; while it holds, a new
-  sign-up goes straight to that message (sign-in to an existing account still works).
+- **Under 18**: the kind message (no account was made, the birthday wasn’t kept), `rememberAgeRefusal()`; while it holds, a
+  new sign-up goes straight to that message (sign-in to an existing account still works).
 - **The link instead of the code**: the inbox listens for the session changing on this phone and carries on.
 - **Where "Save your progress" shows** (Joe's decision, 10 Nov 2026): never over a round, its intro or reveal, or any
   result, podium, standings or share screen. A finished game's result screen only counts the game
@@ -128,6 +132,27 @@ The order of the calls:
   them under it whatever is sent; guests type up to 16 characters and a refused name shows the plain reason with the
   three suggestions as chips.
 - Google and Apple buttons show only while `GOOGLE_SIGN_IN_ENABLED` / `APPLE_SIGN_IN_ENABLED` are on.
+
+## Signing out
+
+Changed 26 Dec 2026 (security fixes). `signOutAccount` (`src/lib/account/accountApi.ts`) shows a guest only once the session
+is gone from the phone, offline and with an expired session too. If it can't be removed the phone stays signed in and says so.
+
+- **The player's records** (rooms, bests, Daily days, muted players) are put away under their id and come back when they sign
+  in on that phone again; at most three players' are kept (`src/lib/account/devicePerson.ts`).
+- **Dropped**: their name, coins, pass, waiting analytics events, invitations and any half-finished sign-up.
+- **Kept**: the phone's own settings and the age refusal.
+- **Notifications**: a subscription that can't be stopped is tried again at each open, and never given to the next account.
+- **Other tabs** start again. The player's other phones stay signed in: this signs out one phone only.
+- **Settings, "Clear this phone"** also drops the put-away records, offline packs and rounds not sent yet.
+- A lost connection never turns a signed-in phone into a guest, nor makes a new guest over the account.
+
+A new key in the phone's storage that belongs to a player goes in `devicePerson.ts`. Proof: `scripts/security-logout-check.ts`.
+
+## The day's emails
+
+At most 1,000 sign-in and sign-up emails a day for the whole app and 100 for one network (`MAIL_DAY_LIMIT`,
+`IP_MAIL_DAY_LIMIT` in `src/lib/duel/rateLimit.server.ts`). The numbers are Joe's to set.
 
 ## Delete account and the daily clean-up
 

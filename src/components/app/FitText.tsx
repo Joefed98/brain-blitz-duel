@@ -31,6 +31,7 @@ export function FitText({
     const el = ref.current;
     if (!el) return;
     // Back to its own size (a name colour's inline size, else its class's) on one line (.jz-fit's nowrap), then fit.
+    if (typeof getComputedStyle === "undefined") return; // no layout to measure (a check's bare DOM)
     // Inline style is written only while it is shrunk, so text that fits carries none.
     el.style.removeProperty("font-size");
     if (style?.fontSize !== undefined) el.style.fontSize = String(style.fontSize);

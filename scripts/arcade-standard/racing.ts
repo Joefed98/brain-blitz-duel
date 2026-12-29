@@ -1,5 +1,7 @@
 /**
- * arcade-standard-check's entry for `racing` (Apex, racingRev 4, the dealt revision since 15 Nov 2026: racingRev 3's
+ * arcade-standard-check's entry for `racing` (Apex, racingRev 6 since 22 Dec 2026, the agreed gameplay decisions: the race
+ * 150 and its finish time 50; the perfect runs are the oracle's on the same proved deal, the core's straight line is course
+ * progress; racingRev 4 and 5's own lines are kept in `extra`). Before it: racingRev 4, the dealt revision since 15 Nov 2026: racingRev 3's
  * pace and clean sectors on three named circuits, the pace against each circuit's own par, RACING_V4_PACE; racingRev 1 and 2 were born on the standard too, so there is no older revision without parts; see ./entry.ts
  * and docs/arcade-standard/racing.md). Perfect runs are the oracle's (scripts/racing-oracle.ts) on the rev-4 proved deal
  * seeds, replayed through the server path: 24 of the 300 at quick depth (spread through the deal), all with
@@ -20,6 +22,9 @@ import {
   RACING_V4_STD_SPEC,
   RACING_V5_PACE,
   RACING_V5_STD_SPEC,
+  RACING_REV_6,
+  RACING_V6_STD_SPEC,
+  RACING_V6_TRIAL,
   racingCircuitOf,
   RACING_RUN_TICKS,
   RACING_TOTAL,
@@ -36,7 +41,8 @@ import { racingSubmission } from "../racing-deal";
 import type { StdEntry, StdRun } from "./entry";
 
 // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: racingRev 5, rev 4's play with pace full at the realistic elite's par and clean sectors full at 4).
-const REV = RACING_REV_5;
+// 22 Dec 2026 (the agreed gameplay decisions): racingRev 6.
+const REV = RACING_REV_6;
 const RACING_DEAL_V3 = RACING_DEAL_V4;
 /** A Sunset Park seed (its pace range is racingRev 3's: zero RACING_V3_PACE_ZERO, full RACING_V3_PACE_FULL). */
 const SUNSET = RACING_DEAL_V4.find((s) => racingCircuitOf(s) === 0)!;
@@ -80,16 +86,18 @@ export function racingStateAtPace(pace: number): RacingState {
   throw new Error(`no state at pace ${pace}`);
 }
 
+const p6 = (s: RacingState, k: string) => racingStdParts(s)!.find((x) => x.key === k)!.points;
+
 export const entry: StdEntry = {
   type: "racing",
   field: "racingRev",
   rev: REV,
-  parts: RACING_V5_STD_SPEC.parts,
+  parts: RACING_V6_STD_SPEC.parts,
   spec: ARCADE_STANDARD.racing.spec!,
   liveSpec: true,
   perfect: () =>
     seeds.map((seed) =>
-      replayed(seed, oracleRun(seed, REV), `the oracle on rev-4 deal seed ${seed} replayed on racingRev 5 (circuit ${racingCircuitOf(seed) + 1})`),
+      replayed(seed, oracleRun(seed, REV), `the oracle on rev-4 deal seed ${seed} replayed on racingRev 6 (circuit ${racingCircuitOf(seed) + 1})`),
     ),
   played: () => {
     const events: ArcadeInputEvent[] = [];
@@ -116,11 +124,19 @@ export const entry: StdEntry = {
   },
   idle: () => [replayed(RACING_DEAL_V3[1]!, [], "no input at all")],
   core: {
-    fullAt: RACING_V3_PACE_OF,
-    at: (v) => ({ ...racingStateAtPace(RACING_V5_PACE[0]!.zero + v), rev: RACING_REV_5 }),
+    // racingRev 6: course progress in whole units of 1/149 of the race; the last step is the finish itself.
+    fullAt: 150,
+    at: (v) => (v >= 150 ? { ...base({ tick: END, s: RACING_TOTAL, finishTick: END }), rev: RACING_REV_6 } : { ...base({ tick: END, s: Math.ceil((v * RACING_TOTAL) / 149) }), rev: RACING_REV_6 }),
     parts: racingStdParts,
   },
   extra(ok) {
+    // racingRev 6: the finish time, full at each circuit's target, none at the buzzer.
+    ok(RACING_V6_STD_SPEC.parts.map((x) => x.key).join(",") === "core,time", "racingRev 6's parts are the race and the finish time");
+    const at6 = (t: number): RacingState => ({ ...base({ tick: RACING_V2_GO + t, s: RACING_TOTAL, finishTick: RACING_V2_GO + t }), rev: RACING_REV_6 });
+    ok(p6(at6(RACING_V6_TRIAL.time[0]! * 6), "time") === 50 && p6(at6(RACING_RUN_TICKS), "time") === 0 && p6(at6(RACING_RUN_TICKS), "core") === 150, "racingRev 6: the time part full at the target, none at 90 s, the race 150 at any finish");
+    ok(p6({ ...base({ tick: END, s: RACING_TOTAL - 1 }), rev: RACING_REV_6 }, "core") === 148 && p6({ ...base({ tick: END, s: RACING_TOTAL - 1 }), rev: RACING_REV_6 }, "time") === 0, "racingRev 6: short of the flag stays under 150 and earns no time");
+    ok(p6({ ...at6(5200), clean: 8 }, "time") === p6(at6(5200), "time"), "racingRev 6: clean sectors score nothing");
+    // racingRev 4 and 5's own lines, unchanged.
     const p = (s: RacingState, k: string) => racingStdParts(s)!.find((x) => x.key === k)!.points;
     for (let c = 0; c <= 8; c++)
       ok(p(base({ clean: c }), "sectors") === 5 * c, `${c} clean sectors → ${5 * c}`);

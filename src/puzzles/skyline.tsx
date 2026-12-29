@@ -9,10 +9,14 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { demoCut } from "@/lib/arcade/demoFeed";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArtStill } from "@/components/puzzles/ArtStill";
-import type { ArcadeGame } from "@/lib/arcade/engine";
+import { ActionStill } from "@/components/puzzles/ActionStill";
+import { preloadActionArt } from "@/lib/arcade/actionArt";
+import { SKYLINE_LOSS_MS, SKYLINE_WIN_MS, skylineFinishMs, skylineOutcome } from "@/lib/arcade/skyline15End.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
+import { SkylineBox } from "./boxes/skylineBox";
 
 import {
   MAX_CATCH_UP_TICKS,
@@ -21,10 +25,12 @@ import {
   type CanvasSize,
 } from "@/lib/arcade/engine";
 import {
+  skylineAimOf,
   skylineCheckpoint,
   skylineGameFor,
   SKYLINE_CHECKPOINT_INTERVAL,
   SKYLINE_REV_LIVES,
+  SKYLINE_REV_PAIRS,
   skylineWorldHFor,
   SKYLINE_RUN_TICKS,
   type SkylineState,
@@ -43,29 +49,28 @@ import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
+import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /**
  * The intro still (the Action overhaul, 15 Nov 2026): the dealt stamp's own art, a fixed seed's tower a few floors up
  * at dusk, built by a steady drop (tap when the block lines up). Display only: the sim runs here only for the picture.
  */
-const stillGame = (() => {
-  const g = skylineGameFor(14);
-  return {
-    ...g,
-    step: (s: SkylineState) => g.step(s, Math.abs(s.x - s.blocks[s.blocks.length - 1]!.x) <= 1_400),
-    draw: drawSkylineArt,
-  } as unknown as ArcadeGame<SkylineState, null>;
-})();
+const stillState = (): SkylineState => {
+  const g = skylineGameFor(SKYLINE_REV_PAIRS);
+  let s = g.init(1);
+  while (s.tick < 330) s = g.step(s, Math.abs(s.x - skylineAimOf(s)) <= 400);
+  return s;
+};
 
 function IntroExample() {
+  const still = useMemo(stillState, []);
   return (
-    <ArtStill
-      game={stillGame}
-      worldW={SKYLINE_WORLD_W}
-      worldH={skylineWorldHFor(SKYLINE_REV_LIVES)}
-      ticks={330}
-      input={null}
-      caption="Tap to drop each floor. Line it up for a perfect drop. A miss costs one of your 3 lives."
+    <ActionStill
+      game="skyline"
+      width={390}
+      height={792}
+      draw={(ctx, size) => drawSkylineArt(ctx, still, size)}
+      caption="Tap to drop each floor. Land a narrow floor to one side so its steel opens for the wide one."
     />
   );
 }
@@ -91,6 +96,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const submitted = useRef(false);
   const missedAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
+  // skylineRev 15's signed look (December 2026) is drawn from pictures.
+  const signed = (data?.skylineRev ?? 0) >= SKYLINE_REV_PAIRS;
+  useEffect(() => {
+    if (signed) preloadActionArt("skyline");
+  }, [signed]);
   // Edge to edge: the night step the screen's fill is painted at (it changes a few times a round).
   const nightRef = useRef(0);
   const [nightKey, setNightKey] = useState(0);
@@ -154,8 +164,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
+      // The staged intro demo's cut (demoFeed.ts; never in a live round): the run carries on from another moment.
+      const cut = demoCut();
+      if (cut) {
+        state.current = cut.state as SkylineState;
+        inputs.current = [];
+        submitted.current = false;
+      }
 
       if (!skylineGame.isOver(state.current) && !lockedRef.current) {
         accumulator += delta;
@@ -220,8 +237,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // Stage 12 F5: the plaque waits for the game's own last banner (Joe's rule), so the hold is measured once, at the end.
         if (missedAt.current === null) {
           missedAt.current = time;
-          plaqueHold = finishPlaqueHoldMs("skyline");
-        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, data?.skylineRev === 14 ? ACTION_HOLD : 0, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
+          plaqueHold = holdRoundEnd(state.current, Math.max(SKYLINE_END_HOLD_MS, signed ? skylineFinishMs(state.current) : (data?.skylineRev ?? 0) >= 14 ? ACTION_HOLD : 0, finishPlaqueHoldMs("skyline")));
+        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
       }
       frameTiming.end();
     };
@@ -257,8 +274,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={SKYLINE_WORLD_W} height={skylineWorldHFor(data.skylineRev)} scene={skylineSceneFill(nightKey / SKYLINE_NIGHT_STEPS)} sceneKey={nightKey}>
-      <div ref={wrap} data-fill-slot={data.skylineRev === 14 ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
-        {data.skylineRev === 14 && <ActionEdge />}
+      <div ref={wrap} data-fill-slot={(data.skylineRev ?? 0) >= 14 ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+        {(data.skylineRev ?? 0) >= 14 && <ActionEdge />}
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
@@ -312,6 +329,8 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
     () => (puzzle.type === "skyline" ? skylineRunSummary(puzzle.seed, myAnswer, puzzle.skylineRev, puzzleLevel(puzzle)) : null),
     [puzzle, myAnswer],
   );
+  // skylineRev 15 (22 Dec 2026): no streak or gold; the numbers are the floors, the perfect drops and the pairs.
+  const paired = (puzzle.type === "skyline" ? (puzzle.skylineRev ?? 0) : 0) >= SKYLINE_REV_PAIRS;
   useEffect(() => {
     const node = canvas.current;
     const box = wrap.current?.getBoundingClientRect();
@@ -325,8 +344,8 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
     const ctx = node.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawSkylineRunPicture(ctx, summary, { width, height: SKYLINE_PICTURE_H });
-  }, [summary]);
+    drawSkylineRunPicture(ctx, { ...summary, paired }, { width, height: SKYLINE_PICTURE_H });
+  }, [summary, paired]);
   if (!summary) return null;
   const trims = summary.floors.filter((f) => f.kind === "trim").length;
   const wides = summary.floors.filter((f) => f.kind === "wide").length;
@@ -337,7 +356,7 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
       <div className="flex w-full items-start justify-center gap-2">
         <RunStat name="floors" value={summary.placed} label={summary.placed === 1 ? "Floor" : "Floors"} />
         <RunStat name="perfects" value={summary.perfects} label={summary.perfects === 1 ? "Perfect drop" : "Perfect drops"} />
-        <RunStat name="streak" value={summary.bestStreak} label="Best streak" />
+        {paired ? <RunStat name="flush" value={summary.flush} label={summary.flush === 1 ? "Flush narrow floor" : "Flush narrow floors"} /> : <RunStat name="streak" value={summary.bestStreak} label="Best streak" />}
       </div>
       <div ref={wrap} className="w-full">
         <canvas
@@ -379,4 +398,10 @@ export const skylinePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   RunPicture,
+  roundEnd: arcadeRoundEnd<SkylineState>({
+    // An older deal ends as it did.
+    outcome: (s) => (s.pairs ? skylineOutcome(s) : null),
+    finishMs: { win: SKYLINE_WIN_MS, loss: SKYLINE_LOSS_MS },
+    Box: SkylineBox,
+  }),
 };

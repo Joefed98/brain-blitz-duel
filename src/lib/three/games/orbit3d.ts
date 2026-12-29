@@ -58,6 +58,8 @@ import { orbitPlanetLook as orbitPlanetLook3d, orbitRendererPathOffset } from "@
 import { orbitPlanetMapFor, orbitPlanetTurn } from "@/lib/arcade/orbitPlanets.renderer";
 import { ORBIT_PLANET_MAPS } from "@/lib/arcade/orbitPlanetMaps.data";
 import { orbitHoleLive, ORBIT_DUST_R, ORBIT_HOLE_R, ORBIT_MOON_ASSIST, ORBIT_MOON_R, type OrbitRev3State } from "@/lib/arcade/orbitRev3";
+import { isRaceState, orbitShown } from "@/lib/arcade/orbitRace";
+import { racePower, racePowerRgb, raceTrail } from "@/lib/arcade/orbitRace.renderer";
 import { drawOrbit3dOverlay, orbit3dFinishing } from "@/lib/arcade/orbit3dHud.renderer";
 import { createHost } from "../host";
 import { liteMaterials } from "../lighting";
@@ -249,11 +251,11 @@ function skyTexture(): CanvasTexture | null {
   return t;
 }
 
-/** A flat ribbon on the plane along a closed path (world px), `width` wide; `dash` keeps every other run of `dash` points. */
-function ribbon(points: readonly [number, number][], width: number, dash = 0): BufferGeometry {
+/** A flat ribbon on the plane along a path (world px, closed unless `closed` is false), `width` wide; `dash` keeps every other run of `dash` points. */
+function ribbon(points: readonly [number, number][], width: number, dash = 0, closed = true): BufferGeometry {
   const pos: number[] = [];
   const n = points.length;
-  for (let k = 0; k < n; k++) {
+  for (let k = 0; k < (closed ? n : n - 1); k++) {
     if (dash && Math.floor(k / dash) % 2 === 1) continue;
     const a = points[k]!, b = points[(k + 1) % n]!;
     const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -354,6 +356,8 @@ class OrbitView implements ThreeView<OrbitRev3State> {
   private readonly dust: InstancedMesh;
   private readonly holes = new Group();
   private readonly trail: Line;
+  /** orbitRev 20: the trail along the orbit that shows the charge. */
+  private readonly charge = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ transparent: true, opacity: 0.9, depthWrite: false, side: DoubleSide }));
   private readonly trailPts: { tick: number; x: number; y: number }[] = [];
   private cam: CameraMatrices | null = null;
   private lastMs = -1;
@@ -422,6 +426,10 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     this.trail = new Line(new BufferGeometry(), new LineBasicMaterial({ vertexColors: true, transparent: true, blending: AdditiveBlending, depthWrite: false }));
     this.trail.frustumCulled = false;
     scene.add(this.trail);
+    this.charge.frustumCulled = false;
+    this.charge.visible = false;
+    this.charge.position.y = 0.3;
+    scene.add(this.charge);
     this.buildStatic(state);
   }
 
@@ -545,7 +553,7 @@ class OrbitView implements ThreeView<OrbitRev3State> {
 
   /** The orbit ribbons near the current planet (rebuilt when the current planet or the flight changes). */
   private placeRibbons(state: Readonly<OrbitRev3State>): void {
-    const key = `${state.cur}:${state.flying ? 1 : 0}`;
+    const key = `${state.cur}:${state.flying ? 1 : 0}:${orbitShown(state, state.cur).ring}`;
     if (key === this.ribbonKey) return;
     this.ribbonKey = key;
     for (const o of [...this.ribbons.children]) {
@@ -557,7 +565,8 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     const from = Math.max(0, state.cur - RIBBONS_BACK);
     const to = Math.min(ORBIT_TOTAL - 1, state.cur + RIBBONS_AHEAD);
     for (let i = from; i <= to; i++) {
-      const p = state.planets[i]!;
+      // orbitRev 20: the planet being circled shows the orbit the catch gave.
+      const p = orbitShown(state, i);
       const held = i === state.cur && state.flying === 0;
       const target = i === state.cur + 1;
       const pts: [number, number][] = [];
@@ -662,7 +671,8 @@ class OrbitView implements ThreeView<OrbitRev3State> {
   }
 
   private placeRocket(state: Readonly<OrbitRev3State>): void {
-    const here = state.planets[state.cur]!;
+    const here = orbitShown(state, state.cur);
+    const race = isRaceState(state) ? state : null;
     const [hx, hy] = orbit3dHeading(state, () => {
       const a = orbitRendererPathOffset(here, state.angle);
       const b = orbitRendererPathOffset(here, (state.angle + here.dir * 256) & 65535);
@@ -675,8 +685,11 @@ class OrbitView implements ThreeView<OrbitRev3State> {
     this.rocket.rotateY(-Math.atan2(hy, hx));
     this.rocket.rotateZ(orbit3dRocketTip());
     const flying = state.flying > 0 && state.ended === 0;
-    this.flame.visible = flying;
-    if (flying) this.flame.scale.set(1, 0.85 + 0.15 * Math.sin(state.tick * 1.9), 1);
+    this.flame.visible = flying || (race !== null && state.ended === 0);
+    // orbitRev 20: the exhaust is the charge, in orbit too.
+    const length = race ? 0.35 + 1.25 * racePower(race) : 1;
+    if (this.flame.visible) this.flame.scale.set(1, length * (0.85 + 0.15 * Math.sin(state.tick * 1.9)), 1);
+    this.flame.position.x = ORBIT3D_ROCKET.tail - 6 * length;
     // The trail: the rocket's last 40 ticks.
     const last = this.trailPts[this.trailPts.length - 1];
     if (!last || last.tick !== state.tick) {
@@ -694,6 +707,15 @@ class OrbitView implements ThreeView<OrbitRev3State> {
       const a = 0.75 * Math.max(0, 1 - (state.tick - p.tick) / 40);
       col.set([gold.r * a, gold.g * a, gold.b * a], k * 3);
     });
+    // The race's trail along the orbit: its length and colour are the charge.
+    const orbitTrail = race ? raceTrail(race) : [];
+    this.charge.visible = orbitTrail.length > 1;
+    if (race && orbitTrail.length > 1) {
+      this.charge.geometry.dispose();
+      this.charge.geometry = ribbon(orbitTrail.map((p) => [p.x, p.y] as [number, number]), 5, 0, false);
+      const [r, g3, b] = racePowerRgb(racePower(race));
+      (this.charge.material as MeshBasicMaterial).color.setRGB(r / 255, g3 / 255, b / 255, SRGBColorSpace);
+    }
     this.trail.geometry.dispose();
     const g = new BufferGeometry();
     g.setAttribute("position", new Float32BufferAttribute(pos, 3));
@@ -817,6 +839,8 @@ export const threeView: ThreeViewModule<OrbitRev3State> = {
     if (!orbit3dSupports(state)) return null;
     const host = createHost(canvas, onLost);
     if (!host) return null;
+    // The race to the sun (orbitRev 20 on) has its own signed look, in a chunk only its rounds load.
+    if (isRaceState(state)) return (await import("./orbitSun3d")).createOrbitSunView(host) as never;
     return new OrbitView(host, state);
   },
 };

@@ -111,7 +111,7 @@ export function DivisionBarView({ rank, labels = true }: { rank: RankView; label
 }
 
 /** The Puzzles / Arcade tile (mockups 01, 11, 13): the icon, the label and the rating, or what stands in for it. */
-export function SideTile({ side, rating, hidden = false, sub }: { side: "puzzles" | "arcade"; rating: SideRating; hidden?: boolean; sub?: ReactNode }) {
+export function SideTile({ side, rating, hidden = false, sub }: { side: "puzzles" | "arcade"; rating: Pick<SideRating, "rating">; hidden?: boolean; sub?: ReactNode }) {
   // During placement every rating is hidden (W3a shows none, played or not): "Hidden".
   const value = hidden
     ? "Hidden"
@@ -179,8 +179,8 @@ export function PickMark({ pick }: { pick: RatedPick }) {
 
 /** One game's row on the result (mockups 07 and 12): its tile, name, won or lost, and "168 v 151". */
 export function GameRow({ game, them, showVerdict = true }: { game: RatedGame; them: string; showVerdict?: boolean }) {
-  const won = game.myScore > game.theirScore;
-  const lost = game.myScore < game.theirScore;
+  const won = game.winner ? game.winner === "me" : game.myScore > game.theirScore;
+  const lost = game.winner ? game.winner === "them" : game.myScore < game.theirScore;
   return (
     <li className="jz-row rt-game" data-game-row={game.type} data-outcome={won ? "won" : lost ? "lost" : "level"}>
       <GameIcon type={game.type as PuzzleType} size={44} />
@@ -210,12 +210,19 @@ export function JoulesBolt({ size = 16 }: { size?: number }) {
 }
 
 /**
- * The Joules line in D2's style (D2's `.joules-line` and bolt, src/components/pass/): the amount W3a's answer says this
- * match paid (credited by D2's pass under ratedJoulesKey); D2's own JoulesLine asks the pass for Joules since a time, which
+ * The Joules line in D2's style (D2's `.joules-line` and bolt, src/components/pass/): the amount the pass credited for
+ * this match under ratedJoulesKey (`owed`: none yet, it comes with the next look at the pass); D2's own JoulesLine asks the pass for Joules since a time, which
  * a rated result doesn't need: the match's own amount is exact: "+120 Joules" and the pass level when given. `tile`
  * draws the result's tile (mockup 07): the bolt, "+120" in lime, then "Joules, pass level 13".
  */
-export function JoulesLine({ amount, passLevel, tile = false }: { amount: number; passLevel: number | null; tile?: boolean }) {
+export function JoulesLine({ amount, passLevel, owed = false, tile = false }: { amount: number; passLevel: number | null; owed?: boolean | undefined; tile?: boolean }) {
+  if (owed)
+    return (
+      <p className={`joules-line${tile ? " rt-joules rt-joules-tile" : ""}`} data-joules-line="owed">
+        <JoulesBolt size={tile ? 24 : 16} />
+        <span className="rt-joules-level">Joules on their way</span>
+      </p>
+    );
   if (tile)
     return (
       <p className="joules-line rt-joules rt-joules-tile" data-joules-line={amount}>

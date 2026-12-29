@@ -17,7 +17,7 @@ a sheet that closes just after another effect started is quiet, a tap's UI sound
 | `moment.shop.backInShop` | N110: the "back in the shop" notice for a wishlisted item (`ShopBackNotice`). | 0.80 s |
 | `moment.account.codeSent` | N111: the sign-in code is on its way: the inbox screen appears (`SignUpFlow`). A code accepted has the brand sounds; a wrong code the error line's. | 0.47 s |
 | `moment.account.savePrompt` | N112: the Save your progress prompt appears, sheet or pop-up (`SaveProgressPrompt`). | 0.70 s |
-| `moment.onboarding.swipe` | N113: a first-open onboarding screen moves, by swipe, Next or an arrow key (`FirstOpen`; off until wave 3). | 0.55 s |
+| `moment.onboarding.swipe` | N113: the first-time welcome moves on, by a card of the choice or Keep this name (`useWelcome`). | 0.55 s |
 | `moment.customise.title` | N118: Customise saved the card's badges or the title only. | 0.25 s |
 | `moment.customise.saved` | N119: Customise saved an avatar, card art, frame, name colour or game look. | 0.80 s |
 | `moment.customise.refused` | N120: Customise's save was refused for a slot, avatar, badge or title. | 0.48 s |

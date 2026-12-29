@@ -14,10 +14,10 @@ export function formatWords(format: RatedFormat): { title: string; note: string 
   return { title: "1 v 1", note: `Best of ${format.slice(2)}` };
 }
 
-/** "Rated · Best of 3 · Mixed", the selector's one line. */
+/** "Ranked · Best of 3 · Mixed", the selector's one line. */
 export function choiceLine(format: RatedFormat, pick: RatedPick): string {
   const f = format.startsWith("bo") ? `Best of ${format.slice(2)}` : formatWords(format).title;
-  return `Rated · ${f} · ${pickLabel(pick)}`;
+  return `Ranked · ${f} · ${pickLabel(pick)}`;
 }
 
 const PICK_NOTES: Partial<Record<RatedPick, string>> = { mixed: "All kinds", puzzles: "Puzzle games", arcade: "Arcade games" };

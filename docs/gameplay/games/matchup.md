@@ -89,7 +89,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Trial** · **Tuning** — The earlier gallery trial for Normal used five of six goals, two chests, 320 cleared gems and 60 refill gems. Those figures predate the restored specials and tighter refill eligibility. Recalibrate all levels. Check the impact of Jackpot + Bomb and test deliberate queue reading against rapid swaps on identical deals. Verify that every level has a human-feasible route to 200 without Overcharge and that the preview remains readable on small phones.
+**Trial** · **Tuning** — Full marks on Easy, Normal, Hard and Expert take 5, 5, 4 and 4 colour goals, two chests on every level, 260, 240, 200 and 180 cleared gems, and 32, 24, 12 and 8 refill gems. Check the impact of Jackpot + Bomb when Stage 2 is built and test deliberate queue reading against rapid swaps on identical deals. Verify that every level has a human-feasible route to 200 without Overcharge and that the preview remains readable on small phones.
 
 **Agreed** · Settle unlisted special pairs, the number of diagonals for two Stars, effect origins, overlapping clears, handling of stones caught in explosions and simultaneous shapes. Test how to count each eligible gem once. Define the last legal swap and how its cascade finishes at expiry. Issue a new gameplay stamp and preserve historical scoring and replays.
 

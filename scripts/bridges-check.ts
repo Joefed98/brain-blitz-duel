@@ -27,6 +27,11 @@ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { usesStandard } from "../src/lib/duel/standard/stamps";
 import { BRIDGES_SIZE, type BridgesPuzzleData } from "../src/lib/duel/types";
 import { seededRng } from "../src/lib/duel/seededRng";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// 22 Dec 2026: this check proves the deals before the Logic gameplay build, still replayed and graded the same; the new
+// stamps are proved in logic-dec22-check.
+setDealPin("preLogicDec22", true);
 
 let failures = 0;
 const ok = (cond: boolean, msg: string) => {

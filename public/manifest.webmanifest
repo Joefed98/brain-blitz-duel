@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Joulz",
   "short_name": "Joulz",
-  "description": "Play skill games live with friends. Everyone plays the same games at the same moment, and the highest score wins.",
+  "description": "Play skill games live with friends. Everyone plays the same games at the same moment, and the most points wins.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -14,19 +14,19 @@
   ],
   "icons": [
     {
-      "src": "/app-icon-192.png",
+      "src": "/app-icon-e-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icon-512.png",
+      "src": "/app-icon-e-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icon-maskable-512.png",
+      "src": "/app-icon-e-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -40,7 +40,7 @@
       "url": "/practice",
       "icons": [
         {
-          "src": "/app-icon-192.png",
+          "src": "/app-icon-e-192.png",
           "sizes": "192x192",
           "type": "image/png"
         }

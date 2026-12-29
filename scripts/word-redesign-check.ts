@@ -34,6 +34,10 @@ import { strikeoutLevelExtra } from "../src/lib/duel/levels/strikeout.server";
 import { STRIKEOUT_LEVEL_SETTINGS } from "../src/lib/levels/word/strikeout";
 import { withFirstLetter } from "../src/lib/duel/wordRedesign";
 import { dealFor, legacyAnswers, REDESIGN_LEVELS, REDESIGN_SEEDS, REDESIGN_TYPES } from "./word-redesign-record";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let passed = 0;
 const failures: string[] = [];

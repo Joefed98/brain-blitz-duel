@@ -1,78 +1,56 @@
 /**
- * Grappler on the arcade scoring standard (swingRev 18, the bigger hero on a 14 px body, 15 Nov 2026, the Action overhaul's
- * stage 2: rev 17's parts and rules exactly; swingRev 17, the sliding hooks and the clean-swing streak, 3 Nov 2026;
- * swingRev 16, the dark ledge runs over 90 s, and swingRev 15, the swinging course, before it; docs/arcade-standard/swing.md):
- * course 110 (a straight line on the share of the course's length behind the hero, full at 700 per mille), pars 40
- * (over 45 stretches, each full at 30 ticks under par), gates 10 (2 each for the 5), the clean-swing streak 40 (2 for
- * every 8 clean grabs in a row). Total 200.
- *
- * perfect(): the first three dealt courses' oracle logs replayed through the server path (each dealt course is kept only
- * when its oracle scores exactly 200 there, scripts/swing-slide-deal.ts --rev=18), plus a built final state on the first dealt
- * course (every stretch 30 ticks under par, every gate, the streak's twenty blocks) scored by the sim's own score. swing-slide-check proves each course's own
- * planned route clears it with every gate and every sliding hook grabbed at home, and that stored skill-band runs reach
- * exactly 200 through the server's replay.
- *
- * Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): the entry is on swingRev 19 (rev 18 before it);
- * perfect() replays the first three Normal ladder witnesses (scripts/swing-ladder-deal.ts) through the server's grade, and
- * the full state is built on the first Normal ladder course with Normal's later par.
+ * arcade-standard-check's entry for `swing` (swingRev 21, the race through the jungle, Action; docs/arcade-standard/swing.md
+ * "swingRev 21"). Perfect runs are the planner's (swing-race-oracle.ts) through the server's grade on dealt courses at every
+ * level; the core is the furthest vine or platform held on a straight line, and speed falls from 50 at the level's target to
+ * 0 at the buzzer. The older stamps' entry (swingRev 19 and 20) is proved beside it (scripts/arcade-standard-archive/swing.ts,
+ * release-standard.ts).
  */
-import { swingGameFor, swingSlideParts, SWING_REV_BIG, SWING_REV_LADDER, SWING_V15_PAR_FULL, SWING_V17_CORE, SWING_V17_GATES, SWING_V17_GATE_POINTS, SWING_V17_PAR_POINTS, SWING_V17_STREAK_EACH, SWING_V17_STREAK_MAX, SWING_V19_LEVELS, type SwingState } from "../../src/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (swingRev 19: SWING_REV_LADDER, SWING_V19_LEVELS)
-import { roomSeed } from "../arcade-skill-bands/games";
-import type { StdEntry, StdRun } from "./entry";
-import { SWING_LADDER_DEAL } from "../../src/lib/duel/swingLadderDeal.server"; // Changed with Joe's approval, 26 Nov 2026 (swingRev 19's ladder deal)
-import { ladderGrade, readLadderWitnesses } from "../swing-ladder-deal"; // Changed with Joe's approval, 26 Nov 2026 (swingRev 19's Normal witnesses)
-import { replaySwingRun } from "../../src/lib/duel/swing"; // Changed with Joe's approval, 26 Nov 2026 (the parts from the server's replay)
-import { swingSlideSubmission } from "../swing-slide-deal"; // Changed with Joe's approval, 26 Nov 2026
+import { swingGameFor, type SwingState } from "../../src/lib/arcade/swing";
+import { SR, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_HERO_STD_SPEC, SWING_REV_HERO, swingRaceInit, type SwingRaceState } from "../../src/lib/arcade/swingRace";
+import { revealStdParts } from "../../src/lib/arcade/revealStdParts";
+import { SWING_V22_DEAL } from "../../src/lib/duel/swingDealV22.server";
+import { ACTION_LEVELS } from "../action-gameplay-lib";
+import { swingRaceProof } from "../swing-race-deal";
+import { swingRacePlan } from "../swing-race-oracle";
+import type { StdEntry } from "./entry";
 
-const game = swingGameFor(SWING_REV_LADDER); // Changed with Joe's approval, 26 Nov 2026 (swingRev 19)
-
-/** A final state that cleared every stretch 30 ticks under par, banked every gate and paid the whole streak. */
-function full(seed: number): SwingState {
-  const init = game.init(seed) as SwingState;
-  const total = init.sections!.length;
-  return {
-    ...init,
-    acted: 1,
-    sec: total,
-    // Changed with Joe's approval, 26 Nov 2026 (swingRev 19: Normal's later par, SWING_V19_LEVELS.normal.parLater).
-    secTicks: init.sections!.reduce((ts: number[], sec, k) => [...ts, (ts[k - 1] ?? 0) + Math.max(1, sec.par + SWING_V19_LEVELS.normal.parLater - SWING_V15_PAR_FULL)], []),
-    bankGates: (1 << SWING_V17_GATES) - 1,
-    streakPaid: Math.ceil(SWING_V17_STREAK_MAX / SWING_V17_STREAK_EACH),
-  };
-}
+const game = swingGameFor(SWING_REV_HERO);
+const parts = (s: SwingRaceState) => revealStdParts("swing", s)!;
+const rec = (s: SwingRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.points]));
+const maxes = (s: SwingRaceState) => Object.fromEntries(parts(s).map((p) => [p.key, p.max]));
+/** Normal's race with so many thousandths of the course held, or the line at a tick. */
+const at = (units: number, tick: number = SR.runTicks): SwingRaceState => {
+  const s = swingRaceInit(SWING_V22_DEAL.normal[0]!, "normal", SWING_REV_HERO);
+  const { startX, finishX } = s.race;
+  const over = units >= SWING_RACE_OF;
+  return { ...s, acted: 1, tick, ended: 1, endedTick: tick, race: { ...s.race, best: over ? finishX : startX + Math.ceil(((finishX - startX) * units) / SWING_RACE_OF), finishTick: over ? tick : null } };
+};
+const target = SWING_RACE_LEVELS.normal.target;
 
 export const entry: StdEntry = {
   type: "swing",
   field: "swingRev",
-  rev: SWING_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026 (swingRev 19)
-  before: SWING_REV_BIG, // Changed with Joe's approval, 26 Nov 2026 (swingRev 18 before it)
-  parts: [
-    { key: "core", label: "Course (share of its length)", max: SWING_V17_CORE },
-    { key: "par", label: "Pars", max: SWING_V17_PAR_POINTS },
-    { key: "gates", label: "Gates", max: SWING_V17_GATE_POINTS * SWING_V17_GATES },
-    { key: "streak", label: "Clean-swing streak", max: SWING_V17_STREAK_MAX },
-  ],
-  perfect(): StdRun[] {
-    // Changed with Joe's approval, 26 Nov 2026 (swingRev 19): real runs, the first three Normal ladder witnesses (scripts/swing-ladder-deal.ts), graded
-    // through the server's grade (ladderGrade), their parts from the server's replay (replaySwingRun on swingRev 19).
-    const unpack = (packed: readonly number[][]) => packed.map(([t, k, a]) => ({ t: t!, k: k!, a: a!, b: 0, c: 0, d: 0 })); // Changed with Joe's approval, 26 Nov 2026
-    const runs: StdRun[] = readLadderWitnesses("normal").witnesses.slice(0, 3).map((w) => {
-      const g = ladderGrade(w.seed, "normal", w.events); // Changed with Joe's approval, 26 Nov 2026
-      const v = swingSlideParts(replaySwingRun(w.seed, swingSlideSubmission(w.seed, unpack(w.events) as never, SWING_REV_LADDER, null), SWING_REV_LADDER).state as SwingState); // Changed with Joe's approval, 26 Nov 2026
-      return { label: `dealt Normal course ${w.seed}: its proof log through the server replay`, score: g.flagged ? 0 : g.score, parts: { core: v.core, par: v.par, gates: v.gates, streak: v.streak } }; // Changed with Joe's approval, 26 Nov 2026
-    });
-    // And a full run's built state (every part at its maximum) on the first Normal ladder course, the sim's own score.
-    const s = full(SWING_LADDER_DEAL.normal[0]!); // Changed with Joe's approval, 26 Nov 2026 (swingRev 19's Normal deal)
-    const p = swingSlideParts(s);
-    return [...runs, { label: "a full run's state on the first dealt course, the sim's score", score: game.score(s), parts: { core: p.core, par: p.par, gates: p.gates, streak: p.streak } }];
-  },
-  played(): StdRun[] {
-    const init = game.init(roomSeed(2)) as SwingState;
-    return [{ label: "an acted state with nothing earned", score: game.score({ ...init, acted: 1 }) }];
-  },
-  idle(): StdRun[] {
-    let s = game.init(roomSeed(2)) as SwingState;
-    while (!game.isOver(s)) s = game.step(s, null) as SwingState;
-    return [{ label: "no input for the whole 90 s (room seed 2)", score: game.score(s) }];
+  rev: SWING_REV_HERO,
+  before: 21,
+  parts: SWING_HERO_STD_SPEC.parts,
+  spec: SWING_HERO_STD_SPEC,
+  liveSpec: true,
+  perfect: () =>
+    ACTION_LEVELS.flatMap((level) =>
+      SWING_V22_DEAL[level].slice(0, 2).map((seed) => {
+        const r = swingRaceProof(seed, level, swingRacePlan(swingRaceInit(seed, level, SWING_REV_HERO)).events, SWING_REV_HERO);
+        return { label: `${level} course ${seed}'s planned run through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+      }),
+    ),
+  played: () => [{ label: "a swing that got nowhere", score: game.score(at(0) as SwingState), want: 1 }],
+  idle: () => [{ label: "a hero nobody moved", score: swingRaceProof(SWING_V22_DEAL.normal[0]!, "normal", [], SWING_REV_HERO).score }],
+  help: { terms: ["over the line", "sooner"] },
+  core: { fullAt: SWING_RACE_OF, at: (v: number) => at(v), parts: (s: SwingRaceState) => parts(s) },
+  extra(ok) {
+    ok(rec(at(SWING_RACE_OF, target))["pace"] === 50 && rec(at(SWING_RACE_OF, SR.runTicks))["pace"] === 0, "swing: speed is 50 at the level's target and 0 at the buzzer");
+    ok(game.score(at(SWING_RACE_OF) as SwingState) === 150 && game.score(at(SWING_RACE_OF - 1) as SwingState) === 149, "swing: the line is worth at least 150, anything short of it at most 149");
+    // swingRev 20 (its stored rounds) keeps its own parts.
+    const old = revealStdParts("swing", { ...swingGameFor(20).init(1), acted: 1 });
+    ok(old?.map((p) => `${p.key} ${p.max}`).join() === "core 110,par 40,gates 10,streak 40", "swing: a state without the race scores on swingRev 20's parts");
   },
 };

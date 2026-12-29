@@ -351,6 +351,7 @@
   color: var(--jz-text-2);
   font: var(--jz-type-label);
   text-align: center;
+  text-wrap: balance;
 }
 
 @keyframes trio-glow {

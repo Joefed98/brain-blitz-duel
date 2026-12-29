@@ -37,6 +37,7 @@ import type { CDPSession, Page } from "playwright";
 
 import { isPlayable } from "../src/lib/duel/catalogue";
 import { startSafeAreaServer } from "./safe-area-server";
+import { partOf } from "./theme-screens";
 import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
 import { ONBOARDING_KEY } from "../src/lib/onboarding";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
@@ -64,13 +65,12 @@ const PRACTICE_GAMES: PuzzleType[] = [
   "wordsmith",
   "wordsearch",
   "strikeout",
-  "wordslide",
   "target",
   "numpyramid",
   "balance",
   "numhunt",
-  // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
-  "reaction",
+  // Changed with Joe's approval, 13 Nov 2026: Bang On retired; 24 Dec 2026: Flash, its stand-in, retired too, Snap stands in (Speed).
+  "snap",
   "pairmatch",
   "maze",
   "pipes",
@@ -83,7 +83,7 @@ const PRACTICE_GAMES: PuzzleType[] = [
   "bomb",
 ];
 /** Rooms share GameLayout; a few of them through the room route's server-timed start. */
-const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
+const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan", "wordslide"];
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
 // Retired practice links open Games. Keep the original renderers on the room path.
 for (const game of ["codeword", "symscan"] as const) if (isPlayable(game)) throw Error(game + " unexpectedly live");
@@ -95,8 +95,8 @@ const roomGames = named.length ? named : ROOM_GAMES;
 const LATE_PRACTICE_GAMES: PuzzleType[] = [
   "wordsmith",
   "target",
-  // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
-  "reaction",
+  // Changed with Joe's approval, 13 Nov 2026: Bang On retired; 24 Dec 2026: Flash, its stand-in, retired too, Snap stands in (Speed).
+  "snap",
   "pairmatch",
   "flow",
   "sudoku",
@@ -476,12 +476,15 @@ async function roomRound(game: PuzzleType, late: boolean) {
 }
 
 try {
+  const rounds: (() => Promise<void>)[] = [];
   if (!LATE_ONLY) {
-    for (const game of practiceGames) await practiceRound(game, false);
-    for (const game of roomGames) await roomRound(game, false);
+    for (const game of practiceGames) rounds.push(() => practiceRound(game, false));
+    for (const game of roomGames) rounds.push(() => roomRound(game, false));
   }
-  for (const game of latePracticeGames) await practiceRound(game, true);
-  for (const game of lateRoomGames) await roomRound(game, true);
+  for (const game of latePracticeGames) rounds.push(() => practiceRound(game, true));
+  for (const game of lateRoomGames) rounds.push(() => roomRound(game, true));
+  // `--part=k/n` (24 Dec 2026): every n-th round from the k-th; the parts together are the whole run.
+  for (const round of partOf(rounds, args)) await round();
 } finally {
   await browser.close();
   await server.close();

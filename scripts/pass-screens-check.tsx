@@ -49,7 +49,7 @@ const $$ = (sel: string) => [...document.querySelectorAll(sel)] as unknown as HT
 const settle = async (ms = 30) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
 
 const KIND_OF = new Map(
-  (JSON.parse(readFileSync("docs/art/wave-2/catalogue.json", "utf8")) as { items: { id: string; kind: string }[] }).items.map((i) => [i.id, i.kind]),
+  ["docs/art/wave-2/catalogue.json", "docs/art/wave-6/catalogue.json"].flatMap((f) => (JSON.parse(readFileSync(f, "utf8")) as { items: { id: string; kind: string }[] }).items).map((i) => [i.id, i.kind]),
 );
 
 const USER = "u-7";
@@ -121,7 +121,7 @@ check($("[data-pass-screen]") !== null, "the Pass part draws");
 check(($(".pass-season-name")?.textContent ?? "") === "Neon Circuit" && ($("[data-pass-days]")?.textContent ?? "") === "34 days left", "the season's name and days left");
 check(($(".pass-level-now")?.textContent ?? "") === "Level 12" && ($(".pass-joules")?.textContent ?? "").includes("430 / 1,000 Joules"), "Level 12, 430 / 1,000 Joules");
 check($$("[data-pass-level]").length === 60, "60 levels");
-check($$("[data-track='free'][data-pass-cell]").length === 30 && $$("[data-track='premium'][data-pass-cell]").length === 60, "30 free and 60 premium rewards");
+check($$("[data-track='free'][data-pass-cell]").length === 32 && $$("[data-track='premium'][data-pass-cell]").length === 60, "32 free and 60 premium rewards");
 const claimFree = $$("[data-pass-claim^='free:']").map((b) => b.getAttribute("data-pass-claim"));
 check(claimFree.join() === "free:4,free:6,free:8,free:10,free:12", `claim buttons on reached free levels only (${claimFree.join()})`);
 check($$("[data-pass-claim^='premium:']").length === 0, "no premium claim without the premium track");
@@ -146,8 +146,8 @@ check(
 );
 const passItems = rw.PASS_REWARDS.filter((r) => r.reward.kind === "item").map((r) => (r.reward as { item: string }).item);
 const notLive = passItems.filter((id) => !["card-art", "frame", "name-colour"].includes(KIND_OF.get(id) ?? ""));
-check(notLive.length === 26 && notLive.every((id) => !!previews[id]), `every other pass item has its still (${notLive.filter((id) => !previews[id]).join(", ") || "all 26"})`);
-check($$("[data-pass-art]").length === 40 && $$("[data-pass-art='still'] img").length === 26, "all 40 pass items show a picture");
+check(notLive.length === 28 && notLive.every((id) => !!previews[id]), `every other pass item has its still (${notLive.filter((id) => !previews[id]).join(", ") || "all 28"})`);
+check($$("[data-pass-art]").length === 42 && $$("[data-pass-art='still'] img").length === 28, "all 42 pass items show a picture");
 check($("[data-pass-cell='free:2'] .pass-cell-glyph") !== null && $("[data-pass-cell='free:2'] [data-pass-art]") === null, "coins keep their mark");
 await act(async () => root.unmount());
 
@@ -163,6 +163,13 @@ await act(async () => root.unmount());
 api.standInPass(USER, { state: "closed", reason: "no_season" });
 root = await mount(() => React.createElement(PassScreen));
 check($("[data-pass-closed='no_season']") !== null && document.body.textContent!.includes("The pass is coming"), "no season: the calm coming state");
+await act(async () => root.unmount());
+
+/* ------------------------------------------------------------------ last season's rewards (26 Dec 2026, E13) */
+api.standInPass(USER, { state: "open", view: { ...viewAt(3, false, false), others: [{ id: "s1", epoch: 1, name: "Neon Circuit", claimable: 4, claimBy: "2027-02-08T00:00:00.000Z" }] } });
+root = await mount(() => React.createElement(PassScreen));
+const earlier = $("[data-pass-earlier='s1']")?.textContent ?? "";
+check(earlier.includes("Neon Circuit: 4 to claim") && /Claim by Mon,? 8 Feb/.test(earlier) && $("[data-pass-open-earlier='s1']") !== null, `an earlier season says what waits and until when, and opens (${earlier})`);
 await act(async () => root.unmount());
 
 /* ------------------------------------------------------------------ the Home card */

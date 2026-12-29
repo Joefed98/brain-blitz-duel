@@ -2,13 +2,13 @@
  * pattern-demos-record (15 Nov 2026): how scripts/fixtures/pattern-demos.json was made. A tool, not a check.
  *
  *   bun scripts/pattern-demos-serve.ts [port]                       a dev server on a local database (below)
- *   INTRO_DEMO_KEY=… bun scripts/pattern-demos-record.ts record <unblock|laser> --url=<origin> [--out=<dir>]
+ *   INTRO_DEMO_KEY=… bun scripts/pattern-demos-record.ts record <game> --url=<origin> [--out=<dir>]
  *   INTRO_DEMO_KEY=… bun scripts/pattern-demos-record.ts replay <game> --url=<origin> [--out=<dir>]
  *   bun scripts/pattern-demos-record.ts assemble [--out=<dir>]
  *
  * record: real play in headless Chromium (390 × 844) of the game's fixed intro example in dev practice (Intro examples
  * on, the dev demo key): Gridlock's par route with one car slid the wrong way and Undo giving it back; Lightbender's nine
- * pieces placed, one mirror turned the wrong way and one moved off its square, each taken back by Undo, then Fire.
+ * pieces placed, one mirror turned the wrong way and one moved off its square, each put right by hand, then Fire.
  * replay: a bundled demo's own touches (src/lib/duel/bundledDemos/<game>.json) played back into the real practice
  * stage at their recorded places and rhythm. Both press "Save as intro demo" on the reveal and keep the exact request
  * the Save button sends (aborted, so nothing is stored), practice's grade request and the server's grade answer, in
@@ -24,8 +24,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { fromCrossJSON, fromJSON } from "seroval";
 
-import { expandActions, INTRO_EXAMPLE_ID, type PuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
+import { expandActions, INTRO_EXAMPLE_ID, INTRO_EXAMPLE_SEED, type PuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
+import { PATTERN_DEC22_STAMPS } from "../src/lib/duel/patternDec22";
 import { PATTERN_DEMO_GAMES, patternDemosPath } from "./pattern-demos-lib";
+import { exampleFor } from "./shots/examples";
+import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withSeededRandom } from "../src/lib/duel/random";
+import { UNBLOCK_BANK } from "../src/lib/duel/unblockBank.server";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -33,16 +38,9 @@ const [mode, game] = args.filter((a) => !a.startsWith("--")) as ["record" | "rep
 const OUT = flag("out") ?? ".shots/pattern-demos";
 mkdirSync(OUT, { recursive: true });
 
-const STAMPS: Record<string, [string, number]> = {
-  blockparty: ["blockRev", 4],
-  pipes: ["pipesRev", 5],
-  flow: ["flowRev", 3],
-  iceslide: ["slideRev", 5],
-  gravity: ["gravityRev", 9], // Changed with Joe's approval, 22 Nov 2026: gravityRev 9 since D4
-  unblock: ["unblockRev", 4],
-  laser: ["laserRev", 4],
-};
-const RECORDED = new Set(["unblock", "laser"]);
+// 22 Dec 2026: the stamps the agreed gameplay deals (patternDec22.ts), and every game recorded by play on them.
+const STAMPS: Record<string, [string, number]> = Object.fromEntries(PATTERN_DEMO_GAMES.map((g) => [g, [PATTERN_DEC22_STAMPS[g].key, PATTERN_DEC22_STAMPS[g].rev]]));
+const RECORDED = new Set<string>(PATTERN_DEMO_GAMES);
 
 if (mode === "assemble") {
   const games = [];
@@ -70,7 +68,7 @@ if (mode === "assemble") {
     });
   }
   const about =
-    "The Pattern overhaul's intro demos on today's stamps (15 Nov 2026): each game's intro_demos row as the reveal's Save button sends it (the fixed intro example's public half and the touch log), and the answer the same touches sent to practice's grader in the real practice stage, with the score the dev server's grader gave it. Proved by scripts/pattern-demos-check.ts; saved live by scripts/pattern-demos-save.ts.";
+    "The Pattern overhaul's intro demos on today's stamps (re-recorded 22 Dec 2026 on the agreed gameplay's stamps): each game's intro_demos row as the reveal's Save button sends it (the fixed intro example's public half and the touch log), and the answer the same touches sent to practice's grader in the real practice stage, with the score the dev server's grader gave it. Proved by scripts/pattern-demos-check.ts; saved live by scripts/pattern-demos-save.ts.";
   writeFileSync(patternDemosPath(), JSON.stringify({ about, games }, null, 1) + "\n");
   console.log(`wrote ${patternDemosPath()} (${games.length} games)`);
   process.exit(0);
@@ -132,8 +130,12 @@ const wait = (ms: number) => page.waitForTimeout(ms);
 const deal = got["deal"] as { puzzle: any };
 
 async function press(name: string) {
-  const b = page.getByRole("button", { name, exact: true }).first();
-  await b.waitFor();
+  // "Undo free" is Undo with its cost spelt out (the December rules' label).
+  const b = page.getByRole("button", { name: new RegExp(`(^|\\s)${name}(\\s*free)?$`, "i") }).first();
+  await b.waitFor().catch(async (e) => {
+    await page.screenshot({ path: `${OUT}/${game}-${mode}-stuck.png` }).catch(() => {});
+    throw e;
+  });
   for (let i = 0; i < 80 && (await b.isDisabled()); i++) await wait(50);
   await wait(150);
   const box = (await b.boundingBox())!;
@@ -155,15 +157,12 @@ const PLAY: Record<string, () => Promise<void>> = {
   // Gridlock: the par route (the bank row's stored shortest solution), with the fourth move's car first slid the other
   // way and Undo giving it back.
   async unblock() {
-    const { UNBLOCK_BANK } = await import("../src/lib/duel/unblockBank.server");
-    const { generateUnblock } = await import("../src/lib/duel/unblock.server");
     const { decodeMoves } = await import("../src/lib/duel/unblock");
     const p = deal.puzzle as { vehicles: { id: number; axis: "h" | "v"; len: number; row: number; col: number }[]; cols?: number };
     const n = p.cols ?? 7;
-    // The bank row the server dealt (the table's first row): the one whose board is the dealt board.
-    const dealt = UNBLOCK_BANK.map((e) => e.split("|")).map(([layout, min, solution]) => generateUnblock({ layout: layout!, min_moves: Number(min), solution: solution! }))
-      .find((b) => JSON.stringify(b.vehicles) === JSON.stringify(p.vehicles));
-    if (!dealt) throw new Error("the dealt board is in no bank row");
+    // The same example dealt here carries the solution the server keeps.
+    const dealt = fullExample() as unknown as { vehicles: unknown; solution: string };
+    if (JSON.stringify(dealt.vehicles) !== JSON.stringify(p.vehicles)) throw new Error(`the server dealt another board: ${JSON.stringify(p)}`);
     const route = decodeMoves(dealt.solution);
     const state = new Map(p.vehicles.map((v) => [v.id, { ...v }]));
     const grid = () =>
@@ -183,12 +182,23 @@ const PLAY: Record<string, () => Promise<void>> = {
       else v.row = to;
       await wait(380);
     };
+    /** Whether a car can stand one square back or on from where it is. */
+    const free = (id: number, to: number) => {
+      const v = state.get(id)!;
+      if (to < 0 || to + v.len > n) return false;
+      const cells = (c: typeof v, at: number) => Array.from({ length: c.len }, (_, k) => (c.axis === "h" ? c.row * n + at + k : (at + k) * n + c.col));
+      const own = new Set(cells(v, to));
+      return [...state].every(([other, c]) => other === id || cells(c, c.axis === "h" ? c.col : c.row).every((x) => !own.has(x)));
+    };
+    let shown = false;
     for (let i = 0; i < route.length; i++) {
-      if (i === 3) {
-        const m = route[i]!;
-        const v = state.get(m.id)!;
-        const pos = v.axis === "h" ? v.col : v.row;
-        const back = m.to > pos ? pos - 1 : pos + 1;
+      const m = route[i]!;
+      const v = state.get(m.id)!;
+      const pos = v.axis === "h" ? v.col : v.row;
+      const back = m.to > pos ? pos - 1 : pos + 1;
+      // The wrong way must be open, or Undo would take back the slide before it.
+      if (i >= 2 && !shown && free(m.id, back)) {
+        shown = true;
         const before = { ...v };
         await slide(m.id, back);
         await wait(250);
@@ -200,12 +210,9 @@ const PLAY: Record<string, () => Promise<void>> = {
     }
   },
   // Lightbender: each piece of the generator's solution placed (a tap places the selected piece, a tap on it turns
-  // it), the second mirror turned the wrong way and the fifth moved off its square, each taken back by Undo, then Fire.
+  // it), the second mirror turned the wrong way and the third moved off its square, each put right by hand, then Fire.
   async laser() {
-    const { generatePuzzle } = await import("../src/lib/duel/generate.server");
-    const { withSeededRandom } = await import("../src/lib/duel/random");
-    const { INTRO_EXAMPLE_SEED } = await import("../src/lib/duel/puzzleDemo");
-    const solution = (withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("laser")) as { solution: { cell: number; kind: string }[] }).solution;
+    const solution = (exampleFor("laser") as unknown as { solution: { cell: number; kind: string }[] }).solution;
     const centre = (cell: number) =>
       page.evaluate((c) => {
         const r = (document.querySelector("[data-laser-cell]")!.parentElement!.children[c] as HTMLElement).getBoundingClientRect();
@@ -219,11 +226,14 @@ const PLAY: Record<string, () => Promise<void>> = {
     const p = deal.puzzle as { blocks: number[]; gems: number[]; bombs: number[]; source: number };
     let mirrors = 0;
     for (const piece of solution) {
-      if (piece.kind.startsWith("S")) {
+      if (piece.kind.startsWith("S") || piece.kind.startsWith("G")) {
         await press("Select splitter");
         await wait(200);
         await tap(piece.cell);
-        if (piece.kind !== "S-") await tap(piece.cell);
+        // Glass (laserRev 5): a tap on it turns which side the copy leaves by.
+        const side = piece.kind === "GL" ? "left" : "right";
+        const placed = page.locator(`[data-laser-cell="${piece.cell}"]`).first();
+        if (piece.kind.startsWith("G") ? !(await placed.getAttribute("aria-label"))?.endsWith(side) : piece.kind !== "S-") await tap(piece.cell);
         await press("Select mirror");
         await wait(200);
         continue;
@@ -232,18 +242,20 @@ const PLAY: Record<string, () => Promise<void>> = {
       if (piece.kind !== "/") await tap(piece.cell);
       mirrors++;
       if (mirrors === 2) {
+        // Turned the wrong way, then turned back: a change costs nothing (laserRev 5 has no Undo).
+        await wait(350);
         await tap(piece.cell);
-        await wait(200);
-        await press("Undo");
+        await wait(350);
+        await tap(piece.cell);
         await wait(350);
       }
-      if (mirrors === 5) {
+      if (mirrors === 3) {
         const free = [piece.cell - 10, piece.cell + 10, piece.cell - 1, piece.cell + 1].find(
           (c) => c >= 0 && c < 100 && !solution.some((s) => s.cell === c) && !p.blocks.includes(c) && !p.gems.includes(c) && !p.bombs.includes(c) && c !== p.source,
         )!;
         await drag(await centre(piece.cell), await centre(free));
-        await wait(350);
-        await press("Undo");
+        await wait(450);
+        await drag(await centre(free), await centre(piece.cell));
         await wait(350);
       }
     }
@@ -251,6 +263,101 @@ const PLAY: Record<string, () => Promise<void>> = {
     await press("Fire");
   },
 };
+
+// The five games drawn with the screenshot tool's own drivers (scripts/shots/drivers/), each showing its game's idea.
+/** The fixed intro example as the server deals it, with its solution (Gridlock's is the bank table's first board). */
+const fullExample = () => {
+  if (game !== "unblock") return exampleFor(game as never);
+  const [layout, min, solution] = UNBLOCK_BANK[0]!.split("|");
+  return withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("unblock", { unblockRow: { layout: layout!, min_moves: Number(min), solution: solution! } as never }));
+};
+const example = () => fullExample() as never as Record<string, never> & { solution: never };
+const pad = async (dir: string) => {
+  const { arrow } = await import("./shots/driver");
+  await arrow(page, dir);
+};
+Object.assign(PLAY, {
+  // Tessellate: every piece posed by its taps and dropped once.
+  async blockparty() {
+    const { driver } = await import("./shots/drivers/blockparty");
+    await driver.solve!({ page, puzzle: example() as never, wait } as never);
+  },
+  // Pipeline (pipesRev 6): the strong player's round, the valve opened as early as is safe.
+  async pipes() {
+    const { pacedLog } = await import("./pipeline-valve-bank");
+    const p = example() as never as { solution: number[]; source: number };
+    const t0 = Date.now();
+    for (const e of pacedLog(p as never, p.solution, false)) {
+      const due = t0 + e.t - Date.now();
+      if (due > 0) await wait(due);
+      if (e.k === "reset") continue;
+      const box = (await page.locator(`[data-game-stage] [data-pipe-index="${e.k === "open" ? p.source : e.cell}"]`).first().boundingBox())!;
+      // A tap on the pipe's left half turns it back, on the right half on (pipesRev 6).
+      await page.mouse.move(box.x + box.width * (e.k === "turn" && e.dir === -1 ? 0.25 : 0.75), box.y + box.height / 2);
+      await page.mouse.down();
+      await wait(40);
+      await page.mouse.up();
+    }
+  },
+  // Chroma Lines: the first pair's line drawn wrong through the second's way, cut when the second is drawn, then redrawn.
+  async flow() {
+    const { cellCentre, drag: sweep } = await import("./shots/driver");
+    const BOARD = '[data-polish="flow"] [data-game-arena] > div';
+    const p = example() as never as { solution: number[][]; pairs: { a: number; b: number }[]; walls: number[]; bridges?: number[]; oneways?: { cell: number }[] };
+    const line = async (cells: number[]) => {
+      const points = [];
+      for (const cell of cells) points.push(await cellCentre(page, BOARD, cell, 9));
+      await sweep(page, points, 14);
+      await wait(260);
+    };
+    // A step off its own way onto a square of a later line that no dot, wall, bridge or one-way holds.
+    const special = new Set([...p.pairs.flatMap((q) => [q.a, q.b]), ...p.walls, ...(p.bridges ?? []), ...(p.oneways ?? []).map((o) => o.cell)]);
+    const near = (a: number, b: number) => Math.abs(a - b) === 9 || (Math.abs(a - b) === 1 && Math.floor(a / 9) === Math.floor(b / 9));
+    let wrong: { i: number; j: number; cells: number[] } | null = null;
+    p.solution.forEach((path, i) => {
+      for (let k = 0; k < path.length - 1 && !wrong; k++) {
+        const j = p.solution.findIndex((o, n) => n !== i && o.some((c) => !special.has(c) && near(c, path[k]!)));
+        if (j < 0 || path.slice(0, k + 1).some((c) => (p.bridges ?? []).includes(c))) continue;
+        const cell = p.solution[j]!.find((c) => !special.has(c) && near(c, path[k]!))!;
+        wrong = { i, j, cells: [...path.slice(0, k + 1), cell] };
+      }
+    });
+    const w = wrong as { i: number; j: number; cells: number[] } | null;
+    if (!w) throw new Error("no square to cross");
+    await line(w.cells);
+    await line(p.solution[w.j]!);
+    await line(p.solution[w.i]!);
+    for (let n = 0; n < p.solution.length; n++) if (n !== w.i && n !== w.j) await line(p.solution[n]!);
+  },
+  // Skid: the par route, with one slide the wrong way taken back by Undo.
+  async iceslide() {
+    const route = (example() as never as { solution: string }).solution.split("");
+    const { replaySlide, slideBoard } = await import("../src/lib/duel/slide");
+    const board = slideBoard(deal.puzzle as never);
+    for (let i = 0; i < route.length; i++) {
+      if (i === 4) {
+        const at = replaySlide(board, route.slice(0, 4) as never) as { pos?: number; cell?: number; moves: number };
+        const other = ["U", "D", "L", "R"].find((d) => d !== route[4] && replaySlide(board, [...route.slice(0, 4), d] as never).moves > at.moves && JSON.stringify(replaySlide(board, [...route.slice(0, 4), d, "X"] as never)).length > 0);
+        await pad(other!);
+        await wait(700);
+        await press("Undo");
+        await wait(600);
+      }
+      await pad(route[i]!);
+      await wait(620);
+    }
+  },
+  // Topsy-Turvy: each board's shortest route, the cleared board's hold waited out.
+  async gravity() {
+    for (const route of (example() as never as { boardSolutions: string[] }).boardSolutions) {
+      for (const d of route.split("")) {
+        await pad(d);
+        await wait(720);
+      }
+      await wait(1200);
+    }
+  },
+});
 
 async function replay() {
   const row = JSON.parse(readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8")) as { input_log: PuzzleDemoLog };
@@ -271,7 +378,10 @@ async function replay() {
 
 if (mode === "record") await PLAY[game]!();
 else await replay();
-await page.locator("[data-practice-reveal-actions], [data-reveal-screen]").first().waitFor({ timeout: 60000 });
+await page.locator("[data-practice-reveal-actions], [data-reveal-screen]").first().waitFor({ timeout: 60000 }).catch(async (e) => {
+  await page.screenshot({ path: `${OUT}/${game}-${mode}-stuck.png` }).catch(() => {});
+  throw e;
+});
 await wait(2500);
 await page.screenshot({ path: `${OUT}/${game}-${mode}-reveal.png` }).catch(() => {});
 await page.getByRole("button", { name: "Save as intro demo" }).click({ timeout: 30000 });

@@ -1,0 +1,5 @@
+@media (max-height: 720px) {
+  [data-box="bintoss"] {
+    transform: scale(0.952);
+  }
+}

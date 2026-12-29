@@ -30,11 +30,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · Show a gate’s next opening and required keys beside the exit. A closing gate stops new entry, never traps a player already across. Show rivals key counts and finish status only.
+**Agreed** · Show a gate’s next change as a ring running down on its post, and the keys to collect in a row under the maze. A closing gate stops new entry, never traps a player already across. Show rivals key counts and finish status only.
 
 ## Controls
 
-**Trial** · 60 seconds on Normal. Drag along passages or use the joystick or direction keys. Release to pause movement while time continues.
+**Trial** · 60 seconds on Normal. Drag along passages with a finger or the mouse, or hold the direction keys on a computer. No joystick, arrow pad or Undo. Release to stop while time continues.
 
 ## Levels
 
@@ -55,7 +55,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · Solve with the real movement speed and gate clock. Test entry at the opening and closing ticks, a human reaction margin and matching movement rates on both controls.
+**Agreed** · Solve with the real movement speed and gate clock. Test entry at the opening and closing ticks, a human reaction margin and matching movement rates by finger and by keys.
 
 ## Mode fit
 

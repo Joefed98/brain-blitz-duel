@@ -1,0 +1,221 @@
+/* Polypotions' performance box (src/puzzles/logicC/PotionBox.tsx): one squat flask on the rack that fills as the score counts, its
+   parts lighting up through the glass a layer at a time. Game art: the signed box's own colours. */
+.ptb {
+  --lit: #46aeea; /* design-lint-ignore: game art */
+  --lit-top: #92d3f9; /* design-lint-ignore: game art */
+  --deep: #3d6fae; /* design-lint-ignore: game art */
+  position: relative;
+  width: 286px;
+  height: 320px;
+  margin-top: -34px;
+  font-family: var(--jz-font, inherit);
+  font-variant-numeric: tabular-nums;
+  color: #ffffff; /* design-lint-ignore: game art */
+  filter: drop-shadow(0 6px 8px rgb(8 12 28 / 0.55)); /* design-lint-ignore: game art */
+  animation: ptb-in 200ms ease-out 1 backwards;
+}
+.ptb[data-result="loss"] {
+  --lit: #dba448; /* design-lint-ignore: game art */
+  --lit-top: #f0c987; /* design-lint-ignore: game art */
+  --deep: #a88452; /* design-lint-ignore: game art */
+}
+@keyframes ptb-in {
+  0% { opacity: 0; }
+}
+.ptb-cork {
+  position: absolute;
+  left: 98px;
+  width: 90px;
+  top: 0;
+  height: 26px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(90deg, #8e5f35, #c08a4e 14%, #eac384 48%, #cf9a5c 74%, #9c6636); /* design-lint-ignore: game art */
+  overflow: hidden;
+}
+.ptb-cork > svg {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke: #7a4a24; /* design-lint-ignore: game art */
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+.ptb-collar {
+  position: absolute;
+  left: 87px;
+  width: 112px;
+  top: 20px;
+  height: 24px;
+  z-index: 2;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(90deg, #8c652a, #d9a94c 12%, #ffe58f 26%, #ffc75c 50%, #e59c45 62%, #a4551d 76%, #d08c36 88%, #ffca5e); /* design-lint-ignore: game art */
+  box-shadow: 0 2px 3px rgb(20 10 10 / 0.5); /* design-lint-ignore: game art */
+}
+.ptb-collar > i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.6px #5b3413; /* design-lint-ignore: game art */
+  background: linear-gradient(90deg, transparent 24%, #6a3f16 26% 34%, transparent 36% 64%, #6a3f16 66% 74%, transparent 76%), linear-gradient(45deg, transparent 44%, #4b2b10 45% 56%, transparent 57%), linear-gradient(90deg, #a86c1e, #f6c04e 50%, #a86c1e); /* design-lint-ignore: game art */
+}
+.ptb-glass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.ptb-air-a { stop-color: #86a2d2; } /* design-lint-ignore: game art */
+.ptb-air-b { stop-color: #27457a; } /* design-lint-ignore: game art */
+.ptb-air-c { stop-color: #152c52; } /* design-lint-ignore: game art */
+.ptb-air-d { stop-color: #93b2d6; } /* design-lint-ignore: game art */
+.ptb-liq-a { stop-color: var(--lit); }
+.ptb-liq-b { stop-color: var(--deep); }
+.ptb-liq-c { stop-color: #35396f; } /* design-lint-ignore: game art */
+.ptb-liq-d { stop-color: #272349; } /* design-lint-ignore: game art */
+/* The liquid keeps its whole run of colour at every height: the body squashes to the level, its bubbles closing up with it. */
+.ptb-liquid {
+  transform: translateY(calc((1 - var(--full)) * 157px)) scaleY(calc(1 - (1 - var(--full)) * 157 / 249));
+  transform-origin: 0 71px;
+}
+.ptb-rise { transform: translateY(calc((1 - var(--full)) * 157px * var(--y))); }
+.ptb-top {
+  fill: var(--lit-top);
+  transform: translateY(calc((1 - var(--full)) * 157px));
+}
+.ptb-bubble {
+  fill: rgb(196 226 246 / 0.46); /* design-lint-ignore: game art */
+}
+.ptb-bubble-lit { fill: rgb(255 255 255 / 0.9); } /* design-lint-ignore: game art */
+.ptb-bar-a { stop-color: rgb(190 214 240 / 0.3); } /* design-lint-ignore: game art */
+.ptb-bar-b { stop-color: rgb(206 226 246 / 0.66); } /* design-lint-ignore: game art */
+.ptb-edge {
+  fill: none;
+  stroke: #cfdcf6; /* design-lint-ignore: game art */
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+.ptb-score {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 65.5px;
+  text-align: center;
+  font-size: 50px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 4px rgb(10 24 56 / 0.75); /* design-lint-ignore: game art */
+}
+.ptb-score[data-wait] { font-size: 24px; padding-top: 14px; }
+.ptb-rows {
+  position: absolute;
+  z-index: 2;
+  left: 22px;
+  width: 242px;
+  top: 129px;
+}
+.ptb-row {
+  --c: #5bb8f8; /* design-lint-ignore: game art */
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 28px 0 30px;
+  border-top: 1.5px solid var(--c);
+  background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 55%, #17305a) 9%, #1a3a63 20%, #142042 34% 66%, #17294c 82%, color-mix(in srgb, var(--c) 55%, #17305a) 91%, var(--c)); /* design-lint-ignore: game art */
+  animation: ptb-row 300ms ease-out calc(200ms + var(--i) * 160ms) 1 backwards;
+}
+.ptb-row:first-child:nth-last-child(2) { margin-top: 15px; } /* a loss's two parts stand half a strip lower */
+.ptb-row:nth-child(2) { --c: #8fe89b; } /* design-lint-ignore: game art */
+.ptb-row:nth-child(3) { --c: #ff9090; } /* design-lint-ignore: game art */
+.ptb-row:nth-child(4) { --c: #ffd36c; } /* design-lint-ignore: game art */
+@keyframes ptb-row {
+  0% { opacity: 0; }
+}
+.ptb-row > svg {
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  width: 14px;
+  height: 12px;
+  fill: color-mix(in srgb, var(--c) 70%, #ffffff); /* design-lint-ignore: game art */
+}
+.ptb-row > span {
+  flex: 1;
+  position: relative;
+  top: 1.5px;
+  font-size: 16.2px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.ptb-row > b {
+  position: relative;
+  top: 1.5px;
+  font-size: 17.6px;
+  line-height: 1;
+  font-weight: 900;
+  font-stretch: 110%;
+  color: var(--c);
+}
+.ptb-row > b[data-words] { font-size: 14px; white-space: nowrap; }
+.ptb[data-many] .ptb-row { height: 25px; }
+.ptb[data-many] .ptb-row > svg { top: 4px; }
+.ptb-line {
+  position: absolute;
+  z-index: 2;
+  left: 16px;
+  right: 16px;
+  top: 226px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 16px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgb(10 14 40 / 0.9); /* design-lint-ignore: game art */
+  animation: ptb-in 240ms ease-out 800ms 1 backwards;
+}
+.ptb-go {
+  position: absolute;
+  z-index: 2;
+  left: 59px;
+  width: 168px;
+  top: 261px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid #c4f4fb; /* design-lint-ignore: game art */
+  border-radius: 22px;
+  background: linear-gradient(90deg, #5a8fb8, #a4e2fb 22%, #ffffff 50%, #9adbfa 76%, #5a86b2); /* design-lint-ignore: game art */
+  color: #0d1b38; /* design-lint-ignore: game art */
+  font-family: inherit;
+  font-size: 16.8px;
+  font-weight: 900;
+  cursor: pointer;
+  animation: ptb-in 240ms ease-out 800ms 1 backwards;
+}
+.ptb-go:active { transform: translateY(2px); }
+.ptb-go:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; } /* design-lint-ignore: game art */
+.ptb[data-still],
+.ptb[data-still] * {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptb,
+  .ptb-row,
+  .ptb-line,
+  .ptb-go {
+    animation: none;
+  }
+}

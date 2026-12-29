@@ -7,8 +7,9 @@
  */
 import { dealPinned } from "./dealEra";
 import { RINGS_REV_PARTIAL } from "./partialCredit";
+import { prePatternDec22Pinned } from "./patternDec22";
 import { random } from "./random";
-import { gearDeal, gearLevelOf, gearSolution, gearTrain, RINGS_REV_GEARS } from "./ringsGear";
+import { gearDeal, gearLevelOf, gearSolution, gearTrain, RINGS_REV_GEARS, RINGS_REV_TURNS } from "./ringsGear";
 import type { PuzzleData } from "./types";
 
 /** A solution turn as a number: ring × 2, + 1 for right. */
@@ -25,7 +26,7 @@ export function dealRingsGears(puzzle: PuzzleData, context: { level?: string | u
       ...puzzle,
       pattern: 0,
       segments: [],
-      ringsRev: RINGS_REV_GEARS,
+      ringsRev: prePatternDec22Pinned() ? RINGS_REV_GEARS : RINGS_REV_TURNS,
       start: deal.start,
       par: deal.par,
       minMoves: deal.par,

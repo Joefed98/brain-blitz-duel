@@ -6,6 +6,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { gateOpen, type PushGate } from "@/lib/duel/push";
 import type { SlideDir } from "@/lib/duel/types";
 import { pushCrateHome, pushGoldDim, pushMarkGlow } from "./pushFx";
 import { RoomCrate, RoomFloor, RoomWorker } from "./pushRoomArt";
@@ -150,7 +151,15 @@ export function WarehouseBoard({
   finish = null,
   doomed,
   crop = false,
+  gates,
+  goldCrate,
+  held = null,
 }: {
+  /** pushRev 5 (22 Dec 2026): the shutters with their plates, the gold crate, and what stood in a shutter's way when a
+   *  push was refused (ringed for a moment). */
+  gates?: readonly PushGate[] | undefined;
+  goldCrate?: number | undefined;
+  held?: "worker" | number | null;
   /** Round 2 (14 Dec 2026, display only): the live room drawn with only half of its outer wall ring showing (every
    *  deal's outer ring is wall), so its squares grow towards 44 px on a phone; pieces never stand on that ring. */
   crop?: boolean;
@@ -198,6 +207,7 @@ export function WarehouseBoard({
     [room, id, walls, targets, gold?.target, cols, rows],
   );
   // The room's win: the crates settle home in reading order (top row first), one `step` apart.
+  const goldAt = gold?.crate ?? goldCrate;
   const settleOrder = useMemo(() => {
     const order = crates.map((cell, index) => ({ cell, index })).sort((a, b) => a.cell - b.cell);
     const rank: number[] = [];
@@ -265,6 +275,7 @@ export function WarehouseBoard({
       }
     >
       {floor}
+      {gates?.length ? <Shutters gates={gates} crates={crates} goldCrate={goldCrate ?? -1} walls={walls} cols={cols} rows={rows} /> : null}
       {/* The solve: the warehouse lights come on, a wash of light over the floor (under the pieces; opacity only). */}
       {(solveFx || lit) && !room ? (
         <div className="push-lights pointer-events-none absolute inset-0" aria-hidden="true">
@@ -283,9 +294,10 @@ export function WarehouseBoard({
         <div
           key={index}
           data-push-crate=""
-          className={`push-piece${gold?.crate === index ? " d4-gold-crate" : ""}`}
+          className={`push-piece${goldAt === index ? " d4-gold-crate" : ""}`}
           data-gold-home={gold?.crate === index && cell === gold.target ? "" : undefined}
           data-push-missed={missed?.crates.includes(index) ? "" : undefined}
+          data-push-held={held === index ? "" : undefined}
           data-push-stuck={stuck?.includes(index) ? "" : undefined}
           data-push-doomed={room && doomed?.crates.includes(index) ? (doomed.crossed ? "crossed" : "") : undefined}
           style={
@@ -297,7 +309,7 @@ export function WarehouseBoard({
           }
         >
           <div ref={(node) => void (crateNodes.current[index] = node)} className="push-piece-inner">
-            {room ? <RoomCrate home={targets.includes(cell)} gold={gold?.crate === index} /> : <CrateArt home={targets.includes(cell)} gold={gold?.crate === index} />}
+            {room ? <RoomCrate home={targets.includes(cell)} gold={goldAt === index} /> : <CrateArt home={targets.includes(cell)} gold={goldAt === index} />}
             {(puffs[index] ?? 0) > 0 && <DustPuff key={puffs[index]} />}
             {room && stuck?.includes(index) ? (
               // The Pattern redesign (display only): a crate cornered off every mark, stuck for good: an amber dashed
@@ -328,6 +340,7 @@ export function WarehouseBoard({
       {!crates.includes(pusher) && (
         <div
           className="push-piece push-piece-worker"
+          data-push-held={held === "worker" ? "" : undefined}
           style={{ ...pieceStyle(pusher, cols, rows), ...(workerJumps ? { transition: "none" } : {}) }}
         >
           <div className="push-piece-inner">
@@ -357,6 +370,47 @@ function pieceStyle(cell: number, cols: number, rows: number): CSSProperties {
     height: `${100 / rows}%`,
     transform: `translate(${(cell % cols) * 100}%, ${Math.floor(cell / cols) * 100}%)`,
   };
+}
+
+/**
+ * pushRev 5: each plate, its shutter and the dashed line that joins them, over the floor and under the pieces. A shut
+ * shutter is a barred door with red lights; an open one is floor between green lights. The gold plate is gold, the
+ * standard one steel.
+ */
+function Shutters({ gates, crates, goldCrate, walls, cols, rows }: { gates: readonly PushGate[]; crates: readonly number[]; goldCrate: number; walls: readonly number[]; cols: number; rows: number }) {
+  const mid = (cell: number) => [(cell % cols) * U + U / 2, Math.floor(cell / cols) * U + U / 2] as const;
+  return (
+    <svg className="push-shutters absolute inset-0 h-full w-full" viewBox={`0 0 ${cols * U} ${rows * U}`}>
+      {gates.map((g) => {
+        const open = gateOpen(g, crates, goldCrate);
+        const light = open ? "#35c46a" : "#e5484d";
+        const [px, py] = mid(g.plate), [x, y] = mid(g.cell);
+        // The way through runs left to right when the wall runs up and down.
+        const across = walls.includes(g.cell - cols) && walls.includes(g.cell + cols);
+        const metal = g.gold ? { fill: "#e2b84e", edge: "#6b4a0c" } : { fill: "#aeb6c6", edge: "#3d4456" };
+        return (
+          <g key={g.cell} data-push-shutter={open ? "open" : "shut"} role="img" aria-label={`${g.gold ? "Gold" : "Steel"} plate’s shutter, ${open ? "open" : "shut"}`}>
+            <path d={`M ${px} ${py} L ${x} ${y}`} stroke="#1a1208" strokeWidth="2.2" strokeLinecap="round" opacity="0.55" />
+            <path d={`M ${px} ${py} L ${x} ${y}`} stroke={light} strokeWidth="1.2" strokeDasharray="2.4 2.2" strokeLinecap="round" />
+            <rect x={px - 9.2} y={py - 9.2} width="18.4" height="18.4" rx="2.4" fill={metal.fill} stroke={metal.edge} strokeWidth="1" />
+            <rect x={px - 6} y={py - 6} width="12" height="12" rx="1.4" fill="none" stroke={metal.edge} strokeWidth="0.9" />
+            <g transform={across ? undefined : `rotate(90 ${x} ${y})`}>
+              {open ? null : (
+                <>
+                  <rect x={x - 10} y={y - 10} width="20" height="20" fill="#2b2f3a" />
+                  {[-6, -2, 2, 6].map((d) => (
+                    <path key={d} d={`M ${x + d} ${y - 9} V ${y + 9}`} stroke="#c3cad8" strokeWidth="2" strokeLinecap="round" />
+                  ))}
+                </>
+              )}
+              <rect x={x - 10} y={y - 10} width="20" height="3" fill={light} />
+              <rect x={x - 10} y={y + 7} width="20" height="3" fill={light} />
+            </g>
+          </g>
+        );
+      })}
+    </svg>
+  );
 }
 
 function DustPuff() {

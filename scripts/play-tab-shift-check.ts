@@ -67,7 +67,7 @@ const PAGE_ITEMS: Record<Where, Record<string, string>> = {
     daily: "[data-daily-card]",
     homeHint: "[data-home-hint]",
     banner: "[data-hp-banner]", // Changed with Joe's approval, 21 Nov 2026
-    chips: "[data-hp-chips]", // Changed with Joe's approval, 21 Nov 2026
+    chips: "[data-hp-rating]", // Changed with Joe's approval, 21 Nov 2026
     friends: "[data-hp-play-friends]", // Changed with Joe's approval, 21 Nov 2026
   },
   rooms: {

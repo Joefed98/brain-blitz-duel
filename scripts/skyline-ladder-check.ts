@@ -35,6 +35,7 @@ import {
   SKYLINE_KIND_WIDE,
   SKYLINE_LEVEL_CODE,
   SKYLINE_LEVEL_RULES,
+  SKYLINE_PAIR_RULES,
   SKYLINE_REV_FLOORS,
   SKYLINE_REV_LIVES,
   SKYLINE_RUN_TICKS,
@@ -57,6 +58,12 @@ import { roomSeed } from "./arcade-skill-bands/games";
 import { replaySample } from "./d5-ladder-lib";
 import { dealAt } from "./level-tune";
 import { buildSkylineDeal, skylineDealSource, skylineDealtPuzzle, skylineProofRun, SKYLINE_DEAL_CANDIDATES, SKYLINE_DEAL_FILE, SKYLINE_DEAL_LEVELS } from "./skyline-ladder-deal";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
+setDealPin("skylinePreGold", true); // skylineRev 14 (gold blocks without Overcharge): skylineRev 13 is the deal before it
 
 let failures = 0;
 let passes = 0;
@@ -116,7 +123,7 @@ section("2. The level rules as dealt");
   ok(SKYLINE_V12_LEVEL_RULES.hard.windFrom === 8 && SKYLINE_V12_LEVEL_RULES.expert.windFrom === 0, "wind from block 8 on Hard and from the first block on Expert");
   for (const level of LEVELS) {
     const r = SKYLINE_V12_LEVEL_RULES[level];
-    ok(JSON.stringify(sorted(gameLevelSettings("skyline", level))) === JSON.stringify(sorted(r)), `${level}: gameLevels.ts mirrors the sim's SKYLINE_V12_LEVEL_RULES`);
+    ok(JSON.stringify(sorted(gameLevelSettings("skyline", level))) === JSON.stringify(sorted(SKYLINE_PAIR_RULES[level])), `${level}: gameLevels.ts mirrors the dealt stamp's SKYLINE_PAIR_RULES`);
     const g = skylineGameFor(SKYLINE_REV_FLOORS, level);
     const s = g.init(4242);
     ok(s.lvl === SKYLINE_LEVEL_CODE[level] && s.ladder === 1 && s.fullLines === 1 && s.lives === r.lives, `${level}: the state carries its code, the ladder's mark and ${r.lives} lives`);

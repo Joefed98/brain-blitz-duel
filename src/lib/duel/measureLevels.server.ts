@@ -7,7 +7,8 @@
 import { encodeMeasureAction, measureActions, measureApply, measureShortest, MEASURE_REV } from "./measure";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
 import type { Level } from "@/lib/levels/levels";
-import { activeDealPins, dealPinned } from "./dealEra";
+import { dealPinned } from "./dealEra";
+import { olderEraPinned } from "./numberGameplay";
 import { MEASURE_REV_BOARD_OUT } from "./gameReviewNov15";
 import { generateMeasure } from "./measure.server";
 import { MEASURE_NORMAL, MEASURE_REV_LEVELS, measureLevelLimit, personSolve, type MeasureBoardSpec, type MeasureLevelSettings } from "./measureLevels";
@@ -121,7 +122,7 @@ export function generateMeasureLevel(seed: number, settings: MeasureLevelSetting
 export function dealsMeasureLevelBoards(level: Level | undefined): boolean {
   // A level whose settings name today's game deals it (Hard until D2, 22 Nov 2026; no level does now).
   if (level && "today" in measureLevelSettings(level)) return false;
-  return !dealPinned("preMeasureLevels") && activeDealPins().length === 0;
+  return !dealPinned("preMeasureLevels") && !olderEraPinned();
 }
 
 /** The level's settings (Normal's when the level is Normal or not given). */

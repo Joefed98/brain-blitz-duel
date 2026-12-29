@@ -403,6 +403,13 @@ ok(
     ),
   "the highlight and the play of the game render nothing once the reload starts",
 );
+// The final screen redraws several times a second: a plan made while drawing restarts the time-lapse's timers each time and
+// holds it on its first frame (docs/audit-dec24/room-playthrough.md finding 3).
+ok(
+  /const lapse = useMemo\(/.test(readFileSync("src/components/replay/PlayOfTheGame.tsx", "utf8")) &&
+    /plan=\{lapse\}/.test(readFileSync("src/components/replay/PlayOfTheGame.tsx", "utf8")),
+  "the play of the game keeps one plan for its time-lapse",
+);
 const potg = planPlayOfTheGame(m(2000), 3600);
 ok(
   potg.seconds >= 10 && potg.seconds <= 15,

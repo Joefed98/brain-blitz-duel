@@ -60,13 +60,13 @@ window with a mouse gets the desktop layout (its narrowest size). PhoneShell mar
 
 - **wide** (puzzles, card and board games): puzzles get a column up to 760 × 1100 px and their boards re-flow
   into it; canvas card games keep their world and scale up in a column up to 960 px.
-- **rotate** (Cue Ball only; Joe, 31 Oct 2026): the identical table drawn turned 90° clockwise into landscape in a
+- **rotate** (no game's own mode since 27 Dec 2026: Cue Ball's flat table, turned from 31 Oct, now stands upright at full height like
+  its 3D view; still used by a landscape board the player asks for): the identical world drawn turned 90° clockwise into landscape in a
   rotor (`ArcadeArenaSlot`, `data-arena-rotor`). Pointer positions map back through the inverse turn
   (`tapMapping.ts` `arenaPointer`, `unrotatePoint`) and the canvas sizes from the arena's own box (`arenaSize`).
-  **Only the table and balls turn**: the HUD chips are drawn upright on their own strip above the table
+  **Only the world turns**: the HUD chips are drawn upright on their own strip above it
   (ArcadeCanvasStage `hud`, `data-arena-hud`, `drawPoolHud`), ball numbers and effect pop-ups are drawn turned
-  back so they read upright (`drawPool(…, turned)`, `setArcadeTextTurn`), and the power meter and spin button
-  sit under the table, upright. **No text is ever drawn rotated** (desktop-fairness-check spies on every
+  back so they read upright (`drawPool(…, turned)`, `setArcadeTextTurn`). **No text is ever drawn rotated** (desktop-fairness-check spies on every
   `fillText` on the turned table; desktop-layout-check fails on any DOM text inside a rotor). The rotor is
   capped at 1,000 px across so its canvas holds 60 fps. (`arenaDelta` and `rotatedKey` stay as tested
   helpers; no game uses them today.)
@@ -87,41 +87,41 @@ window with a mouse gets the desktop layout (its narrowest size). PhoneShell mar
   the HUD stays in the play column.
 - All: canvases sized by their box within the pixel-ratio cap of 2.
 
-Active games (83): wide 53, rotate 1, tall 29.
+Active games (107): wide 60, rotate 0, tall 47.
 
 | Game | Id | Category | Desktop mode | Keys | Why |
 | --- | --- | --- | --- | --- | --- |
-| Cryptogrid | `codeword` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Forage | `wordhunt` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Interlock | `tilegrid` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Lookout | `wordsearch` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Nucleus | `wordsmith` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Roundabout | `letterwheel` | Word | **wide** |  | puzzle board: re-flows into the wider column |
-| Slider | `wordslide` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Strikeout | `strikeout` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Swapword | `swapword` | Word | **wide** |  | puzzle board: re-flows into the wider column |
+| Word Thief | `wordthief` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Ballpark | `numline` | Number | **wide** |  | puzzle board: re-flows into the wider column |
-| Brimful | `measure` | Number | **wide** |  | puzzle board: re-flows into the wider column |
 | Checkout | `checkout` | Number | **wide** |  | puzzle board: re-flows into the wider column |
 | Counterweight | `balance` | Number | **wide** |  | puzzle board: re-flows into the wider column |
 | Exact | `target` | Number | **wide** |  | puzzle board: re-flows into the wider column |
 | Integer Pyramid | `numpyramid` | Number | **wide** |  | puzzle board: re-flows into the wider column |
-| Operator | `equation` | Number | **wide** |  | puzzle board: re-flows into the wider column |
-| Tenfall | `tendrop` | Number | **tall** |  | falling-number engine game: things fall down the screen, kept upright |
+| Kakuro | `kakuro` | Number | **wide** |  | puzzle board: re-flows into the wider column |
 | Ascend | `numhunt` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
-| Bang On | `stopwatch` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
 | Bonk | `whack` | Speed | **tall** |  | Bonk's meadow is a side-on scene: full height |
-| Don't Break the Chain | `chain` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
-| Flash | `reaction` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
+| Don’t Break the Chain | `chain` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
+| Hundred Metres | `sprint` | Speed | **wide** |  | Hundred Metres: a DOM stage (the stadium canvas re-sizes to the column), pads and keys below |
 | Pull! | `clayshoot` | Speed | **tall** |  | side-on sky: full height, scenery out to both sides |
+| Snap | `snap` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
+| Tenfall | `tendrop` | Speed | **tall** |  | falling-number engine game: things fall down the screen, kept upright |
+| True Colours | `truecolours` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
+| Bomb Defusal | `bomb` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Common Ground | `commonground` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
 | Double Take | `spotdiff` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
-| Eagle Eye | `symscan` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
 | Labyrinth | `maze` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Landing Lights | `landing` | Attention | **tall** |  | the airfield from above: kept upright, full height |
 | Matchmaker | `pairmatch` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
-| Mixed Signals | `stroop` | Attention | **tall** |  | lanes falling down the screen: kept upright |
-| Tally | `countup` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Three Cups | `cups` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Blueprint | `blueprint` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Chroma Lines | `flow` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
-| Gradient | `tiles` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Gridlock | `unblock` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Heave | `push` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Lightbender | `laser` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
@@ -129,72 +129,155 @@ Active games (83): wide 53, rotate 1, tall 29.
 | Skid | `iceslide` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Tessellate | `blockparty` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Topsy-Turvy | `gravity` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
+| Trio | `trio` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
 | Turntable | `rings` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
-| Blackout | `lightsout` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
-| Bomb Defusal | `bomb` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Untangle | `untangle` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
+| Ball Tracker | `balltrack` | Logic | **tall** |  | cups and marbles read top to bottom: kept upright |
 | Box Six | `sudoku` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Codebreaker | `codebreaker` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Colour Flood | `flood` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Crowns | `queens` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Hanoi | `tower` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Island Link | `bridges` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Lamplighter | `lightup` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Loopline | `fences` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Minefield | `minesweeper` | Logic | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
 | Mosaic | `nonogram` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Polypotions | `tubes` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Regions | `fillomino` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
+| Round Trip | `roundtrip` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Safe Cracker | `safe` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Shikaku | `shikaku` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Tents and Trees | `tents` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Trail | `trail` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
-| Ringer | `alleyroll` | Arcade · Sports | **tall** |  | the funfair lane seen from the player's end: kept upright at full height, the alley carried to the sides |
 | Apex | `racing` | Arcade · Sports | **tall** |  | behind-camera view; on desktop its world capped at 340×634, centred, with its static backdrop beside it, for 60 fps |
-| Ball Tracker | `balltrack` | Arcade · Strategy | **tall** |  | cups and marbles read top to bottom: kept upright |
 | Blockzone | `blockfall` | Arcade · Retro | **tall** |  | a tall well of falling pieces: kept upright at full height, the cabinet glow carried to the sides |
 | Breaker | `breaker` | Arcade · Retro | **tall** |  | portrait play with controls at the bottom (paddle, flippers, launcher): kept upright |
+| Charge & Bank | `chargebank` | Arcade · Joulz | **tall** |  | two meters over two pads (Charge & Bank), kept upright at full height |
+| Circuit Duel | `circuit` | Arcade · Joulz | **tall** |  | a 6 × 8 board of wire tiles (Circuit Duel), kept upright at full height |
 | Coral Pop | `bubble` | Arcade · Strategy | **tall** |  | shooter aiming up from the bottom: kept upright |
-| Crazy Golf | `minigolf` | Arcade · Sports | **tall** |  | top-down course, kept upright at full height |
-| Cue Ball | `pool` | Arcade · Sports | **rotate** |  | top-down table: turned to landscape, only the table and balls (HUD, power meter and spin upright) |
+| Crazy Golf | `minigolf` | Arcade · Sports | **tall** |  | top-down course, kept upright at full height; the landscape board turns it on its side (its aim and power keys do not turn) |
+| Cue Ball | `pool` | Arcade · Sports | **tall** |  | the table from behind the white or from above: kept upright at full height in both views |
 | Curl Champ | `curling` | Arcade · Sports | **tall** |  | top-down sheet, kept upright at full height |
+| Downhill | `downhill` | Arcade · Sports | **tall** |  | the slalom seen from behind the skier (a chase camera down the hill): kept upright at full height, the view carried past the world's edges |
 | Fission | `burst` | Arcade · Retro | **tall** |  | portrait play with controls at the bottom (paddle, flippers, launcher): kept upright |
 | Five Hands | `fivehands` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
 | Flightpath | `bullseye` | Arcade · Sports | **tall** |  | behind-camera view: full height, scenery out to both sides |
 | Free Cell | `freecell` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
 | Gemstone | `matchup` | Arcade · Strategy | **wide** |  | match-three board, no physics world: scaled up in a wide column |
+| Gold Rush | `goldrush` | Arcade · Retro | **tall** |  | a tall cave seen side-on, the camera following the digger down: kept upright at full height |
 | Grappler | `swing` | Arcade · Action | **tall** |  | side-on world: full height, scenery out to both sides |
 | High Rise | `skyline` | Arcade · Action | **tall** |  | side-on world: full height, scenery out to both sides |
 | Home Run | `homerun` | Arcade · Sports | **tall** |  | behind-camera view: full height, scenery out to both sides |
 | Hover | `hover` | Arcade · Retro | **tall** |  | side-on world: full height, scenery out to both sides |
-| Spacewalk (was Jaywalk) | `cross` | Arcade · Retro | **tall** |  | top-down space lanes (a road until 3 Nov 2026), kept upright at full height |
+| Iron Wall | `bastion` | Arcade · Action | **tall** |  | first person from behind the wall: upright at full height, the dusk carried out to the sides |
 | Mahjong Solitaire | `mahjong` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
-| Meteor | `snake` | Arcade · Retro | **tall** |  | top-down grid, kept upright at full height |
-| Minefield | `minesweeper` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
-| Orbit | `orbit` | Arcade · Action | **tall** |  | top-down space flight, kept upright at full height |
+| Meteor | `snake` | Arcade · Retro | **tall** |  | top-down grid, kept upright at full height; the landscape board turns it on its side (its arrows and WASD turn with it) |
+| Moon Climb | `ricochet` | Arcade · Action | **tall** |  | a two-wall climb up a tall tower: upright at full height, the temple wall and night sky carried on beside it |
+| Night Shift | `nightshift` | Arcade · Action | **tall** |  | top-down sneak, the camera following the thief: kept upright at full height |
+| Orbit | `orbit` | Arcade · Action | **tall** |  | top-down space flight, kept upright at full height; the landscape board turns it on its side (Space and C do not turn) |
+| Outpost | `outpost` | Arcade · Strategy | **tall** |  | the outpost seen from high above at three-quarters: upright at full height, the violet rock carried out to the sides |
 | Pinball | `pinball` | Arcade · Retro | **tall** |  | portrait play with controls at the bottom (paddle, flippers, launcher): kept upright |
+| Puck Rush | `puckrush` | Arcade · Sports | **tall** |  | the arena table seen low from behind your end: kept upright at full height, the arena carried to the sides |
 | Rainbow Bridge | `inkbridge` | Arcade · Strategy | **tall** |  | side-on world: full height, scenery out to both sides |
 | Rally | `rally` | Arcade · Retro | **tall** |  | portrait play with controls at the bottom (paddle, flippers, launcher): kept upright |
+| Ringer | `alleyroll` | Arcade · Sports | **tall** |  | the funfair lane seen from the player's end: kept upright at full height, the alley carried to the sides |
 | Roofbound | `flip` | Arcade · Action | **tall** |  | side-on world: full height, scenery out to both sides |
-| Slice | `slice` | Arcade · Action | **tall** |  | side-on world: full height, scenery out to both sides |
+| Rummy Rush | `rummy` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
+| Slipstream | `slipstream` | Arcade · Sports | **tall** |  | the velodrome seen from behind your bike (a chase camera round the banked track): kept upright at full height, the view carried past the world's edges |
+| Spacewalk | `cross` | Arcade · Retro | **tall** |  | top-down space lanes (Spacewalk), kept upright at full height |
 | Summit | `tripeaks` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
+| Swerve | `swerve` | Arcade · Action | **tall** |  | chase camera behind the ship: kept upright at full height, the nebula carried to the sides |
 | Swish | `bintoss` | Arcade · Sports | **tall** |  | side-on world: full height, scenery out to both sides |
 | Tempo | `beat` | Arcade · Retro | **tall** |  | notes fall down lanes to the bottom: kept upright |
-| Tilt | `tilt` | Arcade · Strategy | **tall** |  | top-down maze, kept upright at full height |
+| The Divide | `divide` | Arcade · Joulz | **tall** |  | a top-down field of glass and gold (The Divide), kept upright at full height |
+| The Reactor | `reactor` | Arcade · Joulz | **tall** |  | a control room seen face on (the core, its machines, the gauges and the key band): kept upright at full height |
+| The Storm | `storm` | Arcade · Joulz | **tall** |  | a top-down storm plain (The Storm), kept upright at full height, the night carried to the sides |
+| Tilt | `tilt` | Arcade · Strategy | **tall** |  | top-down maze, kept upright at full height; its column is 960 px so the disc fills the height |
 | Top Bins | `freekick` | Arcade · Sports | **tall** |  | behind-camera view: full height, scenery out to both sides |
+| Touchdown | `touchdown` | Arcade · Retro | **tall** |  | a lander seen side-on, the pad at the foot: kept upright at full height, the night sky carried to the sides |
+| Vertigo | `vertigo` | Arcade · Action | **tall** |  | the chase camera behind the ball down the sky course: upright at full height, the dusk carried out to the sides |
 | Wavefront | `wavefront` | Arcade · Retro | **tall** |  | portrait play with controls at the bottom (paddle, flippers, launcher): kept upright |
 
-Retired to practice (12):
+Retired to practice (24):
 
 | Game | Id | Category | Desktop mode | Keys | Why |
 | --- | --- | --- | --- | --- | --- |
+| Cryptogrid | `codeword` | Word | **wide** |  | puzzle board: re-flows into the wider column |
 | Letterfall | `wordfall` | Word | **tall** |  | falling-letter engine game (practice only): kept upright |
+| Slider | `wordslide` | Word | **wide** |  | puzzle board: re-flows into the wider column |
+| Brimful | `measure` | Number | **wide** |  | puzzle board: re-flows into the wider column |
+| Operator | `equation` | Number | **wide** |  | puzzle board: re-flows into the wider column |
+| Bang On | `stopwatch` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
+| Flash | `reaction` | Speed | **wide** |  | puzzle board: re-flows into the wider column |
+| Eagle Eye | `symscan` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Mixed Signals | `stroop` | Attention | **tall** |  | lanes falling down the screen: kept upright |
+| Tally | `countup` | Attention | **wide** |  | puzzle board: re-flows into the wider column |
+| Gradient | `tiles` | Pattern | **wide** |  | puzzle board: re-flows into the wider column |
+| Blackout | `lightsout` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
 | Dig | `dig` | Logic | **wide** |  | puzzle board: re-flows into the wider column |
-| Iron Wall (was Bastion) | `bastion` | Arcade | **tall** |  | the tank-defence shooter, kept upright; the dusk, field and lane-edge scenery carried out to the sides |
 | Dual | `dual` | Arcade | **tall** |  | practice only: kept upright |
 | Full House | `pokersquares` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
+| Golf Solitaire | `golfsol` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
 | Hot Floor | `hotfloor` | Arcade | **tall** |  | practice only: kept upright |
 | Junction | `junction` | Arcade | **tall** |  | practice only: kept upright |
-| Moon Climb | `ricochet` | Arcade · Action | **tall** |  | a tall two-wall climb (ricoRev 3): kept upright at full height |
+| Muggins | `muggins` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
 | Rooftop Run | `rooftop` | Arcade | **tall** |  | side-on world: full height, scenery out to both sides |
 | Scrumper | `snip` | Arcade | **tall** |  | practice only, hanging fruit falls down: kept upright |
+| Slice | `slice` | Arcade · Action | **tall** |  | side-on world: full height, scenery out to both sides |
 | Steady | `steady` | Arcade | **tall** |  | practice only: kept upright |
-| Swerve | `swerve` | Arcade | **tall** |  | practice only, a lane runner: kept upright |
+| Thirteen | `pyramid` | Arcade · Cards & Board | **wide** |  | card / board layout, no physics world: scaled up in a wide column |
 
 `bun scripts/desktop-modes-table.ts` prints this table from the registry.
+
+## The framed game screen (24 Dec 2026, signed by Joe)
+
+On a computer, during a live round, the window is the game's own world: a frame from that world holds the board at 96 % of the
+height, and two framed boards at the sides carry the game's figures (left) and the standings (right). Signed as
+`docs/design/mockups-dec-2026/desktop/` on the mockups branch (rounds 2 and 3, `BUILD-NOTES.md`). It takes the place of the icon rail and the side panel for that
+round only; the intro, the reveal, the standings and every page are as they were.
+
+**Where it is on** (`useDeskFrame`): the desktop layout, a live round, panels not hidden (H), the board not turned (a
+landscape board). Every active game is listed in `src/lib/deskFrame/frames.ts`; a new game needs a line there. Phones and tablets
+subscribe to nothing, mark nothing and fetch nothing.
+
+**Two side boards or one** (`deskGeometry`): two while each keeps a clear face at least 260 px wide; in a squarer window one on the right,
+the figures over the standings, with the world centred on the board; squarer still, the whole frame is scaled down and the world shows
+above and below. A window under about 595 px tall keeps the plain arena. The two layouts are the same elements, so a resize never
+remounts a game.
+
+| Part | Where |
+| --- | --- |
+| Every measurement, one pure function | `src/lib/deskFrame/geometry.ts` |
+| Which game has which frame, world and board shape | `src/lib/deskFrame/frames.ts` |
+| The words and figures | `src/lib/deskFrame/text.ts`; the counts a puzzle prints on its own board, `src/lib/deskFrame/counts.ts` |
+| The pictures, the boards, the grooves | `src/components/deskFrame/DeskFrame.tsx`, `desk-frame.css` (one lazy chunk) |
+| The board's own box | `src/polish-layout/desktop-layout.css` |
+| The art and how it is rendered | `public/desk-frame/`, `docs/design/desk-frame/README.md` |
+
+**Rules.**
+- The game's own tree never moves in the page, so turning the screen on or off never remounts a game. The column is only given a box; an
+  arcade world is still the largest even scale that fits it, and a puzzle lays itself out in it as in any column: 760 × 1040, the largest
+  stage a puzzle is given (Nucleus 390 × 620, as signed). Apex is still drawn at 340 × 634 for its 60 frames a second (`desktopModes.ts`)
+  and enlarged evenly to the board.
+- An arcade game's own sky or field, which fills the area round its column on the plain arena, is painted inside the board's box.
+- A figure noted for these side boards alone is marked `desk` (`noteHud`, `hudPlacement.ts`); every other panel leaves it out
+  (`panelHud`, `liveHud.ts`), so tablets and the plain arena list what they always did.
+- The frame never moves, never uses the game's own pieces, and stands off the board by its grooves: the timer's on the left, and on the
+  right the race (arcade; the race strip's feed and its rules: you alone in the final round, still while Overcharge runs) or who has
+  finished (puzzles).
+- The side boards say only what the plain arena's panel says: the figures the game's HUD notes, its keys, the totals after the last
+  round everyone has seen, and how many have finished. Never an answer, never another player's board.
+- Text on them is at least 18 px, 20 px in a window 900 px tall or less; a name that doesn't fit shrinks or takes two lines, never "…".
+- The pictures are still: no filter, blend, blur or animation. They are fetched while the game's intro is up, for that game only, and are
+  left out of the offline download (`src/lib/offline/assets.ts`).
+- A game with no dress of its own takes its category's frame and room (eleven families: Word, Number, Speed, Attention, Pattern, Logic,
+  Retro, Sports, Cards & Board, Action, Strategy).
+
+Rooms of eight or more show the first three and the three places round you. The one side board shows as many as fit, at most four. Practice and the Daily, which the
+signed pictures don't show, put your stars, your best, the goal and the next challenges on the right board.
+
+`scripts/shots/desk-frame-shots.ts` takes the review shots, `scripts/shots/desk-frame-cost.ts` measures the download and the frame time.
 
 ## Keyboard and mouse
 
@@ -220,6 +303,8 @@ Retired to practice (12):
   replay or grader reading the presentation, real gestures on Cue Ball (rotate), Apex (tall) and Free Cell
   (wide; Cue Ball's shot pulled on its upright power control) reaching the stage as the same world points and payloads at both desktop sizes, and the same payloads
   ending in the same sim state, score and checksum.
+- On the framed game screen, desktop-layout-check and desktop-geometry-check judge the board, its frame, the side boards, the grooves and
+  the timer against `deskGeometry`; the plain arena keeps its own lines, and a phone or tablet fails on any part of the frame.
 - **arcade-play-check --desktop** (`arcade-play-desktop-check`, halves on `play24`/`play25`): every arcade game
   at 1440×900 and 1920×1080 in its desktop mode, live, error-free, crisp, at 60 fps.
 - **racing-render-check** (fast shard): Apex's grass saving draws exactly the same pixels, world and beyond, on 1,080

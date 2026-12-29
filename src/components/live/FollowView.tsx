@@ -30,6 +30,7 @@ export function FollowView({
   roomId,
   round,
   roundCount,
+  dark,
   puzzle,
   players,
   mySlot,
@@ -43,6 +44,8 @@ export function FollowView({
   roomId: string;
   round: number;
   roundCount: number;
+  /** Whether nobody may look on in this round (lastRound.ts); left out: the last round. */
+  dark?: boolean;
   puzzle: PuzzleData;
   players: readonly LiveStandingPlayer[];
   mySlot: number;
@@ -64,9 +67,11 @@ export function FollowView({
   const others = players.filter(
     (p) => p.player_slot !== mySlot && p.status !== "left" && p.submitted_round !== round,
   );
-  const { watch, heard } = useFollowWatch(roomId, round, roundCount, finished ? null : seat, puzzle);
+  const { watch, heard } = useFollowWatch(roomId, round, roundCount, finished ? null : seat, puzzle, dark);
   const look = gameLookOf?.(seat) ?? NO_LOOK;
-  const drawer = useMemo(() => makePlaybackDrawer(puzzle, look), [puzzle, look]);
+  // The seat's stored character, as every phone in the room draws it.
+  const character = followed?.character_id ?? null;
+  const drawer = useMemo(() => makePlaybackDrawer(puzzle, character ? { ...look, character } : look), [puzzle, look, character]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const holdRef = useRef(hidden);
   holdRef.current = hidden;
@@ -124,10 +129,10 @@ export function FollowView({
         </button>
         <RoomMiniCard slot={seat} name={name} look={looks.get(seat)} size={32} />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span data-follow-name className="live-follow-name">
+          <FitText data-follow-name="" className="live-follow-name">
             Watching {name}
-          </span>
-          <span className="live-follow-sub">{context}</span>
+          </FitText>
+          <FitText className="live-follow-sub">{context}</FitText>
         </span>
         <LiveTag />
       </header>
@@ -140,7 +145,7 @@ export function FollowView({
         ) : hidden ? (
           <div data-follow-hidden className="live-follow-hold">
             <p className="live-follow-msg">The last 20 % is hidden</p>
-            <p className="live-follow-sub">The reveal shows how it ends.</p>
+            <FitText as="p" className="live-follow-sub">The reveal shows how it ends.</FitText>
           </div>
         ) : !heard ? (
           <p data-follow-waiting className="live-follow-msg live-follow-wait">

@@ -13,10 +13,13 @@
  "settings": "Settings",
  "chat": "Chat",
  "share": "Share",
+ "shirt": "Your collection",
  "link": "Copy link",
  "back": "Back",
+ "brain": "Brain and game profiles",
  "close": "Close",
  "help": "How to play",
+ "history": "Recent matches",
  "rematch": "Rematch",
  "edit": "Edit",
  "search": "Search",
@@ -46,5 +49,11 @@
  "announce": "Announcement",
  "rejoin": "Rejoin",
  "external": "External link",
- "offline": "Offline"
+ "offline": "Offline",
+ "add": "Add",
+ "hash": "Room code",
+ "match": "Find a match",
+ "medal": "Medals",
+ "shuffle": "Mixed",
+ "sparkles": "Try on"
 }

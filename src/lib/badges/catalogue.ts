@@ -58,7 +58,7 @@ export type BadgeWait =
 
 /** What a badge that can't be earned yet is waiting for (shown under its rule). */
 export const BADGE_WAIT_LABEL: Record<BadgeWait, string> = {
-  "rated-play": "Arrives with rated play",
+  "rated-play": "Arrives with ranked play",
   "all-stars": "Arrives with all three stars per game",
   "hard-challenges": "Arrives with Hard and Expert challenges",
   "daily-boards": "Arrives with Daily leaderboards",
@@ -105,13 +105,13 @@ const ACTIVE_GAME_COUNT = ACTIVE_PUZZLE_TYPES.length;
 const ROWS: readonly Row[] = [
   // Rated play's 13 (the 11 competitive, Revenge and Photo Finish): earnable since wave 3 W3a (11 Nov 2026, Joe's
   // approval in the W3a brief), checked from the server's rated record (rated_badge_facts).
-  ["first-win", "First Win", C, "common", null, "Win your first rated match."],
+  ["first-win", "First Win", C, "common", null, "Win your first ranked match."],
   ["placed", "Placed", C, "common", null, "Finish your 5 placement matches.", [5, "matches"]],
-  ["hot-streak", "Hot Streak", C, "rare", null, "Win 5 rated matches in a row.", [5, "wins"]],
+  ["hot-streak", "Hot Streak", C, "rare", null, "Win 5 ranked matches in a row.", [5, "wins"]],
   ["comeback-kid", "Comeback Kid", C, "rare", null, "Win a best of 3 or 5 after losing the first game."],
   ["clean-sweep", "Clean Sweep", C, "epic", null, "Win a best of 5 without dropping a game."],
   ["podium-regular", "Podium Regular", C, "epic", null, "Finish top 3 in 25 four- or eight-player matches.", [25, "matches"]],
-  ["unstoppable", "Unstoppable", C, "elite", null, "Win 10 rated matches in a row.", [10, "wins"]],
+  ["unstoppable", "Unstoppable", C, "elite", null, "Win 10 ranked matches in a row.", [10, "wins"]],
   ["giant-slayer", "Giant Slayer", C, "elite", null, "Beat a player rated at least 300 above you."],
   ["storm-chaser", "Storm Chaser", C, "elite", null, "Reach Storm."],
   ["lightning-strikes", "Lightning Strikes", C, "legendary", null, "Reach Lightning."],
@@ -148,8 +148,8 @@ const ROWS: readonly Row[] = [
   ["champion", "Champion", D, "epic", null, "Win your first tournament."],
   ["arena-champion", "Arena Champion", D, "elite", null, "Win an Arena."],
   ["score-attack-champion", "Score Attack Champion", D, "elite", null, "Win a Score Attack."],
-  ["swiss-champion", "Swiss Champion", D, "elite", null, "Win a Swiss tournament."],
-  ["knockout-champion", "Knockout Champion", D, "legendary", null, "Win a Knockout final."],
+  ["swiss-champion", "Swiss Champion", D, "elite", null, "Win a Category Cup."],
+  ["knockout-champion", "Knockout Champion", D, "legendary", null, "Win a Joulz Championship."],
   ["serial-winner", "Serial Winner", D, "legendary", null, "Win 10 tournaments.", [10, "tournaments"]],
   // From C1b's stored completions (public.practice_challenge_progress), wired 11 Nov 2026.
   ["challenger", "Challenger", H, "common", null, "Complete 10 Practice challenges.", [10, "challenges"]],
@@ -158,7 +158,7 @@ const ROWS: readonly Row[] = [
   ["category-clear", "Category Clear", H, "elite", "hard-challenges", "Complete every challenge in one category."],
   ["completionist", "Completionist", H, "legendary", "hard-challenges", "Complete every Practice challenge."],
   ["revenge", "Revenge", F, "common", null, "Win the rematch after losing to the same player."],
-  ["photo-finish", "Photo Finish", F, "rare", null, "Win a rated match by 1 point or less."],
+  ["photo-finish", "Photo Finish", F, "rare", null, "Win a ranked match by 1 point or less."],
   ["buzzer-beater", "Buzzer Beater", F, "rare", null, "Finish a puzzle with under 1 second left."],
   ["speed-demon", "Speed Demon", F, "epic", null, "Finish a puzzle in under a third of its time, 10 times.", [10, "times"]],
   // Earnable now, but awarded by B1 (friends) through badge_award, not by a rule here (Joe, 11 Nov 2026).

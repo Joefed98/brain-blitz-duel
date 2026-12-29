@@ -3,7 +3,8 @@
  * section 5). Server only (service role). Every write is one of the migration's public.tournament_* functions: no
  * table here is written directly, by anyone.
  */
-import type { Db, Json, Tables } from "./db.server";
+import { asJson, type Db, type Json, type Tables } from "./db.server";
+import { PAGE_ROWS, readAll } from "./paging";
 import type { Result } from "./rooms.server";
 
 export type TournamentEventRow = Tables<"tournament_events">;
@@ -24,7 +25,8 @@ export interface EnterAnswer {
   consumable_line?: number | null;
 }
 export interface CancelAnswer {
-  status: "cancelled" | "not_cancellable";
+  /** "enough": not called off, for its last entry got in first (cancelShortRpc). */
+  status: "cancelled" | "not_cancellable" | "enough";
   refunded?: number;
 }
 export interface SettleAnswer {
@@ -92,6 +94,23 @@ export async function readEventsBetween(client: Db, fromIso: string, toIso: stri
   return { data: data ?? [], error };
 }
 
+/**
+ * Events whose paying never completed, for the tick to pay: every one finished since migration 20261226120000 (it marks
+ * them `pay_tracked`), however long ago, and any older one finished since `sinceIso`.
+ */
+export async function readUnpaidEvents(client: Db, sinceIso: string): Promise<Result<TournamentEventRow[]>> {
+  const unpaid = () =>
+    client.from("tournament_events").select("*").eq("status", "finished").is("paid_at", null).order("finished_at", { ascending: true }).limit(50);
+  const [tracked, recent] = await Promise.all([unpaid().eq("pay_tracked", true), unpaid().eq("pay_tracked", false).gte("finished_at", sinceIso)]);
+  return { data: [...(tracked.data ?? []), ...(recent.data ?? [])], error: tracked.error ?? recent.error };
+}
+
+/** Marks a finished event as paid in full (true for the one call that did). */
+export async function markEventPaid(client: Db, eventId: string): Promise<Result<boolean>> {
+  const { data, error } = await client.rpc("tournament_mark_paid", { p_event: eventId });
+  return { data: data === true, error };
+}
+
 /** Events not yet settled whose window has opened (the tick's work list). */
 export async function readOpenEvents(client: Db, beforeIso: string): Promise<Result<TournamentEventRow[]>> {
   const { data, error } = await client
@@ -119,6 +138,18 @@ export async function cancelEventRpc(client: Db, id: string, reason: string): Pr
   return { data: asObject<CancelAnswer>(data), error };
 }
 
+/** Calls an event off only if it still has fewer than `min` entries once the database holds its row. */
+export async function cancelShortRpc(client: Db, id: string, min: number, reason: string): Promise<Result<CancelAnswer | null>> {
+  const { data, error } = await client.rpc("tournament_cancel_short", { p_event: id, p_min: min, p_reason: reason });
+  return { data: asObject<CancelAnswer>(data), error };
+}
+
+/** Closes entry and answers the field, first in first; the same list if asked again. */
+export async function closeEntriesRpc(client: Db, id: string): Promise<Result<string[] | null>> {
+  const { data, error } = await client.rpc("tournament_close_entries", { p_event: id });
+  return { data: Array.isArray(data) ? data : null, error };
+}
+
 /* ------------------------------------------------------------------ entries and reminders */
 
 export async function enterRpc(
@@ -134,14 +165,34 @@ export async function enterRpc(
   return { data: asObject<EnterAnswer>(data), error };
 }
 
+/** enterRpc, refused ("closed") from `closesIso` by the database's own clock, looked at after any wait for the event. */
+export async function enterBeforeRpc(
+  client: Db,
+  input: { eventId: string; userId: string; entry: string; coins: number; closesIso: string },
+): Promise<Result<EnterAnswer | null>> {
+  const { data, error } = await client.rpc("tournament_enter_before", {
+    p_event: input.eventId,
+    p_user_id: input.userId,
+    p_entry: input.entry,
+    p_coins: input.coins,
+    p_closes: input.closesIso,
+  });
+  return { data: asObject<EnterAnswer>(data), error };
+}
+
 export async function readEntry(client: Db, eventId: string, userId: string): Promise<Result<TournamentEntryRow | null>> {
   const { data, error } = await client.from("tournament_entries").select("*").eq("event_id", eventId).eq("user_id", userId).maybeSingle();
   return { data, error };
 }
 
 export async function readEntries(client: Db, eventId: string): Promise<Result<TournamentEntryRow[]>> {
-  const { data, error } = await client.from("tournament_entries").select("*").eq("event_id", eventId);
-  return { data: data ?? [], error };
+  return readAll(
+    (after) => {
+      const page = client.from("tournament_entries").select("*").eq("event_id", eventId).order("user_id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("user_id", after);
+    },
+    (r) => r.user_id,
+  );
 }
 
 export async function readMyEntries(client: Db, userId: string, limit = 30): Promise<Result<TournamentEntryRow[]>> {
@@ -172,8 +223,20 @@ export async function readMyReminders(client: Db, userId: string, eventIds: read
 
 /** Reminders not yet sent for an event. */
 export async function readPendingReminders(client: Db, eventId: string): Promise<Result<string[]>> {
-  const { data, error } = await client.from("tournament_reminders").select("user_id").eq("event_id", eventId).is("notified_at", null);
-  return { data: (data ?? []).map((r) => r.user_id), error };
+  const { data, error } = await readAll<{ user_id: string }>(
+    (after) => {
+      const page = client
+        .from("tournament_reminders")
+        .select("user_id")
+        .eq("event_id", eventId)
+        .is("notified_at", null)
+        .order("user_id", { ascending: true })
+        .limit(PAGE_ROWS);
+      return after === null ? page : page.gt("user_id", after);
+    },
+    (r) => r.user_id,
+  );
+  return { data: data.map((r) => r.user_id), error };
 }
 
 export async function markReminded(client: Db, eventId: string, users: readonly string[]): Promise<Result<number>> {
@@ -195,8 +258,13 @@ export async function arenaLeaveRpc(client: Db, eventId: string, userId: string)
 }
 
 export async function readArenaQueue(client: Db, eventId: string): Promise<Result<ArenaQueueRow[]>> {
-  const { data, error } = await client.from("tournament_arena_queue").select("*").eq("event_id", eventId);
-  return { data: data ?? [], error };
+  return readAll(
+    (after) => {
+      const page = client.from("tournament_arena_queue").select("*").eq("event_id", eventId).order("user_id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("user_id", after);
+    },
+    (r) => r.user_id,
+  );
 }
 
 export async function arenaPairRpc(client: Db, eventId: string, a: string, b: string, duelId: string): Promise<Result<boolean>> {
@@ -214,23 +282,54 @@ export async function arenaVoidRpc(client: Db, duelId: string): Promise<Result<b
   return { data: data === true, error };
 }
 
+/** A reward a duel earns, stored as owed by the same write that settles it (`minGameStreak`: only if their run reaches it). */
+export interface ArenaOwed {
+  side: "a" | "b";
+  kind: "joules" | "badge";
+  key: string;
+  what: unknown;
+  minGameStreak?: number;
+}
+
 export async function arenaSettleRpc(
   client: Db,
-  input: { duelId: string; winner: "a" | "b" | "draw"; aScore: number; bScore: number; games: Json },
+  input: { duelId: string; winner: "a" | "b" | "draw"; aScore: number; bScore: number; games: Json; owed: readonly ArenaOwed[]; pairLimit: number },
 ): Promise<Result<SettleAnswer | null>> {
-  const { data, error } = await client.rpc("tournament_arena_settle", {
+  const { data, error } = await client.rpc("tournament_arena_settle_owed", {
     p_duel: input.duelId,
     p_winner: input.winner,
     p_a_score: Math.round(input.aScore),
     p_b_score: Math.round(input.bScore),
     p_games: input.games,
+    p_owed: asJson(input.owed.map((o) => ({ side: o.side, kind: o.kind, key: o.key, what: o.what, min_game_streak: o.minGameStreak ?? 0 }))),
+    p_pair_limit: input.pairLimit,
   });
   return { data: asObject<SettleAnswer>(data), error };
 }
 
+/** How many of a player's settled duels in an Arena didn't count (past the first three with the same player). */
+export async function readUncountedDuels(client: Db, eventId: string, userId: string): Promise<Result<number>> {
+  const side = (column: "a_user" | "b_user") =>
+    client.from("tournament_arena_duels").select("id").eq("event_id", eventId).eq(column, userId).eq("counted", false).limit(PAGE_ROWS);
+  const [a, b] = await Promise.all([side("a_user"), side("b_user")]);
+  return { data: (a.data ?? []).length + (b.data ?? []).length, error: a.error ?? b.error };
+}
+
+/** Gives back every entry of a finished Score Attack fewer than `min` entered; answers how many this call gave back. */
+export async function refundSmallRpc(client: Db, eventId: string, min: number): Promise<Result<number | null>> {
+  const { data, error } = await client.rpc("tournament_refund_small", { p_event: eventId, p_min: min });
+  return { data: typeof data === "number" ? data : null, error };
+}
+
 export async function readArenaDuels(client: Db, eventId: string): Promise<Result<ArenaDuelRow[]>> {
-  const { data, error } = await client.from("tournament_arena_duels").select("*").eq("event_id", eventId).order("created_at", { ascending: true });
-  return { data: data ?? [], error };
+  const { data, error } = await readAll<ArenaDuelRow>(
+    (after) => {
+      const page = client.from("tournament_arena_duels").select("*").eq("event_id", eventId).order("id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("id", after);
+    },
+    (r) => r.id,
+  );
+  return { data: data.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)), error };
 }
 
 export async function readArenaDuel(client: Db, duelId: string): Promise<Result<ArenaDuelRow | null>> {
@@ -253,8 +352,13 @@ export async function readMyOpenDuels(client: Db, eventId: string, userId: strin
 }
 
 export async function readArenaPlayers(client: Db, eventId: string): Promise<Result<ArenaPlayerRow[]>> {
-  const { data, error } = await client.from("tournament_arena_players").select("*").eq("event_id", eventId);
-  return { data: data ?? [], error };
+  return readAll(
+    (after) => {
+      const page = client.from("tournament_arena_players").select("*").eq("event_id", eventId).order("user_id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("user_id", after);
+    },
+    (r) => r.user_id,
+  );
 }
 
 /* ------------------------------------------------------------------ results, prizes, trophies */
@@ -269,8 +373,14 @@ export async function finishRpc(
 }
 
 export async function readResults(client: Db, eventId: string): Promise<Result<TournamentResultRow[]>> {
-  const { data, error } = await client.from("tournament_results").select("*").eq("event_id", eventId).order("place", { ascending: true });
-  return { data: data ?? [], error };
+  const { data, error } = await readAll<TournamentResultRow>(
+    (after) => {
+      const page = client.from("tournament_results").select("*").eq("event_id", eventId).order("user_id", { ascending: true }).limit(PAGE_ROWS);
+      return after === null ? page : page.gt("user_id", after);
+    },
+    (r) => r.user_id,
+  );
+  return { data: data.sort((a, b) => a.place - b.place), error };
 }
 
 export async function readMyResults(client: Db, userId: string, eventIds: readonly string[]): Promise<Result<TournamentResultRow[]>> {

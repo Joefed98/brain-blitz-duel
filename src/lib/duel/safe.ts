@@ -19,7 +19,9 @@ export interface SafeShape {
 export const SAFE_SHAPE_TODAY: SafeShape = { dials: SAFE_DIALS, max: 9, tries: SAFE_TRIES };
 
 /** A stored puzzle's card shape. */
-export function safeShapeOf(puzzle: { dialCount?: number; dialMax?: number; tries?: number } | null | undefined): SafeShape {
+export function safeShapeOf(puzzle: { dialCount?: number; dialMax?: number; tries?: number; safeRev?: number } | null | undefined): SafeShape {
+  // safeRev 1 (sealed slips): as many tries as you like.
+  if (puzzle?.safeRev) return { dials: puzzle.dialCount!, max: puzzle.dialMax!, tries: Infinity };
   if (!puzzle || (puzzle.dialCount === undefined && puzzle.dialMax === undefined && puzzle.tries === undefined)) return SAFE_SHAPE_TODAY;
   return { dials: puzzle.dialCount ?? SAFE_DIALS, max: puzzle.dialMax ?? 9, tries: puzzle.tries ?? SAFE_TRIES };
 }

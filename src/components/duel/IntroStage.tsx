@@ -15,12 +15,15 @@ export function IntroStage({
   still,
   demo,
   aspect,
+  captioned = false,
 }: {
   still: ReactNode;
   /** Renders the demo; it calls onReady once its first frame is on screen. Null: no demo (the still stays). */
-  demo: ((onReady: () => void) => ReactNode) | null;
+  demo: ((onReady: () => void, onCaption: (caption: string) => void) => ReactNode) | null;
   /** The demo's width / height, for its contained box. */
   aspect: number | null;
+  /** A staged demo: its caption (what this part shows) takes a line under it, inside the same box. */
+  captioned?: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
@@ -43,18 +46,20 @@ export function IntroStage({
   }, []);
 
   const showDemo = demo !== null && aspect !== null && aspect > 0 && box.w > 0 && box.h > 0;
-  const demoW = showDemo ? Math.min(box.w, box.h * aspect!) : 0;
+  const [caption, setCaption] = useState("");
+  const foot = captioned ? CAPTION_LINE : 0;
+  const demoW = showDemo ? Math.min(box.w, (box.h - foot) * aspect!) : 0;
   const demoH = showDemo ? demoW / aspect! : 0;
   const playing = showDemo && ready;
   // The tray hugs what shows, to the pixel: the still's scaled content, or the demo's box once it plays;
   // the two cross-fade (opacity only), so nothing in the layout moves.
   const [stillSize, setStillSize] = useState({ w: 0, h: 0 });
-  const tray = (w: number, h: number) => {
+  const tray = (w: number, h: number, under = 0) => {
     // The frame hugs what shows exactly (lane B, PR 2 follow-up): no padding round the still or the demo.
     const pad = 0;
     const tw = Math.min(box.w, w + pad * 2);
     const th = Math.min(box.h, h + pad * 2);
-    return { left: (box.w - tw) / 2, top: (box.h - th) / 2, width: tw, height: th };
+    return { left: (box.w - tw) / 2, top: (box.h - under - th) / 2, width: tw, height: th };
   };
 
   return (
@@ -68,7 +73,7 @@ export function IntroStage({
         <div aria-hidden="true" data-intro-tray="still" className="intro-tray" style={{ ...tray(stillSize.w, stillSize.h), opacity: playing ? 0 : 1 }} />
       ) : null}
       {showDemo ? (
-        <div aria-hidden="true" data-intro-tray="demo" className="intro-tray" style={{ ...tray(demoW, demoH), opacity: playing ? 1 : 0 }} />
+        <div aria-hidden="true" data-intro-tray="demo" className="intro-tray" style={{ ...tray(demoW, demoH, foot), opacity: playing ? 1 : 0 }} />
       ) : null}
       <IntroStill box={box} hidden={playing} onSize={setStillSize}>
         {still}
@@ -79,18 +84,33 @@ export function IntroStage({
           className="absolute"
           style={{
             left: (box.w - demoW) / 2,
-            top: (box.h - demoH) / 2,
+            top: (box.h - foot - demoH) / 2,
             width: demoW,
             height: demoH,
-            visibility: playing ? "visible" : "hidden",
+            // A staged demo's first touches land while it gets ready: a hidden element can't be touched, a clear one can.
+            ...(captioned ? { opacity: playing ? 1 : 0 } : { visibility: playing ? "visible" : "hidden" }),
           }}
         >
-          {demo!(onReady)}
+          {demo!(onReady, setCaption)}
         </div>
+      ) : null}
+      {captioned && showDemo ? (
+        <p
+          data-intro-caption=""
+          className="intro-caption absolute inset-x-0"
+          style={{ top: (box.h - foot + demoH) / 2, height: foot, fontSize: captionSize(caption, box.w), visibility: playing ? "visible" : "hidden" }}
+        >
+          {caption}
+        </p>
       ) : null}
     </div>
   );
 }
+
+/** The caption's line under a staged demo: a gap, then one line of the Label role. */
+const CAPTION_LINE = 30;
+/** One line, whole: the Label role's 15 px, smaller only where the box is too narrow for the words (never under 10). */
+const captionSize = (text: string, width: number) => Math.max(10, Math.min(15, width / Math.max(1, text.length * 0.56)));
 
 /** The still: laid out at the box's width, scaled down (never up) to fit its height, centred. */
 function IntroStill({

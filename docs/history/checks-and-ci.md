@@ -52,7 +52,7 @@
   - Split checks: an entry `<file>@<k>/<n>` in `shards.ts` runs part k of n
     (`--part=k/n`). puzzle-bank-check's every-entry verification is split over four of `a`–`g`
     (one part each, under 90 s on a 2-core runner); arcade-play-check's 22 active arcade games (and Letterfall) over
-    `play1`–`play5`; arcade-self-replay-check's entries over four (`@1/4`–`@4/4`, changed with Joe's approval, 29 Nov 2026; each entry on its own
+    `play1`–`play5`; arcade-self-replay-check's entries over eight (`@1/8`–`@8/8`; four until 24 Dec 2026, when each ran past its time; each entry on its own
     PRNG stream, so a part runs the same seeds as a whole run). Together the parts check exactly what one whole run does.
   - While working, run only the checks for what you changed (`bun scripts/<name>-check.ts`,
     or `bun scripts/run-checks.ts <filter>`). **Don't run the full suite locally.**
@@ -236,6 +236,13 @@
   `bun scripts/<game>-bank.ts --check` proves it without writing. Any change to one of
   those generators or verifiers must be followed by rebuilding its bank.
 
+
+- **The local full suite made faster and resumable** (24 Dec 2026, `docs/checks/suite-speed-dec24.md`; how to run it:
+  `docs/ci/full-suite-local.md`). In `scripts/full-suite-local.sh` a shard's checks share one dev server of the app and one bundled copy of
+  the test page (`scripts/harness-bundle.ts`: its `SHARED_HARNESS` list says which checks; one joins it only after passing 10 of 10 there),
+  every check still with its own Chromium; page shards run several at once; finished shards are kept per commit (`--fresh` runs all).
+  `play21` (115 min) was split into `play21`, `play26`–`play29` and `play-page-1`. CI has the new shard list and none of the sharing.
+  A new slow browser check gets a line on a short play shard, not `play21`'s catch-all.
 
 ## Screenshots (design tools, not checks)
 

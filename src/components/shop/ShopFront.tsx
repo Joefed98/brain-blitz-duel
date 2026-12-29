@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { EmptyState, SectionHeader, Skeleton } from "@/design/components";
+import { MoreLink } from "@/components/app/MoreLink";
+import { EmptyState, Icon, SectionHeader, Skeleton } from "@/design/components";
+import { useMyIdentity } from "@/lib/identity/identityApi";
 import { buyBundle, buyItem, loadShop, newRequestId, setWish, testPack } from "@/lib/shop/shopApi";
 import { playCueSlot } from "@/lib/sound";
 import { markShopOpened } from "@/lib/shop/shopStatus";
@@ -9,17 +11,25 @@ import type { ShopCard, ShopClosed, ShopSetView, ShopView } from "@/lib/shop/typ
 
 import { BundleSheet } from "./BundleSheet";
 import { CoinPacks } from "./CoinPacks";
+import { Collections, COLLECTION_SHELVES, type ShopCollection } from "./Collections";
 import { ItemCard } from "./ItemCard";
 import { SetCard } from "./SetCard";
 import { ShopConfirm } from "./ShopConfirm";
-import { SetTile, ShopShelf } from "./ShopShelf";
+import { SetTile, ShelfCard, ShopShelf } from "./ShopShelf";
 import { TryOnSheet } from "./TryOn";
+import { useShopLights } from "./useShopLights";
 
 type Section = "featured" | "daily" | "coins";
+/** What the page shows: its front, everything on sale, or one collection. */
+type Shown = "front" | "all" | ShopCollection;
 
 type Pending = { item: ShopCard; requestId: string };
 
 /**
+ * The platform Final (24 Dec 2026, docs/design/tabs-final-build/): the front is this week's set, Today's four and the
+ * Collections; everything else on sale is one tap away in the page (Browse all, or a collection), with Back to Shop. The
+ * shelves stay part of the page while they are out of view, so nothing loads twice and every item keeps its place.
+ *
  * Stage 10 PR 10.8 (5 Dec 2026; docs/stage10-tab-pages/README.md item 5, question 21): the front bulked out. This
  * week's set with every item shown and the struck-through total (SetCard), Today's four as large cards, the Legendary
  * shelf, one sideways shelf per kind holding every item on sale (buyable any day), the themed sets whose every item is
@@ -33,19 +43,22 @@ type Pending = { item: ShopCard; requestId: string };
  * are the page header's. Prices are coins only; the confirm sheet shows the £ value once. The server decides
  * everything (what is on sale, prices, ownership, withdrawn items never offered); this draws its answer.
  *
- * `section` (the route's ?section=) is where the page was opened: "coins" (the coin counter, Get coins) scrolls to
- * the packs. shop_viewed is recorded once for it.
+ * `section` (the route's ?section=) is where the page was opened: "coins" (the coin counter, Get coins) opens
+ * the packs. shop_viewed is recorded once for it. `item` (?item=) is one item on sale to open at: its try-on.
  */
-export function ShopFront({ section }: { section: Section }) {
+export function ShopFront({ section, item }: { section: Section; item?: string | undefined }) {
   const [view, setView] = useState<ShopView | ShopClosed | null | "loading">("loading");
   const [pending, setPending] = useState<Pending | null>(null);
   const [bundleOpen, setBundleOpen] = useState(false);
   const [trying, setTrying] = useState<ShopCard | null>(null);
   const [themed, setThemed] = useState<ShopSetView | null>(null);
   const [bundleRequest, setBundleRequest] = useState<string | null>(null);
+  // The pack being asked for: a second tap after a lost answer repeats the same request.
+  const packRequest = useRef<{ pack: string; requestId: string } | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const lastSection = useRef<Section | null>(null);
-  const coinsRef = useRef<HTMLDivElement | null>(null);
+  const [shown, setShown] = useState<Shown>(section === "coins" ? "coins" : "front");
+  const rootRef = useRef<HTMLDivElement | null>(null);
 
   const reload = useCallback(async (record?: Section) => {
     const next = await loadShop(record);
@@ -61,15 +74,41 @@ export function ShopFront({ section }: { section: Section }) {
   }, [section, reload]);
 
   const open = view !== "loading" && view !== null && view.open ? view : null;
+  // The one shared balance (the header's and the rail's); the shop's own answer only until that is known.
+  const coins = useMyIdentity().coins;
+  const balance = coins ?? open?.balance ?? 0;
   const closed = view !== "loading" && view !== null && !view.open ? view.reason : null;
 
-  const toCoins = useCallback(() => {
-    coinsRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  const show = useCallback((next: Shown) => {
+    setShown(next);
+    rootRef.current?.closest("[data-app-page]")?.scrollIntoView({ block: "start" });
   }, []);
-  // Opened at Coins (the coin counter): the packs, once the page has drawn.
+  const toCoins = useCallback(() => show("coins"), [show]);
+  // Opened at Coins (the coin counter): the packs; and again when the counter is pressed here, where the address may
+  // already be the packs'.
   useEffect(() => {
-    if (open && section === "coins") coinsRef.current?.scrollIntoView({ block: "start" });
-  }, [open !== null, section]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (section === "coins") setShown("coins");
+  }, [section]);
+  // Opened at one item (?item=): its shelf, with its try-on open, once, when it is on sale.
+  const openedAt = useRef<string | null>(null);
+  useEffect(() => {
+    if (!open || !item || openedAt.current === item) return;
+    openedAt.current = item;
+    for (const shelf of open.shelves ?? []) {
+      const found = shelf.items.find((i) => i.id === item);
+      if (!found) continue;
+      setShown((Object.keys(COLLECTION_SHELVES) as ShopCollection[]).find((c) => COLLECTION_SHELVES[c]?.includes(shelf.id)) ?? "all");
+      setTrying(found);
+    }
+  }, [open, item]);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.("[data-coin-counter]")) toCoins();
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [toCoins]);
+  useShopLights(rootRef, `${open !== null}|${shown}|${shown === "favourites" ? open?.wishlist.join() : ""}`);
 
   const wish = async (item: ShopCard) => {
     if (!open) return;
@@ -118,8 +157,10 @@ export function ShopFront({ section }: { section: Section }) {
   };
 
   const packBuy = async (pack: CoinPack): Promise<string | null> => {
-    const result = await testPack(pack.id, newRequestId());
+    if (packRequest.current?.pack !== pack.id) packRequest.current = { pack: pack.id, requestId: newRequestId() };
+    const result = await testPack(pack.id, packRequest.current.requestId);
     if (!result.ok) return result.message;
+    packRequest.current = null;
     setSaid(`${formatCoins(pack.coins)} test coins added.`);
     await reload();
     playCueSlot("moment.shop.coinPack");
@@ -127,7 +168,7 @@ export function ShopFront({ section }: { section: Section }) {
   };
 
   return (
-    <div className="shop-front" data-shop-front={section}>
+    <div className="shop-front" data-shop-front={section} data-shop-shown={shown} ref={rootRef}>
       {said ? (
         <p className="shop-said" role="status" data-shop-said>
           {said}
@@ -156,36 +197,59 @@ export function ShopFront({ section }: { section: Section }) {
         </div>
       ) : (
         <>
-          {open.bundle ? (
-            <SetCard
-              bundle={open.bundle}
-              onView={() => {
-                setBundleRequest(newRequestId());
-                setBundleOpen(true);
-              }}
-            />
+          {shown === "front" ? null : (
+            <button type="button" className="jz-more-link shop-to-front press" onClick={() => show("front")} data-shop-to-front>
+              <Icon name="back" size={18} />
+              <span>Back to Shop</span>
+            </button>
+          )}
+          <div className="shop-front-part" hidden={shown !== "front"}>
+            {open.bundle ? (
+              <SetCard
+                bundle={open.bundle}
+                onView={() => {
+                  setBundleRequest(newRequestId());
+                  setBundleOpen(true);
+                }}
+              />
+            ) : null}
+            <section className="shop-section" aria-labelledby="shop-today-title" data-shop-today>
+              <SectionHeader
+                id="shop-today-title"
+                title="Today"
+                right={
+                  open.shelves?.length ? (
+                    <MoreLink onClick={() => show("all")} data-shop-browse="">
+                      Browse all
+                    </MoreLink>
+                  ) : (
+                    <span className="shop-note">Changes daily</span>
+                  )
+                }
+              />
+              <div className="shop-grid">
+                {open.today.map((item, i) => (
+                  <ItemCard key={item.id} item={item} turn={i} balance={balance} onBuy={(it) => setTrying(it)} onWish={(it) => void wish(it)} onGetCoins={toCoins} />
+                ))}
+              </div>
+            </section>
+            <Collections view={open} onOpen={show} />
+          </div>
+          {open.legendary?.length ? (
+            <ShopShelf id="legendary" title="Legendary" items={open.legendary} size="l" hidden={shown !== "legendary" && shown !== "all"} onOpen={setTrying} />
           ) : null}
-          <section className="shop-section" aria-labelledby="shop-today-title" data-shop-today>
-            <SectionHeader id="shop-today-title" title="Today" right={<span className="shop-note">Changes daily</span>} />
-            <div className="shop-grid">
-              {open.today.map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  balance={open.balance}
-                  onBuy={(it) => setTrying(it)}
-                  onWish={(it) => void wish(it)}
-                  onGetCoins={toCoins}
-                />
-              ))}
-            </div>
-          </section>
-          {open.legendary?.length ? <ShopShelf id="legendary" title="Legendary" items={open.legendary} size="l" onOpen={setTrying} /> : null}
           {(open.shelves ?? []).map((shelf) => (
-            <ShopShelf key={shelf.id} id={shelf.id} title={shelf.title} items={shelf.items} onOpen={setTrying} />
+            <ShopShelf
+              key={shelf.id}
+              id={shelf.id}
+              title={shelf.title}
+              items={shelf.items}
+              hidden={shown !== "all" && !COLLECTION_SHELVES[shown as ShopCollection]?.includes(shelf.id)}
+              onOpen={setTrying}
+            />
           ))}
           {open.sets?.length ? (
-            <section className="shop-section" aria-labelledby="shop-sets-title" data-shop-sets>
+            <section className="shop-section" aria-labelledby="shop-sets-title" data-shop-sets hidden={shown !== "sets" && shown !== "all"}>
               <SectionHeader id="shop-sets-title" title="Themed sets" right={<span className="shop-note">Each in its own week</span>} />
               <div className="shop-shelf-row" data-scroll-x="">
                 {open.sets.map((set) => (
@@ -194,18 +258,19 @@ export function ShopFront({ section }: { section: Section }) {
               </div>
             </section>
           ) : null}
+          {shown === "favourites" ? <Favourites view={open} onOpen={setTrying} /> : null}
           {open.shelves?.length ? (
-            <p className="shop-note shop-promise" data-shop-promise>
+            <p className="shop-note shop-promise" data-shop-promise hidden={shown === "coins"}>
               {shelfCount(open)} items. Every item and every set shows exactly what you get before you buy. No random boxes.
             </p>
           ) : null}
-          <div ref={coinsRef} className="shop-coins-anchor">
+          <div className="shop-coins-anchor" hidden={shown !== "coins"}>
             <CoinPacks tester={open.tester} allowed={open.packsAllowed} onTestPurchase={packBuy} />
           </div>
           {bundleOpen && open.bundle ? (
             <BundleSheet
               bundle={open.bundle}
-              balance={open.balance}
+              balance={balance}
               onBuyBundle={confirmBundle}
               onBuyItem={(it) => {
                 setBundleOpen(false);
@@ -222,7 +287,7 @@ export function ShopFront({ section }: { section: Section }) {
             <BundleSheet
               bundle={themed}
               themed
-              balance={open.balance}
+              balance={balance}
               onBuyBundle={async () => null}
               onBuyItem={(it) => {
                 setThemed(null);
@@ -238,7 +303,7 @@ export function ShopFront({ section }: { section: Section }) {
           {trying ? (
             <TryOnSheet
               item={current(open, trying)}
-              balance={open.balance}
+              balance={balance}
               alsoIn={setOf(open, trying.id)}
               onBuy={(it) => {
                 setTrying(null);
@@ -265,6 +330,27 @@ export function ShopFront({ section }: { section: Section }) {
         </>
       )}
     </div>
+  );
+}
+
+/** The player's hearted items, as a grid; how to add one when there are none. */
+function Favourites({ view, onOpen }: { view: ShopView; onOpen: (item: ShopCard) => void }) {
+  const wished = new Set(view.wishlist);
+  const all = new Map([...(view.shelves ?? []).flatMap((s) => s.items), ...view.today].map((i) => [i.id, i]));
+  const items = [...all.values()].filter((i) => wished.has(i.id));
+  return (
+    <section className="shop-section" aria-labelledby="shop-favourites-title" data-shop-favourites>
+      <SectionHeader id="shop-favourites-title" title="Favourites" />
+      {items.length ? (
+        <div className="shop-shelf-row">
+          {items.map((item, i) => (
+            <ShelfCard key={item.id} item={item} turn={i} onOpen={onOpen} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState layout="card" tone="cool" title="No favourites yet" body="Tap the heart on one of today’s items to keep it here." />
+      )}
+    </section>
   );
 }
 

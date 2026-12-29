@@ -6,7 +6,7 @@ Before any work read `DESIGN.md` (repo root: the `--jz-*` tokens, the gold rule,
 
 ## What Joulz is
 
-A multiplayer skill-game app (the repo, many ids and storage keys still say Duelz or brain-blitz-duel). Players join a room by a short code (up to 16) and play the same timed rounds dealt once on the server from the room seed; there are also Practice, the Daily, friend challenges, rated play and tournaments, with accounts, a shop and a pass. The games are puzzles (Word, Number, Speed, Attention, Pattern, Logic) and arcade games (Retro, Sports, Cards & Board, Action, Strategy); some are retired to practice. **Take game counts, names and categories from `src/lib/duel/gameNames.ts`, `catalogue.ts` and `registry.ts`, never from memory, docs or an older branch.** Live at https://joulz.uk (Cloudflare Workers + Joe's own Supabase project in London; Lovable no longer hosts it but still syncs `main`). Every absolute URL is built on `APP_URL` (`src/config/appUrl.ts`), never the page's own origin.
+A multiplayer skill-game app (the repo, many ids and storage keys still say Duelz or brain-blitz-duel). Players join a room by a short code (up to 16) and play the same timed rounds dealt once on the server from the room seed; there are also Practice, the Daily, friend challenges, rated play and tournaments, with accounts, a shop and a pass. The games are puzzles (Word, Number, Speed, Attention, Pattern, Logic) and arcade games (Retro, Sports, Cards & Board, Action, Strategy, Joulz); some are retired to practice. **Take game counts, names and categories from `src/lib/duel/gameNames.ts`, `catalogue.ts` and `registry.ts`, never from memory, docs or an older branch.** Live at https://joulz.uk (Cloudflare Workers + Joe's own Supabase project in London; Lovable no longer hosts it but still syncs `main`). Every absolute URL is built on `APP_URL` (`src/config/appUrl.ts`), never the page's own origin.
 
 ## Stack
 
@@ -80,7 +80,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 
 ## When you change…
 
-- **register or retire a game** → `bun scripts/game-catalogue.ts` (game-catalogue-check fails until it's run); a retired game goes in `RETIRED_TYPES` (`catalogue.ts`); category-pool-check pins the counts, so a registration or retirement updates its expected counts.
+- **register or retire a game** → `bun scripts/game-catalogue.ts` (game-catalogue-check fails until it's run); a retired game goes in `RETIRED_TYPES` (`catalogue.ts`), a practice only one in `PRACTICE_ONLY_TYPES` and one Ranked leaves out in `RANKED_OUT_TYPES` (roster-moves-check; `docs/roster-moves-dec26.md`); category-pool-check pins the counts, so a registration or retirement updates its expected counts.
 - **a new arcade game** → a line in `src/lib/duel/arcadeGroups.ts` and in `src/lib/duel/desktopModes.ts`, a `LIVE_BANDS` entry (`src/lib/arcade/liveBands.ts`), an arcade-standard entry (`scripts/arcade-standard/<type>.ts`, `STANDARD_ROSTER`, a page in `docs/arcade-standard/`) and sound cues in `src/lib/fx/manifest.ts` (`url: null` until a file exists, then `bun scripts/sound-cue-sheet.ts`).
 - **any new game** → a motif (`docs/design/game-motifs/motifs.py`, then `bun scripts/game-motifs-build.ts`), a `GAME_IDENTITY` entry (`src/lib/gameIdentity/games.data.ts`), a moment name (`src/lib/words/moments.ts`), a mood (`src/lib/games/moods.ts`); a name with a 9+ letter word needs a line in `TILE_NAME_BREAKS`.
 - **a game's look** → `bun scripts/shots/tile-scenes.ts <type>`; after re-exporting a tile `bun scripts/reveal-palette.ts`; posters `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts`.
@@ -100,7 +100,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 - Arcade: sims and art `src/lib/arcade/`, per-game pages and scoring `docs/arcade-standard/` (start at its README), 3D engine `docs/three-engine.md` and `src/lib/three/`, bands `docs/arcade-score-bands-oct-2026.md`; history `docs/history/arcade.md`.
 - Rooms and rated: room flow `src/lib/duel/`, round engine `src/lib/round/` (`docs/round-engine/plan.md`), rated `src/lib/rated/` (`docs/rated/README.md`), tournaments `docs/tournaments/README.md`, leaderboards `docs/leaderboards.md`; history `docs/history/rooms-and-rated.md`.
 - Economy and accounts: `src/lib/economy/`, `src/lib/account/` (`docs/economy/README.md`, `docs/accounts/README.md`, `docs/friends.md`, `docs/moderation.md`); history `docs/history/economy-and-accounts.md`.
-- App and screens: `src/components/`, `src/routes/`, `src/polish-*/` styles; history `docs/history/app-and-design.md`.
+- App and screens: `src/components/`, `src/routes/`, `src/polish-*/` styles, the event feed `docs/event-feed.md`; history `docs/history/app-and-design.md`.
 - Sound: `src/lib/sound.ts`, `src/lib/fx/` (`docs/sound-cues/README.md`); history `docs/history/sound.md`.
 - Loading, offline, data, analytics: `docs/offline-practice.md`, `docs/analytics.md`, `docs/supabase-move/`; history `docs/history/speed-and-offline.md`.
 - Checks, CI, screenshots: `scripts/`, `.github/ci/`; history `docs/history/checks-and-ci.md`. Index of the history files: `docs/history/README.md`.

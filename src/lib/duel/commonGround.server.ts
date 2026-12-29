@@ -7,6 +7,7 @@
  * Taps are bounded by the round: none after the clock (or after the server received the log, plus the 1.5 s network
  * allowance, as tapLog.ts); out-of-order taps are moved up, unreadable ones dropped and counted.
  */
+import { commonGroundPlay, commonGroundSlowest, scoreCommonGroundPlay } from "./attentionPlay/commonGround";
 import {
   COMMON_GROUND_TIME_MS,
   dealCommonGround,
@@ -52,6 +53,7 @@ export function gradeCommonGround(args: {
   const latestMs = commonGroundLatestMs(puzzle, args.receivedMsRemaining);
   const { taps, diag } = decodeCommonGroundTaps(String(args.answer ?? ""), latestMs);
   const r = replayCommonGround(puzzle, taps, latestMs);
+  const play = commonGroundPlay(puzzle);
   const s = scoreCommonGround(puzzle.fullAt, r.right, r.wrong);
   // The average time to clear a pair (from the pair appearing), for summaries.
   let sum = 0;
@@ -61,6 +63,31 @@ export function gradeCommonGround(args: {
     prev = t;
   }
   const avg = r.clearedAt.length ? Math.round(sum / r.clearedAt.length) : null;
+  if (play) {
+    const p = scoreCommonGroundPlay(puzzle, play, r);
+    return {
+      answer: String(args.answer ?? ""),
+      isCorrect: r.right >= puzzle.fullAt,
+      score: p.score,
+      reactionAvgMs: avg,
+      correctCount: r.right,
+      errors: r.wrong,
+      storedMs: p.msLeft,
+      extra: {
+        standard: 1,
+        parts: p.parts,
+        pairs: r.right,
+        goal: puzzle.fullAt,
+        wrong: r.wrong,
+        offScreen: r.offScreen,
+        ignored: r.ignored,
+        slowest: commonGroundSlowest(r),
+        taps: diag.received,
+        repaired: diag.dropped + diag.clamped,
+        ...(diag.first ? { repair: diag.first } : {}),
+      },
+    };
+  }
   return {
     answer: String(args.answer ?? ""),
     isCorrect: r.right >= puzzle.fullAt,

@@ -68,8 +68,8 @@ export interface UtScene {
   glow?: number;
   /** The reveal: where each bead of the par drags started and the drag home, numbered. */
   marks?: Array<{ from: readonly number[]; to: readonly number[]; n: number }>;
-  /** A bead that refused a drag (a pinned bead) shakes for a moment: its index and 0 … 1. */
-  shake?: { k: number; t: number } | null;
+  /** A bead that refused a drag (a pinned bead) shakes for a moment: its index and 0 … 1 (`still`, Reduce Motion: ringed where it is). */
+  shake?: { k: number; t: number; still?: boolean } | null;
 }
 
 const ART = {
@@ -400,7 +400,13 @@ export function drawUntangle(ctx: CanvasRenderingContext2D, X: UtLayout, sc: UtS
   const order = px.map((_, k) => k).sort((a, b) => (a === up ? 1 : 0) - (b === up ? 1 : 0));
   for (const k of order) {
     let [x, y] = px[k]!;
-    if (sc.shake && sc.shake.k === k) x += Math.sin(sc.shake.t * Math.PI * 6) * 3 * (1 - sc.shake.t);
+    if (sc.shake?.k === k && sc.shake.still) {
+      ctx.strokeStyle = ART.dimpleRing;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, UT_BEAD + 5, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (sc.shake && sc.shake.k === k) x += Math.sin(sc.shake.t * Math.PI * 6) * 3 * (1 - sc.shake.t);
     const lifted = k === up;
     const pin = pins.has(k);
     const r = lifted ? UT_BEAD + 3 : UT_BEAD;

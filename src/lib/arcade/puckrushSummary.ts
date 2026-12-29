@@ -81,8 +81,8 @@ export function prSummaryCollector(): { observe: (s: PrState) => void; finish: (
 }
 
 /** The summary of a whole run stepped from its events (the oracle's runs, checks): every tick to the sim's end. */
-export function prSummaryOf(seed: number, level: unknown, events: readonly ArcadeInputEvent[]): PrSummary {
-  const game = puckRushGameFor(level);
+export function prSummaryOf(seed: number, level: unknown, events: readonly ArcadeInputEvent[], rev?: number | null): PrSummary {
+  const game = puckRushGameFor(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   const c = prSummaryCollector();
   let s = game.init(seed);

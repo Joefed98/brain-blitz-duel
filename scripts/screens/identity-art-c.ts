@@ -46,6 +46,7 @@ export default function identityArtCScreens(): ThemeScreen[] {
       },
       waitMs: 1400,
       go: async (page: Page) => {
+        await page.locator("[data-profile-row='medals']").click();
         await page.locator("[data-trophy-cabinet]").first().scrollIntoViewIfNeeded();
         await page.waitForTimeout(400);
       },

@@ -26,12 +26,29 @@
  * Score (FREEKICK_V8_STD_SPEC, 200): Goals 100 (straight line, full at 8), Top bins 40 (10 a goal through the hoop, up
  * to 4), Under the wall 20 (5 a goal driven under a jumping wall, up to 4), Pass and strike 25 (5 a goal from a timed
  * first-time strike, up to 5), Five in a row 15 (once). A feature goal also counts in Goals.
+ *
+ * freekickRev 9 (22 Dec 2026, the agreed gameplay, docs/gameplay/games/freekick.md) runs on the same pitch, controls and
+ * flight. What changes: each goal is 16 and a goal into either top corner adds 10, for the first four (160 + 40); both
+ * upper corners hold a target on every kick; nothing is paid for how a goal was struck or for a run of them. The keeper
+ * reads the side of your last shots that reached the goal line, scored or not. Normal brings in the wind, a late jumper
+ * and a defender closing the runner; Hard and Expert take the kicks from wider and further out. A kick already struck when
+ * time runs out is played out and counts.
+ *
+ * freekickRev 10 (23 Dec 2026, natural controls, the same page) keeps rev 9's kicks, walls, pass and scoring. The player
+ * flicks through the ball (FK8_INPUT_FLICK) in place of drawing the path; the ball flies on gravity, drag and spin and the
+ * keeper dives for it, a tick at a time (freekickV10.ts): the body you see him throw is what saves. The finger going down
+ * starts the number 10's run-up (FK8_INPUT_RUN), which changes nothing about the shot.
  */
+import { FK10_DIR_MAX, FK10_MISTIMED, FK10_PACK_MAX, FK10_SPEED_MAX, FK10_SPEED_MIN, fk10FlyTick, fk10Launch, fk10Strike, fk10WallLift, type Fk10Fly, type Fk10Strike } from "./freekickV10";
 import { clampInt, inputRange, isqrt, rngBelow, type ArcadeGame, type ArcadeInputEvent, type CanvasSize, type InputRange } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve, type BandParts } from "./scoreBands";
 
 export const FREEKICK_REV_8 = 8;
+/** The agreed gameplay (22 Dec 2026): what rooms deal. */
+export const FREEKICK_REV_9 = 9;
+/** Natural controls (23 Dec 2026): flick through the ball; its flight and keeper are freekickV10.ts. What rooms deal. */
+export const FREEKICK_REV_10 = 10;
 export type Fk8Level = "easy" | "normal" | "hard" | "expert";
 export const FK8_LEVELS: readonly Fk8Level[] = ["easy", "normal", "hard", "expert"];
 export function fk8LevelOf(value: unknown): Fk8Level {
@@ -101,6 +118,8 @@ export interface Fk8LevelSettings {
   /** The spots: distance range, mm. */
   near: number;
   far: number;
+  /** How far to either side of the middle a spot can be, mm (freekickRev 9; 5500 before). */
+  across?: number;
 }
 
 export const FK8_LEVEL_SETTINGS: Readonly<Record<Fk8Level, Fk8LevelSettings>> = {
@@ -109,6 +128,30 @@ export const FK8_LEVEL_SETTINGS: Readonly<Record<Fk8Level, Fk8LevelSettings>> = 
   hard: { wall: 5, jumpers: 5, late: true, hoopR: 480, react: 14, speed: 32, lean: 1300, reads: 2, curlPermille: 600, wind: 0, ring: 66, window: 8, defender: false, feint: false, near: 19000, far: 26000 },
   expert: { wall: 5, jumpers: 5, late: true, hoopR: 420, react: 13, speed: 34, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000 },
 };
+
+/** freekickRev 9's levels (Trial; Joe tunes these). */
+export const FK9_LEVEL_SETTINGS: Readonly<Record<Fk8Level, Fk8LevelSettings>> = {
+  easy: { ...FK8_LEVEL_SETTINGS.easy, across: 4500 },
+  normal: { ...FK8_LEVEL_SETTINGS.normal, late: true, wind: 200, defender: true, across: 5500 },
+  hard: { ...FK8_LEVEL_SETTINGS.hard, wind: 300, defender: true, feint: true, across: 7000 },
+  expert: { ...FK8_LEVEL_SETTINGS.expert, across: 8000 },
+};
+/** freekickRev 10's levels (Trial; Joe tunes these): rev 9's, with the diving keeper's reaction (ticks) and speed (mm a tick). */
+export const FK10_LEVEL_SETTINGS: Readonly<Record<Fk8Level, Fk8LevelSettings>> = {
+  easy: { ...FK9_LEVEL_SETTINGS.easy, react: 24, speed: 46 },
+  normal: { ...FK9_LEVEL_SETTINGS.normal, react: 20, speed: 54 },
+  hard: { ...FK9_LEVEL_SETTINGS.hard, react: 17, speed: 60 },
+  expert: { ...FK9_LEVEL_SETTINGS.expert, react: 15, speed: 66 },
+};
+/** A goal, and a top corner on top of it, for the first few (Trial). */
+export const FK9_GOAL_PTS = 16;
+export const FK9_CORNER_PTS = 10;
+export const FK9_CORNERS = 4;
+
+/** A level's figures on a stamp. */
+export function fk8Settings(level: Fk8Level, rev: number = FREEKICK_REV_8): Fk8LevelSettings {
+  return (rev >= FREEKICK_REV_10 ? FK10_LEVEL_SETTINGS : rev >= FREEKICK_REV_9 ? FK9_LEVEL_SETTINGS : FK8_LEVEL_SETTINGS)[level];
+}
 
 /* ------------------------------------------------------------------ the deal */
 
@@ -134,6 +177,8 @@ export interface Fk8Kick {
   pz: number;
   /** Expert: the keeper's body leans the other way from where he will go (display only). */
   feint: boolean;
+  /** freekickRev 9: a target in both upper corners. */
+  both?: boolean;
 }
 
 export interface Fk8Plan {
@@ -150,11 +195,13 @@ function draw(st: { s: number }, bound: number): number {
 }
 
 /** The run's kicks, dealt from the seed and level (cached; pure). */
-export function fk8Plan(seed: number, level: Fk8Level): Fk8Plan {
-  const key = `${seed | 0}:${level}`;
+export function fk8Plan(seed: number, level: Fk8Level, rev: number = FREEKICK_REV_8): Fk8Plan {
+  const both = rev >= FREEKICK_REV_9;
+  const key = `${seed | 0}:${level}${both ? ":9" : ""}`;
   const hit = plans.get(key);
   if (hit) return hit;
-  const L = FK8_LEVEL_SETTINGS[level];
+  const L = fk8Settings(level, rev);
+  const span = L.across ?? 5500;
   const st = { s: (seed ^ 0x5f8b1e3d) | 0 };
   // Which kicks' walls jump: a seeded pick of the level's count; on Hard and Expert the first jumper is late.
   const order = Array.from({ length: FK8_KICKS }, (_, i) => i);
@@ -167,7 +214,7 @@ export function fk8Plan(seed: number, level: Fk8Level): Fk8Plan {
   const kicks: Fk8Kick[] = [];
   for (let k = 0; k < FK8_KICKS; k++) {
     const dist = L.near + draw(st, L.far - L.near + 1);
-    const across = draw(st, 11001) - 5500;
+    const across = draw(st, 2 * span + 1) - span;
     const bx = across;
     const bz = isqrt(dist * dist - bx * bx);
     const side = bx > 0 ? 1 : bx < 0 ? -1 : draw(st, 2) ? 1 : -1;
@@ -194,20 +241,21 @@ export function fk8Plan(seed: number, level: Fk8Level): Fk8Plan {
     const px = bx - side * FK8_RUNNER_ACROSS * 1 + Math.trunc((gx * FK8_RUNNER_ON) / gl);
     const pz = bz + Math.trunc((gz * FK8_RUNNER_ON) / gl);
     const feint = L.feint && draw(st, 2) === 1;
-    kicks.push({ bx, bz, wx, wz, ux, uz, wallN: L.wall, jump: jumps[k]!, hoopSide, hoopR: L.hoopR, wind, px, pz, feint });
+    kicks.push({ bx, bz, wx, wz, ux, uz, wallN: L.wall, jump: jumps[k]!, hoopSide, hoopR: L.hoopR, wind, px, pz, feint, ...(both ? { both } : {}) });
   }
   const plan: Fk8Plan = { level, kicks };
   plans.set(key, plan);
   return plan;
 }
 
-/** The hoop's centre on the goal plane (mm). */
-export function fk8Hoop(k: Fk8Kick): { x: number; y: number; r: number } {
-  return { x: k.hoopSide * (FK8_GOAL_HALF_W - k.hoopR - 40), y: FK8_GOAL_H - k.hoopR - 40, r: k.hoopR };
+/** The hoop's centre on the goal plane (mm); freekickRev 9: the target in the corner asked for. */
+export function fk8Hoop(k: Fk8Kick, side: number = k.hoopSide): { x: number; y: number; r: number } {
+  return { x: side * (FK8_GOAL_HALF_W - k.hoopR - 40), y: FK8_GOAL_H - k.hoopR - 40, r: k.hoopR };
 }
 
 /** The wall's lift (mm) this many ticks after the strike. */
-export function fk8WallLift(k: Fk8Kick, t: number): number {
+export function fk8WallLift(k: Fk8Kick, t: number, rev: number = FREEKICK_REV_8): number {
+  if (rev >= FREEKICK_REV_10) return fk10WallLift(k, t, FK8_LATE);
   if (!k.jump) return 0;
   const d = k.jump === 2 ? FK8_LATE : 0;
   const from = FK8_JUMP_FROM + d;
@@ -276,8 +324,8 @@ export function fk8BallAt(s: Fk8Shot, t: number): { x: number; y: number; z: num
 }
 
 /** The shot a drawn line makes from a strike point (pure; the sim, the preview line and the oracle use it). */
-export function fk8Shot(k: Fk8Kick, level: Fk8Level, sx: number, sz: number, a: number, b: number, c: number, d: number, pass: boolean): Fk8Shot {
-  const L = FK8_LEVEL_SETTINGS[level];
+export function fk8Shot(k: Fk8Kick, level: Fk8Level, sx: number, sz: number, a: number, b: number, c: number, d: number, pass: boolean, rev: number = FREEKICK_REV_8): Fk8Shot {
+  const L = fk8Settings(level, rev);
   const tx = clampInt(a, -450, 450) * 10;
   const ty = clampInt(b, 0, 350) * 10;
   const bentCm = clampInt(c, -300, 300);
@@ -292,8 +340,8 @@ export function fk8Shot(k: Fk8Kick, level: Fk8Level, sx: number, sz: number, a: 
 }
 
 /** Where the keeper starts (mm across): toward the side of your last goals, as the level reads them. */
-export function fk8KeeperStart(level: Fk8Level, sides: readonly number[]): number {
-  const L = FK8_LEVEL_SETTINGS[level];
+export function fk8KeeperStart(level: Fk8Level, sides: readonly number[], rev: number = FREEKICK_REV_8): number {
+  const L = fk8Settings(level, rev);
   if (!L.reads || sides.length === 0) return 0;
   const last = sides[sides.length - 1]!;
   if (L.reads >= 2 && sides.length >= 2) {
@@ -305,8 +353,8 @@ export function fk8KeeperStart(level: Fk8Level, sides: readonly number[]): numbe
 }
 
 /** The keeper's place `t` ticks after the strike, sliding from `k0` toward the crossing. */
-export function fk8KeeperAt(level: Fk8Level, s: Fk8Shot, k0: number, t: number): number {
-  const L = FK8_LEVEL_SETTINGS[level];
+export function fk8KeeperAt(level: Fk8Level, s: Fk8Shot, k0: number, t: number, rev: number = FREEKICK_REV_8): number {
+  const L = fk8Settings(level, rev);
   const moving = Math.max(0, t - L.react);
   const goal = clampInt(s.cx, -3300, 3300);
   const room = Math.abs(goal - k0);
@@ -320,12 +368,12 @@ export function fk8Reach(y: number): number {
 }
 
 /** Decides a shot (pure): the wall, the drop, the frame, the keeper, the hoop. */
-export function fk8Resolve(k: Fk8Kick, level: Fk8Level, s: Fk8Shot, sides: readonly number[]): Fk8Result {
-  const k0 = fk8KeeperStart(level, sides);
+export function fk8Resolve(k: Fk8Kick, level: Fk8Level, s: Fk8Shot, sides: readonly number[], rev: number = FREEKICK_REV_8): Fk8Result {
+  const k0 = fk8KeeperStart(level, sides, rev);
   const base = { k0, hoop: false, under: false };
   if (s.power < FK8_SHORT) {
     const endT = Math.trunc((s.T * s.power) / 1000);
-    return { ...base, out: FK8_OUT_SHORT, endT, k1: fk8KeeperAt(level, s, k0, endT) };
+    return { ...base, out: FK8_OUT_SHORT, endT, k1: fk8KeeperAt(level, s, k0, endT, rev) };
   }
   // The wall: the tick the ball crosses its line (signed distance along the line from the strike to the goal).
   let under = false;
@@ -340,17 +388,17 @@ export function fk8Resolve(k: Fk8Kick, level: Fk8Level, s: Fk8Shot, sides: reado
       if (Math.abs(across) <= half + FK8_BALL_R) {
         const lift = fk8WallLift(k, t);
         const top = FK8_WALL_H + lift;
-        if (p.y - FK8_BALL_R < top && p.y + FK8_BALL_R > lift) return { ...base, out: FK8_OUT_WALL, endT: t, k1: fk8KeeperAt(level, s, k0, t) };
+        if (p.y - FK8_BALL_R < top && p.y + FK8_BALL_R > lift) return { ...base, out: FK8_OUT_WALL, endT: t, k1: fk8KeeperAt(level, s, k0, t, rev) };
         if (p.y + FK8_BALL_R <= lift) under = true;
       }
       break;
     }
     prev = a;
   }
-  const k1 = fk8KeeperAt(level, s, k0, s.T);
+  const k1 = fk8KeeperAt(level, s, k0, s.T, rev);
   if (Math.abs(s.cx) > FK8_GOAL_HALF_W - FK8_BALL_R || s.cy > FK8_GOAL_H - FK8_BALL_R) return { ...base, under: false, out: FK8_OUT_WIDE, endT: s.T, k1 };
   if (Math.abs(s.cx - k1) <= fk8Reach(s.cy)) return { ...base, under: false, out: FK8_OUT_SAVED, endT: s.T, k1 };
-  const h = fk8Hoop(k);
+  const h = fk8Hoop(k, k.both ? (s.cx >= 0 ? 1 : -1) : k.hoopSide);
   const dx = s.cx - h.x;
   const dy = s.cy - h.y;
   const lim = h.r - FK8_BALL_R;
@@ -375,6 +423,15 @@ export const FREEKICK_INPUT_RANGES_V8: readonly InputRange[] = [
   inputRange(FK8_INPUT_SHOT, [-450, 450], [0, 350], [-300, 300], [0, 1600]),
 ];
 
+/** freekickRev 10: the finger goes down (the run-up starts), and the flick as it lifts (freekickV10.ts says what it means). */
+export const FK8_INPUT_RUN = 9;
+export const FK8_INPUT_FLICK = 10;
+export const FREEKICK_INPUT_RANGES_V10: readonly InputRange[] = [
+  inputRange(FK8_INPUT_MODE, [0, 1]),
+  inputRange(FK8_INPUT_RUN, [1, 1]),
+  inputRange(FK8_INPUT_FLICK, [-FK10_DIR_MAX, FK10_DIR_MAX], [FK10_SPEED_MIN, FK10_SPEED_MAX], [0, FK10_PACK_MAX], [-1000, 1000]),
+];
+
 export interface Fk8State {
   tick: number;
   seed: number;
@@ -395,7 +452,7 @@ export interface Fk8State {
   outs: number[];
   flags: number[];
   at: number[];
-  /** Goal sides so far (−1 left, +1 right), the keeper's read. */
+  /** Goal sides so far (−1 left, +1 right), the keeper's read (freekickRev 9: every shot that reached the goal line). */
   sides: number[];
   goals: number;
   /** Checkpoint and band compatibility: goals again. */
@@ -406,14 +463,18 @@ export interface Fk8State {
   passGoals: number;
   streak: number;
   best: number;
+  /** freekickRev 10: the tick the run-up started (−1 not yet), the ball in the air with the keeper's dive, and its strike. */
+  runAt?: number;
+  fly?: Fk10Fly | null;
+  strike?: Fk10Strike | null;
 }
 
-export function fk8Init(seed: number, level: Fk8Level): Fk8State {
-  fk8Plan(seed, level);
+export function fk8Init(seed: number, level: Fk8Level, rev: number = FREEKICK_REV_8): Fk8State {
+  fk8Plan(seed, level, rev);
   return {
     tick: 0,
     seed: seed | 0,
-    freekickRev: FREEKICK_REV_8,
+    freekickRev: rev >= FREEKICK_REV_10 ? FREEKICK_REV_10 : rev >= FREEKICK_REV_9 ? FREEKICK_REV_9 : FREEKICK_REV_8,
     level,
     acted: 0,
     k: 0,
@@ -435,16 +496,17 @@ export function fk8Init(seed: number, level: Fk8Level): Fk8State {
     passGoals: 0,
     streak: 0,
     best: 0,
+    ...(rev >= FREEKICK_REV_10 ? { runAt: -1, fly: null, strike: null } : {}),
   };
 }
 
 export function fk8KickOf(s: Fk8State): Fk8Kick {
-  return fk8Plan(s.seed, s.level).kicks[Math.min(s.k, FK8_KICKS - 1)]!;
+  return fk8Plan(s.seed, s.level, s.freekickRev).kicks[Math.min(s.k, FK8_KICKS - 1)]!;
 }
 
 /** The tick the runner meets the ring (−1 on a direct kick). */
 export function fk8MeetTick(s: Fk8State): number {
-  return s.mode === 1 && s.passAt >= 0 ? s.passAt + FK8_SQUARE + FK8_LEVEL_SETTINGS[s.level].ring : -1;
+  return s.mode === 1 && s.passAt >= 0 ? s.passAt + FK8_SQUARE + fk8Settings(s.level, s.freekickRev).ring : -1;
 }
 
 /** The strike point the current mode gives (the spot, or the runner's). */
@@ -482,26 +544,148 @@ function settle(n: Fk8State, out: number, res: Fk8Result | null, shot: Fk8Shot |
     const flags = n.flags.slice();
     flags[n.k] = f;
     n.flags = flags;
-    n.sides = [...n.sides, shot.cx >= 0 ? 1 : -1];
+    if (n.freekickRev < FREEKICK_REV_9) n.sides = [...n.sides, shot.cx >= 0 ? 1 : -1];
     n.streak += 1;
     n.best = Math.max(n.best, n.streak);
   } else {
     n.streak = 0;
   }
+  // freekickRev 9: he reads every shot that came as far as the goal line.
+  if (n.freekickRev >= FREEKICK_REV_9 && shot && (out === FK8_OUT_GOAL || out === FK8_OUT_SAVED || out === FK8_OUT_WIDE)) n.sides = [...n.sides, shot.cx >= 0 ? 1 : -1];
   n.phase = FK8_SETTLE;
   n.phaseTick = n.tick;
+}
+
+/* ------------------------------------------------------------------ freekickRev 10: the flick */
+
+/** The wall a flying ball meets. */
+export function fk10Pitch(k: Fk8Kick): { late: number; wallHalf: number; wallH: number } {
+  return { late: FK8_LATE, wallHalf: Math.trunc(((k.wallN - 1) * FK8_WALL_SPACING) / 2) + 260, wallH: FK8_WALL_H };
+}
+
+/** The kick a flick makes (pure; the sim, the display's trace and the oracle use it): the strike and the ball leaving. */
+export function fk10Kick(k: Fk8Kick, level: Fk8Level, sx: number, sz: number, e: { a: number; b: number; c: number; d: number }, k0: number, mistimed = false): { strike: Fk10Strike; fly: Fk10Fly } {
+  const L = FK10_LEVEL_SETTINGS[level];
+  const strike = fk10Strike(L, sx, sz, e.a, e.b, e.c, e.d, mistimed ? (e.a >= 0 ? 1 : -1) : 0);
+  return { strike, fly: fk10Launch(k, L, fk10Pitch(k), sx, sz, strike, k0, mistimed) };
+}
+
+/** One tick of a kick in the air (a new object). */
+export function fk10Tick(f: Fk10Fly, k: Fk8Kick, level: Fk8Level): Fk10Fly {
+  const n = { ...f };
+  const p = fk10Pitch(k);
+  fk10FlyTick(n, k, FK10_LEVEL_SETTINGS[level], p.late, p.wallHalf, p.wallH);
+  return n;
+}
+
+/** The kick played out to its outcome. */
+export function fk10Finish(f: Fk10Fly, k: Fk8Kick, level: Fk8Level): Fk10Fly {
+  const n = { ...f };
+  const p = fk10Pitch(k);
+  while (!n.out) fk10FlyTick(n, k, FK10_LEVEL_SETTINGS[level], p.late, p.wallHalf, p.wallH);
+  return n;
+}
+
+/** Whether a finished kick's goal went into a top corner. */
+export function fk10Corner(k: Fk8Kick, f: Fk10Fly): boolean {
+  const h = fk8Hoop(k, f.cx >= 0 ? 1 : -1);
+  const dx = f.cx - h.x;
+  const dy = f.cy - h.y;
+  const lim = h.r - FK8_BALL_R;
+  return f.out === FK8_OUT_GOAL && dx * dx + dy * dy <= lim * lim;
+}
+
+/** Books a decided kick: its result in the shape the score and the reveal read. */
+function settle10(n: Fk8State, f: Fk10Fly, k: Fk8Kick): void {
+  const p = fk8StrikePoint(n);
+  const shot: Fk8Shot = { sx: p.x, sz: p.z, tx: f.cx, ty: f.cy, bend: f.spin, loft: 0, power: 1000, T: Math.max(1, f.outT), cx: f.cx, cy: f.cy, pass: n.mode === 1 };
+  const res: Fk8Result = { out: f.out, endT: f.outT, k0: f.k0, k1: f.tx, hoop: fk10Corner(k, f), under: f.under === 1 && k.jump > 0 };
+  n.shot = shot;
+  n.res = res;
+  settle(n, f.out, res, shot);
+}
+
+function fk10Step(n: Fk8State, input: ArcadeInputEvent | null): Fk8State {
+  const k = fk8KickOf(n);
+  if (n.phase === FK8_FLIGHT || n.phase === FK8_SETTLE) {
+    // The ball flies on after its kick is decided: into the net, off the gloves, away from the wall.
+    if (n.fly) n.fly = fk10Tick(n.fly, k, n.level);
+    if (n.phase === FK8_FLIGHT && n.fly && n.fly.out && (n.fly.out !== FK10_MISTIMED || n.tick - n.kickTick >= 45)) settle10(n, { ...n.fly, outT: n.fly.outT || n.fly.t }, k);
+    if (n.phase === FK8_SETTLE && n.tick - n.phaseTick >= FK8_SETTLE_TICKS) {
+      if (n.k + 1 >= FK8_KICKS) {
+        n.k = FK8_KICKS;
+        n.phase = FK8_OVER;
+        return n;
+      }
+      n.k += 1;
+      n.phase = FK8_SETUP;
+      n.phaseTick = n.tick;
+      n.mode = 0;
+      n.passAt = -1;
+      n.shot = null;
+      n.res = null;
+      n.runAt = -1;
+      n.fly = null;
+      n.strike = null;
+    }
+    return n;
+  }
+  if (n.phase === FK8_SETUP) {
+    if (n.tick - n.phaseTick >= FK8_SETUP_TICKS) {
+      n.phase = FK8_AIM;
+      n.phaseTick = n.tick;
+    }
+    return n;
+  }
+  if (n.phase !== FK8_AIM) return n;
+  if (input && input.k === FK8_INPUT_MODE) {
+    const mode = input.a === 1 ? 1 : 0;
+    if (mode !== n.mode) {
+      n.mode = mode;
+      n.passAt = mode === 1 ? n.tick : -1;
+      n.runAt = -1;
+      n.acted = 1;
+    }
+    return n;
+  }
+  if (input && input.k === FK8_INPUT_RUN) {
+    n.runAt = n.tick;
+    return n;
+  }
+  const meet = fk8MeetTick(n);
+  const window = fk8Settings(n.level, n.freekickRev).window;
+  if (input && input.k === FK8_INPUT_FLICK) {
+    const p = fk8StrikePoint(n);
+    const made = fk10Kick(k, n.level, p.x, p.z, input, fk8KeeperStart(n.level, n.sides, n.freekickRev), n.mode === 1 && Math.abs(n.tick - meet) > window);
+    n.acted = 1;
+    n.kickTick = n.tick;
+    if ((n.runAt ?? -1) < 0) n.runAt = n.tick;
+    n.strike = made.strike;
+    n.fly = made.fly;
+    n.phase = FK8_FLIGHT;
+    n.phaseTick = n.tick;
+    return n;
+  }
+  // The runner ran past the ring with nothing struck: the kick is gone.
+  if (meet >= 0 && n.tick > meet + window) settle(n, FK8_OUT_MISTIMED, null, null);
+  return n;
 }
 
 export function fk8Step(state: Fk8State, input: ArcadeInputEvent | null): Fk8State {
   if (state.phase === FK8_OVER) return state;
   const n: Fk8State = { ...state, tick: state.tick + 1 };
   if (n.tick >= FK8_RUN_TICKS) {
+    // freekickRev 9: a kick already struck counts as it was decided at the strike.
+    if (n.freekickRev >= FREEKICK_REV_9 && n.phase === FK8_FLIGHT && n.res && n.shot) settle(n, n.res.out, n.res, n.shot);
+    // freekickRev 10: a ball in the air flies to its end.
+    if (n.phase === FK8_FLIGHT && n.fly) settle10(n, fk10Finish(n.fly, fk8KickOf(n), n.level), fk8KickOf(n));
     // Time: the kick in hand and every one after are untaken.
     const outs = n.outs.map((o) => (o < 0 ? FK8_OUT_UNTAKEN : o));
     n.outs = outs;
     n.phase = FK8_OVER;
     return n;
   }
+  if (n.freekickRev >= FREEKICK_REV_10) return fk10Step(n, input);
   const k = fk8KickOf(n);
   if (n.phase === FK8_SETUP) {
     if (n.tick - n.phaseTick >= FK8_SETUP_TICKS) {
@@ -524,20 +708,20 @@ export function fk8Step(state: Fk8State, input: ArcadeInputEvent | null): Fk8Sta
     if (input && input.k === FK8_INPUT_SHOT) {
       n.acted = 1;
       const p = fk8StrikePoint(n);
-      const shot = fk8Shot(k, n.level, p.x, p.z, input.a, input.b, input.c, input.d, n.mode === 1);
+      const shot = fk8Shot(k, n.level, p.x, p.z, input.a, input.b, input.c, input.d, n.mode === 1, n.freekickRev);
       n.kickTick = n.tick;
       n.shot = shot;
-      if (n.mode === 1 && Math.abs(n.tick - meet) > FK8_LEVEL_SETTINGS[n.level].window) {
+      if (n.mode === 1 && Math.abs(n.tick - meet) > fk8Settings(n.level, n.freekickRev).window) {
         // Struck off the runner's stride: it skews wide.
-        const k0 = fk8KeeperStart(n.level, n.sides);
+        const k0 = fk8KeeperStart(n.level, n.sides, n.freekickRev);
         n.res = { out: FK8_OUT_MISTIMED, endT: shot.T, k0, k1: k0, hoop: false, under: false };
-      } else n.res = fk8Resolve(k, n.level, shot, n.sides);
+      } else n.res = fk8Resolve(k, n.level, shot, n.sides, n.freekickRev);
       n.phase = FK8_FLIGHT;
       n.phaseTick = n.tick;
       return n;
     }
     // The runner ran past the ring with nothing struck: the kick is gone.
-    if (meet >= 0 && n.tick > meet + FK8_LEVEL_SETTINGS[n.level].window) {
+    if (meet >= 0 && n.tick > meet + fk8Settings(n.level, n.freekickRev).window) {
       n.shot = null;
       n.res = null;
       settle(n, FK8_OUT_MISTIMED, null, null);
@@ -587,7 +771,28 @@ export const FREEKICK_V8_STD_SPEC: StdSpec = {
   ],
 };
 
+/** freekickRev 9's core line: ten goals. */
+export const FREEKICK_V9_CORE_MAX = FK9_GOAL_PTS * FK8_KICKS;
+export const FREEKICK_V9_BAND_CURVE = bandCurve([0, FK8_KICKS], [0, FREEKICK_V9_CORE_MAX]);
+
+export const FREEKICK_V9_STD_SPEC: StdSpec = {
+  field: "freekickRev",
+  rev: FREEKICK_REV_9,
+  parts: [
+    { key: "core", label: "Goals", max: FREEKICK_V9_CORE_MAX, of: FK8_KICKS, item: "goal", how: `${FK9_GOAL_PTS} for each of the ${FK8_KICKS} kicks you score` },
+    { key: "targets", label: "Top corners", max: FK9_CORNER_PTS * FK9_CORNERS, of: FK9_CORNERS, item: "top corner", how: `${FK9_CORNER_PTS} more for each of your first ${FK9_CORNERS} goals into either top corner` },
+  ],
+};
+
+/** freekickRev 10: rev 9's scoring. */
+export const FREEKICK_V10_STD_SPEC: StdSpec = { ...FREEKICK_V9_STD_SPEC, rev: FREEKICK_REV_10 };
+
 export function fk8Parts(s: Fk8State): StdPart[] {
+  if (s.freekickRev >= FREEKICK_REV_9)
+    return [
+      stdPart(FREEKICK_V9_STD_SPEC, "core", stdEach(s.goals, FK9_GOAL_PTS, FREEKICK_V9_CORE_MAX), `${s.goals} of ${FK8_KICKS} scored`),
+      stdPart(FREEKICK_V9_STD_SPEC, "targets", stdEach(s.targets, FK9_CORNER_PTS, FK9_CORNER_PTS * FK9_CORNERS), `${s.targets} top corner${s.targets === 1 ? "" : "s"}`),
+    ];
   const spec = FREEKICK_V8_STD_SPEC;
   return [
     stdPart(spec, "core", stdLine(FREEKICK_V8_CORE_MAX, s.goals, FREEKICK_V8_CORE_FULL), `${s.goals} of ${FK8_KICKS} scored`),
@@ -620,14 +825,15 @@ function drawPlain(ctx: CanvasRenderingContext2D, s: Fk8State, size: CanvasSize)
   ctx.fillText(`Kick ${Math.min(s.k + 1, FK8_KICKS)}/${FK8_KICKS} · ${s.goals} goals`, 12, 24);
 }
 
-const games = new Map<Fk8Level, ArcadeGame<Fk8State, ArcadeInputEvent | null>>();
-/** freekickRev 8's game at a level. */
-export function freekickGameV8(level?: string | null): ArcadeGame<Fk8State, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<Fk8State, ArcadeInputEvent | null>>();
+/** freekickRev 8's game at a level (or freekickRev 9's). */
+export function freekickGameV8(level?: string | null, rev: number = FREEKICK_REV_8): ArcadeGame<Fk8State, ArcadeInputEvent | null> {
   const l = fk8LevelOf(level);
-  let g = games.get(l);
+  const key = `${l}:${rev}`;
+  let g = games.get(key);
   if (!g) {
-    g = { key: "freekick", runTicks: FK8_RUN_TICKS, init: (seed) => fk8Init(seed, l), step: fk8Step, isOver: fk8IsOver, score: fk8Score, draw: drawPlain, inputRanges: FREEKICK_INPUT_RANGES_V8 };
-    games.set(l, g);
+    g = { key: "freekick", runTicks: FK8_RUN_TICKS, init: (seed) => fk8Init(seed, l, rev), step: fk8Step, isOver: fk8IsOver, score: fk8Score, draw: drawPlain, inputRanges: rev >= FREEKICK_REV_10 ? FREEKICK_INPUT_RANGES_V10 : FREEKICK_INPUT_RANGES_V8 };
+    games.set(key, g);
   }
   return g;
 }
@@ -635,9 +841,9 @@ export function freekickGameV8(level?: string | null): ArcadeGame<Fk8State, Arca
 /** The checkpoint's figures (the stage's keys: tick, k, phase, x, y, z, goals, units, checksum). */
 export function fk8Checkpoint(s: Fk8State): { tick: number; k: number; phase: number; x: number; y: number; z: number; goals: number; units: number; checksum: number } {
   const t = s.shot ? s.tick - s.kickTick : 0;
-  const b = s.shot ? fk8BallAt(s.shot, t) : { x: 0, y: 0, z: 0 };
+  const b = s.fly ? { x: Math.trunc(s.fly.x / 256), y: Math.trunc(s.fly.y / 256), z: Math.trunc(s.fly.z / 256) } : s.shot ? fk8BallAt(s.shot, t) : { x: 0, y: 0, z: 0 };
   let checksum = 0x811c9dc5;
-  const extra = [s.acted, s.mode, s.passAt, s.targets, s.curled, s.passGoals, s.best, s.streak, s.kickTick, s.res?.out ?? 0, ...s.outs, ...s.flags, ...s.at];
+  const extra = [s.acted, s.mode, s.passAt, s.targets, s.curled, s.passGoals, s.best, s.streak, s.kickTick, s.res?.out ?? 0, ...s.outs, ...s.flags, ...s.at, ...(s.freekickRev >= FREEKICK_REV_10 ? [s.runAt ?? -1, s.fly?.vx ?? 0, s.fly?.vy ?? 0, s.fly?.vz ?? 0, s.fly?.tx ?? 0, s.fly?.ty ?? 0] : [])];
   for (const v of extra) checksum = Math.imul(checksum ^ (v | 0), 0x01000193) >>> 0;
   return { tick: s.tick, k: s.k, phase: s.phase, x: b.x, y: b.y, z: b.z, goals: s.goals, units: s.units, checksum };
 }

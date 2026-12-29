@@ -9,7 +9,7 @@ import type { InputDiag } from "@/lib/arcade/engine";
 import {
   skylineCheckpoint,
   skylineGameFor,
-  skylineSurvived,
+  skylineStands,
   SKYLINE_CHECKPOINT_INTERVAL,
   SKYLINE_RUN_TICKS,
   type SkylineCheckpoint,
@@ -94,6 +94,8 @@ export interface SkylineResult {
   milestones: number;
   /** skylineRev 11: lives lost (0 on older rounds). */
   livesLost: number;
+  /** skylineRev 15: narrow floors landed flush to their far edge (0 on older rounds). */
+  flush: number;
   survived: boolean;
   /** Seconds into the run when the tower was missed, or the full run length. */
   endedSeconds: number;
@@ -144,7 +146,7 @@ export function replaySkylineRun(seed: number, raw: string, rev?: number | null,
   }
 
   const replayScore = skylineGame.score(state);
-  const survived = skylineSurvived(state);
+  const survived = skylineStands(state);
   const mismatch = run.claimedScore !== replayScore || run.seed !== seed;
   const result: SkylineResult = {
     blocks: state.placed,
@@ -155,6 +157,7 @@ export function replaySkylineRun(seed: number, raw: string, rev?: number | null,
     bestMult: state.bestMult ?? 1,
     milestones: state.milestones ?? 0,
     livesLost: state.livesLost ?? 0,
+    flush: state.pairs?.flush ?? 0,
     survived,
     endedSeconds: Math.round((reached / TICKS_PER_SECOND) * 10) / 10,
     score: replayScore,

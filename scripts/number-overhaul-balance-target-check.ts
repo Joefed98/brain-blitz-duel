@@ -32,6 +32,10 @@ import { encodeSteps } from "../src/lib/duel/target";
 import { encodeBalance, type Placement } from "../src/lib/duel/balance";
 import { joinCountSuffix } from "../src/lib/duel/moveLimits";
 import type { BalancePuzzleData, BalanceScale, TargetNumberPuzzleData } from "../src/lib/duel/types";
+import { pinPreNumberDec22 } from "../src/lib/duel/numberGameplay";
+
+// This check is about the deals from before the agreed gameplay of 22 Dec 2026 (scripts/number-gameplay-check.ts has the new ones).
+pinPreNumberDec22(true);
 
 let failures = 0;
 const ok = (cond: boolean, label: string) => {

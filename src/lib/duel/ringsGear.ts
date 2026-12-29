@@ -14,10 +14,23 @@
  * Every older Turntable round (ringsRev 4 and before: five concentric rings and a link legend, rings.ts) replays and
  * scores exactly as before.
  */
+import { roomFor, timeDigits } from "./longRound";
 import type { Level } from "@/lib/levels/levels";
 
 /** The stamp: Turntable as a gear train. Every ringsRev below it is the concentric-rings puzzle. */
 export const RINGS_REV_GEARS = 5;
+
+/**
+ * ringsRev 6 (22 Dec 2026, docs/gameplay/games/rings.md): the same trains and deals; speed is worth 30 and turns 20, and
+ * an unfinished round scores how much nearer to solved it stands, in turns still needed (gearTurnsCredit).
+ */
+export const RINGS_REV_TURNS = 6;
+
+/**
+ * ringsRev 7 (26 Dec 2026, puzzlesB.ts): the round names one of its level's trains (`train`, GEAR_TRAINS_ALL), and holding a
+ * turn arrow shows where every jewel it moves would land. The clock, the turns and the scoring are ringsRev 6's.
+ */
+export const RINGS_REV_TRAINS = 7;
 
 /** The round's clock (the gallery's 60 s buzzer) and when speed is full (25 s used). */
 export const GEAR_TIME_MS = 60_000;
@@ -25,6 +38,9 @@ export const GEAR_FULL_BY_MS = 25_000;
 
 /** The scoring split on the puzzle scoring standard (design.md "Scoring (200)"). */
 export const GEAR_STD = { finish: 150, par: 30, speed: 20, unfinished: 120, early: 10 } as const;
+
+/** ringsRev 6's split (GEAR_STD's early part is gone). TRIAL (Joe tunes), with GEAR_FULL_BY_MS. */
+export const GEAR_STD_TURNS = { finish: 150, par: 20, speed: 30, unfinished: 130 } as const;
 
 export type GearLevel = "easy" | "normal" | "hard" | "expert";
 export const GEAR_LEVELS: readonly GearLevel[] = ["easy", "normal", "hard", "expert"];
@@ -93,6 +109,33 @@ export const GEAR_TRAINS: Readonly<Record<GearLevel, GearTrain>> = {
   },
 };
 
+/**
+ * ringsRev 7's trains, by the round's `train`: the first is the one every round had before, the others mesh the same kinds of
+ * ring in another order. The angles place ringsRev 5's plate only (0 here); the deck places these (turntableArt.ts SPOTS).
+ */
+const also = (level: GearLevel, locked: number, ...rings: (readonly [GearKind, number])[]): GearTrain => ({ rings: rings.map(([k, parent]) => [k, parent, 0] as const), locked, par: GEAR_TRAINS[level].par });
+export const GEAR_TRAINS_ALL: Readonly<Record<GearLevel, readonly GearTrain[]>> = {
+  easy: [GEAR_TRAINS.easy, also("easy", -1, ["B", -1], ["B", 0], ["P", 1]), also("easy", -1, ["B", -1], ["P", 0], ["B", 1])],
+  normal: [
+    GEAR_TRAINS.normal,
+    also("normal", -1, ["B", -1], ["B", 0], ["B", 1], ["P", 2]),
+    also("normal", -1, ["B", -1], ["B", 0], ["B", 0], ["P", 0]),
+    also("normal", -1, ["P", -1], ["B", 0], ["B", 0], ["B", 0]),
+  ],
+  hard: [
+    GEAR_TRAINS.hard,
+    also("hard", -1, ["B", -1], ["B", 0], ["B", 0], ["P", 0], ["P", 0]),
+    also("hard", -1, ["B", -1], ["P", 0], ["B", 1], ["B", 2], ["P", 2]),
+    also("hard", -1, ["P", -1], ["B", 0], ["B", 1], ["B", 2], ["P", 3]),
+  ],
+  expert: [
+    GEAR_TRAINS.expert,
+    also("expert", 2, ["B", -1], ["P", 0], ["B", 1], ["B", 2], ["P", 3], ["B", 4]),
+    also("expert", 1, ["B", -1], ["B", 0], ["B", 0], ["P", 0], ["B", 3], ["P", 1]),
+    also("expert", 0, ["B", -1], ["B", 0], ["P", 1], ["B", 1], ["P", 0], ["B", 4]),
+  ],
+};
+
 /** The rings' colour names, in ring order (the gallery's inlays: orange, blue, red, green, yellow, teal). */
 export const GEAR_COLOUR_NAMES = ["Orange", "Blue", "Red", "Green", "Yellow", "Teal"] as const;
 
@@ -102,6 +145,11 @@ export function gearLevelOf(level: Level | string | null | undefined): GearLevel
 
 export function gearTrain(level: GearLevel | string | null | undefined): GearTrain {
   return GEAR_TRAINS[gearLevelOf(level)];
+}
+
+/** A deal's own train: its level's `train` (ringsRev 7), else the level's one train. */
+export function gearTrainOf(deal: Pick<GearDeal, "level" | "train">): GearTrain {
+  return GEAR_TRAINS_ALL[deal.level][deal.train ?? 0] ?? GEAR_TRAINS[deal.level];
 }
 
 /** Each ring's positions (8 or 4). */
@@ -226,6 +274,16 @@ export function gearBestTurns(train: GearTrain, pos: readonly number[]): { ring:
   return out;
 }
 
+/** ringsRev 6's unfinished credit: 130 x the turns no longer needed ÷ par, from the positions left standing. */
+export function gearTurnsCredit(turnsLeft: number | null, par: number): number {
+  if (turnsLeft === null || !(par > 0)) return 0;
+  return GEAR_STD_TURNS.unfinished * Math.max(0, Math.min(1, (par - turnsLeft) / par));
+}
+
+export function gearTurnsRules(p: { ringsRev?: number | undefined }): boolean {
+  return (p.ringsRev ?? 0) >= RINGS_REV_TURNS;
+}
+
 /** One shortest solution (turns in order) from `pos`, or null. */
 export function gearSolution(train: GearTrain, pos: readonly number[]): { ring: number; dir: 1 | -1 }[] | null {
   if (gearPar(train, pos) === null) return null;
@@ -255,9 +313,9 @@ export function encodeGear(actions: readonly GearAction[]): string {
 export function decodeGear(raw: string, train: GearTrain): GearAction[] {
   const out: GearAction[] = [];
   for (const tok of String(raw ?? "").split(",")) {
-    if (out.length >= GEAR_MAX_ACTIONS) break;
-    const m = /^([lrux])(\d?)\.(\d{1,7})$/.exec(tok.trim());
-    if (!m) continue;
+    if (out.length >= roomFor(GEAR_MAX_ACTIONS)) break;
+    const m = /^([lrux])(\d?)\.(\d{1,8})$/.exec(tok.trim());
+    if (!m || m[3]!.length > timeDigits()) continue;
     const t = Number(m[3]);
     if (m[1] === "l" || m[1] === "r") {
       const i = Number(m[2]);
@@ -275,6 +333,8 @@ export interface GearDeal {
   start: number[];
   /** The exact fewest turns (public: the figure shows "n / par p"). */
   par: number;
+  /** ringsRev 7: which of the level's trains (GEAR_TRAINS_ALL); absent = the first. */
+  train?: number;
 }
 
 export interface GearReplay {
@@ -300,7 +360,7 @@ export interface GearReplay {
  * the solving turn are ignored; times later than `latestMs` count as `latestMs`.
  */
 export function replayGear(deal: GearDeal, raw: string, latestMs = Number.POSITIVE_INFINITY): GearReplay {
-  const train = gearTrain(deal.level);
+  const train = gearTrainOf(deal);
   const n = train.rings.length;
   const history: number[][] = [deal.start.slice()];
   let pos = history[0]!;
@@ -351,10 +411,10 @@ export function replayGear(deal: GearDeal, raw: string, latestMs = Number.POSITI
 }
 
 /** The puzzle's public half from a stored puzzle (null when it is an older concentric-rings round). */
-export function gearDealOf(p: { ringsRev?: number | undefined; level?: unknown; start?: unknown; par?: unknown } | null | undefined): GearDeal | null {
+export function gearDealOf(p: { ringsRev?: number | undefined; level?: unknown; start?: unknown; par?: unknown; train?: unknown } | null | undefined): GearDeal | null {
   if (!p || typeof p.ringsRev !== "number" || p.ringsRev < RINGS_REV_GEARS) return null;
   if (!Array.isArray(p.start) || typeof p.par !== "number") return null;
-  return { level: gearLevelOf(p.level as string), start: p.start as number[], par: p.par };
+  return { level: gearLevelOf(p.level as string), start: p.start as number[], par: p.par, ...(p.ringsRev >= RINGS_REV_TRAINS && typeof p.train === "number" ? { train: p.train } : {}) };
 }
 
 /** The unfinished credit: up to 120 by the share of jewels moved onto their marks, + up to 10 for how early. */
@@ -377,8 +437,7 @@ export function gearUnfinishedCredit(r: Pick<GearReplay, "onMarks" | "dealOnMark
  * One deal from a source of random numbers: seeded positions, kept only when the exact search says the level's par
  * (and at least one jewel is off its mark on every ring but at most one). Null if `rand` never finds one in `tries`.
  */
-export function gearDeal(level: GearLevel, rand: () => number, tries = 20_000): GearDeal | null {
-  const train = GEAR_TRAINS[level];
+export function gearDeal(level: GearLevel, rand: () => number, tries = 20_000, train: GearTrain = GEAR_TRAINS[level]): GearDeal | null {
   const steps = gearSteps(train);
   for (let t = 0; t < tries; t++) {
     const start = steps.map((s) => Math.floor(rand() * s));

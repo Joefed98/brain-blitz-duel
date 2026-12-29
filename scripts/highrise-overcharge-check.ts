@@ -26,6 +26,7 @@ import {
   skylineStdParts,
   SKYLINE_REV_FLOORS,
   SKYLINE_REV_OVERCHARGE,
+  SKYLINE_REV_PAIRS, // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the stamp dealt today
   SKYLINE_V9_CORE_MAX,
   type SkylineState,
 } from "../src/lib/arcade/skyline";
@@ -33,7 +34,7 @@ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
 import { encodeSkylineRun, replaySkylineRun } from "../src/lib/duel/skyline";
 import { skylineDealSeedV12 } from "../src/lib/duel/skylineDealV12.server";
-import { withDealOptions } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): setDealPin
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { demoRevAccepted } from "../src/lib/duel/introDemo.functions";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -41,6 +42,11 @@ import { PRACTICE_STAMPS } from "../src/lib/duel/practiceStamps.data";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { bot } from "./arcade-skill-bands/bots/skyline";
 import { Human } from "./arcade-skill-bands/human";
+import { pinSkylinePrePairs } from "../src/lib/duel/arcade.server";
+
+// The rounds before the planned pairs (skylineRev 15, 22 Dec 2026; skyline-pairs-check): this check's stamps, as dealt then.
+pinSkylinePrePairs(true);
+setDealPin("skylinePreGold", true); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): skylineRev 14 (gold blocks without Overcharge) came between; skylineRev 13 is the deal before it
 
 let checks = 0;
 const failures: string[] = [];
@@ -62,8 +68,8 @@ for (const level of LEVELS) {
   }
   ok(same === 12, `${level}: 12 of 12 deals are skylineRev 13 on skylineRev 12's seed; skylinePreOvercharge deals skylineRev 12 (${same})`);
 }
-ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_OVERCHARGE && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_OVERCHARGE, "LIVE_BANDS lists skylineRev 13 and its spec");
-ok(/skylineRev=13\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`);
+ok(LIVE_BANDS.skyline!.rev === SKYLINE_REV_PAIRS && LIVE_BANDS.skyline!.std?.rev === SKYLINE_REV_PAIRS, "LIVE_BANDS lists skylineRev 15 and its spec"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
+ok(/skylineRev=15\b/.test(PRACTICE_STAMPS.skyline ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.skyline})`); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): 13 → 15
 
 /* 2. The window */
 {
@@ -144,14 +150,15 @@ for (const rev of [10, 11, 12]) {
 ok(skylineCheckpoint(skylineGameFor(SKYLINE_REV_OVERCHARGE).init(4242)).checksum !== skylineCheckpoint(skylineGameFor(SKYLINE_REV_FLOORS).init(4242)).checksum, "skylineRev 13's checksum carries the window");
 
 /* 5. The intro demo keeps playing */
-ok(demoRevAccepted("skyline", 12) && demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 12 (the live one, on its own stamp, with no window) or 13 plays");
+ok(demoRevAccepted("skyline", SKYLINE_REV_PAIRS) && !demoRevAccepted("skyline", 12) && !demoRevAccepted("skyline", 13), "a demo recorded on skylineRev 15 plays; one on 12 or 13 stays stopped"); // Changed with Joe's approval, 24 Dec 2026 (the Overcharge sweep): the intro plays only today's stamp
 ok(!demoRevAccepted("skyline", 11), "a demo on skylineRev 11 stays stopped (the list is the dealt stamp and the one before it)");
 
 /* 6. The words */
 {
   const help = PUZZLE_INSTRUCTIONS.skyline!;
-  ok(help.how.some((h) => /^Overcharge/.test(h.action) && h.helpOnly), "the help says what Overcharge is");
-  ok(/twice in Overcharge/.test(JSON.stringify(help.score)), "the score list says the floors count twice in Overcharge");
+  // skylineRev 15 (22 Dec 2026) dropped Overcharge, so the live help must not name it.
+  ok(!/overcharge/i.test(JSON.stringify(help.how)), "the live help no longer names Overcharge");
+  ok(!/overcharge/i.test(JSON.stringify(help.score)) && /5 for every floor that lands/.test(JSON.stringify(help.score)), "the live score list is skylineRev 15's, with no Overcharge");
 }
 
 if (failures.length) {

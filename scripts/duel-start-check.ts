@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+
+import { prepareMs, titleMs } from "../src/lib/duel/momentTimings";
 import {
   DUEL_START_MS,
   DUEL_START_VOICE_MS,
@@ -46,7 +48,7 @@ const transitionBlock = new Function(
   "elapsed",
   "phaseStart",
   "stamp",
-  "DUEL_START_MS",
+  "prepareMs",
   "moveTimedPhase",
   `return (async () => { ${body} })();`,
 );
@@ -81,18 +83,18 @@ const client = {
     },
   }),
 };
-await transition(client, base, 1, 5999, 10000, base.phase_started_at, DUEL_START_MS);
+await transition(client, base, 1, 5999, 10000, base.phase_started_at, prepareMs);
 assert.equal(writes, 0);
 await Promise.all(
   [0, 1, 2].map(() =>
-    transition(client, base, 1, 6000, 10000, base.phase_started_at, DUEL_START_MS),
+    transition(client, base, 1, 6000, 10000, base.phase_started_at, prepareMs),
   ),
 );
 assert.equal(writes, 1);
 assert.equal(stored.phase, "round_title");
 assert.equal(stored.phase_started_at, new Date(16000).toISOString());
 stored = { ...base };
-await transition(client, base, 1, 14000, 10000, base.phase_started_at, DUEL_START_MS);
+await transition(client, base, 1, 14000, 10000, base.phase_started_at, prepareMs);
 assert.equal(stored.phase_started_at, new Date(16000).toISOString());
 assert.doesNotMatch(body, /hostNext|allIntroReady/);
 assert.match(
@@ -104,7 +106,8 @@ assert.match(
   /phase: formatStart \? formatStart\.phase : "starting"/,
 );
 assert.match(roomSource, /phase !== "starting" &&\s+phase !== "round_title" &&/);
-assert.match(roomSource, /now < phaseStart \+ DUEL_START_MS/);
+assert.match(roomSource, /const phasePrepareMs = duel \? prepareMs\(duel\) : DUEL_START_MS;/);
+assert.match(roomSource, /now < phaseStart \+ phasePrepareMs/);
 assert.match(screen, /requestAnimationFrame\(paint\)/);
 assert.match(screen, /serverNow\(\) - startedAt/);
 assert.match(screen, /elapsed >= DUEL_START_VOICE_MS\) return/);
@@ -134,7 +137,7 @@ const titleTransitionBlock = new Function(
   "elapsed",
   "phaseStart",
   "stamp",
-  "ROUND_TITLE_MS",
+  "titleMs",
   "moveTimedPhase",
   `return (async () => { ${titleBody} })();`,
 );
@@ -153,12 +156,12 @@ await titleTransition(
   2999,
   16000,
   titleBase.phase_started_at,
-  ROUND_TITLE_MS,
+  titleMs,
 );
 assert.equal(writes, 0);
 await Promise.all(
   [0, 1, 2].map(() =>
-    titleTransition(client, titleBase, 1, 3000, 16000, titleBase.phase_started_at, ROUND_TITLE_MS),
+    titleTransition(client, titleBase, 1, 3000, 16000, titleBase.phase_started_at, titleMs),
   ),
 );
 assert.equal(writes, 1);
@@ -172,7 +175,7 @@ await titleTransition(
   15000,
   16000,
   titleBase.phase_started_at,
-  ROUND_TITLE_MS,
+  titleMs,
 );
 assert.equal(stored.phase_started_at, new Date(19000).toISOString());
 assert.doesNotMatch(titleBody, /hostNext|allIntroReady/);

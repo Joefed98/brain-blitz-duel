@@ -1,0 +1,71 @@
+{
+ "version": 1,
+ "generated": "2026-12-24",
+ "note": "The shop art build's four new items (docs/design/shop-art-dec24/build/README.md): their art is built, switched on and drawn wherever an item of their kind is, but nothing offers them. They have no rarity, price or source, and no row in the database's catalogue_items: placing them is an economy change (a new migration) for another session. Kept apart from scripts/catalogue-files.ts, whose files the database matches row for row.",
+ "items": [
+  {
+   "id": "card-art.event-horizon",
+   "name": "Event Horizon",
+   "kind": "card-art",
+   "game": null,
+   "rarity": null,
+   "source": "unplaced",
+   "pass_level": null,
+   "shop_price_coins": null,
+   "bundle": null,
+   "animated": true,
+   "exclusive_forever": false,
+   "finish_or_note": "art ready, not yet offered",
+   "png": null,
+   "html": null
+  },
+  {
+   "id": "card-art.maple-dusk",
+   "name": "Maple Dusk",
+   "kind": "card-art",
+   "game": null,
+   "rarity": null,
+   "source": "unplaced",
+   "pass_level": null,
+   "shop_price_coins": null,
+   "bundle": null,
+   "animated": true,
+   "exclusive_forever": false,
+   "finish_or_note": "art ready, not yet offered",
+   "png": null,
+   "html": null
+  },
+  {
+   "id": "frame.firebird",
+   "name": "Firebird",
+   "kind": "frame",
+   "game": null,
+   "rarity": null,
+   "source": "unplaced",
+   "pass_level": null,
+   "shop_price_coins": null,
+   "bundle": null,
+   "animated": true,
+   "exclusive_forever": false,
+   "finish_or_note": "art ready, not yet offered",
+   "png": null,
+   "html": null
+  },
+  {
+   "id": "card-back.twin-currents",
+   "name": "Twin Currents",
+   "kind": "card-back",
+   "game": null,
+   "rarity": null,
+   "source": "unplaced",
+   "pass_level": null,
+   "shop_price_coins": null,
+   "bundle": null,
+   "animated": false,
+   "exclusive_forever": false,
+   "finish_or_note": "art ready, not yet offered",
+   "png": null,
+   "html": null
+  }
+ ]
+}

@@ -48,7 +48,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Open details
 
-**Agreed** · **Visual fix outstanding.** Restore portrait presentation. Check the surrounding frame and actual gameplay against the signed-off mockup on mobile and desktop.
+**Agreed** · The table is portrait, as signed in December 2026. Check the surrounding frame and actual gameplay against the signed pictures on mobile and desktop.
 
 ## Mode fit
 

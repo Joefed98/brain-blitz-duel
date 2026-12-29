@@ -42,6 +42,10 @@ import { swapwordDeduction, swapwordHumanSolves, swapwordOneArrangement } from "
 import { WORD_HUMAN_LIMITS, limitEntryMs } from "../src/lib/duel/levels/humanLimits";
 import { HUMAN_LIMITS } from "./arcade-skill-bands/human";
 import { swapwordLine } from "./word-human-solvers";
+import { pinPreWordPlay } from "../src/lib/duel/wordPlay/stamps";
+
+// The Word gameplay build (22 Dec 2026): this check proves the stamps before it, so new deals are pinned to them.
+pinPreWordPlay(true);
 
 let passes = 0;
 const failures: string[] = [];

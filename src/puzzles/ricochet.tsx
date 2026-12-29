@@ -1,5 +1,8 @@
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
+import { FitText } from "@/components/app/FitText";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
+import { MOON9_LOSS_MS, MOON9_WIN_MS, moon9FinishMs, moon9Outcome } from "@/lib/arcade/ricochet9End.renderer";
+import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { useGameKeys } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -7,7 +10,7 @@ import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { recordTap, tapAt } from "@/lib/arcade/engine";
 import { auditTapAt } from "@/lib/arcade/auditInput";
-import { reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
+import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
@@ -61,8 +64,11 @@ import {
   type MoonState,
   type NinjaState,
 } from "@/lib/arcade/ricochetNinja";
-import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
+import { drawMoonRunPicture, drawNinjaFrame, moonArtGameFor, moonLiveGameFor, MOON_RUN_COLOURS, ninjaArtGame, NINJA_BG } from "@/lib/arcade/ricochetNinja.renderer";
 import { moonRunSummary } from "@/lib/duel/moonSummary";
+import { isMoonRace, MOON_REV_HERO, type MoonRaceState } from "@/lib/arcade/moonRace";
+import { moonRaceIntroState } from "@/lib/arcade/moonRaceStill";
+import { RicochetBox } from "./boxes/ricochetBox";
 import { ninjaScene } from "@/lib/arcade/ricochetNinjaScene.renderer";
 import { ninjaSounds } from "@/lib/fx/gameSounds";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
@@ -172,7 +178,7 @@ function RicoV1Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     const loop = (time: number) => {
       frameTiming.begin(time);
       frame = arenaFrame(loop);
-      const delta = time - last;
+      const delta = arcadeDelta(time, last);
       last = time;
 
       if (!ricoGame.isOver(state.current) && !lockedRef.current) {
@@ -315,7 +321,7 @@ export function ninjaIntroState(): NinjaState {
   return { ...s, hitTick: -999, pickTick: -999 };
 }
 
-/** Moon Climb's intro still: seed 0's tower, its witness riding the first sky lantern. */
+/** Moon Climb's intro still before the race: seed 0's tower, its witness riding the first sky lantern. */
 export function moonIntroState(): MoonState {
   const moonGame = moonGameFor(MOON_GESTURE_REV);
   const at = new Map(moonDeal(0, MOON_GESTURE_REV).witness.map((e) => [e.t, moonInput(e)]));
@@ -331,8 +337,8 @@ function IntroExample() {
     <CardStill
       width={NINJA_WORLD_W}
       height={NINJA_WORLD_H}
-      draw={(ctx, size) => drawNinjaFrame(ctx, moonIntroState(), size)}
-      caption="Tap to leap wall to wall, again in the air to double jump. Ride sky lanterns up; rides and scrolls count at the top."
+      draw={(ctx, size) => drawNinjaFrame(ctx, moonRaceIntroState(), size)}
+      caption="Tap to leap wall to wall. Wait to crouch and spring higher. First to the summit wins."
     />
   );
 }
@@ -340,13 +346,16 @@ function IntroExample() {
 function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: RicoPuzzleData | null = puzzle.type === "ricochet" ? puzzle : null;
   const moon = isMoonRev(data?.ricoRev);
-  const vines = moonHasVines(data?.ricoRev);
+  const race = isMoonRace(data?.ricoRev);
+  const vines = race || moonHasVines(data?.ricoRev);
   return (
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.ricochet.read}
       diagKey="ricochet"
       label={
-        moon
+        race
+          ? `${gameDisplayName("ricochet")}: tap to leap, wait on the wall to crouch and leap higher, tap again in the air to double jump, hold to climb vines; on a lantern, tap the side to kick towards`
+          : moon
           ? `${gameDisplayName("ricochet")}: tap to leap, tap again in the air to double jump; on a lantern, tap the side to leap towards`
           : `${gameDisplayName("ricochet")}: tap to leap, tap again in the air to double jump`
       }
@@ -361,7 +370,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       locked={locked}
       worldW={NINJA_WORLD_W}
       worldH={NINJA_WORLD_H}
-      game={(moon ? moonArtGameFor(data?.ricoRev, puzzleLevel(puzzle)) : ninjaArtGame) as typeof ninjaArtGame}
+      game={(race ? moonLiveGameFor(data?.ricoRev, puzzleLevel(puzzle)) : moon ? moonArtGameFor(data?.ricoRev, puzzleLevel(puzzle)) : ninjaArtGame) as typeof ninjaArtGame}
       sounds={ninjaSounds}
       checkpoint={(moon ? moonCheckpoint : ninjaCheckpoint) as typeof ninjaCheckpoint}
       interval={NINJA_CHECKPOINT_INTERVAL}
@@ -382,7 +391,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         return true;
       }}
       // Stage 12 F5 (5 Dec 2026): Moon Climb holds its submit while the finish plaque plays (display only).
-      {...(moon ? { endHoldMs: () => vines ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
+      {...(moon ? { endHoldMs: (state: NinjaState) => race ? moon9FinishMs(state as MoonRaceState) : vines ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -420,7 +429,7 @@ const MOON_PICTURE_H = 360;
 function MoonStat({ value, label, name }: { value: string; label: string; name: string }) {
   return (
     <div data-moon-stat={name} className="flex min-w-0 flex-1 flex-col items-center">
-      <span className="text-3xl font-extrabold leading-none tabular-nums text-foreground">{value}</span>
+      <FitText className="w-full text-center text-3xl font-extrabold leading-none tabular-nums text-foreground">{value}</FitText>
       <span className="mt-1 whitespace-nowrap text-sm font-semibold text-muted-foreground">{label}</span>
     </div>
   );
@@ -477,11 +486,21 @@ export function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   if (!summary) return null;
   return (
     <div data-moon-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
-      <div className="flex w-full items-start justify-center gap-1">
+      <div className="flex w-full items-start justify-center gap-2">
         <MoonStat name="height" value={`${summary.metres} m`} label="Height" />
-        <MoonStat name="flow" value={String(summary.bestStreak)} label="Best flow" />
-        <MoonStat name="rides" value={`${summary.rideCount}/${summary.rideTotal}`} label={summary.rideTotal === 1 ? "Ride" : "Rides"} />
-        <MoonStat name="scrolls" value={`${summary.scrollCount}/${summary.scrollTotal}`} label="Scrolls" />
+        {summary.finishTick !== undefined ? (
+          <>
+            <MoonStat name="time" value={summary.finishTick ? `${(Math.floor((summary.finishTick * 10) / 60) / 10).toFixed(1)} s` : "None"} label="Summit time" />
+            <MoonStat name="rides" value={String(summary.rideCount)} label={summary.rideCount === 1 ? "Ride" : "Rides"} />
+            <MoonStat name="hits" value={String(summary.hitCount)} label={summary.hitCount === 1 ? "Hit" : "Hits"} />
+          </>
+        ) : (
+          <>
+            <MoonStat name="flow" value={String(summary.bestStreak)} label="Best flow" />
+            <MoonStat name="rides" value={`${summary.rideCount}/${summary.rideTotal}`} label={summary.rideTotal === 1 ? "Ride" : "Rides"} />
+            <MoonStat name="scrolls" value={`${summary.scrollCount}/${summary.scrollTotal}`} label="Scrolls" />
+          </>
+        )}
       </div>
       <div ref={wrap} className="flex w-full justify-center">
         <canvas
@@ -490,19 +509,21 @@ export function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
           data-moon-shaft
           className="block rounded-xl"
           style={{ height: MOON_PICTURE_H, width: "100%", maxWidth: 380 }}
-          aria-label={`Your climb: ${summary.metres} metres, ${summary.hitCount} ${summary.hitCount === 1 ? "hit" : "hits"}, ${summary.rideCount} lantern ${summary.rideCount === 1 ? "ride" : "rides"}, ${summary.scrollCount} ${summary.scrollCount === 1 ? "scroll" : "scrolls"}`}
+          aria-label={`Your climb: ${summary.metres} metres, ${summary.hitCount} ${summary.hitCount === 1 ? "hit" : "hits"}, ${summary.rideCount} lantern ${summary.rideCount === 1 ? "ride" : "rides"}${summary.finishTick !== undefined ? "" : `, ${summary.scrollCount} ${summary.scrollCount === 1 ? "scroll" : "scrolls"}`}`}
         />
       </div>
       <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
-        <MoonLegend name="flow" label="Best flow">
-          <span className="block h-[3px] w-5 rounded" style={{ background: MOON_RUN_COLOURS.flow }} />
-        </MoonLegend>
+        {summary.finishTick === undefined ? (
+          <MoonLegend name="flow" label="Best flow">
+            <span className="block h-[3px] w-5 rounded" style={{ background: MOON_RUN_COLOURS.flow }} />
+          </MoonLegend>
+        ) : null}
         {summary.hitCount > 0 ? (
           <MoonLegend name="hit" label={summary.hitCount === 1 ? "1 hit" : `${summary.hitCount} hits`}>
             <span className="block h-2.5 w-2.5 rounded-full" style={{ background: MOON_RUN_COLOURS.hit }} />
           </MoonLegend>
         ) : null}
-        <MoonLegend name="full" label={`Full height ${summary.fullM} m`}>
+        <MoonLegend name="full" label={summary.finishTick === undefined ? `Full height ${summary.fullM} m` : `Summit ${summary.fullM} m`}>
           <span className="block w-5 border-t-2 border-dashed" style={{ borderColor: MOON_RUN_COLOURS.full }} />
         </MoonLegend>
       </div>
@@ -527,14 +548,17 @@ export const ricochetPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (NINJA_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => {
-    moonDeal(1, MOON_GESTURE_REV);
-    return { type: "ricochet", seed: 1, ricoRev: MOON_GESTURE_REV } satisfies RicoPuzzleData;
-  },
+  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_REV_HERO }) satisfies RicoPuzzleData,
   check: () => false,
   revealHeading: "Your climb",
   IntroExample,
   Stage,
   Reveal,
   RunPicture,
+  roundEnd: arcadeRoundEnd<MoonRaceState>({
+    // An older deal ends as it did.
+    outcome: (s) => (isMoonRace(s.rev) ? moon9Outcome(s) : null),
+    finishMs: { win: MOON9_WIN_MS, loss: MOON9_LOSS_MS },
+    Box: RicochetBox,
+  }),
 };

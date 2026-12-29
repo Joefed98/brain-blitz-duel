@@ -1,6 +1,8 @@
+import { spotLine } from "@/components/puzzles/attention/signedLines";
 import { SWEET_NAMES } from "@/components/puzzles/refreshIcons";
 import { registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
+import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useGameKeys } from "@/lib/desktop";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
@@ -33,7 +35,9 @@ import { SPOT_BONUS_SCALE, SPOT_DEPTH_REV } from "@/lib/duel/depth/doubleTake";
 import { ATTENTION_REWORK_TIME_MS, SPOT_TWO_WRONG_LIMIT, parseSpotTaps, spotScenes, type SpotTheme } from "@/lib/duel/attentionRev";
 import { reefLabel } from "./doubleTakeReef";
 import { usesPaintedSpot, paintCellsOf } from "@/lib/duel/doubleTakePainted";
-import { PaintedIntroExample, PaintedReveal, PaintedStage, paintedPictures } from "./doubleTakePaintedStage";
+import { SpotBox } from "./doubleTakeBox";
+import { SPOT_FINISH_MS } from "./doubleTakeEnd";
+import { PaintedIntroExample, PaintedReveal, PaintedStage, paintedAllFound, paintedPictures } from "./doubleTakePaintedStage";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { BEAT_CLEAR_MS, FinishTally, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
@@ -371,7 +375,7 @@ function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <p className="text-center text-sm text-muted-foreground">
-        Six differences in the sweet shop, then six more in the rock pool.
+        Two pictures, one after the other, with the same number of differences in each.
       </p>
       <div className="flex w-full flex-col gap-2 overflow-hidden rounded-xl border border-border bg-card">
         <Panel shapes={EXAMPLE_TOP} found={[4]} rows={1} />
@@ -382,7 +386,7 @@ function IntroExample() {
         <Panel shapes={EXAMPLE_REEF_BOTTOM} theme="reef" found={[5]} rows={1} />
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        Tap each difference in either panel, then Next. One picture hides a 7th, smaller shape. 60 seconds for both.
+        Tap each difference in either panel. One clock runs for both pictures.
       </p>
     </div>
   );
@@ -1060,4 +1064,10 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   Stage,
   Reveal,
   achieved,
+  roundEnd: puzzleRoundEnd({
+    finishMs: SPOT_FINISH_MS,
+    Box: SpotBox, line: spotLine,
+    // Everything found and still not a finish: too many misses. The verdict stays the server's.
+    outcome: (end) => (end.correct === false ? { result: "loss", cause: paintedAllFound(end.puzzle, end.answer) ? "misses" : "clock" } : null),
+  }),
 };

@@ -172,6 +172,7 @@ export function fhScoreV4(total: number): number {
 export function fhCoreFullFor(rev: number | null | undefined): number {
   const r = rev ?? 1;
   if (r === FH_REV_128) return FH_CORE_FULL_V4;
+  if (r === 5) return FH_CORE_MAX_V3; // fiveHandsRev 5 (fiveHandsDraft.ts): the hand points themselves.
   return r >= FH_REV_FLAT ? FH_CORE_FULL_V3 : r >= FH_REV_STEEP ? FH_CORE_FULL_V2 : FH_CORE_FULL;
 }
 
@@ -386,6 +387,14 @@ export interface FhState {
   runTicks?: number;
   hints?: number;
   hintTick?: number;
+  /**
+   * fiveHandsRev 5 (the draft, fiveHandsDraft.ts) only: the 25 squares (−1 empty), the cards turned down in order, the last
+   * square filled and the level. Its `rows` hold complete rows alone.
+   */
+  grid?: number[];
+  thrown?: number[];
+  lastSquare?: number;
+  draftLevel?: "easy" | "normal" | "hard" | "expert";
 }
 
 export function fhInit(seed: number, rev = 1): FhState {
@@ -515,6 +524,8 @@ export function fhCheckpoint(state: FhState): FhCheckpoint {
   for (const row of state.rows) flat.push(100 + row.length, ...row);
   // Rev 3: the bonus column's pick (rev 1–2 states have none, so their checksums are as before).
   if (state.pick !== undefined) flat.push(300 + state.pick);
+  // fiveHandsRev 5: every square and how many cards were turned down (its complete rows are above).
+  if (state.grid) flat.push(500 + (state.thrown?.length ?? 0), ...state.grid);
   // The levels: the hints asked for (level states only).
   if (state.lv) flat.push(400 + (state.hints ?? 0));
   return { tick: state.tick, turn: state.turn, ended: state.ended, checksum: hashInts(flat) };

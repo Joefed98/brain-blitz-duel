@@ -52,8 +52,8 @@ export const FEEL_PILOT_LOOK: Readonly<Record<FeelPilotGame, PilotLook>> = {
   matchup: { calloutAt: 0.075, hudTop: 0.05, hudBottom: 0.14, embersIn: "margins" },
   // High Rise: the sky below the NEXT panel; the BLOCKS / LIVES / STREAK bar on top.
   skyline: { calloutAt: 0.3, hudTop: 0.085, hudBottom: 0 },
-  // Summit: the open felt below the stock and the discard; CLEARED / Stock / PEAKS on top.
-  tripeaks: { calloutAt: 0.9, hudTop: 0.065, hudBottom: 0 },
+  // Summit: the open baize between the peaks and the piles (tripeaksRev 8, the signed table, 24 Dec 2026); nothing on top.
+  tripeaks: { calloutAt: 0.655, hudTop: 0, hudBottom: 0 },
   // Ascend: its discs lie anywhere on the board, so the middle (its counters sit above the board, outside it).
   numhunt: { calloutAt: 0.5, hudTop: 0, hudBottom: 0 },
 };

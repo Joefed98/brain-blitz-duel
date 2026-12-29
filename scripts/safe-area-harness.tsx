@@ -11,7 +11,7 @@
 import { ComponentsGallery } from "../src/design/ComponentsGallery";
 import "./round-max-pin";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 
 import "../src/styles.css";
@@ -26,6 +26,7 @@ import { Route as DuelRoute } from "@/routes/duel.$code";
 import { Route as HomeRoute } from "@/routes/index";
 import { Route as PracticeRoute } from "@/routes/practice";
 import { Route as ChallengesRoute } from "@/routes/challenges";
+import { Route as HappeningRoute } from "@/routes/happening";
 import { Route as TournamentsRoute } from "@/routes/tournaments";
 import { Route as ProfileRoute } from "@/routes/profile";
 import { Route as DailyRoute } from "@/routes/daily";
@@ -43,7 +44,8 @@ import { LaunchSplash } from "@/components/nav/LaunchSplash";
 import { setAccount } from "@/lib/account/accountApi";
 import { CelebrationLayer } from "@/components/fx/CelebrationLayer";
 import { NotFoundPage, RouteErrorScreen } from "@/components/app/AppErrorScreen";
-import { FirstOpen } from "@/components/app/FirstOpen";
+import { WelcomeChoice, WelcomeName, WelcomeNext, WelcomeTry } from "@/components/welcome/welcomeParts";
+import { welcomeAscend } from "./screens/welcome-fixture";
 import { AccountSettings } from "@/components/account/AccountSettings";
 import { SignUpFlow } from "@/components/account/SignUpFlow";
 import { PhoneShell } from "@/components/duel/PhoneShell";
@@ -51,13 +53,15 @@ import { DailyBoardScreen, RatingBoardsScreen } from "@/components/leaderboards/
 import { ukDayKey } from "@/lib/duel/daily";
 import type { HarnessBoards } from "./leaderboards-fixture";
 import type { HarnessHills } from "./hills-fixture";
-import { hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
+import { HILL_TEXT, hillRule, hillWeekWindow, ukWeekKey } from "@/lib/leaderboards/hills";
 import { celebrationsOn } from "@/lib/fx/celebrations";
 import { RatedHarnessScreen } from "./rated-fixture";
+import { CareerHarnessScreen } from "./career-fixture";
 import { PassScreen } from "@/components/pass/PassScreen";
 import { standInPass } from "@/lib/pass/passApi";
 import type { HarnessPass } from "./pass-fixture";
 import { Route as ShopRoute } from "@/routes/shop";
+import { Route as SquadRoute } from "@/routes/squad";
 import { standInShop } from "@/lib/shop/shopApi";
 import { setPlusFns, type PlusStatus } from "@/lib/plus/plusApi";
 import type { HarnessShop } from "./shop-fixture";
@@ -74,6 +78,8 @@ import { ChallengeAFriendButton } from "@/components/challenge/ChallengeAFriend"
 interface Verdict {
   isCorrect: boolean;
   score: number;
+  /** The grade's stored detail, for a box or a reveal that reads it (onematch-tightfit-sheets). Absent: none. */
+  extra?: Record<string, unknown> | null;
 }
 interface Submission {
   at: number;
@@ -193,6 +199,8 @@ function useDuel() {
     loading: false,
     notFound: false,
     duel: room.duel,
+    // A match's round before its board is out (useDuel's `brief`, fairRule.ts); absent: none, as every other room.
+    brief: (room as unknown as { brief?: never }).brief ?? null,
     players: room.players,
     results: room.results,
     me,
@@ -201,7 +209,8 @@ function useDuel() {
     myKey: me.public_id ?? me.user_id,
     opponent: room.players[1] ?? null,
     roomPlayers: room.players,
-    isHost: true,
+    // A guest's own view (scripts/screens/rooms-lobby.ts): only where a screen asks for it.
+    isHost: !(window as unknown as { __harnessGuest?: boolean }).__harnessGuest,
     isMulti: room.players.length > 2,
     now,
     refresh: async () => undefined,
@@ -218,6 +227,8 @@ function useRoomChat() {
     reactions: [],
     unread: 0,
     sheetOpen: !!(window as unknown as { __harnessChatOpen?: boolean }).__harnessChatOpen,
+    // Whether this player types or picks quick phrases (scripts/screens/security-rooms.ts); typing if unset.
+    mode: (window as unknown as { __harnessChatMode?: "type" | "quick_phrases" }).__harnessChatMode ?? "type",
     setSheetOpen: () => undefined,
     sending: false,
     error: null,
@@ -292,7 +303,7 @@ async function practiceGradeFn({
     msRemaining: data.msRemaining,
     reactionAvgMs: null,
     answer: data.answer,
-    extraJson: null,
+    extraJson: verdict.extra ? JSON.stringify(verdict.extra) : null,
   };
 }
 
@@ -371,7 +382,10 @@ async function challengeStatusFn() {
 }
 
 /** The device's last room for the Play tab's Rejoin card (H.rejoin; none: not found). */
-const SUPABASE = inert();
+const INERT = inert();
+/** The inert client, signed in: its session reads as this device's with no error (27 Dec 2026: ensureSession stops on an error, and the inert client's was truthy). */
+const AUTH = new Proxy(INERT as object, { get: (_t, k) => (k === "getSession" ? async () => ({ data: INERT, error: null }) : (INERT as Record<PropertyKey, unknown>)[k]) });
+const SUPABASE = new Proxy(INERT as object, { get: (_t, k) => (k === "auth" ? AUTH : (INERT as Record<PropertyKey, unknown>)[k]) });
 async function fetchDuelByCode(code: string) {
   await slow();
   const r = H.rejoin;
@@ -381,7 +395,7 @@ async function fetchDuelByCode(code: string) {
 async function fetchPlayers() {
   const r = H.rejoin;
   // The device's own row carries the stand-in session's id (the inert client's), as currentUserId reads it.
-  return Array.from({ length: r?.players ?? 0 }, (_, i) => ({ player_slot: i + 1, status: "active", user_id: i === 0 ? SUPABASE : `u${i}` }));
+  return Array.from({ length: r?.players ?? 0 }, (_, i) => ({ player_slot: i + 1, status: "active", user_id: i === 0 ? INERT : `u${i}` }));
 }
 async function challengeInfoFn() {
   if ((window as unknown as { __harnessLookupFails?: boolean }).__harnessLookupFails) throw new Error("harness: the lookup failed");
@@ -462,6 +476,7 @@ async function dailyTopBoardFn({ data }: { data: { day?: string } }) {
  * King of the Hill (Stage 7 PR 6): a game's hill and the week's kings from window.__harnessHills
  * (scripts/hills-fixture.ts); absent, an empty hill and no kings.
  */
+const hillLocked = () => (window as unknown as { __harnessHillLocked?: boolean }).__harnessHillLocked === true;
 const hills = () => (window as unknown as { __harnessHills?: HarnessHills }).__harnessHills;
 async function hillBoardFn({ data }: { data: { game: string } }) {
   const page = hills()?.boards[data.game];
@@ -543,6 +558,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   brainMediansFn: async () => (window as unknown as { __harnessBrainMedians?: unknown }).__harnessBrainMedians ?? null,
   // Stage 10 PR 10.7 (5 Dec 2026, a harness addition): Home's rival line (window.__harnessRival, a RivalAnswer); no line when unset.
   rivalLineFn: async () => (window as unknown as { __harnessRival?: unknown }).__harnessRival ?? { line: null },
+  // The event feed (25 Dec 2026, a harness addition): Home's line, Compete's panel and /happening (window.__harnessFeed, a FeedAnswer); no feed when unset.
+  eventFeedFn: async () => (window as unknown as { __harnessFeed?: unknown }).__harnessFeed ?? { feed: null },
   // The navigation step's checks: a player with tournaments (window.__harnessTournamentHub, with
   // __DUELZ_ALLOW_TOURNAMENTS__ so the tab asks); null otherwise, as for everyone else.
   tournamentHubFn: async () => (window as unknown as { __harnessTournamentHub?: unknown }).__harnessTournamentHub ?? null,
@@ -554,6 +571,8 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   scoreAttackBoardFn: async () => (window as unknown as { __harnessScoreAttackBoard?: unknown }).__harnessScoreAttackBoard ?? null,
   dailyArchiveFn: async () => (window as unknown as { __harnessArchive?: unknown }).__harnessArchive ?? { ok: false, message: "The Daily archive is part of Joulz Plus." },
   ...ECONOMY,
+  // The cosmetics audit (24 Dec 2026, a harness addition): the room's equipped celebrations and reactions by player key (window.__harnessCosmetics); null when unset.
+  getPublicCosmeticsFn: async () => (window as unknown as { __harnessCosmetics?: unknown }).__harnessCosmetics ?? null,
   // Changed with Joe's approval, 22 Nov 2026 (P2 hook 4: the room reveal screens reach the board): the round's correct answer, fetched at reveal time,
   // is the room's stored full puzzle for that round (H.room.revealed, the public half where a screen has none). Was
   // unset, so the stub answered null and every room reveal screen stayed on "Revealing".
@@ -567,10 +586,15 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   // TV's view (window.__harnessTv); unset, the server's "no answer" as before.
   tvCodeFn: async () => ({ code: "K7MQ3X" }),
   tvViewFn: async () => {
+    // How often the TV asked (24 Dec 2026, scripts/live-show-tv-check.ts).
+    const asked = window as unknown as { __harnessTvAsks?: number };
+    asked.__harnessTvAsks = (asked.__harnessTvAsks ?? 0) + 1;
     // A TV whose requests fail (8 Dec 2026, scripts/tv-connect-check.ts; window.__harnessTvFail): the call throws, as a dropped request does.
     if ((window as unknown as { __harnessTvFail?: boolean }).__harnessTvFail) throw new Error("harness: the TV's request failed");
     return (window as unknown as { __harnessTv?: unknown }).__harnessTv ?? { ok: false, reason: "code" };
   },
+  // The show channel's ticket (24 Dec 2026; window.__harnessTvTicket); "off" when unset, as the server says today.
+  tvShowTicketFn: async () => (window as unknown as { __harnessTvTicket?: unknown }).__harnessTvTicket ?? "off",
   // The look pass (5 Dec 2026): the players' cards by seat slot (window.__harnessTvCards); none when unset.
   tvCardsFn: async () => (window as unknown as { __harnessTvCards?: unknown }).__harnessTvCards ?? {},
   // The TV as the show (5 Dec 2026): the round winner's replay (window.__harnessTvReplay); none when unset.
@@ -627,6 +651,14 @@ const IMPLEMENTATIONS: Record<string, unknown> = {
   submitAnswer,
   practiceGenerateFn,
   practiceGradeFn,
+  // Practice with no clock (25 Dec 2026, scripts/screens/no-clock.ts): the deal and its end from window.__harnessNoClock.
+  practiceNoClockDealFn: async () => {
+    const deal = (window as unknown as { __harnessNoClock?: { puzzle?: unknown } }).__harnessNoClock?.puzzle;
+    if (!deal) throw new Error("harness: no no-clock deal");
+    return { puzzle: deal, sealed: "sealed" };
+  },
+  practiceNoClockStartFn: async () => ({ start: "start" }),
+  practiceNoClockEndFn: async () => (window as unknown as { __harnessNoClock?: { end?: unknown } }).__harnessNoClock?.end,
   // The account's practice progress, ONE lookup (stage 10 PR 10.3, 4 Dec 2026: two keys of this name stood here and
   // the later, Profile's, was the one served, so window.__harnessProgress never reached the page): the Games session's
   // window.__harnessProgress (14 Nov 2026: the catalogue and a game's page), else Profile's window.__harnessProfile
@@ -676,6 +708,14 @@ if ((window as unknown as { __harnessRival?: { line?: unknown } }).__harnessRiva
   try {
     const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
     localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, rival: true }));
+  } catch {
+    /* ignore */
+  }
+// The event feed (25 Dec 2026, a harness addition): the same for Home's line when the last answer had one.
+if ((window as unknown as { __harnessFeed?: { feed?: { rows?: unknown[] } } }).__harnessFeed?.feed?.rows?.length)
+  try {
+    const cards = JSON.parse(localStorage.getItem("duelz-play-cards:v1") ?? "{}") as Record<string, unknown>;
+    localStorage.setItem("duelz-play-cards:v1", JSON.stringify({ ...cards, feed: true }));
   } catch {
     /* ignore */
   }
@@ -806,12 +846,17 @@ if (mode === "shop") {
     standInPass(pass.account["userId"] as string, { state: "open", view: pass.view });
   }
 }
-// Wave 1's root screens (src/components/app/AppErrorScreen.tsx, FirstOpen.tsx), drawn as the root route draws them.
+// Wave 1's root screens (src/components/app/AppErrorScreen.tsx, welcome/), drawn as the root route draws them.
 const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   // The Games session (14 Nov 2026): the full challenges page (src/routes/challenges.tsx).
   challenges: () => {
     const Challenges = ChallengesRoute.options.component as () => JSX.Element;
     return <Challenges />;
+  },
+  // The event feed's page (25 Dec 2026): src/routes/happening.tsx.
+  happening: () => {
+    const Happening = HappeningRoute.options.component as () => JSX.Element;
+    return <Happening />;
   },
   notfound: () => <NotFoundPage />,
   error: () => <RouteErrorScreen error={new Error("harness")} onRefresh={() => undefined} />,
@@ -823,18 +868,39 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   ),
   // The launch screen held up (it goes the moment the app starts; here the app never "starts").
   launch: () => <LaunchSplash hold />,
-  firstopen: () => <FirstOpen onDone={() => undefined} onPlay={() => undefined} onFriends={() => undefined} />,
+  // The first-time welcome (scripts/screens/welcome.ts): each of its screens as Practice draws it (welcome/useWelcome.tsx).
+  welcome: () => {
+    const w = (window as unknown as { __harnessWelcome: { screen: string; cards?: ("ranked" | "friends" | "daily")[]; player?: string } }).__harnessWelcome;
+    const nothing = () => undefined;
+    if (w.screen.startsWith("try-")) {
+      const arcade = w.screen === "try-arcade";
+      return (
+        <Suspense fallback={null}>
+          <WelcomeTry kind={arcade ? "arcade" : "puzzle"} puzzle={(arcade ? { type: "blockfall", level: "easy", seed: 1, blockfallRev: 6 } : welcomeAscend()) as never} onGo={nothing} />
+        </Suspense>
+      );
+    }
+    if (w.screen === "name")
+      return (
+        <PhoneShell bare slate>
+          <WelcomeName score={197} onKeep={nothing} />
+        </PhoneShell>
+      );
+    if (w.screen === "next") return <WelcomeNext name={w.player ?? ""} cards={w.cards ?? ["friends"]} onOpen={nothing} onHome={nothing} />;
+    const slow = w.screen === "slow";
+    return <WelcomeChoice loading={slow ? "puzzle" : null} notice={slow ? "Couldn’t get your game. Check your signal, then try again." : null} onPick={nothing} onAgain={nothing} onRoom={nothing} onSkip={nothing} onSignIn={nothing} onDrawn={nothing} />;
+  },
   // The account screens (wave 1 sign-up screens): a step of the sign-up through window.__DUELZ_ACCOUNT_FIXTURE__,
   // Settings → Account from window.__harnessAccount, or the save-your-progress sheet / pop-up over Profile.
   account: () => {
     const settings = (window as unknown as { __harnessAccount?: Parameters<typeof AccountSettings>[0]["account"] }).__harnessAccount;
-    if (settings) return <AccountSettings account={settings} onBack={() => undefined} />;
+    if (settings) return <AccountSettings account={settings} onBack={() => undefined} onDeleted={() => undefined} />;
     return <SignUpFlow start="signin" account={{ kind: "guest", userId: null }} onDone={() => undefined} />;
   },
   // The leaderboards (wave 4 W4a): the screens as their routes draw them, for an account (a guest with
   // window.__harnessBoardsGuest), the day from ?day= (today's UK day otherwise).
   leaderboards: () => (
-    <PhoneShell skin="profile" bare>
+    <PhoneShell skin="profile" bare results>
       <RatingBoardsScreen
         onBack={() => undefined}
         isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}
@@ -850,7 +916,7 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
     const today = ukDayKey(Date.now());
     const day = new URLSearchParams(location.search).get("day");
     return (
-      <PhoneShell skin="profile" bare>
+      <PhoneShell skin="profile" bare results>
         <DailyBoardScreen
           onBack={() => undefined}
           isAccount={!(window as unknown as { __harnessBoardsGuest?: boolean }).__harnessBoardsGuest}
@@ -863,6 +929,16 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
   },
   // The rated match screens (wave 3, W3c): window.__harnessRated.screen, drawn from scripts/rated-fixture.tsx.
   rated: () => <RatedHarnessScreen />,
+  // The career page and the match report (25 Dec 2026): window.__harnessCareer, drawn from scripts/career-fixture.tsx.
+  career: () => <CareerHarnessScreen />,
+  // The Squad page (27 Dec 2026, scripts/screens/squad.ts): the /squad route itself, from window.__harnessCustomise.
+  squad: () => {
+    const Squad = SquadRoute.options.component as () => JSX.Element;
+    // The season pass, for the pass's characters (no server call): window.__harnessPass = { userId, view }.
+    const pass = (window as unknown as { __harnessPass?: { userId: string; view: HarnessPass["view"] } }).__harnessPass;
+    if (pass) standInPass(pass.userId, { state: "open", view: pass.view });
+    return <Squad />;
+  },
   // The Pass part as the /shop route draws it (src/routes/shop.tsx), from window.__harnessPass.
   pass: () => (
     <PhoneShell tabs="shop" title="Shop">
@@ -942,7 +1018,9 @@ const ROOT_SCREENS: Record<string, () => JSX.Element> = {
         now={0}
         onPlayAgain={() => undefined}
         onBack={() => undefined}
-        challenge={<ChallengeAFriendButton source={{ kind: "practice", ref: "7" }} type="sudoku" score={132} short />}
+        // __harnessHillLocked: this week's hill, its solution held until Monday (nothing to send as a challenge either).
+        solutionLock={hillLocked() ? HILL_TEXT.locked : null}
+        challenge={hillLocked() ? undefined : <ChallengeAFriendButton source={{ kind: "practice", ref: "7" }} type="sudoku" score={132} short />}
       />
     </PhoneShell>
   ),

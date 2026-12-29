@@ -26,6 +26,8 @@ import {
   puzzleInputDemoCompatible,
   ATTENTION_REWORK_PRESENTATION,
   ATTENTION_OVERHAUL_PRESENTATION,
+  ATTENTION_REDESIGN_DEMOS,
+  ATTENTION_REDESIGN_PRESENTATION,
   SPEED_POLISH_PRESENTATION,
 } from "../src/components/puzzles/wordInput";
 import {
@@ -51,11 +53,14 @@ import { KITS } from "./puzzle-fairness/kits";
 import { hashText, makeRng } from "./puzzle-fairness/kit";
 import { roomPuzzle } from "./puzzle-fairness/run";
 import { pinDealtPuzzleScoreRev } from "../src/lib/duel/puzzleScoreRev";
+import { pinPreAttentionPlay } from "../src/lib/duel/attentionPlay/pin";
 import { pinPreTopup } from "../src/lib/duel/depthTopup";
 
 // The puzzle top-up (26 Oct 2026, docs/depth/topup-oct-2026.md) deals newer stamps; this check proves the stamps it was
 // written for, so new deals are pinned to them (depth-topup-check proves the top-up's).
 pinPreTopup(true);
+// 22 Dec 2026: the Attention gameplay build deals one stamp later (attention-play-check); this check reads the stamps before it.
+pinPreAttentionPlay(true);
 
 // Written for the rev-1 puzzle shape: new puzzles here carry puzzleScoreRev 1 (rooms deal rev 2 since 19 Oct 2026, scoring-bands-check).
 pinDealtPuzzleScoreRev(1);
@@ -381,9 +386,17 @@ for (const type of ["symscan", "spotdiff", "countup"]) {
     !puzzleInputDemoCompatible(type, { presentation: ATTENTION_REWORK_PRESENTATION }),
     `${type}: a rework demo still plays`,
   );
+  // Changed 25 Dec 2026 (Joe's standing rule): the redesign of 14 Dec 2026 moved Double Take's controls again,
+  // so its overhaul demos stop too and only one on the redesign's presentation plays; before: the overhaul's played for all three.
+  const redesigned = ATTENTION_REDESIGN_DEMOS.has(type);
+  ok(redesigned === (type === "spotdiff"), `${type}: of the three only Double Take was redesigned`);
   ok(
-    puzzleInputDemoCompatible(type, { presentation: ATTENTION_OVERHAUL_PRESENTATION }),
-    `${type}: an overhaul demo is rejected`,
+    puzzleInputDemoCompatible(type, { presentation: ATTENTION_OVERHAUL_PRESENTATION }) === !redesigned,
+    `${type}: ${redesigned ? "an overhaul demo still plays" : "an overhaul demo is rejected"}`,
+  );
+  ok(
+    puzzleInputDemoCompatible(type, { presentation: ATTENTION_REDESIGN_PRESENTATION }) === redesigned,
+    `${type}: ${redesigned ? "a redesign demo is rejected" : "a redesign demo plays"}`,
   );
 }
 

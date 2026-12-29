@@ -20,7 +20,7 @@ anyone win: no file under `src/lib/shop` is read by scoring, grading, replay, ma
 | Data layer | `src/lib/data/shop.server.ts` |
 | Phone calls, status (tester, wishlist back, the dot) | `src/lib/shop/shopApi.ts`, `src/lib/shop/shopStatus.ts` |
 | Screens | `src/routes/shop.tsx` (A2's shell), `src/components/shop/*`, `src/polish-layout/shop.css` |
-| Item pictures | `public/shop/<id>.webp` and `src/lib/shop/shopPreviews.data.ts`, from `bun scripts/shop-previews.ts` |
+| Item pictures | `public/shop/<id>.webp` and `src/lib/shop/shopPreviews.data.ts`, from `bun scripts/shop-previews.ts` (since 24 Dec 2026 each item drawn 560 × 350, edge to edge, from the app's own live art: `scripts/shop-item-art.ts`) |
 | Check | `scripts/shop-check.ts` (shard `e`, ~15 s, PostgreSQL) |
 | Review screenshots (a tool) | `bun scripts/shots/shop-shots.ts` (`docs/economy/shop-screenshots/`) |
 
@@ -56,6 +56,8 @@ approval.
 - Slots 1 and 2 Epic, slot 3 Elite, slot 4 Epic, Elite or Legendary. A Legendary on exactly two days of every week
   (one of Monday–Wednesday, the second three or four days later), so each of the seven Legendaries returns every 22–27
   days.
+- The Joulz cast's characters (Luna, Surge and Bank, 27 December 2026) are on sale every day on the Characters shelf and
+  never among the four: an eighth Legendary in the rotation would take each one up to 31 days to return.
 - Nothing shown in the 7 days before is shown again. Within a rarity the items not shown for longest come first.
 - Only the shop query's items (`public.catalogue_shop`): pass, free and earned items can never appear; the database
   refuses to record one.
