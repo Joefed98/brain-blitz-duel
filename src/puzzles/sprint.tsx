@@ -1,20 +1,21 @@
 /**
- * Hundred Metres' stage, reveal and intro example (Dec 2026, sprintRev 1), the first half: written, unregistered.
- * Nothing imports this file until the second half adds Hundred Metres to the registry (see the PR body's list). It reads
- * the stored race through the type guard `sprintDealOf`, so it needs no change to the PuzzleData union to compile, and
- * the exports are shaped for PuzzleDefinition (`sprintPuzzleParts`: everything but key, category and generate).
- *
- * Two pads, left and right: a press is a step on that thumb, logged on the round clock the moment the finger lands; a
- * press that moves up by SWIPE_PX before it lifts becomes a jump instead (the press is taken back and a jump logged at
- * that moment); one that moves down by SWIPE_PX is a dip at the line (D, taken back the same way). Keys on a computer: F
- * and J (or the left and right arrows) step, Space or the up arrow jumps, S or the down arrow dips. The stage walks its own log through the
- * same `replaySprint` the server grades with for the live picture, and submits the log at the line or the buzzer. The
- * phone never sends a time or a score.
- *
- * Later (not built here): other players as ghost runners in a room, and the 16-lane TV view.
+ * Hundred Metres. The stage draws the server replay of its own timed inputs.
+ * Earlier rounds use their original press and retract gesture. Revision 3
+ * commits a short flick at contact, or a planted step and its later swipe.
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
+import { SprintPads } from "./SprintPads";
+import { SprintSignals } from "./SprintSignals";
+import { SprintJumps } from "./SprintJumps";
+import { readTakeoffs } from "./sprintTakeoffs";
+import { useStageState } from "@/lib/duel/stageState";
 import { serverNow } from "@/lib/duel/clock";
 import {
   SPRINT_AIR_MS,
@@ -23,21 +24,22 @@ import {
   SPRINT_LOG_MAX,
   SPRINT_STUMBLE_MS,
   SPRINT_TIME_MS,
+  SPRINT_TICK_MS,
+  sprintStride,
   decodeSprintLog,
   encodeSprintLog,
   replaySprint,
   sprintAgreed,
   sprintDealOf,
   sprintLegs,
-  sprintLevelRow,
   sprintSlips,
   sprintTimeLimitMs,
   type SprintInput,
   type SprintInputKind,
   type SprintLegKind,
-  type SprintStepOutcome,
   type SprintPuzzleData,
 } from "@/lib/duel/sprint";
+import { stripTimeline } from "@/lib/duel/standard/timeline";
 import { sprintHelp } from "@/lib/duel/standard/sprintRules";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { useBoardFinish, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
@@ -54,7 +56,13 @@ import { withCharacter } from "@/lib/arcade/cast/cast";
 import { characterEquipped } from "@/lib/skins/equipped";
 import { onDressed } from "@/lib/arcade/cast/castSuit.renderer";
 import { useCharacterRef } from "@/lib/squad/useCharacter";
-import { drawSprintScene, loadSprintCaptain, sprintDipTop, sprintView, type SprintPose } from "./sprintLook.renderer";
+import {
+  drawSprintScene,
+  loadSprintCaptain,
+  sprintDipTop,
+  sprintView,
+  type SprintPose,
+} from "./sprintLook.renderer";
 import { SprintBox, SprintDistance, SprintFinishWords } from "./sprintLook";
 import { SPRINT_RUN_COLOURS, drawRaceStrip } from "./sprintStrip";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -66,8 +74,6 @@ export const SPRINT_NAME = "Hundred Metres";
 
 /** A press that moves this far up before it lifts is a jump. */
 const SWIPE_PX = 24;
-/** How long the beat cue stays after a stumble (ms). */
-const BEAT_CUE_MS = 1_200;
 
 /** The track view: metres shown behind and ahead of the runner, and the drawing's size. */
 const VIEW_BEHIND_M = 5;
@@ -80,10 +86,25 @@ const fmtTime = (ms: number) => (ms / 1000).toFixed(2);
 /** The whole metres still to run. */
 const metresShort = (mm: number) => Math.max(0, Math.ceil((SPRINT_DISTANCE_MM - mm) / 1000));
 /** A dip's saving: "0.5" for a whole tenth, else hundredths ("0.25"). */
-const fmtDip = (ms: number) => (ms % 100 === 0 ? (ms / 1000).toFixed(1) : (ms / 100 / 10).toFixed(2));
+const fmtDip = (ms: number) =>
+  ms % 100 === 0 ? (ms / 1000).toFixed(1) : (ms / 100 / 10).toFixed(2);
 
 /** The runner and the track around it at one moment (display only). */
-export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles }: { puzzle: SprintPuzzleData; posMm: number; airborne: boolean; stumbling: boolean; steps: number; hurdles: readonly (boolean | null)[] }) {
+export function SprintTrack({
+  puzzle,
+  posMm,
+  airborne,
+  stumbling,
+  steps,
+  hurdles,
+}: {
+  puzzle: SprintPuzzleData;
+  posMm: number;
+  airborne: boolean;
+  stumbling: boolean;
+  steps: number;
+  hurdles: readonly (boolean | null)[];
+}) {
   const pxPerM = VIEW_W / (VIEW_BEHIND_M + VIEW_AHEAD_M);
   const leftM = posMm / 1000 - VIEW_BEHIND_M;
   const x = (mm: number) => (mm / 1000 - leftM) * pxPerM;
@@ -93,7 +114,13 @@ export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles
   const stride = steps % 2 === 0;
   const marks = Array.from({ length: 11 }, (_, k) => k * 10_000).filter(inView);
   return (
-    <svg className="sprint-track" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label={`${Math.floor(posMm / 1000)} metres run`} data-sprint-track="">
+    <svg
+      className="sprint-track"
+      viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+      role="img"
+      aria-label={`${Math.floor(posMm / 1000)} metres run`}
+      data-sprint-track=""
+    >
       <rect className="sprint-sky" x="0" y="0" width={VIEW_W} height={GROUND_Y} />
       <rect className="sprint-lane" x="0" y={GROUND_Y} width={VIEW_W} height={VIEW_H - GROUND_Y} />
       {marks.map((m) => (
@@ -107,12 +134,37 @@ export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles
           ) : null}
         </g>
       ))}
-      {inView(SPRINT_DISTANCE_MM) ? <rect className="sprint-finish" x={x(SPRINT_DISTANCE_MM) - 3} y={GROUND_Y - 70} width="6" height={70 + VIEW_H - GROUND_Y} /> : null}
+      {inView(SPRINT_DISTANCE_MM) ? (
+        <rect
+          className="sprint-finish"
+          x={x(SPRINT_DISTANCE_MM) - 3}
+          y={GROUND_Y - 70}
+          width="6"
+          height={70 + VIEW_H - GROUND_Y}
+        />
+      ) : null}
       {puzzle.hurdles.map((h, k) =>
         inView(h) ? (
-          <g key={h} data-sprint-hurdle={k} data-state={hurdles[k] === true ? "cleared" : hurdles[k] === false ? "knocked" : "ahead"}>
-            {hurdles[k] === null ? <rect className="sprint-window" x={x(h - puzzle.zoneFarMm)} y={GROUND_Y} width={x(h - puzzle.zoneNearMm) - x(h - puzzle.zoneFarMm)} height="7" /> : null}
-            <g className="sprint-hurdle" transform={hurdles[k] === false ? `rotate(70 ${x(h)} ${GROUND_Y})` : undefined}>
+          <g
+            key={h}
+            data-sprint-hurdle={k}
+            data-state={
+              hurdles[k] === true ? "cleared" : hurdles[k] === false ? "knocked" : "ahead"
+            }
+          >
+            {hurdles[k] === null ? (
+              <rect
+                className="sprint-window"
+                x={x(h - puzzle.zoneFarMm)}
+                y={GROUND_Y}
+                width={x(h - puzzle.zoneNearMm) - x(h - puzzle.zoneFarMm)}
+                height="7"
+              />
+            ) : null}
+            <g
+              className="sprint-hurdle"
+              transform={hurdles[k] === false ? `rotate(70 ${x(h)} ${GROUND_Y})` : undefined}
+            >
               <line x1={x(h) - 6} x2={x(h) - 6} y1={GROUND_Y} y2={GROUND_Y - 34} />
               <line x1={x(h) + 6} x2={x(h) + 6} y1={GROUND_Y} y2={GROUND_Y - 34} />
               <rect x={x(h) - 9} y={GROUND_Y - 38} width="18" height="7" rx="2" />
@@ -120,7 +172,11 @@ export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles
           </g>
         ) : null,
       )}
-      <g className="sprint-runner" data-stumbling={stumbling ? "true" : "false"} transform={`translate(${runnerX} ${GROUND_Y - lift}) rotate(${stumbling ? 24 : airborne ? -8 : 6})`}>
+      <g
+        className="sprint-runner"
+        data-stumbling={stumbling ? "true" : "false"}
+        transform={`translate(${runnerX} ${GROUND_Y - lift}) rotate(${stumbling ? 24 : airborne ? -8 : 6})`}
+      >
         <circle cx="4" cy="-50" r="7" />
         <line x1="2" y1="-42" x2="-2" y2="-20" />
         <line x1="1" y1="-36" x2={stride ? 12 : -10} y2={stride ? -28 : -26} />
@@ -133,7 +189,10 @@ export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles
 }
 
 /** The starter's call at round-clock `t`. */
-export function sprintStarterText(puzzle: Pick<SprintPuzzleData, "goMs">, t: number): string | null {
+export function sprintStarterText(
+  puzzle: Pick<SprintPuzzleData, "goMs">,
+  t: number,
+): string | null {
   if (t < puzzle.goMs - 1_600) return "On your marks";
   if (t < puzzle.goMs) return "Set";
   if (t < puzzle.goMs + 600) return "GO!";
@@ -151,43 +210,90 @@ const FALL_MS = 320;
 const STRIDE_M = 4.4;
 const DIP_MS = 420;
 
-function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function SprintStage({
+  puzzle,
+  phaseStartedAt,
+  roundNow = serverNow,
+  stateKey,
+  locked,
+  onSubmit,
+  onDraftAnswer,
+}: PuzzleStageProps) {
   const deal = sprintDealOf(puzzle);
   const key = deal ? `${phaseStartedAt}:${deal.goMs}:${deal.hurdles.join(".")}` : "";
-  const log = useRef<SprintInput[]>([]);
+  const stride = !!deal && sprintStride(deal);
+  const [stored, save] = useStageState<SprintInput[]>(stateKey ?? "", "sprintSteps", () => []);
+  const restore = stride && stateKey ? stored : [];
+  const log = useRef<SprintInput[]>(restore);
+  const [choosing, setChoosing] = useState(false);
+  const clock = useRef(roundNow);
+  clock.current = stride ? roundNow : serverNow;
   const submitted = useRef("");
   const who = useCharacterRef("sprint");
   const press = useRef<Map<number, { y: number; index: number; jumped: boolean }>>(new Map());
   // Bumped on every change to the log (a swipe can take a press back and add a jump: the same length, a new log).
   const [logVersion, setLogVersion] = useState(0);
-  const [t, setT] = useState(() => serverNow() - phaseStartedAt);
+  const [t, setT] = useState(() => clock.current() - phaseStartedAt);
   const box = useRef<HTMLDivElement | null>(null);
   const frameOn = usePuzzleFrameOn();
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 390, h: 700 });
   const reduced = useReducedMotion();
-  const heard = useRef<{ n: number; cleared: number; knocks: number; slips: number; dip: boolean; go: boolean; set: boolean; end: boolean }>({ n: 0, cleared: 0, knocks: 0, slips: 0, dip: false, go: false, set: false, end: false });
+  const heard = useRef<{
+    n: number;
+    cleared: number;
+    knocks: number;
+    slips: number;
+    dip: boolean;
+    go: boolean;
+    set: boolean;
+    end: boolean;
+  }>({ n: 0, cleared: 0, knocks: 0, slips: 0, dip: false, go: false, set: false, end: false });
 
+  const installed = useRef<{ key: string; stateKey: string | undefined } | null>(null);
   useEffect(() => {
-    log.current = [];
-    heard.current = { n: 0, cleared: 0, knocks: 0, slips: 0, dip: false, go: false, set: false, end: false };
+    if (installed.current?.key === key && installed.current.stateKey === stateKey) return;
+    installed.current = { key, stateKey };
+    log.current = stride && stateKey ? stored : [];
+    press.current.clear();
+    setChoosing(false);
+    const restored =
+      deal && log.current.length
+        ? replaySprint(deal, log.current, Math.max(0, clock.current() - phaseStartedAt))
+        : null;
+    heard.current = {
+      n: log.current.length,
+      cleared: restored?.cleared ?? 0,
+      knocks: restored?.knocks ?? 0,
+      slips: 0,
+      dip: !!restored?.dip,
+      go: false,
+      set: false,
+      end: false,
+    };
     setLogVersion((v) => v + 1);
-  }, [key]);
+  }, [key, stateKey, stored, deal, stride, phaseStartedAt]);
 
   // A frame-accurate local clock, so the runner moves smoothly.
   useEffect(() => {
     let raf = 0;
     const frame = () => {
       // The box is up: the last picture stands still behind it.
-      if (roundEndNow("sprint")?.phase !== "box") setT(serverNow() - phaseStartedAt);
-      const at = serverNow() - phaseStartedAt;
+      const at = clock.current() - phaseStartedAt;
+      if (roundEndNow("sprint")?.phase !== "box") setT(at);
       // The shot tools read the round clock (dev only).
-      if (import.meta.env?.DEV && typeof window !== "undefined") Object.assign(window as unknown as object, { __duelzSprintT: at, __duelzSprintNow: () => serverNow() - phaseStartedAt, __duelzSprintDeal: deal, __duelzSprintLog: log.current });
+      if (import.meta.env?.DEV && typeof window !== "undefined")
+        Object.assign(window as unknown as object, {
+          __duelzSprintT: at,
+          __duelzSprintNow: () => serverNow() - phaseStartedAt,
+          __duelzSprintDeal: deal,
+          __duelzSprintLog: log.current,
+        });
       raf = arenaFrame(frame, SPRINT_LOSS_HOLD_MS);
     };
     raf = arenaFrame(frame, SPRINT_LOSS_HOLD_MS);
     return () => cancelArenaFrame(frame, raf);
-  }, [phaseStartedAt]);
+  }, [phaseStartedAt, deal]);
 
   // The world fills the stage's box: measured, and drawn at the device's pixel ratio.
   useEffect(() => {
@@ -196,20 +302,35 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     const ro = new ResizeObserver(() => {
       // Layout size (not getBoundingClientRect: a transform on the way in would shrink the world for good).
       const r = { width: el.clientWidth, height: el.clientHeight };
-      if (r.width > 0 && r.height > 0) setSize((s) => (Math.abs(s.w - r.width) < 0.5 && Math.abs(s.h - r.height) < 0.5 ? s : { w: r.width, h: r.height }));
+      if (r.width > 0 && r.height > 0)
+        setSize((s) =>
+          Math.abs(s.w - r.width) < 0.5 && Math.abs(s.h - r.height) < 0.5
+            ? s
+            : { w: r.width, h: r.height },
+        );
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
   const limit = deal ? sprintTimeLimitMs(deal) : SPRINT_TIME_MS;
-  const replay = useMemo(() => (deal ? replaySprint(deal, log.current, Math.max(deal.goMs, Math.min(t, limit))) : null), [deal, logVersion, t, limit]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Show the position at which this tick accepts a jump. The original
+  // render could show up to a full tick of movement in advance of play.
+  const onTrack = stride ? Math.floor(t / SPRINT_TICK_MS) * SPRINT_TICK_MS : t;
+  const readAt = deal ? Math.max(deal.goMs, Math.min(onTrack, limit)) : 0;
+  const moves = log.current;
+  const replay = useMemo(
+    () => (deal ? replaySprint(deal, moves, readAt) : null),
+    [deal, moves, readAt],
+  );
 
   useEffect(() => {
     if (deal) onDraftAnswer?.(encodeSprintLog(log.current));
   }, [logVersion]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const over = !!replay && (replay.raceMs !== null || t >= limit);
+  const crossed = !!replay && (replay.raceMs !== null || t >= limit);
+  // Let a flick begun at the tape resolve before submitting an upright run.
+  const over = crossed && !choosing;
   // The line or the buzzer: send the log once.
   useEffect(() => {
     if (!deal || locked || !over || submitted.current === key) return;
@@ -218,12 +339,29 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     // shared "At the buzzer" steps aside for it (the line's win claims it through the frame's board finish).
     if (replay!.raceMs === null) claimFinishMoment("sprint", reduced ? 1_200 : SPRINT_LOSS_HOLD_MS);
     onSubmit(encodeSprintLog(log.current));
-  }, [over, locked, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [over, locked, key, deal, onSubmit, replay, reduced]);
 
   // The finishes are drawn in the world (the tape and the lights, the buzzer's display): the frame waits for them.
-  useBoardFinish({ win: () => (reduced ? 1_200 : SPRINT_WIN_HOLD_MS), loss: () => (reduced ? 1_200 : SPRINT_LOSS_HOLD_MS), replacesTally: true });
+  useBoardFinish({
+    win: () => (reduced ? 1_200 : SPRINT_WIN_HOLD_MS),
+    loss: () => (reduced ? 1_200 : SPRINT_LOSS_HOLD_MS),
+    replacesTally: true,
+  });
 
-  const stamp = () => Math.max(Math.round(serverNow() - phaseStartedAt), log.current[log.current.length - 1]?.t ?? 0);
+  const stamp = () =>
+    Math.max(Math.round(clock.current() - phaseStartedAt), log.current.at(-1)?.t ?? 0);
+  const commit = (moves: SprintInput[], pending: boolean) => {
+    setChoosing(pending);
+    if (locked || !deal || submitted.current === key || !moves.length) return;
+    const next = log.current.slice();
+    for (const { k, t } of moves) {
+      if (next.length >= SPRINT_LOG_MAX || t < 0 || t >= limit) continue;
+      next.push({ k, t: Math.max(next.at(-1)?.t ?? 0, t) });
+    }
+    log.current = next;
+    if (stateKey) save(next);
+    setLogVersion((v) => v + 1);
+  };
   const add = (k: SprintInputKind): number => {
     if (locked || over || log.current.length >= SPRINT_LOG_MAX) return -1;
     const at = stamp();
@@ -234,12 +372,17 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   };
   const swipeFrom = (index: number, k: "J" | "D") => {
     // The press that became a swipe is taken back if nothing came after it; the jump (up) or dip (down) is logged now.
-    if (index >= 0 && index === log.current.length - 1 && (log.current[index]!.k === "L" || log.current[index]!.k === "R")) log.current = log.current.slice(0, -1);
+    if (
+      index >= 0 &&
+      index === log.current.length - 1 &&
+      (log.current[index]!.k === "L" || log.current[index]!.k === "R")
+    )
+      log.current = log.current.slice(0, -1);
     add(k);
   };
 
   useEffect(() => {
-    if (!deal) return;
+    if (!deal || stride) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return;
       const k = e.key;
@@ -252,16 +395,20 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
-  const now = deal ? Math.max(deal.goMs, Math.min(t, limit)) : 0;
+  const now = readAt;
   const L = useMemo(() => sprintView(size.w, size.h), [size.w, size.h]);
   const end = useRoundEnd("sprint");
   // When the line was crossed on the round clock (the dip's saving is off the time, not off the picture).
-  const crossT = deal && replay && replay.raceMs !== null ? deal.goMs + (replay.splits[9] ?? replay.raceMs) : null;
-  const since = crossT !== null ? Math.max(0, t - crossT) : t >= limit ? Math.max(0, t - limit) : -1;
-  const won = crossT !== null;
-  const lost = !won && !!deal && t >= limit;
+  const crossT =
+    deal && replay && replay.raceMs !== null
+      ? deal.goMs + (replay.splits[9] ?? replay.raceMs)
+      : null;
+  const since =
+    crossT !== null ? Math.max(0, t - crossT) : t >= limit ? Math.max(0, t - limit) : -1;
+  const won = crossT !== null && over;
+  const lost = !won && over && t >= limit;
 
   // Sounds: each new event in the replay plays its cue once (display only, never fed back).
   useEffect(() => {
@@ -278,11 +425,13 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     const outs = replay.outcomes;
     for (let i = h.n; i < outs.length; i++) {
       const o = outs[i];
+      if (stride && o === "ignored" && !over && log.current[i]!.t >= now) break;
+      h.n = i + 1;
       if (o === "step") soundCue("sprint.step");
       else if (o === "stumble" || o === "badDip" || o === "mistimed") soundCue("sprint.stumble");
       else if (o === "dip") soundCue("sprint.dip");
     }
-    h.n = outs.length;
+    if (!stride) h.n = outs.length;
     if (replay.cleared > h.cleared) soundCue("sprint.clear");
     if (replay.knocks > h.knocks) soundCue("sprint.knock");
     h.cleared = replay.cleared;
@@ -317,17 +466,41 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     const moment = roundEndNow("sprint");
-    const finishP = !moment || moment.type !== "sprint" ? 0 : moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1;
+    const finishP =
+      !moment || moment.type !== "sprint"
+        ? 0
+        : moment.phase === "finish"
+          ? roundEndProgress(moment, performance.now())
+          : 1;
     const still = reduced || (moment !== null && moment.phase !== "finish");
     const metres = replay.distanceMm / 1000;
-    const pos = metres + (won ? (still ? RUN_ON_M : Math.min(RUN_ON_M, (since / 1000) * RUN_ON_MPS)) : 0);
-    const next = deal.hurdles.findIndex((h, k) => replay.hurdles[k] === null && h > replay.distanceMm);
+    const pos =
+      metres + (won ? (still ? RUN_ON_M : Math.min(RUN_ON_M, (since / 1000) * RUN_ON_MPS)) : 0);
+    const next = deal.hurdles.findIndex(
+      (h, k) => replay.hurdles[k] === null && h > replay.distanceMm,
+    );
     const airborne = replay.end.airUntil > now;
-    const air = airborne ? L.CAPT_H * 0.66 * Math.sin((Math.PI * (now - (replay.end.airUntil - SPRINT_AIR_MS))) / SPRINT_AIR_MS) : 0;
+    const air = airborne
+      ? L.CAPT_H *
+        0.66 *
+        Math.sin((Math.PI * (now - (replay.end.airUntil - SPRINT_AIR_MS))) / SPRINT_AIR_MS)
+      : 0;
     const stumbling = !over && now - replay.end.stumbleAt < SPRINT_STUMBLE_MS;
-    const dipped = !!replay.dip && !still && (won ? since < DIP_MS : replay.distanceMm >= SPRINT_DISTANCE_MM - SPRINT_DIP_ZONE_MM);
+    const dipped =
+      !!replay.dip &&
+      !still &&
+      (won ? since < DIP_MS : replay.distanceMm >= SPRINT_DISTANCE_MM - SPRINT_DIP_ZONE_MM);
     const step = Math.floor(((((metres / STRIDE_M) % 1) + 1) % 1) * 8);
-    const pose: SprintPose = t < deal.goMs ? "ready" : dipped ? "dip" : over ? "run" : airborne ? "hurdle" : (`cycle${step}` as SprintPose);
+    const pose: SprintPose =
+      t < deal.goMs
+        ? "ready"
+        : dipped
+          ? "dip"
+          : over
+            ? "run"
+            : airborne
+              ? "hurdle"
+              : (`cycle${step}` as SprintPose);
     withCharacter(who.current, () => drawSprintScene(
       ctx,
       L,
@@ -380,45 +553,108 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   const metres = Math.floor(replay.distanceMm / 1000);
 
   return (
-    <div className="sprint-stage" data-sprint-stage="" data-level={deal.level ?? "normal"} data-sprint-end={won ? "win" : lost ? "loss" : ""}>
+    <div
+      className="sprint-stage"
+      data-sprint-stage=""
+      data-level={deal.level ?? "normal"}
+      data-sprint-end={won ? "win" : lost ? "loss" : ""}
+    >
       <NoInstructions />
       <div className="sprint-world" ref={box}>
-        <canvas ref={canvas} className="sprint-canvas" data-sprint-track="" role="img" aria-label={`${Math.floor(replay.distanceMm / 1000)} metres run, ${replay.cleared} of ${deal.hurdles.length} hurdles cleared`} style={{ width: `${L.W}px`, height: `${L.H}px` }} />
+        <canvas
+          ref={canvas}
+          className="sprint-canvas"
+          data-sprint-track=""
+          role="img"
+          aria-label={`${metres} ${metres === 1 ? "metre" : "metres"} run, ${replay.cleared} of ${deal.hurdles.length} hurdles cleared`}
+          style={{ width: `${L.W}px`, height: `${L.H}px` }}
+        />
         <ol className="sprint-sr">
           {deal.hurdles.map((h, k) => (
-            <li key={h} data-sprint-hurdle={k} data-state={replay.hurdles[k] === true ? "cleared" : replay.hurdles[k] === false ? "knocked" : "ahead"}>
-              Hurdle {k + 1} at {(h / 1000).toFixed(1)} m: {replay.hurdles[k] === true ? "cleared" : replay.hurdles[k] === false ? "knocked" : "ahead"}
+            <li
+              key={h}
+              data-sprint-hurdle={k}
+              data-state={
+                replay.hurdles[k] === true
+                  ? "cleared"
+                  : replay.hurdles[k] === false
+                    ? "knocked"
+                    : "ahead"
+              }
+            >
+              Hurdle {k + 1} at {(h / 1000).toFixed(1)} m:{" "}
+              {replay.hurdles[k] === true
+                ? "cleared"
+                : replay.hurdles[k] === false
+                  ? "knocked"
+                  : "ahead"}
             </li>
           ))}
         </ol>
         <SprintDistance metres={metres} />
+        {stride && !over && !end ? (
+          <SprintSignals puzzle={deal} run={replay} elapsed={t} view={L} />
+        ) : null}
         {starter && !won ? (
-          <div className="spl-call" data-sprint-starter="" data-go={starter === "GO!" ? "true" : "false"} style={{ top: `${Math.round(L.TRACK + (L.lanes[3]!.y - L.TRACK) / 2)}px` }}>
+          <div
+            className="spl-call"
+            data-sprint-starter=""
+            data-go={starter === "GO!" ? "true" : "false"}
+            style={{ top: `${Math.round(L.TRACK + (L.lanes[3]!.y - L.TRACK) / 2)}px` }}
+          >
             {starter.toUpperCase()}
           </div>
         ) : null}
-        {end ? (
-          <div style={won ? { position: "absolute", inset: `${Math.round(sprintDipTop(L))}px 0 auto` } : undefined}>
-            <SprintFinishWords won={won} dip={replay.dip && replay.dip.savedMs > 0 ? (replay.dip.savedMs / 1000).toFixed(2) : null} short={shortM} now={reduced || end.phase === "box"} />
+        {/* A staged race finishes too, without opening a performance box. */}
+        {end || (stride && won) ? (
+          <div
+            style={
+              won
+                ? { position: "absolute", inset: `${Math.round(sprintDipTop(L))}px 0 auto` }
+                : undefined
+            }
+          >
+            <SprintFinishWords
+              won={won}
+              dip={
+                replay.dip && replay.dip.savedMs > 0 ? (replay.dip.savedMs / 1000).toFixed(2) : null
+              }
+              short={shortM}
+              now={reduced || end?.phase === "box"}
+            />
           </div>
         ) : null}
         {/* The whole play area takes the thumbs, each on its own half: nothing is drawn for them. */}
-        <div className="sprint-pads" data-game-controls="pad">
-          {(["L", "R"] as const).map((side) => (
-            <button
-              key={side}
-              type="button"
-              className="sprint-pad"
-              data-sprint-pad={side}
-              disabled={locked || over}
-              onPointerDown={onDown(side)}
-              onPointerMove={onMove}
-              onPointerUp={onUp}
-              onPointerCancel={onUp}
-              aria-label={side === "L" ? "Left thumb: step (swipe up to jump, down to dip)" : "Right thumb: step (swipe up to jump, down to dip)"}
-            />
-          ))}
-        </div>
+        {stride ? (
+          <SprintPads
+            key={key}
+            stamp={stamp}
+            commit={commit}
+            locked={locked || over}
+            crossing={crossed}
+          />
+        ) : (
+          <div className="sprint-pads" data-game-controls="pad">
+            {(["L", "R"] as const).map((side) => (
+              <button
+                key={side}
+                type="button"
+                className="sprint-pad"
+                data-sprint-pad={side}
+                disabled={locked || over}
+                onPointerDown={onDown(side)}
+                onPointerMove={onMove}
+                onPointerUp={onUp}
+                onPointerCancel={onUp}
+                aria-label={
+                  side === "L"
+                    ? "Left thumb: step (swipe up to jump, down to dip)"
+                    : "Right thumb: step (swipe up to jump, down to dip)"
+                }
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -428,30 +664,50 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
 function SprintIntroExample() {
   const example: SprintPuzzleData = {
     type: "sprint",
-    goMs: 3_000,
+    sprintRev: 3,
+    goMs: 850,
     hurdles: [13_000, 21_500],
     zoneFarMm: 2_400,
     zoneNearMm: 600,
     rhythmTolPct: 40,
-    speedFullMs: 11_000,
+    speedFullMs: 10_400,
     speedZeroMs: 20_000,
   };
   return (
     <div className="sprint-example" data-sprint-example="">
-      <SprintTrack puzzle={example} posMm={9_000} airborne={false} stumbling={false} steps={1} hurdles={[null, null]} />
-      <p>Tap left, right, left in a steady beat. Swipe up in the gold strip before each hurdle.</p>
+      <SprintTrack
+        puzzle={example}
+        posMm={11_400}
+        airborne={false}
+        stumbling={false}
+        steps={1}
+        hurdles={[null, null]}
+      />
+      <p>Tap left, right, left. Swipe up on gold.</p>
     </div>
   );
 }
 
 /** What the reveal reads: the server's stored breakdown when the round has one, else the same replay from the answer. */
-function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, extra: Record<string, unknown> | null | undefined) {
+function sprintRevealFigures(
+  puzzle: SprintPuzzleData,
+  myAnswer: string | null,
+  extra: Record<string, unknown> | null | undefined,
+) {
   const num = (k: string) => (typeof extra?.[k] === "number" ? (extra[k] as number) : null);
-  const inputs = myAnswer ? decodeSprintLog(myAnswer, sprintTimeLimitMs(puzzle)).inputs : [];
+  const inputs = myAnswer
+    ? decodeSprintLog(
+        sprintStride(puzzle) ? stripTimeline(myAnswer) : myAnswer,
+        sprintTimeLimitMs(puzzle),
+      ).inputs
+    : [];
   const stored = !!extra && Array.isArray(extra["splits"]) && Array.isArray(extra["hurdles"]);
   // The picture's pieces are stored from the server's replay (trail, slips, each 10 m's run); a round stored without
   // them (or a practice round shown from the answer) replays the log for them, display only.
-  const r = stored && Array.isArray(extra!["trail"]) && Array.isArray(extra!["legs"]) ? null : replaySprint(puzzle, inputs);
+  const r =
+    stored && Array.isArray(extra!["trail"]) && Array.isArray(extra!["legs"])
+      ? null
+      : replaySprint(puzzle, inputs);
   if (stored) {
     const hurdles = extra!["hurdles"] as (boolean | null)[];
     const splits = extra!["splits"] as (number | null)[];
@@ -470,6 +726,9 @@ function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, 
       badDips: num("badDips") ?? 0,
       splits,
       hurdles,
+      takeoffs: Array.isArray(extra!["takeoffs"])
+        ? (extra!["takeoffs"] as [number, number][])
+        : undefined,
       trail: (r ? r.trail : (extra!["trail"] as [number, number, 0 | 1][])) ?? [],
       slipsMm: (r ? r.slipsMm : (extra!["slipsMm"] as number[])) ?? [],
       legs: r ? sprintLegs(puzzle, r) : (extra!["legs"] as (SprintLegKind | null)[]),
@@ -489,6 +748,7 @@ function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, 
     badDips: rr.badDips,
     splits: rr.splits,
     hurdles: rr.hurdles,
+    takeoffs: rr.takeoffs,
     trail: rr.trail,
     slipsMm: rr.slipsMm,
     legs: sprintLegs(puzzle, rr),
@@ -504,7 +764,17 @@ function sprintDipText(savedMs: number | null, badDips: number): string {
 }
 
 /** The YOUR RACE picture on a canvas of its own (display only). */
-function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRevealFigures>; hurdles: readonly number[]; height: number }) {
+function SprintRaceStrip({
+  f,
+  hurdles,
+  height,
+  jumps,
+}: {
+  f: ReturnType<typeof sprintRevealFigures>;
+  hurdles: readonly number[];
+  height: number;
+  jumps: ReturnType<typeof readTakeoffs>;
+}) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const wrap = useRef<HTMLDivElement | null>(null);
   const [w, setW] = useState(340);
@@ -536,10 +806,19 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
   const mx = (m: number) => 12 + ((w - 26) * m) / 100;
   return (
     <div className="sprint-rvpic" ref={wrap} style={{ height: `${height}px` }} data-sprint-race="">
-      <canvas ref={ref} style={{ width: `${w}px`, height: `${height}px` }} role="img" aria-label="Your race from the start to the line" />
-      <span className="sprint-rvlbl" data-tone="gold" style={{ left: "10px", top: "6px" }}>
-        YOUR RACE
-      </span>
+      <canvas
+        ref={ref}
+        style={{ width: `${w}px`, height: `${height}px` }}
+        role="img"
+        aria-label="Your race from the start to the line"
+      />
+      {jumps.length ? (
+        <SprintJumps jumps={jumps} width={w} height={height} />
+      ) : (
+        <span className="sprint-rvlbl" data-tone="gold" style={{ left: "10px", top: "6px" }}>
+          YOUR RACE
+        </span>
+      )}
       {(
         [
           [0, "0"],
@@ -547,7 +826,14 @@ function SprintRaceStrip({ f, hurdles, height }: { f: ReturnType<typeof sprintRe
           [100, "100"],
         ] as const
       ).map(([m, label]) => (
-        <span key={m} className="sprint-rvlbl" style={{ left: `${Math.round(mx(m) - (m === 0 ? 0 : m === 100 ? 22 : 16))}px`, top: `${height - 15}px` }}>
+        <span
+          key={m}
+          className="sprint-rvlbl"
+          style={{
+            left: `${Math.round(mx(m) - (m === 0 ? 0 : m === 100 ? 22 : 16))}px`,
+            top: `${height - 15}px`,
+          }}
+        >
           {label}
         </span>
       ))}
@@ -561,27 +847,67 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
   const tall = typeof window === "undefined" || window.innerHeight > 700;
   if (!puzzle) return null;
   const f = sprintRevealFigures(puzzle, myAnswer, myExtra);
-  const laps = f.splits.map((s, i) => (s === null ? null : s - (i > 0 ? (f.splits[i - 1] ?? 0) : 0)));
+  const laps = f.splits.map((s, i) =>
+    s === null ? null : s - (i > 0 ? (f.splits[i - 1] ?? 0) : 0),
+  );
   const shown = laps.filter((l): l is number => l !== null);
   const best = shown.length ? Math.min(...shown) : 0;
   const finished = f.raceMs !== null;
   const agreed = sprintAgreed(puzzle);
   const slips = sprintSlips(puzzle, f);
   const dipped = f.dipSavedMs !== null && f.dipSavedMs > 0;
-  const line = finished
-    ? [`${fmtTime(f.raceMs!)} s`, `${f.cleared} clean hurdle${f.cleared === 1 ? "" : "s"}`, ...(dipped ? [`dip −${fmtDip(f.dipSavedMs!)} s`] : slips ? [`${slips} stumble${slips === 1 ? "" : "s"}`] : [])].join(" · ")
-    : [`${Math.floor(f.distanceMm / 1000)} m`, agreed ? `${f.cleared}/${puzzle.hurdles.length} hurdles` : `${Math.floor(f.rhythmMm / 1000)} m in rhythm`, `${slips} stumble${slips === 1 ? "" : "s"}`].join(" · ");
+  const stride = sprintStride(puzzle);
+  const jumps = stride ? readTakeoffs(puzzle, myAnswer, f) : [];
+  const slipText = slips ? `${slips} stumble${slips === 1 ? "" : "s"}` : "No stumbles";
+  const dipText =
+    f.dipAtMm !== null
+      ? `Dip ${(f.dipAtMm / 1000).toFixed(2)} m out`
+      : f.badDips
+        ? "Early dip"
+        : "No dip";
+  const line = stride
+    ? finished
+      ? [slipText, dipText].join(" · ")
+      : `${metresShort(f.distanceMm)} m short`
+    : finished
+      ? [
+          `${fmtTime(f.raceMs!)} s`,
+          `${f.cleared} clean hurdle${f.cleared === 1 ? "" : "s"}`,
+          ...(dipped
+            ? [`dip −${fmtDip(f.dipSavedMs!)} s`]
+            : slips
+              ? [`${slips} stumble${slips === 1 ? "" : "s"}`]
+              : []),
+        ].join(" · ")
+      : [
+          `${Math.floor(f.distanceMm / 1000)} m`,
+          agreed
+            ? `${f.cleared}/${puzzle.hurdles.length} hurdles`
+            : `${Math.floor(f.rhythmMm / 1000)} m in rhythm`,
+          `${slips} stumble${slips === 1 ? "" : "s"}`,
+        ].join(" · ");
   const barMax = tall ? 112 : 62;
   const nums: [string, string][] = finished
     ? [
         ["Time", `${fmtTime(f.raceMs!)} s`],
-        ["Dip", sprintDipText(f.dipSavedMs, f.badDips)],
+        [
+          "Dip",
+          stride && !dipped
+            ? f.badDips
+              ? "Early"
+              : f.dipSavedMs === 0
+                ? "0 s"
+                : "None"
+            : sprintDipText(f.dipSavedMs, f.badDips),
+        ],
         ["Top speed", `${Math.round((f.topSpeed * 36) / 10_000)} km/h`],
         ["Hurdles", `${f.cleared}/${puzzle.hurdles.length}`],
       ]
     : [
         ["Distance", `${Math.floor(f.distanceMm / 1000)} m`],
-        agreed ? ["Hurdles", `${f.cleared}/${puzzle.hurdles.length}`] : ["In rhythm", `${Math.floor(f.rhythmMm / 1000)} m`],
+        agreed
+          ? ["Hurdles", `${f.cleared}/${puzzle.hurdles.length}`]
+          : ["In rhythm", `${Math.floor(f.rhythmMm / 1000)} m`],
         [slips === 1 ? "Stumble" : "Stumbles", String(slips)],
       ];
   const key: [string, string][] = [
@@ -598,7 +924,7 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
       <span className="sprint-sr">
         {f.cleared} of {puzzle.hurdles.length} hurdles cleared.
       </span>
-      <SprintRaceStrip f={f} hurdles={puzzle.hurdles} height={tall ? 190 : 112} />
+      <SprintRaceStrip f={f} hurdles={puzzle.hurdles} jumps={jumps} height={tall ? 190 : 112} />
       <div className="sprint-rvkey">
         {key.map(([label, colour]) => (
           <span key={label} className="sprint-rvkt">
@@ -608,7 +934,11 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
         ))}
       </div>
       <div className="sprint-rvh">Each 10 metres</div>
-      <div className="sprint-rvsplits" style={{ height: `${tall ? 150 : 92}px` }} data-speed-reveal-bars="">
+      <div
+        className="sprint-rvsplits"
+        style={{ height: `${tall ? 150 : 92}px` }}
+        data-speed-reveal-bars=""
+      >
         {laps.map((ms, i) => {
           const kind = f.legs[i] ?? null;
           const h = ms === null ? 6 : Math.round(barMax * (best / ms));
@@ -618,7 +948,11 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
                 <div className="sprint-rvsb" data-kind="miss" style={{ height: "6px" }} />
               ) : (
                 <>
-                  <div className="sprint-rvsb" data-kind={kind ?? "rhythm"} style={{ height: `${h}px`, background: SPRINT_RUN_COLOURS[kind ?? "rhythm"] }} />
+                  <div
+                    className="sprint-rvsb"
+                    data-kind={kind ?? "rhythm"}
+                    style={{ height: `${h}px`, background: SPRINT_RUN_COLOURS[kind ?? "rhythm"] }}
+                  />
                   <div className="sprint-rvsv" style={{ bottom: `${18 + h}px` }}>
                     {(ms / 1000).toFixed(2)}
                   </div>
@@ -652,11 +986,11 @@ export const sprintPuzzleParts = {
   check: () => true,
   revealHeading: "Your race",
   instructions: {
-    goal: "Run 100 metres over the hurdles, fast.",
+    goal: "Clear the hurdles and race to 100 m.",
     how: [
-      { action: "Tap the left and right halves of the screen", detail: "in turn to run. A steady beat beats mashing." },
-      { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble." },
-      { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
+      { action: "Tap left and right", detail: "in a steady beat." },
+      { action: "Gold footprints", detail: "show which side to tap." },
+      { action: "Swipe up", detail: "when the arrow turns gold." },
       { action: "Swipe down", detail: "at the line to dip." },
     ],
     score: sprintHelp(),
@@ -673,7 +1007,11 @@ export { SprintStage, SprintReveal, SprintIntroExample };
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const deal = sprintDealOf(puzzle);
   if (!deal) return null;
-  const result = replaySprint(deal, decodeSprintLog(answer, sprintTimeLimitMs(deal)).inputs);
+  const result = replaySprint(
+    deal,
+    decodeSprintLog(sprintStride(deal) ? stripTimeline(answer) : answer, sprintTimeLimitMs(deal))
+      .inputs,
+  );
   if (result.raceMs !== null) return { text: "Finished the race" };
   return count(Math.floor(result.distanceMm / 1000), 100, "metres", { one: "metre" });
 }
@@ -688,15 +1026,33 @@ export const sprintPuzzle: PuzzleDefinition = {
     outcome: ({ puzzle, answer }) => {
       const deal = sprintDealOf(puzzle);
       if (!deal) return null;
-      const run = replaySprint(deal, decodeSprintLog(answer, sprintTimeLimitMs(deal)).inputs);
+      const run = replaySprint(
+        deal,
+        decodeSprintLog(
+          sprintStride(deal) ? stripTimeline(answer) : answer,
+          sprintTimeLimitMs(deal),
+        ).inputs,
+      );
       return run.raceMs !== null ? { result: "win" } : { result: "loss", cause: "clock" };
     },
     // The stored race time, and whether the dip saved any. How far short a loss was is not stored: it keeps the reveal's line.
     line: ({ extra: { raceMs, dipSavedMs } }) =>
-      typeof raceMs === "number" ? `${fmtTime(raceMs)} s ${typeof dipSavedMs === "number" && dipSavedMs > 0 ? "after the dip" : "on the line"}` : null,
+      typeof raceMs === "number"
+        ? `${fmtTime(raceMs)} s ${typeof dipSavedMs === "number" && dipSavedMs > 0 ? "after the dip" : "on the line"}`
+        : null,
     finishMs: { win: SPRINT_WIN_HOLD_MS, loss: SPRINT_LOSS_HOLD_MS },
     Box: SprintBox,
   }),
   generate: () =>
-    ({ type: "sprint", sprintRev: 1, goMs: 3_000, hurdles: [], zoneFarMm: 2_400, zoneNearMm: 600, rhythmTolPct: 40, speedFullMs: 11_000, speedZeroMs: 20_000 }) satisfies SprintPuzzleData,
+    ({
+      type: "sprint",
+      sprintRev: 1,
+      goMs: 3_000,
+      hurdles: [],
+      zoneFarMm: 2_400,
+      zoneNearMm: 600,
+      rhythmTolPct: 40,
+      speedFullMs: 11_000,
+      speedZeroMs: 20_000,
+    }) satisfies SprintPuzzleData,
 };

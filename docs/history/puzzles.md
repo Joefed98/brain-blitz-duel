@@ -777,3 +777,4 @@ The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60
 
 - [True Colours](../audit-dec30/perfect/truecolours.md) uses `trueColoursRev=3` for the new deck, first turn and orientation time. Revision 2 remains the twenty-card game without early elimination. Revision 1 retains streaks and strikes. The log format remains `tc1:`.
 - [Don’t Break the Chain](../audit-dec30/perfect/chain.md) uses `chainDepthRev=6` for the two-charm stroke, balanced decoys, 340 ms restart and full-speed times. A stroke sends at most two ordinary taps. Revision 5 retains its 600 ms restart, targets and recovery rules. Earlier games keep their own spare or elimination rules.
+- [Hundred Metres](../audit-dec30/perfect/sprint.md) uses `sprintRev=3` for the shorter start, varied Easy hurdles, wider Hard and Expert strips, new speed targets and contact timing. The replay now keeps every take-off for review.

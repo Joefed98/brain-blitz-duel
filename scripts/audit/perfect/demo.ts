@@ -52,6 +52,7 @@ try {
   const count = f.log.clips.length;
   const strip = createCanvas(300 * Math.min(4, count), Math.ceil(count / 4) * 650);
   const limit = 8000 + f.log.clips.reduce((sum, c) => sum + c.ms, 0) * 2;
+  let sprintFinish = "";
   const read = () =>
     page.evaluate(() =>
       (document.querySelector("[data-staged-at]")?.getAttribute("data-staged-at") ?? "0:-1:0")
@@ -60,6 +61,17 @@ try {
     );
   for (let ms = 0; ms <= limit && seen.size < count; ms += 240) {
     const [, index, time] = await read();
+    if (game === "sprint") {
+      const frame = await page.evaluate(() => {
+        const track = document.querySelector("[data-intro-stage] canvas[data-sprint-track]");
+        if (!track?.getAttribute("aria-label")?.startsWith("100 ")) return "";
+        return [
+          track.getAttribute("aria-label"),
+          document.querySelector("[data-intro-stage] .spl-dip")?.textContent,
+        ].join(" ");
+      });
+      if (frame.length > sprintFinish.length) sprintFinish = frame;
+    }
     const clip = f.log.clips[index!];
     if (clip && time! > Math.min(clip.ms * 0.55, 1600) && !seen.has(index!)) {
       const png = await page.screenshot({ scale: "css" });
@@ -82,6 +94,11 @@ try {
     document.querySelector("[data-staged-missed]")?.getAttribute("data-staged-missed"),
   );
   if (missed) console.log("Missed contacts", missed);
+  if (game === "sprint") {
+    console.log("Played finish", sprintFinish);
+    if (!sprintFinish.includes("10 of 10 hurdles cleared") || !sprintFinish.includes("0.50"))
+      throw Error("The demo must show all ten clearances and a full dip");
+  }
   if (seen.size !== count || errors.length)
     throw Error(JSON.stringify({ count, seen: [...seen], errors }));
 } finally {

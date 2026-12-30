@@ -2,7 +2,7 @@
 import { gradeAnswer } from "@/lib/duel/gradeAnswer.server";
 import { placeFactFor } from "@/lib/duel/placeFact.server";
 import type { Graded } from "@/lib/duel/resultShape";
-import { isSprintPuzzle } from "@/lib/duel/sprint";
+import { isSprintPuzzle, SPRINT_REV_AGREED, SPRINT_STRIDE_REV } from "@/lib/duel/sprint";
 import type { PuzzleData } from "@/lib/duel/types";
 import { sprintAnswer, sprintDeal, sprintLiveGame } from "../games/sprint/race";
 import type { AnyCrowdGame, CrowdRecord, CrowdResult } from "./game";
@@ -20,7 +20,10 @@ export interface CrowdAppGame {
 const SPRINT: CrowdAppGame = {
   game: sprintLiveGame as unknown as AnyCrowdGame,
   // The race has no chance in it, so the seed only has to be the same for everybody.
-  deal: (puzzle) => (isSprintPuzzle(puzzle) && puzzle.sprintRev === 2 ? { seed: 0, deal: sprintDeal(puzzle) } : null),
+  deal: (puzzle) =>
+    isSprintPuzzle(puzzle) && (puzzle.sprintRev === SPRINT_REV_AGREED || puzzle.sprintRev === SPRINT_STRIDE_REV)
+      ? { seed: 0, deal: sprintDeal(puzzle) }
+      : null,
   // The replay of the log says when they finished, so there is no time left to pass on.
   // First across the line wins the round (Joe, 25 Dec 2026): the finish time, a dip's saving in it, is stored as the race's
   // placing fact, which every screen places the round by (lib/duel/placeRule.ts). The scores then follow the order (scores.ts).

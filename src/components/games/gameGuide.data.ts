@@ -24,7 +24,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   symscan: {"goal":"Find every eagle that matches the target.","how":["Tap each eagle facing the target’s way.","Press Submit to lock the grid.","Three grids, each bigger, in 60 seconds."]},
   cups: {"goal":"Follow the charge. Get 7 of 8 heats right.","how":["Watch the charge, then tap its cup.","Tap the cup when they stop. You have 2.2 seconds.","Every heat lasts 9 seconds, however soon you pick. A miss costs that heat only."]},
   spotdiff: {"goal":"Find six differences in each of two pictures.","how":["Compare the two panels. Tap what changed.","Tap a difference in either panel, in any order.","Find all six and the second picture opens by itself. One clock runs for both."]},
-  sprint: {"goal":"Run 100 metres over the hurdles, fast.","how":["Tap the left and right halves of the screen in turn to run. A steady beat beats mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last metre to dip at the line."]},
+  sprint: {"goal":"Clear the hurdles and race to 100 m.","how":["Tap left and right in a steady beat.","Swipe up when the arrow turns gold.","Swipe down in the last metre to dip."]},
   stopwatch: {"goal":"Stop the marker in the gold zone, ten times.","how":["Tap to stop the marker.","Black blind spots hide the marker: keep its rhythm.","Each watch is a little trickier."]},
   countup: {"goal":"Count the shapes each question asks for.","how":["Read the question: a shape, a colour, or both.","Type the total; ENTER goes to the next.","Tray 4 compares: how many more of one colour than another?"]},
   wordhunt: {"goal":"Reach the target, then light the tiles.","how":["Drag or tap through touching letters. Words are 4+ letters (3+ on Easy, 5+ on Hard and Expert); plurals count.","Letters are worth their number. Six letters pay ×1.5, seven or more ×2, and the gold tile doubles the word.","Reach the target and your time is banked. Keep going: dark tiles light when a word uses them."]},
@@ -167,7 +167,7 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     expert: {"goal":"Highest to Lowest: tap all 40 numbers in 55 s, largest first.","how":["Tap the highest number left.","Keep going until every number is gold.","In a lit row, every number not yet gold slides one place along the arrows when the dial runs out."]},
   },
   sprint: {
-    easy: {"goal":"Run 100 metres over five hurdles, fast.","how":["Tap left, right, left, right. A steady beat beats mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last metre to dip at the line."]},
+    easy: {"goal":"Clear five hurdles and race to 100 m.","how":["Tap left and right in a steady beat.","Swipe up when the arrow turns gold.","Swipe down in the last metre to dip."]},
   },
   chain: {
     easy: {"goal":"Link 24 charms in order.","how":["Follow the top row. Tap the charm below that matches both shape and colour.","Beat the ring. Each match starts the next countdown.","Found two? Press the first and lift on the next. Only the ends count."]},

@@ -665,7 +665,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "blowfirst") return generateBlowFirst(gameSeed(type, context), context.level ?? "normal");
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
-  // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.
+  // Hundred Metres (Dec 2026, sprintRev 3): the race from the room seed salted by type, at the asked level.
   if (type === "sprint") return generateSprintLive(gameSeed(type, context), context.level);
   // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
   if (type === "roundtrip") return (dealsAgreed("roundtrip") ? dealRoundTripAgreed : generateRoundTrip)(gameSeed(type, context), context.level ?? "normal");

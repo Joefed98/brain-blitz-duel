@@ -29,7 +29,7 @@
  *    SPRINT_STUMBLE_MS to find their feet; counted as a bad dip, not a stumble). The dip only counts through the
  *    race time. Like a step, a dip in the air or while finding their feet does nothing.
  */
-import { SPRINT_LEVELS, type SprintLevel } from "./sprintLevels";
+import { SPRINT_LEVELS, SPRINT_STRIDE_LEVELS, type SprintLevel } from "./sprintLevels";
 
 export const SPRINT_REV = 1;
 /**
@@ -39,6 +39,12 @@ export const SPRINT_REV = 1;
  *  - the unfinished credit counted on the distance run.
  */
 export const SPRINT_REV_AGREED = 2;
+export const SPRINT_STRIDE_REV = 3;
+export const SPRINT_SET_MS = 850;
+
+export function sprintStride(puzzle: Pick<SprintPuzzleData, "sprintRev">): boolean {
+  return (puzzle.sprintRev ?? 1) >= SPRINT_STRIDE_REV;
+}
 
 /** The agreed rules (sprintRev 2 on). */
 export function sprintAgreed(puzzle: Pick<SprintPuzzleData, "sprintRev">): boolean {
@@ -46,7 +52,10 @@ export function sprintAgreed(puzzle: Pick<SprintPuzzleData, "sprintRev">): boole
 }
 
 /** What the clean-run points are docked for: stumbles and mistimed dips (sprintRev 1: stumbles and mistimed jumps). */
-export function sprintSlips(puzzle: Pick<SprintPuzzleData, "sprintRev">, r: { stumbles: number; mistimed: number; badDips: number }): number {
+export function sprintSlips(
+  puzzle: Pick<SprintPuzzleData, "sprintRev">,
+  r: { stumbles: number; mistimed: number; badDips: number },
+): number {
   return r.stumbles + (sprintAgreed(puzzle) ? r.badDips : r.mistimed);
 }
 
@@ -92,7 +101,7 @@ export const SPRINT_LOG_MAX = 1_000;
 
 export interface SprintPuzzleData {
   type: "sprint";
-  /** 1: the first rules, born on the puzzle scoring standard. 2: the agreed gameplay (SPRINT_REV_AGREED). */
+  /** 1: first rules. 2: agreed gameplay. 3: faster Set, flick or plant, level and speed retune. */
   sprintRev?: number;
   timeLimitMs?: number;
   /** The round-clock ms of the starter's GO. */
@@ -120,12 +129,14 @@ export function sprintDealOf(puzzle: unknown): SprintPuzzleData | null {
 }
 
 export function sprintTimeLimitMs(puzzle: Pick<SprintPuzzleData, "timeLimitMs">): number {
-  return typeof puzzle.timeLimitMs === "number" && puzzle.timeLimitMs > 0 ? puzzle.timeLimitMs : SPRINT_TIME_MS;
+  return typeof puzzle.timeLimitMs === "number" && puzzle.timeLimitMs > 0
+    ? puzzle.timeLimitMs
+    : SPRINT_TIME_MS;
 }
 
 /** The level's row (for display text); the replay itself reads the stored copy. */
-export function sprintLevelRow(puzzle: Pick<SprintPuzzleData, "level">): SprintLevel {
-  return puzzle.level ? SPRINT_LEVELS[puzzle.level] : SPRINT_LEVELS.normal;
+export function sprintLevelRow(puzzle: Pick<SprintPuzzleData, "level" | "sprintRev">): SprintLevel {
+  return (sprintStride(puzzle) ? SPRINT_STRIDE_LEVELS : SPRINT_LEVELS)[puzzle.level ?? "normal"];
 }
 
 /* ================================ The log ================================ */
@@ -152,12 +163,18 @@ export interface SprintLogDiag {
 const ITEM = /^([LRJD])(\d{1,7})$/;
 
 /** Reads a log the way tapLog.ts reads one: repaired and every repair counted, never trusted. */
-export function decodeSprintLog(answer: string, latestMs: number): { inputs: SprintInput[]; diag: SprintLogDiag } {
+export function decodeSprintLog(
+  answer: string,
+  latestMs: number,
+): { inputs: SprintInput[]; diag: SprintLogDiag } {
   const diag: SprintLogDiag = { received: 0, clamped: 0, dropped: 0, first: null };
   const inputs: SprintInput[] = [];
   const text = String(answer ?? "");
   if (!text.startsWith("run1:")) return { inputs, diag };
-  const items = text.slice(5).split(",").filter((s) => s.length > 0);
+  const items = text
+    .slice(5)
+    .split(",")
+    .filter((s) => s.length > 0);
   diag.received = items.length;
   let last = 0;
   items.forEach((item, index) => {
@@ -197,18 +214,32 @@ export function decodeSprintLog(answer: string, latestMs: number): { inputs: Spr
 /** The speed a step of gap `g` ms aims at (mm/s). */
 export function sprintStepTarget(g: number): number {
   if (g <= SPRINT_MASH_MS) return 0;
-  if (g < SPRINT_BAND_LO) return Math.floor((SPRINT_VMAX * (g - SPRINT_MASH_MS)) / (SPRINT_BAND_LO - SPRINT_MASH_MS));
+  if (g < SPRINT_BAND_LO)
+    return Math.floor((SPRINT_VMAX * (g - SPRINT_MASH_MS)) / (SPRINT_BAND_LO - SPRINT_MASH_MS));
   if (g <= SPRINT_BAND_HI) return SPRINT_VMAX;
   return Math.floor((SPRINT_VMAX * SPRINT_BAND_HI) / g);
 }
 
-export type SprintStepOutcome = "step" | "stumble" | "down" | "jump" | "mistimed" | "dip" | "badDip" | "air" | "early" | "ignored";
+export type SprintStepOutcome =
+  | "step"
+  | "stumble"
+  | "down"
+  | "jump"
+  | "mistimed"
+  | "dip"
+  | "badDip"
+  | "air"
+  | "early"
+  | "ignored";
 
 /** What a dip `remainingMm` from the line takes off the race time (ms): 0 outside the zone. */
 export function sprintDipSaving(remainingMm: number): number {
   if (remainingMm > SPRINT_DIP_ZONE_MM || remainingMm < 0) return 0;
   if (remainingMm <= SPRINT_DIP_BEST_MM) return SPRINT_DIP_MAX_MS;
-  return Math.floor((SPRINT_DIP_MAX_MS * (SPRINT_DIP_ZONE_MM - remainingMm)) / (SPRINT_DIP_ZONE_MM - SPRINT_DIP_BEST_MM));
+  return Math.floor(
+    (SPRINT_DIP_MAX_MS * (SPRINT_DIP_ZONE_MM - remainingMm)) /
+      (SPRINT_DIP_ZONE_MM - SPRINT_DIP_BEST_MM),
+  );
 }
 
 export interface SprintFrame {
@@ -222,6 +253,8 @@ export interface SprintFrame {
   airUntil: number;
   /** The last stumble's round-clock ms (display). */
   stumbleAt: number;
+  /** Revision 3's next-foot indicator. Either is valid when this is null. */
+  nextFoot?: "L" | "R" | null;
 }
 
 export interface SprintReplay {
@@ -258,6 +291,9 @@ export interface SprintReplay {
   splits: (number | null)[];
   /** What each input did, in log order. */
   outcomes: SprintStepOutcome[];
+  /** Display only on revision 3. Hurdle index (-1 for a mistimed jump)
+   * and the exact ground position in mm at which it was judged. */
+  takeoffs?: [number, number][];
   /**
    * Display only (the reveal's picture; never read by the score): the race as stretches [fromMm, toMm, 1 in rhythm / 0
    * off the beat], in order, joined where the kind repeats. A stretch counts as in rhythm once the replay credits it
@@ -274,11 +310,16 @@ export interface SprintReplay {
  * Walks an input log against the race up to round-clock `upTo` (the phone's live picture; the server walks to the
  * round's end). Inputs must be in time order (decodeSprintLog's output, or the phone's own log).
  */
-export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintInput[], upTo = sprintTimeLimitMs(puzzle)): SprintReplay {
+export function replaySprint(
+  puzzle: SprintPuzzleData,
+  inputs: readonly SprintInput[],
+  upTo = sprintTimeLimitMs(puzzle),
+): SprintReplay {
   const limit = Math.min(upTo, sprintTimeLimitMs(puzzle));
   const agreed = sprintAgreed(puzzle);
   const hurdleState: (boolean | null)[] = puzzle.hurdles.map(() => null);
   const outcomes: SprintStepOutcome[] = inputs.map(() => "ignored");
+  const takeoffs: SprintReplay["takeoffs"] = sprintStride(puzzle) ? [] : undefined;
   const splits: (number | null)[] = Array.from({ length: 10 }, () => null);
   let pos100 = 0;
   let v = 0;
@@ -368,7 +409,11 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     }
     const pos = Math.floor(pos100 / 100);
     if (input.k === "J") {
-      const k = puzzle.hurdles.findIndex((h, j) => hurdleState[j] === null && pos >= h - puzzle.zoneFarMm && pos <= h - puzzle.zoneNearMm);
+      const k = puzzle.hurdles.findIndex(
+        (h, j) =>
+          hurdleState[j] === null && pos >= h - puzzle.zoneFarMm && pos <= h - puzzle.zoneNearMm,
+      );
+      takeoffs?.push([k, pos]);
       airUntil = t + SPRINT_AIR_MS;
       inRhythm = false;
       if (k >= 0) {
@@ -407,7 +452,13 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     if (lastSide === input.k) return stumble();
     const gap = lastStepT >= 0 ? t - lastStepT : -1;
     if (gap >= 0 && gap < SPRINT_MASH_MS) return stumble();
-    if (gap >= 0 && prevGap >= 0 && gap <= SPRINT_RHYTHM_MAX_MS && Math.abs(gap - prevGap) * 100 > puzzle.rhythmTolPct * prevGap) return stumble();
+    if (
+      gap >= 0 &&
+      prevGap >= 0 &&
+      gap <= SPRINT_RHYTHM_MAX_MS &&
+      Math.abs(gap - prevGap) * 100 > puzzle.rhythmTolPct * prevGap
+    )
+      return stumble();
     // A valid step. A fresh start (the first after GO, a landing or a stumble) has no gap to judge: it aims at
     // SPRINT_FRESH_TARGET, or holds the speed already there.
     const target = gap >= 0 ? sprintStepTarget(gap) : Math.max(v, SPRINT_FRESH_TARGET);
@@ -436,18 +487,24 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     next++;
   }
   for (let t = puzzle.goMs; t < limit && finishT === null; t += SPRINT_TICK_MS) {
-    while (next < inputs.length && inputs[next]!.t < t + SPRINT_TICK_MS && inputs[next]!.t <= limit) {
+    while (
+      next < inputs.length &&
+      inputs[next]!.t < t + SPRINT_TICK_MS &&
+      inputs[next]!.t <= limit
+    ) {
       applyInput(next, inputs[next]!.t);
       next++;
     }
     // Slowing with no step (never in the air).
     const sinceStep = t - Math.max(lastStepT, groundFrom, stumbleAt);
-    if (t >= airUntil && sinceStep > SPRINT_STALL_MS) v -= Math.ceil((v * SPRINT_STALL_DECAY) / 100);
+    if (t >= airUntil && sinceStep > SPRINT_STALL_MS)
+      v -= Math.ceil((v * SPRINT_STALL_DECAY) / 100);
     if (v > topSpeed) topSpeed = v;
     const before = pos100;
     pos100 += v;
     const moved = Math.min(pos100, goal) - Math.min(before, goal);
-    const coasting = t >= airUntil && t - Math.max(lastStepT, groundFrom, stumbleAt) > SPRINT_RHYTHM_MAX_MS;
+    const coasting =
+      t >= airUntil && t - Math.max(lastStepT, groundFrom, stumbleAt) > SPRINT_RHYTHM_MAX_MS;
     if (!coasting && moved > 0) {
       if (inRhythm) rhythm100 += moved;
       else if (accruing) pending100 += moved;
@@ -458,7 +515,8 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     // Splits and hurdles passed this tick.
     for (let s = 0; s < 10; s++) {
       const mark = (s + 1) * 10_000 * 100;
-      if (splits[s] === null && before < mark && pos100 >= mark && v > 0) splits[s] = t - puzzle.goMs + Math.ceil(((mark - before) * SPRINT_TICK_MS) / v);
+      if (splits[s] === null && before < mark && pos100 >= mark && v > 0)
+        splits[s] = t - puzzle.goMs + Math.ceil(((mark - before) * SPRINT_TICK_MS) / v);
     }
     for (let k = 0; k < puzzle.hurdles.length; k++) {
       const h = puzzle.hurdles[k]! * 100;
@@ -500,9 +558,19 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     topSpeed,
     splits,
     outcomes,
+    ...(takeoffs ? { takeoffs } : {}),
     trail: (dropPending(), mark(posMm(), 0), joinTrail(trail)),
     slipsMm,
-    end: { t: limit, pos: Math.min(SPRINT_DISTANCE_MM, Math.floor(pos100 / 100)), v, airUntil, stumbleAt },
+    end: {
+      t: limit,
+      pos: Math.min(SPRINT_DISTANCE_MM, Math.floor(pos100 / 100)),
+      v,
+      airUntil,
+      stumbleAt,
+      ...(sprintStride(puzzle)
+        ? { nextFoot: lastSide === "L" ? ("R" as const) : lastSide === "R" ? ("L" as const) : null }
+        : {}),
+    },
   };
 }
 
@@ -525,7 +593,10 @@ export type SprintLegKind = "rhythm" | "off" | "stumble" | "dip";
  * stumble, mistimed jump, bad dip or knocked hurdle "stumble", one with 5 m or more off the beat "off", else "rhythm";
  * null where the runner never reached its end.
  */
-export function sprintLegs(puzzle: Pick<SprintPuzzleData, "hurdles">, r: Pick<SprintReplay, "trail" | "slipsMm" | "hurdles" | "dip" | "splits">): (SprintLegKind | null)[] {
+export function sprintLegs(
+  puzzle: Pick<SprintPuzzleData, "hurdles">,
+  r: Pick<SprintReplay, "trail" | "slipsMm" | "hurdles" | "dip" | "splits">,
+): (SprintLegKind | null)[] {
   const knocks = puzzle.hurdles.filter((_, k) => r.hurdles[k] === false);
   const dipLeg = r.dip ? Math.min(9, Math.floor((SPRINT_DISTANCE_MM - r.dip.atMm) / 10_000)) : -1;
   return r.splits.map((split, i) => {
@@ -533,8 +604,12 @@ export function sprintLegs(puzzle: Pick<SprintPuzzleData, "hurdles">, r: Pick<Sp
     const lo = i * 10_000;
     const hi = lo + 10_000;
     if (i === dipLeg) return "dip";
-    if (r.slipsMm.some((m) => m >= lo && m < hi) || knocks.some((m) => m >= lo && m < hi)) return "stumble";
-    const off = r.trail.reduce((t, [a, b, good]) => t + (good ? 0 : Math.max(0, Math.min(b, hi) - Math.max(a, lo))), 0);
+    if (r.slipsMm.some((m) => m >= lo && m < hi) || knocks.some((m) => m >= lo && m < hi))
+      return "stumble";
+    const off = r.trail.reduce(
+      (t, [a, b, good]) => t + (good ? 0 : Math.max(0, Math.min(b, hi) - Math.max(a, lo))),
+      0,
+    );
     return off >= 5_000 ? "off" : "rhythm";
   });
 }
@@ -542,7 +617,8 @@ export function sprintLegs(puzzle: Pick<SprintPuzzleData, "hurdles">, r: Pick<Sp
 /** The structural rules a race keeps (the deal, the check and the reveal rely on them). */
 export function sprintDealProblems(puzzle: SprintPuzzleData): string[] {
   const out: string[] = [];
-  if (!(puzzle.goMs > 0 && puzzle.goMs < sprintTimeLimitMs(puzzle))) out.push("GO outside the clock");
+  if (!(puzzle.goMs > 0 && puzzle.goMs < sprintTimeLimitMs(puzzle)))
+    out.push("GO outside the clock");
   let last = 0;
   for (const h of puzzle.hurdles) {
     if (!(h > last + puzzle.zoneFarMm)) out.push(`hurdle at ${h} mm too close to the one before`);

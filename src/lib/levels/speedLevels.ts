@@ -300,9 +300,9 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     expert: "Expert: the rule changes every 10 cards and old rules come back, each change announced.",
   },
   sprint: {
-    easy: "Easy: 5 hurdles, a long take-off strip and a forgiving beat; full speed points at 12.0 s.",
-    hard: "Hard: 10 hurdles, a shorter take-off strip and a stricter beat; full speed points at 10.8 s.",
-    expert: "Expert: 10 unevenly spaced hurdles, the shortest strip and the strictest beat; full at 10.7 s.",
+    easy: "Easy has 5 hurdles and a long gold strip. Full speed points at 10.5 s.",
+    hard: "Hard has 10 hurdles, shorter strips and a tighter beat. Full speed points at 10.35 s.",
+    expert: "Expert has 10 uneven gaps and the shortest strips. Full speed points at 10.3 s.",
   },
   truecolours: {
     easy: "Easy gives you 3 seconds per card. The first card has a match.",
@@ -409,7 +409,7 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
   },
   // Hundred Metres: Easy runs five hurdles (Normal's goal says "the hurdles", so only the goal line changes).
   sprint: {
-    easy: { goal: "Run 100 metres over five hurdles, fast.", how: { "Tap the left and right halves of the screen": { action: "Tap left, right, left, right.", detail: "A steady beat beats mashing." } } },
+    easy: { goal: "Clear five hurdles and race to 100 m." },
   },
   reaction: {
     easy: { how: { "Wait for gold;": { detail: "it comes 5 times." }, "Only a full gold screen": { detail: "counts: the other colours are traps." } } },

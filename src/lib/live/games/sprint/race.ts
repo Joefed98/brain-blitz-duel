@@ -3,7 +3,7 @@
  * on every screen. Nobody can touch anybody, so it is the simplest real game to prove a shared field with.
  *
  * It is the same race, not a new one. Each runner is walked by the solo game's own rules (`replaySprint` in
- * src/lib/duel/sprint.ts, sprintRev 2), a step of its 10 ms grid at a time instead of the whole log at once, because the
+ * src/lib/duel/sprint.ts, sprintRev 2 and 3), a step of its 10 ms grid at a time instead of the whole log at once, because the
  * live race is asked for 60 pictures a second. The solo file isn't changed, and live-sprint-check proves the two walk every
  * log alike. So each runner's log is an ordinary Hundred Metres answer (`sprintAnswer`), and the app grades it as one.
  *
@@ -18,9 +18,9 @@ import {
 import { CROWD_SEATS, type CrowdGame, type CrowdSetup } from "../../crowd/game";
 
 export const SPRINT_LIVE = {
-  /** The race's own clock, as the solo round's: GO at 3 s, 25 s in all. */
+  /** The race's own clock. The deal supplies GO (3 s on revision 2, 850 ms on revision 3). */
   seconds: 25,
-  /** Somebody new may still take a lane this long after GO (trial). Their clock is everybody's. */
+  /** The live protocol admits lanes through the original 8 s mark, five seconds after revision 2's GO. No entrant gets a new clock. */
   enterAfterGoMs: 5_000,
   /** The settling delay. Nobody's race touches anybody else's, so it can be long: half a second forgives nearly any line. */
   delayTicks: 30,

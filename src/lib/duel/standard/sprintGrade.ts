@@ -11,10 +11,26 @@
  *  - sprintRev 2: the clean points are docked for stumbles and mistimed dips (sprintSlips), and the unfinished credit
  *    counts the distance run.
  */
-import { decodeSprintLog, replaySprint, sprintAgreed, sprintLegs, sprintSlips, sprintTimeLimitMs, type SprintPuzzleData, type SprintReplay } from "../sprint";
+import {
+  decodeSprintLog,
+  replaySprint,
+  sprintAgreed,
+  sprintStride,
+  sprintLegs,
+  sprintSlips,
+  sprintTimeLimitMs,
+  type SprintPuzzleData,
+  type SprintReplay,
+} from "../sprint";
 import { standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import { fullOnlyWhenEarned } from "../speedGameplay";
-import { SPRINT_SPEED_MAX, sprintBonusPoints, sprintSpeedPoints, sprintUnfinishedCredit } from "./sprintRules";
+import {
+  SPRINT_SPEED_MAX,
+  sprintBonusPoints,
+  sprintSpeedPoints,
+  strideSpeedPoints,
+  sprintUnfinishedCredit,
+} from "./sprintRules";
 
 export interface SprintGrade {
   finished: boolean;
@@ -30,17 +46,42 @@ export interface SprintGrade {
 }
 
 /** Grades an input log; `latestMs` is the last round-clock ms an input may carry (the round's end, or a receipt). */
-export function gradeSprintLog(puzzle: SprintPuzzleData, answer: string, latestMs = sprintTimeLimitMs(puzzle)): SprintGrade {
+export function gradeSprintLog(
+  puzzle: SprintPuzzleData,
+  answer: string,
+  latestMs = sprintTimeLimitMs(puzzle),
+): SprintGrade {
   const { inputs, diag } = decodeSprintLog(answer, latestMs);
   const replay = replaySprint(puzzle, inputs);
   const finished = replay.raceMs !== null;
-  const raw = finished ? sprintSpeedPoints(replay.raceMs!, puzzle.speedFullMs, puzzle.speedZeroMs) : 0;
+  const speedLine = sprintStride(puzzle) ? strideSpeedPoints : sprintSpeedPoints;
+  const raw = finished ? speedLine(replay.raceMs!, puzzle.speedFullMs, puzzle.speedZeroMs) : 0;
   // sprintRev 2: all of the speed only for a time that earned it (never rounded up to 200).
   const speed = sprintAgreed(puzzle) ? fullOnlyWhenEarned(raw, SPRINT_SPEED_MAX) : raw;
-  const bonus = finished ? sprintBonusPoints(replay.cleared, puzzle.hurdles.length, sprintSlips(puzzle, replay)) : 0;
-  const credit = finished ? 0 : sprintUnfinishedCredit(sprintAgreed(puzzle) ? replay.distanceMm : replay.rhythmMm);
-  const s: StandardScore = finished ? standardFinish({ speed, bonus, measure: "clean" }) : standardUnfinished(credit);
-  return { finished, score: s.score, parts: s.parts, speed, bonus, credit, replay, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped, first: diag.first } };
+  const bonus = finished
+    ? sprintBonusPoints(replay.cleared, puzzle.hurdles.length, sprintSlips(puzzle, replay))
+    : 0;
+  const credit = finished
+    ? 0
+    : sprintUnfinishedCredit(sprintAgreed(puzzle) ? replay.distanceMm : replay.rhythmMm);
+  const s: StandardScore = finished
+    ? standardFinish({ speed, bonus, measure: "clean" })
+    : standardUnfinished(credit);
+  return {
+    finished,
+    score: s.score,
+    parts: s.parts,
+    speed,
+    bonus,
+    credit,
+    replay,
+    inputs: {
+      received: diag.received,
+      clamped: diag.clamped,
+      dropped: diag.dropped,
+      first: diag.first,
+    },
+  };
 }
 
 /** The facts the breakdown stores (the reveal, the summaries and the checks read them). */
@@ -67,6 +108,7 @@ export function sprintFacts(puzzle: SprintPuzzleData, g: SprintGrade): Record<st
     // Display only (the reveal's picture and 10 m bars; no stamp): the rhythm trail, where each slip came, each 10 m's run.
     trail: r.trail,
     slipsMm: r.slipsMm,
+    ...(r.takeoffs ? { takeoffs: r.takeoffs } : {}),
     legs: sprintLegs(puzzle, r),
     inputs: g.inputs,
   };
