@@ -19,6 +19,7 @@ import {
   fk8Settings,
   FREEKICK_REV_9,
   FREEKICK_REV_10,
+  FREEKICK_REV_11,
   FK8_OUT_GOAL,
   FK8_OUT_MISTIMED,
   FK8_OUT_SAVED,
@@ -43,6 +44,9 @@ import {
   type Fk8State,
 } from "./freekickV8";
 import { FK8_W, fk8Camera, fk8Depth, fk8Px, fk8PxPerMetre, fk8RingShare, fk8View } from "./freekickV8.view";
+import { drawFk11Aim, drawFk11Hits } from "./freekickV11.renderer";
+import { fk11Zoom } from "./freekickV11.view";
+import { reducedMotion } from "./art.renderer";
 import { fk10Hero, fk10KeeperJoints, fk10Trace, type Fk10Joint, type Fk10Joints } from "./freekickV10.pose";
 import { fk8End } from "./freekickV8.end";
 import { drawFreekick10Flat } from "./freekick10Flat.renderer";
@@ -830,13 +834,27 @@ function drawFreekickV8Looked(ctx: CanvasRenderingContext2D, s: Fk8State, size: 
   let world = !fk8Layer.overlay;
   if (world && s.freekickRev >= FREEKICK_REV_10) {
     // The signed stadium in pictures of its own 3D people; until they have arrived, the code's own figures below.
+    // freekickRev 11: the push toward the goal as it flies, the lamps held where they are (none for reduced motion).
+    const push = s.freekickRev >= FREEKICK_REV_11 && !reducedMotion() ? fk11Zoom(s) : null;
+    ctx.save();
+    if (push) {
+      ctx.translate(push.x * (1 - push.k) + push.dx, push.y * (1 - push.k) + push.dy);
+      ctx.scale(push.k, push.k);
+    }
     const painted = drawFreekick10Flat(ctx, s, {
       pose: fk8Pose(s), men: fk8WallMen(k), end: fk8End(nowMs), nowMs, lampY: fk10LampY(fk8View.h),
       ground: (g, x0, z0, x1, z1, fill) => groundQuad(g, cam, x0, z0, x1, z1, fill),
       line: (g, pts, width) => groundLine(g, cam, pts, width),
       pennants: () => drawPennants10(ctx, cam, k.wind, s.tick),
-      lamps: (dim) => drawLamps10(ctx, s, dim),
+      lamps: (dim) => {
+        if (push) {
+          ctx.scale(1 / push.k, 1 / push.k);
+          ctx.translate(-push.x * (1 - push.k) - push.dx, -push.y * (1 - push.k) - push.dy);
+        }
+        drawLamps10(ctx, s, dim);
+      },
     });
+    ctx.restore();
     if (painted) world = false;
   }
   if (world) drawStadium(ctx, cam, s.seed + Math.min(s.k, 9));
@@ -908,7 +926,11 @@ function drawFreekickV8Looked(ctx: CanvasRenderingContext2D, s: Fk8State, size: 
     if (world && !farBall) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
     if (world && s.phase !== FK8_OVER) drawJoints(ctx, cam, fk10Hero(s), { shirt: FK8_ART.runner, shorts: FK8_ART.runner, sock: FK8_ART.runnerLight, skin: FK8_ART.skin, number: "10", back: true });
     // The finger on the ball: a ring round it, on the tick it lands.
-    if (s.phase === FK8_AIM && fk10Touch.on) {
+    if (s.freekickRev >= FREEKICK_REV_11) {
+      drawFk11Hits(ctx, cam, s);
+      drawFk11Aim(ctx, cam, s);
+    }
+    else if (s.phase === FK8_AIM && fk10Touch.on) {
       const c = P(cam, pose.ball.x, pose.ball.y, pose.ball.z);
       ctx.strokeStyle = "rgba(255,255,255,0.9)";
       ctx.lineWidth = 2;

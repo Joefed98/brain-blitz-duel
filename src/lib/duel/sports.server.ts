@@ -21,9 +21,10 @@ import { dealPinned, setDealPin } from "./dealEra";
 import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
-import { FREEKICK_REV_8, FREEKICK_REV_9, FREEKICK_REV_10 } from "@/lib/arcade/freekickV8";
+import { FREEKICK_REV_8, FREEKICK_REV_9, FREEKICK_REV_10, FREEKICK_REV_11 } from "@/lib/arcade/freekickV8";
 import { freekickDealSeed as freekickDealSeedV9 } from "./freekickDealV9.server";
 import { freekick10DealSeed } from "./freekickDealV10.server";
+import { freekick11DealSeed } from "./freekickDealV11.server";
 import { HOMERUN_REV_6, HOMERUN_REV_7, HOMERUN_REV_8, HOMERUN_REV_9, HOMERUN_REV_10, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { homerunDealSeedV7 } from "./homerunDealV7.server";
@@ -90,7 +91,7 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   return { type: "homerun", seed: homerunDealSeedV5(arcadeSeed(), l), homerunRev: HOMERUN_REV_DEALT, ...(l !== "normal" ? { level: l } : {}) };
 }
 
-/** Top Bins deals freekickRev 10 (23 Dec 2026, natural controls) at every level; before that freekickRev 9 (22 Dec 2026, the agreed gameplay), freekickRev 8 (comebacks build 2, 18 Dec 2026), and freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
+/** Top Bins deals freekickRev 11 (30 Dec 2026, sports feel: draw the shot) at every level; before that freekickRev 10 (23 Dec 2026, natural controls); before that freekickRev 9 (22 Dec 2026, the agreed gameplay), freekickRev 8 (comebacks build 2, 18 Dec 2026), and freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
 export function generateFreekick(level?: string | null): FreekickPuzzleData {
   if (dealPinned("sportsPreOverhaul")) return { type: "freekick", seed: freekickDealSeedV4(arcadeSeed()), freekickRev: 4 };
   const l = fkLevelOf(level);
@@ -98,6 +99,8 @@ export function generateFreekick(level?: string | null): FreekickPuzzleData {
   // Checks written for rev 6 / 7 pin freekickPreV8. The agreed gameplay (22 Dec 2026) deals freekickRev 9 the same way
   // (scripts/sports-gameplay-deal.ts); checks written for rev 8 pin sportsPreGameplay.
   // Natural controls (23 Dec 2026) deal freekickRev 10 from its own proved deal; checks written for rev 9 pin sportsPreControls.
+  // Sports feel (30 Dec 2026) deals freekickRev 11 from its own proved deal; checks written for rev 10 pin sportsPreFeel.
+  if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay") && !dealPinned("sportsPreControls") && !dealPinned("sportsPreFeel")) return { type: "freekick", seed: freekick11DealSeed(l, arcadeSeed()), freekickRev: FREEKICK_REV_11, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay") && !dealPinned("sportsPreControls")) return { type: "freekick", seed: freekick10DealSeed(l, arcadeSeed()), freekickRev: FREEKICK_REV_10, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8") && !dealPinned("sportsPreGameplay")) return { type: "freekick", seed: freekickDealSeedV9(l, arcadeSeed()), freekickRev: FREEKICK_REV_9, ...(l !== "normal" ? { level: l } : {}) };
   if (!dealPinned("freekickPreV8")) return { type: "freekick", seed: freekickDealSeedV8(arcadeSeed(), l), freekickRev: FREEKICK_REV_8, ...(l !== "normal" ? { level: l } : {}) };

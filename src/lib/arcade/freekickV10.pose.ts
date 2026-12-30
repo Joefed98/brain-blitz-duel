@@ -3,7 +3,7 @@
  * and the keeper, whose body is the sim's own line from gloves to boots (fk10Keeper), so the dive on the screen is the one
  * that saves. One set of joints for the 2D renderer and the 3D view, in metres; no three.js import.
  */
-import { FK8_FLIGHT, FK8_KICKS, FK8_OUT_GOAL, FK8_OVER, FK8_SETTLE, FK8_SETUP, fk8KeeperStart, fk8KickOf, fk8Settings, fk8StrikePoint, fk10Kick, fk10Tick, type Fk8State } from "./freekickV8";
+import { FREEKICK_REV_11, fk11Kick, FK8_FLIGHT, FK8_KICKS, FK8_OUT_GOAL, FK8_OVER, FK8_SETTLE, FK8_SETUP, fk8KeeperStart, fk8KickOf, fk8Settings, fk8StrikePoint, fk10Kick, fk10Tick, type Fk8State } from "./freekickV8";
 import { FK10_CHEST, FK10_MISTIMED, FK10_KEEPER_Z, fk10Keeper, type Fk10Fly } from "./freekickV10";
 
 export type Fk10Joint = "pelvis" | "chest" | "hipL" | "hipR" | "kneeL" | "kneeR" | "footL" | "footR" | "shL" | "shR" | "elL" | "elR" | "haL" | "haR" | "head";
@@ -184,11 +184,12 @@ export function fk10Trace(s: Readonly<Fk8State>): readonly { x: number; y: numbe
     const k = fk8KickOf(s as Fk8State);
     const p = fk8StrikePoint(s as Fk8State);
     // The same strike again: the ball leaves as it left.
-    let f: Fk10Fly = { ...fk10Kick(k, s.level, p.x, p.z, { a: 0, b: 4000, c: 0, d: 0 }, s.fly.k0).fly, vx: s.strike.vx, vy: s.strike.vy, vz: s.strike.vz, spin: s.strike.spin, tx: s.fly.tx, ty: s.fly.ty, t: 0 };
+    const left = s.freekickRev >= FREEKICK_REV_11 ? fk11Kick(k, s.level, p.x, p.z, { a: 0, b: 100, c: 0, d: 500 }, s.fly.k0) : fk10Kick(k, s.level, p.x, p.z, { a: 0, b: 4000, c: 0, d: 0 }, s.fly.k0);
+    let f: Fk10Fly = { ...left.fly, vx: s.strike.vx, vy: s.strike.vy, vz: s.strike.vz, spin: s.strike.spin, tx: s.fly.tx, ty: s.fly.ty, t: 0 };
     path = [{ x: p.x, y: 110, z: p.z }];
     // (Struck off the stride it is decided at once and slides on.)
     while (path.length < (s.fly.out === FK10_MISTIMED ? 46 : 200) && !f.out) {
-      f = fk10Tick(f, k, s.level);
+      f = fk10Tick(f, k, s.level, s.freekickRev);
       path.push({ x: f.x / 256, y: f.y / 256, z: f.z / 256 });
     }
     if (traces.size > 40) traces.clear();
