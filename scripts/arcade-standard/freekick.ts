@@ -33,7 +33,8 @@ import { storedScoreFk8 } from "../freekick-v8-deal";
 import type { StdEntry, StdRun } from "./entry";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import { proof as drawn } from "../sports-gameplay/freekick";
-import { proof } from "../sports-controls/freekick";
+import { proof as flicked } from "../sports-controls/freekick";
+import { proof } from "../sports-feel/freekick";
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const normal = FREEKICK_DEAL_V8.normal;
@@ -86,4 +87,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(drawn, before));
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(flicked, gameplayEntry(drawn, before)));

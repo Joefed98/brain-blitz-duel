@@ -535,6 +535,11 @@ export const DEAL_PINS = {
   stormPreThree: { texts: false },
   /** arcade.server.ts: The Reactor reactorRev 2 (Peak Demand alone paid the gold stripe), before reactorRev 3's bet and calm start (26 Dec 2026). */
   reactorPreBet: { texts: false },
+  /**
+   * "Sports feel" (30 Dec 2026, Joe's phone notes): Flightpath bullRev 11, Top Bins freekickRev 10, Curl Champ curlRev 8 and
+   * Ringer alleyRollRev 4, before bullRev 12, freekickRev 11, curlRev 9 and alleyRollRev 5. Checks written for those stamps pin it.
+   */
+  sportsPreFeel: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

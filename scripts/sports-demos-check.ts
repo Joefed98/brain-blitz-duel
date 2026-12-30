@@ -14,7 +14,7 @@
 import { readFileSync } from "node:fs";
 
 import { POOL_REV } from "../src/lib/arcade/pool";
-import { CURLING_REV } from "../src/lib/arcade/curling";
+import { CURLING_REV_V9 } from "../src/lib/arcade/curling";
 import { RACING_REV_6, RACING_REV_DEALT } from "../src/lib/arcade/racing";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { DEMO_LENGTH_TICKS, DEMO_MAX_CHARS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/introDemo";
@@ -45,7 +45,7 @@ const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
 const live = LIVE_BANDS as Record<string, { rev?: number } | undefined>;
 const RULES: [string, string, string, number][] = [
   ["pool", "poolRev", "POOL_REV", POOL_REV],
-  ["curling", "curlRev", "CURLING_REV", CURLING_REV],
+  ["curling", "curlRev", "CURLING_REV_V9", CURLING_REV_V9],
   ["racing", "racingRev", "RACING_REV_DEALT", RACING_REV_DEALT],
 ];
 for (const [type, field, name, rev] of RULES) {

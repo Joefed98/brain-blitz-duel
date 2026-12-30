@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import "../src/lib/duel/wordfallDict.server";
 import { ALLEYROLL_REV_RINGER, AR2_POCKET_R, AR_BALL_R, alleyRollGameFor } from "../src/lib/arcade/alleyroll";
 import {
-  ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM, AR4_LEVELS, AR3_CALLED_POINTS, AR3_CUP_POINTS, AR3_F_BANK, AR3_F_CALLED, AR3_F_DEAD, AR3_LEVELS, AR3_LEVEL_NAMES, AR3_REVERSE_WARN,
+  ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_FEEL, ALLEYROLL_REV_SUM, AR4_LEVELS, AR3_CALLED_POINTS, AR3_CUP_POINTS, AR3_F_BANK, AR3_F_CALLED, AR3_F_DEAD, AR3_LEVELS, AR3_LEVEL_NAMES, AR3_REVERSE_WARN,
   ar3Layout, ar3RingDir, arInitV3, ringer3Game, type Ar3Level,
 } from "../src/lib/arcade/ringer3";
 import { ringer3SwipeInput, ringer3SwipeSpin } from "../src/lib/arcade/alleyrollSwipe";
@@ -59,7 +59,7 @@ function ok(cond: boolean, label: string): void {
   const before = generateAlleyRoll("hard");
   pinAlleyRollPreComeback(false);
   ok(before.alleyRollRev === ALLEYROLL_REV_RINGER && before.level === undefined, "rooms: before the comeback's pin, rev 2 exactly as before (no level)");
-  ok(LIVE_BANDS.alleyroll.rev === ALLEYROLL_REV_SUM && LIVE_BANDS.alleyroll.std?.rev === ALLEYROLL_REV_SUM, "LIVE_BANDS carries the stamp and spec rooms deal since 22 Dec 2026 (rev 4; sports-gameplay-check)");
+  ok(LIVE_BANDS.alleyroll.rev === ALLEYROLL_REV_FEEL && LIVE_BANDS.alleyroll.std?.rev === ALLEYROLL_REV_FEEL, "LIVE_BANDS carries the stamp and spec rooms deal since 30 Dec 2026 (rev 5; sports-feel-check)");
   ok(Object.values(RINGER_V3_DEAL).every((seeds) => seeds.length === 260), "the proved deal keeps all 260 candidates at every level");
 }
 

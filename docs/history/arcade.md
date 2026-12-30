@@ -1905,3 +1905,18 @@ rounds replay as they were. All stay practice only. Swallow the Sun and One Bolt
 - **Hit Me** `hitRev` 2: moves queue while a card lands, a full table and a ship at the line wait a moment. The next card stands apart.
 - **Flail** `flailRev` 2: the fire holds 8 ticks, a brush that ends is saved, the ball bites from 4 px a tick. Charcoal lava, pale rims.
 - Checks: `<game>-polish-check` for each. Details in each game's page in `docs/arcade-standard/`.
+
+## Sports feel (30 Dec 2026): `bullRev` 12, `freekickRev` 11, `curlRev` 9, `alleyRollRev` 5
+
+Joe played four Sports games on his phone and they did not feel right in the hand. Each got a new stamp; the pin `sportsPreFeel`
+deals the ones before (11, 10, 8, 4). Scoring is unchanged in Flightpath, Curl Champ and Ringer. Proof: `scripts/sports-feel-check.ts`;
+older runs: `scripts/sports-feel-legacy-check.ts` over `scripts/fixtures/sports-feel-legacy.json.gz`.
+
+- **Flightpath:** the old sight left the wind, the drop and the target's slide for the player to add, so it never pointed at the hit.
+  The dot is now the hit itself, and the ring round it is the hold: it closes as the hand settles and opens again if held too long.
+- **Top Bins:** the flick is gone. You draw the shot from the ball, the line shown is the sim's own flight, and lifting shoots.
+  Slingshot, aim-and-time and the old flick were measured against it with simulated hands (`scripts/sports-feel/freekick-hands.ts`).
+- **Curl Champ:** place a ghost stone, push to a marked weight, sweep the frost. The clock runs only while aiming, and the camera
+  eases where it used to cut. One line at the top always says what to do.
+- **Ringer:** a still view to aim in that leans in to the board as the ball rolls. The gold cup is ringed, with a dashed ring where
+  it will be (not on Expert), and the last ball's reach is marked.
