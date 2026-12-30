@@ -1,0 +1,57 @@
+import { type Env, type P, type Scene, along, bolt, clamp, curve, disc, lerp, light, line, pulse, rnd, ring, seg, smooth, sparks, text, thumb, within } from "../kit";
+import { rcBand, rcTune } from "../../../../../../../src/lib/arcade/reactor";
+import { reactor2Layout } from "../../../../../../../src/lib/arcade/reactor2.renderer";
+type C = CanvasRenderingContext2D; const L = reactor2Layout(390, 776, 4), HEAT = 0, POWER = 1, PRES = 2, COL = ["#FF3E5A", "#FAC868", "#22E3F2"], RGB = ["255,62,90", "250,200,104", "34,227,242"];
+/** The plant at this moment. Gauges are given as a share of their safe range (0 its foot, 1 its top), the wheel's as a share of its own; `peak` is how far off Peak Demand is, in seconds (minus: it is on). */
+function plant(e: Env, o: { v: [number, number, number]; peak?: number; out: number; held?: number; wheel?: number; turn?: number; dir?: number[] }) {
+  const s = e.s, K = rcTune(s.rev) as any; s.demand = 5500; const at = (gi: number, f: number) => { const [lo, hi] = rcBand(s, gi); return Math.max(300, Math.min(9900, Math.round(lerp(lo, hi, f)))); };
+  Object.assign(s, { v: [at(0, o.v[0]), at(1, o.v[1]), at(2, o.v[2]), at(3, o.wheel ?? 0.5), 1e4, 1e4], tick: o.peak === undefined ? K.peaks[1] - 700 + Math.round(e.t * 60) : K.peaks[1] - Math.round(o.peak * 60), out: Math.round(o.out * 96), held: o.held ?? 0, dir: o.dir ?? [0, 0, 0], alarm: -1, cut: 0, ended: 0, flash: 0, flashTick: 0, outcome: [1, 1, 0, 0, 0], steamAt: 1, deal: { ...s.deal, strain: [0, 0, 0] } }); e.base(s); return e.w;
+}
+const mid = (gi: number) => L.cols[gi]!.x + L.cols[gi]!.w / 2, half = (() => ((L.foot - L.top) * 0.27) / 2)(), M = (L.top + L.foot) / 2;
+/** A gauge's height on the screen for a share of its range, near enough either side of it. */
+const yOf = (f: number) => (f > 1 ? M - 33 - (f - 1) * 62 : f < 0 ? M + 33 - f * 62 : lerp(M + 33, M - 33, f)); void half;
+const plug = (g: C, x: number, y: number) => { disc(g, x, y, 13, "#0A121B"); disc(g, x, y, 13, "#8FA6B6", { ring: true, w: 3 } as any); disc(g, x, y, 7, "#DFF6FF", { glow: 12 }); };
+/** A pipe slung between two gauges, with what is in it running. */
+function pour(g: C, a: P, b: P, from: number, to: number, open: number, flow: number, t: number, al: number) {
+  if (al <= 0) return; const top = Math.min(a[1], b[1]) - 74, pts = curve([a, [a[0] + (b[0] - a[0]) * 0.06, top + 22], [(a[0] + b[0]) / 2, top], [b[0] - (b[0] - a[0]) * 0.06, top + 22], b], 14, false); const run = Array.from({ length: 30 }, (_, i) => { const p = along(pts, (i / 29) * Math.max(0.03, open)); return [p.x, p.y] as P; });
+  within(g, () => { g.globalAlpha = al; line(g, run, "rgba(0,0,0,.6)", 27); line(g, run, "#93AABA", 23); line(g, run, "#34475A", 19); line(g, run, "#0A131D", 15); if (flow > 0) { const k = Math.max(2, Math.round(pts.length * flow)); line(g, pts.slice(0, k), COL[from]!, 11, { glow: 22 }); line(g, pts.slice(0, k), "#fff", 4, { a: 0.8 }); for (let i = 0; i < 9; i++) { const u = (t * 1.5 + i / 9) % 1; if (u < flow) { const p = along(pts, u); disc(g, p.x, p.y, 3.4, "#fff", { glow: 8 }); } } } plug(g, a[0], a[1]); if (open >= 1) plug(g, b[0], b[1]); });
+}
+
+// ------------------------------------------------------------------------- A: pour one into the other
+const P1 = 1.25, P2 = 3.0; const A = {
+  from: 12, msLeft: 32000, secs: 5, at: [0.35, 0.98, 1.6, 2.4, 3.3, 4.55], score: (t: number) => Math.round(88 + (t < 1.7 ? 0 : (t - 1.7) * 2) + Math.max(0, t - 3.9) * 14),
+  draw: (e: Env) => {
+    const t = e.t, k = smooth(seg(t, P1 + 0.1, P1 + 0.85)), q = smooth(seg(t, P2 + 0.1, P2 + 0.7)), w1 = 0.03 * Math.sin(t * 6); const h = lerp(1.5 + t * 0.08, 0.62, k), pr = lerp(lerp(-0.5 - t * 0.05, 0.86, k), 0.42, q), pw = lerp(0.4 - 0.06 * t + w1, 0.9, q) + (t > 3.7 ? 0.03 * Math.sin(t * 5) : 0);
+    const g = plant(e, { v: [h, pw, pr], peak: 3.75 - t, out: 46 + (t < 1.7 ? 0 : (t - 1.7) * 1) + Math.max(0, t - 3.9) * 5 });
+    const a1: P = [mid(HEAT), yOf(h)], b1: P = [mid(PRES), yOf(pr)], dr = seg(t, 0.62, P1 - 0.08); if (t > 0.5 && t < 2.35) pour(g, a1, b1, HEAT, PRES, t < P1 ? dr * 0.98 : 1, seg(t, P1, P1 + 0.22), t, seg(t, 0.55, 0.62) * (1 - seg(t, 2.1, 2.35)));
+    const a2: P = [mid(PRES), yOf(pr)], b2: P = [mid(POWER), yOf(pw)], d2 = seg(t, P2 - 0.4, P2 - 0.05); if (t > P2 - 0.5 && t < 4.1) pour(g, a2, b2, PRES, POWER, t < P2 ? d2 * 0.98 : 1, seg(t, P2, P2 + 0.2), t, seg(t, P2 - 0.48, P2 - 0.4) * (1 - seg(t, 3.9, 4.1)));
+    const fin = (a: P, b: P, k: number, on: number) => { const top = Math.min(a[1], b[1]) - 74, p = along(curve([a, [a[0] + (b[0] - a[0]) * 0.06, top + 22], [(a[0] + b[0]) / 2, top], [b[0] - (b[0] - a[0]) * 0.06, top + 22], b], 14, false), k); thumb(e.o, p.x, p.y + 62, 1, { a: on }); }; if (t > 0.45 && t < P1 + 0.15) fin(a1, b1, dr, 1 - seg(t, P1, P1 + 0.15)); if (t > P2 - 0.55 && t < P2 + 0.15) fin(a2, b2, d2, 1 - seg(t, P2, P2 + 0.15));
+    for (const [gi, on, y] of [[PRES, P1 + 0.24, yOf(pr)], [POWER, P2 + 0.22, yOf(pw)]] as const) if (t > on && t < on + 0.7) { light(g, mid(gi), y, 50, RGB[gi]!, 0.8 * (1 - seg(t, on, on + 0.7))); sparks(g, mid(gi), y, t - on, { n: 14, speed: 130, life: 0.6, size: 3, dir: -1.57, spread: 2, colours: ["#fff", COL[gi]!], g: 260, seed: gi } as any); }
+  },
+};
+
+// ------------------------------------------------------------------------- B: wind up the wheel
+const T = L.turb!, G1 = 0.6, G2 = 3.05, SEG = 20; const B = {
+  from: 12, msLeft: 30000, secs: 4.7, at: [0.35, 1.15, 2.1, 2.92, 3.24, 4.1], score: (t: number) => Math.round(92 + Math.min(G1, t) * 2 + (t > G2 + 0.1 ? Math.min(1, (t - G2 - 0.1) / 1.1) * 26 : 0)),
+  draw: (e: Env) => {
+    const t = e.t, k = smooth(seg(t, G1, G2 - 0.1)), off = seg(t, G2 + 0.05, G2 + 1.2), full = k * (1 - off); const heat = 0.45 + 0.5 * k - 0.35 * seg(t, G2, G2 + 0.9);
+    const g = plant(e, { v: [heat, lerp(0.92, 0.2, k) + 0.72 * smooth(seg(t, G2, G2 + 0.35)), 0.5 + 0.1 * Math.sin(t * 3)], peak: G2 - t, wheel: 0.5, out: 48 + 13 * off }); const turn = (t - G1) * 0; void turn;
+    if (full > 0.01) { const R = T.r + 11; light(g, T.x, T.y, R + 26, "255,196,80", 0.75 * full); within(g, () => { for (let i = 0; i < SEG; i++) { const a0 = -Math.PI / 2 + (i / SEG) * 6.283 + 0.04, a1 = a0 + 6.283 / SEG - 0.08, on = i < full * SEG; g.beginPath(); g.arc(T.x, T.y, R, a0, a1); g.lineWidth = 7; g.strokeStyle = on ? "#FFD169" : "rgba(120,150,170,.35)"; if (on) { g.shadowColor = "#FFB52E"; g.shadowBlur = 14; } g.stroke(); if (on) { g.shadowBlur = 0; g.lineWidth = 2; g.strokeStyle = "#FFF6DC"; g.stroke(); } } }); for (let i = 0; i < 5 * full; i++) { const a = rnd(i * 3 + Math.floor(t * 14)) * 6.28, r0 = T.r * 0.3; bolt(g, [T.x + Math.cos(a) * r0, T.y + Math.sin(a) * r0], [T.x + Math.cos(a) * R, T.y + Math.sin(a) * R], t, { colour: "#FFC14A", core: "#FFF7E0", w: 1.6, amp: 5, n: 5, seed: i } as any); } }
+    if (t > G1 - 0.15 && t < G2 + 0.15) { const a = -1.2 + Math.max(0, t - G1) * 8.4, tr: P[] = []; for (let i = 10; i >= 0; i--) { const b = a - Math.min(i * 0.14, Math.max(0, t - G1) * 8.4); tr.push([T.x + Math.cos(b) * T.r * 0.78, T.y + 52 + Math.sin(b) * T.r * 0.78]); } line(e.o, tr, "rgba(255,240,200,.55)", 7); const p = tr.at(-1)!; thumb(e.o, p[0], p[1], 1, { a: t > G2 ? 1 - seg(t, G2, G2 + 0.15) : 1 }); }
+    if (t > G2) { const q = t - G2, C0 = L.core; ring(g, T.x, T.y, q, { r: 120, colour: "#FFE6A6", w: 6 }); const a: P = [T.x + T.r + 8, T.y + 2], b: P = [C0.x - C0.r * 0.8, C0.y + 2]; if (off < 1) for (let i = 0; i < 5; i++) bolt(g, [a[0], a[1] + (i - 2) * 5], [b[0], b[1] + (i - 2) * 9], t, { colour: "#FFB52E", core: "#fff", w: i === 2 ? 7 : 2.6, amp: 9, n: 7, seed: i * 7 } as any); if (off < 1) light(g, C0.x, C0.y, 120, "255,220,130", 0.85 * (1 - off)); ring(g, C0.x, C0.y, q - 0.12, { r: 150, colour: "#FFF0C4", w: 5 }); sparks(g, C0.x, C0.y, q - 0.1, { n: 34, speed: 260, life: 0.9, size: 3.2, colours: ["#fff", "#FFD169", "#FFB52E"], seed: 4, g: 200 } as any); }
+  },
+};
+
+// ------------------------------------------------------------------------- C: hold the breaker in
+const H0 = 0.85, H1 = 2.75, PX = L.core.x - 64.5 + 1; const Cc = {
+  from: 12, msLeft: 24000, secs: 4, at: [0.4, 1.0, 1.65, 2.5, 2.95, 3.6], score: (t: number) => Math.round(110 + t * 1.4 + (t > H0 ? Math.min(H1, t) - H0 : 0) * 9),
+  draw: (e: Env) => {
+    const t = e.t, on = t > H0 && t < H1, k = seg(t, H0, H1), back = smooth(seg(t, H1, H1 + 0.4)), over = t < H0 ? 0 : on ? 0.25 + k * 2.0 : 2.25 * (1 - back); const sh = on ? k * 2.4 : 0;
+    const g = plant(e, { v: [t < H1 ? 0.5 + 0.42 * k : 0.92 - 0.3 * back, t < H0 ? lerp(0.86, 0.995, seg(t, 0.2, H0)) : t < H1 ? 0.999 : lerp(0.999, 0.9, back), 0.55 + 0.12 * k], held: on ? 1 : t >= H1 && t < 3.5 ? 0 : t > 0.2 && t < H0 ? 1 : 0, out: 58 + t + (t > H0 ? Math.min(H1, t) - H0 : 0) * 4 }); const x = mid(POWER) + sh * Math.sin(t * 90), y0 = yOf(1), y1 = y0 - over * 52, w = 34;
+    if (over > 0.02) { within(g, () => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, "#FFB43A"); gr.addColorStop(0.55, "#FF7A2E"); gr.addColorStop(1, "#FF3B3B"); for (let y = y0 + 3; y > y1; y -= 7) { g.fillStyle = gr; g.shadowColor = "#FF7A2E"; g.shadowBlur = 16; g.fillRect(x - w / 2, y - 5, w, 5); } }); light(g, x, (y0 + y1) / 2, 60 + over * 26, "255,120,50", 0.7); line(g, [[x - w / 2 - 5, y1], [x + w / 2 + 5, y1]], "#fff", 5, { glow: 20 }); for (let i = 0; i < 2 + k * 5; i++) { const s = i % 2 ? 1 : -1, y = lerp(y0, y1, rnd(i + Math.floor(t * 16))); bolt(g, [x + (s * w) / 2, y], [x + s * (w / 2 + 14 + 16 * rnd(i * 5)), y - 18 + 34 * rnd(i * 9)], t, { colour: "#FF8A3A", core: "#FFF2D8", w: 1.8, amp: 5, n: 5, seed: i } as any); } }
+    if (k > 0.35 && over > 0.1) within(g, () => { g.globalAlpha = Math.min(1, (k - 0.35) * 3) * (t > H1 ? 1 - back : 1); for (let i = 0; i < 7; i++) { const s = i % 2 ? 1 : -1, y = lerp(y0 + 20, L.top + 14, i / 7), pts: P[] = [[x + (s * w) / 2, y]]; const n = Math.round(1 + (k - 0.35) * 6); for (let j = 1; j <= n; j++) pts.push([x + s * (w / 2 - j * 5), y + (rnd(i * 7 + j) - 0.5) * 18]); line(g, pts, "#fff", 1.8, { glow: 6 }); } });
+    if (on || (t >= H1 && back < 0.4)) { const red = pulse(t, 0.5 - 0.22 * k); within(g, () => { g.globalCompositeOperation = "lighter"; const v = g.createRadialGradient(195, 388, 200, 195, 388, 460); v.addColorStop(0, "rgba(255,40,60,0)"); v.addColorStop(1, `rgba(255,40,60,${(0.5 * k * red).toFixed(3)})`); g.fillStyle = v; g.fillRect(0, 0, 390, 776); }); g.fillStyle = "#1B1608"; g.fillRect(PX + 101, L.pillY - 9, 23, 18); text(g, "×6", PX + 112, L.pillY + 0.5, 14, "#fff", {} as any); light(g, L.core.x, L.core.y, 100, "255,150,60", 0.35 + 0.45 * k); for (let i = 0; i < 6; i++) { const a = rnd(i + Math.floor(t * 12) * 3) * 6.28, c = L.core; bolt(g, [c.x + Math.cos(a) * c.r, c.y + Math.sin(a) * c.r], [c.x + Math.cos(a + 0.5) * (c.r + 20 + 20 * k), c.y + Math.sin(a + 0.5) * (c.r + 20 + 20 * k)], t, { colour: "#FFA53A", core: "#FFF6E0", w: 2, amp: 7, n: 6, seed: i } as any); } }
+    if (t > H0 - 0.2 && t < H1 + 0.12) thumb(e.o, x + 4, 52 + y0 + 12, t < H0 ? 0.5 : 1, { a: t > H1 ? 1 - seg(t, H1, H1 + 0.12) : seg(t, H0 - 0.2, H0 - 0.05) }); if (t > H1) { ring(g, x, y0, t - H1, { r: 130, colour: "#FFE2A8", w: 5 }); sparks(g, x, y0 - 40, t - H1, { n: 22, speed: 220, life: 0.7, size: 3, colours: ["#fff", "#FFB43A"], seed: 2, g: 300 } as any); const c = L.keys[0]!; if (t < 3.5) thumb(e.o, c.x + c.w / 2 + 14, c.y + 52 + 24, 1, { a: seg(t, H1 + 0.05, H1 + 0.15) * (1 - seg(t, 3.35, 3.5)) }); }
+  },
+};
+export default { a: A, b: B, c: Cc } satisfies Scene;
