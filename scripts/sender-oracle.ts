@@ -235,12 +235,13 @@ export function senderProve(seed: number, level: Level | null | undefined, event
 /** The oracle's run through the server's replay: the proof. It has another go or two, looking harder, when a run falls short. */
 export function senderOracleRun(seed: number, level?: Level | null, goes = 3, budget = 260, rev: SenderRev = SENDER_REV_FIRST): { answer: string; result: SenderResult; state: SenderState } {
   let best: { events: ArcadeInputEvent[]; state: SenderState } | null = null;
-  // On senderRev 2 it follows the first stamp's run where that still works, and many short goes with other dice beat a few long ones.
+  // On senderRev 2 it follows the first stamp's run where that still works, and many short goes with other dice beat a few long ones;
+  // the last few look harder.
   const first = rev === SENDER_REV_FIRST;
   const hints = first ? [] : hintsOf(seed, senderLevelOf(level));
-  const most = first || goes === 1 ? goes : 4 * goes;
+  const most = first || goes === 1 ? goes : 6 * goes;
   for (let g = 0; g < most; g++) {
-    const run = first ? senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget) : senderOracleEvents(seed, level, 30, g + 1, 90, rev, hints);
+    const run = first ? senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget) : senderOracleEvents(seed, level, g < 12 ? 30 : 60, g + 1, g < 12 ? 90 : 160, rev, hints);
     if (!best || senderGameFor(level).score(run.state) > senderGameFor(level).score(best.state)) best = run;
     if (run.state.ended === 1 && senderCity(run.state.domes) === SENDER_CITY_HITS && run.state.returned === run.state.plan.ships) break;
   }
