@@ -126,7 +126,7 @@ npm install -g bun@1.4.2 --prefix ~/.bun142
 ```
 
 ```bash
-export PATH=~/.bun142/bin:$PATH && git fetch origin && git checkout --detach origin/<branch>
+export PATH=~/.bun142/bin:$PATH && git fetch origin <branch> && git checkout --detach FETCH_HEAD
 ```
 
 ```bash
