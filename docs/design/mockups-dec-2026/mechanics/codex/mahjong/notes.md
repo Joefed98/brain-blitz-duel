@@ -6,7 +6,7 @@ Strong already. Holding the second face made the next opening easier to read. I 
 
 [Open the three strips](sheet.jpg)
 
-144 for 24 pairs, 16 for finish time and 40 for bridge play. Each row is a separate proposal.
+144 for all pairs, 16 for finish time and 40 for bridge play. Each row is a separate proposal.
 
 ## A · Pivot bridge
 
