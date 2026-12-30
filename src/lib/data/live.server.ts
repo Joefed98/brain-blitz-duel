@@ -66,3 +66,20 @@ export async function holdLiveEvidence(client: Db, { duel_id, game_index, round_
   const { error } = await client.rpc("hold_live_evidence", { p_room: duel_id, p_game: game_index, p_round: round_number, p_why: why, p_body: asJson(body), p_final: final });
   return { data: null, error };
 }
+
+/** What a seat's phone said it can play live, and when (supabase/migrations/20261230120000_live_phones.sql). */
+export interface LivePhoneRow {
+  player_slot: number;
+  games: string[];
+  seen_at: string;
+}
+
+export async function writeLivePhone(client: Db, roomId: string, slot: number, games: readonly string[], at: string): Promise<Result<null>> {
+  const { error } = await client.from("live_phones").upsert({ duel_id: roomId, player_slot: slot, games: [...games], seen_at: at }, { onConflict: "duel_id,player_slot" });
+  return { data: null, error };
+}
+
+export async function readLivePhones(client: Db, roomId: string): Promise<Result<LivePhoneRow[] | null>> {
+  const { data, error } = await client.from("live_phones").select("player_slot, games, seen_at").eq("duel_id", roomId);
+  return { data, error };
+}

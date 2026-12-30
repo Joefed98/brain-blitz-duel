@@ -1,0 +1,66 @@
+/**
+ * Which of a room's rounds are dealt live (docs/live/server-plan.md section 18). Asked once, as the host starts the room and
+ * before anything is stored: the puzzles are already drawn from the room's seed, and a live round is the very same puzzle
+ * with a stamp, so every player still gets the same content. **Any doubt deals the ordinary round.**
+ *
+ * Friendly rooms only (Joe, 30 Dec 2026): never a rated or a tournament match, nor a room with a format. Puck Rush and
+ * Blockzone versus have switches of their own and aren't here: whoever adds their screens adds them.
+ */
+import { readLivePhones, writeLivePhone } from "@/lib/data/live.server";
+import type { Db } from "@/lib/data/db.server";
+import type { PuzzleData, StoredPuzzleType } from "@/lib/duel/types";
+import { crowdGameFor, CROWD_SUPPORTED } from "../crowd/games";
+import { dealtCrowd } from "../crowd/round";
+import { fieldGameFor, FIELD_SUPPORTED } from "../field/games";
+import { dealtLive } from "../field/round";
+import { LIVE_GAME_NAME, LIVE_WORD_MS, liveDealing, type LiveDealing } from "./dealing";
+import { mayDealLive } from "./gate";
+import { LIVE_RULES } from "./rules";
+
+/** The live game each game is played as, and how many players it takes. */
+const LIVE_DEALS: Partial<Record<StoredPuzzleType, { id: string; kind: "field" | "crowd"; seats: readonly [number, number] }>> = {
+  rally: { id: "rallylive", kind: "field", seats: [2, 2] },
+  pool: { id: "cueball", kind: "field", seats: [2, 2] },
+  curling: { id: "curlchamp", kind: "field", seats: [2, 2] },
+  sprint: { id: "sprintlive", kind: "crowd", seats: [3, 16] },
+};
+const newest = (names: readonly string[], id: string): string | undefined => names.filter((name) => name.startsWith(`${id}@`)).at(-1);
+
+/** Keeps a seat's word, with its heartbeat. */
+export async function noteLivePhone(client: Db, roomId: string, slot: number, games: readonly string[], now: number): Promise<void> {
+  const dealing = liveDealing();
+  if (!dealing) return;
+  const { error } = await writeLivePhone(client, roomId, slot, [...new Set(games)].filter((g) => LIVE_GAME_NAME.test(g) && dealing.stages.includes(g)), new Date(now).toISOString());
+  if (error) console.warn(`[live] a phone's word was not kept (room ${roomId}): ${error.message}`);
+}
+
+/** One puzzle, live if everything it needs is there. `phones`: each player's word, null for one that gave none lately. */
+export function dealOneLive(puzzle: PuzzleData, phones: readonly (readonly string[] | null)[], { field, crowd, stages }: LiveDealing): PuzzleData {
+  const plays = LIVE_DEALS[puzzle.type];
+  if (!plays) return puzzle;
+  const game = newest(plays.kind === "field" ? FIELD_SUPPORTED : CROWD_SUPPORTED, plays.id);
+  if (!game) return puzzle;
+  // Each phone names only what the live server told that phone it is running, so what they say is the server's word too.
+  const heard = phones.filter((word) => word !== null);
+  const support = heard.length ? { on: heard.some((word) => word.length > 0), games: heard.flat() } : null;
+  if (!mayDealLive({ game, switches: [plays.kind === "field" ? field : crowd], support, phones, seats: plays.seats, stages }).ok) return puzzle;
+  const rev = Number(game.split("@")[1]);
+  return plays.kind === "field" ? dealtLive(puzzle, fieldGameFor(plays.id, rev)!, LIVE_RULES) : dealtCrowd(puzzle, crowdGameFor(plays.id, rev)!, LIVE_RULES);
+}
+
+/** The room's rounds as they are to be stored. Never throws: what can't be read deals them as they are. */
+export async function dealLiveRounds(client: Db, roomId: string, slots: readonly number[], puzzles: PuzzleData[], now: number): Promise<PuzzleData[]> {
+  const dealing = liveDealing();
+  if (!dealing || !puzzles.some((p) => LIVE_DEALS[p.type])) return puzzles;
+  try {
+    const { isMatchRoom } = await import("@/lib/tv/tv.server");
+    if (await isMatchRoom(client, roomId)) return puzzles;
+    const { data, error } = await readLivePhones(client, roomId);
+    if (error || !data) return puzzles;
+    const phones = slots.map((slot) => data.find((row) => row.player_slot === slot && now - Date.parse(row.seen_at) < LIVE_WORD_MS)?.games ?? null);
+    return puzzles.map((puzzle) => dealOneLive(puzzle, phones, dealing));
+  } catch (error) {
+    console.warn(`[live] dealt as ordinary rounds (room ${roomId}): ${error instanceof Error ? error.message : "unknown"}`);
+    return puzzles;
+  }
+}

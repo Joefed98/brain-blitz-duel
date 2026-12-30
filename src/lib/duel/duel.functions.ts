@@ -25,6 +25,7 @@ import { SHOW_CHANNEL_ENABLED } from "@/config/liveRoomConfig";
 import { crowdFieldOf } from "@/lib/live/crowd/round";
 import { liveFieldOf } from "@/lib/live/field/round";
 import { isLiveRound } from "@/lib/live/attempt/round";
+import { LIVE_WORD_MAX, liveDealing } from "@/lib/live/match/dealing";
 import { allContinued, allIntroReady, betweenScreenDue, forfeitOutcome, hostAway, isContinuePhase, isHere, roomLeadKey } from "./roomFlow";
 import { isSeat } from "./seatKey";
 import { duelOutcome } from "./scoring";
@@ -725,6 +726,9 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
     // Every room dealt from 24 Dec 2026 places its rounds by the agreed tie rules; from 25 Dec 2026 its points once given
     // never change and a round score of 0 earns none (placeRule.ts, placeRev 2).
     puzzles = puzzles.map((puzzle) => stampPlaceSeats(puzzle, players.length));
+    // Rounds every phone here can play live are dealt live (live/match/deal.server.ts). Off, or on any doubt: as they are.
+    if (liveDealing() && !formatStart && !stored.legacy)
+      puzzles = await (await import("@/lib/live/match/deal.server")).dealLiveRounds(client, room.id, players.map((p) => p.player_slot), puzzles, Date.now());
     roomLevel = stored.legacy ? NORMAL : roomLevelOf(stored.settings);
     console.log(
       `[room-selection] room=${room.room_code} ${stored.legacy ? `categories=${categories.join(",")}` : `settings=${encodeRoomSettings(stored.settings).join(",")}`} recentRooms=${recent.length} order=${roundOrder.join(",")}`,
@@ -1712,9 +1716,10 @@ export const finishNowFn = createServerFn({ method: "POST" })
 
 export const heartbeatFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string }) => {
+  .inputValidator((input: { roomId: string; live?: string[] }) => {
     const b = record(input);
-    return { roomId: text(b["roomId"], ID_MAX, "roomId") };
+    // `live`: the live games this phone can play (live/match/phoneWord.ts). Never sent while live games are off.
+    return { roomId: text(b["roomId"], ID_MAX, "roomId"), live: optional(b["live"], (v) => listOf(v, LIVE_WORD_MAX, (x, f) => text(x, 40, f), "live")) };
   })
   .handler(async ({ data, context }) => {
     // Speed fix 3: the heartbeat no longer reaches every phone through realtime; its reply carries the room's
@@ -1722,7 +1727,9 @@ export const heartbeatFn = createServerFn({ method: "POST" })
     if (!isUuid(data.roomId)) return { ok: true as const };
     const client = await db();
     // Someone with no seat in the room moves nothing on in it (26 Dec 2026); a seat that can't be read waits for the next beat.
-    if (!(await readPlayer(client, data.roomId, context.userId)).data) return { ok: true as const };
+    const { data: seat } = await readPlayer(client, data.roomId, context.userId);
+    if (!seat) return { ok: true as const };
+    if (data.live && liveDealing()) await (await import("@/lib/live/match/deal.server")).noteLivePhone(client, data.roomId, seat.player_slot, data.live, Date.now());
     // A rated match's leavers are found on every heartbeat (W3b, Joe 12 Nov 2026); ordinary rooms: nothing. Looked at
     // before this beat is stored (26 Dec 2026): if both phones had gone, the first one back doesn't win by being first.
     const { reviewRatedRoom } = await import("@/lib/rated/rated.server");

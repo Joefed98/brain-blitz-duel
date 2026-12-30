@@ -15,6 +15,8 @@ import type { FieldClientMessage, LiveKept } from "../field/protocol";
 /** Close codes (workers/live/src/): this player's newer screen has the seat; the ticket was refused. */
 export const MATCH_REPLACED = 4000;
 export const MATCH_REFUSED = 4401;
+/** The app's one refusal that may pass by itself (its database didn't answer): every other means there is no match here for this player. */
+export const TICKET_AGAIN = "Something went wrong. Try again.";
 /** How long after each failure in a row it tries again. Ten seconds away loses the match, so never long. */
 export const MATCH_RETRY_MS = [200, 500, 1_000, 2_000] as const;
 /** While it plays the server speaks all the time, and it answers a hello at once: this long without a word is a dead line. Otherwise, longer. */

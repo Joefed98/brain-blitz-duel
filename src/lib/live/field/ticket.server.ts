@@ -21,6 +21,7 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import type { FieldManifest } from "../attempt/round";
 import { lookingOnDark } from "../lastRound";
 import { liveRulesOf } from "../match/rules";
+import { TICKET_AGAIN } from "../match/line";
 import { signLiveTicket } from "../match/ticket";
 import { fieldGameFor, type FieldGameLookup } from "./games";
 import { liveDecider, liveFieldOf } from "./round";
@@ -90,7 +91,7 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
   const [{ data: room, error }, { data: players }, { data: results }, { data: secrets }] = await Promise.all([
     readRoom(client, roomId), readPlayers(client, roomId), readRoomResults(client, roomId), readPrivatePuzzles(client, roomId),
   ]);
-  if (error || !room || !players || !results) return no("Something went wrong. Try again.");
+  if (error || !room || !players || !results) return no(TICKET_AGAIN);
   const me = players.find((p) => p.user_id === userId);
   if (!me || me.status === "left") return no("You are not part of this room.");
   const pub = room.puzzles_public[round - 1];
@@ -100,7 +101,7 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
   const gi = gameIndexOf(room);
   try {
     const { data: attempt, error: unread } = await readLiveAttempt(client, { duel_id: room.id, game_index: gi, round_number: round });
-    if (unread) return no("Something went wrong. Try again.");
+    if (unread) return no(TICKET_AGAIN);
     if (attempt && attempt.state !== "open") return no("That round is over.");
     const terms = attempt ? attempt.manifest : await fieldManifest(client, room, players, results, puzzle, round, start, { ranked, tournament }, games);
     if (typeof terms === "string") return no(terms);
@@ -120,6 +121,6 @@ export async function liveTicketFor(client: Db, userId: string, roomId: string, 
     return { ok: true, ticket };
   } catch (error) {
     console.error("[live] no ticket", error);
-    return no("Something went wrong. Try again.");
+    return no(TICKET_AGAIN);
   }
 }

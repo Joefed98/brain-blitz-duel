@@ -87,6 +87,8 @@ import { useLayoutMode } from "@/lib/layoutMode";
 // Follow (stage 3 PR 8): the watcher's view carries the replay renderers, so it loads only when someone follows.
 const FollowView = lazy(() => import("@/components/live/FollowView").then((m) => ({ default: m.FollowView })));
 // "Show on a TV" (stage 3): loads only when opened.
+// Not in the build at all while live games are off.
+const LiveRound = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveRound")) : null;
 const TvSheet = lazy(() => import("@/components/tv/TvSheet").then((m) => ({ default: m.TvSheet })));
 const RoomChallengeButton = lazy(() =>
   import("@/components/challenge/ChallengeShare").then((m) => ({ default: m.RoomChallengeButton })),
@@ -229,6 +231,9 @@ import { heldChatLine, roundChatHeld, roundFinishedWatching, stillPlayingNames }
 import { LiveStandings } from "@/components/live/LiveStandings";
 import { ReactionTray } from "@/components/live/ReactionTray";
 import { ReactionFloats } from "@/components/live/ReactionFloat";
+import { LIVE_FIELD_ENABLED } from "@/config/liveFieldConfig";
+import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
+import { isLiveRound, liveRoundDue } from "@/lib/live/attempt/round";
 import { usePhoneShow } from "@/lib/live/show/usePhoneShow";
 import { useWatchReactions } from "@/lib/live/useWatchReactions";
 import { whilePlayingLine } from "@/lib/live/watchReactions";
@@ -916,13 +921,16 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // the score was back, so a move made meanwhile showed on the board and in its finish but was never sent (the whole-app
   // audit's finding 6, 26 Dec 2026). An arcade run ends by its own clock.
   const [buzzed, setBuzzed] = useState("");
+  /** The live round (stateKey) this phone's line has nothing more to say about. */
+  const [liveOver, setLiveOver] = useState("");
 
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
   // too). Also when the room has already moved to the reveal before this phone sent anything (the
   // server still takes late answers then), so a slow phone never ends a round with no answer at all.
   // A send that failed on the way (the stage's or this one) goes again here, after its backoff.
   useEffect(() => {
-    if (!duel || !me || !puzzle || duel.status !== "in_progress" || myResult || meOut) return;
+    // A round played live has no answer of its own: the match's end is its result.
+    if (!duel || !me || !puzzle || duel.status !== "in_progress" || myResult || meOut || isLiveRound(puzzle)) return;
     const key = `${duel.id}-${round}`;
     sender.tick(key, now, phase === "puzzle" || phase === "reveal");
     if (phase === "puzzle") {
@@ -967,6 +975,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     else if (phase === "round_title") due = elapsed >= titleMs(duel);
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(roomPlayers, duel.format_state), round, now));
+    else if (phase === "puzzle" && isLiveRound(puzzle))
+      due = liveRoundDue(puzzle!, elapsed, { over: liveOver === stateKey, everyoneIn: answeredThisRound >= activeCount });
     else if (phase === "puzzle")
       due =
         answeredThisRound >= activeCount ||
@@ -1039,6 +1049,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     closesAt,
     awayClosesAt,
     missingAllAway,
+    liveOver,
   ]);
 
   // The correct answer only exists on the client once the round has ended.
@@ -1221,7 +1232,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       myResult: mine,
       round: roundNumber,
     } = latest.current;
-    if (!room || !player || !current || mine) return;
+    if (!room || !player || !current || mine || isLiveRound(current)) return;
     // One send per round: a stage's own submit (some send just before the buzzer) and the
     // time-out's draft can never both go, so the stage's answer is the one graded, as in practice.
     const sent = `${room.id}-${roundNumber}`;
@@ -2038,6 +2049,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           // answered it; oneGameChallenge.ts roundAnswersIn, the server's own rule), from this player's own stored result.
           challenge={
             myResult &&
+            !isLiveRound(puzzle) &&
             roundAnswersIn(roomPlayers.map((p) => ({ status: p.status, answered: (p.submitted_round ?? 0) >= round }))) ? (
               <ChallengeAFriendButton
                 source={{ kind: "room", ref: roomResultRef(duel.id, duel.tournament_history?.length ?? 0, round) }}
@@ -2434,7 +2446,11 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
           </>
         }
       >
-        {puzzle && Stage && (
+        {puzzle && duel && LiveRound && isLiveRound(puzzle) ? (
+          <Suspense fallback={null}>
+            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={() => setLiveOver(stateKey)} />
+          </Suspense>
+        ) : puzzle && Stage && (
           // Keyed by the round alone: mounted once, never re-keyed by room updates.
           <SteadyOrPlain
             Stage={Stage}

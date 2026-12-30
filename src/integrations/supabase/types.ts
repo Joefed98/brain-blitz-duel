@@ -1965,6 +1965,27 @@ export type Database = {
         }
         Relationships: []
       }
+      live_phones: {
+        Row: {
+          duel_id: string
+          games: string[]
+          player_slot: number
+          seen_at: string
+        }
+        Insert: {
+          duel_id: string
+          games: string[]
+          player_slot: number
+          seen_at: string
+        }
+        Update: {
+          duel_id?: string
+          games?: string[]
+          player_slot?: number
+          seen_at?: string
+        }
+        Relationships: []
+      }
       room_events: {
         Row: {
           at: string
