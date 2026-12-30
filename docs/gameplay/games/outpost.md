@@ -98,3 +98,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Trial** · **Ranked** · Very strong  /  **Best fit** · Knockout  /  Parallel defence. Possible future coin-funded attacks.
 
 **Trial** · Very strong Ranked candidate. Excellent for Rooms and Weekend Cup, exceptional for Score Attack and Knockout. A future interactive mode could allow players to spend defence coins to send extra enemies to a rival. Keep this separate from the agreed parallel game.
+
+## 30 December · display only
+
+On The Crossing, hold a tower from the second wave to see both permanent paths and their shared cost. Each still uses its existing price. The saved scene holds the defended or burnt road at the end of the run. The crossing, wave clock, inputs, parts and deal stay on revision 2. [Measurements and pictures](../../audit-dec30/perfect/outpost.md).

@@ -6,7 +6,7 @@
 import { useEffect, useRef } from "react";
 
 import { OP_COSTS, OP_PATH_NAMES, OP_TOWER_NAMES } from "@/lib/arcade/outpost";
-import { onOutpostPaint } from "@/lib/arcade/outpostPaint";
+import { onOutpostPaint, TOWER_PAINT } from "@/lib/arcade/outpostPaint";
 import { drawValleyTower } from "@/lib/arcade/outpostValley.renderer";
 import { canvasRatio } from "@/lib/battery";
 
@@ -46,7 +46,9 @@ function TowerPicture({ kind }: { kind: number }) {
     x.setTransform((k * PIC_CSS) / PIC, 0, 0, (k * PIC_CSS) / PIC, 0, 0);
     const paint = () => drawValleyTower(x, kind, PIC, PIC);
     paint();
-    return onOutpostPaint(paint);
+    return onOutpostPaint((name) => {
+      if (name === TOWER_PAINT[kind]![0]) paint();
+    });
   }, [kind]);
   return <canvas ref={ref} className="op-tray__pic" aria-hidden="true" />;
 }
@@ -80,10 +82,21 @@ export function OutpostTray({ info, pad, bubble, onBuild, onPath, onSend }: {
   const open = pad >= 0 && (info.tw[pad] ?? 0) < 0;
   const W = 132, left = bubble ? Math.max(8, Math.min(bubble.w - W - 8, bubble.x - W / 2)) : 0;
   const under = bubble !== null && bubble.y < 138;
+  // Keep the two signed 64 px targets centred on the tower. Reserve the
+  // shared price on whichever side has room without moving either choice.
+  const room = 62, priceLeft = bubble !== null && bubble.x > bubble.w / 2;
+  const start = priceLeft ? left - room : left;
   return (
     <>
       {bubble && kind >= 0 ? (
-        <div className="op-paths" data-under={under || undefined} style={{ left, top: under ? bubble.y + 34 : bubble.y - 92, width: W, ["--tail" as string]: `${bubble.x - left}px` }}>
+        <div className="op-paths" data-under={under || undefined} style={{
+          left: start, top: under ? bubble.y + 34 : bubble.y - 92, width: W + room,
+          paddingLeft: priceLeft ? room : 0, paddingRight: priceLeft ? 0 : room, ["--tail" as string]: `${bubble.x - start}px`,
+        }}>
+          <span className="op-paths__price" aria-hidden="true" data-left={priceLeft || undefined}>
+            <Coin size={14} />
+            {OP_COSTS.path[kind]}
+          </span>
           {[0, 1].map((p) => (
             <button
               key={p}

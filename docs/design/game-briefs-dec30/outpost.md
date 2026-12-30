@@ -25,3 +25,7 @@ Build a defence at the crossing and decide when it can take another wave.
 - **Mobile battery.** Drag one cannon between powered sockets while fixed towers slow enemies. Experts move during reload and intercept both roads. 130 destroyed + 40 hearts + 30 marked convoy saves.
 
 [Stage](../../../src/puzzles/outpost.tsx) · [Intent](../../../docs/gameplay/games/outpost.md) · [Rules](../../../docs/arcade-standard/outpost.md) · [Simulation](../../../src/lib/arcade/outpost.ts)
+
+## 30 December · display only
+
+The held upgrade now shows its shared price without moving the choices. The saved defence holds the actual last crossing. Timed specials gained 2.42 points on average in 12 Normal trials. The proposals above about breaks, waves and separate controls await a card. [Measurements and pictures](../../audit-dec30/perfect/outpost.md).
