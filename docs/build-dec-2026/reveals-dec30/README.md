@@ -7,6 +7,8 @@ Presentation only: no rule, score, timing or stamp changed.
 - `after-<width>-<n>.jpg`: the same reveals on this branch, for the 48 games that changed.
 - `after-finishes-375.jpg`: the five finishes that changed, same five frames. Spacewalk's win is on Medium, because the test player loses that deal on Expert.
 
-Landing's before shots at 390 x 844 are missing: its practice deal does not finish building in a dev server.
+- `finishes-crazy-golf-curl-champ-landing-390.jpg`: the last three finishes. Crazy Golf's and Curl Champ's losses now stay on the camera play stopped in (before and after). Landing Lights already did, so it is unchanged.
+
+An earlier note here said Landing's deal does not finish building in a dev server. That was wrong: the capture tool had no planned run for it (`scripts/audit/playthrough/runs.ts`, now added).
 
 Taken with `scripts/shots/playthrough/run.ts` (puzzles) and `scripts/audit/playthrough/play.ts` (arcade; the 17 3D games in 3D), in a desktop browser at phone size. Nothing here was taken on a phone.

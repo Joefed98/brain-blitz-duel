@@ -73,6 +73,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   bullseye: (_p, l, s) => gameplay("sports-gameplay", "bullseye", l, s),
   bintoss: (_p, l, s) => gameplay("sports-controls", "bintoss", l, s),
   alleyroll: (_p, l, s) => gameplay("sports-gameplay", "alleyroll", l, s),
+  landing: (p) => recipe("landing", p),
   curling: (_p, l, s) => gameplay("sports-controls", "curling", l, s),
   freekick: (_p, l, s) => gameplay("sports-controls", "freekick", l, s),
   downhill: (_p, l, s) => gameplay("sports-controls", "downhill", l, s),

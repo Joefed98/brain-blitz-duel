@@ -16,6 +16,10 @@ import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
+import { guardBuiltServer, guardTestServer } from "./src/lib/build/testServerGuard";
+
+// First of all: a test server, or a check's build, never holds the live database's address (testServerGuard.ts).
+guardTestServer();
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike
@@ -208,6 +212,8 @@ const SERVER_BUILD = Object.assign(
             // 24 Dec 2026: the modules left are written so V8 holds them one byte a character, not two (asciiServerOutput.ts).
             const wide = asciiServerOutput(nitro.options.output.serverDir);
             console.log(`[ascii-server] server chunks escaped: ${wide.changed} files, ${(wide.chars / 1048576).toFixed(1)} MB; left as they are: ${wide.left.join(", ") || "none"}`);
+            // A check's own build (node-server) carries the test server guard; the deployed build is left as it is.
+            if (guardBuiltServer(nitro.options.output.serverDir)) console.log("[test-server-guard] this build can't reach the live database");
           });
         },
       },
