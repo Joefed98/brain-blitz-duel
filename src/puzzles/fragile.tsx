@@ -7,6 +7,7 @@
 import { useMemo, useRef } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
+import { RunScene } from "@/components/duel/RunScene";
 import { ActionStill } from "@/components/puzzles/ActionStill";
 import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
@@ -114,9 +115,10 @@ export function fragileRunWords(puzzle: FragilePuzzleData, answer: string): { ho
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = fragileDealOf(puzzle);
   const words = useMemo(() => (data ? fragileRunWords(data, myAnswer ?? "") : null), [data, myAnswer]);
-  if (!words) return null;
+  if (!data || !words) return null;
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-fragile-reveal="">
+      <RunScene puzzle={data} answer={myAnswer ?? null} />
       <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">{words.home}</p>
       <p className="w-full whitespace-normal break-words text-center text-sm text-muted-foreground">{words.rest}</p>
     </div>

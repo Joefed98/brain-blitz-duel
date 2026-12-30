@@ -403,3 +403,7 @@
   color: var(--jz-gold);
   font-weight: 800;
 }
+
+/* The answer reveal's missed words sit two a row, under the bank and the best grow (30 Dec 2026). */
+.thief-chips[data-thief-chips="could"] { gap: 6px; }
+.thief-chips[data-thief-chips="could"] .thief-word { min-height: 32px; padding: 0 10px; font-size: 15px; line-height: 28px; }

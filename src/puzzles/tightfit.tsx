@@ -287,7 +287,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const words = (turns: readonly number[]) => turns.map((k) => TURN_WORDS[k]).join(", then ");
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3" data-tightfit-reveal="">
-      <div className="grid w-full gap-1.5" style={{ maxWidth: 360, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+      <div className="grid w-full gap-1.5" style={{ maxWidth: 360, gridTemplateColumns: `repeat(${rows.length > 20 ? 6 : lesson && plan ? 5 : 4}, minmax(0, 1fr))` }}>
         {rows.map(({ wall, met: m, neat }, i) => (
           <div
             key={i}

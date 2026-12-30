@@ -795,7 +795,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           <div className="flood-reveal-strip" aria-label={`Moves made: ${made.map(nameOf).join(", ")}`}>{swatches(made, par)}</div>
         </div>
       ) : null}
-      {route.length ? (
+      {/* Beaten at par there is nothing to compare, so the board takes the room (30 Dec 2026). */}
+      {route.length && !(replay.solved && made.length <= par) ? (
         <div className="logic-move-strip" data-flood-route="">
           <span className="logic-move-strip-title">Par route</span>
           <div className="flood-reveal-strip" aria-label={`Par route: ${route.map(nameOf).join(", ")}`}>{swatches(route, 0)}</div>

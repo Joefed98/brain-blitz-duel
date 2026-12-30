@@ -1,5 +1,7 @@
 import { GameReveal } from "@/components/duel/GameParts";
 import { FactTiles, RevealScreen } from "./RevealScreen";
+import { RunScene } from "./RunScene";
+import { RUN_SCENE_TYPES } from "@/lib/duel/runScene";
 import { RUN_SUMMARY_TYPES } from "@/lib/duel/runSummary";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/design/components";
@@ -46,7 +48,7 @@ import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
 import { poolFoulReasons, poolRunEvents } from "@/lib/arcade/poolRunEvents";
 import { puzzleLevel } from "@/lib/levels/levels";
-import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine, stripLine as countAndPoints } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine, stripCount, stripLine as countAndPoints } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 import { HeroLane } from "./HeroLane";
 
@@ -493,7 +495,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // there" under 150), the run's one-line summary under it, and Breakdown opening the same sheet. The Captain's lane runs along
   // its foot. The practice best and milestone sit in the head (AnswerReveal).
   // The strip keeps to the first part, its count and its points each named ("3 of 40 cards home · 9 points"); the rest is one tap away.
-  const foldedShort = folded ? countAndPoints(sheetRows) : "";
+  const foldedShort = folded ? (myScore === 200 ? stripCount(sheetRows) : countAndPoints(sheetRows)) : "";
   const stripLine = foldedShort || nearMissLine || arcLine || null;
   const scoreCard = (
     <ScoreStrip
@@ -531,8 +533,11 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       summary={folds ? (open ? "open" : "closed") : undefined}
     />
   );
+  // The play itself, as large as the stage holds (runScene.ts, 30 Dec 2026): the games whose stage was empty or a small panel.
+  const scene = myScore !== null && RUN_SCENE_TYPES.has(puzzle.type);
   const picture = (
-    <div data-reveal-picture="" className="flex w-full flex-col items-center justify-start gap-3">
+    <div data-reveal-picture="" className={`flex w-full flex-col items-center justify-start ${scene ? "flex-1 gap-2" : "gap-3"}`}>
+      {scene ? <RunScene puzzle={puzzle} answer={myAnswer} /> : null}
       {/* The game's own picture of the run (the Action overhaul, stage 2; stage 3, 15 Nov 2026, Joe: "the big
           numbers plus the run picture, with the stored breakdown in the shared layout below"). */}
       {myAnswer && ownPicture ? (

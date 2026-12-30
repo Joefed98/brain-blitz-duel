@@ -713,12 +713,16 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const wrongCells = new Set(filled.filter((cell) => !pattern[cell]));
   const missedCells = new Set(pattern.flatMap((cell, index) => (cell && !mine.has(index) ? [index] : [])));
 
+  // As wide as its rows leave room for: the screen less the header, the score, the switch, the figures and the buttons.
+  const deep = (clues: readonly (readonly number[])[]) => Math.max(1, ...clues.map((clue) => clue.length));
+  const fit = `calc((100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - ${365 + deep(puzzle.cols) * 14}px) * ${(puzzle.cols.length / Math.max(1, puzzle.rows.length)).toFixed(4)} + ${deep(puzzle.rows) * 12 + 11}px)`;
+
   return (
     <div className="logic-reveal">
       <div className="logic-reveal-board">
-        <div className="logic-nono-pair">
+        <div className="logic-nono-pair" style={{ ["--nono-fit" as string]: fit }}>
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
-            <span className="text-xs uppercase tracking-widest text-muted-foreground">{puzzle.picture ?? "Solution"}</span>
+            <span className="text-xs uppercase tracking-widest text-muted-foreground">Solution</span>
             <Board rows={puzzle.rows} cols={puzzle.cols} marks={solutionMarks} size={size} reveal />
           </div>
           <div className="flex min-w-0 flex-1 flex-col items-center gap-1">

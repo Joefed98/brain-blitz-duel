@@ -117,13 +117,17 @@ export function curlFinishSweep(run: { x: number; y: number }, endMs: number) {
   return { x: lerp(run.x, 0, k), y: lerp(run.y, finishY, k) };
 }
 
-/** The camera a state is seen through; `endMs` is how long ago the run ended. */
-export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number): CurlView {
+/**
+ * The camera a state is seen through; `endMs` is how long ago the run ended. A lost run keeps the camera it stopped in
+ * (Joe, 30 Dec 2026): the hall goes dark round the stones where they lie, and nothing draws back.
+ */
+export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number, lost = false): CurlView {
   const f = curlHallFixed();
   let t = s;
   if (s.over) {
     const on = curlEndView(s);
     if (on === "house") return f.house;
+    if (on === "aim" && lost) return f.aim;
     if (on === "aim") {
       // The camera eases down behind the stone he never threw, as it does when he pushes off.
       const k = smooth(0, LOWER_MS, endMs);
@@ -136,7 +140,7 @@ export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number
   let pose = curlPose(t);
   if (s.over) {
     const z = (HOG_NEAR - finishY) / 100;
-    pose = mix(pose, behind(finishCam, 0, z), smooth(0, LOWER_MS, endMs));
+    if (!lost) pose = mix(pose, behind(finishCam, 0, z), smooth(0, LOWER_MS, endMs));
   }
   if (t.phase !== CURL_TRAVEL) return viewOf(pose, "throw", { swing: smooth(0, 1, (t.swing ?? 0) / CURL7_SWING_TICKS), ease: 0, z: pose.eye.z - CURL_CAM_RELEASE.eye.z });
   const ease = smooth(CURL_CAM_EASE[0], CURL_CAM_EASE[1], t.travelTicks / 60);
@@ -727,7 +731,7 @@ export function curlHallFrame(s: CurlingState, aim: CurlAim | null, now: number,
   if (!s.over || s.seed !== seen.seed || s.tick < seen.tick) seen.endAt = 0;
   else if (!seen.endAt) seen.endAt = now;
   const endMs = !s.over ? 0 : end?.still || reducedMotion() ? 1e6 : now - seen.endAt;
-  const v = curlHallView(s, aim, endMs);
+  const v = curlHallView(s, aim, endMs, end?.outcome.result === "loss");
   note(s, aim, v, now);
   return { s, aim, end, endMs, v, way: seen.way, broom: seen.broom, now };
 }
@@ -757,7 +761,7 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   const run = running >= 0 ? { x: s.x[running]! / CU, y: s.y[running]! / CU } : null;
   if (held || (run && s.travelTicks < 60 && !s.over)) hogLight(ctx, v);
   if (run) polish(ctx, run.x, run.y, v, dusk);
-  if (wait) {
+  if (wait && v.shot === "throw") {
     polish(ctx, wait.x, wait.y, v, dusk, smooth(200, LOWER_MS, endMs));
     const p = curlProject(wait.x, wait.y - 56, v);
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 46 * p.k);
@@ -785,13 +789,13 @@ export function paintCurlHallFrame(ctx: CanvasRenderingContext2D, frame: CurlHal
   }
   if (wait) {
     put(wait.x, wait.y, true, curlNextTurn(s, aim, now, 0), next);
-    items.push({ y: wait.y - 40, draw: () => heroAt(ctx, "sweepR", wait.x, wait.y, v, smooth(120, LOWER_MS, endMs)) });
+    if (v.shot === "throw") items.push({ y: wait.y - 40, draw: () => heroAt(ctx, "sweepR", wait.x, wait.y, v, smooth(120, LOWER_MS, endMs)) });
   }
   if (run && v.shot === "throw") {
     if (t < THROWER[1]) items.push({ y: run.y + 1, draw: () => heroAt(ctx, "release", run.x, run.y + t * t * 0.11, v, 1 - smooth(THROWER[0], THROWER[1], t)) });
     if (t > SWEEPER[0]) {
       const come = 1 - smooth(SWEEPER[0], SWEEPER[1], t);
-      const sweep = s.over ? curlFinishSweep(run, endMs) : run;
+      const sweep = s.over && !loss ? curlFinishSweep(run, endMs) : run;
       const x = sweep.x + 250 * come + (come > 0 ? 0 : seen.broom);
       items.push({ y: sweep.y - 40, draw: () => {
         const b = curlProject(x, sweep.y - 56, v);
