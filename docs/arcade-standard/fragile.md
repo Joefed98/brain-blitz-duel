@@ -82,6 +82,7 @@ read changed. A stored revision 1 round steps, replays and scores exactly as bef
 | Reach past the glass | 15 px | 24 px for a fresh touch that has caught nothing yet, and only for the lowest falling globe in it; 15 px for the rest |
 | A touch or flick that met nothing | lost | waits 6 ticks for a falling globe to reach it |
 | A globe on the spikes | breaks at once | balances 4 ticks (67 ms), and a touch then saves it |
+| A stroke that saves a globe low over the stand | also brings up the next one | leaves the stand alone; the touch's next stroke can use it |
 | A flick at the stand before the next globe is there | lost | kept for the last 8 ticks of the wait |
 
 Means over 12 seeds a level: a beginner gains 3 to 10 points, a good player 8 to 22; the best blind sweep stays under

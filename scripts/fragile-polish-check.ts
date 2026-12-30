@@ -7,7 +7,8 @@
  *     globe bounces it at once and never slows one going up; the swipe that follows sends it on the way it goes; a fresh touch
  *     reaches 9 px further, for the lowest falling globe only; a touch up to 6 ticks early waits for the globe; one up to 4 ticks
  *     late still finds it on the spikes, and untouched it still breaks; a flick at the stand just before the next globe is
- *     there brings it.
+ *     there brings it; and the stroke that saves a globe brings nothing off the stand, though the next stroke of the same
+ *     touch may.
  *  3. Lazy play still pays nothing on revision 2: heaps, and one finger swept up and down.
  *  4. generatePuzzle deals revision 2, both stamps are read and graded on their own rules, and no other.
  *  5. Every dealt seed at every level scores exactly 200 on revision 2 through the server's replay, un-flagged.
@@ -111,6 +112,14 @@ if (part === 1) {
   };
   ok(stand(2, 8) === 1 && stand(1, 8) === 0 && stand(2, 24) === 0, "a flick at the stand a moment before the next globe is there still brings it");
   ok([1, 2].every((rev) => stand(rev as FragileRev, 0) === 1), "and one on time does on both");
+  // A globe caught low over the stand, the swipe going up right through the stand's own reach; then down and up again.
+  const low = (rev: FragileRev, again: boolean) => {
+    const over = globe({ x: FR_RACK_X * FR_FP, y: 610 * FR_FP, vy: 4 * FR_FP });
+    const stroke = [0, 1, 2, 3, 4, 5].map((q): Finger => [FR_RACK_X, 650 - q * 9, 1]);
+    return play({ ...hall(rev, [over]), next: 1 }, [...stroke, ...(again ? [[FR_RACK_X, 632, 1] as Finger, [FR_RACK_X, 662, 1] as Finger, ...stroke] : [null, null])]);
+  };
+  ok(low(2, false).up[0]!.saved === 1 && low(2, false).next === 1 && low(1, false).next === 2, "a low globe saved over the stand does not bring up the next one with it (revision 1 did)");
+  ok(low(2, true).next === 2, "the next stroke of the same touch can");
   ok(play(hall(2, [globe()]), Array<Finger>(3).fill(null)).up[0]!.vy > 0 && px(FR_FP) === 1, "with no finger a globe just falls");
 
   /* ---- 3. lazy play ---- */

@@ -179,6 +179,8 @@ export interface FragileKind {
   /** A flick at the stand waiting for the next globe: its speed. */
   qx: number;
   qy: number;
+  /** 1 while the stroke that last saved a globe goes on: it brings nothing off the stand. */
+  save: number;
 }
 
 /** Something that happened, for the picture and the sound: `k` what, `t` when, `x`/`y` px, `z` a detail. */
@@ -255,7 +257,7 @@ export function fragileInit(seed: number, levelName?: Level | null, rev: Fragile
   return {
     level, tick: 0, rack, next: 0, load: 0, phase: draw(65536), pace: 84 + draw(42), up: [], banked: 0, smashed: 0, juggled: 0, most: 0,
     down: 0, path: [], fromX: 0, fromY: 0, fromT: 0, acted: 0, ended: 0, endTick: 0, pops: [],
-    ...(rev === FRAGILE_REV_TOUCH ? { rev: 2 as const, kind: { caught: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, qx: 0, qy: 0 } } : {}),
+    ...(rev === FRAGILE_REV_TOUCH ? { rev: 2 as const, kind: { caught: 0, x: 0, y: 0, vx: 0, vy: 0, t: 0, qx: 0, qy: 0, save: 0 } } : {}),
   };
 }
 
@@ -362,7 +364,9 @@ export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null):
   if (kind) {
     s.kind = kind;
     if (kind.t > 0) kind.t--;
-    if (nowDown && !wasDown) Object.assign(kind, { caught: 0, t: 0 });
+    if (nowDown && !wasDown) Object.assign(kind, { caught: 0, t: 0, save: 0 });
+    // Coming back down for another stroke.
+    else if (vy > FR_FP) kind.save = 0;
   }
   /* A flick up off the rack brings in the next globe. */
   const launch = (vx: number, vy: number) => {
@@ -374,7 +378,8 @@ export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null):
     pop(FR_POP.launch, FR_RACK_X * FR_FP, FR_RACK_Y * FR_FP, id);
     if (kind) Object.assign(kind, { caught: 1, t: 0, qx: 0, qy: 0 });
   };
-  if (moved && nowDown && s.next < s.rack.length && (!s.load || (kind && s.load <= FR_KIND_LOAD)) && vy < -3 * FR_FP) {
+  // Rev 2: the stroke that has just saved a globe is that globe's, and leaves the stand alone.
+  if (moved && nowDown && !kind?.save && s.next < s.rack.length && (!s.load || (kind && s.load <= FR_KIND_LOAD)) && vy < -3 * FR_FP) {
     const dx = ax - FR_RACK_X;
     const dy = ay - FR_RACK_Y;
     if (dx * dx + dy * dy < FR_RACK_REACH * FR_RACK_REACH) {
@@ -447,6 +452,7 @@ export function fragileStep(prev: FragileState, input: ArcadeInputEvent | null):
         e.hold = fy < 0 ? FOLLOW_TICKS : FR_KIND_FOLLOW;
         if (e.edge) e.edge = 0;
         kind.caught++;
+        kind.save = 1;
         kind.t = 0;
         pop(FR_POP.flick, e.x, e.y, e.id);
       };
@@ -641,7 +647,7 @@ export function fragileChecksum(s: FragileState): number {
   const k = s.kind;
   if (k) {
     for (const e of s.up) l.push(e.side ?? 0, e.turn ?? 0, e.edge ?? 0);
-    l.push(k.caught, k.x, k.y, k.vx, k.vy, k.t, k.qx, k.qy);
+    l.push(k.caught, k.x, k.y, k.vx, k.vy, k.t, k.qx, k.qy, k.save);
   }
   return hashInts([s.tick, s.next, s.load, s.phase, s.pace, s.banked, s.smashed, s.juggled, s.down, s.acted, s.ended, hashInts([...s.path]), hashInts(l)]);
 }

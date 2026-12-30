@@ -8,6 +8,7 @@
  *     turned up to 8 degrees onto a tower, never onto a home it was clear of, and one that meets something is left exactly as it
  *     was swiped; the lean counts 3 ticks either side where only the long fall reaches; a ring that has run out can be caught
  *     for 3 ticks more, 12 by a finger already on it, and untouched the tower still settles.
+ *     A finger that has rested on a tower can then swipe as gently as it likes, and one drifting a px at a time is still at rest.
  *  3. The gap still wants a boosted fall (nothing a kinder swipe does lets a plain fall over it), and the player who swipes at
  *     whatever is nearest still scores well under a good one.
  *  4. generatePuzzle deals revision 2, both stamps are read and graded on their own rules, and no other.
@@ -197,6 +198,31 @@ if (part === 1) {
     };
     ok(held(2, BD_KIND_HELD - 2) === BD_FALL && held(1, BD_KIND_HELD - 2) !== BD_FALL, `${level}: a finger already on it has ${BD_KIND_HELD} ticks`);
     ok(wait(rocking(seed, level, 2, k, rock), BD_KIND_LATE).towers[k]!.st === BD_ROCK && wait(rocking(seed, level, 2, k, rock), BD_KIND_LATE + 1).towers[k]!.st === BD_UP, `${level}: untouched it settles ${BD_KIND_LATE} ticks later and no more`);
+  }
+
+  /* A finger that rests on a tower before its swipe, then goes as gently as it likes. */
+  for (const level of LEVELS) {
+    const seed = BRINGDOWN_DEAL[level][2]!;
+    const B = bringdownBlock(bringdownInit(seed, level));
+    const k = B.towers.findIndex((t) => !t.steel);
+    const t = B.towers[k]!;
+    /** Down for `rest` ticks, then `v` px a tick with a place sent every `every` ticks: did the tower go? */
+    const gentle = (rev: BringdownRev, rest: number, v: number, every: number, drift = 0) => {
+      let s = bringdownStep(bringdownInit(seed, level, rev), { t: 0, k: BD_INPUT, a: t.x, b: t.y, c: 1, d: 0 });
+      for (let i = 0; i < rest; i++) s = bringdownStep(s, drift && i % 3 === 0 ? { t: 0, k: BD_INPUT, a: t.x + ((i / 3) % 2 ? drift : 0), b: t.y, c: 1, d: 0 } : null);
+      if (s.towers[k]!.st !== BD_UP) return false;
+      for (let i = 1; i * v <= 72; i++) s = bringdownStep(s, i % every ? null : { t: 0, k: BD_INPUT, a: t.x - i * v, b: t.y, c: 1, d: 0 });
+      return s.towers[k]!.st === BD_FALL && s.towers[k]!.ux < -16000;
+    };
+    const all = [0, 10, 27, 40, 90].flatMap((rest) => [2, 3, 6, 9, 12, 16, 24].flatMap((v) => [1, 2, 3].map((every) => gentle(2, rest, v, every))));
+    ok(all.every(Boolean), `${level}: after any rest a swipe at any pace from 2 px a tick goes (${all.filter(Boolean).length} of ${all.length})`);
+    ok(gentle(2, 60, 6, 1, 1) && [3, 6, 9, 12].every((v) => !gentle(1, 40, v, 1)), `${level}: a thumb that trembles is still at rest; revision 1 lost a gentle swipe after a rest`);
+    // Rested off to one side first: the swipe is read from where it rests, not from where it came down.
+    let s = bringdownStep(bringdownInit(seed, level, 2), { t: 0, k: BD_INPUT, a: t.x - 16, b: t.y, c: 1, d: 0 });
+    s = bringdownStep(s, { t: 0, k: BD_INPUT, a: t.x, b: t.y, c: 1, d: 0 });
+    s = wait(s, 50);
+    s = bringdownStep(s, { t: 0, k: BD_INPUT, a: t.x + 14, b: t.y, c: 1, d: 0 });
+    ok(s.towers[k]!.st === BD_UP, `${level}: a rested finger's swipe is measured from where it rests`);
   }
 
   /* ---- 3. the gap, and the lazy hand ---- */

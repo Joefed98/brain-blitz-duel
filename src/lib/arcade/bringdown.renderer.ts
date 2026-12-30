@@ -796,7 +796,7 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
     else if (p.k === BD_POP.home && age < 40) {
       blast(ctx, seed, p.x, p.y, 26, age / 40);
       lit(ctx, () => lightRing(ctx, p.x, p.y, 26 + age * 1.6, 2, "#ff2f4a", 1 - age / 40));
-      if (!end) tag(ctx, "Home hit", p.x, p.y - 38 - age * 0.3, 16, "#ff9aa6", 1 - ramp(28, 40, age));
+      if (!end) tag(ctx, "Home hit", p.x, p.y - 40 - age * 0.3, 20, "#ff9aa6", 1 - ramp(28, 40, age));
     } else if (p.k === BD_POP.clear && p.z === 1 && age < 50 && !end) {
       lit(ctx, () => {
         lightRing(ctx, p.x, p.y, 20 + 420 * (1 - (1 - age / 50) ** 2), 2.4, GOLD, 1 - age / 50);
@@ -811,9 +811,9 @@ export function drawBringdownWorld(ctx: CanvasRenderingContext2D, s: BringdownSt
       const age = s.tick - p.t;
       if ((p.k === BD_POP.topple || p.k === BD_POP.far) && p.z > 1 && age < 40 && s.block === blockAt(s, p.t))
         tag(ctx, String(p.z), p.x, p.y - 34 - (calm ? 0 : age * 0.7), 20 + Math.min(16, p.z * 1.6), p.k === BD_POP.far ? "#fff0c4" : GOLD, 1 - ramp(26, 40, age));
-      else if (p.k === BD_POP.clang && age < 44 && !died) tag(ctx, "Steel: swipe with its lean", p.x, p.y - 58, 13, "#e6f4ff", 1 - ramp(32, 44, age));
+      else if (p.k === BD_POP.clang && age < 44 && !died) tag(ctx, "Steel: swipe with its lean", p.x, p.y - 60, 17, "#e6f4ff", 1 - ramp(32, 44, age));
     }
-    if (died && died.age < 72 && s.towers.some((t) => t.st === BD_UP)) tag(ctx, died.why, died.x, died.y - 40, 18, "#ffb09a", ramp(0, 6, died.age) * (1 - ramp(56, 72, died.age)));
+    if (died && died.age < 88 && s.towers.some((t) => t.st === BD_UP)) tag(ctx, died.why, died.x, died.y - 44, 30 + (calm ? 0 : 6 * (1 - ramp(0, 10, died.age))), "#ffb09a", ramp(0, 5, died.age) * (1 - ramp(74, 88, died.age)));
   }
   ctx.restore();
 

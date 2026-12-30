@@ -76,6 +76,8 @@ export const BD_KIND_LATE = 3;
 export const BD_KIND_HELD = 12;
 /** A swipe this near the lean's moment counts as with it, where only the long fall reaches a tower or the tower is steel (ticks). */
 export const BD_KIND_LEAN = 3;
+/** A finger resting on a tower is still for this long before its swipe is measured from where it rests (ticks); one on its way, however slowly, keeps the place it began. */
+export const BD_KIND_REST = 5;
 /** A fall that would meet nothing is turned up to this many degrees onto a tower. */
 export const BD_KIND_TURN = 8;
 
@@ -395,8 +397,11 @@ export interface BdKind {
   uy: number;
   t: number;
   charge: number;
+  /** Ticks the finger has been still (as far as BD_KIND_REST). */
+  still: number;
 }
-const noKind = (): BdKind => ({ k: -1, ux: 0, uy: 0, t: 0, charge: 0 });
+const NO_SWIPE = { k: -1, ux: 0, uy: 0, t: 0, charge: 0 };
+const noKind = (): BdKind => ({ ...NO_SWIPE, still: 0 });
 
 export function bringdownBlock(s: Pick<BringdownState, "seed" | "level" | "block">): BdBlock {
   return bringdownCity(s.seed, s.level)[Math.min(s.block, BD_BLOCKS - 1)]!;
@@ -547,7 +552,9 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
   const kind = prev.kind ? { ...prev.kind } : null;
   if (kind) {
     s.kind = kind;
-    if (kind.k >= 0 && --kind.t < 0) Object.assign(kind, noKind());
+    // A px either way is a thumb at rest.
+    kind.still = drag && Math.abs(drag.a - prev.hx) + Math.abs(drag.b - prev.hy) > 1 ? 0 : Math.min(BD_KIND_REST, kind.still + 1);
+    if (kind.k >= 0 && --kind.t < 0) Object.assign(kind, NO_SWIPE);
   }
   /** Sends a rocking tower on; a steel one only rings unless it is swiped with its lean. */
   const sendOn = (k: number, v: BdDir) => {
@@ -578,7 +585,7 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
         s.charges = lv.charges;
         s.due = [];
         s.grab = 0;
-        if (kind) Object.assign(kind, noKind());
+        if (kind) Object.assign(kind, NO_SWIPE);
         const next = bringdownBlock(s);
         s.towers = next.towers.map(fresh);
         s.homesHit = next.homes.map(() => 0);
@@ -629,7 +636,7 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
           s.fy = s.hy;
           s.ft = tick;
         }
-      } else if (tick - s.ft > HOLD_TICKS) {
+      } else if (tick - s.ft > HOLD_TICKS && (!kind || kind.still >= BD_KIND_REST)) {
         // A finger resting on a tower, waiting for the lean: the swipe is measured from where it rests now.
         s.fx = (s.fx + s.hx) >> 1;
         s.fy = (s.fy + s.hy) >> 1;
@@ -674,10 +681,10 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
       const { k, charge } = kind;
       const u = { x: kind.ux, y: kind.uy };
       if (!charge && T[k]!.st === BD_ROCK) {
-        Object.assign(kind, noKind());
+        Object.assign(kind, NO_SWIPE);
         sendOn(k, u);
       } else if (charge && T[k]!.st === BD_UP && s.charges > 0 && !T.some((t) => t.st === BD_ROCK || (t.st === BD_FALL && tick - t.at < BD_FALL_TICKS))) {
-        Object.assign(kind, noKind());
+        Object.assign(kind, NO_SWIPE);
         plant(k, u);
       }
     }
@@ -792,7 +799,7 @@ export function bringdownChecksum(s: BringdownState): number {
   return hashInts([
     s.tick, s.block, s.charges, s.used, s.spent, s.ones, s.twos, s.down, s.homes, s.chain, s.best, s.wait, s.grab, s.fx, s.fy, s.ft, s.hx, s.hy, s.acted, s.ended,
     hashInts(l), hashInts([...s.homesHit]), hashInts(s.due.flat()),
-    ...(s.kind ? [s.kind.k, s.kind.ux, s.kind.uy, s.kind.t, s.kind.charge] : []),
+    ...(s.kind ? [s.kind.k, s.kind.ux, s.kind.uy, s.kind.t, s.kind.charge, s.kind.still] : []),
   ]);
 }
 

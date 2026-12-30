@@ -74,6 +74,7 @@ changed. A stored revision 1 round steps, replays and scores exactly as before (
 | A charge swiped as the last tower lands | refused | kept up to 12 ticks and planted when it is down, if nothing rocks |
 | A fall that would meet nothing | as swiped | turned the least it takes, up to 8 degrees, onto a tower; never onto a home it was clear of. One that meets a tower is left exactly as swiped |
 | With the lean | read to the tick | 3 ticks either side, only for steel or where the plain fall meets nothing and the long one does |
+| A finger that has rested on a tower over 0.43 s | its swipe is lost unless it is quicker than about 12 px a tick | goes at any pace; the swipe's start follows the finger only while it is still (5 ticks) |
 | The end of the ring | settles | can be caught 3 ticks more, 12 by a finger already on the tower |
 
 A plain fall still crosses no gap, turned or not. Means over 16 seeds: nearest 175, 131, 123, 121; good 179, 144, 141, 141; great 200.
