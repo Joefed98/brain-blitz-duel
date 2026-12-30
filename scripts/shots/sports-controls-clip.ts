@@ -5,7 +5,7 @@
  *   bun scripts/shots/sports-controls-clip.ts <type> --out=<file.mp4> [--level=normal] [--from=0] [--secs=10] [--fps=20]
  *     [--size=390x844] [--2d] [--tilt] [--stills=<dir>]
  *
- * `--from` skips ahead that many seconds of play before filming. The player is scripts/shots/players/<type>.ts.
+ * `--from` skips ahead that many seconds of play before filming. The player is scripts/shots/players/<type>.ts, or --player=<name>.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { film, openPlay, type Play } from "./play-lib";
@@ -23,7 +23,7 @@ const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.sl
 const [w, h] = (arg("size") ?? "390x844").split("x").map(Number) as [number, number];
 const fps = Number(arg("fps") ?? 20);
 const every = Math.round(60 / fps);
-const { player } = (await import(`./players/${type}.ts`)) as { player: ClipPlayer };
+const { player } = (await import(`./players/${arg("player") ?? type}.ts`)) as { player: ClipPlayer };
 const p = await openPlay({ type, puzzle: player.puzzle(arg("level") ?? "normal"), w, h, three: !process.argv.includes("--2d") });
 await player.start?.(p);
 const reel = film(arg("out")!, fps);

@@ -74,6 +74,13 @@
  * reds start in the house and one is thrown after your first pair, as curlRev 7's are after each pair but the last. Two parts:
  * Stones 120 (every one of the four, up to 30 each on curlRev 6's line) and Final house 80, unchanged. Rooms deal
  * src/lib/duel/curlingDealV8.server.ts.
+ *
+ * curlRev 9 (30 Dec 2026, the sports feel pass, docs/arcade-standard/curling.md "Aim, push, sweep"): curlRev 8's sheets, reds,
+ * four stones and scoring, with three changes. The player's 70 s run only while they aim (never while a stone runs, nor for
+ * the first second after one stops). Each of your stones crosses bands of frost, seeded and drawn on the ice, that slow it
+ * unless they are being swept. Sweeping is on or off (input kind 3, a = 1 on, 0 off) and works at once: in the frost it wipes
+ * the frost away exactly, and on clean ice it carries the stone as curlRev 5's full meter does. A stone whose frost is swept
+ * and nothing else runs exactly as the same throw does on curlRev 8. Rooms deal src/lib/duel/curlingDealV9.server.ts.
  */
 import { clampInt, inputRange, isqrt, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
 import { stdFinal, stdLine, stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
@@ -87,6 +94,8 @@ import { collideEqual, idiv, ilen, sumInts, type SportsCheckpoint } from "./spor
  * curlRev 1 (every stone from the centre line; a sweep runs further and curls less) replays and scores as before.
  */
 export const CURLING_REV = 8;
+/** curlRev 9 (30 Dec 2026, the sports feel pass): the stamp rooms deal; frost to sweep, and a clock that runs only while you aim. */
+export const CURLING_REV_V9 = 9;
 /** curlRev 7 (23 Dec 2026, natural controls): curlRev 6 thrown in one delivery. */
 export const CURLING_REV_V7 = 7;
 /** curlRev 6 (22 Dec 2026, the agreed gameplay): the best six deliveries and the final house, on the player's own clock. */
@@ -231,6 +240,11 @@ export const CURL7_SWING_TICKS = 24;
 /** curlRev 7's ranges: the throw and the stroke as curlRev 6, and the push-off. */
 export const CURLING_INPUT_RANGES_V7 = [...CURLING_INPUT_RANGES_V5, inputRange(CURL_INPUT_PUSH, [0, CURL7_PUSH_MAX], [-CURL_START_MAX, CURL_START_MAX])];
 
+/** curlRev 9: how far across a throw may be aimed (cm): wide enough for either turn to reach anywhere in the house. */
+export const CURL9_BROOM_MAX = 320;
+/** curlRev 9's ranges: the throw, and the broom going down on the ice (1) or coming up (0). */
+export const CURLING_INPUT_RANGES_V9 = [inputRange(CURL_INPUT_THROW, [-CURL9_BROOM_MAX, CURL9_BROOM_MAX], [-183, 183], [2, CURL_WEIGHT_MAX * 2 + 1], [-CURL_START_MAX, CURL_START_MAX]), inputRange(CURL_INPUT_TAP, [0, 1])] as const;
+
 /* ---------------- curlRev 6's Trial figures (docs/gameplay/games/curling.md), all here for tuning ---------------- */
 /** A delivery's points at rest on the button, and how many deliveries count. */
 export const CURL6_STONE_PTS = 20;
@@ -252,6 +266,23 @@ export const CURL8_RED_AFTER = [2] as const;
 /** The player's own clock. */
 export const CURL8_CLOCK_S = 70;
 export const CURL8_CLOCK_TICKS = CURL8_CLOCK_S * 60;
+
+/* ---------------- curlRev 9's figures (30 Dec 2026), all here for tuning ---------------- */
+/** From the finger's lift to the hog line: long enough for the camera to come back behind the hero without a jump. */
+export const CURL9_SLIDE_TICKS = 78;
+/** The clock waits this long after a stone (yours or the red's) stops, and at the start: time to read the house. */
+export const CURL9_READ_TICKS = 60;
+/** The longest one of your stones is let run (the slowest one, swept all the way, takes about 393). */
+export const CURL9_TRAVEL_CAP = 450;
+/** Where frost can lie on your stone's way (cm from the far tee), a band's length, and the clean ice kept between two. */
+export const CURL9_FROST = { from: 2100, to: 760, least: 150, most: 250, gap: 60 } as const;
+/** Each level's frost: how many bands a stone crosses, and how much harder an unswept one slows it (%). */
+export const CURL9_FROST_LEVELS: Readonly<Record<"easy" | "normal" | "hard" | "expert", { bands: number; pct: number }>> = {
+  easy: { bands: 1, pct: 25 },
+  normal: { bands: 2, pct: 30 },
+  hard: { bands: 3, pct: 35 },
+  expert: { bands: 3, pct: 45 },
+};
 
 /** Your stones in a round on a revision. */
 export function curlStonesFor(rev: number | null | undefined): number {
@@ -291,6 +322,11 @@ export const CURL7_PAUSE_MS = (CURL7_PAUSE_TICKS / 60) * 1000;
 export const CURL8_PAUSE_TICKS = CURL8_RED_AFTER.length * (CURL_OPP_SHOW_TICKS + CURL_TRAVEL_CAP / CURL_OPP_SPEED) + CURL_TRAVEL_CAP / CURL_OPP_SPEED + CURL8_STONES * CURL7_SLIDE_TICKS;
 export const CURL8_RUN_TICKS = CURL8_CLOCK_TICKS + CURL8_PAUSE_TICKS;
 export const CURL8_PAUSE_MS = (CURL8_PAUSE_TICKS / 60) * 1000;
+/** curlRev 9: your stones' own runs too, and the second to read the house before each and after the red. */
+export const CURL9_PAUSE_TICKS =
+  CURL8_RED_AFTER.length * (CURL_OPP_SHOW_TICKS + CURL_TRAVEL_CAP / CURL_OPP_SPEED + CURL9_READ_TICKS) + CURL8_STONES * (CURL9_READ_TICKS + CURL9_SLIDE_TICKS + CURL9_TRAVEL_CAP);
+export const CURL9_RUN_TICKS = CURL8_CLOCK_TICKS + CURL9_PAUSE_TICKS;
+export const CURL9_PAUSE_MS = (CURL9_PAUSE_TICKS / 60) * 1000;
 
 /**
  * curlRev 5's sweep taps: each tap adds TAP_ADD to the carry meter (the state's `sweep`, capped at TAP_MAX), which loses
@@ -414,8 +450,11 @@ export const CURLING_STD_SPEC_V8: StdSpec = {
   ],
 };
 
-/** The dealt stamp's spec (curlRev 8). */
-export const CURLING_STD_SPEC: StdSpec = CURLING_STD_SPEC_V8;
+/** curlRev 9's spec: curlRev 8's parts. */
+export const CURLING_STD_SPEC_V9: StdSpec = { ...CURLING_STD_SPEC_V8, rev: CURLING_REV_V9 };
+
+/** The dealt stamp's spec (curlRev 9). */
+export const CURLING_STD_SPEC: StdSpec = CURLING_STD_SPEC_V9;
 
 /* ================================= State ================================= */
 
@@ -487,6 +526,8 @@ export interface CurlingState {
   /** curlRev 7: where the slide began (units from the waiting place) and where the stone is now. */
   slideFrom?: number;
   out?: number;
+  /** curlRev 9: the frost on each of your stones' way ([nearer edge, further edge] cm from the far tee, first met first). Never changed. */
+  frost?: readonly (readonly (readonly [number, number])[])[];
 }
 
 /** A tiny integer PRNG for the deal only (mulberry32); play never draws. */
@@ -716,6 +757,34 @@ export function curlingRedsV5(seed: number, level?: CurlLevel | null, reds: Read
   return { placed, thrown };
 }
 
+/**
+ * curlRev 9's frost for a seed and level: for each of your stones, its bands along the sheet, one in each equal stretch of
+ * CURL9_FROST so there is always clean ice between them. The same for everyone.
+ */
+export function curlFrost(seed: number, level?: CurlLevel | null): [number, number][][] {
+  const { bands } = CURL9_FROST_LEVELS[level ?? "normal"];
+  const { from, to, least, most, gap } = CURL9_FROST;
+  const rnd = dealRng(seed ^ 0xf0057);
+  const span = idiv(from - to, bands);
+  return Array.from({ length: CURL8_STONES }, () =>
+    Array.from({ length: bands }, (_, k): [number, number] => {
+      const long = least + rnd(most - least + 1);
+      const start = from - span * k - rnd(span - long - gap + 1);
+      return [start, start - long];
+    }),
+  );
+}
+/** Whether your stone `k` (from 0) is on frost with its centre at `y` (units). */
+export function curlOnFrost(s: Pick<CurlingState, "frost">, k: number, y: number): boolean {
+  const way = s.frost?.[k];
+  return way !== undefined && way.some(([a, b]) => y <= a * CU && y >= b * CU);
+}
+/** curlRev 9: what the ice does to your stone in travel this tick, swept or not (curlMotionTick's brush). */
+export function curlIceUnder(s: Pick<CurlingState, "frost" | "lvl" | "theirs">, i: number, y: number, swept: boolean): CurlBrush {
+  const frosted = curlOnFrost(s, i - s.theirs, y);
+  return { i, carry: 0, bend: 0, tap: swept && !frosted ? TAP_FULL : 0, frost: frosted && !swept ? CURL9_FROST_LEVELS[s.lvl ?? "normal"].pct : 0 };
+}
+
 function initState(seed: number, rev: number, level?: CurlLevel | null): CurlingState {
   const lvl = rev >= 4 && level ? level : null;
   if (rev >= 5) return initStateV5(seed, lvl, rev);
@@ -790,6 +859,7 @@ function initStateV5(seed: number, lvl: CurlLevel | null, rev: number): CurlingS
     gainV: 0,
     ...(rev >= 6 ? { clock: 0, late: 0 } : {}),
     ...(rev >= 7 ? { push: 0, pushX: 0, pushV: 0, swing: 0, held: null, slide: 0, slideFrom: 0, out: 0 } : {}),
+    ...(rev >= 9 ? { frost: curlFrost(seed, lvl) } : {}),
   };
 }
 
@@ -883,6 +953,8 @@ export interface CurlBrush {
   bend: number;
   /** curlRev 5: the tap meter (0…TAP_MAX); when set, the taps' carry and straightening replace curlRev 2's brushing. */
   tap?: number;
+  /** curlRev 9: frost under the stone slows it this much harder (%). */
+  frost?: number;
 }
 
 export function curlMotionTick(s: Pick<CurlingState, "x" | "y" | "vx" | "vy" | "live" | "curl">, sweep: number, brush?: CurlBrush | null): { hits: number; moving: boolean } {
@@ -941,6 +1013,7 @@ export function curlMotionTick(s: Pick<CurlingState, "x" | "y" | "vx" | "vy" | "
     if (tapEff >= 0) {
       // curlRev 5: the taps' carry eases the slowing (TAP_CARRY_PCT % at the full meter).
       slow = CURL_DECEL - idiv(CURL_DECEL * TAP_CARRY_PCT * tapEff, TAP_FULL * 100);
+      if (brush!.frost) slow += idiv(CURL_DECEL * brush!.frost, 100);
     } else if (brush && brush.i === i) {
       // curlRev 2: the brushed side pulls the stone across the sheet; the carry eases the slowing a little.
       const bend = clampInt(brush.bend, -BEND_FULL, BEND_FULL);
@@ -1051,6 +1124,31 @@ function release(s: CurlingState, broomX: number, broomY: number, c: number, d: 
   s.acted = 1;
 }
 
+/** From the finger's lift to the hog line on a revision (ticks). */
+export function curlSlideTicksFor(rev: number | null | undefined): number {
+  return (rev ?? 1) >= 9 ? CURL9_SLIDE_TICKS : CURL7_SLIDE_TICKS;
+}
+
+/** curlRev 9's stone in travel: one tick on ice swept or not, frost and all. */
+function stepSwept(s: CurlingState, input: ArcadeInputEvent | null): void {
+  if (input && input.k === CURL_INPUT_TAP) s.sweep = input.a && s.live[s.active] ? 100 : 0;
+  s.travelTicks += 1;
+  const swept = s.sweep > 0;
+  // A count for the brooms' sound and the brush's stroke.
+  if (swept && s.travelTicks % 10 === 0) s.sweeps += 1;
+  const r = curlMotionTick(s, 0, curlIceUnder(s, s.active, s.y[s.active]!, swept));
+  if (r.hits > 0) {
+    s.hits += r.hits;
+    s.hitTick = s.tick;
+  }
+  if (r.moving && s.travelTicks < CURL9_TRAVEL_CAP) return;
+  for (let i = 0; i < s.x.length; i++) {
+    s.vx[i] = 0;
+    s.vy[i] = 0;
+  }
+  settle(s);
+}
+
 /** curlRev 7, before the lift: the stone goes out under the finger's push, and the lift starts the slide. */
 function stepPush(s: CurlingState, input: ArcadeInputEvent | null): void {
   const was = s.out ?? 0;
@@ -1079,7 +1177,7 @@ function stepPush(s: CurlingState, input: ArcadeInputEvent | null): void {
  * place and pace to the hog line, reaching it at the throw's release speed. Whole numbers only.
  */
 function slideOut(s: CurlingState): number {
-  const T = CURL7_SLIDE_TICKS;
+  const T = curlSlideTicksFor(s.rev);
   const t = s.slide ?? 0;
   const [a, b, c, d] = s.held as readonly [number, number, number, number];
   const v = curlRelease(a, b, c >> 1, d, s.rev);
@@ -1102,21 +1200,23 @@ function stepState(prev: CurlingState, input: ArcadeInputEvent | null): CurlingS
   const s = copy(prev);
   s.tick += 1;
   // curlRev 6: the player's own time runs while they aim and while their stone travels, never in the red team's turn.
-  if (s.rev >= 6 && (s.phase === CURL_AIM || s.phase === CURL_TRAVEL) && !s.late) s.clock = (s.clock ?? 0) + 1;
+  // curlRev 9: only while they aim, from a second after the last stone stopped.
+  if (s.rev >= 9 ? s.phase === CURL_AIM && s.tick - s.restTick > CURL9_READ_TICKS : s.rev >= 6 && (s.phase === CURL_AIM || s.phase === CURL_TRAVEL) && !s.late) s.clock = (s.clock ?? 0) + 1;
   if (s.phase === CURL_AIM) {
-    if (s.rev >= 7) stepPush(s, input);
+    if (s.rev >= 7) stepPush(s, s.rev >= 9 && input?.k !== CURL_INPUT_THROW ? null : input);
     else if (input && input.k === CURL_INPUT_THROW) release(s, input.a, input.b, input.c, input.d);
   } else if (s.phase === CURL_SLIDE) {
     s.swing = Math.min(CURL7_SWING_TICKS, (s.swing ?? 0) + 1);
     s.slide = (s.slide ?? 0) + 1;
     s.out = slideOut(s);
-    if (s.slide >= CURL7_SLIDE_TICKS) {
+    if (s.slide >= curlSlideTicksFor(s.rev)) {
       const [a, b, c, d] = s.held as readonly [number, number, number, number];
       s.held = null;
       s.push = s.pushV = s.slide = s.slideFrom = s.out = s.swing = 0;
       release(s, a, b, c, d);
     }
-  } else if (s.rev >= 5 && s.phase === CURL_TRAVEL) {
+  } else if (s.rev >= 9 && s.phase === CURL_TRAVEL) stepSwept(s, input);
+  else if (s.rev >= 5 && s.phase === CURL_TRAVEL) {
     // curlRev 5: sweep taps on the ice ahead of the stone fill the carry meter.
     if (input && input.k === CURL_INPUT_TAP && s.live[s.active] && !s.late) {
       s.sweep = Math.min(TAP_MAX, s.sweep + TAP_ADD);
@@ -1278,7 +1378,7 @@ export function curlShotTeam(s: CurlingState): number {
 
 /** The standard's parts on curlRev 1, 2 and 3 (the same parts and maximums); null for any other revision. */
 export function curlingStdParts(s: CurlingState): StdPart[] | null {
-  if (s.rev !== CURLING_REV_V1 && s.rev !== CURLING_REV_V2 && s.rev !== CURLING_REV_V3 && s.rev !== CURLING_REV_V4 && s.rev !== CURLING_REV_V5 && s.rev !== CURLING_REV_V6 && s.rev !== CURLING_REV_V7 && s.rev !== CURLING_REV) return null;
+  if (s.rev !== CURLING_REV_V1 && s.rev !== CURLING_REV_V2 && s.rev !== CURLING_REV_V3 && s.rev !== CURLING_REV_V4 && s.rev !== CURLING_REV_V5 && s.rev !== CURLING_REV_V6 && s.rev !== CURLING_REV_V7 && s.rev !== CURLING_REV && s.rev !== CURLING_REV_V9) return null;
   if (s.rev >= 6) return curlingPartsV6(s);
   const core = s.pts.reduce((a, p) => a + p, 0);
   const onButton = s.pts.filter((p) => p === CURL_STONE_PTS).length;
@@ -1308,7 +1408,7 @@ export function curlingStdParts(s: CurlingState): StdPart[] | null {
 }
 
 function curlingPartsV6(s: CurlingState): StdPart[] {
-  const spec = s.rev >= 8 ? CURLING_STD_SPEC_V8 : s.rev >= 7 ? CURLING_STD_SPEC_V7 : CURLING_STD_SPEC_V6;
+  const spec = s.rev >= 9 ? CURLING_STD_SPEC_V9 : s.rev >= 8 ? CURLING_STD_SPEC_V8 : s.rev >= 7 ? CURLING_STD_SPEC_V7 : CURLING_STD_SPEC_V6;
   // curlRev 8 throws four, and all of them count.
   const best = s.pts.slice().sort((a, b) => b - a).slice(0, CURL6_BEST);
   const onButton = s.pts.filter((p) => p === curlStoneMax(s.rev)).length;
@@ -1338,22 +1438,22 @@ export function curlingCheckpoint(s: CurlingState): SportsCheckpoint & { thrown:
 const noDraw = (_ctx: CanvasRenderingContext2D, _s: CurlingState, _size: CanvasSize) => {};
 
 /**
- * The game for a stored curlRev (1–8; anything else plays curlRev 1; the default is the dealt stamp) and level (the
+ * The game for a stored curlRev (1–9; anything else plays curlRev 1; the default is curlRev 8, Live's game) and level (the
  * dealt puzzle's `level`, read with puzzleLevel; anything but Easy, Hard or Expert, and every stamp before curlRev 4,
  * plays Normal).
  */
 export function curlingGameFor(rev: number | null | undefined = CURLING_REV, level?: unknown): ArcadeGame<CurlingState, ArcadeInputEvent | null> {
-  const r = rev === CURLING_REV || rev === CURLING_REV_V7 || rev === CURLING_REV_V6 || rev === CURLING_REV_V5 || rev === CURLING_REV_V4 || rev === CURLING_REV_V3 || rev === CURLING_REV_V2 ? rev : CURLING_REV_V1;
+  const r = rev === CURLING_REV_V9 || rev === CURLING_REV || rev === CURLING_REV_V7 || rev === CURLING_REV_V6 || rev === CURLING_REV_V5 || rev === CURLING_REV_V4 || rev === CURLING_REV_V3 || rev === CURLING_REV_V2 ? rev : CURLING_REV_V1;
   const lvl = isCurlLevel(level) ? level : null;
   return {
     key: "curling",
-    runTicks: r >= 8 ? CURL8_RUN_TICKS : r >= 7 ? CURL7_RUN_TICKS : r >= 6 ? CURL6_RUN_TICKS : CURLING_RUN_TICKS,
+    runTicks: r >= 9 ? CURL9_RUN_TICKS : r >= 8 ? CURL8_RUN_TICKS : r >= 7 ? CURL7_RUN_TICKS : r >= 6 ? CURL6_RUN_TICKS : CURLING_RUN_TICKS,
     init: (seed: number) => initState(seed, r, lvl),
     step: stepState,
     isOver: (s) => s.over === 1,
     score: curlingScore,
     draw: noDraw,
-    inputRanges: r >= 7 ? CURLING_INPUT_RANGES_V7 : r >= 5 ? CURLING_INPUT_RANGES_V5 : r >= 2 ? CURLING_INPUT_RANGES_V2 : CURLING_INPUT_RANGES,
+    inputRanges: r >= 9 ? CURLING_INPUT_RANGES_V9 : r >= 7 ? CURLING_INPUT_RANGES_V7 : r >= 5 ? CURLING_INPUT_RANGES_V5 : r >= 2 ? CURLING_INPUT_RANGES_V2 : CURLING_INPUT_RANGES,
   };
 }
 
@@ -1495,4 +1595,129 @@ export function pushForWeight(weight: number): number {
 /** The swipe speed (world px a ms) that gives a weight (the inverse of curlWeightFromSwipeV3). */
 export function swipeForWeightV3(weight: number): number {
   return CURL_SWIPE_V0 + (weight / CURL_WEIGHT_MAX) * CURL_SWIPE_SPAN;
+}
+
+/* ======================= curlRev 9's aids (display only) ======================= */
+
+/** What a throw or a stone on its way would do if the ice ahead were left as it is asked: where everything ends. */
+export interface CurlOutlook {
+  /** Your stone's way (cm), first point first. */
+  path: { x: number; y: number }[];
+  /** Where your stone stops (cm), and whether it stays in play. */
+  x: number;
+  y: number;
+  live: boolean;
+  /** The first stone it touches, or -1, and where yours is then. */
+  hit: number;
+  hitAt: { x: number; y: number } | null;
+  /** The other stones it moves: where each ends (cm), and whether it stays in play. */
+  moved: { i: number; x: number; y: number; live: boolean }[];
+}
+
+type Sheet = Pick<CurlingState, "x" | "y" | "vx" | "vy" | "live" | "curl">;
+function lookAhead(s: Sheet, n: number, ice: (y: number) => CurlBrush | null, cap: number): CurlOutlook {
+  const x0 = s.x.slice();
+  const y0 = s.y.slice();
+  const path = [{ x: s.x[n]! / CU, y: s.y[n]! / CU }];
+  let hit = -1;
+  let hitAt: CurlOutlook["hitAt"] = null;
+  for (let t = 0; t < cap; t++) {
+    const r = curlMotionTick(s, 0, ice(s.y[n]!));
+    if (r.hits > 0 && hit < 0) {
+      for (let i = 0; i < s.x.length && hit < 0; i++) if (i !== n && (s.vx[i] !== 0 || s.vy[i] !== 0 || s.x[i] !== x0[i] || s.y[i] !== y0[i])) hit = i;
+      hitAt = { x: s.x[n]! / CU, y: s.y[n]! / CU };
+    }
+    if (s.live[n] && t % 4 === 0) path.push({ x: s.x[n]! / CU, y: s.y[n]! / CU });
+    if (!r.moving) break;
+  }
+  path.push({ x: s.x[n]! / CU, y: s.y[n]! / CU });
+  const moved: CurlOutlook["moved"] = [];
+  for (let i = 0; i < s.x.length; i++) if (i !== n && (s.x[i] !== x0[i] || s.y[i] !== y0[i])) moved.push({ i, x: s.x[i]! / CU, y: s.y[i]! / CU, live: s.live[i] === 1 });
+  return { path, x: s.x[n]! / CU, y: s.y[n]! / CU, live: s.live[n] === 1 && s.y[n]! <= cm(HOG_FAR), hit, hitAt, moved };
+}
+
+/** A throw on the sheet as it stands, its frost swept clean and nothing else: what the aim shows. */
+export function curlThrowOutlook(s: Pick<CurlingState, "x" | "y" | "live">, startX: number, broomX: number, broomY: number, weight: number, turn: number): CurlOutlook {
+  const v = curlRelease(broomX, broomY, weight, startX, CURLING_REV_V9);
+  const still = s.x.map(() => 0);
+  return lookAhead({ x: [...s.x, startX * CU], y: [...s.y, HOG_NEAR * CU], vx: [...still, v.vx], vy: [...still, v.vy], live: [...s.live, 1], curl: [...still, turn === 0 ? 1 : -1] }, s.x.length, () => null, CURL9_TRAVEL_CAP);
+}
+
+/** Your stone in travel from here on, its broom kept up: what the ring on the ice shows. */
+export function curlRunOutlook(s: CurlingState): CurlOutlook {
+  const n = s.active;
+  return lookAhead({ x: s.x.slice(), y: s.y.slice(), vx: s.vx.slice(), vy: s.vy.slice(), live: s.live.slice(), curl: s.curl.slice() }, n, (y) => curlIceUnder(s, n, y, false), CURL9_TRAVEL_CAP - s.travelTicks);
+}
+
+/** How far a stone goes along its line and to its curling side (cm), every CALL_STEP weights: worked out once. */
+const CALL_STEP = 20;
+let reach: { l: number; d: number }[] | null = null;
+function reachAt(w: number): { l: number; d: number } {
+  reach ??= Array.from({ length: CURL_WEIGHT_MAX / CALL_STEP + 1 }, (_, k) => {
+    // On ice with no sides, so the heavy ones are measured too.
+    const v = curlRelease(0, 0, Math.max(1, k * CALL_STEP), 0, CURLING_REV_V9);
+    const s = { x: [0], y: [HOG_NEAR * CU], vx: [v.vx], vy: [v.vy], live: [1], curl: [1] };
+    let far = 0;
+    for (let t = 0; t < CURL_TRAVEL_CAP; t++) {
+      const y = s.y[0]!;
+      s.y[0] = HOG_NEAR * CU;
+      const moving = curlMotionTick(s, 0).moving;
+      far += s.y[0]! - HOG_NEAR * CU;
+      s.y[0] = y;
+      if (!moving) break;
+    }
+    return { l: -far / CU, d: s.x[0]! / CU };
+  });
+  const k = Math.max(0, Math.min(reach.length - 2, Math.floor(w / CALL_STEP)));
+  const t = w / CALL_STEP - k;
+  const a = reach[k]!;
+  const b = reach[k + 1]!;
+  return { l: a.l + (b.l - a.l) * t, d: a.d + (b.d - a.d) * t };
+}
+
+/** The broom and weight that stop a stone at (x, y) cm on a clear sheet: what aiming at a place calls for. */
+export function curlCall(startX: number, x: number, y: number, turn: number): { broomX: number; weight: number } {
+  const dx = x - startX;
+  const dy = HOG_NEAR - y;
+  const far = Math.hypot(dx, dy);
+  let lo = 1;
+  let hi = CURL_WEIGHT_MAX;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    const r = reachAt(mid);
+    if (Math.hypot(r.l, r.d) >= far) hi = mid;
+    else lo = mid + 1;
+  }
+  const r = reachAt(lo);
+  const side = turn === 0 ? 1 : -1;
+  const line = Math.atan2(dx, dy) - Math.atan2(r.d * side, r.l);
+  const call = { broomX: clampInt(Math.round(startX + Math.tan(line) * HOG_NEAR), -CURL9_BROOM_MAX, CURL9_BROOM_MAX), weight: lo };
+  // Then twice through the real motion, by its miss (a weight is about 2 cm of ice near the house).
+  for (let k = 0; k < 2; k++) {
+    const at = curlRestAt(startX, call.broomX, 0, call.weight, turn, CURLING_REV_V9);
+    if (!at.live) break;
+    call.broomX = clampInt(Math.round(call.broomX + x - at.x / CU), -CURL9_BROOM_MAX, CURL9_BROOM_MAX);
+    call.weight = clampInt(Math.round(call.weight + (at.y / CU - y) / 2), 1, CURL_WEIGHT_MAX);
+  }
+  return call;
+}
+
+/**
+ * What the next stone is for, in the sheet's own terms: stop nearer the button than the nearest red in the house (`red`, its
+ * index; -1 with none there), or, only when that red sits on the button itself so there is no room inside it, knock it away.
+ * Simulated hands do worse for knocking a red that is further out than this (docs/arcade-standard/curling.md).
+ */
+export const CURL9_CROWD_CM = 24;
+export function curlGoal(s: Pick<CurlingState, "x" | "y" | "live" | "team" | "theirs">): { kind: "draw" | "hit"; red: number } {
+  let red = -1;
+  let best = cm(IN_HOUSE);
+  for (let i = 0; i < s.theirs; i++) {
+    if (!s.live[i]) continue;
+    const d = curlDist(s.x[i]!, s.y[i]!);
+    if (d < best) {
+      best = d;
+      red = i;
+    }
+  }
+  return { kind: red >= 0 && best < cm(CURL9_CROWD_CM) ? "hit" : "draw", red };
 }
