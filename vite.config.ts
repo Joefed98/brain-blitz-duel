@@ -16,6 +16,7 @@ import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
+import { testAddressPlugin } from "./scripts/test-address/plugin";
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike
@@ -247,5 +248,6 @@ export default defineConfig({
   },
   // Offline practice (31 Oct 2026): /sw.js, filled in with this build's id and files (src/lib/offline/swPlugin.ts).
   // One game loads without every other game's code (Dec 2026): the shared per-game files, split in the phone build only.
-  plugins: [splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
+  // The test address's copy (docs/test-address.md): nothing at all unless scripts/deploy-test.sh builds it.
+  plugins: [testAddressPlugin(process.env["JOULZ_TEST_BUILD"] === "1"), splitSharedPlugin((code, file) => transformWithOxc(code, file)), offlineWorkerPlugin(buildId()), phoneGradePlugin(OFFLINE_SCORES_ON || process.env["JOULZ_OFFLINE_SCORES"] === "1")],
 });
