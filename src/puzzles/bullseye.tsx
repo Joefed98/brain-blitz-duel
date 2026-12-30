@@ -146,7 +146,7 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
     drag.current = null;
     // A finger rolls as it leaves the glass: what it did in its last two ticks is not aiming.
     const lift = s?.tick ?? 0;
-    const at = d.trail.findLast((q) => q.tick <= lift - FP_LIFT_TICKS) ?? d.trail[0]!;
+    const at = d.trail.filter((q) => q.tick <= lift - FP_LIFT_TICKS).at(-1) ?? d.trail[0]!;
     return { k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: at.x, c: at.y };
   };
 
