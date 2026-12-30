@@ -235,7 +235,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   { type: "bringdown", field: "bringdownRev", rev: 1, batch: "Strategy" },
   // One Match and Tight Fit (27 Dec 2026, two new puzzle-category games on the arcade engine): born on the standard.
   { type: "onematch", field: "oneMatchRev", rev: 1, batch: "Logic" },
-  { type: "tightfit", field: "tightFitRev", rev: 1, batch: "Pattern" },
+  { type: "tightfit", field: "tightFitRev", rev: 2, batch: "Pattern" },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): the rock field, born on the standard; four parts.
   // swerveRev 3 (19 Dec 2026, Joe's review of PR 765, the busy field; rev 2's parts). Changed with Joe's approval, 19 Dec 2026.
   // swerveRev 4 (22 Dec 2026, the agreed gameplay changes, docs/gameplay/games/swerve.md): the same parts on new targets.

@@ -10,6 +10,7 @@
  *
  * Display only: it reads the sim's state (lib/arcade/tightfit.ts) and never writes to it.
  */
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
@@ -18,14 +19,18 @@ import { HUD_PILL_FONT } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
   TF_CRASH_PAUSE,
+  TF_NEXT,
   TF_PACE,
   TF_PASS_PAUSE,
   TF_SIDE,
   TF_TURN_TICKS,
   tfArrive,
+  tfCrashTicks,
   tfCubes,
   tfHoleSquares,
   tfNeat,
+  tfOutline,
+  tfTurning,
   tightFitIsOver,
   tightFitWon,
   TIGHT_FIT_LEVEL_SPECS,
@@ -143,17 +148,21 @@ const finished = (canvas: ArtCanvas): Painted => ("transferToImageBitmap" in can
 
 let backdrop: { key: string; picture: Painted; e: number; f: number } | null = null;
 /** The cave behind the run, painted once for a level and a canvas size; a shake moves the finished picture. */
-function drawCave(ctx: CanvasRenderingContext2D, v: TightFitView, mood: Mood): void {
+function drawCave(ctx: CanvasRenderingContext2D, v: TightFitView, mood: Mood, fixedArches = false): void {
   const at = (ctx as { canvas?: { width: number; height: number } }).canvas;
   const m = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   if (!at || !m || m.b || m.c || at.width < 1 || at.height < 1) return paintCave(ctx, v, mood);
-  const key = `${mood}:${sheetsReady(["tightfit/cave"])}:${at.width}x${at.height}:${m.a},${m.d}:${v.left},${v.top},${v.right},${v.bottom}`;
+  // Reduced motion and the battery saver keep the tunnel still. Cache the rock and its lighting
+  // with the cave while leaving the incoming wall, queued turn and every input at the full rate.
+  const assets = fixedArches ? sheetsReady(TIGHT_FIT_SHEETS) : sheetsReady(["tightfit/cave"]);
+  const key = `${mood}:${fixedArches}:${assets}:${at.width}x${at.height}:${m.a},${m.d}:${v.left},${v.top},${v.right},${v.bottom},${v.y}`;
   if (backdrop?.key !== key) {
     const canvas = artCanvas(at.width, at.height);
     const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
     if (!canvas || !c) return paintCave(ctx, v, mood);
     c.setTransform(m.a, 0, 0, m.d, m.e, m.f);
     paintCave(c, v, mood);
+    if (fixedArches) drawArches(c, v, 0, LIGHT[mood], 200, -100);
     if (backdrop && "close" in backdrop.picture) backdrop.picture.close();
     backdrop = { key, picture: finished(canvas), e: m.e, f: m.f };
   }
@@ -431,6 +440,33 @@ function cutWall(rgb: string, hole: number): Painted | null {
   const cut = finished(canvas);
   cutWalls.set(key, cut);
   return cut;
+}
+
+// Project the committed turn, including a buffered turn, into the very same plane as the hole.
+// A solid rim means it is safe to charge. A dashed line stays dashed until the last turn settles.
+function drawProjection(ctx: CanvasRenderingContext2D, v: TightFitView, s: TightFitState, wall: TightFitWall, z: number): void {
+  const way = s.next < 0 ? s.way : TF_NEXT[s.way]![s.next]!;
+  const hole = tfOutline(wall.cubes, way);
+  const fit = hole === wall.hole && s.next < 0 && !tfTurning(s);
+  const { w, h } = holeSize(hole);
+  const k = scaleAt(z);
+  const side = CUBE * 10 * k;
+  ctx.save();
+  ctx.translate(v.x - w * side / 2, v.y + DROP * k - h * side / 2);
+  ctx.lineJoin = "round";
+  if (!fit) ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  for (const loop of tightFitHoleLoops(hole)) {
+    loop.forEach(([x, y], i) => (i ? ctx.lineTo(x * side, y * side) : ctx.moveTo(x * side, y * side)));
+    ctx.closePath();
+  }
+  ctx.strokeStyle = `rgb(${SHADOW})`;
+  ctx.lineWidth = fit ? 6 : 4;
+  ctx.stroke();
+  ctx.strokeStyle = fit ? MINT : GOLD_BRIGHT;
+  ctx.lineWidth = fit ? 4 : 2;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawWall(ctx: CanvasRenderingContext2D, v: TightFitView, wall: TightFitWall, o: WallLook): void {
@@ -868,6 +904,10 @@ export function tightFitScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
 export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, opts: TightFitDrawOptions = {}): void {
   const size = opts.size ?? { width: TF_W, height: TF_H };
   const v = tightFitView(size.width, size.height);
+  const current = s.fullByTick !== undefined;
+  // Keep the turning crystal above the 48 px pad, with up to 30 px of home-bar clearance and an 8 px gutter.
+  // Lift the vanishing point on short screens. The scale of the board and crystal never changes.
+  if (current) v.y = Math.min(v.y, Math.max(v.top + 80, v.bottom - DROP - 128 - 86 / v.k));
   const over = tightFitIsOver(s);
   ctx.save();
   ctx.translate(v.ox, v.oy);
@@ -887,7 +927,8 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   const deep = deepOf(s.level, wall);
   const met = s.pause > 0 ? s.done.at(-1)! : null;
   const long = met?.ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
-  const past = met ? long - s.pause : 0;
+  // Play the whole impact arc within this revision's recovery time.
+  const past = !met ? 0 : met.ok ? long - s.pause : long - s.pause * long / tfCrashTicks(s);
   const near = 1 - s.z / total;
   const age = (total - s.z) / TF_PACE;
   const run = runTo(s, s.i) + near * deep + (met ? PASS_RUN * (met.ok ? past / long : easeStep(past, 0, long)) : 0);
@@ -899,23 +940,24 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
     const k = Math.max(0, 1 - past / 16) * 5;
     ctx.translate((scatter(past, 1) - 0.5) * 2 * k, (scatter(past, 2) - 0.5) * 2 * k);
   }
-  drawCave(ctx, v, s.level);
+  const fixedArches = !!opts.still || arcadeReducedEffects();
+  drawCave(ctx, v, s.level, fixedArches);
   // The wall slows into view, keeps an even pace, and once met rushes by.
   const wz = met ? -past * (met.ok ? 2.3 : 0) : deep * (s.z / total);
-  const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 14);
-  drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!) : wz);
+  const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : on || (current && opts.still) ? 1 : current ? 0.8 + 0.2 * clamp01(age / 10) : clamp01(age / 14);
+  if (!fixedArches) drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!) : wz);
   if (stays) {
     // The second wall is there already, behind the first.
     const next = s.walls[s.i + 1]!;
     const far = deepOf(s.level, next);
     drawWall(ctx, v, next, { z: far, alpha: easeStep(past, 0, 10), rgb, hot: "#ffffff", hotRgb: HOLE });
-    drawArches(ctx, v, run, rgb, far, wz);
+    if (!fixedArches) drawArches(ctx, v, run, rgb, far, wz);
   }
   const look: WallLook = { z: wz, alpha: gone, rgb, hot: "#ffffff", hotRgb: HOLE };
   if (met && !met.ok) Object.assign(look, { hot: "#ffd0c4", hotRgb: "255,74,58" });
   if (!met) drawWall(ctx, v, wall, look);
-  drawArches(ctx, v, run, rgb, wz, -100);
-  if (!opts.still) drawStreaks(ctx, v, run, s.charge ? 1 : 0.45);
+  if (!fixedArches) drawArches(ctx, v, run, rgb, wz, -100);
+  if (!fixedArches) drawStreaks(ctx, v, run, s.charge ? 1 : 0.45);
   const cy = v.y + DROP;
   const turning = s.turned && s.tick - s.turned.tick < TF_TURN_TICKS && !opts.still ? s.turned : null;
   const lean = met ? 0 : LEAN * (1 - easeStep(near, 0.78, 0.2)) * (on && !opts.still ? easeStep(age, 0, 14) : 1);
@@ -927,9 +969,9 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
       lean,
       // The turn has been made in the sim: what is left of it is drawn back.
       ...(turning ? { turn: { k: turning.k, left: 1 - easeStep(s.tick - turning.tick, 0, TF_TURN_TICKS) } } : {}),
-      grow: stays ? 1 : met ? (met.ok ? 1 - 0.75 * easeStep(past, 10, 10) : 1) : opts.still || on ? 1 : 0.35 + 0.65 * easeStep(age, 0, 12),
+      grow: stays ? 1 : met ? (met.ok ? 1 - 0.75 * easeStep(past, 10, 10) : 1) : opts.still || on ? 1 : current ? 0.9 + 0.1 * easeStep(age, 0, 10) : 0.35 + 0.65 * easeStep(age, 0, 12),
       split: met && !met.ok ? easeStep(past, 0, 30) : 0,
-      alpha: stays ? 1 : met ? (met.ok ? 1 - easeStep(past, 12, 8) : 1 - easeStep(past, 28, 16)) : opts.still || on ? 1 : easeStep(age, 0, 8),
+      alpha: stays ? 1 : met ? (met.ok ? 1 - easeStep(past, 12, 8) : 1 - easeStep(past, 28, 16)) : opts.still || on || current ? 1 : easeStep(age, 0, 8),
     };
     // It rights itself as it comes on and as the wall nears.
     const moves = how.turn || how.split || how.grow !== 1 || how.alpha !== 1 || (lean !== 0 && (near > 0.78 || (on && age < 14)));
@@ -954,6 +996,7 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
       if (neat) shout(ctx, "Perfect", v.x, cy - 190, GOLD, past / 60, long / 60);
     }
   }
+  if (current && !met) drawProjection(ctx, v, s, wall, wz);
   if (s.charge && !met) softGlow(ctx, v.x, cy + 60, 180, rgb, 0.4);
   if (wall.pair === 1) drawNext(ctx, v, s.walls[s.i + 1]!.hole, opts.still ? 1 : easeStep(age, 4, 10), met?.ok ? easeStep(past, 4, 12) : 0);
   sinkFoot(ctx, v.left, v.right, v.bottom, 54, SHADOW);

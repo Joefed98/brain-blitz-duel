@@ -1,5 +1,5 @@
 /**
- * Tight Fit (Pattern, real time, Dec 2026; `tightFitRev` 1): the deterministic sim.
+ * Tight Fit (Pattern, real time, Dec 2026; `tightFitRev` 2): the deterministic sim.
  *
  * Walls come down a tunnel, each with a shape cut out of it. The player turns a crystal of joined cubes so that its outline,
  * seen from the front, is exactly the hole: a quarter turn at a time, left, right, up, down, or a spin on the spot. Holding
@@ -27,7 +27,7 @@ import { inputRange, type ArcadeGame, type ArcadeInputEvent, type InputRange } f
 import { stdFinal, stdLine, stdPart, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 
-export const TIGHT_FIT_REV = 1;
+export const TIGHT_FIT_REV = 2;
 
 export type TightFitLevel = "easy" | "normal" | "hard" | "expert";
 export const TIGHT_FIT_LEVELS: readonly TightFitLevel[] = ["easy", "normal", "hard", "expert"];
@@ -50,6 +50,8 @@ export const TF_PACE_CHARGE = 9;
 /** The pause after a wall is passed, and after a crash (ticks). */
 export const TF_PASS_PAUSE = 20;
 export const TF_CRASH_PAUSE = 44;
+/** Revision 2 keeps the impact, then brings the next crystal in a fifth of a second earlier. */
+export const tfCrashTicks = (s: Pick<TightFitState, "fullByTick">): number => s.fullByTick === undefined ? TF_CRASH_PAUSE : 32;
 /** A turn takes this long (ticks): the crystal fits nothing until it is done, and only one more turn can wait for it. */
 export const TF_TURN_TICKS = 8;
 /** A crystal fits in a box this many cubes a side, and every hole in a square of it. */
@@ -101,7 +103,7 @@ export interface TightFitLevelSpec {
   /** The fewest squares a hole has, and the most walls of a run whose holes are one shape. */
   squares: number;
   same: number;
-  /** Speed pays in full at this many seconds, and nothing at the second figure. */
+  /** Revision 1 only. Full speed and zero speed, in seconds. */
   speed: readonly [number, number];
 }
 
@@ -234,6 +236,8 @@ export interface TightFitDone {
 
 export interface TightFitState {
   tick: number;
+  /** Rev 2 only. Same course, with the speed target priced from its actual par. */
+  fullByTick?: number;
   level: TightFitLevel;
   walls: readonly TightFitWall[];
   /** The wall coming (its count once the run is over). */
@@ -274,15 +278,39 @@ export function tfNeat(walls: readonly TightFitWall[], done: readonly TightFitDo
   return last < done.length && done[first]!.ok && done[last]!.ok && done[last]!.turns <= walls[last]!.par;
 }
 
-export function tightFitInit(level: TightFitLevel, walls: readonly TightFitWall[]): TightFitState {
-  const spec = TIGHT_FIT_LEVEL_SPECS[level];
-  return { tick: 0, level, walls, i: 0, z: tfArrive(level, walls[0]) * TF_PACE, way: 0, next: -1, turns: 0, charge: 0, pause: 0, shields: spec.shields, passed: 0, neat: 0, late: 0, turned: null, done: [], acted: 0 };
+/**
+ * The public reference run starts turning on tick 60 of each approach, then charges 12 ticks per turn later.
+ * A pair shares its par. Summing normal travel first avoids assuming how those turns split across its walls.
+ * Each charged leg rounds up by at most TF_PACE_CHARGE - 1 distance units. Allow that remainder even on a pair,
+ * so any par route can make the target. The clock stops on contact, before the final pass animation.
+ */
+export function tightFitPaceTick(level: TightFitLevel, walls: readonly TightFitWall[]): number {
+  let travel = 0;
+  let turns = 0;
+  for (const wall of walls) {
+    travel += tfArrive(level, wall);
+    if (wall.pair !== 2) turns += wall.par;
+  }
+  const normal = 59 * walls.length + 12 * turns;
+  const remaining = (travel - normal) * TF_PACE;
+  const charged = Math.floor((remaining + (TF_PACE_CHARGE - 1) * walls.length) / TF_PACE_CHARGE);
+  return normal + charged + Math.max(0, walls.length - 1) * TF_PASS_PAUSE;
 }
 
-/** The longest a run can last: every wall unhurried, every shield spent. */
-export function tfRunTicks(level: TightFitLevel): number {
+export function tightFitInit(level: TightFitLevel, walls: readonly TightFitWall[], rev = 1): TightFitState {
   const spec = TIGHT_FIT_LEVEL_SPECS[level];
-  return spec.walls * (spec.arrive + TF_PASS_PAUSE) + spec.pairs * (spec.first + spec.second - 2 * spec.arrive) + spec.shields * (TF_CRASH_PAUSE - TF_PASS_PAUSE);
+  return { tick: 0, level, walls, ...(rev >= 2 ? { fullByTick: tightFitPaceTick(level, walls) } : {}), i: 0, z: tfArrive(level, walls[0]) * TF_PACE, way: 0, next: -1, turns: 0, charge: 0, pause: 0, shields: spec.shields, passed: 0, neat: 0, late: 0, turned: null, done: [], acted: 0 };
+}
+
+/** Contact with the last wall, at natural speed with every crystal fitted. */
+function naturalContactTick(level: TightFitLevel): number {
+  const spec = TIGHT_FIT_LEVEL_SPECS[level];
+  return spec.walls * (spec.arrive + TF_PASS_PAUSE) + spec.pairs * (spec.first + spec.second - 2 * spec.arrive) - TF_PASS_PAUSE;
+}
+
+/** Upper bound for both revisions. The original crash is the longer one. */
+export function tfRunTicks(level: TightFitLevel): number {
+  return naturalContactTick(level) + TF_PASS_PAUSE + TIGHT_FIT_LEVEL_SPECS[level].shields * (TF_CRASH_PAUSE - TF_PASS_PAUSE);
 }
 export const tightFitIsOver = (s: TightFitState): boolean => s.pause === 0 && (s.i >= s.walls.length || s.shields <= 0);
 /** Reached the end of the tunnel with a shield left. */
@@ -322,7 +350,7 @@ export function tightFitStep(prev: TightFitState, input: ArcadeInputEvent | null
   const wall = s.walls[s.i]!;
   const mid = tfTurning(s);
   const ok = !mid && tfOutline(wall.cubes, s.way) === wall.hole;
-  s.pause = ok ? TF_PASS_PAUSE : TF_CRASH_PAUSE;
+  s.pause = ok ? TF_PASS_PAUSE : tfCrashTicks(s);
   s.next = -1;
   s.done = [...s.done, { ok, turns: s.turns, mid, way: s.way, tick: s.tick }];
   if (ok) {
@@ -356,7 +384,11 @@ export function tightFitScoreParts(s: TightFitState): TightFitScore {
   const [full, none] = TIGHT_FIT_LEVEL_SPECS[s.level].speed;
   const core = stdLine(TF_WALLS_MAX, s.passed, n);
   const neat = stdLine(TF_CLEAN_MAX, s.neat, n);
-  const speed = s.passed === s.walls.length && s.passed > 0 ? stdSpeedInt(TF_SPEED_MAX, s.done.at(-1)!.tick, full * 60, none * 60) : 0;
+  // The last shield's pause and the final flourish are outside the race. On rev 2 the slow end is
+  // contact at natural speed, so even a late charge can earn its share.
+  const by = s.fullByTick ?? full * 60;
+  const slow = s.fullByTick === undefined ? none * 60 : naturalContactTick(s.level);
+  const speed = s.passed === s.walls.length && s.passed > 0 ? stdSpeedInt(TF_SPEED_MAX, s.done.at(-1)!.tick, by, slow) : 0;
   return { core, neat, speed, score: stdFinal(core + neat + speed, s.acted === 1) };
 }
 export const tightFitScore = (s: TightFitState): number => tightFitScoreParts(s).score;
@@ -400,11 +432,11 @@ export function tightFitCheckpoint(s: TightFitState): TightFitCheckpoint {
 }
 
 /** The game for a dealt round (draw is the renderer's; the sim and the server replay never draw). */
-export function tightFitGameFor(level: TightFitLevel, walls: readonly TightFitWall[]): ArcadeGame<TightFitState, ArcadeInputEvent | null> {
+export function tightFitGameFor(level: TightFitLevel, walls: readonly TightFitWall[], rev = 1): ArcadeGame<TightFitState, ArcadeInputEvent | null> {
   return {
     key: "tightfit",
     runTicks: tfRunTicks(level),
-    init: () => tightFitInit(level, walls),
+    init: () => tightFitInit(level, walls, rev),
     step: tightFitStep,
     isOver: tightFitIsOver,
     score: tightFitScore,

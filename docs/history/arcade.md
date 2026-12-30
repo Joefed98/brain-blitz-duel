@@ -1872,3 +1872,7 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
+
+## Tight Fit · 30 Dec 2026
+
+`tightFitRev` 2 separates charge from swiping and scores the race against the par turns of the stored course. The deal, input encoding and checkpoints stay the same. Revision 1 retains its fixed speed windows. [Rules](../arcade-standard/tightfit.md) and [evidence](../audit-dec30/perfect/tightfit.md).

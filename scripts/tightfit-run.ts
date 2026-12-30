@@ -1,5 +1,5 @@
 /**
- * Tight Fit (tightFitRev 1) for the checks: the log a thumb would send to fit every wall in its fewest turns, and the run a phone
+ * Tight Fit (tightFitRev 1 and 2) for the checks: the log a thumb would send to fit every wall in its fewest turns, and the run a phone
  * would send for any log (claimed score and checkpoints included), played on the dealt walls exactly as ArcadeCanvasStage plays
  * it. Not a check: the game's checks and the arcade-standard entry import it.
  */
@@ -24,11 +24,11 @@ import {
 import { tfWinEvents } from "../src/lib/arcade/tightfitDeal";
 import { encodeTightFitRun, type TightFitPuzzleData } from "../src/lib/duel/tightfit";
 
-type Dealt = Pick<TightFitPuzzleData, "level" | "walls" | "seed">;
+type Dealt = Pick<TightFitPuzzleData, "level" | "walls" | "seed"> & { tightFitRev?: number };
 
 /** The log of a player who does `play(tick, index)` at every wall, `wait` ticks after it starts coming. */
 export function tightFitLog(puzzle: Dealt, wait = 4, play: (tick: number, i: number) => ArcadeInputEvent[] = (tick, i) => tfWinEvents(puzzle.walls, i, tick)): ArcadeInputEvent[] {
-  const game = tightFitGameFor(puzzle.level ?? "normal", puzzle.walls);
+  const game = tightFitGameFor(puzzle.level ?? "normal", puzzle.walls, puzzle.tightFitRev);
   let s = game.init(puzzle.seed);
   const log: ArcadeInputEvent[] = [];
   const at = new Map<number, ArcadeInputEvent>();
@@ -51,7 +51,7 @@ export function tightFitLog(puzzle: Dealt, wait = 4, play: (tick: number, i: num
 }
 
 export function tightFitPhoneRun(puzzle: Dealt, events: readonly ArcadeInputEvent[]): { answer: string; state: TightFitState } {
-  const game = tightFitGameFor(puzzle.level ?? "normal", puzzle.walls);
+  const game = tightFitGameFor(puzzle.level ?? "normal", puzzle.walls, puzzle.tightFitRev);
   let s = game.init(puzzle.seed);
   // As on the phone: an event joins the log on the tick it is applied.
   const byTick = new Map(events.map((e) => [e.t, { ...e, d: e.d ?? 0 }]));
@@ -72,7 +72,7 @@ export type LazyFit = "burst" | "burst, then look" | "turn and look" | "one wall
 const EYE = 15;
 
 export function lazyFit(puzzle: Dealt, how: LazyFit, seed = 1): TightFitState {
-  const game = tightFitGameFor(puzzle.level ?? "normal", puzzle.walls);
+  const game = tightFitGameFor(puzzle.level ?? "normal", puzzle.walls, puzzle.tightFitRev);
   let rng = seed | 0 || 1;
   const roll = (n: number) => {
     const next = rngBelow(rng, n);

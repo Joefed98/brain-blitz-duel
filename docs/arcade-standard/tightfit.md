@@ -1,4 +1,4 @@
-# Tight Fit on the arcade scoring standard (`tightFitRev` 1)
+# Tight Fit on the arcade scoring standard (`tightFitRev` 2)
 
 **Tight Fit** (`tightfit`, Pattern, new 27 Dec 2026) is built from the pitch and mockup Joe chose on PR 986. Walls come down a
 crystal cave, each with a shape cut out of it: turn the crystal of joined cubes until its outline is the hole, then go through.
@@ -16,7 +16,7 @@ Walls keep coming and a run ends when the shields do, so it is on the **arcade s
 |---|---|---|
 | Walls (core) | 120 | straight line: floor(120 × walls fitted ÷ the level's walls) |
 | No wasted turns | 60 | floor(60 × walls fitted in their par ÷ the level's walls); a spin counts as a turn. A pair has one par for both its walls: both count, or neither |
-| Speed | 20 | only with every wall fitted: full by the level's first figure below, nothing at the second |
+| Speed | 20 | fit every wall, then earn up to 20 between natural travel and the course target |
 
 **A win is reaching the end of the tunnel with a shield left**; losing the last shield is a loss, cause "crash".
 
@@ -25,7 +25,10 @@ Walls keep coming and a run ends when the shields do, so it is on the **arcade s
 - 60 ticks a second, integers only, no clock and no `Math.random`. The walls are dealt on the server (`tightfitDeal.ts`) and stored.
 - **Input** (k 7): `a` 0 to 3 a quarter turn left, right, up, down (the front face goes with the thumb), 4 and 5 a spin clockwise and
   anticlockwise, 6 and 7 the charge on and off. A tap on the left half of the screen spins anticlockwise, on the right clockwise.
-  A finger held still for 14 ticks charges, and can go on swiping. Keys: arrows, Q and E, Space.
+  Hold the charge button to accelerate. A second finger can still swipe or tap. On a keyboard use arrows, Q, E and Space.
+  The dashed gold contour includes a queued turn. It becomes a solid mint rim when the crystal is settled and fits.
+  In revision 1 holding still in the swipe area for 14 ticks starts a charge.
+- A pass takes 20 ticks. A crash takes 32 ticks to clear (44 on revision 1). The new crystal is visible on its first playable frame.
 - A charge brings the wall 4.5 times as fast and carries on into the next wall until the finger lifts.
 - **A turn takes 8 ticks.** One more can be asked for meanwhile and waits; any beyond that are lost and not counted. A crystal still
   turning when the wall comes fits nothing ("Too late"). So a flurry of swipes cannot pass through the right way round by luck.
@@ -39,9 +42,17 @@ Walls keep coming and a run ends when the shields do, so it is on the **arcade s
 - The holes keep changing: never the same shape twice running, whichever way round, and at most 3 times a run (2 from Hard up).
   A run has about 6 shapes on Easy and Normal, 10 on Hard and 12 on Expert.
 
-## Levels: more to turn over in your head
+## Speed on revision 2
 
-| Level | Walls | A wall arrives in | Pairs | A pair's walls take | Shields | Cubes | Fewest turns | New here | Speed full / none |
+At 60 ticks a second, allow one second to read each wall and a fifth of a second per move on the shortest route. Start turning on tick 60. Charge on tick 60 plus 12 times the number of turns. Use the same par for the two walls of a pair, counted once. Any split of the turns that hits that par must be able to earn 200.
+
+For a course of `n` walls let `T` be their total travel in uncharged ticks and `p` the sum of single and pair pars. Up to `u = 59n + 12p` ticks are uncharged. The charged distance is `2(T − u)`, covered in steps of 9. Each leg can overshoot by at most 8 distance units. Full speed is due by `u + floor((2(T − u) + 8n) / 9) + 20(n − 1)`. The slow end is `T + 20(n − 1)`. Both stop on contact with the final wall. Failure to fit any wall still costs the speed part.
+
+Revision 1 keeps its fixed windows and replay path. See the [audit](../audit-dec30/perfect/tightfit.md) for measured scores.
+
+## Levels
+
+| Level | Walls | A wall arrives in | Pairs | A pair's walls take | Shields | Cubes | Fewest turns | New here | Revision 1 speed full / none |
 |---|---|---|---|---|---|---|---|---|---|
 | Easy | 12 | 5.2 s | 0 | | 4 | 3 to 5 | 1 to 2 | | 32 / 62 s |
 | Normal | 15 | 4.4 s | 3 | 5.5 s, 2.8 s | 3 | 4 to 6 | 1 to 2, a pair 2 to 3 | pairs | 38 / 66 s |

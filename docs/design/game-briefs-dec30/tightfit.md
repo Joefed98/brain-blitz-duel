@@ -8,15 +8,12 @@ Orient a tumbling crystal to meet a moving aperture and accelerate when ready.
 
 **Normal · 200**  Walls 120 · No wasted turns 60 · Speed 20.
 
-**Estimated edge of 5–12 / 200**  Eliminating a quarter-turn protects the 60 economy points and lets you charge earlier. Arriving mid-turn can cost a shield instead.
+**Measured edge**  A player reading one wall at a time and taking 1.5 seconds to look averaged 183.6 on 40 Normal deals. Reading both holes in a pair and taking a second to look scored 200. At the same 1.5 second pace, reading ahead earned 196.
 
-**In play**  Swipe to tumble, side tap to spin and hold to charge. Distinct rotations have depth. Sharing hold and swipe makes accelerating during the final correction ambiguous as the wall fills the view.
+**In play**  Swipe to roll. Tap a side to spin. The dashed gold outline shows the shape after the last committed turn. Its solid mint edge tells you the crystal has settled. Hold the charge button or Space to speed up. You can keep turning with a second finger. Ease off before a late correction.
 
-**Keep out**  A gesture vocabulary quiz.
+**Keep out**  A gesture vocabulary quiz. The outline reports your move without telling you what to do next.
 
-**Changes in order**
-
-1. Put charge on a separate resting zone.
-2. Show the projected outline on the wall through the last rotation.
+**30 December**  Both requested changes are live in revision 2. Full speed now depends on the course's shortest route. [Measurements and replay evidence](../../audit-dec30/perfect/tightfit.md).
 
 [Stage](../../../src/puzzles/tightfit.tsx) · [Rules](../../../docs/arcade-standard/tightfit.md) · [Scoring](../../../docs/scoring-standard.md)
