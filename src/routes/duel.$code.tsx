@@ -89,6 +89,8 @@ const FollowView = lazy(() => import("@/components/live/FollowView").then((m) =>
 // "Show on a TV" (stage 3): loads only when opened.
 // A round played live: nothing can load it while live games are off.
 const LiveRound = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveRound")) : null;
+const LiveReplay = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveAfter").then((m) => ({ default: m.LiveReplay }))) : null;
+const LiveAfter = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveAfter")) : null;
 const TvSheet = lazy(() => import("@/components/tv/TvSheet").then((m) => ({ default: m.TvSheet })));
 const RoomChallengeButton = lazy(() =>
   import("@/components/challenge/ChallengeShare").then((m) => ({ default: m.RoomChallengeButton })),
@@ -234,6 +236,9 @@ import { ReactionFloats } from "@/components/live/ReactionFloat";
 import { LIVE_FIELD_ENABLED } from "@/config/liveFieldConfig";
 import { LIVE_CROWD_ENABLED } from "@/config/liveRoomConfig";
 import { isLiveRound, liveRoundDue } from "@/lib/live/attempt/round";
+import type { LiveReplayProps } from "@/lib/live/match/screens";
+import type { LiveEnding, LivePerson } from "@/lib/live/match/people";
+import { liveWordsOf } from "@/lib/live/match/words";
 import { usePhoneShow } from "@/lib/live/show/usePhoneShow";
 import { useWatchReactions } from "@/lib/live/useWatchReactions";
 import { whilePlayingLine } from "@/lib/live/watchReactions";
@@ -297,11 +302,19 @@ export const Route = createFileRoute("/duel/$code")({
 function OfflineDuel() {
   // Where a lost connection's panel (24 Dec 2026) reads the room on screen and the room's own refresh.
   const lost = useRef<LostRoom | null>(null);
+  // A live match being watched again: over the screens that follow it, until it is closed or the next round comes.
+  const [replay, setReplay] = useState<Omit<LiveReplayProps, "onClose"> | null>(null);
+  const closeReplay = useCallback(() => setReplay(null), []);
   return (
     <OnlineOnly body="Rooms need a connection. Practice games are saved on this phone, so they still work.">
       {/* One identity everywhere (13 Nov 2026): every room screen draws its players from the room's cards. */}
       <RoomCardsHost>
-        <DuelScreen lost={lost} />
+        <DuelScreen lost={lost} onReplay={setReplay} />
+        {replay && LiveReplay ? (
+          <Suspense fallback={null}>
+            <LiveReplay {...replay} onClose={closeReplay} />
+          </Suspense>
+        ) : null}
         <ConnectionLost room={lost} />
       </RoomCardsHost>
     </OnlineOnly>
@@ -395,7 +408,7 @@ function LobbyActions({ roomCode, compact }: { roomCode: string; compact: boolea
 /** When the winner reveal is put under the last scores' moment: as the hall goes down, before it shows through at 2950. */
 const SEAL_UNDER_MS = 2_300;
 
-function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
+function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>; onReplay: (replay: Omit<LiveReplayProps, "onClose"> | null) => void }) {
   const { code } = Route.useParams();
   const navigate = useNavigate();
   const roomCode = code.toUpperCase();
@@ -679,6 +692,21 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         const key = seatKey(players.find((p) => p.player_slot === r.slot));
         return { slot: r.slot, place: r.position, name: r.name, cosmetics: (key && roomCosmetics.get(key)) || NO_COSMETICS };
       });
+  // A live match has a line of its own, and says itself when that is down (live/games/): no second panel over it.
+  if (phase === "puzzle" && isLiveRound(puzzle)) lost.current = null;
+  const replayOver = phase === "round_title" || phase === "intro" || phase === "puzzle";
+  useEffect(() => {
+    if (replayOver) onReplay(null);
+  }, [replayOver, onReplay]);
+  // A round played live: who is in it, and this player's stored match.
+  // Whoever is in the room as the round starts stays in it: a player who leaves is still named.
+  const liveSeats = useRef<{ key: string; slots: number[] }>({ key: "", slots: [] });
+  if (liveSeats.current.key !== stateKey) liveSeats.current = { key: stateKey, slots: roomPlayers.map((p) => p.player_slot) };
+  const livePeople = useMemo<LivePerson[]>(
+    () => (isLiveRound(puzzle) ? players.filter((p) => liveSeats.current.slots.includes(p.player_slot)).map((p) => ({ slot: p.player_slot, name: p.display_name ?? "Player", player: showPlayer(p.player_slot, p.display_name ?? "Player", looks.get(p.player_slot)) })) : []),
+    [puzzle, players, showPlayer, looks],
+  );
+  const liveMine = useMemo(() => (isLiveRound(puzzle) && myResult?.answer ? { extra: myResult.extra, answer: myResult.answer } : null), [puzzle, myResult?.answer, myResult?.extra]); // eslint-disable-line react-hooks/exhaustive-deps
   // Who else has finished this round (never how they did); the live round only, never practice or replays.
   // Beta: a device's first room played after finishing a friend's challenge (challengeRecord.ts).
   const playing = duel?.status === "in_progress" && !!me;
@@ -922,7 +950,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // audit's finding 6, 26 Dec 2026). An arcade run ends by its own clock.
   const [buzzed, setBuzzed] = useState("");
   /** The live round (stateKey) this phone's line has nothing more to say about. */
-  const [liveOver, setLiveOver] = useState("");
+  const [liveOver, setLiveOver] = useState<{ key: string; how: LiveEnding } | null>(null);
+  /** Where a live round's own header goes. */
+  const [liveHead, setLiveHead] = useState<HTMLElement | null>(null);
 
   // Timer ran out without a submission: send the round's draft (the partial answer practice grades
   // too). Also when the room has already moved to the reveal before this phone sent anything (the
@@ -976,7 +1006,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     else if (phase === "intro")
       due = elapsed >= INTRO_MS || (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(roomPlayers, duel.format_state), round, now));
     else if (phase === "puzzle" && isLiveRound(puzzle))
-      due = liveRoundDue(puzzle!, elapsed, { over: liveOver === stateKey, everyoneIn: answeredThisRound >= activeCount });
+      due = liveRoundDue(puzzle!, elapsed, { over: liveOver?.key === stateKey, everyoneIn: answeredThisRound >= activeCount });
     else if (phase === "puzzle")
       due =
         answeredThisRound >= activeCount ||
@@ -2000,6 +2030,24 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       {hand && puzzle && serverNow() < hand.endsAt ? <HandMoment key={stateKey} plan={hand} type={puzzle.type} /> : null}
     </>
   );
+  if (phase === "reveal" && puzzle && LiveAfter && isLiveRound(puzzle) && !(hand && serverNow() < hand.swapAt))
+    return overHand(withPanel(
+      <PhoneShell constrained gameScreen reveal gameType={puzzle.type}>
+        <Suspense fallback={null}>
+          <LiveAfter
+            puzzle={puzzle}
+            mine={liveMine}
+            ending={liveOver?.key === stateKey ? liveOver.how : null}
+            people={livePeople}
+            mySlot={mySlot}
+            label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
+            secondsLeft={phaseStart === null ? 0 : Math.max(0, Math.ceil((phaseStart + revealPhaseMs(duel, puzzle) - now) / 1000))}
+            next={round >= (duel.round_count ?? TOTAL_ROUNDS) ? "Final scores" : "Round results"}
+            onReplay={() => liveMine && onReplay({ puzzle, mine: liveMine, people: livePeople, mySlot })}
+          />
+        </Suspense>
+      </PhoneShell>
+    ));
   if (phase === "reveal" && puzzle && !roundEnd.holding && !(hand && serverNow() < hand.swapAt)) {
     return overHand(withPanel(
       <PhoneShell constrained gameScreen reveal gameType={puzzle?.type}>
@@ -2333,8 +2381,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // the round text, and this optional override comes after it.
   const finalLabel: { label?: React.ReactNode } = richMoments && isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS) ? { label: <FinalRoundTag /> } : {};
   return overHand(withPanel(
-    <PhoneShell constrained gameScreen play gameType={puzzle?.type}>
+    <PhoneShell constrained gameScreen play oneColumn={isLiveRound(puzzle)} gameType={puzzle?.type}>
       <GameLayout
+        {...(isLiveRound(puzzle) ? { header: <div ref={setLiveHead} /> } : null)}
         label={`Round ${round} of ${duel.round_count ?? TOTAL_ROUNDS}`}
         {...finalLabel}
         level={puzzle ? puzzleLevel(puzzle) : undefined}
@@ -2386,7 +2435,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         overlay={
           <>
             {puzzle && (
-              <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} />
+              <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle)} />
             )}
             {roundEnd.holding ? null : <>
             {myResult && !boardHeld && (finishedWatching ? (
@@ -2448,7 +2497,7 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
       >
         {puzzle && duel && LiveRound && isLiveRound(puzzle) ? (
           <Suspense fallback={null}>
-            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={() => setLiveOver(stateKey)} />
+            <LiveRound key={stateKey} roomId={duel.id} round={round} puzzle={puzzle} mySlot={mySlot} onOver={(how) => setLiveOver({ key: stateKey, how })} people={livePeople} head={liveHead} final={isFinalRound(round, duel.round_count ?? TOTAL_ROUNDS)} onHelp={() => setHelpOpen(true)} />
           </Suspense>
         ) : puzzle && Stage && (
           // Keyed by the round alone: mounted once, never re-keyed by room updates.

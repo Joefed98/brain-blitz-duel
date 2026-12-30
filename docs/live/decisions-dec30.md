@@ -10,7 +10,7 @@
 | 2 | How much before an email? A hard stop too? | $50, and no hard stop: it would end every live match for the rest of the month |
 | 3 | How long is the trial, and what is a pass? | A week, 200 matches, none wrong. One wrong match stops it until it is explained |
 | 4 | What is the first thing players get? | The show channel: the TV updates at once instead of every 2 seconds. It needs no new screens, decides nothing, and the TV goes back to asking every 2 seconds if it fails |
-| 5 | Which live game gets its screens first? | Rally. It is the simplest and the most tested. Its mockups ([PR 993](https://github.com/Joefed98/brain-blitz-duel/pull/993)) need your yes first |
+| 5 | Which live game gets its screens first? | Rally. It is the simplest and the most tested. Its mockups ([PR 993](https://github.com/Joefed98/brain-blitz-duel/pull/993)) are passed as a first test, and its screens are built (30 December), on only at the test address |
 | 6 | Friendly or ranked first? | Friendly only, for at least a month of real matches |
 | 7 | The older plan to judge ordinary Blockzone rounds as they are played (Wave 0): finish it? | Not now. Its door is closed. Look again when the live games run, and take it out if nothing needs it |
 

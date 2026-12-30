@@ -7,8 +7,8 @@ Nothing here needs your laptop or a sign-in to Cloudflare from a command line. Y
 in your **Joulz deploy** environment does the rest: you send it the message in the box. It rehearses first, and changes something only after you
 type the word it asks for.
 
-**What this gives you.** The live server, tried on the real internet and ready for the first live game. **No player sees anything new**: no live
-game has its screens yet, so the app deals none and every round is scored as today. Rally's screens come after your yes to its mockups.
+**What this gives you.** The live server, tried on the real internet and ready for the first live game. On the test copy a friendly
+room of two plays Rally live. **On joulz.uk no player sees anything new**: live Rally has a switch of its own there, and it stays off.
 
 ---
 
@@ -52,9 +52,20 @@ Do all six with **Rally**, then one whole match each of Puck Rush, Blockzone ver
 and type the room's TV code. Play three rounds.
 **Right:** the TV changes at the same moment as the phones, not a second or two later. Then turn the TV's Wi-Fi off and on: it catches up by itself.
 
-**7. Tell Claude** the delays and anything that felt wrong.
+**7. A real live Rally round.** On two phones, make a friendly room on test.joulz.uk, choose **Retro** games and 10 rounds, and start. Rally may or may not
+come up: if it doesn't, make another room.
+**Right:** Rally's instructions say "First to five points". Both press Ready, both see one 3-2-1 on the court, and each sees themselves at the bottom.
+The two results agree, each point is worth 40, and the room's standings count it. "Watch the replay" plays it.
 
-**Gone well means:** 0 wrong in step 4, all of step 5 right on Wi-Fi and mobile data, and step 6 right. Only then go on.
+| Try, in a live round | Right |
+|---|---|
+| Lock one phone for 5 seconds | The other says they have gone quiet, then that they're back |
+| Lock one phone for 15 seconds | The other wins |
+| A third player in the room | Rally is ordinary, as today |
+
+**Then tell Claude** the delays and anything that felt wrong: the rival's paddle, the ball, the sound of a hit.
+
+**Gone well means:** 0 wrong in step 4, all of step 5 right on Wi-Fi and mobile data, and steps 6 and 7 right. Only then go on.
 
 ---
 
@@ -96,7 +107,7 @@ the app's own deploy may use it. It needs nothing for billing, DNS or members.
 > Do step 12 of docs/live/go-live.md: turn on LIVE_FIELD_ENABLED and LIVE_CROWD_ENABLED and change the four check lines in
 > docs/live/decisions-dec30.md, part B. Nothing else. Draft PR.
 
-This opens the app's address for finished matches. It deals nothing. Merge it, and have `main` deployed as usual.
+This opens the app's address for finished matches. It deals nothing: live Rally's own switch, `LIVE_RALLY_ENABLED`, stays off. Merge it, and have `main` deployed as usual.
 
 **13. Switch it on.** Always after step 12, never before:
 
@@ -123,7 +134,7 @@ SELECT why, count(*) FROM public.live_quarantine GROUP BY why;
 | Real rooms | Nothing changed for anybody |
 
 **15. Finish.** Leave it on: it costs nothing while nobody plays. The first thing players get is the TV that updates at once, then Rally, in friendly
-rooms only (`docs/live/decisions-dec30.md`). Each is its own pull request, tried on the test copy first.
+rooms only (`docs/live/decisions-dec30.md`). Each is its own pull request, tried on the test copy first; Rally's is one switch, `LIVE_RALLY_ENABLED`.
 
 ---
 

@@ -985,6 +985,36 @@ export function pinballSounds(): GameSounds<PinState> {
   };
 }
 
+/** A return's pok, a semitone up for each one before it in the rally. */
+const rallyReturn = (before: number, volume = 1) => sfx("rally.hit", "arc_retro_blip", volume, Math.pow(2, Math.min(before, 12) / 12), true, true);
+/** A ball that got past the paddle. */
+function rallyMissed(): void {
+  sfx("rally.lifeLost", "arc_retro_explode", 0.7);
+  feel("impact");
+}
+
+/**
+ * Rally live (live/games/rally/court.ts says when): Rally's own cues, and nothing new. This player's return is felt as well as
+ * heard; the rival's is further away.
+ */
+export function rallyLiveSounds() {
+  quiet = new Set();
+  return {
+    start: () => sfx("rally.start", "arc_retro_coin"),
+    serve: () => effectCue("rally.serve"),
+    wall: () => effectCue("rally.wallBounce"),
+    hit(before: number, mine: boolean) {
+      rallyReturn(before, mine ? 1 : 0.6);
+      if (mine) cardFeel();
+    },
+    point(won: boolean) {
+      if (!won) return rallyMissed();
+      sfx("rally.goldHit", "arc_retro_note");
+      cardFeel();
+    },
+  };
+}
+
 export function rallySounds(): GameSounds<RallyState> {
   let prev: RallyState | null = null;
   const start = retroStart("rally.start");
@@ -1004,14 +1034,14 @@ export function rallySounds(): GameSounds<RallyState> {
         if (state.hits + state.goldHits > prev.hits + prev.goldHits && rallyEdgeSave(state, rallyPaddleWOf(state))) sfx("rally.edgeSave", "arc_retro_hit", 0.45, 1.7, true);
         if (state.dead && !prev.dead) { sfx("rally.dead", "arc_retro_explode"); feel("impact"); }
         // rallyRev 13: a life lost (the run goes on), the serve after it and a spin shot.
-        if (!state.dead && (state.lostAt ?? 0) > (prev.lostAt ?? 0)) { sfx("rally.lifeLost", "arc_retro_explode", 0.7); feel("impact"); }
+        if (!state.dead && (state.lostAt ?? 0) > (prev.lostAt ?? 0)) rallyMissed();
         if ((prev.relaunch ?? 0) > 0 && (state.relaunch ?? 0) === 0 && !state.dead) effectCue("rally.serve");
         // rallyRev 17: a finish plays the spin shot's cue (its own sound is Codex's to choose).
         const finishes = (r: RallyState) => (r.atk ? r.atk.standards + r.atk.difficults : 0);
         if ((state.spinScores ?? 0) > (prev.spinScores ?? 0) || finishes(state) > finishes(prev)) effectCue("rally.spinShot");
         if (state.goldHits > prev.goldHits) sfx("rally.goldHit", "arc_retro_note");
         if (state.hits > prev.hits) {
-          sfx("rally.hit", "arc_retro_blip", 1, Math.pow(2, Math.min(rally, 12) / 12), true, true);
+          rallyReturn(rally);
           rally += 1;
         }
         // The light row under the court (arenaFills.renderer.ts, display only): one lamp a return, two a

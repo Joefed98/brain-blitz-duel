@@ -36,6 +36,8 @@ export class FieldPhone<S extends { tick: number }> {
   readonly shown: (readonly number[] | undefined)[] = [];
   /** How often this phone's settled game differed from the server's (always 0, or there is a bug). */
   desyncs = 0;
+  /** When the server last said anything, on the caller's clock. */
+  heardAt = 0;
 
   private past: S[] = [];
   private epoch = 0;
@@ -131,6 +133,7 @@ export class FieldPhone<S extends { tick: number }> {
   receive(raw: unknown, now: number): FieldClientMessage | null {
     const msg = readFieldServerMessage(raw);
     if (!msg) return null;
+    this.heardAt = now;
     if ("held" in msg) this.sync(msg, now);
     switch (msg.m) {
       case "wait":

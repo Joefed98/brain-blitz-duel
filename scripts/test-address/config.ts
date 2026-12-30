@@ -16,6 +16,8 @@ export const TEST_LIVE_WORKER = "joulz-live-test";
 export const TEST_SWITCHES: Readonly<Record<string, readonly string[]>> = {
   "src/config/liveFieldConfig.ts": ["LIVE_FIELD_ENABLED"],
   "src/config/liveRoomConfig.ts": ["LIVE_CROWD_ENABLED", "SHOW_CHANNEL_ENABLED"],
+  // Live Rally in friendly rooms of two (Joe, 30 Dec 2026).
+  "src/config/liveRallyConfig.ts": ["LIVE_RALLY_ENABLED"],
   "src/config/livePuckRushConfig.ts": ["LIVE_PUCK_RUSH_ENABLED"],
   "src/lib/live/games/blockzone/switch.ts": ["BLOCKZONE_LIVE_ENABLED"],
   // Ranked, for guests too, so two phones can play it without accounts.

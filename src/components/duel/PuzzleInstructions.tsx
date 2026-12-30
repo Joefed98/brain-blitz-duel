@@ -1,3 +1,4 @@
+import type { LiveWords } from "@/lib/live/match/words";
 import { inLongRound } from "@/lib/duel/longRound";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
@@ -53,13 +54,16 @@ interface PuzzleInstructionsProps {
   timeLine?: ReactNode;
   /** The short form's how line for the way this phone plays (Vertigo's tilt); absent: the game's own. */
   howLine?: string | undefined;
+  /** A round played live: its own goal, lines and score in place of Practice's (live/match/words.ts). */
+  words?: LiveWords | null;
 }
 
-export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine, howLine }: PuzzleInstructionsProps) {
+export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine, howLine, words = null }: PuzzleInstructionsProps) {
   const base = PUZZLE_INSTRUCTIONS[type] ?? removedDefinition(type).instructions;
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
   const attention = attentionInstructions(type, level ?? puzzleLevel(puzzle));
   const instructions =
+    words ??
     // The help is given the level without the puzzle: Ascend's Expert runs highest to lowest, so Normal's lines are wrong there.
     attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : overlay && level ? speedLevelInstructions(type, level, base) : base);
   const cardLevel: Exclude<Level, "normal"> | null = level && level !== "normal" ? level : null;
@@ -69,11 +73,11 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     ...(levelText ? levelText.how.map((detail, i) => ({ action: i === 0 ? `${LEVEL_NAME[cardLevel!]}:` : "", detail, level: true })) : []),
     ...instructions.how.filter((line) => (overlay || !line.helpOnly) && !(levelText && line.normalOnly)),
   ].slice(0, overlay ? undefined : 4);
-  const note = attention ? null : type === "racing" && level && level !== "normal" ? RACING_V6_NOTES[level] : levelNote(type, level ?? NORMAL);
+  const note = attention || words ? null : type === "racing" && level && level !== "normal" ? RACING_V6_NOTES[level] : levelNote(type, level ?? NORMAL);
   // Levels (stage 3): the intro states this round's level; the help lists every level the game has.
   const shownLevel: Level = level ?? NORMAL;
-  const about = overlay ? "" : levelAbout(type, shownLevel);
-  const abouts = overlay ? levelAbouts(type) : [];
+  const about = overlay || words ? "" : levelAbout(type, shownLevel);
+  const abouts = overlay && !words ? levelAbouts(type) : [];
 
   if (short && !overlay) {
     // A level's own words (the Cards & Board levels, a Speed level) where it has them; else the short intro text
@@ -85,7 +89,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     const line = howLine ?? shortText?.how ?? (first ? (first.action ? `${first.action} ${first.detail}` : first.detail) : "");
     // The score row (lane B, PR 3): a Normal round's parts are the checked data for the game; a level with its own score
     // text (the Cards & Board levels, a Speed level) is read from that text, so the row is always the level's real scoring.
-    const scoreRow = own ? parseScoreParts(levelText ? levelText.score : instructions.score, roundMaxFor(type)) : (SCORE_ROW[type] ?? null);
+    const scoreRow = words ? null : own ? parseScoreParts(levelText ? levelText.score : instructions.score, roundMaxFor(type)) : (SCORE_ROW[type] ?? null);
     return (
       <section
         className={`round-instructions round-instructions-short flex w-full flex-col gap-2 ${beforeScore ? "min-h-0 flex-1" : "shrink-0"}`}
@@ -211,9 +215,11 @@ interface PuzzleHelpProps {
   level?: Level | null;
   open: boolean;
   onClose: () => void;
+  /** A round played live. */
+  words?: LiveWords | null;
 }
 
-export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProps) {
+export function PuzzleHelp({ type, open, onClose, level = null, words = null }: PuzzleHelpProps) {
   useEffect(() => {
     if (!open) return;
     soundCue("shared.help.open");
@@ -265,7 +271,7 @@ export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProp
           </button>
         </div>
         <div data-help-scroll data-scrollable className="help-sheet-scroll min-h-0 flex-1 px-4 pb-4 pt-3">
-          <PuzzleInstructions type={type} overlay level={level} />
+          <PuzzleInstructions type={type} overlay level={level} words={words} />
           {type === "lightup" && <HelpExample type={type} />}
           {type === "bomb" && (
             <Suspense fallback={null}>

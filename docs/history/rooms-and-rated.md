@@ -826,3 +826,7 @@
 - The live server goes up on test.joulz.uk first, then joulz.uk (`docs/live/go-live.md`). `scripts/live-server.sh` and
   `scripts/live-rehearse.ts` must be told which copy and refuse otherwise.
 - Checks: live-deal-check, live-show-room-check, live-server-check.
+- **Rally's live screens** (30 Dec 2026, off on `main`; on at the test address by `LIVE_RALLY_ENABLED`). The match, its result and its replay, from the
+  second-pass mockups: `docs/live/server-plan.md` section 19. No stamp is new: a live round's stamp is `liveField` as before, and nothing stored changes.
+  A live round's intro has no 3-2-1 of its own (`advancePhaseFn`, `readyUpFn`). Checks: live-rally-feel-check, live-rally-screen-check,
+  live-rally-room-check.

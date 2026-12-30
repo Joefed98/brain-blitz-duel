@@ -151,6 +151,24 @@
   --jz-timer-3: #F2D04B;
   --jz-timer-4: #F28C38;
   --jz-timer-5: #E5484D;
+  /* A live match (docs/design/mockups-dec-2026/live-match, signed Dec 2026): this player and the rival, each as paint and as
+     text, a rival who isn't there, and the quieter words round them. Its screens are dark in every theme. */
+  --jz-live-you: #22E4FF;
+  --jz-live-you-ink: #6BEBFF;
+  --jz-live-them: #FF8657;
+  --jz-live-them-ink: #FF9A72;
+  --jz-live-gone: #66708C;
+  --jz-live-gone-ink: #9AA4C0;
+  --jz-live-last: #FF6A60;
+  --jz-live-soft: #C9D4EC;
+  --jz-live-faint: #A9B5D6;
+  --jz-live-lost: #8F9BBF;
+  --jz-live-head: #0F0D3A;
+  --jz-live-pill: rgb(7 9 22 / 0.92);
+  --jz-live-dark: #08101A;
+  --jz-live-dock: #0F1526;
+  --jz-live-key: #1C2A52;
+  --jz-live-page: #0E1320;
   /* The JOULZ wordmark's letters only (DESIGN.md section 2's wordmark: white). */
   --jz-white: #FFFFFF;
 

@@ -1,3 +1,5 @@
+import { LIVE_STILLS } from "@/lib/live/match/screens";
+import { liveKeyOf, liveWordsOf } from "@/lib/live/match/words";
 import { preloadThreeView } from "@/lib/three/gate";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { puzzleDef, puzzleName, puzzleTimeLimitMs, typeTimeLimitMs, usesArcadeClock } from "@/lib/duel/catalogue";
@@ -22,7 +24,7 @@ import type { Outcome } from "@/lib/duel/scoring";
 import type { PuzzleData } from "@/lib/duel/types";
 import { Button as JzButton, Icon, LevelMark, Stars } from "@/design/components";
 import { levelsOf } from "@/lib/levels/gameLevels";
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { fx } from "@/lib/fx";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { serverNow } from "@/lib/duel/clock";
@@ -123,6 +125,21 @@ interface RoundIntroProps {
   held?: boolean;
 }
 
+const stills = new Map<string, ComponentType>();
+const liveStill = (key: string): ComponentType | null => {
+  const load = LIVE_STILLS[key];
+  if (load && !stills.has(key)) stills.set(key, lazy(load));
+  return stills.get(key) ?? null;
+};
+
+/** 3, 2 and 1 as they are heard and felt: a light tick each (lib/haptics.ts). The live match's own count (useLiveCount.ts) is the same. */
+export function countFelt(secondsLeft: number, theme: ReturnType<typeof puzzleDef>["theme"]): void {
+  fx.onCountdown(secondsLeft, theme);
+  haptic("tick");
+}
+/** GO as it is felt: a firmer one, when `onGo` says. */
+export const goFelt = <T,>(onGo: (fn: () => void) => T): T => onGo(() => haptic("go"));
+
 export function RoundIntro({
   round,
   type,
@@ -147,12 +164,16 @@ export function RoundIntro({
   const chatButton = useContext(RoomChatSlot);
   const elapsed = Math.max(0, now - startedAt);
   const remaining = Math.max(0, INTRO_MS - elapsed);
+  // A round played live counts down on its own court, once both players are there (live/games/): here its instructions stay up.
+  const live = liveWordsOf(puzzle);
+  const LiveStill = live ? liveStill(liveKeyOf(puzzle)!) : null;
+  const countMs = live ? 0 : INTRO_COUNTDOWN_MS;
   /** The countdown's own layout is up. */
-  const atCount = remaining <= INTRO_COUNTDOWN_MS;
+  const atCount = !live && remaining <= INTRO_COUNTDOWN_MS;
   /** The count the player sees and hears. */
   const counting = atCount && !held;
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
-  const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
+  const autoSeconds = Math.max(0, Math.ceil((remaining - countMs) / 1000));
   const savedPuzzleDemo = usePuzzleDemo(type);
   // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
   const [demoAspect, setDemoAspect] = useState<number | null>(null);
@@ -164,7 +185,8 @@ export function RoundIntro({
   // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
   const savedArcadeDemo = useArcadeIntroDemo(type);
   // A level other than Normal (the Cards & Board levels): the saved demo shows Normal's game, so the still shows instead.
-  const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
+  // A live round is another game than its demo.
+  const atLevel = live !== null || (puzzle ? levelOfPuzzle(puzzle) !== null : false);
   const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
   // The staged demo (24 Dec 2026), where one is saved, in place of both: Normal's, as they are.
   const savedStagedDemo = useStagedDemo(type);
@@ -179,7 +201,7 @@ export function RoundIntro({
   // Ballpark numlineRev 2 90 s, Double Take spotRev 1 and Tally countRev 2 60 s, Tower's five discs): it is the
   // same limit puzzleTimeLimitMs gives the round's phase and grading. Stored rounds without one use the type limit.
   const limitMs = puzzle ? puzzleTimeLimitMs(puzzle) : typeTimeLimitMs(type);
-  const seconds = Math.round((limitMs - (usesArcadeClock(type) ? 3000 : 0)) / 1000);
+  const seconds = live ? live.seconds : Math.round((limitMs - (usesArcadeClock(type) ? 3000 : 0)) / 1000);
   const twoPlayer = activeCount === 2;
   const theme = puzzleDef(type).theme;
   // Letterfall's word list: READY stays held until it is installed (normally long before).
@@ -192,9 +214,7 @@ export function RoundIntro({
     const key = `${startedAt}-${secondsLeft}`;
     if (countdownCued.current === key) return;
     countdownCued.current = key;
-    fx.onCountdown(secondsLeft, theme);
-    // Haptics (lib/haptics.ts): a light tick on 3, 2 and 1.
-    haptic("tick");
+    countFelt(secondsLeft, theme);
   }, [counting, secondsLeft, startedAt, type]);
 
   // Lane D, N060 (5 Dec 2026): another player taps Ready: the ready count rises, not by this phone's own tap, before the
@@ -222,7 +242,7 @@ export function RoundIntro({
     [],
   );
   // Haptics: a firmer one on GO.
-  useEffect(() => (counting ? onGo(() => haptic("go")) : undefined), [counting]);
+  useEffect(() => (counting ? goFelt(onGo) : undefined), [counting]);
 
   const celebrate = useCelebrationsOn();
   // The countdown's lightning (15 Nov 2026, Joe: it varies every time): a smaller strike behind 3, 2 and 1, each a new
@@ -405,7 +425,7 @@ export function RoundIntro({
                 {CATEGORY_NAMES[puzzleDef(type).category]}, {practice ? "Practice" : final && rich ? <span className="intro-final-tag" data-final-round="">Final round</span> : `Round ${round} of ${totalRounds}`}
               </FitText>
             </span>
-            {levelsOf(type).length > 1 || puzzleLevel(puzzle) !== "normal" ? <LevelMark level={puzzleLevel(puzzle)} label className="intro-level-mark" /> : null}
+            {live ? null : levelsOf(type).length > 1 || puzzleLevel(puzzle) !== "normal" ? <LevelMark level={puzzleLevel(puzzle)} label className="intro-level-mark" /> : null}
           </span>
         </div>
         <div className="intro-header-right">
@@ -461,11 +481,12 @@ export function RoundIntro({
                 level={puzzleLevel(puzzle)}
                 puzzle={puzzle}
                 howLine={steer.howLine}
+                words={live}
                 beforeScore={
                   <>
                   <IntroStage
                     key={type}
-                    still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
+                    still={LiveStill ? <Suspense fallback={null}><LiveStill /></Suspense> : <GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
                     captioned={stagedDemo !== null && !reducedMotion}
                     aspect={stagedDemo ? stagedAspect(stagedDemo.log) : arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
                     // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
@@ -499,7 +520,7 @@ export function RoundIntro({
             <div className="intro-footer-row flex items-center gap-2">
               {chatButton}
               {!atCount && onReady && autoStart ? (
-                <AutoStartRing seconds={autoSeconds} total={Math.round((INTRO_MS - INTRO_COUNTDOWN_MS) / 1000)} />
+                <AutoStartRing seconds={autoSeconds} total={Math.round((INTRO_MS - countMs) / 1000)} />
               ) : null}
               <JzButton
                 variant={ready ? "secondary" : "gold"}
