@@ -1,5 +1,5 @@
 /**
- * Tight Fit's round plumbing (tightFitRev 1, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
+ * Tight Fit's round plumbing (tightFitRev 1 and 2, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
  * the server replays the log on the fixed 60-tick sim (lib/arcade/tightfit.ts) against the STORED walls and keeps its own score.
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -7,6 +7,8 @@ import {
   TF_CHECKPOINT_INTERVAL,
   TF_CHECKPOINT_KEYS,
   TIGHT_FIT_REV,
+  TIGHT_FIT_REV_FIRST,
+  tightFitRevOf,
   tightFitCheckpoint,
   tightFitGameFor,
   tightFitScoreParts,
@@ -20,7 +22,7 @@ import {
 
 export interface TightFitPuzzleData {
   type: "tightfit";
-  /** 1: born on the arcade standard (docs/arcade-standard/tightfit.md). */
+  /** 1: born on the arcade standard; 2 (30 Dec 2026): a turn already begun may end, a held charge waits for a new crystal (docs/arcade-standard/tightfit.md). */
   tightFitRev: number;
   /** The level (absent on a Normal deal, as every game's Normal deal). */
   level?: TightFitLevel;
@@ -34,10 +36,10 @@ export const TIGHTFIT_TIME_MS = 79_000;
 
 const runs = new Map<string, ReturnType<typeof runFor>>();
 
-function runFor(puzzle: Pick<TightFitPuzzleData, "level" | "walls">) {
+function runFor(puzzle: Pick<TightFitPuzzleData, "level" | "walls"> & { tightFitRev?: number }) {
   return makeArcadeRun<TightFitState, TightFitCheckpoint>({
     tag: "tightfit",
-    game: tightFitGameFor(puzzle.level ?? "normal", puzzle.walls),
+    game: tightFitGameFor(puzzle.level ?? "normal", puzzle.walls, tightFitRevOf(puzzle)),
     checkpoint: tightFitCheckpoint,
     keys: TF_CHECKPOINT_KEYS,
     interval: TF_CHECKPOINT_INTERVAL,
@@ -46,8 +48,8 @@ function runFor(puzzle: Pick<TightFitPuzzleData, "level" | "walls">) {
 }
 
 /** The run plumbing for a round (cached by what was dealt, not by its seed: a stored round is never dealt again). */
-export function tightFitRun(puzzle: Pick<TightFitPuzzleData, "level" | "walls">) {
-  const key = `${puzzle.level ?? "normal"}:${JSON.stringify(puzzle.walls)}`;
+export function tightFitRun(puzzle: Pick<TightFitPuzzleData, "level" | "walls"> & { tightFitRev?: number }) {
+  const key = `${puzzle.tightFitRev ?? TIGHT_FIT_REV_FIRST}:${puzzle.level ?? "normal"}:${JSON.stringify(puzzle.walls)}`;
   let run = runs.get(key);
   if (!run) {
     if (runs.size > 32) runs.clear();

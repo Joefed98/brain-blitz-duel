@@ -1,5 +1,5 @@
 /**
- * Tight Fit (Pattern, tightFitRev 1, Dec 2026): walls come down a tunnel, each with a shape cut out of it. Turn the glass
+ * Tight Fit (Pattern, tightFitRev 1 and 2, Dec 2026): walls come down a tunnel, each with a shape cut out of it. Turn the glass
  * crystal until its outline is the hole: swipe to roll it, tap a side to spin it, hold to charge the wall. The sim is
  * lib/arcade/tightfit.ts; the server replays the log against the stored walls and keeps its own score.
  */
@@ -30,6 +30,9 @@ import {
   tightFitIsOver,
   tightFitScore,
   TIGHT_FIT_REV,
+  TIGHT_FIT_REV_FIRST,
+  TIGHT_FIT_REV_GRACE,
+  tightFitRevOf,
   type TightFitLevel,
   type TightFitState,
   type TightFitWall,
@@ -49,10 +52,13 @@ import { tightFitLine } from "./newGameLines";
 import { TightFitBoxView } from "./tightfitBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
-const BG = "#070a1c";
+const BG = "#020e0c";
 /** A swipe is this far (world px); a finger still this many ticks is a charge. */
 const SWIPE_PX = 26;
 const HOLD_TICKS = 14;
+/** Rev 2: a flick that lifts this far from where it began (world px) is a swipe that way, not a tap: a short stroke never spins. */
+const FLICK_PX = 12;
+const swipeOf = (dx: number, dy: number): number => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? TF_LEFT : TF_RIGHT) : dy < 0 ? TF_UP : TF_DOWN);
 /** After a swipe a finger rests this long before the same touch can swipe again. */
 const REST_TICKS = 7;
 interface Finger {
@@ -127,7 +133,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: TightFitPuzzleData | null = puzzle.type === "tightfit" ? puzzle : null;
   const level: TightFitLevel = data?.level ?? "normal";
   const walls = data?.walls;
-  const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? []), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls]);
+  const rev = data ? tightFitRevOf(data) : TIGHT_FIT_REV_FIRST;
+  const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? [], rev), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls, rev]);
   useEffect(() => TIGHT_FIT_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where its next swipe is measured from, where it was last, the ticks it has rested, and what it has done. */
   const touch = useRef<Finger | null>(null);
@@ -186,10 +193,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // One turn a stroke, however long: the finger rests a moment before the next.
           if (!t.ready || Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_PX) return null;
           Object.assign(t, { ready: false, swiped: true });
-          return act(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? TF_LEFT : TF_RIGHT) : dy < 0 ? TF_UP : TF_DOWN);
+          return act(swipeOf(dx, dy));
         }
         touch.current = null;
         if (t.charging) return act(TF_EASE);
+        if (rev >= TIGHT_FIT_REV_GRACE && !t.swiped && Math.hypot(x - t.x, y - t.y) >= FLICK_PX) return act(swipeOf(x - t.x, y - t.y));
         // A tap: the half of the screen it was on is the way it spins.
         return t.swiped ? null : act(x < TF_W / 2 ? TF_CCW : TF_CW);
       }}
