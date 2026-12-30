@@ -388,7 +388,7 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Not one left standing | Clear all five boards. | Classic | Full set | `sweeps` ≥ 5 |  | `onematch.not-one-left-standing` |
-| Matches to spare | Clear all five boards before each match passes its mark. | Classic | Speed | line “Match left” = 40 of 40 |  | `onematch.matches-to-spare` |
+| Matches to spare | Clear all five boards with half of every match left. | Classic | Speed | line “Match left” = 40 of 40 |  | `onematch.matches-to-spare` |
 | Playing with fire | Clear all five boards on Expert. | Expert | Max-out | `sweeps` ≥ 5 |  | `onematch.playing-with-fire` |
 
 #### Tight Fit (`tightfit`)

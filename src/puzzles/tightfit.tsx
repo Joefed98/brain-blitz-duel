@@ -1,13 +1,12 @@
 /**
- * Tight Fit (Pattern, tightFitRev 2, Dec 2026): walls come down a tunnel, each with a shape cut out of it. Turn the glass
- * crystal until its outline is the hole: swipe to roll it, tap a side to spin it, hold Charge to bring the wall closer. The sim is
+ * Tight Fit (Pattern, tightFitRev 1, Dec 2026): walls come down a tunnel, each with a shape cut out of it. Turn the glass
+ * crystal until its outline is the hole: swipe to roll it, tap a side to spin it, hold to charge the wall. The sim is
  * lib/arcade/tightfit.ts; the server replays the log against the stored walls and keeps its own score.
  */
-import { useEffect, useId, useMemo, useRef, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
-import { Button } from "@/design/components";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
@@ -51,7 +50,7 @@ import { TightFitBoxView } from "./tightfitBox";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 const BG = "#070a1c";
-/** A swipe in world px. Only original deals share the swipe area with hold-to-charge. */
+/** A swipe is this far (world px); a finger still this many ticks is a charge. */
 const SWIPE_PX = 26;
 const HOLD_TICKS = 14;
 /** After a swipe a finger rests this long before the same touch can swipe again. */
@@ -69,44 +68,21 @@ interface Finger {
 
 /* ---------------------------------- Intro ---------------------------------- */
 
-/** Same projection as the tunnel. One clockwise spin fits the gold L through the three-cell opening. */
+/** A fixed still: the wall with its hole, and the crystal that fits it. */
 function IntroExample() {
-  const id = useId();
-  const crystal = (x: number, y: number) => (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width="44" height="44" fill={`url(#${id})`} stroke="#fff3c4" strokeWidth="2" />
-      <path d="M4 5H39L35 9H4Z" fill="#fff3c4" opacity=".65" />
-      <path d="M4 40H40V4L36 8V36H8Z" fill="#ed8412" opacity=".75" />
-    </g>
-  );
+  const cell = (x: number, y: number, size: number, fill: string, stroke: string) => <rect key={`${x}${y}`} x={x} y={y} width={size} height={size} fill={fill} stroke={stroke} strokeWidth={1.6} />;
   return (
-    <svg
-      viewBox="0 0 320 284"
-      role="img"
-      aria-label="Spin right to fit the three cubes through the hole."
-      className="block w-full"
-      style={{ background: "#062825" }}
-    >
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#ffdb62" />
-          <stop offset="1" stopColor="#ff991c" />
-        </linearGradient>
-      </defs>
-      <image href="/tightfit/cave.webp" x="0" y="-128" width="320" height="650" />
-      <rect width="320" height="284" fill="#021c20" opacity=".48" />
-      <rect x="86" y="10" width="148" height="151" fill="#0b5149" stroke="#e2c07a" />
-      <image href="/tightfit/wall.webp" x="86" y="10" width="148" height="151" />
-      <path d="M126 51H194V85H160V119H126Z" fill="#031719" stroke="#d8fffa" strokeWidth="5" />
-      <path d="M126 51H160V85H194V119H126Z" stroke="#ffc94a" strokeDasharray="6 5" fill="none" strokeWidth="2.5" />
-      {crystal(116, 178)}
-      {crystal(116, 222)}
-      {crystal(160, 222)}
-      <g transform="translate(246 224)">
-        <circle r="30" fill="#03211f" stroke="#b1fff2" strokeWidth="1.8" />
-        <path d="M-13 5A14 14 0 1 1 13 5M5 0L13 8L20 -2" fill="none" stroke="#f8f7ee" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-      </g>
-    </svg>
+    <div className="flex w-full flex-col items-center gap-2">
+      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#0d1a40", borderRadius: 10 }}>
+        <rect x={46} y={8} width={88} height={62} rx={3} fill="#7f8bb0" />
+        <path d="M78 22H102V46H114V58H78Z" fill="#0b1330" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" />
+        {cell(70, 76, 18, "#ffb02e", "#fff3c4")}
+        {cell(70, 94, 18, "#ffa01e", "#fff3c4")}
+        {cell(88, 94, 18, "#ffa01e", "#fff3c4")}
+        <path d="M122 86A16 16 0 0 1 122 108M122 108L130 106M122 108L120 100" fill="none" stroke="#22e4ff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      <p className="text-center text-xs text-muted-foreground">Turn the crystal until its outline is the hole.</p>
+    </div>
   );
 }
 
@@ -151,44 +127,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: TightFitPuzzleData | null = puzzle.type === "tightfit" ? puzzle : null;
   const level: TightFitLevel = data?.level ?? "normal";
   const walls = data?.walls;
-  const rev = data?.tightFitRev ?? 1;
-  const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? [], rev), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls, rev]);
+  const game = useMemo(() => ({ ...tightFitGameFor(level, walls ?? []), draw: (ctx: CanvasRenderingContext2D, s: TightFitState, size: CanvasSize) => drawingLive(() => drawStage(ctx, s, size)) }), [level, walls]);
   useEffect(() => TIGHT_FIT_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where its next swipe is measured from, where it was last, the ticks it has rested, and what it has done. */
   const touch = useRef<Finger | null>(null);
   /** The charge outlived its touch (the phone took it away): eased on the next tick. */
   const drop = useRef(false);
-  // Holding the pad and holding Space are independent. A release must survive both a full input queue
-  // and losing pointer capture. Leave scripted runs alone until the player actually uses this control.
-  const pad = useRef<HTMLButtonElement>(null);
-  const charge = useRef({ pointer: null as number | null, key: false, touched: false });
-  function updatePad() {
-    const c = charge.current;
-    c.touched = true;
-    const held = c.key || c.pointer !== null;
-    pad.current?.setAttribute("aria-pressed", String(held));
-    if (pad.current) pad.current.dataset["jzState"] = held ? "pressed" : "";
-  }
-  function lift(e: PointerEvent<HTMLButtonElement>) {
-    if (charge.current.pointer !== e.pointerId) return;
-    charge.current.pointer = null;
-    updatePad();
-  }
-  useEffect(() => {
-    function release() {
-      if (!charge.current.key && charge.current.pointer === null) return;
-      charge.current.key = false;
-      charge.current.pointer = null;
-      updatePad();
-    }
-    if (locked) release();
-    window.addEventListener("blur", release);
-    document.addEventListener("visibilitychange", release);
-    return () => {
-      window.removeEventListener("blur", release);
-      document.removeEventListener("visibilitychange", release);
-    };
-  }, [locked]);
   if (!data) return null;
   return (
     <ArcadeCanvasStage
@@ -212,46 +156,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       liveScore={tightFitScore}
       inputKind={TF_INPUT}
       sounds={tightFitSounds}
-      endHoldMs={(s) => {
-        if (pad.current) pad.current.style.display = "none";
-        return reducedMotion() ? 900 : TIGHT_FIT_FINISH_MS[tightFitOutcome(s).result];
-      }}
-      overlay={rev >= 2 && (
-        <div
-          key={data.seed}
-          className="pointer-events-none absolute inset-x-0 flex justify-center"
-          style={{ bottom: "clamp(8px, calc(env(safe-area-inset-bottom, 0px) - 4px), 30px)" }}
-        >
-          <Button
-            ref={pad}
-            variant="gold"
-            size={48}
-            small
-            className="pointer-events-auto touch-none select-none"
-            aria-label="Hold to charge"
-            aria-keyshortcuts="Space"
-            aria-pressed={false}
-            disabled={locked}
-            onPointerDown={(e) => {
-              if (locked || e.button !== 0 || charge.current.pointer !== null) return;
-              e.preventDefault();
-              e.currentTarget.setPointerCapture(e.pointerId);
-              charge.current.pointer = e.pointerId;
-              updatePad();
-            }}
-            onPointerUp={lift}
-            onPointerCancel={lift}
-            onLostPointerCapture={lift}
-          >
-            Hold to charge
-          </Button>
-        </div>
-      )}
+      endHoldMs={(s) => (reducedMotion() ? 900 : TIGHT_FIT_FINISH_MS[tightFitOutcome(s).result])}
       discrete
-      discreteTick={(s) => {
-        const c = charge.current;
-        const held = c.key || c.pointer !== null;
-        if (rev >= 2 && c.touched && held !== Boolean(s.charge)) return act(held ? TF_CHARGE : TF_EASE);
+      // A finger left still is a charge, and it goes on through the turns made with the same finger.
+      discreteTick={() => {
         if (drop.current) {
           drop.current = false;
           return act(TF_EASE);
@@ -260,7 +168,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (!t) return null;
         t.rest++;
         if (!t.ready && t.rest >= REST_TICKS) Object.assign(t, { ready: true, x: t.lx, y: t.ly });
-        if (rev >= 2 || t.charging || t.rest < HOLD_TICKS) return null;
+        if (t.charging || t.rest < HOLD_TICKS) return null;
         t.charging = true;
         return act(TF_CHARGE);
       }}
@@ -271,9 +179,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         }
         const t = touch.current;
         if (!t) return null;
-        // A short flick may deliver its only displacement on pointer-up.
-        if (kind === "move" || (rev >= 2 && !t.swiped && Math.max(Math.abs(x - t.x), Math.abs(y - t.y)) >= SWIPE_PX)) {
-          if (kind === "up") touch.current = null;
+        if (kind === "move") {
           if (Math.hypot(x - t.lx, y - t.ly) > 2) Object.assign(t, { lx: x, ly: y, rest: 0 });
           const dx = x - t.x;
           const dy = y - t.y;
@@ -285,8 +191,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         touch.current = null;
         if (t.charging) return act(TF_EASE);
         // A tap: the half of the screen it was on is the way it spins.
-        if (t.swiped || (rev >= 2 && t.rest >= HOLD_TICKS)) return null;
-        return act((rev >= 2 ? t.x : x) < TF_W / 2 ? TF_CCW : TF_CW);
+        return t.swiped ? null : act(x < TF_W / 2 ? TF_CCW : TF_CW);
       }}
       cancelPointer={() => {
         drop.current = touch.current?.charging ?? false;
@@ -294,10 +199,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }}
       keys={(kind, key, send, _state, event) => {
         if (key === " ") {
-          if (rev >= 2) {
-            charge.current.key = kind === "down";
-            updatePad();
-          } else if (kind !== "down" || !event.repeat) send(act(kind === "down" ? TF_CHARGE : TF_EASE));
+          if (kind === "down" ? !event.repeat : true) send(act(kind === "down" ? TF_CHARGE : TF_EASE));
           return true;
         }
         const turn = KEYS[key];
@@ -382,8 +284,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const waste = [...played].sort((a, b) => over(b) - over(a))[0];
   const lesson = missed ?? (waste && over(waste) > 0 ? waste : null);
   const plan = lesson ? tfPlan(lesson.map((i) => rows[i]!.wall)) : null;
-  const words = (turns: readonly number[]) => turns.map((k) => TURN_WORDS[k]).join(", ");
-  const late = missed?.find((i) => rows[i]!.met?.mid);
+  const words = (turns: readonly number[]) => turns.map((k) => TURN_WORDS[k]).join(", then ");
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-3" data-tightfit-reveal="">
       <div className="grid w-full gap-1.5" style={{ maxWidth: 360, gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
@@ -405,16 +306,13 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
             <CrystalPicture wall={rows[lesson[0]!]!.wall} />
           </div>
           <p className="min-w-0 flex-1 whitespace-normal break-words text-left text-sm font-semibold text-foreground">
-            {late !== undefined && <span className="mb-1 block">Still turning at wall {late + 1}. Start sooner.</span>}
-            {lesson.map((i, j) => (
-              <span key={i} className="block">
-                Wall {i + 1} · {words(plan[j]!) || "hold steady"}
-              </span>
-            ))}
+            {plan.length === 2
+              ? `Walls ${lesson[0]! + 1} and ${lesson[1]! + 1} fit in ${plan[0]!.length + plan[1]!.length} turns: ${words(plan[0]!)}, through, then ${words(plan[1]!)}.`
+              : `Wall ${lesson[0]! + 1} fits in ${plan[0]!.length} ${plan[0]!.length === 1 ? "turn" : "turns"}: ${words(plan[0]!)}.`}
           </p>
         </div>
       ) : (
-        <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">{met.length === rows.length ? "Every wall in the fewest turns" : met.length ? "All fits so far used the fewest turns" : "No walls reached"}</p>
+        <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">{met.length ? "Every wall in the fewest turns" : "No run"}</p>
       )}
     </div>
   );

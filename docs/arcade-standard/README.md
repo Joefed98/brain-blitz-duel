@@ -118,8 +118,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 3 (born on the standard at 1) | Attention | [landing.md](landing.md) |
 | Fragile (Speed, new 27 Dec 2026) | `fragile` | `fragileRev` 1 (born on the standard) | Speed | [fragile.md](fragile.md) |
 | Bring It Down (new 27 Dec 2026) | `bringdown` | `bringdownRev` 1 (born on the standard) | Strategy | [bringdown.md](bringdown.md) |
-| One Match (Logic, new 27 Dec 2026) | `onematch` | `oneMatchRev` 2 (first hits and speed marks) | Logic | [onematch.md](onematch.md) |
-| Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 2 (born on the standard at 1) | Pattern | [tightfit.md](tightfit.md) |
+| One Match (Logic, new 27 Dec 2026) | `onematch` | `oneMatchRev` 1 (born on the standard) | Logic | [onematch.md](onematch.md) |
+| Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 1 (born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |

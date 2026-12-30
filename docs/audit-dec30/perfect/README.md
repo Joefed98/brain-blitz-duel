@@ -2,6 +2,10 @@
 
 Each game has its own diagnosis, plan, result and checks. Order follows the [game briefs](../../design/game-briefs-dec30/README.md). The [catalogue](../../../src/lib/duel/catalogue.ts), [names](../../../src/lib/duel/gameNames.ts) and [registry](../../../src/lib/duel/registry.ts) agree on 39 playable games in these categories, including three in Practice only. The six retired ids have no playable rounds or current briefs.
 
+## Scope update
+
+Landing Lights and Hanoi retain their earlier proposed gameplay for review. Tight Fit and One Match take the gameplay from [PR #1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050). From Pipeline on, changes are confined to performance, legibility, layout and faults outside play. Broken or unfair rules are findings for the owner.
+
 ## How to read a comparison
 
 - **Before** is the app at `69c30e6fc`, just after both groundwork merges onto `b6cdac5858`. **After** is the individual game commit, with later corrections called out separately. All browser observations use local headless Chromium. There are no physical-device or production-service measurements.
@@ -19,8 +23,6 @@ Use a fresh snapshot of the app under study. The measurement scripts are descrip
 bun scripts/harness-bundle.ts --build=/tmp/joulz-snapshot
 bun scripts/audit-dec30/puzzle-snapshot.ts tightfit --bundle=/tmp/joulz-snapshot
 bun scripts/audit-dec30/puzzle-snapshot.ts tightfit --desktop --bundle=/tmp/joulz-snapshot
-bun scripts/audit-dec30/tightfit.ts
-bun scripts/audit-dec30/onematch.ts
 ```
 
 The first two browser sizes are 390 × 844 and 375 × 667. Desktop uses 1440 × 900 and 1280 × 800. The second size in each pair is a resize of the same attempt to expose stale positions and lost state. The default deal is Normal on seed 41. Use `--seed`, `--level` and `--shots` with an equals sign to change the seed, set a level or save pictures. The local harness requests a site icon it does not ship. A 404 for `favicon.ico` is reported by the probe and has no game asset behind it.

@@ -1,5 +1,5 @@
 /**
- * The arcade scoring standard for `tightfit` (Tight Fit, tightFitRev 2, Dec 2026): its live spec and its parts, re-exported from the sim.
+ * The arcade scoring standard for `tightfit` (Tight Fit, tightFitRev 1, Dec 2026): its live spec and its parts, re-exported from the sim.
  */
 import type { StdPart } from "../arcadeStandard";
 import { TF_STD_SPEC, tightFitStdParts, type TightFitState } from "../tightfit";

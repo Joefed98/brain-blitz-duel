@@ -4,10 +4,9 @@
  */
 import { dealTightFit } from "@/lib/arcade/tightfitDeal";
 import { TIGHT_FIT_REV, type TightFitLevel } from "@/lib/arcade/tightfit";
-import { perfectPuzzlesBLive } from "./perfectPuzzlesB";
 import type { TightFitPuzzleData } from "./tightfit";
 
 export function generateTightFit(seed: number, level: TightFitLevel = "normal"): TightFitPuzzleData {
-  const tightFitRev = perfectPuzzlesBLive() ? TIGHT_FIT_REV : 1;
-  return { type: "tightfit", tightFitRev, ...(level !== "normal" ? { level } : {}), seed: seed >>> 0 || 1, walls: dealTightFit(seed, level) };
+  // A Normal deal carries no level (as every game's); the others carry theirs.
+  return { type: "tightfit", tightFitRev: TIGHT_FIT_REV, ...(level !== "normal" ? { level } : {}), seed: seed >>> 0 || 1, walls: dealTightFit(seed, level) };
 }

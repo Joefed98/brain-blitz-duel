@@ -134,8 +134,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
     fragile: "Send every globe through the ring, juggle five of them and break none. Up to {max}.",
     landing: "Land every plane for 120, survive 75 s for 50 and keep clear for 30. Up to {max}.",
-    onematch: "Bombs 120, clears 40, early clears 40. Up to {max}.",
-    tightfit: "Fit the walls for 120, save turns for 60 and finish fast for 20. Up to {max}.",
+    onematch: "Blow bombs for 120, clear whole boards for 40, light early for 40. Up to {max}.",
+    tightfit: "Fit walls for 120, waste no turns for 60, go fast for 20. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: attentionPlayDealt() ? MAZE_PLAY_INTRO : parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,

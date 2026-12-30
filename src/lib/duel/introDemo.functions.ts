@@ -258,7 +258,6 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   if (demo && isStagedDemo(demo.input_log)) return stagedDemoPlays(type, demo.puzzle) ? demo : null;
   if (type === "onematch" && demo && (demo.puzzle.type !== "onematch" || demo.puzzle.oneMatchRev !== ONE_MATCH_REV)) return null;
   if (type === "landing" && demo && (demo.puzzle.type !== "landing" || demo.puzzle.landingRev !== LANDING_REV)) return null;
-  // A hold on the tunnel used to accelerate. Show the spin example until a demo uses the charge pad.
   if (type === "tightfit" && demo && (demo.puzzle.type !== "tightfit" || demo.puzzle.tightFitRev !== TIGHT_FIT_REV)) return null;
   // The Strategy overhaul, stage 3 (16 Nov 2026): the intro shows Normal, today's game; a Strategy demo dealt at another
   // level (Easy, Hard, Expert) never plays as the intro.

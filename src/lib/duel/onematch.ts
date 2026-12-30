@@ -1,5 +1,5 @@
 /**
- * One Match's round plumbing (oneMatchRev 1 and 2, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
+ * One Match's round plumbing (oneMatchRev 1, Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints" (arcadeRun.ts);
  * the server replays the log on the fixed 60-tick sim (lib/arcade/onematch.ts) against the STORED boards and keeps its own score.
  */
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
@@ -19,7 +19,7 @@ import {
 
 export interface OneMatchPuzzleData {
   type: "onematch";
-  /** 1: original. 2: first hits, quicker chains and a speed window by level. */
+  /** 1: born on the arcade standard (docs/arcade-standard/onematch.md). */
   oneMatchRev: number;
   /** The level (absent on a Normal deal, as every game's Normal deal). */
   level?: OneMatchLevel;
@@ -33,12 +33,10 @@ export const ONEMATCH_TIME_MS = 117_000;
 
 const runs = new Map<string, ReturnType<typeof runFor>>();
 
-type MatchRound = Pick<OneMatchPuzzleData, "level" | "boards"> & { oneMatchRev?: number };
-
-function runFor(puzzle: MatchRound) {
+function runFor(puzzle: Pick<OneMatchPuzzleData, "level" | "boards">) {
   return makeArcadeRun<OneMatchState, OneMatchCheckpoint>({
     tag: "onematch",
-    game: oneMatchGameFor(puzzle.level ?? "normal", puzzle.boards, puzzle.oneMatchRev),
+    game: oneMatchGameFor(puzzle.level ?? "normal", puzzle.boards),
     checkpoint: oneMatchCheckpoint,
     keys: OM_CHECKPOINT_KEYS,
     interval: OM_CHECKPOINT_INTERVAL,
@@ -47,8 +45,8 @@ function runFor(puzzle: MatchRound) {
 }
 
 /** The run plumbing for a round (cached by what was dealt, not by its seed: a stored round is never dealt again). */
-export function oneMatchRun(puzzle: MatchRound) {
-  const key = `${puzzle.oneMatchRev ?? 1}:${puzzle.level ?? "normal"}:${JSON.stringify(puzzle.boards)}`;
+export function oneMatchRun(puzzle: Pick<OneMatchPuzzleData, "level" | "boards">) {
+  const key = `${puzzle.level ?? "normal"}:${JSON.stringify(puzzle.boards)}`;
   let run = runs.get(key);
   if (!run) {
     if (runs.size > 32) runs.clear();

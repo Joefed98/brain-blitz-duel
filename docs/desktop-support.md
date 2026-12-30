@@ -201,9 +201,7 @@ reason given. "Practice" marks games retired to practice.
 | Pipeline (`pipes`) | Click a tile to turn it (right-click turns back) | ← → ↑ ↓ / WASD move the board cursor; Space turns, Shift + Space turns back |
 | Skid (`iceslide`) | Drag-flick, or the arrow pad | ← → ↑ ↓ / WASD the pad's arrows; Z or Backspace = Undo; R = Reset |
 | Tessellate (`blockparty`) | Drag pieces; click rotates; double-click flips | ← → ↑ ↓ / WASD move between the tray's pieces and the board's squares; Space turns (twice quickly: flips); hold Space and move to carry a piece, let go to drop it; Z undo, R reset |
-| One Match (`onematch`) | Drag and release on a bomb, or click to trace and again to light. Click a turntable to rotate | Arrows trace rows and columns. R rotates. Enter or Space lights the selection or advances a finished board. Esc cancels |
 | Landing Lights (`landing`) | Click a plane to preview, click again to commit, drag to take a detour | Arrows choose a plane, Enter or Space commits, Esc dismisses the preview |
-| Tight Fit (`tightfit`) | Drag to roll, click a side to spin, hold the charge button to accelerate | Arrows roll, Q and E spin, hold Space to charge |
 | Topsy-Turvy (`gravity`) | The arrow pad | ← → ↑ ↓ / WASD the pad's arrows; Z or Backspace = Undo; R = Reset |
 | Turntable (`rings`) | Click a ring; ↺ ↻ (hold to look, let go to turn) | 1–6 or ↑ ↓ / W S select a ring; hold ← → / A D to look, let go to turn it |
 
