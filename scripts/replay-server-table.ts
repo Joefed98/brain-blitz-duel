@@ -110,7 +110,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // Ricochet: the ninja wall-climb on ricoRev 2, else the original shaft.
   ricochet: (p, a) => (isMoonRev(p.ricoRev) ? replayMoonRun(p.seed, a, p.ricoRev, p.level) : isNinjaRev(p.ricoRev) ? replayNinjaRun(p.seed, a) : replayRicoRun(p.seed, a)),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
-  bastion: (p, a) => (isBastionValley(p.bastionRev) ? replayBastionValleyRun(p.seed, a, p.level) : isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
+  bastion: (p, a) => (isBastionValley(p.bastionRev) ? replayBastionValleyRun(p.seed, a, p.level, p.bastionRev) : isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
   nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level, undefined, p.shiftRev),
@@ -125,7 +125,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   pastlives: (p, a) => replayPastRun(p.seed, a, p.level),
   sender: (p, a) => replaySenderRun(p.seed, a, p.level),
   // Swallow the Sun and Flail (27 Dec 2026): on the stored level.
-  swallow: (p, a) => replaySwallowRun(p.seed, a, p.level),
+  swallow: (p, a) => replaySwallowRun(p.seed, a, p.level, undefined, p.swallowRev),
   flail: (p, a) => replayFlailRun(p.seed, a, p.level),
   downhill: (p, a) => replayDownhillRun(p.seed, a, p.level, p.downhillRev),
   slipstream: (p, a) => replaySlipstreamRun(p.seed, a, p.level, p.slipstreamRev),

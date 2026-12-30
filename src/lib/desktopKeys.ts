@@ -52,7 +52,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   swallow: [["← → ↑ ↓ / WASD (hold)", "steer"]],
   flail: [["← → ↑ ↓ / WASD (hold)", "fly"]],
   divide: [["Swipe / drag", "steer your spark"], ["← → ↑ ↓", "steer your spark"], ["Space", "stop on your land"]],
-  onebolt: [["Hold and drag", "bend the bolt; let go to strike"], ["← → ↑ ↓", "steer; let go to strike"]],
+  onebolt: [["Hold and drag", "draw the bolt's line; let go to strike"], ["← → ↑ ↓", "draw; let go to strike"]],
   hitme: [["Drag / flick", "the card to a gun"], ["1 2 3 4", "deal to a gun"], ["Q W E R", "fire it early"], ["Click", "a gun: fire it early"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
   downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],

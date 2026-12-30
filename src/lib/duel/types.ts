@@ -2589,7 +2589,7 @@ export interface RicoPuzzleData {
   type: "ricochet";
   /** Lays out the whole shaft of spikes (or, on ricoRev 2, the whole tower) — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts); absent = the original ball-and-spikes shaft. */
+  /** Rules revision (2 = the ninja wall-climb on the arcade standard, 1 Nov 2026; ricochetNinja.ts; 9 = the race to the summit, 22 Dec 2026; moonRace.ts; 11 = the double jump that flips, 30 Dec 2026); absent = the original ball-and-spikes shaft. */
   ricoRev?: number;
 }
 
@@ -2818,8 +2818,9 @@ export interface StormPuzzleData {
 export interface ChargebankPuzzleData {
   type: "chargebank";
   seed: number;
-  /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure). */
-  bankRev: 1 | 2;
+  /** Rules revision (1 = the first rules; 2, 22 Dec 2026 = timed pulses, true and false warnings, one scoring measure;
+   * 3, 30 Dec 2026 = a steady beat, a late-friendly window, Charge open straight after a bank). */
+  bankRev: 1 | 2 | 3;
   /** Absent at Normal (every Normal deal carries no level). */
   level?: Level;
 }
@@ -2858,14 +2859,15 @@ export interface VertigoPuzzleData {
   level?: "easy" | "hard" | "expert";
 }
 
-/** One Bolt's round clock: the 75 s run + 3 s (boltRev 1). */
+/** One Bolt's round clock: the 75 s run + 3 s (boltRev 1 and 2). */
 export const ONEBOLT_TIME_MS = 78_000;
 /** One Bolt (27 Dec 2026; docs/arcade-standard/onebolt.md): a seed from the level's proved deal (oneboltDeal.server.ts). */
 export interface OneboltPuzzleData {
   type: "onebolt";
   seed: number;
   /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  boltRev: 1;
+  /** 1; 2 (30 Dec 2026) is the drawn line. */
+  boltRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -3229,7 +3231,8 @@ export interface BastionPuzzleData {
   /**
    * Rules revision: absent = the original shapes turret (60 s, practice only since Oct 2026); 2 = the first-person
    * tank-defence shooter on the arcade scoring standard (1 Nov 2026, src/lib/arcade/bastionTank.ts); 8 = River Valley
-   * (22 Dec 2026, src/lib/arcade/bastionValley.ts): winding roads, tracks, turret and hull, dealt in rooms.
+   * (22 Dec 2026, src/lib/arcade/bastionValley.ts): winding roads, tracks, turret and hull; 9 = the same with weak spots
+   * you can read (30 Dec 2026), dealt in rooms.
    */
   bastionRev?: number;
 }
@@ -3250,7 +3253,7 @@ export interface FlipPuzzleData {
   type: "flip";
   /** Draws the whole corridor — identical for everyone. */
   seed: number;
-  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; flipCave.ts); absent = original. */
+  /** Rules revision (2 = bend at 15 s, crumbling tiles, stars, larger runner; 3 = score bands; 4 = bend at 10 s, about 10% higher, Tuning C; 16 = the cave of forty gates, 22 Dec 2026; 17 = its paired gates, 26 Dec 2026; 18 = the cave that stands still, 30 Dec 2026; flipCave.ts); absent = original. */
   flipRev?: number;
 }
 
@@ -3269,7 +3272,7 @@ export interface JunctionPuzzleData {
 
 export interface InkBridgePuzzleData {
   type: "inkbridge";
-  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 20 = six anchor puzzles in 75 s. Absent = original blocks. */
+  /** 2 = white birds, fewer on levels 6–10; 3 = Rainbow Bridge (moving pot, live levels); 4 = that plus optional gold stars; 5 = score bands; 6 = about 6.5% lower (Tuning C); 19 = flexible ink; 21 = 20 with the coin's way shown, 30 Dec 2026; 20 = six anchor puzzles in 75 s. Absent = original blocks. */
   inkRev?: number;
   /** Draws the drops and bucket moves — identical for everyone. */
   seed: number;
@@ -3328,7 +3331,7 @@ export interface OrbitPuzzleData {
 
 export interface SwingPuzzleData {
   type: "swing";
-  /** 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
+  /** 23 = the swing that flows, 30 Dec 2026; 4 = dragon chase; 5 = score bands; 6 = touch stars (Tuning A); 7 = about 10% lower (Tuning C); 8 = stars spread evenly (Tuning F); 9 = the taller 390 × 730 cavern; 13 = the 200 expansion; 14 = the assault course (sections of ledges, hooks and squeezes); 15 = the swinging course (mostly hook-to-hook swinging, short ledge runs); 16 = its dark ledge runs over 90 s (a longer course); 17 = sliding hooks and the clean-swing streak (no gems or stars); 21 = the race through the jungle, 22 Dec 2026 (swingRace.ts). */
   swingRev?: number;
   /** Draws the cavern — identical for everyone. */
   seed: number;
@@ -4181,7 +4184,8 @@ export const FLAIL_TIME_MS = 78_000;
 export interface SwallowPuzzleData {
   type: "swallow";
   seed: number;
-  swallowRev: 1;
+  /** 1; 2 (30 Dec 2026) is the direct stick and the camera that trails the hole. */
+  swallowRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

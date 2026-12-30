@@ -63,6 +63,12 @@ import {
   type ValleyRects,
   type ValleyState,
   type ValleyTank,
+  BASTION_REV_PARTS,
+  bastionPartsGames,
+  valleyFlight,
+  valleyOpen,
+  valleyStep,
+  valleyStruck,
 } from "./bastionValley";
 import { deviceLayer } from "./cache.renderer";
 import type { CanvasSize } from "./engine";
@@ -344,6 +350,138 @@ function paintSigns(ctx: Ctx, state: ValleyState, t: ValleyTank, r: ValleyRects,
   const charge = valleyCharge(state, t) / 256;
   if (charge > 0) paintCharge(ctx, valleyMuzzle(r, t.kind), Math.max(0.5, k), charge);
 }
+
+/* ------------------------------------------------------- bastionRev 9: parts */
+
+/** Each part's own colour, wherever it is named or lit. */
+const PART_LOOK = {
+  turret: { name: "CANNON", color: "#FF8A4C" },
+  hull: { name: "HULL", color: "#FFE08A" },
+  tracks: { name: "TRACKS", color: "#7FD6FF" },
+} as const;
+type PartName = keyof typeof PART_LOOK;
+interface Aimed {
+  i: number;
+  part: PartName;
+}
+const aimedNow = new WeakMap<ValleyState, Aimed | null>();
+/** What a shell sent now would strike when it lands: the sim's own steps run ahead on a copy (reads only). */
+export function valleyAimed(state: ValleyState): Aimed | null {
+  const kept = aimedNow.get(state);
+  if (kept !== undefined) return kept;
+  let on: Aimed | null = null;
+  if (state.acted > 0 && state.ended === 0 && state.tanks.length) {
+    let s: ValleyState = { ...state, shells: [], early: null };
+    for (let n = valleyFlight(state.aimY) + 1; n > 0 && s.ended === 0; n--) s = valleyStep(s, null);
+    const hit = valleyStruck(s, state.aimX, state.aimY);
+    if (hit) on = { i: hit.tank.i, part: hit.part };
+  }
+  aimedNow.set(state, on);
+  return on;
+}
+/** A part's edge, on the very box a shell is tested against. */
+function partEdge(ctx: Ctx, b: readonly number[], color: string, w: number, alpha: number): void {
+  const [x, y, bw, h] = box(b);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  for (const [c, lw] of [["rgba(10,8,6,0.8)", w + 2], [color, w]] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    ctx.roundRect(x + 0.5, y + 0.5, bw - 1, h - 1, 3);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+/** A tank's parts: knocked-out ones glow open, the one the shell would strike is lit, and its armour left stands over it. */
+function paintParts(ctx: Ctx, state: ValleyState, t: ValleyTank, r: ValleyRects, still: boolean, aim: Aimed | null): void {
+  const beat = still ? 0.8 : 0.65 + 0.35 * Math.sin(state.tick / 7 + t.i);
+  for (const part of ["tracks", "turret"] as const) {
+    if (!valleyOpen(t, part)) continue;
+    const [x, y, w, h] = box(r[part]);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    const g = ctx.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w * 0.55);
+    g.addColorStop(0, `rgba(255,232,170,${0.95 * beat})`);
+    g.addColorStop(0.35, `rgba(255,120,40,${0.8 * beat})`);
+    g.addColorStop(1, "rgba(255,70,20,0)");
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    partEdge(ctx, r[part], "#FFB25E", 1.6, 0.9);
+  }
+  const lit = aim?.i === t.i;
+  // The nearest tank wears its three parts' edges faintly at all times, and boldly until two shells have struck.
+  const near = state.tanks.every((q) => q.i === t.i || valleyTankRects(q).z >= r.z);
+  if (near) for (const part of ["tracks", "hull", "turret"] as const) if (!valleyOpen(t, part) && !(lit && aim.part === part)) partEdge(ctx, r[part], PART_LOOK[part].color, 1.2, state.hits < 2 ? 0.95 : 0.4);
+  if (lit) {
+    const [x, y, w, h] = box(r[aim.part]);
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = PART_LOOK[aim.part].color;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    partEdge(ctx, r[aim.part], PART_LOOK[aim.part].color, 2.2, 1);
+  }
+  // Its armour, a plate a point: full ones bright, spent ones dark.
+  const all = VALLEY_KINDS.armour[t.kind]!;
+  if (all > 1 && (lit || t.hp < all)) {
+    const pw = Math.max(5, Math.min(9, (r.hull[2] - r.hull[0]) / (all + 1)));
+    const x0 = r.cx - (all * (pw + 1.5) - 1.5) / 2;
+    const y = r.turret[1] - 11;
+    ctx.fillStyle = "rgba(10,8,6,0.78)";
+    ctx.beginPath();
+    ctx.roundRect(x0 - 2.5, y - 2.5, all * (pw + 1.5) + 3.5, 10, 3);
+    ctx.fill();
+    for (let i = 0; i < all; i++) {
+      ctx.fillStyle = i < t.hp ? "#FFE08A" : "#5B4D3C";
+      ctx.fillRect(x0 + i * (pw + 1.5), y, pw, 5);
+    }
+  }
+}
+/** The part under the crosshair, by name, and what each shell did where it landed. */
+function paintWords(ctx: Ctx, state: ValleyState, aim: Aimed | null): void {
+  const say = (text: string, x: number, y: number, color: string, size: number, alpha = 1) => {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `800 ${size}px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const half = ctx.measureText(text).width / 2 + 6;
+    const cx = Math.max(half, Math.min(W - half, x));
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(10,8,6,0.9)";
+    ctx.strokeText(text, cx, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, cx, y);
+    ctx.restore();
+  };
+  if (state.ended !== 0) return;
+  if (state.hits < 2 && state.tanks.length) {
+    // The key: the nearest tank's parts named beside it, on the side with room.
+    const t = state.tanks.reduce((a, b) => (valleyTankRects(b).z < valleyTankRects(a).z ? b : a));
+    const r = valleyTankRects(t);
+    const right = r.cx < W / 2;
+    const x = right ? r.hull[2] + 34 : r.hull[0] - 34;
+    const y = (r.hull[1] + r.hull[3]) / 2;
+    if (VALLEY_KINDS.shot[t.kind]! > 0) say(PART_LOOK.turret.name, x, y - 17, PART_LOOK.turret.color, 12);
+    say(PART_LOOK.hull.name, x, y, PART_LOOK.hull.color, 12);
+    say(PART_LOOK.tracks.name, x, y + 17, PART_LOOK.tracks.color, 12);
+  } else if (aim) {
+    const t = state.tanks.find((q) => q.i === aim.i);
+    if (t) say(valleyOpen(t, aim.part) ? "OPEN" : aim.part === "turret" && VALLEY_KINDS.shot[t.kind] === 0 ? "HULL" : PART_LOOK[aim.part].name, state.aimX, state.aimY + 32, valleyOpen(t, aim.part) ? "#FFB25E" : PART_LOOK[aim.part].color, 13);
+  }
+  for (const m of state.marks) {
+    const age = state.tick - m.t;
+    if (age > 44) continue;
+    const text = m.r === 2 ? "TRACKS CUT" : m.r === 3 ? "CANNON OUT" : m.r === 7 ? "DOUBLE" : null;
+    if (text) say(text, m.x, m.y - 26 - Math.min(16, age * 0.8), m.r === 2 ? PART_LOOK.tracks.color : m.r === 3 ? PART_LOOK.turret.color : "#FFFFFF", 15, Math.min(1, (45 - age) / 14));
+  }
+}
 /** A cannon about to fire: light drawn in to the muzzle, its ring closing and whitening to the shot. */
 function paintCharge(ctx: Ctx, m: { x: number; y: number }, k: number, charge: number): void {
   glow(ctx, m.x, m.y, 46 * k, "255,74,18", 0.3 + 0.45 * charge);
@@ -588,6 +726,7 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
     deviceLayer(ctx, `bastion-valley${fieldArtVersion()}`, (c) => {
       paintField(c, { x0: 0, x1: W, y0: 0, y1: H });
     });
+  const aim = state.ended === 0 && state.rev >= BASTION_REV_PARTS ? valleyAimed(state) : null;
   const front: { z: number; i: number; paint: () => void }[] = [];
   for (const t of state.tanks) {
     const r = valleyTankRects(t);
@@ -613,6 +752,7 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
         if (fieldImage("kit")) paintShade(ctx, r);
         paintValleyTank(ctx, r, t.kind, { tracks: t.tracks, gun: t.gun, armed: VALLEY_KINDS.shot[t.kind]! > 0, flash: t.flash });
         if (state.ended === 0) paintSigns(ctx, state, t, r, still, thin);
+        if (state.ended === 0 && state.rev >= BASTION_REV_PARTS) paintParts(ctx, state, t, r, still, aim);
       },
     });
   }
@@ -658,6 +798,7 @@ function drawWorld(ctx: Ctx, state: ValleyState): void {
   }
   paintGun(ctx, state, { x: state.aimX, y: state.aimY }, !still && shot < 14 ? 13 * (1 - shot / 14) ** 2 : 0, still, shot, thin);
   paintMark(ctx, state);
+  if (state.rev >= BASTION_REV_PARTS) paintWords(ctx, state, aim);
   noteHud({ label: "WAVE", value: `${valleyWave(state) + 1} / ${VALLEY_WAVES}` });
   noteHud({ label: "BASE", value: `${state.health}` });
   if (hudInWorld()) paintHealth(ctx, state);
@@ -770,6 +911,9 @@ function bastionFinishNow(state: ValleyState, memory: Seen): { outcome: RoundOut
 }
 
 const artGame = (level: BastionLadderLevel) => ({ ...bastionValleyGames[level], draw: drawValley });
+const partsArt = (level: BastionLadderLevel) => ({ ...bastionPartsGames[level], draw: drawValley });
+/** bastionRev 9's games with their art. */
+export const bastionPartsArtGames = { easy: partsArt("easy"), normal: partsArt("normal"), hard: partsArt("hard"), expert: partsArt("expert") } as const;
 export const bastionValleyArtGames = { easy: artGame("easy"), normal: artGame("normal"), hard: artGame("hard"), expert: artGame("expert") };
 
 /* -------------------------------------------------- the reveal's picture */

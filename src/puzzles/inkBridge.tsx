@@ -17,7 +17,7 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_ANCHORS, INK_REV_D6, INK_REV_RIBBON, inkFlexRev, inkSkyWorld,
+  inkSixRev, INK_REV_D6, INK_REV_RIBBON, inkFlexRev, inkSkyWorld,
   INK_LEVEL_SETS,
   isInkDiff,
   type InkState,
@@ -46,7 +46,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 /** Fixed intro shares the rainbow sprites without changing demo inputs. */
 function IntroExample() {
   // A fixed frame of today's recording (scripts/fixtures/staged-demos/inkbridge.json), exported by scripts/shots/strategy-intros.ts.
-  return <FrameStill type="inkbridge" src="/intro/inkbridge-v20.webp" ratio={730 / 390} caption="Draw a long line: it bends and bounces the coin into the pot." />;
+  return <FrameStill type="inkbridge" src="/intro/inkbridge-v20.webp" ratio={730 / 390} caption="Draw a long line: the dots show where the coin will bounce." />;
 }
 
 const artGames = new Map<string, ReturnType<typeof inkBridgeArtGameFor>>();
@@ -299,7 +299,7 @@ export function inkBridgeLine(r: { levels: number; total: number; score: number;
   if (r.levels >= r.total) return `All ${r.total} levels${stars}`;
   if (rev === undefined || rev < 3) return `Level ${r.levels}${stars}`;
   // inkRev 20: six levels, each its own question, so no word fits a run of them.
-  if (rev === INK_REV_ANCHORS) return r.levels >= liveFrom ? `Stopped on level ${r.levels + 1} (live drawing)` : `Stopped on level ${r.levels + 1} of ${r.total}`;
+  if (inkSixRev(rev)) return r.levels >= liveFrom ? `Stopped on level ${r.levels + 1} (live drawing)` : `Stopped on level ${r.levels + 1} of ${r.total}`;
   // Which kind of level the run stopped on, in plain words.
   const kind = r.levels >= liveFrom ? "live drawing" : r.levels < 4 ? "the pot stands still" : "the pot moves";
   return `Stopped on level ${r.levels + 1} (${kind})${stars}`;
@@ -321,7 +321,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 /** Stage 3: the first live level (0-based) of the stored puzzle's level (today's 8 on Normal and every older round). */
 function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
   const level = (puzzle as { level?: unknown }).level;
-  if (puzzle.inkRev === INK_REV_ANCHORS) return inkAnchorLiveFrom(isInkDiff(level) ? level : "normal");
+  if (inkSixRev(puzzle.inkRev)) return inkAnchorLiveFrom(isInkDiff(level) ? level : "normal");
   return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || inkSkyWorld(puzzle.inkRev)) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
 }
 

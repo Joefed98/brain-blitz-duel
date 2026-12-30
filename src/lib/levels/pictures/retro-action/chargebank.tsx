@@ -4,7 +4,7 @@
  * sim reads): the three red lights spaced by the level's light interval, then the gold clutch window before the surge, and
  * under them the CHARGE beat over the same time. Colours only through design tokens.
  */
-import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
+import { CB3_LEVELS } from "@/lib/arcade/chargebankLevels";
 import type { Level } from "@/lib/levels/levels";
 
 export interface ChargebankPictureProps {
@@ -16,7 +16,7 @@ export interface ChargebankPictureProps {
 const SPAN = 3 * 66 + 48;
 
 export function ChargebankPicture({ level, size }: ChargebankPictureProps) {
-  const lv = CB2_LEVELS[level];
+  const lv = CB3_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const x0 = 12;
@@ -44,6 +44,6 @@ export function ChargebankPicture({ level, size }: ChargebankPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function chargebankWords(level: Level): string {
-  const lv = CB2_LEVELS[level];
+  const lv = CB3_LEVELS[level];
   return `lights every ${(lv.pip0 / 60).toFixed(1)} s, clutch window ${(lv.window0 / 60).toFixed(1)} s`;
 }

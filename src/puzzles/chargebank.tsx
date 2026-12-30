@@ -46,7 +46,7 @@ const onTheBeat = (state: CbState): ArcadeInputEvent | null => {
 let stillTicks: number | null = null;
 export function chargebankStillTicks(): number {
   if (stillTicks !== null) return stillTicks;
-  let s = cb2Init(CB_STILL_SEED);
+  let s = cb2Init(CB_STILL_SEED, null, BANK_REV_DEALT);
   for (let t = 1; t < 1800; t++) {
     s = cb2Step(s, onTheBeat(s));
     if (t > 60 && s.cycles[s.ci]?.surge && cbPhase(s.cycles, cbCycleAt(s.cycles, s.ci, t), t).lit === 2) {

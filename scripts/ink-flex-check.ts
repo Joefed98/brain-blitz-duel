@@ -232,8 +232,8 @@ for (const rev of [15, 16, 17, 18]) {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.inkbridge);
   ok(!/clover|trick shot|Overcharge|bounce cloud/i.test(help), "the help names no clovers, trick shots, bounce clouds or Overcharge");
   ok(/anchor/i.test(help) && /White dashes/.test(help) && /scenery/.test(help), "the help says what anchors, the dashes and the clouds are");
-  ok(LIVE_BANDS.inkbridge?.rev === 20, "LIVE_BANDS lists inkRev 20"); // Changed 26 Dec 2026 (routine consequence of inkRev 20)
-  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("20"), "practice deals inkRev 20"); // Changed 26 Dec 2026 (routine consequence of inkRev 20)
+  ok(LIVE_BANDS.inkbridge?.rev === 21, "LIVE_BANDS lists inkRev 21"); // Changed 26 Dec 2026 (routine consequence of inkRev 20)
+  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("21"), "practice deals inkRev 21"); // Changed 26 Dec 2026 (routine consequence of inkRev 20)
 }
 
 for (const f of failures.slice(0, 30)) console.log(`  FAIL ${f}`);

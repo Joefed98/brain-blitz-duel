@@ -21,7 +21,7 @@ import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { flipArenaSceneFor, flipArtGameFor } from "@/lib/arcade/flipArt.renderer";
 import { captainRunSheet } from "@/lib/arcade/captainRunSheet";
-import { caveCourseShare, FLIP_REV_CAVE, FLIP_REV_PAIRS, type CaveState } from "@/lib/arcade/flipCave";
+import { CAVE_TO, caveCourseShare, FLIP_REV_CAVE, FLIP_REV_STEADY, type CaveState } from "@/lib/arcade/flipCave";
 import { flipCaveArtVersion, onFlipCaveArt, preloadFlipCaveArt } from "@/lib/arcade/flipCaveArt.renderer";
 import { FLIP_FINISH_MS, flipOutcome } from "@/lib/arcade/flipFinish.renderer";
 import { FlipBox } from "@/components/puzzles/boxes/FlipBox";
@@ -51,13 +51,13 @@ function IntroExample() {
   return (
     <ArtStill
       key={art}
-      game={flipArtGameFor(FLIP_REV_PAIRS)}
+      game={flipArtGameFor(FLIP_REV_STEADY)}
       worldW={FLIP_WORLD_W}
       worldH={flipWorldHFor(FLIP_REV_GRACE)}
       seed={FLIP_STILL_SEED}
       ticks={90}
       input={null}
-      caption="Tap to flip across. Swipe left or right to run on a side wall."
+      caption="Swipe to the wall the lit way is on. Tap to flip straight across."
     />
   );
 }
@@ -71,7 +71,9 @@ const caveProgress = (state: unknown) => ({ gx: 0, gy: 0, pr: Math.round(caveCou
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FlipPuzzleData | null = puzzle.type === "flip" ? puzzle : null;
   // Levels (15 Nov 2026): the stored puzzle's level picks the level's course (Normal: none, as before).
-  const start = useRef<number | null>(null);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  // flipRev 18: a swipe names the wall it points at.
+  const steady = (data?.flipRev ?? 0) >= FLIP_REV_STEADY;
   const game = flipArtGameFor(data?.flipRev, puzzleLevel(data));
   // flipRev 15 and 16: the four-sided cave (a swipe goes to the next wall round).
   const cave = (data?.flipRev ?? 0) >= 15;
@@ -109,16 +111,32 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       encodeRun={encodeFlipRun}
       discrete
       inputKind={FLIP_INPUT_TAP}
-      pointer={(kind,x) => {
-        if (!cave) return kind==="down"?{a:0,b:0,c:0}:null;
-        if(kind==="down"){start.current=x;return null;}
-        if(start.current===null)return null;
-        const dx=x-start.current;
-        if(kind==="move"&&Math.abs(dx)<22)return null;
-        start.current=null;
-        return {a:Math.abs(dx)<22?0:Math.sign(dx),b:0,c:0};
+      pointer={(kind, x, y) => {
+        if (!cave) return kind === "down" ? { a: 0, b: 0, c: 0 } : null;
+        if (kind === "down") {
+          start.current = { x, y };
+          return null;
+        }
+        if (start.current === null) return null;
+        const dx = x - start.current.x;
+        const dy = y - start.current.y;
+        if (steady) {
+          const far = Math.max(Math.abs(dx), Math.abs(dy)) >= 16;
+          if (kind === "move" && !far) return null;
+          start.current = null;
+          if (!far) return { a: 0, b: 0, c: 0 };
+          return { a: CAVE_TO + (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 0 : 2), b: 0, c: 0 };
+        }
+        if (kind === "move" && Math.abs(dx) < 22) return null;
+        start.current = null;
+        return { a: Math.abs(dx) < 22 ? 0 : Math.sign(dx), b: 0, c: 0 };
       }}
       keys={(kind, key, send, _state, event) => {
+        const wall = steady ? ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].indexOf(key) : -1;
+        if (wall >= 0) {
+          if (kind === "down" && !event.repeat) send({ a: CAVE_TO + wall, b: 0, c: 0 });
+          return true;
+        }
         if(cave && (key==="ArrowLeft" || key==="ArrowRight")){
           if(kind==="down"&&!event.repeat)send({a:key==="ArrowLeft"?-1:1,b:0,c:0});
           return true;

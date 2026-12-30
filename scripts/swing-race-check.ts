@@ -16,10 +16,11 @@
  * 10. The replay is deterministic and tamper-proof, and the state stays in whole numbers.
  * 11. The picture: rocks, trunks, platforms and the hero on the sim's own edges; the run picture; the strip's reading.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { createCanvas } from "@napi-rs/canvas";
 import { swingCheckpoint, SWING_LEDGE_THICK } from "../src/lib/arcade/swing";
 import {
-  isSwingRaceState, raceBlocked, raceCatch, raceLetGo, raceMove, raceReel, raceRingAt, raceTarget, SR, SWING_RACE_KINDS, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_RACE_STD_SPEC, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceGames,
+  isSwingRaceState, raceBlocked, raceCatch, raceLetGo, raceMove, raceReel, raceRingAt, raceTarget, SR, SWING_FLOW_LEVELS, SWING_RACE_KINDS, SWING_RACE_LEVELS, SWING_RACE_OF, SWING_RACE_STD_SPEC, SWING_REV_RACE, SWING_V21_INTRO_SEED, swingRaceGames,
   swingRaceInit, swingRaceScore, swingRaceShare, swingRaceStdParts, swingRaceStep, type SwingRaceState,
 } from "../src/lib/arcade/swingRace";
 import { generateSwing, pinSwingPreRace } from "../src/lib/duel/arcade.server";
@@ -73,13 +74,13 @@ const hung = (s: SwingRaceState, i: number): SwingRaceState => {
 /* 1. Rooms, levels, help. */
 ok(SWING_REV_RACE === 21, "stamp: the race is swingRev 21");
 for (const level of ACTION_LEVELS) {
-  const p = generateSwing(level === "normal" ? undefined : level);
-  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 22 from its proved deal`);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateSwing(level === "normal" ? undefined : level));
+  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals swingRev 22 from its proved deal`);
   ok(SWING_V21_DEAL[level].length >= 100 && new Set(SWING_V21_DEAL[level]).size === SWING_V21_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${SWING_V21_DEAL[level].length})`);
-  const cfg = SWING_RACE_LEVELS[level];
-  const shown = gameLevelSettings<Record<string, unknown>>("swing", level) ?? { ...SWING_NORMAL, reachPx: 135, movingVines: 2, narrowPx: 56, targetS: 50 };
+  const cfg = SWING_FLOW_LEVELS[level];
+  const shown = gameLevelSettings<Record<string, unknown>>("swing", level) ?? { ...SWING_NORMAL, reachPx: 155, movingVines: 3, narrowPx: 80, targetS: 55 };
   const chase = cfg.chase === 0 ? "none" : cfg.chaseFrom === 0 ? "first vine" : cfg.chaseFrom === 750 ? "last quarter" : "?";
-  ok(shown["reachPx"] === cfg.reach && shown["movingVines"] === cfg.kinds.moving && shown["narrowPx"] === 2 * cfg.narrow && shown["targetS"] === cfg.target / 60 && shown["chase"] === chase && shown["chasePx100"] === Math.round((cfg.chase * 100) / FP), `levels: ${level}: gameLevels.ts mirrors SWING_RACE_LEVELS`);
+  ok(shown["reachPx"] === cfg.reach && shown["movingVines"] === cfg.kinds.moving && shown["narrowPx"] === 2 * cfg.narrow && shown["targetS"] === cfg.target / 60 && shown["chase"] === chase && shown["chasePx100"] === Math.round((cfg.chase * 100) / FP), `levels: ${level}: gameLevels.ts mirrors SWING_FLOW_LEVELS`);
 }
 ok(SWING_V21_INTRO_SEED === SWING_V21_DEAL.normal[0], "intro: the still's course is the first of Normal's deal");
 pinSwingPreRace(true);

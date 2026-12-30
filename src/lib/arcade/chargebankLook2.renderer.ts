@@ -14,7 +14,7 @@ import { WIN_SCORE } from "@/lib/roundEnd/types";
 
 import { reducedMotion } from "./art.renderer";
 import { CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_LIGHTS, CB_SEAL_TICKS, CB_SURGE_TICKS, cbMult, cbNum, cbPhase, cbValue } from "./chargebank";
-import { CB2_PRESS_MISS, chargebank2Score, type Cb2State } from "./chargebank2";
+import { CB2_PRESS_MISS, CB2_PRESS_ON, chargebank2Score, type Cb2State } from "./chargebank2";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
   additive, boltMark, boltPath, clamp, clamp01, dash, drawSprite, easeInOut, easeOut, flare, glow, hash, JZ_FONT, lerp, linear, pulse, radial, rgba, ringPath, rrect, screenScale, screenScaleY, shards, softLight, span, sprite,
@@ -912,7 +912,7 @@ function chargeLit(c: Ctx, x: number, y: number, r: number, gold: number): void 
   c.arc(x, y, r * 0.965, 0, TAU);
   c.fill();
 }
-function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: number; hit: number; miss: number }, unit: number): void {
+function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: number; hit: number; miss: number; band?: { out: number; in: number } | null; follow?: number | null; groove?: number }, unit: number): void {
   const { x, y, r } = L.charge;
   const gold = pad.gold;
   const rgb = mix(CYAN, GOLD, gold);
@@ -941,11 +941,22 @@ function paintCharge(c: Ctx, L: CbLook2, pad: Pad, ring: number, mark: { lit: nu
     c.fill();
   }
   if (mark.hit > 0) glow(c, x, y, r * 0.8, [255, 240, 190], 0.8 * mark.hit);
+  if (mark.band) {
+    // The window itself: a gold band as wide as a good press is.
+    const gold2 = mark.groove ?? 0;
+    c.strokeStyle = rgba([255, 214, 110], (0.4 + 0.2 * mark.hit + 0.12 * gold2) * lerp(0.35, 1, pad.lit) * mark.lit);
+    c.lineWidth = r * (mark.band.out - mark.band.in);
+    c.beginPath();
+    c.arc(x, y, (r * (mark.band.out + mark.band.in)) / 2, 0, TAU);
+    c.stroke();
+    if (gold2 > 0) glow(c, x, y, r * 0.62, [255, 214, 110], 0.4 * gold2);
+  }
   // The mark, then the ring that closes on it.
   const missed = mark.miss > 0;
   ringLight(c, x, y, r * 0.49, missed ? RED : mix([248, 224, 112], [255, 206, 98], gold), missed ? "#FF9AAA" : "#FFFDEB", 2.7 + 1.8 * mark.hit, 6.5 + 4 * mark.hit, lerp(0.42, 1, pad.lit) * mark.lit);
   const dim = pad.lit < 0.5;
   ringLight(c, x, y, r * ring, dim && gold > 0.5 ? PALE : rgb, dim ? (gold > 0.5 ? "#FFF6DC" : rgba(rgb, 1)) : gold > 0.5 ? "#FFFFFA" : "#F6FFFF", 3.7, 13, lerp(gold > 0.5 ? 0.75 : 0.7, 1, pad.lit));
+  if (mark.follow != null) ringLight(c, x, y, r * mark.follow, rgb, "#F6FFFF", 2.4, 8, 0.45);
   if (pad.out > 0) {
     c.fillStyle = linear(c, 0, y - r, 0, y + r, [[0, "rgba(3,6,11,0)"], [0.3, rgba([3, 6, 11], 0.22 * pad.out)], [1, rgba([3, 6, 11], 0.68 * pad.out)]]);
     c.beginPath();
@@ -1450,6 +1461,14 @@ function lossFinish(c: Ctx, L: CbLook2, cause: "surge" | "time", p: number, t: n
 /** Presentation only: what the dial held on the last live frame of this canvas (a finish starts from it). */
 const lastLive = new WeakMap<object, { charge: number; held: number; lit: number; inward: boolean }>();
 
+/** bankRev 3: a press now would be on the mark, and the ring it would answer has not had its press. */
+const spentAt = (s: Cb2State): boolean => s.pi === s.spent;
+function inBand(s: Cb2State): boolean {
+  const p = s.pulses[s.pi];
+  const f = s.lv2.feel;
+  return Boolean(p && f && s.tick - p.hit >= -f.onEarly && s.tick - p.hit <= f.onLate);
+}
+
 /** The whole console for one state. The context is in the world's units (WORLD_W × WORLD_H), however they are stretched. */
 export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): void {
   const c = ctx;
@@ -1645,24 +1664,49 @@ export function drawChargebank2(ctx: CanvasRenderingContext2D, s: Cb2State): voi
   while (i < s.pulses.length && s.pulses[i]!.hit < s.tick) i++;
   const next = s.pulses[i];
   const last = i > 0 ? s.pulses[i - 1] : undefined;
+  const feel = s.lv2.feel;
   const past = last && s.tick - last.hit <= s.lv2.nearTicks ? (s.tick - last.hit) / s.lv2.nearTicks : null;
   const closing = next && s.tick >= next.from ? clamp01((s.tick - next.from) / Math.max(1, next.hit - next.from)) : 0;
   // The ring meets the mark on the pulse's own tick; a late press still counts while it sinks through it.
-  const ring = past !== null && last && s.tick > last.hit && !(next && s.tick - next.from > s.lv2.nearTicks) ? lerp(0.49, 0.42, past) : lerp(0.9, 0.49, closing);
+  let ring = past !== null && last && s.tick > last.hit && !(next && s.tick - next.from > s.lv2.nearTicks) ? lerp(0.49, 0.42, past) : lerp(0.9, 0.49, closing);
   const pressed = !ended && tapAge >= 0 && tapAge < 9 ? 1 - tapAge / 9 : 0;
-  const onMark = Math.abs((next && next.hit - s.tick < (last ? s.tick - last.hit : 1e9) ? next.hit : last?.hit ?? -99) - s.tick) <= s.lv2.onTicks;
+  // bankRev 3: the ring keeps its own pace through the mark, as wide a band lit round the mark as a press has to land in.
+  let band: { out: number; in: number } | null = null;
+  let follow: number | null = null;
+  if (feel && !ended && next) {
+    const beat = Math.max(1, next.hit - next.from);
+    const pace = 0.41 / beat;
+    band = { out: 0.49 + pace * feel.onEarly, in: 0.49 - pace * feel.onLate };
+    const late = last && s.tick > last.hit && s.tick - last.hit <= feel.nearLate && s.pulses.indexOf(last) !== s.spent ? s.tick - last.hit : null;
+    const coming = lerp(0.9, 0.49, closing);
+    if (late !== null) {
+      ring = 0.49 - pace * late;
+      follow = coming;
+    } else ring = coming;
+  }
+  const onMark = feel ? !ended && !spentAt(s) && inBand(s) : Math.abs((next && next.hit - s.tick < (last ? s.tick - last.hit : 1e9) ? next.hit : last?.hit ?? -99) - s.tick) <= s.lv2.onTicks;
   const spentHere = s.pi === s.spent;
   paintCharge(c, L, { lit: ended ? 1 - into : Math.max(1 - off, goldNow), gold: Math.max(goldAll, clamp01(goldNow * 1.6)), press: pressed, out: into }, ended ? lerp(0.73, 0.81, into) : ring, {
     lit: ended ? 1 : spentHere && !onMark ? 0.6 : 1,
     hit: ended ? 0 : Math.max(pressed * (s.lastPress === CB2_PRESS_MISS ? 0 : 1), onMark && !spentHere ? 0.35 : 0),
     miss: !ended && s.lastPress === CB2_PRESS_MISS && tapAge >= 0 && tapAge < 16 ? 1 : 0,
+    band,
+    follow,
+    groove: feel && !ended ? clamp01((s.streak - 2) / 4) : 0,
   }, px);
   paintBank(c, L, { lit: ended ? 1 - into : Math.max(1 - off, goldNow), gold: Math.max(goldAll, clamp01(goldNow * 1.6)), press: !ended && bankAge >= 0 && bankAge < 9 ? 1 - bankAge / 9 : 0, out: into }, px);
 
   // What the last press added, or what the surge just took.
   if (!still && !low && fed > 0) discharge(c, L.charge.x, L.charge.y, L.charge.r * 0.72, tapAge, goldNow ? GOLD : CYAN);
   if (!ended && wipe > 0) words(c, `−${cbNum(s.lastWipeValue)}`, L.gain.x, L.gain.y, 16, rgba([255, 62, 92], wipe), 700);
-  else if (!ended && s.lastPress === CB2_PRESS_MISS && tapAge >= 0 && tapAge < 24) words(c, "MISS", L.gain.x, L.gain.y, 14, rgba([255, 110, 132], 1 - span(tapAge, 12, 24)), 700);
+  else if (feel && !ended) {
+    // bankRev 3: how the last press fell, in a word, and after a run of missed rings what to do.
+    const live = tapAge >= 0 && tapAge < 34;
+    const word = s.lastPress === CB2_PRESS_ON ? (Math.abs(s.lastOff) <= 2 ? "PERFECT" : "ON BEAT") : s.lastOff < 0 ? "EARLY" : "LATE";
+    const col: Rgb = s.lastPress === CB2_PRESS_ON ? [255, 222, 120] : s.lastPress === CB2_PRESS_MISS ? [255, 110, 132] : [214, 232, 240];
+    if (live) words(c, s.lastGain > 0 ? `${word} +${cbNum(s.lastGain)}` : word, L.gain.x, L.gain.y, 16, rgba(col, 1 - span(tapAge, 20, 34)), 800);
+    else if (s.charge === 0 && !phase.surge && s.pi - Math.max(0, s.spent) >= 3 && s.tick >= s.sealUntil) words(c, "Tap in the gold band", L.gain.x, L.gain.y, 15, rgba([255, 222, 120], 0.95), 700);
+  } else if (!ended && s.lastPress === CB2_PRESS_MISS && tapAge >= 0 && tapAge < 24) words(c, "MISS", L.gain.x, L.gain.y, 14, rgba([255, 110, 132], 1 - span(tapAge, 12, 24)), 700);
   else if (fed > 0) words(c, `+${cbNum(s.lastGain)}`, L.gain.x, L.gain.y, 16, rgba([46, 220, 244], fed), 700);
 
   if (wipe > 0) {

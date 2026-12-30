@@ -100,6 +100,22 @@ export const CB2_TUNE = {
   longHold: 11 * 60,
 } as const;
 
+/**
+ * bankRev 3 (30 Dec 2026): how forgiving the ring is. A thumb lands late (the eye, the hand and the phone all add to it), so
+ * the window is longer after the mark than before it, and a slightly late press earns more than an early one.
+ */
+export interface Cb3Feel {
+  /** On the mark: up to this many ticks before it, and after it. */
+  onEarly: number;
+  onLate: number;
+  /** Near it: the same, further out. */
+  nearEarly: number;
+  nearLate: number;
+  gainOn: number;
+  gainEarly: number;
+  gainLate: number;
+}
+
 /** A bankRev 2 level (Trial figures; the …0 value at the start runs to the …1 value at the buzzer on a straight line). */
 export interface Cb2Level {
   /** Ticks between CHARGE pulses, and how far a stretch's own pace may differ from it (per cent either way). */
@@ -109,6 +125,8 @@ export interface Cb2Level {
   /** A press this many ticks from the mark is on it; this many, near it. */
   onTicks: number;
   nearTicks: number;
+  /** bankRev 3's timing (a press's window either side of the mark, and what each earns); absent on bankRev 2. */
+  feel?: Cb3Feel;
   /** Charge leaked a tick while any is held. */
   leak: number;
   /** Ticks between warning lights, varied by this much either way (per cent). */
@@ -162,4 +180,18 @@ export const CB2_LEVELS: Readonly<Record<Level, Cb2Level>> = {
     openWarnings: 2, middleWarnings: 8, lastWarnings: 5, middleReal: [3, 5], lastReal: [1, 3],
     calmLeast: 60, calmLeastLast: 30, linkPct: 35, temptAt: 4, labelled: false, targetPct: 90,
   },
+};
+
+/* ================================ bankRev 3 (30 Dec 2026): a beat the thumb can keep ================================ */
+
+/**
+ * The same warnings, on a slower beat that holds steady from one real surge to the next and only quickens there. Each ring
+ * is worth a little more, so a hold fills the meter about as fast as before. Nothing pulls a ring off the beat (no temptAt).
+ */
+const GAINS3 = { gainOn: 720, gainEarly: 280, gainLate: 440 } as const;
+export const CB3_LEVELS: Readonly<Record<Level, Cb2Level>> = {
+  easy: { ...CB2_LEVELS.easy, pulse0: 48, pulse1: 40, pulseVary: 0, onTicks: 12, nearTicks: 18, temptAt: null, feel: { onEarly: 8, onLate: 12, nearEarly: 13, nearLate: 18, ...GAINS3 } },
+  normal: { ...CB2_LEVELS.normal, pulse0: 42, pulse1: 32, pulseVary: 0, onTicks: 9, nearTicks: 14, temptAt: null, feel: { onEarly: 6, onLate: 9, nearEarly: 10, nearLate: 14, ...GAINS3 } },
+  hard: { ...CB2_LEVELS.hard, pulse0: 37, pulse1: 28, pulseVary: 0, onTicks: 7, nearTicks: 12, temptAt: null, feel: { onEarly: 5, onLate: 7, nearEarly: 8, nearLate: 12, ...GAINS3 } },
+  expert: { ...CB2_LEVELS.expert, pulse0: 33, pulse1: 24, pulseVary: 0, onTicks: 6, nearTicks: 10, temptAt: null, feel: { onEarly: 4, onLate: 6, nearEarly: 7, nearLate: 10, ...GAINS3 } },
 };

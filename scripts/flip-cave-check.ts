@@ -18,7 +18,7 @@
 import { readFileSync } from "node:fs";
 import { flipCheckpoint, flipGameFor, FLIP_RUN_TICKS } from "../src/lib/arcade/flip";
 import {
-  caveCourse, caveInit, CAVE_LEVELS, caveScore, CAVE_STD_SPEC, caveStdParts, caveStep, caveSurface, caveTouches, CAVE_CRUMBLE, CAVE_CRYSTAL, CAVE_ROUGH, CAVE_STONE, CV, FLIP_REV_CAVE,
+  caveCourse, caveInit, CAVE_LEVELS, CAVE_STEADY_LEVELS, caveScore, CAVE_STD_SPEC, caveStdParts, caveStep, caveSurface, caveTouches, CAVE_CRUMBLE, CAVE_CRYSTAL, CAVE_ROUGH, CAVE_STONE, CV, FLIP_REV_CAVE,
   GATE_BED, GATE_CHOICE, GATE_CHOICE_FAST, GATE_CRUMBLE, GATE_LAVA, GATE_ROW, GATE_STEP, GATE_TRIPLE, type CaveSpan, type CaveState,
   caveAir, caveCourseShare,
 } from "../src/lib/arcade/flipCave";
@@ -69,10 +69,10 @@ for (const level of ACTION_LEVELS) {
   ok(p.flipRev === 16 && FLIP_V16_DEAL[level].includes(p.seed), `rooms: ${level} deals flipRev 16 from its proved deal`);
   ok(FLIP_V16_DEAL[level].length >= 100 && new Set(FLIP_V16_DEAL[level]).size === FLIP_V16_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${FLIP_V16_DEAL[level].length})`);
   const shown = gameLevelSettings<Record<string, number>>("flip", level) ?? { ...FLIP_NORMAL };
-  const cfg = CAVE_LEVELS[level];
+  const cfg = CAVE_STEADY_LEVELS[level];
   ok(
     shown["row"] === cfg.row && shown["twoClear"] === cfg.wide && shown["changes"] === pairsShown(level).changes && shown["beds"] === pairsShown(level).beds && shown["crumbling"] === pairsShown(level).crumbling && shown["gold"] === cfg.gold,
-    `levels: ${level}: gameLevels.ts mirrors CAVE_LEVELS`,
+    `levels: ${level}: gameLevels.ts mirrors CAVE_STEADY_LEVELS`,
   );
 }
 pinFlipPreCave(true);

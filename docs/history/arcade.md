@@ -1872,3 +1872,8 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
+- **Action feel (30 Dec 2026):** eight games Joe played on a phone, each on a new stamp: Swallow the Sun `swallowRev` 2, One Bolt `boltRev` 2, Charge & Bank
+  `bankRev` 3, Moon Climb `ricoRev` 11, Iron Wall `bastionRev` 9, Grappler `swingRev` 23, Roofbound `flipRev` 18, Rainbow Bridge `inkRev` 21. Each game's page in
+  `docs/arcade-standard/` opens with what changed. The shared pin `actionPreFeel` deals all eight as before; `action-feel-check` replays every dealt
+  seed at 200 and tests each new rule, `action-feel-legacy-check` replays 288 runs recorded on b6cdac5858; new deals are built with
+  `scripts/feel-deal-lib.ts`.

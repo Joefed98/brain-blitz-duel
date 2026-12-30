@@ -129,11 +129,12 @@ export function inkFlexLevel(l: InkFlexSpec, name: InkFlexLevel, index: number):
   return inkFlexBuild(l, INK_FLEX_LEVELS[name], index >= inkFlexLiveFrom(name), name === "easy" && index === 0);
 }
 /** A level from its spec, its difficulty's rules, whether it is live and whether it marks the bridge to draw. */
-export function inkFlexBuild(l: InkFlexSpec, rules: Pick<InkFlexRules, "potW" | "inkPct">, live: boolean, guide: boolean): InkLevel {
+export function inkFlexBuild(l: InkFlexSpec, rules: Pick<InkFlexRules, "potW" | "inkPct">, live: boolean, guide: boolean, tips = false): InkLevel {
   return {
     worldH: ink.INK_SKY_H,
     gravity: live ? ink.INK_TALL_LIVE_GRAVITY : ink.INK_TALL_GRAVITY,
     potW: rules.potW,
+    ...(tips ? { tips: 1 as const } : {}),
     ballR: ink.INK_RIBBON_COIN,
     spoutX: l.spoutX,
     bucketX: l.potX,
@@ -352,6 +353,8 @@ export interface InkFlexState {
   flex: InkFlexLevel;
   holds: InkHolds;
   bend: InkBend | null;
+  /** inkRev 21: misses on the level being played. */
+  tries?: number;
 }
 const NO_HOLDS: InkHolds = { a: [], b: [], pins: [] };
 
@@ -394,6 +397,7 @@ export function inkFlexInit(seed: number, name: InkFlexLevel, rev: number, list:
     flex: name,
     holds: NO_HOLDS,
     bend: null,
+    ...(rev === ink.INK_REV_AIM ? { tries: 0 } : {}),
     ...(name === "normal" ? {} : { diff: name }),
     band: BAND_STRICT_MARK,
     acted: 0,
@@ -507,6 +511,7 @@ function settle(s: InkState, result: number, tick: number): void {
   s.flashTick = tick;
   if (result === 2) {
     s.fails += 1;
+    if (s.tries !== undefined) s.tries += 1;
     s.flashKind = 2;
     s.failedBall = { x: s.ball.x, y: s.ball.y };
     fresh(s);
@@ -528,6 +533,7 @@ function settle(s: InkState, result: number, tick: number): void {
     return;
   }
   s.level += 1;
+  if (s.tries !== undefined) s.tries = 0;
   fresh(s);
 }
 

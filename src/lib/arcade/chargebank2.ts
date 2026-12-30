@@ -25,14 +25,21 @@ import {
   CB_CLUTCH_DEN, CB_CLUTCH_NUM, CB_CMAX, CB_INPUT_BANK, CB_INPUT_CHARGE, CB_INPUT_RANGES, CB_LEVELS, CB_LIGHTS, CB_RUN_TICKS, CB_SEAL_TICKS, CB_SURGE_TICKS, CB_TAP_GAP,
   cbCheckpoint, cbCycleAt, cbLerp, cbLevelOf, cbNum, cbPhase, cbValue, chargebankGameFor, chargebankStdParts, type CbCheckpoint, type CbCycle, type CbState,
 } from "./chargebank";
-import { CB2_LEVELS, CB2_TUNE, type Cb2Level, type CbRange } from "./chargebankLevels";
+import { CB2_LEVELS, CB2_TUNE, CB3_LEVELS, type Cb2Level, type CbRange } from "./chargebankLevels";
 
-export { CB2_LEVELS, CB2_TUNE, type Cb2Level };
+export { CB2_LEVELS, CB2_TUNE, CB3_LEVELS, type Cb2Level };
 
 /** bankRev 2 (22 Dec 2026): timed pulses, readable true and false warnings, one scoring measure. */
 export const BANK_REV_PULSE = 2;
+/**
+ * bankRev 3 (30 Dec 2026): the timing under the thumb. A steady beat that quickens only at a real surge, a window that is
+ * longer after the mark than before it, a stray press that no longer spends a ring, and no lock on Charge after a bank.
+ */
+export const BANK_REV_BEAT = 3;
 /** The stamp new rounds are dealt on. */
-export const BANK_REV_DEALT = BANK_REV_PULSE;
+export const BANK_REV_DEALT = BANK_REV_BEAT;
+/** A rev 2 or 3 round's levels. */
+export const cb2LevelOf = (level: Level, rev: number): Cb2Level => (rev >= BANK_REV_BEAT ? CB3_LEVELS : CB2_LEVELS)[level];
 
 /* ================================ Scoring spec ================================ */
 
@@ -47,6 +54,9 @@ export const CHARGEBANK_STD_SPEC_V2: StdSpec = {
     { key: "core", label: "Energy secured", max: 200, of: CB2_TARGET_TYPICAL, item: "point", how: "all of it at the run’s own target, when the bar on the vault is full; nothing without a deposit" },
   ],
 };
+
+/** bankRev 3: the same measure. */
+export const CHARGEBANK_STD_SPEC_V3: StdSpec = { ...CHARGEBANK_STD_SPEC_V2, rev: BANK_REV_BEAT };
 
 /* ================================ The deal ================================ */
 
@@ -200,7 +210,7 @@ export function cb2Pulses(seed: number, lv: Cb2Level, cycles: readonly CbCycle[]
         t = hit;
       }
     }
-    const beat = beatAt(t);
+    const beat = lv.feel ? Math.max(CB2_TUNE.beatLeast, cbLerp(lv.pulse0, lv.pulse1, start)) : beatAt(t);
     for (let hit = t + beat; hit < stop; hit += beat) {
       out.push({ from: hit - beat, hit });
     }
@@ -230,12 +240,12 @@ export function cb2LongestHold(cycles: readonly CbCycle[]): number {
 
 const deals = new Map<string, Cb2Deal>();
 /** The deal for a seed and level (worked out once; the same for every player). */
-export function cb2Deal(seed: number, level?: Level | null): Cb2Deal {
+export function cb2Deal(seed: number, level?: Level | null, rev: number = BANK_REV_PULSE): Cb2Deal {
   const name = cbLevelOf(level);
-  const key = `${seed | 0}:${name}`;
+  const key = `${seed | 0}:${name}:${rev}`;
   let deal = deals.get(key);
   if (!deal) {
-    const lv = CB2_LEVELS[name];
+    const lv = cb2LevelOf(name, rev);
     const cycles = cb2Schedule(seed, lv);
     const pulses = cb2Pulses(seed, lv, cycles);
     deal = { cycles, pulses, target: cb2Target(lv, cycles, pulses) };
@@ -261,7 +271,7 @@ export function cb2Target(lv: Cb2Level, cycles: readonly CbCycle[], pulses: read
     let held = 0;
     for (let t = from; t < bank; t++) {
       while (pi < pulses.length && pulses[pi]!.hit < t) pi++;
-      if (pi < pulses.length && pulses[pi]!.hit === t) charge = Math.min(CB_CMAX, charge + CB2_TUNE.gainOn);
+      if (pi < pulses.length && pulses[pi]!.hit === t) charge = Math.min(CB_CMAX, charge + (lv.feel?.gainOn ?? CB2_TUNE.gainOn));
       if (charge > 0) {
         charge = Math.max(0, charge - lv.leak);
         held = charge > 0 ? held + 1 : 0;
@@ -297,25 +307,32 @@ export interface Cb2State extends CbState {
   lastPressTick: number;
   lastPress: number;
   lastGain: number;
+  /** Display only: how far from the mark the last counted press was (ticks, late is positive), and the rings met in a row. */
+  lastOff: number;
+  streak: number;
+  /** bankRev 3: the ring a stray press came before (−1: none). It is still there to be met, for an early press's charge. */
+  scuffed: number;
 }
 
 export function isCb2(state: CbState): state is Cb2State {
   return state.rev >= BANK_REV_PULSE;
 }
 
-export function cb2Init(seed: number, level?: Level | null): Cb2State {
+export function cb2Init(seed: number, level?: Level | null, rev: number = BANK_REV_PULSE): Cb2State {
   const name = cbLevelOf(level);
-  const { cycles, pulses, target } = cb2Deal(seed, name);
+  const { cycles, pulses, target } = cb2Deal(seed, name, rev);
   const lv = { ...CB_LEVELS[name], multTicks: CB2_TUNE.multTicks, bankFull: target };
   let chances = 0;
   for (const c of cycles) if (c.surge) chances++;
   return {
-    tick: 0, rev: BANK_REV_PULSE, seed: seed | 0, lv, level: name, cycles, ci: 0,
+    tick: 0, rev, seed: seed | 0, lv, level: name, cycles, ci: 0,
     charge: 0, held: 0, lastTap: -CB_TAP_GAP, sealUntil: 0,
     banked: 0, deposits: 0, clutches: 0, pressured: 0, biggest: 0, wipes: 0, lostWiped: 0, lostEnd: 0,
     taps: 0, deadTaps: 0, surges: 0, chances, acted: 0, ended: 0,
     lastBankTick: -1000, lastBankValue: 0, lastBankClutch: 0, lastWipeTick: -1000, lastWipeValue: 0,
-    lv2: CB2_LEVELS[name], pulses, pi: 0, spent: -1, target, on: 0, near: 0, missed: 0, lastPressTick: -1000, lastPress: 0, lastGain: 0,
+    lv2: cb2LevelOf(name, rev), pulses, pi: 0, spent: -1, target, on: 0, near: 0, missed: 0, lastPressTick: -1000, lastPress: 0, lastGain: 0,
+    // (bankRev 3's own; an older round has none of them.)
+    ...(rev >= BANK_REV_BEAT ? { lastOff: 0, streak: 0, scuffed: -1 } : ({} as { lastOff: number; streak: number; scuffed: number })),
   };
 }
 
@@ -345,8 +362,34 @@ export function cb2Step(was: Cb2State, ev: ArcadeInputEvent | null): Cb2State {
     s.acted = 1;
     if (ev.k === CB_INPUT_CHARGE) {
       // Dead while a surge hits and while the pad is locked; the pulse is spent by the first live press near it.
+      const feel = s.lv2.feel;
+      const from = s.pulses.length ? t - s.pulses[s.pi]!.hit : 0;
       if (phase.surge || t < s.sealUntil || s.pi === s.spent || s.pulses.length === 0) s.deadTaps += 1;
-      else {
+      else if (feel && (from < -feel.nearEarly || from > feel.nearLate)) {
+        // bankRev 3: a press nowhere near the mark earns nothing but leaves the ring to be met, for less (or hammering would pay).
+        s.deadTaps += 1;
+        if (from < 0) s.scuffed = s.pi;
+        s.lastPressTick = t;
+        s.lastPress = CB2_PRESS_MISS;
+        s.lastGain = 0;
+        s.lastOff = from;
+        s.streak = 0;
+      } else if (feel) {
+        s.spent = s.pi;
+        s.lastTap = t;
+        s.lastPressTick = t;
+        s.lastOff = from;
+        s.taps += 1;
+        const on = from >= -feel.onEarly && from <= feel.onLate;
+        s.lastPress = on ? CB2_PRESS_ON : CB2_PRESS_NEAR;
+        s.streak = on ? s.streak + 1 : 0;
+        if (on) s.on += 1;
+        else s.near += 1;
+        if (s.charge === 0) s.held = 0;
+        const charge = Math.min(CB_CMAX, s.charge + (s.scuffed === s.pi ? feel.gainEarly : on ? feel.gainOn : from < 0 ? feel.gainEarly : feel.gainLate));
+        s.lastGain = charge - s.charge;
+        s.charge = charge;
+      } else {
         const off = Math.abs(t - s.pulses[s.pi]!.hit);
         s.spent = s.pi;
         s.lastTap = t;
@@ -377,7 +420,8 @@ export function cb2Step(was: Cb2State, ev: ArcadeInputEvent | null): Cb2State {
       s.lastBankClutch = phase.clutch ? 1 : 0;
       s.charge = 0;
       s.held = 0;
-      s.sealUntil = t + CB_SEAL_TICKS;
+      // bankRev 3: the beat runs straight on through a bank, except under a real surge: Charge stays shut till it has passed.
+      s.sealUntil = !s.lv2.feel ? t + CB_SEAL_TICKS : phase.clutch && phase.cycle ? phase.cycle.end : 0;
     }
   }
   if (s.charge > 0) {
@@ -439,27 +483,28 @@ export function cb2Checkpoint(state: CbState): CbCheckpoint {
   return { ...base, checksum: hashInts([base.checksum, s.pi, s.spent, s.target, s.on, s.near, s.missed, s.lastPress]) };
 }
 
-const games = new Map<Level, ArcadeGame<CbState, ArcadeInputEvent | null>>();
-function game2(level?: Level | null): ArcadeGame<CbState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<CbState, ArcadeInputEvent | null>>();
+function game2(level: Level | null | undefined, rev: number): ArcadeGame<CbState, ArcadeInputEvent | null> {
   const name = cbLevelOf(level);
-  let g = games.get(name);
+  const key = `${name}:${rev}`;
+  let g = games.get(key);
   if (!g) {
     g = {
-      key: "chargebank", runTicks: CB_RUN_TICKS, init: (seed) => cb2Init(seed, name), step: (s, ev) => cb2Step(s as Cb2State, ev), isOver: (state) => state.ended !== 0, score: chargebank2Score,
+      key: "chargebank", runTicks: CB_RUN_TICKS, init: (seed) => cb2Init(seed, name, rev), step: (s, ev) => cb2Step(s as Cb2State, ev), isOver: (state) => state.ended !== 0, score: chargebank2Score,
       draw: () => {}, inputRanges: CB_INPUT_RANGES,
     };
-    games.set(name, g);
+    games.set(key, g);
   }
   return g;
 }
 
 export function bankRevOf(value: unknown): number {
-  return value === BANK_REV_PULSE ? BANK_REV_PULSE : 1;
+  return value === BANK_REV_PULSE || value === BANK_REV_BEAT ? value : 1;
 }
 
 /** The game on a stored round's own stamp (bankRev 1's is chargebank.ts's, as it was). */
 export function chargebankGameOf(level: Level | null | undefined, rev: number): ArcadeGame<CbState, ArcadeInputEvent | null> {
-  return rev >= BANK_REV_PULSE ? game2(level) : chargebankGameFor(level);
+  return rev >= BANK_REV_PULSE ? game2(level, bankRevOf(rev)) : chargebankGameFor(level);
 }
 
 /** The parts and the checkpoint on a state's own stamp. */

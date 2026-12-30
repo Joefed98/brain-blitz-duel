@@ -15,9 +15,9 @@ import { LANDING_REV, LL_BAND_CURVE, LL_STD_SPEC } from "./landing";
 import { OM_BAND_CURVE, OM_STD_SPEC, ONE_MATCH_REV } from "./onematch";
 import { TF_BAND_CURVE, TF_STD_SPEC, TIGHT_FIT_REV } from "./tightfit";
 import { FLIP_REV_STRICT } from "./flip";
-import { FLIP_REV_PAIRS, PAIRS_STD_SPEC } from "./flipCave";
-import { INK_REV_ANCHORS, INK_REV_STRICT, INK_V20_BAND_CURVE } from "./inkBridge";
-import { INK_V20_STD } from "./inkAnchors";
+import { FLIP_REV_STEADY, STEADY_STD_SPEC } from "./flipCave";
+import { INK_REV_AIM, INK_REV_STRICT, INK_V20_BAND_CURVE } from "./inkBridge";
+import { INK_V21_STD } from "./inkAnchors";
 import { MATCHUP_REV_REFILL, MATCHUP_REV_STRICT, MATCHUP_V16_BAND_CURVE } from "./matchup";
 import { BUB_REV_ROOTS, BUB_REV_STRICT, BUB_V16_BAND_CURVE, BUB_V16_STD_SPEC } from "./bubble";
 import { WAV_REV_STRICT } from "./wavefront";
@@ -47,7 +47,7 @@ import { BEAT_REV_STRICT } from "./beat";
 import { BEAT_REV_SONG, BEAT_SONG_STD, BEAT_V16_BAND_CURVE } from "./beatSong";
 import { SLICE_REV_STRICT, SLICE_REV_LINE, SLICE_V13_BAND_CURVE } from "./slice";
 import { SWING_REV_STRICT } from "./swing";
-import { SWING_HERO_STD_SPEC, SWING_REV_HERO, SWING_V21_BAND_CURVE } from "./swingRace";
+import { SWING_FLOW_STD_SPEC, SWING_REV_FLOW, SWING_V21_BAND_CURVE } from "./swingRace";
 import { BURST_REV_STRICT } from "./burst";
 import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
@@ -56,7 +56,7 @@ import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinball
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_10, HOMERUN_STD_SPEC_V10, HOMERUN_V10_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_10, FREEKICK_V9_BAND_CURVE, FREEKICK_V10_STD_SPEC } from "./freekickV8";
-import { BASTION_REV_VALLEY, BASTION_STD_SPEC_V8 } from "./bastionValley";
+import { BASTION_REV_PARTS, BASTION_STD_SPEC_V9 } from "./bastionValley";
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
 import { RACING_REV_DEALT, RACING_V6_STD_SPEC } from "./racing";
@@ -69,11 +69,11 @@ import { FH_STD_SPEC } from "./cards/fiveHands";
 import { FH_REV_DRAFT, FH_STD_SPEC_V5 } from "./cards/fiveHandsDraft";
 import { BF_CASCADE_SPEC, BLOCKFALL_REV_CASCADE } from "./blockfall";
 import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
-import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
+import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V3 } from "./chargebank2";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
 import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
 import { HIT_REV_DEALT, HITME_STD_SPEC } from "./hitme";
-import { BOLT_REV_DEALT, ONEBOLT_STD_SPEC } from "./onebolt";
+import { BOLT_REV_DEALT, ONEBOLT2_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
 import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
@@ -89,10 +89,10 @@ import { FRAGILE_REV, FRAGILE_STD_SPEC } from "./fragile";
 import { PAST_REV, PAST_STD_SPEC } from "./pastlives";
 import { SENDER_REV, SENDER_STD_SPEC } from "./sender";
 import { FLAIL_REV, FLAIL_STD_SPEC } from "./flail";
-import { SWALLOW_REV, SWALLOW_STD_SPEC } from "./swallow";
+import { SWALLOW2_STD_SPEC, SWALLOW_REV2 } from "./swallow";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
-import { MOON_HERO_STD_SPEC, MOON_RACE_CURVE, MOON_REV_HERO } from "./moonRace";
+import { MOON_FLIP_STD_SPEC, MOON_RACE_CURVE, MOON_REV_FLIP } from "./moonRace";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
 import { RUMMY_REV_PAR, RUMMY_STD_SPEC, RUMMY_STD_SPEC_V2 } from "./cards/rummy";
@@ -149,13 +149,13 @@ export const LIVE_BANDS = {
   // flipRev 13 (15 Nov 2026, the Action overhaul): grace (no crash ends the run, each costs 10 s); the core full at 55 s.
   // flipRev 16 (22 Dec 2026, docs/arcade-standard/flip.md "flipRev 16"): the cave of forty gates, 4 a clean one and 40 for gold.
   // flipRev 17 (26 Dec 2026, "flipRev 17"): the paired gates, 3 a clean one and 80 for gold.
-  flip: { field: "flipRev", rev: FLIP_REV_PAIRS, curve: stdCoreCurve(PAIRS_STD_SPEC), strictRev: FLIP_REV_STRICT, std: PAIRS_STD_SPEC },
+  flip: { field: "flipRev", rev: FLIP_REV_STEADY, curve: stdCoreCurve(STEADY_STD_SPEC), strictRev: FLIP_REV_STRICT, std: STEADY_STD_SPEC },
   // inkRev 14 (3 Nov 2026: inkRev 13's rules and parts with a bigger coin, clovers and birds; inkRev 13 before it, clovers,
   // ink par, more birds): levels on a straight line to 120; ink par, trick shots, clovers and speed add up to 80 more.
   // D6 (27 Nov 2026): inkRev 16, inkRev 15's world on each level's own figures (the levels line unchanged).
   // inkRev 19 (flexible ink, Stage 1, 22 Dec 2026): 12 for each coin potted (0 → 120); ink efficiency and speed on top.
   // inkRev 20 (six anchor puzzles, 26 Dec 2026): 20 for each of six coins (0 → 120); ink efficiency and speed on top.
-  inkbridge: { field: "inkRev", rev: INK_REV_ANCHORS, curve: INK_V20_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V20_STD },
+  inkbridge: { field: "inkRev", rev: INK_REV_AIM, curve: INK_V20_BAND_CURVE, strictRev: INK_REV_STRICT, std: INK_V21_STD },
   // matchupRev 12 (the arcade scoring standard, six goals and six treasures): the core's straight line (gems cleared, to
   // 108); treasure, goals, ice and big lines pay fixed amounts on top, to 200 (the help says so). matchupRev 11 before it.
   // matchupRev 13 (two-hit ice and levels): Normal's core line, matchupRev 12's (the help states Normal's figures).
@@ -247,7 +247,7 @@ export const LIVE_BANDS = {
   // lever and Normal's pars a little later; Normal's course line is unchanged (full at SWING_V17_FULL).
   // swingRev 21 (22 Dec 2026): the race through the jungle, Course 150 and Speed 50.
   // swingRev 22 (24 Dec 2026): the bigger Captain, the same race and parts.
-  swing: { field: "swingRev", rev: SWING_REV_HERO, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_HERO_STD_SPEC },
+  swing: { field: "swingRev", rev: SWING_REV_FLOW, curve: SWING_V21_BAND_CURVE, strictRev: SWING_REV_STRICT, std: SWING_FLOW_STD_SPEC },
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
@@ -312,7 +312,7 @@ export const LIVE_BANDS = {
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play and lines, one seeded 8 s window of double metres.
   // ricoRev 9 (22 Dec 2026): the race to the summit, Climb 150 and Speed 50.
   // ricoRev 10 (24 Dec 2026): the bigger Captain, the same race and parts.
-  ricochet: { field: "ricoRev", rev: MOON_REV_HERO, curve: MOON_RACE_CURVE, std: MOON_HERO_STD_SPEC, born: true },
+  ricochet: { field: "ricoRev", rev: MOON_REV_FLIP, curve: MOON_RACE_CURVE, std: MOON_FLIP_STD_SPEC, born: true },
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the arcade scoring standard.
   // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's play and lines, one seeded 8 s window of double cards.
   pyramid: { field: "pyramidRev", rev: PY_REV_OC, curve: PY_V2_BAND_CURVE, std: PY_OC_STD_SPEC, born: true },
@@ -372,7 +372,7 @@ export const LIVE_BANDS = {
   sender: { field: "senderRev", rev: SENDER_REV, curve: stdCoreCurve(SENDER_STD_SPEC), std: SENDER_STD_SPEC, born: true },
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the arcade scoring standard at rev 1 (worlds 80, skims 40, the
   // sun 50, speed 30; wrecked 130, big swings 30, shields 20, speed 20).
-  swallow: { field: "swallowRev", rev: SWALLOW_REV, curve: stdCoreCurve(SWALLOW_STD_SPEC), std: SWALLOW_STD_SPEC, born: true },
+  swallow: { field: "swallowRev", rev: SWALLOW_REV2, curve: stdCoreCurve(SWALLOW2_STD_SPEC), std: SWALLOW2_STD_SPEC, born: true },
   flail: { field: "flailRev", rev: FLAIL_REV, curve: stdCoreCurve(FLAIL_STD_SPEC), std: FLAIL_STD_SPEC, born: true },
   // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
@@ -387,17 +387,17 @@ export const LIVE_BANDS = {
   storm: { field: "stormRev", rev: STORM_REV_THREE, curve: stdCoreCurve(STORM_STD_SPEC_V3), std: STORM_STD_SPEC_V3, born: true },
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): born on the arcade scoring standard at bankRev 1.
   // bankRev 2 (22 Dec 2026): one part, energy secured, on a straight line to 200 at each deal's own target.
-  chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V2), std: CHARGEBANK_STD_SPEC_V2, born: true },
+  chargebank: { field: "bankRev", rev: BANK_REV_DEALT, curve: stdCoreCurve(CHARGEBANK_STD_SPEC_V3), std: CHARGEBANK_STD_SPEC_V3, born: true },
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1;
   // circuitRev 2 (22 Dec 2026): Fresh wire 150, no points for Overdrive.
   circuit: { field: "circuitRev", rev: CIRCUIT_REV_DEALT, curve: stdCoreCurve(CIRCUIT_STD_SPEC_V2), std: CIRCUIT_STD_SPEC_V2, born: true },
   // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play, lines and window with the far tanks larger.
   // bastionRev 8 (22 Dec 2026, Joe's agreed gameplay): River Valley; armour and the base's health, rooms' Normal here.
-  bastion: { field: "bastionRev", rev: BASTION_REV_VALLEY, curve: stdCoreCurve(BASTION_STD_SPEC_V8.normal), std: BASTION_STD_SPEC_V8.normal, born: true },
+  bastion: { field: "bastionRev", rev: BASTION_REV_PARTS, curve: stdCoreCurve(BASTION_STD_SPEC_V9.normal), std: BASTION_STD_SPEC_V9.normal, born: true },
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): born on the arcade scoring standard at divideRev 1.
   divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
-  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT_STD_SPEC), std: ONEBOLT_STD_SPEC, born: true },
+  onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT2_STD_SPEC), std: ONEBOLT2_STD_SPEC, born: true },
   hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC), std: HITME_STD_SPEC, born: true },
 } as const satisfies Record<string, LiveBand>;
 

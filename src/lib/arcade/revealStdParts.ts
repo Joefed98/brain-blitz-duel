@@ -50,7 +50,7 @@ import {
 } from "./matchup";
 import { inkAnchorParts } from "./inkAnchors";
 import { inkFlexParts } from "./inkFlex";
-import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, INK_REV_ANCHORS, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
+import { inkClover, inkStdSpecFor, inkV13Score, INK_CLOUD_LEVELS, INK_LEVELS, inkSixRev, INK_RUN_TICKS, INK_V13_CLOVERS, type InkState } from "./inkBridge";
 import { tiltParParts, TILT_P_CLEAN_POINTS, TILT_P_CORE_MAX, TILT_P_PAR_MAX, TILT_P_SPEED_POINTS, TILT_RUN_TICKS, TILT_S_MAZES, TILT_S_PROGRESS_SCALE, type TiltState } from "./tilt";
 import { tiltPlateParts, TILT_V15_STD } from "./tiltPlates";
 import { btOcText, btStateBalls, btStdScore, btStdSpecOf, BT_V7_GOLDS, type BtState } from "./ballTrack";
@@ -186,7 +186,7 @@ function matchupParts(s: MatchupState): StdPart[] | null {
 /* ---- Rainbow Bridge: inkRev 13 and 14 ---- */
 
 function inkParts(s: InkState): StdPart[] | null {
-  if (s.flex) return s.rev === INK_REV_ANCHORS ? inkAnchorParts(s) : inkFlexParts(s);
+  if (s.flex) return inkSixRev(s.rev) ? inkAnchorParts(s) : inkFlexParts(s);
   if (!inkClover(s.rev)) return null;
   const spec = inkStdSpecFor(s.rev);
   const b = inkV13Score(s);
