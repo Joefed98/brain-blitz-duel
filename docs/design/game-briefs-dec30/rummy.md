@@ -25,3 +25,7 @@ Keep a hand with several ways out when the next draw disappoints.
 - **Contract sprint.** Allocate a visible queue to three overlapping contracts, locking one group at a time. Experts reserve the shared seven until the final split. 150 contracts + 30 unused cards against par + 20 time on completion.
 
 [Stage](../../../src/puzzles/rummy.tsx) · [Intent](../../../docs/gameplay/games/rummy.md) · [Rules](../../../docs/arcade-standard/rummy.md) · [Cards](../../../src/lib/arcade/cards/rummyLevels.ts)
+
+### 30 December · presentation on revision 2
+
+A saved loss keeps the loose cards face down. The answer detail identifies those cards and lets players scroll every discard, its source and the number in groups. The hidden stock, open discard and turn par stay in place pending an agreed card. [Measurements and pictures](../../audit-dec30/perfect/rummy.md).

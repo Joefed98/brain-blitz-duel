@@ -52,6 +52,20 @@ export function preloadRealArt(keys: readonly ArtKey[] = Object.keys(REAL_ART) a
   for (const k of keys) realArtReady(k);
 }
 
+/** Static pictures don't have a next frame to pick up a late atlas. Subscribe only while the picture is mounted. */
+export function onRealArtLoad(keys: readonly ArtKey[], paint: () => void): () => void {
+  const pending: HTMLImageElement[] = [];
+  for (const key of keys) {
+    if (realArtReady(key)) continue;
+    const image = images.get(key);
+    if (image && typeof image.addEventListener === "function") {
+      image.addEventListener("load", paint, { once: true });
+      pending.push(image);
+    }
+  }
+  return () => pending.forEach((image) => image.removeEventListener("load", paint));
+}
+
 /* ================================ Caches ================================ */
 
 const PAD = 6;

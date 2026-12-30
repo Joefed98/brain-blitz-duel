@@ -13,6 +13,8 @@ import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
 import { reducedMotion } from "../art.renderer";
 import { hudInWorld, noteHud } from "../hudPlacement";
 import { rankOf, suitOf } from "./cards";
+import { cardsLookNow } from "./cards.renderer";
+import { roundEndNow } from "@/lib/roundEnd/moment";
 import { CardLayer } from "./realArt.renderer";
 import {
   RUMMY_FROM_DISCARD,
@@ -204,12 +206,66 @@ export const rummyEndedGroups = (): readonly number[][] => endedGroups;
 
 const LEAN = [-0.062, 0.046];
 
+// The last motion to settle is the glow around a new group, after the deal has slid in.
+const GROUP_DELAY = 140;
+const GROUP_LIGHT = 320;
+type LastTable = {
+  view: RummyView;
+  state: RummyState;
+  w: number;
+  h: number;
+  cssWidth: number;
+  cssHeight: number;
+  inWorld: boolean;
+  look: ReturnType<typeof cardsLookNow>;
+  changedAt: number;
+  settled: boolean;
+};
+const lastTables = new WeakMap<HTMLCanvasElement, LastTable>();
+
+/** The stage owns its persistent canvas. Replays and stills can be drawing into any surface, always repaint those. */
+function keepTable(ctx: CanvasRenderingContext2D, s: RummyState, view: RummyView | undefined, size: CanvasSize, now: number): boolean {
+  const canvas = ctx.canvas;
+  if (!view || !canvas?.isConnected || typeof document === "undefined") return false;
+  const prev = lastTables.get(canvas);
+  const inWorld = hudInWorld();
+  const look = cardsLookNow();
+  if (s.ended || view.pressed || document.fonts?.status === "loading" || roundEndNow("rummy")) {
+    if (prev) {
+      prev.settled = false;
+      prev.changedAt = now;
+    }
+    return false;
+  }
+  if (
+    prev && prev.view === view && prev.w === canvas.width && prev.h === canvas.height && prev.look === look &&
+    prev.cssWidth === size.width && prev.cssHeight === size.height &&
+    prev.inWorld === inWorld && prev.state.hand === s.hand && prev.state.pile === s.pile && prev.state.rejects === s.rejects
+  ) {
+    if (prev.settled) return true;
+    // Let the completed animation paint once, even when an unusually long frame took us past its end.
+    prev.settled = now - prev.changedAt >= GROUP_DELAY + GROUP_LIGHT;
+    return false;
+  }
+  if (!prev) canvas.addEventListener("contextrestored", () => lastTables.delete(canvas), { once: true });
+  lastTables.set(canvas, {
+    view, state: s, w: canvas.width, h: canvas.height, cssWidth: size.width, cssHeight: size.height,
+    look, inWorld, changedAt: now, settled: false,
+  });
+  return false;
+}
+
 function table(
   ctx: CanvasRenderingContext2D,
   state: RummyState,
   size: CanvasSize,
   view?: RummyView,
 ): void {
+  const now = typeof performance !== "undefined" ? performance.now() : 0;
+  if (keepTable(ctx, state, view, size, now)) {
+    noteCounts(state, true);
+    return;
+  }
   const { k, h } = signedView(size);
   const t = rummySignedLayout(state, h);
   if (view) {
@@ -229,9 +285,8 @@ function table(
         state.finishTick || state.tick,
       )
     : state.ended
-      ? { win: won, ms: RUMMY_FINISH_MS.win }
+      ? { win: won, ms: won ? RUMMY_FINISH_MS.win : RUMMY_FINISH_MS.loss }
       : null;
-  const now = typeof performance !== "undefined" ? performance.now() : 0;
   const still = !view || reducedMotion();
   const live = state.ended === 0;
   const lost = end && !end.win ? beat(end.ms, 150, 700) : 0;
@@ -253,7 +308,9 @@ function table(
   const loose = t.spots.filter((s) => s.meld < 0).map((s) => s.card);
   const turned = (card: number): number => {
     const i = loose.indexOf(card);
-    if (!end || end.win || !view || i < 0) return 0;
+    if (!end || end.win || i < 0) return 0;
+    // A saved finish has no live view. It holds the same face-down loose cards as the clock's last beat.
+    if (!view) return 1;
     const apart = Math.min(340, 2000 / Math.max(1, loose.length - 1));
     return beat(end.ms, 480 + (loose.length - 1 - i) * apart, 360);
   };
@@ -336,7 +393,7 @@ function table(
       const first = on[0]!;
       const lastX = on[on.length - 1]!.x;
       const met = view ? stamp(view, `group${g}`, group.join(), now) : 0;
-      const a = still ? 1 : beat(now, met + 140, 320);
+      const a = still ? 1 : beat(now, met + GROUP_DELAY, GROUP_LIGHT);
       signedHalo(
         ctx,
         first.x,
@@ -428,15 +485,8 @@ function depth(ctx: CanvasRenderingContext2D, b: SignedBox, n: number, dim: numb
   ctx.fill();
 }
 
-/** The turn being played over the deal's par, bold white on the baize. */
-function counts(
-  ctx: CanvasRenderingContext2D,
-  state: RummyState,
-  t: RummySignedLayout,
-  lost: number,
-  gone: number,
-  live: boolean,
-): void {
+/** Keep the desktop panel up to date even while holding the settled felt. */
+function noteCounts(state: RummyState, live: boolean): number {
   const turn = state.turns + (state.ended === RUMMY_OUT || state.ended === RUMMY_STOCK_OUT ? 0 : 1);
   const melded = rummyArrange(live && state.drew < 0 ? state.hand : state.rest).melded;
   noteHud({ label: "TURN", value: String(turn) });
@@ -446,6 +496,19 @@ function counts(
     label: "MELDED",
     value: `${state.ended === RUMMY_OUT ? RUMMY_HAND : Math.min(RUMMY_HAND, melded)}/${RUMMY_HAND}`,
   });
+  return turn;
+}
+
+/** The turn being played over the deal's par, bold white on the baize. */
+function counts(
+  ctx: CanvasRenderingContext2D,
+  state: RummyState,
+  t: RummySignedLayout,
+  lost: number,
+  gone: number,
+  live: boolean,
+): void {
+  const turn = noteCounts(state, live);
   if (!hudInWorld() || gone >= 1) return;
   ctx.save();
   ctx.globalAlpha *= (1 - gone) * (1 - 0.5 * lost);

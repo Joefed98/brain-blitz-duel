@@ -55,3 +55,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Trial** · **Ranked** · Candidate  /  **Best fit** · Ranked  /  Identical independent decks.
 
 **Agreed** · **Ranked.** Start simultaneously with identical seven cards including suits, initial face-up discard, stock order, turn par and time limit. Independent stock and discards. Taking a discard never advances the stock. Hidden draws remain. Shared-pile traditional play only a possible future casual option.
+
+### 30 December · presentation on revision 2
+
+A saved loss keeps the loose cards face down. The answer detail identifies those cards and lets players scroll every discard, its source and the number in groups. The hidden stock, open discard and turn par stay in place pending an agreed card. [Measurements and pictures](../../audit-dec30/perfect/rummy.md).
