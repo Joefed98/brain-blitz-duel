@@ -2500,10 +2500,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Fragile (Speed, fragileRev 1, 27 Dec 2026): the touch log replayed on the stored seed and level.
+    // Fragile (Speed, fragileRev 1, 27 Dec 2026; 2, 30 Dec): the touch log replayed on the stored seed and level.
     case "fragile": {
       const replayStart = performance.now();
-      const run = replayFragileRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayFragileRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.fragileRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.won;
@@ -2532,10 +2532,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026): the swipe log replayed on the stored seed and level.
+    // Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026; 2, 30 Dec): the swipe log replayed on the stored seed and level.
     case "bringdown": {
       const replayStart = performance.now();
-      const run = replayBringdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayBringdownRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.bringdownRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.won;
@@ -2600,10 +2600,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Past Lives (Action, pastRev 1, 27 Dec 2026): the target log replayed on the stored seed and level.
+    // Past Lives (Action, pastRev 2, 30 Dec 2026): the target log replayed on the stored seed, level and stamp.
     case "pastlives": {
       const replayStart = performance.now();
-      const run = replayPastRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayPastRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.pastRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.finished;
@@ -2631,10 +2631,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Return to Sender (Action, senderRev 1, 27 Dec 2026): the well's log replayed on the stored seed and level.
+    // Return to Sender (Action, senderRev 2, 30 Dec 2026): the well's log replayed on the stored seed, level and stamp.
     case "sender": {
       const replayStart = performance.now();
-      const run = replaySenderRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replaySenderRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.senderRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.cleared;
@@ -2694,7 +2694,7 @@ function gradeUnderRev(
     // Flail (Retro, Dec 2026, flailRev 1): the drag log replayed on the stored seed and level.
     case "flail": {
       const replayStart = performance.now();
-      const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.flailRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.cleared;
@@ -3350,7 +3350,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // One Match (oneMatchRev 1, Dec 2026): the match and the loose bomb replayed against the stored boards; a win is 150 or more
+    // One Match (oneMatchRev 1 and 2, Dec 2026): the match and the loose bomb replayed against the stored boards; a win is 150 or more
     // (docs/arcade-standard/onematch.md).
     case "onematch": {
       const replayStart = performance.now();
@@ -3384,7 +3384,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Tight Fit (tightFitRev 1, Dec 2026): the turns and charges replayed against the stored walls; a win is the end of the
+    // Tight Fit (tightFitRev 1 and 2, Dec 2026): the turns and charges replayed against the stored walls; a win is the end of the
     // tunnel with a shield left (docs/arcade-standard/tightfit.md).
     case "tightfit": {
       const replayStart = performance.now();

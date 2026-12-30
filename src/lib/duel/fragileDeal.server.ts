@@ -2,7 +2,8 @@
  * Fragile's deal (fragileRev 1, 27 Dec 2026): 200 seeds a level, each proved by the scripted player
  * (scripts/fragile-player.ts) to score exactly 200 through the server replay at that level. Built by
  * `bun scripts/fragile-bringdown-deal.ts`; fragile-check proves every seed again. Rooms deal the level's list at
- * [room seed % length]. Server-only. Dropped while building: easy 0, normal 0, hard 79, expert 118.
+ * [room seed % length]. Server-only. Dealt under fragileRev 2 since 30 Dec 2026: the same seeds, each proved again on that revision
+ * (fragile-polish-check). Dropped while building: easy 0, normal 0, hard 79, expert 118.
  */
 import type { Level } from "@/lib/levels/levels";
 import type { FragilePuzzleData } from "./types";
@@ -103,5 +104,5 @@ export const FRAGILE_DEAL: Readonly<Record<Level, readonly number[]>> = {
 export function generateFragile(roomSeed: number, level?: Level | null): FragilePuzzleData {
   const list = FRAGILE_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "fragile", seed, fragileRev: 1, ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "fragile", seed, fragileRev: 2, ...(level && level !== "normal" ? { level } : {}) };
 }
