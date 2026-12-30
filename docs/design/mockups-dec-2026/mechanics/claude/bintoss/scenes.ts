@@ -134,10 +134,10 @@ export default [
   },
   {
     ...base, id: "b", secs: 4.4, stills: [0.3, 1.0, 1.95, 2.5, 3.1, 3.85], edit: set(BINB, itemsB, B, (s, t) => { if (t >= IN) { s.wobbleTick = s.tick - Math.round((t - IN) * 60); s.throws.push({ ...s.throws[0] }); } if (t >= GO) { s.throwIndex = 4; s.phase = 1; s.phaseTick = s.tick; } s.readyTick = -999; }),
-    hooks: hooks(B, { "swishLook.swPapersNow": (orig, a, t) => { const l = orig(...a); if (t > FOLD && t < GO) l.pop(); return l; }, "swishLook.handShade": (orig, a, t) => (t > FOLD ? undefined : orig(...a)), "swishLook.swMouthLit": (orig, a, t) => orig(...a) + (t > IN - 0.1 ? 1.2 * Math.exp(-Math.max(0, t - IN)) : 0) }),
+    hooks: hooks(B, { "swishLook.swPapersNow": (orig, a, t) => { const l = orig(...a); if (t > 0.56 && t < GO) l.pop(); return l; }, "swishLook.handShade": (orig, a, t) => (t > FOLD ? undefined : orig(...a)), "swishLook.swMouthLit": (orig, a, t) => orig(...a) + (t > IN - 0.1 ? 1.2 * Math.exp(-Math.max(0, t - IN)) : 0) }),
     three(k, t) {
-      table(k, 0, 308, 176, 74, 92); if (t <= FOLD) return;
-      const eye = k.camera.getWorldPosition(new THREE.Vector3()), open = keys(t, [[FOLD, 1.5], [0.75, 1.2], [1.05, 0.2], [GO, 0.16]]);
+      table(k, 0, 308, 176, 74, 92); if (t <= 0.48) return;
+      const eye = k.camera.getWorldPosition(new THREE.Vector3()), open = keys(t, [[0.48, 1.25], [0.6, 0.85], [0.95, 0.2], [GO, 0.16]]);
       if (t < GO) {
         const size = { width: k.canvas.clientWidth, height: (window as any).__floor ?? k.canvas.clientHeight }, pop = ease(t, FOLD, 0.95), y = 392 / 1 + 180, { at: p, scale } = onScreen(size, { x: size.width / 2 + 3, y: y - 40 * ease(t, GO - 0.16, GO) }, 27, 45);
         const g = plane(open, 0); g.position.copy(p); g.scale.setScalar((scale * 6 * mix(0.8, 1.9, pop)) / 21); g.rotation.set(0, Math.PI / 2 - 0.5 * (1 - pop), 0); g.rotateZ(0.42); k.group.add(g); lit(g, eye); return;
@@ -148,7 +148,7 @@ export default [
     },
     art(g, t) {
       const [x, y] = HAND;
-      if (t < FOLD + 0.6) g.thumb(x, y + 8, { down: true }); else if (t < GO - 0.17) g.thumb(x, y + 46, { down: true });
+      if (t < GO - 0.17 && t < 0.62) g.thumb(x, y + 8 + 38 * ease(t, 0.36, 0.58), { down: true }); else if (t < GO - 0.17) g.thumb(x, y + 46, { down: true });
       else if (t < GO + 0.5) { const u = ease(t, GO - 0.17, GO + 0.4), P = (v: number): [number, number] => [x + 105 * Math.sin(v * 2.1), y + 46 - 200 * v]; g.thumb(...P(u), { down: t < GO + 0.45, from: [P(0), P(u * 0.33), P(u * 0.66)] }); }
       if (t > GO + 0.1 && t < 2.3) { const pts: any[] = []; for (let i = 0; i <= 10; i++) { const q = WAY.getPoint(along(Math.max(GO + 0.05, t - 0.13 - i * 0.03))); const [a, b] = g.at3(q.x, q.y, q.z); pts.push([a, b]); } g.trail(pts.reverse(), "#FFF3E4", 4); }
     },
