@@ -137,7 +137,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   circuit: { name: "Circuit Duel", category: "arcade", timeLimitMs: 78000, revealMs: 6000, revealHeading: "Your run", goal: "Keep the pulse running through fresh wire." },
   roundtrip: { name: "Round Trip", category: "logic", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The best loop", goal: "Draw one loop through every town, as short as you can." },
   truecolours: { name: "True Colours", category: "speed", timeLimitMs: 60000, revealMs: 8000, revealHeading: "Every card", goal: "Grab the one right object for each card." },
-  landing: { name: "Landing Lights", category: "attention", timeLimitMs: 78000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Draw each plane a path to the runway of its colour. Never let two touch." },
+  landing: { name: "Landing Lights", category: "attention", timeLimitMs: 78000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Land every plane. Keep them apart." },
   fragile: { name: "Fragile", category: "speed", timeLimitMs: 63000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Keep the globes up until they’re full, then send each one through the ring." },
   codebreaker: { name: "Codebreaker", category: "logic", timeLimitMs: 120000, revealMs: 6000, revealHeading: "The code", goal: "Crack the hidden colour code in as few tries as you can." },
   blueprint: { name: "Blueprint", category: "pattern", timeLimitMs: 90000, revealMs: 6000, revealHeading: "The par stack", goal: "Stack cubes to match every shadow." },

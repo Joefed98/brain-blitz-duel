@@ -9,6 +9,7 @@
  * and a helicopter's rotor reach 18 px from the centre.
  */
 import { COLOUR_MARK_PATH, drawColourMark } from "@/lib/colourMark";
+import { landingConflict, type LandingConflict } from "./landingForecast";
 import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -16,6 +17,7 @@ import { deviceLayer } from "./cache.renderer";
 import { HUD_PILL_FONT } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
+  landingPreview,
   landingLevelSpec,
   landingRunways,
   llLineEnd,
@@ -29,6 +31,7 @@ import {
   LL_R,
   LL_RUN_TICKS,
   LL_W,
+  type LandingPlane,
   type LandingLevel,
   type LandingRunway,
   type LandingState,
@@ -830,6 +833,90 @@ function drawPath(ctx: CanvasRenderingContext2D, x: number, y: number, path: rea
   ctx.restore();
 }
 
+/** Predictions are absolute ticks. Reuse them between course changes. One canvas must
+ * never borrow another game's forecast, including an intro on the same seed. */
+const forecasts = new WeakMap<CanvasRenderingContext2D, {
+  arrivals: LandingState["arrivals"];
+  key: string;
+  tick: number;
+  risk: LandingConflict | null;
+}>();
+
+function approachGuide(ctx: CanvasRenderingContext2D, s: LandingState, preview: LandingPlane | null): void {
+  if (preview) {
+    const x = preview.x / LL_FP;
+    const y = preview.y / LL_FP;
+    const colour = llColourHex(preview.c);
+    drawPath(ctx, x, y, preview.path, colour);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, LL_R + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    const to = preview.path;
+    if (preview.ok && to.length) {
+      drawReticle(ctx, to.at(-2)! / LL_FP, to.at(-1)! / LL_FP, colour);
+    } else if (s.held) {
+      const end = llLineEnd(s.sx, s.sy, s.fx, s.fy);
+      drawReticle(ctx, end.x, end.y, colour);
+    }
+  } else if (s.held) drawReticle(ctx, s.fx, s.fy, "#d5e8ed");
+
+  if (s.planes.length < 2) return;
+  const key = [s.sel, s.armed, s.drawing, ...s.planes.map((p) => p.id)].join("/");
+  let memo = forecasts.get(ctx);
+  // A drag can change direction every frame. Between inputs even an eight-second forecast
+  // only needs to move its horizon a few times a second. Markers themselves remain live.
+  if (!memo || memo.arrivals !== s.arrivals || memo.key !== key || memo.tick > s.tick || s.tick - memo.tick >= (s.drawing ? 2 : 8)) {
+    memo = { arrivals: s.arrivals, key, tick: s.tick, risk: landingConflict(s, preview) };
+    forecasts.set(ctx, memo);
+  }
+  const risk = memo.risk;
+  if (!risk || risk.tick <= s.tick) return;
+  const touch = risk.kind === "touch";
+  const x = (risk.ax + risk.bx) / 2;
+  const y = (risk.ay + risk.by) / 2;
+  const colour = touch ? "#ff6a68" : "#ffce73";
+  ctx.save();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = colour;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(risk.ax, risk.ay);
+  ctx.lineTo(risk.bx, risk.by);
+  ctx.stroke();
+  for (const [px, py] of [[risk.ax, risk.ay], [risk.bx, risk.by]] as const) {
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, 11, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  if (touch) {
+    ctx.moveTo(x - 4, y - 4);
+    ctx.lineTo(x + 4, y + 4);
+    ctx.moveTo(x + 4, y - 4);
+    ctx.lineTo(x - 4, y + 4);
+  } else {
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x, y + 1);
+    ctx.moveTo(x, y + 5);
+    ctx.lineTo(x, y + 5.1);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Where the `i`th parked plane stands on the apron, nose up. */
 const parkedAt = (i: number): [number, number] => [APRON.x + ((i % 4) - 1.5) * 21, APRON.y - 12 + Math.floor(i / 4) * 25];
 
@@ -1085,7 +1172,7 @@ export const landingOutcome = (s: Pick<LandingState, "crash">): RoundOutcome => 
 
 /** The count of landings, bold white on the field; the computer's panel lists it with the rest instead. */
 function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: LandingView): void {
-  noteHud({ label: "Landed", value: `${s.pts} / ${landingLevelSpec(s.level).goal}`, main: true, gold: s.pts >= landingLevelSpec(s.level).goal });
+  noteHud({ label: s.armed === undefined ? "Landed" : "Landings", value: `${s.pts} / ${landingLevelSpec(s.level).goal}`, main: true, gold: s.pts >= landingLevelSpec(s.level).goal });
   noteHud({ label: "Close calls", value: String(s.close) });
   if (!hudInWorld()) return;
   ctx.save();
@@ -1095,7 +1182,7 @@ function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: Landing
   ctx.shadowColor = "rgba(0,6,12,0.75)";
   ctx.shadowBlur = 4;
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(String(s.pts), view.left + 19, view.top + 21);
+  ctx.fillText(s.armed === undefined ? String(s.pts) : `${s.pts} / ${landingLevelSpec(s.level).goal}`, view.left + 19, view.top + 21);
   ctx.restore();
 }
 
@@ -1133,8 +1220,13 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
     if (due > 120) break;
     if (due > 0) drawTab(ctx, a[5], a[1], a[2], view);
   }
-  for (const p of s.planes) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, llColourHex(p.c));
-  if (s.held && s.sel >= 0) {
+  const preview = landingPreview(s);
+  for (const p of s.planes) {
+    if (p.id !== preview?.id) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, llColourHex(p.c));
+    else if (!s.drawing && p.ok) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, llColourHex(p.c), 0.6, true);
+  }
+  if (s.armed !== undefined) approachGuide(ctx, s, preview);
+  else if (s.held && s.sel >= 0) {
     const p = s.planes.find((q) => q.id === s.sel);
     if (p) {
       const e = llLineEnd(s.sx, s.sy, s.fx, s.fy);
@@ -1155,7 +1247,7 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
   for (const p of s.planes) {
     // Where the play area runs on past the field, an arrival fades in over its first stretch.
     const since = s.tick - (s.arrivals[p.id]?.[0] ?? 0);
-    drawLandingPlane(ctx, { c: p.c, kind: p.kind, x: p.x / LL_FP, y: p.y / LL_FP, a: Math.atan2(p.vy, p.vx), ...(since < 24 ? { alpha: Math.max(0, since / 24) } : {}) }, t);
+    drawLandingPlane(ctx, { c: p.c, kind: p.kind, x: p.x / LL_FP, y: p.y / LL_FP, a: Math.atan2(p.vy, p.vx), ...(s.armed === undefined && since < 24 ? { alpha: Math.max(0, since / 24) } : {}) }, t);
   }
   for (const p of s.planes) if (p.fuel >= 0) drawFuel(ctx, p.x / LL_FP, p.y / LL_FP, p.fuel / LL_FUEL_TICKS);
   drawCount(ctx, s, view);

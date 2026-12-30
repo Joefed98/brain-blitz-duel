@@ -115,7 +115,7 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Stampede | `stampede` | `stampedeRev` 1 (27 Dec 2026) | Action | [stampede.md](stampede.md) |
 | Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 9 (22 Dec 2026, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
-| Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
+| Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 3 (born on the standard at 1) | Attention | [landing.md](landing.md) |
 | Fragile (Speed, new 27 Dec 2026) | `fragile` | `fragileRev` 1 (born on the standard) | Speed | [fragile.md](fragile.md) |
 | Bring It Down (new 27 Dec 2026) | `bringdown` | `bringdownRev` 1 (born on the standard) | Strategy | [bringdown.md](bringdown.md) |
 | One Match (Logic, new 27 Dec 2026) | `onematch` | `oneMatchRev` 1 (born on the standard) | Logic | [onematch.md](onematch.md) |

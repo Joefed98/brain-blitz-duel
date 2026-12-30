@@ -229,7 +229,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // Circuit Duel (Joulz, 18 Dec 2026): born on the standard at circuitRev 1 (pre-approved: follows from adding the game).
   { type: "circuit", field: "circuitRev", rev: 2, batch: "Joulz" },
   // Landing Lights (Dec 2026, a new Attention game on the arcade engine): born on the standard at landingRev 1; landingRev 2 (22 Dec 2026).
-  { type: "landing", field: "landingRev", rev: 2, batch: "Attention" },
+  { type: "landing", field: "landingRev", rev: 3, batch: "Attention" },
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the standard at revision 1.
   { type: "fragile", field: "fragileRev", rev: 1, batch: "Speed" },
   { type: "bringdown", field: "bringdownRev", rev: 1, batch: "Strategy" },

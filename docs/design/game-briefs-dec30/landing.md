@@ -8,15 +8,12 @@ Schedule safe approaches by drawing routes through shared airspace.
 
 **Normal · 200**  Landings 120 · Survive 50 · Clean 30. 75 s.
 
-**Estimated edge of 4–12 / 200**  A Normal landing is about 4.6 points, double for low fuel. A prolonged near miss costs five. Contact ends the run, forfeiting future landings and remaining survival credit.
+**Measured edge**  Leaving the final Normal approach unhandled now costs five on all 12 comparison deals. Previously seven still scored 200. A prolonged close call costs five. Contact ends the flight.
 
-**In play**  The line runs ahead of the dragging finger. In the sample the upper and lower horizontal strips compete with a vertical approach on the right. Direction matters. Red rings warn late when separate routes converge in time.
+**In play**  A tap previews the direct approach. A second tap accepts it. Drawing around another plane costs time in the air but can open the runway for a low tank. The red cross compares projected positions at the same time. Separate routes can cross safely.
 
 **Keep out**  An exercise in drawing beautiful curves.
 
-**Changes in order**
-
-1. Mark projected time conflicts on the drawn line.
-2. Deal one deliberate holding decision before increasing traffic density.
+**30 December**  After an uncomplicated first clearance, two flights want the same strip on Normal and above. Every aircraft has a proved route home. The [audit](../../audit-dec30/perfect/landing.md) includes the earlier diagnosis, score comparisons and checks.
 
 [Stage](../../../src/puzzles/landing.tsx) · [Intent](../../../docs/gameplay/games/landing.md) · [Rules](../../../docs/arcade-standard/landing.md) · [Scoring](../../../docs/scoring-standard.md)

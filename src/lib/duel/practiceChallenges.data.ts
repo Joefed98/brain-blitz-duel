@@ -326,7 +326,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Landing Lights (24 Dec 2026): landings 120, survive 50, clean 30.
   ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
   ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),
-  ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(f("survived", "eq", 1), f("diverted", "eq", 0), f("fuelLanded", "gte", 1))),
+  ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(
+    f("survived", "eq", 1), f("diverted", "eq", 0),
+    { c: "since", path: "landingRev", from: 3, then: f("fuelLanded", "eq", "@traffic.fuelTotal"), before: f("fuelLanded", "gte", 1) },
+  )),
   // One Match (27 Dec 2026): blown 120, clean sweeps 40, match left 40 (full with half of every match left).
   ch("onematch", "Not one left standing", "Clear all five boards.", "C", "fullset", false, all(f("sweeps", "gte", 5))),
   ch("onematch", "Matches to spare", "Clear all five boards with half of every match left.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),

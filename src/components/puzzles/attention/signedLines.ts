@@ -51,7 +51,7 @@ export function landingLine(run: StoredRun): string | null {
   const pts = count(run, "pts");
   const landed = count(run, "landed");
   if (pts === null || landed === null || run.puzzle.type !== "landing") return null;
-  if (pts !== landed) return `${pts} landed, low fuel counts 2`;
+  if (pts !== landed) return `${pts} landed, low fuel counts ${run.puzzle.fuelUnits ?? 2}`;
   return `${run.correct && landed === run.puzzle.arrivals.length ? "All " : ""}${pts} aircraft landed`;
 }
 

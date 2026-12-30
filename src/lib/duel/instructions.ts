@@ -492,20 +492,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // The scoring standard (clashRev 10): standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.stroop(),
     },
-    // Landing Lights (landingRev 2, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    // Landing Lights (landingRev 3). Live score parts from the standard.
     landing: {
-      goal: "Draw each plane a path to the runway of its colour. Never let two touch.",
+      goal: "Land every plane. Keep them apart.",
       how: [
-        { action: "Touch a plane and drag", detail: "to draw its path; end it on the half of its runway with the arrows, in the plane’s colour." },
-        { action: "The line leads your thumb", detail: "by a little, so the plane and the line’s end stay in view." },
-        { action: "Two planes too close", detail: "get red rings: draw one of them round. If they touch, the run ends." },
-        { action: "An amber ring is low fuel:", detail: "land that plane within 25 s and it counts 2; if the ring empties it leaves.", helpOnly: true },
-        { action: "Draw a new path", detail: "any time by touching the plane again: send a slow one the long way round to let another in first.", helpOnly: true },
-        { action: "A coloured mark at the edge", detail: "shows where the next plane comes in, 2 s before it does.", helpOnly: true },
-        { action: "The same planes", detail: "come at the same times for everyone, for 75 seconds. Normal has 3 runways, up to 6 planes at once and a goal of 26.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 2 runways, up to 4 planes, goal 18, no low fuel; Hard up to 8 planes with fast jets, goal 32; Expert 4 runways, up to 10 planes with two rushes of 7 or more, jets and helicopters that land on the H from any side, goal 38.", helpOnly: true },
+        { action: "Drag a plane", detail: "to its colour. The arrow shows the way in." },
+        { action: "Tap once", detail: "to preview the direct route. Tap the plane again to take it." },
+        { action: "Red cross ahead?", detail: "The planes will touch. Draw a detour for one of them." },
+        { action: "An amber ring", detail: "shows low fuel. Land within 25 s for two landings, or the plane diverts.", helpOnly: true },
+        { action: "An amber warning", detail: "marks a close call ahead. Red rings mean the planes are already close.", helpOnly: true },
+        { action: "Change course", detail: "by drawing again. Finish with your finger or the tip of the line on the strip.", helpOnly: true },
+        { action: "Watch the edge", detail: "for the next arrival. Everyone sees the same traffic for 75 s.", helpOnly: true },
+        { action: "Easy", detail: "has two runways and no fuel alerts. Normal adds a third runway and low fuel.", helpOnly: true },
+        { action: "Hard", detail: "adds jets. Expert adds a fourth runway, two rushes and helicopters. Take them to the H.", helpOnly: true },
       ],
-      score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
+      score: liveStdHelp("landing", "Contact ends the run. No landings score 0."),
     },
     // One Match (oneMatchRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
     onematch: {
@@ -3487,7 +3488,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   gravity: { goal: "Tilt the tray until every marble is in its own cup.", how: "Swipe to tilt. Every marble rolls." },
   chain: { how: "Match shape and colour before the ring empties." },
   clayshoot: { how: "Tap clays to shoot. Swipe down to reload." },
-  landing: { goal: "Land each plane on its colour. Never let two touch.", how: "Drag each plane to the runway of its colour." },
+  landing: { goal: "Land every plane. Keep them apart.", how: "Drag to the matching colour. Steer round a red cross." },
   onematch: { goal: "Light the one bomb that sets off all the rest.", how: "Drag the match to a bomb and let go. Its blasts follow its arms." },
   tightfit: { goal: "Turn the crystal to fit the hole in the wall.", how: "Swipe to roll, tap a side to spin. Hold the button to charge." },
   nonogram: { how: "Tap or drag to fill squares." },

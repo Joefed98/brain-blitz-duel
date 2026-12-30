@@ -1876,3 +1876,7 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 ## Tight Fit · 30 Dec 2026
 
 `tightFitRev` 2 separates charge from swiping and scores the race against the par turns of the stored course. The deal, input encoding and checkpoints stay the same. Revision 1 retains its fixed speed windows. [Rules](../arcade-standard/tightfit.md) and [evidence](../audit-dec30/perfect/tightfit.md).
+
+## Landing Lights · 30 Dec 2026
+
+`landingRev` 3 schedules exactly the goal, adds a choice of approach after the first landing, resolves direct approaches and drags through the same log and forecasts contact before the planes meet. Revisions 1 and 2 retain their previous generators, control rules, hashes and grades. [Rules](../arcade-standard/landing.md) and [evidence](../audit-dec30/perfect/landing.md).

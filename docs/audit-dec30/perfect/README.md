@@ -31,6 +31,30 @@ The replay and deal checks cover multiple games and can take longer than the che
 | At game | Check | Runner | Direct result |
 |---|---|---|---|
 | Tight Fit | `replay-check` | Timeout | Pass, 19,661 checks across 755 recorded runs |
-| Tight Fit | `deal-identity-check` | Timeout | Partitions 1 and 2 pass. Partitions 3 and 4 in progress. |
-| Tight Fit | `reveal-score-check` | Timeout | Re-run in progress |
+| Tight Fit | `deal-identity-check` | Timeout | Parts 1–3 pass, 47, 47 and 27 checks. Part 4 fails the whole-room comparison. See below. |
+| Tight Fit | `reveal-score-check` | Timeout | Pass, 2,202 stored rows |
 | Tight Fit | `arcade-fx-check` | Timeout | Queued for a direct re-run |
+
+### Whole rooms
+
+`deal-identity-check --part=4/4` reports `FAIL rooms: 16 whole rooms identical to main (16 differ)`. I called the same `roomDigests(SEEDS.roomSeeds)` from the unchanged app at `69c30e6fc` and again on this branch with both new arcade games. All 16 differ from the historical fixture on both trees. The two generated maps are byte-for-byte identical to each other. The other 22 checks in part 4 passed. No re-recording or check change was applied or proposed. The failing line remains
+
+```ts
+    ok(Object.keys(fixture.rooms).length === SEEDS.roomSeeds.length && diffs.length === 0, `rooms: ${SEEDS.roomSeeds.length} whole rooms identical to main (${diffs.length} differ)`);
+```
+
+### Practice challenges
+
+The Landing Lights review included the practice challenge suite with a local PostgreSQL 17.12 database. These failures also occur in the original app at `69c30e6fc`. No check edits are proposed.
+
+```text
+  FAIL sudoku.speed: 2 s later it isn't (40)
+  FAIL target.countdown: finished with 30 s used, its speed part is full (30 of 35)
+```
+
+`scripts/practice-challenges-check.ts` still requires the following.
+
+```ts
+      check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
+      check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);
+```

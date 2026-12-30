@@ -1,8 +1,48 @@
-# Landing Lights on the arcade scoring standard (`landingRev` 2)
+# Landing Lights on the arcade scoring standard (`landingRev` 3)
 
 **Landing Lights** (`landing`, Attention, new 18 Dec 2026) is built to the signed round-3 mockup in #752
 (`docs/mockups/new-games-dec-2026/games/landing.md`). Planes arrive over a night airfield for 75 s; the player draws each
-one a path to the runway of its colour and must never let two planes touch. It is born on `landingRev` 1; new rounds are dealt on `landingRev` 2.
+one a path to the runway of its colour and must never let two planes touch. It is born on `landingRev` 1; new rounds are dealt on `landingRev` 3.
+
+## `landingRev` 3 (30 December)
+
+Each flight now has a place in the 120 landing points. Every manifest has exactly the level's goal in landing units. A
+landing with low fuel counts twice. There are no extra arrivals after the player could already have filled that part.
+The 50 for time survived and 30 for clean flying keep revision 2's rules. Full marks require every plane home, no
+prolonged close calls and all 75 seconds without contact.
+
+| Level | Aircraft | Low fuel | Landing units | Planned ceiling | What to watch |
+|---|---:|---:|---:|---:|---|
+| Easy | 18 | 0 | 18 | 4 | Two runways, steady propeller planes |
+| Normal | 21 | 5 | 26 | 6 | Third runway, low tanks and a choice of landing order |
+| Hard | 26 | 6 | 32 | 8 | Jets close a gap quickly |
+| Expert | 31 | 7 | 38 | 10 | Four runways, helicopters on the H, two sustained rushes |
+
+After an opening clearance on Normal and above, two planes compete for a single approach. The planner tests that the
+two direct flights would touch. Its clean proof bends the earlier flight out of the corridor and lands the low tank
+first. Other plans are legal. The schedule, chosen before play, never responds to a player's decisions.
+
+- Tap to inspect a direct approach without interrupting the current flight. Tap that plane again to take it. On
+  desktop, use arrows to choose, Enter or Space to commit, Esc to dismiss. Drag for a detour or to change course.
+- Movement beyond 6 px starts a new path. A short flick can finish on release. Either the pointer or the tip 42 px
+  above it can finish the route. A matching runway joins at the arrow, then the threshold. The helicopter lands from
+  any direction. Long paths simplify their least significant bend to make room for the next point.
+- The red cross predicts contact. An amber warning predicts a close call long enough to cost five. Compare the
+  aircraft's positions on the same tick, including a landing tick, up to eight seconds ahead. Only planes already
+  flying enter the forecast. The red rings still signal present proximity.
+- The score uses the same input log, including presses and releases. A cancelled pointer uses the reserved release
+  at (−1, −1). The stage clamps ordinary gestures to the field. Selection and the waypoints enter the checkpoint.
+  Selection never gives points. The replay uses the stored revision and full schedule.
+- `manifest` plans individual trajectories with the replay's flight steps and tests overlaps. An unplaceable arrival
+  makes it reconsider the preceding two approaches. The entire schedule must then pass an independent full flight
+  through `landingAdvance`. All flights must land, all 200 points must be earned and Expert must pass both peak tests.
+  Only the arrival list and its scoring rule go on the deal. The server reconstructs the player's score from
+  the logged commands. The stored weight is two. The signed line reads it from this rule.
+- The Running on fumes Practice challenge compares low-fuel landings with the low tanks on the manifest. An
+  aircraft still airborne at the end is neither a landing nor a diversion. Earlier stamps retain the original test.
+
+See [measurements and checks](../audit-dec30/perfect/landing.md). The original schedules, point sampler, direct
+threshold entry and checkpoint hashes remain available to the following revisions.
 
 ## `landingRev` 2 (22 Dec 2026, `docs/gameplay/games/landing.md`)
 
@@ -48,7 +88,7 @@ touch at 48 s, 15 landed, one close call) is 69 + 32 + 25 = 126. landing-check s
   call keeps its 30. Survive and Landings carry the cost of the touch. Flagged for Joe.
 - Goals: Easy 18, Normal 26, Hard 32, Expert 38 (the design page's levels).
 
-## Rules (the sim, `src/lib/arcade/landing.ts`)
+## Rules of revisions 1 and 2 (the sim, `src/lib/arcade/landing.ts`)
 
 - A fixed 360 × 640 world, 60 ticks a second, 4500 ticks a run, positions and speeds in 1/256 px integers, no floats,
   no clock and no `Math.random` in the sim (landing-check scans for them).
@@ -66,12 +106,12 @@ touch at 48 s, 15 landed, one close call) is 69 + 32 + 25 = 126. landing-check s
   (26 px/s, landing on the helipad from any side) one arrival in six.
 - **Bounds rule:** the planes' drawn reach is within 2 px of the 18 px body (`landingArtReach`, checked for every kind).
 
-## The deal (`src/lib/arcade/landingDeal.ts`, server only)
+## Earlier deals (`src/lib/arcade/landingDeal.ts`, server only)
 
 The arrival schedule (tick, entry, heading, colour, kind, low fuel) is built once on the server from the room seed
 (salted by type, at the round's level) and stored on the round; every player flies the same planes. Each arrival is added
-only when a planner (the oracle) can draw it a path through the real sim that keeps every plane clear of every other (no
-touch, no close call), lands it before its fuel runs out and lands every plane already in the air. Arrivals are spaced
+when the planner can keep a clean flight while it lands or until time runs out. Reaching the clock limit can leave
+planes airborne. Arrivals are spaced
 through the 75 s by the level's gap (shorter as the round goes on), an arrival the planner cannot place is dropped, and the
 whole round is then flown again from the start on the planner's log: the deal is kept only if that run is clean and
 reaches the goal (score 200), otherwise the next of up to 40 attempts on the same seed is tried. The planner draws like a player: press on the plane, move the finger 42 px

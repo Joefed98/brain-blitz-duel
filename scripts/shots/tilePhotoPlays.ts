@@ -8,9 +8,18 @@ import type { PairPuzzleData } from "../../src/lib/duel/types";
 import type { OneMatchPuzzleData } from "../../src/lib/duel/onematch";
 import type { TightFitPuzzleData } from "../../src/lib/duel/tightfit";
 import { oneMatchLog } from "../onematch-run";
+import { dealLanding } from "../../src/lib/arcade/landingDeal";
+import type { LandingPuzzleData } from "../../src/lib/duel/landing";
 import { tightFitLog } from "../tightfit-run";
 
 export const PHOTO_PLAYS: Partial<Record<PuzzleType, Recipe>> = {
+  /** A low-fuel approach while another aircraft crosses the field. */
+  landing: {
+    audit: (p) => {
+      const deal = p as LandingPuzzleData;
+      return { events: dealLanding(deal.seed, deal.level ?? "normal", deal.landingRev).events.map((e) => ({ ...e, d: e.d ?? 0 })) };
+    },
+  },
   /** The first board, its winning bomb lit and the chain on its way. */
   onematch: { audit: (p) => ({ events: oneMatchLog(p as OneMatchPuzzleData, 60).map((e) => ({ ...e, d: e.d ?? 0 })) }) },
   /** The crystal as it arrives and the first wall bearing down on it. */
