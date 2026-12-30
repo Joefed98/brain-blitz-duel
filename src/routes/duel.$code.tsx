@@ -87,7 +87,7 @@ import { useLayoutMode } from "@/lib/layoutMode";
 // Follow (stage 3 PR 8): the watcher's view carries the replay renderers, so it loads only when someone follows.
 const FollowView = lazy(() => import("@/components/live/FollowView").then((m) => ({ default: m.FollowView })));
 // "Show on a TV" (stage 3): loads only when opened.
-// Not in the build at all while live games are off.
+// A round played live: nothing can load it while live games are off.
 const LiveRound = LIVE_FIELD_ENABLED || LIVE_CROWD_ENABLED ? lazy(() => import("@/components/live/LiveRound")) : null;
 const TvSheet = lazy(() => import("@/components/tv/TvSheet").then((m) => ({ default: m.TvSheet })));
 const RoomChallengeButton = lazy(() =>
