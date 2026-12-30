@@ -250,3 +250,6 @@
     transform: rotate(340deg);
   }
 }
+
+/* The reveal's two lines under the traffic map: together the height one line had, so the map keeps its own. */
+.landing-reveal-line { font-size: 12px; line-height: 15px; }

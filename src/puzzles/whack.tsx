@@ -445,6 +445,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   if (!data) return null;
   const total = state.current.schedule.total;
+  /** The lawn's own world, in burrows: the same on every screen, however tall the lawn is drawn. */
+  const lawnWorld = { ["--arena-w" as string]: whackColsOf(state.current), ["--arena-h" as string]: whackRowsOf(state.current) };
 
   if (agreed)
     return (
@@ -452,7 +454,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         <div className="bonk-fair-bar">
           <FairBanner red={hud.red} flash={hud.flash && !runOver} next={runOver || locked || end ? null : hud.ahead} glow={end?.outcome.result === "win" ? "win" : null} />
         </div>
-        <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-fair-slot">
+        <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-fair-slot" style={lawnWorld}>
           <div data-game-arena="board" data-fill-slot="" className="flex min-h-0 flex-1">
             <div
               ref={board}
@@ -489,7 +491,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               {whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "Crowned" : state.current.bombs ? "Ouch!" : "Time ran out"}
             </div>
           ) : <LawnBanner red={hud.red} flash={hud.flash} />}
-          <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-lawn-slot">
+          <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-lawn-slot" style={lawnWorld}>
             <div data-game-arena="board" className="flex min-h-0 flex-1">
               <div
                 ref={board}

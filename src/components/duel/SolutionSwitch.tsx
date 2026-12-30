@@ -92,6 +92,8 @@ function SwitchRow({
 }) {
   const [view, setView] = useState<View>("solution");
   const [found, setFound] = useState(false);
+  // A reveal with more than the two boards draws its own switch in this row's place (Swapword's Repair).
+  const [own, setOwn] = useState(false);
   const row = useRef<HTMLDivElement>(null);
   const held = useRef(pending);
   if (pending) held.current = true;
@@ -107,6 +109,9 @@ function SwitchRow({
     const node = root.current ?? row.current?.parentElement;
     if (!on || !node || pending) return;
     const apply = () => {
+      const drawsOwn = node.querySelector("[data-own-board-switch]") !== null;
+      setOwn(drawsOwn);
+      if (drawsOwn) return setFound(false);
       const pair = findPair(node);
       setFound(!!pair);
       if (!pair) return;
@@ -135,6 +140,7 @@ function SwitchRow({
   if (!on) return null;
   // The held row: the switch's exact box (.solution-switch-space, reveal-screen.css), drawn while the board loads and
   // until its pair is found, and kept if a board that loaded late has none.
+  if (own && !pending) return null;
   if (pending || (held.current && !found)) return <div aria-hidden="true" data-solution-switch-space="" className="solution-switch-space" />;
   return (
     <div ref={row} data-solution-switch={view} role="tablist" aria-label="Board shown" className="solution-switch" hidden={!found}>

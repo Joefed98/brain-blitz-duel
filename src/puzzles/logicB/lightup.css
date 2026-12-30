@@ -38,7 +38,7 @@
   position: absolute;
   inset: 0.012em;
   display: block;
-  border-radius: 0.095em;
+  border-radius: var(--puzzle-cell-radius, 0.095em); /* the reveal keeps the 5 px squares it had before this look */
   pointer-events: none;
 }
 
@@ -59,7 +59,7 @@
   box-shadow: inset 0 0 0 0.03em var(--jz-loss);
 }
 .lu > .lu-wall > .lu-face {
-  border-radius: 0.1em;
+  border-radius: var(--puzzle-cell-radius, 0.1em);
   background: #040406; /* design-lint-ignore: game art (the wall) */
   box-shadow: inset 0 0 0 0.03em #7b7a80, 0 0.02em 0.04em rgb(0 0 0 / 0.3); /* design-lint-ignore: game art */
 }

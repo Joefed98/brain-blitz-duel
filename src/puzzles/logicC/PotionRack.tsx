@@ -90,7 +90,7 @@ export function Tubes({ tubes, lifted, shake, onTube, compact, example, layerHei
       data-compact={compact ? "" : undefined}
       data-tubes-finish={finish ?? undefined}
       className="logic-potions ptn"
-      style={{ "--cap": capacity, "--rows": rows, "--across": across, "--n": tubes.length, ...(compact ? { "--layer": layerHeight ?? "14px" } : null) } as CSSProperties}
+      style={{ "--cap": capacity, "--rows": rows, "--across": across, "--n": tubes.length, ...(compact ? { "--layer": layerHeight ?? "14px", "--puzzle-cell-radius": `${Math.min(36, Math.max(12, 88 / across))}px` } : null) } as CSSProperties}
     >
       {tubes.map((tube, index) => {
         const isLifted = lifted === index;

@@ -46,7 +46,7 @@
 /* ---------------------------------------------------------------- the rack */
 .ptn.ptn {
   --s: 1;
-  --round: clamp(12px, 88px / var(--across), 36px);
+  --round: var(--puzzle-cell-radius, clamp(12px, 88px / var(--across), 36px));
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--across), minmax(0, 1fr));
@@ -69,7 +69,7 @@
 }
 .ptn[data-compact] {
   --s: 0.62;
-  width: min(100%, 64px * var(--across));
+  width: min(100%, 68px * var(--across));
   height: calc(var(--rows) * (var(--layer) * var(--cap) + 51px * var(--s)));
   margin: auto;
 }
