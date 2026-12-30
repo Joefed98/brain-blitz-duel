@@ -128,6 +128,7 @@ export default function RoundEndBox({
   return (
     <div
       data-round-end-box=""
+      data-box-game={puzzle.type}
       data-stage={box.stage}
       data-outcome={outcome.result}
       className="round-end-box"

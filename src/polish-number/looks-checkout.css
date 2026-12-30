@@ -98,3 +98,11 @@
 .ncb-stick { position: absolute; left: 24px; bottom: 13px; width: 33px; height: 5px; border-radius: 2px; background: #f6f1df; }
 .ncb-stick[data-mint] { left: auto; right: 33px; width: 23px; background: #74d8c0; }
 @media (prefers-reduced-motion: reduce) { .ncb-board, [data-round-end-box] .ncb-under { animation: none; } }
+
+/* A narrow contact ring under the sisal and a longer shadow down the wall. */
+.ncl-board[data-checkout-tap] {
+  filter: drop-shadow(0 2px 1px color-mix(in srgb, black 65%, transparent))
+          drop-shadow(2px 9px 6px color-mix(in srgb, black 40%, transparent));
+}
+.ncl-board [data-checkout-aim="miss"] { color: var(--jz-red); }
+.ncl-board [data-checkout-aim="miss"] circle { stroke: currentColor; stroke-width: 2; }

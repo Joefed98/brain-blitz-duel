@@ -178,3 +178,7 @@
 [data-tess-ending="loss"] .tess-row { filter: drop-shadow(0 24px 6px rgba(3, 1, 14, 0.8)); }
 [data-tess-ending="loss"] .block-party-tray.block-party-tray [data-bp-tray-piece] { opacity: 1; filter: saturate(0.92) brightness(0.93); animation: none; }
 [data-tess-ending] .tess-actions > * { visibility: hidden; }
+
+[data-bp-look="dec24"] .tess-slot [data-bp-lift] { filter: drop-shadow(0 3px 2px color-mix(in srgb, black 45%, transparent)); }
+[data-bp-look="dec24"] .tess-slot:active [data-bp-lift] { filter: drop-shadow(0 1px 1px black) brightness(1.12); }
+.tess-holder:not([data-lifting]) .tess-panel { filter: drop-shadow(1px 5px 3px color-mix(in srgb, black 36%, transparent)); }
