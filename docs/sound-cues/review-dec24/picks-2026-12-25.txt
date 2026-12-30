@@ -1,0 +1,248 @@
+r3.number.finish.win: no pick (Can we use all 3 and assign them each to different number wins?)
+r3.speed.finish.win: no pick (Can we use all 3 and assign them each to different number wins?)
+r3.attention.finish.win: no pick (Can we use all 3 and assign them each to different attention wins? Take 1 is the best.)
+r3.word.finish.win: no pick (Can we use all 3 and assign them each to different word wins? Take 2 is the best.)
+r3.pattern.finish.win: no pick (Can we use all 3 and assign them each to different pattern wins? Take 3 is the best.)
+r3.logic.finish.win: no pick (None are a good win sound. )
+r3.joulz.finish.win: no pick (Can we use all 3 and assign them each to different Joulz games wins? Takes 1 and 2 are best.)
+r3.retro.finish.win: no pick (Can we use all 3 and assign them each to different retro wins? )
+r3.sports.finish.win: no pick (Can we use all 3 and assign them each to different sports wins?)
+r3.cards.finish.win: no pick (Can we use all 3 and assign them each to different Cards and Board wins?)
+r3.action.finish.win: no pick (Can we use all 3 and assign them each to different Action wins? Take 3 should only be used for the more intense action games.)
+r3.strategy.finish.win: no pick (None of them are good win sounds.)
+r3.number.finish.loss: no pick (Can we use all 3 and assign them each to different Number losses?)
+r3.speed.finish.loss: take 1 (Can we use Take 1 and Take 2 and assign them each to different speed losses?)
+r3.attention.finish.loss: no pick (Can we use all 3 and assign them each to different Attention losses?)
+r3.word.finish.loss: no pick (Can we use all 3 and assign them each to different word losses?)
+r3.pattern.finish.loss: no pick (Can we use all 3 and assign them each to different pattern losses?)
+r3.logic.finish.loss: no pick (Can we use all 3 and assign them each to different logic losses?)
+r3.joulz.finish.loss: no pick (Can we use all 3 and assign them each to different Joulz games losses?)
+r3.retro.finish.loss: neither (None are good for retro losses - they should be more of a retro sting)
+r3.sports.finish.loss: no pick (Can we use all 3 and assign them each to different Sports losses?)
+r3.cards.finish.loss: no pick (Can we use all 3 and assign them each to different Cards and Board losses?)
+r3.action.finish.loss: neither (None are good for action losses - they should be more suited to an intense action game with a loss sting)
+r3.strategy.finish.loss: neither (None are good for strategy losses - they should be more suited to an intense strategy game with a loss sting)
+r3.storm.finish.loss: take 2
+r3.chargebank.finish.win: no pick (Take 2 and Take 3 on top of each other would be good.)
+r3.chargebank.finish.loss: take 1
+r3.circuit.finish.loss: take 1
+r3.divide.finish.loss: take 1
+r3.reactor.finish.loss: take 2
+r3.bastion.finish.loss: take 1
+r3.orbit.finish.loss: take 1
+r3.swerve.finish.win: take 2
+r3.swerve.finish.loss: take 2
+r3.skyline.finish.loss: take 2
+r3.vertigo.finish.loss: take 2
+r3.flip.finish.win: take 2
+r3.flip.finish.loss: take 2
+r3.nightshift.finish.loss: take 3
+r3.ricochet.finish.win: take 3
+r3.ricochet.finish.loss: take 2
+r3.swing.finish.loss: take 1
+r3.hover.finish.loss: take 3
+r3.breaker.finish.loss: no pick (Take 1 and Take 3 played on top of one another? Both are good.)
+r3.snake.finish.win: take 1
+r3.snake.finish.loss: take 2
+r3.blockfall.finish.loss: take 3
+r3.goldrush.finish.win: take 3
+r3.goldrush.finish.loss: take 2
+r3.touchdown.finish.loss: neither (Sounds too much like a cough. )
+r3.beat.finish.loss: take 3
+r3.burst.finish.loss: take 2
+r3.cross.finish.win: take 1
+r3.cross.finish.loss: take 3
+r3.rally.finish.loss: take 2
+r3.wavefront.finish.loss: take 2
+r3.pinball.finish.loss: neither (This should be more of a retro sounding game loss. A pinball table powering down.)
+r3.bullseye.finish.loss: take 1
+r3.bintoss.finish.win: take 3
+r3.bintoss.finish.loss: take 1
+r3.minigolf.finish.loss: take 1
+r3.pool.finish.loss: take 3
+r3.curling.finish.win: neither (None are a good win sound.)
+r3.curling.finish.loss: take 1
+r3.homerun.finish.loss: take 2
+r3.freekick.finish.win: take 3
+r3.freekick.finish.loss: take 3
+r3.racing.finish.loss: take 2
+r3.alleyroll.finish.loss: take 3
+r3.downhill.finish.loss: take 1
+r3.slipstream.finish.loss: take 3
+r3.puckrush.finish.win: no pick (None are a good win sound.)
+r3.puckrush.finish.loss: take 2
+r3.freecell.finish.loss: take 2
+r3.mahjong.finish.loss: take 2
+r3.tripeaks.finish.win: take 1
+r3.tripeaks.finish.loss: take 1
+r3.fivehands.finish.loss: take 1
+r3.rummy.finish.loss: take 3
+r3.matchup.finish.win: neither (None sound like a win sound - should be golden and happy.)
+r3.matchup.finish.loss: take 1
+r3.bubble.finish.win: take 3
+r3.bubble.finish.loss: take 3
+r3.inkbridge.finish.win: take 3
+r3.inkbridge.finish.loss: take 1
+r3.outpost.finish.loss: take 2
+r3.tilt.finish.loss: take 2
+r3.balance.finish.loss: take 2
+r3.checkout.finish.win: take 3
+r3.checkout.finish.loss: take 3
+r3.kakuro.finish.loss: take 1
+r3.numline.finish.win: take 1
+r3.numline.finish.loss: take 1
+r3.numpyramid.finish.win: take 3
+r3.numpyramid.finish.loss: take 1
+r3.target.finish.win: take 1
+r3.target.finish.loss: take 3
+r3.whack.finish.win: take 1
+r3.whack.finish.loss: take 3
+r3.numhunt.finish.win: take 1
+r3.numhunt.finish.loss: take 1
+r3.chain.finish.win: take 1
+r3.chain.finish.loss: take 2
+r3.clayshoot.finish.loss: take 3
+r3.tendrop.finish.loss: take 2
+r3.snap.finish.win: take 1
+r3.snap.finish.loss: take 2
+r3.sprint.finish.loss: take 1
+r3.truecolours.finish.win: take 1
+r3.truecolours.finish.loss: take 2
+r3.spotdiff.finish.win: take 2
+r3.spotdiff.finish.loss: take 3
+r3.pairmatch.finish.win: take 1
+r3.pairmatch.finish.loss: take 3
+r3.commonground.finish.win: take 1
+r3.commonground.finish.loss: take 3
+r3.cups.finish.win: take 2
+r3.cups.finish.loss: take 2
+r3.landing.finish.loss: take 1
+r3.maze.finish.win: take 1
+r3.maze.finish.loss: take 2
+r3.bomb.finish.loss: take 3
+r3.wordslide.finish.loss: take 1
+r3.strikeout.finish.loss: take 3
+r3.swapword.finish.win: take 2
+r3.swapword.finish.loss: take 2
+r3.tilegrid.finish.win: take 1
+r3.tilegrid.finish.loss: take 2
+r3.wordhunt.finish.win: neither (None suit a win finish - more golden and happy)
+r3.wordhunt.finish.loss: take 1
+r3.wordsearch.finish.win: take 1
+r3.wordsearch.finish.loss: take 2
+r3.letterwheel.finish.loss: take 2
+r3.wordsmith.finish.win: take 3
+r3.wordsmith.finish.loss: take 3
+r3.wordthief.finish.win: take 1
+r3.wordthief.finish.loss: take 1
+r3.blockparty.finish.win: take 2
+r3.blockparty.finish.loss: take 1
+r3.blueprint.finish.loss: take 1
+r3.flow.finish.loss: take 3
+r3.gravity.finish.loss: take 2
+r3.iceslide.finish.win: neither (None suit a win finish - need to be more golden)
+r3.iceslide.finish.loss: take 3
+r3.laser.finish.loss: take 1
+r3.pipes.finish.loss: take 1
+r3.push.finish.win: take 1
+r3.push.finish.loss: take 3
+r3.rings.finish.loss: take 2
+r3.trio.finish.win: take 1
+r3.trio.finish.loss: take 2
+r3.unblock.finish.loss: take 1
+r3.untangle.finish.loss: take 1
+r3.balltrack.finish.win: take 2
+r3.balltrack.finish.loss: take 1
+r3.bridges.finish.win: take 2
+r3.bridges.finish.loss: take 3
+r3.codebreaker.finish.loss: take 2
+r3.fences.finish.loss: take 2
+r3.fillomino.finish.win: take 3
+r3.fillomino.finish.loss: take 2
+r3.flood.finish.loss: take 1
+r3.lightup.finish.loss: take 1
+r3.minesweeper.finish.win: take 2
+r3.minesweeper.finish.loss: take 1
+r3.nonogram.finish.win: take 2
+r3.nonogram.finish.loss: take 2
+r3.queens.finish.win: take 2
+r3.queens.finish.loss: take 1
+r3.roundtrip.finish.win: take 3
+r3.roundtrip.finish.loss: take 2
+r3.safe.finish.win: take 1
+r3.safe.finish.loss: take 1
+r3.shikaku.finish.win: take 2
+r3.shikaku.finish.loss: take 2
+r3.sudoku.finish.win: take 1
+r3.sudoku.finish.loss: take 2
+r3.tents.finish.win: take 1
+r3.tents.finish.loss: take 3
+r3.tower.finish.loss: take 2
+r3.trail.finish.win: take 1
+r3.trail.finish.loss: take 1
+r3.tubes.finish.win: take 2
+r3.tubes.finish.loss: take 3
+hover.finish.win: take 1
+storm.finish.win: take 2
+circuit.finish.win: take 1
+divide.finish.win: take 1
+reactor.finish.win: take 1
+bastion.finish.win: take 1
+orbit.finish.win: take 2
+skyline.finish.win: take 1
+vertigo.finish.win: take 2
+nightshift.finish.win: take 1
+swing.finish.win: take 2
+breaker.finish.win: take 1
+blockfall.finish.win: take 1
+touchdown.finish.win: take 2
+beat.finish.win: take 1
+burst.finish.win: take 1
+rally.finish.win: take 1
+wavefront.finish.win: take 2
+pinball.finish.win: neither (Should be more upbeat retro, exciting classic pinball sounds and lights)
+bullseye.finish.win: take 2
+minigolf.finish.win: take 2
+pool.finish.win: take 2
+homerun.finish.win: take 2
+racing.finish.win: take 2
+alleyroll.finish.win: take 2
+downhill.finish.win: take 2
+slipstream.finish.win: take 1
+freecell.finish.win: take 2
+mahjong.finish.win: take 2
+fivehands.finish.win: take 1
+rummy.finish.win: take 2
+outpost.finish.win: take 2
+tilt.finish.win: take 2
+balance.finish.win: take 2
+kakuro.finish.win: take 1
+clayshoot.finish.win: take 1
+tendrop.finish.win: take 1
+sprint.finish.win: take 1
+landing.finish.win: take 2
+bomb.finish.win: take 1
+wordslide.finish.win: take 1
+strikeout.finish.win: take 2
+letterwheel.finish.win: take 1
+blueprint.finish.win: take 1
+flow.finish.win: take 1
+gravity.finish.win: take 2
+laser.finish.win: take 2
+pipes.finish.win: take 2
+rings.finish.win: take 1
+unblock.finish.win: take 2
+untangle.finish.win: take 2
+codebreaker.finish.win: take 2
+fences.finish.win: take 2
+flood.finish.win: take 1
+lightup.finish.win: take 2
+tower.finish.win: take 2
+r2.box.win: take 2 (Use all 3.)
+r2.box.loss: take 1 (Use take 1 and take 2.)
+r2.count.loop: take 1 (Use all 3. Take 3 is good for retro games.)
+r2.count.land: no pick (Use all 3.)
+r2.count.200: no pick (Use all 3, Take 2 is good for retro.)
+r2.part: no pick (Use all 3.)
+r2.line: no pick (Use all 3.)
+r2.continue: take 3

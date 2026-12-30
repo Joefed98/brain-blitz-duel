@@ -1,0 +1,14 @@
+r4.logic.finish.win: take 2
+r4.strategy.finish.win: take 1
+r4.retro.finish.loss: take 1 (All 3 are good.)
+r4.action.finish.loss: take 1
+r4.strategy.finish.loss: take 1 (All 3 are good)
+r4.curling.finish.win: take 1
+r4.puckrush.finish.win: take 2
+r4.matchup.finish.win: take 1
+r4.wordhunt.finish.win: take 1
+r4.iceslide.finish.win: take 3
+r4.pinball.finish.win: take 2
+r4.touchdown.finish.loss: take 3
+r4.pinball.finish.loss: take 1
+Much better.
