@@ -6,7 +6,7 @@ A strong draft. Five diagonal starters already make every intersection meaningfu
 
 [Open the three strips](sheet.jpg)
 
-160 for completed hand value including the nominated column, capped at 160 raw points, plus 40 for draft skill. Each row is a separate proposal.
+Up to 160 for completed rows and the nominated column at face value, plus 40 for the draft. Each row is a separate proposal.
 
 ## A · Sideboard
 
