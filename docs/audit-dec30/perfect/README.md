@@ -1,12 +1,12 @@
 # Attention, Pattern and Logic · 30 December
 
-Each game has its own diagnosis, plan, result and checks. Order follows the [game briefs](../../design/game-briefs-dec30/README.md). The [catalogue](../../../src/lib/duel/catalogue.ts), [names](../../../src/lib/duel/gameNames.ts) and [registry](../../../src/lib/duel/registry.ts) agree on 39 playable games in these categories, including three in Practice only. The six retired ids have no playable rounds or current briefs.
+The [performance table](performance.md) covers every playable game here. It records the first sweep before shared work and fixes the order for ten individual investigations. The [catalogue](../../../src/lib/duel/catalogue.ts), [names](../../../src/lib/duel/gameNames.ts) and [registry](../../../src/lib/duel/registry.ts) agree on 39 playable games in these categories, including three in Practice only. The six retired ids have no playable rounds or current briefs.
 
 ## Scope update
 
-Landing Lights and Hanoi retain their earlier proposed gameplay for review. Tight Fit and One Match take the gameplay from [PR #1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050). From Pipeline on, changes are confined to performance, legibility, layout and faults outside play. Broken or unfair rules are findings for the owner.
+Landing Lights and Hanoi retain their earlier proposed gameplay for review. Tight Fit and One Match take the gameplay from [PR #1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050). The shared Play path comes first. Individual performance work stops at the ten selected in the table. The requested control fixes cover Tight Fit on a keyboard and Pipeline during reset and on reverse.
 
-## How to read a comparison
+## Reading the earlier individual audits
 
 - **Before** is the app at `69c30e6fc`, just after both groundwork merges onto `b6cdac5858`. **After** is the individual game commit, with later corrections called out separately. All browser observations use local headless Chromium. There are no physical-device or production-service measurements.
 - **First move** starts on Play in Practice. A controlled browser clock advances through the countdown to the first frame with a live stage, excluding an intro, preview, held stage or loading placeholder. A game's own study, shuffle or input delay is separate wherever it adds time. This is a comparison of the time the game requires. A harness supplies an already generated public deal, so these numbers do not measure a network, a cold bundle download or a player's reaction time. A single frame of difference is noise. The [app measurements](../measurements.md) describe other routes, device loads and waits.
