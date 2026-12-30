@@ -1,15 +1,17 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 
 import { LoadFailed } from "@/components/app/LoadFailed";
 import { PhoneShell } from "@/components/duel/PhoneShell";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
-import { SharedMomentPage } from "@/components/story/SharedMomentPage";
 import { EmptyState, SkeletonPage } from "@/design/components";
 import { APP_NAME } from "@/lib/brand";
 import type { SharedMoment } from "@/lib/rated/story";
 import { openShared } from "@/lib/rated/storyApi";
 import { linkHead } from "@/lib/share/linkHead";
+
+// The clip brings the replay engine: it loads with an opened link, never with the app.
+const SharedMomentPage = lazy(() => import("@/components/story/SharedMomentPage").then((m) => ({ default: m.SharedMomentPage })));
 
 /**
  * /m/<code> (30 Dec 2026; docs/rated/story.md): a best moment someone chose to share. Anyone with the link opens it, with
@@ -32,7 +34,7 @@ function MomentLink() {
   );
 }
 
-export function MomentLinkScreen() {
+function MomentLinkScreen() {
   const router = useRouter();
   const { code } = Route.useParams();
   const [found, setFound] = useState<SharedMoment | null | "failed" | undefined>(undefined);
@@ -51,7 +53,9 @@ export function MomentLinkScreen() {
       ) : found === null ? (
         <EmptyState layout="page" heading={1} title="This link has ended" body="The moment it showed isn’t shared any more." action={{ label: `Play ${APP_NAME}`, onClick: home }} />
       ) : (
-        <SharedMomentPage shared={found} onPlay={() => (found.challenge ? void router.navigate({ to: "/c/$code", params: { code: found.challenge } }) : home())} />
+        <Suspense fallback={<SkeletonPage label="Loading the moment" rows={5} />}>
+          <SharedMomentPage shared={found} onPlay={() => (found.challenge ? void router.navigate({ to: "/c/$code", params: { code: found.challenge } }) : home())} />
+        </Suspense>
       )}
     </PhoneShell>
   );
