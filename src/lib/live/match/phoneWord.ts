@@ -36,6 +36,14 @@ export function liveWord(now: number = Date.now()): string[] | null {
   return heard && now - heard.at < HOLD_MS ? heard.games : [];
 }
 
+let dueIn: string | null = null;
+/** The room this phone is in, and whether it is one still to be dealt: only there is the word said. */
+export function liveWordFor(roomId: string, due: boolean): void {
+  dueIn = due ? roomId : null;
+}
+/** What to say with this room's heartbeat, or null. */
+export const liveWordIn = (roomId: string): string[] | null => (dueIn === roomId ? liveWord() : null);
+
 /** Once the first answer is in: true when there is something to say, so a room that starts at once isn't dealt without it. */
 export async function liveWordReady(): Promise<boolean> {
   if (!liveWord()) return false;

@@ -3,7 +3,7 @@ import { inputTypeField } from "@/lib/inputType";
 import { APP_BUILD_ID } from "@/lib/appVersion";
 import { trackSubmission } from "@/lib/appUpdate";
 import { POLICIES, fetchFor, supabaseRead } from "@/lib/net/request";
-import { liveWord } from "@/lib/live/match/phoneWord";
+import { liveWordIn } from "@/lib/live/match/phoneWord";
 import { showKnowsTv, showWantedFor } from "@/lib/live/show/phoneShow";
 import { setRoomSoundsOnTv } from "@/lib/tv/tvSoundGate";
 import {
@@ -310,9 +310,9 @@ export async function readyUp(roomId: string, roundNumber: number): Promise<void
  * This device's heartbeat. The reply carries the room's last-seen times by user id (presence.server.ts, Speed fix 3),
  * or none for a device that isn't one of the room's players.
  */
-export async function heartbeat(roomId: string, playing = true): Promise<Record<string, string> | null> {
+export async function heartbeat(roomId: string): Promise<Record<string, string> | null> {
   // Before a game: the live games this phone can play, so the room's rounds can be dealt live (null while they are off).
-  const live = playing ? null : liveWord();
+  const live = liveWordIn(roomId);
   const reply = (await heartbeatFn({ data: { roomId, ...(live ? { live } : {}) }, fetch: fetchFor(POLICIES.heartbeat) })) as { seen?: Record<string, string>; tv?: boolean; show?: true };
   // The TV as the show (5 Dec 2026): while the room's TV plays the room's sounds, this phone keeps only its game's own.
   // The show channel says so itself, and sooner, while this phone has a line to it (live/show/phoneShow.ts).

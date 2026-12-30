@@ -32,7 +32,7 @@ import { RallyLiveCamera } from "../src/lib/live/games/rally/view";
 import { LIVE_STAGES } from "../src/lib/live/match/gate";
 import type { MatchLineState } from "../src/lib/live/match/line";
 import { openBrowserMatch } from "../src/lib/live/match/matchLine.browser";
-import { liveGamesHere, liveWord, liveWordReady } from "../src/lib/live/match/phoneWord";
+import { liveGamesHere, liveWord, liveWordFor, liveWordIn, liveWordReady } from "../src/lib/live/match/phoneWord";
 import { LIVE_SCREENS } from "../src/lib/live/match/screens";
 import { takeLiveSeat, type LiveSeat } from "../src/lib/live/match/seat.browser";
 import { checker, same } from "./live-field-prove";
@@ -53,6 +53,17 @@ check(same(Object.keys(LIVE_SCREENS), LIVE_STAGES), `the screens and the list of
 
 /* 2. The phone's word. */
 {
+  // Said in a room still to be dealt, and there alone (live games on, by the check's own stand-in; nobody answers yet).
+  setCheckOverride("__DUELZ_LIVE_DEAL__", ON);
+  const fetched = globalThis.fetch;
+  globalThis.fetch = (async () => { throw new Error("no answer"); }) as unknown as typeof fetch;
+  liveWordFor("room", true);
+  const lobby = [liveWordIn("room"), liveWordIn("another")];
+  liveWordFor("room", false);
+  check(same(lobby, [[], null]) && liveWordIn("room") === null, "a phone says its word in a room still to be dealt, and nowhere else");
+  await liveWordReady();
+  globalThis.fetch = fetched;
+  setCheckOverride("__DUELZ_LIVE_DEAL__", undefined);
   const server = (field: object | null, crowd: object | null) =>
     (async (url: string) => {
       const body = String(url).includes("/field/") ? field : crowd;

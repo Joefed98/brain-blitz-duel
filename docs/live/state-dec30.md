@@ -43,10 +43,14 @@ All 209 branches on GitHub were searched for live files that `main` lacks. Every
   results. It now stays closed, before and after go-live.
 - **A fault found while proving it:** when a phone closed its connection to a match, the server never answered, so the phone's side hung half
   closed. Fixed for both kinds of match.
-- **One switch:** `scripts/live-server.sh` with `off`, `on`, `drain` and `look`.
+- **One switch:** `scripts/live-server.sh` with `off`, `on`, `drain` and `look`, always told which copy first (`test` or `joulz.uk`), and for joulz.uk
+  `secret`, `route` and `unroute`.
 - **A rehearsal** (`scripts/live-rehearse.ts`): scripted players on the real server, in made-up rooms.
 - **The two-phone test:** `test.joulz.uk/test-live`, on the test copy's own live server (`docs/test-address.md`).
-- **One new check,** `live-rehearse-check`, for all of it together.
+- **The deal, the phones' word and the seat** (below), off.
+- **Four new checks:** `live-rehearse-check` for all of it together, `live-deal-check` from the lobby to the stored result, `live-show-room-check` for
+  the show channel with the app's own answers, and `live-server-check` for the switch.
+- **It has the test address's branch in it** (`claude/test-address-dec30`), so this branch can go straight onto test.joulz.uk.
 
 ## What works in a local run
 
