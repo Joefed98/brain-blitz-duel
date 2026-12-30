@@ -219,7 +219,9 @@ export const SHARDS: Record<string, string[]> = {
   // strip-fit-check (1 Dec 2026, stage 3 PR 2): every arcade world with the race strip fed and unfed, normal, Overcharge and
   // final round, at 375×667 and 390×844 (~5.5 min whole here, so in quarters).
   play27: ["strip-fit-check.ts@1/4", "strip-fit-check.ts@2/4", "strip-fit-check.ts@3/4", "strip-fit-check.ts@4/4"],
-  play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx"],
+  play28: ["battery-check.ts", "practice-switch-check.ts", "phone-gap-check.ts", "small-text-check.ts", "puzzle-frame-check.ts", "live-art-motion-check.tsx",
+    // Live Rally on its own dev server (30 Dec 2026, about 105 s whole), in halves.
+    "live-rally-screen-check.ts@1/2", "live-rally-screen-check.ts@2/2"],
   // The longest single check (244 answer reveals, ~20 min on 2 cores), on its own dev server: on the bundled page Sprint's
   // answer board settles smaller every time, on a dev server only some of the time, so it is not one that shares.
   // cast-check in tenths (27 Dec 2026): six characters in every game that draws the Captain, about 10 min whole, past run-checks' 300 s.

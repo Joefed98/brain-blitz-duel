@@ -731,8 +731,8 @@ a whole room. A game's screen gives it a `FieldPhone` or a `CrowdPhone` and draw
 **The gate** (`match/gate.ts`). `mayDealLive` is asked before a round is dealt live, because a stamped round can't be played any other way.
 It says no unless all of these hold: the app's switches and the game's are on, this build has a player's screen for the game, the live server
 answers that it is on and has that game at that version, the number of players fits, and every player's phone says it can play it.
-**`LIVE_STAGES`, the list of games with a screen, is empty.** Nothing can be dealt until a game's own change adds its screen, its replay, its TV
-view and its line there. The deal that asks it is section 18.
+**`LIVE_STAGES`, the list of games with a screen, holds Rally only while `LIVE_RALLY_ENABLED` is on**, and it is off on `main`. No other game can be
+dealt until its own change adds its screen, its result and its replay there. The deal that asks it is section 18; Rally's screens are section 19.
 
 **The rules stay put.** A live game names the solo rules it is made of (`CURL_SHEET_REV`, `CUE_BALL_POOL_REV`, Blockzone's own numbers), and
 `scripts/fixtures/live-golden.json` holds a fixed match of every game at every level. A change to a solo game that would change a live one fails
@@ -767,11 +767,65 @@ says how a match ended, and the app asks again before it stores it.
 6. **The room waits** for the app's decision (`attempt/round.ts`), and its phones ask for the next step only when there may be one (`liveRoundDue`).
 7. **No challenge** is made from a round played live, or from a room with one.
 
-**A game becomes dealt when** its change adds it to both `LIVE_STAGES` and `LIVE_SCREENS` (`match/screens.ts`), with its replay, its reveal and its TV view.
-While `LIVE_STAGES` is empty nothing in the list above runs, whatever the switches say, on the test copy too.
+**A game becomes dealt when** its change adds it to both `LIVE_STAGES` and `LIVE_SCREENS` (`match/screens.ts`), with its result and its replay, behind a
+switch of its own. While `LIVE_STAGES` is empty nothing in the list above runs, whatever the other switches say.
 
 `LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. A Hundred Metres is never drawn in an ordinary room, so that
 one waits for party rooms.
 
 **The show channel** (section 13) needs no more code: the TV and the phones use it as soon as `SHOW_CHANNEL_ENABLED` and the server's `LIVE_SHOW` are on, and
 the TV asks every 2 seconds as before when it isn't there. `scripts/live-show-room-check.ts` proves the whole of it with the app's real answers.
+
+## 19. Rally live's screens
+
+30 December 2026, from the mockups Joe passed as a first test (`docs/design/mockups-dec-2026/live-match`, second pass). `LIVE_RALLY_ENABLED`
+(`src/config/liveRallyConfig.ts`) is off on `main` and on at the test address. Friendly rooms of two only.
+
+| Part | File, in `src/lib/live/games/rally/` |
+|---|---|
+| The match: court, input, every state | `RallyLive.tsx`, `Header.tsx`, `rally-live.css` |
+| What it says, and when | `hud.ts` |
+| The court as drawn, and the hits, points and sounds | `court.renderer.ts`, `action.ts` (sounds: `rallyLiveSounds` in `src/lib/fx/gameSounds.ts`) |
+| Where everything is drawn at a moment | `view.ts` |
+| The result and the replay, from the stored record | `after.tsx`, `match.ts`, `Story.tsx` |
+| The intro's words and picture | `../../match/words.ts`, `Still.tsx` |
+
+**The round.** Match found and the intro are the room's own, with the live game's words. Both Ready (or the intro's time) opens the match. The one
+3-2-1 is on the court, on the server's clock, once both phones are there. "Round over" is the room's own. The result takes the reveal's place and
+length. The replay lies over whatever the room shows next, until it is closed or the next round starts.
+
+**How far behind the rival is.** Their paddle is drawn at the last moment the server has settled: 150 ms, plus the sending and half of each round trip.
+Measured with scripted players: 0.21 s at a 20 ms round trip, 0.22 at 40, 0.24 at 80, 0.28 at 150; up to 0.40 for a moment on a line that stalls.
+
+What hides it: the player's own end is drawn at this very moment, so a return flashes and sounds on the frame it is made; the ball slides between the
+two moments as it crosses, and never moves more than 1.9 of its own steps in a frame; the rival's paddle is eased and has a top drawn speed; and
+a return or point is sounded once, even if the server then puts it a tick later.
+
+**Nobody's score is made on a phone.** The result reads the stored match; the score is `liveScores`, 40 a point and the winner the higher.
+A match nobody can score (they never came, both gone, or kept to be looked at) says so, and stores nothing.
+
+**Against the mockups.** `rally-live/compare-390-*.webp` has each mockup beside the built screen, `rally-live/built-375.webp` the sizes that weren't
+drawn. What differs:
+
+| Where | Mockup | Built, and why |
+|---|---|---|
+| The court's foot | On the bottom edge | 16 px above it, where the app ends every arcade court. It is exactly where an ordinary Rally's is |
+| Waiting | The rival's half only | "You're in" on the player's half too. After a few seconds: the seconds the rival has, and "If they don't make it, nobody scores this round." |
+| The 3-2-1 | After Match found | Once, on the live court, on the server's count. The room's own intro has none for a live round, or there would be two |
+| The menu | Three dots across | Three dots down, the app's own |
+| Try again | Shaded gold | The app's flat gold button |
+| Match point for the rival | Not drawn | "Match point" with their name |
+| 4-4 | Not drawn | "Next point wins", as in extra time |
+| The header at 375 | Not drawn | The rival's score, lights and menu sit a little closer together |
+| Result: the label | "Rated, game 1 of 3", "Points this game" | "Round 1 of 3", "Points this round" |
+| Result: the line under the name | "Four points in a row in eight seconds." | Said only of a match where it happened; otherwise "First to five." and the like |
+| Result: Continue | A gold button | "Round results in 9 s": a room moves on together |
+| Result: a rival who never came | Not drawn | "Marlowe didn't connect. Nobody scores this round." |
+| Replay | A share button | None: there is nothing yet that a shared live match could open |
+| The intro | Not drawn | Rally's own screen with the live rules, a still of the live court and no level mark |
+| A computer | Not drawn | One phone-wide column |
+
+**Not built:** the TV's view of the match. A TV in the room shows what it shows today for a round being played.
+
+Checks: `live-rally-feel-check` (what is seen and heard, on simulated lines), `live-rally-screen-check` (the room's own screens in Chromium, at both
+sizes), `live-rally-room-check` (a whole room, from the lobby to the final results, on a local database and the live Worker). None is a phone.

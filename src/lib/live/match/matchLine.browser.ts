@@ -33,6 +33,7 @@ export function openBrowserMatch(kind: "field" | "crowd", deps: Omit<MatchLineDe
     send: line.send,
     hide: line.hide,
     show: line.show,
+    retry: line.retry,
     again: line.again,
     stop() {
       document.removeEventListener("visibilitychange", seen);

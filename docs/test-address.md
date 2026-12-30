@@ -17,10 +17,9 @@ The free database holds 500 MB, and may go to sleep after a quiet week (the depl
 **Different from joulz.uk on purpose:** Ranked is open to everybody, guests too, and the live server's switches are on. Everything else is as the
 branch has it. Notifications don't arrive.
 
-**Live games:** none has its finished screens yet, so a normal room or Ranked match on the test address still deals ordinary rounds. What
-you can play live today is the plain two-player pages at **test.joulz.uk/test-live**, on the real live server: Rally, Puck Rush, Blockzone
-versus, Cue Ball and Curl Champ. They need a branch with `claude/live-consolidation-dec30` in it. When a branch brings a game's real screens, they
-work here with nothing more to switch on.
+**Live games:** a friendly room of two plays **Rally live** here, on the real live server, when both phones and the server can; otherwise it's an
+ordinary Rally. No other live game has its finished screens yet, and Ranked deals none. The plain two-player pages at **test.joulz.uk/test-live** have
+Rally, Puck Rush, Blockzone versus, Cue Ball and Curl Champ. All of it needs a branch with `claude/live-consolidation-dec30` in it.
 
 ## Set it up, once (about 20 minutes)
 

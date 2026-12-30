@@ -1,7 +1,7 @@
 # The live server: where it stands, 30 December 2026
 
 **All the live code is on `main`.** `main` with this pull request is the whole live server. It has never been put on Cloudflare, every switch is
-off on `main`, and **no player can play a live game yet, because no game has its screens**.
+off on `main`, and **no player can play a live game yet**. Rally has its screens (`server-plan.md` section 19), on only at the test address.
 
 To switch it on: `go-live.md`. What Joe has to decide: `decisions-dec30.md`. How it works: `server-plan.md`.
 
@@ -15,7 +15,7 @@ To switch it on: `go-live.md`. What Joe has to decide: `decisions-dec30.md`. How
 | The show channel: pushes the room to its TV | `src/lib/live/show/` | `SHOW_CHANNEL_ENABLED` |
 | Party rooms' settings | `src/config/partyRoomsConfig.ts` | `PARTY_ROOMS_ON` |
 | The app's end: tickets, storing a finished match, one decision a round | `src/lib/live/attempt/`, `field/settle.server.ts`, `crowd/settle.server.ts`, four migrations | Its addresses aren't there while the two switches above are off |
-| The gate asked before a round is dealt live | `src/lib/live/match/gate.ts` | Its list of games with a screen is empty, so the deal deals nothing |
+| The gate asked before a round is dealt live | `src/lib/live/match/gate.ts` | Its list of games with a screen is Rally alone, and only while `LIVE_RALLY_ENABLED` is on |
 | Wave 0's judge of ordinary Blockzone rounds | `src/lib/live/match/`, `workers/live/src/object.ts` | Its door (`/live/ws`) is closed |
 
 **Already live, and separate:** the race strip, ghosts, Follow, reactions and the event ticker. They use Supabase, not this server. The TV works today by
@@ -75,14 +75,13 @@ Other checks prove the rest: stopping and restarting the server mid-match and `d
 - How it feels at a real distance: a rival is drawn up to 150 ms late.
 - Sixteen real phones and a real, cheap TV.
 - The bill.
-- That real rooms agree with today's scoring. The trial uses made-up rooms: the app has no live rounds to compare until a game has its screens.
+- That real rooms agree with today's scoring. The trial uses made-up rooms; live Rally in real rooms is tried on the test copy.
 
-`go-live.md` covers all but the sixteen phones, the cheap TV and the real rooms. Those wait for a game with screens.
+`go-live.md` covers all but the sixteen phones, the cheap TV and the real rooms. Real rooms can now be tried there with Rally.
 
 ## What is missing
 
-1. **Players' screens** for any live game: waiting, playing, a rival who has gone, the result. Then the replay and the TV's view of the match. Rally's
-   wait for Joe's yes to the mockups.
+1. **Players' screens** for every live game but Rally, and the TV's view of a match for all of them, Rally too.
 2. **Party rooms:** the host's screen, and the party games themselves.
 3. **A limit for slow lines.** It has to be measured first.
 4. **Secret dice,** for Bluff.

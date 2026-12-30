@@ -70,6 +70,8 @@ export interface MatchLine {
   send(msg: FieldClientMessage | null): void;
   hide(): void;
   show(): void;
+  /** The player asks to be let back in: the next try is made now. */
+  retry(): void;
   /** The player wants the seat on this screen. */
   again(): void;
   stop(): void;
@@ -218,6 +220,12 @@ export function openMatchLine({ phone, ticket, open, clock, onState }: MatchLine
       if (state === "elsewhere") return;
       fails = 0;
       if (state !== "pending") say(wasIn ? "lost" : "connecting");
+      void connect();
+    },
+    retry() {
+      if (final() || hidden || retryTimer === null) return;
+      clock.clearTimeout(retryTimer);
+      retryTimer = null;
       void connect();
     },
     again() {

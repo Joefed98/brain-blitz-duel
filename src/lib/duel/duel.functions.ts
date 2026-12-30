@@ -1238,14 +1238,16 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     }
 
     if (room.phase === "intro") {
-      if (elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(players, room.format_state), round, Date.now())) {
+      const allReady = elapsed < INTRO_WAIT_MS && allIntroReady(stillInPlayers(players, room.format_state), round, Date.now());
+      // A round played live has its 3-2-1 on its own court, once both players are there: their Ready opens it at once.
+      if (allReady && !isLiveRound(puzzle)) {
         await startIntroCountdown(client, room, round);
         return { ok: true };
       }
       // With the pace the round is moved on during the 3-2-1, and starts as it ends: every phone has it by
-      // GO, where it used to ask only then and hold "1" until the answer was back.
-      const early = pacedRoom(room) && elapsed < INTRO_MS;
-      if (elapsed >= INTRO_MS - (early ? PACE_GO_EARLY_MS : 0)) {
+      // GO, where it used to ask only then and hold "1" until the answer was back. A live round has no 3-2-1 here.
+      const early = pacedRoom(room) && !isLiveRound(puzzle) && elapsed < INTRO_MS;
+      if (elapsed >= INTRO_MS - (early ? PACE_GO_EARLY_MS : 0) || allReady) {
         const at = await setPhase(client, room.id, round, "intro", "puzzle", early ? new Date(phaseStart + INTRO_MS).toISOString() : undefined);
         if (at)
           await recordRoomEvent(client, {
@@ -1522,7 +1524,8 @@ export const readyUpFn = createServerFn({ method: "POST" })
     orThrow(await markIntroReady(client, player.id, round), "intro ready");
 
     const players = await getPlayersSeen(client, room.id);
-    if (allIntroReady(stillInPlayers(players, room.format_state), round, Date.now())) await startIntroCountdown(client, room, round);
+    // A live round has its count on its own court: the phones' next tick opens it (advancePhaseFn).
+    if (!isLiveRound(room.puzzles_public[round - 1]) && allIntroReady(stillInPlayers(players, room.format_state), round, Date.now())) await startIntroCountdown(client, room, round);
     return { ok: true as const };
   });
 

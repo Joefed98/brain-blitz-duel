@@ -111,6 +111,8 @@ interface PhoneShellProps {
    * computer's arena, so its pale header with "No clock, no score" is always on screen.
    */
   noClock?: boolean;
+  /** The live round on every layout in the phone's one column (a round played live, whose court is as wide as its header). */
+  oneColumn?: boolean;
   /**
    * One of the app shell's tab screens (Play, Practice's list, Tournaments, Profile; and the Shop with its switch on): the
    * bottom tab bar is drawn and the page leaves room for it. Never set on a room or game screen.
@@ -633,7 +635,7 @@ function useGeometryHold(ref: { current: HTMLElement | null }, active: boolean) 
 }
 
 /** Mobile-first column, centred on larger screens, with a little depth behind. */
-export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
+export function PhoneShell({ children, reveal = false, bare = false, constrained = false, gameScreen = false, gameType, gameHeader, topAction, title, headerAction, play = false, still = false, noClock = false, oneColumn = false, tabs, skin, slate = false, backdrop, results = false, aside, railTab }: PhoneShellProps) {
   useRootSelectionLock(gameScreen && !still);
   // Page transitions (15 Nov 2026, the effects pass): a tab page, or a page pushed from one, fades in (opacity only, so
   // nothing moves); with the celebrations on and full effects only (useMomentEnter).
@@ -654,7 +656,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
   useNavScroll(tabPage);
   // The arena (phase 2 step 4 pass 2): a live round on a computer or a sideways tablet; the header's timer, score and
   // menu move to one side panel (the room panel's top in a room), and the world fills the height.
-  const arena = useArenaLayout(layout, Boolean(gameScreen && play && !noClock));
+  const arena = useArenaLayout(layout, Boolean(gameScreen && play && !noClock && !oneColumn));
   // Full screen and hidden panels (P4, desktop size PR 1): the corner tools on the arena's live round; hidden panels
   // give the world the whole screen (lib/gameFrame/screenMode.ts).
   const panelsHiddenChoice = useArenaPanelsHidden();
