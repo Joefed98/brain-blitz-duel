@@ -281,7 +281,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Clean pair of heels | Clear all ten hurdles. | Classic | Full set | finish, `cleared` ≥ 10 |  | `sprint.clean-pair-of-heels` |
 | On your toes | Cross the line without a stumble. | Classic | Clean | finish, `stumbles` = 0 |  | `sprint.on-your-toes` |
-| Photo finish | Cross the line within 11 s. | Classic | Speed | finish, `raceMs` ≤ 11000 | ● | `sprint.photo-finish` |
+| Photo finish | Cross the line within 10.4 s. | Classic | Speed | finish, `raceMs` ≤ 10400 | ● | `sprint.photo-finish` |
 
 #### Snap (`snap`)
 

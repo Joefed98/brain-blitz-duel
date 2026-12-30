@@ -91,9 +91,9 @@ The 38 ms step cue has a 60 ms minimum gap. It can sound on every legal stride. 
 * **Pass** `audit/perfect/demo.ts sprint` on the disposable production build. All six captions played. The initial caption-only run passed. An added finish probe **failed** first on the wrong SVG, then found all ten hurdles with no dip feedback. The intro skipped the usual end state. I made the dip show on crossing too. The final playback read 100 metres, 10 of 10 and −0.50 s.
 * **Pass** `tsc --noEmit` on the completed change. A prior run **failed** on two exact optional types. The Game state key and the take-off list can both be absent. I made their types match the data.
 
-## Awaiting Joe, unchanged
+## Follow-up approved on 30 December
 
-**Hundred Metres** · The 100-coin Photo finish challenge still uses 11 seconds. Normal now grants full speed at 10.4 seconds. The catalogue, challenge checker and catalogue documentation would need to move together. All three lines are unchanged.
+**Hundred Metres** · The 100-coin Photo finish challenge now uses the same 10.4 seconds as the Normal full-speed grade. These are the three approved edits.
 
 `scripts/practice-challenge-numbers.ts:346`
 
@@ -116,11 +116,26 @@ The 38 ms step cue has a 60 ms minimum gap. It can sound on every legal stride. 
 +| Photo finish | Cross the line within 10.4 s. | Classic | Speed | finish, `raceMs` ≤ 10400 | ● | `sprint.photo-finish` |
 ```
 
-**Hundred Metres** · `scripts/live-crowd-settle-check.ts:211` needs a closer race to exercise the unchanged place adjustment. In an independent simulation the following setup puts a 195-point winner ahead of a 197-point runner-up. This changes one runner’s beat by 1 ms. The assertion stays intact.
+**Hundred Metres** · `scripts/live-crowd-settle-check.ts:211` now has a closer race to exercise the unchanged place adjustment. In an independent simulation the following setup puts a 195-point winner ahead of a 197-point runner-up. This changes one runner’s beat by 1 ms. The assertion stays intact.
 
 ```diff
 -  const tripped = await winners([slow(1, 186), new SprintBot(2, { gap: 145, wobble: 4, aim: 60, trip: true }), slow(3, 191), slow(4, 196)]);
 +  const tripped = await winners([slow(1, 185), new SprintBot(2, { gap: 145, wobble: 4, aim: 60, trip: true }), slow(3, 191), slow(4, 196)]);
+```
+
+**Pass** · `repeat-check live-crowd-settle-check` on all ten runs with the approved 185 ms runner. **Pass** · Photo finish through `evaluateChallenge` on the server verdicts for Normal seed 41030, a 170 ms beat and a centred dip. Finishes at 10,237 and 10,396 ms qualify. A finish at 10,996 ms misses. A direct boundary probe on standard finish records accepts 10,399 and 10,400 ms and rejects 10,401 ms. Unfinished records at all three times miss. The first manual probe omitted the standard finish part and, correctly, did not qualify.
+
+### Decimal wording check awaiting Joe
+
+`practice-goals-check` **fails** three assertions about Photo finish in each of 10 runs, with 9,293 passing. The number reader assumes whole numbers. It finds 10 and 4 in “10.4 s” and reports 10.4 missing. The live threshold and the three approved edits agree. The extra edit below is proposed only. It keeps the existing count, value and text assertions and reads the decimal as one number.
+
+`scripts/practice-challenge-numbers.ts:98,101`
+
+```diff
+-/** Every number a goal's text states (digits and number words; "1.4" style decimals are not used). */
++/** Every number a goal's text states, including decimals and number words. */
+-  for (const m of text.matchAll(/\d+(?:,\d{3})*/g)) out.push(Number(m[0].replace(/,/g, "")));
++  for (const m of text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)) out.push(Number(m[0].replace(/,/g, "")));
 ```
 
 ## Authorised stamp and count lines
