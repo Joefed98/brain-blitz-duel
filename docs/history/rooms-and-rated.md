@@ -810,6 +810,30 @@
   screens is judged by when the phone last heard from the server. Checks: rated-sign-of-life-check, rated-screens-check,
   rooms-tv-fixes-check. `docs/audit-dec26/rated-departures-options.md`.
 
+## The room's flow: `pace:1`, GO on the beat, rounds past 7 (30 Dec 2026)
+
+- **The pace between rounds, `pace:1`** (Joe; no deal, grading or scoring change). A token in `selected_categories` before the
+  `moments:` one (`stampRoom`, `src/lib/duel/momentTimings.ts`), written as an ordinary room starts and when it is played
+  again. A room without it, and every rated or tournament match, keeps every length it had. Server, phones and TV all add the one
+  `paceShiftMs` to the lengths they already count to. With it: every round's title 5 s (its number falls in and lands,
+  `titleLongScene`); after the last answer a settle (5.4 s for a puzzle, 2.6 s for an arcade game: the last finish and its box,
+  which used to eat into the last player's reveal and left them lanes for under a second), "Round over", the answer 8 s, the
+  room's view 6 s (none in the final round), the round's leaderboard 5 s, the overall one 8 s (plus a lead change), Continue on both.
+- **GO on the beat.** Only the lead phone asked for GO, and only once the count was over; the rest gave it 1.2 to 2.1 s first. So
+  "1" stood for the round trip at best, and for seconds with "Connecting" when the lead was asleep or slow. Now every phone
+  asks, 0.15 to 0.45 s apart (`goStepInMs`, every room), and a paced room is moved on up to 2.5 s before the count ends
+  (`PACE_GO_EARLY_MS`) with the round's start stored as the count's end; phones and TV count until then (`countingToMs`).
+- **The Daily and challenges** asked for the round after the count too: now 1.2 s before its end, and its clock starts at the phone's
+  GO (`asyncStartsAt`: never before the ask, never more than 1.2 s after it).
+- **"Reconnecting".** Phones sent a new step every 1.5 s, a heartbeat every 4 s and repeated reads whatever had become of the last, so
+  a slow server was given ever more to do. One of each is out at a time now (a second step after 4 s, 1.2 s at GO); a
+  heartbeat's answer is waited for 8 s, was 5.
+- **Ready and Continue from round 8** did nothing: both held the round to the old seven-round limit (rooms allow 12).
+- **A room of two** with the pace meets head to head in the reveal (`HeadToHead`), not on the snake.
+- **A stopped timer.** Rooms of three or more warmed their player cards in idle callbacks and cancelled them with `clearTimeout`, which
+  stopped whichever of the page's own timers had that number.
+- Checks: room-pace-check, room-long-check, games-category-jump-check.
+
 ## Practice only games, and Rummy Rush out of Ranked (26 Dec 2026)
 
 - Every deal reads its games from `dealtTypesInCategory` / `pickTypes`: no retired game, no practice only game, and in Ranked

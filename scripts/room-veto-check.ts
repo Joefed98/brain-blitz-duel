@@ -27,6 +27,7 @@
  * Needs the PostgreSQL 16 binaries (fails on CI without them, a NOTE locally). No browser.
  */
 
+import { PACE_TITLE_MS } from "../src/lib/duel/momentTimings";
 import { setCheckOverride } from "../src/lib/checkOverride";
 import {
   ANON_KEY,
@@ -215,7 +216,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     check(phaseOf(roomId) === "in_progress:1:starting", `reveal: then Prepare to Duel (${phaseOf(roomId)})`);
     elapse(roomId, DUEL_START_MS);
     await call(duel.advancePhaseFn, { roomId }, tok.bo);
-    elapse(roomId, ROUND_TITLE_MS);
+    elapse(roomId, PACE_TITLE_MS);
     await call(duel.advancePhaseFn, { roomId }, tok.bo);
     check(phaseOf(roomId) === "in_progress:1:intro", `rounds: round 1's intro (${phaseOf(roomId)})`);
     check(
@@ -505,7 +506,7 @@ async function run(db: LocalDb, rest: RestServer): Promise<void> {
     check(phaseOf(d) === "in_progress:1:starting", `draft: then Prepare to Duel (${phaseOf(d)})`);
     elapse(d, DUEL_START_MS);
     await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
-    elapse(d, ROUND_TITLE_MS);
+    elapse(d, PACE_TITLE_MS);
     await call(duel.advancePhaseFn, { roomId: d }, tok.ali);
     check(phaseOf(d) === "in_progress:1:intro" && released(d) === 1, `draft: round 1's intro releases the first pick (${phaseOf(d)})`);
     check(q(`SELECT puzzle ->> 'type' FROM public.duel_round_puzzles WHERE duel_id = '${d}' AND round_number = 1`) === open2[2], "draft: round 1 is the first player's pick");

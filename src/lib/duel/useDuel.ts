@@ -414,7 +414,13 @@ export function useDuel(roomCode: string): DuelState {
     if (!me || hidden) return;
     const duelId = me.duel_id;
     // Its reply carries the room's last-seen times (Speed fix 3), which is how this phone sees the others.
-    const beat = () => void heartbeat(duelId).then(noteRoomSeen, () => {});
+    // One at a time: a slow server isn't sent the next before it has answered this one.
+    let out = false;
+    const beat = () => {
+      if (out) return;
+      out = true;
+      void heartbeat(duelId).then(noteRoomSeen, () => {}).finally(() => (out = false));
+    };
     askingSinceRef.current = serverNow();
     beat();
     // The first word on live games goes as soon as there is one, not with the next beat (nothing while they are off).

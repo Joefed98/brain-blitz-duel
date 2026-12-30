@@ -225,7 +225,7 @@ export function CheckoutWedgesStage({ puzzle, locked, onSubmit, onDraftAnswer, s
         {aim && !over ? <p className="ncl-aim" style={{ top: 9 + strip + (narrow ? 8 : 24) }}>{aim.text}</p> : null}
         <LookBoard
           wedges={stage.wedges}
-          closed={won && again < total ? run.before[again]! : closed}
+          closed={(won && again < total ? run.before[again] : null) ?? closed}
           darts={clock ? NONE : darts.map((d, i) => dartSpot(d, false, i))}
           size={rim}
           style={place}

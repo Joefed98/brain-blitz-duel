@@ -23,14 +23,14 @@ import { captainNow, dropCaptain, fetchCaptain, unpackCaptain } from "./captainS
 import { finalCues, foundCues, handCues, leadCues, prepareCues, sealCues, startCues, titleCues, useStageCues } from "./cues";
 import { CATEGORY_LIGHT, HUE } from "./engine";
 import type { MomentSeat } from "./pieces";
-import { finalScene, type FinalData } from "./scenes/final";
+import { finalLongScene, finalScene, type FinalData } from "./scenes/final";
 import { foundScene } from "./scenes/found";
 import { HAND_SWAP_MS, HAND_SWAP_SHORT_MS, handScene } from "./scenes/hand";
 import { leadScene } from "./scenes/lead";
 import { prepareGroup, preparePair, preparePictures } from "./scenes/prepare";
 import { sealScene } from "./scenes/seal";
 import { START_AGAIN_HOLD_MS, START_HOLD_MS, startScene, type StartRow } from "./scenes/start";
-import { titleScene } from "./scenes/title";
+import { titleLongScene, titleScene } from "./scenes/title";
 import { leadWords, marginWords, type FinalWords } from "./words";
 
 /** Redraws the caller at each of `times` (server clock), so a screen changes on the moment's own beat, not on the page's next tick. */
@@ -145,15 +145,16 @@ export function PrepareMoment({ startedAt, again, top, best = false, rounds, sea
 
 /* ------------------------------------------------------------------ the round titles */
 
-export function TitleMoment({ startedAt, round, rounds, type, short, note }: { startedAt: number; round: number; rounds: number; type: PuzzleType; short: boolean; note: string | null }) {
+/** `long`: the 5 s title of a room with the pace between rounds, whose number lands (momentTimings.ts). */
+export function TitleMoment({ startedAt, round, rounds, type, short, long = false, note }: { startedAt: number; round: number; rounds: number; type: PuzzleType; short: boolean; long?: boolean; note: string | null }) {
   useRoundReady(type, "music_round_title");
-  const cues = useMemo(() => titleCues(round, short), [round, short]);
+  const cues = useMemo(() => titleCues(round, short, long), [round, short, long]);
   useStageCues(cues, startedAt);
   const data = useMemo(() => ({ round, rounds, ...categoryOf(type), note }), [round, rounds, type, note]);
-  return <MomentStage scene={titleScene} data={data} startedAt={startedAt} short={short} label={`Round ${round} of ${rounds}, ${data.category}`} />;
+  return <MomentStage scene={long ? titleLongScene : titleScene} data={data} startedAt={startedAt} short={short} label={`Round ${round} of ${rounds}, ${data.category}`} />;
 }
 
-export function FinalMoment({ startedAt, rounds, type, words, seats }: { startedAt: number; rounds: number; type: PuzzleType; words: FinalWords | null; seats: readonly MomentSeat[] }) {
+export function FinalMoment({ startedAt, rounds, type, words, seats, long = false }: { startedAt: number; long?: boolean; rounds: number; type: PuzzleType; words: FinalWords | null; seats: readonly MomentSeat[] }) {
   useRoundReady(type, "music_round_title");
   useStageCues(finalCues, startedAt);
   // Decided once, as it begins: he is ready, or this phone plays it without him.
@@ -166,7 +167,7 @@ export function FinalMoment({ startedAt, rounds, type, words, seats }: { started
     () => ({ rounds, ...categoryOf(type), seats: pair[0] && pair[1] ? [pair[0], pair[1]] : null, line: said?.line ?? "", under: said?.under ?? null, captain }),
     [rounds, type, pair, said, captain],
   );
-  return <MomentStage scene={finalScene} data={data} startedAt={startedAt} label={`Final round, ${data.category}. ${data.line}`} />;
+  return <MomentStage scene={long ? finalLongScene : finalScene} data={data} startedAt={startedAt} label={`Final round, ${data.category}. ${data.line}`} />;
 }
 
 /**
@@ -190,16 +191,18 @@ export function useCardPictures(all: readonly MomentSeat[], on: boolean, short: 
   const seats = useSteady(all);
   useEffect(() => {
     if (!on || seats.length < 3) return;
-    let live = true, timer = 0;
+    let live = true;
     const env = { W: Math.min(window.innerWidth, STAGE_MAX_W), H: window.innerHeight, top: 0 };
     const jobs = preparePictures(env, seats, short);
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 60));
     const next = () => {
       const job = live ? jobs.shift() : undefined;
-      if (job) void job().then(() => (timer = idle(next, { timeout: 500 })));
+      if (job) void job().then(() => void idle(next, { timeout: 500 }));
     };
     // Seats settle first: a lobby filling up is not painted again for every arrival's half-read card.
-    timer = window.setTimeout(next, 400);
+    // Only this first wait is a timer: an idle callback's number, given to clearTimeout, stops whichever of the page's own
+    // timers has that number (30 Dec 2026: in any room of three or more). A late one finds `live` false.
+    const timer = window.setTimeout(next, 400);
     return () => {
       live = false;
       window.clearTimeout(timer);
@@ -238,7 +241,7 @@ export function useHand({ key, inReveal, playing, holding, phaseStart, phaseEnds
   if (playing) played.current = key;
   if (inReveal && holding) boxed.current = key;
   if (ms > 0 && inReveal && !holding && phaseStart !== null && plan.current?.key !== key)
-    plan.current = { key, plan: played.current === key ? handPlan(boxed.current === key ? serverNow() : phaseStart, phaseEnds, ms === HAND_SHORT_MS) : null };
+    plan.current = { key, plan: played.current === key ? handPlan(boxed.current === key ? Math.max(serverNow(), phaseStart) : phaseStart, phaseEnds, ms === HAND_SHORT_MS) : null };
   const mine = inReveal && !holding && plan.current?.key === key ? plan.current.plan : null;
   useWakeAt([mine?.swapAt ?? 0, mine?.endsAt ?? 0]);
   return mine;

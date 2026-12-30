@@ -403,10 +403,10 @@ export function presetOf(picks: readonly RoomPick[]): PresetId | null {
 
 /**
  * Seconds a round takes beyond its own clock: the intro (most rooms are ready in ~15 s of its 30), the
- * answer reveal (9–10.5 s since 5 Dec 2026, roomRevealMs; 5 s when this was set) and the round results and standings
- * (~18 s).
+ * last finish and the answer reveal (~20 s), the round results and standings (13 s) and the next round's title (5 s): the pace
+ * between rounds, 30 Dec 2026 (momentTimings.ts; 43 before it).
  */
-export const ROUND_OVERHEAD_S = 43;
+export const ROUND_OVERHEAD_S = 53;
 /** Prepare to Duel at the start and the winner reveal and podium at the end. */
 export const ROOM_OVERHEAD_S = 40;
 /** Most players finish before the clock: a round is about this share of its limit. */
