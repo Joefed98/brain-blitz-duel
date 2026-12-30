@@ -39,10 +39,13 @@ async function shoot(html: string, out: string, quality: number) {
   console.log(out);
 }
 
+/** The three frames a contact sheet shows, where first, middle and last but one would miss the moment. */
+const BEST: Record<string, number[]> = { hover: [2, 4, 5], vertigo: [1, 3, 4], skyline: [2, 4, 6], bastion: [1, 2, 6], orbit: [2, 3, 4], onebolt: [2, 4, 5], swerve: [2, 4, 6], freekick: [1, 4, 6], homerun: [1, 3, 5] };
+
 if (category) {
-  let html = `<div class=p style="width:2060px"><h1>${esc(category)}: the pick for each game</h1><div style="color:#B5C6DD;margin:16px 0 30px">Worst first. Three frames of each pick; every idea is in the game’s own folder.</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:44px 30px">`;
+  let html = `<div class=p style="width:2060px"><h1>${category === "Action" ? "Hover and Action" : esc(category)}: my pick for each game</h1><div style="color:#B5C6DD;margin:16px 0 30px">Worst first. Three frames of each pick; every idea is in the game’s own folder.</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:44px 30px">`;
   for (const id of ids) {
-    const w = await words(id), i = w.ideas.find((q) => q.id === w.pick)!, n = i.captions.length, take = [1, Math.ceil((n + 1) / 2), n - 1 > Math.ceil((n + 1) / 2) ? n - 1 : n];
+    const w = await words(id), i = w.ideas.find((q) => q.id === w.pick)!, n = i.captions.length, take = BEST[id] ?? [1, Math.ceil((n + 1) / 2), n - 1 > Math.ceil((n + 1) / 2) ? n - 1 : n];
     html += `<div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><h2 style="font-size:34px">${esc(gameDisplayName(id as never))}</h2><span style="color:#8F9BBF;font-size:20px">#${w.rank}${w.practiceOnly ? " · Practice only" : ""}</span></div><div style="display:flex;gap:6px">${take.map((k) => `<img src="${pic(shot(id, i.id, k))}" style="width:208px;height:450px">`).join("")}</div><div style="margin-top:10px"><span style="color:${GOLD};font-weight:800">${esc(i.name)}</span> <span style="font-size:21px;color:#B5C6DD">${esc(i.line)}</span></div></div>`;
   }
   await shoot(`${html}</div></div>`, join(HERE, `contact-${category.toLowerCase()}.jpg`), 84);
