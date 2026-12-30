@@ -1158,33 +1158,38 @@ export function drawCave(ctx: Ctx, s: CaveState, { width: W, height: H }: { widt
   turned(v, (o) => paintCave(o, course));
   if (c.steady) paintLanes(v, s);
   embers(v, me, reduced);
-  paintHim(v, me, pose, spin);
-  // (flipRev 18: a crossing always leaves its light, so the way he went is seen.)
-  paintTrail(v, seen, c.steady && !c.rec && (s.flipT > 0 || (c.landAt > 0 && s.tick - c.landAt < 16)) ? Math.max(0.55, lit) : lit);
-  if (c.steady) paintSay(v, s);
   const p = see(v, me.x, me.y, v.back);
   const one = v.f / v.back;
   const own = ((roll - me.q) * Math.PI) / 2;
   const up: readonly [number, number] = [Math.sin(own), -Math.cos(own)];
+  const landing = () => {
+    // A gold landing: its light goes up round him.
+    const gold = c.goldAt && c.goldAt > c.crashAt ? (s.tick - c.goldAt) / 26 : 1;
+    if (gold < 1 && !reduced) {
+      // Light splays across the face he landed on, even halfway through a roll.
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(own);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = `rgba(255,225,128,${(1 - gold) ** 2})`;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, one * (0.3 + 2 * gold), one * (0.06 + 0.28 * gold), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalCompositeOperation = "lighter";
+      cvGlow(ctx, "255,196,60", p.x, p.y, (1.2 + 1.6 * gold) * one, 0.7 * (1 - gold), (0.4 + 0.6 * gold) * one);
+      ctx.globalCompositeOperation = "source-over";
+    }
+  };
+  // (flipRev 18: behind him, so the light never washes out who he is.)
+  if (c.steady) landing();
+  paintHim(v, me, pose, spin);
+  // (flipRev 18: a crossing always leaves its light, so the way he went is seen.)
+  paintTrail(v, seen, c.steady && !c.rec && (s.flipT > 0 || (c.landAt > 0 && s.tick - c.landAt < 16)) ? Math.max(0.55, lit) : lit);
+  if (c.steady) paintSay(v, s);
   if (c.crashAt && !reduced) sparks(v, p.x + up[0] * one * 0.5, p.y + up[1] * one * 0.5, (s.tick - c.crashAt) / 20, one, up);
-  // A gold landing: its light goes up round him.
-  const gold = c.goldAt && c.goldAt > c.crashAt ? (s.tick - c.goldAt) / 26 : 1;
-  if (gold < 1 && !reduced) {
-    // Light splays across the face he landed on, even halfway through a roll.
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(own);
-    ctx.globalCompositeOperation = "lighter";
-    ctx.strokeStyle = `rgba(255,225,128,${(1 - gold) ** 2})`;
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, one * (0.3 + 2 * gold), one * (0.06 + 0.28 * gold), 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-    ctx.globalCompositeOperation = "lighter";
-    cvGlow(ctx, "255,196,60", p.x, p.y, (1.2 + 1.6 * gold) * one, 0.7 * (1 - gold), (0.4 + 0.6 * gold) * one);
-    ctx.globalCompositeOperation = "source-over";
-  }
+  if (!c.steady) landing();
   ctx.restore();
   paintFoot(v, (low) => {
     turned(low, (o) => paintCave(o, reduced ? BARE : course, 0));
