@@ -34,10 +34,10 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   stampede: (p) => stampedeGameFor(p.level ?? null, p.stampedeRev),
   goldrush: (p) => goldrush2GameFor(p.level ?? null, p.goldrushRev),
   touchdown: (p) => touchdownGameFor(p.level ?? null, p.touchdownRev),
-  pastlives: (p) => pastGameFor(p.level ?? null),
-  sender: (p) => senderGameFor(p.level ?? null),
+  pastlives: (p) => pastGameFor(p.level ?? null, p.pastRev),
+  sender: (p) => senderGameFor(p.level ?? null, p.senderRev),
   swallow: (p) => swallowGameFor(p.level ?? null),
-  flail: (p) => flailGameFor(p.level ?? null),
+  flail: (p) => flailGameFor(p.level ?? null, p.flailRev),
   landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),
 };
 

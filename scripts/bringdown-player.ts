@@ -9,7 +9,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { rngBelow } from "../src/lib/arcade/engine";
 import {
   BD_CHECKPOINT_INTERVAL, BD_DOWN, BD_FALL, BD_INPUT, BD_ROCK, BD_UP, BRINGDOWN_LEVELS, bdDir, bdHits, bdReach, bringdownBlock, bringdownCheckpoint, bringdownInit, bringdownScore, bringdownStep, bringdownWith,
-  type BdBlock, type BdDir, type BringdownState,
+  type BdBlock, type BdDir, type BringdownRev, type BringdownState,
 } from "../src/lib/arcade/bringdown";
 import { encodeBringdownRun, replayBringdownRun, type BringdownResult } from "../src/lib/duel/bringdown";
 import { bits, falls, type Fall } from "./bringdown-solve";
@@ -43,7 +43,7 @@ interface Move {
 }
 
 /** One run's log. `salt` seeds the player's own errors; `style` changes how the great player orders its search, `branches` how many towers it keeps rocking at once. */
-export function bringdownPlay(seed: number, level: Level, player: BringdownPlayer, salt = 1, style = 0, branches = 2): { events: ArcadeInputEvent[]; state: BringdownState } {
+export function bringdownPlay(seed: number, level: Level, player: BringdownPlayer, salt = 1, style = 0, branches = 2, rev: BringdownRev = 1): { events: ArcadeInputEvent[]; state: BringdownState } {
   const hand = HANDS[player];
   const lv = BRINGDOWN_LEVELS[level];
   let rng = (seed ^ (salt * 0x9e3779b1)) | 0;
@@ -53,7 +53,7 @@ export function bringdownPlay(seed: number, level: Level, player: BringdownPlaye
     return d.value / (1 << 20);
   };
   const gauss = () => r() + r() + r() + r() - 2;
-  let s = bringdownInit(seed, level);
+  let s = bringdownInit(seed, level, rev);
   const events: ArcadeInputEvent[] = [];
   let swipe: { x: number; y: number; dx: number; dy: number; n: number } | null = null;
   let rest = 0;
@@ -269,17 +269,17 @@ export function bringdownPlay(seed: number, level: Level, player: BringdownPlaye
 const checkpoints = new WeakMap<ArcadeInputEvent[], ReturnType<typeof bringdownCheckpoint>[]>();
 
 /** The run as the phone sends it, and the server's replay of it. */
-export function bringdownServerRun(seed: number, level: Level, run: { events: ArcadeInputEvent[]; state: BringdownState }): { raw: string; result: BringdownResult } {
+export function bringdownServerRun(seed: number, level: Level, run: { events: ArcadeInputEvent[]; state: BringdownState }, rev: BringdownRev = 1): { raw: string; result: BringdownResult } {
   const raw = encodeBringdownRun({ seed, claimedScore: bringdownScore(run.state), events: run.events, endTick: run.state.tick, checkpoints: checkpoints.get(run.events) ?? [] });
-  return { raw, result: replayBringdownRun(seed, raw, level) };
+  return { raw, result: replayBringdownRun(seed, raw, level, undefined, rev) };
 }
 
 /** A proved 200 on this seed through the server replay, or null. */
-export function bringdownOracle(seed: number, level: Level): { raw: string; result: BringdownResult; events: ArcadeInputEvent[] } | null {
+export function bringdownOracle(seed: number, level: Level, rev: BringdownRev = 1): { raw: string; result: BringdownResult; events: ArcadeInputEvent[] } | null {
   for (let q = 0; q < 8; q++) {
-    const run = bringdownPlay(seed, level, "great", 1 + q, q >> 1, q % 2 ? 1 : 2);
+    const run = bringdownPlay(seed, level, "great", 1 + q, q >> 1, q % 2 ? 1 : 2, rev);
     if (bringdownScore(run.state) !== 200) continue;
-    const sent = bringdownServerRun(seed, level, run);
+    const sent = bringdownServerRun(seed, level, run, rev);
     if (sent.result.score === 200 && !sent.result.flagged) return { ...sent, events: run.events };
   }
   return null;

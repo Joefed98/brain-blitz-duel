@@ -63,11 +63,11 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   snake: async (_p, l, s) => ({ events: full((await import("../../meteor-loops-deal")).readLoopsWitnesses().witnesses.find((w: any) => w.level === l && w.seed === s)!.events) }),
   blockfall: async (_p, l, s) => { const r: any = (await import("../../blockzone6-oracle")).blockzone6OracleRun(s, l); return { events: full(r.events) }; },
   goldrush: async (_p, l, s) => { const r: any = (await import("../../goldrush2-oracle")).goldrush2OracleRun(s, l, 3 as never); return { events: full(r.events) }; },
-  fragile: async (_p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l)!.events) }),
-  bringdown: async (_p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l)!.events) }),
+  fragile: async (p, l, s) => ({ events: full((await import("../../fragile-player")).fragileOracle(s, l, (p as { fragileRev?: 1 | 2 }).fragileRev)!.events) }),
+  bringdown: async (p, l, s) => ({ events: full((await import("../../bringdown-player")).bringdownOracle(s, l, (p as { bringdownRev?: 1 | 2 }).bringdownRev)!.events) }),
   touchdown: async (_p, l, s) => { const r: any = (await import("../../touchdown2-oracle")).touchdown2OracleRun(s, l); return { events: full(r.events) }; },
-  pastlives: async (_p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l).events) }),
-  sender: async (_p, l, s) => ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l).answer) }),
+  pastlives: async (p, l, s) => ({ events: full((await import("../../pastlives-oracle")).pastOracleEvents(s, l, 6, p.pastRev).events) }),
+  sender: async (p, l, s) => ({ events: ofRaw((await import("../../sender-oracle")).senderOracleRun(s, l, 3, 260, p.senderRev).answer) }),
   swallow: async (_p, l, s) => ({ events: full((await import("../../space-runs")).swallowProof(s, l)) }),
   flail: async (_p, l, s) => ({ events: full((await import("../../space-runs")).flailProof(s, l)) }),
   bullseye: (_p, l, s) => gameplay("sports-gameplay", "bullseye", l, s),
@@ -88,7 +88,7 @@ const STRONG: Record<string, (p: any, level: any, seed: number) => Promise<RunLo
   },
   homerun: async (_p, l, s) => ({ events: full((await import("../../homerun-v10-oracle")).oracleRunV10(s, l).events) }),
   racing: async (p, _l, s) => ({ events: full((await import("../../racing-oracle")).oracleRun(s, 6, p.racingLevel ?? null)) }),
-  stampede: async (_p, l, s) => ({ events: full((await import("../../stampede-players")).stampedePlay(s, l, "oracle").events) }),
+  stampede: async (p, l, s) => ({ events: full((await import("../../stampede-players")).stampedeProof(s, l, p.stampedeRev)) }),
   slipstream: async (_p, l, s) => {
     const { planOf, readWitness } = await import("../../slipstream-witness-v2");
     const row = (readWitness() as any)[l].find((r: number[]) => r[0] === s);

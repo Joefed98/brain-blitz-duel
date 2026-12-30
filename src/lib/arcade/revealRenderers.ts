@@ -410,16 +410,16 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     undefined,
     { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrushDepot(ctx, state, size, true) : goldrushRevealArt.draw(ctx, state, size)) }),
   // Bring It Down (27 Dec 2026): the last block as the run left it.
-  bringdown: simple("#FFD45E", 390, 700, bringdownRevealArt, (p, a) => replayBringdownRun(seedOf(p), a, puzzleLevel(p))),
+  bringdown: simple("#FFD45E", 390, 700, bringdownRevealArt, (p, a) => replayBringdownRun(seedOf(p), a, puzzleLevel(p), undefined, p.type === "bringdown" ? p.bringdownRev : 1)),
   // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
   touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
     const d = touchdownDealOf(p);
     return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.touchdownRev);
   }, undefined, touchdownRevealArt),
   // Past Lives (27 Dec 2026): every life's path at once, the last one gold.
-  pastlives: simple("#4DF3FF", PAST_W, PAST_H, pastArtGame(), (p, a) => replayPastRun(seedOf(p), a, puzzleLevel(p)), undefined, { draw: drawPastRunPicture }),
+  pastlives: simple("#4DF3FF", PAST_W, PAST_H, pastArtGame(), (p, a) => replayPastRun(seedOf(p), a, puzzleLevel(p), undefined, p.type === "pastlives" ? p.pastRev : undefined), undefined, { draw: drawPastRunPicture }),
   // Return to Sender (27 Dec 2026): the last moment over the city.
-  sender: simple("#F5C64B", SENDER_W, SENDER_H, senderArtGame(), (p, a) => replaySenderRun(seedOf(p), a, puzzleLevel(p))),
+  sender: simple("#F5C64B", SENDER_W, SENDER_H, senderArtGame(), (p, a) => replaySenderRun(seedOf(p), a, puzzleLevel(p), undefined, p.type === "sender" ? p.senderRev : undefined)),
   // Swallow the Sun and Flail (Dec 2026): the last frame of the run; the way it went is the reveal's own picture (RunPicture).
   swallow: simple("#FFC94A", SWALLOW_W, SWALLOW_H, { draw: (ctx, state: SwallowState, size) => swallowArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = swallowDealOf(p);
@@ -427,7 +427,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   }),
   flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = flailDealOf(p);
-    return replayFlailRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replayFlailRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.flailRev);
   }),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),

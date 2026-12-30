@@ -750,6 +750,9 @@ before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,
 second. Each number drops to 0, climbs to 100 or halves, and its bomb blows when it gets there. Tap the one that will blow next.
 The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60 losing 20.
 
+**Who Blows First `blowRev` 2** (30 Dec 2026): a cut up to 100 ms after the beat still counts; beat rails, bigger plates, calls that can't be missed
+and a blast that says why. Rev 1 rounds grade as they did (blowfirst-polish-check).
+
 - **Calls**: seven to nine times a run two bombs are ringed and the player names the one that blows first, four or five beats ahead.
   The first tap on either is the call and is locked; it closes when the earlier has two beats left. The pairs are mixed so that no
   habit names them all: always the left, the right, the nearer number, the further or the quicker one is wrong at least once or
