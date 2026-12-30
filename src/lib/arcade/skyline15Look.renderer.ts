@@ -639,6 +639,8 @@ export interface Sk15Tower {
   sway?: number;
   /** How bright each floor is lit past its rooms' own light (the win's run of light). */
   bright?: (i: number) => number;
+  /** First visible design row when painting only the strip below play. */
+  clipTop?: number;
   /** Leave the top floor out (the caller draws it). */
   without?: number;
 }
@@ -653,7 +655,9 @@ export function sk15Tower(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam,
   // A damped shear from the pavement, under 2 px at the roof.
   if (o.sway) ctx.transform(1, 0, -o.sway / h, 1, 0, 0);
   const eye = (cam.eye - cam.ground) / cam.z;
-  for (let i = lowest; i <= last; i++) {
+  // The floor's bottom casts a 2.4 px shadow. Leave a whole extra floor for its trim.
+  const highest = o.clipTop ? Math.min(last, Math.ceil((cam.ground - o.clipTop) / (SK15_FLOOR * cam.z)) + 1) : last;
+  for (let i = lowest; i <= highest; i++) {
     const b = s.blocks[i]!;
     const top = -(i + 1) * SK15_FLOOR - (i === last ? (o.fall ?? 0) : 0);
     const x = b.x / P;
@@ -909,13 +913,13 @@ export function drawSkyline15Play(ctx: Ctx, s: SkylineState, size: CanvasSize): 
   let m: Sk15Memory | null = null;
   sk15Stage(ctx, size, (c, f) => {
     m ??= remember(ctx, s, sk15Cam(f, s.placed));
-    sk15Scene(c, s, f, sk15Cam(f, m.up), m, still, ctx);
+    sk15Scene(c, s, f, sk15Cam(f, m.up), m, still, ctx, c === ctx ? 0 : size.height / f.k);
   });
 }
 
 /** The crane's lamp lights the rooms under it too: the top two floors, a little. */
 const underLamp = (placed: number) => (i: number): number => (i === placed ? 0.12 : i === placed - 1 ? 0.07 : 0);
-function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk15Memory, still: boolean, home: Ctx): void {
+function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk15Memory, still: boolean, home: Ctx, clipTop: number): void {
   const t = still ? 0 : s.tick / 60;
   sk15Backdrop(ctx, f, sk15BackOf(s, cam, m.up), 0, home);
   const x = s.x / P;
@@ -924,12 +928,12 @@ function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk1
   const falling = !still && since < SK15_FALL;
   // Where the roof really is while the camera catches up.
   const roof = cam.ground - (s.placed + 1) * SK15_FLOOR;
-  sk15Cone(ctx, m.trolley, cam.jib + 22, cam.roof - cam.jib + 22, 1);
+  if (clipTop <= cam.roof + 46) sk15Cone(ctx, m.trolley, cam.jib + 22, cam.roof - cam.jib + 22, 1);
   sk15Street(ctx, f, cam, 0);
   const age = (since - SK15_FALL) / 60;
   const sway = !still && age >= 0 && age < 1 ? 1.7 * sinks(age) : 0;
   const drop = falling ? cam.hang * (1 - (since / SK15_FALL) ** 2) : 0;
-  sk15Tower(ctx, s, f, cam, { fall: drop, open: still ? 1 : falling ? 0 : ramp(0, UNFOLD, since - SK15_FALL + 3), sway, bright: underLamp(s.placed) });
+  sk15Tower(ctx, s, f, cam, { clipTop, fall: drop, open: still ? 1 : falling ? 0 : ramp(0, UNFOLD, since - SK15_FALL + 3), sway, bright: underLamp(s.placed) });
   sk15Street(ctx, f, cam, 0, true);
   const top = s.blocks[s.placed]!;
   if (s.placed > 0 && age >= 0 && age < 0.6 && !still) {
@@ -973,6 +977,8 @@ function sk15Scene(ctx: Ctx, s: SkylineState, f: Sk15Frame, cam: Sk15Cam, m: Sk1
       sk15Sparks(ctx, edge, roof + SK15_FLOOR * 0.6, at, p.index, 8, 110, "#ffcf9a", 0.3);
     }
   }
+  // The crane and all three hanging loads are above the roof. Falling pieces can reach the street.
+  if (clipTop > cam.roof) return sk15Haze(ctx, f, cam);
   // The floor on the hook: it comes down from the jib, always at the sim's own place across.
   const lower = still ? 1 : ramp(0, LOWER, s.tick - m.hangAt);
   const foot = mix(cam.jib + 78, cam.roof - cam.hang, lower);

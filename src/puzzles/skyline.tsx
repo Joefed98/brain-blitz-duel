@@ -333,18 +333,30 @@ function RunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const paired = (puzzle.type === "skyline" ? (puzzle.skylineRev ?? 0) : 0) >= SKYLINE_REV_PAIRS;
   useEffect(() => {
     const node = canvas.current;
-    const box = wrap.current?.getBoundingClientRect();
-    if (!node || !summary) return;
-    const width = Math.max(200, Math.round(box?.width || 320));
-    const ratio = arcadeCanvasRatio();
-    node.width = Math.round(width * ratio);
-    node.height = Math.round(SKYLINE_PICTURE_H * ratio);
-    node.style.width = `${width}px`;
-    node.style.height = `${SKYLINE_PICTURE_H}px`;
-    const ctx = node.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawSkylineRunPicture(ctx, { ...summary, paired }, { width, height: SKYLINE_PICTURE_H });
+    const box = wrap.current;
+    const ctx = node?.getContext("2d");
+    if (!node || !box || !ctx || !summary) return;
+    let lastWidth = 0;
+    let lastRatio = 0;
+    const draw = () => {
+      const width = box.clientWidth;
+      const ratio = arcadeCanvasRatio();
+      if (!width || (width === lastWidth && ratio === lastRatio)) return;
+      lastWidth = width;
+      lastRatio = ratio;
+      node.width = Math.round(width * ratio);
+      node.height = Math.round(SKYLINE_PICTURE_H * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawSkylineRunPicture(ctx, { ...summary, paired }, { width, height: SKYLINE_PICTURE_H });
+    };
+    draw();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(draw);
+    watch?.observe(box);
+    window.addEventListener("resize", draw);
+    return () => {
+      watch?.disconnect();
+      window.removeEventListener("resize", draw);
+    };
   }, [summary, paired]);
   if (!summary) return null;
   const trims = summary.floors.filter((f) => f.kind === "trim").length;

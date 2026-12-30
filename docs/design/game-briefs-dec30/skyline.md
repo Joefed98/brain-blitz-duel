@@ -20,3 +20,7 @@ Drop supports that leave a workable landing for the next storey.
 2. Hold the next footprint in view through camera changes.
 
 [Stage](../../../src/puzzles/skyline.tsx) · [Intent](../../../docs/gameplay/games/skyline.md) · [Rules](../../../docs/arcade-standard/skyline.md) · [Simulation](../../../src/lib/arcade/skyline.ts)
+
+## 30 December · display only
+
+The saved answer holds the signed lighting or pullback and refits its tower when the answer changes width. A great placement plan reached 200 on 19 of 20 Normal seeds. The rushing plan reached it on 11. Keep the 5 points a floor trial. The suggested scoring and extra footprint information await a card. [Measurements and pictures](../../audit-dec30/perfect/skyline.md).

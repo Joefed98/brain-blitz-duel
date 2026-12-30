@@ -33,14 +33,16 @@ export const skylineFinishMs = (s: Readonly<SkylineState>): number => {
 };
 
 /** skylineRev 15, whole: play, then the finish from the frame the run ends on. */
-export function drawSkyline15(ctx: Ctx, s: SkylineState, size: CanvasSize): void {
+export function drawSkyline15(ctx: Ctx, s: SkylineState, size: CanvasSize, saved = false): void {
   if (!skylineEnded(s)) return drawSkyline15Play(ctx, s, size);
+  // A saved run can be drawn just once. Hold the last frame without touching the stage's clock.
+  if (saved) return drawSkylineFinish(ctx, s, size, { outcome: skylineOutcome(s), p: 1, t: skylineFinishMs(s) / 1000, still: false }, true);
   const end = actionEndNow("skyline", `${s.gusts?.[0] ?? 0}:${s.endedTick ?? s.tick}:${s.placed}`, skylineOutcome(s), skylineFinishMs(s));
   if (end) drawSkylineFinish(ctx, s, size, end);
 }
 
-export function drawSkylineFinish(ctx: Ctx, s: SkylineState, size: CanvasSize, end: ActionEnd): void {
-  const from = sk15Memory(ctx);
+export function drawSkylineFinish(ctx: Ctx, s: SkylineState, size: CanvasSize, end: ActionEnd, saved = false): void {
+  const from = saved ? undefined : sk15Memory(ctx);
   const up = from?.up ?? s.placed;
   const t = end.still ? 99 : end.t;
   sk15Stage(ctx, size, (c, f) => {

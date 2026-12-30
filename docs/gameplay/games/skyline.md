@@ -84,3 +84,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Agreed** · **Ranked** · Deferred by Joe  /  **Best fit** · Rooms  /  Parallel towers, possible side-by-side race later.
 
 **Agreed** · **Competition** — Players build independently with the same seeded floor types, support sides, movement and wind. Show rival height milestones in the feed and keep the landing area clear. Rooms, Score Attack and open cups are suggested fits. A side-by-side race is a future idea. Joe has deferred the Ranked decision.
+
+## 30 December · display only
+
+The revision 15 picture shows the held crane and tower lighting on a win, or the stepped-back view of the finished tower on a loss. The diagram keeps the silver rooms, orange supports and missed floors in view when the answer is resized. No change to the 60-second run, the pairs or the points. [Measurements and pictures](../../audit-dec30/perfect/skyline.md).
