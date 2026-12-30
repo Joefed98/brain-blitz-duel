@@ -44,7 +44,15 @@ export const entryV1: StdEntry = {
   rev: 1,
   parts: spec.parts,
   spec,
-  perfect: () => feelPerfect("chargebank", BANK_REV_BEAT, "chargebank3"),
+  perfect: () =>
+    LEVELS.flatMap((level) => {
+      const list = CHARGEBANK_DEALS[level];
+      const picks = level === "normal" ? [0, 1, 150, list.length - 1] : [0, list.length - 1];
+      return picks.map((i) => {
+        const r = chargebankOracleRun(list[i]!, level).result;
+        return { label: `${level} deal seed ${list[i]}'s oracle run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+      });
+    }),
   played: () => [
     { label: "one CHARGE tap and nothing banked", score: chargebankGame.score({ ...cbInit(4), taps: 1, acted: 1, ended: 1 }), want: 1 },
     { label: "a run wiped every time, nothing banked", score: chargebankGame.score({ ...cbInit(4), wipes: 6, acted: 1, ended: 1 }), want: 1 },
@@ -87,15 +95,7 @@ export const entry: StdEntry = {
   rev: BANK_REV_BEAT,
   parts: CHARGEBANK_STD_SPEC_V3.parts,
   spec: CHARGEBANK_STD_SPEC_V3,
-  perfect: () =>
-    LEVELS.flatMap((level) => {
-      const list = CHARGEBANK2_DEALS[level];
-      const picks = level === "normal" ? [0, 1, 150, list.length - 1] : [0, list.length - 1];
-      return picks.map((i) => {
-        const r = steadyRun(list[i]!, level).result;
-        return { label: `${level} deal seed ${list[i]}'s steady run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec2(r.state), partMaxes: maxes2(r.state) };
-      });
-    }),
+  perfect: () => feelPerfect("chargebank", BANK_REV_BEAT, "chargebank3"),
   played: () => [
     { label: "one small deposit", score: game2.score({ ...cb2Init(4), banked: 1, deposits: 1, acted: 1, ended: 1 }), want: 1 },
     { label: "every pulse met and nothing banked (no points without a deposit)", score: phoneRun2(4, "normal", STRATEGIES.neverBanks!(4, "normal")).result.score, want: 0 },
