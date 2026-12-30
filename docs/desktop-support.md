@@ -136,6 +136,7 @@ reason given. "Practice" marks games retired to practice.
 | --- | --- | --- |
 | Letterfall (`wordfall`, Word) | Click tiles; Enter box/button | Mouse for tiles. Enter or Space = Enter. Typing letters is not mapped, because several touching tiles can share a letter |
 | Mixed Signals (`stroop`, Attention) | Click a lane, flick down to drop; ◀ ▼ ▶ pad | ← → / A D move, ↓ / S drops (the pad's own buttons) |
+| Fragile (`fragile`, Speed) | Flick up through the glass | Arrows move the pointer. Hold Space to drag. Tap Space for a small save. |
 | Bonk (`whack`, Speed) | Click a hole | 1 2 3 4 / Q W E R / A S D F / Z X C V: one key a hole, row by row (Joe, 21 Nov 2026) |
 | Pull! (`clayshoot`, Speed) | Click a clay | ← → ↑ ↓ / WASD move a crosshair (held keys speed up); Space or Enter shoots at it (Joe, 21 Nov 2026) |
 | Tenfall (`tendrop`, Speed) | Click a falling tile | 1 2 3 4 tap that column's lowest tile (21 Nov 2026) |

@@ -29,11 +29,18 @@ and frosted glass. The mock-up's dark navy steel hall is replaced in every pictu
 6. **A globe's liquid stands as high as it is full,** and the mock-up drew every globe in the air at full light. *It shows which globe
    needs you next.*
 7. A first crack is a white star edged in red across the glass. *One more knock breaks it, so it has to be seen.*
-8. "3 up" counts the globes the juggle counts, so a globe only just launched is not in it. It turns gold when there are enough.
+8. "3/4" counts globes kept up towards a group of four. A fresh launch first needs a save. The count turns gold when there are enough.
 9. The row of dots is as long as the level's count of globes (14, 18, 22, 25), and shorter than the mock-up's to make room for the
    snowflakes.
 10. The arches and the round windows stand in slightly different places from the mock-up's fans.
 11. The icon in the top bar is the game's own motif, the title is larger, and the clock ring is the app's own. *The app's frame.*
+12. The stand shows the direction of its next push. A marker at the spikes predicts where a falling globe will land, including a bounce off the wall.
+13. White corners show which glass is within reach. Green corners follow each catch for 0.4 s. Arrow keys show a small cursor. Touch and mouse hide it again.
+14. The smallest effects setting uses three shafts and 24 motes at the finish. The ring and result arrive at the same time.
+
+## After the run
+
+The performance box explains the first point on a run with input and no banks. The answer panel groups the individual globes in launch order. A tap gives the number of lifts, time aloft and result for that one.
 
 ## Win finish
 

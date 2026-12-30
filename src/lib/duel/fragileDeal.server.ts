@@ -103,5 +103,5 @@ export const FRAGILE_DEAL: Readonly<Record<Level, readonly number[]>> = {
 export function generateFragile(roomSeed: number, level?: Level | null): FragilePuzzleData {
   const list = FRAGILE_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "fragile", seed, fragileRev: 1, ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "fragile", seed, fragileRev: 1, fragileInputRev: 1, ...(level && level !== "normal" ? { level } : {}) };
 }

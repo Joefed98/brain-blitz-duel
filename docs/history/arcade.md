@@ -1872,3 +1872,7 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
+
+## 30 December 2026 · Fragile
+
+[Fragile](../arcade-standard/fragile.md) keeps the original physics, bank and scoring. A second stamp, `fragileInputRev: 1`, adds short-stroke sampling and keyboard flicks. The stand shows its push, drops are projected through the next wall bounce and caught glass carries the mark through a crossing. The [audit](../audit-dec30/perfect/fragile.md) gives the replay comparison and browser observations.

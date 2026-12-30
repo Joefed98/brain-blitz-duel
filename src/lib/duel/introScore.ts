@@ -132,7 +132,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     commonground: attentionPlayDealt() ? COMMON_GROUND_PLAY_INTRO : "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // Three Cups (Dec 2026): standard/cupsRules.ts.
     cups: attentionPlayDealt() ? cupsPlayIntro() : CUPS_INTRO_SCORE,
-    fragile: "Send every globe through the ring, juggle five of them and break none. Up to {max}.",
+    fragile: "Bank every globe, five with snowflakes, for {max}.",
     landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     onematch: "Blow bombs for 120, clear whole boards for 40, light early for 40. Up to {max}.",
     tightfit: "Fit walls for 120, waste no turns for 60, go fast for 20. Up to {max}.",

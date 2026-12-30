@@ -1,0 +1,46 @@
+.fragile-flight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, 44px);
+  flex: none;
+  width: min(100%, 248px);
+  gap: 5px;
+  justify-content: center;
+  padding-block: 5px;
+}
+
+.fragile-flight-grid button {
+  --glass: var(--jz-gold);
+  display: grid;
+  place-items: center;
+  height: 44px;
+  border: 2px solid var(--glass);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      ellipse at 30% 15%,
+      color-mix(in srgb, var(--jz-white) 50%, transparent),
+      transparent 23%
+    ),
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--glass) 28%, transparent),
+      transparent 55%,
+      color-mix(in srgb, var(--glass) 36%, transparent)
+    );
+  color: var(--glass);
+}
+
+.fragile-flight-grid [data-flight="air"] {
+  --glass: var(--jz-text);
+}
+.fragile-flight-grid [data-flight="drop"],
+.fragile-flight-grid [data-flight="knock"] {
+  --glass: color-mix(in srgb, var(--jz-red) 65%, var(--jz-white));
+}
+.fragile-flight-grid :is([aria-pressed="true"], :focus-visible) {
+  outline: 2px solid var(--jz-text);
+  outline-offset: 1px;
+}
+.fragile-flight-grid button:active {
+  background-color: color-mix(in srgb, var(--glass) 30%, transparent);
+}

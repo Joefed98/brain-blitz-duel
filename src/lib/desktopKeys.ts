@@ -61,7 +61,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   reactor: [["Hold A S D", "Rods, Coolant, Vent"], ["Hold Q W E", "Steam, Refill, Start"], ["1–6", "the alarm's steps"]],
   outpost: [["Click", "socket, tower, special"], ["Hold", "a tower: its upgrades"], ["1 2 3", "build / pick an upgrade"], ["Space", "send early"]],
   bringdown: [["Mouse drag", "swipe a tower to topple it that way"]],
-  fragile: [["Mouse drag", "flick a globe up"]],
+  fragile: [["Mouse drag", "flick up"], ["Arrows", "move"], ["Hold Space", "drag with arrows"]],
   // Sports
   freekick: [["Mouse", "flick up through the ball (start low to lift it, curve to bend it)"], ["Tab", "direct shot or short pass"], ["Space", "strike it straight ahead"]],
   rally: [["← →", "paddle"]],

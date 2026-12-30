@@ -5,19 +5,61 @@
  * the sim's state, the globes at exactly the size they collide at. On a pale ground added light is lost, so what glows here is a
  * tint laid over it (softTint), and every globe has a deep edge and a shadow behind it.
  */
+import { drawFragileGuides, fragileLanding } from "./fragileGuides.renderer";
 import { noteHud, hudInWorld } from "@/lib/arcade/hudPlacement";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
-import { actionCanvas, actionGlow, actionHash, actionImage, clamp01, ramp, type ActionArtName } from "./actionArt";
 import {
-  FR_FLOOR_Y, FR_FP, FR_H, FR_JUGGLE_OF, FR_KEEP_TICKS, FR_LOAD_TICKS, FR_MOUTH_Y, FR_POP, FR_RACK_X, FR_RACK_Y, FR_RING_Y, FR_SHIELDS, FR_W, FRAGILE_LEVELS, fragileFull, fragileInit, fragileRingX, fragileStep, fragileWon,
-  type FragileFlyer, type FragileGlobe, type FragileState,
+  actionCanvas,
+  actionGlow,
+  actionHash,
+  actionImage,
+  clamp01,
+  ramp,
+  type ActionArtName,
+} from "./actionArt";
+import {
+  FR_FLOOR_Y,
+  FR_FP,
+  FR_H,
+  FR_JUGGLE_OF,
+  FR_KEEP_TICKS,
+  FR_LOAD_TICKS,
+  FR_MOUTH_Y,
+  FR_POP,
+  FR_RACK_X,
+  FR_RACK_Y,
+  FR_RING_Y,
+  FR_SHIELDS,
+  FR_W,
+  FRAGILE_LEVELS,
+  fragileFull,
+  fragileInit,
+  fragileRingX,
+  fragileStep,
+  fragileWon,
+  type FragileFlyer,
+  type FragileGlobe,
+  type FragileState,
 } from "./fragile";
 import type { ArenaSceneView } from "./arenaScene.renderer";
+import { deviceLayer } from "./cache.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { boltPath, lampRow, lightRing, lightText, lightTrail, lit, neonLine, rgba, softTint, sparkBurst, type Pt } from "./lightKit.renderer";
+import {
+  boltPath,
+  lampRow,
+  lightRing,
+  lightText,
+  lightTrail,
+  lit,
+  neonLine,
+  rgba,
+  softTint,
+  sparkBurst,
+  type Pt,
+} from "./lightKit.renderer";
 
 export const FRAGILE_BG = "#b4d2e4";
 /** The four lights a globe can hold, and gold for a full one. */
@@ -35,7 +77,9 @@ const HALL = { x: -55, y: -30, w: 500, h: 900 } as const;
 export const FRAGILE_FINISH_MS = { win: 3200, loss: 3000 } as const;
 
 export function fragileOutcome(s: Readonly<FragileState>): RoundOutcome {
-  return fragileWon(s) ? { result: "win" } : { result: "loss", cause: s.smashed >= FR_SHIELDS ? "broken" : "clock" };
+  return fragileWon(s)
+    ? { result: "win" }
+    : { result: "loss", cause: s.smashed >= FR_SHIELDS ? "broken" : "clock" };
 }
 
 export interface FragileView {
@@ -55,7 +99,14 @@ export function fragileFit(w: number, h: number): FragileView {
   return { k, ox, oy, left: -ox / k, top: -oy / k, right: (w - ox) / k, bottom: (h - oy) / k };
 }
 
-function picture(ctx: CanvasRenderingContext2D, name: ActionArtName, x: number, y: number, w: number, h: number): boolean {
+function picture(
+  ctx: CanvasRenderingContext2D,
+  name: ActionArtName,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): boolean {
   const img = actionImage(name);
   if (!img) return false;
   ctx.drawImage(img, x, y, w, h);
@@ -187,7 +238,13 @@ function shell(r: number, colour: string, heavy: boolean): HTMLCanvasElement | n
         x.quadraticCurveTo(0, 13, -r, 5);
         x.fill();
         x.fillStyle = "#20284a";
-        for (const [a, b] of [[-0.72, 1.2], [-0.38, 3.2], [0, 4], [0.38, 3.2], [0.72, 1.2]] as const) {
+        for (const [a, b] of [
+          [-0.72, 1.2],
+          [-0.38, 3.2],
+          [0, 4],
+          [0.38, 3.2],
+          [0.72, 1.2],
+        ] as const) {
           x.beginPath();
           x.arc(a * r, b, 1.5, 0, TAU);
           x.fill();
@@ -244,7 +301,10 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   const z = r * (whole ? 0.6 : 0.48);
   const thin = Math.min(1, r / 18);
   ctx.lineCap = "round";
-  for (const [w, c] of [[whole ? 5 : 3.4, rgba("#062a4c", whole ? 0.9 : 0.45)], [whole ? 2.4 : 1.5, rgba("#ffffff", whole ? 1 : 0.75)]] as const) {
+  for (const [w, c] of [
+    [whole ? 5 : 3.4, rgba("#062a4c", whole ? 0.9 : 0.45)],
+    [whole ? 2.4 : 1.5, rgba("#ffffff", whole ? 1 : 0.75)],
+  ] as const) {
     ctx.strokeStyle = c;
     ctx.lineWidth = w * thin;
     ctx.beginPath();
@@ -262,14 +322,27 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   }
 }
 
-function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: FragileGlobe, o: GlobeLook): void {
+function drawGlobe(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  g: FragileGlobe,
+  o: GlobeLook,
+): void {
   const R = g.r;
   const hue = FRAGILE_HUES[g.hue]!;
   const colour = o.gold ? GOLD : hue;
   const flick = o.fading > 0 && (o.tick >> 2) % 2 === 0 ? 1 - 0.65 * o.fading : 1;
   const k = o.light * flick;
   softTint(ctx, x + 5, y + 9, R * 1.5, DEEP, 0.34);
-  softTint(ctx, x, y, R * (o.gold ? 3.1 : 1.7 + 1.1 * o.f), colour, (o.gold ? 0.85 : 0.2 + 0.42 * o.f) * k);
+  softTint(
+    ctx,
+    x,
+    y,
+    R * (o.gold ? 3.1 : 1.7 + 1.1 * o.f),
+    colour,
+    (o.gold ? 0.85 : 0.2 + 0.42 * o.f) * k,
+  );
   ctx.save();
   ctx.beginPath();
   ctx.arc(x, y, R, 0, TAU);
@@ -304,7 +377,15 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
       const sy = o.gold ? y : Math.min(y + R * 0.8, y + R * (1 - o.f));
       for (let q = 0; q < bolts; q++) {
         const a = actionHash(o.seed * 31 + beat, q) * TAU;
-        const pts = boltPath(o.seed * 97 + beat * 13 + q, x + (actionHash(beat, q + 9) - 0.5) * 6, sy, x + Math.cos(a) * R, y + Math.sin(a) * R, 0.26, 3);
+        const pts = boltPath(
+          o.seed * 97 + beat * 13 + q,
+          x + (actionHash(beat, q + 9) - 0.5) * 6,
+          sy,
+          x + Math.cos(a) * R,
+          y + Math.sin(a) * R,
+          0.26,
+          3,
+        );
         neonLine(ctx, pts, o.gold ? 1.1 : 0.8, o.gold ? "#ffe08a" : hue, k * (o.gold ? 0.9 : 0.75));
       }
     });
@@ -329,13 +410,24 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
   if (o.cracks > 0) {
     // One more knock breaks it, so a first crack is plain to see: a star of white edged in red, right across the glass.
     ctx.lineCap = "round";
-    for (const [w, c] of [[4.4, rgba("#b00a2e", 0.95)], [1.7, "#ffffff"]] as const) {
+    for (const [w, c] of [
+      [4.4, rgba("#b00a2e", 0.95)],
+      [1.7, "#ffffff"],
+    ] as const) {
       ctx.strokeStyle = c;
       ctx.lineWidth = w;
       for (let q = 0; q < 7; q++) {
         const a = 1 + q * 0.9 + actionHash(o.seed, q) * 0.4;
         ctx.beginPath();
-        boltPath(o.seed * 7 + q, x + R * 0.2, y - R * 0.15, x + Math.cos(a) * R * 0.93, y + Math.sin(a) * R * 0.93, 0.22, 2).forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+        boltPath(
+          o.seed * 7 + q,
+          x + R * 0.2,
+          y - R * 0.15,
+          x + Math.cos(a) * R * 0.93,
+          y + Math.sin(a) * R * 0.93,
+          0.22,
+          2,
+        ).forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
         ctx.stroke();
       }
     }
@@ -344,7 +436,15 @@ function drawGlobe(ctx: CanvasRenderingContext2D, x: number, y: number, g: Fragi
 }
 
 /** Pieces of glass thrown up off the spikes and falling back, `age` in ticks. */
-function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: number, colour: string, age: number, rest = false): void {
+function drawShards(
+  ctx: CanvasRenderingContext2D,
+  seed: number,
+  x: number,
+  y: number,
+  colour: string,
+  age: number,
+  rest = false,
+): void {
   const n = arcadeReducedEffects() ? 7 : 16;
   const t = age / 60;
   for (let k = 0; k < n; k++) {
@@ -386,18 +486,25 @@ function drawShards(ctx: CanvasRenderingContext2D, seed: number, x: number, y: n
 
 /* ---- What just happened ---- */
 
-function drawPops(ctx: CanvasRenderingContext2D, s: FragileState, under: boolean, still: boolean): void {
+function drawPops(
+  ctx: CanvasRenderingContext2D,
+  s: FragileState,
+  under: boolean,
+  still: boolean,
+): void {
   for (const p of s.pops) {
     const age = s.tick - p.t;
     const seed = p.t * 17 + p.k;
     const g = s.rack[p.z] ?? null;
     const hue = g ? FRAGILE_HUES[g.hue]! : "#cfe8ff";
     if (under) {
-      if (p.k === FR_POP.smash && age < 90) drawShards(ctx, p.t, p.x, Math.min(p.y, FR_FLOOR_Y), hue, still ? 60 : age);
+      if (p.k === FR_POP.smash && age < 90)
+        drawShards(ctx, p.t, p.x, Math.min(p.y, FR_FLOOR_Y), hue, still ? 60 : age);
       continue;
     }
     if (still) continue;
-    if (p.k === FR_POP.flick && age < 12) lightRing(ctx, p.x, p.y, (g?.r ?? 24) + 4 + age * 2.4, 1.4, hue, 0.9 * (1 - age / 12));
+    if (p.k === FR_POP.flick && age < 12)
+      lightRing(ctx, p.x, p.y, (g?.r ?? 24) + 4 + age * 2.4, 1.4, hue, 0.9 * (1 - age / 12));
     else if (p.k === FR_POP.launch && age < 20) {
       softTint(ctx, p.x, p.y - 8, 54, hue, 0.6 * (1 - age / 20));
       sparkBurst(ctx, seed, p.x, p.y, 12, 60, hue, age / 20, 1.7, -2.6, -0.5);
@@ -410,8 +517,17 @@ function drawPops(ctx: CanvasRenderingContext2D, s: FragileState, under: boolean
     } else if (p.k === FR_POP.hop && age < 24) {
       // It came down under the thumb: a puff of snow, and half its light gone.
       lightRing(ctx, p.x, FR_FLOOR_Y, 16 + age * 2.6, 2, "#0a86d8", 0.9 * (1 - age / 24), 0.34);
-      for (let q = 0; q < 7; q++) softTint(ctx, p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3), FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9), 13, "#ffffff", 0.75 * (1 - age / 24));
-    } else if (p.k === FR_POP.rim && age < 12) sparkBurst(ctx, seed, p.x, FR_MOUTH_Y, 8, 34, "#b06a00", age / 12, 1.5, 0.4, 2.7);
+      for (let q = 0; q < 7; q++)
+        softTint(
+          ctx,
+          p.x + (actionHash(seed, q) - 0.5) * (40 + age * 3),
+          FR_FLOOR_Y - age * 0.9 * actionHash(seed, q + 9),
+          13,
+          "#ffffff",
+          0.75 * (1 - age / 24),
+        );
+    } else if (p.k === FR_POP.rim && age < 12)
+      sparkBurst(ctx, seed, p.x, FR_MOUTH_Y, 8, 34, "#b06a00", age / 12, 1.5, 0.4, 2.7);
     else if (p.k === FR_POP.clink && age < 14) {
       softTint(ctx, p.x, p.y, p.z ? 34 : 18, "#ffffff", 0.9 * (1 - age / 14));
       sparkBurst(ctx, seed, p.x, p.y, p.z ? 14 : 6, p.z ? 56 : 30, DEEP, age / 14, 1.4);
@@ -421,16 +537,27 @@ function drawPops(ctx: CanvasRenderingContext2D, s: FragileState, under: boolean
       softTint(ctx, p.x, p.y - 6, 84, RED, 0.75 * (1 - age / 34));
       softTint(ctx, p.x, p.y - 6, 40, "#ffffff", 0.95 * (1 - age / 14));
       sparkBurst(ctx, seed, p.x, p.y - 4, 22, 92, hue, age / 34, 1.9, -3, -0.14, 40);
-    } else if (p.k === FR_POP.fade && age < 24) lightRing(ctx, p.x, p.y, Math.max(2, 60 - age * 1.6), 1.6, "#e0561a", 0.9 * (1 - age / 24));
+    } else if (p.k === FR_POP.fade && age < 24)
+      lightRing(ctx, p.x, p.y, Math.max(2, 60 - age * 1.6), 1.6, "#e0561a", 0.9 * (1 - age / 24));
   }
 }
 
 /** Light going up through the ring as a globe is banked. */
-function beam(ctx: CanvasRenderingContext2D, v: FragileView, rx: number, half: number, k: number): void {
+function beam(
+  ctx: CanvasRenderingContext2D,
+  v: FragileView,
+  rx: number,
+  half: number,
+  k: number,
+): void {
   if (k <= 0.004) return;
   const top = v.top - 4;
   const h = FR_RING_Y - top;
-  for (const [m, a, c] of [[1, 0.34, "#ffb83a"], [0.62, 0.42, "#ffcf66"], [0.25, 0.85, "#fff6d8"]] as const) {
+  for (const [m, a, c] of [
+    [1, 0.34, "#ffb83a"],
+    [0.62, 0.42, "#ffcf66"],
+    [0.25, 0.85, "#fff6d8"],
+  ] as const) {
     const g = ctx.createLinearGradient(0, FR_RING_Y, 0, top);
     g.addColorStop(0, rgba(c, a * k));
     g.addColorStop(1, rgba(c, a * k * 0.35));
@@ -467,10 +594,17 @@ function shield(ctx: CanvasRenderingContext2D, x: number, y: number, z: number, 
 }
 
 /** Globes the juggle counts now: still filling, and flicked again since the stand. */
-const juggling = (s: FragileState): number => s.up.filter((e) => e.saved && e.f < fragileFull(s)).length;
+const juggling = (s: FragileState): number =>
+  s.up.filter((e) => e.saved && e.f < fragileFull(s)).length;
 
 /** The top row, in CSS px: shields left, how many are kept up, the juggled ones banked, and every globe banked at the right. */
-function drawHud(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize, left: number, right: number): void {
+function drawHud(
+  ctx: CanvasRenderingContext2D,
+  s: FragileState,
+  size: CanvasSize,
+  left: number,
+  right: number,
+): void {
   const lives = Math.max(0, FR_SHIELDS - s.smashed);
   const onCanvas = livesOnCanvas(lives);
   const need = FRAGILE_LEVELS[s.level].up;
@@ -487,7 +621,7 @@ function drawHud(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSiz
     edge = left + at.x + at.size / 2;
   }
   const y = livesSlot(0, { size: 16 }).y;
-  if (up) lightText(ctx, `${up} up`, edge + 12, y, 16, up >= need ? "#ffd45e" : "#e6f3fb", "left");
+  lightText(ctx, `${up}/${need}`, edge + 12, y, 16, up >= need ? "#ffd45e" : "#e6f3fb", "left");
   // Five small snowflakes, one for each juggled globe that is home.
   const x0 = edge + 66;
   for (let i = 0; i < FR_JUGGLE_OF; i++) {
@@ -497,7 +631,15 @@ function drawHud(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSiz
     ctx.restore();
   }
   const room = Math.min(right, size.width) - 12 - (x0 + FR_JUGGLE_OF * 13 + 2);
-  lampRow(ctx, Math.min(right, size.width) - 12, y, s.banked, s.rack.length, "#ffc23a", Math.min((right - left) * 0.48, room));
+  lampRow(
+    ctx,
+    Math.min(right, size.width) - 12,
+    y,
+    s.banked,
+    s.rack.length,
+    "#ffc23a",
+    Math.min((right - left) * 0.48, room),
+  );
 }
 
 /* ---- The frame ---- */
@@ -510,7 +652,11 @@ export interface FragileEnd {
 }
 
 /** Where a globe still up when the round is lost has dropped to, or when it broke. */
-function dropped(s: FragileState, e: FragileFlyer, t: number): { x: number; y: number; since: number } {
+function dropped(
+  s: FragileState,
+  e: FragileFlyer,
+  t: number,
+): { x: number; y: number; since: number } {
   const g = (FRAGILE_LEVELS[s.level].g / FR_FP) * 3600;
   const r = s.rack[e.id]!.r;
   const vy = (e.vy / FR_FP) * 60;
@@ -524,7 +670,12 @@ function dropped(s: FragileState, e: FragileFlyer, t: number): { x: number; y: n
 }
 
 /** The hall's own light at a finish, `t` seconds in: the sun comes gold through the glass at a win; at a loss the cold comes in, and the panes crack. */
-function finishLight(ctx: CanvasRenderingContext2D, v: FragileView, result: "win" | "loss", t: number): void {
+function finishLight(
+  ctx: CanvasRenderingContext2D,
+  v: FragileView,
+  result: "win" | "loss",
+  t: number,
+): void {
   const w = v.right - v.left;
   if (result === "loss") {
     const dark = ramp(0, 0.8, t);
@@ -540,14 +691,29 @@ function finishLight(ctx: CanvasRenderingContext2D, v: FragileView, result: "win
     ctx.restore();
     /* The panes crack from three places, a little farther each moment. */
     ctx.lineCap = "round";
-    [[70, 180], [318, 300], [150, 470]].forEach(([cx, cy], q) => {
+    [
+      [70, 180],
+      [318, 300],
+      [150, 470],
+    ].forEach(([cx, cy], q) => {
       const k = ramp(0.1 + q * 0.22, 0.75 + q * 0.22, t);
       if (k <= 0) return;
       for (let z = 0; z < 9; z++) {
         const a = z * 0.7 + actionHash(q + 3, z) * 0.5;
         const d = (60 + 95 * actionHash(q + 11, z)) * k;
-        const pts = boltPath(q * 41 + z, cx!, cy!, cx! + Math.cos(a) * d, cy! + Math.sin(a) * d, 0.16, 3);
-        for (const [lw, c] of [[2.6, rgba("#04203c", 0.5)], [1.1, rgba("#ffffff", 0.85)]] as const) {
+        const pts = boltPath(
+          q * 41 + z,
+          cx!,
+          cy!,
+          cx! + Math.cos(a) * d,
+          cy! + Math.sin(a) * d,
+          0.16,
+          3,
+        );
+        for (const [lw, c] of [
+          [2.6, rgba("#04203c", 0.5)],
+          [1.1, rgba("#ffffff", 0.85)],
+        ] as const) {
           ctx.strokeStyle = c;
           ctx.lineWidth = lw;
           ctx.beginPath();
@@ -590,14 +756,23 @@ function finishLight(ctx: CanvasRenderingContext2D, v: FragileView, result: "win
 }
 
 /** One frame of the game in its own world: the stage's, the reveal's replay and the pictures of the checks. */
-export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState, v: FragileView, end: FragileEnd | null): void {
+export function drawFragileWorld(
+  ctx: CanvasRenderingContext2D,
+  s: FragileState,
+  v: FragileView,
+  end: FragileEnd | null,
+): void {
   const lv = FRAGILE_LEVELS[s.level];
   const full = fragileFull(s);
   const rx = fragileRingX(s, s.tick) / FR_FP;
   const lost = end?.result === "loss";
   const won = end?.result === "win";
   const dark = lost ? ramp(0, 0.7, end.t) : 0;
-  drawHall(ctx, v);
+  // The hall never moves relative to the board. Reuse the fitted pixels once its picture arrives.
+  if (actionImage("fragile/hall")) {
+    const key = `fragile:hall:${v.left},${v.top},${v.right},${v.bottom}`;
+    deviceLayer(ctx, key, (c) => drawHall(c, v));
+  } else drawHall(ctx, v);
   if (end) finishLight(ctx, v, end.result, end.t);
   softTint(ctx, rx, FR_RING_Y, 96, "#ffb52a", lost ? 0.2 : 0.5);
   if (dark > 0) softTint(ctx, 195, FR_FLOOR_Y + 10, 230, RED, 0.3 * dark);
@@ -610,7 +785,7 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       const k = 1 - clamp01((high - 30) / 330);
       if (k <= 0) continue;
       const c = e.f >= full ? GOLD : FRAGILE_HUES[s.rack[e.id]!.hue]!;
-      const x = e.x / FR_FP;
+      const x = fragileLanding(s, e);
       softTint(ctx, x, FR_FLOOR_Y + 2, 20 + 30 * k, c, 0.95 * k);
       const w = s.rack[e.id]!.r * (1.5 - 0.6 * k);
       ctx.fillStyle = rgba("#ffffff", 0.9 * k);
@@ -635,13 +810,36 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     const fit = Math.max(0, lv.ring - g.r - 2);
     const to = Math.max(rx - fit, Math.min(rx + fit, p.x));
     const x = p.x + (to - p.x) * ramp(0, 6, age);
-    drawGlobe(ctx, x, y, g, { f: 1, gold: true, fading: 0, cracks: 0, tick: s.tick, seed: p.z, light: 1 });
+    drawGlobe(ctx, x, y, g, {
+      f: 1,
+      gold: true,
+      fading: 0,
+      cracks: 0,
+      tick: s.tick,
+      seed: p.z,
+      light: 1,
+    });
   }
   if (won) {
     /* The last globe goes up as the hall fills with its light. */
     const t = end.t;
     const y = 132 - 60 * ramp(0, 0.5, t) - 200 * ramp(0.4, 1.1, t);
-    if (y > v.top - 40) drawGlobe(ctx, rx, y, { r: 25, hue: 0, heavy: 0, tip: 0 }, { f: 1, gold: true, fading: 0, cracks: 0, tick: s.tick + Math.floor(t * 60), seed: 3, light: 1 });
+    if (y > v.top - 40)
+      drawGlobe(
+        ctx,
+        rx,
+        y,
+        { r: 25, hue: 0, heavy: 0, tip: 0 },
+        {
+          f: 1,
+          gold: true,
+          fading: 0,
+          cracks: 0,
+          tick: s.tick + Math.floor(t * 60),
+          seed: 3,
+          light: 1,
+        },
+      );
     flash = Math.max(flash, ramp(0.2, 0.5, t) * (1 - 0.45 * ramp(1.6, 3, t)));
   }
   drawRing(ctx, rx, lv.ring, true);
@@ -657,11 +855,41 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     if (end) {
       const at = dropped(s, e, end.still ? 9 : end.t);
       if (at.since >= 0) {
-        drawShards(ctx, e.id * 7 + 5, at.x, FR_FLOOR_Y - 4, FRAGILE_HUES[g.hue]!, Math.min(600, at.since * 60), true);
-        if (at.since < 0.5) sparkBurst(ctx, e.id + 77, at.x, FR_FLOOR_Y - 4, 20, 90, FRAGILE_HUES[g.hue]!, at.since * 2, 1.8, -3, -0.14, 40);
+        drawShards(
+          ctx,
+          e.id * 7 + 5,
+          at.x,
+          FR_FLOOR_Y - 4,
+          FRAGILE_HUES[g.hue]!,
+          Math.min(600, at.since * 60),
+          true,
+        );
+        if (at.since < 0.5)
+          sparkBurst(
+            ctx,
+            e.id + 77,
+            at.x,
+            FR_FLOOR_Y - 4,
+            20,
+            90,
+            FRAGILE_HUES[g.hue]!,
+            at.since * 2,
+            1.8,
+            -3,
+            -0.14,
+            40,
+          );
         continue;
       }
-      drawGlobe(ctx, at.x, at.y, g, { f: e.f / full, gold: false, fading: 0, cracks: e.cracks, tick: s.tick + Math.floor(end.t * 60), seed: e.id + 1, light: 1 - 0.7 * dark });
+      drawGlobe(ctx, at.x, at.y, g, {
+        f: e.f / full,
+        gold: false,
+        fading: 0,
+        cracks: e.cracks,
+        tick: s.tick + Math.floor(end.t * 60),
+        seed: e.id + 1,
+        light: 1 - 0.7 * dark,
+      });
       continue;
     }
     const x = e.x / FR_FP;
@@ -671,17 +899,30 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     if (vx * vx + vy * vy > 6 && !arcadeReducedEffects()) {
       const grav = (g.heavy ? lv.heavyG : lv.g) / FR_FP;
       const pts: Pt[] = [];
-      for (let q = 11; q >= 0; q--) pts.push([x - vx * q * 0.9, y - vy * q * 0.9 + grav * 0.4 * q * q]);
+      for (let q = 11; q >= 0; q--)
+        pts.push([x - vx * q * 0.9, y - vy * q * 0.9 + grav * 0.4 * q * q]);
       lightTrail(ctx, pts, g.r * 1.5, gold ? GOLD : FRAGILE_HUES[g.hue]!, 0.7 + 0.5 * (e.f / full));
     }
     const left = lv.gold && gold ? lv.gold - e.gold : 999;
-    drawGlobe(ctx, x, y, g, { f: e.f / full, gold, fading: left < 90 ? 1 - left / 120 : 0, cracks: e.cracks, tick: s.tick, seed: e.id + 1, light: 1, mark: e.kept / FR_KEEP_TICKS });
+    drawGlobe(ctx, x, y, g, {
+      f: e.f / full,
+      gold,
+      fading: left < 90 ? 1 - left / 120 : 0,
+      cracks: e.cracks,
+      tick: s.tick,
+      seed: e.id + 1,
+      light: 1,
+      mark: e.kept / FR_KEEP_TICKS,
+    });
     if (gold && lv.gold) {
       // Hard and Expert: how long it stays gold, a line of light round it that runs out.
       ctx.lineCap = "round";
       ctx.beginPath();
       ctx.arc(x, y, g.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * (left / lv.gold));
-      for (const [w, c] of [[4.6, rgba("#ffffff", 0.85)], [2.4, left < 90 ? "#e0321a" : "#a85a00"]] as const) {
+      for (const [w, c] of [
+        [4.6, rgba("#ffffff", 0.85)],
+        [2.4, left < 90 ? "#e0321a" : "#a85a00"],
+      ] as const) {
         ctx.strokeStyle = c;
         ctx.lineWidth = w;
         ctx.stroke();
@@ -699,11 +940,20 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     ctx.rect(FR_RACK_X - 44, FR_RACK_Y - 60, 88, 86);
     ctx.clip();
     softTint(ctx, FR_RACK_X, FR_RACK_Y, 46, FRAGILE_HUES[g.hue]!, 0.5 * ready);
-    drawGlobe(ctx, FR_RACK_X, y, g, { f: 0, gold: false, fading: 0, cracks: 0, tick: s.tick, seed: 1, light: 1 });
+    drawGlobe(ctx, FR_RACK_X, y, g, {
+      f: 0,
+      gold: false,
+      fading: 0,
+      cracks: 0,
+      tick: s.tick,
+      seed: 1,
+      light: 1,
+    });
     ctx.restore();
   }
 
   drawPops(ctx, s, false, Boolean(end));
+  if (!end) drawFragileGuides(ctx, s);
 
   if (won) {
     const t = end.t;
@@ -713,11 +963,16 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       lit(ctx, () => {
         actionGlow(ctx, rx, FR_RING_Y + 10, 400, "#ffb84a", 0.55 * k);
         // Light through every colour of glass: shafts with soft sides, each made of six, one inside another.
-        for (let q = 0; q < 9; q++) {
-          const mid = 0.3 + (2.54 * (q + 0.5)) / 9 + 0.05 * Math.sin(t * 0.6 + q * 1.9);
+        const rays = arcadeReducedEffects() ? 3 : 9;
+        for (let q = 0; q < rays; q++) {
+          const mid = 0.3 + (2.54 * (q + 0.5)) / rays + 0.05 * Math.sin(t * 0.6 + q * 1.9);
           const wide = 0.075 + 0.05 * actionHash(q, 61);
-          const len = (560 + 260 * actionHash(q, 63)) * ramp(0.35 + 0.06 * actionHash(q, 62), 1.2, t);
-          const c = q % 2 ? "#ffe2b0" : ["#ffc23a", "#ff5ab4", "#8f6cff", "#38d8a0", "#ffc23a"][(q / 2) % 5]!;
+          const len =
+            (560 + 260 * actionHash(q, 63)) * ramp(0.35 + 0.06 * actionHash(q, 62), 1.2, t);
+          const c =
+            q % 2
+              ? "#ffe2b0"
+              : ["#ffc23a", "#ff5ab4", "#8f6cff", "#38d8a0", "#ffc23a"][(q / 2) % 5]!;
           for (let e = 1; e <= 6; e++) {
             const half = (wide * e) / 6;
             const g = ctx.createRadialGradient(rx, FR_RING_Y, 20, rx, FR_RING_Y, Math.max(40, len));
@@ -732,9 +987,14 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
             ctx.fill();
           }
         }
-        for (const [from, r, w] of [[0.4, 420, 3.2], [0.62, 420, 2.2], [0.9, 420, 1.6]] as const) {
+        for (const [from, r, w] of [
+          [0.4, 420, 3.2],
+          [0.62, 420, 2.2],
+          [0.9, 420, 1.6],
+        ] as const) {
           const q = clamp01((t - from) / 1.6);
-          if (q > 0 && q < 1) lightRing(ctx, rx, FR_RING_Y + 20, 20 + r * (1 - (1 - q) ** 2), w, "#fff0c0", 1 - q);
+          if (q > 0 && q < 1)
+            lightRing(ctx, rx, FR_RING_Y + 20, 20 + r * (1 - (1 - q) ** 2), w, "#fff0c0", 1 - q);
         }
         // The ring itself, blazing.
         const beat = arcadeReducedEffects() ? 1 : 0.92 + 0.08 * Math.sin(t * 5);
@@ -742,7 +1002,8 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
         actionGlow(ctx, rx, FR_RING_Y, 86, "#ffffff", 0.95 * k * beat);
       });
       // Ice dust thrown out of the ring, glinting as it goes.
-      for (let q = 0; q < 90; q++) {
+      const motes = arcadeReducedEffects() ? 24 : 90;
+      for (let q = 0; q < motes; q++) {
         const life = clamp01((t - 0.4 - (q % 3) * 0.4) / 2);
         if (life <= 0 || life >= 1) continue;
         const a = 0.12 + 2.9 * actionHash(q, 71);
@@ -763,7 +1024,14 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
       if (!arcadeReducedEffects())
         for (let q = 0; q < 46; q++) {
           const fall = (actionHash(q, 201) * 760 + t * (46 + 60 * actionHash(q, 202))) % 760;
-          softTint(ctx, actionHash(q, 203) * FR_W + Math.sin(t * 1.4 + q) * 9, v.top + fall, 2.6 + 3.4 * actionHash(q, 204), "#ffffff", 0.95 * ramp(0.4, 1.1, t));
+          softTint(
+            ctx,
+            actionHash(q, 203) * FR_W + Math.sin(t * 1.4 + q) * 9,
+            v.top + fall,
+            2.6 + 3.4 * actionHash(q, 204),
+            "#ffffff",
+            0.95 * ramp(0.4, 1.1, t),
+          );
         }
     }
   }
@@ -792,7 +1060,13 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
 }
 
 /** A whole frame at the canvas's own size: the world, its edges darkened, and the top row. */
-export function drawFragile(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize, end: FragileEnd | null = null, hud = true): void {
+export function drawFragile(
+  ctx: CanvasRenderingContext2D,
+  s: FragileState,
+  size: CanvasSize,
+  end: FragileEnd | null = null,
+  hud = true,
+): void {
   const v = fragileFit(size.width, size.height);
   ctx.save();
   ctx.beginPath();
@@ -813,14 +1087,25 @@ export function drawFragile(ctx: CanvasRenderingContext2D, s: FragileState, size
 }
 
 /** The hall and the machine running on past the play area to the screen's edges, at the play area's own scale (`area`, CSS px). */
-export function fragileScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, area: { width: number; height: number }, light: { result: "win" | "loss"; t: number } | null = null): void {
+export function fragileScene(
+  ctx: CanvasRenderingContext2D,
+  view: ArenaSceneView,
+  area: { width: number; height: number },
+  light: { result: "win" | "loss"; t: number } | null = null,
+): void {
   const f = fragileFit(area.width, area.height);
   ctx.save();
   ctx.scale(1 / view.scale, 1 / view.scale);
   ctx.translate(f.ox, f.oy);
   ctx.scale(f.k, f.k);
   const at = (v: number, o: number) => (v * view.scale - o) / f.k;
-  const v = { ...f, left: at(view.left, f.ox), right: at(view.right, f.ox), top: at(view.top, f.oy), bottom: at(view.bottom, f.oy) };
+  const v = {
+    ...f,
+    left: at(view.left, f.ox),
+    right: at(view.right, f.ox),
+    top: at(view.top, f.oy),
+    bottom: at(view.bottom, f.oy),
+  };
   drawHall(ctx, v);
   if (light) {
     finishLight(ctx, v, light.result, light.t);
@@ -833,12 +1118,19 @@ export function fragileScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
 }
 
 /** The sim with its picture, for the replays. */
-export function fragileArtGame(game: ArcadeGame<FragileState, ArcadeInputEvent | null>): ArcadeGame<FragileState, ArcadeInputEvent | null> {
+export function fragileArtGame(
+  game: ArcadeGame<FragileState, ArcadeInputEvent | null>,
+): ArcadeGame<FragileState, ArcadeInputEvent | null> {
   return { ...game, draw: (ctx, s, size) => drawFragile(ctx, s, size) };
 }
 
 /** A fixed still: a proved run part way through, for the intro card and the pictures. */
-export function fragileStill(seed: number, level: FragileState["level"], events: readonly ArcadeInputEvent[], ticks: number): FragileState {
+export function fragileStill(
+  seed: number,
+  level: FragileState["level"],
+  events: readonly ArcadeInputEvent[],
+  ticks: number,
+): FragileState {
   let s = fragileInit(seed, level);
   let i = 0;
   while (s.tick < ticks && !s.ended) {

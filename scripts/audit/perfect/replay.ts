@@ -9,7 +9,15 @@ import { gradeAnswer } from "../../../src/lib/duel/gradeAnswer.server";
 
 type Run = Parameters<typeof gradeAnswer>;
 type Row = { run: Run; verdict: ReturnType<typeof gradeAnswer> };
-const option = (k: string) => process.argv.find((a) => a.startsWith("--" + k + "="))?.slice(k.length + 3);
+const option = (k: string) =>
+  process.argv.find((a) => a.startsWith("--" + k + "="))?.slice(k.length + 3);
+// Elapsed CPU time in an arcade diagnosis varies on each replay. Keep the
+// complete grade (including the server's counters) aside from that duration.
+function comparable(value: Row["verdict"]) {
+  const grade = JSON.parse(JSON.stringify(value));
+  if (grade.extra?.diag?.replayMs !== undefined) delete grade.extra.diag.replayMs;
+  return grade;
+}
 export function replayAudit() {
   const compare = option("compare");
   if (compare) {
@@ -18,7 +26,11 @@ export function replayAudit() {
       const { run, verdict }: Row = JSON.parse(line);
       const [p, answer, left, extra, received] = run;
       const graded = gradeAnswer(p, answer, left, extra ?? undefined, received ?? undefined);
-      deepStrictEqual(JSON.parse(JSON.stringify(graded)), verdict, `Historical grade mismatch for ${p.type}, run ${count + 1}`);
+      deepStrictEqual(
+        comparable(graded),
+        comparable(verdict),
+        `Historical grade mismatch for ${p.type}, run ${count + 1}`,
+      );
       count++;
     }
     console.log(count, "historical synthetic grades identical");
