@@ -3,18 +3,19 @@
  * everything that must agree is compared. No player sees any of it and nothing is stored as a result: the main app has never
  * heard of the rooms, so it puts each match aside (`live_quarantine`, "no such room") and says so in its signed receipt.
  *
- *   bun scripts/live-rehearse.ts                          one of each, on https://joulz.uk
- *   bun scripts/live-rehearse.ts --rounds=5               five of each
- *   bun scripts/live-rehearse.ts --only=rally,race-16     some of them
- *   bun scripts/live-rehearse.ts --at=http://127.0.0.1:8787
+ *   bun scripts/live-rehearse.ts --at=https://test.joulz.uk      one of each, on the test copy
+ *   bun scripts/live-rehearse.ts --at=https://joulz.uk           on the real one
+ *   … --rounds=5                                                 five of each
+ *   … --only=rally,race-16                                       some of them
  *
- * The secret is read from ~/.joulz/live.env (one line, LIVE_HMAC_KEY=...), and is never printed. Each match adds a line to
+ * `--at` is always said: there is no copy it takes by itself. That copy's secret is read from its file in ~/.joulz
+ * (live-real.ts), and is never printed. Each match adds a line to
  * ~/.joulz/rehearsals.jsonl, and the total so far is printed at the end.
  */
 import { appendFileSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { askServer, liveSecret, stop } from "./live-real";
+import { askLine, askServer, copyAt, liveSecret, stop } from "./live-real";
 import { crowdTickets, fieldTickets, madeUpRoom, newSeed, racePuzzle, rehearseField, rehearseRace, TWO_SEAT, type Rehearsed, type TwoSeat } from "./live-rehearsal";
 
 const LOG_FILE = join(homedir(), ".joulz", "rehearsals.jsonl");
@@ -22,15 +23,16 @@ const RACES = { "race-3": 3, "race-8": 8, "race-16": 16 } as const;
 
 const options = new Map(process.argv.slice(2).map((arg) => [/^--([a-z]+)=/.exec(arg)?.[1] ?? stop(`Unknown option ${arg}.`), arg.slice(arg.indexOf("=") + 1)]));
 for (const name of options.keys()) if (!["at", "rounds", "only"].includes(name)) stop(`Unknown option --${name}. The options: --at, --rounds, --only.`);
-const at = (options.get("at") ?? "https://joulz.uk").replace(/\/$/, "");
+const { at, what } = copyAt(options.get("at"));
+console.log(`POINTED AT: ${what}, ${at}`);
 const rounds = Math.min(50, Math.max(1, Math.round(Number(options.get("rounds") ?? 1)) || 1));
 const all = [...Object.keys(TWO_SEAT), ...Object.keys(RACES)];
 const only = options.get("only")?.split(",") ?? all;
 for (const name of only) if (!all.includes(name)) stop(`There is no "${name}". There are: ${all.join(", ")}.`);
-const secret = liveSecret();
+const secret = liveSecret(at);
 for (const kind of ["field", "crowd"] as const) {
   const needed = only.some((name) => name in (kind === "field" ? TWO_SEAT : RACES));
-  const why = needed ? await askServer(at, kind) : null;
+  const why = needed ? ((await askServer(at, kind)) ?? (await askLine(at, kind))) : null;
   if (why) stop(why);
 }
 

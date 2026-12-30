@@ -39,6 +39,7 @@ import { CHALLENGE_MAX_PLAYERS, CHALLENGE_ROOM_KIND } from "./challenge";
 import type { ChallengeRow } from "./challenge.server";
 const challengeServer = () => import("./challenge.server");
 import { oneGameRefParts, roundAnswersIn, type OneGameInfo, type OneGameSource } from "./oneGameChallenge";
+import { isLiveRound } from "@/lib/live/attempt/round";
 import { isPlayable, puzzlePrepMs, puzzleTimeLimitMs } from "./registry";
 import { mergePuzzle } from "./secrets";
 import { newRoomSeed } from "./selection";
@@ -123,6 +124,8 @@ async function fromRoom(client: Db, userId: string, source: OneGameSource, nowMs
   const mine = (rows ?? []).find((r) => r.player_slot === me.player_slot);
   const pub = (room.puzzles_public ?? [])[round - 1] as PuzzleData | undefined;
   if (!mine || !pub) return NOT_YOURS;
+  // A match two players played live is no deal for one alone.
+  if (isLiveRound(pub)) return { ok: false, message: "A live round can’t be turned into a challenge." };
   const priv = orThrow(await readPrivatePuzzles(client, room.id), "challenge")[round - 1];
   if (!priv) throw dbError({ message: `room ${room.id} round ${round} has no private half` }, "challenge");
   const puzzle = mergePuzzle(pub, priv);

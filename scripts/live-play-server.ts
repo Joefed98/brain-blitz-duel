@@ -7,7 +7,8 @@
  * The page's script calls `connectFieldPlay` (live-play-client.ts). Two phones on the same Wi-Fi open the printed address;
  * `?bot=1` plays the bot; `?lag=80` adds that round trip, ms, to that phone's line.
  *
- * With `LIVE_AT=https://joulz.uk` the match is played on the real live server instead (docs/live/go-live.md, the two-phone test):
+ * With `LIVE_AT=https://test.joulz.uk` (or `https://joulz.uk`) the match is played on that copy's live server instead. The test copy
+ * has these same pages at test.joulz.uk/test-live, which need no machine of yours (docs/live/go-live.md, the two-phone test). Here
  * this machine only hands each phone the page and a ticket for a made-up room, and the phones talk to that server themselves.
  */
 import { networkInterfaces } from "node:os";
@@ -16,7 +17,7 @@ import type { ServerWebSocket } from "bun";
 import { FIELD_SETUP, type AnyFieldGame, type FieldGame } from "../src/lib/live/field/game";
 import { FieldHost, fieldMatchName, type FieldOut } from "../src/lib/live/field/host";
 import type { FieldClientMessage } from "../src/lib/live/field/protocol";
-import { askServer, liveSecret, RealScreen, stop } from "./live-real";
+import { askServer, copyAt, liveSecret, RealScreen, stop } from "./live-real";
 import { signLiveTicket } from "../src/lib/live/match/ticket";
 import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { MemoryRow, SIM_ROOM, SIM_SECRET, simTicket, type SimBot } from "./live-field-sim";
@@ -134,11 +135,13 @@ function realTables<S extends { tick: number }>(play: FieldPlay<S>, at: string, 
 }
 
 export async function serveFieldPlay<S extends { tick: number }>(play: FieldPlay<S>): Promise<void> {
-  const real = process.env["LIVE_AT"]?.replace(/\/$/, "");
+  const copy = process.env["LIVE_AT"] ? copyAt(process.env["LIVE_AT"]) : null;
+  const real = copy?.at;
+  if (copy) console.log(`POINTED AT: ${copy.what}, ${copy.at}`);
   if (real && process.argv.length > 2) stop("The live server plays by its own numbers: leave the options out with LIVE_AT.");
   const why = real ? await askServer(real, "field") : null;
   if (why) stop(why);
-  const seatAt = real ? realTables(play, real, liveSecret()) : null;
+  const seatAt = real ? realTables(play, real, liveSecret(real)) : null;
   const tables: Table<S>[] = [];
   const at = new WeakMap<Socket, Table<S>>();
   const build = await Bun.build({ entrypoints: [resolve(play.client)], target: "browser" });

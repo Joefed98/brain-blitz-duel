@@ -48,3 +48,17 @@ export function attemptOverdue({ manifest, asked, held, join_by, play_by }: { ma
   if (!asked.length && now >= Date.parse(join_by) + NOBODY_MS) return "nobody came";
   return now >= Date.parse(play_by) + LIVE_ANSWER_MS ? "the live server never answered" : null;
 }
+
+/** How long after "nobody came" could be said the phones go on asking for it. */
+const NOBODY_ASK_MS = 8_000;
+/**
+ * Whether a phone should ask the server to move a live round on. The match's own end moves it (settle), so there is nothing
+ * to ask while it plays: only when this phone's line has nothing more to say, everybody has a result, nobody may have
+ * come, or the live server should have answered by now. The server decides (`attemptOverdue`).
+ */
+export function liveRoundDue(puzzle: PuzzleData, elapsed: number, { over, everyoneIn }: { over: boolean; everyoneIn: boolean }): boolean {
+  if (over || everyoneIn) return true;
+  const nobody = LIVE_JOIN_MS + NOBODY_MS;
+  if (elapsed >= nobody && elapsed < nobody + NOBODY_ASK_MS) return true;
+  return elapsed >= puzzleDurationMs(puzzle) + LIVE_JOIN_MS + LIVE_ANSWER_MS;
+}

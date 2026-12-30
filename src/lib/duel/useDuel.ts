@@ -12,6 +12,7 @@ import { roomReadOrder } from "./roomReadOrder";
 import { roomTickMs } from "./roomTick";
 import { applyPlayerUpdate, noteSeen, replyMoment, UNANSWERED_MS, withSeen, type SeenMap } from "./roomSeen";
 import { isSeat, hostKey, myKeyAmong, myPublicId, seatKey } from "./seatKey";
+import { liveWordFor, liveWordReady } from "@/lib/live/match/phoneWord";
 import { ensureSession } from "./session";
 import { INTRO_WAIT_MS, type DuelPlayerRow, type DuelRow, type PuzzleData, type RoundResultRow } from "./types";
 
@@ -153,6 +154,7 @@ export function useDuel(roomCode: string): DuelState {
     duelIdRef.current = found.id;
     // The room's last-seen times come with a heartbeat (no longer with every player row's realtime change), so one is
     // sent with each full read: back from the background, the rows and the times arrive together.
+    liveWordFor(found.id, found.status !== "in_progress");
     const beat = heartbeat(found.id).catch(() => null);
     // Both at once when this device's slot is known; otherwise the players first, since the results carry
     // only this slot's own answers (roomResults.ts).
@@ -403,6 +405,10 @@ export function useDuel(roomCode: string): DuelState {
   // anyway); each starts again, at once, on return.
   const hidden = usePageHidden();
 
+  const wordDue = duel ? duel.status !== "in_progress" : null;
+  useEffect(() => {
+    if (duelIdRef.current && wordDue !== null) liveWordFor(duelIdRef.current, wordDue);
+  }, [wordDue]);
   // Heartbeat so the opponent can tell we are still here.
   useEffect(() => {
     if (!me || hidden) return;
@@ -411,6 +417,8 @@ export function useDuel(roomCode: string): DuelState {
     const beat = () => void heartbeat(duelId).then(noteRoomSeen, () => {});
     askingSinceRef.current = serverNow();
     beat();
+    // The first word on live games goes as soon as there is one, not with the next beat (nothing while they are off).
+    void liveWordReady().then((some) => some && askingSinceRef.current !== null && beat(), () => {});
     const id = window.setInterval(beat, 4000);
     return () => {
       askingSinceRef.current = null;

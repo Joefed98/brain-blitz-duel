@@ -144,7 +144,8 @@ echo TEST | bash scripts/deploy-test.sh
 - **Never** set `JOULZ_TEST_BUILD` by hand or in the environment: it makes a build for the test address. Only `deploy-test.sh` sets it.
 - **To look again** without deploying: `bun scripts/test-address/setup.ts look`.
 - **The live server's rehearsal** with scripted players and a room of 16: `bun scripts/test-address/setup.ts live-key`, then
-  `bun scripts/live-rehearse.ts --at=https://test.joulz.uk` (from `claude/live-consolidation-dec30`; never `live-server.sh`, which is joulz.uk's).
+  `bun scripts/live-rehearse.ts --at=https://test.joulz.uk`. To switch the test live server alone: `bash scripts/live-server.sh test …`
+  (`docs/live/go-live.md`). Its first word is always the copy: never `joulz.uk` here.
 - **The database keeps** the migrations of every branch that was put on it. The deploy names the ones the current branch doesn't have. If a branch
   changes a migration that is there already, it is not run again: tell Joe, who can delete the project and make a new one (parts 1, 2 and 4).
 
