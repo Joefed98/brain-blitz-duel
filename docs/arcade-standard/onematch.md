@@ -1,7 +1,7 @@
-# One Match on the arcade scoring standard (`oneMatchRev` 1)
+# One Match on the arcade scoring standard (`oneMatchRev` 2)
 
 **One Match** (`onematch`, Logic, new 27 Dec 2026) is built from the pitch and mockup Joe chose on PR 1003. Five boards of
-bombs, one burning match each: find the one bomb whose chain clears the board, drag the match to it and let go.
+bombs, one burning match each. Choose the bomb whose chain clears the board. Tap to trace its first hits, then tap again to light it, or drag the match straight to a bomb.
 
 The name has not been searched; it is for Joe's adviser.
 
@@ -17,7 +17,9 @@ on the arcade play screen (`arcadeRun: true`) with the sim, replay and checkpoin
 |---|---|---|
 | Blown (core) | 120 | straight line: floor(120 × bombs blown ÷ the bombs of all five boards) |
 | Clean sweeps | 40 | 8 for each board with nothing left standing |
-| Match left | 40 | on each clean board, floor(8 × ticks left ÷ half the match), at most 8: full with half the match left |
+| Match left | 40 | floor(8 × total credited ticks ÷ the level cap). Only clears count. Cap each clear separately before adding the ticks |
+
+The four caps are 780, 720, 660 and 600 ticks left on the match. The marks are at 4, 5, 6 and 7 seconds spent. Five Normal clears with 9 seconds left each earn 30 time points. With 12 left each they earn 40. Going faster than the mark on one cannot pay off an error on another.
 
 - **A run that blows nothing scores 0**, whatever was pressed (the standard's "any input is at least 1" gives way here).
 - **A win is 150 or more**; anything less is a loss, cause "short".
@@ -25,13 +27,15 @@ on the arcade play screen (`arcadeRun: true`) with the sim, replay and checkpoin
 ## Rules (the sim, `src/lib/arcade/onematch.ts`)
 
 - 60 ticks a second, integers only, no clock and no `Math.random`. The boards are dealt on the server (`onematchDeal.ts`) and stored.
-- **Input** (k 7) is a place on the board in 1/32 of a square and what the thumb did there: 1 the match held, 0 let go, 2 a tap.
-  Let go over a bomb lights it; let go anywhere else lights nothing and the match burns on. A tap turns the loose bomb a quarter
-  turn clockwise. The match's head draws 62 px ahead of the thumb.
-- **The chain:** a bomb blasts along each of its arms to the first bomb still standing. That bomb goes one beat (15 ticks) later,
-  a slow fuse three beats later. A bomb that has gone is a gap, so later blasts fly on through it.
-- A match burns for 17 s at every level. A chain is at most 20 beats, then the board rests 45 ticks. The longest run fits the
-  round's 117 s clock.
+- **Input** uses kind 7. Coordinates are in units of 1/32 of a square. Action 1 holds the match, 0 releases it and 2 taps. The release lights the bomb under the pointer. An unambiguous near miss can snap to the rim of a bomb. Empty wood cancels. The stored coordinates include this adjustment.
+- A tap on a fixed bomb shows the first hit on each arm. A second tap on that bomb lights it. Tapping the gold turntable turns it a quarter turn clockwise. Drag to light it. Arrows trace, R turns, Enter or Space lights or advances, Esc cancels.
+- A blast hits the first bomb still standing on each arm. A plain fuse takes one beat, a slow fuse three. A later blast passes through the gap a spent bomb leaves. Each beat takes 11 ticks. A match burns for 17 seconds at every level.
+- While a chain plays, action 2 at (-128, -128) advances directly. It cannot change the chosen start, remaining match or result. Without a tap, a clear rests 28 ticks, a miss 76. An unused match rests 45. The longest chain is 20 beats. Even five maximum burns followed by five maximum reviews fit inside 117 seconds.
+- On a miss, a cross marks the source of a missing arm or the bomb that stopped a blast. The dotted line ends at a survivor. The answer view shows each winning orientation and starting bomb together.
+
+### Old rounds
+
+Revision 1 keeps the 62 px lead on drags, taps only to turn, 15 ticks per beat, a 45-tick rest and no advance action. It gives full time credit at half a match and rounds down on each board. The cache includes the stamp. A stored run always uses its own boards.
 
 ## Levels: more to read, never a faster match
 
@@ -56,13 +60,13 @@ four mirrored forms, in `src/lib/duel/onematchBank.server.ts`, which only the se
 **The answer is not on the phone.** What is stored and sent is the bombs alone, with no winner marked; the results work it out after
 the round.
 
-What a player earns, from onematch-check (24 deals a level):
+What a player earns in the 24-deal sample from `onematch-check`. Parentheses give the best result.
 
 | Player | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | Reads every board | 200 | 200 | 200 | 200 |
-| Lights the bomb with the most arms (best) | 63 (119) | 43 (85) | 47 (89) | 35 (77) |
-| Lights the most arms that nothing points at (best) | 98 (131) | 46 (72) | 46 (84) | 30 (56) |
+| Lights the bomb with the most arms (best) | 63 (119) | 43 (85) | 47 (89) | 35 (83) |
+| Lights the most arms that nothing points at (best) | 98 (131) | 46 (72) | 46 (84) | 31 (67) |
 | Lights any bomb | 65 | 53 | 40 | 40 |
 
 ## Proof

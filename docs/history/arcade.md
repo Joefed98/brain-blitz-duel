@@ -1880,3 +1880,7 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 ## Landing Lights · 30 Dec 2026
 
 `landingRev` 3 schedules exactly the goal, adds a choice of approach after the first landing, resolves direct approaches and drags through the same log and forecasts contact before the planes meet. Revisions 1 and 2 retain their previous generators, control rules, hashes and grades. [Rules](../arcade-standard/landing.md) and [evidence](../audit-dec30/perfect/landing.md).
+
+## One Match · 30 December 2026
+
+`oneMatchRev` 2 uses the same five boards and a 17 s match. A fixed bomb can be traced, then lit. Drag releases use the marked square. Action 2 at (-128, -128) advances a finished choice. Chains take 11 ticks per beat and rest for 28 on a clear or 76 on a miss. A gold mark shows the level's full-credit time. Unspent ticks on clean boards are capped per board, then summed before rounding. The original input, chain, checkpoints, score and old pinned deals stay on revision 1. See [rules and parts](../arcade-standard/onematch.md) and [measurements](../audit-dec30/perfect/onematch.md).

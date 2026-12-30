@@ -1,5 +1,5 @@
 /**
- * One Match (Logic, real time, Dec 2026; `oneMatchRev` 1): the deterministic sim.
+ * One Match (Logic, real time, Dec 2026; `oneMatchRev` 1 and 2): the deterministic sim.
  *
  * Five boards of bombs and one match for each. A bomb blasts along each of its arms to the first bomb still standing in
  * that direction, which goes one beat later (a slow fuse: three beats later). A bomb that has gone leaves a gap, so a later
@@ -12,14 +12,18 @@
  * 1 the lit match held over it, 0 the match let go (it lights the bomb standing on that square; anywhere else nothing
  * happens), 2 a tap (it turns the loose bomb a quarter turn clockwise; on any other square nothing happens).
  *
- * Scoring (the arcade standard, `docs/arcade-standard/onematch.md`): Blown 120 on a straight line over every bomb of the five
+ * Revision 2. A tap on a fixed bomb traces the first hits. Tap it again to light it. The same log also carries the
+ * optional tap to go straight to the next board, once the first choice is irrevocable.
+ *
+ * Revision 1 scoring (the arcade standard, `docs/arcade-standard/onematch.md`): Blown 120 on a straight line over every bomb of the five
  * boards; Clean sweeps 40, 8 a board with nothing left; Match left 40, up to 8 a clean board, full with half the match left.
  */
 import { inputRange, type ArcadeGame, type ArcadeInputEvent, type InputRange } from "./engine";
 import { stdFinal, stdLine, stdPart, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 
-export const ONE_MATCH_REV = 1;
+export const ONE_MATCH_REV_FIRST = 1;
+export const ONE_MATCH_REV = 2;
 
 export type OneMatchLevel = "easy" | "normal" | "hard" | "expert";
 export const ONE_MATCH_LEVELS: readonly OneMatchLevel[] = ["easy", "normal", "hard", "expert"];
@@ -33,6 +37,13 @@ export const OM_INPUT = 7;
 export const OM_BEAT = 15;
 /** How long a board stays up once its chain has stopped (ticks). */
 export const OM_REST = 45;
+/** Rev 2. The match does not burn during these beats. Leave a little longer for a missed connection. */
+export const OM_QUICK_BEAT = 11;
+export const OM_CLEAR_REST = 28;
+export const OM_REVIEW_REST = 76;
+/** An explicit tap outside the tray. Ordinary taps and old logs do not advance a chain. */
+export const OM_NEXT = -4 * OM_UNIT;
+export const omAdvanceTap = () => ({ k: OM_INPUT, a: OM_NEXT, b: OM_NEXT, c: 2, d: 0 });
 /** A slow fuse goes this many beats later than a plain one. */
 export const OM_SLOW_BEATS = 2;
 /** The longest chain a dealt board may make (beats): what bounds the run. */
@@ -45,6 +56,8 @@ export const OM_LEFT_EACH = 8;
 export const OM_LEFT_MAX = OM_LEFT_EACH * OM_BOARDS;
 /** Match left is full with this share of the match left (per cent). */
 export const OM_LEFT_FULL = 50;
+/** Full-credit decision times. More to trace, more time to trace it. The match itself always lasts 17 s. */
+export const OM_FULL_SECONDS = { easy: 4, normal: 5, hard: 6, expert: 7 } as const;
 
 /** A square: 0 empty, else the arms (1 up, 2 right, 4 down, 8 left) plus these. */
 export const OM_LOOSE = 16;
@@ -199,6 +212,10 @@ export interface OneMatchDone {
 }
 
 export interface OneMatchState {
+  /** Absent on the original stamp. */
+  rev?: number;
+  focus?: number;
+  miss?: { a: number; b: number; tick: number } | null;
   tick: number;
   level: OneMatchLevel;
   boards: readonly OneMatchBoard[];
@@ -220,9 +237,14 @@ export interface OneMatchState {
   acted: 0 | 1;
 }
 
-export function oneMatchInit(level: OneMatchLevel, boards: readonly OneMatchBoard[]): OneMatchState {
-  return { tick: 0, level, boards, i: 0, left: omBurnTicks(level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [], acted: 0 };
+export function oneMatchInit(level: OneMatchLevel, boards: readonly OneMatchBoard[], rev = ONE_MATCH_REV_FIRST): OneMatchState {
+  return { ...(rev >= 2 ? { rev, focus: -1, miss: null } : {}), tick: 0, level, boards, i: 0, left: omBurnTicks(level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [], acted: 0 };
 }
+
+export const omBeatTicks = (s: OneMatchState) => (s.rev ?? 1) >= 2 ? OM_QUICK_BEAT : OM_BEAT;
+export const omFullLeft = (s: OneMatchState) => (s.rev ?? 1) >= 2
+  ? omBurnTicks(s.level) - 60 * OM_FULL_SECONDS[s.level]
+  : Math.trunc((omBurnTicks(s.level) * OM_LEFT_FULL) / 100);
 
 export const oneMatchIsOver = (s: OneMatchState): boolean => s.i >= s.boards.length || s.tick >= omRunTicks(s.level);
 
@@ -236,7 +258,7 @@ export function omBombAt(board: OneMatchBoard, a: number, b: number): number {
 }
 
 function nextBoard(s: OneMatchState, done: OneMatchDone): OneMatchState {
-  return { ...s, i: s.i + 1, left: omBurnTicks(s.level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [...s.done, done] };
+  return { ...s, ...(s.rev ? { focus: -1, miss: null } : {}), i: s.i + 1, left: omBurnTicks(s.level), turns: 0, match: null, burn: null, out: 0, age: 0, done: [...s.done, done] };
 }
 
 /** One tick. Pure: the state passed in is never changed. */
@@ -245,18 +267,44 @@ export function oneMatchStep(prev: OneMatchState, input: ArcadeInputEvent | null
   const board = prev.boards[prev.i]!;
   const s: OneMatchState = { ...prev, tick: prev.tick + 1, age: prev.age + 1 };
   if (input) s.acted = 1;
+  const quick = (s.rev ?? 1) >= 2;
+  const next = quick && input?.c === 2 && input.a === OM_NEXT && input.b === OM_NEXT;
   if (s.burn) {
     const t = s.burn.t + 1;
     s.burn = { ...s.burn, t };
-    if (t < s.burn.chain.beats * OM_BEAT + OM_REST) return s;
+    const rest = quick ? (s.burn.chain.count === omBombs(board) ? OM_CLEAR_REST : OM_REVIEW_REST) : OM_REST;
+    if (!next && t < s.burn.chain.beats * omBeatTicks(s) + rest) return s;
     return nextBoard(s, { blown: s.burn.chain.count, of: omBombs(board), left: s.left, start: s.burn.start, turns: s.turns });
   }
   if (s.out > 0) {
     s.out--;
-    if (s.out > 0) return s;
+    if (!next && s.out > 0) return s;
     return nextBoard(s, { blown: 0, of: omBombs(board), left: 0, start: -1, turns: s.turns });
   }
-  if (input) {
+  if (input && quick && !next) {
+    const { a, b, c } = input;
+    const at = omBombAt(board, a, b);
+    s.miss = null;
+    if (c === 1) {
+      s.match = { a, b };
+      s.focus = -1;
+    } else {
+      s.match = null;
+      if (at < 0) {
+        s.focus = -1;
+        if (a >= 0 && b >= 0 && a < board.w * OM_UNIT && b < board.h * OM_UNIT) s.miss = { a, b, tick: s.tick };
+      } else if (c === 2 && board.cells[at]! & OM_LOOSE) {
+        s.turns = (s.turns + 1) & 3;
+        s.focus = at;
+      } else if (c === 2 && s.focus !== at) {
+        s.focus = at;
+      } else {
+        s.focus = -1;
+        s.burn = { t: 0, start: at, chain: omChain(board, at, s.turns) };
+        return s;
+      }
+    }
+  } else if (input && !quick) {
     if (input.c === 1) s.match = { a: input.a, b: input.b };
     else if (input.c === 2) {
       const at = omBombAt(board, input.a, input.b);
@@ -274,6 +322,7 @@ export function oneMatchStep(prev: OneMatchState, input: ArcadeInputEvent | null
   if (s.left <= 0) {
     s.left = 0;
     s.match = null;
+    if (quick) s.focus = -1;
     s.out = OM_REST;
   }
   return s;
@@ -284,7 +333,7 @@ export function oneMatchStep(prev: OneMatchState, input: ArcadeInputEvent | null
 const PARTS = [
   { key: "core", label: "Blown", max: OM_BLOWN_MAX, how: "an equal share for every bomb you blow, over all five boards" },
   { key: "clean", label: "Clean sweeps", max: OM_CLEAN_MAX, how: "8 for each board with nothing left standing" },
-  { key: "left", label: "Match left", max: OM_LEFT_MAX, how: "up to 8 on each clean board, full if you light it with half the match left" },
+  { key: "left", label: "Match left", max: OM_LEFT_MAX, how: "up to 8 per clear. Light before the mark for all 8. The mark is at 4 s on Easy, 5 on Normal, 6 on Hard and 7 on Expert" },
 ] as const;
 export const OM_STD_SPEC: StdSpec = { field: "oneMatchRev", rev: ONE_MATCH_REV, parts: PARTS.map((p) => ({ ...p })) };
 /** The core's straight line, in bombs of a hundred (LIVE_BANDS' curve for a game on the standard). */
@@ -305,19 +354,25 @@ export function oneMatchScoreParts(s: OneMatchState): OneMatchScore {
   let blown = 0;
   let sweeps = 0;
   let left = 0;
+  let banked = 0;
+  const full = omFullLeft(s);
   const count = (d: Pick<OneMatchDone, "blown" | "of" | "left">) => {
     blown += d.blown;
     if (d.blown < d.of) return;
     sweeps++;
-    left += stdLine(OM_LEFT_EACH, d.left * 100, omBurnTicks(s.level) * OM_LEFT_FULL);
+    // Cap each clear separately so a hasty choice buys no time on a later board.
+    // Round once over the five matches. Five small improvements can earn a point together.
+    if ((s.rev ?? 1) >= 2) banked += Math.min(d.left, full);
+    else left += stdLine(OM_LEFT_EACH, d.left * 100, omBurnTicks(s.level) * OM_LEFT_FULL);
   };
   for (const d of s.done) count(d);
   // The board that is burning counts as it goes, so the header climbs with the chain; its sweep once the last bomb goes.
   const b = s.burn;
   if (b && s.i < s.boards.length) {
-    const beat = Math.trunc(b.t / OM_BEAT);
+    const beat = Math.trunc(b.t / omBeatTicks(s));
     count({ blown: b.chain.when.reduce((n, w) => n + (w >= 0 && w <= beat ? 1 : 0), 0), of: omBombs(s.boards[s.i]!), left: s.left });
   }
+  if (banked) left = stdLine(OM_LEFT_EACH * sweeps, banked, full * sweeps);
   const core = stdLine(OM_BLOWN_MAX, blown, Math.max(1, of));
   const clean = sweeps * OM_CLEAN_EACH;
   // Lighting nothing earns nothing: a run that only lets its matches burn out scores 0.
@@ -367,15 +422,16 @@ export function oneMatchCheckpoint(s: OneMatchState): OneMatchCheckpoint {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
+  if (s.focus !== undefined) checksum = Math.imul(checksum ^ (s.focus + 1), 0x01000193) >>> 0;
   return { ...snap, checksum };
 }
 
 /** The game for a dealt round (draw is the renderer's; the sim and the server replay never draw). */
-export function oneMatchGameFor(level: OneMatchLevel, boards: readonly OneMatchBoard[]): ArcadeGame<OneMatchState, ArcadeInputEvent | null> {
+export function oneMatchGameFor(level: OneMatchLevel, boards: readonly OneMatchBoard[], rev = ONE_MATCH_REV_FIRST): ArcadeGame<OneMatchState, ArcadeInputEvent | null> {
   return {
     key: "onematch",
     runTicks: omRunTicks(level),
-    init: () => oneMatchInit(level, boards),
+    init: () => oneMatchInit(level, boards, rev),
     step: oneMatchStep,
     isOver: oneMatchIsOver,
     score: oneMatchScore,

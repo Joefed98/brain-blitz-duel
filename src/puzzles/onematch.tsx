@@ -1,11 +1,11 @@
 /**
- * One Match (Logic, oneMatchRev 1, Dec 2026): five boards of bombs, one burning match each. A bomb sends its blast out of its
+ * One Match (Logic, oneMatchRev 2, Dec 2026): five boards of bombs, one burning match each. A bomb sends its blast out of its
  * own sides, and each blast sets off the first bomb in its way; find the one bomb that starts the chain that clears the
  * board, drag the match to it and let go. On Hard and Expert one bomb is loose and turns with a tap, and on Expert two burn
  * slowly, so the order things blow in matters. The sim is lib/arcade/onematch.ts; the server replays the log against the
  * stored boards and keeps its own score.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
 import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
@@ -14,7 +14,8 @@ import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
 import { gameSheet } from "@/lib/arcade/gameSheets.renderer";
 import {
-  OM_BEAT,
+  omBeatTicks,
+  omAdvanceTap,
   OM_CHECKPOINT_INTERVAL,
   OM_INPUT,
   omBombs,
@@ -27,13 +28,16 @@ import {
   type OneMatchLevel,
   type OneMatchState,
 } from "@/lib/arcade/onematch";
+import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
+import { omAim, omCancel, omKey } from "@/lib/arcade/onematchControls";
 import { dealOneMatch, omTries } from "@/lib/arcade/onematchDeal";
-import { drawOneMatch, drawOneMatchReveal, ONE_MATCH_FINISH_MS, ONE_MATCH_SHEETS, oneMatchOutcome, oneMatchScene } from "@/lib/arcade/onematch.renderer";
+import { drawOneMatch, drawOneMatchExample, drawOneMatchReveal, ONE_MATCH_FINISH_MS, ONE_MATCH_SHEETS, oneMatchOutcome, oneMatchScene } from "@/lib/arcade/onematch.renderer";
 import { OM_H, OM_LEAD, OM_W, omBoardPoint, oneMatchView } from "@/lib/arcade/onematchView";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeOneMatchRun, ONEMATCH_TIME_MS, replayOneMatchRun, type OneMatchPuzzleData } from "@/lib/duel/onematch";
 import type { PuzzleData } from "@/lib/duel/types";
+import type { Level } from "@/lib/levels/levels";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
@@ -47,29 +51,65 @@ const BG = "#050a1c";
 
 /* ---------------------------------- Intro ---------------------------------- */
 
-/** A fixed still: three bombs in a chain, the match at the one that starts it. */
-function IntroExample() {
-  const bomb = (x: number, y: number) => (
-    <g transform={`translate(${x} ${y})`}>
-      <circle r={13} fill="#26304f" stroke="#7f8fc0" strokeWidth={1.4} />
-      <circle r={4} fill="#d9a441" />
-    </g>
-  );
+/** The first blast goes right. The return blast crosses the gap it left. */
+const EXAMPLE: OneMatchBoard = { w: 4, h: 4, cells: [0, 0, 0, 0, 4, 2, 8, 0, 1, 0, 0, 0, 0, 0, 0, 0] };
+
+// Each has one solution. On Expert the short branch must vanish before the violet bomb sends its blast down.
+const TURN_EXAMPLE: OneMatchBoard = { w: 4, h: 4, cells: [0, 0, 0, 0, 4, 2, 20, 0, 1, 0, 0, 0, 0, 0, 0, 0] };
+const SLOW_EXAMPLE: OneMatchBoard = { w: 4, h: 4, cells: [0, 0, 0, 0, 0, 6, 36, 0, 33, 2, 20, 0, 0, 0, 1, 0] };
+
+function IntroExample({ level }: { level?: Level | null }) {
+  const board = level === "expert" ? SLOW_EXAMPLE : level === "hard" ? TURN_EXAMPLE : EXAMPLE;
+  const canvas = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
+    const ratio = Math.min(2, arcadeCanvasRatio());
+    ctx.canvas.width = Math.round(390 * ratio);
+    ctx.canvas.height = Math.round(454 * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const still = reducedMotion();
+    let last = performance.now();
+    let age = 0;
+    let frame = 0;
+    let tries = 0;
+    const paint = (now: number) => {
+      if (now - last >= 32 || !tries) {
+        const spin = board !== EXAMPLE;
+        const slow = board === SLOW_EXAMPLE;
+        age = (age + Math.min(80, now - last)) % (slow ? 5570 : spin ? 4610 : 3840);
+        last = now;
+        const turning = spin && !still && age < 1230;
+        const turns = spin && (still || age >= 930) ? 1 : 0;
+        const swing = turning && turns ? 1 - (age - 930) / 300 : 0;
+        const beat = still ? -1 : (age - (spin ? 2420 : 1670)) / 535;
+        drawOneMatchExample(ctx, board, 5, beat, turns, swing, turning);
+        if (spin) {
+          ctx.fillStyle = "#fff1ca";
+          ctx.font = "bold 19px system-ui";
+          ctx.textAlign = "center";
+          ctx.fillText(slow && !turning ? "Violet waits two extra beats" : "Tap gold to turn", 195, 439);
+        }
+        tries++;
+        if (still && (tries > 100 || ONE_MATCH_SHEETS.every((name) => gameSheet(name)))) return;
+      }
+      frame = arenaFrame(paint, 10_000);
+    };
+    paint(last);
+    return () => cancelArenaFrame(paint, frame);
+  }, [board]);
   return (
-    <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#0b1536", borderRadius: 10 }}>
-        <path d="M45 10V110M90 10V110M135 10V110M8 40H172M8 80H172" stroke="#2c55c8" strokeWidth={1} opacity={0.7} />
-        <path d="M41 60H100M112 74V84" stroke="#ff9a3d" strokeWidth={8} strokeLinecap="round" />
-        <path d="M41 60H100M112 74V84" stroke="#fff0c8" strokeWidth={3} strokeLinecap="round" />
-        {bomb(27, 60)}
-        {bomb(112, 60)}
-        {bomb(112, 100)}
-        <path d="M27 112L27 74" stroke="#cda46c" strokeWidth={5} strokeLinecap="round" />
-        <path d="M27 76C17 66 24 56 27 46C30 56 37 66 27 76Z" fill="#ff9a3d" />
-        <path d="M27 74C22 68 25 63 27 58C29 63 32 68 27 74Z" fill="#fff0c8" />
-      </svg>
-      <p className="text-center text-xs text-muted-foreground">Light the one bomb that sets off all the rest.</p>
-    </div>
+    <canvas
+      ref={canvas}
+      width={780}
+      height={908}
+      className="block w-full"
+      role="img"
+      aria-label={board === SLOW_EXAMPLE
+        ? "Turn gold once. Violet waits until the bomb below has gone, then fires through the gap."
+        : board === TURN_EXAMPLE ? "Turn gold once so it fires back through the gap after the middle bomb goes."
+        : "Light the middle bomb. The right bomb fires back through the gap, reaching the two on the left."}
+    />
   );
 }
 
@@ -77,15 +117,17 @@ function IntroExample() {
 
 /** The sound observer: the loose bomb's turn, the match touching down, each bomb as it goes, the board's end. Display only. */
 function oneMatchSounds() {
-  let seen: { board: number; turns: number; burning: boolean; gone: number; told: boolean; out: boolean } | null = null;
+  let seen: { board: number; turns: number; focus: number; missed: number; burning: boolean; gone: number; told: boolean; out: boolean } | null = null;
   return {
     frame(s: OneMatchState, _running: boolean) {
-      const beat = s.burn ? Math.floor(s.burn.t / OM_BEAT) : 0;
+      const beat = s.burn ? Math.floor(s.burn.t / omBeatTicks(s)) : 0;
       const gone = s.burn ? s.burn.chain.when.reduce((n, q) => n + (q >= 0 && q <= beat ? 1 : 0), 0) : 0;
-      const now = { board: s.i, turns: s.turns, burning: s.burn !== null, gone, told: false, out: s.out > 0 };
+      const now = { board: s.i, turns: s.turns, focus: s.focus ?? -1, missed: s.miss?.tick ?? -1, burning: s.burn !== null, gone, told: false, out: s.out > 0 };
       if (seen && seen.board === now.board) {
         now.told = seen.told;
         if (now.turns !== seen.turns) playSlotOr("onematch.turn", "shared.celebrate.countTick", 0.4);
+        else if (now.focus >= 0 && now.focus !== seen.focus) playSlotOr("onematch.turn", "shared.celebrate.countTick", 0.22);
+        if (now.missed >= 0 && now.missed !== seen.missed) playSlotOr("onematch.short", "shared.celebrate.zap", 0.2);
         if (now.burning && !seen.burning) playSlotOr("onematch.light", "shared.celebrate.crackle1", 0.5);
         // Each bomb a little higher than the last, so a long chain climbs.
         if (now.gone > seen.gone) playSlotOr("onematch.blast", "shared.celebrate.crackle1", 0.65, Math.min(1.7, 0.85 + 0.05 * now.gone), true);
@@ -117,30 +159,35 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: OneMatchPuzzleData | null = puzzle.type === "onematch" ? puzzle : null;
   const level: OneMatchLevel = data?.level ?? "normal";
   const boards = data?.boards;
+  const rev = data?.oneMatchRev;
+  const modern = (rev ?? 1) >= 2;
+  const waiting = useRef(false);
+  const keyQueue = useRef<{ key: string; index: number; waiting: boolean }[]>([]);
   /** The play area as last drawn (CSS px) and the board in it: a touch is worked out through the same view. */
   const area = useRef<CanvasSize>({ width: OM_W, height: OM_H });
   const on = useRef<OneMatchBoard | null>(null);
   const game = useMemo(() => {
-    const g = oneMatchGameFor(level, boards ?? []);
+    const g = oneMatchGameFor(level, boards ?? [], rev);
     return {
       ...g,
       draw: (ctx: CanvasRenderingContext2D, s: OneMatchState, size: CanvasSize) => {
         area.current = { width: size.width, height: size.height };
+        waiting.current = !!(s.burn || s.out);
         on.current = s.boards[Math.min(s.i, s.boards.length - 1)] ?? null;
         drawingLive(() => drawStage(ctx, s, size));
       },
     };
-  }, [level, boards]);
+  }, [level, boards, rev]);
   useEffect(() => ONE_MATCH_SHEETS.forEach((name) => gameSheet(name)), []);
   /** The finger down: where, and whether it has moved enough to be carrying the match. */
-  const touch = useRef<{ x: number; y: number; at: number; carry: boolean } | null>(null);
+  const touch = useRef<{ x: number; y: number; at: number; carry: boolean; board: OneMatchBoard; waiting: boolean } | null>(null);
   /** Where the match is now, sent on the next tick (one a tick, the newest). */
   const carried = useRef<{ k: number; a: number; b: number; c: number } | null>(null);
   if (!data) return null;
   return (
     <ArcadeCanvasStage
       diagKey="onematch"
-      label={`${gameDisplayName("onematch")} board`}
+      label={modern ? "One Match. Arrows trace, Enter lights or advances, R turns the loose bomb." : `${gameDisplayName("onematch")} board`}
       background={BG}
       seed={data.seed}
       enabled
@@ -161,10 +208,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       sounds={oneMatchSounds}
       endHoldMs={(s) => (reducedMotion() ? 900 : ONE_MATCH_FINISH_MS[oneMatchOutcome(s).result])}
       discrete
-      discreteTick={() => {
+      keys={(kind, key, _send, s, event) => {
+        if (!modern || !["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Enter", " ", "Escape", "r", "R"].includes(key)) return false;
+        if (kind === "down" && (!event.repeat || key.startsWith("Arrow")) && !touch.current && keyQueue.current.length < 4) {
+          keyQueue.current.push({ key, index: s.i, waiting: !!(s.burn || s.out) });
+        }
+        return true;
+      }}
+      discreteTick={(s) => {
+        // Resolve against the current tick, including fast arrow + Enter pairs between two paints.
+        const q = keyQueue.current.shift();
+        if (q && q.index === s.i && q.waiting === !!(s.burn || s.out)) return omKey(s, q.key);
         const next = carried.current;
         carried.current = null;
-        return next;
+        return !modern || s.boards[s.i] === on.current ? next : null;
       }}
       pointer={(kind, x, y, at) => {
         const board = on.current;
@@ -175,12 +232,28 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const px = ((x / OM_W) * width - v.ox) / v.k;
         const py = ((y / OM_H) * height - v.oy) / v.k;
         if (kind === "down") {
-          touch.current = { x: px, y: py, at, carry: false };
+          keyQueue.current = [];
+          touch.current = { x: px, y: py, at, carry: false, board, waiting: waiting.current };
           return null;
         }
         const from = touch.current;
         if (!from) return null;
         const gone = Math.hypot(px - from.x, py - from.y);
+        if (modern) {
+          // The lit cell is the cell under the finger at release, even if a short drag had no move event.
+          const aim = (c: number) => ({ k: OM_INPUT, ...omAim(board, omBoardPoint(v, board.w, board.h, px, py)), c });
+          if (gone >= 9) from.carry = true;
+          const same = board === from.board && from.waiting === waiting.current;
+          if (kind === "move") {
+            if (same && !from.waiting && from.carry) carried.current = aim(1);
+            return null;
+          }
+          touch.current = null;
+          carried.current = null;
+          if (!same) return null;
+          if (from.waiting) return from.carry ? null : omAdvanceTap();
+          return aim(from.carry ? 0 : 2);
+        }
         // The head draws ahead of the thumb over the first stretch, so it is never under it.
         const send = (lead: number, c: number) => ({ k: OM_INPUT, ...omBoardPoint(v, board.w, board.h, px, py - lead), c });
         const lead = OM_LEAD * Math.min(1, 0.35 + gone / 60);
@@ -197,7 +270,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }}
       cancelPointer={() => {
         // A touch the phone took away lights nothing: the match is let go well off the board.
-        carried.current = touch.current?.carry ? { k: OM_INPUT, a: -64, b: -64, c: 0 } : null;
+        keyQueue.current = [];
+        carried.current = touch.current?.carry ? omCancel() : null;
         touch.current = null;
       }}
       onSubmit={(answer) => onSubmit(answer)}
@@ -231,7 +305,6 @@ export function oneMatchRows(puzzle: OneMatchPuzzleData, answer: string): Reveal
 
 function BoardPicture({ row, mine }: { row: RevealRow; mine: boolean }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const clean = row.blown === row.of;
   useEffect(() => {
     const el = canvas.current;
     const ctx = el?.getContext("2d");
@@ -246,13 +319,21 @@ function BoardPicture({ row, mine }: { row: RevealRow; mine: boolean }) {
       el.height = Math.round(h * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      drawOneMatchReveal(ctx, row.board, w, h, { start: row.start, turns: mine ? row.turns : row.win.turns, mine, ring: mine && clean ? -1 : row.win.start });
+      drawOneMatchReveal(ctx, row.board, w, h, { start: row.start, turns: mine ? row.turns : row.win.turns, mine, ring: mine ? -1 : row.win.start });
       // Again as the pictures arrive.
       if (left-- > 0 && !ONE_MATCH_SHEETS.every((name) => gameSheet(name))) timer = window.setTimeout(paint, 120);
     };
     paint();
-    return () => window.clearTimeout(timer);
-  }, [row, mine, clean]);
+    const resize = new ResizeObserver(() => {
+      window.clearTimeout(timer);
+      paint();
+    });
+    resize.observe(el);
+    return () => {
+      resize.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [row, mine]);
   return <canvas ref={canvas} className="block w-full" style={{ aspectRatio: `${row.board.w + 0.62} / ${row.board.h + 0.9}` }} aria-hidden="true" />;
 }
 
@@ -266,21 +347,34 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
       return null;
     }
   }, [data, myAnswer]);
+  const [solution, setSolution] = useState(false);
   if (!rows) return null;
   const clean = rows.filter((r) => r.blown === r.of).length;
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-onematch-reveal="">
       <div className="flex w-full flex-wrap items-start justify-center gap-x-2 gap-y-3" style={{ maxWidth: 380 }}>
         {rows.map((row, i) => (
-          <figure key={i} className="m-0 flex flex-col items-center" style={{ width: "calc((100% - 16px) / 3)" }} aria-label={`Board ${i + 1}: ${row.blown} of ${row.of} bombs`}>
-            <BoardPicture row={row} mine={row.start >= 0} />
-            <figcaption className="text-center text-sm font-semibold" style={{ color: row.blown === row.of ? "var(--jz-gold-ink)" : "var(--jz-text-2)" }}>{`${row.blown} of ${row.of}`}</figcaption>
+          <figure key={i} className="m-0 flex flex-col items-center" style={{ width: "calc((100% - 16px) / 3)" }} aria-label={solution
+              ? `Board ${i + 1}. Turn ${row.win.turns} times. Light row ${Math.floor(row.win.start / row.board.w) + 1}, column ${row.win.start % row.board.w + 1}.`
+              : `Board ${i + 1}. ${row.blown} of ${row.of} bombs.`}>
+            <BoardPicture row={row} mine={!solution} />
+            <figcaption className="text-center text-sm font-semibold" style={{ color: row.blown === row.of ? "var(--jz-gold-ink)" : "var(--jz-text-2)" }}>
+              {solution ? row.win.turns ? `Turn ×${row.win.turns}` : `Board ${i + 1}` : `${row.blown} of ${row.of}`}
+            </figcaption>
           </figure>
         ))}
       </div>
-      <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">
-        {clean === rows.length ? "Every board cleared" : "The gold ring is the bomb that clears the board"}
-      </p>
+      {clean === rows.length ? (
+        <p className="text-center text-sm font-semibold text-foreground">Every board cleared</p>
+      ) : (
+        <button
+          type="button"
+          className="min-h-11 rounded-full border border-border px-4 py-2 text-center text-sm font-semibold text-foreground"
+          onClick={() => setSolution((show) => !show)}
+        >
+          {solution ? "Show my matches" : "Show the winning starts"}
+        </button>
+      )}
     </div>
   );
 }

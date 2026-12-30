@@ -644,7 +644,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { globes: 25, up: 5, gravity: 36, ring: 44, travel: 125, gold: 270, heavy: 5 }, oneSolution: { proof: "scripts/fragile-check.ts" } },
     },
   },
-  // One Match (oneMatchRev 1, Dec 2026; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS): the board, its bombs and arms, the gaps
+  // One Match (oneMatchRev 2, Dec 2026; lib/arcade/onematch.ts ONE_MATCH_LEVEL_SPECS): the board, its bombs and arms, the gaps
   // the winning chain must cross, the loose bomb, the slow fuses, what a blind match may blow and how long the match burns. Expert's boards
   // come from a bank (onematchBank.server.ts): on each, missing the slow fuses points at a wrong bomb.
   // Every dealt board has exactly one bomb (and one way round for the loose one) that takes it all: scripts/onematch-check.ts,

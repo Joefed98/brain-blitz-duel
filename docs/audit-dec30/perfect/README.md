@@ -20,6 +20,7 @@ bun scripts/harness-bundle.ts --build=/tmp/joulz-snapshot
 bun scripts/audit-dec30/puzzle-snapshot.ts tightfit --bundle=/tmp/joulz-snapshot
 bun scripts/audit-dec30/puzzle-snapshot.ts tightfit --desktop --bundle=/tmp/joulz-snapshot
 bun scripts/audit-dec30/tightfit.ts
+bun scripts/audit-dec30/onematch.ts
 ```
 
 The first two browser sizes are 390 × 844 and 375 × 667. Desktop uses 1440 × 900 and 1280 × 800. The second size in each pair is a resize of the same attempt to expose stale positions and lost state. The default deal is Normal on seed 41. Use `--seed`, `--level` and `--shots` with an equals sign to change the seed, set a level or save pictures. The local harness requests a site icon it does not ship. A 404 for `favicon.ico` is reported by the probe and has no game asset behind it.
@@ -33,7 +34,7 @@ The replay and deal checks cover multiple games and can take longer than the che
 | Tight Fit | `replay-check` | Timeout | Pass, 19,661 checks across 755 recorded runs |
 | Tight Fit | `deal-identity-check` | Timeout | Parts 1–3 pass, 47, 47 and 27 checks. Part 4 fails the whole-room comparison. See below. |
 | Tight Fit | `reveal-score-check` | Timeout | Pass, 2,202 stored rows |
-| Tight Fit | `arcade-fx-check` | Timeout | Queued for a direct re-run |
+| Tight Fit | `arcade-fx-check` | Timeout | Pass, 317,698 assertions across the 65 games in the effects registry. This sweep does not drive the three newer stages. |
 
 ### Whole rooms
 

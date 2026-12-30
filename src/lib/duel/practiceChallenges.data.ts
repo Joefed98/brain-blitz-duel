@@ -330,9 +330,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
     f("survived", "eq", 1), f("diverted", "eq", 0),
     { c: "since", path: "landingRev", from: 3, then: f("fuelLanded", "eq", "@traffic.fuelTotal"), before: f("fuelLanded", "gte", 1) },
   )),
-  // One Match (27 Dec 2026): blown 120, clean sweeps 40, match left 40 (full with half of every match left).
+  // One Match (27 Dec 2026): blown 120, clean sweeps 40, match left 40 (full at the mark on each match).
   ch("onematch", "Not one left standing", "Clear all five boards.", "C", "fullset", false, all(f("sweeps", "gte", 5))),
-  ch("onematch", "Matches to spare", "Clear all five boards with half of every match left.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),
+  ch("onematch", "Matches to spare", "Clear all five boards before each match passes its mark.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),
   ch("onematch", "Playing with fire", "Clear all five boards on Expert.", "E", "maxout", false, all(f("sweeps", "gte", 5))),
   // Tight Fit (27 Dec 2026): walls 120, no wasted turns 60, speed 20.
   ch("tightfit", "Straight through the wall", "Fit through every wall.", "C", "clean", false, all(f("passed", "gte", "@wallCount"), f("wallCount", "gte", 1))),

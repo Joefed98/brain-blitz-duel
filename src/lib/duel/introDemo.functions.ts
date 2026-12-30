@@ -10,6 +10,7 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { MOON_REV_HERO } from "@/lib/arcade/moonRace";
 import { SWING_REV_HERO } from "@/lib/arcade/swingRace";
+import { ONE_MATCH_REV } from "@/lib/arcade/onematch";
 import { LANDING_REV } from "@/lib/arcade/landing";
 import { TIGHT_FIT_REV } from "@/lib/arcade/tightfit";
 import { FLIP_REV_PAIRS } from "@/lib/arcade/flipCave";
@@ -255,6 +256,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   const data = { type };
   // A staged demo (24 Dec 2026, src/lib/demo/staged.ts) has one rule: its puzzle carries today's stamps.
   if (demo && isStagedDemo(demo.input_log)) return stagedDemoPlays(type, demo.puzzle) ? demo : null;
+  if (type === "onematch" && demo && (demo.puzzle.type !== "onematch" || demo.puzzle.oneMatchRev !== ONE_MATCH_REV)) return null;
   if (type === "landing" && demo && (demo.puzzle.type !== "landing" || demo.puzzle.landingRev !== LANDING_REV)) return null;
   // A hold on the tunnel used to accelerate. Show the spin example until a demo uses the charge pad.
   if (type === "tightfit" && demo && (demo.puzzle.type !== "tightfit" || demo.puzzle.tightFitRev !== TIGHT_FIT_REV)) return null;

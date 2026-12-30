@@ -8,15 +8,12 @@ Choose the one ignition whose blasts still connect after earlier bombs disappear
 
 **Normal · 200**  Blown 120 · Clean sweeps 40 · Match left 40.
 
-**Estimated edge of 8–20 / 200**  A newly open blast line can save the eight-point board clear as well as missed bombs. Lighting early is worth up to eight on the same board, enough to reward a fast hunch.
+**Measured edge**  Five correct Normal boards at four seconds each earn 200. At eight seconds each they earn 190. A one-second hunch based on arm count and incoming lines averaged 52.5 on the same 12 deals. All three measurements use the server grader.
 
-**In play**  Drag a single match and release. Arms and first-hit blocking make the first wave clear. Later blasts passing through vacancies are harder to explain once their source has vanished.
+**In play**  Tap to trace one blast from each arm or drag to commit straight away. On the turntable each tap rotates the arms. Read which gaps will open, and which slow fuse will still block a line. The first hit is visible. The later order is yours to predict.
 
 **Keep out**  A chain reaction you merely watch.
 
-**Changes in order**
+**30 December**  An immediate tap can now advance the settled result. Watching a miss instead shows a real blocked blast or missing arm and one survivor. Compare your five boards with the winning starts and turns afterwards. The match keeps its 17 seconds at every level. The full-credit mark moves as the board gets harder. Keep in Practice. The hunch loses on these samples, but there is no human win-rate evidence.
 
-1. Replay the first broken link between boards.
-2. Keep in Practice until the fastest obvious ignition reliably loses to a reasoned one.
-
-[Stage](../../../src/puzzles/onematch.tsx) · [Rules](../../../docs/arcade-standard/onematch.md) · [Scoring](../../../docs/scoring-standard.md)
+[Stage](../../../src/puzzles/onematch.tsx) · [Rules](../../arcade-standard/onematch.md) · [Scoring](../../scoring-standard.md) · [Audit](../../audit-dec30/perfect/onematch.md)

@@ -16,7 +16,9 @@ import {
   OM_BEAT,
   OM_DX,
   OM_DY,
-  OM_LEFT_FULL,
+  omBeatTicks,
+  omFullLeft,
+  omLoose,
   OM_LOOSE,
   OM_SLOW,
   omArms,
@@ -32,6 +34,7 @@ import {
   type OneMatchChain,
   type OneMatchState,
 } from "./onematch";
+import { omFirstHits, omMissedLink, type MissedLink } from "./onematchTrace";
 import { OM_H, OM_W, oneMatchView, omProject, omScreenPoint, omSpan, omSquare, type OneMatchView } from "./onematchView";
 
 export { oneMatchView } from "./onematchView";
@@ -354,8 +357,9 @@ export function drawFlame(ctx: CanvasRenderingContext2D, x: number, y: number, h
 const HEAD_AT = 104 / 1000;
 const STICK_M = 3.3;
 /** The match with its head at `x`, `y`: `left` 0 to 1 of it still to burn, the wood cut to length. */
-export function drawMatch(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, o: { left: number; t: number; lit: boolean; lean?: number; flame?: number }): void {
-  const long = STICK_M * (0.18 + 0.82 * clamp01(o.left)) * s;
+export function drawMatch(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, o: { left: number; t: number; lit: boolean; lean?: number; flame?: number; stem?: number }): void {
+  const left = clamp01(o.left);
+  const long = o.stem === undefined ? STICK_M * s * (0.18 + 0.82 * left) : o.stem * (0.52 + 0.48 * left);
   const img = gameSheet(o.lit ? "onematch/match" : "onematch/match-out");
   ctx.save();
   ctx.translate(x, y);
@@ -406,7 +410,7 @@ function callout(ctx: CanvasRenderingContext2D, text: string, y: number, colour:
   ctx.font = `900 ${px}px ${HUD_PILL_FONT}`;
   const wide = ctx.measureText(text).width;
   if (wide > 340) ctx.font = `900 ${(px = Math.max(20, (px * 340) / wide))}px ${HUD_PILL_FONT}`;
-  const pop = 1 + 0.28 * (1 - easeStep(age, 0, 0.16));
+  const pop = 1 + 0.08 * (1 - easeStep(age, 0, 0.16));
   ctx.translate(OM_W / 2, y);
   ctx.scale(pop, pop);
   ctx.globalAlpha = alpha * easeStep(age, 0, 0.1);
@@ -425,14 +429,17 @@ function callout(ctx: CanvasRenderingContext2D, text: string, y: number, colour:
 function calloutY(v: OneMatchView, h: number): number {
   const top = omProject(v, 0, h / 2 + 0.15).y;
   // Over the board where the screen has the room, else where the match stood.
-  return top - v.top >= 84 ? top - 44 : Math.min(v.bar - 34, omProject(v, 0, -h / 2 - 0.15).y + 36);
+  const gap = top - v.top;
+  return gap >= 64 ? top - Math.min(44, gap / 2) : Math.min(v.bar - 34, omProject(v, 0, -h / 2 - 0.15).y + 36);
 }
 
 function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchView, left: number, live: number | null): void {
   const share = Math.round(left * 100);
-  noteHud({ label: "Match", value: `${share}%`, main: true, bar: left, gold: share >= OM_LEFT_FULL });
+  const mark = omFullLeft(s) / omBurnTicks(s.level);
+  const waiting = (s.rev ?? 1) >= 2 && (s.burn || s.out);
+  noteHud({ label: "Match", value: `${share}%`, main: true, bar: left, gold: left >= mark });
   noteHud({ label: "Board", value: `${Math.min(s.boards.length, s.i + 1)} / ${s.boards.length}` });
-  if (!hudInWorld()) return;
+  if (!hudInWorld() && !waiting) return;
   ctx.save();
   ctx.font = `800 15px ${HUD_PILL_FONT}`;
   ctx.textAlign = "left";
@@ -440,31 +447,41 @@ function drawLine(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVi
   ctx.shadowColor = "rgba(8,2,0,0.9)";
   ctx.shadowBlur = 4;
   ctx.fillStyle = "#eef2ff";
-  ctx.fillText("Match", 24, v.bar);
-  ctx.shadowBlur = 0;
-  const x0 = 82;
-  const wide = 284;
-  const pill = (w: number) => {
+  if (waiting) {
+    ctx.textAlign = "center";
+    const verb = hudInWorld() ? "Tap" : "Click";
+    ctx.fillText(verb + (s.i + 1 === s.boards.length ? " to finish" : " for next board"), v.cx, v.bar);
+    if (!hudInWorld()) {
+      ctx.restore();
+      return;
+    }
+  } else {
+    ctx.fillText("Match", 24, v.bar);
+    ctx.shadowBlur = 0;
+    const x0 = 82;
+    const wide = 284;
+    const pill = (w: number) => {
+      ctx.beginPath();
+      ctx.roundRect(x0, v.bar - 5.5, w, 11, 5.5);
+    };
+    pill(wide);
+    ctx.fillStyle = "#1c0d06";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = left > 0.25 ? "#ff9a3d" : "#ff5a34";
     ctx.beginPath();
-    ctx.roundRect(x0, v.bar - 5.5, w, 11, 5.5);
-  };
-  pill(wide);
-  ctx.fillStyle = "#1c0d06";
-  ctx.fill();
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = left > 0.25 ? "#ff9a3d" : "#ff5a34";
-  ctx.beginPath();
-  ctx.roundRect(x0, v.bar - 5.5, wide * left, 11, 5.5);
-  ctx.fill();
-  ctx.restore();
-  pill(wide);
-  ctx.strokeStyle = "#8a4a22";
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  // Half the match: light it before this for the whole of Match left.
-  ctx.fillStyle = left * 100 >= OM_LEFT_FULL ? "#3a2408" : GOLD;
-  ctx.fillRect(x0 + (wide * OM_LEFT_FULL) / 100 - 0.75, v.bar - 5, 1.5, 10);
+    ctx.roundRect(x0, v.bar - 5.5, wide * left, 11, 5.5);
+    ctx.fill();
+    ctx.restore();
+    pill(wide);
+    ctx.strokeStyle = "#8a4a22";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    // The score and the mark are the same fraction of the same 17 seconds.
+    ctx.fillStyle = left >= mark ? "#3a2408" : GOLD;
+    ctx.fillRect(x0 + wide * mark - 1.5, v.bar - 7, 3, 14);
+  }
   const n = s.boards.length;
   for (let i = 0; i < n; i++) {
     const x = OM_W / 2 + (i - (n - 1) / 2) * 45;
@@ -514,6 +531,83 @@ export interface OneMatchDrawOptions {
   /** The play area (CSS px); left out: the world itself. */
   size?: { width: number; height: number };
   still?: boolean;
+}
+
+function trace(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMatchBoard, start: number, turns: number, miss?: MissedLink): void {
+  const at = (i: number) => {
+    const a = omSquare(board.w, board.h, i);
+    return omProject(v, a.x, a.y, 0.15);
+  };
+  const ray = (i: number, j: number, failed: boolean) => {
+    const p = at(i);
+    const q = at(j);
+    const angle = Math.atan2(q.y - p.y, q.x - p.x);
+    const end = Math.hypot(q.x - p.x, q.y - p.y) - (failed ? 0.34 : 0.23) * q.s;
+    const colour = failed ? "#ff9a9b" : "#fff3b8";
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(miss ? 0 : p.s * 0.33, 0);
+    ctx.lineTo(end, 0);
+    ctx.lineCap = "round";
+    ctx.lineWidth = p.s * 0.105;
+    ctx.strokeStyle = "#251205";
+    ctx.stroke();
+    ctx.lineWidth = p.s * 0.055;
+    ctx.strokeStyle = colour;
+    if (failed) ctx.setLineDash([p.s * 0.06, p.s * 0.1]);
+    ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(q.x, q.y, q.s * 0.38, q.s * 0.37, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = Math.max(1.5, q.s * 0.04);
+    ctx.stroke();
+  };
+  ctx.save();
+  if (miss) {
+    if (miss.from !== miss.stop) ray(miss.from, miss.stop, false);
+    ray(miss.stop, miss.to, true);
+    const p = at(miss.stop);
+    const r = p.s * 0.16;
+    ctx.translate(p.x, p.y);
+    ctx.beginPath();
+    ctx.moveTo(-r, -r);
+    ctx.lineTo(r, r);
+    ctx.moveTo(-r, r);
+    ctx.lineTo(r, -r);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#351204";
+    ctx.lineWidth = r * 0.86;
+    ctx.stroke();
+    ctx.strokeStyle = "#ff9a9b";
+    ctx.lineWidth = r * 0.43;
+    ctx.stroke();
+  } else {
+    for (const i of omFirstHits(board, start, turns)) ray(start, i, false);
+  }
+  ctx.restore();
+}
+
+/** A gap opens as the middle bomb goes. The next blast passes through it. */
+export function drawOneMatchExample(
+  ctx: CanvasRenderingContext2D, board: OneMatchBoard, start: number, now: number, turns: number, swing: number, turning: boolean,
+): void {
+  const v = oneMatchView(OM_W, OM_H, board.w, board.h);
+  ctx.save();
+  ctx.translate(0, -v.cy + 227);
+  paintDeck(ctx, v.left, v.top, v.right, v.bottom, v.cy);
+  paintBoard(ctx, v, board.w, board.h);
+  const chain = now < 0 ? null : chainOf(board, start, turns);
+  drawSquares(ctx, v, board, turns, { chain, now, t: now / 2, aim: chain ? -1 : turning ? omLoose(board) : start, swing, rise: 1, crackle: 0.85 });
+  if (!chain && !turning) {
+    trace(ctx, v, board, start, turns);
+    const a = omSquare(board.w, board.h, start);
+    const p = omProject(v, a.x, a.y);
+    drawMatch(ctx, p.x - p.s * 0.13, p.y + p.s * 0.22, p.s, { left: 1, t: now / 2, lit: true, lean: 0.42, flame: 0.65 });
+  }
+  ctx.restore();
 }
 
 /** The squares of a board as its chain stands at beat `now` (Infinity: over). */
@@ -610,38 +704,86 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     return;
   }
   const burn = s.burn;
-  const now = burn ? burn.t / OM_BEAT : 0;
+  const modern = (s.rev ?? 1) >= 2;
+  const beatTicks = omBeatTicks(s);
+  const now = burn ? burn.t / beatTicks : 0;
   if (burn && !opts.still) {
     // The deck jumps as each bomb goes, a little more the longer the chain runs.
-    const beat = burn.t % OM_BEAT;
+    const beat = burn.t % beatTicks;
     const live = now <= burn.chain.beats + 1;
     const k = live ? Math.max(0, 1 - beat / 8) * Math.min(4, 1.2 + now * 0.22) : 0;
     ctx.translate((scatter(burn.t, 1) - 0.5) * 2 * k, (scatter(burn.t, 2) - 0.5) * 2 * k);
   }
-  deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
-  const aim = s.match ? omBombAt(board, s.match.a, s.match.b) : -1;
+  const aim = s.match ? omBombAt(board, s.match.a, s.match.b) : s.focus ?? -1;
   const left = s.left / omBurnTicks(s.level);
-  drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, swing: swingLeft(ctx, s), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
+  const swing = opts.still ? 0 : swingLeft(ctx, s);
+  const look = { chain: burn?.chain ?? null, now, t, aim, swing, rise: modern || opts.still ? 1 : s.age / 26, crackle: 0.85 };
+  if (modern && !burn && swing === 0) {
+    // While thinking, only the selection, flame and HUD move. Copy one settled board instead of
+    // re-sampling up to 18 bodies, all their arms, shadows, coils and the turntable every frame.
+    const key = `om:${w}x${h}:${board.cells.join(",")}:${s.turns}:${sheetsReady(ONE_MATCH_SHEETS)}`;
+    deviceLayer(ctx, key, (c) => {
+      layer(c);
+      drawSquares(c, v, board, s.turns, { ...look, aim: -1 });
+    });
+    if (aim >= 0) {
+      const a = omSquare(w, h, aim);
+      const p = omProject(v, a.x, a.y);
+      aimRing(ctx, p.x, p.y, p.s);
+    }
+  } else {
+    deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
+    drawSquares(ctx, v, board, s.turns, look);
+  }
+  if (modern && aim >= 0) trace(ctx, v, board, aim, s.turns);
+  if (!burn && !s.out && s.miss && s.tick - s.miss.tick < 18) {
+    const p = omScreenPoint(v, w, h, s.miss.a, s.miss.b);
+    ctx.save();
+    ctx.globalAlpha = 1 - (s.tick - s.miss.tick) / 18;
+    ctx.strokeStyle = "#ff9a9b";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.s * 0.22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   let live: number | null = null;
   if (burn) {
     live = burn.chain.when.reduce((n, q) => n + (q >= 0 && q <= now ? 1 : 0), 0);
-    const since = burn.t - burn.chain.beats * OM_BEAT - 5;
+    const since = burn.t - burn.chain.beats * beatTicks - 5;
     if (since > 0) {
       const all = burn.chain.count === omBombs(board);
-      callout(ctx, all ? "The lot!" : standing(omBombs(board) - burn.chain.count), calloutY(v, h), all ? GOLD : RED, since / 60, 1);
+      const miss = modern && !all ? omMissedLink(board, burn.chain) : null;
+      if (miss) trace(ctx, v, board, -1, s.turns, miss);
+      const text = all ? "Cleared!" : miss?.reason ?? standing(omBombs(board) - burn.chain.count);
+      callout(ctx, text, calloutY(v, h), all ? GOLD : "#ff9a9b", opts.still ? 1 : since / 60, 1);
     }
   } else if (s.out > 0) {
     const rest = restPoint(v, h);
-    drawMatch(ctx, rest.x, rest.y, v.s, { left: 0, t, lit: false });
-    drawSmoke(ctx, rest.x, rest.y, v.s, t, 1);
+    if (calloutY(v, h) < v.cy) {
+      drawMatch(ctx, rest.x, rest.y, rest.size, { left: 0, t, lit: false, stem: rest.stem });
+      drawSmoke(ctx, rest.x, rest.y, v.s, t, 1);
+    }
     callout(ctx, "Burned out", calloutY(v, h), RED, 1 - s.out / 45, 1);
   } else if (s.match) {
     const p = omScreenPoint(v, w, h, s.match.a, s.match.b);
     drawMatch(ctx, p.x, p.y, v.s, { left, t, lit: true, lean: -0.12, flame: 0.72 });
   } else {
     const rest = restPoint(v, h);
-    const up = opts.still ? 1 : easeStep(s.age, 0, 16);
-    drawMatch(ctx, rest.x, rest.y + (1 - up) * 150, v.s, { left, t, lit: true });
+    const up = modern || opts.still ? 1 : easeStep(s.age, 0, 16);
+    if (modern && (s.focus !== -1 || (s.age > 300 && s.age < 510))) {
+      const verb = hudInWorld() ? "Tap" : "Click";
+      const tip = s.focus === -1 ? verb + " to trace" : board.cells[s.focus!]! & OM_LOOSE ? "Drag to light" : verb + " again";
+      ctx.save();
+      ctx.fillStyle = "#fff3d8";
+      ctx.shadowColor = "#160b00";
+      ctx.shadowBlur = 4;
+      ctx.font = `800 15px ${HUD_PILL_FONT}`;
+      ctx.textAlign = "center";
+      ctx.fillText(tip, v.cx - 105, Math.min(v.bar - 24, rest.y - 8));
+      ctx.restore();
+    }
+    drawMatch(ctx, rest.x, rest.y + (1 - up) * 150, rest.size, { left, t, lit: true, stem: rest.stem, flame: rest.flame });
   }
   sinkFoot(ctx, v.left, v.right, v.bottom, 54, SHADOW);
   drawLine(ctx, s, v, left, live);
@@ -649,9 +791,13 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
 }
 
 /** Where the match waits: under the board, its head clear of the edge. */
-export function restPoint(v: OneMatchView, h: number): { x: number; y: number } {
+export function restPoint(v: OneMatchView, h: number) {
   const foot = omProject(v, 0, -h / 2 - 0.15).y;
-  return { x: v.cx, y: Math.min(foot + v.s * 1.15, Math.max(foot + 44, v.bar - 24)) };
+  // Leave room for a visible stem and a clear gap above the bar even under a tall Expert board.
+  const y = Math.min(foot + v.s * 1.15, v.bar - 43);
+  const stem = v.bar - y - 13;
+  const size = Math.min(v.s, stem * 1.35);
+  return { x: v.cx, y, stem, size, flame: Math.min(0.95, (y - foot - 5) / size) };
 }
 
 function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchView, board: OneMatchBoard, end: { outcome: RoundOutcome["result"]; s: number }): void {
@@ -668,8 +814,10 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
     // The last match gutters out.
     const out = easeStep(e, 0.35, 0.5);
-    drawMatch(ctx, rest.x, rest.y, v.s, { left: 0.12, t: e, lit: out < 0.98, flame: 0.95 * (1 - out) + 0.05 });
-    drawSmoke(ctx, rest.x, rest.y, v.s, e, out * (1 - 0.35 * easeStep(e, 2.2, 1)));
+    if (calloutY(v, h) < v.cy) {
+      drawMatch(ctx, rest.x, rest.y, rest.size, { left: 0.12, t: e, lit: out < 0.98, flame: rest.flame * (1 - out) + 0.05, stem: rest.stem });
+      drawSmoke(ctx, rest.x, rest.y, v.s, e, out * (1 - 0.35 * easeStep(e, 2.2, 1)));
+    }
     callout(ctx, last && last.blown < last.of ? standing(last.of - last.blown) : `${p.blown} of ${p.of} gone`, calloutY(v, h), RED, e, 1);
   } else {
     drawSquares(ctx, v, board, last?.turns ?? 0, { chain, now: Infinity, t: e, aim: -1, swing: 0, rise: 1, crackle: 0.9 });
@@ -703,8 +851,8 @@ function drawEnd(ctx: CanvasRenderingContext2D, s: OneMatchState, v: OneMatchVie
       softGlow(ctx, x, y, v.s * 2.2, red ? "255,96,40" : "255,192,74", 0.7 * (1 - u));
       throwSparks(ctx, x, y, { n: 60, r: v.s * 1.9, t: u, seed: 90 + i, colours: red ? ["#ffe0c8", "#ff8a4a", "#ff5a2a"] : ["#fff4d8", "#ffd98a", "#ffb03a"], width: 2.4, fall: v.s * 0.5 });
     });
-    drawMatch(ctx, rest.x, rest.y, v.s, { left: 0.62, t: e, lit: true });
-    callout(ctx, last && last.blown === last.of ? "The lot!" : `${p.blown} of ${p.of} gone`, calloutY(v, h), GOLD, e, 1);
+    if (calloutY(v, h) < v.cy) drawMatch(ctx, rest.x, rest.y, rest.size, { left: 0.62, t: e, lit: true, stem: rest.stem, flame: rest.flame });
+    callout(ctx, last && last.blown === last.of ? "Cleared!" : `${p.blown} of ${p.of} gone`, calloutY(v, h), GOLD, e, 1);
   }
   drawLine(ctx, { ...s, i: s.boards.length - 1 }, v, last ? last.left / omBurnTicks(s.level) : 0, null);
 }
@@ -720,7 +868,10 @@ export function drawOneMatchReveal(ctx: CanvasRenderingContext2D, board: OneMatc
     const ph = (plate.naturalHeight * pw) / plate.naturalWidth;
     ctx.drawImage(plate, v.cx - pw / 2, v.cy - ph / 2, pw, ph);
   } else paintBoard(ctx, v, board.w, board.h);
-  drawSquares(ctx, v, board, o.turns, { chain: o.mine ? chainOf(board, o.start, o.turns) : null, now: Infinity, t: 0, aim: -1, swing: 0, rise: 1, crackle: 0.9 });
+  const chain = o.mine ? chainOf(board, o.start, o.turns) : null;
+  drawSquares(ctx, v, board, o.turns, { chain, now: Infinity, t: 0, aim: -1, swing: 0, rise: 1, crackle: 0.9 });
+  const missed = chain && chain.count < omBombs(board) ? omMissedLink(board, chain) : null;
+  if (missed) trace(ctx, v, board, -1, o.turns, missed);
   if (o.ring >= 0) {
     const at = omSquare(board.w, board.h, o.ring);
     const p = omProject(v, at.x, at.y);

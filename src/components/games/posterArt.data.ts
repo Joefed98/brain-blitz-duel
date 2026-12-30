@@ -70,7 +70,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   numhunt: "147e8c5d3b",
   numline: "fbb1b77516",
   numpyramid: "96fab32260",
-  onematch: "577ae0c916",
+  onematch: "4bfadb24c9",
   onebolt: "8a9b87e24f",
   orbit: "2821c0604d",
   outpost: "6555a4d5c6",
