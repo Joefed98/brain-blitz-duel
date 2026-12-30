@@ -86,7 +86,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   flail: () => {
     const seed = FLAIL_DEALS.normal[7]!;
-    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed)).raw, label: "proved run" };
+    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed, "normal", 2), 2).raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;
@@ -131,7 +131,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   hitme: () => {
     const seed = HITME_DEALS.normal[7]!;
-    return { seed, raw: proveHit(seed, "normal").raw, label: "proved run" };
+    return { seed, raw: proveHit(seed, "normal", undefined, 2).raw, label: "proved run" };
   },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;
