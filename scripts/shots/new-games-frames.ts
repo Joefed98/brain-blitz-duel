@@ -19,7 +19,7 @@ type Run = (p: Puzzle, level: Level) => Promise<Log> | Log;
 export const RUNS: Record<string, Run> = {
   pastlives: async (p, level) => (await import("../pastlives-oracle")).pastOracleEvents(p.seed, level).events,
   sender: async (p, level) => (await import("../sender-oracle")).senderOracleEvents(p.seed, level).events,
-  hitme: async (p, level) => (await import("../hitme-lib")).proveRun(p.seed, level, undefined, p["hitRev"] as number).events,
+  hitme: async (p, level) => (await import("../hitme-lib")).proveEvents(p.seed, level, 60, 54, p["hitRev"] as number),
   flail: async (p, level) => (await import("../space-runs")).flailProof(p.seed, level, p["flailRev"] as number),
   tightfit: async (p) => (await import("../tightfit-run")).tightFitLog(p as never, 40),
   onematch: async (p) => (await import("../onematch-run")).oneMatchLog(p as never, 90),
