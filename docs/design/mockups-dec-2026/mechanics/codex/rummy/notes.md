@@ -1,12 +1,12 @@
 # Rummy Rush  ·  Cards & Board  /  4
 
-I could leave the grouped clubs alone for several turns. The fun choice is when to break them up. All three versions show the next two stock cards.
+The quick grouping leaves the run easy to spot. The fun choice is when to break them up. Reveal the next two stock cards, or four for Burn pile.
 
 **My pick is Double life.** The seven becomes a card you can spend twice, but only by seeing the second run before breaking the first.
 
 [Open the three strips](sheet.jpg)
 
-20 per melded card, 20 for finishing within turn par and 40 for the chosen technique. Each row is a separate proposal.
+140 for seven melded cards, 20 for finishing within turn par and 40 for the chosen technique. Each row is a separate proposal.
 
 ## A · Double life
 
