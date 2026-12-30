@@ -137,7 +137,7 @@ export function ResultCard({ moment: m, me, tier }: { moment: CardMoment; me: Na
         <GameWord type={m.type} />
       </div>
       <div className="sy-result-body">
-        <h1>{m.kind === "fastest" ? "Your fastest yet" : momentTitle(m)}</h1>
+        <h1 data-wrap-ok="">{m.kind === "fastest" ? "Your fastest yet" : momentTitle(m)}</h1>
         <p>{resultLine(m)}</p>
         <div className="sy-three">
           {cells.map(([a, b]) => (
@@ -216,7 +216,7 @@ export function MomentsPage({ moments, tier, season, nowMs, onOpen, onBack }: Mo
                   </span>
                   {m.clip ? <PlayMark size={42} /> : <span className="sy-tag">Result</span>}
                   <span className="sy-mini-foot">
-                    <span className="sy-mini-title">{momentTitle(m)}</span>
+                    <span className="sy-mini-title" data-wrap-ok="">{momentTitle(m)}</span>
                     <span className="sy-mini-when">{momentWhen(m.atMs, nowMs)}</span>
                   </span>
                 </span>

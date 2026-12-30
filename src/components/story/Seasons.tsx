@@ -334,7 +334,7 @@ function Told({ page, f, me, nowMs }: { page: Page; f: SeasonFinish; me: SeasonF
           )}
           {step(f.label, f.tier, f.rating, 148)}
         </div>
-        <h1>{words.title}</h1>
+        <h1 data-wrap-ok="">{words.title}</h1>
         <p>{words.body}</p>
       </div>
     );
@@ -350,7 +350,7 @@ function Told({ page, f, me, nowMs }: { page: Page; f: SeasonFinish; me: SeasonF
             </i>
           ))}
         </div>
-        <h1>{`${countWord(n).replace(/^./, (c) => c.toUpperCase())} wins in a row`}</h1>
+        <h1 data-wrap-ok="">{`${countWord(n).replace(/^./, (c) => c.toUpperCase())} wins in a row`}</h1>
         <p>Week {f.run.week}, your longest run this season</p>
       </div>
     );
@@ -359,7 +359,7 @@ function Told({ page, f, me, nowMs }: { page: Page; f: SeasonFinish; me: SeasonF
     return (
       <div className="sy-told">
         <MomentShot moment={f.moment} height={short ? 270 : 380} />
-        <h1>{momentTitle(f.moment)}</h1>
+        <h1 data-wrap-ok="">{momentTitle(f.moment)}</h1>
         <p>{`${momentWhen(f.moment.atMs, nowMs)}${wonTheMatch(f.moment) ? ", and it won the match" : ""}`}</p>
       </div>
     );

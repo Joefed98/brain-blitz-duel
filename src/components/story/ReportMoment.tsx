@@ -16,7 +16,7 @@ export function ReportMoment({ moment: m, onOpen }: { moment: Moment; onOpen: (i
       <div className="sy-replay-text">
         <div>
           <small>Best moment</small>
-          <h2>{momentTitle(m)}</h2>
+          <h2 data-wrap-ok="">{momentTitle(m)}</h2>
           <p>{momentLine(m)}</p>
         </div>
         <Button variant="secondary" size={44} onClick={() => onOpen(m.id)} data-story-replay-share>
@@ -42,7 +42,7 @@ export function MomentsSection({ moments, onOpen, onAll }: { moments: readonly M
                 <MomentPicture type={m.type} />
                 {m.clip ? <PlayMark size={22} /> : null}
               </span>
-              <b>{momentTitle(m)}</b>
+              <b data-wrap-ok="">{momentTitle(m)}</b>
               <small>{gameName(m.type)}</small>
             </button>
           </li>

@@ -31,6 +31,8 @@ const strip = (name: string, kind: string): ThemeScreen => ({
     await page.evaluate(() => {
       const key = "duelz-play-cards:v1";
       localStorage.setItem(key, JSON.stringify({ ...(JSON.parse(localStorage.getItem(key) ?? "null") ?? {}), story: true }));
+      // The notifications ask is answered already: it floats over the page and has its own screens.
+      localStorage.setItem("duelz-push:v1", JSON.stringify({ pending: null, declinedAt: Date.now() }));
     });
     await page.reload();
     await page.waitForSelector("[data-story-strip]", { timeout: 30_000 });

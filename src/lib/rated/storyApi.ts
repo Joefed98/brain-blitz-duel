@@ -81,6 +81,9 @@ export function useMatchStory(matchId: string | null): MatchStory | undefined {
       if (s || automated()) return live && setStory(s?.match ?? none);
       const answer = await fns().then((f) => f.matchStoryFn({ data: { matchId } })).catch(() => none);
       if (live) setStory(answer);
+      // The match just played is part of the story now.
+      staleStory();
+      if (listeners.size) void ask();
     })();
     return () => {
       live = false;
@@ -143,7 +146,12 @@ export async function momentLinksOff(id: string): Promise<boolean> {
   return fns().then((f) => f.unshareMomentFn({ data: { id } })).then((r) => r.ok).catch(() => false);
 }
 export async function storySeen(season: string, startMs: number): Promise<void> {
-  staleStory();
+  // Seen on this phone at once: Home opens an unseen one, and mustn't open it again on the way back.
+  if (kept?.answer.ok) {
+    const { story } = kept.answer;
+    kept = { at: 0, answer: { ok: true, story: { ...story, finishes: story.finishes.map((f) => (f.id === season && f.startMs === startMs ? { ...f, seen: true } : f)) } } };
+    for (const tell of listeners) tell(kept.answer);
+  }
   if (stand() || automated()) return;
   await fns().then((f) => f.seasonStorySeenFn({ data: { season, startMs } })).catch(() => undefined);
 }

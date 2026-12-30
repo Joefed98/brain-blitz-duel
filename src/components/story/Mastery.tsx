@@ -186,7 +186,7 @@ export function GamePage({ game, tier, onBack, onAll, onPlay }: GamePageProps) {
       }
     >
       <div className="sy-goal" data-story-goal={next?.step ?? "done"}>
-        <h1>{next ? next.title : isMaster(game) ? "You’re a Master" : "Every star earned"}</h1>
+        <h1 data-wrap-ok="">{next ? next.title : isMaster(game) ? "You’re a Master" : "Every star earned"}</h1>
         <p>{next ? next.how : game.average === null ? "Five Ranked scores make an average" : "Your average is what’s left to raise"}</p>
       </div>
       <div className="cr-panel sy-panel jz-lit">

@@ -22,7 +22,7 @@
   background:
     linear-gradient(125deg, transparent 8%, color-mix(in srgb, var(--jz-story-beam) 38%, transparent) 20%, var(--jz-story-beam) 37.9%, transparent 38%),
     linear-gradient(125deg, transparent 71.9%, color-mix(in srgb, var(--jz-story-beam) 77%, transparent) 72%, transparent 72.3%, transparent 78.9%, color-mix(in srgb, var(--jz-story-beam) 54%, transparent) 79%, transparent 79.3%),
-    radial-gradient(86% 44% at var(--at, 50% 24%), color-mix(in srgb, var(--t1) 88%, transparent), color-mix(in srgb, var(--t1) 48%, transparent) 46%, transparent 86%),
+    radial-gradient(86% 44% at var(--at, 50% 24%), color-mix(in srgb, var(--t1) 62%, transparent), color-mix(in srgb, var(--t1) 42%, transparent) 46%, transparent 86%),
     radial-gradient(62% 34% at var(--at2, 108% 57%), color-mix(in srgb, var(--t2) 88%, transparent), transparent 88%),
     radial-gradient(90% 34% at 62% 102%, color-mix(in srgb, var(--t3) 80%, transparent), transparent 86%),
     linear-gradient(180deg, var(--jz-story-top), var(--jz-story-bottom) 72%);
@@ -91,6 +91,13 @@
   position: relative;
   display: block;
   flex: none;
+}
+/* The light's bright heart sits behind the emblem alone, so words beside it stay readable. */
+.sy-emb::before {
+  position: absolute;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--t1) 72%, transparent), transparent);
+  content: "";
+  inset: -16%;
 }
 .sy-emb > img {
   position: absolute;
@@ -1595,6 +1602,14 @@
   margin-bottom: 8px;
 }
 [data-side="them"] > .sy-vs-label { flex-direction: row-reverse; }
+.sy-vs-label {
+  width: fit-content;
+  margin-inline: 8px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jz-story-bottom) 78%, transparent);
+}
+[data-side="them"] > .sy-vs-label { margin-left: auto; }
 .sy-vs-label > b { font-size: 16px; font-weight: 700; color: var(--jz-cyan); }
 [data-side="me"] > .sy-vs-label > b { color: var(--jz-gold); }
 .sy-vs-label > span { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; }
@@ -1647,7 +1662,27 @@
 .sy-replay .sy-play { top: 34%; }
 .cr-game:has(> .sy-under) > .cr-game-text > small { display: none; }
 .sy-tinted .cr-rival-head em {
-  color: var(--jz-gold);
+  color: var(--jz-gold-ink);
   font-style: normal;
 }
 .sy-page .sy-name .cr-name { font: inherit; }
+.sy-land .sy-bug[data-story-bug="hidden"] { grid-template-columns: 30px minmax(0, 1.5fr) auto minmax(0, 1fr) 30px; gap: 5px; }
+@media (max-height: 700px) {
+  .sy-cap > h1 { max-width: 280px; }
+}
+/* Gold figures on the tier's light stand on a soft dark pool, so they read at 4.5:1. */
+.sy-page .sy-mid,
+.sy-vs-rail > .sy-score {
+  --pool: color-mix(in srgb, var(--jz-story-bottom) 42%, transparent);
+  border-radius: 18px;
+  background: var(--pool);
+  box-shadow: 0 0 16px 6px var(--pool);
+}
+.sy-main .sy-mid { background: none; box-shadow: none; }
+.sy-vs .pcard-title {
+  width: fit-content;
+  padding: 0 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--jz-story-bottom) 72%, transparent);
+}
