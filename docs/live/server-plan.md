@@ -22,8 +22,8 @@ watching a last round.
 | Wave 0's Worker | PR 702, `workers/live/` (`joulz-live`) | The Durable Object: sleeping sockets, a journal, and a signed call that tells the app a round is over. | Its plumbing fits; its host doesn't. |
 | Arcade engine | `src/lib/arcade/engine.ts` | 60 ticks a second, whole numbers, a seeded random stream, input logs that replay. | Yes. Shared games follow the same rules, with an input a seat on each tick. |
 
-The three Wave 0 pull requests are merged into this branch (24 December), with their history. They are still open drafts, on
-neither `main` nor the gameplay batch, and nothing from them is deployed. What had to change to bring them in:
+The three Wave 0 pull requests were joined to this work on 24 December, with their history, and are all on `main` now (30 December).
+Nothing from them is deployed. What had to change to bring them in:
 
 | Wave 0 file | Change |
 |---|---|
@@ -450,54 +450,7 @@ at play.
 
 ## 11. When the server goes up: Joe's steps
 
-**None of this is done, and nothing needs it yet.** In order, with every switch still off until step 10. The dashboard paths are from
-Cloudflare's documentation, read on 24 December 2026.
-
-1. **The plan.** In the Cloudflare dashboard open **Workers & Pages → Plans** and check it says **Workers Paid** ($5 a month). The app
-   should already be on it.
-2. **The billing alert.** **Manage Account → Billing → Billable Usage → Create budget alert**. Name it "Live match server", set
-   **50** USD, add your email, **Save**. Cloudflare may already have made you one at $10; keep it if so. An alert only emails, about a
-   day late, and never stops anything. A hard stop exists too (**Billing → Spend Management**, the Durable Objects row), but it would
-   stop every live match for the rest of the month.
-3. **How joulz.uk reaches the app.** **Workers & Pages → joulz → Settings → Domains & Routes**. `joulz.uk` must be listed as a
-   **Custom Domain**, not a Route. The live server has to call the app at that address, and Cloudflare doesn't allow that to a Route.
-   If it says Route, stop and tell the live server session.
-4. **The ticket secret.** Make one, and keep it in your password manager. Don't paste it into a chat, a file in the repo or GitHub:
-
-   ```bash
-   openssl rand -hex 32
-   ```
-
-5. **Deploy the live Worker**, from your laptop, in the repo, on the branch you have approved. It uses your Cloudflare login:
-
-   ```bash
-   cd workers/live && bunx wrangler@4.153.0 deploy
-   ```
-
-   This makes `joulz-live`, with no address and its switch off.
-6. **Give both Workers the secret**, the same value in each: **Workers & Pages → joulz-live → Settings → Variables and Secrets →
-   Add**, type **Secret**, name `LIVE_HMAC_KEY`, then **Deploy**. Then the same on **joulz**.
-7. **The route.** **Workers & Pages → joulz-live → Settings → Domains & Routes → Add → Route**. Zone `joulz.uk`, pattern
-   `joulz.uk/live/*`, **Add route**. The app keeps every other address.
-8. **Look.** `https://joulz.uk/live/health` should say `ok`, and `https://joulz.uk/live/field/supported` should list the games with
-   `"on":false`. Open the app and check it is as before.
-9. **Before the app is next deployed**, four new database files go up with the others:
-   `20261224170000_party_last_round.sql`, `20261226130000_live_attempts.sql`, `20261226130100_event_feed_live.sql` and
-   `20261226130200_race_ghosts_last_round.sql`. The first three change no answer until a party room or a live round exists. The last closes
-   the race ghosts in a room's last round, which the app never joins.
-   **This is as far as the current branch goes.** The app deals no live round: no game has a player's screen yet (section 16).
-10. **Switching on is a separate yes**, once a game's screen is built and tried. A session changes three settings for you to deploy: `LIVE_FIELD_ENABLED` in the app (deployed
-   first, so the address is there), then `APP_SETTLE_URL` (`https://joulz.uk/api/live/settle`) and `LIVE_FIELD: "on"` in
-   `workers/live/wrangler.jsonc`. A whole room's match and the show channel each have a pair of their own, for later:
-   `LIVE_CROWD_ENABLED` with `LIVE_CROWD`, and `SHOW_CHANNEL_ENABLED` with `LIVE_SHOW`.
-
-   Without `APP_SETTLE_URL` and the secret the live server opens no match, whatever `LIVE_FIELD` says.
-
-**To stop gently:** set `LIVE_FIELD` (or `LIVE_CROWD`) to `"drain"` and deploy the live Worker. Rounds already dealt live are played to
-the end and the app deals no more. When nobody is playing, set it to `"off"`.
-
-**To undo it at once:** delete the route in step 7. No phone can then reach the live server. A live round being played ends without a result
-within a few minutes, and the app is otherwise untouched.
+They are a page of their own now, with the way back: `docs/live/go-live.md` (30 December 2026). It replaces the ten steps that stood here.
 
 ## 12. A whole room on one field
 

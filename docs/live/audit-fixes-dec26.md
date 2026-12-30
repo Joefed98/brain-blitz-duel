@@ -1,6 +1,6 @@
 # The live server audit: what was fixed, 26 December 2026
 
-The audit is `docs/audit-dec26/live-server.md` on branch `codex/live-audit-dec26`. This is what was done about each finding, on
+The audit is `docs/audit-dec26/live-server.md`. This is what was done about each finding, on
 `claude/live-consolidation-dec26`. **Everything is still switched off, nothing is deployed, and nothing here has been tested on a phone.**
 
 "Before" is the new check run on the joined code before the fixes (commit `3bcca8279`): how many of its lines failed. Every new check then

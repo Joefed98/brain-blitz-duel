@@ -81,7 +81,7 @@ export class LiveCrowdMatch extends DurableObject<Env> {
 
   async webSocketClose(ws: WebSocket): Promise<void> {
     const { seat } = this.sockets.at(ws);
-    this.sockets.gone(ws);
+    this.sockets.closed(ws);
     if (seat !== null && seat >= 0) await this.deliver(this.host.leave(seat, Date.now()));
   }
 

@@ -78,7 +78,7 @@ export class LiveFieldMatch extends DurableObject<Env> {
 
   webSocketClose(ws: WebSocket): void {
     const { seat } = this.sockets.at(ws);
-    this.sockets.gone(ws);
+    this.sockets.closed(ws);
     if (seat !== null) this.host.leave(seat);
   }
 
