@@ -9,7 +9,8 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { BunPlugin } from "bun";
-import { TEST_LIVE_WORKER, TEST_WORKER } from "../../src/config/testAddressConfig";
+import { TEST_LIVE_WORKER, TEST_WORKER } from "./config";
+import { escapeWide } from "../../src/lib/build/asciiServerOutput";
 import type { Play } from "../../workers/test-door/src/plays";
 
 const ROOT = resolve(import.meta.dir, "../..");
@@ -77,8 +78,10 @@ export function testConfig(built: Record<string, unknown>): Record<string, unkno
 
 export async function writeDoor(server = join(ROOT, ".output/server")): Promise<void> {
   const built = JSON.parse(readFileSync(join(server, "wrangler.json"), "utf8")) as Record<string, unknown>;
-  writeFileSync(join(server, "test-plays.mjs"), `export const PLAYS = ${JSON.stringify(await plainPages())};\n`);
-  writeFileSync(join(server, "test-door.mjs"), await bundle(join(ROOT, "workers/test-door/src/index.ts"), "node"));
+  // One byte a character, as the build's own files are (server-ascii-check).
+  const write = (name: string, source: string) => writeFileSync(join(server, name), escapeWide(source) ?? source);
+  write("test-plays.mjs", `export const PLAYS = ${JSON.stringify(await plainPages())};\n`);
+  write("test-door.mjs", await bundle(join(ROOT, "workers/test-door/src/index.ts"), "node"));
   writeFileSync(join(server, "wrangler.test.json"), `${JSON.stringify(testConfig(built), null, 2)}\n`);
   console.log(`The door is in front of the build, for the Worker ${TEST_WORKER}.`);
 }

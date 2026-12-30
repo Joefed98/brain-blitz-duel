@@ -7,7 +7,7 @@
 #
 # It reads five values from the environment (the cloud environment "Joulz deploy") and prints none of them:
 # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, TEST_SUPABASE_PROJECT_REF, TEST_SUPABASE_ACCESS_TOKEN, TEST_DOOR_CODE.
-# The names of its Workers and its address are written here and in src/config/testAddressConfig.ts, never taken as an option.
+# The names of its Workers and its address are written here and in scripts/test-address/config.ts, never taken as an option.
 # It stops at the first failure, and at any doubt about which database it has been given.
 
 set -euo pipefail
@@ -57,9 +57,10 @@ trap cleanup EXIT
 step "The checkout is clean, and on GitHub"
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 [ -z "$(git status --porcelain)" ] || fail "the working tree has changes; commit and push them first (git status)"
-git fetch --quiet origin || fail "git fetch origin failed"
-[ -n "$(git branch -r --contains HEAD)" ] || fail "this commit isn't on GitHub yet; push it first"
 SHA="$(git rev-parse HEAD)"
+# Asked of GitHub directly: a fetch in a cloud checkout (which holds only recent commits) can take many minutes.
+HEADS="$(git ls-remote --heads origin)" || fail "couldn't ask GitHub for its branches"
+grep -q "^$SHA" <<<"$HEADS" || fail "this commit isn't the newest one of any branch on GitHub; push it, or pull the newest first"
 echo "For the test address: ${SHA:0:10} ($BRANCH): $(git log -1 --format=%s)"
 
 step "Tools: bun $BUN_VERSION, node $NODE_MAJOR, npx, PostgreSQL"

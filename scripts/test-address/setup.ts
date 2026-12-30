@@ -14,7 +14,7 @@ import { createHmac } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { TEST_LIVE_WORKER, TEST_URL, TEST_WORKER } from "../../src/config/testAddressConfig";
+import { TEST_LIVE_WORKER, TEST_URL, TEST_WORKER } from "./config";
 import { DOOR_CODE_MIN, DOOR_COOKIE, doorPass } from "../../workers/test-door/src/door";
 import { HISTORY_SETUP, applyOk, applyPending, listMigrations } from "../migrate-lib";
 

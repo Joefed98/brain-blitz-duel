@@ -126,7 +126,7 @@ npm install -g bun@1.4.2 --prefix ~/.bun142
 ```
 
 ```bash
-export PATH=~/.bun142/bin:$PATH && git fetch origin && git checkout --detach origin/<branch>
+export PATH=~/.bun142/bin:$PATH && git fetch origin <branch> && git checkout --detach FETCH_HEAD
 ```
 
 ```bash
@@ -153,8 +153,8 @@ How it is made:
 
 | Piece | Where |
 |---|---|
-| Its address, its Workers' names and the switches it turns on | `src/config/testAddressConfig.ts` |
-| The build: `APP_URL` and the switches changed on their way in, the files in the repo never | `src/lib/build/testAddress.ts` |
+| Its address, its Workers' names and the switches it turns on | `scripts/test-address/config.ts` |
+| The build: `APP_URL` and the switches changed on their way in, the files in the repo never | `scripts/test-address/plugin.ts` |
 | The door, and the two-phone pages | `workers/test-door/`, put in front of a build by `scripts/test-address/door.ts` |
 | The guard, keys, migrations, sign-in settings and the last look | `scripts/test-address/setup.ts` |
 | The deploy | `scripts/deploy-test.sh` |

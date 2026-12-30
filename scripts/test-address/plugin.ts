@@ -9,9 +9,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { TEST_SWITCHES, TEST_URL } from "../../config/testAddressConfig";
+import { TEST_SWITCHES, TEST_URL } from "./config";
 
-const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /** The files a test build changes on their way in. */
 export const TEST_FILES: readonly string[] = ["src/config/appUrl.ts", "src/routes/__root.tsx", ...Object.keys(TEST_SWITCHES)];
@@ -19,7 +19,7 @@ export const TEST_FILES: readonly string[] = ["src/config/appUrl.ts", "src/route
 /** `file`'s text as the test address has it. Throws when a line it needs isn't there, so no half-made copy is ever built. */
 export function testSource(file: string, text: string): string {
   const swap = (from: RegExp, to: string, what: string): void => {
-    if (!from.test(text)) throw new Error(`The test address can't be built from this branch: ${what} isn't in ${file} as expected (src/lib/build/testAddress.ts).`);
+    if (!from.test(text)) throw new Error(`The test address can't be built from this branch: ${what} isn't in ${file} as expected (scripts/test-address/plugin.ts).`);
     text = text.replace(from, to);
   };
   if (file === "src/config/appUrl.ts") swap(/^export const APP_URL = "[^"]+";$/m, `export const APP_URL = "${TEST_URL}";`, "APP_URL");
