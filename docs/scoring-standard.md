@@ -707,3 +707,11 @@ file named. Every total is rounded once, and 200 needs every full-credit conditi
 **Also since 26 Dec 2026** ("Game changes, Puzzles A"): Ascend `ascendRev` 3 (speed full by 30 s; Easy 15, Hard 33, Expert 51), Three
 Cups `cupsRev` 3 (a finish is 7 of 8 heats, unfinished 130 × (right − wrong) ÷ 8) and Lookout `wordSearchRev` 9 (as 8, on a 90 s
 clock) keep their split of 150 + 30 + 20.
+
+## Word, Number and Speed review · 30 December 2026
+
+Each row applies only to the named live revision. Stored rounds keep their original deals and grade paths. The linked measurements use reproducible synthetic runs through the server.
+
+| Game and stamp | Finish and bonuses | What earns 200 |
+|---|---|---|
+| [True Colours](audit-dec30/perfect/truecolours.md) · `trueColoursRev=3` | Resolve all twenty with at least eighteen right for 150. Accuracy starts at 20 and loses 4 per miss. Each correct card earns up to 1.5 for speed. | All twenty right within the level's quick time. The first face lands at 250 ms. Its speed allowance starts at 1,500 ms. Other cards count from face up. |

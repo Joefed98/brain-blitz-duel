@@ -772,3 +772,7 @@ The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60
 - Its look is an olive ammunition crate in hazard yellow, glass bombs in its sockets and caged lamps over them (Joe, 27 Dec 2026:
   a setting of its own), away from Bomb Defusal's one wired case.
 - **Practice only** for now (`PRACTICE_ONLY_TYPES`): no room, Ranked match, Daily or tournament deals it.
+
+## 30 December · Word, Number and Speed review
+
+- [True Colours](../audit-dec30/perfect/truecolours.md) uses `trueColoursRev=3` for the new deck, first turn and orientation time. Revision 2 remains the twenty-card game without early elimination. Revision 1 retains streaks and strikes. The log format remains `tc1:`.

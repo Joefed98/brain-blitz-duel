@@ -82,7 +82,7 @@ for (const level of TRUE_COLOURS_LEVELS) {
     const seed = 91_000 + s * 7919;
     const p = deal(seed, level);
     const name = `${level} ${seed}`;
-    ok(p.trueColoursRev === 2 && (p.level ?? "normal") === level, `${name}: a trueColoursRev 2 deal at its level`);
+    ok(p.trueColoursRev === 3 && (p.level ?? "normal") === level, `${name}: a trueColoursRev 3 deal at its level`);
     const best = grade(p, play(p, L.fullByMs));
     if (best.score === 200 && best.isCorrect) full++;
     else ok(false, `${name}: twenty quick right grabs score ${best.score}`);

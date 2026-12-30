@@ -3,7 +3,7 @@
  * gilt cards and the row of answer discs; the two finishes on the same tray; and the desk lamp that shows the score
  * through coloured glass. Everything is placed on the 390 x 792 picture and scaled to the space there is. Display only.
  */
-import { memo, useEffect, useId, useState, type CSSProperties } from "react";
+import { memo, useEffect, useId, useState, type CSSProperties, type Ref } from "react";
 
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
@@ -26,11 +26,14 @@ const out = (t: number) => 1 - (1 - t) ** 3;
 
 /** The tray in a space of w x h: the picture is 390 x 792, stretched to a phone and kept to its shape on a wide screen. */
 export function tcView(w: number, h: number) {
-  const fw = Math.min(w, Math.max(h * 0.6, 430));
+  // Fill the desktop column at its usual 554 × 760. Keep the signed clues'
+  // aspect and size even when the tray can spread further sideways.
+  const fw = Math.min(w, Math.max(h * 0.73, 430));
+  const cardSx = Math.min(w, Math.max(h * 0.6, 430)) / 390;
   const sx = fw / 390;
   const sy = h / 792;
   const left = (w - fw) / 2;
-  return { w, h, sx, sy, s: Math.min(sx, sy), X: (x: number) => left + x * sx, Y: (y: number) => y * sy };
+  return { w, h, sx, sy, cardSx, s: Math.min(sx, sy), X: (x: number) => left + x * sx, Y: (y: number) => y * sy };
 }
 export type TcView = ReturnType<typeof tcView>;
 export const TC_VIEW = tcView(390, 792);
@@ -153,7 +156,7 @@ const Tray = memo(function Tray({ id, v }: { id: string; v: TcView }) {
 export type TcMark = "right" | "";
 const markX = (i: number) => 18.3 + Math.floor(i / 5) * 92 + (i % 5) * 16;
 /** The round's twenty cards, in fours of five: gold for each one found. `wave` is the finish's light along them. */
-function Marks({ id, v, marks, wave = null, held = 0 }: { id: string; v: TcView; marks: readonly TcMark[]; wave?: number | null; held?: number }) {
+function Marks({ id, v, marks, misses, wave = null, held = 0 }: { id: string; v: TcView; marks: readonly TcMark[]; misses?: readonly boolean[] | undefined; wave?: number | null; held?: number }) {
   const [y, h, w] = [v.Y(20.3), 25.3 * v.sy, 13.3 * v.sx];
   const at = wave === null ? null : mix(-1.5, 21, wave);
   return (
@@ -166,6 +169,7 @@ function Marks({ id, v, marks, wave = null, held = 0 }: { id: string; v: TcView;
           <g key={i}>
             {m && held > 0 ? <rect x={x - 3} y={y - 3} width={w + 6} height={h + 6} rx={7} fill="#ffc552" opacity={0.2 * held} /> : null}
             <rect x={x} y={y + h - tall} width={w} height={tall} rx={3.6 * v.s} fill={m ? tcPaint(id, "lit") : "#524152"} stroke={m ? "#ffe9a6" : "#756179"} strokeWidth="1" />
+            {misses?.[i] ? <path d={`M${x + 3 * v.sx} ${v.Y(39)}l${7 * v.sx} ${-12 * v.sy}`} stroke="#ffe9a6" strokeWidth={2 * v.s} strokeLinecap="round" /> : null}
           </g>
         );
       })}
@@ -185,7 +189,7 @@ function Flare({ id, x, y, r, wide, o = 1, light = "spark" }: { id: string; x: n
 }
 
 /** The gilt stack and its top card's face (or its back), drawn round the card's own middle in picture units. */
-function Card({ id, items, back = false, line = null }: { id: string; items: readonly TrueColoursItem[] | null; back?: boolean | undefined; line?: "right" | "wrong" | null | undefined }) {
+function Card({ id, items, back = false, line = null, contentX = 1 }: { id: string; contentX?: number; items: readonly TrueColoursItem[] | null; back?: boolean | undefined; line?: "right" | "wrong" | null | undefined }) {
   const [w, h] = [CARD.w, CARD.h];
   const at = items?.length && !back ? places(items) : [];
   return (
@@ -205,29 +209,33 @@ function Card({ id, items, back = false, line = null }: { id: string; items: rea
           })}
         </g>
       ) : null}
-      {at.map((p, i) => {
-        const it = items![i]!;
-        const [x, y] = [p.x - CARD.x, p.y - CARD.y];
-        if (it.word) {
-          const name = TC_OBJECTS[it.o]!.name;
-          return (
-            <text key={i} className="tcl-word" x={x} y={y + 13} fill={TC_WORD_INK[it.c]}>
-              {name[0]!.toUpperCase() + name.slice(1)}
-            </text>
-          );
-        }
-        return <TcPlaced key={i} o={it.o} c={it.c} x={x} y={y} size={p.size} turn={p.turn + (it.flip ? 180 : 0)} id={id} />;
-      })}
+      <g transform={`scale(${contentX} 1)`}>
+        {at.map((p, i) => {
+          const it = items![i]!;
+          const [x, y] = [p.x - CARD.x, p.y - CARD.y];
+          if (it.word) {
+            const name = TC_OBJECTS[it.o]!.name;
+            return (
+              <text key={i} className="tcl-word" x={x} y={y + 13} fill={TC_WORD_INK[it.c]}>
+                {name[0]!.toUpperCase() + name.slice(1)}
+              </text>
+            );
+          }
+          return <TcPlaced key={i} o={it.o} c={it.c} x={x} y={y} size={p.size} turn={p.turn + (it.flip ? 180 : 0)} id={id} />;
+        })}
+      </g>
     </g>
   );
 }
 
-function Bar({ v, share, tone = "gold" }: { v: TcView; share: number; tone?: "gold" | "mint" }) {
+export const tcBarWidth = (v: TcView, share: number) => Math.max(v.sy * 10, 338 * v.sx * clamp(share));
+
+function Bar({ v, share, tone = "gold", barRef }: { v: TcView; share: number; tone?: "gold" | "mint"; barRef?: Ref<SVGRectElement> | undefined }) {
   const [x, y, w, h] = [v.X(26), v.Y(628), 338 * v.sx, 10 * v.sy];
   return (
     <>
       <rect x={x} y={y} width={w} height={h} rx={h / 2} fill="#423e50" />
-      {share > 0 ? <rect x={x} y={y} width={Math.max(h, w * clamp(share))} height={h} rx={h / 2} fill={tone === "mint" ? "#64f0b6" : "#ffd04f"} /> : null}
+      {share > 0 ? <rect ref={barRef} x={x} y={y} width={tcBarWidth(v, share)} height={h} rx={h / 2} fill={tone === "mint" ? "#64f0b6" : "#ffd04f"} /> : null}
     </>
   );
 }
@@ -255,10 +263,10 @@ function Discs({ id, v, n, tones, dim }: { id: string; v: TcView; n: number; ton
 const onCard = (v: TcView, turn = 0, kx = 1, ky = kx) => `translate(${v.X(CARD.x)} ${v.Y(CARD.y)}) rotate(${turn}) scale(${v.sx * kx} ${v.sy * ky})`;
 /** The card, stretched with the tray as the pictures are; in a space much squatter than a phone the things on it keep their shape. */
 function CardAt({ id, v, items, back, line, turn = 0, kx = 1, ky = 1 }: { id: string; v: TcView; items: readonly TrueColoursItem[] | null; back?: boolean | undefined; line?: "right" | "wrong" | null | undefined; turn?: number; kx?: number; ky?: number }) {
-  const squat = v.sy / v.sx;
+  const squat = v.sy / v.cardSx;
   const at = items?.length && !back ? places(items) : [];
-  if (squat > 0.78) return <g transform={onCard(v, turn, kx, ky)}><Card id={id} items={items} back={back} line={line} /></g>;
-  const s = v.sx * Math.min(1, squat * 1.05);
+  if (squat > 0.78) return <g transform={onCard(v, turn, kx, ky)}><Card id={id} items={items} contentX={v.cardSx / v.sx} back={back} line={line} /></g>;
+  const s = v.cardSx * Math.min(1, squat * 1.05);
   return (
     <>
       <g transform={onCard(v, turn, kx, ky)}><Card id={id} items={back ? null : []} back={back} line={line} /></g>
@@ -269,7 +277,7 @@ function CardAt({ id, v, items, back, line, turn = 0, kx = 1, ky = 1 }: { id: st
           if (!it.word) return <TcPlaced key={i} o={it.o} c={it.c} x={x} y={y} size={p.size * s} turn={p.turn + (it.flip ? 180 : 0)} id={id} />;
           const name = TC_OBJECTS[it.o]!.name;
           return (
-            <text key={i} className="tcl-word" transform={`translate(${x} ${y + 11}) scale(${v.sx} ${s})`} fill={TC_WORD_INK[it.c]}>
+            <text key={i} className="tcl-word" transform={`translate(${x} ${y + 11}) scale(${v.cardSx} ${s})`} fill={TC_WORD_INK[it.c]}>
               {name[0]!.toUpperCase() + name.slice(1)}
             </text>
           );
@@ -284,6 +292,8 @@ function CardAt({ id, v, items, back, line, turn = 0, kx = 1, ky = 1 }: { id: st
 export interface TcPlay {
   n: number;
   marks: readonly TcMark[];
+  misses?: readonly boolean[];
+  reason?: string | undefined;
   card: readonly TrueColoursItem[] | null;
   /** 0 the back, 1 the face. */
   face: number;
@@ -293,16 +303,20 @@ export interface TcPlay {
   tones: Readonly<Record<number, "right" | "wrong">>;
 }
 
-export function TcTable({ v, play, label }: { v: TcView; play: TcPlay; label: string }) {
+export function TcTable({ v, play, label, barRef }: { v: TcView; play: TcPlay; label: string; barRef?: Ref<SVGRectElement> }) {
   const id = useSvgId();
   const turn = Math.abs(Math.cos(Math.PI * clamp(play.face)));
   return (
     <svg className="tcl-art" width={v.w} height={v.h} viewBox={`0 0 ${v.w} ${v.h}`} role="img" aria-label={label}>
       <Defs id={id} />
       <Tray id={id} v={v} />
-      <Marks id={id} v={v} marks={play.marks} />
+      {play.reason ? (
+        <text x={v.X(195)} y={v.Y(41)} textAnchor="middle" fontSize={22 * v.s} fontWeight={850} fill="#ffe9a6">{play.reason}</text>
+      ) : (
+        <Marks id={id} v={v} marks={play.marks} misses={play.misses} />
+      )}
       <CardAt id={id} v={v} items={play.card} back={play.face < 0.5 || !play.card} line={play.line} kx={Math.max(0.03, turn)} />
-      <Bar v={v} share={play.bar} tone={play.line === "right" ? "mint" : "gold"} />
+      <Bar v={v} barRef={barRef} share={play.bar} tone={play.line === "right" ? "mint" : "gold"} />
       <Discs id={id} v={v} n={play.n} tones={play.tones} dim={play.line !== null} />
     </svg>
   );
@@ -312,6 +326,7 @@ export function TcTable({ v, play, label }: { v: TcView; play: TcPlay; label: st
 
 export interface TcEnd {
   win: boolean;
+  misses?: readonly boolean[];
   n: number;
   marks: readonly TcMark[];
   /** Each card's answer, in the order they were played. */
@@ -418,7 +433,7 @@ function Win({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number }
           </g>
         ))}
       </g>
-      <Marks id={id} v={v} marks={end.marks} wave={p < 0.88 ? ramp(p, 0.165, 0.88) : null} held={ease(ramp(p, 0.84, 0.95))} />
+      <Marks id={id} v={v} marks={end.marks} misses={end.misses} wave={p < 0.88 ? ramp(p, 0.165, 0.88) : null} held={ease(ramp(p, 0.84, 0.95))} />
       <Bar v={v} share={1} tone="mint" />
       {discs.at.map(([x, y], i) => <circle key={i} cx={x} cy={y - discs.r * 1.1} r={discs.r * 1.35} fill={tcPaint(id, `g${i}`)} opacity={0.4 * haze} />)}
       <Discs id={id} v={v} n={end.n} />
@@ -439,7 +454,7 @@ function Loss({ id, v, end, p }: { id: string; v: TcView; end: TcEnd; p: number 
     <>
       <CardAt id={id} v={v} items={end.card} />
       <rect x={v.X(0) - v.w} y={v.Y(59)} width={v.w * 3} height={557 * v.sy} fill="#070914" opacity={dark * mix(0.52, 0.38, settle)} />
-      <Marks id={id} v={v} marks={end.marks} held={0} />
+      <Marks id={id} v={v} marks={end.marks} misses={end.misses} held={0} />
       {end.marks.map((m, i) => (m ? <rect key={i} x={v.X(markX(i)) - 3} y={v.Y(20.3) - 3} width={13.3 * v.sx + 6} height={25.3 * v.sy + 6} rx="7" fill="#ffc552" opacity={0.24 * dark * (1 - settle)} /> : null))}
       <circle cx={(l + r) / 2} cy={v.Y(434)} r={122 * v.s} fill={tcPaint(id, "pool")} opacity={beam * 0.62} />
       <Bar v={v} share={0} />
@@ -484,13 +499,13 @@ export function TcRoundEnd({ moment, v, end }: { moment: RoundEndMoment; v: TcVi
 /* ------------------------------------------------------------------ the performance box */
 
 /** The picture's names for the stored parts: a finish's three, or the credit for the cards right. */
-const TC_PARTS: PartWords = [["Finish", "Deck"], ["Speed", "Reaction"], ["Clean", "Accuracy"], ["Progress", "Correct"]];
+const TC_PARTS: PartWords = [["Finish", "Finish"], ["Speed", "Speed"], ["Clean", "Accuracy"], ["Progress", "Progress"]];
 
 /** The desk lamp: it tips forward, and the round's parts come through its bands of coloured glass. */
 export function TcBox() {
   const id = useSvgId();
   const box = usePerformanceBox();
-  const rows = boxRows(box, TC_PARTS, ["wrong", "Wrong grabs"]);
+  const rows = boxRows(box, TC_PARTS, ["wrong", "Wrong taps"]);
   const n = Math.max(1, rows.length);
   const tall = (112.5 - 3 * (n - 1)) / n;
   // The glass's left edge at a height, in the box's own pixels; the right one mirrors it.
@@ -561,10 +576,10 @@ export function TcBox() {
 }
 
 /** A card up and its disc lit, for the intro still. */
-export function TcStill({ items, n, answer }: { items: readonly TrueColoursItem[]; n: number; answer: number }) {
+export function TcStill({ items, n, answer, label = "Match both shape and colour" }: { items: readonly TrueColoursItem[]; n: number; answer: number; label?: string }) {
   return (
     <span className="tcl-still" data-true-colours-intro="">
-      <TcTable v={TC_VIEW} play={{ n, marks: Array.from({ length: TC_CARDS }, (_, i) => (i < 4 ? "right" : "")), card: items, face: 1, bar: 0.7, line: "right", tones: { [answer]: "right" } }} label="Example: grab the object in its true colour" />
+      <TcTable v={TC_VIEW} play={{ n, marks: Array.from({ length: TC_CARDS }, (_, i) => (i < 4 ? "right" : "")), card: items, face: 1, bar: 0.7, line: "right", tones: { [answer]: "right" } }} label={label} />
     </span>
   );
 }

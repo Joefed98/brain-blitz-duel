@@ -107,6 +107,27 @@
   gap: 6px;
   justify-items: center;
 }
+.tc-intro {
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+.tc-intro > div {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+.tc-reveal {
+  width: min(100%, 340px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tc-reveal-svg {
+  width: 100%;
+  height: auto;
+}
 .tc-reveal-line {
   margin: 0;
   display: flex;

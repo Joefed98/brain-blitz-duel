@@ -6,11 +6,10 @@
  * Shared by the server (deal, grade) and the phone (stage, reveal): the deal, the tap log, the replay of the round's
  * timeline from the log, and the score. Born at `trueColoursRev` 1 on the puzzle standard's shape.
  *
- * The timeline is replayed from the taps alone, so the phone and the server see the same round: card 0's face lands
- * at TC_FIRST_MS; each card stays up for the level's window; a right grab flips the next card (it lands TC_FLIP_MS
- * later); a wrong grab costs a strike and locks taps for TC_LOCK_MS (the card stays up); a card whose window runs out
- * is a strike and the next card flips; the third strike ends the round. A tap under TC_MIN_REACTION_MS after a card
- * lands is thrown out (impossible for a person), as are taps before the face lands or during the lock.
+ * Both sides replay the timeline from the taps alone. Card 0's timer starts at TC_FIRST_MS and in rev 3 a player
+ * may grab it during orientation. A right grab turns the next card in TC_FLIP_MS. A lost card stays up for TC_LOCK_MS
+ * from rev 2. In rev 1 wrong grabs do not advance the card and the third strike ends play. Ignore taps before a
+ * face lands, in the lock and under TC_MIN_REACTION_MS after the face lands.
  */
 import { saltSeed, seededRng } from "./seededRng";
 import { fullOnlyWhenEarned } from "./speedGameplay";
@@ -22,6 +21,8 @@ export const TRUE_COLOURS_REV = 1;
  * end. A wrong grab locks taps and loses the card, as a card that runs out does; the run is 20 cards, 18 right finish it.
  */
 export const TRUE_COLOURS_REV_AGREED = 2;
+/** Distinct cards, a mix of rules throughout the deck and an early first flip. */
+export const TRUE_COLOURS_REV_MIX = 3;
 export type TrueColoursLevel = "easy" | "normal" | "hard" | "expert";
 export const TRUE_COLOURS_LEVELS: readonly TrueColoursLevel[] = ["easy", "normal", "hard", "expert"];
 
@@ -71,7 +72,7 @@ export const TRUE_COLOURS_LEVEL_RULES: Readonly<Record<TrueColoursLevel, TrueCol
 
 export const TC_CARDS = 20;
 export const TC_TIME_MS = 60_000;
-/** Card 0's face lands this long after the round starts (its flip): the rule shows under the card back meanwhile. */
+/** Start of the first timed window. In rev 1 and 2 this is also the end of the opening flip. */
 export const TC_FIRST_MS = 1500;
 /** After a right grab or a timed-out card, the next card's face lands this much later. */
 export const TC_FLIP_MS = 250;
@@ -123,7 +124,7 @@ export function trueColoursRule(p: Pick<TrueColoursPuzzleData, "level">): TrueCo
   return TRUE_COLOURS_LEVEL_RULES[trueColoursLevelOf(p)];
 }
 
-/** Is this a trueColoursRev 2 round (the agreed rules of 22 Dec 2026)? */
+/** Does this round use the agreed rules of 22 Dec 2026 (rev 2 onwards)? */
 export function tcAgreed(p: { trueColoursRev?: number }): boolean {
   return (p.trueColoursRev ?? TRUE_COLOURS_REV) >= TRUE_COLOURS_REV_AGREED;
 }
@@ -143,8 +144,90 @@ export function tcAnswers(items: readonly TrueColoursItem[], n: number): { kind:
   return { kind: "none", set };
 }
 
-/** The deal: the mockup's DEAL block, on the room's seeded rng. Exactly one answer a card, asserted. */
+/** The first flip begins on Go. A player can answer as soon as the card lands.
+ * The old first deadline and quick time stay put, giving a newcomer time to look round. */
+export function tcFirstFace(p: { trueColoursRev?: number }): number {
+  return (p.trueColoursRev ?? 1) >= TRUE_COLOURS_REV_MIX ? TC_FLIP_MS : TC_FIRST_MS;
+}
+
+/** Exhaustive tail for the at most six unused shapes. Even if every shuffle
+ * repeats, the deal cannot be stranded by a run of unlucky draws. */
+function* arrangements(pool: number[]): Generator<number[]> {
+  if (pool.length < 2) yield pool;
+  else for (const x of pool) {
+    for (const tail of arrangements(pool.filter((o) => o !== x))) yield [x, ...tail];
+  }
+}
+
+/** Plan the decisions before drawing the pictures. A flipped item must be on
+ * a match card: two live clues cannot exclude five or six other objects. */
+function mixedDeck(seed: number, level: TrueColoursLevel): TrueColoursPuzzleData {
+  const { n, k, flip, word } = TRUE_COLOURS_LEVEL_RULES[level];
+  const rng = seededRng(saltSeed(seed, `truecolours:mix:${level}`));
+  const all = Array.from({ length: n }, (_, i) => i);
+  const alternating = Array.from({ length: TC_CARDS }, (_, i) => i % 2 === 0);
+  let plan = alternating;
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const trial = rng.shuffle(alternating);
+    if (level === "easy" && !trial[0]) continue;
+    if (trial[0] === trial[1] && trial[1] === trial[2]) continue;
+    if (trial.some((x, i) => x === trial[i - 1] && x === trial[i - 2] && x === trial[i - 3])) continue;
+    plan = trial;
+    break;
+  }
+  const slots = (match: boolean) => rng.shuffle(plan.flatMap((x, i) => x === match && i > 0 ? [i] : []));
+  const matches = slots(true);
+  const inverted = new Set(flip ? matches.slice(0, 3) : []);
+  // Expert includes a word with an inverted decoy. Words teach both rules.
+  const written = new Set(word ? [matches[0]!, matches[3]!, ...slots(false).slice(0, 3)] : []);
+  const used = new Set<string>();
+  const counts = all.map(() => 0);
+  const answers: number[] = [];
+  const cards = plan.map((match, i): TrueColoursCard => {
+    // At most two grabs separate the busiest and quietest disc. No adjacent repeat.
+    const min = Math.min(...counts);
+    const answer = rng.pick(all.filter(o => o !== answers.at(-1) && counts[o]! < min + 2));
+    const rest = all.filter(o => o !== answer);
+    answers.push(answer);
+    counts[answer]!++;
+    // A given disc appears at most five times. Even the smallest pool has
+    // twelve distinct cards per decision. In the exhaustive tail, rotate
+    // colours by one place so no other live picture can match.
+    const fallback = arrangements(rest);
+    for (let attempt = 0; ; attempt++) {
+      const random = attempt < 128;
+      const bag: number[] | undefined = random ? rng.shuffle(rest) : fallback.next().value;
+      if (!bag) throw new Error(`truecolours: no distinct ${level} card ${i} for ${seed}`);
+      let items: TrueColoursItem[];
+      if (match) {
+        const colours = random ? rng.shuffle(rest) : [...bag.slice(1), bag[0]!];
+        items = [{ o: answer, c: answer }, ...bag.slice(0, k - 1).map((o, j) => ({ o, c: colours[j]! }))];
+        if (inverted.has(i)) {
+          // A boot, lamp, mug or flask has an unambiguous up direction.
+          if (![1, 3, 5, 6].includes(items[1]!.o)) continue;
+          items[1]!.flip = true;
+        }
+        if (items.some((x, j) => j && !x.flip && x.o === x.c)) continue;
+      } else {
+        // Partition the other objects between shapes and inks. With six objects
+        // the middle one is both a shape and a different object's ink.
+        items = bag.slice(0, k).map((o, j) => ({ o, c: bag[bag.length - k + j]! }));
+      }
+      if (written.has(i)) rng.pick(items.filter(x => !x.flip)).word = true;
+      const key = items.map(x => JSON.stringify(x)).sort().join("|");
+      if (used.has(key)) continue;
+      used.add(key);
+      const rule = tcAnswers(items, n);
+      if (rule.set.length !== 1 || rule.set[0] !== answer) throw new Error("Ambiguous True Colours card");
+      return { items: rng.shuffle(items) };
+    }
+  });
+  return { type: "truecolours", trueColoursRev: TRUE_COLOURS_REV_MIX, ...(level === "normal" ? {} : { level }), timeLimitMs: TC_TIME_MS, cards, answers };
+}
+
+/** The original deal on the room's seeded rng. Exactly one answer a card, asserted. */
 export function dealTrueColours(seed: number, level: TrueColoursLevel = "normal", rev: number = TRUE_COLOURS_REV): TrueColoursPuzzleData {
+  if (rev === TRUE_COLOURS_REV_MIX) return mixedDeck(seed, level);
   const L = TRUE_COLOURS_LEVEL_RULES[level];
   const rng = seededRng(saltSeed(seed, `truecolours:${level}`));
   const r = rng.next;
@@ -273,7 +356,7 @@ export function decodeTrueColours(answer: string, latestMs = Infinity): { taps: 
 
 export type TrueColoursOutcome = "ok" | "slip" | "bad" | "timeout";
 export interface TrueColoursCardResult {
-  /** Round-clock ms the face landed. */
+  /** Start of the timed window. Since rev 3 the first face is already playable during orientation. */
   start: number;
   /** The right grab's ms and reaction, or null (timed out, or the round ended first). */
   at: number | null;
@@ -368,11 +451,12 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
       continue;
     }
     const c = card();
-    if (tap.t < start || tap.t < lockUntil || !Number.isInteger(tap.o) || tap.o < 0 || tap.o >= L.n) {
+    const face = cur === 0 ? tcFirstFace(p) : start;
+    if (tap.t < face || tap.t < lockUntil || !Number.isInteger(tap.o) || tap.o < 0 || tap.o >= L.n) {
       ignored++;
       continue;
     }
-    if (tap.t - start < TC_MIN_REACTION_MS) {
+    if (tap.t - face < TC_MIN_REACTION_MS) {
       ignored++;
       tooFast++;
       continue;
@@ -384,7 +468,7 @@ export function replayTrueColours(p: Pick<TrueColoursPuzzleData, "cards" | "leve
       multSum += m;
       right++;
       c.at = tap.t;
-      c.reaction = tap.t - start;
+      c.reaction = tap.t - face;
       c.mult = m;
       lastRight = { o: tap.o, t: tap.t, reaction: c.reaction, mult: m };
       cur++;
@@ -448,7 +532,10 @@ export interface TrueColoursScore extends StandardScore {
  */
 export function scoreTrueColours(p: Pick<TrueColoursPuzzleData, "level"> & { trueColoursRev?: number }, r: TrueColoursReplay): TrueColoursScore {
   const rule = trueColoursRule(p);
-  const reactionRaw = r.cards.reduce((a, c) => a + (c.reaction !== null ? tcReactionPoints(c.reaction, rule) : 0), 0);
+  // Keep actual face-to-grab times for the reveal and stats. Only the first
+  // speed bonus allows for orientation, until the first timed window starts.
+  const grace = TC_FIRST_MS - tcFirstFace(p);
+  const reactionRaw = r.cards.reduce((a, c, i) => a + (c.reaction !== null ? tcReactionPoints(c.reaction - (i === 0 ? grace : 0), rule) : 0), 0);
   if (tcAgreed(p)) return scoreAgreed(r, reactionRaw);
   const reaction = Math.round(Math.min(TC_REACTION_MAX, reactionRaw));
   const streakPoints = Math.round(Math.min(TC_STREAK_MAX, (r.multSum * TC_STREAK_MAX) / TC_STREAK_PERFECT));

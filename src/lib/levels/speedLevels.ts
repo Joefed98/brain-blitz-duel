@@ -305,9 +305,9 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     expert: "Expert: 10 unevenly spaced hurdles, the shortest strip and the strictest beat; full at 10.7 s.",
   },
   truecolours: {
-    easy: "Easy: 5 objects, two on a card, and 3.0 seconds a card.",
-    hard: "Hard: 6 objects, three on a card, 2.0 seconds a card, and upside-down cards.",
-    expert: "Expert: 7 objects, 1.6 seconds a card, upside-down cards and word cards.",
+    easy: "Easy gives you 3 seconds per card. The first card has a match.",
+    hard: "Hard gives you 2 seconds per card. Ignore upside-down pictures.",
+    expert: "Expert gives you 1.6 seconds. Ignore upside-down pictures. Read words in their ink colour.",
   },
   clayshoot: {
     easy: "Easy: 20 slower clays, 3 doubles and 6 birds.",

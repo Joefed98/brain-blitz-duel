@@ -122,7 +122,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // The scoring standard (27 Oct 2026): standard/attentionTexts.ts.
     numhunt: STANDARD_ATTENTION_INTRO.numhunt,
     chain: STANDARD_ATTENTION_INTRO.chain,
-    truecolours: "Grab 18 of the 20 cards right for 150, more for quick, clean grabs. Up to {max}.",
+    truecolours: "Get 18 of 20 right for 150. Fast, accurate taps earn up to {max}.",
     whack: "Bonk the right hats; a bonus for quick hits; wrong taps cost. Up to {max}.",
     clayshoot: "Hit the clays; bonuses for speed and accuracy; birds and wasted shots cost. Up to {max}.",
     symscan: STANDARD_ATTENTION_INTRO.symscan,

@@ -130,7 +130,7 @@ export const PRACTICE_STAMPS = {
   "trail": "depthRev=3 puzzleScoreRev=3 speedPar=1 trailRev=2",
   "trio": "puzzleScoreRev=3 speedPar=1 trioRev=2",
   "tripeaks": "puzzleScoreRev=3 speedPar=1 tripeaksRev=8",
-  "truecolours": "puzzleScoreRev=3 speedPar=1 trueColoursRev=2",
+  "truecolours": "puzzleScoreRev=3 speedPar=1 trueColoursRev=3",
   "tubes": "depthRev=3 puzzleScoreRev=3 speedPar=1 tubesRev=4",
   "unblock": "puzzleScoreRev=3 speedPar=1 unblockRev=6",
   "untangle": "puzzleScoreRev=3 speedPar=1 untangleRev=2",
