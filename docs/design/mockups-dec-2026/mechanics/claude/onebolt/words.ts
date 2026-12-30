@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 16,
+  shelf: "Action",
+  practiceOnly: true,
+  today: "One stroke through every robot, then the whole hall goes up. It is a lovely ending. The way there is a dot to dot against a clock: with the finger now drawing the line, a good player finds a route in the first second and the rest is tracing it.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Twin bolt",
+      line: "Your finger draws one bolt. Its twin runs the mirror image on the other side of the hall.",
+      captions: ["One finger, two bolts", "They take the first pair together", "Let go: both strike, both domes break", "Bend in to turn them back to the middle", "They meet in the last robot", "The whole hall, both sides at once"],
+      does: "Draw as in the new version. The left half copies the right. Both bolts share one charge, and the hall blows when the two lines meet.",
+      master: "Watches the side the finger is not on. The posts are not mirrored, so the short way on the right can be a crash on the left.",
+      score: "Today’s parts: 130 robots, 40 first bolt, 30 speed. Every hall is proved to have one line that clears both sides before it is dealt.",
+      modes: "Live match: two players, one bolt each, and each has to bring their own to the middle robot first.",
+      unsure: "Whether a crash on one side ends both. I would let the twin limp on alone, with half the charge.",
+    },
+    {
+      id: "b", size: "Middle", name: "Close the loop",
+      line: "Bend the bolt round until it crosses its own tail. Everything shut inside goes up.",
+      captions: ["Go past them, not through them", "Bend round behind", "Nearly shut, nearly out of charge", "It crosses its tail and the ring goes live", "Five at once, glass and all", "Straight on to the next ring"],
+      does: "Draw a ring round as many robots as you dare. Cross your own line to shut it. You can still take a robot by touch, one at a time.",
+      master: "Draws the biggest ring the charge will reach, with the domes inside it, and leaves the crossing pointing at the next group.",
+      score: "130 robots, 40 first bolt and 30 speed, as today. A ring gives back charge for each robot inside, so one of five is quicker than five touches and the 30 is won there.",
+      modes: "Attack: a ring of five or more puts a dome on one of your rival’s robots.",
+    },
+    {
+      id: "c", size: "Modest", name: "Arc jump",
+      line: "Robots that stand close pass the bolt on, and it can jump further every time it does.",
+      captions: ["Steer into the right one", "The bolt leaps to its neighbour", "Each leap reaches further", "Now it crosses the wide gap", "And clears the post", "Eight robots from one touch"],
+      does: "Steer to a robot. If another stands inside the ring of light the bolt jumps to it by itself, and the ring grows. When nobody is in reach you steer again.",
+      master: "Reads the hall backwards: starts in the tight corner, where the short jumps are, so that the ring is wide enough by the time it meets the big gap.",
+      score: "130 robots, 40 first bolt, 30 speed. Every hall has one starting robot that chains the most, found when the hall is made.",
+      modes: "Race: the same hall for both, and the choice of first robot decides it before either has moved a hand’s width.",
+      unsure: "Which robot it jumps to when two are in reach. I chose the nearest, always, so the chain can be worked out by eye.",
+    },
+  ],
+  pick: "b",
+  why: "It gives the line you draw a second meaning. Today a line is a list of robots to touch; with a loop it is a shape, and there is always a bigger one you might just have the charge for. It sits straight on top of the draw-the-line version of 30 December and needs no new control. Arc jump is the least work, and would go well with it.",
+} satisfies Words;

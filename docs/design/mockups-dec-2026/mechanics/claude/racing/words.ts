@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 31,
+  shelf: "Sports",
+  today: "The car, the camera and the mountain at night are among our best, and the racing line is there to be learnt. But a lap is only ever steer, brake, go, and lap two is lap one again. Nothing you decide on the first lap changes the second.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Box, box",
+      line: "Your tyres are going off. Dive into the pits, stop exactly on the marks, and leave on fresh soft ones.",
+      captions: ["Tyres nearly gone: into the pits", "On the brakes for the box", "Stopped dead on the marks", "Four off, four on", "Green light. Go", "Out on softs, and quicker"],
+      does: "The tyres wear as you drive. Any time you cross the line you can steer into the pit lane, pull down to brake, and stop in the yellow box. The nearer the marks, the quicker the crew. Softs grip more but fade sooner.",
+      master: "Knows how hard they have been on the tyres and picks the lap to suit. Brakes so late that the car rolls the last metre on to the marks, then spends the best of the softs on the hairpins, not the straights.",
+      score: "150 for the race and 50 for the time, as now. The full 50 would be set by a run that stops once and stops well, so every circuit can still pay 200.",
+      modes: "Race: everyone sees the others peel off, so you can stop first and get past while they are standing still.",
+      unsure: "Two laps is too short for a real choice of when to stop. I would make it four laps of a shorter circuit. The pits here use the run-off that is already in front of the garages.",
+    },
+    {
+      id: "b", size: "Middle", name: "Trail the brake",
+      line: "Keep a little brake on as you turn in, then ease it off. The car swings on its nose and is straight sooner.",
+      captions: ["Flat out behind blue", "Hard on the brakes", "Turn in, still on the brake a little", "Ease it off: the car turns itself", "Pointing at the way out", "On the power early, and gone"],
+      does: "Pull down to brake, then roll your thumb round to the side as you turn in, instead of letting go first. Weight stays on the front tyres and the back of the car comes round.",
+      master: "Makes it one smooth roll of the thumb, from down, to side, to up. A little too much brake and the back steps out. Too little and the car runs wide, as it does today.",
+      score: "150 for the race and 50 for the time, as now. It pays nothing itself. It only finds time in the bends. The normal way round would stay quick enough for the full 50.",
+      modes: "Attack: three clean bends in a row drop loose gravel on your rival’s next corner.",
+      unsure: "How far the back should swing. I drew more than a real car does, so you can see it from behind.",
+    },
+    {
+      id: "c", size: "Modest", name: "Take the kerb",
+      line: "Put two wheels over the inside kerb for a straighter line. Take too much and it throws you.",
+      captions: ["Blue takes the bend the usual way", "Two wheels up, over the kerb", "Straight through, and past", "The next one, a bit too greedy", "It throws the car", "On the grass, and blue is back"],
+      does: "Drive as you do now, but the painted kerb is road you can use. Behind it is a raised yellow one. Two wheels on it is fine. The floor of the car on it is not.",
+      master: "Has the car straight before the kerb and uses all of the first one, then gives a little back on the second, because that one sets up the straight.",
+      score: "150 for the race and 50 for the time, as now. The shorter line is only worth the time it saves.",
+      modes: "Race: a gap opens on the inside that only works if you dare the kerb.",
+      unsure: "How high to make the yellow kerb. It has to look like something you would not want to hit.",
+    },
+  ],
+  pick: "a",
+  why: "It gives the race a middle. You make one big choice, do one hard thing with your thumb, and then drive a car that feels different. Take the kerb is the least work, and it would sit well alongside.",
+} satisfies Words;

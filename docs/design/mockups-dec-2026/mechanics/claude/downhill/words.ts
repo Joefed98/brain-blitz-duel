@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 5,
+  shelf: "Sports",
+  today: "The best-looking game on the Sports shelf, and leaning into a turn feels right. But every clean run is nearly the same run: steer to the middle of the gate, tuck where it is straight. A careful player already gets almost everything, and the push rings make you look at your boots instead of down the hill.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Ride the avalanche",
+      line: "Cut across a loaded slope and it lets go under you. Stay on its front edge and it carries you far faster than skis can.",
+      captions: ["Deep, loaded snow right across the course", "Cut hard along it and it cracks", "The slope breaks up under his skis", "Drop back and it swallows him to the waist", "Fight out to the crest: now it carries him", "Off the front, with all of its speed"],
+      does: "Drag to lean, as now. Cut flat across the deep snow to set it off, or go round and stay safe. Once it runs, lean along the front to ride it and tuck to get ahead of it.",
+      master: "Rides the very lip, where it is fastest, and slides sideways along it to reach the next gate. Then leaves it one gate before it dies, keeping the speed. A good player outruns it and gets nothing from it.",
+      score: "Course 100, clean gates 60, time 40, as today. Full time would need the ride. The par would come from a proved run on that very course, so 200 is always there.",
+      modes: "Live: two on one slope. Whoever cuts it chooses the moment, and the other is suddenly in front of it.",
+      unsure: "The last two pictures swing the camera round to show the wave. In play it would stay behind him. The avalanche would always die out well above the village.",
+    },
+    {
+      id: "b", size: "Middle", name: "Ruts",
+      line: "Two runs on one course. The first cuts the track, the second rides it.",
+      captions: ["Run one: every turn throws up snow", "It stays where he put it", "Run two: his own track, and his own ghost", "Lean into the bank he built", "High on the wall, past himself", "Turn after turn, faster than bare snow"],
+      does: "Ski the course twice. Where you turned hard in run one there is a bank of snow, and in run two you can lean on it and hold far more speed.",
+      master: "Skis the first run for the second: turns early and wide so the banks stand where the fast line wants them, and gives up a little time to build them.",
+      score: "Course 100, clean gates 60, time 40, split evenly over the two runs. Each would be a shorter course, so a round lasts no longer than now.",
+      modes: "Race: everyone starts the second run on their own track, so you see who planned and who only skied.",
+      unsure: "Everyone gets the same bare hill, and only your own skis change yours. That keeps the deal fair.",
+    },
+    {
+      id: "c", size: "Modest", name: "Block the pole",
+      line: "Skis go round the pole, the body goes over it. Knock it flat and take the tightest line there is.",
+      captions: ["Aim at the pole, not the gap", "Lean, fist up", "Fist and shin put it down", "Straight into the next one", "Tuck between them", "Skis inside, body outside"],
+      does: "Steer as now. Pass with your boots just inside a pole while leaning hard over it, and he knocks it down. Too upright and it stops you. Boots on the wrong side and the gate is missed.",
+      master: "Blocks four linked gates on an almost straight line, with a tuck in each gap. A good player still swings round all four.",
+      score: "Course 100, clean gates 60, time 40. A blocked pole counts as clean, where today a touch loses the gate. The time par would be set by a run that blocks.",
+      modes: "Race: the same gates, and you can see at once who is brave enough for the short way.",
+      unsure: "The last picture is from the front, to show the skis and the body on either side. In play the camera stays behind.",
+    },
+  ],
+  pick: "a",
+  why: "It is the only one that changes what a run is about. You see the slope coming, you choose, and then you are riding something that wants to eat you. People will tell each other about it. Block the pole is the least work, is true to real skiing, and would mend the turns in any case: I would build it first and the avalanche on top.",
+} satisfies Words;

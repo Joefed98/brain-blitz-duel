@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 12,
+  shelf: "Sports",
+  today: "It already looks like a big night in a stadium, and drawing the shot from the ball (30 Dec) gives it a proper kick. But once the ball leaves the boot there is nothing left to do. The best shot is the same one every time: round the wall, top corner.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Aftertouch",
+      line: "The ball is still yours after you hit it. Drag while it flies and it keeps bending, until the spin runs out.",
+      captions: ["Draw it round the wall, to the right", "Struck", "Thumb down again: a full ring of spin", "The keeper goes right. Drag left", "It bends back behind the dive", "Left corner. The keeper is on the floor"],
+      does: "Draw the shot as you do now. While it is in the air, put your thumb down and drag the way you want it to bend. The ring round your thumb is the spin you have left.",
+      master: "Draws the first line to fool the keeper, not to score. Then waits for the dive and spends the spin late, when the ball has least time left. A good player bends early and gets read.",
+      score: "As today: 160 for ten goals and 40 for the first four top corners. Every shot can still be scored with no aftertouch. It would earn its keep on the kicks where the keeper guesses right.",
+      modes: "Live match: your rival is the keeper and picks a side while the ball flies. You get the last word, if you saved any spin.",
+      unsure: "How much spin to give. I drew about one hard bend for each kick. It sits on top of drawing the shot from the ball.",
+    },
+    {
+      id: "b", size: "Middle", name: "Under the wall",
+      line: "Stutter in your run-up and the wall jumps too soon. Roll the ball under their feet.",
+      captions: ["Draw it low, straight at the wall", "Tap: he checks his stride. Tap: go", "They have already jumped", "Along the grass, under the studs", "Out the other side", "The keeper never saw it leave"],
+      does: "Draw a low line. As he runs up, tap once and he checks. The wall leaps. Tap again to hit it while they are in the air.",
+      master: "Watches the wall, not the ball. Some walls bite at the first stutter and some wait for a second, and their knees give it away.",
+      score: "160 for goals and 40 for top corners, as now. A goal under the wall would pay the same 10 as a top corner, and the first four of either count, so 200 never depends on a jumping wall.",
+      modes: "Live match: your rival is the wall. They choose when to jump, and you choose whether to believe them.",
+      unsure: "The wall’s jump is drawn a little higher than the game’s, so the gap can be read on a phone. The stutter and the run-up are longer than today’s too.",
+    },
+    {
+      id: "c", size: "Modest", name: "In off the woodwork",
+      line: "The inside of the post and the bar become the best target on the pitch. Clip it and go in.",
+      captions: ["The inside edge glows: aim for it", "Struck", "Past the keeper’s reach", "Off the inside of the post", "And in", "The sound every player wants"],
+      does: "Shoot as you do now, but aim a ball’s width closer. Inside edge goes in. The front of the post comes back out.",
+      master: "Aims at the post on purpose, and bends the ball in from outside so that more of the inside edge faces it.",
+      score: "160 for goals. The 40 for top corners becomes 40 for the frame: 10 for each of the first four in off it. Ten kicks for four of them.",
+      modes: "Attack: ring the frame and your rival’s next wall gets one more man.",
+      unsure: "The gold edge stands in for the two round targets. Keeping both would crowd the corners.",
+    },
+  ],
+  pick: "a",
+  why: "It gives you something to do in the one second when everyone is watching the ball, and it makes the keeper’s dive part of your plan. In off the woodwork is the least work: the ball already bounces off the frame, so it is a new target and a sound.",
+} satisfies Words;

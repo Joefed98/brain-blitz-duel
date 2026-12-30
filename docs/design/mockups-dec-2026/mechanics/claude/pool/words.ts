@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 93,
+  shelf: "Sports",
+  today: "This one is already strong. The slow, fine aim and the pull of the cue feel like the real thing, and playing for position gives every shot a second thought. So nothing here replaces anything: these are three more shots for a player who has learned the first ones.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "The massé",
+      line: "Stand the cue up and strike down. The white curves right round the ball in its way.",
+      captions: ["The black is in the way", "Slide up: the cue stands on end", "Strike down on the edge of the white", "Out to the left, and the spin bites", "Right round behind them both", "The yellow you could not even see"],
+      does: "Slide up beside the white to raise the cue. The higher the cue, the harder the curve. Pull and push as ever, only now you are striking down.",
+      master: "Knows from the height of the cue where the curve will turn, and uses a small one to nudge round half a ball as well as the big one to go right round.",
+      score: "Your balls 140, black 30, position 30, as today. The massé pays nothing extra. It saves a shot, and every table can still be cleared without it.",
+      modes: "Live match: the answer to a snooker. Tuck the white behind a ball and your rival has to curve out of it.",
+      unsure: "No line is drawn for the curve once the cue is up, only the way it will set off. Otherwise it would be tracing. Easy could show the first half of the bend.",
+    },
+    {
+      id: "b", size: "Middle", name: "The plant",
+      line: "Call it: this ball, onto that ball, into that pocket. Then play it.",
+      captions: ["Tap the first ball", "Then the second, then the pocket", "The line is called: play it", "White onto blue", "Blue onto green", "Green goes down, just as you said"],
+      does: "Tap two of your balls and a pocket and gold lines join them. Then aim and strike as usual. If it drops as called, it counts as a called shot.",
+      master: "Spots two balls that already point at a pocket from the far end of the table, and plays the plant that leaves the white on the next ball.",
+      score: "Your balls 140, black 30, position 30. A plant that drops as called would earn that shot’s share of position by itself, so there are two ways to the same 30 and never more than 30.",
+      modes: "Race: the same table for both, and a plant is the shortcut one of you sees first.",
+      unsure: "Whether a missed call costs anything. I would say no: it is hard enough.",
+    },
+    {
+      id: "c", size: "Modest", name: "Pot and split",
+      line: "Pot one, and send the white on to break open the pack with the same stroke.",
+      captions: ["Orange first: but where will the white go?", "Hit it hard", "Orange down, and the white runs on", "Straight into the pack", "It bursts open", "And the blue drops as well"],
+      does: "The table is dealt with a tight pack in it. Behind the white you see the faint line it will take after the pot. Aim so that both ends of the shot are good.",
+      master: "Picks the ball that leaves the right angle, saves it for that one shot, and hits just hard enough to open the pack without losing the white.",
+      score: "Your balls 140, black 30, position 30. Splitting the pack from a pot would count as a position. Every table with a pack keeps a proved way to clear it.",
+      modes: "Race: the same pack for both. When you choose to open it decides the frame.",
+      unsure: "How often to deal a pack. I would put one on about half of the tables, and keep it off Easy.",
+    },
+  ],
+  pick: "c",
+  why: "It is what makes real pool deep: you never pot one ball, you pot one and arrange the rest. The game has the control, the physics and the faint line already, so it is mostly a new way of dealing the table, and it is the least work too. The massé is the shot to show a friend, and I would add it next.",
+} satisfies Words;

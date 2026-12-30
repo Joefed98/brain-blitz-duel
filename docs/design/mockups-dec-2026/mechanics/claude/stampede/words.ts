@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 23,
+  shelf: "Action",
+  practiceOnly: true,
+  today: "Splitting a crowd between two gates is a good, quick puzzle. But it is a sum with a steering wheel: once you can read the numbers there is little left to get better at. The men are only a count, and the one time they act like a crowd, piling up at a wall, you just watch.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Stand on shoulders",
+      line: "Hold, and the crowd climbs up on itself. Let go, and the tower falls the way you were going and becomes a bridge.",
+      captions: ["The road has fallen in", "Hold at the edge: they start to climb", "Three abreast and fourteen high", "Let go: it falls across and grips the far side", "The rest run over their backs", "All 90 across, and doubled at the gate"],
+      does: "Hold to build. The longer you hold, the taller the tower. Let go to drop it across a gap, or up against a ledge as a ladder.",
+      master: "Lets go the moment the tower is just long enough, so no time and no men are wasted. A good player builds too high to be safe. A short one falls in, and those men are lost.",
+      score: "Gates 80, gaps and ledges 50, walls 40, men picked up 30. Each gap would be set to a crowd that the best road brings, so 200 is there in every deal.",
+      modes: "Race: two crowds, one canyon. Drop your bridge first and theirs has to wait.",
+      unsure: "I dropped the pay for clean passes, and moved those 30 points to the gaps. The saws would stay as a danger.",
+    },
+    {
+      id: "b", size: "Middle", name: "Shove the post",
+      line: "The post between two gates slides. Put men against it and they shove it over, so the good gate opens up.",
+      captions: ["Times three, but it only takes 20 men", "Steer the pack against the post", "Shoulders down: it starts to grind", "Wide enough for all 54", "Through: 162", "Plenty for the wall"],
+      does: "Steer into the spur in front of the post and keep pushing across. More men push faster. The number on the gate climbs as it widens.",
+      master: "Pushes only until the gate takes the whole crowd, then goes. Every moment at the post, the next saw swings closer to the middle. A good player shoves too long or leaves men outside.",
+      score: "Gates 100, walls 50, clean passes 30, men picked up 20, as today. The best split at a gate would count the shove too.",
+      modes: "Live match: both crowds at one post, one each side, pushing against each other.",
+    },
+    {
+      id: "c", size: "Modest", name: "Runners ahead",
+      line: "Flick up and a few men sprint out in front, to pull a lever before the crowd gets there.",
+      captions: ["A saw as wide as the road", "Flick: five men break away", "Through the gap at the side", "Up on the lever, all together", "Down it goes", "Nobody lost, and the five fall back in"],
+      does: "Flick up to send five men ahead. They go to the side you flick. Everyone else keeps running, so the clock is the saw.",
+      master: "Sends them while the crowd is still at a gate, so one stretch of road does two jobs. A good player sends them late and has to squeeze past the blade.",
+      score: "Gates 100, walls 50, clean passes 30, men picked up 20. A saw the runners stop counts as a clean pass.",
+      modes: "Attack: your runners pull a lever that starts a saw on the other road.",
+      unsure: "What happens to runners who are hit. I would lose them for good, so sending them is a real choice.",
+    },
+  ],
+  pick: "a",
+  why: "It is the only one that makes a crowd do what a crowd can do, and one person cannot. You judge a height by eye and let go, which anyone can learn in a minute and nobody gets perfect. It would also give the game a reason to come out of Practice. Runners ahead is the least work: one flick, one lever and one more use for the saw.",
+} satisfies Words;

@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 55,
+  shelf: "Action",
+  practiceOnly: true,
+  today: "The idea is lovely: you defend a city with the enemy’s own missiles. Catching and throwing one of them feels right. With three or four in the ring at once it goes wrong, because one lift throws them all and only one is pointing anywhere useful.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Figure of eight",
+      line: "Two thumbs, two wells. What you catch runs round both in a figure of eight, faster every lap, until you lift one thumb.",
+      captions: ["Two thumbs down, two wells open", "The first catches and passes them over", "Round both, picking up more", "All in one loop: lift the other thumb", "The whole stream runs out in one line", "Seven missiles, one flagship"],
+      does: "Hold with both thumbs. Slide them to turn the figure of eight and so aim the line between them. Lift one thumb and the stream pours out along it.",
+      master: "Lifts at the instant the whole stream is in one loop, so all of it leaves on one line. A good player lifts a little off and scatters half.",
+      score: "Ships 130, to sender 50 and city 20, as today. A stream sinks a ship as its own if one of that ship’s missiles is in it.",
+      modes: "Live: one sky, a well each. Your rival can catch the end of your stream.",
+      unsure: "One well should still work alone, for anyone holding the phone in one hand. The well would open a little higher above the thumb than it does now, so the thumb never hides the stream.",
+    },
+    {
+      id: "b", size: "Middle", name: "Let them go one at a time",
+      line: "A blink of the thumb lets one missile go and keeps the rest. Four in the ring, four ships, four quick lifts.",
+      captions: ["Down they come, and into the ring", "Four held, four colours", "A blink: only the orange goes", "Home. And the blue one", "Blink, and the violet", "The last one flies. Nothing wasted"],
+      does: "Hold to catch, as now. Lift for a blink and the missile nearest to pointing at its own ship peels off. Lift for longer and they all go.",
+      master: "Hears it as a rhythm: catch four, then four blinks in under two seconds, each to its own ship. A good player manages two and throws the rest.",
+      score: "Ships 130, to sender 50 and city 20. Nothing changes but how many of the 50 you can reach for.",
+      modes: "Race: the same waves for both, and the first clear sky wins.",
+    },
+    {
+      id: "c", size: "Modest", name: "Catch it late",
+      line: "The lower you catch it, the harder it is thrown. Catch one just above the glass and it goes through two ships.",
+      captions: ["Let it fall", "Still falling. Now", "Low over the city, and white hot", "Lift", "Through the first", "And through the second"],
+      does: "Play as now, but choose how long to wait. High up is safe and slow. Just above the domes is fast enough to go through a ship and hit the one behind.",
+      master: "Waits until two ships line up, with the missile almost on the roof. A good player catches early and takes one.",
+      score: "Ships 130, to sender 50 and city 20. A ship behind counts as returned only if the shot was thrown from low down.",
+      modes: "Attack: a double sends one extra missile into your rival’s sky.",
+      unsure: "A second ship counting as returned is my choice. Without it there would be no reason to take the risk.",
+    },
+  ],
+  pick: "b",
+  why: "It mends the one thing that is wrong today, which is that a full ring is worth no more than a single catch. It is a small change to the rules and the same one thumb. The figure of eight is the better show and the one I would try next. Catch it late is the least work.",
+} satisfies Words;
