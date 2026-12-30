@@ -12,6 +12,7 @@
  *
  *   bun scripts/flip-pairs-check.ts [--full]
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { readFileSync } from "node:fs";
 import { flipCheckpoint, flipGameFor } from "../src/lib/arcade/flip";
 import {
@@ -55,9 +56,9 @@ const play = (s: CaveState, events: readonly { t: number }[], see: (now: CaveSta
 ok(FLIP_REV_PAIRS === 17 && FLIP_REV_CAVE === 16, "stamp: the paired gates are flipRev 17");
 for (const level of LEVELS) {
   const asked = level === "normal" ? undefined : level;
-  const p = generateFlip(asked);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateFlip(asked));
   const deal = FLIP_V17_DEAL[level];
-  ok(p.flipRev === 17 && deal.includes(p.seed), `rooms: ${level} deals flipRev 17 from its proved deal`);
+  ok(p.flipRev === 17 && deal.includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals flipRev 17 from its proved deal`);
   ok(deal.length >= 100 && new Set(deal).size === deal.length, `deal: ${level} keeps at least 100 different seeds (${deal.length})`);
   const was = pinFlipPrePairs(true);
   const q = generateFlip(asked);

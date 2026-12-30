@@ -1,9 +1,7 @@
-# Action feel, 30 Dec 2026: check lines that need Joe's yes
+# Action feel, 30 Dec 2026: the check lines changed with Joe's approval
 
-These lines pin the stamps rooms dealt before this branch. None is applied here, so the checks named below fail on the branch until
-Joe agrees. No limit is loosened and no assertion removed: a line that reads the live stamp reads the new one, and a line that proves an
-older stamp's own deal asks for it with the `actionPreFeel` pin. `check-lines.patch` beside this file holds the same changes, with their
-imports, ready for `git apply docs/action-feel-dec30/check-lines.patch`.
+Joe approved these exact lines on 30 Dec 2026, and they are applied. No limit is loosened and no assertion removed: a line that reads the
+live stamp reads the new one, and a line that proves an older stamp's own deal asks for it with the `actionPreFeel` pin.
 
 ## `scripts/action-hero-check.ts`
 

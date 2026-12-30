@@ -16,6 +16,7 @@
  * 10. The replay is deterministic and tamper-proof, and the state stays in whole numbers.
  * 11. The picture: rocks, trunks, platforms and the hero on the sim's own edges; the run picture; the strip's reading.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { createCanvas } from "@napi-rs/canvas";
 import { swingCheckpoint, SWING_LEDGE_THICK } from "../src/lib/arcade/swing";
 import {
@@ -73,8 +74,8 @@ const hung = (s: SwingRaceState, i: number): SwingRaceState => {
 /* 1. Rooms, levels, help. */
 ok(SWING_REV_RACE === 21, "stamp: the race is swingRev 21");
 for (const level of ACTION_LEVELS) {
-  const p = generateSwing(level === "normal" ? undefined : level);
-  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} deals swingRev 22 from its proved deal`);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateSwing(level === "normal" ? undefined : level));
+  ok(p.swingRev === 22 && SWING_V22_DEAL[level].includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals swingRev 22 from its proved deal`);
   ok(SWING_V21_DEAL[level].length >= 100 && new Set(SWING_V21_DEAL[level]).size === SWING_V21_DEAL[level].length, `deal: ${level} keeps at least 100 different seeds (${SWING_V21_DEAL[level].length})`);
   const cfg = SWING_RACE_LEVELS[level];
   const shown = gameLevelSettings<Record<string, unknown>>("swing", level) ?? { ...SWING_NORMAL, reachPx: 135, movingVines: 2, narrowPx: 56, targetS: 50 };

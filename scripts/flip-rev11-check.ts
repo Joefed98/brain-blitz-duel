@@ -31,6 +31,7 @@
  *   bun scripts/flip-rev11-check.ts [--record]
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { FLIP_REV_STEADY } from "../src/lib/arcade/flipCave";
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -120,7 +121,7 @@ const moves = (s: FlipState) =>
   ok((generatePuzzle("flip") as any).flipRev === FLIP_REV_FLOW + 1 && flipGameFor(FLIP_REV_FLOW + 1) === flipGameFor(FLIP_REV_FLOW) && FLIP_REV_FLOW === FLIP_REV_STD + 1, "rooms deal flipRev 12, flipRev 11's game (flipRev 10 before 3 Nov 2026; flipRev 13 since 15 Nov 2026)");
   pinFlipPreGrace(was);
 }
-ok(LIVE_BANDS.flip.rev === 17 && LIVE_BANDS.flip.std?.rev === 17, "the help reads flipRev 17's own spec (the paired gates)");
+ok(LIVE_BANDS.flip.rev === 18 && LIVE_BANDS.flip.std?.rev === 18, "the help reads flipRev 18's own spec (the cave that stands still)");
 ok(JSON.stringify(FLIP_V11_BAND_CURVE.units) === JSON.stringify([0, 120]) && JSON.stringify(FLIP_V11_BAND_CURVE.points) === JSON.stringify([0, 100]), "the help's curve is the straight line 0 → 0, 120 → 100");
 ok(ROUND_MAX.flip === 200, "ROUND_MAX: Roofbound is 200");
 ok(flipWorldHFor(FLIP_REV_FLOW) === FLIP_V8_WORLD_H, "flipRev 11 plays in flipRev 8's 730 px world");
@@ -152,7 +153,7 @@ ok(FLIP_V11.parts.reduce((a, p) => a + p.max, 0) === 200 && FLIP_V11_SAVE_COST =
   ok(line.length <= 90 && /each clean gate/.test(line) && line.includes("gold landing") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
-  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_PAIRS) return null;'), "the intro demo plays only when recorded on flipRev 17 (the stamp rooms deal)");
+  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_STEADY) return null;'), "the intro demo plays only when recorded on flipRev 18 (the stamp rooms deal)");
   const art = readFileSync("src/lib/arcade/flipArt.renderer.ts", "utf8");
   // The Action HUD (3 Nov 2026): the flow streak as a chip.
   ok(art.includes("if (state.flow) drawFlowHud(ctx, state);") && art.includes('{ label: "FLOW", value: String(streak)'), "the HUD shows the flow streak on flipRev 11");

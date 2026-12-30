@@ -49,9 +49,11 @@ for (const type of games) {
     const puzzle = generatePuzzle(type as PuzzleType, { level }) as any;
     ok(puzzle[p.field] === p.rev && (puzzle.level ?? "normal") === level, `rooms deal ${p.field} ${p.rev} at ${level} (got ${puzzle[p.field]}, ${puzzle.level ?? "normal"})`);
     ok(p.seeds(level).includes(puzzle.seed) && p.seeds(level).length >= 40, `${level}'s seed comes from its proved deal of ${p.seeds(level).length}`);
-    setDealPin("arcadePreB", true);
+    // inkRev 21 (30 Dec 2026) deals on from inkRev 20, so its stamp before is actionPreFeel's.
+    const era = type === "inkbridge" ? "actionPreFeel" : "arcadePreB";
+    setDealPin(era, true);
     const before = generatePuzzle(type as PuzzleType, { level }) as any;
-    setDealPin("arcadePreB", false);
+    setDealPin(era, false);
     ok(before[p.field] === p.rev - 1, `with the era pin, ${level} deals ${p.field} ${p.rev - 1} (got ${before[p.field]})`);
     // A flawless run on dealt seeds.
     const all = p.seeds(level);

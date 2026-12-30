@@ -137,7 +137,7 @@ lap("1");
 {
   const keys = Object.keys(DEAL_PINS);
   ok(keys.indexOf("swingPreLadder") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.swingPreLadder.texts === false, "2a: swingPreLadder is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 3 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 22 (the race with the bigger Captain), three after the ladder's 19");
+  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER + 4 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 23 (the swing that flows), four after the ladder's 19");
   for (const level of SWING_LADDER_LEVELS) {
     let good = 0;
     for (let n = 0; n < 4; n++) {

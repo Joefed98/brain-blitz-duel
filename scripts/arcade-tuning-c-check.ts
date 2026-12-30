@@ -19,6 +19,7 @@
  *   bun scripts/arcade-tuning-c-check.ts          (TUNING_C_ONLY=matchup,tilt,…)
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { SWING_REV_FLOW } from "../src/lib/arcade/swingRace";
 import { stdHelpLines } from "../src/lib/arcade/arcadeStandard";
 import { hasScorePart } from "../src/lib/duel/scoreList";
 import { readFileSync } from "node:fs";
@@ -201,7 +202,7 @@ section("New rounds carry the Tuning C stamps; Junction is practice only");
     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero; swing-overhaul-check).
     // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
     // Changed 25 Dec 2026 (Joe's standing rule): rooms deal swingRev 22 (the race with the bigger Captain, 24 Dec 2026); before: SWING_REV_TUNEC + 12.
-    ["swing", playRevOf("swing", generateSwing().swingRev), SWING_REV_HERO],
+    ["swing", playRevOf("swing", generateSwing().swingRev), SWING_REV_FLOW],
     // Tuning E (Oct 2026) moved Hover on to its taller world (hoverRev 5); arcade-tuning-e-check covers it.
     // The 200 expansion (26 Oct 2026) then moved Hover on to hoverRev 9; hover-x200-check covers it.
     ["hover", playRevOf("hover", generateHover().hoverRev), HOVER_REV_TALL + 4],

@@ -12,6 +12,9 @@
  * bankRev 2 (22 Dec 2026) is the dealt entry (`entry`): one part, energy secured, on a straight line to 200 at each
  * deal's own target; nothing without a deposit. bankRev 1's entry stays below as `entryV1`.
  */
+import { CHARGEBANK_STD_SPEC_V3 } from "../../src/lib/arcade/chargebank2";
+import { BANK_REV_BEAT } from "../../src/lib/arcade/chargebank2";
+import { feelPerfect } from "../feel-standard";
 import {
   CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_PRESSURE_MAX, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
   type CbState,
@@ -41,15 +44,7 @@ export const entryV1: StdEntry = {
   rev: 1,
   parts: spec.parts,
   spec,
-  perfect: () =>
-    LEVELS.flatMap((level) => {
-      const list = CHARGEBANK_DEALS[level];
-      const picks = level === "normal" ? [0, 1, 150, list.length - 1] : [0, list.length - 1];
-      return picks.map((i) => {
-        const r = chargebankOracleRun(list[i]!, level).result;
-        return { label: `${level} deal seed ${list[i]}'s oracle run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
-      });
-    }),
+  perfect: () => feelPerfect("chargebank", BANK_REV_BEAT, "chargebank3"),
   played: () => [
     { label: "one CHARGE tap and nothing banked", score: chargebankGame.score({ ...cbInit(4), taps: 1, acted: 1, ended: 1 }), want: 1 },
     { label: "a run wiped every time, nothing banked", score: chargebankGame.score({ ...cbInit(4), wipes: 6, acted: 1, ended: 1 }), want: 1 },
@@ -89,9 +84,9 @@ const maxes2 = (s: CbState) => Object.fromEntries(chargebank2StdParts(s as Cb2St
 export const entry: StdEntry = {
   type: "chargebank",
   field: "bankRev",
-  rev: BANK_REV_PULSE,
-  parts: spec2.parts,
-  spec: spec2,
+  rev: BANK_REV_BEAT,
+  parts: CHARGEBANK_STD_SPEC_V3.parts,
+  spec: CHARGEBANK_STD_SPEC_V3,
   perfect: () =>
     LEVELS.flatMap((level) => {
       const list = CHARGEBANK2_DEALS[level];

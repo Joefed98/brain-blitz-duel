@@ -5,8 +5,9 @@
  * finish, all of it at the level's target, none at the buzzer. The older stamps' entries (ricoRev 6 and 8) are proved
  * beside it (scripts/arcade-standard-archive/ricochet.ts, release-standard.ts).
  */
+import { feelPerfect } from "../feel-standard";
 import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
-import { MOON_RACE_LEVELS, MOON_RACE_LEVELS_LIST, MOON_REV_HERO, moonHeroGames, moonRaceInit, moonRaceStdParts, type MoonRaceState } from "../../src/lib/arcade/moonRace";
+import { MOON_RACE_LEVELS, MOON_RACE_LEVELS_LIST, MOON_REV_FLIP, moonRaceGameFor, moonRaceInit, moonRaceStdParts, type MoonRaceState } from "../../src/lib/arcade/moonRace";
 import { moonDeal, moonGameFor, MOON_GESTURE_REV, NINJA_RUN_TICKS } from "../../src/lib/arcade/ricochetNinja";
 import { MOON_V10_DEAL } from "../../src/lib/duel/moonDealV10.server";
 import { moonRaceProof } from "../moon-race-deal";
@@ -19,7 +20,7 @@ const maxes = (s: MoonRaceState) => Object.fromEntries(moonRaceStdParts(s).map((
 const cfg = MOON_RACE_LEVELS.normal;
 /** Normal's tower climbed to `px`, or (the whole summit) topped at `tick`. */
 const climbed = (px: number, tick = NINJA_RUN_TICKS): MoonRaceState => {
-  const s = moonRaceInit(1, "normal", MOON_REV_HERO);
+  const s = moonRaceInit(1, "normal", MOON_REV_FLIP);
   const at = Math.min(px, cfg.summit);
   return { ...s, acted: 1, best: s.best + at * 256, tick, ended: at === cfg.summit ? 2 : 1 };
 };
@@ -27,20 +28,14 @@ const climbed = (px: number, tick = NINJA_RUN_TICKS): MoonRaceState => {
 export const entry: StdEntry = {
   type: "ricochet",
   field: "ricoRev",
-  rev: MOON_REV_HERO,
-  before: 9,
+  rev: MOON_REV_FLIP,
+  before: 10,
   parts: spec.parts,
   spec,
   liveSpec: true,
-  perfect: () =>
-    MOON_RACE_LEVELS_LIST.flatMap((level) =>
-      MOON_V10_DEAL[level].slice(0, 3).map((seed) => {
-        const r = moonRaceProof(seed, level, moonRacePlan(seed, level, 40, 12, MOON_REV_HERO).events, MOON_REV_HERO);
-        return { label: `${level} seed ${seed}'s planned climb through the server's grade`, score: r.flagged ? -1 : r.score, parts: rec(r.state as MoonRaceState), partMaxes: maxes(r.state as MoonRaceState) };
-      }),
-    ),
-  played: () => [{ label: "a tap that won nothing", score: moonHeroGames.normal.score(climbed(0)), want: 1 }],
-  idle: () => [{ label: "an untouched init(12)", score: moonHeroGames.normal.score(moonRaceInit(12, "normal", MOON_REV_HERO)) }],
+  perfect: () => feelPerfect("ricochet", MOON_REV_FLIP, "moon11"),
+  played: () => [{ label: "a tap that won nothing", score: moonRaceGameFor("normal", MOON_REV_FLIP).score(climbed(0)), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: moonRaceGameFor("normal", MOON_REV_FLIP).score(moonRaceInit(12, "normal", MOON_REV_FLIP)) }],
   help: { terms: ["summit", "highest point"] },
   core: { fullAt: cfg.summit, at: (v: number) => climbed(v), parts: (s: MoonRaceState) => moonRaceStdParts(s) },
   extra(ok) {

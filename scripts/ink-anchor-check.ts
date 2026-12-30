@@ -48,9 +48,9 @@ for (const level of INK_FLEX_NAMES) {
   const opts = level === "normal" ? undefined : { level };
   for (let n = 0; n < 8; n++) {
     const deal = () => generatePuzzle("inkbridge", opts as never) as unknown as { seed: number; inkRev: number; timeLimitMs?: number };
-    const now = withSeededRandom(2600 + n, deal);
+    const now = withSeededRandom(2600 + n, () => withDealOptions({ pins: ["actionPreFeel"] }, deal));
     const old = withSeededRandom(2600 + n, () => withDealOptions({ pins: ["arcadePreB"] }, deal));
-    ok(now.inkRev === 20 && now.timeLimitMs === 78_000, `${level} ${n}: rooms deal inkRev 20 on its own clock`);
+    ok(now.inkRev === 20 && now.timeLimitMs === 78_000, `${level} ${n}: with actionPreFeel pinned, rooms deal inkRev 20 on its own clock`);
     ok(now.seed >= 1 && now.seed <= A.INK_ANCHOR_DEALS && withSeededRandom(2600 + n, deal).seed === now.seed, `${level} ${n}: a seed of the proved deals, from the room seed alone`);
     ok(old.inkRev === 19 && old.timeLimitMs === undefined, `${level} ${n}: arcadePreB deals inkRev 19 with no clock of its own`);
   }
@@ -165,8 +165,8 @@ console.log("6. The run, older stamps, help and stamps");
 {
   const help = JSON.stringify(PUZZLE_INSTRUCTIONS.inkbridge);
   ok(/anchor/i.test(help) && /White dashes/.test(help) && /six/i.test(help) && !/\bten\b/i.test(help), "the help says what anchors and the dashes are, and six levels, not ten");
-  ok(LIVE_BANDS.inkbridge?.rev === 20 && LIVE_BANDS.inkbridge.std === A.INK_V20_STD, "LIVE_BANDS lists inkRev 20 and its parts");
-  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("inkRev=20"), "practice deals inkRev 20");
+  ok(LIVE_BANDS.inkbridge?.rev === 21 && LIVE_BANDS.inkbridge.std === A.INK_V21_STD, "LIVE_BANDS lists inkRev 21 and its parts");
+  ok(JSON.stringify(PRACTICE_STAMPS.inkbridge ?? null).includes("inkRev=21"), "practice deals inkRev 21");
   ok(shownTimeLimitMs("inkbridge") === 78_000, "the game's clock reads 75 s and its slack");
 }
 
