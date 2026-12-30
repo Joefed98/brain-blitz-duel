@@ -1,5 +1,5 @@
 /**
- * Who Blows First's look (blowRev 1): the mockup Joe picked (draft PR 1003), glass bombs with a live charge in each and a
+ * Who Blows First's look: the mockup Joe picked (draft PR 1003), glass bombs with a live charge in each and a
  * bright number on it, set in its own place (Joe, 27 Dec 2026): an olive ammunition crate in hazard yellow, with caged lamps. The pictures are the mockup's own models, each part rendered alone
  * (public/number/blowfirst/, docs/design/looks-dec-2026/new-games-e/); the numbers and words are live text. Presentation
  * only: everything is drawn from the deal and the same replay the stage and the server run.
@@ -52,12 +52,12 @@ export function BlowRing({ open }: { open: boolean }) {
   );
 }
 
-/** The five shields: lamps along the top of the rack. A blast puts one out for good. */
-export function BlowLamps({ shields }: { shields: number }) {
+/** The five shields: lamps along the top of the rack. A blast puts one out for good; `lost` (when) flares the one that has just gone. */
+export function BlowLamps({ shields, lost }: { shields: number; lost?: number }) {
   return (
     <div className="blw-lamps" role="img" aria-label={`${shields} of ${BLOW_SHIELDS} shields left`} data-shields={shields}>
       {Array.from({ length: BLOW_SHIELDS }, (_, i) => (
-        <img key={i} src={blowArt(i < shields ? "lamp-on" : "lamp-off")} alt="" aria-hidden="true" draggable={false} data-lamp={i < shields ? "on" : "off"} />
+        <img key={i === shields && lost ? `${i}:${lost}` : i} data-lost={i === shields && lost ? "" : undefined} src={blowArt(i < shields ? "lamp-on" : "lamp-off")} alt="" aria-hidden="true" draggable={false} data-lamp={i < shields ? "on" : "off"} />
       ))}
     </div>
   );

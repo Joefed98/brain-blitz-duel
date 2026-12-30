@@ -1,5 +1,5 @@
 /**
- * Flail's stage, reveal and intro example (flailRev 1, Retro, Dec 2026; docs/arcade-standard/flail.md).
+ * Flail's stage, reveal and intro example (flailRev 1, Retro, Dec 2026; flailRev 2, 30 Dec 2026; docs/arcade-standard/flail.md).
  *
  * The control: a relative drag. Wherever the finger goes down, the ship's target moves by the finger's movement × 1.35 from
  * where the target was, so the thumb never covers the ship; the stage sends the target (kind 7, whole world px) only on
@@ -10,7 +10,7 @@ import { useMemo, useRef } from "react";
 import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent, type CanvasSize } from "@/lib/arcade/engine";
-import { FLAIL_CHECKPOINT_INTERVAL, FLAIL_H, FLAIL_REV, FLAIL_START, FLAIL_SWINGS, FLAIL_W, flailCheckpoint, flailClampTarget, HURT_BALL, HURT_BOSS, HURT_CHARGER, HURT_MINE, type FlailState } from "@/lib/arcade/flail";
+import { FLAIL_CHECKPOINT_INTERVAL, FLAIL_H, FLAIL_REV_DEALT, FLAIL_START, FLAIL_SWINGS, FLAIL_W, flailCheckpoint, flailClampTarget, HURT_BALL, HURT_BOSS, HURT_CHARGER, HURT_MINE, type FlailState } from "@/lib/arcade/flail";
 import { drawFlailRunPicture, FLAIL_BG, FLAIL_FINISH_MS, FLAIL_RUN_COLOURS, flailArtGame, flailFit, flailPlayGame, flailScene, flailSceneKey } from "@/lib/arcade/flail.renderer";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { encodeFlailRun, flailDealOf, flailRunSummary, FLAIL_TIME_MS, type FlailResult } from "@/lib/duel/flail";
@@ -41,7 +41,7 @@ function introInput(s: FlailState): ArcadeInputEvent {
   return { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: Math.round(195 + Math.cos(a) * 45), b: Math.round(400 + Math.sin(a) * 45), c: 0, d: 0 };
 }
 function FlailIntroExample() {
-  const game = useMemo(() => flailArtGame(), []);
+  const game = useMemo(() => flailArtGame(null, FLAIL_REV_DEALT), []);
   return <SpaceStill name="flail-intro" game={game} seed={27} ticks={320} input={introInput} width={FLAIL_W} height={FLAIL_H} caption="Drag to fly. Swing the spiked ball into them, and swing it back before it goes cold." />;
 }
 
@@ -51,7 +51,7 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   /** The play area as last drawn (CSS px): the finger's place in the arena is worked out through the same fit. */
   const area = useRef<CanvasSize>({ width: FLAIL_W, height: FLAIL_H });
   const game = useMemo(() => {
-    const g = flailPlayGame(level);
+    const g = flailPlayGame(level, data?.flailRev);
     return {
       ...g,
       draw: (ctx: CanvasRenderingContext2D, s: FlailState, size: CanvasSize) => {
@@ -59,7 +59,7 @@ function FlailStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         g.draw(ctx, s, size);
       },
     };
-  }, [level]);
+  }, [level, data?.flailRev]);
   const latest = useRef<FlailState | null>(null);
   const target = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ fx: number; fy: number; bx: number; by: number } | null>(null);
@@ -156,7 +156,7 @@ export function flailLine(r: Pick<FlailResult, "cleared" | "killed" | "total" | 
 
 export function FlailRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = flailDealOf(puzzle);
-  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.flailRev) : null), [data?.seed, data?.level, data?.flailRev, myAnswer]);
   const paint = useMemo(() => (c: CanvasRenderingContext2D, size: { width: number; height: number }) => void (run && drawFlailRunPicture(c, run, size)), [run]);
   if (!run) return null;
   const lost = run.maxShields - run.shields;
@@ -185,7 +185,7 @@ export function FlailRunPicture({ puzzle, myAnswer }: RunPictureProps) {
 
 function FlailReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = flailDealOf(puzzle);
-  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+  const run = useMemo(() => (data ? flailRunSummary(data.seed, myAnswer ?? "", data.level ?? null, data.flailRev) : null), [data?.seed, data?.level, data?.flailRev, myAnswer]);
   if (!run) return null;
   return <SpaceReveal name="flail" line={flailLine(run)} picture={<FlailRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />} parts={run.parts} />;
 }
@@ -238,5 +238,5 @@ export const flailPuzzle: PuzzleDefinition = {
   category: "arcade",
   ...flailPuzzleParts,
   name: gameDisplayName("flail"),
-  generate: () => ({ type: "flail", seed: 1, flailRev: FLAIL_REV }) satisfies FlailPuzzleData,
+  generate: () => ({ type: "flail", seed: 1, flailRev: FLAIL_REV_DEALT }) satisfies FlailPuzzleData,
 };
