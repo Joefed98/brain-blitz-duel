@@ -157,7 +157,7 @@ for (const level of LEVELS) {
   const dealt = LEVELS.map((level) => generatePastLives(123456, level));
   ok(dealt.every((p, i) => PAST_DEALS[LEVELS[i]!].includes(p.seed) && pastDealOf(p)?.seed === p.seed), "deal: a room is dealt from its level's proved list");
   ok(JSON.stringify(generatePastLives(77)) === JSON.stringify(generatePastLives(77)) && generatePastLives(77).level === undefined, "deal: the same room seed deals the same round, and Normal stores no level");
-  ok(pastDealOf({ type: "pastlives", seed: 5, pastRev: 2 } as never) === null, "deal: a revision this app does not know is refused");
+  ok(pastDealOf({ type: "pastlives", seed: 5, pastRev: 3 } as never) === null, "deal: a revision this app does not know is refused");
 }
 
 /* 6. The server. */

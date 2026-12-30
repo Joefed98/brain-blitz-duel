@@ -1,9 +1,7 @@
-# Check lines that need Joe's yes (30 Dec 2026)
+# Check lines the new stamps moved (approved by Joe, 30 Dec 2026)
 
-Nothing here has been changed on the branch. Every line moves only because nine games now deal stamp 2; no limit is loosened and no
-assertion is removed. All of them were tried together in a separate copy: each check named here then passes. Until they are approved,
-`arcade-standard-check` (these nine games), `pastlives-check`, `sender-check`, `flail-check`, `fragile-check` and `bringdown-check` fail.
-`-` is the line today, `+` the line proposed.
+Joe approved every line here as written, and they are applied exactly so. Each moved only because nine games now deal stamp 2; no limit is
+loosened and no assertion is removed. `-` is the line before, `+` the line now (line numbers are the old ones).
 
 ## `scripts/arcade-standard-check.ts`
 

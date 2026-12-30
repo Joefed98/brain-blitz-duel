@@ -123,7 +123,7 @@ export async function common<S extends Sim>(spec: Spec<S>): Promise<void> {
   const log = unpackLog(witness.normal[0]!.log, ARCADE_INPUT_DRAG);
   const good = spec.through(seed, "normal", log);
   ok(good.claimed === good.result.score, "server: the phone's own score is the server's");
-  const puzzle = { ...spec.generate(1), seed } as unknown as PuzzleData;
+  const puzzle = { ...spec.generate(1), seed, [spec.field]: 1 } as unknown as PuzzleData;
   ok(gradeAnswer(puzzle, good.raw, 0).score === 200, "server: graded as a room grades it, 200");
   ok(gradeAnswer(puzzle, "", 0).score === 0 && gradeAnswer(puzzle, "{nonsense", 0).score === 0, "server: no answer or a garbled one is 0, never a crash");
   ok(spec.replay(seed, good.raw, "expert").score < 200 || spec.replay(seed, good.raw, "expert").flagged, "server: a run is replayed at the stored level, not the one it was played on");
