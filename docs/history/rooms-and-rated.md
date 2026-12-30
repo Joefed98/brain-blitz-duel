@@ -850,3 +850,9 @@
 - The live server goes up on test.joulz.uk first, then joulz.uk (`docs/live/go-live.md`). `scripts/live-server.sh` and
   `scripts/live-rehearse.ts` must be told which copy and refuse otherwise.
 - Checks: live-deal-check, live-show-room-check, live-server-check.
+
+## Ranked story (30 Dec 2026)
+
+- Rivals, mastery, seasons and best moments, from Joe's signed final set (draft PR 1010); for testers, like the rest of Ranked;
+  no stamps, no stored result changed. Rules and places: `docs/rated/story.md`. Migrations `20261230100000`, `20261230110000`,
+  `20261230130000`. Check: ranked-story-check.

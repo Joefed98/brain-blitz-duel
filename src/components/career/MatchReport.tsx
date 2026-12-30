@@ -3,7 +3,7 @@
  * the rating, all from the stored result (RatedResult, the same answer the result screen draws). Opened from the
  * result's "Match report" and from a match on the career page.
  */
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { FitText } from "@/components/app/FitText";
 import { RankEmblem } from "@/components/rated/RatedParts";
@@ -15,7 +15,13 @@ import type { PuzzleType } from "@/lib/duel/types";
 import type { RatedPlayer, RatedResult } from "@/lib/rated/backend";
 import { bestMoment, countWord, gameOutcome } from "@/lib/rated/career";
 import { bestOfLabel, forfeitLine, FROZEN_LINES, pickLabel, rematchSecondsLeft, REPEAT_NO_JOULES } from "@/lib/rated/rules";
+import type { MatchStory, MyStory } from "@/lib/rated/story";
 import { divisionBar, ratingText } from "@/lib/rated/tierDisplay";
+import { ReportStars } from "@/components/story/Mastery";
+import { ReportMoment } from "@/components/story/ReportMoment";
+import { RivalBand } from "@/components/story/Rivals";
+import { Emb } from "@/components/story/StoryParts";
+import { SeasonRow } from "@/components/story/SeasonRow";
 
 import { CareerHead, GameArt, Move, PlacementPips, WinMark } from "./CareerParts";
 
@@ -29,6 +35,11 @@ export interface MatchReportProps {
   onRematch?: (() => void) | undefined;
   /** A player's career, by public id; your own with none. */
   onCareer: (playerId: string | null) => void;
+  /** Ranked story (30 Dec 2026; docs/rated/story.md), where it is open to this player: this match's part, and their own. */
+  story?: MatchStory | undefined;
+  mine?: MyStory | null;
+  onRival?: (() => void) | undefined;
+  onMoment?: ((id: string) => void) | undefined;
 }
 
 const cardOf = (p: RatedPlayer): CardPlayer =>
@@ -57,10 +68,12 @@ function Side({ player, colour, onOpen }: { player: RatedPlayer; colour: string;
 
 const colourVar = (p: RatedPlayer) => (p.look.avatar ? `var(--jz-player-${p.look.avatar.colour})` : "var(--jz-text-3)");
 
-export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer }: MatchReportProps) {
+export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer, story, mine, onRival, onMoment }: MatchReportProps) {
   const { match } = result;
   const rematchLeft = onRematch ? rematchSecondsLeft(result.rematchUntil, nowMs) : 0;
-  const moment = bestMoment(result);
+  const kept = mine && onMoment ? (story?.moment ?? null) : null;
+  const moment = kept ? null : bestMoment(result);
+  const season = mine?.season && result.rating && !result.placementResults ? mine.season : null;
   const them = match.them;
   const theirId = !them.guest && !them.deleted ? them.userId : null;
   return (
@@ -89,7 +102,8 @@ export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer
       </div>
       {match.source.kind === "recorded" ? <p className="cr-ending">{match.source.label}</p> : null}
 
-      <RatingPart result={result} />
+      {mine && story?.rival && onRival ? <RivalBand record={story.rival} result={result} onOpen={onRival} /> : null}
+      <RatingPart result={result}>{season ? <SeasonRow season={season} nowMs={nowMs} /> : null}</RatingPart>
       {result.frozen ? (
         <p className="cr-note jz-lit" data-report-frozen={result.frozen}>
           {FROZEN_LINES[result.frozen]}
@@ -97,10 +111,13 @@ export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer
         </p>
       ) : null}
 
+      {kept && onMoment ? <ReportMoment moment={kept} onOpen={onMoment} /> : null}
+
       {result.games.length ? (
         <ol className="cr-rows jz-lit" data-report-games={result.games.length}>
           {result.games.map((g, i) => {
             const won = gameOutcome(g);
+            const mastery = mine?.games.find((m) => m.type === g.type);
             return (
               <li key={`${g.type}-${i}`} className="cr-game" data-report-game={won}>
                 <GameArt type={g.type} size={44} />
@@ -111,10 +128,11 @@ export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer
                     {won === "won" ? "Won" : won === "lost" ? "Lost" : "Drew"} game {i + 1}
                   </small>
                 </span>
-                <span className="cr-game-score" role="img" aria-label={`You ${g.myScore}, them ${g.theirScore}`}>
+                <span className="cr-game-score" role="img" aria-label={`${mastery ? `${won === "won" ? "Won" : won === "lost" ? "Lost" : "Drew"} game ${i + 1}. ` : ""}You ${g.myScore}, them ${g.theirScore}`}>
                   {g.myScore}
                   <em>{g.theirScore}</em>
                 </span>
+                {mastery ? <ReportStars game={mastery} fresh={story?.stars[g.type] === mastery.earned[mastery.earned.length - 1]} /> : null}
               </li>
             );
           })}
@@ -167,7 +185,7 @@ export function MatchReport({ result, nowMs, onBack, onNext, onRematch, onCareer
 }
 
 /** The rating before and after, or the placement match this was. */
-function RatingPart({ result }: { result: RatedResult }) {
+function RatingPart({ result, children }: { result: RatedResult; children?: ReactNode }) {
   const { rating, placementResults, reveal } = result;
   if (placementResults) {
     const of = result.placementOf ?? 5;
@@ -198,8 +216,8 @@ function RatingPart({ result }: { result: RatedResult }) {
   const before = Math.max(0, Math.min(1, bar.fraction - change * perPoint));
   const gold = Math.min(before, bar.fraction);
   return (
-    <div className="cr-panel cr-rating jz-lit" data-report-rating={now} data-report-change={change}>
-      <RankEmblem rank={after} size={36} />
+    <div className="cr-panel cr-rating jz-lit" data-story={children ? "" : undefined} data-report-rating={now} data-report-change={change}>
+      {children ? <Emb tier={after.tier} size={54} /> : <RankEmblem rank={after} size={36} />}
       <div className="cr-rating-text">
         <FitText as="small">{`Joulz Rating, ${after.label}`}</FitText>
         <b>{ratingText(now)}</b>
@@ -213,6 +231,7 @@ function RatingPart({ result }: { result: RatedResult }) {
         <span>{bar.next}</span>
         <span>Was {ratingText(now - change)}</span>
       </div>
+      {children}
     </div>
   );
 }
