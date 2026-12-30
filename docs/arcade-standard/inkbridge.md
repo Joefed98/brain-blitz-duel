@@ -1,5 +1,21 @@
 # Rainbow Bridge on the arcade scoring standard (inkRev 12, 29 Oct 2026; inkRev 13, Nov 2026; inkRev 14, 3 Nov 2026)
 
+## inkRev 21 (the way the coin will go, 30 Dec 2026)
+
+Rooms deal **`inkRev 21`** (`INK_REV_AIM`, `src/lib/arcade/inkAnchors.ts`). Joe: "since the bridge became bouncy it is very hard to get past level
+1." The spring could not be read, and a miss wiped the line. The courses, pots, ink, coin and score are inkRev 20's.
+
+- **The coin's way is drawn as the line is drawn** (`inkAimOf`, the sim's own coin on a copy; picture only): dots down to the ink and on after
+  the bounce, green when they reach the pot, red at a bird. How far past the bounce: Easy all the way, Normal 75 ticks, Hard 45, Expert 28.
+  Pots and birds that move are taken where they will be if the coin drops now.
+- **After two misses on a level** the whole way shows, at every level.
+- **A miss stays, faint:** the line and the way its coin went, to draw the next one beside.
+- **The rim is kind:** a coin that comes down on the pot's rim tips in, where it used to bounce off. That doubles the width that counts. Twelve
+  fingers' redraws of the proved lines now pot more often on level 1: 10.4 of 12 on Normal (9.3 before), 9.7 on Expert (8.2).
+
+**The proof.** inkRev 20's 80 deals a level and their stored runs (`scripts/ink-aim-proof.ts`); every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals inkRev 20 as before.
+
 ## inkRev 20 (six anchor puzzles in 75 seconds, 26 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`inkRev 20`** (`INK_REV_ANCHORS`, `src/lib/arcade/inkAnchors.ts`). The ink, its

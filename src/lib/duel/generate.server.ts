@@ -8,6 +8,7 @@ import { generateDownhill } from "./downhill.server";
 import { generateSlipstream } from "./slipstream.server";
 import { generateStorm } from "./storm.server";
 import { generateChargebank2 } from "./chargebank2Deal.server";
+import { chargebank3DealSeed } from "./chargebank3Deal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
@@ -18,7 +19,7 @@ import { generateFragile } from "./fragileDeal.server";
 import { generatePastLives } from "./pastlives.server";
 import { generateSender } from "./sender.server";
 import { generateFlail } from "./flail.server";
-import { generateSwallow } from "./swallow.server";
+import { generateSwallow, generateSwallow2 } from "./swallow.server";
 import { generateDivide } from "./divide.server";
 import { generateHitme } from "./hitme.server";
 import { generateOnebolt } from "./onebolt.server";
@@ -550,7 +551,13 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "storm") return generateStorm(gameSeed("storm", context), context.level);
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): a seed from the level's proved deal, picked
   // by the room seed (salted by type) in rooms and practice.
-  if (type === "chargebank") return generateChargebank2(gameSeed("chargebank", context), context.level ?? "normal");
+  if (type === "chargebank") {
+    const level = context.level ?? "normal";
+    const roomSeed = gameSeed("chargebank", context);
+    // bankRev 3 (30 Dec 2026): the steady beat, from its own proved deal.
+    if (dealPinned("joulzPreDec22") || dealPinned("actionPreFeel")) return generateChargebank2(roomSeed, level);
+    return stampLevel<Extract<PuzzleData, { type: "chargebank" }>>({ type: "chargebank", seed: chargebank3DealSeed(roomSeed, level), bankRev: 3 }, level);
+  }
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): a seed from the level's proved deal, picked by
   // the room seed (salted by type) in rooms and practice.
   if (type === "circuit") return generateCircuit(gameSeed("circuit", context), context.level ?? "normal");
@@ -569,7 +576,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);
   if (type === "sender") return generateSender(gameSeed(type, context), context.level);
   // Swallow the Sun and Flail (Retro, Dec 2026): a seed from the level's proved deal, each proved at 200.
-  if (type === "swallow") return generateSwallow(gameSeed(type, context), context.level);
+  if (type === "swallow") return (dealPinned("actionPreFeel") ? generateSwallow : generateSwallow2)(gameSeed(type, context), context.level);
   if (type === "flail") return generateFlail(gameSeed(type, context), context.level);
   // The Divide (Joulz, 19 Dec 2026; docs/arcade-standard/divide.md): a seed from the level's proved deal, picked by the
   // room seed (salted by type) in rooms and practice.

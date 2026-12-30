@@ -1873,7 +1873,7 @@ export function bastionValleySounds(): GameSounds<ValleyState> {
             sfx("bastion.kill", "arc_big_explode", 0.9);
             effectCue("bastion.debris");
           } else if (m.r === 2 || m.r === 3) sfx("bastion.weak", "arc_pickup", 0.8);
-          else if (m.r === 1) sfx("bastion.hit", "arc_retro_hit", 0.8);
+          else if (m.r === 1 || m.r === 7) sfx("bastion.hit", "arc_retro_hit", m.r === 7 ? 1 : 0.8);
           else if (m.r === 0) sfx("bastion.miss", "arc_fair_thud", 0.5);
         }
         if (state.health < prev.health) {

@@ -512,6 +512,11 @@ export const DEAL_PINS = {
   joulzPreDec22: { texts: false },
   /** arcade.server.ts: Meteor snakeRev 17 (and older, by their own pins), before snakeRev 18's bright tail and loops (22 Dec 2026). */
   snakePreLoops: { texts: false },
+  /**
+   * "Action feel" (30 Dec 2026): Swallow the Sun swallowRev 1, One Bolt boltRev 1, Charge & Bank bankRev 2, Moon Climb, Iron
+   * Wall, Grappler, Roofbound and Rainbow Bridge on the stamps before that batch. Checks written for those stamps pin it.
+   */
+  actionPreFeel: { texts: false },
   /** goldrush.server.ts: Gold Rush goldrushRev 2 (the surface depot), before goldrushRev 3 (the deep dig, 23 Dec 2026). */
   goldrushPreDeep: { texts: false },
   /**

@@ -293,7 +293,7 @@ const BASTION_REVEAL: ArcadeRevealRenderer = {
   worldH: BT2_WORLD_H,
   heightFor: (p) => (bastionTankRound(p) ? BT2_WORLD_H : BAS_WORLD_H),
   drawFinal: (ctx, puzzle, answer) => {
-    if (puzzle.type === "bastion" && isBastionValley(puzzle.bastionRev)) drawValley(ctx, replayBastionValleyRun(seedOf(puzzle), answer, (puzzle as { level?: unknown }).level).state, { width: BT2_WORLD_W, height: BT2_WORLD_H });
+    if (puzzle.type === "bastion" && isBastionValley(puzzle.bastionRev)) drawValley(ctx, replayBastionValleyRun(seedOf(puzzle), answer, (puzzle as { level?: unknown }).level, puzzle.bastionRev).state, { width: BT2_WORLD_W, height: BT2_WORLD_H });
     else if (bastionTankRound(puzzle)) bastionTankArtGame.draw(ctx, replayBastionTankRun(seedOf(puzzle), answer, puzzle.type === "bastion" ? puzzle.bastionRev : undefined, (puzzle as { level?: unknown }).level).state, { width: BT2_WORLD_W, height: BT2_WORLD_H });
     else bastionGame.draw(ctx, replayBastionRun(seedOf(puzzle), answer).state, { width: BAS_WORLD_W, height: BAS_WORLD_H });
     return null;
@@ -423,7 +423,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // Swallow the Sun and Flail (Dec 2026): the last frame of the run; the way it went is the reveal's own picture (RunPicture).
   swallow: simple("#FFC94A", SWALLOW_W, SWALLOW_H, { draw: (ctx, state: SwallowState, size) => swallowArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = swallowDealOf(p);
-    return replaySwallowRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replaySwallowRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.swallowRev);
   }),
   flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = flailDealOf(p);

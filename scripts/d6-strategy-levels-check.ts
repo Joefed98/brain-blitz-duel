@@ -37,7 +37,7 @@ import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { pinPreBalltrackD6, pinPreD6Levels, pinPreInkD6, pinPreMatchupD6, pinPreTiltThree } from "../src/lib/duel/d6Normal";
 import { INK_ANCHOR_LEVELS } from "../src/lib/arcade/inkAnchors";
 import { setDealPin, withDealOptions } from "../src/lib/duel/dealEra";
-import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_ANCHORS, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
+import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_AIM, INK_REV_D6, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
 import { inkBigVerdict, inkLevelWitnessFile, INK_HILLS_WITNESS } from "./ink-big-deal";
 import {
   matchupD6GameFor,
@@ -273,7 +273,7 @@ console.log("4. Rainbow Bridge inkRev 16: the pot's width, each part on its leve
     for (let n = 0; n < 4; n++) {
       const p = inkD6Deal(l, n);
       const live = dealAt("inkbridge", l, n);
-      check(p.inkRev === INK_REV_D6 && p.level === l && live.inkRev === INK_REV_ANCHORS && live.level === l, `inkbridge ${l} ${n}: inkRev 16 in its era, inkRev 20 in rooms, level ${l}`);
+      check(p.inkRev === INK_REV_D6 && p.level === l && live.inkRev === INK_REV_AIM && live.level === l, `inkbridge ${l} ${n}: inkRev 16 in its era, inkRev 21 in rooms, level ${l}`);
     }
     // The world is inkRev 15's exactly: the same init but for the D6 mark.
     for (const seed of [3, 77]) {
@@ -302,7 +302,7 @@ console.log("4. Rainbow Bridge inkRev 16: the pot's width, each part on its leve
   for (let n = 0; n < 4; n++) {
     const p = inkD6Deal("normal", n);
     const live = dealAt("inkbridge", "normal", n);
-    check(p.inkRev === INK_REV_D6 && !("level" in p) && live.inkRev === INK_REV_ANCHORS && !("level" in live), `inkbridge normal ${n}: inkRev 16 in its era, inkRev 20 in rooms, no level`);
+    check(p.inkRev === INK_REV_D6 && !("level" in p) && live.inkRev === INK_REV_AIM && !("level" in live), `inkbridge normal ${n}: inkRev 16 in its era, inkRev 21 in rooms, no level`);
   }
   check(JSON.stringify(INK_D6_FIGURES.normal) === JSON.stringify({ parFull: 9000, tricksFull: 4, cloversFull: 2, speedFullLeftS: 40 }), "inkbridge normal: ink par full at nine levels' worth, every trick shot and clover, speed with 40 s left");
   check(INK_D6_FIGURES.easy.tricksFull === INK_LEVEL_SETS.easy.tricksFullAt && INK_D6_FIGURES.easy.cloversFull === INK_LEVEL_SETS.easy.cloversFullAt && INK_D6_FIGURES.easy.speedFullLeftS === INK_LEVEL_SETS.easy.speedFullLeftS && INK_D6_FIGURES.easy.parFull === 10_000, "inkbridge easy: its stage-3 figures kept");

@@ -20,7 +20,7 @@ import { hudInWorld } from "./hudPlacement";
 import { additive, clamp, clamp01, dash, easeIn, easeInOut, easeOut, glow, hash, lerp, linear, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
 import { dotRow, edgeFlush, hudShade, keptLayer, neonRing, paintDust, preloadSpaceArt, spaceImage, spaceLabel, sparks } from "./spaceArt.renderer";
 import {
-  CAUSE_SUN, DUST, flareAngle, FLARE_HALF, FLARE_LEN, SUN, swallowAt, swallowGameFor, SWALLOW_EDGE, SWALLOW_FLARES, SWALLOW_H, SWALLOW_LEVELS, SWALLOW_RIM, SWALLOW_SKIMS, SWALLOW_STICK, SWALLOW_W, SWALLOW_WORLDS, type SwallowKind, type SwallowState,
+  CAUSE_SUN, DUST, flareAngle, FLARE_HALF, FLARE_LEN, SUN, swallowAt, swallowGameFor, SWALLOW_EDGE, SWALLOW_FLARES, SWALLOW_H, SWALLOW_LEVELS, SWALLOW_FEEL, SWALLOW_REV2, SWALLOW_RIM, SWALLOW_SKIMS, SWALLOW_W, SWALLOW_WORLDS, swallowRevOf, type SwallowKind, type SwallowRev, type SwallowState,
 } from "./swallow";
 import { SWALLOW_CELLS } from "./swallowArt.data";
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -97,6 +97,33 @@ function paintSky(c: Ctx, k: number, w: number, h: number, x: number, y: number)
     c.fillStyle = star.colour;
     for (let py = oy + star.y; py < h; py += NEAR_TILE) for (let px = ox + star.x; px < w; px += NEAR_TILE) c.fillRect(px, py, star.d, star.d);
   }
+}
+
+/** swallowRev 2: motes that hang still in the world, so the way and the speed of the hole read at a glance: they slip by as fast as the
+ * worlds do, and draw out into streaks as it picks up speed. `x`, `y` is the camera in world px, `vx`, `vy` the hole's way in view px a tick. */
+const MOTE_TILE = 230;
+const MOTES = Array.from({ length: 9 }, (_, i) => ({ x: hash(57, i * 3) * MOTE_TILE, y: hash(57, i * 3 + 1) * MOTE_TILE, lit: hash(57, i * 3 + 2) }));
+function drawMotes(c: Ctx, w: number, h: number, x: number, y: number, vx: number, vy: number): void {
+  const wrap = (v: number) => (((v % MOTE_TILE) + MOTE_TILE) % MOTE_TILE) - MOTE_TILE;
+  const [ox, oy] = [wrap(w / 2 - x), wrap(h / 2 - y)];
+  // As a shutter four ticks long would catch them.
+  const [lx, ly] = [vx * 4, vy * 4];
+  c.lineCap = "round";
+  for (const far of [false, true]) {
+    c.strokeStyle = far ? "rgba(255,214,150,0.38)" : "rgba(255,240,206,0.62)";
+    c.lineWidth = far ? 1.1 : 1.7;
+    c.beginPath();
+    for (const m of MOTES) {
+      if (m.lit < 0.6 !== far) continue;
+      for (let py = oy + m.y; py < h + 20; py += MOTE_TILE)
+        for (let px = ox + m.x; px < w + 20; px += MOTE_TILE) {
+          c.moveTo(px, py);
+          c.lineTo(px + lx + 0.01, py + ly);
+        }
+    }
+    c.stroke();
+  }
+  c.lineCap = "butt";
 }
 
 /** The star lights the scene: gold off the sky all round where it lies, or in from the screen's edge on that side while it is away. */
@@ -335,10 +362,11 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
   const end = s.ended ? clamp01(age / ms) : 0;
   // What moves on its own goes by the tick, and on through the finish; it stands still under reduced motion.
   const t = still ? 0 : s.tick / 60 + (s.ended ? Math.max(0, age) / 1000 : 0);
-  const cx = w / 2;
-  const cy = h / 2;
-  const hx = s.x / 256;
-  const hy = s.y / 256;
+  // The middle of the picture: the hole itself on rev 1; on rev 2 the camera that trails it, so the hole swings out with the thumb.
+  const mx = w / 2;
+  const my = h / 2;
+  const hx = (s.cx ?? s.x) / 256;
+  const hy = (s.cy ?? s.y) / 256;
   c.save();
   c.scale(k, k);
   c.fillStyle = SWALLOW_BG;
@@ -346,8 +374,10 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
   const kick = !s.ended && !still ? jolt(s) : null;
   const foot = sceneBottom(c, size.width, size.height) / k;
   const z = s.zoom / 4096;
-  const X = (x: number) => cx + (x / 256 - hx) * z;
-  const Y = (y: number) => cy + (y / 256 - hy) * z;
+  const X = (x: number) => mx + (x / 256 - hx) * z;
+  const Y = (y: number) => my + (y / 256 - hy) * z;
+  const cx = X(s.x);
+  const cy = Y(s.y);
   const R = (s.r / 256) * z;
   const lv = SWALLOW_LEVELS[s.plan.level];
   const gone = s.ended === 2 || s.ended === 3;
@@ -363,6 +393,8 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
     }
     c.save();
     if (kick) c.translate(kick.x, kick.y);
+
+    if (s.cx !== undefined && !gone) drawMotes(c, w, foot, hx * z, hy * z, still || s.ended ? 0 : (s.vx / 256) * z, still || s.ended ? 0 : (s.vy / 256) * z);
 
     // The edge of the world, where the hole can go no further.
     const edge = SWALLOW_EDGE * z;
@@ -449,6 +481,10 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
     if (gone) drawLoss(c, s, cx, cy, R, end, spin, X(0), Y(0), (Math.sqrt(s.size[0]!) / 256) * z);
     else drawHole(c, cx, cy, grown, spin, feeding ? (s.full ? 1 : 0.35) : finishing, blink);
 
+    if (!s.ended && !under && s.cx !== undefined) {
+      drawHeading(c, s, cx, cy, R);
+      drawNudge(c, s, X, Y, z, cx, cy, R, still);
+    }
     if (!s.ended && !under) drawMoments(c, s, X, Y, z, cx, cy, R, still);
     c.restore();
   };
@@ -461,11 +497,72 @@ export function drawSwallow(c: Ctx, s: SwallowState, size: CanvasSize): void {
   if (!s.ended) {
     const torn = [...s.events].reverse().find((e) => e.k === "tear" || e.k === "burn");
     if (torn && s.tick - torn.t < 26) edgeFlush(c, w, h, HOT, 0.75 * (1 - (s.tick - torn.t) / 26));
-    drawWay(c, s, w, h, cx, cy, X(0), Y(0), z);
+    drawWay(c, s, w, h, mx, my, X(0), Y(0), z);
     drawStick(c, s, h);
   }
   if (hudInWorld()) drawHud(c, s, w);
   c.restore();
+}
+
+/** Rev 2: which way the thumb is pushing and how hard, as a bright point off the hole's rim, so the steering is read where you look. */
+function drawHeading(c: Ctx, s: SwallowState, cx: number, cy: number, R: number): void {
+  const push = Math.min(1, Math.hypot(s.ax, s.ay) / SWALLOW_FEEL[2].stick);
+  if (push < 0.12) return;
+  const from = R * 1.35 + 7;
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(Math.atan2(s.ay, s.ax));
+  c.globalAlpha = 0.35 + 0.6 * push;
+  c.fillStyle = "#FFF6DC";
+  c.strokeStyle = "rgba(30,8,2,0.8)";
+  c.lineWidth = 2;
+  c.lineJoin = "round";
+  c.beginPath();
+  c.moveTo(from + 5 + 12 * push, 0);
+  c.lineTo(from, -5.5);
+  c.lineTo(from + 2.5, 0);
+  c.lineTo(from, 5.5);
+  c.closePath();
+  c.stroke();
+  c.fill();
+  c.restore();
+}
+
+/** How long without a world eaten or peeled before the nudge (ticks). */
+const NUDGE_AFTER = 270;
+/** Rev 2: stuck for a while, a soft trail of dots shows the nearest world that is small enough to eat. */
+function drawNudge(c: Ctx, s: SwallowState, X: (v: number) => number, Y: (v: number) => number, z: number, cx: number, cy: number, R: number, still: boolean): void {
+  const idle = s.tick - (s.fedAt ?? s.tick);
+  if (idle < NUDGE_AFTER) return;
+  let best = Infinity;
+  let to: { x: number; y: number; r: number } | null = null;
+  s.plan.bodies.forEach((b, i) => {
+    const m = s.size[i]!;
+    if (!m || b.kind === DUST || m >= s.mass * 0.94) return;
+    const at = swallowAt(s, i);
+    const r = (Math.sqrt(m) / 256) * z;
+    const d = Math.hypot(X(at.x) - cx, Y(at.y) - cy) - r;
+    if (d >= best) return;
+    best = d;
+    to = { x: X(at.x), y: Y(at.y), r };
+  });
+  const near = to as { x: number; y: number; r: number } | null;
+  if (!near) return;
+  const a = Math.atan2(near.y - cy, near.x - cx);
+  const fade = Math.min(1, (idle - NUDGE_AFTER) / 30);
+  const first = R * 1.35 + 30;
+  for (let i = 0; i < 4; i++) {
+    const at = first + i * 13;
+    if (at > best) break;
+    const beat = still ? 0.8 : 0.35 + 0.65 * Math.max(0, Math.sin(s.tick * 0.12 - i * 0.9));
+    c.fillStyle = `rgba(255,240,184,${(0.9 * fade * beat).toFixed(3)})`;
+    c.beginPath();
+    c.arc(cx + Math.cos(a) * at, cy + Math.sin(a) * at, 3.6 - i * 0.45, 0, TAU);
+    c.fill();
+  }
+  additive(c, true);
+  neonRing(c, near.x, near.y, near.r + 4, 1.6, [150, 240, 220], 0.75 * fade);
+  additive(c, false);
 }
 
 /** A short knock when a world tears the hole (never under reduced motion). */
@@ -538,14 +635,14 @@ function drawStick(c: Ctx, s: SwallowState, h: number): void {
     c.strokeStyle = "rgba(255,240,206,0.5)";
     c.lineWidth = 1.6;
     c.beginPath();
-    c.arc(stick.x, stick.y, SWALLOW_STICK, 0, TAU);
+    c.arc(stick.x, stick.y, SWALLOW_FEEL[swallowRevOf(s.rev)].stick, 0, TAU);
     c.stroke();
     c.fillStyle = "rgba(255,240,206,0.36)";
     c.beginPath();
     c.arc(stick.x + s.ax, stick.y + s.ay, 15, 0, TAU);
     c.fill();
   }
-  if (s.tick < 260 && !(s.acted && s.tick > 90)) spaceLabel(c, "Hold and lean to move", SWALLOW_W / 2, h - 74, 16, "#FFE3A0", Math.min(1, (260 - s.tick) / 30));
+  if (s.tick < 260 && !(s.acted && s.tick > 90)) spaceLabel(c, s.cx !== undefined ? "Drag to steer" : "Hold and lean to move", SWALLOW_W / 2, h - 74, 16, "#FFE3A0", Math.min(1, (260 - s.tick) / 30));
 }
 
 function drawHud(c: Ctx, s: SwallowState, w: number): void {
@@ -701,12 +798,12 @@ export const SWALLOW_FX: ArcadeFxSpec<SwallowState> = {
   misses: [{ count: (s) => s.bumps }],
 };
 
-export function swallowArtGame(level?: Level | null): ArcadeGame<SwallowState, ArcadeInputEvent | null> {
+export function swallowArtGame(level?: Level | null, rev: SwallowRev = SWALLOW_REV2): ArcadeGame<SwallowState, ArcadeInputEvent | null> {
   preloadSpaceArt("swallow");
-  return { ...swallowGameFor(level), draw: drawSwallow };
+  return { ...swallowGameFor(level, rev), draw: drawSwallow };
 }
-export function swallowPlayGame(level?: Level | null): ArcadeGame<SwallowState, ArcadeInputEvent | null> {
-  const g = swallowArtGame(level);
+export function swallowPlayGame(level?: Level | null, rev: SwallowRev = SWALLOW_REV2): ArcadeGame<SwallowState, ArcadeInputEvent | null> {
+  const g = swallowArtGame(level, rev);
   return { ...g, draw: withArcadeFx(SWALLOW_FX, g.draw) };
 }
 

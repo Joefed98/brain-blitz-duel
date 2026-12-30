@@ -72,7 +72,7 @@ import { fragileGameFor } from "@/lib/arcade/fragile";
 import { pastGameFor } from "@/lib/arcade/pastlives";
 import { senderGameFor } from "@/lib/arcade/sender";
 import { flailGameFor } from "@/lib/arcade/flail";
-import { swallowGameFor } from "@/lib/arcade/swallow";
+import { swallowGameFor, swallowRevOf } from "@/lib/arcade/swallow";
 import { downhillGameFor } from "@/lib/arcade/downhill";
 import { slipstreamGameFor } from "@/lib/arcade/slipstream";
 import { stampedeGameFor } from "@/lib/arcade/stampede";
@@ -248,7 +248,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   mahjong: (p) => ({ game: mahjongGameAt(rev(p, "mahjongRev"), levelOfPuzzle(p)) as AnyGame }),
   homerun: (p) => ({ game: homerunGameFor(rev(p, "homerunRev"), (p as { level?: string }).level) as AnyGame }),
   // Bastion: bastionRev 2's tank game; the original turret for unstamped rounds.
-  bastion: (p) => ({ game: ((rev(p, "bastionRev") ?? 1) >= BASTION_REV_VALLEY ? bastionValleyGameFor((p as { level?: unknown }).level) : (rev(p, "bastionRev") ?? 1) >= 2 ? bastionTankGameFor(rev(p, "bastionRev"), (p as { level?: unknown }).level) : bastionGame) as AnyGame }),
+  bastion: (p) => ({ game: ((rev(p, "bastionRev") ?? 1) >= BASTION_REV_VALLEY ? bastionValleyGameFor((p as { level?: unknown }).level, rev(p, "bastionRev")) : (rev(p, "bastionRev") ?? 1) >= 2 ? bastionTankGameFor(rev(p, "bastionRev"), (p as { level?: unknown }).level) : bastionGame) as AnyGame }),
   freekick: (p) => ({ game: freekickGameFor(rev(p, "freekickRev"), (p as { level?: string }).level) as AnyGame }),
   racing: (p) => ({ game: racingGameFor(rev(p, "racingRev"), racingLevelOf((p as { racingLevel?: unknown }).racingLevel)) as AnyGame }),
   freecell: (p) => ({ game: freecellGameAt(rev(p, "freecellRev"), levelOfPuzzle(p)) as AnyGame }),
@@ -280,7 +280,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
   pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p)) as AnyGame }),
   sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p)) as AnyGame }),
-  swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p)) as AnyGame }),
+  swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p), swallowRevOf(rev(p, "swallowRev"))) as AnyGame }),
   flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p)) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),

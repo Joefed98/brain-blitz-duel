@@ -1,5 +1,23 @@
 # Roofbound on the arcade scoring standard
 
+## flipRev 18 (the cave stands still, 30 Dec 2026)
+
+Rooms deal **`flipRev 18`** (`FLIP_REV_STEADY`, `CV_STEADY`, `CAVE_STEADY_LEVELS`). Joe: "the wall-to-wall move does not read well and the game is
+hard to understand and play." The picture rolled a quarter or half turn with every move, and seven gates showed at once. The forty
+gates, the pairs, the surfaces and the score are flipRev 17's.
+
+- **The picture never rolls.** He is seen to run up the walls and along the roof; the view only leans towards him, and a crossing leaves a
+  trail of light.
+- **A swipe goes to the wall it points at** (up is the roof), and a tap still goes straight across. The four arrow keys are the four walls.
+- **The way through is lit,** blue for safe and gold for the gold landing, and his own wall is red when it is about to close. Only the next
+  three gates show.
+- **The first four gates, and the one after a crash,** show the move: a fingertip tapping or sliding, and an arrow at the wall (no words).
+- **Forgiving:** spikes crash him after 4 ticks, so a late press still saves him, and an early one is kept 14 ticks (8 before).
+- **A gentler start:** the simple gates come first at every level, and Normal has no rough, crumbling or mixed rock.
+
+**The proof.** 120 seeds a level, built by `bun scripts/flip-steady-deal.ts` with their winning logs in `scripts/fixtures/flip18-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals flipRev 17 as before.
+
 ## flipRev 17 (the paired gates, 26 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`flipRev 17`** (`FLIP_REV_PAIRS`, `src/lib/arcade/flipCave.ts`): flipRev 16's

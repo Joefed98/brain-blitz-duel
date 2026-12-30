@@ -4,6 +4,8 @@
  * is the robots blown up on a straight line (the best line in the hall you are on counts); First bolt 40 is a share for
  * each hall cleared with its first bolt; Speed 30 needs every hall, full by par.
  */
+import { ONEBOLT2_STD_SPEC } from "../../src/lib/arcade/onebolt";
+import { feelPerfect } from "../feel-standard";
 import { OB_RUN_TICKS, ONEBOLT_LEVELS, ONEBOLT_STD_SPEC, oneboltGameFor, oneboltInit, oneboltStdParts, type ObState } from "../../src/lib/arcade/onebolt";
 import { ONEBOLT_DEALS } from "../../src/lib/duel/oneboltDeal.server";
 import { proveRun } from "../onebolt-lib";
@@ -11,28 +13,23 @@ import type { StdEntry } from "./entry";
 
 const rec = (s: ObState) => Object.fromEntries((oneboltStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: ObState) => Object.fromEntries((oneboltStdParts(s) ?? []).map((p) => [p.key, p.max]));
-const game = oneboltGameFor("normal");
-const over = (seed: number): ObState => ({ ...oneboltInit(seed, "normal"), tick: OB_RUN_TICKS, ended: 3, endTick: OB_RUN_TICKS, acted: 1 });
+const game = oneboltGameFor("normal", 2);
+const over = (seed: number): ObState => ({ ...oneboltInit(seed, "normal", 2), tick: OB_RUN_TICKS, ended: 3, endTick: OB_RUN_TICKS, acted: 1 });
 const TOTAL = ONEBOLT_LEVELS.normal.halls.reduce((a, b) => a + b, 0);
 
 export const entry: StdEntry = {
   type: "onebolt",
   field: "boltRev",
-  rev: 1,
-  parts: ONEBOLT_STD_SPEC.parts,
-  spec: ONEBOLT_STD_SPEC,
-  perfect: () =>
-    [0, 1].map((i) => {
-      const seed = ONEBOLT_DEALS.normal[i]!;
-      const r = proveRun(seed, "normal")!.result;
-      return { label: `Normal deal seed ${seed}'s proved run through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
-    }),
+  rev: 2,
+  parts: ONEBOLT2_STD_SPEC.parts,
+  spec: ONEBOLT2_STD_SPEC,
+  perfect: () => feelPerfect("onebolt", 2, "onebolt2"),
   played: () => [
     { label: "a launch, then the buzzer with nothing wired", score: game.score(over(4)), want: 1 },
-    { label: "every bolt lost with nothing wired", score: game.score({ ...oneboltInit(4, "normal"), tick: 900, ended: 2, endTick: 900, spare: 0, acted: 1 }), want: 1 },
+    { label: "every bolt lost with nothing wired", score: game.score({ ...oneboltInit(4, "normal", 2), tick: 900, ended: 2, endTick: 900, spare: 0, acted: 1 }), want: 1 },
   ],
   idle: () => [
-    { label: "an untouched init(12)", score: game.score(oneboltInit(12, "normal")) },
+    { label: "an untouched init(12)", score: game.score(oneboltInit(12, "normal", 2)) },
     { label: "no input, the buzzer", score: game.score({ ...over(12), acted: 0 }) },
   ],
   help: { terms: ["robot", "hall", "first bolt"] },

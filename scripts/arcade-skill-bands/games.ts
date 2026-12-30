@@ -409,10 +409,10 @@ export const GAMES: GameSpec[] = [
   // bastionRev 4 (15 Nov 2026, the levels): the level tuning plays each level's own game from the dealt puzzle.
   {
     // bastionRev 8 (River Valley, 22 Dec 2026): its own game, log, checkpoints and replay.
-    ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => (isBastionValley(rev) ? bastionValleyGameFor(undefined) : bastionTankGameFor(rev)), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => (isBastionValley(rev) ? replayBastionValleyRun(seed, raw) : replayBastionTankRun(seed, raw, rev))),
+    ...simple("bastion", BASTION_REV_TANK, BASTION_REV_IRON, (rev) => (isBastionValley(rev) ? bastionValleyGameFor(undefined, rev) : bastionTankGameFor(rev)), bastionTankCheckpoint, encodeBastionTankRun, (seed, raw, rev) => (isBastionValley(rev) ? replayBastionValleyRun(seed, raw, undefined, rev) : replayBastionTankRun(seed, raw, rev))),
     checkpoint: (s) => (isBastionValley(s.rev) ? valleyCheckpoint(s) : bastionTankCheckpoint(s)),
     encode: (run, rev) => (isBastionValley(rev) ? encodeBastionValleyRun(run) : encodeBastionTankRun(run)),
-    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
+    gameForPuzzle: (puzzle: { bastionRev?: number; level?: unknown }) => (isBastionValley(puzzle.bastionRev) ? bastionValleyGameFor(puzzle.level, puzzle.bastionRev) : bastionTankGameFor(puzzle.bastionRev, puzzle.level)),
   },
   // The Sports group (30 Oct 2026): Minigolf deals a bank course (seed and pars); golfRev 2 (crazy golf, 31 Oct 2026)
   // from its own bank, golfRev 1 (`seedForRev`) from the first.

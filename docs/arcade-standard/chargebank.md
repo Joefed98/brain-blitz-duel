@@ -1,5 +1,20 @@
 # Charge & Bank (`chargebank`, `bankRev` 2), a Joulz game
 
+## bankRev 3 (a beat the thumb can keep, 30 Dec 2026)
+
+Rooms deal **`bankRev 3`** (`BANK_REV_BEAT`, `CB3_LEVELS`). Joe on a phone: "the timing of charging does not feel good." The warnings, the
+multiplier, the leak and the score are bankRev 2's.
+
+- **A steady beat** that quickens only after each real surge (bankRev 2's changed with every ring).
+- **The window leans late,** as a thumb does. Ticks either side of the mark that count as on it, early and late: Easy 8 and 12, Normal
+  6 and 9, Hard 5 and 7, Expert 4 and 6. On the mark earns 720, just late 440, just early 280.
+- **A stray press no longer spends the ring:** it is still there to be met, for 280, so hammering does not pay.
+- **Bank does not break the beat:** Charge stays shut only when banking under a real surge, until it has passed.
+- The gold band on the pad is the window itself.
+
+**The proof.** 120 seeds a level, built by `bun scripts/chargebank3-deal.ts` with their winning logs in `scripts/fixtures/chargebank3-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals bankRev 2 as before.
+
 ## bankRev 2 (22 Dec 2026): timed charging, true and false warnings
 
 The agreed gameplay changes (`docs/gameplay/games/chargebank.md`). Sim: `src/lib/arcade/chargebank2.ts` (its own step, on

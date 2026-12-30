@@ -570,6 +570,12 @@ export const SHARDS: Record<string, string[]> = {
     "sports-controls-check.ts@2/4",
     "sports-controls-check.ts@3/4",
     "sports-controls-check.ts@4/4",
+    // The eight action-feel stamps (30 Dec 2026): two games a part, every dealt seed through the server; and the stamps before them.
+    "action-feel-check.ts@1/4",
+    "action-feel-check.ts@2/4",
+    "action-feel-check.ts@3/4",
+    "action-feel-check.ts@4/4",
+    "action-feel-legacy-check.ts",
     // The existing voice and crowd cues on their events (18 Nov 2026, the sound wiring; ~90 s, too slow for the catch-all).
     "voice-cues-check.ts",
     // B4's deal identity (9 Nov 2026, docs/audit-nov-2026/architecture.md): every game's deal and each pin against main, ~6 min whole, in quarters.

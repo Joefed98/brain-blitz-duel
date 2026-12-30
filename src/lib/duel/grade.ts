@@ -2106,7 +2106,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // One Bolt (boltRev 1, Action, 27 Dec 2026): the steering log replayed on the stored seed at the stored level.
+    // One Bolt (boltRev 1 and 2, Action, Dec 2026): the steering log replayed on the stored seed at the stored level.
     case "onebolt": {
       const replayStart = performance.now();
       const run = replayOneboltRun(puzzle.seed, answer, puzzleLevel(puzzle), undefined, puzzle.boltRev);
@@ -2661,10 +2661,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Swallow the Sun (Retro, Dec 2026, swallowRev 1): the stick's log replayed on the stored seed and level.
+    // Swallow the Sun (Retro, Dec 2026, swallowRev 1 and 2): the stick's log replayed on the stored seed and level.
     case "swallow": {
       const replayStart = performance.now();
-      const run = replaySwallowRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replaySwallowRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.swallowRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.sun;
@@ -3506,7 +3506,7 @@ function gradeUnderRev(
       if (isBastionValley(puzzle.bastionRev)) {
         // bastionRev 8 (22 Dec 2026, River Valley): armour destroyed and the base's health, from the server's replay alone.
         const replayStart = performance.now();
-        const run = replayBastionValleyRun(puzzle.seed, answer, puzzleLevel(puzzle));
+        const run = replayBastionValleyRun(puzzle.seed, answer, puzzleLevel(puzzle), puzzle.bastionRev);
         const decoded = decodeBastionValleyRun(answer);
         revealRun = run as unknown as typeof revealRun;
         arcadeDiag = buildArcadeDiag(puzzle.type, run as unknown as Parameters<typeof buildArcadeDiag>[1], answer, performance.now() - replayStart);

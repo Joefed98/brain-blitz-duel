@@ -2,7 +2,7 @@
  * Grappler's lever picture (swingRev 21, the race, 22 Dec 2026; the lever-picture slot of P2's Breaker example): the pterodactyl's chase,
  * drawn from the level's own settings. A strip of the course (vines hanging from the canopy, the hero on one), with the
  * part of the course the pterodactyl flies over shaded and its pace as the length of its arrow. The settings are the
- * registry's display copy of the sim's table (GAME_LEVELS.swing, mirroring SWING_RACE_LEVELS in
+ * registry's display copy of the sim's table (GAME_LEVELS.swing, mirroring SWING_FLOW_LEVELS in
  * src/lib/arcade/swingRace.ts; swing-race-check proves the two agree), so the Games page never loads the sim.
  */
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
@@ -21,7 +21,7 @@ export interface SwingChase {
   /** Its pace, hundredths of a px a tick (0: none). */
   chasePx100: number;
 }
-/** Normal (swingRace.ts SWING_RACE_LEVELS.normal): the last quarter at 400 / 256 px a tick. */
+/** Normal (swingRace.ts SWING_FLOW_LEVELS.normal): the last quarter at 400 / 256 px a tick. */
 export const SWING_NORMAL: SwingChase = { chase: "last quarter", chasePx100: 156 };
 /** The fastest pace drawn the whole arrow's length. */
 const MAX_PX100 = 220;

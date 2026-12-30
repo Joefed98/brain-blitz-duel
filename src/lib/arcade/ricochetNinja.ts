@@ -931,6 +931,8 @@ export const MOON_REV_RACE = 9;
  * apart by as much as he is wider (moonRace.ts). Nothing else changed.
  */
 export const MOON_REV_HERO = 10;
+/** ricoRev 11 (30 Dec 2026): a second jump that kicks and flips, and a tap a moment early that still leaps (moonRace.ts). */
+export const MOON_REV_FLIP = 11;
 export const MOON_HERO_HW = 22;
 export const MOON_HERO_HH = NINJA_HH;
 export const MOON_HERO_BODY: NinjaBody = makeBody(MOON_HERO_HW, MOON_HERO_HH);
@@ -1104,6 +1106,10 @@ export interface MoonFields {
   slid: number;
   /** Rev 7. Positive while held, negative if the press began away from a vine. */
   pressTick?: number;
+  /** Rev 11: the tick of a tap waiting for the landing (0: none); display only, the second jump's tick and how long its flip lasts. */
+  early?: number;
+  flipTick?: number;
+  flipLen?: number;
   streak: number;
   flow: number;
   bestStreak: number;

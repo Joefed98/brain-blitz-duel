@@ -64,7 +64,7 @@ import { SNAP_LEVELS } from "@/lib/duel/snapLevels";
 import { STORM_THREE } from "@/lib/arcade/stormLevels";
 import { PAST_LEVELS } from "@/lib/arcade/pastlivesLevels";
 import { SENDER_LEVELS } from "@/lib/arcade/senderLevels";
-import { CB2_LEVELS } from "@/lib/arcade/chargebankLevels";
+import { CB3_LEVELS } from "@/lib/arcade/chargebankLevels";
 import { CIRCUIT_LEVELS_V2 } from "@/lib/arcade/circuitLevels";
 import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { GOLDRUSH3_LEVELS_PLAIN } from "./goldrushLevels.data";
@@ -799,7 +799,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // The Storm (stormRev 3, 26 Dec 2026; docs/arcade-standard/storm.md): the hits, the strength and the gold of its three storms, each level dealt from its own proved deal.
   storm: retroGameLevels(STORM_THREE),
   // Charge & Bank (Joulz, 18 Dec 2026; docs/arcade-standard/chargebank.md): bankRev 2's levels (22 Dec 2026), each from its own proved deal.
-  chargebank: retroGameLevels(CB2_LEVELS),
+  chargebank: retroGameLevels(CB3_LEVELS),
   // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): circuitRev 2's levels (22 Dec 2026), each from its own proved deal.
   circuit: retroGameLevels(CIRCUIT_LEVELS_V2),
   // Gold Rush (goldrushRev 3, 23 Dec 2026; docs/arcade-standard/goldrush.md "goldrushRev 3"): the lever is the cave (its
@@ -831,13 +831,13 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   burst: retroGameLevels(FUSION_LEVELS),
   // rallyRev 17 (22 Dec 2026): setups and finishes' levels (rallyAttackTuning.ts).
   rally: retroGameLevels(RALLY_ATTACK_LEVELS),
-  // Roofbound (flipRev 17, 26 Dec 2026, docs/arcade-standard/flip.md "flipRev 17"): the sim's CAVE_LEVELS, mirrored
+  // Roofbound (flipRev 18, 30 Dec 2026, docs/arcade-standard/flip.md "flipRev 18"): the sim's CAVE_STEADY_LEVELS, mirrored
   // (flip-cave-check): a spike row's ticks, how often (per cent) a row leaves two walls clear, the changes of wall inside
   // gates (turned ones too), the beds of spikes, the crumbling stretches and a gold landing's ticks.
   flip: {
     levels: {
       easy: { settings: { row: 10, twoClear: 100, changes: 14, beds: 0, crumbling: 0, gold: 44 } },
-      hard: { settings: { row: 13, twoClear: 0, changes: 24, beds: 3, crumbling: 2, gold: 30 } },
+      hard: { settings: { row: 13, twoClear: 25, changes: 21, beds: 2, crumbling: 1, gold: 30 } },
       expert: { settings: { row: 14, twoClear: 0, changes: 39, beds: 3, crumbling: 3, gold: 27 } },
     },
   },
@@ -861,18 +861,18 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { roads: 4, tanks: 32, lastWave: 9, armour: 73, heavies: 5, pace: 100, zoneW: 60, charge: 150 } },
     },
   },
-  // Grappler (swingRev 21, the race, 22 Dec 2026; docs/arcade-standard/swing.md "swingRev 21"): the sim reads the stored
-  // level (swingRace.ts SWING_RACE_LEVELS, mirrored; swing-race-check holds them equal): how far a hand reaches, the moving
+  // Grappler (swingRev 23, 30 Dec 2026; docs/arcade-standard/swing.md "swingRev 23"): the sim reads the stored
+  // level (swingRace.ts SWING_FLOW_LEVELS, mirrored; swing-race-check holds them equal): how far a hand reaches, the moving
   // vines, a narrow platform's width, where the pterodactyl starts, its pace a tick (hundredths of a px) and the time for
-  // all the speed points. Normal: 135 px, 2, 56 px, the last quarter, 156, 50 s.
+  // all the speed points. Normal: 155 px, 3, 80 px, the last quarter, 156, 55 s.
   swing: {
     levels: {
-      easy: { settings: { reachPx: 165, movingVines: 0, narrowPx: 80, chase: "none", chasePx100: 0, targetS: 55 } },
-      hard: { settings: { reachPx: 125, movingVines: 4, narrowPx: 46, chase: "first vine", chasePx100: 164, targetS: 52 } },
-      expert: { settings: { reachPx: 118, movingVines: 5, narrowPx: 40, chase: "first vine", chasePx100: 195, targetS: 55 } },
+      easy: { settings: { reachPx: 185, movingVines: 0, narrowPx: 104, chase: "none", chasePx100: 0, targetS: 3700 / 60 } },
+      hard: { settings: { reachPx: 145, movingVines: 5, narrowPx: 70, chase: "first vine", chasePx100: 164, targetS: 3200 / 60 } },
+      expert: { settings: { reachPx: 138, movingVines: 6, narrowPx: 64, chase: "first vine", chasePx100: 195, targetS: 3200 / 60 } },
     },
   },
-  // Moon Climb (ricoRev 9, the race, 22 Dec 2026; docs/arcade-standard/ricochet.md "ricoRev 9"): the sim reads the stored
+  // Moon Climb (ricoRev 9 to 11, the race; docs/arcade-standard/ricochet.md "ricoRev 9" and "ricoRev 11"): the sim reads the stored
   // level (moonRace.ts MOON_RACE_LEVELS, mirrored; moon-race-check holds them equal): the summit, the time for all the
   // speed points, the least gap between blades (px), the share of the wall patches' weight that is ice (Normal 1 in 3 of
   // ice, moss and vines), the knock-down and the lanterns in a chain. Normal: 190 m, 34 s, 230 px, 4.5 m, one lantern.

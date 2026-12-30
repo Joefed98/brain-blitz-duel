@@ -1,11 +1,11 @@
-/** Swallow the Sun's skill table: three scripted players over `deals` deals a level (a tool). bun scripts/swallow-skill.ts [deals] [level] */
+/** Swallow the Sun's skill table: three scripted players over `deals` deals a level (a tool). bun scripts/swallow-skill.ts [deals] [level|all] [rev] */
 import { ARCADE_INPUT_DRAG, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { DUST, SUN, SWALLOW_LEVELS, swallowAt, swallowBand, swallowClampStick, swallowGameFor, swallowStdParts, type SwallowState } from "../src/lib/arcade/swallow";
+import { DUST, SUN, SWALLOW_FEEL, SWALLOW_LEVELS, swallowAt, swallowBand, swallowClampStick, swallowGameFor, swallowStdParts, type SwallowRev, type SwallowState } from "../src/lib/arcade/swallow";
 import type { Level } from "../src/lib/levels/levels";
 import { HUNTERS, hunt, mindOf, rndOf, type Hunter } from "./swallow-bots";
 
-export function playSwallow(seed: number, level: Level, p: Hunter, salt: number): SwallowState {
-  const g = swallowGameFor(level);
+export function playSwallow(seed: number, level: Level, p: Hunter, salt: number, rev: SwallowRev = 1): SwallowState {
+  const g = swallowGameFor(level, rev);
   let s = g.init(seed);
   const m = mindOf();
   const r = rndOf(salt);
@@ -16,8 +16,8 @@ export function playSwallow(seed: number, level: Level, p: Hunter, salt: number)
  * The lazy player Codex found in the sketch: straight to the best world near it, and beside a bigger one it stops in the band and
  * hangs there until that is the smaller. swallow-check holds its score down.
  */
-export function hoverSwallow(seed: number, level: Level): SwallowState {
-  const g = swallowGameFor(level);
+export function hoverSwallow(seed: number, level: Level, rev: SwallowRev = 1): SwallowState {
+  const g = swallowGameFor(level, rev);
   let s = g.init(seed);
   let lean = { x: 0, y: 0 };
   while (!s.ended) {
@@ -39,7 +39,7 @@ export function hoverSwallow(seed: number, level: Level): SwallowState {
         const more = br >= s.r ? d - (s.r + br + off) : d * 9;
         to = br >= s.r && Math.abs(more) < off * 0.4 ? { x: 0, y: 0 } : { x: (dx / d) * more, y: (dy / d) * more };
       });
-      const now = swallowClampStick(Math.trunc(to.x / 16), Math.trunc(to.y / 16));
+      const now = swallowClampStick(Math.trunc(to.x / 16), Math.trunc(to.y / 16), SWALLOW_FEEL[rev].stick);
       if (now.x !== lean.x || now.y !== lean.y) {
         lean = now;
         e = { t: s.tick + 1, k: ARCADE_INPUT_DRAG, a: lean.x, b: lean.y, c: 0, d: 0 };
@@ -51,9 +51,10 @@ export function hoverSwallow(seed: number, level: Level): SwallowState {
 }
 if (import.meta.main) {
   const deals = Number(process.argv[2] ?? 24);
-  for (const level of Object.keys(SWALLOW_LEVELS).filter((l) => !process.argv[3] || l === process.argv[3]) as Level[]) {
+  const rev: SwallowRev = process.argv[4] === "1" ? 1 : 2;
+  for (const level of Object.keys(SWALLOW_LEVELS).filter((l) => !process.argv[3] || process.argv[3] === "all" || l === process.argv[3]) as Level[]) {
     for (const [name, p] of Object.entries(HUNTERS)) {
-      const got = Array.from({ length: deals }, (_, i) => playSwallow(1000 + i * 7919, level, p, i * 31 + 5)).map((s) => ({ s, score: swallowGameFor(level).score(s), parts: swallowStdParts(s)!.map((q) => q.points) }));
+      const got = Array.from({ length: deals }, (_, i) => playSwallow(1000 + i * 7919, level, p, i * 31 + 5, rev)).map((s) => ({ s, score: swallowGameFor(level).score(s), parts: swallowStdParts(s)!.map((q) => q.points) }));
       const mid = (f: (g: (typeof got)[number]) => number) => got.map(f).sort((a, b) => a - b)[deals >> 1]!;
       const causes: Record<string, number> = {};
       for (const x of got) if (x.s.ended === 2) causes[x.s.cause] = (causes[x.s.cause] ?? 0) + 1;

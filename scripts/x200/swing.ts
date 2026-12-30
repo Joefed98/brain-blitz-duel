@@ -8,6 +8,7 @@
  * rings' rails, the rocks and trunks, the shortcuts, the start and the line.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { withDealOptions } from "../../src/lib/duel/dealEra";
 import { generateSwing } from "../../src/lib/duel/arcade.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
 import { swingGameFor } from "../../src/lib/arcade/swing";
@@ -50,7 +51,7 @@ export const x200Room: X200Room = {
   rev: SWING_REV_HERO,
   deals: 6,
   deal(n: number): RoomDeal {
-    const puzzle = withSeededRandom(0x5917 + n * 7919, () => generateSwing());
+    const puzzle = withSeededRandom(0x5917 + n * 7919, () => withDealOptions({ pins: ["actionPreFeel"] }, () => generateSwing()));
     if (puzzle.swingRev !== SWING_REV_HERO) throw new Error(`room deal ${n}: swingRev ${puzzle.swingRev}, not ${SWING_REV_HERO}`);
     return { seed: puzzle.seed, game: swingGameFor(puzzle.swingRev) };
   },

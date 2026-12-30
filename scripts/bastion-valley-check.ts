@@ -11,6 +11,7 @@
  *  6. The end, the order at one tick, and the score; 7. the replay (deterministic, tamper-proof, whole numbers).
  *  8. Every target area is drawn where it is hit, and is big enough for a phone; 9. the words.
  */
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { BT2_FAST_TICKS, BT2_INPUT_FIRE, BT2_INPUT_RELOAD, BT2_INPUT_TAP, BT2_RELOAD_TICKS, BT2_RUN_TICKS } from "../src/lib/arcade/bastionTank";
@@ -42,9 +43,9 @@ const FP = 256;
 
 /* 1. Rooms and levels. */
 for (const level of ACTION_LEVELS) {
-  const p = generateBastion(level);
+  const p = withDealOptions({ pins: ["actionPreFeel"] }, () => generateBastion(level));
   const deal = BASTION_V8_DEAL[level];
-  ok(p.bastionRev === BASTION_REV_VALLEY && deal.includes(p.seed), `rooms: ${level} deals bastionRev 8 from its proved deal`);
+  ok(p.bastionRev === BASTION_REV_VALLEY && deal.includes(p.seed), `rooms: ${level} with actionPreFeel pinned, deals bastionRev 8 from its proved deal`);
   ok(deal.length >= 150 && new Set(deal).size === deal.length, `deal: ${level} keeps at least 150 distinct seeds (${deal.length})`);
   const set = VALLEY_LEVELS[level];
   const m = gameLevelSettings<Record<string, number>>("bastion", level);

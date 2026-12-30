@@ -18,11 +18,11 @@ import { threeQuarter } from "./captain2d/threeQuarter.data";
 import type { CanvasSize } from "./engine";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_FLEX, inkFlexGiveAt } from "./inkFlex";
+import { inkAimOf } from "./inkAnchors";
 import {
   INK_LIVE_PRE_CAP, INK_RIBBON_BIRD_H, INK_RIBBON_BIRD_W, INK_RIBBON_COIN, INK_RIBBON_HALF, INK_RIBBON_SPOUT_Y, INK_SKY_H, INK_WORLD_W,
   inkBirdDx, inkBucketX, inkBudgetNow, inkLiveNow, inkNoDrawZone,
-  type InkLevel, type InkSeg, type InkState,
-} from "./inkBridge";
+  type InkLevel, type InkSeg, type InkState, INK_REV_AIM } from "./inkBridge";
 import { inkBentSegs } from "./inkBridge.renderer";
 import { seaDeviceScale, seaSprite } from "./seas.renderer";
 import { strategyImage, type StrategyArtName } from "./strategyArt";
@@ -625,6 +625,8 @@ function drawHud(c: Ctx, state: InkState, width: number, levels: number, now: nu
 
 /** What this canvas remembers of the run (display only): the coin's roll and path this drop, and the last frame of play. */
 interface Memory {
+  /** inkRev 21: the level's last miss, as lines and the coin's way. */
+  missed: { lines: P[][]; path: P[] } | null;
   tick: number;
   turn: number;
   x: number;
@@ -637,7 +639,7 @@ interface Memory {
   passes: Map<string, number>;
 }
 function remember(c: Ctx, state: InkState): Memory {
-  const m = fxMemory<Memory>(c, "bow", state.tick, () => ({ tick: -1, turn: 0, x: 0, y: 0, on: -1, touch: -100, touchAt: { x: 0, y: 0 }, path: [], last: null, passes: new Map() }));
+  const m = fxMemory<Memory>(c, "bow", state.tick, () => ({ tick: -1, turn: 0, x: 0, y: 0, on: -1, touch: -100, touchAt: { x: 0, y: 0 }, path: [], last: null, passes: new Map(), missed: null }));
   if (state.tick === m.tick && m.last) return m;
   const x = state.ball.x / FP, y = state.ball.y / FP;
   if (state.dropping && !state.ended) {
@@ -662,6 +664,9 @@ function remember(c: Ctx, state: InkState): Memory {
       }
     });
   } else if (!state.ended) m.turn = 0;
+  // inkRev 21: a missed line and the way its coin went stay, faint, until the level is done.
+  if (state.level !== m.last?.level) m.missed = null;
+  if (state.rev === INK_REV_AIM && m.last && state.level === m.last.level && state.fails > m.last.fails) m.missed = { lines: strokes(m.last.segs, m.last.strokeStarts), path: m.path.filter((_, i) => i % 3 === 0) };
   if (m.last && m.last.level !== state.level) m.passes.clear();
   m.x = x;
   m.y = y;
@@ -709,6 +714,74 @@ const heldBy = (p: P, segs: readonly InkSeg[]): boolean =>
     return Math.hypot(s.x0 + dx * t - p.x, s.y0 + dy * t - p.y) <= INK_FLEX.anchor;
   });
 
+/** inkRev 21: the last miss, faint: its line to draw beside, and the way its coin went. */
+function drawMissed(c: Ctx, was: NonNullable<Memory["missed"]>): void {
+  c.save();
+  c.lineCap = c.lineJoin = "round";
+  c.setLineDash([2, 9]);
+  for (const line of was.lines) {
+    trace(c, line);
+    c.strokeStyle = "rgba(23,20,58,0.5)";
+    c.lineWidth = 7;
+    c.stroke();
+    c.strokeStyle = "rgba(255,255,255,0.8)";
+    c.lineWidth = 4;
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.fillStyle = "rgba(255,120,96,0.6)";
+  c.beginPath();
+  for (const p of was.path) {
+    c.moveTo(p.x + 2.2, p.y);
+    c.arc(p.x, p.y, 2.2, 0, TAU);
+  }
+  c.fill();
+  c.restore();
+}
+/** inkRev 21: the way a coin dropped now would go, the sim's own answer (inkAimOf), as gold beads; green to a pot it reaches, red at a bird. */
+function drawAim(c: Ctx, state: InkState, r: number): void {
+  const aim = inkAimOf(state);
+  if (!aim) return;
+  const good = aim.end === "pot", hue = good ? "#7DFFB0" : "#FFE27A";
+  // Beads the same distance apart, not the same time.
+  const beads: P[] = [];
+  let gone = 0;
+  for (const [i, p] of aim.path.entries()) {
+    const q = aim.path[i - 1];
+    if (q) gone += Math.hypot(p.x - q.x, p.y - q.y);
+    if (gone < 13) continue;
+    gone = 0;
+    beads.push(p);
+  }
+  c.save();
+  const shown = good || aim.end === "bird";
+  for (const [i, p] of beads.entries()) {
+    const left = beads.length - i;
+    c.globalAlpha = shown ? 1 : Math.min(1, 0.25 + left / 6);
+    c.beginPath();
+    c.arc(p.x, p.y, 4.6, 0, TAU);
+    c.fillStyle = "rgba(23,20,58,0.75)";
+    c.fill();
+    c.beginPath();
+    c.arc(p.x, p.y, 3, 0, TAU);
+    c.fillStyle = hue;
+    c.fill();
+  }
+  c.globalAlpha = 1;
+  const end = aim.path.at(-1);
+  if (end && shown) {
+    c.lineWidth = 6;
+    c.strokeStyle = "rgba(23,20,58,0.75)";
+    c.beginPath();
+    c.arc(end.x, end.y, r, 0, TAU);
+    c.stroke();
+    c.lineWidth = 3;
+    c.strokeStyle = good ? hue : "#FF5A48";
+    c.stroke();
+  }
+  c.restore();
+}
+
 /** The play screen (the caller's canvas is clear; the sky is behind it). */
 export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   const lvl = state.list[Math.min(state.level, state.list.length - 1)];
@@ -727,7 +800,10 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   drawCaptain(c, cheering ? "cheer" : ducking ? "crouch" : "wait", isle.cx, isle.foot - 4 - (cheering && !still ? Math.abs(Math.sin(age / 8)) * 14 : 0), isle.side);
   drawPot(c, isle);
   drawSpout(c, lvl.spoutX);
-  if (!state.dropping && !state.ended) preview(c, state);
+  if (!state.dropping && !state.ended) {
+    if (m.missed) drawMissed(c, m.missed);
+    preview(c, state);
+  }
   drawRails(c, state.segs, state.strokeStarts, inkBentSegs(state));
   // Live drawing, before the finger lifts: the ink not yet set.
   if (state.draftSegs.length) {
@@ -745,6 +821,7 @@ export function drawBowPlay(c: Ctx, state: InkState, size: CanvasSize): void {
   }
   for (const p of lvl.anchors ?? []) drawAnchor(c, p, heldBy(p, state.segs));
   drawFlock(c, lvl, state.tick, still ? null : m.passes);
+  if (!state.dropping && !state.ended) drawAim(c, state, lvl.ballR ?? INK_RIBBON_COIN);
   if (state.dropping && state.draftPenDown) {
     // No ink sets this close to the coin.
     c.strokeStyle = "rgba(255,255,255,0.45)";

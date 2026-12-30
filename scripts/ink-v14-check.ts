@@ -27,6 +27,7 @@
  *   bun scripts/ink-v14-check.ts            (~1–2 min)
  *   bun scripts/ink-v14-check.ts --record   (re-records ink-v14-runs.json.gz)
  */
+import { INK_REV_AIM } from "../src/lib/arcade/inkBridge";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -143,8 +144,8 @@ section("Rooms deal inkRev 14 from the proved deal; LIVE_BANDS, spec and help fo
   pinInkPreBig(was);
   ok(generateInkBridge().inkRev === INK_REV_BIG, "unpinned, rooms deal inkRev 14 again");
   pinInkPreHills(wasHills);
-  ok(generateInkBridge().inkRev === INK_REV_ANCHORS, "with inkRev 15's pin off, rooms deal inkRev 20"); // Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed with Joe's approval, 27 Nov 2026 (D6)
-  ok(/* Changed 26 Dec 2026 (routine consequence of inkRev 20): inkRev 20, six coins of 20 */ live.rev === INK_REV_ANCHORS && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(bandCurve([0, 6], [0, INK_V20_STD.parts[0]!.max])), "LIVE_BANDS lists inkRev 20 on its core's straight line (20 a level), still against inkRev 8"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(generateInkBridge().inkRev === INK_REV_AIM, "with inkRev 15's pin off, rooms deal inkRev 21"); // Changed 26 Dec 2026 (routine consequence of inkRev 20). Changed with Joe's approval, 27 Nov 2026 (D6)
+  ok(/* Changed 26 Dec 2026 (routine consequence of inkRev 20): inkRev 20, six coins of 20 */ live.rev === INK_REV_AIM && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(bandCurve([0, 6], [0, INK_V20_STD.parts[0]!.max])), "LIVE_BANDS lists inkRev 21 on its core's straight line (20 a level), still against inkRev 8"); // Changed with Joe's approval, 27 Nov 2026 (D6)
   ok(INK_V14_STD.field === "inkRev" && INK_V14_STD.rev === INK_REV_BIG && JSON.stringify(INK_V14_STD.parts) === JSON.stringify(INK_V13_STD.parts), "inkRev 14's spec is inkRev 13's parts (levels 120, ink par 30, trick shots 20, clovers 10, speed 20)");
   ok(roundMaxFor("inkbridge") === 200 && stdSpecMax(INK_V14_STD) === 200, "the parts total 200, the round maximum");
   const help = PUZZLE_INSTRUCTIONS.inkbridge;
