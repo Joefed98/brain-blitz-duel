@@ -1,7 +1,7 @@
 /**
  * Photographs a game's mechanic ideas (30 Dec 2026): mounts the real stage on a real deal, plays the 200 proof's own run through the
- * real sim, and shoots each idea's frames, clip and sheet.
- *   bun docs/design/mockups-dec-2026/mechanics/claude/_rig/shoot.ts <id> [--idea=a,b] [--still=0,2] [--clips] [--sheet] [--look=60,300,900] [--port=6400] [--scale=1]
+ * real sim, and shoots each idea’s frames and clip (sheet.ts then joins them).
+ *   bun docs/design/mockups-dec-2026/mechanics/claude/_rig/shoot.ts <id> [--idea=a,b] [--still=0,2] [--clips] [--look=60,300,900] [--port=6400] [--scale=1]
  * --look: only the game itself at those ticks of the proof run (to play it first), as a contact strip. Frames go to .shots/mech/<id>/.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */

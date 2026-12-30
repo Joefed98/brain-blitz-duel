@@ -102,7 +102,7 @@ const server = await createServer({
   define: { __DUELZ_BUILD_ID__: JSON.stringify("rig") },
   server: { host: "127.0.0.1", port, strictPort: true, hmr: false, watch: { ignored: ["**/.shots/**", "**/*.png", "**/*.jpg", "**/*.mp4"] } },
   optimizeDeps: { entries: [`${HERE}/page.tsx`] },
-  cacheDir: "node_modules/.vite-mech",
+  cacheDir: `node_modules/.vite-mech${port === 6400 ? "" : `-${port}`}`,
 });
 await server.listen();
 console.log(`rig on http://127.0.0.1:${port}/rig.html`);
