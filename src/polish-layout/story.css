@@ -1686,3 +1686,8 @@
   border-radius: 6px;
   background: color-mix(in srgb, var(--jz-story-bottom) 72%, transparent);
 }
+@media (max-width: 380px) {
+  .sy-land .sy-bug:not([data-story-bug="hidden"]) { grid-template-columns: 24px minmax(0, 1fr) auto minmax(0, 1fr) 24px; gap: 4px; padding-inline: 5px; }
+  .sy-land .sy-bug:not([data-story-bug="hidden"]) > b { padding: 0; font-size: 18px; }
+  .sy-land .sy-bug:not([data-story-bug="hidden"]) > :is(:first-child, :nth-child(5)) { zoom: 0.8; }
+}
