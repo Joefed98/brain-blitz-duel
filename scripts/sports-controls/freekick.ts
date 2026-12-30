@@ -26,7 +26,6 @@ export const proof: GameplayProof = {
   type: "freekick",
   field: "freekickRev",
   rev: FREEKICK_REV_10,
-  laterPin: "sportsPreFeel",
   spec: FREEKICK_V10_STD_SPEC,
   game: (level) => freekickGameFor(FREEKICK_REV_10, level) as never,
   checkpoint: freekickCheckpoint,
