@@ -167,7 +167,7 @@ const users = readdirSync(join(ROOT, "src"), { recursive: true, encoding: "utf8"
   .filter((f) => /\.tsx?$/.test(f) && !f.startsWith("lib/live/field/") && !f.startsWith("lib/live/games/") && f !== "config/liveFieldConfig.ts")
   .flatMap((f) => [...readFileSync(join(ROOT, "src", f), "utf8").matchAll(/(?:live\/(?:field|games)\/|config\/liveFieldConfig)[\w./-]*(?=")/g)].map((m) => `${f}: ${m[0]}`))
   .sort();
-const ALLOWED = ["lib/duel/duel.functions.ts: live/field/round", "lib/rated/rated.server.ts: live/field/round", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
 check(users.join() === ALLOWED.join(), `switch: the app reaches the field code only by the stamp and the switched-off settle address (${users.join(", ")})`);
 const server = readFileSync(join(ROOT, "src/server.ts"), "utf8");
 check(/if \(LIVE_FIELD_ENABLED && [^\n]*"\/api\/live\/settle"\) \{\n[^\n]*await import\("\.\/lib\/live\/field\/settle\.server"\)/.test(server), "switch: the settle address is there only while live games are on");

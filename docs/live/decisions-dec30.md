@@ -1,6 +1,6 @@
 # Live server: what only Joe can decide
 
-30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. One new question, 13.
+30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. 13: yes too.
 
 ## Now
 
@@ -24,7 +24,7 @@
 | 11 | Bluff for a whole room: friendly only? | Yes. A big table is mostly luck |
 | 12 | When are party rooms switched on? | When the first party game has its phone and TV screens. The switch alone shows players nothing |
 
-## New: needs your answer before Rally's screens go to players
+## Answered: yes, 30 December
 
 | | Decision | Recommendation |
 |---|---|---|
@@ -44,8 +44,8 @@ await until(() => log.includes("the main app did not take a match"), 10_000);
 await until(() => log.includes("the main app has not taken a match"), 10_000);
 ```
 
-**C. Now, please.** `scripts/live-field-check.ts`, one line: the list of app files that may touch the two-player code. The deal adds three. All three
-only read the switch or the round's own stamp, and nothing is switched on. Until your yes this check fails on this branch, on this line alone.
+**C. Done.** `scripts/live-field-check.ts`, one line, approved on 30 December and changed exactly so. It is the list of app files that may touch the
+two-player code; the deal adds three, which only read the switch or the round's own stamp:
 
 ```ts
 // old
