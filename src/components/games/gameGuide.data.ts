@@ -43,7 +43,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   safe: {"goal":"Open the right clues, work out the code, crack the safe.","how":["Tap a clue with a key on it to spend a key and see its answer.","Pick the clues that together leave only one code.","Set the dials and press Try."]},
   bomb: {"goal":"Defuse the bomb in six steps.","how":["Read the cards, then cut in the right order.","Some cuts change the panel: a card shows what moves. Think ahead to the steps that need it.","Tap Defuse to test your steps. The round arrow puts the panel back for free."]},
   gravity: {"goal":"Tilt the tray until every marble is in its own cup.","how":["Swipe to tilt the tray. Every marble rolls until something stops it.","A marble drops home as it rolls over its own colour’s cup, and then blocks the others.","The striped wall’s middle is a marble’s colour: send that marble home and the wall turns to its dashed outline."]},
-  chain: {"goal":"Tap 40 charms in the order shown at the top.","how":["Tap the five charms at the top in order: shape and colour.","Tap again before the ring empties.","When the arrow turns round, follow the row backwards."]},
+  chain: {"goal":"Link 40 charms in order.","how":["Follow the top row. Tap the charm below that matches both shape and colour.","Beat the ring. Each match starts the next countdown.","Watch the arrow. When it points left, start on the right."]},
   nonogram: {"goal":"Fill the squares the numbers describe to reveal the picture.","how":["Each number is a run of filled squares, in order along its row or column, with a gap between runs.","Tap or drag to fill squares; tap again for a ×.","Match every line to finish. The × marks are your notes."]},
   commonground: {"goal":"Find the one picture both cards share, 22 times.","how":["Tap the picture that is on both cards.","The second card stays and a new one comes in straight away.","A wrong tap locks the cards for 0.8 s."]},
   pairmatch: {"goal":"Find all fifteen pairs.","how":["Learn the cards, then turn over two that match.","Look for 6 seconds, then the cards turn over and 90 s of play begin.","Tap two cards to turn them over."]},
@@ -170,9 +170,9 @@ export const GAME_GUIDE_LEVELS: Readonly<Record<string, Partial<Record<Exclude<L
     easy: {"goal":"Run 100 metres over five hurdles, fast.","how":["Tap left, right, left, right. A steady beat beats mashing.","Swipe up in the gold strip before each hurdle to clear it.","Swipe down in the last metre to dip at the line."]},
   },
   chain: {
-    easy: {"goal":"Tap 24 charms in the order shown at the top.","how":["Tap the four charms at the top in order: shape and colour.","Tap again before the ring empties.","A break – a wrong charm, or a ring that empties – restarts this board from its first charm. Finished boards stay made and the clock keeps running."]},
-    hard: {"goal":"Tap 48 charms in the order shown at the top.","how":["Tap the six charms at the top in order: shape and colour.","Tap again before the ring empties.","When the arrow turns round, follow the row backwards."]},
-    expert: {"goal":"Tap 56 charms in the order shown at the top.","how":["Tap the seven charms at the top in order: shape and colour.","Tap again before the ring empties.","When the arrow turns round, follow the row backwards."]},
+    easy: {"goal":"Link 24 charms in order.","how":["Follow the top row. Tap the charm below that matches both shape and colour.","Beat the ring. Each match starts the next countdown.","Found two? Press the first and lift on the next. Only the ends count."]},
+    hard: {"goal":"Link 48 charms in order.","how":["Follow the top row. Tap the charm below that matches both shape and colour.","Beat the ring. Each match starts the next countdown.","Watch the arrow. When it points left, start on the right."]},
+    expert: {"goal":"Link 56 charms in order.","how":["Follow the top row. Tap the charm below that matches both shape and colour.","Beat the ring. Each match starts the next countdown.","Watch the arrow. When it points left, start on the right."]},
   },
   tendrop: {
     easy: {"goal":"Hit all eight targets exactly.","how":["Tap falling tiles to apply them to the total.","−N takes away from the total.","Overshoot and the total drops to 0."]},

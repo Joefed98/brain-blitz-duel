@@ -111,7 +111,7 @@ import { generateTiles } from "./tiles.server";
 import { dealsD5Remodels } from "./d5Remodels";
 import { generateTopsy } from "./topsy.server";
 import { generateJumbledDealt } from "./jumbled.server";
-import { generateChain } from "./chain.server";
+import { generateChain, withChainPairs } from "./chain.server";
 import { dealSpeedLevel } from "./speedLevels.server";
 import { generateNonogram, generateNonogramLevel } from "./nonogram.server";
 import { generatePairMatch } from "./pairmatch.server";
@@ -306,7 +306,13 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   { name: "topsyLine", deal: dealTopsyLine },
   // D3's Normal scoring stamps (22 Nov 2026, d3Normal.ts): Flash tapRev 8 and the other Speed games' new stamps, so a
   // player at the human limits can reach 200.
-  { name: "d3Speed", deal: dealD3Speed },
+  {
+    name: "d3Speed",
+    deal: (p, context) => {
+      const dealt = dealD3Speed(p);
+      return dealt.type === "chain" ? withChainPairs(dealt, context.level) : dealt;
+    },
+  },
   // Tenfall tenRev 9 (the agreed gameplay, 22 Dec 2026, tenDropDeal.server.ts): one run of tiles with a proved route.
   { name: "tenfallAgreed", deal: (p, context) => dealTenfallAgreed(p, context.level) },
   // Bonk whackRev 8 (22 Dec 2026): the agreed gameplay, on a proved seed.

@@ -1,22 +1,17 @@
 # Don’t Break the Chain
 
-[#35 of 119](README.md) · Speed · `chain`
+[#35 of 119](README.md) · Speed · `chain` · revision 6
 
-Keep a five-symbol sequence alive through direction changes.
+Read the next match before you land the last one. Catch the change of direction while the row is still moving.
 
 **Three pillars**  Chunking · reversal · cadence
 
-**Normal · 200**  Finish 150 · Speed 30 · Accuracy 20. Full time bonus by 33 s.
+**Normal · 200**  Make all 40 for 150. Keep all 20 accuracy points by avoiding breaks. Earn all 30 speed points within 32 seconds.
 
-**Estimated edge of 5–12 / 200**  Anticipating a reversal saves the break and time spent rebuilding. On a clean parallel run only pace remains.
+**Measured edge**  The controlled clean hands separated by seven points before and nine after. The faster one also gave up six points for one first-row mistake. [Timing and scoring runs](../../audit-dec30/perfect/chain.md)
 
-**In play**  The ring tells you exactly which charm comes next. This makes recovery fair but also lets a player chase the highlight without holding the sequence. A reversal is the one time looking ahead really pays.
+**In play**  Press and lift to link a pair in a single stroke. The gems between them are safe. Aim the landing carefully or lose the row. The preview still carries the timer, dimmer from the second board until time runs short. The gold arrow tells you where the next row starts two links before each turn. The blue arrow keeps its original job.
 
-**Keep out**  A memorised five-button macro.
+**Keep out**  A memorised five-button macro. Every new row changes the layout. There is no bonus for the gesture itself. Two quick taps earn the same points in the same time.
 
-**Changes in order**
-
-1. Bring the next reversal into view a beat ahead.
-2. Test a weaker prompt after the opening cycle against players simply following the ring.
-
-[Stage](../../../src/puzzles/chainTap.tsx) · [Intent](../../../docs/gameplay/games/chain.md) · [Scoring](../../../docs/scoring-standard.md)
+[Stage](../../../src/puzzles/chainTap.tsx) · [Intent](../../gameplay/games/chain.md) · [Scoring](../../scoring-standard.md)

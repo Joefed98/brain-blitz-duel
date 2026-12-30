@@ -80,6 +80,9 @@ export const CHAIN_STD = { share: 120, early: 10, speed: 50, fullByS: 30 } as co
 export const CHAIN_DEPTH_REV_D3 = 4;
 export const CHAIN_V4_FULL_BY_S = 33;
 
+/** Chain revision 6. Per-level time to earn all 30 speed points, in seconds. */
+export const CHAIN_V6_FULL_BY_S = { easy: 19, normal: 32, hard: 39, expert: 47 } as const;
+
 /**
  * The agreed gameplay (22 Dec 2026, `chainDepthRev 5`, chain.ts): 150 for the whole chain, speed (the same full-speed
  * times) and accuracy, 5 a break. Trial values.
@@ -95,6 +98,7 @@ export function chainAccuracyPoints(breaks: number): number {
 export function chainFullByS(p: ChainPuzzleData | null | undefined): number {
   const own = (p?.chainLevel as { fullByS?: unknown } | undefined)?.fullByS;
   if (typeof own === "number" && own > 0) return own;
+  if ((p?.chainDepthRev ?? 0) >= 6) return CHAIN_V6_FULL_BY_S.normal;
   return (p?.chainDepthRev ?? 0) >= CHAIN_DEPTH_REV_D3 ? CHAIN_V4_FULL_BY_S : CHAIN_STD.fullByS;
 }
 

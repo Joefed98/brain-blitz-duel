@@ -1079,20 +1079,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: parMovesDealt() ? parMovesPatternHelp("gravity") : PATTERN_STD_HELP.gravity,
     },
     chain: {
-      goal: "Tap 40 charms in the order shown at the top.",
+      goal: "Link 40 charms in order.",
       how: [
-        { action: "Tap the five charms", detail: "at the top in order: shape and colour." },
-        { action: "Tap again", detail: "before the ring empties." },
-        { action: "When the arrow turns round,", detail: "follow the row backwards." },
-        { action: "The ringed charm", detail: `at the top is the one you need next. Each right tap adds a link${speedPreAgreedPinned() ? "; one wrong tap ends the chain" : ""}.`, helpOnly: true },
+        { action: "Follow the top row.", detail: "Tap the charm below that matches both shape and colour." },
+        { action: "Beat the ring.", detail: "Each match starts the next countdown." },
+        { action: "Watch the arrow.", detail: "When it points left, start on the right." },
         ...(speedPreAgreedPinned()
-          ? []
-          : [{ action: "A break", detail: "– a wrong charm, or a ring that empties – restarts this board from its first charm. Finished boards stay made and the clock keeps running." }]),
-        { action: "Keep momentum", detail: "– 3 s for links 1–13, 2.5 s for 14–26, 2 s for 27–40. The first tap is untimed.", helpOnly: true },
-        { action: "Every 5 links", detail: "the board reshuffles with five new charms.", helpOnly: true },
-        { action: "Reverse:", detail: "the arrow at the top pulses before the turn, then points back. Links 21 to 25 run last to first.", helpOnly: true },
-        { action: "Watch for look-alikes:", detail: "right shape, wrong colour.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 4 charms to a cycle, 24 links; Hard 6 charms, 48 links, two reversed boards; Expert 7 charms, 56 links in 70 seconds, three reversed boards.", helpOnly: true },
+          ? [{ action: "One wrong tap", detail: "ends the chain." }]
+          : [
+              { action: "Found two?", detail: "Press the first and lift on the next. Only the ends count." },
+              { action: "A wrong charm or an empty ring", detail: "restarts this board. Finished rows are safe." },
+              { action: "After a break,", detail: "find the first match again. The round clock keeps running.", helpOnly: true },
+              { action: "On a keyboard,", detail: "move with the arrows. Use Space or Enter to link a charm.", helpOnly: true },
+            ]),
+        { action: "Keep moving.", detail: "The ring starts at 3 seconds, then drops to 2.5 and finally 2.", helpOnly: true },
+        { action: "Every five links", detail: "bring a new row and a fresh set of charms.", helpOnly: true },
+        { action: "Look for Next.", detail: "It shows the new direction two links before a turn. Row five runs backwards.", helpOnly: true },
+        { action: "Levels:", detail: "Rows grow from four charms on Easy to seven on Expert.", helpOnly: true },
       ],
       // The scoring standard (chainDepthRev 3): no milestones; standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.chain(),
@@ -3486,7 +3489,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   tubes: { how: "Tap a flask, then tap where to pour." },
   bomb: { how: "Read the cards, then cut in the right order." },
   gravity: { goal: "Tilt the tray until every marble is in its own cup.", how: "Swipe to tilt. Every marble rolls." },
-  chain: { how: "Match shape and colour before the ring empties." },
+  chain: { how: "Match shape and colour. Follow the arrow." },
   clayshoot: { how: "Tap clays to shoot. Swipe down to reload." },
   landing: { goal: "Land each plane on its colour. Never let two touch.", how: "Drag each plane to the runway of its colour." },
   onematch: { goal: "Light the one bomb that sets off all the rest.", how: "Drag the match to a bomb and let go. Its blasts follow its arms." },

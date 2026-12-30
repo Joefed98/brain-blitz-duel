@@ -9,7 +9,9 @@
 
 import { randInt } from "./random";
 import type { ChainLevel } from "@/lib/levels/speedLevels";
-import { chainRequired } from "./chain";
+import { CHAIN_DEPTH_REV_RECOVER, CHAIN_PAIRS_REV, chainRequired } from "./chain";
+import { CHAIN_V6_FULL_BY_S } from "./standard/attention";
+import type { Level } from "@/lib/levels/levels";
 import { CHAIN_DEPTH_REV, CHAIN_DEPTH_TOPUP_REV } from "./depth/chain";
 import { dealtTopupRev } from "./depthTopup";
 import {
@@ -288,4 +290,43 @@ export function generateChainV2(seed = randInt(0, 0x7fffffff)): ChainPuzzleData 
     });
   });
   return { type: "chain", rulesVersion: CHAIN_RULES_VERSION, chainTimeRev: CHAIN_TIME_REV, seed, cycle: cycles[0] ?? [], cycles, boards };
+}
+
+/**
+ * Keep the old layout, order and valid charms. Replace only copies beyond
+ * the fourth with the least represented near miss. Every original foil is
+ * still present. There are at least five possible decoys even on Expert,
+ * enough for its thirteen slots. No extra draw from a room's RNG.
+ */
+export function withChainPairs(p: ChainPuzzleData, level?: Level): ChainPuzzleData {
+  if (p.chainDepthRev !== CHAIN_DEPTH_REV_RECOVER || !p.cycles) return p;
+  const boards = p.boards.map((board, b) => {
+    const cycle = p.cycles![b]!;
+    const counts = new Map<string, number>();
+    const key = (f: ChainRuleItem) => f.shape + f.colour;
+    const copies = (f: ChainRuleItem) => counts.get(key(f)) ?? 0;
+    for (const f of board) counts.set(key(f), copies(f) + 1);
+    if (![...counts.values()].some((n) => n > 4)) return board;
+    const foils = CHAIN_SHAPES.flatMap((shape) =>
+      CHAIN_COLOURS.map((colour) => ({ shape, colour })),
+    ).filter(
+      (f) =>
+        !cycle.some((c) => sameItem(c, f)) &&
+        cycle.some((c) => c.shape === f.shape || c.colour === f.colour),
+    );
+    return board.map((n) => {
+      if (copies(n) <= 4) return n;
+      const alt = foils.reduce((a, b) => (copies(b) < copies(a) ? b : a));
+      counts.set(key(n), copies(n) - 1);
+      counts.set(key(alt), copies(alt) + 1);
+      return { ...n, ...alt };
+    });
+  });
+  const fullByS = CHAIN_V6_FULL_BY_S[level ?? "normal"];
+  return {
+    ...p,
+    chainDepthRev: CHAIN_PAIRS_REV,
+    boards,
+    ...(p.chainLevel ? { chainLevel: { ...p.chainLevel, fullByS } } : {}),
+  };
 }

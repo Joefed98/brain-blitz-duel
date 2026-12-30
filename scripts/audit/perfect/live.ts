@@ -11,6 +11,14 @@ import type { PuzzleData, PuzzleType } from "../../../src/lib/duel/types";
 import type { Level } from "../../../src/lib/levels/levels";
 import { openPractice, play, sampleFrame } from "./opening";
 
+type LocalPractice = Window &
+  typeof globalThis & {
+    __harness: {
+      opened: boolean;
+      call: (file: string, name: string, ...args: unknown[]) => unknown;
+    };
+    localGrade: (answer: string, left: number) => Promise<unknown>;
+  };
 export type Round = {
   page: Page;
   full: PuzzleData;
@@ -19,13 +27,19 @@ export type Round = {
   wait: (ms: number) => Promise<void>;
   shot: (name: string) => Promise<void>;
 };
-export async function live(game: PuzzleType, drive: (round: Round) => Promise<void>) {
+export async function live(
+  game: PuzzleType,
+  drive: (round: Round) => Promise<void>,
+  review?: (round: Round) => Promise<void>,
+) {
   const args = process.argv.slice(2);
   const option = (k: string) => args.find((a) => a.startsWith("--" + k + "="))?.slice(k.length + 3);
   const out = option("out") ?? ".shots/perfect";
   mkdirSync(out, { recursive: true });
   const server = serveHarness(option("bundle") ?? ensureHarness());
-  const browser = await chromium.launch({ executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/usr/bin/chromium" });
+  const browser = await chromium.launch({
+    executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/usr/bin/chromium",
+  });
   const desktop = args.includes("--desktop");
   const w = desktop ? 1280 : args.includes("--small") ? 375 : 390,
     h = desktop ? 800 : w === 375 ? 667 : 844;
@@ -71,10 +85,12 @@ export async function live(game: PuzzleType, drive: (round: Round) => Promise<vo
       };
     });
     await page.evaluate(() => {
-      const h = (window as any).__harness,
+      const h = (window as LocalPractice).__harness,
         call = h.call;
       h.call = (file: string, name: string, ...a: unknown[]) => {
-        if (name === "practiceGradeFn") return ({ data }: any) => (window as any).localGrade(data.answer, data.msRemaining);
+        if (name === "practiceGradeFn")
+          return ({ data }: { data: { answer: string; msRemaining: number } }) =>
+            (window as LocalPractice).localGrade(data.answer, data.msRemaining);
         return call(file, name, ...a);
       };
     });
@@ -89,7 +105,7 @@ export async function live(game: PuzzleType, drive: (round: Round) => Promise<vo
           if (
             await page.evaluate(
               () =>
-                (window as any).__harness.opened &&
+                (window as LocalPractice).__harness.opened &&
                 !!document.querySelector("[data-game-stage]") &&
                 !document.querySelector("[data-start-hold]"),
             )
@@ -97,7 +113,8 @@ export async function live(game: PuzzleType, drive: (round: Round) => Promise<vo
             break;
           await page.clock.fastForward(100);
         }
-        if (!(await page.evaluate(() => (window as any).__harness.opened))) throw Error("Game did not start");
+        if (!(await page.evaluate(() => (window as LocalPractice).__harness.opened)))
+          throw Error("Game did not start");
       } else await play(page);
       await drive({ page, full, desktop, level, shot, wait });
       if (!args.includes("--partial")) {
@@ -118,7 +135,9 @@ export async function live(game: PuzzleType, drive: (round: Round) => Promise<vo
         await shot("box");
         console.log("Box", (await page.evaluate(sampleFrame)).text.slice(0, 230));
         const button = page
-          .getByRole("button", { name: /^(View |Show |See |See the |Your )?(Continue|Answers?|Solution|Reveal|Review)( .*)?$/i })
+          .getByRole("button", {
+            name: /^(View |Show |See |See the |Your )?(Continue|Answers?|Solution|Reveal|Review)( .*)?$/i,
+          })
           .first();
         if (await button.isVisible()) {
           await button.click({ timeout: 3000 });
@@ -126,6 +145,7 @@ export async function live(game: PuzzleType, drive: (round: Round) => Promise<vo
           await shot("reveal");
           const f = await page.evaluate(sampleFrame);
           console.log("Reveal", f.text.slice(0, 260), f.clipped);
+          await review?.({ page, full, desktop, level, shot, wait });
         }
       }
       if (errors.length) throw Error(errors.join("\n"));

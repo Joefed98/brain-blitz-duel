@@ -34,3 +34,26 @@ export function chainNecklace(nodes: readonly { x: number; y: number }[], w: num
   const at = (k: number) => ({ x: cx + rx * Math.sin((k / n) * 2 * Math.PI), y: cy - ry * Math.cos((k / n) * 2 * Math.PI) });
   return { cx, cy, at, places: nodes.map((_, i) => at(slot[i]!)), gem: Math.min(152, 102.8 + 0.0621 * h, w * 0.4) };
 }
+
+/**
+ * The hanging gems' art overlaps in the empty corners of the old square
+ * buttons. Never let paint order pick a neighbour. Include a little cloth
+ * on a single press. A drag needs a deliberate landing inside the second
+ * gem. The choice never depends on which charm is correct.
+ */
+export function chainHit(field: ChainFieldPlaces, x: number, y: number, lift = false) {
+  const hit = Math.max(44, Math.round(field.size));
+  let index = -1;
+  let best = Infinity;
+  for (const [i, at] of field.places.entries()) {
+    const dx = at.x - x;
+    const dy = at.y - y;
+    const d = dx * dx + dy * dy;
+    if (lift ? d > (hit * 0.47) ** 2 : Math.max(Math.abs(dx), Math.abs(dy)) > hit / 2 + 5) continue;
+    if (d < best) {
+      best = d;
+      index = i;
+    }
+  }
+  return index;
+}

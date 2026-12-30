@@ -34,3 +34,7 @@ chain and a red ring on the wrong charm.
 - The locket has the signed highlight on its upper left rim and heavier type. Battery saver stops the repeating arrow animation. The static locket remains open.
 - The necklace and beams still follow the played board. The loss box uses stored time, and the unseen Hard level follows Normal as described above.
 - Both new win rows show a played 40-link chain and the actual blue pendant. The capture needed a longer browser clock pause lead on the busy runner. No tool changes are committed.
+
+## Play review, 30 December
+
+The new revision keeps the December strip and field sizes, charm art, finish, box and placement rules. Linked charms now dim and carry a gold tick so a player can avoid a wasted second press. The current direction stays blue. A small gold “Next” with the new direction appears in the same strip two links before each change. It takes no space from the field. A slide outlines only the charm under the finger or mouse. The answer panel adds a review of each break, or the quickest completed row.

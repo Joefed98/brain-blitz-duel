@@ -3,12 +3,13 @@ import { serverNow } from "@/lib/duel/clock";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { speedArtCss, speedArtUrl, type SpeedArtName } from "@/lib/fx/speedArt";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { RevealCaption, RevealNumbers, RevealPanel, RevealPips } from "@/components/puzzles/SpeedRevealKit";
 import { ChainBox } from "@/components/puzzles/chain/ChainBox";
+import { ChainReview } from "@/components/puzzles/chain/ChainReview";
 import { ChainCharms, ChainHead, ChainLinks, chainTilt, LINK_DEFS } from "@/components/puzzles/chain/ChainCharms";
 import { charmBox, charmUrl } from "@/components/puzzles/chain/charmArt";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
@@ -23,6 +24,7 @@ import {
   chainCycleAt,
   chainCycleIndex,
   chainLongCycles,
+  chainPairs,
   chainRecovers,
   chainRequiredAt,
   chainReversedAt,
@@ -379,7 +381,7 @@ function IntroExample() {
         </div>
       </div>
       <p className="text-center font-mono text-[11px] text-muted-foreground">
-        Tap the green triangle charm before the ring empties – not the yellow one. Each right tap adds a link.
+        The green triangle comes next. Match both shape and colour.
       </p>
     </div>
   );
@@ -445,7 +447,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   const data: ChainPuzzleData | null = puzzle.type === "chain" ? puzzle : null;
   const [taps, setTaps] = useStageState<ChainTap[]>(stateKey, "chainTaps2", () => []);
   const [ended, setEnded] = useStageState<ChainBreak | null>(stateKey, "chainEnded", () => null);
-  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms in the order shown` : null);
+  useGoalText(data?.chainLevel ? `Link ${chainRules(data).length} charms in order` : null);
   const calibrated = data?.chainClockRev === 1;
   // A foreground clock correction must never rewind the drain or reorder a restored log (including spare taps).
   const latest = useRef(taps.at(-1)?.t ?? 0);
@@ -483,8 +485,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
 
   // chainDepthRev 5: a break restarts the board, so the replay runs to the clock on screen (a window can run out untapped).
   const recovers = chainRecovers(data);
+  const pairs = chainPairs(data);
   const replay = data ? replayChain(data, { taps, reason: ended ?? "timer" }, recovers && !locked ? Math.max(clock, latest.current) : undefined) : null;
-  const encoded = encodeChainAnswer({ taps, reason: ended ?? "timer" });
+  const encoded = useMemo(() => encodeChainAnswer({ taps, reason: ended ?? "timer" }), [taps, ended]);
 
   useEffect(() => onDraftAnswer?.(encoded), [encoded, onDraftAnswer]);
 
@@ -507,6 +510,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   // Clock, momentum drain and the warning tick.
   useEffect(() => {
     if (!replay || ended || locked) return;
+    // An untimed first press needs no animation loop. Wake only at the
+    // restart and the reminder, including when restoring a partly played row.
+    if (pairs && replay.lastT === null) {
+      const unlock = replay.recover?.lockedUntil ?? 0;
+      const now = elapsed();
+      const times = [unlock, unlock + 3000];
+      const timers = times.filter((at) => at > clock).map((at) =>
+        window.setTimeout(() => setClock(Math.max(at, elapsed())), Math.max(0, at - now)),
+      );
+      return () => timers.forEach((id) => window.clearTimeout(id));
+    }
     let frame = 0;
     const loop = () => {
       const t = elapsed();
@@ -529,7 +543,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [replay?.lastT, replay?.links, ended, locked, calibrated, elapsed, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [replay?.lastT, replay?.links, replay?.recover?.lockedUntil, ended, locked, calibrated, elapsed, finish, pairs, taps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stage 12 F2: the tally of links on a run that made some and didn't finish. Joe's rule (5 Dec 2026): a full chain
   // keeps its own shine, untouched; a break plays its own moment (the strip, the shake, the tone) first, the tally after.
@@ -625,11 +639,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     // Polish batch S: the shared right-move glow on the charm just linked (display only).
     if (!recovers) rightMoveFlash(charm);
     // Pitch climbs a semitone per link (a recorded chain.linkTone climbs the same way).
-    const climb = Math.pow(2, links / 12);
+    const climb = Math.pow(2, (pairs ? links % chainBlockOf(data) : links) / 12);
     if (!playCueSlot("chain.linkTone", 1, climb)) playTone(440 * climb, 110, "triangle", 0.22);
-    setPulse(nodeId);
-    setTimeout(() => setPulse((current) => (current === nodeId ? null : current)), 180);
     const made = links + 1;
+    const sameBoard = !pairs || chainBoardIndex(made, data) === boardIndex;
+    setPulse(sameBoard ? nodeId : null);
+    if (sameBoard) setTimeout(() => setPulse((current) => (current === nodeId ? null : current)), 180);
     const reverseNow = chainReverseStarts(data ?? undefined).includes(made);
     // Speed review fixes (15 Nov 2026, display only): FASTER shows when the next link's window actually shrinks
     // (links 13 and 26 on today's bands), and a milestone's line shows at its own link (10, 20, 30).
@@ -672,7 +687,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
    // The signed look (December 2026): the rounds whose chain recovers from a break, the ones dealt today.
    if (recovers) {
      const won = links >= rules.length, at = won ? links - 1 : snapping ? snapping.link : links, lastTap = taps.at(-1);
-     const banner = won || over ? null : reversed ? "Reverse: last to first" : reverseSoon ? `Reverse after link ${reverseNext}` : null;
+     const nextRow = (boardIndex + 1) * chainBlockOf(data);
+     const turn = !over && !won && nextRow < rules.length && nextRow - links <= 2 && chainReversedAt(data, nextRow) !== reversed;
+     const banner = won || over ? null : pairs && turn ? (reversed ? "Next row goes right" : "Next row goes left") : reversed ? "Reverse, last to first" : !pairs && reverseSoon ? `Reverse after link ${reverseNext}` : null;
      return (
        <div ref={rootRef} data-polish="chain" data-chain-signed="" data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col">
          <p className="sr-only" data-chain-count={links}>{won ? (snaps.length ? "Full chain" : "Unbroken") : `Links ${links}/${rules.length}`}</p>
@@ -687,11 +704,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
            shaking={snapping !== null}
            made={links}
            total={rules.length}
-           onTap={(event) => {
-             event.preventDefault();
-             const hit = pointerElementIndex(event.currentTarget);
-             if (hit !== null) tap(hit, event.currentTarget);
-           }}
+           pairs={pairs}
+           onTap={tap}
            head={(height, ended) => (
              <ChainHead
                cycle={chainCycleAt(data, at)}
@@ -700,7 +714,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
                left={over || snapping ? 0 : left}
                ringless={over || ended}
                warn={replay.lastT !== null && left * windowMs <= CHAIN_WARN_MS}
-               soon={reverseSoon}
+               pairs={pairs}
+               soon={pairs ? turn : reverseSoon}
+               quiet={pairs && boardIndex > 0 && path.length > 0 && rules.length > 24 && !snapping && left > 0.55}
+               hint={pairs && replay.lastT === null && clock - (replay.recover?.lockedUntil ?? 0) >= 3000}
                made={snapping ? snapping.backTo : links}
                falling={snapping ? snapping.link - snapping.backTo : 0}
                total={rules.length}
@@ -833,6 +850,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myMsRemaining, myExtra }: Puzzl
   if (puzzle.type !== "chain") return null;
   const answer = decodeChainAnswer(myAnswer ?? "", puzzle);
   const replay = replayChain(puzzle, answer);
+  if (chainPairs(puzzle) && replay.recover)
+    return <ChainReview key={myAnswer} p={puzzle} replay={replay} taps={answer.taps} />;
   const total = chainRules(puzzle).length;
   const elapsed =
     myMsRemaining === undefined ? null : Math.round((timeLimitMs - myMsRemaining) / 100) / 10;

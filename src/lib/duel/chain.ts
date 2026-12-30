@@ -1,8 +1,8 @@
 /**
- * Don't Break the Chain rules. A three-item shape-and-colour cycle repeats; each
- * correct tap must match it on the current board, inside the momentum window.
- * The first wrong tap or lapse breaks the chain. The phone and the server walk
- * the same timed tap list through replayChain.
+ * Don't Break the Chain. Follow the current row, including its direction.
+ * Revision 5 introduced board recovery. In revision 6 a deliberate drag
+ * submits two ordinary timed taps, one at either end. Both go through the
+ * same replay on the stage and the server, with no special scoring path.
  */
 
 import { finishParts, partialParts, scoreRev1 } from "./puzzleScoreRev";
@@ -189,8 +189,18 @@ export interface ChainAnswer {
  */
 export const CHAIN_DEPTH_REV_RECOVER = 5;
 /** After a break the snapped chain takes no taps for this long, so one failed tap is never two breaks. */
-export const CHAIN_SNAP_MS = 600;
-/** The most taps the server reads (a wrong tap costs 0.6 s, so a whole round of either kind stays far under it). */
+export const CHAIN_SNAP_MS = 340;
+export const CHAIN_PAIRS_REV = 6;
+
+export function chainPairs(puzzle: Pick<ChainPuzzleData, "chainDepthRev"> | null | undefined): boolean {
+  return (puzzle?.chainDepthRev ?? 0) >= CHAIN_PAIRS_REV;
+}
+
+export function chainSnapMs(puzzle: ChainPuzzleData): number {
+  return chainPairs(puzzle) ? CHAIN_SNAP_MS : 600;
+}
+
+/** Even a whole round of 340 ms restarts stays far under this. */
 export const CHAIN_RECOVER_TAPS_MAX = 1_000;
 
 export function chainRecovers(puzzle: Pick<ChainPuzzleData, "chainDepthRev"> | null | undefined): boolean {
@@ -267,7 +277,7 @@ export interface ChainRecovery {
  * chainDepthRev 5's walk up to round-clock `upTo` (the phone's live picture; the server walks to the round's end).
  *  - The next charm inside its window adds a link; the first tap of the round, and the first after a break, is untimed.
  *  - A window that runs out is one break, at the moment it ran out. A tap on any other charm is one break. Each break
- *    takes the links back to the start of the board on screen, and taps in the CHAIN_SNAP_MS after it do nothing.
+ *    takes the links back to the start of the board on screen, and taps in the restart interval after it do nothing.
  *  - A charm already linked on this board does nothing when tapped again.
  */
 function replayChainRecovering(puzzle: ChainPuzzleData, taps: readonly ChainTap[], upTo: number): ChainReplay {
@@ -282,7 +292,7 @@ function replayChainRecovering(puzzle: ChainPuzzleData, taps: readonly ChainTap[
     if (kind === "wrong") r.wrong++;
     else r.lapses++;
     r.run = 0;
-    r.lockedUntil = at + CHAIN_SNAP_MS;
+    r.lockedUntil = at + chainSnapMs(puzzle);
     replay.used[chainBoardIndex(replay.links, puzzle)] = [];
     replay.links = backTo;
     replay.lastT = null;

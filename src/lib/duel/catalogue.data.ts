@@ -33,7 +33,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   safe: { name: "Safe Cracker", category: "logic", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The combination", goal: "Open the right clues, work out the code, crack the safe." },
   bomb: { name: "Bomb Defusal", category: "attention", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The right moves", goal: "Defuse the bomb in six steps." },
   gravity: { name: "Topsy-Turvy", category: "pattern", timeLimitMs: 90000, revealMs: 8000, revealHeading: "Shortest routes", goal: "Tilt the tray until every marble is in its own cup." },
-  chain: { name: "Don’t Break the Chain", category: "speed", timeLimitMs: 45000, revealMs: 5000, revealHeading: "Your chain", goal: "Tap 40 charms in the order shown at the top." },
+  chain: { name: "Don’t Break the Chain", category: "speed", timeLimitMs: 45000, revealMs: 5000, revealHeading: "Your chain", goal: "Link 40 charms in order." },
   nonogram: { name: "Mosaic", category: "logic", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The picture", goal: "Fill the squares the numbers describe to reveal the picture." },
   pairmatch: { name: "Matchmaker", category: "attention", timeLimitMs: 90000, revealMs: 5000, revealHeading: "The board", goal: "Find all fifteen pairs." },
   flood: { name: "Colour Flood", category: "logic", timeLimitMs: 60000, revealMs: 5000, revealHeading: "The board", goal: "Flood the whole board from two corners." },

@@ -715,3 +715,4 @@ Each row applies only to the named live revision. Stored rounds keep their origi
 | Game and stamp | Finish and bonuses | What earns 200 |
 |---|---|---|
 | [True Colours](audit-dec30/perfect/truecolours.md) · `trueColoursRev=3` | Resolve all twenty with at least eighteen right for 150. Accuracy starts at 20 and loses 4 per miss. Each correct card earns up to 1.5 for speed. | All twenty right within the level's quick time. The first face lands at 250 ms. Its speed allowance starts at 1,500 ms. Other cards count from face up. |
+| [Don’t Break the Chain](audit-dec30/perfect/chain.md) · `chainDepthRev=6` | Finish 150. Each wrong charm or expired ring costs 5 of 20 accuracy points. The final 30 pay for time. An unfinished chain pays up to 130 for standing links. | Make every link without a break by 19 / 32 / 39 / 47 seconds from Easy to Expert. Taps and strokes use the same times and score. |

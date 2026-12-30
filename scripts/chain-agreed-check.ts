@@ -115,7 +115,7 @@ for (const level of ["easy", "normal", "hard", "expert"] as Lv[]) {
     const name = `${level} ${seed}`;
     const total = chainRules(p).length;
     const block = chainBlockOf(p);
-    ok(p.chainDepthRev === 5 && total === LINKS[level] && block === CHARMS[level] && p.boards.length === total / block && p.cycles!.every((c) => c.length === CHARMS[level]) && chainTimeLimitMs(p) === CLOCK_S[level] * 1000, `${name}: the level's links, charms, boards and clock`);
+    ok(p.chainDepthRev === 6 && total === LINKS[level] && block === CHARMS[level] && p.boards.length === total / block && p.cycles!.every((c) => c.length === CHARMS[level]) && chainTimeLimitMs(p) === CLOCK_S[level] * 1000, `${name}: the level's links, charms, boards and clock`);
     ok(p.boards.every((_, b) => Array.from({ length: block }, (_, i) => chainReversedAt(p, b * block + i)).every((r) => r === REVERSED[level].includes(b + 1))), `${name}: the reversed boards are ${REVERSED[level].join() || "none"}`);
     ok(p.boards.every((board, b) => p.cycles![b]!.every((c) => board.filter((n) => n.shape === c.shape && n.colour === c.colour).length === 1)), `${name}: each needed charm is on its board once`);
 
