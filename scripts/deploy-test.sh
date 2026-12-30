@@ -57,9 +57,10 @@ trap cleanup EXIT
 step "The checkout is clean, and on GitHub"
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 [ -z "$(git status --porcelain)" ] || fail "the working tree has changes; commit and push them first (git status)"
-git fetch --quiet origin || fail "git fetch origin failed"
-[ -n "$(git branch -r --contains HEAD)" ] || fail "this commit isn't on GitHub yet; push it first"
 SHA="$(git rev-parse HEAD)"
+# Asked of GitHub directly: a fetch in a cloud checkout (which holds only recent commits) can take many minutes.
+HEADS="$(git ls-remote --heads origin)" || fail "couldn't ask GitHub for its branches"
+grep -q "^$SHA" <<<"$HEADS" || fail "this commit isn't the newest one of any branch on GitHub; push it, or pull the newest first"
 echo "For the test address: ${SHA:0:10} ($BRANCH): $(git log -1 --format=%s)"
 
 step "Tools: bun $BUN_VERSION, node $NODE_MAJOR, npx, PostgreSQL"
