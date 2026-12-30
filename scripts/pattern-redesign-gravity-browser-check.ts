@@ -12,21 +12,25 @@
  *  3. Fallbacks to the 2D board: reduced motion, Battery saver, no WebGL and a lost WebGL context each leave (or put)
  *     the 2D board showing, with no page error.
  *
- *   bun scripts/pattern-redesign-gravity-browser-check.ts [--url=<origin>]
+ *   bun scripts/pattern-redesign-gravity-browser-check.ts
  */
 import type { Browser, Page } from "playwright";
 import { encodeGravityTilts } from "../src/lib/duel/gravity";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
-import { bankedIntroExample } from "../src/lib/duel/puzzleBank.server";
+import { pinPrePatternDec22 } from "../src/lib/duel/patternDec22";
 import { INTRO_EXAMPLE_SEED } from "../src/lib/duel/puzzleDemo";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { replayTopsyPuzzle } from "../src/lib/duel/topsy";
 import type { GravityDir, GravityPuzzleData } from "../src/lib/duel/types";
-import { startServer } from "./arcade-perf";
+import { splitPuzzle } from "../src/lib/duel/secrets";
 import { warmUp } from "./browser-load";
+import { playFromCatalogue } from "./practice-side-lib";
+import { startSafeAreaServer } from "./safe-area-server";
 
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
-const URL_ARG = process.argv.find((a) => a.startsWith("--url="))?.slice(6);
+// The 3D board is the stamps' before gravityRev 10 (22 Dec 2026), which draws the signed painted tray: that deal is
+// handed to the real practice screen on the harness (a dev server deals gravityRev 10).
+pinPrePatternDec22(true);
 let failures = 0;
 const fail = (m: string) => {
   failures++;
@@ -34,7 +38,7 @@ const fail = (m: string) => {
 };
 const pass = (m: string) => console.log(`PASS ${m}`);
 
-const example = (bankedIntroExample("gravity") ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("gravity", {}))) as unknown as GravityPuzzleData & { boards: unknown[] };
+const example = withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle("gravity", {})) as unknown as GravityPuzzleData & { boards: unknown[] };
 const routes = example.boardSolutions ?? [];
 if (routes.length !== example.boards.length) fail(`the intro example stores ${routes.length} routes for ${example.boards.length} boards`);
 const tilts = routes.join("").split("") as GravityDir[];
@@ -42,15 +46,6 @@ const want = encodeGravityTilts(tilts);
 const replay = replayTopsyPuzzle(example as never, tilts);
 if (replay.solved) pass(`the intro example's par routes (${tilts.length} tilts over ${routes.length} boards) clear every board on the server's replay`);
 else fail("the intro example's par routes don't clear it on the server's replay");
-
-function serverFnName(url: string): string {
-  const id = url.split("/_serverFn/")[1]?.split("?")[0] ?? "";
-  try {
-    return Buffer.from(decodeURIComponent(id), "base64").toString("utf8");
-  } catch {
-    return id;
-  }
-}
 
 interface Mode {
   three?: boolean;
@@ -79,35 +74,23 @@ async function play(browser: Browser, origin: string, mode: Mode): Promise<Outco
   const out: Outcome = { answer: null, seen3d: 0, seen2d: 0, requests: [], errors: [], diag: "" };
   page.on("pageerror", (e) => out.errors.push(String(e.message).split("\n")[0]!));
   page.on("request", (r) => {
-    if (/node_modules\/\.vite\/deps\/three|\/three\.module|topsy3d\b|topsy3d\.ts/.test(r.url())) out.requests.push(r.url());
+    if (/node_modules\/\.vite[\w-]*\/deps\/three|\/three\.module|topsy3d\b|topsy3d\.ts/.test(r.url())) out.requests.push(r.url());
   });
   await page.addInitScript(`window.__duelzEffects = "full";`);
   if (mode.three) await page.addInitScript(`window.__DUELZ_3D__ = ["gravity"];`);
   if (mode.battery) await page.addInitScript(`try { localStorage.setItem("duelz-battery-saver:v1", "1"); } catch {}`);
   if (mode.noWebgl)
     await page.addInitScript(`(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, o) { return /webgl/.test(k) ? null : get.call(this, k, o); }; })();`);
-  await page.route("**/_serverFn/**", async (route) => {
-    const body = route.request().postData() ?? "";
-    const name = serverFnName(route.request().url());
-    if (/practiceGenerate/.test(name))
-      return route.continue({ postData: body.replace(/("k":\["type","example"\],"v":\[\{"t":1,"s":"\w+"\},)\{"t":2,"s":3\}/, '$1{"t":2,"s":2}') });
-    if (/practiceGrade/.test(name) && body.includes('"answer"') && out.answer === null) {
-      try {
-        const parsed = JSON.parse(body) as { t: { p: { v: { p: { k: string[]; v: { s?: string }[] } }[] } } };
-        const inner = parsed.t.p.v[0]!.p;
-        const at = inner.k.indexOf("answer");
-        // The tilt list; the standard's draft timeline after the record separator is split off by the grader.
-        if (at >= 0 && typeof inner.v[at]?.s === "string") out.answer = inner.v[at]!.s!.split("\u001e")[0]!;
-      } catch {
-        out.errors.push("could not read the grade request");
-      }
+  await page.addInitScript((puzzle) => {
+    (window as unknown as Record<string, unknown>)["__harness"] = { puzzles: { gravity: puzzle }, verdict: { isCorrect: true, score: 180 }, latencyMs: 50, submissions: [], verdictAt: null, room: null };
+    try {
+      localStorage.setItem("duelz_onboarding_seen", "1");
+    } catch {
+      /* the harness works without it */
     }
-    return route.continue();
-  });
-  await page.goto(`${origin}/practice?game=gravity`, { timeout: 300_000 });
-  const ready = page.getByRole("button", { name: /ready/i }).first();
-  await ready.waitFor({ timeout: 300_000 });
-  await ready.click();
+  }, splitPuzzle(example as never).pub as never);
+  await page.goto(`${origin}/safe-area.html?mode=practice`, { timeout: 300_000 });
+  await playFromCatalogue(page, "gravity", 300_000);
   const box = page.locator("[data-topsy-box]").first();
   await box.waitFor({ timeout: 120_000 });
   const sample = async () => {
@@ -156,7 +139,12 @@ async function play(browser: Browser, origin: string, mode: Mode): Promise<Outco
       await sample();
     }
     const until = Date.now() + 30_000;
-    while (out.answer === null && Date.now() < until) await page.waitForTimeout(250);
+    while (out.answer === null && Date.now() < until) {
+      await page.waitForTimeout(250);
+      const sent = await page.evaluate(() => (window as unknown as { __harness: { submissions: { answer: string }[] } }).__harness.submissions[0]?.answer ?? null);
+      // The tilt list; the standard's draft timeline after the record separator is split off by the grader.
+      if (sent !== null) out.answer = sent.split("\u001e")[0]!;
+    }
   }
   out.diag = await page
     .evaluate(async () => {
@@ -170,10 +158,12 @@ async function play(browser: Browser, origin: string, mode: Mode): Promise<Outco
 }
 
 const { chromium } = await import("playwright");
-const { origin, proc } = await startServer(URL_ARG, 5194);
+const { origin, close } = await startSafeAreaServer({ cacheDir: "node_modules/.vite-topsy-3d", buildId: "topsy-3d" });
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
-  await warmUp(browser, `${origin}/practice?game=gravity`, (p: Page) => p.getByRole("button", { name: /ready/i }).first().waitFor({ timeout: 300_000 }));
+  await warmUp(browser, `${origin}/safe-area.html?mode=practice`, (p: Page) => p.waitForSelector("#root *", { timeout: 300_000 }), { init: () => {
+    (window as unknown as Record<string, unknown>)["__harness"] = { puzzles: {}, verdict: { isCorrect: true, score: 180 }, latencyMs: 50, submissions: [], verdictAt: null, room: null };
+  } });
   // Warm three.js and the view's chunk on the dev server once (unjudged), as warmUp does for the page.
   await play(browser, origin, { three: true, wait3dMs: 300_000 });
   const swipe3d = await play(browser, origin, { three: true, input: "swipe", wait3dMs: 60_000 });
@@ -208,7 +198,7 @@ try {
   else fail(`page errors: ${errs.slice(0, 3).join("; ")}`);
 } finally {
   await browser.close();
-  if (proc?.pid) try { process.kill(-proc.pid); } catch { /* gone */ }
+  await close();
 }
 console.log(failures ? `\npattern-redesign-gravity-browser-check: ${failures} FAIL` : "\npattern-redesign-gravity-browser-check: all PASS");
 process.exit(failures ? 1 : 0);

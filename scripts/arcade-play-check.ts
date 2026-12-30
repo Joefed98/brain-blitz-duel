@@ -620,7 +620,7 @@ function playScreen() {
     slotFill: slot?.hasAttribute("data-arena-fill") ?? false,
     fill: arena?.hasAttribute("data-fill-slot") ?? false, // Changed with Joe's approval, 19 Dec 2026 (a [data-fill-slot] arena is judged against its slot)
     // Changed for the full-bleed arenas (21 Dec 2026): the world the slot declares (--arena-w, --arena-h), the one arena-world-check judges.
-    declared: (() => { const cs = slot ? getComputedStyle(slot) : null; const w = Number(cs?.getPropertyValue("--arena-w").trim()), h = Number(cs?.getPropertyValue("--arena-h").trim()); return w > 0 && h > 0 ? { w, h } : null; })(),
+    declared: (() => { const cs = slot ? getComputedStyle(slot) : null; const v = (axis: "w" | "h") => Number((cs?.getPropertyValue(`--arena-view-${axis}`).trim() || cs?.getPropertyValue(`--arena-${axis}`).trim()) ?? ""); const w = v("w"), h = v("h"); return w > 0 && h > 0 ? { w, h } : null; })(),
     slot: box(slot), arena: box(arena), canvas: box(canvas), slots: stage?.querySelectorAll("[data-arena-slot]").length ?? 0,
     // Arena scenes (15 Oct 2026): the game's own scenery canvas behind the world, if any.
     scene: (() => {
@@ -783,7 +783,8 @@ export async function arenaFits(page: import("playwright").Page, game: string, p
     if (m.lowest > 0 && Math.abs(h - m.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: lowest control ends ${(h - m.lowest).toFixed(1)} px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
     for (const c of m.controls) {
       if (Math.min(c.w, c.h) < 44) problems.push(`${at}: control ${c.w.toFixed(0)}x${c.h.toFixed(0)} under 44 px`);
-      if (c.y < slot.y + slot.h - 0.5 || c.y + c.h > h + 0.5) problems.push(`${at}: control not between the arena and the bottom edge`);
+      // Fission's two holds stand over the arena's last 44 px on purpose (fission-repeat-check), and no higher.
+      if (c.y < slot.y + slot.h - (game === "burst" ? 44 : 0) - 0.5 || c.y + c.h > h + 0.5) problems.push(`${at}: control not between the arena and the bottom edge`);
     }
     // The arena has no header above its world, so only the phone sizes share one arena top.
     if (!centred && !inArena) tops.push(arena.y);

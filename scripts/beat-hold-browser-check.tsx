@@ -136,6 +136,14 @@ function harnessEdge(): Plugin {
       if (id.startsWith("\0stub:")) return stubSource(id.slice("\0stub:".length));
       return null;
     },
+    // Every live game has its own finish since 24 Dec 2026 (roundEnd on its definition), which replaces the shared beat this
+    // check proves: here the two games play without theirs, as a game that has none does.
+    transform(code, id) {
+      if (!id.split("?")[0]!.endsWith("/src/components/roundEnd/useRoundEndSequence.tsx")) return null;
+      const own = "useGameDef(type)?.roundEnd ?? null";
+      if (!code.includes(own)) throw new Error("beat-hold-edge: the game's own finish is no longer read there");
+      return code.replace(own, "(useGameDef(type), null)");
+    },
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith("/beat-hold.html")) return next();
