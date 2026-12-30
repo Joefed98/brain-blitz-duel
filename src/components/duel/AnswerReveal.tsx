@@ -69,6 +69,7 @@ import { fx, visualFx } from "@/lib/fx";
 import { correctOr } from "@/lib/fx/moments/group4Play";
 import { APP_NAME } from "@/lib/brand";
 import { Button, Icon, LoadingLine } from "@/design/components";
+import { HeadToHead } from "@/components/results/HeadToHead";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { MetaChips } from "@/components/app/MetaChips";
@@ -94,6 +95,8 @@ interface AnswerRevealProps {
   round: number;
   /** The reveal phase's length (a room's roomRevealMs); the game's own puzzleRevealMs when not given (the Daily, challenges). */
   revealMs?: number;
+  /** When a paced room turns to its own view, on the server's clock (momentTimings.ts); a room of two then has the head to head. */
+  roomViewAt?: number | undefined;
   /** A room's final round (stage 4 PR 4.4): the footer says what comes next, since no one else is shown. */
   finalRound?: boolean;
   /** The room's own round count; practice/older rooms default to six. */
@@ -1080,6 +1083,7 @@ function LiveAnswerReveal({
   startedAt,
   now,
   revealMs,
+  roomViewAt,
   solutionLock = null,
   onSameDeal,
   onPlayAgain,
@@ -1099,7 +1103,7 @@ function LiveAnswerReveal({
   // Race lanes on a puzzle round (stage 4 PR 4.8): rooms of 3 or more get "Who's ahead" in the header row, beside the
   // speaker (so nothing above or below the board grows: answer-board-size-check). It shows the lanes over the board,
   // which stays laid out underneath at its full size; a second tap goes back. Never in practice or the final round.
-  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM && !arcadeRevealOf(puzzle);
+  const lanesOn = !practice && !finalRound && !!players && players.length >= RACE_LANES_FROM - (roomViewAt !== undefined ? 1 : 0) && !arcadeRevealOf(puzzle);
   const [roomView, setRoomViewState] = useState(false);
   // Joe's room reveal flow (5 Dec 2026): the reveal opens on the player's own board and score, then
   // ROOM_SLIDE_AFTER_LAND_MS after the score lands (the opening beat's landing, or the reveal's start without one) the
@@ -1109,7 +1113,7 @@ function LiveAnswerReveal({
   const autoRoomView = useAutoRoomView(lanesOn, autoLand, () => {
     setRoomViewState(true);
     setRoomArrived(true);
-  });
+  }, roomViewAt);
   const setRoomView = (next: (v: boolean) => boolean) => {
     autoRoomView.stop();
     setRoomViewState(next);
@@ -1413,6 +1417,7 @@ function LiveAnswerReveal({
           costRows={storedCostRows(puzzle.type, myExtra, puzzle.type === "clayshoot" ? puzzle.clayRev : undefined)}
           personalBest={practice ? false : undefined}
           round={round}
+          roomViewAt={roomViewAt}
           myReveal={(myExtra?.["reveal"] as ArcadeRevealData | undefined) ?? null}
           players={
             players ?? [
@@ -1482,7 +1487,11 @@ function LiveAnswerReveal({
         {/* Race lanes over the board while "Who's ahead" is on (stage 4 PR 4.8); the board below keeps its layout. */}
         {lanesOn && roomView ? (
           <div data-race-lanes-view="" className="race-lanes-over">
-            <RaceLanes players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+            {players!.length < RACE_LANES_FROM ? (
+              <HeadToHead players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+            ) : (
+              <RaceLanes players={players!.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))} type={puzzle.type} />
+            )}
           </div>
         ) : null}
         {/* The board fills the template's stage box; the tray behind its card hugs what the card draws (useRevealFit,

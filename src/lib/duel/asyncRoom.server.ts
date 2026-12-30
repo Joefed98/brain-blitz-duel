@@ -21,7 +21,7 @@
  */
 import { puzzleLevel } from "@/lib/levels/levels";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
+import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, asyncStartsAt, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
 import { recordAsyncEvent, recordRoundRecordsFor, roundRecords } from "./betaRecord.server";
 import { asyncMode, playedMs, recordEvents } from "@/lib/data/events.server";
 import { dropLogRev } from "./brokenLog";
@@ -688,7 +688,8 @@ export async function attemptView(
 /**
  * Starts the caller's round (or returns the start already stored, so a reload continues on the
  * same clock). Rounds go in order; no round starts once the room has closed. Returns the round's
- * public half only: the puzzle reaches the phone here and nowhere earlier.
+ * public half only: the puzzle reaches the phone here and nowhere earlier. `goAtMs`: the end of the
+ * phone's 3-2-1 on this clock, when the round starts: never before now or more than ASYNC_GO_EARLY_MS after it.
  */
 export async function startAsyncRound(
   client: Db,
@@ -696,6 +697,7 @@ export async function startAsyncRound(
   attempt: AsyncAttemptRow,
   round: number,
   nowMs: number,
+  goAtMs = 0,
 ): Promise<{ ok: true; puzzle: PuzzleData; startedAt: number } | { ok: false; message: string }> {
   const held = room.puzzles_public[round - 1];
   if (!held || !Number.isInteger(round)) return { ok: false, message: "That round doesn’t exist." };
@@ -716,13 +718,14 @@ export async function startAsyncRound(
   // The puzzle sent is the stored room's own, whatever copy of it the caller holds.
   const pub = (await wholeRoom(client, room.id))?.puzzles_public[round - 1];
   if (!pub) throw dbError({ message: `half-made room ${room.id} (${room.room_key}): round ${round} not started` }, "asyncRoom");
+  const startsAt = asyncStartsAt(nowMs, goAtMs);
   const row: AsyncResultRow = {
     id: crypto.randomUUID(),
     room_id: room.id,
     attempt_id: attempt.id,
     user_id: attempt.user_id,
     round_number: round,
-    started_at: iso(nowMs),
+    started_at: iso(startsAt),
     answered: false,
     answered_at: null,
     missed: false,
@@ -763,7 +766,7 @@ export async function startAsyncRound(
     // A Daily archive replay (Plus) keeps the daily mode and is marked, so it is counted apart from real Daily games.
     props: isArchiveKind(room.kind) ? { round, archive: true, level: puzzleLevel(pub) } : { round, level: puzzleLevel(pub) },
   });
-  return { ok: true, puzzle: pub, startedAt: nowMs };
+  return { ok: true, puzzle: pub, startedAt: startsAt };
 }
 
 /**
@@ -780,6 +783,8 @@ export async function gradeAsyncAnswer(
   extra?: SubmitExtra,
 ) {
   const { gradeRoomAnswer } = await import("./roomGrade.server");
+  // A round is stored a moment before it starts: nothing arrives before then.
+  nowMs = Math.max(nowMs, startedAt);
   const receipt = asyncReceipt(puzzle, startedAt, nowMs);
   return {
     receipt,

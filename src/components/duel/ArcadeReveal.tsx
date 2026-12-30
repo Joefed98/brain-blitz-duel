@@ -32,6 +32,7 @@ const ARC_FIT_MIN = 88;
 import type { PlayerLook } from "@/lib/duel/playerLook";
 
 import { ArcadeScoreChart } from "./ArcadeScoreChart";
+import { HeadToHead } from "@/components/results/HeadToHead";
 import { RaceLanes } from "@/components/results/RaceLanes";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
@@ -69,6 +70,8 @@ interface ArcadeRevealProps {
    * Battery saver, the room's time). Off: the screen exactly as before.
    */
   sequence?: boolean;
+  /** When a paced room turns to its own view, on the server's clock (AnswerReveal). */
+  roomViewAt?: number | undefined;
   /** The game's own visual summary of the run (PuzzleDefinition.arcadeSummary), under the breakdown. */
   summaryVisual?: ReactNode;
   /** The reveal screen's header row (AnswerReveal's `data-reveal-head`), drawn in the template's header slot (G1). */
@@ -351,7 +354,7 @@ function useShortPhone(): boolean {
   return short;
 }
 
-export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false }: ArcadeRevealProps) {
+export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal, players, nearMissLine, personalBest, round, costRows = [], practice = false, best = null, summaryVisual, header = null, aboveScore = null, sequence = false, roomViewAt }: ArcadeRevealProps) {
   // The band-lined standard games read as the standard's part lines (arcadeBandStd.ts); display only.
   const myReveal = useMemo(() => {
     if (!storedReveal) return null;
@@ -406,6 +409,8 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   // word), then ROOM_SLIDE_AFTER_LAND_MS after the landing slides by itself to "Room" (the race lanes) for the rest of
   // the reveal; a tap on the switch stops the slide, and either view is still a tap away. Practice has no Room side.
   const [view, setViewState] = useState("run");
+  // A room of two with the pace between rounds meets head to head; one started before it keeps the snake.
+  const faceOff = roomViewAt !== undefined && players.length === 2;
   const autoRoom = !practice && players.length >= 2;
   // The lanes run in the first time "Room" shows, where they can be seen (not while hidden).
   const [roomSeen, setRoomSeen] = useState(false);
@@ -414,7 +419,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
     setRoomSeen(true);
     setViewState("room");
     setRoomArrived(true);
-  });
+  }, roomViewAt);
   useRoomArrival(roomArrived, () => frameRef.current?.querySelector("[data-reveal-view=\"room\"]"));
   const setView = (id: string) => {
     auto.stop();
@@ -434,7 +439,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const bandArc = wide ? WIDE_ARC : fullArc;
   // Race lanes (stage 4 PR 4.8, Joe 4 Dec 2026): the dial keeps its full size at every room size; the lanes take the
   // space left and scroll inside their own box instead, so the arc never gives way for them.
-  const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM;
+  const fitArc = !practice && view === "room" && !open && players.length < RACE_LANES_FROM && !faceOff;
   const [arcSize, setArcSize] = useState(bandArc);
   const frameRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -457,7 +462,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const chart = (
     <>
       {!practice ? (
-        <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM ? " min-h-0" : ""}`}>
+        <div data-chart-panel className={`flex w-full flex-1 flex-col px-2.5 py-2.5${players.length >= RACE_LANES_FROM || faceOff ? " min-h-0" : ""}`}>
           {/* Rooms of 3 or more (stage 4 PR 4.8): race lanes; two-player rooms keep the snake exactly. */}
           {/* Joe's room flow (5 Dec 2026): the lanes run in when "Room" first shows, not while hidden behind "Your run". */}
           {players.length >= RACE_LANES_FROM ? (
@@ -466,6 +471,13 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
               type={puzzle.type}
               best={roomBest}
               fill
+              key={roomSeen ? "seen" : "waiting"}
+              animate={roomSeen}
+            />
+          ) : faceOff ? (
+            <HeadToHead
+              players={players.map((p) => ({ slot: p.slot, name: p.name, isMe: p.isMe, look: p.look, score: p.isMe ? myScore : p.score }))}
+              type={puzzle.type}
               key={roomSeen ? "seen" : "waiting"}
               animate={roomSeen}
             />

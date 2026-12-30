@@ -75,7 +75,7 @@ import {
 } from "./playerLook.server";
 import { acceptsAnswers } from "./answerWindow";
 import { seatFor } from "./roomSeats";
-import { leadChange, momentsOf, prepareMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampMoments, titleMs } from "./momentTimings";
+import { leadChange, momentsOf, prepareMs, PACE_GO_EARLY_MS, pacedRoom, paceShiftMs, prepareStartsAtMs, revealPhaseMs, samePeopleAgain, stampRoom, titleMs } from "./momentTimings";
 import { WINNER_REVEAL_MS } from "./startPresentation";
 import { winnerRevealMsFor } from "./winnerScene";
 import {
@@ -89,7 +89,6 @@ import {
   roomFullMessage,
   STANDINGS_MS,
   TOTAL_ROUNDS,
-  MAX_ROUNDS,
   type DuelPhase,
   type DuelPlayerRow,
   type DuelRow,
@@ -196,11 +195,6 @@ async function roomNameRefusal(
   const checked = checkGuestName(cleanDisplayName(name));
   if (checked.ok) return null;
   return refusalWithSuggestions("guest", checked.reason);
-}
-
-function clamp(value: number, min: number, max: number): number {
-  if (!Number.isFinite(value)) return min;
-  return Math.max(min, Math.min(max, Math.round(value)));
 }
 
 function nowIso(): string {
@@ -754,7 +748,7 @@ async function startRoomFor(client: Db, roomId: string, userId: string) {
   // still the ones the deal read) takes it with everything else. Not written (the claim was lost, or the settings
   // changed): the start answers "lost" by itself.
   const again = samePeopleAgain(room.tournament_history, players);
-  const settings = asJson(stampMoments(claim.selected_categories, again ? "again" : "room"));
+  const settings = asJson(stampRoom(claim.selected_categories, again ? "again" : "room"));
   const { error: stampError } = await writeStartStamp(client, room.id, claim, settings);
   if (stampError) {
     await releaseRoomDeal(client, room.id, claim.claimed_at);
@@ -1137,6 +1131,8 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
     const phaseStart = stamp ? Date.parse(stamp) : Date.now();
     let elapsed = Date.now() - phaseStart;
     const puzzle = room.puzzles_public[round - 1];
+    // A room with the pace between rounds (momentTimings.ts) counts to the lengths below, each this much longer or shorter.
+    elapsed -= paceShiftMs(room, room.phase, puzzle);
     const players = await getPlayersSeen(client, room.id);
     const waitingOn = activePlayers(players, room.format_state);
 
@@ -1242,8 +1238,11 @@ export const advancePhaseFn = createServerFn({ method: "POST" })
         await startIntroCountdown(client, room, round);
         return { ok: true };
       }
-      if (elapsed >= INTRO_MS) {
-        const at = await setPhase(client, room.id, round, "intro", "puzzle");
+      // With the pace the round is moved on during the 3-2-1, and starts as it ends: every phone has it by
+      // GO, where it used to ask only then and hold "1" until the answer was back.
+      const early = pacedRoom(room) && elapsed < INTRO_MS;
+      if (elapsed >= INTRO_MS - (early ? PACE_GO_EARLY_MS : 0)) {
+        const at = await setPhase(client, room.id, round, "intro", "puzzle", early ? new Date(phaseStart + INTRO_MS).toISOString() : undefined);
         if (at)
           await recordRoomEvent(client, {
             duel_id: room.id,
@@ -1399,7 +1398,8 @@ export const submitAnswerFn = createServerFn({ method: "POST" })
     // A match dealt with the fair-play rule (fairRule.ts): what was played in time, timed from the round's own start.
     const { fairAnswer, runStillOwesMs } = await import("./fairPlay.server");
     const fair = await fairAnswer(client, room, player.player_slot, data.roundNumber, puzzle, data, arrivedAt);
-    const receivedAt = Date.now();
+    // A paced round is stored during its 3-2-1 (momentTimings.ts PACE_GO_EARLY_MS): nothing arrives before it starts.
+    const receivedAt = Math.max(Date.now(), room.phase === "puzzle" ? Date.parse(room.phase_started_at ?? "") || 0 : 0);
     // What the live check was really asked counts, whatever list is sent (askedMoves.server.ts). A fair-play round holds its
     // own record for the games it keeps attempts of (attempts.server.ts), and that one alone decides there.
     const { askedKey, gradedAnswerFor } = await import("./askedMoves.server");
@@ -1509,7 +1509,7 @@ export const readyUpFn = createServerFn({ method: "POST" })
     const player = await requireParticipant(client, data.roomId, context.userId);
     if (playerHasLeft(player)) return { ok: true as const };
     const room = await getRoom(client, data.roomId);
-    const round = clamp(data.roundNumber, 1, MAX_ROUNDS);
+    const round = data.roundNumber;
     if (room.status !== "in_progress" || room.current_round !== round || room.phase !== "intro") {
       return { ok: true as const };
     }
@@ -1664,7 +1664,7 @@ export const continueFn = createServerFn({ method: "POST" })
     // A player who left has nothing to continue (26 Dec 2026): Continue brings back only one who went quiet.
     if (playerHasLeft(player)) return { ok: true as const };
     const room = await getRoom(client, data.roomId);
-    const round = clamp(data.roundNumber, 1, MAX_ROUNDS);
+    const round = data.roundNumber;
     if (
       room.status !== "in_progress" ||
       room.current_round !== round ||
