@@ -281,7 +281,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p)) as AnyGame }),
   sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p)) as AnyGame }),
   swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p)) as AnyGame }),
-  flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p)) as AnyGame }),
+  flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),
   slipstream: (p) => ({ game: slipstreamGameFor(levelOfPuzzle(p), rev(p, "slipstreamRev")) as AnyGame }),
   stampede: (p) => ({ game: stampedeGameFor(levelOfPuzzle(p), rev(p, "stampedeRev")) as AnyGame }),

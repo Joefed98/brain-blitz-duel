@@ -427,7 +427,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   }),
   flail: simple("#FFC890", FLAIL_W, FLAIL_H, { draw: (ctx, state: FlailState, size) => flailArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = flailDealOf(p);
-    return replayFlailRun(d?.seed ?? seedOf(p), a, d?.level ?? null);
+    return replayFlailRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.flailRev);
   }),
   curling: simple("#E8C35A", CURLING_W, CURLING_H, { draw: (ctx, s: CurlingState) => drawCurling(ctx, s, null) }, (p, a) => replayCurlingRun(seedOf(p), a, p.type === "curling" ? p.curlRev : undefined, p.type === "curling" ? p.level : undefined), undefined, undefined, (p) => curlingWorldHFor(p.type === "curling" ? p.curlRev : undefined)),
   pool: simple("#3FA672", POOL_W, POOL_H, { draw: (ctx, s: PoolState) => drawPool(ctx, s, null) }, (p, a) => replayPoolRun(seedOf(p), a, p.type === "pool" ? p.poolRev : undefined, (p as { level?: unknown }).level)),
