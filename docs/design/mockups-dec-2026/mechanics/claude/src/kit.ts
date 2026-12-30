@@ -162,8 +162,10 @@ W.__runScene = (draw: (s: any) => void, ctx: C, state: any, size: { width: numbe
   const e: any = { t: W.__t ?? 0, g: ctx, size, s, base: (st?: any) => draw(st ?? s), o, mem: mem.get(id), box: { x: b.left, y: b.top, w: b.width, h: b.height } };
   Object.defineProperty(e, "w", { get() { toWorld(); return world; } });
   Object.defineProperty(e, "o", { get() { o.setTransform(dpr, 0, 0, dpr, 0, 0); return o; } });
-  if (idea.score) { const el = document.querySelector(".game-frame-score-value"); if (el) { const v = idea.score(e.t).toLocaleString("en-GB"); if (el.textContent !== v) el.textContent = v; } }
+  if (idea.score) { W.__score = idea.score(e.t).toLocaleString("en-GB"); const el = document.querySelector(".game-frame-score-value"); const put = () => { if (el && el.textContent !== W.__score) el.textContent = W.__score; }; put(); if (el && !W.__scoreEye) (W.__scoreEye = new MutationObserver(put)).observe(el, { childList: true, characterData: true, subtree: true }); }
   try { idea.draw(e); } catch (err) { console.log("[mech] " + String((err as any)?.stack ?? err).slice(0, 280)); }
+  // Nothing of the game is ever drawn over the header.
+  o.setTransform(dpr, 0, 0, dpr, 0, 0); o.clearRect(0, 0, innerWidth, b.top);
 };
 
 /** An explosion `age` seconds old: flash, fire, smoke and grit. */
@@ -183,4 +185,9 @@ export function bolt(c: C, a: P, b: P, t: number, o: { colour?: string; core?: s
   const pts = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, j = i && i < n ? (rnd(f + i * 7) - 0.5) * 2 * amp : 0; return [a[0] + dx * u + nx * j, a[1] + dy * u + ny * j] as P; });
   line(c, pts, o.colour ?? "#46E6FF", (o.w ?? 3) * 2.4, { glow: 12, a: 0.55 * (o.a ?? 1) });
   line(c, pts, o.core ?? "#F4FEFF", o.w ?? 3, { a: o.a ?? 1 });
+}
+/** Lifts a round piece of the game's own picture on to the clear layer, over what the scene drew there. */
+export function lift(e: Env, x: number, y: number, r: number) {
+  const g = e.w, k = e.g.canvas.width / e.box.w * (e.box.w / e.size.width), c = e.g.canvas;
+  within(g, () => { g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.drawImage(c, (x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k, x - r, y - r, 2 * r, 2 * r); });
 }
