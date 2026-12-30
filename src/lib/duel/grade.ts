@@ -2694,7 +2694,7 @@ function gradeUnderRev(
     // Flail (Retro, Dec 2026, flailRev 1): the drag log replayed on the stored seed and level.
     case "flail": {
       const replayStart = performance.now();
-      const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayFlailRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.flailRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.cleared;

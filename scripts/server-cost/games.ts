@@ -37,7 +37,7 @@ const OTHERS: Record<string, (p: any) => ArcadeGame<any, any>> = {
   pastlives: (p) => pastGameFor(p.level ?? null),
   sender: (p) => senderGameFor(p.level ?? null),
   swallow: (p) => swallowGameFor(p.level ?? null),
-  flail: (p) => flailGameFor(p.level ?? null),
+  flail: (p) => flailGameFor(p.level ?? null, p.flailRev),
   landing: (p) => landingGameFor(puzzleLevel(p), p.arrivals, p.landingRev),
 };
 

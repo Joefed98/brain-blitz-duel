@@ -1,5 +1,5 @@
 /**
- * Hit Me's deal for a round (hitRev 1; docs/arcade-standard/hitme.md): a seed from the level's proved list (hitmeDeal.server.ts), so 200
+ * Hit Me's deal for a round (hitRev 2 since 30 Dec 2026; docs/arcade-standard/hitme.md): a seed from the level's proved list (hitmeDeal.server.ts), so 200
  * is reachable on every dealt round. Server-only (the lists are).
  */
 import type { Level } from "@/lib/levels/levels";

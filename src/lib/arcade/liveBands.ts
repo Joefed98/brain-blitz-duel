@@ -72,7 +72,7 @@ import { STORM_REV_THREE, STORM_STD_SPEC_V3 } from "./storm";
 import { BANK_REV_DEALT, CHARGEBANK_STD_SPEC_V2 } from "./chargebank2";
 import { CIRCUIT_REV_DEALT, CIRCUIT_STD_SPEC_V2 } from "./circuit";
 import { DIVIDE_REV_DEEP, DIVIDE_STD_SPEC_V2 } from "./divide";
-import { HIT_REV_DEALT, HITME_STD_SPEC } from "./hitme";
+import { HIT_REV_DEALT, HITME_STD_SPEC_V2 } from "./hitme";
 import { BOLT_REV_DEALT, ONEBOLT_STD_SPEC } from "./onebolt";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { DOWNHILL_REV, DOWNHILL_STD_SPEC } from "./downhill";
@@ -88,7 +88,7 @@ import { BRINGDOWN_REV_TOUCH, BRINGDOWN2_STD_SPEC } from "./bringdown";
 import { FRAGILE_REV_TOUCH, FRAGILE2_STD_SPEC } from "./fragile";
 import { PAST_REV, PAST_STD_SPEC } from "./pastlives";
 import { SENDER_REV, SENDER_STD_SPEC } from "./sender";
-import { FLAIL_REV, FLAIL_STD_SPEC } from "./flail";
+import { FLAIL_REV_DEALT, FLAIL_STD_SPEC_V2 } from "./flail";
 import { SWALLOW_REV, SWALLOW_STD_SPEC } from "./swallow";
 import { OUTPOST_REV_DEALT, OP_X_BAND_CURVE } from "./outpost";
 import { OP_X_STD } from "./outpostCrossing";
@@ -374,7 +374,7 @@ export const LIVE_BANDS = {
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the arcade scoring standard at rev 1 (worlds 80, skims 40, the
   // sun 50, speed 30; wrecked 130, big swings 30, shields 20, speed 20).
   swallow: { field: "swallowRev", rev: SWALLOW_REV, curve: stdCoreCurve(SWALLOW_STD_SPEC), std: SWALLOW_STD_SPEC, born: true },
-  flail: { field: "flailRev", rev: FLAIL_REV, curve: stdCoreCurve(FLAIL_STD_SPEC), std: FLAIL_STD_SPEC, born: true },
+  flail: { field: "flailRev", rev: FLAIL_REV_DEALT, curve: stdCoreCurve(FLAIL_STD_SPEC_V2), std: FLAIL_STD_SPEC_V2, born: true },
   // Outpost: born on the arcade scoring standard (outpostRev 1); outpostRev 2 (22 Dec 2026), The Crossing, three parts.
   outpost: { field: "outpostRev", rev: OUTPOST_REV_DEALT, curve: OP_X_BAND_CURVE, std: OP_X_STD, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
@@ -399,7 +399,7 @@ export const LIVE_BANDS = {
   divide: { field: "divideRev", rev: DIVIDE_REV_DEEP, curve: stdCoreCurve(DIVIDE_STD_SPEC_V2), std: DIVIDE_STD_SPEC_V2, born: true },
   // One Bolt and Hit Me (27 Dec 2026; docs/arcade-standard/onebolt.md, hitme.md): born on the arcade scoring standard at rev 1.
   onebolt: { field: "boltRev", rev: BOLT_REV_DEALT, curve: stdCoreCurve(ONEBOLT_STD_SPEC), std: ONEBOLT_STD_SPEC, born: true },
-  hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC), std: HITME_STD_SPEC, born: true },
+  hitme: { field: "hitRev", rev: HIT_REV_DEALT, curve: stdCoreCurve(HITME_STD_SPEC_V2), std: HITME_STD_SPEC_V2, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

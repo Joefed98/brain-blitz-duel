@@ -2001,7 +2001,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("onebolt"),
     },
-    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026; docs/arcade-standard/hitme.md).
+    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026; hitRev 2, 30 Dec 2026; docs/arcade-standard/hitme.md).
     hitme: {
       goal: "Make 21 to fire your guns before the ships land.",
       how: [
@@ -2015,7 +2015,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A leaning ship", detail: "(Expert) swings into the next lane halfway down: the dots show where.", helpOnly: true },
         { action: "Two packs of 52,", detail: "one after the other: every card comes once in each, so what has gone tells you what is left. When both are gone, only the guns already loaded can fire.", helpOnly: true },
         { action: "On a keyboard:", detail: "1 to 4 deal to a gun, Q W E R fire it.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead and turns a tray red when the card would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
       ],
       score: liveStdHelp("hitme"),
     },
@@ -2320,14 +2320,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("swallow"),
     },
-    // Flail (Retro, flailRev 1, 27 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
+    // Flail (Retro, flailRev 1, 27 Dec 2026; flailRev 2, 30 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
     flail: {
       goal: "Swing the spiked ball and wreck all six waves.",
       how: [
         { action: "Drag anywhere", detail: "to fly. The ball swings behind you: circle to build speed, turn hard to whip it." },
         { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
         { action: "Keep clear", detail: "of the ships and mines. From Normal, your own burning ball costs a shield too." },
-        { action: "Big swings", detail: "wreck four or more at once. Let them bunch up, then hit them." },
+        { action: "Swing back", detail: "before the ring round the ball runs out. Too long one way and it goes cold: it only shoves until you swing it the other way." },
+        { action: "Big swings", detail: "every four ships wrecked in one swing count. Four studs over the ball light up as you go." },
         { action: "Mines", detail: "blow up when the ball hits them and take everything near with them, you too.", helpOnly: true },
         { action: "Chargers", detail: "line up on you, then dash straight. Step aside once the line stops moving.", helpOnly: true },
         { action: "Guards", detail: "carry a plate. Hit them from behind it.", helpOnly: true },
@@ -2335,7 +2336,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The boss", detail: "comes last and takes several burning hits.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD fly the ship.", helpOnly: true },
         { action: "The same waves", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins, with three shields.", helpOnly: true },
+        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins.", helpOnly: true },
       ],
       score: liveStdHelp("flail"),
     },

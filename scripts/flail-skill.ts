@@ -1,14 +1,14 @@
 /**
  * Flail's skill table: three scripted players over `deals` deals a level (a tool). Each flies one steady style with a thumb's
- * slow looks and shaky aim; nothing is planned. bun scripts/flail-skill.ts [deals] [level]
+ * slow looks and shaky aim; nothing is planned. bun scripts/flail-skill.ts [deals] [level] [flailRev]
  */
 import { flailGameFor, flailStdParts, FLAIL_LEVELS, type FlailState } from "../src/lib/arcade/flail";
 import type { Level } from "../src/lib/levels/levels";
 import { fly, mindOf, rndOf, SKILLS, type Pilot } from "./flail-bots";
 
 export const PLAYERS = SKILLS;
-export function playFlail(seed: number, level: Level, who: Pilot, salt: number): FlailState {
-  const g = flailGameFor(level);
+export function playFlail(seed: number, level: Level, who: Pilot, salt: number, rev?: number): FlailState {
+  const g = flailGameFor(level, rev);
   let s = g.init(seed);
   const m = mindOf(s);
   const r = rndOf(salt);
@@ -19,7 +19,7 @@ if (import.meta.main) {
   const deals = Number(process.argv[2] ?? 24);
   for (const level of Object.keys(FLAIL_LEVELS).filter((l) => !process.argv[3] || l === process.argv[3]) as Level[]) {
     for (const [name, who] of Object.entries(PLAYERS)) {
-      const got = Array.from({ length: deals }, (_, i) => playFlail(1000 + i * 7919, level, who, i * 31 + 5)).map((s) => ({ s, score: flailGameFor(level).score(s), parts: flailStdParts(s)!.map((p) => p.points) }));
+      const got = Array.from({ length: deals }, (_, i) => playFlail(1000 + i * 7919, level, who, i * 31 + 5, Number(process.argv[4] ?? 1))).map((s) => ({ s, score: flailGameFor(level).score(s), parts: flailStdParts(s)!.map((p) => p.points) }));
       got.sort((a, b) => a.score - b.score);
       const mid = (f: (g: (typeof got)[number]) => number) => got.map(f).sort((a, b) => a - b)[deals >> 1]!;
       const causes: Record<string, number> = {};

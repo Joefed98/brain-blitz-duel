@@ -1,10 +1,13 @@
 /**
- * Hit Me's picture (hitRev 1, 27 Dec 2026; display only), after the signed mockup (draft PR 986; the models and how they are
+ * Hit Me's picture (hitRev 1, 27 Dec 2026; polished 30 Dec 2026; display only), after the signed mockup (draft PR 986; the models and how they are
  * baked: docs/design/new-games-dec27/). The table, the guns and the ships are renders of the mockup's own models at the sim's
  * own places; the cards are the app's own (cards/cardFace.renderer.ts); the beams, the fire and the shields are drawn here
  * from the state. It never writes to the sim.
  *
  * What a gun would do is read off its tray: the total under the cards, gold from 12 up; the gun's rings light with its hits.
+ * What the card in hand would make of a tray is a small number beside its total: always there on Easy, only under a card being
+ * carried on Normal and Hard, never on Expert. A lane burns down its edges as a ship nears its gun, so the one to deal with
+ * first shows from the corner of the eye. A 21 kicks the table; a bust says so, with the total that did it.
  */
 import { prefersMoreContrast } from "@/lib/motion";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -16,7 +19,7 @@ import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { CARD_FACE_ASPECT, paintCardFace } from "./cards/cardFace.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { HIT_REV, HM_DEAL_REST, HM_EV, HM_H, HM_JAM, HM_LANE, HM_LANES, HM_LINE, HM_PACKS, HM_SWING_FROM, HM_SWING_OVER, HM_TOP, HM_W, hitmeGameFor, hmCard, hmPower, hmTotal, type HmEvent, type HmState } from "./hitme";
+import { HIT_REV, HM_DEAL_REST, HM_EV, HM_H, HM_JAM, HM_LANE, HM_LANES, HM_LINE, HM_PACKS, HM_SWING_FROM, HM_SWING_OVER, HM_TOP, HM_W, hitmeGameFor, hmCard, hmLaneAt, hmPower, hmTotal, type HmEvent, type HmState } from "./hitme";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { blast, boltPts, haloRing, lit, litGlow, litInk, litRand, neon, smokePuff, sparkle } from "./litKit.renderer";
 
@@ -171,6 +174,59 @@ function ship(c: Ctx, hp: number, x: number, y: number, lean: number): void {
   c.restore();
 }
 
+let white: HTMLCanvasElement | null = null;
+/** The ship as a flat white shape: the first ticks of a hit that finishes it, before the fire. */
+function flash(c: Ctx, hp: number, x: number, y: number): void {
+  const img = actionImage("hitme/kit");
+  if (!white && img) {
+    const m = actionCanvas(828, 192);
+    if (!m) return;
+    m.ctx.drawImage(img, 0, 264, 828, 192, 0, 0, 828, 192);
+    m.ctx.globalCompositeOperation = "source-in";
+    m.ctx.fillStyle = "#fffbe8";
+    m.ctx.fillRect(0, 0, 828, 192);
+    white = m.canvas;
+  }
+  if (white) c.drawImage(white, (hp - 1) * 276, 0, 276, 192, x - 46, y - 32, 92, 64);
+}
+
+/** How near each lane's lowest ship is to its gun, 0 (far) to 1 (about to land). */
+function heats(s: HmState): number[] {
+  const out = [0, 0, 0, 0];
+  s.ships.forEach((e, i) => {
+    if (s.hp[i]! <= 0) return;
+    const y = s.y[i]! / 256;
+    const l = hmLaneAt(e, y);
+    out[l] = Math.max(out[l]!, ramp(HM_LINE - 170, HM_LINE - 34, y));
+  });
+  return out;
+}
+
+/** The lane's own edges burn as a ship nears its gun: which gun needs you first. */
+function heat(c: Ctx, s: HmState, at: Look): void {
+  heats(s).forEach((h, l) => {
+    if (h <= 0.02) return;
+    const a = h * (at.still ? 0.85 : 0.72 + 0.28 * Math.sin(at.t / (h > 0.75 ? 3 : 6)));
+    const top = HM_LINE + 22 - 150 - 170 * h;
+    const g = c.createLinearGradient(0, top, 0, HM_LINE + 22);
+    g.addColorStop(0, "rgba(255,40,54,0)");
+    g.addColorStop(1, `rgba(255,56,54,${a.toFixed(3)})`);
+    const x = l * HM_LANE;
+    c.fillStyle = g;
+    for (const [from, dir] of [[x + 3, 1], [x + HM_LANE - 3, -1]] as const) {
+      c.fillRect(dir > 0 ? from : from - 5, top, 5, HM_LINE + 22 - top);
+      c.globalAlpha *= 0.34;
+      c.fillRect(dir > 0 ? from + 5 : from - 21, top, 16, HM_LINE + 22 - top);
+      c.globalAlpha /= 0.34;
+    }
+    if (at.more) {
+      c.strokeStyle = `rgba(255,255,255,${h.toFixed(2)})`;
+      c.lineWidth = 2;
+      c.strokeRect(x + 3, top, HM_LANE - 6, HM_LINE + 22 - top);
+    }
+  });
+}
+
 /** Where a ship is across, and how far it leans into its swing. */
 function across(s: HmState, i: number): [x: number, lean: number] {
   const e = s.ships[i]!;
@@ -280,14 +336,19 @@ function gun(c: Ctx, lane: number, q: number, kick: number): void {
 
 /** The four trays: their cards, their totals, and the guns behind them. */
 function trays(c: Ctx, s: HmState, at: Look, view: HitmeView | null, lost: boolean): void {
-  const next = hmCard(s, s.at);
+  const next = s.ended ? -1 : hmCard(s, s.at);
+  const near = heats(s);
   for (let l = 0; l < HM_LANES; l++) {
     const x = hmLaneX(l);
     const jam = s.jam[l]! > 0 || (lost && (l === 0 || l === 2));
     const hand = s.hands[l]!;
     const total = hmTotal(hand);
     const over = !jam && s.lv.warn && hand.length > 0 && next >= 0 && hmTotal([...hand, next]) > 21;
-    const aimed = view?.drag?.lane === l;
+    // Under the thumb's card, or (hitRev 2) a card is on its way to it.
+    const aimed = view?.drag?.lane === l || s.queue.includes(l * 2);
+    // What the card in hand would make here: worked out for you on Easy, only for the tray you carry it over from Normal, never on Expert.
+    const then = !jam && next >= 0 && hand.length > 0 && s.level !== "expert" && (s.lv.warn || view?.drag?.lane === l) ? hmTotal([...hand, next]) : 0;
+    const total_x = then ? x - 13 : x;
     if (jam || over) {
       const img = actionImage("hitme/kit");
       const was = c.globalAlpha;
@@ -319,15 +380,31 @@ function trays(c: Ctx, s: HmState, at: Look, view: HitmeView | null, lost: boole
         const [cx, cy, turn] = place(l, e, show.length, true);
         card(c, n, cx, cy - drop * 10, CARD_W, turn);
       });
-      // The jam running out, round the breech.
       const left = clamp01(s.jam[l]! / HM_JAM);
-      if (left > 0) {
+      if (left > 0 && last && age < 80) {
+        // Why: the total that went over, and the word for it.
+        const pop = at.still ? 0 : Math.max(0, 1 - age / 9);
+        words(c, String(last.n), x, TOTAL_Y, 27 + 14 * pop, "#ff8c96", Math.min(1, (80 - age) / 12));
+        c.save();
+        c.globalAlpha *= Math.min(1, (80 - age) / 12);
+        c.fillStyle = "#b3121f";
         c.beginPath();
-        c.arc(x, TOTAL_Y, 8, -1.571, -1.571 + 6.283 * left);
+        c.roundRect(x - 34, TRAY_Y - 15, 68, 28, 5);
+        c.fill();
+        c.strokeStyle = "#ffd9dc";
+        c.lineWidth = 1.6;
+        c.stroke();
+        c.restore();
+        words(c, "Bust", x, TRAY_Y, 20, "#ffffff", Math.min(1, (80 - age) / 12));
+      } else if (left > 0) {
+        // Then how long the gun is out for: the ring runs down round the seconds.
+        c.beginPath();
+        c.arc(x, TOTAL_Y, 13, -1.571, -1.571 + 6.283 * left);
         c.strokeStyle = "#ff9aa6";
         c.lineWidth = 3.4;
         c.lineCap = "round";
         c.stroke();
+        words(c, String(Math.ceil(s.jam[l]! / 60)), x, TOTAL_Y + 1, 15, "#ffd9dc");
       }
     } else {
       // A hand just fired goes up in light.
@@ -337,7 +414,7 @@ function trays(c: Ctx, s: HmState, at: Look, view: HitmeView | null, lost: boole
           const [cx, cy, turn] = place(l, e, last.c.length, false);
           card(c, n, cx, cy - p * 26, CARD_W, turn, 1 - p * p);
         });
-        words(c, String(last.n), x, TOTAL_Y - p * 8, last.n === 21 ? 25 + 9 * Math.sin(Math.min(1, p * 1.6) * Math.PI) : 25, last.n === 21 ? "#fff3c8" : "#ffd27a", 1 - p);
+        words(c, String(last.n), x, TOTAL_Y - p * 8, last.n === 21 ? 25 + 19 * Math.sin(Math.min(1, p * 1.6) * Math.PI) : 25, last.n === 21 ? "#fff3c8" : "#ffd27a", 1 - p);
         litGlow(c, x, TRAY_Y, 70, "#ffd45e", 0.8 * (1 - p));
       }
       const from = latest(s, (e) => e.k === HM_EV.deal && e.lane === l);
@@ -349,20 +426,46 @@ function trays(c: Ctx, s: HmState, at: Look, view: HitmeView | null, lost: boole
       });
       if (hand.length) {
         const p = hmPower(total);
-        if (p) litGlow(c, x, TOTAL_Y, 32, AMBER, 0.24 + p * 0.1);
-        words(c, String(total), x, TOTAL_Y, 25, p ? "#ffd27a" : "#f2efe2");
+        if (p) litGlow(c, total_x, TOTAL_Y, 32, AMBER, 0.24 + p * 0.1);
+        words(c, String(total), total_x, TOTAL_Y, 25, p ? "#ffd27a" : "#f2efe2");
+      }
+      if (then) {
+        const [fill, ink] = then > 21 ? ["#a3141f", "#ffffff"] : then === 21 ? ["#ffd45e", "#2a1500"] : ["rgba(2,26,16,.82)", then >= 12 ? "#ffd27a" : "#dfe9df"];
+        c.fillStyle = fill;
+        c.strokeStyle = then === 21 ? "#fff3c8" : then > 21 ? "#ffb3b9" : "rgba(226,214,170,.55)";
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.roundRect(x + 11, TOTAL_Y - 10, 27, 19, 5);
+        c.fill();
+        c.stroke();
+        c.font = `800 14px ${FONT}`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillStyle = ink;
+        c.fillText(String(then), x + 24.5, TOTAL_Y + 0.5);
       }
     }
     const shot = latest(s, (e) => e.k === HM_EV.beam && e.lane === l);
     const fired = shot ? s.tick - shot.t : 1e9;
     const hot = fired < 16 ? Math.min(3, shot!.n) : hand.length ? hmPower(total) : 0;
-    gun(c, l, jam ? 4 : hot, at.still ? 0 : fired < 12 ? 7 * (1 - fired / 12) : 0);
+    gun(c, l, jam ? 4 : hot, at.still ? 0 : fired < 14 ? (shot!.n >= 4 ? 15 : 7) * (1 - fired / 14) : 0);
+    // The tray under a ship about to land is ringed too: the eye is down here with the cards.
+    if (near[l]! > 0.45 && !jam) {
+      c.strokeStyle = `rgba(255,84,76,${((near[l]! - 0.45) * 1.6 * (at.still ? 1 : 0.75 + 0.25 * Math.sin(at.t / 3))).toFixed(3)})`;
+      c.lineWidth = 3;
+      c.strokeRect(x - 43, 456, 86, 142);
+    }
     if (jam && !at.low) {
       const r = litRand(Math.trunc(at.t / 5) + l);
       smokePuff(c, litRand(l + 1), x, 404 - ((at.t * 0.4 + l * 13) % 12), 26, 0.7, 5);
       lit(c, () => sparkle(c, r, x, 416, 12, 34, "#ff7a4a", 1.4));
     }
     const no = latest(s, (e) => e.k === HM_EV.refuse && e.lane === l);
+    if (no && s.tick - no.t < 40) {
+      // Why it would not.
+      const why = no.n === 2 ? "No cards left" : jam ? "Jammed" : hand.length ? "12 to fire" : no.n === 1 ? "Empty" : "";
+      if (why) words(c, why, x, 468, 13, "#ffe1e4", Math.min(1, (40 - (s.tick - no.t)) / 10));
+    }
     if (no && s.tick - no.t < 16) {
       c.strokeStyle = litInk("#ff7a86", 1 - (s.tick - no.t) / 16);
       c.lineWidth = 3;
@@ -411,8 +514,16 @@ function shots(c: Ctx, s: HmState, at: Look): void {
     const age = s.tick - e.t;
     if (e.k !== HM_EV.beam || age < 0) continue;
     const full = e.n >= 4;
-    const len = full ? 26 : 13;
-    if (age < len) beam(c, e.lane, Math.max(0, e.y), full ? 34 : 9 + e.n * 5, full ? "#ffcf5a" : AMBER, 1 - Math.pow(age / len, 2), at, e.t);
+    const len = full ? 30 : 13;
+    if (full && age < 12) {
+      // The whole lane goes white-gold for a moment.
+      const g = c.createLinearGradient(0, 300, 0, 446);
+      g.addColorStop(0, `rgba(255,226,140,${(0.42 * (1 - age / 12)).toFixed(3)})`);
+      g.addColorStop(1, "rgba(255,226,140,0)");
+      c.fillStyle = g;
+      c.fillRect(e.lane * HM_LANE + 3, 0, HM_LANE - 6, 446);
+    }
+    if (age < len) beam(c, e.lane, Math.max(0, e.y), full ? (at.still ? 34 : 34 + 16 * Math.max(0, 1 - age / 7)) : 9 + e.n * 5, full ? "#ffcf5a" : AMBER, 1 - Math.pow(age / len, 2), at, e.t);
   }
 }
 
@@ -422,7 +533,22 @@ function moments(c: Ctx, s: HmState, at: Look): void {
     if (age < 0) continue;
     const x = e.id >= 0 && e.id < s.ships.length && e.k !== HM_EV.deal && e.k !== HM_EV.jam ? across(s, e.id)[0] : hmLaneX(e.lane);
     const r = litRand(e.t * 5 + e.k);
-    if (e.k === HM_EV.kill && age < 46) blast(c, x, e.y, [30, 36, 46][e.n - 1]!, at.still ? 0.3 : (age + 1) / 46, e.id + 3, at.low);
+    // It hangs white for a beat, then goes up: the weight is in the beat.
+    if (e.k === HM_EV.kill && age < 4 && !at.still) {
+      litGlow(c, x, e.y, 52, "#fff0c0", 0.8);
+      flash(c, e.n, x, e.y);
+    } else if (e.k === HM_EV.kill && age < 50) blast(c, x, e.y, [30, 36, 46][e.n - 1]!, at.still ? 0.3 : (age - 3) / 46, e.id + 3, at.low);
+    if (e.k === HM_EV.beam && e.n >= 4 && age < 48) {
+      // How many one 21 took: what the score counts.
+      const got = s.ev.filter((q) => q.k === HM_EV.kill && q.t === e.t).length;
+      const all = s.ev.some((q) => q.k === HM_EV.natural && q.t === e.t);
+      const up = at.still ? 0 : 1 - Math.pow(1 - Math.min(1, age / 16), 3);
+      const a = Math.min(1, (48 - age) / 20);
+      if (all) {
+        words(c, "Blackjack", HM_W / 2, 214 - up * 10, at.still ? 40 : 30 + 10 * up, "#ffe08a", a);
+        words(c, got > 1 ? `All four guns, ${got} ships` : "All four guns", HM_W / 2, 244 - up * 10, 16, "#fff3c8", a);
+      } else if (got > 1) words(c, `${got} ships`, Math.max(46, Math.min(HM_W - 46, hmLaneX(e.lane))), 330 - up * 26, 17 + Math.min(4, got) * 2.5, "#fff3c8", a);
+    }
     if (e.k === HM_EV.dent && age < 18) lit(c, () => sparkle(c, r, x, e.y + 8, at.low ? 8 : 22, 14 + 40 * Math.sqrt(age / 18), "#ffc070", 1.6, 1 - age / 18));
     if ((e.k === HM_EV.block || e.k === HM_EV.shield) && age < 24) {
       const p = age / 24;
@@ -437,6 +563,7 @@ function moments(c: Ctx, s: HmState, at: Look): void {
       blast(c, x, HM_LINE, 52, p, e.id, at.low);
       c.fillStyle = `rgba(255,30,50,${(0.2 * (1 - p)).toFixed(3)})`;
       c.fillRect(0, 0, HM_W, 450);
+      words(c, "Life lost", Math.max(48, Math.min(HM_W - 48, x)), HM_LINE - 62, 18, "#ffd9dc", Math.min(1, (50 - age) / 12));
     }
     if (e.k === HM_EV.pack && age < 90) {
       // A fresh pack: whoever is counting starts again.
@@ -445,16 +572,32 @@ function moments(c: Ctx, s: HmState, at: Look): void {
   }
 }
 
+/** Where the cards to come wait, clear of the one in hand: smaller, in the shade, under their own word. */
+const NEXT = { x: 264, step: 36, w: 31 } as const;
 /** The card in hand and the ones after it. */
 function deck(c: Ctx, s: HmState, at: Look, view: HitmeView | null): void {
-  for (let q = s.lv.ahead; q >= 1; q--) if (hmCard(s, s.at + q) >= 0) card(c, hmCard(s, s.at + q), 206 + q * 44, HM_DECK.y + 6, 42, 0.1);
-  if (hmCard(s, s.at) < 0) return;
-  const d = view?.drag;
   const dealt = latest(s, (e) => e.k === HM_EV.deal);
   const up = dealt && !at.still ? clamp01((s.tick - dealt.t) / HM_DEAL_REST) : 1;
-  const w = mix(42, HM_DECK.w, up);
+  const h = NEXT.w / CARD_FACE_ASPECT;
+  let any = false;
+  for (let q = s.lv.ahead; q >= 1; q--) {
+    const n = hmCard(s, s.at + q);
+    if (n < 0) continue;
+    any = true;
+    const x = NEXT.x + (q - 1) * NEXT.step + (1 - up) * (q === s.lv.ahead ? 10 : NEXT.step);
+    const y = HM_DECK.y + 9;
+    card(c, n, x, y, NEXT.w, 0, q === s.lv.ahead ? up * up * up : 1);
+    c.fillStyle = `rgba(3,40,26,${q === 1 ? 0.3 : 0.44})`;
+    c.beginPath();
+    c.roundRect(x - NEXT.w / 2, y - h / 2, NEXT.w, h, 3);
+    c.fill();
+  }
+  if (any) words(c, "Next", NEXT.x + ((s.lv.ahead - 1) * NEXT.step) / 2, HM_DECK.y - 27, 12, "#cfeadb", up);
+  if (hmCard(s, s.at) < 0) return;
+  const d = view?.drag;
+  const w = mix(NEXT.w, HM_DECK.w, up);
   if (d) litGlow(c, d.x, d.y, 70, "#ffd45e", 0.4);
-  card(c, hmCard(s, s.at), d ? d.x : mix(250, HM_DECK.x, up), d ? d.y : HM_DECK.y, d ? HM_DECK.w : w, d ? clamp01(Math.abs(d.x - HM_DECK.x) / 260) * Math.sign(d.x - HM_DECK.x) * 0.24 : 0.1 * (1 - up));
+  card(c, hmCard(s, s.at), d ? d.x : mix(NEXT.x, HM_DECK.x, up), d ? d.y : HM_DECK.y, d ? HM_DECK.w : w, d ? clamp01(Math.abs(d.x - HM_DECK.x) / 260) * Math.sign(d.x - HM_DECK.x) * 0.24 : 0);
 }
 
 /** Cards left in the pack being dealt. */
@@ -536,9 +679,13 @@ export function drawHitme(c: Ctx, s: HmState, size: CanvasSize, view: HitmeView 
   c.clip();
   const hit = s.ev.find((e) => e.k === HM_EV.land && s.tick - e.t < 9);
   if (hit && !still && !at.low) c.translate(((s.tick * 7) % 7) - 3, ((s.tick * 11) % 5) - 2);
+  // A 21 kicks the table back towards you.
+  const kick = s.ended ? undefined : latest(s, (e) => e.k === HM_EV.beam && e.n >= 4);
+  if (kick && !still && !at.low && s.tick - kick.t < 12) c.translate(0, 6 * Math.pow(1 - (s.tick - kick.t) / 12, 2));
   felt(c, loss ? ramp(0, 0.25, end!.p) : 0);
   if (end?.win) winFinish(c, at, end.p);
   else {
+    if (!s.ended) heat(c, s, at);
     ships(c, s, at);
     shots(c, s, at);
   }
