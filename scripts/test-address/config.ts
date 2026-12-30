@@ -1,7 +1,7 @@
 /**
  * The test address (30 Dec 2026; docs/test-address.md): a second, private copy of the app that any branch can be deployed to,
  * with its own Workers and its own database. Read by vite.config.ts's plugin, the test door (workers/test-door/) and
- * scripts/deploy-test.sh's helper; nothing in the app imports it.
+ * scripts/deploy-test.sh's helper. Kept out of src/: it names the live switches, and nothing in the app may (live-*-check).
  */
 export const TEST_URL = "https://test.joulz.uk";
 

@@ -16,7 +16,7 @@ import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
-import { testAddressPlugin } from "./src/lib/build/testAddress";
+import { testAddressPlugin } from "./scripts/test-address/plugin";
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike

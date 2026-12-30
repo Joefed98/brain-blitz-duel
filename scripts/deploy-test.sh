@@ -7,7 +7,7 @@
 #
 # It reads five values from the environment (the cloud environment "Joulz deploy") and prints none of them:
 # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, TEST_SUPABASE_PROJECT_REF, TEST_SUPABASE_ACCESS_TOKEN, TEST_DOOR_CODE.
-# The names of its Workers and its address are written here and in src/config/testAddressConfig.ts, never taken as an option.
+# The names of its Workers and its address are written here and in scripts/test-address/config.ts, never taken as an option.
 # It stops at the first failure, and at any doubt about which database it has been given.
 
 set -euo pipefail
