@@ -14,7 +14,7 @@ import { reducedMotion } from "@/lib/arcade/art.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
 import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, fragileRevOf, FRAGILE_REV_TOUCH, type FragileState } from "@/lib/arcade/fragile";
-import { drawFragile, FRAGILE_BG, FRAGILE_FINISH_MS, fragileFit, fragileOutcome, fragileScene } from "@/lib/arcade/fragile.renderer";
+import { drawFragile, drawFragileLive, FRAGILE_BG, FRAGILE_FINISH_MS, fragileFit, fragileOutcome, fragileScene } from "@/lib/arcade/fragile.renderer";
 import { encodeFragileRun, FRAGILE_TIME_MS, fragileDealOf, replayFragileRun } from "@/lib/duel/fragile";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { FragilePuzzleData, PuzzleData } from "@/lib/duel/types";
@@ -43,7 +43,7 @@ function IntroExample() {
 /* ---------------------------------- Stage ---------------------------------- */
 
 function drawStage(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize, field: ThumbField): void {
-  if (!s.ended) return drawFragile(ctx, s, size);
+  if (!s.ended) return drawFragileLive(ctx, s, size);
   const outcome = fragileOutcome(s);
   const shared = roundEndNow("fragile");
   const still = shared ? shared.still : reducedMotion();

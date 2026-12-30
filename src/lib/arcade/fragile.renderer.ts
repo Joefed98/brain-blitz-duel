@@ -20,6 +20,7 @@ import {
   type FragileFlyer, type FragileGlobe, type FragileState,
 } from "./fragile";
 import type { ArenaSceneView } from "./arenaScene.renderer";
+import { deviceLayer } from "./cache.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { boltPath, lampRow, lightRing, lightText, lightTrail, lit, neonLine, rgba, softTint, sparkBurst, type Pt } from "./lightKit.renderer";
 
@@ -831,7 +832,13 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
   const lost = end?.result === "loss";
   const won = end?.result === "win";
   const dark = lost ? ramp(0, 0.7, end.t) : 0;
-  drawHall(ctx, v);
+  // Mirror and scale the still hall once per canvas fit. Never cache the
+  // fallback spikes while the real image is in flight. The moving rail,
+  // landing cues, light and globes still use this tick's live positions.
+  if (actionImage("fragile/hall")) {
+    const key = `fragile:hall:${v.left},${v.top},${v.right},${v.bottom}`;
+    deviceLayer(ctx, key, (c) => drawHall(c, v));
+  } else drawHall(ctx, v);
   if (end) finishLight(ctx, v, end.result, end.t);
   softTint(ctx, rx, FR_RING_Y, 96, "#ffb52a", lost ? 0.2 : 0.5);
   if (dark > 0) softTint(ctx, 195, FR_FLOOR_Y + 10, 230, RED, 0.3 * dark);
@@ -1015,6 +1022,60 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     ctx.fillStyle = `rgba(4,22,44,${0.2 * dark})`;
     ctx.fillRect(v.left, v.top, v.right - v.left, v.bottom - v.top);
   }
+}
+
+// The live canvas keeps its last pixels. Stills, clips and review canvases
+// can be cleared or reused by their hosts, so they always draw a full frame.
+const waitingRacks = new WeakMap<
+  CanvasRenderingContext2D,
+  { rack: FragileState["rack"] | null; fit: string }
+>();
+
+export function drawFragileLive(
+  ctx: CanvasRenderingContext2D,
+  s: FragileState,
+  size: CanvasSize,
+): void {
+  const canvas = ctx.canvas;
+  if (!canvas?.addEventListener) return drawFragile(ctx, s, size);
+  let prior = waitingRacks.get(ctx);
+  if (!prior) {
+    prior = { rack: null, fit: "" };
+    waitingRacks.set(ctx, prior);
+    canvas.addEventListener("contextrestored", () => waitingRacks.delete(ctx), { once: true });
+  }
+  if (s.down || s.load || s.up.length || s.pops.length || s.ended || !actionImage("fragile/hall")) {
+    prior.rack = null;
+    return drawFragile(ctx, s, size);
+  }
+
+  const t = ctx.getTransform();
+  // A rounded-up backing store has a partially covered last row or column.
+  // Its edge needs the full compositing pass too.
+  if (size.width * t.a < canvas.width || size.height * t.d < canvas.height) {
+    prior.rack = null;
+    return drawFragile(ctx, s, size);
+  }
+  const fit = `${size.width},${size.height},${t.a},${t.d},${canvas.width},${canvas.height},${s.next}`;
+  if (prior.rack !== s.rack || prior.fit !== fit) {
+    drawFragile(ctx, s, size);
+    prior.rack = s.rack;
+    prior.fit = fit;
+    return;
+  }
+
+  // Only the ring, its light (radius 96), the rail and HUD can move.
+  const v = fragileFit(size.width, size.height);
+  // Align both edges with backing pixels. A fractional clip changes the
+  // antialiasing on the small shields when the canvas runs at 0.75×.
+  ctx.save();
+  ctx.resetTransform();
+  ctx.beginPath();
+  ctx.rect(0, 0, canvas.width, Math.ceil(Math.max(64, v.oy + (FR_RING_Y + 100) * v.k) * t.d));
+  ctx.clip();
+  ctx.setTransform(t);
+  drawFragile(ctx, s, size);
+  ctx.restore();
 }
 
 /** A whole frame at the canvas's own size: the world, its edges darkened, and the top row. */

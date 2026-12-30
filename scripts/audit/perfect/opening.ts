@@ -25,7 +25,9 @@ export function sampleFrame() {
   const mask = new Uint8Array(w * h);
   const texts: string[] = [],
     hits: string[] = [],
-    clipped: string[] = [];
+    clipped: string[] = [],
+    small: { text: string; px: number }[] = [],
+    ellipsis: string[] = [];
   function visible(el: Element, r: DOMRect, interactive = false) {
     let x = Math.max(0, r.left),
       y = Math.max(0, r.top),
@@ -80,7 +82,20 @@ export function sampleFrame() {
       for (let row = t!; row < bottom!; row++) mask.fill(1, row * w + l!, row * w + right!);
       if ((r.width - (b.endX - b.x) > 2.1 || r.height - (b.endY - b.y) > 3) && r.width > 10) clipped.push(s);
     }
-    if (seen) texts.push(s);
+    if (!seen) continue;
+    texts.push(s);
+    const el = n.parentElement;
+    const css = getComputedStyle(el);
+    // A warning list for visual inspection. An SVG's font size is in its
+    // own coordinates, so include its actual scale on screen.
+    let size = parseFloat(css.fontSize);
+    if (el instanceof SVGGraphicsElement) {
+      const transform = el.getScreenCTM();
+      if (transform) size *= Math.hypot(transform.c, transform.d);
+    }
+    if (size < 12) small.push({ text: s, px: Math.round(size * 10) / 10 });
+    if (/…|\.\.\./.test(s) || (css.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth))
+      ellipsis.push(s);
   }
   const text = texts.join(" ");
   const rect = (el: Element | null) => {
@@ -104,6 +119,8 @@ export function sampleFrame() {
     numbers: text.match(/\d+(?:[.,]\d+)*/g)?.length ?? 0,
     area: +((100 * mask.reduce((a, b) => a + b, 0)) / (w * h)).toFixed(2),
     clipped,
+    small,
+    ellipsis,
     board: rect(board),
     arenas,
   };

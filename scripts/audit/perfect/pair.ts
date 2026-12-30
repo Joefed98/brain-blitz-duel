@@ -2,7 +2,10 @@
  * Recheck the Play gate with the two bundles interleaved. Generate the previous
  * deal in the original checkout with --deal=<path>, never with the new generator.
  * Then --deal=<path> --before=<old bundle> --after=<new bundle>.
+ * Optional --same asserts identical deals. --width=375 --work measures
+ * browser thread time separately from elapsed time at a second size.
  */
+import { deepStrictEqual } from "node:assert";
 import { readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { serveHarness } from "../../harness-bundle";
@@ -10,6 +13,8 @@ import { generatePuzzle } from "../../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../../src/lib/duel/random";
 import type { PuzzleData, PuzzleType } from "../../../src/lib/duel/types";
 import { openPractice, play } from "./opening";
+import { watchPlay, describeTrace } from "./frames";
+import { startWork } from "./work";
 
 const args = process.argv.slice(2);
 const game = args[0] as PuzzleType;
@@ -24,6 +29,15 @@ if (!option("before")) {
 } else {
   const prev = JSON.parse(readFileSync(file, "utf8")) as PuzzleData;
   if (prev.type !== game) throw Error("Wrong original deal");
+  if (args.includes("--same")) deepStrictEqual(prev, JSON.parse(JSON.stringify(full)));
+  const width = Number(option("width") ?? 390);
+  const height = new Map([
+    [375, 667],
+    [390, 844],
+    [1280, 800],
+    [1440, 900],
+  ]).get(width);
+  if (!height) throw Error("Choose 375, 390, 1280 or 1440");
   const a = serveHarness(option("before")!),
     b = serveHarness(option("after")!);
   const browser = await chromium.launch({
@@ -47,8 +61,8 @@ if (!option("before")) {
         (prior ? a : b).originFor("paired"),
         game,
         "normal",
-        390,
-        844,
+        width,
+        height,
         seed,
         prior ? prev : full,
       );
@@ -83,7 +97,16 @@ if (!option("before")) {
             });
             watch.observe(document.body, { childList: true, subtree: true });
           });
+        const work = args.includes("--work");
+        if (work) await page.evaluate(watchPlay);
+        const stop = work ? await startWork(await context.newCDPSession(page)) : null;
         const ms = await play(page);
+        if (stop) {
+          const cpu = await stop();
+          await page.waitForFunction(() => window.playTrace.go > 0);
+          const summary = describeTrace(await page.evaluate(() => window.playTrace));
+          console.log("work", order, JSON.stringify({ ...cpu, toPlay: summary.toPlay }));
+        }
         if (steps)
           console.log(
             "timeline",
