@@ -2173,7 +2173,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Split them at the gates:", detail: "fill a gate up to its limit, then send the rest through the other." },
         { action: "Hold to pack tight", detail: "past the saws and red mobs. Each wall needs its number of men." },
         { action: "Each man takes the gate he runs through:", detail: "+10 gives ten men however few go through, and ×2 doubles only the ones who do.", helpOnly: true },
-        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count under each gate is how many are heading for it.", helpOnly: true },
+        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count over each gate is how many are heading for it.", helpOnly: true },
         { action: "A gate scores", detail: "on the men you have left after the saw or mob past it, and only if you steered to it.", helpOnly: true },
         { action: "Saws and red mobs", detail: "take the men who touch them. Pass one without losing anyone for points.", helpOnly: true },
         { action: "Green men", detail: "wait at the side of the road. A fanned squad reaches them from further off.", helpOnly: true },

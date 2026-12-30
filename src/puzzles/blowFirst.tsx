@@ -55,7 +55,7 @@ const HOLD_ALL = 1_400;
 
 /** The words over a socket after a tap, a call or a blast: what a cut paid, by how late it was. */
 const CALLED = { right: "Called it!", wrong: "Not first!", missed: "Call missed!" } as const;
-export const blowWord = (e: BlowEvent): string => (e.kind === "call" ? CALLED[e.how] : e.kind === "wrong" ? "Not next!" : e.kind === "blast" ? "Too late!" : e.pay === 3 ? "Last beat!" : e.pay > 0 ? `+${e.pay}` : "Safe");
+export const blowWord = (e: BlowEvent): string => (e.kind === "call" ? CALLED[e.how] : e.kind === "wrong" ? "Not next!" : e.kind === "blast" ? "Too late!" : e.pay === 3 ? "Last beat! +3" : e.pay > 0 ? `+${e.pay}` : "Safe");
 
 /** Cuts on the last beat in a row, up to the event at `i`: a call named right on the way keeps the run going. */
 export function blowRow(events: readonly BlowEvent[], i: number): number {

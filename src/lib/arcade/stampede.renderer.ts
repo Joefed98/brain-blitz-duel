@@ -31,6 +31,8 @@ const CYAN = "#25d8ff";
 const RED = "#ff2f4a";
 const GREEN = "#3dff8f";
 const GOLD = "#ffd45e";
+/** Ticks a gate's words have to themselves before a clean pass right behind it is said. */
+const ST_GATE_WORD = 36;
 export const STAMPEDE_BG = "#7a4a2e";
 /** The dark a word or a plate stands on here: burnt umber, never black. */
 const UMBER = "rgba(44,18,8,0.9)";
@@ -860,19 +862,22 @@ function picture(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, 
     const under = stPoint(v, cx, -stPack(s.n) * mix(0.082, 0.04, s.f / ST_FAN)).y + 25 * v.k;
     const half = 30 * v.k;
     pill(ctx, Math.max(half + 6, Math.min(v.W - half - 6, squad.x)), under, String(s.n), v.k, out === null ? null : `→ ${out}`);
-    // At the gate, what it made of the squad and how many its limits turned away (or that nobody steered, so it pays nothing);
-    // past the trap after it, that the split was the best there was. Men lost to a trap are said first.
-    const best = g !== null && g.pay >= 100 && s.tick - g.paidAt < 46;
+    // At the gate, that the split was the best there was, or what it made of the squad and how many were over its max (or that
+    // nobody steered, so it pays nothing); past a trap with nobody lost, a word for that once the gate's has been read. Men lost
+    // to a trap are said first.
+    const trap = g !== null && g.pay >= 0 && s.lostAt !== g.paidAt && rows.slice(g.row + 1, s.ri).some((r) => r.t === ST_SAW || r.t === ST_MOB);
+    const passed = trap ? s.tick - Math.max(g!.paidAt, g!.tick + ST_GATE_WORD) : -1;
+    const past = passed >= 0 && passed < 46;
     const hurt = s.lostAt >= 0 && s.tick - s.lostAt < 46;
-    if (hurt || (g && (best || s.tick - g.tick < 46))) {
-      const age = s.tick - (hurt ? s.lostAt : best ? g!.paidAt : g!.tick);
+    if (hurt || (g && (past || s.tick - g.tick < 46))) {
+      const age = s.tick - (hurt ? s.lostAt : past ? s.tick - passed : g!.tick);
       const p = age / 46;
       const diff = g ? g.out - g.was : 0;
       const over = g ? rows[g.row]!.gates!.reduce((sum, q, i) => sum + (q.cap ? Math.max(0, g.split[i]! - q.cap) : 0), 0) : 0;
-      const words = hurt ? `−${s.lost} to the ${hitBy(rows, s.ri)}` : best ? "Perfect split" : !g!.led ? "Steer to score" : `${diff < 0 ? "−" : "+"}${Math.abs(diff)}${over && !clean ? ` · ${over} over the limit` : ""}`;
+      const words = hurt ? `−${s.lost} to the ${hitBy(rows, s.ri)}` : past ? "Clean pass" : clean ? `Perfect split${diff > 0 ? ` +${diff}` : ""}` : !g!.led ? "Steer to score" : `${diff < 0 ? "−" : "+"}${Math.abs(diff)}${over ? ` · ${over} over the max` : ""}`;
       const pop = reducedMotion() ? 1 : 1 + 0.28 * Math.max(0, 1 - age / 9);
       ctx.globalAlpha = 1 - ramp(0.7, 1, p);
-      say(ctx, words, v.W / 2, v.oy + (128 - 14 * p) * v.k, (hurt || best || clean ? 28 : 23) * v.k * pop, hurt ? "#ffc2c8" : best || clean ? GOLD : diff < 0 ? "#ffc2c8" : "#ffffff");
+      say(ctx, words, v.W / 2, v.oy + (128 - 14 * p) * v.k, (hurt || past || clean ? 28 : 23) * v.k * pop, hurt ? "#ffc2c8" : past ? "#ffffff" : clean ? GOLD : diff < 0 ? "#ffc2c8" : "#ffffff");
       ctx.globalAlpha = 1;
     }
     if (s.lostAt >= 0 && s.tick - s.lostAt < 40) {
