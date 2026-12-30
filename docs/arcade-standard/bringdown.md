@@ -62,6 +62,32 @@ waits for the lean. It takes 173, 127, 125 and 127 now (it took 181, 173, 141 an
 | Hard | 50 | 108 | 125 | 137 | 200 |
 | Expert | 44 | 102 | 127 | 135 | 200 |
 
+## Rev 2 (30 Dec 2026): the kinder swipe, and a city at dusk
+
+New rounds are dealt on `bringdownRev` 2: the same 800 seeds, cities, reaches, rings, levels and parts. Only the way a swipe is read
+changed. A stored revision 1 round steps, replays and scores exactly as before (every function without a revision is revision 1;
+`scripts/fixtures/bringdown-rev1.json` holds 16 runs recorded on the tree before the change).
+
+| | Revision 1 | Revision 2 |
+|---|---|---|
+| A swipe before its tower is hit | refused | kept up to 12 ticks and used the moment it is hit, for no charge |
+| A charge swiped as the last tower lands | refused | kept up to 12 ticks and planted when it is down, if nothing rocks |
+| A fall that would meet nothing | as swiped | turned the least it takes, up to 8 degrees, onto a tower; never onto a home it was clear of. One that meets a tower is left exactly as swiped |
+| With the lean | read to the tick | 3 ticks either side, only for steel or where the plain fall meets nothing and the long one does |
+| The end of the ring | settles | can be caught 3 ticks more, 12 by a finger already on the tower |
+
+A plain fall still crosses no gap, turned or not. Means over 16 seeds: nearest 175, 131, 123, 121; good 179, 144, 141, 141; great 200.
+
+**The proof.** `scripts/bringdown-polish-check.ts` proves all 800 seeds at 200 on revision 2 through the server's replay, and each rule
+above beside revision 1.
+
+**The picture (both revisions, display only).** The street is softened and a stop darker, still teal to peach; rubble goes cold; roofs
+catch the light. Round a rocking tower (or one a finger rests on before a charge) a pool of light shows how far it falls and a
+broken circle how far with the lean; a roof it can reach is ringed in gold, or has four gold corners where only the lean gets there.
+A hit flashes and jolts the tower, a landing throws dust along its length and shakes the street by its size (not with reduced
+motion), the count rises off each tower and grows at the top, and a dead chain says why: "Hit nothing", "Too late", "Home hit",
+"Steel: swipe with its lean".
+
 ## Bounds
 
 A standing tower's foot and roof, and a fallen tower's far end, are drawn within 2 px of the sim's (bringdown-check). Fire, dust and
