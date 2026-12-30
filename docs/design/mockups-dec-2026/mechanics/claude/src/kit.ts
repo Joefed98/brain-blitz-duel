@@ -165,3 +165,22 @@ W.__runScene = (draw: (s: any) => void, ctx: C, state: any, size: { width: numbe
   if (idea.score) { const el = document.querySelector(".game-frame-score-value"); if (el) { const v = idea.score(e.t).toLocaleString("en-GB"); if (el.textContent !== v) el.textContent = v; } }
   try { idea.draw(e); } catch (err) { console.log("[mech] " + String((err as any)?.stack ?? err).slice(0, 280)); }
 };
+
+/** An explosion `age` seconds old: flash, fire, smoke and grit. */
+export function boom(c: C, x: number, y: number, age: number, r = 46, seed = 1) {
+  if (age < 0 || age > 1.3) return;
+  const k = clamp(age / 1.3), f = clamp(age / 0.35);
+  within(c, () => {
+    for (let i = 0; i < 9; i++) { const a = rnd(i + seed) * 6.28, d = r * (0.25 + 0.55 * rnd(i * 3 + seed)) * outCubic(f); disc(c, x + Math.cos(a) * d, y + Math.sin(a) * d - 22 * k * k, r * (0.3 + 0.35 * f) * (0.7 + 0.5 * rnd(i * 5 + seed)), "#3A342C", { a: 0.5 * (1 - k) * f }); }
+    if (f < 1) { for (let i = 0; i < 8; i++) { const a = rnd(i * 9 + seed) * 6.28, d = r * 0.6 * rnd(i * 4 + seed) * outCubic(f); disc(c, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (0.42 - 0.2 * f) * (0.7 + 0.6 * rnd(i + 2)), i % 3 ? "#FF9A2E" : "#FFE27A", { a: 0.95 * (1 - f * f) }); } light(c, x, y, r * 2.2, "255,190,90", 0.95 * (1 - f)); disc(c, x, y, r * 0.5 * (1 - f), "#FFF9E0"); }
+    ring(c, x, y, age, { r: r * 1.5, life: 0.4, colour: "#FFE9B0", w: 4 });
+    sparks(c, x, y, age, { n: 26, speed: r * 5, life: 0.8, size: 3.2, seed, g: 160 });
+  });
+}
+/** A jagged bolt between two points, new every few hundredths. */
+export function bolt(c: C, a: P, b: P, t: number, o: { colour?: string; core?: string; w?: number; amp?: number; n?: number; a?: number; seed?: number } = {}) {
+  const n = o.n ?? 12, f = Math.floor(t * 24) * 31 + (o.seed ?? 0), dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, amp = o.amp ?? 9;
+  const pts = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, j = i && i < n ? (rnd(f + i * 7) - 0.5) * 2 * amp : 0; return [a[0] + dx * u + nx * j, a[1] + dy * u + ny * j] as P; });
+  line(c, pts, o.colour ?? "#46E6FF", (o.w ?? 3) * 2.4, { glow: 12, a: 0.55 * (o.a ?? 1) });
+  line(c, pts, o.core ?? "#F4FEFF", o.w ?? 3, { a: o.a ?? 1 });
+}
