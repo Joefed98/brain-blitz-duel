@@ -617,8 +617,8 @@ export interface FpNow {
 }
 export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, f = fpLookFrame(footed(size, view))): FpNow {
   const fin = fpFinishNow(s, view);
-  // Only after play ends, bring the stand and its strikes together to the signed 228 px finish framing.
-  const pct = mix(fpStandNow(s), 85, fin ? ramp(fin.t, 0, 620) : 0);
+  // The finish plays where the last arrow landed, at the size it was played at (Joe, 30 Dec 2026: the same camera; it came forward to 228 px before).
+  const pct = fpStandNow(s);
   const index = Math.min(FP_ARROWS - 1, s.arrowIndex);
   const from = Math.floor(index / FP_PER_END) * FP_PER_END;
   const shown = s.phase === FP_SHOW ? s.tick - s.phaseTick : 99;

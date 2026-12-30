@@ -144,7 +144,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       <RevealNumbers
         countAfterMs={dropEndsMs(yours.length)}
         items={play ? [
-          { id: "words", label: mine.length === 1 ? "Word" : "Words", value: mine.length },
+          { id: "words", label: "Found", value: `${mine.length} ${mine.length === 1 ? "word" : "words"}` },
           { id: "value", label: "Points", value: `${num("value") ?? 0}/${puzzle.target ?? 0}`, tone: (num("value") ?? 0) >= (puzzle.target ?? Infinity) ? "gold" : undefined },
           { id: "lit", label: "Tiles lit", value: `${num("lit") ?? 0}/${puzzle.grid.length}`, tone: (num("lit") ?? 0) >= (puzzle.lightFor ?? Infinity) ? "gold" : undefined },
           num("reachedAtMs") !== null ? { id: "reached", label: "Target reached", value: `${(num("reachedAtMs")! / 1000).toFixed(1)}s` } : null,
