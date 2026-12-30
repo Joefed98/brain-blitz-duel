@@ -28,6 +28,8 @@ export interface Idea {
   draw: (e: Env) => void;
   /** Drive the game's own state each frame instead of a frozen copy. */
   live?: boolean;
+  /** The strip needs the half second before each frame drawn too (trails the game remembers). */
+  walk?: boolean;
   threeD?: boolean;
   msLeft?: number;
   /** The header's live score at this moment. */

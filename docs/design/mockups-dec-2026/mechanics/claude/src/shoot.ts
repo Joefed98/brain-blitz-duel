@@ -21,7 +21,7 @@ for (const [key, idea] of Object.entries(ideas)) {
     if (mode === "still") {
       const n = Math.max(1, Math.round(idea.at.at(-1)! * 30)); let next = 0;
       // Stepped scenes need every frame, so the clock walks the whole scene.
-      for (let f = 0; f <= n && next < idea.at.length; f++) { const t = f / 30; if (t + 1 / 60 >= idea.at[next]!) { await shot(idea.at[next]!, `${out}/${id}/${key}-${next + 1}.png`, "png"); next++; } else if (await g.page.evaluate((k) => (window as any).__scene[k].live, key)) { await g.page.evaluate((v) => { (window as any).__t = v; }, t); await g.run(34); } }
+      for (let f = 0; f <= n && next < idea.at.length; f++) { const t = f / 30; if (t + 1 / 60 >= idea.at[next]!) { await shot(idea.at[next]!, `${out}/${id}/${key}-${next + 1}.png`, "png"); next++; } else if (await g.page.evaluate(([k, near]) => { const s = (window as any).__scene[k as string]; return s.live || (s.walk && near); }, [key, idea.at[next]! - t < 0.5] as const)) { await g.page.evaluate((v) => { (window as any).__t = v; }, t); await g.run(34); } }
     } else {
       const dir = `${out}/${id}/${key}-f`; rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
       const n = Math.round(idea.secs * FPS);
