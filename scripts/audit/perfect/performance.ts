@@ -87,8 +87,11 @@ async function run(browser: Browser, game: string, port: string, width: number, 
     else await play.tap();
     await page.waitForFunction(() => window.playTrace.go !== 0, null, { timeout: 30000 });
     const opening = await started?.();
-    const field = page.locator("[data-game-stage] [data-game-arena]").first();
-    const box = await field.boundingBox({ timeout: 4000 });
+    const stage = page.locator("[data-game-stage]").first();
+    const field = stage.locator("[data-game-arena]").first();
+    // Several non-arcade games lay out their controls directly in the stage.
+    const target = argv.includes("--all-stages") && !(await field.isVisible()) ? stage : field;
+    const box = await target.boundingBox({ timeout: 4000 });
     if (!box) throw Error("Missing arena");
     // A repeatable spread of contacts in the interior. Measure event delivery,
     // not points or correctness. Individual game drivers exercise legal moves.
