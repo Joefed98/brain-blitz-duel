@@ -35,6 +35,8 @@ function Page() {
   );
 }
 
+// The game's own streak words and edge light are left out here: they would cover the move being shown.
+if (M.scene) document.head.insertAdjacentHTML("beforeend", "<style>.feel-combo{display:none!important}</style>");
 void loadGameDef(puzzle.type).then(async () => {
   if (M.scene) (window as any).__scene = (await import(/* @vite-ignore */ `/docs/design/mockups-dec-2026/mechanics/claude/src/scenes/${M.scene}.ts`)).default;
   createRoot(document.getElementById("root")!).render(
