@@ -114,3 +114,17 @@ Compared the short and tall [December gallery](../../design/new-games-dec27/READ
 Two cold dev captures with `tile-photos` timed out waiting for Ready. Captured the same frame 130 with the bundled Practice harness at 1170 × 2532, then used `tile-photos --cut`, `tile-scenes`, `TILE_POSTER=1` and `reveal-palette`. The tile and poster show the outline. The poster uses the same crop. A warm dev server did reach the live stage.
 
 In a second, descriptive 12 s bundled run at 390 × 700 with real mouse inputs the mean frame gap went from 52.5 ms to 24.9 ms, median 33 to 17 ms. Long tasks reached 1.25 s and 0.55 s respectively on this host. That variability makes this a spot check, not a device benchmark. The desktop gate remains open.
+
+## Second look at the intro
+
+The local example already demonstrates a roll. There was no saved staged lesson in the repository. A first-time player could still confuse a sideways tap with a swipe or keep rolling between linked walls. Record the opening five walls on revision 2. Show both kinds of turns, the separate hold and release and the first linked pair. Use all the actual inputs and check the result after each wall. No change to play or scoring.
+
+#### Staged lesson
+
+There was no staged recording for this game.
+
+New recording in `scripts/fixtures/staged-demos/tightfit.json` · `puzzleScoreRev=3 speedPar=1 tightFitRev=2` · `46a46ab664705ade` · 5 clips · 16.82 s.
+
+“Swipe to roll the crystal” · “Hold to charge through the gap” · “Tap either side to spin” · “Check the outline before you go” · “Two walls share one crystal”
+
+**Pass** `staged-demos-check tightfit` (206 assertions) and type check of the recorder. A local round trip through the save function and a scratch database played every clip at both 375 × 667 and 390 × 844 in Chromium. No missed presses or page errors reported. I inspected the captions and boards at both sizes. No save to a live project.
