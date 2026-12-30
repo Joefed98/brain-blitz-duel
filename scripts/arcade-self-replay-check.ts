@@ -29,6 +29,8 @@ import { freekickDealSeedV5 } from "../src/lib/duel/freekickDealV5.server";
 import { freekickDealSeedV6 } from "../src/lib/duel/freekickDealV6.server";
 import { freekickDealSeedV7 } from "../src/lib/duel/freekickDealV7.server";
 import { freekickDealSeedV8 } from "../src/lib/duel/freekickDealV8.server";
+import { FREEKICK11_DEAL } from "../src/lib/duel/freekickDealV11.server";
+import { FREEKICK_REV_11 } from "../src/lib/arcade/freekickV8";
 import { homerunDealSeedV7 } from "../src/lib/duel/homerunDealV7.server";
 import { homerunDealSeedV8 } from "../src/lib/duel/homerunDealV8.server";
 import { homerun10DealSeed } from "../src/lib/duel/homerunDealV10.server";
@@ -1914,6 +1916,8 @@ const GAMES: Game[] = [
   // Ringer alleyRollRev 5 (30 Dec 2026: the longer hold, the kept early swipe) at Normal and Expert, appended last.
   { key: "alleyroll/feel/normal", game: ringer3Game("normal", ALLEYROLL_REV_FEEL), checkpoint: arCheckpoint, mode: "events", rate: 20, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_FEEL, "normal") },
   { key: "alleyroll/feel/expert", game: ringer3Game("expert", ALLEYROLL_REV_FEEL), checkpoint: arCheckpoint, mode: "events", rate: 20, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_FEEL, "expert") },
+  // Top Bins freekickRev 11 (30 Dec 2026, draw the shot) at Normal and Expert on its proved deal, appended last.
+  ...(["normal", "expert"] as const).map((level) => ({ key: `freekick/draw-${level}`, interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(FREEKICK_REV_11, level), checkpoint: freekickCheckpoint, mode: "events" as const, rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, FREEKICK_REV_11, level), seedFor: (n: number) => FREEKICK11_DEAL[level][n % FREEKICK11_DEAL[level].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

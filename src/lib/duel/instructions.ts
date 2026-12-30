@@ -1540,7 +1540,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     // words below stay for a check that pins `freekickPreV8`. The agreed gameplay (22 Dec 2026, docs/gameplay/games/freekick.md)
     // deals freekickRev 9.
     // Natural controls (23 Dec 2026): freekickRev 10, flick through the ball.
-    freekick: !dealPinned("freekickPreV8") ? {
+    // Sports feel (30 Dec 2026): freekickRev 11, draw the shot; a check that pins `sportsPreFeel` reads freekickRev 10's words.
+    freekick: !dealPinned("freekickPreV8") && !dealPinned("sportsPreFeel") ? {
+      goal: "Score ten free kicks past the wall and the keeper.",
+      how: [
+        { action: "Draw your shot from the ball:", detail: "it goes where the line ends." },
+        { action: "Bow the line", detail: "to bend it round the wall. Draw it fast to hit it hard." },
+        { action: "Aim for a top corner:", detail: "either one pays more." },
+        { action: "The line:", detail: "put a finger on the ball and draw to the goal. A sight above your finger shows where the ball will cross, and the line shows its whole path, wind and bend included. Lift to shoot. Come back to the ball to call it off.", helpOnly: true },
+        { action: "Pace:", detail: "a quick line is a hard shot, a slow one is softer. It never changes where the ball goes, only how long the keeper has.", helpOnly: true },
+        { action: "The wall:", detail: "a line over it is chipped over, which takes pace off. Bend it round and it keeps its pace. The path turns red where the wall would stop it.", helpOnly: true },
+        { action: "Low drive:", detail: "end the line on the grass or at the foot of the goal and the ball skims along it. It goes under a wall that jumps; the path shows which do.", helpOnly: true },
+        { action: "Direct or Short pass:", detail: "tap a plate on the grass before each kick. On a pass the ball is rolled to one side; draw your line and lift as the gold ring closes. Too early or too late and it skews wide.", helpOnly: true },
+        { action: "The keeper dives", detail: "for where the ball is going. If it touches his gloves or body it’s saved, so go where he isn’t, and go there fast.", helpOnly: true },
+        { action: "He reads you:", detail: "he stands toward the side of your last shot that reached the goal, scored or saved. Look where he is before you draw.", helpOnly: true },
+        { action: "Top corners:", detail: "a ring marks each upper corner on every kick. In through either is a top corner. A line that ends near one is drawn into it.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wall of three, big corners, more time to meet the pass and a slow keeper who doesn’t read you. Normal has a wall of four with one late jumper, a light wind, a defender closing on the pass and a keeper who reads your last shot. Hard adds rain (less bend), a wall of five, wider kicks and a keeper who reads your last two and feints. Expert has the widest and longest kicks, the smallest corners, the quickest keeper and the strongest wind.", helpOnly: true },
+        { action: "At time,", detail: "a shot already drawn or in the air still counts.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
+      ],
+      score: liveStdHelp("freekick"),
+    } : !dealPinned("freekickPreV8") ? {
       goal: "Score ten free kicks past the wall and the keeper.",
       how: [
         { action: "Flick through the ball:", detail: "the flick is the shot." },
@@ -3498,7 +3518,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   reactor: { goal: "Keep every gauge in its range and clear the alarms.", how: "Hold a key to move its gauge. Gold pays double." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs in three short innings.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe as the ball arrives to swing." },
-  freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Flick through the ball to shoot." },
+  freekick: { goal: "Score ten free kicks past the wall and keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : !dealPinned("sportsPreFeel") ? "Draw your shot from the ball to the goal." : "Flick through the ball to shoot." },
   racing: { goal: "Finish two laps before everyone else.", how: "Go when the lights go out. Push up to drive." },
   downhill: { goal: "Ski through the gates to the finish, fast.", how: "Drag to lean, swipe down to push, hold to tuck." },
   slipstream: { goal: "Be first over the line after three laps.", how: "Hold low to sprint, swipe to change lane." },

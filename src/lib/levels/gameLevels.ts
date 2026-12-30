@@ -1074,15 +1074,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { flight: { 0: [27, 29], 1: [37, 40], 3: [51, 55] }, balls: 9, winContact: 4, winPower: 2, perfect: 1, bend: 1600, reach: 1650, ballOff: [5, 17], runsFull: 10, homersFull: 10, streakFull: 6, eyeFull: 5 } },
     },
   },
-  // Top Bins (natural controls, 23 Dec 2026, freekickRev 10; before it the agreed gameplay's 9 and D6's 7): the players in the wall the
-  // lever, with the keeper (reaction, speed, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
-  // and window, and how far out and wide the kicks are. A mirror of FK10_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
-  // (sports-controls-check proves the two match). Each level deals from its own proved deal (freekickDealV10.server.ts).
+  // Top Bins (sports feel, 30 Dec 2026, freekickRev 11; before it natural controls' 10, the agreed gameplay's 9 and D6's 7): the players in the wall the
+  // lever, with the keeper (reaction, speed, stretch, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
+  // and window, and how far out and wide the kicks are. A mirror of FK11_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
+  // (sports-feel-check proves the two match). Each level deals from its own proved deal (freekickDealV11.server.ts).
   freekick: {
     levels: {
-      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 24, speed: 46, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },
-      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 17, speed: 60, lean: 1300, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000 } },
-      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 15, speed: 66, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000 } },
+      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 24, speed: 58, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500, stretch: 3300 } },
+      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 17, speed: 75, lean: 600, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000, stretch: 3500 } },
+      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 15, speed: 76, lean: 600, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000, stretch: 3600 } },
     },
   },
   // Cue Ball (the Sports overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/pool.md "Levels"): the same layouts and
