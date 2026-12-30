@@ -11,6 +11,7 @@ export PYTHONDONTWRITEBYTECODE=1
     blender -b -t 3 --python-exit-code 1 -P "$art/$model.py" -- a m d v
   done
   python "$art/light.py"
+  python "$art/tier_light.py"
 )
 python "$art/prepare.py" "$out" --competition "${@:2}"
 python "$art/../publish_rewards.py" "$out" --emblems-only "${@:2}"

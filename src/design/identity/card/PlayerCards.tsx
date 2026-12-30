@@ -23,7 +23,7 @@ import { PlayerIconSvg } from "@/components/duel/playerIcons";
 import { playerInitial, type PlayerIconId } from "@/lib/duel/playerLook";
 
 import { SHOP_KIT_ART } from "@/components/shop/shopKitArt.data";
-import { badgeRender, cardPinTint, compactEmblemUrl } from "@/design/art/rewardArt";
+import { badgeRender, cardPinTint, tierArtUrl } from "@/design/art/rewardArt";
 
 import { avatarKey, avatarMarkup, DEFAULT_AVATAR } from "../avatars";
 import { FitName } from "./FitName";
@@ -153,8 +153,8 @@ function Name({ name, colour, twoLines = true, min, twoLineMin, maxHeight, onLin
   );
 }
 
-function Emblem({ tier }: { tier: string }) {
-  const src = compactEmblemUrl(tier);
+function Emblem({ tier, width }: { tier: string; width: number }) {
+  const src = tierArtUrl(tier, width);
   return src ? <img className="jzcard-emblem" src={src} alt="" draggable={false} data-card-tier={tier} /> : null;
 }
 
@@ -290,7 +290,7 @@ export function FullCard({ player, width = 300, blank = false, className }: { pl
             <i aria-hidden="true" />
           </span>
           <span className="jzcard-line jzcard-full-plate">
-            {player.rank ? <Emblem tier={player.rank.tier} /> : null}
+            {player.rank ? <Emblem tier={player.rank.tier} width={36 * u} /> : null}
             <Pill rank={player.rank} playerNumber={player.playerNumber} />
           </span>
           <span className="jzcard-full-rule" />
@@ -438,7 +438,7 @@ export function MiniPlayerCard({
         </span>
         {card && ((player.rank && layers.emblem) || pins.length) ? (
           <span className="jzcard-mini-side jzcard-land-art">
-            {player.rank && layers.emblem ? <Emblem tier={player.rank.tier} /> : null}
+            {player.rank && layers.emblem ? <Emblem tier={player.rank.tier} width={36 * u} /> : null}
             {pins.length ? (
               <span className="jzcard-mini-pins" data-card-pins={pins.join(" ")}>
                 {pins.map((slug) => (
@@ -493,7 +493,7 @@ export function PlayerChip({ player, label, signature = false, size = 34, after 
         {signature && player.kind === "card" && player.signature ? <span className="jzcard-chip-sig" data-card-signature="">{player.signature}</span> : null}
         {player.kind === "guest" ? <span className="jzcard-guest-tag">Guest</span> : null}
       </span>
-      {player.kind === "card" && player.rank ? <Emblem tier={player.rank.tier} /> : null}
+      {player.kind === "card" && player.rank ? <Emblem tier={player.rank.tier} width={16} /> : null}
       {after}
     </span>
   );
@@ -702,7 +702,7 @@ export function PlayerBand({
     if (n === 3) setTightFor(fitKey);
   }, [fitKey, breaks, showEmblem, name, height]);
   if (player.kind !== "card" || compact) return <PlayerChip player={player} label={label} size={34} />;
-  const emblem = showEmblem && player.rank ? <Emblem tier={player.rank.tier} /> : null;
+  const emblem = showEmblem && player.rank ? <Emblem tier={player.rank.tier} width={22} /> : null;
   return (
     <span
       ref={ref}
