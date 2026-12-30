@@ -20,6 +20,12 @@ import type { RoundWindow } from "@/lib/round/window";
 export type AsyncRoundWindow = RoundWindow;
 export { roundWindow as asyncRoundWindow, windowReceipt as asyncReceipt } from "@/lib/round/window";
 
+/**
+ * The phone asks for its round this long before its 3-2-1 ends, and the server starts the round's clock as it does, so the
+ * puzzle is there on GO (30 Dec 2026). Short: the puzzle is on the phone, unshown, for at most this long before its clock.
+ */
+export const ASYNC_GO_EARLY_MS = 1_200;
+
 /** One round as its player sees it (never another player's). */
 export interface AsyncRoundView {
   round: number;

@@ -866,8 +866,6 @@ export const TARGET_NEAR_POINTS = 50;
 export const TARGET_FAR_POINTS = 25;
 /** Default round count for older rooms; new rooms set round_count from roomRoundCount (6, or 7 with all categories). */
 export const TOTAL_ROUNDS = 6;
-/** New rooms play at most seven rounds. */
-export const MAX_ROUNDS = 7;
 /**
  * A room holds two to sixteen players (31 Oct 2026, was ten); two plays as the classic duel. The
  * 17th join is refused as full. Bigger events (40+) are for the tournament system, not rooms.

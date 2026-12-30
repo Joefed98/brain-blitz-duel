@@ -101,6 +101,10 @@ Phones ask as a room opens and again every two minutes or so between rounds (`us
 started with, so its game never moves. Off, every screen is as it was, the ping's strip included. There is no line in
 Settings: the signed design shows none.
 
+A phone asks for the switch as its lobby opens and keeps a yes for two minutes, for the tab. Since 30 Dec 2026 an "off" is asked
+again after 15 s and a request that failed stores nothing: the server also says off for a read that failed or was limited, and
+that one answer used to take the strip off every round begun in the next two minutes.
+
 ## Checks
 
 - **event-ticker-check**: the words, the proofs, the privacy rules, the order, the packet, the switch, contrast and Reduce Motion.

@@ -144,6 +144,12 @@ export function markWebglFailed(): void {
   webgl = false;
 }
 
+const undrawable = new Set<string>();
+/** One game's 3D picture can't be drawn here though WebGL works: that game draws in 2D for the rest of the visit. */
+export function markGameUndrawable(game: string): void {
+  undrawable.add(game);
+}
+
 /** Whether an error is a file that didn't arrive (no signal, a dropped connection, a file gone after an update). */
 export function isLoadFailure(error: unknown): boolean {
   // An image element rejects with its error event; three.js's loaders with "fetch for … responded with 404"; the views
@@ -168,7 +174,7 @@ export function threeConditionsHold(): boolean {
 
 /** The whole rule: switched on, a view exists, the device conditions hold and WebGL works. */
 export function threeViewWanted(game: string): boolean {
-  return threeSwitchOn(game) && threeConditionsHold() && webglAvailable();
+  return threeSwitchOn(game) && !undrawable.has(game) && threeConditionsHold() && webglAvailable();
 }
 
 const loads = new Map<string, Promise<ThreeViewModule<never> | null>>();

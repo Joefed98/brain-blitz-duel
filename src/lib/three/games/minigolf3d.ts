@@ -116,6 +116,7 @@ import {
   type V3,
 } from "./minigolf3dPier";
 import { CAPTAIN_3D_URL } from "@/lib/three/captain3d.data";
+import { leave3dIfSlow } from "@/lib/arcade/slowFrames";
 import { loadProps } from "@/lib/three/loader";
 import { SweepCaptain } from "./minigolf3dCaptain";
 import { WornBall } from "./skins3dWorn";
@@ -938,6 +939,9 @@ const UP = new Vector3(0, 1, 0);
 
 /* ============================== The view ============================== */
 
+/** How long the scene's shaders may take before the round keeps the 2D course. */
+const WARM_MAX_MS = 8_000;
+
 class MinigolfView implements ThreeView<MinigolfState> {
   private readonly owned: Owned = [];
   private readonly p: Paints;
@@ -1102,7 +1106,15 @@ class MinigolfView implements ThreeView<MinigolfState> {
     return parts;
   }
 
+  /** The first hole and every shader it needs, made before the view is shown: 47 of them, seconds of a frozen page in one go. */
+  warm(state: Readonly<MinigolfState>): Promise<boolean> {
+    this.show(state as MinigolfState);
+    return this.host.compile(WARM_MAX_MS);
+  }
+
   draw(state: Readonly<MinigolfState>, size: CanvasSize, ratio: number, nowMs: number): void {
+    // A phone that can only draw it a few times a second plays the flat course (30 Dec 2026).
+    leave3dIfSlow(this.host);
     const s = state as MinigolfState;
     const f = this.fitCanvas(size);
     const k = size.width / MINIGOLF_W;
@@ -1338,8 +1350,12 @@ export const threeView: ThreeViewModule<MinigolfState> = {
   async create(canvas, state, onLost) {
     if (state.rev < 5) return null;
     const c = await pierCanvases();
-    const host = createHost(canvas, onLost);
+    const host = createHost(canvas, onLost, { mustPaint: true });
     if (!host) return null;
-    return new MinigolfView(host, canvas, c);
+    const view = new MinigolfView(host, canvas, c);
+    if (await view.warm(state)) return view;
+    // Not ready in time: this round stays on the flat course, and nothing is held against the phone (gate.ts isLoadFailure).
+    view.dispose();
+    throw new Error("could not load in time");
   },
 };

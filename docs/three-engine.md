@@ -46,6 +46,12 @@ Every frame the stage asks `threeConditionsHold()`; the view also goes away on a
 - the switch is off (then nothing 3D is loaded at all);
 - reduced motion; Battery saver; the low-end step-down (`arcadeReducedEffects()`, `lib/fx/lowEnd.ts`);
 - no WebGL 2, a view that fails to build, a lost context (the rest of the visit draws 2D);
+- a picture the phone can't draw though WebGL works (30 Dec 2026): a shader it can't build (three.js only logs that, so the
+  arena stood empty), or, for a view made with `mustPaint`, a second frame that is one flat colour. That game draws 2D for the
+  rest of the visit (`markGameUndrawable`);
+- Crazy Golf's shaders not ready within 8 s (`host.compile`: 47 of them, compiled beside the page instead of freezing it for
+  seconds as the round opened), or, once playing, a phone that can only draw it a few times a second (`leave3dIfSlow`): that
+  round stays on the flat course;
 - an older Tilt stamp (only tiltRev 13 has the 3D look).
 
 ### Software GL

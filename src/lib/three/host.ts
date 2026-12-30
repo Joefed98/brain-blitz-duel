@@ -20,6 +20,11 @@ export interface ThreeHost {
   render(width: number, height: number, ratio: number): void;
   readonly lost: boolean;
   /**
+   * Builds every shader the scene needs without holding the page up (30 Dec 2026): the browser compiles them side by side
+   * and is asked whether it is done. False when they aren't ready within `maxMs` or one of them can't be built here.
+   */
+  compile(maxMs: number): Promise<boolean>;
+  /**
    * Whether WebGL runs in software here (SwiftShader, llvmpipe: no GPU, as in headless Chromium and on a few broken
    * drivers). Views then draw the light tier (lighting.ts `liteMaterials`), whose cost per pixel is a fraction.
    */
@@ -53,6 +58,19 @@ export function applyToThreeCamera(camera: PerspectiveCamera, cam: CameraMatrice
   camera.matrixWorld.decompose(camera.position, camera.quaternion, camera.scale);
 }
 
+/** Whether the picture just drawn is one flat colour, read at 25 places across it (in the frame that drew it). */
+function flat(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
+  const px = new Uint8Array(4);
+  let first = -1;
+  for (let i = 0; i < 25; i++) {
+    gl.readPixels(Math.floor((gl.drawingBufferWidth * ((i % 5) + 0.5)) / 5), Math.floor((gl.drawingBufferHeight * (Math.floor(i / 5) + 0.5)) / 5), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const at = (px[0]! << 16) | (px[1]! << 8) | px[2]!;
+    if (first < 0) first = at;
+    else if (at !== first) return false;
+  }
+  return true;
+}
+
 let softwareProbe: boolean | null = null;
 /** Whether this browser's WebGL is software, asked once on a throwaway canvas (before the real context is made). */
 function probeSoftware(): boolean {
@@ -75,7 +93,7 @@ function probeSoftware(): boolean {
  * A host on `canvas`, or null when WebGL won't start. `onLost` fires once if the context is lost. The full tier (a
  * GPU, or a capture that asks for it) draws antialiased with soft (PCF, blurred by each light's radius) shadows; the light tier (software GL) neither.
  */
-export function createHost(canvas: HTMLCanvasElement, onLost: () => void, opts: { alpha?: boolean } = {}): ThreeHost | null {
+export function createHost(canvas: HTMLCanvasElement, onLost: (why?: "drawing") => void, opts: { alpha?: boolean; mustPaint?: boolean } = {}): ThreeHost | null {
   // Screenshots (dev builds only) may ask for the full tier on software GL, to show what a phone's GPU draws.
   const fullAsked = import.meta.env.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ === true;
   const software = !fullAsked && probeSoftware();
@@ -101,6 +119,15 @@ export function createHost(canvas: HTMLCanvasElement, onLost: () => void, opts: 
     lost = true;
     onLost();
   };
+  /** The picture can't be drawn on this phone though its context stands: the same way out as a lost one, after this frame. */
+  const giveUp = () => {
+    if (lost) return;
+    lost = true;
+    setTimeout(() => onLost("drawing"), 0);
+  };
+  // A shader this phone can't build draws nothing and throws nothing (30 Dec 2026): three.js only logs it.
+  renderer.debug.onShaderError = giveUp;
+  let drawn = 0;
   canvas.addEventListener("webglcontextlost", lose);
   let w = 0, h = 0, r = 0, bl = 0, br = 0;
   const base = new Matrix4();
@@ -134,6 +161,16 @@ export function createHost(canvas: HTMLCanvasElement, onLost: () => void, opts: 
       }
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       renderer.render(scene, camera);
+      // A whole world on an opaque canvas is never one flat colour: such a picture means nothing was drawn (asked once).
+      if (opts.mustPaint && ++drawn === 2 && flat(renderer.getContext())) giveUp();
+    },
+    async compile(maxMs) {
+      if (lost) return false;
+      const done = await Promise.race([
+        renderer.compileAsync(scene, camera).then(() => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), maxMs)),
+      ]);
+      return done && !lost;
     },
     dispose() {
       canvas.removeEventListener("webglcontextlost", lose);

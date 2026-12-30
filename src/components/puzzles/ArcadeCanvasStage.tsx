@@ -29,7 +29,7 @@ import type { GameLook } from "@/lib/arcade/skins/look";
 import { withCharacter } from "@/lib/arcade/cast/cast";
 import { useCharacterRef } from "@/lib/squad/useCharacter";
 import { threeConditionsHold, threeViewWanted } from "@/lib/three/gate";
-import { THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
+import { THREE_BUILD_WAIT_MS, THREE_FIRST_WAIT_MS, useArenaThreeView } from "./useArenaThreeView";
 import { takeHud, withHudInWorld } from "@/lib/arcade/hudPlacement";
 import { ARENA_HUD_IN_PANEL, useArenaMount } from "@/lib/gameFrame/arena";
 import { hudCut } from "@/lib/gameFrame/hudBands";
@@ -514,7 +514,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       frame = arenaFrame(loop, keepDrawingMs);
       let warming = false;
       if (!opened && !propsRef.current.locked) {
-        if (!threeRef.current.settled.current && performance.now() - since < THREE_FIRST_WAIT_MS) {
+        if (!threeRef.current.settled.current && performance.now() - since < (threeRef.current.building.current ? THREE_BUILD_WAIT_MS : THREE_FIRST_WAIT_MS)) {
           last = time;
           return;
         }
