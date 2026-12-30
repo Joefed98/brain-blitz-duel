@@ -84,3 +84,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Agreed** · **Fairness** — Parallel play on identical seeded floors, with identical guard routes, initial phases and security rules. The existing prototype starts each floor’s patrol clock when that floor begins. Players choose when to trigger the environmental change. No physical opponent ghosts because they would reveal routes. The events feed can report vault thefts, detections and successful escapes.
 
 **Trial** · Strong Ranked candidate and strong fit for Score Attack. Excellent for Weekend Cup, Knockout and Rooms. Final roster selection remains open.
+
+## [30 December technical review](../../audit-dec30/perfect/nightshift.md)
+
+On the live heist (shiftRev 2) the renderer keeps one set of lit tiles for the current floor, beat, level and security mode, including what the next sweep will cover. The dotted walk follows the same route as before. A new destination or a change in security refreshes it.
