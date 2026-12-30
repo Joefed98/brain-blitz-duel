@@ -60,7 +60,7 @@ export function Bug({ me, them, standing, game, games }: { me: NameplatePlayer; 
 export const Cap = ({ type, title, line, as: As = "h1" }: { type: string; title: string; line: ReactNode; as?: "h1" | "h2" }) => (
   <div className="sy-cap">
     <GameWord type={type} />
-    <As>{title}</As>
+    <As data-wrap-ok="">{title}</As>
     <p>{line}</p>
   </div>
 );

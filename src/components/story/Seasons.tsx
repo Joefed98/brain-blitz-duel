@@ -173,8 +173,8 @@ function Bars({ name, at, of }: { name: string; at: number; of: number }) {
         ))}
       </div>
       <div className="sy-story-top">
-        <span>Your {name}</span>
-        <span>
+        <span data-one-line="">Your {name}</span>
+        <span data-one-line="">
           {at} of {of}
         </span>
       </div>
