@@ -16,6 +16,14 @@
  *   bun scripts/arcade-self-replay-check.ts [runsPerGame] [keys,…] [--part=k/n]
  */
 
+import { bastion9DealSeed } from "@/lib/duel/bastionDeal9.server";
+import { chargebank3DealSeed } from "@/lib/duel/chargebank3Deal.server";
+import { flip18DealSeed } from "@/lib/duel/flipDeal18.server";
+import { moon11DealSeed } from "@/lib/duel/moonDeal11.server";
+import { onebolt2DealSeed } from "@/lib/duel/oneboltDeal2.server";
+import { swallow2DealSeed } from "@/lib/duel/swallowDeal2.server";
+import { swing23DealSeed } from "@/lib/duel/swingDeal23.server";
+import { bastionValleyGameFor } from "@/lib/arcade/bastionValley";
 import { bastionIronGame, bastionTankCheckpoint, bastionTankGame, bastionTankGameFor, BT2_CHECKPOINT_INTERVAL } from "../src/lib/arcade/bastionTank";
 import { BT_EASY_DEAL } from "../src/lib/duel/ballTrackDealEasy.server";
 import { BT_HARD_DEAL } from "../src/lib/duel/ballTrackDealHard.server";
@@ -1909,6 +1917,18 @@ const GAMES: Game[] = [
   // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),
+  // The action-feel stamps (30 Dec 2026): swallowRev 2, boltRev 2, bankRev 3, ricoRev 11, bastionRev 9, swingRev 23, flipRev 18 and
+  // inkRev 21, each level on its proved seeds, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).flatMap((level) => [
+    { key: `swallow/v2-${level}`, game: swallowGameFor(level, 2), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level, undefined, 2), seedFor: (n: number) => swallow2DealSeed(n, level) },
+    { key: `onebolt/v2-${level}`, interval: OB_CHECKPOINT_INTERVAL, game: oneboltGameFor(level, 2), checkpoint: oneboltCheckpoint, mode: "events" as const, rate: 60, encode: encodeOneboltRun, replay: (seed: number, raw: string) => replayOneboltRun(seed, raw, level, undefined, 2), seedFor: (n: number) => onebolt2DealSeed(n, level) },
+    { key: `chargebank/v3-${level}`, game: chargebankGameOf(level, 3), checkpoint: cb2Checkpoint, mode: "events" as const, rate: 12, encode: encodeChargebankRun, replay: (seed: number, raw: string) => replayChargebankRun(seed, raw, level, undefined, 3), seedFor: (n: number) => chargebank3DealSeed(n, level) },
+    { key: `ricochet/flip-${level}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonRaceGameFor(level, 11), checkpoint: moonCheckpoint, mode: "events" as const, rate: 20, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 11, level), seedFor: (n: number) => moon11DealSeed(n, level) },
+    { key: `bastion/parts-${level}`, interval: VALLEY_CHECKPOINT_INTERVAL, game: bastionValleyGameFor(level, 9), checkpoint: valleyCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionValleyRun, replay: (seed: number, raw: string) => replayBastionValleyRun(seed, raw, level, 9), seedFor: (n: number) => bastion9DealSeed(n, level) },
+    { key: `swing/flow-${level}`, game: swingGameFor(23, level), checkpoint: swingCheckpoint, mode: "events" as const, rate: 30, encode: encodeSwingRun, replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 23, undefined, level), seedFor: (n: number) => swing23DealSeed(n, level) },
+    { key: `flip/steady-${level}`, game: flipGameFor(18, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 18, level), seedFor: (n: number) => flip18DealSeed(n, level) },
+    { key: `inkbridge/aim-${level}`, game: inkBridgeGameFor(21, level), checkpoint: inkCheckpoint, mode: "events" as const, rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 21, level), seedFor: (n: number) => (n % INK_ANCHOR_DEALS) + 1 },
+  ]),
 ];
 
 /** The same for orbitRev 21's course. */

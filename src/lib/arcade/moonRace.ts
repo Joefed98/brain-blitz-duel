@@ -19,13 +19,13 @@ import { inputRange, rngBelow, rngStep, type ArcadeGame, type ArcadeInputEvent }
 import { stdLine, stdPart, stdScore, stdSpeedInt, type StdPart, type StdSpec } from "./arcadeStandard";
 import { bandCurve } from "./scoreBands";
 import {
-  katanaTouches, moonLedgeX, moonSkyAt, MOON_REV_HERO, MOON_REV_RACE, ninjaBodyFor, ninjaBoxD2, ninjaGameFor, ninjaSurface, shurikenTouches,
+  katanaTouches, moonLedgeX, moonSkyAt, MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE, ninjaBodyFor, ninjaBoxD2, ninjaGameFor, ninjaSurface, shurikenTouches,
   MODE_CLING, MODE_FLIGHT, MODE_RIDE, MODE_STUN, MOON_HERO_BODY, MOON_SKY_R, NINJA_BODY, NINJA_FALL_TICKS, NINJA_INPUT_TAP, NINJA_PX_PER_M, NINJA_RUN_TICKS,
   NINJA_WORLD_W, SURF_ICE, SURF_MOSS, SURF_STONE,
   type MoonLedge, type MoonLevel, type MoonRaceFields, type MoonSky, type MoonState, type NinjaBody, type NinjaKatana, type NinjaPatch, type NinjaShuriken,
 } from "./ricochetNinja";
 
-export { MOON_REV_HERO, MOON_REV_RACE };
+export { MOON_REV_FLIP, MOON_REV_HERO, MOON_REV_RACE };
 export type MoonRaceLevel = "easy" | "normal" | "hard" | "expert";
 export const MOON_RACE_LEVELS_LIST = ["easy", "normal", "hard", "expert"] as const;
 export const isMoonRace = (rev: number | null | undefined): boolean => (rev ?? 0) >= MOON_REV_RACE;
@@ -68,6 +68,24 @@ export const MR = {
   finish: 150,
   speed: 50,
 } as const;
+
+/**
+ * ricoRev 11 (30 Dec 2026), the second jump under a thumb. It always kicks him up (a quick double tap used to add nothing but
+ * a pause: he was still rising faster than the jump it gave), and he turns over once. A tap that comes a little before he
+ * lands, or before he has his breath back, leaps the moment he can.
+ */
+export const MR_FLIP = {
+  /** The least upward speed it leaves him with, and what it adds when he is already rising. */
+  vy: 1700,
+  kick: 460,
+  hang: 8,
+  /** The turn, ticks at most (the rest of the leap when that is less). */
+  turn: 22,
+  /** An early tap is kept this many ticks; one this close to the wall is the next leap, never a wasted second jump. */
+  early: 8,
+  close: 4,
+} as const;
+const flips = (s: { rev?: number }): boolean => (s.rev ?? 0) >= MOON_REV_FLIP;
 
 export interface MoonRaceCfg {
   /** The summit, px above the floor's standing height. */
@@ -360,7 +378,15 @@ function hazard(s: MoonRaceState): boolean {
 export function moonRaceStep(state: MoonRaceState, input: ArcadeInputEvent | null): MoonRaceState {
   if (state.ended) return state;
   const s: MoonRaceState = { ...state, tick: state.tick + 1 };
-  const tapped = taps(s, input);
+  let tapped = taps(s, input);
+  if (flips(s) && s.early) {
+    // An early tap leaps as he lands (never off a vine, which a held press climbs).
+    if (s.tick - s.early > MR_FLIP.early) s.early = 0;
+    else if (s.mode === MODE_CLING) {
+      if (moonRaceSurface(s) !== SURF_VINE) tapped = true;
+      s.early = 0;
+    }
+  }
   if (input && input.k === NINJA_INPUT_TAP && input.b === 1) s.acted = 1;
   if (s.race.back.some((t, i) => t > 0 && t <= s.tick && s.gotSky[i])) {
     const back = s.race.back;
@@ -368,6 +394,7 @@ export function moonRaceStep(state: MoonRaceState, input: ArcadeInputEvent | nul
     s.race = { ...s.race, back: back.map((t) => (t <= s.tick ? 0 : t)) };
   }
   if (s.mode === MODE_STUN) {
+    if (tapped && flips(s)) s.early = s.tick;
     s.stun -= 1;
     if (s.y > s.knockTo) s.y = Math.max(s.knockTo, s.y - Math.trunc((moonRaceCfg(s).knock * 256) / NINJA_FALL_TICKS));
     if (s.stun <= 0) landed(s);
@@ -375,7 +402,15 @@ export function moonRaceStep(state: MoonRaceState, input: ArcadeInputEvent | nul
     if (tapped) {
       if (s.mode === MODE_RIDE) takeOff(s, input!.a < 0 ? 0 : input!.a > 0 ? 1 : s.wall, MR.full);
       else if (s.mode === MODE_CLING) takeOff(s, 1 - s.wall, s.race.crouch);
-      else if (s.dj === 0) {
+      else if (flips(s) && (s.dj !== 0 || (s.hang === 0 && s.ft - s.prog <= MR_FLIP.close))) s.early = s.tick;
+      else if (flips(s)) {
+        s.dj = 1;
+        s.vy = Math.max(MR_FLIP.vy, s.vy + MR_FLIP.kick);
+        s.hang = MR_FLIP.hang;
+        s.djs += 1;
+        s.flipTick = s.tick;
+        s.flipLen = Math.min(MR_FLIP.turn, MR_FLIP.hang + s.ft - s.prog);
+      } else if (s.dj === 0) {
         s.dj = 1;
         s.vy = Math.max(s.vy, MR.doubleVy);
         s.hang = MR.doubleHang;
@@ -432,6 +467,8 @@ export const MOON_RACE_STD_SPEC: StdSpec = {
 };
 /** ricoRev 10: the same parts under its own stamp. */
 export const MOON_HERO_STD_SPEC: StdSpec = { ...MOON_RACE_STD_SPEC, rev: MOON_REV_HERO };
+/** ricoRev 11: the same parts again. */
+export const MOON_FLIP_STD_SPEC: StdSpec = { ...MOON_RACE_STD_SPEC, rev: MOON_REV_FLIP };
 /** The race's core for the live bands: none of the tower to all of it. */
 export const MOON_RACE_CURVE = bandCurve([0, 1], [0, MR.finish]);
 
@@ -473,4 +510,6 @@ export const moonRaceGames: Readonly<Record<MoonRaceLevel, ArcadeGame<MoonRaceSt
 export const moonAnyGameFor = (rev: number | null | undefined, level?: unknown) => (isMoonRace(rev) ? (moonRaceGameFor(level, rev) as unknown as ReturnType<typeof ninjaGameFor>) : ninjaGameFor(rev, level));
 /** ricoRev 10's (the bigger Captain). */
 export const moonHeroGames: typeof moonRaceGames = { easy: game("easy", MOON_REV_HERO), normal: game("normal", MOON_REV_HERO), hard: game("hard", MOON_REV_HERO), expert: game("expert", MOON_REV_HERO) };
-export const moonRaceGameFor = (level: unknown, rev: number | null | undefined = MOON_REV_RACE): ArcadeGame<MoonRaceState, ArcadeInputEvent | null> => ((rev ?? 0) < MOON_REV_HERO ? moonRaceGames : moonHeroGames)[moonRaceLevelOf(level)];
+/** ricoRev 11's (the second jump that flips). */
+export const moonFlipGames: typeof moonRaceGames = { easy: game("easy", MOON_REV_FLIP), normal: game("normal", MOON_REV_FLIP), hard: game("hard", MOON_REV_FLIP), expert: game("expert", MOON_REV_FLIP) };
+export const moonRaceGameFor = (level: unknown, rev: number | null | undefined = MOON_REV_RACE): ArcadeGame<MoonRaceState, ArcadeInputEvent | null> => ((rev ?? 0) >= MOON_REV_FLIP ? moonFlipGames : (rev ?? 0) < MOON_REV_HERO ? moonRaceGames : moonHeroGames)[moonRaceLevelOf(level)];

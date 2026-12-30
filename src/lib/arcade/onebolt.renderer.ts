@@ -16,7 +16,7 @@ import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { blast, boltPts, haloRing, lit, litGlow, litInk, litRand, neon, smokePuff, sparkle, tailLight } from "./litKit.renderer";
-import { BOLT_REV, OB_BLOW_EVERY, OB_BOLT_R, OB_BOT_R, OB_CHARGE, OB_DOME_R, OB_EV, OB_H, OB_POST_R, OB_START_X, OB_START_Y, OB_W, obBotX, obHall, oneboltGameFor, obStriking, obSteelAt, type ObHall, type ObState } from "./onebolt";
+import { BOLT_REV, obAim, OB_BLOW_EVERY, OB_BOLT_R, OB_BOT_R, OB_CHARGE, OB_DOME_R, OB_EV, OB_H, OB_POST_R, OB_START_X, OB_START_Y, OB_W, obBotX, obHall, oneboltGameFor, obStriking, obSteelAt, type ObHall, type ObState } from "./onebolt";
 
 type Ctx = CanvasRenderingContext2D;
 export const ONEBOLT_BG = "#151617";
@@ -237,6 +237,83 @@ function bolt(c: Ctx, s: ObState, at: Look, dead: number): void {
   c.strokeStyle = left < 0.3 ? "#ff7a86" : "#ffe9a8";
   c.lineWidth = 2.2;
   c.stroke();
+}
+
+/**
+ * boltRev 2: the line still to fly, bright from the bolt to the fingertip, and the arrow a strike would leave its end on. The arrow
+ * is the sim's own aim (obAim), so what it points at is what a lift hits.
+ */
+function drawnLine(c: Ctx, s: ObState, at: Look): void {
+  const way = s.way!;
+  const x = s.x / 256;
+  const y = s.y / 256;
+  if (way.length) {
+    c.save();
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    const trace = () => {
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let q = 0; q < way.length; q += 2) c.lineTo(way[q]!, way[q + 1]!);
+      c.stroke();
+    };
+    c.strokeStyle = "rgba(12,13,14,.55)";
+    c.lineWidth = 9;
+    trace();
+    lit(c, () => {
+      c.strokeStyle = litInk("#ffb300", 0.45);
+      c.lineWidth = 8;
+      trace();
+    });
+    c.strokeStyle = "#fff6c4";
+    c.lineWidth = 3.2;
+    trace();
+    c.restore();
+  }
+  const ex = way.length ? way[way.length - 2]! : x;
+  const ey = way.length ? way[way.length - 1]! : y;
+  if (s.held && way.length) lit(c, () => haloRing(c, ex, ey, 11 + (at.still ? 0 : 2 * Math.sin(at.t / 5)), 2, "#fff6c4", 0.9));
+  if (!s.held && !way.length) return;
+  const a = (obAim(s, ex, ey) * 6.2832) / 65536;
+  const reach = Math.max(74, s.lv.aim);
+  c.save();
+  c.translate(ex, ey);
+  c.rotate(a);
+  c.lineCap = "round";
+  c.lineWidth = 2.8;
+  c.setLineDash([3, 9]);
+  c.strokeStyle = "rgba(255,240,196,.85)";
+  c.beginPath();
+  c.moveTo(24, 0);
+  c.lineTo(reach - 10, 0);
+  c.stroke();
+  c.setLineDash([]);
+  c.beginPath();
+  c.moveTo(reach - 11, -6);
+  c.lineTo(reach, 0);
+  c.lineTo(reach - 11, 6);
+  c.stroke();
+  c.restore();
+}
+
+/** Stuck beside a dome it has bounced off without a strike: how glass breaks. */
+function glassHint(c: Ctx, s: ObState): void {
+  if (s.domes) return;
+  const e = s.ev.filter((q) => q.k === OB_EV.glass).at(-1);
+  if (!e || s.tick - e.t > 110) return;
+  c.save();
+  c.font = `800 16px ${FONT}`;
+  c.textAlign = "center";
+  c.lineJoin = "round";
+  c.lineWidth = 5;
+  c.strokeStyle = "rgba(10,10,11,.85)";
+  c.fillStyle = "#ffffff";
+  c.globalAlpha *= Math.min(1, (110 - (s.tick - e.t)) / 20);
+  const x = Math.max(92, Math.min(OB_W - 92, e.x));
+  const y = e.y < 130 ? e.y + 62 : e.y - 48;
+  c.strokeText("Let go to break glass", x, y);
+  c.fillText("Let go to break glass", x, y);
+  c.restore();
 }
 
 /** Where a strike would go now (Easy and Normal). */
@@ -490,8 +567,10 @@ export function drawOnebolt(c: Ctx, s: ObState, size: CanvasSize, outcome: { p: 
       if (s.wait || (s.ended && s.charge <= 0)) bolt(c, s, at, s.ended ? 0.5 : clamp01(1 - s.wait / 34) * 0.9 + 0.1);
       else if (!s.go) waiting(c, s, at);
       else {
-        aimLine(c, s);
+        if (s.way) drawnLine(c, s, at);
+        else aimLine(c, s);
         bolt(c, s, at, 0);
+        if (s.way) glassHint(c, s);
       }
     }
     moments(c, s, at);

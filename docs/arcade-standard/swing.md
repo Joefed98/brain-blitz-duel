@@ -1,5 +1,20 @@
 # Grappler: the race through the jungle (swingRev 21, since 22 Dec 2026; swingRev 22, the bigger Captain, since 24 Dec; swingRev 15 to 20, the swinging course, below)
 
+## swingRev 23 (the swing that flows, 30 Dec 2026)
+
+Rooms deal **`swingRev 23`** (`SWING_REV_FLOW`, `SWING_FLOW`, `SWING_FLOW_LEVELS`). Joe: "the Captain is tiny beside everything else, the course
+feels short, and the swing physics do not feel good." The race, the falls, the clock and the parts of the score are swingRev 22's.
+
+- **The Captain** is drawn nearly twice as big, on a body 72 px across and high (44 before), with the rocks and trunks spaced for it.
+- **The course** is about 40 % longer, with about half as many challenges again. The time for all the speed points: Easy 3700 ticks,
+  Normal 3300, Hard and Expert 3200.
+- **The swing keeps its speed:** a catch keeps at least 88 % of the flight's, vines swing quicker, and a release on the way on springs up.
+- **Forgiving:** a press up to 14 ticks early is kept, and a release up to 9 ticks after the swing has turned still flies on.
+- **When to let go:** a green ring closes on the vine a release now would reach, by the sim's own flight (picture only).
+
+**The proof.** 120 seeds a level, built by `bun scripts/swing-flow-deal.ts` with their winning logs in `scripts/fixtures/swing23-deal-witness.json.gz`; every one is replayed through the server at exactly 200 by `action-feel-check`, and rounds on the stamps before replay to the same
+run string, score and end state (`action-feel-legacy-check`). The pin `actionPreFeel` deals swingRev 22 as before.
+
 ## swingRev 22 (the bigger Captain, 24 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`swingRev 22`** (`SWING_REV_HERO`, `src/lib/arcade/swingRace.ts`):

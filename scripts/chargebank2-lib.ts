@@ -22,8 +22,8 @@ export interface PhoneRun2 {
 }
 
 /** Plays `events` on the live sim as the phone does, encodes the run and replays it through the server path. */
-export function phoneRun2(seed: number, level: Level, events: readonly ArcadeInputEvent[]): PhoneRun2 {
-  const game = chargebankGameOf(level, BANK_REV_PULSE);
+export function phoneRun2(seed: number, level: Level, events: readonly ArcadeInputEvent[], rev: number = BANK_REV_PULSE): PhoneRun2 {
+  const game = chargebankGameOf(level, rev);
   const at = new Map(events.map((e) => [e.t, e]));
   let s: CbState = game.init(seed);
   const checkpoints = [];
@@ -33,12 +33,12 @@ export function phoneRun2(seed: number, level: Level, events: readonly ArcadeInp
   }
   const liveScore = game.score(s);
   const raw = encodeChargebankRun({ seed, claimedScore: liveScore, events: [...events], endTick: s.tick, checkpoints });
-  return { raw, events: [...events], live: s as Cb2State, liveScore, result: replayChargebankRun(seed, raw, level, undefined, BANK_REV_PULSE) };
+  return { raw, events: [...events], live: s as Cb2State, liveScore, result: replayChargebankRun(seed, raw, level, undefined, rev) };
 }
 
 /** Plays a policy: at each tick it may press CHARGE, BANK or nothing. */
-export function playPolicy(seed: number, level: Level, policy: (s: Cb2State, t: number) => "charge" | "bank" | null): ArcadeInputEvent[] {
-  let s = cb2Init(seed, level);
+export function playPolicy(seed: number, level: Level, policy: (s: Cb2State, t: number) => "charge" | "bank" | null, rev: number = BANK_REV_PULSE): ArcadeInputEvent[] {
+  let s = cb2Init(seed, level, rev);
   const events: ArcadeInputEvent[] = [];
   while (!s.ended) {
     const t = s.tick + 1;
@@ -56,7 +56,7 @@ export function playPolicy(seed: number, level: Level, policy: (s: Cb2State, t: 
  * out every false alarm and banks two thirds of the way through each real surge's window. It never plans ahead.
  */
 export const STEADY = { late: 3, missEvery: 12, readTicks: 30, bankNum: 2, bankDen: 3 } as const;
-export function steadyEvents(seed: number, level: Level): ArcadeInputEvent[] {
+export function steadyEvents(seed: number, level: Level, rev: number = BANK_REV_PULSE): ArcadeInputEvent[] {
   return playPolicy(seed, level, (s, t) => {
     const c = s.cycles[cbCycleAt(s.cycles, s.ci, t)];
     const third = c ? c.lights[CB_LIGHTS - 1]! : 0;
@@ -66,9 +66,9 @@ export function steadyEvents(seed: number, level: Level): ArcadeInputEvent[] {
     if (!p || pi === s.spent || t < s.sealUntil) return null;
     if ((pi + 1) % STEADY.missEvery === 0) return null;
     return t === p.hit + STEADY.late ? "charge" : null;
-  });
+  }, rev);
 }
-export const steadyRun = (seed: number, level: Level) => phoneRun2(seed, level, steadyEvents(seed, level));
+export const steadyRun = (seed: number, level: Level, rev: number = BANK_REV_PULSE) => phoneRun2(seed, level, steadyEvents(seed, level, rev), rev);
 
 /* ================================ Bots ================================ */
 
@@ -89,7 +89,7 @@ export const BOT2_STYLE: Record<SkillLevel, { beatSd: number; drop: number; misr
  * reads as real it either waits for the clutch window (timing error by level) or, lacking the nerve, banks as soon as it
  * has read it. A misread real surge wipes it; a misread false alarm costs it the multiplier.
  */
-export function bot2Events(seed: number, level: Level, skill: SkillLevel, limits: HumanLimits | null = null): ArcadeInputEvent[] {
+export function bot2Events(seed: number, level: Level, skill: SkillLevel, limits: HumanLimits | null = null, rev: number = BANK_REV_PULSE): ArcadeInputEvent[] {
   const h = new Human("chargebank2", seed + (level === "normal" ? 0 : level.length * 7919), skill, limits);
   const style = BOT2_STYLE[skill];
   let planned = -1;
@@ -115,23 +115,23 @@ export function bot2Events(seed: number, level: Level, skill: SkillLevel, limits
     if (t === bankAt && s.charge > 0) return "bank";
     if (taps.has(t) && t >= s.sealUntil && !cbPhase(s.cycles, ci, t).surge) return "charge";
     return null;
-  });
+  }, rev);
 }
-export const bot2Run = (seed: number, level: Level, skill: SkillLevel, limits: HumanLimits | null = null) => phoneRun2(seed, level, bot2Events(seed, level, skill, limits));
+export const bot2Run = (seed: number, level: Level, skill: SkillLevel, limits: HumanLimits | null = null, rev: number = BANK_REV_PULSE) => phoneRun2(seed, level, bot2Events(seed, level, skill, limits, rev), rev);
 
 /* ================================ The strategies reading the warnings has to beat ================================ */
 
 /** Meets every pulse dead on, then banks by a rule that never looks at the chevrons. */
 function perfectBeat(bank: (s: Cb2State, t: number) => boolean) {
-  return (seed: number, level: Level) =>
+  return (seed: number, level: Level, rev: number = BANK_REV_PULSE) =>
     playPolicy(seed, level, (s, t) => {
       if (s.charge > 0 && bank(s, t)) return "bank";
       const pi = cb2PulseAt(s.pulses, s.pi, t);
       return s.pulses[pi]?.hit === t && pi !== s.spent && t >= s.sealUntil ? "charge" : null;
-    });
+    }, rev);
 }
 const phaseAt = (s: Cb2State, t: number) => cbPhase(s.cycles, cbCycleAt(s.cycles, s.ci, t), t);
-export const STRATEGIES: Readonly<Record<string, (seed: number, level: Level) => ArcadeInputEvent[]>> = {
+export const STRATEGIES: Readonly<Record<string, (seed: number, level: Level, rev?: number) => ArcadeInputEvent[]>> = {
   /** Reads every warning: holds through false alarms, clutches every real surge (perfect beat). */
   reads: perfectBeat((s, t) => {
     const p = phaseAt(s, t);
@@ -146,26 +146,26 @@ export const STRATEGIES: Readonly<Record<string, (seed: number, level: Level) =>
   /** Banks every pulse as it lands. */
   bankSpam: perfectBeat((s, t) => t % 6 === 0),
   /** Hammers CHARGE ten times a second and reads every warning. */
-  chargeSpam: (seed, level) =>
+  chargeSpam: (seed, level, rev) =>
     playPolicy(seed, level, (s, t) => {
       const p = phaseAt(s, t);
       if (p.clutch && t === p.cycle!.end - 6 && s.charge > 0) return "bank";
       return t % 6 === 0 ? "charge" : null;
-    }),
+    }, rev),
   /** Meets every pulse and never banks. */
   neverBanks: perfectBeat(() => false),
 };
 
 /** Reads every warning but loses its largest deposit to a surge it did not bank for (`skip`: that surge's place among the real ones). */
-export function readsButMisses(seed: number, level: Level, skip: number): ArcadeInputEvent[] {
+export function readsButMisses(seed: number, level: Level, skip: number, rev: number = BANK_REV_PULSE): ArcadeInputEvent[] {
   return perfectBeat((s, t) => {
     const p = phaseAt(s, t);
     return p.clutch && t === p.cycle!.end - 6 && s.surges !== skip;
-  })(seed, level);
+  })(seed, level, rev);
 }
-export function largestDeposit(seed: number, level: Level): number {
-  let s = cb2Init(seed, level);
-  const at = new Map(STRATEGIES.reads!(seed, level).map((e) => [e.t, e]));
+export function largestDeposit(seed: number, level: Level, rev: number = BANK_REV_PULSE): number {
+  let s = cb2Init(seed, level, rev);
+  const at = new Map(STRATEGIES.reads!(seed, level, rev).map((e) => [e.t, e]));
   let best = -1;
   let which = 0;
   while (!s.ended) {
@@ -185,14 +185,15 @@ if (import.meta.main) {
   const limits = process.argv.includes("--limits") ? HUMAN_LIMITS : null;
   const q = (xs: number[], p: number) => xs[Math.min(xs.length - 1, Math.floor(p * (xs.length - 1) + 0.5))]!;
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+  const rev = Number(arg("rev") ?? BANK_REV_PULSE);
   const seeds = Array.from({ length: n }, (_, i) => hashSeed(i + 5000));
   for (const level of LEVELS) {
     console.log(`\n${level} · ${n} fresh seeds${limits ? " · human limits" : ""}\nplayer        min  p25  med  p75  max | banked/target  deposits clutches wipes biggest%`);
     const rows: [string, PhoneRun2[]][] = [
-      ...ALL_LEVELS.map((k): [string, PhoneRun2[]] => [k, seeds.map((s) => bot2Run(s, level, k, limits))]),
-      ["steady", seeds.map((s) => steadyRun(s, level))],
-      ...Object.entries(STRATEGIES).map(([k, f]): [string, PhoneRun2[]] => [k, seeds.map((s) => phoneRun2(s, level, f(s, level)))]),
-      ["lostBiggest", seeds.map((s) => phoneRun2(s, level, readsButMisses(s, level, largestDeposit(s, level))))],
+      ...ALL_LEVELS.map((k): [string, PhoneRun2[]] => [k, seeds.map((s) => bot2Run(s, level, k, limits, rev))]),
+      ["steady", seeds.map((s) => steadyRun(s, level, rev))],
+      ...Object.entries(STRATEGIES).map(([k, f]): [string, PhoneRun2[]] => [k, seeds.map((s) => phoneRun2(s, level, f(s, level, rev), rev))]),
+      ["lostBiggest", seeds.map((s) => phoneRun2(s, level, readsButMisses(s, level, largestDeposit(s, level, rev), rev), rev))],
     ];
     for (const [name, runs] of rows) {
       const sc = runs.map((r) => r.result.score).sort((a, b) => a - b);

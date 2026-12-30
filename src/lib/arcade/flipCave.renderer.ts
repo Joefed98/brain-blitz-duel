@@ -87,6 +87,19 @@ export function caveEye(ctx: Ctx, W: number, H: number, now: number, roll: numbe
     ratio, cut: ratio, box: [0, 0, W, H], far: FAR, light: false,
   };
 }
+/**
+ * flipRev 18: the picture stands still. The eye is set back a little and leans towards the wall he is on (`me`), so his
+ * whole way up a wall, along the roof and down again is seen. `k` 1 in play, falling to 0 as a finish takes the eye over.
+ */
+export function steadyEye(v: CaveEye, me: Pick<Stand, "x" | "y">, k = 1): CaveEye {
+  if (k <= 0) return v;
+  const to = (a: number, b: number) => a + (b - a) * k;
+  v.f = to(v.f, v.f * 0.86);
+  v.ex = to(v.ex, 0.38 * me.x);
+  v.ey = to(v.ey, 0.3 - 0.22 * me.y);
+  v.cy = to(v.cy, v.H * 0.41);
+  return v;
+}
 /** The scene's clock as distance from the eye: he stands where the run's own tick is. */
 const clockOf = (v: CaveEye) => ({ zw: (z: number) => v.back + z * PACE - v.now * UNIT });
 /** How far off a tick of the course is. */
@@ -905,12 +918,27 @@ const LAG_OVER = 0.45;
 /** Ticks he takes to rise from a landing. */
 const LANDED = 5;
 
+/** flipRev 18: him against a picture that stands still. Off a wall he somersaults over to the roof or floor; round a corner he runs up it. */
+function heldMoment(s: CaveState, a: number, turn: number): { me: Stand; pose: CvPose; spin: number } {
+  const c = s.cave;
+  const me = s.flipT > 0 ? standAt(s.side, turn, a) : standAt(s.side, 0, 0);
+  const run = `RUN${Math.floor(s.tick / 3) % 8}` as CvPose;
+  if (c.rec) return { me, pose: a < 0.8 ? "TUMBLE" : "LANDED", spin: a < 0.8 ? (turn < 0 ? -1 : 1) * TAU * ease(a / 0.8) : 0 };
+  if (s.flipT > 0) return { me, pose: a <= 0 ? run : a < 0.2 ? "PUSH" : a < 0.76 ? "TUCK" : "LANDED", spin: 0 };
+  if (!s.tick) return { me, pose: "READY", spin: 0 };
+  return { me, pose: c.landAt && s.tick - c.landAt < LANDED ? "LANDED" : run, spin: 0 };
+}
+
 /** Where he is, how the camera is turned, and how he holds himself. */
 export function caveMoment(s: CaveState): { me: Stand; roll: number; pose: CvPose; spin: number } {
   const c = s.cave;
   const a = caveAir(s);
   const flying = s.flipT > 0;
   const turn = flying ? turnTo(s.side, c.target) : 0;
+  if (c.steady) {
+    const { me, pose, spin } = heldMoment(s, a, turn);
+    return { me, roll: 0, pose, spin };
+  }
   const me = flying ? standAt(s.side, turn, a) : standAt(s.side, 0, 0);
   const span = Math.max(1, c.rec ? CV.recover : c.dur - 2 * c.touch);
   const before = clamp(a - (Math.abs(turn) === 2 ? LAG_OVER : LAG) / span);
@@ -929,7 +957,8 @@ export function caveCourseShown(s: CaveState): Course {
   const c = s.cave;
   // The gate just behind him still slides by.
   const first = Math.max(0, s.cursor - 1);
-  const near = c.gates.slice(first, s.cursor + 7);
+  // (flipRev 18: the gate he is at and the next two, so what matters next is what is seen.)
+  const near = c.gates.slice(first, s.cursor + (c.steady ? 3 : 7));
   // A lost gate can't touch him: its spikes sink as he is carried off, and are gone when he has the controls again.
   const lostTo = c.lost && !(s.ended) ? (c.gates[s.cursor]?.until ?? 0) : 0;
   const sink = c.lost ? clamp(1 - (c.rec - 2) / 12) : 0;
@@ -980,6 +1009,130 @@ export function paintFoot(v: CaveEye, paint: (low: CaveEye) => void, hold = redu
   });
 }
 
+/* ------------------------------------------------- flipRev 18: what to do next */
+
+/** The next row of spikes or lava still ahead: its ticks, the walls it leaves open, and which of them is gold. */
+function nextRow(s: CaveState): { a: number; b: number; open: number[]; gold: number } | null {
+  for (const g of s.cave.gates.slice(s.cursor + (s.cave.lost ? 1 : 0), s.cursor + 3)) {
+    if (g.gold && !g.haz.some((h) => h.w === g.gold!.w && h.a > g.gold!.a)) {
+      // (A turned gate: its rows first, the last one's way through is the gold.)
+    } else if (g.gold && g.until > s.tick + 4) {
+      const safe = [0, 1, 2, 3].filter((w) => !g.haz.some((h) => h.w === w));
+      return { a: g.at, b: g.until, open: [...safe, g.gold.w], gold: g.gold.w };
+    }
+    const rows = new Map<number, number>();
+    for (const h of g.haz) rows.set(h.a, Math.max(rows.get(h.a) ?? 0, h.b));
+    for (const [a, b] of [...rows].sort((p, q) => p[0] - q[0])) {
+      if (b <= s.tick + 4) continue;
+      const open = [0, 1, 2, 3].filter((w) => !g.haz.some((h) => h.w === w && h.a < b && h.b > a));
+      // A bed shuts all four: the rough rock before it is where to leave from.
+      if (!open.length) return { a, b, open: s.cave.patches.filter((p) => p.k === CAVE_ROUGH && p.b === g.at).map((p) => p.w), gold: -1 };
+      return { a, b, open, gold: g.gold && g.gold.a >= a && g.gold.a < b ? g.gold.w : -1 };
+    }
+  }
+  return null;
+}
+/** The way through the next row, lit from him to its far side; and, when his own wall is shut, that wall in red up to the spikes. */
+function paintLanes(v: CaveEye, s: CaveState): void {
+  const row = nextRow(s);
+  if (!row || s.cave.rec > 8) return;
+  const { ctx } = v;
+  const on = s.flipT ? s.cave.target : s.side;
+  const { a, b } = reach(v, row);
+  const from = v.back - 0.6;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  const lane = (w: number, rgb: string, k: number, to: number) => {
+    const f = faceOf(v, w);
+    onFace(v, f, () => {
+      const x = HALF - 0.5;
+      ctx.fillStyle = `rgba(${rgb},${0.2 * k})`;
+      ctx.beginPath();
+      plate(v, f, -x, x, from, to, 0.06);
+      ctx.fill();
+      ctx.fillStyle = `rgba(${rgb},${0.95 * k})`;
+      ctx.beginPath();
+      plate(v, f, -x - 0.07, -x + 0.07, from, to, 0.06);
+      plate(v, f, x - 0.07, x + 0.07, from, to, 0.06);
+      // Chevrons running on along it.
+      const slip = reducedMotion() ? 0 : (v.now * UNIT * 1.6) % 2.4;
+      for (let d = from + slip; d < to - 0.6; d += 2.4) {
+        for (const side of [-1, 1]) {
+          const [n, m] = [v.f / d, v.f / Math.min(v.far, d + 0.75)];
+          const [n2, m2] = [v.f / (d + 0.34), v.f / Math.min(v.far, d + 1.09)];
+          const y = f.down - 0.06;
+          ctx.moveTo((f.mid + side * 1.0) * n, y * n);
+          ctx.lineTo(f.mid * m, y * m);
+          ctx.lineTo(f.mid * m2, y * m2);
+          ctx.lineTo((f.mid + side * 1.0) * n2, y * n2);
+          ctx.closePath();
+        }
+      }
+      ctx.fill();
+    });
+  };
+  for (const w of row.open) lane(w, w === row.gold ? "255,196,60" : "96,232,255", on === w ? 0.55 : 1, b);
+  if (!row.open.includes(on) && a > from) lane(on, "255,60,40", clamp(1.25 - (row.a - s.tick) / 70, 0.25, 1), a);
+  ctx.restore();
+}
+/** For the first gates, and after a crash until one is cleared: the move itself, a fingertip tapping or sliding and an arrow at the wall it goes to (no words on this screen). */
+function paintSay(v: CaveEye, s: CaveState): void {
+  const c = s.cave;
+  if (s.flipT > 0 || !(s.cursor < 4 || (s.streak ?? 0) === 0)) return;
+  const row = nextRow(s);
+  if (!row || row.open.includes(s.side) || row.a - s.tick > 110) return;
+  const to = row.open.find((w) => w !== row.gold) ?? row.open[0];
+  if (to === undefined) return;
+  const { ctx, W, H } = v;
+  const over = turnTo(s.side, to) === 2;
+  const [dx, dy] = [[0, 1], [1, 0], [0, -1], [-1, 0]][to]!;
+  const beat = reducedMotion() ? 0.5 : (s.tick % 36) / 36;
+  const [x, y] = [W / 2 + dx! * W * 0.16, H * 0.41 + dy! * W * 0.16];
+  const size = Math.max(16, W * 0.058);
+  ctx.save();
+  ctx.translate(x + dx! * 10 * beat, y + dy! * 10 * beat);
+  ctx.save();
+  ctx.rotate(Math.atan2(dy!, dx!));
+  const k = size * 1.5;
+  ctx.beginPath();
+  ctx.moveTo(k * 1.1, 0);
+  ctx.lineTo(k * 0.1, -k * 0.85);
+  ctx.lineTo(k * 0.1, -k * 0.34);
+  ctx.lineTo(-k * 0.8, -k * 0.34);
+  ctx.lineTo(-k * 0.8, k * 0.34);
+  ctx.lineTo(k * 0.1, k * 0.34);
+  ctx.lineTo(k * 0.1, k * 0.85);
+  ctx.closePath();
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "rgba(6,10,18,0.9)";
+  ctx.stroke();
+  ctx.fillStyle = "#60E8FF";
+  ctx.fill();
+  ctx.restore();
+  ctx.restore();
+  // The thumb's own move: a fingertip that taps on the spot to go straight across, or slides the way to go.
+  const [px, py] = [W / 2 - dx! * W * 0.02, H * 0.41 - dy! * W * 0.02];
+  const go = over ? 0 : clamp((beat - 0.25) / 0.5) * W * 0.09;
+  const press = over ? (beat < 0.5 ? beat * 2 : 1) : 1;
+  ctx.save();
+  ctx.globalAlpha = over ? 1 - press * 0.8 : 1;
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.beginPath();
+  ctx.arc(px + dx! * go, py + dy! * go, size * (over ? 0.55 + press * 0.75 : 0.85), 0, TAU);
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.beginPath();
+  ctx.arc(px + dx! * go, py + dy! * go, size * 0.5, 0, TAU);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(6,10,18,0.9)";
+  ctx.stroke();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.restore();
+}
+
 /** When the run ended, for a stage that has no finish of its own to time. */
 const ends = new WeakMap<Ctx, { state: object; start: number }>();
 
@@ -996,15 +1149,19 @@ export function drawCave(ctx: Ctx, s: CaveState, { width: W, height: H }: { widt
   const c = s.cave;
   const { me, roll, pose, spin } = caveMoment(s);
   const v = caveEye(ctx, W, H, s.tick, roll);
+  if (c.steady) steadyEye(v, me);
   v.light = framesBehind(ctx) || framesLate(ctx);
   const course = caveCourseShown(s);
   const seen = pastOf(ctx, s.tick, me);
   const lit = c.rec ? 0 : clamp(((s.streak ?? 0) + (s.cursor ? 0.4 : 0)) / 2.4) * (s.streak ? 1 : 0);
   ctx.save();
   turned(v, (o) => paintCave(o, course));
+  if (c.steady) paintLanes(v, s);
   embers(v, me, reduced);
   paintHim(v, me, pose, spin);
-  paintTrail(v, seen, lit);
+  // (flipRev 18: a crossing always leaves its light, so the way he went is seen.)
+  paintTrail(v, seen, c.steady && !c.rec && (s.flipT > 0 || (c.landAt > 0 && s.tick - c.landAt < 16)) ? Math.max(0.55, lit) : lit);
+  if (c.steady) paintSay(v, s);
   const p = see(v, me.x, me.y, v.back);
   const one = v.f / v.back;
   const own = ((roll - me.q) * Math.PI) / 2;

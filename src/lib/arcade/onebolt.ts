@@ -23,7 +23,16 @@ import type { Level } from "@/lib/levels/levels";
 export { ONEBOLT_LEVELS, type OneboltLevel };
 
 export const BOLT_REV = 1;
-export const BOLT_REV_DEALT = BOLT_REV;
+/**
+ * boltRev 2 (30 Dec 2026, Joe's phone notes: "it is hard to actually draw the lines"): the finger draws the line and the bolt runs
+ * along it. A touch or a drag lays points on the hall (OB_INPUT: a and b are the place, world px); the bolt follows them,
+ * faster the further it has fallen behind, turns tightly, and waits at the fingertip, its charge still running down. Lifting
+ * (OB_LIFT) lets it finish the line and strike on from the end, the way the line was going. Forgiving where a fingertip is
+ * blunt: a point close beside a bare robot is laid through it, one on a post is laid round it, one past a wall stops short of
+ * it, and a strike that would only just miss leans in. A bounce cuts the line. Halls, charge, domes and the score are rev 1's.
+ */
+export const BOLT_REV_DRAW = 2;
+export const BOLT_REV_DEALT = BOLT_REV_DRAW;
 
 const P = 256;
 /** The world, px. The hall is the floor inside the walls; the row above it is the readout's, and the deck shows for a little below. */
@@ -60,6 +69,24 @@ export const OB_BLOW_HOLD = 26;
 export const OB_INPUT = 1;
 /** a: the heading asked for (1024ths of a turn); b: 0 thumb up, 1 dragged that way, 2 down but not dragged yet. */
 export const OB_INPUT_RANGES = [inputRange(OB_INPUT, [0, 1023], [0, 2])] as const;
+
+/** boltRev 2: the finger lifted (a and b: where, so a flick too quick for a point of its own still says which way). */
+export const OB_LIFT = 2;
+export const OB_DRAW_RANGES = [inputRange(OB_INPUT, [0, OB_W], [0, OB_H]), inputRange(OB_LIFT, [0, OB_W], [0, OB_H])] as const;
+/** The least gap between two points of a line, and the most points it may lead by. */
+export const OB_STEP = 10;
+export const OB_WAY = 64;
+/** A quick drag's points come far apart: the line between them is laid in steps of at most this (px). */
+const OB_FILL = 18;
+/** The bolt has reached a point this close (px); its turn is this many times the level's. */
+const OB_AT = 9;
+const OB_TURN = 3;
+/** A point this close to a bare robot's edge is laid through it (px); a strike this close to a robot's line leans in (65536ths), this far (px). */
+export const OB_MAGNET = 18;
+const OB_LEAN = 1500;
+const OB_LEAN_FAR = 280;
+/** The line's own direction is read over its last px. */
+const OB_NIB = 26;
 
 export interface ObBot {
   /** Home, whole px; `amp` px of patrol to each side of it, its phase and pace (65536ths). */
@@ -134,6 +161,15 @@ export interface ObState {
   acted: number;
   hash: number;
   ev: ObEvent[];
+  /** boltRev 2: the points still to fly through (px, x then y), the last point laid, the nib trailing it, and the way the line is going. */
+  way?: number[];
+  fingerX?: number;
+  fingerY?: number;
+  tipX?: number;
+  tipY?: number;
+  nibX?: number;
+  nibY?: number;
+  aim?: number;
   /** The bolt's last places (px, x then y), for the tail. */
   tail: number[];
 }
@@ -275,12 +311,13 @@ function blank(seed: number, at: Level, halls: ObHall[], rev: number): ObState {
     tick: 0, seed, rev, level: at, lv, halls, total: halls.reduce((n, h) => n + h.bots.length, 0), hall: 0, ht: 0,
     x: OB_START_X * P, y: OB_START_Y * P, a: OB_UP, want: OB_UP, go: 0, held: 0, v: 0, charge: OB_CHARGE, wired: [], wiredAt: [], tries: 0, spare: lv.spare,
     blown: 0, first: 0, best: 0, blast: 0, wait: 0, rest: 0, bounces: 0, strikes: 0, domes: 0, ended: 0, endTick: 0, acted: 0, hash: 7, ev: [], tail: [],
+    ...(rev >= BOLT_REV_DRAW ? { way: [], tipX: OB_START_X, tipY: OB_START_Y, nibX: OB_START_X, nibY: OB_START_Y, aim: OB_UP } : {}),
   };
 }
 
 export const obHall = (s: Pick<ObState, "halls" | "hall">): ObHall => s.halls[Math.min(s.hall, s.halls.length - 1)]!;
 /** Striking: launched, with the thumb up. */
-export const obStriking = (s: Pick<ObState, "go" | "held" | "blast" | "wait">): boolean => s.go === 1 && s.held === 0 && s.blast === 0 && s.wait === 0;
+export const obStriking = (s: Pick<ObState, "go" | "held" | "blast" | "wait" | "way">): boolean => s.go === 1 && s.held === 0 && s.blast === 0 && s.wait === 0 && !s.way?.length;
 
 function event(s: ObState, k: number, x: number, y: number, n = 0): void {
   s.ev.push({ t: s.tick, k, x: Math.trunc(x / P), y: Math.trunc(y / P), n });
@@ -301,6 +338,12 @@ function newBolt(s: ObState): void {
   s.rest = 0;
   s.ht = 0;
   s.tail = [];
+  if (s.way) {
+    s.way = [];
+    s.tipX = s.nibX = OB_START_X;
+    s.tipY = s.nibY = OB_START_Y;
+    s.aim = OB_UP;
+  }
 }
 
 /** Turns the bolt off a surface whose outward normal is `n`; false when it was already leaving. */
@@ -310,6 +353,13 @@ function bounce(s: ObState, n: number, kind: number): void {
   if (into < 16384 || into > 49152) return;
   s.a = (2 * n + 32768 - s.a) & 65535;
   s.want = s.a;
+  if (s.way) {
+    // The line is cut: it starts again from here.
+    s.way = [];
+    s.nibX = Math.trunc(s.x / P);
+    s.nibY = Math.trunc(s.y / P);
+    s.aim = s.a;
+  }
   if (!s.rest) {
     s.charge -= OB_BOUNCE;
     s.bounces++;
@@ -363,7 +413,13 @@ export function oneboltAdvance(s: ObState, input: ArcadeInputEvent | null): void
     s.wait--;
     if (!s.wait) newBolt(s);
   } else {
-    if (input && input.k === OB_INPUT) {
+    if (s.way) {
+      if (input && (input.k === OB_INPUT || input.k === OB_LIFT)) lay(s, hall, input.a, input.b);
+      if (input && input.k === OB_LIFT) {
+        s.held = 0;
+        if (!s.way.length) strikeOff(s);
+      }
+    } else if (input && input.k === OB_INPUT) {
       s.acted = 1;
       if (input.b) {
         if (!s.go) event(s, OB_EV.launch, s.x, s.y);
@@ -387,16 +443,138 @@ export function oneboltAdvance(s: ObState, input: ArcadeInputEvent | null): void
   }
 }
 
+/** boltRev 2: the line drawn on to where the finger is (px). */
+function lay(s: ObState, hall: ObHall, px: number, py: number): void {
+  const way = s.way!;
+  s.acted = 1;
+  if (!s.go) event(s, OB_EV.launch, s.x, s.y);
+  s.go = 1;
+  if (!s.held) {
+    // A new stroke, from wherever the bolt has got to.
+    way.length = 0;
+    s.tipX = s.nibX = Math.trunc(s.x / P);
+    s.tipY = s.nibY = Math.trunc(s.y / P);
+    s.aim = s.a;
+  }
+  const fx = s.fingerX ?? s.tipX!;
+  const fy = s.fingerY ?? s.tipY!;
+  const from = s.held ? { x: fx, y: fy } : { x: s.tipX!, y: s.tipY! };
+  s.held = 1;
+  s.fingerX = px;
+  s.fingerY = py;
+  const parts = Math.max(1, Math.trunc((isqrt((px - from.x) * (px - from.x) + (py - from.y) * (py - from.y)) + OB_FILL - 1) / OB_FILL));
+  for (let k = 1; k <= parts; k++) point(s, hall, from.x + Math.trunc(((px - from.x) * k) / parts), from.y + Math.trunc(((py - from.y) * k) / parts));
+}
+/** One point of the line. */
+function point(s: ObState, hall: ObHall, px: number, py: number): void {
+  const way = s.way!;
+  const edge = OB_BOLT_R + 2;
+  let x = Math.max(OB_LEFT + edge, Math.min(OB_RIGHT - edge, px));
+  let y = Math.max(OB_TOP + edge, Math.min(OB_BOTTOM - edge, py));
+  for (const p of hall.posts) {
+    const off = OB_POST_R + OB_BOLT_R + 3;
+    const d = isqrt((x - p.x) * (x - p.x) + (y - p.y) * (y - p.y));
+    if (d >= off) continue;
+    x = d ? p.x + Math.trunc(((x - p.x) * off) / d) : p.x + off;
+    y = d ? p.y + Math.trunc(((y - p.y) * off) / d) : p.y;
+  }
+  for (let i = 0; i < hall.bots.length; i++) {
+    const b = hall.bots[i]!;
+    if (b.dome || s.wired.includes(i)) continue;
+    const bx = Math.trunc(obBotX(b, s.ht) / P);
+    const d = isqrt((x - bx) * (x - bx) + (y - b.y) * (y - b.y));
+    if (d <= OB_BOT_R - 4 || d > OB_BOT_R + OB_MAGNET) continue;
+    x = bx + Math.trunc(((x - bx) * (OB_BOT_R - 4)) / d);
+    y = b.y + Math.trunc(((y - b.y) * (OB_BOT_R - 4)) / d);
+    break;
+  }
+  const gx = x - s.tipX!;
+  const gy = y - s.tipY!;
+  if (gx * gx + gy * gy < OB_STEP * OB_STEP || way.length >= OB_WAY * 2) return;
+  way.push(x, y);
+  s.tipX = x;
+  s.tipY = y;
+  // The nib trails the tip, so the line's direction is its last stretch's and not one shaky step's.
+  const nx = x - s.nibX!;
+  const ny = y - s.nibY!;
+  const far = isqrt(nx * nx + ny * ny);
+  if (far) s.aim = iatan2(ny, nx) & 65535;
+  if (far > OB_NIB) {
+    s.nibX = x - Math.trunc((nx * OB_NIB) / far);
+    s.nibY = y - Math.trunc((ny * OB_NIB) / far);
+  }
+}
+
+/** boltRev 2: the way a strike from (x, y) px would go: the line's own, leaning in to a robot it would only just miss. */
+export function obAim(s: ObState, x: number, y: number): number {
+  const aim = s.aim ?? s.a;
+  let least = OB_LEAN;
+  let to = aim;
+  obHall(s).bots.forEach((b, i) => {
+    if (s.wired.includes(i)) return;
+    const dx = Math.trunc(obBotX(b, s.ht) / P) - x;
+    const dy = b.y - y;
+    const d = isqrt(dx * dx + dy * dy);
+    if (d > OB_LEAN_FAR || d < OB_BOT_R) return;
+    let off = ((iatan2(dy, dx) & 65535) - aim) & 65535;
+    if (off > 32768) off -= 65536;
+    if (Math.abs(off) >= least) return;
+    least = Math.abs(off);
+    to = (aim + off) & 65535;
+  });
+  return to;
+}
+function strikeOff(s: ObState): void {
+  s.a = obAim(s, Math.trunc(s.x / P), Math.trunc(s.y / P));
+  s.want = s.a;
+  s.strikes++;
+  event(s, OB_EV.strike, s.x, s.y);
+}
+
+/** boltRev 2: along the line at the bolt's pace, quicker the further behind it is; still at the fingertip. Returns the speed. */
+function follow(s: ObState, slow: number): number {
+  const way = s.way!;
+  while (way.length) {
+    const dx = way[0]! * P - s.x;
+    const dy = way[1]! * P - s.y;
+    const d = isqrt(dx * dx + dy * dy);
+    let off = ((iatan2(dy, dx) & 65535) - s.a) & 65535;
+    if (off > 32768) off -= 65536;
+    // There, or gone by it (a point inside the turning circle would only be circled).
+    if (d < OB_AT * P || (d < 30 * P && Math.abs(off) > 16384 && way.length > 2)) {
+      way.splice(0, 2);
+      continue;
+    }
+    const turn = s.lv.turn * OB_TURN;
+    s.a = (s.a + (off > turn ? turn : off < -turn ? -turn : off)) & 65535;
+    s.want = s.a;
+    const v = Math.trunc((slow * (100 + Math.min(60, way.length * 3))) / 100);
+    // A sharp corner is taken slowly, so the bolt stays on the line.
+    return Math.abs(off) > 12000 ? Math.trunc(v / 2) : v;
+  }
+  return 0;
+}
+
 function fly(s: ObState, hall: ObHall, n: number): void {
   const lv = s.lv;
-  const strike = s.held === 0;
-  if (!strike) {
+  let strike = s.held === 0;
+  let pace = -1;
+  if (s.way && (s.way.length || (s.held && !s.rest))) {
+    const more = s.way.length > 0;
+    pace = follow(s, lv.speed + lv.gain * s.wired.length);
+    if (more && !s.way.length && !s.held) strikeOff(s);
+    strike = !s.way.length && !s.held;
+    if (strike) pace = -1;
+  } else if (s.way) {
+    // Striking, or thrown back off something it hit.
+    if (s.held) pace = lv.speed;
+  } else if (!strike) {
     let d = (s.want - s.a) & 65535;
     if (d > 32768) d -= 65536;
     s.a = (s.a + (d > lv.turn ? lv.turn : d < -lv.turn ? -lv.turn : d)) & 65535;
   }
   const slow = lv.speed + lv.gain * s.wired.length;
-  s.v = strike ? Math.trunc((slow * OB_STRIKE_V[0]) / OB_STRIKE_V[1]) : slow;
+  s.v = strike ? Math.trunc((slow * OB_STRIKE_V[0]) / OB_STRIKE_V[1]) : pace >= 0 ? pace : slow;
   s.charge -= strike ? Math.trunc((OB_CHARGE * 3) / (lv.keep * 2)) : Math.trunc(OB_CHARGE / lv.keep);
   if (s.rest) s.rest--;
   for (let q = 0; q < 3; q++) {
@@ -463,7 +641,7 @@ function fly(s: ObState, hall: ObHall, n: number): void {
 }
 
 /** A copy that shares nothing the next tick writes. */
-export const oneboltCopy = (s: ObState): ObState => ({ ...s, wired: s.wired.slice(), wiredAt: s.wiredAt.slice(), ev: s.ev.slice(), tail: s.tail });
+export const oneboltCopy = (s: ObState): ObState => ({ ...s, wired: s.wired.slice(), wiredAt: s.wiredAt.slice(), ev: s.ev.slice(), tail: s.tail, ...(s.way ? { way: s.way.slice() } : {}) });
 
 /** The tail's length, places. */
 export const OB_TAIL = 80;
@@ -492,11 +670,14 @@ export const ONEBOLT_STD_SPEC: StdSpec = {
   ],
 };
 
+/** boltRev 2 scores on the same parts. */
+export const ONEBOLT2_STD_SPEC: StdSpec = { ...ONEBOLT_STD_SPEC, rev: BOLT_REV_DRAW };
+
 /** Robots that count: every cleared hall's, and the best line in the hall still being played. */
 export const oneboltRobots = (s: Pick<ObState, "blown" | "best">): number => s.blown + s.best;
 
 export function oneboltStdParts(s: ObState): StdPart[] | null {
-  if (s?.rev !== BOLT_REV) return null;
+  if (s?.rev !== BOLT_REV && s?.rev !== BOLT_REV_DRAW) return null;
   const robots = oneboltRobots(s);
   const seconds = Math.trunc(s.endTick / 6) / 10;
   return [
@@ -527,7 +708,7 @@ export interface ObCheckpoint {
   checksum: number;
 }
 export function oneboltCheckpoint(s: ObState): ObCheckpoint {
-  return { tick: s.tick, hall: s.hall, robots: oneboltRobots(s), checksum: hashInts([s.tick, s.hall, s.x, s.y, s.a, s.charge, s.wired.length, s.spare, s.first, s.bounces, s.strikes, s.hash]) };
+  return { tick: s.tick, hall: s.hall, robots: oneboltRobots(s), checksum: hashInts([s.tick, s.hall, s.x, s.y, s.a, s.charge, s.wired.length, s.spare, s.first, s.bounces, s.strikes, s.hash, ...(s.way ? [s.aim!, s.held, ...s.way] : [])]) };
 }
 
 const games = new Map<string, ArcadeGame<ObState, ArcadeInputEvent | null>>();
@@ -537,7 +718,7 @@ export function oneboltGameFor(level?: unknown, rev: number = BOLT_REV): ArcadeG
   const key = `${rev}:${lv}`;
   let g = games.get(key);
   if (!g) {
-    g = { key: "onebolt", runTicks: OB_RUN_TICKS, init: (seed) => oneboltInit(seed, lv, rev), step: oneboltStep, isOver: (s) => s.ended !== 0, score: oneboltScore, draw: () => {}, inputRanges: OB_INPUT_RANGES };
+    g = { key: "onebolt", runTicks: OB_RUN_TICKS, init: (seed) => oneboltInit(seed, lv, rev), step: oneboltStep, isOver: (s) => s.ended !== 0, score: oneboltScore, draw: () => {}, inputRanges: rev >= BOLT_REV_DRAW ? OB_DRAW_RANGES : OB_INPUT_RANGES };
     games.set(key, g);
   }
   return g;

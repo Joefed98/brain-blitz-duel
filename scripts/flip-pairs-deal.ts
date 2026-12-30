@@ -12,7 +12,7 @@ import { asPhone, dealCandidates, graded, runDealScript, type ActionLevel } from
 import { CAVE_BEAT, CAVE_ROOM } from "./flip-cave-deal";
 import { cavePlan, caveSolve } from "./flip-cave-oracle";
 
-export const pairsPuzzle = (seed: number, level: ActionLevel): PuzzleData => ({ type: "flip", seed, flipRev: FLIP_REV_PAIRS, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
+export const pairsPuzzle = (seed: number, level: ActionLevel, rev: number = FLIP_REV_PAIRS): PuzzleData => ({ type: "flip", seed, flipRev: rev, ...(level === "normal" ? {} : { level }) }) as PuzzleData;
 
 /** A level's dealt figures as the level picture shows them (gameLevels.ts `flip`): every gate's changes of wall, the turned ones' too. */
 export function pairsShown(level: ActionLevel) {
@@ -21,13 +21,13 @@ export function pairsShown(level: ActionLevel) {
 }
 
 /** A log as the phone sends it, and the server's grade of it. */
-export function pairsProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[]) {
-  const { raw, state } = asPhone({ game: flipGameFor(FLIP_REV_PAIRS, level), checkpoint: flipCheckpoint as never, interval: FLIP_CHECKPOINT_INTERVAL, encode: encodeFlipRun as never }, seed, events);
-  return { raw, state: state as CaveState, ...graded(pairsPuzzle(seed, level), raw) };
+export function pairsProof(seed: number, level: ActionLevel, events: readonly ArcadeInputEvent[], rev: number = FLIP_REV_PAIRS) {
+  const { raw, state } = asPhone({ game: flipGameFor(rev, level), checkpoint: flipCheckpoint as never, interval: FLIP_CHECKPOINT_INTERVAL, encode: encodeFlipRun as never }, seed, events);
+  return { raw, state: state as CaveState, ...graded(pairsPuzzle(seed, level, rev), raw) };
 }
 /** After a crash at any gate, on whichever of its ticks, the rest can still be run clean, by the safe way and with every later gold. */
-export function pairsForgive(seed: number, level: ActionLevel): boolean {
-  const { gates, patches } = (flipGameFor(FLIP_REV_PAIRS, level).init(seed) as CaveState).cave;
+export function pairsForgive(seed: number, level: ActionLevel, rev: number = FLIP_REV_PAIRS): boolean {
+  const { gates, patches } = (flipGameFor(rev, level).init(seed) as CaveState).cave;
   const safe = cavePlan({ gates, patches }, () => false);
   const rich = cavePlan({ gates, patches });
   const from = Array.from({ length: CV.recover + 1 }, (_, k) => k);

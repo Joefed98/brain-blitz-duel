@@ -9,7 +9,7 @@
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
 import { BANK_REV, CB_CHECKPOINT_INTERVAL, CB_CHECKPOINT_KEYS, cbLevelOf, type CbCheckpoint, type CbState } from "@/lib/arcade/chargebank";
-import { BANK_REV_PULSE, bankRevOf, chargebankCheckpointOf, chargebankGameOf, chargebankPartsOf } from "@/lib/arcade/chargebank2";
+import { BANK_REV_BEAT, BANK_REV_PULSE, bankRevOf, chargebankCheckpointOf, chargebankGameOf, chargebankPartsOf } from "@/lib/arcade/chargebank2";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -23,7 +23,7 @@ export { CHARGEBANK_TIME_MS } from "./types";
 export function chargebankDealOf(puzzle: unknown): ChargebankPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "chargebank" || (p["bankRev"] !== BANK_REV && p["bankRev"] !== BANK_REV_PULSE)) return null;
+  if (p["type"] !== "chargebank" || (p["bankRev"] !== BANK_REV && p["bankRev"] !== BANK_REV_PULSE && p["bankRev"] !== BANK_REV_BEAT)) return null;
   const seed = p["seed"];
   if (typeof seed !== "number" || !Number.isInteger(seed)) return null;
   const level = p["level"];
