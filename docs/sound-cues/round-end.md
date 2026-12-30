@@ -6,7 +6,7 @@ registered its own; `docs/build-dec-2026/README.md` is the guide. Presentation o
 
 ## The finish (25 Dec 2026)
 
-Joe's picks, wired by `scripts/sound-finish-dec24/wire.py` (`review-dec24/picks-2026-12-25.txt`, `picks-round4.txt`). `src/lib/roundEnd/finishSounds.ts`
+Joe's picks, wired by `scripts/sound-finish-dec24/wire.py` (`review-dec24/picks-2026-12-25.txt`, `picks-round4.txt`, kept with every trial take on `claude/finish-sounds-dec24`, PR 892). `src/lib/roundEnd/finishSounds.ts`
 announces them; `scripts/box-sounds-check.tsx` plays every game's finish at its own lengths.
 
 - **The game's own sound** starts with its finish.
