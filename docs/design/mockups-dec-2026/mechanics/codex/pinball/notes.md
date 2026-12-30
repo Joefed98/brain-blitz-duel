@@ -35,6 +35,12 @@ See the outlane → Hold one side → Nudge on the post → Recover inside
 - **Score**  20 per saved ball subsequently making a ramp, twice.
 - **Versus**  Race the same balls. Spending a nudge early leaves the next outlane open.
 
+## Deal check for Dead bounce
+
+Allow four separate returns to a resting inner flipper on the same stock of balls. Verify that the opposite ramp can be called and reached directly after each transfer.
+
 ### Replay and art
 
 Signed plate from [codex/retro-round-one-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/retro-round-one-dec26/docs/design/mockups-dec-2026/retro/review-fix/pinball/), `pinball-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 411 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

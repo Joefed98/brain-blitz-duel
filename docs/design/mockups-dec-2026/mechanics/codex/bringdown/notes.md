@@ -35,6 +35,12 @@ Find the short tower → Watch its lean → Swipe against it → Land in the all
 - **Score**  10 each for controlled stops beside different saved homes, up to four.
 - **Versus**  Race the same homes. Ending a useful chain throws away time.
 
+## Deal check for Score the joint
+
+Design two hinged corners on one cascade. One charge must reach both hinges, propagate beyond each and leave every home standing. A player chooses both cuts before detonation.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of bringdown at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 395 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

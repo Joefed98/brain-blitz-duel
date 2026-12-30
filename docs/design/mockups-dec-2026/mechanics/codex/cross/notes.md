@@ -35,6 +35,12 @@ Find the two decks → Touch the far edge → Match its twin → Deliver the sea
 - **Score**  10 each for double-stamped deliveries, up to four.
 - **Versus**  Race to all five bays. A safe stamp may cost a faster delivery.
 
+## Deal check for Throw the case
+
+Use four cargo freighters and five deliveries. Verify each throw, interception and final hop against the same schedule. Count departure on the last hop, including the unassisted fifth delivery.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-b-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-b-dec-2026/docs/design/mockups-dec-2026/claude/retro/review-fix/cross/), `390x844-mid.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 385 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

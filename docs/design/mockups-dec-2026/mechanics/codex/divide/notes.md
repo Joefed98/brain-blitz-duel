@@ -35,6 +35,12 @@ Spot the notch → Run past the beacon → Turn level → Seal a straight edge
 - **Score**  5 per beacon notch flushed with no extra bends, eight notches.
 - **Versus**  Race to the area target. A straight edge saves travel later.
 
+## Deal check for Running stitch
+
+Place four beacons in two pairs. Each pair must fit two connected pockets reachable from the safe edge. Count area by unique cells after the common return, with neither pocket touching the spark.
+
 ### Replay and art
 
 Signed plate from [codex/joulz-round-one](https://github.com/Joefed98/brain-blitz-duel/tree/codex/joulz-round-one/docs/design/mockups-dec-2026/joulz/review-fix/divide/), `mid-play-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 361 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

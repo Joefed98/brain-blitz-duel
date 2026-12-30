@@ -35,6 +35,14 @@ Track a loaded gun → Sell before it fires → Spend across the river → Last 
 - **Score**  10 per handover with kills on both banks within 90 ticks, once per wave for four waves.
 - **Versus**  Race a fixed wave list. Sell too early and the bridge goes undefended.
 
+## Deal check for Reverse the shield
+
+Give four groups a shield carrier and at least two followers within bolt reach. The proof must buy frost and bolt from ordinary income and still protect every heart.
+
+**Attack variant.** Two pierces put a shield on one nominated runner in the next wave. Turning its back converts the attack to a useful target. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [codex/strategy-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/strategy-directions-dec26/docs/design/mockups-dec-2026/strategy/review-fix/outpost/), `valley-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using the game’s scripted input driver. The stage reported tick 398 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

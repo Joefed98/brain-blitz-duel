@@ -35,6 +35,12 @@ Pick a junction → Let the ghost pass → Cross its track → Take the inside c
 - **Score**  5 per new junction crossed within twelve ticks, eight junctions.
 - **Versus**  Race through matching cells. Waiting safely means losing the crossing.
 
+## Deal check for Hold the door
+
+Use three consecutive lives in the full run. Life one visits the first switch. Life two uses it and records the second. Life three clears the second door. Both recordings must survive contact-free, and the remaining lives must still be playable with those ghosts.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of pastlives at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 376 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

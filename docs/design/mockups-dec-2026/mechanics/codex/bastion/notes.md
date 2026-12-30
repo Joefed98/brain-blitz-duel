@@ -35,6 +35,12 @@ Find the muzzle → Read the glow → Lead the barrel → Pop the chamber
 - **Score**  10 each for loaded turret hits before discharge, up to four.
 - **Versus**  Race on identical firing cycles. An interrupt protects base health.
 
+## Deal check for Roadblock
+
+Use four bends with two following hulls inside one blast radius. A stopped vehicle cannot score as a new blockage. Include the reload interval in the no-damage run.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-a-dec22/docs/design/mockups-dec-2026/claude/action/bastion/review-fix/), `mid.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 657 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

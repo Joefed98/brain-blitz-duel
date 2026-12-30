@@ -35,6 +35,12 @@ Draw a thin shelf → Bounce once → Break on return → Fall through
 - **Score**  10 each for pots through the same span that launched the coin, up to four.
 - **Versus**  Race to pot the set. A torn shelf offers no rescue.
 
+## Deal check for See-saw
+
+Give four holes an off-centre pivot and enough width to catch the return. Debit the entire drawn length once, including the short arm. Check ink par over all four.
+
 ### Replay and art
 
 Signed plate from [claude/strategy-mockups-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/strategy-mockups-dec-2026/docs/design/mockups-dec-2026/claude/strategy/round-5/inkbridge/), `mid-390x844.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 371 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

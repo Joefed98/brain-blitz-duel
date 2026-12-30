@@ -35,6 +35,12 @@ Watch two orbits → Wait for the overlap → Shoot between them → Pierce the 
 - **Score**  10 each for double parent hits through live gaps, up to four.
 - **Versus**  Race matching waves. Firing early splits the wrong target.
 
+## Deal check for Wall echo
+
+Give four distinct fragments room to bounce into a second split. Register only cancellation with another parent’s child before the next wall. A reflected fragment cannot farm a corner.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-b-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-b-dec-2026/docs/design/mockups-dec-2026/claude/retro/round-3/burst/), `390x844-mid.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 364 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

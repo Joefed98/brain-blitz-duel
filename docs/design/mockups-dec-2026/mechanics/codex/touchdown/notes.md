@@ -35,6 +35,12 @@ Watch the feet → Settle the roll → Keep both shadows inside → Touch togeth
 - **Score**  8 per simultaneous two-foot landing after 30 centred ticks, five pads.
 - **Versus**  Race on the same pads. A rushed arrival can be safe and still miss the precision target.
 
+## Deal check for Cold landing
+
+Check five different lip heights with their dealt gravity and wind. From each downward crossing to contact, replay rotation but count zero burn ticks. Carry remaining fuel through all five.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-a-dec22/docs/design/mockups-dec-2026/claude/retro/review-fix/touchdown/), `mid-390x844.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 507 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

@@ -35,6 +35,12 @@ Enter the comb → Hold a narrow line → Fill every slot → Spread before the 
 - **Score**  10 each for full narrow gates with all overflow saved, up to four.
 - **Versus**  Race equal capacities. Waiting too long blocks the rear.
 
+## Deal check for Scout party
+
+Supply four six-person side paths. Each test split sends exactly six and includes the missed multiplication in the final wall count. Returning scouts cannot count as new recruits.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of stampede at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 712 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

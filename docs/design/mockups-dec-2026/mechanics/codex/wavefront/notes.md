@@ -35,6 +35,12 @@ Find a bomber → Slide behind it → Release the drag → Let the line shoot th
 - **Score**  8 per friendly-fire kill during silence, five kills.
 - **Versus**  Race on matching schedules. Misreading the fire cycle costs a shield.
 
+## Deal check for Tractor beam
+
+Put four wingmen within towing reach of distinct leaders. Count the collision before removing the wingman. Budget enough time without the ordinary gun to finish both boss fights.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-b-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-b-dec-2026/docs/design/mockups-dec-2026/claude/retro/round-3/wavefront/), `390x844-mid-line-lit.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 372 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

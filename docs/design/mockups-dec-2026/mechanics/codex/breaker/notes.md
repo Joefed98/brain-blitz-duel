@@ -35,6 +35,12 @@ Prepare the edge → Meet blue at the tip → Brush outward → Curve behind the
 - **Score**  8 per back-face hit on a spun return, five returns.
 - **Versus**  Race to sweep the wall. The shortest angle often needs less spin.
 
+## Deal check for Drill and detonate
+
+Put two columns below intact crossbars with at least four live bricks each. The rebound must hit a hot edge before the next return. Each lateral brick contributes to the wall clear exactly once.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-a-dec22/docs/design/mockups-dec-2026/claude/retro/round-3/breaker/), `mid-390x844.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 632 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

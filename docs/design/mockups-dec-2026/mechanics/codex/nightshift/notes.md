@@ -35,6 +35,12 @@ Take the latch → Pass a shutter → Prop it once → Beat the closing door
 - **Score**  10 each for wedged exits cleared in the last three steps, up to four.
 - **Versus**  Race the same locks. The early wedge may close before you get back.
 
+## Deal check for Footstep decoy
+
+Give four vault rooms a recording square and at least three safe steps before theft. Test the entire escape against the new shutter state and the guard returning from the recording.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-b-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-b-dec26/docs/design/mockups-dec-2026/claude/action/nightshift/review-fix/), `mid-390x844.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 427 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

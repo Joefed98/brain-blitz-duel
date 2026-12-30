@@ -35,6 +35,12 @@ Start straight → Reach the seam → Spin along the rail → Hook inside
 - **Score**  10 each for single-seam hooks into outer cups, up to four.
 - **Versus**  Race the same wheel phases. Inside shots arrive earlier.
 
+## Deal check for Park and cannon
+
+Supply four two-ball setups. Parked balls leave the shelf after the next roll, including a miss. Sum both balls’ actual cups when testing the ring quota.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-a](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-a/docs/design/mockups-dec-2026/claude/sports/review-fix/alleyroll/), `390x844-mid.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 497 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

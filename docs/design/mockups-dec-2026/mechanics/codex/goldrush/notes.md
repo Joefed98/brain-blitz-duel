@@ -35,6 +35,12 @@ Mark the blue seam → Take a red sample → Complete the blend → Bank togethe
 - **Score**  10 each for distinct three-colour deliveries, up to four.
 - **Versus**  Race for a quota. A half-empty compartment makes a short run expensive.
 
+## Deal check for Gravity cart
+
+Place four full veins above lift intakes. Each cart receives real ore deducted from the pack. Crossing the intake banks it once, even if the miner is still digging below.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-a-dec22/docs/design/mockups-dec-2026/claude/retro/review-fix/goldrush/), `mid-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 456 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

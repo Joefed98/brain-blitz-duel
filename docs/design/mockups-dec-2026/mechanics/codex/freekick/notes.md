@@ -35,6 +35,12 @@ See the lean → Open the hips → Reverse at contact → Score across the body
 - **Score**  10 each for goals against a committed first step, up to four.
 - **Versus**  Live keeper can hold centre and concede the wide angle.
 
+## Deal check for Stutter step
+
+Schedule four walls with a readable airborne interval and reachable low corner. Test the goals against the keeper after each previous shot has changed its memory.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-a](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-a/docs/design/mockups-dec-2026/claude/sports/review-fix/freekick/), `390x844-mid.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 721 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

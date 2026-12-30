@@ -35,6 +35,14 @@ Watch the ember → Slow the swing → Meet the shot → Send it back
 - **Score**  10 each for returned shots hitting their shooter, up to four.
 - **Versus**  Race the same firing order. A parry can reach beyond chain range.
 
+## Deal check for Snap back
+
+Put a trailing attacker behind four distinct forward packs. Register the rear half-plane at recall and count the kill only after the head passes the ship without contact.
+
+**Attack variant.** A clean snap sends a trailing drone. It enters on the far side of the field with a full swing of warning. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of flail at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 398 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

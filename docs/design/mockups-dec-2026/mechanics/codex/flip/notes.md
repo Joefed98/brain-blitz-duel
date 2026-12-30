@@ -35,6 +35,12 @@ Read the next face → Press before landing → Hold through impact → Leave on
 - **Score**  10 each for instant rebounds through the next safe gate, up to four.
 - **Versus**  Race by saving the ordinary foot plant at each turn.
 
+## Deal check for Ice transfer
+
+At four ice faces, require the carried sideways velocity to be enough to miss the spike band on the receiving wall. Each valid transfer must also land in a gold zone.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-b-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-b-dec26/docs/design/mockups-dec-2026/claude/action/flip/review-fix/), `mid-390x844.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 649 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

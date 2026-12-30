@@ -35,6 +35,12 @@ See the grate → Let go early → Cross two panes → Steer on exit
 - **Score**  10 each for two-pane passes with a kill before turning, up to four.
 - **Versus**  Race through the same panes. Good alignment saves charge.
 
+## Deal check for Borrow a mirror
+
+Set four articulated rooms on the same discharge with glass behind an offset robot. A mirror charge lasts until one reflection. Check that the first bolt still clears the final robot before expiry.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of onebolt at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 509 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

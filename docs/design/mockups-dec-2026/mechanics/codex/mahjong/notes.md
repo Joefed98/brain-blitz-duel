@@ -35,6 +35,12 @@ Find a quartet → Ignore the first twin → Use the distant copy → Close the 
 - **Score**  8 per quartet cleared as called, five quartets.
 - **Versus**  Race for the whole board. Saving one edge often makes the second pair instant.
 
+## Deal check for Name the release
+
+Offer four blocked pairs that can each be freed by one other pair. Check both side access and coverage after each removal. The complete 24-pair path has to fit finish par.
+
 ### Replay and art
 
 Signed plate from [codex/cards-board-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/cards-board-directions-dec26/docs/design/mockups-dec-2026/cards-board/review-fix/mahjong/), `mahjong-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 513 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

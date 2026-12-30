@@ -35,6 +35,12 @@ Watch the climb → Release Rods → Let output coast → Meet the narrow band
 - **Score**  5 per unassisted 30-tick settlement within two units, eight requests.
 - **Versus**  Race to the energy target. Chasing a needle wastes generation.
 
+## Deal check for Steam reserve
+
+Five demand peaks need a preceding interval in which pressure can safely fill the bypass. Trace all three gauges together through the last release. A single steam unit cannot drive the turbine twice.
+
 ### Replay and art
 
 Signed plate from [codex/joulz-round-one](https://github.com/Joefed98/brain-blitz-duel/tree/codex/joulz-round-one/docs/design/mockups-dec-2026/joulz/direction-fix/reactor-normal/), `mid-play-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 589 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

@@ -35,6 +35,12 @@ Find the shaft → Watch the sway → Match the lit window → Light the column
 - **Score**  10 each for distinct three-storey lift shafts, up to four.
 - **Versus**  Race to the roof. A connected lift delivers the next load early.
 
+## Deal check for Counterweight
+
+Deal four pairs with known weights. For example, a light slab offset two slots right balances a double-weight module one slot left. Check stability after both impacts and finish the stack.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-a-dec22/docs/design/mockups-dec-2026/claude/action/skyline/review-fix/), `mid.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 258 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

@@ -35,6 +35,12 @@ Move without contact → Hide the puck → Show the far edge → Strike on revea
 - **Score**  5 per goal within twelve ticks of a moving screen, eight goals.
 - **Versus**  Race on the same keeper script. A careless brush starts the shot early.
 
+## Deal check for Self pass
+
+Choose four serves where the initial kiss reaches a rail and returns inside the striker’s half. Count only the final shot against accuracy. The same keeper must be beaten on the remaining serves too.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-a](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-a/docs/design/mockups-dec-2026/claude/sports/round-2/puckrush/), `390x844-mid.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using the game’s scripted input driver. The stage reported tick 413 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

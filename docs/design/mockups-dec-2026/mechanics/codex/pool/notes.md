@@ -35,6 +35,12 @@ Spot the straight shot → Strike below centre → Kill the roll → Stay within
 - **Score**  10 per nominated stop shot with a legal pot, four balls.
 - **Versus**  Race to black. A clean stop saves the time spent waiting for a rolling cue ball.
 
+## Deal check for Call the window
+
+Require four of the seven colour pots to produce a called leave followed by another pot. Adjacent pairs can share the middle pot. Verify the crossing after first contact and finish with a legal black.
+
 ### Replay and art
 
 Signed plate from [codex/sports-directions-r1](https://github.com/Joefed98/brain-blitz-duel/tree/codex/sports-directions-r1/docs/design/mockups-dec-2026/sports/direction-fix/pool/), `390x844-mid.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 410 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

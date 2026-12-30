@@ -35,6 +35,12 @@ See the shell → Bank a spare → Strip the armour → Return through the hole
 - **Score**  8 per returned shot that frees a cluster, five shells.
 - **Versus**  Race the same shells. Direct shots take an extra turn.
 
+## Deal check for Pearl net
+
+Supply two pearl pairs and two chest-bearing branches. Releasing a net must free a separate cluster at the same time. Require both releases and the ordinary bubble quota before ammunition runs out.
+
 ### Replay and art
 
 Signed plate from [claude/strategy-mockups-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/strategy-mockups-dec-2026/docs/design/mockups-dec-2026/claude/strategy/review-fix/bubble/), `mid-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 539 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

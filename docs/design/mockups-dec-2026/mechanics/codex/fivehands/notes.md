@@ -35,6 +35,22 @@ Choose a row → Call the flush → Leave the gap → Find the fifth suit
 - **Score**  20 per called straight-or-better achieved, two rows. The board must be full.
 - **Versus**  Race the same draft. A pair may be worth taking even when it breaks a call.
 
+## Deal check for Sideboard
+
+Take the diagonal as dealt. Recall **5♥** in the first half and **6♣** in the second. Both go in column three and each also completes part of a flush. The twenty placement offers can include these two as rejects before their recalls. Each recall replaces that turn’s choice. All 25 final cards are distinct.
+
+| 1 | 2 | Scoring column | 4 | 5 | Row points |
+| --- | --- | --- | --- | --- | ---: |
+| 2♥ | 3♥ | **5♥** | 7♥ | K♥ | 35 |
+| A♣ | 4♣ | **6♣** | 9♣ | J♣ | 35 |
+| 7♣ | 7♠ | **7♦** | 8♦ | 10♦ | 25 |
+| 2♣ | 2♦ | **8♠** | 8♣ | K♦ | 20 |
+| A♦ | 3♦ | **9♥** | 9♠ | 5♠ | 15 |
+
+The rows earn 130. The mixed straight adds 30. The two recalled intersections add 20 each, reaching 200. A single qualifying recall on the same grid would score 180.
+
 ### Replay and art
 
 Signed plate from [codex/cards-board-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/cards-board-directions-dec26/docs/design/mockups-dec-2026/cards-board/round-8/fivehands/), `fivehands-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 740 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

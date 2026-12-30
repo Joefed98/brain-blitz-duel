@@ -35,6 +35,12 @@ Find the nap → Putt across grain → Let it feed left → Enter the mouth
 - **Score**  5 per grain-assisted gate passed on the first attempt, eight gates.
 - **Versus**  Race the same grain. A hard straight putt needs a narrower line.
 
+## Deal check for Check wedge
+
+One absorbing patch per hole gives five chances. Place the marks on useful approaches and include each checked chip in the full five-hole stroke par. A water penalty never preserves an island credit.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-b-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-b-dec22/docs/design/mockups-dec-2026/claude/sports/review-fix/minigolf/), `frames/putt-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 408 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

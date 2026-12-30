@@ -35,6 +35,12 @@ Spot a match → Hold its neighbour → Swap during the pause → Release a casc
 - **Score**  8 per delayed match producing a second wave, five moves.
 - **Versus**  Race on the same grid. The extra swap comes from the same budget.
 
+## Deal check for Name the heir
+
+Build eight queue-to-match landings across at least four columns. The marked gem must itself be in the first match after settling. Later cascades cannot retrospectively validate a prediction.
+
 ### Replay and art
 
 Signed plate from [codex/strategy-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/strategy-directions-dec26/docs/design/mockups-dec-2026/strategy/round-3/matchup/), `amethyst-cut-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 514 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

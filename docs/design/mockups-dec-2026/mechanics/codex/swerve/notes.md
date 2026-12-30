@@ -35,6 +35,14 @@ Spot the amber seam → Hold to silence guns → Wait for overlap → Release th
 - **Score**  10 per silent two-rock penetration after 24 quiet ticks, four volleys maximum.
 - **Versus**  Race for paired kills. Holding too long lets shards slip off screen.
 
+## Deal check for Capture orbit
+
+Put two unarmoured rocks between each capture and its red core. A captured rock is spent on contact with armour. Test the same flight for shards, grazes and no damage.
+
+**Attack variant.** A pierced core sends a shield rock in front of the next column. A graze takes its shield off. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-a-dec22/docs/design/mockups-dec-2026/claude/action/swerve/review-fix/), `mid.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 143 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

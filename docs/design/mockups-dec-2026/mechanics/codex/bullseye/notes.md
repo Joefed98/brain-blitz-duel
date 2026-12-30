@@ -35,6 +35,12 @@ Start low → Set a short draw → Settle early → Loose to the raised spot
 - **Score**  10 each for inner hits at the short anchor, up to four.
 - **Versus**  Race a mixed range. A short anchor saves time only on close faces.
 
+## Deal check for Wind seam
+
+Use four of the twelve arrows across two distances with opposing wind phases. Test against the wind at arrow arrival, including the changing travel time. The arrow total still has to reach quota.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-a](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-a/docs/design/mockups-dec-2026/claude/sports/review-fix/bullseye/), `390x844-middle.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 542 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

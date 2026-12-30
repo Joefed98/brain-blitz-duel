@@ -35,6 +35,14 @@ Centre the bat → Move down on contact → Kill the bounce → Buy time for gol
 - **Score**  10 each for gold finishes between a dead bounce and its recovery, up to four.
 - **Versus**  Race against matching feeds. Slowing both balls wastes time.
 
+## Deal check for Kiss shot
+
+Serve four gold returns with an intercept below a descending blue. Count only the first target after a collision. The same rally must retain enough ordinary blue returns.
+
+**Attack variant.** A redirect flips which pink target is live on the next feed. Both candidates stay within the rebound cone. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-b-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-b-dec-2026/docs/design/mockups-dec-2026/claude/retro/round-3/rally/), `390x844-mid.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 375 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

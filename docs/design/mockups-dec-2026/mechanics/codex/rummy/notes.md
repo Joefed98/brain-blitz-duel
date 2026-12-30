@@ -35,6 +35,12 @@ Inspect the run → Mark both gaps → Discard the ace → Close the high end
 - **Score**  20 per called extension made in two draws, one per end of the original run.
 - **Versus**  Race for two calls on the same queue. An early finish can still beat the second call.
 
+## Deal check for Double life
+
+One legal starting hand is 5♣ 6♣ 7♣ 7♥ 7♦ 7♠ 2♠. Move 7♣ to the set, draw 4♣ and discard 2♠. The final seven cards form disjoint groups. The loan is provisional until that discard. For Call the ends, credit each extension when made. The hand may discard an endpoint later to go out with four plus three.
+
 ### Replay and art
 
 Signed plate from [codex/cards-board-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/cards-board-directions-dec26/docs/design/mockups-dec-2026/cards-board/round-8/rummy/), `rummy-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 547 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

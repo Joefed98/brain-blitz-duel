@@ -35,6 +35,12 @@ See the ace → Choose the high value → Fire across the seam → Strip the nex
 - **Score**  10 each for side-shot kills from forced aces, up to four.
 - **Versus**  Race equal hands. The wide attack costs the ace’s safety.
 
+## Deal check for Carry the bust
+
+For one pair, build 19 with 10 and 9, then 18 with 8 and 10. A five makes 24 and passes three. Repeat with fresh cards in a later wave, with loaded targets on both lanes.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of hitme at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 282 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

@@ -35,6 +35,12 @@ Lift before the bend → Fill one cell → Turn without braking → Spend on exi
 - **Score**  5 per recovered cell spent above exit speed on the following straight, eight cells.
 - **Versus**  Race the same circuits. Hoarding misses the spend window.
 
+## Deal check for Rubber in
+
+Mark eight matched corner exits across the laps. The return speed must beat the first pass and a fixed floor so deliberately crawling on lap one cannot earn easy points. Check the total lap time too.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-b-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-b-dec22/docs/design/mockups-dec-2026/claude/sports/direction-fix/racing/), `frames/harbour-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 674 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

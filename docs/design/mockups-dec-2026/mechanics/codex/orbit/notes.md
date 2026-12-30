@@ -35,6 +35,12 @@ Approach heavy → Drop the tank → Recoil sideways → Catch the small ring
 - **Score**  8 per tank-assisted capture on a small planet, five legs.
 - **Versus**  Race the same planets. Saving the tank preserves the next launch.
 
+## Deal check for Gravity assist
+
+Choose four flybys on legs with a clear approach to the third planet. Check that the outer path never enters capture radius. Use actual thrust after skipped charges to set finish par.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-a-dec22/docs/design/mockups-dec-2026/claude/action/orbit/review-fix/), `mid.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 494 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

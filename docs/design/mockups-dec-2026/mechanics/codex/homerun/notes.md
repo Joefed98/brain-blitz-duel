@@ -35,6 +35,12 @@ See two strikes → Shorten the stroke → Foul off the edge → Drive the next 
 - **Score**  10 per deliberate two-strike foul followed by a hit or walk, four appearances.
 - **Versus**  Race identical counts. A long at-bat can cost the final inning.
 
+## Deal check for Show bunt
+
+Use at least four hittable deliveries before the inning limits. The third baseman must actually leave the gap. Check the full run and out totals on the same pitch log.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-b-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-b-dec22/docs/design/mockups-dec-2026/claude/sports/review-fix/homerun/), `frames/mid-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 712 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

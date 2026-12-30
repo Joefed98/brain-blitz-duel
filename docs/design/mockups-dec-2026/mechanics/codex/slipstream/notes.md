@@ -35,6 +35,12 @@ Take a wheel → Move to the front → Hold a steady pace → Drop behind refres
 - **Score**  10 each for completed pull and reattachment cycles, up to four.
 - **Versus**  Race to the line. A pull on the final straight can help a rival pass.
 
+## Deal check for Echelon
+
+Give the pack two crosswind trains per lap and at least eight separate back wheels overall. Staying behind the same rider cannot renew a handoff. Test the final sprint with the remaining energy.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-b-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-b-dec22/docs/design/mockups-dec-2026/claude/sports/direction-fix/slipstream/), `frames/mid-390x844.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 544 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

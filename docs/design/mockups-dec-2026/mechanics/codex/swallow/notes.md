@@ -35,6 +35,12 @@ Find the flare → Hide in shadow → Wait out the pulse → Exit in the wake
 - **Score**  10 each for loaded eclipses followed by a meal, up to four.
 - **Versus**  Race through identical flares. Risk a tighter shadow to preserve speed.
 
+## Deal check for Steal a moon
+
+Use four moon hosts with a reachable neighbouring giant. Each giant must become edible after one strike. The same route must retain enough mass for the sun.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of swallow at b6cdac5858. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 457 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

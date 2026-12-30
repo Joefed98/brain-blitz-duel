@@ -35,6 +35,12 @@ Wait over the city → Catch low → Hold one half turn → Throw straight back
 - **Score**  8 per low catch returned to source with its dome intact, five missiles.
 - **Versus**  Race identical salvos. A low rescue gives time for the next catch.
 
+## Deal check for Peel the orbit
+
+Use two waves with distinct senders arriving before the well times out. The translated rim must eject one missile without snapping the well. The second must still reach its own ship.
+
 ### Replay and art
 
 No signed plate in the index. Drawn on a local Practice capture of sender at b6cdac5858. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 369 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

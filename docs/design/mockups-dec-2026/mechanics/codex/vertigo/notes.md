@@ -35,6 +35,14 @@ Set an oblique line → Rub the brass rim → Peel off the edge → Take the ins
 - **Score**  5 per marked corner cleared with a single rim contact and no corrective drag, eight corners.
 - **Versus**  Race to the finish. Clean exits preserve speed for the straight.
 
+## Deal check for Backspin
+
+Place four distinct short landings in the course. The test run must finish at par after backspin has cost forward speed. Repeating a platform after a fall never pays twice.
+
+Test the miss as well. Too little spin runs off the front. Too much stops before the far lip. Neither should pay for simply touching the shelf.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-a-dec22/docs/design/mockups-dec-2026/claude/action/vertigo/), `start.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using the game’s scripted input driver. The stage reported tick 375 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

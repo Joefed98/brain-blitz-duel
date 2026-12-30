@@ -35,6 +35,12 @@ Send both down → Reach cork first → Kill one rebound → Take the key
 - **Score**  5 per key taken while the partner rests against cork, eight keys.
 - **Versus**  Race identical boards. Countersteering too soon releases the parked ball.
 
+## Deal check for Honey patch
+
+Place four resin exits across the maze set. Check the two arrival ticks on the same lean log. A parked second ball outside the gate cannot qualify until it crosses.
+
 ### Replay and art
 
 Signed plate from [claude/strategy-mockups-dec-2026](https://github.com/Joefed98/brain-blitz-duel/tree/claude/strategy-mockups-dec-2026/docs/design/mockups-dec-2026/claude/strategy/direction-fix/tilt/), `mid-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 487 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

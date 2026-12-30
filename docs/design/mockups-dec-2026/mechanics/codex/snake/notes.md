@@ -35,6 +35,14 @@ Pick the seam → Let the tail age → Cross at amber → Turn into open space
 - **Score**  10 each for amber exits from scoring loops, up to four.
 - **Versus**  Race on identical layouts. Cut inside instead of circling back.
 
+## Deal check for Shed a skin
+
+Seed four two-star pockets with different exit directions. Every star removed by a skin counts once toward the ordinary quota. The test head has to survive all four collapses.
+
+**Attack variant.** Send a short cooling tail through an empty outer lane. Its bright links are still crossable. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-a-dec22/docs/design/mockups-dec-2026/claude/retro/round-3/snake/), `mid-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 448 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

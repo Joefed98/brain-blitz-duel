@@ -35,6 +35,14 @@ Read the red pulse → Depress both pads → Drain one segment → Keep the rest
 - **Score**  10 each for successful grounds preserving at least two segments, up to four.
 - **Versus**  Race on matched faults. Wasteful grounding drops you behind.
 
+## Deal check for Leave a spark
+
+Schedule four charge sequences with a bank opportunity one beat before a higher multiplier. Carried cells only enter secured energy on the final bank.
+
+**Attack variant.** Cash a retained spark to close the outer bank lane for one warned beat. The centre pad stays available. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [codex/joulz-round-one](https://github.com/Joefed98/brain-blitz-duel/tree/codex/joulz-round-one/docs/design/mockups-dec-2026/joulz/round-9/chargebank/), `mid-play-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 329 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

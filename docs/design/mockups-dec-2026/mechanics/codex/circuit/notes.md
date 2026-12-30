@@ -35,6 +35,14 @@ Spot the break → Charge the bar → Bridge one tile → Resume the wire
 - **Score**  10 each for jumps followed by three fresh tiles, up to four.
 - **Versus**  Race on matching breaks. A jump spends speed that could finish a longer route.
 
+## Deal check for Parallel circuit
+
+A fork with paths of four and six tiles needs a two-tile detour on the shorter branch. Supply four collectors. Count fresh wire by unique edges, including through a merge.
+
+**Attack variant.** One clean merge sends a quarter turn to a marked unused elbow two tiles ahead. The defender can turn it back. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [codex/joulz-round-one](https://github.com/Joefed98/brain-blitz-duel/tree/codex/joulz-round-one/docs/design/mockups-dec-2026/joulz/direction-fix/circuit/), `mid-play-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 364 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

@@ -35,6 +35,12 @@ Bank high → Clip the near edge → Roll round the lip → Fall clean
 - **Score**  8 per called bank finished by a rim roll, five throws.
 - **Versus**  Race on matching props. The rim rescues awkward angles.
 
+## Deal check for Tip the book
+
+Of ten throws, reserve two disjoint pairs with a convertible hinge. Verify a legal basket on each opening throw, then a second basket using the new face. Both calls must also be reachable.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-a](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-a/docs/design/mockups-dec-2026/claude/sports/round-4/bintoss/), `390x844-mid.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 506 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

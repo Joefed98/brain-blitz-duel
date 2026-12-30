@@ -35,6 +35,14 @@ Read the preview → Slide along the stack → Shear the tip → Plug the last h
 - **Score**  8 per split with both parts used in clears, five bars.
 - **Versus**  Race matching lips. A wasted square makes a worse stack.
 
+## Deal check for Hanging gardens
+
+Build four islands from the same piece bag with a real empty cavity below each. Record the actual landing order after the support disappears. Count a new cascade only after a new piece locks.
+
+**Attack variant.** A falling island sends one broken row. Its opening follows the island’s leftmost square and is visible a piece ahead. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-a-dec22/docs/design/mockups-dec-2026/claude/retro/round-2/blockfall/), `mid-390x844.webp`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 343 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

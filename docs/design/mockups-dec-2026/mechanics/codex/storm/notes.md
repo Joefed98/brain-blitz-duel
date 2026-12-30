@@ -35,6 +35,14 @@ Take the charge → Circle the spark → Cross the wake → Seal the cell
 - **Score**  8 per closed loop around a new cell, five cells.
 - **Versus**  Race to collect. Wide loops expire before closure.
 
+## Deal check for Lightning rod
+
+Provide two rod sites per storm. Require four distinct redirected strikes over the whole run, without resetting the count at storm change. A deflected branch can still burn the spark.
+
+**Attack variant.** A successful breach advances the opponent’s next warning one lane inward. The blue escape remains open. Use the [shared attack schedule](../README.md#competition).
+
 ### Replay and art
 
 Signed plate from [codex/joulz-round-one](https://github.com/Joefed98/brain-blitz-duel/tree/codex/joulz-round-one/docs/design/mockups-dec-2026/joulz/round-9/storm/), `mid-play-390x844.png`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 352 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

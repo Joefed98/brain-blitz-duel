@@ -35,6 +35,12 @@ Find the crust → Release the edge → Float across → Carve again on blue
 - **Score**  10 per untouched crust followed by a clean gate, four patches.
 - **Versus**  Race for the quickest direct crossing. The long outside line stays firm.
 
+## Deal check for Cut a rut
+
+Require four separate exit gates on alternating edges. A rut entered backwards never counts. Set time par with the four carves on the same line.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-b-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-b-dec22/docs/design/mockups-dec-2026/claude/sports/direction-fix/downhill/), `frames/split-390x844.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 617 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

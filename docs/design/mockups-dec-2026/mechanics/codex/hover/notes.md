@@ -35,6 +35,16 @@ Ride the purple gate → Leave the jets off → Coast through cyan → Relight a
 - **Score**  10 per unpowered double gate, four marked pairs. Crossing either mouth under thrust voids that pair.
 - **Versus**  Race on identical gates. A clean glide preserves a speed step for the exit.
 
+## Deal check for Fold the wings
+
+Fly four alternating low slits and high gates. The safe line must also finish. Budget the full clock award against the rebound route, so the time saved by flying well survives the cap.
+
+**Attack variant.** Send a low shutter at the next marked fork. A folded saucer can fit beneath it or take the high road. Use the [shared attack schedule](../README.md#competition).
+
+For example, at full distance and par, two clean pairs give 180, three give 190 and four give 200. Repeatedly passing the same pair never adds credit.
+
 ### Replay and art
 
 Signed plate from [claude/retro-mockups-a-dec22](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-mockups-a-dec22/docs/design/mockups-dec-2026/claude/retro/round-3/hover/), `mid-390x844.webp`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 384 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

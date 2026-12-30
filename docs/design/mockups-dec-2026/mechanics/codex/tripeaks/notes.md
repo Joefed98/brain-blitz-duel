@@ -35,6 +35,12 @@ Choose a peak → Call before drawing → Build the ladder → Uncover the flag
 - **Score**  20 per successful summit bid, two different peaks.
 - **Versus**  Race the same pyramid. An ambitious call can exhaust the reserve.
 
+## Deal check for Base camp
+
+A sample camp on four leads through five and six, then back to four for three and two. Reserve the second stake for another exposed branch. Count each tableau card once and clear all peaks.
+
 ### Replay and art
 
 Signed plate from [codex/cards-board-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/cards-board-directions-dec26/docs/design/mockups-dec-2026/cards-board/round-9/), `tripeaks-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 562 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

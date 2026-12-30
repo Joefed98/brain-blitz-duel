@@ -35,6 +35,12 @@ Read red weight → Feed the curl → Touch without moving → Hide on the nose
 - **Score**  20 per called freeze still touching at final count, twice.
 - **Versus**  Live opponent can attack the pair at the risk of promoting yours.
 
+## Deal check for Raise and roll
+
+Stone one guards and two raises. Apply the scheduled red reply before placing a third guard and raising with four. Both pairs must sit in the house closer than the nearest red at count.
+
 ### Replay and art
 
 Signed plate from [claude/sports-mockups-a](https://github.com/Joefed98/brain-blitz-duel/tree/claude/sports-mockups-a/docs/design/mockups-dec-2026/claude/sports/review-fix/curling/), `390x844-mid.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 1403 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

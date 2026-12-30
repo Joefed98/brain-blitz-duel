@@ -35,6 +35,12 @@ Reserve one cell → Expose the low card → Route through a column → Send the
 - **Score**  10 per completed five-card reservation, four separate stretches.
 - **Versus**  Race with the same foundations. A cramped stretch loses time.
 
+## Deal check for Moving vacancy
+
+Find four donor columns that can be emptied legally into another column and immediately reused. Verify real transfer capacity before each move and count every transfer toward move par.
+
 ### Replay and art
 
 Signed plate from [codex/cards-board-directions-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/codex/cards-board-directions-dec26/docs/design/mockups-dec-2026/cards-board/review-fix/freecell/), `freecell-mid-390x844.png`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 501 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

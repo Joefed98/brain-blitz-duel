@@ -35,6 +35,12 @@ Spot the frost → Slide into it → Compress at the crack → Leap before it br
 - **Score**  10 each for full launches from separate ice tiles, up to four.
 - **Versus**  Race up identical ice. Taking a lower tile can buy a better angle.
 
+## Deal check for Shadow step
+
+Give four launch walls a safe return footprint below the next blade. The repeated charge is spent on the first relaunched kick. Count a footprint once even if the player stalls.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-b-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-b-dec26/docs/design/mockups-dec-2026/claude/action/ricochet/review-fix/), `mid-390x844.jpg`. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 651 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.

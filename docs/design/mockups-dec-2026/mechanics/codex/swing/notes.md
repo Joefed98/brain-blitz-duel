@@ -35,6 +35,12 @@ Brush the stem → Let the fruit drop → Dive after it → Catch below the ring
 - **Score**  10 each for different midair catches, up to four.
 - **Versus**  Race for fruit that supplies a brief forward kick.
 
+## Deal check for Wind around a peg
+
+Reserve four high rings reachable from the tangent of a wrap, and an ordinary low alternative. Check each departure against the next catch radius before setting par.
+
 ### Replay and art
 
 Signed plate from [claude/action-mockups-b-dec26](https://github.com/Joefed98/brain-blitz-duel/tree/claude/action-mockups-b-dec26/docs/design/mockups-dec-2026/claude/action/swing/review-fix/), `mid-390x844.jpg`. The clip is an animated study of the move. See [the deal and scoring rules](../README.md) for the joint 200 test.
+
+Local Practice probe at 390 × 844 on `b6cdac5858` using scripted controls. The stage reported tick 455 at the last sample. This run exercised the existing build. The deal check above is a proposed acceptance test.
