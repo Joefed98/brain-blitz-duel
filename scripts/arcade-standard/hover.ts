@@ -7,6 +7,7 @@
  *
  * hoverRev 16 (22 Dec 2026, the gameplay record's flight race) is `entry` below: distance 150, speed 50.
  */
+export { entry } from "./next/hover";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import {
@@ -77,7 +78,7 @@ const flown = (v: number): HoverRaceState => {
   return { ...s, acted: 1, tick: HR_RUN_TICKS, distance: Math.ceil((s.course.len * v) / 100), ended: v >= 100 ? 1 : 2 };
 };
 
-export const entry: StdEntry = {
+export const flight16: StdEntry = {
   type: "hover",
   field: "hoverRev",
   rev: HOVER_REV_RACE,

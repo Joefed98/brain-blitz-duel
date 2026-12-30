@@ -12,6 +12,7 @@
  *
  *   bun scripts/staged-demos-check.ts [game ...]
  */
+import { existsSync } from "node:fs";
 import { readFileSync } from "node:fs";
 
 import { isStagedDemo, STAGED_CAPTION_MAX, STAGED_MAX_MS, STAGED_MIN_MS, stagedDemoPlays, stagedMs } from "../src/lib/demo/staged";
@@ -38,7 +39,8 @@ const named = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = named.length ? named : stagedGames();
 ok(games.length > 0, "there are staged demos");
 for (const game of games) {
-  const f = JSON.parse(readFileSync(fixturePath(game), "utf8")) as StagedFixture;
+  const bundle = `src/lib/duel/bundledDemos/staged/${game}.json`;
+  const f = JSON.parse(readFileSync(existsSync(bundle) ? bundle : fixturePath(game), "utf8")) as StagedFixture;
   const { log } = f;
   const at = (i: number) => `${game} clip ${i + 1} "${log.clips[i]!.caption}"`;
   ok(f.game === game && isStagedDemo(log), `${game}: a staged demo`);

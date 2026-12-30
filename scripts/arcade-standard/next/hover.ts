@@ -1,5 +1,4 @@
-/** Standard entry for the new stamp. The old roster and its proofs stay
- * intact until the revision lines listed in the audit are approved. */
+/** Live entry. ../hover.ts also exports flight16 for the historical proof. */
 import { HOVER_PITCH_SPEC, HP_BEST, HP_LIMIT, HP_SPLIT, hoverPitchGameFor, hoverPitchParts } from "../../../src/lib/arcade/hoverPitch";
 import { HOVER16_DEALS } from "../../../src/lib/duel/hoverDealV16.server";
 import { pitchLine } from "../../hoverPitch-pilot";
