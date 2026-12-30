@@ -823,8 +823,8 @@
   "1" stood for the round trip at best, and for seconds with "Connecting" when the lead was asleep or slow. Now every phone
   asks, 0.15 to 0.45 s apart (`goStepInMs`, every room), and a paced room is moved on up to 2.5 s before the count ends
   (`PACE_GO_EARLY_MS`) with the round's start stored as the count's end; phones and TV count until then (`countingToMs`).
-- **The Daily and challenges** asked for the round after the count too: now 1.2 s before its end (`ASYNC_GO_EARLY_MS`), its clock
-  starting as the count ends.
+- **The Daily and challenges** asked for the round after the count too: now 1.2 s before its end, and its clock starts at the phone's
+  GO (`asyncStartsAt`: never before the ask, never more than 1.2 s after it).
 - **"Reconnecting".** Phones sent a new step every 1.5 s, a heartbeat every 4 s and repeated reads whatever had become of the last, so
   a slow server was given ever more to do. One of each is out at a time now (a second step after 4 s, 1.2 s at GO); a
   heartbeat's answer is waited for 8 s, was 5.

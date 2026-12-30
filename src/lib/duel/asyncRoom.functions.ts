@@ -1,6 +1,5 @@
 import type { Db } from "@/lib/data/db.server";
 import { ANSWER_MAX, COUNT_MAX, EXTRA_MAX, FOUND_MAX, ID_MAX, NUMBER_MAX, PATH_MAX, SHORT_MAX, WORD_MAX } from "./inputLimits";
-import { ASYNC_GO_EARLY_MS } from "./asyncRoom";
 import { compact, listOf, maybe, numIn, optional, record, sizedRecord, text, whole } from "@/lib/validate";
 import { createServerFn } from "@tanstack/react-start";
 
@@ -54,16 +53,16 @@ export const asyncAttemptFn = createServerFn({ method: "POST" })
  */
 export const asyncRoundStartFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { roomId: string; roundNumber: number; leadMs?: number }) => {
+  .inputValidator((input: { roomId: string; roundNumber: number; goAtMs?: number }) => {
     const b = record(input);
-    return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), roundNumber: whole(b["roundNumber"], 0, COUNT_MAX, "roundNumber"), leadMs: optional(b["leadMs"], (x) => numIn(x, 0, ASYNC_GO_EARLY_MS, "leadMs")) });
+    return compact({ roomId: text(b["roomId"], ID_MAX, "roomId"), roundNumber: whole(b["roundNumber"], 0, COUNT_MAX, "roundNumber"), goAtMs: optional(b["goAtMs"], (x) => numIn(x, 0, Number.MAX_SAFE_INTEGER, "goAtMs")) });
   })
   .handler(async ({ data, context }) => {
     const client = await db();
     const found = await mine(client, data.roomId, context.userId);
     if ("error" in found) return { ok: false as const, message: found.error };
     const { startAsyncRound } = await import("./asyncRoom.server");
-    return startAsyncRound(client, found.room, found.attempt, Number(data.roundNumber), Date.now(), data.leadMs ?? 0);
+    return startAsyncRound(client, found.room, found.attempt, Number(data.roundNumber), Date.now(), data.goAtMs ?? 0);
   });
 
 /** Grades the caller's answer exactly as a room does, timed from their own round start. */

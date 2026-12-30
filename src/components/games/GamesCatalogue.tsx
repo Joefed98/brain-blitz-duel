@@ -335,6 +335,7 @@ function holdInView(group: HTMLElement): void {
     }
     for (const sign of signs) window.removeEventListener(sign, letGo, { capture: true });
   };
+  group.scrollIntoView({ block: "start", behavior: "auto" });
   place();
 }
 

@@ -21,7 +21,7 @@
  */
 import { puzzleLevel } from "@/lib/levels/levels";
 import { mergePuzzle, splitPuzzle } from "./secrets";
-import { ASYNC_GO_EARLY_MS, DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
+import { DAILY_ARCHIVE_KIND, asyncReceipt, asyncRoundWindow, asyncStartsAt, isArchiveKind, solutionLockKind, type AsyncAttemptView, type SolutionLock } from "./asyncRoom";
 import { recordAsyncEvent, recordRoundRecordsFor, roundRecords } from "./betaRecord.server";
 import { asyncMode, playedMs, recordEvents } from "@/lib/data/events.server";
 import { dropLogRev } from "./brokenLog";
@@ -688,8 +688,8 @@ export async function attemptView(
 /**
  * Starts the caller's round (or returns the start already stored, so a reload continues on the
  * same clock). Rounds go in order; no round starts once the room has closed. Returns the round's
- * public half only: the puzzle reaches the phone here and nowhere earlier. `leadMs`: asked for this long before the
- * phone's 3-2-1 ends, and started then (asyncRoom.ts ASYNC_GO_EARLY_MS).
+ * public half only: the puzzle reaches the phone here and nowhere earlier. `goAtMs`: the end of the
+ * phone's 3-2-1 on this clock, when the round starts: never before now or more than ASYNC_GO_EARLY_MS after it.
  */
 export async function startAsyncRound(
   client: Db,
@@ -697,7 +697,7 @@ export async function startAsyncRound(
   attempt: AsyncAttemptRow,
   round: number,
   nowMs: number,
-  leadMs = 0,
+  goAtMs = 0,
 ): Promise<{ ok: true; puzzle: PuzzleData; startedAt: number } | { ok: false; message: string }> {
   const held = room.puzzles_public[round - 1];
   if (!held || !Number.isInteger(round)) return { ok: false, message: "That round doesn’t exist." };
@@ -718,7 +718,7 @@ export async function startAsyncRound(
   // The puzzle sent is the stored room's own, whatever copy of it the caller holds.
   const pub = (await wholeRoom(client, room.id))?.puzzles_public[round - 1];
   if (!pub) throw dbError({ message: `half-made room ${room.id} (${room.room_key}): round ${round} not started` }, "asyncRoom");
-  const startsAt = nowMs + Math.min(Math.max(0, Math.round(leadMs)), ASYNC_GO_EARLY_MS);
+  const startsAt = asyncStartsAt(nowMs, goAtMs);
   const row: AsyncResultRow = {
     id: crypto.randomUUID(),
     room_id: room.id,

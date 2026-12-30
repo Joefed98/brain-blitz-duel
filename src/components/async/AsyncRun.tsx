@@ -249,7 +249,7 @@ export function AsyncRun({
     async (round: number, type: PuzzleType, introAt: number) => {
       setStep({ kind: "starting", round, type, introAt });
       try {
-        const started = await startAsyncRound(roomId, round, Math.max(0, introAt + INTRO_MS - Date.now()));
+        const started = await startAsyncRound(roomId, round, Math.round(serverNow() + introAt + INTRO_MS - Date.now()));
         // Here before GO: it opens as its clock starts.
         if (started.ok) await new Promise((go) => setTimeout(go, Math.min(ASYNC_GO_EARLY_MS, started.startedAt - serverNow())));
         if (!started.ok) {
@@ -270,8 +270,10 @@ export function AsyncRun({
   );
   useEffect(() => {
     if (step.kind !== "intro" || step.introAt === WAITING_INTRO) return;
-    if (now - step.introAt >= INTRO_MS - ASYNC_GO_EARLY_MS) void begin(step.round, step.type, step.introAt);
-  }, [step, now, begin]);
+    const { round, type, introAt } = step;
+    const ask = setTimeout(() => void begin(round, type, introAt), introAt + INTRO_MS - ASYNC_GO_EARLY_MS - Date.now());
+    return () => clearTimeout(ask);
+  }, [step, begin]);
 
   // The live round's clocks (server time).
   const startedAt = step.kind === "puzzle" ? step.startedAt : null;

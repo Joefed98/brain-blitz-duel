@@ -22,6 +22,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { lobby, roomCheck, uid, withRoomHarness } from "./room-checks-lib";
+import { asyncStartsAt } from "../src/lib/duel/asyncRoom";
 import { roomRevealMs } from "../src/lib/duel/catalogue";
 import {
   answerRevealMs, countingToMs, handMs, PACE_ANSWER_MS, PACE_GO_EARLY_MS, PACE_ROOM_VIEW_MS, pacedRoom, paceShiftMs, revealPhaseMs, settleMs, stampMoments, stampRoom, titleMs,
@@ -127,6 +128,12 @@ await section("two players", () => {
   check(!/…|text-overflow/.test(html + read("src/components/results/headToHead.css")), "no name is cut");
   const reveal = read("src/components/duel/ArcadeReveal.tsx"), answer = read("src/components/duel/AnswerReveal.tsx");
   check(/players\.length >= RACE_LANES_FROM \? \([\s\S]{0,600}<RaceLanes[\s\S]{0,600}\) : faceOff \? \([\s\S]{0,80}<HeadToHead[\s\S]{0,600}<ArcadeScoreChart/.test(reveal) && /players!\.length < RACE_LANES_FROM \? \(\s*<HeadToHead/.test(answer), "the lanes for three or more, the head to head for two, the chart for a room started before");
+});
+
+await section("the Daily and challenges", () => {
+  check(asyncStartsAt(10_000, 0) === 10_000 && asyncStartsAt(10_000, 9_000) === 10_000, "a round asked for late, or by a phone from before, starts at once");
+  check(asyncStartsAt(10_000, 10_700) === 10_700 && asyncStartsAt(10_000, 99_000) === 11_200, "asked for during the count it starts at GO, never more than 1.2 s on");
+  check(/nowMs = Math\.max\(nowMs, startedAt\)/.test(read("src/lib/duel/asyncRoom.server.ts")), "an answer never counts as given before the start");
 });
 
 await section("the event feed's switch", () => {

@@ -25,6 +25,8 @@ export { roundWindow as asyncRoundWindow, windowReceipt as asyncReceipt } from "
  * puzzle is there on GO (30 Dec 2026). Short: the puzzle is on the phone, unshown, for at most this long before its clock.
  */
 export const ASYNC_GO_EARLY_MS = 1_200;
+/** When a round asked for at `nowMs` starts: at the phone's GO, never before the ask or more than ASYNC_GO_EARLY_MS after it. */
+export const asyncStartsAt = (nowMs: number, goAtMs: number): number => Math.min(Math.max(nowMs, Math.round(goAtMs)), nowMs + ASYNC_GO_EARLY_MS);
 
 /** One round as its player sees it (never another player's). */
 export interface AsyncRoundView {
