@@ -55,3 +55,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Trial** · **Ranked** · Candidate  /  **Best fit** · Rooms  /  Shared pack, drafting and blocking.
 
 **Agreed** · **Fields.** Practice, Daily and Score Attack use five seeded bots. Intended shared Rooms are human-only. Live Ranked has two humans and four bots, highest human wins. Allow drafting and position defence without ramming. Test two-lane capacity up to 16. Shared interactions wait for the real-time server.
+
+## [30 December technical review](../../audit-dec30/perfect/slipstream.md)
+
+Revision 2's saved picture holds the end of the ride over the boards. The separate overhead view fits the available width as the answer resizes. Culling geometry outside the chase camera leaves the lane positions, energy, finish line and camera path unchanged.

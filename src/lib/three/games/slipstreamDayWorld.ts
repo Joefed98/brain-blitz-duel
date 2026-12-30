@@ -7,7 +7,7 @@
  * game's track (slipstreamDayLayout.ts).
  */
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Fog, Group, HemisphereLight, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
+  AdditiveBlending, Box3, BufferAttribute, BufferGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, DoubleSide, DynamicDrawUsage, Float32BufferAttribute, Fog, Frustum, Group, HemisphereLight, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, PlaneGeometry, RepeatWrapping, RingGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, type DirectionalLight, type Material, type Sprite, type SpriteMaterial, type Texture,
 } from "three";
 import { SV_LAP } from "@/lib/arcade/slipstreamView";
@@ -184,6 +184,46 @@ class BellStand {
 /** How far ahead of the camera the win's light stands (m). */
 const GALA = 40;
 
+/**
+ * Long strips round the hall span the entire lap, so Three's mesh bounds always pass.
+ * Test short runs of their original triangles instead. Only indices change and the
+ * visible triangles keep their order, normals and UVs, including at the lap seam.
+ */
+function visibleStrip(g: BufferGeometry, index: BufferAttribute): (view: Frustum) => void {
+  const source = index.array.slice();
+  const positions = g.getAttribute("position");
+  const spans: { part: typeof source; box: Box3; visible: boolean }[] = [];
+  const point = new Vector3();
+  const step = 3 * 72;
+  for (let i = 0; i < source.length; i += step) {
+    const part = source.subarray(i, i + step);
+    const box = new Box3();
+    for (const vertex of part) box.expandByPoint(point.fromBufferAttribute(positions, vertex));
+    spans.push({ part, box: box.expandByScalar(0.01), visible: true });
+  }
+  index.setUsage(DynamicDrawUsage);
+  return (view) => {
+    let changed = false;
+    for (const span of spans) {
+      const show = view.intersectsBox(span.box);
+      if (show !== span.visible) changed = true;
+      span.visible = show;
+    }
+    if (!changed) return;
+    let count = 0;
+    for (const span of spans) if (span.visible) {
+      index.array.set(span.part, count);
+      count += span.part.length;
+    }
+    g.setDrawRange(0, count);
+    if (count) {
+      index.clearUpdateRanges();
+      index.addUpdateRange(0, count);
+      index.needsUpdate = true;
+    }
+  };
+}
+
 export class DayVelodrome {
   readonly sun: DirectionalLight;
   readonly bell: BellStand;
@@ -195,11 +235,15 @@ export class DayVelodrome {
   private readonly gala = new Group();
   private readonly shafts: Mesh<CylinderGeometry, Material>[] = [];
   private readonly env: (() => void) | null = null;
+  private readonly posts: InstancedMesh;
 
   constructor(host: ThreeHost, props: PropSet | null) {
     const { scene: s, renderer, software } = host, full = !software, N = noise2(23);
+    const strips: ((view: Frustum) => void)[] = [];
     const add = (g: BufferGeometry, m: Material, cast = false, recv = full): Mesh => {
       const x = mesh(g, m, undefined, cast && full, recv);
+      // Only the stationary world-space strips. Keep every caster on the shadowed tier.
+      if (!x.castShadow && g.index && g.index.count >= 3000) strips.push(visibleStrip(g, g.index));
       s.add(x);
       return x;
     };
@@ -212,7 +256,7 @@ export class DayVelodrome {
       const u = Math.min(x, 1024 - x) / 52, m = smooth(0.47, 0.58, fbm(N, u, y / 24, 5)) * smooth(0.02, 0.12, h);
       return m <= 0 ? base : mix(base, mix([255, 255, 255], [176, 198, 224], clamp((fbm(N, u + 0.12, y / 24 + 0.3, 3) - 0.42) * 3)), m * 0.95);
     }), 700));
-    if (renderer) this.env = envFrom(renderer, s, "#8fc0f0", "#e3eef6", "#8a6a4a", [{ dir: [0.62, 1, -0.5], size: 6, color: "#fff1d8", power: 26 }, { dir: [-0.6, 0.8, 0.5], size: 14, color: "#f2f8ff", power: 2.6 }], 0.72); // design-lint-ignore: 3D game art (daylight)
+    if (renderer) this.env = envFrom(renderer, s, "#8fc0f0", "#e3eef6", "#8a6a4a", [{ dir: [0.62, 1, -0.5], size: 6, color: "#fff1d8", power: 26 }, { dir: [-0.6, 0.8, 0.5], size: 14, color: "#f2f8ff", power: 2.6 }], 0.72, software ? 64 : 256); // design-lint-ignore: 3D game art (daylight)
     s.add(new HemisphereLight("#d9ebff", "#c79a6a", software ? 1.7 : 0.85)); // design-lint-ignore: 3D game art (daylight)
     this.sun = sun(s, "#fff0d2", 3.9, [31, 50, -25], [0, 0, 0], full ? 30 : 0, 2048, 2.6); // design-lint-ignore: 3D game art (daylight)
 
@@ -243,6 +287,7 @@ export class DayVelodrome {
     const post = new CylinderGeometry(0.025, 0.025, 1, 5).translate(0, 0.5, 0), n = Math.round(LAP / 2.5), posts = new InstancedMesh(post, rail, n), M = new Matrix4();
     for (let i = 0; i < n; i++) posts.setMatrixAt(i, M.makeTranslation(...dayFlat(i * 2.5, -5.56)));
     posts.castShadow = full;
+    this.posts = posts;
     s.add(posts);
     add(merge([
       lap((q) => [dayFlat(q, -2.74, 0.004), dayFlat(q, -2.6, 0.004)], [0, 1], 4),
@@ -349,6 +394,13 @@ export class DayVelodrome {
       this.gala.add(b);
     }
     if (software) liteMaterials(s);
+    const prior = s.onBeforeRender, clip = new Matrix4(), view = new Frustum();
+    s.onBeforeRender = (...args) => {
+      prior.apply(s, args);
+      const camera = args[2];
+      view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const draw of strips) draw(view);
+    };
   }
 
   /** The camera's place and heading, the time (s), how far the crowd is on its feet, how quiet, and the win's light. */
@@ -381,6 +433,7 @@ export class DayVelodrome {
   dispose(): void {
     this.env?.();
     this.atlas?.target.dispose();
+    this.posts.dispose();
   }
 }
 

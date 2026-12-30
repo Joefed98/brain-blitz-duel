@@ -143,7 +143,7 @@ import { replayCurlingRun } from "@/lib/duel/curling";
 import { downhillDealOf, replayDownhillRun } from "@/lib/duel/downhill";
 import { DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillArtGame } from "./downhill.renderer";
 import { replaySlipstreamRun, slipstreamDealOf } from "@/lib/duel/slipstream";
-import { SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame } from "./slipstream.renderer";
+import { SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame, slipstreamRevealArt } from "./slipstream.renderer";
 import { replayStampedeRun } from "@/lib/duel/stampede";
 import { stampedeArtGame } from "./stampede.renderer";
 import { replayBlockfallRun } from "@/lib/duel/blockfall";
@@ -390,7 +390,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   slipstream: simple(GOLD, SLIPSTREAM_WORLD_W, SLIPSTREAM_WORLD_H, slipstreamArtGame(), (p, a) => {
     const d = slipstreamDealOf(p);
     return replaySlipstreamRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.slipstreamRev);
-  }),
+  }, undefined, slipstreamRevealArt),
   // Stampede (27 Dec 2026): its own run picture (puzzles/stampede.tsx) shows on the reveal; this draws the final frame for
   // the backdrop and the demo.
   stampede: simple(GOLD, 390, 792, stampedeArtGame(null, undefined, {}), (p, a) => (p.type === "stampede" ? replayStampedeRun(p.seed, a, p.level ?? null, p.stampedeRev) : replayStampedeRun(seedOf(p), a))),
