@@ -31,7 +31,7 @@ export default {
       does: "Shoot as you do now, but aim a ball’s width closer. Inside edge goes in. The front of the post comes back out.",
       master: "Aims at the post on purpose, and bends the ball in from outside so that more of the inside edge faces it.",
       score: "160 for goals. The 40 for top corners becomes 40 for the frame: 10 for each of the first four in off it. Ten kicks for four of them.",
-      modes: "Attack: first to ring both posts and the bar. Three targets, one rival, same kicks.",
+      modes: "Attack: ring the frame and your rival’s next wall gets one more man.",
       unsure: "The gold edge stands in for the two round targets. Keeping both would crowd the corners.",
     },
   ],

@@ -1,0 +1,41 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 54,
+  shelf: "Action",
+  practiceOnly: true,
+  today: "This is one of the cleverest ideas we have: every life you finish runs again beside you. It looks lovely, too. But your past only ever gets in the way, so the best plan is always the same: be quick, be tidy and keep clear.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Open the door for yourself",
+      line: "Stand on a plate and a door opens. In your next life, your ghost stands there for you.",
+      captions: ["Hold the pink plate. It is not for you", "Wait here, for the you who comes next", "New life: both ghosts set off again", "Mint is held. In you go", "Pink is held too. Through that one", "Got them. Doors shut behind you"],
+      does: "Drag to run, as now. A plate opens its door only while someone stands on it. You cannot be on the plate and at the door, so spend one life standing there, and use the door in the next.",
+      master: "Counts how long the next life will need, and stands for that long and no longer, because a long wait is also a ghost in the way for the rest of the run. Holds two doors with one life by running between the plates.",
+      score: "As now: 150 for cells, 20 for shields and 30 for speed. The full time would be set from a run that opens every door, so every deck can still pay 200.",
+      modes: "Live match: two of you on one deck. Your ghosts open doors for them as well.",
+      unsure: "What happens if you leave too soon and shut yourself out. I would let your oldest ghost stand on its plate for good after one failed life, so nobody can get stuck.",
+    },
+    {
+      id: "b", size: "Middle", name: "Run in your own footsteps",
+      line: "Tuck in behind one of your ghosts and it tows you along, faster than you can run alone.",
+      captions: ["Blue sets off on your last run", "Cut across and drop in behind", "In its tail: it pulls you along", "Closing fast. Do not touch it", "Swing out and take the inside", "Both cells, and well ahead of yourself"],
+      does: "Follow close behind a ghost, on its line, and you speed up. Come out and you keep the speed for a moment. You catch it as you go, and touching it still costs a shield.",
+      master: "Runs one life as a long, smooth sweep past where the next cells will be, so that it is a fast road for all the lives after. Hops from one tail to another without slowing.",
+      score: "As now: 150 for cells, 20 for shields and 30 for speed. The full time is kept where it is, so a careful run without a tow can still reach 200.",
+      modes: "Race: the same deck for everyone, and the times would spread out far more than they do now.",
+      unsure: "How much faster. I drew a bit over a third. More than that and you would hit the ghost before you could enjoy it.",
+    },
+    {
+      id: "c", size: "Modest", name: "Let one go",
+      line: "Pick up the shield, then run into one ghost of your choice. That life is rubbed out for good.",
+      captions: ["The deck is full, and there is a shield", "Got it. Now, which one?", "The green one has the longest run", "Straight into it", "Every step it took burns away", "That run is gone for good"],
+      does: "One shield lies on the deck now and then. While you have it, the first ghost you touch costs nothing and is wiped out for the rest of the run. Touch the wrong one and it is spent.",
+      master: "Has one messy life on purpose to grab far-off cells quickly, then uses the shield on exactly that one. Leaves the short, harmless ghosts alone.",
+      score: "As now: 150 for cells, 20 for shields and 30 for speed. The pick-up is not one of your four shields and pays nothing. It is only worth the room it makes.",
+      modes: "Attack: the ghost you rub out goes to your rival’s deck and runs there instead.",
+      unsure: "It must never appear on top of a cell you need, or it is not a choice. I would keep it at least a short run away.",
+    },
+  ],
+  pick: "a",
+  why: "It turns the whole idea round. Your past stops being the thing you dodge and becomes the only one who can help you, and you plan two lives at once. It could bring the game back from Practice. Let one go is the least work.",
+} satisfies Words;

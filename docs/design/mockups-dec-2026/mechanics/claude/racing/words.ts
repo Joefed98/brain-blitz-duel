@@ -21,7 +21,7 @@ export default {
       does: "Pull down to brake, then roll your thumb round to the side as you turn in, instead of letting go first. Weight stays on the front tyres and the back of the car comes round.",
       master: "Makes it one smooth roll of the thumb, from down, to side, to up. A little too much brake and the back steps out. Too little and the car runs wide, as it does today.",
       score: "150 for the race and 50 for the time, as now. It pays nothing itself. It only finds time in the bends. The normal way round would stay quick enough for the full 50.",
-      modes: "Attack: one corner at a time. The same hairpin over and over, with your best as a ghost.",
+      modes: "Attack: three clean bends in a row drop loose gravel on your rival’s next corner.",
       unsure: "How far the back should swing. I drew more than a real car does, so you can see it from behind.",
     },
     {
