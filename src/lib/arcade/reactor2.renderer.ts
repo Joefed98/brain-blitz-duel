@@ -1047,6 +1047,9 @@ function calmRing(c: Ctx, L: Rc2Layout, s: RcState): void {
   light(c, CYAN, "#FFFFFF", 2.6 * (1 - live) + 0.4, 1 - live, 6);
 }
 
+// Compare displayed levels only. A seek, a new deal or a long pause starts a fresh reading.
+const readings = new WeakMap<Ctx, { current: RcState; previous?: RcState }>();
+
 function column(c: Ctx, L: Rc2Layout, s: RcState, gi: number, m: Mood, low: boolean, v = s.v[gi]!): void {
   const b = L.cols[gi]!;
   const x = b.x + b.w / 2;
@@ -1171,6 +1174,26 @@ function column(c: Ctx, L: Rc2Layout, s: RcState, gi: number, m: Mood, low: bool
     const ax = x + side * 29;
     polygon(c, [[ax, y], [ax + side * 8, y - 4.6], [ax + side * 8, y + 4.6]]);
     c.fill();
+  }
+  const last = readings.get(c)?.previous;
+  if (!m.over && last?.deal === s.deal && s.tick > last.tick && s.tick - last.tick <= 12) {
+    const direction = Math.sign(last.v[gi]! - v);
+    if (direction) {
+      const cy = clamp(y + 11, L.top + 8, L.foot - 8);
+      c.save();
+      c.beginPath();
+      c.moveTo(x - 6, cy - direction * 3);
+      c.lineTo(x, cy + direction * 3);
+      c.lineTo(x + 6, cy - direction * 3);
+      c.lineJoin = "round";
+      c.strokeStyle = rgba([2, 4, 8], 0.9);
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = "#FFFFFF";
+      c.lineWidth = 3;
+      c.stroke();
+      c.restore();
+    }
   }
   words(c, pct(v), x, b.y + b.h - 15.5, 22, rgba(gi === RC_HEAT ? [255, 58, 86] : col, 1), "center", 850, 0, 1.09);
 }
@@ -1745,6 +1768,10 @@ export function drawReactor2(ctx: CanvasRenderingContext2D, s: RcState, size: Ca
   turbine(c, L, s, m, s.tick * 0.05 * speed + (how ? easeOut(p) * 3 : 0));
   if (!m.over) calmRing(c, L, s);
   peaks(c, L, s, m);
+  const reading = readings.get(c);
+  if (reading?.current.tick !== s.tick || reading.current.deal !== s.deal) {
+    readings.set(c, { current: s, previous: reading?.current });
+  }
   for (let gi = 0; gi < 3; gi++) column(c, L, s, gi, m, low);
   plates(c, L, s, m, s.rev === RC_REV_BET ? (how === "win" ? rcTune(s.rev).peakGold! : rate) : how === "win" || doubling ? 2 : 1);
   for (const b of L.keys) key(c, L, s, b, m);
