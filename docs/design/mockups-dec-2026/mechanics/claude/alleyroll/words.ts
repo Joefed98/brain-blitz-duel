@@ -1,0 +1,40 @@
+import type { Words } from "../_rig/sheet";
+export default {
+  rank: 17,
+  shelf: "Sports",
+  practiceOnly: true,
+  today: "It looks like a real fairground machine and the roll feels good. But the wheel turns by its own clock and takes no notice of your balls. Each throw stands alone, and the same bank shot into a corner pocket can be rolled nine times for 180 of the 200.",
+  ideas: [
+    {
+      id: "a", size: "Bold", name: "Free wheel",
+      line: "The wheel has no motor. It turns with the hit and the weight of your balls, so every shot moves the targets for the next.",
+      captions: ["The gold cup sits at the top, out of reach", "A ball at the right side of the wheel", "It lands, and its weight pulls that side down", "The gold cup has swung round to the front", "Now it is an easy throw", "In. The wheel turns again for the next one"],
+      does: "Roll as today. A ball stays in its cup, and the heavy side swings to the bottom. A hard hit on the edge spins the wheel further.",
+      master: "Plays two shots ahead. Puts a ball on the right to bring the gold down, then one on the left to hold the wheel still for the shot after. A good player takes the easy cup and leaves the gold at the top.",
+      score: "The balls’ own values as today, summed and held to 200: gold cup 24, pocket 20, cup 12. Each deal would be proved to reach 200 with a planned set of nine.",
+      modes: "Live match: one wheel, turn about. You leave the gold where they cannot reach it.",
+      unsure: "Whether balls stay in all game. I would keep them in, so the wheel grows heavier and slower.",
+    },
+    {
+      id: "b", size: "Middle", name: "Knock it on",
+      line: "A ball that stops short stays on the lane. Hit it with the next one and both go up.",
+      captions: ["A soft roll, on purpose", "It stops just short of the hump", "The next one goes hard, aimed at its left side", "They kiss, and part", "Both go up, one each side", "Pocket and gold cup from one throw"],
+      does: "Swipe softly to leave a ball on the wood. Swipe the next one into it. Where you hit it decides where each ball goes.",
+      master: "Leaves the first ball in line on purpose and splits the pair: pocket and gold together. A good player only clears a bad throw.",
+      score: "Same values, summed to 200. A ball left short pays nothing until it is knocked up, so nothing is given away. Pockets would drop to 16 and gold stay at 24, so nine bank shots no longer nearly fill the score.",
+      modes: "Attack: leave a ball on your rival’s lane, right where they like to roll.",
+      unsure: "How many balls may lie on the lane. I would allow two.",
+    },
+    {
+      id: "c", size: "Modest", name: "Round the rail",
+      line: "A brass rail runs round the wheel. Curl a ball on to it and it rides over the top, then drops in at a gate.",
+      captions: ["A curved swipe, out to the right", "The ball comes up to the open end of the rail", "On, and away round the outside", "Over the top, slowing all the time", "It just has the pace for the last gate", "It drops as the gold cup comes under"],
+      does: "Curve the swipe to meet the rail’s open end. The ball slows as it rides, and falls in at the first gate it is too slow to pass.",
+      master: "Chooses the gate with the speed of the swipe, and times it to the gold cup coming under. A good player gets on the rail and takes whatever cup is there.",
+      score: "Same values, summed to 200. A cup reached by the rail pays as any cup does. The rail only makes the gold cup reachable when it is at the back.",
+      modes: "Race: the same nine balls, side by side, first to 200.",
+    },
+  ],
+  pick: "a",
+  why: "It turns nine separate throws into one plan, and it makes the wheel, the best thing on the machine, answer to you. It also ends the nine bank shots, because a pocket does nothing for the wheel. All three suit the still view that leans in from the 30 December feel branch. Round the rail is the least work: one fixed rail and one speed rule.",
+} satisfies Words;
