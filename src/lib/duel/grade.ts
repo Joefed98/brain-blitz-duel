@@ -2500,10 +2500,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Fragile (Speed, fragileRev 1, 27 Dec 2026): the touch log replayed on the stored seed and level.
+    // Fragile (Speed, fragileRev 1, 27 Dec 2026; 2, 30 Dec): the touch log replayed on the stored seed and level.
     case "fragile": {
       const replayStart = performance.now();
-      const run = replayFragileRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayFragileRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.fragileRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.won;
@@ -2532,10 +2532,10 @@ function gradeUnderRev(
       };
       break;
     }
-    // Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026): the swipe log replayed on the stored seed and level.
+    // Bring It Down (Strategy, bringdownRev 1, 27 Dec 2026; 2, 30 Dec): the swipe log replayed on the stored seed and level.
     case "bringdown": {
       const replayStart = performance.now();
-      const run = replayBringdownRun(puzzle.seed, answer, puzzle.level ?? null);
+      const run = replayBringdownRun(puzzle.seed, answer, puzzle.level ?? null, undefined, puzzle.bringdownRev);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       isCorrect = run.won;

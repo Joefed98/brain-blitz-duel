@@ -4135,7 +4135,8 @@ export const FRAGILE_TIME_MS = 63_000;
 export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
-  fragileRev: 1;
+  /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
+  fragileRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4150,7 +4151,8 @@ export const BRINGDOWN_TIME_MS = 78_000;
 export interface BringdownPuzzleData {
   type: "bringdown";
   seed: number;
-  bringdownRev: 1;
+  /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
+  bringdownRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

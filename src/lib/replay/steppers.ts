@@ -67,8 +67,8 @@ import { sliceGameFor } from "@/lib/arcade/slice";
 import { reactorGameFor } from "@/lib/arcade/reactor";
 import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
 import { touchdownGameFor, touchdownRevOf } from "@/lib/arcade/touchdown";
-import { bringdownGameFor } from "@/lib/arcade/bringdown";
-import { fragileGameFor } from "@/lib/arcade/fragile";
+import { bringdownGameFor, bringdownRevOf } from "@/lib/arcade/bringdown";
+import { fragileGameFor, fragileRevOf } from "@/lib/arcade/fragile";
 import { pastGameFor } from "@/lib/arcade/pastlives";
 import { senderGameFor } from "@/lib/arcade/sender";
 import { flailGameFor } from "@/lib/arcade/flail";
@@ -275,8 +275,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   // The Storm (22 Dec 2026): Follow, so a struck-down player can watch the ones still in.
   storm: (p) => ({ game: stormGameFor(levelOfPuzzle(p), stormRevOf(rev(p, "stormRev"))) as AnyGame }),
   // Follow and the highlights for eight more (24 Dec 2026), each on the stored level and stamp as its server replay.
-  fragile: (p) => ({ game: fragileGameFor(levelOfPuzzle(p)) as AnyGame }),
-  bringdown: (p) => ({ game: bringdownGameFor(levelOfPuzzle(p)) as AnyGame }),
+  fragile: (p) => ({ game: fragileGameFor(levelOfPuzzle(p), fragileRevOf(rev(p, "fragileRev"))) as AnyGame }),
+  bringdown: (p) => ({ game: bringdownGameFor(levelOfPuzzle(p), bringdownRevOf(rev(p, "bringdownRev"))) as AnyGame }),
   touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
   pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p)) as AnyGame }),
   sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p)) as AnyGame }),

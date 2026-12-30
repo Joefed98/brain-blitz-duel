@@ -24,8 +24,8 @@ export const RUNS: Record<string, Run> = {
   tightfit: async (p) => (await import("../tightfit-run")).tightFitLog(p as never, 40),
   onematch: async (p) => (await import("../onematch-run")).oneMatchLog(p as never, 90),
   stampede: async (p, level) => (await import("../stampede-players")).stampedeProof(p.seed, level, p.stampedeRev as number),
-  fragile: async (p, level) => (await import("../fragile-player")).fragileOracle(p.seed, level)!.events,
-  bringdown: async (p, level) => (await import("../bringdown-player")).bringdownOracle(p.seed, level)!.events,
+  fragile: async (p, level) => (await import("../fragile-player")).fragileOracle(p.seed, level, p["fragileRev"] === 2 ? 2 : 1)!.events,
+  bringdown: async (p, level) => (await import("../bringdown-player")).bringdownOracle(p.seed, level, p["bringdownRev"] === 2 ? 2 : 1)!.events,
 };
 /** The moments shown, in sim ticks (Who Blows First: frames of its clock). */
 export const TICKS: Record<string, number[]> = {

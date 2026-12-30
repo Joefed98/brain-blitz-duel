@@ -13,6 +13,11 @@
  * Deterministic: 60 ticks a second, whole px places on the street plan, integer unit vectors (16384 to 1), the seeded PRNG
  * only when the city is laid out, no floats, no wall clock. The picture, sound and effects read this state and never write
  * to it.
+ *
+ * bringdownRev 2 (30 Dec 2026) changes only how a swipe is read, never the city, a tower's reach or a score: a swipe made
+ * just before its tower is hit waits for the hit; one that would only just miss is turned a little onto the tower it was
+ * meant for; one a moment off the lean still counts where only the long fall would do; and a ring that has just run out can
+ * still be caught. A state without `rev` is revision 1 and steps exactly as it always did.
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -22,6 +27,12 @@ import { ARCADE_INPUT_DRAG, inputRange, rngBelow, type ArcadeGame, type ArcadeIn
 import { ANG_FULL, ANG_QUARTER, iatan2, icos, isin, isqrt, TRIG_ONE } from "./trig";
 
 export const BRINGDOWN_REV = 1;
+/** The kinder swipe (30 Dec 2026): what is dealt now. */
+export const BRINGDOWN_REV_TOUCH = 2;
+export type BringdownRev = 1 | 2;
+export function bringdownRevOf(rev: unknown): BringdownRev {
+  return rev === BRINGDOWN_REV_TOUCH ? 2 : 1;
+}
 
 /* ================================ The city ================================ */
 
@@ -56,6 +67,17 @@ export const BD_HOME_H = 34;
 const HOLD_TICKS = 26;
 const REGRAB_TICKS = 8;
 const KEEP_POPS = 90;
+
+/* The kinder swipe (rev 2). */
+/** A swipe on a tower about to be hit, or about to be free for a charge, waits this long for it (ticks). */
+export const BD_KIND_EARLY = 12;
+/** A ring that has run out can be caught for this much longer; and for this long by a finger that was already down on it (ticks). */
+export const BD_KIND_LATE = 3;
+export const BD_KIND_HELD = 12;
+/** A swipe this near the lean's moment counts as with it, where only the long fall reaches a tower or the tower is steel (ticks). */
+export const BD_KIND_LEAN = 3;
+/** A fall that would meet nothing is turned up to this many degrees onto a tower. */
+export const BD_KIND_TURN = 8;
 
 /* ================================= Levels ================================= */
 
@@ -326,7 +348,7 @@ export interface BdPop {
   y: number;
   z: number;
 }
-export const BD_POP = { charge: 1, topple: 2, far: 3, hit: 4, land: 5, settle: 6, home: 7, clang: 8, clear: 9, block: 10, no: 11 } as const;
+export const BD_POP = { charge: 1, topple: 2, far: 3, hit: 4, land: 5, settle: 6, home: 7, clang: 8, clear: 9, block: 10, no: 11, wait: 12 } as const;
 
 export interface BringdownState {
   level: Level;
@@ -363,7 +385,18 @@ export interface BringdownState {
   ended: number;
   endTick: number;
   pops: readonly BdPop[];
+  /** 2 from bringdownRev 2, with the swipe that waits: its tower (-1 none), direction, ticks left, and 1 for a charge. Absent on revision 1. */
+  rev?: 2;
+  kind?: BdKind;
 }
+export interface BdKind {
+  k: number;
+  ux: number;
+  uy: number;
+  t: number;
+  charge: number;
+}
+const noKind = (): BdKind => ({ k: -1, ux: 0, uy: 0, t: 0, charge: 0 });
 
 export function bringdownBlock(s: Pick<BringdownState, "seed" | "level" | "block">): BdBlock {
   return bringdownCity(s.seed, s.level)[Math.min(s.block, BD_BLOCKS - 1)]!;
@@ -373,12 +406,13 @@ export function bringdownTotal(level: Level): number {
 }
 const fresh = (): BdStanding => ({ st: BD_UP, at: 0, ra: 0, ux: 0, uy: 0, len: 0, far: 0, cracked: 0 });
 
-export function bringdownInit(seed: number, levelName?: Level | null): BringdownState {
+export function bringdownInit(seed: number, levelName?: Level | null, rev: BringdownRev = BRINGDOWN_REV): BringdownState {
   const level = bringdownLevelOf(levelName);
   const first = bringdownCity(seed, level)[0]!;
   return {
     level, tick: 0, seed, block: 0, towers: first.towers.map(fresh), homesHit: first.homes.map(() => 0), due: [], charges: BRINGDOWN_LEVELS[level].charges, used: 0, spent: 0, ones: 0, twos: 0,
     down: 0, homes: 0, chain: 0, best: 0, wait: 0, grab: 0, fx: 0, fy: 0, ft: 0, hx: 0, hy: 0, acted: 0, ended: 0, endTick: 0, pops: [],
+    ...(rev === BRINGDOWN_REV_TOUCH ? { rev: 2 as const, kind: noKind() } : {}),
   };
 }
 
@@ -391,6 +425,34 @@ export function bringdownLean(level: Level, k: number, t: Pick<BdStanding, "ra" 
 export function bringdownWith(level: Level, k: number, t: Pick<BdStanding, "ra" | "at">, tick: number, u: BdDir): boolean {
   const a = bringdownLean(level, k, t, tick);
   return icos(a) * u.x + isin(a) * u.y > BRINGDOWN_LEVELS[level].lean * TRIG_ONE;
+}
+
+const turned = (u: BdDir, a: number): BdDir => ({ x: Math.trunc((u.x * icos(a) - u.y * isin(a)) / TRIG_ONE), y: Math.trunc((u.y * icos(a) + u.x * isin(a)) / TRIG_ONE) });
+
+/**
+ * Rev 2: how a swipe along `u` from tower `k` is read. `far` as with the lean, now or (where the plain fall meets nothing
+ * and the long one does, or the tower is steel) a moment either side of it; and a fall that would meet no tower still up is
+ * turned the least it takes to meet one, never onto a home the swipe itself was clear of.
+ */
+export function bringdownRead(s: Pick<BringdownState, "seed" | "level" | "block" | "homesHit">, T: readonly BdStanding[], k: number, u: BdDir, tick: number, charge: boolean): { u: BdDir; far: boolean } {
+  const B = bringdownBlock(s);
+  const p = B.towers[k]!;
+  const meets = (v: BdDir, len: number) => T.some((t, j) => j !== k && (t.st === BD_UP || t.st === BD_ROCK) && bdHits(p, v, len, B.towers[j]!));
+  const homes = (v: BdDir, len: number) => B.homes.reduce((n, h, i) => n + (!s.homesHit[i] && bdHits(p, v, len, h) ? 1 : 0), 0);
+  const aim = (len: number): BdDir | null => {
+    if (meets(u, len)) return u;
+    const clear = homes(u, len);
+    for (let d = 1; d <= BD_KIND_TURN; d++)
+      for (const side of [d, -d]) {
+        const v = turned(u, (Math.trunc((side * ANG_FULL) / 360) + ANG_FULL) & (ANG_FULL - 1));
+        if (meets(v, len) && homes(v, len) <= clear) return v;
+      }
+    return null;
+  };
+  let far = !charge && bringdownWith(s.level, k, T[k]!, tick, u);
+  if (!far && !charge && (p.steel || (!aim(p.h) && aim(bdReach(p.h)))))
+    for (let d = 1; d <= BD_KIND_LEAN && !far; d++) far = bringdownWith(s.level, k, T[k]!, tick - d, u) || bringdownWith(s.level, k, T[k]!, tick + d, u);
+  return { u: aim(far ? bdReach(p.h) : p.h) ?? u, far };
 }
 
 /** How far a finger is from a tower as it is drawn, foot to roof (px). */
@@ -482,6 +544,28 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
     pop(far ? BD_POP.far : BD_POP.topple, spot.x, spot.y, s.chain);
   };
 
+  const kind = prev.kind ? { ...prev.kind } : null;
+  if (kind) {
+    s.kind = kind;
+    if (kind.k >= 0 && --kind.t < 0) Object.assign(kind, noKind());
+  }
+  /** Sends a rocking tower on; a steel one only rings unless it is swiped with its lean. */
+  const sendOn = (k: number, v: BdDir) => {
+    const spot = city.towers[k]!;
+    const { u, far } = kind ? bringdownRead(s, T, k, v, tick, false) : { u: v, far: bringdownWith(s.level, k, T[k]!, tick, v) };
+    if (spot.steel && !far) pop(BD_POP.clang, spot.x, spot.y);
+    else topple(k, u, far);
+  };
+  const plant = (k: number, v: BdDir) => {
+    const spot = city.towers[k]!;
+    s.charges--;
+    s.used++;
+    s.spent++;
+    s.chain = 0;
+    pop(BD_POP.charge, spot.x, spot.y);
+    topple(k, kind ? bringdownRead(s, T, k, v, tick, true).u : v, false);
+  };
+
   if (s.wait) {
     s.wait--;
     if (s.wait === 0) {
@@ -494,6 +578,7 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
         s.charges = lv.charges;
         s.due = [];
         s.grab = 0;
+        if (kind) Object.assign(kind, noKind());
         const next = bringdownBlock(s);
         s.towers = next.towers.map(fresh);
         s.homesHit = next.homes.map(() => 0);
@@ -522,25 +607,20 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
         };
         const rocking = near(BD_ROCK, BD_PICK_ROCK);
         if (rocking >= 0) {
-          const spot = city.towers[rocking]!;
-          const far = bringdownWith(s.level, rocking, T[rocking]!, tick, u);
-          if (spot.steel && !far) pop(BD_POP.clang, spot.x, spot.y);
-          else topple(rocking, u, far);
+          sendOn(rocking, u);
           s.grab = 2;
         } else {
           const standing = near(BD_UP, BD_PICK_UP);
           const live = T.some((t) => t.st === BD_ROCK || t.st === BD_FALL);
           if (standing >= 0) {
             const spot = city.towers[standing]!;
-            if (live || s.charges <= 0) pop(BD_POP.no, spot.x, spot.y);
-            else {
-              s.charges--;
-              s.used++;
-              s.spent++;
-              s.chain = 0;
-              pop(BD_POP.charge, spot.x, spot.y);
-              topple(standing, u, false);
-            }
+            const soon = kind !== null && live && s.due.some((d) => d[2] === standing && d[0] <= tick + BD_KIND_EARLY);
+            if (soon || (kind && live && s.charges > 0 && !s.due.length && !T.some((t) => t.st === BD_ROCK))) {
+              // Rev 2: a moment early. It waits for the hit, or for the last tower to land.
+              Object.assign(kind!, { k: standing, ux: u.x, uy: u.y, t: BD_KIND_EARLY, charge: soon ? 0 : 1 });
+              pop(BD_POP.wait, spot.x, spot.y);
+            } else if (live || s.charges <= 0) pop(BD_POP.no, spot.x, spot.y);
+            else plant(standing, u);
             s.grab = 2;
           }
         }
@@ -589,7 +669,21 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
       }
       s.due = s.due.filter((d) => d[0] > tick);
     }
+    /* The swipe that came early goes the moment it can. */
+    if (kind && kind.k >= 0) {
+      const { k, charge } = kind;
+      const u = { x: kind.ux, y: kind.uy };
+      if (!charge && T[k]!.st === BD_ROCK) {
+        Object.assign(kind, noKind());
+        sendOn(k, u);
+      } else if (charge && T[k]!.st === BD_UP && s.charges > 0 && !T.some((t) => t.st === BD_ROCK || (t.st === BD_FALL && tick - t.at < BD_FALL_TICKS))) {
+        Object.assign(kind, noKind());
+        plant(k, u);
+      }
+    }
 
+    /* Rev 2: a ring that has just run out can still be caught, a little longer by a finger that is on it. */
+    const spare = (k: number) => (!kind ? 0 : s.grab === 1 && bringdownOff(city.towers[k]!, s.fx, s.fy) < BD_PICK_ROCK ? BD_KIND_HELD : BD_KIND_LATE);
     /* Towers land, settle, and the last one goes by itself. */
     for (let k = 0; k < T.length; k++) {
       const t = T[k]!;
@@ -604,7 +698,7 @@ export function bringdownStep(prev: BringdownState, input: ArcadeInputEvent | nu
         if (last && tick - t.at > BD_LAST_TICKS) {
           const a = bringdownLean(s.level, k, t, tick);
           topple(k, bringdownDrop(city, k, a), false);
-        } else if (!last && tick - t.at > lv.rock) {
+        } else if (!last && tick - t.at > lv.rock + spare(k)) {
           const o = own()[k]!;
           o.st = BD_UP;
           o.at = tick;
@@ -657,6 +751,9 @@ export const BRINGDOWN_STD_SPEC: StdSpec = {
   ],
 };
 
+/** The same parts under revision 2's stamp. */
+export const BRINGDOWN2_STD_SPEC: StdSpec = { ...BRINGDOWN_STD_SPEC, rev: BRINGDOWN_REV_TOUCH };
+
 export function bringdownStdParts(s: BringdownState): StdPart[] {
   const n = bringdownTotal(s.level);
   const all = s.down === n && s.ended === 1;
@@ -695,6 +792,7 @@ export function bringdownChecksum(s: BringdownState): number {
   return hashInts([
     s.tick, s.block, s.charges, s.used, s.spent, s.ones, s.twos, s.down, s.homes, s.chain, s.best, s.wait, s.grab, s.fx, s.fy, s.ft, s.hx, s.hy, s.acted, s.ended,
     hashInts(l), hashInts([...s.homesHit]), hashInts(s.due.flat()),
+    ...(s.kind ? [s.kind.k, s.kind.ux, s.kind.uy, s.kind.t, s.kind.charge] : []),
   ]);
 }
 
@@ -708,24 +806,25 @@ export function bringdownCheckpoint(s: BringdownState): BringdownCheckpoint {
 export const BD_INPUT = ARCADE_INPUT_DRAG;
 export const BD_INPUT_RANGES: readonly InputRange[] = [inputRange(BD_INPUT, [-64, BD_W + 64], [-64, BD_H + 64], [0, 1])];
 
-const games = new Map<Level, ArcadeGame<BringdownState, ArcadeInputEvent | null>>();
+const games = new Map<string, ArcadeGame<BringdownState, ArcadeInputEvent | null>>();
 
-/** Bring It Down at a level (Normal when absent): what the phone plays and the server replays. */
-export function bringdownGameFor(levelName?: Level | null): ArcadeGame<BringdownState, ArcadeInputEvent | null> {
+/** Bring It Down at a level (Normal when absent) and a revision (1 when absent): what the phone plays and the server replays. */
+export function bringdownGameFor(levelName?: Level | null, rev: BringdownRev = BRINGDOWN_REV): ArcadeGame<BringdownState, ArcadeInputEvent | null> {
   const level = bringdownLevelOf(levelName);
-  let g = games.get(level);
+  const id = `${level}/${rev}`;
+  let g = games.get(id);
   if (!g) {
     g = {
       key: "bringdown",
       runTicks: BD_RUN_TICKS,
-      init: (seed) => bringdownInit(seed, level),
+      init: (seed) => bringdownInit(seed, level, rev),
       step: bringdownStep,
       isOver: (s) => s.ended !== 0,
       score: bringdownScore,
       draw: () => {},
       inputRanges: BD_INPUT_RANGES,
     };
-    games.set(level, g);
+    games.set(id, g);
   }
   return g;
 }

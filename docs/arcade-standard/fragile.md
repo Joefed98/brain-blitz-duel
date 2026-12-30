@@ -69,6 +69,33 @@ The great hand here is one try; the proof takes the best of twelve. **Lazy play*
 launched and left earn no juggling points on any deal, and the best of 24 ways of sweeping one finger up and down without looking
 averages 25, 12, 6 and 6 against a beginner's 98, 63, 40 and 30 with aimed saves (fragile-check asks for under half).
 
+## Rev 2 (30 Dec 2026): the kinder touch, and a hall that sits back
+
+New rounds are dealt on `fragileRev` 2: the same 800 seeds, globes, ring, light, cracks, levels and parts. Only the way a touch is
+read changed. A stored revision 1 round steps, replays and scores exactly as before (every function without a revision is revision 1;
+`scripts/fixtures/fragile-rev1.json` holds 16 runs recorded on the tree before the change).
+
+| | Revision 1 | Revision 2 |
+|---|---|---|
+| A finger put down on a globe | nothing until it lifts | bounces it on that tick (215 px), never slowing one going up faster |
+| The swipe after the touch | six ticks, height only, and it forgot where the glass was touched | nine ticks: height, direction, and the side it was touched on |
+| Reach past the glass | 15 px | 24 px for a fresh touch that has caught nothing yet, and only for the lowest falling globe in it; 15 px for the rest |
+| A touch or flick that met nothing | lost | waits 6 ticks for a falling globe to reach it |
+| A globe on the spikes | breaks at once | balances 4 ticks (67 ms), and a touch then saves it |
+| A flick at the stand before the next globe is there | lost | kept for the last 8 ticks of the wait |
+
+Means over 12 seeds a level: a beginner gains 3 to 10 points, a good player 8 to 22; the best blind sweep stays under
+half a beginner (30, 17, 6 and 5) and heaps still earn nothing, because a held finger gets the kinder reach once at most.
+
+**The proof.** `scripts/fragile-polish-check.ts` proves all 800 seeds at 200 on revision 2 through the server's replay (the player has
+more tries there: Hard and Expert want another way of building the group on a few deals), and each rule above beside revision 1.
+
+**The picture (both revisions, display only).** The hall's detail is softened, its round snowflakes (as big as a globe) all but go,
+and the middle is a deeper ice blue with the sides still pale. Globes have a thick dark glass edge, fuller colour and a real shadow. A
+globe near the floor beats red and closes brackets on the spot it will land, walls included. The finger shows its press and its
+flick. While a gold globe is up the rail shows the ring's edge 40 ticks on, with chevrons to it. A first crack is a black star edged in
+white with a beating red rim; a break sends up the shield it cost, in half; a globe home rings the ring and brings up the count.
+
 ## Bounds
 
 A globe's glass is drawn within 2 px of the circle that collides (fragile-check). Glows, trails and sparks are light, not glass.

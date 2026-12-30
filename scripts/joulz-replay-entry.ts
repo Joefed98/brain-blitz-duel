@@ -66,11 +66,11 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   fragile: () => {
     const seed = FRAGILE_DEAL.normal[7]!;
-    return { seed, raw: fragileOracle(seed, "normal")!.raw, label: "proved run" };
+    return { seed, raw: fragileOracle(seed, "normal", 2)!.raw, label: "proved run" };
   },
   bringdown: () => {
     const seed = BRINGDOWN_DEAL.normal[7]!;
-    return { seed, raw: bringdownOracle(seed, "normal")!.raw, label: "proved run" };
+    return { seed, raw: bringdownOracle(seed, "normal", 2)!.raw, label: "proved run" };
   },
   pastlives: () => {
     const seed = PAST_DEALS.normal[7]!;

@@ -119,8 +119,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   // The Storm (22 Dec 2026): on the stored level and stormRev.
   storm: (p, a) => replayStormRun(p.seed, a, (p as { level?: Level | null }).level, undefined, (p as { stormRev?: number | null }).stormRev),
   // Follow's eight more (24 Dec 2026): on the stored level and stamp.
-  fragile: (p, a) => replayFragileRun(p.seed, a, p.level),
-  bringdown: (p, a) => replayBringdownRun(p.seed, a, p.level),
+  fragile: (p, a) => replayFragileRun(p.seed, a, p.level, undefined, p.fragileRev),
+  bringdown: (p, a) => replayBringdownRun(p.seed, a, p.level, undefined, p.bringdownRev),
   touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
   pastlives: (p, a) => replayPastRun(p.seed, a, p.level),
   sender: (p, a) => replaySenderRun(p.seed, a, p.level),
