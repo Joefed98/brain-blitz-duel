@@ -1222,12 +1222,14 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     introPhase && introStartAt !== null && now >= introStartAt + INTRO_MS - INTRO_COUNTDOWN_MS;
   // Stage 3 PR 5: once this player's answer is stored, the live round is theirs to watch: chat opens for them (the server's
   // chat rules are unchanged), while a player still playing has every message held: no dot, toast or sound until they finish.
-  const finishedWatching = roundFinishedWatching(duel?.status, settling ? "puzzle" : phase, !!myResult, me?.status);
+  const finishedWatching = roundFinishedWatching(duel?.status, phase, !!myResult, me?.status);
+  // With the pace, the round is still theirs to watch until "Round over" plays (the server is already on the reveal).
+  const stillWatching = finishedWatching || (settling && roundFinishedWatching(duel?.status, "puzzle", !!myResult, me?.status));
   const chatHeld = roundChatHeld(duel?.status, phase, !!myResult);
-  const chatAvailable = (chatActive && !countdownBegun) || finishedWatching;
+  const chatAvailable = (chatActive && !countdownBegun) || stillWatching;
   // Stage 3 PR 6: a finished player's reactions go on the round's watch topic (the server routes them), so players still
   // playing never get them; once finished, this player hears them and is told how many came while they played.
-  const watchReactions = useWatchReactions(duel?.id ?? null, round, finishedWatching, players);
+  const watchReactions = useWatchReactions(duel?.id ?? null, round, stillWatching, players);
   useEffect(() => {
     if (!chatAvailable) chat.setSheetOpen(false);
   }, [chatAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1235,7 +1237,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
     phase === "intro" ? Math.max(0, Math.ceil((INTRO_WAIT_MS - (now - phaseStart)) / 1000)) :
     phase === "result" ? Math.max(0, Math.ceil((NEXT_ROUND_AUTO_MS + paceMs - (now - phaseStart)) / 1000)) :
     phase === "standings" ? Math.max(0, Math.ceil((standingsPhaseMs(lead) + paceMs - (now - phaseStart)) / 1000)) : null;
-  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "draft" || phase === "draft_reveal" ? "Draft" : mysteryStateOf(duel?.format_state)?.decider && phase === "mystery_reveal" ? "Decider" : phase === "underdog" || phase === "underdog_reveal" ? "Final pick" : phase === "mystery_reveal" ? "Mystery round" : finishedWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
+  const chatScreen = phase === "veto" || phase === "veto_reveal" ? "Veto" : phase === "draft" || phase === "draft_reveal" ? "Draft" : mysteryStateOf(duel?.format_state)?.decider && phase === "mystery_reveal" ? "Decider" : phase === "underdog" || phase === "underdog_reveal" ? "Final pick" : phase === "mystery_reveal" ? "Mystery round" : stillWatching ? "This round" : phase === "intro" ? "Intro" : phase === "result" ? "Results" : phase === "standings" ? "Standings" : duel?.status === "finished" ? "Podium" : "Lobby";
   const chatLabel = chatSeconds === null ? chatScreen : `${chatScreen} ${Math.floor(chatSeconds / 60)}:${String(chatSeconds % 60).padStart(2, "0")}`;
   // The room footer's chat button (RoomFooter), beside each screen's main action.
   const chatButton = <RoomChatButton chat={chat} available={chatAvailable} />;
@@ -1679,7 +1681,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
       chat={chat}
       chatAvailable={chatAvailable}
       myUserId={myKey}
-      chatHeldNote={finishedWatching && stillPlayingNames(players, round, mySlot).length > 0 ? "Players still playing see chat when they finish." : null}
+      chatHeldNote={stillWatching && stillPlayingNames(players, round, mySlot).length > 0 ? "Players still playing see chat when they finish." : null}
     />
   );
   const withPanel = (node: React.ReactNode) => <RoomPanelSlot.Provider value={roomPanel}>{node}</RoomPanelSlot.Provider>;
@@ -2400,7 +2402,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
   // (game-fx.css; the rooms audit's F5); an arcade's sits in the header's left column, two lines.
   // Not once the live standings are up: they tick each finisher themselves, and the strip lay over their first line (the
   // room playthrough, 24 Dec 2026).
-  const standingsUp = !!myResult && !boardHeld && finishedWatching && !roundEnd.holding;
+  const standingsUp = !!myResult && !boardHeld && stillWatching && !roundEnd.holding;
   const pingStrip = finishedPings.length && !standingsUp && !tickerOn ? (
     <FinishedPingStrip pings={finishedPings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} />
   ) : null;
@@ -2495,7 +2497,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
               <PuzzleHelp type={puzzle.type} open={helpOpen} onClose={() => setHelpOpen(false)} level={levelOfPuzzle(puzzle)} words={liveWordsOf(puzzle)} />
             )}
             {roundEnd.holding ? null : <>
-            {myResult && !boardHeld && (finishedWatching ? (
+            {myResult && !boardHeld && (stillWatching ? (
               // Stage 3 PR 5: the live standings over the locked, dimmed board (the board keeps its size and its stamp).
               // Over the phone's status panel too (z-index 2, game-fx.css), so one screen shows.
               <div className="absolute inset-0 z-10">
@@ -2575,7 +2577,7 @@ function DuelScreen({ lost, onReplay }: { lost: React.RefObject<LostRoom | null>
           />
         )}
       </GameLayout>
-      {finishedWatching ? (
+      {stillWatching ? (
         <RoomChat
           chat={chat}
           myUserId={myKey}
