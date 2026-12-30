@@ -7066,7 +7066,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `queens.finish.loss` | effects | `queens.finish.loss` | 1044 |
 | `queens.sting.loss` | effects | `queens.sting.loss` | 1167 |
 | `racing.finish.win` | effects | `racing.finish.win` | 2400 |
-| `racing.sting.win` | effects | `racing.sting.win` | 1462 |
+| `racing.sting.win` | effects | `racing.sting.win` | 1400 |
 | `racing.finish.loss` | effects | `racing.finish.loss` | 1173 |
 | `racing.sting.loss` | effects | `racing.sting.loss` | 991 |
 | `rally.finish.win` | effects | `rally.finish.win` | 1926 |

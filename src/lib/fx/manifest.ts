@@ -3076,7 +3076,7 @@ const ENTRIES = {
   "queens.sting.loss": { channel: "effects", frequency: 0, ms: 1167, url: "/sounds/sting.logic.loss1.mp3", afterMs: 800 },
   "queens.box": { channel: "effects", frequency: 0, ms: 600, url: null },
   "racing.finish.win": { channel: "effects", frequency: 0, ms: 2400, url: "/sounds/racing.finish.win.mp3" },
-  "racing.sting.win": { channel: "effects", frequency: 0, ms: 1462, url: "/sounds/sting.sports.win2.mp3", afterMs: 1980 },
+  "racing.sting.win": { channel: "effects", frequency: 0, ms: 1400, url: "/sounds/racing.sting.win.mp3", afterMs: 1980 },
   "racing.finish.loss": { channel: "effects", frequency: 0, ms: 1173, url: "/sounds/racing.finish.loss.mp3" },
   "racing.sting.loss": { channel: "effects", frequency: 0, ms: 991, url: "/sounds/sting.sports.loss2.mp3", afterMs: 930 },
   "racing.box": { channel: "effects", frequency: 0, ms: 600, url: null },

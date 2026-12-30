@@ -402,7 +402,7 @@ Joe's round 2 picks, with the takes he asked for on 25 Dec. The box's own hook (
 | `queens.sting.loss` | Crowns: its loss finish sound dies away, before the box | the Logic loss sting, take 1 | 1.2 s |
 | `queens.box` | Crowns: its performance box arrives | silent until recorded | 0.6 s |
 | `racing.finish.win` | Apex: its win finish begins | its own file | 2.4 s |
-| `racing.sting.win` | Apex: its win finish sound dies away, before the box | the Sports win sting, take 2 | 1.5 s |
+| `racing.sting.win` | Apex: its win finish sound dies away, before the box | the Sports win sting, take 2, its tail faded sooner to end before the box | 1.4 s |
 | `racing.finish.loss` | Apex: its loss finish begins | its own file | 1.2 s |
 | `racing.sting.loss` | Apex: its loss finish sound dies away, before the box | the Sports loss sting, take 2 | 1.0 s |
 | `racing.box` | Apex: its performance box arrives | silent until recorded | 0.6 s |
