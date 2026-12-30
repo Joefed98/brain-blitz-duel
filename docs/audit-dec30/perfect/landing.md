@@ -132,3 +132,19 @@ On Normal seeds 41, 7,960 and 15,879, omitting the final low-fuel command left o
 ```
 
 No changed check limits, looser assertions, exemptions or replacement fixtures. The [shared room digest discrepancy](README.md#whole-rooms) is reproducible on the unchanged baseline and also after this game. The room digest check and its data are untouched.
+
+## Second look at the intro
+
+The staged recording was still the revision 2 schedule. The old file failed `staged-demos-check landing` on the stamp, digest and playback gate. Keep it intact for the old deal. Record the new schedule with the same real pointer events as play. Show a direct route, the timed conflict and a detour that lets the plane with less fuel land first.
+
+In the first version of the detour, flight 1 passed flight 5 too closely for 79 ticks. The final recording shortens the turn. It shows flights 0, 2, 1 and 3 landing in order, no crash and zero charged close calls. Flights 1 and 2 cross the warning distance for 41 ticks, closest separation 58 field units. The warning and recovery are real. No change to play or scoring.
+
+#### Staged lesson
+
+Previous recording preserved byte for byte in `scripts/fixtures/staged-demos-history/landing.landingRev-2.json` · `landingRev=2 puzzleScoreRev=3 speedPar=1` · `96e9892ee0bed516` · 4 clips · 18.65 s.
+
+New recording in `scripts/fixtures/staged-demos/landing.json` · `landingRev=3 puzzleScoreRev=3 speedPar=1` · `96d401289eceb4c7` · 6 clips · 17.20 s.
+
+“Tap a plane to preview its route” · “Tap again to send it in” · “Watch for crossing paths” · “Drag a detour to avoid a crash” · “Let the low-fuel plane land first” · “Match each plane to its strip”
+
+**Pass** `staged-demos-check landing` (66 assertions) and type check of the recorder. A local round trip through the save function and a scratch database played every clip at both 375 × 667 and 390 × 844 in Chromium. No missed presses or page errors reported. I inspected the captions and boards at both sizes. No save to a live project.

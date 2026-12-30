@@ -1,118 +1,54 @@
-import type { ArcadeInputEvent } from "../../../src/lib/arcade/engine";
-import { landingGameFor, LL_FP, LL_H, LL_INPUT, LL_OFF, LL_W } from "../../../src/lib/arcade/landing";
+import { LL_FP, LL_H, LL_W, type LandingState } from "../../../src/lib/arcade/landing";
+import { landingConflict } from "../../../src/lib/arcade/landingForecast";
 import type { Play, Pt } from "../lib";
 
-/** A drag: the tick the finger lands on a plane, the plane, the points its line goes through, and the ticks it takes. */
-type Drag = [tick: number, plane: number, line: Pt[], ticks: number];
-
-/**
- * Each run is planned on the game's own sim: the planes' lines are given as places on the field, the finger 42 px under
- * them as in play, and the clips' ticks are read off the plan.
- */
+/** The first two flights on the left need the same strip at almost the same time. Send the one with fuel around. */
 export default (async (d) => {
-  const { arrivals, landingRev, seed } = d.puzzle;
-  const game = landingGameFor("normal", arrivals, landingRev);
-  const plan = (drags: Drag[], until: number) => {
-    const events: ArcadeInputEvent[] = [];
-    let s = game.init(seed);
-    while (s.tick < until && !game.isOver(s)) {
-      const t = s.tick + 1;
-      const drag = drags.find((v) => v[0] === t);
-      if (drag) {
-        const [, id, line, ticks] = drag;
-        const p = s.planes.find((q) => q.id === id)!;
-        const from: Pt = [Math.round(p.x / LL_FP), Math.round(p.y / LL_FP)];
-        // A plane still off the field can't be touched.
-        if (from[0] < 4 || from[1] < 4 || from[0] > LL_W - 4 || from[1] > LL_H - 4) throw new Error(`landing: plane ${id} is off the field on tick ${t}`);
-        const pts: Pt[] = [from, ...line.map(([x, y]): Pt => [x, y + LL_OFF])];
-        const legs = pts.slice(1).map((b, i) => Math.hypot(b[0] - pts[i]![0], b[1] - pts[i]![1]));
-        const all = legs.reduce((a, b) => a + b, 0);
-        for (let i = 0; i <= ticks; i++) {
-          let l = (all * i) / ticks;
-          let k = 0;
-          while (k < legs.length - 1 && l > legs[k]!) l -= legs[k++]!;
-          const f = Math.min(1, l / legs[k]!);
-          const [a, b] = [pts[k]!, pts[k + 1]!];
-          events.push({ t: t + i, k: LL_INPUT, a: Math.round(a[0] + (b[0] - a[0]) * f), b: Math.round(a[1] + (b[1] - a[1]) * f), c: 1, d: 0 });
-        }
-        const end = pts[pts.length - 1]!;
-        events.push({ t: t + ticks + 1, k: LL_INPUT, a: end[0], b: end[1], c: 0, d: 0 });
-      }
-      s = game.step(s, events.findLast((e) => e.t === t) ?? null);
+  const box = (await d.page.locator("[data-slot-touch]").last().boundingBox())!;
+  const k = Math.min(box.width / LL_W, box.height / LL_H);
+  const at = (x: number, y: number): Pt => [box.x + (box.width - LL_W * k) / 2 + x * k, box.y + (box.height - LL_H * k) / 2 + y * k];
+  const plane = async (id: number) => {
+    const p = (await d.state<LandingState>()).planes.find((q) => q.id === id);
+    if (!p) throw new Error(`Flight ${id} is missing`);
+    return at(p.x / LL_FP, p.y / LL_FP);
+  };
+  const actions = new Map<number, () => Promise<void>>();
+  const touch = (tick: number, id: number, points: Pt[] = []) => {
+    actions.set(tick, async () => d.press(await plane(id)));
+    points.forEach(([x, y], i) => actions.set(tick + (i + 1) * 8, () => d.move(at(x, y))));
+    actions.set(tick + (points.length + 1) * 8, () => d.release());
+  };
+  // Make each press and release once, even if the last display frame advanced two ticks.
+  let sent = 0;
+  const to = async (until: number) => {
+    for (const [tick, act] of actions) {
+      if (tick <= sent || tick > until) continue;
+      await d.step(tick - (await d.tick()) - 1);
+      await act();
+      sent = tick;
     }
-    d.log({ planned: s.landings.map((l) => [l.id, l.tick]), near: s.rec?.near.map((n) => [n.a, n.b, n.from, n.ticks]), crash: s.crash });
-    return events;
+    await d.step(until - (await d.tick()));
   };
-  const fly = async (drags: Drag[], until: number) => {
-    const events = plan(drags, until);
-    const box = (await d.page.locator("[data-game-region] [data-game-arena]").first().boundingBox())!;
-    const k = Math.min(box.width / LL_W, box.height / LL_H);
-    const at = (x: number, y: number): Pt => [box.x + (box.width - LL_W * k) / 2 + x * k, box.y + (box.height - LL_H * k) / 2 + y * k];
-    let down = false;
-    const does = new Map(
-      events.map((e) => [
-        e.t,
-        async () => {
-          if (e.c === 0) await d.release();
-          else if (down) await d.move(at(e.a, e.b));
-          else await d.press(at(e.a, e.b));
-          down = e.c === 1;
-        },
-      ]),
-    );
-    // The first long step can run over: short ones up to the first touch, so that it is made on its own tick.
-    for (const t of [40, 60, 80, 100, 115]) does.set(t, async () => {});
-    return (tick: number) => d.follow(does, tick);
-  };
-  /** The run went as planned: the same planes down on the same ticks. */
-  const asPlanned = async (...want: number[]) => {
-    const s = (await d.state()) as { landings: { id: number; tick: number }[] };
-    const got = s.landings.map((l) => `${l.id}@${l.tick}`);
-    d.log({ landed: got });
-    for (const id of want) if (!got.some((l) => l.startsWith(`${id}@`))) throw new Error(`landing: plane ${id} did not land as planned, record again`);
-  };
-
-  let to = await fly(
-    [
-      [130, 0, [[240, 375], [240, 340]], 15],
-      [262, 1, [[120, 60], [50, 120], [50, 200], [70, 218], [100, 218]], 15],
-      [425, 2, [[330, 190], [200, 140], [60, 150], [60, 218], [100, 218]], 20],
-      [470, 0, [[240, 330], [254, 298], [274, 304], [274, 375]], 55],
-      [755, 3, [[80, 520], [60, 545], [108, 552], [150, 550]], 15],
-      [900, 4, [[180, 60], [110, 30], [40, 60]], 15],
-      [920, 5, [[300, 262], [276, 285], [274, 370]], 15],
-      [1228, 7, [[312, 290], [284, 284], [274, 304], [274, 372]], 50],
-    ],
-    1500,
-  );
-  await to(448);
-  await d.clip("Drag it to its own colour", () => to(748));
-  await asPlanned(0);
-  await to(1190);
-  await d.clip("Amber ring: land it first", () => to(1496), { place: 4 });
-
-  await d.open();
-  to = await fly(
-    [
-      [581, 3, [[108, 560], [112, 550], [150, 550]], 12],
-      [684, 1, [[190, 170], [160, 145], [100, 150], [58, 185], [62, 218], [110, 218]], 66],
-    ],
-    900,
-  );
-  await to(596);
-  await d.clip("Red rings: steer one away", () => to(850), { place: 2 });
-
-  await d.open();
-  to = await fly(
-    [
-      [130, 0, [[250, 480], [330, 440], [330, 380], [290, 400]], 20],
-      [262, 1, [[120, 60], [50, 120], [50, 200], [70, 218], [100, 218]], 20],
-      [425, 2, [[250, 270], [120, 250], [60, 222], [100, 218]], 20],
-      [581, 3, [[108, 560], [112, 550], [150, 550]], 12],
-      [690, 2, [[240, 240], [258, 250], [258, 285], [225, 318], [150, 325], [80, 310], [45, 265], [55, 222], [105, 218]], 90],
-    ],
-    930,
-  );
-  await to(646);
-  await d.clip("Touch it again to change course", () => to(905), { place: 3 });
+  touch(104, 0);
+  touch(195, 0);
+  touch(276, 1);
+  touch(384, 1);
+  touch(420, 2);
+  touch(472, 2);
+  touch(521, 1, [[110, 180], [80, 205], [65, 234], [70, 260]]);
+  touch(682, 3);
+  touch(778, 3);
+  await d.clip("Tap a plane to preview its route", () => to(168));
+  await d.clip("Tap again to send it in", () => to(363));
+  await d.clip("Watch for crossing paths", async () => {
+    await to(494);
+    if (landingConflict(await d.state<LandingState>(), null)?.kind !== "touch") throw new Error("Direct flights should conflict here");
+  });
+  await d.clip("Drag a detour to avoid a crash", () => to(609));
+  await d.clip("Let the low-fuel plane land first", () => to(739));
+  await d.clip("Match each plane to its strip", () => to(1054));
+  const s = await d.state<LandingState>();
+  const order = s.landings.map((p) => p.id);
+  d.log({ order, close: s.close, near: s.rec?.near });
+  if (s.crash || s.close || order[0] !== 0 || order[1] !== 2 || !order.includes(1) || !order.includes(3)) throw new Error("Check the landing order and separation");
 }) satisfies Play;
