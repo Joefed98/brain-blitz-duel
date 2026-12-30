@@ -32,7 +32,7 @@ the colour they share. A dome about to be hit glows red.
 
 Proof: `sender-polish-check` replays 16 runs recorded on rev 1 before the change, holds each rule above, and replays a winning log for
 all 480 dealt seeds (`scripts/fixtures/sender-rev2-wins.json`, built by `scripts/sender-rev2-wins.ts`). The lazy plays on rev 2 (mean,
-best over the dealt seeds): nudging pays 95, 166 on Easy, 93, 174 on Normal, 99, 179 on Hard and 66, 119 on Expert; dragging is as before.
+best over the dealt seeds): nudging pays 97, 186 on Easy, 94, 174 on Normal, 98, 179 on Hard and 66, 119 on Expert; dragging is as before.
 
 ## Rules (`senderRev` 1)
 

@@ -528,6 +528,8 @@ function shots(c: Ctx, s: HmState, at: Look): void {
 }
 
 function moments(c: Ctx, s: HmState, at: Look): void {
+  // Words go on last, over every blast and beam of the moment.
+  const after: (() => void)[] = [];
   for (const e of s.ev) {
     const age = s.tick - e.t;
     if (age < 0) continue;
@@ -545,9 +547,22 @@ function moments(c: Ctx, s: HmState, at: Look): void {
       const up = at.still ? 0 : 1 - Math.pow(1 - Math.min(1, age / 16), 3);
       const a = Math.min(1, (48 - age) / 20);
       if (all) {
-        words(c, "Blackjack", HM_W / 2, 214 - up * 10, at.still ? 40 : 30 + 10 * up, "#ffe08a", a);
-        words(c, got > 1 ? `All four guns, ${got} ships` : "All four guns", HM_W / 2, 244 - up * 10, 16, "#fff3c8", a);
-      } else if (got > 1) words(c, `${got} ships`, Math.max(46, Math.min(HM_W - 46, hmLaneX(e.lane))), 330 - up * 26, 17 + Math.min(4, got) * 2.5, "#fff3c8", a);
+        after.push(() => {
+          const line = got > 1 ? `All four guns, ${got} ships` : "All four guns";
+          const y = 246 - up * 10;
+          c.save();
+          c.globalAlpha *= a;
+          c.font = `900 18px ${FONT}`;
+          const wide = c.measureText(line).width + 24;
+          c.fillStyle = "rgba(3,28,18,.86)";
+          c.beginPath();
+          c.roundRect(HM_W / 2 - wide / 2, y - 14, wide, 28, 6);
+          c.fill();
+          c.restore();
+          words(c, "Blackjack", HM_W / 2, 210 - up * 10, at.still ? 40 : 30 + 10 * up, "#ffe08a", a);
+          words(c, line, HM_W / 2, y, 18, "#fff3c8", a);
+        });
+      } else if (got > 1) after.push(() => words(c, `${got} ships`, Math.max(46, Math.min(HM_W - 46, hmLaneX(e.lane))), 330 - up * 26, 17 + Math.min(4, got) * 2.5, "#fff3c8", a));
     }
     if (e.k === HM_EV.dent && age < 18) lit(c, () => sparkle(c, r, x, e.y + 8, at.low ? 8 : 22, 14 + 40 * Math.sqrt(age / 18), "#ffc070", 1.6, 1 - age / 18));
     if ((e.k === HM_EV.block || e.k === HM_EV.shield) && age < 24) {
@@ -570,6 +585,7 @@ function moments(c: Ctx, s: HmState, at: Look): void {
       words(c, "New pack", 78, 668, 17, "#fff3c8", at.still ? 1 : Math.min(1, (90 - age) / 24));
     }
   }
+  for (const draw of after) draw();
 }
 
 /** Where the cards to come wait, clear of the one in hand: smaller, in the shade, under their own word. */
