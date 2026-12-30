@@ -193,3 +193,5 @@ export function lift(e: Env, x: number, y: number, r: number) {
   const g = e.w, k = e.g.canvas.width / e.box.w * (e.box.w / e.size.width), c = e.g.canvas;
   within(g, () => { g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); g.drawImage(c, (x - r) * k, (y - r) * k, 2 * r * k, 2 * r * k, x - r, y - r, 2 * r, 2 * r); });
 }
+/** A rounded box, filled and outlined. */
+export function block(c: C, x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient | null, stroke?: string | null, sw = 1.5) { within(c, () => { rrect(c, x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = sw; c.stroke(); } }); }
