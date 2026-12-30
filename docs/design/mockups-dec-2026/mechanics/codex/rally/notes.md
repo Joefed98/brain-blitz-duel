@@ -15,7 +15,7 @@ Spread two fingers → Divide the paddle → Meet both balls → Pinch to reunit
 - **Play**  Spread to divide the bat into two half-width blades. They share a fixed total span of material.
 - **Mastery**  Put opposite spin on simultaneous returns while preserving enough room to rejoin.
 - **Score**  10 each for paired saves with opposite exits, up to four.
-- **Versus**  Race identical feeds. A dropped half costs both players of your pair a reset.
+- **Versus**  Race identical feeds. Dropping one ball reunites both blades.
 
 ## B · Kiss shot
 
