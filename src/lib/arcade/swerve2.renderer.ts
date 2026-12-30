@@ -24,7 +24,7 @@ import type { CameraMatrices } from "@/lib/three/projection";
 import { arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { actionEndNow } from "./actionEnd";
 import { actionFoot, sceneBottom } from "./actionFoot.renderer";
-import { drawSwerve4Controls, drawSwerve4Reveal, drawSwerve4Shields, drawSwerve4World, sv4Frame, sv4Memory, type Sv4Memory } from "./swerve4Look.renderer";
+import { drawSwerve4Controls, drawSwerve4Shields, drawSwerve4World, sv4Frame, sv4Memory, type Sv4Memory } from "./swerve4Look.renderer";
 import { drawSwerveFinish, swerveFinishWorld, swerveOutcome, SWERVE_LOSS_MS, SWERVE_WIN_MS } from "./swerve4End.renderer";
 
 const FONT = "'Archivo', system-ui, sans-serif";
@@ -1197,7 +1197,6 @@ export function drawSwerve4(ctx: CanvasRenderingContext2D, state: SvState, size:
     if (end) drawSwerveFinish(c, state, sv4Frame(size, foot), win, end.t);
   };
   paint(ctx);
-  // The field runs on under the play area to the screen's edge, where a phone keeps its home bar.
   actionFoot(ctx, size.width, size.height, paint);
   if (!state.ended) drawSwerve4Controls(ctx, size, state.charge, view.fireHeld, state.tick, state.rev >= SWERVE_REV_AUTO);
   const hit = state.lastHit;
@@ -1246,16 +1245,22 @@ function drawRevealScene(ctx: CanvasRenderingContext2D, state: SvState, W: numbe
   ctx.restore();
 }
 
-/**
- * The reveal's stage (reveal B, frame 06): the last open space after the field, the planet, a few rocks left behind far
- * off, the ship close up gliding out, and the run's three pills along the bottom (shards, near misses, Lance breaks).
- * Display only: it reads the replayed final state.
- */
+/** The signed finish comes from the run, at the same time as the performance
+ * box. A demo seek can still be mid-flight. It must never show a wreck. */
 export function drawSwerveReveal(ctx: CanvasRenderingContext2D, state: SvState, size: CanvasSize): void {
   const W = size.width;
   const H = size.height;
-  if (state.rev >= SWERVE_REV_LANCE) drawSwerve4Reveal(ctx, state, size, Math.max(0.5, Math.min(3, ctx.getTransform().a || 1)));
-  else drawRevealScene(ctx, state, W, H);
+  if (state.rev >= SWERVE_REV_LANCE) {
+    if (!state.ended) {
+      drawSwerve4(ctx, state, size, svNewView(svLevelName(state), state.rev));
+      return;
+    }
+    const win = state.ended === 1;
+    const t = (win ? SWERVE_WIN_MS : SWERVE_LOSS_MS) / 1000;
+    const ratio = Math.max(0.5, Math.min(3, ctx.getTransform().a || 1));
+    drawSwerve4World(ctx, state, size, { ratio, memory: sv4Memory(), foot: H, finish: swerveFinishWorld(state, win, 1, t) });
+    drawSwerveFinish(ctx, state, sv4Frame(size), win, t);
+  } else drawRevealScene(ctx, state, W, H);
   // The pills.
   const words = [
     [String(state.shards), state.shards === 1 ? "shard" : "shards"],
@@ -1273,7 +1278,8 @@ export function drawSwerveReveal(ctx: CanvasRenderingContext2D, state: SvState, 
   const total = widths.reduce((a, b) => a + b, 0) + gap * (words.length - 1);
   const k = Math.min(1, (W - 20) / total);
   let x = (W - total * k) / 2;
-  const y = H - 16 - 13;
+  // The escape pod leaves both wings at the foot of the signed frame.
+  const y = state.rev >= SWERVE_REV_LANCE ? 12 : H - 16 - 13;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(k, k);

@@ -532,6 +532,40 @@ function eye(g: Ctx, x: number, y: number, rot: number, light: boolean, on: bool
 
 /* ---------------------------------------------------------------- the light */
 
+// A floor and its patrol routes are immutable. Doors, shutters and sight change on a
+// beat or a security transition. Keep just the last mask, including the next sweep,
+// so playing back through a pickup or seeking to an earlier beat cannot reuse it.
+function patrol(f: NsFloor, lv: NsState["lv"], beat: number, mode: number) {
+  const nextBeat = (Math.trunc(beat / lv.guardBeats) + 1) * lv.guardBeats;
+  return f.guards.map((q) => {
+    const now = nsGuardAt(q, beat, lv.guardBeats);
+    const waiting = q.kind === "light" && mode !== NS_LIVE;
+    const next = q.faces ? nsGuardAt(q, nextBeat, lv.guardBeats) : now;
+    const warning = waiting && q.faces ? nsLitBy(f, lv, q, beat, NS_LIVE)
+      : now.dx !== next.dx || now.dy !== next.dy ? nsLitBy(f, lv, q, nextBeat, mode) : null;
+    return { q, now, warning, waiting, tiles: waiting ? [] : nsLitBy(f, lv, q, beat, mode) };
+  });
+}
+
+const sight = new WeakMap<NsFloor, { lv: NsState["lv"]; beat: number; mode: number; eyes: ReturnType<typeof patrol> }>();
+function patrolAt(f: NsFloor, lv: NsState["lv"], beat: number, mode: number) {
+  const last = sight.get(f);
+  if (last && last.lv === lv && last.beat === beat && last.mode === mode) return last.eyes;
+  const eyes = patrol(f, lv, beat, mode);
+  sight.set(f, { lv, beat, mode, eyes });
+  return eyes;
+}
+
+// Cache only the fixed tile centres. The first dot follows the walking Captain each frame.
+const walks = new WeakMap<NsFloor, { taken: boolean; from: number; target: number; way: [number, number][] }>();
+function route(f: NsFloor, taken: boolean, from: number, target: number) {
+  const last = walks.get(f);
+  if (last && last.taken === taken && last.from === from && last.target === target) return last.way;
+  const way = nsWalkPath(f, taken, from, target).map(ns2Mid);
+  walks.set(f, { taken, from, target, way });
+  return way;
+}
+
 function tilesPath(g: Ctx, tiles: readonly number[]): void {
   g.beginPath();
   for (const t of tiles) g.rect(nsCol(t) * Q, nsRow(t) * Q, Q, Q);
@@ -582,12 +616,12 @@ function beam(g: Ctx, tiles: readonly number[], src: readonly [number, number], 
   // Cast a pool at the lens inside the live tiles only. Never light a
   // neighbouring safe square or the hatched forecast.
   actionGlow(g, src[0] + dx * 12, src[1] + dy * 12, Q, "#FFE3A0", 0.55);
+  const q = g.createLinearGradient(src[0], src[1], far[0], far[1]);
+  q.addColorStop(0, "rgba(255,249,212,0.86)");
+  q.addColorStop(0.26, "rgba(255,226,152,0.58)");
+  q.addColorStop(0.6, "rgba(255,208,110,0.45)");
+  q.addColorStop(1, "rgba(255,200,96,0.31)");
   for (const k of [0.62, 0.34]) {
-    const q = g.createLinearGradient(src[0], src[1], far[0], far[1]);
-    q.addColorStop(0, "rgba(255,249,212,0.86)");
-    q.addColorStop(0.26, "rgba(255,226,152,0.58)");
-    q.addColorStop(0.6, "rgba(255,208,110,0.45)");
-    q.addColorStop(1, "rgba(255,200,96,0.31)");
     shape(g, [at(-4, -3), at(470, -470 * k), at(470, 470 * k), at(-4, 3)], q);
   }
   if (hot > 0) box(g, src[0] - 600, src[1] - 600, 1200, 1200, `rgba(255,60,44,${0.5 * hot})`);
@@ -929,23 +963,19 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
   const men = o.men ? null : ns2Men(s);
   const since = s.tick - s.lastSeenTick;
   const spotted = !s.ended && s.lastSeenTile >= 0 && since >= 0 && since < NS2_SPOT_TICKS && s.fTick >= since;
-  const eyes = f.guards.map((q) => ({ q, now: nsGuardAt(q, beat, s.lv.guardBeats) }));
+  const eyes = patrolAt(f, s.lv, beat, mode);
   if (beams > 0) {
-    const nextBeat = (Math.trunc(beat / s.lv.guardBeats) + 1) * s.lv.guardBeats;
     if (!s.ended)
-      for (const { q, now } of eyes) {
-        if (!q.faces) continue;
-        const next = nsGuardAt(q, nextBeat, s.lv.guardBeats);
-        // A light that is still off points where it will be: faint while the gold is in place, blinking as it warms up.
-        if (q.kind === "light" && mode !== NS_LIVE) soon(c, nsLitBy(f, s.lv, q, beat, NS_LIVE), mode === NS_QUIET ? 0.45 : beat % 2 ? 1 : 0.5);
-        else if (now.dx !== next.dx || now.dy !== next.dy) soon(c, nsLitBy(f, s.lv, q, nextBeat, mode), 1);
+      for (const { warning, waiting } of eyes) {
+        if (!warning) continue;
+        // An unpowered light shows its first sweep, blinking as it warms up.
+        soon(c, warning, waiting ? (mode === NS_QUIET ? 0.45 : beat % 2 ? 1 : 0.5) : 1);
       }
-    eyes.forEach(({ q, now }, i) => {
-      if (q.kind === "light" && mode !== NS_LIVE) return;
+    eyes.forEach(({ now, tiles }, i) => {
+      if (!tiles.length) return;
       const man = men?.[i];
       const [mx, my] = ns2Mid(now.tile);
       const src = man ? lensOf(man.x + 10 * now.dx, man.y + 10 * now.dy, now.dx, now.dy) : ([mx + now.dx * 18, my + now.dy * 18] as [number, number]);
-      const tiles = nsLitBy(f, s.lv, q, beat, mode);
       const hot = spotted && since < 26 && tiles.includes(s.lastSeenTile) ? 1 - since / 26 : 0;
       beam(c, tiles, src, now.dx, now.dy, beams, hot);
     });
@@ -954,13 +984,13 @@ export function ns2Scene(c: Ctx, s: NsState, size: CanvasSize, o: Ns2Scene): voi
 
   if (!s.ended && s.target !== s.pos) {
     // His way: small dots, a ring where he will stop.
-    const way = nsWalkPath(f, s.battery === 1, s.pos, s.target).map(ns2Mid);
-    way[0] = ns2Him(s);
+    const way = route(f, s.battery === 1, s.pos, s.target);
     let left = 38;
     c.fillStyle = "rgba(230,242,255,0.95)";
     c.beginPath();
     for (let i = 0; i < way.length - 1; i++) {
-      const [a, b] = [way[i]!, way[i + 1]!];
+      const a = i === 0 ? ns2Him(s) : way[i]!;
+      const b = way[i + 1]!;
       const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const end = i === way.length - 2 ? d - (s.target === f.battery && !taken ? 32 : 14) : d;
       for (; left < end; left += 9.67) {

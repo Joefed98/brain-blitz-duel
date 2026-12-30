@@ -9,6 +9,7 @@
  * state and never writes to it.
  */
 import type { Level } from "@/lib/levels/levels";
+import { HP_SPLIT, isHoverPitch, type HoverPitchState } from "./hoverPitch";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
@@ -60,6 +61,13 @@ interface View {
   u: number;
 }
 function viewOf(s: HoverRaceState, { width: W, height: H }: CanvasSize): View {
+  if (isHoverPitch(s)) {
+    // Keep both rails in view, and the same amount of course on every device.
+    const k = Math.min(W / HR_WORLD_W, Math.max(1, H - 50) / HR_FLOOR);
+    const w = k * HR_WORLD_W;
+    const x0 = (W - w) / 2;
+    return { W, H, k, x0, w, shipX: x0 + 86 * k, top: (H - HR_FLOOR * k) / 2 + 8, u: w / HR_WORLD_W };
+  }
   const k = Math.min((W * ZOOM) / HR_WORLD_W, (H * ZOOM) / HR_FLOOR);
   const w = Math.min(W, (HR_WORLD_W + 1) * k);
   const flight = HR_FLOOR * k;
@@ -419,11 +427,43 @@ function drawItem(ctx: Ctx, s: HoverRaceState, it: HrItem, i: number, y0: number
     const gone = i < s.next && !good;
     wall(ctx, make, cx, half, top, y0, -1, col, hot, gone ? 0.6 : 1);
     wall(ctx, make, cx, half, bottom, y1, 1, col, hot, gone ? 0.6 : 1);
+    if (isHoverPitch(s) && !gone) {
+      const halfBand = px(s.centre);
+      const centre = (top + bottom) / 2;
+      const lit = s.verdict === 0 && s.next === i && !s.spoiled;
+      for (const d of [-1, 1]) {
+        const y = centre + halfBand * d;
+        const tint = lit ? CYAN : GOLD;
+        const corners = sheet(`hover-band:${d}:${tint}`, 58, 32, pixelsPerUnit(ctx), (c) => {
+          neon(c, (p) => {
+            for (const side of [-1, 1]) {
+              p.moveTo(29 + side * 10, 16);
+              p.lineTo(29 + side * 19, 16);
+              p.lineTo(29 + side * 19, 16 - d * 6);
+            }
+          }, tint, 2);
+        });
+        if (corners) {
+          const was = ctx.globalAlpha;
+          ctx.globalAlpha = was * (good ? 0.4 : 0.95);
+          ctx.drawImage(corners, cx - 29, y - 16, 58, 32);
+          ctx.globalAlpha = was;
+          continue;
+        }
+        neon(ctx, (c) => {
+          for (const side of [-1, 1]) {
+            c.moveTo(cx + side * 10, y);
+            c.lineTo(cx + side * 19, y);
+            c.lineTo(cx + side * 19, y - d * 6);
+          }
+        }, lit ? CYAN : GOLD, 2, { a: good ? 0.4 : 0.95 });
+      }
+    }
     if (it.ask) {
       // The arrow slips to the foot of the opening as the saucer comes, out of its way, and turns gold for a right pass.
       const near = smooth(120, 46, cx - SHIP_X);
-      const y = lerp((top + bottom) / 2, lerp(bottom, top, 0.165), near);
-      arrow(ctx, cx, y, it.ask, good ? GOLD : col, gone ? 0.3 : 1);
+      const y = isHoverPitch(s) ? (top + bottom) / 2 : lerp((top + bottom) / 2, lerp(bottom, top, 0.165), near);
+      arrow(ctx, cx, y, it.ask, good ? GOLD : col, gone ? 0.3 : isHoverPitch(s) ? 1 - near * 0.8 : 1);
     }
     if (good) {
       const t = reducedMotion() ? 0.5 : age / LIT_TICKS;
@@ -604,7 +644,8 @@ function saucer(ctx: Ctx, { x, y, tilt = 0, shields = 0, dead = false, beam = 1,
 function flying(ctx: Ctx, s: HoverRaceState): void {
   const y = px(s.y);
   const age = s.tick - s.popAt;
-  const tilt = clamp(s.vy / 2304, -1, 1) * 0.3;
+  const pitch = isHoverPitch(s);
+  const tilt = pitch ? clamp(s.vy / 1220, -1, 1) * 0.4 : clamp(s.vy / 2304, -1, 1) * 0.3;
   if (s.boost > 0) afterburn(ctx, SHIP_X - 8, y, 120 * Math.min(1, s.boost / 30));
   else if (s.launch > 0) afterburn(ctx, SHIP_X - 8, y, 70 * Math.min(1, s.launch / 30));
   if (s.stall > 0) {
@@ -619,8 +660,22 @@ function flying(ctx: Ctx, s: HoverRaceState): void {
   const blink = s.ghost && !reducedMotion() && Math.floor(s.tick / 4) % 2 === 1;
   const was = ctx.globalAlpha;
   if (s.ghost) ctx.globalAlpha = was * (blink ? 0.5 : 0.92);
-  const waiting = s.tick <= HR_START_TICKS;
-  saucer(ctx, { x: SHIP_X, y, tilt, shields: s.shields, up: waiting ? 0.15 : clamp(-s.vy / 1664), beam: waiting ? 0.8 : 1, z: SHOWN });
+  const waiting = !pitch && s.tick <= HR_START_TICKS;
+  if (pitch) {
+    // A thin glass rim is the actual hit circle. Shield arcs outside it
+    // are expendable equipment and do not make the ship larger.
+    saucer(ctx, { x: SHIP_X, y, tilt, shields: s.shields, up: s.pressed ? 0.95 : 0, beam: s.pressed ? 1 : 0.2, ring: false });
+    ctx.strokeStyle = css(s.ghost ? RED : s.pressed ? CYAN : GOLD, 0.9);
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.arc(SHIP_X, y, SHIP_R, 0, TAU);
+    ctx.stroke();
+    if (s.ghost && age < 18) shock(ctx, SHIP_X, y, lerp(14, 39, easeOut(age / 18)), s.used && s.pop === HR_POP_SHIELD ? SHIELD : RED, 2, 1 - age / 18);
+    if (s.hold) {
+      const bottom = y > HR_FLOOR / 2;
+      arrow(ctx, SHIP_X + 38, bottom ? HR_FLOOR - 44 : 44, bottom ? HR_RISE : HR_FALL, CYAN, 0.9, 2);
+    }
+  } else saucer(ctx, { x: SHIP_X, y, tilt, shields: s.shields, up: waiting ? 0.15 : clamp(-s.vy / 1664), beam: waiting ? 0.8 : 1, z: SHOWN });
   ctx.globalAlpha = was;
   if (s.pop === HR_POP_SHIELD && age < 26) shock(ctx, SHIP_X, y, lerp(18, 58, easeOut(age / 26)), SHIELD, 3, 1 - age / 26);
   if (s.pop === HR_POP_PICK && age < 26) shock(ctx, SHIP_X, y, lerp(52, 20, easeOut(age / 26)), SHIELD, 2.4, 1 - age / 26);
@@ -1103,26 +1158,79 @@ function lossFinish(ctx: Ctx, s: HoverRaceState, v: View, t: number, rest: numbe
 
 /* ================================ The frame ================================ */
 
-export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void {
+/** Keep the race clock in the margin. The split stays with the gate just
+ * cleared and fades before it could cover the next opening. */
+function pitchSplit(ctx: Ctx, s: HoverPitchState, v: View): void {
+  const { k, x0, top, shipX } = v;
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "800 14px Archivo, system-ui, sans-serif";
+  ctx.fillStyle = "rgba(4,6,28,0.86)";
+  const x = x0 + 33;
+  const y = 16;
+  ctx.beginPath();
+  ctx.roundRect(x - 28, y - 12, 56, 24, 12);
+  ctx.fill();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(`${(s.tick / 60).toFixed(1)} s`, x, y);
+  const age = s.tick - s.splitAt;
+  if (s.splitAt >= 0 && age < 44) {
+    const ay = top + px(s.y) * k;
+    const py = ay + (ay < 92 ? 1 : -1) * (reducedMotion() ? 46 : 36 + 16 * easeOut(age / 44));
+    const px0 = shipX - 32 * k;
+    ctx.globalAlpha = 1 - smooth(26, 44, age);
+    ctx.fillStyle = "rgba(4,6,28,0.86)";
+    ctx.beginPath();
+    ctx.roundRect(px0 - 29, py - 12, 58, 24, 12);
+    ctx.fill();
+    ctx.fillStyle = s.lastCost ? s.lastCost === 1 ? "#FFFFFF" : ORANGE : GOLD;
+    ctx.fillText(s.lastCost ? `+${(s.lastCost * HP_SPLIT / 60).toFixed(1)} s` : "Fast", px0, py);
+  }
+  ctx.restore();
+}
+
+/** In live pitch races the arena's static layer already owns the sky.
+ * Keep a few close stars in flight. The replay and intro have no such
+ * layer, so they paint their own full background. */
+function pitchForeground(ctx: Ctx, v: View, distance: number): void {
+  const { W, H, k } = v;
+  ctx.clearRect(0, 0, W, H);
+  if (reducedMotion() || arcadeReducedEffects()) return;
+  ctx.fillStyle = "rgba(206,230,255,0.74)";
+  const drift = Math.round(distance * k * 0.11);
+  for (let i = 1; i <= 32; i++) {
+    const x = W - ((i * 317 + i * i * 53 + drift) % W);
+    const y = (i * 727 + i * i * 41) % H;
+    const n = i % 6 ? 1 : 2;
+    ctx.fillRect(x, y, n, n);
+  }
+}
+
+export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize & { skyBehind?: boolean }): void {
   const v = viewOf(s, { width: size.width, height: size.height + (size.foot ?? 0) });
   const { W, H, k } = v;
   const end = endClock("hover", s.ended !== 0, FINISH_S);
   const t = end?.t ?? 0;
-  sidePanel(size, () => [["SPEED", `${Math.round((100 * (s.stall > 0 ? 0 : hoverRaceSpeed(s))) / HR_BASE_SPEED)}%`, "main"], ["SHIELDS", s.shields]]);
+  if (isHoverPitch(s)) sidePanel(size, () => [["FAST EXITS", s.clean, "main"], ["SHIELDS", s.shields]]);
+  else sidePanel(size, () => [["SPEED", `${Math.round((100 * (s.stall > 0 ? 0 : hoverRaceSpeed(s))) / HR_BASE_SPEED)}%`, "main"], ["SHIELDS", s.shields]]);
 
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  space(ctx, W, H, px(s.distance), v.u);
+  if (size.skyBehind && isHoverPitch(s)) pitchForeground(ctx, v, px(s.distance));
+  else space(ctx, W, H, px(s.distance), v.u);
 
-  launch(ctx, s, v);
+  if (!isHoverPitch(s)) launch(ctx, s, v);
   // The course, in world px.
   const left = SHIP_X - (v.shipX - v.x0) / k;
   const right = left + v.w / k;
-  const y0 = -v.top / k - 4;
-  const y1 = (H - v.top) / k + 4;
-  const race = s.tick - HR_START_TICKS;
+  // End gates at the actual rails. Below the lower rail only the
+  // stationary backdrop continues through the bottom safety margin.
+  const y0 = isHoverPitch(s) ? 0 : -v.top / k - 4;
+  const y1 = isHoverPitch(s) ? HR_FLOOR : (H - v.top) / k + 4;
+  const race = isHoverPitch(s) ? s.tick : s.tick - HR_START_TICKS;
   const fade = end ? 1 - smooth(0, 0.45, t) : 1;
   ctx.save();
   if (v.w < W - 1) {
@@ -1136,6 +1244,11 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
   if (fade > 0.01) {
     ctx.globalAlpha = fade;
     currents(ctx, s, y0, y1, right, left);
+    if (isHoverPitch(s)) {
+      ctx.fillStyle = "rgba(147,186,255,0.26)";
+      ctx.fillRect(left, 0, right - left, 1);
+      ctx.fillRect(left, HR_FLOOR - 1, right - left, 1);
+    }
     // The flight's own ceiling and floor, lit only as the saucer nears them.
     for (const y of [0, HR_FLOOR]) {
       const near = clamp(1 - (Math.abs(px(s.y) - y) - SHIP_R) / 110) * clamp(race / LAUNCH_GONE);
@@ -1177,13 +1290,22 @@ export function drawHoverRace(ctx: Ctx, s: HoverRaceState, size: FootSize): void
 
   if (end) (end.won ? winFinish : lossFinish)(ctx, s, v, t, end.rest);
 
-  if (!size.strip) strip(ctx, W, s.distance / s.course.len, v.u);
+  if (!size.strip) {
+    if (isHoverPitch(s) && !end) {
+      ctx.save();
+      ctx.translate(v.x0 + 64, 16 - 14 * v.u);
+      strip(ctx, v.w - 64, s.distance / s.course.len, v.u);
+      ctx.restore();
+    } else strip(ctx, W, s.distance / s.course.len, v.u);
+  }
   const age = s.tick - s.popAt;
   const got = (s.pop === HR_POP_RIGHT || s.pop === HR_POP_STORED) && age < 40;
   const share = s.boost > 0 ? s.boost / HR_BOOST_TICKS : s.stored ? 1 : s.charge / HR_CHARGE_FULL;
   const drain = end?.won ? 1 - smooth(0, 0.5, t) : 1;
   // A win leaves the line its signed stub of gold.
-  boostLine(ctx, v, end?.won ? Math.max(0.035, share * drain) : share * drain, {
+  if (isHoverPitch(s)) {
+    if (!end && !size.strip) pitchSplit(ctx, s, v);
+  } else boostLine(ctx, v, end?.won ? Math.max(0.035, share * drain) : share * drain, {
     ...(got && !end && share > 0 ? { add: 1 - easeIn(age / 40), from: v.shipX - (age * HR_BASE_SPEED * k) / 256 } : {}),
     ...(s.stored && s.boost <= 0 && !s.ended ? { ready: (s.tick % 54) / 54 } : {}),
     live: s.boost > 0 && !end,

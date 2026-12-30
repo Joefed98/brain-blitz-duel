@@ -135,6 +135,8 @@ import { decodeGoldrushRun, replayGoldrushRun } from "./goldrush";
 import { decodeStampedeRun, replayStampedeRun } from "./stampede";
 import { decodeGoldrush2Run, replayGoldrush2Run, replayGoldrush3Run } from "./goldrush2";
 import { decodeHoverRaceRun, replayHoverRaceRun } from "./hoverRace";
+import { replayHoverPitchRun } from "./hoverPitch";
+import { HOVER_REV_PITCH, isHoverPitch } from "@/lib/arcade/hoverPitch";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { decodeTouchdownRun, replayTouchdownRun } from "./touchdown";
 import { decodeBringdownRun, replayBringdownRun } from "./bringdown";
@@ -1387,9 +1389,10 @@ function gradeUnderRev(
       // The run is replayed from the stored seed; the phone's own score is
       // never trusted, only recorded as a claim on the stored result.
       const replayStart = performance.now();
-      if (puzzle.hoverRev === HOVER_REV_RACE) {
-        // hoverRev 16 (22 Dec 2026, the flight race): the distance flown, and the time of a finish.
-        const run = replayHoverRaceRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      if (puzzle.hoverRev === HOVER_REV_RACE || puzzle.hoverRev === HOVER_REV_PITCH) {
+        // Each flight race replays the same wire on its stored physics.
+        const replay = puzzle.hoverRev === HOVER_REV_PITCH ? replayHoverPitchRun : replayHoverRaceRun;
+        const run = replay(puzzle.seed, answer, puzzleLevel(puzzle));
         revealRun = run;
         arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
         isCorrect = run.finished;
@@ -1404,6 +1407,7 @@ function gradeUnderRev(
           wrong: run.state.wrong,
           bestRun: run.state.best,
           narrows: run.state.narrows,
+          ...(isHoverPitch(run.state) ? { fastExits: run.state.clean } : {}),
           boosts: run.state.boosts,
           shieldsUsed: run.state.used,
           wrecks: run.state.wrecks,

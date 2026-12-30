@@ -81,3 +81,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Mode fit
 
 **Trial** · **Ranked** · Strong  /  **Best fit** · Time trial  /  Later non-contact skiers.
+
+## 30 December · display only
+
+The live revision 4 race is 1,050 m with 25, 30, 33 or 36 gates over 75 seconds. Its parts are course 100, clean run 60 and time 40. The longer revision above remains the earlier design record. The saved mountain picture now holds the skier at the end of the signed stop. The full-route overview remains separate. See the [paired races and pictures](../../audit-dec30/perfect/downhill.md). No change to the race, scoring or tilt.

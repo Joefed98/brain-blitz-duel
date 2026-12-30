@@ -15,6 +15,7 @@
  *  6. Perfect: every stored witness run (60 tuning and 200 fresh seeds) scores 200 through the server's replay on
  *     hoverRev 10 with every part at its maximum; the reveal and stored detail add up to the stored score.
  */
+import { HOVER_REV_PITCH } from "../src/lib/arcade/hoverPitch";
 import { acceptIntroDemo } from "../src/lib/duel/introDemo.functions";
 import { exampleDeal } from "./retro-demos-lib";
 import { HOVER_REV_OVERCHARGE } from "../src/lib/arcade/hover"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
@@ -140,18 +141,18 @@ section("older stamps unchanged");
 section("wiring");
 {
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms and practice deal hoverRev 11 (hoverRev 10 starting shielded), on hoverRev 10's core line.
-  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === 16, "rooms deal hoverRev 16 (the flight race)");
+  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === 17, "rooms deal hoverRev 17 (pitch and dive)");
   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
-  ok(HOVER_REV_RACE === 16 && /hoverRev: HOVER_REV_RACE, timeLimitMs: HOVER_RACE_TIME_MS \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 16");
-  ok(LIVE_BANDS.hover.rev === 16 && LIVE_BANDS.hover.curve === HR_V16_BAND_CURVE, "LIVE_BANDS lists hoverRev 16 on its core line");
+  ok(HOVER_REV_RACE === 16 && HOVER_REV_PITCH === 17 && /hoverRev: HOVER_REV_PITCH, timeLimitMs: HOVER_PITCH_TIME_MS \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 17");
+  ok(LIVE_BANDS.hover.rev === 17 && LIVE_BANDS.hover.curve === HR_V16_BAND_CURVE, "LIVE_BANDS lists hoverRev 17 on its core line");
   ok(playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND && playRevOf("hover", HOVER_REV_EXPAND) === HOVER_REV_EXPAND, "older checks read hoverRev 10 as hoverRev 9's play");
   ok(roundMaxFor("hover") === 200 && SCORE_CEILING === 200 && HOVER_STD_MAX === 200, "Hover's round maximum and the parts' total are 200");
   ok(hoverWorldHFor(HOVER_REV_STANDARD) === HOVER_EXPAND_H, "hoverRev 10 plays in hoverRev 9's 390 × 727 world");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): hoverRev 11 since stage 3.
   const liveDemo = exampleDeal("hover").pub;
-  for (const rev of [undefined, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]) {
+  for (const rev of [undefined, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]) {
     const row = { puzzle: { ...liveDemo, hoverRev: rev } } as Parameters<typeof acceptIntroDemo>[1];
-    ok((acceptIntroDemo("hover", row) !== null) === (rev === 16), `Hover intro accepts only revision 16 (tested ${rev})`);
+    ok((acceptIntroDemo("hover", row) !== null) === (rev === 17), `Hover intro accepts only revision 17 (tested ${rev})`);
   }
   const help = PUZZLE_INSTRUCTIONS.hover.score;
   // Text pass (4 Nov 2026): the help is a list, one line a part, then penalties, then the total; the intro names the

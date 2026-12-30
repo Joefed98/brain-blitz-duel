@@ -86,3 +86,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Agreed** · **Ghosts** — Everyone starts together on the same seeded course, with identical branches, weak tile locations, strips, platform timings and hazards. When supported, rival ghosts race in real time. They cannot collide, consume another player’s boosts or change another player’s track. Check that they leave landing points, splits and edge strips visible on a phone.
 
 **Trial** · Exceptional for Rooms and Knockout, excellent for Score Attack and a strong Ranked candidate. Final selection remains open. Use non-contact racing throughout.
+
+### 30 December · presentation on revision 3
+
+The current race keeps its steering, hops, boost cells and camera. The road skips scenery beyond the view. A completed replay holds the arch, falling ball or closed gate from the signed finish. The proposed banked descent and time curve await an agreed card. [Measurements and pictures](../../audit-dec30/perfect/vertigo.md).

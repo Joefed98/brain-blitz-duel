@@ -1,3 +1,4 @@
+import { flight16 } from "./arcade-standard/hover";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
@@ -214,7 +215,7 @@ function proofs(id: Id): Log[] {
 }
 // Changed 22 Dec 2026 (routine consequence of outpostRev 2): outpostRev 1's entry too.
 // Changed 22 Dec 2026 (routine consequence of tiltRev 15): tiltRev 14's entry and its proofs still run, archived.
-export const historicalEntries: StdEntry[] = [leanEntry, outpostFirstEntry];
+export const historicalEntries: StdEntry[] = [leanEntry, outpostFirstEntry, flight16];
 const expected = {
   blockfall: { core: 95, pieces: 65, multi: 24, low: 16 },
   breaker: { core: 140, clear: 10, speed: 20, gold: 30 },

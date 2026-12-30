@@ -103,10 +103,34 @@
 }
 .op-paths {
   position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;
   display: flex;
   gap: 4px;
 }
+/* Both paths cost the same. Leave the buttons and the sightline down to
+   the tower clear, and attach the price on the side with more space. */
+.op-paths__price {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 7px;
+  border-radius: 9px;
+  background: #16211b;
+  color: #fff;
+  font: 800 14px/16px Archivo, sans-serif;
+  pointer-events: none;
+}
+.op-paths__price[data-left] {
+  right: auto;
+  left: 0;
+}
 .op-paths > button {
+  pointer-events: auto;
   flex: 1 1 0;
   height: 52px;
   padding: 0;

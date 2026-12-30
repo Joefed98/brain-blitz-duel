@@ -39,13 +39,15 @@ const f01 = (i: number, k: number): number => (artHash(i, k) % 1000) / 1000;
 
 let ended: { tick: number; seed: number; at: number } | null = null;
 /** Where the finish is: seconds into it, on the shared sequence's clock when it has one, else since the last tick. */
-function finishOf(s: Readonly<SlipstreamState>, now: number): { t: number; win: boolean; cause: SlipstreamLossCause } | null {
+function finishOf(s: Readonly<SlipstreamState>, now: number, saved: boolean): { t: number; win: boolean; cause: SlipstreamLossCause } | null {
   if (!s.ended) {
-    ended = null;
+    if (!saved) ended = null;
     return null;
   }
-  const end = slipstreamEnd(now), o = slipstreamOutcome(s), win = end ? end.win : o?.result === "win", cause = end?.cause ?? (o?.result === "loss" ? (o.cause as SlipstreamLossCause) : "clock");
+  const end = saved ? null : slipstreamEnd(now), o = slipstreamOutcome(s), win = end ? end.win : o?.result === "win", cause = end?.cause ?? (o?.result === "loss" ? (o.cause as SlipstreamLossCause) : "clock");
   const ms = win ? SLIPSTREAM2_FINISH_MS.win : SLIPSTREAM2_FINISH_MS[cause];
+  // An answer may be drawn just once, even while another finish is showing.
+  if (saved) return { t: ms / 1000, win, cause };
   if (!ended || ended.tick !== s.tick || ended.seed !== s.seed) ended = { tick: s.tick, seed: s.seed, at: now };
   return { t: (end ? end.p * ms : reducedMotion() ? ms : Math.min(ms, now - ended.at)) / 1000, win, cause };
 }
@@ -406,9 +408,9 @@ function rider(L: Lens, s: number, e: number, look: Look, crank: number, up: num
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 
 /** The whole picture over the bounds; `see` is the part of it that shows, and what lies outside it is skipped. */
-export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds, see: DayBounds = b): void {
+export function drawSlipstreamDay(ctx: Ctx, state: SlipstreamState, b: DayBounds, see: DayBounds = b, saved = false): void {
   // The far seats are drawn thinner with each supporter a touch bigger. A slow phone's picture (coarse) has fewer threads of air.
-  const coarse = arcadeReducedEffects(), still = reducedMotion(), now = still ? 0 : typeof performance === "undefined" ? 0 : performance.now(), fin = finishOf(state, now), over = fin !== null;
+  const coarse = arcadeReducedEffects(), still = reducedMotion(), now = still ? 0 : typeof performance === "undefined" ? 0 : performance.now(), fin = finishOf(state, now, saved), over = fin !== null;
   const run = fin ? slipstreamEndRun(fin.win, fin.cause, fin.t) : { on: 0, ticks: 0 };
   const s = state.pos / SS_M + run.on, e = slipstreamRideE(state.lat, state.height), clock = still ? 0 : state.tick / 60 + (fin?.t ?? 0);
   const w = b.x1 - b.x0, h = b.y1 - b.y0, sprint = !over && state.sprint === 1 && state.energy > 0 ? 1 : 0;

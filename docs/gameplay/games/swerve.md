@@ -90,3 +90,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Trial** · **Ranked** · Strong shooter candidate  /  **Best fit** · Score Attack  /  Parallel asteroid fields.
 
 **Trial** · Strong Ranked shooter candidate alongside Iron Wall. Final selection remains open. Use identical independent fields. No live attacks or shared pickups agreed. Test Score Attack and simultaneous Rooms with major rival events in the feed.
+
+## Presentation on revision 5 · 30 December
+
+The win flies clear of the actual field. On a loss the escape pod rises above the broken wings. The answer picture now holds that finish with the three counts above it. A seek during play still shows a live ship. See the [paired views and measurements](../../audit-dec30/perfect/swerve.md). The December 26 steering, automatic fire, Lance, levels and awards stand.

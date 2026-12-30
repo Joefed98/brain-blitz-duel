@@ -1241,7 +1241,10 @@ function drawPerfectPop(ctx: CanvasRenderingContext2D, state: SkylineState, x: n
 }
 
 export const skylineArtGame = { ...skylineGame, draw: drawSkylineArt };
-export const skylineRevealGame = { draw: (ctx: CanvasRenderingContext2D, state: SkylineState, size: CanvasSize) => drawSkylineArt(ctx, state, size, false) };
+export const skylineRevealGame = {
+  draw: (ctx: CanvasRenderingContext2D, state: SkylineState, size: CanvasSize) =>
+    state.pairs ? drawSkyline15(ctx, state, size, true) : drawSkylineArt(ctx, state, size, false),
+};
 export const SKYLINE_ART_BG = REAL_NIGHT_BG;
 
 /**

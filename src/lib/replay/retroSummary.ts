@@ -80,12 +80,16 @@ const PLANS: Record<string, Plan> = {
     trackers: [
       // hoverRev 16 (the flight race): right motions, boosts, and a shield used or a stall.
       { kind: "good", count: (s) => (s.race16 ? num(s.right) : num(s.gates)) },
-      { kind: "gold", count: (s) => (s.race16 ? num(s.boosts) : num(s.stars)) },
+      { kind: "gold", count: (s) => (s.pitch17 ? num(s.clean) : s.race16 ? num(s.boosts) : num(s.stars)) },
       { kind: "miss", count: (s) => (s.race16 ? num(s.used) + num(s.wrecks) : num(s.shieldBreaks) + (s.crashed ? 1 : 0)) },
     ],
     legend: { good: "gate", gold: "gold star", miss: "crash or shield" },
-    legendFor: (s) => (s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
-    stats: (s) => s.race16 ? [
+    legendFor: (s) => (s.pitch17 ? { good: "right motion", gold: "fast exit", miss: "hit" } : s.race16 ? { good: "right motion", gold: "boost", miss: "stall or shield" } : null),
+    stats: (s) => s.pitch17 ? [
+      { label: "Fast exits", value: String(num(s.clean)) },
+      { label: "Narrow lanes", value: String(num(s.narrows)) },
+      { label: "Hits", value: String(num(s.wrecks) + num(s.used)) },
+    ] : s.race16 ? [
       { label: "Right motions", value: `${num(s.right)}` },
       { label: "Boosts", value: `${num(s.boosts)}` },
       { label: "Stalls", value: `${num(s.wrecks)}` },

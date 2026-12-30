@@ -15,6 +15,7 @@
  *
  *   bun scripts/hoverRace-check.ts
  */
+import { HP_LEVELS } from "../src/lib/arcade/hoverPitch";
 import { spawn } from "node:child_process";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
@@ -86,7 +87,7 @@ LEVELS.forEach((level, i) => {
   }
   console.log(`  ${level}: ${list.length} deal seeds, every one 200 through the server replay, the slowest at ${Math.max(...proofs[i]!.map((p) => p.seconds)).toFixed(1)} s; crashing all the way pays ${Math.max(...proofs[i]!.map((p) => p.crash))} at most`);
   for (let k = 0; k < 4; k++) {
-    const d = generateHover(level);
+    const d = withDealOptions({ pins: ["hoverPrePitch"] }, () => generateHover(level));
     ok(d.hoverRev === 16 && list.includes(d.seed) && puzzleTimeLimitMs(d) === (HR_RUN_TICKS / 60) * 1000 + 3000, `${level}: rooms deal one of the level's proved seeds on hoverRev 16, with the race's own clock`);
   }
 });
@@ -264,7 +265,7 @@ const tol = HOVER_RACE_LEVELS.normal.level;
   ok(liar.flagged && liar.score === good.score, "a claimed score is flagged and never used");
   ok(replayHoverRaceRun(seed, send({ checkpoints: checkpoints.map((c, i) => (i === 4 ? { ...c, checksum: c.checksum ^ 1 } : c)) }), "normal").desyncTick === checkpoints[4]!.tick, "a changed checkpoint is caught at its tick");
   ok(raw.length < 12_000, `the longest log is short enough to send (${raw.length})`);
-  for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["hover"]!.levels[level]!.settings) === JSON.stringify(HOVER_RACE_LEVELS[level]), `${level}: the registry's settings are the sim's`);
+  for (const level of ["easy", "hard", "expert"] as const) ok(JSON.stringify(GAME_LEVELS["hover"]!.levels[level]!.settings) === JSON.stringify(HP_LEVELS[level]), `${level}: the registry's settings are the sim's`);
 }
 
 if (failures.length) {

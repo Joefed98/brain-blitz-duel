@@ -13,6 +13,7 @@ import { WHACK_AGREED, whackAgreedScore, whackDepthScore, whackOcText, type Whac
 import { CLAY_AGREED, CLAY_DOUBLES, clayAgreedScore, clayDepthScore, clayDoublesHit, clayOcText, type ClayState } from "./clayShoot";
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, matchupV16RulesOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
+import { HP_GATES, isHoverPitch } from "./hoverPitch";
 import { hoverRaceTicks, isHoverRace } from "./hoverRace";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
@@ -433,6 +434,17 @@ const BUILDERS: Record<string, Builder> = {
   hover: (r, s) => {
     // hoverRev 16 (the flight race): the share of the course on the axis, how it was flown as the tiles.
     const race = r["state"];
+    if (isHoverPitch(race)) return {
+      axis: { value: Math.min(100, Math.floor(100 * race.distance / race.course.len)), max: 100, label: "Course flown" },
+      lines: [],
+      tiles: [
+        { label: race.ended === 1 ? "Finished in" : "Out of time", value: sec(race.tick / 60) },
+        { label: "Fast exits", value: `${race.clean} / ${HP_GATES}` },
+        { label: "Narrow lanes", value: String(race.narrows) },
+        { label: "Hits", value: String(race.wrecks + race.used) },
+      ],
+      outcome: race.ended === 1 ? "finish" : "time",
+    };
     if (isHoverRace(race))
       return {
         axis: { value: Math.min(100, Math.floor((100 * race.distance) / race.course.len)), max: 100, label: "Course flown" },

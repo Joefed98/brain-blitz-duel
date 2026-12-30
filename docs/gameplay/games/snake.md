@@ -95,3 +95,7 @@ What was measured and the trial values built: [arcade standard page](../../arcad
 ## Mode fit
 
 **Trial** · **Ranked** · Strong  /  **Best fit** · Daily  /  Parallel loops, possible shared arena.
+
+## 30 December · display only
+
+Revision 18's saved board holds the end of the same run, including the shield, star positions and the reason the run ended. The board extends to the foot as in live play. The earlier rules, controls and points stay in place. [Measurements and pictures](../../audit-dec30/perfect/snake.md).

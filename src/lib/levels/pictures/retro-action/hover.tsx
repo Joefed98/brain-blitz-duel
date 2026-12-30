@@ -1,10 +1,10 @@
 /**
  * Hover's lever picture (D5, 23 Nov 2026; the lever-picture slot of the polish plan's section 6.1, Breaker's picture the
- * worked example): the height of the barriers' openings. Drawn from the level's own settings, HOVER_RACE_LEVELS (the table
- * hoverRev 16's sim reads): two barriers whose openings are the level's in the 671 px flight, an arrow for the motion they
+ * worked example): the height of the barriers' openings. Drawn from the level's own settings, HP_LEVELS (the table
+ * hoverRev 17's sim reads): two barriers whose openings are the level's in the 671 px flight, an arrow for the motion they
  * ask for, and the saucer ringed once a shield it starts with.
  */
-import { HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { HP_LEVELS } from "@/lib/arcade/hoverPitch";
 import type { Level } from "@/lib/levels/levels";
 
 /** The props the lever-picture slot passes (declared here: P2's slot is not on this branch yet). */
@@ -17,7 +17,7 @@ export interface HoverPictureProps {
 const FLIGHT_H = 671;
 
 export function HoverPicture({ level, size }: HoverPictureProps) {
-  const lv = HOVER_RACE_LEVELS[level];
+  const lv = HP_LEVELS[level];
   const W = 180;
   const H = size === "l" ? 112 : 80;
   const pad = 6;
@@ -57,8 +57,8 @@ export function HoverPicture({ level, size }: HoverPictureProps) {
 
 /** The lever in a few words, from the same settings. */
 export function hoverWords(level: Level): string {
-  const lv = HOVER_RACE_LEVELS[level];
-  const base = HOVER_RACE_LEVELS.normal.gap;
+  const lv = HP_LEVELS[level];
+  const base = HP_LEVELS.normal.gap;
   const gaps = lv.gap > base ? "Wider openings" : lv.gap < base ? "Narrower openings" : "Normal openings";
   return `${gaps}, ${lv.shields === 0 ? "no shield" : lv.shields === 1 ? "one shield" : `${lv.shields} shields`}`;
 }

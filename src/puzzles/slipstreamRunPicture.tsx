@@ -58,13 +58,19 @@ export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   useEffect(() => {
     const el = box.current;
     if (!trace || !el) return;
-    const w = Math.round(el.clientWidth);
-    const h = Math.round(el.clientHeight || w / ASPECT);
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
     let dispose: (() => void) | null = null;
     let gone = false;
+    let w = 0, h = 0, ratio = 0;
     const c = flat.current;
-    if (c) {
+    const draw = () => {
+      if (!c || !el.clientWidth) return;
+      const width = el.clientWidth;
+      const height = el.clientHeight || Math.round(width / ASPECT);
+      const scale = Math.min(2, window.devicePixelRatio || 1);
+      if (width === w && height === h && scale === ratio) return;
+      w = width;
+      h = height;
+      ratio = scale;
       c.width = Math.round(w * ratio);
       c.height = Math.round(h * ratio);
       const ctx = c.getContext("2d");
@@ -72,12 +78,18 @@ export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
         ctx.scale(ratio, ratio);
         paintSlipstreamRevealFlat(ctx, trace.race, w, h);
       }
-    }
+    };
+    draw();
+    setThree(false);
+    // A height cap can change the aspect ratio as the column widens. Refit the oval to the new box.
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(draw);
+    watch?.observe(el);
+    window.addEventListener("resize", draw);
     // The signed look (slipstreamRev 2) is drawn flat in its own daylight; the 3D oval is the first stamp's night hall.
-    if (!trace.race.day && threeViewWanted("slipstream") && threeConditionsHold() && gl.current) {
+    if (w && h && !trace.race.day && threeViewWanted("slipstream") && threeConditionsHold() && gl.current) {
       const canvas = gl.current;
       void import("@/lib/three/games/slipstream3d")
-        .then((m) => m.paintSlipstreamReveal(canvas, trace.state, trace.race, { width: w, height: h }, ratio))
+        .then((m) => gone ? null : m.paintSlipstreamReveal(canvas, trace.state, trace.race, { width: w, height: h }, ratio))
         .then((d) => {
           if (gone) d?.();
           else if (d) {
@@ -89,6 +101,8 @@ export function SlipstreamRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     }
     return () => {
       gone = true;
+      watch?.disconnect();
+      window.removeEventListener("resize", draw);
       dispose?.();
     };
   }, [trace]);

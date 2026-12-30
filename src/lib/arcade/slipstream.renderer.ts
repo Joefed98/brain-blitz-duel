@@ -555,14 +555,14 @@ const dayBounds = (): Bounds => {
 };
 
 /** The whole frame (the world's box). */
-export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize, whole: Bounds = { x0: 0, y0: 0, x1: W, y1: H }): void {
+export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize, whole: Bounds = { x0: 0, y0: 0, x1: W, y1: H }, saved = false): void {
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
   if (dayLook(s)) {
-    drawSlipstreamDay(ctx, s, whole, { x0: 0, y0: 0, x1: W, y1: H });
+    drawSlipstreamDay(ctx, s, whole, { x0: 0, y0: 0, x1: W, y1: H }, saved);
     ctx.restore();
     return;
   }
@@ -597,7 +597,12 @@ export function drawSlipstreamPlay(ctx: CanvasRenderingContext2D, s: SlipstreamS
 }
 let onePicture = false;
 
-/** The sim game with this art (what the stills, reveals and intro draw). */
+/** Keep the day race at the photo finish in the saved backdrop. */
+export const slipstreamRevealArt = {
+  draw: (ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize) => drawSlipstream(ctx, s, size, undefined, true),
+};
+
+/** The sim game with this art (what the stills and intro draw). */
 export function slipstreamArtGame(level?: Level | null, rev?: number): ArcadeGame<SlipstreamState, ArcadeInputEvent | null> {
   return { ...slipstreamGameFor(level, rev), draw: drawSlipstream };
 }

@@ -1,19 +1,20 @@
 /** Hover's pictures by real play: the 200 proof's race, and the same race with the taps stopped short of the line. */
-import { hoverRaceGameFor, HR_POP_RIGHT, HR_RISE, HR_WORLD_W, type HoverRaceState } from "../../../src/lib/arcade/hoverRace";
-import { hoverRaceOracleRun } from "../../hoverRace-oracle";
+import { HR_POP_RIGHT, HR_RISE, HR_WORLD_W } from "../../../src/lib/arcade/hoverRace";
+import { hoverPitchGameFor, type HoverPitchState } from "../../../src/lib/arcade/hoverPitch";
+import { pitchLine } from "../../hoverPitch-pilot";
 import { kept, mid, playedOut, stoppedAt } from "./play";
 import type { Recipes } from "./recipe";
 
-const game = hoverRaceGameFor("normal");
-const race = (seed: number) => hoverRaceOracleRun(seed, "normal")?.events ?? null;
+const game = hoverPitchGameFor("normal");
+const race = (seed: number) => pitchLine(seed, "normal")?.events ?? null;
 /** No current in sight, as in the picture. */
-const clear = (s: HoverRaceState) => !s.course.currents.some((c) => c.x < s.distance + HR_WORLD_W && c.x + c.w > s.distance - HR_WORLD_W / 2);
+const clear = (s: HoverPitchState) => !s.course.currents.some((c) => c.x < s.distance + HR_WORLD_W * 256 && c.x + c.w > s.distance - HR_WORLD_W * 128);
 /** The signed moment: just through a rising gate the right way, in a run of them, with the next gates in sight. */
 const passed = (level: "easy" | "expert") =>
-  mid<HoverRaceState>(
-    () => hoverRaceGameFor(level),
-    (seed) => hoverRaceOracleRun(seed, level)?.events ?? null,
-    (s) => s.pop === HR_POP_RIGHT && s.tick === s.popAt + 4 && s.next > 8 && s.charge > 1 && s.course.items[s.next - 1]?.ask === HR_RISE && clear(s),
+  mid<HoverPitchState>(
+    () => hoverPitchGameFor(level),
+    (seed) => pitchLine(seed, level)?.events ?? null,
+    (s) => s.pop === HR_POP_RIGHT && s.tick === s.popAt + 4 && s.next > 8 && s.lastCost === 0 && s.course.items[s.next - 1]?.ask === HR_RISE && clear(s),
   );
 
 export default {

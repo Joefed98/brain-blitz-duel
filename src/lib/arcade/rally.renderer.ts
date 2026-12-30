@@ -78,7 +78,7 @@ function draw(ctx: CanvasRenderingContext2D, state: RallyState, size: CanvasSize
   retroScreen(ctx, size, rallyWorldW(state), rallyWorldH(state), "stretch", (c) => arcadeFx(c, rallyFxFor(state), state, () => drawWorld(c, state, ctx)));
 }
 function drawReveal(ctx: CanvasRenderingContext2D, state: RallyState, size: CanvasSize): void {
-  if (state.atk) return drawRallyTable(ctx, state, size);
+  if (state.atk) return drawRallyTable(ctx, state, size, true);
   if (state.place) return drawRallyCourt(ctx, state, size);
   retroScreen(ctx, size, rallyWorldW(state), rallyWorldH(state), "stretch", (c) => arcadeFx(c, rallyFxFor(state), state, () => drawWorld(c, state, ctx, false)));
 }

@@ -20,7 +20,6 @@ import {
   RUMMY_REV_PAR,
   RUMMY_STD_SPEC_V2,
   rummyArrange,
-  rummyCardPoints,
   type RummyState,
 } from "@/lib/arcade/cards/rummy";
 import {
@@ -35,6 +34,7 @@ import {
   rummyArtGame,
   rummyHit,
   rummyMeldTag,
+  rummyCardName,
   rummyNewView,
   type RummyHit,
 } from "@/lib/arcade/cards/rummy.renderer";
@@ -47,7 +47,7 @@ import { rummyBoxLine } from "@/components/puzzles/cards/boxLines";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { CARD_FACE_ASPECT } from "@/lib/arcade/cards/cardFace.renderer";
-import { drawRealCard, drawTableFelt, preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
+import { drawRealCard, drawTableFelt, onRealArtLoad } from "@/lib/arcade/cards/realArt.renderer";
 import { roundRect } from "@/lib/arcade/cards/cards.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { canvasRatio } from "@/lib/battery";
@@ -63,9 +63,6 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { type RummyPuzzleData } from "@/lib/duel/rummy";
 
 export const RUMMY_NAME = "Rummy Rush";
-
-// The Cards & Board table's real art starts loading with the game's chunk (display only).
-if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 
 /** How long the stage holds the finish: RUMMY! (or the buzzer's lit melds), then RUN BANKED. */
 export function rummyEndHoldMs(state: RummyState): number {
@@ -185,28 +182,49 @@ export function rummyLine(r: { out: boolean; turns: number; finishSeconds: numbe
   return r.out ? `Out in ${r.turns} turn${r.turns === 1 ? "" : "s"}, ${r.finishSeconds.toFixed(1)} s` : `${r.melded} of ${RUMMY_HAND} in melds`;
 }
 
-/** A canvas drawn once at its CSS size (and again once the card face font has loaded). Display only. */
-function PictureCanvas({ width, height, draw, testId }: { width: number; height: number; draw: (ctx: CanvasRenderingContext2D) => void; testId: string }) {
+/** One viewport-sized bitmap, even for a long history. The signed faces use the font. Only old rounds use the atlas. */
+function PictureCanvas({ width, height, draw, signed, testId, viewport }: {
+  width: number;
+  height: number;
+  draw: (ctx: CanvasRenderingContext2D, offset: number) => void;
+  signed: boolean;
+  testId: "table" | "turns";
+  viewport?: React.RefObject<HTMLDivElement | null>;
+}) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     const node = ref.current;
     const ctx = node?.getContext("2d");
     if (!node || !ctx || width <= 0) return;
+    const scroll = viewport?.current;
     const ratio = canvasRatio();
     node.width = Math.round(width * ratio);
     node.height = Math.round(height * ratio);
+    let active = true;
     const paint = () => {
+      if (!active) return;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, width, height);
-      draw(ctx);
+      draw(ctx, scroll?.scrollLeft ?? 0);
     };
     paint();
-    void document.fonts?.ready.then(paint);
-    // The art (cards, felt) loads with the chunk: paint again shortly so a first reveal shows it.
-    const again = window.setTimeout(paint, 400);
-    return () => window.clearTimeout(again);
-  }, [width, height, draw]);
-  return <canvas ref={ref} data-rummy-picture={testId} aria-hidden="true" style={{ width, height, display: "block" }} />;
+    if (document.fonts?.status === "loading") void document.fonts.ready.then(paint);
+    const off = signed ? null : onRealArtLoad(testId === "table" ? ["cards", "felt"] : ["cards"], paint);
+    scroll?.addEventListener("scroll", paint, { passive: true });
+    return () => {
+      active = false;
+      off?.();
+      scroll?.removeEventListener("scroll", paint);
+    };
+  }, [width, height, draw, signed, testId, viewport]);
+  return (
+    <canvas
+      ref={ref}
+      data-rummy-picture={testId}
+      aria-hidden="true"
+      style={{ width, height, display: "block", position: viewport ? "sticky" : undefined, left: 0 }}
+    />
+  );
 }
 
 /** The width the run picture fills (its container's), measured once it mounts. */
@@ -229,11 +247,14 @@ const GOLD = "#F2D27A";
 /** A canvas reads no CSS variable: the family by name. */
 const PIC_FONT = CARD_FONT;
 
-/** The final table's spreads, mats and loose cards side by side, wide (the layout drawFinalTable uses). */
+/** Keep room for the longest group name and the shadow of the cards at the two ends. */
+const GROUP_GAP = 12;
+const spreadWidth = (cw: number, m: number[]) => Math.max(84, cw + (m.length - 1) * cw * 0.5);
+const looseWidth = (cw: number, loose: number[]) => (loose.length ? cw + (loose.length - 1) * cw * 0.62 : 0);
+
 function finalTableWidth(cw: number, melds: number[][], loose: number[]): number {
-  const meldW = (m: number[]) => Math.max(102, cw + (m.length - 1) * cw * 0.5);
-  const looseW = loose.length ? cw + (loose.length - 1) * cw * 0.62 + 16 : 0;
-  return melds.reduce((a, m) => a + meldW(m) + 16, melds.length ? -16 : 0) + looseW + 10;
+  const groups = melds.length + (loose.length ? 1 : 0);
+  return melds.reduce((a, m) => a + spreadWidth(cw, m), 0) + looseWidth(cw, loose) + Math.max(0, groups - 1) * GROUP_GAP;
 }
 
 /** The deck a picture is drawn with: the signed one (rummyRev 2, 24 Dec 2026) or the one its round was played with. */
@@ -242,7 +263,7 @@ const cardPainter =
   (ctx: CanvasRenderingContext2D, card: number, x: number, y: number, w: number, h: number, dim = 0): void =>
     signed ? drawSignedCard(ctx, card, x, y, w, h, { dim, index: 0.26 }) : drawRealCard(ctx, card, x, y, w, h, { dim });
 
-/** The final table on a small felt: the melds as tagged spreads, the cards left over dimmed with their points. */
+/** The final table on a small felt. The figures below the strip give the total left in hand. */
 function drawFinalTable(ctx: CanvasRenderingContext2D, w: number, h: number, cw: number, melds: number[][], loose: number[], signed: boolean): void {
   // The table's own felt and rail, its stats band lifted off the top.
   if (signed) drawBaize(ctx, w, h);
@@ -255,15 +276,18 @@ function drawFinalTable(ctx: CanvasRenderingContext2D, w: number, h: number, cw:
   const paint = cardPainter(signed);
   const ch = Math.round(cw / CARD_FACE_ASPECT);
   const step = cw * 0.5;
-  const matMin = 102;
-  const meldW = (m: number[]) => Math.max(matMin, cw + (m.length - 1) * step);
   const looseStep = cw * 0.62;
-  const looseW = loose.length ? cw + (loose.length - 1) * looseStep + 16 : 0;
-  const meldsW = melds.reduce((a, m) => a + meldW(m) + 16, melds.length ? -16 : 0);
-  let x = Math.max(12, Math.round((w - meldsW - looseW) / 2));
+  let x = Math.round((w - finalTableWidth(cw, melds, loose)) / 2);
   const cardY = 34;
+  const label = (text: string, centre: number, colour: string) => {
+    ctx.fillStyle = colour;
+    ctx.font = `800 13px ${PIC_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(text, centre, 24);
+  };
   for (const m of melds) {
-    const mw = meldW(m);
+    const mw = spreadWidth(cw, m);
     const cx = x + (mw - (cw + (m.length - 1) * step)) / 2;
     // The mat, lit gold, and its tag; at the signed table (rummyRev 2) the one light round the group.
     if (signed) signedHalo(ctx, cx, cardY, cw + (m.length - 1) * step, ch, 0.95);
@@ -279,61 +303,56 @@ function drawFinalTable(ctx: CanvasRenderingContext2D, w: number, h: number, cw:
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
-    ctx.fillStyle = "#FFE7A6";
-    fitPicText(ctx, rummyMeldTag(m), x + 1, 25, mw - 2, 11, "left");
+    const tag = rummyMeldTag(m).replace(/^SET · (.+)/, (_, rank: string) => `Set · ${rank.toLowerCase()}`).replace(/^RUN/, "Run");
+    label(tag, x + mw / 2, "#FFE7A6");
     ctx.restore();
     m.forEach((card, k) => paint(ctx, card, cx + k * step, cardY, cw, ch));
-    x += mw + 16;
+    x += mw + GROUP_GAP;
   }
   loose.forEach((card, k) => paint(ctx, card, x + k * looseStep, cardY, cw, ch, 0.45));
-  if (loose.length) {
-    const pts = loose.reduce((a, c) => a + rummyCardPoints(c), 0);
-    ctx.fillStyle = "#FF8FA3";
-    fitPicText(ctx, `${pts} PTS LEFT`, x - 4, cardY + ch + 16, Math.max(80, w - x - 8), 11, "left");
-  }
+  if (loose.length) label("Left", x + looseWidth(cw, loose) / 2, "#FFACB8");
 }
 
-/** One line of the picture's text, shrunk to fit its width (10 px at the least; never cut). */
-function fitPicText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, align: CanvasTextAlign): void {
-  let px = size;
-  ctx.textAlign = align;
-  ctx.textBaseline = "alphabetic";
-  for (;;) {
-    ctx.font = `800 ${px}px ${PIC_FONT}`;
-    if (ctx.measureText(text).width <= maxW || px <= 10) break;
-    px -= 0.5;
-  }
-  ctx.fillText(text, x, y);
+const TURN_H = 138;
+// Fit a whole number of faces at either end of the scroll, so the first and last numbers are always readable.
+function turnWidth(width: number, n: number): number {
+  const visible = Math.max(1, Math.min(n, Math.floor(width / 42)));
+  return Math.min(56, width / visible);
 }
 
 /** The turns strip: each turn's thrown card, where the draw came from, and a gold bar for the cards in melds after it. */
-function drawTurnStrip(ctx: CanvasRenderingContext2D, w: number, h: number, turns: readonly RummyTurn[], signed: boolean): void {
+function drawTurnStrip(ctx: CanvasRenderingContext2D, w: number, offset: number, turns: readonly RummyTurn[], signed: boolean): void {
   const paint = cardPainter(signed);
-  const n = Math.max(1, turns.length);
-  const gap = n > 20 ? 2 : 4;
-  const tw = (w - (n - 1) * gap) / n;
-  const cw = Math.min(tw, 30);
+  const pitch = turnWidth(w, turns.length);
+  const tw = pitch - 6;
+  const cw = Math.min(tw, 40);
   const ch = cw / CARD_FACE_ASPECT;
-  turns.forEach(([from, threw, melded], i) => {
-    const x = i * (tw + gap);
+  const span = Math.round(turns.length * pitch);
+  const start = Math.max(0, (w - span) / 2) - Math.max(0, Math.min(offset, span - w));
+  const first = Math.max(0, Math.floor((1 - start) / pitch));
+  const last = Math.min(turns.length, Math.ceil((w - start - 1) / pitch));
+  for (let i = first; i < last; i++) {
+    const [from, threw, melded] = turns[i]!;
+    const x = start + i * pitch + 3;
     const out = melded === RUMMY_HAND;
-    // The bar: 66 tall, 30 above the bottom, filled from the bottom by the cards in melds.
-    const barY = h - 30 - 66;
+    // The whole bar stays visible below the face, including the difference between six cards and seven.
+    const barY = 64;
+    const barH = 40;
     ctx.save();
-    roundRect(ctx, x, barY, tw, 66, Math.min(4, tw / 3));
+    roundRect(ctx, x, barY, tw, barH, 4);
     ctx.fillStyle = "rgba(255,255,255,0.07)";
     ctx.fill();
     ctx.clip();
-    const fill = Math.round((melded / RUMMY_HAND) * 66);
-    const gold = ctx.createLinearGradient(0, barY + 66 - fill, 0, barY + 66);
+    const fill = Math.round((melded / RUMMY_HAND) * barH);
+    const gold = ctx.createLinearGradient(0, barY + barH - fill, 0, barY + barH);
     gold.addColorStop(0, GOLD);
     gold.addColorStop(1, "#A8843E");
     ctx.fillStyle = gold;
-    ctx.fillRect(x, barY + 66 - fill, tw, fill);
+    ctx.fillRect(x, barY + barH - fill, tw, fill);
     ctx.restore();
     if (out) {
       ctx.save();
-      roundRect(ctx, x, barY, tw, 66, Math.min(4, tw / 3));
+      roundRect(ctx, x, barY, tw, barH, 4);
       ctx.strokeStyle = GOLD;
       ctx.shadowColor = "rgba(255,205,90,0.7)";
       ctx.shadowBlur = 10;
@@ -342,31 +361,29 @@ function drawTurnStrip(ctx: CanvasRenderingContext2D, w: number, h: number, turn
       ctx.restore();
     }
     // The card thrown that turn, standing on the bar.
-    if (cw >= 12) paint(ctx, threw, x + (tw - cw) / 2, Math.max(0, barY - ch * 0.55), cw, ch);
+    paint(ctx, threw, x + (tw - cw) / 2, barY - ch - 4, cw, ch);
     // Where the draw came from: grey the stock, pink the discard pile.
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x + tw / 2, h - 13, Math.min(4, tw / 2.5), 0, Math.PI * 2);
-    ctx.fillStyle = from === RUMMY_FROM_DISCARD ? "#FF7FA8" : "#6f7a9c";
+    ctx.arc(x + tw / 2, 113, 4, 0, Math.PI * 2);
+    ctx.fillStyle = from === RUMMY_FROM_DISCARD ? "#FF7FA8" : "#8F9BBF";
     if (from === RUMMY_FROM_DISCARD) {
       ctx.shadowColor = "rgba(255,92,147,0.7)";
       ctx.shadowBlur = 6;
     }
     ctx.fill();
     ctx.restore();
-    // The turn's number (every turn while they fit, else every fifth).
-    if (tw >= 14 || (i + 1) % 5 === 0 || i === 0) {
-      ctx.fillStyle = "rgba(235,235,245,0.72)";
-      ctx.font = `700 11px ${PIC_FONT}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(String(i + 1), x + tw / 2, h);
-    }
-  });
+    ctx.fillStyle = "#B5C6DD";
+    ctx.font = `700 13px ${PIC_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    const centre = x + tw / 2;
+    if (centre >= tw / 2 && centre <= w - tw / 2) ctx.fillText(String(i + 1), centre, TURN_H - 5);
+  }
 }
 
-const TURNS_HEAD = { font: "800 12px/16px var(--jz-font)", letterSpacing: "0.1em", textTransform: "uppercase", color: "var(--jz-text-2)" } as const;
-const TURNS_KEY = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", font: "600 12px/16px var(--jz-font)", color: "var(--jz-text-3)" } as const;
+const TURNS_HEAD = { font: "var(--jz-type-label)", color: "var(--jz-text-2)" } as const;
+const TURNS_KEY = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", font: "var(--jz-type-caption)", color: "var(--jz-text-3)" } as const;
 const KEY_DOT = { width: 8, height: 8, borderRadius: "50%", flex: "none", display: "inline-block" } as const;
 
 /** The arcade reveal's run picture: your final table (spreads tagged), your turns as a strip, and three numbers. */
@@ -375,6 +392,7 @@ function RummyRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const run = useMemo(() => (deal ? replayRummyRun(deal.seed, myAnswer ?? "", deal.rummyRev, deal.level) : null), [deal, myAnswer]);
   const signed = (deal?.rummyRev ?? 0) >= RUMMY_REV_PAR;
   const [box, width] = useBoxWidth();
+  const viewport = useRef<HTMLDivElement | null>(null);
   const final = useMemo(() => {
     if (!run) return null;
     const hand = run.out ? run.state.hand : run.state.rest;
@@ -384,28 +402,50 @@ function RummyRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   // The gallery's card: 58 wide on a tall screen, 44 on a short one, smaller only when the spreads would not fit.
   let cw = tall ? 58 : 44;
   while (final && cw > 30 && finalTableWidth(cw, final.melds, final.leftover) > width - 16) cw -= 2;
-  const picH = Math.round(cw / CARD_FACE_ASPECT) + 58 + (final && final.leftover.length ? 22 : 0);
+  const picH = Math.round(cw / CARD_FACE_ASPECT) + 48;
   const drawTable = useMemo(() => (ctx: CanvasRenderingContext2D) => final && drawFinalTable(ctx, width, picH, cw, final.melds, final.leftover, signed), [final, width, picH, cw, signed]);
   const turns = run?.turnLog ?? [];
-  const drawTurns = useMemo(() => (ctx: CanvasRenderingContext2D) => drawTurnStrip(ctx, width, 128, turns, signed), [width, turns, signed]);
+  const historyWidth = Math.round(turnWidth(width, turns.length) * turns.length);
+  const drawTurns = useMemo(() => (ctx: CanvasRenderingContext2D, x: number) => drawTurnStrip(ctx, width, x, turns, signed), [width, turns, signed]);
   if (!run || !final) return null;
   return (
-    <div ref={box} className="flex w-full flex-col gap-3" data-rummy-run-picture="">
+    <div ref={box} className="flex w-full min-w-0 flex-col gap-3" data-rummy-run-picture="">
       {width > 0 ? (
         <div style={{ borderRadius: 12, overflow: "hidden", boxShadow: "0 8px 18px rgba(0,0,0,0.6)" }}>
-          <PictureCanvas testId="table" width={width} height={picH} draw={drawTable} />
+          <PictureCanvas testId="table" signed={signed} width={width} height={picH} draw={drawTable} />
         </div>
       ) : null}
       {turns.length ? (
         <div className="flex flex-col gap-1.5" data-rummy-turns={turns.length}>
-          <p style={TURNS_HEAD}>Your turns</p>
-          {width > 0 ? <PictureCanvas testId="turns" width={width} height={128} draw={drawTurns} /> : null}
+          <p className="flex items-center justify-between" style={TURNS_HEAD}>
+            Your turns
+            {historyWidth > width ? <span aria-hidden="true" style={{ font: "var(--jz-type-caption)" }}>↔ {turns.length}</span> : null}
+          </p>
+          {width > 0 ? (
+            <div
+              ref={viewport}
+              data-scroll-x=""
+              className="w-full overflow-x-auto"
+              role="region"
+              aria-label="Your turns"
+              tabIndex={historyWidth > width ? 0 : undefined}
+            >
+              <div style={{ width: Math.max(width, historyWidth) }}>
+                <PictureCanvas testId="turns" signed={signed} viewport={viewport} width={width} height={TURN_H} draw={drawTurns} />
+              </div>
+              <ol className="sr-only">
+                {turns.map(([from, card, count], i) => (
+                  <li key={i}>
+                    Turn {i + 1}, drew from the {from === RUMMY_FROM_DISCARD ? "pile" : "stock"}, discarded {rummyCardName(card)}, {count} in melds.
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
           <p style={TURNS_KEY}>
-            <span style={{ ...KEY_DOT, background: "var(--jz-text-3)" }} />
-            <span>from the stock</span>
-            <span style={{ ...KEY_DOT, background: "var(--jz-pink, var(--jz-accent))" }} />
-            <span>from the pile</span>
-            <span>· gold: cards in melds</span>
+            <span className="inline-flex items-center gap-1"><span style={{ ...KEY_DOT, background: "var(--jz-text-3)" }} />Stock</span>
+            <span className="inline-flex items-center gap-1"><span style={{ ...KEY_DOT, background: "var(--jz-pink, var(--jz-accent))" }} />Pile</span>
+            <span className="inline-flex items-center gap-1"><span style={{ ...KEY_DOT, borderRadius: 2, background: GOLD }} />Cards in melds</span>
           </p>
         </div>
       ) : null}
@@ -416,7 +456,7 @@ function RummyRunPicture({ puzzle, myAnswer }: RunPictureProps) {
           { id: "turns", label: "Turns", value: run.turns },
           run.out
             ? { id: "out", label: "Out in", value: `${run.finishSeconds.toFixed(1)} s` }
-            : { id: "left", label: "Left", value: `${final.leftoverPoints} pts` },
+            : { id: "left", label: "Left", value: `${final.leftoverPoints} ${final.leftoverPoints === 1 ? "pt" : "pts"}` },
         ]}
       />
     </div>

@@ -193,6 +193,8 @@ function ground(v: Scene, q: Quad, g: VgGround | null, plain: string, x: number,
   if (offView(v, q)) return;
   const [a, b, c, d] = q;
   const over = 0.8 / Math.max(0.5, Math.hypot(c.x - a.x, c.y - a.y));
+  // In the home-bar canvas only the rows below H exist. Include both extended corners of the strip.
+  if (v.low > v.H && Math.max(a.y, b.y, c.y + (c.y - a.y) * over, d.y + (d.y - b.y) * over) < v.H - 2) return;
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
@@ -249,6 +251,7 @@ function stand(v: Scene, piece: VgKitPiece, w: V3, wide: number, foot = 0, flip 
   const k = (wide * v.f) / p.d;
   if (k < 1.5 || p.x + k < 0 || p.x - k > v.W) return;
   const h = (k * sh) / sw;
+  if (p.y + h * foot < (v.low > v.H ? v.H : 0) - 2 || p.y - h * (1 - foot) > v.low + 2) return;
   if (flip) {
     v.ctx.save();
     v.ctx.translate(p.x, 0);
@@ -484,6 +487,9 @@ export function islesOf(L: VgLayout): Isle[] {
     const i = Math.floor(r() * 2);
     out.push({ w: [w[0], w[1], w[2] - 8 - r() * 2], i, k: 0.8, R: ISLE_R[i]! * 0.8, flip: r() < 0.5 });
   }
+  // The scenery belongs to this fixed layout. Resolve each support once, including a gap with no pier.
+  // Both renderers and the bottom strip used to walk the road in half-unit steps to find it again.
+  for (const q of out) if (q.k === 0.8) q.pier = pierAt(L, q);
   isles.set(L, out);
   return out;
 }
@@ -492,7 +498,7 @@ function paintIsle(v: Scene, q: Isle): void {
   const away = Math.hypot(q.w[0] - v.eye[0], q.w[1] - v.eye[1], q.w[2] - v.eye[2]);
   if (!p || away < q.R + 1.2 || away > 95) return;
   const size = (ISLE_R[q.i]! * 1.32 * 2 * q.k * v.f) / away;
-  if (p.x + size < 0 || p.x - size > v.W || p.y - size * 0.3 > v.low || p.y + size < 0) return;
+  if (p.x + size < 0 || p.x - size > v.W || p.y - size * 0.3 > v.low || p.y + size < (v.low > v.H ? v.H - 2 : 0)) return;
   const img = vgImage("isles");
   const { ctx } = v;
   const near = smooth(q.R + 1.2, q.R + 3.2, away);
@@ -1051,7 +1057,7 @@ export function pierAt(L: VgLayout, q: Isle): number | null {
 /** Piers under the road, down to the island that carries it. */
 function paintPiers(v: Scene, q: Isle): void {
   const { ctx, L } = v;
-  const best = pierAt(L, q);
+  const best = q.pier !== undefined ? q.pier : pierAt(L, q);
   if (best === null) return;
   for (const u of [-0.5, 0.5]) {
     const top = vgPt(L, best, u, -0.4);
@@ -1388,13 +1394,9 @@ export const gateOf = (v: Scene): GateAt => ({ L: v.L, s: sim(v.L.course.gate), 
 /** The world from the far end in: islands, decks, tiles, platforms and the gate, each behind what is nearer. */
 export function paintWorld(v: Scene, gate: GateAt = gateOf(v), from = v.at - 5, to = v.at + 62, shown?: (p: VgPiece) => boolean): void {
   if (cast && v.low === v.H) {
-    const list = cast;
-    Object.assign(list, { scene: v, gate, from, to, shown: shown ?? null });
+    Object.assign(cast, { scene: v, gate, from, to, shown: shown ?? null });
     lampLight(v, gate);
-    // The strip under the stage is a canvas of its own: painted here as ever.
-    cast = null;
-    paintFoot(v, gate, shown);
-    cast = list;
+    // The 3D view fills the strip from this frame in foot3d. Drawing the 2D valley here would be painted over.
     return;
   }
   if (v.low === v.H) paintBack(v);

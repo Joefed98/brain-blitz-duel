@@ -51,6 +51,7 @@ import { ONEBOLT_FX } from "./onebolt.renderer";
 import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
+import { isHoverPitch } from "./hoverPitch";
 import { isHoverRace, type HoverRaceState } from "./hoverRace";
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
 
@@ -565,6 +566,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
     { kind: "streak", count: (s) => hoverRaceCount(s, (r) => r.boosts), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
     { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    { kind: "perfect", count: (s) => isHoverPitch(s) ? s.clean : 0, label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
   ],
   misses: [
     { count: (s) => (s.crashed ? 1 : 0), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },

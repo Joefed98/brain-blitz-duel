@@ -25,7 +25,7 @@ import {
 } from "./outpostScene";
 import { coreModel, coreTip, newModel, OP_TOWER_COL, portalModel, towerModel, towerTip, type OpModel } from "./outpostModel";
 import { opSpecialWords, opTopSpecials, type OpSummary } from "./outpostSummary";
-import { drawValley, drawValleyStill, newValleyMemory, valleyReach, valleyTapCentres, VALLEY_TOWER, type ValleyMemory } from "./outpostValley.renderer";
+import { drawValley, drawValleyRoundEnd, drawValleyStill, newValleyMemory, valleyReach, valleyTapCentres, VALLEY_TOWER, type ValleyMemory } from "./outpostValley.renderer";
 
 /* ================================ Look ================================ */
 
@@ -1428,7 +1428,16 @@ export function drawOutpost(ctx: CanvasRenderingContext2D, s: OpState, size: Can
 }
 
 /** The reveal's and replays' art game (display only). */
-export const outpostRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize) => drawOutpost(ctx, s, size, null) };
+export const outpostRevealArt = {
+  draw(ctx: CanvasRenderingContext2D, s: OpState, size: CanvasSize) {
+    if (s.rev === OUTPOST_REV_CROSSING && s.ended) {
+      // A seek has no live finish clock. Hold the crystal and the road on
+      // their last frame, with the same framing as the preceding replay.
+      return drawValleyRoundEnd(ctx, s, size, s.hearts > 0 && s.ended !== 2, 1, null);
+    }
+    drawOutpost(ctx, s, size, null);
+  },
+};
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
 export function outpostArtGame(view: OpView | null, level?: unknown, rev?: number | null): ArcadeGame<OpState, ArcadeInputEvent | null> {

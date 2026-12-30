@@ -45,12 +45,12 @@ const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { snake: "snakePre
 const versions: Record<string, [number, number, boolean, boolean]> = {
   // 22 Dec 2026: re-recorded on the December gameplay stamps, so the recording is on the live stamp and plays.
   // Pinball's was recorded on pinRev 11 and stops playing on pinRev 12's taller table (Joe, 22 Dec 2026: not re-recorded yet).
-  snake: [16, 18, false, true], hover: [16, 16, true, true], breaker: [17, 17, true, true], blockfall: [6, 6, true, true],
+  snake: [16, 18, false, true], hover: [17, 17, true, true], breaker: [17, 17, true, true], blockfall: [6, 6, true, true],
   burst: [18, 18, true, true], wavefront: [19, 19, true, true], cross: [19, 19, true, true], // Spacewalk crossRev 19 since 26 Dec 2026 (was [18, 18, true, true]), Breaker brkRev 17 (was [16, 16, true, true])
   rally: [17, 17, true, true], beat: [16, 16, true, true], pinball: [11, 13, false, true],
 };
 /** The stamps those recordings replaced, and the stamp rooms dealt just before: a demo on either stays stopped. */
-const replaced: Record<string, number[]> = { hover: [12, 14], breaker: [13, 15, 16], blockfall: [2, 5], burst: [14, 17], wavefront: [16, 18], cross: [13, 17, 18], rally: [16], beat: [15], pinball: [9, 10] };
+const replaced: Record<string, number[]> = { hover: [12, 14, 16], breaker: [13, 15, 16], blockfall: [2, 5], burst: [14, 17], wavefront: [16, 18], cross: [13, 17, 18], rally: [16], beat: [15], pinball: [9, 10] };
 for (const demo of fixture.demos) {
   const t = demo.type;
   const pin = OVERCHARGE_DEMO_PIN[t];
@@ -86,6 +86,15 @@ for (const demo of fixture.demos) {
   ok(graded === demo.score, `${t}: the run scores what the server's replay says (${demo.score} stored, ${graded} graded)`);
   ok(demo.score > 0, `${t}: a played run (${demo.score})`);
   ok(demo.run.length <= DEMO_MAX_CHARS, `${t}: the run fits the demo allowance (${demo.run.length} chars)`);
+}
+
+// The saved v16 tap run remains a v16 proof even after the live recording switches to pitch.
+{
+  const demo = JSON.parse(readFileSync("scripts/fixtures/hover-retro-demo-16.json", "utf8")) as RetroDemoFixture["demos"][number];
+  const { full, pub } = withDealOptions({ pins: ["hoverPrePitch"] }, () => exampleDeal("hover"));
+  ok(demo.type === "hover" && demo.field === "hoverRev" && demo.rev === 16 && pub.type === "hover" && pub.hoverRev === 16 &&
+    canon(demo.puzzle) === canon(pub) && runSeed(demo.run) === pub.seed, "hover: archived demo matches the original revision 16 example");
+  ok(demo.score === 200 && serverScore(full, demo.run) === demo.score && demo.run.length <= DEMO_MAX_CHARS, "hover: original revision 16 demo still scores 200");
 }
 
 /* 6 */

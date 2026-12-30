@@ -50,7 +50,7 @@ import { SNAKE_WORLD_H, SNAKE_WORLD_W, snakeWorldHForRev } from "./snake";
 import { hoverWorldHFor } from "./hover";
 import { inkWorldHFor } from "./inkBridge";
 import { skylineWorldHFor } from "./skyline";
-import { snakeArtGame as snakeGame } from "./snake.renderer";
+import { snakeArtGame as snakeGame, snakeRevealArt } from "./snake.renderer";
 import { crossArtGame as crossGame, crossRevealGame } from "./cross.renderer";
 import { wavShipY, wavefrontWorldHFor } from "./wavefront";
 import { wavefrontArtGame as wavefrontGame } from "./wavefront.renderer";
@@ -89,6 +89,8 @@ import { colourClashArtGameFor } from "./colourClash.renderer";
 import { replayHoverRun } from "@/lib/duel/hover";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import type { HoverState } from "./hover";
+import { HOVER_REV_PITCH } from "./hoverPitch";
+import { replayHoverPitchRun } from "../duel/hoverPitch";
 import { HOVER_REV_RACE, isHoverRace } from "./hoverRace";
 import { drawHoverRace } from "./hoverRace.renderer";
 import { replaySkylineRun } from "@/lib/duel/skyline";
@@ -141,7 +143,7 @@ import { replayCurlingRun } from "@/lib/duel/curling";
 import { downhillDealOf, replayDownhillRun } from "@/lib/duel/downhill";
 import { DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillArtGame } from "./downhill.renderer";
 import { replaySlipstreamRun, slipstreamDealOf } from "@/lib/duel/slipstream";
-import { SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame } from "./slipstream.renderer";
+import { SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamArtGame, slipstreamRevealArt } from "./slipstream.renderer";
 import { replayStampedeRun } from "@/lib/duel/stampede";
 import { stampedeArtGame } from "./stampede.renderer";
 import { replayBlockfallRun } from "@/lib/duel/blockfall";
@@ -346,7 +348,8 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer.
   hover: simple("#2ED3B7", 390, 560,
     { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
-    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
+    (p, a) => p.type === "hover" && p.hoverRev === HOVER_REV_PITCH ? replayHoverPitchRun(p.seed, a, puzzleLevel(p)) as never
+      : (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
     undefined,
     { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
     (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),
@@ -387,7 +390,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   slipstream: simple(GOLD, SLIPSTREAM_WORLD_W, SLIPSTREAM_WORLD_H, slipstreamArtGame(), (p, a) => {
     const d = slipstreamDealOf(p);
     return replaySlipstreamRun(d?.seed ?? seedOf(p), a, d?.level ?? null, d?.slipstreamRev);
-  }),
+  }, undefined, slipstreamRevealArt),
   // Stampede (27 Dec 2026): its own run picture (puzzles/stampede.tsx) shows on the reveal; this draws the final frame for
   // the backdrop and the demo.
   stampede: simple(GOLD, 390, 792, stampedeArtGame(null, undefined, {}), (p, a) => (p.type === "stampede" ? replayStampedeRun(p.seed, a, p.level ?? null, p.stampedeRev) : replayStampedeRun(seedOf(p), a))),
@@ -439,7 +442,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   slice: simple("#C9CED6", 390, 620, sliceArtGame, (p, a) => replaySliceRun(seedOf(p), a, p.type === "slice" ? p.sliceRev : undefined), undefined, undefined, (p) => (p.type === "slice" && (p.sliceRev === SLICE_REV_EXPAND || p.sliceRev === SLICE_REV_BIG || p.sliceRev === SLICE_REV_STANDARD) ? Math.round((390 * SLICE_V9_H) / SLICE_V9_W) : sliceWorldHFor(p.type === "slice" ? p.sliceRev : undefined))),
   bubble: simple(GOLD, 390, 620, bubbleGame, (p, a) => replayBubbleRun(seedOf(p), a, p.type === "bubble" ? p.bubbleRev : undefined, (p as { level?: unknown }).level), undefined, undefined, (p) => bubbleWorldHFor(p.type === "bubble" ? p.bubbleRev : undefined), coralIntro),
   beat: simple(GOLD, 390, 620, beatGame, (p, a) => replayBeatRun(seedOf(p), a, p.type === "beat" ? p.beatRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => beatWorldHFor(p.type === "beat" ? p.beatRev : undefined)),
-  snake: simple("#2ED3B7", SNAKE_WORLD_W, SNAKE_WORLD_H, snakeGame, (p, a) => replaySnakeRun(seedOf(p), a, p.type === "snake" ? p.snakeRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => snakeWorldHForRev(p.type === "snake" ? p.snakeRev : undefined)),
+  snake: simple("#2ED3B7", SNAKE_WORLD_W, SNAKE_WORLD_H, snakeGame, (p, a) => replaySnakeRun(seedOf(p), a, p.type === "snake" ? p.snakeRev : undefined, puzzleLevel(p)), undefined, snakeRevealArt, (p) => snakeWorldHForRev(p.type === "snake" ? p.snakeRev : undefined)),
   cross: simple("#2ED3B7", 390, 580, crossGame, (p, a) => replayCrossRun(seedOf(p), a, p.type === "cross" ? p.crossRev : undefined, puzzleLevel(p)), undefined, crossRevealGame, (p) => crossWorldHFor(p.type === "cross" ? p.crossRev : undefined)),
   wavefront: simple(
     "#A78BFA",

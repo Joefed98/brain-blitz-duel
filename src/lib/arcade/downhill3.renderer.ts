@@ -42,7 +42,15 @@ const haze = (z: number, far: number): number => 0.62 * smooth(far * 0.3, far, z
 
 let ended: { tick: number; seed: number; at: number } | null = null;
 /** Where the finish is: seconds into it, on the shared sequence's clock when it has one, else since the last tick. */
-function finishOf(s: DownhillState, now: number): { t: number; cause: DownhillLossCause | null; home: boolean } | null {
+function finishOf(s: DownhillState, now: number, held: boolean): { t: number; cause: DownhillLossCause | null; home: boolean } | null {
+  // Seeking the answer is independent of the live finish clock. It can share
+  // this module with a live view, and can be drawn only once at the last tick.
+  if (held) {
+    if (!s.ended) return null;
+    const outcome = downhillOutcome(s);
+    const cause = outcome?.result === "loss" ? (outcome.cause as DownhillLossCause) : null;
+    return { t: DOWNHILL3_FINISH_MS[cause ?? "win"] / 1000, cause, home: s.ended === 1 };
+  }
   if (!s.ended) {
     ended = null;
     return null;
@@ -53,8 +61,8 @@ function finishOf(s: DownhillState, now: number): { t: number; cause: DownhillLo
 }
 
 /** The whole view over the bounds; `skier` draws him at the state it is given until his own pictures have arrived. */
-export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier: (ctx: Ctx, cam: HillCam, s: DownhillState, still: boolean) => void): void {
-  const still = reducedMotion(), now = still ? 0 : performance.now(), fin = finishOf(s0, now), finishS = dvZ(s0.plan.finish), base = downhillStateCam(s0);
+export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier: (ctx: Ctx, cam: HillCam, s: DownhillState, still: boolean) => void, held = false): void {
+  const still = reducedMotion(), now = still ? 0 : performance.now(), fin = finishOf(s0, now, held), finishS = dvZ(s0.plan.finish), base = downhillStateCam(s0);
   let s = s0;
   if (fin) {
     // A copy rolled on to where he stands, never the sim's own state.
@@ -199,7 +207,7 @@ export function drawDownhillDay(ctx: Ctx, s0: DownhillState, b: DayBounds, skier
   const folk = (from: number, to: number, rows: number) => {
     for (let z = Math.max(from, z0 - 3); z < Math.min(to, far + 20); z += 1.05) for (const e of [-1, 1]) for (let r = 0; r < rows; r++) {
       const n = Math.round(z * 20) * 8 + r * 2 + (e > 0 ? 1 : 0), x = e * (W + 1 + r * 0.95 + f01(n, 3) * 0.3), p = project(cam, { x, y: bank(x, z) + r * 0.4, z });
-      if (p) beyond(p.z, () => fan(ctx, p, n, now, fin?.cause ? 0 : 1));
+      if (p) beyond(p.z, () => fan(ctx, p, n, now, fin?.cause ? 0 : 1, b));
     }
   };
   // A church in each hamlet, where the 3D view has them.
@@ -585,9 +593,9 @@ function spruce(ctx: Ctx, p: Projected, tall: number, t: number, n: number): voi
   }
 }
 const JACKETS = ["#c8202f", "#1f57c2", "#e0a93a", "#eef2fa", "#1f8f86", "#3a3f63", "#e2662c"]; // design-lint-ignore: game art (jackets)
-function fan(ctx: Ctx, p: Projected, n: number, now: number, cheer: number): void {
+function fan(ctx: Ctx, p: Projected, n: number, now: number, cheer: number, b: DayBounds): void {
   const k = p.k, y = p.y - (cheer ? Math.max(0, Math.sin(now / 160 + n)) * 0.12 * k : 0), ink = JACKETS[artHash(n, 11) % 7]!;
-  if (drawLand(ctx, `fan${(((artHash(n, 11) % 7) * 2 + (cheer && n % 3 === 0 ? 0 : 1)) % 14) as 0}`, p, haze(p.z, 260), 1, p.y - y)) return;
+  if (drawLand(ctx, `fan${(((artHash(n, 11) % 7) * 2 + (cheer && n % 3 === 0 ? 0 : 1)) % 14) as 0}`, p, haze(p.z, 260), 1, p.y - y, b)) return;
   ctx.fillStyle = "#22283c"; // design-lint-ignore: game art (trousers)
   ctx.fillRect(p.x - 0.18 * k, y - 0.7 * k, 0.36 * k, 0.7 * k);
   ctx.fillStyle = ink;

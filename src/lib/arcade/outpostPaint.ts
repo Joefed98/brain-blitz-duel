@@ -91,7 +91,7 @@ export const RAIDER_PAINT: readonly PaintName[] = ["infantry", "bike", "car", "h
 /** Changes with the files, so a phone that kept an older picture asks again. */
 const FILES = "41f49068";
 const held = new Map<PaintName, Paint | "coming" | null>();
-const waiting = new Set<() => void>();
+const waiting = new Set<(name: PaintName) => void>();
 
 function sheet(w: number, h: number): { el: HTMLCanvasElement; c: Ctx } | null {
   const el = document.createElement("canvas");
@@ -186,7 +186,7 @@ export function paintOf(name: PaintName): Paint | null {
   img.decoding = "async";
   const done = (p: Paint | null) => {
     held.set(name, p);
-    for (const f of [...waiting]) f();
+    for (const f of [...waiting]) f(name);
   };
   img.onload = () => {
     let p: Paint | null = null;
@@ -208,7 +208,7 @@ export function loadOutpostPaint(): void {
   for (const n of Object.keys(PIECES) as PaintName[]) paintOf(n);
 }
 /** Calls back each time a picture comes; returns how to stop. */
-export function onOutpostPaint(f: () => void): () => void {
+export function onOutpostPaint(f: (name: PaintName) => void): () => void {
   waiting.add(f);
   return () => void waiting.delete(f);
 }

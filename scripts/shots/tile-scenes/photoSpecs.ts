@@ -230,7 +230,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
   },
   codebreaker: { size: WIDE, cut: [214, 40, 528] },
   // Retro
-  hover: { shot: "win", at: 2700, size: SHORT, wide: true, cut: [178, 136, 250] },
+  hover: { shot: "win", at: 2340, cut: [0, 432, 208] },
   breaker: { cut: [50, 120, 230] },
   pinball: {
     shot: "win",

@@ -99,7 +99,7 @@ export function valleyTapCentres(s: Pick<OpState, "seed" | "lv" | "rev" | "tw">,
 }
 export const valleyCore = (s: Pick<OpState, "seed" | "lv" | "rev">, size: CanvasSize): P2 => ofUnits(valleyView(size.width, size.height), opMap(opMapKeyAt(s)).core);
 
-/** The ground roads in px, run on past their gates and off the picture; Expert's branch last. */
+/** The smoothed ground roads in px, run on past their gates and off the picture; Expert's branch last. */
 const roadCache = new Map<string, P2[][]>();
 function roadsPx(v: ValleyView, key: OpMapKey): P2[][] {
   const id = `${key}|${v.W}|${v.H}|${v.y0}|${v.side}`;
@@ -110,9 +110,9 @@ function roadsPx(v: ValleyView, key: OpMapKey): P2[][] {
       const [a, b] = [pts[0]!, pts[2]!];
       const l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
       const far = v.W + v.side;
-      return [[a[0] + ((a[0] - b[0]) / l) * far, a[1] + ((a[1] - b[1]) / l) * far] as P2, ...pts];
+      return eased([[a[0] + ((a[0] - b[0]) / l) * far, a[1] + ((a[1] - b[1]) / l) * far], ...pts]);
     });
-    if (roadCache.size > 8) roadCache.clear();
+    if (roadCache.size >= 8) roadCache.delete(roadCache.keys().next().value!);
     roadCache.set(id, out);
   }
   return out;
@@ -266,8 +266,13 @@ function eased(p: readonly P2[]): P2[] {
 
 /** The river's middle line and half depth (px): in from the left bank, between the sockets, under both roads and out. */
 const RIVER: readonly P2[] = [[-4.4, 0.02], [-3.3, 0.02], [-2.6, 0.05], [-1.9, 0.16], [-1.1, 0.2], [-0.5, 0.12], [0, 0.18], [0.6, 0.1], [1.1, 0.2], [1.9, 0.14], [2.6, 0.05], [3.4, 0], [4.4, 0.04]];
-function riverPx(v: ValleyView): { x: number; y: number; h: number }[] {
-  const out: { x: number; y: number; h: number }[] = [];
+type Bank = { x: number; y: number; h: number };
+let river: { id: string; points: Bank[] } | undefined;
+function riverPx(v: ValleyView): Bank[] {
+  // Only the glints move. Keep the banks while the field projection holds.
+  const id = `${v.W}|${v.side}|${v.kx}|${v.ky}|${v.x0}|${v.y0}`;
+  if (river?.id === id) return river.points;
+  const out: Bank[] = [];
   const edge = (v.W / 2 + v.side) / v.kx + 0.3;
   for (let x = -edge; x <= edge; x += 0.07) {
     const q = clamp(x, -4.39, 4.39);
@@ -277,6 +282,7 @@ function riverPx(v: ValleyView): { x: number; y: number; h: number }[] {
     const side = smooth(1.5, 2.5, Math.abs(x));
     out.push({ x: v.x0 + x * v.kx, y: v.y0 - y * v.ky, h: lerp(0.43, 0.27, side) * v.kx });
   }
+  river = { id, points: out };
   return out;
 }
 
@@ -504,7 +510,7 @@ const grounds = new Map<string, CanvasImageSource | null>();
 function paintGround(c: Ctx, v: ValleyView, key: OpMapKey, scale: number): void {
   if (!v.side) drawGrass(c, 0, 0, v.W, v.H, Math.min(3, seaDeviceScale(c)));
   drawRiver(c, v);
-  const roads = roadsPx(v, key).map(eased);
+  const roads = roadsPx(v, key);
   // Where the two roads meet, one smooth sweep across, so the join has no notch.
   const sweep = eased(([[-1.5, -2.03], [-1.14, -2.11], [-0.6, -2.14], [0, -2.15], [0.6, -2.14], [1.14, -2.11], [1.5, -2.03]] as const).map((q) => at(v, q[0], q[1])));
   drawRoads(c, v, [sweep, ...roads]);
@@ -543,7 +549,7 @@ function drawGround(c: Ctx, v: ValleyView, key: OpMapKey): void {
       paintGround(k.ctx, v, key, clamp(Math.round(dpr * v.s * 4) / 4, 0.5, 3));
     }
     img = k?.img ?? null;
-    if (grounds.size >= 4) grounds.clear();
+    if (grounds.size >= 4) grounds.delete(grounds.keys().next().value!);
     grounds.set(id, img);
   }
   if (img) c.drawImage(img, 0, 0, v.W, v.H);
@@ -1398,8 +1404,11 @@ function drawPills(c: Ctx, S: Scene, s: OpState, gems?: { lit: number; dim: numb
         c.strokeStyle = "rgba(240,214,140,0.9)";
         c.stroke();
       }
-      const s2 = [0.62, 0.6, 0.6, 0.5, 0.66][ty]! * k, kind = KINDS[ty]!, st = STEPS * (ty === 0 ? 0.75 : 0.6);
-      const [cx, cy] = [x + 17.5 * k, y + h / 2 + (ty === 3 ? 16 : ty === 0 || ty === 4 ? 9 : 5) * k];
+      // Reserve space for both digits on a compact field before sizing the
+      // little raider. Only the forecast icon scales down, never the unit.
+      const icon = n >= 10 ? Math.min(k, Math.max(0.4, (pw - 26) / 35.5)) : k;
+      const s2 = [0.62, 0.6, 0.6, 0.5, 0.66][ty]! * icon, kind = KINDS[ty]!, st = STEPS * (ty === 0 ? 0.75 : 0.6);
+      const [cx, cy] = [x + 17.5 * icon, y + h / 2 + (ty === 3 ? 16 : ty === 0 || ty === 4 ? 9 : 5) * icon];
       c.save();
       c.beginPath();
       c.roundRect(x, y - 3, pw, h + 3, 14);
@@ -1407,17 +1416,17 @@ function drawPills(c: Ctx, S: Scene, s: OpState, gems?: { lit: number; dim: numb
       const art = paintOf(RAIDER_PAINT[ty]!);
       if (art) {
         // As painted: the strip's pictures never turn.
-        const f = Math.min((h + 1) / art.h, (34 * k) / art.w);
-        c.drawImage(art.whole, x + 18.5 * k - (art.w * f) / 2, y + h / 2 - (art.h * f) / 2, art.w * f, art.h * f);
+        const f = Math.min((h + 1) / art.h, (34 * icon) / art.w);
+        c.drawImage(art.whole, x + 18.5 * icon - (art.w * f) / 2, y + h / 2 - (art.h * f) / 2, art.w * f, art.h * f);
       } else {
         stamp(c, sprite(kind, st, S.scale), cx, cy, s2);
         if (ty === 3) rotor(c, cx, cy, st, 1, s2, true);
       }
       c.restore();
-      c.font = `800 ${Math.max(10, 13 * k)}px ${FONT}`;
+      c.font = `800 ${Math.max(12, 13 * k)}px ${FONT}`;
       c.fillStyle = "#FFFFFF";
       c.textAlign = "center";
-      c.fillText(`×${n}`, x + pw - 17 * k, y + h / 2 + 0.5);
+      c.fillText(`×${n}`, x + pw - Math.max(13, 17 * k), y + h / 2 + 0.5);
     });
   }
   pill(c, gx, y, gw, h);
@@ -1471,11 +1480,13 @@ function plan(S: Scene, s: OpState): void {
   guns(1);
 }
 
+const withPills = (size: CanvasSize, live: ValleyDraw | null): boolean => live !== null || (size.width >= 330 && size.height >= 520);
+
 /** The live field (`live`), or a still of it (a replay, a reveal, a card: no pills when it is small). */
 export function drawValley(c: Ctx, s: OpState, size: CanvasSize, live: ValleyDraw | null): void {
-  const tall = size.width >= 330 && size.height >= 520;
+  const framed = withPills(size, live);
   steady = live !== null;
-  const S = sceneOf(c, s, size, live, live !== null || tall);
+  const S = sceneOf(c, s, size, live, framed);
   drawWorld(c, S, s);
   if (live?.hold) {
     const q = opMap(S.key).pads[live.hold.pad];
@@ -1485,7 +1496,7 @@ export function drawValley(c: Ctx, s: OpState, size: CanvasSize, live: ValleyDra
       hoop(c, x, y, 30 * S.v.s, GOLD, 5 * S.v.s, 0, clamp((performance.now() - live.hold.at) / 300));
     }
   }
-  if (live || tall) drawPills(c, S, s);
+  if (framed) drawPills(c, S, s);
   if (live) {
     plan(S, s);
     paintOn(3);
@@ -1558,12 +1569,13 @@ function part(p: readonly P2[], a: number, b: number): P2[] {
  */
 export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: boolean, p: number, live: ValleyDraw | null): void {
   steady = live !== null;
-  const S = sceneOf(c, s, size, live, true);
+  const framed = withPills(size, live);
+  const S = sceneOf(c, s, size, live, framed);
   if (live) paintOn(8);
   // `t` is the signed clip's own clock, s.
   const { v, deal } = S, t = p * 4.25, k = v.s, mp = opMap(S.key);
   const [cx, cy] = ofUnits(v, mp.core), by = cy - 15.5 * SEE_Z * k;
-  const roads = roadsPx(v, S.key).map((r) => eased(r));
+  const roads = roadsPx(v, S.key);
   const early = valleyEarly(deal, s).won;
   const tick = reducedMotion() ? 0 : t * 60;
   if (won) {
@@ -1630,7 +1642,7 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
       if (f < 1) star(c, q[q.length - 1]![0], q[q.length - 1]![1], 9 * k, 1);
     }
     c.restore();
-    drawPills(c, S, s, { lit, dim: early - lit, flare });
+    if (framed) drawPills(c, S, s, { lit, dim: early - lit, flare });
     return;
   }
   const out = smooth(0.5, 1.35, t), order = s.tw.map((q, i) => (q >= 0 ? i : -1)).filter((i) => i >= 0);
@@ -1648,13 +1660,14 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   c.save();
   c.fillStyle = `rgba(26,20,48,${0.42 * smooth(0.45, 1.5, t)})`;
   // The field alone, as signed: the wave pills' row and the tray keep their light.
-  c.fillRect(0, v.hud + 36, v.W, v.tray - v.hud - 69);
+  if (framed) c.fillRect(0, v.hud + 36, v.W, v.tray - v.hud - 69);
+  else c.fillRect(0, 0, v.W, v.H);
   c.lineCap = c.lineJoin = "round";
   // The road of the raider that broke through: heat runs back along it and leaves a dark scar.
   let last = -1;
   s.st.forEach((st, i) => { if (st === 3 && (last < 0 || s.gone[i]! >= s.gone[last]!)) last = i; });
   const path = last >= 0 ? deal.orbs[last]!.path : 0;
-  const r = eased(roadsPx(v, S.key)[Math.min(path, roadsPx(v, S.key).length - 1)]!);
+  const r = roads[Math.min(path, roads.length - 1)]!;
   const deep = 0.56, run = smooth(0.4, 1.7, t) * deep;
   c.save();
   c.beginPath();
@@ -1704,7 +1717,7 @@ export function drawValleyRoundEnd(c: Ctx, s: OpState, size: CanvasSize, won: bo
   }
   c.restore();
   const beat = t >= 2 && early > 0 ? clamp((t - 2) / 1.3) : -1;
-  drawPills(c, S, s, { lit: early, dim: 0, flare: beat >= 0 && beat < 1 ? Math.floor(beat * early) + 1 : 0 });
+  if (framed) drawPills(c, S, s, { lit: early, dim: 0, flare: beat >= 0 && beat < 1 ? Math.floor(beat * early) + 1 : 0 });
 }
 
 /** A tower's picture for the tray's buttons, painted into a small canvas. */
