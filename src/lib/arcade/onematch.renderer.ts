@@ -925,10 +925,21 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
       if (u > 0 && u < 1) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        ctx.strokeStyle = `rgba(255,206,122,${0.85 * (1 - u)})`;
-        ctx.lineWidth = 26 * (1 - u) + 2;
+        // The front of it: a fine bright edge with a soft bloom behind, thinning as it runs out.
+        const r = v.s * (0.6 + 4 * u);
+        const inner = r * 0.72;
+        const bloom = ctx.createRadialGradient(v.cx, v.cy, inner, v.cx, v.cy, r);
+        bloom.addColorStop(0, "rgba(255,170,80,0)");
+        bloom.addColorStop(1, `rgba(255,190,104,${0.42 * (1 - u)})`);
+        ctx.fillStyle = bloom;
         ctx.beginPath();
-        ctx.ellipse(v.cx, v.cy, v.s * (0.6 + 4 * u), v.s * (0.6 + 4 * u), 0, 0, Math.PI * 2);
+        ctx.arc(v.cx, v.cy, r, 0, Math.PI * 2);
+        ctx.arc(v.cx, v.cy, inner, 0, Math.PI * 2, true);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255,232,188,${0.9 * (1 - u)})`;
+        ctx.lineWidth = 3.5 * (1 - u) + 1;
+        ctx.beginPath();
+        ctx.arc(v.cx, v.cy, r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
