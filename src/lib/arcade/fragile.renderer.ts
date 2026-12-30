@@ -836,9 +836,6 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
   softTint(ctx, rx, FR_RING_Y, 96, "#ffb52a", lost ? 0.2 : 0.5);
   if (dark > 0) softTint(ctx, 195, FR_FLOOR_Y + 10, 230, RED, 0.3 * dark);
 
-  /* Where each globe will land, walls and all, and how soon: a mark on the floor that closes in as it comes. */
-  if (!end) for (const e of s.up) landing(ctx, s, e, fallTicks(s, e), full);
-
   drawRing(ctx, rx, lv.ring, false);
   drawRail(ctx, v, rx, lv.ring);
 
@@ -927,6 +924,9 @@ export function drawFragileWorld(ctx: CanvasRenderingContext2D, s: FragileState,
     drawGlobe(ctx, FR_RACK_X, y, g, { f: 0, gold: false, fading: 0, cracks: 0, tick: s.tick, seed: 1, light: 1 });
     ctx.restore();
   }
+
+  /* Where each globe will land, walls and all, and how soon: a mark on the floor that closes in as it comes, in front of the stand. */
+  if (!end) for (const e of s.up) landing(ctx, s, e, fallTicks(s, e), full);
 
   drawPops(ctx, s, false, Boolean(end));
   if (!end) drawFinger(ctx, s);
