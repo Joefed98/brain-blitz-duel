@@ -410,7 +410,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     undefined,
     { draw: (ctx, state: GoldrushState, size) => (isGoldrush2(state) ? drawGoldrushDepot(ctx, state, size, true) : goldrushRevealArt.draw(ctx, state, size)) }),
   // Bring It Down (27 Dec 2026): the last block as the run left it.
-  bringdown: simple("#FFD45E", 390, 700, bringdownRevealArt, (p, a) => replayBringdownRun(seedOf(p), a, puzzleLevel(p))),
+  bringdown: simple("#FFD45E", 390, 700, bringdownRevealArt, (p, a) => replayBringdownRun(seedOf(p), a, puzzleLevel(p), undefined, p.type === "bringdown" ? p.bringdownRev : 1)),
   // Touchdown (Dec 2026): the last pad's world, its flight traced (cyan coasting, amber burning), START and the gust marked.
   touchdown: simple("#3DFFE0", TOUCHDOWN_WORLD_W, TOUCHDOWN_WORLD_H, touchdownArtGame(), (p, a) => {
     const d = touchdownDealOf(p);

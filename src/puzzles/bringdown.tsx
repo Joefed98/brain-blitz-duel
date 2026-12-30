@@ -11,7 +11,7 @@ import { ActionStill } from "@/components/puzzles/ActionStill";
 import { looksEndSeconds } from "@/components/puzzles/attention/looksEnd";
 import { actionGlow, preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
-import { BD_CHECKPOINT_INTERVAL, BD_H, BD_INPUT, BD_POP, BD_W, bdDir, bringdownBlock, bringdownCheckpoint, bringdownGameFor, bringdownInit, bringdownScore, type BringdownState } from "@/lib/arcade/bringdown";
+import { BD_CHECKPOINT_INTERVAL, BD_H, BD_INPUT, BD_POP, BD_W, bdDir, bringdownBlock, bringdownCheckpoint, bringdownGameFor, bringdownInit, bringdownScore, bringdownRevOf, BRINGDOWN_REV_TOUCH, type BringdownState } from "@/lib/arcade/bringdown";
 import { BRINGDOWN_BG, BRINGDOWN_FINISH_MS, bringdownFit, bringdownOutcome, bringdownScene, drawBringdown } from "@/lib/arcade/bringdown.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
@@ -70,17 +70,18 @@ function drawStage(ctx: CanvasRenderingContext2D, s: BringdownState, size: Canva
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = bringdownDealOf(puzzle);
   const level = data?.level ?? "normal";
+  const rev = bringdownRevOf(data?.bringdownRev);
   const field = useRef<ThumbField>({ area: { width: BD_W, height: BD_H }, down: false });
   const game = useMemo(() => {
     preloadActionArt("bringdown");
     return {
-      ...bringdownGameFor(level),
+      ...bringdownGameFor(level, rev),
       draw: (ctx: CanvasRenderingContext2D, s: BringdownState, size: CanvasSize) => {
         field.current.area = { width: size.width, height: size.height };
         drawingLive(() => drawStage(ctx, s, size, field.current));
       },
     };
-  }, [level]);
+  }, [level, rev]);
   if (!data) return null;
   return (
     <ArcadeCanvasStage
@@ -116,7 +117,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 /* ---------------------------------- Reveal --------------------------------- */
 
 export function bringdownRunWords(puzzle: BringdownPuzzleData, answer: string): { down: string; rest: string } {
-  const r = replayBringdownRun(puzzle.seed, answer, puzzle.level);
+  const r = replayBringdownRun(puzzle.seed, answer, puzzle.level, undefined, puzzle.bringdownRev);
   return {
     down: `${r.down} of ${r.towers} towers down`,
     rest: `Longest chain: ${r.best} · ${r.oneCharge} of 5 blocks with one charge${r.homesHit ? ` · ${r.homesHit} ${r.homesHit === 1 ? "home" : "homes"} hit` : ""}`,
@@ -149,7 +150,7 @@ export function bringdownLine(run: StoredRun): string | null {
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const data = bringdownDealOf(puzzle);
   if (!data) return null;
-  const r = replayBringdownRun(data.seed, answer, data.level);
+  const r = replayBringdownRun(data.seed, answer, data.level, undefined, data.bringdownRev);
   return count(r.down, r.towers, "towers down", { one: "tower down" });
 }
 
@@ -160,7 +161,7 @@ export const bringdownPuzzle: PuzzleDefinition = {
   timeLimitMs: BRINGDOWN_TIME_MS,
   revealMs: 6_000,
   // Practice deals on the server (arcade.server.ts); this stands in where no deal has come.
-  generate: () => ({ type: "bringdown", seed: 7, bringdownRev: 1 }),
+  generate: () => ({ type: "bringdown", seed: 7, bringdownRev: BRINGDOWN_REV_TOUCH }),
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

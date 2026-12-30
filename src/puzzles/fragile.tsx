@@ -13,7 +13,7 @@ import { preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
-import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, type FragileState } from "@/lib/arcade/fragile";
+import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, fragileRevOf, FRAGILE_REV_TOUCH, type FragileState } from "@/lib/arcade/fragile";
 import { drawFragile, FRAGILE_BG, FRAGILE_FINISH_MS, fragileFit, fragileOutcome, fragileScene } from "@/lib/arcade/fragile.renderer";
 import { encodeFragileRun, FRAGILE_TIME_MS, fragileDealOf, replayFragileRun } from "@/lib/duel/fragile";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -57,17 +57,18 @@ function drawStage(ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasS
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = fragileDealOf(puzzle);
   const level = data?.level ?? "normal";
+  const rev = fragileRevOf(data?.fragileRev);
   const field = useRef<ThumbField>({ area: { width: FR_W, height: FR_H }, down: false });
   const game = useMemo(() => {
     preloadActionArt("fragile");
     return {
-      ...fragileGameFor(level),
+      ...fragileGameFor(level, rev),
       draw: (ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize) => {
         field.current.area = { width: size.width, height: size.height };
         drawingLive(() => drawStage(ctx, s, size, field.current));
       },
     };
-  }, [level]);
+  }, [level, rev]);
   if (!data) return null;
   return (
     <ArcadeCanvasStage
@@ -104,7 +105,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 /** "14 of 18 globes home · Three up for 6.2 s · 2 broken". */
 export function fragileRunWords(puzzle: FragilePuzzleData, answer: string): { home: string; rest: string } {
-  const r = replayFragileRun(puzzle.seed, answer, puzzle.level);
+  const r = replayFragileRun(puzzle.seed, answer, puzzle.level, undefined, puzzle.fragileRev);
   return {
     home: `${r.banked} of ${r.globes} globes home`,
     rest: `Most up at once: ${r.most} · ${r.broken === 0 ? "None broken" : `${r.broken} broken`}`,
@@ -134,7 +135,7 @@ export function fragileLine(run: StoredRun): string | null {
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   const data = fragileDealOf(puzzle);
   if (!data) return null;
-  const r = replayFragileRun(data.seed, answer, data.level);
+  const r = replayFragileRun(data.seed, answer, data.level, undefined, data.fragileRev);
   return count(r.banked, r.globes, "globes home", { one: "globe home" });
 }
 
@@ -146,7 +147,7 @@ export const fragilePuzzle: PuzzleDefinition = {
   revealMs: 6_000,
   arcadeRun: true,
   // Practice deals on the server (arcade.server.ts); this stands in where no deal has come.
-  generate: () => ({ type: "fragile", seed: 7, fragileRev: 1 }),
+  generate: () => ({ type: "fragile", seed: 7, fragileRev: FRAGILE_REV_TOUCH }),
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
