@@ -22,17 +22,22 @@ export function connectFieldPlay<S extends { tick: number }>(game: FieldGame<S>)
   const now = (): number => performance.timeOrigin + performance.now();
   /** Half the asked round trip on each way. */
   const later = (work: () => void): void => void (lag ? setTimeout(work, lag / 2) : work());
-  let ws: WebSocket;
+  let ws: WebSocket | undefined;
   const send = (msg: FieldClientMessage | null): void => {
     const line = ws;
-    if (msg) later(() => line.readyState === WebSocket.OPEN && line.send(JSON.stringify(msg)));
+    if (msg && line) later(() => line.readyState === WebSocket.OPEN && line.send(JSON.stringify(msg)));
   };
+  const mine = `id=${id}${query.has("bot") ? "&bot=1" : ""}`;
+  /** On a real live server (LIVE_AT): its address and this phone's ticket, asked for once, so a phone may then change networks. */
+  let seat: { url: string; ticket: string } | null = null;
   const connect = (): void => {
-    const line = (ws = new WebSocket(`${location.origin.replace("http", "ws")}/ws?id=${id}${query.has("bot") ? "&bot=1" : ""}`));
+    const line = (ws = new WebSocket(seat?.url ?? `${location.origin.replace("http", "ws")}/ws?${mine}`));
+    if (seat) line.onopen = () => send(phone.hello(seat!.ticket, now()));
     line.onmessage = (e) => later(() => line === ws && send(phone.receive(e.data, now())));
     line.onclose = () => phone.phase !== "done" && setTimeout(connect, 500);
   };
-  connect();
+  if (document.querySelector("canvas[data-real]")) void fetch(`/seat?${mine}`).then(async (res) => ((seat = (await res.json()) as typeof seat), connect()));
+  else connect();
   setInterval(() => send(phone.outgoing(now())), 25);
   return { phone, now, send };
 }

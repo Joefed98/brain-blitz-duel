@@ -1,0 +1,168 @@
+/**
+ * Whole live matches played by scripted players against a live server at an address: `wrangler dev` here, or the real one
+ * (docs/live/go-live.md). They are at real sockets in real time, one of them losing its line on the way, and afterwards
+ * everything that must agree is compared. A tool: scripts/live-rehearse.ts runs it by hand, live-rehearse-check.ts locally.
+ */
+import { generateSprintLive } from "../src/lib/duel/sprint.server";
+import type { PuzzleData } from "../src/lib/duel/types";
+import { replayCrowdRecord, type AnyCrowdGame, type CrowdSetup } from "../src/lib/live/crowd/game";
+import { crowdAppGameFor } from "../src/lib/live/crowd/games.server";
+import { CrowdPhone } from "../src/lib/live/crowd/phone";
+import { signCrowdTicket } from "../src/lib/live/crowd/protocol";
+import { dealtCrowd } from "../src/lib/live/crowd/round";
+import { scoresInOrder } from "../src/lib/live/crowd/scores";
+import type { AnyFieldGame } from "../src/lib/live/field/game";
+import { fieldGameFor } from "../src/lib/live/field/games";
+import type { FieldPhone } from "../src/lib/live/field/phone";
+import { replayFieldRecord } from "../src/lib/live/field/record";
+import { liveScores } from "../src/lib/live/field/round";
+import { sprintLiveGame, type RaceState } from "../src/lib/live/games/sprint/race";
+import { LIVE_RULES } from "../src/lib/live/match/rules";
+import { signLiveTicket } from "../src/lib/live/match/ticket";
+import { BlockzoneBot, BOT_STEADY } from "./live-blockzone-bot";
+import { CUE_SKILLS, CueBallSimBot } from "./live-cueball-bots";
+import { CURL_SKILLS, CurlSimBot } from "./live-curlchamp-bots";
+import type { SimBot } from "./live-field-sim";
+import { PuckRushBot } from "./live-puck-rush-bot";
+import { RallyBot } from "./live-rally-bot";
+import { RealScreen, type AnyPhone } from "./live-real";
+import { until } from "./live-rooms-harness";
+import { sprintField } from "./live-sprint-bot";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyBot = SimBot<any>;
+/** The two-seat games: what they are called here, their id in the ticket, and a scripted player for a seat. */
+export const TWO_SEAT = {
+  rally: { name: "Rally", id: "rallylive", bot: (_: 0 | 1, seed: number): AnyBot => new RallyBot(seed, { speed: 9, error: 55 }) },
+  "puck-rush": { name: "Puck Rush", id: "puckrushlive", bot: (_: 0 | 1, seed: number): AnyBot => new PuckRushBot(seed) },
+  blockzone: { name: "Blockzone versus", id: "blockzonelive", bot: (_: 0 | 1, seed: number): AnyBot => new BlockzoneBot(seed, BOT_STEADY) },
+  "cue-ball": { name: "Cue Ball", id: "cueball", bot: (seat: 0 | 1, seed: number): AnyBot => new CueBallSimBot(seat, seed, CUE_SKILLS.club) },
+  "curl-champ": { name: "Curl Champ", id: "curlchamp", bot: (seat: 0 | 1, seed: number): AnyBot => new CurlSimBot(seat, seed, CURL_SKILLS.club) },
+} as const;
+export type TwoSeat = keyof typeof TWO_SEAT;
+export const twoSeatGame = (key: TwoSeat): AnyFieldGame => {
+  const game = fieldGameFor(TWO_SEAT[key].id, 1);
+  if (!game) throw new Error(`${TWO_SEAT[key].id}@1 is not in the live server's list`);
+  return game;
+};
+
+export interface Place {
+  room: string;
+  gi: number;
+  round: number;
+}
+/** A room nobody is in: the main app has never heard of it, so it can store nothing for it. */
+export const madeUpRoom = (): Place => ({ room: crypto.randomUUID(), gi: 0, round: 1 });
+export const newSeed = (): number => crypto.getRandomValues(new Uint32Array(1))[0]! % 2 ** 31;
+/** A rehearsal's tickets stop working after this: longer than any match. */
+const TICKET_MS = 10 * 60_000;
+
+export const fieldTickets = (key: TwoSeat, place: Place, seed: number, secret: string, now = Date.now()): Promise<string[]> => {
+  const { id, rev } = twoSeatGame(key);
+  return Promise.all([1, 2].map((seat) => signLiveTicket({ ...place, seat, role: "player", type: id, seed, rev, level: "normal", t0: now, dark: false, quiet: 1000, exp: now + TICKET_MS, field: { decider: false, ranked: false, slots: [1, 2], rules: LIVE_RULES } }, secret)));
+};
+
+/** A race's puzzle, as a room would be dealt it. */
+export const racePuzzle = (seed: number): PuzzleData => dealtCrowd(generateSprintLive(seed) as unknown as PuzzleData, sprintLiveGame as unknown as AnyCrowdGame, LIVE_RULES);
+const raceTerms = (puzzle: PuzzleData): { seed: number; setup: CrowdSetup } => {
+  const { seed, deal } = crowdAppGameFor(sprintLiveGame.id, sprintLiveGame.rev)!.deal(puzzle)!;
+  return { seed, setup: { level: "normal", deal, rules: LIVE_RULES } };
+};
+/** One ticket a runner, and the TV's last. */
+export function crowdTickets(n: number, place: Place, puzzle: PuzzleData, secret: string, now = Date.now()): Promise<string[]> {
+  const slots = Array.from({ length: n }, (_, i) => i + 1);
+  const { seed, setup } = raceTerms(puzzle);
+  return Promise.all([...slots, 0].map((slot) => signCrowdTicket({ kind: "crowd", ...place, game: sprintLiveGame.id, rev: sprintLiveGame.rev, seed, ...setup, t0: now, role: slot ? "player" : "tv", slot, slots, dark: false, exp: now + TICKET_MS }, secret)));
+}
+
+export interface Rehearsed {
+  name: string;
+  /** What didn't agree. Empty: everything did. */
+  wrong: string[];
+  /** Points seat by seat, and how long the match ran. */
+  points: number[];
+  /** What each seat is stored with. */
+  scores: number[];
+  seconds: number;
+  /** Each screen's quickest recent round trip, ms. */
+  rtts: number[];
+  /** The main app's word on it. */
+  kept: string;
+  record: string | null;
+}
+
+const socketUrl = (base: string, kind: "field" | "crowd", { room, gi, round }: Place): string => `${base.replace(/^http/, "ws")}/${kind}/ws?room=${room}&gi=${gi}&round=${round}`;
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Plays it out, one screen losing its line on the way, and compares what they were told. */
+async function play(name: string, screens: RealScreen[], limitMs: number, dropAt: number, read: (record: string) => { flagged: boolean; reason?: string | null; result: { points: readonly number[]; endTick: number }; scores: number[]; wrong?: string[] }): Promise<Rehearsed> {
+  const out: Rehearsed = { name, wrong: [], points: [], scores: [], seconds: 0, rtts: [], kept: "nothing", record: null };
+  const phones = screens.map((s) => s.phone);
+  try {
+    // Two players or more come at once, and the last a little after the first: nobody starts alone.
+    if (!(await until(() => phones.some((p) => p.phase === "refused") || phones.every((p) => p.phase === "playing"), 30_000))) out.wrong.push(`it never began (${phones.map((p) => p.phase).join(", ")})`);
+    if (!out.wrong.length) {
+      await until(() => (phones[1]!.settled?.tick ?? 0) > dropAt || phones[1]!.done !== null, limitMs);
+      screens[1]!.drop();
+      if (!(await until(() => screens.every((s) => s.over), limitMs))) out.wrong.push(`it never ended for everybody (${phones.map((p) => (p.done ? `done, ${p.done.kept}` : p.phase)).join(", ")})`);
+    }
+    out.rtts = phones.map((p) => Math.round(p.rtt));
+    const refused = phones.filter((p) => p.phase === "refused").map((p) => p.refusal);
+    if (refused.length) out.wrong.push(`refused: ${refused.join(", ")}`);
+    if (screens[1]!.joins < 2 && !out.wrong.length) out.wrong.push("the player who lost their line never came back");
+    if (phones.some((p) => p.desyncs)) out.wrong.push(`a screen's copy differed from the server's (${phones.map((p) => p.desyncs).join(", ")} times)`);
+    const told = phones.map((p) => p.done);
+    out.kept = told[0]?.kept ?? "nothing";
+    if (!told.every((d) => d && d.record === told[0]!.record && same(d.result, told[0]!.result) && d.kept === out.kept)) out.wrong.push("the screens were told different things");
+    const record = (out.record = told[0]?.record ?? null);
+    if (record === null) {
+      out.wrong.push("no result: the match was void");
+      return out;
+    }
+    const mine = read(record);
+    if (mine.flagged) out.wrong.push(`the record does not replay: ${mine.reason ?? "changed"}`);
+    else if (!same(mine.result, told[0]!.result)) out.wrong.push("the app's own replay of it gives another result");
+    if (mine.scores.some((s) => !Number.isInteger(s) || s < 0 || s > 200)) out.wrong.push(`a score that isn't 0 to 200 (${mine.scores.join(", ")})`);
+    out.wrong.push(...(mine.wrong ?? []));
+    out.points = [...mine.result.points];
+    out.scores = mine.scores;
+    out.seconds = Math.round(mine.result.endTick / 6) / 10;
+  } finally {
+    screens.forEach((s) => s.stop());
+  }
+  return out;
+}
+
+/** Two scripted players through a whole match, and the app's replay of it. `watch`: a ticket for a third who only looks on. */
+export function rehearseField(base: string, key: TwoSeat, place: Place, seed: number, tickets: readonly string[], botSeed = newSeed()): Promise<Rehearsed> {
+  const { name, bot } = TWO_SEAT[key];
+  const game = twoSeatGame(key);
+  const url = socketUrl(base, "field", place);
+  const screens = tickets.map((ticket, seat) => {
+    const player = bot(seat as 0 | 1, (botSeed + seat) % 1_000_000);
+    return new RealScreen(url, ticket, player.phone as unknown as AnyPhone, (now, dt) => player.frame(now, dt));
+  });
+  return play(name, screens, (game.runTicks * 1000) / 60 + 60_000, 300, (record) => {
+    const setup = (screens[0]!.phone as unknown as FieldPhone<{ tick: number }>).setup;
+    const { flagged, reason, result } = replayFieldRecord(game, seed, setup, record);
+    return { flagged, reason, result, scores: liveScores(game, result) };
+  });
+}
+
+/** `n` runners and a TV through a race; each run is graded as today's Hundred Metres grades one, and the scores go out in finishing order. */
+export function rehearseRace(base: string, n: number, place: Place, puzzle: PuzzleData, tickets: readonly string[], botSeed = newSeed() % 1000): Promise<Rehearsed> {
+  const { seed, setup } = raceTerms(puzzle);
+  const app = crowdAppGameFor(sprintLiveGame.id, sprintLiveGame.rev)!;
+  const bots = sprintField(n, botSeed);
+  const url = socketUrl(base, "crowd", place);
+  const screens = tickets.map((ticket, i) => new RealScreen(url, ticket, (bots[i]?.phone ?? new CrowdPhone<RaceState>(sprintLiveGame)) as unknown as AnyPhone, bots[i] && ((now) => bots[i]!.frame(now))));
+  return play(`Hundred Metres, ${n} players and a TV`, screens, (sprintLiveGame.runTicks * 1000) / 60 + 60_000, 200, (record) => {
+    const replay = replayCrowdRecord(app.game, seed, setup, record);
+    const wrong: string[] = [];
+    if (replay.result.seats.length !== n) wrong.push(`${replay.result.seats.length} of ${n} ran`);
+    if (screens[n]!.phone.seat !== -1) wrong.push("the TV had a seat");
+    const own = replay.result.seats.map((seat) => app.grade(puzzle, replay, seat).score);
+    const scores = scoresInOrder(own, replay.result.seats.map((seat) => replay.result.places[seat]!));
+    return { flagged: replay.flagged, reason: replay.reason, result: replay.result, scores, wrong };
+  });
+}

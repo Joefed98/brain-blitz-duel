@@ -6,6 +6,9 @@
  *
  * The page's script calls `connectFieldPlay` (live-play-client.ts). Two phones on the same Wi-Fi open the printed address;
  * `?bot=1` plays the bot; `?lag=80` adds that round trip, ms, to that phone's line.
+ *
+ * With `LIVE_AT=https://joulz.uk` the match is played on the real live server instead (docs/live/go-live.md, the two-phone test):
+ * this machine only hands each phone the page and a ticket for a made-up room, and the phones talk to that server themselves.
  */
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
@@ -13,6 +16,9 @@ import type { ServerWebSocket } from "bun";
 import { FIELD_SETUP, type AnyFieldGame, type FieldGame } from "../src/lib/live/field/game";
 import { FieldHost, fieldMatchName, type FieldOut } from "../src/lib/live/field/host";
 import type { FieldClientMessage } from "../src/lib/live/field/protocol";
+import { askServer, liveSecret, RealScreen, stop } from "./live-real";
+import { signLiveTicket } from "../src/lib/live/match/ticket";
+import { LIVE_RULES } from "../src/lib/live/match/rules";
 import { MemoryRow, SIM_ROOM, SIM_SECRET, simTicket, type SimBot } from "./live-field-sim";
 
 export interface FieldPlay<S extends { tick: number }> {
@@ -103,7 +109,36 @@ class Table<S extends { tick: number }> {
   }
 }
 
+/** Matches on a real live server: the pages by twos, each with its ticket. */
+function realTables<S extends { tick: number }>(play: FieldPlay<S>, at: string, secret: string): (id: string, bot: boolean) => Promise<{ url: string; ticket: string }> {
+  const tables: { ids: string[]; room: string; seed: number }[] = [];
+  return async (id, bot) => {
+    let table = tables.find((t) => t.ids.includes(id)) ?? (bot ? undefined : tables.find((t) => t.ids.length < 2));
+    if (!table) tables.push((table = { ids: [], room: crypto.randomUUID(), seed: Math.floor(Math.random() * 2 ** 31) }));
+    const { ids, room, seed } = table;
+    const now = Date.now();
+    const url = `${at.replace(/^http/, "ws")}/live/field/ws?room=${room}&gi=0&round=1`;
+    const ticket = (seat: number): Promise<string> =>
+      signLiveTicket({ room, gi: 0, round: 1, seat: seat + 1, role: "player", type: play.game.id, seed, rev: play.game.rev, level: FIELD_SETUP.level, t0: 0, dark: false, quiet: 1000, exp: now + 15 * 60_000, field: { decider: false, ranked: false, slots: [1, 2], rules: LIVE_RULES } }, secret);
+    if (!ids.includes(id)) {
+      ids.push(id);
+      if (bot && play.bot) {
+        ids.push("bot");
+        const player = play.bot(seed);
+        const screen = new RealScreen(url, await ticket(1), player.phone as never, (t, dt) => player.frame(t, dt));
+        setTimeout(() => screen.stop(), 15 * 60_000);
+      }
+    }
+    return { url, ticket: await ticket(ids.indexOf(id)) };
+  };
+}
+
 export async function serveFieldPlay<S extends { tick: number }>(play: FieldPlay<S>): Promise<void> {
+  const real = process.env["LIVE_AT"]?.replace(/\/$/, "");
+  if (real && process.argv.length > 2) stop("The live server plays by its own numbers: leave the options out with LIVE_AT.");
+  const why = real ? await askServer(real, "field") : null;
+  if (why) stop(why);
+  const seatAt = real ? realTables(play, real, liveSecret()) : null;
   const tables: Table<S>[] = [];
   const at = new WeakMap<Socket, Table<S>>();
   const build = await Bun.build({ entrypoints: [resolve(play.client)], target: "browser" });
@@ -111,12 +146,13 @@ export async function serveFieldPlay<S extends { tick: number }>(play: FieldPlay
   const client = await build.outputs[0]!.text();
   const data = JSON.stringify(play.data ?? null).replaceAll("<", "\\u003c");
   const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>${play.title}</title>
-<style>html,body{margin:0;height:100%;background:#0d1020;color:#fff;font:600 16px system-ui;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block;margin:0 auto}</style><canvas></canvas><script type="application/json" id="data">${data}</script><script type="module" src="/client.js"></script></html>`;
+<style>html,body{margin:0;height:100%;background:#0d1020;color:#fff;font:600 16px system-ui;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block;margin:0 auto}</style><canvas${real ? " data-real" : ""}></canvas><script type="application/json" id="data">${data}</script><script type="module" src="/client.js"></script></html>`;
   const server = Bun.serve<{ id: string; bot: boolean }, never>({
     port: Number(process.env["PORT"] ?? 4180),
     hostname: "0.0.0.0",
-    fetch(req, srv) {
+    async fetch(req, srv) {
       const url = new URL(req.url);
+      if (seatAt && url.pathname === "/seat") return Response.json(await seatAt(url.searchParams.get("id") ?? "", url.searchParams.has("bot")), { headers: { "cache-control": "no-store" } });
       if (url.pathname === "/ws") return srv.upgrade(req, { data: { id: url.searchParams.get("id") ?? "", bot: url.searchParams.has("bot") } }) ? undefined : new Response("expected a WebSocket", { status: 426 });
       if (url.pathname === "/client.js") return new Response(client, { headers: { "content-type": "text/javascript", "cache-control": "no-store" } });
       return new Response(page, { headers: { "content-type": "text/html", "cache-control": "no-store" } });
@@ -137,5 +173,6 @@ export async function serveFieldPlay<S extends { tick: number }>(play: FieldPlay
     },
   });
   const lan = Object.values(networkInterfaces()).flat().filter((n) => n?.family === "IPv4" && !n.internal).map((n) => `  http://${n!.address}:${server.port}/`);
+  if (real) return console.log(`${play.title}, on the live server at ${real}. This machine only hands out the page, at http://localhost:${server.port}/\nThe next step in docs/live/go-live.md gives the phones an address for it.`);
   console.log([`${play.title}. On two phones on the same Wi-Fi:`, ...lan, ...(play.bot ? ["On this machine, against a scripted player:", `  http://localhost:${server.port}/?bot=1`] : [])].join("\n"));
 }
