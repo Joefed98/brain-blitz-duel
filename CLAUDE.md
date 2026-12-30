@@ -64,6 +64,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 - **Joe does all device and phone testing.** Don't claim something works on a phone; say what was verified in code and checks.
 - **Lovable and Claude Code must never edit at the same time.** Agree who holds the branch before starting. Lovable syncs `main`: never force-push, rebase, amend or squash pushed commits, and keep the branch building.
 - **Joe deploys from his laptop with `scripts/deploy-local.sh`** (`docs/local-deploy.md`) while Actions is locked; merging to `main` deploys nothing by itself right now. Pushing a branch deploys nothing.
+- **The test address** (https://test.joulz.uk, `docs/test-address.md`): a private copy of any branch, with its own Workers and database. `scripts/deploy-test.sh` only; never set `JOULZ_TEST_BUILD` by hand.
 - Root-level scratch files (`fix.py`, `check_example.ts`, `m.md`, `mem/`, `roadmap.md`) are Lovable working notes, not app code.
 - Not legal advice: naming, IP, dictionary licensing and real-money items need Joe's adviser (see the master plan).
 

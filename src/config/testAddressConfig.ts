@@ -1,0 +1,23 @@
+/**
+ * The test address (30 Dec 2026; docs/test-address.md): a second, private copy of the app that any branch can be deployed to,
+ * with its own Workers and its own database. Read by vite.config.ts's plugin, the test door (workers/test-door/) and
+ * scripts/deploy-test.sh's helper; nothing in the app imports it.
+ */
+export const TEST_URL = "https://test.joulz.uk";
+
+/** Its Workers. Neither may ever be the real ones (`joulz`, `joulz-live`): scripts/test-address-check.ts. */
+export const TEST_WORKER = "joulz-test";
+export const TEST_LIVE_WORKER = "joulz-live-test";
+
+/**
+ * The switches the test address has on whatever the branch says, by the file each is in. Everything else is as the branch has it.
+ * Party rooms (PARTY_ROOMS_ON) are left out: they have no screen yet, so the switch would show nothing.
+ */
+export const TEST_SWITCHES: Readonly<Record<string, readonly string[]>> = {
+  "src/config/liveFieldConfig.ts": ["LIVE_FIELD_ENABLED"],
+  "src/config/liveRoomConfig.ts": ["LIVE_CROWD_ENABLED", "SHOW_CHANNEL_ENABLED"],
+  "src/config/livePuckRushConfig.ts": ["LIVE_PUCK_RUSH_ENABLED"],
+  "src/lib/live/games/blockzone/switch.ts": ["BLOCKZONE_LIVE_ENABLED"],
+  // Ranked, for guests too, so two phones can play it without accounts.
+  "src/config/ratedConfig.ts": ["RATED_PLAY_FOR_EVERYONE"],
+};
