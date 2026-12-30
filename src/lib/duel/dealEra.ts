@@ -498,6 +498,8 @@ export const DEAL_PINS = {
   breakerPreLaunch: { texts: false },
   /** hover.server.ts: Hover hoverRev 14 (and older, by their own pins), before hoverRev 16's flight race (22 Dec 2026). */
   hoverPreRace: { texts: false },
+  /** The press-and-release race starts at 17. Pin the original flight race. */
+  hoverPrePitch: { texts: false },
   /**
    * sports.server.ts: Home Run on homerunRev 7 (its five parts and level kinds), before homerunRev 8 (22 Dec 2026, the
    * agreed gameplay decisions: runs, hits and walks alone score). Checks written for homerunRev 7 pin it.

@@ -4,7 +4,15 @@
 
 Fly a line that lets you hit the next gate at speed.
 
-**Three pillars**  Kick timing · vertical momentum · route risk
+**Three pillars**  Pitch control · vertical momentum · route risk
+
+## Built · revision 17
+
+Hold to climb and release to dive. Match the arrow between the gold marks, then clear the rear lip. Enter an up gate low, turn the nose down after the crest and use that drop to take a low gate at speed. A narrow fork saves 0.8 s against the wide lane. No HUD gesture interrupts the line.
+
+**Normal · 200**  Finish 150 · Speed 50. The fastest finish is 50.0 s on every dealt course. A clean wide line takes 53.2 s for 196. Each 0.8 s split earns a point, right up to the fastest line. [Evidence](../../audit-dec30/perfect/hover.md) · [New race](../../../src/lib/arcade/hoverPitch.ts)
+
+## Original review · revision 16
 
 **Normal · 200**  Distance 150 · Speed 50. Full time bonus by 58 s.
 

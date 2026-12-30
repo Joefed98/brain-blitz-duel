@@ -1159,7 +1159,9 @@ const hoverSummary: SummaryBuilder = (result) => {
     const wrecks = n("wrecks");
     return {
       summary: result.extra?.["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
-      detail: [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
+      detail: result.extra?.["fastExits"] !== undefined
+        ? [`${n("fastExits")} fast ${n("fastExits") === 1 ? "exit" : "exits"}`, `${n("narrows")} narrow ${n("narrows") === 1 ? "lane" : "lanes"}`]
+        : [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
     };
   }
   const gates = Number(result.extra?.["gates"] ?? 0);

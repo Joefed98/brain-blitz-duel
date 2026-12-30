@@ -30,6 +30,7 @@ import { isCave } from "@/lib/arcade/flipCave";
 import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
+import { isHoverPitch } from "@/lib/arcade/hoverPitch";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
@@ -625,11 +626,15 @@ export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
       if (isHoverRace(state)) {
         const last = was;
         was = state;
-        start(running && state.tick >= HR_START_TICKS);
+        const pitch = isHoverPitch(state);
+        start(running && (pitch || state.tick >= HR_START_TICKS));
         if (!last || state.tick <= last.tick) return;
         const light = (s: HoverRaceState) => (s.tick < HR_START_TICKS ? Math.floor(s.tick / HR_LIGHT_TICKS) : -1);
-        if (hoverRaceTicks(state) === 0 && light(state) > light(last)) sfx("hover.thrust", "arc_retro_blip", 0.6, 0.7, true);
-        if (state.vy === HR_KICK && last.vy !== HR_KICK) sfx("hover.thrust", "arc_retro_blip", 0.18, 0.7, true);
+        if (pitch && isHoverPitch(last) && state.pressed !== last.pressed)
+          sfx("hover.thrust", "arc_retro_blip", state.pressed ? 0.2 : 0.12, state.pressed ? 1.15 : 0.72, true);
+        if (!pitch && hoverRaceTicks(state) === 0 && light(state) > light(last)) sfx("hover.thrust", "arc_retro_blip", 0.6, 0.7, true);
+        if (!pitch && state.vy === HR_KICK && last.vy !== HR_KICK) sfx("hover.thrust", "arc_retro_blip", 0.18, 0.7, true);
+        if (pitch && isHoverPitch(last) && state.clean > last.clean && state.pop !== HR_POP_NARROW) sfx("hover.star", "arc_retro_pickup", 0.55, 1.32);
         if (state.boosts > last.boosts || state.flying > last.flying) sfx("hover.star", "arc_retro_pickup", 0.9, 1.25);
         if (state.popAt > last.popAt) {
           if (state.pop === HR_POP_RIGHT || state.pop === HR_POP_STORED) sfx("hover.gate", "arc_retro_note", 1, Math.pow(2, Math.min(state.run, 12) / 12), true, true);

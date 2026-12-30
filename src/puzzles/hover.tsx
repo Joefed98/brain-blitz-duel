@@ -34,7 +34,7 @@ import {
   HOVER_WORLD_W,
 } from "@/lib/arcade/hover";
 import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
-import { HOVER_CRASH_FREEZE_MS, HOVER_RACE_TIME_MS, type HoverPuzzleData } from "@/lib/duel/types";
+import { HOVER_CRASH_FREEZE_MS, HOVER_PITCH_TIME_MS, type HoverPuzzleData } from "@/lib/duel/types";
 import { hoverArtGame, hoverNightFill, hoverSkyIndex } from "@/lib/arcade/hover.renderer";
 import { hoverSounds } from "@/lib/fx/gameSounds";
 import { playSound } from "@/lib/sound";
@@ -44,15 +44,19 @@ import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { useArenaHudDraw } from "@/lib/gameFrame/arenaHud";
 import { useLiveScorePublisher } from "@/lib/gameFrame/liveScorePublisher";
+import { HoverPitchIntroExample, HoverPitchStage } from "./hoverPitch";
+import { HOVER_REV_PITCH } from "@/lib/arcade/hoverPitch";
+import { replayHoverPitchRun } from "@/lib/duel/hoverPitch";
 import { HOVER_REV_RACE } from "@/lib/arcade/hoverRace";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
-import { HoverRaceIntroExample, hoverRoundEnd, HoverRaceStage } from "./hoverRace";
+import { hoverRoundEnd, HoverRaceStage } from "./hoverRace";
 import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 import { holdRoundEnd } from "@/lib/roundEnd/run";
 
 /** hoverRev 16 (22 Dec 2026, the flight race) plays on its own stage, hoverRace.tsx; the older stamps on the one below. */
 function Stage(props: PuzzleStageProps) {
   const data = props.puzzle.type === "hover" ? props.puzzle : null;
+  if (data?.hoverRev === HOVER_REV_PITCH) return <HoverPitchStage key={data.seed} data={data} stage={props} />;
   if (data?.hoverRev === HOVER_REV_RACE) return <HoverRaceStage data={data} stage={props} />;
   return <HoverStage {...props} />;
 }
@@ -302,8 +306,9 @@ function HoverStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "hover") return null;
-  if (puzzle.hoverRev === HOVER_REV_RACE) {
-    const r = replayHoverRaceRun(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
+  if (puzzle.hoverRev === HOVER_REV_RACE || puzzle.hoverRev === HOVER_REV_PITCH) {
+    const replay = puzzle.hoverRev === HOVER_REV_PITCH ? replayHoverPitchRun : replayHoverRaceRun;
+    const r = replay(puzzle.seed, myAnswer ?? "", puzzleLevel(puzzle));
     return (
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
         <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
@@ -344,12 +349,12 @@ export const hoverPuzzle: PuzzleDefinition = {
   name: gameDisplayName("hover"),
   category: "arcade",
   // The flight race's clock; older rounds keep their 63 s (puzzleTimeLimitMs in catalogue.ts).
-  timeLimitMs: HOVER_RACE_TIME_MS,
+  timeLimitMs: HOVER_PITCH_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "hover", seed: 1, hoverRev: HOVER_REV_RACE, timeLimitMs: HOVER_RACE_TIME_MS }) satisfies HoverPuzzleData,
+  generate: () => ({ type: "hover", seed: 1, hoverRev: HOVER_REV_PITCH, timeLimitMs: HOVER_PITCH_TIME_MS }) satisfies HoverPuzzleData,
   check: () => false,
   revealHeading: "Your run",
-  IntroExample: HoverRaceIntroExample,
+  IntroExample: HoverPitchIntroExample,
   Stage,
   Reveal,
   roundEnd: hoverRoundEnd,

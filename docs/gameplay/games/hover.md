@@ -1,5 +1,17 @@
 # Hover
 
+## Live design · 30 December 2026
+
+`hoverRev=17` · `puzzleScoreRev=3` · `speedPar=1`
+
+Race the same seeded course for everyone. Hold anywhere, Space, W or ↑ to climb. Release to dive. Tap to check a dive. Cross the gate moving with its arrow, then clear the lip. Fly between the gold marks to carry the fastest pace into the next gate. Enter high before a drop so the dive sets up the lower exit. Keeping the narrow line through all four forks saves 3.2 seconds. The clock and split follow the flight. The shield arcs sit outside the glass collision rim.
+
+All levels teach rise, dive and level before introducing forks and alternating currents. From Easy to Expert, openings narrow from 230 to 160 px and the fast band shrinks from 110 to 50 px. The shield ladder remains 3, 2, 1, 0. No second start light sequence. No separate boost gesture. One room countdown, then up to 90 seconds to finish. Cross for 150 plus up to 50 for time. Every distinct finish earns a distinct score.
+
+[Scoring proof](../../arcade-standard/hover.md) · [Audit](../../audit-dec30/perfect/hover.md)
+
+## Earlier agreement · revision 16 and its predecessors
+
 | Type id | Category in the record | Stamps dealt on `main` at 591e720f |
 |---|---|---|
 | `hover` | Arcade · Retro | `hoverRev=14` `puzzleScoreRev=3` `speedPar=1` |

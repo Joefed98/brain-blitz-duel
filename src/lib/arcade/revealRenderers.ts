@@ -89,6 +89,8 @@ import { colourClashArtGameFor } from "./colourClash.renderer";
 import { replayHoverRun } from "@/lib/duel/hover";
 import { replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import type { HoverState } from "./hover";
+import { HOVER_REV_PITCH } from "./hoverPitch";
+import { replayHoverPitchRun } from "../duel/hoverPitch";
 import { HOVER_REV_RACE, isHoverRace } from "./hoverRace";
 import { drawHoverRace } from "./hoverRace.renderer";
 import { replaySkylineRun } from "@/lib/duel/skyline";
@@ -346,7 +348,8 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // hoverRev 16 (22 Dec 2026): the flight race's own sim and renderer.
   hover: simple("#2ED3B7", 390, 560,
     { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverGame.draw(ctx, state, size)) },
-    (p, a) => (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
+    (p, a) => p.type === "hover" && p.hoverRev === HOVER_REV_PITCH ? replayHoverPitchRun(p.seed, a, puzzleLevel(p)) as never
+      : (p.type === "hover" && p.hoverRev === HOVER_REV_RACE ? (replayHoverRaceRun(seedOf(p), a, puzzleLevel(p)) as never) : replayHoverRun(seedOf(p), a, p.type === "hover" ? p.hoverRev : undefined)),
     undefined,
     { draw: (ctx, state: HoverState, size) => (isHoverRace(state) ? drawHoverRace(ctx, state, size) : hoverRevealGame.draw(ctx, state, size)) },
     (p) => hoverWorldHFor(p.type === "hover" ? p.hoverRev : undefined)),

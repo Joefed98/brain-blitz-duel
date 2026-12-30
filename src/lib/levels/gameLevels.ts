@@ -76,7 +76,8 @@ import { DIVIDE_LEVELS_V2 } from "@/lib/arcade/divideLevels";
 import { HITME_LEVELS } from "@/lib/arcade/hitmeLevels";
 import { ONEBOLT_LEVELS } from "@/lib/arcade/oneboltLevels";
 import { SONG_LEVELS } from "@/lib/arcade/beatSongTuning";
-import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { BLOCKFALL6_LEVELS, BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
+import { HP_LEVELS } from "@/lib/arcade/hoverPitch";
 import { SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -772,8 +773,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // The Retro overhaul, stage 3 (16 Nov 2026): the Retro games' levels, plain data from retroLevels.ts.
   // brkRev 17 (26 Dec 2026): the wall, the lives, the paddle, the ball, the sliding rows and the charge, from its own table.
   breaker: retroGameLevels(BREAKER17_LEVELS),
-  // hoverRev 16 (22 Dec 2026): the shields, the openings, level flight's tolerance and the currents, from the race's own table.
-  hover: retroGameLevels(HOVER_RACE_LEVELS),
+  // hoverRev 17 (30 Dec 2026): the shields, the openings, level flight's tolerance and the currents, from the race's own table.
+  hover: retroGameLevels<Record<string, number>>(HP_LEVELS),
   // pinRev 11 (22 Dec 2026): the calls' levels (pinballCallTuning.ts).
   pinball: retroGameLevels(PIN_CALL_LEVELS),
   // wavRev 19 (22 Dec 2026): the linked leaders' levels (wavefrontFleetTuning.ts).

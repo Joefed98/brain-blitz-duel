@@ -134,6 +134,8 @@ import { encodeBullseyeRun, replayBullseyeRun } from "@/lib/duel/bullseye";
 import { encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { encodeDualRun, replayDualRun } from "@/lib/duel/dual";
 import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
+import { hoverPitchGameFor, hoverPitchCheckpoint } from "@/lib/arcade/hoverPitch";
+import { encodeHoverPitchRun, replayHoverPitchRun } from "@/lib/duel/hoverPitch";
 import { hoverRaceCheckpoint, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
 import { HOVER16_DEALS } from "@/lib/duel/hoverDealV16.server";
 import { encodeHoverRaceRun, replayHoverRaceRun } from "@/lib/duel/hoverRace";
@@ -1909,6 +1911,8 @@ const GAMES: Game[] = [
   // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),
+  // Hover 17. Record both button edges on the same four seed pools.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/pitch-${lv}`, game: hoverPitchGameFor(lv), checkpoint: hoverPitchCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverPitchRun, replay: (seed: number, raw: string) => replayHoverPitchRun(seed, raw, lv), seedFor: (n: number) => HOVER16_DEALS[lv][n % HOVER16_DEALS[lv].length]! })),
 ];
 
 /** The same for orbitRev 21's course. */

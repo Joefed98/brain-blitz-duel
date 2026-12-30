@@ -1,8 +1,36 @@
-# Hover under the arcade scoring standard: hoverRev 10
+# Hover under the arcade scoring standard
+
+## hoverRev 17 · Pitch and dive
+
+Current from 30 December 2026. The same finite seed pools as revision 16 generate new courses. The stored stamp, seed and level select the physics on both ends. Revision 16 remains available through `hoverPrePitch` for reproduction.
+
+| Part | Maximum | Rule |
+|---|---:|---|
+| Distance | 150 | Floor of 150 × distance / length, capped at 149 until the entire course is complete |
+| Speed | 50 | Finish at 50.0 s for 50. Lose one per additional 0.8 s, down to zero at 90.0 s. No finish earns no speed points. |
+
+The room countdown starts the race. A press pitches up, a release dives. A tap supplies at least five ticks of thrust. Horizontal drive carries the ship to 32 gates, including four forks. The arrow checks vertical velocity at the middle of its wall. A rising or diving ship needs at least 1 px/tick in that direction. A level gate uses the level's tolerance. The entire 13.5 px hull must clear the rear lip. The gold marks bound the fast centre band. On forks the gold lane earns the fast exit without a direction test. A spare shield travels with one narrow lane after the first fork.
+
+| Exit | Extra time on next leg |
+|---|---:|
+| Correct motion inside the band or narrow lane | 0 |
+| Correct motion outside the band or wide lane | 0.8 s |
+| Wrong motion or shield strike | 1.6 s |
+| Unshielded strike | 2.4 s |
+
+Only one exit cost applies per gate. Pinning the ship against a rail also cuts drive in 0.8 s intervals while it stays pinned. A bounce retains steering. The open sprint after gate 32 uses its exit speed.
+
+**Fastest time.** The first leg takes 120 ticks. Each of 32 subsequent legs takes 90 + 48 × cost ticks. Each drive cut adds exactly 48 ticks. The fixed-point horizontal interpolation reaches each leg's end on its last tick only. No input advances distance outside that interpolation. Consequently every finish is exactly 3,000 + 48 × n ticks, with integer n from 0 through 50. The speed part is exactly 50 − n. Every faster finish earns more, including 50.0 over 50.8. No state can finish before 50.0. `CHECKS_FULL=1 bun scripts/hover-pitch-check.ts` reaches that lower bound through both encoded server replay and submission grading on every one of 480 level/seed pairs.
+
+The standard minimum applies to a played round and no input scores zero. The 3 s submission allowance is outside the 90 s simulation. An early finish ends at its actual tick.
+
+[Simulation](../../src/lib/arcade/hoverPitch.ts) · [Replay](../../src/lib/duel/hoverPitch.ts) · [Measurements](../audit-dec30/perfect/hover.md)
+
+## Archive
 
 ## hoverRev 16 (22 Dec 2026): the flight race
 
-The rules agreed in `docs/gameplay/games/hover.md`, at every level. Rooms deal **`hoverRev 16`** (`HOVER_REV_RACE`,
+The rules agreed in `docs/gameplay/games/hover.md`, at every level. These rooms dealt **`hoverRev 16`** (`HOVER_REV_RACE`,
 `src/lib/arcade/hoverRace.ts`, its own sim beside `hover.ts`; 15 is `hover.ts`'s undealt prototype). Every trial number is
 an `HR_…` constant in one block of that file or a field of `HOVER_RACE_LEVELS` (`src/lib/arcade/retroLevels.ts`). Gameplay
 only: the look comes later, and the lights, arrows, currents and energy bar are plain placeholders.

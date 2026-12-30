@@ -165,7 +165,6 @@ import { towerScatterDealt } from "./towerScatter";
 function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: string[] = []): string {
   return scoreList(spec.parts.map((p) => ({ label: p.label, how: hows[p.key] ?? "", max: p.max })), { penalties, total: stdSpecMax(spec) });
 }
-import { HR_BOOST_TICKS, HR_GO_TICKS, HR_RACE_TICKS, HR_STALL_TICKS } from "@/lib/arcade/hoverRace";
 import { INK_FLEX } from "@/lib/arcade/inkFlex";
 import { INK_ANCHOR_LEVELS, INK_ANCHOR_LEVELS_N, INK_ANCHOR_RUN_S, INK_V20_STD } from "@/lib/arcade/inkAnchors";
 import { LOOP_BRIGHT, LOOP_GROUP_MAX, LOOP_GROUP_MIN, LOOP_GROWTH, LOOP_HOLD_TICKS, SNAKE_LOOP_LEVELS } from "@/lib/arcade/snakeLoopsTuning";
@@ -210,7 +209,7 @@ import { BURST_FUSION_STD, FUSION_BOSS_RINGS } from "@/lib/arcade/burstFusion";
 import { FUSION_LEVELS } from "@/lib/arcade/burstFusionTuning";
 import { liveBandHelp, liveStdHelp } from "@/lib/arcade/liveBands";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
-import { BREAKER17_LEVELS, HOVER_RACE_LEVELS } from "@/lib/arcade/retroLevels";
+import { BREAKER17_LEVELS } from "@/lib/arcade/retroLevels";
 import { LEVELS } from "@/lib/levels/levels";
 import { CROSS_TIMETABLE_STD } from "@/lib/arcade/crossCargo";
 import { CROSS_CARGO_LEVELS, CROSS_TIMETABLE_LEVELS } from "@/lib/arcade/crossCargoTuning";
@@ -1185,20 +1184,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.rings : PATTERN_STD_HELP.rings,
     },
     hover: {
-      goal: "Build speed, reach the finish.",
+      goal: "Race through the gates.",
       how: [
-        { action: "Tap to rise;", detail: "let go to fall." },
-        { action: "Follow the arrows:", detail: "rise, fall or fly level." },
-        { action: "Bar full?", detail: "Swipe right along it to boost." },
-        { action: "The start:", detail: `three red lights, then green. A first tap within ${HR_GO_TICKS / 60} s of green is a flying start, a second of extra speed; a tap on red loses it. A later tap starts you at normal speed.`, helpOnly: true },
-        { action: "Barriers:", detail: "an arrow up means cross while rising, down while falling, sideways while flying nearly level. The right motion makes you faster and fills a quarter of the energy bar; the wrong one slows you down.", helpOnly: true },
-        { action: "The boost:", detail: `a full bar stores one boost, ${HR_BOOST_TICKS / 60} seconds of extra speed. Swiping never lifts the saucer, so the other thumb keeps tapping. The bar fills again once the boost is used.`, helpOnly: true },
-        { action: "Forks:", detail: "the wide lane makes you a little faster, the narrow lane much more. One narrow lane holds a spare shield.", helpOnly: true },
-        { action: "Currents:", detail: "green arrows lift you, orange ones pull you down, for as long as you are inside.", helpOnly: true },
-        { action: "Hitting something", detail: `costs a shield, and nothing slows. Without one you stall for ${HR_STALL_TICKS / 60} seconds and start again from base speed. It never ends the race.`, helpOnly: true },
-        { action: "Sky:", detail: "the flight area fills your screen, and openings sit anywhere from near the top to near the bottom. The faint stars behind are scenery only.", helpOnly: true },
-        { action: "The race", detail: `is the same course for everyone, with ${HR_RACE_TICKS / 60} seconds to reach the line.`, helpOnly: true },
-        { action: "Levels:", detail: `${LEVELS.map((level) => { const { shields } = HOVER_RACE_LEVELS[level]; return `${level[0]!.toUpperCase()}${level.slice(1)} ${shields === 0 ? "no shields" : shields === 1 ? "one shield" : `${shields} shields`}`; }).join("; ")}. The openings get smaller, the currents stronger and level flight stricter as the level rises.`, helpOnly: true },
+        { action: "Hold to climb.", detail: "Release to dive." },
+        { action: "Match the arrow", detail: "as you cross the gate." },
+        { action: "Aim between the gold marks", detail: "for the fastest exit." },
+        { action: "Fly level", detail: "at a sideways arrow. A quick tap checks a dive.", helpOnly: true },
+        { action: "At a fork", detail: "the narrow lane saves 0.8 seconds. One holds a spare shield.", helpOnly: true },
+        { action: "Green currents", detail: "lift you. Orange currents pull you down.", helpOnly: true },
+        { action: "Missing the marks", detail: "costs 0.8 seconds. The wrong motion costs 1.6.", helpOnly: true },
+        { action: "A hit", detail: "costs 2.4 seconds, or 1.6 with a shield. Steer away from the edges to keep moving.", helpOnly: true },
+        { action: "You have 90 seconds.", detail: "The fastest possible time is 50.", helpOnly: true },
       ],
       score: liveStdHelp("hover"),
     },

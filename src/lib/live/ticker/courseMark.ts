@@ -11,7 +11,8 @@ export async function courseMark(puzzle: PuzzleData): Promise<number | null> {
   }
   if (puzzle.type === "hover" && (puzzle.hoverRev ?? 0) >= 16) {
     const { hoverRaceCourse, HR_SHIP_X, HR_SPRINT_GATES } = await import("@/lib/arcade/hoverRace");
-    const { items } = hoverRaceCourse(puzzle.seed, (puzzle.level ?? "normal") as Parameters<typeof hoverRaceCourse>[1]);
+    const course = puzzle.hoverRev === 17 ? (await import("@/lib/arcade/hoverPitch")).hoverPitchCourse : hoverRaceCourse;
+    const { items } = course(puzzle.seed, (puzzle.level ?? "normal") as Parameters<typeof hoverRaceCourse>[1]);
     const last = items[items.length - HR_SPRINT_GATES - 1];
     return last ? last.x + last.w - HR_SHIP_X : null;
   }
