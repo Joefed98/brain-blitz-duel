@@ -57,14 +57,14 @@ const CARRY_TICKS = 30;
 function IntroExample() {
   const bomb = (x: number, y: number) => (
     <g transform={`translate(${x} ${y})`}>
-      <circle r={13} fill="#26304f" stroke="#7f8fc0" strokeWidth={1.4} />
+      <circle r={13} fill="#1d1410" stroke="#d99a62" strokeWidth={1.4} />
       <circle r={4} fill="#d9a441" />
     </g>
   );
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#0b1536", borderRadius: 10 }}>
-        <path d="M45 10V110M90 10V110M135 10V110M8 40H172M8 80H172" stroke="#2c55c8" strokeWidth={1} opacity={0.7} />
+      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#4a240f", borderRadius: 10 }}>
+        <path d="M45 10V110M90 10V110M135 10V110M8 40H172M8 80H172" stroke="#1a0b05" strokeWidth={1.4} opacity={0.8} />
         <path d="M41 60H100M112 74V84" stroke="#ff9a3d" strokeWidth={8} strokeLinecap="round" />
         <path d="M41 60H100M112 74V84" stroke="#fff0c8" strokeWidth={3} strokeLinecap="round" />
         {bomb(27, 60)}

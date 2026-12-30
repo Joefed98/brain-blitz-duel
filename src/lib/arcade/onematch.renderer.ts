@@ -913,12 +913,14 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     live = burn.chain.when.reduce((n, q) => n + (q >= 0 && q <= now ? 1 : 0), 0);
     const since = burn.t - burn.chain.beats * OM_BEAT - 5;
     if (all && since > -5 && !opts.still) {
-      // The whole tray goes up: one white flash and a ring that runs off its edges.
+      // The whole tray goes up: one warm flash and a ring that runs off its edges.
       const u = (clock - burn.chain.beats * OM_BEAT) / 26;
       const flash = 0.5 * (1 - easeStep(u, 0, 0.45));
       if (flash > 0) {
-        ctx.fillStyle = `rgba(255,236,196,${flash})`;
-        ctx.fillRect(v.left - 8, v.top - 8, v.right - v.left + 16, v.bottom - v.top + 16);
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        softGlow(ctx, v.cx, v.cy, v.s * 5.5, "255,190,96", flash * 1.5);
+        ctx.restore();
       }
       if (u > 0 && u < 1) {
         ctx.save();

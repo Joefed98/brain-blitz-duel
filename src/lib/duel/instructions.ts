@@ -507,14 +507,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
     },
-    // One Match (oneMatchRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    // One Match (oneMatchRev 2, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
     onematch: {
       goal: "Light one bomb on each board. Find the one that sets off all the rest.",
       how: [
-        { action: "Drag the match to a bomb", detail: "and let go to light it. You get one match a board." },
+        { action: "Drag the match to a bomb,", detail: "wait for the ring to close, then let go to light it. You get one match a board." },
         { action: "A bomb blasts the way its arms point,", detail: "and each blast sets off the first bomb it reaches." },
         { action: "A bomb that has gone leaves a gap,", detail: "so a later blast flies through it to the next one." },
-        { action: "The match burns down", detail: "while you think. Let go away from every bomb and you keep it." },
+        { action: "The match burns down", detail: "while you think. Slide off a bomb before you let go and you keep it." },
         { action: "A loose bomb", detail: "sits on a gold turntable: tap it to turn it before you light. Hard and Expert have one a board.", helpOnly: true },
         { action: "A slow fuse", detail: "has a violet coil and goes two beats late, so other blasts pass first. Expert has two a board.", helpOnly: true },
         { action: "Every board has one answer,", detail: "and it is the same five boards for everyone.", helpOnly: true },
@@ -522,7 +522,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("onematch", "Light nothing and you score 0."),
     },
-    // Tight Fit (tightFitRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    // Tight Fit (tightFitRev 2, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
     tightfit: {
       goal: "Turn the crystal to match the hole in the wall, then go through.",
       how: [
@@ -532,7 +532,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hit the wall", detail: "in the wrong shape, or still turning, and you lose a shield. Lose them all and the run ends." },
         { action: "A small second hole", detail: "is the next wall for the same crystal. Pick the fit that leaves it the fewest turns." },
         { action: "The hole is the crystal’s outline", detail: "from the front. A cube right behind another one does not show.", helpOnly: true },
-        { action: "A turn takes a moment,", detail: "and one more swipe can wait behind it. Extra swipes are lost, so read the shape first.", helpOnly: true },
+        { action: "A turn takes a moment,", detail: "and one more swipe can wait behind it. Extra swipes are lost, so read the shape first. A last turn begun just in time is let finish.", helpOnly: true },
         { action: "Fewest turns:", detail: "every wall can be fitted in one, two or three turns, and a pair in two or three through both. A spin counts as a turn.", helpOnly: true },
         { action: "On a keyboard,", detail: "arrows turn it, Q and E spin it, and holding Space charges.", helpOnly: true },
         { action: "Levels:", detail: "Easy has 12 walls, 4 shields and 3 to 5 cubes; Normal 15 walls, 3 shields and three pairs; Hard 17 walls and five pairs, never a flat crystal; Expert 19 walls and seven pairs, up to 7 cubes, one of them hidden.", helpOnly: true },

@@ -79,13 +79,13 @@ function IntroExample() {
   const cell = (x: number, y: number, size: number, fill: string, stroke: string) => <rect key={`${x}${y}`} x={x} y={y} width={size} height={size} fill={fill} stroke={stroke} strokeWidth={1.6} />;
   return (
     <div className="flex w-full flex-col items-center gap-2">
-      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#0d1a40", borderRadius: 10 }}>
-        <rect x={46} y={8} width={88} height={62} rx={3} fill="#7f8bb0" />
-        <path d="M78 22H102V46H114V58H78Z" fill="#0b1330" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" />
+      <svg viewBox="0 0 180 120" width={180} height={120} aria-hidden="true" style={{ background: "#04211d", borderRadius: 10 }}>
+        <rect x={46} y={8} width={88} height={62} rx={3} fill="#1f7a66" stroke="#0a3a36" strokeWidth={1.6} />
+        <path d="M78 22H102V46H114V58H78Z" fill="#d6fff0" stroke="#ffffff" strokeWidth={2.4} strokeLinejoin="round" />
         {cell(70, 76, 18, "#ffb02e", "#fff3c4")}
         {cell(70, 94, 18, "#ffa01e", "#fff3c4")}
         {cell(88, 94, 18, "#ffa01e", "#fff3c4")}
-        <path d="M122 86A16 16 0 0 1 122 108M122 108L130 106M122 108L120 100" fill="none" stroke="#22e4ff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M122 86A16 16 0 0 1 122 108M122 108L130 106M122 108L120 100" fill="none" stroke="#7dffe0" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <p className="text-center text-xs text-muted-foreground">Turn the crystal until its outline is the hole.</p>
     </div>
@@ -247,9 +247,9 @@ function WallPicture({ wall }: { wall: TightFitWall }) {
   const h = Math.max(...squares.map((q) => q.y)) + 1;
   return (
     <svg viewBox="0 0 34 34" width="100%" aria-hidden="true">
-      <rect x={0.5} y={0.5} width={33} height={33} rx={3} fill="#3b4a74" />
+      <rect x={0.5} y={0.5} width={33} height={33} rx={3} fill="#14594d" />
       {squares.map((q) => (
-        <rect key={`${q.x}${q.y}`} x={17 + (q.x - w / 2) * 9} y={17 + (q.y - h / 2) * 9} width={9.2} height={9.2} fill="#f2f6ff" />
+        <rect key={`${q.x}${q.y}`} x={17 + (q.x - w / 2) * 9} y={17 + (q.y - h / 2) * 9} width={9.2} height={9.2} fill="#eafff8" />
       ))}
     </svg>
   );
@@ -300,7 +300,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
           <div
             key={i}
             className="rounded-md p-0.5"
-            style={{ outline: `2px solid ${m ? (m.ok ? (neat ? "var(--jz-gold)" : "var(--jz-cyan, #22e4ff)") : "#ff5a72") : "transparent"}`, opacity: m ? 1 : 0.4 }}
+            style={{ outline: `2px solid ${m ? (m.ok ? (neat ? "var(--jz-gold)" : "#7dffe0") : "#ff5a72") : "transparent"}`, opacity: m ? 1 : 0.4 }}
             role="img"
             aria-label={`Wall ${i + 1}: ${m ? (m.ok ? (neat ? "through in the fewest turns" : "through") : m.mid ? "crashed, still turning" : "crashed") : "not reached"}`}
           >

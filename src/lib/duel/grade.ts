@@ -3350,7 +3350,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // One Match (oneMatchRev 1, Dec 2026): the match and the loose bomb replayed against the stored boards; a win is 150 or more
+    // One Match (oneMatchRev 1 and 2, Dec 2026): the match and the loose bomb replayed against the stored boards; a win is 150 or more
     // (docs/arcade-standard/onematch.md).
     case "onematch": {
       const replayStart = performance.now();
@@ -3384,7 +3384,7 @@ function gradeUnderRev(
       };
       break;
     }
-    // Tight Fit (tightFitRev 1, Dec 2026): the turns and charges replayed against the stored walls; a win is the end of the
+    // Tight Fit (tightFitRev 1 and 2, Dec 2026): the turns and charges replayed against the stored walls; a win is the end of the
     // tunnel with a shield left (docs/arcade-standard/tightfit.md).
     case "tightfit": {
       const replayStart = performance.now();
