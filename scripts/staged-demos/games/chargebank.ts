@@ -1,7 +1,7 @@
 import type { Cb2State } from "../../../src/lib/arcade/chargebank2";
 import type { Play } from "../lib";
 
-/** The example's own deal: a false alarm to tick 870, real surges on ticks 1767 and 2103. The rings come from the round. */
+/** The example's own deal (bankRev 3): a false alarm to tick 895, real surges on ticks 351, 1447 and 2314. The rings come from the round. */
 const CHARGE = '[data-chargebank-pad="charge"]';
 const BANK = '[data-chargebank-pad="bank"]';
 
@@ -20,40 +20,38 @@ export default (async (d) => {
   const charge = async (from: number, to: number) => {
     for (const p of pulses) if (p.hit >= from && p.hit <= to) await press(CHARGE, p.hit);
   };
-  await till(58);
+  await till(30);
   await d.clip("Tap as the ring meets the mark", async () => {
-    await charge(75, 255);
-    await till(278);
+    await charge(45, 213);
+    await till(236);
   });
-  await charge(280, 420);
-  await press(BANK, 436);
+  await charge(250, 300);
+  await press(BANK, 334);
   // Charge gathered before the alarm is still there after it.
-  await charge(500, 690);
-  await till(692);
+  await charge(420, 720);
+  await till(726);
   await d.clip("Arrows out: hold on", async () => {
-    await charge(695, 875);
-    await till(888);
+    await charge(750, 890);
+    await till(900);
   }, { place: 3 });
   // A tick unseen: these two are shown the other way round.
   await d.step();
   await d.clip("Hold for more, Bank to keep it", async () => {
-    await charge(890, 935);
-    await press(BANK, 992);
-    await till(1036);
+    await charge(915, 1005);
+    await press(BANK, 1022);
+    await till(1064);
   }, { place: 2 });
-  await charge(1040, 1100);
-  await press(BANK, 1130);
-  await charge(1250, 1600);
-  await till(1612);
+  await charge(1080, 1295);
+  await till(1300);
   await d.clip("Arrows in: bank in time", async () => {
-    await charge(1614, 1690);
-    await press(BANK, 1748);
-    await till(1806);
+    await charge(1325, 1415);
+    await press(BANK, 1430);
+    await till(1490);
   }, { place: 4 });
-  await charge(1840, 1950);
-  await till(1956);
+  await charge(1520, 2140);
+  await till(2150);
   await d.clip("Too late, and it is gone", async () => {
-    await charge(1960, 2040);
-    await till(2190);
+    await charge(2165, 2290);
+    await till(2401);
   }, { place: 5 });
 }) satisfies Play;
