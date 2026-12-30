@@ -4114,7 +4114,7 @@ export interface GoldrushPuzzleData {
 export const STAMPEDE_TIME_MS = 78_000;
 
 /**
- * Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
+ * Stampede (Action, 27 Dec 2026, stampedeRev 2 since 30 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
  * three walls, born on the arcade standard. The seed is one of the level's proved deals (stampedeDeal.server.ts); the server
  * replays the steering log on it.
  */

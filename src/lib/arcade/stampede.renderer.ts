@@ -7,6 +7,9 @@
  *
  * Every man is drawn at the sim's own place for him (`stSlot`, held on the road as `stManX` holds it), every line between gates at `stCuts`, and every
  * saw and mob at `stAt` and as wide as the sim has it (CLAUDE.md rule 3). A big squad draws one man in a few.
+ *
+ * What a player steers by is kept clear of the crowd (30 Dec 2026): the counts stand over the next gates, the line between them
+ * runs down the road under the squad, and a saw or mob marks the lane it will be in as the squad gets there.
  */
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { actionCanvas, actionGlow, actionHash as h01, actionImage, actionSprite, clamp01, mix, ramp } from "./actionArt";
@@ -16,7 +19,7 @@ import type { ArcadeFxSpec } from "./arcadeFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import {
-  ST_CLIMB, ST_FAN, ST_GATE, ST_HALF, ST_MAN, ST_MOB, ST_SAW, ST_WALL, stampedeGameFor, stAt, stCuts, stGateOut, stOut, stPack, stPast, stRoad, stSlot, stSplit, stWide,
+  ST_CLIMB, ST_FAN, ST_FULL_AT, ST_GATE, ST_HALF, ST_MAN, ST_MOB, ST_SAW, ST_WALL, stampedeGameFor, stManX, stAt, stCuts, stGateOut, stOut, stPack, stPast, stRoad, stSlot, stSplit, stWide,
   type StGate, type StRow, type StState,
 } from "./stampede";
 import { ST_FAR, ST_FOOT, ST_NEAR, ST_ROAD_H, ST_ROAD_W, stHorizon, stPoint, stView, type StView } from "./stampedeLayout";
@@ -344,28 +347,101 @@ function gates(ctx: Ctx, v: StView, row: StRow, cuts: readonly number[], y: numb
     const x1 = Math.min(v.W - 4, base.x + edges[i + 1]! * u);
     const words = stGateWords(g);
     const count = split && y < 75 ? split[i]! : null;
-    const under = count === null ? (g.cap ? `max ${g.cap}` : null) : g.cap ? `${count} of ${g.cap}` : String(count);
-    const over = Boolean(g.cap && count !== null && count > g.cap);
+    const under = count === null && g.cap ? `max ${g.cap}` : null;
     const size = Math.min(h * (under === null ? 0.86 : 0.6), ((x1 - x0) / words.length) * 1.35);
     const mid = (x0 + x1) / 2;
     if (size > 6) say(ctx, words, mid, top.y + h * (under === null ? 0.52 : 0.33), size);
     if (under !== null && x1 - x0 > 16) {
-      // The count on its own plate: gold with the limit just met, amber with too many heading for it.
       const small = Math.min(Math.max(11, h * 0.25), (x1 - x0 - 6) / (under.length * 0.56));
       if (small < 7) return;
       const plate = under.length * small * 0.56 + small * 0.8;
-      ctx.fillStyle = over ? "#ff8a1a" : g.cap && count === g.cap ? GOLD : "rgba(20,10,8,0.78)";
+      ctx.fillStyle = "rgba(20,10,8,0.78)";
       ctx.beginPath();
       ctx.roundRect(mid - Math.min(plate, x1 - x0 - 2) / 2, top.y + h * 0.8 - small * 0.68, Math.min(plate, x1 - x0 - 2), small * 1.36, small * 0.4);
       ctx.fill();
       ctx.font = `850 ${small}px ${FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = over || (g.cap && count === g.cap) ? "#241006" : "#ffffff";
+      ctx.fillStyle = "#ffffff";
       ctx.fillText(under, mid, top.y + h * 0.8 + small * 0.05);
     }
+    if (count !== null) tally(ctx, v, g, count, mid, top.y, h, x1 - x0);
   });
   ctx.restore();
+}
+
+/**
+ * How many are heading for a gate, on a plate standing over it, where the crowd at its foot never covers it: gold with the limit
+ * just met, orange with too many (the men over it are lost).
+ */
+function tally(ctx: Ctx, v: StView, g: StGate, count: number, mid: number, top: number, h: number, w: number): void {
+  const over = Boolean(g.cap && count > g.cap);
+  const full = Boolean(g.cap && count === g.cap);
+  const words = g.cap ? `${count} of ${g.cap}` : String(count);
+  const most = Math.max(w - 4, 34 * v.k);
+  const size = Math.max(10, Math.min(Math.max(17 * v.k, h * 0.4), most / (words.length * 0.6 + 0.8)));
+  ctx.font = `850 ${size}px ${FONT}`;
+  const wide = ctx.measureText(words).width + size * 0.8;
+  const x = Math.max(wide / 2 + 3, Math.min(v.W - wide / 2 - 3, mid));
+  const tall = size * 1.36;
+  const y = top - tall * 0.5 - 2 * v.k;
+  if (full) actionGlow(ctx, x, y, wide * 0.8, GOLD, 0.6);
+  ctx.fillStyle = over ? "#ff8a1a" : full ? GOLD : UMBER;
+  ctx.beginPath();
+  ctx.roundRect(x - wide / 2, y - tall / 2, wide, tall, size * 0.36);
+  ctx.fill();
+  // A foot, so the plate belongs to the gate under it.
+  ctx.beginPath();
+  ctx.moveTo(x - size * 0.34, y + tall / 2 - 1);
+  ctx.lineTo(x + size * 0.34, y + tall / 2 - 1);
+  ctx.lineTo(x, y + tall / 2 + size * 0.28);
+  ctx.fill();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = over || full ? "#241006" : "#ffffff";
+  ctx.fillText(words, x, y + size * 0.05);
+}
+
+/** A strip of the road between two places across and two up it (units). */
+function strip(ctx: Ctx, v: StView, xa: number, xb: number, ya: number, yb: number): void {
+  const a = stPoint(v, xa, ya);
+  const b = stPoint(v, xb, ya);
+  const c = stPoint(v, xb, yb);
+  const d = stPoint(v, xa, yb);
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y);
+  ctx.lineTo(d.x, d.y);
+  ctx.fill();
+}
+
+/** The lines between the next gates, run down the road and under the squad: where the crowd will be cut in two. */
+function cutLines(ctx: Ctx, v: StView, cuts: readonly number[], y: number, a: number, from: number): void {
+  if (a <= 0) return;
+  for (const c of cuts) {
+    const x = c / P / 10;
+    ctx.fillStyle = `rgba(30,10,4,${0.55 * a})`;
+    strip(ctx, v, x - 0.24, x + 0.24, from, y);
+    ctx.fillStyle = `rgba(236,252,255,${0.95 * a})`;
+    strip(ctx, v, x - 0.11, x + 0.11, from, y);
+  }
+}
+
+/** The lane a saw or mob will be in as the squad gets there, marked on the road in front of it: hot while any of them are in it. */
+function lane(ctx: Ctx, v: StView, row: StRow, y: number, x: number, hot: boolean, tick: number): void {
+  const half = row.w / 20;
+  const from = Math.max(-4, y - 24);
+  const a = clamp01((62 - y) / 16) * (hot ? 1 : 0.72);
+  if (a <= 0 || y - from < 0.5) return;
+  ctx.fillStyle = `rgba(${hot ? "120,0,0" : "60,8,2"},${(hot ? 0.66 : 0.5) * a})`;
+  strip(ctx, v, x - half, x + half, from, y);
+  // Bars across it, walking at us from the danger.
+  const run = reducedMotion() ? 0 : (tick * 0.07) % 4;
+  ctx.fillStyle = `rgba(255,${hot ? "74,40" : "96,60"},${(hot ? 0.8 : 0.42) * a})`;
+  for (let d = y - run; d - 1.1 > from; d -= 4) strip(ctx, v, x - half, x + half, d - 1.1, d);
+  ctx.fillStyle = `rgba(255,${hot ? "236,200" : "110,80"},${a})`;
+  for (const side of [-1, 1]) strip(ctx, v, x + side * half - 0.13, x + side * half + 0.13, from, y);
 }
 
 function saw(ctx: Ctx, v: StView, row: StRow, x: number, y: number, tick: number): void {
@@ -594,7 +670,72 @@ function dots(ctx: Ctx, v: StView, walls: number): void {
   }
 }
 
+/** What stood in the last trap's place, in a word. */
+function hitBy(rows: readonly StRow[], ri: number): string {
+  let i = ri - 1;
+  while (i > 0 && rows[i]!.t !== ST_SAW && rows[i]!.t !== ST_MOB) i--;
+  return rows[i]!.t === ST_SAW ? "saw" : "mob";
+}
+
+/** Is anyone in the squad where a saw or mob will be? The sim's own test (stStep). */
+function inLane(s: StState, at: number, w: number): boolean {
+  for (let k = 0; k < s.n; k++) if (Math.abs(stManX(k, s.n, s.f, s.x) - at) * 2 < w * P) return true;
+  return false;
+}
+
+/** The knock of a wall being hit, or of men lost: how far off the picture stands (390-wide px). */
+function knock(s: StState, end: ActionEnd | null): number {
+  if (reducedMotion()) return 0;
+  const hit = s.ended === 2 ? (end ? end.t * 60 : 99) : s.climb ? s.climb : 99;
+  const lost = s.lostAt >= 0 && !s.ended ? s.tick - s.lostAt : 99;
+  const wave = (t: number, big: number, long: number) => (t >= long ? 0 : big * (1 - t / long) * Math.cos(t * 1.9));
+  return wave(hit, 6, 18) + wave(lost, 5, 12);
+}
+
+/** Dust thrown out along the foot of a wall as the crowd slams into it. */
+function slam(ctx: Ctx, v: StView, cx: number, t: number): void {
+  const p = clamp01(t);
+  if (p >= 1) return;
+  for (let i = 0; i < 12; i++) {
+    const side = (i / 11 - 0.5) * 2;
+    const at = stPoint(v, cx * 0.6 + side * mix(4, 15, 1 - (1 - p) * (1 - p)), -0.6, 1 + 3.2 * p * (1 - Math.abs(side) * 0.6));
+    actionGlow(ctx, at.x, at.y, mix(1.6, 4.4, p) * at.u, SUN, 0.5 * (1 - p), 1.5);
+  }
+}
+
+/** The men a saw or mob took, thrown clear of it. */
+function thrown(ctx: Ctx, v: StView, s: StState, rows: readonly StRow[], sheet: HTMLImageElement | null): void {
+  const t = s.tick - s.lostAt;
+  if (s.lostAt < 0 || t >= 26 || reducedMotion()) return;
+  let i = s.ri - 1;
+  while (i >= 0 && rows[i]!.t !== ST_SAW && rows[i]!.t !== ST_MOB) i--;
+  if (i < 0) return;
+  const p = t / 26;
+  const x = stAt(rows[i]!, s.lostAt) / P / 10;
+  ctx.globalAlpha = 1 - p * p;
+  for (let k = 0; k < Math.min(14, s.lost); k++) {
+    const a = h01(k, 101) * Math.PI * 2;
+    const far = 3 + 7 * h01(k, 102);
+    const at = stPoint(v, x + Math.cos(a) * far * p, Math.sin(a) * far * 0.5 * p - 2 * p, 1 + Math.sin(p * Math.PI) * (3 + 3 * h01(k, 103)));
+    person(ctx, sheet, k & 3, at.x, at.y, at.u, p * (4 + 5 * h01(k, 104)) * (k & 1 ? 1 : -1));
+  }
+  ctx.globalAlpha = 1;
+}
+
 function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, foot: boolean): void {
+  const by = foot ? 0 : knock(s, end);
+  if (!by) return picture(ctx, s, size, end, foot);
+  // A shade larger while it shakes, so no edge shows.
+  const k = Math.min(size.width / 390, size.height / 560);
+  const grow = 1 + (Math.abs(by) * k * 2) / size.width;
+  ctx.save();
+  ctx.translate((size.width * (1 - grow)) / 2, (size.height * (1 - grow)) / 2 + by * k);
+  ctx.scale(grow, grow);
+  picture(ctx, s, size, end, foot);
+  ctx.restore();
+}
+
+function picture(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, foot: boolean): void {
   const L = STAMPEDE_LEVELS[s.level];
   const rows = stRoad(s.seed, s.level).rows;
   const v = stView(size.width, size.height, s.x / P / 10);
@@ -617,6 +758,9 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
   // The next row of gates, when no wall stands before it (only one in five would reach it).
   const ahead = rows.findIndex((r, i) => i >= s.ri && (r.t === ST_GATE || r.t === ST_WALL));
   const nextGate = ahead >= 0 && rows[ahead]!.t === ST_GATE ? ahead : -1;
+  // The wall they run at next, with no gate left before it, and the first one ahead (what is past it is met a climb later).
+  const nextWall = ahead >= 0 && rows[ahead]!.t === ST_WALL ? ahead : -1;
+  const firstWall = rows.findIndex((r, i) => i >= s.ri && r.t === ST_WALL);
   let out: number | null = null;
   for (let i = rows.length - 1; i >= 0; i--) {
     const row = rows[i]!;
@@ -627,6 +771,7 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
       cuts.set(i, c);
       // What would go through, for the row the squad meets next.
       const split = i === nextGate && !s.ended && !s.climb ? stSplit(s.n, s.x, s.f, c) : null;
+      if (split && y > 0) cutLines(ctx, v, c, y, clamp01((46 - y) / 12), -7);
       if (split && L.help === 2) out = y < 60 ? stOut(row.gates!, split) : null;
       if (y > 0) gates(ctx, v, row, c, y, split, 0);
     } else if (y < 0) continue;
@@ -641,9 +786,22 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
       shade(ctx, [p]);
       person(ctx, sheet, WAIT, p.x, p.y, p.u);
       if (row.v > 1 && y < 40) say(ctx, `+${row.v}`, p.x, p.y - 2.9 * p.u, Math.max(10, 0.95 * p.u), "#d6ffe6", "center", 800);
-    } else if (row.t === ST_SAW) saw(ctx, v, row, stAt(row, s.tick) / P / 10, y, s.tick);
-    else if (row.t === ST_MOB) mob(ctx, v, row, stAt(row, s.tick) / P / 10, y, s.tick, sheet);
-    else if (row.t === ST_WALL) wall(ctx, v, row, y, 0, { number: String(row.v), colour: "#ffffff", alpha: 1 });
+    } else if (row.t === ST_SAW || row.t === ST_MOB) {
+      if (!s.ended && !s.climb && (firstWall < 0 || i < firstWall)) {
+        const there = stAt(row, s.tick + Math.max(1, Math.ceil((row.z - s.z) / L.speed)));
+        lane(ctx, v, row, y, there / P / 10, y < 40 && inLane(s, there, row.w), s.tick);
+      }
+      if (row.t === ST_SAW) saw(ctx, v, row, stAt(row, s.tick) / P / 10, y, s.tick);
+      else mob(ctx, v, row, stAt(row, s.tick) / P / 10, y, s.tick, sheet);
+    } else if (row.t === ST_WALL) {
+      // Run at with nothing left to split: gold once they are enough for it, and how many short until then.
+      const facing = i === nextWall && !s.ended && !s.climb;
+      wall(ctx, v, row, y, 0, { number: String(row.v), colour: facing ? (s.n >= row.v ? GOLD : "#ffc0a8") : "#ffffff", alpha: 1 });
+      if (facing && s.n < row.v) {
+        const p = stPoint(v, 0, y);
+        say(ctx, `${row.v - s.n} short`, p.x, p.y - 2.3 * p.u, Math.max(12 * v.k, 1.7 * p.u), "#ffc0a8");
+      }
+    }
   }
   const cx = s.x / P / 10;
   const squad = stPoint(v, cx, 0);
@@ -670,9 +828,16 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
           person(ctx, sheet, WIN, p.x, p.y, p.u * 1.12);
         }
     } else drawMen(ctx, v, runners({ ...s, n: stPast(s.n) }), s.tick, sheet);
+    if (!reducedMotion() && (s.climb || end)) slam(ctx, v, cx, s.climb ? s.climb / 34 : t / 0.6);
   } else if (s.n > 0) {
     if (!reducedMotion()) dust(ctx, v, squad, stWide(s.n, s.f) / 10, s.n, s.tick);
     drawMen(ctx, v, runners(s), s.tick, sheet);
+    // The line again, faint over them, so the split still shows in a thick crowd.
+    if (nextGate >= 0 && !s.ended) {
+      const y = rows[nextGate]!.z / P / 10 - z;
+      cutLines(ctx, v, cuts.get(nextGate) ?? [], Math.min(y, stPack(s.n) / 10), 0.6 * clamp01((40 - y) / 12), -stPack(s.n) / 10);
+    }
+    thrown(ctx, v, s, rows, sheet);
     actionGlow(ctx, squad.x, squad.y - 0.8 * squad.u, 5.5 * squad.u, "#ffb52e", 0.22);
   }
   // A gate's glass bursts over them as they go through it.
@@ -681,6 +846,13 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
     const p = (s.tick - g.tick) / 12;
     gates(ctx, v, rows[g.row]!, cuts.get(g.row) ?? stCuts(rows[g.row]!, g.tick), 0.2 - p * 1.4, null, 0.55 + 0.45 * p);
   }
+  // Split as well as it could be: the glass goes up in gold (it is paid once they are past whatever stands after it).
+  const clean = g !== null && g.led === 1 && g.out * 100 >= g.best * ST_FULL_AT;
+  if (g && clean && s.tick - g.tick < 24 && !s.ended) {
+    const p = (s.tick - g.tick) / 24;
+    actionGlow(ctx, squad.x, squad.y - 2 * squad.u, mix(8, 15, p) * squad.u, GOLD, 0.55 * (1 - p));
+    if (!reducedMotion()) streaks(ctx, squad.x, squad.y - 2 * squad.u, 26, 3 * squad.u, 17 * squad.u, "#ffe9a8", Math.max(0.02, p), 41, 2.6 * v.k);
+  }
   if (foot) return;
   // The words: how many you are, and what the last gate made of you.
   if (!s.ended && s.climb === 0) {
@@ -688,22 +860,24 @@ function paint(ctx: Ctx, s: StState, size: CanvasSize, end: ActionEnd | null, fo
     const under = stPoint(v, cx, -stPack(s.n) * mix(0.082, 0.04, s.f / ST_FAN)).y + 25 * v.k;
     const half = 30 * v.k;
     pill(ctx, Math.max(half + 6, Math.min(v.W - half - 6, squad.x)), under, String(s.n), v.k, out === null ? null : `→ ${out}`);
-    // At the gate, what it made of the squad (or that nobody steered, so it pays nothing); past the trap after it, that the
-    // split was the best there was.
+    // At the gate, what it made of the squad and how many its limits turned away (or that nobody steered, so it pays nothing);
+    // past the trap after it, that the split was the best there was. Men lost to a trap are said first.
     const best = g !== null && g.pay >= 100 && s.tick - g.paidAt < 46;
-    if (g && (best || s.tick - g.tick < 46)) {
-      const p = (s.tick - (best ? g.paidAt : g.tick)) / 46;
-      const diff = g.out - g.was;
-      const words = best ? "Perfect split" : g.led ? `${diff < 0 ? "−" : "+"}${Math.abs(diff)}` : "Steer to score";
-      ctx.globalAlpha = 1 - ramp(0.65, 1, p);
-      say(ctx, words, v.W / 2, v.oy + (124 - 14 * p) * v.k, (best || !g.led ? 24 : 26) * v.k, best ? GOLD : diff < 0 ? "#ffc2c8" : "#ffffff");
+    const hurt = s.lostAt >= 0 && s.tick - s.lostAt < 46;
+    if (hurt || (g && (best || s.tick - g.tick < 46))) {
+      const age = s.tick - (hurt ? s.lostAt : best ? g!.paidAt : g!.tick);
+      const p = age / 46;
+      const diff = g ? g.out - g.was : 0;
+      const over = g ? rows[g.row]!.gates!.reduce((sum, q, i) => sum + (q.cap ? Math.max(0, g.split[i]! - q.cap) : 0), 0) : 0;
+      const words = hurt ? `−${s.lost} to the ${hitBy(rows, s.ri)}` : best ? "Perfect split" : !g!.led ? "Steer to score" : `${diff < 0 ? "−" : "+"}${Math.abs(diff)}${over && !clean ? ` · ${over} over the limit` : ""}`;
+      const pop = reducedMotion() ? 1 : 1 + 0.28 * Math.max(0, 1 - age / 9);
+      ctx.globalAlpha = 1 - ramp(0.7, 1, p);
+      say(ctx, words, v.W / 2, v.oy + (128 - 14 * p) * v.k, (hurt || best || clean ? 28 : 23) * v.k * pop, hurt ? "#ffc2c8" : best || clean ? GOLD : diff < 0 ? "#ffc2c8" : "#ffffff");
       ctx.globalAlpha = 1;
     }
     if (s.lostAt >= 0 && s.tick - s.lostAt < 40) {
       const p = (s.tick - s.lostAt) / 40;
-      ctx.globalAlpha = 1 - p;
-      say(ctx, `−${s.lost}`, Math.max(half + 6, Math.min(v.W - half - 6, squad.x)) + 58 * v.k, under + (2 - 12 * p) * v.k, 26 * v.k, "#ffb0b8");
-      ctx.globalAlpha = 0.35 * (1 - p);
+      ctx.globalAlpha = 0.24 * (1 - p);
       ctx.fillStyle = "#ff1a30";
       ctx.fillRect(0, 0, v.W, v.H);
       ctx.globalAlpha = 1;
@@ -841,7 +1015,12 @@ function finishLoss(ctx: Ctx, v: StView, s: StState, t: number): void {
   }
   if (a > 0) {
     ctx.globalAlpha = a;
-    pill(ctx, v.W / 2, Math.min(v.H - 40 * v.k, v.oy + 140 * v.k), String(s.n), v.k);
+    const y = Math.min(v.H - 40 * v.k, v.oy + 140 * v.k);
+    pill(ctx, v.W / 2, y - 34 * v.k, String(s.n), v.k);
+    // In plain words what it wanted.
+    const row = stRoad(s.seed, s.level).rows[s.ri - 1];
+    const words = s.ended === 2 && row ? `${row.v - s.n} more needed` : s.ended === 3 ? "Nobody left" : "Out of time";
+    say(ctx, words, v.W / 2, y + 8 * v.k, 30 * v.k, "#ffe3d4");
     ctx.globalAlpha = 1;
   }
 }

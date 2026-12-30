@@ -102,7 +102,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   stampede: () => {
     const seed = STAMPEDE_DEAL.normal[7]!;
-    return { seed, raw: stampedeBest(seed).raw, label: "proved run" };
+    return { seed, raw: stampedeBest(seed, "normal", 2).raw, label: "proved run" };
   },
   slipstream: () => {
     const plan = readWitness().normal[7]!;
