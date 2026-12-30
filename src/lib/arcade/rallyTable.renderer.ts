@@ -8,6 +8,7 @@
 import { livesOnCanvas, livesSlot } from "@/lib/gameFrame/placement";
 import { noteHud } from "./hudPlacement";
 import { scoreOutcome, type FinishLengths, type RoundOutcome } from "@/lib/roundEnd/types";
+import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import {
   RALLY_BUMPER_R,
@@ -311,6 +312,34 @@ function rays(c: Ctx, x: number, y: number, r: number, hit: number, ink: string)
   }
 }
 
+// Copy the quiet wall with its light already on the table. Only one strip per pixel buffer,
+// replaced when the targets move. A lit panel or a strike always paints through.
+const walls = new WeakMap<Ctx, { key: string; strip: ArtCanvas }>();
+
+function targets({ c, grid }: PixelPass, v: View, s: RallyState, hits: Hit[]): void {
+  const active = rallyAttackLit(s) || hits.some((h) => h.kind === "setup" || h.kind === "finish");
+  if (active || !c.canvas || c.canvas.width !== grid.cols) return farWall(c, v, s, hits, 1);
+  const a = s.atk!;
+  const key = `${v.h}:${grid.g}:${a.standard}:${a.lv.standardW}:${a.difficult}:${a.lv.difficultW}:${s.spots}:${s.live}`;
+  const old = walls.get(c);
+  if (old?.key === key) {
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(old.strip, 0, 0);
+    c.restore();
+    return;
+  }
+  farWall(c, v, s, hits, 1);
+  // The blue panel throws the longest light, 120 world px from the wall.
+  const rows = Math.min(grid.rows, Math.ceil(v.at(0, v.cam.yF + 120).y / grid.g) + 2);
+  const strip = old?.strip.height === rows ? old.strip : artCanvas(grid.cols, rows);
+  if (!strip) return;
+  const dest = artContext(strip);
+  if (!dest) return;
+  dest.drawImage(c.canvas, 0, 0);
+  walls.set(c, { key, strip });
+}
+
 function farWall(c: Ctx, v: View, s: RallyState, hits: Hit[], dim: number): void {
   const a = s.atk!;
   const { cam, at } = v;
@@ -483,7 +512,7 @@ interface Seen {
   x: number;
   y: number;
   vx: number;
-  path: { x: number; y: number }[];
+  path: { x: number; y: number; tick: number }[];
 }
 interface Memo {
   tick: number;
@@ -498,12 +527,13 @@ interface Memo {
 const memos = new WeakMap<object, Memo>();
 const TRAIL = 24;
 
-function remember(ctx: object, s: RallyState): Memo {
-  let m = memos.get(ctx);
+function remember(ctx: object, s: RallyState, saved: boolean): Memo {
+  let m = saved ? undefined : memos.get(ctx);
   const back = (s.relaunch ?? 0) > s.tick;
   const balls: [number, { x: number; y: number; vx: number }][] = [...(back ? [] : [[-1, s] as [number, RallyState]]), ...s.golds.map((g) => [g.id ?? 0, g] as [number, typeof g])];
   if (!m || s.tick < m.tick || s.tick - m.tick > 90) {
-    memos.set(ctx, (m = { tick: s.tick, balls: new Map(), hits: [], returns: s.hits + s.goldHits, bounces: s.bounces ?? 0, lives: s.lives ?? 0, out: { x: s.x / 256, y: s.y / 256 } }));
+    m = { tick: s.tick, balls: new Map(), hits: [], returns: s.hits + s.goldHits, bounces: s.bounces ?? 0, lives: s.lives ?? 0, out: { x: s.x / 256, y: s.y / 256 } };
+    if (!saved) memos.set(ctx, m);
     for (const [id, b] of balls) m.balls.set(id, { x: b.x / 256, y: b.y / 256, vx: b.vx, path: [] });
   }
   if (s.tick === m.tick) return m;
@@ -516,8 +546,9 @@ function remember(ctx: object, s: RallyState): Memo {
     const was = m.balls.get(id);
     // A new ball, or the same one served again: its trail starts afresh.
     const path = was && Math.abs(y - was.y) < 90 && Math.abs(x - was.x) < 90 ? was.path : [];
-    path.push({ x, y });
-    while (path.length > TRAIL) path.shift();
+    // Age the tail in sim ticks. A missed frame must not leave a streak across half the court.
+    path.push({ x, y, tick: s.tick });
+    while (s.tick - path[0]!.tick >= TRAIL) path.shift();
     if (was && was.vx * b.vx < 0) {
       const ink = id < 0 ? "#30D8FF" : GOLD;
       if (x < RALLY_WALL + RALLY_V16_BALL_R + 9) add("wall", RALLY_WALL, y, ink);
@@ -933,15 +964,15 @@ function brokenPaddle(c: Ctx, n: Scene, t: number): void {
 /* ------------------------------------------------------------------ the frame */
 
 /** Rally's whole table for rallyRev 17, in the arena's box (CSS px). */
-export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; height: number }): void {
+export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; height: number }, saved = false): void {
   const scale = size.width / W;
   const h = size.height / scale;
   const cam = rallyTableCam(rallyWorldW(s), rallyWorldH(s), h);
   const at = (x: number, y: number) => courtAt(cam, x, y);
   const v: View = { cam, h, foot: at(0, cam.yF).y, at };
   const ended = s.dead || s.tick >= RALLY_RUN_TICKS || s.atk!.doneAt > 0;
-  const memo = remember(ctx, s);
-  const end = signedEnd(ctx, "rally", ended, s.tick, () => rallyOutcome(s), RALLY_FINISH_MS);
+  const memo = remember(ctx, s, saved && ended);
+  const end = signedEnd(ctx, "rally", ended, s.tick, () => rallyOutcome(s), RALLY_FINISH_MS, saved);
   const still = reducedMotion();
   const waiting = (s.relaunch ?? 0) > s.tick;
 
@@ -954,7 +985,7 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
     const { c, grid } = pass;
     table(pass, v);
     n = end ? sceneOf(v, s, memo, grid.g) : null;
-    farWall(c, v, s, memo.hits, 1);
+    targets(pass, v, s, memo.hits);
     if (n && end!.won) winFloor(c, n, end!);
 
     for (const [i, b] of [s.bumper, s.bumper2].entries()) {
@@ -985,7 +1016,7 @@ export function drawRallyTable(ctx: Ctx, s: RallyState, size: { width: number; h
     const short = still || arcadeReducedEffects();
     const tails = (id: number) => {
       const path = memo.balls.get(id)?.path ?? [];
-      return short ? path.slice(-8) : path;
+      return short ? path.filter((p) => s.tick - p.tick < 8) : path;
     };
     const drawn = [...s.golds.map((g) => ({ id: g.id ?? 0, x: g.x, y: g.y, paint: GOLD_BALL, spin: g.spin ?? 0, lit: g.lit === 1 })), ...(waiting || s.dead ? [] : [{ id: -1, x: s.x, y: s.y, paint: BLUE_BALL, spin: s.spin ?? 0, lit: false }])];
     for (const b of drawn) trail(c, v, tails(b.id), b.paint);

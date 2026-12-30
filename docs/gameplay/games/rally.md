@@ -55,3 +55,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Trial** · **Ranked** · Priority  /  **Best fit** · Ranked  /  Future shared ball.
 
 **Trial** · **Live proposal.** Mirrored court, opposite paddles and one shared ball. Spin and speed build until a player misses. The opponent takes the point and speed resets. First to five or leading at 60 seconds. Draw if level. No initial bumpers or powers.
+
+## 30 December · display only
+
+The live attack is revision 17. Its blue and gold tails show at most the last 24 simulation ticks, even when some pictures cannot be drawn. The saved table holds its own final neon frame before the sign. No change to the paths, lives, attack windows or points. [Measurements and pictures](../../audit-dec30/perfect/rally.md).

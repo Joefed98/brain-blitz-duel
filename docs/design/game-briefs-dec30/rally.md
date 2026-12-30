@@ -20,3 +20,7 @@ Keep blue in play while using gold to set up a precise finish.
 2. Test whether players can deliberately choose narrow while saving blue late.
 
 [Stage](../../../src/puzzles/rally.tsx) · [Intent](../../../docs/gameplay/games/rally.md) · [Rules](../../../docs/arcade-standard/rally.md) · [Simulation](../../../src/lib/arcade/rallyAttack.ts)
+
+## 30 December · display only
+
+Revision 17 keeps the signed table. Trails stay inside 24 ticks on slow draws. The answer uses its own result after seeking and when another finish is visible. On 16 Normal deals the fixed tracking profiles scored 135 and 127.5 medians. Those profiles aim at placements and do not plan the two returns. The proposed extra cue awaits a card. [Measurements and pictures](../../audit-dec30/perfect/rally.md).

@@ -35,14 +35,17 @@ export interface SignedEnd {
 const played = new WeakMap<object, Set<string>>();
 
 /** The end as it stands on this canvas, or null while the run is played. */
-export function signedEnd(ctx: object, type: string, ended: boolean, tick: number, outcome: () => RoundOutcome, lengths: FinishLengths): SignedEnd | null {
-  const age = retroEndAge(ctx, `${type}-signed`, ended, tick);
+export function signedEnd(ctx: object, type: string, ended: boolean, tick: number, outcome: () => RoundOutcome, lengths: FinishLengths, saved = false): SignedEnd | null {
+  // A saved run can share a page with this game's live result or reuse a canvas after seeking.
+  // It always shows its own last picture and never advances either live clock.
+  if (saved && !ended) return null;
+  const age = saved ? 0 : retroEndAge(ctx, `${type}-signed`, ended, tick);
   if (age === null) {
     const seen = played.get(ctx) ?? new Set();
     played.set(ctx, seen.add(type));
     return null;
   }
-  const shared = roundEndNow(type);
+  const shared = saved ? null : roundEndNow(type);
   const came = shared?.outcome ?? outcome();
   const length = finishLength(lengths, came);
   const base = { outcome: came, won: came.result === "win", cause: came.result === "loss" ? came.cause : "" };
@@ -52,7 +55,7 @@ export function signedEnd(ctx: object, type: string, ended: boolean, tick: numbe
     return { ...base, k, ms: k * length, sign: shared.phase === "finish" ? null : shared.phase === "marquee" ? p : 1, box: shared.phase === "box", still: shared.still };
   }
   // A canvas that never drew the play: the finish's settled last frame, with no sign over it.
-  if (!played.get(ctx)?.has(type)) return { ...base, k: 1, ms: length, sign: null, box: false, still: true };
+  if (saved || !played.get(ctx)?.has(type)) return { ...base, k: 1, ms: length, sign: null, box: false, still: true };
   const still = reducedMotion();
   const k = still ? 1 : Math.min(1, age / length);
   return { ...base, k, ms: k * length, sign: still ? 1 : age < length ? null : Math.min(1, (age - length) / ROUND_END_MARQUEE_MS), box: false, still };
