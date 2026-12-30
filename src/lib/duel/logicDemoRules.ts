@@ -15,6 +15,8 @@ import { puzzleLevel } from "@/lib/levels/levels";
 import { floodWideDealt, isFloodWide } from "./floodWide";
 import { logicDec22DemoPlays } from "./logicDec22/live";
 import { isKillerSudoku, preKillerPinned } from "./killerSudoku";
+import { TOWER_REV_AGREED } from "./agreed/tower";
+import { perfectPuzzlesBLive } from "./perfectPuzzlesB";
 import { towerScatter, towerScatterDealt } from "./towerScatter";
 import type { PuzzleData } from "./types";
 
@@ -26,6 +28,7 @@ export function logicDemoPlays(type: string, puzzle: PuzzleData | null | undefin
   if (!(LOGIC_OVERHAUL1_GAMES as readonly string[]).includes(type)) return true;
   if (!puzzle || puzzle.type !== type || puzzleLevel(puzzle) !== "normal") return false;
   if (type === "minesweeper") return puzzle.type === "minesweeper" && (puzzle.minesRev === MINES_REV_NORMAL || puzzle.minesRev === MINES_REV_NORMAL_ACC);
+  if (type === "tower" && perfectPuzzlesBLive() && (puzzle.type !== "tower" || puzzle.towerRev !== TOWER_REV_AGREED)) return false;
   if (type === "tower" && towerScatterDealt() && !towerScatter(puzzle)) return false;
   if (type === "sudoku" && !preKillerPinned() && !isKillerSudoku(puzzle)) return false;
   if (type === "flood" && floodWideDealt() && !isFloodWide(puzzle)) return false;

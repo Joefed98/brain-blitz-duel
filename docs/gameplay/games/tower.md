@@ -7,7 +7,24 @@
 Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzzle rules](../shared-puzzle-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 
 
-**Puzzles · Logic**  
+## Current play · towerRev 4 · 30 December
+
+Practice only. The four posts fill the board. Move a top ring onto an empty post or a larger ring. Drag across, tap two posts, or swipe up to send a ring straight to gold. On a keyboard choose posts with 1–4 and use G for gold. Tap the same post to cancel. A refused drop leaves the ring lifted. Undo and Reset take back moves while time keeps running.
+
+Gold can be a spare post. Every deal has at least two shortest continuations at some point before the largest ring is home. The answer starts on your own ending. Choose **Par route** to see the start, step or scrub through a shortest solution, then choose **Yours** to compare.
+
+| Level | Rings | Clock | Full speed by | Longest forced run on the route shown |
+|---|---:|---:|---:|---:|
+| Easy | 7 | 90 s | 16 s | 7 |
+| Normal | 9 | 90 s | 24 s | 12 |
+| Hard | 10 | 90 s | 29 s | 13 |
+| Expert | 12 | 120 s | 47 s | 17 |
+
+Finishing earns 150. Speed earns up to 30, falling to zero at the buzzer. Matching the proved minimum earns 20, falling to zero at twice the minimum. Only an on-time par finish earns 200. An unfinished board earns up to 130 for the fraction of the minimum distance removed. [Audit and replay proof](../../audit-dec30/perfect/tower.md).
+
+## Original design record
+
+**Puzzles · Logic**
 **Agreed** · 22 December 2026 · delegated review adopted
 
 ## Objective

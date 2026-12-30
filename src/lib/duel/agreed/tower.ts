@@ -1,5 +1,5 @@
 /**
- * Hanoi on its agreed rules (towerRev 3, 22 Dec 2026; docs/gameplay/games/tower.md): deals chosen by what the shortest
+ * Hanoi on its agreed rules (towerRev 3 and 4; docs/gameplay/games/tower.md): deals chosen by what the shortest
  * routes ask for in the opening, 150 + speed 30 + moves 20, and unfinished credit by how much nearer the board was left.
  * The scattered start on four posts, the rings a level deals and the par bands are towerScatter.ts's. Pure; shared.
  */
@@ -7,7 +7,10 @@ import type { PuzzleInstructions } from "../instructions";
 import { puzzleScoreList } from "../scoreList";
 import type { TowerOpening } from "./towerOpening";
 
-export const TOWER_REV_AGREED = 3;
+/** Revision 3 introduced the agreed finish. Revision 4 deals prepared starts and uses tighter speed targets. */
+export const TOWER_REV_AGREED_FIRST = 3;
+export const TOWER_REV_AGREED = 4;
+export const TOWER_FULL_BY_3 = { easy: 45, normal: 45, hard: 43, expert: 66 } as const;
 
 export type TowerAgreedLevel = "easy" | "normal" | "hard" | "expert";
 
@@ -35,7 +38,7 @@ export const TOWER_AGREED = {
   moves: 20,
   unfinished: 130,
   timeLimitMs: { easy: 90_000, normal: 90_000, hard: 90_000, expert: 120_000 },
-  fullByS: { easy: 45, normal: 45, hard: 43, expert: 66 },
+  fullByS: { easy: 16, normal: 24, hard: 29, expert: 47 },
   openings: {
     /** A clear large-ring route: the largest ring home early and nothing that only looks right. */
     easy: { largestHomeBy: 0.35, mostFalse: 0 },
@@ -60,29 +63,29 @@ export function towerOpeningFits(o: TowerOpening, rule: TowerOpeningRule): boole
 }
 
 export function usesTowerAgreed(p: { type?: string; towerRev?: number } | null | undefined): boolean {
-  return p?.type === "tower" && (p.towerRev ?? 0) >= TOWER_REV_AGREED;
+  return p?.type === "tower" && (p.towerRev ?? 0) >= TOWER_REV_AGREED_FIRST;
 }
 
-export const TOWER_AGREED_INTRO = "Move every ring to gold; bonuses for speed and the fewest moves. Up to 200.";
+export const TOWER_AGREED_INTRO = "Stack every ring on gold. Finish fast in the fewest moves for 200.";
 
 export function towerAgreedInstructions(): PuzzleInstructions {
   return {
-    goal: "Move every ring onto the gold post.",
+    goal: "Stack every ring on gold.",
     how: [
-      { action: "Tap a post", detail: "to lift its top ring, then tap another to drop it. Tap the same post to put it back." },
-      { action: "Never put a ring", detail: "on a smaller one." },
-      { action: "Par", detail: "is the fewest moves this start can be done in." },
-      { action: "The rings start scattered", detail: "over three posts, never on gold. Colour shows size.", helpOnly: true },
-      { action: "Moves", detail: "count each time a ring lands on another post, going back too. A cancelled or refused drop is free, and the ring stays lifted.", helpOnly: true },
-      { action: "Undo and Reset", detail: "give their moves back, but the clock runs on.", helpOnly: true },
-      { action: "Levels:", detail: "Easy is 7 rings; Normal 9; Hard 10; Expert 12 rings, 120 seconds. Some tidy-looking first moves are not on the shortest way.", helpOnly: true },
-      { action: "Out of time?", detail: "The reveal says how many moves were left on a shortest way home.", helpOnly: true },
+      { action: "Drag a ring", detail: "or tap two posts. Only smaller rings go on larger ones." },
+      { action: "Swipe up", detail: "on a post to send its top ring to gold." },
+      { action: "Use gold", detail: "as a spare post while you free the largest ring.", helpOnly: true },
+      { action: "Tap the same post", detail: "to put a ring back. A refused drop leaves it lifted.", helpOnly: true },
+      { action: "Par", detail: "is the fewest moves. Each transfer counts, even a move back.", helpOnly: true },
+      { action: "Undo and Reset", detail: "return your moves. The clock keeps running.", helpOnly: true },
+      { action: "The rings start scattered", detail: "over three posts. Easy has 7 rings, Normal 9, Hard 10 and Expert 12.", helpOnly: true },
+      { action: "Time", detail: "is 90 seconds, or 120 on Expert. See a shortest route after the round.", helpOnly: true },
     ],
     score: puzzleScoreList({
       finish: "move every ring to the gold post",
-      speed: { max: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, note: `Hard ${TOWER_AGREED.fullByS.hard} s, Expert ${TOWER_AGREED.fullByS.expert} s` },
-      bonuses: [{ label: "Moves", how: "finish in par, less for each move over, 0 at twice par", max: TOWER_AGREED.moves }],
-      unfinished: "how many of the moves needed at the start are no longer needed",
+      speed: { max: TOWER_AGREED.speed, fullByS: TOWER_AGREED.fullByS.normal, note: `Easy ${TOWER_AGREED.fullByS.easy} s, Hard ${TOWER_AGREED.fullByS.hard} s, Expert ${TOWER_AGREED.fullByS.expert} s` },
+      bonuses: [{ label: "Moves", how: "finish in par, falling to 0 at twice par", max: TOWER_AGREED.moves }],
+      unfinished: "how much closer you are to the shortest finish",
       total: 200,
     }),
   };

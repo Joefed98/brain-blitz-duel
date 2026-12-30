@@ -772,3 +772,7 @@ The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60
 - Its look is an olive ammunition crate in hazard yellow, glass bombs in its sockets and caged lamps over them (Joe, 27 Dec 2026:
   a setting of its own), away from Bomb Defusal's one wired case.
 - **Practice only** for now (`PRACTICE_ONLY_TYPES`): no room, Ranked match, Daily or tournament deals it.
+
+## Hanoi · 30 Dec 2026 · towerRev 4
+
+All three working posts start occupied. A prepared pool retains the level's opening rule and par band, then requires choices before the largest ring lands and limits forced runs on the answer route. See `scripts/tower-contest-bank.ts` and [the audit](../audit-dec30/perfect/tower.md). Same clocks, speed full by 16 / 24 / 29 / 47 seconds. Only a par finish inside that time earns 200. The server still replays transfers. Direct drag, swipe up for gold, and a walk through the graded solution. Revision 3 keeps its draw order, deadlines and rounding.

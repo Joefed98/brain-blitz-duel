@@ -3481,7 +3481,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pipes: { how: "Turn the pipes. The water comes at 35 seconds." },
   flow: { how: "Drag from a marble to its match." },
   blockparty: { goal: "Fill every free square with the pieces.", how: "Drag to fit. Tap to turn, double-tap to flip." },
-  tower: { how: "Tap a post to lift its ring, then tap another." },
+  tower: { how: "Drag or tap two posts. Swipe up for gold." },
   tubes: { how: "Tap a flask, then tap where to pour." },
   bomb: { how: "Read the cards, then cut in the right order." },
   gravity: { goal: "Tilt the tray until every marble is in its own cup.", how: "Swipe to tilt. Every marble rolls." },

@@ -148,7 +148,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   codebreaker: [["1–8", "colour"], ["Backspace", "lift a peg"], ["Esc", "clear"], ["Enter", "check"]],
   blueprint: [["← → ↑ ↓", "square"], ["Space", "add a cube"], ["Backspace", "remove"], ["Z", "undo"], ["Enter", "check or done"]],
   untangle: [["Drag", "a bead"], ["Z", "undo"], ["R", "reset"]],
-  tower: [["1–4", "post"], ["Z", "undo"], ["R", "reset"]],
+  tower: [["1–4", "post"], ["G", "gold post"], ["Z", "undo"], ["R", "reset"]],
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern
   onematch: [["← → ↑ ↓", "trace"], ["Enter / Space", "light or move on"], ["R", "turn"], ["Esc", "cancel"]],

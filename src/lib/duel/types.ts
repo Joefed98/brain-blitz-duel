@@ -1820,7 +1820,7 @@ export interface TowerPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "tower";
-  /** How many discs are in play: eight. */
+  /** Seven to twelve in the current deal. */
   discs: number;
   /** The starting spread, one stack per peg, bottom disc first. */
   start: number[][];
@@ -1830,9 +1830,9 @@ export interface TowerPuzzleData {
   minMoves: number;
   /** This puzzle's own clock. */
   timeLimitMs: number;
-  /** Level stamp (TOWER_REV_LEVELS): 1 = dealt on the levels' settings. Absent = today's deal. */
+  /** Absent for the original game. 1 levels, 2 scattered, 3 opening rules, 4 prepared starts and speed targets. */
   towerRev?: number;
-  /** Full speed by this many seconds (towerRev 3 on every level). */
+  /** Full speed by this many seconds (towerRev 3 onwards). */
   levelFullByS?: number;
   /** Generator figures for the dev readout. */
   stats?: TowerStats;

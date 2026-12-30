@@ -19,6 +19,8 @@ export function TowerBoard({
   targetPeg,
   live,
   lifted,
+  aim,
+  message,
   onPeg,
   dropped,
   end,
@@ -29,6 +31,8 @@ export function TowerBoard({
   /** The play screen's board: phone sizes are kept, never scaled down. */
   live?: boolean;
   lifted?: number | null;
+  aim?: number | null;
+  message?: string;
   onPeg?: ((peg: number) => void) | undefined;
   /** The post whose top ring just landed; `glint`: on gold, in its final place. */
   dropped?: { peg: number; key: number; glint?: boolean } | null | undefined;
@@ -47,6 +51,7 @@ export function TowerBoard({
     <div className="tw" data-live={live ? "" : undefined} data-tw-end={end}>
       <div className="tw-board" style={{ "--n": discs, "--cols": posts, "--small": small, "--post": post } as CSSProperties}>
         <span aria-hidden="true" className="tw-beam" />
+        {message ? <span role="status" className="tw-message">{message}</span> : null}
         {Array.from({ length: posts }, (_, peg) => {
           const stack = pegs[peg] ?? [];
           const target = peg === targetPeg;
@@ -58,6 +63,9 @@ export function TowerBoard({
               disabled={!onPeg}
               onClick={() => onPeg?.(peg)}
               aria-label={`Post ${peg + 1}`}
+              aria-description={live ? [target && "Gold", stack.length ? `Ring ${stack.at(-1)} on top` : "Empty", slot && "Can drop here"].filter(Boolean).join(". ") : undefined}
+              aria-pressed={live ? lifted === peg : undefined}
+              data-tw-aim={peg === aim && peg !== lifted ? (slot ? "open" : "blocked") : undefined}
               className="tw-peg"
               data-tower-post={peg}
               data-target={target ? "" : undefined}
