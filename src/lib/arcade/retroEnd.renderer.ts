@@ -3,6 +3,7 @@
  * long its last frame has been held, and the RUN BANKED band's place and moment. Display only.
  */
 import type { PuzzleType } from "@/lib/duel/types";
+import type { RoundOutcome } from "@/lib/roundEnd/types";
 import { roundEndNow, roundEndProgress, type RoundEndMoment } from "@/lib/roundEnd/moment";
 import { BANKED_GOLD, BANKED_RED, clamp, easeOut, lerp, runBanked, type Ctx } from "./retroGlow.renderer";
 
@@ -20,9 +21,13 @@ export interface EndClock {
   age: number;
 }
 
-/** Null while the run is on, or where nothing has registered this game's end. */
-export function endClock(type: PuzzleType, over: boolean, seconds: number): EndClock | null {
-  const end = over ? roundEndNow(type) : null;
+/** A saved answer draws the held finish without reading or starting a live
+ * clock. It stops before the marquee and the separate performance box. */
+export function endClock(type: PuzzleType, over: boolean, seconds: number, saved?: RoundOutcome): EndClock | null {
+  if (!over) return null;
+  const end: RoundEndMoment | null = saved
+    ? { type, phase: "finish", outcome: saved, ms: seconds * 1000, startedAt: 0, still: true }
+    : roundEndNow(type);
   if (!end) return null;
   const now = typeof performance === "undefined" ? 0 : performance.now();
   const since = Math.max(0, now - end.startedAt);

@@ -785,6 +785,9 @@ function draw(ctx: CanvasRenderingContext2D, state: SnakeState, size: CanvasSize
   retroScreen(ctx, size, worldW, worldH, ownBox ? "stretch" : "fit", c => arcadeFx(c, snakeFxFor(state), state, () => drawWorld(c, state, ctx)), 0, ownBox ? 0 : 6, c => drawBorder(c, rows, cols, bx));
 }
 export const snakeArtGame: ArcadeGame<SnakeState, ArcadeInputEvent | null> = { ...snakeGame, draw };
+export const snakeRevealArt: Pick<typeof snakeArtGame, "draw"> = {
+  draw: (ctx, state, size) => isSnakeLoops(state) ? drawMeteorLoops(ctx, state, size, true) : draw(ctx, state, size),
+};
 
 /* ================= snakeRev 9 features (display only) ================= */
 

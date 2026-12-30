@@ -20,3 +20,7 @@ Turn a dangerous tail into a shrinking loop around stars.
 2. Make the wrap continuation visible at both edges before the turn.
 
 [Stage](../../../src/puzzles/snake.tsx) · [Intent](../../../docs/gameplay/games/snake.md) · [Rules](../../../docs/arcade-standard/snake.md) · [Simulation](../../../src/lib/arcade/snake.ts)
+
+## 30 December · display only
+
+Keep the loop line, wrap rules and single point for each enclosed star. The four saved endings now hold their signed pictures, and the strip below the field skips rows that cannot reach it. Earlier suggestions for extra rewards and edge hints await a card. [Measurements and pictures](../../audit-dec30/perfect/snake.md).

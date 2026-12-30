@@ -9,13 +9,14 @@
  * to it. Older stamps keep snake.renderer.ts's own art.
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import { scoreOutcome } from "@/lib/roundEnd/types";
 import { reducedMotion } from "./art.renderer";
 import { hudInWorld } from "./hudPlacement";
 import { banked, endClock, type EndClock } from "./retroEnd.renderer";
 import { sidePanel, type FootSize } from "./retroFoot.renderer";
 import { bakeBloom, clamp, crisp, css, easeIn, easeOut, fbm, glow, hash, lerp, mix, neon, paintStars, pixelArt, pixelsPerUnit, puff, ramp, rng, sheet, shock, smooth, spark, starburst, TAU, type Ctx, type Rgb } from "./retroGlow.renderer";
 import { SNAKE_RUN_TICKS, snakeStunned, type SnakeState } from "./snake";
-import { snakeLoopAhead, snakeLoopBright, snakeLoopFalling, snakeLoopInside, snakeLoopLv, type SnakeLoopMark, type SnakeLoopsState } from "./snakeLoops";
+import { snakeLoopAhead, snakeLoopBright, snakeLoopFalling, snakeLoopInside, snakeLoopLv, snakeLoopsScore, type SnakeLoopMark, type SnakeLoopsState } from "./snakeLoops";
 import { LOOP_ENCLOSE_POINTS, LOOP_GOLDS_FULL, LOOP_STARS_FULL } from "./snakeLoopsTuning";
 import { uprightSprite } from "./uprightSprites";
 
@@ -46,6 +47,9 @@ interface View {
   /** A bead's radius. */
   r: number;
   at: (cell: number) => Point;
+  /** Only for the foot pass, below the main canvas. Includes the widest
+   * stationary glow and a margin for pixel rounding. */
+  above?: number;
 }
 /**
  * The board over a picture `W` by `H`: each square's own box, and the round things that stand in it. The picture's last `foot` px
@@ -378,6 +382,8 @@ function tail(ctx: Ctx, s: SnakeLoopsState, v: View, paint: BeadPaint | null, sa
   const n = body.length;
   for (let i = n - 1; i > 0; i--) {
     const p = v.at(body[i]!);
+    // Finish painters can move a bead away from its original square.
+    if (!paint && v.above !== undefined && p.y < v.above) continue;
     if (paint?.(i, p)) continue;
     if (i > bright) {
       const was = ctx.globalAlpha;
@@ -521,6 +527,7 @@ function board(ctx: Ctx, s: SnakeLoopsState, v: View, end: EndClock | null): voi
   const spin = still ? 0 : s.tick / 90;
   (s.warps ?? []).forEach((cell, i) => {
     const p = v.at(cell);
+    if (v.above !== undefined && p.y < v.above) return;
     hole(ctx, p.x, p.y, fitted(v, 30.8 * u), i, i % 2 ? -spin : spin, u);
   });
   // The one it hit is drawn by the finish itself.
@@ -528,15 +535,17 @@ function board(ctx: Ctx, s: SnakeLoopsState, v: View, end: EndClock | null): voi
   for (const cell of s.rocks ?? []) {
     if (cell === hit) continue;
     const p = v.at(cell);
+    if (v.above !== undefined && p.y < v.above) continue;
     rock(ctx, p.x, p.y, fitted(v, 24 * u), rockForm(cell));
   }
   for (const cell of [...s.lp.singles, ...s.lp.group]) {
     const p = v.at(cell);
+    if (v.above !== undefined && p.y < v.above) continue;
     star(ctx, p.x, p.y, fitted(v, 18 * u));
   }
   if (s.lp.gold >= 0) {
     const p = v.at(s.lp.gold);
-    star(ctx, p.x, p.y, fitted(v, 26 * u), true);
+    if (v.above === undefined || p.y >= v.above) star(ctx, p.x, p.y, fitted(v, 26 * u), true);
   }
 }
 function rocksComing(ctx: Ctx, s: SnakeLoopsState, v: View): void {
@@ -880,12 +889,14 @@ function timeFinish(ctx: Ctx, s: SnakeLoopsState, v: View, t: number): void {
 
 /* ================================ The frame ================================ */
 
-export function drawMeteorLoops(ctx: Ctx, state: SnakeState, size: FootSize): void {
+export function drawMeteorLoops(ctx: Ctx, state: SnakeState, size: FootSize, saved = false): void {
   const s = state as SnakeLoopsState;
   const v = meteorBoard(size.width, size.height + (size.foot ?? 0), size.foot);
   const { W, H, u } = v;
   const over = s.dead || s.tick >= SNAKE_RUN_TICKS || Boolean(s.lp.done);
-  const end = endClock("snake", over, FINISH_S);
+  const outcome = saved && over ? scoreOutcome(snakeLoopsScore(s), !s.dead ? "clock" : s.rockHit ? "rock" : "tail") : undefined;
+  const end = endClock("snake", over, FINISH_S, outcome);
+  if (size.strip) v.above = size.height - 2 - Math.max(6 * headR(v), 1.5 * widest(v));
   const head = v.at(s.body[0]!);
   const mark = s.lp.mark;
   const age = mark ? s.tick - mark.tick : 9_999;
@@ -923,7 +934,7 @@ export function drawMeteorLoops(ctx: Ctx, state: SnakeState, size: FootSize): vo
   const safe = s.lp.safe > 0 || held;
   tail(ctx, s, v, null, safe);
   rocksComing(ctx, s, v);
-  headBall(ctx, head.x, head.y, headR(v), arcadeReducedEffects() ? 0.8 : 1, u);
+  if (v.above === undefined || head.y >= v.above) headBall(ctx, head.x, head.y, headR(v), arcadeReducedEffects() ? 0.8 : 1, u);
   if (safe && !s.dead) {
     // The shield round the head while nothing in the tail can crash it.
     const beat = reducedMotion() ? 0 : Math.sin(s.tick / 5);
