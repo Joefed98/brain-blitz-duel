@@ -1009,7 +1009,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Ringer (alleyRollRev 4, 22 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 4"): the ring's speed, the cups'
   // catch radius, the lanes' pulse, the ring's reversals, the second ring and which way it turns, Expert's pin. A mirror of
   // AR4_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
-  // level deals from its own proved deal (alleyrollDealV4.server.ts).
+  // level deals from its own proved deal (alleyrollDealV4.server.ts; alleyRollRev 5, the same settings:
+  // alleyrollDealV5.server.ts, sports-feel-check).
   alleyroll: {
     levels: {
       easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true, oppose: false } },
@@ -1028,15 +1029,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { items: 3, glass: true, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"], room: { angle: 25, speed: 7 } } },
     },
   },
-  // Flightpath (bullRev 11, 22 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 11"): the steady window (ticks), the
-  // sight's sway (cm), the wind (a wind a set or an arrow, its most, its first set), the sets with gusts, a sliding boss
-  // and a longer range, the bob. A mirror of FP11_LEVELS in src/lib/arcade/flight10.ts (the sim reads its own;
-  // sports-gameplay-check proves the two match). Each level deals from its own proved deal (flightDealV11.server.ts).
+  // Flightpath (bullRev 12, 30 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 12"): how long the sight stays closed
+  // (`breath`, ticks), the wobble open (`sway`, cm) and closed (`hold`, tenths of a cm), the ticks it takes to steady, how
+  // far off the gold an arrow starts, the wind, the sets with gusts, a sliding boss and a longer range. A mirror of
+  // FP12_LEVELS in src/lib/arcade/flight10.ts (the sim reads its own; sports-feel-check proves the two match). Each level
+  // deals from its own proved deal (flightDealV12.server.ts).
   bullseye: {
     levels: {
-      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1 } },
-      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1 } },
-      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 } },
+      easy: { settings: { breath: 180, sway: 8, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1, hold: 14, steady: 26, off: 16, slideBy: 0 } },
+      hard: { settings: { breath: 108, sway: 12, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1, hold: 40, steady: 36, off: 24, slideBy: 32 } },
+      expert: { settings: { breath: 78, sway: 14, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1, hold: 48, steady: 40, off: 28, slideBy: 38 } },
     },
   },
   // Stampede (stampedeLevels.ts, stampedeRev 1; docs/arcade-standard/stampede.md "Levels"): the help on the gates, the lines
@@ -1072,15 +1074,15 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { flight: { 0: [27, 29], 1: [37, 40], 3: [51, 55] }, balls: 9, winContact: 4, winPower: 2, perfect: 1, bend: 1600, reach: 1650, ballOff: [5, 17], runsFull: 10, homersFull: 10, streakFull: 6, eyeFull: 5 } },
     },
   },
-  // Top Bins (natural controls, 23 Dec 2026, freekickRev 10; before it the agreed gameplay's 9 and D6's 7): the players in the wall the
-  // lever, with the keeper (reaction, speed, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
-  // and window, and how far out and wide the kicks are. A mirror of FK10_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
-  // (sports-controls-check proves the two match). Each level deals from its own proved deal (freekickDealV10.server.ts).
+  // Top Bins (sports feel, 30 Dec 2026, freekickRev 11; before it natural controls' 10, the agreed gameplay's 9 and D6's 7): the players in the wall the
+  // lever, with the keeper (reaction, speed, stretch, lean, shots read), the corner targets' size, the wind, the rain, the pass's ring
+  // and window, and how far out and wide the kicks are. A mirror of FK11_LEVEL_SETTINGS in src/lib/arcade/freekickV8.ts
+  // (sports-feel-check proves the two match). Each level deals from its own proved deal (freekickDealV11.server.ts).
   freekick: {
     levels: {
-      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 24, speed: 46, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500 } },
-      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 17, speed: 60, lean: 1300, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000 } },
-      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 15, speed: 66, lean: 1400, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000 } },
+      easy: { settings: { wall: [3, 3], jumpers: 4, late: false, hoopR: 650, react: 24, speed: 58, lean: 0, reads: 0, curlPermille: 1000, wind: 0, ring: 84, window: 14, defender: false, feint: false, near: 17000, far: 22000, across: 4500, stretch: 3300 } },
+      hard: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 480, react: 17, speed: 75, lean: 600, reads: 2, curlPermille: 600, wind: 300, ring: 66, window: 8, defender: true, feint: true, near: 19000, far: 26000, across: 7000, stretch: 3500 } },
+      expert: { settings: { wall: [5, 5], jumpers: 5, late: true, hoopR: 420, react: 15, speed: 76, lean: 600, reads: 2, curlPermille: 600, wind: 450, ring: 60, window: 6, defender: true, feint: true, near: 20000, far: 27000, across: 8000, stretch: 3600 } },
     },
   },
   // Cue Ball (the Sports overhaul's stage 3, 15 Nov 2026; docs/arcade-standard/pool.md "Levels"): the same layouts and

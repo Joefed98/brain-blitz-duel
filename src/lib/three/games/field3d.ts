@@ -17,7 +17,7 @@ import {
   fpSightArcs, fpStuckBig, fpStuckShake, FP_NEAR, type FpNow,
 } from "@/lib/arcade/flightLook.renderer";
 import { fpLive, fpNewView } from "@/lib/arcade/flight10.renderer";
-import { FP_PER_END, FP_FACE_R, fpSight, type FpState } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_TRUE, FP_PER_END, FP_FACE_R, fpSight, type FpState } from "@/lib/arcade/flight10";
 import type { BullseyeState } from "@/lib/arcade/bullseye";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { clamp01, smooth } from "@/lib/arcade/lookKit.renderer";
@@ -120,6 +120,8 @@ export class ArcheryField implements ThreeView<BullseyeState> {
   private readonly solid: Arrow[] = [];
   private readonly faint: Arrow[] = [];
   private used = { solid: 0, faint: 0 };
+  /** The bow, the quiver and what is in them: seen in the archer's own frame however close the target is looked at (bullRev 12). */
+  private readonly own = new Group();
   private readonly quiver = new Group();
   private readonly seats: Arrow[] = [];
   private readonly bow = new Group();
@@ -171,7 +173,9 @@ export class ArcheryField implements ThreeView<BullseyeState> {
       this.quiver.add(a.o);
       this.seats.push(a);
     }
-    scene.add(this.order(this.quiver, OWN));
+    this.own.matrixAutoUpdate = false;
+    scene.add(this.own);
+    this.own.add(this.order(this.quiver, OWN));
 
     const bow = kit.prop("bowplay", (m) => bend(m, { uRest: this.limbs }, "fp-limb", `transformed.z-=uRest*${LIMB.by}*pow(max(0.,(abs(position.y)-${LIMB.from})/${LIMB.over}),${LIMB.power});`));
     this.strips = { breath: this.strip(1, 0.28, 0.92, 0.022, 0.0026, "#5ff1ff", 1.1), pull: this.strip(-1, 0.28, 0.92, 0.022, 0.0026, "#ff8a14", 1) };
@@ -182,7 +186,7 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     const gut = kit.std("#fff3d4", 0.5);
     const line = kit.own(new CylinderGeometry(0.0011, 0.0011, 1, 8));
     this.strings = [1, -1].map(() => new Mesh(line, gut));
-    scene.add(this.order(this.bow, OWN), ...this.strings.map((m) => this.order(m, OWN)));
+    this.own.add(this.order(this.bow, OWN), ...this.strings.map((m) => this.order(m, OWN)));
     this.sight = new ScreenCard(kit, "lay", SIGHT, false);
   }
 
@@ -276,8 +280,9 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     if (!a) {
       a = this.makeArrow(faint);
       pool.push(a);
-      this.host.scene.add(a.o);
     }
+    const home = order === OWN ? this.own : this.host.scene;
+    if (a.o.parent !== home) home.add(a.o);
     this.used[key]++;
     a.o.visible = true;
     a.flex.value = 0;
@@ -347,7 +352,7 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     });
   }
 
-  private placeQuiver({ f, left, lift, fin }: FpNow): void {
+  private placeQuiver({ own: f, left, lift, fin }: FpNow): void {
     this.quiver.visible = !fin || fin.t < 420;
     if (!this.quiver.visible) return;
     const q = fpQuiverAt(f, fin);
@@ -365,7 +370,7 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     a.o.position.add(shifted(30 * lift * k, -90 * lift * lift * k, depthOf(a.o.position)));
   }
 
-  private placeBow({ f, bow }: FpNow): void {
+  private placeBow({ own: f, bow }: FpNow): void {
     const d = depthOf(BOW.at);
     const move = shifted(f.edge + bow.dx, bow.dy, d);
     this.bow.position.copy(BOW.at).add(move);
@@ -393,9 +398,23 @@ export class ArcheryField implements ThreeView<BullseyeState> {
     this.aim(this.take(Math.min(1, bow.arrow * 1.6), OWN).o, tip, way, way.length(), 0.5);
   }
 
+  /** Moves the archer's own things so that the closer look at the target leaves them where they were on the screen. */
+  private holdOwn({ f, own }: FpNow): void {
+    if (f === own) return;
+    const k = own.s / f.s;
+    const x = ((PLATE.width / 2) * (k - 1) + (own.ox - f.ox) / f.s) / FOCAL;
+    const y = ((PLATE.height / 2) * (1 - k) - (own.oy - f.oy) / f.s) / FOCAL;
+    // Across and up are scaled about the eye's line and slid by the depth, in the eye's own axes.
+    const eye = new Matrix4().makeBasis(RIGHT, UP, AWAY).setPosition(...EYE);
+    const slide = new Matrix4().set(k, 0, x, 0, 0, k, y, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+    this.own.matrix.copy(eye).multiply(slide).multiply(eye.clone().invert());
+    this.own.matrixWorldNeedsUpdate = true;
+  }
+
   private placeSight(now: FpNow, size: CanvasSize): void {
     this.sight.mesh.visible = false;
-    if (!now.sight || typeof document === "undefined") return;
+    // bullRev 12's sight is drawn over the picture (drawTrueSight), at the screen's own sharpness.
+    if (!now.sight || now.s.rev >= BULLSEYE_REV_TRUE || typeof document === "undefined") return;
     const { f, pct, s } = now;
     const r = fpFaceAt(pct).r * 0.325 * f.s;
     const wide = r + 4 * Math.max(1, f.s);
@@ -421,12 +440,15 @@ export class ArcheryField implements ThreeView<BullseyeState> {
   /** Every piece where this state has it. */
   place(now: FpNow): void {
     this.used = { solid: 0, faint: 0 };
+    this.own.matrix.identity();
+    this.own.updateMatrixWorld(true);
     const far = this.placeStand(now);
     this.placeFlags(now);
     this.placeLanded(now, far);
     this.placeFlight(now);
     this.placeQuiver(now);
     this.placeBow(now);
+    this.holdOwn(now);
     for (const [pool, n] of [[this.solid, this.used.solid], [this.faint, this.used.faint]] as const) for (let i = n; i < pool.length; i++) pool[i]!.o.visible = false;
   }
 

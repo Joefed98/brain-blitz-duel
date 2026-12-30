@@ -9,8 +9,10 @@ import { FREEKICK_CHECKPOINT_INTERVAL, freekickCheckpoint, type FreekickState } 
 import { freekickScene, freekickSceneKey } from "@/lib/arcade/freekick.renderer";
 import { FlickMeter } from "@/lib/arcade/flick";
 import { fk10Pack, FK10_DIR_MAX, FK10_SPEED_MAX, FK10_SPEED_MIN } from "@/lib/arcade/freekickV10";
-import { FK8_AIM, FK8_INPUT_FLICK, FK8_INPUT_MODE, FK8_INPUT_RUN, FK8_INPUT_SHOT, FK8_OVER, FREEKICK_REV_10, freekickGameV8, type Fk8State } from "@/lib/arcade/freekickV8";
+import { FK8_AIM, FK8_INPUT_FLICK, FK8_INPUT_MODE, FK8_INPUT_RUN, FK8_INPUT_SHOT, FK8_OVER, FK8_INPUT_LINE, FREEKICK_REV_10, FREEKICK_REV_11, freekickGameV8, type Fk8State } from "@/lib/arcade/freekickV8";
 import { FK10_TOUCH, FK8_H, FK8_W, fk10Direction, fk10Read, fk8BallPx, fk8StrokeShot, fk8View } from "@/lib/arcade/freekickV8.view";
+import { FK11_GRAB, fk11Aim, fk11Open, fk11Read, type Fk11Point } from "@/lib/arcade/freekickV11.view";
+import { FK11_BOW_MAX, FK11_X_MAX, FK11_Y_MAX, type Fk11Line } from "@/lib/arcade/freekickV11";
 import { FK8_ART, drawFreekickV8, fk10Touch, fk8Stroke } from "@/lib/arcade/freekickV8.renderer";
 import { loadFreekickFlat } from "@/lib/arcade/freekick10Flat.renderer";
 import { encodeFreekickRun } from "@/lib/duel/freekick";
@@ -52,6 +54,17 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
   const sent = useRef<string>("");
   const kickSeen = useRef<number>(-1);
   const ten = (data?.freekickRev ?? 0) >= FREEKICK_REV_10;
+  // freekickRev 11 (sports feel, 30 Dec 2026): the shot is drawn from the ball, seen as the sim would fly it.
+  const eleven = (data?.freekickRev ?? 0) >= FREEKICK_REV_11;
+  const line = useRef<Fk11Point[] | null>(null);
+  const keyAim = useRef<Fk11Line | null>(null);
+  useEffect(
+    () => () => {
+      fk11Aim.line = null;
+      fk11Aim.down = fk11Aim.drawn = false;
+    },
+    [],
+  );
   // The flat view's pictures, ahead of the first kick.
   useEffect(() => {
     if (ten) loadFreekickFlat();
@@ -108,7 +121,7 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
       interval={FREEKICK_CHECKPOINT_INTERVAL}
       encodeRun={encodeFreekickRun}
       discrete
-      inputKind={ten ? FK8_INPUT_FLICK : FK8_INPUT_SHOT}
+      inputKind={eleven ? FK8_INPUT_LINE : ten ? FK8_INPUT_FLICK : FK8_INPUT_SHOT}
       discreteTick={(s) => {
         latest.current = s;
         // Dev builds only (the screenshot driver waits on the sim, not the wall clock); production drops it.
@@ -127,6 +140,9 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
           drawing.current = null;
           finger.current = null;
           fk10Touch.on = false;
+          line.current = keyAim.current = null;
+          fk11Aim.line = null;
+          fk11Aim.down = false;
           setMode("direct");
         }
         // Dev builds only: while the screenshot audit's log (auditInput.ts) still has inputs to play, it picks each kick's
@@ -138,15 +154,32 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
         }
         const wantMode = want.current === "pass" ? 1 : 0;
         const key = `${s.k}:${wantMode}`;
-        if (s.phase === FK8_AIM && s.mode !== wantMode && sent.current !== key && drawing.current === null && finger.current === null) {
+        if (s.phase === FK8_AIM && s.mode !== wantMode && sent.current !== key && drawing.current === null && finger.current === null && line.current === null && !s.cue) {
           sent.current = key;
           return { k: FK8_INPUT_MODE, a: wantMode, b: 0, c: 0, d: 0 };
         }
         return null;
       }}
       keys={(kind, key, send, s, event) => {
+        if (eleven && s.phase !== FK8_OVER) {
+          // freekickRev 11: the arrows walk the sight over the goal, A and D bow the line, Space shoots.
+          const step = ({ ArrowLeft: [-20, 0, 0], ArrowRight: [20, 0, 0], ArrowUp: [0, 20, 0], ArrowDown: [0, -20, 0], a: [0, 0, -30], d: [0, 0, 30], A: [0, 0, -30], D: [0, 0, 30] } as Record<string, [number, number, number]>)[key];
+          if (step || key === " ") {
+            if (kind !== "down" || !fk11Open(s) || line.current) return true;
+            const was = keyAim.current ?? { a: 0, b: 120, c: 0, d: 700 };
+            const fit = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+            if (step) keyAim.current = { ...was, a: fit(was.a + step[0], -FK11_X_MAX, FK11_X_MAX), b: fit(was.b + step[1], 0, FK11_Y_MAX), c: fit(was.c + step[2], -FK11_BOW_MAX, FK11_BOW_MAX) };
+            else {
+              keyAim.current = null;
+              send({ k: FK8_INPUT_LINE, ...was });
+            }
+            fk11Aim.line = keyAim.current;
+            fk11Aim.drawn = true;
+            return true;
+          }
+        }
         // freekickRev 10: Space flicks a middling, lifted kick straight up the screen (the mouse flicks as a finger does).
-        if (ten && key === " ") {
+        if (ten && !eleven && key === " ") {
           if (kind === "down" && s.phase === FK8_AIM) send({ k: FK8_INPUT_FLICK, a: 0, b: 3400, c: fk10Pack(60, 0), d: 0 });
           return true;
         }
@@ -160,11 +193,50 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
         drawing.current = null;
         fk10Touch.on = false;
         fk8Stroke.pts = [];
+        line.current = null;
+        fk11Aim.line = null;
+        fk11Aim.down = false;
       }}
       pointer={(kind, x, worldY, at) => {
         const s = latest.current;
         // The stage maps the pointer onto the nominal 390 × FK8_H box; the world as drawn is fk8View.h tall.
         const y = (worldY * fk8View.h) / FK8_H;
+        if (eleven) {
+          const off = () => {
+            line.current = null;
+            fk11Aim.line = null;
+            fk11Aim.down = false;
+            return null;
+          };
+          if (!s || !fk11Open(s)) return off();
+          if (kind === "down") {
+            const ball = fk8BallPx(s);
+            if (Math.hypot(x - ball.x, y - ball.y) > FK11_GRAB) return null;
+            // Wherever the finger lands near the ball, the line starts at the ball.
+            line.current = [{ x, y, at }];
+            keyAim.current = null;
+            fk11Aim.line = null;
+            fk11Aim.down = true;
+            return null;
+          }
+          const pts = line.current;
+          if (!pts) return null;
+          if (kind === "move") {
+            pts.push({ x, y, at });
+            if (pts.length > 400) pts.splice(1, 1);
+            fk11Aim.line = fk11Read(s, pts);
+            return null;
+          }
+          // Lifting: the small roll of a fingertip as it leaves the glass is not part of the line.
+          let n = pts.length;
+          const tip = pts[n - 1]!;
+          while (n > 2 && at - pts[n - 2]!.at < 45 && Math.hypot(pts[n - 2]!.x - tip.x, pts[n - 2]!.y - tip.y) < 7) n--;
+          const shot = fk11Read(s, pts.slice(0, n));
+          off();
+          if (!shot) return null;
+          fk11Aim.drawn = true;
+          return { k: FK8_INPUT_LINE, ...shot };
+        }
         if (ten) {
           // The finger's whole path, read as it lifts; the run-up starts as it lands (freekickV10.ts, fk10Read).
           if (!s || s.phase !== FK8_AIM) {

@@ -12,12 +12,13 @@
 import { scoreOutcome, WIN_SCORE, type RoundOutcome } from "@/lib/roundEnd/types";
 import {
   FP_ARROWS, FP_CH, FP_DRAW, FP_DRAW_MAX, FP_EYE, FP_FACE_R, FP_FLY, FP_PER_END, FP_READY, FP_SHOW,
-  fpBossAt, fpFlightPoint, fpGustAt, fpLevelName, fpScore, fpSettings, fpSight, fpSway, type FpArrow, type FpState,
+  BULLSEYE_REV_TRUE, fpBossAt, fpFlightPoint, fpGust12, fpGustAt, fpLevelName, fpReticle, fpScore, fpSettings, fpSight, fpSway, FP_X_R, type FpArrow, type FpState,
 } from "./flight10";
 import { FLIGHT_KIT } from "./flightLook.data";
 import { beam, clamp01, dusk, footed, kitDraw, kitRows, lightAt, lightRing, mix, ramp, smooth, type KitPiece, type LookSize } from "./lookKit.renderer";
 import { lookFinishNow, type LookFinish } from "./lookFinish";
 import { sportsSprite } from "./sportsSprites";
+import { reducedMotion } from "./art.renderer";
 
 type Ctx = CanvasRenderingContext2D;
 type Pt = { x: number; y: number };
@@ -109,6 +110,8 @@ export function fpStandShift(s: FpState): Pt {
 /** The wind the flags show: the arrow's step and any gust, signed. */
 export function fpWindNow(s: FpState): number {
   const plan = s.setup.arrows[Math.min(FP_ARROWS - 1, s.arrowIndex)]!;
+  const i = Math.min(FP_ARROWS - 1, s.arrowIndex);
+  if (s.rev >= BULLSEYE_REV_TRUE) return plan.wind * 2 + fpGust12(s.rng, fpLevelName(s), s.tick, i).flag * 2;
   return plan.wind * 2 + fpGustAt(s.rng, fpLevelName(s), s.tick, s.rev, Math.min(FP_ARROWS - 1, s.arrowIndex));
 }
 
@@ -469,6 +472,96 @@ function sightArcs(ctx: Ctx, x: number, y: number, r: number, s: number): void {
   }
 }
 
+/** bullRev 12's sight: what the colours say. White while the hand settles, green while it is steady, orange once the breath is gone. */
+const SIGHT = { open: "#ffffff", steady: "#4dff9a", spent: "#ff8a3c", edge: "rgba(8,12,24,0.88)" } as const;
+/**
+ * bullRev 12: the dot on the very point the arrow would strike, and round it the ring that holds the hand's whole wobble.
+ * The ring closes as the hand steadies; steady, it is green and its light runs round as the breath does. Drawn over both
+ * views at the screen's own sharpness.
+ */
+export function drawTrueSight(ctx: Ctx, now: FpNow): void {
+  const { s, f, pct } = now;
+  if (!now.sight || s.rev < BULLSEYE_REV_TRUE) return;
+  const w = fpReticle(s);
+  const at = (x: number, y: number) => {
+    const q = fpFacePoint(pct, x / P, y / P);
+    return { x: f.ox + q.x * f.s, y: f.oy + q.y * f.s };
+  };
+  const dot = at(w.x, w.y);
+  const mid = at(w.cx, w.cy);
+  const cm = (fpFaceAt(pct).r / FP_FACE_R) * f.s;
+  const u = Math.max(1, f.s);
+  const r = Math.max(FP_X_R * cm + 4 * u, (w.r / P) * cm + 5 * u);
+  const drawn = s.phase === FP_DRAW;
+  const colour = w.steady ? SIGHT.steady : w.spent ? SIGHT.spent : SIGHT.open;
+  const gap = w.steady ? 0 : 0.2;
+  const left = w.steady ? 1 - s.breathUsed / fpSettings(s).breath : 1;
+  ctx.save();
+  ctx.lineCap = "butt";
+  ctx.globalAlpha = drawn ? 1 : 0.75;
+  for (const [lw, c, share] of [[6.4, SIGHT.edge, 1], [w.steady ? 3.8 : 2.8, colour, left]] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw * u;
+    for (let i = 0; i < 4; i++) {
+      const from = -Math.PI / 2 + (i * Math.PI) / 2 + gap;
+      const to = Math.min(-Math.PI / 2 + share * Math.PI * 2, from - gap + Math.PI / 2 - gap);
+      if (to <= from) break;
+      ctx.beginPath();
+      ctx.arc(mid.x, mid.y, r, from, to);
+      ctx.stroke();
+    }
+  }
+  ctx.fillStyle = SIGHT.edge;
+  ctx.beginPath();
+  ctx.arc(dot.x, dot.y, 5.2 * u, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.arc(dot.x, dot.y, 3.4 * u, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/** bullRev 12's strike: a ring thrown out from the point and what it scored, over the target for the moment the arrow is shown. */
+export function drawStrikeCall(ctx: Ctx, now: FpNow): void {
+  const { s, f, pct, shift } = now;
+  if (s.rev < BULLSEYE_REV_TRUE || s.phase !== FP_SHOW || now.fin) return;
+  const a = s.arrows.at(-1);
+  if (!a) return;
+  const t = s.tick - s.phaseTick;
+  const stuck = isStuck(a);
+  const q = stuck ? fpFacePoint(pct, shift.x + a.lx / P, shift.y + a.ly / P) : missedAt(pct, shift, a);
+  const x = f.ox + q.x * f.s;
+  const y = f.oy + q.y * f.s;
+  const u = Math.max(1, f.s);
+  const gold = a.ring === 10;
+  const out = clamp01(t / 16);
+  ctx.save();
+  if (stuck && out < 1) {
+    ctx.globalAlpha = (1 - out) * 0.95;
+    ctx.strokeStyle = gold ? "#ffe07a" : "#ffffff";
+    ctx.lineWidth = mix(7, 1.5, out) * u;
+    ctx.beginPath();
+    ctx.arc(x, y, mix(6, gold ? 74 : 46, 1 - (1 - out) ** 2.4) * u, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  const pop = t < 7 ? mix(0.5, 1.18, smooth(t / 7)) : mix(1.18, 1, smooth((t - 7) / 6));
+  ctx.globalAlpha = clamp01(t / 3) * (1 - ramp(t, 28, 36));
+  ctx.translate(x, Math.max(f.oy + 210 * f.s, y - 52 * u) - 8 * smooth(t / 24) * u);
+  ctx.scale(pop, pop);
+  ctx.font = `800 ${Math.round((gold ? 46 : 38) * u)}px 'Archivo', system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 8 * u;
+  ctx.strokeStyle = SIGHT.edge;
+  const word = a.x10 ? "X" : a.ring ? String(a.ring) : "Miss";
+  ctx.strokeText(word, 0, 0);
+  ctx.fillStyle = gold ? "#ffd24a" : "#ffffff";
+  ctx.fillText(word, 0, 0);
+  ctx.restore();
+}
+
 /** Where the quiver's foot stands on the canvas and how large it is: it keeps to the bottom left corner. */
 function quiverAt(f: FpLookFrame, fin: FpFinish | null = null): { x: number; y: number; k: number } {
   const t = clamp01((f.h - 640) / 152);
@@ -478,7 +571,7 @@ function quiverAt(f: FpLookFrame, fin: FpFinish | null = null): { x: number; y: 
 }
 
 /** Show the front row only. As an arrow lifts, the next reserve fills its seat. */
-function drawQuiver(ctx: Ctx, { f, left, lift, fin }: FpNow): void {
+function drawQuiver(ctx: Ctx, { own: f, left, lift, fin }: FpNow): void {
   if (fin && fin.t >= 420) return;
   const kit = sportsSprite("flightpath", "kit");
   if (!kit) return;
@@ -599,6 +692,8 @@ function drawChips(ctx: Ctx, x: number, y: number, k: number, since: number, n: 
 export interface FpNow {
   s: FpState;
   f: FpLookFrame;
+  /** The archer's own things (the bow and the quiver) keep to this frame: bullRev 12 looks closer at the target, not at them. */
+  own: FpLookFrame;
   pct: number;
   shift: Pt;
   fin: FpFinish | null;
@@ -615,10 +710,35 @@ export interface FpNow {
   lift: number;
   bow: BowNow;
 }
-export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, f = fpLookFrame(footed(size, view))): FpNow {
+/** bullRev 12: with the bow drawn the eye goes to the target. It is seen as large as a stand at FOCUS per cent, however far it has been walked, and no closer than FOCUS_MOST. */
+const FOCUS = 124;
+const FOCUS_MOST = 1.6;
+const focus = new WeakMap<object, { tick: number; k: number }>();
+function focusFrame(s: FpState, f: FpLookFrame, pct: number, view: object, fin: FpFinish | null): FpLookFrame {
+  if (s.rev < BULLSEYE_REV_TRUE) return f;
+  const want = s.ended || fin || s.phase === FP_READY ? 0 : 1;
+  const was = focus.get(view);
+  const gone = was ? s.tick - was.tick : -1;
+  const k = !was || gone < 0 || gone > 60 ? want : was.k + (want - was.k) * (1 - (fin ? 0.8 : 0.87) ** (fin ? 1 : gone));
+  if (!was || gone !== 0 || fin) focus.set(view, { tick: s.tick, k });
+  const z = 1 + (Math.max(1, Math.min(FOCUS_MOST, FOCUS / pct)) - 1) * k;
+  const at = fpFaceAt(pct);
+  return { ...f, s: f.s * z, ox: f.ox + at.x * f.s * (1 - z), oy: f.oy + at.y * f.s * (1 - z) };
+}
+
+/** bullRev 12: the whole picture takes the strike, a small knock that dies in a sixth of a second. */
+function struckFrame(s: FpState, f: FpLookFrame): FpLookFrame {
+  const t = s.tick - s.phaseTick;
+  if (s.rev < BULLSEYE_REV_TRUE || s.phase !== FP_SHOW || t >= 14 || reducedMotion()) return f;
+  const by = (s.arrows.at(-1)?.ring === 10 ? 5 : 3) * Math.exp(-t / 3.5) * f.s;
+  return { ...f, ox: f.ox + by * 0.5 * Math.sin(t * 2.1), oy: f.oy - by * Math.cos(t * 1.7) };
+}
+export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, frame = fpLookFrame(footed(size, view))): FpNow {
   const fin = fpFinishNow(s, view);
   // Only after play ends, bring the stand and its strikes together to the signed 228 px finish framing.
   const pct = mix(fpStandNow(s), 85, fin ? ramp(fin.t, 0, 620) : 0);
+  const own = struckFrame(s, frame);
+  const f = focusFrame(s, own, pct, view, fin);
   const index = Math.min(FP_ARROWS - 1, s.arrowIndex);
   const from = Math.floor(index / FP_PER_END) * FP_PER_END;
   const shown = s.phase === FP_SHOW ? s.tick - s.phaseTick : 99;
@@ -646,8 +766,8 @@ export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, f = f
   const tired = s.phase === FP_DRAW && !s.ended ? clamp01((s.over ?? 0) / 90) : 0;
   const kick = gone < 20 ? Math.exp(-gone / 5) : 0;
   return {
-    s, f, pct, shift: fpStandShift(s), fin, landed,
-    jolt: shown < 24 && last && isStuck(last) ? Math.exp(-shown / 5) * Math.cos(shown * 0.9) : 0,
+    s, f, own, pct, shift: fpStandShift(s), fin, landed,
+    jolt: shown < 24 && last && isStuck(last) ? (s.rev >= BULLSEYE_REV_TRUE ? 2.4 : 1) * Math.exp(-shown / 5) * Math.cos(shown * 0.9) : 0,
     flag: { ...flagOf(wind, turning), side: wind > 0 ? 1 : -1 },
     flying: s.phase === FP_FLY && s.flight ? flightNow(s, pct) : null,
     trail: index === FP_ARROWS - 1 && fpWon(s) ? "255,214,120" : "255,255,255",
@@ -701,9 +821,11 @@ export function drawFlightLook(ctx: Ctx, s: FpState, size: Size, view: { foot?: 
     ctx.restore();
   }
   if (now.flying) drawFlight(ctx, f, s, pct, now.trail);
-  if (now.sight) drawSight(ctx, f, pct, s);
+  if (now.sight && s.rev < BULLSEYE_REV_TRUE) drawSight(ctx, f, pct, s);
   drawQuiver(ctx, now);
-  drawBow(ctx, f, now.bow, s.tick);
+  drawBow(ctx, now.own, now.bow, s.tick);
+  drawTrueSight(ctx, now);
+  drawStrikeCall(ctx, now);
   if (fin) {
     drawFinishOver(ctx, now, size);
     drawFinishLight(ctx, now);
@@ -812,7 +934,7 @@ export function drawFlightLookUnder(ctx: Ctx, now: FpNow): void {
   const { f, pct, shift } = now;
   const face = fpFaceAt(pct);
   kitDraw(ctx, kit, piece("ground"), f.ox + (face.x + (shift.x * face.r) / FP_FACE_R) * f.s, f.oy + face.y * f.s, (pct / FP_NEAR) * f.s);
-  const q = quiverAt(f, now.fin);
+  const q = quiverAt(now.own, now.fin);
   kitDraw(ctx, kit, piece("quiversh"), q.x, q.y, q.k);
 }
 /** What lies on the butt under the arrows: their long shadows. False when none stand in it. */
@@ -837,12 +959,14 @@ export function drawFlightLookAir(ctx: Ctx, now: FpNow): boolean {
 /** The light the look adds over everything: the strips' glow and a finish's. */
 export function drawFlightLookGlow(ctx: Ctx, now: FpNow): void {
   const kit = sportsSprite("flightpath", "kit");
-  const { f, bow } = now;
+  const { own: f, bow } = now;
   if (kit) for (const [from, to, a] of litStrips(bow, now.s.tick)) drawHalo(ctx, kit, f.ox + (f.edge + bow.dx) * f.s, f.oy + bow.dy * f.s, f.s, from, to, a);
   drawFinishLight(ctx, now);
 }
 /** Over the 3D field: a finish's warmth or dusk, and what falls last. */
 export function drawFlightLookOver(ctx: Ctx, now: FpNow, size: Size): void {
+  drawTrueSight(ctx, now);
+  drawStrikeCall(ctx, now);
   drawFinishOver(ctx, now, size);
   drawFinishRings(ctx, now);
   drawFinishLast(ctx, now, size);
