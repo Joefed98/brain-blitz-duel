@@ -114,7 +114,7 @@ try {
       if (clip) (rmSync(dir, { recursive: true, force: true }), mkdirSync(dir, { recursive: true }));
       const files: string[] = [];
       // The header's score follows on its own clock: let it arrive before the first picture.
-      for (let i = 0; i < 8; i++) (await draw(page, rows[0]![0], rows[0]![1], 100), await page.waitForTimeout(60));
+      for (let i = 0; i < 40; i++) (await draw(page, rows[0]![0], rows[0]![1], 50), await page.waitForTimeout(15));
       for (const [i, [t, k]] of rows.entries()) {
         if (!clip || i === 0) for (const b of back) await draw(page, t, Math.max(0, k - b));
         await draw(page, t, k, clip ? 1000 / fps : 16.7);
