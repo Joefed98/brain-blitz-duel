@@ -69,8 +69,8 @@ import { stormGameFor, stormRevOf } from "@/lib/arcade/storm";
 import { touchdownGameFor, touchdownRevOf } from "@/lib/arcade/touchdown";
 import { bringdownGameFor, bringdownRevOf } from "@/lib/arcade/bringdown";
 import { fragileGameFor, fragileRevOf } from "@/lib/arcade/fragile";
-import { pastGameFor } from "@/lib/arcade/pastlives";
-import { senderGameFor } from "@/lib/arcade/sender";
+import { pastGameFor, pastRevOf } from "@/lib/arcade/pastlives";
+import { senderGameFor, senderRevOf } from "@/lib/arcade/sender";
 import { flailGameFor } from "@/lib/arcade/flail";
 import { swallowGameFor } from "@/lib/arcade/swallow";
 import { downhillGameFor } from "@/lib/arcade/downhill";
@@ -278,8 +278,8 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource | null> = {
   fragile: (p) => ({ game: fragileGameFor(levelOfPuzzle(p), fragileRevOf(rev(p, "fragileRev"))) as AnyGame }),
   bringdown: (p) => ({ game: bringdownGameFor(levelOfPuzzle(p), bringdownRevOf(rev(p, "bringdownRev"))) as AnyGame }),
   touchdown: (p) => ({ game: touchdownGameFor(levelOfPuzzle(p), touchdownRevOf(rev(p, "touchdownRev"))) as AnyGame }),
-  pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p)) as AnyGame }),
-  sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p)) as AnyGame }),
+  pastlives: (p) => ({ game: pastGameFor(levelOfPuzzle(p), pastRevOf(rev(p, "pastRev")) ?? undefined) as AnyGame }),
+  sender: (p) => ({ game: senderGameFor(levelOfPuzzle(p), senderRevOf(rev(p, "senderRev")) ?? undefined) as AnyGame }),
   swallow: (p) => ({ game: swallowGameFor(levelOfPuzzle(p)) as AnyGame }),
   flail: (p) => ({ game: flailGameFor(levelOfPuzzle(p), rev(p, "flailRev")) as AnyGame }),
   downhill: (p) => ({ game: downhillGameFor(levelOfPuzzle(p), rev(p, "downhillRev")) as AnyGame }),

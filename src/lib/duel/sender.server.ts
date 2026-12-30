@@ -1,5 +1,5 @@
 /**
- * Return to Sender's deal for a round (senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): a seed from the level's proved
+ * Return to Sender's deal for a round (senderRev 2, 30 Dec 2026; docs/arcade-standard/sender.md): a seed from the level's proved
  * list (senderDeal.server.ts), so 200 is reachable on every dealt round. Server-only (the lists are).
  */
 import type { Level } from "@/lib/levels/levels";

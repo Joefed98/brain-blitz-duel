@@ -74,11 +74,11 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   pastlives: () => {
     const seed = PAST_DEALS.normal[7]!;
-    return { seed, raw: pastOracleRun(seed, "normal").answer, label: "proved run" };
+    return { seed, raw: pastOracleRun(seed, "normal", 6, 2).answer, label: "proved run" };
   },
   sender: () => {
     const seed = SENDER_DEALS.normal[7]!;
-    return { seed, raw: senderOracleRun(seed, "normal").answer, label: "proved run" };
+    return { seed, raw: senderOracleRun(seed, "normal", 3, 260, 2).answer, label: "proved run" };
   },
   swallow: () => {
     const seed = SWALLOW_DEALS.normal[7]!;

@@ -2790,7 +2790,8 @@ export interface AlleyRollPuzzleData {
 export interface PastLivesPuzzleData {
   type: "pastlives";
   seed: number;
-  pastRev: 1;
+  /** The rules it was dealt on (2 since 30 Dec 2026: rounded corners, a brush is a near miss). */
+  pastRev: 1 | 2;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2799,7 +2800,8 @@ export interface PastLivesPuzzleData {
 export interface SenderPuzzleData {
   type: "sender";
   seed: number;
-  senderRev: 1;
+  /** The rules it was dealt on (2 since 30 Dec 2026: the send-off, the second hold, the double return). */
+  senderRev: 1 | 2;
   /** Absent on Normal. */
   level?: Level;
 }

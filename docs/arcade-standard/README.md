@@ -131,8 +131,8 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | One Bolt (new 27 Dec 2026) | `onebolt` | `boltRev` 1 (born on the standard) | Action | [onebolt.md](onebolt.md) |
 | Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 1 (born on the standard) | Cards & Board | [hitme.md](hitme.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
-| Past Lives | `pastlives` | `pastRev` 1 (27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
-| Return to Sender | `sender` | `senderRev` 1 (27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
+| Past Lives | `pastlives` | `pastRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
+| Return to Sender | `sender` | `senderRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
@@ -500,13 +500,13 @@ replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has t
 Two games from Joe's idea rounds, born on the standard; practice only for now. Fragile: Banked 140, Juggled 40, Unbroken 20. Bring It Down: Towers 110,
 One charge 50, Homes safe 20, Speed 20. Each deals 200 seeds a level, every one proved at 200 through the server's replay (fragile-check,
 bringdown-check). [fragile.md](fragile.md) and [bringdown.md](bringdown.md) have the rules, the levels and the bands.
-## Past Lives (Action): `pastRev` 1 (27 Dec 2026)
+## Past Lives (Action): `pastRev` 1 (27 Dec 2026), 2 (30 Dec 2026)
 
 A run of short lives on one deck, each finished life running again beside you as a ghost: Cells 150, Shields 20 and Speed 30, at
 Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayPastRun` (pastlives-check).
 [pastlives.md](pastlives.md) has the rules and the levels.
 
-## Return to Sender (Action): `senderRev` 1 (27 Dec 2026)
+## Return to Sender (Action): `senderRev` 1 (27 Dec 2026), 2 (30 Dec 2026)
 
 A gravity well that swings the ships' own missiles back at them: Ships 130, To sender 50 and City 20, at Easy, Normal, Hard and
 Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySenderRun` (sender-check). [sender.md](sender.md) has

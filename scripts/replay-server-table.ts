@@ -122,8 +122,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   fragile: (p, a) => replayFragileRun(p.seed, a, p.level, undefined, p.fragileRev),
   bringdown: (p, a) => replayBringdownRun(p.seed, a, p.level, undefined, p.bringdownRev),
   touchdown: (p, a) => replayTouchdownRun(p.seed, a, p.level, undefined, p.touchdownRev),
-  pastlives: (p, a) => replayPastRun(p.seed, a, p.level),
-  sender: (p, a) => replaySenderRun(p.seed, a, p.level),
+  pastlives: (p, a) => replayPastRun(p.seed, a, p.level, undefined, p.pastRev),
+  sender: (p, a) => replaySenderRun(p.seed, a, p.level, undefined, p.senderRev),
   // Swallow the Sun and Flail (27 Dec 2026): on the stored level.
   swallow: (p, a) => replaySwallowRun(p.seed, a, p.level),
   flail: (p, a) => replayFlailRun(p.seed, a, p.level, undefined, p.flailRev),

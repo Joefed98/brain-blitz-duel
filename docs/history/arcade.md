@@ -1872,3 +1872,15 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
+
+## Past Lives and Return to Sender, rev 2 (30 Dec 2026): `pastRev` 2, `senderRev` 2
+
+A polish of feel and look; levels, waves, cells and marks are unchanged and rev 1 rounds replay as they were.
+
+- **Past Lives**: he slips round a wall's end he only clips, a brush under 4 px of overlap is a near miss, a thumb that turns back
+  turns him at once, and eleven seeds that patience alone would now take to 190 are no longer dealt. The deck is a clock, a ghost
+  about to touch him glows red with a ring where they would meet, and the life that hits him shows its path.
+- **Return to Sender**: a let go that only just passes its own sender is turned onto it (7° at most, 6° on Hard and Expert), a finger
+  back within 8 ticks keeps its well, shots from one lift never take each other out, and two home from one lift is called out. The sky is
+  darker where the missiles fly, and the aim line goes gold when the shot would go home.
+- Checks: `pastlives-polish-check`, `sender-polish-check`. Details in the two games' pages in `docs/arcade-standard/`.

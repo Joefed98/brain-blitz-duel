@@ -4,6 +4,10 @@
  * trail; the well a gold ring that bends the sky and swings what it catches. Win: the last ship goes up in fire inside a gold
  * ring. Loss: the sky burns to amber and the city with it.
  *
+ * Since 30 Dec 2026 the nebula is turned down where the play is, so the missiles, their colours and the aim line are what
+ * shows: a plain white line that goes gold, with a gold ring round the ship, when it would take the shot home. Two shots home from
+ * one lift are called out. A dome about to be hit glows red first.
+ *
  * Display only: drawn from the state alone. The bounds rule: a ship is drawn on its own circle, a missile's body on its own, the
  * well's ring is its reach and a dome its half circle; trails and light reach past them and never count as a touch.
  */
@@ -19,9 +23,9 @@ import { reducedMotion } from "./art.renderer";
 import { deviceLayer } from "./cache.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
-import { additive, clamp01, easeIn, easeOut, glow, hash, lerp, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
+import { additive, clamp01, easeIn, easeOut, glow, hash, JZ_FONT, lerp, linear, radial, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
 import {
-  senderDomeX, senderGameFor, SENDER_CORE, SENDER_DOME_HITS, SENDER_DOME_R, SENDER_DOME_Y, SENDER_H, SENDER_LEVELS, SENDER_REACH, SENDER_SHIP_R, SENDER_W, senderMissileR, type SenderMissile, type SenderShip, type SenderShipKind, type SenderState,
+  senderAim, senderDomeX, senderGameFor, SENDER_CORE, SENDER_DOME_HITS, SENDER_DOME_R, SENDER_DOME_Y, SENDER_H, SENDER_LEVELS, SENDER_REACH, SENDER_SHIP_R, SENDER_W, senderMissileR, type SenderMissile, type SenderRev, type SenderShip, type SenderShipKind, type SenderState,
 } from "./sender";
 
 const W = SENDER_W;
@@ -33,6 +37,8 @@ export const SENDER_HUES: readonly Rgb[] = [[47, 168, 255], [255, 106, 31], [255
 const hue = (k: number): Rgb => SENDER_HUES[k % SENDER_HUES.length]!;
 const GOLD: Rgb = [255, 181, 46];
 const PALE: Rgb = [255, 226, 160];
+/** Danger, and only danger: a dome about to be hit. */
+const RED: Rgb = [255, 88, 72];
 const GLASS: Rgb = [214, 255, 190];
 /** The ships sunk, counted along the top. */
 export const SENDER_YELLOW: Rgb = [255, 222, 64];
@@ -49,6 +55,10 @@ function paintSky(c: Ctx, dusk: boolean): void {
     c.fillStyle = SENDER_BG;
     c.fillRect(0, 0, W, H);
   }
+  if (dusk) return;
+  // Turned down and cooled where the missiles fly; its own light is left at the top and along the city.
+  c.fillStyle = linear(c, 0, 0, 0, H, [[0, "rgba(1,22,20,0.28)"], [0.22, "rgba(1,22,20,0.5)"], [0.68, "rgba(1,22,20,0.56)"], [0.88, "rgba(1,18,16,0.3)"], [1, "rgba(1,18,16,0.12)"]]);
+  c.fillRect(0, 0, W, H);
 }
 /** The sky past the world's edges: the same picture turned over at each side, its foot run on down. */
 export function senderScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, state?: SenderState): void {
@@ -229,23 +239,28 @@ function paintWell(c: Ctx, s: SenderState, still: boolean, low: boolean): void {
     }
     c.restore();
   }
+  // The dark of the well: what swings in it stands out against it.
+  c.beginPath();
+  c.arc(x, y, R * open, 0, TAU);
+  c.fillStyle = radial(c, x, y, 0, R * open, [[0, "rgba(1,14,14,0.5)"], [0.8, "rgba(1,14,14,0.62)"], [1, "rgba(1,14,14,0.3)"]]);
+  c.fill();
   const turn = still ? 0 : w.t / 26;
   additive(c, true);
-  glow(c, x, y, R * 1.25 * open, GOLD, 0.42);
+  glow(c, x, y, R * 1.2 * open, GOLD, 0.2);
   c.lineCap = "round";
   for (let q = 0; q < (low ? 10 : 26); q++) {
     const r = (28 + hash(41, q) * 70) * open;
     const from = hash(42, q) * TAU + turn * (60 / (r + 20));
     c.beginPath();
     c.arc(x, y, r, from, from + 0.7 + 22 / (r + 8));
-    c.strokeStyle = rgba([255, 207, 112], 0.1 + hash(43, q) * 0.28);
+    c.strokeStyle = rgba([255, 207, 112], 0.08 + hash(43, q) * 0.2);
     c.lineWidth = 0.6 + hash(44, q) * 1.8;
     c.stroke();
   }
   const left = clamp01(1 - w.t / SENDER_LEVELS[s.level].hold);
   const late = left < 0.28 && !still ? 0.5 + 0.5 * Math.sin(w.t / 2.4) : 0;
   lightRing(c, x, y, R * open, 1.3, late ? [255, 110, 70] : GOLD, 0.85);
-  glow(c, x, y, 36, PALE, 1);
+  glow(c, x, y, 27, PALE, 0.85);
   c.beginPath();
   c.arc(x, y, SENDER_CORE - 3, 0, TAU);
   c.fillStyle = "#fff6dc";
@@ -278,14 +293,35 @@ function missileTail(m: SenderMissile, s: SenderState): Pt[] {
   return out;
 }
 
-/** Once a held missile is yours: a short line the way it would leave if you let go now. It stops well short of a ship, so the lead is yours to judge. */
+/** Gold for one thing: this shot is going home. */
+const HOME: Rgb = [255, 222, 110];
+/**
+ * Once a held missile is yours: a short plain line the way it would leave if you let go now, the send-off's turn and all. White while
+ * it goes nowhere useful; gold, with a ring round the ship, while it would take the shot back to its own sender. On either it stops
+ * well short of a ship, so the lead is yours to judge.
+ */
 function paintAim(c: Ctx, s: SenderState): void {
   if (!s.well) return;
   const long = SENDER_LEVELS[s.level].line;
   c.lineCap = "round";
+  const lit = new Set<number>();
   for (const m of s.missiles) {
     if (!m.caught || !m.yours) continue;
-    const a = (m.angle / 65536) * TAU;
+    const aim = senderAim(s.ships, m, s.level, s.rev);
+    const home = Boolean(aim?.home);
+    if (aim && home && !lit.has(aim.ship.id)) {
+      lit.add(aim.ship.id);
+      const [qx, qy, r] = [aim.ship.x / U, aim.ship.y / U, SENDER_SHIP_R[aim.ship.kind] + 9];
+      c.beginPath();
+      c.arc(qx, qy, r, 0, TAU);
+      c.strokeStyle = "rgba(1,10,7,0.6)";
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = rgba(HOME, 1);
+      c.lineWidth = 3;
+      c.stroke();
+    }
+    const a = ((aim?.angle ?? m.angle) / 65536) * TAU;
     const x = m.x / U;
     const y = m.y / U;
     let far = long;
@@ -296,23 +332,74 @@ function paintAim(c: Ctx, s: SenderState): void {
     }
     if (far < 12) continue;
     const from = senderMissileR(m) + 7;
-    const [x0, y0] = [x + Math.cos(a) * from, y + Math.sin(a) * from];
-    const [x1, y1] = [x + Math.cos(a) * (from + far), y + Math.sin(a) * (from + far)];
-    // Dark under, light over, so it reads on the green and on the yellow alike; it fades to its end.
-    c.strokeStyle = "rgba(1,10,7,0.6)";
-    c.lineWidth = 6;
     c.beginPath();
-    c.moveTo(x0, y0);
-    c.lineTo(x1, y1);
+    c.moveTo(x + Math.cos(a) * from, y + Math.sin(a) * from);
+    c.lineTo(x + Math.cos(a) * (from + far), y + Math.sin(a) * (from + far));
+    c.strokeStyle = "rgba(1,10,7,0.7)";
+    c.lineWidth = home ? 9 : 5.5;
     c.stroke();
-    const fade = c.createLinearGradient(x0, y0, x1, y1);
-    fade.addColorStop(0, "rgba(255,255,255,1)");
-    fade.addColorStop(0.45, rgba(hue(m.colour), 1));
-    fade.addColorStop(1, rgba(hue(m.colour), 0.25));
-    c.strokeStyle = fade;
-    c.lineWidth = 3;
+    c.strokeStyle = home ? rgba(HOME, 1) : "rgba(255,255,255,0.78)";
+    c.lineWidth = home ? 5 : 2.4;
     c.stroke();
   }
+}
+
+/** The ship a held missile came from, ringed in the colour they share: that is the one to send it back to. */
+function paintSenders(c: Ctx, s: SenderState): void {
+  if (!s.well) return;
+  for (const q of s.ships) {
+    if (!s.missiles.some((m) => m.caught && m.from === q.id)) continue;
+    c.beginPath();
+    c.arc(q.x / U, q.y / U, SENDER_SHIP_R[q.kind] + 9, 0, TAU);
+    c.strokeStyle = rgba(hue(q.plan.colour), 0.7);
+    c.lineWidth = 1.8;
+    c.stroke();
+  }
+}
+
+/** How soon a missile still theirs lands on each dome, ticks (Infinity: none is on its way within a second). */
+function comingDown(s: SenderState): number[] {
+  const soon = [Infinity, Infinity, Infinity];
+  for (const m of s.missiles) {
+    if (m.caught) continue;
+    const a = (m.angle / 65536) * TAU;
+    const fall = Math.sin(a) * m.speed;
+    if (fall <= 0) continue;
+    const t = ((SENDER_DOME_Y - 24) * U - m.y) / fall;
+    const x = (m.x + Math.cos(a) * m.speed * t) / U;
+    for (let k = 0; k < 3; k++) if (t < 60 && Math.abs(x - senderDomeX(k)) < SENDER_DOME_R) soon[k] = Math.min(soon[k]!, Math.max(0, t));
+  }
+  return soon;
+}
+
+/** Two or more shots home from one lift, said out loud. */
+function paintDouble(c: Ctx, s: SenderState, still: boolean): void {
+  const m = [...s.moments].reverse().find((q) => q.k === "double");
+  const age = m ? s.tick - m.t : 999;
+  if (!m || age >= 66) return;
+  const a = 1 - span(age, 44, 66);
+  if (!still) {
+    additive(c, true);
+    glow(c, m.x / U, m.y / U, 240, HOME, 0.55 * (1 - span(age, 0, 26)));
+    for (const late of [0, 7, 14]) if (age > late) lightRing(c, m.x / U, m.y / U, 30 + 210 * easeOut((age - late) / 46), 3, HOME, 1 - span(age - late, 6, 46));
+    additive(c, false);
+  }
+  const grow = still ? 1 : 0.7 + 0.3 * easeOut(age / 10);
+  c.save();
+  c.translate(W / 2, 256);
+  c.scale(grow, grow);
+  c.globalAlpha = a;
+  c.font = `850 30px ${JZ_FONT}`;
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.lineJoin = "round";
+  c.strokeStyle = "rgba(1,12,10,0.9)";
+  c.lineWidth = 8;
+  const words = m.n > 2 ? "Triple return!" : "Double return!";
+  c.strokeText(words, 0, 0);
+  c.fillStyle = rgba(HOME, 1);
+  c.fillText(words, 0, 0);
+  c.restore();
 }
 
 /** How many more of its own missiles a ship that takes several needs, as lit bars under it. */
@@ -326,7 +413,7 @@ function paintToughness(c: Ctx, s: SenderState, q: SenderShip): void {
   const [bw, gap] = [q.kind === "flag" ? 13 : 9, 3];
   const bars = Math.max(need, 2);
   const x0 = q.x / U - (bars * bw + (bars - 1) * gap) / 2;
-  const y = q.y / U - SENDER_SHIP_R[q.kind] - 9;
+  const y = q.y / U - SENDER_SHIP_R[q.kind] - 16;
   for (let k = 0; k < bars; k++) {
     const lit = clamp01((1 - done) * bars - k);
     c.fillStyle = "rgba(3,16,11,0.8)";
@@ -425,7 +512,22 @@ export function drawSenderWorld(ctx: CanvasRenderingContext2D, s: SenderState, s
   additive(c, false);
   const hurt = [0, 0, 0];
   for (const m of s.moments) if (m.k === "crack") hurt[m.n] = clamp01(1 - (s.tick - m.t) / 10);
-  for (let k = 0; k < 3; k++) paintDome(c, k, s.domes[k]!, still ? 0 : hurt[k]);
+  const soon = s.ended ? [] : comingDown(s);
+  for (let k = 0; k < 3; k++) {
+    paintDome(c, k, s.domes[k]!, still ? 0 : hurt[k]);
+    const t = soon[k] ?? Infinity;
+    if (!s.domes[k] || t === Infinity) continue;
+    // About to be hit: the glass goes red, more the nearer it is.
+    const near = 1 - t / 60;
+    c.beginPath();
+    c.arc(senderDomeX(k), SENDER_DOME_Y, SENDER_DOME_R, Math.PI, 0);
+    c.fillStyle = rgba(RED, 0.12 + 0.2 * near);
+    c.fill();
+    c.strokeStyle = rgba(RED, 0.5 + 0.5 * near);
+    c.lineWidth = 3;
+    c.stroke();
+  }
+  if (!s.ended) paintSenders(c, s);
 
   for (const q of s.ships) {
     const x = q.x / U;
@@ -458,6 +560,7 @@ export function drawSenderWorld(ctx: CanvasRenderingContext2D, s: SenderState, s
   if (!s.ended) {
     paintAim(c, s);
     if (!still) paintMoments(c, s, low);
+    paintDouble(c, s, still);
   } else paintFinish(c, s, p, still, low);
 
   // The ships sunk, in screen px.
@@ -541,6 +644,6 @@ export const SENDER_FX: ArcadeFxSpec<SenderState> = {
   misses: [{ count: (s) => s.domes.reduce((n, d) => n + SENDER_DOME_HITS - d, 0) }],
 };
 /** The sim game with this art: what the stage and the stills draw. */
-export function senderArtGame(level?: Level | null): ArcadeGame<SenderState, ArcadeInputEvent | null> {
-  return { ...senderGameFor(level), draw: withArcadeFx(SENDER_FX, drawSenderWorld) };
+export function senderArtGame(level?: Level | null, rev?: SenderRev): ArcadeGame<SenderState, ArcadeInputEvent | null> {
+  return { ...senderGameFor(level, rev), draw: withArcadeFx(SENDER_FX, drawSenderWorld) };
 }
