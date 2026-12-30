@@ -55,7 +55,7 @@ export const matchStoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { matchId: string }) => ({ matchId: uuidOf(record(input)["matchId"]) }))
   .handler(({ context, data }): Promise<MatchStory> => {
-    const none: MatchStory = { rival: null, moment: null };
+    const none: MatchStory = { rival: null, moment: null, stars: {} };
     return data.matchId ? open(context.userId, none, (client, s) => s.matchStory(client, context.userId, data.matchId, Date.now())) : Promise.resolve(none);
   });
 

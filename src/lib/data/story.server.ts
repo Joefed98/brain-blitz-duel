@@ -72,6 +72,14 @@ export async function readMatchRival(client: Db, matchId: string, player: string
 
 /* ------------------------------------------------------------------ mastery */
 
+/** The stars a match brought its player: a game's type to "proven" or "master". */
+export async function readMatchStars(client: Db, player: string, matchId: string): Promise<Result<Record<string, "proven" | "master">>> {
+  const { data, error } = await rpc(client, "rated_match_stars", { p_player: player, p_match: matchId });
+  const stars: Record<string, "proven" | "master"> = {};
+  for (const [type, step] of Object.entries(rec(data))) if (step === "proven" || step === "master") stars[type] = step;
+  return { data: stars, error };
+}
+
 export interface StoredMastery {
   player: string;
   type: string;

@@ -28,6 +28,7 @@ import {
   readJoulz,
   readMastery,
   readMatchRival,
+  readMatchStars,
   readMatchRoom,
   readMoment,
   readMomentLink,
@@ -299,14 +300,13 @@ export async function sharedMoment(client: Db, code: string, nowMs: number): Pro
   const me = plates.get(stored.userId);
   if (!me || me.kind !== "card") return null;
   const them = rival && link.showName && (await namable(client, rival)) ? plates.get(rival) : null;
-  // Only what the page draws: no ids, no date, no tier, no card.
-  const { type, kind, run: losses, behind, tier, before, score, timeMs, won, gamesWon, gamesLost, game, games, clip } = momentView(stored);
+  // Only what the page draws: no ids, no date, no card, and not the beaten player's tier (it is their account's).
+  const { type, kind, run: losses, behind, before, score, timeMs, won, gamesWon, gamesLost, game, games, clip } = momentView(stored);
   return {
     moment: {
       type, kind, score, timeMs, won, gamesWon, gamesLost, game, games, clip: clip && run !== null,
       ...(losses === undefined ? {} : { run: losses }),
       ...(behind ? { behind } : {}),
-      ...(tier ? { tier } : {}),
       ...(before === undefined ? {} : { before }),
     },
     name: me.name,
@@ -413,9 +413,10 @@ export async function myStory(client: Db, userId: string, nowMs: number): Promis
 export async function matchStory(client: Db, userId: string, matchId: string, nowMs: number): Promise<MatchStory> {
   const rival = must(await readMatchRival(client, matchId, userId), "match rival");
   if (rival) must({ data: null, error: (await keepMoments(client, userId)).error }, "keep moments");
-  const [record, moment] = await Promise.all([
+  const [record, moment, stars] = await Promise.all([
     rival ? rivalRecord(client, userId, rival, nowMs) : null,
     readMoment(client, userId, { matchId }).then((r) => must(r, "moment")),
+    readMatchStars(client, userId, matchId).then((r) => must(r, "match stars")),
   ]);
-  return { rival: record, moment: moment && momentView(moment) };
+  return { rival: record, moment: moment && momentView(moment), stars };
 }

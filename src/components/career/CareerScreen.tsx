@@ -32,8 +32,14 @@ import {
   type MyCareer,
   type TheirCareer,
 } from "@/lib/rated/career";
+import { finishKey, type MyStory, type StorySearch } from "@/lib/rated/story";
 import { ratingText } from "@/lib/rated/tierDisplay";
 import { badgeCountLine, shownBadges } from "@/lib/you/you";
+
+import { MasterySection, MasteryTab } from "@/components/story/Mastery";
+import { MomentsSection } from "@/components/story/ReportMoment";
+import { BiggestRival } from "@/components/story/Rivals";
+import { SeasonsSection } from "@/components/story/SeasonRow";
 
 import { CareerFigure, CareerHead, GameArt, Move, PlacementPips, PlateDisc, PlateName, Rows, useShortScreen, WinMark } from "./CareerParts";
 import { CareerRatingBox } from "./CareerRatingBox";
@@ -48,7 +54,14 @@ export interface CareerScreenProps {
   onReport: (matchId: string) => void;
   onCareer: (playerId: string) => void;
   onBadges: () => void;
+  /** Ranked story (30 Dec 2026; docs/rated/story.md), where it is open to this player; the page is as it was without it. */
+  story?: MyStory | null;
+  startOn?: "games" | "rivals";
+  onStory?: ((page: StorySearch) => void) | undefined;
 }
+
+/** Rivals under the biggest before "All". */
+const OTHER_RIVALS = 4;
 
 type Tab = "overview" | "games" | "rivals";
 const TABS: { value: Tab; label: string }[] = [
@@ -83,18 +96,23 @@ export function CareerScreen(props: CareerScreenProps) {
 
 /* ------------------------------------------------------------------ your own */
 
-function Mine({ career, nowMs, onBack, onPlay, onReport, onCareer, onBadges }: CareerScreenProps & { career: MyCareer }) {
-  const [tab, setTab] = useState<Tab>("overview");
+function Mine({ career, nowMs, onBack, onPlay, onReport, onCareer, onBadges, story, onStory, startOn }: CareerScreenProps & { career: MyCareer }) {
+  const [tab, setTab] = useState<Tab>(startOn ?? "overview");
   const [all, setAll] = useState(false);
+  const [allRivals, setAllRivals] = useState(false);
   const placing = career.rating === null;
   const shown = all ? career.matches : career.matches.slice(0, CAREER_RECENT);
   const more = career.matches.length > CAREER_RECENT;
+  const mine = onStory ? (story ?? null) : null;
+  const biggest = mine?.rival ?? null;
+  const others = biggest ? career.rivals.filter((r) => !r.playerId || r.playerId !== biggest.playerId) : career.rivals;
   const go = (next: Tab) => {
     setTab(next);
     if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
   };
   return (
-    <div className="cr-page" data-career="mine" data-career-state={placing ? "placing" : career.points.length ? "placed" : "new-season"} data-career-tab={tab}>
+    <div className={`cr-page${mine ? " sy-tinted sy-tint" : ""}`} data-tier={mine ? (career.tier?.tier ?? "spark") : undefined} data-career="mine" data-career-state={placing ? "placing" : career.points.length ? "placed" : "new-season"} data-career-tab={tab}>
+      {mine ? <div aria-hidden="true" className="sy-ground" /> : null}
       <CareerHead title="Career" right={career.season} onBack={onBack} />
       <Segmented options={TABS} value={tab} onChange={go} label="Career" className="cr-seg" />
 
@@ -111,6 +129,19 @@ function Mine({ career, nowMs, onBack, onPlay, onReport, onCareer, onBadges }: C
             <CareerFigure name="matches" tone="purple" value={ratingText(career.played)} label="Matches" />
           </div>
           {placing ? <Placement career={career} onPlay={onPlay} /> : career.points.length ? <RatingPanel career={career} /> : <NewSeason onPlay={onPlay} />}
+          {mine && onStory ? (
+            <>
+              <SeasonsSection
+                season={mine.season}
+                finishes={mine.finishes}
+                onNow={() => onStory({ season: "now" })}
+                onFinish={(f) => onStory({ season: finishKey(f) })}
+                onAll={() => onStory({ season: "all" })}
+              />
+              <MasterySection games={mine.games} onGame={(game) => onStory({ game })} onAll={() => go("games")} />
+              <MomentsSection moments={mine.moments} onOpen={(moment) => onStory({ moment })} onAll={() => onStory({ moments: true })} />
+            </>
+          ) : null}
           {career.best.length && !placing ? (
             <Section title="Best scores" more={<MoreLink onClick={() => go("games")} label="Best scores, all games" data-career-more="games">Games</MoreLink>}>
               <Best best={career.best.slice(0, CAREER_BEST)} />
@@ -137,19 +168,36 @@ function Mine({ career, nowMs, onBack, onPlay, onReport, onCareer, onBadges }: C
           <MyBadges onOpen={onBadges} />
         </>
       ) : tab === "games" ? (
-        <GamesTab career={career} />
+        <>
+          {mine && onStory ? <MasteryTab games={mine.games} gameCount={mine.gameCount} onGame={(game) => onStory({ game })} /> : null}
+          <GamesTab career={career} />
+        </>
       ) : (
-        <Section title="Head to head">
-          {career.rivals.length ? (
-            <Rows data-career-rivals={career.rivals.length}>
-              {career.rivals.map((r, i) => (
-                <RivalRow key={r.playerId ?? i} rival={r} mine={career.colour} onCareer={onCareer} />
+        <>
+        {biggest ? <BiggestRival record={biggest} onOpen={biggest.playerId ? () => onCareer(biggest.playerId!) : undefined} /> : null}
+        {others.length || !biggest ? (
+        <Section
+          title={biggest ? "Other rivals" : "Head to head"}
+          more={
+            biggest && others.length > OTHER_RIVALS && !allRivals ? (
+              <MoreLink onClick={() => setAllRivals(true)} data-career-more="rivals">
+                All {others.length}
+              </MoreLink>
+            ) : null
+          }
+        >
+          {others.length ? (
+            <Rows data-career-rivals={others.length}>
+              {(biggest && !allRivals ? others.slice(0, OTHER_RIVALS) : others).map((r, i) => (
+                <RivalRow key={r.playerId ?? i} rival={r} mine={career.colour} onCareer={onCareer} short={!!biggest} />
               ))}
             </Rows>
           ) : (
             <Note>Players you meet in ranked matches show here, with your record against each.</Note>
           )}
         </Section>
+        ) : null}
+        </>
       )}
     </div>
   );
@@ -320,7 +368,8 @@ function MatchRow({ match, nowMs, changes, onReport }: { match: CareerMatch; now
 
 const playerColour = (colour: number | null, fallback: string): string => (colour === null ? fallback : `var(--jz-player-${colour})`);
 
-function RivalRow({ rival, mine, onCareer }: { rival: CareerRival; mine: number | null; onCareer: (playerId: string) => void }) {
+/** `short`: the biggest rival's page (docs/rated/story.md) says "Won the last four". */
+function RivalRow({ rival, mine, onCareer, short = false }: { short?: boolean; rival: CareerRival; mine: number | null; onCareer: (playerId: string) => void }) {
   const theirs = rival.them.kind === "card" ? rival.them.card.colour : rival.them.kind === "plain" ? rival.them.colour : null;
   const decided = rival.wins + rival.losses;
   const body = (
@@ -330,13 +379,13 @@ function RivalRow({ rival, mine, onCareer }: { rival: CareerRival; mine: number 
         <span className="cr-rival-head">
           <PlateName player={rival.them} />
           <b aria-label={`You ${rival.wins}, them ${rival.losses}`}>
-            {rival.wins}–{rival.losses}
+            <em>{rival.wins}</em>–{rival.losses}
           </b>
         </span>
         <span className="cr-rival-bar" aria-hidden="true" data-level={decided ? undefined : ""}>
           <i style={{ width: `${decided ? (rival.wins / decided) * 100 : 50}%` }} />
         </span>
-        <small>{lastRunLine(rival.latest)}</small>
+        <small>{short ? lastRunLine(rival.latest).replace(/^You (\w)/, (_, c: string) => c.toUpperCase()).replace(/^They won/, "Lost") : lastRunLine(rival.latest)}</small>
       </span>
     </>
   );

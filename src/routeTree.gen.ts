@@ -45,6 +45,7 @@ import { Route as TournamentsRouteImport } from './routes/tournaments'
 import { Route as TvRouteImport } from './routes/tv'
 import { Route as CCodeRouteImport } from './routes/c.$code'
 import { Route as DuelCodeRouteImport } from './routes/duel.$code'
+import { Route as MCodeRouteImport } from './routes/m.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -226,6 +227,11 @@ const DuelCodeRoute = DuelCodeRouteImport.update({
   path: '/duel/$code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MCodeRoute = MCodeRouteImport.update({
+  id: '/m/$code',
+  path: '/m/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -264,6 +270,7 @@ export interface FileRoutesByFullPath {
   '/tv': typeof TvRoute
   '/c/$code': typeof CCodeRoute
   '/duel/$code': typeof DuelCodeRoute
+  '/m/$code': typeof MCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -302,6 +309,7 @@ export interface FileRoutesByTo {
   '/tv': typeof TvRoute
   '/c/$code': typeof CCodeRoute
   '/duel/$code': typeof DuelCodeRoute
+  '/m/$code': typeof MCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -341,6 +349,7 @@ export interface FileRoutesById {
   '/tv': typeof TvRoute
   '/c/$code': typeof CCodeRoute
   '/duel/$code': typeof DuelCodeRoute
+  '/m/$code': typeof MCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -381,6 +390,7 @@ export interface FileRouteTypes {
     | '/tv'
     | '/c/$code'
     | '/duel/$code'
+    | '/m/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -419,6 +429,7 @@ export interface FileRouteTypes {
     | '/tv'
     | '/c/$code'
     | '/duel/$code'
+    | '/m/$code'
   id:
     | '__root__'
     | '/'
@@ -457,6 +468,7 @@ export interface FileRouteTypes {
     | '/tv'
     | '/c/$code'
     | '/duel/$code'
+    | '/m/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -496,6 +508,7 @@ export interface RootRouteChildren {
   TvRoute: typeof TvRoute
   CCodeRoute: typeof CCodeRoute
   DuelCodeRoute: typeof DuelCodeRoute
+  MCodeRoute: typeof MCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -752,6 +765,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DuelCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$code': {
+      id: '/m/$code'
+      path: '/m/$code'
+      fullPath: '/m/$code'
+      preLoaderRoute: typeof MCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -792,6 +812,7 @@ const rootRouteChildren: RootRouteChildren = {
   TvRoute: TvRoute,
   CCodeRoute: CCodeRoute,
   DuelCodeRoute: DuelCodeRoute,
+  MCodeRoute: MCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -183,7 +183,10 @@ try {
   check(game(one, TWO)?.earned.join() === "proven" && game(one, TWO)?.masterWins === 1, "a Ranked 175 is Proven, and one of Master's wins");
   check(game(one, TWO)?.count === 3 && game(one, TWO)?.average === null, "three scores: no average yet");
   await play(duel(A, C, [[TWO, 180, 100], [ONE, 150, 90]]), day(3));
-  await play(duel(A, C, [[TWO, 176, 100], [ONE, 150, 90]]), day(4));
+  const third = await play(duel(A, C, [[TWO, 176, 100], [ONE, 150, 90]]), day(4));
+  const starsIn = async (id: string) => JSON.stringify(Object.entries((await ask<MatchStory>(fns.matchStoryFn, { matchId: id }, A)).stars).sort());
+  check((await starsIn(m1)) === "[]" && (await starsIn(m3)) === JSON.stringify([[ONE, "proven"], [TWO, "proven"]].sort()), `a match says the stars it brought: a first 175 (${await starsIn(m3)})`);
+  check((await starsIn(third)) === JSON.stringify([[TWO, "master"]]), `and a third win at 175 (${await starsIn(third)})`);
   const five = await mine(A);
   check(game(five, TWO)?.average === 169.2 && game(five, TWO)?.scores.join() === "170,120,200,180,176", `five scores: their average, the oldest first (${game(five, TWO)?.average}, ${game(five, TWO)?.scores.join()})`);
   check(game(five, TWO)?.earned.join() === "proven,master", "three Ranked wins at 175 make a Master");
@@ -281,7 +284,7 @@ try {
   /* 7. what leaves, and who may run it */
   check(!/00000000-0000-4000-8000-0000000001/.test(JSON.stringify(answers)), "no account id leaves the server");
   check(!JSON.stringify(answers).includes("@example.com"), "no email leaves the server");
-  const names = ["rated_story_games", "rated_rival_record", "rated_mastery", "rated_game_standings_refresh", "rated_season_figures", "season_story_seen", "rated_moments_keep", "rated_moment_pin", "rated_moment_link", "rated_moment_links_off"];
+  const names = ["rated_story_games", "rated_rival_record", "rated_mastery", "rated_match_stars", "rated_game_standings_refresh", "rated_season_figures", "season_story_seen", "rated_moments_keep", "rated_moment_pin", "rated_moment_link", "rated_moment_links_off"];
   const priv = q(`SELECT string_agg(r || coalesce(n::text, ''), ',') FROM unnest(ARRAY['anon', 'authenticated']) r, LATERAL (SELECT p.proname AS n FROM pg_proc p WHERE p.proname = ANY (ARRAY[${names.map((n) => `'${n}'`).join()}]) AND has_function_privilege(r, p.oid, 'EXECUTE')) x`);
   const have = q(`SELECT count(*) FROM pg_proc p WHERE p.proname = ANY (ARRAY[${names.map((n) => `'${n}'`).join()}]) AND has_function_privilege('service_role', p.oid, 'EXECUTE')`);
   check(priv === "" && have === String(names.length), `only the server runs any of it (${priv || have})`);

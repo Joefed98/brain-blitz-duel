@@ -76,7 +76,7 @@ export function useMatchStory(matchId: string | null): MatchStory | undefined {
     let live = true;
     setStory(undefined);
     void (async () => {
-      const none: MatchStory = { rival: null, moment: null };
+      const none: MatchStory = { rival: null, moment: null, stars: {} };
       const s = stand();
       if (s || automated()) return live && setStory(s?.match ?? none);
       const answer = await fns().then((f) => f.matchStoryFn({ data: { matchId } })).catch(() => none);

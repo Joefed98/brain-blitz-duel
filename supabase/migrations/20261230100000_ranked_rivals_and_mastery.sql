@@ -167,6 +167,28 @@ $$;
 REVOKE ALL ON FUNCTION public.rated_mastery(uuid[], jsonb, timestamptz) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.rated_mastery(uuid[], jsonb, timestamptz) TO service_role;
 
+-- The stars a player's match brought them: 'proven' for a first 175 in a game, 'master' for its third win with one.
+CREATE OR REPLACE FUNCTION public.rated_match_stars(p_player uuid, p_match uuid)
+RETURNS jsonb
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  WITH played AS (SELECT * FROM rated_story_games(p_player) WHERE mine >= 175),
+  this AS (SELECT type, max(at) AS at, count(*) FILTER (WHERE won) AS wins FROM played WHERE match_id = p_match GROUP BY type),
+  counted AS (
+    SELECT t.type, t.wins, count(p.*) AS before, count(p.*) FILTER (WHERE p.won) AS wins_before
+      FROM this t LEFT JOIN played p ON p.type = t.type AND p.match_id <> p_match AND p.at < t.at
+     GROUP BY t.type, t.wins
+  )
+  SELECT coalesce(jsonb_object_agg(type, CASE WHEN wins_before + wins >= 3 THEN 'master' ELSE 'proven' END)
+                    FILTER (WHERE (wins_before < 3 AND wins_before + wins >= 3) OR before = 0), '{}'::jsonb)
+    FROM counted;
+$$;
+REVOKE ALL ON FUNCTION public.rated_match_stars(uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.rated_match_stars(uuid, uuid) TO service_role;
+
 -- Once a UK day (the hourly standings task asks each time; every ask after the day's first answers null).
 CREATE OR REPLACE FUNCTION public.rated_game_standings_refresh(p_versions jsonb, p_now timestamptz)
 RETURNS integer

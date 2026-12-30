@@ -375,6 +375,13 @@ export function momentMatchLine(m: Said): string {
   return `${m.won ? "Won" : "Lost"} ${m.gamesWon}–${m.gamesLost} with ${with_} on ${at}`;
 }
 
+/** A clip's own words as part of a sentence; null for a shout of one word ("TARGET!"), which says nothing there. */
+export function captionWords(caption: string): string | null {
+  const said = caption.replace(/[!.\s]+$/, "");
+  if (!said.includes(" ")) return null;
+  return /[a-z]/.test(said) ? said : upper(said.toLowerCase());
+}
+
 /** What a match's moments are worth against each other: the week's best and a season's one are the lowest. */
 const KIND_ORDER: readonly MomentKind[] = ["first200", "ended_run", "comeback", "higher_tier", "best", "fastest", "swing"];
 export function bestOfMoments(all: readonly Moment[], fromMs: number, toMs = Infinity): Moment | null {
@@ -456,6 +463,8 @@ export type StoryAnswer = { ok: true; story: MyStory } | { ok: false; reason: "c
 export interface MatchStory {
   rival: RivalRecord | null;
   moment: Moment | null;
+  /** The stars this match brought, by game. */
+  stars: Record<string, "proven" | "master">;
 }
 
 export type HomeStrip =
@@ -485,3 +494,15 @@ export function homeStrip(s: MyStory, nowMs: number, weekStartMs: number, nameOf
   const moment = bestOfMoments(s.moments, weekStartMs);
   return moment ? { kind: "moment", moment } : null;
 }
+
+/** Ranked story's own pages, over the career page: /career?season=now | all | <a finished season's key>, ?game=<type>, ?moments, ?moment=<id>. */
+export interface StorySearch {
+  season?: string;
+  /** The finished season told as its story again (Home opens it so once). */
+  told?: true;
+  game?: string;
+  moments?: true;
+  moment?: string;
+}
+export const finishKey = (f: Pick<SeasonFinish, "id" | "startMs">): string => `${f.id}.${f.startMs}`;
+export const isStoryPage = (s: StorySearch): boolean => !!(s.season || s.game || s.moments || s.moment);

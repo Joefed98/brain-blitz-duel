@@ -47,6 +47,7 @@ import {
   WINNER_REVEAL_MS,
 } from "@/lib/duel/startPresentation";
 import { WinnerReveal } from "@/components/duel/WinnerReveal";
+import { RivalMatch, useRivalMatch } from "@/components/story/RivalMatch";
 import { RatedRoomHandOff } from "@/components/rated/RatedRoomHandOff";
 import { TournamentRoomHandOff } from "@/components/tournaments/TournamentRoomHandOff";
 import { useTournamentRoom } from "@/lib/tournaments/tournamentRoom";
@@ -582,6 +583,8 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
   // The friendly best of 3 (stage 8 PR 10, series.ts): stored on the room; one being played names its game.
   const storedSeries = readSeries(duel?.series);
   const seriesPlaying = storedSeries && storedSeries.state === "active" ? storedSeries : null;
+  // A rated 1v1 against a rival opens on their record (docs/rated/story.md), in Prepare to Duel's own time.
+  const rivalMatch = useRivalMatch(ratedMatchId && !isMulti && (duel?.current_round ?? 1) <= 1 ? ratedMatchId : null);
   // A rated match against a recorded run (rated audit F5): the run is the second player on the screens between games.
   const { rival: recordedRun, waiting: recordedWaiting } = useRecordedRival(ratedMatchId, roomPlayers.length === 1, round, duel?.round_count ?? TOTAL_ROUNDS, duel?.status === "in_progress" ? phase : null);
   const shownResults = recordedRun && duel ? [...results, ...rivalRows(recordedRun, duel.id, opponentSlot)] : results;
@@ -1368,6 +1371,13 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
         rounds={roundCount}
         seats={seats}
         type={roundType}
+        instead={
+          rivalMatch ? (
+            <PhoneShell skin="profile" bare results slate>
+              <RivalMatch {...rivalMatch} />
+            </PhoneShell>
+          ) : null
+        }
       />
     );
   if (
