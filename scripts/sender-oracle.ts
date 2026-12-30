@@ -1,5 +1,5 @@
 /**
- * Return to Sender's oracle (senderRev 1; docs/arcade-standard/sender.md): a planner that sends every ship its own missile and
+ * Return to Sender's oracle (senderRev 1 and 2; docs/arcade-standard/sender.md): a planner that sends every ship its own missile and
  * keeps all three domes, and hands back the input log a phone would have sent. The log is then played through the server's own
  * replay (replaySenderRun), and only that score counts as proof.
  *
@@ -9,7 +9,7 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  SENDER_CHECKPOINT_INTERVAL, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_SHIP_R, SENDER_YOURS, SENDER_CITY_HITS, SENDER_WELL_TOP, angleTo, senderCheckpoint, senderCity, senderGameFor, senderLevelOf, senderShipX, senderStep, type SenderCheckpoint, type SenderMissile, type SenderState,
+  SENDER_CHECKPOINT_INTERVAL, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REACH, SENDER_REV_FIRST, SENDER_SHIP_R, SENDER_YOURS, SENDER_CITY_HITS, SENDER_WELL_TOP, angleTo, senderAim, senderCheckpoint, senderCity, senderGameFor, senderLevelOf, senderShipX, senderStep, type SenderCheckpoint, type SenderMissile, type SenderRev, type SenderState,
 } from "../src/lib/arcade/sender";
 import { iatan2 } from "../src/lib/arcade/trig";
 import { encodeSenderRun, replaySenderRun, type SenderResult } from "../src/lib/duel/sender";
@@ -22,6 +22,8 @@ const lift = (t: number): ArcadeInputEvent => ({ t, k: SENDER_INPUT_LIFT, a: 0, 
 /** Does this missile, let go now, look set to hit the ship that fired it? */
 function aimed(s: SenderState, m: SenderMissile, slack = 1): boolean {
   if (m.swept <= SENDER_YOURS) return false;
+  // On senderRev 2 the sim itself knows, the send-off's turn and all.
+  if (s.rev !== SENDER_REV_FIRST) return Boolean(senderAim(s.ships, m, s.level, s.rev)?.home);
   const q = s.ships.find((v) => v.id === m.from);
   if (!q) return false;
   const T = Math.hypot(q.x - m.x, q.y - m.y) / m.speed;
@@ -103,9 +105,9 @@ const perfect = (s: SenderState) => senderCity(s.domes) === SENDER_CITY_HITS && 
  * The oracle's run. Every hold it settles on is a rung; when a dome falls, a ship goes down to the wrong missile or a wave drags
  * on, it climbs back a few rungs and looks again with other dice, until the run is perfect or `budget` rungs are spent.
  */
-export function senderOracleEvents(seed: number, levelName?: Level | null, tries = 60, salt = 1, budget = 260): { events: ArcadeInputEvent[]; state: SenderState } {
+export function senderOracleEvents(seed: number, levelName?: Level | null, tries = 60, salt = 1, budget = 260, rev: SenderRev = SENDER_REV_FIRST): { events: ArcadeInputEvent[]; state: SenderState } {
   const level = senderLevelOf(levelName);
-  const game = senderGameFor(level);
+  const game = senderGameFor(level, rev);
   let a = (seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
   const rnd = () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -154,8 +156,8 @@ export function senderOracleEvents(seed: number, levelName?: Level | null, tries
   return { events: best.events, state: best.s };
 }
 
-function checkpoints(seed: number, level: Level | null | undefined, events: readonly ArcadeInputEvent[]): SenderCheckpoint[] {
-  const game = senderGameFor(level);
+function checkpoints(seed: number, level: Level | null | undefined, events: readonly ArcadeInputEvent[], rev: SenderRev): SenderCheckpoint[] {
+  const game = senderGameFor(level, rev);
   const by = new Map(events.map((e) => [e.t, e]));
   const out: SenderCheckpoint[] = [];
   let s = game.init(seed);
@@ -166,17 +168,20 @@ function checkpoints(seed: number, level: Level | null | undefined, events: read
   return out;
 }
 
-/** Any log through the server's replay, with the checkpoints a phone sends. */
+/** Any log through the server's replay on the stamp it was played on, with the checkpoints a phone sends. */
 export function senderProve(seed: number, level: Level | null | undefined, events: ArcadeInputEvent[], state: SenderState): { answer: string; result: SenderResult; state: SenderState } {
-  const answer = encodeSenderRun({ seed, claimedScore: senderGameFor(level).score(state), events, endTick: state.tick, checkpoints: checkpoints(seed, level, events) });
-  return { answer, result: replaySenderRun(seed, answer, level), state };
+  const answer = encodeSenderRun({ seed, claimedScore: senderGameFor(level).score(state), events, endTick: state.tick, checkpoints: checkpoints(seed, level, events, state.rev) });
+  return { answer, result: replaySenderRun(seed, answer, level, undefined, state.rev), state };
 }
 
 /** The oracle's run through the server's replay: the proof. It has another go or two, looking harder, when a run falls short. */
-export function senderOracleRun(seed: number, level?: Level | null, goes = 3, budget = 260): { answer: string; result: SenderResult; state: SenderState } {
+export function senderOracleRun(seed: number, level?: Level | null, goes = 3, budget = 260, rev: SenderRev = SENDER_REV_FIRST): { answer: string; result: SenderResult; state: SenderState } {
   let best: { events: ArcadeInputEvent[]; state: SenderState } | null = null;
-  for (let g = 0; g < goes; g++) {
-    const run = senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget);
+  // On senderRev 2 many short goes with other dice find a perfect run sooner than a few long ones.
+  const first = rev === SENDER_REV_FIRST;
+  const most = first || goes === 1 ? goes : 4 * goes;
+  for (let g = 0; g < most; g++) {
+    const run = first ? senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget) : senderOracleEvents(seed, level, 60, g + 1, 90, rev);
     if (!best || senderGameFor(level).score(run.state) > senderGameFor(level).score(best.state)) best = run;
     if (run.state.ended === 1 && senderCity(run.state.domes) === SENDER_CITY_HITS && run.state.returned === run.state.plan.ships) break;
   }

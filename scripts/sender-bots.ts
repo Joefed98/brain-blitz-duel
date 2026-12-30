@@ -7,10 +7,10 @@
  * error. Weak players hold in the way and let go at any ship or none; the better they are the more they wait for the ship
  * that fired it, lead its sway, hold two missiles at once and mind the domes. Flawless is the oracle.
  *
- *   bun scripts/sender-bots.ts [seeds=30] [level…]   the medians
+ *   bun scripts/sender-bots.ts [seeds=30] [level…] [--rev=1]   the medians
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { angleTo, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_SHIP_R, SENDER_WELL_TOP, SENDER_YOURS, senderGameFor, senderLevelOf, senderShipX, senderStdParts, type SenderMissile, type SenderShip, type SenderState } from "../src/lib/arcade/sender";
+import { angleTo, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_LEVELS, SENDER_REV_FIRST, SENDER_SHIP_R, SENDER_WELL_TOP, SENDER_YOURS, senderGameFor, senderLevelOf, senderRevOf, senderShipX, senderStdParts, type SenderMissile, type SenderRev, type SenderShip, type SenderState } from "../src/lib/arcade/sender";
 import { iatan2 } from "../src/lib/arcade/trig";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, Human, type SkillLevel } from "./arcade-skill-bands/human";
@@ -50,12 +50,12 @@ function off(m: SenderMissile, q: SenderShip, lead: boolean, ahead: number): num
   return miss > 1.3 ? 99 : (Math.tan(miss) * Math.hypot(ex - m.x, q.y - m.y)) / (SENDER_SHIP_R[q.kind] * U);
 }
 
-export function senderBotEvents(seed: number, levelName: Level | null, skill: SkillLevel, human: Human = new Human("sender", seed, skill)): { events: ArcadeInputEvent[]; state: SenderState } {
+export function senderBotEvents(seed: number, levelName: Level | null, skill: SkillLevel, human: Human = new Human("sender", seed, skill), rev: SenderRev = SENDER_REV_FIRST): { events: ArcadeInputEvent[]; state: SenderState } {
   const level = senderLevelOf(levelName);
-  if (skill === "perfect") return senderOracleEvents(seed, level);
+  if (skill === "perfect") return senderOracleEvents(seed, level, 60, 1, 260, rev);
   const shape = SHAPES[skill];
   const o = SENDER_LEVELS[level];
-  const game = senderGameFor(level);
+  const game = senderGameFor(level, rev);
   let s = game.init(seed);
   const events: ArcadeInputEvent[] = [];
   const send = (k: number, a: number, b: number) => recordInput(events, { t: s.tick + 1, k, a, b, c: 0, d: 0 }, game.inputRanges);
@@ -118,11 +118,13 @@ export function senderBotEvents(seed: number, levelName: Level | null, skill: Sk
 }
 
 if (import.meta.main) {
-  const n = Number(process.argv[2] ?? 30);
-  const levels = process.argv.slice(3).length ? (process.argv.slice(3) as Level[]) : (["easy", "normal", "hard", "expert"] as Level[]);
+  const rev = senderRevOf(Number(process.argv.find((a) => a.startsWith("--rev="))?.slice(6) ?? 2)) ?? SENDER_REV_FIRST;
+  const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
+  const n = Number(args[0] ?? 30);
+  const levels = args.length > 1 ? (args.slice(1) as Level[]) : (["easy", "normal", "hard", "expert"] as Level[]);
   for (const level of levels) {
     const row = ALL_LEVELS.filter((k) => k !== "perfect" || n <= 10).map((skill) => {
-      const runs = Array.from({ length: n }, (_, i) => senderBotEvents(5000 + i * 131, level, skill).state);
+      const runs = Array.from({ length: n }, (_, i) => senderBotEvents(5000 + i * 131, level, skill, undefined, rev).state);
       const p = runs.map((s) => senderStdParts(s)!.map((q) => q.points));
       const ends = [1, 2, 3].map((e) => runs.filter((s) => s.ended === e).length).join("/");
       return `${skill} ${median(runs.map((s) => senderGameFor(level).score(s)))} (${[0, 1, 2].map((i) => median(p.map((q) => q[i]!))).join("+")}, ${ends}, ${(median(runs.map((s) => s.tick)) / 60).toFixed(0)}s)`;

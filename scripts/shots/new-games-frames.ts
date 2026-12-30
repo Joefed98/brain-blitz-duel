@@ -17,8 +17,8 @@ type Run = (p: Puzzle, level: Level) => Promise<Log> | Log;
 
 /** The run each game's own proof plays on a dealt round. */
 export const RUNS: Record<string, Run> = {
-  pastlives: async (p, level) => (await import("../pastlives-oracle")).pastOracleEvents(p.seed, level).events,
-  sender: async (p, level) => (await import("../sender-oracle")).senderOracleEvents(p.seed, level).events,
+  pastlives: async (p, level) => (await import("../pastlives-oracle")).pastOracleEvents(p.seed, level, 6, (p["pastRev"] as 1 | 2) ?? 1).events,
+  sender: async (p, level) => (await import("../sender-oracle")).senderOracleEvents(p.seed, level, 60, 1, 260, (p["senderRev"] as 1 | 2) ?? 1).events,
   hitme: async (p, level) => (await import("../hitme-lib")).proveRun(p.seed, level).events,
   flail: async (p, level) => (await import("../space-runs")).flailProof(p.seed, level),
   tightfit: async (p) => (await import("../tightfit-run")).tightFitLog(p as never, 40),
