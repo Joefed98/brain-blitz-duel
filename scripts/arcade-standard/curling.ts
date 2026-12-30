@@ -1,7 +1,7 @@
 /**
- * arcade-standard-check's entry for `curling` (see ./entry.ts): curlRev 9 (30 Dec 2026, aim, push, sweep) is the dealt stamp
- * (scripts/sports-feel/curling.ts); curlRev 8 (26 Dec 2026, four stones; scripts/arcade-b/curling.ts) and curlRev 7 (23 Dec 2026, one flowing delivery) are
- * still proved on their own (scripts/sports-controls/curling.ts), as is curlRev 6 (scripts/sports-gameplay/curling.ts); everything below about curlRev 5 is still asserted on it. What it said: Curl Champ curlRev 5 (the signed Sports redesign, Dec 2026;
+ * arcade-standard-check's entry for `curling` (see ./entry.ts): curlRev 8 (26 Dec 2026, four stones) is the dealt stamp
+ * (scripts/arcade-b/curling.ts); curlRev 7 (23 Dec 2026, one flowing delivery) is
+ * still proved on its own (scripts/sports-controls/curling.ts), as is curlRev 6 (scripts/sports-gameplay/curling.ts); everything below about curlRev 5 is still asserted on it. What it said: Curl Champ curlRev 5 (the signed Sports redesign, Dec 2026;
  * curlRev 4 since 3 Nov 2026; docs/arcade-standard/curling.md). Stones 150 (closeness of every stone nearer the button than
  * every red, a straight line full at curlCoreFullFor: 95 points, 60 on Easy) + Takeouts 50 (every red of the end out of the
  * house at the end, the thrown reds too, shared evenly) = 200; the red ring and holding shot are cut. Perfect runs are the
@@ -15,8 +15,7 @@ import { replayCurlingRun } from "../../src/lib/duel/curling";
 import { CURLING_BANK_V5 } from "../../src/lib/duel/curlingBankV5.server";
 import { proof as bar } from "../sports-gameplay/curling";
 import { proof as delivery } from "../sports-controls/curling";
-import { proof as four } from "../arcade-b/curling";
-import { proof } from "../sports-feel/curling";
+import { proof } from "../arcade-b/curling";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import type { StdEntry } from "./entry";
 
@@ -79,4 +78,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(four, gameplayEntry(delivery, gameplayEntry(bar, before))));
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(delivery, gameplayEntry(bar, before)));
