@@ -1,7 +1,7 @@
 # The live server: where it stands, 30 December 2026
 
 **All the live code is on `main`.** `main` with this pull request is the whole live server. It has never been put on Cloudflare, every switch is
-off, and **no player can play a live game yet, because no game has its screens**.
+off on `main`, and **no player can play a live game yet, because no game has its screens**.
 
 To switch it on: `go-live.md`. What Joe has to decide: `decisions-dec30.md`. How it works: `server-plan.md`.
 
@@ -15,7 +15,7 @@ To switch it on: `go-live.md`. What Joe has to decide: `decisions-dec30.md`. How
 | The show channel: pushes the room to its TV | `src/lib/live/show/` | `SHOW_CHANNEL_ENABLED` |
 | Party rooms' settings | `src/config/partyRoomsConfig.ts` | `PARTY_ROOMS_ON` |
 | The app's end: tickets, storing a finished match, one decision a round | `src/lib/live/attempt/`, `field/settle.server.ts`, `crowd/settle.server.ts`, four migrations | Its addresses aren't there while the two switches above are off |
-| The gate asked before a round is dealt live | `src/lib/live/match/gate.ts` | Its list of games with a screen is empty |
+| The gate asked before a round is dealt live | `src/lib/live/match/gate.ts` | Its list of games with a screen is empty, so the deal deals nothing |
 | Wave 0's judge of ordinary Blockzone rounds | `src/lib/live/match/`, `workers/live/src/object.ts` | Its door (`/live/ws`) is closed |
 
 **Already live, and separate:** the race strip, ghosts, Follow, reactions and the event ticker. They use Supabase, not this server. The TV works today by
@@ -45,7 +45,7 @@ All 209 branches on GitHub were searched for live files that `main` lacks. Every
   closed. Fixed for both kinds of match.
 - **One switch:** `scripts/live-server.sh` with `off`, `on`, `drain` and `look`.
 - **A rehearsal** (`scripts/live-rehearse.ts`): scripted players on the real server, in made-up rooms.
-- **The two-phone test on the real server:** `LIVE_AT=https://joulz.uk` before any `scripts/live-*-play.ts`.
+- **The two-phone test:** `test.joulz.uk/test-live`, on the test copy's own live server (`docs/test-address.md`).
 - **One new check,** `live-rehearse-check`, for all of it together.
 
 ## What works in a local run
@@ -77,19 +77,21 @@ Other checks prove the rest: stopping and restarting the server mid-match and `d
 
 ## What is missing
 
-1. **Players' screens** for any live game: waiting, playing, a rival who has gone, the result. Then the replay and the TV's view of the match.
-2. **The deal.** Nothing in the app calls the gate, asks for a ticket or opens the line. It comes with the first game's screens.
-3. **Each phone telling the room which live games it can play**, so an old phone is never dealt one.
-4. **Party rooms:** the host's screen, and the party games themselves.
-5. **A limit for slow lines.** It has to be measured first.
-6. **Secret dice,** for Bluff.
-7. **Wave 0's app side:** tickets for ordinary rounds and the stream from the phone. Not recommended now.
+1. **Players' screens** for any live game: waiting, playing, a rival who has gone, the result. Then the replay and the TV's view of the match. Rally's
+   wait for Joe's yes to the mockups.
+2. **Party rooms:** the host's screen, and the party games themselves.
+3. **A limit for slow lines.** It has to be measured first.
+4. **Secret dice,** for Bluff.
+5. **Wave 0's app side:** tickets for ordinary rounds and the stream from the phone. Not recommended now.
+
+**Built since this page was first written, and off** (`server-plan.md` section 18): the deal, each phone telling the room which live games it can play,
+and the ticket and line for a round dealt live. The show channel was already wired into the app, the phones and the TV; it is now proved in one piece.
 
 | Waiting on it | What it still needs besides the server |
 |---|---|
-| Versus games | 1, 2 and 3. Bluff also needs 6 |
+| Versus games | 1. Bluff also needs 4 |
 | The TV game show, Connect a TV | Only the show channel's two switches, for a TV that updates at once |
-| Party games | 1 to 4, for a room |
+| Party games | 1 and 2, for a room |
 | Watching a match | 1. The server already lets a TV and others in the room watch |
 
 ## What there are two of

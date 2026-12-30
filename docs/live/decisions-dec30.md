@@ -1,12 +1,12 @@
 # Live server: what only Joe can decide
 
-30 December 2026. Nothing here is started without your yes.
+30 December 2026. **Joe answered the same day: yes to 2 to 12.** Decision 1 changed: the test copy first. One new question, 13.
 
 ## Now
 
 | | Decision | Recommendation |
 |---|---|---|
-| 1 | When does the server go up? | After the December update has been live for a week without trouble. Never both on one day |
+| 1 | When does the server go up? | **Changed by Joe:** on the test copy first (test.joulz.uk), switched on, for two phones. joulz.uk only after that has gone well (`go-live.md`) |
 | 2 | How much before an email? A hard stop too? | $50, and no hard stop: it would end every live match for the rest of the month |
 | 3 | How long is the trial, and what is a pass? | A week, 200 matches, none wrong. One wrong match stops it until it is explained |
 | 4 | What is the first thing players get? | The show channel: the TV updates at once instead of every 2 seconds. It needs no new screens, decides nothing, and the TV goes back to asking every 2 seconds if it fails |
@@ -19,15 +19,23 @@
 | | Decision | Recommendation |
 |---|---|---|
 | 8 | Cheating in ranked live games | As the server plan's section 10: check stored matches and flag them, and ask for some friendly matches first. For Blockzone also send pieces only when they are due. Keep Cue Ball and Curl Champ out of ranked live |
-| 9 | How slow a line is too slow? Does that player lose the choice of ranked? | Measure on your two phones first (step 12). Start by only warning them |
+| 9 | How slow a line is too slow? Does that player lose the choice of ranked? | Measure on your two phones first (step 5). Start by only warning them |
 | 10 | Secret dice for Bluff: is the way of doing it right? (`secret-dice-proposal.md`) | Yes. Without it a changed phone could read every die |
 | 11 | Bluff for a whole room: friendly only? | Yes. A big table is mostly luck |
 | 12 | When are party rooms switched on? | When the first party game has its phone and TV screens. The switch alone shows players nothing |
 
-## Check lines that need your yes
+## New: needs your answer before Rally's screens go to players
 
-**A. Now.** `scripts/live-field-worker-check.ts`, one line. The server's message was reworded on 26 December, so this line waits its full
-10 seconds for words that never come. The check passes either way. I have not changed it.
+| | Decision | Recommendation |
+|---|---|---|
+| 13 | In a friendly room of two, is **every** Rally round a live match, or does the host choose? | Every one, when both phones and the server can. If either can't, the round is ordinary Rally, as today. No setting to explain. It is built that way, and off |
+
+Not dealt yet, whatever is switched on: Puck Rush and Blockzone versus. Their checks say no app code may name them, so adding them to the deal
+needs a changed line each. I'll bring you those lines when their screens are due.
+
+## Check lines
+
+**A. Done.** `scripts/live-field-worker-check.ts`, one line, approved on 30 December and changed exactly so:
 
 ```ts
 // old
@@ -36,7 +44,17 @@ await until(() => log.includes("the main app did not take a match"), 10_000);
 await until(() => log.includes("the main app has not taken a match"), 10_000);
 ```
 
-**B. For step 8 of `go-live.md`.** Four lines say the app's two switches are off. Tried here with both switches on: only these four fail, and with
+**C. Now, please.** `scripts/live-field-check.ts`, one line: the list of app files that may touch the two-player code. The deal adds three. All three
+only read the switch or the round's own stamp, and nothing is switched on. Until your yes this check fails on this branch, on this line alone.
+
+```ts
+// old
+const ALLOWED = ["lib/duel/duel.functions.ts: live/field/round", "lib/rated/rated.server.ts: live/field/round", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+// new
+const ALLOWED = ["components/live/LiveRound.tsx: live/field/round", "lib/duel/duel.functions.ts: live/field/round", "lib/live/match/dealing.ts: config/liveFieldConfig", "lib/rated/rated.server.ts: live/field/round", "routes/duel.$code.tsx: config/liveFieldConfig", "server.ts: config/liveFieldConfig", "server.ts: live/field/settle.server"];
+```
+
+**B. Waits for step 12 of `go-live.md`** (it was step 8). Four lines say the app's two switches are off. Tried here with both switches on: only these four fail, and with
 the new lines all four checks pass. Not changed yet.
 
 ```ts

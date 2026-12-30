@@ -817,3 +817,12 @@
   those lists is unchanged. Page: `docs/roster-moves-dec26.md`.
 - A rule that no two games of the same kind follow each other was built and taken out before it shipped (Joe, 26 Dec 2026:
   the kinds were too broad, cut across categories and left a one-category room too little to deal).
+
+## Live rounds: the deal, and the test copy first (30 Dec 2026, off)
+
+- A friendly room's round can now be dealt live: phones say in the lobby which live games they can play (`live_phones`), `dealLiveRounds`
+  asks the gate once at the start, and any doubt is the ordinary round. `docs/live/server-plan.md` section 18. No stamp is new and nothing is dealt:
+  `LIVE_STAGES` is empty until a game has its screen. A round played live, or a room with one, can't become a challenge.
+- The live server goes up on test.joulz.uk first, then joulz.uk (`docs/live/go-live.md`). `scripts/live-server.sh` and
+  `scripts/live-rehearse.ts` must be told which copy and refuse otherwise.
+- Checks: live-deal-check, live-show-room-check, live-server-check.

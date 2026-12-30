@@ -732,7 +732,7 @@ a whole room. A game's screen gives it a `FieldPhone` or a `CrowdPhone` and draw
 It says no unless all of these hold: the app's switches and the game's are on, this build has a player's screen for the game, the live server
 answers that it is on and has that game at that version, the number of players fits, and every player's phone says it can play it.
 **`LIVE_STAGES`, the list of games with a screen, is empty.** Nothing can be dealt until a game's own change adds its screen, its replay, its TV
-view and its line there. Whoever builds the first one also has to have each phone send its list, and call the gate where rooms are dealt.
+view and its line there. The deal that asks it is section 18.
 
 **The rules stay put.** A live game names the solo rules it is made of (`CURL_SHEET_REV`, `CUE_BALL_POOL_REV`, Blockzone's own numbers), and
 `scripts/fixtures/live-golden.json` holds a fixed match of every game at every level. A change to a solo game that would change a live one fails
@@ -750,3 +750,28 @@ says how a match ended, and the app asks again before it stores it.
 - Ranked: whoever never came loses, and counts as having pressed Leave (`noShowsLeft` in `attempt/attempt.server.ts`).
 
 **A new rule is a new number.** Never change what `rules: 1` means once a room has been dealt it.
+
+## 18. The deal: how a round comes to be played live
+
+30 December 2026. Built and off. `scripts/live-deal-check.tsx` plays it from the lobby to the result, on the real Worker run locally.
+
+1. **The phone's word** (`match/phoneWord.ts`). In a lobby, a phone asks the live server which games it runs, keeps those it has a screen for itself,
+   and says them with its heartbeat. The phone asks, not the app's server: a Worker can't fetch a route of its own site.
+2. **The room keeps it** in `live_phones` (service role only). A word older than 20 seconds counts for nothing.
+3. **The deal** (`match/deal.server.ts`), once, in `startRoomFor`, after the room's puzzles are drawn from its seed. If the gate says yes, the round gets
+   the live stamp and its clock. The seed and everything else stay, so both players have the same match and nobody has another one.
+4. **Any doubt is the ordinary round**: a phone that is silent, late or old; a third player; a rated, tournament or format room; a challenge; a database
+   that doesn't answer. All of it is in place before the first round, so a round never changes its kind later.
+5. **The seat** (`match/seat.browser.ts`, `components/live/LiveRound.tsx`). In the round's puzzle phase the phone asks for its ticket, opens the line and
+   gives both to the game's screen. It submits no answer: the live server hands the match to the app.
+6. **The room waits** for the app's decision (`attempt/round.ts`), and its phones ask for the next step only when there may be one (`liveRoundDue`).
+7. **No challenge** is made from a round played live, or from a room with one.
+
+**A game becomes dealt when** its change adds it to both `LIVE_STAGES` and `LIVE_SCREENS` (`match/screens.ts`), with its replay, its reveal and its TV view.
+While `LIVE_STAGES` is empty nothing in the list above runs, whatever the switches say, on the test copy too.
+
+`LIVE_DEALS` has Rally, Cue Ball and Curl Champ for two and Hundred Metres for 3 to 16. A Hundred Metres is never drawn in an ordinary room, so that
+one waits for party rooms.
+
+**The show channel** (section 13) needs no more code: the TV and the phones use it as soon as `SHOW_CHANNEL_ENABLED` and the server's `LIVE_SHOW` are on, and
+the TV asks every 2 seconds as before when it isn't there. `scripts/live-show-room-check.ts` proves the whole of it with the app's real answers.

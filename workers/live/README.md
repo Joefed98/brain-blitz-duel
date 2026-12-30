@@ -7,7 +7,7 @@ WebSocket. PR 1's judge (`src/lib/live/match/`) plays every seat's game as the i
 object tells the main app, which stores the answers through today's grading.
 
 It also holds one Durable Object per **live match**, `LiveFieldMatch` (24 Dec 2026): two players on one field, on two boards, or
-taking turns. That is `docs/live/server-plan.md`, which also has the steps for the day the server goes up (section 11).
+taking turns. That is `docs/live/server-plan.md`, and going up is `docs/live/go-live.md`.
 
 **Nothing here is live yet.** Nothing is deployed or created on Cloudflare. What there is and what is missing: `docs/live/state-dec30.md`.
 Putting it up, trying it and taking it down: `docs/live/go-live.md`.
@@ -49,11 +49,14 @@ Wrangler is fetched by `bunx` at a pinned version (Joe, 13 Dec 2026), so `bun.lo
 | `LIVE_FIELD` | Variable | `on` lets live matches in. `drain` plays those already dealt and tells the app to deal no more. Anything else refuses every one with 503. It is `off`. |
 | `LIVE_CROWD` | Variable | The same for a whole room's match. It is `off`. |
 | `LIVE_SHOW` | Variable | `on` opens the show channel. It is `off`. |
-| `APP_SETTLE_URL` | Variable | Where a finished match is posted: `https://joulz.uk/api/live/settle` (a whole room's goes to `/api/live/crowd` on the same site). While it is empty, no match opens. **With this address Wave 0's door, `/live/ws`, is closed too**: the app has nothing that takes its calls. |
+| `APP_SETTLE_URL` | Variable | Where a finished match is posted: `https://joulz.uk/api/live/settle`, or `https://test.joulz.uk/api/live/settle` for the test copy (a whole room's goes to `/api/live/crowd` on the same site). While it is empty, no match opens. **With this address Wave 0's door, `/live/ws`, is closed too**: the app has nothing that takes its calls. |
 
 `wrangler.jsonc` always says off. `scripts/live-server.sh` sends the settings with the deploy, so a plain deploy can only turn it off.
+
+**Two copies**, each with its own storage and secret: `joulz-live` for joulz.uk, reached by the route `joulz.uk/live/*`, and `joulz-live-test` for the
+test copy, reached through its app (`docs/test-address.md`). `live-server.sh` takes the copy's name as its first word and refuses without it.
 
 ## What it doesn't do yet
 
 - **Wave 0's judge has no app side**: no tickets for ordinary rounds, no stream from the phone, no `live_runs` table. Its door stays closed.
-- **No live game has a player's screen**, so the app deals none (`docs/live/server-plan.md` section 16).
+- **No live game has a player's screen**, so the app deals none (`docs/live/server-plan.md` sections 16 and 18).
