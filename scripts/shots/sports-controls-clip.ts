@@ -5,7 +5,7 @@
  *   bun scripts/shots/sports-controls-clip.ts <type> --out=<file.mp4> [--level=normal] [--from=0] [--secs=10] [--fps=20]
  *     [--size=390x844] [--2d] [--tilt] [--player=<file in players/>] [--stills=<dir>]
  *
- * `--from` skips ahead that many seconds of play before filming. The player is scripts/shots/players/<type>.ts.
+ * `--from` skips ahead that many seconds of play before filming. The player is scripts/shots/players/<type>.ts, or --player=<name>.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { film, openPlay, type Play } from "./play-lib";

@@ -279,7 +279,7 @@ import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
 import { POOL_BANK_V6 } from "@/lib/duel/poolBankV6.server";
 import { POOL_BANK_V7 } from "@/lib/duel/poolBankV7.server";
 import { poolBankV8SeedFor } from "@/lib/duel/poolBankV8.server";
-import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
+import { curlingCheckpoint, curlingGameFor, CURLING_REV, CURLING_REV_V9 } from "@/lib/arcade/curling";
 import { downhillCheckpoint, downhillGameFor } from "@/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "@/lib/duel/downhill";
 import { slipstreamCheckpoint, slipstreamGameFor } from "@/lib/arcade/slipstream";
@@ -314,6 +314,7 @@ import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
 import { CURLING_BANK_V4 } from "@/lib/duel/curlingBankV4.server";
 import { CURLING_BANK_V5 } from "@/lib/duel/curlingBankV5.server";
+import { CURLING9_DEAL } from "@/lib/duel/curlingDealV9.server";
 import { MINIGOLF_BANK_V2 } from "@/lib/duel/minigolfBankV2.server";
 import { TILT_REV_BAND, TILT_REV_BIG, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_PAR, TILT_REV_STD, TILT_REV_THREE, TILT_REV_TUNEC } from "@/lib/arcade/tilt";
 // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's orbitRev 17): ORBIT_REV_LOST and initLostFrom for the orbit/lost entries.
@@ -1918,6 +1919,9 @@ const GAMES: Game[] = [
   { key: "alleyroll/feel/expert", game: ringer3Game("expert", ALLEYROLL_REV_FEEL), checkpoint: arCheckpoint, mode: "events", rate: 20, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_FEEL, "expert") },
   // Top Bins freekickRev 11 (30 Dec 2026, draw the shot) at Normal and Expert on its proved deal, appended last.
   ...(["normal", "expert"] as const).map((level) => ({ key: `freekick/draw-${level}`, interval: FREEKICK_CHECKPOINT_INTERVAL, game: freekickGameFor(FREEKICK_REV_11, level), checkpoint: freekickCheckpoint, mode: "events" as const, rate: 20, encode: encodeFreekickRun, replay: (seed: number, raw: string) => replayFreekickRun(seed, raw, FREEKICK_REV_11, level), seedFor: (n: number) => FREEKICK11_DEAL[level][n % FREEKICK11_DEAL[level].length]! })),
+  // Curl Champ curlRev 9 (30 Dec 2026): aim, push, sweep, on Normal and Expert.
+  { key: "curling/v9", game: curlingGameFor(CURLING_REV_V9), seedFor: (n: number) => CURLING9_DEAL.normal[n % CURLING9_DEAL.normal.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9) },
+  { key: "curling/v9-expert", game: curlingGameFor(CURLING_REV_V9, "expert"), seedFor: (n: number) => CURLING9_DEAL.expert[n % CURLING9_DEAL.expert.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9, "expert") },
 ];
 
 /** The same for orbitRev 21's course. */

@@ -3907,7 +3907,8 @@ export interface CurlingPuzzleData {
    * own 120 s, Stones 120 (the best six deliveries) and Final house 80. curlRev 7 (23 Dec 2026, natural controls): the same
    * sheets and scoring, each stone pushed up the ice in one delivery (the slide out is off the player's clock).
    * curlRev 8 (26 Dec 2026, dealt from curlingDealV8.server.ts): four stones on the player's own 70 s, two reds and one
-   * scheduled red throw; Stones 120 (30 each, all four) and Final house 80.
+   * scheduled red throw; Stones 120 (30 each, all four) and Final house 80. curlRev 9 (30 Dec 2026, dealt from
+   * curlingDealV9.server.ts): the same sheets and scoring; frost to sweep on each stone's way, and the 70 s run only while you aim.
    */
   curlRev?: number;
   /** curlRev 6: how long the player's clock can stand still while the red team throws (ms; the round lasts that much longer, puzzleDurationMs). */

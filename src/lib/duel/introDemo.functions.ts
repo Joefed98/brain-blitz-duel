@@ -35,7 +35,7 @@ import { ALLEYROLL_REV_FEEL } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_FLICK } from "@/lib/arcade/swish10";
 import { BULLSEYE_REV_TRUE } from "@/lib/arcade/flight10";
 import { SWERVE_REV_AUTO } from "@/lib/arcade/swerve2";
-import { CURLING_REV } from "@/lib/arcade/curling";
+import { CURLING_REV_V9 } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
@@ -265,7 +265,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // deal (poolRev 4, curlRev 4 with its bigger house view and buttons, racingRev 4's three circuits), so an older
   // recording never shows the old table, sheet or road under today's look.
   if (data.type === "pool" && demo?.puzzle.type === "pool" && demo.puzzle.poolRev !== POOL_REV) return null;
-  if (data.type === "curling" && demo?.puzzle.type === "curling" && demo.puzzle.curlRev !== CURLING_REV) return null;
+  if (data.type === "curling" && demo?.puzzle.type === "curling" && demo.puzzle.curlRev !== CURLING_REV_V9) return null;
   if (data.type === "racing" && demo?.puzzle.type === "racing" && demo.puzzle.racingRev !== RACING_REV_DEALT) return null;
   // Ringer (alleyRollRev 5, 30 Dec 2026) has its own camera, marks and swipe: only a demo recorded on it plays; until then the
   // intro shows its still.
