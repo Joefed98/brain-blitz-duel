@@ -29,27 +29,28 @@
 .sr-caption[data-tone="warn"] { color: #ff8f7e; }
 .sr-caption[data-tone="good"] { color: #7ee2a8; }
 
-.sr-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin: 0; padding: 0; list-style: none; }
-.sr-pip { width: 14px; height: 14px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.45); }
+/* Large enough to read across the stage (30 Dec 2026; they were 14 px dots over an empty screen). */
+.sr-pips { display: grid; width: 100%; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); justify-items: center; gap: 7px 5px; margin: 0; padding: 0; list-style: none; }
+.sr-pip { width: 100%; max-width: 34px; aspect-ratio: 1; border-radius: 999px; border: 3px solid rgba(255, 255, 255, 0.45); }
 .sr-pip[data-pip="hit"] { background: #f08a3a; border-color: #f08a3a; }
-.sr-pip[data-pip="gold"] { background: var(--primary); border-color: #fff3c4; }
+.sr-pip[data-pip="gold"] { background: var(--jz-gold); border-color: #fff3c4; }
 .sr-pip[data-pip="miss"] { background: transparent; }
 .sr-pip[data-pip="wrong"] { background: #e0503c; border-color: #e0503c; }
 .sr-pip[data-pip="break"] { background: #e0503c; border-color: #fff; border-radius: 3px; }
 .sr-pip[data-pip="empty"] { border-color: rgba(255, 255, 255, 0.18); }
 /* Pull!'s doubles: every pair after the singles sits a little apart. */
-.sr-pips[data-groups] { max-width: 300px; }
+.sr-pips[data-groups] { max-width: 340px; }
 
 .sr-bars { display: flex; width: 100%; align-items: flex-end; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .sr-bars[data-rows="2"] { display: grid; grid-template-columns: repeat(var(--sr-cols), minmax(0, 40px)); gap: 8px 2px; }
 .sr-bars[data-rows="2"] .sr-bar-text { font-size: 11px; }
 .sr-bars[data-rows="2"] .sr-bar[data-tone="miss"] .sr-bar-text { font-size: 10px; }
-.sr-bars[data-rows="2"] .sr-bar-track { height: 60px; }
+.sr-bars[data-rows="2"] .sr-bar-track { height: 104px; }
 .sr-bar { display: flex; min-width: 0; flex: 1 1 0; max-width: 40px; flex-direction: column; align-items: center; gap: 3px; }
 .sr-bar-text { font-size: 12px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sr-bar-track { position: relative; display: flex; width: 100%; height: 96px; align-items: flex-end; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.sr-bar-track { position: relative; display: flex; width: 100%; height: 150px; align-items: flex-end; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 .sr-bar-fill { width: 100%; border-radius: 6px 6px 0 0; background: #8e8e98; }
-.sr-bar[data-tone="gold"] .sr-bar-fill { background: var(--primary); }
+.sr-bar[data-tone="gold"] .sr-bar-fill { background: var(--jz-gold); }
 .sr-bar[data-tone="good"] .sr-bar-fill { background: #f08a3a; }
 .sr-bar[data-tone="miss"] .sr-bar-fill { background: #e0503c; }
 .sr-bar[data-tone="miss"] .sr-bar-text { color: #ff8f7e; }
@@ -57,13 +58,13 @@
 /* Bonk's burrows map: the 4 × 4 field, each burrow its hits (gold) and mistakes (red). */
 /* The picture takes the stage's width (the template's stage is an inline-size container; G6), up to a phone's. */
 .sr-burrows { display: grid; width: min(100cqw, 340px); grid-template-columns: repeat(var(--sr-cols, 4), 1fr); gap: 8px; }
-.sr-burrow { position: relative; display: flex; aspect-ratio: 1; align-items: center; justify-content: center; border-radius: 999px; background: radial-gradient(circle, #0a0705 55%, #3a2716 60%, #2a1b0e 100%); font-size: 18px; font-weight: 900; color: var(--primary); }
+.sr-burrow { position: relative; display: flex; aspect-ratio: 1; align-items: center; justify-content: center; border-radius: 999px; background: radial-gradient(circle, #0a0705 55%, #3a2716 60%, #2a1b0e 100%); font-size: 18px; font-weight: 900; color: var(--jz-gold); }
 .sr-burrow[data-wrong]::after { content: attr(data-wrong); position: absolute; right: -2px; top: -2px; min-width: 20px; height: 20px; border-radius: 999px; background: #e0503c; color: #fff; font-size: 12px; line-height: 20px; text-align: center; }
 .sr-burrow[data-hits="0"] { color: rgba(255, 255, 255, 0.35); }
 
 /* Tenfall's targets: ten plaques, each its target; made ones gold, made with a gold tile starred. */
-.sr-targets { display: grid; width: 100%; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.sr-target { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.18); padding: 6px 0; font-size: 20px; font-weight: 900; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
+.sr-targets { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sr-target { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.18); padding: 18px 0; font-size: 26px; font-weight: 900; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
 .sr-target[data-made] { background: #efe3cb; border-color: #c9a35a; color: #2b1a0e; }
 .sr-target[data-gold] { background: var(--primary); border-color: #fff3c4; }
 .sr-target-mark { font-size: 11px; font-weight: 700; line-height: 1; }

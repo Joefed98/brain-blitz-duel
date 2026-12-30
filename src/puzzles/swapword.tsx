@@ -579,6 +579,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
  * and the numbers the score is made of: tiles in place, swaps used and the fewest that solve it.
  */
 function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
+  // One board at a time, at full size (30 Dec 2026): the shortest repair takes the pair's place when asked for.
+  const [repairing, setRepairing] = useState(false);
   if (puzzle.type !== "swapword") return null;
   const solution = puzzle.solution ?? "";
   const lattice = swLatticeOf(puzzle);
@@ -597,7 +599,7 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
           { id: "fewest", label: "Fewest possible", value: puzzle.minSwaps },
         ]}
       />
-      {usesWordPlay(puzzle, "swapword") ? (
+      {repairing ? null : usesWordPlay(puzzle, "swapword") ? (
         // The December 2026 look carried into the reveal: the same type in its sockets.
         <>
           <BoardPair
@@ -617,7 +619,12 @@ function RevealOverhaul({ puzzle, myAnswer }: PuzzleRevealProps) {
           <RevealKey items={[{ tone: "gold", label: "In place" }, { tone: "teal", label: "In its word" }, { tone: "grey", label: "Neither" }]} />
         </>
       )}
-      {puzzle.repair ? <Repair puzzle={puzzle} repair={puzzle.repair} side={side} /> : null}
+      {puzzle.repair && repairing ? <Repair puzzle={puzzle} repair={puzzle.repair} side={side} /> : null}
+      {puzzle.repair ? (
+        <Button type="button" variant="secondary" className="h-11 px-4" data-sw-repair-toggle="" aria-expanded={repairing} onClick={() => setRepairing(!repairing)}>
+          {repairing ? "Back to the boards" : "See the shortest repair"}
+        </Button>
+      ) : null}
     </div>
   );
 }

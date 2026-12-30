@@ -782,7 +782,7 @@ interface Scene {
 /** The fighter's flight up through the break: where it is, and how large. */
 function flight(n: Scene, t: number): { x: number; y: number; k: number } {
   const k = from(t, 180, 620) ** 2;
-  return { x: n.sx + (W / 2 - n.sx) * k, y: n.sy + (n.h * 0.152 - n.sy) * k, k: 0.72 + 0.8 * k };
+  return { x: n.sx + (W / 2 - n.sx) * k, y: n.sy + (n.h * 0.152 - n.sy) * k, k: 0.76 };
 }
 /** How much of the ship's own blast is up. */
 const blast = (t: number) => from(t, 40, 480) * (1 - from(t, 1300, 1800));

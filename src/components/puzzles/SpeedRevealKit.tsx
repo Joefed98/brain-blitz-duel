@@ -33,7 +33,7 @@ export function RevealNumbers({ items, testId }: { items: readonly (RevealNumber
       data-reveal-facts=""
       className="reveal-facts sr-numbers"
       data-count={shown.length}
-      style={{ ["--reveal-facts-n" as string]: Math.min(4, Math.max(1, shown.length)) }}
+      style={{ ["--reveal-facts-n" as string]: shown.length === 5 ? 5 : Math.min(4, Math.max(1, shown.length)) }}
     >
       {shown.map((item) => (
         // Four tiles across a phone hold about five figures at full size, three about eight: "14 of 14", "Not reached" and EPSILON are drawn smaller to stay in their tile.

@@ -294,6 +294,28 @@
   box-sizing: border-box;
 }
 
+/* ---- The play on an arcade reveal (RunScene.tsx, 30 Dec 2026) ----------------------------------------------------------
+   The game as the run left it, whole, at the largest size the stage holds. The box takes the height left over from the first
+   paint, so nothing moves when the picture arrives. */
+.run-scene {
+  position: relative;
+  width: 100%;
+  min-height: 240px;
+  flex: 1 1 0;
+  align-self: stretch;
+}
+.run-scene-picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: var(--jz-radius-md);
+  box-shadow: 0 0 0 1px var(--jz-line);
+}
+.run-scene[data-run-scene="pending"] > .run-scene-picture {
+  visibility: hidden;
+}
+
 /* ---- The Retro overhaul, stage 2 (15 Nov 2026): a Retro game's run summary (RetroRunSummary.tsx) -------------------
    The key numbers in plain words, a timeline of the run's moments along the clock and, for Breaker, Meteor and
    Blockzone, the board as the run left it. Every height is fixed, so the box holds its space before the summary loads. */
@@ -315,56 +337,46 @@
   gap: 12px;
   height: 66px;
 }
-/* The board picture large in the stage (the polish plan's G7, A3, 21 Nov 2026; was a 58 × 104 thumbnail). */
-.retro-summary-with-picture .retro-summary-top {
-  height: 220px;
+/* Under the play (RunScene): the key numbers in one row, no panel (30 Dec 2026). */
+.retro-summary-with-picture {
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
-.retro-summary-picture {
-  display: block;
-  flex-shrink: 0;
-  width: 121px;
-  height: 220px;
-  object-fit: contain;
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px var(--jz-line);
+.retro-summary-with-picture .retro-summary-top {
+  height: 40px;
 }
 .retro-summary-stats {
   display: flex;
   min-width: 0;
   flex: 1;
-  flex-direction: column;
-  gap: 0;
+  justify-content: space-around;
+  gap: 8px;
   margin: 0;
 }
 .retro-summary-stat {
   display: flex;
-  height: 22px;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 14px;
-  line-height: 22px;
+  height: 40px;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 16px;
 }
-/* A long name beside the picture shrinks to fit (FitText), never "…". */
+/* A long name shrinks to fit (FitText), never "…". */
 .retro-summary-stat dt {
+  max-width: 100%;
   min-width: 0;
   color: var(--reveal-text-2, var(--jz-text-2));
 }
-/* A phone with larger text: a long name takes two lines, never "…". */
-@media (width < 19.9em) {
-  .retro-summary-stat {
-    height: auto;
-    line-height: 18px;
-  }
-  .retro-summary-stat dt {
-    white-space: normal;
-  }
-}
 .retro-summary-stat dd {
   margin: 0;
-  flex-shrink: 0;
   color: var(--jz-text);
+  font-size: 18px;
   font-weight: var(--jz-weight-bold);
+  line-height: 22px;
   white-space: nowrap;
 }
 .retro-summary-timeline-wrap {
