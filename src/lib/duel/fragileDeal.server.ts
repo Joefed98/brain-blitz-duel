@@ -5,6 +5,7 @@
  * [room seed % length]. Server-only. Dealt under fragileRev 2 since 30 Dec 2026: the same seeds, each proved again on that revision
  * (fragile-polish-check). Dropped while building: easy 0, normal 0, hard 79, expert 118.
  */
+import { dealPinned } from "./dealEra";
 import type { Level } from "@/lib/levels/levels";
 import type { FragilePuzzleData } from "./types";
 
@@ -104,5 +105,5 @@ export const FRAGILE_DEAL: Readonly<Record<Level, readonly number[]>> = {
 export function generateFragile(roomSeed: number, level?: Level | null): FragilePuzzleData {
   const list = FRAGILE_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "fragile", seed, fragileRev: 2, ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "fragile", seed, fragileRev: dealPinned("newGamesPrePolish") ? 1 : 2, ...(level && level !== "normal" ? { level } : {}) };
 }

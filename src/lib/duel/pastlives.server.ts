@@ -2,8 +2,9 @@
  * Past Lives' deal for a round (pastRev 2, 30 Dec 2026; docs/arcade-standard/pastlives.md): a seed from the level's proved list
  * (pastlivesDeal.server.ts), so 200 is reachable on every dealt round. Server-only (the lists are).
  */
+import { dealPinned } from "./dealEra";
 import type { Level } from "@/lib/levels/levels";
-import { PAST_REV } from "@/lib/arcade/pastlives";
+import { PAST_REV, PAST_REV_FIRST } from "@/lib/arcade/pastlives";
 import { PAST_DEALS } from "./pastlivesDeal.server";
 import type { PastLivesPuzzleData } from "./types";
 
@@ -23,6 +24,7 @@ export const pastDealt = (level: Level): readonly number[] => PAST_DEALS[level].
 /** The puzzle a room (or practice) deals for its own random seed; `level` is stored only off Normal. */
 export function generatePastLives(roomSeed: number, level?: Level | null): PastLivesPuzzleData {
   const lv: Level = level ?? "normal";
-  const list = pastDealt(lv);
-  return { type: "pastlives", seed: list[(roomSeed >>> 0) % list.length]!, pastRev: PAST_REV, ...(lv === "normal" ? {} : { level: lv }) };
+  const first = dealPinned("newGamesPrePolish");
+  const list = first ? PAST_DEALS[lv] : pastDealt(lv);
+  return { type: "pastlives", seed: list[(roomSeed >>> 0) % list.length]!, pastRev: first ? PAST_REV_FIRST : PAST_REV, ...(lv === "normal" ? {} : { level: lv }) };
 }
