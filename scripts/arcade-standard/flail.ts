@@ -4,7 +4,7 @@
  * level). The core is the ships wrecked on a straight line, full at every ship; big swings 6 each to 30; shields 20 (full with one lost) and speed 20
  * only once the last wave is cleared.
  */
-import { FLAIL_LEVELS, FLAIL_SPEED, FLAIL_STD_SPEC, flailGame, flailInit, flailStdParts, type FlailState } from "../../src/lib/arcade/flail";
+import { FLAIL_LEVELS, FLAIL_SPEED, FLAIL_STD_SPEC_V2, flailGame, flailInit, flailStdParts, type FlailState } from "../../src/lib/arcade/flail";
 import { FLAIL_DEALS } from "../../src/lib/duel/flailDeal.server";
 import { flailThroughServer } from "../flail-deal";
 import { flailProof } from "../space-runs";
@@ -12,21 +12,21 @@ import type { StdEntry } from "./entry";
 
 const rec = (s: FlailState) => Object.fromEntries((flailStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: FlailState) => Object.fromEntries((flailStdParts(s) ?? []).map((p) => [p.key, p.max]));
-const base = flailInit(3, "normal");
+const base = flailInit(3, "normal", 2);
 /** Out of time with `killed` ships wrecked and nothing else earned. */
 const coreOnly = (killed: number): FlailState => ({ ...base, acted: 1, ended: 3, tick: FLAIL_SPEED.zeroAt, killed });
 
 export const entry: StdEntry = {
   type: "flail",
   field: "flailRev",
-  rev: 1,
-  parts: FLAIL_STD_SPEC.parts,
-  spec: FLAIL_STD_SPEC,
+  rev: 2,
+  parts: FLAIL_STD_SPEC_V2.parts,
+  spec: FLAIL_STD_SPEC_V2,
   liveSpec: true,
   perfect: () =>
     [0, 1].map((i) => {
       const seed = FLAIL_DEALS.normal[i]!;
-      const r = flailThroughServer(seed, "normal", flailProof(seed)).result;
+      const r = flailThroughServer(seed, "normal", flailProof(seed, "normal", 2), 2).result;
       return { label: `Normal deal seed ${seed}'s proof through the server replay`, score: r.flagged ? -1 : r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
   played: () => [
@@ -34,8 +34,8 @@ export const entry: StdEntry = {
     { label: "ten ships wrecked and out of time", score: flailGame.score(coreOnly(10)) },
   ],
   idle: () => [
-    { label: "an untouched init(12)", score: flailGame.score(flailInit(12, "normal")) },
-    { label: "no input, out of shields", score: flailGame.score({ ...flailInit(12, "normal"), ended: 2, tick: 900, shields: 0 }) },
+    { label: "an untouched init(12)", score: flailGame.score(flailInit(12, "normal", 2)) },
+    { label: "no input, out of shields", score: flailGame.score({ ...flailInit(12, "normal", 2), ended: 2, tick: 900, shields: 0 }) },
   ],
   help: { terms: ["ship", "swing", "Shields"] },
   core: { fullAt: base.plan.total, at: coreOnly, parts: flailStdParts },

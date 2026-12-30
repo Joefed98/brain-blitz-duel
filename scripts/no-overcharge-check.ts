@@ -129,7 +129,7 @@ const OWN_SIMS: Record<string, (p: PuzzleData) => Sim> = {
   pastlives: (p) => pastGameFor(levelOfPuzzle(p)),
   sender: (p) => senderGameFor(levelOfPuzzle(p)),
   swallow: (p) => swallowGameFor(levelOfPuzzle(p)),
-  flail: (p) => flailGameFor(levelOfPuzzle(p)),
+  flail: (p) => flailGameFor(levelOfPuzzle(p), num(p, "flailRev")),
 };
 
 /** The round's start state, or null where no sim is known for it. */
