@@ -10,16 +10,13 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { transformWithOxc } from "vite";
 
+import { guardBuiltServer, guardTestServer } from "./src/lib/build/testServerGuard";
 import { OFFLINE_SCORES_ON } from "./src/config/offlineScoresConfig";
 import { phoneGradePlugin } from "./src/lib/offline/phoneGradePlugin";
 import { offlineWorkerPlugin } from "./src/lib/offline/swPlugin";
 import { asciiServerOutput } from "./src/lib/build/asciiServerOutput";
 import { pruneServerOutput } from "./src/lib/build/pruneServerOutput";
 import { splitSharedPlugin } from "./src/lib/build/splitShared";
-import { guardBuiltServer, guardTestServer } from "./src/lib/build/testServerGuard";
-
-// First of all: a test server, or a check's build, never holds the live database's address (testServerGuard.ts).
-guardTestServer();
 
 /**
  * One id per build, baked into the phone bundle and the server bundle alike
@@ -225,6 +222,9 @@ const SERVER_BUILD = Object.assign(
   // standings' hourly trigger), merged so none replaces another.
   withTasks(withTasks(withTasks(withTasks(withTasks(nitroTasks(PUSH_TASKS, RATED_TASKS), MATCHMAKING_TASKS), LEADERBOARD_TASKS), TOURNAMENT_TASKS), BRAIN_PROFILE_TASKS), OPS_TASKS),
 ) as NitroOptions & { minify: boolean };
+
+// First of all: a test server, or a check's build, never holds the live database's address (testServerGuard.ts).
+guardTestServer();
 
 export default defineConfig({
   nitro: SERVER_BUILD,

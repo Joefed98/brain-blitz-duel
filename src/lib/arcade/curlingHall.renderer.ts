@@ -138,9 +138,9 @@ export function curlHallView(s: CurlingState, aim: CurlAim | null, endMs: number
   const shot = curlShot(t);
   if (shot !== "throw") return f[shot];
   let pose = curlPose(t);
-  if (s.over && !lost) {
+  if (s.over) {
     const z = (HOG_NEAR - finishY) / 100;
-    pose = mix(pose, behind(finishCam, 0, z), smooth(0, LOWER_MS, endMs));
+    if (!lost) pose = mix(pose, behind(finishCam, 0, z), smooth(0, LOWER_MS, endMs));
   }
   if (t.phase !== CURL_TRAVEL) return viewOf(pose, "throw", { swing: smooth(0, 1, (t.swing ?? 0) / CURL7_SWING_TICKS), ease: 0, z: pose.eye.z - CURL_CAM_RELEASE.eye.z });
   const ease = smooth(CURL_CAM_EASE[0], CURL_CAM_EASE[1], t.travelTicks / 60);
