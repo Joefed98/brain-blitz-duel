@@ -25,3 +25,7 @@ Fly close enough to danger to charge a shot that cuts an entire column.
 - **Recoil pilot.** Aim bursts with a drag, fly on their recoil. Experts destroy a target and dodge the next volley with one shot. 120 threats cleared + 50 rescues + 30 hull.
 
 [Stage](../../../src/puzzles/swerve.tsx) · [Intent](../../../docs/gameplay/games/swerve.md) · [Rules](../../../docs/arcade-standard/swerve.md) · [Auto-fire](../../../src/lib/arcade/swerve2.ts)
+
+## After inspecting the signed flight
+
+The corridor proposal changes steering and scoring. It awaits Joe’s card. Keep the signed ship, visible bank and end of the real run. [Review and paired pictures](../../audit-dec30/perfect/swerve.md).

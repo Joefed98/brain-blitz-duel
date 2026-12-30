@@ -14,6 +14,7 @@
  */
 import type { CanvasSize } from "./engine";
 import { actionArtVersion, actionCanvas, actionGlow, actionHash as h01, actionImage, actionSprite, clamp01, mix, ramp, type ActionArtName } from "./actionArt";
+import { inActionFoot } from "./actionFoot.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { reducedMotion } from "./art.renderer";
 import {
@@ -389,25 +390,41 @@ function belt(q: number): HTMLCanvasElement | null {
   return keepLayer(key, made.canvas);
 }
 
+// These are directions in the sky, not part of the deal. Build them only
+// when this game is drawn. At a wide aspect most lines miss the view.
+function dust(i: number) {
+  const a = h01(i, 31) * TAU;
+  return {
+    x: Math.cos(a), y: Math.sin(a), phase: h01(i, 32),
+    speed: 0.6 + h01(i, 33) * 0.8, length: 0.03 + 0.06 * h01(i, 34),
+    opacity: 0.05 + 0.3 * h01(i, 35),
+  };
+}
+const motes: ReturnType<typeof dust>[] = [];
+
 /** Dust streaming past: short lines away from the vanishing point, faster toward the edges. */
-function streaks(ctx: CanvasRenderingContext2D, n: number, tick: number, speed: number, still: boolean, vp: { x: number; y: number }): void {
+function streaks(ctx: CanvasRenderingContext2D, n: number, tick: number, speed: number, still: boolean, vp: { x: number; y: number }, frame: Sv4Frame, top: number): void {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   ctx.lineCap = "round";
   for (let i = 0; i < n; i++) {
-    const a = h01(i, 31) * TAU;
-    const t = (h01(i, 32) + (still ? 0 : tick * speed * (0.6 + h01(i, 33) * 0.8))) % 1;
+    const m = motes[i] ??= dust(i);
+    const t = (m.phase + (still ? 0 : tick * speed * m.speed)) % 1;
     const d = 60 + Math.pow(t, 1.7) * 640;
-    const l = d * (0.03 + 0.06 * h01(i, 34)) * 1.8;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    const al = (0.05 + 0.3 * h01(i, 35)) * clamp01(d / 420) * clamp01(t * 6);
+    const x = vp.x + m.x * d;
+    const y = vp.y + m.y * d;
+    // The tail extends away from the vanishing point. Keep enough space
+    // for the complete rounded cap, including a pixel of antialiasing.
+    if (x < -3 || x > frame.W + 3 || (y < frame.top - 3 && m.y < 0) || (y > frame.top + frame.H + 3 && m.y > 0)) continue;
+    const end = d + d * m.length * 1.8;
+    if (y < top - 3 && vp.y + m.y * end < top - 3) continue;
+    const al = m.opacity * clamp01(d / 420) * clamp01(t * 6);
     if (al < 0.01) continue;
     ctx.strokeStyle = `rgba(208,192,255,${al.toFixed(3)})`;
     ctx.lineWidth = 0.4 + d / 620;
     ctx.beginPath();
-    ctx.moveTo(vp.x + c * d, vp.y + s * d);
-    ctx.lineTo(vp.x + c * (d + l), vp.y + s * (d + l));
+    ctx.moveTo(x, y);
+    ctx.lineTo(vp.x + m.x * end, vp.y + m.y * end);
     ctx.stroke();
   }
   ctx.restore();
@@ -445,7 +462,7 @@ export interface Sv4Sky {
   plum?: number;
 }
 
-function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, eye: Sv4Eye, tick: number, sk: Sv4Sky, still: boolean, planetAt = { x: 268, y: 96, w: 236 }): void {
+function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, eye: Sv4Eye, tick: number, sk: Sv4Sky, still: boolean, visibleTop: number): void {
   const layer = sky(frame, ratio);
   // At its own size, one of its px to one of the canvas's: several times quicker than stretched by a hair.
   const q = frame.k * ratio;
@@ -456,12 +473,12 @@ function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, 
   }
   const px = -eye.x * 0.1;
   const py = eye.y * 0.08;
-  if (sk.planet > 0.01) {
+  if (sk.planet > 0.01 && visibleTop < 280) {
     const img = actionImage("swerve/planet");
     const go = sk.swing ?? 0;
-    const w = mix(planetAt.w, 300, go);
-    const x = mix(planetAt.x, 93, go) + px * (1 - go);
-    const y = mix(planetAt.y, 112, go) + py * (1 - go);
+    const w = mix(236, 300, go);
+    const x = mix(268, 93, go) + px * (1 - go);
+    const y = mix(96, 112, go) + py * (1 - go);
     actionGlow(ctx, x, y, w * 0.42, "#8a4dff", 0.3 * sk.planet, 1.5);
     if (img) actionSprite(ctx, img, x, y, w, 0.02, sk.planet);
   }
@@ -478,13 +495,13 @@ function drawSky(ctx: CanvasRenderingContext2D, frame: Sv4Frame, ratio: number, 
     ctx.fillRect(0, frame.top, frame.W, frame.H);
   }
   if (sk.dawn > 0.005) sv4Dawn(ctx, SV4_W / 2, SV4_VP_Y, 6 + 46 * sk.dawn, Math.min(1, 0.3 + sk.dawn));
-  const b = belt(q);
+  const b = visibleTop < SV4_VP_Y + 216 ? belt(q) : null;
   if (b) {
     // On whole canvas px, at its own size.
     const top = frame.top * q;
     ctx.drawImage(b, Math.round((SV4_W / 2 - 235 + px * 1.6) * q) / q, (Math.round((SV4_VP_Y - 200 + py * 1.6) * q - top) + top) / q, b.width / q, b.height / q);
   }
-  streaks(ctx, arcadeReducedEffects() ? 50 : 150, tick, 0.006 + 0.004 * sk.storm, still, { x: SV4_W / 2, y: SV4_VP_Y });
+  streaks(ctx, arcadeReducedEffects() ? 50 : 150, tick, 0.006 + 0.004 * sk.storm, still, { x: SV4_W / 2, y: SV4_VP_Y }, frame, visibleTop);
   if (sk.grit > 0.01) {
     // Expert's debris storm: warm dust over the far field and grit streaming out of it.
     actionGlow(ctx, SV4_W / 2, SV4_VP_Y, 330, "#a0562c", 0.4 * sk.grit, 1.5);
@@ -854,7 +871,10 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
   ctx.save();
   ctx.scale(frame.k, frame.k);
   ctx.translate(0, -frame.top);
-  drawSky(ctx, frame, o.ratio, eye, s.tick, o.finish?.sky ?? sv4SkyOf(s), still);
+  // ActionEdge starts exactly at the bottom of the play canvas. Its
+  // transform still uses the main camera, but only the last rows can show.
+  const visibleTop = frame.top + (inActionFoot() ? size.height / frame.k : 0);
+  drawSky(ctx, frame, o.ratio, eye, s.tick, o.finish?.sky ?? sv4SkyOf(s), still, visibleTop);
   const fade = o.finish?.fade ?? 1;
   const ship = at(s.x / P, s.y / P, 0);
   const lance = s.lastLance;
@@ -875,6 +895,9 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
         const p = at(q.x, q.y, q.ahead);
         const r = q.rock.r * p.u;
         if (p.x + r * 2 < 0 || p.x - r * 2 > SV4_W || p.y + r * 2 < frame.top || p.y - r * 2 > frame.top + frame.H) return;
+        // Even a moving stone's longest wake and its illuminated rim
+        // stop within four radii. No need to issue those draws twice.
+        if (p.y + r * 4 + 3 < visibleTop) return;
         const far = clamp01((q.ahead - 260) / (SEE - 260));
         // Past the ship a rock streams by the camera and thins out of the way.
         const pass = q.ahead < 0 ? clamp01(1 + q.ahead / 75) : 1;
@@ -967,6 +990,7 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
           const x = mix(p.x, ship.x, pull * 0.8);
           const y = mix(p.y, ship.y, pull * 0.8);
           const h = Math.min(30, (2.1 + h01(cl.z + k, 10) * 1.7) * p.u) * (1 - pull * 0.35);
+          if (y + h * 3 + 2 < visibleTop) continue;
           const v = { x: x - SV4_W / 2, y: y - SV4_VP_Y };
           const l = Math.hypot(v.x, v.y) || 1;
           ctx.save();
@@ -991,6 +1015,7 @@ export function drawSwerve4World(ctx: CanvasRenderingContext2D, s: SvState, size
       draw: () => {
         const a = at(b.x / P, b.y / P, ahead);
         const t = at(b.x / P, b.y / P, Math.max(0, ahead - 64));
+        if (Math.max(a.y, t.y) + 48 < visibleTop) return;
         bolt(ctx, a.x, a.y, t.x, t.y, clamp(a.u * 1.1, 1.6, 8));
       },
     });
@@ -1255,36 +1280,4 @@ export function drawSwerve4Controls(ctx: CanvasRenderingContext2D, size: CanvasS
   }
   disc(SV4_FIRE_AT, false, fireHeld);
   disc(SV4_LANCE_AT, true, false);
-}
-
-/**
- * The run's picture on the answer reveal: open space after the field. Out with a shield left, the pale sun is ahead of her;
- * with the shields gone, the pieces drift under the planet. The run's own figures are drawn over it by the caller.
- */
-export function drawSwerve4Reveal(ctx: CanvasRenderingContext2D, s: SvState, size: CanvasSize, ratio: number): void {
-  const frame: Sv4Frame = { k: size.width / SV4_W, W: SV4_W, H: (size.height * SV4_W) / size.width, top: 60 };
-  const win = s.ended === 1;
-  ctx.save();
-  ctx.scale(frame.k, frame.k);
-  ctx.translate(0, -frame.top);
-  drawSky(ctx, frame, ratio, { x: 0, y: 0 }, s.tick, { storm: win ? 0.25 : 0.4, dawn: win ? 0.9 : 0, planet: win ? 0 : 1, grit: 0 }, true, { x: 250, y: 190, w: 300 });
-  const seed = (s.setup.rocks.length * 131 + (s.setup.rocks[0]?.x ?? 0)) >>> 0;
-  for (let i = 0; i < 7; i++) {
-    const far = h01(seed + i, 3);
-    const a = (i / 7) * TAU + h01(seed + i, 5);
-    sv4Rock(ctx, SV4_W / 2 + Math.cos(a) * (110 + far * 110), 330 + Math.sin(a) * (70 + far * 60) - 40, 9 + (1 - far) * 20, { kind: i % 3 === 0 ? SV_IRON : i % 5 === 1 ? SV_BLAST : SV_BIG, seed: i, rot: a * 3, fog: far * 0.45, k: frame.k });
-  }
-  if (win) sv4Ship(ctx, SV4_W / 2, 480, { bank: 0, thrust: 2, scale: 1.15, lit: { colour: "#ffe0a0", a: 0.5 } });
-  else {
-    const piece = (name: ActionArtName, x: number, y: number, w: number, rot: number) => {
-      const img = actionImage(name);
-      if (img) actionSprite(ctx, img, x, y, w, rot);
-    };
-    piece("swerve/wing-l", 78, 520, 124, -1.4);
-    piece("swerve/wing-r", 318, 536, 120, 0.5);
-    piece("swerve/core", 200, 476, 124, 0.9);
-    actionGlow(ctx, 170, 440, 60, "#ff8a35", 0.5, 2);
-  }
-  vignette(ctx, frame, 0.42);
-  ctx.restore();
 }
