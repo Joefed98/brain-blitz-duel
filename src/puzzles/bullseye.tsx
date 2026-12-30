@@ -59,7 +59,7 @@ import { FlightpathBox } from "@/components/puzzles/boxes/FlightpathBox";
 import { arcadeRoundEnd, WIN_SCORE } from "@/lib/roundEnd/types";
 import { puzzleLevel } from "@/lib/levels/levels";
 import {
-  BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
+  BULLSEYE_REV_COMEBACK, BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, FP_AIM_MAX, FP_ARROWS, FP_CHECKPOINT_INTERVAL, FP_DRAW, FP_DRAW_MAX, FP_INPUT_HOLD, FP_INPUT_RELEASE, FP_MIN_SHOT, FP_PER_END, FP_READY,
   fpCheckpoint, fpInit, fpLevelOf, type FpState,
 } from "@/lib/arcade/flight10";
 import { flightArtGame, fpBarHeight, fpNewView, fpSignedLook } from "@/lib/arcade/flight10.renderer";
@@ -85,12 +85,14 @@ function IntroExample() {
       width={FP_BOX_W}
       height={FP_BOX_H}
       art={FLIGHT_ART}
-      draw={(ctx, size) => drawFlightLook(ctx, { ...fpInit(2, "normal", BULLSEYE_REV_SETS), tick: 60 }, size, view)}
-      caption="Pull down to draw, hold still to steady your breath, let go: twelve arrows at the gold, wind and all."
+      draw={(ctx, size) => drawFlightLook(ctx, { ...fpInit(2, "normal", BULLSEYE_REV_TRUE), tick: 60 }, size, view)}
+      caption="Drag the dot onto the gold, hold until the ring closes, let go: the arrow hits the dot."
     />
   );
 }
 
+/** bullRev 12: the ticks before a lift whose drag is the finger leaving the glass, not aim. */
+const FP_LIFT_TICKS = 2;
 const clampAim = (v: number) => Math.max(-FP_AIM_MAX, Math.min(FP_AIM_MAX, Math.round(v)));
 
 /**
@@ -114,6 +116,39 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
   // (that box ends at the home bar; the scenery goes on under it)
   const tall = () => view.size.height / (view.size.height - (view.foot ?? 0));
   const toScreen = (x: number, y: number) => ({ x: (x * box().width) / FP_BOX_W, y: ((y * box().height) / FP_BOX_H) * tall() });
+
+  // bullRev 12: a press anywhere draws the bow, the drag moves the dot and nothing else, the lift looses it.
+  const trueSight = (data?.bullRev ?? 0) >= BULLSEYE_REV_TRUE;
+  const drag = useRef<{ from: { x: number; y: number }; base: { x: number; y: number }; trail: { tick: number; x: number; y: number }[] } | null>(null);
+  const aimBase = (s: FpState): { x: number; y: number } | null => {
+    if (s.phase === FP_READY || s.phase === FP_DRAW) return { x: s.aimX, y: s.aimY };
+    // Pressed while an arrow is on its way: the next one is drawn as soon as it is nocked.
+    return s.setup.arrows[s.arrowIndex + 1]?.start ?? null;
+  };
+  const truePointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    const p = toScreen(x, y);
+    const s = view.last;
+    if (kind === "down") {
+      drag.current = null;
+      const base = s && !s.ended ? aimBase(s) : null;
+      if (!s || !base) return null;
+      drag.current = { from: p, base, trail: [{ tick: s.tick, ...base }] };
+      return { k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: base.x, c: base.y };
+    }
+    const d = drag.current;
+    if (!d) return null;
+    if (kind === "move") {
+      const to = { x: clampAim(d.base.x + (p.x - d.from.x) * FP_AIM_GAIN), y: clampAim(d.base.y - (p.y - d.from.y) * FP_AIM_GAIN) };
+      d.trail.push({ tick: s?.tick ?? 0, ...to });
+      if (d.trail.length > 8) d.trail.shift();
+      return { k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: to.x, c: to.y };
+    }
+    drag.current = null;
+    // A finger rolls as it leaves the glass: what it did in its last two ticks is not aiming.
+    const lift = s?.tick ?? 0;
+    const at = d.trail.findLast((q) => q.tick <= lift - FP_LIFT_TICKS) ?? d.trail[0]!;
+    return { k: FP_INPUT_RELEASE, a: FP_DRAW_MAX, b: at.x, c: at.y };
+  };
 
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const p = toScreen(x, y);
@@ -156,7 +191,7 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
         diagKey="bullseye"
         // The finish plays out on the field before the reveal (the shared round end takes this hold over once it runs).
         endHoldMs={(s) => (fpSignedLook(s as unknown as FpState) ? (fpWon(s as unknown as FpState) ? FP_FINISH_MS.win : FP_FINISH_MS.loss) : ACTION_HOLD)}
-        label={`${gameDisplayName("bullseye")}: pull down to draw, hold still, let go`}
+        label={`${gameDisplayName("bullseye")}: ${trueSight ? "drag to aim, hold until the ring closes, let go" : "pull down to draw, hold still, let go"}`}
         background="#2a3a1c"
         fitWorld
         portraitFill
@@ -174,16 +209,18 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
         interval={FP_CHECKPOINT_INTERVAL}
         encodeRun={encodeFlight10Run}
         inputKind={FP_INPUT_HOLD}
-        pointer={pointer}
+        pointer={trueSight ? truePointer : pointer}
         cancelPointer={() => {
           pull.current = null;
+          drag.current = null;
           view.finger = null;
         }}
         keys={(kind, key, send, state) => {
           // Space held draws in full and lifting it shoots; the arrow keys move the aim while it is held.
           const s = state as unknown as FpState;
           const k = keyAim.current;
-          const step = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }[key as "ArrowLeft"];
+          const by = trueSight ? 6 : 16;
+          const step = { ArrowLeft: [-by, 0], ArrowRight: [by, 0], ArrowUp: [0, by], ArrowDown: [0, -by] }[key as "ArrowLeft"];
           if (step) {
             if (kind === "down" && k.on) {
               k.x = clampAim(k.x + step[0]!);
@@ -195,8 +232,8 @@ function Flight10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageP
           if (key !== " ") return false;
           if (kind === "down" && !k.on && !s.ended && (s.phase === FP_READY || s.phase === FP_DRAW)) {
             k.on = true;
-            k.x = s.phase === FP_DRAW ? s.aimX : 0;
-            k.y = s.phase === FP_DRAW ? s.aimY : 0;
+            k.x = s.phase === FP_DRAW || trueSight ? s.aimX : 0;
+            k.y = s.phase === FP_DRAW || trueSight ? s.aimY : 0;
             send({ k: FP_INPUT_HOLD, a: FP_DRAW_MAX, b: k.x, c: k.y });
           } else if (kind === "up" && k.on) {
             k.on = false;

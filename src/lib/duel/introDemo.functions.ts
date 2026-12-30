@@ -33,7 +33,7 @@ import { SNAKE_REV_LOOPS } from "@/lib/arcade/snakeLoops";
 import { POOL_REV } from "@/lib/arcade/pool";
 import { ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_FLICK } from "@/lib/arcade/swish10";
-import { BULLSEYE_REV_SETS } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_TRUE } from "@/lib/arcade/flight10";
 import { SWERVE_REV_AUTO } from "@/lib/arcade/swerve2";
 import { CURLING_REV } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
@@ -272,8 +272,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   if (data.type === "alleyroll" && demo?.puzzle.type === "alleyroll" && (demo.puzzle.alleyRollRev ?? 1) < ALLEYROLL_REV_SUM) return null;
   // Swish (binRev 12, 23 Dec 2026) is flicked: likewise only a demo recorded on it plays.
   if (data.type === "bintoss" && demo?.puzzle.type === "bintoss" && (demo.puzzle.binRev ?? 1) < BINTOSS_REV_FLICK) return null;
-  // Flightpath (bullRev 11, 22 Dec 2026) has no hoops and new scoring: likewise only a demo recorded on it plays.
-  if (data.type === "bullseye" && demo?.puzzle.type === "bullseye" && (demo.puzzle.bullRev ?? 1) < BULLSEYE_REV_SETS) return null;
+  // Flightpath (bullRev 12, 30 Dec 2026) is aimed by a new sight: likewise only a demo recorded on it plays.
+  if (data.type === "bullseye" && demo?.puzzle.type === "bullseye" && (demo.puzzle.bullRev ?? 1) < BULLSEYE_REV_TRUE) return null;
   // Swerve (swerveRev 5, 26 Dec 2026) has no Fire button and a new field: likewise only a demo recorded on it plays.
   if (data.type === "swerve" && demo?.puzzle.type === "swerve" && (demo.puzzle.swerveRev ?? 1) < SWERVE_REV_AUTO) return null;
   if (data.type === "orbit" && (demo?.input_log.orbitBeltPeriodTicks !== ORBIT_BELT_PERIOD_TICKS || demo?.input_log.orbitBeltRevision !== ORBIT_BELT_REVISION)) return null;

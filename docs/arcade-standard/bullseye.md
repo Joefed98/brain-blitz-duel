@@ -3,9 +3,41 @@
 29–30 Oct 2026, batch B of the arcade scoring standard (`src/lib/arcade/arcadeStandard.ts`). Rooms deal **bullRev 9**
 (was bullRev 8). Every older stamp replays and scores exactly as before.
 
+## Sports feel (bullRev 12, 30 Dec 2026)
+
+Joe, on his phone: "aiming is hard and the crosshair never seems to converge on where the throw will go". On bullRev 11 the
+sight showed the aim and the hand's sway only; the wind, a short draw and the boss's travel during the flight moved the
+arrow up to 14, 120 and 29 cm off it, and the ring was always the same size. Rooms deal **bullRev 12** at every level;
+bullRev 11 and older replay and score as before (`sports-feel-legacy-check`, `sports-gameplay-legacy-check`,
+`comebacks-legacy-check`). Same sim file (`src/lib/arcade/flight10.ts`), same scoring, arrows, sets and clock.
+
+- **The dot is the truth** (`fpReticle`): the point of the face the arrow strikes if the finger lifts now, to a 256th of a
+  cm. The wind (`fpLean`) and the gusts (`fpGust12`) lean on the sight while it is aimed and leave a loosed arrow alone; a
+  sliding boss's lead is taken off where the dot is drawn, so what is under the dot is what is hit.
+- **The ring holds the whole wobble** and closes as the hand steadies (`steady` ticks), stays closed and green while the
+  breath lasts (3 / 2.5 / 1.8 / 1.3 s, its light running round), then opens to half again its first size.
+- **One thing to do**: a press anywhere draws the bow by itself (`FP12_DRAW_TICKS`), the drag only aims. No short draws.
+- **Forgiveness**: a slow drag (`FP12_SLOW`) keeps steadying, a fast one takes some steadiness, not all; a lift before the
+  bow is drawn spends no arrow; a press during a flight draws the next arrow as it is nocked; the finger's roll in its last
+  two ticks on the glass is left out (the stage).
+- Every arrow starts 75 to 100% of the level's `off` away from the gold, so each one is aimed.
+- **Telegraphing**: the flags snap out `FP12_GUST_WARN` ticks before a gust leans the sight.
+- **Weight**: a 20-tick flight (24 from the far range), the strike's ring, what it scored, a knock to the butt and the
+  picture. With the bow drawn the picture looks closer at the target (display only), however far it has been walked back.
+- Levels in `FP12_LEVELS` (trial values). Proved deal `src/lib/duel/flightDealV12.server.ts`
+  (`bun scripts/sports-gameplay-deal.ts bullseye --set=feel`), 260 of 260 at every level; check `sports-feel-check`.
+- Simulated hands that simply put the sight on the gold (`bun scripts/sports-feel/bullseye-hands.ts --runs=30`, median):
+
+| Level  | Weak 11 → 12 | Average 11 → 12 | Good 11 → 12 | Great 11 → 12 |
+| ------ | ------------ | --------------- | ------------ | ------------- |
+| Easy   | 174 → 175    | 184 → 185       | 196 → 196    | 200 → 200     |
+| Normal | 146 → 168    | 151 → 179       | 153 → 185    | 157 → 190     |
+| Hard   | 123 → 162    | 123 → 169       | 129 → 176    | 131 → 178     |
+| Expert | 97 → 151     | 102 → 162       | 108 → 167    | 110 → 171     |
+
 ## The agreed gameplay (bullRev 11, 22 Dec 2026)
 
-From `docs/gameplay/games/bullseye.md`. Rooms deal bullRev 11 at every level; bullRev 10 and older rounds replay and score
+From `docs/gameplay/games/bullseye.md`. Rooms dealt bullRev 11 at every level until bullRev 12; bullRev 10 and older rounds replay and score
 as before (`sports-gameplay-legacy-check`, `comebacks-legacy-check`). The same range, bow and flight as bullRev 10
 (`src/lib/arcade/flight10.ts`, `rev` 11), replay `replayFlight10Run(seed, raw, level, 11)`.
 

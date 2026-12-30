@@ -1028,15 +1028,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { items: 3, glass: true, plan: ["mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd", "mbd"], room: { angle: 25, speed: 7 } } },
     },
   },
-  // Flightpath (bullRev 11, 22 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 11"): the steady window (ticks), the
-  // sight's sway (cm), the wind (a wind a set or an arrow, its most, its first set), the sets with gusts, a sliding boss
-  // and a longer range, the bob. A mirror of FP11_LEVELS in src/lib/arcade/flight10.ts (the sim reads its own;
-  // sports-gameplay-check proves the two match). Each level deals from its own proved deal (flightDealV11.server.ts).
+  // Flightpath (bullRev 12, 30 Dec 2026; docs/arcade-standard/bullseye.md "bullRev 12"): how long the sight stays closed
+  // (`breath`, ticks), the wobble open (`sway`, cm) and closed (`hold`, tenths of a cm), the ticks it takes to steady, how
+  // far off the gold an arrow starts, the wind, the sets with gusts, a sliding boss and a longer range. A mirror of
+  // FP12_LEVELS in src/lib/arcade/flight10.ts (the sim reads its own; sports-feel-check proves the two match). Each level
+  // deals from its own proved deal (flightDealV12.server.ts).
   bullseye: {
     levels: {
-      easy: { settings: { breath: 150, sway: 6, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1 } },
-      hard: { settings: { breath: 90, sway: 9, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1 } },
-      expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1 } },
+      easy: { settings: { breath: 180, sway: 8, wind: 0, windMax: 0, gusts: false, slideEnds: [], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [], farSets: [], windFrom: 1, hold: 14, steady: 26, off: 16, slideBy: 0 } },
+      hard: { settings: { breath: 108, sway: 12, wind: 2, windMax: 5, gusts: true, slideEnds: [2, 4], bob: false, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [3, 4], farSets: [4], windFrom: 1, hold: 40, steady: 36, off: 24, slideBy: 32 } },
+      expert: { settings: { breath: 78, sway: 14, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 12, hoops: 0, farEnd: false, heartbeat: false, gustSets: [1, 2, 3, 4], farSets: [3, 4], windFrom: 1, hold: 48, steady: 40, off: 28, slideBy: 38 } },
     },
   },
   // Stampede (stampedeLevels.ts, stampedeRev 1; docs/arcade-standard/stampede.md "Levels"): the help on the gates, the lines

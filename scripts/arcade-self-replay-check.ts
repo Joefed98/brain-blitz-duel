@@ -353,7 +353,7 @@ import { SWING_V13_BANK } from "@/lib/duel/swingBankV13.server";
 import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/arcade/bullseye";
 // Changed with Joe's approval, 27 Nov 2026 (D6): the btRev 9, inkRev 16 and golfRev 4 entries at the end.
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
-import { BULLSEYE_REV_SETS, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
+import { BULLSEYE_REV_SETS, BULLSEYE_REV_TRUE, flightGame, fpCheckpoint } from "@/lib/arcade/flight10";
 import { encodeFlight10Run, replayFlight10Run } from "@/lib/duel/flight10";
 import { SWERVE_REV_AUTO, SWERVE_REV_FIELD, SWERVE_REV_LANCE, svCheckpoint, swerveGame2 } from "@/lib/arcade/swerve2";
 import { encodeSwerve2Run, replaySwerve2Run } from "@/lib/duel/swerve2";
@@ -1909,6 +1909,8 @@ const GAMES: Game[] = [
   // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),
+  // "Sports feel" (30 Dec 2026): Flightpath bullRev 12, the sight that tells the truth, at every level, appended last.
+  ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `bullseye/true/${level}`, game: flightGame(level, BULLSEYE_REV_TRUE), checkpoint: fpCheckpoint, mode: "events" as const, rate: 15, encode: encodeFlight10Run, replay: (seed: number, raw: string) => replayFlight10Run(seed, raw, level, BULLSEYE_REV_TRUE) })),
 ];
 
 /** The same for orbitRev 21's course. */

@@ -51,7 +51,7 @@ import { SWING_HERO_STD_SPEC, SWING_REV_HERO, SWING_V21_BAND_CURVE } from "./swi
 import { BURST_REV_STRICT } from "./burst";
 import { BURST_FUSION_STD, BURST_REV_FUSION, BURST_V18_BAND_CURVE } from "./burstFusion";
 import { BULLSEYE_REV_STRICT } from "./bullseye";
-import { BULLSEYE_REV_SETS, FP11_BAND_CURVE, FP11_STD_SPEC } from "./flight10";
+import { BULLSEYE_REV_TRUE, FP11_BAND_CURVE, FP12_STD_SPEC } from "./flight10";
 import { PIN_CALL_STD_V13, PIN_REV_PLUNGER, PIN_V11_BAND_CURVE } from "./pinballCalls";
 import { PIN_REV_STRICT } from "./pinball";
 import { HOMERUN_REV_10, HOMERUN_STD_SPEC_V10, HOMERUN_V10_BAND_CURVE } from "./homerun";
@@ -251,7 +251,7 @@ export const LIVE_BANDS = {
   // bullRev 9 (the arcade scoring standard, docs/arcade-standard/bullseye.md): the dart total on a straight line, plus the
   // bull streak and dead-centre darts.
   // Flightpath's comeback (bullRev 10, 18 Dec 2026): archery, 12 arrows in 4 ends; arrow total, inner tens, hoops, calm ends.
-  bullseye: { field: "bullRev", rev: BULLSEYE_REV_SETS, curve: FP11_BAND_CURVE, strictRev: BULLSEYE_REV_STRICT, std: FP11_STD_SPEC },
+  bullseye: { field: "bullRev", rev: BULLSEYE_REV_TRUE, curve: FP11_BAND_CURVE, strictRev: BULLSEYE_REV_STRICT, std: FP12_STD_SPEC },
   // pinRev 6 (29 Oct 2026): the arcade scoring standard (table points on a straight line to 130, four features to 70).
   // pinRev 7 (the Retro overhaul, 15 Nov 2026): pinRev 6 with one J-O-U-L-Z set filling its part.
   // pinRev 9 (D5's ladder, 23 Nov 2026): pinRev 8's play, table points full at 56,000, jackpots 8 each, ramp combos 8 each.
