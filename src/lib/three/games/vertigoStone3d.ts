@@ -9,9 +9,9 @@
  * the look's own pictures.
  */
 import {
-  type BufferGeometry, CanvasTexture, Color, ConeGeometry, CustomBlending, CustomToneMapping, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, FogExp2, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, type Material,
+  type BufferGeometry, CanvasTexture, Color, ConeGeometry, CustomBlending, CustomToneMapping, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, FogExp2, Frustum, Group, HemisphereLight, InstancedBufferAttribute, InstancedMesh, type Material,
   Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshMatcapMaterial, MeshStandardMaterial, BackSide, BufferGeometry as Geometry, OctahedronGeometry, OneMinusSrcAlphaFactor, PlaneGeometry, PMREMGenerator, PointLight, RepeatWrapping,
-  Scene, ShaderChunk, ShaderMaterial, SphereGeometry, SRGBColorSpace, SrcAlphaFactor, Texture, Vector3,
+  Scene, ShaderChunk, ShaderMaterial, Sphere, SphereGeometry, SRGBColorSpace, SrcAlphaFactor, Texture, Vector3,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { VG_GAP, VG_GEM_R, VG_GLASS, VG_MOVER, VG_MOVER_LEAD, VG_MOVER_PW, VG_STRIP_IN, VG_STRIP_OUT, VG_TILE_COLS, VG_TILES, VG_U, vgMoverX, vgNext, type VgPiece, type VgState } from "@/lib/arcade/vertigo";
@@ -272,6 +272,10 @@ interface Land {
   kind: number;
   trees: Record<Tree, Matrix4[]>;
   trunks: Matrix4[];
+  /** A conservative sphere around every part of the island, including its tallest trees. */
+  bounds: Sphere;
+  distance: number;
+  visible: boolean;
 }
 
 /* ================================ Paint ================================ */
@@ -426,6 +430,11 @@ function clouds(L: VgLayout): InstancedMesh<PlaneGeometry, ShaderMaterial> {
   }
   m.frustumCulled = false;
   m.renderOrder = -5;
+  // Unlike the trees, the clouds own their plane and shader. Release both when a fall changes the scenery.
+  m.addEventListener("dispose", () => {
+    g.dispose();
+    m.material.dispose();
+  });
   return m;
 }
 
@@ -589,11 +598,13 @@ export class VertigoStoneView implements ThreeView<VgState> {
     const m = this.paint(name, { map: this.mapOf(name), double: true, env: 0.8 });
     m.alphaTest = 0.42;
     m.onBeforeCompile = (h) => {
-      h.fragmentShader = h.fragmentShader
+      // One leaf shader for all four species. A literal brightness per tree used to force separate compilations.
+      h.uniforms["leafLight"] = { value: through };
+      h.fragmentShader = "uniform float leafLight;\n" + h.fragmentShader
         .replace("#include <normal_fragment_begin>", "vec3 normal = normalize( vNormal ); vec3 nonPerturbedNormal = normal;\nfloat faceDirection = 1.0;")
-        .replace("#include <opaque_fragment>", `outgoingLight += diffuseColor.rgb * vec3(1.0,.92,.55) * ${through.toFixed(2)};\n#include <opaque_fragment>`);
+        .replace("#include <opaque_fragment>", "outgoingLight += diffuseColor.rgb * vec3(1.0,.92,.55) * leafLight;\n#include <opaque_fragment>");
     };
-    m.customProgramCacheKey = () => `vertigo-leaf-${through}-${this.lite}`;
+    m.customProgramCacheKey = () => `vertigo-leaf-${this.lite}`;
     return m;
   }
   private list(node: string, by: Record<string, Material>): Material | Material[] {
@@ -623,11 +634,11 @@ export class VertigoStoneView implements ThreeView<VgState> {
     const paint = new ShaderMaterial({ side: BackSide, uniforms: { uS: { value: SUN } }, vertexShader: "varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }", fragmentShader: SKY });
     sky.add(new Mesh(ball, paint));
     const pm = new PMREMGenerator(this.host.renderer);
-    const env = pm.fromScene(sky, 0, 0.1, 100).texture;
+    const env = this.own(pm.fromScene(sky, 0, 0.1, 100));
     pm.dispose();
     ball.dispose();
     paint.dispose();
-    return this.own(env);
+    return env.texture;
   }
 
   /* ------------------------------ the course ------------------------------ */
@@ -666,25 +677,26 @@ export class VertigoStoneView implements ThreeView<VgState> {
     add(r.bronze, this.bronze(), true);
     add(r.stone, this.paint("stone", { color: "#b9aa8e", roughness: 0.88 })); // design-lint-ignore: 3D game art
     add(r.glass, this.paint("glass", { color: "#c6f3f0", roughness: 0.03, transparent: true, opacity: 0.24, env: 1.8, double: true })); // design-lint-ignore: 3D game art
-    const crowd = (name: string, m: Material, list: readonly Matrix4[], cast: boolean) => {
-      const q = new InstancedMesh(this.props.get(name)!.geometry, m, Math.max(1, list.length));
-      list.forEach((t, i) => q.setMatrixAt(i, t));
-      q.count = list.length;
-      q.castShadow = cast;
-      q.receiveShadow = true;
-      q.frustumCulled = false;
-      all.add(q);
-      return q;
+    // Keep neighbouring sections together. One mesh for the entire road made every kerb and blade of grass
+    // visible to the renderer right to the finish. Three culls these batches separately for the eye and the sun.
+    const crowd = (name: "kerb" | "tuft", m: Material, list: readonly Matrix4[], chunk: number) => {
+      const c = new Color();
+      const r = stream(list.length + 5);
+      for (let start = 0; start < list.length; start += chunk) {
+        const q = new InstancedMesh(this.props.get(name)!.geometry, m, Math.min(chunk, list.length - start));
+        for (let i = 0; i < q.count; i++) {
+          q.setMatrixAt(i, list[start + i]!);
+          if (name === "tuft") q.setColorAt(i, c.set(TINTS.tuft[Math.floor(r() * TINTS.tuft.length)]!).multiplyScalar(0.85 + r() * 0.5));
+        }
+        q.castShadow = name === "kerb";
+        q.receiveShadow = true;
+        all.add(q);
+      }
     };
-    crowd("kerb", this.textured("kerb"), r.kerbs, true);
-    this.tinted(crowd("tuft", this.leaves("tuft", 0.22), r.tufts, false), "tuft");
+    crowd("kerb", this.textured("kerb"), r.kerbs, 16);
+    crowd("tuft", this.leaves("tuft", 0.22), r.tufts, 320);
     this.host.scene.add(all);
     this.road = { L, keep, all };
-  }
-  private tinted(m: InstancedMesh, kind: Tree | "tuft"): void {
-    const c = new Color();
-    const r = stream(m.count + 5);
-    for (let i = 0; i < m.count; i++) m.setColorAt(i, c.set(TINTS[kind][Math.floor(r() * TINTS[kind].length)]!).multiplyScalar(0.85 + r() * 0.5));
   }
 
   /** The islands with what grows on them, the piers that carry the road, and the water that falls from them. */
@@ -710,7 +722,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
       const at = new Matrix4().makeRotationY(turn).scale(new Vector3(k, k, k)).setPosition(x, y, z);
       const r = stream(((x * 71 + z * 13) | 0) >>> 0);
       const spots = tops[kind]!;
-      const land: Land = { at, centre: new Vector3(x, y, z), R: ISLE_R[kind]! * k * 1.25, kind, trees: { pine: [], oak: [], bush: [] }, trunks: [] };
+      const land: Land = { at, centre: new Vector3(x, y, z), R: ISLE_R[kind]! * k * 1.25, kind, trees: { pine: [], oak: [], bush: [] }, trunks: [], bounds: new Sphere(), distance: 0, visible: false };
       const want = (ISLE_R[kind]! * k) ** 2 * (this.lite ? 0.45 : 1) * (o.full ?? 1);
       for (let j = 0, n = 0; j < want * 5 && n < want; j++) {
         // Between a few of its top's own points, so they never stand in rows.
@@ -784,45 +796,80 @@ export class VertigoStoneView implements ThreeView<VgState> {
     island(2, start[0], start[1], start[2] + 1.4, 0.95, 2, { clear: (v) => Math.abs((v.x - start[0]) * Math.cos(th0) + (v.z - start[2]) * Math.sin(th0)) < hw });
     // Bushes at the gate's feet.
     const r = stream(8);
-    const foot: Land = { at: new Matrix4(), centre: new Vector3(...gate), R: 3, kind: -1, trees: { pine: [], oak: [], bush: [] }, trunks: [] };
+    const foot: Land = { at: new Matrix4(), centre: new Vector3(...gate), R: 3, kind: -1, trees: { pine: [], oak: [], bush: [] }, trunks: [], bounds: new Sphere(), distance: 0, visible: false };
     for (const e of [-1, 1]) for (let i = 0; i < 12; i++) foot.trees.bush.push(pose(vgScenePt(M, g - 0.52 * (r() < 0.75 ? 1 : -1), e * (2.25 + r()), 0.02), r() * 6, 0.1 + r() * 0.12));
     list.push(foot);
+    const part = new Sphere();
+    const include = (q: Land, mesh: InstancedMesh, transform: Matrix4) => {
+      const geometry = mesh.geometry;
+      if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+      q.bounds.union(part.copy(geometry.boundingSphere!).applyMatrix4(transform));
+    };
+    for (const q of list) {
+      if (q.kind >= 0) include(q, this.isles[q.kind]!, q.at);
+      for (const tree of TREES) for (const m of q.trees[tree]) include(q, this.woods[tree], m);
+      for (const m of q.trunks) include(q, this.trunks, m);
+      q.bounds.radius += 0.01; // keep the rim through float rounding in the instance buffer
+    }
     if (falls.ix.length) {
       const wet = this.paints.get("water") ? null : this.own(water());
       const m = new Mesh(falls.geometry(), this.paint("water", { map: wet, ...(wet ? { emissiveMap: wet } : {}), emissive: "#9fc8e6", glow: 0.32, roughness: 0.5, transparent: true, double: true })); // design-lint-ignore: 3D game art
       m.frustumCulled = false;
       all.add(m);
     }
-    all.add(this.own(clouds(L)));
+    all.add(clouds(L));
     this.host.scene.add(all);
     this.land = { L, spot, list, all };
     this.stood = NaN;
   }
 
-  /** Fills the crowds with the islands near enough to see: done again only as the eye moves on. */
+  private readonly frustum = new Frustum();
+  private readonly clip = new Matrix4();
+
+  /** Keep the same distance and density decisions as the eye advances. A turn or a hop can bring an island
+   * into view between those steps. Only refill the buffers when the set changes. None of this scenery casts. */
   private stand(eye: Vector3): void {
     const step = Math.round((eye.x + eye.z * 1.7) / 4);
-    if (step === this.stood) return;
+    const moved = step !== this.stood;
+    const { camera, renderer } = this.host;
+    const data = renderer?.domElement.dataset;
+    // A host with side bleed widens its lens only at render time. Keep both edges there.
+    const widened = Number(data?.["bleedL"]) > 0 || Number(data?.["bleedR"]) > 0;
+    this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let changed = moved;
+    for (const q of this.land!.list) {
+      if (moved) q.distance = q.centre.distanceTo(eye);
+      const visible = q.distance <= REACH + q.R && (widened || this.frustum.intersectsSphere(q.bounds));
+      if (visible !== q.visible) changed = true;
+      q.visible = visible;
+    }
+    if (!changed) return;
     this.stood = step;
     const n = [0, 0, 0, 0];
     const t: Record<Tree, number> = { pine: 0, oak: 0, bush: 0 };
     let trunks = 0;
     const c = new Color();
+    // Count even the hidden instances against the existing caps, so culling can never change the survivors.
+    const used = [0, 0, 0, 0];
+    const grown: Record<Tree, number> = { pine: 0, oak: 0, bush: 0 };
+    let stems = 0;
     for (const q of this.land!.list) {
-      const d = q.centre.distanceTo(eye);
+      const d = q.distance;
       if (d > REACH + q.R) continue;
-      if (q.kind >= 0 && n[q.kind]! < 60) this.isles[q.kind]!.setMatrixAt(n[q.kind]!++, q.at);
+      if (q.kind >= 0 && used[q.kind]!++ < 60 && q.visible) this.isles[q.kind]!.setMatrixAt(n[q.kind]!++, q.at);
       if (d > 58) continue;
       for (const tree of TREES) {
         // Far ones keep every other tree.
         const all = q.trees[tree];
-        for (let i = 0; i < all.length && t[tree] < MOST_TREES; i += d > 32 ? 2 : 1) {
+        for (let i = 0; i < all.length && grown[tree] < MOST_TREES; i += d > 32 ? 2 : 1) {
+          grown[tree]++;
+          if (!q.visible) continue;
           this.woods[tree].setMatrixAt(t[tree], all[i]!);
           const h = Math.imul(i * 31 + Math.round(q.centre.x * 10), 2654435761) >>> 0;
           this.woods[tree].setColorAt(t[tree]++, c.set(TINTS[tree][h % TINTS[tree].length]!).multiplyScalar(0.85 + ((h >>> 8) & 255) / 510));
         }
       }
-      if (d < 26) for (const m of q.trunks) if (trunks < MOST_TREES * 2) this.trunks.setMatrixAt(trunks++, m);
+      if (d < 26) for (const m of q.trunks) if (stems++ < MOST_TREES * 2 && q.visible) this.trunks.setMatrixAt(trunks++, m);
     }
     this.isles.forEach((m, i) => this.fill(m, n[i]!));
     for (const tree of TREES) this.fill(this.woods[tree], t[tree]);
@@ -933,6 +980,7 @@ export class VertigoStoneView implements ThreeView<VgState> {
     this.eye.set(v.eye[0], v.eye[2], -v.eye[1]);
     this.setRoad(v.L, k.shown);
     this.setLand(v.L, v.land);
+    this.host.setCamera(v.cam);
     this.stand(this.eye);
     this.moving(k, s);
     const g = k.gate;
@@ -960,7 +1008,6 @@ export class VertigoStoneView implements ThreeView<VgState> {
       this.sun.target.position.set(q[0]!, q[1]!, q[2]!);
       this.sun.position.copy(this.sun.target.position).addScaledVector(SUN, 50);
     }
-    this.host.setCamera(v.cam);
     this.host.render(size.width, size.height, this.ratio);
     if (v.rush) this.streak(ctx, v.rush, size);
     foot3d(ctx, this.host.renderer?.domElement, size);

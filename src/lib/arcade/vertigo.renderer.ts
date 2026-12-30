@@ -18,7 +18,7 @@ import {
   vgLevelAt, vgLevelOf, vgMoverX, vgNext, vgReached, vgStep, type VgCourse, type VgPiece, type VgState,
 } from "./vertigo";
 import { roundEndNow, roundEndProgress } from "@/lib/roundEnd/moment";
-import { drawVertigoFinish } from "./vertigoFinish.renderer";
+import { drawVertigoFinish, vertigoOutcome } from "./vertigoFinish.renderer";
 import { drawVertigoStone } from "./vertigoStone.renderer";
 import { VG_HOVER, vgCamera, vgDartAt, vgLayout, vgPieceLayout, vgPt, vgStateLayout, type VgLayout } from "./vertigoView";
 import { VG_BALL, vgBallMemory, vgBallPanel, vgBallPose, vgNoteBall, type VgBallMemory } from "./vertigoBall";
@@ -986,8 +986,14 @@ export function drawVertigo(ctx: CanvasRenderingContext2D, s: VgState, size: Can
   }, size);
 }
 
-/** The reveal's and replays' art game (display only). */
-export const vertigoRevealArt = { draw: (ctx: CanvasRenderingContext2D, s: VgState, size: CanvasSize) => drawVertigo(ctx, s, size, null) };
+/** A saved answer has no running finish clock. Keep the same sunlit arch, gate or drop that the round held.
+ * A replay scrubbed to a live tick and the original dusk course still draw the play frame. */
+export const vertigoRevealArt = {
+  draw(ctx: CanvasRenderingContext2D, s: VgState, size: CanvasSize) {
+    if (s.rev >= VERTIGO_REV_RACE && s.ended) drawVertigoFinish(ctx, s, size, vertigoOutcome(s), 1);
+    else drawVertigo(ctx, s, size, null);
+  },
+};
 
 /** The stage's game: the sim at the level with this renderer (canvas-size drawing). */
 export function vertigoArtGame(view: VgView | null, level?: unknown, rev?: number | null): ArcadeGame<VgState, ArcadeInputEvent | null> {

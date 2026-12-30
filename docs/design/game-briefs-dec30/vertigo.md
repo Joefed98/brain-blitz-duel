@@ -25,3 +25,7 @@ Roll a weighted ball onto a faster branch and land with enough grip to stay ther
 - **Vault course.** Pull back to load a jump, release for range. Experts skim the lip and land parallel to the next ramp, eliminating a bounce. 150 finish + 50 time, missed landings cost recovery only.
 
 [Stage](../../../src/puzzles/vertigo.tsx) · [Intent](../../../docs/gameplay/games/vertigo.md) · [Rules](../../../docs/arcade-standard/vertigo.md) · [Simulation](../../../src/lib/arcade/vertigo.ts) · [Camera](../../../src/lib/arcade/vertigoView.ts)
+
+### 30 December · presentation on revision 3
+
+The current race keeps its steering, hops, boost cells and camera. The road skips scenery beyond the view. A completed replay holds the arch, falling ball or closed gate from the signed finish. The proposed banked descent and time curve await an agreed card. [Measurements and pictures](../../audit-dec30/perfect/vertigo.md).
