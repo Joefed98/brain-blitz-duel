@@ -44,7 +44,7 @@ import {
   type FlipLevel,
   type FlipState,
 } from "../src/lib/arcade/flip";
-import { CAVE_LEVELS } from "../src/lib/arcade/flipCave";
+import { CAVE_STEADY_LEVELS } from "../src/lib/arcade/flipCave";
 import { pairsShown } from "./flip-pairs-deal";
 import { replayFlipRun } from "../src/lib/duel/flip";
 import { FLIP_DEAL_V13 } from "../src/lib/duel/flipDealV13.server";
@@ -105,9 +105,9 @@ const deal = (n: number, level?: FlipLevel) => {
     const settings = gameLevelSettings<Record<string, unknown>>("flip", level)!;
     // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's flipRev 14): the registry mirrors the dealt stamp,
     // flipRev 16's cave since 22 Dec 2026 (CAVE_LEVELS), flipRev 17's paired gates since 26 Dec 2026; the older tables are frozen with the sim.
-    const cave = CAVE_LEVELS[level];
+    const cave = CAVE_STEADY_LEVELS[level];
     const mirror = { ...pairsShown(level), row: cave.row, twoClear: cave.wide, gold: cave.gold };
-    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(mirror).sort()), `${level}: gameLevels.ts mirrors the sim's dealt CAVE_LEVELS`);
+    ok(JSON.stringify(Object.entries(settings).sort()) === JSON.stringify(Object.entries(mirror).sort()), `${level}: gameLevels.ts mirrors the sim's dealt CAVE_STEADY_LEVELS`);
     const p = deal(3, level);
     ok(puzzleLevel(p) === level && p.type === "flip" && p.flipRev === FLIP_REV_GRACE, `${level}: the deal stamps level "${level}" on flipRev 13`);
     ok(p.type === "flip" && FLIP_LEVEL_DEALS[level].includes(p.seed), `${level}: the course comes from the level's own proved deal`);

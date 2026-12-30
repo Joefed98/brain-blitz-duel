@@ -1,6 +1,6 @@
 /**
- * Roofbound's lever picture (flipRev 17, the paired gates, 26 Dec 2026; docs/arcade-standard/flip.md "flipRev 17").
- * Drawn from the level's own settings (GAME_LEVELS.flip, the display copy of flipCave.ts CAVE_LEVELS); Normal is mirrored
+ * Roofbound's lever picture (flipRev 18, 30 Dec 2026; docs/arcade-standard/flip.md "flipRev 18").
+ * Drawn from the level's own settings (GAME_LEVELS.flip, the display copy of flipCave.ts CAVE_STEADY_LEVELS); Normal is mirrored
  * here, so the Games page never loads the sim. The cave's four walls as four lanes: rows of spikes as long as the level's,
  * the clear walls between them (two on Easy), more changes of wall as the level goes up, and the gold landing's length.
  * Colours through the design tokens only.
@@ -23,8 +23,8 @@ interface FlipLook {
   gold: number;
 }
 
-/** Normal (flipCave.ts CAVE_LEVELS.normal). */
-export const FLIP_NORMAL: FlipLook = { row: 12, twoClear: 20, changes: 17, beds: 3, crumbling: 3, gold: 34 };
+/** Normal (flipCave.ts CAVE_STEADY_LEVELS.normal). */
+export const FLIP_NORMAL: FlipLook = { row: 12, twoClear: 60, changes: 17, beds: 0, crumbling: 0, gold: 34 };
 
 const settingsAt = (level: Level): FlipLook => (level === "normal" ? null : gameLevelSettings<FlipLook>("flip", level)) ?? FLIP_NORMAL;
 

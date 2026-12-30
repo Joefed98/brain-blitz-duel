@@ -4,7 +4,7 @@
  *   bun scripts/flip-pairs-deal.ts [--check]     (or --level=<l> --out=<json> for one level, then --from=<dir>)
  */
 import { flipCheckpoint, flipGameFor, FLIP_CHECKPOINT_INTERVAL } from "../src/lib/arcade/flip";
-import { CAVE_LEVELS, CV, CVP, FLIP_REV_PAIRS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE, type CaveState } from "../src/lib/arcade/flipCave";
+import { CAVE_STEADY_LEVELS, CV, CVP, FLIP_REV_PAIRS, GATE_BED, GATE_CRUMBLE, GATE_STEP, GATE_TRIPLE, type CaveState } from "../src/lib/arcade/flipCave";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { encodeFlipRun } from "../src/lib/duel/flip";
 import type { PuzzleData } from "../src/lib/duel/types";
@@ -16,7 +16,7 @@ export const pairsPuzzle = (seed: number, level: ActionLevel, rev: number = FLIP
 
 /** A level's dealt figures as the level picture shows them (gameLevels.ts `flip`): every gate's changes of wall, the turned ones' too. */
 export function pairsShown(level: ActionLevel) {
-  const c = CAVE_LEVELS[level];
+  const c = CAVE_STEADY_LEVELS[level];
   return { row: c.row, twoClear: c.wide, changes: c.pairMix[GATE_STEP] + 2 * c.pairMix[GATE_TRIPLE] + CV.choices * (c.turnRows - 1), beds: c.pairMix[GATE_BED], crumbling: c.pairMix[GATE_CRUMBLE], gold: c.gold };
 }
 

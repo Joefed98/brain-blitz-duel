@@ -1,6 +1,6 @@
 # Level settings for Grappler, Roofbound and Moon Climb: old and new lines
 
-Proposed on 30 Dec 2026 and **not applied**: they wait for Joe's yes. `gameLevels.ts` holds display copies of the sims' own tables (the
+Proposed on 30 Dec 2026, approved by Joe the same day and **applied**. `gameLevels.ts` holds display copies of the sims' own tables (the
 level pictures and their words read them), so nothing here changes how a round plays, scores or replays. No assertion is removed and none
 is loosened: each check compares the same settings with the table the dealt stamp plays by.
 
@@ -110,8 +110,8 @@ is loosened: each check compares the same settings with the table the dealt stam
 
 # Three stamp lines missed on 30 Dec
 
-These pass on `main` and fail on this branch until Joe approves their new lines: they name Grappler's old live stamp, and were left out
-of `check-lines.md`. Only the stamp moves, 22 to 23. Not applied.
+These pass on `main` and failed on this branch until Joe approved their new lines on 30 Dec 2026: they named Grappler's old live stamp, and were left out
+of `check-lines.md`. Only the stamp moves, 22 to 23. Applied.
 
 ## `scripts/arcade-batch3-check.ts`
 
