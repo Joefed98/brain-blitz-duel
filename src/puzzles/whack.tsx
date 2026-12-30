@@ -8,7 +8,12 @@ import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { bonkArenaScene, drawBonkFinale, whackArtGame } from "@/lib/arcade/whack.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { drawLawnFinish, lawnHoleAt, lawnLayout, whackLawnArtGame } from "@/lib/arcade/whackLawn.renderer";
-import { drawBonkFinish, fairHoleAt, fairLayout, whackFairArtGame } from "@/lib/arcade/whackFair.renderer";
+import {
+  drawBonkFinish,
+  drawBonkLive,
+  fairHoleAt,
+  fairLayout,
+} from "@/lib/arcade/whackFair.renderer";
 import { BonkBox } from "@/components/puzzles/bonk/BonkBox";
 import { FairArt } from "@/components/puzzles/bonk/FairArt";
 import { FairBanner, type FairNext } from "@/components/puzzles/bonk/FairBanner";
@@ -21,7 +26,7 @@ import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming"
 import { arcadeFeedback } from "@/lib/fx/arcade";
 import { appendClientCounters, arcadeCounters } from "@/lib/arcade/diagnostics";
 import { arcadeDelta, reportArcadeTick, resetArcadeClock } from "@/lib/arcade/clock";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   inputAt,
@@ -153,14 +158,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const agreed = data?.whackRev === WHACK_REV_AGREED;
   const lawn = data?.whackRev === WHACK_REV_LAWN || agreed;
   // whackRev 8's signed look (December 2026): the fairground lawn, edge to edge under the Now / Next banner.
-  const artGame = agreed ? whackFairArtGame : lawn ? whackLawnArtGame : whackArtGame;
+  const artGame = lawn ? whackLawnArtGame : whackArtGame;
   const end = useRoundEnd("whack");
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const frameTiming = useArcadeFrameTiming(canvas);
-  const state = useRef<WhackState>(whackGame.init(seed));
+  // The clock and the countdown render often. Build the opening schedule
+  // once, never in an eager useRef argument on each of those renders.
+  const [opening] = useState(() => whackGame.init(seed));
+  const activeSeed = useRef(seed);
+  const state = useRef<WhackState>(opening);
   // Changed with Joe's approval, 1 Dec 2026 (stage 3 PR 2: the race strip).
   useLiveScorePublisher(() => whackGame.score(state.current));
   // Stage 3 PR 8: the log a finished player follows (read only).
@@ -244,12 +253,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     );
 
   useEffect(() => {
+    if (activeSeed.current === seed) return;
+    activeSeed.current = seed;
     state.current = whackGame.init(seed);
     events.current = [];
     checkpoints.current = [];
     pending.current = [];
     submitted.current = false;
-  }, [seed]);
+  }, [seed, whackGame]);
 
   useEffect(() => {
     if (!data) return;
@@ -380,14 +391,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         // whackRev 8: the switch ahead, for the banner's Next.
         ahead: agreed ? fairNext(state.current) : null,
       };
+      // The fairground banner only displays the hats, switch and ring.
+      // Every tap and appearance still goes through the canvas and cues.
+      const tallyChanged =
+        !agreed &&
+        (next.hits !== shown.hits ||
+          next.wrong !== shown.wrong ||
+          next.next !== shown.next ||
+          next.combo !== shown.combo ||
+          next.diamonds !== shown.diamonds);
       if (
-        next.hits !== shown.hits ||
-        next.wrong !== shown.wrong ||
-        next.next !== shown.next ||
+        tallyChanged ||
         next.red !== shown.red ||
         next.flash !== shown.flash ||
-        next.combo !== shown.combo ||
-        next.diamonds !== shown.diamonds ||
         next.ahead?.seconds !== shown.ahead?.seconds ||
         next.ahead?.left !== shown.ahead?.left
       ) {
@@ -414,6 +430,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // The registered finish draws over the ended run; the box stands over its last frame.
           const moment = agreed ? roundEndNow("whack") : null;
           if (moment) drawBonkFinish(ctx, state.current, moment.outcome, moment.phase === "finish" ? roundEndProgress(moment, performance.now()) : 1, { width, height });
+          else if (agreed) drawBonkLive(ctx, state.current, { width, height }, ratio);
           else artGame.draw(ctx, state.current, { width, height });
         }
       }
@@ -582,28 +599,59 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   return count(result.hits, result.totalTargets, "hits");
 }
 
-function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
-  if (puzzle.type !== "whack") return null;
-  const result = replayWhackRun(puzzle.seed, myAnswer ?? "", puzzle.whackRev, puzzle.bonkLevel);
-  // The Speed overhaul (Joe, 15 Nov 2026; display only): the field as a map, each burrow its right hits (gold) and
-  // its mistakes (a red badge), then the figures that explain the score.
+function fieldMap(puzzle: WhackPuzzleData, answer: string) {
+  const wrongAt: number[] = [];
+  const mark = (hole: number) => {
+    wrongAt[hole] = (wrongAt[hole] ?? 0) + 1;
+  };
+  const fair = puzzle.whackRev === WHACK_REV_AGREED;
+  const result = replayWhackRun(
+    puzzle.seed,
+    answer,
+    puzzle.whackRev,
+    puzzle.bonkLevel,
+    fair ? mark : undefined,
+  );
   const s = result.state;
-  const burrows = whackHolesOf(s), across = whackColsOf(s);
-  const hitsAt = Array.from({ length: burrows }, () => 0);
-  const wrongAt = Array.from({ length: burrows }, () => 0);
+  const hitsAt = Array.from({ length: whackHolesOf(s) }, () => 0);
   for (let i = 0; i < s.status.length; i++) {
     const hole = s.schedule.hole[i];
     if (hole === undefined) continue;
     if (s.status[i] === WHACK_STATUS_HIT) hitsAt[hole]! += 1;
-    else if (s.status[i] === WHACK_STATUS_WRONG) wrongAt[hole]! += 1;
+    else if (!fair && s.status[i] === WHACK_STATUS_WRONG) mark(hole);
   }
+  return { result, hitsAt, wrongAt };
+}
+
+function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+  // No second simulation for the badges or for an unchanged answer.
+  const field = useMemo(
+    () => (puzzle.type === "whack" ? fieldMap(puzzle, myAnswer ?? "") : null),
+    [puzzle, myAnswer],
+  );
+  if (!field) return null;
+  const { result, hitsAt, wrongAt } = field;
+  const s = result.state;
+  const across = whackColsOf(s);
   const best = s.dp?.best ?? s.ag?.best ?? null;
   return (
     <div className="flex w-full flex-col items-center gap-3">
       <RevealPanel title="Your field" testId="whack">
-        <div data-whack-reveal-map="" className="sr-burrows" style={{ ["--sr-cols" as string]: across }} aria-label="Hits by burrow">
+        <div
+          data-whack-reveal-map=""
+          className="sr-burrows"
+          style={{ ["--sr-cols" as string]: across }}
+          aria-label="Hits and mistakes by burrow"
+        >
           {hitsAt.map((n, hole) => (
-            <span key={hole} className="sr-burrow" data-hits={n} data-wrong={wrongAt[hole] ? `${wrongAt[hole]}` : undefined}>
+            <span
+              key={hole}
+              className="sr-burrow"
+              data-hits={n}
+              data-wrong={wrongAt[hole] || undefined}
+              role="img"
+              aria-label={`Burrow ${hole + 1}, ${n} ${n === 1 ? "hit" : "hits"}, ${wrongAt[hole] ?? 0} ${wrongAt[hole] === 1 ? "mistake" : "mistakes"}`}
+            >
               {n}
             </span>
           ))}

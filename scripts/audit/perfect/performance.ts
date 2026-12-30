@@ -20,6 +20,11 @@ const reps = Number(option("runs", "3"));
 const dir = option("out", ".shots/timing");
 const rate = Number(option("rate", "1"));
 const count = Number(option("taps", "10"));
+const counter = option("counter", "");
+type Probe = Window & {
+  __arcadeProbe?: (state: Record<string, unknown>) => void;
+  contactsApplied?: { at: number; count: number }[];
+};
 const level = option("level", "normal");
 const duration = Number(option("ms", "6000"));
 const warm = Number(option("warm", "0"));
@@ -46,6 +51,20 @@ async function run(browser: Browser, game: string, port: string, width: number, 
   const errors: string[] = [];
   try {
     await context.addInitScript(watchPlay);
+    // On games with a cumulative counter (e.g. Bonk --counter=taps), also
+    // observe the first simulation frame reporting each contact. The probe
+    // only reads the state. Blank taps count if the game processed them.
+    if (counter)
+      await context.addInitScript((key) => {
+        const w = window as Probe;
+        const changes: { at: number; count: number }[] = [];
+        w.contactsApplied = changes;
+        w.__arcadeProbe = (state) => {
+          const n = state[key];
+          if (typeof n === "number" && n !== changes.at(-1)?.count)
+            changes.push({ at: performance.now(), count: n });
+        };
+      }, counter);
     await context.addInitScript((lv) => {
       if (location.protocol === "http:")
         localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: lv, games: {} }));
@@ -107,6 +126,7 @@ async function run(browser: Browser, game: string, port: string, width: number, 
       const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
       return {
         t,
+        changes: (window as Probe).contactsApplied,
         requests: resources
           .filter(
             (r) =>
@@ -124,7 +144,32 @@ async function run(browser: Browser, game: string, port: string, width: number, 
       };
     });
     const summary = describeTrace(out.t);
-    const score = { game, level, port, width, rep, rate, box, ...summary, opening, work, errors };
+    const taps = out.t.taps.filter((t) => t.onStage);
+    const applied = out.changes?.at(-1)?.count;
+    // A missing counter increment would make subsequent matches ambiguous.
+    const applicationMs =
+      applied === count && taps.length === count
+        ? taps.map((tap, i) => {
+            const seen = out.changes?.find((x) => x.count >= i + 1);
+            if (!seen || seen.at < tap.at) throw Error("Inconsistent simulation counter");
+            return Math.round((seen.at - tap.at + tap.delay) * 10) / 10;
+          })
+        : undefined;
+    const score = {
+      game,
+      level,
+      port,
+      width,
+      rep,
+      rate,
+      box,
+      ...summary,
+      opening,
+      work,
+      applied,
+      applicationMs,
+      errors,
+    };
     writeFileSync(prefix + ".json", JSON.stringify({ ...score, ...out }));
     if (rep === 1 && !argv.includes("--no-shots")) await page.screenshot({ path: prefix + ".png" });
     console.log(
