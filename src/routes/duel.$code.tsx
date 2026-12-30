@@ -1065,8 +1065,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
     const sent = Date.now();
     waiting.add(sent);
     lastAdvance.current = sent;
-    void advancePhase(duel.id).finally(() => waiting.delete(sent)).then(
-      () =>
+    void advancePhase(duel.id).then(
+      () => {
+        waiting.delete(sent);
         // The server has moved on. If the news of it isn't here a moment later, read the room once; soonest at GO.
         window.setTimeout(
           () => {
@@ -1075,8 +1076,9 @@ function DuelScreen({ lost }: { lost: React.RefObject<LostRoom | null> }) {
             oneAtATime(() => state.refresh());
           },
           atGo ? GO_NEWS_MS : STEP_SHOWN_MS,
-        ),
-      () => undefined,
+        );
+      },
+      () => waiting.delete(sent),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
