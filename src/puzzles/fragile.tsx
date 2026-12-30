@@ -13,19 +13,16 @@ import { preloadActionArt } from "@/lib/arcade/actionArt";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { drawingLive, finishPlaqueAge } from "@/lib/arcade/finishPlaque.renderer";
-import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileFull, fragileRingX, fragileGameFor, fragileInit, fragileScore, type FragileState } from "@/lib/arcade/fragile";
+import { FR_CHECKPOINT_INTERVAL, FR_H, FR_INPUT, FR_KEEP_TICKS, FR_W, fragileCheckpoint, fragileGameFor, fragileInit, fragileScore, type FragileState } from "@/lib/arcade/fragile";
 import { drawFragile, FRAGILE_BG, FRAGILE_FINISH_MS, fragileFit, fragileOutcome, fragileScene } from "@/lib/arcade/fragile.renderer";
-import { fragileCursor } from "@/lib/arcade/fragileGuides.renderer";
 import { encodeFragileRun, FRAGILE_TIME_MS, fragileDealOf, replayFragileRun } from "@/lib/duel/fragile";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import type { PuzzleData } from "@/lib/duel/types";
+import type { FragilePuzzleData, PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { fragileSounds } from "@/lib/fx/gameSounds";
 import { roundEndNow } from "@/lib/roundEnd/moment";
 import type { StoredRun } from "@/lib/roundEnd/storedRun";
 import { arcadeRoundEnd } from "@/lib/roundEnd/types";
-import { FragileReviewPanel } from "./FragileReviewPanel";
-import { fragileControls } from "./fragileControls";
 import { FragileBox } from "./lightBoxes";
 import { finishStep, thumbPointer, type ThumbField } from "./thumbField";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -36,13 +33,11 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 export function fragileIntroState(): FragileState {
   const s = fragileInit(7, "easy");
   const up = (id: number, x: number, y: number, f: number, gold = 0): FragileState["up"][number] => ({ id, x: x * 256, y: y * 256, vx: 0, vy: -420, f, gold, cd: 0, cracks: 0, hold: 0, str: 0, saved: 1, kept: id === 1 ? FR_KEEP_TICKS : 0 });
-  const full = fragileFull(s);
-  const ring = Math.round(fragileRingX(s, 444) / 256);
-  return { ...s, tick: 420, next: 3, most: 3, up: [up(0, 96, 330, full / 2), up(1, ring, 190, full, 1), up(2, 300, 470, (full * 3) / 4)] };
+  return { ...s, tick: 420, next: 3, banked: 2, up: [up(0, 96, 330, 480), up(1, 226, 190, 960, 1), up(2, 300, 470, 700)] };
 }
 
 function IntroExample() {
-  return <ActionStill game="fragile" width={FR_W} height={FR_H} shownW={190} caption="Flick up to launch. Keep the glass aloft until it turns gold." draw={(ctx, size) => drawFragile(ctx, fragileIntroState(), size, null, false)} />;
+  return <ActionStill game="fragile" width={FR_W} height={FR_H} shownW={190} caption="Flick every globe up. Send the gold ones through the ring." draw={(ctx, size) => drawFragile(ctx, fragileIntroState(), size, null, false)} />;
 }
 
 /* ---------------------------------- Stage ---------------------------------- */
@@ -63,7 +58,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = fragileDealOf(puzzle);
   const level = data?.level ?? "normal";
   const field = useRef<ThumbField>({ area: { width: FR_W, height: FR_H }, down: false });
-  const controls = useMemo(() => data?.fragileInputRev === 1 ? fragileControls(field.current) : null, [data?.seed, data?.fragileInputRev]);
   const game = useMemo(() => {
     preloadActionArt("fragile");
     return {
@@ -71,19 +65,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       draw: (ctx: CanvasRenderingContext2D, s: FragileState, size: CanvasSize) => {
         field.current.area = { width: size.width, height: size.height };
         drawingLive(() => drawStage(ctx, s, size, field.current));
-        const cursor = controls?.cursor();
-        if (cursor && !s.ended) {
-          const { ox, oy, k } = fragileFit(size.width, size.height);
-          fragileCursor(ctx, ox + k * cursor.x, oy + k * cursor.y);
-        }
       },
     };
-  }, [level, controls]);
+  }, [level]);
   if (!data) return null;
   return (
     <ArcadeCanvasStage
       diagKey="fragile"
-      label="Fragile. Flick globes up. Send gold ones through the ring."
+      label={`${gameDisplayName("fragile")}: touch a globe to flick it up; flick the gold ones through the ring`}
       background={FRAGILE_BG}
       seed={data.seed}
       enabled
@@ -104,8 +93,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       inputKind={FR_INPUT}
       sounds={fragileSounds}
       endHoldMs={(s) => (reducedMotion() ? 900 : FRAGILE_FINISH_MS[fragileOutcome(s).result])}
-      pointer={controls?.pointer ?? thumbPointer(field.current, { w: FR_W, h: FR_H, input: FR_INPUT, past: 0, fit: fragileFit })}
-      {...(controls && { tickInput: controls.tickInput, keys: controls.keys, cancelPointer: controls.cancel })}
+      pointer={thumbPointer(field.current, { w: FR_W, h: FR_H, input: FR_INPUT, past: 0, fit: fragileFit })}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -114,15 +102,32 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 /* ---------------------------------- Reveal --------------------------------- */
 
+/** "14 of 18 globes home · Three up for 6.2 s · 2 broken". */
+export function fragileRunWords(puzzle: FragilePuzzleData, answer: string): { home: string; rest: string } {
+  const r = replayFragileRun(puzzle.seed, answer, puzzle.level);
+  return {
+    home: `${r.banked} of ${r.globes} globes home`,
+    rest: `Most up at once: ${r.most} · ${r.broken === 0 ? "None broken" : `${r.broken} broken`}`,
+  };
+}
+
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = fragileDealOf(puzzle);
-  return data ? <FragileReviewPanel key={data.seed} puzzle={data} answer={myAnswer ?? ""} /> : null;
+  const words = useMemo(() => (data ? fragileRunWords(data, myAnswer ?? "") : null), [data, myAnswer]);
+  if (!words) return null;
+  return (
+    <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-2" data-fragile-reveal="">
+      <p className="w-full whitespace-normal break-words text-center text-sm font-semibold text-foreground">{words.home}</p>
+      <p className="w-full whitespace-normal break-words text-center text-sm text-muted-foreground">{words.rest}</p>
+    </div>
+  );
 }
+
+/* ------------------------------- Definition -------------------------------- */
 
 /** The box's signed line: "18 of 18 globes home". */
 export function fragileLine(run: StoredRun): string | null {
   const { banked, globes } = run.extra;
-  if (banked === 0 && run.score === 1) return "First touch earns 1 point";
   return typeof banked === "number" && typeof globes === "number" ? `${banked} of ${globes} globes home` : null;
 }
 
@@ -141,7 +146,7 @@ export const fragilePuzzle: PuzzleDefinition = {
   revealMs: 6_000,
   arcadeRun: true,
   // Practice deals on the server (arcade.server.ts); this stands in where no deal has come.
-  generate: () => ({ type: "fragile", seed: 7, fragileRev: 1, fragileInputRev: 1 }),
+  generate: () => ({ type: "fragile", seed: 7, fragileRev: 1 }),
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

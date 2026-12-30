@@ -10,12 +10,13 @@ Keep charging globes aloft while finding a safe window to launch the next.
 
 **Estimated edge of 8–20 / 200**  Banking one more globe that charged in the crowd earns eight up to five. A broken globe also threatens the 20 for keeping them intact. Managing simultaneous arcs beats isolated high flicks.
 
-**In play**  Flick direction and speed jointly determine flight. The ring slides. Lead it when the glass is gold. The stand arrow shows the sideways push and the floor marks a fall if left alone. Save several globes with one stroke when their paths cross.
+**In play**  Flick direction and speed jointly determine flight. The fixed ring gives a good reference. When arcs overlap, choosing the right globe under the finger becomes less certain than predicting its landing.
 
 **Keep out**  A frantic swipe counter.
 
-**30 December pass**
+**Changes in order**
 
-White corners track a touch and green corners stay with each catch through a crossing. Staggering launch heights keeps a hand free for the next save. The deal and its physics stay the same. See the [measured runs](../../audit-dec30/perfect/fragile.md).
+1. Mark the selected globe immediately and keep its outline through crossings.
+2. Test staggered launch heights before adding more objects.
 
 [Stage](../../../src/puzzles/fragile.tsx) · [Rules](../../../docs/arcade-standard/fragile.md) · [Scoring](../../../docs/scoring-standard.md)

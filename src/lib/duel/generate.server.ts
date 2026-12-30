@@ -569,13 +569,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Touchdown (Retro, Dec 2026): a seed from the level's proved deal (touchdownDeal.server.ts), each proved at 200.
   if (type === "touchdown") return generateTouchdown(gameSeed(type, context), context.level);
   // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
-  // The historical Speed era uses each game's first controls. Fragile's
-  // input revision changes sampling only. Its original proved rack is shared.
-  if (type === "fragile") {
-    const p = generateFragile(gameSeed(type, context), context.level);
-    if (speedPreAgreedPinned()) delete p.fragileInputRev;
-    return p;
-  }
+  if (type === "fragile") return generateFragile(gameSeed(type, context), context.level);
   if (type === "bringdown") return generateBringdown(gameSeed(type, context), context.level);
   // Past Lives and Return to Sender (Action, 27 Dec 2026): a seed from the level's proved deal, each proved at 200.
   if (type === "pastlives") return generatePastLives(gameSeed(type, context), context.level);

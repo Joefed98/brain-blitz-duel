@@ -29,9 +29,9 @@ The opening harness measures presentation and input affordances only. The play s
 
 ## Shared results
 
-* **PASS** `sound-review-fixes-check` after True Colours. The renderer and sampler changes in Fragile use its original launch, catch, impact, snowflake and bank cues.
-* **TIMEOUT** `deal-identity-check` at the runner's 300 s limit. Its unchanged parts 1/4, 2/4 and 3/4 each **PASS** with 47 checks. **FAIL** for 4/4. The first run also caught a Fragile input stamp reaching earlier deals. Restoring the unstamped input for that era fixes the mismatch in the generator. On the rerun, 22 of 23 checks passed. Only the room comparison failed.
+* **PASS** `sound-review-fixes-check` after True Colours.
+* **TIMEOUT** `deal-identity-check` at the runner's 300 s limit. Its unchanged parts 1/4, 2/4 and 3/4 each **PASS** with 47 checks. **FAIL** for 4/4. On the initial rerun 22 of 23 checks passed. Only the room comparison failed. The experimental Fragile input stamp has since been withdrawn.
 * All 16 whole-room fixture comparisons differ at `6f473c338`, before the puzzle edits. Repeating the same `roomDigests(SEEDS.roomSeeds)` at the Fragile pass returns exactly the same 16 hashes as that untouched checkout. This is a shared failure. Neither the check nor its stored data has been changed.
 * `bun scripts/audit/perfect/history.ts truecolours fragile` **PASS**. This compares the two games directly against the stored deal digests, including seven earlier variants on True Colours which are now in the common pins. All 144 True Colours and 116 Fragile keys match, with banked and live seeds.
-* **PASS** `arcade-fx-check`, 317,698 assertions across its 65 registered games. **PASS** `tsc --noEmit` including Fragile’s answer panel and cached scenery.
+* **PASS** `arcade-fx-check`, 317,698 assertions across its 65 registered games. **PASS** `tsc --noEmit` on the first pass before the switch to Fragile revision 2.
 * **FAIL** `depth-topup-check` on Sudoku's fresh-seed near-perfect median, 148 against a required 150 to 165. Its part 15/26 also fails on that same result at `6f473c338`. No edits to Sudoku or to the threshold.

@@ -4136,8 +4136,6 @@ export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
   fragileRev: 1;
-  /** Buffered touch edges and keyboard cursor. No change to the simulation or log. */
-  fragileInputRev?: 1;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

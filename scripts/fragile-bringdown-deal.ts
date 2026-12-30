@@ -59,7 +59,7 @@ ${lists.map((l) => `  ${l.level}: [\n${rows(l.seeds)}\n  ],`).join("\n")}
 export function generate${game === "fragile" ? "Fragile" : "Bringdown"}(roomSeed: number, level?: Level | null): ${game === "fragile" ? "Fragile" : "Bringdown"}PuzzleData {
   const list = ${g.up}_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "${game}", seed, ${game}Rev: 1,${game === "fragile" ? " fragileInputRev: 1," : ""} ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "${game}", seed, ${game}Rev: 1, ...(level && level !== "normal" ? { level } : {}) };
 }
 `,
     );

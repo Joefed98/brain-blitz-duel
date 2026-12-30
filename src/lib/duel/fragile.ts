@@ -18,7 +18,6 @@ export function fragileDealOf(puzzle: unknown): FragilePuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
   if (p["type"] !== "fragile" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["fragileRev"] !== FRAGILE_REV) return null;
-  if (p["fragileInputRev"] !== undefined && p["fragileInputRev"] !== 1) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as FragilePuzzleData;

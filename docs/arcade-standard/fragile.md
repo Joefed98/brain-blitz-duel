@@ -38,16 +38,6 @@ not stop the round (Joe's rule that a round is played out): the rest can still b
 - **The fade** (Hard and Expert): a gold globe left 5 s or 4.5 s loses a quarter of its light. A thin ring of light shows its time.
 - **Heavy glass** (Expert): five banded globes fall half as fast again and want a harder flick.
 
-## Playing the arc
-
-Look at the arrow before launching. Flick against the stand's sideways push to send the glass straight up. Send the next globe lower so the two land apart. A mark on the spikes shows where falling glass will land. It follows the actual wall bounce and updates after a collision. White corners show what the finger can reach. Green ones follow every catch, including both globes when a swipe saves two.
-
-The count gives the number being juggled and the group size for a snowflake. Watch the arms grow, then lead the ring with the gold glass. During a run the small snowflakes at the top fill only as marked globes come home.
-
-With a mouse, drag up from the stand. With keys, use the arrows to aim and hold Space while moving up to flick. A short lift gives a low shot. Move early to make room for a longer run up.
-
-Deals with `fragileInputRev: 1` keep the downstroke, motion and release even when all three arrive between two frames. They use one position a tick. The original single-position control still plays unstamped inputs. Both produce the same kind of position log and replay through `fragileRev: 1`.
-
 ## Levels
 
 | | Easy | Normal | Hard | Expert |
@@ -59,10 +49,6 @@ Deals with `fragileInputRev: 1` keep the downstroke, motion and release even whe
 | Hard knocks crack | no | yes | sooner | sooner still |
 | Gold fades after | never | never | 5 s | 4.5 s |
 | Heavy globes | 0 | 0 | 0 | 5 |
-
-## After a run
-
-The stand gives one point for trying even if no glass comes home. That is a minimum score, so banking the first globe replaces it. Select a globe in the answer panel to see its lifts, flight time and how it finished. A tick means home, a snowflake means home with the mark, a cross means broken and the clock means it was still in the air.
 
 ## The deal and the proof
 
