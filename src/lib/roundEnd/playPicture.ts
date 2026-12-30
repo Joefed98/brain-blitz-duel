@@ -23,17 +23,21 @@ export function playPicture(type: string, seed: unknown): PlayPicture | null {
   return kept?.key === keyOf(type, seed) ? kept.picture : null;
 }
 
-/** Whether a canvas holds a drawing now. A 3D canvas keeps its drawing only until the browser shows it: a copy taken too late is one flat black. */
+/**
+ * Whether a canvas holds a drawing now. A 3D canvas keeps its drawing only until the browser shows it, so a copy taken too
+ * late is clear, and one taken before the view's first pass is a single flat colour.
+ */
 function drewSomething(source: HTMLCanvasElement): boolean {
   const probe = document.createElement("canvas");
-  probe.width = 8;
-  probe.height = 8;
+  probe.width = 12;
+  probe.height = 12;
   const ctx = probe.getContext("2d");
   if (!ctx) return false;
-  ctx.drawImage(source, 0, 0, 8, 8);
-  const px = ctx.getImageData(0, 0, 8, 8).data;
-  for (let i = 0; i < px.length; i += 4) if ((px[i + 3] ?? 0) > 0 && (px[i] ?? 0) + (px[i + 1] ?? 0) + (px[i + 2] ?? 0) > 24) return true;
-  return false;
+  ctx.drawImage(source, 0, 0, 12, 12);
+  const px = ctx.getImageData(0, 0, 12, 12).data;
+  const seen = new Set<number>();
+  for (let i = 0; i < px.length; i += 4) if ((px[i + 3] ?? 0) > 0) seen.add(((px[i] ?? 0) >> 3) * 4096 + ((px[i + 1] ?? 0) >> 3) * 64 + ((px[i + 2] ?? 0) >> 3));
+  return seen.size > 3;
 }
 
 const isThree = (el: HTMLCanvasElement): boolean => el.dataset["threeView"] !== undefined || el.hasAttribute("data-arena-3d");
@@ -78,8 +82,8 @@ function copyPlay(): PlayPicture | null {
   return { canvas, width, height };
 }
 
-/** How many frames to wait for a 3D view that skipped one (Battery saver draws every other frame). */
-const TRIES = 8;
+/** How many frames to wait for a 3D view that skipped one (Battery saver draws every other frame) or a canvas not drawn yet. */
+const TRIES = 30;
 
 /**
  * Keeps the picture `afterMs` from now, in the frame the game has just drawn. Returns the way out. Never throws into the
@@ -98,11 +102,16 @@ export function keepPlayPicture(type: string, seed: unknown, afterMs = 0): () =>
     } catch {
       return;
     }
-    if (++tries < TRIES) frame = requestAnimationFrame(take);
+    if (++tries < TRIES) next(0);
   };
-  const timer = window.setTimeout(() => {
-    frame = requestAnimationFrame(take);
-  }, Math.max(0, afterMs));
+  // Asked for from a timer, after the game has asked for its own next frame, so this runs once the game has drawn.
+  let timer = 0;
+  const next = (ms: number) => {
+    timer = window.setTimeout(() => {
+      frame = requestAnimationFrame(take);
+    }, ms);
+  };
+  next(Math.max(0, afterMs));
   return () => {
     window.clearTimeout(timer);
     cancelAnimationFrame(frame);

@@ -304,6 +304,8 @@
   flex: 1 1 0;
   align-self: stretch;
 }
+/* Fragile's own reveal is a puzzle's panel, as tall as what is in it: the picture is given the height the screen has. */
+[data-fragile-reveal] > .run-scene { flex: none; height: max(240px, calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 276px)); }
 .run-scene-picture {
   position: absolute;
   top: 50%;

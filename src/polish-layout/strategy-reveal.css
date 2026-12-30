@@ -216,3 +216,10 @@
 .run-scene ~ * [data-swing-run-picture], .run-scene ~ [data-swing-run-picture] { gap: 6px; }
 .run-scene ~ * :is([data-swing-course-cleared], [data-swing-legend]), .run-scene ~ [data-swing-run-picture] :is([data-swing-course-cleared], [data-swing-legend]) { display: none; }
 .run-scene ~ * [data-swing-stat], .run-scene ~ [data-swing-run-picture] [data-swing-stat] { padding-block: 2px; }
+
+/* Roofbound under its own play: the minute's strip, then its four figures on one row. The strip's marks read without the key. */
+.run-scene ~ [data-flip-run-picture], .run-scene ~ * [data-flip-run-picture] { gap: 2px !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-key], .run-scene ~ * [data-flip-run-key] { display: none !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-stats], .run-scene ~ * [data-flip-run-stats] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; column-gap: 6px !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-stats] > * > :first-child, .run-scene ~ * [data-flip-run-stats] > * > :first-child { font-size: 20px !important; line-height: 24px !important; }
+.run-scene ~ [data-flip-run-picture] [data-flip-run-stats] > * > :last-child, .run-scene ~ * [data-flip-run-stats] > * > :last-child { font-size: 11px !important; line-height: 14px !important; }

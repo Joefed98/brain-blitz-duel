@@ -42,10 +42,15 @@
 .sr-pips[data-groups] { max-width: 340px; }
 
 .sr-bars { display: flex; width: 100%; align-items: flex-end; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.sr-bars[data-rows="2"] { display: grid; grid-template-columns: repeat(var(--sr-cols), minmax(0, 40px)); gap: 8px 2px; }
-.sr-bars[data-rows="2"] .sr-bar-text { font-size: 11px; }
-.sr-bars[data-rows="2"] .sr-bar[data-tone="miss"] .sr-bar-text { font-size: 10px; }
-.sr-bars[data-rows="2"] .sr-bar-track { height: 104px; }
+.sr-bars[data-rows] { display: grid; grid-template-columns: repeat(var(--sr-cols), minmax(0, 40px)); gap: 8px 2px; }
+.sr-bars[data-rows] .sr-bar-text { font-size: 11px; }
+.sr-bars[data-rows] .sr-bar[data-tone="miss"] .sr-bar-text { font-size: 10px; }
+.sr-bars[data-rows] .sr-bar-track { height: 104px; }
+/* Under another panel (Snap's mistakes by rule) there is half the height. */
+.sr-panel ~ .sr-panel .sr-bars[data-rows] .sr-bar-track { height: 48px; }
+.sr-bars[data-rows="4"] { gap: 4px 2px; }
+.sr-bars[data-rows="4"] .sr-bar-track { height: 40px; }
+.sr-bars[data-rows="4"] .sr-bar { gap: 1px; }
 .sr-bar { display: flex; min-width: 0; flex: 1 1 0; max-width: 40px; flex-direction: column; align-items: center; gap: 3px; }
 .sr-bar-text { font-size: 12px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sr-bar-track { position: relative; display: flex; width: 100%; height: 150px; align-items: flex-end; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
@@ -54,7 +59,7 @@
 .sr-bar[data-tone="good"] .sr-bar-fill { background: #f08a3a; }
 .sr-bar[data-tone="miss"] .sr-bar-fill { background: #e0503c; }
 .sr-bar[data-tone="miss"] .sr-bar-text { color: #ff8f7e; }
-.sr-bar-index { font-size: 12px; color: var(--reveal-text-2, rgba(255, 255, 255, 0.7)); }
+.sr-bar-index { font-size: 12px; white-space: nowrap; color: var(--reveal-text-2, rgba(255, 255, 255, 0.7)); }
 /* Bonk's burrows map: the 4 × 4 field, each burrow its hits (gold) and mistakes (red). */
 /* The picture takes the stage's width (the template's stage is an inline-size container; G6), up to a phone's. */
 .sr-burrows { display: grid; width: min(100cqw, 340px); grid-template-columns: repeat(var(--sr-cols, 4), 1fr); gap: 8px; }
@@ -64,7 +69,7 @@
 
 /* Tenfall's targets: ten plaques, each its target; made ones gold, made with a gold tile starred. */
 .sr-targets { display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.sr-target { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.18); padding: 18px 0; font-size: 26px; font-weight: 900; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
+.sr-target { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.18); padding: 30px 0; font-size: 26px; font-weight: 900; color: rgba(255, 255, 255, 0.55); font-variant-numeric: tabular-nums; }
 .sr-target[data-made] { background: #efe3cb; border-color: #c9a35a; color: #2b1a0e; }
 .sr-target[data-gold] { background: var(--primary); border-color: #fff3c4; }
 .sr-target-mark { font-size: 11px; font-weight: 700; line-height: 1; }
