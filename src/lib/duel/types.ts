@@ -2782,7 +2782,7 @@ export interface AlleyRollPuzzleData {
    * 4 = 22 Dec 2026: the values a fifth of the size, summed to 200 with nothing on top; no dead panels).
    */
   alleyRollRev?: number;
-  /** alleyRollRev 3 and 4 off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
+  /** alleyRollRev 3 and on, off Normal: the deal's level (the deal stamps it; the sim's layout reads it). */
   level?: "easy" | "hard" | "expert";
 }
 

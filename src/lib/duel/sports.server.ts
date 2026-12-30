@@ -59,9 +59,10 @@ import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
 import { PUCKRUSH_REV, PUCKRUSH_REV_AGREED, PUCKRUSH_REV_DEALT } from "@/lib/arcade/puckrush";
 import { CURLING8_TIME_MS, HOMERUN10_TIME_MS } from "./types";
 import type { AlleyRollPuzzleData, PuckRushPuzzleData, CurlingPuzzleData, FreekickPuzzleData, HomerunPuzzleData, MinigolfPuzzleData, PoolPuzzleData, RacingPuzzleData } from "./types";
-import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_COMEBACK, ALLEYROLL_REV_FEEL, ALLEYROLL_REV_SUM } from "@/lib/arcade/ringer3";
 import { ringerDealSeedV3 } from "./ringerDealV3.server";
 import { alleyrollDealSeed } from "./alleyrollDealV4.server";
+import { alleyroll5DealSeed } from "./alleyrollDealV5.server";
 
 /**
  * homerunRev 5 (15 Nov 2026, the innings): the level's own proved deal (homerunDealV5.server.ts). `level` is the
@@ -333,6 +334,9 @@ export function generateAlleyRoll(level?: unknown): AlleyRollPuzzleData {
   // from its own proved deal (ringerDealV3.server.ts: seeds the oracle takes to 200 through the server's grade); the deal
   // stamps `level` off Normal and the sim's layout reads it.
   const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  // alleyRollRev 5 (30 Dec 2026, docs/arcade-standard/alleyroll.md "alleyRollRev 5"): every level from its own proved deal.
+  // Checks written for alleyRollRev 4 pin sportsPreFeel.
+  if (!dealPinned("sportsPreGameplay") && !dealPinned("sportsPreFeel")) return { type: "alleyroll", seed: alleyroll5DealSeed(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_FEEL, ...(at === "normal" ? {} : { level: at }) };
   // alleyRollRev 4 (22 Dec 2026, docs/gameplay/games/alleyroll.md): every level from its own proved deal. Checks written
   // for alleyRollRev 3 pin sportsPreGameplay.
   if (!dealPinned("sportsPreGameplay")) return { type: "alleyroll", seed: alleyrollDealSeed(at, arcadeSeed()), alleyRollRev: ALLEYROLL_REV_SUM, ...(at === "normal" ? {} : { level: at }) };

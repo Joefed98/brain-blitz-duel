@@ -248,7 +248,7 @@ import { mgCheckpoint, mugginsGame } from "@/lib/arcade/cards/muggins";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "@/lib/duel/cards";
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
-import { ALLEYROLL_REV_SUM, ringer3Game } from "@/lib/arcade/ringer3";
+import { ALLEYROLL_REV_FEEL, ALLEYROLL_REV_SUM, ringer3Game } from "@/lib/arcade/ringer3";
 import { BINTOSS_REV_COMEBACK, BINTOSS_REV_FLICK, BINTOSS_REV_ROUTE } from "@/lib/arcade/swish10";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
@@ -1909,6 +1909,9 @@ const GAMES: Game[] = [
   // Swallow the Sun swallowRev 1 and Flail flailRev 1 (27 Dec 2026): each level on its proved seeds, appended last.
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `swallow/${level}`, game: swallowGameFor(level), checkpoint: swallowCheckpoint, mode: "events" as const, rate: 60, encode: encodeSwallowRun, replay: (seed: number, raw: string) => replaySwallowRun(seed, raw, level), seedFor: (n: number) => SWALLOW_DEALS[level][n % SWALLOW_DEALS[level].length]! })),
   ...(["easy", "normal", "hard", "expert"] as const).map((level) => ({ key: `flail/${level}`, game: flailGameFor(level), checkpoint: flailCheckpoint, mode: "events" as const, rate: 60, encode: encodeFlailRun, replay: (seed: number, raw: string) => replayFlailRun(seed, raw, level), seedFor: (n: number) => FLAIL_DEALS[level][n % FLAIL_DEALS[level].length]! })),
+  // Ringer alleyRollRev 5 (30 Dec 2026: the longer hold, the kept early swipe) at Normal and Expert, appended last.
+  { key: "alleyroll/feel/normal", game: ringer3Game("normal", ALLEYROLL_REV_FEEL), checkpoint: arCheckpoint, mode: "events", rate: 20, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_FEEL, "normal") },
+  { key: "alleyroll/feel/expert", game: ringer3Game("expert", ALLEYROLL_REV_FEEL), checkpoint: arCheckpoint, mode: "events", rate: 20, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, ALLEYROLL_REV_FEEL, "expert") },
 ];
 
 /** The same for orbitRev 21's course. */

@@ -2041,6 +2041,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Roll nine balls up the lane into the turning ring of cups.",
       how: [
         { action: "Swipe up the lane", detail: "to roll: the ball starts where your finger starts, a faster swipe rolls harder, and a bend in the swipe bends the ball." },
+        { action: "The dashed gold ring", detail: "shows where the gold cup will be when a ball swiped now gets there. Line the dots up under it, then swipe. Expert has no gold ring." },
+        { action: "The blue line", detail: "marks how far your last ball went: swipe harder to go past it, softer to stop short." },
         { action: "The wheel turns:", detail: "each cup on it scores 12 and the one gold cup 24. Small lights run round its rim the way it turns, and flash orange a second before it turns back." },
         { action: "Speed lanes", detail: "give the ball a fixed boost when it rolls over them lit." },
         { action: "The two side pockets", detail: "pay 20: roll straight into one, or bounce off the pink cushion at the back. The gold steps below the wheel score 4, 6, 8 or 10, the outer ring 2." },

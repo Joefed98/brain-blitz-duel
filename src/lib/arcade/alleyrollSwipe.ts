@@ -7,6 +7,7 @@
 import {
   AR2_VMAX, AR2_VMIN, AR_INPUT_ROLL, AR_MAX_ANGLE_DEN, AR_MAX_ANGLE_NUM, AR_RELEASE_MAX, AR_VMAX, AR_VMIN, ALLEYROLL_REV_RINGER,
 } from "./alleyroll";
+import { AR5_VMAX } from "./ringer3";
 
 /** The world's width and centre line, and the lane's scale at the release line (world px a lane unit). */
 export const AR_SWIPE_WORLD_W = 414;
@@ -93,4 +94,76 @@ export function ringer3SwipeInput(a: number, path: readonly { x: number; y: numb
   if (!base) return null;
   const release = Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(a)));
   return { ...base, a: release, d: ringer3SwipeSpin(path) };
+}
+
+/**
+ * alleyRollRev 5's swipe. Same three things (where it starts, which way it goes, how fast), read more kindly:
+ *  - Speed: a hand is off by a share of its speed, not by a fixed amount, so from a gentle roll up the power follows the
+ *    speed's ratio. A tenth too fast is about 11 board px anywhere on the wheel, where rev 4 made it about 24.
+ *  - The speed is the steadiest fast stretch near the end, so a finger that slows as it lifts keeps its roll.
+ *  - Spin: a swipe's natural wobble (up to AR5_DEAD_TURN) is straight; a meant curve still spins it in full.
+ */
+export const AR5_SWIPE_SLOW = 0.3;
+export const AR5_SWIPE_EASY = 0.9;
+export const AR5_SWIPE_FAST = 3.6;
+export const AR5_C_EASY = 2900;
+export const AR5_DEAD_TURN = 0.22;
+export const AR5_FULL_TURN = 0.8;
+
+/** The up speed a swipe's speed (box px a ms) makes. */
+export function ringer5Power(speed: number): number {
+  if (speed <= AR5_SWIPE_EASY) return Math.round(AR2_VMIN + Math.max(0, (speed - AR5_SWIPE_SLOW) / (AR5_SWIPE_EASY - AR5_SWIPE_SLOW)) * (AR5_C_EASY - AR2_VMIN));
+  const u = Math.min(1, Math.log(speed / AR5_SWIPE_EASY) / Math.log(AR5_SWIPE_FAST / AR5_SWIPE_EASY));
+  return Math.round(AR5_C_EASY + u * (AR5_VMAX - AR5_C_EASY));
+}
+/** The swipe speed that makes an up speed (the inverse, for the bots and the clips). */
+export function ringer5SpeedFor(c: number): number {
+  if (c <= AR5_C_EASY) return AR5_SWIPE_SLOW + ((c - AR2_VMIN) / (AR5_C_EASY - AR2_VMIN)) * (AR5_SWIPE_EASY - AR5_SWIPE_SLOW);
+  return AR5_SWIPE_EASY * (AR5_SWIPE_FAST / AR5_SWIPE_EASY) ** ((c - AR5_C_EASY) / (AR5_VMAX - AR5_C_EASY));
+}
+
+/** A swipe's speed: the fastest stretch of 60 ms or more that ends within its last 80 ms (box px a ms). */
+export function ringer5Speed(trail: readonly { x: number; y: number; at: number }[]): number {
+  const end = trail.at(-1);
+  if (!end) return 0;
+  let best = 0;
+  for (let j = trail.length - 1; j > 0 && end.at - trail[j]!.at <= 80; j--)
+    for (let i = j - 1; i >= 0; i--) {
+      const ms = trail[j]!.at - trail[i]!.at;
+      if (ms < 60) continue;
+      best = Math.max(best, Math.hypot(trail[j]!.x - trail[i]!.x, trail[j]!.y - trail[i]!.y) / ms);
+      break;
+    }
+  if (best > 0) return best;
+  const first = trail[0]!;
+  return Math.hypot(end.x - first.x, end.y - first.y) / Math.max(16, end.at - first.at);
+}
+
+/** The spin a rev 5 swipe makes: how far its middle bows off the straight line from start to end, as a turn. */
+export function ringer5Spin(path: readonly { x: number; y: number }[]): number {
+  const [a, e] = [path[0], path.at(-1)];
+  if (!a || !e || path.length < 3) return 0;
+  const [dx, dy] = [e.x - a.x, e.y - a.y];
+  const len = Math.hypot(dx, dy);
+  if (len < 24) return 0;
+  let bow = 0;
+  for (const p of path) {
+    const off = ((p.x - a.x) * dy - (p.y - a.y) * dx) / len;
+    if (Math.abs(off) > Math.abs(bow)) bow = off;
+  }
+  // An arc that turns by t in all bows t/8 of its length; half the turn is what rev 3 read between its halves.
+  const turn = (4 * bow) / len;
+  if (Math.abs(turn) < AR5_DEAD_TURN) return 0;
+  const k = Math.min(1, (Math.abs(turn) - AR5_DEAD_TURN) / (AR5_FULL_TURN - AR5_DEAD_TURN));
+  return Math.sign(turn) * Math.max(1, Math.round(k * AR3_SWIPE_SPIN_MAX));
+}
+
+/** The rev 5 roll: the release (lane units), the path for its way and spin, and the speed read (`ringer5Speed`). */
+export function ringer5SwipeInput(a: number, path: readonly { x: number; y: number }[], speed: number): (ArSwipeInput & { d: number }) | null {
+  const [s, e] = [path[0], path.at(-1)];
+  if (!s || !e || path.length < 2 || e.y - s.y >= -AR_SWIPE_MIN_UP) return null;
+  const c = ringer5Power(speed);
+  const most = Math.floor((c * AR_MAX_ANGLE_NUM) / AR_MAX_ANGLE_DEN);
+  const b = Math.max(-most, Math.min(most, Math.round(c * ((e.x - s.x) / (s.y - e.y)) * AR_SLOPE_SCALE_V2)));
+  return { k: AR_INPUT_ROLL, a: Math.max(-AR_RELEASE_MAX, Math.min(AR_RELEASE_MAX, Math.round(a))), b, c, d: ringer5Spin(path) };
 }
