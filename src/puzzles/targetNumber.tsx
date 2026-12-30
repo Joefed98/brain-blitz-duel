@@ -30,7 +30,7 @@ import "@/polish-layout/batch-w-target.css";
 import { EXACT_ELEGANT_TILES, usesNumberDepth } from "@/lib/duel/numberDepth";
 import { exactCombineRate, exactLockReady, exactNear, toggleOperator } from "@/lib/duel/numberOverhaulInput";
 import { gameFx } from "@/lib/fx/kit";
-import { RevealFacts, RevealView, type RevealSide } from "@/components/puzzles/number/RevealParts";
+import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { StageProgress } from "@/components/puzzles/StageProgress";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { joinTargetRounds, splitTargetRounds, targetRoundPuzzle, targetRoundsOf, usesTargetRounds } from "@/lib/duel/targetRounds";
@@ -883,22 +883,31 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 
 function Reveal(props: PuzzleRevealProps) {
   if (props.puzzle.type !== "target") return null;
-  // D2 (22 Nov 2026): a round of targets in a row shows each target's reveal in turn.
-  if (usesTargetRounds(props.puzzle)) {
-    const rounds = targetRoundsOf(props.puzzle);
-    const parts = splitTargetRounds(props.myAnswer ?? "", rounds.length);
-    return (
-      <div className="exact-reveal" data-exact-rounds={rounds.length}>
-        {rounds.map((_, i) => (
-          <section key={i} className="exact-reveal" data-exact-round={i}>
-            <p className="exact-rv-caption">Target {i + 1} of {rounds.length}</p>
-            <TargetReveal {...props} puzzle={withRoundPar(props.puzzle as TargetNumberPuzzleData, i)} myAnswer={parts[i] ?? ""} myCorrect={false} />
-          </section>
-        ))}
-      </div>
-    );
-  }
+  if (usesTargetRounds(props.puzzle)) return <TargetRoundsReveal {...props} puzzle={props.puzzle} />;
   return <TargetReveal {...props} puzzle={props.puzzle} />;
+}
+
+/**
+ * D2 (22 Nov 2026): a round of targets in a row. One target at a time on numbered tabs, as the other Number reveals (30 Dec
+ * 2026; the three stood one under another and ran past the screen), opening on the first not hit.
+ */
+function TargetRoundsReveal(props: PuzzleRevealProps & { puzzle: TargetNumberPuzzleData }) {
+  const rounds = targetRoundsOf(props.puzzle);
+  const parts = splitTargetRounds(props.myAnswer ?? "", rounds.length);
+  const marks = rounds.map((r, i): BoardMark => {
+    const replay = replayTargetSteps(r.tiles, r.target, decodeSteps(parts[i] ?? ""));
+    return replay.distance === 0 ? "right" : replay.steps.length ? "wrong" : "open";
+  });
+  const [index, setIndex] = useRevealBoard(marks);
+  return (
+    <div className="exact-reveal" data-exact-rounds={rounds.length}>
+      <RevealBoards noun="Target" marks={marks} index={index} onIndex={setIndex}>
+        <section key={index} className="exact-reveal" data-exact-round={index}>
+          <TargetReveal {...props} puzzle={withRoundPar(props.puzzle, index)} myAnswer={parts[index] ?? ""} myCorrect={false} />
+        </section>
+      </RevealBoards>
+    </div>
+  );
 }
 
 /** Target `i` of a round as its own puzzle, carrying its par (the Number redesign) for the reveal's facts. */
@@ -964,7 +973,7 @@ function StepList({ caption, steps }: { caption: string; steps: readonly TargetS
   return (
     <div className="flex flex-col items-center gap-1">
       <p className="exact-rv-caption">{caption}</p>
-      {steps.length ? steps.map((step, i) => <p key={i} className="whitespace-nowrap text-sm font-bold tabular-nums">{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
+      {steps.length ? steps.map((step, i) => <p key={i} className="whitespace-nowrap text-lg font-bold tabular-nums">{formatStep(step)}</p>) : <p className="exact-rv-caption">No steps made</p>}
     </div>
   );
 }

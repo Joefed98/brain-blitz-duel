@@ -284,7 +284,7 @@ export function checkoutTrapText(puzzle: CheckoutPuzzleData, answer: string): st
   return `${first} With what that closed, ${later.target} could no longer be checked out. ${instead} instead.`;
 }
 
-export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemaining, timeLimitMs }: PuzzleRevealProps) {
+export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
   const data = puzzle as CheckoutPuzzleData;
   const run = useMemo(() => replayCheckoutLog(data, myAnswer ?? ""), [data, myAnswer]);
   const trap = useMemo(() => (myCorrect ? null : checkoutTrapText(data, myAnswer ?? "")), [data, myAnswer, myCorrect]);
@@ -333,7 +333,6 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
   }, [view, run, routes, index, data.closing, stage]);
   const darts = view === "yours" ? mine : routes[index]!;
   const fewest = data.minDarts?.reduce((a, b) => a + b, 0) ?? null;
-  const elapsed = myCorrect && myMsRemaining !== undefined ? Math.max(0, timeLimitMs - myMsRemaining) / 1000 : null;
   const checkedOut = view === "solution" || index < run.done;
   return (
     <div className="co-rv flex w-full flex-col items-center gap-1.5" data-checkout-root data-checkout-reveal data-short="">
@@ -344,7 +343,6 @@ export function CheckoutWedgesReveal({ puzzle, myAnswer, myCorrect, myMsRemainin
           run.thrown > 0 && { label: "Darts", value: run.thrown },
           fewest !== null && { label: "Fewest", value: fewest, tone: myCorrect && run.thrown <= fewest ? "good" : undefined },
           run.busts > 0 && { label: "Busts", value: run.busts },
-          elapsed !== null && { label: "Time", value: `${elapsed.toFixed(1)} s` },
         ]}
       />
       {trap ? <p className="w-full text-center text-sm" data-checkout-trap>{trap}</p> : null}

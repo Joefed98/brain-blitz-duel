@@ -71,6 +71,7 @@ import {
   mgInSandV3,
   mgInWaterV3,
   mgMillAngle,
+  minigolfRunTicksFor,
   type MgHole,
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
@@ -1248,7 +1249,9 @@ class MinigolfView implements ThreeView<MinigolfState> {
     let at = mg3dPose(s, aspect, 0, stand);
     if (sweep >= 0) at = mg3dSweepPose(h, aspect, sweep, at);
     const mode = s.over ? "end" : `${s.hole}`;
-    if (this.last && this.last.key !== mode && mode === "end") this.cut = { from: this.last.pose, at: nowMs };
+    // A loss is held on the play camera as it stands: only a stroke the buzzer played out has any way left to ease.
+    const eases = win || s.tick >= minigolfRunTicksFor(s.rev);
+    if (this.last && this.last.key !== mode && mode === "end" && eases) this.cut = { from: this.last.pose, at: nowMs };
     if (this.cut && end && !end.still) at = mg3dMixPose(this.cut.from, at, smooth(0, 1, (nowMs - this.cut.at) / 900));
     this.last = { pose: at, key: mode };
     const step = clamp(nowMs - this.map.at, 0, 100) / 260;

@@ -716,11 +716,13 @@ const FOCUS_MOST = 1.6;
 const focus = new WeakMap<object, { tick: number; k: number }>();
 function focusFrame(s: FpState, f: FpLookFrame, pct: number, view: object, fin: FpFinish | null): FpLookFrame {
   if (s.rev < BULLSEYE_REV_TRUE) return f;
-  const want = s.ended || fin || s.phase === FP_READY ? 0 : 1;
+  const want = s.phase === FP_READY ? 0 : 1;
   const was = focus.get(view);
   const gone = was ? s.tick - was.tick : -1;
-  const k = !was || gone < 0 || gone > 60 ? want : was.k + (want - was.k) * (1 - (fin ? 0.8 : 0.87) ** (fin ? 1 : gone));
-  if (!was || gone !== 0 || fin) focus.set(view, { tick: s.tick, k });
+  // Once play is over the zoom stays where the last frame of play had it, so the target keeps its size through the finish.
+  const over = s.ended || !!fin;
+  const k = !was || gone < 0 || gone > 60 ? want : over ? was.k : was.k + (want - was.k) * (1 - 0.87 ** gone);
+  if (!was || gone !== 0) focus.set(view, { tick: s.tick, k });
   const z = 1 + (Math.max(1, Math.min(FOCUS_MOST, FOCUS / pct)) - 1) * k;
   const at = fpFaceAt(pct);
   return { ...f, s: f.s * z, ox: f.ox + at.x * f.s * (1 - z), oy: f.oy + at.y * f.s * (1 - z) };
@@ -735,8 +737,8 @@ function struckFrame(s: FpState, f: FpLookFrame): FpLookFrame {
 }
 export function fpLookNow(s: FpState, size: Size, view: { foot?: number }, frame = fpLookFrame(footed(size, view))): FpNow {
   const fin = fpFinishNow(s, view);
-  // Only after play ends, bring the stand and its strikes together to the signed 228 px finish framing.
-  const pct = mix(fpStandNow(s), 85, fin ? ramp(fin.t, 0, 620) : 0);
+  // The finish plays where the last arrow landed, at the size it was played at (Joe, 30 Dec 2026: the same camera; it came forward to 228 px before).
+  const pct = fpStandNow(s);
   const own = struckFrame(s, frame);
   const f = focusFrame(s, own, pct, view, fin);
   const index = Math.min(FP_ARROWS - 1, s.arrowIndex);

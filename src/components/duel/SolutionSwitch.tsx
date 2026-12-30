@@ -106,15 +106,22 @@ function SwitchRow({
     // straight inside the board, so its parent is the board (25 Dec 2026: both boards stayed side by side).
     const node = root.current ?? row.current?.parentElement;
     if (!on || !node || pending) return;
+    // What the switch wrote, taken back when it goes: a game that then passes its own views to the template (Gridlock) would
+    // else keep a column hidden for good, and its Yours, or a winner's whole reveal, stood empty (30 Dec 2026).
+    const wrote = new Set<HTMLElement>();
     const apply = () => {
       const pair = findPair(node);
       setFound(!!pair);
       if (!pair) return;
       // Shown now, not on the next render: the reveal's own fit measures straight after this and must count the row.
       if (row.current) row.current.hidden = false;
-      for (const label of pair.labels) label.style.display = "none";
+      for (const label of pair.labels) {
+        label.style.display = "none";
+        wrote.add(label);
+      }
       const show = view === "solution" ? pair.solution : pair.yours;
       const hide = view === "solution" ? pair.yours : pair.solution;
+      wrote.add(show).add(hide);
       hide.style.display = "none";
       show.style.display = "";
       show.style.flex = "1 1 100%";
@@ -124,13 +131,24 @@ function SwitchRow({
       show.dataset["solutionView"] = view;
       // Pattern overhaul (15 Nov 2026): a line about the player's own board (their count, "You: 0 / 9") is marked
       // `data-yours-only` and shown only under Yours, so nothing below the Solution reads as the solution's.
-      for (const line of Array.from(node.querySelectorAll<HTMLElement>("[data-yours-only]")))
+      for (const line of Array.from(node.querySelectorAll<HTMLElement>("[data-yours-only]"))) {
         line.style.display = view === "solution" ? "none" : "";
+        wrote.add(line);
+      }
     };
     apply();
     const watch = new MutationObserver(apply);
     watch.observe(node, { childList: true, subtree: true });
-    return () => watch.disconnect();
+    return () => {
+      watch.disconnect();
+      for (const el of wrote) {
+        el.style.display = "";
+        el.style.flex = "";
+        el.style.maxWidth = "";
+        el.style.gridColumn = "";
+        delete el.dataset["solutionView"];
+      }
+    };
   }, [on, root, view, pending]);
   if (!on) return null;
   // The held row: the switch's exact box (.solution-switch-space, reveal-screen.css), drawn while the board loads and

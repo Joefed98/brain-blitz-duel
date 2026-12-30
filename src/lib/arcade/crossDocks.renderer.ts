@@ -795,28 +795,7 @@ function finishRows(v: Scene, e: SignedEnd): void {
   c.beginPath();
   c.rect(0, top, W, foot - top);
   c.clip();
-  if (e.won) {
-    // The ships burn off, and the light runs on without them.
-    const field = from(t, 800, 1700);
-    if (field > 0) {
-      c.globalAlpha = field;
-      c.fillStyle = "#050A20";
-      c.fillRect(0, top, W, foot - top);
-      for (let i = 0; i < 140; i++) {
-        const len = 18 + ((i * 17) % 7) * 9;
-        const y = Math.round((top + ((i * 47 + 9) % Math.max(1, foot - top))) / 2) * 2;
-        const x = mod(i * 113 + (e.still ? 0 : t * 0.05 * (1 + (i % 4) * 0.4)), W + 60) - 50;
-        c.fillStyle = `rgba(96,232,250,${(0.36 + ((i * 5) % 6) * 0.12).toFixed(2)})`;
-        c.fillRect(x, y, len, 2);
-      }
-      c.globalAlpha = 1;
-    }
-    // One row after another, and each ship goes out at its own side with none following it on.
-    for (let r = 5; r <= 8; r++) {
-      const away = from(t, 420 + ((r * 3) % 4) * 90, 1680 + ((r * 3) % 4) * 150) ** 2;
-      if (away < 1) beltRow(b, p, r, lanes[r - 1]!, rel, 0, lanes[r - 1]!.dir * away * (W + 260), false);
-    }
-  } else if (e.cause === "gap") {
+  if (e.cause === "gap") {
     // The rows tear apart where the astronaut stepped off, and draw back to the edges.
     const k = ease(from(t, 0, 420)) * 58 + from(t, 500, 2100) ** 2.1 * W;
     const holes: [number, number, number][] = [];
@@ -867,19 +846,15 @@ function finishRows(v: Scene, e: SignedEnd): void {
 function finishFigures(v: Scene, e: SignedEnd): void {
   const { b, p } = v;
   const t = e.ms;
-  const mid = (p.deckTop[1] + p.deck + p.deckTop[0]) / 2;
   if (e.won) {
-    const k = from(t, 480, 1680);
-    const glide = k * k * (3 - 2 * k);
-    const x = v.x + (W / 2 - v.x) * glide;
-    const y = v.y + (mid - v.y) * glide;
+    // At the bay just filled, the size of play (30 Dec 2026; it glided to the middle of a cleared scene and grew).
     if (v.cargo >= 0 && t < 620) parcel(b, v.cargo, v.x + (bayX(v.cargo) + BAY_W / 2 - v.x) * from(t, 0, 520), v.y + (p.row[13]! - v.y) * ease(from(t, 0, 560)));
-    // A white flash waits where the astronaut will stand.
-    const flash = Math.sin(Math.PI * from(t, 560, 1750));
-    halo(b.c, W / 2, mid, 92, "#38F0C8", 0.7 * flash);
-    halo(b.c, W / 2, mid, 44, "#F4FFF4", flash);
-    halo(b.c, x, y, 80, "#2C9CFF", 0.5 * glide);
-    astronaut(b, x, y, p.short, 0, 1 + 0.45 * glide);
+    const flash = Math.sin(Math.PI * from(t, 420, 1500));
+    halo(b.c, v.x, v.y, 92, "#38F0C8", 0.7 * flash);
+    halo(b.c, v.x, v.y, 60, "#2C9CFF", 0.5 * from(t, 600, 1500));
+    // Two hops on the pad.
+    const hops = from(t, 700, 1900);
+    astronaut(b, v.x, v.y - (hops < 1 ? 10 * Math.abs(Math.sin(hops * 2 * Math.PI)) : 0), p.short);
     return;
   }
   if (e.cause === "clock") {
@@ -897,7 +872,6 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const t = e.ms;
   const foot = p.deckTop[0] + p.deck * 0.42;
   const head = p.deckTop[1] + p.deck * 0.5;
-  const mid = (p.deckTop[1] + p.deck + p.deckTop[0]) / 2;
   c.save();
   c.globalCompositeOperation = "lighter";
   // Every bay sends its light down to the lower deck, the last one docked first.
@@ -933,9 +907,9 @@ function winNeon(c: Ctx, v: Scene, e: SignedEnd): void {
   const stay = from(t, 900, 1600);
   for (const [i, ink] of (["#58F0C0", GOLD, "#58E8F4", PINK, VIOLET, GOLD] as const).entries()) {
     const k = from(t, 620 + i * 190, 2050 + i * 190);
-    if (k > 0 && k < 1) ring(c, ink, Math.min(1, k * 7) * (1 - k) ** 0.8, 1.6, W / 2, mid, 10 + 150 * k);
+    if (k > 0 && k < 1) ring(c, ink, Math.min(1, k * 7) * (1 - k) ** 0.8, 1.6, v.x, v.y, 10 + 150 * k);
   }
-  ring(c, GOLD, stay, 2.8, W / 2, mid, 22 + 70 * ease(from(t, 900, 1800)));
+  ring(c, GOLD, stay, 2.8, v.x, v.y, 14 + 26 * ease(from(t, 900, 1800)));
   // The gold frame draws itself from the lower deck's middle to the upper's.
   const go = from(t, 800, 2650);
   if (go > 0) {
@@ -1082,7 +1056,8 @@ export function drawCrossDocks(ctx: Ctx, s: CrossState, size: { width: number; h
   const still = reducedMotion();
   // A finished crossing's rows stop where they stood: the last one's schedule, at its last tick.
   const docked = s.tick < s.pauseUntil && s.tick - s.hitTick >= CROSS_CARGO_TUNING.waitTicks && s.crossings > 0;
-  const rel = s.tick - s.crossStart;
+  // A won run's ships fly on through its finish (drawing only: the sim has ended).
+  const rel = s.tick - s.crossStart + (end?.won && !end.still ? Math.round(end.ms * 0.06) : 0);
   const since = memo.lost ? s.tick - memo.lost.tick : 1e9;
   const shake = !end && !still && since < 14 && !memo.lost!.gap ? Math.sin(since * 1.9) * 3 * (1 - since / 14) : 0;
 

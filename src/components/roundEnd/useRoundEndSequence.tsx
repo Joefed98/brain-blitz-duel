@@ -19,6 +19,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { useReducedMotion } from "@/lib/motion";
 import { announceFinish, cancelSting } from "@/lib/roundEnd/finishSounds";
 import { setRoundEndMoment, setRoundEndRevealed } from "@/lib/roundEnd/moment";
+import { keepPlayPicture } from "@/lib/roundEnd/playPicture";
 import type { RoundEndResult } from "@/lib/roundEnd/result";
 import {
   armRoundEnd,
@@ -195,6 +196,11 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
     const timer = setTimeout(() => wake((n) => n + 1), Math.max(0, Math.ceil(at - f.now)) + 1);
     return () => clearTimeout(timer);
   });
+
+  // An arcade run's last picture, for its reveal's stage (playPicture.ts): copied in the frame that ends the play.
+  const ending = live && definition?.kind === "arcade" && state.phase === "finish";
+  const seed = (puzzle as { seed?: unknown } | null)?.seed;
+  useEffect(() => (ending && type ? keepPlayPicture(type, seed) : undefined), [ending, type, seed]);
 
   if (!live || !definition || !shown) return IDLE;
   const holding = state.phase !== "done" && (state.phase !== "play" || !input.playing);

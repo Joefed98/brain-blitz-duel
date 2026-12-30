@@ -728,10 +728,10 @@ function WordThiefReveal({ puzzle: deal, myExtra }: PuzzleRevealProps) {
           <GrowChain words={f.chain.length ? f.chain : f.couldChain} />
         </RevealPanel>
       ) : null}
-      {f.couldHave.length ? (
+      {/* What the letters also held, for a goal missed; a goal reached is the bank and its best grow (30 Dec 2026). */}
+      {f.couldHave.length && f.reachedMs === null ? (
         <RevealPanel title="The letters also held" testId="thief-could">
-          <Chips words={f.couldHave} testId="could" />
-          <RevealCaption>Same letters, same order, for everyone</RevealCaption>
+          <Chips words={f.couldHave.slice(0, 4)} testId="could" />
         </RevealPanel>
       ) : null}
     </>
