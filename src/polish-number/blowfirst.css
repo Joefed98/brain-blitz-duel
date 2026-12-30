@@ -1,4 +1,4 @@
-/* Who Blows First (blowRev 1): glass bombs in an olive crate, hazard yellow (docs/design/looks-dec-2026/new-games-e). Imported only by
+/* Who Blows First: glass bombs in an olive crate, hazard yellow (docs/design/looks-dec-2026/new-games-e). Imported only by
    src/puzzles/blowFirstLook.tsx. Chrome names tokens; the light in the glass is game art (DESIGN.md section 9). */
 .blw-stage {
   flex: 1;
@@ -35,6 +35,17 @@
 @keyframes blw-shake-2 { 20% { transform: translate(-6px, 3px); } 45% { transform: translate(5px, -3px); } 70% { transform: translate(-3px, 2px); } }
 @keyframes blw-shake { 20% { transform: translate(-6px, 3px); } 45% { transform: translate(5px, -3px); } 70% { transform: translate(-3px, 2px); } }
 
+/* The beat (one a second, BLOW_BEAT_MS): the crate's two rails flare on it, then drain to the next. */
+.blw-pulse { position: absolute; inset: 0; pointer-events: none; }
+.blw-pulse i { position: absolute; top: 4%; bottom: 4%; left: 0.5%; width: calc(6 * var(--u)); border-radius: 99px; background: linear-gradient(180deg, #fff3b0, #ffc400); box-shadow: 0 0 calc(16 * var(--u)) #ffc400; transform-origin: 50% 100%; animation: blw-drain 1000ms linear both; } /* design-lint-ignore: game art (the rail's light) */
+.blw-pulse i + i { left: auto; right: 0.5%; }
+@keyframes blw-drain { from { transform: scale(1.5, 1); opacity: 1; } 14% { transform: scale(1, 0.86); opacity: 0.85; } to { transform: scale(1, 0); opacity: 0.6; } }
+/* A lamp lost: red at the edges, and the lamp itself flares as it dies. */
+.blw-hurt { position: absolute; inset: 0; z-index: 6; pointer-events: none; box-shadow: inset 0 0 calc(90 * var(--u)) calc(26 * var(--u)) #ff2a1acc; opacity: 0; animation: blw-hurt 520ms ease-out; } /* design-lint-ignore: game art (the blast's light) */
+@keyframes blw-hurt { from { opacity: 1; } }
+.blw-lamps img[data-lost] { animation: blw-lost 900ms ease-out both; }
+@keyframes blw-lost { 0% { transform: scale(1.7); filter: brightness(6) sepia(1) saturate(8) hue-rotate(-40deg) drop-shadow(0 0 14px #ff2a1a); } 45% { transform: scale(1.35); filter: brightness(4) sepia(1) saturate(8) hue-rotate(-40deg) drop-shadow(0 0 12px #ff2a1a); } } /* design-lint-ignore: game art (the dying lamp) */
+
 .blw-lamps { flex: none; display: flex; justify-content: center; gap: 2.4cqw; width: 100%; }
 .blw-lamps img { display: block; width: min(13.6cqw, calc(66 * var(--u))); height: auto; }
 .blw-lamps img[data-lamp="on"] { filter: drop-shadow(0 0 8px #ffc400aa); } /* design-lint-ignore: game art (the lamp's light) */
@@ -48,14 +59,30 @@
 .blw-cell:focus-visible { outline: none; }
 .blw-cell:focus-visible .blw-orb { outline: 3px solid var(--jz-gold); outline-offset: -8px; border-radius: 50%; }
 .blw-glass { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* A bomb is quiet until something about it matters: its number and plate read first. The level says what may be shown, so only
+   Easy warms one near its end; elsewhere every bomb is as quiet as the next, and a big rate is for the player to spot. */
+.blw-cell[data-kind] .blw-glass { filter: brightness(0.76) saturate(0.95); }
+.blw-cell[data-kind="climb"] .blw-glass { filter: brightness(0.82) saturate(1.1) hue-rotate(14deg); } /* orange, as the help says: red is for danger */
+.blw-cell[data-warm] .blw-glass { filter: brightness(0.95) saturate(1.35) hue-rotate(-16deg); }
+.blw-cell[data-hot] .blw-glass { filter: brightness(1.15); }
+.blw-cell[data-jam] .blw-glass { filter: none; }
+/* A call: its two bombs burn full and the rest of the rack falls back. */
+.blw-cell[data-call] .blw-glass { filter: brightness(1.08); }
+.blw-cell[data-call][data-kind="climb"] .blw-glass { filter: brightness(1.05) hue-rotate(14deg); }
+.blw-fit[data-calling] .blw-cell[data-kind]:not([data-call="open"], [data-hot]) .blw-glass { filter: brightness(0.55) saturate(0.7); }
+/* Out of beats and not yet blown: white hot for a tenth of a second, and still there to be cut. */
+.blw-cell[data-going] .blw-glass, .blw-fit[data-calling] .blw-cell[data-going][data-kind] .blw-glass { filter: brightness(2.2) saturate(0.7); }
 /* Never opened with a signal, so its pictures aren't on the phone (lib/offline/install.ts pictureMissing): plain glass and lamps. */
 .blw-glass[data-missing] { inset: 6%; width: 88%; height: 88%; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #ffffff30, #0a100c99 46%, #050805cc); box-shadow: inset 0 0 0 3px #ffffff38; } /* design-lint-ignore: game art (the glass) */
 .blw-lamps img[data-missing] { height: calc(26 * var(--u)); border-radius: 999px; background: #1b1d10; box-shadow: inset 0 0 0 2px #ffffff30; } /* design-lint-ignore: game art (a dark lamp) */
 .blw-lamps img[data-missing][data-lamp="on"] { background: #ffc400; } /* design-lint-ignore: game art (the lamp's light) */
-.blw-orb::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle, var(--glow, transparent) 38%, transparent 70%); opacity: 0.5; }
+.blw-orb::before { content: ""; position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle, var(--glow, transparent) 38%, transparent 70%); opacity: 0.22; }
 .blw-cell[data-kind="drop"] { --glow: #ffc40088; } /* design-lint-ignore: game art (the charge) */
 .blw-cell[data-kind="climb"] { --glow: #ff7a0e99; } /* design-lint-ignore: game art (the charge) */
 .blw-cell[data-kind="half"] { --glow: #a8ff4e88; } /* design-lint-ignore: game art (the charge) */
+.blw-cell[data-live] .blw-orb::before { animation: blw-throb 620ms ease-out; }
+@keyframes blw-throb { from { opacity: 0.75; } }
+.blw-cell[data-warm] { --glow: #ff8a1aaa; } /* design-lint-ignore: game art (the charge) */
 .blw-cell[data-hot] { --glow: #ff2a1abb; } /* design-lint-ignore: game art (the charge) */
 .blw-cell[data-hot] .blw-orb::before { animation: blw-hot 500ms ease-in-out infinite alternate; }
 @keyframes blw-hot { from { opacity: 0.45; } to { opacity: 1; } }
@@ -71,23 +98,26 @@
   text-shadow: 0 0.035em 0 #e6dcae, 0 0.09em 0.02em #17180a, 0 0.12em 0.2em #000000; /* design-lint-ignore: game art (cut metal) */
 }
 .blw-number[data-digits="3"] { font-size: 26cqw; }
-.blw-number[data-up] { padding-bottom: 13cqw; }
+.blw-number[data-up] { padding-bottom: 19cqw; }
 .blw-number[data-jam] { color: var(--jz-red, white); opacity: 0.85; }
 .blw-plate {
   position: absolute;
   left: 50%;
-  top: 61.5%;
-  width: 40cqw;
-  height: 19cqw;
+  top: 57.5%;
+  width: 49cqw;
+  height: 25cqw;
   translate: -50% 0;
   display: grid;
   place-items: center;
   background: center / 100% 100% no-repeat url("/number/blowfirst/plate.webp");
-  font: 850 13.5cqw / 1 var(--jz-font);
+  font: 900 18.5cqw / 1 var(--jz-font);
   font-stretch: 112%;
   font-style: normal;
   color: #ffd84a; /* design-lint-ignore: game art (the lit plate) */
 }
+/* Left in a burnt socket: the number it stood on and the step that finished it. */
+.blw-was { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: baseline; gap: 0.3em; padding: 0.22em 0.5em; border-radius: 8px; background: #14150ae0; box-shadow: 0 0 0 2px #ff5a48; color: white; font: 900 calc(28 * var(--u)) / 1 var(--jz-font); font-stretch: 112%; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; z-index: 1; } /* design-lint-ignore: game art (stencil plate) */
+.blw-was i { font-style: normal; color: #ff8a78; } /* design-lint-ignore: game art (stencil plate) */
 .blw-plate[data-kind="climb"] { color: #ffa866; } /* design-lint-ignore: game art (the lit plate) */
 .blw-plate[data-kind="half"] { color: #c6ff8e; } /* design-lint-ignore: game art (the lit plate) */
 /* Every beat the numbers step. */
@@ -99,11 +129,17 @@
 
 /* A call: hazard stripes going round both bombs, then a gold lock on the one that was named. */
 .blw-ring { position: absolute; left: 50%; top: 50%; width: min(47cqw, calc(100cqh / var(--rows, 3) * 1), 272px); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; z-index: 1; }
-.blw-ring i { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(#ffc400 0 11.25deg, #14150a 11.25deg 22.5deg); mask: radial-gradient(circle closest-side, transparent 86%, black 87.5% 98.5%, transparent 100%); animation: blw-round 5s linear infinite; } /* design-lint-ignore: game art (hazard tape) */
+.blw-ring i { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(#ffc400 0 11.25deg, #14150a 11.25deg 22.5deg); mask: radial-gradient(circle closest-side, transparent 82%, black 83.5% 98.5%, transparent 100%); animation: blw-round 5s linear infinite; } /* design-lint-ignore: game art (hazard tape) */
 .blw-ring::before { content: ""; position: absolute; inset: -1.5%; border-radius: 50%; box-shadow: 0 0 22px 3px #ffc400cc, inset 0 0 18px 2px #ffc40077; animation: blw-hot 500ms ease-in-out infinite alternate; } /* design-lint-ignore: game art (hazard tape) */
+/* It lands on both at once. */
+.blw-ring[data-ring="open"] { animation: blw-land 260ms cubic-bezier(0.2, 0.8, 0.3, 1.3) both; }
+@keyframes blw-land { from { scale: 1.5; opacity: 0; } }
+/* Named right: a gold ring thrown off the lock. */
+.blw-lock { position: absolute; left: 50%; top: 50%; width: min(47cqw, calc(100cqh / var(--rows, 3))); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: calc(7 * var(--u)) solid var(--jz-gold); box-shadow: 0 0 calc(30 * var(--u)) var(--jz-gold), inset 0 0 calc(30 * var(--u)) var(--jz-gold); opacity: 0; animation: blw-off 620ms ease-out; }
+@keyframes blw-off { from { scale: 0.7; opacity: 1; } to { scale: 1.45; opacity: 0; } }
 .blw-ring[data-ring="named"] i { background: linear-gradient(180deg, var(--jz-icon-gold-2), var(--jz-gold)); animation: none; }
 .blw-ring[data-ring="named"]::before { animation: none; opacity: 0.6; }
-.blw-ring b { position: absolute; left: 50%; bottom: 0; translate: -50% 12%; padding: 0.22em 0.6em; border-radius: 6px; background: #ffc400; color: #14150a; font: 900 calc(19 * var(--u)) / 1 var(--jz-font); font-stretch: 112%; white-space: nowrap; box-shadow: 0 0 0 2px #14150a; } /* design-lint-ignore: game art (hazard tape) */
+.blw-ring b { position: absolute; left: 50%; bottom: 0; translate: -50% 12%; padding: 0.22em 0.6em; border-radius: 6px; background: #ffc400; color: #14150a; font: 900 calc(25 * var(--u)) / 1 var(--jz-font); font-stretch: 112%; white-space: nowrap; box-shadow: 0 0 0 2px #14150a; } /* design-lint-ignore: game art (hazard tape) */
 .blw-ring[data-ring="named"] b { background: var(--jz-gold); color: var(--jz-on-gold); }
 @keyframes blw-round { to { transform: rotate(360deg); } }
 
@@ -121,12 +157,15 @@
   translate: -50% 0;
   white-space: nowrap;
   pointer-events: none;
-  font: 900 calc(24 * var(--u)) / 1 var(--jz-font);
+  font: 900 calc(28 * var(--u)) / 1 var(--jz-font);
   font-stretch: 112%;
+  text-align: center;
   color: white;
   text-shadow: 0 2px 0 color-mix(in srgb, black 70%, transparent), 0 0 12px color-mix(in srgb, black 80%, transparent);
   animation: blw-word 820ms ease-out both;
 }
+.blw-word[data-long] { animation-duration: 1300ms; }
+.blw-word small { display: block; margin-top: 0.15em; font-size: max(0.62em, 11px); font-weight: 850; color: white; }
 .blw-word[data-tone="top"] { color: var(--jz-gold); }
 .blw-word[data-tone="wrong"] { color: var(--jz-red); }
 @keyframes blw-word { 0% { transform: translateY(14px) scale(0.8); opacity: 0; } 18% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-16px); opacity: 0; } }
@@ -135,7 +174,7 @@
 .blw-togo { margin: 0; padding: 0.1em 0.9em; border-radius: 999px; background: #14150ab8; font: 700 calc(16 * var(--u)) / 1.1 var(--jz-font); color: var(--jz-text-2); } /* design-lint-ignore: game art (stencil plate) */
 .blw-togo[data-under] { visibility: hidden; }
 /* The question a call asks, on hazard yellow, with its time running out along the foot. */
-.blw-ask { position: absolute; left: 50%; bottom: 0; translate: -50% 0; margin: 0; padding: 0.36em 0.9em 0.5em; border-radius: 8px; overflow: hidden; white-space: nowrap; background: #ffc400; color: #14150a; font: 900 calc(23 * var(--u)) / 1 var(--jz-font); font-stretch: 112%; box-shadow: 0 0 0 2px #14150a, 0 0 22px #ffc40088; animation: blw-verdict 200ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; } /* design-lint-ignore: game art (hazard tape) */
+.blw-ask { pointer-events: none; position: absolute; left: 50%; bottom: 0; translate: -50% 0; margin: 0; padding: 0.36em 0.9em 0.5em; border-radius: 8px; overflow: hidden; white-space: nowrap; background: #ffc400; color: #14150a; font: 900 calc(29 * var(--u)) / 1 var(--jz-font); font-stretch: 112%; box-shadow: 0 0 0 2px #14150a, 0 0 22px #ffc40088; animation: blw-verdict 200ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; } /* design-lint-ignore: game art (hazard tape) */
 .blw-ask i { position: absolute; left: 0; bottom: 0; width: 100%; height: 0.2em; background: #14150a; transform-origin: 0 50%; transform: scaleX(var(--left)); transition: transform 300ms ease-out; } /* design-lint-ignore: game art (hazard tape) */
 .blw-togo b { font-weight: 850; font-size: 1.45em; font-stretch: 112%; color: white; font-variant-numeric: tabular-nums; }
 .blw-start { position: absolute; inset: auto 0 calc(6 * var(--u)); }
@@ -184,6 +223,7 @@
 .blw-still .blw-cell { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
+  .blw-pulse, .blw-hurt, .blw-lock { display: none; }
   .blw-stage *, .blw-stage *::before, .blw-fit[data-shake], .blw-box { animation: none !important; }
   .blw-cut, .blw-cell .blw-blast, .blw-word { animation: none; } /* named too: held still and shown, for the reduce-motion check */
   .blw-cell .blw-blast, .blw-cut { opacity: 0.8; }

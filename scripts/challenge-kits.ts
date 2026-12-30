@@ -91,7 +91,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
     return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
   },
   downhill: (p) => sports("downhill", p),
-  stampede: (p) => run(stampedeBest(p.seed).raw),
+  stampede: (p) => run(stampedeBest(p.seed, "normal", p.stampedeRev).raw),
   slipstream: (p) => {
     const row = readWitness().normal.find((r) => r[0] === p.seed);
     if (!row) throw new Error(`slipstream: no stored plan for seed ${p.seed}`);

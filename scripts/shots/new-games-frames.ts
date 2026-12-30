@@ -23,7 +23,7 @@ export const RUNS: Record<string, Run> = {
   flail: async (p, level) => (await import("../space-runs")).flailProof(p.seed, level),
   tightfit: async (p) => (await import("../tightfit-run")).tightFitLog(p as never, 40),
   onematch: async (p) => (await import("../onematch-run")).oneMatchLog(p as never, 90),
-  stampede: async (p, level) => (await import("../stampede-players")).stampedePlay(p.seed, level, "oracle").events,
+  stampede: async (p, level) => (await import("../stampede-players")).stampedeProof(p.seed, level, p.stampedeRev as number),
   fragile: async (p, level) => (await import("../fragile-player")).fragileOracle(p.seed, level)!.events,
   bringdown: async (p, level) => (await import("../bringdown-player")).bringdownOracle(p.seed, level)!.events,
 };
