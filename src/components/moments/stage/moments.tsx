@@ -2,7 +2,7 @@
  * The room's moments as the room page draws them (stage/scenes/): each takes the room's own facts and its phase's start,
  * and nothing here keeps time or moves the room on.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { CardPlayer } from "@/design/identity/card";
 import { trackClientEvent } from "@/lib/analytics/clientEvents";
@@ -129,17 +129,20 @@ export const startLength = (again: boolean) => (again ? START_AGAIN_MS : START_M
 
 /* ------------------------------------------------------------------ prepare to duel */
 
-export function PrepareMoment({ startedAt, again, top, best = false, rounds, seats, type }: { startedAt: number; again: boolean; top: string; best?: boolean; rounds: number; seats: readonly MomentSeat[]; type: PuzzleType | undefined }) {
+/** `instead`: a rival match's own page (docs/rated/story.md), if it is ready as this begins; it never changes halfway. */
+export function PrepareMoment({ startedAt, again, top, best = false, rounds, seats, type, instead = null }: { instead?: ReactNode; startedAt: number; again: boolean; top: string; best?: boolean; rounds: number; seats: readonly MomentSeat[]; type: PuzzleType | undefined }) {
   // Someone who leaves while it is up stays in the picture.
   const seen = useRef(new Map<number, MomentSeat>());
   for (const s of seats) seen.current.set(s.slot, s);
   const cast = useSteady([...seen.current.values()].sort((a, b) => a.slot - b.slot));
   const n = cast.length;
   useRoundReady(type, "music_prepare");
-  const cues = useMemo(() => prepareCues(n, again), [n, again]);
+  const [own] = useState(instead);
+  const cues = useMemo(() => (own ? [] : prepareCues(n, again)), [own, n, again]);
   useStageCues(cues, startedAt);
   const scene = useMemo(() => (n === 2 ? preparePair : prepareGroup(n, again)), [n, again]);
   const data = useMemo(() => ({ top, best, rounds, seats: cast }), [top, best, rounds, cast]);
+  if (own) return own;
   return <MomentStage scene={scene} data={data} startedAt={startedAt} short={again && n === 2} label={`Prepare to Duel. ${cast.map((s) => s.name).join(", ")}`} />;
 }
 

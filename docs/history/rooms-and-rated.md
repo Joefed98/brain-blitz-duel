@@ -817,3 +817,9 @@
   those lists is unchanged. Page: `docs/roster-moves-dec26.md`.
 - A rule that no two games of the same kind follow each other was built and taken out before it shipped (Joe, 26 Dec 2026:
   the kinds were too broad, cut across categories and left a one-category room too little to deal).
+
+## Ranked story (30 Dec 2026)
+
+- Rivals, mastery, seasons and best moments, from Joe's signed final set (draft PR 1010); for testers, like the rest of Ranked;
+  no stamps, no stored result changed. Rules and places: `docs/rated/story.md`. Migrations `20261230100000`, `20261230110000`,
+  `20261230120000`. Check: ranked-story-check.

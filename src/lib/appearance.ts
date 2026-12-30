@@ -48,6 +48,7 @@ function systemPrefersLight(): boolean {
 }
 
 let darkHolds = 0;
+let pageHolds = 0;
 
 function setStatusBar(theme: Theme): void {
   const colour = STATUS_BAR[darkHolds > 0 ? "dark" : theme];
@@ -56,7 +57,7 @@ function setStatusBar(theme: Theme): void {
 
 /** Applies a choice to <html> and the status bar now. */
 export function applyAppearance(choice: Appearance = readAppearance()): Theme {
-  const theme = resolveTheme(choice);
+  const theme = pageHolds > 0 ? "dark" : resolveTheme(choice);
   const root = document.documentElement;
   if (theme === "light") root.setAttribute("data-theme", "light");
   else root.removeAttribute("data-theme");
@@ -86,6 +87,22 @@ export function holdDarkStatusBar(): () => void {
     released = true;
     darkHolds = Math.max(0, darkHolds - 1);
     setStatusBar(resolveTheme(readAppearance()));
+  };
+}
+
+/**
+ * While a page drawn only in the dark is up (Ranked story's, Joe 30 Dec 2026), the whole app is dark: the page is judged
+ * like any other, in real dark tokens. The choice itself isn't touched. Returns the release.
+ */
+export function holdDarkPage(): () => void {
+  pageHolds++;
+  applyAppearance();
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    pageHolds = Math.max(0, pageHolds - 1);
+    applyAppearance();
   };
 }
 

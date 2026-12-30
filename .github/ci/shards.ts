@@ -53,7 +53,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // 2026 (2,842 draws took every part to 44–45; 80 parts give about 36 a part), jobs unchanged.
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 104 parts for the Squad page's screens
   // (27 Dec 2026: 3,847 draws took parts 1 to 7 to 41; 104 parts give about 37 a part), jobs unchanged.
-  "theme-check.tsx": { parts: 104, jobs: 8, prefix: "play-theme", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 104 → 120 parts for the Ranked story screens
+  // (30 Dec 2026: 4,409 draws took every part to 42–43; 120 parts give about 37 a part), jobs unchanged.
+  "theme-check.tsx": { parts: 120, jobs: 8, prefix: "play-theme", ceiling: 40 },
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts on the Number overhaul's
   // reveal screens (1,442 draws, about 34 a part).
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 36 → 42 parts (the Word overhaul's level
@@ -75,7 +77,9 @@ export const PAGE_CHECK_SPLITS: Record<string, { parts: number; jobs: number; pr
   // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 96 → 108 parts for the signed room moments
   // (24 Dec 2026: 3,851 draws took parts to 41; 108 parts give about 36 a part), jobs unchanged. 126 parts from 25 Dec 2026
   // (the event feed, the career page and the match report: 4,456 draws took parts to 42; 126 give about 35).
-  "no-wrap-check.tsx": { parts: 126, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
+  // Changed with Joe's approval, 14 Nov 2026 (routine: page-check growth): 126 → 153 parts for the Ranked story screens
+  // (30 Dec 2026: 5,520 draws took every part to 43–44; 153 parts give about 36 a part), jobs unchanged.
+  "no-wrap-check.tsx": { parts: 153, jobs: 9, prefix: "play-nowrap", ceiling: 40 },
 };
 
 /** The jobs PAGE_CHECK_SPLITS gives: `<prefix>-<j>` runs parts j, j + jobs, j + 2 × jobs… of its check. */
