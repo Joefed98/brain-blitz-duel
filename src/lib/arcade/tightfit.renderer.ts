@@ -991,7 +991,7 @@ export function drawTightFit(ctx: CanvasRenderingContext2D, s: TightFitState, op
   drawCave(ctx, v, s.level);
   // The wall slows into view, keeps an even pace, and once met rushes by.
   const wz = met ? -past * (met.ok ? 2.3 : 0) : deep * (s.z / total);
-  const gone = met ? (met.ok ? 1 - easeStep(past, 6, 10) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 14);
+  const gone = met ? (met.ok ? 1 - easeStep(past, 7, 5) : 1 - easeStep(past, 26, 14)) : on ? 1 : clamp01(age / 4); // quickly: a half-clear dark wall greyed the cave's bright mouth
   drawArches(ctx, v, run, rgb, 200, stays ? deepOf(s.level, s.walls[s.i + 1]!) : wz);
   if (stays) {
     // The second wall is there already, behind the first.
