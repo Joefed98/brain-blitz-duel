@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "beat", name: "Tempo", rank: 34, group: "Retro", strong: true,
-  played: "A strong game. It is in time, it looks like a concert, and choosing the harder part is a real choice. What it asks for is always the same thing, though: hit the note when it arrives. A musician does more than that. These add three things that musicians do: make something up, slide, and play from memory.",
+  played: "It is in time, it looks like a concert, and choosing the harder part is a real choice. What it asks for is always the same thing, though: hit the note when it arrives. A musician does more than that. These add three things that musicians do: make something up, slide, and play from memory.",
   ideas: {
     a: {
       title: "Your break", size: "Bold", line: "The band stops. Eight beats, an empty road, and you play whatever you like. Then it comes back, and you have to play it again.",

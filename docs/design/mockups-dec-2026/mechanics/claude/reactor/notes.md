@@ -2,9 +2,11 @@
 
 Joulz, #48 of 119 in the 30 December ranking (`reactor`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-Handsome, clear, and calm in a way I came to like. Too calm. I hold whichever key matches the gauge that is wrong, and once I had that I could keep it up while thinking of something else. The plant never does anything I did not expect, and I never get to do anything clever to it.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+Handsome, clear and calm. Too calm. The answer is nearly always to hold whichever key matches the gauge that is wrong, and once that is learned there is not much left to learn. The plant seldom does anything you did not expect, and there is nothing clever you can do to it.
 
 ## Pour one into the other (bold), my pick
 

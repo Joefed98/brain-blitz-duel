@@ -2,7 +2,9 @@
 
 Strategy, #6 of 119 in the 30 December ranking (`outpost`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
+
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
 The army, the valley and the guns look right. On a perfect run you build in the first minute, upgrade as coins come in, and then mostly watch. The three gun kinds barely need each other, and once a gun stands there is nothing to do with your hands or your nerve until the next wave. The land itself does nothing.
 

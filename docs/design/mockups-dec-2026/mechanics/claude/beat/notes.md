@@ -2,11 +2,11 @@
 
 Retro, #34 of 119 in the 30 December ranking (`beat`). Pictures: [sheet.jpg](sheet.jpg).
 
-**Already strong.** true
+## How it plays today
 
-## Playing it today
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
-A strong game. It is in time, it looks like a concert, and choosing the harder part is a real choice. What it asks for is always the same thing, though: hit the note when it arrives. A musician does more than that. These add three things that musicians do: make something up, slide, and play from memory.
+**Already strong.** It is in time, it looks like a concert, and choosing the harder part is a real choice. What it asks for is always the same thing, though: hit the note when it arrives. A musician does more than that. These add three things that musicians do: make something up, slide, and play from memory.
 
 ## Your break (bold), my pick
 

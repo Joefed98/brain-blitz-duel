@@ -2,11 +2,11 @@
 
 Cards & Board, #87 of 119 in the 30 December ranking (`freecell`). Pictures: [sheet.jpg](sheet.jpg).
 
-**Already strong.** true
+## How it plays today
 
-## Playing it today
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
-Strong, and I would not change the bones of it. Everything is face up, every deal can be done, and forty cards in two minutes is just the right size. The efficiency marks make me think before I tap. What I would add is a second way to read a deal. Now there is one question, where are the Aces, and once you have answered it the rest tends to follow.
+**Already strong.** Strong, and the bones of it should not change. Everything is face up, every deal can be done, and forty cards in two minutes is just the right size. The efficiency marks reward thinking before you tap. What could be added is a second way to read a deal. Now there is one question, where are the Aces, and once that is answered the rest tends to follow.
 
 ## From both ends (bold), my pick
 

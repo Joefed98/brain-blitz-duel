@@ -2,9 +2,11 @@
 
 Joulz, #13 of 119 in the 30 December ranking (`chargebank`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-The machine is gorgeous and the timing press is satisfying. But the greed runs out. The arrows tell you whether a surge is real, so once you can read them the risky choice is nearly always the same: ignore the false ones, bank on the third light of the real ones. You are never tempted to do something stupid and brave.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+The machine is gorgeous and the timing press is a clear skill. But the greed runs out. The arrows tell you whether a surge is real, so once you can read them the risky choice is nearly always the same: ignore the false ones, bank on the third light of the real ones. Nothing tempts you to do something stupid and brave.
 
 ## Catch the surge (bold), my pick
 

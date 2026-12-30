@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "reactor", name: "The Reactor", rank: 48, group: "Joulz",
-  played: "Handsome, clear, and calm in a way I came to like. Too calm. I hold whichever key matches the gauge that is wrong, and once I had that I could keep it up while thinking of something else. The plant never does anything I did not expect, and I never get to do anything clever to it.",
+  played: "Handsome, clear and calm. Too calm. The answer is nearly always to hold whichever key matches the gauge that is wrong, and once that is learned there is not much left to learn. The plant seldom does anything you did not expect, and there is nothing clever you can do to it.",
   ideas: {
     a: {
       title: "Pour one into the other", size: "Bold", line: "Drag from one gauge to another and join them with a pipe. What is too high runs into what is too low.",

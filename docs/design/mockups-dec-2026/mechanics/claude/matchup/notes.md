@@ -2,9 +2,11 @@
 
 Strategy, #37 of 119 in the 30 December ranking (`matchup`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-Handsome, and seeing the next three gems above each column is a very good idea. But I kept finding that the first match I saw was nearly as good as the best one, because after it falls, luck does the rest. There is not enough on the board that you are building. These give you something to build, or a hand on how it falls.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+Handsome, and seeing the next three gems above each column is a very good idea. But past those three rows luck does the rest, so an early match is often not far behind the best one. There is not enough on the board that you are building. These give you something to build, or a hand on how it falls.
 
 ## The great stone (bold), my pick
 

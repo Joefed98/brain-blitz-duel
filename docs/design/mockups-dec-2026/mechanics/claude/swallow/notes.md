@@ -2,7 +2,9 @@
 
 Retro, #11 of 119 in the 30 December ranking, Practice only (`swallow`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
+
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
 One of the best-looking games in the app, and the idea is right: you are small, everything else is not. Skimming the edge of a bigger world is the good part. But six skims are all that count, a closer one is worth no more, and the rest is drifting about eating what fits. There is no move to be proud of until the sun itself.
 

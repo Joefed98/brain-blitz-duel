@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "hitme", name: "Hit Me", rank: 28, group: "Cards & Board", practice: true,
-  played: "A lovely idea that everyone already half knows: twenty-one, with guns. The big shot at exactly 21 feels great. But each card is its own small sum, played on whichever gun it fits, and most of the time only one gun does fit. There is nothing to build towards, so there is not much to plan.",
+  played: "A lovely idea that everyone already half knows: twenty-one, with guns. The big shot at exactly 21 is the moment. But each card is its own small sum, played on whichever gun it fits, and often only one gun does fit. There is nothing to build towards, so there is not much to plan.",
   ideas: {
     a: {
       title: "Broadside", size: "Bold", line: "The hands add up. So does the row. Make the four front cards come to 21 and all the guns fire as one.",

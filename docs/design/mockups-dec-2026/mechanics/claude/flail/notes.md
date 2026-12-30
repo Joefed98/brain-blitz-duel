@@ -2,9 +2,11 @@
 
 Retro, #27 of 119 in the 30 December ranking, Practice only (`flail`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-The weight on the end of the chain feels right, and the arena is the best-looking floor in Retro. But a steady circle with the thumb clears most of a wave. There is no reason to aim the ball, only to keep it going round. The swing is good; it needs to lead somewhere.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+The weight on the end of the chain is the right idea, and the arena is the best-looking floor in Retro. But a steady circle with the thumb looks enough for most of a wave. There is little reason to aim the ball, only to keep it going round. The swing is good; it needs to lead somewhere.
 
 ## Let go (bold), my pick
 

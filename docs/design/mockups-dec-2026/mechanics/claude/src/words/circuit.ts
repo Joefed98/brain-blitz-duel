@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "circuit", name: "Circuit Duel", rank: 45, group: "Joulz",
-  played: "Looks superb and has real pressure. You are always four tiles ahead, turning, and it never lets up. But that is also the trouble. It is one line, and any line will do, so a run is a long string of the same small job. These give the line a shape worth making.",
+  played: "It looks superb, and the pressure never lets up: always a few tiles ahead, turning. But that is also the trouble. It is one line, and any line will do, so a run is a long string of the same small job. These give the line a shape worth making.",
   ideas: {
     a: {
       title: "Close the loop", size: "Bold", line: "At a crossing you can split the spark in two. Bring the two halves back together and everything inside lights up.",

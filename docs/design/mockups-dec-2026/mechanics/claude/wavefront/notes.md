@@ -2,9 +2,11 @@
 
 Retro, #49 of 119 in the 30 December ranking (`wavefront`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-The linked leaders are a proper idea, and the mothership is a treat. In between I slid left and right along the bottom, as everyone has since 1978. Dodging and shooting ask for the same thumb, and the safe place is always the same place. The ship needs somewhere to go.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+The linked leaders are a proper idea, and the mothership is a treat. In between, the ship slides left and right along the bottom, as ships have since 1978. Dodging and shooting ask for the same thumb, and the safe place is always the same place. The ship needs somewhere to go.
 
 ## Get behind them (bold), my pick
 

@@ -2,9 +2,11 @@
 
 Retro, #39 of 119 in the 30 December ranking (`breaker`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-It sounds and looks great, and the charged ball going clean through five bricks is a treat. But you earn it by standing still, which is a strange thing to ask of a hand. The wall is also only ever chipped at, one brick after the next. I want the wall to come down, and I want my hand to have done something.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+It looks great, and a charged ball going clean through five bricks is a treat to watch. But the charge is earned by standing still, which is a strange thing to ask of a hand. The wall is also only ever chipped at, one brick after the next. The wall should come down, and the hand should have done something.
 
 ## Bring down the wall (bold), my pick
 

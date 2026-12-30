@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "chargebank", name: "Charge & Bank", rank: 13, group: "Joulz",
-  played: "The machine is gorgeous and the timing press is satisfying. But the greed runs out. The arrows tell you whether a surge is real, so once you can read them the risky choice is nearly always the same: ignore the false ones, bank on the third light of the real ones. You are never tempted to do something stupid and brave.",
+  played: "The machine is gorgeous and the timing press is a clear skill. But the greed runs out. The arrows tell you whether a surge is real, so once you can read them the risky choice is nearly always the same: ignore the false ones, bank on the third light of the real ones. Nothing tempts you to do something stupid and brave.",
   ideas: {
     a: {
       title: "Catch the surge", size: "Bold", line: "Don't bank. Let the surge come, and hit Charge at the instant it lands.",

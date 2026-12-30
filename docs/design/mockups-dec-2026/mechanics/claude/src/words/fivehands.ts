@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "fivehands", name: "Five Hands", rank: 104, group: "Cards & Board", strong: true,
-  played: "One of the best things in the app. Two cards, one to keep, and I can see the next two: that is a proper decision, twenty times over, in ninety seconds. I would leave the table exactly as it is. What it does not have yet is nerve. Poker is about backing yourself, and here a careful player and a brave one play the same way.",
+  played: "One of the strongest things in the app on paper. Two cards, one to keep, and the next two showing: that is a proper decision, twenty times over, in ninety seconds. The table should stay exactly as it is. What it does not have yet is nerve. Poker is about backing yourself, and here a careful player and a brave one play the same way.",
   ideas: {
     a: {
       title: "Raise it", size: "Bold", line: "Put a chip on a hand before it is finished. Make it good, and it pays double. Miss, and it pays nothing.",

@@ -2,7 +2,9 @@
 
 Retro, #7 of 119 in the 30 December ranking (`snake`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
+
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
 It looks superb and it moves well. Closing a loop is the right signature move, but it hardly matters: a loop pays one extra point a star, so eating stars one by one is nearly as good. On the perfect run most stars are simply eaten, and the loop is used to get rid of tail. The best move in the game should be the best way to score.
 

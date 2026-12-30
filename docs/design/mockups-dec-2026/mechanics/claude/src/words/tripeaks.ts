@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "tripeaks", name: "Summit", rank: 47, group: "Cards & Board",
-  played: "Quick, pretty, and the parked card was a very good addition. But most turns there is one card that goes, and I tap it. When there are two, it is hard to tell which was better, and I seldom found out. A plan needs more than one place to put things.",
+  played: "Quick, pretty, and the parked card was a very good addition. But on many turns there is one card that goes, and you tap it. When there are two, the game gives little help in telling which was better. A plan needs more than one place to put things.",
   ideas: {
     a: {
       title: "Two ropes", size: "Bold", line: "Two piles to play to, not one. Every card can go on either, if it fits.",

@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "touchdown", name: "Touchdown", rank: 111, group: "Retro", strong: true,
-  played: "The best of the lot for me, and rightly at the bottom of the worst list. The craft has weight, it does only what I tell it, and a gold landing after a bad approach made me grin. One tank for five pads is just the right worry. So these are three more things to be good at, for someone who can already land it every time.",
+  played: "Rightly at the bottom of the worst list, and the strongest of these thirty for me. The craft does only what it is told, a gold landing is hard to earn, and one tank for five pads is just the right worry. So these are three more things to be good at, for someone who can already land it every time.",
   ideas: {
     a: {
       title: "A load on a line", size: "Bold", line: "Hook a crate, fly it across, and put it down before you put yourself down.",

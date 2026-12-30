@@ -2,9 +2,11 @@
 
 Retro, #60 of 119 in the 30 December ranking (`goldrush`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-It is a handsome mine and I wanted every stone in it. How deep to go is a real question, too. What wears thin is that the digging itself is one thing, holding a direction, and the way home is the same tunnel again with nothing happening in it. The mine has rocks, and dynamite, and depth. I want them to do something with each other.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+It is a handsome mine, and how deep to go is a real question. What looks thin is that the digging itself is one thing, holding a direction, and the way home is the same tunnel again with nothing happening in it. The mine has rocks, and dynamite, and depth. They ought to do something with each other.
 
 ## Let the river in (bold)
 
@@ -56,4 +58,4 @@ Stand two tiles from your own dynamite and it fires you through the rock. [Watch
 
 ## My pick
 
-**Ride the blast.** The dynamite, the fuse and the danger are all in the game already. This only says what happens to someone who stands in exactly the right place, and suddenly there is a skill in it. People will find it by accident once, and then never dig the long way again. The river is the grand one, and I would love to see it, but the shot is a week and it is a delight.
+**Ride the blast.** The dynamite, the fuse and the danger are all in the game already. This only says what happens to someone who stands in exactly the right place, and suddenly there is a skill in it. People will find it by accident once, and then never dig the long way again. The river is the grand one, and I would love to see it, but the shot is far smaller to build.

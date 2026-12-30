@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "mahjong", name: "Mahjong Solitaire", rank: 73, group: "Cards & Board", strong: true,
-  played: "This is a good one already. It looks lovely, the two bridges give it a proper question, and I lost one deal by taking the pair I liked. So nothing here replaces that. What I missed is that there is only ever one thing to do, match two that are open. I would like a second move, one that costs something, for when the pair I want is one tile away.",
+  played: "This is a good one already. It looks lovely, and the two bridges give it a proper question: the pair that is easiest to take can be the wrong one. Nothing here replaces that. What is missing is that there is only ever one thing to do, match two that are open. It could use a second move, one that costs something, for when the pair you want is one tile away.",
   ideas: {
     a: {
       title: "Take a run, owe a run", size: "Bold", line: "Take three in a row from one suit. Later you have to take the same three again.",

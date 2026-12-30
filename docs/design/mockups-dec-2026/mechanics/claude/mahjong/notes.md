@@ -2,11 +2,11 @@
 
 Cards & Board, #73 of 119 in the 30 December ranking (`mahjong`). Pictures: [sheet.jpg](sheet.jpg).
 
-**Already strong.** true
+## How it plays today
 
-## Playing it today
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
-This is a good one already. It looks lovely, the two bridges give it a proper question, and I lost one deal by taking the pair I liked. So nothing here replaces that. What I missed is that there is only ever one thing to do, match two that are open. I would like a second move, one that costs something, for when the pair I want is one tile away.
+**Already strong.** This is a good one already. It looks lovely, and the two bridges give it a proper question: the pair that is easiest to take can be the wrong one. Nothing here replaces that. What is missing is that there is only ever one thing to do, match two that are open. It could use a second move, one that costs something, for when the pair you want is one tile away.
 
 ## Take a run, owe a run (bold)
 

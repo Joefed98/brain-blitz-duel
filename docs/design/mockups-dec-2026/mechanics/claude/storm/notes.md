@@ -2,7 +2,9 @@
 
 Joulz, #33 of 119 in the 30 December ranking (`storm`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
+
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
 It looks wonderful and it is fair. You are never hit by something you were not shown. But everything you do is getting out of the way. The gold gives you a reason to move, and still the storm happens to you and you never do anything to it. All three ideas are about using it. Nothing here aims at the player: the storm stays as blind as you asked for it to be.
 

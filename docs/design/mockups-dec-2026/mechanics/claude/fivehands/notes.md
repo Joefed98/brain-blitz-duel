@@ -2,11 +2,11 @@
 
 Cards & Board, #104 of 119 in the 30 December ranking (`fivehands`). Pictures: [sheet.jpg](sheet.jpg).
 
-**Already strong.** true
+## How it plays today
 
-## Playing it today
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
-One of the best things in the app. Two cards, one to keep, and I can see the next two: that is a proper decision, twenty times over, in ninety seconds. I would leave the table exactly as it is. What it does not have yet is nerve. Poker is about backing yourself, and here a careful player and a brave one play the same way.
+**Already strong.** One of the strongest things in the app on paper. Two cards, one to keep, and the next two showing: that is a proper decision, twenty times over, in ninety seconds. The table should stay exactly as it is. What it does not have yet is nerve. Poker is about backing yourself, and here a careful player and a brave one play the same way.
 
 ## Raise it (bold), my pick
 

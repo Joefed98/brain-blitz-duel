@@ -2,9 +2,11 @@
 
 Strategy, #14 of 119 in the 30 December ranking (`inkbridge`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-Charming to look at, and the six drops each ask something different, which is good design. But you draw, press, and then have nothing to do but watch. When it misses you often cannot tell which bit of the line was wrong, so you nudge it and try again. That is guessing, and guessing never makes anybody better.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+Charming to look at, and the six drops each ask something different, which is good design. But you draw, press, and then have nothing to do but watch. When it misses, the game does not show which bit of the line was wrong, so the next try is a nudge and a guess, and guessing never makes anybody better.
 
 ## Pluck the bridge (bold)
 

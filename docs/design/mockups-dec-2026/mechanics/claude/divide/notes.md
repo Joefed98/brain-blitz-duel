@@ -2,9 +2,11 @@
 
 Joulz, #57 of 119 in the 30 December ranking (`divide`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-It feels good at once. Every trip out is a small dare, and the board filling up is a pleasure. Then I found that if I take strips one row deep along the edge, nothing can touch me, and I was bored and winning. The brave way has to be the better way, and being caught should be a moment and not just a stop.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+Every trip out is a small dare, and the board filling up is a pleasure to watch. But the rules leave a safe way to play it: strips one row deep along the edge, where very little can reach you. The brave way has to be the better way, and being caught should be a moment and not just a stop.
 
 ## Cage one, then slash (bold)
 

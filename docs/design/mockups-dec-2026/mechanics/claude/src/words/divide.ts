@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "divide", name: "The Divide", rank: 57, group: "Joulz",
-  played: "It feels good at once. Every trip out is a small dare, and the board filling up is a pleasure. Then I found that if I take strips one row deep along the edge, nothing can touch me, and I was bored and winning. The brave way has to be the better way, and being caught should be a moment and not just a stop.",
+  played: "Every trip out is a small dare, and the board filling up is a pleasure to watch. But the rules leave a safe way to play it: strips one row deep along the edge, where very little can reach you. The brave way has to be the better way, and being caught should be a moment and not just a stop.",
   ideas: {
     a: {
       title: "Cage one, then slash", size: "Bold", line: "Shut a spark in a small space and its power is yours. Spend it on one cut, straight across the board.",

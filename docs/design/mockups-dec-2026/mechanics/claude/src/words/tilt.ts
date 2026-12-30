@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "tilt", name: "Tilt", rank: 53, group: "Strategy",
-  played: "The table is gorgeous and the marble has real weight. It is the best looking thing in the Strategy set. But once I could read the maze I knew exactly what the next twenty seconds were, and all that was left was doing it neatly. The walls always win. I would like the table to have a few more ways round.",
+  played: "The table is gorgeous, and it is the best looking thing in the Strategy set. But once the maze has been read, the next twenty seconds are settled and all that is left is doing it neatly. The walls always win. The table could do with a few more ways round.",
   ideas: {
     a: {
       title: "The other side", size: "Bold", line: "The holes do not end your run. They go through. The table turns over, and there is a maze on the back.",
@@ -29,6 +29,6 @@ export default {
     },
   },
   pick: "a",
-  why: "I laughed the first time it turned over. It takes the thing you were most afraid of on the table and makes it the way through, and it doubles what there is to work out without making the maze any busier. Thump the table is the one I would build if you want something in a week.",
+  why: "It takes the thing you were most afraid of on the table and makes it the way through, and it doubles what there is to work out without making the maze any busier. Thump the table is the one I would build if you want something small first.",
   chose: "The back of the table is drawn in a cold blue so you always know which side you are on. If you would rather keep it all walnut, a paler wood would do the same job.",
 } satisfies Words;

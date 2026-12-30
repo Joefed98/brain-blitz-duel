@@ -2,9 +2,11 @@
 
 Strategy, #38 of 119 in the 30 December ranking (`bubble`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-It looks wonderful, and cutting a root so that a whole section drops is the right idea to build on. But the gun is a straight line, and once I had seen which root to cut there was seldom a question of whether I could. These make the shot itself something to learn, or make one shot worth thinking two ahead for.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+It looks wonderful, and cutting a root so that a whole section drops is the right idea to build on. But the gun is a straight line, so once you have seen which root to cut there is seldom a question of whether you can. These make the shot itself something to learn, or make one shot worth thinking two ahead for.
 
 ## The current (bold)
 

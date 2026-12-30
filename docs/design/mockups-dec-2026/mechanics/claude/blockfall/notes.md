@@ -2,7 +2,9 @@
 
 Retro, #36 of 119 in the 30 December ranking (`blockfall`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
+
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
 Clean, quick and fair, and the cascades are a nice touch. The trouble is that everyone knows this game by heart, so a strong player here is just someone who has played the old one a lot. It needs moves the old one never had. All three of these are about what the well itself can do.
 

@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "matchup", name: "Gemstone", rank: 37, group: "Strategy",
-  played: "Handsome, and seeing the next three gems above each column is a very good idea. But I kept finding that the first match I saw was nearly as good as the best one, because after it falls, luck does the rest. There is not enough on the board that you are building. These give you something to build, or a hand on how it falls.",
+  played: "Handsome, and seeing the next three gems above each column is a very good idea. But past those three rows luck does the rest, so an early match is often not far behind the best one. There is not enough on the board that you are building. These give you something to build, or a hand on how it falls.",
   ideas: {
     a: {
       title: "The great stone", size: "Bold", line: "Four of a colour in a square melt into one great stone. Feed it, and it grows. Then choose when to break it.",

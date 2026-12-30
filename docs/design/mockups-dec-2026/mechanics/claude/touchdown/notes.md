@@ -2,11 +2,11 @@
 
 Retro, #111 of 119 in the 30 December ranking (`touchdown`). Pictures: [sheet.jpg](sheet.jpg).
 
-**Already strong.** true
+## How it plays today
 
-## Playing it today
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
-The best of the lot for me, and rightly at the bottom of the worst list. The craft has weight, it does only what I tell it, and a gold landing after a bad approach made me grin. One tank for five pads is just the right worry. So these are three more things to be good at, for someone who can already land it every time.
+**Already strong.** Rightly at the bottom of the worst list, and the strongest of these thirty for me. The craft does only what it is told, a gold landing is hard to earn, and one tank for five pads is just the right worry. So these are three more things to be good at, for someone who can already land it every time.
 
 ## A load on a line (bold)
 

@@ -1,6 +1,0 @@
-import { writeFileSync } from "node:fs"; import { launch, open } from "./stage";
-const out=process.argv[2]!, b=await launch();
-for (const a of process.argv.slice(3)) { const [id,sec="12"]=a.split("@") as [string,string]; try { const g=await open(b,id,{}); for(let i=0;i<Number(sec)*4;i++) await g.run(250);
- const r=await g.page.evaluate(()=>{const s=(window as any).__live; const seen=new WeakSet(); const f=(v:any,d:number):any=>{ if(typeof v==="function")return "fn"; if(typeof v!=="object"||v===null)return v; if(ArrayBuffer.isView(v)) return [...(v as any)]; if(v instanceof Map) return {map:[...v].slice(0,6)}; if(seen.has(v))return "~"; seen.add(v); if(Array.isArray(v)) return v.map(x=>f(x,d+1)); return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,f(x,d+1)]));}; const c=document.querySelector("[data-game-stage] canvas") as HTMLCanvasElement|null, q=c?.getBoundingClientRect(); return {box:q&&[q.x,q.y,q.width,q.height,c!.width,c!.height], s:s?f(s,0):null}; });
- writeFileSync(`${out}/${id}.json`,JSON.stringify(r)); console.log(id,JSON.stringify(r.box),r.s?Object.keys(r.s).length:"none"); await g.close(); } catch(e){console.log(id,"ERR",String(e).slice(0,200));} }
-await b.close();

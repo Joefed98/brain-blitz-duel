@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "breaker", name: "Breaker", rank: 39, group: "Retro",
-  played: "It sounds and looks great, and the charged ball going clean through five bricks is a treat. But you earn it by standing still, which is a strange thing to ask of a hand. The wall is also only ever chipped at, one brick after the next. I want the wall to come down, and I want my hand to have done something.",
+  played: "It looks great, and a charged ball going clean through five bricks is a treat to watch. But the charge is earned by standing still, which is a strange thing to ask of a hand. The wall is also only ever chipped at, one brick after the next. The wall should come down, and the hand should have done something.",
   ideas: {
     a: {
       title: "Bring down the wall", size: "Bold", line: "The wall hangs from the ceiling. Cut what is holding a piece up, and the whole piece falls.",

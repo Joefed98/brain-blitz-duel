@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "freecell", name: "Free Cell", rank: 87, group: "Cards & Board", strong: true,
-  played: "Strong, and I would not change the bones of it. Everything is face up, every deal can be done, and forty cards in two minutes is just the right size. The efficiency marks make me think before I tap. What I would add is a second way to read a deal. Now there is one question, where are the Aces, and once you have answered it the rest tends to follow.",
+  played: "Strong, and the bones of it should not change. Everything is face up, every deal can be done, and forty cards in two minutes is just the right size. The efficiency marks reward thinking before you tap. What could be added is a second way to read a deal. Now there is one question, where are the Aces, and once that is answered the rest tends to follow.",
   ideas: {
     a: {
       title: "From both ends", size: "Bold", line: "A suit can go home from the Ace up, or from the ten down. Finish it where the two meet.",

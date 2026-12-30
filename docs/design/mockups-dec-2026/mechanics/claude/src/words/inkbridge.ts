@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "inkbridge", name: "Rainbow Bridge", rank: 14, group: "Strategy",
-  played: "Charming to look at, and the six drops each ask something different, which is good design. But you draw, press, and then have nothing to do but watch. When it misses you often cannot tell which bit of the line was wrong, so you nudge it and try again. That is guessing, and guessing never makes anybody better.",
+  played: "Charming to look at, and the six drops each ask something different, which is good design. But you draw, press, and then have nothing to do but watch. When it misses, the game does not show which bit of the line was wrong, so the next try is a nudge and a guess, and guessing never makes anybody better.",
   ideas: {
     a: {
       title: "Pluck the bridge", size: "Bold", line: "The bridge is a bowstring. Pull it down, wait for the coin, and let go.",

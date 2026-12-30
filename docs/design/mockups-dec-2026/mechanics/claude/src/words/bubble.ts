@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "bubble", name: "Coral Pop", rank: 38, group: "Strategy",
-  played: "It looks wonderful, and cutting a root so that a whole section drops is the right idea to build on. But the gun is a straight line, and once I had seen which root to cut there was seldom a question of whether I could. These make the shot itself something to learn, or make one shot worth thinking two ahead for.",
+  played: "It looks wonderful, and cutting a root so that a whole section drops is the right idea to build on. But the gun is a straight line, so once you have seen which root to cut there is seldom a question of whether you can. These make the shot itself something to learn, or make one shot worth thinking two ahead for.",
   ideas: {
     a: {
       title: "The current", size: "Bold", line: "A current runs across the tank and carries your shot with it. You can bend one round a corner.",

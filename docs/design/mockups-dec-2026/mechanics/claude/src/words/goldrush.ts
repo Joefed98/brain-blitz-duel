@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "goldrush", name: "Gold Rush", rank: 60, group: "Retro",
-  played: "It is a handsome mine and I wanted every stone in it. How deep to go is a real question, too. What wears thin is that the digging itself is one thing, holding a direction, and the way home is the same tunnel again with nothing happening in it. The mine has rocks, and dynamite, and depth. I want them to do something with each other.",
+  played: "It is a handsome mine, and how deep to go is a real question. What looks thin is that the digging itself is one thing, holding a direction, and the way home is the same tunnel again with nothing happening in it. The mine has rocks, and dynamite, and depth. They ought to do something with each other.",
   ideas: {
     a: {
       title: "Let the river in", size: "Bold", line: "There is water shut up in the rock. Break the wall, and it lifts you and your whole haul to the top.",
@@ -29,5 +29,5 @@ export default {
     },
   },
   pick: "c",
-  why: "The dynamite, the fuse and the danger are all in the game already. This only says what happens to someone who stands in exactly the right place, and suddenly there is a skill in it. People will find it by accident once, and then never dig the long way again. The river is the grand one, and I would love to see it, but the shot is a week and it is a delight.",
+  why: "The dynamite, the fuse and the danger are all in the game already. This only says what happens to someone who stands in exactly the right place, and suddenly there is a skill in it. People will find it by accident once, and then never dig the long way again. The river is the grand one, and I would love to see it, but the shot is far smaller to build.",
 } satisfies Words;

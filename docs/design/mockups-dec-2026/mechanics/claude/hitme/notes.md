@@ -2,9 +2,11 @@
 
 Cards & Board, #28 of 119 in the 30 December ranking, Practice only (`hitme`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-A lovely idea that everyone already half knows: twenty-one, with guns. The big shot at exactly 21 feels great. But each card is its own small sum, played on whichever gun it fits, and most of the time only one gun does fit. There is nothing to build towards, so there is not much to plan.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+A lovely idea that everyone already half knows: twenty-one, with guns. The big shot at exactly 21 is the moment. But each card is its own small sum, played on whichever gun it fits, and often only one gun does fit. There is nothing to build towards, so there is not much to plan.
 
 ## Broadside (bold), my pick
 

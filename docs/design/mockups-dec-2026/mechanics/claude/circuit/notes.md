@@ -2,9 +2,11 @@
 
 Joulz, #45 of 119 in the 30 December ranking (`circuit`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-Looks superb and has real pressure. You are always four tiles ahead, turning, and it never lets up. But that is also the trouble. It is one line, and any line will do, so a run is a long string of the same small job. These give the line a shape worth making.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+It looks superb, and the pressure never lets up: always a few tiles ahead, turning. But that is also the trouble. It is one line, and any line will do, so a run is a long string of the same small job. These give the line a shape worth making.
 
 ## Close the loop (bold), my pick
 

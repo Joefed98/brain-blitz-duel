@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "cross", name: "Spacewalk", rank: 43, group: "Retro",
-  played: "One of the best-looking of the Retro games, and the timetable gave it a plan. But the walking is still one hop at a time across a road, and nothing about it feels like space. You never float. When a bay is open there is a bridge, and then there is nothing to dodge at all. These make the crossing itself the thing you get good at.",
+  played: "One of the best-looking of the Retro games, and the timetable gave it a plan. But the walking is still one hop at a time across a road, and nothing about it looks like space. You never float. When a bay is open there is a bridge, and then there is nothing to dodge at all. These make the crossing itself the thing to get good at.",
   ideas: {
     a: {
       title: "Push off", size: "Bold", line: "There is no gravity out here. Pull back, let go, and drift straight through everything in one long push.",

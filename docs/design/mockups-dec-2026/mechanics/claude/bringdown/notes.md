@@ -2,9 +2,11 @@
 
 Strategy, #56 of 119 in the 30 December ranking, Practice only (`bringdown`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-The falls are lovely and a whole block on one charge is a real thrill. The trouble is what I do in between: a ring appears, there are two seconds on it, and I swipe at whatever is nearest. I was never really demolishing anything. I was passing a parcel. These give you something to set up, and something to do while it falls.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+The falls are lovely, and a whole block on one charge is the high point. The trouble is what comes in between: a ring appears with two seconds on it, and the quick answer is to swipe at whatever is nearest. That is closer to passing a parcel than to demolition. These give the player something to set up, and something to do while it falls.
 
 ## Tie two together (bold), my pick
 

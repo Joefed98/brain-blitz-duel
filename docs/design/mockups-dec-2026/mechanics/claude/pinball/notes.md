@@ -2,11 +2,11 @@
 
 Retro, #30 of 119 in the 30 December ranking (`pinball`). Pictures: [sheet.jpg](sheet.jpg).
 
-**Already strong.** true
+## How it plays today
 
-## Playing it today
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
-This is already a strong game. The ball feels like steel, the plunger is a real choice, and calling a ramp then finding its opposite is proper pinball. Two things are missing that every real table has: something you can do when the ball is heading down the middle, and somewhere on the table you have not been yet. These ideas add to it and replace nothing.
+**Already strong.** The plunger is a real choice, and calling a ramp then finding its opposite is proper pinball. Two things are missing that every real table has: something you can do when the ball is heading down the middle, and somewhere on the table you have not been yet. These ideas add to it and replace nothing.
 
 ## The cellar (bold)
 

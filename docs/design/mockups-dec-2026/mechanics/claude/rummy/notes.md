@@ -2,9 +2,11 @@
 
 Cards & Board, #4 of 119 in the 30 December ranking (`rummy`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-I played the Normal deal out in nine turns. The table is lovely, but the plan is thin. The app groups the hand for you, the stock is blind, and most turns come down to throwing the card that matches nothing. A blind draw can rescue a bad throw, so good play is hard to tell from luck.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+A perfect run on the Normal deal goes out in nine turns. The table is lovely, but the plan is thin. The app groups the hand for you, the stock is blind, and most turns come down to throwing the card that matches nothing. A blind draw can rescue a bad throw, so good play is hard to tell from luck.
 
 ## Two hands, one throw (bold)
 

@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "flail", name: "Flail", rank: 27, group: "Retro", practice: true,
-  played: "The weight on the end of the chain feels right, and the arena is the best-looking floor in Retro. But a steady circle with the thumb clears most of a wave. There is no reason to aim the ball, only to keep it going round. The swing is good; it needs to lead somewhere.",
+  played: "The weight on the end of the chain is the right idea, and the arena is the best-looking floor in Retro. But a steady circle with the thumb looks enough for most of a wave. There is little reason to aim the ball, only to keep it going round. The swing is good; it needs to lead somewhere.",
   ideas: {
     a: {
       title: "Let go", size: "Bold", line: "Lift your thumb and the ball flies off the way it was going. Put it down again and the ball comes home, through anything between you.",

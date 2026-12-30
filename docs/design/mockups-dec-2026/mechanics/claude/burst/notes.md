@@ -2,7 +2,9 @@
 
 Retro, #44 of 119 in the 30 December ranking (`burst`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
+
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
 
 Clear, tense, and every loss is your own fault, which is how it should be. Splitting to one side is a good skill. What it does not have is a moment. A strong player clears it neatly, one beam at a time, and from outside it looks much the same as an ordinary one. A game called Fission should be able to go off.
 

@@ -2,9 +2,11 @@
 
 Cards & Board, #47 of 119 in the 30 December ranking (`tripeaks`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-Quick, pretty, and the parked card was a very good addition. But most turns there is one card that goes, and I tap it. When there are two, it is hard to tell which was better, and I seldom found out. A plan needs more than one place to put things.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+Quick, pretty, and the parked card was a very good addition. But on many turns there is one card that goes, and you tap it. When there are two, the game gives little help in telling which was better. A plan needs more than one place to put things.
 
 ## Two ropes (bold), my pick
 

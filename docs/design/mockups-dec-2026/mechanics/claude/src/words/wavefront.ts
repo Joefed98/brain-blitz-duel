@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "wavefront", name: "Wavefront", rank: 49, group: "Retro",
-  played: "The linked leaders are a proper idea, and the mothership is a treat. In between I slid left and right along the bottom, as everyone has since 1978. Dodging and shooting ask for the same thumb, and the safe place is always the same place. The ship needs somewhere to go.",
+  played: "The linked leaders are a proper idea, and the mothership is a treat. In between, the ship slides left and right along the bottom, as ships have since 1978. Dodging and shooting ask for the same thumb, and the safe place is always the same place. The ship needs somewhere to go.",
   ideas: {
     a: {
       title: "Get behind them", size: "Bold", line: "Flick up and fly through the formation. Their backs have no shields.",

@@ -2,9 +2,11 @@
 
 Retro, #43 of 119 in the 30 December ranking (`cross`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-One of the best-looking of the Retro games, and the timetable gave it a plan. But the walking is still one hop at a time across a road, and nothing about it feels like space. You never float. When a bay is open there is a bridge, and then there is nothing to dodge at all. These make the crossing itself the thing you get good at.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+One of the best-looking of the Retro games, and the timetable gave it a plan. But the walking is still one hop at a time across a road, and nothing about it looks like space. You never float. When a bay is open there is a bridge, and then there is nothing to dodge at all. These make the crossing itself the thing to get good at.
 
 ## Push off (bold), my pick
 

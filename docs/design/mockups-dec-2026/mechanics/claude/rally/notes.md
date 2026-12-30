@@ -2,9 +2,11 @@
 
 Retro, #20 of 119 in the 30 December ranking (`rally`). Pictures: [sheet.jpg](sheet.jpg).
 
-## Playing it today
+## How it plays today
 
-Two balls, one bat, and a proper finish to aim for. It is good, and it gets tense when the bat has shrunk. What it lacks is a brave shot. The bat only ever slides along one line, so an attack and a save feel the same in the hand, and the safest place to stand is always the same place.
+_From watching its recorded run on the real screen and reading its rules. Not played by hand._
+
+Two balls, one bat, and a proper finish to aim for, and it tightens nicely once the bat has shrunk. What it lacks is a brave shot. The bat only ever slides along one line, so an attack and a save are the same movement, and the safest place to stand is always the same place.
 
 ## Rush the net (bold), my pick
 

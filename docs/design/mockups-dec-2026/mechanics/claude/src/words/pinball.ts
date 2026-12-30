@@ -1,7 +1,7 @@
 import type { Words } from "../words";
 export default {
   id: "pinball", name: "Pinball", rank: 30, group: "Retro", strong: true,
-  played: "This is already a strong game. The ball feels like steel, the plunger is a real choice, and calling a ramp then finding its opposite is proper pinball. Two things are missing that every real table has: something you can do when the ball is heading down the middle, and somewhere on the table you have not been yet. These ideas add to it and replace nothing.",
+  played: "The plunger is a real choice, and calling a ramp then finding its opposite is proper pinball. Two things are missing that every real table has: something you can do when the ball is heading down the middle, and somewhere on the table you have not been yet. These ideas add to it and replace nothing.",
   ideas: {
     a: {
       title: "The cellar", size: "Bold", line: "Down the middle is not the end. There is one more flipper under the table, one shot, and one way back up.",
