@@ -99,7 +99,7 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const dot = (colour: string) => <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: colour, marginRight: 6 }} />;
   return (
     <div data-downhill-run-picture="" style={{ display: "flex", width: "100%", flexDirection: "column", gap: 10, fontFamily: "var(--jz-font)" }}>
-      <div ref={box} role="img" aria-label="Your line down the course" style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
+      <div ref={box} role="img" aria-label="Your line down the course" style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "max(40svh, calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 308px))", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
         <canvas ref={flat} aria-hidden="true" data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
         <canvas ref={gl} aria-hidden="true" data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
       </div>

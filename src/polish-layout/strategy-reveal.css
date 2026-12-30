@@ -223,3 +223,10 @@
 .run-scene ~ [data-flip-run-picture] [data-flip-run-stats], .run-scene ~ * [data-flip-run-stats] { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; column-gap: 6px !important; }
 .run-scene ~ [data-flip-run-picture] [data-flip-run-stats] > * > :first-child, .run-scene ~ * [data-flip-run-stats] > * > :first-child { font-size: 20px !important; line-height: 24px !important; }
 .run-scene ~ [data-flip-run-picture] [data-flip-run-stats] > * > :last-child, .run-scene ~ * [data-flip-run-stats] > * > :last-child { font-size: 11px !important; line-height: 14px !important; }
+
+/* Iron Wall under its own play: the three figures on one row; the wall as it stood says the rest (the wave table leaves). */
+.run-scene ~ [data-bastion-run] > .reveal-stats, .run-scene ~ * [data-bastion-run] > .reveal-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.run-scene ~ [data-bastion-run] > .reveal-run-picture, .run-scene ~ * [data-bastion-run] > .reveal-run-picture { display: none; }
+.run-scene ~ [data-bastion-run] .reveal-stat, .run-scene ~ * [data-bastion-run] .reveal-stat { padding: 4px 2px 6px; }
+.run-scene ~ [data-bastion-run] .reveal-stat-value, .run-scene ~ * [data-bastion-run] .reveal-stat-value { font-size: 22px; line-height: 26px; white-space: nowrap; }
+.run-scene ~ [data-bastion-run] .reveal-stat-label, .run-scene ~ * [data-bastion-run] .reveal-stat-label { font-size: 11px; line-height: 14px; }
