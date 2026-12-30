@@ -15,7 +15,7 @@ import { iatan2 } from "../src/lib/arcade/trig";
 import type { Level } from "../src/lib/levels/levels";
 import { ALL_LEVELS, Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { median } from "./pastlives-bots";
-import { senderOracleEvents } from "./sender-oracle";
+import { hintsOf, senderOracleEvents } from "./sender-oracle";
 
 const U = 256;
 interface Shape {
@@ -52,7 +52,7 @@ function off(m: SenderMissile, q: SenderShip, lead: boolean, ahead: number): num
 
 export function senderBotEvents(seed: number, levelName: Level | null, skill: SkillLevel, human: Human = new Human("sender", seed, skill), rev: SenderRev = SENDER_REV_FIRST): { events: ArcadeInputEvent[]; state: SenderState } {
   const level = senderLevelOf(levelName);
-  if (skill === "perfect") return senderOracleEvents(seed, level, 60, 1, 260, rev);
+  if (skill === "perfect") return senderOracleEvents(seed, level, 60, 1, 260, rev, rev === SENDER_REV_FIRST ? [] : hintsOf(seed, level));
   const shape = SHAPES[skill];
   const o = SENDER_LEVELS[level];
   const game = senderGameFor(level, rev);

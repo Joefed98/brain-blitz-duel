@@ -1,6 +1,7 @@
 # Return to Sender on the arcade scoring standard
 
-Live stamp: **`senderRev` 1** (27 Dec 2026). Born on the standard: there is no older stamp.
+Live stamp: **`senderRev` 2** (30 Dec 2026; see "Rev 2" below). Rounds stamped `senderRev` 1 (27 Dec 2026, born on the standard)
+replay and score as they always did.
 
 **Return to Sender** (`sender`; Action) defends a city with the attackers' own missiles. Hold to open a gravity well, let what
 it catches swing round, and lift when it points at the ship that fired it. Built from Joe's pick of the December idea rounds
@@ -10,6 +11,28 @@ Sim `src/lib/arcade/sender.ts` (levels as data in `senderLevels.ts`), art `sende
 Past Lives in `actionLook.renderer.ts`, stage `src/puzzles/sender.tsx`, replay `replaySenderRun(seed, raw, rev, level)` in
 `src/lib/duel/sender.ts`, deal `senderDeal.server.ts`, check `scripts/sender-check.ts`, oracle `scripts/sender-oracle.ts`,
 simulated players `scripts/sender-bots.ts`.
+
+## Rev 2 (30 Dec 2026)
+
+The same waves, shots, wells, levels and marks with a truer let go. A round without a known stamp is refused; a sim asked for without
+one is rev 1.
+
+- **The send-off.** A missile that is yours, let go of on a line that only just passes the ship that fired it, is turned onto that
+  ship's edge (8 px inside it), leading its sway. It turns by 7° at most on Easy and Normal and 6° on Hard and Expert (`sendOff`), and
+  never towards another ship.
+- **A slip.** A finger back within 8 ticks and 60 px of the well it left still has that well: the time it had left, and its missiles with
+  the swing they had. It is not a way to a longer hold.
+- **The double return.** Two shots from one lift that both go home are called out. It pays nothing extra: it is already the quickest way
+  through a wave. Shots from one lift no longer take each other out.
+- **The deal** is the same 120 seeds a level.
+
+Drawing, both stamps: the sky is darker and cooler where the missiles fly. The aim line is plain white, and gold with a ring round the
+ship when the shot would go home; on rev 2 it shows the turn the send-off would give. The ship a held missile came from is ringed in
+the colour they share. A dome about to be hit glows red.
+
+Proof: `sender-polish-check` replays 16 runs recorded on rev 1 before the change, holds each rule above, and replays a winning log for
+all 480 dealt seeds (`scripts/fixtures/sender-rev2-wins.json`, built by `scripts/sender-rev2-wins.ts`). The lazy plays on rev 2 (mean,
+best over the dealt seeds): nudging pays 95, 166 on Easy, 93, 174 on Normal, 99, 179 on Hard and 66, 119 on Expert; dragging is as before.
 
 ## Rules (`senderRev` 1)
 

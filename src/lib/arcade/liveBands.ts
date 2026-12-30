@@ -366,9 +366,9 @@ export const LIVE_BANDS = {
   // Fragile (Speed) and Bring It Down (Strategy), 27 Dec 2026: born on the arcade scoring standard at revision 1.
   fragile: { field: "fragileRev", rev: FRAGILE_REV, curve: stdCoreCurve(FRAGILE_STD_SPEC), std: FRAGILE_STD_SPEC, born: true },
   bringdown: { field: "bringdownRev", rev: BRINGDOWN_REV, curve: stdCoreCurve(BRINGDOWN_STD_SPEC), std: BRINGDOWN_STD_SPEC, born: true },
-  // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1 (cells 150, shields 20, speed 30).
+  // Past Lives (Action, 27 Dec 2026): born on the arcade scoring standard at pastRev 1; pastRev 2 (30 Dec 2026) pays the same (cells 150, shields 20, speed 30).
   pastlives: { field: "pastRev", rev: PAST_REV, curve: stdCoreCurve(PAST_STD_SPEC), std: PAST_STD_SPEC, born: true },
-  // Return to Sender (Action, 27 Dec 2026): born on the arcade scoring standard at senderRev 1 (ships 130, to sender 50, city 20).
+  // Return to Sender (Action, 27 Dec 2026): born on the arcade scoring standard at senderRev 1; senderRev 2 (30 Dec 2026) pays the same (ships 130, to sender 50, city 20).
   sender: { field: "senderRev", rev: SENDER_REV, curve: stdCoreCurve(SENDER_STD_SPEC), std: SENDER_STD_SPEC, born: true },
   // Swallow the Sun and Flail (Retro, 27 Dec 2026): born on the arcade scoring standard at rev 1 (worlds 80, skims 40, the
   // sun 50, speed 30; wrecked 130, big swings 30, shields 20, speed 20).

@@ -2262,16 +2262,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("touchdown"),
     },
-    // Past Lives (Action, pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): every life you finish runs again as a ghost.
+    // Past Lives (Action, pastRev 2, 30 Dec 2026; docs/arcade-standard/pastlives.md): every life you finish runs again as a ghost.
     pastlives: {
       goal: "Pick up every power cell of every life without running into your own past.",
       how: [
         { action: "Drag anywhere", detail: "to run: the Captain follows your finger from a distance." },
         { action: "The last cell", detail: "ends that life. The next life’s cells light up and you carry straight on." },
         { action: "Every life you finish", detail: "runs again beside you as a ghost, step for step as you ran it. Tidy lives leave short, easy ghosts." },
-        { action: "Touch a ghost", detail: "and it costs a shield, and burns that ghost out for good. No shields left and the run ends." },
+        { action: "Touch a ghost", detail: "and it costs a shield, and burns that ghost out for good. A light brush is only a near miss. No shields left and the run ends." },
         { action: "The hollow ring", detail: "shows where your next life will start, once two cells are left. End this life beside it." },
-        { action: "The dots ahead of a ghost", detail: "show where it is about to run. On Hard and Expert they show only when it is about to cross you.", helpOnly: true },
+        { action: "The dots ahead of a ghost", detail: "show where it is about to run. On Hard and Expert they show only when it is about to cross you. A red ring marks where one will hit you.", helpOnly: true },
         { action: "Each new life", detail: "starts with a moment of cover, the ring round you. So does a touch.", helpOnly: true },
         { action: "Walls", detail: "stop you, never a ghost’s path: it goes where you went.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD (hold) run.", helpOnly: true },
@@ -2280,7 +2280,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pastlives"),
     },
-    // Return to Sender (Action, senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
+    // Return to Sender (Action, senderRev 2, 30 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
     sender: {
       goal: "Fling the ships’ own missiles back at them and save the city.",
       how: [
@@ -2289,7 +2289,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Match the colour", detail: "to return it to its sender. A ship hit by its own missile, once you have let it go, scores the most." },
         { action: "Don’t hold too long:", detail: "the ring runs down, and a well that snaps takes a second to come back." },
         { action: "The middle is deadly:", detail: "a missile that hits it blows the well up. Open beside a missile, not on it." },
-        { action: "The short line", detail: "on a missile you hold is the way it would fly if you let go now. It is shorter on the harder levels.", helpOnly: true },
+        { action: "The short line", detail: "on a missile you hold is the way it would fly if you let go now. It turns gold when that takes it home, with a little help if the line only just passes its ship. It is shorter on the harder levels.", helpOnly: true },
         { action: "Drag", detail: "to move the well and carry what it holds. It stays below the ships.", helpOnly: true },
         { action: "Each dome", detail: "cracks at the first hit and falls at the second. All three down and the run ends.", helpOnly: true },
         { action: "Another ship’s missile", detail: "only wears a big ship down. On Hard the big ships are armoured against it, and on Expert every ship is.", helpOnly: true },

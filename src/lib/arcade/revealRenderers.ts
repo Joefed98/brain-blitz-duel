@@ -417,9 +417,9 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
     return replayTouchdownRun(d?.seed ?? seedOf(p), a, d?.level ?? null, undefined, d?.touchdownRev);
   }, undefined, touchdownRevealArt),
   // Past Lives (27 Dec 2026): every life's path at once, the last one gold.
-  pastlives: simple("#4DF3FF", PAST_W, PAST_H, pastArtGame(), (p, a) => replayPastRun(seedOf(p), a, puzzleLevel(p)), undefined, { draw: drawPastRunPicture }),
+  pastlives: simple("#4DF3FF", PAST_W, PAST_H, pastArtGame(), (p, a) => replayPastRun(seedOf(p), a, puzzleLevel(p), undefined, p.type === "pastlives" ? p.pastRev : undefined), undefined, { draw: drawPastRunPicture }),
   // Return to Sender (27 Dec 2026): the last moment over the city.
-  sender: simple("#F5C64B", SENDER_W, SENDER_H, senderArtGame(), (p, a) => replaySenderRun(seedOf(p), a, puzzleLevel(p))),
+  sender: simple("#F5C64B", SENDER_W, SENDER_H, senderArtGame(), (p, a) => replaySenderRun(seedOf(p), a, puzzleLevel(p), undefined, p.type === "sender" ? p.senderRev : undefined)),
   // Swallow the Sun and Flail (Dec 2026): the last frame of the run; the way it went is the reveal's own picture (RunPicture).
   swallow: simple("#FFC94A", SWALLOW_W, SWALLOW_H, { draw: (ctx, state: SwallowState, size) => swallowArtGame().draw(ctx, state, size) }, (p, a) => {
     const d = swallowDealOf(p);

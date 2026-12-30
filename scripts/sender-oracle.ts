@@ -99,13 +99,67 @@ function think(s: SenderState, rnd: () => number, tries: number): Plan | null {
   return best;
 }
 
+/** Ticks since the wave in the sky came in, read off a ship's sway (125 a tick, which 30,933 undoes in 65536). */
+const sinceWave = (s: SenderState): number => (s.ships.length ? (((s.ships[0]!.angle - s.ships[0]!.plan.phase) & 65535) * 30_933) % 65_536 : -1);
+
+/** A hold of the first stamp's run, by the wave it was made in and how far into it. */
+interface Hint {
+  wave: number;
+  at: number;
+  x: number;
+  y: number;
+  held: number;
+}
+/** The first stamp's run on this deal as holds: a wave is the same wave on both stamps, whenever it comes in. */
+export function hintsOf(seed: number, level: Level): Hint[] {
+  const { events } = senderOracleEvents(seed, level, 60, 1, 90);
+  const by = new Map(events.map((e) => [e.t, e]));
+  const g = senderGameFor(level);
+  const out: Hint[] = [];
+  let open: Hint | null = null;
+  let from = 0;
+  for (let s = g.init(seed); !g.isOver(s); ) {
+    const e = by.get(s.tick + 1) ?? null;
+    if (e && !s.well && s.ships.length) {
+      open = { wave: s.wave, at: sinceWave(s), x: e.a, y: e.b, held: 0 };
+      from = s.tick;
+    } else if (e && s.well && open) {
+      out.push({ ...open, held: s.tick - from });
+      open = null;
+    }
+    s = g.step(s, e);
+  }
+  return out;
+}
+
+/** The first stamp's next hold, let go of within a few ticks of when it was, whichever leaves things best; null when none does here. */
+function follow(s: SenderState, hints: readonly Hint[]): Plan | null {
+  const now = sinceWave(s);
+  const h = now < 0 ? undefined : hints.find((q) => q.wave === s.wave && q.at >= now - 3);
+  if (!h) return null;
+  const wait = Math.max(0, h.at - now, s.letGo ? 9 - (s.tick - s.letGo.at) : 0);
+  let f = coast(s, wait);
+  if (f.ended || f.cool || f.wave !== s.wave) return null;
+  f = senderStep(f, hold(f.tick + 1, h.x, h.y));
+  let best: Plan | null = null;
+  for (let t = 1; t <= h.held + 8 && f.well && !f.ended; t++) {
+    if (t >= h.held - 8) {
+      const end = coast(senderStep(f, lift(f.tick + 1)), 150);
+      const v = worth(end) - 20 * Math.abs(t - h.held);
+      if (perfect(end) && (!best || v > best.v)) best = { x: h.x, y: h.y, wait, held: t, v };
+    }
+    f = senderStep(f, null);
+  }
+  return best && best.v > worth(s) - 400 ? best : null;
+}
+
 const perfect = (s: SenderState) => senderCity(s.domes) === SENDER_CITY_HITS && s.sunk === s.returned;
 
 /**
  * The oracle's run. Every hold it settles on is a rung; when a dome falls, a ship goes down to the wrong missile or a wave drags
  * on, it climbs back a few rungs and looks again with other dice, until the run is perfect or `budget` rungs are spent.
  */
-export function senderOracleEvents(seed: number, levelName?: Level | null, tries = 60, salt = 1, budget = 260, rev: SenderRev = SENDER_REV_FIRST): { events: ArcadeInputEvent[]; state: SenderState } {
+export function senderOracleEvents(seed: number, levelName?: Level | null, tries = 60, salt = 1, budget = 260, rev: SenderRev = SENDER_REV_FIRST, hints: readonly Hint[] = []): { events: ArcadeInputEvent[]; state: SenderState } {
   const level = senderLevelOf(levelName);
   const game = senderGameFor(level, rev);
   let a = (seed ^ Math.imul(salt, 0x9e3779b1)) >>> 0;
@@ -120,11 +174,13 @@ export function senderOracleEvents(seed: number, levelName?: Level | null, tries
   const rungs: { s: SenderState; events: number }[] = [{ s, events: 0 }];
   let best = { s, events, v: -Infinity };
   let back = 1;
+  let led = true;
   let top = 0;
   for (let n = 0; n < budget; n++) {
     let plan: Plan | null = null;
     while (!s.ended && perfect(s)) {
-      plan = s.cool ? null : think(s, rnd, tries);
+      plan = (led && hints.length ? follow(s, hints) : null) ?? (s.cool ? null : think(s, rnd, tries));
+      led = true;
       if (plan) break;
       s = coast(s, 8);
     }
@@ -152,6 +208,8 @@ export function senderOracleEvents(seed: number, levelName?: Level | null, tries
     rungs.length = to + 1;
     s = rungs[to]!.s;
     events = events.slice(0, rungs[to]!.events);
+    // It fell from here on the known way: the next step is its own.
+    led = false;
   }
   return { events: best.events, state: best.s };
 }
@@ -177,11 +235,12 @@ export function senderProve(seed: number, level: Level | null | undefined, event
 /** The oracle's run through the server's replay: the proof. It has another go or two, looking harder, when a run falls short. */
 export function senderOracleRun(seed: number, level?: Level | null, goes = 3, budget = 260, rev: SenderRev = SENDER_REV_FIRST): { answer: string; result: SenderResult; state: SenderState } {
   let best: { events: ArcadeInputEvent[]; state: SenderState } | null = null;
-  // On senderRev 2 many short goes with other dice find a perfect run sooner than a few long ones.
+  // On senderRev 2 it follows the first stamp's run where that still works, and many short goes with other dice beat a few long ones.
   const first = rev === SENDER_REV_FIRST;
+  const hints = first ? [] : hintsOf(seed, senderLevelOf(level));
   const most = first || goes === 1 ? goes : 4 * goes;
   for (let g = 0; g < most; g++) {
-    const run = first ? senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget) : senderOracleEvents(seed, level, 60, g + 1, 90, rev);
+    const run = first ? senderOracleEvents(seed, level, 60 + g * 30, g + 1, budget) : senderOracleEvents(seed, level, 30, g + 1, 90, rev, hints);
     if (!best || senderGameFor(level).score(run.state) > senderGameFor(level).score(best.state)) best = run;
     if (run.state.ended === 1 && senderCity(run.state.domes) === SENDER_CITY_HITS && run.state.returned === run.state.plan.ships) break;
   }
