@@ -15,7 +15,8 @@ import { replayCurlingRun } from "../../src/lib/duel/curling";
 import { CURLING_BANK_V5 } from "../../src/lib/duel/curlingBankV5.server";
 import { proof as bar } from "../sports-gameplay/curling";
 import { proof as delivery } from "../sports-controls/curling";
-import { proof } from "../arcade-b/curling";
+import { proof as four } from "../arcade-b/curling";
+import { proof } from "../sports-feel/curling";
 import { gameplayEntry } from "../sports-gameplay/entry";
 import type { StdEntry } from "./entry";
 
@@ -78,4 +79,4 @@ const before: StdEntry = {
   },
 };
 
-export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(delivery, gameplayEntry(bar, before)));
+export const entry: StdEntry = gameplayEntry(proof, gameplayEntry(four, gameplayEntry(delivery, gameplayEntry(bar, before))));
