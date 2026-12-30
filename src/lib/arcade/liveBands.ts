@@ -80,7 +80,7 @@ import { SLIPSTREAM_REV_DEALT, SLIPSTREAM_V2_STD_SPEC } from "./slipstream";
 import { ST_STD_SPEC, STAMPEDE_REV } from "./stampede";
 import { PUCKRUSH_REV_DEALT, PR_STD_SPEC_V3, PR_BAND_CURVE } from "./puckrush";
 import { VERTIGO_REV_DEALT, VG_STD_SPEC_DRAG, VG_RACE_CURVE } from "./vertigo";
-import { ALLEYROLL_REV_SUM, AR4_BAND_CURVE, AR4_STD_SPEC } from "./ringer3";
+import { ALLEYROLL_REV_FEEL, AR4_BAND_CURVE, AR5_STD_SPEC } from "./ringer3";
 import { SWERVE_REV_LATEST, SV_BAND_CURVE, SV_STD_SPEC_V5 } from "./swerve2";
 import { GOLDRUSH_REV_DEEP, GOLDRUSH3_STD_SPEC } from "./goldrush2";
 import { TOUCHDOWN_REV2, TOUCHDOWN2_STD_SPEC } from "./touchdown";
@@ -352,7 +352,8 @@ export const LIVE_BANDS = {
   vertigo: { field: "vertigoRev", rev: VERTIGO_REV_DEALT, curve: VG_RACE_CURVE, std: VG_STD_SPEC_DRAG, born: true },
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): spin, speed lanes, the turning ring with a called cup, banks; four parts.
   // alleyRollRev 4 (22 Dec 2026, the agreed gameplay): the board's values summed to 200, one part.
-  alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_SUM, curve: AR4_BAND_CURVE, std: AR4_STD_SPEC, born: true },
+  // alleyRollRev 5 (30 Dec 2026, the moving camera, the marks and the kinder swipe): the same one part and values.
+  alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_FEEL, curve: AR4_BAND_CURVE, std: AR5_STD_SPEC, born: true },
   // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
   // swerveRev 4 (22 Dec 2026, the Lance's own input and the final storm): the same parts on SV4's targets. swerveRev 5 (26 Dec 2026,
   // the gun fires by itself) is the dealt stamp: 80, 50, 50 and 20.

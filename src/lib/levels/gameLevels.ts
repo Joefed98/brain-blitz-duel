@@ -1009,7 +1009,8 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
   // Ringer (alleyRollRev 4, 22 Dec 2026; docs/arcade-standard/alleyroll.md "alleyRollRev 4"): the ring's speed, the cups'
   // catch radius, the lanes' pulse, the ring's reversals, the second ring and which way it turns, Expert's pin. A mirror of
   // AR4_LEVELS in src/lib/arcade/ringer3.ts (the sim reads its own; sports-gameplay-check proves the two match). Each
-  // level deals from its own proved deal (alleyrollDealV4.server.ts).
+  // level deals from its own proved deal (alleyrollDealV4.server.ts; alleyRollRev 5, the same settings:
+  // alleyrollDealV5.server.ts, sports-feel-check).
   alleyroll: {
     levels: {
       easy: { settings: { speed: [90, 120], catchR: 9, pulse: false, reverse: false, rings: 1, pin: false, dead: false, guide: true, oppose: false } },
