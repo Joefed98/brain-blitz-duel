@@ -159,7 +159,7 @@ if (part === 1) {
     ok(ints, `${level}: every number in the run is a whole one`);
     ok(JSON.stringify(s) === JSON.stringify(state), `${level}: the same log is the same run`);
   }
-  ok(fragileDealOf({ type: "fragile", seed: 7 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 2 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 1 }) !== null, "only its own stamp is read");
+  ok(fragileDealOf({ type: "fragile", seed: 7 }) === null && fragileDealOf({ type: "fragile", seed: 7, fragileRev: 3 }) === null && [1, 2].every((rev) => fragileDealOf({ type: "fragile", seed: 7, fragileRev: rev }) !== null), "only its own stamps are read");
 
   /* ---- 6. lazy play ---- */
   for (const level of LEVELS) {

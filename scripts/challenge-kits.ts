@@ -77,11 +77,11 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
   /* arcade: one run each, the deal's own proof player */
   puckrush: (p) => run(puckRushOracleRun(p.seed, "normal", p.puckRev).raw),
   vertigo: (p) => run(vertigoDragProof(p.seed, "normal", "drag").raw),
-  fragile: (p) => run(fragileOracle(p.seed, "normal")!.raw),
-  bringdown: (p) => run(bringdownOracle(p.seed, "normal")!.raw),
+  fragile: (p) => run(fragileOracle(p.seed, "normal", p.fragileRev)!.raw),
+  bringdown: (p) => run(bringdownOracle(p.seed, "normal", p.bringdownRev)!.raw),
   touchdown: (p) => run(touchdown2OracleRun(p.seed, "normal").raw),
-  pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal").answer),
-  sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal").answer),
+  pastlives: (p) => run(pastOracleRun(p.seed, p.level ?? "normal", 6, p.pastRev).answer),
+  sender: (p) => run(senderOracleRun(p.seed, p.level ?? "normal", 3, 260, p.senderRev).answer),
   swallow: (p) => run(swallowThroughServer(p.seed, "normal", swallowProof(p.seed)).raw),
   flail: (p) => run(flailThroughServer(p.seed, "normal", flailProof(p.seed)).raw),
   reactor: (p) => run(provedRun(p.seed, "normal", 400, p.reactorRev).raw),
@@ -91,7 +91,7 @@ export const CHALLENGE_KITS: Readonly<Record<string, Kit>> = {
     return run(crossingRunString(p.seed, "normal", (played.find((r) => opFull(deal, r.state)) ?? played[0]!).events));
   },
   downhill: (p) => sports("downhill", p),
-  stampede: (p) => run(stampedeBest(p.seed).raw),
+  stampede: (p) => run(stampedeBest(p.seed, "normal", p.stampedeRev).raw),
   slipstream: (p) => {
     const row = readWitness().normal.find((r) => r[0] === p.seed);
     if (!row) throw new Error(`slipstream: no stored plan for seed ${p.seed}`);

@@ -2788,7 +2788,8 @@ export interface AlleyRollPuzzleData {
 export interface PastLivesPuzzleData {
   type: "pastlives";
   seed: number;
-  pastRev: 1;
+  /** The rules it was dealt on (2 since 30 Dec 2026: rounded corners, a brush is a near miss). */
+  pastRev: 1 | 2;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2797,7 +2798,8 @@ export interface PastLivesPuzzleData {
 export interface SenderPuzzleData {
   type: "sender";
   seed: number;
-  senderRev: 1;
+  /** The rules it was dealt on (2 since 30 Dec 2026: the send-off, the second hold, the double return). */
+  senderRev: 1 | 2;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2876,8 +2878,8 @@ export const HITME_TIME_MS = 78_000;
 export interface HitmePuzzleData {
   type: "hitme";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  hitRev: 1;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 30 Dec 2026: flicks and taps wait their turn). */
+  hitRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -4115,7 +4117,7 @@ export interface GoldrushPuzzleData {
 export const STAMPEDE_TIME_MS = 78_000;
 
 /**
- * Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
+ * Stampede (Action, 27 Dec 2026, stampedeRev 2 since 30 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
  * three walls, born on the arcade standard. The seed is one of the level's proved deals (stampedeDeal.server.ts); the server
  * replays the steering log on it.
  */
@@ -4136,7 +4138,8 @@ export const FRAGILE_TIME_MS = 63_000;
 export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
-  fragileRev: 1;
+  /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
+  fragileRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4151,7 +4154,8 @@ export const BRINGDOWN_TIME_MS = 78_000;
 export interface BringdownPuzzleData {
   type: "bringdown";
   seed: number;
-  bringdownRev: 1;
+  /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
+  bringdownRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4195,7 +4199,8 @@ export interface SwallowPuzzleData {
 export interface FlailPuzzleData {
   type: "flail";
   seed: number;
-  flailRev: 1;
+  /** Rules revision (1 = the first rules; 2, 30 Dec 2026: a fairer hurt, and the fire holds a moment). */
+  flailRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

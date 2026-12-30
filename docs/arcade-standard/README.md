@@ -112,27 +112,27 @@ replay exactly as before; standard-live-check grades every stored arcade run thr
 | Downhill | `downhill` | `downhillRev` 4 (26 Dec 2026; 1 to 3 replay) | Sports | [downhill.md](downhill.md) |
 | Puck Rush | `puckrush` | `puckRev` 3 (23 Dec 2026; 1 and 2 replay) | Sports | [puckrush.md](puckrush.md) |
 | Vertigo | `vertigo` | `vertigoRev` 3 (23 Dec 2026, drag from anywhere; 1 and 2 replay) | Action | [vertigo.md](vertigo.md) |
-| Stampede | `stampede` | `stampedeRev` 1 (27 Dec 2026) | Action | [stampede.md](stampede.md) |
+| Stampede | `stampede` | `stampedeRev` 2 (30 Dec 2026; 1 from 27 Dec 2026) | Action | [stampede.md](stampede.md) |
 | Outpost | `outpost` | `outpostRev` 2 (The Crossing, 22 Dec 2026; 1 before) | Strategy | [outpost.md](outpost.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 11 (30 Dec 2026, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Landing Lights (Attention, new 18 Dec 2026) | `landing` | `landingRev` 2 (born on the standard at 1) | Attention | [landing.md](landing.md) |
-| Fragile (Speed, new 27 Dec 2026) | `fragile` | `fragileRev` 1 (born on the standard) | Speed | [fragile.md](fragile.md) |
-| Bring It Down (new 27 Dec 2026) | `bringdown` | `bringdownRev` 1 (born on the standard) | Strategy | [bringdown.md](bringdown.md) |
-| One Match (Logic, new 27 Dec 2026) | `onematch` | `oneMatchRev` 1 (born on the standard) | Logic | [onematch.md](onematch.md) |
-| Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 1 (born on the standard) | Pattern | [tightfit.md](tightfit.md) |
+| Fragile (Speed, new 27 Dec 2026) | `fragile` | `fragileRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Speed | [fragile.md](fragile.md) |
+| Bring It Down (new 27 Dec 2026) | `bringdown` | `bringdownRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Strategy | [bringdown.md](bringdown.md) |
+| One Match (Logic, new 27 Dec 2026) | `onematch` | `oneMatchRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Logic | [onematch.md](onematch.md) |
+| Tight Fit (Pattern, new 27 Dec 2026) | `tightfit` | `tightFitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Pattern | [tightfit.md](tightfit.md) |
 | Ringer (was Alley Roll) | `alleyroll` | `alleyRollRev` 4 (the agreed gameplay, 22 Dec 2026; 3 the comeback, 18 Dec 2026; 2 from 3 Nov 2026, 1 before) | Sports | [alleyroll.md](alleyroll.md) |
 | Moon Climb (was Ricochet, the ninja wall-climb) | `ricochet` | `ricoRev` 11 (30 Dec 2026, the double jump flips; 9, the race to the summit; born on 2; unstamped: the old shaft, never on the standard) | Action | [ricochet.md](ricochet.md) |
 | Swerve | `swerve` | `swerveRev` 5 (26 Dec 2026, the gun fires by itself and a beam pays by its cut: Shards 80, Near misses 50, Lance breaks 50, Untouched 20; 4, 22 Dec 2026, the Lance's own press and the final storm; 2 and 3 on the same parts with lower targets; unstamped: the five-lane runner, never on the standard) | Action | [swerve.md](swerve.md) |
 | Gold Rush | `goldrush` | `goldrushRev` 3 (23 Dec 2026, the deep dig; born on the standard at 1) | Retro | [goldrush.md](goldrush.md) |
 | Touchdown | `touchdown` | `touchdownRev` 2 (22 Dec 2026, one tank for five pads; born on the standard at 1) | Retro | [touchdown.md](touchdown.md) |
 | Swallow the Sun | `swallow` | `swallowRev` 2 (30 Dec 2026, the thumb steers; born on 1) | Retro | [swallow.md](swallow.md) |
-| Flail | `flail` | `flailRev` 1 (27 Dec 2026, born on the standard) | Retro | [flail.md](flail.md) |
+| Flail | `flail` | `flailRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Retro | [flail.md](flail.md) |
 | The Divide (Joulz) | `divide` | `divideRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [divide.md](divide.md) |
 | One Bolt (new 27 Dec 2026) | `onebolt` | `boltRev` 2 (30 Dec 2026, the finger draws the line; born on 1) | Action | [onebolt.md](onebolt.md) |
-| Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 1 (born on the standard) | Cards & Board | [hitme.md](hitme.md) |
+| Hit Me (new 27 Dec 2026) | `hitme` | `hitRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Cards & Board | [hitme.md](hitme.md) |
 | The Storm (Joulz) | `storm` | `stormRev` 3 (26 Dec 2026, three storms; 2 and 1 for stored rounds) | Action (until Joe sets a Joulz group) | [storm.md](storm.md) |
-| Past Lives | `pastlives` | `pastRev` 1 (27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
-| Return to Sender | `sender` | `senderRev` 1 (27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
+| Past Lives | `pastlives` | `pastRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [pastlives.md](pastlives.md) |
+| Return to Sender | `sender` | `senderRev` 2 (30 Dec 2026; 1 from 27 Dec 2026, born on the standard) | Action (proposed) | [sender.md](sender.md) |
 | Charge & Bank (Joulz) | `chargebank` | `bankRev` 3 (30 Dec 2026, a steady beat; 1 and 2 for stored rounds) | Action (until Joe sets a Joulz group) | [chargebank.md](chargebank.md) |
 | Circuit Duel (Joulz) | `circuit` | `circuitRev` 2 (22 Dec 2026; 1 for stored rounds) | Action (until Joe sets a Joulz group) | [circuit.md](circuit.md) |
 
@@ -500,13 +500,13 @@ replays as before, proved by touchdown-check. [touchdown.md](touchdown.md) has t
 Two games from Joe's idea rounds, born on the standard; practice only for now. Fragile: Banked 140, Juggled 40, Unbroken 20. Bring It Down: Towers 110,
 One charge 50, Homes safe 20, Speed 20. Each deals 200 seeds a level, every one proved at 200 through the server's replay (fragile-check,
 bringdown-check). [fragile.md](fragile.md) and [bringdown.md](bringdown.md) have the rules, the levels and the bands.
-## Past Lives (Action): `pastRev` 1 (27 Dec 2026)
+## Past Lives (Action): `pastRev` 1 (27 Dec 2026), 2 (30 Dec 2026)
 
 A run of short lives on one deck, each finished life running again beside you as a ghost: Cells 150, Shields 20 and Speed 30, at
 Easy, Normal, Hard and Expert. Every dealt seed (120 a level) reaches exactly 200 through `replayPastRun` (pastlives-check).
 [pastlives.md](pastlives.md) has the rules and the levels.
 
-## Return to Sender (Action): `senderRev` 1 (27 Dec 2026)
+## Return to Sender (Action): `senderRev` 1 (27 Dec 2026), 2 (30 Dec 2026)
 
 A gravity well that swings the ships' own missiles back at them: Ships 130, To sender 50 and City 20, at Easy, Normal, Hard and
 Expert. Every dealt seed (120 a level) reaches exactly 200 through `replaySenderRun` (sender-check). [sender.md](sender.md) has

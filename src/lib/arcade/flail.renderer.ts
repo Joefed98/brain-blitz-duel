@@ -9,6 +9,10 @@
  * the boss's plates are drawn over exactly the half they cover, at the way they face. Trails, glows, fire and rings are
  * light and shadow; a mine's blast ring stops at FLAIL_BLAST, where the blast does.
  *
+ * 30 Dec 2026: the fight comes first. The lava is banked down to charcoal under the play and only glows at the arena's sides, every
+ * body has a pale rim, and the fires are drawn under the ship and the ball, so the ball is never lost in its own explosion. A
+ * hit has a beat to it (a white flash, the whole picture knocked the way the ball was going); a lost shield says what took it.
+ *
  * Reads the state and the round-end moment; writes nothing back.
  */
 import { actionFoot } from "./actionFoot.renderer";
@@ -18,12 +22,13 @@ import { reducedMotion } from "./art.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
 import {
-  ARMOUR, BOSS, CHARGE, CHARGER, DRONE, flailGameFor, FLAIL_BALL_R, FLAIL_BLAST, FLAIL_H, FLAIL_LEVELS, FLAIL_R, FLAIL_SWING_KILLS, FLAIL_SWINGS, FLAIL_TWIN_TICKS, FLAIL_W, FLAIL_WAVES, GUARD, MINE, TWIN,
-  flailCold, FLAIL_UNWIND, type FlailEnemy, type FlailKind, type FlailState,
+  ARMOUR, BOSS, CHARGE, CHARGER, DRONE, flailGameFor, FLAIL_BALL_R, FLAIL_BLAST, FLAIL_BLAST_SHIP, FLAIL_H, FLAIL_LEVELS, FLAIL_R, FLAIL_SWING_KILLS, FLAIL_SWINGS, FLAIL_TWIN_TICKS, FLAIL_W, FLAIL_WAVES, GUARD, MINE, TWIN,
+  flailCold, flailHot, FLAIL_BRUSH, FLAIL_SELF_CLOSE, FLAIL_SWING_TICKS, FLAIL_UNWIND, HURT_BALL, HURT_BOSS, HURT_CHARGER, HURT_MINE, type FlailEnemy, type FlailKind, type FlailState,
 } from "./flail";
 import { FLAIL_CELLS, FLAIL_SPRITE_SCALE } from "./flailArt.data";
 import { hudInWorld } from "./hudPlacement";
-import { additive, clamp, clamp01, dash, easeIn, easeOut, glow, hash, lerp, linear, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
+import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
+import { additive, clamp, clamp01, dash, easeIn, easeOut, glow, hash, lerp, linear, radial, rgba, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
 import { dotRow, edgeFlush, hudShade, keptLayer, neonRing, paintDust, preloadSpaceArt, spaceImage, spaceLabel, sparks } from "./spaceArt.renderer";
 import { arcadeCanvasRatio, arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { Level } from "@/lib/levels/levels";
@@ -71,6 +76,25 @@ function paintFloor(c: Ctx, x0: number, y0: number, x1: number, y1: number): voi
       }
     }
   }
+  // Banked down: the cracks go from the brightest thing on the screen to a low, cool ember, the plates to charcoal.
+  const shade = c.globalCompositeOperation;
+  c.globalCompositeOperation = "multiply";
+  c.fillStyle = "rgb(200,142,140)";
+  c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  c.globalCompositeOperation = shade;
+  c.fillStyle = "rgba(20,9,13,0.2)";
+  c.fillRect(x0, y0, x1 - x0, y1 - y0);
+  // Darker still where the fight is; the heat is left to the arena's rim.
+  if (x1 > 0 && x0 < FLAIL_W) {
+    c.save();
+    c.translate(FLAIL_W / 2, 372);
+    c.scale(1, 1.9);
+    c.fillStyle = radial(c, 0, 0, 0, 222, [[0, "rgba(15,10,15,0.6)"], [0.55, "rgba(15,10,15,0.5)"], [0.82, "rgba(15,10,15,0.2)"], [1, "rgba(15,10,15,0)"]]);
+    c.beginPath();
+    c.rect(x0 - FLAIL_W / 2, (y0 - 372) / 1.9, x1 - x0, (y1 - y0) / 1.9);
+    c.fill();
+    c.restore();
+  }
   additive(c, true);
   for (let i = Math.floor(x0 / FLAIL_W); i * FLAIL_W < x1; i++) {
     c.save();
@@ -102,6 +126,41 @@ function shadow(c: Ctx, x: number, y: number, r: number, a = 0.8): void {
 
 /* ============================== Sprites ============================== */
 
+/** The rim each body wears, by its rows in the kit. */
+const RIMS: Readonly<Record<string, string>> = { ship: "#F4FDFF", ball: "#D9D3DA", hot: "#FFE7B0", drone: "#FFDCD2", charger: "#FFEDBE", guard: "#FFF8EC", twin: "#FFEAF1", armour: "#FFC890", mine: "#FFD9CC" };
+/** Dark iron, given some light: how much of the sprite is added to itself. */
+const LIFT: Readonly<Record<string, number>> = { ball: 0.5, armour: 0.55, mine: 0.4 };
+let kit: ArtCanvas | null = null;
+/**
+ * The kit with a pale rim round every body, made once when the picture has come: the shapes laid out 1.3 px each way (the sprites
+ * are drawn to their radius in the sim, and 2 px over is the most a body may be), coloured by row, and the bodies over them.
+ */
+function rimmedKit(image: HTMLImageElement): ArtCanvas | HTMLImageElement {
+  if (kit) return kit;
+  const made = artCanvas(image.naturalWidth, image.naturalHeight);
+  const c = made && (artContext(made) as Ctx | null);
+  if (!made || !c) return image;
+  for (let i = 0; i < 8; i++) c.drawImage(image, Math.cos((i / 8) * TAU) * 4, Math.sin((i / 8) * TAU) * 4);
+  for (const [name, colour] of Object.entries(RIMS)) {
+    const cell = FLAIL_CELLS[name]!;
+    const tall = Math.ceil(cell.frames / cell.per) * cell.size;
+    c.globalCompositeOperation = "source-atop";
+    c.fillStyle = colour;
+    c.fillRect(0, cell.y, image.naturalWidth, tall);
+    c.globalCompositeOperation = "source-over";
+    c.drawImage(image, 0, cell.y, image.naturalWidth, tall, 0, cell.y, image.naturalWidth, tall);
+    if (LIFT[name]) {
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = LIFT[name];
+      c.drawImage(image, 0, cell.y, image.naturalWidth, tall, 0, cell.y, image.naturalWidth, tall);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "source-over";
+    }
+  }
+  kit = made;
+  return kit;
+}
+
 /** A body's sprite at a heading (radians, 0 to the right, clockwise on the screen). */
 function drawSpriteAt(c: Ctx, name: string, x: number, y: number, heading: number, r: number, colour: string, scale = 1): void {
   const image = spaceImage("flail", name === "boss" || name === "bossplate" ? "boss" : "kit");
@@ -117,7 +176,7 @@ function drawSpriteAt(c: Ctx, name: string, x: number, y: number, heading: numbe
   const turn = (((heading + Math.PI / 2) % covers) + covers) % covers;
   const f = cell.frames === 1 ? 0 : Math.round((turn / covers) * cell.frames) % cell.frames;
   const d = (cell.size / FLAIL_SPRITE_SCALE) * scale;
-  c.drawImage(image, cell.x + (f % cell.per) * cell.size, cell.y + Math.floor(f / cell.per) * cell.size, cell.size, cell.size, x - d / 2, y - d / 2, d, d);
+  c.drawImage((name === "boss" || name === "bossplate" ? image : rimmedKit(image)) as CanvasImageSource, cell.x + (f % cell.per) * cell.size, cell.y + Math.floor(f / cell.per) * cell.size, cell.size, cell.size, x - d / 2, y - d / 2, d, d);
 }
 
 /** A tapering streak of light behind something that flies. */
@@ -301,6 +360,21 @@ function drawEnemy(c: Ctx, s: FlailState, e: FlailEnemy, t: number, low: boolean
   const name = SPRITE[e.kind];
   const way = Math.hypot(e.vx, e.vy) > 24 ? Math.atan2(e.vy, e.vx) : Math.atan2(s.sy - e.y, s.sx - e.x);
   shadow(c, x, y, r);
+  if (e.kind === MINE && !s.ended) {
+    // Fly close and it shows how near is too near: inside this ring its blast takes a shield.
+    const close = 1 - span(Math.hypot(e.x - s.sx, e.y - s.sy) / 256, FLAIL_BLAST_SHIP + 10, FLAIL_BLAST_SHIP + 70);
+    if (close > 0) {
+      c.fillStyle = `rgba(255,60,40,${(0.1 * close).toFixed(3)})`;
+      c.strokeStyle = `rgba(255,132,104,${(0.85 * close).toFixed(3)})`;
+      c.lineWidth = 1.6;
+      dash(c, [5, 6]);
+      c.beginPath();
+      c.arc(x, y, FLAIL_BLAST_SHIP, 0, TAU);
+      c.fill();
+      c.stroke();
+      dash(c, []);
+    }
+  }
   if (e.down > 0) {
     // Down, not out: dark, with the time left to finish the pair running round it.
     const was = c.globalAlpha;
@@ -472,6 +546,7 @@ function drawWind(c: Ctx, s: FlailState, x: number, y: number, cold: boolean): v
 
 /* ============================== What has just happened ============================== */
 
+/** The light and fire of it, laid under the ship and the ball. */
 function drawMoments(c: Ctx, s: FlailState, low: boolean, still: boolean, over: boolean): void {
   for (let i = 0; i < s.events.length; i++) {
     const e = s.events[i]!;
@@ -480,6 +555,13 @@ function drawMoments(c: Ctx, s: FlailState, low: boolean, still: boolean, over: 
     const y = e.y / 256;
     if (e.k === "kill" && age < 34 && !(over && e.n === BOSS)) {
       const big = e.n === BOSS ? 90 : e.n === ARMOUR || e.n === GUARD ? 40 : e.n === MINE ? 46 : 28;
+      if (age < 3 && !still) {
+        // The beat: a white burst where it was struck, before the fire.
+        additive(c, true);
+        glow(c, x, y, big * 2.4, [255, 250, 236], 1);
+        neonRing(c, x, y, big * 0.7 + age * 7, 3, [255, 236, 200], 1);
+        additive(c, false);
+      }
       boom(c, x, y, big, (age + 1) / 35, e.t + i);
       additive(c, true);
       const a = Math.atan2(e.vy, e.vx);
@@ -487,7 +569,8 @@ function drawMoments(c: Ctx, s: FlailState, low: boolean, still: boolean, over: 
       additive(c, false);
     } else if (e.k === "blast" && age < 24) {
       additive(c, true);
-      neonRing(c, x, y, FLAIL_BLAST * easeOut((age + 1) / 14), 2.6, FIRE, 1 - age / 24);
+      glow(c, x, y, FLAIL_BLAST * 1.1, FIRE, 0.65 * (1 - age / 24));
+      neonRing(c, x, y, FLAIL_BLAST * easeOut((age + 1) / 14), 3.4, FIRE, 1 - age / 24);
       additive(c, false);
     } else if ((e.k === "clang" || e.k === "plate") && age < 16) {
       additive(c, true);
@@ -514,16 +597,111 @@ function drawMoments(c: Ctx, s: FlailState, low: boolean, still: boolean, over: 
       neonRing(c, x, y, FLAIL_BALL_R + 4 + easeOut(age / 30) * 34, 2.4, AMBER, 1 - age / 30);
       sparks(c, x, y, 14, 60, (age + 1) / 31, e.t, ["#FFE08A", "#FF8A3A"], 1.6);
       additive(c, false);
-    } else if (e.k === "big" && age < 66) {
-      const up = clamp(y - 30 - (still ? 0 : easeOut(age / 66) * 18), 64, FLAIL_H - 30);
-      // Clear of the wave's own words while they are up.
-      const wave = Math.abs(up - 92) < 28 && Math.abs(x - FLAIL_W / 2) < 110 && s.events.some((q) => q.k === "wave" && s.tick - q.t < 80);
-      spaceLabel(c, "Big swing", clamp(x, 52, FLAIL_W - 52), wave ? 122 : up, 18, "#FFC890", Math.min(1, (66 - age) / 16));
-    } else if (e.k === "wave" && age < 80) {
-      const last = e.n === FLAIL_WAVES;
-      spaceLabel(c, last ? "The boss" : `Wave ${e.n}`, FLAIL_W / 2, 92, 22, last ? "#FFB08A" : "#FFE2CC", Math.min(1, age / 8, (80 - age) / 18));
+    } else if (e.k === "brush" && age < FLAIL_BRUSH + 4) {
+      additive(c, true);
+      glow(c, x, y, 26, [255, 244, 230], 1 - age / (FLAIL_BRUSH + 4));
+      additive(c, false);
+    } else if (e.k === "save" && age < 26) {
+      additive(c, true);
+      neonRing(c, x, y, 18 + easeOut(age / 26) * 26, 2.2, [150, 255, 214], 1 - age / 26);
+      additive(c, false);
+    } else if (e.k === "cold" && age < 26) {
+      // The fire goes out: a grey breath off the ball.
+      glow(c, x, y - age * 0.6, 34 + age, ASH, 0.55 * (1 - age / 26));
     }
   }
+}
+
+const TOOK: Readonly<Record<number, string>> = { [HURT_BALL]: "Your own ball", [HURT_MINE]: "Mine blast", [HURT_CHARGER]: "Charger", [HURT_BOSS]: "The boss" };
+/** Its words and its count, over everything, all of them kept on the screen. */
+function drawWords(c: Ctx, s: FlailState, still: boolean): void {
+  const say = (text: string, x: number, y: number, size: number, colour: string, a: number, half: number) => spaceLabel(c, text, clamp(x, half, FLAIL_W - half), clamp(y, 64, FLAIL_H - 24), size, colour, a);
+  const newest = (k: string, from: number) => {
+    for (let i = s.events.length - 1; i >= 0; i--) if (s.events[i]!.k === k) return s.tick - s.events[i]!.t < from ? s.events[i] : undefined;
+    return undefined;
+  };
+  const wave = newest("wave", 80);
+  if (wave) {
+    const age = s.tick - wave.t;
+    const last = wave.n === FLAIL_WAVES;
+    spaceLabel(c, last ? "The boss" : `Wave ${wave.n}`, FLAIL_W / 2, 92, 22, last ? "#FFB08A" : "#FFE2CC", Math.min(1, age / 8, (80 - age) / 18));
+  }
+  const sx = s.sx / 256;
+  const sy = s.sy / 256;
+  const bx = s.bx / 256;
+  const by = s.by / 256;
+  /** By the ship, on the side its ball is not. */
+  const beside = (gap: number) => (by > sy ? (sy - gap > 70 ? sy - gap : by + 44) : sy + gap < FLAIL_H - 34 ? sy + gap : by - 44);
+  const hurt = newest("hurt", 70);
+  if (hurt) {
+    // What took the shield, by the ship: orange for your own ball, the lost shield's blue for the rest.
+    const age = s.tick - hurt.t;
+    say(TOOK[hurt.n] ?? "Rammed", sx, beside(40), 16, hurt.n === HURT_BALL ? "#FFC06A" : "#C8F4FF", Math.min(1, (70 - age) / 16), 66);
+  } else if (newest("save", 40)) say("Saved", sx, beside(38), 15, "#C6FFE6", Math.min(1, (40 - (s.tick - newest("save", 40)!.t)) / 14), 40);
+  const big = newest("big", 66);
+  if (big) {
+    const age = s.tick - big.t;
+    const x = clamp(big.x / 256, 76, FLAIL_W - 76);
+    const pop = still ? 0 : Math.max(0, 1 - age / 9);
+    let y = clamp(big.y / 256 - 34 - (still ? 0 : easeOut(age / 66) * 16), 78, FLAIL_H - 44);
+    // Clear of the wave's own words while they are up.
+    if (wave && Math.abs(y - 92) < 34) y = 132;
+    // And off the ship and its ball: they are what the player is flying.
+    const on = (px: number, py: number) => Math.abs(x - px) < 84 && Math.abs(y + 8 - py) < 50;
+    if (on(sx, sy) || on(bx, by)) y = by > sy ? (Math.min(sy, by) - 78 > 78 ? sy - 78 : by + 56) : sy + 56 < FLAIL_H - 50 ? sy + 56 : by - 90;
+    const a = Math.min(1, (66 - age) / 16);
+    // Which of the five it is: the row at the top right fills with it.
+    say("Big swing", x, y, 20 + 8 * pop, "#FFD27A", a, 76);
+    say(big.n <= FLAIL_SWINGS ? `${big.n} of ${FLAIL_SWINGS}` : "All five made", x, y + 20, 13, "#FFE9CC", a, 76);
+  }
+}
+
+/** This swing's count: four studs over the ball, lit one by one, going out as the swing runs out. The fourth is a big swing. */
+function drawCount(c: Ctx, s: FlailState, bx: number, by: number): void {
+  if (s.ended || !s.comboLeft || s.combo < 1) return;
+  const on = s.combo % FLAIL_SWING_KILLS || FLAIL_SWING_KILLS;
+  // The four stay up a moment, all lit, then the next four start.
+  if (on === FLAIL_SWING_KILLS && s.comboLeft < FLAIL_SWING_TICKS - 16) return;
+  const x = clamp(bx, 34, FLAIL_W - 34);
+  const y = by - 38 < 62 ? by + 38 : by - 38;
+  const left = s.comboLeft / FLAIL_SWING_TICKS;
+  c.fillStyle = "rgba(14,8,10,0.78)";
+  c.beginPath();
+  if (typeof c.roundRect === "function") c.roundRect(x - 27, y - 8, 54, 16, 8);
+  c.fill();
+  for (let i = 0; i < FLAIL_SWING_KILLS; i++) {
+    const px = x - 18 + i * 12;
+    c.fillStyle = i < on ? "#FFD27A" : "rgba(255,226,190,0.28)";
+    c.beginPath();
+    c.arc(px, y - 1, i < on ? 4 : 3, 0, TAU);
+    c.fill();
+  }
+  c.fillStyle = left > 0.35 ? "#FFE9CC" : "#FF8A5A";
+  c.fillRect(x - 20, y + 5, 40 * left, 1.8);
+}
+
+/**
+ * The ball's own edge, over any fire behind it: pale iron, amber once it burns, and a thick red-hot one when it is burning and coming
+ * at you, from Normal up (when your own ball costs a shield).
+ */
+function drawBallRim(c: Ctx, s: FlailState, x: number, y: number, hot: boolean): void {
+  if (!hot || !FLAIL_LEVELS[s.plan.level].selfHurt) return;
+  const dx = s.sx - s.bx;
+  const dy = s.sy - s.by;
+  const d = Math.max(1, Math.hypot(dx, dy));
+  const closing = ((s.bvx - s.svx) * dx + (s.bvy - s.svy) * dy) / d;
+  const danger = span(closing, FLAIL_SELF_CLOSE * 0.5, FLAIL_SELF_CLOSE * 1.6) * (1 - span(d / 256, 70, 96));
+  if (danger <= 0) return;
+  c.strokeStyle = `rgba(255,74,48,${danger.toFixed(2)})`;
+  c.lineWidth = 2 + 2.4 * danger;
+  c.beginPath();
+  c.arc(x, y, FLAIL_BALL_R + 3, 0, TAU);
+  c.stroke();
+  c.strokeStyle = `rgba(255,240,214,${(0.9 * danger).toFixed(2)})`;
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.arc(x, y, FLAIL_BALL_R + 1, 0, TAU);
+  c.stroke();
 }
 
 /* ============================== The frame ============================== */
@@ -604,7 +782,10 @@ export function drawFlail(c: Ctx, s: FlailState, size: CanvasSize): void {
     const lost = s.ended === 2;
     const timed = s.ended === 3;
     const cold = flailCold(s);
-    const hot = cold ? 0 : span(s.speed, FLAIL_LEVELS[s.plan.level].hot * 0.9, FLAIL_LEVELS[s.plan.level].hot);
+    // Lit as burning only while it would break armour (flailHot), so the picture never promises a hit it won't give.
+    const burns = flailHot(s);
+    const hot = cold ? 0 : burns ? 1 : 0.45 * span(s.speed, FLAIL_LEVELS[s.plan.level].hot * 0.75, FLAIL_LEVELS[s.plan.level].hot);
+    drawMoments(c, s, low, still, s.ended !== 0);
     const shipGone = lost ? span(end, 0.02, 0.12) : 0;
     if (shipGone < 1) {
       const was = c.globalAlpha;
@@ -613,7 +794,7 @@ export function drawFlail(c: Ctx, s: FlailState, size: CanvasSize): void {
       drawChain(c, sx, sy, bx, by, hot);
       const heading = shipHeading(c, s);
       additive(c, true);
-      glow(c, sx, sy, 46, [30, 150, 255], timed ? 0.15 : 0.55);
+      glow(c, sx, sy, 50, [40, 160, 255], timed ? 0.15 : 0.7);
       const v = Math.hypot(s.svx, s.svy) / 256;
       if (v > 0.6 && !timed) streak(c, sx - Math.cos(heading) * 8, sy - Math.sin(heading) * 8, Math.cos(heading), Math.sin(heading), 14 + v * 3, 5, CYAN, 0.9);
       additive(c, false);
@@ -633,9 +814,10 @@ export function drawFlail(c: Ctx, s: FlailState, size: CanvasSize): void {
     }
     drawSpriteAt(c, hot > 0.5 && !timed ? "hot" : "ball", ballX, ballY, Math.atan2(by - sy, bx - sx), FLAIL_BALL_R, "#57504F");
     if (!s.ended) drawWind(c, s, ballX, ballY, cold);
-    drawMoments(c, s, low, still, s.ended !== 0);
+    if (!s.ended) drawBallRim(c, s, ballX, ballY, burns);
     if (!s.ended) drawComing(c, s);
-    if (!s.ended && !cold && s.combo >= 2 && s.combo % FLAIL_SWING_KILLS !== 0) spaceLabel(c, String(s.combo), clamp(bx, 24, FLAIL_W - 24), clamp(by - 34, 56, FLAIL_H - 24), 20, "#FFC890", Math.min(1, s.comboLeft / 12));
+    drawCount(c, s, bx, by);
+    if (!s.ended) drawWords(c, s, still);
     if (lost) drawLost(c, sx, sy, end, low);
     if (timed) {
       additive(c, true);
@@ -668,6 +850,15 @@ export function drawFlail(c: Ctx, s: FlailState, size: CanvasSize): void {
 
 /** A knock when a shield goes or a mine blows (never under reduced motion). */
 function jolt(s: FlailState): { x: number; y: number } | null {
+  // A wreck: the picture goes the way the ball was going and comes back, 3 px at most.
+  const hit = s.events.length ? [...s.events].reverse().find((q) => q.k === "kill") : undefined;
+  const since = hit ? s.tick - hit.t : 99;
+  if (hit && since < 8) {
+    const v = Math.max(1, Math.hypot(hit.vx, hit.vy));
+    const k = 3 * (1 - since / 8) ** 2;
+    const louder = s.events.some((q) => q.t >= hit.t && (q.k === "blast" || q.k === "hurt"));
+    if (!louder) return { x: (hit.vx / v) * k, y: (hit.vy / v) * k };
+  }
   const e = [...s.events].reverse().find((q) => q.k === "hurt" || q.k === "blast" || q.k === "bossHit");
   const age = e ? s.tick - e.t : 99;
   if (age > 12) return null;
@@ -755,12 +946,12 @@ export const FLAIL_FX: ArcadeFxSpec<FlailState> = {
   misses: [{ count: (s) => FLAIL_LEVELS[s.plan.level].shields - s.shields }],
 };
 
-export function flailArtGame(level?: Level | null): ArcadeGame<FlailState, ArcadeInputEvent | null> {
+export function flailArtGame(level?: Level | null, rev?: number): ArcadeGame<FlailState, ArcadeInputEvent | null> {
   preloadSpaceArt("flail");
-  return { ...flailGameFor(level), draw: drawFlail };
+  return { ...flailGameFor(level, rev), draw: drawFlail };
 }
-export function flailPlayGame(level?: Level | null): ArcadeGame<FlailState, ArcadeInputEvent | null> {
-  const g = flailArtGame(level);
+export function flailPlayGame(level?: Level | null, rev?: number): ArcadeGame<FlailState, ArcadeInputEvent | null> {
+  const g = flailArtGame(level, rev);
   return { ...g, draw: withArcadeFx(FLAIL_FX, g.draw) };
 }
 

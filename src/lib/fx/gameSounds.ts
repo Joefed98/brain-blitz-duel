@@ -3719,7 +3719,8 @@ export function pastSounds(): GameSounds<PastState> {
           else if (m.k === "life") {
             sfx("pastlives.life", "combo", 0.75);
             sfx("pastlives.ghost", "arc_retro_blip", 0.4, 0.7);
-          } else if (m.k === "touch") {
+          } else if (m.k === "near") sfx("pastlives.ghost", "arc_retro_blip", 0.4, 1.6);
+          else if (m.k === "touch") {
             if (state.shields === 1) sfx("pastlives.lastShield", "arc_lose_life", 0.95, 0.85);
             else sfx("pastlives.touch", "arc_lose_life", 0.85);
             feel("impact");
@@ -3770,7 +3771,8 @@ export function senderSounds(): GameSounds<SenderState> {
           else if (m.k === "sunk") {
             if (m.own) sfx("sender.returnedSunk", "arc_retro_explode", 0.95);
             else sfx("sender.sunk", "arc_retro_explode", 0.75, 1.15);
-          } else if (m.k === "crack") {
+          } else if (m.k === "double") sfx("sender.yours", "arc_retro_coin", 0.95, 1.5, true);
+          else if (m.k === "crack") {
             sfx("sender.dome", "arc_retro_hit", 0.85, 0.8);
             feel("impact");
           } else if (m.k === "dome") {
