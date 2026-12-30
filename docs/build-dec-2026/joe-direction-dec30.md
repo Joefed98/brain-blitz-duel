@@ -100,3 +100,29 @@ Run, Ball Tracker. A Great game should keep what made it great.
   number follow.
 - Luck is never bent in a player's favour: everyone gets the same deal.
 - Nothing is tested on a phone by a session. Joe does that.
+
+## The aim, in Joe's words and what they mean (30 December, evening)
+
+"Make good games even when played alone, and then when played as a race, or attack or versus live they will be even more fun."
+
+So the test for every arcade game is this: played alone, with nobody else in the room, is it a game somebody would choose to play
+again to get better at? That needs three things.
+
+1. **Something to master.** Mechanics and skill features that are cool, memorable and hard to learn, that a player gets visibly
+   better at, and that show in the score. Skill levels inside a game come from these, not from a setting.
+2. **It feels right in the hand.** Physics, controls, motion and camera that are exact and satisfying.
+3. **The level matters.** Easy to Expert really separate results, and a better player really scores more.
+
+A game that passes this alone becomes more fun when other people are added. The ways people are added later:
+
+- **Race:** everyone on the same course at once. Races should be rich, exciting, and full of things to optimise.
+- **Attack:** play well and your opponent is sent something to deal with, as with extra blocks in Blockzone.
+- **Versus live:** one board, a live match, in turns or face to face.
+- **Parallel:** the same deal played side by side, as rooms and Practice do today. Every game is played this way too.
+
+These are ways of playing a good game, not a sorting of the games, and none of them rescues a game that is dull alone.
+
+Joe's own ideas for particular games are examples of the level he wants (in `mechanics-cards-dec30.md`, marked "Joe"). The other
+cards there are starting ideas. Sessions are expected to think for themselves and do better. Joe judges by playing, not by reading.
+
+Puzzles are mostly fine as they play. For puzzles: performance, speed and smoothness, not new mechanics.
