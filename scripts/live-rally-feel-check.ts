@@ -197,4 +197,16 @@ check(extra, "a last round level at 60 seconds: extra time is counted up, and it
   check(why([[5, true]], true, 60) === "Ahead when the time ran out." && why([[5, true], [9, false], [70, false]], false, 70) === "Level after 60 seconds, so the next point won it.", "on the clock, and in extra time");
   check(why(run.slice(0, 3), true, 30, "them") === "Marlowe was gone for ten seconds, so the game is yours." && why(run.slice(0, 3), false, 30, "me").startsWith("You were gone for ten seconds"), "and a player who left");
 }
+{
+  // A point played while this phone was away is heard of as it returns, on that frame or one just after.
+  const back = (after: number) => {
+    const hud = new RallyLiveHud({ phase: "playing", settled: { tick: 1 }, known: [1, 1], seat: 0, heardAt: 0 } as never, "Marlowe");
+    const see = (state: MatchLineState, points: [number, number], now: number) => hud.read(state, { points, seconds: 30, extra: 0, count: 0 } as never, now).word?.text;
+    see("in", [1, 1], 0);
+    see("lost", [1, 1], 100);
+    see("in", [1, after ? 1 : 2], 5_000);
+    return see("in", [1, 2], 5_000 + after);
+  };
+  check(back(0) === "You’re back" && back(100) === "You’re back", "a point lost while away doesn't hide that they are back");
+}
 check.report();

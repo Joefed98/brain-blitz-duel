@@ -15,6 +15,8 @@ export const QUIET_AFTER_MS = 2_000;
 /** The other player's wait is counted out loud after this long. */
 export const WAIT_SAYS_MS = 3_000;
 const WORD_MS = 1_800;
+/** A phone that is back hears of what it missed within this long. */
+const CATCH_UP_MS = 600;
 
 export type HudWord = { tone: "you" | "them" | "plain"; text: string; small?: string; icon?: "offline" };
 export interface Hud {
@@ -44,6 +46,7 @@ export class RallyLiveHud {
   private heard = { tick: -1, at: 0 };
   private wasQuiet = false;
   private wasLost = false;
+  private backAt = -Infinity;
   private said: { word: HudWord; from: number; until: number } | null = null;
   private points: readonly [number, number] = [0, 0];
   private wonAt = { mine: true, at: -Infinity };
@@ -83,7 +86,10 @@ export class RallyLiveHud {
       if (quietFor >= QUIET_AFTER_MS) hud.quiet = Math.max(0, Math.ceil((FIELD_AWAY_MS - quietFor) / 1000));
       if (this.wasQuiet && hud.quiet === null) say({ tone: "them", text: `${rival}’s back` });
       this.wasQuiet = hud.quiet !== null;
-      if (this.wasLost) say({ tone: "you", text: "You’re back" });
+      if (this.wasLost) {
+        this.backAt = now;
+        say({ tone: "you", text: "You’re back" });
+      }
       this.wasLost = false;
       if (hud.extra > 0 && !this.wasExtra) say({ tone: "plain", text: "Next point wins" }, now, 2 * WORD_MS);
       this.wasExtra = hud.extra > 0;
@@ -94,8 +100,8 @@ export class RallyLiveHud {
       this.wonAt = { mine: seat === 0, at: now };
       const [a, b] = hud.points;
       const match = RALLY_LIVE_TUNING.winPoints - 1;
-      // A point takes the last word down, but not "You’re back", when it was lost while this phone was away.
-      if (over || Math.max(a, b) !== match) this.said = this.said?.from === now ? this.said : null;
+      // A point takes the last word down, but not "You’re back" when it was played while this phone was away: it is heard of as the line returns.
+      if (over || Math.max(a, b) !== match) this.said = now - this.backAt < CATCH_UP_MS ? this.said : null;
       else if (a === b) say({ tone: "plain", text: "Next point wins" }, now + POINT_MS, 2 * WORD_MS);
       else say(a > b ? { tone: "you", text: "Match point" } : { tone: "them", text: "Match point", small: rival }, now + POINT_MS, 2 * WORD_MS);
     }

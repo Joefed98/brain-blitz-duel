@@ -60,7 +60,7 @@ export async function startBench(): Promise<{ origin: string; close(): Promise<v
 const look = (avatarId: string, colour: number, cardArt: string, frame: string) => ({ avatarId, colour, gem: null, cardArt, frame, nameColour: null, badges: [], title: "rookie" });
 const CARDS = { cards: { p1: { card: look("captain-joulz", 7, "card-art.joulz-navy", "frame.plain"), playerNumber: 42, tier: null }, p2: { card: look("flightpath", 16, "card-art.galaxy", "frame.diamond"), playerNumber: 44, tier: null } }, hiddenOutside: [] };
 
-export async function openRally(browser: Browser, origin: string, scene: RallyScene, size: { w: number; h: number; scale?: number; reducedMotion?: boolean }, opts: { rival?: string; rounds?: number; /** An ordinary round instead. */ puzzle?: PuzzleData } = {}): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
+export async function openRally(browser: Browser, origin: string, scene: RallyScene, size: { w: number; h: number; scale?: number; reducedMotion?: boolean }, opts: { rival?: string; rounds?: number; /** An ordinary round instead. */ puzzle?: PuzzleData; /** Run in the page before anything of its own. */ first?: string } = {}): Promise<{ context: BrowserContext; page: Page; errors: string[] }> {
   const errors: string[] = [];
   const rounds = opts.rounds ?? 3;
   const { context, page } = await openThemeScreen(
@@ -82,6 +82,7 @@ export async function openRally(browser: Browser, origin: string, scene: RallySc
     },
     { name: `${size.w}x${size.h}`, ...size } as never,
     async (c) => {
+      if (opts.first) await c.addInitScript(opts.first);
       c.on("page", (p) => p.on("pageerror", (e) => errors.push(e.message)));
       c.on("console", (m) => m.type() === "error" && !/Failed to load resource|ERR_|403|404/.test(m.text()) && errors.push(m.text().slice(0, 300)));
     },

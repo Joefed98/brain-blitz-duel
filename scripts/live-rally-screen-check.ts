@@ -41,7 +41,7 @@ const WATCH = `(() => {
   let last = "";
   setInterval(() => {
     const r = window.__rally, live = document.querySelector("[data-rally-live]");
-    if (!live) return;
+    if (!live || !r?.points) return;
     const box = (n) => { const b = n && n.getBoundingClientRect(); return b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; };
     const head = document.querySelector(".rll-head");
     const now = { tick: r.tick, points: r.points, done: r.done, mode: live.dataset.rallyLive, text: (live.innerText || "").replace(/\\s+/g, " ").trim(),
@@ -68,8 +68,7 @@ const spills = (page: Page): Promise<string[]> =>
 const bench = await startBench();
 const browser = await chromium.launch({ executablePath: CHROMIUM_PATHS.find((p) => p && existsSync(p)) });
 async function open(scene: RallyScene, size: Size, rival?: string) {
-  const it = await openRally(browser, bench.origin, scene, size, rival ? { rival } : {});
-  await it.page.evaluate(WATCH);
+  const it = await openRally(browser, bench.origin, scene, size, { ...(rival ? { rival } : {}), first: WATCH });
   return { ...it, seen: () => it.page.evaluate(() => (window as unknown as { __seen: (Now & { headText: string })[] }).__seen) };
 }
 const has = (list: Now[], mode: string, text: RegExp) => list.some((s) => s.mode === mode && text.test(s.text));
