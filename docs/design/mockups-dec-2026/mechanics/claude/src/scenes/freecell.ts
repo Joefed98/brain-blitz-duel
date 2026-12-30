@@ -1,0 +1,39 @@
+import { type Env, type Key, type P, type Scene, clamp, lerp, light, pieces, ring, seg, smooth, sparks, thumb } from "../kit";
+import { signedButton, signedHalo } from "../../../../../../../src/lib/arcade/cards/signedDeck.renderer";
+import { baize, count, face, slot } from "../cards";
+const W = 62, H = 88, SW = 44, SH = 63, CY = 21.5, cx = (i: number) => 12 + i * 46, SU = "SHDC", colX = (c: number) => 3 + c * 46, STEP = 78.6;
+type To = `c${number}` | `f${number}` | "home" | "top"; interface Mv { t: number; ids: string; to: To; auto?: boolean }
+interface Deal { cols: string[]; cells: string[]; home: [number, number, number, number]; moves: Mv[]; two?: boolean }
+const num = (id: string) => Number(id.slice(1)), suit = (id: string) => SU.indexOf(id[0]!);
+/** Every card's place through the deal: columns, cells (a cell may hold two) and the four homes (from both ends in idea A). */
+function plan(d: Deal) {
+  const cols = d.cols.map((c) => c.split(" ").filter(Boolean)), cells = d.cells.map((c) => (c ? [c] : [])), first: Key["to"] = {}; const lowY = d.two ? 30 : CY, colAt = (c: number, i: number) => ({ x: colX(c), y: 110 + i * STEP, w: W, h: H, z: 10 + i }), cellAt = (i: number, k: number) => ({ x: cx(i), y: CY + k * 21, w: SW, h: SH, z: 10 + k }), homeAt = (s: number, n: number) => ({ x: cx(4 + s), y: lowY, w: SW, h: SH, z: 40 + n });
+  cols.forEach((c, i) => c.forEach((id, k) => { first[id] = colAt(i, k); })); cells.forEach((c, i) => c.forEach((id, k) => { first[id] = cellAt(i, k); })); d.home.forEach((n, s) => { for (let k = Math.max(1, n - 1); k <= n; k++) first[SU[s]! + k] = homeAt(s, k); });
+  const keys: Key[] = [{ t: 0, to: first }], from: Record<number, P> = {}; let z = 200;
+  d.moves.forEach((m, j) => { const ids = m.ids.split(" "); from[j] = [0, 0]; ids.forEach((id, k) => { for (const c of [...cols, ...cells]) { const i = c.indexOf(id); if (i >= 0) c.splice(i, 1); } const s = suit(id); let to: any; if (m.to === "home") to = homeAt(s, num(id)); else if (m.to === "top") to = { x: cx(4 + s), y: 5, w: SW, h: SH, z: 30 - num(id) }; else if (m.to[0] === "f") { const i = Number(m.to[1]); cells[i]!.push(id); to = cellAt(i, cells[i]!.length - 1); } else { const i = Number(m.to[1]); cols[i]!.push(id); to = colAt(i, cols[i]!.length - 1); } keys.push({ t: m.t + k * 0.02, ms: m.auto ? 200 : 260, arc: 16, to: { [id]: { ...to, z: 100 + z++ } } }); keys.push({ t: m.t + 0.3 + k * 0.02, ms: 1, to: { [id]: { z: to.z } } }); }); });
+  keys.sort((a, b) => a.t - b.t); return keys;
+}
+const plans = new Map<Deal, Key[]>();
+function draw(e: Env, d: Deal, n0: number, par: number, o: { lit?: (id: string) => number; hideTop?: boolean } = {}) {
+  const t = e.t, g = e.g; baize(e); if (!plans.has(d)) plans.set(d, plan(d)); for (let i = 0; i < 8; i++) { if (i < 4) slot(g, cx(i), CY, SW, SH); else slot(g, cx(i), d.two ? 30 : CY, SW, SH, { suit: i - 4 } as any); }
+  const all = pieces(plans.get(d)!, t, W, H); for (const { id, s } of all) { const l = o.lit?.(id) ?? 0; if (l > 0.02) signedHalo(g, s.x, s.y, s.w, s.h, l * 0.6); face(g, id, { ...s, glow: l * 0.6 }, W, H, { index: 0.262 }); }
+  signedButton(g, { x: 12, y: 732, w: 85, h: 44 }, "Undo", { live: true, size: 16 }); signedButton(g, { x: 293, y: 732, w: 85, h: 44 }, "Reset", { live: true, size: 16 }); count(g, `${n0 + d.moves.filter((m) => !m.auto && t >= m.t).length} / ${par}`, 195, 755, 14, 90);
+  for (const m of d.moves) { const q = t - m.t; if (!m.auto && q > -0.14 && q < 0.34) { const id = m.ids.split(" ")[0]!, w0 = pieces(plans.get(d)!, m.t - 0.01, W, H).find((p) => p.id === id)!.s, w1 = pieces(plans.get(d)!, m.t + 0.29, W, H).find((p) => p.id === id)!.s, k = smooth(clamp(q / 0.26)), a: P = [w0.x + w0.w * 0.55, w0.y + w0.h * 0.6 + 52], b: P = [w1.x + w1.w * 0.55, w1.y + w1.h * 0.6 + 52]; thumb(e.o, lerp(a[0], b[0], k), lerp(a[1], b[1], k), 1, { trail: k > 0.05 ? [a] : [], a: 1 - seg(q, 0.26, 0.34) }); } if ((m.to === "home" || m.to === "top") && q > 0.2 && q < 0.7) { const x = cx(4 + suit(m.ids)) + SW / 2; light(e.w, x, 54, 44, "255,215,120", 0.6 * (1 - seg(q, 0.2, 0.6))); sparks(e.w, x, 54, q - 0.2, { n: 9, speed: 130, life: 0.45, size: 2.4, colours: ["#fff", "#FFD98A"], seed: Math.round(m.t * 20) } as any); } }
+}
+const homeScore = (d: Deal, base: number) => (t: number) => base + Math.round(d.moves.filter((m) => (m.to === "home" || m.to === "top") && t >= m.t + 0.2).length * 3.25);
+
+// ------------------------------------------------------------------------- A: from both ends
+const DA: Deal = { two: true, home: [4, 3, 0, 2], cells: ["D9", "D6", "", ""], cols: ["H7 C5 S5", "C9 H10 D8 C7", "H6 D1 S8 S10", "D7 C8 H9", "D10 H5 S6", "C4 D4 D2 S9", "D3 H8 C6", "C10 C3 H4 S7"], moves: [{ t: 0.55, ids: "S10", to: "top" }, { t: 1.0, ids: "S9", to: "top" }, { t: 1.4, ids: "S8", to: "top" }, { t: 1.75, ids: "D1", to: "home", auto: true }, { t: 1.95, ids: "D2", to: "home", auto: true }, { t: 2.3, ids: "S7", to: "top" }, { t: 2.6, ids: "H4", to: "home", auto: true }, { t: 2.8, ids: "C3", to: "home", auto: true }, { t: 3.2, ids: "S5", to: "home" }, { t: 3.75, ids: "S6", to: "home" }] };
+const A = {
+  from: 6, msLeft: 92000, secs: 4.9, at: [0.3, 0.72, 1.6, 2.9, 3.86, 4.3], score: homeScore(DA, 29),
+  draw: (e: Env) => { const t = e.t, q = t - 4.0; draw(e, DA, 11, 27, { lit: (id) => (id[0] === "S" && q > 0 && num(id) >= 5 ? 1 - 0.3 * seg(q, 0.3, 0.9) : 0) }); if (q > 0) { const x = cx(4) + SW / 2; ring(e.w, x, 60, q, { r: 130, colour: "#FFE3A0", w: 5 }); light(e.w, x, 60, 110, "255,215,120", 0.9 * (1 - seg(q, 0.1, 0.8))); sparks(e.w, x, 60, q, { n: 34, speed: 260, life: 0.8, size: 3.2, colours: ["#fff", "#FFD98A", "#FFC24A"], seed: 5 } as any); } },
+};
+
+// ------------------------------------------------------------------------- B: two to a cell
+const DB: Deal = { home: [2, 2, 0, 1], cells: ["C7", "D9", "S5", "H10"], cols: ["S9 H5 H8", "C9 D10 D1 D6", "D8 C10 D2 S8", "H7 S6 H3 H4", "D5 H6 C3 H9", "S7 C6 D4", "S10 C5 C4 D7 D3", "S3 C2 C8 S4"], moves: [{ t: 0.55, ids: "D6", to: "f0" }, { t: 1.0, ids: "D1", to: "home", auto: true }, { t: 1.4, ids: "S8", to: "f1" }, { t: 1.8, ids: "D2", to: "home", auto: true }, { t: 2.0, ids: "D3", to: "home", auto: true }, { t: 2.2, ids: "D4", to: "home", auto: true }, { t: 2.6, ids: "H4", to: "f2" }, { t: 3.0, ids: "H3", to: "home", auto: true }, { t: 3.2, ids: "H4", to: "home", auto: true }, { t: 3.7, ids: "C7 D6", to: "c0" }] };
+const Bb = { from: 6, msLeft: 98000, secs: 4.6, at: [0.35, 0.68, 1.3, 2.35, 2.95, 4.05], score: homeScore(DB, 16), draw: (e: Env) => draw(e, DB, 9, 26, { lit: (id) => { const t = e.t, on = (a: number, b: number) => Math.min(seg(t, a, a + 0.1), 1 - seg(t, b, b + 0.4)); return id === "D6" || id === "C7" ? Math.max(on(0.75, 0.95), on(3.9, 4.2)) : id === "S8" || id === "D9" ? on(1.6, 1.8) : id === "H4" || id === "S5" ? on(2.8, 3.0) : 0; } }) };
+
+// ------------------------------------------------------------------------- C: borrow one back
+const DC: Deal = { home: [3, 6, 4, 4], cells: ["S10", "D9", "C10", "H10"], cols: ["D5 H8 S9", "C5 S7", "H9 S6 S4 S5", "C9 C7", "D7 C8 D10", "D8", "H7 S8", "D6 C6"], moves: [{ t: 0.55, ids: "H6", to: "c3" }, { t: 1.25, ids: "S5", to: "c3" }, ...([["S4", 1.75], ["S5", 1.93], ["H6", 2.08], ["S6", 2.24], ["S7", 2.4], ["C5", 2.55], ["C6", 2.7], ["C7", 2.85], ["S8", 3.0], ["H7", 3.12], ["S9", 3.25], ["H8", 3.37], ["D5", 3.5], ["D6", 3.62], ["S10", 3.75], ["H9", 3.87]] as const).map(([ids, t]) => ({ t, ids, to: "home" as const, auto: true }))] };
+const Cc = { from: 6, msLeft: 88000, secs: 4.9, at: [0.35, 0.74, 1.45, 1.9, 2.75, 4.0], score: (t: number) => 55 + Math.round((DC.moves.slice(2).filter((m) => t >= m.t + 0.2).length - (t > 0.75 ? 1 : 0)) * 3.25), draw: (e: Env) => draw(e, DC, 18, 27, { lit: (id) => (id === "H6" && e.t < 2 ? Math.min(seg(e.t, 0.45, 0.6), 1 - seg(e.t, 1.7, 1.95)) : 0) }) };
+export default { a: A, b: Bb, c: Cc } satisfies Scene;
