@@ -204,3 +204,37 @@ Applied under the 30 December approval. Revision 16 still runs under its own pin
 ```
 
 </details>
+
+### A second recording on the old stamp
+
+During Rally’s checks, `retro-demos-check` failed four assertions. The in-app staged intro is on revision 17. The Retro recording used by the separate save tool still had a 96 s revision 16 puzzle. Its old inputs score 18 if fed to 17. I’ll preserve that original run and prove it on its original deal, then use `retro-demos-record.ts hover` for the 93 s revision 17 course. Only the current demo and stamp expectations move. No change to the game, the old staged fixture or the replay list.
+
+<details>
+<summary>Hover · second intro, applied stamp lines</summary>
+
+The separate Retro save recording on revision 17 scored 200. The original revision 16 log moved intact to `scripts/fixtures/hover-retro-demo-16.json` and has a separate server proof. PASS `retro-demos-check` (127), `repeat-check retro-demos-check` (10/10) and `ci-shards-check`.
+
+**`scripts/retro-demos-check.ts`**
+
+```diff
+@@ -48 +48 @@ const versions: Record<string, [number, number, boolean, boolean]> = {
+-  snake: [16, 18, false, true], hover: [16, 16, true, true], breaker: [17, 17, true, true], blockfall: [6, 6, true, true],
++  snake: [16, 18, false, true], hover: [17, 17, true, true], breaker: [17, 17, true, true], blockfall: [6, 6, true, true],
+@@ -53 +53 @@ const versions: Record<string, [number, number, boolean, boolean]> = {
+-const replaced: Record<string, number[]> = { hover: [12, 14], breaker: [13, 15, 16], blockfall: [2, 5], burst: [14, 17], wavefront: [16, 18], cross: [13, 17, 18], rally: [16], beat: [15], pinball: [9, 10] };
++const replaced: Record<string, number[]> = { hover: [12, 14, 16], breaker: [13, 15, 16], blockfall: [2, 5], burst: [14, 17], wavefront: [16, 18], cross: [13, 17, 18], rally: [16], beat: [15], pinball: [9, 10] };
+@@ -90,0 +91,9 @@ for (const demo of fixture.demos) {
++// The saved v16 tap run remains a v16 proof even after the live recording switches to pitch.
++{
++  const demo = JSON.parse(readFileSync("scripts/fixtures/hover-retro-demo-16.json", "utf8")) as RetroDemoFixture["demos"][number];
++  const { full, pub } = withDealOptions({ pins: ["hoverPrePitch"] }, () => exampleDeal("hover"));
++  ok(demo.type === "hover" && demo.field === "hoverRev" && demo.rev === 16 && pub.type === "hover" && pub.hoverRev === 16 &&
++    canon(demo.puzzle) === canon(pub) && runSeed(demo.run) === pub.seed, "hover: archived demo matches the original revision 16 example");
++  ok(demo.score === 200 && serverScore(full, demo.run) === demo.score && demo.run.length <= DEMO_MAX_CHARS, "hover: original revision 16 demo still scores 200");
++}
++
+```
+
+</details>
+
+The scoped type check reported a missing global `Bun` in the original process-launch line of `retro-demos-check.ts`. None of the changed lines had diagnostics. The other nine Retro demos match their previous entries exactly.
