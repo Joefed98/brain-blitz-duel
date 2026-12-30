@@ -77,14 +77,26 @@ The level clocks, deadlines, row sizes and reversal counts stay put. Easy still 
 * **FAIL** `depth-topup-check`, 5,821 of 5,822 passed. The Sudoku median is 148 against 150–165. Part 15/26 reproduced the same failure before the edits. See [shared results](README.md) for the independent historical room comparison.
 * **FAIL** `chain-agreed-check` and **FAIL** `repeat-check chain-agreed-check` in all ten runs, 46,083 assertions passed and 504 failed per run. The test uses the old times for 240 clean runs, 240 runs with a repeated tap, 20 Easy retries and the four level totals. The duplicated tap has no charge at the new boundary. The slower original hand is short of full speed even without the duplicate.
 
-### Awaiting Joe, not applied
+### Follow-up · the exact Easy boundary
 
-Proposed change to `scripts/chain-agreed-check.ts:71` only. This line sets a threshold.
+I applied Normal 32, Hard 39, Expert 47 and left Easy at 30 for a first run of `chain-agreed-check`. **Fail**, 46,266 passed, 141 failed, all Easy. Each of the other levels made 200 on 60 of 60. Easy made 200 on zero of 60. The check asks for 200 at the stated time, then less than 200 three tenths later.
+
+**Pass** · `bun scripts/audit/perfect/chain-times.ts` replayed the same 24 correct links on each of those 60 Easy deals at nine finishing times. All 540 had zero breaks. The server produced the same result on every seed at each time.
+
+| Finish | 17.760 s | 18.999 s | 19.000 s | 19.001 s | 19.300 s | 20 s | 21.480 s | 24 s | 30 s |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Points | 200 | 200 | 200 | 199 | 199 | 199 | 198 | 196 | 192 |
+
+The only whole second that satisfies both assertions is 19. The 60 s round length and revision 6’s 19 s full-speed boundary are unchanged. The decision for play review remains whether the 2-point gap between the two clean hands is worth the tougher 200 on Easy. Under the old boundary those two hands tied.
+
+Applied to `scripts/chain-agreed-check.ts:71` under Joe's conditional approval. No game code or assertion changed in this follow-up.
 
 ```diff
 -const FULL_S: Record<Lv, number> = { easy: 30, normal: 33, hard: 40, expert: 50 };
 +const FULL_S: Record<Lv, number> = { easy: 19, normal: 32, hard: 39, expert: 47 };
 ```
+
+**Pass** · `chain-agreed-check` at 19 / 32 / 39 / 47, 46,327 assertions. **Pass** · `repeat-check chain-agreed-check`, 10 of 10. **Pass** · `CHECKS_FULL=1 bun scripts/chain-agreed-check.ts`, 293,847 assertions and 400/400 perfect at each level. **Pass** · ESLint on the boundary diagnostic after correcting one line break.
 
 ## Authorised stamp and count lines
 
