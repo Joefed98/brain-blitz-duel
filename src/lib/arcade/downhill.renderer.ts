@@ -730,9 +730,9 @@ function stateCam(s: DownhillState): HillCam {
 }
 
 /** The view over the bounds (the world, or the screen round it). */
-function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds): void {
+function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds, held = false): void {
   // downhillRev 3 is a bright day (its signed look); the first two stamps keep their night.
-  if (s.rev >= DOWNHILL_REV_V3) return drawDownhillDay(ctx, s, b, drawSkier);
+  if (s.rev >= DOWNHILL_REV_V3) return drawDownhillDay(ctx, s, b, drawSkier, held);
   const still = reducedMotion();
   const cam = stateCam(s);
   const z0 = dvZ(s.py / 256);
@@ -862,13 +862,13 @@ export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: Downhill
 }
 
 /** The whole frame. */
-export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize): void {
+export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize, held = false): void {
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
+  drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H }, held);
   if (s.rev >= DOWNHILL_REV_V3) {
     ctx.restore();
     return;
@@ -908,7 +908,7 @@ let onePicture = false;
 
 /** The sim game with this art (what the stills, reveals and intro draw). */
 export function downhillArtGame(level?: Level | null, rev: number = DOWNHILL_REV_V1): ArcadeGame<DownhillState, ArcadeInputEvent | null> {
-  return { ...downhillGameFor(level, rev), draw: drawDownhill };
+  return { ...downhillGameFor(level, rev), draw: (ctx, s, size) => drawDownhill(ctx, s, size, true) };
 }
 
 /** The play stage's game: the art plus the view beyond the world. */

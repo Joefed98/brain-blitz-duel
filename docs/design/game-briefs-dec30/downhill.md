@@ -25,3 +25,7 @@ Link turns so the skis are already pointed downhill when the course opens.
 - **Dual slalom.** Pick one of two gates each split and pump at terrain transitions. Experts sacrifice an inside gate for the following roller. 100 course + 60 clean gates + 40 elapsed on a tighter curve.
 
 [Stage](../../../src/puzzles/downhill.tsx) · [Intent](../../../docs/gameplay/games/downhill.md) · [Rules](../../../docs/arcade-standard/downhill.md) · [Simulation](../../../src/lib/arcade/downhill.ts)
+
+## Technical review · 30 December
+
+[Same courses before and after](../../audit-dec30/perfect/downhill.md). On six clean Normal runs, pushes saved 88 to 196 ticks beyond a tucked 200, for no extra score. Carving and a change to the speed curve still need Joe’s card. The renderer skips hidden geometry and the saved picture now holds the signed stop.

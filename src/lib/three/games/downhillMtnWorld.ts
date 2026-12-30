@@ -6,8 +6,8 @@
  * poles and panels and the nets stand on the sim's lines (downhill3dLayout.ts); everything else stands outside the nets.
  */
 import {
-  BoxGeometry, BufferGeometry, Color, ConeGeometry, CircleGeometry, CylinderGeometry, CatmullRomCurve3, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Fog, Group, HemisphereLight,
-  InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3,
+  Box3, BoxGeometry, BufferGeometry, Color, ConeGeometry, CircleGeometry, CylinderGeometry, CatmullRomCurve3, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Fog, Frustum, Group, HemisphereLight,
+  InstancedMesh, LinearFilter, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, Shape, Sphere, SphereGeometry, TubeGeometry, Vector2, Vector3,
   type CanvasTexture, type DirectionalLight, type Material, type Object3D, type Sprite, type Texture,
 } from "three";
 import { downhillPoles, downhillSplitGates, type DownhillLevel, type DownhillGate } from "@/lib/arcade/downhill";
@@ -102,7 +102,7 @@ const sky = () =>
 /* ---------------------------------------------------------------- shapes */
 
 /** A mountain wall `w` wide and `h` high, its foot at z 0, running back `d`; snow on the shelves, rock on the faces. */
-function peaks(w: number, d: number, h: number, seed: number): BufferGeometry {
+function peaks(w: number, d: number, h: number, seed: number) {
   const U = 230, V = 34, P: number[] = [], C: number[] = [], I: number[] = [], T: number[] = [];
   const H = (u: number, v: number) => {
     let a = 0, k = 0.55, x = u * 7 + seed * 11 + 9 + 0.35 * N(u * 9, v * 6 + 3), y = v * 4.2 * (d / 400) + seed * 5 + 9;
@@ -133,7 +133,22 @@ function peaks(w: number, d: number, h: number, seed: number): BufferGeometry {
   g.setAttribute("uv", new Float32BufferAttribute(T, 2));
   g.setIndex(I);
   g.computeVertexNormals();
-  return g;
+  // Keep the original, shared normals on each seam. Index the wall in strips
+  // so the camera can skip its unseen ends without adding any draw calls.
+  const columns = 10, bands: Box3[] = [], strip: number[] = [], point = new Vector3();
+  for (let start = 0; start < U; start += columns) {
+    const box = new Box3();
+    for (let j = 0; j <= V; j++) {
+      for (let i = start; i <= start + columns; i++) box.expandByPoint(point.fromArray(P, 3 * (j * (U + 1) + i)));
+      if (j < V) {
+        const a = (j * U + start) * 6;
+        for (let p = a; p < a + columns * 6; p++) strip.push(I[p]!);
+      }
+    }
+    bands.push(box.expandByScalar(0.01));
+  }
+  g.setIndex(strip);
+  return { geometry: g, bands, perBand: V * columns * 6 };
 }
 /** A snow-laden spruce, unit height: `K` skirts of `n` boughs. */
 function spruce(seed: number, K: number, n: number): BufferGeometry {
@@ -311,6 +326,7 @@ export interface MtnGate {
   line: Mesh;
 }
 interface Near { from: number; to: number; what: Object3D[] }
+interface DrawTree { bounds: Sphere; pose: Matrix4; colour: Color }
 
 export class MountainWorld {
   readonly sun: DirectionalLight;
@@ -323,7 +339,9 @@ export class MountainWorld {
   private readonly netting: Mesh[] = [];
   private readonly far = new Group();
   private readonly near: Near[] = [];
+  private readonly ridges: ReturnType<typeof peaks>[] = [];
   private readonly trees: { s: number; full: BufferGeometry; low: BufferGeometry; mesh: InstancedMesh }[] = [];
+  private readonly groves: { mesh: InstancedMesh; mask: number; items: DrawTree[] }[] = [];
   private readonly people: Crowd[] = [];
   private readonly flags: Mesh[] = [];
   private readonly free: (() => void)[] = [];
@@ -341,7 +359,7 @@ export class MountainWorld {
     s.fog = new Fog(HAZE, 120, 900);
     s.add(new HemisphereLight("#a8cbff", "#dfeaff", full ? 0.72 : 1.5)); // design-lint-ignore: 3D game art (daylight)
     this.sun = sun(s, "#ffe9c4", 3.3, SUN, [0, 0, 0], full ? 26 : 0, 2048, 2); // design-lint-ignore: 3D game art (sunlight)
-    if (this.dom && host.renderer) this.free.push(envFrom(host.renderer, s, "#6aa8ea", "#dcebfa", "#dfe9f7", [{ dir: [0.72, 0.58, -0.42], size: 6, color: "#fff0d4", power: 26 }], 0.62)); // design-lint-ignore: 3D game art (daylight)
+    if (this.dom && host.renderer) this.free.push(envFrom(host.renderer, s, "#6aa8ea", "#dcebfa", "#dfe9f7", [{ dir: [0.72, 0.58, -0.42], size: 6, color: "#fff0d4", power: 26 }], 0.62, full ? 256 : 64)); // design-lint-ignore: 3D game art (daylight)
     if (this.dom) this.far.add(dome(sky(), 1300));
     const rock = this.dom ? cliffTex() : null;
     const range = new MeshLambertMaterial({ vertexColors: true, map: rock, side: DoubleSide, fog: false });
@@ -350,8 +368,10 @@ export class MountainWorld {
       sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", "gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(.68,.78,.90), .42);");
     };
     for (const [g, x, y, z] of [[peaks(1700, 460, 430, 1), 40, -110, -FAR], [peaks(1100, 170, 105, 4), -60, -66, -FAR + 150]] as const) {
-      const m = new Mesh(g, range);
+      const m = new Mesh(g.geometry, range);
       m.position.set(x, y, z);
+      for (const band of g.bands) band.translate(m.position);
+      this.ridges.push(g);
       m.frustumCulled = false;
       this.far.add(m);
     }
@@ -370,6 +390,39 @@ export class MountainWorld {
     for (const k of downhillSplitGates(course.gates.length)) this.arch(dh3dS(course.gates[k - 1]!.y) + MTN_SPLIT_AHEAD);
     this.finish(F);
     this.village(F);
+    // The host widens the view on wide screens immediately before render.
+    // Use that final camera, including both margins, for the visibility test.
+    const prior = s.onBeforeRender, clip = new Matrix4(), view = new Frustum(), box = new Box3();
+    s.onBeforeRender = (...args) => {
+      prior.apply(s, args);
+      const camera = args[2];
+      view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const { geometry, bands, perBand } of this.ridges) {
+        let first = 0, last = bands.length;
+        while (first < last && !view.intersectsBox(box.copy(bands[first]!).translate(this.far.position))) first++;
+        while (last > first && !view.intersectsBox(box.copy(bands[last - 1]!).translate(this.far.position))) last--;
+        geometry.setDrawRange(first * perBand, (last - first) * perBand);
+      }
+      // Up to 16 trees per batch. On the shadowless tier skip individual
+      // off-screen trees and only upload when a tree enters or leaves.
+      for (const grove of this.groves) {
+        const { mesh, items } = grove;
+        if (!mesh.visible) continue;
+        let mask = 0;
+        for (let i = 0; i < items.length; i++) if (view.intersectsSphere(items[i]!.bounds)) mask |= 1 << i;
+        if (mask === grove.mask) continue;
+        grove.mask = mask;
+        let count = 0;
+        for (let i = 0; i < items.length; i++) if (mask & (1 << i)) {
+          mesh.setMatrixAt(count, items[i]!.pose);
+          mesh.setColorAt(count++, items[i]!.colour);
+        }
+        mesh.count = count;
+        mesh.instanceMatrix.needsUpdate = true;
+        mesh.instanceColor!.needsUpdate = true;
+      }
+    };
+    this.free.push(() => { s.onBeforeRender = prior; });
   }
 
   private std(p: ConstructorParameters<typeof MeshStandardMaterial>[0] & { emissive?: string }): Material {
@@ -413,13 +466,18 @@ export class MountainWorld {
     return this.hill.y(s) - Math.max(0, s - this.F - 150) * 0.55 + (d > 0 ? plain * (Math.min(d, 60) * 0.15 + (fbm(N, x / 9 + 60, s / 9 + 40, 3) - 0.44) * Math.min(3, d * 0.5)) : 0);
   }
   private keep(from: number, to: number, ...what: Object3D[]): void {
-    for (const o of what) this.host.scene.add(o);
+    for (const o of what) {
+      this.host.scene.add(o);
+      if (o instanceof InstancedMesh) this.free.push(() => o.dispose());
+    }
     this.near.push({ from, to, what });
   }
 
   private ground(F: number): void {
     const cord = this.std({ map: this.dom ? cordTex() : null, roughness: 0.62 }), soft = this.std({ map: this.dom ? softTex() : null, roughness: 0.78 });
-    const half = this.wide.fence + 1.6, across = Array.from({ length: 21 }, (_, i) => lerp(-half, half, i / 20)), out = [0, 1.5, 3.2, 5.5, 8.5, 12, 17, 24, 33, 45, 60, 84, 120, 170].map((d) => half + d);
+    // The centre of each cross-section is a single plane with identical
+    // normals and linear texture coordinates. Keep the bank samples intact.
+    const half = this.wide.fence + 1.6, across = [0, 1, 2, 18, 19, 20].map((i) => lerp(-half, half, i / 20)), out = [0, 1.5, 3.2, 5.5, 8.5, 12, 17, 24, 33, 45, 60, 84, 120, 170].map((d) => half + d);
     const sheet = (s0: number, s1: number, step: number, X: readonly number[], m: Material, u: number, v: number) => {
       const n = Math.max(1, Math.round((s1 - s0) / step)), P: number[] = [], Q: number[] = [], T: number[] = [], I: number[] = [], W = X.length, q = new Vector3();
       for (let j = 0; j <= n; j++) for (let i = 0; i < W; i++) {
@@ -717,6 +775,10 @@ export class MountainWorld {
     }
     // Spruces.
     const kinds = [2, 7, 12].map((k) => ({ full: spruce(k, 9, 13), low: spruce(k, 5, 8) })), leaf = this.std({ vertexColors: true, roughness: 0.85, side: DoubleSide, envMapIntensity: 0.6 }), tint = new Color();
+    for (const { full, low } of kinds) {
+      low.computeBoundingSphere();
+      this.free.push(() => { low.dispose(); full.dispose(); });
+    }
     for (let a = -30; a < end + 130; a += CHUNK) {
       const T: { x: number; s: number; h: number }[] = [];
       for (let i = 0; i < 300 && T.length < 46; i++) {
@@ -730,11 +792,14 @@ export class MountainWorld {
         const list = T.filter((_, i) => i % 3 === k);
         if (!list.length) return;
         const im = new InstancedMesh(low, leaf, list.length);
+        const items: DrawTree[] = [];
         list.forEach((t, i) => {
           im.setMatrixAt(i, M.compose(new Vector3(t.x, this.ground2(t.x, t.s) - 0.2, -t.s), Q.setFromAxisAngle(up, R() * 6.28), new Vector3(t.h, t.h, t.h)));
           const b = 0.85 + R() * 0.3;
           im.setColorAt(i, tint.setRGB(b, b, b));
+          if (this.soft) items.push({ bounds: low.boundingSphere!.clone().applyMatrix4(M), pose: M.clone(), colour: tint.clone() });
         });
+        if (this.soft) this.groves.push({ mesh: im, mask: (1 << list.length) - 1, items });
         im.castShadow = im.receiveShadow = true;
         im.frustumCulled = false;
         this.trees.push({ s: a + CHUNK / 2, full, low, mesh: im });
@@ -818,6 +883,12 @@ export class MountainWorld {
   }
   dispose(): void {
     for (const f of this.free) f();
+    for (const palette of this.paint2) for (const p of palette) {
+      p.panel.dispose();
+      p.pole.dispose();
+    }
+    this.lampLit.dispose();
+    this.lampNext.dispose();
     for (const c of this.people) (c.material.uniforms["map"]!.value as Texture | null)?.dispose();
   }
 }

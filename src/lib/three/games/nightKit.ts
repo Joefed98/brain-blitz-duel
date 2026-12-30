@@ -166,7 +166,7 @@ export interface Panel {
   power: number;
 }
 /** Reflections and soft fill: a vertical gradient with bright panels, prefiltered once. Returns what frees it. */
-export function envFrom(r: WebGLRenderer, scene: Scene, top: string, mid: string, low: string, panels: readonly Panel[], k = 1): () => void {
+export function envFrom(r: WebGLRenderer, scene: Scene, top: string, mid: string, low: string, panels: readonly Panel[], k = 1, size = 256): () => void {
   const s = new Scene();
   const m = new ShaderMaterial({
     side: BackSide,
@@ -182,18 +182,18 @@ export function envFrom(r: WebGLRenderer, scene: Scene, top: string, mid: string
     s.add(q);
   }
   const pm = new PMREMGenerator(r);
-  const t = pm.fromScene(s, 0.02).texture;
+  const target = pm.fromScene(s, 0.02, 0.1, 100, { size });
   pm.dispose();
   s.traverse((o) => {
     const x = o as Mesh;
     x.geometry?.dispose();
     (x.material as Material | undefined)?.dispose();
   });
-  scene.environment = t;
+  scene.environment = target.texture;
   scene.environmentIntensity = k;
   return () => {
     scene.environment = null;
-    t.dispose();
+    target.dispose();
   };
 }
 
