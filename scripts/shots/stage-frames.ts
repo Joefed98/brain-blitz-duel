@@ -1,16 +1,16 @@
 /**
  * Frames of a game's real stage without the app (a tool, not a check; 30 Dec 2026): the game's own Stage component is bundled
- * by Bun in under a second and mounted in a page the size of its play area, so a look can be tried in seconds and several
+ * by Bun in under a second and mounted in a page the size of a phone, so a look can be tried in seconds and several
  * worktrees can work at once (the dev server takes minutes and 6 GB a tree).
  *
  *   bun scripts/shots/stage-frames.ts <spec.json> [--out=<dir>] [--tag=after] [--dpr=1] [--strip]
  *
- * The spec: { "shots": [{ "id": "flail", "name": "expert", "size": "390x784", "puzzle": {…}, "events": [{ t, k, a, b, c, d }],
+ * The spec: { "shots": [{ "id": "flail", "name": "expert", "size": "390x844", "puzzle": {…}, "events": [{ t, k, a, b, c, d }],
  *   "ticks": [612, 620], "frames": 0 }] }. `puzzle` is the deal as the phone gets it, `events` the input log a player's run
  * would hold (replayed tick by tick, auditInput.ts); a frame is shot as the sim reaches each tick of `ticks`, and `frames`
  * says how many more are shot a frame apart after the last (a clip). `touches`: [[tick, "down" | "move" | "up", x, y], …] plays
- * a real finger instead, x and y in px of the play area (or x a selector: its middle). Files are <out>/<id>-<name>-<tick>-<tag>.png; --strip lays a shot's
- * frames side by side in one file. The header is not drawn: the frame is the play area alone.
+ * a real finger instead, x and y in px of the screen (or x a selector: its middle). Files are <out>/<id>-<name>-<tick>-<tag>.png; --strip lays a shot's
+ * frames side by side in one file. The header is a plain bar with the game's name.
  */
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -111,7 +111,7 @@ export async function stageFrames(shots: readonly FrameShot[], o: { out: string;
     const queue = [...shots];
     const work = async () => {
       for (let shot = queue.shift(); shot; shot = queue.shift()) {
-        const [w, h] = (shot.size ?? "390x784").split("x").map(Number) as [number, number];
+        const [w, h] = (shot.size ?? "390x844").split("x").map(Number) as [number, number];
         const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr ?? 1 });
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(String(process.env["FRAMES_TIME"] ? e.stack : e.message)));

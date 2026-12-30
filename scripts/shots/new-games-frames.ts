@@ -3,7 +3,7 @@
  * game's own proof at the moments that show its signature, on the real stage (stage-frames.ts). Run it in a worktree of the
  * commit before with --tag=before and here with --tag=after, then --sheet=<before dir> lays the two side by side.
  *
- *   bun scripts/shots/new-games-frames.ts <ids…|all> [--levels=normal,expert] [--size=390x784] [--out=<dir>] [--tag=after]
+ *   bun scripts/shots/new-games-frames.ts <ids…|all> [--levels=normal,expert] [--size=390x844] [--out=<dir>] [--tag=after]
  */
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import { generatePuzzle } from "../../src/lib/duel/generate.server";
@@ -50,7 +50,7 @@ if (import.meta.main) {
   const named = args.filter((a) => !a.startsWith("--"));
   const ids = named.includes("all") ? Object.keys(TICKS) : named;
   const shots: FrameShot[] = [];
-  for (const id of ids) for (const level of (opt("levels") ?? "normal,expert").split(",") as Level[]) shots.push(await shotOf(id, level, opt("size") ?? "390x784"));
+  for (const id of ids) for (const level of (opt("levels") ?? "normal,expert").split(",") as Level[]) shots.push(await shotOf(id, level, opt("size") ?? "390x844"));
   const made = await stageFrames(shots, { out: opt("out") ?? ".shots", tag: opt("tag") ?? "after", dpr: Number(opt("dpr") ?? 1) });
   console.log(made.join("\n"));
 }

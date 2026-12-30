@@ -2,6 +2,7 @@
 import { createRoot } from "react-dom/client";
 
 import { loadGameDef } from "@/lib/duel/gameLoader";
+import { gameDisplayName } from "@/lib/duel/gameNames";
 
 type Touch = [tick: number, kind: "down" | "move" | "up", x: number | string, y: number];
 
@@ -54,10 +55,16 @@ const api = {
     const def = await loadGameDef(type as never);
     const Stage = def.Stage as unknown as (p: Record<string, unknown>) => JSX.Element;
     const host = document.getElementById("root")!;
-    host.innerHTML = '<div data-arcade-play="" data-game-region="" style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0;width:100%"><div data-shell-column="game" data-game-column="" style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;min-height:0;width:100%"></div></div>';
-    createRoot(host.firstElementChild!.firstElementChild!).render(<Stage puzzle={puzzle} phaseStartedAt={start + now} roundNow={() => Date.now()} now={start + now} locked={false} onSubmit={() => undefined} />);
-    // The stage, its sheets and its fonts arrive on the real clock.
-    for (let i = 0; i < 40; i++) await new Promise((done) => setTimeout(done, 25));
+    // The play screen's own shape: the header's 52px, then the game column to the foot (the arena sizes itself by the screen's height).
+    host.innerHTML = `<div data-arcade-play="" data-game-region="" class="game-screen" style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0;width:100%"><header style="height:52px;flex:none;position:relative;z-index:1;background:#000;display:flex;align-items:center;padding:0 16px;font:700 17px Archivo,sans-serif">${gameDisplayName(type as never)}</header><div data-shell-column="game" data-game-column="" style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;min-height:0;width:100%"><div class="game-column" data-game-stage="" style="flex:1;display:flex;flex-direction:column;min-height:0;width:100%;max-width:none"></div></div></div>`;
+    const stage = () => <Stage puzzle={puzzle} phaseStartedAt={start + now} roundNow={() => Date.now()} now={start + now} locked={false} onSubmit={() => undefined} />;
+    // The stage, its sheets and its fonts arrive on the real clock; mounted twice, so the scenery behind (painted once a size) finds its art there.
+    for (const wait of [40, 12]) {
+      const root = createRoot(host.querySelector("[data-game-stage]")!);
+      root.render(stage());
+      for (let i = 0; i < wait; i++) await new Promise((done) => setTimeout(done, 25));
+      if (wait === 40) root.unmount();
+    }
     await document.fonts.ready;
     ticks = 0;
   },
