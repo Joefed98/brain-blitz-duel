@@ -11,7 +11,7 @@ interface Cut { id: string; level?: "normal" | "expert"; who: string; seed: numb
 import cuts from "./cuts.json";
 const H: any = new Proxy({}, { get: (_, k: string) => (__priv as any)[k] ?? (Glow as any)[k] });
 let run: Run, c: Course, cut: Cut, view = { k: 0.8, x: 80, top: 0, w: 390, h: 700 };
-const SHIP = 84;
+const SHIP = 84, HEAD = 48;
 export const ready = async (id: string) => { cut = (cuts as Cut[]).find((q) => q.id === id)!; run = await load("hover", cut.level ?? "normal", cut.who, cut.seed); c = course(run.level); };
 const at = (t: number): S => run.states[clamp(Math.round((cut.from + t) * 60), 0, run.states.length - 1)];
 const act = (t: number) => run.acts[clamp(Math.round((cut.from + t) * 60) - 1, 0, run.acts.length - 1)] ?? 0;
@@ -74,7 +74,7 @@ const thumbs = (g: G, t: number) => { const e = act(t), s = at(t); if (s.hold > 
 
 export default (cuts as Cut[]).map((q): Scene => ({
   id: q.id, secs: q.secs, stills: [], tick: () => 400, settle: 0,
-  edit: (_, t) => { const s = at(t); header(s.t, s.x / c.len); say({ v: Math.round(s.vx), base: c.base, hold: s.hold, hit: s.t - s.hit, kind: s.hitKind }); },
+  edit: (_, t) => { const s = at(t); header(s.t, s.x / c.len); say({ v: Math.round(s.vx), base: c.base, hold: s.hold, hit: s.t - s.hit, kind: s.hitKind, px: view.x / 390, py: (HEAD + view.top + s.y * view.k) / 844 }); },
   hooks: { "hoverRace.drawHoverRace": (_o, [ctx, , size], t) => paint(ctx, size, t) },
   art: thumbs,
 })); void view;

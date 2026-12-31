@@ -28,8 +28,8 @@ function lay(t: Track): VgLayout {
 }
 export const ready = async (id: string) => {
   cut = (cuts as Cut[]).find((q) => q.id === id)!; run = await load("vertigo", cut.level ?? "normal", cut.who, cut.seed); c = course(run.level);
-  const take = PLAYERS[cut.who]!.take as number[]; tr = track(c, take); L = lay(tr); spins = []; alts = [];
-  if (cut.roads !== undefined) c.parts[cut.roads]!.ways.forEach((_, i) => { if (i === take[cut.roads!]) return; const t = take.slice(); t[cut.roads!] = i; const q = track(c, t); alts.push({ L: lay(q), tr: q, part: cut.roads! }); });
+  const take = (((run as any).take ?? PLAYERS[cut.who]?.take) as number[]); tr = track(c, take); L = lay(tr); spins = []; alts = [];
+  if (cut.roads !== undefined) c.parts[cut.roads]!.ways.forEach((_, i) => { if (i === take[cut.roads!]) return; const t = take.slice(); t[cut.roads!] = i; const q = track(c, t); /* set apart where the roads part, so that all of them are seen */ { const off = i === 0 ? 0 : i === 1 ? 0.1 : -0.1, mine = q.pieces.filter((x) => x.part === cut.roads); mine.slice(0, 2).forEach((x, n) => { const j = q.pieces.indexOf(x); q.pieces[j] = { ...x, k: x.k + (n ? -off : off) }; }); } alts.push({ L: lay(q), tr: q, part: cut.roads! }); });
 };
 const idx = (t: number) => clamp(Math.round((cut.from + t) * 60), 0, run.states.length - 1);
 const at = (t: number): S => run.states[idx(t)];
@@ -60,11 +60,13 @@ function body(t: number) {
   if (s.what === 7) return { p: b.p.clone().addScaledVector(v, -0.05 * ease(q, 0, 0.2)), n: b.n };
   return { p: b.p.clone().addScaledVector(v, q * 0.75).addScaledVector(b.n, 0).setY(b.p.y + v.y * q * 0.3 - 7 * q * q), n: b.n };
 }
+/** What the camera follows: it stays for a third of a second where a ball went over, so that the drop is seen, then swings to where it is set back. */
+function seen(t: number) { const s = at(t); if (s.hold <= 0) return s; let i = idx(t); const now = i; while (i > 0 && run.states[i]!.hold > 0) i--; return now - i < 20 ? run.states[i]! : s; }
 /** Where the camera stands: over and behind, its place and its heading smoothed, looking into a bend before the ball gets there. */
 function camera(t: number) {
   const eye = new T.Vector3(), look = new T.Vector3(), up = new T.Vector3(); let n = 0;
   for (let i = -10; i <= 10; i++) {
-    const s = at(t + i * 0.03), p = tr.pieces[s.i]!, w = 1, still = s.hold > 0, b = still ? bodyOf({ ...s, u: 0, h: 0 }) : bodyOf({ ...s, h: s.h * 0.35 });
+    const s = seen(t + i * 0.03), p = tr.pieces[s.i]!, w = 1, still = s.hold > 0, b = still ? bodyOf({ ...s, u: 0, h: 0 }) : bodyOf({ ...s, h: s.h * 0.35 });
     const h0 = vgHeading(L, s.s), h1 = vgHeading(L, Math.min(L.course.pieces.at(-1)!.s2 / U, s.s + 2.6)), a = 0.62 * h0 + 0.38 * h1, far = 0.35 * h0 + 0.65 * vgHeading(L, s.s + 3.4);
     const mid = v3(vgScenePt(L, s.s, 0, 0)), hold = p.kind === "round" ? 0.8 : 0.72, foot = mid.lerp(b.p.clone().addScaledVector(b.n, -R), hold);
     eye.add(foot.clone().add(new T.Vector3(-Math.sin(a) * 3.35, 0, Math.cos(a) * 3.35)).addScaledVector(b.n, 2.15));

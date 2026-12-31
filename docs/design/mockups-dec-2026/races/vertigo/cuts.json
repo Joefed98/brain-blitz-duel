@@ -1,1 +1,21 @@
-[{"id":"test","who":"master","seed":1,"from":2,"secs":3,"roads":3},{"id":"beg","who":"beginner","seed":1,"from":2,"secs":3}]
+[
+{"id": "kerbwell", "who": "kerbwell", "seed": 0, "from": 42.8, "secs": 3.4},
+{"id": "kerbbad", "who": "kerbbad", "seed": 0, "from": 42.8, "secs": 3.4},
+{"id": "sidewell", "who": "sidewell", "seed": 0, "from": 36.4, "secs": 3.6},
+{"id": "sidebad", "who": "sidebad", "seed": 0, "from": 36.4, "secs": 3.6},
+{"id": "runwell", "who": "runwell", "seed": 0, "from": 66.2, "secs": 3.4},
+{"id": "runbad", "who": "runbad", "seed": 0, "from": 66.2, "secs": 3.4},
+{"id": "edgewell", "who": "edgewell", "seed": 0, "from": 31.0, "secs": 4.8},
+{"id": "edgebad", "who": "edgebad", "seed": 0, "from": 31.0, "secs": 4.8},
+{"id": "backwell", "who": "back1good", "seed": 0, "from": 16.0, "secs": 3.6},
+{"id": "backbad", "who": "non1good", "seed": 0, "from": 16.0, "secs": 3.6},
+{"id": "bend", "who": "best", "seed": 1, "from": 9.6, "secs": 5},
+{"id": "under", "who": "best", "seed": 1, "from": 31.2, "secs": 5},
+{"id": "low", "who": "master", "seed": 1, "from": 20.28, "secs": 5.5, "roads": 3},
+{"id": "mid", "who": "good", "seed": 1, "from": 22.4, "secs": 5.5, "roads": 3},
+{"id": "high", "who": "beginner", "seed": 1, "from": 25.17, "secs": 5.5, "roads": 3},
+{"id": "fall", "who": "sidebad", "seed": 0, "from": 37.0, "secs": 2.6},
+{"id": "wall", "who": "beginner", "seed": 1, "from": 82.0, "secs": 3.2},
+{"id": "fwdflat", "who": "fwd1good", "seed": 0, "from": 16.0, "secs": 3.6},
+{"id": "edgeslow", "who": "edgeslow", "seed": 0, "from": 32.05, "secs": 3.4}
+]

@@ -17,9 +17,9 @@ try {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: Number(arg("scale") ?? 1), hasTouch: true, isMobile: true })).newPage();
   page.on("pageerror", (e) => console.log("page error:", e.message.slice(0, 400)));
   if (process.argv.includes("--log")) page.on("console", (m) => console.log("page:", m.text().slice(0, 300)));
-  await page.addInitScript(({ type, puzzle, three }) => {
+  await page.addInitScript(({ type, puzzle, three, course }) => {
     const w = window as any;
-    w.__rig = { type, puzzle, runMs: 90_000, best: 0 }; w.__duelzEffects = "full"; w.__DUELZ_DESK_FRAME__ = false;
+    w.__course = course; w.__rig = { type, puzzle, runMs: 90_000, best: 0 }; w.__duelzEffects = "full"; w.__DUELZ_DESK_FRAME__ = false;
     if (three) (w.__DUELZ_3D__ = [type]), (w.__DUELZ_3D_FULL__ = true);
     const raf = w.requestAnimationFrame.bind(w), now = performance.now.bind(performance), date = Date.now.bind(Date), d0 = date();
     let held = false, clock = 0, queue: [number, FrameRequestCallback][] = [], n = 1e6;
@@ -27,8 +27,8 @@ try {
     w.requestAnimationFrame = (cb: FrameRequestCallback) => { if (!held) return raf((t: number) => (held ? queue.push([0, cb]) : cb(t))); queue.push([++n, cb]); return n; };
     const cancel = w.cancelAnimationFrame.bind(w); w.cancelAnimationFrame = (id: number) => { queue = queue.filter((q) => q[0] !== id); cancel(id); };
     w.__take = () => { clock = now(); held = true; }; w.__pump = (ms: number) => { clock += ms; const q = queue; queue = []; for (const [, cb] of q) cb(clock); };
-    try { localStorage.setItem("duelz-arrow-control", "arrows"); } catch { /* none */ }
-  }, { type: game, puzzle, three });
+    w.__mechHooks = {}; try { localStorage.setItem("duelz-arrow-control", "arrows"); } catch { /* none */ }
+  }, { type: game, puzzle, three, course: { level: arg("level") ?? "normal", take: arg("take")?.split(",").map(Number) ?? null } });
   await page.goto(`http://127.0.0.1:${arg("port") ?? 6410}/rig.html`);
   await page.waitForFunction(() => (window as any).__mech?.ready(), undefined, { timeout: 120_000, polling: 200 });
   if (three) await page.waitForFunction(() => document.querySelector("[data-three-shown]") !== null, undefined, { timeout: 90_000 }).catch(() => console.log("no 3D view"));

@@ -13,7 +13,7 @@ export interface Course { level: "normal" | "expert"; len: number; parts: Part[]
 
 export const P = {
   g: 9.81, mu: 0.035, up: 0.0046, tuck: 0.0026, slow: 2.6, fast: 7.5, radius: 13, tuckTurn: 0.45, grip: 15, skidFor: 0.42, skid: 5.4, slide: 0.62,
-  push: 1.75, pushTop: 9.5, beat: 0.62, missed: 2, near: 0.62, block: 0.35, hold: [0.5, 0.75, 1, 1.25, 1.5], air: 0.034, land: 0.05,
+  push: 1.75, pushTop: 9.5, beat: 0.62, missed: 2, near: 0.62, block: 0.35, blockGain: 0.55, hold: [0.5, 0.75, 1, 1.25, 1.5], air: 0.034, land: 0.05,
 };
 export function course(level: "normal" | "expert"): Course {
   const X = level === "expert", parts: Part[] = [];
@@ -34,7 +34,7 @@ export function course(level: "normal" | "expert"): Course {
     { name: "the chute", gates: swing(40, X ? 6 : 5, X ? 38 : 42, X ? 5.5 : 5, X ? 3 : 3.4, -1, -6), lips: [] },
     { name: "round the trees", gates: X ? [[45, 9, 4], [95, 17, 4], [150, 8, 4], [215, 6, 4]] : [[50, 9, 4.4], [110, 16, 4.4], [190, 5, 4.4]] }]);
   part("The slalom", X ? 227 : 225, "Block the poles", [[0, 0.19], [1, 0.19]], [{ name: "one way", gates: swing(26, X ? 14 : 13, X ? 14 : 15.5, X ? 2.4 : 2.2, X ? 2 : 2.2, 1, 0, true) }]);
-  part("The village", X ? 265 : 265, "Tuck", [[0, 0.17], [0.6, 0.15], [1, 0.1]], [{ name: "one way", gates: [[50, 5, 5], [130, -5, 5], [200, 3, 5]], lips: [[222, 0.9]] }]);
+  part("The village", X ? 265 : 310, "Tuck", [[0, 0.17], [0.6, 0.15], [1, 0.1]], [{ name: "one way", gates: [[50, 5, 5], [130, -5, 5], [200, 3, 5], ...(X ? [] : [[262, -4, 5]])] as any, lips: [[222, 0.9]] }]);
   const pts = parts.flatMap((p) => p.slope), slope = (a: number) => { for (let i = 1; i < pts.length; i++) if (a <= pts[i]![0]) { const [p, q] = [pts[i - 1]!, pts[i]!]; return p[1] + (q[1] - p[1]) * ((a - p[0]) / Math.max(1e-6, q[0] - p[0])); } return pts.at(-1)![1]; };
   const ys = [0]; for (let i = 1; i <= s + 60; i++) ys.push(ys[i - 1]! - slope(i));
   return { level, len: s, parts, slope, y: (a) => ys[Math.max(0, Math.min(ys.length - 1, Math.round(a)))]! };
@@ -70,7 +70,7 @@ export function step(c: Course, gates: Gate[], lips: Lip[], q: S, act: number): 
     if (act === 12) {
       q.th *= 0.97;
       const since = q.t - q.push;
-      if (since > 0.4) { const beat = since > 3 ? 0.8 : Math.max(0.15, 1 - Math.abs(since - P.beat) * 2.6); q.v += P.push * beat * Math.max(0, 1 - q.v / P.pushTop); q.push = q.t; q.pushes++; mark(q, 5); }
+      if (since > 0.4) { const beat = since > 3 ? 0.8 : since < 0.55 ? 0.05 : Math.max(0.15, 1 - Math.abs(since - P.beat) * 2.6); q.v += P.push * beat * Math.max(0, 1 - q.v / P.pushTop); q.push = q.t; q.pushes++; mark(q, 5); }
     }
     q.v += (P.g * (sl * Math.cos(q.th) - P.mu) - (tuck ? P.tuck : P.up) * q.v * q.v) * DT;
     if (Math.abs(q.x) > HALF) q.v -= 9 * DT; // the soft snow by the trees
@@ -93,7 +93,7 @@ export function step(c: Course, gates: Gate[], lips: Lip[], q: S, act: number): 
       // Boots inside the pole: leant in over it, it goes flat; upright, it stops him.
       const toward = q.edge * Math.sign(o);
       q.side = Math.sign(o);
-      if (toward > P.block || q.air > 0) { q.blocks++; mark(q, 2); } else return fall(q);
+      if (toward > P.block || q.air > 0) { q.blocks++; if (g.slalom && q.air <= 0 && q.skid <= 0) q.v += P.blockGain; mark(q, 2); } else return fall(q);
     }
   }
 }

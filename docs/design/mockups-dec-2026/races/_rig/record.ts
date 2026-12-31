@@ -5,6 +5,7 @@ import { race } from "./plan";
 const [game, id, level, seed] = [process.argv[2]!, process.argv[3]!, process.argv[4] as "normal", Number(process.argv[5] ?? 1)];
 const m = (await import(resolve(import.meta.dir, `../${game}/model.ts`))) as any;
 const c = m.course(level), who = m.PLAYERS[id], s = m.sim(c, who), dir = resolve(import.meta.dir, "../../../../../.shots/races"); mkdirSync(dir, { recursive: true });
+m.setSkim?.(id !== "noskim"); m.setPower?.(id !== "noskim");
 const r = race<any>(s, m.start(c), who, seed, 125 * 60), end = r.states.at(-1), clock = (q: any) => q.clock ?? q.t;
 const at = (q: any) => (game === "hover" ? q.x : game === "swerve" ? m.along(s.L, q) : q.s), total = game === "hover" ? c.len : game === "swerve" ? s.L.len : game === "vertigo" ? s.tr.len : c.len;
 const ends: number[] = game === "vertigo" ? s.tr.partEnd : game === "swerve" ? s.L.partEnd : c.parts.map((p: any) => p.x1 ?? p.s1);

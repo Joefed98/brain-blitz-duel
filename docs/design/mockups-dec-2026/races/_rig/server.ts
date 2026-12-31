@@ -80,6 +80,7 @@ function rig(): Plugin {
         must("renderer.render(scene, camera);", "(globalThis as any).__mech?.three?.({ scene, camera, renderer, canvas });\n      renderer.render(scene, camera);\n      (globalThis as any).__mech?.threeDone?.({ scene, camera, renderer, canvas });");
         return code;
       }
+      if (id.split("?")[0]!.endsWith("/src/lib/arcade/downhill.ts")) return opened(code, id);
       if (OPENED.test(id.split("?")[0]!)) return opened(code, id);
       return null;
     },

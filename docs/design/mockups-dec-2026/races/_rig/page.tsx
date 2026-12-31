@@ -28,7 +28,9 @@ function Screen({ Stage }: { Stage: ComponentType<PuzzleStageProps> }) {
   );
 }
 const load = files[`../../../../../src/puzzles/${FILE[H.type] ?? H.type}.tsx`]!;
-void load().then((m: any) => {
+/** A game whose world is built from its deal is given our course before it is mounted. */
+const setups = import.meta.glob("../*/setup.ts"), setup = setups[`../${H.type}/setup.ts`];
+void (setup ? setup() : Promise.resolve()).then(load).then((m: any) => {
   const def = Object.values(m).find((v: any) => v && typeof v === "object" && "Stage" in v) as { Stage: ComponentType<PuzzleStageProps> };
   createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={new QueryClient()}>

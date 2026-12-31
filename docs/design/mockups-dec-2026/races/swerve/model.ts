@@ -21,7 +21,7 @@ export interface Part { name: string; skill: string; ways: Way[] }
 export interface Course { level: "normal" | "expert"; base: number; parts: Part[]; rocks: Rock[] }
 
 export const P = {
-  thrust: 30, heavy: 1.15, free: 5.2, wide: 3.1, thin: 1.3, near: 4.5, charge: 0.17, twice: 0.34, boost: 46, boostTop: 44, boostFor: 1.1,
+  thrust: 30, heavy: 1.15, free: 5.2, wide: 3.1, thin: 1.3, near: 4.5, charge: 0.17, twice: 0.34, boost: 46, boostTop: 44, boostFor: 1.9,
   bite: 0.42, biteTurn: 5.4, biteKeep: 0.93, off: 0.62, roll: 0.55, rollCost: 7, rollGain: 6, flip: 0.85, hop: 15, flipCost: 9, flipGain: 7, fade: 0.012, bleed: 0.1,
   hold: [0.5, 0.75, 1, 1.25, 1.5],
 };

@@ -92,7 +92,7 @@ w.__mech = {
     if (!current) throw new Error(`no scene ${id}`);
     clearMoment();
     const hooks = current.hooks ?? {};
-    w.__mechHooks = Object.fromEntries(Object.entries(hooks).map(([k, f]) => [k, (o: any, a: any[]) => f(o, a, at)]));
+    w.__mechHooks = Object.assign({ ...(w.__setupHooks ?? {}) }, Object.fromEntries(Object.entries(hooks).map(([k, f]) => [k, (o: any, a: any[]) => f(o, a, at)])));
     return { secs: current.secs, stills: current.stills, settle: current.settle ?? 0 };
   },
   async scenes(url: string) { return ((await import(/* @vite-ignore */ url)).default as Scene[]).map((s) => s.id); },
@@ -113,6 +113,8 @@ w.__mech = {
     group.updateMatrixWorld(true);
   },
   art() {
+    // The header's figure: the points this distance is worth (the bar itself shows a live run's, and there is none here).
+    const h = (w.__scoreEl ??= [...document.querySelectorAll<HTMLElement>("header *, [class*=header] *")].find((e) => !e.children.length && e.textContent!.trim() === "0")); if (h && w.__rig.score !== undefined) h.textContent = String(w.__rig.score);
     const c = canvas!.getContext("2d")!, r = window.devicePixelRatio;
     c.setTransform(r, 0, 0, r, 0, 0);
     c.clearRect(0, 0, innerWidth, innerHeight);
