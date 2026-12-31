@@ -265,3 +265,25 @@ A separate trace counted reads taking over 0.6 ms directly inside `FitText` in t
 
 - **Pass** · `quick-round.ts` on six different live local Exact deals at 390 × 844. Three alternating pairs, ready count → title and GO. All six earned “Spot on” and reached both the box and the answer. Each requested zero scripts during moves and 112 at the end. No page errors or sampled blank. Median ms from the last move to the box 4,052 → 3,969 and from Continue to the answer 242 → 225. The largest finish gap fell from 356 to 256 ms, but the p95 finish frame rose from 46.9 to 66.9 ms and the largest gap during moves rose from 79 to 150 ms. Those real waits still vary by deal and run.
 - **Fail → pass** · `arcade-play-check.ts fragile --desktop` against the local production stages, 18.7 → 17.0 ms with the existing 18.3 ms limit. This is one paired run at 1440 × 900 and 1920 × 1080. It doesn't erase earlier failures or establish a device frame rate. Neither build changed the incoming revision 2 game.
+
+### Repeating the three longer mean frames
+
+The [48 starts](quick-smooth.csv) showed slightly longer mean frames for three games. To compare directly I restarted the original production build and rebuilt the shared work at `c3d02d821` on its own local port. The two servers have separate local databases. Three pairs per game and size, alternating order, Normal, fresh contexts, ten contacts over four seconds. Each build dealt its own boards. Medians in ms, original → shared. [Each run](quick-repeat.csv) includes the full mean from GO and a second calculation after the first half second, to locate the slow frames. The latter does not replace the full mean or any check.
+
+| Game | Width | Play | Longest start frame | Mean / p95 frame | Input / next frame p95 | Mean frame after 500 ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Fragile | 390 | 3,589 → 3,480 | 117 → 180 | 17.4 / 18.5 → 17.9 / 21.1 | 38.3 / 51.7 → 40.5 / 55 | 16.7 → 16.8 |
+| Fragile | 1440 | 3,966 → 3,473 | 228 → 204 | 18.3 / 19.9 → 18.4 / 20.8 | 6.6 / 15.9 → 5.3 / 20.2 | 16.9 → 16.9 |
+| Lookout | 390 | 3,875 → 3,336 | 279 → 188 | 18.2 / 24.3 → 17 / 21.5 | 18.7 / 82.5 → 33.6 / 60.6 | 17.2 → 16.9 |
+| Lookout | 1440 | 3,831 → 3,512 | 234 → 224 | 19 / 39.6 → 18.4 / 39.9 | 10.9 / 100 → 9.2 / 91.7 | 18 → 18.5 |
+| Pull! | 390 | 4,296 → 3,602 | 229 → 350 | 18.7 / 27.3 → 18.1 / 25.1 | 44.9 / 62.5 → 49.2 / 62.8 | 17.3 → 17.6 |
+| Pull! | 1440 | 3,646 → 3,436 | 131 → 252 | 17.6 / 22.1 → 17.8 / 25.4 | 11 / 19.4 → 8.8 / 23.2 | 17.2 → 17.3 |
+
+All 360 contacts reached the stage. There were no page errors or sampled blank frames.
+
+For Fragile the largest frame began at GO in 11 of 12 starts. In every trace the long animation frame at GO included the canvas stage's frame callback. The callback took 158–300 ms before and 146–290 ms after. It accounts for a large share of that first pause on both builds. The short mean on that game still rose by 0.5 ms at 390 and 0.1 ms on desktop. The three-pair comparison cannot distinguish a change that small from host and board variation. Fragile has no individual pass in the ten.
+
+**Pass** · TypeScript `tsc --noEmit` after the title and GO work.
+
+- **Fail → pass** · `arcade-play-check.ts fragile --desktop` on the same two production builds as the table, 18.4 → 16.8 ms against the 18.3 ms limit. This run lasted about 15 seconds, longer than the four-second samples above.
+- **Harness error on both builds** · `arcade-play-check.ts fragile` without the desktop switch imports `/src/lib/arcade/cross.ts`. The production server serves compiled modules and could not fulfil the import. Neither run measured any ticks. Use a local development server for this check.
