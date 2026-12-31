@@ -117,3 +117,15 @@ Joe leaned towards retiring it, then described what it should be. It is kept on 
   - The tunnel is visible well ahead; crystal lanes speed you up and rough ones slow you, so the fastest line is read in advance.
 - **Course:** stretches with different characters (open running, spike fields, a rising lava flood that takes the lower lanes, rockfall, narrow one-lane stretches), dealt fresh from the seed.
 - **Claude's picks, not yet confirmed by Joe:** a race under the race rule (90 seconds, a master out with 15 to 20 to spare); six surfaces; no control beyond tapping.
+
+## Grappler (a race, agreed 31 December)
+
+Joe agreed all of this; he is not sure about rival swingers, so they are left out for now. The race rule applies: 90 seconds, a much longer course, a master home with 15 to 20 to spare.
+
+- **Real swing physics first.** Drop into a swing and gravity gives speed. Release on the way up to fly far and high, at the bottom to fly flat and fast. This has to feel right before anything else.
+- **The pump.** Shorten the rope through the bottom of the swing to gain speed, as on a playground swing; let it out at the top for reach. The main way to build speed, all timing.
+- **Feet as well as hands (the parkour moved here from Roofbound).** Meet a trunk feet first and a tap kicks off it into a bigger swing. Land on a branch or platform running and leap off the end. A good run flows: swing, kick, run, leap, swing.
+- **Over the top.** At a few marked rings fixed to trunks, a fast enough swing goes right round; the vine winds up, the spin quickens, and the release flings him far. More turns go further with a smaller release window. The top-level skill.
+- **Course:** long, with three heights side by side. The canopy (few rings, long flights, fastest, a fall drops a level), the middle (ordinary vines), the forest floor and river bank (platforms and running, safe and slow). Climb by releasing high or going over the top. Keep narrow gaps, the fallen trunk, sliding anchors and the pterodactyl chase. Dealt fresh from the seed.
+- **Falling in the river:** back on the last platform with no speed and a short hold.
+- **The Captain** bigger, held in the left third with two swings visible ahead, no camera jump on release.
