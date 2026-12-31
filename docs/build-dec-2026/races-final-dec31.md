@@ -129,3 +129,13 @@ Joe agreed all of this; he is not sure about rival swingers, so they are left ou
 - **Course:** long, with three heights side by side. The canopy (few rings, long flights, fastest, a fall drops a level), the middle (ordinary vines), the forest floor and river bank (platforms and running, safe and slow). Climb by releasing high or going over the top. Keep narrow gaps, the fallen trunk, sliding anchors and the pterodactyl chase. Dealt fresh from the seed.
 - **Falling in the river:** back on the last platform with no speed and a short hold.
 - **The Captain** bigger, held in the left third with two swings visible ahead, no camera jump on release.
+
+## Swallow the Sun (direction, 31 December; Joe: "draw something up for it and see what it would look like")
+
+- **What it is:** you start as a speck at the edge of a solar system and must grow big enough to swallow the sun, as fast as you can. A race against the clock where the skill is using gravity.
+- **Gravity is real.** Every world pulls, bigger ones harder.
+- **The skim.** Fly close round a world bigger than you to strip matter and grow. Closer feeds faster and risks being swallowed.
+- **The slingshot.** Swing close round a big world and its pull flings you out faster. This is how a good player crosses the system.
+- **The moon shot (top-level skill).** A small rock passing at your speed falls into orbit round you; let it go at the right point and it breaks a giant into pieces you can eat. Up to three carried.
+- **Map:** a whole solar system. Small worlds at the outer edge, giants closer in, the sun in the middle. You work inward, and the camera pulls back as you grow. The player travels across the system and is not pinned in the centre (Joe's complaint when he played). Dealt fresh from the seed.
+- **Claude's picks, not yet confirmed:** swallowing the sun is the finish (150) plus 50 for time against a proved best run, unfinished scores on size; about 75 seconds; back into rooms once it plays like this.
