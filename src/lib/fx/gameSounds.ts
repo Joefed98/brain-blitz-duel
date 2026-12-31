@@ -3309,7 +3309,7 @@ export function swerve2Sounds(): GameSounds<SvState> {
 /**
  * Swerve's race (swerveRev 6): the engine's hum while it burns, the flip and burn, a roll and a flip and what each earned, a
  * pass close to rock, the boost, a hit and the way back, and the line. New slots (docs/sound-cues/README.md) play a shared
- * arcade sound until Joe's recordings; the hum is silent until then.
+ * arcade sound until Joe's recordings.
  */
 export function swerveRaceSounds(): GameSounds<SvrState> {
   let prev: SvrState | null = null;

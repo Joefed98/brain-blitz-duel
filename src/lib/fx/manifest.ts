@@ -1380,7 +1380,7 @@ const ENTRIES = {
   "swerve.shieldHit": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/swerve.shieldHit.mp3" },
   "swerve.hullBreached": { channel: "effects", frequency: 0, ms: 600, url: null },
   "swerve.cleanRun": { channel: "effects", frequency: 0, ms: 500, url: null },
-  // Swerve's race (swerveRev 6, 31 Dec 2026): no recordings yet; each plays a shared arcade sound (gameSounds.ts), the two loops nothing.
+  // Swerve's race (swerveRev 6, 31 Dec 2026): no recordings yet; each plays a shared arcade sound (gameSounds.ts), the two loops another game's.
   "swerve.engine": { channel: "effects", frequency: 0, ms: 1332, url: "/sounds/orbit.thrust.mp3", loop: true, volume: 0.5 },
   "swerve.boosting": { channel: "effects", frequency: 0, ms: 1307, url: "/sounds/racing.speedRush.mp3", loop: true },
   "swerve.burn": { channel: "effects", frequency: 0, ms: 700, url: null },

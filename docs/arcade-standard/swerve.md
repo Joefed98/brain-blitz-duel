@@ -49,19 +49,37 @@ The ship is 3.15 m from its middle to a wing tip and half a metre on its edge.
 **The proved deal.** `bun scripts/swerve-race-deal.ts`: 120 courses a level (`src/lib/duel/swerveDealV6.server.ts`), each with the fastest run a wide
 search finds through the real controls. A course is kept only if that run finishes with 12 s or more to spare and scores exactly 200, unflagged,
 through the server's replay. The runs are kept (`scripts/fixtures/swerve-race-best.json.gz`), and swerve-race-check grades all 480 again.
-@@BEST@@
+The best runs take 57.1 to 72.9 s on Easy, 57.7 to 73.2 on Normal, 57.3 to 70.7 on Hard and 54.6 to 69.4 on Expert.
 
 **Computer players**, 20 courses a level that are not in the deal (`bun scripts/swerve-race/players.ts 20`). They use the real controls and see only the
 way ahead. They differ in how far ahead they look, how long they commit, how much their thumbs slip and how often they lapse; the beginner does not flip.
 
 | Level | Player | Home | Time, mean (quickest to slowest) | To spare | Way flown | Hits | Burns | Rolls | Flips | Boosts |
 | --- | --- | --: | --- | --: | --: | --: | --: | --: | --: | --: |
-@@TABLE@@
+| Easy | master | 20/20 | 74.5 s (61.8 to 85.3) | 15.5 s | 100% | 3.5 | 23.1 | 14.4 | 6.5 | 9.0 |
+| Easy | good | 16/20 | 79.1 s (67.0 to 88.2) | 10.9 s | 99% | 4.4 | 20.9 | 10.7 | 8.0 | 6.2 |
+| Easy | beginner | 0/20 | – | – | 78% | 10.0 | 12.0 | 10.5 | 0.0 | 4.3 |
+| Normal | master | 20/20 | 73.8 s (63.7 to 79.0) | 16.2 s | 100% | 3.0 | 27.4 | 15.4 | 7.0 | 9.8 |
+| Normal | good | 15/20 | 81.9 s (71.7 to 88.6) | 8.1 s | 99% | 5.2 | 25.0 | 12.2 | 8.3 | 7.2 |
+| Normal | beginner | 0/20 | – | – | 75% | 10.4 | 12.8 | 11.0 | 0.0 | 4.7 |
+| Hard | master | 20/20 | 72.4 s (64.6 to 79.1) | 17.6 s | 100% | 2.9 | 29.4 | 13.9 | 6.5 | 10.3 |
+| Hard | good | 16/20 | 82.4 s (72.1 to 89.2) | 7.6 s | 99% | 4.8 | 26.2 | 11.5 | 7.9 | 7.5 |
+| Hard | beginner | 0/20 | – | – | 72% | 11.3 | 14.3 | 12.3 | 0.0 | 5.0 |
+| Expert | master | 20/20 | 72.2 s (63.3 to 78.2) | 17.8 s | 100% | 3.5 | 30.3 | 14.9 | 5.5 | 10.4 |
+| Expert | good | 18/20 | 80.9 s (69.8 to 89.9) | 9.1 s | 99% | 5.7 | 27.1 | 13.4 | 7.3 | 8.2 |
+| Expert | beginner | 0/20 | – | – | 74% | 12.5 | 13.9 | 12.6 | 0.0 | 5.5 |
+
+The time and the time to spare are of the runs that finished.
 
 **What each skill is worth.** The master on Normal with one skill taken away (`bun scripts/swerve-race/players.ts 10 normal
 master,master-burn,master-tricks,master-boost`): how much longer the whole course takes at that pace.
 
-@@SKILLS@@
+| The master on Normal, 10 courses | Whole course | Costs |
+| --- | --: | --: |
+| with everything | 72.8 s | |
+| never burns | 86.8 s | 14.0 s |
+| never boosts | 83.9 s | 11.1 s |
+| never rolls or flips | 81.1 s | 8.3 s |
 
 Check: `swerve-race-check` (rooms and pin; 200 on every dealt course; whole numbers and determinism; the courses' variety; that nothing snaps; the
 skills; hits; the score; the art's bounds). `swerve-race-legacy-check`, `swerve-auto-check`, `swerve4-check` and `swerve2-check` keep the older stamps.

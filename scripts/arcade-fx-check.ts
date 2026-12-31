@@ -733,6 +733,12 @@ if (FIRST_PART) {
       (s) => ({ ...s, lances: s.lances + 1, lastLance: { tick: s.tick, x: 0, y: 0, z0: 0, z1: 720, breaks: 4 } }),
       (s) => ({ ...s, shards: 60 }),
       (s) => ({ ...s, ended: 1, endedTick: s.tick, hits: 0 }),
+      // The race (swerveRev 6, 31 Dec 2026): a burn, a roll and a flip that paid, a boost, the finish ring.
+      (s) => ({ ...s, svr: 6, burns: 1 }),
+      (s) => ({ ...s, svr: 6, rolls: 1 }),
+      (s) => ({ ...s, svr: 6, flips: 1 }),
+      (s) => ({ ...s, svr: 6, boosts: 1 }),
+      (s) => ({ ...s, svr: 6, done: s.tick }),
     ],
     // Moon Climb: a Flow step, a sky lantern ridden, a scroll, 50 m, the core's full height.
     ricochet: [

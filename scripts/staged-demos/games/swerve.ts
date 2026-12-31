@@ -24,10 +24,10 @@ interface Beat {
 type Kind = "fly" | "burn" | "roll" | "flip" | "boost";
 const SAY: Record<Kind, [say: string, place: number]> = {
   fly: ["Hold right to fly, left to point", 1],
-  burn: ["Lift, swing the nose, press: a burn", 2],
+  burn: ["Lift, swing round, press: a burn", 2],
   roll: ["Flick sideways: roll through a gap", 3],
   flip: ["Flick up: flip over a ridge", 4],
-  boost: ["Close passes fill it. Flick down: boost", 5],
+  boost: ["Fly close, then flick down: boost", 5],
 };
 /** A clip must begin this soon in its plan (ticks): the page can be a tick out now and then, and the ship drifts off a long one. */
 const NEAR = 120;

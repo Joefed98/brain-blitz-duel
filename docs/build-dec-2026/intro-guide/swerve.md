@@ -33,16 +33,16 @@ Action · 90 s clock · Easy, Normal, Hard, Expert · written for `swerveRev` 6 
 
 ## 2. Intro demo
 
-Normal deal, about 17 s, then loops. One recording on `swerveRev` 6, played in clips. The demo draws the thumb marks; play does not.
+Normal deal, about 14 s, then loops. One recording on `swerveRev` 6, played in clips. The demo draws the thumb marks; play does not.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
-| 1. Fly | Right thumb held, left thumb leans the nose into a wide arc | Hold right to fly, left to point | 3 |
-| 2. Drift and burn | Right thumb lifts, the nose swings round a corner, right thumb presses and the ship is thrown round | Lift, swing the nose, press: a burn | 4 |
-| 3. Roll | A flick sideways, the ship goes through a slot on its edge | Flick sideways: roll through a gap | 3 |
-| 4. Flip | A flick up, the ship goes over a ridge | Flick up: flip over a ridge | 3 |
-| 5. Boost | The ring is part full, a flick down | Close passes fill it. Flick down: boost | 3 |
+| 1. Fly | Right thumb held, left thumb leans the nose into a wide arc | Hold right to fly, left to point | 2 |
+| 2. Drift and burn | Right thumb lifts, the nose swings round a corner, right thumb presses and the ship is thrown round | Lift, swing round, press: a burn | 2.8 |
+| 3. Roll | A flick sideways, the ship goes through a slot on its edge | Flick sideways: roll through a gap | 2.8 |
+| 4. Flip | A flick up, the ship goes over a ridge | Flick up: flip over a ridge | 3.2 |
+| 5. Boost | The ring is part full, a flick down | Fly close, then flick down: boost | 3.4 |
 
 ## For Joe
 
-The intro’s still and the tile are the game itself. New sounds are listed in `docs/sound-cues/arcade.md`.
+The intro’s still and the tile are the game itself. New sounds are listed in `docs/sound-cues/swerve.md`.
