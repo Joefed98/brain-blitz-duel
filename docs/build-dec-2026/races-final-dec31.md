@@ -247,3 +247,7 @@ Today one lift throws every missile in the well, so the busiest moments are the 
 - **The full house (the signature move):** catch a whole volley and send every missile back to its own ship without letting the well go.
 - **Ships move** more by level, so shots must be led.
 - The sky is dealt fresh. 75 seconds, three domes as lives, today's scoring with more of it on returns to sender.
+
+## Night Shift (Joe, 31 December): "mostly okay"
+
+No rework. It moves to the tweaks list. Ideas drawn for it (draw the getaway, walk in his shadow, noise as a tool) are parked, not agreed.
