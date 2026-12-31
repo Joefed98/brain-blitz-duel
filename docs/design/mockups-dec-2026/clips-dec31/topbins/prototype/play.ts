@@ -147,13 +147,14 @@ export function playOut(a: Ask): Run {
   // Two cameras on one play: the player looks through one of them, and the other only films it.
   const eyes = a.pxWay && a.pxWay !== way ? new Spring(seatFor(a.pxWay, w.ball, !!spec.free, frameFor(w))) : null;
   let mates = frameFor(w), sat = { x: 1e9, z: 0 }, seatNow = seatFor(way, w.ball, !!spec.free, mates), acts = new Map<number, { k: string; t: number; act: NonNullable<Snap["men"][0]["act"]> }>();
-  const judge = (): Seat => seatFor(a.pxWay!, w.holder >= 0 ? w.ball : w.meet ? { ...sat, y: 0 } : w.ball, !!spec.free && w.touch === 0, mates);
+  let judged: Seat | null = null;
+  const judge = (): Seat => (judged = held && judged ? judged : seatFor(a.pxWay!, w.holder >= 0 ? w.ball : w.meet ? { ...sat, y: 0 } : w.ball, !!spec.free && w.touch === 0, mates));
   const steer = (seat: Seat, hold: { x: number; y: number; z: number } | null, t: { a: number; b: number; x: number }): boolean => {
     const hx = hold ? onGlass(seat, hold).x : 195, lim = clamp(hx, 84, 306);
     t.a += (Math.atan((hx - 195) / seat.f) - Math.atan((lim - 195) / seat.f) - t.a) * 0.24; t.b += (t.a - t.b) * 0.24; seat.yaw += t.b;
     const x = hold ? onGlass(seat, hold).x : 195, ok = x > 40 && x < 350 && Math.abs(x - t.x) < 2.6; t.x = x; return ok;
   };
-  const turn = { a: 0, b: 0, x: 195 }, turnE = { a: 0, b: 0, x: 195 }; let settled = true;
+  const turn = { a: 0, b: 0, x: 195 }, turnE = { a: 0, b: 0, x: 195 }; let settled = true, held = false, lost = false;
   const MAX = 60 * 22;
   for (; w.t < MAX; ) {
     if (!w.over) {
@@ -162,7 +163,7 @@ export function playOut(a: Ask): Run {
       const tell = a.tells?.[w.touch - (w.holder < 0 ? 0 : 0)];
       const n = w.touch, last = n >= spec.plan.length - 1;
       // The picture is still on its way to the next man: he lets it settle, as anyone would, if there is time.
-      if (!live && can && w.t >= decideAt && w.holder < 0 && !settled && w.meetT - w.t > 26) decideAt = w.t + 1;
+      if (!live && can && w.t >= decideAt && w.holder < 0 && (!settled || held) && w.meetT - w.t > 26) decideAt = w.t + 1;
       if (!live && can && w.t >= decideAt) {
         const early = w.holder < 0, wants = tell?.to ? [tell.to] : spec.plan[Math.min(n, spec.plan.length - 1)]!;
         const at = early ? w.meet! : w.ball;
@@ -225,14 +226,19 @@ export function playOut(a: Ask): Run {
     const b = w.ball;
     if (!w.over) {
       if (w.shot) { /* it stays behind the shot */ }
-      else if (w.path && w.meet && w.recv >= 0) { if (hyp(w.meet.x - sat.x, w.meet.z - sat.z) > 1.4) sat = { x: w.meet.x, z: w.meet.z }; seatNow = seatFor(way, { ...sat, y: 0 }, false, mates); }
+      else if (w.path && w.meet && w.recv >= 0) { if (hyp(w.meet.x - sat.x, w.meet.z - sat.z) > 1.4) sat = { x: w.meet.x, z: w.meet.z };
+        // Dropping down to shoot would leave the ball behind the camera: it first watches the pass get past the men in the way.
+        const next = seatFor(way, { ...sat, y: 0 }, false, mates); held = next.mode === "shot" && seatNow.mode !== "shot" && w.t - w.pathT < Math.min(28, (w.meetT - w.pathT) * 0.36);
+        if (!held) seatNow = next; }
       else if (w.holder >= 0) { const s = seatFor(way, b, !!spec.free && w.touch === 0, mates); seatNow = s; }
       else if (w.path) { const e = w.path[Math.min(w.path.length - 1, w.t - w.pathT + 30)]!; seatNow = seatFor(way, { x: clamp(e.x, -20, 20), y: 0, z: Math.max(6, e.z) }, false, mates); }
     }
     // While it swings round, it keeps the place the next line starts from in the picture.
-    const seat = spring.to(seatNow, w.holder >= 0 ? 5.2 : 6.4, DT), hold = w.over || w.shot ? null : w.holder >= 0 ? { x: b.x, y: 0, z: b.z } : w.meet && w.recv >= 0 ? w.meet : null;
+    const quick = w.holder >= 0 ? 5.2 : seatNow.mode === "shot" ? 8 : 6.4, seat = spring.to(seatNow, quick, DT), hold = w.over || w.shot ? null : w.holder >= 0 ? { x: b.x, y: 0, z: b.z } : w.meet && w.recv >= 0 ? w.meet : null;
+    if (w.holder >= 0 || w.over) held = false;
+    if (w.over && !lost && !w.shot) { lost = true; seatNow = { ...spring.at }; } // a lost play: it stops and looks
     settled = steer(seat, hold, turn); out.seats.push(seat);
-    if (eyes) settled = steer(eyes.to(judge(), w.holder >= 0 ? 5.2 : 6.4, DT), hold, turnE);
+    if (eyes) settled = steer(eyes.to(judge(), quick, DT), hold, turnE);
     const sh = w.shot ? clamp((w.t - (w.over ? Math.min(w.pathT, w.overT) : w.pathT)) / 34, 0, 1) : 0;
     out.push.push(1 + 0.2 * sh * sh * (3 - 2 * sh));
 
