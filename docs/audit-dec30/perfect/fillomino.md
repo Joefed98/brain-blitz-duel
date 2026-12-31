@@ -25,6 +25,13 @@ Only the live revision and Practice signature change. The earlier recorded grade
 
 `scripts/logic-agreed-b-legacy-check.ts`
 
+The check's introduction now counts both games that moved up twice. The 16 Regions records use revision 3 and the 16 Hanoi records use revision 2. None of those records changed.
+
+```diff
+- *   3. A game with an agreed stamp deals it now, one above the recorded one (two for Hanoi), and nothing stays pinned.
++ *   3. A game with an agreed stamp deals it now, one above the recorded one (two for Hanoi and Regions), and nothing stays pinned.
+```
+
 ```diff
 -const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4 };
 +const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4, fillomino: 5 };
@@ -73,7 +80,7 @@ Each row starts by putting a 1 next to the given 1. After the listed actions, I 
 
 ### Further checks for this revision
 
-- **Pass** · `regions-agreed-check` ran ten times in each of its four parts through `repeat-check`. All 40 passed. `logic-agreed-b-legacy-check` also passed ten of ten. No timeouts.
+- **Pass** · `regions-agreed-check` ran ten times in each of its four parts through `repeat-check`. All 40 passed. `logic-agreed-b-legacy-check` passed ten of ten after the live revision change and a further ten of ten after updating the count in the comment. No timeouts.
 - **Pass** · `fillomino-check`, `regions-rev3-check` (248), `logic-overhaul-2-check` (168), `logic-levels-check` (843 at full depth), `standard-timeline-check`, `logic-demos-check` (112) and `logic2-demos-check` (30). For the other two users of the shared history function, `queens-agreed-check` (2,708) and `loopline-agreed-check` (13,567) passed.
 - **Pass** · `practice-bests-check`, `game-guide-check`, `game-catalogue-check`, `game-controls-check`, `desktop-buttons-check`, `puzzle-surface-check` and `design-lint-check`. The surface check looks at source and markup. The size comparisons above checked the rendered boards.
 - **Pass** · `practice-stamps.ts --check`, `game-guide.ts --check`, `game-catalogue.ts --check` and TypeScript diagnostics for the nine changed source and audit files. The guide, demo, gameplay page and brief use the same rule. The controls and tile depict the same board as before.

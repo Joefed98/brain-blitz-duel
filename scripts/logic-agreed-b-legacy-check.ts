@@ -4,7 +4,7 @@
  * and every grade of ~15 answers each, recorded before any rule changed (logic-agreed-b-legacy-record.ts).
  *   1. The stored puzzles and answers grade to the same whole result, byte for byte.
  *   2. With the game's own pin set, the same seed deals the same puzzle, byte for byte.
- *   3. A game with an agreed stamp deals it now, one above the recorded one (two for Hanoi), and nothing stays pinned.
+ *   3. A game with an agreed stamp deals it now, one above the recorded one (two for Hanoi and Regions), and nothing stays pinned.
  * Run: bun scripts/logic-agreed-b-legacy-check.ts [game…]
  */
 import { readFileSync } from "node:fs";
