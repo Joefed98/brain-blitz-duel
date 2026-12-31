@@ -117,3 +117,78 @@ Joe leaned towards retiring it, then described what it should be. It is kept on 
   - The tunnel is visible well ahead; crystal lanes speed you up and rough ones slow you, so the fastest line is read in advance.
 - **Course:** stretches with different characters (open running, spike fields, a rising lava flood that takes the lower lanes, rockfall, narrow one-lane stretches), dealt fresh from the seed.
 - **Claude's picks, not yet confirmed by Joe:** a race under the race rule (90 seconds, a master out with 15 to 20 to spare); six surfaces; no control beyond tapping.
+
+## Grappler (a race, agreed 31 December)
+
+Joe agreed all of this; he is not sure about rival swingers, so they are left out for now. The race rule applies: 90 seconds, a much longer course, a master home with 15 to 20 to spare.
+
+- **Real swing physics first.** Drop into a swing and gravity gives speed. Release on the way up to fly far and high, at the bottom to fly flat and fast. This has to feel right before anything else.
+- **The pump.** Shorten the rope through the bottom of the swing to gain speed, as on a playground swing; let it out at the top for reach. The main way to build speed, all timing.
+- **Feet as well as hands (the parkour moved here from Roofbound).** Meet a trunk feet first and a tap kicks off it into a bigger swing. Land on a branch or platform running and leap off the end. A good run flows: swing, kick, run, leap, swing.
+- **Over the top.** At a few marked rings fixed to trunks, a fast enough swing goes right round; the vine winds up, the spin quickens, and the release flings him far. More turns go further with a smaller release window. The top-level skill.
+- **Course:** long, with three heights side by side. The canopy (few rings, long flights, fastest, a fall drops a level), the middle (ordinary vines), the forest floor and river bank (platforms and running, safe and slow). Climb by releasing high or going over the top. Keep narrow gaps, the fallen trunk, sliding anchors and the pterodactyl chase. Dealt fresh from the seed.
+- **Falling in the river:** back on the last platform with no speed and a short hold.
+- **The Captain** bigger, held in the left third with two swings visible ahead, no camera jump on release.
+
+## Swallow the Sun (direction, 31 December; Joe: "draw something up for it and see what it would look like")
+
+- **What it is:** you start as a speck at the edge of a solar system and must grow big enough to swallow the sun, as fast as you can. A race against the clock where the skill is using gravity.
+- **Gravity is real.** Every world pulls, bigger ones harder.
+- **The skim.** Fly close round a world bigger than you to strip matter and grow. Closer feeds faster and risks being swallowed.
+- **The slingshot.** Swing close round a big world and its pull flings you out faster. This is how a good player crosses the system.
+- **The moon shot (top-level skill).** A small rock passing at your speed falls into orbit round you; let it go at the right point and it breaks a giant into pieces you can eat. Up to three carried.
+- **Map:** a whole solar system. Small worlds at the outer edge, giants closer in, the sun in the middle. You work inward, and the camera pulls back as you grow. The player travels across the system and is not pinned in the centre (Joe's complaint when he played). Dealt fresh from the seed.
+- **Claude's picks, not yet confirmed:** swallowing the sun is the finish (150) plus 50 for time against a proved best run, unfinished scores on size; about 75 seconds; back into rooms once it plays like this.
+
+# Joe's view of the drawn races (31 December, PR 1056 gallery)
+
+All four pass overall. These notes are part of the brief for the builds.
+
+- **Hover:** looks good. Rolling should save more time, because you gain momentum through rolling. The skim is not yet what he pictured: he expected more contact, like a stone skipping: touch, skip off, come down for contact, skip off again.
+- **Vertigo:** looks good overall. The kerb shot should give a little more boost off the wall. Back spin has to become genuinely useful: a jump followed by a sharp turn that needs back spin to slow the ball. The camera round a corner must be a little smoother. When the ball is on the lower or upper level, the other levels must not block the view; the camera has to follow the ball nicely.
+- **Downhill:** looks good overall.
+- **Swerve:** the concept looks good. The play looks a little jumpy; the controls may be too sensitive.
+
+## Meteor: shape decided (Joe, 31 December, after the clips in PR 1057)
+
+"Either the drum or keep it as is." The box and the cube are out. Plan: build the original rules on the flat board first, with the skim, then the drum as a second view of the same game for Joe to compare by playing. The clips session's finding stands: the original tail grew one square a star and was barely a hazard; it should grow faster (about three a star, tuned) so the tail is a real danger.
+
+## Top Bins (agreed 31 December; to be seen drawn before it is built)
+
+Joe's own idea: play several positions, pass up the pitch to a teammate and score, with proper curve, power and player movement.
+
+- **A round is several separate plays**, about six in 75 seconds. Each play is one attack of three to five touches ending in a shot. A play that breaks down scores nothing for that play and the next one starts.
+- **Every touch is drawn from the ball.** The shape of the line is the curve; how fast it is drawn is the power.
+- **Teammates run and defenders close.** Pass into the space ahead of a runner. Too soft is cut out, too hard runs away, late is offside or marked.
+- **The finish** is today's drawn shot past the keeper, top corners worth more.
+- **Plays vary** and are dealt fresh from the seed: a through ball, a cross to a header or volley, a one-two round a defender, a free kick now and then.
+- **Scoring:** goals are most of the score, with extra for top corners, first-time finishes and plays finished in fewer touches. 200 reachable on every deal.
+- **No bending the ball after it is hit.** Proper physics.
+
+# Joe's sort of the arcade games (31 December, 17:25 and 17:29)
+
+This replaces going through every arcade game one by one.
+
+- **Retire now, fully (rooms, Ranked, tournaments, the Daily and Practice), the same way as Rummy Rush:** Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, One Bolt, Bring It Down, The Reactor. Any of them can come back only through a rework Joe has seen drawn. Two have one on the table: Swallow the Sun (section above, clips being drawn) and Top Bins (section above).
+- **Keep, but they need improvement** (to go through one at a time): The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender, Night Shift, Flail.
+- **Everything else is good** and gets tweaks only, no redesign.
+- Reworks already agreed stand: Hover, Vertigo, Downhill, Swerve, Meteor, Grappler, Roofbound, High Rise, Outpost.
+
+# After the clips (Joe, 31 December 17:41 and 17:44; PRs 1058 and 1059)
+
+**Roofbound** "looks quite good, maybe lacking a skill feature or 2". Agreed additions:
+- **The late leap:** leave a surface in the last stride before a hazard and you get a kick of speed. Leaving early gives nothing.
+- **Crystal charge:** running on crystal fills a charge. When full, the next leap is a dash that smashes through one rock wall. Some stretches put a wall across the fast line, so arriving charged is the reward for planning.
+- **The slide:** hold your own surface to slide under a low bar.
+- Tunnel drawn three a side. It was too hard as drawn (a good player got home 5 times in 12), so it is eased until the race rule's spread holds.
+
+**High Rise** "looks good, but looks a little easy and not that challenging". Agreed: it gets harder as it rises.
+- The tower sways more the taller it is and the more it leans, so the roof is a moving target.
+- The crane speeds up with height.
+- The wind is real: gusts push a floor in flight.
+- An unbalanced overhang snaps sooner the higher you are; a floor that misses the roof costs time as well as the floor.
+- The crane follows the tower; floors keep their own widths.
+
+**Swallow the Sun** "looks better, but I'm not sure it looks that skilful". Stays retired. Clips kept in PR 1058 in case a second real skill turns up.
+
+**Next for Roofbound and High Rise:** small playable prototype pages for Joe's phone, Roofbound first, before any stamped build.
