@@ -13,31 +13,45 @@ import {
   SPRINT_GO_MS,
   SPRINT_HURDLE_GAP_MM,
   SPRINT_REV,
-  SPRINT_REV_AGREED,
+  SPRINT_SET_MS,
+  SPRINT_STRIDE_REV,
   SPRINT_TIME_MS,
   sprintDealProblems,
   type SprintPuzzleData,
 } from "./sprint";
 import { speedPreAgreedPinned } from "./speedGameplay";
-import { sprintLevelOf, type SprintLevelName } from "./sprintLevels";
+import {
+  sprintLevelOf,
+  SPRINT_STRIDE_LEVELS,
+  type SprintLevel,
+  type SprintLevelName,
+} from "./sprintLevels";
 
 export function generateSprint(seed: number, levelName?: SprintLevelName | null): SprintPuzzleData {
-  const level = sprintLevelOf(levelName);
+  return race(seed, sprintLevelOf(levelName), SPRINT_REV, SPRINT_GO_MS);
+}
+
+function race(seed: number, level: SprintLevel, sprintRev: number, goMs: number): SprintPuzzleData {
   const rng = seededRng(seed);
-  const all = Array.from({ length: 10 }, (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM);
-  const base = level.hurdles >= 10 ? all : all.filter((_, k) => k % 2 === 0).slice(0, level.hurdles);
+  const all = Array.from(
+    { length: 10 },
+    (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM,
+  );
+  const base =
+    level.hurdles >= 10 ? all : all.filter((_, k) => k % 2 === 0).slice(0, level.hurdles);
   const hurdles: number[] = [];
   for (const h of base) {
-    const wobble = level.hurdleJitterMm > 0 ? rng.int(-level.hurdleJitterMm, level.hurdleJitterMm) : 0;
+    const wobble =
+      level.hurdleJitterMm > 0 ? rng.int(-level.hurdleJitterMm, level.hurdleJitterMm) : 0;
     const prev = hurdles[hurdles.length - 1] ?? 0;
     // Keep each hurdle past the one before's take-off window and short of the line.
     hurdles.push(Math.max(prev + level.zoneFarMm + 1_000, h + Math.round(wobble / 10) * 10));
   }
   const puzzle: SprintPuzzleData = {
     type: "sprint",
-    sprintRev: SPRINT_REV,
+    sprintRev,
     timeLimitMs: SPRINT_TIME_MS,
-    goMs: SPRINT_GO_MS,
+    goMs,
     hurdles,
     zoneFarMm: level.zoneFarMm,
     zoneNearMm: level.zoneNearMm,
@@ -51,8 +65,17 @@ export function generateSprint(seed: number, levelName?: SprintLevelName | null)
   return puzzle;
 }
 
-/** The live deal: the same race stamped sprintRev 2 (the agreed gameplay), or sprintRev 1 with the older era pinned. */
-export function generateSprintLive(seed: number, levelName?: SprintLevelName | null): SprintPuzzleData {
-  const puzzle = generateSprint(seed, levelName);
-  return speedPreAgreedPinned() ? puzzle : { ...puzzle, sprintRev: SPRINT_REV_AGREED };
+/** A single Set after the outer countdown. Both the room and the replay
+ * take the same Go and level settings directly from the stored race. */
+export function generateSprintLive(
+  seed: number,
+  levelName?: SprintLevelName | null,
+): SprintPuzzleData {
+  if (speedPreAgreedPinned()) return generateSprint(seed, levelName);
+  return race(
+    seed,
+    SPRINT_STRIDE_LEVELS[sprintLevelOf(levelName).name],
+    SPRINT_STRIDE_REV,
+    SPRINT_SET_MS,
+  );
 }

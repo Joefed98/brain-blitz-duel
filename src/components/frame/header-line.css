@@ -88,6 +88,8 @@
   min-height: 24px;
 }
 .game-frame-label-text {
+  /* FitText watches this width. Give a shrunk title room to grow back after a resize. */
+  flex-grow: 1;
   min-width: 0;
   font-family: var(--jz-font);
   font-size: 20px;

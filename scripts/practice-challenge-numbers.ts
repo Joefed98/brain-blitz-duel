@@ -95,10 +95,11 @@ const WORDS: Record<string, number> = {
   fifteen: 15, twenty: 20, thirty: 30, fifty: 50, seventh: 7, third: 3,
 };
 
-/** Every number a goal's text states (digits and number words; "1.4" style decimals are not used). */
+/** Every number a goal's text states, including decimals and number words. */
 export function numbersIn(text: string): number[] {
   const out: number[] = [];
-  for (const m of text.matchAll(/\d+(?:,\d{3})*/g)) out.push(Number(m[0].replace(/,/g, "")));
+  for (const m of text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g))
+    out.push(Number(m[0].replace(/,/g, "")));
   for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) if (w in WORDS) out.push(WORDS[w]!);
   return out;
 }
@@ -343,7 +344,7 @@ function expectations(): Record<string, Expect> {
     "clayshoot.bird-lover": {},
     // The December games' challenges (24 Dec 2026): each number from the game's own live rule.
     "cups.shell-game": { say: [[3, 3]] }, // the game's name
-    "sprint.photo-finish": { say: [[11, liveFullS("sprint")]], th: [[11000, liveFullS("sprint") * 1000]] },
+    "sprint.photo-finish": { say: [[10.4, liveFullS("sprint")]], th: [[10400, liveFullS("sprint") * 1000]] },
     // Who Blows First and Stampede (27 Dec 2026).
     "blowfirst.hold-your-nerve": { say: [[20, 20]], th: [[20, 20]] }, // cuts on the last beat, of Normal's 32
     "stampede.over-the-top": { say: [[3, STAMPEDE_LEVELS.normal.gates.length]] },

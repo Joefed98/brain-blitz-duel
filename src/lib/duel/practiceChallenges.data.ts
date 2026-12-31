@@ -263,7 +263,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Bonk (whack): hits 180 + quick hits 20 (whackRev 8).
   ch("whack", "Hedgehog friendly", "Bonk 30 or more without a wrong hat or a hedgehog.", "C", "clean", false, all(f("hits", "gte", 30), f("wrong", "eq", 0), f("bombs", "eq", 0))),
   ch("whack", "Diamond geezer", "Bonk every gopher that wears the hat under Now.", "C", "fullset", false, all(f("hits", "gte", "@totalTargets"), f("totalTargets", "gte", 1))),
-  ch("whack", "Combo king", "Bonk 60 or more without one mistake.", "C", "combo", true, all(f("hits", "gte", 60), f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
+  ch("whack", "Combo king", "Bonk 60 (or all if fewer) without one mistake.", "C", "combo", true, all(f("totalTargets", "gt", 0), { c: "since", path: "totalTargets", from: 60, then: f("hits", "gte", 60), before: f("hits", "gte", "@totalTargets") }, f("wrong", "eq", 0), f("bombs", "eq", 0), f("empty", "eq", 0))),
   // Pull! (clayshoot): clays 110 + quick hits 40 + doubles 14 + streak 36. clayRev 10 (the Speed overhaul, 15 Nov 2026): a
   // quick hit is full within 0.4 s (was a quarter second). clayRev 14 (22 Dec 2026): no streak or double points, so Dead
   // eye asks for every clay with nothing wasted, and Double trouble for every pair and triple.
@@ -274,7 +274,7 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Hundred Metres (24 Dec 2026): 150 + speed 30 (11 s) + clean 20.
   ch("sprint", "Clean pair of heels", "Clear all ten hurdles.", "C", "fullset", false, all(FIN, f("cleared", "gte", 10))),
   ch("sprint", "On your toes", "Cross the line without a stumble.", "C", "clean", false, all(FIN, f("stumbles", "eq", 0))),
-  ch("sprint", "Photo finish", "Cross the line within 11 s.", "C", "speed", true, all(FIN, f("raceMs", "lte", 11000))),
+  ch("sprint", "Photo finish", "Cross the line within 10.4 s.", "C", "speed", true, all(FIN, f("raceMs", "lte", 10400))),
   // Snap (24 Dec 2026): 150 + speed 30 (0.45 s on average) + clean taps 20.
   ch("snap", "Eyes peeled", "Catch every match.", "C", "fullset", false, all(FIN, f("caught", "gte", "@total"))),
   ch("snap", "Look before you leap", "Finish without a wrong tap.", "C", "clean", false, all(FIN, f("wrong", "eq", 0))),

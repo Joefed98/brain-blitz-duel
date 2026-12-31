@@ -2,7 +2,8 @@
  * Bring It Down's deal (bringdownRev 1, 27 Dec 2026): 200 seeds a level, each proved by the scripted player
  * (scripts/bringdown-player.ts) to score exactly 200 through the server replay at that level. Built by
  * `bun scripts/fragile-bringdown-deal.ts`; bringdown-check proves every seed again. Rooms deal the level's list at
- * [room seed % length]. Server-only. Dropped while building: easy 0, normal 0, hard 0, expert 1.
+ * [room seed % length]. Server-only. Dealt under bringdownRev 2 since 30 Dec 2026: the same seeds, each proved again on that revision
+ * (bringdown-polish-check). Dropped while building: easy 0, normal 0, hard 0, expert 1.
  */
 import type { Level } from "@/lib/levels/levels";
 import type { BringdownPuzzleData } from "./types";
@@ -103,5 +104,5 @@ export const BRINGDOWN_DEAL: Readonly<Record<Level, readonly number[]>> = {
 export function generateBringdown(roomSeed: number, level?: Level | null): BringdownPuzzleData {
   const list = BRINGDOWN_DEAL[level ?? "normal"];
   const seed = list[(roomSeed >>> 0) % list.length]!;
-  return { type: "bringdown", seed, bringdownRev: 1, ...(level && level !== "normal" ? { level } : {}) };
+  return { type: "bringdown", seed, bringdownRev: 2, ...(level && level !== "normal" ? { level } : {}) };
 }

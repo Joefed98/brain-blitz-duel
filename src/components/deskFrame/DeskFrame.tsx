@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { FitText } from "@/components/app/FitText";
@@ -51,7 +60,13 @@ const px = (n: number) => `${Math.round(n * 100) / 100}px`;
  * The still pictures: the world, the side boards, the board's shade, the rails and the uprights. Nothing here is animated or filtered.
  * Until they arrive the window is the app's slate and each side board its plain backing: nothing moves when they do.
  */
-export function DeskFrameArt({ spec, at }: { spec: DeskFrameSpec; at: DeskGeometry }) {
+export const DeskFrameArt = memo(function DeskFrameArt({
+  spec,
+  at,
+}: {
+  spec: DeskFrameSpec;
+  at: DeskGeometry;
+}) {
   const art = (part: DeskKitPart) => `url(${deskKitUrl(spec.kit, part)})`;
   const { board, right, side, face, frame, u } = at;
   const upright = DESK_KIT.upright * u;
@@ -80,7 +95,7 @@ export function DeskFrameArt({ spec, at }: { spec: DeskFrameSpec; at: DeskGeomet
       <div data-desk-upright className="desk-pic desk-jamb desk-flip" style={{ left: px(board.x + board.w), ...jamb }} />
     </div>
   );
-}
+});
 
 /** How far the one side board has given way to fit: its standings lose rows, then its figures take a step down. */
 const OneSteps = createContext(0);
@@ -90,7 +105,15 @@ const ONE_ROWS = [4, 3, 2, 2, 1] as const;
  * The side boards and the two grooves, over the pictures; in a room the right board is the room's (`children`: RoomPanel). In a
  * squarer window both are on the one side board, the figures above and the standings below: the same elements, so nothing remounts.
  */
-export function DeskFrameBoards({ at, mounts, children }: { at: DeskGeometry; mounts: DeskMounts; children?: ReactNode }) {
+export const DeskFrameBoards = memo(function DeskFrameBoards({
+  at,
+  mounts,
+  children,
+}: {
+  at: DeskGeometry;
+  mounts: DeskMounts;
+  children?: ReactNode;
+}) {
   const { board, face, u } = at;
   const one = at.sides === "one";
   const [wrap, steps] = useSteps(one ? ONE_ROWS.length - 1 : 0, `${face.w}x${face.h}`);
@@ -119,7 +142,7 @@ export function DeskFrameBoards({ at, mounts, children }: { at: DeskGeometry; mo
       </div>
     </>
   );
-}
+});
 
 /** "Retro" for an arcade game (its group), "Word" for a puzzle. */
 function groupName(type: PuzzleType): string {
@@ -127,21 +150,7 @@ function groupName(type: PuzzleType): string {
   return group ? arcadeGroupInfo(group).label : CATEGORY_NAMES[puzzleDef(type).category];
 }
 
-/** GameLayout's part: the left board, the timer's groove, the foot's buttons and, outside a room, the right board. */
-export function DeskFigures({
-  type,
-  arcade,
-  title,
-  label,
-  level,
-  room,
-  timer,
-  score,
-  ping,
-  topAction,
-  onHelp,
-  desk,
-}: {
+interface DeskFigureProps {
   type: PuzzleType | undefined;
   arcade: boolean;
   title: ReactNode;
@@ -154,7 +163,39 @@ export function DeskFigures({
   topAction: ReactNode;
   onHelp: (() => void) | undefined;
   desk: DeskMounts;
-}) {
+}
+
+/** The timer ticks several times a second. Its neighbours follow their own live HUD, key and progress subscriptions. */
+export function DeskFigures({ timer, ...sides }: DeskFigureProps) {
+  const slot = sides.desk.timer;
+  return (
+    <>
+      {slot && timer
+        ? createPortal(
+            <TimerLookContext.Provider value={{ kind: "groove", place: "panel" }}>
+              {timer}
+            </TimerLookContext.Provider>,
+            slot,
+          )
+        : null}
+      <DeskSides {...sides} />
+    </>
+  );
+}
+
+const DeskSides = memo(function DeskSides({
+  type,
+  arcade,
+  title,
+  label,
+  level,
+  room,
+  score,
+  ping,
+  topAction,
+  onHelp,
+  desk,
+}: Omit<DeskFigureProps, "timer">) {
   const scheme = useControlScheme(type);
   const frameGoalNow = useFrameGoal(arcade ? undefined : type);
   // A goal the round itself sets (a level's, a stage's) says something the game's name doesn't: shown in a room too.
@@ -172,7 +213,6 @@ export function DeskFigures({
   );
   return (
     <>
-      {desk.timer && timer ? createPortal(<TimerLookContext.Provider value={{ kind: "groove", place: "panel" }}>{timer}</TimerLookContext.Provider>, desk.timer) : null}
       {desk.tools ? createPortal(tools, desk.tools) : null}
       {desk.left
         ? createPortal(
@@ -216,7 +256,7 @@ export function DeskFigures({
         : null}
     </>
   );
-}
+});
 
 /** The most key rows on the left board; the rest are in the game menu. */
 const DESK_KEY_ROWS = 4;

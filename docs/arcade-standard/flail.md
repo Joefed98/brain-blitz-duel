@@ -1,6 +1,6 @@
 # Flail (`flail`), a Retro game
 
-`flailRev` 1, born on the arcade scoring standard (27 Dec 2026). Built from pitch and mockup 7 of the December idea rounds
+`flailRev` 2 (30 Dec 2026, "Rev 2" below); rev 1 was born on the arcade scoring standard (27 Dec 2026). Built from pitch and mockup 7 of the December idea rounds
 (#986, `docs/design/new-games-dec26/stage-2/`). 75 seconds.
 
 Your ship has no guns, only a spiked ball on a chain. Circle to build speed, turn hard to whip it, and wreck six waves.
@@ -65,3 +65,35 @@ every level (flail-check holds it there); before the ball could go cold it avera
 
 120 seeds a level, each with a stored log (`scripts/fixtures/flail-deal-witness.json.gz`) that scores exactly 200 through
 `replayFlailRun`, unflagged. flail-check replays all 480 every run.
+
+## Rev 2 (30 Dec 2026)
+
+Fairer hurts, and a fire that holds. The waves, the flying, the ball's weight, the levels and the score are rev 1's.
+
+- **The fire holds 8 ticks** after the ball drops under the level's heat (`FLAIL_EMBER`): armour and the boss still break a moment late. A
+  clang or going cold puts it out. The ball is drawn burning exactly while it would break armour; rev 1 drew it lit a little early.
+- **A touch costs its shield 6 ticks later** (`FLAIL_BRUSH`), and nothing if the ball wrecks what touched you by then ("Saved"). A mine
+  still costs at once.
+- **Your own ball bites only when it is coming at you**, closing at 4 px a tick or more: not when it brushes past, not on its way out.
+- **The ship is hit from 11 px**, 2 px inside its drawn 13. **Cover after a hit is 100 ticks**, from 80.
+
+The picture, on both stamps: the lava is banked down to charcoal under the fight and glows at the sides; every body wears a pale rim (1.3 px,
+inside the 2 px the bounds rule allows) and the dark iron is lifted; fires are drawn under the ship and the ball; the ball's rim goes red
+as it comes at you burning; a wreck has a white beat and knocks the picture 3 px the way the ball was going; four studs over the
+ball count to a big swing and run down with it, and the big swing says which of the five it is; a mine shows its danger ring as you near it;
+a lost shield says what took it. Every word keeps inside the screen and off the ship and its ball.
+
+Rev 1 rounds are read, replayed and scored as before: every function called without a rev is rev 1's, and twelve runs kept from main
+(`scripts/fixtures/flail-rev1.json`) replay to the same score, parts and state.
+
+**Proof:** the deal is unchanged. Of the 480 first proofs 373 score 200 on rev 2 as they stand (85, 77, 104 and 107 a level); the oracle found the
+other 107 anew on the new rules (`scripts/flail-rev2-witness.ts`, `scripts/fixtures/flail-rev2-witness.json.gz`; the first witness is never
+rewritten). The best fixed circle averages 22, 48, 28 and 25 of 200. Check: flail-polish-check.
+
+Medians over the same 40 deals on rev 2 (`bun scripts/flail-skill.ts 40 <level> 2`):
+
+| | Easy | Normal | Hard | Expert |
+| --- | --- | --- | --- | --- |
+| Careless | 122 | 59 | 52 | 44 |
+| Good | 188 | 186 | 145 | 151 |
+| Great | 187 | 191 | 157 | 157 |

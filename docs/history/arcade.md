@@ -1872,3 +1872,31 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **Practice only** (`docs/roster-moves-dec26.md` section 7): not dealt in rooms, Ranked, the Daily or tournaments.
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
+
+## Past Lives and Return to Sender, rev 2 (30 Dec 2026): `pastRev` 2, `senderRev` 2
+
+A polish of feel and look; levels, waves, cells and marks are unchanged and rev 1 rounds replay as they were.
+
+- **Past Lives**: he slips round a wall's end he only clips, a brush under 4 px of overlap is a near miss, a thumb that turns back
+  turns him at once, and eleven seeds that patience alone would now take to 190 are no longer dealt. The deck is a clock, a ghost
+  about to touch him glows red with a ring where they would meet, and the life that hits him shows its path.
+- **Return to Sender**: a let go that only just passes its own sender is turned onto it (7° at most, 6° on Hard and Expert), a finger
+  back within 8 ticks keeps its well, shots from one lift never take each other out, and two home from one lift is called out. The sky is
+  darker where the missiles fly, and the aim line goes gold when the shot would go home.
+- Checks: `pastlives-polish-check`, `sender-polish-check`. Details in the two games' pages in `docs/arcade-standard/`.
+
+## Seven more new games, rev 2 (30 Dec 2026)
+
+The same polish of feel and look for the rest of the new arcade games. Deals, levels, parts and marks are unchanged, rooms deal rev 2 and rev 1
+rounds replay as they were. All stay practice only. Swallow the Sun and One Bolt were left out (another branch had them).
+
+- **One Match** `oneMatchRev` 2: a hold lights the match, a finger lifted by accident has 6 ticks to come back, a bomb near a cell snaps to it.
+  Lamplit cells, brass arms, the catch ring and the first blasts drawn before you light it.
+- **Tight Fit** `tightFitRev` 2: the wall waits up to 6 ticks for a turn already begun, a shorter flick turns, a held charge waits. The hole is lit
+  and fills as you match it.
+- **Stampede** `stampedeRev` 2: in the last 10 ticks the crowd eases up to 4 px to a better split. How many go each way stands over the gate.
+- **Fragile** `fragileRev` 2: a wider reach for the lowest falling globe, an early flick is kept, a touch-down bounces. A calmer hall, dark rims.
+- **Bring It Down** `bringdownRev` 2: early swipes are kept, a near aim turns onto the tower, the chain has a few ticks' grace and says why it died.
+- **Hit Me** `hitRev` 2: moves queue while a card lands, a full table and a ship at the line wait a moment. The next card stands apart.
+- **Flail** `flailRev` 2: the fire holds 8 ticks, a brush that ends is saved, the ball bites from 4 px a tick. Charcoal lava, pale rims.
+- Checks: `<game>-polish-check` for each. Details in each game's page in `docs/arcade-standard/`.

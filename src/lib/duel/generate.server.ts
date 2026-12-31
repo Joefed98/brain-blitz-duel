@@ -11,6 +11,7 @@ import { generateChargebank2 } from "./chargebank2Deal.server";
 import { generateCircuit } from "./circuit.server";
 import { generateAlleyRoll, generateCurling, generatePuckRush, generateMinigolf, generatePool } from "./sports.server";
 import { generateGoldrush } from "./goldrush.server";
+import { STAMPEDE_REV_DEALT } from "../arcade/stampede";
 import { generateStampede } from "./stampedeDeal.server";
 import { generateTouchdown } from "./touchdown.server";
 import { generateBringdown } from "./bringdownDeal.server";
@@ -111,7 +112,7 @@ import { generateTiles } from "./tiles.server";
 import { dealsD5Remodels } from "./d5Remodels";
 import { generateTopsy } from "./topsy.server";
 import { generateJumbledDealt } from "./jumbled.server";
-import { generateChain } from "./chain.server";
+import { generateChain, withChainPairs } from "./chain.server";
 import { dealSpeedLevel } from "./speedLevels.server";
 import { generateNonogram, generateNonogramLevel } from "./nonogram.server";
 import { generatePairMatch } from "./pairmatch.server";
@@ -206,6 +207,7 @@ import { dealTowerAgreed } from "./agreed/tower.server";
 import { generateCommonGround } from "./commonGround.server";
 import { generateCups } from "./cups.server";
 import { generateSnap, generateSnapAgreed } from "./snap.server";
+import { BLOW_REV_DEALT } from "./blowFirst";
 import { generateBlowFirst } from "./blowFirst.server";
 import { speedPreAgreedPinned } from "./speedGameplay";
 import { generateTrio } from "./trio.server";
@@ -306,7 +308,13 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   { name: "topsyLine", deal: dealTopsyLine },
   // D3's Normal scoring stamps (22 Nov 2026, d3Normal.ts): Flash tapRev 8 and the other Speed games' new stamps, so a
   // player at the human limits can reach 200.
-  { name: "d3Speed", deal: dealD3Speed },
+  {
+    name: "d3Speed",
+    deal: (p, context) => {
+      const dealt = dealD3Speed(p);
+      return dealt.type === "chain" ? withChainPairs(dealt, context.level) : dealt;
+    },
+  },
   // Tenfall tenRev 9 (the agreed gameplay, 22 Dec 2026, tenDropDeal.server.ts): one run of tiles with a proved route.
   { name: "tenfallAgreed", deal: (p, context) => dealTenfallAgreed(p, context.level) },
   // Bonk whackRev 8 (22 Dec 2026): the agreed gameplay, on a proved seed.
@@ -559,7 +567,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   // Gold Rush (Retro, Dec 2026): a seed from the level's proved deal (goldrushDeal.server.ts), each proved at 200.
   if (type === "goldrush") return generateGoldrush(gameSeed(type, context), context.level);
   // Stampede (Action, 27 Dec 2026): a seed from the level's proved deal (stampedeDeal.server.ts), each proved at 200.
-  if (type === "stampede") return generateStampede(gameSeed(type, context), context.level) as PuzzleData;
+  if (type === "stampede") return generateStampede(gameSeed(type, context), context.level, STAMPEDE_REV_DEALT) as PuzzleData;
   // Touchdown (Retro, Dec 2026): a seed from the level's proved deal (touchdownDeal.server.ts), each proved at 200.
   if (type === "touchdown") return generateTouchdown(gameSeed(type, context), context.level);
   // Fragile and Bring It Down (27 Dec 2026): a seed from the level's proved deal, each proved at 200.
@@ -649,11 +657,11 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "cups") return generateCups(gameSeed(type, context), context.level ?? null);
   // Snap (snapRev 2, 22 Dec 2026): the run at the room's level; the pinned era deals snapRev 1's one run for everyone.
   if (type === "snap") return speedPreAgreedPinned() ? generateSnap(gameSeed(type, context)) : generateSnapAgreed(gameSeed(type, context), context.level ?? "normal");
-  // Who Blows First (Number, blowRev 1, 27 Dec 2026): the whole run of bombs, dealt from the room seed.
-  if (type === "blowfirst") return generateBlowFirst(gameSeed(type, context), context.level ?? "normal");
+  // Who Blows First (Number, blowRev 2 since 30 Dec 2026): the whole run of bombs, dealt from the room seed.
+  if (type === "blowfirst") return generateBlowFirst(gameSeed(type, context), context.level ?? "normal", BLOW_REV_DEALT);
   // Trio's levels (Dec 2026, trioRev 1): Easy, Hard and Expert; Normal (no level) is the twelve-card, four-feature game.
   if (type === "trio") return generateTrio(gameSeed(type, context), context.level === "easy" || context.level === "hard" || context.level === "expert" ? context.level : undefined);
-  // Hundred Metres (Dec 2026, sprintRev 2): the race from the room seed salted by type, at the asked level.
+  // Hundred Metres (Dec 2026, sprintRev 3): the race from the room seed salted by type, at the asked level.
   if (type === "sprint") return generateSprintLive(gameSeed(type, context), context.level);
   // Round Trip (Dec 2026): the map from the room seed (salted by type and level), at the room's level.
   if (type === "roundtrip") return (dealsAgreed("roundtrip") ? dealRoundTripAgreed : generateRoundTrip)(gameSeed(type, context), context.level ?? "normal");

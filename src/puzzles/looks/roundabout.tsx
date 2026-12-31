@@ -5,7 +5,16 @@
  * letterWheel.tsx's, as before.
  */
 import { X } from "lucide-react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from "react";
+import {
+  memo,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { useWheelTrace } from "@/components/puzzles/wheelTrace";
 import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
@@ -69,10 +78,12 @@ export function RoundaboutBoard({ cols, rows, slots, letters, missed, picked, si
     if (!el) return;
     // The keys' corners, from the width a key is really drawn at (answer-board-size-check reads this too).
     const measure = () => {
-      if (el.clientWidth > 0) el.style.setProperty("--puzzle-cell-radius", `${((el.clientWidth / across) * 0.155).toFixed(3)}px`);
+      const width = el.clientWidth;
+      if (width > 0)
+        el.style.setProperty("--puzzle-cell-radius", `${((width / across) * 0.155).toFixed(3)}px`);
     };
-    measure();
-    if (typeof ResizeObserver === "undefined") return;
+    // CSS supplies the same radius until the first resize notification, before paint.
+    if (typeof ResizeObserver === "undefined") return measure();
     const watch = new ResizeObserver(measure);
     watch.observe(el);
     return () => watch.disconnect();
@@ -122,7 +133,7 @@ const TICKS = Array.from({ length: 72 }, (_, i) => (i % 6 ? spoke(i * 5, 48, 49.
 const LONG_TICKS = Array.from({ length: 12 }, (_, i) => spoke(i * 30, 46, 49.4)).join("");
 
 /** The wheel's face: a gold rim with its ticks, a dark bowl inside it and a teal compass star. `n`: how many discs stand on it. */
-function WheelFace({ n }: { n: number }) {
+const WheelFace = memo(function WheelFace({ n }: { n: number }) {
   return (
     <svg className="rb-face" viewBox="0 0 100 100" aria-hidden="true">
       <defs>
@@ -149,7 +160,7 @@ function WheelFace({ n }: { n: number }) {
       ))}
     </svg>
   );
-}
+});
 
 /** A burst of fine gold rays, needles of three lengths. */
 const RAYS = Array.from({ length: 16 }, (_, i) => {
@@ -300,6 +311,8 @@ export interface RoundaboutLookProps {
   fin: LookFinish | null;
 }
 
+const LiveCrossword = memo(RoundaboutBoard);
+
 export function RoundaboutLook(p: RoundaboutLookProps) {
   const { fin } = p;
   // Spelled by taps: the hub sends the word and a small cross clears it (a traced word goes in as it is let go, as before).
@@ -317,7 +330,21 @@ export function RoundaboutLook(p: RoundaboutLookProps) {
       <NoInstructions />
       <div className="rb" data-fin={fin?.kind} data-fin-still={fin?.still ? "" : undefined} data-boxed={fin?.boxed ? "" : undefined} style={fin?.style}>
         <div data-game-arena="board" data-word-first="" className="rb-arena">
-          <RoundaboutBoard cols={p.cols} rows={p.rows} slots={p.slots} letters={p.letters} square={p.square} sideways={standsUp(p.cols, p.rows)} picked={fin ? undefined : p.picked} onCell={p.onCell} gold={fin?.kind === "win"} dusk={fin?.kind === "loss"} light={fin?.kind === "win" && !fin.still ? <Beams slots={p.slots} cols={p.cols} /> : null} />
+          <LiveCrossword
+            cols={p.cols}
+            rows={p.rows}
+            slots={p.slots}
+            letters={p.letters}
+            square={p.square}
+            sideways={standsUp(p.cols, p.rows)}
+            picked={fin ? undefined : p.picked}
+            onCell={p.onCell}
+            gold={fin?.kind === "win"}
+            dusk={fin?.kind === "loss"}
+            light={
+              fin?.kind === "win" && !fin.still ? <Beams slots={p.slots} cols={p.cols} /> : null
+            }
+          />
         </div>
         <p className="sr-only" role="status">{`${p.filled} of ${p.slots.length} words in`}</p>
         <div data-game-controls="wheel" className="rb-row">

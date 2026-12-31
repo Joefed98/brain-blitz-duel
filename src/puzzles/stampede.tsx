@@ -13,7 +13,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { RevealBars, RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { preloadActionArt } from "@/lib/arcade/actionArt";
 import {
-  ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_INPUT, ST_RUN_TICKS, ST_STD_SPEC, ST_STEER, STAMPEDE_REV, stBest, stCheckpoint, stCuts, stInit, stLevelOf, stRoad,
+  ST_CHECKPOINT_INTERVAL, ST_EDGE, ST_INPUT, ST_RUN_TICKS, ST_STD_SPEC, ST_STEER, STAMPEDE_REV, STAMPEDE_REV_DEALT, stBest, stCheckpoint, stCuts, stInit, stLevelOf, stRoad,
   type StCheckpoint, type StLastGate, type StState,
 } from "@/lib/arcade/stampede";
 import { drawStampede, STAMPEDE_BG, STAMPEDE_LOSS_MS, STAMPEDE_WIN_MS, stampedeArtGame, stampedeOutcome, type StLookView } from "@/lib/arcade/stampede.renderer";
@@ -36,7 +36,9 @@ export const ST_DRAG_GAIN = 1.15;
 
 export const stampedeDealOf = (puzzle: unknown): StampedePuzzleData | null => {
   const p = puzzle as Partial<StampedePuzzleData> | null | undefined;
-  return p?.type === "stampede" && typeof p.seed === "number" ? (p as StampedePuzzleData) : null;
+  if (p?.type !== "stampede" || typeof p.seed !== "number") return null;
+  const rev = p.stampedeRev ?? STAMPEDE_REV;
+  return rev === STAMPEDE_REV || rev === STAMPEDE_REV_DEALT ? (p as StampedePuzzleData) : null;
 };
 
 /** The intro's still: a gate with a limit on a fixed road, the squad spread across both. */
@@ -206,7 +208,7 @@ export const stampedePuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (ST_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3_000,
   revealMs: 6_000,
-  generate: () => ({ type: "stampede", seed: 1, stampedeRev: STAMPEDE_REV }) satisfies StampedePuzzleData,
+  generate: () => ({ type: "stampede", seed: 1, stampedeRev: STAMPEDE_REV_DEALT }) satisfies StampedePuzzleData,
   check: () => false,
   revealHeading: "Your run",
   introLine: (puzzle) => levelNote("stampede", puzzleLevel(puzzle)),

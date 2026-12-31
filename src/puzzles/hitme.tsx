@@ -1,16 +1,17 @@
 /**
- * Hit Me's stage, reveal and intro still (hitRev 1, Cards & Board, 27 Dec 2026; docs/arcade-standard/hitme.md), built to the
+ * Hit Me's stage, reveal and intro still (hitRev 1, Cards & Board, 27 Dec 2026; hitRev 2, 30 Dec 2026; docs/arcade-standard/hitme.md), built to the
  * mockup Joe picked (draft PR 986).
  *
  * The control: flick the card in hand up to a gun, or carry it there (the tray it would land in lights up as the thumb
- * moves). Tap a tray, or anywhere up its lane, to fire that gun early. Keys: 1 to 4 deal, Q W E R fire.
+ * moves). Tap a tray, or anywhere up its lane, to fire that gun early (from hitRev 2 as the
+ * thumb lands). Keys: 1 to 4 deal, Q W E R fire.
  */
 import { useMemo, useRef } from "react";
 
 import { ActionStill } from "@/components/puzzles/ActionStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { RunEndPicture } from "@/components/puzzles/RunEndPicture";
-import { HM_CHECKPOINT_INTERVAL, HM_H, HM_INPUT, HM_LANE, HM_LANES, HM_W, hitmeCheckpoint, hitmeInit, hitmeStep, hmTotal, type HmState } from "@/lib/arcade/hitme";
+import { HIT_REV_DEALT, HIT_REV_QUEUE, HM_CHECKPOINT_INTERVAL, HM_H, HM_INPUT, HM_LANE, HM_LANES, HM_W, hitmeCheckpoint, hitmeInit, hitmeStep, hmTotal, type HmState } from "@/lib/arcade/hitme";
 import { drawHitme, HITME_BG, HITME_LOSS_MS, HITME_WIN_MS, hitmeArtGame, hitmeEndHoldMs, hitmeNewView, hitmeScene, hitmeSceneKey, HM_DECK } from "@/lib/arcade/hitme.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { encodeHitmeRun, hitmeDealOf, replayHitmeRun, type HitmeResult } from "@/lib/duel/hitme";
@@ -26,6 +27,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureP
 const DECK_FROM = 604;
 /** How far a flick must go, and how far a tap may slip. */
 const FLICK_PX = 14;
+/** hitRev 2: the deck's side starts right under the trays. */
+const DECK_FROM_NOW = 599;
 const TAP_PX = 16;
 /** The trays' middle: where a flick's line is read. */
 const TRAY_Y = 527;
@@ -48,7 +51,7 @@ let still: HmState | null = null;
 /** The intro still: a fixed deal some way in, three hands started (dealt for the picture only). */
 function introState(): HmState {
   if (still) return still;
-  let s = hitmeInit(5, "normal");
+  let s = hitmeInit(5, "normal", HIT_REV_DEALT);
   for (let t = 1; t <= 330; t++) {
     let lane = -1;
     if (t % 40 === 1 && t < 240) {
@@ -90,14 +93,16 @@ function HitmeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const data = hitmeDealOf(puzzle);
   const level = data?.level ?? null;
   const view = useMemo(() => hitmeNewView(), []);
-  const game = useMemo(() => hitmeArtGame(level, undefined, view), [level, view]);
+  const game = useMemo(() => hitmeArtGame(level, data?.hitRev, view), [level, data?.hitRev, view]);
   const touch = useRef<{ x: number; y: number; card: boolean } | null>(null);
 
+  /** hitRev 2: a gun fires the moment the thumb lands on it, however the thumb then slips. */
+  const now = (data?.hitRev ?? HIT_REV_DEALT) >= HIT_REV_QUEUE;
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     if (kind === "down") {
-      touch.current = { x, y, card: y >= DECK_FROM };
+      touch.current = { x, y, card: y >= (now ? DECK_FROM_NOW : DECK_FROM) };
       view.drag = null;
-      return null;
+      return now && !touch.current.card ? { k: HM_INPUT, a: laneOf(x), b: 1, c: 0 } : null;
     }
     const from = touch.current;
     if (!from) return null;
@@ -109,7 +114,7 @@ function HitmeStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
     touch.current = null;
     view.drag = null;
     if (from.card) return lane < 0 ? null : { k: HM_INPUT, a: lane, b: 0, c: 0 };
-    return Math.hypot(x - from.x, y - from.y) <= TAP_PX ? { k: HM_INPUT, a: laneOf(from.x), b: 1, c: 0 } : null;
+    return !now && Math.hypot(x - from.x, y - from.y) <= TAP_PX ? { k: HM_INPUT, a: laneOf(from.x), b: 1, c: 0 } : null;
   };
 
   return (
@@ -162,7 +167,7 @@ export function hitmeLine(r: Pick<HitmeResult, "killed" | "total" | "by21" | "li
 
 function useRun(puzzle: PuzzleRevealProps["puzzle"], answer: string | null | undefined): HitmeResult | null {
   const data = hitmeDealOf(puzzle);
-  return useMemo(() => (data ? replayHitmeRun(data.seed, answer ?? "", data.level ?? null) : null), [data?.seed, data?.level, answer]); // eslint-disable-line react-hooks/exhaustive-deps
+  return useMemo(() => (data ? replayHitmeRun(data.seed, answer ?? "", data.level ?? null, undefined, data.hitRev) : null), [data?.seed, data?.level, data?.hitRev, answer]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 /** The table as the run left them. */
@@ -224,7 +229,7 @@ export const hitmePuzzle: PuzzleDefinition = {
   Stage: HitmeStage,
   Reveal: HitmeReveal,
   RunPicture: HitmeRunPicture,
-  generate: () => ({ type: "hitme", seed: 1, hitRev: 1 }) satisfies HitmePuzzleData,
+  generate: () => ({ type: "hitme", seed: 1, hitRev: HIT_REV_DEALT }) satisfies HitmePuzzleData,
 };
 
 export { HitmeStage, HitmeReveal, IntroExample as HitmeIntroExample };

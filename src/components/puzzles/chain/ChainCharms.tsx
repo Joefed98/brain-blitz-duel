@@ -2,7 +2,8 @@
  * Don't Break the Chain's signed play screen (chainDepthRev 5, December 2026): the cycle with the clock ring round the charm
  * it needs, the arrow that says which way it runs, the chain as it grows, and the gem charms. Display only.
  */
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { PairField } from "./PairField";
 
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
@@ -40,7 +41,7 @@ export const ChainLinks = memo(function ChainLinks({ made, falling, total }: { m
 });
 
 /** The cycle, its arrow and the chain under it. `active` is the charm needed (null: none), `done` the ones linked. */
-export function ChainHead({ cycle, active, reversed, left, warn, soon, made, falling = 0, total, height, over = false, ringless = over }: {
+export function ChainHead({ cycle, active, reversed, left, warn, soon, made, falling = 0, total, height, over = false, ringless = over, pairs = false, quiet = false, hint = false }: {
   cycle: readonly ChainRuleItem[];
   active: number | null;
   reversed: boolean;
@@ -55,6 +56,9 @@ export function ChainHead({ cycle, active, reversed, left, warn, soon, made, fal
   over?: boolean;
   /** No clock ring (the round is over). */
   ringless?: boolean;
+  pairs?: boolean;
+  quiet?: boolean;
+  hint?: boolean;
 }) {
   const n = cycle.length, cell = 347 / n, size = Math.min(49, cell * 0.775), r = size * 0.655, ring = 2 * Math.PI * r;
   const ticked = (i: number) => over || (active !== null && (reversed ? i > active : i < active));
@@ -71,14 +75,20 @@ export function ChainHead({ cycle, active, reversed, left, warn, soon, made, fal
         );
       })}
       {active !== null && !ringless ? (
-        <g data-chain-countdown="" transform={`translate(${21.5 + cell * (active + 0.5)} 45) rotate(-90)`} fill="none" strokeWidth={size * 0.102}>
+        <g data-chain-countdown="" className={quiet ? "chain-quiet" : hint ? "chain-hint" : undefined} transform={`translate(${21.5 + cell * (active + 0.5)} 45) rotate(-90)`} fill="none" strokeWidth={size * 0.102}>
           <circle r={r} stroke="#7d90ac" strokeOpacity="0.5" />
           {left > 0 ? <circle r={r} stroke={warn ? "var(--warn)" : "#4deaff"} strokeLinecap={left > 0.995 ? "butt" : "round"} strokeDasharray={`${Math.min(1, left) * ring} ${ring}`} /> : null}
         </g>
       ) : null}
-      <g key={reversed ? "back" : "on"} data-chain-arrow={reversed ? "left" : "right"} className={`chain-arrow${soon ? " is-soon" : ""}`}>
+      <g key={reversed ? "back" : "on"} data-chain-arrow={reversed ? "left" : "right"} className={`chain-arrow${soon && !pairs ? " is-soon" : ""}`} transform={pairs && soon ? "translate(6 0) scale(.68 1)" : undefined}>
         <path d="M18.500 89H370M361 81.500l9.500 7.500-9.500 7.500" transform={reversed ? "matrix(-1 0 0 1 388.500 0)" : undefined} fill="none" stroke="#4deaff" strokeWidth="2.300" strokeLinecap="round" strokeLinejoin="round" />
       </g>
+      {pairs && soon ? (
+        <g data-chain-turn="" fill="#ffda72">
+          <text x="274" y="96" fontSize="19" fontWeight="800">Next</text>
+          <path d="M368 89H330L339 81M330 89L339 97" transform={reversed ? "translate(698 0) scale(-1 1)" : undefined} stroke="#ffda72" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </g>
+      ) : null}
       <ChainLinks made={made} falling={falling} total={total} />
     </svg>
   );
@@ -87,7 +97,7 @@ export function ChainHead({ cycle, active, reversed, left, warn, soon, made, fal
 /** How a charm hangs (degrees), fixed by its place. */
 export const chainTilt = (node: { x: number; y: number }) => ((Math.round(node.x * 7 + node.y * 3) % 7) - 3) * 1.1;
 
-export function ChainCharms({ head, nodes, path, bad, locked, pulse, shaking, made, total, onTap }: {
+export function ChainCharms({ head, nodes, path, bad, locked, pulse, shaking, made, total, onTap, pairs = false }: {
   head: (height: number, ended: boolean) => React.ReactNode;
   nodes: readonly ChainNode[];
   /** The charms linked on this board, in order. */
@@ -99,10 +109,15 @@ export function ChainCharms({ head, nodes, path, bad, locked, pulse, shaking, ma
   shaking: boolean;
   made: number;
   total: number;
-  onTap: (event: PointerEvent<HTMLButtonElement>) => void;
+  onTap: (index: number) => void;
+  pairs?: boolean;
 }) {
   const stage = useRef<HTMLDivElement | null>(null), canvas = useRef<HTMLCanvasElement | null>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
+  // Keep the field still as the clock drains. Its handler uses the newest log.
+  const tap = useRef(onTap);
+  tap.current = onTap;
+  const pick = useCallback((index: number) => tap.current(index), []);
   useBeforePaint(() => {
     const el = stage.current;
     if (!el) return;
@@ -148,6 +163,21 @@ export function ChainCharms({ head, nodes, path, bad, locked, pulse, shaking, ma
   return (
     <div ref={stage} data-chain-charms="" data-end={result ?? undefined} data-closed={closed ? "" : undefined} className={`chain-stage${shaking ? " animate-shake" : ""}`}>
       {box.h > 0 ? head(top, result !== null) : null}
+      {pairs ? (
+        <PairField
+          nodes={nodes}
+          field={field}
+          height={box.h - top}
+          width={box.w}
+          mask={path.reduce((bits, id) => bits | (1 << id), 0)}
+          made={made}
+          locked={locked}
+          pulse={pulse}
+          bad={bad}
+          pick={pick}
+          tilt={chainTilt}
+        />
+      ) : (
       <div data-play-area="" data-game-arena="tall" className="chain-field">
         {field ? nodes.map((node, index) => (
           <button
@@ -158,7 +188,10 @@ export function ChainCharms({ head, nodes, path, bad, locked, pulse, shaking, ma
             data-pointer-index={index}
             data-linked={path.includes(index) ? "" : undefined}
             data-wrong={bad === index ? "" : undefined}
-            onPointerDown={onTap}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              onTap(index);
+            }}
             className={`chain-spot${pulse === index ? " is-hit" : ""}`}
             style={{ width: hit, height: hit, left: field.places[index]!.x - hit / 2, top: field.places[index]!.y - hit / 2 }}
           >
@@ -166,6 +199,7 @@ export function ChainCharms({ head, nodes, path, bad, locked, pulse, shaking, ma
           </button>
         )) : null}
       </div>
+      )}
       <canvas ref={canvas} hidden={!result} aria-hidden="true" />
     </div>
   );

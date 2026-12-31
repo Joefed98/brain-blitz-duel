@@ -1,10 +1,10 @@
 /**
- * Return to Sender's stage, reveal and intro example (senderRev 1, Action, 27 Dec 2026; docs/arcade-standard/sender.md).
+ * Return to Sender's stage, reveal and intro example (senderRev 2, Action, 30 Dec 2026; docs/arcade-standard/sender.md).
  *
  * The control: hold anywhere to open the well, drag to move it, lift to let go. Under a thumb the well opens a little above it,
  * so what is swinging stays in sight; a mouse has it at the pointer. The stage sends the well's place (kind 1, whole world px)
  * only on ticks where it changes, and the lift (kind 2). A well that snapped needs a new press; a press while the next one is
- * not ready yet opens it as soon as it is.
+ * not ready yet opens it as soon as it is, and a finger that slips off and is back at once keeps the well it had (senderRev 2).
  */
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -12,7 +12,7 @@ import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/Arc
 import { actionArtVersion, onActionArt } from "@/lib/arcade/actionLook.renderer";
 import { clampInt, type ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  SENDER_CHECKPOINT_INTERVAL, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_REV, SENDER_W, SENDER_WELL_BOTTOM, SENDER_WELL_LEFT, SENDER_WELL_RIGHT, SENDER_WELL_TOP, senderCheckpoint, type SenderState,
+  SENDER_CHECKPOINT_INTERVAL, SENDER_H, SENDER_INPUT_HOLD, SENDER_INPUT_LIFT, SENDER_REV, SENDER_W, SENDER_WELL_BOTTOM, SENDER_WELL_LEFT, SENDER_WELL_RIGHT, SENDER_WELL_TOP, senderCheckpoint, senderRegrasp, type SenderState,
 } from "@/lib/arcade/sender";
 import { SENDER_BG, SENDER_FINISH_LOSS_MS, SENDER_FINISH_WIN_MS, senderArtGame, senderScene, senderSceneKey } from "@/lib/arcade/sender.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -37,7 +37,7 @@ function introInput(s: SenderState): ArcadeInputEvent | null {
 const noArt = () => 0;
 
 function SenderIntroExample() {
-  const game = useMemo(() => senderArtGame("easy"), []);
+  const game = useMemo(() => senderArtGame("easy", SENDER_REV), []);
   const art = useSyncExternalStore(onActionArt, actionArtVersion, noArt);
   return <ArtStill key={art} game={game} worldW={SENDER_W} worldH={SENDER_H} seed={5} ticks={330} input={introInput} caption="Hold to open a gravity well. It catches missiles and swings them round. Lift to fling them back at the ship of their colour." />;
 }
@@ -45,7 +45,8 @@ function SenderIntroExample() {
 function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = senderDealOf(puzzle);
   const level = data?.level ?? null;
-  const game = useMemo(() => senderArtGame(level), [level]);
+  const rev = data?.senderRev ?? SENDER_REV;
+  const game = useMemo(() => senderArtGame(level, rev), [level, rev]);
   const mouse = useRef(false);
   /** The press now down (null: none), whether its well has been asked for, and a lift still to be sent. */
   const press = useRef<{ x: number; y: number; openedAt: number | null } | null>(null);
@@ -83,7 +84,7 @@ function SenderStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePro
     const p = press.current;
     if (!p) return LIFT;
     if (p.openedAt === null) {
-      if (state.well || state.cool > 1) return LIFT;
+      if (state.well || (state.cool > 1 && !senderRegrasp(state, p.x, p.y))) return LIFT;
       p.openedAt = state.tick;
     } else if (!state.well && state.tick > p.openedAt) return LIFT;
     return { k: SENDER_INPUT_HOLD, a: p.x, b: p.y, c: 0 };
@@ -123,7 +124,7 @@ export function senderLine(r: Pick<SenderResult, "cleared" | "sunk" | "returned"
 }
 function SenderReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const data = senderDealOf(puzzle);
-  const line = useMemo(() => (data && myAnswer ? senderLine(replaySenderRun(data.seed, myAnswer, data.level ?? null)) : null), [data?.seed, data?.level, myAnswer]);
+  const line = useMemo(() => (data && myAnswer ? senderLine(replaySenderRun(data.seed, myAnswer, data.level ?? null, undefined, data.senderRev)) : null), [data?.seed, data?.level, data?.senderRev, myAnswer]);
   return line ? <p className="text-center text-sm font-bold" style={{ color: "var(--jz-text-2)" }}>{line}</p> : null;
 }
 

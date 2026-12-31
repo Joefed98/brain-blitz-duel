@@ -9,11 +9,11 @@
  */
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
-import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
+import { arcadeFx, arcadeFxMomentUntil, arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import type { CanvasSize } from "./engine";
-import { successFrame } from "./success.renderer";
+import { SUCCESS_TICKS, successFrame } from "./success.renderer";
 import { sparkle, WHACK_FLIP_RIM_TICKS, whackFlipRimAge } from "./whack.renderer";
 import {
   FAIR_BURROW_BOX, FAIR_CROWN_DROP, FAIR_HAT_BOX, FAIR_MOUTH, FAIR_RIM, FAIR_SKY, FAIR_UNIT, fairBulbs, paintFairBurrow, paintFairCrown,
@@ -302,6 +302,9 @@ function drawSweep(ctx: CanvasRenderingContext2D, state: WhackState, w: number, 
   ctx.restore();
 }
 
+const RISE_TICKS = 8;
+const SINK_TICKS = 9;
+
 /** The hats a hit knocks off, the light it leaves in the burrow and the ring round it. */
 const HIT_TICKS = 18;
 
@@ -338,12 +341,12 @@ export function drawBonkFair(ctx: CanvasRenderingContext2D, state: WhackState, s
       ctx.restore();
     };
     if (st === WHACK_STATUS_UP) {
-      const up = calm ? 1 : clamp((tick - from + 1) / 8);
+      const up = calm ? 1 : clamp((tick - from + 1) / RISE_TICKS);
       figure(ctx, at.x, at.y, s, who, calm ? 1 : easeBack(up));
       // Tapped before its colour was on: it stays up under the wrong tap's red light.
       if (done > 0 && age < HIT_TICKS) redden(1 - age / HIT_TICKS);
     } else if (st === WHACK_STATUS_RETIRED) {
-      if (age < 9 && !calm) figure(ctx, at.x, at.y, s, who, 1 - (age / 9) ** 2);
+      if (age < SINK_TICKS && !calm) figure(ctx, at.x, at.y, s, who, 1 - (age / SINK_TICKS) ** 2);
     } else if (st === WHACK_STATUS_HIT) {
       const p = age / HIT_TICKS;
       burrowGlow(ctx, at.x, at.y, s, 0.55 * (1 - p), 0.5 * (1 - p), "255,214,110");
@@ -584,13 +587,108 @@ function missAt(state: WhackState, width: number, height: number): { x: number; 
   const at = fairLayout(width, height, whackColsOf(state), whackRowsOf(state)).holes[hole];
   return at ? { x: at.x, y: at.y - 30 } : null;
 }
+// Only the live canvas owns its previous pixels. The shared FX layer must
+// still observe every frame, especially a miss on an otherwise empty lawn.
+interface SettledLawn extends CanvasSize {
+  ratio: number;
+  state: WhackState | null;
+}
+const lawns = new WeakMap<CanvasRenderingContext2D, SettledLawn>();
+
+function settled(state: WhackState): boolean {
+  const { tick, next, schedule, status, doneTick } = state;
+  if (whackFlipRimAge(state) >= 0 || arcadeFxMomentUntil("whack") > arcadeFxNow()) return false;
+  for (let i = next - 1; i >= 0; i--) {
+    if (tick - schedule.at[i]! < RISE_TICKS) return false;
+    const done = doneTick[i];
+    if (!done) continue;
+    const duration =
+      status[i] === WHACK_STATUS_HIT
+        ? SUCCESS_TICKS
+        : status[i] === WHACK_STATUS_RETIRED
+          ? SINK_TICKS
+          : HIT_TICKS;
+    if (tick - done < duration) return false;
+  }
+  return true;
+}
+
+function paintLive(
+  ctx: CanvasRenderingContext2D,
+  state: WhackState,
+  size: CanvasSize,
+  ratio: number,
+): void {
+  const { width, height } = size;
+  const canvas = ctx.canvas;
+  let frame = lawns.get(ctx);
+  if (!frame) {
+    frame = { width, height, ratio, state: null };
+    lawns.set(ctx, frame);
+    canvas.addEventListener("contextrestored", () => lawns.delete(ctx), { once: true });
+  }
+  const last = frame.state;
+  // A partly covered backing pixel can still blend on the next draw.
+  const still = width * ratio >= canvas.width && height * ratio >= canvas.height && settled(state);
+  if (
+    still &&
+    last &&
+    frame.width === width &&
+    frame.height === height &&
+    frame.ratio === ratio &&
+    last.schedule === state.schedule &&
+    last.tick <= state.tick &&
+    last.next === state.next &&
+    last.taps === state.taps &&
+    last.status.every((v, i) => v === state.status[i])
+  )
+    return;
+
+  drawBonkFair(ctx, state, size);
+  frame.width = width;
+  frame.height = height;
+  frame.ratio = ratio;
+  frame.state = still ? state : null;
+}
+
 let spec: ArcadeFxSpec<WhackState> | null = null;
-export function drawBonkFairWithFx(ctx: CanvasRenderingContext2D, state: WhackState, size: CanvasSize): void {
+function drawFairFrame(
+  ctx: CanvasRenderingContext2D,
+  state: WhackState,
+  size: CanvasSize,
+  liveRatio?: number,
+): void {
   if (!spec || spec.width !== size.width || spec.height !== size.height) {
     const { width, height } = size;
     spec = { game: "whack", world: "realworld", width, height, events: [], shake: false, fit: "world", misses: [{ count: (s) => s.wrong + s.bombs + s.empty, at: (s) => missAt(s, width, height) }] };
   }
-  arcadeFx(ctx, spec, state, () => drawBonkFair(ctx, state, size), size);
+  arcadeFx(
+    ctx,
+    spec,
+    state,
+    () => {
+      if (liveRatio === undefined) drawBonkFair(ctx, state, size);
+      else paintLive(ctx, state, size, liveRatio);
+    },
+    size,
+  );
+}
+
+export function drawBonkLive(
+  ctx: CanvasRenderingContext2D,
+  state: WhackState,
+  size: CanvasSize,
+  ratio: number,
+): void {
+  drawFairFrame(ctx, state, size, ratio);
+}
+
+export function drawBonkFairWithFx(
+  ctx: CanvasRenderingContext2D,
+  state: WhackState,
+  size: CanvasSize,
+): void {
+  drawFairFrame(ctx, state, size);
 }
 
 export const whackFairArtGame = { ...whackGame, draw: drawBonkFairWithFx };

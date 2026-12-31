@@ -9,6 +9,9 @@
  * Nothing pays that was not steered to: a gate, and the men and traps on the road up to it, count only when the thumb moved
  * the squad's target ST_TURN px since the last one, and a wall only when most of the gates before it were steered.
  *
+ * stampedeRev 2 (30 Dec 2026): in the last strides before a row of gates the squad eases up to ST_EASE px to the side when that
+ * splits it better, so a thumb a hair out still gets the split it was after. The road, the gates and the pay are revision 1's.
+ *
  * The phone sends what the thumb holds (k1: where the squad is steered to, thumb down or up) on the tick it changes.
  * Integer only (CLAUDE.md rule 1): positions in 1/256 px, angles in 65536ths (trig.ts). The road is dealt from the seed at
  * init, by playing it through with the best split at every gate, so every number fits the squad that reaches it.
@@ -21,6 +24,8 @@ import { icos, isin, isqrt } from "./trig";
 import type { Level } from "@/lib/levels/levels";
 
 export const STAMPEDE_REV = 1;
+/** What new rounds are dealt. */
+export const STAMPEDE_REV_DEALT = 2;
 const P = 256;
 
 /* ================================ World ================================= */
@@ -49,6 +54,10 @@ export const ST_SIDE_PAYS = 20;
 export const ST_TURN = 12;
 /** The waiting men that pay in full (hundredths of those on the road). */
 export const ST_MEN_FULL = 80;
+/** stampedeRev 2: how far the squad eases towards a better split (px), over how many ticks before the gates, and how fast (px a tick). */
+export const ST_EASE = 4;
+export const ST_EASE_TICKS = 10;
+const ST_EASE_STEP = 1;
 /** Sliding lines and movers: turn a tick (65536ths). */
 const SLIDE_W = 300;
 const MOVE_W = 350;
@@ -148,6 +157,42 @@ export function stSplit(n: number, x: number, f: number, cuts: readonly number[]
   return out;
 }
 export const stOut = (gates: readonly StGate[], split: readonly number[]): number => Math.min(ST_MAX, gates.reduce((a, g, i) => a + stGateOut(g, split[i]!), 0));
+
+/** How many of the sorted offsets stand left of a line at `c` with the squad's middle at `x` (both 1/256 px), counted as stSplit does. */
+function leftOf(xs: readonly number[], c: number, x: number): number {
+  const at = c <= -ST_HALF * P ? -1e9 : c > ST_HALF * P ? 1e9 : c - x;
+  let lo = 0;
+  let hi = xs.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (xs[mid]! < at) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+/** stampedeRev 2: where within ST_EASE px of `x` (1/256 px) the squad splits best: `x` itself unless somewhere is truly better, and the nearest of equals. */
+export function stEase(n: number, x: number, f: number, gates: readonly StGate[], cuts: readonly number[]): number {
+  const xs = offsets(n, f);
+  const make = (at: number): number => {
+    let before = 0;
+    let v = 0;
+    gates.forEach((g, i) => {
+      const upTo = i < cuts.length ? leftOf(xs, cuts[i]!, at) : n;
+      v += stGateOut(g, upTo - before);
+      before = upTo;
+    });
+    return Math.min(ST_MAX, v);
+  };
+  let to = x;
+  let best = make(x);
+  for (let d = 1; d <= ST_EASE; d++)
+    for (const at of [x - d * P, x + d * P]) {
+      if (Math.abs(at) > ST_EDGE * P) continue;
+      const v = make(at);
+      if (v > best) [best, to] = [v, at];
+    }
+  return to;
+}
 
 export interface StBest {
   v: number;
@@ -441,6 +486,23 @@ function stretch(s: StState): number {
   return led;
 }
 
+/**
+ * stampedeRev 2: a stride or two before the gates the squad eases towards the better split beside where the thumb put it. Only
+ * for a squad the thumb has brought to rest, on a stretch that was steered; it runs on from there and drifts back after.
+ */
+function ease(s: StState, road: StRoad, speed: number): void {
+  if (s.climb || s.turn < ST_TURN || s.x !== s.tx) return;
+  const row = road.rows[s.ri];
+  if (row?.t !== ST_GATE) return;
+  const eta = Math.max(0, Math.ceil((row.z - s.z) / speed) - 1);
+  if (eta >= ST_EASE_TICKS) return;
+  // The fan the squad will have by then, with the thumb as it is.
+  const f = clampInt(s.f + (s.held ? -1 : 1) * eta, 0, ST_FAN);
+  const to = stEase(s.n, s.tx, f, row.gates!, stCuts(row, s.tick + eta));
+  const gone = ST_EASE_TICKS - eta;
+  s.x = s.tx + clampInt(to - s.tx, -gone * ST_EASE_STEP * P, gone * ST_EASE_STEP * P);
+}
+
 const end = (s: StState, how: number): StState => {
   settle(s);
   s.ended = how;
@@ -461,6 +523,7 @@ export function stStep(prev: StState, input: ArcadeInputEvent | null): StState {
     s.acted = 1;
   }
   s.x += clampInt(s.tx - s.x, -ST_STEER * P, ST_STEER * P);
+  if (s.rev >= STAMPEDE_REV_DEALT) ease(s, road, L.speed);
   s.f = clampInt(s.f + (s.held || !s.acted ? -1 : 1), 0, ST_FAN);
   if (s.climb) {
     s.climb += 1;
@@ -537,6 +600,9 @@ export const ST_STD_SPEC: StdSpec = {
     { key: "men", label: "Men picked up", max: ST_MEN_MAX, how: `a share for each waiting man you pick up, all of it for ${ST_MEN_FULL} in every 100 of them` },
   ],
 };
+
+/** stampedeRev 2's: the same parts, paid the same way. */
+export const ST_STD_SPEC_V2: StdSpec = { ...ST_STD_SPEC, rev: STAMPEDE_REV_DEALT };
 
 export function stStdParts(s: StState): StdPart[] | null {
   if (!s || s.rev < STAMPEDE_REV) return null;

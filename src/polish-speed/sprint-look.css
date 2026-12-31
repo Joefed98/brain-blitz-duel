@@ -102,3 +102,49 @@
   .spl-dip, .spl-short, .spl-box, .spl-box * { animation: none !important; }
   .spl-box:not([data-still]) .spl-edge, .spl-box:not([data-still]) .spl-ticks { animation: none; display: none; }
 }
+
+/* sprintRev 3. The distance and the stadium keep the same bounds. */
+.spl-feet {
+  position: absolute; pointer-events: none; z-index: 2; display: flex;
+  justify-content: space-between; align-items: center; color: var(--jz-gold);
+  left: 50%; top: 5.05%; translate: -50% -50%;
+  width: min(50%, 166px); height: clamp(22px, 4.4cqh, 38px);
+}
+.spl-feet [data-foot] { height: 100%; opacity: 0.48; color: var(--jz-white); }
+.spl-feet [data-lit] { opacity: 1; color: var(--jz-gold); }
+.spl-ready-in { position: absolute; top: 91%; width: 74px; left: 50%; translate: -50% 0; }
+.spl-timing {
+  position: absolute; z-index: 2; pointer-events: none; opacity: 0.45; translate: -50% 0;
+  width: clamp(30px, 5.8cqh, 46px); color: var(--jz-white);
+}
+.spl-timing[data-ready] { opacity: 1; }
+.spl-timing[data-ready][data-full] { color: var(--jz-gold); }
+.sprint-pads[data-stride] { user-select: none; -webkit-user-select: none; touch-action: none; }
+.sprint-pads[data-stride] .sprint-pad:active {
+  background: radial-gradient(circle 42px at var(--tap-x, 50%) var(--tap-y, 70%), rgb(255 232 169 / 0.23), transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spl-feet[data-nudge] [data-foot] { animation: spl-stride 580ms ease-out alternate 4; }
+  .spl-feet[data-nudge] [data-foot="R"] { animation-delay: 290ms; }
+}
+@keyframes spl-stride { from { translate: 0 -2px; } to { translate: 0 4px; } }
+
+/* Review the bars inside the same strip. Keep the foot of the track clear. */
+.spl-jumps {
+  position: absolute; inset: 0 0 auto; display: flex; align-items: center;
+  font: 800 14px/1.15 var(--jz-font); color: var(--jz-white); text-align: center;
+  min-height: 44px; font-variant-numeric: tabular-nums;
+}
+.spl-jumps span { flex: 1; }
+.spl-jumps button {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0;
+  padding: 0; background: transparent; color: var(--jz-gold); cursor: pointer;
+  touch-action: manipulation;
+}
+.spl-jumps button:is(:active, :focus-visible) { background: rgb(255 255 255 / 0.18); outline-offset: -4px; }
+.spl-jumps svg { width: 22px; height: 22px; }
+.spl-focus {
+  position: absolute; transform: translateX(-50%); width: 12px; height: 8px;
+  background: var(--jz-gold); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
+}

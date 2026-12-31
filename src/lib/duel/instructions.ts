@@ -507,14 +507,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("landing", "A touch ends the run. Land no plane and you score 0."),
     },
-    // One Match (oneMatchRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    // One Match (oneMatchRev 2, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
     onematch: {
       goal: "Light one bomb on each board. Find the one that sets off all the rest.",
       how: [
-        { action: "Drag the match to a bomb", detail: "and let go to light it. You get one match a board." },
+        { action: "Drag the match to a bomb,", detail: "wait for the ring to close, then let go to light it. You get one match a board." },
         { action: "A bomb blasts the way its arms point,", detail: "and each blast sets off the first bomb it reaches." },
         { action: "A bomb that has gone leaves a gap,", detail: "so a later blast flies through it to the next one." },
-        { action: "The match burns down", detail: "while you think. Let go away from every bomb and you keep it." },
+        { action: "The match burns down", detail: "while you think. Slide off a bomb before you let go and you keep it." },
         { action: "A loose bomb", detail: "sits on a gold turntable: tap it to turn it before you light. Hard and Expert have one a board.", helpOnly: true },
         { action: "A slow fuse", detail: "has a violet coil and goes two beats late, so other blasts pass first. Expert has two a board.", helpOnly: true },
         { action: "Every board has one answer,", detail: "and it is the same five boards for everyone.", helpOnly: true },
@@ -522,7 +522,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("onematch", "Light nothing and you score 0."),
     },
-    // Tight Fit (tightFitRev 1, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
+    // Tight Fit (tightFitRev 2, Dec 2026): the arcade standard's parts, read from LIVE_BANDS.
     tightfit: {
       goal: "Turn the crystal to match the hole in the wall, then go through.",
       how: [
@@ -532,7 +532,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hit the wall", detail: "in the wrong shape, or still turning, and you lose a shield. Lose them all and the run ends." },
         { action: "A small second hole", detail: "is the next wall for the same crystal. Pick the fit that leaves it the fewest turns." },
         { action: "The hole is the crystal’s outline", detail: "from the front. A cube right behind another one does not show.", helpOnly: true },
-        { action: "A turn takes a moment,", detail: "and one more swipe can wait behind it. Extra swipes are lost, so read the shape first.", helpOnly: true },
+        { action: "A turn takes a moment,", detail: "and one more swipe can wait behind it. Extra swipes are lost, so read the shape first. A last turn begun just in time is let finish.", helpOnly: true },
         { action: "Fewest turns:", detail: "every wall can be fitted in one, two or three turns, and a pair in two or three through both. A spin counts as a turn.", helpOnly: true },
         { action: "On a keyboard,", detail: "arrows turn it, Q and E spin it, and holding Space charges.", helpOnly: true },
         { action: "Levels:", detail: "Easy has 12 walls, 4 shields and 3 to 5 cubes; Normal 15 walls, 3 shields and three pairs; Hard 17 walls and five pairs, never a flat crystal; Expert 19 walls and seven pairs, up to 7 cubes, one of them hidden.", helpOnly: true },
@@ -572,16 +572,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: STANDARD_ATTENTION_HELP.spotdiff(),
     },
     sprint: {
-      goal: "Run 100 metres over the hurdles, fast.",
+      goal: "Clear the hurdles and race to 100 m.",
       how: [
-        { action: "Tap the left and right halves of the screen", detail: "in turn to run. A steady beat beats mashing." },
-        { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
-        { action: "Swipe down", detail: "in the last metre to dip at the line." },
-        { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble.", helpOnly: true },
-        { action: "Hit a hurdle", detail: "and you lose speed and its points; start your beat again with either thumb.", helpOnly: true },
-        { action: "The dip", detail: "takes up to 0.5 s off your time: all of it in the last metre. Too early, or twice, and you lurch.", helpOnly: true },
-        { action: "On a computer:", detail: "F and J (or the arrows) to step, Space or up to jump, S or down to dip.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is five hurdles, a long take-off strip and a forgiving beat; Hard a shorter strip and a stricter beat; Expert ten unevenly spaced hurdles, the shortest strip and the strictest beat.", helpOnly: true },
+        { action: "Tap left and right", detail: "in a steady beat." },
+        { action: "Swipe up", detail: "when the arrow turns gold." },
+        { action: "Swipe down", detail: "in the last metre to dip." },
+        { action: "Gold footprints", detail: "show which side to tap. Land on either foot.", helpOnly: true },
+        { action: "To step and jump", detail: "in one move, hold a step for a beat, then swipe up.", helpOnly: true },
+        { action: "Lose the beat", detail: "or tap the same side twice and you stumble. Restart on either foot.", helpOnly: true },
+        { action: "Hit a hurdle", detail: "and you lose speed and its points.", helpOnly: true },
+        { action: "One dip", detail: "in the last 3 m saves up to 0.5 s. Wait for gold to save it all. Dip earlier or twice and you stumble.", helpOnly: true },
+        { action: "Keys", detail: "F and J to run, Space to jump, S to dip. The arrow keys work too.", helpOnly: true },
+        { action: "Easy", detail: "has five hurdles. Normal has ten. Hard and Expert tighten the beat and shorten the gold strip.", helpOnly: true },
+        { action: "Full speed points", detail: "at 10.5 s on Easy, 10.4 s on Normal, 10.35 s on Hard and 10.3 s on Expert.", helpOnly: true },
       ],
       score: sprintHelp(),
     },
@@ -1079,20 +1082,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: parMovesDealt() ? parMovesPatternHelp("gravity") : PATTERN_STD_HELP.gravity,
     },
     chain: {
-      goal: "Tap 40 charms in the order shown at the top.",
+      goal: "Link 40 charms in order.",
       how: [
-        { action: "Tap the five charms", detail: "at the top in order: shape and colour." },
-        { action: "Tap again", detail: "before the ring empties." },
-        { action: "When the arrow turns round,", detail: "follow the row backwards." },
-        { action: "The ringed charm", detail: `at the top is the one you need next. Each right tap adds a link${speedPreAgreedPinned() ? "; one wrong tap ends the chain" : ""}.`, helpOnly: true },
+        { action: "Follow the top row.", detail: "Tap the charm below that matches both shape and colour." },
+        { action: "Beat the ring.", detail: "Each match starts the next countdown." },
+        { action: "Watch the arrow.", detail: "When it points left, start on the right." },
         ...(speedPreAgreedPinned()
-          ? []
-          : [{ action: "A break", detail: "– a wrong charm, or a ring that empties – restarts this board from its first charm. Finished boards stay made and the clock keeps running." }]),
-        { action: "Keep momentum", detail: "– 3 s for links 1–13, 2.5 s for 14–26, 2 s for 27–40. The first tap is untimed.", helpOnly: true },
-        { action: "Every 5 links", detail: "the board reshuffles with five new charms.", helpOnly: true },
-        { action: "Reverse:", detail: "the arrow at the top pulses before the turn, then points back. Links 21 to 25 run last to first.", helpOnly: true },
-        { action: "Watch for look-alikes:", detail: "right shape, wrong colour.", helpOnly: true },
-        { action: "Levels:", detail: "Easy 4 charms to a cycle, 24 links; Hard 6 charms, 48 links, two reversed boards; Expert 7 charms, 56 links in 70 seconds, three reversed boards.", helpOnly: true },
+          ? [{ action: "One wrong tap", detail: "ends the chain." }]
+          : [
+              { action: "Found two?", detail: "Press the first and lift on the next. Only the ends count." },
+              { action: "A wrong charm or an empty ring", detail: "restarts this board. Finished rows are safe." },
+              { action: "After a break,", detail: "find the first match again. The round clock keeps running.", helpOnly: true },
+              { action: "On a keyboard,", detail: "move with the arrows. Use Space or Enter to link a charm.", helpOnly: true },
+            ]),
+        { action: "Keep moving.", detail: "The ring starts at 3 seconds, then drops to 2.5 and finally 2.", helpOnly: true },
+        { action: "Every five links", detail: "bring a new row and a fresh set of charms.", helpOnly: true },
+        { action: "Look for Next.", detail: "It shows the new direction two links before a turn. Row five runs backwards.", helpOnly: true },
+        { action: "Levels:", detail: "Rows grow from four charms on Easy to seven on Expert.", helpOnly: true },
       ],
       // The scoring standard (chainDepthRev 3): no milestones; standard/attentionTexts.ts.
       score: STANDARD_ATTENTION_HELP.chain(),
@@ -2001,7 +2007,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("onebolt"),
     },
-    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026; docs/arcade-standard/hitme.md).
+    // Hit Me (hitRev 1, Cards & Board, 27 Dec 2026; hitRev 2, 30 Dec 2026; docs/arcade-standard/hitme.md).
     hitme: {
       goal: "Make 21 to fire your guns before the ships land.",
       how: [
@@ -2015,7 +2021,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "A leaning ship", detail: "(Expert) swings into the next lane halfway down: the dots show where.", helpOnly: true },
         { action: "Two packs of 52,", detail: "one after the other: every card comes once in each, so what has gone tells you what is left. When both are gone, only the guns already loaded can fire.", helpOnly: true },
         { action: "On a keyboard:", detail: "1 to 4 deal to a gun, Q W E R fire it.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead and turns a tray red when the card would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has 24 ships, shows two cards ahead, writes what the card would make by each total and turns a tray red when it would jam it; Normal 34 ships and one card ahead; Hard adds shields; Expert ships that change lane.", helpOnly: true },
       ],
       score: liveStdHelp("hitme"),
     },
@@ -2173,7 +2179,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Split them at the gates:", detail: "fill a gate up to its limit, then send the rest through the other." },
         { action: "Hold to pack tight", detail: "past the saws and red mobs. Each wall needs its number of men." },
         { action: "Each man takes the gate he runs through:", detail: "+10 gives ten men however few go through, and ×2 doubles only the ones who do.", helpOnly: true },
-        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count under each gate is how many are heading for it.", helpOnly: true },
+        { action: "“Max 12” on a gate", detail: "means twelve get through and any more are lost. The count over each gate is how many are heading for it.", helpOnly: true },
         { action: "A gate scores", detail: "on the men you have left after the saw or mob past it, and only if you steered to it.", helpOnly: true },
         { action: "Saws and red mobs", detail: "take the men who touch them. Pass one without losing anyone for points.", helpOnly: true },
         { action: "Green men", detail: "wait at the side of the road. A fanned squad reaches them from further off.", helpOnly: true },
@@ -2215,7 +2221,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The spikes break glass.", detail: "Four breaks and the run can’t be won." },
         { action: "The glow on the floor", detail: "shows where a falling globe will land, brighter as it nears.", helpOnly: true },
         { action: "Full globes pass through the others.", detail: "Globes still filling knock together, and a hard knock cracks one; a second breaks it.", helpOnly: true },
-        { action: "A tap", detail: "pops a globe up a little. Only a swipe reaches the ring.", helpOnly: true },
+        { action: "A tap", detail: "pops a globe up a little the moment you touch it. Swipe on from there to send it higher.", helpOnly: true },
+        { action: "The gold edge on the rail", detail: "shows where the ring is heading while a gold globe is up.", helpOnly: true },
         { action: "To earn the snowflake", detail: "a globe fills for a second while enough globes are up, each flicked again since the stand. Full ones don’t count.", helpOnly: true },
         { action: "The number at the top", detail: "is how many of those are up. It turns gold when there are enough.", helpOnly: true },
         { action: "Under your thumb", detail: "a globe can’t break: it hops back up, but loses half its light.", helpOnly: true },
@@ -2233,6 +2240,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The wide gap", detail: "in the middle of a block takes a fall with the lean. There’s no other way over on one charge." },
         { action: "Leave the green homes standing.", detail: "" },
         { action: "The last tower standing", detail: "in a block comes down by itself once it is hit.", helpOnly: true },
+        { action: "Gold round a roof", detail: "marks a tower your rocking one can hit. Four gold corners: only with the lean.", helpOnly: true },
+        { action: "A swipe just before the hit", detail: "still counts: it goes the moment the tower is hit.", helpOnly: true },
         { action: "If a ring runs out,", detail: "that tower settles and needs a new charge.", helpOnly: true },
         { action: "Steel towers", detail: "are braced: no charge will start them. Only another tower can.", helpOnly: true },
         { action: "Two rocking at once?", detail: "Keep both going. Send one that has nothing left to hit into open ground.", helpOnly: true },
@@ -2262,16 +2271,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("touchdown"),
     },
-    // Past Lives (Action, pastRev 1, 27 Dec 2026; docs/arcade-standard/pastlives.md): every life you finish runs again as a ghost.
+    // Past Lives (Action, pastRev 2, 30 Dec 2026; docs/arcade-standard/pastlives.md): every life you finish runs again as a ghost.
     pastlives: {
       goal: "Pick up every power cell of every life without running into your own past.",
       how: [
         { action: "Drag anywhere", detail: "to run: the Captain follows your finger from a distance." },
         { action: "The last cell", detail: "ends that life. The next life’s cells light up and you carry straight on." },
         { action: "Every life you finish", detail: "runs again beside you as a ghost, step for step as you ran it. Tidy lives leave short, easy ghosts." },
-        { action: "Touch a ghost", detail: "and it costs a shield, and burns that ghost out for good. No shields left and the run ends." },
+        { action: "Touch a ghost", detail: "and it costs a shield, and burns that ghost out for good. A light brush is only a near miss. No shields left and the run ends." },
         { action: "The hollow ring", detail: "shows where your next life will start, once two cells are left. End this life beside it." },
-        { action: "The dots ahead of a ghost", detail: "show where it is about to run. On Hard and Expert they show only when it is about to cross you.", helpOnly: true },
+        { action: "The dots ahead of a ghost", detail: "show where it is about to run. On Hard and Expert they show only when it is about to cross you. A red ring marks where one will hit you.", helpOnly: true },
         { action: "Each new life", detail: "starts with a moment of cover, the ring round you. So does a touch.", helpOnly: true },
         { action: "Walls", detail: "stop you, never a ghost’s path: it goes where you went.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD (hold) run.", helpOnly: true },
@@ -2280,7 +2289,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("pastlives"),
     },
-    // Return to Sender (Action, senderRev 1, 27 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
+    // Return to Sender (Action, senderRev 2, 30 Dec 2026; docs/arcade-standard/sender.md): a gravity well, and their own missiles.
     sender: {
       goal: "Fling the ships’ own missiles back at them and save the city.",
       how: [
@@ -2289,7 +2298,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Match the colour", detail: "to return it to its sender. A ship hit by its own missile, once you have let it go, scores the most." },
         { action: "Don’t hold too long:", detail: "the ring runs down, and a well that snaps takes a second to come back." },
         { action: "The middle is deadly:", detail: "a missile that hits it blows the well up. Open beside a missile, not on it." },
-        { action: "The short line", detail: "on a missile you hold is the way it would fly if you let go now. It is shorter on the harder levels.", helpOnly: true },
+        { action: "The short line", detail: "on a missile you hold is the way it would fly if you let go now. It turns gold when that takes it home, with a little help if the line only just passes its ship. It is shorter on the harder levels.", helpOnly: true },
         { action: "Drag", detail: "to move the well and carry what it holds. It stays below the ships.", helpOnly: true },
         { action: "Each dome", detail: "cracks at the first hit and falls at the second. All three down and the run ends.", helpOnly: true },
         { action: "Another ship’s missile", detail: "only wears a big ship down. On Hard the big ships are armoured against it, and on Expert every ship is.", helpOnly: true },
@@ -2317,14 +2326,15 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("swallow"),
     },
-    // Flail (Retro, flailRev 1, 27 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
+    // Flail (Retro, flailRev 1, 27 Dec 2026; flailRev 2, 30 Dec 2026; docs/arcade-standard/flail.md): fly, swing, armour, big swings; the levels.
     flail: {
       goal: "Swing the spiked ball and wreck all six waves.",
       how: [
         { action: "Drag anywhere", detail: "to fly. The ball swings behind you: circle to build speed, turn hard to whip it." },
         { action: "A fast ball", detail: "wrecks what it hits. Armour only breaks when the ball burns." },
         { action: "Keep clear", detail: "of the ships and mines. From Normal, your own burning ball costs a shield too." },
-        { action: "Big swings", detail: "wreck four or more at once. Let them bunch up, then hit them." },
+        { action: "Swing back", detail: "before the ring round the ball runs out. Too long one way and it goes cold: it only shoves until you swing it the other way." },
+        { action: "Big swings", detail: "every four ships wrecked in one swing count. Four studs over the ball light up as you go." },
         { action: "Mines", detail: "blow up when the ball hits them and take everything near with them, you too.", helpOnly: true },
         { action: "Chargers", detail: "line up on you, then dash straight. Step aside once the line stops moving.", helpOnly: true },
         { action: "Guards", detail: "carry a plate. Hit them from behind it.", helpOnly: true },
@@ -2332,7 +2342,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "The boss", detail: "comes last and takes several burning hits.", helpOnly: true },
         { action: "Keys:", detail: "arrows or WASD fly the ship.", helpOnly: true },
         { action: "The same waves", detail: "for everyone.", helpOnly: true },
-        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins, with three shields.", helpOnly: true },
+        { action: "Levels:", detail: "On Easy your own ball is harmless; Normal sends more armour and the ball bites; Hard adds chargers and guards, and a plate on the boss; Expert adds twins.", helpOnly: true },
       ],
       score: liveStdHelp("flail"),
     },
@@ -3133,28 +3143,28 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     },
     // True Colours (Dec 2026): scored on the puzzle standard's shape (trueColours.ts scoreTrueColours).
     truecolours: {
-      goal: "Grab the one right object for each card.",
+      goal: "Find the right object for each card.",
       how: [
-        { action: "True colour on the card?", detail: "Grab that object." },
-        { action: "None?", detail: "Grab the object whose shape and colour are both missing from the card: there is always exactly one." },
-        { action: "A wrong grab", detail: `loses the card and locks you out for ${TC_LOCK_MS / 1000} s, then the next card comes.`, helpOnly: true },
-        { action: "A card that runs out", detail: "is lost too. After a lost card, the right object is marked.", helpOnly: true },
-        { action: "Upside down", detail: "(Hard, Expert): an object drawn upside down does not count at all.", helpOnly: true },
-        { action: "Words", detail: "(Expert): a word is the thing it names, in the colour of its ink.", helpOnly: true },
+        { action: "Shape and colour match?", detail: "Tap that object." },
+        { action: "No match?", detail: "Tap the object whose shape and colour are both missing." },
+        { action: "Missed it?", detail: `A wrong or late tap loses the card. The answer lights up for ${TC_LOCK_MS / 1000} s.`, helpOnly: true },
+        { action: "First turn", detail: "You can tap before the bar starts to fall. On a keyboard, use the numbers from left to right.", helpOnly: true },
+        { action: "Upside down?", detail: "Ignore that picture and its colour.", helpOnly: true },
+        { action: "A word?", detail: "Use the object it names and the colour of its ink.", helpOnly: true },
         {
-          action: "Levels:",
-          detail: `Easy is ${TRUE_COLOURS_LEVEL_RULES.easy.n} objects and ${(TRUE_COLOURS_LEVEL_RULES.easy.windowMs / 1000).toFixed(1)} s a card; Normal ${TRUE_COLOURS_LEVEL_RULES.normal.n} and ${(TRUE_COLOURS_LEVEL_RULES.normal.windowMs / 1000).toFixed(1)} s; Hard ${TRUE_COLOURS_LEVEL_RULES.hard.n}, three on a card, ${(TRUE_COLOURS_LEVEL_RULES.hard.windowMs / 1000).toFixed(1)} s and upside-down cards; Expert ${TRUE_COLOURS_LEVEL_RULES.expert.n}, ${(TRUE_COLOURS_LEVEL_RULES.expert.windowMs / 1000).toFixed(1)} s, upside-down and word cards.`,
+          action: "Levels",
+          detail: `Easy and Normal use five objects with ${TRUE_COLOURS_LEVEL_RULES.easy.windowMs / 1000} and ${TRUE_COLOURS_LEVEL_RULES.normal.windowMs / 1000} s per card. Hard adds a sixth object and upside-down pictures at ${TRUE_COLOURS_LEVEL_RULES.hard.windowMs / 1000} s. Expert has seven objects and words at ${TRUE_COLOURS_LEVEL_RULES.expert.windowMs / 1000} s.`,
           helpOnly: true,
         },
       ],
       score: scoreList(
         [
           { label: "Finish", how: `play all ${TC_CARDS} cards with at least ${TC_AGREED_GOAL} right`, fixed: STANDARD_FINISH },
-          { label: "Speed", how: `${TC_REACTION_PER_CARD} a card for a grab by the level’s quick time (Normal ${TRUE_COLOURS_LEVEL_RULES.normal.fullByMs / 1000} s), falling to none at the card’s end`, max: TC_REACTION_MAX },
-          { label: "Accuracy", how: `${TC_AGREED_MISS_COST} less for each wrong grab or card that ran out`, max: TC_AGREED_ACCURACY_MAX },
+          { label: "Speed", how: `${TC_REACTION_PER_CARD} a card for a tap by the level’s quick time (Normal ${TRUE_COLOURS_LEVEL_RULES.normal.fullByMs / 1000} s), falling to none at the card’s end`, max: TC_REACTION_MAX },
+          { label: "Accuracy", how: `${TC_AGREED_MISS_COST} less for each wrong tap or expired card`, max: TC_AGREED_ACCURACY_MAX },
         ],
         {
-          penalties: [`Not finished: right cards less wrong grabs, against the ${TC_AGREED_GOAL}, up to ${STANDARD_UNFINISHED_CAP}`],
+          penalties: [`Unfinished rounds earn up to ${STANDARD_UNFINISHED_CAP}. Each wrong tap cancels a right one.`],
           total: "{max}" as unknown as number,
         },
       ),
@@ -3474,7 +3484,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   wordslide: { how: "Swipe a row or column." },
   equation: { how: "Signs go in circles, numbers in squares." },
   reaction: { how: "Ignore amber and the word GOLD." },
-  sprint: { goal: "Run 100 metres over the hurdles, fast.", how: "Tap left, right, left, right." },
+  sprint: { goal: "Clear the hurdles and race to 100 m.", how: "Tap left, right, left. Swipe up on gold." },
   numhunt: { how: "Tap the lowest number left." },
   countup: { how: "A shape, a colour, or both." },
   iceslide: { how: "Swipe to slide until something stops you." },
@@ -3485,7 +3495,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   tubes: { how: "Tap a flask, then tap where to pour." },
   bomb: { how: "Read the cards, then cut in the right order." },
   gravity: { goal: "Tilt the tray until every marble is in its own cup.", how: "Swipe to tilt. Every marble rolls." },
-  chain: { how: "Match shape and colour before the ring empties." },
+  chain: { how: "Match shape and colour. Follow the arrow." },
   clayshoot: { how: "Tap clays to shoot. Swipe down to reload." },
   landing: { goal: "Land each plane on its colour. Never let two touch.", how: "Drag each plane to the runway of its colour." },
   onematch: { goal: "Light the one bomb that sets off all the rest.", how: "Drag the match to a bomb and let go. Its blasts follow its arms." },
@@ -3547,7 +3557,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   trio: { goal: "Find three tiles that make a trio.", how: "Each feature all the same, or all different." },
   wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
   roundtrip: { goal: "Draw one loop through every town, as short as you can.", how: "Drag from Start; the pen rides above your thumb." },
-  truecolours: { goal: "Grab the one right object for each card.", how: "True colour? Tap it. None? Tap the odd one out." },
+  truecolours: { goal: "Find the right object for each card.", how: "Tap the true colour. No match? Find the missing shape and colour." },
   codebreaker: CODEBREAKER_PROBES_INTRO_SHORT,
   blueprint: { goal: "Stack cubes to match every shadow.", how: "Tap a square to add a cube. Match, then use fewer." },
   untangle: { goal: "Move the beads until no two threads cross.", how: "Drag a bead; its threads follow." },

@@ -10,6 +10,12 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Puzzles · Speed**  
 **Agreed** · 22 December 2026 · delegated review adopted
 
+## Deck revision 3 · 30 December
+
+**Trial** · Ten matches and ten exclusions, never more than three in a row. Every object is used, consecutive answers differ, and each card has a distinct set of clues. Easy opens with a match. Both rules appear by card three. Hard and Expert have three upside-down decoys. Expert includes five cards with a word, one beside a decoy.
+
+The first flip starts on Go. Its face lands at 250 ms and a grab counts after 200 ms of reading. The first timed window still starts at 1.5 s. A player can use that extra time to learn the table or move on straight away. Later cards turn in 250 ms after a hit. After a loss the tray names the rule and highlights the answer for 600 ms. A slash marks the missed card. The reveal gives elapsed reading time from the face landing.
+
 ## Objective
 
 **Agreed** · Choose a correctly coloured object if present. Otherwise choose the object whose shape and colour are both absent.
@@ -28,11 +34,11 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Add
 
-**Agreed** · After a miss, briefly mark whether a true object or an absent one was required. For instance, a red boot shown in its correct red wins immediately. Record rival correct totals and both error types. Cross-list in Cards & Board.
+**Agreed** · After a miss, briefly mark whether a true object or an absent one was required. For instance, a blue boot wins immediately. Record rival correct totals and both error types. Cross-list in Cards & Board.
 
 ## Controls
 
-**Trial** · 60 seconds. Tap or click one object from the fixed row. Each card has exactly one answer.
+**Trial** · 60 seconds. Tap or click one object from the fixed row or use the number keys from left to right. Each card has exactly one answer.
 
 ## Levels
 
@@ -49,7 +55,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Trial** · Keep the 20-card deck. Resolve all 20 cards with at least 18 correct for 150. Give each correct response up to 1.5 speed points, falling from full at 900, 700, 800 or 700 ms respectively to zero at its deadline. Award 20 less 4 per wrong grab or expired card. Only 20 quick, correct answers earn 200.
 
-**Agreed** · Start timing when the card face is fully readable. Benchmark before fixing the cut-offs.
+**Agreed** · Measure each reaction from the moment the card face is fully readable. The first card has the orientation allowance above. Benchmark before fixing the cut-offs.
 
 ## At time or failure
 

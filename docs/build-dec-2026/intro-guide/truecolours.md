@@ -1,15 +1,16 @@
 # True Colours (`truecolours`)
 
-Speed · 60 s clock · Easy, Normal, Hard, Expert · written for `trueColoursRev` 2 and the signed December look
+Speed · 60 s clock · Easy, Normal, Hard, Expert · written for `trueColoursRev` 3 and the signed December look
 
 ## 1. How to play
 
-**Goal:** Grab the one right object for each card.
+**Goal:** Find the right object for each card.
 
-**Intro line:** True colour? Tap it. None? Tap the odd one out.
+**Intro line:** Tap the true colour. No match? Find the missing shape and colour.
 
 **Controls**
-- Every object has one true colour. The table shows them all.
+- Read the two examples side by side. The left one matches. On the right the answer is absent in both shape and colour.
+- Tap, click or press the corresponding number from left to right. You can answer as soon as the first card turns.
 - An object on the card in its true colour? Tap it on the table.
 - None in its true colour? Tap the object whose shape and colour are both missing from the card.
 
@@ -27,7 +28,7 @@ Speed · 60 s clock · Easy, Normal, Hard, Expert · written for `trueColoursRev
 - Hard: 6 objects, 3 on a card, 2 s a card. Ignore anything upside down.
 - Expert: 7 objects, 3 on a card, 1.6 s a card. Some are words: read the word as the object and its ink as the colour.
 
-**Lines that change in the app** (`src/lib/duel/instructions.ts`)
+**Earlier revision 2 copy changes** (`src/lib/duel/instructions.ts`)
 
 1. Help line "Pattern badges": take it out. The signed look has no marks on the objects.
    - Old: "Pattern badges: each colour has its own pattern, on the table and on the card."
@@ -43,16 +44,16 @@ Speed · 60 s clock · Easy, Normal, Hard, Expert · written for `trueColoursRev
 
 ## 2. Intro demo
 
-Normal deal, about 16 s, then loops.
+Normal deal, 14.1 s, then loops.
 
 | Stage | What the demo does | What the player learns (caption) | Seconds |
 |---|---|---|---|
 | 1. True colours | The table's five objects light up one after another, each in its own colour | Each object has a true colour | 3 |
-| 2. A true one | A card flips with an object in its true colour. That object glows on the table and is tapped | True colour? Tap it | 4 |
-| 3. None true | A card flips with two wrong colours. The table objects it shows by shape or colour dim; the one left is tapped | None? Tap what is missing | 6 |
-| 4. A miss | A wrong object is tapped: red ring, the right one is ringed green, the next card comes | A wrong tap loses the card | 3 |
+| 2. A true one | A card flips with an object in its true colour. That object glows on the table and is tapped | Shape and colour match? Tap it | 3.3 |
+| 3. None true | Two cards have no match. Dim each object shown by shape or colour. Tap the one left. | No match? Both must be missing | 3.9 |
+| 4. A miss | A wrong object is tapped: the tray explains the rule, marks the right answer and turns the next card | A wrong tap loses the card | 3.8 |
 
-**Needs:** one new recording on `trueColoursRev` 2 with the new object set. The table glow and dimming in stages 1 to 3 are drawn over the demo only, never in play.
+**Recorded** on `trueColoursRev` 3. The table glow and dimming in stages 1 to 3 are drawn over the demo only, never in play.
 
 ## 3. Rules page lines (`docs/gameplay/games/truecolours.md`)
 

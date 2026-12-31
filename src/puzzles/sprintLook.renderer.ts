@@ -516,7 +516,11 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
 
   // The stands, sliding by behind him.
   ctx.drawImage(s.sky, 0, 0, W, STANDS);
-  const slide = wrap((o.pos * L.PXM) / 3, W * 2);
+  // Move only the two scrolling textures by whole backing pixels. A
+  // fractional blit resamples the entire stand and lane every frame.
+  // The runner, gold strip, bars and tape retain their exact positions.
+  const textureX = (x: number) => Math.round(x * ratio) / ratio;
+  const slide = textureX(wrap((o.pos * L.PXM) / 3, W * 2));
   ctx.drawImage(s.crowd, -slide, 0, W * 2, STANDS);
   if (slide > W) ctx.drawImage(s.crowd, W * 2 - slide, 0, W * 2, STANDS);
   ctx.drawImage(s.light, 0, 0, W, STANDS);
@@ -532,7 +536,7 @@ export function drawSprintScene(ctx: Ctx, L: SprintView, o: SprintScene, ratio: 
 
   // The track, its grain and its ten-metre lines moving under him.
   ctx.drawImage(s.track, 0, TRACK, W, H - TRACK);
-  const grain = wrap(o.pos * L.PXM, W);
+  const grain = textureX(wrap(o.pos * L.PXM, W));
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, TRACK, W, H - TRACK);

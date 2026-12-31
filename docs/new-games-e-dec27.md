@@ -6,7 +6,7 @@ Joe picked both from the idea rounds. Pitches: `docs/design/new-games-dec26/` on
 
 | | Who Blows First | Stampede |
 | --- | --- | --- |
-| Id and stamp | `blowfirst`, `blowRev: 1` | `stampede`, `stampedeRev: 1` |
+| Id and stamp | `blowfirst`, `blowRev: 2` (1 until 30 Dec 2026) | `stampede`, `stampedeRev: 2` (1 until 30 Dec 2026) |
 | Where it sits | Number | Arcade, Action |
 | Rules and scoring | `src/lib/duel/blowFirst.ts`, `src/lib/duel/standard/blowFirstRules.ts` | `src/lib/arcade/stampede.ts`, [arcade standard](arcade-standard/stampede.md) |
 | Levels | `src/lib/duel/blowFirstLevels.ts` | `src/lib/arcade/stampedeLevels.ts` |
@@ -40,6 +40,26 @@ Joe picked both from the idea rounds. Pitches: `docs/design/new-games-dec26/` on
 | Stampede: one tap, then nothing | Yes, up to 126 | 5 at most |
 | Stampede: any split gives the same answer | In part: a man or two to one gate was always right | Limits: that habit scores 135 to 148 with perfect hands |
 | Stampede: gates pay whatever happens next | Yes | Paid on who is left past the saw or mob after them |
+
+## Rev 2 (30 Dec 2026)
+
+**Who Blows First, one rule: a late grace.** A bomb whose number has run out blows 100 ms after the beat, not on it. Until then a tap still
+cuts it on its last beat for the full 3, and a call that closes on a beat can still be named for as long. The player saw the last
+number, so a tap a few hundredths late was a fair cut called a blast. While it hangs it keeps its last number and burns white, and it
+never makes another bomb the wrong one to cut. The server walks the same rule from the log alone. The bombs, calls, beat, pay and
+points are revision 1's, dealt from the same seeds; the clock's very last beat has no grace.
+
+Revision 1 (or no stamp) blows on the beat, as before: `scripts/fixtures/blowfirst-rev1.json` holds 56 logs graded by the tree before
+the change. `scripts/blowfirst-polish-check.ts` proves 300 deals a level at 200 through the server at revision 2.
+
+**Drawn differently, on both revisions:** the bombs sit back so the numbers and the plates (a quarter wider, a third taller type) read
+first; both rails of the crate flare on each beat and drain to the next; a call lands on its two bombs and the rest of the rack
+falls back; a right name throws a gold ring; last-beat cuts in a row are counted; a lamp lost flares red as it dies, with the
+words “1 lamp out”; a burnt socket keeps the number and the step that blew it (“8 −8”). Only Easy warms a bomb with two beats left,
+because only Easy may show how near its end a bomb is: on the other levels every bomb is as quiet as the next. Climbing bombs are
+orange, as the help says; red is for danger.
+
+**Stampede:** [its own page](arcade-standard/stampede.md#rev-2-30-dec-2026).
 
 ## Their own settings (Joe, 27 Dec 2026)
 

@@ -2,7 +2,7 @@ import type { Play } from "../lib";
 
 type Box = [number, number, number, number];
 
-/** The dealt cards: 1 and 2 hold a true one, 3 and 8 none, 9 is lost. A card stays 2.4 s, so every wait is on its face. */
+/** Revision 3. Cards at indices 1 and 2 match, 4 and 7 require exclusion, 8 is lost. A card stays 2.4 s, so every wait is on its face. */
 export default (async (d) => {
   const { cards, answers } = d.puzzle as { cards: { items: { o: number; c: number }[] }[]; answers: number[] };
   const boxes: Box[] = [];
@@ -13,7 +13,15 @@ export default (async (d) => {
     boxes.push([b.x + (b.width - side) / 2, b.y + (b.height - side) / 2, side, side]);
   }
   const box = (i: number) => ({ box: boxes[i]! });
-  const face = (k: number) => d.page.waitForSelector(`[data-tc-card="${k}"][data-tc-face="up"]`, { timeout: 8_000 });
+  const face = async (k: number) => {
+    // Advance on the same clock as the recorder, including a stepped page.
+    const card = d.page.locator(`[data-tc-card="${k}"][data-tc-face="up"]`);
+    for (let ms = 0; ms < 8_000; ms += 50) {
+      if (await card.isVisible()) return;
+      await d.wait(50);
+    }
+    throw new Error(`No face on card ${k + 1}`);
+  };
   const tap = async (o: number, after: number) => {
     const [x, y, w, h] = boxes[o]!;
     await d.tap([x + w / 2, y + h / 2], { hold: 90, after });
@@ -35,7 +43,7 @@ export default (async (d) => {
   // The first card may have run out meanwhile (it is not part of the demo): then the second is on its way.
   if (await d.page.$(`[data-tc-card="0"][data-tc-face="up"]`)) await tap(answers[0]!, 0);
   card = 1;
-  await d.clip("True colour? Tap it", async () => {
+  await d.clip("Shape and colour match? Tap it", async () => {
     for (; card < 3; card++) {
       await face(card);
       await d.light("glow", [box(answers[card]!)], 1_250, { ...lit, delay: 450 });
@@ -44,9 +52,9 @@ export default (async (d) => {
     }
     await d.wait(170);
   });
-  for (const k of [3, 8]) {
+  for (const k of [4, 7]) {
     await skipTo(k);
-    await d.clip("None? Tap what is missing", async () => {
+    await d.clip("No match? Both must be missing", async () => {
       await face(k);
       // Dimmed: all but the one the card shows neither by shape nor by colour.
       await d.light("dim", [box(answers[k]!), { box: await cardBox() }], 1_250, { delay: 550 });
@@ -56,11 +64,11 @@ export default (async (d) => {
       await d.wait(200);
     });
   }
-  await skipTo(9);
+  await skipTo(8);
   await d.clip("A wrong tap loses the card", async () => {
-    await face(9);
+    await face(8);
     await d.wait(1_300);
-    await tap(cards[9]!.items.find((x) => x.o !== answers[9])!.o, 0);
+    await tap(cards[8]!.items.find((x) => x.o !== answers[8])!.o, 0);
     await d.wait(2_400);
   });
   async function cardBox(): Promise<Box> {

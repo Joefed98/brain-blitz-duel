@@ -208,7 +208,7 @@ async function inRooms(db: LocalDb): Promise<void> {
     return { stored, shown, first: places.indexOf(1) + 1, places: places.slice(0, 4), scores, top: roundTopSlots(total), leads: total.filter((r) => r.position === 1).map((r) => r.slot), totals: total.every((r) => r.total === scores[r.slot - 1]), byPlace: [1, 2, 3, 4].map((slot) => placed.find((r) => r.slot === slot)!.position) };
   };
   const slow = (seed: number, gap: number) => new SprintBot(seed, { gap, wobble: 4, aim: 60 });
-  const tripped = await winners([slow(1, 186), new SprintBot(2, { gap: 145, wobble: 4, aim: 60, trip: true }), slow(3, 191), slow(4, 196)]);
+  const tripped = await winners([slow(1, 185), new SprintBot(2, { gap: 145, wobble: 4, aim: 60, trip: true }), slow(3, 191), slow(4, 196)]);
   const ran = tripped.stored.map(ownOf);
   check(tripped.first === 2 && ran[1]! < Math.max(...ran) && same(tripped.top, [2]), `winner: first across the line wins the round, though it ran for fewer points (places ${tripped.places.join(", ")}; ran for ${ran.join(", ")})`);
   const inOrder = tripped.places.map((_, i) => tripped.scores[tripped.places.indexOf(i + 1)]!);

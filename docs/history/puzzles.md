@@ -750,6 +750,9 @@ before. `scripts/puzzles-b-legacy-check.ts` proves the old ones: 96 deals and 1,
 second. Each number drops to 0, climbs to 100 or halves, and its bomb blows when it gets there. Tap the one that will blow next.
 The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60 losing 20.
 
+**Who Blows First `blowRev` 2** (30 Dec 2026): a cut up to 100 ms after the beat still counts; beat rails, bigger plates, calls that can't be missed
+and a blast that says why. Rev 1 rounds grade as they did (blowfirst-polish-check).
+
 - **Calls**: seven to nine times a run two bombs are ringed and the player names the one that blows first, four or five beats ahead.
   The first tap on either is the call and is locked; it closes when the earlier has two beats left. The pairs are mixed so that no
   habit names them all: always the left, the right, the nearer number, the further or the quicker one is wrong at least once or
@@ -772,3 +775,9 @@ The bomb with the smallest number is often not it: 9 losing 1 a beat outlives 60
 - Its look is an olive ammunition crate in hazard yellow, glass bombs in its sockets and caged lamps over them (Joe, 27 Dec 2026:
   a setting of its own), away from Bomb Defusal's one wired case.
 - **Practice only** for now (`PRACTICE_ONLY_TYPES`): no room, Ranked match, Daily or tournament deals it.
+
+## 30 December · Word, Number and Speed review
+
+- [True Colours](../audit-dec30/perfect/truecolours.md) uses `trueColoursRev=3` for the new deck, first turn and orientation time. Revision 2 remains the twenty-card game without early elimination. Revision 1 retains streaks and strikes. The log format remains `tc1:`.
+- [Don’t Break the Chain](../audit-dec30/perfect/chain.md) uses `chainDepthRev=6` for the two-charm stroke, balanced decoys, 340 ms restart and full-speed times. A stroke sends at most two ordinary taps. Revision 5 retains its 600 ms restart, targets and recovery rules. Earlier games keep their own spare or elimination rules.
+- [Hundred Metres](../audit-dec30/perfect/sprint.md) uses `sprintRev=3` for the shorter start, varied Easy hurdles, wider Hard and Expert strips, new speed targets and contact timing. The replay now keeps every take-off for review.

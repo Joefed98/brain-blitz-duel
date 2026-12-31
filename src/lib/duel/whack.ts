@@ -9,6 +9,7 @@ import {
   whackAgreedScore,
   whackDepthScore,
   whackGameFor,
+  whackHolesOf,
   type WhackLevel,
   WHACK_CHECKPOINT_INTERVAL,
   WHACK_INPUT_RANGES,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/arcade/whack";
 import {
   checkInputEvents,
+  clampInt,
   decodeInputEvents,
   encodeInputEvents,
   TICKS_PER_SECOND,
@@ -101,7 +103,15 @@ export interface WhackResult {
 }
 
 /** The single place a Whack-a-Target score is worked out. */
-export function replayWhackRun(seed: number, raw: string, rev?: number | null, level?: WhackLevel | null): WhackResult {
+export function replayWhackRun(
+  seed: number,
+  raw: string,
+  rev?: number | null,
+  level?: WhackLevel | null,
+  // Display only. The field map needs the burrow of each charged mistake,
+  // including empty holes and early taps followed by a hit. No state escapes.
+  onMistake?: (hole: number) => void,
+): WhackResult {
   const whackGame = whackGameFor(rev, level);
   const run = decodeWhackRun(raw);
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, WHACK_RUN_TICKS) : 0;
@@ -117,7 +127,16 @@ export function replayWhackRun(seed: number, raw: string, rev?: number | null, l
   let desyncTick: number | null = null;
   const serverCheckpoints: WhackCheckpoint[] = [];
   for (let tick = 1; tick <= lastTick; tick++) {
-    state = whackGame.step(state, events.get(tick) ?? null);
+    const event = events.get(tick) ?? null;
+    const previous = state;
+    state = whackGame.step(state, event);
+    if (
+      event &&
+      onMistake &&
+      (state.wrong > previous.wrong || state.bombs > previous.bombs || state.empty > previous.empty)
+    ) {
+      onMistake(clampInt(event.a, 0, whackHolesOf(state) - 1));
+    }
     reached = tick;
     if (state.tick % WHACK_CHECKPOINT_INTERVAL === 0) {
       const serverState = whackCheckpoint(state);

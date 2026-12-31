@@ -85,7 +85,7 @@ for (const level of SPRINT_LEVEL_NAMES) {
   let slowest = 0;
   let steps = 0;
   for (const [key, p] of races) {
-    ok(p.sprintRev === 2 && (p.level ?? "normal") === level, `${level}: a sprintRev 2 race at its level`);
+    ok(p.sprintRev === 3 && (p.level ?? "normal") === level, `${level}: a sprintRev 3 race at its level`);
     const log = steady(p, 170);
     const a = grade(p, log);
     const b = grade(p, encodeSprintLog(sprintKitInputs(p, "perfect", 1)));

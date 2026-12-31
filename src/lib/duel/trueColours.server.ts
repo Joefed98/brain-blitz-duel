@@ -13,7 +13,7 @@ import {
   TC_CARDS,
   TC_TOLERANCE_MS,
   TRUE_COLOURS_REV,
-  TRUE_COLOURS_REV_AGREED,
+  TRUE_COLOURS_REV_MIX,
   tcAgreed,
   dealTrueColours,
   decodeTrueColours,
@@ -24,8 +24,8 @@ import {
 } from "./trueColours";
 
 export function generateTrueColours(seed: number, level: TrueColoursLevel = "normal"): TrueColoursPuzzleData {
-  // trueColoursRev 2 (22 Dec 2026) unless a check pins the era before it.
-  return dealTrueColours(seed, level, speedPreAgreedPinned() ? TRUE_COLOURS_REV : TRUE_COLOURS_REV_AGREED);
+  // The original deal remains available for the pre-22 December checks.
+  return dealTrueColours(seed, level, speedPreAgreedPinned() ? TRUE_COLOURS_REV : TRUE_COLOURS_REV_MIX);
 }
 
 /** The last round-clock ms a tap may carry: the clock's end, or the receipt time plus the network allowance. */

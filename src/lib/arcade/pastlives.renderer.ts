@@ -4,6 +4,10 @@
  * lived as him again in cyan light, each with the tail of where it has just been (navy and cyan are its own colours: Joe, 27 Dec). Win: every life's path lit at once round
  * him. Loss: he and the ghost he touched break apart, that ghost's path lit and the rest dim.
  *
+ * Since 30 Dec 2026 the deck is a clock: a great dial set into the plate, twelve marks of one second each, whose hand sweeps the
+ * life being run and flies back as the next one starts, with a pip on its rim where each past life ends. Old lives sit back
+ * behind him and the cells; one that is about to run into him turns coral, and the place they would meet is ringed.
+ *
  * Display only: drawn from the state alone. The bounds rule: his shoulders and a ghost's are the body (PAST_BODY) across, a bar
  * is its rectangle, a cell is its radius; arms, cape and light reach past them and nothing there is ever counted as a touch.
  */
@@ -21,8 +25,8 @@ import { drawCaptainAbove } from "./captain2d.renderer";
 import { aboveWalkLarge } from "./captain2d/aboveWalkLarge.data";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
-import { additive, clamp01, dash, drawSprite, easeInOut, easeOut, glow, hash, lerp, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
-import { PAST_BODY, PAST_CELL, PAST_H, PAST_LEVELS, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastCrossing, pastGhostAt, pastGhostStep, pastRingCell, type PastGhost, type PastPlan, type PastState } from "./pastlives";
+import { additive, clamp01, dash, drawSprite, easeInOut, easeOut, glow, hash, lerp, radial, rgba, screenScale, screenScaleY, span, TAU, type Ctx, type Rgb } from "./joulzArt.renderer";
+import { PAST_BODY, PAST_CELL, PAST_H, PAST_LEVELS, PAST_W, pastGameFor, PAST_CROSS_AHEAD, pastGhostAt, pastGhostStep, pastMeeting, pastRingCell, type PastGhost, type PastPlan, type PastRev, type PastState } from "./pastlives";
 
 const W = PAST_W;
 const H = PAST_H;
@@ -39,18 +43,124 @@ export const pastHue = (k: number): Rgb => PAST_HUES[k % PAST_HUES.length]!;
 
 export const PAST_FINISH_WIN_MS = 3600;
 export const PAST_FINISH_LOSS_MS = 3000;
-/** The tail behind a runner, ticks. */
+/** The tail behind him, ticks; an old life's is shorter, so ten of them never cover the deck. */
 const TAIL = 46;
+const GHOST_TAIL = 26;
+/** Danger, and only danger: a life about to run into him, and the one that did. */
+export const PAST_CORAL: Rgb = [255, 92, 104];
+/** The dial: its middle and rim, world px, and the ticks in one turn of its hand (twelve seconds, a mark each). */
+const DIAL_X = W / 2;
+const DIAL_Y = 402;
+const DIAL_R = 170;
+const DIAL_LAP = 720;
+const STEEL: Rgb = [126, 170, 238];
 
 /* ============================== The deck ============================== */
 
+/** The plate itself, its cells of light turned right down so what runs on it is what shows. */
 function paintDeck(c: Ctx): void {
+  c.fillStyle = PAST_BG;
+  c.fillRect(0, 0, W, H);
   const floor = actionSheet("pastlives/floor");
-  if (floor) c.drawImage(floor, 0, 0, W, H);
-  else {
-    c.fillStyle = PAST_BG;
-    c.fillRect(0, 0, W, H);
+  if (!floor) return;
+  const was = c.globalAlpha;
+  c.globalAlpha = was * 0.34;
+  c.drawImage(floor, 0, 0, W, H);
+  c.globalAlpha = was;
+}
+/** The clock set into the deck: a face, its rim with sixty ticks and twelve batons, and the grooves of the wheels round it. */
+function paintDial(c: Ctx): void {
+  const ring = (r: number, w: number, a: number) => {
+    c.beginPath();
+    c.arc(DIAL_X, DIAL_Y, r, 0, TAU);
+    c.strokeStyle = rgba(STEEL, a);
+    c.lineWidth = w;
+    c.stroke();
+  };
+  c.beginPath();
+  c.arc(DIAL_X, DIAL_Y, DIAL_R + 13, 0, TAU);
+  c.fillStyle = radial(c, DIAL_X, DIAL_Y, 0, DIAL_R + 13, [[0, "rgba(28,66,142,0.62)"], [0.62, "rgba(16,42,104,0.6)"], [0.9, "rgba(8,24,70,0.72)"], [1, "rgba(5,16,52,0.85)"]]);
+  c.fill();
+  ring(DIAL_R + 13, 1.6, 0.5);
+  ring(DIAL_R, 1, 0.34);
+  ring(DIAL_R - 40, 0.8, 0.16);
+  c.lineCap = "butt";
+  for (let k = 0; k < 60; k++) {
+    const a = (k / 60) * TAU;
+    const [dx, dy] = [Math.sin(a), -Math.cos(a)];
+    const hour = k % 5 === 0;
+    c.beginPath();
+    c.moveTo(DIAL_X + dx * (DIAL_R - (hour ? 26 : 5)), DIAL_Y + dy * (DIAL_R - (hour ? 26 : 5)));
+    c.lineTo(DIAL_X + dx * (DIAL_R - 1), DIAL_Y + dy * (DIAL_R - 1));
+    c.strokeStyle = rgba(STEEL, hour ? (k ? 0.36 : 0.62) : 0.28);
+    c.lineWidth = hour ? (k ? 5 : 8) : 1.2;
+    c.stroke();
   }
+  // The wheels it runs on, grooves only: they carry the clock up and down the deck.
+  for (const [r, teeth] of [[238, 72], [318, 96], [404, 120]] as const) {
+    ring(r, 1, 0.16);
+    ring(r + 9, 0.8, 0.1);
+    c.beginPath();
+    for (let k = 0; k < teeth; k++) {
+      const a = (k / teeth) * TAU;
+      c.moveTo(DIAL_X + Math.sin(a) * r, DIAL_Y - Math.cos(a) * r);
+      c.lineTo(DIAL_X + Math.sin(a) * (r + 9), DIAL_Y - Math.cos(a) * (r + 9));
+    }
+    c.strokeStyle = rgba(STEEL, 0.13);
+    c.lineWidth = 2;
+    c.stroke();
+  }
+}
+/** The hand on this life's own time, the light it leaves behind it, and a pip on the rim where each past life's run is over. */
+function paintHand(c: Ctx, s: PastState, still: boolean): void {
+  c.save();
+  // The walls stand on the deck, so the hand goes under them.
+  c.beginPath();
+  c.rect(0, 0, W, H);
+  for (const w of s.plan.walls) c.rect(w.x, w.y, w.w, w.h);
+  c.clip("evenodd");
+  // As a life ends the hand flies back to the top.
+  const last = s.ghosts.length ? s.ghosts[s.ghosts.length - 1]!.path.length >> 1 : 0;
+  const back = still || !last || s.lt >= 18 ? 0 : (Math.min(last, DIAL_LAP - 1) / DIAL_LAP) * TAU * (1 - easeOut(s.lt / 18));
+  const a = back || ((s.lt % DIAL_LAP) / DIAL_LAP) * TAU;
+  const sweep = back ? 0 : Math.min(a, 0.62);
+  c.translate(DIAL_X, DIAL_Y);
+  for (let q = 0; q < 6; q++) {
+    if (sweep <= 0) break;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.arc(0, 0, DIAL_R - 2, a - Math.PI / 2 - (sweep * (q + 1)) / 6, a - Math.PI / 2);
+    c.closePath();
+    c.fillStyle = rgba(STEEL, 0.032);
+    c.fill();
+  }
+  s.ghosts.forEach((g, i) => {
+    if (g.burnt) return;
+    const end = (((g.path.length >> 1) % DIAL_LAP) / DIAL_LAP) * TAU;
+    const past = !PAST_LEVELS[s.level].back && s.lt > g.path.length >> 1;
+    c.beginPath();
+    c.arc(Math.sin(end) * (DIAL_R + 6.5), -Math.cos(end) * (DIAL_R + 6.5), 3.4, 0, TAU);
+    c.fillStyle = rgba(pastHue(i), past ? 0.22 : 0.85);
+    c.fill();
+  });
+  c.rotate(a);
+  c.beginPath();
+  c.moveTo(-4.5, 26);
+  c.lineTo(-2.6, -(DIAL_R - 34));
+  c.lineTo(0, -(DIAL_R - 6));
+  c.lineTo(2.6, -(DIAL_R - 34));
+  c.lineTo(4.5, 26);
+  c.closePath();
+  c.fillStyle = "rgba(176,206,255,0.44)";
+  c.fill();
+  c.beginPath();
+  c.arc(0, 0, 9, 0, TAU);
+  c.fillStyle = "#17346f";
+  c.fill();
+  c.strokeStyle = "rgba(176,206,255,0.6)";
+  c.lineWidth = 2;
+  c.stroke();
+  c.restore();
 }
 /** A steel bar: the sheet's bar cut in the middle to the wall's own length. */
 export function paintPastWall(c: Ctx, x: number, y: number, w: number, h: number): void {
@@ -88,6 +198,7 @@ export function paintPastWall(c: Ctx, x: number, y: number, w: number, h: number
 }
 function paintStill(c: Ctx, plan: PastPlan): void {
   paintDeck(c);
+  paintDial(c);
   for (const w of plan.walls) paintPastWall(c, w.x, w.y, w.w, w.h);
   vignette(c, 0, 0, W, H, W, H, 0.4);
 }
@@ -107,6 +218,8 @@ export function pastScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): 
       paintDeck(c);
       c.restore();
     }
+  // The clock's wheels run on past the edges with it.
+  paintDial(c);
   // Out of play: darker by degrees, with no line round the deck (arcade-fill-check).
   c.fillStyle = "rgba(2,8,24,0.4)";
   c.fillRect(view.left, y0, view.right - view.left, view.bottom - y0);
@@ -261,6 +374,29 @@ export function paintShield(c: Ctx, x: number, y: number, s: number, on: boolean
   c.restore();
 }
 
+/** The place a life already lived and he would meet: a coral ring that closes as the moment comes, and the way it gets there. */
+function paintMeeting(c: Ctx, way: readonly Pt[], x: number, y: number, k: number): void {
+  c.lineCap = "round";
+  if (way.length > 2) {
+    linePath(c, way);
+    c.strokeStyle = "rgba(24,2,14,0.55)";
+    c.lineWidth = 7;
+    c.stroke();
+    c.strokeStyle = rgba(PAST_CORAL, 0.95);
+    c.lineWidth = 3;
+    c.stroke();
+  }
+  const r = 15 + 21 * k;
+  c.beginPath();
+  c.arc(x, y, r, 0, TAU);
+  c.strokeStyle = "rgba(24,2,14,0.55)";
+  c.lineWidth = 6;
+  c.stroke();
+  c.strokeStyle = rgba(PAST_CORAL, 1 - 0.45 * k);
+  c.lineWidth = 2.6;
+  c.stroke();
+}
+
 /* ============================== One frame ============================== */
 
 function finishAt(c: Ctx, s: PastState, still: boolean): number {
@@ -291,6 +427,15 @@ function drawPastWorld(ctx: CanvasRenderingContext2D, s: PastState, size: Canvas
   if (livesOnCanvas(s.shields)) for (let i = 0; i < o.shields; i++) {
     const p = livesSlot(i, { size: 16, gap: 3 });
     paintShield(c, p.x - 2, p.y, 16, i < s.shields);
+    // The one just lost goes out in coral, so the eye finds what the touch cost.
+    const hit = i === s.shields ? [...s.moments].reverse().find((m) => m.k === "touch") : undefined;
+    const k = hit ? (s.tick - hit.t) / 44 : 1;
+    if (k >= 1 || still || s.ended) continue;
+    const was = c.globalAlpha;
+    c.globalAlpha = was * (1 - k);
+    glow(c, p.x - 2, p.y, 24, PAST_CORAL, 0.9);
+    paintShield(c, p.x - 2, p.y, 16 + 16 * easeOut(k), true);
+    c.globalAlpha = was;
   }
   countDots(c, W * sx, 20, s.ended === 1 ? s.plan.lives.length : s.life, s.plan.lives.length, PAST_CYAN);
   c.restore();
@@ -302,6 +447,9 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
   const x = s.x / U;
   const y = s.y / U;
   const beat = still ? 0 : Math.sin(tick / 9);
+  // Who is about to reach him, if he runs on as he is.
+  const meets = s.ghosts.map((g) => (g.burnt || s.cover > PAST_CROSS_AHEAD ? null : pastMeeting(s, g)));
+  paintHand(c, s, still);
 
   // The life after this one: where its cells will light.
   for (const q of s.plan.lives[s.life + 1] ?? []) paintCell(c, q.x, q.y, false);
@@ -318,7 +466,7 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
       let p: Pt[] = [];
       if (o.look) p = stretch(g.path, lt, lt + o.look, 2);
       else {
-        const meet = s.cover > PAST_CROSS_AHEAD ? 0 : pastCrossing(s, g);
+        const meet = meets[i]?.in ?? 0;
         for (let k = 0; meet && k <= meet + 4; k += 2) {
           const q = ghostPoint(g, lt + k, o.back);
           if (q) p.push(q);
@@ -326,7 +474,7 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
       }
       if (p.length < 3) return;
       linePath(c, p);
-      c.strokeStyle = rgba(pastHue(i), 0.75);
+      c.strokeStyle = rgba(pastHue(i), 0.6);
       c.stroke();
     });
     dash(c, []);
@@ -335,22 +483,16 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
   s.ghosts.forEach((g, i) => {
     if (g.burnt || pastGhostStep(g, lt, o.back) < 0) return;
     const p: Pt[] = [];
-    for (let k = Math.min(TAIL, lt - 1); k >= 0; k -= 3) {
+    for (let k = Math.min(GHOST_TAIL, lt - 1); k >= 0; k -= 3) {
       const q = ghostPoint(g, lt - k, o.back);
       if (q) p.push(q);
     }
-    tail(c, p, 13, pastHue(i), 1.1, low);
+    // The life just lived is the freshest; the older ones are fainter.
+    tail(c, p, 8, pastHue(i), i === s.ghosts.length - 1 ? 0.7 : 0.45, low);
   });
   const n = (s.path.length >> 1) - 1;
   tail(c, stretch(s.path, n - TAIL, n, 3), 15, PAST_GOLD, 1.3, low);
   additive(c, false);
-
-  // This life's cells.
-  s.plan.lives[s.life]!.forEach((q, i) => {
-    if (s.got & (1 << i)) return;
-    const fresh = s.life > 0 && lt < 16 && !still ? lt / 16 : 1;
-    paintCell(c, q.x, q.y, true, beat, 0.4 + 0.6 * fresh);
-  });
 
   // Two cells left: the hollow ring where the next life will start, so he can choose where to end this one.
   if (ring >= 0) paintNextStart(c, s.plan.lives[s.life + 1]![ring]!, beat);
@@ -373,15 +515,36 @@ function paintRun(c: Ctx, s: PastState, still: boolean, low: boolean): void {
     }
     const gx = p.x / U;
     const gy = p.y / U;
+    const near = Boolean(meets[i]?.hit);
     additive(c, true);
-    glow(c, gx, gy, 46, pastHue(i), 0.75);
+    glow(c, gx, gy, near ? 46 : 36, near ? PAST_CORAL : pastHue(i), near ? 0.9 : 0.42);
     additive(c, false);
-    paintRunner(c, gx, gy, heading((k) => (lt - k >= 1 ? ghostPoint(g, lt - k, o.back) : null)), Math.floor((lt + i * 5) / 12) % 2 === 0, hue, 1, 0.94);
+    paintRunner(c, gx, gy, heading((k) => (lt - k >= 1 ? ghostPoint(g, lt - k, o.back) : null)), Math.floor((lt + i * 5) / 12) % 2 === 0, hue, 1, near ? 1 : 0.86);
   });
 
-  // The Captain: covered (a life beginning, or just touched) he stands in a gold ring that runs out.
+  // This life's cells, over the old lives: a ghost never hides what he is after.
+  s.plan.lives[s.life]!.forEach((q, i) => {
+    if (s.got & (1 << i)) return;
+    const fresh = s.life > 0 && lt < 16 && !still ? lt / 16 : 1;
+    paintCell(c, q.x, q.y, true, beat, 0.4 + 0.6 * fresh);
+  });
+
+  // The ones about to run into him: where, and how soon.
+  s.ghosts.forEach((g, i) => {
+    const m = meets[i];
+    if (!m?.hit) return;
+    const way: Pt[] = [];
+    for (let k = 0; k <= m.in; k += 2) {
+      const q = ghostPoint(g, lt + k, o.back);
+      if (q) way.push(q);
+    }
+    paintMeeting(c, way, m.x / U, m.y / U, m.in / PAST_CROSS_AHEAD);
+  });
+
+  // The Captain, lifted off everything under him: covered (a life beginning, or just touched) he stands in a gold ring that runs out.
+  glow(c, x, y, 40, [2, 6, 24], 0.85);
   additive(c, true);
-  glow(c, x, y, 58, PAST_GOLD, 0.6);
+  glow(c, x, y, 62, PAST_GOLD, 0.72);
   additive(c, false);
   const moving = n > 2 && (s.path[2 * n] !== s.path[2 * (n - 1)] || s.path[2 * n + 1] !== s.path[2 * (n - 1) + 1]);
   const turn = n > 6 ? pathHeading(s.path, n) : carriedHeading(s, n);
@@ -408,6 +571,22 @@ function carriedHeading(s: PastState, n: number): number {
 }
 
 function paintMoments(c: Ctx, s: PastState, low: boolean): void {
+  // Which life it was: the one that touched him lights its whole run, white where it struck, and breaks up there.
+  for (const m of s.moments) {
+    const g = m.k === "touch" ? s.ghosts[m.n] : undefined;
+    const k = (s.tick - m.t) / 60;
+    if (!g || k >= 1) continue;
+    const a = 1 - span(k, 0.45, 1);
+    additive(c, true);
+    neon(c, stretch(g.path, 0, g.path.length >> 1, 4), 2.2, PAST_CORAL, 0.75 * a, WHITE, low);
+    additive(c, false);
+    const was = c.globalAlpha;
+    c.globalAlpha = was * a;
+    const step = pastGhostStep(g, s.lt - (s.tick - m.t), PAST_LEVELS[s.level].back);
+    const p: Pt = step >= 0 ? at(g.path, step) : [m.x / U, m.y / U];
+    paintShattered(c, p[0], p[1], step >= 0 ? pathHeading(g.path, step) : -Math.PI / 2, m.n % PAST_HUES.length, easeOut(k * 1.6), 3);
+    c.globalAlpha = was;
+  }
   additive(c, true);
   for (const m of s.moments) {
     const age = s.tick - m.t;
@@ -427,9 +606,14 @@ function paintMoments(c: Ctx, s: PastState, low: boolean): void {
         const p = at(g.path, 0);
         lightRing(c, p[0], p[1], 34 * (1 - easeOut(k)) + 8, 1.4, pastHue(i), 1 - k);
       });
+    } else if (m.k === "near" && age < 26) {
+      // A brush that cost nothing: a quick white arc off his shoulder.
+      const k = age / 26;
+      lightRing(c, s.x / U, s.y / U, 20 + 12 * easeOut(k), 1.8, [206, 240, 255], 1 - k);
+      sparks(c, x, y, low ? 8 : 18, 42, k, [206, 240, 255], 1 - k, m.t, 1.6);
     } else if (m.k === "touch" && age < 46) {
       const k = age / 46;
-      const hue = pastHue(m.n);
+      const hue = PAST_CORAL;
       glow(c, x, y, 110, hue, 0.8 * (1 - k));
       lightRing(c, x, y, 18 + 60 * easeOut(k), 2.4, hue, 1 - k);
       sparks(c, x, y, low ? 16 : 40, 96, k, hue, 1 - k, m.t, 1.9);
@@ -524,8 +708,8 @@ export const PAST_FX: ArcadeFxSpec<PastState> = {
   misses: [{ count: (s) => PAST_LEVELS[s.level].shields - s.shields }],
 };
 /** The sim game with this art: what the stage and the stills draw. */
-export function pastArtGame(level?: Level | null): ArcadeGame<PastState, ArcadeInputEvent | null> {
-  return { ...pastGameFor(level), draw: withArcadeFx(PAST_FX, drawPastWorld) };
+export function pastArtGame(level?: Level | null, rev?: PastRev): ArcadeGame<PastState, ArcadeInputEvent | null> {
+  return { ...pastGameFor(level, rev), draw: withArcadeFx(PAST_FX, drawPastWorld) };
 }
 export { drawPastWorld };
 

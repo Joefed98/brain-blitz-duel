@@ -55,7 +55,7 @@ const groundSettings = (l: "easy" | "hard" | "expert") => {
 };
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 const BALLTRACK_OPEN = { open: "Every deal is proved solvable at exactly its par by brute force (balltrack-logic-check); a single answer only is not claimed." } as const;
-import { SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
+import { SPRINT_STRIDE_LEVELS as SPRINT_LEVELS } from "@/lib/duel/sprintLevels";
 import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ONE_MATCH_LEVEL_SPECS } from "@/lib/arcade/onematch";
 import { TIGHT_FIT_LEVEL_SPECS } from "@/lib/arcade/tightfit";
@@ -700,7 +700,7 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { ...FLASH_LEVELS.expert }, oneSolution: { open: "a reaction game: every tap is timed, nothing to solve" } },
     },
   },
-  // Hundred Metres (Dec 2026, sprintRev 1): a mirror of SPRINT_LEVELS (src/lib/duel/sprintLevels.ts), which the deal copies
+  // Hundred Metres (Dec 2026, sprintRev 3): the settings the live deal copies
   // into the stored race (hurdles, their wobble, the take-off strip, the rhythm tolerance, the speed line); 25 s at every
   // level. sprint-check proves every level's races reach 200 through the server's grade.
   sprint: {

@@ -2,7 +2,7 @@
 
 | Type id | Category in the record | Stamps |
 |---|---|---|
-| `sender` | Arcade · Action (proposed, 27 December 2026) | `senderRev=1` |
+| `sender` | Arcade · Action (proposed, 27 December 2026) | `senderRev=2` |
 
 Read with [Platform rules](../platform-rules.md). **Agreed** and **Trial** are explained in the [README](../README.md).
 

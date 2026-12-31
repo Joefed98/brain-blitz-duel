@@ -279,9 +279,9 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     expert: "Expert: Highest to Lowest. 40 numbers in 55 seconds, moving every 8 seconds.",
   },
   chain: {
-    easy: "Easy: 4 charms to a cycle, 24 links with long windows.",
-    hard: "Hard: 6 charms to a cycle, 48 links, shorter windows and two reversed boards.",
-    expert: "Expert: 7 charms to a cycle, 56 links in 70 seconds and three reversed boards.",
+    easy: "Easy: 24 links in rows of four. No reversals.",
+    hard: "Hard: 48 links in rows of six. Two rows go backwards.",
+    expert: "Expert: 56 links in rows of seven. Three rows go backwards.",
   },
   whack: {
     easy: "Easy: a 3 by 3 lawn, two up at once, and they stay up longer.",
@@ -300,14 +300,14 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     expert: "Expert: the rule changes every 10 cards and old rules come back, each change announced.",
   },
   sprint: {
-    easy: "Easy: 5 hurdles, a long take-off strip and a forgiving beat; full speed points at 12.0 s.",
-    hard: "Hard: 10 hurdles, a shorter take-off strip and a stricter beat; full speed points at 10.8 s.",
-    expert: "Expert: 10 unevenly spaced hurdles, the shortest strip and the strictest beat; full at 10.7 s.",
+    easy: "Easy has 5 hurdles and a long gold strip. Full speed points at 10.5 s.",
+    hard: "Hard has 10 hurdles, shorter strips and a tighter beat. Full speed points at 10.35 s.",
+    expert: "Expert has 10 uneven gaps and the shortest strips. Full speed points at 10.3 s.",
   },
   truecolours: {
-    easy: "Easy: 5 objects, two on a card, and 3.0 seconds a card.",
-    hard: "Hard: 6 objects, three on a card, 2.0 seconds a card, and upside-down cards.",
-    expert: "Expert: 7 objects, 1.6 seconds a card, upside-down cards and word cards.",
+    easy: "Easy gives you 3 seconds per card. The first card has a match.",
+    hard: "Hard gives you 2 seconds per card. Ignore upside-down pictures.",
+    expert: "Expert gives you 1.6 seconds. Ignore upside-down pictures. Read words in their ink colour.",
   },
   clayshoot: {
     easy: "Easy: 20 slower clays, 3 doubles and 6 birds.",
@@ -409,7 +409,7 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
   },
   // Hundred Metres: Easy runs five hurdles (Normal's goal says "the hurdles", so only the goal line changes).
   sprint: {
-    easy: { goal: "Run 100 metres over five hurdles, fast.", how: { "Tap the left and right halves of the screen": { action: "Tap left, right, left, right.", detail: "A steady beat beats mashing." } } },
+    easy: { goal: "Clear five hurdles and race to 100 m." },
   },
   reaction: {
     easy: { how: { "Wait for gold;": { detail: "it comes 5 times." }, "Only a full gold screen": { detail: "counts: the other colours are traps." } } },
@@ -439,34 +439,28 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
   },
   chain: {
     easy: {
-      goal: "Tap 24 charms in the order shown at the top.",
-      score: [["all 40 links", "all 24 links"], ["within 33 s", `within ${CHAIN_LEVELS.easy.fullByS} s`]],
+      goal: "Link 24 charms in order.",
       how: {
-        "Tap the five charms": { action: "Tap the four charms" },
-        "When the arrow turns round,": null,
-        "Reverse:": null,
-        "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed." },
-        "Every 5 links": { action: "Every 4 links", detail: "the board reshuffles with four new charms." },
+        "Watch the arrow.": null,
+        "Look for Next.": null,
+        "Keep moving.": { detail: "The ring starts at 6 seconds, then drops to 5.5 and finally 5." },
+        "Every five links": { action: "Every four links" },
       },
     },
     hard: {
-      goal: "Tap 48 charms in the order shown at the top.",
-      score: [["all 40 links", "all 48 links"], ["within 33 s", `within ${CHAIN_LEVELS.hard.fullByS} s`]],
+      goal: "Link 48 charms in order.",
       how: {
-        "Tap the five charms": { action: "Tap the six charms" },
-                "Keep momentum": { detail: "– 2.5 s for links 1–16, 2 s for 17–32, 1.6 s for 33–48. The first tap is untimed." },
-        "Every 5 links": { action: "Every 6 links", detail: "the board reshuffles with six new charms." },
-        "Reverse:": { detail: "the arrow at the top pulses before each turn, then points back. That row runs last to first." },
+        "Keep moving.": { detail: "The ring starts at 2.5 seconds, then drops to 2 and finally 1.6." },
+        "Every five links": { action: "Every six links" },
+        "Look for Next.": { detail: "It shows a turn two links ahead. Rows four and seven run backwards." },
       },
     },
     expert: {
-      goal: "Tap 56 charms in the order shown at the top.",
-      score: [["all 40 links", "all 56 links"], ["within 33 s", `within ${CHAIN_LEVELS.expert.fullByS} s`]],
+      goal: "Link 56 charms in order.",
       how: {
-        "Tap the five charms": { action: "Tap the seven charms" },
-                "Keep momentum": { detail: "– 2 s for links 1–19, 1.6 s for 20–38, 1.4 s for 39–56. The first tap is untimed." },
-        "Every 5 links": { action: "Every 7 links", detail: "the board reshuffles with seven new charms." },
-        "Reverse:": { detail: "the arrow at the top pulses before each turn, then points back. That row runs last to first." },
+        "Keep moving.": { detail: "The ring starts at 2 seconds, then drops to 1.6 and finally 1.4." },
+        "Every five links": { action: "Every seven links" },
+        "Look for Next.": { detail: "It shows a turn two links ahead. Rows three, five and seven run backwards." },
       },
     },
   },

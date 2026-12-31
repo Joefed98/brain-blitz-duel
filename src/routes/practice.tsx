@@ -427,6 +427,9 @@ function PracticeScreen() {
   const serverChallenges = useServerChallenges(stage === "list" && !welcome);
   const [run, setRun] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Keep the side panels stable while only the timer changes.
+  const openHelp = useCallback(() => setHelpOpen(true), []);
+  const bestScore = useMemo(() => <FrameScore label="Best" value={deviceBest} />, [deviceBest]);
   // Offline practice (31 Oct 2026): the pack seed of a run dealt from a saved pack (null: a live deal), the
   // run waiting for the server whose result is on screen, and a line for a game that can't be played now.
   /** This run is on this week's hill deal (Stage 7 PR 6): its reveal says what it did on the hill. */
@@ -491,9 +494,19 @@ function PracticeScreen() {
     if (stage === "list" && isPlayable("wordfall")) void preloadGameData("wordfall");
   }, [stage]);
   const ticked = useTicker(stage === "puzzle" || stage === "reveal");
-  const intro = useIntroClock(stage === "intro" && !welcome, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
+  const intro = useIntroClock(
+    stage === "intro" && !welcome,
+    useArcadeScreenTickMs(100),
+    startedAt,
+  );
   // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
-  const now = stage === "intro" ? startedAt + intro.elapsed : ticked;
+  // The live ticker sleeps in the menu and during the count. Its last sample may predate this round.
+  const now =
+    stage === "intro"
+      ? startedAt + intro.elapsed
+      : stage === "puzzle"
+        ? Math.max(startedAt, ticked)
+        : ticked;
   useEffect(() => {
     if (stage !== "puzzle") return;
     return whenStarted(() => {
@@ -684,8 +697,8 @@ function PracticeScreen() {
       markWelcomeDone();
       // A new player's first game opens on "your go" (WelcomeTry), and its clock starts on Go.
       if (welcomeNow.current === "choice") setWelcome("try");
-      // This screen stays, as a picture, until the intro has been drawn under it; then its clock starts (introClock.ts).
-      else beginIntro(quick);
+      // The deal and its code are ready. A 3D scene still builds behind the loader (introClock.ts).
+      else beginIntro(quick, quick && threeViewWanted(next));
       setStage("intro");
     },
     [exampleMode, beginIntro, askTerms],
@@ -1022,7 +1035,9 @@ function PracticeScreen() {
     if (!graded && checking?.step === "waiting") return { correct: false, score: null, msRemaining: 0, answer: "", extra: null, offline: { status: "queued", score: checking.provisional } };
     return graded ? { correct: graded.isCorrect, score: graded.score, msRemaining: graded.msRemaining, answer: graded.answer, extra: graded.extra ?? null, correctCount: graded.correctCount, errors: graded.errors, reactionAvgMs: graded.reactionAvgMs } : null;
   }, [offlineRunId, queuedRun, graded, checking]);
+  const roundEnded = endedKey === stateKey;
   const roundEnd = useRoundEndSequence({
+    preloadBox: roundEnded,
     key: stage === "puzzle" ? stateKey : null,
     puzzle,
     answered: graded?.solutionLocked ? undefined : graded?.puzzle,
@@ -1070,7 +1085,6 @@ function PracticeScreen() {
     stage === "puzzle"
       ? roundMusicRemaining(msRemaining, runMs, clockStart, now, arcadeMsRemaining)
       : null;
-  const roundEnded = endedKey === stateKey;
   useRoundMusic(
     {
       // A no-clock round's music plays on, with no build-up: its clock has a day on it.
@@ -1411,9 +1425,9 @@ function PracticeScreen() {
           label="Practice"
           level={puzzleLevel(puzzle)}
           title={puzzleName(puzzle.type)}
-          onHelp={() => setHelpOpen(true)}
+          onHelp={openHelp}
           // Practice has no live score: the block shows this device's best under today's stamps.
-          score={<FrameScore label="Best" value={deviceBest} />}
+          score={bestScore}
           timer={
             puzzleShowsTimer(puzzle) ? (
               <TimerBar
@@ -1446,6 +1460,7 @@ function PracticeScreen() {
           }
         >
           <PracticeGameStage
+            runEnded={roundEnded}
             steady={isArcadeScreenType(puzzle.type)}
             key={stateKey}
             stateKey={stateKey}

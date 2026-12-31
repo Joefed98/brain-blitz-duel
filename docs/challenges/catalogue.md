@@ -265,7 +265,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Hedgehog friendly | Bonk 30 or more without a wrong hat or a hedgehog. | Classic | Clean | `hits` ≥ 30, `wrong` = 0, `bombs` = 0 |  | `whack.hedgehog-friendly` |
 | Diamond geezer | Bonk every gopher that wears the hat under Now. | Classic | Full set | `hits` ≥ `totalTargets`, `totalTargets` ≥ 1 |  | `whack.diamond-geezer` |
-| Combo king | Bonk 60 or more without one mistake. | Classic | Combo | `hits` ≥ 60, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
+| Combo king | Bonk 60 (or all if fewer) without one mistake. | Classic | Combo | `totalTargets` > 0, from `totalTargets` 60: `hits` ≥ 60; before: `hits` ≥ `totalTargets`, `wrong` = 0, `bombs` = 0, `empty` = 0 | ● | `whack.combo-king` |
 
 #### Pull! (`clayshoot`)
 
@@ -281,7 +281,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Clean pair of heels | Clear all ten hurdles. | Classic | Full set | finish, `cleared` ≥ 10 |  | `sprint.clean-pair-of-heels` |
 | On your toes | Cross the line without a stumble. | Classic | Clean | finish, `stumbles` = 0 |  | `sprint.on-your-toes` |
-| Photo finish | Cross the line within 11 s. | Classic | Speed | finish, `raceMs` ≤ 11000 | ● | `sprint.photo-finish` |
+| Photo finish | Cross the line within 10.4 s. | Classic | Speed | finish, `raceMs` ≤ 10400 | ● | `sprint.photo-finish` |
 
 #### Snap (`snap`)
 

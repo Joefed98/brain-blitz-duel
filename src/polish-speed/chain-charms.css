@@ -104,3 +104,21 @@
   .chain-link-fall { animation: none; visibility: hidden; }
   .chain-box:not([data-still]) .chain-box-lid { animation: none; }
 }
+
+/* Revision 6. The clock stays legible while the field and the row hold still. */
+[data-chain-pairs] { touch-action: none; user-select: none; -webkit-user-select: none; }
+[data-chain-pairs] .chain-spot { touch-action: none; }
+[data-chain-pairs] .chain-spot:focus-visible,
+[data-chain-pairs] [data-chain-aim] { outline: 3px solid var(--jz-white); outline-offset: 0; border-radius: 22%; }
+[data-chain-pairs] [data-linked] > img { opacity: 0.58; transition: opacity 180ms; }
+[data-chain-pairs] .chain-got { position: absolute; bottom: 0; right: 0; width: 34%; pointer-events: none; }
+[data-chain-countdown] { transition: opacity 140ms; }
+.chain-quiet { opacity: 0.48; }
+.chain-hint { animation: chain-reminder 540ms ease-out 2 alternate; }
+@keyframes chain-reminder { from { opacity: 1; } to { opacity: 0.42; } }
+[data-chain-charms]:has([data-chain-pairs]) .chain-link-fall { animation-duration: 320ms; animation-delay: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  [data-chain-charms] :is(.chain-link-new, .chain-arrow, .chain-link-fall, .chain-hint, .chain-spot, .chain-spot > img, [data-chain-countdown]) { animation: none; transition: none; }
+  [data-chain-charms] .chain-link-fall { opacity: 0; }
+  [data-chain-charms] .chain-spot.is-hit { transform: none; }
+}
