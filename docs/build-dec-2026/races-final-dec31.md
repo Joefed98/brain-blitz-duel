@@ -139,3 +139,12 @@ Joe agreed all of this; he is not sure about rival swingers, so they are left ou
 - **The moon shot (top-level skill).** A small rock passing at your speed falls into orbit round you; let it go at the right point and it breaks a giant into pieces you can eat. Up to three carried.
 - **Map:** a whole solar system. Small worlds at the outer edge, giants closer in, the sun in the middle. You work inward, and the camera pulls back as you grow. The player travels across the system and is not pinned in the centre (Joe's complaint when he played). Dealt fresh from the seed.
 - **Claude's picks, not yet confirmed:** swallowing the sun is the finish (150) plus 50 for time against a proved best run, unfinished scores on size; about 75 seconds; back into rooms once it plays like this.
+
+# Joe's view of the drawn races (31 December, PR 1056 gallery)
+
+All four pass overall. These notes are part of the brief for the builds.
+
+- **Hover:** looks good. Rolling should save more time, because you gain momentum through rolling. The skim is not yet what he pictured: he expected more contact, like a stone skipping: touch, skip off, come down for contact, skip off again.
+- **Vertigo:** looks good overall. The kerb shot should give a little more boost off the wall. Back spin has to become genuinely useful: a jump followed by a sharp turn that needs back spin to slow the ball. The camera round a corner must be a little smoother. When the ball is on the lower or upper level, the other levels must not block the view; the camera has to follow the ball nicely.
+- **Downhill:** looks good overall.
+- **Swerve:** the concept looks good. The play looks a little jumpy; the controls may be too sensitive.
