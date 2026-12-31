@@ -116,8 +116,19 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "reaction",
   // Joe's decision (26 Dec 2026, docs/roster-moves-dec26.md): Slider. Its stored rounds replay and grade as before.
   "wordslide",
-  // Joe's decision (31 Dec 2026): Rummy Rush. Its stored rounds replay and grade as before.
+  // Joe's decision (31 Dec 2026, docs/roster-moves-dec26.md section 8): Rummy Rush and ten arcade games, one retirement. Their code,
+  // art, sounds and docs stay for any that returns after a rework; their stored rounds replay and grade as before.
   "rummy",
+  "touchdown",
+  "swallow",
+  "bintoss",
+  "freekick",
+  "homerun",
+  "alleyroll",
+  "stampede",
+  "onebolt",
+  "bringdown",
+  "reactor",
 ]);
 
 /**
@@ -126,10 +137,19 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
  * Deals read it through `dealtTypesInCategory`. A game here is never in RETIRED_TYPES, and its stored rounds are untouched. (Older
  * comments in RETIRED_TYPES that say "practice only" mean retired.) One Match, Tight Fit, Past Lives and Return to Sender, Swallow the Sun and Flail start here (Joe, 27 Dec 2026).
  */
-export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede", "fragile", "bringdown", "onematch", "tightfit", "onebolt", "hitme", "pastlives", "sender", "swallow", "flail"]);
+export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "truecolours", "blowfirst", "fragile", "onematch", "tightfit", "hitme", "pastlives", "sender", "flail"]);
 
 /** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
 export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);
+
+/**
+ * Retired on 31 Dec 2026 (Joe): what was dealt before that day plays on. A friend challenge holding one of these stays open to
+ * the end of its week (asyncRoom.server.ts retiredClosed), and a ranked match already dealt with one is still rated
+ * (rated/match.ts). Nothing new is dealt with them, so this only ever reaches what was open when they left.
+ */
+export const PLAY_ON_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
+  "rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "onebolt", "bringdown", "reactor",
+]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;
@@ -317,7 +337,7 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   // Downhill's downhillRev 4 (the clean run, 26 Dec 2026) deals every level on a 75 s run.
   downhill: DOWNHILL4_TIME_MS,
   // Home Run's homerunRev 10 (three innings, 26 Dec 2026) deals every level on an 80 s run.
-  homerun: HOMERUN10_TIME_MS,
+  // retired 31 Dec 2026, kept for its return: homerun: HOMERUN10_TIME_MS,
   // Rainbow Bridge's inkRev 20 (six anchor puzzles, 26 Dec 2026) deals every level on a 75 s run.
   inkbridge: INKBRIDGE_ANCHORS_TIME_MS,
 };

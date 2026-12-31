@@ -1873,10 +1873,12 @@ Changed before either was ever dealt (Joe, after Codex's review of the sketches,
 - **The look**: each has its own setting now, no navy or purple space. Swallow the Sun is a sky on fire in gold and orange, lit from
   wherever the star lies; Flail a scorched red arena of charred plates and glowing cracks.
 
-## Rummy Rush retired (31 Dec 2026)
+## Eleven games retired (31 Dec 2026)
 
-- **Rummy Rush** (`rummy`) is out of all new play: it is in `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, with migration
-  `20261231100000_rummy_retired.sql` for the database's list and star total (354, 118 playable games). Stored rounds, stars, bests
-  and completed challenges are kept and still replay and grade. No stamp changed.
-- Friend challenges already dealt with it play on to the end of their week (`CHALLENGES_PLAY_ON`). Check:
-  `retired-mid-play-check`. The rest is in `docs/roster-moves-dec26.md` section 8.
+- **Rummy Rush, Touchdown, Swallow the Sun, Swish, Top Bins, Home Run, Ringer, Stampede, One Bolt, Bring It Down and The Reactor**
+  are out of all new play (Joe): in `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, with migration
+  `20261231100000_eleven_games_retired.sql` for the database's list and star total (324, 108 playable games). Stored rounds, stars,
+  bests and completed challenges are kept and still replay and grade. No stamp changed.
+- Code, art, sounds and docs stay, because some may return after a rework. How to bring one back: `docs/roster-moves-dec26.md` section 8.
+- What was already dealt plays on (`PLAY_ON_TYPES`): friend challenges to the end of their week, and a ranked match is still rated.
+  Check: `retired-mid-play-check`.

@@ -1,10 +1,11 @@
 /**
- * retired-mid-play-check (31 Dec 2026, Joe): what was dealt before Rummy Rush retired plays on. A room, friend challenges
- * (one part played, one not opened yet, one of a single game), the day's Daily, a Score Attack, an Arena duel and a cup
- * match are dealt with Rummy Rush live and started; the game is then retired (RETIRED_TYPES, the one switch) and each is
- * played to its end through the app's own server functions on a local PostgreSQL with every migration. The Rummy Rush
- * rounds are the stored runs of scripts/fixtures/replay-runs.json (rummyRev 1 and 2; the tournaments take a fresh rummyRev 2
- * round for the first), so each score is known. The same plays with the game never retired must store the same rounds, scores and details.
+ * retired-mid-play-check (31 Dec 2026, Joe): what was dealt before the eleven games of 31 Dec 2026 retired plays on. A twelve-round
+ * room and two friend challenges holding all eleven (each part played by one player, not opened yet by another), each game
+ * sent as a one-game challenge, the day's Daily, a Score Attack, an Arena duel, a cup match and a ranked match are dealt with the
+ * games live and started; all eleven are then retired (RETIRED_TYPES, the one switch) and each is played to its end through the
+ * app's own server functions on a local PostgreSQL with every migration. The rounds are the stored runs of
+ * scripts/fixtures/replay-runs.json, so each score is known. The same plays with the games never retired must store the same
+ * rounds, scores, details, standings and ratings.
  *
  *   bun scripts/retired-mid-play-check.ts [--verbose]
  */
@@ -44,7 +45,9 @@ installClock();
 
 type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const S = 1000, MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
-const GAME = "rummy" as const;
+const GAMES = ["rummy", "touchdown", "swallow", "bintoss", "freekick", "homerun", "alleyroll", "stampede", "onebolt", "bringdown", "reactor"] as const;
+/** Which of them were practice only until then (a friend could still be sent one). */
+const WERE_PRACTICE_ONLY = ["swallow", "alleyroll", "stampede", "onebolt", "bringdown"] as const;
 const stage = await startStage(NAME);
 const { q, player } = stage;
 const asyncFns = await import("../src/lib/duel/asyncRoom.functions");
@@ -55,9 +58,9 @@ const cupFns = await import("../src/lib/tournaments/tournaments.functions");
 const cups = await import("../src/lib/tournaments/tournaments.server");
 const { scheduleBetween } = await import("../src/lib/tournaments/rules");
 const { createChallengeFromRoom } = await import("../src/lib/duel/challenge.server");
-const { createDealtMatchRoom } = await import("../src/lib/rated/rated.server");
+const { createDealtMatchRoom, createLiveMatch, settleMatch } = await import("../src/lib/rated/rated.server");
 const { adminDb } = await import("../src/lib/data/db.server");
-const { RETIRED_TYPES, isPlayable, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+const { PRACTICE_ONLY_TYPES, RETIRED_TYPES, isDealt, isPlayable, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 const { dealRounds, generatePuzzle } = await import("../src/lib/duel/generate.server");
 const { gradeSubmission } = await import("../src/lib/duel/grade");
 const { withSeededRandom } = await import("../src/lib/duel/random");
@@ -67,40 +70,65 @@ const { perfectAnswer } = await import("./daily-tournaments-play-answers");
 
 const json = (sql: string) => JSON.parse(q(sql) || "null") as any; // eslint-disable-line @typescript-eslint/no-explicit-any
 const lit = (x: unknown) => `'${JSON.stringify(x).replaceAll("'", "''")}'::jsonb`;
-const live = () => void RETIRED_TYPES.delete(GAME);
-const retire = () => void RETIRED_TYPES.add(GAME);
+const live = () => {
+  for (const g of GAMES) RETIRED_TYPES.delete(g);
+  for (const g of WERE_PRACTICE_ONLY) PRACTICE_ONLY_TYPES.add(g);
+};
+const retire = () => {
+  for (const g of GAMES) RETIRED_TYPES.add(g);
+  for (const g of WERE_PRACTICE_ONLY) PRACTICE_ONLY_TYPES.delete(g);
+};
 
-/* ------------------------------------------------------------------ the rounds: Sudoku, then the two stored runs */
+/* ------------------------------------------------------------------ the rounds: Sudoku, then the stored runs */
 
 type Run = { type: string; puzzle: PuzzleData; answer: string; score: number };
-const runs = (JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] }).runs.filter((r) => r.type === GAME);
-check(RETIRED_TYPES.has(GAME) && !isPlayable(GAME), "Rummy Rush is retired");
-check(runs.length === 2 && runs.every((r) => r.score > 0), `two stored Rummy Rush runs, rummyRev ${runs.map((r) => (r.puzzle as Any)["rummyRev"])} (${runs.map((r) => r.score)})`);
-/** Three rounds, their answers and Rummy Rush's known scores (null: Sudoku's own). */
+const runs = (JSON.parse(readFileSync("scripts/fixtures/replay-runs.json", "utf8")) as { runs: Run[] }).runs;
+check(GAMES.every((g) => RETIRED_TYPES.has(g) && !isPlayable(g) && !isDealt(g)), "all eleven are retired");
+/** A game's newest stored run the server doesn't flag (the oldest scripted ones carry no phone's checkpoint). */
+const clean = (g: string): Run => runs.filter((r) => r.type === g && gradeSubmission(r.puzzle, r.answer, 2 * S).extra?.["flagged"] !== true).at(-1)!;
+// Each game's newest clean run, and its lowest-scoring one (often an older stamp), so the scores differ.
+const newest = GAMES.map(clean);
+const lowest = GAMES.map((g) => runs.filter((r) => r.type === g).reduce((a, r) => (r.score < a.score ? r : a)));
+check([...newest, ...lowest].every((r) => r && r.score > 0), `two sets of stored runs (${newest.map((r) => r.score)}; ${lowest.map((r) => r.score)})`);
+/** The rounds, their answers and the retired games' known scores (null: Sudoku's own). */
 interface Deal { rounds: PuzzleData[]; answers: string[]; want: (number | null)[] }
 const sudoku = dealRounds(["sudoku"] as never, { seed: 7, unblockRow: null })[0]!;
-const STORED: Deal = { rounds: [sudoku, runs[1]!.puzzle, runs[0]!.puzzle], answers: [perfectAnswer(sudoku) ?? "", runs[1]!.answer, runs[0]!.answer], want: [null, runs[1]!.score, runs[0]!.score] };
-// The scripted rummyRev 1 run carries no phone's checkpoint, so its grade is flagged (on main too) and a tournament gives a
-// flagged run no place. Tournaments began after rummyRev 2, so theirs is a freshly dealt round played by the rummy kit.
-const fresh = withSeededRandom(31, () => generatePuzzle(GAME)) as PuzzleData;
+const dealt = (list: readonly { puzzle: PuzzleData; answer: string; score: number }[]): Deal => ({
+  rounds: [sudoku, ...list.map((r) => r.puzzle)],
+  answers: [perfectAnswer(sudoku) ?? "", ...list.map((r) => r.answer)],
+  want: [null, ...list.map((r) => r.score)],
+});
+const NEWEST = dealt(newest);
+/** A challenge holds at most ten rounds, so its eleven games go in two. */
+const LOWEST = [dealt(lowest.slice(0, 6)), dealt(lowest.slice(6))];
+// The oldest scripted runs carry no phone's checkpoint, so their grade is flagged (on main too) and a tournament or a ranked
+// match gives a flagged run nothing. Theirs are each game's newest run that isn't, and a fresh Rummy Rush round, part done.
+const fresh = withSeededRandom(31, () => generatePuzzle("rummy")) as PuzzleData;
 const kit = playRummyKit("average", (fresh as Any)["seed"], null, 31, (fresh as Any)["rummyRev"]);
 const kitGrade = gradeSubmission(fresh, kit.answer, 2 * S);
 check(kitGrade.score > 0 && kitGrade.score < 200 && kitGrade.extra?.["flagged"] !== true, `a fresh rummyRev ${(fresh as Any)["rummyRev"]} round, part done and not flagged (${kitGrade.score})`);
-const TOURNAMENT: Deal = { rounds: [sudoku, runs[1]!.puzzle, fresh], answers: [STORED.answers[0]!, runs[1]!.answer, kit.answer], want: [null, runs[1]!.score, kitGrade.score] };
-let deal = STORED;
+const DAILY = dealt([clean("touchdown"), lowest[GAMES.indexOf("reactor")]!]);
+const SCORE_ATTACK = dealt([clean("bintoss"), clean("homerun")]);
+const ARENA = dealt([clean("freekick"), { puzzle: fresh, answer: kit.answer, score: kitGrade.score }]);
+const CUP = dealt([clean("reactor"), clean("touchdown")]);
+const RANKED = dealt([clean("bintoss"), clean("freekick")]);
+let deal = NEWEST;
 const halves = (which: "pub" | "priv") => lit(deal.rounds.map((p) => splitPuzzle(p)[which]));
 const types = () => lit(deal.rounds.map((p) => p.type));
 
 /** A stored room given these rounds before anyone has seen it, on the throwaway database. */
 const swapAsync = (id: string) => {
-  q(`UPDATE async_rooms SET puzzles_public = ${halves("pub")}, round_order = ${types()}, round_count = 3 WHERE id = '${id}'`);
+  q(`UPDATE async_rooms SET puzzles_public = ${halves("pub")}, round_order = ${types()}, round_count = ${deal.rounds.length} WHERE id = '${id}'`);
   q(`UPDATE async_room_secrets SET puzzles_private = ${halves("priv")} WHERE room_id = '${id}'`);
 };
 const swapDuel = (id: string) => {
   q(`UPDATE duel_secrets SET puzzles_public = ${halves("pub")}, puzzles_private = ${halves("priv")} WHERE duel_id = '${id}'`);
-  q(`UPDATE duels SET round_order = ${types()} WHERE id = '${id}'`);
+  q(`UPDATE duels SET round_order = ${types()}, round_count = ${deal.rounds.length} WHERE id = '${id}'`);
 };
 const dealOf = (table: string, id: string) => q(`SELECT md5(puzzles_public::text) FROM ${table} WHERE ${table === "async_rooms" ? "id" : "duel_id"} = '${id}'`);
+
+/** Rounds 2 to the last. */
+const rest = () => deal.rounds.slice(1).map((_, i) => i + 2);
 
 /** What is compared: every stored round's score, verdict and details (the replay's own wall clock left out). */
 const tidy = (rows: Any[] | null) =>
@@ -123,11 +151,19 @@ async function playAsync(p: Player, roomId: string, round: number, label: string
 const asyncRows = (roomId: string, p: Player) =>
   tidy(json(`SELECT json_agg(x ORDER BY round_number) FROM async_results x WHERE room_id = '${roomId}' AND user_id = '${p.id}'`));
 
-/** Plays a live room to its end, both players sending the same answers; `midway` runs once, as round 2's Rummy Rush is on screen. */
-async function playRoom(room: string, players: readonly Player[], label: string, midway: () => void): Promise<void> {
+/** Plays a live room to its end, both players sending the same answers (`loser` leaves round 1 wrong); `midway` runs once, as round 2 is on screen. */
+async function playRoom(room: string, players: readonly Player[], label: string, midway: () => void, loser?: Player): Promise<void> {
   const done = new Set<number>();
+  /** Time passing; in a ranked match both phones beat every few seconds, as they do, or the match reads as abandoned. */
+  const pass = async (ms: number) => {
+    if (!loser) return skip(ms);
+    for (let left = ms; left > 0; left -= 5 * S) {
+      skip(Math.min(left, 5 * S));
+      for (const p of players) await p.call(duelFns.heartbeatFn, { roomId: room });
+    }
+  };
   const phase = () => q(`SELECT status || ',' || phase || ',' || current_round FROM duels WHERE id = '${room}'`).split(",");
-  for (let step = 0; step < 80; step++) {
+  for (let step = 0; step < 30 * deal.rounds.length; step++) {
     const [status, name, at] = phase();
     const round = Number(at);
     if (status !== "in_progress") return;
@@ -136,23 +172,23 @@ async function playRoom(room: string, players: readonly Player[], label: string,
     if (name === "puzzle" && !done.has(round)) {
       done.add(round);
       if (round === 2) midway();
-      skip(puzzleTimeLimitMs(deal.rounds[round - 1]!) - 3 * S);
+      await pass(puzzleTimeLimitMs(deal.rounds[round - 1]!) - 3 * S);
       for (const p of players) {
-        const sent = await p.call(duelFns.submitAnswerFn, { roomId: room, roundNumber: round, answer: deal.answers[round - 1]!, msRemaining: 2 * S });
+        const sent = await p.call(duelFns.submitAnswerFn, { roomId: room, roundNumber: round, answer: p === loser && round === 1 ? "" : deal.answers[round - 1]!, msRemaining: 2 * S });
         check(sent.ok === true, `${label}: ${p.name}'s round ${round} is taken (${sent.message ?? "yes"})`);
       }
       continue;
     }
-    skip(10 * S);
+    await pass(10 * S);
     const before = phase().join();
     await players[0]!.call(duelFns.advancePhaseFn, { roomId: room });
-    if (phase().join() === before) skip(60 * S);
+    if (phase().join() === before) await pass(loser ? 5 * S : 60 * S);
   }
   check(false, `${label}: the room never ended (${phase()})`);
 }
 const duelRows = (room: string, label: string) => {
   const rows = tidy(json(`SELECT json_agg(r ORDER BY round_number, player_slot) FROM round_results r WHERE duel_id = '${room}'`));
-  check(rows.length === 6 && rows.every((r) => deal.want[r.round - 1] === null || r.score === deal.want[r.round - 1]), `${label}: all three rounds are stored for both, Rummy Rush at ${deal.want.slice(1).join(" and ")} (${rows.map((r) => r.score)})`);
+  check(rows.length === 2 * deal.rounds.length && rows.every((r) => deal.want[r.round - 1] === null || r.score === deal.want[r.round - 1]), `${label}: all ${deal.rounds.length} rounds are stored for both, the retired games at ${deal.want.slice(1).join(", ")} (${rows.map((r) => r.score)})`);
   return rows;
 };
 
@@ -166,8 +202,8 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
   const out: Record<string, unknown> = {};
   const who = (n: string, coins = 400) => player(`${n}_${tag}`, { coins });
 
-  /* a room, retired while its Rummy Rush round is on screen */
-  deal = STORED;
+  /* a room of all eleven, retired while its first one is on screen */
+  deal = NEWEST;
   live();
   at(base);
   {
@@ -182,63 +218,77 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
   }
 
   /* friend challenges: Cat's is part played, Dan has its link and hasn't opened it */
-  live();
-  at(base + 2 * HOUR);
-  {
-    const [cat, dan] = [who("Cat"), who("Dan")];
+  for (const [i, half] of LOWEST.entries()) {
+    deal = half;
+    live();
+    at(base + (i ? 8 * DAY + 2 * HOUR : 0) + 2 * HOUR);
+    const [cat, dan] = [who(`Cat${i}`), who(`Dan${i}`)];
     const made = await cat.call(challengeFns.createChallengeFn, { categories: ["word", "logic"], rounds: 3, displayName: cat.name });
     check(made.ok === true, `${tag} challenge: made (${made.message ?? made.code})`);
     swapAsync(made.roomId);
     const dealt = dealOf("async_rooms", made.roomId);
     await playAsync(cat, made.roomId, 1, `${tag} challenge, part played`);
-    // Round 2's Rummy Rush is started and on screen when the game goes.
+    // Round 2 is started and on screen when the games go.
     const open = await cat.call(asyncFns.asyncRoundStartFn, { roomId: made.roomId, roundNumber: 2 });
     check(open.ok === true, `${tag} challenge: round 2 on screen`);
     leave();
     const mid = await cat.call(challengeFns.challengeInfoFn, { code: made.code });
     check(mid.state === "continue", `${tag} challenge: its link says Continue to who is part way through (${mid.state})`);
-    for (const r of [2, 3]) await playAsync(cat, made.roomId, r, `${tag} challenge, part played`);
+    for (const r of rest()) await playAsync(cat, made.roomId, r, `${tag} challenge, part played`);
     skip(DAY);
     const link = await dan.call(challengeFns.challengeInfoFn, { code: made.code });
     check(link.state === "play", `${tag} challenge: a friend can still open it (${link.state})`);
     const started = await dan.call(challengeFns.startChallengeFn, { code: made.code, displayName: dan.name });
     check(started.ok === true && started.roomId === made.roomId, `${tag} challenge: and start it (${started.message ?? "yes"})`);
-    for (const r of [1, 2, 3]) await playAsync(dan, made.roomId, r, `${tag} challenge, opened after`);
+    for (const r of [1, ...rest()]) await playAsync(dan, made.roomId, r, `${tag} challenge, opened after`);
     const final = await dan.call(challengeFns.challengeFinalFn, { roomId: made.roomId });
     const board = final.ok ? (JSON.parse(final.json) as Any) : null;
     check(board !== null && !board["closed"], `${tag} challenge: the final board opens, not as closed (${final.message ?? "yes"})`);
     check(dealOf("async_rooms", made.roomId) === dealt, `${tag} challenge: its deal is untouched`);
-    out["challenge"] = [asyncRows(made.roomId, cat), asyncRows(made.roomId, dan)];
+    out[`challenge ${i + 1}`] = [asyncRows(made.roomId, cat), asyncRows(made.roomId, dan)];
     skip(7 * DAY);
-    const over = await who("Late").call(challengeFns.challengeInfoFn, { code: made.code });
+    const over = await who(`Late${i}`).call(challengeFns.challengeInfoFn, { code: made.code });
     check(over.state === "closed", `${tag} challenge: it still ends with its week (${over.state})`);
   }
 
-  /* one game of Rummy Rush sent as a challenge from a room's round */
+  /* each of the eleven sent on its own from a room's round, opened after it retired */
+  deal = NEWEST;
   live();
-  at(base + 12 * DAY);
+  at(base + 20 * DAY);
   {
     const [eve, fin] = [who("Eve"), who("Fin")];
     const room = await createDealtMatchRoom(client, { format: "bo3", choice: "mixed", userIds: [eve.id, who("Gil").id], displayNames: [eve.name, "Gil"] }, Date.now());
     swapDuel(room.id);
     await playRoom(room.id, [eve], `${tag} one game's room`, () => {});
-    const one = await eve.call(challengeFns.challengeFromResultFn, { kind: "room", ref: `${room.id}:0:2`, displayName: eve.name });
-    if (check(one.ok === true, `${tag} one game: sent (${one.message ?? one.code})`)) {
-      leave();
-      const info = await fin.call(challengeFns.oneGameInfoFn, { code: one.code });
-      check(info.found === true && info.state === "play" && info.score === deal.want[1], `${tag} one game: its link still plays, against ${deal.want[1]} (${info.state}, ${info.score})`);
-      const s = await fin.call(challengeFns.startChallengeFn, { code: one.code, displayName: fin.name });
-      const started = await fin.call(asyncFns.asyncRoundStartFn, { roomId: s.roomId, roundNumber: 1 });
-      skip(puzzleTimeLimitMs(deal.rounds[1]!) - 3 * S);
-      const sent = await fin.call(asyncFns.asyncSubmitFn, { roomId: s.roomId, roundNumber: 1, answer: deal.answers[1]!, msRemaining: 2 * S });
-      check(started.ok === true && sent.score === deal.want[1], `${tag} one game: it scores ${deal.want[1]} (${sent.message ?? sent.score})`);
-      out["one game"] = asyncRows(s.roomId, fin);
+    const sentOn: { round: number; code: string }[] = [];
+    for (const round of rest()) {
+      const one = await eve.call(challengeFns.challengeFromResultFn, { kind: "room", ref: `${room.id}:0:${round}`, displayName: eve.name });
+      if (check(one.ok === true, `${tag} one game, ${GAMES[round - 2]}: sent (${one.message ?? one.code})`)) sentOn.push({ round, code: one.code });
+      q(`DELETE FROM rate_limit_hits`); // eleven in a row: this limit runs on the database's own clock
+      if (round === 7) skip(DAY); // and only ten a day
     }
+    leave();
+    const stored: unknown[] = [];
+    for (const { round, code } of sentOn) {
+      const [name, want] = [GAMES[round - 2], deal.want[round - 1]];
+      const info = await fin.call(challengeFns.oneGameInfoFn, { code });
+      check(info.found === true && info.state === "play" && info.score === want, `${tag} one game, ${name}: its link still plays, against ${want} (${info.state}, ${info.score})`);
+      const s = await fin.call(challengeFns.startChallengeFn, { code, displayName: fin.name });
+      const started = await fin.call(asyncFns.asyncRoundStartFn, { roomId: s.roomId, roundNumber: 1 });
+      skip(puzzleTimeLimitMs(deal.rounds[round - 1]!) - 3 * S);
+      const sent = await fin.call(asyncFns.asyncSubmitFn, { roomId: s.roomId, roundNumber: 1, answer: deal.answers[round - 1]!, msRemaining: 2 * S });
+      check(started.ok === true && sent.score === want, `${tag} one game, ${name}: it scores ${want} (${sent.message ?? sent.score})`);
+      stored.push(asyncRows(s.roomId, fin));
+      skip(MIN);
+    }
+    check(stored.length === GAMES.length, `${tag} one game: all eleven played (${stored.length})`);
+    out["one game"] = stored;
   }
 
   /* the day's Arcade Daily */
+  deal = DAILY;
   live();
-  at(base + 13 * DAY);
+  at(base + 24 * DAY);
   {
     const gus = who("Gus");
     const start = await gus.call(dailyFns.dailyStartFn, { kind: "arcade", displayName: gus.name });
@@ -250,9 +300,8 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     out["daily"] = asyncRows(start.roomId, gus);
   }
 
-  deal = TOURNAMENT;
   /* the tournaments, on the schedule's own next events */
-  const events = scheduleBetween(base + 14 * DAY, base + 85 * DAY, ON) as Any[];
+  const events = scheduleBetween(base + 25 * DAY, base + 85 * DAY, ON) as Any[];
   /** The next event of a kind after everything played so far (the clock never goes back over a finished one). */
   const next = (kind: string): Any => events.find((e) => e["kind"] === kind && e["startsAt"] > Date.now() + DAY)!;
   const tick = () => cups.runTournamentTick(client, Date.now(), ON);
@@ -261,6 +310,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     check(e["ok"] === true, `${tag}: ${p.name} enters ${id.split(":")[0]} (${e["message"] ?? "in"})`);
   };
 
+  deal = SCORE_ATTACK;
   live();
   {
     const ev = next("score_attack");
@@ -285,6 +335,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     out["score attack"] = [asyncRows(roomId, hal), asyncRows(roomId, ida), totals];
   }
 
+  deal = ARENA;
   live();
   {
     const ev = next("arena");
@@ -313,6 +364,7 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
     }
   }
 
+  deal = CUP;
   live();
   {
     const ev = next("category_cup");
@@ -339,6 +391,28 @@ async function playThrough(tag: string, base: number, leave: () => void): Promis
       out["cup"] = rows;
     }
   }
+
+  /* a ranked match (best of 3), retired while its second game is on screen: it is still rated */
+  deal = RANKED;
+  live();
+  skip(DAY);
+  {
+    const [ned, oz] = [who("Ned"), who("Oz")];
+    const matchId = crypto.randomUUID();
+    const entry = (p: Player) => ({ userId: p.id, format: "bo3" as const, choice: "mixed" as const, rating: 1000, joinedAtMs: Date.now(), placement: false });
+    await createLiveMatch(client, { matchId, format: "bo3", choice: "mixed", players: [entry(ned), entry(oz)], rematchOf: null }, Date.now());
+    const room = q(`SELECT duel_id FROM mm_matches WHERE id = '${matchId}'`);
+    swapDuel(room);
+    // The seats are stamped by the database's own clock: put them on the check's.
+    q(`UPDATE duel_players SET joined_at = '${new Date().toISOString()}', last_seen_at = '${new Date().toISOString()}' WHERE duel_id = '${room}'`);
+    await playRoom(room, [ned, oz], `${tag} ranked`, leave, oz);
+    const settled = (await settleMatch(client, matchId, Date.now())) as Any;
+    const ratings = settled["result"]?.["ratings"] as Any | undefined;
+    check(settled["state"] === "settled" && settled["result"]["winner"] === "a", `${tag} ranked: it settles for the player ahead (${settled["state"]}, ${settled["result"]?.["winner"]})`);
+    check(ratings?.["ok"] === true && ratings["status"] === "recorded", `${tag} ranked: and it is rated (${ratings?.["ok"] ? ratings["status"] : ratings?.["reason"]})`);
+    const moved = ((ratings?.["players"] ?? []) as Any[]).map((p) => JSON.stringify(p, (k, v) => (/id$/i.test(k) || /at(Ms)?$/i.test(k) || /day|date/i.test(k) ? undefined : v)));
+    out["ranked"] = [tidy(json(`SELECT json_agg(r ORDER BY round_number, player_slot) FROM round_results r WHERE duel_id = '${room}'`)), moved];
+  }
   return out;
 }
 
@@ -346,14 +420,14 @@ try {
   const control = await playThrough("on", Date.parse("2026-12-26T09:00:00Z"), () => {});
   // The control's players and events stay on this database; the second run takes the weeks after them.
   const gone = await playThrough("off", Date.parse("2027-03-26T09:00:00Z"), retire);
-  check(Object.keys(gone).length === 8, `eight kinds of play compared (${Object.keys(gone).join(", ")})`);
+  check(Object.keys(gone).length === 10, `ten stories of play compared (${Object.keys(gone).join(", ")})`);
   for (const key of Object.keys(control)) check(JSON.stringify(gone[key]) === JSON.stringify(control[key]), `${key}: retired part way, the stored rounds are the same as if it never had been`);
-  // And nothing new can be started with it.
+  // And nothing new can be started with one.
   retire();
-  const rooms = q(`SELECT id FROM duels WHERE status = 'finished' ORDER BY created_at DESC LIMIT 1`);
+  const rooms = q(`SELECT id FROM duels WHERE status = 'finished' AND round_count = ${NEWEST.rounds.length} ORDER BY created_at DESC LIMIT 1`);
   const host = q(`SELECT user_id FROM duel_players WHERE duel_id = '${rooms}' ORDER BY player_slot LIMIT 1`);
   const again = await createChallengeFromRoom(client, host, rooms, Date.now());
-  check(again.ok === false, `a new challenge can't be made from a room that held it (${again.ok ? "made" : again.message})`);
+  check(again.ok === false, `a new challenge can't be made from a room that held them (${again.ok ? "made" : again.message})`);
 } catch (err) {
   check(false, `threw ${err instanceof Error ? (err.stack ?? err.message).split("\n").slice(0, 6).join(" | ") : String(err)}`);
 } finally {

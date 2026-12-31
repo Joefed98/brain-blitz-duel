@@ -1,5 +1,8 @@
 # Swish on the arcade scoring standard (binRev 9, 29 Oct 2026)
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with ten others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 Rooms deal **binRev 9** (`BINTOSS_REV_STD`, `binTossStdGame`). It plays binRev 8 exactly (the same fairground, ten
 throws, winds, slides, narrowing, far buckets on throws 1–6, hoops over them, spinners on three of throws 6–10, the
 60 % far bucket and close misses), with one change to the deal (exactly three hoops, below) and a new score.

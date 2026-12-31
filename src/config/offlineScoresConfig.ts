@@ -17,13 +17,13 @@ export const OFFLINE_SCORES_ON: boolean = OFFLINE_SCORES || (typeof __JOULZ_OFFL
 
 /** Games whose whole deal is on the phone already (nothing sealed): the full result, answer screen included. */
 export const OPEN_DEAL_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
-  // Arcade, cards, board and sports.
-  "hover", "swerve", "skyline", "bintoss", "bullseye", "matchup", "breaker", "pinball", "minesweeper", "mahjong",
-  "homerun", "freekick", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall",
-  "alleyroll", "puckrush", "vertigo", "touchdown", "pastlives", "sender", "reactor", "outpost", "rally", "bubble", "beat", "snake", "cross",
+  // Arcade, cards, board and sports. Left with their games on 31 Dec 2026, to add back when one returns: rummy, touchdown, swallow, bintoss, freekick, homerun, alleyroll, stampede, onebolt, bringdown, reactor.
+  "hover", "swerve", "skyline", "bullseye", "matchup", "breaker", "pinball", "minesweeper", "mahjong",
+  "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall",
+  "puckrush", "vertigo", "pastlives", "sender", "outpost", "rally", "bubble", "beat", "snake", "cross",
   "ricochet", "whack", "wavefront", "bastion", "flip", "inkbridge", "burst", "orbit", "swing", "tilt", "tendrop",
-  "clayshoot", "downhill", "slipstream", "goldrush", "stampede", "nightshift", "storm", "chargebank", "circuit", "landing",
-  "divide", "fragile", "bringdown", "onematch", "tightfit", "onebolt", "hitme", "swallow", "flail",
+  "clayshoot", "downhill", "slipstream", "goldrush", "nightshift", "storm", "chargebank", "circuit", "landing",
+  "divide", "fragile", "onematch", "tightfit", "hitme", "flail",
   // Puzzles with nothing hidden.
   "numhunt", "chain", "pairmatch", "commonground", "cups", "snap", "trio", "sprint", "blowfirst",
 ]);

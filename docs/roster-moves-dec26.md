@@ -257,24 +257,47 @@ every deal draws from the same games as before they were added. With them the sh
 +ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
 ```
 
-## 8. Rummy Rush retired (31 Dec 2026)
+## 8. Eleven games retired (31 Dec 2026)
 
-Rummy Rush (`rummy`) moves from "Rooms, not Ranked" (part 3) to **Retired** (Joe, 31 Dec 2026), the same way as Slider and Flash.
-It is gone from Practice, the Games page, rooms, the Daily, tournaments and new challenges. No stamp changed, and its engine,
-replay and checks stay. `RANKED_OUT_TYPES` is empty now, because a retired game is out of Ranked already.
+Joe, 31 Dec 2026, one retirement. Some may return after a rework, so nothing is deleted.
 
-- **Games already dealt play on.** A room, a Daily, a Score Attack, an Arena duel or a cup match dealt with Rummy Rush keeps
-  every round and scores it as before, even when the game retires part way through.
-- **Friend challenges already dealt play on to the end of their week**, for a friend part way through and for one who hasn't
-  opened the link yet (`CHALLENGES_PLAY_ON`, `asyncRoom.server.ts`). This differs from Slider and Flash, whose challenges
-  closed at once. No new challenge can hold it.
-- **`retired-mid-play-check`** proves both: it starts each kind of game, retires Rummy Rush part way, finishes, and compares
-  every stored round with the same plays when it never retired.
-- **Stars, bests and challenges** stay stored but hidden, and no longer count. The star total goes from 357 to 354 and the
-  All-Rounder badge asks for 118 games, not 119 (`20261231100000_rummy_retired.sql`). Unlocked gems and badges stay.
-- **The Daily archive** hides a past day that held it, a replay already started included.
-- **Cards & Board rooms** offer 6 rounds at most with the Joulz final round, not 7, and 5 without, not 6.
-- **Game of the day and game of the week** reshuffle. If this ships in the week of 28 Dec 2026, that week's game changes from
-  Matchmaker to Lookout.
-- **King of the Hill** no longer has a Rummy Rush hill.
-- **The live ticker** loses its "needs one card" line.
+| Game | Id | Where it was |
+|---|---|---|
+| Rummy Rush | `rummy` | Cards & Board; rooms, not Ranked |
+| Touchdown | `touchdown` | Retro; dealt everywhere |
+| Swallow the Sun | `swallow` | Retro; practice only |
+| Swish | `bintoss` | Sports; dealt everywhere |
+| Top Bins | `freekick` | Sports; dealt everywhere |
+| Home Run | `homerun` | Sports; dealt everywhere |
+| Ringer | `alleyroll` | Sports; practice only |
+| Stampede | `stampede` | Action; practice only |
+| One Bolt | `onebolt` | Action; practice only |
+| Bring It Down | `bringdown` | Strategy; practice only |
+| The Reactor | `reactor` | Joulz (dealt under Action); dealt everywhere |
+
+No stamp changed. `RANKED_OUT_TYPES` is empty now, because a retired game is out of Ranked already.
+
+- **What was already dealt plays on** (`PLAY_ON_TYPES`, `catalogue.ts`). A room, a Daily, a Score Attack, an Arena duel or a cup match
+  keeps every round and scores it as before, even when the games retire part way through. A friend challenge stays open to the end
+  of its week, for a friend part way through and for one who hasn't opened the link (Slider's and Flash's closed at once). A ranked
+  match already dealt is still rated. Nothing new can hold one. `retired-mid-play-check` proves it for all eleven.
+- **Stars, bests and challenges** stay stored but hidden, and no longer count. The star total goes from 357 to 324, the All-Rounder
+  badge asks for 108 games, not 119, and 253 Practice challenges are live, not 278. Unlocked gems and badges stay.
+- **What is left in each pick** (games a room deals; most rounds with the Joulz final round / without): Retro 12 to 11 (12 / 11),
+  Sports 12 to 9 (10 / 9), Cards & Board 6 to 5 (6 / 5), Action 13 to 12 (10 / 9), Strategy 6 (6 / 5). The Joulz final round draws
+  from four games, not five. Every Score Attack keeps its five different games.
+- **The Daily archive** hides a past day that held one: about a third of arcade days, for the 30 days the archive goes back.
+- **Shop and pass.** Comet and Retro Leather (Top Bins) leave the shop's shelves. The pass still gives the Top Bins skin Neon football
+  at premium level 16, as it gives Full House's at level 12. The Sports Day bundle still holds both Top Bins skins.
+- **Recorded opponents.** A recorded ranked run holding one is no longer offered.
+- **King of the Hill, game of the day and game of the week** leave them out, and the week's order reshuffles.
+
+### To bring one back
+
+1. Take its id out of `RETIRED_TYPES` and `PLAY_ON_TYPES` (`catalogue.ts`) and `RETIRED_ARCADE_GAMES` (`arcadeFxGames.renderer.ts`),
+   and put it in `PRACTICE_ONLY_TYPES` if it returns to Practice alone.
+2. Uncomment its lines: search `src/` for "retired 31 Dec 2026". Add it back to `OPEN_DEAL_TYPES` (`offlineScoresConfig.ts`).
+3. Take it out of `retired` in `docs/design/game-motifs/motifs.py`, run that and `scripts/game-motifs-build.ts`, and move its picture
+   from `docs/design/game-motifs/tiles-416-retired/` to `public/tiles-416/` (its hash and spot go in `tileScenes.data.ts`; the spot
+   was `[0.5, 0.08]` for all eleven).
+4. `bun scripts/score-row-build.ts --write`, a new migration for the retired list and star total, and the counts in the checks.

@@ -1,5 +1,8 @@
 # Swallow the Sun (`swallow`), a Retro game
 
+**Retired on 31 Dec 2026** (Joe, `docs/roster-moves-dec26.md` section 8), with ten others: in `RETIRED_TYPES`, so nothing new deals it. Its code, art,
+sounds and this page stay for a possible return after a rework; its stored rounds replay and score as before, and its checks stay.
+
 `swallowRev` 1, born on the arcade scoring standard (27 Dec 2026). Built from pitch and mockup 4 of the December idea rounds
 (#986, `docs/design/new-games-dec26/stage-2/`). 75 seconds.
 
