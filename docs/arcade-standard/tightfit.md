@@ -25,7 +25,8 @@ Walls keep coming and a run ends when the shields do, so it is on the **arcade s
 - 60 ticks a second, integers only, no clock and no `Math.random`. The walls are dealt on the server (`tightfitDeal.ts`) and stored.
 - **Input** (k 7): `a` 0 to 3 a quarter turn left, right, up, down (the front face goes with the thumb), 4 and 5 a spin clockwise and
   anticlockwise, 6 and 7 the charge on and off. A tap on the left half of the screen spins anticlockwise, on the right clockwise.
-  A finger held still for 14 ticks charges, and can go on swiping. Keys: arrows, Q and E, Space.
+  A finger held still for 14 ticks charges, and can go on swiping. On desktop, choose Keyboard to turn with the arrows, spin left with Q or right with E,
+  and hold Space to charge. The mouse still works. Choosing Mouse leaves the keys off.
 - A charge brings the wall 4.5 times as fast and carries on into the next wall until the finger lifts.
 - **A turn takes 8 ticks.** One more can be asked for meanwhile and waits; any beyond that are lost and not counted. A crystal still
   turning when the wall comes fits nothing ("Still turning"). So a flurry of swipes cannot pass through the right way round by luck.
@@ -92,3 +93,6 @@ the wall is far off and squares up as it arrives, its front plane then exactly t
 Since 30 Dec 2026 (every round, old or new: the picture never touches the sim) the hole is full of pale light with its squares marked, the jade is dark round it, and its
 edge is drawn over the crystal. A wall comes into view nearer, so its hole is never tiny. A fit holds the picture for 3 ticks as the hole's edge flares; a crash holds
 it for 9, with the squares that struck the wall burning red on it. "Perfect" counts a run of them.
+
+The intro starts loading the cave for Tight Fit. The rock arch stays still. The wall, floor lights and streaks show the approach.
+A turn redraws the crystal immediately. The stage reuses a still crystal only while its shape, pose and light stay the same.

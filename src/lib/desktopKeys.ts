@@ -151,6 +151,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   tower: [["1–4", "post"], ["G", "gold post"], ["Z", "undo"], ["R", "reset"]],
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern
+  tightfit: [["← → ↑ ↓", "turn"], ["Q / E", "spin left or right"], ["Space", "hold to charge"]],
   landing: [["← → / ↑ ↓", "preview a plane"], ["Enter / Space", "take the direct route"], ["Esc", "cancel"], ["Drag", "draw a detour"]],
   blockparty: [["← → ↑ ↓", "move"], ["Space", "turn (twice: flip)"], ["Hold Space + arrows", "carry a piece"], ["R", "reset"]],
   pipes: [["← → ↑ ↓", "tile"], ["Space", "turn"], ["Shift + Space", "turn back"], ["Z", "undo"], ["R", "reset"]],

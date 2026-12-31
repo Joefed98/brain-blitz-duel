@@ -12,6 +12,8 @@ Orient a tumbling crystal to meet a moving aperture and accelerate when ready.
 
 **In play**  Swipe to tumble, side tap to spin and hold to charge. Distinct rotations have depth. Sharing hold and swipe makes accelerating during the final correction ambiguous as the wall fills the view.
 
+**Desktop**  Choose Keyboard for arrows to turn, Q and E to spin, and Space to charge. Mouse leaves the keys off. The rock arch stays still as the wall and track lights approach.
+
 **Keep out**  A gesture vocabulary quiz.
 
 **Changes in order**
