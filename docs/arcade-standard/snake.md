@@ -48,13 +48,14 @@ run ends at 200, at a crash with no save left, or at 60 s. An untouched run is 0
 ### The 200 proof
 
 `bun scripts/meteor-rush-deal.ts` keeps a seed only when a planner held to 0.25 s to react and 0.15 s between presses scores
-exactly 200 through the server's grade. meteor-rush-deal-check replays every stored run.
+exactly 200 through the server's grade, and only when a comet nobody steers has at least 2 s before it hits anything, so no run
+opens on a rock in the face. meteor-rush-deal-check replays every stored run.
 
 | | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
-| Seeds dealt, left out | 240, 301 | 240, 106 | 240, 190 | 240, 302 |
-| 200 reached, earliest | 50.6 s | 48.2 s | 48.8 s | 38.5 s |
-| half by | 58.7 s | 58.1 s | 54.6 s | 50.2 s |
+| Seeds dealt, left out | 240, 353 | 240, 138 | 240, 261 | 240, 412 |
+| 200 reached, earliest | 50.6 s | 48.2 s | 45.8 s | 38.5 s |
+| half by | 58.8 s | 58.1 s | 54.5 s | 49.7 s |
 
 ### Three players
 
@@ -64,9 +65,9 @@ player uses lanes and wormholes. The **strong** one also skims on purpose.
 
 | Mean (lowest to best) | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
-| Beginner | 76 (38 to 103) | 50 (10 to 94) | 39 (9 to 74) | 36 (4 to 81) |
-| Steady | 117 (97 to 142) | 110 (44 to 136) | 99 (40 to 149) | 89 (15 to 177) |
-| Strong | 182 (158 to 198) | 165 (95 to 200) | 153 (76 to 200) | 153 (68 to 200) |
+| Beginner | 78 (52 to 97) | 47 (1 to 93) | 36 (3 to 80) | 41 (6 to 93) |
+| Steady | 116 (84 to 140) | 109 (55 to 150) | 88 (30 to 159) | 84 (15 to 179) |
+| Strong | 179 (144 to 196) | 167 (102 to 187) | 142 (76 to 194) | 151 (60 to 200) |
 
 Skimming on purpose is worth 13 to 19 points to the strong player (30 to 40 boards a level, before the deal was chosen).
 

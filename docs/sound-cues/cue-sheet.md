@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 186 | 0 | 1593 | 1779 |
+| game event | 186 | 0 | 1594 | 1780 |
 | music | 8 | 0 | 148 | 156 |
 | success sting | 264 | 0 | 330 | 594 |
 | fail sting | 4 | 0 | 108 | 112 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 29 | 30 |
 | room moment | 0 | 0 | 85 | 85 |
 | replay | 0 | 0 | 220 | 220 |
-| **all** | 465 | 1 | 2587 | 3053 |
+| **all** | 465 | 1 | 2588 | 3054 |
 
 ## Silent and placeholder cues
 
@@ -3800,6 +3800,7 @@ Grouped by game or screen.
 | `snake.start` | Meteor: The run starts [arcade.md] |  | 1 | recorded sound | `snake.start` | 120 | game event | `snake.start` |
 | `snake.dead` | Meteor: The snake dies [arcade.md] |  | 0–1 | recorded sound | `snake.dead` | 260 | fail sting | `snake.dead` |
 | `snake.eat` | Meteor: A star is eaten [arcade.md] |  | 10–40 | recorded sound | `snake.eat` | 50 | game event | `snake.eat` |
+| `snake.goldHere` | Meteor: A gold star appears for a moment (snakeRev 19, the rush) [arcade.md] |  | 5–12 | recorded sound | `arc_retro_note` (shared) | 160 | game event | `snake.goldHere` |
 | `snake.saved` | Meteor: A crash forgiven (snakeRev 15, the comet holds still) [arcade.md] |  | 0–2 | recorded sound | `snake.saved` | 400 | game event | `snake.saved` |
 | `snake.rockLand` | Meteor: A rock lands clear of the head (snakeRev 2+) [arcade.md] |  | 5–20 | recorded sound | `snake.rockLand` | 120 | game event | `snake.rockLand` |
 | `snake.rockWarn` | Meteor: A rock's shadow appears [arcade.md] |  | 5–20 | recorded sound | `snake.rockWarn` | 90 | game event | `snake.rockWarn` |
@@ -4812,7 +4813,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_thruster` | effects | `orbit.launch`, `sender.lift`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `fragile.fade`, `bringdown.settle`, `bubble.reefLost`, `burst.lifeLost`, `flail.hurt`, `goldrush.hurt`, `hitme.land`, `onebolt.fizzle`, `onebolt.lost`, `pastlives.touch`, `pastlives.lastShield`, `sender.snap`, `swallow.tear`, `touchdown.dry` | 220 |
 | `arc_bounce` | effects | `onebolt.wall`, `onebolt.post`, `rally.bumperBounce`, `snip.springBounce`, `snip.hook` | 80 |
-| `arc_retro_note` | effects | `flail.wave`, `sender.open`, `sender.wave`, `arc_retro_note` | 90 |
+| `arc_retro_note` | effects | `flail.wave`, `snake.goldHere`, `sender.open`, `sender.wave`, `arc_retro_note` | 90 |
 | `arc_retro_pickup` | effects | `chargebank.buzzer`, `circuit.stillLive`, `hitme.won`, `onebolt.won`, `pastlives.lived`, `sender.saved`, `divide.won`, `storm.outlasted`, `arc_retro_pickup` | 100 |
 | `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `flail.up`, `pastlives.ghost`, `sender.fire` | 50 |
 | `arc_retro_coin` | effects | `sender.yours`, `arc_retro_coin` | 120 |

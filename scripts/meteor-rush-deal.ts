@@ -1,7 +1,8 @@
 /**
  * Builds Meteor's snakeRev 19 deal: src/lib/duel/snakeDealV19.server.ts, RUSH_DEAL_SIZE seeds a level, and the runs that
  * prove them (scripts/fixtures/meteor-rush-witness.json.gz). A seed is kept only when meteor-rush-oracle.ts takes it to
- * exactly 200 through the server's grade at that level; seeds are tried in fixed streams, so a rebuild writes the same files.
+ * exactly 200 through the server's grade at that level, and only when a comet nobody steers has RUSH_CLEAR_START clear
+ * ticks before it hits anything; seeds are tried in fixed streams, so a rebuild writes the same files.
  *
  *   bun scripts/meteor-rush-deal.ts            (sixteen parts, four at a time, about eight minutes)
  *   bun scripts/meteor-rush-deal.ts --check    (replays every stored run and rebuilds the deal file from them)
@@ -10,14 +11,25 @@ import { spawn } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { rngStep, rngValue } from "../src/lib/arcade/engine";
+import { meteorRushFor, type SnakeRushState } from "../src/lib/arcade/meteorRush";
 import { LEVELS, type Level } from "../src/lib/levels/levels";
 import { proveRush, rushProof, type RushWitness } from "./meteor-rush-oracle";
 
 export const RUSH_DEAL_SIZE = 240;
+/** A run never opens on a rock in the face: two seconds to look before the first turn has to be made. */
+export const RUSH_CLEAR_START = 120;
 export const RUSH_DEAL_FILE = "src/lib/duel/snakeDealV19.server.ts";
 export const RUSH_WITNESS_FILE = "scripts/fixtures/meteor-rush-witness.json.gz";
 const PARTS = 4;
 const AT_ONCE = 4;
+
+/** The tick a comet nobody steers first hits something, or `until` when it has not by then. */
+export function rushHandsOff(level: Level, seed: number, until: number): number {
+  const game = meteorRushFor(level);
+  let s = game.init(seed) as SnakeRushState;
+  while (s.tick < until && !s.dead && !s.graceUsed) s = game.step(s, null) as SnakeRushState;
+  return s.tick;
+}
 
 export interface RushWitnessFile { dropped: Record<Level, number>; witnesses: RushWitness[] }
 export const readRushWitnesses = (): RushWitnessFile => JSON.parse(gunzipSync(readFileSync(RUSH_WITNESS_FILE)).toString()) as RushWitnessFile;
@@ -28,7 +40,7 @@ export function rushDealSource({ dropped, witnesses }: RushWitnessFile): string 
  * Meteor's deal (snakeRev 19, 31 Dec 2026; built by \`bun scripts/meteor-rush-deal.ts\`, do not edit): ${RUSH_DEAL_SIZE} seeds a
  * level, each with a stored run at a person's pace (0.25 s to react, 0.15 s between presses) that scores exactly 200
  * through the server's grade at that level. Rooms deal the level's list at [room seed % length]. Server-only.
- * Seeds tried and left out, no such run found: ${LEVELS.map((l) => `${l} ${dropped[l]}`).join(", ")}.
+ * A comet nobody steers has at least ${RUSH_CLEAR_START / 60} s before it hits anything. Seeds tried and left out: ${LEVELS.map((l) => `${l} ${dropped[l]}`).join(", ")}.
  */
 import type { Level } from "@/lib/levels/levels";
 
@@ -55,7 +67,7 @@ function build(level: Level, part: number): Part {
     // Each part keeps to its own seeds, so two parts never find the same one.
     const seed = ((rngValue(rng) & 0x1fffffff) * PARTS + part) & 0x7fffffff;
     if (witnesses.some((w) => w.seed === seed)) continue;
-    const w = rushProof(level, seed);
+    const w = rushHandsOff(level, seed, RUSH_CLEAR_START) >= RUSH_CLEAR_START ? rushProof(level, seed) : null;
     if (w) witnesses.push(w);
     else dropped += 1;
   }

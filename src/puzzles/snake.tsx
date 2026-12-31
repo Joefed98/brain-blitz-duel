@@ -160,13 +160,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const open = () => !lockedRef.current && !submitted.current && !snakeGame.isOver(state.current);
     const dir = directionOf(key);
     if (!dir) return false;
-    if (kind === "down" && !event.repeat && open()) queueTurn(asSeen(snakeTurnOfDirection(dir)));
+    if (kind === "down" && !event.repeat && open()) queueTurn(snakeTurnOfDirection(dir));
     return true;
   });
-  /** The turn as the view shows it: the drum's board stands a quarter round. */
-  const asSeen = (turn: SnakeTurn): SnakeTurn => onDrum()?.drumTurn(turn) ?? turn;
   /** Queues a turn for the next tick (and, for checks only, onto `window.__duelzPayloads` when a page set it). */
-  const queueTurn = (turn: SnakeTurn) => {
+  const queueTurn = (asked: SnakeTurn) => {
+    // The turn as the view shows it: the drum's board stands a quarter round.
+    const turn = onDrum()?.drumTurn(asked) ?? asked;
     pending.current.push(turn);
     const probe = typeof window !== "undefined" ? (window as unknown as { __duelzPayloads?: unknown[] }).__duelzPayloads : undefined;
     if (Array.isArray(probe)) probe.push({ k: SNAKE_INPUT_TURN, a: turn });
@@ -369,7 +369,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             const move = arenaDelta(wrap.current, event.clientX - from.x, event.clientY - from.y);
             const turn = snakeTurnOfSwipe(move.dx, move.dy, SNAKE_SWIPE_PX);
             if (turn === null) return;
-            queueTurn(asSeen(turn));
+            queueTurn(turn);
             anchor.current = { x: event.clientX, y: event.clientY };
           }}
           onPointerUp={(event) => {

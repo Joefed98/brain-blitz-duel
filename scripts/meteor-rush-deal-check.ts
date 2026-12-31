@@ -4,6 +4,7 @@
  *  1. the deal: RUSH_DEAL_SIZE seeds a level, all different, the file rebuilt byte for byte from the stored runs.
  *  2. every stored run, through the server's own grade of the puzzle a room deals: 200, unflagged, both parts full
  *     (150 + 50) inside 60 s, the presses at least 0.15 s apart and the first at least 0.25 s in.
+ *     No run opens on a rock in the face: a comet nobody steers has RUSH_CLEAR_START clear ticks.
  *  3. rooms deal the level's list and nothing else, the same for the same room seed.
  *  4. three computer players on 24 of the dealt boards a level land well apart, and none sits at the top
  *     (scripts/meteor-rush-players.ts prints the full table).
@@ -16,7 +17,7 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import { SNAKE19_DEALS } from "../src/lib/duel/snakeDealV19.server";
 import { LEVELS } from "../src/lib/levels/levels";
 import { meanOf, PLAYERS } from "./meteor-rush-bot";
-import { RUSH_DEAL_FILE, RUSH_DEAL_SIZE, readRushWitnesses, rushDealSource } from "./meteor-rush-deal";
+import { RUSH_CLEAR_START, RUSH_DEAL_FILE, RUSH_DEAL_SIZE, readRushWitnesses, rushDealSource, rushHandsOff } from "./meteor-rush-deal";
 import { proveRush, RUSH_LIMITS } from "./meteor-rush-oracle";
 import { playersOn } from "./meteor-rush-players";
 
@@ -38,6 +39,9 @@ for (const level of LEVELS) {
   const runs = data.witnesses.filter((w) => w.level === level);
   ok(seeds.length === RUSH_DEAL_SIZE && new Set(seeds).size === seeds.length, `${level}: ${RUSH_DEAL_SIZE} different seeds (${seeds.length})`);
   ok(runs.map((w) => w.seed).join() === seeds.join(), `${level}: a stored run for every dealt seed`);
+
+  const blocked = seeds.filter((seed) => rushHandsOff(level, seed, RUSH_CLEAR_START) < RUSH_CLEAR_START);
+  ok(blocked.length === 0, `${level}: a comet nobody steers has ${RUSH_CLEAR_START / 60} s before it hits anything (not: ${blocked.slice(0, 5).join(", ")})`);
 
   const notFull: number[] = [], rushed: number[] = [], late: number[] = [], times: number[] = [], skims: number[] = [], pressGaps: number[] = [];
   const game = meteorRushFor(level);
