@@ -57,3 +57,22 @@ Joe: Swerve does not work as designed. It becomes a race, and the gun goes. "The
 - **Camera:** has to be perfect. It stays with the ship through every roll, flip and drift.
 - **Motion and animation** have to be spot on.
 - **A crash** costs all speed and a short hold, as in the other races. No pickups.
+
+# Other games agreed the same day (not races)
+
+## A test for every game (Joe, 31 December)
+
+Could a player memorise it? If a learned set of moves completes the game every time, the deal has to vary more. Everything dealt still comes once from the room seed, the same for every player.
+
+## Rummy Rush
+
+Retired completely: rooms, Ranked and Practice. If it ever returns it is as a live turn-based match, played as two legs with the hands swapped so both players get the same cards once.
+
+## Outpost
+
+- Two minutes, about six waves. A pause to plan before each wave that shows what is coming next; press Go early for a bonus. Only one wave ahead is shown.
+- Upgrades shown plainly on each tower, two paths each. Money is tight.
+- One hands-on tool during the fight: raise and drop the bridge to bunch enemies.
+- Every round dealt fresh from the seed so it cannot be memorised: the waves, the shop (four or five tower types from a larger set), the valley (build spots, high ground, where the roads meet) and one twist shown before the start.
+- Scoring: base health kept is the largest part, then enemies stopped, then money unspent and waves sent early. 200 reachable on every deal.
+- Levels: more enemy types mixed, less money, shorter pauses, both roads at once on Expert.
