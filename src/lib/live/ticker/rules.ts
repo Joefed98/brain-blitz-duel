@@ -78,8 +78,6 @@ export const GAME_LINES: Readonly<Partial<Record<PuzzleType, readonly GameLine[]
   alleyroll: [{ words: "hit the gold cup", from: ["alleyRollRev", 4], is: (r) => mustHold(jumpOf(r), RINGER.gold, RINGER.all, r.gapMs, RINGER.apartMs) }],
   /** Five points a floor. */
   skyline: [{ words: "built 30 floors", from: ["skylineRev", 15], is: (r) => r.sc !== null && r.sc >= 150 }],
-  /** Twenty points a card in a set or run: six of the seven. */
-  rummy: [{ words: "needs one card", from: ["rummyRev", 2], is: (r) => r.sc !== null && r.sc >= 120 && r.sc < 140 }],
 };
 
 /** The game's lines for this round's own stamp; a ranked match leaves out the ones read from the course. */

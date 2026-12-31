@@ -347,13 +347,21 @@ export async function insertAttemptRow(
 }
 
 /**
+ * Retired games whose friend challenges already dealt play on to the end of their week (Joe, 31 Dec 2026): Rummy Rush.
+ * No new challenge deals one, so this only ever reaches the challenges open on the day the game left.
+ */
+export const CHALLENGES_PLAY_ON: ReadonlySet<string> = new Set(["rummy"]);
+
+/**
  * A friend challenge or Daily archive replay that holds a retired game is closed (13 Nov 2026, Joe's rule: retired
  * games are out of the app; catalogue.ts isPlayable): no new attempt and no new round. Nothing stored changes, so it
- * opens again the moment the game returns. The Dailies and Score Attack are dealt from live games only.
+ * opens again the moment the game returns. The Dailies and Score Attack are dealt from live games only. A challenge
+ * whose only retired games are in CHALLENGES_PLAY_ON is not closed early; an archive replay always is.
  */
 export function retiredClosed(room: Pick<AsyncRoomRow, "kind" | "puzzles_public">): boolean {
   if (room.kind !== "challenge" && room.kind !== DAILY_ARCHIVE_KIND) return false;
-  return (room.puzzles_public ?? []).some((p) => !isPlayable(p?.type));
+  const types: (string | undefined)[] = (room.puzzles_public ?? []).map((p) => p?.type);
+  return types.some((type) => !isPlayable(type) && !(room.kind === "challenge" && CHALLENGES_PLAY_ON.has(type ?? "")));
 }
 
 export async function startAttempt(

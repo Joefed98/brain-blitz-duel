@@ -295,7 +295,6 @@ export const OUTCOMES = {
   tripeaks: { win: "every peak is cleared, the parked card too", losses: ["clock", "stuck"] },
   mahjong: { win: "every pair is cleared", losses: ["clock"] },
   freecell: { win: "every card is home", losses: ["clock"] },
-  rummy: { win: "the hand goes out", losses: ["clock"] },
 } as const satisfies Record<string, OutcomeRule>;
 
 /** The games whose page leaves something for Joe to settle: none since 24 Dec 2026. */

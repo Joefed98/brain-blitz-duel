@@ -111,6 +111,7 @@ expect("blowfirst", "number", false);
 expect("stampede", "arcade", false);
 expect("reaction", "speed", true);
 expect("wordslide", "word", true);
+expect("rummy", "arcade", true);
 expect("trio", "pattern", false);
 expect("onematch", "logic", false);
 expect("tightfit", "pattern", false);
@@ -128,8 +129,8 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 // Swallow the Sun and Flail joined Retro (27 Dec 2026; pre-approved: follows from adding the games): 54 arcade, 117 active.
-if (ACTIVE_ARCADE_GAMES.length !== 56) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 56`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
-if (ACTIVE_PUZZLE_TYPES.length !== 119) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 119`); // the same two: 115 → 117
+if (ACTIVE_ARCADE_GAMES.length !== 55) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 55`); // Past Lives and Return to Sender, 27 Dec 2026: 52 → 54
+if (ACTIVE_PUZZLE_TYPES.length !== 118) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 118`); // the same two: 115 → 117
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

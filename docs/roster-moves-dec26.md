@@ -256,3 +256,25 @@ every deal draws from the same games as before they were added. With them the sh
 # scripts/roster-moves-check.ts
 +ok(["swallow", "flail"].every((t) => PRACTICE_ONLY_TYPES.has(t as PuzzleType) && !isRanked(t as PuzzleType)), "Swallow the Sun and Flail are practice only");
 ```
+
+## 8. Rummy Rush retired (31 Dec 2026)
+
+Rummy Rush (`rummy`) moves from "Rooms, not Ranked" (part 3) to **Retired** (Joe, 31 Dec 2026), the same way as Slider and Flash.
+It is gone from Practice, the Games page, rooms, the Daily, tournaments and new challenges. No stamp changed, and its engine,
+replay and checks stay. `RANKED_OUT_TYPES` is empty now, because a retired game is out of Ranked already.
+
+- **Games already dealt play on.** A room, a Daily, a Score Attack, an Arena duel or a cup match dealt with Rummy Rush keeps
+  every round and scores it as before, even when the game retires part way through.
+- **Friend challenges already dealt play on to the end of their week**, for a friend part way through and for one who hasn't
+  opened the link yet (`CHALLENGES_PLAY_ON`, `asyncRoom.server.ts`). This differs from Slider and Flash, whose challenges
+  closed at once. No new challenge can hold it.
+- **`retired-mid-play-check`** proves both: it starts each kind of game, retires Rummy Rush part way, finishes, and compares
+  every stored round with the same plays when it never retired.
+- **Stars, bests and challenges** stay stored but hidden, and no longer count. The star total goes from 357 to 354 and the
+  All-Rounder badge asks for 118 games, not 119 (`20261231100000_rummy_retired.sql`). Unlocked gems and badges stay.
+- **The Daily archive** hides a past day that held it, a replay already started included.
+- **Cards & Board rooms** offer 6 rounds at most with the Joulz final round, not 7, and 5 without, not 6.
+- **Game of the day and game of the week** reshuffle. If this ships in the week of 28 Dec 2026, that week's game changes from
+  Matchmaker to Lookout.
+- **King of the Hill** no longer has a Rummy Rush hill.
+- **The live ticker** loses its "needs one card" line.

@@ -116,6 +116,8 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "reaction",
   // Joe's decision (26 Dec 2026, docs/roster-moves-dec26.md): Slider. Its stored rounds replay and grade as before.
   "wordslide",
+  // Joe's decision (31 Dec 2026): Rummy Rush. Its stored rounds replay and grade as before.
+  "rummy",
 ]);
 
 /**
@@ -127,7 +129,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
 export const PRACTICE_ONLY_TYPES = new Set<PuzzleType>(["tower", "alleyroll", "truecolours", "blowfirst", "stampede", "fragile", "bringdown", "onematch", "tightfit", "onebolt", "hitme", "pastlives", "sender", "swallow", "flail"]);
 
 /** Dealt everywhere but Ranked (Joe, 26 Dec 2026). A practice only game needs no line here. */
-export const RANKED_OUT_TYPES = new Set<PuzzleType>(["rummy"]);
+export const RANKED_OUT_TYPES = new Set<PuzzleType>([]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
 export const ARCADE_PHASE_SLACK_MS = 3000;

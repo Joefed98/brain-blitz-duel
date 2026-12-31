@@ -1,6 +1,6 @@
 /**
  * The three shelves (26 Dec 2026, docs/roster-moves-dec26.md): a practice only game is playable and never dealt, a retired one
- * is neither, and Rummy Rush is dealt but never in Ranked. Every way rounds are chosen is dealt on fixed seeds.
+ * is neither (Rummy Rush, out of Ranked first, joined them on 31 Dec 2026). Every way rounds are chosen is dealt on fixed seeds.
  */
 import {
   ACTIVE_PUZZLE_TYPES,
@@ -88,9 +88,9 @@ for (const format of RATED_FORMATS)
       if (dealRoomRounds(matchSettings(format, choice, false), { seed: seedOf(i) }).types.includes("rummy")) rummyElsewhere++;
     }
 ok(rummyRanked === 0, `${ranked} ranked matches never deal Rummy Rush (${rummyRanked})`);
-ok(rummyElsewhere > 0, `the same draws for a tournament do (${rummyElsewhere} matches)`);
+ok(rummyElsewhere === 0, `nor do the same draws for a tournament (${rummyElsewhere} matches)`);
 ok(RATED_CHOICES.every((c) => !typeFitsChoice("rummy", c)), "a recorded run holding Rummy Rush is no ranked opponent");
-ok(pickTypes("cards").includes("rummy"), "a room's Cards & Board still holds Rummy Rush");
+ok(!isPlayable("rummy") && !pickTypes("cards").includes("rummy"), "Rummy Rush is retired, and out of a room's Cards & Board");
 ok(!encodeRoomSettings({ ...matchSettings("bo3", "mixed") }).some((t) => t.includes("ranked")), "the ranked mark is never stored");
 console.log(failed ? `FAIL: ${failed}` : "PASS roster-moves-check");
 process.exit(failed ? 1 : 0);

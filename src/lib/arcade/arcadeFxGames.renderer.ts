@@ -399,6 +399,8 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   // Top Bins is back in rooms on freekickRev 8 (comebacks build 2, 18 Dec 2026).
   "balltrack",
   "pyramid",
+  // Joe's decision (31 Dec 2026).
+  "rummy",
 ];
 /** The active arcade games (rooms deal these; Pinball joined on 14 Oct 2026, Scrumper left on 27 Oct 2026, the three Cards & Board games joined on 30 Oct 2026). */
 export const ACTIVE_ARCADE_GAMES = (Object.keys(ARCADE_GAME_WORLDS) as ArcadeFxGame[]).filter((g) => !RETIRED_ARCADE_GAMES.includes(g));

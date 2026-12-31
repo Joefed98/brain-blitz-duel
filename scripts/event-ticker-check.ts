@@ -48,7 +48,7 @@ const stream = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 1
   const SIGNED: Partial<Record<PuzzleType, string[]>> = {
     hover: ["reached the final sprint"], racing: ["started the last lap"], swing: ["is near the finish"], ricochet: ["is near the summit"],
     vertigo: ["is near the finish"], orbit: ["reached the last checkpoint"], goldrush: ["banked a big haul"], bintoss: ["made a double"],
-    freekick: ["hit the top corner"], alleyroll: ["hit the gold cup"], skyline: ["built 30 floors"], rummy: ["needs one card"],
+    freekick: ["hit the top corner"], alleyroll: ["hit the gold cup"], skyline: ["built 30 floors"],
   };
   check(j(Object.fromEntries(Object.entries(GAME_LINES).map(([t, l]) => [t, l!.map((x) => x.words)]))) === j(SIGNED), "the signed table's lines that phones can send today, word for word, and no others");
   check(j(WORDS) === j({ lead: "took the lead", done: "finished", out: "is out" }), "the shared words");
@@ -64,7 +64,7 @@ const stream = (seed: number) => () => ((seed = (Math.imul(seed, 1103515245) + 1
   const says = (t: PuzzleType, r: Partial<Reading>, mark: number | null = null) => GAME_LINES[t]![0]!.is(at(r), mark);
   check(says("swing", { pr: 900 }) && !says("swing", { pr: 899 }) && !says("swing", {}) && says("orbit", { pr: 875 }) && !says("orbit", { pr: 874 }), "a place line comes at its place, never without one");
   check(says("racing", { gx: 500 }, 500) && !says("racing", { gx: 499 }, 500) && !says("racing", { gx: 500 }, null) && !says("hover", { gx: 9e6 }, null), "a course's own point, once it is known");
-  check(says("skyline", { sc: 150 }) && !says("skyline", { sc: 149 }) && says("rummy", { sc: 120 }) && !says("rummy", { sc: 119 }) && !says("rummy", { sc: 140 }), "30 floors; six of seven cards, not seven");
+  check(says("skyline", { sc: 150 }) && !says("skyline", { sc: 149 }), "30 floors");
   check(says("goldrush", { prevSc: 20, sc: 80 }) && !says("goldrush", { prevSc: 20, sc: 70 }) && !says("goldrush", { sc: 80 }) && !says("goldrush", { prevSc: 0, sc: 70, gapMs: 4000 }), "a big haul: a rise one trip alone explains");
   // Top Bins: every total ten shots can make, with and without corners.
   let topOk = true;

@@ -86,7 +86,6 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   // Trio (Dec 2026): the table is the input, with its button under it.
   trio: "buttons",
   ricochet: "none",
-  rummy: "none",
   safe: "buttons",
   shikaku: "buttons",
   skyline: "none",

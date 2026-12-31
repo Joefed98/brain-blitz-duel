@@ -39,7 +39,6 @@ else. Older rounds, whose points differ, say nothing.
 | hit the top corner | Top Bins | the total |
 | hit the gold cup | Ringer | one rise of the score |
 | built 30 floors | High Rise | the score |
-| needs one card | Rummy Rush | the score |
 
 A game with no room for the strip (below) shows none of these.
 
