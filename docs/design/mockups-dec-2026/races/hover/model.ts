@@ -87,7 +87,7 @@ export function course(level: "normal" | "expert"): Course {
   { const n = X ? 4 : 3, w = X ? 260 : 360, gap = X ? 230 : 200, pts: [number, number][] = [], safe: [number, number][] = [];
     for (let i = 0; i < n; i++) { const px = x + 140 + i * (w + gap), y = 700 - (i % 2) * (X ? 90 : 50); add(px, y, w, HIGH + 40 - y, "t", ORANGE); pts.push([px + 60, y - 26], [px + w - 40, y - 26]); safe.push([px + w / 2, y - 210]); }
     part("Run in", 140 + n * (w + gap) + 260, "Keep the chain to the line", [{ name: "skim the decks", pts }, { name: "stay high", pts: safe }]); }
-  return { level, base: X ? 229 : 201, len: x, solids, parts };
+  return { level, base: X ? 233 : 205, len: x, solids, parts };
 }
 
 export interface S { t: number; x: number; y: number; vx: number; vy: number; a: number; w: number; e: number; gain: number; chain: number; crashes: number; skims: number; rolls: number; hold: number; safe: number; hit: number; hitKind: number; wayI: number; touch: number; scrapes: number; dive: number; powers: number; why: number }
@@ -207,7 +207,7 @@ export function sim(c: Course, who: Who): Sim<S> {
 /** The four paper players. `take`: the way each chooses, part by part. */
 export const PLAYERS: Record<string, Who> = {
   best: { id: "best", ahead: 1.9, beam: 260, grain: 5, commit: 4, slip: 0, lapse: 0, tricks: true, acts: [0, 1, 2, 3], maxLean: 9, rolls: true, greed: 5, margin: 5, take: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
-  master: { id: "master", ahead: 1.8, beam: 170, grain: 5, commit: 3, slip: 0.4, lapse: 0, tricks: true, acts: [0, 1, 2, 3], maxLean: 9, rolls: true, greed: 3, margin: 15, take: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  master: { id: "master", ahead: 1.8, beam: 170, grain: 5, commit: 3, slip: 0.3, lapse: 0, tricks: true, acts: [0, 1, 2, 3], maxLean: 9, rolls: true, greed: 3, margin: 15, take: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
   noroll: { id: "noroll", ahead: 1.9, beam: 260, grain: 5, commit: 4, slip: 0, lapse: 0, acts: [0, 1, 2, 3], maxLean: 1.1, rolls: true, greed: 5, margin: 5, take: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
   noskim: { id: "noskim", ahead: 1.9, beam: 260, grain: 5, commit: 4, slip: 0, lapse: 0, tricks: true, acts: [0, 1, 2, 3], maxLean: 9, rolls: true, greed: 0, margin: 16, take: [0, 0, 0, 0, 0, 0, 0, 0, 0] },
   wide: { id: "wide", ahead: 1.9, beam: 260, grain: 5, commit: 4, slip: 0, lapse: 0, tricks: true, acts: [0, 1, 2, 3], maxLean: 9, rolls: true, greed: 5, margin: 5, take: [0, 1, 1, 0, 2, 0, 1, 2, 1] },
