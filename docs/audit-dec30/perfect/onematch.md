@@ -185,6 +185,33 @@ The two production builds alternated in the order before, after, after, before. 
 
 **Pass** · I checked both sheets from `staged-demos-watch onematch`. All five clips of the existing 16-second revision 2 demo played at 375 × 667 and 390 × 844. The gesture, ignition, mid-air gap and incomplete chain were visible. The watcher had failed on the withdrawn implementation when its simulated clock passed the requested pause point.
 
+## Follow-up at handoff
+
+The first production recheck passed at 17.4 ms. A repeat failed at 30.4 ms. With the development server stopped, I alternated two earlier builds and two current builds on the same host. The earlier version at `edfffe264` missed at 20.8 and 19.0 ms. Both current passes at `03e50bd68` missed at 19.8 ms. In one separate trace at 1920 × 1080, Chromium spent 112 ms of CPU time on a single frame commit. The cost of painting a canvas can arrive after the JavaScript that issued the draw calls has returned.
+
+I timed the renderer on its own at 630 × 1037. Reading a pixel after drawing forces Chromium to finish painting. In 404 frames after the rise, the broad light cast by the resting flame took a mean 2.23 ms of a 4.02 ms sample split into individual operations. The silhouette flickers. The stick shortens. The two pools of light stay the same until the match moves.
+
+I will test painting those pools once at the exact screen transform and adding the light after drawing the current length of wood. They must stay separate from the moving parts and from the deck used during blasts. Keep direct drawing during drags, before the art is ready, on a changed transform that cannot be reused and on larger surfaces. Check every channel, including alpha, through the catch, chain reactions, nudges and resizes. No changes to input, timing or scoring.
+
+### Decision · keep just the tray
+
+I tried a separate cache for the two stationary pools of light, then removed it. The last change to the One Match painter on this branch is still `e94f3dd17`. The measurements below compare the existing tray with the discarded experiment.
+
+- **Pass** · The experiment matched the current painter on all 1,975 ticks of the saved revision 2 win and seven samples with no input, at both 390 × 776 and 526 × 863. Additional comparisons included a missing image, resize, turn, brush, catch and ignition.
+- **Pass** · All 19 project checks and tools in the follow-up group passed, including both intro watchers. All five revision 2 clips were legible at 375 × 667 and 390 × 844. I checked all four levels with mouse and simulated touch. All eight boards cleared. A brush shorter than six ticks left the match in hand.
+- **Fail** · In the alternating production `arcade-play-check onematch --desktop`, all four runs missed 18.3 ms. The readings were 23.2 before, 19.3 with the experiment, 20.9 with it and 27.0 before. See the [check log](checks.md#arcade-performance-at-handoff) for the other runs.
+
+The median time to paint the same scene and read a pixel fell from 3.3 to 1.6 ms at 630 × 1037 over 660 frames. The 95th percentile went from 8.3 to 8.7 ms. The result changed when I carried the match, lit the bomb and played through the chain.
+
+For actual moves I also compared 4 pairs at each size with the tray alone in `03e50bd68`. Medians in milliseconds.
+
+| Viewport | Play | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3856→3808 | 21.0→25.2 | 41.6→50.0 | 44.2→49.4 | 4849→5222 | 1958→2200 | 241→280 |
+| 1440 × 900 | 3944→4076 | 20.1→21.8 | 41.6→50.0 | 12.7→13.0 | 4496→4707 | 1524→1763 | 252→255 |
+
+In those 16 visits all 160 pointer events reached the stage and all nine bombs cleared every time. The separate stationary hold also cleared all eight boards with 96 events, including 20 turns. The extra cache gave slower mean frames in all four narrow comparisons. The worst narrow gap grew from 333 to 717 ms. Desktop frame time increased too. I dropped the extra cache. No gameplay, fixture or limit changed.
+
 ## Original release observations
 
 These observations describe the release before either draft changed this game.
