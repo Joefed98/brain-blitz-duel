@@ -6,6 +6,8 @@ Open `gallery.html` for everything on one page.
 
 **Where the times come from.** Each race was written as a small working model, and three computer players (a beginner, a good player, a master) raced each course five times. The difference between them is how soon they see things, how steady their hands are and which skills they use. The times are the middle one of the five. No person has played any of this and nothing has been tested on a phone, so treat the spread as a well-founded guess.
 
+**One deal.** Each map is one deal. In the real game the order of the sections and what is in them would be dealt fresh from the room, so nobody can learn a course by heart. I have only timed the one deal drawn here; every other deal would have to be checked for the same spread.
+
 ## Does each course spread the players?
 
 Asked for: a master home with 15 to 20 s to spare, a good player 0 to 10, a beginner not quite home at 90 s.
