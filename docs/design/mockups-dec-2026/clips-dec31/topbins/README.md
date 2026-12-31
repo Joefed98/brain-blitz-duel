@@ -3,7 +3,7 @@
 Drawings and clips only, for the Top Bins section of [races-final-dec31.md](../../../../build-dec-2026/races-final-dec31.md). No game code is built and no check is changed.
 **Nothing here is tested on a phone.** A made-up player drew every line in a working prototype with real rules; nobody has played it with a finger.
 
-The clips and the page to watch them on are being added next.
+**[Open the page to watch the clips](https://claude.ai/artifact/BT7NoFr4hb2KhXnvCxrHng)** (private to Joe). [index.html](index.html) is the same page.
 
 The phone clips are 390 x 844, saved at twice that size, in the signed stadium: the same ground, men, keeper, ball and header as today's game.
 

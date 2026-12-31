@@ -1,7 +1,7 @@
 #!/bin/bash
 # compose.sh <masters> <labels> <out> : the published clips and a still of each, from the masters.
 # Four panels are clips already made: the same film, not drawn twice.
-set -e; M=$1; L=$2; O=$3; mkdir -p $O; X="-c:v libx264 -preset slow -tune animation -crf 25 -pix_fmt yuv420p -movflags +faststart -an"
+set -e; M=$1; L=$2; O=$3; mkdir -p $O; X="-c:v libx264 -preset slow -tune animation -crf 29 -pix_fmt yuv420p -movflags +faststart -an"
 side() { # name label panel-width still-second film...
   local n=$1 l=$2 w=$3 at=$4; shift 4; local in="" f="" k=0 longest=0
   for c in "$@"; do in="$in -i $M/$c.mp4"; d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 $M/$c.mp4); longest=$(python3 -c "print(max($longest,$d))"); done
