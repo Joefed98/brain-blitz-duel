@@ -148,3 +148,19 @@ All four pass overall. These notes are part of the brief for the builds.
 - **Vertigo:** looks good overall. The kerb shot should give a little more boost off the wall. Back spin has to become genuinely useful: a jump followed by a sharp turn that needs back spin to slow the ball. The camera round a corner must be a little smoother. When the ball is on the lower or upper level, the other levels must not block the view; the camera has to follow the ball nicely.
 - **Downhill:** looks good overall.
 - **Swerve:** the concept looks good. The play looks a little jumpy; the controls may be too sensitive.
+
+## Meteor: shape decided (Joe, 31 December, after the clips in PR 1057)
+
+"Either the drum or keep it as is." The box and the cube are out. Plan: build the original rules on the flat board first, with the skim, then the drum as a second view of the same game for Joe to compare by playing. The clips session's finding stands: the original tail grew one square a star and was barely a hazard; it should grow faster (about three a star, tuned) so the tail is a real danger.
+
+## Top Bins (agreed 31 December; to be seen drawn before it is built)
+
+Joe's own idea: play several positions, pass up the pitch to a teammate and score, with proper curve, power and player movement.
+
+- **A round is several separate plays**, about six in 75 seconds. Each play is one attack of three to five touches ending in a shot. A play that breaks down scores nothing for that play and the next one starts.
+- **Every touch is drawn from the ball.** The shape of the line is the curve; how fast it is drawn is the power.
+- **Teammates run and defenders close.** Pass into the space ahead of a runner. Too soft is cut out, too hard runs away, late is offside or marked.
+- **The finish** is today's drawn shot past the keeper, top corners worth more.
+- **Plays vary** and are dealt fresh from the seed: a through ball, a cross to a header or volley, a one-two round a defender, a free kick now and then.
+- **Scoring:** goals are most of the score, with extra for top corners, first-time finishes and plays finished in fewer touches. 200 reachable on every deal.
+- **No bending the ball after it is hit.** Proper physics.
