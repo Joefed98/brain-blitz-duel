@@ -1,5 +1,16 @@
 # Landing Lights · choose who lands first
 
+## Empty sky test awaiting approval
+
+**Fail** · The wider TypeScript run at handoff covered 95 changed files, including the test helpers. The two inputs on line 59 of `scripts/arcade-standard/landing.ts` omit `ArcadeInputEvent.d` (TS2741 at columns 69 and 107). I got the same two errors from that file in an isolated checkout of `b6cdac5858`. The line itself is unchanged. The source-only project check `tsc --noEmit -p tsconfig.json` passed.
+
+The existing helper in `scripts/landing-run.ts` supplies `d: e.d ?? 0` when it appends these events to the log. This proposal writes that same zero explicitly in the test input. It has no effect on the replay or the expected zero score. This is outside the approved stamp lines. I left it unapplied.
+
+```diff
+-    const press = replayLandingRun(NORMAL, landingPhoneRun(NORMAL, [{ t: 5, k: 7, a: 180, b: 320, c: 1 }, { t: 6, k: 7, a: 180, b: 320, c: 0 }]).answer);
++    const press = replayLandingRun(NORMAL, landingPhoneRun(NORMAL, [{ t: 5, k: 7, a: 180, b: 320, c: 1, d: 0 }, { t: 6, k: 7, a: 180, b: 320, c: 0, d: 0 }]).answer);
+```
+
 ## Before editing
 
 The best moment here is when two aircraft want the same approach and the second has less fuel. The player should keep a corridor free for it. A pair of crossing lines tells me almost nothing about that decision. The existing warning comes when the aircraft are already within 84 px. By then a jet and a propeller plane closing head-on can be half a second from contact.
