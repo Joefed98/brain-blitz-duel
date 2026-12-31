@@ -2360,7 +2360,7 @@ snake.laneWhoosh,Meteor,A speed-lane ride counted (snakeRev 11+) [arcade-effects
 snake.start,Meteor,Meteor: The run starts [arcade.md],,1,recorded sound,snake.start,120,game event,snake.start,
 snake.dead,Meteor,Meteor: The snake dies [arcade.md],,0–1,recorded sound,snake.dead,260,fail sting,snake.dead,
 snake.eat,Meteor,Meteor: A star is eaten [arcade.md],,10–40,recorded sound,snake.eat,50,game event,snake.eat,
-snake.goldHere,Meteor,"Meteor: A gold star appears for a moment (snakeRev 19, the rush) [arcade.md]",,5–12,recorded sound,arc_retro_note (shared),160,game event,snake.goldHere,
+snake.goldHere,Meteor,"Meteor: A gold star appears for a moment (snakeRev 19, the rush) [arcade.md]",,5–8,recorded sound,snake.goldHere,240,game event,snake.goldHere,
 snake.saved,Meteor,"Meteor: A crash forgiven (snakeRev 15, the comet holds still) [arcade.md]",,0–2,recorded sound,snake.saved,400,game event,snake.saved,
 snake.rockLand,Meteor,Meteor: A rock lands clear of the head (snakeRev 2+) [arcade.md],,5–20,recorded sound,snake.rockLand,120,game event,snake.rockLand,
 snake.rockWarn,Meteor,Meteor: A rock's shadow appears [arcade.md],,5–20,recorded sound,snake.rockWarn,90,game event,snake.rockWarn,
