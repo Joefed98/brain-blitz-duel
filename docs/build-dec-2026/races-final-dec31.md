@@ -41,3 +41,19 @@ Hover, Vertigo and Downhill. Joe agreed each of these one at a time. This page i
 - **The mountain:** one long, steep run in parts: a push sprint from the start hut, wide fast gates, a steep pitch, a tight slalom, a straight run-in to the village.
 - **Six skiers:** five others on the hill, with a split time at the end of each part.
 - **A missed gate** adds time.
+
+## Swerve (becomes a race, agreed 31 December)
+
+Joe: Swerve does not work as designed. It becomes a race, and the gun goes. "The mechanics and physics should carry the game." It has to feel like a real 3D, third-person space racer. The race rule above applies: 90 seconds, a master home with 15 to 20 to spare.
+
+- **Momentum is the heart.** A ship in space keeps going the way it was going until its engine pushes it somewhere else.
+- **Engine on:** hold the thrust and the ship pushes where its nose points. Turning at speed is wide and heavy.
+- **Engine off, the drift:** let go of the thrust and the ship keeps its course while the nose turns freely.
+- **Flip and burn:** drift, swing the nose to where you want to go, then thrust. A snap change of direction where an engine-on turn takes a wide arc.
+- **Rolls and flips:** roll the ship through and past rocks and through rock formations; loop up and over. Timed well they carry speed, timed badly they cost it.
+- **Boost:** a jet thrust boost. Flying close past rocks earns it.
+- **No shot.** Joe is not sure about shooting through rocks, so it is out. The skill is how the engine, boost, rolls, flips and drift are used together to gain and keep speed, arc round corners and thread formations.
+- **Course:** tall and wide, a volume to fly through and not a lane, with rocks of different sizes and different formations all the way along. More than one way through.
+- **Camera:** has to be perfect. It stays with the ship through every roll, flip and drift.
+- **Motion and animation** have to be spot on.
+- **A crash** costs all speed and a short hold, as in the other races. No pickups.
