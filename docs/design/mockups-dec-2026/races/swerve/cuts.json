@@ -1,0 +1,163 @@
+[
+{
+"id": "turnwell",
+"who": "turnwell",
+"seed": 0,
+"from": 9.0,
+"secs": 4
+},
+{
+"id": "turnbad",
+"who": "turnbad",
+"seed": 0,
+"from": 9.0,
+"secs": 4
+},
+{
+"id": "burnwell",
+"who": "burnwell",
+"seed": 0,
+"from": 19.4,
+"secs": 4
+},
+{
+"id": "burnbad",
+"who": "burnbad",
+"seed": 0,
+"from": 19.4,
+"secs": 4
+},
+{
+"id": "rollwell",
+"who": "rollwell",
+"seed": 0,
+"from": 45.4,
+"secs": 3
+},
+{
+"id": "rollhit",
+"who": "rollhit",
+"seed": 0,
+"from": 45.4,
+"secs": 3.4
+},
+{
+"id": "rollopen",
+"who": "rollopen",
+"seed": 0,
+"from": 64.3,
+"secs": 2.6
+},
+{
+"id": "flipwell",
+"who": "flipwell",
+"seed": 0,
+"from": 30.8,
+"secs": 2.8
+},
+{
+"id": "flipearly",
+"who": "flipearly",
+"seed": 0,
+"from": 30.4,
+"secs": 2.8
+},
+{
+"id": "nearwell",
+"who": "nearwell",
+"seed": 0,
+"from": 10.6,
+"secs": 3.6
+},
+{
+"id": "nearbad",
+"who": "nearbad",
+"seed": 0,
+"from": 10.6,
+"secs": 3.6
+},
+{
+"id": "crash",
+"who": "crash",
+"seed": 0,
+"from": 59.6,
+"secs": 2.6
+},
+{
+"id": "camroll",
+"who": "best",
+"seed": 1,
+"from": 46.0,
+"secs": 2.6
+},
+{
+"id": "camflip",
+"who": "best",
+"seed": 1,
+"from": 30.7,
+"secs": 2.4
+},
+{
+"id": "camdrift",
+"who": "best",
+"seed": 1,
+"from": 20.6,
+"secs": 2.6
+},
+{
+"id": "camburn",
+"who": "best",
+"seed": 1,
+"from": 22.4,
+"secs": 3.2
+},
+{
+"id": "knotmaster",
+"who": "master",
+"seed": 1,
+"from": 49.03,
+"secs": 13
+},
+{
+"id": "knotgood",
+"who": "good",
+"seed": 3,
+"from": 58.33,
+"secs": 13
+},
+{
+"id": "waymaster",
+"who": "best",
+"seed": 1,
+"from": 43.33,
+"secs": 6
+},
+{
+"id": "waygood",
+"who": "good",
+"seed": 3,
+"from": 51.45,
+"secs": 6
+},
+{
+"id": "waybeg",
+"who": "beginner",
+"seed": 1,
+"from": 62.43,
+"secs": 6
+},
+{
+"id": "well",
+"who": "best",
+"seed": 1,
+"from": 35.68,
+"secs": 5
+},
+{
+"id": "honest",
+"who": "honest",
+"seed": 0,
+"from": 19.4,
+"secs": 4
+}
+]
