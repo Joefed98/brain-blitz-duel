@@ -153,7 +153,9 @@ export function RoundIntro({
   const counting = atCount && !held;
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
-  const savedPuzzleDemo = usePuzzleDemo(type);
+  // Quick Practice starts on 3. Its instruction panel never mounts, so it needs no demo request or art.
+  const needDemo = !practice || !atCount;
+  const savedPuzzleDemo = usePuzzleDemo(type, needDemo);
   // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
   const [demoAspect, setDemoAspect] = useState<number | null>(null);
   useLayoutEffect(() => setDemoAspect(null), [type]);
@@ -162,12 +164,12 @@ export function RoundIntro({
   const puzzleDemo = hasIntroDemo(type) || countsDown ? null : savedPuzzleDemo;
   // Engine games play their demo once a recorded one is there; until then, and for good when it is
   // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
-  const savedArcadeDemo = useArcadeIntroDemo(type);
+  const savedArcadeDemo = useArcadeIntroDemo(type, needDemo);
   // A level other than Normal (the Cards & Board levels): the saved demo shows Normal's game, so the still shows instead.
   const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
   const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
   // The staged demo (24 Dec 2026), where one is saved, in place of both: Normal's, as they are.
-  const savedStagedDemo = useStagedDemo(type);
+  const savedStagedDemo = useStagedDemo(type, needDemo);
   const stagedDemo = atLevel || countsDown ? null : savedStagedDemo;
   const reducedMotion = useReducedMotion();
   // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once under the demo, and "straight" set by the Ready tap.
@@ -379,7 +381,7 @@ export function RoundIntro({
       ref={root}
       data-compact={compact}
       data-intro-accent={introAccent(type)}
-      className="round-intro flex min-h-0 flex-1 flex-col gap-2 overflow-hidden animate-round-in"
+      className={`round-intro flex min-h-0 flex-1 flex-col gap-2 overflow-hidden${practice && atCount ? "" : " animate-round-in"}`}
     >
       {/* The game frame's 60 px header (Polish batch R): back (practice), the name over the category dot and
           "{Category}, Practice / Round n of N", the best (practice), the room's "⋯" menu and the game menu (⋮). */}

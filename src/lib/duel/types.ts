@@ -1820,7 +1820,7 @@ export interface TowerPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "tower";
-  /** How many discs are in play: eight. */
+  /** Seven to twelve in the current deal. */
   discs: number;
   /** The starting spread, one stack per peg, bottom disc first. */
   start: number[][];
@@ -1830,9 +1830,9 @@ export interface TowerPuzzleData {
   minMoves: number;
   /** This puzzle's own clock. */
   timeLimitMs: number;
-  /** Level stamp (TOWER_REV_LEVELS): 1 = dealt on the levels' settings. Absent = today's deal. */
+  /** Absent for the original game. 1 levels, 2 scattered, 3 opening rules, 4 prepared starts and speed targets. */
   towerRev?: number;
-  /** Full speed by this many seconds (towerRev 3 on every level). */
+  /** Full speed by this many seconds (towerRev 3 onwards). */
   levelFullByS?: number;
   /** Generator figures for the dev readout. */
   stats?: TowerStats;
@@ -2790,7 +2790,8 @@ export interface AlleyRollPuzzleData {
 export interface PastLivesPuzzleData {
   type: "pastlives";
   seed: number;
-  pastRev: 1;
+  /** The rules it was dealt on (2 since 30 Dec 2026: rounded corners, a brush is a near miss). */
+  pastRev: 1 | 2;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2799,7 +2800,8 @@ export interface PastLivesPuzzleData {
 export interface SenderPuzzleData {
   type: "sender";
   seed: number;
-  senderRev: 1;
+  /** The rules it was dealt on (2 since 30 Dec 2026: the send-off, the second hold, the double return). */
+  senderRev: 1 | 2;
   /** Absent on Normal. */
   level?: Level;
 }
@@ -2876,8 +2878,8 @@ export const HITME_TIME_MS = 78_000;
 export interface HitmePuzzleData {
   type: "hitme";
   seed: number;
-  /** Rules revision (1 = the first rules, on the arcade scoring standard). */
-  hitRev: 1;
+  /** Rules revision (1 = the first rules, on the arcade scoring standard; 2, 30 Dec 2026: flicks and taps wait their turn). */
+  hitRev: 1 | 2;
   /** Absent = Normal. */
   level?: Level;
 }
@@ -3961,7 +3963,7 @@ export interface FillominoPuzzleData {
   /** A level's own clock (src/lib/duel/logicLevels.ts); absent = the game's clock (Normal). */
   timeLimitMs?: number;
   type: "fillomino";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: standard. 2: one mistake per stroke. 3: every size given. 4: links. 5: explicit Undo in the draft history. */
   fillominoRev?: number;
   size: number;
   /** One per cell, row by row: the given number, or 0 for a blank. */
@@ -4114,7 +4116,7 @@ export interface GoldrushPuzzleData {
 export const STAMPEDE_TIME_MS = 78_000;
 
 /**
- * Stampede (Action, stampedeRev 1, 27 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
+ * Stampede (Action, 27 Dec 2026, stampedeRev 2 since 30 Dec 2026; docs/arcade-standard/stampede.md): a squad steered through gates, traps and
  * three walls, born on the arcade standard. The seed is one of the level's proved deals (stampedeDeal.server.ts); the server
  * replays the steering log on it.
  */
@@ -4135,7 +4137,8 @@ export const FRAGILE_TIME_MS = 63_000;
 export interface FragilePuzzleData {
   type: "fragile";
   seed: number;
-  fragileRev: 1;
+  /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
+  fragileRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4150,7 +4153,8 @@ export const BRINGDOWN_TIME_MS = 78_000;
 export interface BringdownPuzzleData {
   type: "bringdown";
   seed: number;
-  bringdownRev: 1;
+  /** 2 since 30 Dec 2026 (the kinder touch); a stored 1 replays as it was. */
+  bringdownRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }
@@ -4193,7 +4197,8 @@ export interface SwallowPuzzleData {
 export interface FlailPuzzleData {
   type: "flail";
   seed: number;
-  flailRev: 1;
+  /** Rules revision (1 = the first rules; 2, 30 Dec 2026: a fairer hurt, and the fire holds a moment). */
+  flailRev: 1 | 2;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
 }

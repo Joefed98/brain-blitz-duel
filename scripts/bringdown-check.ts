@@ -187,7 +187,7 @@ if (part === 1) {
     ok(ints, `${level}: every number in the run is a whole one`);
     ok(JSON.stringify(s) === JSON.stringify(state), `${level}: the same log is the same run`);
   }
-  ok(bringdownDealOf({ type: "bringdown", seed: 7 }) === null && bringdownDealOf({ type: "bringdown", seed: 7, bringdownRev: 2 }) === null && bringdownDealOf({ type: "bringdown", seed: 7, bringdownRev: 1 }) !== null, "only its own stamp is read");
+  ok(bringdownDealOf({ type: "bringdown", seed: 7 }) === null && bringdownDealOf({ type: "bringdown", seed: 7, bringdownRev: 3 }) === null && [1, 2].every((rev) => bringdownDealOf({ type: "bringdown", seed: 7, bringdownRev: rev }) !== null), "only its own stamps are read");
 
   /* ---- 6. the bounds rule ---- */
   const near = (points: readonly { x: number; y: number }[], x: number, y: number) => points.reduce((m, p) => Math.min(m, Math.hypot(p.x - x, p.y - y)), Infinity);

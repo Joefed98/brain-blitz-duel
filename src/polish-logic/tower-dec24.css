@@ -549,8 +549,99 @@
 }
 
 /* ---------------------------------------------------------------- the answer reveal: the board on its own dusk */
+.tw-example {
+  /* IntroStill measures its children at natural height before fitting them. */
+  flex: none;
+  width: min(100%, 390px);
+  aspect-ratio: 13 / 15;
+}
+.tw-example,
 .logic-reveal .logic-hanoi-reveal {
   border-radius: 14px;
   overflow: hidden;
   background: linear-gradient(180deg, #885573, #fec587); /* design-lint-ignore: game art */
+}
+
+/* Revision 4. The full post is the grip. Move the held ring above the landing post.
+   The engraved face of the beam is free for a brief nudge, outside the ring stacks. */
+.tw-fill[data-tw-drag] .tw[data-live] > .tw-board {
+  --w: 100cqw;
+}
+.tw-fill[data-tw-drag] .tw-peg {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.tw-fill[data-tw-drag] .tw-held {
+  translate: var(--tw-slide, 0px) 0;
+  pointer-events: none;
+}
+.tw-peg[data-tw-aim="open"] .tw-slot {
+  background: var(--jz-white);
+  border-style: solid;
+  opacity: 0.88;
+}
+.tw-peg[data-tw-aim="blocked"] .tw-stack > .tw-ring:last-child {
+  outline: 3px solid var(--jz-white);
+  outline-offset: 2px;
+  outline-style: double;
+}
+.tw-message {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  color: var(--jz-white);
+  inset-inline: 5%;
+  bottom: calc(8 * var(--u));
+  height: calc(25 * var(--u));
+  line-height: calc(25 * var(--u));
+  font-size: clamp(11px, 3.3cqw, 16px);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Leave the graded board all the space left over after the route and facts. */
+:is(#logic-overhaul-1, html) .logic-reveal:has(> .tw-route) .logic-hanoi-reveal {
+  width: min(100cqw, 125cqh);
+  height: 100cqh;
+}
+.tw-route {
+  flex: none;
+  width: min(420px, 100%);
+  color: var(--jz-white);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tw-route-row {
+  display: grid;
+  grid-template-columns: minmax(48px, 0.65fr) 44px minmax(112px, 1.6fr) 44px;
+  gap: 4px;
+}
+.tw-route-row button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border-radius: 10px;
+  color: inherit;
+  background-color: var(--jz-surface-2);
+  touch-action: manipulation;
+}
+.tw-route-row button[aria-pressed="true"] {
+  color: var(--jz-gold);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.tw-route-row button:disabled {
+  opacity: 0.4;
+}
+.tw-route input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--jz-gold);
+  cursor: pointer;
 }

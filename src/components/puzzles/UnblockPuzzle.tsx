@@ -7,6 +7,7 @@ import {
   useDragSnap,
   usePrefersReducedMotion,
 } from "@/components/puzzles/GridDrag";
+import { useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { UnblockCarArt, UnblockExitFx, UnblockLot, useUnblockShape, type UnblockLook } from "@/components/puzzles/pattern/unblockArt";
 
 import { GridlockLot, MARK_NAMES, lotGates } from "@/components/puzzles/pattern/looks/GridlockLot";
@@ -305,6 +306,8 @@ export function UnblockPuzzle({
   const lit = look === "lit";
   const clockMs = puzzle.timeLimitMs ?? UNBLOCK_TIME_MS;
   const boardRef = useRef<HTMLDivElement>(null);
+  // Keep a quick slide from starting a browser fling that can swallow the next Undo or Reset tap.
+  useNoTouchScroll(boardRef);
   const [vehicles, setVehicles] = useState<UnblockVehicle[]>(() =>
     puzzle.vehicles.map((v) => ({ ...v })),
   );

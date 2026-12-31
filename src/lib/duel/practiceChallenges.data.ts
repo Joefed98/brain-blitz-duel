@@ -148,9 +148,9 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("sudoku", "Ink, not pencil", "Fill the grid without a single wrong digit.", "C", "clean", false, bonus(10), "sudoku.clean"),
   ch("sudoku", "Six by six by speed", "Solve it within 45 s.", "C", "speed", false, speed(40, 45), "sudoku.speed"),
   ch("sudoku", "Box clever", "Score 200 on a Hard grid: no mistakes, within 44 s.", "H", "perfect", true, score(200)),
-  // Hanoi (tower): 150 + speed 30 (45 s) + par 20 (towerRev 3).
-  ch("tower", "Monk’s patience", "Move the tower in the fewest possible moves.", "C", "par", false, bonus(20), "tower.par"),
-  ch("tower", "Tower sprint", "Move the tower within 45 s.", "C", "speed", false, speed(30, 45), "tower.speed"),
+  // Hanoi (tower): 150 + speed 30 (24 s) + par 20 (towerRev 4).
+  ch("tower", "Monk’s patience", "Stack every ring in par.", "C", "par", false, bonus(20), "tower.par"),
+  ch("tower", "Tower sprint", "Stack every ring within 24 s.", "C", "speed", false, speed(30, 24), "tower.speed"),
   // Polypotions (tubes): 150 + speed 30 (45 s) + par 20 (tubesRev 4).
   ch("tubes", "Measured pour", "Sort every flask in par pours.", "C", "par", false, bonus(20)),
   ch("tubes", "Potion master", "Sort a Hard set within 40 s.", "H", "speed", false, speed(30, 40)),
@@ -326,7 +326,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   // Landing Lights (24 Dec 2026): landings 120, survive 50, clean 30.
   ch("landing", "Cleared to land", "Land 20 planes.", "C", "target", false, all(f("landed", "gte", 20))),
   ch("landing", "Eyes on the radar", "Keep every plane apart to the end, with no close calls.", "C", "clean", false, all(f("survived", "eq", 1), f("close", "eq", 0), f("landed", "gte", 1))),
-  ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(f("survived", "eq", 1), f("diverted", "eq", 0), f("fuelLanded", "gte", 1))),
+  ch("landing", "Running on fumes", "Land every low-fuel plane.", "C", "fullset", false, all(
+    f("survived", "eq", 1), f("diverted", "eq", 0),
+    { c: "since", path: "landingRev", from: 3, then: f("fuelLanded", "eq", "@traffic.fuelTotal"), before: f("fuelLanded", "gte", 1) },
+  )),
   // One Match (27 Dec 2026): blown 120, clean sweeps 40, match left 40 (full with half of every match left).
   ch("onematch", "Not one left standing", "Clear all five boards.", "C", "fullset", false, all(f("sweeps", "gte", 5))),
   ch("onematch", "Matches to spare", "Clear all five boards with half of every match left.", "C", "speed", false, all({ c: "full", label: "Match left", max: 40 })),

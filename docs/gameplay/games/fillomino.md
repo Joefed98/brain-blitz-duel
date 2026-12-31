@@ -34,7 +34,7 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 ## Controls
 
-**Trial** · 90 seconds on Normal. Choose a size, then tap or drag through cells. Erase, Undo or Reset to revise.
+**Trial** · 90 seconds on Normal. Choose a size, then tap or drag through cells. Erase a square or Undo a whole stroke. Reset clears your entries. One Undo immediately after Reset restores them all.
 
 ## Levels
 
@@ -48,6 +48,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 ## Scoring
 
 **Trial** · 150 for filling the board legally, 30 for time and 20 less 5 per committed edit creating a visible violation. A continuous stroke counts once. Notes and erasing are free.
+
+On `fillominoRev 5`, Undo after Reset restores the entries and keeps the original charge. Painting the same mistake again by hand costs another five points.
 
 ## At time or failure
 

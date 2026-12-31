@@ -707,3 +707,9 @@ file named. Every total is rounded once, and 200 needs every full-credit conditi
 **Also since 26 Dec 2026** ("Game changes, Puzzles A"): Ascend `ascendRev` 3 (speed full by 30 s; Easy 15, Hard 33, Expert 51), Three
 Cups `cupsRev` 3 (a finish is 7 of 8 heats, unfinished 130 × (right − wrong) ÷ 8) and Lookout `wordSearchRev` 9 (as 8, on a 90 s
 clock) keep their split of 150 + 30 + 20.
+
+## Attention, Pattern and Logic · 30 December 2026
+
+| Game | Stamp | Speed after finishing for 150 | Bonus | Unfinished | Numbers in |
+|---|---|---|---|---|---|
+| Hanoi (`tower`) | `towerRev` 4 | 30 by 16 / 24 / 29 / 47 s in level order. At most 29 later. | 20 at par, at most 19 above it, 0 at twice par | 130 × reduction in shortest distance ÷ par, floored at 0 | `agreed/tower.ts` and `agreed/tower.server.ts` |

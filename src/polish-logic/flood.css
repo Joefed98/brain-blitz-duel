@@ -302,11 +302,11 @@
   left: 50%;
   bottom: 1px;
   translate: -50% 0;
-  padding: 2px 5px;
+  padding: 1px 5px;
   border-radius: 7px;
   color: #fff; /* design-lint-ignore: game art (the paint that joins the fronts) */
   background: #101a2e; /* design-lint-ignore: game art (the paint that joins the fronts) */
-  font: 800 11px/1 var(--jz-font);
+  font: 800 var(--jz-size-caption)/1 var(--jz-font);
 }
 .fld-pot:active:not([aria-disabled]) > svg {
   translate: 0 1.5px;

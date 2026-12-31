@@ -1,6 +1,7 @@
 /**
  * Past Lives (27 Dec 2026; docs/arcade-standard/pastlives.md): a 75-second run on the arcade engine, born on the arcade
- * scoring standard (`pastRev` 1).
+ * scoring standard (`pastRev` 1). `pastRev` 2 (30 Dec 2026) is the same game with a kinder hand: he rounds a wall's corner he only
+ * clips, a feather-light brush with a ghost is a near miss, and nothing else moves. A round keeps the stamp it was dealt with.
  *
  * You drag the Captain round a deck seen from above (390 × 780 world px) and pick up every power cell of this life. The last
  * cell ends the life: the next life's cells light up, and every life you have lived starts again from its first step beside
@@ -24,8 +25,12 @@ import { PAST_LEVELS, type PastLevel } from "./pastlivesLevels";
 
 export { PAST_LEVELS, type PastLevel } from "./pastlivesLevels";
 
-export const PAST_REV = 1;
-export type PastRev = typeof PAST_REV;
+/** The stamp dealt today, and the first one: rounds dealt on it replay and score exactly as they did. */
+export const PAST_REV = 2;
+export const PAST_REV_FIRST = 1;
+export type PastRev = typeof PAST_REV | typeof PAST_REV_FIRST;
+/** A stored stamp this app can play, or null. */
+export const pastRevOf = (v: unknown): PastRev | null => (v === PAST_REV || v === PAST_REV_FIRST ? v : null);
 
 export const PAST_W = 390;
 export const PAST_H = 780;
@@ -41,6 +46,13 @@ export const PAST_START_Y = 420;
 
 /** Body radius, px: the Captain's and every ghost's. Two bodies touch at twice this. */
 export const PAST_BODY = 15;
+/** pastRev 2: how much of a body is hurt, px. Two bodies must overlap by 4 px before it is a touch; less is a near miss. */
+export const PAST_HURT = 13;
+/** pastRev 2: a ghost that comes this near (middle to middle, px) and passes without a touch is a near miss. */
+export const PAST_NEAR_MISS = 40;
+/** pastRev 2: held on a wall's face this near to its corner, px, he slips round it; and how far past the face the drag must reach. */
+export const PAST_CORNER = 16;
+export const PAST_CORNER_PULL = 12;
 /** A cell's radius, px: it is picked up when the body touches it. */
 export const PAST_CELL = 12;
 /** Ticks of cover: as a life starts, and after a ghost's touch. */
@@ -50,7 +62,8 @@ export const PAST_COVER_HIT = 50;
 export const PAST_INPUT_TARGET = ARCADE_INPUT_DRAG;
 
 const U = 256;
-const TOUCH2 = (2 * PAST_BODY * U) ** 2;
+/** How near two middles are when they touch, px. */
+export const pastTouch = (rev: PastRev): number => 2 * (rev === PAST_REV_FIRST ? PAST_BODY : PAST_HURT);
 const TAKE2 = ((PAST_BODY + PAST_CELL) * U) ** 2;
 
 export interface PastWall {
@@ -76,10 +89,10 @@ export interface PastGhost {
 /** A moment the drawing and the sounds show; the sim never reads one back. */
 export interface PastMoment {
   t: number;
-  k: "cell" | "life" | "touch" | "win" | "out";
+  k: "cell" | "life" | "touch" | "near" | "win" | "out";
   x: number;
   y: number;
-  /** A cell: how many of this life's are now taken. A life: the new life. A touch or the end: which ghost. */
+  /** A cell: how many of this life's are now taken. A life: the new life. A touch, a near miss (pastRev 2) or the end: which ghost. */
   n: number;
 }
 
@@ -155,9 +168,9 @@ export function pastPlan(seed: number, level: Level): PastPlan {
   return { walls, lives, total: lives.reduce((n, l) => n + l.length, 0) };
 }
 
-export function pastInit(seed: number, level: Level = "normal"): PastState {
+export function pastInit(seed: number, level: Level = "normal", rev: PastRev = PAST_REV_FIRST): PastState {
   return {
-    rev: PAST_REV, level, plan: pastPlan(seed, level), tick: 0, x: PAST_START_X * U, y: PAST_START_Y * U, tx: PAST_START_X, ty: PAST_START_Y, life: 0, lt: 0, got: 0, count: 0,
+    rev, level, plan: pastPlan(seed, level), tick: 0, x: PAST_START_X * U, y: PAST_START_Y * U, tx: PAST_START_X, ty: PAST_START_Y, life: 0, lt: 0, got: 0, count: 0,
     shields: PAST_LEVELS[level].shields, cover: PAST_COVER_LIFE, path: [], ghosts: [], ended: 0, endTick: 0, by: -1, acted: 0, moments: [],
   };
 }
@@ -168,8 +181,22 @@ export function pastClampTarget(x: number, y: number): { x: number; y: number } 
 
 /* ================================ Running ================================ */
 
-/** One tick's run toward (tx, ty) px at `speed`, sliding along the walls. */
-export function pastMove(walls: readonly PastWall[], x: number, y: number, tx: number, ty: number, speed: number): { x: number; y: number } {
+/**
+ * pastRev 2: standing against a wall's face with the drag well past it, and a corner of the face close by: the side of the wall he
+ * slips round to (its distance along the face, 1/256 px, signed), or 0. `along` is his place on the face from its low end,
+ * `long` the face, `to` the drag's place on it and `pull` how far past the face the drag is. A drag off either end needs no help,
+ * and one that wants to go further along the face than into it is only sliding.
+ */
+function cornerSlip(along: number, long: number, to: number, pull: number): number {
+  if (to < 0 || to > long || pull < PAST_CORNER_PULL * U) return 0;
+  const low = along <= PAST_CORNER * U && pull > to;
+  const high = long - along <= PAST_CORNER * U && pull > long - to;
+  if (low && (!high || along <= long - along)) return -along;
+  return high ? long - along : 0;
+}
+
+/** One tick's run toward (tx, ty) px at `speed`, sliding along the walls; on pastRev 2 a corner he only clips is rounded. */
+export function pastMove(walls: readonly PastWall[], x: number, y: number, tx: number, ty: number, speed: number, rev: PastRev = PAST_REV_FIRST): { x: number; y: number } {
   const dx = tx * U - x;
   const dy = ty * U - y;
   const d = isqrt(dx * dx + dy * dy);
@@ -191,6 +218,14 @@ export function pastMove(walls: readonly PastWall[], x: number, y: number, tx: n
     else if (k === r - nx) nx = r;
     else if (k === ny - t) ny = t;
     else ny = b;
+    if (rev === PAST_REV_FIRST) continue;
+    if ((ny === t || ny === b) && y === ny) {
+      const slip = cornerSlip(x - l, r - l, tx * U - l, ny === t ? ty * U - t : b - ty * U);
+      if (slip) nx = x + clampInt(slip, -speed, speed);
+    } else if ((nx === l || nx === r) && x === nx) {
+      const slip = cornerSlip(y - t, b - t, ty * U - t, nx === l ? tx * U - l : r - tx * U);
+      if (slip) ny = y + clampInt(slip, -speed, speed);
+    }
   }
   return { x: clampInt(nx, PAST_LEFT * U, PAST_RIGHT * U), y: clampInt(ny, PAST_TOP * U, PAST_BOTTOM * U) };
 }
@@ -240,19 +275,57 @@ export function pastRingCell(s: PastState): number {
   return -1;
 }
 
-/** How far ahead a crossing is shown on the levels with no paths (Hard and Expert), ticks, and how near counts, px. */
-export const PAST_CROSS_AHEAD = 26;
+/** How far ahead a crossing is called (every level), ticks, and how near counts, px. */
+export const PAST_CROSS_AHEAD = 30;
 export const PAST_CROSS_NEAR = 2 * PAST_BODY + 12;
-/** Display only: ticks until ghost `g` and the Captain meet if he runs on as he is, or 0 when they don't within PAST_CROSS_AHEAD. */
+/** Where and when a ghost and the Captain meet if he runs on as he is: `hit` when it would cost a shield, else it only passes close. */
+export interface PastMeeting {
+  /** Ticks from now. */
+  in: number;
+  /** Half way between them then, 1/256 px. */
+  x: number;
+  y: number;
+  hit: boolean;
+}
+/** Display only: the meeting coming within PAST_CROSS_AHEAD, or null. A touch while he is still covered is not one. */
+export function pastMeeting(s: PastState, g: PastGhost): PastMeeting | null {
+  const o = PAST_LEVELS[s.level];
+  const touch2 = (pastTouch(s.rev) * U) ** 2;
+  let { x, y } = s;
+  let near: PastMeeting | null = null;
+  for (let k = 1; k <= PAST_CROSS_AHEAD; k++) {
+    ({ x, y } = pastMove(s.plan.walls, x, y, s.tx, s.ty, o.speed, s.rev));
+    const p = pastGhostAt(g, s.lt + k, o.back);
+    if (!p || k < s.cover) continue;
+    const d2 = (p.x - x) ** 2 + (p.y - y) ** 2;
+    const at = { in: k, x: (p.x + x) >> 1, y: (p.y + y) >> 1 };
+    if (d2 < touch2) return { ...at, hit: true };
+    if (!near && d2 < (PAST_CROSS_NEAR * U) ** 2) near = { ...at, hit: false };
+  }
+  return near;
+}
+/** Display only: ticks until ghost `g` and the Captain come close if he runs on as he is, or 0 when they don't within PAST_CROSS_AHEAD. */
 export function pastCrossing(s: PastState, g: PastGhost): number {
   const o = PAST_LEVELS[s.level];
   let { x, y } = s;
   for (let k = 1; k <= PAST_CROSS_AHEAD; k++) {
-    ({ x, y } = pastMove(s.plan.walls, x, y, s.tx, s.ty, o.speed));
+    ({ x, y } = pastMove(s.plan.walls, x, y, s.tx, s.ty, o.speed, s.rev));
     const p = pastGhostAt(g, s.lt + k, o.back);
     if (p && (p.x - x) ** 2 + (p.y - y) ** 2 < (PAST_CROSS_NEAR * U) ** 2) return k;
   }
   return 0;
+}
+
+/** Did this ghost come closest to him one tick ago, near enough to feel and without a touch? */
+function nearMiss(s: PastState, g: PastGhost, back: boolean, touch2: number): boolean {
+  if (s.lt < 3) return false;
+  const far = (ago: number): number => {
+    const p = pastGhostAt(g, s.lt - ago, back);
+    const i = 2 * (s.lt - ago - 1);
+    return p ? (p.x - s.path[i]!) ** 2 + (p.y - s.path[i + 1]!) ** 2 : Infinity;
+  };
+  const d = far(1);
+  return d >= touch2 && d < (PAST_NEAR_MISS * U) ** 2 && far(0) > d && far(2) >= d && far(2) < Infinity;
 }
 
 /** The drawing's moments are kept this long. */
@@ -271,7 +344,7 @@ export function pastStep(state: PastState, input: ArcadeInputEvent | null): Past
     s.ty = t.y;
     s.acted = 1;
   }
-  const at = pastMove(state.plan.walls, s.x, s.y, s.tx, s.ty, o.speed);
+  const at = pastMove(state.plan.walls, s.x, s.y, s.tx, s.ty, o.speed, s.rev);
   s.x = at.x;
   s.y = at.y;
   const path = state.path.slice();
@@ -292,9 +365,12 @@ export function pastStep(state: PastState, input: ArcadeInputEvent | null): Past
   }
 
   if (!s.cover) {
+    const touch2 = (pastTouch(s.rev) * U) ** 2;
+    if (s.rev !== PAST_REV_FIRST)
+      for (let i = 0; i < s.ghosts.length; i++) if (nearMiss(s, s.ghosts[i]!, o.back, touch2)) say("near", i);
     for (let i = 0; i < s.ghosts.length; i++) {
       const p = pastGhostAt(s.ghosts[i]!, s.lt, o.back);
-      if (!p || (p.x - s.x) ** 2 + (p.y - s.y) ** 2 >= TOUCH2) continue;
+      if (!p || (p.x - s.x) ** 2 + (p.y - s.y) ** 2 >= touch2) continue;
       s.ghosts = s.ghosts.map((g, j) => (j === i ? { ...g, burnt: s.tick } : g));
       s.shields--;
       s.cover = PAST_COVER_HIT;
@@ -355,7 +431,7 @@ export function pastSeconds(ticks: number): string {
 }
 
 export function pastStdParts(state: PastState): StdPart[] | null {
-  if (!state || state.rev !== PAST_REV) return null;
+  if (!state || !pastRevOf(state.rev)) return null;
   const o = PAST_LEVELS[state.level];
   const done = state.ended === 1;
   return [
@@ -385,14 +461,15 @@ export const pastCheckpoint = (s: PastState): PastCheckpoint => ({ tick: s.tick,
 
 export const PAST_INPUT_RANGES = [inputRange(PAST_INPUT_TARGET, [0, PAST_W], [0, PAST_H])] as const;
 
-const games = new Map<Level, ArcadeGame<PastState, ArcadeInputEvent | null>>();
-/** Past Lives at a level (Normal when absent): what the phone plays and the server replays. */
-export function pastGameFor(levelName?: Level | null): ArcadeGame<PastState, ArcadeInputEvent | null> {
+const games = new Map<string, ArcadeGame<PastState, ArcadeInputEvent | null>>();
+/** Past Lives at a level (Normal when absent) on a stamp (the first when absent): what the phone plays and the server replays. */
+export function pastGameFor(levelName?: Level | null, rev: PastRev = PAST_REV_FIRST): ArcadeGame<PastState, ArcadeInputEvent | null> {
   const level = pastLevelOf(levelName);
-  let g = games.get(level);
+  const key = `${level}:${rev}`;
+  let g = games.get(key);
   if (!g) {
-    g = { key: "pastlives", runTicks: PAST_RUN_TICKS, init: (seed) => pastInit(seed, level), step: pastStep, isOver: (s) => s.ended !== 0, score: pastScore, draw: () => {}, inputRanges: PAST_INPUT_RANGES };
-    games.set(level, g);
+    g = { key: "pastlives", runTicks: PAST_RUN_TICKS, init: (seed) => pastInit(seed, level, rev), step: pastStep, isOver: (s) => s.ended !== 0, score: pastScore, draw: () => {}, inputRanges: PAST_INPUT_RANGES };
+    games.set(key, g);
   }
   return g;
 }

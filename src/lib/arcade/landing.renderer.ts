@@ -9,6 +9,7 @@
  * and a helicopter's rotor reach 18 px from the centre.
  */
 import { COLOUR_MARK_PATH, drawColourMark } from "@/lib/colourMark";
+import { landingConflict, type LandingConflict } from "./landingForecast";
 import { prefersMoreContrast } from "@/lib/motion";
 import type { RoundOutcome } from "@/lib/roundEnd/types";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -16,6 +17,7 @@ import { deviceLayer } from "./cache.renderer";
 import { HUD_PILL_FONT } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
+  landingPreview,
   landingLevelSpec,
   landingRunways,
   llLineEnd,
@@ -29,6 +31,7 @@ import {
   LL_R,
   LL_RUN_TICKS,
   LL_W,
+  type LandingPlane,
   type LandingLevel,
   type LandingRunway,
   type LandingState,
@@ -62,6 +65,7 @@ const K = 1.23;
 const RW_HALF = 17.4;
 const RW_BAR = 4.8;
 const APRON = { x: 0.46 * LL_W, y: 0.6 * LL_H, w: 76 * K, h: 44 * K };
+const BEACON_RADIUS = 150;
 const TOWER = { x: APRON.x + APRON.w / 2 + 15 * K, y: APRON.y };
 const PARKED = 8;
 
@@ -159,42 +163,81 @@ function trace(ctx: CanvasRenderingContext2D, segs: readonly Seg[]): void {
 }
 
 /** A soft round glow, as a radial gradient. */
-function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hex: string, a: number): void {
-  if (a <= 0.01 || r <= 0) return;
+function glowPaint(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hex: string, a: number): CanvasGradient {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, rgba(hex, a));
   g.addColorStop(0.45, rgba(hex, a * 0.45));
   g.addColorStop(1, rgba(hex, 0));
-  ctx.fillStyle = g;
+  return g;
+}
+
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, hex: string, a: number, paint?: CanvasGradient): void {
+  if (a <= 0.01 || r <= 0) return;
+  ctx.fillStyle = paint ?? glowPaint(ctx, x, y, r, hex, a);
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
 /** Lights, [x, y, r, colour, strength]: a wet streak below, a bloom, a hard core, a white centre. */
 type Light = readonly [number, number, number, string, number];
-function lights(ctx: CanvasRenderingContext2D, list: readonly Light[], wet = 0.55): void {
-  if (wet > 0)
-    for (const [x, y, r, c, st] of list) {
-      if (st <= 0.02) continue;
-      const g = ctx.createLinearGradient(x, y, x, y + r * 8);
-      g.addColorStop(0, rgba(c, 0.32 * st * wet));
-      g.addColorStop(1, rgba(c, 0));
-      ctx.fillStyle = g;
+
+function wetTrail(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c: string, st: number, wet: number): CanvasGradient {
+  const trail = ctx.createLinearGradient(x, y, x, y + r * 8);
+  trail.addColorStop(0, rgba(c, 0.32 * st * wet));
+  trail.addColorStop(1, rgba(c, 0));
+  return trail;
+}
+
+// Approach lights repeat every half second. Wing lights have the same local positions
+// while a plane holds a heading. Keep only recent exact matches on this drawing surface.
+type Lamp = { trail: CanvasGradient | null; halo: CanvasGradient; core: string; centre: string };
+const signals = new WeakMap<CanvasRenderingContext2D, Map<string, Lamp>>();
+function movingLamp(ctx: CanvasRenderingContext2D, light: Light, wet: number): Lamp {
+  let saved = signals.get(ctx);
+  if (!saved) {
+    saved = new Map();
+    signals.set(ctx, saved);
+  }
+  const [x, y, r, c, st] = light;
+  const key = `${x}/${y}/${r}/${c}/${st}/${wet}`;
+  let paint = saved.get(key);
+  if (!paint) {
+    if (saved.size >= 256) saved.clear();
+    paint = {
+      trail: wet > 0 ? wetTrail(ctx, x, y, r, c, st, wet) : null,
+      halo: glowPaint(ctx, x, y, r * 3.4, c, 0.6 * st),
+      core: rgba(c, Math.min(1, 0.5 + st)),
+      centre: rgba("#ffffff", 0.85 * st),
+    };
+    saved.set(key, paint);
+  }
+  return paint;
+}
+
+function lights(ctx: CanvasRenderingContext2D, list: readonly Light[], wet = 0.55, moving = false): void {
+  const paint = moving ? list.map((light) => movingLamp(ctx, light, wet)) : null;
+  if (wet > 0) {
+    list.forEach(([x, y, r, c, st], i) => {
+      if (st <= 0.02) return;
+      ctx.fillStyle = paint?.[i]?.trail ?? wetTrail(ctx, x, y, r, c, st, wet);
       ctx.beginPath();
       ctx.ellipse(x, y + r * 4.2, r * 0.9, r * 3.6, 0, 0, Math.PI * 2);
       ctx.fill();
-    }
-  for (const [x, y, r, c, st] of list) if (st > 0.02) glow(ctx, x, y, r * 3.4, c, 0.6 * st);
-  for (const [x, y, r, c, st] of list) {
-    if (st <= 0.02) continue;
-    ctx.fillStyle = rgba(c, Math.min(1, 0.5 + st));
+    });
+  }
+  list.forEach(([x, y, r, c, st], i) => {
+    if (st > 0.02) glow(ctx, x, y, r * 3.4, c, 0.6 * st, paint?.[i]?.halo);
+  });
+  list.forEach(([x, y, r, c, st], i) => {
+    if (st <= 0.02) return;
+    ctx.fillStyle = paint?.[i]?.core ?? rgba(c, Math.min(1, 0.5 + st));
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = rgba("#ffffff", 0.85 * st);
+    ctx.fillStyle = paint?.[i]?.centre ?? rgba("#ffffff", 0.85 * st);
     ctx.beginPath();
     ctx.arc(x, y, r * 0.5, 0, Math.PI * 2);
     ctx.fill();
-  }
+  });
 }
 
 /** A point in a runway's own frame (along, across), in world px. */
@@ -476,17 +519,51 @@ export function landingScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView
 
 /* ---- Moving things ---- */
 
+// Canvas gradients use the transform at fill time. Keep the fixed colours and stops for
+// the tower and aircraft once per drawing surface. Positions and angles are still live.
+function mixFlightPaints(ctx: CanvasRenderingContext2D) {
+  const { x, y } = TOWER;
+  const beacon = ctx.createRadialGradient(x, y, 0, x, y, BEACON_RADIUS);
+  beacon.addColorStop(0, "rgba(196,240,226,0.2)");
+  beacon.addColorStop(1, "rgba(196,240,226,0)");
+  const cone = (hit: boolean) => {
+    const g = ctx.createLinearGradient(14, 0, 80, 0);
+    g.addColorStop(0, `rgba(238,240,226,${hit ? 0.14 : 0.5})`);
+    g.addColorStop(0.6, `rgba(226,232,222,${hit ? 0.05 : 0.2})`);
+    g.addColorStop(1, "rgba(226,232,222,0.02)");
+    return g;
+  };
+  const spine = ctx.createLinearGradient(0, -14, 0, 14);
+  spine.addColorStop(0, "rgba(255,255,255,0.24)");
+  // Shape the fuselage with a tight reflection along the spine, leaving both wings in runway colour.
+  spine.addColorStop(0.32, "transparent");
+  spine.addColorStop(0.44, "rgba(255,255,255,0.38)");
+  spine.addColorStop(0.53, "transparent");
+  spine.addColorStop(0.64, "rgba(0,0,0,0.26)");
+  spine.addColorStop(1, "rgba(0,0,0,0.14)");
+  const pool = glowPaint(ctx, 54, 0, 15, "#fff6e0", 0.26);
+  const halo = [...LL_COLOURS.map((c) => c.hex), HELI_HEX].map((c) => glowPaint(ctx, 0, 0, LL_R * 1.8, c, 0.2));
+  return { beacon, spine, cone: cone(false), hit: cone(true), pool, halo };
+}
+
+const flightPaintByContext = new WeakMap<CanvasRenderingContext2D, ReturnType<typeof mixFlightPaints>>();
+function flightPaints(ctx: CanvasRenderingContext2D) {
+  let paint = flightPaintByContext.get(ctx);
+  if (!paint) {
+    paint = mixFlightPaints(ctx);
+    flightPaintByContext.set(ctx, paint);
+  }
+  return paint;
+}
+
 /** The tower's turning beacon: two faint sweeps. */
 function drawBeacon(ctx: CanvasRenderingContext2D, t: number): void {
   const { x: tx, y: ty } = TOWER;
   const ba = t * 0.9 + 0.6;
+  const L = BEACON_RADIUS;
+  ctx.fillStyle = flightPaints(ctx).beacon;
   for (const off of [0, Math.PI]) {
     const an = ba + off;
-    const L = 150;
-    const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, L);
-    g.addColorStop(0, "rgba(196,240,226,0.2)");
-    g.addColorStop(1, "rgba(196,240,226,0)");
-    ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(tx, ty);
     ctx.lineTo(tx + Math.cos(an - 0.13) * L, ty + Math.sin(an - 0.13) * L);
@@ -499,7 +576,7 @@ function drawBeacon(ctx: CanvasRenderingContext2D, t: number): void {
 /** The approach lights' "rabbit": a white strobe running in toward each threshold twice a second. */
 function drawRabbits(ctx: CanvasRenderingContext2D, runways: readonly LandingRunway[], t: number): void {
   const ph = (((t * 2) % 1) + 1) % 1;
-  lights(ctx, runways.map((r): Light => [...rwPt(r, -74 + ph * 14, 0), 2.2, "#ffffff", 1]));
+  lights(ctx, runways.map((r): Light => [...rwPt(r, -74 + ph * 14, 0), 2.2, "#ffffff", 1]), 0.55, true);
 }
 
 export interface LandingPlaneLook {
@@ -518,8 +595,9 @@ export interface LandingPlaneLook {
 }
 
 /** A plane: its shadow below, landing lights ahead, the body in its colour, nav lights and the tail strobe. */
-export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlaneLook, t: number): void {
+export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlaneLook, t: number, marks?: boolean): void {
   const hex = llColourHex(pl.c);
+  const paint = flightPaints(ctx);
   const air = pl.ground ? 0.3 : 1;
   const ca = Math.cos(pl.a);
   const sa = Math.sin(pl.a);
@@ -532,11 +610,7 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
     ctx.save();
     ctx.rotate(pl.a);
     ctx.scale(m, m);
-    const cg = ctx.createLinearGradient(14, 0, 80, 0);
-    cg.addColorStop(0, `rgba(238,240,226,${pl.hit ? 0.14 : 0.5})`);
-    cg.addColorStop(0.6, `rgba(226,232,222,${pl.hit ? 0.05 : 0.2})`);
-    cg.addColorStop(1, "rgba(226,232,222,0.02)");
-    ctx.fillStyle = cg;
+    ctx.fillStyle = pl.hit ? paint.hit : paint.cone;
     ctx.beginPath();
     ctx.moveTo(14, -2);
     ctx.lineTo(74, -23);
@@ -544,10 +618,10 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
     ctx.lineTo(14, 2);
     ctx.closePath();
     ctx.fill();
-    if (!pl.hit) glow(ctx, 54, 0, 15, "#fff6e0", 0.26);
+    if (!pl.hit) glow(ctx, 54, 0, 15, "#fff6e0", 0.26, paint.pool);
     ctx.restore();
   }
-  glow(ctx, 0, 0, LL_R * 1.8 * m, hex, 0.2);
+  glow(ctx, 0, 0, LL_R * 1.8 * m, hex, 0.2, m === 1 ? paint.halo[pl.c] : undefined);
   if (pl.kind === LL_KIND_HELI) {
     const k = HELI_SCALE * m;
     ctx.fillStyle = "rgba(2,8,14,0.42)";
@@ -597,7 +671,7 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
     ctx.ellipse(3.4, 0, 2.8, 3, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    lights(ctx, [[-17 * k * ca, -17 * k * sa, 1.3, END, 1]], 0);
+    lights(ctx, [[-17 * k * ca, -17 * k * sa, 1.3, END, 1]], 0, true);
     ctx.restore();
     return;
   }
@@ -634,15 +708,7 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
   ctx.stroke();
   ctx.fillStyle = hex;
   ctx.fill();
-  const hl = ctx.createLinearGradient(0, -14, 0, 14);
-  hl.addColorStop(0, "rgba(255,255,255,0.24)");
-  // Shape the fuselage with a tight reflection along the spine, leaving both wings in runway colour.
-  hl.addColorStop(0.32, "transparent");
-  hl.addColorStop(0.44, "rgba(255,255,255,0.38)");
-  hl.addColorStop(0.53, "transparent");
-  hl.addColorStop(0.64, "rgba(0,0,0,0.26)");
-  hl.addColorStop(1, "rgba(0,0,0,0.14)");
-  ctx.fillStyle = hl;
+  ctx.fillStyle = paint.spine;
   ctx.fill();
   // The spine's light and the cockpit.
   const body = jet ? 1.5 : 1.8;
@@ -662,8 +728,8 @@ export function drawLandingPlane(ctx: CanvasRenderingContext2D, pl: LandingPlane
   const wt = (lx: number, ly: number): [number, number] => [(lx * ca - ly * sa) * k, (lx * sa + ly * ca) * k];
   const strobe = (t * 1.25 + ((pl.x * 7) % 7) / 7) % 1 < 0.18 ? 1 : 0.45;
   const [bx, span] = jet ? [-9.6, 12] : [-5.2, 14.6];
-  lights(ctx, [[...wt(bx, -span), 1.3, "#ff4040", 1], [...wt(bx, span), 1.3, "#40ff7a", 1], [...wt(-14.6, 0), 1.3, "#ffffff", strobe]], 0);
-  if (MARKS[pl.c] && prefersMoreContrast()) drawColourMark(ctx, MARKS[pl.c]!, 0, 0, 15 * m);
+  lights(ctx, [[...wt(bx, -span), 1.3, "#ff4040", 1], [...wt(bx, span), 1.3, "#40ff7a", 1], [...wt(-14.6, 0), 1.3, "#ffffff", strobe]], 0, true);
+  if (MARKS[pl.c] && (marks ?? prefersMoreContrast())) drawColourMark(ctx, MARKS[pl.c]!, 0, 0, 15 * m);
   ctx.restore();
 }
 
@@ -762,7 +828,7 @@ function drawWarn(ctx: CanvasRenderingContext2D, x: number, y: number): void {
 }
 
 /** A plane after touchdown rolling down its runway, its trail behind it. */
-function drawRolling(ctx: CanvasRenderingContext2D, r: LandingRunway, c: number, kind: number, roll: number, t: number, gone = true, wide = 1): void {
+function drawRolling(ctx: CanvasRenderingContext2D, r: LandingRunway, c: number, kind: number, roll: number, t: number, gone = true, wide = 1, marks?: boolean): void {
   const [x, y] = rwPt(r, r.len * roll, 0);
   ctx.save();
   if (gone && roll > 0.85) ctx.globalAlpha *= Math.max(0, 1 - (roll - 0.85) / 0.15);
@@ -780,7 +846,7 @@ function drawRolling(ctx: CanvasRenderingContext2D, r: LandingRunway, c: number,
   }
   ctx.stroke();
   if (roll < 0.5) for (const o of [-5, 5]) glow(ctx, ...rwPt(r, 14 - roll * 20, o), (5 + roll * 16) * 2, "#c9d3e2", 0.35 * (1 - roll * 2));
-  drawLandingPlane(ctx, { c, kind, x, y, a: (r.ang * Math.PI) / 180, ground: true, scale: 1 - 0.14 * Math.min(1, roll * 3) }, t);
+  drawLandingPlane(ctx, { c, kind, x, y, a: (r.ang * Math.PI) / 180, ground: true, scale: 1 - 0.14 * Math.min(1, roll * 3) }, t, marks);
   ctx.restore();
 }
 
@@ -826,6 +892,90 @@ function drawPath(ctx: CanvasRenderingContext2D, x: number, y: number, path: rea
   }
   ctx.strokeStyle = hex;
   ctx.lineWidth = thin ? 1.8 : 3.4;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Predictions are absolute ticks. Reuse them between course changes. One canvas must
+ * never borrow another game's forecast, including an intro on the same seed. */
+const forecasts = new WeakMap<CanvasRenderingContext2D, {
+  arrivals: LandingState["arrivals"];
+  key: string;
+  tick: number;
+  risk: LandingConflict | null;
+}>();
+
+function approachGuide(ctx: CanvasRenderingContext2D, s: LandingState, preview: LandingPlane | null): void {
+  if (preview) {
+    const x = preview.x / LL_FP;
+    const y = preview.y / LL_FP;
+    const colour = llColourHex(preview.c);
+    drawPath(ctx, x, y, preview.path, colour);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, LL_R + 8, 0, Math.PI * 2);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    const to = preview.path;
+    if (preview.ok && to.length) {
+      drawReticle(ctx, to.at(-2)! / LL_FP, to.at(-1)! / LL_FP, colour);
+    } else if (s.held) {
+      const end = llLineEnd(s.sx, s.sy, s.fx, s.fy);
+      drawReticle(ctx, end.x, end.y, colour);
+    }
+  } else if (s.held) drawReticle(ctx, s.fx, s.fy, "#d5e8ed");
+
+  if (s.planes.length < 2) return;
+  const key = [s.sel, s.armed, s.drawing, ...s.planes.map((p) => p.id)].join("/");
+  let memo = forecasts.get(ctx);
+  // A drag can change direction every frame. Between inputs even an eight-second forecast
+  // only needs to move its horizon a few times a second. Markers themselves remain live.
+  if (!memo || memo.arrivals !== s.arrivals || memo.key !== key || memo.tick > s.tick || s.tick - memo.tick >= (s.drawing ? 2 : 8)) {
+    memo = { arrivals: s.arrivals, key, tick: s.tick, risk: landingConflict(s, preview) };
+    forecasts.set(ctx, memo);
+  }
+  const risk = memo.risk;
+  if (!risk || risk.tick <= s.tick) return;
+  const touch = risk.kind === "touch";
+  const x = (risk.ax + risk.bx) / 2;
+  const y = (risk.ay + risk.by) / 2;
+  const colour = touch ? "#ff6a68" : "#ffce73";
+  ctx.save();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = colour;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(risk.ax, risk.ay);
+  ctx.lineTo(risk.bx, risk.by);
+  ctx.stroke();
+  for (const [px, py] of [[risk.ax, risk.ay], [risk.bx, risk.by]] as const) {
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fillStyle = colour;
+    ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, 11, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  if (touch) {
+    ctx.moveTo(x - 4, y - 4);
+    ctx.lineTo(x + 4, y + 4);
+    ctx.moveTo(x + 4, y - 4);
+    ctx.lineTo(x - 4, y + 4);
+  } else {
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x, y + 1);
+    ctx.moveTo(x, y + 5);
+    ctx.lineTo(x, y + 5.1);
+  }
   ctx.stroke();
   ctx.restore();
 }
@@ -1085,7 +1235,7 @@ export const landingOutcome = (s: Pick<LandingState, "crash">): RoundOutcome => 
 
 /** The count of landings, bold white on the field; the computer's panel lists it with the rest instead. */
 function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: LandingView): void {
-  noteHud({ label: "Landed", value: `${s.pts} / ${landingLevelSpec(s.level).goal}`, main: true, gold: s.pts >= landingLevelSpec(s.level).goal });
+  noteHud({ label: s.armed === undefined ? "Landed" : "Landings", value: `${s.pts} / ${landingLevelSpec(s.level).goal}`, main: true, gold: s.pts >= landingLevelSpec(s.level).goal });
   noteHud({ label: "Close calls", value: String(s.close) });
   if (!hudInWorld()) return;
   ctx.save();
@@ -1095,7 +1245,7 @@ function drawCount(ctx: CanvasRenderingContext2D, s: LandingState, view: Landing
   ctx.shadowColor = "rgba(0,6,12,0.75)";
   ctx.shadowBlur = 4;
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(String(s.pts), view.left + 19, view.top + 21);
+  ctx.fillText(s.armed === undefined ? String(s.pts) : `${s.pts} / ${landingLevelSpec(s.level).goal}`, view.left + 19, view.top + 21);
   ctx.restore();
 }
 
@@ -1105,7 +1255,8 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
   const view = opts.view ?? LANDING_WORLD;
   const over = s.crash !== null || s.tick >= LL_RUN_TICKS;
   const runways = landingRunways(s.level);
-  deviceLayer(ctx, `landing:${s.level}${prefersMoreContrast() ? ":marks" : ""}`, (c) => paintGround(c, s.level, view));
+  const marks = prefersMoreContrast();
+  deviceLayer(ctx, `landing:${s.level}${marks ? ":marks" : ""}`, (c) => paintGround(c, s.level, view));
   if (over) {
     const { outcome, s: e } = opts.end ?? { outcome: landingOutcome(s).result, s: 9 };
     if (outcome === "win") drawWin(ctx, s, runways, e, t, view);
@@ -1123,7 +1274,7 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
     if (l.c === LL_HELI_C) drawSettling(ctx, age, t);
     else {
       const r = runways.find((q) => q.c === l.c);
-      if (r) drawRolling(ctx, r, l.c, l.kind, Math.min(1, 0.05 + age * 0.95), t);
+      if (r) drawRolling(ctx, r, l.c, l.kind, Math.min(1, 0.05 + age * 0.95), t, true, 1, marks);
     }
   }
   // Arrivals due in the next 2 s: a triangle at the edge.
@@ -1133,8 +1284,13 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
     if (due > 120) break;
     if (due > 0) drawTab(ctx, a[5], a[1], a[2], view);
   }
-  for (const p of s.planes) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, llColourHex(p.c));
-  if (s.held && s.sel >= 0) {
+  const preview = landingPreview(s);
+  for (const p of s.planes) {
+    if (p.id !== preview?.id) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, llColourHex(p.c));
+    else if (!s.drawing && p.ok) drawPath(ctx, p.x / LL_FP, p.y / LL_FP, p.path, llColourHex(p.c), 0.6, true);
+  }
+  if (s.armed !== undefined) approachGuide(ctx, s, preview);
+  else if (s.held && s.sel >= 0) {
     const p = s.planes.find((q) => q.id === s.sel);
     if (p) {
       const e = llLineEnd(s.sx, s.sy, s.fx, s.fy);
@@ -1150,12 +1306,12 @@ export function drawLanding(ctx: CanvasRenderingContext2D, s: LandingState, opts
     const dt = s.tick - d.tick;
     const age = dt / 90;
     if (age < 0 || age > 1) continue;
-    drawLandingPlane(ctx, { c: d.c, kind: d.kind, x: (d.x + d.vx * dt) / LL_FP, y: (d.y + d.vy * dt) / LL_FP, a: Math.atan2(d.vy, d.vx), alpha: 1 - age }, t);
+    drawLandingPlane(ctx, { c: d.c, kind: d.kind, x: (d.x + d.vx * dt) / LL_FP, y: (d.y + d.vy * dt) / LL_FP, a: Math.atan2(d.vy, d.vx), alpha: 1 - age }, t, marks);
   }
   for (const p of s.planes) {
     // Where the play area runs on past the field, an arrival fades in over its first stretch.
     const since = s.tick - (s.arrivals[p.id]?.[0] ?? 0);
-    drawLandingPlane(ctx, { c: p.c, kind: p.kind, x: p.x / LL_FP, y: p.y / LL_FP, a: Math.atan2(p.vy, p.vx), ...(since < 24 ? { alpha: Math.max(0, since / 24) } : {}) }, t);
+    drawLandingPlane(ctx, { c: p.c, kind: p.kind, x: p.x / LL_FP, y: p.y / LL_FP, a: Math.atan2(p.vy, p.vx), ...(s.armed === undefined && since < 24 ? { alpha: Math.max(0, since / 24) } : {}) }, t, marks);
   }
   for (const p of s.planes) if (p.fuel >= 0) drawFuel(ctx, p.x / LL_FP, p.y / LL_FP, p.fuel / LL_FUEL_TICKS);
   drawCount(ctx, s, view);

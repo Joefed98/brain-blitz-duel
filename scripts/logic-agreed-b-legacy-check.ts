@@ -4,7 +4,7 @@
  * and every grade of ~15 answers each, recorded before any rule changed (logic-agreed-b-legacy-record.ts).
  *   1. The stored puzzles and answers grade to the same whole result, byte for byte.
  *   2. With the game's own pin set, the same seed deals the same puzzle, byte for byte.
- *   3. A game with an agreed stamp deals it now, one above the recorded one, and nothing stays pinned.
+ *   3. A game with an agreed stamp deals it now, one above the recorded one (two for Hanoi and Regions), and nothing stays pinned.
  * Run: bun scripts/logic-agreed-b-legacy-check.ts [game…]
  */
 import { readFileSync } from "node:fs";
@@ -18,6 +18,7 @@ const STAMP: Record<LegacyType, string> = {
   tubes: "tubesRev", fillomino: "fillominoRev", fences: "fencesRev", tower: "towerRev", flood: "floodRev",
   queens: "queensRev", roundtrip: "roundTripRev", codebreaker: "codebreakerRev", balltrack: "btRev",
 };
+const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4, fillomino: 5 };
 const want = process.argv.slice(2).filter((a) => (LEGACY_TYPES as readonly string[]).includes(a));
 const deals = JSON.parse(gunzipSync(readFileSync(LEGACY_FIXTURE)).toString()) as LegacyDeal[];
 let failed = 0;
@@ -39,9 +40,9 @@ for (const type of LEGACY_TYPES) {
     if (JSON.stringify(legacyDeal(type, d.level, d.seed, pin ? [pin] : [])) !== JSON.stringify(d.puzzle)) fail(`${at}: the old deal differs`);
     const was = (d.puzzle as Record<string, number>)[STAMP[type]]!;
     const now = (legacyDeal(type, d.level, d.seed, type === "codebreaker" ? ["prePuzzlesB"] : []) as unknown as Record<string, number>)[STAMP[type]];
-    if (now !== was + (pin ? 1 : 0)) fail(`${at}: deals ${STAMP[type]} ${String(now)}, recorded ${was}`);
+    if (now !== (LIVE_STAMP[type] ?? was + (pin ? 1 : 0))) fail(`${at}: deals ${STAMP[type]} ${String(now)}, recorded ${was}`);
   }
-  console.log(`  ${type}: ${mine.length} deals and ${answers} grades as recorded; deals ${STAMP[type]} ${pin ? "one up" : "unchanged"}`);
+  console.log(`  ${type}: ${mine.length} deals and ${answers} grades as recorded; deals ${STAMP[type]} ${LIVE_STAMP[type] ?? (pin ? "one up" : "unchanged")}`);
 }
 if (activeDealPins().length) fail(`left pinned: ${activeDealPins().join(", ")}`);
 if (failed) {

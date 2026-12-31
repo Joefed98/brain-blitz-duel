@@ -563,6 +563,17 @@ export function PipelineBoard(props: PipelineBoardProps) {
             data-wrong={wrong?.has(cell) ? "true" : undefined}
             data-untouched={untouched?.has(cell) ? "true" : undefined}
             aria-label={cell === source ? "The red valve: lets the water in" : `Pipe tile ${cell + 1}`}
+            onContextMenu={onTurn && ((event) => event.preventDefault())}
+            onPointerDown={
+              onTurn &&
+              ((event) => {
+                // Shift + Space sends the same secondary press as a right click. Neither produces a click.
+                if (event.pointerType !== "mouse" || event.button !== 2 || cell === source) return;
+                event.preventDefault();
+                pressed.current.set(cell, -1);
+                onTurn(cell, -1);
+              })
+            }
             onClick={
               onTurn &&
               ((e: ReactMouseEvent<HTMLButtonElement>) => {

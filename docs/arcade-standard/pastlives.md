@@ -1,6 +1,7 @@
 # Past Lives on the arcade scoring standard
 
-Live stamp: **`pastRev` 1** (27 Dec 2026). Born on the standard: there is no older stamp.
+Live stamp: **`pastRev` 2** (30 Dec 2026; see "Rev 2" below). Rounds stamped `pastRev` 1 (27 Dec 2026, born on the standard) replay
+and score as they always did.
 
 **Past Lives** (`pastlives`; Action) is a run of short lives on one deck. Every life you finish runs again beside you as a
 ghost, step for step as you ran it, so the maze you dodge is the one you drew. Built from Joe's pick of the December idea
@@ -10,6 +11,26 @@ Sim `src/lib/arcade/pastlives.ts` (levels as data in `pastlivesLevels.ts`), art 
 shares with Return to Sender in `actionLook.renderer.ts`, stage `src/puzzles/pastlives.tsx`, replay `replayPastRun(seed, raw,
 rev, level)` in `src/lib/duel/pastlives.ts`, deal `pastlivesDeal.server.ts`, check `scripts/pastlives-check.ts`, oracle
 `scripts/pastlives-oracle.ts`, simulated players `scripts/pastlives-bots.ts`.
+
+## Rev 2 (30 Dec 2026)
+
+The same deck, lives, levels and marks with a kinder hand. A round without a known stamp is refused; a sim asked for without one is rev 1.
+
+- **Corners.** Held against a wall within 16 px of its end, with the drag at least 12 px past the wall and pulling into it more than
+  along it, he slips round the end at his own speed. The middle of a wall still stops him. On rev 1 he stuck.
+- **A brush.** Two bodies touch when their middles are nearer than 26 px (30 on rev 1), so the drawn figures must overlap by 4 px. A
+  ghost whose nearest pass is under 40 px without a touch is a near miss: a white ring and a soft sound, no marks.
+- **The thumb.** On the phone, a thumb that turns back 7 px gives up a target 40 px or more ahead, so he turns at once instead of
+  running off the rest of the last drag. The log holds the target as before.
+- **The deal.** The same proved lists, less eleven seeds (eight on Easy, three on Normal) that a player who only stops for every ghost
+  would now take to 190 (`PAST_LEFT_OUT`): 112, 117, 120 and 120 are dealt.
+
+Drawing, both stamps: the deck is a clock whose hand goes round once in 12 s of a life, with a mark on its rim where each past life
+ends. A ghost about to touch him if he runs on as he is glows red up to half a second ahead, with a ring closing where they would meet, on
+every level. The life that does hit him shows its whole path for a second. Old lives' trails are shorter and fainter, behind the cells.
+
+Proof: `pastlives-polish-check` replays 16 runs recorded on rev 1 before the change, holds each rule above, and takes the oracle's run
+on every dealt seed through the server's grade (a sample; `--full --level=<level>` for all). All 469 dealt seeds reach 200.
 
 ## Rules (`pastRev` 1)
 

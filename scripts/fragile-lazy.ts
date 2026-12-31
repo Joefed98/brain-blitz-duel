@@ -2,7 +2,7 @@
  * Fragile's lazy hands (27 Dec 2026): play that aims at nothing, which must never pay (fragile-check). Codex's review found
  * that launching a heap of globes and letting them fall, or sweeping one finger up and down, could earn the juggling points.
  */
-import { FR_INPUT, FR_RACK_X, FR_RACK_Y, FRAGILE_LEVELS, fragileInit, fragileStep, type FragileState } from "../src/lib/arcade/fragile";
+import { FR_INPUT, FR_RACK_X, FR_RACK_Y, FRAGILE_LEVELS, fragileInit, fragileStep, type FragileRev, type FragileState } from "../src/lib/arcade/fragile";
 import type { Level } from "../src/lib/levels/levels";
 
 /** Where the finger is and whether it is down, at a tick. */
@@ -34,8 +34,8 @@ export const SWEEPS: Record<string, LazyHand> = Object.fromEntries(
   ),
 );
 
-export function lazyRun(seed: number, level: Level, hand: LazyHand): FragileState {
-  let s = fragileInit(seed, level);
+export function lazyRun(seed: number, level: Level, hand: LazyHand, rev: FragileRev = 1): FragileState {
+  let s = fragileInit(seed, level, rev);
   while (!s.ended) {
     const h = hand(s.tick, level);
     s = fragileStep(s, { t: s.tick + 1, k: FR_INPUT, a: h.x, b: h.y, c: h.down ? 1 : 0, d: 0 });

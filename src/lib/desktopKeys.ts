@@ -148,9 +148,11 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   codebreaker: [["1–8", "colour"], ["Backspace", "lift a peg"], ["Esc", "clear"], ["Enter", "check"]],
   blueprint: [["← → ↑ ↓", "square"], ["Space", "add a cube"], ["Backspace", "remove"], ["Z", "undo"], ["Enter", "check or done"]],
   untangle: [["Drag", "a bead"], ["Z", "undo"], ["R", "reset"]],
-  tower: [["1–4", "post"], ["Z", "undo"], ["R", "reset"]],
+  tower: [["1–4", "post"], ["G", "gold post"], ["Z", "undo"], ["R", "reset"]],
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern
+  tightfit: [["← → ↑ ↓", "turn"], ["Q / E", "spin left or right"], ["Space", "hold to charge"]],
+  landing: [["← → / ↑ ↓", "preview a plane"], ["Enter / Space", "take the direct route"], ["Esc", "cancel"], ["Drag", "draw a detour"]],
   blockparty: [["← → ↑ ↓", "move"], ["Space", "turn (twice: flip)"], ["Hold Space + arrows", "carry a piece"], ["R", "reset"]],
   pipes: [["← → ↑ ↓", "tile"], ["Space", "turn"], ["Shift + Space", "turn back"], ["Z", "undo"], ["R", "reset"]],
   flow: [["Drag", "join two marbles"], ["Z", "undo"], ["R", "reset"]],

@@ -147,7 +147,7 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
   const deal = codebreakerDealOf(puzzle);
   const key = stateKey ?? `codebreaker:${phaseStartedAt}`;
   const pegs = deal?.pegs ?? 4;
-  const free = codebreakerFreeRows(deal);
+  const free = useMemo(() => codebreakerFreeRows(deal), [deal]);
   const [tries, setTries] = useStageState<CodebreakerTry[]>(key, "cbTries", () => []);
   const [result, setResult] = useStageState<CbResult>(key, "cbResult", () => ({ marks: [], cracked: false, out: false, code: null }));
   const [cur, setCur] = useStageState<(number | null)[]>(key, "cbCur", () => new Array<number | null>(pegs).fill(null));
@@ -301,20 +301,23 @@ function CodebreakerStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAns
     setLastRow(lastMarks ? { marks: lastMarks, pegs } : null);
   }, [lastMarks, pegs]);
 
-  if (!deal) return null;
-
   // A try waiting for its marks shows as checked with an empty window; the draft row waits below it.
   const at = tries.length;
-  const rows: CodeRow[] = [
-    ...free.map((r) => ({ kind: "free" as const, label: "Free", pegs: r.pegs, marks: [r.beads, r.rings] as const })),
-    ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
-      const label = String(t + 1);
-      const tryRow = tries[t];
-      if (tryRow) return { kind: "try", label, pegs: tryRow.pegs, marks: result.marks[t] ?? null };
-      if (t === at && !over) return { kind: "now", label, pegs: cur, marks: null };
-      return { kind: "blank", label, pegs: new Array<null>(pegs).fill(null), marks: null };
-    }),
-  ];
+  const rows = useMemo<CodeRow[]>(() => {
+    if (!deal) return [];
+    return [
+      ...free.map((r) => ({ kind: "free" as const, label: "Free", pegs: r.pegs, marks: [r.beads, r.rings] as const })),
+      ...Array.from({ length: deal.tries }, (_, t): CodeRow => {
+        const label = String(t + 1);
+        const tryRow = tries[t];
+        if (tryRow) return { kind: "try", label, pegs: tryRow.pegs, marks: result.marks[t] ?? null };
+        if (t === at && !over) return { kind: "now", label, pegs: cur, marks: null };
+        return { kind: "blank", label, pegs: new Array<null>(pegs).fill(null), marks: null };
+      }),
+    ];
+  }, [deal, free, tries, result.marks, at, over, cur, pegs]);
+
+  if (!deal) return null;
   const full = !cur.some((c) => c === null);
   const empty = cur.every((c) => c === null);
   const won = result.cracked;

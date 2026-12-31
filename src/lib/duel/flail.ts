@@ -1,11 +1,11 @@
 /**
- * Flail's round plumbing (flailRev 1, Retro, Dec 2026; docs/arcade-standard/flail.md): the phone sends its thumb's log; the
+ * Flail's round plumbing (flailRev 1, Retro, Dec 2026; flailRev 2, 30 Dec 2026; docs/arcade-standard/flail.md): the phone sends its thumb's log; the
  * server replays it on the STORED seed (one from the level's proved deal, flailDeal.server.ts) at the stored level and
  * keeps its own score (makeArcadeRun).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
-import { flailCheckpoint, flailGameFor, flailLevelOf, flailStdParts, FLAIL_CHECKPOINT_INTERVAL, FLAIL_CHECKPOINT_KEYS, FLAIL_LEVELS, FLAIL_REV, type FlailCheckpoint, type FlailState } from "@/lib/arcade/flail";
+import { flailCheckpoint, flailGameFor, flailHot, flailLevelOf, flailStdParts, FLAIL_CHECKPOINT_INTERVAL, FLAIL_CHECKPOINT_KEYS, FLAIL_LEVELS, FLAIL_REV, FLAIL_REV_FAIR, type FlailCheckpoint, type FlailState } from "@/lib/arcade/flail";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
@@ -18,19 +18,20 @@ export { FLAIL_TIME_MS } from "./types";
 export function flailDealOf(puzzle: unknown): FlailPuzzleData | null {
   if (!puzzle || typeof puzzle !== "object") return null;
   const p = puzzle as Record<string, unknown>;
-  if (p["type"] !== "flail" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["flailRev"] !== FLAIL_REV) return null;
+  if (p["type"] !== "flail" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || (p["flailRev"] !== FLAIL_REV && p["flailRev"] !== FLAIL_REV_FAIR)) return null;
   const level = p["level"];
   if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
   return p as unknown as FlailPuzzleData;
 }
 
-const runs = new Map<Level, ReturnType<typeof makeArcadeRun<FlailState, FlailCheckpoint>>>();
-function runFor(level?: Level | null) {
+const runs = new Map<string, ReturnType<typeof makeArcadeRun<FlailState, FlailCheckpoint>>>();
+function runFor(level?: Level | null, rev: number = FLAIL_REV) {
   const lv = flailLevelOf(level);
-  let r = runs.get(lv);
+  const key = `${rev}:${lv}`;
+  let r = runs.get(key);
   if (!r) {
-    r = makeArcadeRun<FlailState, FlailCheckpoint>({ tag: "flail", game: flailGameFor(lv), checkpoint: flailCheckpoint, keys: FLAIL_CHECKPOINT_KEYS, interval: FLAIL_CHECKPOINT_INTERVAL });
-    runs.set(lv, r);
+    r = makeArcadeRun<FlailState, FlailCheckpoint>({ tag: "flail", game: flailGameFor(lv, rev), checkpoint: flailCheckpoint, keys: FLAIL_CHECKPOINT_KEYS, interval: FLAIL_CHECKPOINT_INTERVAL });
+    runs.set(key, r);
   }
   return r;
 }
@@ -58,8 +59,8 @@ export interface FlailResult extends FlatReplay<FlailState, FlailCheckpoint> {
 const facts = (s: FlailState) => ({ cleared: s.ended === 1, killed: s.killed, total: s.plan.total, bigs: s.bigs, bestSwing: s.bestSwing, shields: s.shields, maxShields: FLAIL_LEVELS[s.plan.level].shields, wave: s.wave + 1, cause: s.ended === 2 ? s.cause : 0, parts: flailStdParts(s) ?? [] });
 
 /** The single place a Flail score is worked out. `observe` (display only) sees every state the replay steps to. */
-export function replayFlailRun(seed: number, raw: string, level?: Level | null, observe?: (state: FlailState) => void): FlailResult {
-  const r = runFor(level).replay(seed, raw, observe);
+export function replayFlailRun(seed: number, raw: string, level?: Level | null, observe?: (state: FlailState) => void, rev: number = FLAIL_REV): FlailResult {
+  const r = runFor(level, rev).replay(seed, raw, observe);
   return { ...r, ...facts(r.state) };
 }
 
@@ -80,14 +81,14 @@ export interface FlailRunSummary extends FlailResult {
   hurts: FlailMark[];
   bigMarks: FlailMark[];
 }
-export function flailRunSummary(seed: number, raw: string, level?: Level | null): FlailRunSummary {
+export function flailRunSummary(seed: number, raw: string, level?: Level | null, rev: number = FLAIL_REV): FlailRunSummary {
   const path: [number, number, number][] = [];
   const wrecks: FlailMark[] = [];
   const hurts: FlailMark[] = [];
   const bigMarks: FlailMark[] = [];
   const hot = FLAIL_LEVELS[flailLevelOf(level)].hot;
   const r = replayFlailRun(seed, raw, level, (s) => {
-    if (s.tick % 3 === 0) path.push([s.bx >> 8, s.by >> 8, s.speed >= hot ? 1 : 0]);
+    if (s.tick % 3 === 0) path.push([s.bx >> 8, s.by >> 8, (rev >= FLAIL_REV_FAIR ? flailHot(s) : s.speed >= hot) ? 1 : 0]);
     for (let i = s.events.length - 1; i >= 0 && s.events[i]!.t === s.tick; i--) {
       const e = s.events[i]!;
       const mark = { tick: e.t, x: e.x >> 8, y: e.y >> 8, n: e.n };
@@ -95,6 +96,6 @@ export function flailRunSummary(seed: number, raw: string, level?: Level | null)
       else if (e.k === "hurt") hurts.push(mark);
       else if (e.k === "big") bigMarks.push(mark);
     }
-  });
+  }, rev);
   return { ...r, path, wrecks, hurts, bigMarks };
 }

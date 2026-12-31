@@ -19,7 +19,7 @@ import flood from "./flood.json";
 import nonogram from "./nonogram.json";
 import safe from "./safe.json";
 import sudoku from "./sudoku.json";
-import tower from "./tower.json";
+import tower from "./tower.rev4.json";
 import tubes from "./tubes.json";
 
 export const LOGIC_1_BUNDLED_DEMOS: Readonly<Record<string, IntroDemoRow>> = {

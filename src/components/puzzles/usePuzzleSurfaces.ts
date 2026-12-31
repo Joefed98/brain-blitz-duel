@@ -18,6 +18,7 @@ export function applyPuzzleSurfaces(root: HTMLElement, type: string) {
         set(node, "data-puzzle-state", surfaceState(node.className));
       }
       const cells: HTMLElement[] = [];
+      const actions: HTMLElement[] = [];
       for (const node of candidates) {
         if (node.closest("[role='dialog'], .screen-background") || node.closest("button") !== null && node.tagName !== "BUTTON") continue;
         const classes = node.className;
@@ -32,20 +33,7 @@ export function applyPuzzleSurfaces(root: HTMLElement, type: string) {
             if (!node.hasAttribute("aria-label")) set(node, "aria-label", text);
             set(node, "title", text);
           }
-          // Preserve dimensions: only a vacant halo around an isolated control is interactive.
-          const rect = node.getBoundingClientRect();
-          const x = Math.max(0, (PUZZLE_TOUCH_MIN - rect.width) / 2);
-          const y = Math.max(0, (PUZZLE_TOUCH_MIN - rect.height) / 2);
-          const siblings = [...root.querySelectorAll<HTMLElement>("button, input, [data-cell], [data-pointer-index], [data-np-cell]")].filter(n => n !== node && !node.contains(n));
-          const safe = rect.width > 0 && rect.height > 0 && siblings.every(n => {
-            const b = n.getBoundingClientRect();
-            return b.right <= rect.left - x || b.left >= rect.right + x || b.bottom <= rect.top - y || b.top >= rect.bottom + y;
-          });
-          set(node, "data-puzzle-hit", safe ? "halo" : "dense");
-          if (safe) {
-            node.style.setProperty("--puzzle-hit-x", `${x}px`);
-            node.style.setProperty("--puzzle-hit-y", `${y}px`);
-          }
+          actions.push(node);
           continue;
         }
         const isGridChild = node.parentElement?.classList.contains("grid");
@@ -61,10 +49,43 @@ export function applyPuzzleSurfaces(root: HTMLElement, type: string) {
         // Number Pyramid's input overlay is transparent: never paint over its number below.
         if (node.hasAttribute("data-np-cell")) set(node, "data-puzzle-cell", "overlay");
         if (["tubes", "tower", "balance", "rings", "unblock", "blockparty"].includes(type)) set(node, "data-puzzle-object", "true");
-        const rect = node.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) node.style.setProperty("--puzzle-cell-radius", `${Math.min(8, Math.max(3, Math.min(rect.width, rect.height) * 0.14))}px`);
         if (/^\d+(?:\s*[+×−÷=]\s*\d+)*$/.test(text)) set(node, "data-puzzle-numeric", "true");
       }
+      // Finish applying the surface classes before measuring. Read each target at most once in
+      // this pass, before writing any radii or hit areas. The next pass always takes new readings.
+      const boxes = new Map<HTMLElement, DOMRect>();
+      const box = (node: HTMLElement) => {
+        const cached = boxes.get(node);
+        if (cached) return cached;
+        const rect = node.getBoundingClientRect();
+        boxes.set(node, rect);
+        return rect;
+      };
+      const targets = actions.length ? [...root.querySelectorAll<HTMLElement>("button, input, [data-cell], [data-pointer-index], [data-np-cell]")] : [];
+      const hits = actions.map((node) => {
+        const rect = box(node);
+        const x = Math.max(0, (PUZZLE_TOUCH_MIN - rect.width) / 2);
+        const y = Math.max(0, (PUZZLE_TOUCH_MIN - rect.height) / 2);
+        // Preserve dimensions: only a vacant halo around an isolated control is interactive.
+        const safe = rect.width > 0 && rect.height > 0 && targets.every((other) => {
+          if (other === node || node.contains(other)) return true;
+          const b = box(other);
+          return b.right <= rect.left - x || b.left >= rect.right + x || b.bottom <= rect.top - y || b.top >= rect.bottom + y;
+        });
+        return { node, x, y, safe };
+      });
+      const cellBoxes = cells.map(box);
+      for (const { node, x, y, safe } of hits) {
+        set(node, "data-puzzle-hit", safe ? "halo" : "dense");
+        if (safe) {
+          node.style.setProperty("--puzzle-hit-x", `${x}px`);
+          node.style.setProperty("--puzzle-hit-y", `${y}px`);
+        }
+      }
+      cells.forEach((node, i) => {
+        const rect = cellBoxes[i]!;
+        if (rect.width > 0 && rect.height > 0) node.style.setProperty("--puzzle-cell-radius", `${Math.min(8, Math.max(3, Math.min(rect.width, rect.height) * 0.14))}px`);
+      });
       // Only full-board route overlays; never mirror glyphs, walls or icons.
       if (["flow", "wordhunt", "laser", "iceslide", "maze", "trail", "wordsearch", "pipes"].includes(type)) {
         for (const svg of root.querySelectorAll<SVGSVGElement>("svg")) {
@@ -73,7 +94,7 @@ export function applyPuzzleSurfaces(root: HTMLElement, type: string) {
           const values = svg.getAttribute("viewBox")?.split(/\s+/).map(Number);
           const viewWidth = values?.[2] ?? 0;
           const cols = type === "wordhunt" ? (root.querySelectorAll("[data-cell]").length === 36 ? 6 : 5) : type === "pipes" ? 1 : 0;
-          const cell = cols ? viewWidth / cols : viewWidth > 0 && viewWidth < 30 ? 1 : Math.min(...cells.map(n => n.getBoundingClientRect().width).filter(w => w > 0));
+          const cell = cols ? viewWidth / cols : viewWidth > 0 && viewWidth < 30 ? 1 : Math.min(...cellBoxes.map((b) => b.width).filter((w) => w > 0));
           if (!Number.isFinite(cell) || cell <= 0) continue;
           const selector = type === "pipes" ? "line" : type === "wordhunt" || type === "trail" ? "polyline, line" : "polyline";
           for (const path of svg.querySelectorAll<SVGElement>(selector)) {

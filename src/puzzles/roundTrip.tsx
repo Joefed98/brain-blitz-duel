@@ -10,7 +10,7 @@
  * The phone records every join, undo and clear on the round clock and sends the whole log as the answer; it walks the
  * same log as the server (replayRoundTrip) only to draw the loop and the count. It never sends a length or a score.
  */
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { serverNow } from "@/lib/duel/clock";
 import { penLegCostKm, roundTripEventsOf, roundTripReplayOf, usesRoundTripAgreed } from "@/lib/duel/agreed/roundTrip";
@@ -46,7 +46,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { capital, countWord } from "./logicB/boxParts";
 import { paintCountry, paintRiver } from "./logicB/countryArt";
 import { LbButton, LbStage, type SceneSize } from "./logicB/kit";
-import { LegSign, MarketTown, PenStar, signSpots, TownBadge, TownDefs } from "./logicB/roundTripArt";
+import { LegSign, mapArtScale, MAP_LABEL_PX, MarketTown, PenStar, type MapSigns, signSpots, TownBadge, TownDefs } from "./logicB/roundTripArt";
 import { ROUND_TRIP_FINISH_MS, roundTripFinish, SignpostBox, type TripEnd } from "./logicB/roundTripEnd";
 import "./logicB/roundTrip.css";
 
@@ -61,8 +61,6 @@ export const PEN_LIFT = 46;
 const LIFT_EASE = 24;
 /** A town joins when the pen comes within this many px (a 44 px target round every town). */
 export const REACH = 22;
-/** The width (px) the art is drawn for; a smaller map draws it smaller. */
-const ART_W = 376;
 /** The room round the outermost towns (px at the art's own size), for their houses and badges. */
 const EDGE = { left: 33, right: 31, top: 47, bottom: 57 } as const;
 /** Where the resting pen stands from the open end (px at the art's own size). */
@@ -82,7 +80,7 @@ export interface MapLayout {
 
 /** The map in w × h px: the outermost towns stand at its edges, so the land fills the whole space. */
 export function roundTripLayout(w: number, h: number, towns: readonly { x: number; y: number }[]): MapLayout {
-  const k = Math.max(0.4, Math.min(1, w / ART_W));
+  const k = mapArtScale(w);
   const xs = towns.map((t) => t.x);
   const ys = towns.map((t) => t.y);
   const x0 = Math.min(...xs);
@@ -142,12 +140,12 @@ const Towns = memo(function Towns({ puzzle, w, h }: { puzzle: RoundTripPuzzleDat
   );
 });
 
-/** The river's price at its right end, and the free ferry: its boat, and its lane until the leg is drawn. */
-function RiverSigns({ X, puzzle, drawn }: { X: MapLayout; puzzle: RoundTripPuzzleData; drawn: boolean }) {
-  const river = puzzle.river;
-  if (!river) return null;
+function riverPositions(X: MapLayout, puzzle: RoundTripPuzzleData) {
+  const { river } = puzzle;
+  if (!river) return { toll: null, boat: null };
   const { k } = X;
-  const toll = X.P({ x: 0, y: riverYAt(river, X.units({ x: X.w - 33 * k, y: 0 }).x) });
+  const right = X.P({ x: 0, y: riverYAt(river, X.units({ x: X.w - 33 * k, y: 0 }).x) });
+  const toll = { x: X.w - 36 * k, y: right.y + 22 * k };
   const f = puzzle.ferry;
   let boat: { x: number; y: number } | null = null;
   const a = f ? puzzle.towns[f[0]]! : null;
@@ -163,20 +161,32 @@ function RiverSigns({ X, puzzle, drawn }: { X: MapLayout; puzzle: RoundTripPuzzl
       if (side(mid) === s0) lo = mid;
       else hi = mid;
     }
-    boat = X.P({ x: a.x + (b.x - a.x) * lo, y: a.y + (b.y - a.y) * lo });
+    const crossing = X.P({ x: a.x + (b.x - a.x) * lo, y: a.y + (b.y - a.y) * lo });
+    boat = { x: crossing.x - 20 * k, y: crossing.y - 21 * k };
   }
+  return { toll, boat };
+}
+
+/** The river's price at its right end, and the free ferry: its boat, and its lane until the leg is drawn. */
+function RiverSigns({ X, puzzle, drawn, marks }: { X: MapLayout; puzzle: RoundTripPuzzleData; drawn: boolean; marks: MapSigns }) {
+  const { toll, boat } = marks;
+  if (!toll) return null;
+  const { k } = X;
+  const f = puzzle.ferry;
+  const a = f ? puzzle.towns[f[0]]! : null;
+  const b = f ? puzzle.towns[f[1]]! : null;
   return (
     <>
-      <g data-rt-river="" transform={`translate(${(X.w - 36 * k).toFixed(1)} ${(toll.y + 22 * k).toFixed(1)}) scale(${k})`}>
+      <g data-rt-river="" transform={`translate(${toll.x.toFixed(1)} ${toll.y.toFixed(1)}) scale(${k})`}>
         <rect x={-25} y={-10} width={50} height={20} rx={3} fill="#21485f" />
-        <text x={0} y={4.4} textAnchor="middle" fontSize={12.5} fontWeight={800} fill="#fff8ea">
+        <text x={0} y={4.4} textAnchor="middle" fontSize={MAP_LABEL_PX / k} fontWeight={800} fill="#fff8ea">
           {`+${puzzle.tollKm ?? 20}`}
         </text>
       </g>
       {a && b && boat ? (
         <g data-rt-ferry="">
           {drawn ? null : <line x1={X.P(a).x} y1={X.P(a).y} x2={X.P(b).x} y2={X.P(b).y} stroke="#1c5468" strokeWidth={2.6 * k} strokeDasharray={`${0.1 * k} ${6 * k}`} strokeLinecap="round" />}
-          <g transform={`translate(${(boat.x - 20 * k).toFixed(1)} ${(boat.y - 21 * k).toFixed(1)}) scale(${k})`}>
+          <g transform={`translate(${boat.x.toFixed(1)} ${boat.y.toFixed(1)}) scale(${k})`}>
             <rect x={-11.6} y={-8} width={23.2} height={16} rx={3} fill="#1f5b6f" />
             <path d="M-9 1H9L6 5.4H-6Z M-4.8 -4.8H5.4V-0.4H-4.8Z" fill="#fff6de" />
           </g>
@@ -200,11 +210,101 @@ export interface MapView {
   penKm?: number | null;
   /** The leg straight home from the open end. */
   wayHome?: boolean;
-  /** Each drawn leg's cost on its sign, in loop order. */
-  signs?: readonly number[] | null;
+  /** Fixed map markers and the price of each drawn leg, in loop order. */
+  signs?: MapSigns | null;
   /** The pen at rest beside the open end (the live map before and between drags). */
   penRests?: boolean;
 }
+
+interface MapLayer {
+  X: MapLayout;
+  puzzle: RoundTripPuzzleData;
+  order: readonly number[];
+}
+
+/** A moving pen leaves the route, its crossings, prices and ferry alone until a town joins. */
+const Route = memo(function Route({
+  X, puzzle, order, closed, wayHome, best, signs, cross,
+}: MapLayer & Pick<MapView, "closed" | "wayHome" | "best" | "signs" | "cross">) {
+  const { towns, ferry } = puzzle;
+  const { w, h, k } = X;
+  const marks = signs ?? signSpots(towns.map(X.P), order, [], w, h, riverPositions(X, puzzle));
+  const legs = closed ? towns.length : order.length - 1;
+  const d = pathD(X, puzzle, order, closed);
+  const onFerry = ferry
+    ? order.some((a, i) => (i + 1 < order.length || closed) && edgeKey(a, order[(i + 1) % order.length]!) === edgeKey(ferry[0], ferry[1]))
+    : false;
+  const bestEdges = best ? new Set(best.map((a, i) => edgeKey(a, best[(i + 1) % best.length]!))) : null;
+  const crosses = cross ? legCrossings(towns, order, closed) : [];
+  const openPt = X.P(towns[order[order.length - 1]!]!);
+  const home = X.P(towns[0]!);
+  return (
+    <>
+      {best ? (
+        <g data-rt-best="">
+          <path d={pathD(X, puzzle, best, true)} fill="none" stroke="rgb(24 40 74 / 0.62)" strokeWidth={11} strokeLinejoin="round" />
+        </g>
+      ) : null}
+      {wayHome ? (
+        <line data-rt-way-home="" x1={openPt.x} y1={openPt.y} x2={home.x} y2={home.y} stroke="#1f4358" strokeWidth={2.5 * k} strokeDasharray={`${6.4 * k} ${5.2 * k}`} />
+      ) : null}
+      {legs > 0 ? (
+        <g data-rt-loop="" fill="none" strokeLinejoin="round" strokeLinecap="round">
+          <path d={d} stroke="rgb(60 24 10 / 0.35)" strokeWidth={7 * k} transform={`translate(${1.6 * k} ${1.8 * k})`} />
+          <path d={d} stroke="#9c3618" strokeWidth={6.2 * k} />
+          <path d={d} stroke="#d65c2c" strokeWidth={3.8 * k} />
+          <path d={d} stroke="#ffd796" strokeWidth={1.7 * k} strokeDasharray={`${4.2 * k} ${3.4 * k}`} strokeLinecap="butt" />
+          {bestEdges
+            ? order.map((a, i) => {
+                const b = order[(i + 1) % order.length]!;
+                if (!closed && i + 1 >= order.length) return null;
+                if (bestEdges.has(edgeKey(a, b))) return null;
+                const p = X.P(towns[a]!);
+                const q = X.P(towns[b]!);
+                return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#2456c8" strokeWidth={4.6} data-rt-detour="" />;
+              })
+            : null}
+        </g>
+      ) : null}
+      {best ? <path d={pathD(X, puzzle, best, true)} fill="none" stroke="#ffd84f" strokeWidth={2.6} strokeLinejoin="round" strokeDasharray="6 5" /> : null}
+      <Towns puzzle={puzzle} w={w} h={h} />
+      <RiverSigns X={X} puzzle={puzzle} drawn={onFerry} marks={marks} />
+      {crosses.map((c, i) => {
+        const p = X.P(c);
+        return (
+          <g key={i} data-rt-cross="">
+            <circle cx={p.x} cy={p.y} r={12 * k} fill="none" stroke="#fff2f0" strokeWidth={4.6 * k} />
+            <circle cx={p.x} cy={p.y} r={12 * k} fill="none" stroke={RED} strokeWidth={2.6 * k} />
+          </g>
+        );
+      })}
+      {marks.prices.map(({ x, y, post }, i) => post ? (
+        <line key={i} data-rt-leg-post="" x1={post.x} y1={post.y} x2={x} y2={y} stroke="#9a5a36" strokeWidth={1.6} />
+      ) : null)}
+      {marks.prices.map((sign, i) => <LegSign key={i} {...sign} />)}
+    </>
+  );
+});
+
+/** The highlighted ring can change independently of the distance to it. */
+const TownMarks = memo(function TownMarks({ X, puzzle, order, next }: MapLayer & Pick<MapView, "next">) {
+  const { k } = X;
+  const { towns } = puzzle;
+  return (
+    <>
+      {towns.map((t, i) => {
+        const q = X.P(t);
+        const at = order.indexOf(i);
+        return (
+          <g key={i} data-town={i} data-joined={at >= 0 ? "" : undefined}>
+            <circle cx={q.x} cy={q.y} r={next === i ? REACH + 3 : 10} fill="none" stroke={next === i ? "#fff6de" : "none"} strokeWidth={2.4} data-rt-reach={next === i ? "" : undefined} />
+            {at >= 0 && k > 0.6 ? <TownBadge x={q.x} y={q.y} k={k} text={at === 0 ? "S" : String(at)} /> : null}
+          </g>
+        );
+      })}
+    </>
+  );
+});
 
 /** The map with a loop on it, in w × h px (the stage, the reveal, the intro and the tile scene draw it). */
 export function RoundTripMap({
@@ -229,21 +329,19 @@ export function RoundTripMap({
   legend?: boolean;
 }) {
   const mapH = h - (legend ? 26 : 0);
-  const X = roundTripLayout(w, mapH, puzzle.towns);
+  const X = useMemo(() => roundTripLayout(w, mapH, puzzle.towns), [w, mapH, puzzle.towns]);
   const { k } = X;
   const { towns } = puzzle;
   const n = towns.length;
   const order = view.order;
   const legs = view.closed ? n : order.length - 1;
-  const d = pathD(X, puzzle, order, view.closed);
-  const drawn = new Set(order.map((a, i) => (i + 1 < order.length || view.closed ? edgeKey(a, order[(i + 1) % order.length]!) : "")));
-  const bestEdges = view.best ? new Set(view.best.map((a, i) => edgeKey(a, view.best![(i + 1) % view.best!.length]!))) : null;
-  const crosses = view.cross ? legCrossings(towns, order, view.closed) : [];
   const openPt = X.P(towns[order[order.length - 1]!]!);
-  const home = X.P(towns[0]!);
+  const minPx = useMemo(() => minTownPx(puzzle, X).toFixed(1), [puzzle, X]);
   const pen = view.pen ?? null;
-  const rest = view.penRests && !pen && !view.closed ? { x: openPt.x + PEN_REST.x * k, y: openPt.y + PEN_REST.y * k } : null;
-  const ferry = puzzle.ferry;
+  // In play, swapping SVG subtrees on every press also wakes the controls'
+  // child-list observer. Keep both pen positions mounted while the loop is open.
+  const tip = pen ?? openPt;
+  const rest = view.penRests && !view.closed ? { x: openPt.x + PEN_REST.x * k, y: openPt.y + PEN_REST.y * k } : null;
   return (
     <div className="rt-frame" data-rt-frame={uid}>
       <div className="rt-map" style={{ width: w, height: mapH }}>
@@ -259,64 +357,26 @@ export function RoundTripMap({
           data-rt-map=""
           data-legs={legs}
           data-closed={view.closed ? "" : undefined}
-          data-minpx={minTownPx(puzzle, X).toFixed(1)}
+          data-minpx={minPx}
           {...handlers}
         >
-          {view.best ? (
-            <g data-rt-best="">
-              <path d={pathD(X, puzzle, view.best, true)} fill="none" stroke="rgb(24 40 74 / 0.62)" strokeWidth={11} strokeLinejoin="round" />
-            </g>
-          ) : null}
-          {view.wayHome ? (
-            <line data-rt-way-home="" x1={openPt.x} y1={openPt.y} x2={home.x} y2={home.y} stroke="#1f4358" strokeWidth={2.5 * k} strokeDasharray={`${6.4 * k} ${5.2 * k}`} />
-          ) : null}
-          {legs > 0 ? (
-            <g data-rt-loop="" fill="none" strokeLinejoin="round" strokeLinecap="round">
-              <path d={d} stroke="rgb(60 24 10 / 0.35)" strokeWidth={7 * k} transform={`translate(${1.6 * k} ${1.8 * k})`} />
-              <path d={d} stroke="#9c3618" strokeWidth={6.2 * k} />
-              <path d={d} stroke="#d65c2c" strokeWidth={3.8 * k} />
-              <path d={d} stroke="#ffd796" strokeWidth={1.7 * k} strokeDasharray={`${4.2 * k} ${3.4 * k}`} strokeLinecap="butt" />
-              {bestEdges
-                ? order.map((a, i) => {
-                    const b = order[(i + 1) % order.length]!;
-                    if (!view.closed && i + 1 >= order.length) return null;
-                    if (bestEdges.has(edgeKey(a, b))) return null;
-                    const p = X.P(towns[a]!);
-                    const q = X.P(towns[b]!);
-                    return <line key={i} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="#2456c8" strokeWidth={4.6} data-rt-detour="" />;
-                  })
-                : null}
-            </g>
-          ) : null}
-          {view.best ? <path d={pathD(X, puzzle, view.best, true)} fill="none" stroke="#ffd84f" strokeWidth={2.6} strokeLinejoin="round" strokeDasharray="6 5" /> : null}
-          <Towns puzzle={puzzle} w={w} h={mapH} />
-          <RiverSigns X={X} puzzle={puzzle} drawn={ferry ? drawn.has(edgeKey(ferry[0], ferry[1])) : false} />
-          {signSpots([...order, order[0]!].map((i) => X.P(towns[i]!)), view.signs?.length ?? 0, k).map((p, i) => <LegSign key={i} x={p.x} y={p.y} text={km(view.signs![i]!)} />)}
-          {crosses.map((c, i) => {
-            const p = X.P(c);
-            return (
-              <g key={i} data-rt-cross="">
-                <circle cx={p.x} cy={p.y} r={12 * k} fill="none" stroke="#fff2f0" strokeWidth={4.6 * k} />
-                <circle cx={p.x} cy={p.y} r={12 * k} fill="none" stroke={RED} strokeWidth={2.6 * k} />
-              </g>
-            );
-          })}
+          <Route
+            X={X}
+            puzzle={puzzle}
+            order={order}
+            closed={view.closed}
+            wayHome={view.wayHome ?? false}
+            best={view.best ?? null}
+            signs={view.signs ?? null}
+            cross={view.cross ?? false}
+          />
           {rest ? (
-            <g data-rt-needle="">
+            <g data-rt-needle="" display={pen ? "none" : undefined}>
               <line x1={openPt.x} y1={openPt.y} x2={rest.x} y2={rest.y} stroke="#8a2f16" strokeWidth={2 * k} />
               <PenStar x={rest.x} y={rest.y} />
             </g>
           ) : null}
-          {towns.map((t, i) => {
-            const q = X.P(t);
-            const at = order.indexOf(i);
-            return (
-              <g key={i} data-town={i} data-joined={at >= 0 ? "" : undefined}>
-                <circle cx={q.x} cy={q.y} r={view.next === i ? REACH + 3 : 10} fill="none" stroke={view.next === i ? "#fff6de" : "none"} strokeWidth={2.4} data-rt-reach={view.next === i ? "" : undefined} />
-                {at >= 0 && k > 0.6 ? <TownBadge x={q.x} y={q.y} k={k} text={at === 0 ? "S" : String(at)} /> : null}
-              </g>
-            );
-          })}
+          <TownMarks X={X} puzzle={puzzle} order={order} next={view.next ?? null} />
           {view.tag ? (
             <g data-rt-tag="">
               <rect x={X.P(view.tag.at).x - 28} y={X.P(view.tag.at).y - 11} width={56} height={22} rx={3} fill="#2456c8" stroke="#fff6de" strokeWidth={1.4} />
@@ -325,11 +385,11 @@ export function RoundTripMap({
               </text>
             </g>
           ) : null}
-          {pen ? (
-            <g data-rt-pen="" pointerEvents="none">
-              <line x1={openPt.x} y1={openPt.y} x2={pen.x} y2={pen.y} stroke="#8a2f16" strokeWidth={2.6} strokeLinecap="round" data-rt-band="" />
-              <PenStar x={pen.x} y={pen.y} />
-              <g transform={`translate(${Math.max(34, Math.min(w - 34, pen.x))} ${Math.max(14, pen.y - 24)})`}>
+          {pen || rest ? (
+            <g data-rt-pen="" pointerEvents="none" display={pen ? undefined : "none"}>
+              <line x1={openPt.x} y1={openPt.y} x2={tip.x} y2={tip.y} stroke="#8a2f16" strokeWidth={2.6} strokeLinecap="round" data-rt-band="" />
+              <PenStar x={tip.x} y={tip.y} />
+              <g transform={`translate(${Math.max(34, Math.min(w - 34, tip.x))} ${Math.max(14, tip.y - 24)})`}>
                 <rect x={-31} y={-10.5} width={62} height={21} rx={3} fill="#fdf6df" stroke="#9a5a36" strokeWidth={1} />
                 <text x={0} y={4.4} textAnchor="middle" fontSize={13} fontWeight={800} fill="#14213a" data-rt-leg="">
                   {`+${Math.round(view.penKm ?? 0)} km`}
@@ -359,7 +419,7 @@ function Legend({ w }: { w: number }) {
         return (
           <g key={t}>
             <line x1={x} y1={15} x2={x + 18} y2={15} stroke={col} strokeWidth={4} strokeDasharray={dash || undefined} />
-            <text x={x + 24} y={19} fontSize={12} fontWeight={700} fill="#d9e4f5">
+            <text x={x + 24} y={19} fontSize={MAP_LABEL_PX} fontWeight={700} fill="#d9e4f5">
               {t}
             </text>
           </g>
@@ -392,6 +452,62 @@ function replayFor(puzzle: RoundTripPuzzleData, answer: string | null) {
   return roundTripReplayOf(puzzle, roundTripEventsOf(puzzle, answer ?? ""));
 }
 
+/**
+ * Immediately after a fast stroke, the browser can send both touch events to
+ * Undo or Clear but drop the click. For a stationary tap, replace only that
+ * compatibility click. Leave swipes, mouse clicks and key presses to the browser.
+ */
+function useTripButtons() {
+  const root = useRef<HTMLDivElement | null>(null);
+  useIsoLayoutEffect(() => {
+    const stage = root.current;
+    const dock = stage?.querySelector<HTMLElement>("[data-lb-controls]");
+    if (!stage || !dock) return;
+    let pressed: HTMLButtonElement | null = null;
+    const start = (e: TouchEvent) => {
+      const button = e.target instanceof Element ? e.target.closest("button") : null;
+      pressed = e.touches.length === 1 && button && dock.contains(button) && !button.disabled ? button : null;
+    };
+    const cancel = () => { pressed = null; };
+    const end = (e: TouchEvent) => {
+      const button = pressed;
+      cancel();
+      const at = e.changedTouches[0];
+      if (!button || button.disabled || !at || e.touches.length || e.defaultPrevented || !e.cancelable) return;
+      if (!button.contains(document.elementFromPoint(at.clientX, at.clientY))) return;
+      e.preventDefault();
+      button.click();
+    };
+    // A second finger on the map also cancels a press on the controls.
+    stage.addEventListener("touchstart", start, { passive: true, capture: true });
+    dock.addEventListener("touchmove", cancel, { passive: true });
+    dock.addEventListener("touchcancel", cancel);
+    dock.addEventListener("touchend", end, { passive: false });
+    return () => {
+      stage.removeEventListener("touchstart", start, true);
+      dock.removeEventListener("touchmove", cancel);
+      dock.removeEventListener("touchcancel", cancel);
+      dock.removeEventListener("touchend", end);
+    };
+  }, []);
+  return root;
+}
+
+type PenPosition = { x: number; y: number } | null;
+type PenRef = React.RefObject<((p: PenPosition) => void) | null>;
+
+/** A pointer sample only needs to redraw the map. Joining a town still updates the whole stage. */
+function LiveMap({
+  penRef, viewAt, ...props
+}: Omit<React.ComponentProps<typeof RoundTripMap>, "view"> & {
+  penRef: PenRef;
+  viewAt: (at: PenPosition) => MapView;
+}) {
+  const [pen, setPen] = useState<PenPosition>(null);
+  useImperativeHandle(penRef, () => setPen, []);
+  return <RoundTripMap {...props} view={viewAt(pen)} />;
+}
+
 function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: RoundTripPuzzleData | null = puzzle.type === "roundtrip" ? puzzle : null;
   const [events, setEvents] = useStageState<RoundTripEvent[]>(stateKey ?? "roundtrip", "roundTripLog", () => []);
@@ -403,9 +519,11 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   const replay = useMemo(() => (data ? roundTripReplayOf(data, events) : null), [data, events]);
   const costs = useMemo(() => (data ? roundTripCosts(data) : null), [data]);
 
-  // The map fills the space the stage gives it, drawn to its measured size.
+  // The layout effect runs before paint. Give the frame its full space immediately,
+  // but wait for the actual dimensions before drawing the fields and towns.
+  const rootRef = useTripButtons();
   const boardRef = useRef<HTMLDivElement | null>(null);
-  const [space, setSpace] = useState<{ w: number; h: number }>({ w: 378, h: 681 });
+  const [space, setSpace] = useState({ w: 0, h: 0 });
   useIsoLayoutEffect(() => {
     const box = boardRef.current;
     if (!box) return;
@@ -441,7 +559,8 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   // The drag: the pen in board px (null while no finger is down).
   const svgRef = useRef<SVGSVGElement | null>(null);
   const drag = useRef<{ x0: number; y0: number; moved: number } | null>(null);
-  const [pen, setPen] = useState<{ x: number; y: number } | null>(null);
+  const penRef: PenRef = useRef(null);
+  const setPen = (at: PenPosition) => penRef.current?.(at);
 
   const n = data?.towns.length ?? 0;
   const order = replay?.order ?? [0];
@@ -463,19 +582,28 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
     else keysRef.current?.undo();
     return true;
   });
-  if (!data || !replay || !costs) return null;
-
   const { w, h } = space;
-  const X = roundTripLayout(w, h, data.towns);
-  shown.current = {
-    towns: data.towns.map(X.P),
-    w,
-    h,
-    order,
-    closed,
-    costs: order.slice(0, closed ? n : -1).map((a, i) => costs[a]![order[(i + 1) % n]!]!),
-    river: Boolean(data.river),
-  };
+  const map = useMemo(() => {
+    if (!data || !replay || !costs) return null;
+    const X = roundTripLayout(w, h, data.towns);
+    const { order, closed } = replay;
+    const towns = data.towns.map(X.P);
+    const prices = order.slice(0, closed ? n : -1).map((a, i) => km(costs[a]![order[(i + 1) % n]!]!));
+    const signs = signSpots(towns, order, prices, w, h, riverPositions(X, data));
+    const trip: TripEnd = {
+      towns,
+      w,
+      h,
+      order,
+      closed,
+      signs: signs.prices,
+      river: Boolean(data.river),
+    };
+    return { X, trip, signs };
+  }, [data, replay, costs, n, w, h]);
+  if (!data || !replay || !costs || !map) return null;
+  const { X, trip } = map;
+  shown.current = trip;
   /** Input is open; the pen also needs an open loop. */
   const playing = !locked && !sent.current && !end;
   const active = playing && !closed;
@@ -613,25 +741,27 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
   };
   keysRef.current = { undo, clear, finish: finishRound };
 
-  const next = pen ? reachable(pen, REACH * 2.2, order) : null;
-  /** The live leg's price: the real leg once the pen is near a town, else as the pen draws it; tolls in both. */
-  const penKmOf = (at: { x: number; y: number }): number => {
-    const from = order[order.length - 1]!;
-    if (next !== null) return costs[from]![next]!;
-    return penLegCostKm(data, from, X.units(at));
-  };
-  const view: MapView = {
-    order,
-    closed,
-    pen: pen && !end ? pen : null,
-    ...(pen ? { penKm: penKmOf(pen) } : {}),
-    wayHome: !closed && order.length > 1,
-    next,
-    // Crossed legs are never in the best loop on a flat map; with the Expert tolls they can be, so no ring there.
-    // roundTripRev 2 rings them at every level, as something to look at again and never as a promise of a saving.
-    cross: agreed || !data.river,
-    signs: shown.current.costs,
-    penRests: true,
+  const viewAt = (pen: PenPosition): MapView => {
+    const next = pen ? reachable(pen, REACH * 2.2, order) : null;
+    /** The live leg's price: the real leg once the pen is near a town, else as the pen draws it; tolls in both. */
+    const penKmOf = (at: { x: number; y: number }): number => {
+      const from = order[order.length - 1]!;
+      if (next !== null) return costs[from]![next]!;
+      return penLegCostKm(data, from, X.units(at));
+    };
+    return {
+      order,
+      closed,
+      pen: pen && !end ? pen : null,
+      ...(pen ? { penKm: penKmOf(pen) } : {}),
+      wayHome: !closed && order.length > 1,
+      next,
+      // Crossed legs are never in the best loop on a flat map; with the Expert tolls they can be, so no ring there.
+      // roundTripRev 2 rings them at every level, as something to look at again and never as a promise of a saving.
+      cross: agreed || !data.river,
+      signs: map.signs,
+      penRests: true,
+    };
   };
   const again = armed && closed && playing ? armed : null;
   return (
@@ -650,6 +780,7 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
       }
       scene={paintWood}
       finish={finish}
+      rootRef={rootRef}
       boardRef={boardRef}
       cols={3}
       rows={4}
@@ -665,7 +796,19 @@ function Stage({ puzzle, stateKey, phaseStartedAt, roundNow, locked, onSubmit, o
       }
     >
       <div ref={boardRef} className="rt-live">
-        <RoundTripMap puzzle={data} view={view} w={w} h={h} uid="live" label={`Map of ${n} towns`} svgRef={svgRef} handlers={handlers} />
+        {w > 0 && h > 0 ? (
+          <LiveMap
+            puzzle={data}
+            penRef={penRef}
+            viewAt={viewAt}
+            w={w}
+            h={h}
+            uid="live"
+            label={`Map of ${n} towns`}
+            svgRef={svgRef}
+            handlers={handlers}
+          />
+        ) : null}
       </div>
     </LbStage>
   );

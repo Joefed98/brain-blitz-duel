@@ -749,8 +749,12 @@
   padding: var(--jz-space-12) var(--jz-space-16) calc(env(safe-area-inset-bottom, 0px) + var(--jz-space-16));
 }
 /* While the share sheet is up nothing celebrates over it (the podium's Captain and sparks wait under the sheet's scrim). */
-html:has([data-share-sheet]) [data-celebration-layer] {
-  visibility: hidden;
+/* Keep :has() on its subject. A descendant selector here makes each new spark restyle the whole game. */
+html:has([data-share-sheet]) {
+  --show-celebration-visibility: hidden;
+}
+[data-celebration-layer] {
+  visibility: var(--show-celebration-visibility, inherit);
 }
 
 /* ---------------------------------------------------------------- the challenge link (stage 8 PR 8, /c/<CODE>) */

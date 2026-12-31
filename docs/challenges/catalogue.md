@@ -48,8 +48,8 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Monk’s patience | Move the tower in the fewest possible moves. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `tower.par` |
-| Tower sprint | Move the tower within 45 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 45 s) |  | `tower.speed` |
+| Monk’s patience | Stack every ring in par. | Classic | Par | finish, `parts.efficiency` ≥ 20 |  | `tower.par` |
+| Tower sprint | Stack every ring within 24 s. | Classic | Speed | finish, `parts.speed` ≥ 30 (by 24 s) |  | `tower.speed` |
 
 #### Polypotions (`tubes`)
 
@@ -381,7 +381,7 @@ challenges never count. How the checks read a run:
 |---|---|---|---|---|:-:|---|
 | Cleared to land | Land 20 planes. | Classic | Target | `landed` ≥ 20 |  | `landing.cleared-to-land` |
 | Eyes on the radar | Keep every plane apart to the end, with no close calls. | Classic | Clean | `survived` = 1, `close` = 0, `landed` ≥ 1 |  | `landing.eyes-on-the-radar` |
-| Running on fumes | Land every low-fuel plane. | Classic | Full set | `survived` = 1, `diverted` = 0, `fuelLanded` ≥ 1 |  | `landing.running-on-fumes` |
+| Running on fumes | Land every low-fuel plane. | Classic | Full set | `survived` = 1, `diverted` = 0, from `landingRev` 3: `fuelLanded` = `traffic.fuelTotal`; before: `fuelLanded` ≥ 1 |  | `landing.running-on-fumes` |
 
 #### One Match (`onematch`)
 

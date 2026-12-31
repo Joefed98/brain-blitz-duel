@@ -1,5 +1,5 @@
 /**
- * Landing Lights' round plumbing (landingRev 1, Dec 2026; landingRev 2, 22 Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints"
+ * Landing Lights' round plumbing (landingRev 1, Dec 2026; landingRev 2, 22 Dec 2026; landingRev 3, 30 Dec 2026). The phone sends "seed|claimedScore|events|endTick|checkpoints"
  * (arcadeRun.ts); the server replays the drag log on the fixed 60-tick sim (lib/arcade/landing.ts) against the STORED
  * arrival schedule and keeps its own score. Paths, landings, close calls and touches are all the replay's findings.
  */
@@ -10,6 +10,7 @@ import {
   landingPeaks,
   LL_CHECKPOINT_INTERVAL,
   LL_CHECKPOINT_KEYS,
+  LL_FUEL_UNITS,
   LL_RUN_TICKS,
   landingCheckpoint,
   landingGameFor,
@@ -24,8 +25,10 @@ import {
 export interface LandingPuzzleData {
   type: "landing";
   /** 1: the first stamp (the arcade standard: Landings 120, Survive 50, Clean 30). 2: the Attention gameplay build (Expert's
-   * traffic peaks, contacts before landings, a touched run at most 199, no landing 0). */
+   * traffic peaks, contacts before landings, a touched run at most 199, no landing 0). 3: finite arrivals, direct approach and drag endpoint. */
   landingRev: number;
+  /** From rev 3. One low-fuel arrival is worth this many landing units. */
+  fuelUnits?: typeof LL_FUEL_UNITS;
   /** The level (absent on a Normal deal, as every game's Normal deal). */
   level?: LandingLevel;
   /** The room-derived seed the schedule was dealt from (the run's seed field). */
@@ -38,12 +41,12 @@ export const LANDING_TIME_MS = 78_000;
 
 const runs = new Map<string, ReturnType<typeof makeArcadeRun<LandingState, LandingCheckpoint>>>();
 
-type LandingRound = Pick<LandingPuzzleData, "level" | "arrivals"> & { landingRev?: number };
+type LandingRound = Pick<LandingPuzzleData, "level" | "arrivals" | "fuelUnits"> & { landingRev?: number };
 
 function runFor(puzzle: LandingRound) {
   return makeArcadeRun<LandingState, LandingCheckpoint>({
     tag: "landing",
-    game: landingGameFor(puzzle.level ?? "normal", puzzle.arrivals, puzzle.landingRev ?? LANDING_REV_FIRST),
+    game: landingGameFor(puzzle.level ?? "normal", puzzle.arrivals, puzzle.landingRev ?? LANDING_REV_FIRST, puzzle.fuelUnits),
     checkpoint: landingCheckpoint,
     keys: LL_CHECKPOINT_KEYS,
     interval: LL_CHECKPOINT_INTERVAL,
@@ -53,7 +56,7 @@ function runFor(puzzle: LandingRound) {
 
 /** The run plumbing for a round (cached by its schedule's identity). */
 export function landingRun(puzzle: LandingRound & { seed: number }) {
-  const key = `${puzzle.landingRev ?? LANDING_REV_FIRST}:${puzzle.level ?? "normal"}:${puzzle.seed}:${puzzle.arrivals.length}`;
+  const key = `${puzzle.landingRev ?? LANDING_REV_FIRST}:${puzzle.level ?? "normal"}:${puzzle.seed}:${puzzle.fuelUnits ?? 2}:${JSON.stringify(puzzle.arrivals)}`;
   let run = runs.get(key);
   if (!run) {
     if (runs.size > 32) runs.clear();
@@ -80,7 +83,7 @@ export interface LandingResult extends FlatReplay<LandingState, LandingCheckpoin
   parts: { core: number; survive: number; clean: number };
   /** landingRev 2 on: the most planes in the air at once, the seconds with seven or more, the separate peaks, and near
    * misses (every time two planes came inside the warning distance). */
-  traffic?: { peak: number; busySeconds: number; peaks: number; near: { a: number; b: number; atSeconds: number; seconds: number; px: number; counted: boolean }[] };
+  traffic?: { fuelTotal?: number; peak: number; busySeconds: number; peaks: number; near: { a: number; b: number; atSeconds: number; seconds: number; px: number; counted: boolean }[] };
 }
 
 /** The single place a Landing Lights score is worked out. */
@@ -102,6 +105,8 @@ export function replayLandingRun(puzzle: LandingPuzzleData, raw: string, observe
     ...(s.rec
       ? {
           traffic: {
+            // A tank can still be airborne at time. Zero diversions alone does not mean every one landed.
+            ...(s.armed !== undefined ? { fuelTotal: s.arrivals.reduce((n, a) => n + a[7], 0) } : {}),
             peak: s.rec.peak,
             busySeconds: Math.round(s.rec.busy / 6) / 10,
             peaks: landingPeaks(s.rec.spells),

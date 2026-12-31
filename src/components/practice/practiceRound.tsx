@@ -101,7 +101,7 @@ function useLoadReveal(after: number | null): void {
  * after it are left alone (the reveal then loads once the round is under way: PracticeGameStage).
  */
 export function RoundIntro(props: ComponentProps<Parts["RoundIntro"]>) {
-  const [reading] = useState(() => INTRO_MS - (Date.now() - props.startedAt) > INTRO_COUNTDOWN_MS + 2 * REVEAL_AFTER_INTRO_MS);
+  const [reading] = useState(() => INTRO_MS - (props.now - props.startedAt) > INTRO_COUNTDOWN_MS + 2 * REVEAL_AFTER_INTRO_MS);
   useLoadReveal(reading ? REVEAL_AFTER_INTRO_MS : null);
   return <Intro {...props} />;
 }

@@ -10,6 +10,9 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_VALLEY } from "@/lib/arcade/bastionValley";
 import { MOON_REV_HERO } from "@/lib/arcade/moonRace";
 import { SWING_REV_HERO } from "@/lib/arcade/swingRace";
+import { ONE_MATCH_REV } from "@/lib/arcade/onematch";
+import { LANDING_REV } from "@/lib/arcade/landing";
+import { TIGHT_FIT_REV } from "@/lib/arcade/tightfit";
 import { FLIP_REV_PAIRS } from "@/lib/arcade/flipCave";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
@@ -253,6 +256,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   const data = { type };
   // A staged demo (24 Dec 2026, src/lib/demo/staged.ts) has one rule: its puzzle carries today's stamps.
   if (demo && isStagedDemo(demo.input_log)) return stagedDemoPlays(type, demo.puzzle) ? demo : null;
+  if (type === "onematch" && demo && (demo.puzzle.type !== "onematch" || demo.puzzle.oneMatchRev !== ONE_MATCH_REV)) return null;
+  if (type === "landing" && demo && (demo.puzzle.type !== "landing" || demo.puzzle.landingRev !== LANDING_REV)) return null;
+  if (type === "tightfit" && demo && (demo.puzzle.type !== "tightfit" || demo.puzzle.tightFitRev !== TIGHT_FIT_REV)) return null;
   // The Strategy overhaul, stage 3 (16 Nov 2026): the intro shows Normal, today's game; a Strategy demo dealt at another
   // level (Easy, Hard, Expert) never plays as the intro.
   if (STRATEGY_DEMO_GAMES.has(data.type) && demo && puzzleLevel(demo.puzzle) !== NORMAL) return null;

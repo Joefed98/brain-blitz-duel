@@ -5,7 +5,7 @@
  * the reveal and the intro still, any stamp (codebreakerRev 1 has no free row). The finish plays on it (CodeFinish.tsx).
  * Look: src/puzzles/codebreaker.css.
  */
-import { useId, type ReactNode } from "react";
+import { memo, useId, type ReactNode } from "react";
 
 import { ColourMark } from "@/components/puzzles/ColourMark";
 import { useMoreContrast } from "@/lib/motion";
@@ -64,23 +64,34 @@ export const rowTop = (g: CodeGeometry, r: number): number => g.top + r * g.pitc
 export const rowMid = (g: CodeGeometry, r: number): number => rowTop(g, r) + g.row / 2;
 export const pegX = (g: CodeGeometry, i: number): number => g.cx + i * g.col;
 
-/** The gradients every peg and shelf reads, one set an svg (`id` keeps two boards on a page apart). */
-export function CodeDefs({ id }: { id: string }) {
-  const V = ({ n, stops }: { n: string; stops: [number, string][] }) => (
+function ShelfGradient({ id, n, stops }: { id: string; n: string; stops: [number, string][] }) {
+  return (
     <linearGradient id={`${id}-${n}`} x1="0" y1="0" x2="0" y2="1">
       {stops.map(([o, c]) => (
         <stop key={o} offset={o} stopColor={c} />
       ))}
     </linearGradient>
   );
+}
+
+function CabinetGradients({ id }: { id: string }) {
+  return (
+    <>
+      <ShelfGradient id={id} n="case" stops={[[0, "#1d7ca6"], [0.13, "#165c81"], [0.3, "#12486a"], [1, "#0b2f4d"]]} />{/* design-lint-ignore: game art (the cabinet) */}
+      <ShelfGradient id={id} n="a" stops={[[0, "#6795b3"], [0.03, "#4a81a5"], [0.35, "#2b638b"], [0.5, "#1d547e"], [0.8, "#15436c"], [0.96, "#0d2e51"], [1, "#0b2747"]]} />{/* design-lint-ignore: game art (a shelf) */}
+      <ShelfGradient id={id} n="b" stops={[[0, "#527c9a"], [0.1, "#416d8e"], [0.22, "#335f81"], [0.34, "#255174"], [0.46, "#174166"], [0.85, "#113054"], [1, "#0c2544"]]} />{/* design-lint-ignore: game art (a shelf) */}
+      <ShelfGradient id={id} n="free" stops={[[0, "#4bada3"], [0.16, "#3c9f97"], [0.3, "#2b8f8b"], [0.44, "#1d807f"], [0.7, "#156b72"], [0.92, "#0c5865"], [1, "#0a4856"]]} />{/* design-lint-ignore: game art (the free shelf) */}
+      <ShelfGradient id={id} n="now" stops={[[0, "#fddf81"], [0.2, "#f9d169"], [0.38, "#f4c251"], [0.55, "#edb33e"], [0.76, "#e3a230"], [0.94, "#d59223"], [1, "#bc8020"]]} />{/* design-lint-ignore: game art (the lit shelf) */}
+      <ShelfGradient id={id} n="won" stops={[[0, "#fff4c4"], [0.08, "#ffeaa0"], [0.3, "#ffd45e"], [0.5, "#f0a526"], [0.78, "#ffd260"], [1, "#fff0b4"]]} />{/* design-lint-ignore: game art (the winning shelf) */}
+    </>
+  );
+}
+
+/** Each SVG has its own paint ids. A single tray peg only needs one glass colour and no cabinet. */
+export const CodeDefs = memo(function CodeDefs({ id, colour }: { id: string; colour?: number }) {
   return (
     <defs>
-      <V n="case" stops={[[0, "#1d7ca6"], [0.13, "#165c81"], [0.3, "#12486a"], [1, "#0b2f4d"]]} />{/* design-lint-ignore: game art (the cabinet) */}
-      <V n="a" stops={[[0, "#6795b3"], [0.03, "#4a81a5"], [0.35, "#2b638b"], [0.5, "#1d547e"], [0.8, "#15436c"], [0.96, "#0d2e51"], [1, "#0b2747"]]} />{/* design-lint-ignore: game art (a shelf) */}
-      <V n="b" stops={[[0, "#527c9a"], [0.1, "#416d8e"], [0.22, "#335f81"], [0.34, "#255174"], [0.46, "#174166"], [0.85, "#113054"], [1, "#0c2544"]]} />{/* design-lint-ignore: game art (a shelf) */}
-      <V n="free" stops={[[0, "#4bada3"], [0.16, "#3c9f97"], [0.3, "#2b8f8b"], [0.44, "#1d807f"], [0.7, "#156b72"], [0.92, "#0c5865"], [1, "#0a4856"]]} />{/* design-lint-ignore: game art (the free shelf) */}
-      <V n="now" stops={[[0, "#fddf81"], [0.2, "#f9d169"], [0.38, "#f4c251"], [0.55, "#edb33e"], [0.76, "#e3a230"], [0.94, "#d59223"], [1, "#bc8020"]]} />{/* design-lint-ignore: game art (the lit shelf) */}
-      <V n="won" stops={[[0, "#fff4c4"], [0.08, "#ffeaa0"], [0.3, "#ffd45e"], [0.5, "#f0a526"], [0.78, "#ffd260"], [1, "#fff0b4"]]} />{/* design-lint-ignore: game art (the winning shelf) */}
+      {colour === undefined ? <CabinetGradients id={id} /> : null}
       <linearGradient id={`${id}-rim`} x1="0.12" y1="0.1" x2="0.88" y2="0.92">
         <stop offset="0" stopColor="#fff6da" />{/* design-lint-ignore: game art (a peg's brass rim) */}
         <stop offset="0.22" stopColor="#e5cb8d" />{/* design-lint-ignore: game art (a peg's brass rim) */}
@@ -100,7 +111,7 @@ export function CodeDefs({ id }: { id: string }) {
         <stop offset="0.6" stopColor="#040b16" stopOpacity="0.74" />{/* design-lint-ignore: game art (a peg's shadow) */}
         <stop offset="1" stopColor="#040b16" stopOpacity="0" />{/* design-lint-ignore: game art (a peg's shadow) */}
       </radialGradient>
-      {CB_GLASS.map(([, glow], c) => (
+      {CB_GLASS.map(([, glow], c) => colour !== undefined && c !== colour ? null : (
         <radialGradient key={c} id={`${id}-g${c}`}>
           <stop offset="0" stopColor={glow} />
           <stop offset="1" stopColor={glow} stopOpacity="0" />
@@ -108,7 +119,7 @@ export function CodeDefs({ id }: { id: string }) {
       ))}
     </defs>
   );
-}
+});
 
 /** One glass peg, centred on 0, `d` across. `bare`: without its brass rim (seated in the winning shelf's clasps). */
 export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; bare?: boolean }) {
@@ -135,15 +146,15 @@ export function CodePeg({ id, c, d, bare }: { id: string; c: number; d: number; 
 }
 
 /** A tray key's peg. */
-export function TrayPeg({ c, size }: { c: number; size: number }) {
+export const TrayPeg = memo(function TrayPeg({ c, size }: { c: number; size: number }) {
   const id = `cbt${useId().replace(/[^a-z0-9]/gi, "")}`;
   return (
     <svg className="cbx-peg" width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} aria-hidden="true">
-      <CodeDefs id={id} />
+      <CodeDefs id={id} colour={c} />
       <CodePeg id={id} c={c} d={size} />
     </svg>
   );
-}
+});
 
 /** The marks, three to a line, pins first; a checked row with none carries a short dash. */
 export function Marks({ marks, drop }: { marks: readonly [number, number]; drop?: boolean | undefined }) {
@@ -201,7 +212,7 @@ export function Shelf({ id, g, y, fill, lit }: { id: string; g: CodeGeometry; y:
 const LAMPS = ["#ff4650", "#ff9722", "#ffdf2e", "#17d98a", "#2ea2ff"]; // design-lint-ignore: game art (the cabinet's side lamps)
 
 /** One row: its shelf, its number, its pegs or dashes and its marks. */
-export function CodeRowView({ id, g, r, row, drop }: { id: string; g: CodeGeometry; r: number; row: CodeRow; drop?: boolean | undefined }) {
+export const CodeRowView = memo(function CodeRowView({ id, g, r, row, drop }: { id: string; g: CodeGeometry; r: number; row: CodeRow; drop?: boolean | undefined }) {
   const y = rowMid(g, r);
   const now = row.kind === "now";
   const next = now ? row.pegs.indexOf(null) : -1;
@@ -238,7 +249,7 @@ export function CodeRowView({ id, g, r, row, drop }: { id: string; g: CodeGeomet
       ) : null}
     </g>
   );
-}
+});
 
 /** The brass clasps round a peg that sits in its right place: a pale ring, a brown channel and four gold jaws. */
 export function Clasp({ d }: { d: number }) {

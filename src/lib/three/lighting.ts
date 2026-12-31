@@ -4,7 +4,7 @@
  * Directions are in scene space (y up, −z the top of the screen), so "upper left" means the lamp is above the board's
  * top-left corner, as in the 2D art's screen-fixed lamp.
  */
-import { AmbientLight, Color, DirectionalLight, HemisphereLight, MeshLambertMaterial, PMREMGenerator, type Material, type Mesh, type MeshStandardMaterial, type Scene, type WebGLRenderer } from "three";
+import { AmbientLight, Color, DirectionalLight, HemisphereLight, MeshLambertMaterial, PMREMGenerator, type Material, type Mesh, type MeshStandardMaterial, type Scene, type Texture, type WebGLRenderer } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
 export type LightingPreset = "lamp" | "studio" | "sunset" | "night";
@@ -27,20 +27,28 @@ export const LIGHTING: Readonly<Record<LightingPreset, PresetSpec>> = {
   night: { env: 0.3, key: { colour: "#BFD4FF", intensity: 1.2, dir: [0.3, 1, -0.5] }, fill: { sky: "#283A66", ground: "#05060A", intensity: 0.35 }, ambient: 0.05 }, // design-lint-ignore: 3D game art (light colours, never page chrome)
 };
 
-/** Adds a preset's lights and environment to `scene`; returns a function that removes and frees them. */
+/** Filter the room once. The caller owns the resulting map. */
+export function roomMap(renderer: WebGLRenderer) {
+  const pmrem = new PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  try {
+    return pmrem.fromScene(room, 0.04);
+  } finally {
+    room.dispose();
+    pmrem.dispose();
+  }
+}
+
+/** Adds the preset to `scene`. Cleanup also owns the environment, including a supplied map. */
 export function applyLighting(
   renderer: WebGLRenderer,
   scene: Scene,
   preset: LightingPreset,
   span = 1000,
   shadow?: { centre: [number, number, number]; half: number; mapSize?: number; radius?: number },
+  env: Texture = roomMap(renderer).texture,
 ): () => void {
   const spec = LIGHTING[preset];
-  const pmrem = new PMREMGenerator(renderer);
-  const room = new RoomEnvironment();
-  const env = pmrem.fromScene(room, 0.04).texture;
-  room.dispose();
-  pmrem.dispose();
   scene.environment = env;
   scene.environmentIntensity = spec.env;
   const key = new DirectionalLight(new Color(spec.key.colour), spec.key.intensity);

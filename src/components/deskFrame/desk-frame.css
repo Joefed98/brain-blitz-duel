@@ -54,8 +54,9 @@
   z-index: 2;
   pointer-events: none;
 }
-/* (As the bar's fill: its scale is the only thing that moves smoothly.) */
+/* Keep the slim fill on its own layer across the gaps between timer updates. */
 .game-timer-groove-fill.is-smooth {
+  will-change: transform;
   transition: transform 100ms linear;
 }
 .desk-groove .game-timer[data-timer-look="groove"] {

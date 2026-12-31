@@ -1,5 +1,8 @@
 /** Round Trip's map pieces (the signed look, Dec 2026): the market towns, their badges, the leg signs. Display only. */
 
+/** The map art fits a 376 px board. On narrower boards the buildings shrink but labels stay legible. */
+export const mapArtScale = (width: number) => Math.max(0.4, Math.min(1, width / 376));
+
 /** The roofs, town by town in turn, as the picture gives them out: red, blue, orange, plum, teal. */
 const ROOFS = ["#ae4025", "#426583", "#d56b37", "#69454e", "#45776e"] as const; /* design-lint-ignore: game art */
 const NAVY = "#3e5a71"; /* design-lint-ignore: game art */
@@ -84,28 +87,104 @@ export function MarketTown({ x, y, k, index, dim }: { x: number; y: number; k: n
   );
 }
 
-/** Where the legs' signs stand along the towns joined in turn: each at its leg's middle, one too near an earlier sign stepping down clear of it, as drawn. */
-export function signSpots(line: readonly { x: number; y: number }[], count: number, k: number): { x: number; y: number }[] {
-  const spots: { x: number; y: number }[] = [];
-  for (let i = 0; i < count && i + 1 < line.length; i++) {
-    const a = line[i]!;
-    const b = line[i + 1]!;
-    const at = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 0.8 * k };
-    if (spots.some((s) => Math.abs(s.x - at.x) < 34 * k && Math.abs(s.y - at.y) < 26 * k)) at.y += 13.5 * k;
-    spots.push(at);
-  }
-  return spots;
+type Point = { x: number; y: number };
+export interface SignSpot extends Point {
+  width: number;
+  text: string;
+  post?: Point;
+}
+
+interface RiverMarks {
+  toll: Point | null;
+  boat: Point | null;
+}
+
+export interface MapSigns extends RiverMarks {
+  prices: SignSpot[];
+}
+
+/**
+ * Lay out the fixed markers before the leg prices. Reserve even unvisited
+ * towns so adding a stop never moves an earlier price. Work in board px,
+ * once per route change. The finish uses these same positions.
+ */
+export function signSpots(
+  towns: readonly Point[],
+  order: readonly number[],
+  prices: readonly string[],
+  w: number,
+  h: number,
+  river: RiverMarks,
+): MapSigns {
+  if (w <= 0 || h <= 0 || (!river.toll && !prices.length)) return { ...river, prices: [] };
+  const k = mapArtScale(w);
+  const badges = k > 0.6 ? towns.map(({ x, y }) => ({ x, y: y + BADGE_DROP * k })) : [];
+  const taken: (Point & { rx: number; ry: number })[] = [];
+  const place = (mx: number, my: number, rx: number, ry: number, dx = 0, dy = 0): Point & { post?: Point } => {
+    const fits = (x: number, y: number) => {
+      if (x < rx + 2 || x > w - rx - 2 || y < ry + 2 || y > h - ry - 2) return false;
+      if (taken.some((t) => Math.abs(t.x - x) < rx + t.rx + 2 && Math.abs(t.y - y) < ry + t.ry + 2)) return false;
+      return !badges.some((b) => {
+        const gapX = Math.max(0, Math.abs(b.x - x) - rx);
+        const gapY = Math.max(0, Math.abs(b.y - y) - ry);
+        // Allow for a two-digit badge and its cream rim.
+        return gapX * gapX + gapY * gapY < 13 * 13;
+      });
+    };
+    const reserve = (x: number, y: number) => {
+      taken.push({ x, y, rx, ry });
+      return { x, y };
+    };
+    if (fits(mx, my)) return reserve(mx, my);
+    // Slide along the road first. Keep the price near the middle of its own leg.
+    const length = Math.hypot(dx, dy);
+    const ux = length ? dx / length : 0;
+    const uy = length ? dy / length : 0;
+    for (let d = 2; d <= Math.min(48, length * 0.36); d += 2) {
+      if (fits(mx - ux * d, my - uy * d)) return reserve(mx - ux * d, my - uy * d);
+      if (fits(mx + ux * d, my + uy * d)) return reserve(mx + ux * d, my + uy * d);
+    }
+    // A short leg can have no room at all. Put the sign beside it on a post.
+    // A fixed river marker just needs the nearest clear patch of bank.
+    const angle = Math.atan2(ux, -uy);
+    for (let radius = length ? 18 : 2; radius <= 90; radius += 4) {
+      for (let step = 0; step < 24; step++) {
+        const a = angle + step * Math.PI / 12;
+        const x = mx + Math.cos(a) * radius;
+        const y = my + Math.sin(a) * radius;
+        if (fits(x, y)) {
+          const at = reserve(x, y);
+          return length ? { ...at, post: { x: mx, y: my } } : at;
+        }
+      }
+    }
+    return reserve(mx, my);
+  };
+  const toll = river.toll && place(river.toll.x, river.toll.y, 25 * k, 10 * k);
+  const boat = river.boat && place(river.boat.x, river.boat.y, 11.6 * k, 8 * k);
+  const signs = prices.map((text, i) => {
+    const a = towns[order[i]!]!;
+    const b = towns[order[(i + 1) % order.length]!]!;
+    const width = Math.max(27, 13 + text.length * 7.4);
+    const at = place((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.8 * k, width / 2, 9, b.x - a.x, b.y - a.y);
+    return { ...at, text, width };
+  });
+  return { toll, boat, prices: signs };
 }
 
 /** Where a town's badge stands under its middle (px at scale 1). */
 export const BADGE_DROP = 9.5;
 
+export const badgeRadius = (text: string) => text.length > 1 ? 11.5 : 10;
+export const MAP_LABEL_PX = 13;
+
 export function TownBadge({ x, y, k, text }: { x: number; y: number; k: number; text: string }) {
+  const radius = badgeRadius(text);
   return (
-    <g data-rt-badge="" transform={`translate(${x.toFixed(1)} ${(y + BADGE_DROP * k).toFixed(1)}) scale(${k})`}>
-      <circle cx={0.6} cy={1.4} r={10.6} fill="rgb(50 24 10 / 0.35)" />
-      <circle cx={0} cy={0} r={9.4} fill="#8b3419" stroke="#fff2d2" strokeWidth={1.9} />
-      <text x={0} y={4.1} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff8ea">
+    <g data-rt-badge="" transform={`translate(${x.toFixed(1)} ${(y + BADGE_DROP * k).toFixed(1)})`}>
+      <circle cx={0.6} cy={1.4} r={radius + 1.2} fill="rgb(50 24 10 / 0.35)" />
+      <circle cx={0} cy={0} r={radius} fill="#8b3419" stroke="#fff2d2" strokeWidth={1.9} />
+      <text x={0} y={4.5} textAnchor="middle" fontSize={MAP_LABEL_PX} fontWeight={800} fill="#fff8ea">
         {text}
       </text>
     </g>
@@ -113,12 +192,11 @@ export function TownBadge({ x, y, k, text }: { x: number; y: number; k: number; 
 }
 
 /** A leg's cost on its cream sign. */
-export function LegSign({ x, y, text }: { x: number; y: number; text: string }) {
-  const w = Math.max(27, 13 + text.length * 7.4);
+export function LegSign({ x, y, text, width: w }: SignSpot) {
   return (
     <g data-rt-leg-sign="" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
       <rect x={-w / 2} y={-9} width={w} height={18} rx={2.6} fill="#fdf6df" stroke="#9a5a36" strokeWidth={1} />
-      <text x={0} y={4.2} textAnchor="middle" fontSize={12} fontWeight={800} fill="#14213a">
+      <text x={0} y={4.5} textAnchor="middle" fontSize={MAP_LABEL_PX} fontWeight={800} fill="#14213a">
         {text}
       </text>
     </g>

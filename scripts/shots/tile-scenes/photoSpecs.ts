@@ -162,7 +162,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     cut: [98, 0, 760], glow: "table",
   },
   cups: { size: WIDE, settleMs: 200, cut: [130, 130, 600] },
-  landing: { cut: [0, 436, 390] },
+  landing: { at: 2730, cut: [0, 397, 390] },
   onematch: { at: 112, cut: [0, 222, 390] },
   // Pattern
   tightfit: { at: 130, cut: [0, 320, 390] },

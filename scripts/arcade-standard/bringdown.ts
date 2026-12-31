@@ -5,7 +5,7 @@
  * the towers down; One charge pays 10 a block one charge took and 3 for two; Homes safe needs over six in ten towers down;
  * Speed needs every tower.
  */
-import { BD_BLOCKS, BD_RUN_TICKS, BRINGDOWN_LEVELS, BRINGDOWN_STD_SPEC, bringdownInit, bringdownScore, bringdownStdParts, bringdownTotal, type BringdownState } from "../../src/lib/arcade/bringdown";
+import { BD_BLOCKS, BD_RUN_TICKS, BRINGDOWN_LEVELS, BRINGDOWN2_STD_SPEC, bringdownInit, bringdownScore, bringdownStdParts, bringdownTotal, type BringdownState } from "../../src/lib/arcade/bringdown";
 import { BRINGDOWN_DEAL } from "../../src/lib/duel/bringdownDeal.server";
 import { LEVELS } from "../../src/lib/levels/levels";
 import { bringdownOracle } from "../bringdown-player";
@@ -22,13 +22,13 @@ const coreOnly = (n: number): BringdownState => ({ ...init(), acted: 1, ended: 3
 export const entry: StdEntry = {
   type: "bringdown",
   field: "bringdownRev",
-  rev: 1,
-  parts: BRINGDOWN_STD_SPEC.parts,
-  spec: BRINGDOWN_STD_SPEC,
+  rev: 2,
+  parts: BRINGDOWN2_STD_SPEC.parts,
+  spec: BRINGDOWN2_STD_SPEC,
   perfect: () =>
     LEVELS.flatMap((level) =>
       BRINGDOWN_DEAL[level].slice(0, 2).map((seed) => {
-        const r = bringdownOracle(seed, level)!.result;
+        const r = bringdownOracle(seed, level, 2)!.result;
         return { label: `${level} deal seed ${seed}'s oracle run through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
       }),
     ),

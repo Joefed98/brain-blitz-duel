@@ -10,6 +10,10 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Puzzles · Attention**  
 **Agreed** · 22 December 2026 · delegated review adopted
 
+## 30 December implementation
+
+New rounds use `landingRev` 3. The table above records the historical branch. The live schedule puts 18, 21, 26 or 31 aircraft into the air for the four weighted goals below. Every flight can land. The first paired approach on Normal and above has a clean solution with the low-fuel plane first. Tap to inspect a direct route, tap again to take it, or drag a detour. A red cross warns of predicted contact. Arrows and Enter give desktop players the same direct route. [Rules](../../arcade-standard/landing.md) · [Measurements](../../audit-dec30/perfect/landing.md)
+
 ## Objective
 
 **Agreed** · Land aircraft safely by choosing landing order, separation and when to send one aircraft the long way round.

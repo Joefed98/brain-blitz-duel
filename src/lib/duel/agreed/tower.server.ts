@@ -1,4 +1,6 @@
-/** Hanoi's deal and grade on towerRev 3 (agreed/tower.ts), server only. */
+/** Hanoi's deal and grade on towerRev 3 and 4 (agreed/tower.ts), server only. */
+import { perfectPuzzlesBLive } from "../perfectPuzzlesB";
+import { TOWER_CONTEST_BANK } from "./towerContestBank.server";
 import type { Graded } from "../grade";
 import { LOGIC_REV_PARTIAL } from "../partialCredit";
 import { parPoints, speedPoints } from "../standard/shape";
@@ -9,7 +11,7 @@ import { bandCodes, readScatterBankEntry, scatterDownhill, scatterOntoPosts, SCA
 import { SCATTER_SEARCH_BUDGET, SCATTER_TABLE_MAX, scatterCode, scatterDistance, scatterTable } from "../towerScatterSolve";
 import type { TowerPuzzleData } from "../types";
 import { agreedFinish, agreedUnfinished, type AgreedRun } from "./shell.server";
-import { TOWER_AGREED, TOWER_REV_AGREED, towerOpeningFits, type TowerAgreedLevel } from "./tower";
+import { TOWER_AGREED, TOWER_FULL_BY_3, TOWER_REV_AGREED, TOWER_REV_AGREED_FIRST, towerOpeningFits, type TowerAgreedLevel } from "./tower";
 import { TOWER_EXPERT_OPENINGS } from "./towerExpert.data";
 import { towerOpening } from "./towerOpening";
 
@@ -24,7 +26,16 @@ export function dealTowerAgreed(level: TowerAgreedLevel = "normal"): TowerPuzzle
   let code: number;
   let route: { from: number; to: number }[];
   let order: readonly number[] = SCATTER_ORDERS[0];
-  if (discs <= SCATTER_TABLE_MAX) {
+  const contest = perfectPuzzlesBLive();
+  if (contest) {
+    // Every entry has the agreed opening, all three staging posts and a shortest route with
+    // several real choices. No rejection loop, last-draw fallback or solver on the deal path.
+    const pool = TOWER_CONTEST_BANK[level];
+    const entry = readScatterBankEntry(pool[Math.floor(Math.random() * pool.length)]!);
+    code = entry.code;
+    route = entry.route;
+    order = SCATTER_ORDERS[Math.floor(Math.random() * SCATTER_ORDERS.length)]!;
+  } else if (discs <= SCATTER_TABLE_MAX) {
     const codes = bandCodes(settings);
     const table = scatterTable(discs);
     const rule = TOWER_AGREED.openings[level];
@@ -48,8 +59,8 @@ export function dealTowerAgreed(level: TowerAgreedLevel = "normal"): TowerPuzzle
     minMoves: route.length,
     timeLimitMs: TOWER_AGREED.timeLimitMs[level],
     depthRev: LOGIC_REV_PARTIAL,
-    towerRev: TOWER_REV_AGREED,
-    levelFullByS: TOWER_AGREED.fullByS[level],
+    towerRev: contest ? TOWER_REV_AGREED : TOWER_REV_AGREED_FIRST,
+    levelFullByS: (contest ? TOWER_AGREED.fullByS : TOWER_FULL_BY_3)[level],
     stats: { discs, pegs: 4, minMoves: route.length, attempts: 1 },
     solution: encodeTowerMoves(solution),
   };
@@ -63,10 +74,15 @@ export function gradeTowerAgreed(run: AgreedRun<TowerPuzzleData>): Graded {
   const facts = { solved: r.solved, moves: r.moves, minMoves: p.minMoves, discs: p.discs, discsHome: r.correctFromBottom, ...(left === null ? {} : { movesLeft: left }) };
   const counts = { correctCount: r.moves, errors: null, facts };
   if (r.solved) {
-    const fullBy = p.levelFullByS ?? TOWER_AGREED.fullByS.normal;
+    const contest = (p.towerRev ?? 0) >= 4;
+    const fullBy = (p.levelFullByS ?? (contest ? TOWER_AGREED.fullByS : TOWER_FULL_BY_3).normal) * 1000;
+    const speed = speedPoints(TOWER_AGREED.speed, run.msLeft, run.limitMs, fullBy);
+    const moves = parPoints(TOWER_AGREED.moves, r.moves, p.minMoves);
+    // A single wasted transfer on a 70-move board, or finishing just over time, used to
+    // round back up to full marks. Reserve 200 for the two promises in the guide.
     return agreedFinish(run, {
-      speed: speedPoints(TOWER_AGREED.speed, run.msLeft, run.limitMs, fullBy * 1000),
-      bonus: parPoints(TOWER_AGREED.moves, r.moves, p.minMoves),
+      speed: contest && run.limitMs - run.msLeft > fullBy ? Math.min(TOWER_AGREED.speed - 1, speed) : speed,
+      bonus: contest && r.moves > p.minMoves ? Math.min(TOWER_AGREED.moves - 1, moves) : moves,
       measure: "par",
       ...counts,
     });

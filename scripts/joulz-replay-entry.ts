@@ -66,19 +66,19 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   fragile: () => {
     const seed = FRAGILE_DEAL.normal[7]!;
-    return { seed, raw: fragileOracle(seed, "normal")!.raw, label: "proved run" };
+    return { seed, raw: fragileOracle(seed, "normal", 2)!.raw, label: "proved run" };
   },
   bringdown: () => {
     const seed = BRINGDOWN_DEAL.normal[7]!;
-    return { seed, raw: bringdownOracle(seed, "normal")!.raw, label: "proved run" };
+    return { seed, raw: bringdownOracle(seed, "normal", 2)!.raw, label: "proved run" };
   },
   pastlives: () => {
     const seed = PAST_DEALS.normal[7]!;
-    return { seed, raw: pastOracleRun(seed, "normal").answer, label: "proved run" };
+    return { seed, raw: pastOracleRun(seed, "normal", 6, 2).answer, label: "proved run" };
   },
   sender: () => {
     const seed = SENDER_DEALS.normal[7]!;
-    return { seed, raw: senderOracleRun(seed, "normal").answer, label: "proved run" };
+    return { seed, raw: senderOracleRun(seed, "normal", 3, 260, 2).answer, label: "proved run" };
   },
   swallow: () => {
     const seed = SWALLOW_DEALS.normal[7]!;
@@ -86,7 +86,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   flail: () => {
     const seed = FLAIL_DEALS.normal[7]!;
-    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed)).raw, label: "proved run" };
+    return { seed, raw: flailThroughServer(seed, "normal", flailProof(seed, "normal", 2), 2).raw, label: "proved run" };
   },
   touchdown: () => {
     const seed = TOUCHDOWN2_DEALS.normal[7]!;
@@ -102,7 +102,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   stampede: () => {
     const seed = STAMPEDE_DEAL.normal[7]!;
-    return { seed, raw: stampedeBest(seed).raw, label: "proved run" };
+    return { seed, raw: stampedeBest(seed, "normal", 2).raw, label: "proved run" };
   },
   slipstream: () => {
     const plan = readWitness().normal[7]!;
@@ -131,7 +131,7 @@ const SOURCES: Record<string, () => { seed: number; raw: string; label: string; 
   },
   hitme: () => {
     const seed = HITME_DEALS.normal[7]!;
-    return { seed, raw: proveHit(seed, "normal").raw, label: "proved run" };
+    return { seed, raw: proveHit(seed, "normal", undefined, 2).raw, label: "proved run" };
   },
   landing: () => {
     const dealt = generatePuzzle("landing", { bankSeed: 0x4c11 }) as LandingPuzzleData;

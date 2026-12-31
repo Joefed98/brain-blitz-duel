@@ -192,7 +192,7 @@ html:has([data-arcade-play]) {
  * edge and whatever lies past it are one colour. bottom-clearance-check proves it.
  */
 html:has([data-puzzle-screen]),
-html:has([data-puzzle-screen]) body {
+html body:has([data-puzzle-screen]) {
   background-color: var(--screen-edge);
 }
 [data-puzzle-screen] {

@@ -43,9 +43,9 @@ export interface StagedDemoRow {
 }
 
 /** The saved staged demo for this type, or null (then the older demo or the still shows). */
-export function useStagedDemo(type: PuzzleType): StagedDemoRow | null {
+export function useStagedDemo(type: PuzzleType, enabled = true): StagedDemoRow | null {
   const fetchDemo = useServerFn(getIntroDemoFn);
-  const { data: demo } = useQuery({ queryKey: ["intro-demo", type], queryFn: () => fetchDemo({ data: { type } }), staleTime: 5 * 60_000 });
+  const { data: demo } = useQuery({ enabled, queryKey: ["intro-demo", type], queryFn: () => fetchDemo({ data: { type } }), staleTime: 5 * 60_000 });
   return useMemo(() => (demo && demo.puzzle?.type === type && isStagedDemo(demo.input_log) ? { puzzle: demo.puzzle, log: demo.input_log } : null), [demo, type]);
 }
 

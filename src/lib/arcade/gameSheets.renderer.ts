@@ -19,6 +19,16 @@ export function gameSheet(name: string): SheetImage | null {
   }
   return image && image.complete && image.naturalWidth > 0 ? image : null;
 }
+
+/** Begin decoding during this game's intro. The canvas can still draw its fallback
+ * while a picture loads or if the browser cannot decode it. */
+export function preloadGameSheets(names: readonly string[]): void {
+  for (const name of names) {
+    gameSheet(name);
+    void sheets.get(name)?.decode?.().catch(() => undefined);
+  }
+}
+
 /** How many of these have decoded: a cached layer keyed on it paints again as they arrive. */
 export const sheetsReady = (names: readonly string[]): number => names.reduce((n, name) => n + (gameSheet(name) ? 1 : 0), 0);
 

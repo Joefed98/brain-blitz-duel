@@ -7,7 +7,7 @@
  * server replay fly the same planes.
  *
  * Input is one drag at a time (k = 7, `a`, `b` the finger in world px, `c` 1 while held, 0 on release), logged on the
- * tick it applied. A press within 30 px of a plane grabs it and starts its path afresh; while held, the line's end
+ * tick it applied. A press within 30 px of a plane grabs it. On revision 3 only a drag replaces its path. While held, the line's end
  * leads the finger by 42 px straight up, easing in over the first 24 px of the drag (`llLineEnd`), and a point joins the
  * path once it is over 6 px from the last. On release a path that ends on the runway of the plane's colour (or, for a
  * helicopter, on the helipad) is cleared to land: its runway points are replaced by the threshold, and the plane lands
@@ -33,7 +33,9 @@ export const LANDING_REV_FIRST = 1;
  * arrivals, contacts resolved before a landing on the same tick, a touched run at most 199, a run with no landing 0, and
  * the run's busiest moments and near misses recorded.
  */
-export const LANDING_REV = 2;
+export const LANDING_REV_TRAFFIC = 2;
+/** 30 December. All arrivals can land. Tap to inspect an approach, tap again to commit, or draw a route. */
+export const LANDING_REV = 3;
 
 /* ---- landingRev 2's numbers (docs/gameplay/games/landing.md; Trial, for Joe's tuning) ---- */
 /** Agreed: a traffic peak is this many planes in the air at once (Expert's reference run has two). */
@@ -80,6 +82,8 @@ export const LL_STEP = 6;
 export const LL_PATH_MAX = 64;
 /** A low-fuel plane's fuel: 25 s. */
 export const LL_FUEL_TICKS = 1500;
+/** Stored with a rev 3 deal. The replay and its signed result both use the same weight. */
+export const LL_FUEL_UNITS = 2;
 /** The drag event's kind (the arcade engine's drag). */
 export const LL_INPUT = 7;
 /** Each part of the score. */
@@ -227,6 +231,10 @@ export interface LandingState {
   fx: number;
   fy: number;
   sel: number;
+  /** Rev 3. An inspected approach is a preview only. Grabbing a plane no longer revokes its clearance. */
+  armed?: number;
+  fuelUnits?: typeof LL_FUEL_UNITS;
+  drawing?: boolean;
   /** Any input at all (a run with none scores 0). */
   acted: number;
   grabs: number;
@@ -245,7 +253,7 @@ export interface LandingRecord {
   spells: [number, number][];
   /** Each time two planes came inside the warning distance: who, when, how long and how close (px); `counted` once it
    * lasted over a second (a close call). */
-  near: { a: number; b: number; from: number; ticks: number; px: number; counted: number }[];
+  near: { a: number; b: number; from: number; ticks: number; px: number; counted: number; at?: { x: number; y: number } }[];
 }
 
 /** The separate traffic peaks of a run: spells of at least LL_PEAK_TICKS, LL_LULL_TICKS or more after the one before. */
@@ -332,7 +340,7 @@ function clearToLand(level: LandingLevel, p: LandingPlane): number {
   return 1;
 }
 
-export function landingInit(level: LandingLevel, arrivals: readonly LandingArrival[], rev: number = LANDING_REV_FIRST): LandingState {
+export function landingInit(level: LandingLevel, arrivals: readonly LandingArrival[], rev: number = LANDING_REV_FIRST, fuelUnits: typeof LL_FUEL_UNITS = LL_FUEL_UNITS): LandingState {
   return {
     tick: 0,
     level,
@@ -353,7 +361,8 @@ export function landingInit(level: LandingLevel, arrivals: readonly LandingArriv
     sel: -1,
     acted: 0,
     grabs: 0,
-    ...(rev >= LANDING_REV ? { rev, rec: { peak: 0, busy: 0, spells: [], near: [] } } : {}),
+    ...(rev >= LANDING_REV ? { armed: -1, drawing: false, fuelUnits } : {}),
+    ...(rev >= LANDING_REV_TRAFFIC ? { rev, rec: { peak: 0, busy: 0, spells: [], near: [] } } : {}),
   };
 }
 
@@ -374,12 +383,102 @@ export function landingIsOver(s: LandingState): boolean {
   return s.crash !== null || s.tick >= LL_RUN_TICKS;
 }
 
+/** The painted runway, including its arrow. The last leg always joins in the indicated direction. */
+function targetAt(s: LandingState, p: LandingPlane, x: number, y: number): boolean {
+  if (p.c === LL_HELI_C) return nearPad(x * LL_FP, y * LL_FP);
+  const r = landingRunways(s.level).find((q) => q.c === p.c);
+  if (!r) return false;
+  const along = (x - r.x) * r.dx + (y - r.y) * r.dy;
+  const across = (x - r.x) * r.dy - (y - r.y) * r.dx;
+  return along >= -LL_APPROACH - 12 && along <= r.len + 6 && Math.abs(across) <= LL_ZONE_ACROSS + 4;
+}
+
+function joinApproach(s: LandingState, p: LandingPlane, finger = false): void {
+  // Trim only the tail inside the strip. Keep the player's holding loop and its order of waypoints.
+  const path = p.path;
+  while (path.length) {
+    const x = path.at(-2)! / LL_FP;
+    const y = path.at(-1)! / LL_FP;
+    // If it was the finger that finished on the strip, discard the parallel lead-in too.
+    if (!targetAt(s, p, x, y) && !(finger && targetAt(s, p, x, y + LL_OFF))) break;
+    path.length -= 2;
+  }
+  if (p.c === LL_HELI_C) path.push(LL_HELIPAD.x * LL_FP, LL_HELIPAD.y * LL_FP);
+  else {
+    const r = landingRunways(s.level).find((q) => q.c === p.c)!;
+    const at = landingApproach(r);
+    path.push(at.x * LL_FP, at.y * LL_FP, r.x * LL_FP, r.y * LL_FP);
+  }
+  p.ok = 1;
+}
+
+function traceRoute(s: LandingState, p: LandingPlane, down: boolean): void {
+  const dx = s.fx - s.sx;
+  const dy = s.fy - s.sy;
+  if (!s.drawing) {
+    if (dx * dx + dy * dy <= LL_STEP * LL_STEP) {
+      if (!down) {
+        if (s.armed === p.id) {
+          p.path = [];
+          joinApproach(s, p);
+          s.armed = -1;
+        } else s.armed = p.id;
+      }
+      return;
+    }
+    s.armed = -1;
+    s.drawing = true;
+    p.ok = 0;
+    p.path = [];
+  }
+  const end = llLineEnd(s.sx, s.sy, s.fx, s.fy);
+  // The line leads a thumb. A mouse or finger finishing on the strip is just as intentional.
+  if (!down) {
+    const onTip = targetAt(s, p, end.x, end.y);
+    if (onTip || targetAt(s, p, s.fx, s.fy)) {
+      joinApproach(s, p, !onTip);
+      return;
+    }
+  }
+  const path = p.path;
+  const x = end.x * LL_FP;
+  const y = end.y * LL_FP;
+  const ax = x - (path.at(-2) ?? p.x);
+  const ay = y - (path.at(-1) ?? p.y);
+  if (ax * ax + ay * ay <= LL_STEP * LL_FP * (LL_STEP * LL_FP)) return;
+  if (path.length >= (LL_PATH_MAX - 2) * 2) {
+    // Keep following a long drag. Remove the least visible bend, preserving both endpoints.
+    let least = Infinity;
+    let at = 2;
+    for (let i = 2; i + 3 < path.length; i += 2) {
+      const a = path[i]! - path[i - 2]!;
+      const b = path[i + 1]! - path[i - 1]!;
+      const area = Math.abs(a * (path[i + 3]! - path[i + 1]!) - b * (path[i + 2]! - path[i]!));
+      if (area < least) {
+        least = area;
+        at = i;
+      }
+    }
+    path.splice(at, 2);
+  }
+  path.push(x, y);
+}
+
 function applyInput(s: LandingState, e: ArcadeInputEvent): void {
   if (e.k !== LL_INPUT) return;
   s.acted = 1;
   const x = e.a;
   const y = e.b;
   const down = e.c === 1;
+  // A cancelled pointer is a release without a tap or a landing instruction. The stage
+  // clamps real coordinates to the field. This pair is inside the drag log's signed range.
+  if (s.armed !== undefined && !down && x === -1 && y === -1) {
+    s.held = 0;
+    s.sel = -1;
+    s.armed = -1;
+    s.drawing = false;
+    return;
+  }
   if (down && !s.held) {
     s.held = 1;
     s.sx = x;
@@ -400,9 +499,15 @@ function applyInput(s: LandingState, e: ArcadeInputEvent): void {
       }
     }
     const p = s.planes.find((q) => q.id === s.sel);
+    if (s.armed !== undefined) {
+      s.drawing = false;
+      if (!p) s.armed = -1;
+    }
     if (p) {
-      p.path = [];
-      p.ok = 0;
+      if (s.armed === undefined) {
+        p.path = [];
+        p.ok = 0;
+      }
       s.grabs += 1;
     }
     return;
@@ -411,6 +516,15 @@ function applyInput(s: LandingState, e: ArcadeInputEvent): void {
   s.fx = x;
   s.fy = y;
   const p = s.sel >= 0 ? s.planes.find((q) => q.id === s.sel) : undefined;
+  if (s.armed !== undefined) {
+    if (p) traceRoute(s, p, down);
+    if (!down) {
+      s.held = 0;
+      s.sel = -1;
+      s.drawing = false;
+    }
+    return;
+  }
   if (down) {
     if (!p) return;
     const end = llLineEnd(s.sx, s.sy, x, y);
@@ -480,6 +594,36 @@ function fly(s: LandingState, p: LandingPlane): boolean {
     if ((p.y < m && p.vy < 0) || (p.y > LL_H * LL_FP - m && p.vy > 0)) p.vy = -p.vy;
   }
   return false;
+}
+
+/** Follow one plane on its current course, without adding future traffic or changing the live state.
+ * The planner and the conflict markers both use the same integer steps as replay. The last sample
+ * still counts for separation, even if this is a landing tick. Positions are in fixed-point units. */
+export function landingFlightPath(s: LandingState, plane: LandingPlane, ticks: number): { path: number[]; landed: boolean } {
+  const p = { ...plane, path: plane.path.slice() };
+  const path: number[] = [];
+  const span = Math.min(ticks, p.fuel >= 0 ? p.fuel : ticks);
+  for (let t = 0; t < span; t++) {
+    const landed = fly(s, p);
+    path.push(p.x, p.y);
+    if (landed) return { path, landed };
+  }
+  return { path, landed: false };
+}
+
+/** What the selected plane would do if the finger lifted here, or if a second tap accepted the preview. */
+export function landingPreview(s: LandingState): LandingPlane | null {
+  if (s.armed === undefined) return null;
+  const id = s.held ? s.sel : s.armed;
+  const plane = s.planes.find((p) => p.id === id);
+  if (!plane) return null;
+  const preview = { ...plane, path: plane.path.slice() };
+  if (s.drawing) traceRoute({ ...s }, preview, false);
+  else {
+    preview.path = [];
+    joinApproach(s, preview);
+  }
+  return preview;
 }
 
 /** One tick, changing `s` itself (the stage's step copies first; the deal's planner steps its own copies). */
@@ -579,6 +723,10 @@ function advancePlay(s: LandingState, rec: LandingRecord): LandingState {
       if (line) {
         line.ticks += 1;
         line.px = Math.min(line.px, px);
+        if (s.armed !== undefined && w.counted && !line.counted) {
+          // This pair can land on the very tick it loses Clean. Keep its position before removal.
+          line.at = { x: Math.trunc((a.x + b.x) / 2), y: Math.trunc((a.y + b.y) / 2) };
+        }
         line.counted = w.counted;
       } else rec.near.push({ a: lo, b: hi, from: s.tick, ticks: 1, px, counted: 0 });
     }
@@ -594,7 +742,7 @@ function advancePlay(s: LandingState, rec: LandingRecord): LandingState {
       if (landed.has(p.id)) {
         const fuel = p.fuel >= 0 ? 1 : 0;
         s.landings.push({ id: p.id, c: p.c, kind: p.kind, tick: s.tick, fuel });
-        s.pts += fuel ? 2 : 1;
+        s.pts += fuel ? (s.fuelUnits ?? 2) : 1;
       } else {
         if (p.fuel >= 0) p.fuel -= 1;
         if (p.fuel !== 0) {
@@ -609,6 +757,7 @@ function advancePlay(s: LandingState, rec: LandingRecord): LandingState {
     const up = new Set(keep.map((p) => p.id));
     s.warns = warns.filter((w) => up.has(w.a) && up.has(w.b));
   }
+  if (s.armed !== undefined && s.armed >= 0 && !s.planes.some((p) => p.id === s.armed)) s.armed = -1;
   // The run's busiest moments.
   const n = s.planes.length;
   rec.peak = Math.max(rec.peak, n);
@@ -733,6 +882,10 @@ export function landingCheckpoint(s: LandingState): LandingCheckpoint {
   }
   // landingRev 2's own counts go into the hash, so the fields sent keep their shape.
   if (s.rec) for (const v of [s.rec.peak, s.rec.busy, s.rec.spells.length, s.rec.near.length]) hash = (Math.imul(hash, 31) + v) | 0;
+  if (s.armed !== undefined) {
+    for (const v of [s.armed, s.held, s.sel, Number(s.drawing)]) hash = (Math.imul(hash, 31) + v) | 0;
+    for (const p of s.planes) for (const v of p.path) hash = (Math.imul(hash, 31) + v) | 0;
+  }
   const snap = { tick: s.tick, pts: s.pts, close: s.close, diverts: s.diverts.length, planes: s.planes.length, next: s.next, hash };
   let checksum = 0x811c9dc5;
   for (const value of Object.values(snap)) {
@@ -743,11 +896,11 @@ export function landingCheckpoint(s: LandingState): LandingCheckpoint {
 }
 
 /** The game for a dealt round (draw is the renderer's; the sim and the server replay never draw). */
-export function landingGameFor(level: LandingLevel, arrivals: readonly LandingArrival[], rev: number = LANDING_REV_FIRST): ArcadeGame<LandingState, ArcadeInputEvent | null> {
+export function landingGameFor(level: LandingLevel, arrivals: readonly LandingArrival[], rev: number = LANDING_REV_FIRST, fuelUnits: typeof LL_FUEL_UNITS = LL_FUEL_UNITS): ArcadeGame<LandingState, ArcadeInputEvent | null> {
   return {
     key: "landing",
     runTicks: LL_RUN_TICKS,
-    init: () => landingInit(level, arrivals, rev),
+    init: () => landingInit(level, arrivals, rev, fuelUnits),
     step: landingStep,
     isOver: landingIsOver,
     score: landingScore,
