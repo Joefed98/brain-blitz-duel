@@ -173,7 +173,7 @@ const { resolvePlayerLooks } = await import("../src/lib/duel/playerLook");
 /* ------------------------------------------------------------ 4. the wiring */
 {
   const route = readFileSync("src/routes/duel.$code.tsx", "utf8");
-  check(/const finishedWatching = roundFinishedWatching\(duel\?\.status, phase, !!myResult, me\?\.status\);/.test(route) && /const chatHeld = roundChatHeld\(duel\?\.status, phase, !!myResult\);/.test(route), "the room screen works out watching and the chat hold from its own state");
+  check(/const finishedWatching = roundFinishedWatching\(duel\?\.status, settling \? "puzzle" : phase, !!myResult, me\?\.status\);/.test(route) && /const chatHeld = roundChatHeld\(duel\?\.status, phase, !!myResult\);/.test(route), "the room screen works out watching and the chat hold from its own state");
   check(/\{myResult && !boardHeld && \(finishedWatching \? \(/.test(route) && /<LiveStandings\s/.test(route), "the standings only once this player's answer is stored, after the arcade end card");
   check(/<div className="absolute inset-0 z-10">\s*<LiveStandings/.test(route) && /<SteadyOrPlain[\s\S]*locked=\{!!myResult\}/.test(route), "drawn over the locked board, which keeps its place and size");
   check(/showRoundChatDot\(chat\.unread, chatAvailable\) && !chatHeld \?/.test(route), "no chat dot for a player still playing");
