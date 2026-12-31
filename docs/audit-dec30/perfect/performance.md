@@ -32,7 +32,7 @@ Figures are milliseconds, **before → after**. The [first sweep](https://github
 | – | Mosaic | 3776→3290 | 267→126 | 17.2→17.1 | 50→47 | 3850→3485 | 340→228 | 21.1→19.2 | 40→29 |
 | – | Heave | 4225→3488 | 601→279 | 18.7→23.2 | 39→36 | 3778→3338 | 312→164 | 21.6→21.4 | 24→29 |
 | – | Turntable | 3618→3416 | 186→188 | 21.0→25.4 | 136→101 | 3625→3319 | 152→161 | 23.4→20.8 | 85→59 |
-| – | Pipeline | 3540→3366 | 175→220 | 24.8→18.2 | 68→47 | 4286→3970 | 322→297 | 18.6→34.5 | 27→80 |
+| – | Pipeline | 3540→4418 | 175→387 | 24.8→19.7 | 68→39 | 4286→3328 | 322→187 | 18.6→18.5 | 27→33 |
 | – | Tents and Trees | 3742→3784 | 277→295 | 19.1→18.1 | 70→60 | 3674→3320 | 232→178 | 21.4→20.7 | 37→38 |
 | – | Shikaku | 3640→3268 | 181→128 | 17.8→25.3 | 72→63 | 3766→3534 | 317→218 | 21.0→24.6 | 69→58 |
 | – | Blueprint | 3556→3281 | 187→124 | 17.4→17.1 | 40→52 | 3724→3371 | 292→404 | 271.1→244.1 | 42→24 |
@@ -47,7 +47,7 @@ Figures are milliseconds, **before → after**. The [first sweep](https://github
 | – | Minefield | 3582→3195 | 208→132 | 22.6→16.7 | 45→44 | 3709→3270 | 131→114 | 19.5→18.7 | 11→19 |
 | – | Labyrinth | 3555→3520 | 177→508 | 16.9→20.2 | 31→33 | 3843→3276 | 301→157 | 19.8→20.3 | 13→10 |
 | – | Topsy-Turvy | 3572→3832 | 216→485 | 19.9→20.3 | 28→32 | 3616→3952 | 200→406 | 18.8→20.5 | 4→11 |
-| | **Median** | 3932→3422 | 267→243 | 21.8→20.2 | 47→41 | 3986→3492 | 340→331 | 25.2→24.6 | 27→29 |
+| | **Median** | 3932→3428 | 267→268 | 21.8→20.2 | 47→41 | 3986→3485 | 340→331 | 25.2→24.6 | 27→29 |
 
 ## What the numbers include
 
@@ -69,6 +69,8 @@ This is a quick screen for where to investigate. Each size has one observation p
 [Shared launch and frame work](practice-start.md) covers all 39 games. The count still gives the player 3, 2 and 1. All deals use the same game versions as the baseline. The ten places are fixed from the first table.
 
 In the second desktop Blueprint sample two tasks ran for 784 and 2,894 ms shortly after the board appeared. The press scheduled for 240 ms reached dispatch after 3,916 ms. The sample contains 17 intervals. Its mean interval is 244.1 ms. That is a repeatable stall in this browser. Blueprint falls outside the ten selected for individual work.
+
+[Pipeline](pipes.md) includes the requested repairs to Reset and the reverse shortcut. Its note separates the measurements after the shared work from the final numbers. It did not take one of the ten places.
 
 ## Repeat the sweep
 

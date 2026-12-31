@@ -10,6 +10,12 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 **Puzzles · Pattern**  
 **Agreed** · 22 December 2026 · delegated review adopted
 
+## Controls · 31 December 2026
+
+On a computer, Space turns a pipe clockwise and Shift + Space turns it back. A secondary mouse press also turns it back. The two halves of the tile still work directly.
+
+If there is time to finish the reset, dry tiles show their starting positions as soon as you confirm Reset. You can turn them straight away. The turns take effect when the drain finishes. Another Reset still counts those turns. Wet pipes stay locked. An ordinary spill keeps the layout and dry turns take effect immediately. [Control audit](../../audit-dec30/perfect/pipes.md)
+
 ## Later decision · 26 December 2026 (`pipesRev` 7)
 
 **Agreed** · Joe, from the roster review. Players must work outwards from the valve, so nobody can join everything first and only then let the water run. This replaces "Cut: automatic start" and the 120-second clock below; the rest stands.

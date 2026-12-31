@@ -949,16 +949,25 @@ function waterLine(run: ReturnType<typeof runPipes>, at: number): string {
   return run.nextAt === null ? "Water off: tap the red valve to let it in" : `Water off: it comes on by itself in ${left}, or tap the red valve`;
 }
 
+/** When a confirmed Reset will return the tiles to the deal. An ordinary spill keeps the turns. */
+function resetEndsAt(puzzle: PipesPuzzleData, run: ReturnType<typeof runPipes>, last: PipesEvent | undefined) {
+  if (run.water !== "drain" || run.nextAt === null || last?.k !== "reset") return null;
+  const end = run.nextAt;
+  if (last.t < end - (puzzle.drainMs ?? 3_000) || end > lastMoment(puzzle.timeLimitMs ?? PIPES_TIME_MS)) return null;
+  return end;
+}
+
 /**
  * Pipeline on pipesRev 6 (22 Dec 2026, docs/gameplay/games/pipes.md): the player lets the water in. The board is the log
  * run to this moment (pipesValve.ts), the same way the server runs it, so what shows is what is graded. From pipesRev 7
  * (26 Dec 2026) the water opens by itself at the puzzle's `autoOpenMs`; the valve glows and trembles just before.
  */
 function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundNow = serverNow, stateKey = "pipes" }: PuzzleStageProps & { puzzle: PipesPuzzleData }) {
-  const [events, setEvents] = useStageState<PipesEvent[]>(stateKey, "pipeEvents", () => []);
+  const [recorded, setRecorded] = useStageState<PipesEvent[]>(stateKey, "pipeEvents", () => []);
+  const [queued, setQueued] = useStageState<PipesEvent[]>(stateKey, "pipeAfterReset", () => []);
   const [undoable, setUndoable] = useStageState<number[]>(stateKey, "pipeUndo", () => []);
-  const eventsRef = useRef(events);
-  eventsRef.current = events;
+  const input = useRef({ recorded, queued });
+  input.current = { recorded, queued };
   // Never past the clock, never back: a frozen or locked round keeps the moment it stopped at.
   const [, redraw] = useState(0);
   const moment = useRef(0);
@@ -966,8 +975,17 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
     if (!locked) moment.current = Math.min(lastMoment(puzzle.timeLimitMs ?? PIPES_TIME_MS), Math.max(moment.current, Math.round(roundNow() - phaseStartedAt)));
     return moment.current;
   };
-  const at = Math.max(clock(), events.at(-1)?.t ?? 0);
+  const at = Math.max(clock(), recorded.at(-1)?.t ?? 0);
+  // On Reset, the server puts the pipes back at the END of the drain, before turns at that same instant.
+  // Keep these turns separate until then. Only the board can see them early, never a draft or submission.
+  const all = useMemo(() => (queued.length ? [...recorded, ...queued] : recorded), [recorded, queued]);
+  const events = at < (queued[0]?.t ?? 0) ? recorded : all;
   const run = runPipes(puzzle, events, at);
+  // Show the dry tiles back in place before the first tap, even if that tap repeats a pre-reset turn.
+  const release = resetEndsAt(puzzle, run, events.at(-1));
+  const preview = useMemo(() => (release === null ? null : runPipes(puzzle, all, release)), [puzzle, all, release]);
+  const dry = preview ?? run;
+  const board = dry === run ? run.sides : dry.sides.map((side, i) => (run.wet.has(i) ? run.sides[i]! : side));
   const { cols, rows, cells } = pipesDims(puzzle);
   const filled = run.filledAt !== null;
   const stirs = run.water === "off" && run.nextAt !== null ? run.nextAt - VALVE_STIRS_MS : null;
@@ -982,8 +1000,10 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   });
 
   // The memoised board keeps its props until something on it changes.
-  const sidesKey = run.sides.map((m) => m.toString(16)).join(""), wetKey = [...run.wet.keys()].join(), nextKey = run.front.join();
-  const sides = useMemo(() => run.sides, [sidesKey]);
+  const liveKey = run.sides.map((m) => m.toString(16)).join("");
+  const sidesKey = preview ? board.map((m) => m.toString(16)).join("") : liveKey;
+  const wetKey = [...run.wet.keys()].join(), nextKey = run.front.join();
+  const sides = useMemo(() => board, [sidesKey]);
   const wet = useMemo(() => new Set(run.wet.keys()), [wetKey]);
   const front = useMemo(() => new Set(run.front), [nextKey]);
 
@@ -997,12 +1017,12 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
   useEffect(() => {
     const before = heard.current;
     heard.current = { wet: run.wet.size, spills: run.spills };
-    if (!before.wet && run.wet.size && eventsRef.current.at(-1)?.k !== "open") soundCue("pipes.valve");
+    if (!before.wet && run.wet.size && events.at(-1)?.k !== "open") soundCue("pipes.valve");
     if (run.spills > before.spills) soundCue("pipes.drain");
     else if (run.wet.size > before.wet && !filled) soundCueAt("pipes.flow", pipeFlowRate(run.wet.size - before.wet));
   }, [run.wet.size, run.spills, filled]);
 
-  const answer = useMemo(() => encodePipesLog(run.sides, events), [sidesKey, events]);
+  const answer = useMemo(() => encodePipesLog(run.sides, events), [liveKey, events]);
   useEffect(() => {
     if (events.length) onDraftAnswer?.(answer);
   }, [answer, events.length, onDraftAnswer]);
@@ -1016,14 +1036,29 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
 
   const now = useRef<{ act: (cell: number, dir: TurnDir) => void }>({ act: () => {} });
   const busy = locked || filled || submitted.current || finish !== null;
-  /** Logs one action at this moment; the water moves first, so a pipe that has just gone wet stays as it is. */
+  /** Water moves before input. A pipe that has just gone wet stays as it is. */
   const log = (e: { k: "open" | "reset" } | { k: "turn"; cell: number; dir: 1 | -1 }): boolean => {
-    if (busy || eventsRef.current.length >= roomFor(PIPES_EVENT_CAP)) return false;
-    const t = Math.max(clock(), eventsRef.current.at(-1)?.t ?? 0);
-    const before = runPipes(puzzle, eventsRef.current, t);
+    const pending = input.current;
+    if (busy || pending.recorded.length + pending.queued.length >= roomFor(PIPES_EVENT_CAP)) return false;
+    const t = Math.max(clock(), pending.recorded.at(-1)?.t ?? 0);
+    // An input may arrive on the drain boundary before React draws it. Use the input clock here too.
+    const due = pending.queued[0] && pending.queued[0].t <= t;
+    const past = due ? [...pending.recorded, ...pending.queued] : pending.recorded;
+    const before = runPipes(puzzle, past, t);
     if (before.filledAt !== null || (e.k === "turn" && before.wet.has(e.cell)) || (e.k === "open" && before.water !== "off")) return false;
-    eventsRef.current = [...eventsRef.current, { t, ...e } as PipesEvent];
-    setEvents(eventsRef.current);
+    const end = resetEndsAt(puzzle, before, past.at(-1));
+    // A second Reset follows any waiting turns in order, preserving their cost on the server.
+    if (end !== null && (e.k === "turn" || (e.k === "reset" && pending.queued.length > 0))) {
+      pending.queued = [...pending.queued, { ...e, t: end }];
+      setQueued(pending.queued);
+    } else {
+      pending.recorded = [...past, { t, ...e } as PipesEvent];
+      setRecorded(pending.recorded);
+      if (pending.queued.length) {
+        pending.queued = [];
+        setQueued(pending.queued);
+      }
+    }
     return true;
   };
   now.current.act = (cell, dir) => {
@@ -1054,7 +1089,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
     setResetArmed(false);
     setUndoable((list) => list.filter((_, i) => i !== undoAt));
   };
-  const back = run.sides.reduce((sum, m, i) => sum + quarterTurns(m, tileOpenings(puzzle.tiles[i]!)), 0);
+  const back = board.reduce((sum, m, i) => sum + quarterTurns(m, tileOpenings(puzzle.tiles[i]!)), 0);
   const reset = () => {
     if (!resetArmed) return setResetArmed(true);
     setResetArmed(false);
@@ -1084,7 +1119,7 @@ function ValveStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, r
       wall={<PipelineWall mood={finish?.kind ?? null} />}
       count={
         <PlayCount>
-          <span>{run.counted} {run.counted === 1 ? "turn" : "turns"}</span>
+          <span>{dry.counted} {dry.counted === 1 ? "turn" : "turns"}</span>
           <span>Par {par}</span>
         </PlayCount>
       }

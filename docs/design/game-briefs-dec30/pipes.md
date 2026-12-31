@@ -12,6 +12,8 @@ Prepare a network and choose how early to let water lock it in.
 
 **In play**  Left and right halves rotate differently. The 35 s auto-start gives planning teeth, but splitting small tiles in two makes a pressure correction easy to reverse. Wet locks prevent recovery at the front.
 
+**Controls**  Space turns clockwise. Shift + Space turns back. After confirming Reset, a turn on a dry tile carries through the drain. [Input checks](../../audit-dec30/perfect/pipes.md)
+
 **Keep out**  A rush to tap every elbow green.
 
 **Changes in order**
