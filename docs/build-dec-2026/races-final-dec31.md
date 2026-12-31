@@ -236,3 +236,14 @@ Joe's play note: very hard to get past level 1 because of the way the bridge fle
 - **Less ink is better.** A short line and a good pluck beats a long safe ramp. Some pots can only be reached with a pluck.
 - **Each drop asks something new, gently:** a plain ramp, a gap, a pot above, a moving pot, a bird in the way, two bridges in one drop. Positions dealt fresh.
 - Six drops in 75 seconds. Scoring as today: coins, ink saved, speed.
+
+## Return to Sender (agreed 31 December; a playable prototype first)
+
+Today one lift throws every missile in the well, so the busiest moments are the least skilful.
+
+- **One at a time:** a quick blink of the thumb, off and straight back on, releases only the front missile and keeps the rest swinging. A full lift still throws everything.
+- **The swing is the power:** a missile speeds up every lap. Three laps is a fast, heavy shot that goes through armour, but the well snaps after its hold time.
+- **Its own sender is the prize:** a ship hit by its own missile goes down in one; another ship's only wears it down.
+- **The full house (the signature move):** catch a whole volley and send every missile back to its own ship without letting the well go.
+- **Ships move** more by level, so shots must be led.
+- The sky is dealt fresh. 75 seconds, three domes as lives, today's scoring with more of it on returns to sender.
