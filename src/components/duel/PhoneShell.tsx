@@ -884,7 +884,7 @@ export function PhoneShell({ children, reveal = false, bare = false, constrained
       {tabs && !gameScreen ? <BadgeMoment /> : null}
       {/* The season reward notice, also tab pages only (src/components/seasons/SeasonNotice.tsx). */}
       {tabs && !gameScreen ? <SeasonNotice /> : null}
-      <FxLayer theme={theme} />
+      <FxLayer theme={theme} playing={framePlay && !reveal} />
     </div>
     </ArenaMount.Provider>
   );

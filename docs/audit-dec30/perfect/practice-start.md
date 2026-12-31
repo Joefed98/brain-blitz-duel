@@ -91,3 +91,37 @@ I ran the unchanged `practice-flow-check --only=start,calm` on the original app 
 - **Pass** · `countdown-frames-check` sampled 5,027 frames across all 39 games at two sizes. 702 assertions passed. The faint board showed in 76 of 78 counts. At 375 × 667, Round Trip took 2,288 ms to remove the still image and its board appeared 83 ms before GO.
 - **Fail** · The first `countdown-preview-check` across these games timed out after 5,000 ms waiting for a visible digit. The locator found hidden 3 and 1 digits. Other jobs were running on the host.
 - **Pass on the isolated rerun** · `countdown-preview-check` passed all 394 assertions across the same 39 games. I used the same browser and timeouts and paused the separate bank rebuild.
+
+## Shared effects during play · follow-up found in Regions
+
+A second trace used real moves in Regions, including the appearance and cleanup of particles. In the first five seconds 37 style updates each reached over 200 elements. Inserting a single spark in the celebration layer reached the root of the page. Reducing that screen to its markup and selectors made it possible to measure one change at a time.
+
+- The two play backgrounds and the rule that hides the celebration layer while sharing all make the browser look down from the root a second time. Changing the backgrounds alone still gave 36 large updates. With all three rules isolated, eight insertions and removals outside the board went from 120–145 ms to about 6 ms in a static copy. The plan is to match each background on the element that uses it and let the celebration layer inherit a visibility variable. The sheet, positions, colours and stacking order should be unchanged.
+- Within the game, an insertion and removal still reached 209 and 208 elements in the reduced selector test. Hiding and showing an existing particle reached one each. Reuse only particles whose full lifetime has ended. Keep the same limit of 32, animation frames, reduced motion, timing, order and effect count. Allocate on demand with the first effect, never on the way into play.
+
+### What changed and what stayed the same
+
+The backgrounds still use the same colour and specificity. The selectors now test the body directly. The share sheet sets a visibility variable on the page that the celebration layer inherits. Inside the play area, the effect layer keeps a span once it has made one. It hides it, cancels its old animation and clears the class and any score text when the existing timer expires. Each new effect takes a free span or creates one if needed. Its stacking order is its dispatch order, even when the same span draws a burst, then a score, then a timer pulse. All spans and timers go away when the layer unmounts.
+
+For comparison I ran the same events in two local browser builds. Both had the Regions board work. Only one had the three shared file changes. Within each run I dispatched the effects and advanced their cleanup callbacks in order. The 29 checkpoints included two overlapping bursts, a wrong move, a combo, a score, a pulse, the 399, 400, 999 and 1,000 ms boundaries and repeated attempts to exceed the cap. I checked active elements in paint order, visible text, classes, display, animation keyframes, durations and easing. This checks the application settings for the animations. It does not measure the browser's frame rate.
+
+| Chromium viewport | Game | New elements during normal motion | During reduced motion on the same page | Largest number present |
+|---|---|---:|---:|---:|
+| 390 × 844 and 1440 × 900 | Regions | 204 → 30 | 182 → 0 | 32 → 32 |
+| 375 × 667 and 1440 × 900 | Tight Fit | 204 → 31 | 182 → 0 | 32 → 32 |
+
+The runs matched at all 232 checkpoints, covering 1,652 active particles and labels. Play had already used two spans in Regions and one in Tight Fit before the event sequence. There were no removals during either sequence on the new build. At all four sizes a test element bearing the share sheet attribute hid the celebration layer and removing it restored the layer. The page, body and game still had the same background colour. The stock checks `fx-check` and `shared-fx-check` passed, including 143 themes and 16 hooks.
+
+- **Pass** · `share-check` (277 checks) and `screen-bottom-check` (21 screens in the installed-app viewport simulation). These ran on the first version of the CSS variable name.
+- **Fail, then pass** · `design-lint-check` caught a local visibility value using the reserved design-token prefix. I renamed the variable to `--show-celebration-visibility` in the stylesheet. The check passed unchanged. The rebuilt stylesheet matched the previous one apart from that name. The harness code matched after accounting for the generated import filenames. I repeated all 232 effect comparisons with the final name and they matched.
+- **Pass** · The targeted type check covered the effect layer and the three Regions source files. The four-level browser checks in [Regions](fillomino.md) matched all 16 sets of layout measurements.
+
+### Restricting reuse to play
+
+The first `celebrations-check` reported 10,931 passes and one failure. Its browser subprocess hit the 290 s cutoff. The full browser command run separately found 11 failures in 92 checks. Four involved my first implementation. A reused particle stayed in the document after it expired, so the non-game screen layout check saw a 4 × 4 particle at y = 207 become a zero-size element at y = 0. This happened on the podium and three reveal samples. Reuse belongs on live boards only. Return to removing particles as soon as they expire everywhere else, including screens that share the same shell. Compare the remaining six markup differences and the missed skip with the original under the same browser check. Keep the fixtures and checks intact.
+
+The final version starts the pool when the board goes live. It still matched at all 232 checkpoints. This time there were no idle spans carried over from before play, so the same burst sequence inserted 32 elements in each game and size, down from 204. On the same page with reduced motion it inserted none, down from 182. There were no more than 32 live elements at any point. Nothing about event selection, duration, sound or the particle limit changed.
+
+- **Pass** · Local type check across the five source files, including the phone shell, and fresh runs of `design-lint-check`, `fx-check` and `shared-fx-check`.
+- **Pass** · `celebrations-check --no-browser` (10,937). The direct browser results follow separately.
+- **Fail on this branch and main** · `bun scripts/celebrations-browser.ts` passed 86 of 92 checks on each build. I checked the main comparison tree against `b6cdac5858` (13,292 matching files in source, assets, scripts and build inputs). The only failures were the same six switched-off markup comparisons. For five the printed differences matched exactly. The podium carried a family attribute, final2 had a different medal asset, lobby3 showed 1 min instead of 2 min, reveal150 used a star image and home set an image size. For standings, the first difference was a status banner on main and the medal asset on this run. The earlier branch run also showed the banner difference. All four layout shifts were gone, and the reveal skip passed on both builds. No stored markup, check, time limit or between-round screen was edited for these failures.
