@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Swallow the Sun: the clips</title>
+<meta name="claude:search" content="Phone page of short prototype clips for Swallow the Sun, a black hole game remade as a race: skim worlds to grow, swing round them to fly faster, throw a moon to break a giant, and swallow the sun inside 75 seconds. Shows the solar system map with three routes, two cameras, the thumb controls and a master beside a beginner. Fiery orange and black space look.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:dark;background:#1C0805;color:#FFF3DC;font:400 17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-stretch:114%;font-weight:800;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,10vw,58px)}h2{font-size:clamp(28px,7.4vw,42px)}h3{font-size:20px;line-height:1.2;margin:28px auto 8px;font-weight:750}
+p{margin:12px auto}header>*,section>*{max-width:900px;margin-inline:auto}p,li{text-wrap:pretty}
+header,section{padding:36px 18px 42px}header{background:#FFBE32;color:#260A02;padding-bottom:0}header a{color:#260A02}
+.map{max-width:none;margin:26px -18px 0}.map img{border-radius:0;width:100%;max-height:78vh;object-fit:cover}
+section:nth-of-type(even){background:#43110A}.sun{background:#FFBE32!important;color:#260A02}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}nav a{background:#260A02;color:#FFE9B8;text-decoration:none;font-weight:700;padding:11px 15px;border-radius:999px}
+video,img{display:block;width:100%;height:auto;border-radius:18px;background:#0B0302}
+.solo{max-width:390px;margin:20px auto 0}.duo{max-width:790px;margin:20px auto 0}
+.pair{display:grid;gap:30px;margin-top:20px}@media(min-width:760px){.pair{grid-template-columns:1fr 1fr;max-width:820px}}.pair>div{max-width:390px;width:100%;margin-inline:auto}.pair h3{margin:0 0 10px}
+ul,ol{padding-left:22px;margin:12px auto}li{margin:10px 0}
+.b{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:14px auto;font-weight:700}.b i{grid-column:1/-1;display:block;height:16px;border-radius:8px;background:linear-gradient(90deg,var(--c) var(--w),#ffffff26 var(--w))}.b small{grid-column:1/-1;font-weight:400;font-size:15px}
+.k{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.k button{flex:1 1 90px;min-height:44px;border:0;border-radius:12px;background:#FFF3DC;color:#260A02;font:700 16px Archivo,system-ui,sans-serif;cursor:pointer}.k button[aria-pressed=true]{background:#FFBE32}.sun .k button{background:#260A02;color:#FFE9B8}
+:focus-visible{outline:3px solid #7FE9FF;outline-offset:3px}
+</style></head><body>
+<header><h1>Swallow the Sun, as a race</h1>
+<p>A speck to a sun-eater inside 75 seconds. How close you dare to fly decides nearly everything: it feeds you more and it throws you further.</p>
+<p>These are drawn prototypes, not the app. Computer players are at the controls, and nothing here has been tested on a phone.</p>
+<nav><a href="#map">The map</a><a href="#skim">Skim</a><a href="#sling">Slingshot</a><a href="#moon">Moon shot</a><a href="#swallowed">Swallowed</a><a href="#camera">Cameras</a><a href="#controls">Controls</a><a href="#race">Master and beginner</a><a href="#changed">What I changed</a></nav>
+<div class="map"><img src="map.jpg" width="2000" height="2000" alt="The whole solar system from above, the sun in the middle, with three routes drawn in from the edge: gold for the master, blue for the good player and pink for the beginner, who does not reach the sun."></div></header>
+
+<section id="map"><h2>Three ways to the sun</h2>
+<p>All three start on the same dot. Small worlds sit at the edge and giants near the sun, so you eat your way inward. Stars mark a moon shot, red crosses a swallowing.</p>
+<div class="b" style="--c:#FFD75E;--w:65%"><span>Master</span><span>48 seconds</span><i></i><small>Two passes round a world, then straight on to the next.</small></div>
+<div class="b" style="--c:#7FE9FF;--w:96%"><span>Good player</span><span>72 seconds</span><i></i><small>Flies a little wider, so needs more laps. No moon shots.</small></div>
+<div class="b" style="--c:#FFB3C7;--w:100%"><span>Beginner</span><span>Out of time</span><i></i><small>Circles too far out, then gets swallowed near the giants. Under a third of the sun’s width at the bell.</small></div>
+<div class="solo"><video data-v="1-map"></video></div>
+<p>The times above are the middle of at least 20 solar systems. The clip is one of them: 48 seconds, 72 seconds and out of time. The thick blue knot beside the sun is the good player circling a giant for 12 seconds after its rim was used up. That is the old grind, and it is now the slow way to play.</p></section>
+
+<section id="skim"><h2>The skim: brave and timid</h2>
+<p>The same world at the same moment. Brave eats it in under four seconds and three more straight after. Timid goes round and round for eight seconds and still hasn’t finished.</p>
+<div class="pair"><div><h3>Brave</h3><video data-v="2-skim-brave"></video></div><div><h3>Timid</h3><video data-v="2-skim-timid"></video></div></div>
+<p>The gold ring round a world is its fresh rim. Each piece feeds you well once, so you cannot park beside one world and wait. Strip a world until it is smaller than you and it falls in.</p></section>
+
+<section id="sling"><h2>The slingshot</h2>
+<p>Aim to just miss, lean in and hold on, then let go. You leave at about twice your normal speed. The pale ring is the same player flying straight there, and arrives 0.7 seconds later.</p>
+<div class="solo"><video data-v="3-slingshot"></video></div>
+<p>One swing saves under a second. Over a whole run, a master who never gained speed from a swing took 62 seconds instead of 48.</p></section>
+
+<section id="moon"><h2>The moon shot</h2>
+<p>Only giants have moons, always ringed in gold. Fly beside one at its own speed and it falls into orbit round you. Tap as it comes round and it flies off in a straight line. A giant it hits breaks into nine pieces that fall to you.</p>
+<div class="solo"><video data-v="4-moon-shot"></video></div>
+<p>You can carry three. For three seconds after a good shot you grow about twice as fast as usual. Over a run it is worth about three seconds, so it separates masters and nobody else needs it.</p></section>
+
+<section id="swallowed"><h2>Being swallowed</h2>
+<p>Touch a world bigger than you and it takes you in. It holds you for half a second, keeps a quarter of you and any moons you carry, and throws you clear. Each time in a run holds you a little longer, up to a second and a half.</p>
+<div class="solo"><video data-v="5-swallowed"></video></div>
+<p>It never ends the run. The clock is the punishment.</p></section>
+
+<section id="camera"><h2>Two cameras</h2>
+<p>In both, the camera pulls back more slowly than you grow. The old one pulled back exactly in step, so you stayed the same size in the middle of the screen, which is why it hardly seemed to move.</p>
+<div class="pair"><div><h3>A. Looks ahead (my pick)</h3><video data-v="6-camera-a"></video><p>One smooth move. It leans the way you are going, so you see where the swing will throw you.</p></div><div><h3>B. Steps from world to world</h3><video data-v="6-camera-b"></video><p>It holds still while you run across the screen, then moves on to the next world and pulls back in a step.</p></div></div>
+<p>B shows your speed best: you cross the screen about four times as fast. But at its worst moments you see only half as far ahead, so I would expect it to feel unfair. That is why I would build A.</p></section>
+
+<section id="controls"><h2>The controls</h2>
+<div class="solo"><video data-v="7-controls"></video></div>
+<ul><li><b>One thumb, anywhere.</b> The stick appears where you touch. Slide past its edge and it follows you, so your thumb never runs out of room.</li>
+<li><b>You can always see the pull.</b> Rings round a world show where it starts. No rings means small enough to eat.</li>
+<li><b>Gravity beats your thumb, just.</b> Close in, a world pulls about one and a half times as hard as you can push. You can’t hover, you have to fly round it.</li>
+<li><b>Lean in to stay on, lean out to leave.</b> That one choice is the whole swing.</li>
+<li><b>Tap with any other finger to throw a moon.</b> One-handed, lift your thumb and tap.</li></ul></section>
+
+<section id="race"><h2>A master beside a beginner</h2>
+<p>The first 25 seconds, from the same start.</p>
+<div class="duo"><video data-v="8-master-and-beginner"></video></div>
+<h3>What makes one player twice as fast</h3>
+<div class="b" style="--c:#FFD75E;--w:54%"><span>The master</span><span>48 s</span><i></i></div>
+<div class="b" style="--c:#FF8A3A;--w:58%"><span>Without moon shots</span><span>52 s</span><i></i></div>
+<div class="b" style="--c:#FF8A3A;--w:69%"><span>Without speed from a swing</span><span>62 s</span><i></i></div>
+<div class="b" style="--c:#FF8A3A;--w:98%"><span>Flying as wide as a timid player</span><span>88 s</span><i></i></div>
+<p>Nerve is worth most. The same master flying wide takes nearly twice as long.</p>
+<h3>Can it be memorised?</h3>
+<p>No. I recorded a master’s thumb and played it back. On the same solar system, exactly on time, it won again. A tenth of a second late, it finished no bigger than it started. On eight other systems it did no better. The worlds move and every race is dealt fresh. What a player can learn is the skill.</p></section>
+
+<section id="changed"><h2>What would not work as written</h2>
+<ol><li><b>Real gravity gives no slingshot.</b> Fall towards a world and you lose the same speed climbing away. My first version made players slower. So a world now holds you tighter the faster you swing, and you keep the speed when you let go.</li>
+<li><b>Paying a skim by the second rewards parking.</b> That is the old slow grind. It pays for how far round you fly instead.</li>
+<li><b>If every world pulled from everywhere, it would be mush.</b> Each pull now has an edge you can see.</li>
+<li><b>The moon shot did not pay at first.</b> It looked great and saved no time. Now the pieces fall to you and feed double.</li>
+<li><b>Moons everywhere would kill the skim.</b> So only giants have them.</li>
+<li><b>Being swallowed cannot end a race.</b> It costs time and size.</li></ol></section>
+
+<section class="sun"><h2>The finish</h2>
+<p>Swing once round the sun and it goes in. Nothing else breaks it.</p>
+<div class="solo"><video data-v="9-the-sun"></video></div>
+<h3>For you to decide</h3>
+<ul><li><b>Camera A or B.</b> I would build A.</li>
+<li><b>75 seconds.</b> A master nearly always has time to spare, a good player makes it about two times in three, and a beginner never did in 20 tries. A longer clock lets more people see the ending.</li>
+<li><b>The score.</b> Shown here as 150 for the sun, plus up to 50 for time with full marks at 45 seconds. Without the sun, you score on size.</li></ul>
+<h3>How far to trust the numbers</h3>
+<p>They come from computer players in a rough prototype. The good player and the beginner are my guesses at people. How it feels under a thumb, only you can tell.</p></section>
+<script>{
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,vs=[...document.querySelectorAll('video')];
+for(const v of vs){const n=v.dataset.v,duo=n.startsWith('8');v.width=duo?790:390;v.height=duo?940:844;v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.preload='none';v.poster=n+'.jpg';v.src=n+'.mp4';v.setAttribute('aria-label',n.slice(2).replaceAll('-',' '));
+const k=document.createElement('div');k.className='k';
+const b=t=>{const e=document.createElement('button');e.textContent=t;k.append(e);return e};
+const go=b('Play'),top=b('Restart'),half=b('Half speed');half.setAttribute('aria-pressed','false');
+const flip=()=>{if(v.paused){v.dataset.off='';v.play().catch(()=>{})}else{v.dataset.off='1';v.pause()}};
+go.onclick=flip;v.onclick=flip;top.onclick=()=>{v.dataset.off='';v.currentTime=0;v.play().catch(()=>{})};
+half.onclick=()=>{const on=v.playbackRate===1;v.playbackRate=on?.5:1;half.setAttribute('aria-pressed',on)};
+v.onplay=()=>go.textContent='Pause';v.onpause=()=>go.textContent='Play';v.after(k)}
+const seen=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting&&!calm&&!e.target.dataset.off)e.target.play().catch(()=>{});else if(!e.isIntersecting)e.target.pause()}},{threshold:.6});
+vs.forEach(v=>seen.observe(v));
+}</script></body></html>

@@ -1,0 +1,83 @@
+/** The clips: which part of which recorded run, through which camera, with what written on it. */
+import { cameras, clamp01, easeInOut, easeOut, FULL_H, HEAD, header, lerp, linear, loadArt, play, points, progress, rrect, span, spaceLabel, TAU, world, glow, additive, art, type Cam, type Ctx, type Opts, type Rec } from "./look";
+import { CLOCK, EDGE, H, RINGS, SUN, SUN_R, W } from "./play";
+const recs: Record<string, Rec> = {}, cams: Record<string, Cam[]> = {}; let map: MapFile;
+interface MapFile { routes: { name: string; done: number; path: number[][]; ev: { t: number; k: string; x: number; y: number; r: number }[] }[]; bodies: number[][] }
+const get = async (n: string) => (await fetch(`/rec/${n}.json`)).json();
+const cam = (n: string, how: "ahead" | "steps" = "ahead") => (cams[n + how] ??= cameras(recs[n]!, how));
+const REC = ["master", "good", "beginner", "skim-timid", "controls", "sling", "sling-plain"];
+type Line = [from: number, to: number, text: string, sub?: string];
+const say = (t: number, lines: Line[]) => { for (const [a, b, text, sub] of lines) if (t >= a && t < b) return { text, sub, a: Math.min(1, (t - a) / 0.18, (b - t) / 0.22) }; return undefined; };
+export interface Clip { w: number; h: number; secs: number; draw: (c: Ctx, t: number) => void }
+const HZ = 60, idx = (n: string, t: number) => Math.max(0, (t - recs[n]!.snaps[0]![0]) * HZ);
+/** One phone screen of a run, `t0` seconds into it. */
+function screen(c: Ctx, n: string, at: number, o: Partial<Opts> & { how?: "ahead" | "steps"; score?: number; name?: string; left?: number } = {}) {
+  const rec = recs[n]!, i = Math.min(idx(n, at), rec.snaps.length - 1), s = rec.snaps[Math.round(i)]!, done = rec.done as number | undefined, over = done && at > done ? at - done : 0;
+  c.save(); c.translate(0, HEAD); play(c, { rec, cams: cam(n, o.how), i, stickAt: [150, 672], end: over ? clamp01(over / 3.4) || 0.001 : 0, ...o }); c.restore();
+  const left = o.left ?? CLOCK - (over ? done! : at); header(c, Math.max(0, left), o.score ?? (over ? Math.round(lerp(149, 150 + 50 * clamp01((CLOCK - done!) / 30), easeOut(over / 1.2))) : points(s[5])), o.name);
+}
+/* ---- the map ---- */
+const COL: Record<string, string> = { Master: "#FFD75E", "Good player": "#7FE9FF", Beginner: "#FFB3C7" };
+export function mapArt(c: Ctx, w: number, h: number, X: (v: number) => number, Y: (v: number) => number, k: number, t: number, big = 1) {
+  c.fillStyle = "#12040A"; c.fillRect(0, 0, w, h); const s = Math.max(w / 1700, h / 2100) * 1.05; c.save(); c.globalAlpha = 0.55; c.drawImage(art.sky!, (w - 1700 * s) / 2, (h - 2100 * s) / 2, 1700 * s, 2100 * s); c.restore(); c.fillStyle = "rgba(14,3,8,0.5)"; c.fillRect(0, 0, w, h);
+  additive(c, true); glow(c, X(0), Y(0), 1500 * k, [255, 120, 40], 0.55); additive(c, false);
+  for (const g of RINGS) { c.strokeStyle = "rgba(255,212,150,0.26)"; c.lineWidth = big; c.beginPath(); c.arc(X(0), Y(0), g.a * k, 0, TAU); c.stroke(); }
+  c.setLineDash([3 * big, 8 * big]); c.strokeStyle = "rgba(255,236,190,0.6)"; c.beginPath(); c.arc(X(0), Y(0), (EDGE + 60) * k, 0, TAU); c.stroke(); c.setLineDash([]);
+  const pos = new Map<number, [number, number]>(); for (const [kind, hue, orb, a0, wv, of, r, id] of map.bodies as [number, number, number, number, number, number, number, number][]) { const a = a0 + wv * t, p = of >= 0 ? pos.get(of) : ([0, 0] as [number, number]); if (!p) continue; const q: [number, number] = [p[0] + Math.cos(a) * orb, p[1] + Math.sin(a) * orb]; pos.set(id, q); const R = kind === SUN ? r * k * 1.25 : Math.max(1.5 * big, r * k * 1.45); if (of >= 0 && r * k < 0.9 * big) continue; world(c, kind, hue, X(q[0]), Y(q[1]), R, Math.atan2(-q[1], -q[0]), 0, 0, t); }
+}
+export function routes(c: Ctx, X: (v: number) => number, Y: (v: number) => number, t: number, big: number, heads = true) {
+  for (const r of [...map.routes].reverse()) { const pts = r.path.filter((p) => p[0]! <= Math.min(t, CLOCK)); if (pts.length < 2) continue; const line = (col: string, lw: number) => { c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = "round"; c.lineCap = "round"; c.beginPath(); pts.forEach((p, i) => { const jump = i && Math.hypot(p[1]! - pts[i - 1]![1]!, p[2]! - pts[i - 1]![2]!) > 170; if (i && !jump) c.lineTo(X(p[1]!), Y(p[2]!)); else c.moveTo(X(p[1]!), Y(p[2]!)); }); c.stroke(); };
+    line("rgba(10,2,6,0.75)", 5.4 * big); line(COL[r.name]!, 2.5 * big);
+    for (const e of r.ev) if (e.t <= Math.min(t, CLOCK) && e.k === "hit") { c.strokeStyle = COL[r.name]!; c.lineWidth = 1.8 * big; for (let q = 0; q < 8; q++) { const a = (q / 8) * TAU; c.beginPath(); c.moveTo(X(e.x) + Math.cos(a) * 5 * big, Y(e.y) + Math.sin(a) * 5 * big); c.lineTo(X(e.x) + Math.cos(a) * 11 * big, Y(e.y) + Math.sin(a) * 11 * big); c.stroke(); } }
+    else if (e.t <= Math.min(t, CLOCK) && e.k === "fall") { const x = X(e.x), y = Y(e.y), q = 5 * big; c.strokeStyle = "rgba(10,2,6,0.9)"; for (const lw of [5, 2.4]) { c.lineWidth = lw * big; if (lw < 5) c.strokeStyle = "#FF4830"; c.beginPath(); c.moveTo(x - q, y - q); c.lineTo(x + q, y + q); c.moveTo(x + q, y - q); c.lineTo(x - q, y + q); c.stroke(); } }
+    if (heads) { const p = pts.at(-1)!; const R = (5 + 7 * progress(p[3]!)) * big; c.fillStyle = "#000"; c.strokeStyle = COL[r.name]!; c.lineWidth = 2.6 * big; c.beginPath(); c.arc(X(p[1]!), Y(p[2]!), R, 0, TAU); c.fill(); c.stroke(); } }
+}
+function mapClip(c: Ctx, t: number) {
+  const run = t < 1.6 ? 0 : Math.min(CLOCK, (t - 1.6) * 5), zoom = easeInOut(span(t, 0.7, 2)), k0 = 376 / 2 / (EDGE + 90), b = bounds(), k1 = Math.min(370 / (b[2] - b[0] + 420), 520 / (b[3] - b[1] + 420)), k = lerp(k0, k1, zoom), cx = lerp(0, (b[0] + b[2]) / 2, zoom), cy = lerp(0, (b[1] + b[3]) / 2, zoom), my = lerp(HEAD + H / 2 - 20, 352, zoom), X = (v: number) => W / 2 + (v - cx) * k, Y = (v: number) => my + (v - cy) * k;
+  mapArt(c, W, FULL_H, X, Y, k, run, 1); routes(c, X, Y, run, 1);
+  c.fillStyle = "#06080F"; c.fillRect(0, 0, W, 60); c.fillStyle = "#EEF2FF"; c.font = "800 20px Archivo"; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Three ways to the sun", 16, 31); c.textAlign = "right"; c.font = "800 24px ArchivoWide"; c.fillStyle = run >= CLOCK ? "#E5484D" : "#EEF2FF"; c.fillText(`${run.toFixed(0)} s`, W - 16, 32);
+  c.fillStyle = "rgba(10,3,8,0.86)"; c.fillRect(0, 648, W, FULL_H - 648); map.routes.forEach((r, i) => { const y = 682 + i * 54, p = r.path.filter((q) => q[0]! <= run).at(-1) ?? r.path[0]!, done = r.done && run >= r.done, g = done ? 1 : progress(p[3]!), end = r.done ? Math.min(r.done, CLOCK) : CLOCK; c.fillStyle = COL[r.name]!; c.textAlign = "left"; c.font = "800 17px Archivo"; c.fillText(r.name, 16, y - 10); c.textAlign = "right"; c.font = "800 17px Archivo"; c.fillText(done ? `Sun in ${r.done.toFixed(0)} s` : run >= CLOCK ? "Out of time" : "", W - 16, y - 10); void end; c.fillStyle = "rgba(255,226,180,0.2)"; rrect(c, 16, y + 4, W - 60, 9, 4.5); c.fill(); c.fillStyle = COL[r.name]!; rrect(c, 16, y + 4, Math.max(9, (W - 60) * g), 9, 4.5); c.fill(); c.drawImage(art.sun!, W - 36, y - 2, 21, 21); });
+}
+let bb: number[] | null = null; function bounds() { if (bb) return bb; const p = map.routes.flatMap((r) => r.path.filter((q) => q[0]! <= CLOCK)), xs = p.map((q) => q[1]!), ys = p.map((q) => q[2]!); return (bb = [Math.min(...xs, -SUN_R), Math.min(...ys, -SUN_R), Math.max(...xs, SUN_R), Math.max(...ys, SUN_R)]); }
+
+/* ---- the controls, on a phone in two hands ---- */
+const PH = { x: 45, y: 26, k: 0.77 };
+/** A thumb seen from above: the tip at (x, y), the hand off the bottom corner. */
+function hand(c: Ctx, x: number, y: number, bx: number, by: number, down: number) {
+  const a = Math.atan2(y - by, x - bx), L = Math.hypot(x - bx, y - by) + 16, w = 25; c.save(); c.translate(bx, by); c.rotate(a); c.beginPath(); c.moveTo(-60, -w * 1.75); c.bezierCurveTo(L * 0.3, -w * 1.5, L * 0.5, -w * 0.92, L * 0.72, -w); c.bezierCurveTo(L - 8, -w * 1.04, L + 4, -w * 0.62, L + 4, 0); c.bezierCurveTo(L + 4, w * 0.62, L - 8, w * 1.04, L * 0.72, w); c.bezierCurveTo(L * 0.5, w * 0.92, L * 0.3, w * 1.7, -60, w * 2.1); c.closePath();
+  c.fillStyle = "rgba(18,26,48,0.62)"; c.fill(); c.strokeStyle = `rgba(238,242,255,${0.6 + 0.4 * down})`; c.lineWidth = 2.4; c.stroke(); c.beginPath(); c.moveTo(L - 30, -13); c.bezierCurveTo(L - 12, -14, L - 3, -9, L - 3, 0); c.bezierCurveTo(L - 3, 9, L - 12, 14, L - 30, 13); c.bezierCurveTo(L - 34, 6, L - 34, -6, L - 30, -13); c.strokeStyle = "rgba(238,242,255,0.5)"; c.lineWidth = 1.5; c.stroke(); c.restore();
+}
+const STEPS: [number, number, string, string][] = [[0, 2.7, "Push anywhere", "One thumb. It goes the way you push."], [2.7, 6.3, "Lean in and hold on", "The faster you swing, the harder it holds you."], [6.3, 8.1, "Lean out to fly", "It lets go and you keep the speed."], [8.1, 10.8, "Tap to throw the rock", "Any other finger, anywhere."]];
+function controls(c: Ctx, t: number, words = true) {
+  const T = t < 2.7 ? lerp(4.6, 5.98, t / 2.7) : t < 6.3 ? lerp(5.98, 6.97, (t - 2.7) / 3.6) : t < 8.1 ? lerp(6.97, 7.07, (t - 6.3) / 1.8) : t < 9.6 ? lerp(7.07, 7.6, (t - 8.1) / 1.5) : 7.6 + (t - 9.6);
+  const { x, y, k } = PH; c.fillStyle = "#0A0D16"; c.fillRect(0, 0, W, FULL_H); c.fillStyle = "#1A2136"; rrect(c, x - 11, y - 11, W * k + 22, FULL_H * k + 22, 44); c.fill(); c.strokeStyle = "#3A4666"; c.lineWidth = 2; c.stroke(); c.save(); rrect(c, x, y, W * k, FULL_H * k, 34); c.clip(); c.translate(x, y); c.scale(k, k); screen(c, "controls", T); c.restore();
+  const r = recs.controls!, s = r.snaps[Math.min(r.snaps.length - 1, Math.round(idx("controls", T)))]!, th = r.ev.find((e) => e.k === "throw")!.t, tap = clamp01(1 - Math.abs(T - th) / 0.16), away = easeInOut(clamp01((Math.abs(T - th) - 0.1) / 0.3));
+  hand(c, x + (150 + s[8] * 36) * k, y + (HEAD + 672 + s[9] * 36) * k, -10, FULL_H - 96, 1); hand(c, x + (W - 82) * k + away * 40, y + (HEAD + 632) * k + away * 62, W + 14, FULL_H - 100, tap);
+  if (words) { const g = STEPS.find((q) => t >= q[0] && t < q[1]) ?? STEPS.at(-1)!, a = Math.min(span(t, g[0], g[0] + 0.2), 1 - span(t, g[1] - 0.15, g[1])); c.fillStyle = linear(c, 0, 694, 0, 740, [[0, "rgba(10,13,22,0)"], [1, "rgba(10,13,22,0.97)"]]); c.fillRect(0, 694, W, FULL_H - 694); c.globalAlpha = a; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#FFE3A0"; c.font = "800 24px Archivo"; c.fillText(g[2], W / 2, 772); c.fillStyle = "#EEF2FF"; c.font = "600 16px Archivo"; c.fillText(g[3], W / 2, 806); c.globalAlpha = 1; }
+}
+/* ---- the list ---- */
+const duel = (c: Ctx, t: number, a: string, b: string, from: number, names: [string, string]) => {
+  c.fillStyle = "#06080F"; c.fillRect(0, 0, 790, 940); [a, b].forEach((n, i) => { c.save(); c.translate(i * 400, 0); c.beginPath(); c.rect(0, 0, W, FULL_H); c.clip(); screen(c, n, from + t, { name: names[i] }); c.restore(); });
+  const x0 = 20, x1 = 770, y0 = 926, y1 = 862, T = 25, tag: number[] = []; c.strokeStyle = "#1E2640"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.stroke(); [a, b].forEach((n, i) => { const r = recs[n]!; c.strokeStyle = ["#FFD75E", "#FFB3C7"][i]!; c.lineWidth = 4; c.lineJoin = "round"; c.beginPath(); let y = y0; for (let q = 0; q <= t; q += 0.1) { const s = r.snaps[Math.min(r.snaps.length - 1, Math.round(idx(n, from + q)))]!; y = lerp(y0 - 3, y1, progress(s[5]) / 0.62); const x = lerp(x0, x1 - 90, q / T); if (q) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); c.fillStyle = c.strokeStyle; c.font = "800 18px Archivo"; c.textAlign = "left"; c.textBaseline = "middle"; tag.push(y - 1); }); if (tag[1]! - tag[0]! < 21) { const m = Math.min(918, (tag[0]! + tag[1]!) / 2 + 10); tag[1] = m; tag[0] = m - 21; } tag.forEach((y, i) => { c.fillStyle = ["#FFD75E", "#FFB3C7"][i]!; c.fillText(names[i]!, Math.min(x1 - 84, lerp(x0, x1 - 90, t / T) + 9), y); });
+};
+export const CLIPS: Record<string, () => Clip> = {
+  "1-map": () => ({ w: W, h: FULL_H, secs: 19, draw: mapClip }),
+  "2-skim-brave": () => ({ w: W, h: FULL_H, secs: 8, draw: (c, t) => screen(c, "master", 20 + t, { caption: say(t, [[0.1, 1.5, "Brave", "In to the very edge"], [3.9, 5.0, "Eaten in two passes"], [5.4, 7.8, "Three more straight after", "Each one flings you to the next"]]) }) }),
+  "2-skim-timid": () => ({ w: W, h: FULL_H, secs: 8, draw: (c, t) => screen(c, "skim-timid", 20 + t, { caption: say(t, [[0.1, 1.7, "Timid", "The same world, further out"], [2.6, 4.6, "Thin stream, no fling"], [5.8, 7.8, "Eight seconds, still not eaten"]]) }) }),
+  "3-slingshot": () => ({ w: W, h: FULL_H, secs: 8.6, draw: (c, t) => { const q = t < 1.35 ? t : t < 3.0 ? 1.35 + (t - 1.35) * 0.45 : 2.0925 + (t - 3.0); const e = recs.sling!.ate as number, p = recs["sling-plain"]!.ate as number; screen(c, "sling", q, { left: 51 - q, noMap: true, ghost: recs["sling-plain"], caption: say(t, [[0.15, 1.3, "Aim to miss, just"], [1.5, 2.9, "Lean in and hold on", "Slowed down here"], [3.1, 4.6, "Let go"], [5.0, 8.4, `${(p - e).toFixed(1)} seconds sooner`, "The pale one flew straight there"]]) }); } }),
+  "4-moon-shot": () => ({ w: W, h: FULL_H, secs: 10.2, draw: (c, t) => { const T = t < 4.1 ? t : t < 7.6 ? 4.1 + (t - 4.1) * 0.36 : 5.36 + (t - 7.6); screen(c, "master", 25.1 + T, { caption: say(t, [[0.1, 1.7, "Match a moon’s speed", "It falls into orbit round you"], [2.2, 3.9, "Carry it while you eat"], [4.3, 5.4, "Wait till it lines up", "Slowed down from here"], [5.55, 6.2, "Tap"], [6.7, 7.7, "The giant breaks"], [7.9, 9.9, "and its pieces fall to you"]]) }); } }),
+  "5-swallowed": () => ({ w: W, h: FULL_H, secs: 6, draw: (c, t) => screen(c, "beginner", 50.4 + t, { caption: say(t, [[0.4, 2.1, "One world too many"], [2.65, 3.15, "Swallowed"], [3.3, 4.6, "Thrown clear", "Half a second and a quarter of you gone"]]) }) }),
+  "6-camera-a": () => ({ w: W, h: FULL_H, secs: 17, draw: (c, t) => screen(c, "master", 20.3 + t) }),
+  "6-camera-b": () => ({ w: W, h: FULL_H, secs: 17, draw: (c, t) => screen(c, "master", 20.3 + t, { how: "steps" }) }),
+  "7-controls": () => ({ w: W, h: FULL_H, secs: 10.8, draw: (c, t) => controls(c, t) }),
+  "8-master-and-beginner": () => ({ w: 790, h: 940, secs: 25, draw: (c, t) => duel(c, t, "master", "beginner", 0, ["Master", "Beginner"]) }),
+  "9-the-sun": () => ({ w: W, h: FULL_H, secs: 9.4, draw: (c, t) => screen(c, "master", 42 + t, { caption: say(t, [[3.7, 5.3, "Once round the sun"], [7, 9.3, "The sun in 48 seconds"]]) }) }),
+};
+const canvas = document.querySelector("canvas")!, ctx = canvas.getContext("2d") as unknown as Ctx;
+const W2 = window as unknown as Record<string, unknown>;
+W2.ready = (async () => { await loadArt(); for (const n of REC) recs[n] = await get(n); map = await get("map"); await document.fonts.load("800 20px Archivo"); await document.fonts.load("900 20px Archivo"); await document.fonts.load("800 20px ArchivoWide"); return Object.fromEntries(Object.entries(CLIPS).map(([k, f]) => [k, f().secs])); })();
+W2.frame = (name: string, i: number, ratio: number, png = false) => { const q = CLIPS[name]!(); canvas.width = Math.round(q.w * ratio); canvas.height = Math.round(q.h * ratio); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); q.draw(ctx, i / 60); return canvas.toDataURL(png ? "image/png" : "image/jpeg", 0.95).split(",")[1]; };
+/** The map as one large picture, for the page. */
+W2.poster = (w: number, h: number, ratio: number) => { canvas.width = w * ratio; canvas.height = h * ratio; ctx.setTransform(ratio, 0, 0, ratio, 0, 0); const k = (w - 24) / 2 / (EDGE + 70), X = (v: number) => w / 2 + v * k, Y = (v: number) => h / 2 + v * k; mapArt(ctx, w, h, X, Y, k, 20, 1.3); routes(ctx, X, Y, CLOCK, 1.3); return canvas.toDataURL("image/jpeg", 0.92).split(",")[1]; };
+W2.cam = (n: string, how: "ahead" | "steps", from: number, to: number) => { const r = recs[n]!, C = cam(n, how); let off = 0, sp = 0, m = 0, pan = 0; const seen: number[] = []; for (let i = 1; i < r.snaps.length; i++) { const s = r.snaps[i]!; if (s[0] < from || s[0] > to || s[6] > 0) continue; const a = C[i]!, b = C[i - 1]!, p = r.snaps[i - 1]!, x = (s[1] - a.x) * a.z, y = (s[2] - a.y) * a.z; if (Math.hypot(x, y) > 60) off++; { const v = Math.hypot(s[3], s[4]) || 1, ux = s[3] / v, uy = s[4] / v; seen.push(Math.min((W / 2 - x * Math.sign(ux)) / Math.max(1e-3, Math.abs(ux)), (H / 2 - y * Math.sign(uy)) / Math.max(1e-3, Math.abs(uy)))); } /* how far ahead you can see, px */ sp += Math.hypot(x - (p[1] - b.x) * b.z, y - (p[2] - b.y) * b.z) * 60; pan += Math.hypot(a.x - b.x, a.y - b.y) * a.z * 60; m++; } seen.sort((q, w) => q - w); return { off: off / m, across: sp / m, pan: pan / m, ahead10: seen[Math.floor(seen.length * 0.1)], ahead50: seen[Math.floor(seen.length / 2)] }; };
+void spaceLabel;
