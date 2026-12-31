@@ -2,67 +2,73 @@
 
 Baseline at `edfffe264` in [draft #1048](https://github.com/Joefed98/brain-blitz-duel/pull/1048). Tight Fit and One Match use the release versions from #1050. Landing Lights and Hanoi retain the proposed versions. There are seven Attention, 13 Pattern and 19 Logic games, including the three Practice-only games. The six retired games are outside the sample.
 
-All figures are milliseconds. **Play** is time from Play to the first opportunity to act. **Start max** is the longest gap in animation callbacks on that path. **Frame** is the mean interval over a two-second play sample. **Input** is median time from pointer down to the next animation callback. Narrow uses touch emulation at 390 × 844. Desktop uses a mouse at 1440 × 900.
+Figures are milliseconds, **before → after**. The [first sweep](https://github.com/Joefed98/brain-blitz-duel/blob/9af0bcfe5/docs/audit-dec30/perfect/performance.md) sets the order. **Play** is time from Play to the first opportunity to act. **Start max** is the longest gap in animation callbacks on that path. **Frame** is the mean interval over a two-second play sample. **Input** is median time from pointer down to the next animation callback. Narrow uses touch emulation at 390 × 844. Desktop uses a mouse at 1440 × 900.
 
-**Order** gives the ten selected for individual performance work, worst first. For each of the eight columns I ranked the displayed values slowest first, sharing tied places. I sorted by the mean of those eight ranks, breaking ties by total Play time. The three marked † have reserved places for missing the 18.3 ms desktop check. The other seven are the highest remaining games.
+**Order** gives the ten selected for individual performance work, worst first. For each of the eight columns I ranked the displayed baseline values slowest first, sharing tied places. I sorted by the mean of those eight ranks, breaking ties by total Play time. The three marked † have reserved places for missing the 18.3 ms desktop check. The other seven are the highest remaining games.
 
 | Order | Game | 390 Play | Start max | Frame | Input | 1440 Play | Start max | Frame | Input |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Gridlock | 5034 | 1063 | 69.0 | 157 | 5118 | 1405 | 130.4 | 53 |
-| 2 | Codebreaker | 4908 | 942 | 80.4 | 114 | 4130 | 607 | 75.0 | 279 |
-| 3 | Colour Flood | 5700 | 890 | 51.7 | 105 | 4362 | 622 | 47.6 | 86 |
-| 4 | Ball Tracker | 4389 | 459 | 66.2 | 92 | 4522 | 375 | 59.0 | 85 |
-| 5 † | Tight Fit | 3959 | 361 | 29.0 | 120 | 6328 | 1588 | 62.9 | 21 |
-| 6 | Round Trip | 4168 | 513 | 29.7 | 66 | 4262 | 353 | 27.9 | 46 |
-| 7 | Regions | 4698 | 638 | 21.8 | 39 | 4622 | 698 | 35.3 | 33 |
-| 8 | Three Cups | 12035 | 1113 | 22.9 | 42 | 11439 | 790 | 17.7 | 17 |
-| – | Crowns | 3937 | 291 | 19.0 | 47 | 4910 | 799 | 35.9 | 46 |
-| – | Matchmaker | 9598 | 241 | 22.6 | 64 | 10413 | 538 | 20.5 | 32 |
-| – | Loopline | 3625 | 227 | 53.7 | 238 | 3970 | 279 | 30.3 | 79 |
-| – | Box Six | 4901 | 1282 | 23.5 | 47 | 5315 | 527 | 18.7 | 14 |
-| – | Lightbender | 4953 | 761 | 30.2 | 33 | 4099 | 655 | 22.3 | 14 |
-| – | Untangle | 3693 | 255 | 36.1 | 29 | 4720 | 946 | 64.1 | 15 |
-| – | Tessellate | 4575 | 933 | 32.3 | 34 | 3967 | 427 | 33.3 | 11 |
-| – | Polypotions | 3673 | 212 | 19.7 | 51 | 4076 | 435 | 31.9 | 65 |
-| – | Chroma Lines | 4737 | 776 | 20.2 | 31 | 4681 | 523 | 25.2 | 12 |
-| – | Island Link | 4443 | 441 | 22.0 | 42 | 5059 | 210 | 25.7 | 16 |
-| – | Safe Cracker | 4064 | 292 | 17.7 | 42 | 3986 | 260 | 35.7 | 64 |
-| – | Double Take | 4247 | 454 | 23.4 | 36 | 3895 | 258 | 28.0 | 20 |
-| – | Skid | 4050 | 431 | 23.9 | 52 | 3901 | 358 | 20.6 | 10 |
-| – | Mosaic | 3776 | 267 | 17.2 | 50 | 3850 | 340 | 21.1 | 40 |
-| – | Heave | 4225 | 601 | 18.7 | 39 | 3778 | 312 | 21.6 | 24 |
-| – | Turntable | 3618 | 186 | 21.0 | 136 | 3625 | 152 | 23.4 | 85 |
-| – | Pipeline | 3540 | 175 | 24.8 | 68 | 4286 | 322 | 18.6 | 27 |
-| – | Tents and Trees | 3742 | 277 | 19.1 | 70 | 3674 | 232 | 21.4 | 37 |
-| – | Shikaku | 3640 | 181 | 17.8 | 72 | 3766 | 317 | 21.0 | 69 |
-| – | Blueprint | 3556 | 187 | 17.4 | 40 | 3724 | 292 | 271.1 | 42 |
-| 9 † | Landing Lights | 3474 | 125 | 16.7 | 40 | 4907 | 505 | 40.6 | 19 |
-| – | Common Ground | 3932 | 255 | 25.8 | 31 | 3525 | 318 | 22.2 | 17 |
-| – | Hanoi | 3536 | 260 | 17.2 | 77 | 3643 | 220 | 22.7 | 33 |
-| 10 † | One Match | 3498 | 127 | 16.8 | 37 | 4595 | 636 | 43.7 | 10 |
-| – | Lamplighter | 3523 | 195 | 19.7 | 50 | 3709 | 187 | 25.9 | 35 |
-| – | Bomb Defusal | 3614 | 136 | 16.8 | 48 | 3950 | 206 | 21.9 | 52 |
-| – | Trail | 3548 | 220 | 19.4 | 31 | 3832 | 283 | 20.7 | 17 |
-| – | Trio | 3744 | 163 | 19.5 | 48 | 3611 | 169 | 19.3 | 22 |
-| – | Minefield | 3582 | 208 | 22.6 | 45 | 3709 | 131 | 19.5 | 11 |
-| – | Labyrinth | 3555 | 177 | 16.9 | 31 | 3843 | 301 | 19.8 | 13 |
-| – | Topsy-Turvy | 3572 | 216 | 19.9 | 28 | 3616 | 200 | 18.8 | 4 |
-| | **Median** | 3932 | 267 | 21.8 | 47 | 3986 | 340 | 25.2 | 27 |
+| 1 | Gridlock | 5034→4301 | 1063→888 | 69.0→29.1 | 157→140 | 5118→3901 | 1405→377 | 130.4→38.1 | 53→53 |
+| 2 | Codebreaker | 4908→3736 | 942→402 | 80.4→29.8 | 114→74 | 4130→3492 | 607→331 | 75.0→43.1 | 279→120 |
+| 3 | Colour Flood | 5700→3330 | 890→192 | 51.7→20.2 | 105→69 | 4362→3280 | 622→163 | 47.6→43.0 | 86→91 |
+| 4 | Ball Tracker | 4389→3432 | 459→268 | 66.2→24.6 | 92→66 | 4522→3455 | 375→177 | 59.0→37.0 | 85→47 |
+| 5 † | Tight Fit | 3959→4858 | 361→920 | 29.0→29.7 | 120→82 | 6328→4314 | 1588→648 | 62.9→28.0 | 21→28 |
+| 6 | Round Trip | 4168→3433 | 513→308 | 29.7→20.5 | 66→54 | 4262→3570 | 353→490 | 27.9→29.7 | 46→46 |
+| 7 | Regions | 4698→3562 | 638→271 | 21.8→26.8 | 39→35 | 4622→4387 | 698→879 | 35.3→22.6 | 33→25 |
+| 8 | Three Cups | 12035→11167 | 1113→824 | 22.9→18.7 | 42→44 | 11439→10705 | 790→628 | 17.7→16.8 | 17→6 |
+| – | Crowns | 3937→4072 | 291→848 | 19.0→23.1 | 47→60 | 4910→3617 | 799→263 | 35.9→19.3 | 46→21 |
+| – | Matchmaker | 9598→9623 | 241→482 | 22.6→26.2 | 64→46 | 10413→9359 | 538→161 | 20.5→25.3 | 32→54 |
+| – | Loopline | 3625→3308 | 227→175 | 53.7→20.5 | 238→70 | 3970→3835 | 279→641 | 30.3→57.5 | 79→90 |
+| – | Box Six | 4901→3386 | 1282→271 | 23.5→17.4 | 47→30 | 5315→4902 | 527→703 | 18.7→65.5 | 14→81 |
+| – | Lightbender | 4953→3370 | 761→182 | 30.2→21.8 | 33→31 | 4099→3437 | 655→200 | 22.3→20.7 | 14→14 |
+| – | Untangle | 3693→3327 | 255→243 | 36.1→18.8 | 29→33 | 4720→3439 | 946→343 | 64.1→28.6 | 15→13 |
+| – | Tessellate | 4575→3669 | 933→475 | 32.3→19.0 | 34→29 | 3967→3615 | 427→362 | 33.3→26.8 | 11→9 |
+| – | Polypotions | 3673→3428 | 212→152 | 19.7→18.2 | 51→41 | 4076→4251 | 435→570 | 31.9→24.6 | 65→67 |
+| – | Chroma Lines | 4737→3749 | 776→449 | 20.2→24.4 | 31→35 | 4681→3556 | 523→345 | 25.2→19.3 | 12→11 |
+| – | Island Link | 4443→3282 | 441→161 | 22.0→17.5 | 42→28 | 5059→3885 | 210→429 | 25.7→25.0 | 16→12 |
+| – | Safe Cracker | 4064→3260 | 292→137 | 17.7→17.1 | 42→38 | 3986→3359 | 260→405 | 35.7→30.8 | 64→84 |
+| – | Double Take | 4247→3370 | 454→188 | 23.4→20.4 | 36→34 | 3895→3220 | 258→432 | 28.0→21.7 | 20→15 |
+| – | Skid | 4050→3443 | 431→512 | 23.9→24.9 | 52→21 | 3901→3420 | 358→151 | 20.6→20.5 | 10→15 |
+| – | Mosaic | 3776→3290 | 267→126 | 17.2→17.1 | 50→47 | 3850→3485 | 340→228 | 21.1→19.2 | 40→29 |
+| – | Heave | 4225→3488 | 601→279 | 18.7→23.2 | 39→36 | 3778→3338 | 312→164 | 21.6→21.4 | 24→29 |
+| – | Turntable | 3618→3416 | 186→188 | 21.0→25.4 | 136→101 | 3625→3319 | 152→161 | 23.4→20.8 | 85→59 |
+| – | Pipeline | 3540→3366 | 175→220 | 24.8→18.2 | 68→47 | 4286→3970 | 322→297 | 18.6→34.5 | 27→80 |
+| – | Tents and Trees | 3742→3784 | 277→295 | 19.1→18.1 | 70→60 | 3674→3320 | 232→178 | 21.4→20.7 | 37→38 |
+| – | Shikaku | 3640→3268 | 181→128 | 17.8→25.3 | 72→63 | 3766→3534 | 317→218 | 21.0→24.6 | 69→58 |
+| – | Blueprint | 3556→3281 | 187→124 | 17.4→17.1 | 40→52 | 3724→3371 | 292→404 | 271.1→244.1 | 42→24 |
+| 9 † | Landing Lights | 3474→3379 | 125→304 | 16.7→20.9 | 40→41 | 4907→3344 | 505→369 | 40.6→29.0 | 19→24 |
+| – | Common Ground | 3932→3173 | 255→83 | 25.8→16.8 | 31→30 | 3525→3260 | 318→136 | 22.2→21.0 | 17→31 |
+| – | Hanoi | 3536→3283 | 260→129 | 17.2→20.1 | 77→36 | 3643→3902 | 220→731 | 22.7→19.2 | 33→34 |
+| 10 † | One Match | 3498→3363 | 127→165 | 16.8→18.5 | 37→40 | 4595→3436 | 636→175 | 43.7→27.3 | 10→13 |
+| – | Lamplighter | 3523→3422 | 195→194 | 19.7→19.2 | 50→43 | 3709→3335 | 187→296 | 25.9→28.2 | 35→46 |
+| – | Bomb Defusal | 3614→3525 | 136→197 | 16.8→18.9 | 48→91 | 3950→3741 | 206→392 | 21.9→29.1 | 52→110 |
+| – | Trail | 3548→3725 | 220→432 | 19.4→18.1 | 31→26 | 3832→3398 | 283→178 | 20.7→20.1 | 17→20 |
+| – | Trio | 3744→3388 | 163→222 | 19.5→16.9 | 48→34 | 3611→3505 | 169→233 | 19.3→20.7 | 22→33 |
+| – | Minefield | 3582→3195 | 208→132 | 22.6→16.7 | 45→44 | 3709→3270 | 131→114 | 19.5→18.7 | 11→19 |
+| – | Labyrinth | 3555→3520 | 177→508 | 16.9→20.2 | 31→33 | 3843→3276 | 301→157 | 19.8→20.3 | 13→10 |
+| – | Topsy-Turvy | 3572→3832 | 216→485 | 19.9→20.3 | 28→32 | 3616→3952 | 200→406 | 18.8→20.5 | 4→11 |
+| | **Median** | 3932→3422 | 267→243 | 21.8→20.2 | 47→41 | 3986→3492 | 340→331 | 25.2→24.6 | 27→29 |
 
 ## What the numbers include
 
 I used the local Practice page and the repository’s theme harness with Chromium 156 at 1×. The two windows used the same Normal deal per game, generated with seed 41, then split down to the public puzzle. The harness supplies that deal immediately. As in the standard automated page, the faint board behind the count is off. The countdown preview has its own checks. This run measures browser work on a shared Linux machine. It does not measure a real phone, a live network, a room or a person's reaction time.
 
-The Play event starts the clock. The first available frame has a laid-out stage outside the countdown preview, loading screen, hold and intro. For the three real-time arcade games I also waited for an advancing simulation. Matchmaker waits for the cards to turn face down. Three Cups waits for the pick phase. The board can appear earlier. From Play to board → Play to input, the observed times were
+The Play event starts the clock. The first available frame has a laid-out stage outside the countdown preview, loading screen, hold and intro. For the three real-time arcade games I also waited for an advancing simulation. Matchmaker waits for the cards to turn face down. Three Cups waits for the pick phase. The board can appear earlier. From Play to board → Play to input, the baseline readings were
 
 - Matchmaker, 390 wide 3,546 → 9,598 ms, 1440 wide 3,932 → 10,413 ms.
 - Three Cups, 390 wide 5,138 → 12,035 ms, 1440 wide 4,534 → 11,439 ms.
 
-Start max includes the initial wait for a callback after the Play click. It measures elapsed browser time through the first opportunity to act, including any study or shuffle. Frame uses the timestamps of consecutive `requestAnimationFrame` callbacks. The sample targets two seconds, including time spent blocked if a slow frame delays the final read. Three pointer presses per sample targeted visible stage controls or the play surface. 234 of 234 reached the stage. Input includes event dispatch and the wait until a callback. It cannot verify pixels reaching a display or prove that a particular move was legal. The 18.3 ms check is separate. It combines 1440 × 900 and 1920 × 1080 over longer play.
+Start max includes the initial wait for a callback after the Play click. It measures elapsed browser time through the first opportunity to act, including any study or shuffle. Frame uses the timestamps of consecutive `requestAnimationFrame` callbacks. The sample targets two seconds, including time spent blocked if a slow frame delays the final read. Three pointer presses per sample targeted visible stage controls or the play surface. 234 of 234 reached the stage before and 234 of 234 after. Input includes event dispatch and the wait until a callback. It cannot verify pixels reaching a display or prove that a particular move was legal. The 18.3 ms check is separate. It combines 1440 × 900 and 1920 × 1080 over longer play.
 
-One desktop result needs context. Blueprint had a 3,215 ms browser task shortly after the stage appeared. The first scheduled press reached dispatch at 3,758 ms into play. Only 15 frame intervals were observed in 4.1 seconds. The input column starts at the actual press, so it misses the wait before the browser could send it.
+One baseline desktop result needs context. Blueprint had a 3,215 ms browser task shortly after the stage appeared. The first scheduled press reached dispatch at 3,758 ms into play. Only 15 frame intervals were observed in 4.1 seconds. The input column starts at the actual press, so it misses the wait before the browser could send it.
 
 This is a quick screen for where to investigate. Each size has one observation per game, using a new document in a browser context shared across that size. Scheduling, compilation and asset decoding vary between runs. I kept the original values when choosing the ten.
+
+## After the first sweep
+
+[Shared launch and frame work](practice-start.md) covers all 39 games. The count still gives the player 3, 2 and 1. All deals use the same game versions as the baseline. The ten places are fixed from the first table.
+
+In the second desktop Blueprint sample two tasks ran for 784 and 2,894 ms shortly after the board appeared. The press scheduled for 240 ms reached dispatch after 3,916 ms. The sample contains 17 intervals. Its mean interval is 244.1 ms. That is a repeatable stall in this browser. Blueprint falls outside the ten selected for individual work.
 
 ## Repeat the sweep
 

@@ -9,7 +9,8 @@ import { INTRO_COUNTDOWN_MS, INTRO_MS } from "@/lib/duel/types";
  * starts later, once the board can be played (startGate.ts). So the count may take as long as this phone needs, and every
  * number is seen:
  *
- *  - the loading screen stays, as a picture, until the intro under it has been drawn and the phone is keeping up;
+ *  - a quick 2D start replaces the loader with the first digit, already at full strength (RoundIntro);
+ *  - for instructions or a 3D start, the loader stays over the intro until the phone is keeping up;
  *  - a 3D game straight into the count also waits, within the same limit, for the board behind the count (CountdownPreview)
  *    to be drawn: building its scene would otherwise freeze the 3 for as long as it takes;
  *  - then the clock starts, on a fresh 3;
@@ -39,23 +40,26 @@ export interface IntroClock {
   elapsed: number;
   /** The loading screen's picture is still over it. */
   held: boolean;
-  /** Puts the picture up and sets the clock, before the intro is shown. `counting`: straight into the 3-2-1. */
-  begin: (counting: boolean) => void;
+  /** Begin on the instructions or straight on 3. Only a 3D count needs to draw its scene under cover. */
+  begin: (counting: boolean, threeD: boolean) => void;
 }
 
-export function useIntroClock(active: boolean, tickMs: number, threeD: boolean): IntroClock {
+export function useIntroClock(active: boolean, tickMs: number): IntroClock {
   const [elapsed, setElapsed] = useState(0);
   const [held, setHeld] = useState(false);
   const hold = useRef<ScreenHold | null>(null);
-  const straight = useRef(false);
+  const waitForScene = useRef(false);
+  const time = useRef(0);
 
-  const begin = useCallback((counting: boolean) => {
+  const begin = useCallback((counting: boolean, threeD: boolean) => {
     hold.current?.release();
-    const shown = screenOnShow();
+    const cover = !counting || threeD;
+    const shown = cover ? screenOnShow() : null;
     hold.current = shown ? holdScreen(shown, "loader") : null;
-    straight.current = counting;
-    setElapsed(counting ? COUNT_FROM : 0);
-    setHeld(true);
+    waitForScene.current = counting && threeD;
+    time.current = counting ? COUNT_FROM : 0;
+    setElapsed(time.current);
+    setHeld(cover);
   }, []);
 
   useEffect(() => {
@@ -75,7 +79,14 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
         last = now;
         const away = hidden && document.hidden;
         hidden = document.hidden;
-        setElapsed((at) => nextIntroMs(at, gap, away));
+        // Keep the same capped ticks across interruptions. During 3-2-1 only a digit change or GO
+        // needs a render. Before it the instructions still use every tick for the progress ring.
+        const before = time.current;
+        const next = nextIntroMs(before, gap, away);
+        time.current = next;
+        if (before < COUNT_FROM || Math.ceil((INTRO_MS - before) / 1000) !== Math.ceil((INTRO_MS - next) / 1000)) {
+          setElapsed(next);
+        }
       }, tickMs);
       return () => window.clearInterval(id);
     }
@@ -93,7 +104,7 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
       smooth = last && time - last < SMOOTH_MS ? smooth + 1 : 0;
       last = time;
       const waited = performance.now() - since;
-      const drawing = threeD && straight.current && document.querySelector(PREVIEW_COMING) !== null;
+      const drawing = waitForScene.current && document.querySelector(PREVIEW_COMING) !== null;
       if ((smooth >= 2 && waited >= HOLD_MIN_MS && !drawing) || waited >= HOLD_MAX_MS) return open();
       frame = requestAnimationFrame(look);
     };
@@ -107,7 +118,7 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
       cancelAnimationFrame(frame);
       window.clearTimeout(late);
     };
-  }, [active, held, tickMs, threeD]);
+  }, [active, held, tickMs]);
 
   useEffect(
     () => () => {

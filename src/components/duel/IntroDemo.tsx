@@ -53,9 +53,10 @@ export interface ArcadeIntroDemo {
  * The saved engine demo for this type: "pending" while it loads, null when there is none to play
  * (never recorded, unreachable, or stopped by revision in getIntroDemoFn until it is re-recorded).
  */
-export function useArcadeIntroDemo(type: PuzzleType): ArcadeIntroDemo | "pending" | null {
+export function useArcadeIntroDemo(type: PuzzleType, enabled = true): ArcadeIntroDemo | "pending" | null {
   const fetchDemo = useServerFn(getIntroDemoFn);
   const { data: demo, isPending } = useQuery({
+    enabled,
     queryKey: ["intro-demo", type],
     queryFn: () => fetchDemo({ data: { type } }),
     staleTime: 5 * 60_000,
@@ -63,7 +64,7 @@ export function useArcadeIntroDemo(type: PuzzleType): ArcadeIntroDemo | "pending
   const saved = useMemo<ArcadeIntroDemo | null>(() => (demo?.puzzle?.type === type && demo.input_log?.run ? { puzzle: demo.puzzle, run: demo.input_log.run } : null), [demo, type]);
   // The demo is still pending until the art that draws it is here: the game's still holds the box, as while it loads.
   const [ready, setReady] = useState(art !== null);
-  const wanted = saved !== null && hasIntroDemo(type);
+  const wanted = enabled && saved !== null && hasIntroDemo(type);
   useEffect(() => {
     if (!wanted || ready) return;
     let live = true;

@@ -37,8 +37,14 @@ export function clearKeyHints(root: ParentNode): void {
 
 /** Draws one badge per hinted button into `layer`, at the button's top-right corner (positions in the region's own pixels). */
 export function syncBadges(root: HTMLElement, layer: HTMLElement): number {
-  const base = root.getBoundingClientRect();
   const buttons = [...root.querySelectorAll<HTMLElement>("[data-key-hint]")].filter((b) => !layer.contains(b));
+  if (!buttons.length) {
+    if (layer.childElementCount) layer.replaceChildren();
+    return 0;
+  }
+  // Reading a key after writing the previous badge can force a layout for every button.
+  const base = root.getBoundingClientRect();
+  const boxes = buttons.map((button) => button.getBoundingClientRect());
   while (layer.childElementCount > buttons.length) layer.lastElementChild?.remove();
   while (layer.childElementCount < buttons.length) {
     const badge = layer.ownerDocument.createElement("span");
@@ -48,12 +54,13 @@ export function syncBadges(root: HTMLElement, layer: HTMLElement): number {
   }
   buttons.forEach((button, i) => {
     const badge = layer.children[i] as HTMLElement;
-    const rect = button.getBoundingClientRect();
+    const rect = boxes[i]!;
     const key = button.getAttribute("data-key-hint") ?? "";
     if (badge.textContent !== key) badge.textContent = key;
     badge.style.setProperty("--badge-x", `${Math.round(rect.right - base.left)}px`);
     badge.style.setProperty("--badge-y", `${Math.round(rect.top - base.top)}px`);
-    badge.hidden = rect.width === 0 || rect.height === 0;
+    const hidden = rect.width === 0 || rect.height === 0;
+    if (badge.hidden !== hidden) badge.hidden = hidden;
   });
   return buttons.length;
 }

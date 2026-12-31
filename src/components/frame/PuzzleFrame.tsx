@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { boardBox } from "@/lib/boardBox";
+import { watchBoardSizes } from "@/lib/frame/boardSizes";
 import { BOARD_TRAY_PAD, PLAY_COUNT_H, planCentre, setBoardFinishHandlers, type BoardFinishHandlers } from "@/lib/frame/puzzleFrame";
 
 export { playBoardFinish } from "@/lib/frame/boardFinish";
@@ -161,8 +162,7 @@ function drawn(el: Element, skip: (el: Element) => boolean): Box | null {
 }
 
 /** How far an element's outer box shadows reach past its box (down, up), read from the computed style. */
-function shadowReach(el: Element): { down: number; up: number } {
-  const v = getComputedStyle(el).boxShadow;
+function shadowReach(v: string): { down: number; up: number } {
   if (!v || v === "none") return { down: 0, up: 0 };
   let down = 0;
   let up = 0;
@@ -182,10 +182,11 @@ function shadowed(arena: Element, box: Box, k = 1): Box {
   for (const el of [arena, ...Array.from(arena.querySelectorAll("*"))].slice(0, 400)) {
     const cs = getComputedStyle(el);
     // Hidden pieces too: a board that hides itself while it fits (Box Six) has the same shadow once it shows.
-    if (cs.boxShadow === "none" || cs.display === "none") continue;
+    const shadow = cs.boxShadow;
+    if (shadow === "none" || cs.display === "none") continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
-    const { down, up } = shadowReach(el);
+    const { down, up } = shadowReach(shadow);
     // The shadow's reach is in the element's own px; the box is on screen (`k` screen px to one).
     if (down > 4) bottom = Math.max(bottom, r.bottom + down * k);
     if (up > 4) top = Math.min(top, r.top - up * k);
@@ -354,8 +355,8 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     }
     // Nothing the group lays out (absolutely placed pieces included: Nucleus's letter tiles, which boardBox leaves out)
     // may leave the play space: the shift is held inside it.
-    const extent = merge(group.map((el) => laidOut(el, () => false)));
-    if (extent && plan.shift !== 0) {
+    const extent = plan.shift === 0 ? null : merge(group.map((el) => laidOut(el, () => false)));
+    if (extent) {
       const lo = Math.ceil(own_(r.top - (extent.top - sh) + r.top) - r.top);
       const hi = Math.floor(own_(Math.min(r.bottom, bottomLimit) - (extent.bottom - sh) + r.top) - r.top);
       plan = { ...plan, shift: lo > hi ? 0 : Math.min(Math.max(plan.shift, Math.min(0, lo)), Math.max(0, hi)) };
@@ -421,20 +422,12 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
   const stage = region.querySelector("[data-game-stage]");
   const mutations = new MutationObserver(update);
   mutations.observe(stage ?? region, { childList: true, subtree: true, characterData: true });
-  const sizes = new ResizeObserver(update);
-  const watchSizes = () => {
-    sizes.disconnect();
-    sizes.observe(region);
-    const column = region.querySelector("[data-game-stage] [data-stage-column]") ?? region.querySelector("[data-game-stage]");
-    if (!column) return;
-    sizes.observe(column);
-    for (const child of Array.from(column.children)) {
-      sizes.observe(child);
-      for (const inner of Array.from(child.children)) sizes.observe(inner);
-    }
-  };
-  watchSizes();
-  const rewatch = new MutationObserver(watchSizes);
+  const sizes = watchBoardSizes(
+    region,
+    () => region.querySelector("[data-game-stage] [data-stage-column]") ?? region.querySelector("[data-game-stage]"),
+    update,
+  );
+  const rewatch = new MutationObserver(sizes.refresh);
   rewatch.observe(stage ?? region, { childList: true, subtree: true });
   window.addEventListener("resize", update);
   stage?.addEventListener("animationend", update);

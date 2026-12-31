@@ -491,9 +491,10 @@ function PracticeScreen() {
     if (stage === "list" && isPlayable("wordfall")) void preloadGameData("wordfall");
   }, [stage]);
   const ticked = useTicker(stage === "puzzle" || stage === "reveal");
-  const intro = useIntroClock(stage === "intro" && !welcome, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
+  const intro = useIntroClock(stage === "intro" && !welcome, useArcadeScreenTickMs(100));
   // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
-  const now = stage === "intro" ? startedAt + intro.elapsed : ticked;
+  // The live ticker sleeps in the menu and during the count. Its last sample may predate this round.
+  const now = stage === "intro" ? startedAt + intro.elapsed : stage === "puzzle" ? Math.max(startedAt, ticked) : ticked;
   useEffect(() => {
     if (stage !== "puzzle") return;
     return whenStarted(() => {
@@ -684,8 +685,8 @@ function PracticeScreen() {
       markWelcomeDone();
       // A new player's first game opens on "your go" (WelcomeTry), and its clock starts on Go.
       if (welcomeNow.current === "choice") setWelcome("try");
-      // This screen stays, as a picture, until the intro has been drawn under it; then its clock starts (introClock.ts).
-      else beginIntro(quick);
+      // The deal and its code are ready. A 3D scene still builds behind the loader (introClock.ts).
+      else beginIntro(quick, quick && threeViewWanted(next));
       setStage("intro");
     },
     [exampleMode, beginIntro, askTerms],

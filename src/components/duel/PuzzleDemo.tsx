@@ -34,9 +34,10 @@ const APPROACH_MS = 350;
 const BLOCKED = ["pointerdown", "pointermove", "pointerup", "click", "touchstart", "touchend", "mousedown", "mouseup", "keydown", "wheel"];
 
 /** The saved puzzle demo for this type, or null (then the static example shows). */
-export function usePuzzleDemo(type: PuzzleType): { puzzle: PuzzleData; log: PuzzleDemoLog } | null {
+export function usePuzzleDemo(type: PuzzleType, enabled = true): { puzzle: PuzzleData; log: PuzzleDemoLog } | null {
   const fetchDemo = useServerFn(getIntroDemoFn);
   const { data: demo } = useQuery({
+    enabled,
     queryKey: ["intro-demo", type],
     queryFn: () => fetchDemo({ data: { type } }),
     staleTime: 5 * 60_000,

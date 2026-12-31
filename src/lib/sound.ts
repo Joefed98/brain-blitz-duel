@@ -133,20 +133,45 @@ export function soundSlotGroup(id: string): SoundGroup {
   if (/^(room\.|round\d|prepareToDuel$|finalRound$|gg$|roundTaken$|roundLost$|winnerIs$|winner_|podium_fanfare$|player_joined$)/.test(id)) return "room";
   return "core";
 }
-/* The slot lists read the manifest when asked (at the tap, a game's start), as the full preload did, so a
-   file set on a slot after this module loaded is still found. */
+
+/**
+ * The owner of a slot depends only on its name. Index that once, in manifest order. A first Play
+ * can check readiness after many decode batches. Only re-read file availability, since a file
+ * can be set on a slot after this module loads. Callers still receive a fresh array each time.
+ */
+function indexSlots() {
+  const shared: SoundId[] = [];
+  const games = new Map<string, SoundId[]>();
+  const groups = new Map<SoundGroup, SoundId[]>();
+  for (const id of SOUND_NAMES) {
+    const game = soundSlotGame(id);
+    if (game === null) {
+      shared.push(id);
+      const group = soundSlotGroup(id);
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group)!.push(id);
+    } else {
+      if (!games.has(game)) games.set(game, []);
+      games.get(game)!.push(id);
+    }
+  }
+  return { shared, games, groups };
+}
+let slotIndex: ReturnType<typeof indexSlots> | undefined;
+const slots = () => (slotIndex ??= indexSlots());
+
 /** Every effect and voice slot with a file that belongs to no one game. */
 export function sharedSoundSlots(): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === null);
+  return slots().shared.filter(hasEffectFile);
 }
 export const SOUND_GROUPS: readonly SoundGroup[] = ["core", "room", "voice", "arcade", "puzzle", "commentary", "moments"];
 /** A shared group's slots. */
 export function groupSoundSlots(group: SoundGroup): SoundId[] {
-  return sharedSoundSlots().filter((id) => soundSlotGroup(id) === group);
+  return slots().groups.get(group)?.filter(hasEffectFile) ?? [];
 }
 /** A game's own effect slots (with a file); [] for a game without any. */
 export function gameSoundSlots(type: string): SoundId[] {
-  return SOUND_NAMES.filter((id) => hasEffectFile(id) && soundSlotGame(id) === type);
+  return slots().games.get(type)?.filter(hasEffectFile) ?? [];
 }
 /** The files the first tap fetches and decodes (each once, however many slots share it); scripts/perf-budget.ts. */
 export function firstTapSoundUrls(): string[] {

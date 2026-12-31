@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 
 import { ScoreBug } from "@/components/frame/ScoreBug";
 import { boardBox } from "@/lib/boardBox";
+import { watchBoardSizes } from "@/lib/frame/boardSizes";
 import { puzzleGoal } from "@/lib/duel/catalogue";
 import type { PuzzleCategory, PuzzleType } from "@/lib/duel/types";
 import { showFar } from "@/lib/live/show/far";
@@ -214,22 +215,10 @@ export function useBoardTray(region: { current: HTMLElement | null }, tray: { cu
     const later = () => {
       if (!frame) frame = requestAnimationFrame(place);
     };
-    const resize = new ResizeObserver(later);
-    const watch = () => {
-      resize.disconnect();
-      resize.observe(host);
-      const arena = host.querySelector("[data-game-stage] [data-game-arena]");
-      if (!arena) return;
-      resize.observe(arena);
-      for (const child of Array.from(arena.children)) {
-        resize.observe(child);
-        for (const inner of Array.from(child.children)) resize.observe(inner);
-      }
-    };
-    watch();
+    const resize = watchBoardSizes(host, () => host.querySelector("[data-game-stage] [data-game-arena]"), later);
     // A board whose rows arrive or leave (a new stage): watch its new boxes and place again.
     const mutations = new MutationObserver(() => {
-      watch();
+      resize.refresh();
       later();
     });
     const stage = host.querySelector("[data-game-stage]");
