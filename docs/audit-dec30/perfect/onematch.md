@@ -212,6 +212,67 @@ For actual moves I also compared 4 pairs at each size with the tray alone in `03
 
 In those 16 visits all 160 pointer events reached the stage and all nine bombs cleared every time. The separate stationary hold also cleared all eight boards with 96 events, including 20 turns. The extra cache gave slower mean frames in all four narrow comparisons. The worst narrow gap grew from 333 to 717 ms. Desktop frame time increased too. I dropped the extra cache. No gameplay, fixture or limit changed.
 
+## Checking the final shared changes
+
+The desktop checks were inconsistent after the shared effects change. I ran the production check four times in alternating order. The first and last runs used the original build at `edfffe264` and measured 19.6 and 18.0 ms. The middle two used `10fbfe17e` with the settled tray and the shared work. They measured 21.1 and 20.4 ms. Only the 18.0 ms run passed. The pair averages rose from 18.8 to 20.75 ms. I investigated how much drawing could be skipped while studying a board.
+
+### Rejected experiment
+
+In a separate build I kept the settled pixels on a dedicated canvas while the board was still. I limited drawing to the strip containing the moving match and flame. Changes to the board, aiming, hints, smoke, layout and finish still needed a full draw. I checked the entire image each time.
+
+- **Pass** · The 1,526 replay samples all matched, as did the 84 cases with changing images, context and controls.
+- **Fail** · The unchanged desktop check measured 22.7 and 21.6 ms for the current build, 23.1 and 18.4 ms for the trial. All four missed 18.3 ms.
+- **Pass for controls** · 24 live visits, 120 pointer events per version. The same winning bomb cleared the nine bombs and the second board arrived each time.
+- **Slower during play** · At 390 × 844, 1440 × 900 and 1920 × 1080 respectively, median frame intervals rose from 18.0, 17.9 and 21.1 ms to 18.4, 20.3 and 22.4 ms. The input intervals also rose from 39.5, 8.7 and 12.8 ms to 44.1, 14.8 and 15.2 ms. Each comparison used four pairs.
+
+With no input, six pairs at each desktop size showed why the idea looked promising. The median frame interval fell from 18.88 to 18.05 ms and from 20.19 to 19.20 ms. The moving strip covered about 7.6% of the canvas. The slower measurements during player actions outweighed that small saving at rest. I kept the settled tray and left this experiment out.
+
+### Alternating the original and finished builds
+
+I ran the unchanged desktop check in both orders on the same two production servers. Each run covers both desktop sizes. These eight new checks exclude both experiments.
+
+| Order | First | Second | Third | Fourth |
+|---|---|---|---|---|
+| 1 | Before 20.6 ms fail | Final 20.2 ms fail | Final 21.5 ms fail | Before 24.7 ms fail |
+| 2 | Final 19.8 ms fail | Before 18.0 ms pass | Before 22.0 ms fail | Final 18.9 ms fail |
+
+Across the eight new checks the median fell from 21.3 to 20.0 ms. One of four earlier-build runs passed and all four final ones failed. Including the first four production checks in this section, the median changed from 20.1 to 20.3 ms and the mean from 20.48 to 20.32 ms. These tests do not establish a consistent improvement. **The desktop check still fails.**
+
+In 36 live visits every press and drag stayed on the board. Both versions registered the same ignition and cleared all nine bombs on every visit, across 180 pointer events per version. The next board always arrived. Task, script, style and layout are totals over the 6.1 s measurement window.
+
+For actual moves I also compared 6 pairs at each size with the original build. Medians in milliseconds.
+
+| Viewport | Play | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3824→4148 | 19.7→21.5 | 25.1→33.4 | 47.2→46.0 | 4576→4755 | 1681→1784 | 218→250 |
+| 1440 × 900 | 4676→3766 | 23.3→22.6 | 50.0→41.7 | 12.1→13.1 | 5300→4849 | 1826→1752 | 295→300 |
+| 1920 × 1080 | 5401→4276 | 26.1→21.7 | 58.4→33.4 | 14.4→9.9 | 5407→4934 | 1916→1520 | 289→243 |
+
+The two desktop frame medians improved. The narrow sample ran more slowly, including four of the six paired mean frame intervals. Its original readings ranged from 19.4 to 36.8 ms. The new ones ranged from 18.2 to 48.6 ms. Earlier live narrow comparisons had improved from 18.6 to 18.3 ms against the original and from 21.8 to 18.6 ms against the build just before the tray change. A blanket claim that the page always runs faster would be wrong.
+
+### Isolating the cost of a draw
+
+I repeated the same 1,975-tick winning replay in both renderers in a single Chromium page. I used the renderer and sheet code from `edfffe264` and the code at handoff. I alternated which canvas went first at every tick. Each measurement includes drawing the game and reading all the pixels back on a canvas configured for frequent reads. The table covers all winning ticks in ms. The paired change subtracts the original time at the very same tick. These are the costs of the draw and readback, separate from the frame intervals in actual play.
+
+| Canvas | Median | Mean | P95 | Median paired change | Faster ticks |
+|---|---:|---:|---:|---:|---:|
+| 390 × 776 | 6.30→5.10 | 14.70→12.65 | 25.80→26.90 | -1.00 | 1,397/1,975 |
+| 526 × 863 | 9.70→8.20 | 13.78→12.12 | 26.60→24.90 | -1.60 | 1,382/1,975 |
+| 630 × 1037 | 11.60→10.10 | 16.77→15.39 | 36.60→34.70 | -1.80 | 1,377/1,975 |
+
+**Pass for the image comparison** · All 5,925 winning pictures and 21 further no-input pictures were identical, including alpha. The narrow canvas has a slightly higher 95th percentile. Both median and mean drawing costs decreased at all three sizes. This is why I kept the settled tray despite uneven results in whole-page measurements. The game, controls, scoring, clock and desktop check are unchanged.
+
+### Eight final pairs
+
+For the full page against the build at `edfffe264`, each cell gives the median of eight visits per version in ms. The [full table](performance.md#eight-final-pairs) covers the other games. These quick visits use three scheduled presses. One visit per size in the final app recorded the third press after two seconds, so it lacks a following frame in the measurement window. All 96 presses reached the stage.
+
+| Viewport | Play | Start max | Frame | Input |
+|---|---:|---:|---:|---:|
+| 390 × 844 | 4,179→3,708 | 430→458 | 22.4→22.9 | 45.4→47.7 |
+| 1440 × 900 | 3,851→3,758 | 280→311 | 21.5→21.0 | 16.3→11.3 |
+
+Play was earlier at both sizes. The longest startup interval rose at both sizes. On the narrow screen mean frame and input times also rose. The [last canvas experiment](practice-start.md#opaque-canvas-comparison) changed pixels under fallback conditions and was discarded.
+
 ## Original release observations
 
 These observations describe the release before either draft changed this game.

@@ -101,6 +101,40 @@ Both local servers were running at the same time. I used one fresh browser conte
 
 In this comparison the first press went from **2,948 to 382 ms** after the board. The longest gap in live frames went from 2,620 to 181 ms. From Play to the first frame showing one cube in the count, the medians were 7,308 and 4,590 ms. All 36 measured clicks reached the board. Each visit ended with three cubes. The original multi-second pause is gone in these runs. There is still work on the first 3D frame, and presses aimed at 240 ms can arrive late.
 
+### Another look at the first three presses
+
+The first [sweep after the lighting change](performance.md) at `03e50bd68` caught a shorter pause. On desktop the first press arrived at 270 ms. An 867 ms frame delayed the second until 1,359 ms. The third arrived at 1,423 ms. I kept that reading. The first press alone cannot tell us how long the board was unresponsive.
+
+I compared the original sweep build with `03e50bd68` in four more pairs at 1440 × 900. The probe aims to press at 240, 780 and 1,320 ms. These are the actual press times after the board appeared and the largest interval between frame timestamps in the play sample, all in ms.
+
+| Pair | Presses before | Presses after | Largest interval before | Largest interval after |
+|---:|---|---|---:|---:|
+| 1 | 3108 · 3230 · 3252 | 709 · 825 · 1324 | 2850 | 567 |
+| 2 | 424 · 4684 · 4734 | 402 · 795 · 1376 | 3933 | 217 |
+| 3 | 291 · 4066 · 4171 | 485 · 792 · 1330 | 3300 | 300 |
+| 4 | 314 · 5563 · 5618 | 454 · 1316 · 1330 | 5016 | 617 |
+
+The old pause came after the first press in three of these four visits. The median first press was actually later with the fix (369 to 469 ms). Median second press fell from 4,375 to 810 ms. The largest interval fell from a median of 3,617 to 433 ms. Play to board fell from 3,755 to 3,659 ms. The longest start frame rose from 206 to 400 ms. These are separate from the production measurements above.
+
+I tried compiling the plate's shaders separately while the 2D painter continued to run. In an isolated test with eight pairs, median maximum gap fell from 622 to 235 ms. In the actual Practice harness, across six pairs against the retained lighting repair, median first press changed from 423 to 412 ms, but press to next frame rose from 38.2 to 50.3 ms. Median largest live callback gap rose from 239 to 264 ms. I discarded that trial.
+
+### Final shared build
+
+In the last single desktop sweep at `10fbfe17e`, the press times were 656, 918 and 1,328 ms, with a largest live frame of 500 ms. I kept that sample alongside the 867 ms reading. The [eight final pairs](performance.md#eight-final-pairs) at 1440 × 900 used the same schedule. Each row includes the actual dispatch times of all three presses, relative to the first playable frame. All figures are in ms.
+
+| Pair | Presses before | Presses after | Largest interval before | Largest interval after |
+|---:|---|---|---:|---:|
+| 1 | 262 · 3670 · 3700 | 412 · 1857 · 1902 | 3283 | 733 |
+| 2 | 3020 · 3159 · 3167 | 264 · 800 · 1328 | 2767 | 333 |
+| 3 | 3965 · 4071 · 4084 | 2010 · 2541 · 2571 | 3683 | 1750 |
+| 4 | 3538 · 3701 · 3754 | 408 · 793 · 1342 | 3250 | 283 |
+| 5 | 468 · 3370 · 3441 | 859 · 1122 · 1339 | 2750 | 583 |
+| 6 | 318 · 4741 · 4795 | 601 · 818 · 1327 | 4283 | 317 |
+| 7 | 469 · 4492 · 4519 | 304 · 1174 · 1335 | 3983 | 550 |
+| 8 | 291 · 3311 · 3379 | 549 · 789 · 1339 | 2966 | 283 |
+
+The median largest interval fell from 3,267 to 442 ms. It improved in all eight pairs. Pair 3 still had a 1,750 ms gap and the press aimed at 240 ms did not arrive until 2,010 ms. First dispatch alone was 469→480 ms in these visits. The second press moved from 3,685 to 970 ms and the third from 3,727 to 1,339 ms. This explains why the [production comparison](#alternating-production-builds), which also tracks the first change to the visible cube count, and the full three-press traces matter.
+
 ### What I checked
 
 - **Pass** · The software renderer matched all 32 comparison frames byte for byte. Forcing full-detail materials gave another 32 matches. The comparison includes changes of size, lighting and cube state. Builds of the environment fell from 5 to 0 with software rendering and from 5 to 1 with full detail. Both tests used Chromium's software WebGL. I did not measure a hardware GPU.

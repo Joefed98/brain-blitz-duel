@@ -2,7 +2,9 @@
  * Timed Practice, with a fixed public deal and a real browser clock. Descriptive only.
  * bun scripts/harness-bundle.ts --build=/tmp/practice-speed
  * bun scripts/audit-dec30/practice-speed.ts --bundle=/tmp/practice-speed [pipes ...]
- * One JSON object per game and viewport, written to stdout. Run one browser at a time.
+ * Add --compare=/tmp/updated --pairs=4 for four matched runs of each build at both sizes.
+ * --before-regions-undo deals the first harness Regions revision 4 when testing the scoring repair.
+ * Emits one JSON observation per game, viewport and build on stdout. Run one browser at a time.
  */
 import { chromium, type BrowserContext, type Page } from "playwright";
 import { readFileSync } from "node:fs";
@@ -19,6 +21,10 @@ import type { PuzzleType } from "../../src/lib/duel/types";
 const args = process.argv.slice(2);
 const bundle = args.find((s) => s.startsWith("--bundle="))?.slice("--bundle=".length);
 if (!bundle) throw new Error("Pass --bundle=<harness directory>");
+const compare = args.find((s) => s.startsWith("--compare="))?.slice("--compare=".length);
+const pairs = Number(args.find((s) => s.startsWith("--pairs="))?.slice("--pairs=".length) ?? 1);
+if (!Number.isSafeInteger(pairs) || pairs < 1 || (pairs > 1 && !compare))
+  throw new Error("Use --pairs=<positive integer> with --compare=<second harness directory>");
 const requested = args.filter((s) => !s.startsWith("--"));
 const games = PUZZLE_TYPES.filter(
   (g) => isPlayable(g) && ["attention", "pattern", "logic"].includes(PUZZLE_CATALOGUE[g].category),
@@ -38,6 +44,15 @@ for (const id of ids) {
     withSeededRandom(41, () => generatePuzzle(id, { bankSeed: 41, level: "normal" })),
   ).pub;
 }
+
+const previousRegions =
+  args.includes("--before-regions-undo") && ids.includes("fillomino")
+    ? splitPuzzle(
+        withSeededRandom(41, () =>
+          generatePuzzle("fillomino", { bankSeed: 41, level: "normal" }, { pins: ["prePuzzlesB"] }),
+        ),
+      ).pub
+    : undefined;
 
 type Point = [number, number, string];
 type Input = { at: number; stage: boolean; queue: number; raf?: number };
@@ -67,14 +82,27 @@ type ProbeWindow = Window & {
 };
 
 // Playwright runs this in the browser before the practice page opens.
-function init({ first, deals }: { first: string; deals: Record<string, unknown> }) {
+function init({
+  first,
+  deals,
+  previousRegions,
+  baseline,
+}: {
+  first: string;
+  deals: Record<string, unknown>;
+  previousRegions: unknown;
+  baseline: string;
+}) {
   const game = new URL(location.href).searchParams.get("audit") || first;
   const win = window as unknown as ProbeWindow;
   let current = win.__harness;
   const set = (v: Harness) => {
     current = v;
     if (v?.puzzles) {
-      v.puzzles[game] = deals[game];
+      v.puzzles[game] =
+        previousRegions && game === "fillomino" && location.origin === baseline
+          ? previousRegions
+          : deals[game];
       v.search = { page: game };
     }
   };
@@ -246,8 +274,12 @@ function measurements(z: Sample) {
     stage: z.stage - z.at,
     hold: z.hold ? z.hold - z.at : null,
     first: z.first - z.at,
+    maxLive: Math.max(...vals),
     frame: vals.reduce((a, b) => a + b, 0) / vals.length,
+    p95: [...vals].sort((a, b) => a - b)[Math.floor(0.95 * vals.length)],
     samples: vals.length,
+    // "input" starts at the event timestamp. Keep every press including any that missed the stage.
+    presses: z.events,
     input: median(hit.map((x) => x.raf ?? NaN)),
     queue: median(hit.map((x) => x.queue)),
     press: hit.length,
@@ -255,11 +287,24 @@ function measurements(z: Sample) {
   };
 }
 
-async function play(page: Page, game: PuzzleType, desktop: boolean) {
+async function play(page: Page, game: PuzzleType, desktop: boolean, cpu?: () => Promise<number>) {
   const button = page.locator("[data-game-page-play]").first();
   await button.waitFor({ timeout: 9000 });
   if ((await button.getAttribute("data-game-page-play")) !== game)
     throw new Error("Wrong game page");
+  const actual = await page.evaluate(() => {
+    const harness = (window as unknown as ProbeWindow).__harness;
+    const requested = new URL(location.href).searchParams.get("audit") ?? harness?.search.page;
+    const game = document.querySelector("[data-game-page]")?.getAttribute("data-game-page");
+    const deal = harness?.puzzles[requested ?? ""] as
+      { type?: string; fillominoRev?: number } | undefined;
+    return {
+      names: [requested, harness?.search.page, game, deal?.type],
+      revision: deal?.fillominoRev,
+    };
+  });
+  if (actual.names.some((name) => name !== game)) throw new Error("Wrong deal or game page");
+  const before = await cpu?.();
   if (desktop) await button.click({ timeout: 4000 });
   else await button.tap({ timeout: 4000 });
   await page.waitForFunction(
@@ -267,6 +312,7 @@ async function play(page: Page, game: PuzzleType, desktop: boolean) {
     undefined,
     { timeout: 18000 },
   );
+  const live = await cpu?.();
   const targets: (Point | null)[] = [];
   const until = async (ms: number) => {
     const left = await page.evaluate(
@@ -289,9 +335,15 @@ async function play(page: Page, game: PuzzleType, desktop: boolean) {
     z.stop = true;
     return z;
   });
+  const end = await cpu?.();
   return {
     game,
     targets,
+    actual: actual.names,
+    fillominoRev: actual.revision,
+    ...(before !== undefined && live !== undefined && end !== undefined
+      ? { playCpu: live - before, liveCpu: end - live }
+      : {}),
     ...measurements(z),
     longTasks: z.long,
     contents: z.text,
@@ -302,11 +354,32 @@ async function play(page: Page, game: PuzzleType, desktop: boolean) {
 
 fixThemeClock();
 const srv = serveHarness(bundle);
-const base = srv.originFor("speed-practice");
+const other = compare && serveHarness(compare);
+// Keep both builds in one browser. Reverse order on the next game and on each return to this game.
+function* schedule() {
+  for (let pass = 1; pass <= pairs; pass++) {
+    for (const [i, game] of ids.entries()) {
+      const visit = { game, pass, server: srv, build: "before" };
+      if (!other) yield visit;
+      else {
+        const second = { game, pass, server: other, build: "after" };
+        yield* (i + pass) % 2 ? [visit, second] : [second, visit];
+      }
+    }
+  }
+}
 const browser = await chromium.launch({
   executablePath: process.env["PLAYWRIGHT_CHROMIUM"] ?? "/opt/pw-browsers/chromium",
 });
 try {
+  const cdp = other ? await browser.newBrowserCDPSession() : null;
+  // Total processor time across Chromium processes. This can be greater than elapsed time.
+  const cpu = cdp
+    ? async () => {
+        const { processInfo } = await cdp.send("SystemInfo.getProcessInfo");
+        return processInfo.reduce((t, proc) => t + proc.cpuTime, 0) * 1000;
+      }
+    : undefined;
   for (const [w, h] of [
     [390, 844],
     [1440, 900],
@@ -314,7 +387,8 @@ try {
     const desktop = w >= 900,
       size = w + "x" + h;
     let context: BrowserContext | undefined, page: Page | undefined;
-    for (const game of ids) {
+    for (const { game, pass, server, build } of schedule()) {
+      const base = server.originFor("speed-practice");
       try {
         if (!page || page.isClosed()) {
           const opened = await openThemeScreen(
@@ -324,7 +398,12 @@ try {
             { name: size, w, h, scale: 1, desktop },
             async (c) => {
               context = c;
-              await c.addInitScript(init, { first: game, deals });
+              await c.addInitScript(init, {
+                first: game,
+                deals,
+                previousRegions,
+                baseline: srv.originFor("speed-practice"),
+              });
             },
           );
           page = opened.page;
@@ -340,7 +419,8 @@ try {
         const errors: string[] = [];
         page.removeAllListeners("pageerror");
         page.on("pageerror", (e) => errors.push(e.message.slice(0, 150)));
-        console.log(JSON.stringify({ size, ...(await play(page, game, desktop)), errors }));
+        const result = await play(page, game, desktop, cpu);
+        console.log(JSON.stringify({ size, ...(other ? { pass, build } : {}), ...result, errors }));
       } catch (error) {
         console.error(game, size, String(error));
         process.exitCode = 1;
@@ -352,5 +432,6 @@ try {
   }
 } finally {
   await browser.close();
+  if (other) other.stop();
   srv.stop();
 }

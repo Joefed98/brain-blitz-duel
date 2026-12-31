@@ -2,52 +2,54 @@
 
 Baseline at `edfffe264` in [draft #1048](https://github.com/Joefed98/brain-blitz-duel/pull/1048). Tight Fit and One Match use the release versions from #1050. Landing Lights and Hanoi retain the proposed versions. There are seven Attention, 13 Pattern and 19 Logic games, including the three Practice-only games. The six retired games are outside the sample.
 
-Figures are milliseconds, **before → after**. The [first sweep](https://github.com/Joefed98/brain-blitz-duel/blob/9af0bcfe5/docs/audit-dec30/perfect/performance.md) sets the order. **Play** is time from Play to the first opportunity to act. **Start max** is the longest gap in animation callbacks on that path. **Frame** is the mean interval over a two-second play sample. **Input** is median time from pointer down to the next animation callback. Narrow uses touch emulation at 390 × 844. Desktop uses a mouse at 1440 × 900.
+The [eight alternating pairs](#eight-final-pairs) give the most useful comparison. Median time from Play to the first move fell from **3,907 to 3,490 ms** at 390 × 844 and from **4,003 to 3,693 ms** at 1440 × 900. All ten selected games reached play sooner at both sizes. The longest desktop startup frame rose by 19 ms across the 39 games. [Named checks and remaining failures](checks.md).
+
+The main table below compares the first and final single sweeps. Figures are milliseconds, **before → after**. The [first sweep](https://github.com/Joefed98/brain-blitz-duel/blob/9af0bcfe5/docs/audit-dec30/perfect/performance.md) sets the order. **Play** is time from Play to the first opportunity to act. **Start max** is the longest gap in animation callbacks on that path. **Frame** is the mean interval over a two-second play sample. **Input** is median time from pointer down to the next animation callback. Narrow uses touch emulation at 390 × 844. Desktop uses a mouse at 1440 × 900.
 
 **Order** gives the ten selected for individual performance work, worst first. For each of the eight columns I ranked the displayed baseline values slowest first, sharing tied places. I sorted by the mean of those eight ranks, breaking ties by total Play time. The three marked † have reserved places for missing the 18.3 ms desktop check. The other seven are the highest remaining games.
 
 | Order | Game | 390 Play | Start max | Frame | Input | 1440 Play | Start max | Frame | Input |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Gridlock | 5034→3487 | 1063→267 | 69.0→23.6 | 157→33 | 5118→3918 | 1405→457 | 130.4→20.7 | 53→7 |
-| 2 | Codebreaker | 4908→4603 | 942→719 | 80.4→30.7 | 114→52 | 4130→4376 | 607→1236 | 75.0→63.1 | 279→98 |
-| 3 | Colour Flood | 5700→3626 | 890→317 | 51.7→18.2 | 105→82 | 4362→3326 | 622→192 | 47.6→21.9 | 86→53 |
-| 4 | Ball Tracker | 4389→3493 | 459→221 | 66.2→18.8 | 92→51 | 4522→3349 | 375→183 | 59.0→25.6 | 85→30 |
-| 5 † | Tight Fit | 3959→5181 | 361→1007 | 29.0→24.2 | 120→46 | 6328→4392 | 1588→646 | 62.9→18.3 | 21→15 |
-| 6 | Round Trip | 4168→3687 | 513→335 | 29.7→17.5 | 66→32 | 4262→4021 | 353→782 | 27.9→20.6 | 46→12 |
-| 7 | Regions | 4698→3835 | 638→453 | 21.8→25.2 | 39→26 | 4622→3296 | 698→206 | 35.3→23.4 | 33→9 |
-| 8 | Three Cups | 12035→10722 | 1113→610 | 22.9→22.4 | 42→25 | 11439→10779 | 790→659 | 17.7→17.8 | 17→9 |
-| – | Crowns | 3937→4072 | 291→848 | 19.0→23.1 | 47→60 | 4910→3617 | 799→263 | 35.9→19.3 | 46→21 |
-| – | Matchmaker | 9598→9623 | 241→482 | 22.6→26.2 | 64→46 | 10413→9359 | 538→161 | 20.5→25.3 | 32→54 |
-| – | Loopline | 3625→3308 | 227→175 | 53.7→20.5 | 238→70 | 3970→3835 | 279→641 | 30.3→57.5 | 79→90 |
-| – | Box Six | 4901→3386 | 1282→271 | 23.5→17.4 | 47→30 | 5315→4902 | 527→703 | 18.7→65.5 | 14→81 |
-| – | Lightbender | 4953→3370 | 761→182 | 30.2→21.8 | 33→31 | 4099→3437 | 655→200 | 22.3→20.7 | 14→14 |
-| – | Untangle | 3693→3327 | 255→243 | 36.1→18.8 | 29→33 | 4720→3439 | 946→343 | 64.1→28.6 | 15→13 |
-| – | Tessellate | 4575→3669 | 933→475 | 32.3→19.0 | 34→29 | 3967→3615 | 427→362 | 33.3→26.8 | 11→9 |
-| – | Polypotions | 3673→3428 | 212→152 | 19.7→18.2 | 51→41 | 4076→4251 | 435→570 | 31.9→24.6 | 65→67 |
-| – | Chroma Lines | 4737→3749 | 776→449 | 20.2→24.4 | 31→35 | 4681→3556 | 523→345 | 25.2→19.3 | 12→11 |
-| – | Island Link | 4443→3282 | 441→161 | 22.0→17.5 | 42→28 | 5059→3885 | 210→429 | 25.7→25.0 | 16→12 |
-| – | Safe Cracker | 4064→3260 | 292→137 | 17.7→17.1 | 42→38 | 3986→3359 | 260→405 | 35.7→30.8 | 64→84 |
-| – | Double Take | 4247→3370 | 454→188 | 23.4→20.4 | 36→34 | 3895→3220 | 258→432 | 28.0→21.7 | 20→15 |
-| – | Skid | 4050→3443 | 431→512 | 23.9→24.9 | 52→21 | 3901→3420 | 358→151 | 20.6→20.5 | 10→15 |
-| – | Mosaic | 3776→3290 | 267→126 | 17.2→17.1 | 50→47 | 3850→3485 | 340→228 | 21.1→19.2 | 40→29 |
-| – | Heave | 4225→3488 | 601→279 | 18.7→23.2 | 39→36 | 3778→3338 | 312→164 | 21.6→21.4 | 24→29 |
-| – | Turntable | 3618→3416 | 186→188 | 21.0→25.4 | 136→101 | 3625→3319 | 152→161 | 23.4→20.8 | 85→59 |
-| – | Pipeline | 3540→4418 | 175→387 | 24.8→19.7 | 68→39 | 4286→3328 | 322→187 | 18.6→18.5 | 27→33 |
-| – | Tents and Trees | 3742→3784 | 277→295 | 19.1→18.1 | 70→60 | 3674→3320 | 232→178 | 21.4→20.7 | 37→38 |
-| – | Shikaku | 3640→3268 | 181→128 | 17.8→25.3 | 72→63 | 3766→3534 | 317→218 | 21.0→24.6 | 69→58 |
-| – | Blueprint | 3556→3281 | 187→124 | 17.4→17.1 | 40→52 | 3724→3371 | 292→404 | 271.1→244.1 | 42→24 |
-| 9 † | Landing Lights | 3474→3396 | 125→225 | 16.7→16.7 | 40→46 | 4907→3267 | 505→101 | 40.6→20.0 | 19→13 |
-| – | Common Ground | 3932→3173 | 255→83 | 25.8→16.8 | 31→30 | 3525→3260 | 318→136 | 22.2→21.0 | 17→31 |
-| – | Hanoi | 3536→3283 | 260→129 | 17.2→20.1 | 77→36 | 3643→3902 | 220→731 | 22.7→19.2 | 33→34 |
-| 10 † | One Match | 3498→3455 | 127→186 | 16.8→17.9 | 37→41 | 4595→3462 | 636→258 | 43.7→16.8 | 10→11 |
-| – | Lamplighter | 3523→3422 | 195→194 | 19.7→19.2 | 50→43 | 3709→3335 | 187→296 | 25.9→28.2 | 35→46 |
-| – | Bomb Defusal | 3614→3525 | 136→197 | 16.8→18.9 | 48→91 | 3950→3741 | 206→392 | 21.9→29.1 | 52→110 |
-| – | Trail | 3548→3725 | 220→432 | 19.4→18.1 | 31→26 | 3832→3398 | 283→178 | 20.7→20.1 | 17→20 |
-| – | Trio | 3744→3388 | 163→222 | 19.5→16.9 | 48→34 | 3611→3505 | 169→233 | 19.3→20.7 | 22→33 |
-| – | Minefield | 3582→3195 | 208→132 | 22.6→16.7 | 45→44 | 3709→3270 | 131→114 | 19.5→18.7 | 11→19 |
-| – | Labyrinth | 3555→3520 | 177→508 | 16.9→20.2 | 31→33 | 3843→3276 | 301→157 | 19.8→20.3 | 13→10 |
-| – | Topsy-Turvy | 3572→3832 | 216→485 | 19.9→20.3 | 28→32 | 3616→3952 | 200→406 | 18.8→20.5 | 4→11 |
-| | **Median** | 3932→3455 | 267→243 | 21.8→19.2 | 47→38 | 3986→3462 | 340→263 | 25.2→20.8 | 27→24 |
+| 1 | Gridlock | 5034→3674 | 1063→401 | 69.0→18.1 | 157→18 | 5118→3772 | 1405→461 | 130.4→19.5 | 53→17 |
+| 2 | Codebreaker | 4908→3547 | 942→308 | 80.4→18.6 | 114→58 | 4130→3627 | 607→376 | 75.0→27.8 | 279→104 |
+| 3 | Colour Flood | 5700→5151 | 890→1248 | 51.7→38.8 | 105→109 | 4362→3549 | 622→305 | 47.6→48.8 | 86→98 |
+| 4 | Ball Tracker | 4389→3971 | 459→470 | 66.2→45.9 | 92→42 | 4522→3509 | 375→303 | 59.0→25.2 | 85→31 |
+| 5 † | Tight Fit | 3959→3566 | 361→340 | 29.0→30.3 | 120→39 | 6328→5214 | 1588→1121 | 62.9→50.9 | 21→20 |
+| 6 | Round Trip | 4168→3478 | 513→231 | 29.7→20.0 | 66→28 | 4262→3496 | 353→280 | 27.9→20.4 | 46→16 |
+| 7 | Regions | 4698→3869 | 638→344 | 21.8→23.1 | 39→44 | 4622→3517 | 698→227 | 35.3→18.7 | 33→13 |
+| 8 | Three Cups | 12035→10785 | 1113→590 | 22.9→17.7 | 42→25 | 11439→11191 | 790→953 | 17.7→17.2 | 17→12 |
+| – | Crowns | 3937→3495 | 291→262 | 19.0→17.2 | 47→48 | 4910→3613 | 799→314 | 35.9→27.4 | 46→34 |
+| – | Matchmaker | 9598→9385 | 241→243 | 22.6→19.7 | 64→48 | 10413→9809 | 538→249 | 20.5→23.6 | 32→43 |
+| – | Loopline | 3625→3458 | 227→250 | 53.7→18.6 | 238→51 | 3970→4170 | 279→486 | 30.3→23.0 | 79→55 |
+| – | Box Six | 4901→4605 | 1282→769 | 23.5→25.5 | 47→40 | 5315→3308 | 527→183 | 18.7→21.2 | 14→21 |
+| – | Lightbender | 4953→3411 | 761→183 | 30.2→18.8 | 33→32 | 4099→4710 | 655→1156 | 22.3→27.0 | 14→13 |
+| – | Untangle | 3693→3281 | 255→207 | 36.1→17.1 | 29→26 | 4720→3501 | 946→339 | 64.1→29.5 | 15→11 |
+| – | Tessellate | 4575→3611 | 933→377 | 32.3→36.0 | 34→38 | 3967→3784 | 427→439 | 33.3→36.3 | 11→18 |
+| – | Polypotions | 3673→3455 | 212→225 | 19.7→18.6 | 51→60 | 4076→3880 | 435→336 | 31.9→20.8 | 65→20 |
+| – | Chroma Lines | 4737→4003 | 776→390 | 20.2→21.3 | 31→44 | 4681→3613 | 523→400 | 25.2→19.9 | 12→8 |
+| – | Island Link | 4443→3307 | 441→176 | 22.0→18.0 | 42→27 | 5059→3507 | 210→305 | 25.7→18.9 | 16→13 |
+| – | Safe Cracker | 4064→3285 | 292→161 | 17.7→17.8 | 42→45 | 3986→3686 | 260→327 | 35.7→18.5 | 64→32 |
+| – | Double Take | 4247→3395 | 454→192 | 23.4→25.9 | 36→43 | 3895→3414 | 258→211 | 28.0→19.2 | 20→22 |
+| – | Skid | 4050→3447 | 431→208 | 23.9→17.8 | 52→25 | 3901→3339 | 358→192 | 20.6→20.8 | 10→9 |
+| – | Mosaic | 3776→3654 | 267→270 | 17.2→38.4 | 50→144 | 3850→3573 | 340→375 | 21.1→19.9 | 40→38 |
+| – | Heave | 4225→3377 | 601→215 | 18.7→16.9 | 39→32 | 3778→3385 | 312→246 | 21.6→17.5 | 24→9 |
+| – | Turntable | 3618→3447 | 186→221 | 21.0→21.0 | 136→81 | 3625→3603 | 152→390 | 23.4→23.0 | 85→74 |
+| – | Pipeline | 3540→4519 | 175→774 | 24.8→32.5 | 68→99 | 4286→3963 | 322→752 | 18.6→21.6 | 27→35 |
+| – | Tents and Trees | 3742→4769 | 277→1148 | 19.1→34.4 | 70→85 | 3674→3947 | 232→571 | 21.4→31.8 | 37→43 |
+| – | Shikaku | 3640→3437 | 181→209 | 17.8→18.1 | 72→75 | 3766→3728 | 317→359 | 21.0→22.6 | 69→48 |
+| – | Blueprint | 3556→3305 | 187→134 | 17.4→17.5 | 40→50 | 3724→4055 | 292→465 | 271.1→64.7 | 42→39 |
+| 9 † | Landing Lights | 3474→3672 | 125→320 | 16.7→20.6 | 40→49 | 4907→6242 | 505→1833 | 40.6→24.4 | 19→14 |
+| – | Common Ground | 3932→3508 | 255→295 | 25.8→25.5 | 31→44 | 3525→3621 | 318→416 | 22.2→19.8 | 17→21 |
+| – | Hanoi | 3536→3500 | 260→281 | 17.2→23.0 | 77→55 | 3643→3869 | 220→301 | 22.7→38.2 | 33→51 |
+| 10 † | One Match | 3498→3525 | 127→174 | 16.8→17.2 | 37→39 | 4595→3794 | 636→862 | 43.7→23.8 | 10→8 |
+| – | Lamplighter | 3523→3370 | 195→671 | 19.7→24.5 | 50→85 | 3709→4011 | 187→1064 | 25.9→23.2 | 35→27 |
+| – | Bomb Defusal | 3614→3422 | 136→155 | 16.8→18.5 | 48→46 | 3950→3868 | 206→521 | 21.9→19.2 | 52→39 |
+| – | Trail | 3548→4364 | 220→600 | 19.4→32.3 | 31→49 | 3832→3495 | 283→281 | 20.7→27.0 | 17→17 |
+| – | Trio | 3744→3325 | 163→159 | 19.5→18.3 | 48→49 | 3611→3471 | 169→217 | 19.3→30.1 | 22→33 |
+| – | Minefield | 3582→3402 | 208→269 | 22.6→18.0 | 45→44 | 3709→3281 | 131→127 | 19.5→17.5 | 11→15 |
+| – | Labyrinth | 3555→3549 | 177→251 | 16.9→16.8 | 31→34 | 3843→3918 | 301→733 | 19.8→19.5 | 13→11 |
+| – | Topsy-Turvy | 3572→3381 | 216→191 | 19.9→16.8 | 28→32 | 3616→3864 | 200→593 | 18.8→20.2 | 4→10 |
+| | **Median** | 3932→3500 | 267→262 | 21.8→18.8 | 47→44 | 3986→3686 | 340→375 | 25.2→22.6 | 27→21 |
 
 ## What the numbers include
 
@@ -64,13 +66,109 @@ One baseline desktop result needs context. Blueprint had a 3,215 ms browser task
 
 This is a quick screen for where to investigate. Each size has one observation per game, using a new document in a browser context shared across that size. Scheduling, compilation and asset decoding vary between runs. I kept the original values when choosing the ten.
 
+## Repeated measurements
+
+### Four initial pairs
+
+The table above compares two single sweeps, the original and a fresh pass over all 39 on the finished branch. For a less noisy estimate, use the [eight final pairs](#eight-final-pairs) below. The individual notes record intervening builds. [All observations](performance-samples.csv) include the shared changes separately and the repeated measurements below. The [first paired results by game](performance-pairs.csv) give the median of 4 visits to each build at each size. The [final paired results](performance-final-pairs.csv) cover eight new visits per build at each size. Each count of faster visits compares the two readings in the same pair before rounding. The first callback and the first live stage are timed separately. A stage can be visible while the game is still shuffling or showing what to remember.
+
+The script aims to press at 240, 780 and 1,320 ms into play. If the browser is busy it can dispatch the press later. The CSV includes the actual event time relative to play, the wait from the event timestamp to the handler and the wait from that timestamp to the next frame. A blank frame time means the sample ended before that callback. When two of the three callbacks arrived before the end, the probe reports the higher of the two times. The longest live frame is the largest gap between frame timestamps in the same play sample as the mean. These figures cannot tell us when a real player first touched a device.
+
+For each size I alternated the first build with `03e50bd68`, after all repairs and before the final background correction and effect checks. The CSV keeps the single sweep of that build as well as the latest sweep. The first game started with the earlier build, the next with the later one. I reversed that order on the next pass. Each game ran 4 times on each build at each size. I took the median for each game first, then the median across games. All 1,872 presses reached the stage.
+
+- At 390 × 844, Play was 3688→3370 ms, longest start frame 267→217 ms, mean live frame 20.0→19.4 ms and input 45→42 ms. 36 of 39 games reached play sooner.
+- At 1440 × 900, Play was 4252→3710 ms, longest start frame 439→376 ms, mean live frame 25.1→23.9 ms and input 40→25 ms. 37 of 39 games reached play sooner.
+
+### Eight final pairs
+
+I alternated the original build at `edfffe264` with the final app at `10fbfe17e` across **all 39 games**. Each game had eight visits per build per size. The order reverses between games and between passes. These are medians across the 39 per-game medians. All times are milliseconds, original → final. The game count uses unrounded Play measurements.
+
+| Viewport | Play | Start max | Frame | Input | Faster to play |
+|---|---:|---:|---:|---:|---:|
+| 390 × 844 | 3907 → 3490 | 341 → 264 | 21.2 → 19.8 | 45 → 44 | 37 of 39 |
+| 1440 × 900 | 4003 → 3693 | 342 → 361 | 25.2 → 21.3 | 30 → 22 | 36 of 39 |
+
+All 3,744 presses reached a game stage. For 6 of those, observation ended before the next frame. The [eight-pair summary](performance-final-pairs.csv) and [individual observations](performance-follow-up.csv) cover the same games and measures.
+
+In the desktop Practice harness the first Blueprint press was dispatched 469 → 480 ms after the board became available. The median longest gap in play was 3267 → 442 ms. In the final single sweep its first press came at 656 ms and its longest live gap was 500 ms. The [separate production comparison](blueprint.md#alternating-production-builds) also tracks the first change to the visible cube count.
+
+Each of the ten selected games reached the first playable move sooner at both sizes by this measure. Across all 39, the exceptions were Tessellate (+23 ms) and Shikaku (+9 ms) in the narrow window and Minefield (+299 ms), Skid (+96 ms) and Lightbender (+23 ms) on desktop. No Play time was slower in seven or eight pairs. The desktop startup gap **increased** from 342 to 361 ms. Only 18 of 39 desktop games had a smaller median maximum gap.
+
+The following six readings were slower in at least seven of the eight comparisons. This is a description of the samples. There is no new pass or fail limit.
+
+| Game | Width | Measure | Before → after, ms | Slower pairs |
+|---|---:|---|---:|---:|
+| Polypotions | 390 | Start max | 198.8→231.9 | 7 of 8 |
+| Colour Flood | 1440 | Start max | 238.9→379.8 | 7 of 8 |
+| Three Cups | 1440 | Start max | 923.5→1240.6 | 7 of 8 |
+| Turntable | 1440 | Input | 58.6→70.0 | 7 of 8 |
+| Landing Lights | 1440 | Start max | 520.8→765.2 | 7 of 8 |
+| Labyrinth | 1440 | Frame | 18.6→20.3 | 7 of 8 |
+
+All six missing frame times involved the last press of a visit. The original build had one each in Topsy-Turvy, Landing Lights and Lamplighter. This branch had one in Untangle and two in One Match, one per size. The event times, between 2,022 and 3,311 ms into play, and the handler times are in the CSV. In those six visits the script reports the higher of the two observed input intervals. The missing third intervals are blank.
+
+### The ten selected games in the final pairs
+
+Medians in ms, original → final. This uses the same ten as the first sweep. The frame intervals here are from the short practice comparison. See [the formal play checks](checks.md#final-desktop-and-narrow-checks) for the arcade limits, different input sequences and longer rounds.
+
+| Game | 390 Play | Start max | Frame | Input | 1440 Play | Start max | Frame | Input |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| [Gridlock](unblock.md) | 4231→3657 | 503→290 | 51.2→20.9 | 148→29 | 4137→3716 | 403→374 | 38.6→22.7 | 67→13 |
+| [Codebreaker](codebreaker.md) | 4099→3490 | 506→287 | 64.6→18.9 | 188→67 | 4167→3568 | 502→274 | 68.2→21.3 | 154→52 |
+| [Colour Flood](flood.md) | 4306→3900 | 568→406 | 27.0→21.6 | 111→96 | 3923→3784 | 239→380 | 27.5→22.4 | 88→66 |
+| [Ball Tracker](balltrack.md) | 3907→3466 | 344→280 | 45.1→21.4 | 93→64 | 3993→3693 | 337→474 | 37.3→34.0 | 49→30 |
+| [Tight Fit](tightfit.md) | 4100→3407 | 318→142 | 23.1→18.3 | 51→47 | 4100→3546 | 331→232 | 30.5→20.3 | 19→12 |
+| [Round Trip](roundtrip.md) | 3978→3523 | 338→264 | 20.3→18.8 | 66→35 | 4169→3663 | 433→327 | 32.3→19.0 | 52→14 |
+| [Regions](fillomino.md) | 3963→3723 | 405→473 | 20.1→22.8 | 40→36 | 4030→3633 | 417→331 | 27.5→21.0 | 22→20 |
+| [Three Cups](cups.md) | 11425→10944 | 976→829 | 19.9→19.1 | 41→37 | 12014→11940 | 924→1241 | 21.2→22.2 | 14→18 |
+| [Landing Lights](landing.md) | 4096→3570 | 436→308 | 22.1→18.8 | 44→44 | 4533→4083 | 521→765 | 27.4→22.3 | 13→10 |
+| [One Match](onematch.md) | 4179→3708 | 430→458 | 22.4→22.9 | 45→48 | 3851→3758 | 280→311 | 21.5→21.0 | 16→11 |
+
+Desktop mean frame time improved in nine of the ten games. Three Cups was 1.0 ms slower and had the largest increase in the maximum startup gap. Narrow frame time improved in eight. It rose by 2.7 ms in Regions and 0.5 ms in One Match. In the [live Regions comparison](practice-start.md#live-regions-rounds), which included drawing and undoing moves, frame time fell at both sizes. The [One Match comparisons](onematch.md#checking-the-final-shared-changes) include the misses and the measurements during ignition.
+
+### Checking for slowdowns
+
+The two tables below track results that needed a closer look after the first four pairs. The first collects every measure slower in all four pairs. The next includes all other increases in median Play time and any other frame increase over half a 60 Hz frame. I also included all three desktop arcade games and Blueprint. These filters only select rows to show here. I tested all 39 games again. The last column counts the times the final build took longer than the original in a matched pair.
+
+| Game | Width | Metric | First four pairs, ms | Eight more pairs, ms | Slower in follow-up |
+|---|---:|---|---:|---:|---:|
+| One Match | 390 | Input | 43.6→49.4 | 45.4→47.7 | 4 of 8 |
+| Ball Tracker | 390 | Start max | 231.9→622.6 | 344.1→279.8 | 4 of 8 |
+| Lightbender | 390 | Input | 29.1→32.4 | 33.1→31.4 | 4 of 8 |
+| Common Ground | 390 | Frame | 17.5→29.1 | 22.4→19.9 | 2 of 8 |
+| Topsy-Turvy | 1440 | Frame | 21.4→23.3 | 23.5→19.8 | 2 of 8 |
+| Turntable | 1440 | Start max | 286.4→456.8 | 208.1→383.0 | 5 of 8 |
+| Labyrinth | 390 | Input | 28.0→33.9 | 32.9→31.7 | 4 of 8 |
+| Labyrinth | 1440 | Start max | 348.6→600.9 | 477.8→275.2 | 3 of 8 |
+
+The first table covers the measures slower in all four pairs. The following comparisons cover the additional startup and frame readings and the four named desktop games. The two-second samples cannot replace the longer arcade check.
+
+| Game | Width | Metric | First four pairs, ms | Eight more pairs, ms | Slower in follow-up |
+|---|---:|---|---:|---:|---:|
+| Landing Lights | 1440 | Play | 3743.4→4075.2 | 4532.6→4082.8 | 1 of 8 |
+| Landing Lights | 1440 | Frame | 23.3→34.2 | 27.4→22.3 | 4 of 8 |
+| Island Link | 390 | Play | 3678.8→3763.4 | 3986.0→3376.1 | 0 of 8 |
+| Island Link | 1440 | Frame | 22.8→46.4 | 19.0→17.7 | 2 of 8 |
+| Ball Tracker | 390 | Play | 3650.0→3957.9 | 3907.2→3466.1 | 2 of 8 |
+| Common Ground | 390 | Play | 3748.2→3862.0 | 3825.1→3398.8 | 1 of 8 |
+| Mosaic | 390 | Frame | 20.8→32.4 | 19.5→20.3 | 6 of 8 |
+| Chroma Lines | 1440 | Frame | 22.2→30.6 | 24.2→21.2 | 3 of 8 |
+| Safe Cracker | 1440 | Play | 4158.9→4177.1 | 4179.8→3532.5 | 1 of 8 |
+| Tight Fit | 1440 | Frame | 37.1→22.4 | 30.5→20.3 | 1 of 8 |
+| One Match | 1440 | Frame | 22.5→23.6 | 21.5→21.0 | 2 of 8 |
+| Blueprint | 1440 | Frame | 301.0→27.5 | 290.8→41.5 | 0 of 8 |
+
+The [readings for the additional 1,248 visits](performance-follow-up.csv) include both windows. All 3,744 presses reached the stage. The exact order is given below. Use both bundles and `--pairs=8 --before-regions-undo`.
+
+`tightfit landing onematch tower pipes trail tubes blockparty fences bridges spotdiff balltrack laser pairmatch cups minesweeper commonground nonogram tents lightup shikaku flow iceslide push gravity rings trio blueprint untangle flood sudoku fillomino queens maze bomb safe roundtrip codebreaker unblock`
+
 ## After the first sweep
 
-[Shared launch and frame work](practice-start.md) covers all 39 games. The count still gives the player 3, 2 and 1. All deals use the same game versions as the baseline. The ten places are fixed from the first table.
+[Shared launch and frame work](practice-start.md) covers all 39 games. The countdown keeps 3, 2 and 1. The ten places were fixed before the first change. I compared the public JSON for all 39 original Normal deals with the new script. Each original deal reproduced byte for byte. The only field that changes for this sweep is the [Regions](fillomino.md) revision, from 4 to 5. The board and clock match. The new grader remembers a mistake restored by Undo after Reset.
 
-In the second desktop Blueprint sample two tasks ran for 784 and 2,894 ms shortly after the board appeared. The press scheduled for 240 ms reached dispatch after 3,916 ms. The sample contains 17 intervals. Its mean interval is 244.1 ms. That is a repeatable stall in this browser. Blueprint falls outside the ten selected for individual work.
+[Blueprint](blueprint.md) exposed a blind spot in the input column. In the second desktop sample after the shared work, two tasks ran for 784 and 2,894 ms shortly after the board appeared. The first press was scheduled for 240 ms. It began at 3,916 ms, then reached the next frame quickly. Its two-second sample held just 17 frame intervals averaging 244.1 ms. The requested repair removes the need to filter the studio lighting during play in the software renderer. Across six pairs on the local production builds, first dispatch after the board went from 2,948 to 382 ms. Play to the first frame showing one cube in the count went from 7,308 to 4,590 ms.
 
-[Pipeline](pipes.md) includes the requested repairs to Reset and the reverse shortcut. Its note separates the measurements after the shared work from the final numbers. It did not take one of the ten places.
+[Pipeline](pipes.md) keeps a turn made immediately after Reset and handles its reverse shortcut. Blueprint and Pipeline were additional repairs outside the ten.
 
 ## Individual measurements
 
@@ -94,4 +192,6 @@ Use [the measurement script](../../../scripts/audit-dec30/practice-speed.ts) fro
 ```sh
 bun scripts/harness-bundle.ts --build=/tmp/practice-speed
 bun scripts/audit-dec30/practice-speed.ts --bundle=/tmp/practice-speed
+# For alternating runs, build the second version in a separate directory first.
+bun scripts/audit-dec30/practice-speed.ts --bundle=/tmp/practice-speed --compare=/tmp/practice-finished --pairs=8 --before-regions-undo
 ```

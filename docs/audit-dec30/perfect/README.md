@@ -1,10 +1,31 @@
 # Attention, Pattern and Logic · 30 December
 
-The [performance table](performance.md) covers every playable game here. It records the first sweep before shared work and fixes the order for ten individual investigations. The [catalogue](../../../src/lib/duel/catalogue.ts), [names](../../../src/lib/duel/gameNames.ts) and [registry](../../../src/lib/duel/registry.ts) agree on 39 playable games in these categories, including three in Practice only. The six retired ids have no playable rounds or current briefs.
+The [catalogue](../../../src/lib/duel/catalogue.ts), [names](../../../src/lib/duel/gameNames.ts) and [registry](../../../src/lib/duel/registry.ts) agree on 39 playable games in these categories, including three in Practice only. The six retired ids have no playable rounds or current briefs.
 
-## Scope update
+## Handoff
 
-Landing Lights and Hanoi retain their earlier proposed gameplay for review. Tight Fit and One Match take the gameplay from [PR #1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050). The shared Play path comes first. Individual performance work stops at the ten selected in the table. The requested control fixes cover Tight Fit on a keyboard and Pipeline during reset and on reverse.
+The [performance table](performance.md) compares all 39 games before and after the work and links to the alternating runs. The first sweep determined the ten games for individual review. The [check report](checks.md) gives every local result by name and links to the individual runs, including failures and retries.
+
+1. [Landing Lights](landing.md) revision 3 is waiting for Joe to play.
+2. [Hanoi](tower.md) revision 4 is waiting for Joe to play. The [speed check proposal](tower.md#waiting-for-review--not-applied) still needs his approval. Its exact old and new lines are in the pull request.
+
+[Tight Fit](tightfit.md) and [One Match](onematch.md) use the gameplay from [PR #1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050). The earlier proposals are withdrawn. Only the one never-dealt One Match example was removed from the stored runs.
+
+The [shared work](practice-start.md) and ten individual performance reviews are complete. The requested repairs also cover Tight Fit on a keyboard, [Pipeline](pipes.md) after Reset and on reverse, [Regions](fillomino.md) charging a mistake twice and the [Blueprint](blueprint.md) desktop pause. Regions uses a new stamp. The other repairs keep their existing stamps.
+
+## Deal comparison after the #1050 merge
+
+**Fail** · The full `deal-identity-check` now reports differences in the individual deals as well as the saved rooms. The four parts failed 20 of 47, 20 of 47, 7 of 27 and 7 of 23 checks respectively. In total, 90 checks passed and 54 failed. I isolated each source by running the repository's `variantDigests`, `dealDigest` and `roomDigests` on three trees. Each read the same untouched fixture. I took all 13 games whose Practice stamps differ from main. The individual sample includes both banked and unbanked generation, six seeds with no additional pin and two seeds for each of 26 historical options. The options column repeats the banked case for the first of those two seeds using explicit options. The numbers count **differences** from the recorded digests.
+
+| Source | Individual deals out of 1,508 | Explicit options out of 338 | Rooms out of 16 |
+|---|---:|---:|---:|
+| Main `b6cdac5858` | 0 | 0 | 16 |
+| [#1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050) alone, `05208e67d1` | 1,160 | 260 | 16 |
+| This branch | 1,160 | 260 | 16 |
+
+I compared the actual digest for every key. The branch matches #1050 on all 1,508 deals, 338 options and 16 rooms. All three versions return exactly the same room digests. Explicit options and their equivalent pins also agree in every build.
+
+The individual differences are the ten games whose release stamps went to 2 in #1050. Each has 116 changed deals and 26 changed option results. The ids are `blowfirst`, `bringdown`, `flail`, `fragile`, `hitme`, `onematch`, `pastlives`, `sender`, `stampede` and `tightfit`. The historical cases for Regions, Landing Lights and Hanoi all match the saved values. This test compares fresh generation to a historical record. The [server replay results](checks.md) cover the stored runs. I left the identity check, its library and its fixture unchanged.
 
 ## Reading the earlier individual audits
 
@@ -29,7 +50,7 @@ The first two browser sizes are 390 × 844 and 375 × 667. Desktop uses 1440 × 
 
 ## Shared results
 
-The replay and deal checks cover multiple games and can take longer than the check runner's 300 s budget here. A timeout remains a timeout. Where that happened, I ran the same check directly or used its own partitions. Individual notes report the runs taken during each game. Results here are dated by the game under review.
+These are the earlier runs, before the change of scope. The replay and deal checks cover multiple games and can take longer than the check runner's 300 s budget here. Where that happened, I ran the same check directly or used its own partitions. See the [handoff results](checks.md) for the retained builds.
 
 | At game | Check | Runner | Direct result |
 |---|---|---|---|

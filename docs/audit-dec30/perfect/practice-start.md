@@ -292,3 +292,76 @@ In those 24 visits all 288 pointer presses landed inside the stage. The script a
 **Pass** · `fx-check`, `shared-fx-check` (143 themes and 16 hooks), `feel-combo-check`, `feel-haptics-check`, `feel-pitch-check`, `haptics-check`, `overcharge-check`, `game-code-split-check`, `design-lint-check`, `no-side-effect-imports-check`, `share-check`, `celebrations-check --no-browser` (10,920), the harness build and the three-file TypeScript check.
 
 **Fail** · The first `screen-bottom-check` in this round reported 12,500 uncovered pixels in the bottom strip at the end of a 137 px scroll on ten-player standings. The other 20 screens passed. I left the screens between rounds unchanged. The [handoff checks](checks.md) record the separate comparisons and the browser part of the celebrations check.
+
+## Practice startup at handoff
+
+I repeated the complete `practice-flow-check` on Vite. I also ran its `--only=start,calm` sections on two local production builds. I used the same script and package versions, paused the separate Gridlock rebuild during measurement, and left the limits unchanged. These tests include opening the actual Practice page. The [39-game sweep](performance.md) uses a local deal to isolate the code from the service.
+
+| Environment | Original `edfffe264` | Handoff `10fbfe17e` | Longest gap from GO at 375 × 667, 1× | At 390 × 844, 1× |
+|---|---|---|---:|---:|
+| Full development check | Fail · 178 passed, 5 failed | Fail · 179 passed, 4 failed | 700→1,250 ms | 650→667 ms |
+| Production, start and calm | Fail · 104 passed, 3 failed | Fail · 98 passed, 9 failed | 300→333 ms | 500→750 ms |
+
+The GO limits above belong to **Roofbound**, the check’s 3D start. The limit at normal speed is 500 ms. At 4× CPU slowdown the original development build missed GO twice, with 14,116 ms at 390 wide where the trace found no loader, digit or arena. The final development run detected GO at both sizes. The reverse happened at 375 wide in production. The final build missed GO and had 16,816 ms with no recognized content. The original production build missed GO at 390 wide, with the 1 lasting 16,749 ms. These are observations from the test’s screen markers. They do not identify what every pixel showed.
+
+The check also limits each digit to 1,800 ms at ordinary speed.
+
+- **Labyrinth** is in this set of 39. Its installed-app simulation held 3 for 1,866 ms in the final development check at 375 wide. Its two production installed-app cases passed.
+- **Don’t Break the Chain** held 3 for 2,016 ms at 375 wide with reduced motion in the final development check. In production five digits exceeded the limit in reduced motion or battery saver mode, ranging from 2,016 to 2,299 ms.
+- **Roofbound** held 1 for 2,667 ms at 390 wide on the final production build. The original production run held 3 for 1,950 ms at 375 wide and 1 for 3,684 ms at 390 wide.
+
+All other sections of the complete development run passed on the final code. The earlier 107-assertion passes above remain valid for those visits. The final result is **fail**. Roofbound and Don’t Break the Chain are outside the three assigned categories. The repairs to [Blueprint](blueprint.md) affect its own lighting. No 3D start gate, gameplay clock or countdown limit changed.
+
+## Opaque canvas comparison
+
+One remaining cost on the larger desktop is drawing the canvas into the page. A completely painted board might be able to skip blending with whatever is behind it. I tested asking for an opaque canvas in an isolated build. This was for the 2D world in One Match, Tight Fit and Landing Lights. I left the HUD, game clock, input and replay alone.
+
+- **Pass** · At five canvas sizes including fractional scaling and high pixel density, the two versions drew the same 190 One Match, 240 Tight Fit and 180 Landing Lights pictures. The median paired savings on a draw plus pixel readback were 0.2, 0.2 and 0.3 ms respectively.
+- **Pass for One Match controls** · The same nine bombs cleared and the next board appeared in each of 36 visits. All 360 pointer events landed on the stage.
+
+I alternated the current build with the opaque version. Six pairs per size, medians in ms.
+
+| Viewport | Play | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3800→3405 | 19.1→18.4 | 33.3→16.8 | 41.4→38.8 | 4235→3723 | 1685→1432 | 236→201 |
+| 1440 × 900 | 3533→3578 | 19.3→19.2 | 33.3→33.3 | 13.2→12.6 | 4184→4164 | 1417→1361 | 244→243 |
+| 1920 × 1080 | 3575→3491 | 19.9→18.5 | 33.4→33.3 | 9.4→13.9 | 4289→4216 | 1238→1152 | 217→203 |
+
+I ran the standard desktop play check four times in each build, reversing the order halfway through. These readings in ms include all three games each time. The test covers both desktop sizes and uses the unrounded value for its limit.
+
+| Run | Canvas | Tight Fit | Landing Lights | One Match |
+|---|---|---:|---:|---:|
+| 1 | Original | 22.1 fail | 18.6 fail | 19.5 fail |
+| 2 | Opaque | 19.0 fail | 17.9 pass | 17.8 pass |
+| 3 | Opaque | 18.2 pass | 17.7 pass | 18.4 fail |
+| 4 | Original | 19.1 fail | 18.1 pass | 20.1 fail |
+| 5 | Opaque | 18.0 pass | 17.5 pass | 18.8 fail |
+| 6 | Original | 17.8 pass | 17.6 pass | 19.5 fail |
+| 7 | Original | 17.5 pass | 17.7 pass | 19.5 fail |
+| 8 | Opaque | 18.0 pass | 17.0 pass | 19.1 fail |
+
+The original passed five of twelve individual checks. The trial passed eight of twelve. The trial ran with somewhat more free processor time. One Match still missed in three of four runs, and its median release-to-ignition delay rose at all three sizes. The first live table above is for One Match only.
+
+### A wider image comparison
+
+I repeated the picture comparison without the frequent-read flag, using the game's rounding of the backing-store dimensions. Each cell shows differing frames out of all frames. The older examples use `tightFitRev 1`, `landingRev 2` and `oneMatchRev 1`. The other cases include 0.75, 1.25, 1.5 and 2 times the canvas resolution.
+
+| Comparison | Tight Fit | Landing Lights | One Match |
+|---|---:|---:|---:|
+| Higher contrast | Pass · 0/192 | Fail · 20/144 | Pass · 0/152 |
+| Older stored run | Pass · 0/192 | Pass · 0/144 | Pass · 0/152 |
+| Missing artwork and no OffscreenCanvas | Pass · 0/192 | Fail · 20/144 | Fail · 14/152 |
+
+All of the differences occurred at fractional pixel densities. The worst changed channel differed by 127 in Landing Lights and 119 in One Match. I kept transparency in both games. No stored example changed.
+
+### Tight Fit in motion
+
+Tight Fit passed the image comparisons. I tried the two canvases in live play over four pairs per size, confirming the selected canvas mode in Chromium. Medians in ms.
+
+| Viewport | Play | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3552→3642 | 18.6→18.6 | 25.0→33.2 | 43.5→40.3 | 4548→4170 | 1689→1530 | 207→243 |
+| 1440 × 900 | 3814→3722 | 18.1→20.5 | 33.3→41.7 | 12.3→13.5 | 4487→4778 | 1411→1581 | 213→242 |
+| 1920 × 1080 | 4100→3962 | 22.5→26.0 | 50.0→50.0 | 23.1→14.3 | 5152→5400 | 1582→1746 | 226→248 |
+
+**Pass for controls** · All 24 turns, charges, impacts and releases were recorded. The two desktop frame medians rose from 18.1 and 22.5 to 20.5 and 26.0 ms. Both desktop traces also spent more time on tasks. I discarded the opaque trial for Tight Fit too. The shared canvas component is unchanged.
