@@ -276,3 +276,7 @@ The limit stays at 18.3 ms for the mean across 1440 × 900 and 1920 × 1080 in `
 - **Pass** · `staged-demos-check` (66), `tile-scenes-check` (1,860), `game-page-poster-check` and `reveal-palette-check` (1,168).
 
 All browser work here used headless Chromium. Some local harness visits reported a missing favicon. The tests found no game script or game asset errors in those visits. No physical phone was used.
+
+### Follow-up on the shared desktop timer
+
+The [two production checks with the updated desktop panels](practice-start.md#checking-the-whole-desktop-change) passed at 18.2 and 17.6 ms. The aircraft, scoring, controls and levels are unchanged by this work.

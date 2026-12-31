@@ -427,6 +427,9 @@ function PracticeScreen() {
   const serverChallenges = useServerChallenges(stage === "list" && !welcome);
   const [run, setRun] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Keep the side panels stable while only the timer changes.
+  const openHelp = useCallback(() => setHelpOpen(true), []);
+  const bestScore = useMemo(() => <FrameScore label="Best" value={deviceBest} />, [deviceBest]);
   // Offline practice (31 Oct 2026): the pack seed of a run dealt from a saved pack (null: a live deal), the
   // run waiting for the server whose result is on screen, and a line for a game that can't be played now.
   /** This run is on this week's hill deal (Stage 7 PR 6): its reveal says what it did on the hill. */
@@ -1412,9 +1415,9 @@ function PracticeScreen() {
           label="Practice"
           level={puzzleLevel(puzzle)}
           title={puzzleName(puzzle.type)}
-          onHelp={() => setHelpOpen(true)}
+          onHelp={openHelp}
           // Practice has no live score: the block shows this device's best under today's stamps.
-          score={<FrameScore label="Best" value={deviceBest} />}
+          score={bestScore}
           timer={
             puzzleShowsTimer(puzzle) ? (
               <TimerBar

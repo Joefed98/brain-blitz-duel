@@ -1,6 +1,6 @@
 # Tight Fit · performance and display
 
-**Result**  The keyboard bindings in #1050 now work when Keyboard is selected. The latest standard desktop checks passed at 17.3 ms in development and 17.6 ms in production, after earlier misses. [All desktop runs](#desktop-frame-limit) and [quick measurements](#same-quick-test) are below.
+**Result**  The #1050 keyboard bindings now work when Keyboard is selected. The [renderer checks](#desktop-frame-limit) included desktop passes at 17.3 ms in development and 17.6 ms in production, as well as misses. With the [desktop timer and panels](practice-start.md#checking-the-whole-desktop-change), the next two production checks passed at 17.7 ms and 17.9 ms. See the [quick measurements](#same-quick-test) for Play, frames and input.
 
 ## Scope after the change of direction
 

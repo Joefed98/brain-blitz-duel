@@ -43,7 +43,8 @@ export function usePreloadDeskFrame(type: PuzzleType | undefined, on: boolean): 
   useEffect(() => {
     const spec = on ? deskFrameOf(type) : null;
     if (!spec || !deskGeometry(window.innerWidth, window.innerHeight, spec.ratio)) return;
-    void preloadDeskParts();
+    // Only a head start. If this fails, let the live screen request its parts as usual.
+    void preloadDeskParts().catch(() => undefined);
     const images = deskArtUrls(spec).map((src) => {
       const image = new Image();
       image.src = src;

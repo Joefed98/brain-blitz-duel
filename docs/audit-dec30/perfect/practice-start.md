@@ -125,3 +125,114 @@ The final version starts the pool when the board goes live. It still matched at 
 - **Pass** · Local type check across the five source files, including the phone shell, and fresh runs of `design-lint-check`, `fx-check` and `shared-fx-check`.
 - **Pass** · `celebrations-check --no-browser` (10,937). The direct browser results follow separately.
 - **Fail on this branch and main** · `bun scripts/celebrations-browser.ts` passed 86 of 92 checks on each build. I checked the main comparison tree against `b6cdac5858` (13,292 matching files in source, assets, scripts and build inputs). The only failures were the same six switched-off markup comparisons. For five the printed differences matched exactly. The podium carried a family attribute, final2 had a different medal asset, lobby3 showed 1 min instead of 2 min, reveal150 used a star image and home set an image size. For standings, the first difference was a status banner on main and the medal asset on this run. The earlier branch run also showed the banner difference. All four layout shifts were gone, and the reveal skip passed on both builds. No stored markup, check, time limit or between-round screen was edited for these failures.
+
+## The desktop frame during play
+
+### Finding from Landing Lights before editing
+
+I followed a 150 ms gap in the desktop check. In a further development run a CPU profile put the React scheduler on the stack for about 1.67 s of a 7.15 s sample at 1440 wide. At 1920 wide that was 1.12 s out of 6.83 s. The panels, controls and challenge rows were rendering repeatedly alongside the timer. The timer's value changes quickly. A key guide normally stays the same until the player changes the control scheme.
+
+I also found that the preload for the game's pictures only runs when the shell has `gameScreen`. The intro passes `bare` and the game id. The first request for the five desktop pictures came from CSS after the live board appeared. The panels hold the only visible timer in this layout.
+
+A fresh Chromium context on `bd610e507` gave these offsets in ms at 1440 × 900. Zero is the first live stage. The timer column is the first animation callback that sees the mounted timer in its desktop slot.
+
+| Game | First picture request | Last response | Timer and side panels |
+|---|---:|---:|---:|
+| Landing Lights | +147 | +159 | +206 |
+| Tight Fit | +164 | +171 | +188 |
+| One Match | +130 | +141 | +148 |
+
+I will test starting the existing preload on the intro and separating the timer from the side panels. Artwork should change with the game or size. Player data, the live score, keys, room panel, menu and help must still respond. Leave the round tick, buzzer, deadlines and inputs alone. Compare with the same three games, check the narrow screens still skip the desktop requests, then verify the final layout across all 39.
+
+The first trial started the picture requests with the count and separated panel renders from the timer. The six pairs (two per game, reversing order) moved the median last response from 174 ms after the stage appeared to 3,151 ms before it. The panels and timer still arrived 122 ms late, down from 174. Desktop mean frame interval in the short sample went from 20.4 to 18.5 ms and input from 10.1 to 9.0 ms. The ordinary Landing Lights desktop check passed at 18.2 ms. The four lazy components still suspend on first use even with their common module in memory. Test drawing immediately on a warm import, keeping the loading boundary on a cold one.
+
+### Getting the panels ready in time
+
+The intro asks only for this game's desktop frame if the window can show it. The four components share one import. They read it immediately if it is ready or suspend under the existing loading boundary. The timer has its own slot. The panels retain their subscriptions to live figures, goals, controls and device progress. Practice can reuse the Best score and Help callback while the clock updates.
+
+I repeated the same six pairs against `bd610e507` with that change. The figures below are medians in ms. Picture and timer times are offsets from the first playable stage. A negative value means the browser finished the request or mounted the timer before the board was ready. It does not mean that the player could see through the countdown. CPU is Chromium process time over all cores.
+
+| Game | Last picture | Timer | Play | Start max | Frame | Input | CPU to start | CPU in play |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Landing Lights | +148→-3168 | +191→-67 | 3565→3292 | 260→123 | 21.4→17.8 | 11.7→11.3 | 5940→4490 | 3020→2410 |
+| Tight Fit | +282→-3151 | +298→-50 | 3502→3319 | 260→134 | 18.9→16.9 | 9.7→8.9 | 5670→5145 | 2555→2120 |
+| One Match | +160→-3109 | +171→-57 | 3248→3496 | 107→308 | 17.6→19.5 | 11.8→15.2 | 4475→5990 | 2835→2995 |
+| All six pairs | +148→-3144 | +179→-55 | 3333→3319 | 178→133 | 18.8→17.3 | 9.9→11.3 | 5560→4830 | 2730→2410 |
+
+All six times the panels mounted before play, by 42 to 76 ms. All 36 scheduled presses across the 12 visits reached a game stage. The One Match pair with the 529 ms start gap went the other way on speed. The second updated start had an 88 ms gap and took 3,205 ms to play. The slower visit stays in the table.
+
+### Checking the live panel
+
+- **Pass** · In Landing Lights on both builds the five pictures loaded once each on desktop and none loaded at 390 or 375 wide. Switching to Mouse replaced the key guide. Switching back to Keyboard restored it. Help opened and closed. The timer continued, the score went from 0 to 4 and the landing count from 0 to 1. After a resize to 1280 × 720 and back to 1440 × 900, the arena was back at 486 × 864 px in its original position.
+- **Probe failure on both builds** · The first controlled test looked for the five responses in the resource timing buffer with Playwright's clock paused and saw zero. I repeated the check counting successful, distinct HTTP responses at the browser. The timings above use the normal clock.
+- **Pass** · I held back the JavaScript for the desktop panels until simulation tick 51. The arrow key still selected the incoming plane. At tick 64, the response had arrived and the timer was present. The plane stayed selected and Enter accepted the approach. The arena rectangle stayed at x 477, y 18 and 486 × 864 px throughout.
+- **Pass** · TypeScript for five files, `game-code-split-check` (1,205), `practice-switch-check` (128), `practice-progress-check`, `game-controls-check`, `desktop-buttons-check`, `design-lint-check` and `offline-art-check` (119).
+
+In a separate development run with the CPU profiler, samples on the React scheduler stack fell from about 1.67 s to 0.78 s at 1440 wide and from 1.12 s to 0.64 s at 1920 wide. The sampled play segments ran 7.15→6.63 and 6.83→6.48 s respectively. Estimates use the profile intervals, counting at most 5 ms per sample. The mean frame interval under profiling fell from 20.3 ms (fail) to 17.3 ms (pass).
+
+The ordinary development `arcade-play-check --desktop` passed Tight Fit at 17.8 ms and One Match at 17.9 ms. Landing Lights failed at 18.5 ms then passed at 17.5 ms. The limit is 18.3 ms. The next comparisons use local production builds.
+
+### Desktop production runs
+
+The first and last runs used the production build at `bd610e507`. The middle two used the panel change. The standard check plays independent deals at 1440 × 900 and 1920 × 1080. The table reports its mean intervals, in ms.
+
+| Game | Before 1 | After 1 | After 2 | Before 2 |
+|---|---:|---:|---:|---:|
+| Landing Lights | 17.7 pass | 18.2 pass | 17.1 pass | 17.2 pass |
+| Tight Fit | 16.8 pass | 17.7 pass | 18.8 fail | 18.5 fail |
+| One Match | 18.0 pass | 17.8 pass | 17.8 pass | 21.7 fail |
+
+Tight Fit went over the limit once on each build. The two new readings averaged 0.6 ms more. I measured the same public deal on each build separately to check whether the new panels cost more during repeated turns.
+
+### Tight Fit on the same deal
+
+I used the production harness with Normal seed 41. Each of four pairs per size included 12 alternating clicks over 6.1 seconds on each build. The order switched each pair. The table shows medians. Times are in ms. Frame is the mean interval per run. Input is the wait from a press to the next animation callback. CPU figures are main thread task time, its script component and the sum of style and layout time. They overlap.
+
+| Window | Play | Frame | Frame p95 | Input | Task | Script | Style + layout | Release to turn |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1440 × 900 | 3332→3490 | 18.2→17.5 | 16.8→16.8 | 11.0→10.9 | 4092→3775 | 1536→1263 | 238→192 | 9.1→8.4 |
+| 1920 × 1080 | 3487→3441 | 18.7→17.7 | 33.3→25.0 | 12.9→11.1 | 4538→4247 | 1565→1192 | 209→179 | 11.3→9.4 |
+
+The stage received all 192 presses. The probe recorded no empty starts. All 160 releases outside the two attempts around the first wall produced a turn. I used these for the last column. The ninth and tenth clicks straddle the collision and replacement of the crystal. Those 32 releases are in the frame and input figures. The turn marker can also change when a new crystal appears. See [Tight Fit](tightfit.md#which-taps-actually-turned-the-crystal) for the existing pause.
+
+Play was 158 ms slower at 1440 and 46 ms quicker at 1920. Both sizes spent less time running scripts and updating layout under this workload.
+
+With CPU profiling on, the standard check failed on both builds at 18.7→20.0 ms. A second comparison without the profiler ran in reverse order.
+
+| After 1 | Before 1 | Before 2 | After 2 |
+|---:|---:|---:|---:|
+| 19.6 ms (fail) | 19.4 ms (fail) | 18.1 ms (pass) | 19.0 ms (fail) |
+
+- **Pass** · `desktop-geometry-check` covered 112 layouts at 1366 × 768, 1440 × 900, 1920 × 1080 and 1280 × 720, including live resizes.
+- **Pass** · `desktop-no-cut-check` checked 25 screens at two sizes, including 54 pieces of text subject to truncation. It also logged client/server disagreements for Vertigo and Ten Drop while setting up their screens. These games are outside the selection. This check only asserts text fit.
+
+### Desktop timer diagnosis
+
+During six seconds of Tight Fit at 1920 wide the timer changed its fill 59 times. Chrome recorded 43 paints of that strip and 49 of the document. A strip that changes scale can stay on a small layer while the game is live. I will test whether keeping the strip on the same layer prevents repeated painting. The timer must keep all its progress, warning colours, pulses and accessibility behaviour.
+
+### Keeping the desktop timer on one layer
+
+I traced the standard Tight Fit desktop run in Chromium with and without a hint to keep the moving strip on a layer of its own. The interval went from 21.0 ms (fail) to 18.1 ms (pass) with tracing on. Chrome recorded the following work between the start of the measured clicks and closing the page. Raster time is the sum of the raster workers' task durations, which can overlap.
+
+| Viewport | Timer strip paints | Document paints | All paint events | Raster tasks | Raster time |
+|---|---:|---:|---:|---:|---:|
+| 1440 × 900 | 42→0 | 47→8 | 95→17 | 535→402 | 518→290 ms |
+| 1920 × 1080 | 43→0 | 49→5 | 104→10 | 766→535 | 803→323 ms |
+
+The paint counts cover this segment in the first timer colour. Chrome still updates the scale between ticks. The hint applies only to the thin moving fill on a desktop arcade board. Stepped timers, reduced motion and the ring in the phone header use different styles. No game clock, input handling, colour or transition duration changed.
+
+- **Pass** · `frame-timer-check` (five colours, final ten seconds and reduced motion), `design-lint-check`.
+
+### Checking the whole desktop change
+
+The same production comparison as above, now with the timer hint as well. Earlier runs used `bd610e507`. The middle two included the desktop intro and panel work and the timer hint. One Match still used the renderer from #1050 throughout. Figures are the standard check’s desktop frame intervals in ms.
+
+| Game | Before 1 | After 1 | After 2 | Before 2 |
+|---|---:|---:|---:|---:|
+| Landing Lights | 17.2 pass | 18.2 pass | 17.6 pass | 17.4 pass |
+| Tight Fit | 18.2 pass | 17.7 pass | 17.9 pass | 17.6 pass |
+| One Match | 18.2 pass | 17.4 pass | 18.6 fail | 18.3 fail |
+
+The check compares the unrounded mean with `(1000 / 60) * 1.1`. Both can print as 18.3 ms on a failed run. Both Tight Fit and Landing Lights passed twice. The two Landing Lights readings averaged 0.6 ms higher than the comparison runs despite the savings in repaints. One Match failed once on each build. I kept this comparison before doing the [One Match renderer work](onematch.md#tenth-individual-pass--one-match-from-1050).
+
+I repeated `desktop-geometry-check` and `desktop-no-cut-check` with the timer hint included. Both passed again, covering 112 layouts, 25 screens and 54 texts. The same two other arcade games logged disagreements during setup.
