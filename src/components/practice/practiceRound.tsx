@@ -39,8 +39,8 @@ let revealParts: RevealParts | null = null;
 let revealLoading: Promise<RevealParts> | null = null;
 
 /**
- * Loads what follows the round (practiceRevealParts.ts). Asked for when the round's intro shows, so the round never waits
- * for it and it is in memory by the buzzer; the reveal asks again if that load failed.
+ * The answer screen and its game renderers. Read ahead during a long intro or
+ * while the finish is playing. The screen retries a failed speculative load.
  */
 export function loadPracticeReveal(): Promise<RevealParts> {
   if (revealParts) return Promise.resolve(revealParts);
@@ -97,18 +97,26 @@ function useLoadReveal(after: number | null): void {
 }
 
 /**
- * The round's intro. A player reading it gives the reveal its time to load; a quick start's 3-2-1 and the game coming in
- * after it are left alone (the reveal then loads once the round is under way: PracticeGameStage).
+ * Use the intro's own clock. Quick Play opens at 30 s of the 33 s intro,
+ * even though the wall clock says the player has just arrived.
  */
 export function RoundIntro(props: ComponentProps<Parts["RoundIntro"]>) {
-  const [reading] = useState(() => INTRO_MS - (Date.now() - props.startedAt) > INTRO_COUNTDOWN_MS + 2 * REVEAL_AFTER_INTRO_MS);
+  const [reading] = useState(
+    () => INTRO_MS - (props.now - props.startedAt) > INTRO_COUNTDOWN_MS + 2 * REVEAL_AFTER_INTRO_MS,
+  );
   useLoadReveal(reading ? REVEAL_AFTER_INTRO_MS : null);
   return <Intro {...props} />;
 }
 export const FrameScore = part("FrameScore");
-/** The game's own stage inside SteadyOrPlain (GameStage, the loaded game's Stage), as the route drew it before. */
-export function PracticeGameStage(props: Omit<ComponentProps<Parts["SteadyOrPlain"]>, "Stage">) {
-  useLoadReveal(REVEAL_AFTER_START_MS);
+type PracticeStageProps = Omit<ComponentProps<Parts["SteadyOrPlain"]>, "Stage"> & {
+  /** The timed route has closed the answer. Other practice flows have their own clocks. */
+  runEnded?: boolean;
+};
+
+export function PracticeGameStage({ runEnded, ...props }: PracticeStageProps) {
+  // Timed Practice can overlap this work with grading and the finish. An
+  // unconditional timer here used to put the same burst over the first taps.
+  useLoadReveal(runEnded === undefined ? REVEAL_AFTER_START_MS : runEnded ? 0 : null);
   if (!parts) throw loadPracticeRound();
   const { SteadyOrPlain, GameStage } = parts;
   return <SteadyOrPlain Stage={GameStage} {...props} />;

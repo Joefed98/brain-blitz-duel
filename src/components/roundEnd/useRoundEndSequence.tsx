@@ -36,7 +36,7 @@ import {
 import { ROUND_END_STILL_MS } from "@/lib/roundEnd/timing";
 import { finishLength } from "@/lib/roundEnd/types";
 
-/** The box is its own chunk: asked for as a round opens, and by the first-time welcome before one does (useWelcome.tsx). */
+/** The box has its own chunk. Welcome also prepares it ahead of the first round. */
 export const loadBox = () => import("./RoundEndBox");
 const RoundEndBox = lazy(loadBox);
 
@@ -54,6 +54,8 @@ export interface RoundEndInput {
   revealLeftMs?: number | null;
   /** Practice, the Daily and challenges: the reveal needs the grade, so the box's button waits for it (a room's always does). */
   needsResult?: boolean;
+  /** Timed Practice defers this download while input is open. This never gates the finish. */
+  preloadBox?: boolean;
   /** What the round's own clock has left now, ms (`arcadeTimeLeft` for a run): held on the timer through the finish and box. */
   msLeft?: number;
   /**
@@ -111,9 +113,15 @@ export function useRoundEndSequence(input: RoundEndInput): RoundEndView {
   useIsoLayoutEffect(() => {
     if (!key || !type || !definition || played.current !== key) return;
     tapped.current = false;
-    void loadBox();
     return armRoundEnd(key, type, definition, still, () => wake((n) => n + 1));
   }, [key, type, definition, still]);
+
+  // Loading the box is independent of arming. A change here must never
+  // disarm a running stage or forget an end it already reported.
+  useIsoLayoutEffect(() => {
+    if (!key || played.current !== key || input.preloadBox === false) return;
+    void loadBox().catch(() => undefined);
+  }, [key, input.preloadBox]);
 
   const { result } = input;
   const offline = Boolean(result?.offline);

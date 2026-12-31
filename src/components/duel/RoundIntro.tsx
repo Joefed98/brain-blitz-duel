@@ -22,7 +22,15 @@ import type { Outcome } from "@/lib/duel/scoring";
 import type { PuzzleData } from "@/lib/duel/types";
 import { Button as JzButton, Icon, LevelMark, Stars } from "@/design/components";
 import { levelsOf } from "@/lib/levels/gameLevels";
-import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  memo,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { fx } from "@/lib/fx";
 import { roundMusicFor } from "@/lib/fx/theme";
 import { serverNow } from "@/lib/duel/clock";
@@ -123,6 +131,71 @@ interface RoundIntroProps {
   held?: boolean;
 }
 
+// Only the instructions display a recording. Mount the readers here so a
+// quick start never queries the demo or downloads the art for an unseen run.
+// The parent keys this by game, including the measured aspect of a new demo.
+const InstructionExample = memo(function InstructionExample({
+  type,
+  puzzle,
+}: {
+  type: PuzzleType;
+  puzzle: PuzzleData | null | undefined;
+}) {
+  const savedPuzzleDemo = usePuzzleDemo(type);
+  // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
+  const [demoAspect, setDemoAspect] = useState<number | null>(null);
+  // Ascend's Expert counts down: the Normal demo rises, so its own example shows (docs/gameplay/games/numhunt.md).
+  const countsDown = puzzle?.type === "numhunt" && puzzle.descending === true;
+  const puzzleDemo = hasIntroDemo(type) || countsDown ? null : savedPuzzleDemo;
+  // Engine games play their demo once a recorded one is there; until then, and for good when it is
+  // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
+  const savedArcadeDemo = useArcadeIntroDemo(type);
+  // A level other than Normal (the Cards & Board levels): the saved demo shows Normal's game, so the still shows instead.
+  const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
+  const arcadeDemo =
+    hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
+  // The staged demo (24 Dec 2026), where one is saved, in place of both: Normal's, as they are.
+  const savedStagedDemo = useStagedDemo(type);
+  const stagedDemo = atLevel || countsDown ? null : savedStagedDemo;
+  const reducedMotion = useReducedMotion();
+  return (
+    <IntroStage
+      still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
+      captioned={stagedDemo !== null && !reducedMotion}
+      aspect={
+        stagedDemo
+          ? stagedAspect(stagedDemo.log)
+          : arcadeDemo
+            ? introDemoAspect(type, arcadeDemo)
+            : puzzleDemo
+              ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h)
+              : null
+      }
+      // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
+      // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
+      demo={
+        reducedMotion
+          ? null
+          : stagedDemo
+            ? (onDemoReady, onCaption) => (
+                <StagedDemo demo={stagedDemo} onReady={onDemoReady} onCaption={onCaption} />
+              )
+            : arcadeDemo
+              ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
+              : puzzleDemo
+                ? (onDemoReady) => (
+                    <PuzzleIntroDemo
+                      demo={puzzleDemo}
+                      onReady={onDemoReady}
+                      onAspect={setDemoAspect}
+                    />
+                  )
+                : null
+      }
+    />
+  );
+});
+
 export function RoundIntro({
   round,
   type,
@@ -153,23 +226,6 @@ export function RoundIntro({
   const counting = atCount && !held;
   const secondsLeft = Math.max(1, Math.ceil(remaining / 1000));
   const autoSeconds = Math.max(0, Math.ceil((remaining - INTRO_COUNTDOWN_MS) / 1000));
-  const savedPuzzleDemo = usePuzzleDemo(type);
-  // A puzzle demo frames its content (demoBounds.ts): the box takes that shape once the demo reports it (lane B, PR 2).
-  const [demoAspect, setDemoAspect] = useState<number | null>(null);
-  useLayoutEffect(() => setDemoAspect(null), [type]);
-  // Ascend's Expert counts down: the Normal demo rises, so its own example shows (docs/gameplay/games/numhunt.md).
-  const countsDown = puzzle?.type === "numhunt" && puzzle.descending === true;
-  const puzzleDemo = hasIntroDemo(type) || countsDown ? null : savedPuzzleDemo;
-  // Engine games play their demo once a recorded one is there; until then, and for good when it is
-  // stopped or missing, the same box shows the game's still (IntroStage), so the intro never moves.
-  const savedArcadeDemo = useArcadeIntroDemo(type);
-  // A level other than Normal (the Cards & Board levels): the saved demo shows Normal's game, so the still shows instead.
-  const atLevel = puzzle ? levelOfPuzzle(puzzle) !== null : false;
-  const arcadeDemo = hasIntroDemo(type) && savedArcadeDemo !== "pending" && !atLevel ? savedArcadeDemo : null;
-  // The staged demo (24 Dec 2026), where one is saved, in place of both: Normal's, as they are.
-  const savedStagedDemo = useStagedDemo(type);
-  const stagedDemo = atLevel || countsDown ? null : savedStagedDemo;
-  const reducedMotion = useReducedMotion();
   // Vertigo on a phone (Joe, 22 Dec 2026): tilt or drag, asked once under the demo, and "straight" set by the Ready tap.
   const steer = useVertigoIntro(type === "vertigo", startedAt);
   const loadedDef = useGameDef(type);
@@ -463,25 +519,7 @@ export function RoundIntro({
                 howLine={steer.howLine}
                 beforeScore={
                   <>
-                  <IntroStage
-                    key={type}
-                    still={<GameIntroExample type={type} level={puzzle ? levelOfPuzzle(puzzle) : null} />}
-                    captioned={stagedDemo !== null && !reducedMotion}
-                    aspect={stagedDemo ? stagedAspect(stagedDemo.log) : arcadeDemo ? introDemoAspect(type, arcadeDemo) : puzzleDemo ? (demoAspect ?? puzzleDemo.log.w / puzzleDemo.log.h) : null}
-                    // Reduce Motion (7 Nov 2026, accessibility audit #11): a demo loops until Ready with no pause, so
-                    // it isn't played; the game's still holds the same box (IntroStage sizes it by the text alone).
-                    demo={
-                      reducedMotion
-                        ? null
-                        : stagedDemo
-                        ? (onDemoReady, onCaption) => <StagedDemo demo={stagedDemo} onReady={onDemoReady} onCaption={onCaption} />
-                        : arcadeDemo
-                        ? (onDemoReady) => <IntroDemo type={type} demo={arcadeDemo} onReady={onDemoReady} />
-                        : puzzleDemo
-                          ? (onDemoReady) => <PuzzleIntroDemo demo={puzzleDemo} onReady={onDemoReady} onAspect={setDemoAspect} />
-                          : null
-                    }
-                  />
+                  <InstructionExample key={type} type={type} puzzle={puzzle} />
                   {steer.asking ? <VertigoSteerChoice /> : null}
                 </>
               }

@@ -491,7 +491,12 @@ function PracticeScreen() {
     if (stage === "list" && isPlayable("wordfall")) void preloadGameData("wordfall");
   }, [stage]);
   const ticked = useTicker(stage === "puzzle" || stage === "reveal");
-  const intro = useIntroClock(stage === "intro" && !welcome, useArcadeScreenTickMs(100), type !== null && threeViewWanted(type));
+  const intro = useIntroClock(
+    stage === "intro" && !welcome,
+    useArcadeScreenTickMs(100),
+    type !== null && threeViewWanted(type),
+    startedAt,
+  );
   // The intro runs on its own clock (introClock.ts), so its numbers are never skipped.
   const now = stage === "intro" ? startedAt + intro.elapsed : ticked;
   useEffect(() => {
@@ -1022,7 +1027,9 @@ function PracticeScreen() {
     if (!graded && checking?.step === "waiting") return { correct: false, score: null, msRemaining: 0, answer: "", extra: null, offline: { status: "queued", score: checking.provisional } };
     return graded ? { correct: graded.isCorrect, score: graded.score, msRemaining: graded.msRemaining, answer: graded.answer, extra: graded.extra ?? null, correctCount: graded.correctCount, errors: graded.errors, reactionAvgMs: graded.reactionAvgMs } : null;
   }, [offlineRunId, queuedRun, graded, checking]);
+  const roundEnded = endedKey === stateKey;
   const roundEnd = useRoundEndSequence({
+    preloadBox: roundEnded,
     key: stage === "puzzle" ? stateKey : null,
     puzzle,
     answered: graded?.solutionLocked ? undefined : graded?.puzzle,
@@ -1070,7 +1077,6 @@ function PracticeScreen() {
     stage === "puzzle"
       ? roundMusicRemaining(msRemaining, runMs, clockStart, now, arcadeMsRemaining)
       : null;
-  const roundEnded = endedKey === stateKey;
   useRoundMusic(
     {
       // A no-clock round's music plays on, with no build-up: its clock has a day on it.
@@ -1446,6 +1452,7 @@ function PracticeScreen() {
           }
         >
           <PracticeGameStage
+            runEnded={roundEnded}
             steady={isArcadeScreenType(puzzle.type)}
             key={stateKey}
             stateKey={stateKey}

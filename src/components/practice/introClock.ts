@@ -43,8 +43,14 @@ export interface IntroClock {
   begin: (counting: boolean) => void;
 }
 
-export function useIntroClock(active: boolean, tickMs: number, threeD: boolean): IntroClock {
+export function useIntroClock(
+  active: boolean,
+  tickMs: number,
+  threeD: boolean,
+  startedAt: number,
+): IntroClock {
   const [elapsed, setElapsed] = useState(0);
+  const position = useRef(0);
   const [held, setHeld] = useState(false);
   const hold = useRef<ScreenHold | null>(null);
   const straight = useRef(false);
@@ -54,7 +60,8 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
     const shown = screenOnShow();
     hold.current = shown ? holdScreen(shown, "loader") : null;
     straight.current = counting;
-    setElapsed(counting ? COUNT_FROM : 0);
+    position.current = counting ? COUNT_FROM : 0;
+    setElapsed(position.current);
     setHeld(true);
   }, []);
 
@@ -69,13 +76,27 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
     if (!held) {
       let last = performance.now();
       let hidden = document.hidden;
+      // Match the timestamp that RoundIntro and the route use for GO. Adding
+      // elapsed time to an epoch timestamp can round a fractional ms onto a
+      // second boundary that a comparison of bare durations would miss.
+      const displayedSecond = (ms: number) => {
+        const now = startedAt + ms;
+        return Math.ceil((INTRO_MS - (now - startedAt)) / 1000);
+      };
       const id = window.setInterval(() => {
         const now = performance.now();
         const gap = now - last;
         last = now;
         const away = hidden && document.hidden;
         hidden = document.hidden;
-        setElapsed((at) => nextIntroMs(at, gap, away));
+        const at = position.current;
+        const next = nextIntroMs(at, gap, away);
+        position.current = next;
+        // Keep the same clock samples and GO tick. During the count the
+        // screen only reads the number, so don't redraw it between ticks.
+        if (at < COUNT_FROM || displayedSecond(at) !== displayedSecond(next)) {
+          setElapsed(next);
+        }
       }, tickMs);
       return () => window.clearInterval(id);
     }
@@ -107,7 +128,7 @@ export function useIntroClock(active: boolean, tickMs: number, threeD: boolean):
       cancelAnimationFrame(frame);
       window.clearTimeout(late);
     };
-  }, [active, held, tickMs, threeD]);
+  }, [active, held, tickMs, threeD, startedAt]);
 
   useEffect(
     () => () => {
