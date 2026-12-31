@@ -8,6 +8,17 @@ Open `gallery.html` for everything on one page.
 
 **One deal.** Each map is one deal. In the real game the order of the sections and what is in them would be dealt fresh from the room, so nobody can learn a course by heart. I have only timed the one deal drawn here; every other deal would have to be checked for the same spread.
 
+## Joe's decisions, 31 December 2026
+
+All four races pass overall and go to build sessions, which work from this branch and these notes. Where a note differs from a drawing below, the note wins.
+
+- **Hover:** the roll should save more time, because it builds momentum. The skim should be clear contacts, like a skipping stone.
+- **Vertigo:** a little more kick off the kerb. Back spin that the course really needs. A smoother camera round corners. Other levels never hide the ball.
+- **Downhill:** good as drawn.
+- **Swerve:** way A for the controls. A good concept, but it looked jumpy, so the steering wants to be gentler.
+
+The clips, maps and times below were made before these notes and have not been redone. Changing the roll, the kerb, the back spin or the steering will move the times, so each race's spread has to be measured again when it is built.
+
 ## Does each course spread the players?
 
 Asked for: a master home with 15 to 20 s to spare, a good player 0 to 10, a beginner not quite home at 90 s.
