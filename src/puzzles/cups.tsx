@@ -11,7 +11,7 @@
  * its own finish (src/lib/roundEnd) and its performance box, a footlit slate drawn in by a cane (cupsBox.tsx).
  */
 import { cupsLine } from "@/components/puzzles/attention/signedLines";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { LooksStage } from "@/components/puzzles/attention/LooksStage";
 import { looksEndMoving, looksEndSeconds, step, useLooksEnd } from "@/components/puzzles/attention/looksEnd";
@@ -32,7 +32,6 @@ import {
   decodeCupsLog,
   encodeCupsLog,
   replayCups,
-  type CupPose,
   type CupsPick,
   type CupsPuzzleData,
   type CupsRound,
@@ -48,7 +47,7 @@ import type { SoundId } from "@/lib/fx/manifest";
 import { puzzleRoundEnd } from "@/lib/roundEnd/types";
 import { playGameCue } from "@/lib/sound";
 import { CupsBox, showCupsRun } from "./cupsBox";
-import { cupsTable, cupsTableArt, cupsTableX, drawCupsTable, type TableCup, type TablePicture } from "./cupsTable";
+import { cupsTable, cupsTableArt, cupsTableX, drawCupsTable, sameCupsPicture, type TableCup, type TablePicture } from "./cupsTable";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./cups.css";
 
@@ -64,15 +63,32 @@ function cupsSound(cue: SoundId, volume = 0.7): void {
 
 /* ================================ The board ================================ */
 
+type TablePainter = (ms: number) => boolean;
+interface TableMotion {
+  painter: RefObject<TablePainter | null>;
+  at: (ms: number) => TablePicture;
+  from: number;
+  until: number;
+}
+
 /**
  * The table, `w` × `h`, with `cups` cups as `picture` draws them; a tap on a cup's column picks its slot when `onPick`
  * is given (one transparent button a slot over the drawing, so a tap and keys 1–5 reach the same slots).
  */
-function CupsBoard({ w, h, cups, picture, onPick, arena }: { w: number; h: number; cups: number; picture: TablePicture; onPick?: ((slot: number) => void) | undefined; arena?: boolean }) {
+function CupsBoard({ w, h, cups, picture, onPick, arena, motion, ratio = canvasRatio() }: {
+  w: number;
+  h: number;
+  cups: number;
+  picture: TablePicture;
+  onPick?: ((slot: number) => void) | undefined;
+  arena?: boolean;
+  motion?: TableMotion | undefined;
+  ratio?: number;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const ratio = typeof window === "undefined" ? 1 : canvasRatio();
   const g = useMemo(() => cupsTable(w, h, cups), [w, h, cups]);
   const art = useMemo(() => cupsTableArt(g, ratio), [g, ratio]);
+  const latest = useRef<{ motion: TableMotion; picture: TablePicture } | null>(null);
   useLayoutEffect(() => {
     const c = canvas.current;
     if (!c) return;
@@ -81,8 +97,28 @@ function CupsBoard({ w, h, cups, picture, onPick, arena }: { w: number; h: numbe
     if (c.width !== dw) c.width = dw;
     if (c.height !== dh) c.height = dh;
     const ctx = c.getContext("2d");
-    if (ctx) drawCupsTable(ctx, g, ratio, art, picture);
-  });
+    if (!ctx) return;
+    // On resize the last canvas frame may be newer than the React render at the start of the move.
+    const last = latest.current;
+    const shown = motion && last?.motion === motion && last.picture.t > picture.t ? last.picture : picture;
+    drawCupsTable(ctx, g, ratio, art, shown);
+    if (!motion) {
+      latest.current = null;
+      return;
+    }
+    let drawn = shown;
+    motion.painter.current = (ms) => {
+      if (ms < motion.from || ms >= motion.until || canvasRatio() !== ratio) return false;
+      const frame = motion.at(ms);
+      if (!sameCupsPicture(drawn, frame)) {
+        drawCupsTable(ctx, g, ratio, art, frame);
+        latest.current = { motion, picture: frame };
+        drawn = frame;
+      }
+      return true;
+    };
+    return () => { motion.painter.current = null; };
+  }, [art, g, h, picture, ratio, motion, w]);
   const col = g.gap * g.k;
   return (
     <div className="cups-board" data-game-arena={arena ? "cups" : undefined} data-cups-table="" data-cups={cups} style={{ width: w, height: h }}>
@@ -107,8 +143,8 @@ function CupsBoard({ w, h, cups, picture, onPick, arena }: { w: number; h: numbe
 }
 
 /** The cup standing in `slot` once a round's moves are done. */
-function cupInSlot(poses: readonly CupPose[], slot: number): number {
-  return poses.findIndex((p) => Math.round(p.slot) === slot);
+function cupInSlot(cups: readonly TableCup[], slot: number): number {
+  return cups.findIndex((cup) => Math.round(cup.slot) === slot);
 }
 
 const settledPoses = (round: CupsRound) => cupsPoses(round, cupsShuffleMs(round) + 1);
@@ -116,12 +152,11 @@ const rest = (round: CupsRound): TableCup[] => settledPoses(round).map((p) => ({
 
 /** A settled round's result as drawn: the cups as they stopped; your cup lifts on nothing, or on the charge. */
 function resultPicture(round: CupsRound, settled: Pick<CupsRoundResult, "pick" | "answer" | "correct">, since: number, t: number): TablePicture {
-  const poses = settledPoses(round);
   const cups = rest(round);
   const up = step(since, 0, RESULT_LIFT_MS);
-  const right = cupInSlot(poses, settled.answer);
+  const right = cupInSlot(cups, settled.answer);
   if (!settled.correct && settled.pick !== null) {
-    const mine = cupInSlot(poses, settled.pick);
+    const mine = cupInSlot(cups, settled.pick);
     cups[mine] = { ...cups[mine]!, raise: 0.6 * up, up: true };
   }
   cups[right] = { ...cups[right]!, raise: up, up: true };
@@ -137,7 +172,11 @@ function playPicture(round: CupsRound, into: number, t: number, showMs = CUPS_SH
     cups[round.start] = { ...cups[round.start]!, raise: lift, up: into < showMs };
     return { cups, charge: { slot: round.start }, t };
   }
-  const poses = cupsPoses(round, Math.min(into - shuffleFrom, cupsShuffleMs(round) + 1));
+  return shufflePicture(round, into - shuffleFrom, t);
+}
+
+function shufflePicture(round: CupsRound, ms: number, t: number): TablePicture {
+  const poses = cupsPoses(round, Math.min(ms, cupsShuffleMs(round) + 1));
   return { cups: poses.map((p) => ({ slot: p.slot, arc: p.lift, raise: 0 })), charge: null, t };
 }
 
@@ -147,7 +186,7 @@ function playPicture(round: CupsRound, into: number, t: number, showMs = CUPS_SH
  */
 function winPicture(round: CupsRound, answer: number, s: number, from: number): TablePicture {
   const cups = rest(round);
-  const k = cupInSlot(settledPoses(round), answer);
+  const k = cupInSlot(cups, answer);
   cups[k] = { ...cups[k]!, raise: Math.max(from, step(s, 0.15, 1.45)), up: true };
   const settle = step(s, 2, 1);
   return {
@@ -168,10 +207,9 @@ function winPicture(round: CupsRound, answer: number, s: number, from: number): 
  */
 function lossPicture(round: CupsRound, settled: Pick<CupsRoundResult, "pick" | "answer">, s: number, from: number): TablePicture {
   const cups = rest(round);
-  const poses = settledPoses(round);
-  const right = cupInSlot(poses, settled.answer);
+  const right = cupInSlot(cups, settled.answer);
   if (settled.pick !== null && settled.pick !== settled.answer) {
-    const mine = cupInSlot(poses, settled.pick);
+    const mine = cupInSlot(cups, settled.pick);
     cups[mine] = { ...cups[mine]!, raise: 0.6 * from * (1 - step(s, 0, 0.3)), tip: Math.max(0, Math.min(1, (s - 0.12) / 2.1)), up: true };
   }
   cups[right] = { ...cups[right]!, raise: Math.max(from, step(s, 0.15, 1.35)), up: true };
@@ -190,7 +228,7 @@ function CupsLamps({ of, won, w, lit }: { of: number; won: readonly boolean[]; w
   );
 }
 
-/** The pick's own clock: five seconds round a small dial at the table's far edge. */
+/** The pick window on a small dial at the far edge of the table. */
 function CupsDial({ y, leftMs, ofMs }: { y: number; leftMs: number; ofMs: number }) {
   const R = 21.9;
   const round = 2 * Math.PI * R;
@@ -206,6 +244,39 @@ function CupsDial({ y, leftMs, ofMs }: { y: number; leftMs: number; ofMs: number
 }
 
 /* ================================ The stage ================================ */
+
+// During a pick only the dial changes. Hand the very next frame back to the stage
+// on input, at either boundary or if the screen density changes.
+function LiveDial({ y, now, open, close, painter, log }: {
+  y: number;
+  now: number;
+  open: number;
+  close: number;
+  painter: RefObject<TablePainter | null>;
+  log: RefObject<CupsPick[]>;
+}) {
+  const [shown, setShown] = useState(now);
+  useLayoutEffect(() => {
+    const ratio = canvasRatio();
+    painter.current = (ms) => {
+      const last = log.current[log.current.length - 1];
+      if (ms < open || ms >= close || (last && last.t >= open) || canvasRatio() !== ratio) return false;
+      setShown(ms);
+      return true;
+    };
+    return () => { painter.current = null; };
+  }, [open, close, painter, log]);
+  return <CupsDial y={y} leftMs={close - shown} ofMs={close - open} />;
+}
+
+const LiveTable = memo(CupsBoard, (a, b) =>
+  a.w === b.w && a.h === b.h && a.ratio === b.ratio && a.cups === b.cups && a.arena === b.arena &&
+  a.motion === b.motion && a.onPick === b.onPick && sameCupsPicture(a.picture, b.picture),
+);
+const LiveLamps = memo(CupsLamps, (a, b) =>
+  a.w === b.w && a.of === b.of && a.lit === b.lit && a.won.length === b.won.length &&
+  a.won.every((win, i) => win === b.won[i]),
+);
 
 function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const deal = cupsDealOf(puzzle);
@@ -226,6 +297,59 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
   const now = Math.min(t, limit);
   const replay = useMemo(() => (deal ? replayCups(deal, log.current, now) : null), [deal, logVersion, now]); // eslint-disable-line react-hooks/exhaustive-deps
   const over = !!replay && (replay.complete || replay.out || t >= limit);
+  const live = replay?.live;
+  const settled = replay?.rounds[replay.rounds.length - 1];
+  const showingResult = live?.phase === "result" || live?.phase === "done";
+  const roundIndex = deal && replay && live ? (showingResult && settled ? replay.rounds.length - 1 : Math.min(live.round, deal.rounds.length - 1)) : 0;
+  const active = deal?.rounds[roundIndex];
+  const resultAt = settled?.pickMs ?? settled?.closeMs ?? 0;
+  const since = now - resultAt;
+  // The finish carries on from the last height that the board actually painted.
+  const liftedAt = useRef(0);
+  useLayoutEffect(() => {
+    if (!end) liftedAt.current = showingResult ? step(since, 0, RESULT_LIFT_MS) : 0;
+  }, [end, showingResult, since]);
+
+  // Only the canvas changes between cues while the columns are disabled. Return to the stage
+  // for every move boundary, phase change, pick, deadline and finish.
+  const painter = useRef<TablePainter | null>(null);
+  const firstSwap = live && active ? live.openMs - cupsShuffleMs(active) : 0;
+  const move = active && live?.phase === "shuffle" ? Math.floor((now - firstSwap) / active.swapMs) : 0;
+  const motion = useMemo<TableMotion | undefined>(() => {
+    if (!deal || !active || !live || end || over) return undefined;
+    const segment = (from: number, until: number, at: TableMotion["at"]) =>
+      ({ painter, from, until: Math.min(limit, until), at });
+    if (live.phase === "shuffle") {
+      const from = firstSwap + move * active.swapMs;
+      return segment(from, from + active.swapMs, (ms) => shufflePicture(active, ms - firstSwap, ms / 1000));
+    }
+    if (live.phase === "show" || live.phase === "lower") {
+      const lowerMs = cupsHeatOf(deal)?.lowerMs ?? CUPS_LOWER_MS;
+      const lower = firstSwap - lowerMs;
+      const at = (ms: number) => playPicture(active, ms - live.startMs, ms / 1000, lower - live.startMs, lowerMs);
+      return live.phase === "show" ? segment(live.startMs, lower, at) : segment(lower, firstSwap, at);
+    }
+    if (live.phase === "result" && settled) {
+      return segment(resultAt, live.startMs, (ms) => {
+        liftedAt.current = step(ms - resultAt, 0, RESULT_LIFT_MS);
+        return resultPicture(active, settled, ms - resultAt, ms / 1000);
+      });
+    }
+    return undefined;
+  }, [active, deal, end, firstSwap, limit, live, move, over, resultAt, settled]);
+  // Parent clock updates must not paint the same frame twice. During a pick only the dial moves.
+  const swapTime = live?.phase === "shuffle" ? now : 0;
+  const boardPicture = useMemo<TablePicture | null>(() => {
+    if (!active) return null;
+    if (live?.phase === "shuffle") return shufflePicture(active, swapTime - firstSwap, swapTime / 1000);
+    if (live?.phase === "pick") return { cups: rest(active), charge: null, t: 0 };
+    if (live?.phase === "intro") {
+      const cups = cupsPoses(active, 0).map((p) => ({ slot: p.slot, arc: 0, raise: 0 }));
+      return { cups, charge: null, t: 0 };
+    }
+    return null;
+  }, [active, live?.phase, firstSwap, swapTime]);
+
   // A frame-accurate clock while anything moves (the run, its last result, the finish on the board); still after.
   const moving = looksEndMoving(end, performance.now());
   const still = over && (replay?.live.phase === "done" || t >= limit) && !moving;
@@ -233,12 +357,13 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     if (still) return;
     let raf = 0;
     const frame = () => {
-      setT(serverNow() - phaseStartedAt);
+      const ms = serverNow() - phaseStartedAt;
+      if (ms >= limit || !painter.current?.(ms)) setT(ms);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [phaseStartedAt, still]);
+  }, [phaseStartedAt, still, limit]);
 
   useEffect(() => {
     if (deal) onDraftAnswer?.(encodeCupsLog(log.current));
@@ -261,16 +386,20 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     setLogVersion((v) => v + 1);
   };
 
+  // A single listener and stationary hit columns can use the same current pick handler.
+  const latestPick = useRef(pick);
+  useLayoutEffect(() => { latestPick.current = pick; });
+  const selectSlot = useCallback((slot: number) => latestPick.current(slot), []);
   useEffect(() => {
     if (!deal) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || !/^[1-5]$/.test(e.key)) return;
       e.preventDefault();
-      pick(Number(e.key) - 1);
+      selectSlot(Number(e.key) - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [deal, selectSlot]);
 
   // The moments' sounds (docs/sound-cues/three-cups.md): a cup lifting on the charge, each move, a round's result.
   const heard = useRef("");
@@ -280,7 +409,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     const settled = replay.rounds[replay.rounds.length - 1];
     let moment = "";
     if (live.phase === "show") moment = `show:${live.round}`;
-    else if (live.phase === "shuffle") moment = `move:${live.round}:${Math.floor((now - live.openMs + cupsShuffleMs(deal.rounds[live.round]!)) / deal.rounds[live.round]!.swapMs)}`;
+    else if (live.phase === "shuffle") moment = `move:${live.round}:${move}`;
     else if ((live.phase === "result" || live.phase === "done") && settled) moment = `result:${replay.rounds.length}`;
     if (!moment || moment === heard.current) return;
     heard.current = moment;
@@ -291,19 +420,11 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
 
   const errors = replay ? replay.wrong + replay.missed : 0;
   const play = cupsPlay(deal);
-  const live = replay?.live;
-  const settled = replay?.rounds[replay.rounds.length - 1];
-  const showingResult = live?.phase === "result" || live?.phase === "done";
-  const roundIndex = deal && replay && live ? (showingResult && settled ? replay.rounds.length - 1 : Math.min(live.round, deal.rounds.length - 1)) : 0;
-  // How far the last round's cups had lifted as the finish began: the finish carries on from there.
-  const liftedAt = useRef(0);
 
-  if (!deal || !replay || !live) return null;
+  if (!deal || !replay || !live || !active) return null;
 
-  const round = deal.rounds[roundIndex]!;
+  const round = active;
   const secs = t / 1000;
-  const since = settled ? now - (settled.pickMs ?? settled.closeMs) : 0;
-  if (!end) liftedAt.current = showingResult ? step(since, 0, RESULT_LIFT_MS) : 0;
   let picture: TablePicture;
   let cups = round.cups;
   if (end) {
@@ -318,8 +439,8 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     if (end.still || end.phase !== "finish") picture.t = 1;
   } else if (showingResult && settled) {
     picture = resultPicture(round, settled, since, secs);
-  } else if (live.phase === "intro") {
-    picture = { cups: cupsPoses(round, 0).map((p) => ({ slot: p.slot, arc: 0, raise: 0 })), charge: null, t: secs };
+  } else if (boardPicture) {
+    picture = boardPicture;
   } else {
     const lowerMs = cupsHeatOf(deal)?.lowerMs ?? CUPS_LOWER_MS;
     picture = playPicture(round, now - live.startMs, secs, live.openMs - cupsShuffleMs(round) - lowerMs - live.startMs, lowerMs);
@@ -351,9 +472,12 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     <LooksStage className="cups-stage" data-cups-stage="" data-phase={live.phase} data-level={deal.level ?? "normal"} data-cups-finish={end?.outcome.result}>
       {({ w, h }) => (
         <>
-          <CupsBoard w={w} h={h} cups={cups} picture={picture} onPick={picking ? pick : undefined} arena />
-          <CupsLamps of={deal.rounds.length} won={held ? won.slice(0, -1) : won} w={w} lit={!!end && !held} />
-          {picking ? <CupsDial y={135.7 + 158 * (cupsTable(w, h, cups).k - 1)} leftMs={live.closeMs - now} ofMs={live.closeMs - live.openMs} /> : null}
+          <LiveTable w={w} h={h} cups={cups} picture={picture} motion={motion} ratio={canvasRatio()} onPick={picking ? selectSlot : undefined} arena />
+          <LiveLamps of={deal.rounds.length} won={held ? won.slice(0, -1) : won} w={w} lit={!!end && !held} />
+          {picking ? (
+            <LiveDial key={live.openMs} y={135.7 + 158 * (cupsTable(w, h, cups).k - 1)} now={now}
+              open={live.openMs} close={live.closeMs} painter={painter} log={log} />
+          ) : null}
           {end?.outcome.result === "win" ? (
             <p className="cups-won" data-cups-won="" style={{ top: cupsWonY(w, h, cups), opacity: step(looksEndSeconds(end, FINISH_MS, performance.now()), 1.4, 0.4) }}>
               {`${replay.correct} / ${deal.rounds.length}`}

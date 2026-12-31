@@ -678,11 +678,24 @@ const CRACKLE = [
   [[0.5, 0.68], [0.95, 1.55], [1.55, 1.95]],
 ] as const;
 
+const crackleFrame = (seconds: number) => Math.floor(seconds * 7);
+
+/** While the cups rest, only a change of crackle changes the picture. Always paint moving lights. */
+export function sameCupsPicture(a: TablePicture, b: TablePicture): boolean {
+  if (a === b) return true;
+  if (a.lights || b.lights || !a.charge || !b.charge) return false;
+  if (a.charge.slot !== b.charge.slot || a.charge.size !== b.charge.size || crackleFrame(a.t) !== crackleFrame(b.t)) return false;
+  return a.cups.length === b.cups.length && a.cups.every((cup, i) => {
+    const next = b.cups[i]!;
+    return cup.slot === next.slot && cup.arc === next.arc && cup.raise === next.raise && cup.up === next.up && cup.tip === next.tip;
+  });
+}
+
 function drawCharge(ctx: Ctx, x: number, y: number, r: number, t: number, mood: "play" | "win" | "loss" = "play"): void {
   glow(ctx, x, y, r * (mood === "win" ? 2.9 : 3.6), r * (mood === "win" ? 2.2 : 3.6), mood === "win" ? "rgba(255,236,180,0.8)" : mood === "loss" ? "rgba(240,216,192,0.9)" : "rgba(255,196,170,0.8)", mood === "win" ? 0.3 : mood === "loss" ? 0.62 : 0.75, mood === "play");
   glow(ctx, x, y, r * (mood === "win" ? 1.6 : 1.9), r * (mood === "win" ? 1.6 : 1.9), "rgba(255,214,120,0.9)", mood === "win" ? 0.35 : 0.6);
   // Its little arcs run down over the felt in front of it, jumping a few times a second.
-  const n = rng(3 + Math.floor(t * 7));
+  const n = rng(3 + crackleFrame(t));
   const u = mood === "win" ? Math.min(r, 11) : Math.min(r, 25);
   ctx.save();
   ctx.lineCap = "round";
