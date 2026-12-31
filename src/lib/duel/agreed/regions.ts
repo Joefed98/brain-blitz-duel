@@ -12,6 +12,7 @@ import { ownChanges } from "./changes";
 import { regionLinkState } from "./regionLinks";
 
 export const FILLOMINO_REV_AGREED = 4;
+export const FILLOMINO_REV_UNDO = 5;
 
 export type RegionsLevel = "easy" | "normal" | "hard" | "expert";
 
@@ -67,11 +68,21 @@ export function regionsFinished(p: Pick<FillominoPuzzleData, "size" | "givens">,
   return fillominoGroups(p.size, values).cells.filter((m) => m.length === values[m[0]!] && m.some((c) => !p.givens[c])).length;
 }
 
+/** The first size² digits still describe the board. Only a press of Undo adds a suffix on revision 5. */
+export function regionUndoDraft(board: string): string {
+  return board + "u";
+}
+
 /** Strokes that made something plainly wrong that was not wrong before: one charge a stroke; erasing and Undo are free. */
-export function regionViolationStrokes(p: Pick<FillominoPuzzleData, "size" | "givens" | "links">, drafts: readonly TimedDraft[]): number {
+export function regionViolationStrokes(p: Pick<FillominoPuzzleData, "size" | "givens" | "links" | "fillominoRev">, drafts: readonly TimedDraft[]): number {
   const read = (d: string) => decodeFillomino(d, p);
+  // Reset can look just like undoing the only stroke. Keep it on the stack, so Undo can restore that stroke
+  // without a second charge. ownChanges still checks the restored board against the server's history.
+  const confirmUndo = (p.fillominoRev ?? 0) >= FILLOMINO_REV_UNDO
+    ? (draft: string, restored: string) => draft === regionUndoDraft(restored)
+    : undefined;
   let n = 0;
-  for (const ch of ownChanges(drafts, (d) => encodeFillomino(read(d)))) {
+  for (const ch of ownChanges(drafts, (d) => encodeFillomino(read(d)), confirmUndo)) {
     const before = read(ch.from);
     const after = read(ch.to);
     if (!after.some((v, c) => v && v !== before[c])) continue;

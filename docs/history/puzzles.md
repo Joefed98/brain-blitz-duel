@@ -779,3 +779,7 @@ and a blast that says why. Rev 1 rounds grade as they did (blowfirst-polish-chec
 ## Hanoi · 30 Dec 2026 · towerRev 4
 
 All three working posts start occupied. A prepared pool retains the level's opening rule and par band, then requires choices before the largest ring lands and limits forced runs on the answer route. See `scripts/tower-contest-bank.ts` and [the audit](../audit-dec30/perfect/tower.md). Same clocks, speed full by 16 / 24 / 29 / 47 seconds. Only a par finish inside that time earns 200. The server still replays transfers. Direct drag, swipe up for gold, and a walk through the graded solution. Revision 3 keeps its draw order, deadlines and rounding.
+
+## Regions · 31 Dec 2026 · fillominoRev 5
+
+Undo marks its restored grid with a trailing `u` in that draft. The server checks the entire board against the preceding position before stepping back. Reset and erasure remain entries on the stack. Restoring an error leaves its original clean-fill charge in place. Painting it again costs another five points. The boards, clocks and bonus amounts are unchanged. Revision 4 keeps inferring Undo from the positions alone. Earlier rounds use their original graders. [Replay comparisons](../audit-dec30/perfect/fillomino.md) · [Every board and orientation](../../scripts/audit-dec30/fillomino.ts)

@@ -24,7 +24,7 @@ import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 import { fillominoStrokes } from "@/lib/duel/logicOverhaul2";
 import { fillominoPadSizes } from "@/lib/duel/regionsSizes";
-import { usesRegionsAgreed } from "@/lib/duel/agreed/regions";
+import { FILLOMINO_REV_UNDO, regionUndoDraft, usesRegionsAgreed } from "@/lib/duel/agreed/regions";
 import { regionLinkWords } from "./regionLinkMarks";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -92,6 +92,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   // The picked number: the deal's smallest size to start (1 on older stamps).
   const [tool, setTool] = useState<number>(() => fillominoPadSizes(data)[0] ?? 1);
   const [history, setHistory] = useState<number[][]>([]);
+  // Only this exact array was restored. A later stroke can paint the same numbers by hand.
+  const restored = useRef<number[] | null>(null);
   /** The desktop keyboard's cursor (null until an arrow key; a phone never shows it). */
   const [cursor, setCursor] = useState<number | null>(null);
   const submitted = useRef(false);
@@ -147,8 +149,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const strokes = fillominoStrokes(data);
   useEffect(() => {
     if (strokes && stroke.current) return;
-    onDraftAnswer?.(encoded);
-  }, [encoded, onDraftAnswer, strokes]);
+    onDraftAnswer?.(entries === restored.current ? regionUndoDraft(encoded) : encoded);
+  }, [encoded, entries, onDraftAnswer, strokes]);
 
   useEffect(() => {
     if (!data || locked || submitted.current || !solved) return;
@@ -226,6 +228,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!canUndo || submitted.current) return;
     soundCue("fillomino.undo");
     const prev = history[history.length - 1]!;
+    if ((data?.fillominoRev ?? 0) >= FILLOMINO_REV_UNDO) restored.current = prev;
     setHistory((h) => h.slice(0, -1));
     setMoves((n) => Math.max(0, n - 1));
     live.current = prev;

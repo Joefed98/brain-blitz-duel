@@ -1,6 +1,6 @@
 # Regions (`fillomino`)
 
-Logic · 90 s clock (Hard and Expert 120 s) · Easy, Normal, Hard, Expert · written for `fillominoRev` 4 and the signed December look
+Logic · 90 s clock (Hard and Expert 120 s) · Easy, Normal, Hard, Expert · `fillominoRev` 5 and the signed December look
 
 ## 1. How to play
 
@@ -17,7 +17,7 @@ Logic · 90 s clock (Hard and Expert 120 s) · Easy, Normal, Hard, Expert · wri
 - Start with numbers that have only one way to grow.
 - Use the badges: once one square is known, its partner is too.
 - A gold line means the size is right. The place may still be wrong.
-- A stroke that turns anything red costs points, even if you undo it.
+- A stroke that turns anything red costs five points. Undo keeps the charge. Restoring a stroke after Reset is free.
 
 **Scoring:** Finish 150. Speed up to 30, all of it within 45 s on Easy and Normal, 78 s on Hard, 88 s on Expert. Clean fill 20, less 5 for each stroke that turns something red. Not finished: up to 130 for right squares less wrong ones.
 

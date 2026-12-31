@@ -18,7 +18,7 @@ const STAMP: Record<LegacyType, string> = {
   tubes: "tubesRev", fillomino: "fillominoRev", fences: "fencesRev", tower: "towerRev", flood: "floodRev",
   queens: "queensRev", roundtrip: "roundTripRev", codebreaker: "codebreakerRev", balltrack: "btRev",
 };
-const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4 };
+const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4, fillomino: 5 };
 const want = process.argv.slice(2).filter((a) => (LEGACY_TYPES as readonly string[]).includes(a));
 const deals = JSON.parse(gunzipSync(readFileSync(LEGACY_FIXTURE)).toString()) as LegacyDeal[];
 let failed = 0;

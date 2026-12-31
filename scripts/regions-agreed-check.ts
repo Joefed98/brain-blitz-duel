@@ -66,7 +66,7 @@ for (const level of LEVELS) {
     const sol = p.solution!;
     const { cells, group } = fillominoGroups(p.size, sol);
     // 1. The board.
-    ok(p.fillominoRev === 4 && p.size === L.size && p.timeLimitMs === L.timeLimitMs && L.timeLimitMs <= 120_000 && p.levelFullByS === L.fullByS, `${at}: stamp, size and clock`);
+    ok(p.fillominoRev === 5 && p.size === L.size && p.timeLimitMs === L.timeLimitMs && L.timeLimitMs <= 120_000 && p.levelFullByS === L.fullByS, `${at}: stamp, size and clock`);
     const count = p.givens.filter(Boolean).length;
     ok(count >= L.givens[0] && count <= L.givens[1] && p.givens.every((g, c) => !g || g === sol[c]), `${at}: ${count} numbers, all right`);
     ok([...new Set(sol)].every((v) => p.givens.includes(v)), `${at}: every size is given`);

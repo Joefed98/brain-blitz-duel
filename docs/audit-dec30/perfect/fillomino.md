@@ -1,6 +1,86 @@
 # Regions · seventh in the fixed ten
 
-## Before editing
+## Reset and Undo · scoring follow-up
+
+### Before the repair
+
+The [original reproduction](#a-restored-mistake-can-cost-twice) below scored the same five-point mistake twice. A stroke in row 1, column 5 of Normal seed 41 puts a 1 beside another 1. Reset clears the board. An immediate Undo puts the original 1 back. A fast finish should still earn 195. Painting a second 1 by hand after Reset should still give 190.
+
+Revision 4 infers Undo whenever the new board is identical to the one before the latest change. When only one entry has been painted, Reset itself looks like Undo. The server pops the only saved board and charges for restoring it. A string of boards alone cannot distinguish this from deliberately repeating the error.
+
+I will put a record of Undo in the draft on `fillominoRev=5` and make the server check it against the immediately preceding position. No points are refunded. Plain strokes, including a deliberate repeat, stay chargeable. Deal the same boards and keep the clocks, bonuses, controls, layout and art. Revision 4 and earlier will keep their exact replay paths.
+
+Before editing, I saved an independent comparison outside the repository. It covers 352 deals across four levels, 32 each of revisions 1, 2 and 3 and 256 of revision 4. For each deal there are ten answers with both room and Practice results. I will compare all 7,040 complete grades, plus the private and public deals. This includes uncompleted boards, a finish without a timeline, single and repeated errors, a draft with a trailing marker, timed solves and a late finish.
+
+### Stamp lines
+
+Only the live revision and Practice signature change. The earlier recorded grades and the clock, size and level assertions stay in place.
+
+`scripts/regions-agreed-check.ts`
+
+```diff
+-    ok(p.fillominoRev === 4 && p.size === L.size && p.timeLimitMs === L.timeLimitMs && L.timeLimitMs <= 120_000 && p.levelFullByS === L.fullByS, `${at}: stamp, size and clock`);
++    ok(p.fillominoRev === 5 && p.size === L.size && p.timeLimitMs === L.timeLimitMs && L.timeLimitMs <= 120_000 && p.levelFullByS === L.fullByS, `${at}: stamp, size and clock`);
+```
+
+`scripts/logic-agreed-b-legacy-check.ts`
+
+```diff
+-const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4 };
++const LIVE_STAMP: Partial<Record<LegacyType, number>> = { tower: 4, fillomino: 5 };
+```
+
+`src/lib/duel/practiceStamps.data.ts`
+
+```diff
+-  "fillomino": "fillominoRev=4 puzzleScoreRev=3 speedPar=1",
++  "fillomino": "fillominoRev=5 puzzleScoreRev=3 speedPar=1",
+```
+
+The prior demo is `fillominoRev=4 puzzleScoreRev=3 speedPar=1` · digest `d6a037bc7f75ab4e` · 4 clips. Keep the file byte for byte in the demo history and use the same lesson for the new stamp. The lesson already shows Undo. No stored play changes.
+
+### Explicit Undo on revision 5
+
+A new Undo draft is the grid with one trailing `u`. Reset, erasing and painting still send the grid. The server keeps positions in order. To undo a change it requires the exact canonical grid that stood immediately before that change, including all the givens, and the marker. A stray marker cannot hide a new error or jump to an older position. When time runs out after Undo the stored answer is still the plain grid. The recorded timeline carries the action. No score travels with it.
+
+The same small history helper still infers Undo from the previous grid for older Regions, Crowns and Loopline. The new test for an explicit Undo is enabled only by the stored Regions revision. The existing deal-era switch keeps old generators on revision 4 or earlier. The grade never checks that switch.
+
+### Playing through the controls
+
+**Pass** · On Normal seed 41 I completed seven paths in Chromium at 390 × 844 with touch emulation and 1440 × 900 with a mouse. I ran each on both stamps, 28 finishes in total. I checked the number restored on the board, the actions recorded and the scores returned by both graders. The harness used a controlled clock to hold speed points constant.
+
+Each row starts by putting a 1 next to the given 1. After the listed actions, I cleared the error if still present and finished the same solution.
+
+| Next actions | Revision 4 | Revision 5 | Undo markers on revision 5 |
+|---|---:|---:|---:|
+| Clear | 195 | 195 | 0 |
+| Reset, Undo | 190 | 195 | 1 |
+| Reset, paint the mistake again | 190 | 190 | 0 |
+| Clear, Undo | 190 | 195 | 1 |
+| Reset, Undo, Reset, Undo, Undo | 185 | 195 | 3 |
+| Undo, paint the mistake again | 190 | 190 | 1 |
+| Reset, Undo, clear, paint the mistake again, Reset, Undo | 180 | 190 | 2 |
+
+### Deal and score checks
+
+- **Pass** · [Every board through both graders](../../../scripts/audit-dec30/fillomino.ts), `bun scripts/audit-dec30/fillomino.ts --all`. I found all eight orientations of each of the 210 bank entries in live room deals. All 480 Easy, 480 Normal, 480 Hard and 240 Expert boards reached 200 for a fast solution entered one cell at a time. Repeating a seed dealt the identical board. Public halves held no solution. Revision 4 and 5 deals differed only in the stamp.
+- **Pass** · The same 1,680 comparisons gave 195 for a single mistake, 195 after Reset and Undo, and 190 for deliberately making it again. The corresponding unmarked revision 4 replay gave 190. Seed 41 at every level also covered a second Reset, a malformed Undo attempt, a skipped position and time expiring immediately after Undo.
+- **Pass** · On 100 seeds at each level both graders still charged 5, 10 and 15 points for deliberately painting the same error once, twice and three times.
+- **Pass** · A byte comparison with `e94f3dd17` matched all 352 old public and private deals and all 7,040 complete grades described above. `logic-agreed-b-legacy-check` passed all ten runs through `repeat-check`.
+- **Pass** · `staged-demos-check fillomino` (165). The revision 4 file is unchanged in [the archive](../../../scripts/fixtures/staged-demos-history/fillomino.fillominoRev-4.json). The new [recording](../../../scripts/fixtures/staged-demos/fillomino.json) has the same public example apart from the stamp and the same four clips. Digest `647ab13a1f8b5fee`, 17.3 s. `staged-demos-watch` passed at both sizes. The 375 × 667 sheet flagged a difference in the outer tray compared with the 390-wide reference. I could see the full grid, tools and buttons on the sheet. The 390 × 844 run reported no difference.
+- **Pass** · I also used 32 deals per level where a move broke a link without making any region too large. I checked the reset, a genuine restoration, a second Undo, repainting and the malformed suffixes `uu` and `x`. All 1,536 grades across room and Practice agreed. Only an exact restoration with the single `u` can use the Undo path.
+- **Pass** · Eight more solves through the stage controls, one with a mouse and one with emulated touch per level, reached 200. Comparing 375 × 667, 390 × 844, 1280 × 800 and 1440 × 900 on all four levels matched all 852 cell and 144 tool rectangles. The smallest measured cell number was 22.04 CSS px. `desktop-layout-check` passed the Regions screen. `countdown-frames-check` passed 18 checks and `countdown-preview-check` passed 15.
+
+### Further checks for this revision
+
+- **Pass** · `regions-agreed-check` ran ten times in each of its four parts through `repeat-check`. All 40 passed. `logic-agreed-b-legacy-check` also passed ten of ten. No timeouts.
+- **Pass** · `fillomino-check`, `regions-rev3-check` (248), `logic-overhaul-2-check` (168), `logic-levels-check` (843 at full depth), `standard-timeline-check`, `logic-demos-check` (112) and `logic2-demos-check` (30). For the other two users of the shared history function, `queens-agreed-check` (2,708) and `loopline-agreed-check` (13,567) passed.
+- **Pass** · `practice-bests-check`, `game-guide-check`, `game-catalogue-check`, `game-controls-check`, `desktop-buttons-check`, `puzzle-surface-check` and `design-lint-check`. The surface check looks at source and markup. The size comparisons above checked the rendered boards.
+- **Pass** · `practice-stamps.ts --check`, `game-guide.ts --check`, `game-catalogue.ts --check` and TypeScript diagnostics for the nine changed source and audit files. The guide, demo, gameplay page and brief use the same rule. The controls and tile depict the same board as before.
+
+The rest of this note records the earlier performance work on revision 4. Its comparison of Reset with a new stroke explains why the revision changed.
+
+## Before the performance changes
 
 The first sweep took 4,698 ms to reach play at 390 × 844 and 4,622 ms at 1440 × 900. Shared launch work reduced those to 3,562 and 4,387 ms. The longest desktop start frame rose from 698 to 879 ms in those runs. Mean live frames went from 21.8 to 26.8 ms at 390 and from 35.3 to 22.6 ms on desktop. Input was 39 → 35 and 33 → 25 ms. These are quick Chromium observations on the same Normal board. They cannot distinguish an expensive region update from unrelated work.
 
@@ -33,13 +113,13 @@ Reset now copies the entries before queuing a history update, just as a stroke d
 
 The stage groups the visible numbers once per board for the tile colours, gold borders, link badges, spoken status and effects. It keeps the pointer handlers current while reusing tiles whose contents and appearance stayed the same. A cell still changes when the cursor reaches it, a link breaks or a neighbour completes the group. The sound check still compares the live board before and after each change, including when a drag crosses several cells between renders.
 
-### For review · a restored mistake can cost twice
+### A restored mistake can cost twice
 
 On Normal seed 41 the first row is blank, 2, 5, blank, blank, 1, 3. Paint 1 in the blank just before the 1. This makes an oversized region. Clear it and solve quickly. The expected five-point charge gives 195. Now try the same move followed by Reset, Undo, clear and the same fast solution. The 1 returns when Reset is undone. Nobody painted the error a second time.
 
-The existing timeline records successive boards without the action that produced each one. Clearing the only entry is indistinguishable from an Undo of that first entry. Restoring it looks like painting it again. The same sequence occurs if someone deliberately repeats the error. The current check for that repeated stroke expects two charges.
+The revision 4 timeline records successive boards without the action that produced each one. Clearing the only entry is indistinguishable from an Undo of that first entry. Restoring it looks like painting it again. The same sequence occurs if someone deliberately repeats the error. The current check for that repeated stroke expects two charges.
 
-I used the room and Practice graders on seeds 0 through 99 at every level, always next to a given 1. All 400 deals returned 195 for one appearance of the error, 190 for two and 185 for three, with a correct fast finish. The first such pair of blank and given squares on the reference board is row 1, columns 5 and 6. The grading functions, timeline, game checks and deal are unchanged from main. I left this scoring decision open. Treating the two actions differently would require a way to distinguish them in a future replay format.
+I used the room and Practice graders on seeds 0 through 99 at every level, always next to a given 1. All 400 deals returned 195 for one appearance of the error, 190 for two and 185 for three, with a correct fast finish. The first such pair of blank and given squares on the reference board is row 1, columns 5 and 6. This was the result on revision 4 with the original grader. The [revision 5 repair](#explicit-undo-on-revision-5) above records which action produced the board.
 
 I also played three versions through the visible controls at 390 and 1440, finishing the same Normal deal quickly each time. Both graders agreed with each other on all six runs.
 

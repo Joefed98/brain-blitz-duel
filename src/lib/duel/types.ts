@@ -3963,7 +3963,7 @@ export interface FillominoPuzzleData {
   /** A level's own clock (src/lib/duel/logicLevels.ts); absent = the game's clock (Normal). */
   timeLimitMs?: number;
   type: "fillomino";
-  /** 1: the first rules, on the scoring standard. */
+  /** 1: standard. 2: one mistake per stroke. 3: every size given. 4: links. 5: explicit Undo in the draft history. */
   fillominoRev?: number;
   size: number;
   /** One per cell, row by row: the given number, or 0 for a blank. */
