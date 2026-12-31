@@ -524,7 +524,13 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, cols, colours, moveLimit]);
 
-  const rules = data && replay?.fronts ? floodRulesOf(data) : null;
+  const fronts = replay?.fronts;
+  const rules = data && fronts ? floodRulesOf(data) : null;
+  // Keep the join markers stable between moves so the clock doesn't redraw the whole Expert board.
+  const contact = useMemo(
+    () => (rules?.match && fronts && floodTouching(fronts, cols) ? floodContact(fronts, cols) : undefined),
+    [rules?.match, fronts, cols],
+  );
   // Desktop keys: 1–6 tap the paint in that place, left to right; Q–Y the second front's (floodRev 4).
   useGameKeys((kind, key, event) => {
     if (!data || !replay) return false;
@@ -544,7 +550,6 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
   const potOf = (colour: number, front: FloodFront = 0) => document.querySelector(`[data-game-stage] [data-logic-stage="flood"] ${rules ? `[data-front="${front}"] ` : ""}[data-pot="${colour}"]`);
   /** floodRev 4: why this front may not pick this colour now, or null. */
   const refusalOf = (front: FloodFront, colour: number) => (rules && replay.fronts ? floodRefusal(replay.fronts, cols, rules, front, colour) : null);
-  const touching = Boolean(rules?.match && replay.fronts && floodTouching(replay.fronts, cols));
 
   const tap = (colour: number, front: FloodFront = 0) => {
     if (locked || submitted.current || deadline.expired() || replay.solved || replay.outOfMoves) return;
@@ -618,7 +623,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
       {Array.from({ length: colours }, (_, colour) => {
         const why = refusalOf(front, colour);
         const held = rules ? why === "held" : replay.grid[0] === colour;
-        const joins = touching && why === null && floodHeld(replay.fronts!, front === 0 ? 1 : 0) === colour;
+        const joins = contact !== undefined && why === null && floodHeld(replay.fronts!, front === 0 ? 1 : 0) === colour;
         const where = !rules ? "" : joined ? ", joined" : `, ${FRONT_NAMES[front].toLowerCase()}`;
         return (
           <FloodPot
@@ -659,7 +664,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
                 fresh={won ? null : pour}
                 freshKey={moves.length}
                 corners={won ? undefined : corners}
-                contact={touching ? floodContact(replay.fronts!, cols) : undefined}
+                contact={contact}
               />
             </div>
             {end?.win ? <FloodWin w={paint.w} h={paint.h} heart={heart} /> : null}
