@@ -251,3 +251,18 @@ Today one lift throws every missile in the well, so the busiest moments are the 
 ## Night Shift (Joe, 31 December): "mostly okay"
 
 No rework. It moves to the tweaks list. Ideas drawn for it (draw the getaway, walk in his shadow, noise as a tool) are parked, not agreed.
+
+## Flail (agreed 31 December; a playable prototype first)
+
+Joe: "a boomerang type motion sounds good."
+
+- **Let go (the signature move):** lift the thumb and the ball flies off the way it was travelling; touch again and it comes home through everything in between. It should read as one flowing boomerang: out, and back to wherever the ship now is.
+- **Unarmed while it is away:** the player flies bare through the wave to set up the return line.
+- **The swing is the power:** the faster the ball when released, the further it flies and the more it breaks; a full-speed throw goes through armour.
+- **Circling still works but is the slow way.** The "going cold" rule goes.
+- **Waves built to be cut:** lines, rings and clusters, dealt fresh.
+- 75 seconds, six waves, speed worth more of the score.
+
+# Where the seven "keep but improve" games ended up (31 December)
+
+The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender and Flail each get a playable prototype page for Joe's phone before any stamped build. Night Shift stays as it is.
