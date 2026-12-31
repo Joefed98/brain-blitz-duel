@@ -4,7 +4,20 @@
 
 Use [PR #1050](https://github.com/Joefed98/brain-blitz-duel/pull/1050) for the puzzle, controls, deal, scoring and lesson. The earlier gameplay proposal on this branch was withdrawn. [Historic investigation and local checks](https://github.com/Joefed98/brain-blitz-duel/blob/c63bc9e141ee4304bbcada3efa58c5989945a7f6/docs/audit-dec30/perfect/onematch.md) refer to that discarded implementation.
 
-**Performance finding before further work.** The withdrawn implementation averaged 23.8 ms in the desktop development check and 20.0 ms on a local production build. The limit is 18.3 ms. Both failed. Compare the original release, the incoming renderer and the final renderer with the same Chromium. Isolate drawing and compositing, check motion and input, then run the unmodified game checks. Keep every input log.
+**Performance finding before further work.** The withdrawn implementation averaged 23.8 ms in the desktop development check and 20.0 ms on a local production build. The limit is 18.3 ms. Both failed. Compare the original release, the incoming renderer and the final renderer with the same Chromium. Isolate drawing and compositing, check motion and input, then run the unmodified game checks. Keep the release input logs intact.
+
+## Withdrawn example
+
+The merged replay check failed twice on a single example. Replay and `gradeAnswer` both returned 0 against its stored 200. Two different sets of boards had used the same revision during development. The example added here by `d0df668cd` used the withdrawn boards and was never dealt to players. The owner's instruction is to remove that one entry only.
+
+Locate it by comparing the exact bytes before and after that commit. It is run 445 of 454, labelled “Every board cleared, oneMatchRev 2 (30 Dec 2026)”. The other revision 2 example from #1050 stays. Verify that the other 453 runs and both puzzles are byte-for-byte unchanged in their original order, then grade the retained One Match runs and run the repository replay check again.
+
+### Stored example verification
+
+- **Pass** · Deleted exactly 2,480 bytes, including the comma, from `scripts/fixtures/replay-runs.json`. Inserting that single slice back at its old offset reconstructs the entire file from `edfffe264` byte for byte. All 442 runs from the original base survive, along with the 11 other additions and both stored puzzles.
+- **Pass** · Direct `gradeAnswer` replay of the seven entries for One Match, Tight Fit and Landing Lights. Both retained One Match entries scored their stored 200, including #1050's example.
+- **Fail, then pass** · `replay-check` originally failed both grades for the withdrawn example. With only that example removed, all 20,057 assertions passed over 765 runs, including 453 from this file. No assertion or threshold changed.
+- **Pass** · `reveal-score-check` matched the stored score across 2,202 rows.
 
 ## Approved stamp lines
 
