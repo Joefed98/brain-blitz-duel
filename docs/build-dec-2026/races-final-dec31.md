@@ -102,3 +102,18 @@ Joe: revert to the original design. The loop version "feels low stakes, simple a
 - Still cut: the tower falling and ending the run, hidden weights, a balance meter.
 - The tower changes with height: faster and wider crane swing, setbacks, wind high up. Dealt fresh from the seed.
 - 60 seconds. Score is height against a proved best run (height 160, flush or balanced floors 40), with no ceiling that every steady player reaches.
+
+## Roofbound (rebuilt, direction agreed 31 December; to be seen as a clip before it is built)
+
+Joe leaned towards retiring it, then described what it should be. It is kept on those terms. The parkour-race idea (timed wall kicks, flowing wall to wall) is NOT for this game; it is parked for Grappler or Moon Climb.
+
+- **A sprint through a lava cave**, with the feel of an endless runner and one twist: six surfaces.
+- **View:** straight down a six-sided tunnel. 2D or 2.5D, not full 3D ("a problem with the game is perhaps that it is now 3D"). The tunnel never rolls. Deep orange lava colours, a cave like the fiery last castle of a platform game: heat haze, embers, glowing rock.
+- **Control:** tap a surface and the Captain leaps onto it. Nothing else.
+- **About:** maintaining speed, fast reactions, accuracy and planning ahead (Joe's words).
+  - Speed climbs while the run is clean; a hit is a stumble that drops it.
+  - Dangers glow before they arrive; warnings shorten as speed rises.
+  - A leap to the next surface is quick; a leap across the tunnel takes longer in the air.
+  - The tunnel is visible well ahead; crystal lanes speed you up and rough ones slow you, so the fastest line is read in advance.
+- **Course:** stretches with different characters (open running, spike fields, a rising lava flood that takes the lower lanes, rockfall, narrow one-lane stretches), dealt fresh from the seed.
+- **Claude's picks, not yet confirmed by Joe:** a race under the race rule (90 seconds, a master out with 15 to 20 to spare); six surfaces; no control beyond tapping.
