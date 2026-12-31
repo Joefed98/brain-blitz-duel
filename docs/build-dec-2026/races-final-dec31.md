@@ -173,3 +173,22 @@ This replaces going through every arcade game one by one.
 - **Keep, but they need improvement** (to go through one at a time): The Divide, Circuit Duel, Charge & Bank, Rainbow Bridge, Return to Sender, Night Shift, Flail.
 - **Everything else is good** and gets tweaks only, no redesign.
 - Reworks already agreed stand: Hover, Vertigo, Downhill, Swerve, Meteor, Grappler, Roofbound, High Rise, Outpost.
+
+# After the clips (Joe, 31 December 17:41 and 17:44; PRs 1058 and 1059)
+
+**Roofbound** "looks quite good, maybe lacking a skill feature or 2". Agreed additions:
+- **The late leap:** leave a surface in the last stride before a hazard and you get a kick of speed. Leaving early gives nothing.
+- **Crystal charge:** running on crystal fills a charge. When full, the next leap is a dash that smashes through one rock wall. Some stretches put a wall across the fast line, so arriving charged is the reward for planning.
+- **The slide:** hold your own surface to slide under a low bar.
+- Tunnel drawn three a side. It was too hard as drawn (a good player got home 5 times in 12), so it is eased until the race rule's spread holds.
+
+**High Rise** "looks good, but looks a little easy and not that challenging". Agreed: it gets harder as it rises.
+- The tower sways more the taller it is and the more it leans, so the roof is a moving target.
+- The crane speeds up with height.
+- The wind is real: gusts push a floor in flight.
+- An unbalanced overhang snaps sooner the higher you are; a floor that misses the roof costs time as well as the floor.
+- The crane follows the tower; floors keep their own widths.
+
+**Swallow the Sun** "looks better, but I'm not sure it looks that skilful". Stays retired. Clips kept in PR 1058 in case a second real skill turns up.
+
+**Next for Roofbound and High Rise:** small playable prototype pages for Joe's phone, Roofbound first, before any stamped build.
