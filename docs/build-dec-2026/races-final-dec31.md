@@ -91,3 +91,14 @@ Joe: revert to the original design. The loop version "feels low stakes, simple a
 - **Shape, undecided.** Joe asked whether a 3D box would work better. Two versions are to be drawn as clips for him to watch:
   1. Inside the box: a glass cube about nine squares each way, chase camera behind the meteor, swipe to turn, climb and dive; the star marked at the screen edge and by light spots on three walls; lanes as tubes, wormholes as rings. Worry: the tail stops mattering and routes cannot be read.
   2. On the outside of the cube: six faces of about seven by seven, camera looking down on the current face with the neighbours falling away; same four swipes; the cube rolls a quarter turn as the snake crosses an edge and the screen direction is kept; wormholes bored through to the opposite face; the tail wraps round. Worry: the roll at the edge may feel dizzy.
+
+## High Rise (direction, 31 December; Joe: "sounds interesting", to be seen drawn before it is built)
+
+- **The floor keeps the crane's swing** when released. It lands, slides along the roof and stops where friction says. Dropping is a throw to judge, not a beat to hit.
+- **Throw early at full swing for pace, or wait for safety.** The early throw brings the next floor sooner.
+- **The overhang is a tool, not only a fault** (Joe: the old lean "didn't add any tactical advantage, only a disadvantage"). An overhang stays and the tower tips slowly toward it. Overhang the other side with the next floor and the pair settles level and both are kept, so the roof is wider than before. Fail to balance in time and the overhang snaps off, the same cost as a trimmed floor today.
+- **Why lean on purpose:** a wider roof is a bigger target for full-speed throws, it undoes earlier trims, and it follows the building when it shifts sideways.
+- Floors have visible weights and the next one is always in view. Narrow and wide pairs stay.
+- Still cut: the tower falling and ending the run, hidden weights, a balance meter.
+- The tower changes with height: faster and wider crane swing, setbacks, wind high up. Dealt fresh from the seed.
+- 60 seconds. Score is height against a proved best run (height 160, flush or balanced floors 40), with no ceiling that every steady player reaches.
