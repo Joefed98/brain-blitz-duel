@@ -8,7 +8,7 @@ Figures are milliseconds, **before → after**. The [first sweep](https://github
 
 | Order | Game | 390 Play | Start max | Frame | Input | 1440 Play | Start max | Frame | Input |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | Gridlock | 5034→4301 | 1063→888 | 69.0→29.1 | 157→140 | 5118→3901 | 1405→377 | 130.4→38.1 | 53→53 |
+| 1 | Gridlock | 5034→3487 | 1063→267 | 69.0→23.6 | 157→33 | 5118→3918 | 1405→457 | 130.4→20.7 | 53→7 |
 | 2 | Codebreaker | 4908→3736 | 942→402 | 80.4→29.8 | 114→74 | 4130→3492 | 607→331 | 75.0→43.1 | 279→120 |
 | 3 | Colour Flood | 5700→3330 | 890→192 | 51.7→20.2 | 105→69 | 4362→3280 | 622→163 | 47.6→43.0 | 86→91 |
 | 4 | Ball Tracker | 4389→3432 | 459→268 | 66.2→24.6 | 92→66 | 4522→3455 | 375→177 | 59.0→37.0 | 85→47 |
@@ -47,7 +47,7 @@ Figures are milliseconds, **before → after**. The [first sweep](https://github
 | – | Minefield | 3582→3195 | 208→132 | 22.6→16.7 | 45→44 | 3709→3270 | 131→114 | 19.5→18.7 | 11→19 |
 | – | Labyrinth | 3555→3520 | 177→508 | 16.9→20.2 | 31→33 | 3843→3276 | 301→157 | 19.8→20.3 | 13→10 |
 | – | Topsy-Turvy | 3572→3832 | 216→485 | 19.9→20.3 | 28→32 | 3616→3952 | 200→406 | 18.8→20.5 | 4→11 |
-| | **Median** | 3932→3428 | 267→268 | 21.8→20.2 | 47→41 | 3986→3485 | 340→331 | 25.2→24.6 | 27→29 |
+| | **Median** | 3932→3428 | 267→267 | 21.8→20.2 | 47→40 | 3986→3485 | 340→331 | 25.2→22.6 | 27→29 |
 
 ## What the numbers include
 
@@ -71,6 +71,12 @@ This is a quick screen for where to investigate. Each size has one observation p
 In the second desktop Blueprint sample two tasks ran for 784 and 2,894 ms shortly after the board appeared. The press scheduled for 240 ms reached dispatch after 3,916 ms. The sample contains 17 intervals. Its mean interval is 244.1 ms. That is a repeatable stall in this browser. Blueprint falls outside the ten selected for individual work.
 
 [Pipeline](pipes.md) includes the requested repairs to Reset and the reverse shortcut. Its note separates the measurements after the shared work from the final numbers. It did not take one of the ten places.
+
+## Individual measurements
+
+The after values include the individual work for these games. The linked notes compare it with the shared build, including alternating runs and samples with actual moves.
+
+1. [Gridlock](unblock.md)
 
 ## Repeat the sweep
 

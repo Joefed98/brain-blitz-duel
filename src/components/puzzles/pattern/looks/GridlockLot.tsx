@@ -4,7 +4,7 @@
  * opens green while it stands there. Every car keeps its own cells as its drag target; the art inside is drawn at a car's
  * true shape, never stretched to a tall cell. Drawn from the board the shared rules decided; it writes nothing.
  */
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { memo, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 
 import { gateHome } from "@/lib/duel/unblock";
 import type { UnblockGate, UnblockLot, UnblockVehicle } from "@/lib/duel/types";
@@ -24,8 +24,8 @@ const FLAKE = ["M6 15.1h.6M13.9 3.3h.6M9.4 15.4h.6M12.1 16h.6M14.8 1.6h.6M15.5 0
 /** Which gates a board shows: its own, or Easy's one for the gold car. */
 export const lotGates = (gates: readonly UnblockGate[] | undefined): readonly UnblockGate[] => gates ?? [{ id: 0, side: 1 }];
 
-/** A car or lorry from above, nose to the right, `L` x `W` px; turned by its wrapper. */
-function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; paint: Paint; lorry: boolean; mark: number; variant: number }) {
+/** The wrapper moves on every drag. The drawing changes only with the car or its measured size. */
+const CarSvg = memo(function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; paint: Paint; lorry: boolean; mark: number; variant: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ""), [light, body, deep, roof] = paint, r1 = (v: number) => Math.round(v * 10) / 10;
   const y = (v: number) => r1(v * W), x = (v: number) => r1(v * L), lamp = r1(W * 0.115);
   const defs = (
@@ -152,7 +152,7 @@ function CarSvg({ L, W, paint, lorry, mark, variant }: { L: number; W: number; p
       {lamps}
     </svg>
   );
-}
+});
 
 /** The car in its own cells: `cw` x `ch` px each. */
 export function GridlockCar({ vehicle, mark, side = 1, cw, ch }: { vehicle: UnblockVehicle; mark: number; side?: 1 | -1; cw: number; ch: number }) {
@@ -172,7 +172,15 @@ export function GridlockCar({ vehicle, mark, side = 1, cw, ch }: { vehicle: Unbl
   );
 }
 
-function Gate({ axis, side, index, home, at, size }: { axis: "h" | "v"; side: 1 | -1; index: number; home: boolean; at: CSSProperties; size: number }) {
+const Gate = memo(function Gate({ axis, side, index, home, left, top, size }: {
+  axis: "h" | "v";
+  side: 1 | -1;
+  index: number;
+  home: boolean;
+  left: number;
+  top: number;
+  size: number;
+}) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ""), colour = MARK_COLOURS[index % 3]!, D = 23;
   // Drawn as the right-hand gate, D wide and `size` long.
   return (
@@ -182,7 +190,7 @@ function Gate({ axis, side, index, home, at, size }: { axis: "h" | "v"; side: 1 
       aria-label={`${MARK_NAMES[index] ?? "Marked"} gate${home ? ", car home" : ""}`}
       data-unblock-gate={index}
       data-home={home ? "" : undefined}
-      style={{ ...at, "--glow": colour } as CSSProperties}
+      style={{ left, top, width: axis === "h" ? D : size, height: axis === "h" ? size : D, "--glow": colour } as CSSProperties}
     >
       <svg viewBox={`0 0 ${D} ${size}`} width={D} height={size} style={{ transform: `translate(-50%, -50%) rotate(${axis === "h" ? (side > 0 ? 0 : 180) : side > 0 ? 90 : -90}deg)` }} aria-hidden="true">
         <defs>
@@ -209,7 +217,7 @@ function Gate({ axis, side, index, home, at, size }: { axis: "h" | "v"; side: 1 
       <i className="gl-flash" />
     </span>
   );
-}
+});
 
 export interface GridlockLotProps {
   vehicles: readonly UnblockVehicle[];
@@ -227,12 +235,16 @@ export interface GridlockLotProps {
 }
 export function GridlockLot({ vehicles, gates, lot, cell, finish, still, gridRef, car, children }: GridlockLotProps) {
   const root = useRef<HTMLDivElement>(null), { cols, rows } = lot;
-  const [box, setBox] = useState({ w: 386, h: 687 });
+  // The live grid has its own size. Draw the fleet once at that size, before paint, instead of
+  // building every SVG at the still image's scale and immediately replacing its paths on desktop.
+  const [measured, setBox] = useState<{ w: number; h: number } | null>(null);
+  const box = measured ?? { w: 386, h: 687 };
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
     const measure = () => {
-      if (el.clientWidth && el.clientHeight) setBox((b) => (b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth, h: el.clientHeight }));
+      const w = el.clientWidth, h = el.clientHeight;
+      if (w && h) setBox((b) => (b?.w === w && b.h === h ? b : { w, h }));
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -249,7 +261,6 @@ export function GridlockLot({ vehicles, gates, lot, cell, finish, still, gridRef
   ch = Math.min(ch, cw * 2);
   const w = cw * cols, h = ch * rows, x0 = (box.w - w) / 2, y0 = Math.max(top, (box.h - h - foot - top) / 2 + top);
   const markOf = (id: number) => gates.findIndex((g) => g.id === id);
-  const D = 23;
   return (
     <div ref={root} className="gl-lot" data-ending={finish?.kind} data-still={still || undefined}>
       <div className="gl-frame" style={{ left: x0 - side, top: y0 - top, width: w + 2 * side, height: h + top + foot }}>
@@ -275,7 +286,7 @@ export function GridlockLot({ vehicles, gates, lot, cell, finish, still, gridRef
               );
             })
           : null}
-        {vehicles.map((v) => {
+        {(!car || measured) && vehicles.map((v) => {
           const mark = markOf(v.id), art = <GridlockCar vehicle={v} mark={mark} side={gates[mark]?.side ?? 1} cw={cw} ch={ch} />;
           return car ? (
             car(v, art)
@@ -292,7 +303,18 @@ export function GridlockLot({ vehicles, gates, lot, cell, finish, still, gridRef
           if (!v) return null;
           const along = v.axis === "h", size = Math.min(57, Math.round((along ? ch : cw) * (along ? 0.96 : 1.1)));
           const out = g.side > 0 ? (along ? w : h) + 5 * k : -5 * k;
-          return <Gate key={g.id} axis={v.axis} side={g.side} index={i} home={gateHome(vehicles, g, lot)} size={size} at={along ? { left: out, top: (v.row + 0.5) * ch, width: D, height: size } : { left: (v.col + 0.5) * cw, top: out, width: size, height: D }} />;
+          return (
+            <Gate
+              key={g.id}
+              axis={v.axis}
+              side={g.side}
+              index={i}
+              home={gateHome(vehicles, g, lot)}
+              size={size}
+              left={along ? out : (v.col + 0.5) * cw}
+              top={along ? (v.row + 0.5) * ch : out}
+            />
+          );
         })}
         {children}
       </div>
