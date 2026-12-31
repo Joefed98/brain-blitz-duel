@@ -216,3 +216,13 @@ Today there is one line and any line will do, so a round is one small job repeat
 - **It gets faster** through the round.
 - **The speed control moves to the side** of the board, away from the bottom row of tiles.
 - **Dealt fresh:** tiles, terminals and a few dead squares to route round. 75 seconds, three sparks as lives.
+
+## Charge & Bank (agreed 31 December; a playable prototype first)
+
+Joe's play note: the charging timing does not feel good. The reviews: the greed runs out, the right play is always the same.
+
+- **Charging is a rhythm you can feel:** one tap on each beat, a pulse you can see and hear. The beat quickens as the multiplier climbs. A missed beat knocks the multiplier down a step; it does not empty the dial.
+- **Catch the surge (the signature move):** do not bank; hit Charge at the instant the bolts meet. A catch **doubles** what is on the dial (Joe: double, not half as much again). Miss and it is all gone.
+- **Surges dealt fresh:** real and false warnings stay readable, but when they come and how long they run changes every round.
+- **No partial banking** (Joe turned "bank some, risk some" down). A bank takes everything, as now.
+- 60 seconds. All of the score is energy secured, against the best possible on that deal.
