@@ -480,7 +480,7 @@ export const threeView: ThreeViewModule<SvrState> = {
       },
     });
     const cuts = CUTS.map((c) => {
-      const g = new IcosahedronGeometry(1, host.software ? Math.min(c.detail, 5) : c.detail),
+      const g = new IcosahedronGeometry(1, host.software ? Math.min(c.detail, 9) : c.detail),
         m = new InstancedMesh(g, rockMat, c.room),
         iron = new InstancedBufferAttribute(new Float32Array(c.room * 3), 3);
       iron.setUsage(DynamicDrawUsage);

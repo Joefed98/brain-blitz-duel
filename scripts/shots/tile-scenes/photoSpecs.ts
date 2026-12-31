@@ -263,7 +263,7 @@ export const PHOTO_SPECS: Partial<Record<PuzzleType, PhotoSpec>> = {
     patch: {
       "src/lib/arcade/swerveRace.renderer.ts": [
         ["if (hudInWorld())", "if (false)"],
-        ["if (view.over < 0.45)", "if (false)"],
+        ["if (view.over < .45)", "if (false)"],
       ],
     },
   },

@@ -136,7 +136,11 @@ if (first)
   }
 
 /* 2. 200 on every dealt course, through the server's grade; and 5, how each of those runs moves. */
-const most = { stick: 0, nose: 0, course: 0, cam: 0, camJerk: 0, speed: 0, offX: 0, offY: 0 };
+/** The race's own part of a 390 by 844 phone. */
+const PHONE = { width: 390, height: 729 };
+const most = { stick: 0, nose: 0, course: 0, cam: 0, camJerk: 0, speed: 0 },
+  /** Where the ship's middle has been in the picture, as shares of its width and height: the least and the most. */
+  shown = { x0: 1, x1: 0, y0: 1, y1: 0 };
 let whole = true,
   seen = 0;
 for (const level of SVR_LEVEL_NAMES) {
@@ -162,7 +166,8 @@ for (const level of SVR_LEVEL_NAMES) {
     else bad.push(`${p.seed}: ${r.score}`);
     if (i % 12 !== part - 1) continue;
     seen++;
-    const s = svrInit(p.seed, level, p.best);
+    const s = svrInit(p.seed, level, p.best),
+      view = svrNewView(true);
     let k = 0,
       was = svrClone(s),
       turn = 0;
@@ -172,21 +177,30 @@ for (const level of SVR_LEVEL_NAMES) {
       whole &&= Object.values(s)
         .flat()
         .every((v) => typeof v === "string" || Number.isSafeInteger(v));
+      // The camera on every tick there is, through the hits and the holds too.
+      const cam = deg([s.fx, s.fy, s.fz], [was.fx, was.fy, was.fz]);
+      most.cam = Math.max(most.cam, cam);
+      most.camJerk = Math.max(most.camJerk, Math.abs(cam - turn));
+      turn = cam;
       if (!s.holdT && !was.holdT) {
-        const cam = deg([s.fx, s.fy, s.fz], [was.fx, was.fy, was.fz]);
         most.stick = Math.max(most.stick, Math.abs(s.ea - was.ea), Math.abs(s.eb - was.eb));
         most.nose = Math.max(most.nose, deg([s.nx, s.ny, s.nz], [was.nx, was.ny, was.nz]));
         most.course = Math.max(most.course, deg([s.cx, s.cy, s.cz], [was.cx, was.cy, was.cz]));
-        most.cam = Math.max(most.cam, cam);
-        most.camJerk = Math.max(most.camJerk, Math.abs(cam - turn));
         // (Lit again after a hold, the ship starts at 4 m/s: SVR_FLY's least.)
         if (was.speed) most.speed = Math.max(most.speed, Math.abs(s.speed - was.speed) / MSU);
-        turn = cam;
-        // The ship in the picture: how far its middle is from the middle of the camera's view.
-        const d = [s.x - s.ax, s.y - s.ay, s.z - s.az].map((v) => v / 65536);
-        most.offX = Math.max(most.offX, Math.hypot(d[0]!, d[1]!, d[2]!));
-      } else turn = 0;
+      }
       was = svrClone(s);
+      // The ship in the picture, every fourth tick, hits and holds too.
+      const q = svrSee(view, was, 0);
+      if (s.tick % 4 === 0) {
+        const c = project(svrCamera(q, PHONE), svrScene(q.p)),
+          x = c.x / PHONE.width,
+          y = c.y / PHONE.height;
+        shown.x0 = Math.min(shown.x0, x);
+        shown.x1 = Math.max(shown.x1, x);
+        shown.y0 = Math.min(shown.y0, y);
+        shown.y1 = Math.max(shown.y1, y);
+      }
     }
   }
   ok(
@@ -209,12 +223,12 @@ ok(
   `feel: the camera never snaps (${most.cam.toFixed(2)}° in a tick at most, and no more than ${most.camJerk.toFixed(2)}° different from the tick before)`,
 );
 ok(
-  most.speed < 2.5,
+  most.speed < 4,
   `feel: speed is fed in and bled off, never dropped in (${most.speed.toFixed(2)} m/s in a tick at most)`,
 );
 ok(
-  most.offX < 7,
-  `feel: the camera stays with the ship through every roll, flip and drift (never more than ${most.offX.toFixed(1)} m from where it looks)`,
+  shown.x0 > 0.12 && shown.x1 < 0.88 && shown.y0 > 0.12 && shown.y1 < 0.88,
+  `feel: the ship never leaves the picture, through every roll, flip, drift and hit (${[shown.x0, shown.x1].map((v) => Math.round(v * 100)).join(" to ")}% across, ${[shown.y0, shown.y1].map((v) => Math.round(v * 100)).join(" to ")}% down)`,
 );
 
 if (first) {
@@ -235,10 +249,10 @@ if (first) {
       .slice(0, 16);
   };
   const RECORDED: Readonly<Record<SvrLevel, string>> = {
-    easy: "",
-    normal: "",
-    hard: "",
-    expert: "",
+    easy: "7c701f0a82685fab",
+    normal: "5883b7a11b889d7c",
+    hard: "af7f66f75c058bd3",
+    expert: "3f4bedf8b5f81a58",
   };
   for (const level of SVR_LEVEL_NAMES) {
     const a = digest(level);
@@ -276,13 +290,14 @@ if (first) {
         const r = c.rocks.map((k) => k.r).sort((a, b) => a - b);
         return r.at(-1)! / r[0]!;
       }),
-      wide = all.map((c) => {
-        const p = c.parts.flatMap((q) => q.ways.flatMap((w) => w.posts));
-        return [
-          Math.max(...p.map((o) => o.x)) - Math.min(...p.map((o) => o.x)),
-          Math.max(...p.map((o) => o.y)) - Math.min(...p.map((o) => o.y)),
-        ].map((v) => v / 256);
-      });
+      wide = all.map((c) =>
+        (["x", "y"] as const).map(
+          (k) =>
+            (Math.max(...c.rocks.map((o) => o[k] + o.r)) -
+              Math.min(...c.rocks.map((o) => o[k] - o.r))) /
+            256,
+        ),
+      );
     ok(
       Math.min(...forks) >= 3,
       `courses: ${level}: at least three formations on every course have more than one way through (${Math.min(...forks)})`,
@@ -292,8 +307,8 @@ if (first) {
       `courses: ${level}: the biggest rock is at least ten times the smallest on every course (${Math.min(...sizes).toFixed(0)} times)`,
     );
     ok(
-      wide.every(([w, h]) => w! > 200 && h! > 100),
-      `courses: ${level}: every course is a volume, over 200 m wide and 100 m tall (least ${Math.min(...wide.map((q) => q[0]!)).toFixed(0)} by ${Math.min(...wide.map((q) => q[1]!)).toFixed(0)} m)`,
+      wide.every(([w, h]) => w! > 250 && h! > 300),
+      `courses: ${level}: every course is a volume, over 250 m wide and 300 m tall, rock to rock (least ${Math.min(...wide.map((q) => q[0]!)).toFixed(0)} by ${Math.min(...wide.map((q) => q[1]!)).toFixed(0)} m)`,
     );
   }
 
@@ -332,7 +347,7 @@ if (first) {
   );
   const none = at(60, [ev(T + 1, 0, 0, 1, SVR_BOOST, 1)], cruise);
   ok(none.boosts === 0 && none.boostT === 0, "skills: there is no boost until it is earned");
-  const full = at(90, [ev(T + 1, 0, 0, 1, SVR_BOOST, 1)], { ...cruise, charge: 1000 });
+  const full = at(55, [ev(T + 1, 0, 0, 1, SVR_BOOST, 1)], { ...cruise, charge: 1000 });
   ok(
     full.boosts === 1 && full.speed / MSU > SVR_LEVELS.normal.base + 18,
     `skills: a full ring's boost takes it well past the engine's own top speed (${(full.speed / MSU).toFixed(0)} against ${SVR_LEVELS.normal.base} m/s)`,

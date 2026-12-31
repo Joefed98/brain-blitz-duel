@@ -24,6 +24,7 @@ import {
   SVR_SLOT,
   svrCourse,
   svrReach,
+  SVR_CUTS,
   type SvrCourse,
   type SvrRock,
 } from "./swerveRaceCourse";
@@ -263,8 +264,19 @@ export function svrSee(view: SvrView, state: SvrState, now: number): SvrShown {
     sl = Math.sin(view.lean),
     up = add([up0[0] * cl, up0[1] * cl, up0[2] * cl], right0, sl),
     right = unit(cross(up, ahead));
-  const eye = add(add(add(anchor, ahead, -(20.5 + view.pull)), up0, 6.1), right0, jolt),
-    look = add(add(anchor, ahead, 32), up0, 2.4);
+  // Thrown off a rock, the ship can go faster than the camera: well to a side, the picture goes with it, softly, so it is
+  // never further than two thirds of the way to the edge.
+  const along = (w: V): number => p.reduce((sum, q, j) => sum + (q - anchor[j]!) * w[j]!, 0),
+    near = Math.max(8, 20.5 + view.pull + along(ahead)) / 20.5,
+    wide = along(right0),
+    past = Math.max(0, Math.abs(wide) - 3 * near),
+    mid = add(
+      anchor,
+      right0,
+      Math.sign(wide) * (past - 2 * near * (1 - Math.exp(-past / (2 * near)))),
+    );
+  const eye = add(add(add(mid, ahead, -(20.5 + view.pull)), up0, 6.1), right0, jolt),
+    look = add(add(mid, ahead, 32), up0, 2.4);
   // The race is over: through the ring it flies on and away while the camera falls back; out of time the engine dies and it coasts.
   if (s.done || s.tick >= SVR_RUN_TICKS) {
     if (!view.still && view.at > state.tick - 1.2) view.over += dt / 1000;
@@ -340,6 +352,62 @@ function skinPoints(cut: number, turn: number, n: number): V[] {
         ) / M;
     return [d[0] * far, d[1] * far, d[2] * far];
   });
+  // The chipped faces' own edges and corners, where the outline is sharpest: along the line where two faces meet, from one
+  // end to the other, and round each face's rim.
+  const faces = SVR_CUTS[cut]!.map(([x, y, z, d]) => {
+      const X = x / M,
+        Z = z / M;
+      return {
+        n: (turn === 0
+          ? [X, y / M, Z]
+          : turn === 1
+            ? [-Z, y / M, X]
+            : turn === 2
+              ? [-X, y / M, -Z]
+              : [Z, y / M, -X]) as V,
+        d: d / M,
+      };
+    }),
+    dot3 = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    keep = (p: V): void => {
+      if (Math.hypot(...p) <= 1.0005 && faces.every((f) => dot3(p, f.n) <= f.d + 0.0005))
+        out.push(p);
+    };
+  const round = n < 100 ? 6 : 16;
+  for (const [i, a] of faces.entries()) {
+    const side = unit(cross(a.n, Math.abs(a.n[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0])),
+      other = cross(a.n, side),
+      rim = Math.sqrt(Math.max(0, 1 - a.d * a.d));
+    for (let k = 0; k < round; k++) {
+      const t = (k * TAU) / round;
+      keep(
+        add(
+          add([a.n[0] * a.d, a.n[1] * a.d, a.n[2] * a.d], side, rim * Math.cos(t)),
+          other,
+          rim * Math.sin(t),
+        ),
+      );
+    }
+    for (const b of faces.slice(i + 1)) {
+      const c = dot3(a.n, b.n),
+        w = 1 - c * c;
+      if (w < 1e-6) continue;
+      const p = (a.d - b.d * c) / w,
+        q = (b.d - a.d * c) / w,
+        at: V = [a.n[0] * p + b.n[0] * q, a.n[1] * p + b.n[1] * q, a.n[2] * p + b.n[2] * q],
+        half = 1 - dot3(at, at);
+      if (half <= 0) continue;
+      const way = unit(cross(a.n, b.n)),
+        most = Math.sqrt(half),
+        ends = [-most, most];
+      for (const f of faces) {
+        if (f === a || f === b) continue;
+        const s = dot3(f.n, way);
+        if (Math.abs(s) > 1e-6) ends.push((f.d - dot3(f.n, at)) / s);
+      }
+      for (const t of ends) if (Math.abs(t) <= most + 1e-9) keep(add(at, way, t));
+    }
+  }
   SKINS.set(key, out);
   return out;
 }
@@ -365,7 +433,11 @@ export function svrOutline(
     big = r * g * 1.25;
   if (Math.abs(X * g) - big > size.width / 2 || Math.abs(Y * g) - big > size.height / 2)
     return null;
-  const all = skinPoints(k.cut, k.turn, points ?? (r * g > 70 ? 420 : r * g > 18 ? 160 : 40))
+  const all = skinPoints(
+    k.cut,
+    k.turn,
+    points ?? (r * g > 900 ? 3000 : r * g > 260 ? 1200 : r * g > 70 ? 420 : r * g > 18 ? 160 : 60),
+  )
     .map((p) => {
       const v: V = [p[0] * r, p[1] * r, p[2] * r],
         z = foc / (Z + on(v, f));

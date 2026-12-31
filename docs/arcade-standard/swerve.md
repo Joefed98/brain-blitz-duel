@@ -30,10 +30,10 @@ before the race was built). Sim `src/lib/arcade/swerveRace.ts`, courses `swerveR
   2.8 s at 30 m/s over the engine's own top speed.
 - **A hit** takes all the speed and holds the ship 0.5 s, a quarter of a second more each time, to 1.5 s. It costs no points.
 - **The camera** is part of the sim, because the stick is read on the picture the player sees. It turns after the ship on eases of its own: over the
-  proved runs it never turns more than 1.6° in a tick, and never more than 0.3° differently from the tick before.
+  proved runs, hits and holds included, it never turns more than 1.6° in a tick, and never more than 0.3° differently from the tick before.
 
 **The courses.** A course is nine parts drawn from twelve kinds (arc, needles, switchback, ridge, well, ways, knot, giant, hoops, pillars, and the
-launch and the run home), in an order, heading, side, height and size dealt from the seed: 3.6 to 4.8 km long, over 200 m wide and 100 m tall. The
+launch and the run home), in an order, heading, side, height and size dealt from the seed: 3.6 to 4.8 km long, over 280 m wide and 370 m tall from rock to rock. The
 first way through a part is short and asks for a roll, a flip or a burn; the others go round it. About 1,100 rocks stand on it, from 4 m across to giants of 86 m. Nothing but
 rock stops the ship: off every way it is only slower, in the dust.
 
