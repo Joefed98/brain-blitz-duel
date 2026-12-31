@@ -76,3 +76,18 @@ Retired completely: rooms, Ranked and Practice. If it ever returns it is as a li
 - Every round dealt fresh from the seed so it cannot be memorised: the waves, the shop (four or five tower types from a larger set), the valley (build spots, high ground, where the roads meet) and one twist shown before the start.
 - Scoring: base health kept is the largest part, then enemies stopped, then money unspent and waves sent early. 200 reachable on every deal.
 - Levels: more enemy types mixed, less money, shorter pauses, both roads at once on Expert.
+
+## Meteor (direction agreed 31 December; shape to be chosen from clips)
+
+Joe: revert to the original design. The loop version "feels low stakes, simple and not that challenging".
+
+- **One star at a time.** Take it and the next appears. The game is a constant cycle of "what is the fastest way to the next star".
+- **Speed lanes** and **wormholes**, as in the original.
+- **Gold stars appear briefly**, so the player chooses between the temporary gold and the standard star.
+- **The tail grows** and is the hazard. Loops no longer score.
+- **No streak** (Joe: it muddies the scoring; players are already going as fast as they can).
+- **One added movement skill** that a skilful player uses to gain an advantage. Candidates put to Joe, none chosen yet: the skim (a burst of speed for passing right alongside a rock or the dark tail), riding your own fresh tail as a speed lane, a rare dash over obstacles, an early-swipe drift turn. Claude's pick: the skim.
+- **Scoring** has no early cap: a star is worth more the faster it is reached. Lanes, wormholes and star positions are dealt fresh from the room seed.
+- **Shape, undecided.** Joe asked whether a 3D box would work better. Two versions are to be drawn as clips for him to watch:
+  1. Inside the box: a glass cube about nine squares each way, chase camera behind the meteor, swipe to turn, climb and dive; the star marked at the screen edge and by light spots on three walls; lanes as tubes, wormholes as rings. Worry: the tail stops mattering and routes cannot be read.
+  2. On the outside of the cube: six faces of about seven by seven, camera looking down on the current face with the neighbours falling away; same four swipes; the cube rolls a quarter turn as the snake crosses an edge and the screen direction is kept; wormholes bored through to the opposite face; the tail wraps round. Worry: the roll at the edge may feel dizzy.
