@@ -32,6 +32,7 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { BP_ART, BP_MARGIN, BP_PLATE, BP_PLINTH, bpCamera, type BlueprintBoardModule, type BlueprintBoardView, type BpBuildSpec, type BpCubeLook } from "../blueprintBoardTypes";
 import { SOFTWARE_RATIO, createHost, type ThreeHost } from "../host";
 import { applyLighting } from "../lighting";
+import { blueprintDiffuse } from "./blueprintLight";
 
 /** The key light's direction (scene, toward the light): high, from the upper left of the screen (lights the +y face). */
 const KEY_DIR: [number, number, number] = [-0.35, 1, 0.55];
@@ -66,7 +67,8 @@ function plateTexture(n: number): CanvasTexture | null {
 class BlueprintBoard implements BlueprintBoardView {
   private readonly fixed = new Group();
   private readonly live = new Group();
-  private key = "";
+  private shape = "";
+  private layout = "";
   private undoLights: (() => void) | null = null;
   private readonly geos = new Map<string, BufferGeometry>();
   private readonly mats = new Map<string, Material>();
@@ -119,7 +121,7 @@ class BlueprintBoard implements BlueprintBoardView {
     }
   }
 
-  /** The parts that change only with the layout: the walnut block, the plate and its trim, the lights, the camera. */
+  /** The walnut block, plate, trim and lights depend only on grid size and maximum height. */
   private build(sp: BpBuildSpec): void {
     this.clearGroup(this.fixed);
     const n = sp.n, M = BP_MARGIN;
@@ -142,7 +144,14 @@ class BlueprintBoard implements BlueprintBoardView {
       this.fixed.add(trim);
     }
     this.undoLights?.();
-    this.undoLights = applyLighting(this.host.renderer, this.host.scene, "studio", 60, !this.host.software ? { centre: [n / 2, 0, n / 2], half: n + sp.hm, mapSize: 1024, radius: 4 } : undefined);
+    this.undoLights = applyLighting(
+      this.host.renderer,
+      this.host.scene,
+      "studio",
+      60,
+      this.host.software ? undefined : { centre: [n / 2, 0, n / 2], half: n + sp.hm, mapSize: 1024, radius: 4 },
+      this.host.software ? blueprintDiffuse() : undefined,
+    );
     // Aim the preset's key from the upper left of the screen, with biases sized for one-unit cubes.
     this.host.scene.traverse((o) => {
       const d = o as DirectionalLight;
@@ -158,7 +167,6 @@ class BlueprintBoard implements BlueprintBoardView {
     this.red = new PointLight(new Color(BP_ART.red), 0, (n + sp.hm) * 3, 1.2);
     this.red.position.set(-1.5, sp.hm + 1, -1.5);
     this.fixed.add(this.warm, this.red);
-    this.host.setCamera(bpCamera(sp));
   }
 
   /** The cubes and the finish's lights. */
@@ -183,10 +191,15 @@ class BlueprintBoard implements BlueprintBoardView {
   }
 
   draw(sp: BpBuildSpec, ratio: number): void {
-    const key = `${sp.w}|${sp.h}|${sp.e.toFixed(3)}|${sp.ox}|${sp.oy}|${sp.n}|${sp.hm}`;
-    if (key !== this.key) {
-      this.key = key;
+    const shape = `${sp.n}|${sp.hm}`;
+    const layout = `${shape}|${sp.w}|${sp.h}|${sp.e.toFixed(3)}|${sp.ox}|${sp.oy}`;
+    if (shape !== this.shape) {
       this.build(sp);
+      this.shape = shape;
+    }
+    if (layout !== this.layout) {
+      this.host.setCamera(bpCamera(sp));
+      this.layout = layout;
     }
     this.live.clear();
     this.dress(sp);
