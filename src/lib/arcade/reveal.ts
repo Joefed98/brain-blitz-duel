@@ -14,6 +14,7 @@ import { CLAY_AGREED, CLAY_DOUBLES, clayAgreedScore, clayDepthScore, clayDoubles
 import { MATCHUP_PAR_RAW, matchupCoreGemsOf, matchupGoalsMet, matchupGoalsOf, matchupTreasuresOf, matchupV16RulesOf, type MatchupState } from "./matchup";
 import { WF_PAR } from "./wordfall";
 import { hoverRaceTicks, isHoverRace } from "./hoverRace";
+import { hoverSkimFlown, hoverSkimLength, hoverSkimTicks, isHoverSkim } from "./hoverSkim";
 import { HOVER_CHAINS, HOVER_TIGHT_GATES, HOVER_V2_GATES_SCORE, HOVER_V2_STARS_SCORE } from "./hover";
 import { WAV_BOSS_HP, WAV_V2_WAVES } from "./wavefront";
 import { BAND_SPECS } from "./bandParts";
@@ -433,6 +434,19 @@ const BUILDERS: Record<string, Builder> = {
   hover: (r, s) => {
     // hoverRev 16 (the flight race): the share of the course on the axis, how it was flown as the tiles.
     const race = r["state"];
+    // hoverRev 17 (the skimming race): the same axis; what won the speed as the tiles.
+    if (isHoverSkim(race))
+      return {
+        axis: { value: race.ended === 1 ? 100 : Math.min(99, Math.floor((100 * hoverSkimFlown(race)) / hoverSkimLength(race.course))), max: 100, label: "Course flown" },
+        lines: [],
+        tiles: [
+          { label: race.ended === 1 ? "Finished in" : "Out of time", value: sec(hoverSkimTicks(race) / 60) },
+          { label: "Skips", value: String(race.skips) },
+          { label: "Rolls", value: String(race.rolls) },
+          { label: "Crashes", value: String(race.crashes) },
+        ],
+        outcome: race.ended === 1 ? "finish" : "time",
+      };
     if (isHoverRace(race))
       return {
         axis: { value: Math.min(100, Math.floor((100 * race.distance) / race.course.len)), max: 100, label: "Course flown" },

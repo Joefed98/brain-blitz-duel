@@ -81,6 +81,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("hover", 10, "pop", "flying-start", 40, "A flying start"),
   fx("hover", 11, "streak", "boost", 35, "A stored boost used"),
   fx("hover", 12, "final", "finish-line", 90, "Across the finish line", "finish"),
+  // hoverRev 17 (31 Dec 2026, the skimming race): fire on its rounds only (the flying start and the line are the race's own, above).
+  fx("hover", 13, "streak", "roll", 20, "A whole roll"),
+  fx("hover", 14, "perfect", "power-skip", 45, "A power skip"),
+  fx("hover", 15, "combo", "skip-chain", 50, "Ten skips and rolls in a row"),
   // Breaker
   fx("breaker", 0, "perfect", "power-up", 25, "Power-up caught"),
   fx("breaker", 1, "streak", "bricks", 20, "Bricks streak (every 10)"),

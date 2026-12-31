@@ -601,7 +601,8 @@ const CALL_SITES: Record<string, Record<string, number>> = {
 // and its fall: impact 47 → 52.
 // Swallow the Sun and Flail (27 Dec 2026; pre-approved: follows from adding games): Swallow torn (error) and the sun eaten (celebrate); Flail's mine
 // and boss hit (impact), big swing (success), shield lost (error) and win (celebrate): success 32 → 33, error 12 → 14, impact 47 → 49, celebrate 6 → 8.
-const FEEL = { success: 33, error: 14, impact: 54, tick: 8, go: 1, celebrate: 8 };
+const FEEL = { success: 34, error: 15, impact: 56, tick: 8, go: 2, celebrate: 8 };
+// Hover hoverRev 17 (31 Dec 2026, routine consequence of the new stamp): a skip (go 1 → 2), a power skip and a crash (impact 54 → 56), a roll (success 33 → 34), a scrape (error 14 → 15).
 // The Storm (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.
 // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, success 16 → 17, impact 24 → 25.
 // Circuit Duel (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its sound observer's feel() moments, impact 24 → 26.

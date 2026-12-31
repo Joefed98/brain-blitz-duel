@@ -8,6 +8,7 @@
  */
 import type { PuzzleData } from "../src/lib/duel/types";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { HK_BEST_DEFAULT } from "../src/lib/arcade/hoverSkim";
 
 type Proof = (seed: number, puzzle: PuzzleData) => Promise<string | null | undefined>;
 type Win = { seed: number; raw: string };
@@ -16,7 +17,7 @@ type Win = { seed: number; raw: string };
 const won = (list: readonly Win[], seed: number) => list.find((w) => w.seed === seed)?.raw;
 
 const PROOFS: Record<string, { field: string; rev: number; run: Proof }> = {
-  hover: { field: "hoverRev", rev: 16, run: async (seed) => (await import("./hoverRace-oracle")).hoverRaceOracleRun(seed, "normal")?.raw },
+  hover: { field: "hoverRev", rev: 17, run: async (seed, p) => (await import("./hoverSkim-proof")).hoverSkimBestRun(seed, "normal", (p as { raceBest?: number }).raceBest ?? HK_BEST_DEFAULT).raw },
   breaker: { field: "brkRev", rev: 17, run: async (seed) => (await import("./breaker17-oracle")).breaker17Oracle(seed, "normal").raw },
   blockfall: { field: "blockfallRev", rev: 6, run: async (seed) => (await import("./blockzone6-oracle")).blockzone6OracleRun(seed, "normal").raw },
   rally: { field: "rallyRev", rev: 17, run: async (seed) => won((await import("./rally17-deal")).readWins().normal, seed) },

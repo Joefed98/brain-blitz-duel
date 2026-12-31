@@ -2460,7 +2460,7 @@ export interface RingsPuzzleData {
 
 /** The run is a fixed 60 seconds; the round clock adds three seconds of slack (hoverRev 1 to 14). */
 export const HOVER_TIME_MS = 63_000;
-/** hoverRev 16's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
+/** hoverRev 16's and 17's race: three lights, 90 s, and the three seconds of slack; stored on each round (`timeLimitMs`). */
 export const HOVER_RACE_TIME_MS = 96_000;
 /** How long the crash sits on screen before the run is submitted. */
 export const HOVER_CRASH_FREEZE_MS = 800;
@@ -2469,12 +2469,14 @@ export interface HoverPuzzleData {
   type: "hover";
   /** Drives every pillar of the run — identical for everyone in the room. */
   seed: number;
-  /** Course revision (2 = gold stars, two-gap and moving barriers; 3 = score bands; 4 = about 10% lower, Tuning C; 5 = taller world; 6 = scoring targets; 7 = score bands; 9 = the 200 expansion: tight gates, centre lines, star chains, shields; 16 = the flight race, src/lib/arcade/hoverRace.ts); absent = original course. */
+  /** Course revision (2 = gold stars, two-gap and moving barriers; 3 = score bands; 4 = about 10% lower, Tuning C; 5 = taller world; 6 = scoring targets; 7 = score bands; 9 = the 200 expansion: tight gates, centre lines, star chains, shields; 16 = the flight race, src/lib/arcade/hoverRace.ts; 17 = the skimming race, src/lib/arcade/hoverSkim.ts); absent = original course. */
   hoverRev?: number;
   /** Absent = Normal. */
   level?: "easy" | "hard" | "expert";
-  /** hoverRev 16: the race's own clock (HOVER_RACE_TIME_MS). */
+  /** hoverRev 16 and 17: the race's own clock (HOVER_RACE_TIME_MS). */
   timeLimitMs?: number;
+  /** hoverRev 17: this course's proved best run (whole seconds), which the time is scored against. */
+  raceBest?: number;
 }
 
 /* ============================ Swerve / Skyline =========================== */

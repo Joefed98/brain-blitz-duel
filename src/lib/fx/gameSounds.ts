@@ -11,7 +11,7 @@ import { pinBallsOf } from "@/lib/arcade/pinball4";
 import { bastionDronePos, bastionDronesOf, bastionWave, BASTION_REV_IRON, BT2_MAG, BT2_WAVE_START, type BastionTankState } from "@/lib/arcade/bastionTank";
 import { valleyWave, VALLEY, type ValleyState } from "@/lib/arcade/bastionValley";
 import { bastionNearMiss, bastionSettingNow, bastionSwipeHint, bastionTallyRows, BT_HELD_AT_MS, BT_SNAP_STEP } from "@/lib/arcade/bastionLook";
-import { cueHasFile, ensureCueLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, stopCueLoop, stopSlotLoop } from "@/lib/sound";
+import { cueHasFile, ensureCueLoop, ensureLoop, ensureSlotLoop, isMusicMuted, musicVolume, playCueSlot, playSlotOr, setCueLoopRate, setLoopLevel, stopCueLoop, stopLoop, stopSlotLoop } from "@/lib/sound";
 import { liveCue, momentFrame } from "@/lib/fx/momentCues";
 import { haptic, type HapticPattern } from "@/lib/haptics";
 import type { SoundId } from "@/lib/fx/manifest";
@@ -31,6 +31,7 @@ import { isRaceState, OR } from "@/lib/arcade/orbitRace";
 import { flipNearMiss } from "@/lib/arcade/flipFx";
 import { HOVER_IMPULSE, HOVER_WORLD_W, hoverSurvived, type HoverPillar, type HoverState } from "@/lib/arcade/hover";
 import { hoverRaceTicks, HR_KICK, HR_LIGHT_TICKS, HR_POP_NARROW, HR_POP_PICK, HR_POP_RIGHT, HR_POP_SHIELD, HR_POP_STORED, HR_POP_WRECK, HR_POP_WRONG, HR_START_TICKS, isHoverRace, type HoverRaceState } from "@/lib/arcade/hoverRace";
+import { HK_BOTH, HK_GAIN_MAX, HK_LIGHT_TICKS, HK_POP_BRUSH, HK_POP_CRASH, HK_POP_FLYING, HK_POP_POWER, HK_POP_ROLL, HK_POP_SCRAPE, HK_POP_SKIP, HK_START_TICKS, isHoverSkim, type HoverSkimState } from "@/lib/arcade/hoverSkim";
 import { bfHardDropped, bfNearTop, burstOverhead, hoverScrape, rallyEdgeSave, snakeRockGraze, snakeWrapped, wavBoltNearMiss } from "@/lib/arcade/retroMoments";
 import { snakeStepTicksOf, SNAKE_RUN_TICKS, type SnakeState } from "@/lib/arcade/snake";
 import { isSnakeLoops, snakeLoopFalling } from "@/lib/arcade/snakeLoops";
@@ -608,9 +609,64 @@ function retroStart(cue: SoundId) {
   };
 }
 
+/**
+ * hoverRev 17 (31 Dec 2026, the skimming race). Every contact is heard and felt: a skip's stone-on-water tock climbs two semitones
+ * with each link of its chain, a power skip lands deeper, a roll whips round. The engines hum under it, as loud as the thumbs
+ * press, with a puff as each comes on.
+ */
+function skimSounds(): GameSounds<HoverSkimState> {
+  let prev: HoverSkimState | null = null;
+  let hum = -1;
+  const engine = (level: number) => {
+    if (level <= 0) {
+      if (hum > 0) stopLoop("hover.engine", 160);
+      hum = 0;
+      return;
+    }
+    if (hum <= 0) ensureLoop("hover.engine", level, 60);
+    else if (Math.abs(level - hum) > 0.015) setLoopLevel("hover.engine", level, 50);
+    hum = level;
+  };
+  /** The hum rises a little with the momentum. */
+  let pitch = 1;
+  const tune = (gain: number) => {
+    const want = 1 + (0.4 * gain) / HK_GAIN_MAX;
+    if (hum <= 0 || Math.abs(want - pitch) < 0.02) return;
+    pitch = want;
+    setCueLoopRate("hover.engine", want);
+  };
+  const start = retroStart("hover.start");
+  const step = (chain: number) => Math.pow(2, Math.min(chain - 1, 7) / 6);
+  return {
+    frame(s, running) {
+      const last = prev;
+      prev = s;
+      start(running && s.tick >= HK_START_TICKS);
+      engine(running && s.hold === 0 && !s.ended ? (0.3 * (s.left + s.right)) / 512 : 0);
+      tune(s.gain);
+      if (!last || s.tick <= last.tick) return;
+      const light = (q: HoverSkimState) => (q.tick < HK_START_TICKS ? Math.floor(q.tick / HK_LIGHT_TICKS) : -1);
+      if (s.tick < HK_START_TICKS && light(s) > light(last)) sfx("hover.thrust", "arc_retro_blip", 0.6, 0.7, true);
+      if (s.act & ~last.act && s.hold === 0) sfx("hover.thrust", "arc_retro_blip", 0.14, s.act === HK_BOTH ? 0.7 : 0.9, true);
+      if (s.popAt <= last.popAt) return;
+      if (s.pop === HK_POP_SKIP) { sfx("hover.skip", "arc_bounce", 1, step(s.chain), true, true); feel("go"); }
+      else if (s.pop === HK_POP_POWER) { sfx("hover.powerSkip", "arc_bounce", 1, 1, true); feel("impact"); }
+      else if (s.pop === HK_POP_ROLL) { sfx("hover.roll", "arc_retro_pickup", 0.9, 0.94 + 0.03 * Math.min(s.chain, 6), true); feel("success"); }
+      else if (s.pop === HK_POP_BRUSH) sfx("hover.skip", "arc_bounce", 0.3, 0.7, true, true);
+      else if (s.pop === HK_POP_SCRAPE) { sfx("hover.scrape", "arc_retro_blip", 0.9, 0.8, true); feel("error"); }
+      else if (s.pop === HK_POP_CRASH) { sfx("hover.crash", "arc_retro_explode"); feel("impact"); }
+      else if (s.pop === HK_POP_FLYING) sfx("hover.star", "arc_retro_pickup", 0.9, 1.25);
+      else if (s.ended === 1) effectCue("hover.flyOff");
+    },
+    stop: () => engine(0),
+  };
+}
+
 /** hoverRev 16 (22 Dec 2026, the flight race) plays the same cues: the thrust's blip counts the lights, the gate's chime
- * climbs with each right motion in a row, the scrape for a wrong one, the coins for a boost, a narrow lane and a shield. */
-export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
+ * climbs with each right motion in a row, the scrape for a wrong one, the coins for a boost, a narrow lane and a shield.
+ * hoverRev 17 (31 Dec 2026, the skimming race) has its own skip, power skip, roll and engine (skimSounds). */
+export function hoverSounds(): GameSounds<HoverState | HoverRaceState | HoverSkimState> {
+  const skim = skimSounds();
   let prev: HoverState | null = null;
   let was: HoverRaceState | null = null;
   const crash = () => { sfx("hover.crash", "arc_retro_explode"); feel("impact"); };
@@ -622,6 +678,7 @@ export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
   return {
     frame(state, running) {
       beginFrame("hover", state);
+      if (isHoverSkim(state)) return skim.frame(state, running);
       if (isHoverRace(state)) {
         const last = was;
         was = state;
@@ -683,7 +740,7 @@ export function hoverSounds(): GameSounds<HoverState | HoverRaceState> {
       }
       prev = state;
     },
-    stop: () => {},
+    stop: skim.stop,
   };
 }
 

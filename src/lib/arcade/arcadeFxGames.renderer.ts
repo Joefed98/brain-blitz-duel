@@ -52,6 +52,7 @@ import { REACTOR_FX } from "./reactor.renderer";
 import { px } from "./engine";
 
 import { isHoverRace, type HoverRaceState } from "./hoverRace";
+import { isHoverSkim, type HoverSkimState } from "./hoverSkim";
 import { HOVER_DISC_X, HOVER_EXPAND_H, HOVER_TALL_H, HOVER_WORLD_H, HOVER_WORLD_W, hoverWorldH, type HoverState } from "./hover";
 
 /** hoverRev 2: passed barriers of one kind (original courses have none, so these stay 0). */
@@ -460,6 +461,8 @@ export function rallyHeat(s: RallyState): number {
 
 /** A count on hoverRev 16's own state (hoverRace.ts); 0 on every other round's. */
 const hoverRaceCount = (s: unknown, of: (r: HoverRaceState) => number): number => (isHoverRace(s) ? of(s) : 0);
+/** A count on hoverRev 17's own state (hoverSkim.ts); 0 on every other round's. */
+const hoverSkimCount = (s: unknown, of: (r: HoverSkimState) => number): number => (isHoverSkim(s) ? of(s) : 0);
 
 export const HOVER_FX: ArcadeFxSpec<HoverState> = {
   game: "hover",
@@ -562,14 +565,18 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     },
     // hoverRev 16 (22 Dec 2026, the flight race; counts stay 0 on every earlier round): a flying start, a boost, the line.
     // Border light only: the race writes its own words by the saucer.
-    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
+    { kind: "pop", count: (s) => hoverRaceCount(s, (r) => r.flying) + hoverSkimCount(s, (r) => r.flying), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#4BFF7A"], strong: true } },
     { kind: "streak", count: (s) => hoverRaceCount(s, (r) => r.boosts), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
-    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    { kind: "final", count: (s) => hoverRaceCount(s, (r) => (r.ended === 1 ? 1 : 0)) + hoverSkimCount(s, (r) => (r.ended === 1 ? 1 : 0)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true } },
+    // hoverRev 17 (31 Dec 2026, the skimming race; counts stay 0 on every earlier round): a roll, a power skip, every tenth link of a chain.
+    { kind: "streak", count: (s) => hoverSkimCount(s, (r) => r.rolls), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], level: HOVER_ZONE_LIGHT } },
+    { kind: "perfect", count: (s) => hoverSkimCount(s, (r) => r.powers), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#FFD84A"], strong: true } },
+    { kind: "combo", count: (s) => hoverSkimCount(s, (r) => Math.floor(r.bestChain / 10)), label: () => null, textOnly: true, bulbs: { pattern: "step", colours: ["#8FE8FF"], strong: true } },
   ],
   misses: [
     { count: (s) => (s.crashed ? 1 : 0), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
     // hoverRev 9: a shield breaking in place of a crash.
-    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
+    { count: (s) => s.shieldBreaks ?? hoverRaceCount(s, (r) => r.used + r.wrecks) + hoverSkimCount(s, (r) => r.crashes), at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }) },
   ],
 };
 

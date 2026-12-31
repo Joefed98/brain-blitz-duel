@@ -145,6 +145,9 @@ import { encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
 import { encodeDualRun, replayDualRun } from "@/lib/duel/dual";
 import { encodeHoverRun, replayHoverRun } from "@/lib/duel/hover";
 import { hoverRaceCheckpoint, hoverRaceGameFor } from "@/lib/arcade/hoverRace";
+import { hoverSkimCheckpoint, hoverSkimGameFor } from "@/lib/arcade/hoverSkim";
+import { HOVER17_DEALS } from "@/lib/duel/hoverDealV17.server";
+import { encodeHoverSkimRun, replayHoverSkimRun } from "@/lib/duel/hoverSkim";
 import { HOVER16_DEALS } from "@/lib/duel/hoverDealV16.server";
 import { encodeHoverRaceRun, replayHoverRaceRun } from "@/lib/duel/hoverRace";
 import { encodeMatchupRun, replayMatchupRun } from "@/lib/duel/matchup";
@@ -1952,6 +1955,8 @@ const GAMES: Game[] = [
   // Curl Champ curlRev 9 (30 Dec 2026): aim, push, sweep, on Normal and Expert.
   { key: "curling/v9", game: curlingGameFor(CURLING_REV_V9), seedFor: (n: number) => CURLING9_DEAL.normal[n % CURLING9_DEAL.normal.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9) },
   { key: "curling/v9-expert", game: curlingGameFor(CURLING_REV_V9, "expert"), seedFor: (n: number) => CURLING9_DEAL.expert[n % CURLING9_DEAL.expert.length]!, checkpoint: curlingCheckpoint, mode: "events", rate: 40, encode: encodeCurlingRun, replay: (seed: number, raw: string) => replayCurlingRun(seed, raw, CURLING_REV_V9, "expert") },
+  // Hover hoverRev 17 (31 Dec 2026, the agreed race) at every level on its proved courses, appended last so every earlier entry keeps its stream.
+  ...(["easy", "normal", "hard", "expert"] as const).map((lv) => ({ key: `hover/skim-${lv}`, game: hoverSkimGameFor(lv), checkpoint: hoverSkimCheckpoint, mode: "events" as const, rate: 200, encode: encodeHoverSkimRun, replay: (seed: number, raw: string) => replayHoverSkimRun(seed, raw, lv), seedFor: (n: number) => HOVER17_DEALS[lv][n % HOVER17_DEALS[lv].length]![0] })),
 ];
 
 /** The same for orbitRev 21's course. */

@@ -45,7 +45,7 @@ import {
   hoverStandardParts,
   type HoverState,
 } from "../src/lib/arcade/hover";
-import { HOVER_LEVELS, HOVER_LEVELS_V12, HOVER_RACE_LEVELS } from "../src/lib/arcade/retroLevels";
+import { HOVER_LEVELS, HOVER_LEVELS_V12, HOVER_SKIM_LEVELS } from "../src/lib/arcade/retroLevels";
 import { HOVER_REV_RACE, HR_V16_BAND_CURVE } from "../src/lib/arcade/hoverRace";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { pinPreRetro } from "../src/lib/duel/arcade.server";
@@ -164,7 +164,7 @@ section("4. The levels as dealt");
 {
   for (const level of ["easy", "hard", "expert"] as const) {
     const reg = GAME_LEVELS.hover?.levels[level]?.settings;
-    ok(JSON.stringify(reg) === JSON.stringify(HOVER_RACE_LEVELS[level]), `${level}: the registry is HOVER_RACE_LEVELS' row (${JSON.stringify(reg)})`);
+    ok(JSON.stringify(reg) === JSON.stringify(HOVER_SKIM_LEVELS[level]), `${level}: the registry is HOVER_SKIM_LEVELS' row (${JSON.stringify(reg)})`); // Changed 31 Dec 2026 (routine consequence of hoverRev 17)
   }
   ok(JSON.stringify(HOVER_LEVELS) === JSON.stringify({ easy: { shield: 1, gapPct: 115, scrollPct: 100 }, hard: { shield: 0, gapPct: 100, scrollPct: 106 }, expert: { shield: 0, gapPct: 100, scrollPct: 112 } }), "hoverRev 11's table is unchanged (stored level rounds replay on it)");
   const lv = HOVER_LEVELS_V12;

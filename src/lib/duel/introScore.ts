@@ -171,7 +171,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     dig: "Fill the drain with clean water for 100, more if you’re quick and use few digs.",
 
     // Arcade
-    // hoverRev 16 (the flight race): the distance, then the time.
+    // hoverRev 16 (the flight race) and 17 (the agreed race): the distance, then the time.
     hover: "Cross the finish line for 150, sooner for more. Up to {max}.",
     skyline: "Five points for every floor you land, trimmed or not. Up to {max} at 40 floors.",
     bintoss: "Straight in 10, off an object 15, off the one you call 20, off two 25. Up to {max}.",

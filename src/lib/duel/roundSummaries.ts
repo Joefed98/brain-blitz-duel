@@ -1157,6 +1157,13 @@ const hoverSummary: SummaryBuilder = (result) => {
   if (result.extra?.["raceSeconds"] !== undefined) {
     const n = (key: string) => Number(result.extra?.[key] ?? 0);
     const wrecks = n("wrecks");
+    const some = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : word === "crash" ? "es" : "s"}`;
+    // hoverRev 17 (31 Dec 2026, the agreed race): what its speed came from, and what it lost.
+    if (result.extra?.["crashes"] !== undefined)
+      return {
+        summary: result.extra["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
+        detail: [`${some(n("skips"), "skip")} and ${some(n("rolls"), "roll")}`, n("crashes") ? some(n("crashes"), "crash") : "Never crashed"],
+      };
     return {
       summary: result.extra?.["finished"] === true ? `Finished in ${n("raceSeconds").toFixed(1)}s` : `${n("flown")}% of the course`,
       detail: [`${n("boosts")} ${n("boosts") === 1 ? "boost" : "boosts"}`, wrecks ? `${wrecks} ${wrecks === 1 ? "stall" : "stalls"}` : "Never stalled"],
