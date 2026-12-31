@@ -73,7 +73,7 @@ interface Route { ticks: number; dirs: number[]; end: number; endDir: number; mo
 const seen = new Int32Array(KEYS);
 let stamp = 0;
 const buckets: number[][] = Array.from({ length: HORIZON + 80 }, () => []);
-let nCell = new Int32Array(1 << 17), nDir = new Int32Array(1 << 17), nBurst = new Int32Array(1 << 17), nMoves = new Int32Array(1 << 17), nPrev = new Int32Array(1 << 17), nLast = new Int32Array(1 << 17);
+const nCell = new Int32Array(1 << 17), nDir = new Int32Array(1 << 17), nBurst = new Int32Array(1 << 17), nMoves = new Int32Array(1 << 17), nPrev = new Int32Array(1 << 17), nLast = new Int32Array(1 << 17);
 const rockAt = new Int32Array(RUSH_CELLS);
 const tailAt = new Int32Array(RUSH_CELLS);
 const pairOf = new Int32Array(RUSH_CELLS);
