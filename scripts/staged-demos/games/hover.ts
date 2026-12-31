@@ -32,15 +32,18 @@ export default (async (d) => {
     d.log(what, `tick ${s.tick} y ${s.y >> 8} lean ${hkWrap(s.a)} skips ${s.skips} rolls ${s.rolls} chain ${s.chain} crashes ${s.crashes}`);
     if (!ok(s)) throw new Error(`off the plan: ${what}`);
   };
-  const plan = PLAN;
   await step(60);
-  for (const [n, clip] of plan.entries()) {
+  for (const clip of PLAN) {
     await to(clip.from);
     await d.clip(clip.say, () => to(clip.to));
     await check(clip.say, (s) => s.crashes === 0 && s.skips >= clip.skips && s.rolls >= clip.rolls);
-    void n;
   }
 }) satisfies Play;
 
 /** Each clip: its caption, its ticks of the run, and what the run has done by its end. */
-const PLAN: { say: string; from: number; to: number; skips: number; rolls: number }[] = [];
+const PLAN: { say: string; from: number; to: number; skips: number; rolls: number }[] = [
+  { say: "An engine under each thumb", from: 120, to: 360, skips: 0, rolls: 0 },
+  { say: "Skip off ledges like a stone", from: 850, to: 1180, skips: 14, rolls: 2 },
+  { say: "Hold one to roll for speed", from: 1400, to: 1580, skips: 18, rolls: 5 },
+  { say: "The low way is the quick one", from: 1600, to: 1840, skips: 23, rolls: 7 },
+];

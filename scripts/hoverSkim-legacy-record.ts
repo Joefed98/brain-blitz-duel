@@ -1,6 +1,6 @@
 /**
  * Records Hover rounds on every stamp before hoverRev 17 (scripts/fixtures/hoverSkim-legacy.json.gz), graded by the code it is run on:
- * run on the commit before hoverRev 17 (4ef846276) in a worktree of its own, so hoverSkim-legacy-check can prove those rounds replay and
+ * run on the commit before hoverRev 17 (e7e7076d3) in a worktree of its own, so hoverSkim-legacy-check can prove those rounds replay and
  * score exactly as they did. Never re-record it on later code.
  *
  *   bun scripts/hoverSkim-legacy-record.ts <out.json.gz>

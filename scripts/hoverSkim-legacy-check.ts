@@ -1,7 +1,7 @@
 /**
  * hoverSkim-legacy-check: every Hover round from before hoverRev 17 replays and scores exactly as it did. 288 rounds on every older stamp
  * (hoverRev 1 to 15 at every level, 16 clean, scruffy and wild on dealt courses) were graded by the code before hoverRev 17
- * (4ef846276, scripts/hoverSkim-legacy-record.ts); each is graded again here and must match whole: score, verdict and every stored detail.
+ * (e7e7076d3, scripts/hoverSkim-legacy-record.ts); each is graded again here and must match whole: score, verdict and every stored detail.
  *
  *   bun scripts/hoverSkim-legacy-check.ts
  */

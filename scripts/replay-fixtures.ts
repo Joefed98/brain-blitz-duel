@@ -370,7 +370,7 @@ async function main() {
     console.error = error;
     out.push({
       type,
-      label: `${spec ? "great bot" : "scripted"}, today's revision${ADD ? ` (added ${new Date().toISOString().slice(0, 10)})` : ""}`,
+      label: `${type === "hover" ? "the proved best run" : spec ? "great bot" : "scripted"}, today's revision${ADD ? ` (added ${new Date().toISOString().slice(0, 10)})` : ""}`,
       puzzle,
       answer: graded.answer ?? answer,
       score: graded.score,

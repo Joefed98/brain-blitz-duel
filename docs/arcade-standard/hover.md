@@ -42,7 +42,34 @@ The brief is `docs/build-dec-2026/races-final-dec31.md` (Hover); the drawings an
 - **The clock:** `timeLimitMs` 96 s, as hoverRev 16's.
 - **Older stamps:** hoverRev 1 to 14 (`hover.ts`) and 16 (`hoverRace.ts`) replay and score as before. Era pin `hoverPreSkim` deals 16.
 
-TABLE
+**The computer players** (`scripts/hoverSkim-players.ts`), one flight each on every dealt course, 120 a level (`bun scripts/hoverSkim-table.ts 120`).
+They see no further ahead than a phone shows, and differ in how late their thumbs are and how much they plan. The middle score is over 20
+of the courses. They are not people: the numbers say the clock leaves room between them, not what a player will do.
+
+| Level | Player | Middle finish | To spare | Reach the line | Course flown at 90 s | Crashes | Skips | Rolls | Middle score |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | Master | 72.0 s | 18.0 s | 117 of 120 | all of it | 3.2 | 38.8 | 16.1 | 180 |
+| Easy | Good | 84.3 s | 5.7 s | 84 of 120 | all of it | 6.7 | 39.0 | 13.4 | 156 |
+| Easy | Beginner | not in time | none | 0 of 120 | 74% | 14.4 | 4.5 | 3.2 | 110 |
+| Normal | Master | 70.3 s | 19.7 s | 119 of 120 | all of it | 3.2 | 37.3 | 16.5 | 184 |
+| Normal | Good | 84.5 s | 5.5 s | 90 of 120 | all of it | 6.2 | 38.4 | 12.9 | 159 |
+| Normal | Beginner | not in time | none | 0 of 120 | 74% | 15.3 | 5.0 | 3.0 | 110 |
+| Hard | Master | 70.3 s | 19.7 s | 119 of 120 | all of it | 3.8 | 37.5 | 15.6 | 180 |
+| Hard | Good | 83.4 s | 6.6 s | 90 of 120 | all of it | 6.3 | 38.0 | 12.4 | 168 |
+| Hard | Beginner | not in time | none | 0 of 120 | 78% | 13.1 | 5.7 | 3.2 | 117 |
+| Expert | Master | 73.9 s | 16.1 s | 117 of 120 | all of it | 4.2 | 39.8 | 16.1 | 175 |
+| Expert | Good | 85.8 s | 4.2 s | 89 of 120 | all of it | 6.8 | 39.0 | 13.1 | 152 |
+| Expert | Beginner | not in time | none | 0 of 120 | 75% | 13.8 | 6.1 | 2.9 | 114 |
+
+What each move is worth on Normal, over 20 courses (the same player told never to do it):
+
+| | As it is | Never rolls | Never skips |
+|---|---|---|---|
+| Master, middle finish | 70.1 s | 83.0 s | 86.2 s |
+| Good, middle finish | 84.2 s | 85.3 s | 110.8 s |
+
+A roll done well is worth about a second each time. The good player gains little from rolling because it crashes twice as often doing it
+(5.3 crashes a race against 2.6).
 
 ## hoverRev 16 (22 Dec 2026): the flight race
 
