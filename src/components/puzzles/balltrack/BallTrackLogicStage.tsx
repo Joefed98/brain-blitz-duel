@@ -7,7 +7,7 @@
  * (ballTrackLogic.ts replayBtl) and grades. The phone shows the same replay. The run's animation is display only: a Go's
  * outcome is known at the press, and the press's time is what scores.
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { PlayActions, PlayButton, PlayCount } from "@/components/frame/Placement";
 import { useLookFinish } from "@/components/puzzles/looksA/play";
@@ -77,7 +77,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   const submitted = useRef(false);
   const [run, setRun] = useState<RunState | null>(null);
   const [lastRun, setLastRun] = useState<RunState | null>(null);
-  const [tick, setTick] = useState(0);
+  const [, setTick] = useState(0);
   const end = useLookFinish("balltrack");
   // btRev 12 (agreed/ballTrack.ts): a miss puts the chosen start back at once and names the first wrong cup.
   const agreed = puzzle.type === "balltrack" && usesBallTrackAgreed(puzzle);
@@ -86,17 +86,17 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
     onDraftAnswer?.(encoded);
   }, [encoded, onDraftAnswer]);
 
-  const clockMs = () => Math.max(0, Math.round(roundNow() - phaseStartedAt));
+  const clockMs = useCallback(() => Math.max(0, Math.round(roundNow() - phaseStartedAt)), [roundNow, phaseStartedAt]);
   const running = run !== null;
   const busy = locked || running || solved || submitted.current || end !== null;
 
-  const push = (a: BtlAction) => setActions((cur) => [...cur, a]);
-  const tap = (i: number) => {
+  const push = useCallback((a: BtlAction) => setActions((cur) => [...cur, a]), [setActions]);
+  const tap = useCallback((i: number) => {
     if (busy) return;
     soundCue("balltrack.flip");
     setLastRun(null);
     push({ k: "t", i, t: clockMs() });
-  };
+  }, [busy, clockMs, push]);
   const undo = () => {
     if (busy || !actions.some((a) => a.k === "t")) return;
     setLastRun(null);
@@ -177,24 +177,25 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
   }, [end, endRun, board, deal.colours, n]);
 
   const shownRun = end ? endRun : run ?? (agreed && lastRun && !lastRun.solved ? null : lastRun);
-  const clock: BtRunClock | null = shownRun
-    ? { cfg: shownRun.cfg, runs: shownRun.runs, t: run && !end ? (performance.now() - run.startedAt) / 1000 : n * shownRun.dur + 1, dur: shownRun.dur }
-    : null;
-  void tick;
-  const changed = replay.cfg.map((v, i) => v !== deal.start[i]);
-  const pose = btPose(board, layout, deal.colours, {
-    cfg: end ? (lastGo?.cfg ?? replay.cfg) : replay.cfg,
-    changed,
-    clock,
-    cupsLit: false,
-  });
+  // A round-clock update should not redraw a stationary board. A run still samples the real elapsed time every frame.
+  const t = run && !end ? (performance.now() - run.startedAt) / 1000 : shownRun ? n * shownRun.dur + 1 : 0;
+  const pose = useMemo(() => {
+    const clock: BtRunClock | null = shownRun ? { cfg: shownRun.cfg, runs: shownRun.runs, t, dur: shownRun.dur } : null;
+    return btPose(board, layout, deal.colours, {
+      cfg: end ? (lastGo?.cfg ?? replay.cfg) : replay.cfg,
+      changed: replay.cfg.map((v, i) => v !== deal.start[i]),
+      clock,
+      cupsLit: false,
+    });
+  }, [board, layout, deal, replay.cfg, end, lastGo, shownRun, t]);
 
   // Said, never written on the play screen: how the board stands.
   const changes = replay.changes;
   const stray = lastRun && !lastRun.solved ? lastRun.runs.findIndex((r, k) => r.cup !== deal.colours[k]) : -1;
+  const miss = useMemo(() => (!end && stray >= 0 && lastRun ? { cup: lastRun.runs[stray]!.cup, marble: stray + 1 } : null), [end, stray, lastRun]);
   const lastHome = lastRun ? lastRun.runs.filter((r, k) => r.cup === deal.colours[k]).length : 0;
   const sub = running
-    ? `Running: marble ${Math.min(n, pose.rolling + 1)} of ${n}`
+    ? `Running: marble ${pose.rolling < 0 ? n : pose.rolling + 1} of ${n}`
     : solved || lastRun?.solved
       ? `${n} of ${n} marbles home`
       : lastRun
@@ -218,7 +219,7 @@ export function BallTrackLogicStage({ puzzle, deal, stateKey = "balltrack", lock
       </PlayCount>
       <div ref={arena} data-game-arena="logic" className="bt-arena relative flex min-h-0 flex-1 flex-col items-center justify-center">
         <div className="bt-board-wrap" style={{ width: layout.width, height: layout.height }}>
-          <BallTrackBoard board={board} layout={layout} pose={pose} onTap={busy ? undefined : tap} stray={!end && stray >= 0 && lastRun ? { cup: lastRun.runs[stray]!.cup, marble: stray + 1 } : null} finish={boardFinish} ids={ids} />
+          <BallTrackBoard board={board} layout={layout} pose={pose} onTap={busy ? undefined : tap} stray={miss} finish={boardFinish} ids={ids} />
         </div>
       </div>
       <PlayActions>
