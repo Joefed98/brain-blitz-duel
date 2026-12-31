@@ -54,7 +54,7 @@ The phone clips are 390 x 844, saved at twice that size, in the signed stadium: 
 
 ## Can it be learned by heart?
 
-Each deal changes the side, the starting spots, the runs and when they start, how deep the back line sits, and whether it steps up or drops off. I took 14 plays that scored and drew the same lines again on 23 other deals of the same kind: 69 of 322 scored, about 1 in 5. Reading each deal, the made-up master scored 45 of 54.
+Each deal changes the side, the starting spots, the runs and when they start, how deep the back line sits, and whether it steps up or drops off. I took 14 plays that scored and drew the same lines again on 23 other deals of the same kind: 69 of 322 scored, about 1 in 5. Reading each deal, the made-up master scored 48 of 60.
 
 ## What the prototype showed
 
@@ -62,12 +62,12 @@ Made-up players on Normal, so a guide and no more:
 
 | Player | Through ball | One-two | Cross | Free kick |
 | --- | --- | --- | --- | --- |
-| Master | 20 of 20 | 13 of 14 | 12 of 20 | 20 of 20 |
+| Master | 20 of 20 | 16 of 20 | 12 of 20 | 20 of 20 |
 | Beginner | 0 of 20 | 2 of 20 | 0 of 20 | 8 of 20 |
 
 **It is still too hard for a beginner in open play**, and Easy did not help the made-up one (3 of 60). The build needs kinder deals on Easy: fewer defenders, slower closing, shorter passes. The beginner's goal in the rounds clip is a real result, but a lucky one.
 
-**Crosses are not yet fair on every deal.** The master lost 8 of 20 to a defender, so some deals may have no goal in them. The build has to prove every deal can be scored.
+**Not every deal is fair yet.** Even the master lost 8 of 20 crosses and 4 of 20 one-twos to a defender, so some deals may have no goal in them. The build has to prove every deal can be scored.
 
 ## Suggested scoring, to 200
 
