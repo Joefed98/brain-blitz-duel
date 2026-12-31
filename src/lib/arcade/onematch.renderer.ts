@@ -25,6 +25,7 @@ import {
   omBombs,
   omBurnTicks,
   omChain,
+  omLoose,
   omTurned,
   oneMatchIsOver,
   oneMatchScore,
@@ -865,6 +866,32 @@ function drawShort(ctx: CanvasRenderingContext2D, v: OneMatchView, board: OneMat
   });
 }
 
+/** The last settled tray on each canvas. Keep it separate from the deck that shifts during a blast. */
+const trays = new WeakMap<CanvasRenderingContext2D, { board: OneMatchBoard; key: string; picture: ArtCanvas | ImageBitmap }>();
+
+function drawTray(ctx: CanvasRenderingContext2D, board: OneMatchBoard, turns: number, paint: (c: CanvasRenderingContext2D) => void): boolean {
+  const m = ctx.getTransform?.();
+  if (!m || m.b || m.c || m.a <= 0 || m.d <= 0 || !ctx.canvas?.width || !ctx.canvas.height) return false;
+  const { width, height } = ctx.canvas;
+  const key = `${turns}:${width}x${height}:${m.a},${m.d},${m.e},${m.f}`;
+  let tray = trays.get(ctx);
+  if (tray?.board !== board || tray.key !== key) {
+    const surface = artCanvas(width, height);
+    const c = surface && artContext(surface);
+    if (!surface || !c) return false;
+    c.setTransform(m);
+    paint(c as CanvasRenderingContext2D);
+    const picture = "transferToImageBitmap" in surface ? surface.transferToImageBitmap() : surface;
+    if (tray && "close" in tray.picture) tray.picture.close();
+    trays.set(ctx, (tray = { board, key, picture }));
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(tray.picture, 0, 0);
+  ctx.restore();
+  return true;
+}
+
 /** Draws one frame of the run, in the context's own CSS px. */
 export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, opts: OneMatchDrawOptions = {}): void {
   const over = oneMatchIsOver(s);
@@ -903,11 +930,24 @@ export function drawOneMatch(ctx: CanvasRenderingContext2D, s: OneMatchState, op
     const k = live ? Math.max(0, 1 - beat / (last ? 14 : 8)) * (last ? 7 : Math.min(5, 1.2 + now * 0.32)) : 0;
     ctx.translate((scatter(burn.t, 1) - 0.5) * 2 * k, (scatter(burn.t, 2) - 0.5) * 2 * k);
   }
-  deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
   const aim = s.match ? omAim(board, s.match.a, s.match.b, s.rev) : -1;
   const caught = s.rev >= ONE_MATCH_REV_CATCH ? clamp01(s.held / OM_CATCH) : 1;
   const left = s.left / omBurnTicks(s.level);
-  drawSquares(ctx, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, caught, swing: swingLeft(ctx, s) || (opts.still || burn ? 0 : nudge(s)), rise: opts.still ? 1 : s.age / 26, crackle: 0.85 });
+  const swing = swingLeft(ctx, s) || (opts.still || burn ? 0 : nudge(s));
+  const rise = opts.still ? 1 : s.age / 26;
+  const squares = (c: CanvasRenderingContext2D) => drawSquares(c, v, board, s.turns, { chain: burn?.chain ?? null, now, t, aim, caught, swing, rise, crackle: 0.85 });
+  // While the player thinks, only the match and the clock move. Draw the squares
+  // live again for every rise, nudge, turn, aim and blast.
+  const settled = opts.size && !burn && aim < 0 && rise >= 1 && (!swing || omLoose(board) < 0);
+  const painted = settled && sheetsReady(ONE_MATCH_SHEETS) === ONE_MATCH_SHEETS.length &&
+    drawTray(ctx, board, s.turns, (c) => {
+      layer(c);
+      squares(c);
+    });
+  if (!painted) {
+    deviceLayer(ctx, `onematch:${w}x${h}:${sheetsReady(["onematch/deck", ...BOARDS])}`, layer);
+    squares(ctx);
+  }
   let live: number | null = null;
   if (burn) {
     live = burn.chain.when.reduce((n, q) => n + (q >= 0 && q <= now ? 1 : 0), 0);

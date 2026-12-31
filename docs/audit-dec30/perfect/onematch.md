@@ -51,6 +51,140 @@ Locate it by comparing the exact bytes before and after that commit. It is run 4
 +  if (type === "onematch" && demo && (demo.puzzle.type !== "onematch" || demo.puzzle.oneMatchRev !== ONE_MATCH_REV)) return null;
 ```
 
+## Tenth individual pass · One Match from #1050
+
+The main branch before either draft missed the 18.3 ms desktop limit at 24.9 ms in development and 19.5 ms in production. The release game from #1050 missed at 34.0 ms and 18.4 ms respectively. Its narrow check passed at 23.1 ms. These are local Chromium runs. The standard desktop check covers both 1440 × 900 and 1920 × 1080.
+
+The [first sweep](performance.md) also showed a slow start on desktop. Here are its single samples and the first shared pass, in ms, before the desktop panel work.
+
+| Window | Play | Start max | Frame | Input |
+|---|---:|---:|---:|---:|
+| 390 × 844 | 3498→3363 | 127→165 | 16.8→18.5 | 37→40 |
+| 1440 × 900 | 4595→3436 | 636→175 | 43.7→27.3 | 10→13 |
+
+The game draws every bomb and its shadow again while the player looks for the starting point. I will measure keeping the still tray as one picture while the flame stays live, including how much it costs to refresh that picture when a piece turns. I will also check when the images arrive, the first board's rise, the turn nudge, aiming and holding, the automatic blasts, and where each input lands on the next board. Preserve the release controls, all six ticks needed to catch, every move and the server replay.
+
+### Finding a safe way to reuse the tray
+
+I compared two canvases in the same Chromium page. One used the renderer from `bd610e507` and the other a candidate. I rejected any changed colour or alpha channel.
+
+- **Failed trial** · The first candidate kept settled pictures in the same four-entry store as the background. It passed the short test but changed 25 of 190 replay pictures. Each of the five sizes differed at the same three winning-run samples and two samples with no moves. Adding different trays can evict the deck. If it has to be drawn again during an explosion, its resting position changes.
+- **Passed trial** · Keeping just the latest settled picture for each canvas separate from the deck matched 190 of 190. I compared another 605 samples per version with both opaque and transparent backing surfaces. Both matched at 375 × 599, 390 × 776, 526 × 863, 630 × 1037 and 375 × 599 at twice the pixel density.
+- **Passed trial** · With the Expert deal for bank seed 41, I held back all 18 images, then just the bomb body. I checked the board as the art arrived, the loose bomb's nudge, five turns, five resizes, swaps between different boards of the same size, a quick brush, a six-tick catch, ignition and the first jets. With and without OffscreenCanvas this covered 76 drawings and 25,040,266 identical pixels. A settled frame needed six image draws on the visible canvas instead of 22.
+- **Probe correction** · My first count for the nudge was at tick 204, outside the nudge, so it failed to see any extra drawing. I corrected the sequence and checked explicitly for tick 156 as well as the draw count. This was a local experiment. No project check changed.
+
+### Input and layout before changing the renderer
+
+The [desktop pass](practice-start.md#checking-the-whole-desktop-change) had one miss on each build before this change. I then tested a stationary hold at every level using mouse and simulated touch on the updated shared display. Eight out of eight trials kept the match on a release after two or three ticks and cleared the first tray after a deliberate hold. Before the clear I turned each loose bomb through a full turn and then to the winning angle. A second set of four mouse and touch trials on Hard and Expert cleared by dragging.
+
+I checked each level at 390 × 844 then 375 × 667 on the same run, and 1440 × 900 then 1280 × 800 on another. There were no cut text elements in these 16 samples. The canvases used 390 × 776, 375 × 599, 526 × 863 and 468 × 768 px. At the smaller narrow size, the renderer's 14 and 15 px labels scale to 13.1 and 14.0 CSS px.
+
+### Implementation
+
+I kept one settled tray per canvas. Changes to the board, turns, canvas size or transform replace it. The tray uses the canvas backing resolution and keeps transparency. It can only be reused once all the images are ready. If any is late or unavailable, the ordinary painter still works. The match and its flame, clock, rise, aim ring, turn, loose bomb's nudge and explosions still update as they did. The simulation, controls and scoring are untouched.
+
+The 18 artwork requests now start during this game's intro. Neither Play nor the countdown waits for them. In the two live samples just before this change the last picture arrived only 70 and 85 ms before play. While the player was studying the first board the mean frame was 16.9 ms at 390 wide and 31.0 ms at 1440. The desktop sample also had a 467 ms gap after the second board began. I retained both runs and used repeated comparisons below.
+
+### Drawing work and visual checks
+
+On a 630 × 1037 canvas, I sampled 180 frames of the Normal deal. The median time to draw and read one pixel fell from 5.8 ms in both surrounding runs to 3.4 ms. The opaque alternative measured 3.5 ms. Without readback, the mean interval was 16.95 ms on each earlier run and 16.67 ms with either version. These test the painter in isolation. Earlier experiments on this runner had individual gaps as high as 683 ms, including in the unchanged renderer.
+
+- **Pass** · Against `aed46074b` I compared every tick of the stored 1,975-tick winning run at 390 × 776 and 526 × 863. The two renderers matched exactly at every tick on both canvases, including the last board and the finish.
+- **Pass** · Another 785 comparisons matched exactly across the five sizes above, including increased contrast, a replay with no input and the double-density backing store. The 76 delayed-art and control samples also matched again with the final implementation. No tile, poster or lesson change.
+- **Pass** · `onematch-check` (795), `onematch-polish-check` (21,061), `onematch-200-check` (10,070). The server gave 200 to 250 perfect room deals per level and another 150 per level on revision 2. The separate Expert run covered 500 boards in four forms and reached 200 on all 400 rounds.
+- **Pass** · `arcade-self-replay-check` (40 runs for each of eight entries covering both revisions and all levels), `arcade-standard-check onematch` (860 checks, 40 perfect runs), targeted TypeScript for both changed files, `design-lint-check`, `game-controls-check` (119 games) and `desktop-buttons-check` (282).
+
+### Input and layout on the finished renderer
+
+I used a controlled Chromium clock for the gestures. Each row covers four levels at 375 × 667 with touch emulation and 1280 × 800 with a mouse. The same visits opened first at 390 × 844 or 1440 × 900, so I could also check resizing. Counts include deliberate brushes, movement events and clicks on a bomb that cannot turn.
+
+| Test | First boards cleared | Bombs cleared | Turns in order | Events on the stage |
+|---|---:|---:|---:|---:|
+| Before, stationary hold | 8/8 | 78/78 | 20/20 | 96/96 |
+| After, stationary hold | 8/8 | 78/78 | 20/20 | 96/96 |
+| After, drag | 8/8 | 78/78 | 20/20 | 144/144 |
+
+The same winning bomb lit every time. On all 16 updated visits a two- or three-tick brush still left the match available. Once the player waited long enough on a bomb, the game lit it on release. The dimensions, visible word counts and winning rotation on every level matched the earlier build. The separate Normal geometry check also matched the original sweep at all four sizes. The harness browser requested a missing favicon. There were no other errors in these gesture runs.
+
+## Same quick test
+
+One Normal deal, with the same public data in every run. Each cell gives milliseconds before the shared work, after that work and with the new renderer. [Method and full table](performance.md).
+
+| Viewport | Play | Start max | Frame | Input |
+|---|---:|---:|---:|---:|
+| 390 × 844 | 3498 → 3363 → 3455 | 127 → 165 → 186 | 16.8 → 18.5 → 17.9 | 37 → 40 → 41 |
+| 1440 × 900 | 4595 → 3436 → 3462 | 636 → 175 → 258 | 43.7 → 27.3 → 16.8 | 10 → 13 → 11 |
+
+## Alternating builds
+
+I compared the first shared build with this one in 2 pairs at each size, reversing the order between passes. Medians in ms, first shared build → current branch. The last two columns measure processor time on the way to play and during the two seconds that follow.
+
+| Viewport | Play | Start max | Frame | Input | Start CPU | Live CPU |
+|---|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3522→3259 | 213→191 | 19.3→18.9 | 49→41 | 6340→5440 | 7295→6190 |
+| 1440 × 900 | 4235→4866 | 701→922 | 21.6→20.8 | 11→19 | 9745→12070 | 8375→8000 |
+
+The next sample includes actual moves, two runs of each build at each size. Each covers 6.1 seconds of play. Frame is mean interval. P95 is the 95th percentile of those intervals. Input is the median from the start of an input to the next animation callback. Task is total renderer main-thread time during play. The final columns include JavaScript and style calculation plus layout. Each pair of values is the median across runs, in milliseconds.
+
+| Viewport | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 21.8→18.6 | 25.0→25.0 | 38.8→38.4 | 4629→3833 | 1878→1452 | 213→189 |
+| 1440 × 900 | 20.3→19.9 | 41.6→33.4 | 11.6→8.1 | 4845→4004 | 1685→1223 | 304→206 |
+
+### Additional comparisons with the original sweep
+
+I ran 4 alternating pairs per size against the first 39-game build. Each cell is the median in milliseconds. CPU counts Chromium process time across cores, so it can exceed wall time.
+
+| Viewport | Play | Start max | Frame | Input | CPU to first move | CPU in play |
+|---|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3818→3267 | 233→145 | 17.2→18.5 | 41→43 | 6045→5215 | 2445→2680 |
+| 1440 × 900 | 3715→3334 | 280→270 | 18.4→19.2 | 9→12 | 7110→5740 | 2745→2955 |
+
+These four pairs against the original build use actual moves during 6.1 seconds of play. Stage is Play to the mounted board. The quick test above waits for the simulation as well. Medians in ms.
+
+| Viewport | Stage | Frame | P95 | Input | Task | Script | Style and layout |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | 3828→3526 | 18.6→18.3 | 16.8→16.8 | 42.0→41.1 | 3831→3523 | 1364→1381 | 201→191 |
+| 1440 × 900 | 3876→3499 | 21.6→17.5 | 33.4→25.0 | 13.9→9.8 | 5031→3843 | 1741→1187 | 294→204 |
+
+### What happened on the board
+
+I tapped a fixed bomb, carried the match onto the right bomb, held it for at least six ticks and let go. These are the four pairs per size with moves above. I measured the delay from the browser event time until the game first showed the corresponding state. A positive art lead is the time between the last of the 18 picture responses and the start of play. The responses do not measure decoding.
+
+| Viewport | First release to action | Drag to pickup | Release to ignition | Art lead |
+|---|---:|---:|---:|---:|
+| 390 × 844 | 46.4→41.4 | 42.8→42.4 | 38.7→45.4 | 79→3288 |
+| 1440 × 900 | 16.2→8.8 | 5.4→7.6 | 8.3→7.7 | 102→3249 |
+
+**Pass** · Each build received all 80 pointer events in the stage. Every run lit the right bomb, cleared all nine and opened board two. I found no blank visit. The first tick followed the stage closely. Median Play to first tick was 3829→3528 ms at 390 and 3880→3503 ms on desktop.
+
+| Median frame by phase, ms | Looking | Aiming | Blasts | Next board |
+|---|---:|---:|---:|---:|
+| 390 × 844 | 19.3→18.8 | 16.7→16.9 | 20.0→18.3 | 18.7→18.7 |
+| 1440 × 900 | 22.0→18.0 | 17.6→16.7 | 24.3→17.9 | 18.4→16.9 |
+
+The 6.1 s visits with moves took less main-thread time on both screens. The short two-second comparisons above were mixed. Play started earlier against the original build at both sizes, but the median live frame in those shorter visits rose 1.3 ms at 390 and 0.8 ms on desktop. Ignition took 6.7 ms longer at 390. In the longer visits, the worst individual frame at 390 was 683 ms before and 550 ms after. Desktop had a 517 ms gap during aiming in one later visit, up from a worst gap of 267 ms. These Chromium measurements do not establish a smooth frame rate on a phone.
+
+### Standard frame check
+
+The two production builds alternated in the order before, after, after, before. The same unmodified `arcade-play-check --desktop` sampled both desktop sizes in each run. The check judges the unrounded mean against 18.3 ms.
+
+| Production build | Run 1 | Run 2 |
+|---|---:|---:|
+| `aed46074b` | 18.9 fail | 18.9 fail |
+| One Match renderer | 18.1 pass | 17.9 pass |
+
+**Development** · `arcade-play-check onematch --desktop` failed at 24.3 ms on the first pass. The next two runs passed at 18.1 and 18.3 ms. All three used the same code, 1440 × 900 and 1920 × 1080, in the same test. `arcade-play-check onematch` passed at 390 × 700 with 20.8 ms over 981 ticks, down from 23.1 ms on the incoming build. These are local results. There is little headroom on the desktop limit.
+
+### Start, stage and finish checks
+
+- **Pass** · `desktop-layout-check --part=116/119` at 1440 × 900. The check found the tall board centred with no overflow.
+- **Pass** · `countdown-frames-check --only=onematch` (18 checks, 326 frames, both counts had the faint board) and `countdown-preview-check --only=onematch` (15).
+- **Pass** · `arcade-device-bottom-check onematch` (six configurations) and `bottom-clearance-check onematch` reported a 16 px gap at the bottom.
+- **Pass** · `staged-demos-check onematch` (444), `tile-scenes-check` (1,860), `game-page-poster-check` (11) and `reveal-palette-check` (1,168).
+
+**Pass** · I checked both sheets from `staged-demos-watch onematch`. All five clips of the existing 16-second revision 2 demo played at 375 × 667 and 390 × 844. The gesture, ignition, mid-air gap and incomplete chain were visible. The watcher had failed on the withdrawn implementation when its simulated clock passed the requested pause point.
+
 ## Original release observations
 
 These observations describe the release before either draft changed this game.

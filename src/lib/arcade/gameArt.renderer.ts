@@ -26,6 +26,7 @@ export function preloadGameArt(type: string): Promise<void> {
   if (type === "minigolf") return Promise.all([art, preloadSceneImages([...COURSE_IMAGES, ...CAPTAIN_IMAGES])]).then(() => undefined);
   // Start the sheet downloads only for the selected game. The demo and Play do not wait for them.
   if (type === "tightfit") void import("./tightfit.renderer").then((m) => preloadGameSheets(m.TIGHT_FIT_SHEETS)).catch(() => undefined);
+  if (type === "onematch") void import("./onematch.renderer").then((m) => preloadGameSheets(m.ONE_MATCH_SHEETS)).catch(() => undefined);
   // Iron Wall's field (public/action/bastion), from the game's own chunk.
   if (type === "bastion") return Promise.all([art, import("./bastionField.renderer").then((m) => m.fieldArtReady())]).then(() => undefined);
   // Orbit's worlds, sun and craft (public/action/orbit), from the game's own chunk.
