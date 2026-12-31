@@ -205,3 +205,14 @@ Joe: "super simple and super easy, not challenging or skilful but I like the pre
 - **Caging (the signature move):** shut a spark in a small pocket and it goes out for good. The player is charged, and the next trip is one instant cut straight across the board that nothing can stop.
 - **The board is dealt fresh:** spark starts and kinds, three gold beacons, a few solid blocks to cut round and use as cage walls.
 - **Goal:** finish by claiming 75% of the board, with a time bonus, three lives, 75 seconds.
+
+## Circuit Duel (agreed 31 December; a playable prototype first)
+
+Today there is one line and any line will do, so a round is one small job repeated.
+
+- **Somewhere to go:** gold terminals dealt onto the board; routing the pulse through them is where the big points are.
+- **Split and close the loop (the signature move):** tap a crossing as the pulse arrives and it splits in two. Both must be kept alive. Bring them back together and every tile inside the loop counts. Small loops are nearly safe, big ones are hard.
+- **Speed that pays:** wire run at overdrive scores more, so the skill is how far ahead you have built before holding it.
+- **It gets faster** through the round.
+- **The speed control moves to the side** of the board, away from the bottom row of tiles.
+- **Dealt fresh:** tiles, terminals and a few dead squares to route round. 75 seconds, three sparks as lives.
