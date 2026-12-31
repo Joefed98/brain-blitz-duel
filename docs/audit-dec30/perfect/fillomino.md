@@ -85,6 +85,12 @@ Each row starts by putting a 1 next to the given 1. After the listed actions, I 
 - **Pass** · `practice-bests-check`, `game-guide-check`, `game-catalogue-check`, `game-controls-check`, `desktop-buttons-check`, `puzzle-surface-check` and `design-lint-check`. The surface check looks at source and markup. The size comparisons above checked the rendered boards.
 - **Pass** · `practice-stamps.ts --check`, `game-guide.ts --check`, `game-catalogue.ts --check` and TypeScript diagnostics for the nine changed source and audit files. The guide, demo, gameplay page and brief use the same rule. The controls and tile depict the same board as before.
 
+### History check at handoff
+
+**Pass** · I tested all sequences of one to six actions on a two-cell model at each level. On seed 41 I picked two blanks next to given ones that do not themselves touch. Each can be painted with a 1 or cleared. A new placement always breaks a rule. The expected charge count is just the number of new placements. I offered Reset when there was something to erase, and Undo whenever the history was nonempty. The test finished each sequence by clearing any entries and playing the correct solution.
+
+Both room and Practice replay agreed with that count and the expected score in all 6,432 histories, or 12,864 grades. This includes 1,184 histories with Reset immediately followed by Undo, 232 ending on that pair before cleanup and 1,896 with more than one Undo. This covers every path in that small model. The separate bank test covers all boards.
+
 The rest of this note records the earlier performance work on revision 4. Its comparison of Reset with a new stroke explains why the revision changed.
 
 ## Before the performance changes
