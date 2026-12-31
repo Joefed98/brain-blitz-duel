@@ -226,3 +226,13 @@ Joe's play note: the charging timing does not feel good. The reviews: the greed 
 - **Surges dealt fresh:** real and false warnings stay readable, but when they come and how long they run changes every round.
 - **No partial banking** (Joe turned "bank some, risk some" down). A bank takes everything, as now.
 - 60 seconds. All of the score is energy secured, against the best possible on that deal.
+
+## Rainbow Bridge (agreed 31 December; a playable prototype first)
+
+Joe's play note: very hard to get past level 1 because of the way the bridge flexes and bounces.
+
+- **A line is solid unless you make it spring.** What is drawn is firm; the coin rolls and drops off it exactly as it looks. No hidden bounce.
+- **The pluck (the skill):** take hold of a bridge, pull it down like a bowstring and let go as the coin lands. Further is harder, off centre throws sideways. Plucking costs no ink.
+- **Less ink is better.** A short line and a good pluck beats a long safe ramp. Some pots can only be reached with a pluck.
+- **Each drop asks something new, gently:** a plain ramp, a gap, a pot above, a moving pot, a bird in the way, two bridges in one drop. Positions dealt fresh.
+- Six drops in 75 seconds. Scoring as today: coins, ink saved, speed.
