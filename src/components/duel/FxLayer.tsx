@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { FX_EVENT, setFxTheme, visualFx, type FxEvent } from "@/lib/fx";
+import { reusePlaySparks } from "@/lib/fx/kit";
 import { animateFx } from "@/lib/fx/motion";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { FxHook, GameTheme } from "@/lib/fx/theme";
@@ -13,6 +14,7 @@ import { FinalRoundAmbience } from "@/components/fx/FinalRoundAmbience";
 /** Bounded, layout-free effects; never transforms the puzzle or its hit regions. */
 export function FxLayer({ theme, playing }: { theme?: GameTheme | undefined; playing: boolean }) {
   const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => (playing ? reusePlaySparks() : undefined), [playing]);
   useEffect(() => setFxTheme(theme), [theme]);
   // Dev only (?dev=1): log every named sound cue (docs/sound-cues/README.md).
   useEffect(() => installSoundCueLogger(), []);

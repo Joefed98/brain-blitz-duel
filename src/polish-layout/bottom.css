@@ -79,7 +79,7 @@
  * presentation-geometry-check, arcade-play-check and bottom-clearance-check prove it.
  */
 html:has([data-arcade-play]),
-html body:has([data-arcade-play]),
+html:has([data-arcade-play]) body,
 [data-arcade-play] {
   background-color: var(--screen-edge);
 }

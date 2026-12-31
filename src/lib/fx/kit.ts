@@ -397,6 +397,19 @@ export function releaseGameFx(target: Element | null | undefined): void {
 
 let layer: HTMLDivElement | null = null;
 let alive = 0;
+type SparkPool = { idle: HTMLSpanElement[]; order: number };
+let playPool: SparkPool | null = null;
+
+/** Keep spent sparks in place during play. Removing one can restyle the whole board. */
+export function reusePlaySparks(): () => void {
+  const pool: SparkPool = { idle: [], order: 0 };
+  playPool = pool;
+  return () => {
+    if (playPool === pool) playPool = null;
+    for (const node of pool.idle) node.remove();
+    pool.idle.length = 0;
+  };
+}
 
 function particleLayer(): HTMLDivElement {
   if (layer && layer.isConnected) return layer;
@@ -408,7 +421,7 @@ function particleLayer(): HTMLDivElement {
   return layer;
 }
 
-/** A few sparks from an element's centre: transform and opacity only, removed when done. */
+/** A few sparks from an element's centre: transform and opacity only. */
 function sparks(el: Element, count: number, tone: "gold" | "loss", shape: "dot" | "streak" = "dot"): void {
   const room = KIT_PARTICLE_LIMIT - alive;
   if (room <= 0) return;
@@ -417,9 +430,15 @@ function sparks(el: Element, count: number, tone: "gold" | "loss", shape: "dot" 
   const cx = box.left + box.width / 2;
   const cy = box.top + box.height / 2;
   const reach = Math.max(28, Math.min(90, Math.max(box.width, box.height) * 0.7));
+  const pool = playPool;
   const n = Math.min(room, count);
   for (let i = 0; i < n; i++) {
-    const p = document.createElement("span");
+    const p = pool?.idle.pop() ?? document.createElement("span");
+    if (pool) {
+      p.hidden = false;
+      // New sparks paint above earlier bursts even when their spans are older.
+      p.style.zIndex = String(++pool.order);
+    }
     p.className = "fx-kit-spark";
     p.dataset["tone"] = tone;
     // An even spread with a fixed twist: the same call draws the same sparks.
@@ -430,7 +449,7 @@ function sparks(el: Element, count: number, tone: "gold" | "loss", shape: "dot" 
     if (streak) p.dataset["shape"] = "streak";
     const turn = streak ? ` rotate(${((angle * 180) / Math.PI + 90).toFixed(1)}deg)` : "";
     const far = streak ? r * 1.35 : r;
-    host.appendChild(p);
+    if (!p.parentNode) host.appendChild(p);
     alive += 1;
     const anim = p.animate(
       [
@@ -439,13 +458,24 @@ function sparks(el: Element, count: number, tone: "gold" | "loss", shape: "dot" 
       ],
       { duration: streak ? 380 : 520, easing: "cubic-bezier(.2,.9,.25,1)" },
     );
+    // Only one of the finish event and fallback may release this use of the span.
     const done = () => {
-      if (!p.isConnected) return;
-      p.remove();
+      window.clearTimeout(fallback);
+      anim.onfinish = null;
       alive = Math.max(0, alive - 1);
+      if (!pool || pool !== playPool || p.parentNode !== layer) {
+        p.remove();
+        return;
+      }
+      anim.cancel();
+      p.hidden = true;
+      p.className = "";
+      if (streak) delete p.dataset["shape"];
+      pool.idle.push(p);
+      if (!alive) pool.order = 0;
     };
+    const fallback = window.setTimeout(done, 700);
     anim.onfinish = done;
-    window.setTimeout(done, 700);
   }
 }
 

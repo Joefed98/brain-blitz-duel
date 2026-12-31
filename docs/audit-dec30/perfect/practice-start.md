@@ -236,3 +236,59 @@ The same production comparison as above, now with the timer hint as well. Earlie
 The check compares the unrounded mean with `(1000 / 60) * 1.1`. Both can print as 18.3 ms on a failed run. Both Tight Fit and Landing Lights passed twice. The two Landing Lights readings averaged 0.6 ms higher than the comparison runs despite the savings in repaints. One Match failed once on each build. I kept this comparison before doing the [One Match renderer work](onematch.md#tenth-individual-pass--one-match-from-1050).
 
 I repeated `desktop-geometry-check` and `desktop-no-cut-check` with the timer hint included. Both passed again, covering 112 layouts, 25 screens and 54 texts. The same two other arcade games logged disagreements during setup.
+
+## The arcade background and the cost of a spark
+
+The later full `presentation-geometry-check` failed at line 277. It requires the group containing `html:has([data-arcade-play]) body` in `src/polish-layout/bottom.css`. I had moved the test for arcade play onto the body itself. Both selectors give the same background colour in the layouts I inspected. I will restore the required rule without changing the check.
+
+I measured why that matters before changing the app again. I copied the markup and styles of the Regions board in Chromium and traced the number of elements in each style update. I inserted a single spark into the celebration layer, read the layout and removed it, four times. Then I repeated that measurement with the arcade attribute in place of the puzzle attribute. The second case tests the selector on the same document. A separate live run is needed to check the game.
+
+| Rules in the copy | Insert and remove, Regions | Insert and remove, arcade attribute |
+|---|---:|---:|
+| Original rules | 297 and 296 | 294 and 293 |
+| Both body selectors shortened | 6 and 5 | 6 and 5 |
+| Required arcade rule restored | 297 and 296 | 294 and 293 |
+
+All eight readings per case repeated the same pair. The root, body and play screen were always `#070709`. A spark has no effect on the background colour. I will measure real moves and check whether reusing the elements themselves can keep the benefit. Preserve the lifetime, number, position and order of the visible sparks. Leave the end screens alone.
+
+The live Regions trace included 38 inserted and 30 removed game sparks in eight actions, separate from the reusable feedback in the original change. I will test the same principle in the spark layer. A previous particle must be finished before it can be borrowed. A late timeout from the previous animation must have no effect. Only use this while playing.
+
+### Keeping the arcade edge and reusing sparks
+
+I restored the required rule. During play the effect layer now keeps up to 32 finished spark elements, growing only when an effect needs them. Each animation gets a fresh position, colour, shape and drawing order. Its finish handler and safety timer cancel each other. Leaving play removes the idle elements, and any still in flight leave when they finish. No game waits on an effect.
+
+In a Chromium comparison of the two versions, 54 snapshots of 424 sparks per version matched for drawing order, appearance, animation and lifetime. Full, lite, calm and reduced motion were covered. A repeated sequence created 32 elements instead of 325. The live Regions trace went from 38 additions and 30 removals to 18 additions and no removals. Style updates involving more than 200 elements fell from 25 to 18.
+
+To isolate cost I used the copied Regions page with the required rule, alternating the order of the two implementations in the same Chromium tab. I made the browser finish layout after showing each burst and again after calling its finish handlers. Each version showed 306 sparks in 36 bursts per size. Median combined work fell from 71.3 to 4.2 ms at 390 × 844 and 71.9 to 4.1 ms at 1440 × 900. Reuse won 71 of 72 pairs. This test forces extra layout reads to expose the work. It cannot predict a frame rate.
+
+### Live Regions rounds
+
+I ran the same Normal deal through a drag, Undo, taps, erasing, another Undo, Reset, Undo and a new number. Each row reports the median of six visits in milliseconds. Play ends when the board is live. Mean frame and the 95th percentile cover live frame intervals. Input measures the median from a press timestamp to the first animation callback. Task, script and style plus layout times come from Chromium's performance counters over the live sequence. Script and style can contribute to task time.
+
+The first comparison tried all six orders of three variants. All 36 visits reached the same eight board states. Adding reuse to the required selector reduced style and layout work at both sizes. Narrow mean frame time increased by 1.0 ms and desktop input took 15.2 ms longer in this sample. The table retains those increases.
+
+| Viewport | Version | Play | Mean frame | P95 | Input | Task time | Script | Style and layout |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | Previous selectors | 3823 | 24.4 | 58.4 | 89.2 | 3721 | 1628 | 1069 |
+| 390 × 844 | Required rule | 4058 | 26.7 | 66.7 | 83.5 | 4047 | 1398 | 1565 |
+| 390 × 844 | Required rule and spark reuse | 4239 | 27.7 | 83.3 | 84.5 | 3901 | 1597 | 1316 |
+| 1440 × 900 | Previous selectors | 3864 | 24.8 | 58.4 | 58.0 | 3403 | 1286 | 938 |
+| 1440 × 900 | Required rule | 4158 | 25.1 | 50.0 | 54.6 | 3303 | 1268 | 1334 |
+| 1440 × 900 | Required rule and spark reuse | 4124 | 23.8 | 50.0 | 69.8 | 3253 | 1446 | 929 |
+
+I also alternated the branch before the shared work (`edfffe264`) with the completed changes. This comparison includes the earlier rendering improvements and the Regions scoring repair.
+
+| Viewport | Version | Play | Mean frame | P95 | Input | Task time | Script | Style and layout |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 390 × 844 | Before shared work | 4912 | 35.7 | 116.7 | 110.2 | 5122 | 2040 | 1930 |
+| 390 × 844 | Final | 4224 | 27.5 | 91.6 | 83.6 | 3904 | 1690 | 1221 |
+| 1440 × 900 | Before shared work | 4436 | 35.1 | 108.4 | 88.5 | 4639 | 1916 | 1891 |
+| 1440 × 900 | Final | 4296 | 26.4 | 74.9 | 73.5 | 3509 | 1543 | 1071 |
+
+In those 24 visits all 288 pointer presses landed inside the stage. The script also issued 24 key presses. All eight board readings agreed on every visit. No blank stage was recorded.
+
+**Pass** · `presentation-geometry-check` after restoring the rule. All 414 sizes and 14 further checks passed. The script is unchanged from main.
+
+**Pass** · `fx-check`, `shared-fx-check` (143 themes and 16 hooks), `feel-combo-check`, `feel-haptics-check`, `feel-pitch-check`, `haptics-check`, `overcharge-check`, `game-code-split-check`, `design-lint-check`, `no-side-effect-imports-check`, `share-check`, `celebrations-check --no-browser` (10,920), the harness build and the three-file TypeScript check.
+
+**Fail** · The first `screen-bottom-check` in this round reported 12,500 uncovered pixels in the bottom strip at the end of a 137 px scroll on ten-player standings. The other 20 screens passed. I left the screens between rounds unchanged. The [handoff checks](checks.md) record the separate comparisons and the browser part of the celebrations check.
