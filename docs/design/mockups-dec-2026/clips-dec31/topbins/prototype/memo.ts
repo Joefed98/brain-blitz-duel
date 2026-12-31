@@ -1,0 +1,3 @@
+/** Can a play be learned by heart? The lines that scored on one deal are drawn again, exactly, on 23 others of its kind: `bun memo.ts <kind> <from> <to>`. */
+import { run } from "./clips"; const [kind, a, b] = [process.argv[2] as "through", +process.argv[3]!, +process.argv[4]!];
+for (let s = a; s <= b; s++) { const r = run(kind, s); if (r.over !== "goal") { console.log(kind, s, "no goal to copy"); continue; } let n = 0, m = 0; for (let t = 1; t <= 24; t++) { if (t === s) continue; m++; if (run(kind, t, { tells: r.strokes.map((q) => ({ exact: q.kick })) }).over === "goal") n++; } console.log(kind, s, n, "of", m); }
