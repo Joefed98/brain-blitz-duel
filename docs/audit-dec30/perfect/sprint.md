@@ -125,18 +125,9 @@ The 38 ms step cue has a 60 ms minimum gap. It can sound on every legal stride. 
 
 **Pass** · `repeat-check live-crowd-settle-check` on all ten runs with the approved 185 ms runner. **Pass** · Photo finish through `evaluateChallenge` on the server verdicts for Normal seed 41030, a 170 ms beat and a centred dip. Finishes at 10,237 and 10,396 ms qualify. A finish at 10,996 ms misses. A direct boundary probe on standard finish records accepts 10,399 and 10,400 ms and rejects 10,401 ms. Unfinished records at all three times miss. The first manual probe omitted the standard finish part and, correctly, did not qualify.
 
-### Decimal wording check awaiting Joe
+### Decimal wording check
 
-`practice-goals-check` **fails** three assertions about Photo finish in each of 10 runs, with 9,293 passing. The number reader assumes whole numbers. It finds 10 and 4 in “10.4 s” and reports 10.4 missing. The live threshold and the three approved edits agree. The extra edit below is proposed only. It keeps the existing count, value and text assertions and reads the decimal as one number.
-
-`scripts/practice-challenge-numbers.ts:98,101`
-
-```diff
--/** Every number a goal's text states (digits and number words; "1.4" style decimals are not used). */
-+/** Every number a goal's text states, including decimals and number words. */
--  for (const m of text.matchAll(/\d+(?:,\d{3})*/g)) out.push(Number(m[0].replace(/,/g, "")));
-+  for (const m of text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g)) out.push(Number(m[0].replace(/,/g, "")));
-```
+The number reader split the approved 10.4 seconds into 10 and 4, failing three assertions on each of ten runs. [The shared reader correction and exact lines](README.md#decimal-challenge-text) leave the race, challenge and assertions alone. **Pass** · `practice-goals-check` on all ten repeats after the correction.
 
 ## Authorised stamp and count lines
 

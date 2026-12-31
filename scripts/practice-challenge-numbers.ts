@@ -95,10 +95,11 @@ const WORDS: Record<string, number> = {
   fifteen: 15, twenty: 20, thirty: 30, fifty: 50, seventh: 7, third: 3,
 };
 
-/** Every number a goal's text states (digits and number words; "1.4" style decimals are not used). */
+/** Every number a goal's text states, including decimals and number words. */
 export function numbersIn(text: string): number[] {
   const out: number[] = [];
-  for (const m of text.matchAll(/\d+(?:,\d{3})*/g)) out.push(Number(m[0].replace(/,/g, "")));
+  for (const m of text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g))
+    out.push(Number(m[0].replace(/,/g, "")));
   for (const w of text.toLowerCase().match(/[a-z]+/g) ?? []) if (w in WORDS) out.push(WORDS[w]!);
   return out;
 }

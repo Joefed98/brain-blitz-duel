@@ -47,3 +47,17 @@ The opening harness measures presentation and input affordances only. The play s
 * `bun scripts/audit/perfect/history.ts truecolours fragile` **PASS** on revision 1. On revision 2 the 116 Fragile comparisons **fail** both at `ee040152a` and with the rendering changes. This compares the two games directly against stored deal digests, including seven earlier variants on True Colours. All 144 True Colours keys and all 116 revision 1 Fragile keys matched. The revision 2 change in the deal stamp accounts for the new digests, as detailed in [Fragile](fragile.md).
 * **PASS** `arcade-fx-check`, 317,698 assertions across its 65 registered games. **PASS** `tsc --noEmit` on the first pass before the switch to Fragile revision 2.
 * **FAIL** `depth-topup-check` on Sudoku's fresh-seed near-perfect median, 148 against a required 150 to 165. Its part 15/26 also fails on that same result at `6f473c338`. No edits to Sudoku or to the threshold.
+
+## Decimal challenge text
+
+The wording audit treated the approved 10.4 seconds as two numbers. The same three assertions failed in ten runs. This also made an incorrect 10.5 hard to distinguish from separate numbers in a goal. Read a fractional part with the preceding number. Keep every assertion, challenge and threshold as written. The draft carried the same change on one line. The split below follows the formatter.
+
+```diff
+-/** Every number a goal's text states (digits and number words; "1.4" style decimals are not used). */
++/** Every number a goal's text states, including decimals and number words. */
+-  for (const m of text.matchAll(/\d+(?:,\d{3})*/g)) out.push(Number(m[0].replace(/,/g, "")));
++  for (const m of text.matchAll(/\d+(?:,\d{3})*(?:\.\d+)?/g))
++    out.push(Number(m[0].replace(/,/g, "")));
+```
+
+**Pass** · `practice-goals-check` now reads 10.4 as a single number. Ten runs passed before formatting, followed by ten passes on the final layout. The run with the approved Bonk change had 9,298 passing assertions. A comparison of all 377 goal texts found a single difference in the numbers read, Photo finish. Six direct probes included 10.4, 10.5, separate integers, numbers with commas and number words. No assertion or limit changed. **Fail** · ESLint reported 75 existing formatting or style errors in the numbers file before and after. None on the changed lines after formatting.
