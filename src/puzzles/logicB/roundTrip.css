@@ -55,7 +55,7 @@
   font-family: var(--jz-font, inherit);
 }
 /* The finish draws the loop, its signs and its badges over the dusk. */
-[data-rt-end] :is([data-rt-badge], [data-rt-leg-sign], [data-rt-needle], [data-rt-cross]) { display: none; }
+[data-rt-end] :is([data-rt-badge], [data-rt-leg-sign], [data-rt-leg-post], [data-rt-needle], [data-rt-cross]) { display: none; }
 [data-rt-end="win"] [data-rt-way-home] { display: none; }
 
 .rt-reveal,

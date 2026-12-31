@@ -9,7 +9,7 @@ import { usePerformanceBox } from "@/components/roundEnd/performanceBox";
 import { partFigure, partIn, useBoxReady } from "./boxParts";
 import { easeInOut, easeOut, glow, span } from "./draw";
 import type { FinishFrame, FinishPainter } from "./kit";
-import { BADGE_DROP, signSpots } from "./roundTripArt";
+import { BADGE_DROP, MAP_LABEL_PX, badgeRadius, mapArtScale, type SignSpot } from "./roundTripArt";
 
 /** The finish's lengths (ms), as signed. */
 export const ROUND_TRIP_FINISH_MS = { win: 3_900, loss: 3_700 } as const;
@@ -25,7 +25,7 @@ export interface TripEnd {
   order: readonly number[];
   closed: boolean;
   /** Each drawn leg's cost, in loop order. */
-  costs: readonly number[];
+  signs: readonly SignSpot[];
   river: boolean;
 }
 
@@ -202,14 +202,22 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
     // The signs and badges stay readable over the dusk.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `800 ${12 * k}px ${mapFont()}`;
-    const spots = signSpots(loop, m.costs.length, k);
-    m.costs.slice(0, spots.length).forEach((cost, i) => {
-      const text = String(Math.round(cost));
-      const w = Math.max(27, 13 + text.length * 7.4) * k;
-      const { x, y } = spots[i]!;
+    ctx.font = `800 ${MAP_LABEL_PX * k}px ${mapFont()}`;
+    ctx.strokeStyle = "#9a5a36"; /* design-lint-ignore: game art */
+    ctx.lineWidth = 1.6 * k;
+    for (const { x, y, post } of m.signs) {
+      if (!post) continue;
+      ctx.beginPath();
+      ctx.moveTo(X + post.x * k, Y + post.y * k);
+      ctx.lineTo(X + x * k, Y + y * k);
+      ctx.stroke();
+    }
+    m.signs.forEach((sign) => {
+      const { text } = sign;
+      const w = sign.width * k;
+      const x = X + sign.x * k;
+      const y = Y + sign.y * k;
       ctx.fillStyle = "#fdf6df"; /* design-lint-ignore: game art */
-      ctx.strokeStyle = "#9a5a36"; /* design-lint-ignore: game art */
       ctx.lineWidth = k;
       ctx.beginPath();
       ctx.roundRect(x - w / 2, y - 9 * k, w, 18 * k, 2.6 * k);
@@ -218,18 +226,20 @@ export function roundTripFinish(map: () => TripEnd | null): FinishPainter {
       ctx.fillStyle = "#14213a"; /* design-lint-ignore: game art */
       ctx.fillText(text, x, y + 0.6 * k);
     });
+    const drop = BADGE_DROP * mapArtScale(m.w) * k;
     m.order.forEach((i, at) => {
       const p = town[i]!;
-      const y = p.y + BADGE_DROP * k;
+      const y = p.y + drop;
+      const text = at === 0 ? "S" : String(at);
       ctx.fillStyle = "#8b3419"; /* design-lint-ignore: game art */
       ctx.strokeStyle = "#fff2d2"; /* design-lint-ignore: game art */
       ctx.lineWidth = 1.9 * k;
       ctx.beginPath();
-      ctx.arc(p.x, y, 9.4 * k, 0, Math.PI * 2);
+      ctx.arc(p.x, y, badgeRadius(text) * k, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#fff8ea"; /* design-lint-ignore: game art */
-      ctx.fillText(at === 0 ? "S" : String(at), p.x, y + 0.6 * k);
+      ctx.fillText(text, p.x, y + 0.6 * k);
     });
     ctx.restore();
     // The buttons go down with the light.

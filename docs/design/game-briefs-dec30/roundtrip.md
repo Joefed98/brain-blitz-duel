@@ -12,6 +12,8 @@ Draw a short closed tour while pricing the return before committing.
 
 **In play**  The offset pen keeps towns visible. Return prices the closing leg and Finish leaves room to optimise. Undoing half a tour to exchange two neighbours discourages the best late insight.
 
+**Map**  A price stays with its leg when the next town joins. A short line connects a crowded sign to the leg. Keep town numbers, the ferry and the toll clear.
+
 **Keep out**  A freehand tracing race.
 
 **Changes in order**

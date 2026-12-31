@@ -18,6 +18,8 @@ Read with [Platform rules](../platform-rules.md) and, for a puzzle, [Shared puzz
 
 **Agreed** · Keep real distances in km on every leg, the offset pen, crossing warnings and Expert’s visible river charges. The map is stretched to fill the screen, so the km decide and a line's drawn length does not. Any complete tour is valid. Keep Round Trip in Logic.
 
+**Display** · The price sits on its leg or points to it with a short line. Prices stay put as the loop grows. The same signs carry through the finish.
+
 ## Cut
 
 **Agreed** · Remove any automatic rejection of a crossing. A warning should help planning. It must never promise that straightening a line will reduce a toll-inclusive cost.
